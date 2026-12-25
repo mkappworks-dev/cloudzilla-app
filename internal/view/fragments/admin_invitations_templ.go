@@ -177,7 +177,7 @@ func AdminInvitations(data view.AdminInvitationsFragData) templ.Component {
 						return nil
 					})
 					templ_7745c5c3_Err = components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
-						"hx-delete":           "/api/admin/invitations/" + strconv.FormatInt(inv.ID, 10),
+						"hx-delete":           "/api/v1/admin/invitations/" + strconv.FormatInt(inv.ID, 10),
 						"hx-target":           "#admin-invitations-list",
 						"hx-swap":             "outerHTML",
 						"hx-confirm":          "The invite link for " + inv.Email + " will stop working immediately.",

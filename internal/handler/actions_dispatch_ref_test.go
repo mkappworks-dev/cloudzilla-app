@@ -53,7 +53,7 @@ func TestActionsDispatch_AWriterStartsABranchOrATagOnly(t *testing.T) {
 	}
 	viaAPI := func(ref string) (started bool, says string) {
 		t.Helper()
-		rr := e.call(t, http.MethodPost, "/api/repos"+e.base()+"/dispatch", e.writer.token, map[string]string{"workflow": "plain.yml", "ref": ref})
+		rr := e.call(t, http.MethodPost, "/api/v1/repos"+e.base()+"/dispatch", e.writer.token, map[string]string{"workflow": "plain.yml", "ref": ref})
 		if rr.Code != http.StatusCreated && rr.Code != http.StatusUnprocessableEntity {
 			t.Errorf("api %q = %d %s", ref, rr.Code, rr.Body)
 		}

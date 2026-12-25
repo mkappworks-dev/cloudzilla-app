@@ -238,7 +238,7 @@ templ settingsSecuritySection(data view.SettingsData) {
 					</div>
 				</div>
 				if data.TOTPEnabled {
-					<form hx-post="/api/user/totp/disable" hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#totp-disable-form-error').textContent=''" data-toast="Two-factor authentication disabled" data-confirm-identity="Disable 2FA" class="mt-4 flex flex-wrap items-end gap-3">
+					<form hx-post="/api/v1/user/totp/disable" hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#totp-disable-form-error').textContent=''" data-toast="Two-factor authentication disabled" data-confirm-identity="Disable 2FA" class="mt-4 flex flex-wrap items-end gap-3">
 						<div id="totp-disable-form-error" class="basis-full empty:hidden"></div>
 						<button type="submit" class="h-9 px-4 text-sm rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Disable 2FA</button>
 					</form>
@@ -253,7 +253,7 @@ templ settingsSecuritySection(data view.SettingsData) {
 								<code class="block bg-muted border border-border rounded-sm px-3 py-2 text-[12.5px] font-mono tracking-widest break-all text-foreground">{ data.TOTPPendingSecret }</code>
 							</div>
 						</div>
-						<form hx-post="/api/user/totp/enable" hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#totp-enable-form-error').textContent=''" data-toast="Two-factor authentication enabled" data-confirm-identity="Enable 2FA" class="flex flex-wrap items-end gap-3">
+						<form hx-post="/api/v1/user/totp/enable" hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#totp-enable-form-error').textContent=''" data-toast="Two-factor authentication enabled" data-confirm-identity="Enable 2FA" class="flex flex-wrap items-end gap-3">
 							<input type="hidden" name="secret" value={ data.TOTPPendingSecret }/>
 							<div id="totp-enable-form-error" class="basis-full empty:hidden"></div>
 							<div>
@@ -390,7 +390,7 @@ templ settingsAddSSHKeyDialog(data view.SettingsData) {
 	@components.Dialog("add-ssh-key-dialog") {
 		<form
 			id="add-ssh-key-form"
-			hx-post="/api/user/keys"
+			hx-post="/api/v1/user/keys"
 			hx-target="#ssh-keys-list"
 			hx-swap="outerHTML"
 			data-toast="SSH key added"
@@ -452,8 +452,8 @@ templ settingsAddSigningKeyDialog(data view.SettingsData) {
 	@components.Dialog("add-signing-key-dialog") {
 		<form
 			id="add-signing-key-form"
-			hx-post="/api/user/gpg_keys"
-			x-bind:hx-post="kind === 'gpg' ? '/api/user/gpg_keys' : '/api/user/ssh_signing_keys'"
+			hx-post="/api/v1/user/gpg_keys"
+			x-bind:hx-post="kind === 'gpg' ? '/api/v1/user/gpg_keys' : '/api/v1/user/ssh_signing_keys'"
 			hx-target="#signing-keys-list"
 			hx-swap="outerHTML"
 			data-toast="Signing key added"
@@ -558,7 +558,7 @@ templ settingsTokensSection(data view.SettingsData) {
 
 templ settingsGenerateTokenDialog(data view.SettingsData) {
 	@components.Dialog("generate-token-dialog") {
-		<form hx-post="/api/user/tokens" hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#generate-token-form-error').textContent=''" data-toast="Token generated" data-confirm-identity="Generate token" x-data="{ picked: 0 }" @change="picked = $el.querySelectorAll('input[name=scopes]:checked').length">
+		<form hx-post="/api/v1/user/tokens" hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#generate-token-form-error').textContent=''" data-toast="Token generated" data-confirm-identity="Generate token" x-data="{ picked: 0 }" @change="picked = $el.querySelectorAll('input[name=scopes]:checked').length">
 			@components.DialogHeader() {
 				@components.DialogTitle("generate-token-dialog") {
 					Generate personal access token
@@ -641,7 +641,7 @@ templ settingsOAuthAppsSection(data view.SettingsData) {
 templ settingsRegisterOAuthAppDialog() {
 	@components.Dialog("register-oauth-app-dialog") {
 		<form
-			hx-post="/api/oauth/apps"
+			hx-post="/api/v1/oauth/apps"
 			hx-target="#oauth-apps-list"
 			hx-swap="outerHTML"
 			data-toast="Application registered"
@@ -739,7 +739,7 @@ templ settingsSavedRepliesSection(data view.SettingsData) {
 templ settingsNewSavedReplyDialog() {
 	@components.Dialog("new-saved-reply-dialog") {
 		<form
-			hx-post="/api/user/replies"
+			hx-post="/api/v1/user/replies"
 			hx-target="#saved-replies-list"
 			hx-swap="outerHTML"
 			data-toast="Saved reply added"

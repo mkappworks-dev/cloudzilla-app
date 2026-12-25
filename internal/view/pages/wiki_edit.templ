@@ -106,7 +106,7 @@ templ WikiEdit(data view.WikiEditData) {
 					body.set('content', content);
 					body.set('message', message);
 					body.set('new_slug', newSlug);
-					var res = await fetch('/api/repos/' + owner + '/' + repo + '/wiki/' + slug, {
+					var res = await fetch('/api/v1/repos/' + owner + '/' + repo + '/wiki/' + slug, {
 						method: 'POST',
 						headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRF-Token': csrf },
 						body: body.toString(),

@@ -33,7 +33,7 @@ func discussionAnswerAnchor(replies []view.RenderedDiscussionReply) string {
 templ DiscussionDetail(data view.DiscussionDetailData) {
 	@layout.Base(data.BasePage, data.Discussion.Title+" · "+data.Owner+"/"+data.RepoName) {
 		<div>
-			{{ patchURL := "/api/repos/" + data.Owner + "/" + data.RepoName + "/discussions/" + strconv.Itoa(data.Discussion.Number) }}
+			{{ patchURL := "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/discussions/" + strconv.Itoa(data.Discussion.Number) }}
 			<section class="mb-6 border-b border-border pb-6">
 				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
 					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="hover:underline">{ data.RepoName }</a>
@@ -105,7 +105,7 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 							}
 						</div>
 						<footer class="px-4 py-2 border-t border-border">
-							@fragments.ReactionBar("/api/repos/"+data.Owner+"/"+data.RepoName+"/discussions/"+strconv.Itoa(data.Discussion.Number)+"/reactions", "reactions-discussion-"+strconv.Itoa(data.Discussion.Number), data.OPReactions, data.BasePage.CurrentUser != nil)
+							@fragments.ReactionBar("/api/v1/repos/"+data.Owner+"/"+data.RepoName+"/discussions/"+strconv.Itoa(data.Discussion.Number)+"/reactions", "reactions-discussion-"+strconv.Itoa(data.Discussion.Number), data.OPReactions, data.BasePage.CurrentUser != nil)
 						</footer>
 					</article>
 					if data.CanWrite {
@@ -230,7 +230,7 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 								<span>This discussion is locked. No new replies can be added.</span>
 								if data.CanWrite {
 									@components.Button(components.ButtonGhost, components.ButtonSizeSM, templ.Attributes{
-										"hx-patch":             "/api/repos/" + data.Owner + "/" + data.RepoName + "/discussions/" + strconv.Itoa(data.Discussion.Number),
+										"hx-patch":             "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/discussions/" + strconv.Itoa(data.Discussion.Number),
 										"hx-vals":              `{"locked": false}`,
 										"hx-on::after:request": templ.JSUnsafeFuncCall("if(event.target===this&&ctx.response.status<400){location.reload();}"),
 										"type":                 "button",
@@ -291,7 +291,7 @@ func discussionReplyTarget(thread view.DiscussionThread, replyTo int64) *view.Re
 // replyTo, from ?reply_to=, server-renders the form open for that reply, so Reply works without Alpine.
 templ discussionThread(owner, repoName string, number int, thread view.DiscussionThread, canWrite, signedIn, answerable, answered, canReply bool, replyTo int64) {
 	{{ rootID := strconv.FormatInt(thread.Root.ID, 10) }}
-	{{ repliesURL := "/api/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) + "/replies" }}
+	{{ repliesURL := "/api/v1/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) + "/replies" }}
 	{{ target := discussionReplyTarget(thread, replyTo) }}
 	{{ parent := discussionReplyParent(thread, target) }}
 	<div id={ "thread-" + rootID } data-thread class="flex flex-col gap-3" x-data={ "{ replying: " + strconv.FormatBool(target != nil) + ", shown: true, parentName: " + components.JSLiteral(parent.AuthorName) + ", parentID: " + strconv.FormatInt(parent.ID, 10) + " }" } x-on:keydown.escape="replying = false">
@@ -369,7 +369,7 @@ func discussionReplyHref(reply view.RenderedDiscussionReply) string {
 }
 
 templ discussionReply(owner, repoName string, number int, reply view.RenderedDiscussionReply, canWrite, signedIn, answerable, answered, canReply bool) {
-	{{ patchURL := "/api/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) }}
+	{{ patchURL := "/api/v1/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) }}
 	{{ topLevel := !reply.ParentID.Valid }}
 	<article
 		id={ "reply-" + strconv.FormatInt(reply.ID, 10) }

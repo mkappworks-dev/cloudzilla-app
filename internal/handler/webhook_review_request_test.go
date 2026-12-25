@@ -35,7 +35,7 @@ func TestWebhookEvents_ReviewRequestedAndRemovedForAUser(t *testing.T) {
 		t.Fatal(err)
 	}
 	reviewer := seedSignedInUser(t, e.db)
-	path := "/api/repos" + e.r.path + "/pulls/" + itoa(pr.Number) + "/reviewers"
+	path := "/api/v1/repos" + e.r.path + "/pulls/" + itoa(pr.Number) + "/reviewers"
 
 	for range 2 {
 		if rr := postHTMXForm(e.h, path, e.r.owner.token, url.Values{"username": {reviewer.name}}); rr.Code != http.StatusNoContent {
@@ -80,7 +80,7 @@ func TestWebhookEvents_ReviewRequestedAndRemovedForATeam(t *testing.T) {
 		t.Fatal(err)
 	}
 	testutil.Exec(t, e.db, `INSERT INTO team_repos (team_id, repo_id, role) VALUES ($1, $2, 'writer')`, teamID, e.r.id)
-	path := "/api/repos/" + org + "/" + e.r.name + "/pulls/" + itoa(pr.Number) + "/reviewers"
+	path := "/api/v1/repos/" + org + "/" + e.r.name + "/pulls/" + itoa(pr.Number) + "/reviewers"
 
 	if rr := postHTMXForm(e.h, path, e.r.owner.token, url.Values{"team": {"core"}}); rr.Code != http.StatusNoContent {
 		t.Fatalf("request = %d %s", rr.Code, rr.Body.String())

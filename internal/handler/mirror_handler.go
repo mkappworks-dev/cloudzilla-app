@@ -35,7 +35,7 @@ func (h *Handler) mirrorBanner(ctx context.Context, repo *model.Repository, canW
 	}
 	path := "/" + repo.OwnerName + "/" + repo.Name
 	if canWrite && h.mirrorSyncBlocked(repo) == "" {
-		b.SyncURL = "/api/repos" + path + "/mirror/sync"
+		b.SyncURL = "/api/v1/repos" + path + "/mirror/sync"
 	}
 	if canManage {
 		b.SettingsURL = path + "/settings#mirror"
@@ -246,10 +246,10 @@ func (h *Handler) mirrorSettings(ctx context.Context, repo *model.Repository) *v
 	s := &view.MirrorSettings{
 		RemoteURL: m.RemoteURL, AuthUsername: m.AuthUsername, HasToken: m.AuthTokenEnc != nil,
 		LastSynced: "never", NextSync: view.In(m.NextSyncAt), Failing: m.LastError != "", LastError: m.LastError,
-		APIURL: "/api/repos" + path + "/mirror",
+		APIURL: "/api/v1/repos" + path + "/mirror",
 	}
 	if h.mirrorSyncBlocked(repo) == "" {
-		s.SyncURL = "/api/repos" + path + "/mirror/sync"
+		s.SyncURL = "/api/v1/repos" + path + "/mirror/sync"
 	}
 	if m.LastSyncAt != nil {
 		s.LastSynced = view.Ago(*m.LastSyncAt)

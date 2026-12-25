@@ -12,7 +12,7 @@ import (
 
 func TestIssueState_PlainFormPostLandsOnTheEvent(t *testing.T) {
 	e := newMetaEnv(t)
-	api := "/api/repos/" + e.owner.name + "/" + e.repoName
+	api := "/api/v1/repos/" + e.owner.name + "/" + e.repoName
 	state := api + "/issues/1/state"
 	lastEvent := func() (id int64, reason string) {
 		var r *string
@@ -73,7 +73,7 @@ func TestIssueState_PlainFormPostLandsOnTheEvent(t *testing.T) {
 
 func TestGistComment_PlainFormPostLandsOnTheNewComment(t *testing.T) {
 	e := newMetaEnv(t)
-	rr := e.do(t, metaReq{method: http.MethodPost, target: "/api/gists", token: e.writer.token,
+	rr := e.do(t, metaReq{method: http.MethodPost, target: "/api/v1/gists", token: e.writer.token,
 		json: `{"description":"nojs","public":true,"files":[{"filename":"a.txt","content":"hi\n"}]}`})
 	if rr.Code != http.StatusCreated && rr.Code != http.StatusOK {
 		t.Fatalf("create gist: %d %s", rr.Code, rr.Body)
@@ -82,7 +82,7 @@ func TestGistComment_PlainFormPostLandsOnTheNewComment(t *testing.T) {
 	if err := json.Unmarshal(rr.Body.Bytes(), &g); err != nil || g.ID == "" {
 		t.Fatalf("gist id: %v %s", err, rr.Body)
 	}
-	endpoint := "/api/gists/" + g.ID + "/comments"
+	endpoint := "/api/v1/gists/" + g.ID + "/comments"
 
 	page := e.do(t, metaReq{method: http.MethodGet, target: "/gists/" + g.ID, token: e.writer.token}).Body.String()
 	composer := regexp.MustCompile(`<form[^>]*action="` + regexp.QuoteMeta(endpoint) + `"[^>]*>`).FindString(page)

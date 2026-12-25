@@ -41,7 +41,7 @@ func seedChecksFixture(t *testing.T, private bool) checksFixture {
 
 func (f checksFixture) postStatus(t *testing.T, sha, body string) {
 	t.Helper()
-	rr := requestAPIBody(f.app, http.MethodPost, "/api/repos"+f.repo.path+"/statuses/"+sha, f.repo.owner.token, body)
+	rr := requestAPIBody(f.app, http.MethodPost, "/api/v1/repos"+f.repo.path+"/statuses/"+sha, f.repo.owner.token, body)
 	if rr.Code != http.StatusCreated && rr.Code != http.StatusOK {
 		t.Fatalf("post status: %d %s", rr.Code, rr.Body.String())
 	}
@@ -88,7 +88,7 @@ func TestPageChecks_EmptyStateShowsCurlExample(t *testing.T) {
 	}
 	body := rr.Body.String()
 	assertContains(t, body, "No commit statuses reported yet")
-	assertContains(t, body, "http://localhost:8080/api/repos"+f.repo.path+"/statuses/")
+	assertContains(t, body, "http://localhost:8080/api/v1/repos"+f.repo.path+"/statuses/")
 }
 
 func TestPageChecks_Paginates(t *testing.T) {

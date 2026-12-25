@@ -124,7 +124,7 @@ func TestDispatchForm_AnEnvironmentInput(t *testing.T) {
 	form := url.Values{"workflow": {"to.yml"}, "ref": {"main"}, "inputs_for": {"to.yml@main"}, "inputs.to": {"moon"}}
 	rr := e.req(http.MethodPost, e.base()+"/dispatch", e.writer.token, form)
 	mustContain(t, rr.Body.String(), "to must be one of the environments: production")
-	api := e.call(t, http.MethodPost, "/api/repos/"+e.r.owner.name+"/"+e.r.name+"/actions/dispatch", e.writer.token,
+	api := e.call(t, http.MethodPost, "/api/v1/repos/"+e.r.owner.name+"/"+e.r.name+"/actions/dispatch", e.writer.token,
 		map[string]any{"workflow": "to.yml", "ref": "main", "inputs": map[string]any{"to": "moon"}})
 	wantCode(t, api, http.StatusUnprocessableEntity)
 	mustContain(t, api.Body.String(), "to must be one of the environments: production")

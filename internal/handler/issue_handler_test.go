@@ -76,10 +76,10 @@ func makeIssueJWT(t *testing.T, userID int64, username string) string {
 
 func issueRouter(h *handler.Handler) *chi.Mux {
 	r := chi.NewRouter()
-	r.Get("/api/repos/{owner}/{repo}/issues", h.ListIssues)
-	r.Post("/api/repos/{owner}/{repo}/issues", h.CreateIssue)
-	r.Get("/api/repos/{owner}/{repo}/issues/{number}", h.GetIssue)
-	r.Patch("/api/repos/{owner}/{repo}/issues/{number}", h.UpdateIssue)
+	r.Get("/api/v1/repos/{owner}/{repo}/issues", h.ListIssues)
+	r.Post("/api/v1/repos/{owner}/{repo}/issues", h.CreateIssue)
+	r.Get("/api/v1/repos/{owner}/{repo}/issues/{number}", h.GetIssue)
+	r.Patch("/api/v1/repos/{owner}/{repo}/issues/{number}", h.UpdateIssue)
 	return r
 }
 
@@ -99,7 +99,7 @@ func TestCreateIssue_NoAuth_401(t *testing.T) {
 	h := newIssueHandler(db)
 	router := issueRouterWithAuth(h)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/repos/owner/repo/issues",
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/repos/owner/repo/issues",
 		createIssueBody("title", "body", "public"))
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
@@ -123,7 +123,7 @@ func TestCreateIssue_ValidAuth_201(t *testing.T) {
 
 	token := makeIssueJWT(t, ownerID, ownerName)
 	req := httptest.NewRequest(http.MethodPost,
-		"/api/repos/"+ownerName+"/"+repoName+"/issues",
+		"/api/v1/repos/"+ownerName+"/"+repoName+"/issues",
 		createIssueBody("Test Issue", "Issue body", "public"))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+token)
@@ -158,7 +158,7 @@ func TestListIssues_PublicRepo_NoAuth_200(t *testing.T) {
 	router := issueRouter(h)
 
 	req := httptest.NewRequest(http.MethodGet,
-		"/api/repos/"+ownerName+"/"+repoName+"/issues", nil)
+		"/api/v1/repos/"+ownerName+"/"+repoName+"/issues", nil)
 	rr := httptest.NewRecorder()
 	router.ServeHTTP(rr, req)
 
@@ -176,7 +176,7 @@ func TestUpdateIssue_NoAuth_401(t *testing.T) {
 	h := newIssueHandler(db)
 	router := issueRouterWithAuth(h)
 
-	req := httptest.NewRequest(http.MethodPatch, "/api/repos/owner/repo/issues/1",
+	req := httptest.NewRequest(http.MethodPatch, "/api/v1/repos/owner/repo/issues/1",
 		strings.NewReader(`{"state":"closed"}`))
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
@@ -200,7 +200,7 @@ func TestUpdateIssue_InvalidState_400(t *testing.T) {
 
 	token := makeIssueJWT(t, ownerID, ownerName)
 	req := httptest.NewRequest(http.MethodPatch,
-		"/api/repos/"+ownerName+"/"+repoName+"/issues/1",
+		"/api/v1/repos/"+ownerName+"/"+repoName+"/issues/1",
 		strings.NewReader(`{"state":"merged"}`))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+token)
@@ -225,7 +225,7 @@ func TestUpdateIssue_CloseIssue_200(t *testing.T) {
 	token := makeIssueJWT(t, ownerID, ownerName)
 
 	createReq := httptest.NewRequest(http.MethodPost,
-		"/api/repos/"+ownerName+"/"+repoName+"/issues",
+		"/api/v1/repos/"+ownerName+"/"+repoName+"/issues",
 		createIssueBody("Closeable Issue", "body", "public"))
 	createReq.Header.Set("Content-Type", "application/json")
 	createReq.Header.Set("Authorization", "Bearer "+token)
@@ -242,7 +242,7 @@ func TestUpdateIssue_CloseIssue_200(t *testing.T) {
 	number := int(created["number"].(float64))
 
 	closeReq := httptest.NewRequest(http.MethodPatch,
-		"/api/repos/"+ownerName+"/"+repoName+"/issues/"+itoa(number),
+		"/api/v1/repos/"+ownerName+"/"+repoName+"/issues/"+itoa(number),
 		strings.NewReader(`{"state":"closed"}`))
 	closeReq.Header.Set("Content-Type", "application/json")
 	closeReq.Header.Set("Authorization", "Bearer "+token)
@@ -270,7 +270,7 @@ func TestUpdateIssue_CloseReasonIsReturned(t *testing.T) {
 	testutil.SeedRepo(t, db, ownerID, ownerName, suffix)
 	router := issueRouterWithAuth(newIssueHandler(db))
 	token := makeIssueJWT(t, ownerID, ownerName)
-	base := "/api/repos/" + ownerName + "/" + repoName + "/issues"
+	base := "/api/v1/repos/" + ownerName + "/" + repoName + "/issues"
 
 	send := func(method, path, body string) map[string]any {
 		t.Helper()

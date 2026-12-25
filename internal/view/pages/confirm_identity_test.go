@@ -70,11 +70,11 @@ func TestRepoSettings_ConfirmsInTheIdentityDialog(t *testing.T) {
 		Confirm:   components.ConfirmFactors{Password: true},
 	}))
 	assertConfirmedInDialog(t, page, nil,
-		`hx-post="/api/repos/alice/r/keys"`,
-		`hx-post="/api/repos/alice/r/hooks"`,
-		`hx-post="/api/repos/alice/r/transfer"`,
-		`hx-post="/api/repos/alice/r/delete"`,
-		`hx-post="/api/repos/alice/r/collaborators"`,
+		`hx-post="/api/v1/repos/alice/r/keys"`,
+		`hx-post="/api/v1/repos/alice/r/hooks"`,
+		`hx-post="/api/v1/repos/alice/r/transfer"`,
+		`hx-post="/api/v1/repos/alice/r/delete"`,
+		`hx-post="/api/v1/repos/alice/r/collaborators"`,
 		`hx-post="/alice/r/settings/visibility"`,
 		`hx-post="/alice/r/settings/rename"`,
 	)
@@ -87,9 +87,9 @@ func TestOrgSettings_ConfirmsInTheIdentityDialog(t *testing.T) {
 		Confirm:  components.ConfirmFactors{Password: true},
 	}))
 	assertConfirmedInDialog(t, page, nil,
-		`hx-post="/api/orgs/acme/hooks"`,
-		`hx-post="/api/orgs/acme/transfer"`,
-		`hx-post="/api/orgs/acme/delete"`,
+		`hx-post="/api/v1/orgs/acme/hooks"`,
+		`hx-post="/api/v1/orgs/acme/transfer"`,
+		`hx-post="/api/v1/orgs/acme/delete"`,
 	)
 }
 
@@ -105,8 +105,8 @@ func TestOrgPeople_ConfirmsInTheIdentityDialog(t *testing.T) {
 		Confirm: components.ConfirmFactors{Password: true},
 	}))
 	assertConfirmedInDialog(t, page, nil,
-		`hx-post="/api/orgs/acme/members"`,
-		`hx-post="/api/orgs/acme/members/bob/role"`,
+		`hx-post="/api/v1/orgs/acme/members"`,
+		`hx-post="/api/v1/orgs/acme/members/bob/role"`,
 	)
 }
 
@@ -116,7 +116,7 @@ func TestOrgPeople_InviteConfirmsOnlyForOwners(t *testing.T) {
 		ShowAllPeople: true, CanManage: true,
 		Confirm: components.ConfirmFactors{Password: true},
 	}))
-	tag := regexp.MustCompile(`<form(?:[^>"]|"[^"]*")*hx-post="/api/orgs/acme/members"(?:[^>"]|"[^"]*")*>`).FindString(page)
+	tag := regexp.MustCompile(`<form(?:[^>"]|"[^"]*")*hx-post="/api/v1/orgs/acme/members"(?:[^>"]|"[^"]*")*>`).FindString(page)
 	if !strings.Contains(tag, `x-bind:data-confirm-identity="role === 'owner' ? 'Add member' : null"`) {
 		t.Errorf("the invite form's confirmation does not follow the role: %s", tag)
 	}
@@ -145,11 +145,11 @@ func TestSettings_ConfirmsInTheIdentityDialog(t *testing.T) {
 	enroll := render(t, pages.Settings(disabled))
 	assertConfirmedInDialog(t, enroll, kept,
 		`hx-post="/settings/profile"`,
-		`hx-post="/api/user/keys"`,
-		`hx-post="/api/user/gpg_keys"`,
-		`hx-post="/api/user/tokens"`,
+		`hx-post="/api/v1/user/keys"`,
+		`hx-post="/api/v1/user/gpg_keys"`,
+		`hx-post="/api/v1/user/tokens"`,
 		`hx-post="/settings/emails"`,
-		`hx-post="/api/user/totp/enable"`,
+		`hx-post="/api/v1/user/totp/enable"`,
 		`action="/settings/export/3/download"`,
 		`action="/settings/delete-account"`,
 		`action="/settings/connected-accounts/google"`,
@@ -164,7 +164,7 @@ func TestSettings_ConfirmsInTheIdentityDialog(t *testing.T) {
 	enabled.Confirm = components.ConfirmFactors{Password: true, Code: true}
 	out := render(t, pages.Settings(enabled))
 	assertConfirmedInDialog(t, out, kept,
-		`hx-post="/api/user/totp/disable"`,
+		`hx-post="/api/v1/user/totp/disable"`,
 		`action="/settings/connected-accounts/google/disconnect"`,
 		`hx-post="/settings/emails/5/remove"`,
 	)
@@ -179,7 +179,7 @@ func TestAdminUser_DeleteConfirmsInTheIdentityDialog(t *testing.T) {
 		Detail:   service.AdminUserDetail{User: model.User{ID: 2, Username: "bob"}},
 		Confirm:  components.ConfirmFactors{Password: true},
 	}))
-	assertConfirmedInDialog(t, page, nil, `hx-post="/api/admin/users/bob/delete"`)
+	assertConfirmedInDialog(t, page, nil, `hx-post="/api/v1/admin/users/bob/delete"`)
 }
 
 // settings-sections.js hides every element between a section's marker and the next one, so a dialog rendered before

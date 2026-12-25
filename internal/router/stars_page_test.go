@@ -126,7 +126,7 @@ func TestAccountStars_NoMatchAndEmptyStates(t *testing.T) {
 
 func (e transferEnv) unstar(t *testing.T, a transferAccount, fullName, returnURL string) *httptest.ResponseRecorder {
 	t.Helper()
-	target := "/api/repos/" + fullName + "/star"
+	target := "/api/v1/repos/" + fullName + "/star"
 	if returnURL != "" {
 		target += "?return=" + url.QueryEscape(returnURL)
 	}
@@ -146,7 +146,7 @@ func TestAccountStars_UnstarRemovesTheRowAndKeepsTheList(t *testing.T) {
 	e.starRepo(t, owner, me, "elsewhere", "Rust", "")
 
 	page := e.getStars(t, me, "?q=un&sort=name&page=2")
-	button := `hx-delete="/api/repos/` + owner.name + `/un30/star?return=%2Fstars%3Fpage%3D2%26q%3Dun%26sort%3Dname"`
+	button := `hx-delete="/api/v1/repos/` + owner.name + `/un30/star?return=%2Fstars%3Fpage%3D2%26q%3Dun%26sort%3Dname"`
 	if !strings.Contains(page, button) || !strings.Contains(page, `aria-label="Unstar `+owner.name+`/un30"`) {
 		t.Fatalf("the row should carry an Unstar button that returns to this list; missing %s", button)
 	}
@@ -217,11 +217,11 @@ func TestUnstar_RepoPageStarButtonUnchanged(t *testing.T) {
 			t.Errorf("return %q: want the repository page's star button, got %.200s", back, body)
 		}
 	}
-	rr := serve(e.h, htmxRequest(browserRequest(http.MethodPost, "/api/repos/"+full+"/star", me.session, nil)))
+	rr := serve(e.h, htmxRequest(browserRequest(http.MethodPost, "/api/v1/repos/"+full+"/star", me.session, nil)))
 	if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), `aria-pressed="true"`) {
 		t.Errorf("star = %d, want the starred button", rr.Code)
 	}
-	if rr := serve(e.h, browserRequest(http.MethodDelete, "/api/repos/"+full+"/star?return=%2Fstars", me.session, nil)); rr.Code != http.StatusNoContent {
+	if rr := serve(e.h, browserRequest(http.MethodDelete, "/api/v1/repos/"+full+"/star?return=%2Fstars", me.session, nil)); rr.Code != http.StatusNoContent {
 		t.Errorf("a non-HTMX unstar = %d, want 204", rr.Code)
 	}
 }

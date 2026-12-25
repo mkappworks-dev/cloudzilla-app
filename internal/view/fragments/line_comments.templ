@@ -245,7 +245,7 @@ templ LineCommentSlot(key view.LineCommentKey) {
 }
 
 func threadURL(data view.ThreadFragData) string {
-	return "/api/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.PullNumber)
+	return "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.PullNumber)
 }
 
 func threadCollapsed(t view.RenderedThread) bool {
@@ -262,7 +262,7 @@ func commentNoun(n int) string {
 templ LineCommentForm(data view.LineCommentFormFragData) {
 	{{ key := view.LineCommentKey{Side: data.Side, Path: data.Path, Line: data.Line} }}
 	<form
-		hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.PullNumber) + "/line_comments" }
+		hx-post={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.PullNumber) + "/line_comments" }
 		hx-target={ "#" + view.LineCommentID(key) }
 		hx-swap="outerHTML"
 		class="p-2 space-y-2"

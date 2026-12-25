@@ -96,8 +96,8 @@ reloads and retries (`service.ErrRefMoved`, as for [pr-merge](./pr-merge.md#merg
 | GET    | `/{owner}/{repo}/wiki/{slug}/edit`          | Required, CanWrite  | Edit form                                                                                           |
 | GET    | `/{owner}/{repo}/wiki/{slug}/history`       | Optional            | Revisions, 30 per page (`?page=`, clamped); 404 when there are none                                 |
 | GET    | `/{owner}/{repo}/wiki/{slug}/history/{sha}` | Optional            | One revision and the page as it was; `{sha}` (7–40 hex) must name a revision of this page, else 404 |
-| POST   | `/api/repos/{owner}/{repo}/wiki/{slug}`     | Required, CanWrite  | Create or update: `content`, `message`, `new_slug`; 303 to the page                                 |
-| POST   | `/api/repos/{owner}/{repo}/wiki/order`      | Required, CanWrite  | `order`: comma-separated slugs; 200                                                                 |
-| DELETE | `/api/repos/{owner}/{repo}/wiki/{slug}`     | Required, CanManage | Delete a page; HTMX gets 200, otherwise 303 to the wiki                                             |
+| POST   | `/api/v1/repos/{owner}/{repo}/wiki/{slug}`  | Required, CanWrite  | Create or update: `content`, `message`, `new_slug`; 303 to the page                                 |
+| POST   | `/api/v1/repos/{owner}/{repo}/wiki/order`   | Required, CanWrite  | `order`: comma-separated slugs; 200                                                                 |
+| DELETE | `/api/v1/repos/{owner}/{repo}/wiki/{slug}`  | Required, CanManage | Delete a page; HTMX gets 200, otherwise 303 to the wiki                                             |
 
 The `order` route sits before `{slug}`, so a page cannot be named `order` through the API.

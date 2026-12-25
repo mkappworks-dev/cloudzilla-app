@@ -25,7 +25,7 @@ func TestReleases_NoZeroCountAndSourceArchive(t *testing.T) {
 	}
 	for _, want := range []string{
 		`href="/ada/hollow/archive/v1.0.0.zip"`, "Source code only",
-		`hx-patch="/api/repos/ada/hollow/releases/2/publish"`, `data-confirm-title="Publish v2.0.0?"`,
+		`hx-patch="/api/v1/repos/ada/hollow/releases/2/publish"`, `data-confirm-title="Publish v2.0.0?"`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("releases page lacks %q", want)

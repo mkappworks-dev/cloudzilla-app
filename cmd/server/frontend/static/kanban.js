@@ -3,7 +3,7 @@
 document.addEventListener('alpine:init', () => {
   const projectURL = (el, path) => {
     const root = el.closest('[data-project-id]');
-    return `/api/repos/${root.dataset.owner}/${root.dataset.repoName}/projects/${root.dataset.projectId}${path}`;
+    return `/api/v1/repos/${root.dataset.owner}/${root.dataset.repoName}/projects/${root.dataset.projectId}${path}`;
   };
 
   const REQUEST_TIMEOUT_MS = 30000;

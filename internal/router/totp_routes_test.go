@@ -126,7 +126,7 @@ func TestTOTPRoutes_EnableRefusalsLeaveTwoFactorOff(t *testing.T) {
 		{"wrong code", url.Values{"secret": {secret}, "code": {"000000"}, "password": {totpTestPassword}}, "totp_invalid_code"},
 	}
 	for _, c := range cases {
-		rr := e.post("/api/user/totp/enable", e.session, c.form, false)
+		rr := e.post("/api/v1/user/totp/enable", e.session, c.form, false)
 		wantStatus(t, rr, http.StatusSeeOther)
 		if got := profileError(t, rr); got != c.want {
 			t.Errorf("%s: profile_error = %q, want %q", c.name, got, c.want)
@@ -136,19 +136,19 @@ func TestTOTPRoutes_EnableRefusalsLeaveTwoFactorOff(t *testing.T) {
 		}
 	}
 
-	rr := e.post("/api/user/totp/enable", e.session, url.Values{"secret": {secret}, "code": {"000000"}, "password": {totpTestPassword}}, true)
+	rr := e.post("/api/v1/user/totp/enable", e.session, url.Values{"secret": {secret}, "code": {"000000"}, "password": {totpTestPassword}}, true)
 	wantStatus(t, rr, http.StatusOK)
 	if rr.Header().Get("HX-Retarget") != "#totp-enable-form-error" {
 		t.Errorf("HX-Retarget = %q", rr.Header().Get("HX-Retarget"))
 	}
-	wantStatus(t, e.post("/api/user/totp/enable", "", url.Values{"secret": {secret}}, false), http.StatusUnauthorized)
+	wantStatus(t, e.post("/api/v1/user/totp/enable", "", url.Values{"secret": {secret}}, false), http.StatusUnauthorized)
 }
 
 func TestTOTPRoutes_EnableThenDisable(t *testing.T) {
 	e := newTOTPEnv(t)
 	secret := testutil.TestTOTPSecret
 
-	rr := e.post("/api/user/totp/enable", e.session, url.Values{"secret": {secret}, "code": {testutil.TOTPCode(t, secret)}, "password": {totpTestPassword}}, true)
+	rr := e.post("/api/v1/user/totp/enable", e.session, url.Values{"secret": {secret}, "code": {testutil.TOTPCode(t, secret)}, "password": {totpTestPassword}}, true)
 	wantStatus(t, rr, http.StatusNoContent)
 	if rr.Header().Get("HX-Redirect") != "/settings#security" {
 		t.Errorf("HX-Redirect = %q", rr.Header().Get("HX-Redirect"))
@@ -161,26 +161,26 @@ func TestTOTPRoutes_EnableThenDisable(t *testing.T) {
 		t.Fatal("two-factor not enabled")
 	}
 
-	missing := e.post("/api/user/totp/disable", e.session, url.Values{"password": {totpTestPassword}}, false)
+	missing := e.post("/api/v1/user/totp/disable", e.session, url.Values{"password": {totpTestPassword}}, false)
 	wantStatus(t, missing, http.StatusSeeOther)
 	if got := profileError(t, missing); got != "totp_missing_code" {
 		t.Errorf("missing code: profile_error = %q", got)
 	}
 	good := testutil.TOTPCode(t, secret)
-	wrongPassword := e.post("/api/user/totp/disable", e.session, url.Values{"code": {good}, "password": {"nope"}}, false)
+	wrongPassword := e.post("/api/v1/user/totp/disable", e.session, url.Values{"code": {good}, "password": {"nope"}}, false)
 	if got := profileError(t, wrongPassword); got != "reauth_failed" {
 		t.Errorf("wrong password: profile_error = %q", got)
 	}
-	wrongCode := e.post("/api/user/totp/disable", e.session, url.Values{"code": {"000000"}, "password": {totpTestPassword}}, false)
+	wrongCode := e.post("/api/v1/user/totp/disable", e.session, url.Values{"code": {"000000"}, "password": {totpTestPassword}}, false)
 	if got := profileError(t, wrongCode); got != "reauth_failed" {
 		t.Errorf("wrong code: profile_error = %q; the confirmation step already checks the code", got)
 	}
 	if !e.enabled(t) {
 		t.Fatal("a refused request disabled two-factor")
 	}
-	wantStatus(t, e.post("/api/user/totp/disable", "", url.Values{"code": {good}}, false), http.StatusUnauthorized)
+	wantStatus(t, e.post("/api/v1/user/totp/disable", "", url.Values{"code": {good}}, false), http.StatusUnauthorized)
 
-	rr = e.post("/api/user/totp/disable", e.session, url.Values{"code": {good}, "password": {totpTestPassword}}, false)
+	rr = e.post("/api/v1/user/totp/disable", e.session, url.Values{"code": {good}, "password": {totpTestPassword}}, false)
 	wantStatus(t, rr, http.StatusSeeOther)
 	if e.enabled(t) {
 		t.Error("two-factor still enabled")

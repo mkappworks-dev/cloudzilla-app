@@ -48,7 +48,7 @@ func pullDetailChrome(data view.PullDetailData, active string) fragments.PullChr
 }
 
 templ pullDetailBody(data view.PullDetailData) {
-	{{ apiBase := "/api/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.Pull.Number) }}
+	{{ apiBase := "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.Pull.Number) }}
 	{{ conversationURL := pullConversationURL(data) }}
 	<script data-conversation={ conversationURL }>
 		if (/^#(comment|thread)-\d+$/.test(location.hash)) location.replace(document.currentScript.dataset.conversation + location.hash);

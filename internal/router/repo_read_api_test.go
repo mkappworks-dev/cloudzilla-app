@@ -308,7 +308,7 @@ func TestRepoReadAPI_EmptyRepo(t *testing.T) {
 	if _, err := e.svc.Repo.Create(context.Background(), e.owner.id, e.owner.name, "empty", "", false, service.RepoInitOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	base := "/api/repos/" + e.owner.name + "/empty"
+	base := "/api/v1/repos/" + e.owner.name + "/empty"
 
 	for _, target := range []string{"/commits", "/commits/" + strings.Repeat("a", 40), "/contents", "/contents/x.txt", "/compare/main...topic"} {
 		rr := e.get(t, base+target, "")
@@ -332,7 +332,7 @@ func TestRepoReadAPI_PrivateRepoLooksMissing(t *testing.T) {
 	sha := strings.Repeat("a", 40)
 	targets := []string{"/branches", "/branches/" + def, "/tags", "/commits", "/commits/" + sha, "/contents", "/contents/README.md", "/compare/" + def + "..." + def}
 
-	missing := e.get(t, "/api/repos/"+e.owner.name+"/nope/branches", e.outsider.token)
+	missing := e.get(t, "/api/v1/repos/"+e.owner.name+"/nope/branches", e.outsider.token)
 	for _, target := range targets {
 		for who, token := range map[string]string{"outsider": e.outsider.token, "anonymous": ""} {
 			rr := e.get(t, e.repoAPI(target), token)
@@ -432,7 +432,7 @@ func TestIssuePullLists_StatePagingAndErrors(t *testing.T) {
 		}
 	}
 	for _, target := range []string{"/issues", "/pulls"} {
-		if rr := e.get(t, "/api/repos/"+e.owner.name+"/nope"+target, ""); rr.Code != http.StatusNotFound {
+		if rr := e.get(t, "/api/v1/repos/"+e.owner.name+"/nope"+target, ""); rr.Code != http.StatusNotFound {
 			t.Errorf("GET missing repo %s = %d, want 404", target, rr.Code)
 		}
 	}

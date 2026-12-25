@@ -126,7 +126,7 @@ templ RepoNew(data view.RepoNewData) {
 					const csrf = (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';
 					const me = form.dataset.username;
 					const isOrg = owner && owner !== me;
-					const url = isOrg ? ('/api/orgs/' + encodeURIComponent(owner) + '/repos') : '/api/repos/';
+					const url = isOrg ? ('/api/v1/orgs/' + encodeURIComponent(owner) + '/repos') : '/api/v1/repos/';
 					const res = await fetch(url, {
 						method: 'POST',
 						headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},

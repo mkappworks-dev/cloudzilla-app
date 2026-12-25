@@ -14,7 +14,7 @@ import (
 const protectedBranchDeleteMsg = "cannot delete a branch whose protection rule blocks force pushes"
 
 func requestDeleteBranch(api http.Handler, repo seededRepo, branch string, htmx bool) *httptest.ResponseRecorder {
-	req := httptest.NewRequest(http.MethodDelete, "/api/repos"+repo.path+"/branches?name="+branch, nil)
+	req := httptest.NewRequest(http.MethodDelete, "/api/v1/repos"+repo.path+"/branches?name="+branch, nil)
 	req.Header.Set("Authorization", "Bearer "+repo.owner.token)
 	if htmx {
 		req.Header.Set("HX-Request", "true")

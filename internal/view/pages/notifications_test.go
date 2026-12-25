@@ -29,7 +29,7 @@ func TestNotifications_SubjectTitleAndPager(t *testing.T) {
 	for _, want := range []string{
 		"Add retries",
 		"@bob merged PR #7",
-		`hx-post="/api/notifications/done?filter=unread&amp;page=3"`,
+		`hx-post="/api/v1/notifications/done?filter=unread&amp;page=3"`,
 		`href="/notifications?filter=unread&amp;page=2"`,
 		`href="/notifications?filter=unread&amp;page=4"`,
 		"Page 3 of 9",
@@ -60,7 +60,7 @@ func TestNotifications_RowActions(t *testing.T) {
 	if got := strings.Count(out, `name="ids"`); got != 4 {
 		t.Errorf("row checkboxes = %d, want 4", got)
 	}
-	if got := strings.Count(out, `hx-post="/api/notifications/unsubscribe"`); got != 3 {
+	if got := strings.Count(out, `hx-post="/api/v1/notifications/unsubscribe"`); got != 3 {
 		t.Errorf("active unsubscribe hx-posts = %d, want 3 (2 row buttons + the bulk bar)", got)
 	}
 	if got := strings.Count(out, `title="Unsubscribe: mute this thread. Repo watch unchanged."`); got != 2 {
@@ -91,12 +91,12 @@ func TestNotifications_RowActions(t *testing.T) {
 	if strings.Contains(out, "Done") || strings.Contains(out, "Mark as done") {
 		t.Error("the inbox still says Done; want Mark as read throughout")
 	}
-	for _, want := range []string{`hx-post="/api/notifications/unread"`, "Mark as unread (u)", "Mark as read (e)"} {
+	for _, want := range []string{`hx-post="/api/v1/notifications/unread"`, "Mark as unread (u)", "Mark as read (e)"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output missing %q", want)
 		}
 	}
-	for _, want := range []string{`hx-post="/api/notifications/done"`, `hx-post="/api/notifications/unsubscribe"`, `hx-include="#notifications-form"`, `title="Mute the selected threads"`} {
+	for _, want := range []string{`hx-post="/api/v1/notifications/done"`, `hx-post="/api/v1/notifications/unsubscribe"`, `hx-include="#notifications-form"`, `title="Mute the selected threads"`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("bulk bar missing %q", want)
 		}

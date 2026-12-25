@@ -218,12 +218,12 @@ func toggleTopicEdit(repoID int64) templ.ComponentScript {
 
 func saveTopics(owner string, repo string, repoID int64) templ.ComponentScript {
 	return templ.ComponentScript{
-		Name: `__templ_saveTopics_38fb`,
-		Function: `function __templ_saveTopics_38fb(owner, repo, repoID){var raw = document.getElementById('topic-input-' + repoID).value;
+		Name: `__templ_saveTopics_2af7`,
+		Function: `function __templ_saveTopics_2af7(owner, repo, repoID){var raw = document.getElementById('topic-input-' + repoID).value;
 	var topics = raw.split(',').map(function(s) { return s.trim(); }).filter(function(s) { return s.length > 0; });
 	var csrf = (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';
 	var release = window.CzBusy.mark([document.querySelector('#topic-edit-row-' + repoID + ' [data-topics-save]')]);
-	fetch('/api/repos/' + owner + '/' + repo + '/topics', {
+	fetch('/api/v1/repos/' + owner + '/' + repo + '/topics', {
 		method: 'PUT',
 		headers: {'Content-Type': 'application/json', 'HX-Request': 'true', 'X-CSRF-Token': csrf},
 		body: JSON.stringify({ topics: topics })
@@ -242,8 +242,8 @@ func saveTopics(owner string, repo string, repoID int64) templ.ComponentScript {
 		document.dispatchEvent(new CustomEvent('toast', { detail: { type: 'error', message: msg } }));
 	});
 }`,
-		Call:       templ.SafeScript(`__templ_saveTopics_38fb`, owner, repo, repoID),
-		CallInline: templ.SafeScriptInline(`__templ_saveTopics_38fb`, owner, repo, repoID),
+		Call:       templ.SafeScript(`__templ_saveTopics_2af7`, owner, repo, repoID),
+		CallInline: templ.SafeScriptInline(`__templ_saveTopics_2af7`, owner, repo, repoID),
 	}
 }
 

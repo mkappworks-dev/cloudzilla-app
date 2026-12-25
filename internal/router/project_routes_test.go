@@ -69,7 +69,7 @@ func TestProjects_Create(t *testing.T) {
 		{"bad json", metaReq{method: "POST", target: e.path("/projects"), token: e.owner.token, json: `{`}, http.StatusBadRequest},
 		{"no name", metaReq{method: "POST", target: e.path("/projects"), token: e.owner.token, json: `{"description":"x"}`}, http.StatusBadRequest},
 		{"blank name", metaReq{method: "POST", target: e.path("/projects"), token: e.owner.token, json: `{"name":"   "}`}, http.StatusBadRequest},
-		{"unknown repo", metaReq{method: "POST", target: "/api/repos/" + e.owner.name + "/nope/projects", token: e.owner.token, json: `{"name":"x"}`}, http.StatusNotFound},
+		{"unknown repo", metaReq{method: "POST", target: "/api/v1/repos/" + e.owner.name + "/nope/projects", token: e.owner.token, json: `{"name":"x"}`}, http.StatusNotFound},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) { wantStatus(t, e.do(t, c.req), c.want) })

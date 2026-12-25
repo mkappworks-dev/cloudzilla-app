@@ -85,7 +85,7 @@ func TestOrgPeople_RoleControlsOnlyForOwners(t *testing.T) {
 	page := "/" + e.name + "?tab=people"
 
 	owner := peopleList(t, serve(e.h, browserRequest(http.MethodGet, page, e.owner.token, nil)).Body.String())
-	for _, want := range []string{`aria-label="Role of ` + e.writer.name + `"`, `/api/orgs/` + e.name + `/members/` + e.writer.name, `&#34;filter_role&#34;`} {
+	for _, want := range []string{`aria-label="Role of ` + e.writer.name + `"`, `/api/v1/orgs/` + e.name + `/members/` + e.writer.name, `&#34;filter_role&#34;`} {
 		if !strings.Contains(owner, want) {
 			t.Errorf("owner's People list lacks %s", want)
 		}

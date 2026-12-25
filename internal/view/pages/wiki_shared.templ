@@ -184,7 +184,7 @@ templ wikiSidebar(p wikiSidebarProps) {
 							.map(function(li) { return li.dataset.slug; });
 						var body = new URLSearchParams();
 						body.set('order', slugs.join(','));
-						saveQueue = saveQueue.then(function() { return fetch('/api/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo) + '/wiki/order', {
+						saveQueue = saveQueue.then(function() { return fetch('/api/v1/repos/' + encodeURIComponent(owner) + '/' + encodeURIComponent(repo) + '/wiki/order', {
 							method: 'POST',
 							headers: {
 								'Content-Type': 'application/x-www-form-urlencoded',

@@ -81,8 +81,8 @@ func redirectToAlias(w http.ResponseWriter, r *http.Request, res AliasResolver, 
 
 func aliasTarget(u *url.URL, repo *model.Repository, rest string) string {
 	prefix := ""
-	if strings.HasPrefix(u.EscapedPath(), "/api/repos/") {
-		prefix = "/api/repos"
+	if strings.HasPrefix(u.EscapedPath(), "/api/v1/repos/") {
+		prefix = "/api/v1/repos"
 	}
 	to := prefix + "/" + url.PathEscape(repo.OwnerName) + "/" + url.PathEscape(repo.Name) + rest
 	if u.RawQuery != "" {
@@ -96,8 +96,8 @@ func splitRepoPath(u *url.URL) (owner, name, rest string, ok bool) {
 	segs := strings.Split(strings.TrimPrefix(u.EscapedPath(), "/"), "/")
 	base := 0
 	switch {
-	case segs[0] == "api" && len(segs) > 1 && segs[1] == "repos":
-		base = 2
+	case len(segs) > 2 && segs[0] == "api" && segs[1] == "v1" && segs[2] == "repos":
+		base = 3
 	case segs[0] == "api" || segs[0] == "static" || segs[0] == "avatars" || segs[0] == "v2":
 		return "", "", "", false
 	}

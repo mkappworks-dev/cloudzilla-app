@@ -7,7 +7,7 @@ is created as a [pull mirror](./repo-mirrors.md).
 
 ## Flow
 
-1. `POST /api/imports` validates the request and returns `202` with the job ID. The form then opens
+1. `POST /api/v1/imports` validates the request and returns `202` with the job ID. The form then opens
    `/repos/import/{id}`.
 2. `ImportService` runs the job in a goroutine, at most 3 at once server-wide; later jobs wait as `queued`. A user may
    have 5 jobs queued or running.
@@ -41,7 +41,7 @@ another import evicts the oldest. A restart loses imports in flight; startup del
   Crossing the pack or ref cap fails the import, and the message names the cap.
 - Each accepted import (202) is written to the audit log as `repo.import` with the source URL, whether or not the clone
   later succeeds.
-- Personal access tokens and OAuth-app tokens are refused on `/api/imports`; only a session (the cookie, or the login
+- Personal access tokens and OAuth-app tokens are refused on `/api/v1/imports`; only a session (the cookie, or the login
   JWT as Bearer) can start or read an import. The owner is in the request body, which the token-target check (based on
   the URL path) can't see.
 

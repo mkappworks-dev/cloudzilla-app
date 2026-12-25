@@ -62,7 +62,7 @@ func TestLogin_ValidCredentials_200AndCookie(t *testing.T) {
 	_, email := testutil.SeedUserWithPassword(t, db, suffix, "correctpassword")
 
 	h := newAuthHandler(db)
-	req := httptest.NewRequest(http.MethodPost, "/api/auth/login", loginBody(email, "correctpassword"))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", loginBody(email, "correctpassword"))
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 	h.Login(rr, req)
@@ -106,7 +106,7 @@ func TestLogin_InvalidPassword_401(t *testing.T) {
 	_, email := testutil.SeedUserWithPassword(t, db, suffix, "correctpassword")
 
 	h := newAuthHandler(db)
-	req := httptest.NewRequest(http.MethodPost, "/api/auth/login", loginBody(email, "wrongpassword"))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", loginBody(email, "wrongpassword"))
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
 	h.Login(rr, req)
@@ -120,7 +120,7 @@ func TestLogin_InvalidPassword_401(t *testing.T) {
 func TestLogin_UnknownEmail_401(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	h := newAuthHandler(db)
-	req := httptest.NewRequest(http.MethodPost, "/api/auth/login",
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login",
 		loginBody("nobody@test.invalid", "anypassword"))
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
@@ -134,7 +134,7 @@ func TestLogin_UnknownEmail_401(t *testing.T) {
 func TestLogin_BadJSON_400(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	h := newAuthHandler(db)
-	req := httptest.NewRequest(http.MethodPost, "/api/auth/login",
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login",
 		strings.NewReader("not json"))
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
@@ -148,7 +148,7 @@ func TestLogin_BadJSON_400(t *testing.T) {
 func TestLogout_ClearsCookie(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	h := newAuthHandler(db)
-	req := httptest.NewRequest(http.MethodPost, "/api/auth/logout", nil)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/logout", nil)
 	req.AddCookie(&http.Cookie{Name: testCookieName, Value: "sometoken"})
 	rr := httptest.NewRecorder()
 	h.Logout(rr, req)
@@ -185,7 +185,7 @@ func assertAuthCookieCleared(t *testing.T, rr *httptest.ResponseRecorder) {
 func TestLogout_BrowserFormRedirectsHome(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	h := newAuthHandler(db)
-	req := httptest.NewRequest(http.MethodPost, "/api/auth/logout", strings.NewReader("csrf_token=x"))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/logout", strings.NewReader("csrf_token=x"))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.AddCookie(&http.Cookie{Name: testCookieName, Value: "sometoken"})
 	rr := httptest.NewRecorder()
@@ -203,7 +203,7 @@ func TestLogout_BrowserFormRedirectsHome(t *testing.T) {
 func TestLogout_HTMXFormPostGetsHXRedirect(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	h := newAuthHandler(db)
-	req := httptest.NewRequest(http.MethodPost, "/api/auth/logout", nil)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/logout", nil)
 	req.Header.Set("HX-Request", "true")
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.AddCookie(&http.Cookie{Name: testCookieName, Value: "sometoken"})
@@ -226,7 +226,7 @@ func TestLogout_FormPostThroughCSRF(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	r := chi.NewRouter()
 	r.Use(middleware.CSRF(false))
-	r.Post("/api/auth/logout", newAuthHandler(db).Logout)
+	r.Post("/api/v1/auth/logout", newAuthHandler(db).Logout)
 
 	pageLoad := httptest.NewRecorder()
 	r.ServeHTTP(pageLoad, httptest.NewRequest(http.MethodGet, "/", nil))
@@ -241,7 +241,7 @@ func TestLogout_FormPostThroughCSRF(t *testing.T) {
 	}
 
 	post := func(body string) *httptest.ResponseRecorder {
-		req := httptest.NewRequest(http.MethodPost, "/api/auth/logout", strings.NewReader(body))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/logout", strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.AddCookie(&http.Cookie{Name: "csrf_token", Value: csrfToken})
 		req.AddCookie(&http.Cookie{Name: testCookieName, Value: "sometoken"})
@@ -277,7 +277,7 @@ func TestLogout_FormPostThroughCSRF(t *testing.T) {
 func TestLogout_NoExistingCookie_204(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	h := newAuthHandler(db)
-	req := httptest.NewRequest(http.MethodPost, "/api/auth/logout", nil)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/logout", nil)
 	rr := httptest.NewRecorder()
 	h.Logout(rr, req)
 	if rr.Code != http.StatusNoContent {

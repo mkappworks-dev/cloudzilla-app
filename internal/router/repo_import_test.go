@@ -72,9 +72,9 @@ type importJSON struct {
 
 func postImport(t *testing.T, h http.Handler, jwt, body string) importJSON {
 	t.Helper()
-	rr := serve(h, importJSONRequest(http.MethodPost, "/api/imports", jwt, body))
+	rr := serve(h, importJSONRequest(http.MethodPost, "/api/v1/imports", jwt, body))
 	if rr.Code != http.StatusAccepted {
-		t.Fatalf("POST /api/imports = %d: %s", rr.Code, rr.Body)
+		t.Fatalf("POST /api/v1/imports = %d: %s", rr.Code, rr.Body)
 	}
 	var job importJSON
 	if err := json.Unmarshal(rr.Body.Bytes(), &job); err != nil {
@@ -129,7 +129,7 @@ func TestStartImport_RejectsBadInput(t *testing.T) {
 		{`{"clone_url":"https://example.com/a.git","auth_token":"t","name":"x"}`, service.ErrImportCredentials.Error()},
 		{`{"clone_url":"https://example.com/a.git","name":"bad name"}`, ""},
 	} {
-		rr := serve(h, importJSONRequest(http.MethodPost, "/api/imports", jwt, tc.body))
+		rr := serve(h, importJSONRequest(http.MethodPost, "/api/v1/imports", jwt, tc.body))
 		if rr.Code != http.StatusUnprocessableEntity {
 			t.Errorf("%s: status %d, want 422: %s", tc.body, rr.Code, rr.Body)
 			continue
@@ -147,12 +147,12 @@ func TestGetImportJob_OnlyForItsUser(t *testing.T) {
 	job := postImport(t, h, jwt, refusedImportBody)
 	waitRouterImport(t, svc, uid, job.ID)
 
-	rr := serve(h, importJSONRequest(http.MethodGet, "/api/imports/"+job.ID, jwt, ""))
+	rr := serve(h, importJSONRequest(http.MethodGet, "/api/v1/imports/"+job.ID, jwt, ""))
 	var got importJSON
 	if rr.Code != http.StatusOK || json.Unmarshal(rr.Body.Bytes(), &got) != nil || got.Status != "failed" || got.Error == "" {
 		t.Errorf("owner GET = %d %s", rr.Code, rr.Body)
 	}
-	if rr := serve(h, importJSONRequest(http.MethodGet, "/api/imports/"+job.ID, otherJWT, "")); rr.Code != http.StatusNotFound {
+	if rr := serve(h, importJSONRequest(http.MethodGet, "/api/v1/imports/"+job.ID, otherJWT, "")); rr.Code != http.StatusNotFound {
 		t.Errorf("other user GET = %d, want 404", rr.Code)
 	}
 }
@@ -256,7 +256,7 @@ func TestStartImport_MirrorRefusals(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			h, _, db := newImportRouterWith(t, false, tc.mirror)
 			_, _, jwt := importUser(t, db)
-			rr := serve(h, importJSONRequest(http.MethodPost, "/api/imports", jwt, tc.body))
+			rr := serve(h, importJSONRequest(http.MethodPost, "/api/v1/imports", jwt, tc.body))
 			if rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), tc.want) {
 				t.Errorf("status %d %s, want 422 mentioning %q", rr.Code, rr.Body, tc.want)
 			}

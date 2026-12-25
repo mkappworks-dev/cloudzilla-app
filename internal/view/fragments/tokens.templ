@@ -45,7 +45,7 @@ templ TokensList(data view.TokensListFragData) {
 					<span class="text-xs text-muted-foreground font-mono">…{ t.LastEight }</span>
 					<button
 						type="button"
-						hx-delete={ "/api/user/tokens/" + strconv.FormatInt(t.ID, 10) }
+						hx-delete={ "/api/v1/user/tokens/" + strconv.FormatInt(t.ID, 10) }
 						hx-target="#tokens-list"
 						hx-swap="outerHTML"
 						hx-confirm={ "The " + t.Name + " token will immediately lose access. Any script or integration using it will stop working." }

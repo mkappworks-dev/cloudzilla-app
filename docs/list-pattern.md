@@ -50,7 +50,7 @@ filters" (`components.ListFilterBar`, built by `listFilterData` in `internal/han
 A row's own actions are icon buttons that appear on hover or focus and stay visible on touch. Each has an `aria-label`,
 a tooltip naming its shortcut, and is disabled with a reason when it cannot apply to that row.
 
-- An action POSTs with the list's `q` and `page` (`hx-post` to `/api/...` plus the query) and the response swaps the
+- An action POSTs with the list's `q` and `page` (`hx-post` to `/api/v1/...` plus the query) and the response swaps the
   whole list container back (`NotificationsInbox` into `#notifications-view`), so the view stays where the caller was.
 - The row action and its bulk form share one server endpoint: a row posts one id, the bar posts the selected ids.
 

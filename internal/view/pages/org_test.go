@@ -264,7 +264,7 @@ func TestOrg_NewTeamForOwnersOnTeamsTab(t *testing.T) {
 	}
 	data.CanManage = true
 	out := renderOrg(t, data)
-	for _, want := range []string{`hx-post="/api/orgs/acme/teams"`, `hx-target="#org-teams-list"`, `id="org-teams-list"`} {
+	for _, want := range []string{`hx-post="/api/v1/orgs/acme/teams"`, `hx-target="#org-teams-list"`, `id="org-teams-list"`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("owner's Teams tab lacks %s", want)
 		}

@@ -29,7 +29,7 @@ func TestAdminPasswordResetLink(t *testing.T) {
 	testutil.SetPassword(t, db, adminID, "admin-password")
 	userID, _ := testutil.SeedUserWithPassword(t, db, sfx, "user-password")
 	token := makeIssueJWT(t, adminID, "testadmin_"+sfx)
-	path := "/api/admin/users/testpw_" + sfx + "/password-reset-link"
+	path := "/api/v1/admin/users/testpw_" + sfx + "/password-reset-link"
 	t.Cleanup(func() { testutil.Exec(t, db, `DELETE FROM audit_log WHERE actor_id = $1`, adminID) })
 	links := func() int {
 		var n int
@@ -113,7 +113,7 @@ func TestAdminPasswordResetLink_Refusals(t *testing.T) {
 		{"passwordless", "testnopw_" + sfx, token, http.StatusConflict},
 		{"unknown", "nobody_" + sfx, token, http.StatusNotFound},
 	} {
-		rr := adminRequest(t, h, http.MethodPost, "/api/admin/users/"+tc.username+"/password-reset-link", tc.token, confirm)
+		rr := adminRequest(t, h, http.MethodPost, "/api/v1/admin/users/"+tc.username+"/password-reset-link", tc.token, confirm)
 		if rr.Code != tc.want || resetLinkToken.MatchString(rr.Body.String()) {
 			t.Errorf("%s: %d %s, want %d and no link", tc.name, rr.Code, rr.Body.String(), tc.want)
 		}
@@ -141,7 +141,7 @@ func TestAdminPasswordResetLink_TwoFactorAdminNeedsCode(t *testing.T) {
 	userID, _ := testutil.SeedUserWithPassword(t, db, sfx, "user-password")
 	token := makeIssueJWT(t, adminID, "testadmin_"+sfx)
 
-	rr := adminRequest(t, h, http.MethodPost, "/api/admin/users/testpw_"+sfx+"/password-reset-link", token, url.Values{"password": {"admin-password"}})
+	rr := adminRequest(t, h, http.MethodPost, "/api/v1/admin/users/testpw_"+sfx+"/password-reset-link", token, url.Values{"password": {"admin-password"}})
 	if rr.Code == http.StatusOK || resetLinkToken.MatchString(rr.Body.String()) {
 		t.Errorf("without a 2FA code: %d %s, want a refusal", rr.Code, rr.Body.String())
 	}

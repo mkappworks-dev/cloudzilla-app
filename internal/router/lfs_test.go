@@ -488,7 +488,7 @@ func TestLFS_WebShowsAndServesObjects(t *testing.T) {
 
 func (e *lfsEnv) merge(t *testing.T, repo string, number int, strategy string) *httptest.ResponseRecorder {
 	t.Helper()
-	req := httptest.NewRequest(http.MethodPatch, "/api/repos/"+e.owner+"/"+repo+"/pulls/"+strconv.Itoa(number),
+	req := httptest.NewRequest(http.MethodPatch, "/api/v1/repos/"+e.owner+"/"+repo+"/pulls/"+strconv.Itoa(number),
 		strings.NewReader(`{"state":"merged","merge_strategy":"`+strategy+`"}`))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+makeJWT(t, e.ownerID, e.owner))

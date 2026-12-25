@@ -20,7 +20,7 @@ func TestLogin_Suspended(t *testing.T) {
 	h.Services.SSO = service.NewSSOService(store.NewSSOStore(db), store.NewUserStore(db), h.Cfg.Auth, h.Services.SiteSetting)
 
 	t.Run("api", func(t *testing.T) {
-		req := httptest.NewRequest(http.MethodPost, "/api/auth/login", loginBody(email, "correctpassword"))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", loginBody(email, "correctpassword"))
 		req.Header.Set("Content-Type", "application/json")
 		rr := httptest.NewRecorder()
 		h.Login(rr, req)

@@ -63,7 +63,7 @@ templ prStateIcon(state string) {
 
 // The Alpine "open" variable must be supplied by an ancestor x-data scope (see LabelSidebar).
 templ IssuePrioritySidebar(data view.IssuePrioritySidebarData) {
-	{{ postURL := "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.IssueNumber) + "/priority" }}
+	{{ postURL := "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.IssueNumber) + "/priority" }}
 	<div id="issue-priority" class={ components.SidebarGroupClass }>
 		<div class="flex items-center justify-between">
 			<h3 class={ components.SidebarHeadingClass }>Priority</h3>
@@ -135,7 +135,7 @@ templ IssuePrioritySidebar(data view.IssuePrioritySidebarData) {
 }
 
 templ IssueLinkedPullsSidebar(data view.IssueLinkedPullsSidebarData) {
-	{{ base := "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.IssueNumber) + "/linked-pulls/" }}
+	{{ base := "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.IssueNumber) + "/linked-pulls/" }}
 	<div id="issue-linked-pulls" class={ components.SidebarGroupClass }>
 		<div class="flex items-center justify-between">
 			<h3 class={ components.SidebarHeadingClass }>Linked pull requests</h3>
@@ -218,7 +218,7 @@ const IssueEditFormID = "issue-edit-form"
 
 // In edit mode this is just the input: the body card's form owns Save and Cancel.
 templ IssueTitleSection(owner, repoName string, number int, title string, canWrite, editing, oob bool, titleErr string) {
-	{{ base := "/api/repos/" + owner + "/" + repoName + "/issues/" + strconv.Itoa(number) + "/title" }}
+	{{ base := "/api/v1/repos/" + owner + "/" + repoName + "/issues/" + strconv.Itoa(number) + "/title" }}
 	<div
 		id="issue-title-section"
 		class="flex items-start justify-between gap-3"
@@ -276,7 +276,7 @@ templ mdToolbarButton(label, onClick string) {
 }
 
 templ IssueBodyCard(data view.IssueBodyCardData) {
-	{{ base := "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.IssueNumber) + "/body" }}
+	{{ base := "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.IssueNumber) + "/body" }}
 	<section
 		id="issue-body-card"
 		class="rounded-md border border-border bg-card overflow-hidden"
@@ -300,7 +300,7 @@ templ IssueBodyCard(data view.IssueBodyCardData) {
 			<time class="text-muted-foreground ml-auto text-xs" datetime={ timefmt.ISO(data.CreatedAt) } title={ timefmt.DateTime(data.CreatedAt) }>{ timefmt.Date(data.CreatedAt) }</time>
 		</header>
 		if data.Editing {
-			<form id={ IssueEditFormID } data-validate novalidate hx-patch={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.IssueNumber) + "/edit" } hx-target="#issue-body-card" hx-swap="outerHTML" class="px-4 py-4">
+			<form id={ IssueEditFormID } data-validate novalidate hx-patch={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.IssueNumber) + "/edit" } hx-target="#issue-body-card" hx-swap="outerHTML" class="px-4 py-4">
 				<div class="border border-input rounded-md bg-field overflow-hidden">
 					@components.MarkdownEditor("issue-body-textarea", "body", data.Body, "Issue description", 10)
 				</div>

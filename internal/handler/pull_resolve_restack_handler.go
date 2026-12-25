@@ -60,7 +60,7 @@ func (h *Handler) pageResolveRestack(w http.ResponseWriter, r *http.Request, rep
 	h.renderResolver(w, r, repo, pull, userID, view.ResolvePayload{
 		BaseTip:   preview.Pins.Base.String(),
 		HeadTip:   preview.Pins.Head.String(),
-		SubmitURL: fmt.Sprintf("/api/repos/%s/%s/pulls/%d/restack/resolve", repo.OwnerName, repo.Name, pull.Number),
+		SubmitURL: fmt.Sprintf("/api/v1/repos/%s/%s/pulls/%d/restack/resolve", repo.OwnerName, repo.Name, pull.Number),
 		Files:     step.Files,
 		Restack:   restack,
 	})

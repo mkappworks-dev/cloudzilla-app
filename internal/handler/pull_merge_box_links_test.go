@@ -12,7 +12,7 @@ func TestPullPage_MergeBoxNamesTheChecksThatHoldItBack(t *testing.T) {
 		`{"state":"success","context":"ci/lint"}`,
 		`{"state":"failure","context":"ci/test","description":"Failed after 2m","target_url":"https://ci.example/9"}`,
 	} {
-		path := "/api/repos" + f.path + "/statuses/" + branchHash(t, f.git, "a").String()
+		path := "/api/v1/repos" + f.path + "/statuses/" + branchHash(t, f.git, "a").String()
 		if rr := requestAPIBody(f.api, http.MethodPost, path, f.owner.token, body); rr.Code != http.StatusCreated {
 			t.Fatalf("status: %d %s", rr.Code, rr.Body)
 		}

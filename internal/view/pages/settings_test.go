@@ -153,9 +153,9 @@ func TestSettings_SavedRepliesSectionListsReplies(t *testing.T) {
 	section := sectionHTML(t, out, "saved-replies", "</section>")
 	for _, want := range []string{
 		"Thanks for the report!",
-		`hx-post="/api/user/replies"`,
-		`hx-patch="/api/user/replies/7"`,
-		`hx-delete="/api/user/replies/7"`,
+		`hx-post="/api/v1/user/replies"`,
+		`hx-patch="/api/v1/user/replies/7"`,
+		`hx-delete="/api/v1/user/replies/7"`,
 	} {
 		if !strings.Contains(section, want) {
 			t.Errorf("saved replies section missing %s", want)
@@ -178,9 +178,9 @@ func TestSettings_OAuthAppsSectionListsAppsWithoutSecrets(t *testing.T) {
 		"CI bot",
 		"c0ffee",
 		"repo:read",
-		`hx-post="/api/oauth/apps"`,
-		`hx-delete="/api/oauth/apps/3"`,
-		`hx-delete="/api/oauth/authorizations/9"`,
+		`hx-post="/api/v1/oauth/apps"`,
+		`hx-delete="/api/v1/oauth/apps/3"`,
+		`hx-delete="/api/v1/oauth/authorizations/9"`,
 	} {
 		if !strings.Contains(section, want) {
 			t.Errorf("OAuth apps section missing %s", want)
@@ -196,7 +196,7 @@ func TestSettings_OAuthAppsSectionListsAppsWithoutSecrets(t *testing.T) {
 
 func TestSettings_TokenFormOffersEveryScopeAndRequiresOne(t *testing.T) {
 	out := renderSettings(t, view.SettingsData{User: model.User{ID: 42, Username: "alice"}})
-	start := strings.Index(out, `hx-post="/api/user/tokens"`)
+	start := strings.Index(out, `hx-post="/api/v1/user/tokens"`)
 	if start < 0 {
 		t.Fatal("settings page missing token form")
 	}

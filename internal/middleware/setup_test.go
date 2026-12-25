@@ -83,7 +83,7 @@ func TestRequireSetup_AllowsAlpine(t *testing.T) {
 
 func TestRequireSetup_RedirectsNonAllowlisted(t *testing.T) {
 	svc := newIncompleteSetupService()
-	paths := []string{"/", "/login", "/api/repos", "/user/settings", "/explore"}
+	paths := []string{"/", "/login", "/api/v1/repos", "/user/settings", "/explore"}
 	for _, path := range paths {
 		rr := applySetup(svc, path)
 		if rr.Code != http.StatusSeeOther {

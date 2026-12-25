@@ -53,7 +53,7 @@ templ AdminSettings(data view.AdminSettingsData) {
 					}
 				}
 				@components.CardContent() {
-					<form hx-post="/api/admin/invitations" hx-target="#admin-invitations-list" hx-swap="outerHTML" data-toast="Invitation link created" data-confirm-identity="Create invitation link" class="flex items-end gap-3 mb-6">
+					<form hx-post="/api/v1/admin/invitations" hx-target="#admin-invitations-list" hx-swap="outerHTML" data-toast="Invitation link created" data-confirm-identity="Create invitation link" class="flex items-end gap-3 mb-6">
 						<div class="flex-1 space-y-1.5">
 							<label for="invite-email" class="block text-xs font-medium text-muted-foreground">Invitee email</label>
 							@components.Input(templ.Attributes{
@@ -83,8 +83,8 @@ templ AdminSettings(data view.AdminSettingsData) {
 				@components.CardContent() {
 					<form
 						method="POST"
-						action="/api/admin/terms"
-						hx-post="/api/admin/terms"
+						action="/api/v1/admin/terms"
+						hx-post="/api/v1/admin/terms"
 						hx-swap="none"
 						data-toast="Terms saved"
 						data-confirm-identity="Save terms"
@@ -111,8 +111,8 @@ templ AdminSettings(data view.AdminSettingsData) {
 				@components.CardContent() {
 					<form
 						method="POST"
-						action="/api/admin/recovery-contact"
-						hx-post="/api/admin/recovery-contact"
+						action="/api/v1/admin/recovery-contact"
+						hx-post="/api/v1/admin/recovery-contact"
 						hx-swap="none"
 						data-toast="Recovery contact saved"
 						data-confirm-identity="Save contact"
@@ -165,8 +165,8 @@ templ AdminSettings(data view.AdminSettingsData) {
 				@components.CardContent() {
 					<form
 						method="POST"
-						action="/api/admin/users/verify-email"
-						hx-post="/api/admin/users/verify-email"
+						action="/api/v1/admin/users/verify-email"
+						hx-post="/api/v1/admin/users/verify-email"
 						hx-swap="none"
 						hx-on::after:request="if(ctx.response.status<400){this.reset();}"
 						data-toast="Email marked verified"

@@ -20,7 +20,7 @@ templ RepoCollaborators(data view.RepoCollaboratorsFragData) {
 	<div id="repo-collaborators" class="space-y-2">
 		if data.CanManage {
 			<form
-				hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/collaborators" }
+				hx-post={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/collaborators" }
 				hx-target="#repo-collaborators"
 				hx-swap="outerHTML"
 				data-toast="Collaborator added"
@@ -79,7 +79,7 @@ templ RepoCollaborators(data view.RepoCollaboratorsFragData) {
 					</div>
 					if data.CanManage && (data.IsOwner || collab.Role != model.RoleAdmin) {
 						@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
-							"hx-delete":           "/api/repos/" + data.Owner + "/" + data.RepoName + "/collaborators?user_id=" + strconv.FormatInt(collab.UserID, 10),
+							"hx-delete":           "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/collaborators?user_id=" + strconv.FormatInt(collab.UserID, 10),
 							"hx-target":           "#repo-collaborators",
 							"hx-swap":             "outerHTML",
 							"hx-confirm":          collab.Username + " will lose access to " + data.RepoName + ". You can add them back later.",

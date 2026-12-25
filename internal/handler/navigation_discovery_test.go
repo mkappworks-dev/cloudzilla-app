@@ -36,7 +36,7 @@ func TestTerms_DefaultThenAdminEdit(t *testing.T) {
 	}
 
 	save := func(token, password, terms string) *httptest.ResponseRecorder {
-		return adminRequest(t, h, http.MethodPost, "/api/admin/terms", token,
+		return adminRequest(t, h, http.MethodPost, "/api/v1/admin/terms", token,
 			url.Values{"terms": {terms}, "password": {password}})
 	}
 	if rr := save(user.token, "x", "# Mine"); rr.Code != http.StatusForbidden {

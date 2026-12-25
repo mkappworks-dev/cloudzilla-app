@@ -145,7 +145,7 @@ func TestMergePull_CreatesPushRunForTheNewBaseTip(t *testing.T) {
 			seedOpenPull(t, e.db, e.r.seededRepo)
 			before := e.pushs.Load()
 
-			rr := requestAPIBody(e.h, http.MethodPatch, "/api/repos"+e.r.path+"/pulls/1", e.r.owner.token,
+			rr := requestAPIBody(e.h, http.MethodPatch, "/api/v1/repos"+e.r.path+"/pulls/1", e.r.owner.token,
 				`{"state":"merged","merge_strategy":"`+strategy+`"}`)
 			if rr.Code != http.StatusOK {
 				t.Fatalf("merge: %d %s", rr.Code, rr.Body.String())

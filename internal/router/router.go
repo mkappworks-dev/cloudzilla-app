@@ -72,6 +72,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.Use(middleware.Logger)
 	// Ahead of rate limiting and the setup redirect, so a refused address spends no budget and learns nothing.
 	r.Use(middleware.IPAllowlist(services.IPGate))
+	// After the logs above, which show the path as sent and so who still calls the old ones.
+	r.Use(middleware.APIAlias)
 	r.Use(middleware.CORS(cfg.Server.BaseURL))
 	if rl := cfg.RateLimit; rl.Enabled {
 		r.Use(middleware.APIRateLimit(middleware.APIRateLimitConfig{
@@ -221,7 +223,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Get("/gists/{id}/raw/*", h.RawGistFile)
 	r.With(optAuthMW).Get("/gists/{id}/archive.zip", h.GistArchive)
 
-	r.Route("/api/gists", func(r chi.Router) {
+	r.Route("/api/v1/gists", func(r chi.Router) {
 		r.Use(apiBodyLimit)
 		r.With(authMW).Post("/", h.CreateGist)
 		r.With(authMW).Get("/file-row", h.AddFileFragment)
@@ -249,7 +251,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Get("/orgs/{org}/settings", h.PageOrgSettings)
 	r.With(authMW).Get("/orgs/{org}/teams/{slug}", h.PageOrgTeam)
 	r.With(authMW).Get("/orgs/{org}/member-candidates", h.OrgMemberCandidates)
-	// Outside /api/orgs, whose 1 MB body limit is smaller than an avatar.
+	// Outside /api/v1/orgs, whose 1 MB body limit is smaller than an avatar.
 	r.With(authMW, middleware.MaxBodySize(handler.AvatarBodyBytes)).Post("/orgs/{org}/settings/avatar", h.UploadOrgAvatar)
 	r.With(authMW).Post("/orgs/{org}/settings/avatar/delete", h.RemoveOrgAvatar)
 	r.With(authMW).Post("/orgs/{org}/settings/secrets", h.SaveOrgCISecret)
@@ -410,7 +412,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.Get("/auth/saml/metadata", h.SAMLMetadata)
 	r.Get("/auth/saml/return", h.SAMLReturn)
 
-	r.Route("/api/auth", func(r chi.Router) {
+	r.Route("/api/v1/auth", func(r chi.Router) {
 		r.Use(apiBodyLimit)
 		r.With(middleware.RateLimit(loginAttemptLimit, loginAttemptWindow)).Post("/login", h.Login)
 		r.With(optAuthMW).Post("/logout", h.Logout)
@@ -418,9 +420,9 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.With(middleware.NoStore).Post("/device/token", h.DeviceToken)
 	})
 
-	r.With(authMW).Get("/api/user", h.GetCurrentUser)
+	r.With(authMW).Get("/api/v1/user", h.GetCurrentUser)
 
-	r.Route("/api/users", func(r chi.Router) {
+	r.Route("/api/v1/users", func(r chi.Router) {
 		r.Use(optAuthMW)
 		r.Get("/{username}", h.GetUser)
 		r.Get("/{username}/repos", h.ListUserRepos)
@@ -430,7 +432,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.With(authMW).Delete("/{username}/follow", h.UnfollowUser)
 	})
 
-	r.Route("/api/orgs", func(r chi.Router) {
+	r.Route("/api/v1/orgs", func(r chi.Router) {
 		r.Use(optAuthMW, apiBodyLimit)
 		r.With(authMW).Post("/", h.CreateOrg)
 		r.Get("/{org}", h.GetOrg)
@@ -468,19 +470,19 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		})
 	})
 
-	// Not under /api/repos: GET /api/repos/import/{id} would shadow /api/repos/{owner}/{repo} for a user named "import".
-	r.With(authMW, apiBodyLimit).Post("/api/imports", h.StartImport)
-	r.With(authMW).Get("/api/imports/{id}", h.GetImportJob)
+	// Not under /api/v1/repos: GET /api/v1/repos/import/{id} would shadow /api/v1/repos/{owner}/{repo} for a user named "import".
+	r.With(authMW, apiBodyLimit).Post("/api/v1/imports", h.StartImport)
+	r.With(authMW).Get("/api/v1/imports/{id}", h.GetImportJob)
 
-	// Outside /api/repos, whose group applies the 1 MB JSON cap.
+	// Outside /api/v1/repos, whose group applies the 1 MB JSON cap.
 	r.With(authMW, middleware.MaxBodySize(cfg.Release.MaxAssetBytes+handler.ReleaseAssetBodyOverhead)).
-		Post("/api/repos/{owner}/{repo}/releases/{id}/assets", h.UploadReleaseAsset)
+		Post("/api/v1/repos/{owner}/{repo}/releases/{id}/assets", h.UploadReleaseAsset)
 
-	// Outside /api/repos for the same reason; a Basic PAT is read by the handler, not by auth.
+	// Outside /api/v1/repos for the same reason; a Basic PAT is read by the handler, not by auth.
 	r.With(optAuthMW, middleware.MaxBodySize(cfg.Packages.MaxFileBytes+handler.GenericUploadBodyOverhead)).
-		Put("/api/repos/{owner}/{repo}/packages/generic/{name}/{version}/{filename}", h.UploadGenericFile)
+		Put("/api/v1/repos/{owner}/{repo}/packages/generic/{name}/{version}/{filename}", h.UploadGenericFile)
 
-	r.Route("/api/repos", func(r chi.Router) {
+	r.Route("/api/v1/repos", func(r chi.Router) {
 		r.Use(optAuthMW, apiBodyLimit)
 		r.Get("/{owner}/{repo}/packages", h.ListPackages)
 		r.Get("/{owner}/{repo}/packages/generic/{name}", h.GetGenericPackage)
@@ -744,7 +746,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		})
 	})
 
-	r.Route("/api/admin", func(r chi.Router) {
+	r.Route("/api/v1/admin", func(r chi.Router) {
 		r.Use(authMW, superadminMW, apiBodyLimit)
 		r.Post("/settings", h.UpdateSiteSetting)
 		r.Post("/terms", h.UpdateTerms)
@@ -770,7 +772,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Post("/ip-allowlist/{id}/delete", h.DeleteIPAllowlistRule)
 	})
 
-	r.Route("/api/notifications", func(r chi.Router) {
+	r.Route("/api/v1/notifications", func(r chi.Router) {
 		r.Use(authMW, apiBodyLimit)
 		r.Post("/read-all", h.MarkAllNotificationsRead)
 		r.Post("/done", h.MarkNotificationsDone)
@@ -789,16 +791,16 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Get("/{owner}/{repo}/pulls/{number}/expand", h.PullDiffExpandFragment)
 	})
 
-	r.With(authMW, apiBodyLimit).Post("/api/markdown/preview", h.MarkdownPreview)
+	r.With(authMW, apiBodyLimit).Post("/api/v1/markdown/preview", h.MarkdownPreview)
 
-	r.Route("/api/user/keys", func(r chi.Router) {
+	r.Route("/api/v1/user/keys", func(r chi.Router) {
 		r.Use(authMW, apiBodyLimit)
 		r.Get("/", h.ListSSHKeys)
 		r.Post("/", h.AddSSHKey)
 		r.Delete("/{id}", h.DeleteSSHKey)
 	})
 
-	r.Route("/api/user/gpg_keys", func(r chi.Router) {
+	r.Route("/api/v1/user/gpg_keys", func(r chi.Router) {
 		r.Use(authMW, apiBodyLimit)
 		r.Get("/", h.ListGPGKeys)
 		r.Post("/", h.AddGPGKey)
@@ -806,7 +808,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Post("/{id}/revoke", h.RevokeGPGKey)
 		r.Post("/{id}/restore", h.RestoreGPGKey)
 	})
-	r.Route("/api/user/ssh_signing_keys", func(r chi.Router) {
+	r.Route("/api/v1/user/ssh_signing_keys", func(r chi.Router) {
 		r.Use(authMW, apiBodyLimit)
 		r.Get("/", h.ListSSHSigningKeys)
 		r.Post("/", h.AddSSHSigningKey)
@@ -815,27 +817,27 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Post("/{id}/restore", h.RestoreSSHSigningKey)
 	})
 
-	r.Route("/api/user/transfers", func(r chi.Router) {
+	r.Route("/api/v1/user/transfers", func(r chi.Router) {
 		r.Use(authMW, apiBodyLimit)
 		r.Get("/", h.ListRepoTransfers)
 		r.Post("/{id}/accept", h.AcceptRepoTransfer)
 		r.Post("/{id}/decline", h.DeclineRepoTransfer)
 	})
 
-	r.Route("/api/user/tokens", func(r chi.Router) {
+	r.Route("/api/v1/user/tokens", func(r chi.Router) {
 		r.Use(authMW, apiBodyLimit)
 		r.Post("/", h.CreateToken)
 		r.Delete("/{id}", h.DeleteToken)
 	})
 
-	r.Route("/api/oauth", func(r chi.Router) {
+	r.Route("/api/v1/oauth", func(r chi.Router) {
 		r.Use(authMW, apiBodyLimit)
 		r.Post("/apps", h.CreateOAuthApp)
 		r.Delete("/apps/{id}", h.DeleteOAuthApp)
 		r.Delete("/authorizations/{id}", h.RevokeOAuthAuthorization)
 	})
 
-	r.Route("/api/user/replies", func(r chi.Router) {
+	r.Route("/api/v1/user/replies", func(r chi.Router) {
 		r.Use(authMW, apiBodyLimit)
 		r.Get("/", h.ListSavedRepliesFragment)
 		r.Post("/", h.CreateSavedReply)
@@ -844,8 +846,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	})
 
 	r.With(authMW).Post("/settings/security/setup", h.SetupTOTP)
-	r.With(authMW).Post("/api/user/totp/enable", h.EnableTOTP)
-	r.With(authMW).Post("/api/user/totp/disable", h.DisableTOTP)
+	r.With(authMW).Post("/api/v1/user/totp/enable", h.EnableTOTP)
+	r.With(authMW).Post("/api/v1/user/totp/disable", h.DisableTOTP)
 
 	// No auth: these read the cz_totp_pending cookie.
 	r.Get("/auth/2fa", h.PageTOTPVerify)

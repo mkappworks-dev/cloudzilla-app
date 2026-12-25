@@ -10,8 +10,8 @@ For how the sessions, 2FA and confirmation prompts treat SSO accounts, see [acce
 
 A provider turns on only when the settings sign-in needs are saved (`model.SSOSettingsReady`), and a save cannot clear
 one of them while the provider is on (`ErrSSOIncomplete`). Saving leaves the provider on or off; the switch on its card
-(`POST /api/admin/sso/{provider}/enabled`) changes that alone. Saving and switching both ask the superadmin to confirm
-with their password (and 2FA code), because whoever controls the directory or IdP can sign in as its users.
+(`POST /api/v1/admin/sso/{provider}/enabled`) changes that alone. Saving and switching both ask the superadmin to
+confirm with their password (and 2FA code), because whoever controls the directory or IdP can sign in as its users.
 
 | Provider | Required                                      | Optional                                             |
 | -------- | --------------------------------------------- | ---------------------------------------------------- |
@@ -219,13 +219,13 @@ Both providers refuse when `allow_login` is off (`ErrLoginDisabled`), and a susp
 
 ## Routes
 
-| Method   | Path                                | Notes                                                            |
-| -------- | ----------------------------------- | ---------------------------------------------------------------- |
-| GET/POST | `/admin/sso`                        | Settings page and save; superadmin                               |
-| POST     | `/admin/sso/test`                   | Test connection; superadmin, confirmed, saves nothing            |
-| POST     | `/api/admin/sso/{provider}/enabled` | `enabled=true\|false`; 422 until the required settings are saved |
-| POST     | `/auth/ldap`                        | `username`, `password`; rate-limited per IP                      |
-| GET      | `/auth/saml`                        | Redirect to the IdP                                              |
-| POST     | `/auth/saml/callback`               | Assertion consumer service                                       |
-| GET      | `/auth/saml/return`                 | Where a SAML confirmation lands before returning to its page     |
-| GET      | `/auth/saml/metadata`               | SP metadata XML                                                  |
+| Method   | Path                                   | Notes                                                            |
+| -------- | -------------------------------------- | ---------------------------------------------------------------- |
+| GET/POST | `/admin/sso`                           | Settings page and save; superadmin                               |
+| POST     | `/admin/sso/test`                      | Test connection; superadmin, confirmed, saves nothing            |
+| POST     | `/api/v1/admin/sso/{provider}/enabled` | `enabled=true\|false`; 422 until the required settings are saved |
+| POST     | `/auth/ldap`                           | `username`, `password`; rate-limited per IP                      |
+| GET      | `/auth/saml`                           | Redirect to the IdP                                              |
+| POST     | `/auth/saml/callback`                  | Assertion consumer service                                       |
+| GET      | `/auth/saml/return`                    | Where a SAML confirmation lands before returning to its page     |
+| GET      | `/auth/saml/metadata`                  | SP metadata XML                                                  |

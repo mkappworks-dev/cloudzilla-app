@@ -73,7 +73,7 @@ func seedRelease(t *testing.T, db *sql.DB, repo seededRepo, tag string, draft bo
 }
 
 func (e releaseAssetEnv) assetsPath(repo seededRepo, releaseID int64) string {
-	return "/api/repos/" + repo.owner.name + "/" + repo.name + "/releases/" + strconv.FormatInt(releaseID, 10) + "/assets"
+	return "/api/v1/repos/" + repo.owner.name + "/" + repo.name + "/releases/" + strconv.FormatInt(releaseID, 10) + "/assets"
 }
 
 func (e releaseAssetEnv) upload(t *testing.T, path, token, filename string, data []byte) *httptest.ResponseRecorder {
@@ -299,7 +299,7 @@ func TestReleaseAsset_DraftAssetsAreForWritersOnly(t *testing.T) {
 	}
 
 	list := func(token string) []uploadedReleaseAsset {
-		rr := e.do(t, http.MethodGet, "/api/repos/"+repo.owner.name+"/"+repo.name+"/releases/"+strconv.FormatInt(rel, 10), token, nil)
+		rr := e.do(t, http.MethodGet, "/api/v1/repos/"+repo.owner.name+"/"+repo.name+"/releases/"+strconv.FormatInt(rel, 10), token, nil)
 		var body struct {
 			Assets []uploadedReleaseAsset `json:"assets"`
 		}
@@ -393,7 +393,7 @@ func TestReleaseAsset_DeletingTheReleaseRemovesItsObjects(t *testing.T) {
 	var key string
 	_ = e.db.QueryRow(`SELECT storage_key FROM release_assets WHERE release_id = $1`, rel).Scan(&key)
 
-	rr := e.do(t, http.MethodDelete, "/api/repos/"+repo.owner.name+"/"+repo.name+"/releases/"+strconv.FormatInt(rel, 10), repo.owner.token, nil)
+	rr := e.do(t, http.MethodDelete, "/api/v1/repos/"+repo.owner.name+"/"+repo.name+"/releases/"+strconv.FormatInt(rel, 10), repo.owner.token, nil)
 	if rr.Code != http.StatusNoContent {
 		t.Fatalf("delete release: %d %s", rr.Code, rr.Body.String())
 	}
@@ -427,7 +427,7 @@ func TestReleaseAsset_PurgingTheRepoRemovesItsObjects(t *testing.T) {
 func (e releaseAssetEnv) createRelease(t *testing.T, repo seededRepo, token string, payload map[string]any) *httptest.ResponseRecorder {
 	t.Helper()
 	b, _ := json.Marshal(payload)
-	req := httptest.NewRequest(http.MethodPost, "/api/repos/"+repo.owner.name+"/"+repo.name+"/releases", bytes.NewReader(b))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/repos/"+repo.owner.name+"/"+repo.name+"/releases", bytes.NewReader(b))
 	req.Header.Set("Content-Type", "application/json")
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
@@ -506,7 +506,7 @@ func TestReleaseAsset_CountsDownloadsByGetOnly(t *testing.T) {
 	e.do(t, http.MethodHead, a.DownloadURL, "", nil)
 	e.do(t, http.MethodGet, a.DownloadURL, "", map[string]string{"If-None-Match": first.Header().Get("ETag")})
 
-	rr := e.do(t, http.MethodGet, "/api/repos/"+repo.owner.name+"/"+repo.name+"/releases/latest", "", nil)
+	rr := e.do(t, http.MethodGet, "/api/v1/repos/"+repo.owner.name+"/"+repo.name+"/releases/latest", "", nil)
 	var got struct {
 		Assets []struct {
 			DownloadCount int64 `json:"download_count"`
@@ -560,7 +560,7 @@ func TestGetLatestRelease_LookupFails_Is500(t *testing.T) {
 	repo := seedOwnedRepo(t, db, false)
 	testutil.Exec(t, db, `ALTER TABLE releases RENAME TO releases_gone`)
 
-	rr := e.do(t, http.MethodGet, "/api/repos/"+repo.owner.name+"/"+repo.name+"/releases/latest", "", nil)
+	rr := e.do(t, http.MethodGet, "/api/v1/repos/"+repo.owner.name+"/"+repo.name+"/releases/latest", "", nil)
 	if rr.Code != http.StatusInternalServerError || strings.Contains(rr.Body.String(), "releases") {
 		t.Errorf("latest = %d %s, want a 500 without the database error", rr.Code, rr.Body.String())
 	}
@@ -617,7 +617,7 @@ func TestRelease_DraftsAreForWritersOnly(t *testing.T) {
 	draft := seedRelease(t, e.db, repo, "v2-secret", true)
 	testutil.Exec(t, e.db, `UPDATE releases SET name = 'Hidden title', body = 'Hidden notes' WHERE id = $1`, draft)
 
-	api := "/api/repos/" + repo.owner.name + "/" + repo.name + "/releases"
+	api := "/api/v1/repos/" + repo.owner.name + "/" + repo.name + "/releases"
 	id := "/" + strconv.FormatInt(draft, 10)
 	lists := []string{repo.path, repo.path + "/releases", api}
 	singles := []string{repo.path + "/releases/tag/v2-secret", api + id, api + id + "/title", api + id + "/body"}

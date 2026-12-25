@@ -119,7 +119,7 @@ func TestConfirmIdentityDialog_LockedOffersAWayOut(t *testing.T) {
 		`<span data-identity-lockout>Too many attempts</span>`,
 		`form="cz-identity-signout"`,
 		`href="/auth/password/forgot"`,
-		`<form id="cz-identity-signout" method="POST" action="/api/auth/logout" hidden>`,
+		`<form id="cz-identity-signout" method="POST" action="/api/v1/auth/logout" hidden>`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("locked dialog lacks %s", want)

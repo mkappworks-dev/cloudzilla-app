@@ -58,8 +58,8 @@ func TestOAuthToken_ForkAndTemplateCreateUnderTheUser(t *testing.T) {
 	svc := service.New(store.New(db), cfg)
 	h := handler.New(svc, cfg)
 	r := chi.NewRouter()
-	r.Post("/api/repos/from-template", h.CreateFromTemplate)
-	r.Post("/api/repos/{owner}/{repo}/fork", h.ForkRepo)
+	r.Post("/api/v1/repos/from-template", h.CreateFromTemplate)
+	r.Post("/api/v1/repos/{owner}/{repo}/fork", h.ForkRepo)
 	unauthorized := func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "unauthorized", http.StatusUnauthorized) }
 	router := middleware.Auth(testJWTSecret, testCookieName, svc.AccessToken, svc.OAuthApp, unauthorized)(r)
 
@@ -86,8 +86,8 @@ func TestOAuthToken_ForkAndTemplateCreateUnderTheUser(t *testing.T) {
 		req.Header.Set("Authorization", "Bearer "+token)
 		router.ServeHTTP(httptest.NewRecorder(), req)
 	}
-	post("/api/repos/"+owner+"/tmpl/fork", nil)
-	post("/api/repos/from-template", url.Values{"template_repo_id": {strconv.FormatInt(tmpl.ID, 10)}, "name": {"fromtmpl"}})
+	post("/api/v1/repos/"+owner+"/tmpl/fork", nil)
+	post("/api/v1/repos/from-template", url.Values{"template_repo_id": {strconv.FormatInt(tmpl.ID, 10)}, "name": {"fromtmpl"}})
 
 	for _, name := range []string{"tmpl", "fromtmpl"} {
 		if _, err := svc.Repo.Get(ctx, user, name); err != nil {

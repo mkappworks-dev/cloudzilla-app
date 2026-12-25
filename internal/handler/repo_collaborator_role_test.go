@@ -41,13 +41,13 @@ func grantRepoRole(t *testing.T, db *sql.DB, repoID, userID int64, role model.Ro
 
 func (e collabEnv) add(t *testing.T, as signedInUser, username, role string) *httptest.ResponseRecorder {
 	t.Helper()
-	return postForm(t, e.router, as.token, "/api/repos"+e.repo.path+"/collaborators", url.Values{
+	return postForm(t, e.router, as.token, "/api/v1/repos"+e.repo.path+"/collaborators", url.Values{
 		"username": {username}, "role": {role}, "password": {collabPassword},
 	})
 }
 
 func (e collabEnv) remove(as signedInUser, userID int64) *httptest.ResponseRecorder {
-	return requestAPI(e.router, http.MethodDelete, "/api/repos"+e.repo.path+"/collaborators?user_id="+strconv.FormatInt(userID, 10), as.token)
+	return requestAPI(e.router, http.MethodDelete, "/api/v1/repos"+e.repo.path+"/collaborators?user_id="+strconv.FormatInt(userID, 10), as.token)
 }
 
 func (e collabEnv) roleOf(t *testing.T, userID int64) string {
@@ -162,7 +162,7 @@ func removeButtonFor(userID int64) string {
 func (e collabEnv) renderCollaborators(t *testing.T, viewer, writer signedInUser) map[string]string {
 	t.Helper()
 	form := url.Values{"username": {writer.name}, "role": {"writer"}, "password": {collabPassword}}
-	req := httptest.NewRequest(http.MethodPost, "/api/repos"+e.repo.path+"/collaborators", strings.NewReader(form.Encode()))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/repos"+e.repo.path+"/collaborators", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Authorization", "Bearer "+viewer.token)
 	req.Header.Set("HX-Request", "true")

@@ -90,7 +90,7 @@ templ repoTransferCard(t view.IncomingRepoTransfer) {
 		@components.CardFooter() {
 			<div class="flex flex-wrap items-center gap-2">
 				<form
-					hx-post={ "/api/user/transfers/" + strconv.FormatInt(t.ID, 10) + "/accept" }
+					hx-post={ "/api/v1/user/transfers/" + strconv.FormatInt(t.ID, 10) + "/accept" }
 					hx-swap="none"
 					hx-confirm={ t.FullName() + " will move to your account as " + t.RecipientName + "/" + t.RepoName + "." }
 					data-confirm-title="Accept this repository?"
@@ -103,7 +103,7 @@ templ repoTransferCard(t view.IncomingRepoTransfer) {
 					}
 				</form>
 				<form
-					hx-post={ "/api/user/transfers/" + strconv.FormatInt(t.ID, 10) + "/decline" }
+					hx-post={ "/api/v1/user/transfers/" + strconv.FormatInt(t.ID, 10) + "/decline" }
 					hx-swap="none"
 					{ templ.Attributes{"hx-on::after:request": stashToast("Transfer declined")}... }
 				>

@@ -24,7 +24,7 @@ templ SavedRepliesList(data view.SavedRepliesFragData) {
 							>Edit</button>
 							<button
 								type="button"
-								hx-delete={ "/api/user/replies/" + strconv.FormatInt(reply.ID, 10) }
+								hx-delete={ "/api/v1/user/replies/" + strconv.FormatInt(reply.ID, 10) }
 								hx-target="#saved-replies-list"
 								hx-swap="outerHTML"
 								hx-confirm={ "The " + reply.Title + " reply will be removed from your saved replies." }
@@ -37,7 +37,7 @@ templ SavedRepliesList(data view.SavedRepliesFragData) {
 						</div>
 					</div>
 					<form
-						hx-patch={ "/api/user/replies/" + strconv.FormatInt(reply.ID, 10) }
+						hx-patch={ "/api/v1/user/replies/" + strconv.FormatInt(reply.ID, 10) }
 						hx-target="#saved-replies-list"
 						hx-swap="outerHTML"
 						data-toast="Saved reply updated"

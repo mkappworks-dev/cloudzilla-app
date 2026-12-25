@@ -43,7 +43,7 @@ func TestCreateToken_ShowsTokenOnceWithoutPuttingItInAURL(t *testing.T) {
 	h := handler.New(svc, cfg)
 	r := chi.NewRouter()
 	r.Get("/settings", h.PageSettings)
-	r.Post("/api/user/tokens", h.CreateToken)
+	r.Post("/api/v1/user/tokens", h.CreateToken)
 	unauthorized := func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "unauthorized", http.StatusUnauthorized) }
 	srv := httptest.NewServer(middleware.Logger(middleware.Auth(testJWTSecret, testCookieName, nil, nil, unauthorized)(r)))
 	t.Cleanup(srv.Close)
@@ -74,7 +74,7 @@ func TestCreateToken_ShowsTokenOnceWithoutPuttingItInAURL(t *testing.T) {
 		return string(b)
 	}
 
-	resp, err := client.PostForm(srv.URL+"/api/user/tokens", url.Values{"name": {"ci " + suffix}, "scopes": {model.ScopeRepoRead}, "password": {"password1"}})
+	resp, err := client.PostForm(srv.URL+"/api/v1/user/tokens", url.Values{"name": {"ci " + suffix}, "scopes": {model.ScopeRepoRead}, "password": {"password1"}})
 	if err != nil {
 		t.Fatal(err)
 	}

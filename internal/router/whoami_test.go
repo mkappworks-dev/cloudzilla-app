@@ -13,7 +13,7 @@ import (
 )
 
 func whoami(h http.Handler, authorization string) *httptest.ResponseRecorder {
-	req := httptest.NewRequest(http.MethodGet, "/api/user", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/user", nil)
 	if authorization != "" {
 		req.Header.Set("Authorization", authorization)
 	}
@@ -104,7 +104,7 @@ func TestUserSubroutesStayClosedToTokens(t *testing.T) {
 	userID := testutil.SeedUser(t, db, testutil.UniqueSuffix(t))
 	tok := mintPAT(t, svc, userID, model.ScopeRepoRead, model.ScopeRepoWrite, model.ScopeIssuesWrite, model.ScopePullsWrite)
 
-	for _, path := range []string{"/api/user/tokens", "/api/user/keys", "/api/user/replies", "/api/user/transfers"} {
+	for _, path := range []string{"/api/v1/user/tokens", "/api/v1/user/keys", "/api/v1/user/replies", "/api/v1/user/transfers"} {
 		t.Run(path, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, path, nil)
 			req.Header.Set("Authorization", "Bearer "+tok)

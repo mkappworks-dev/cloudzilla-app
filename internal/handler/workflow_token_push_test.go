@@ -93,7 +93,7 @@ func TestWorkflowToken_RefsMadeThroughTheAPI(t *testing.T) {
 	})
 	post := func(path, body string) *httptest.ResponseRecorder {
 		t.Helper()
-		req := httptest.NewRequest(http.MethodPost, "/api/repos/"+e.r.owner.name+"/"+e.r.name+path, strings.NewReader(body))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/repos/"+e.r.owner.name+"/"+e.r.name+path, strings.NewReader(body))
 		req.Header.Set("Authorization", "Bearer "+token)
 		req.Header.Set("Content-Type", "application/json")
 		if strings.HasPrefix(path, "/tags") {

@@ -132,8 +132,8 @@ templ IssueDetail(data view.IssueDetailData) {
 							<div class="group-has-[#issue-edit-form]/issue:hidden">
 							@components.CommentEditor(templ.Attributes{
 								"method":                "post",
-								"action":                "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.Issue.Number) + "/comments",
-								"hx-post":               "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.Issue.Number) + "/comments",
+								"action":                "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.Issue.Number) + "/comments",
+								"hx-post":               "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.Issue.Number) + "/comments",
 								"hx-target":             "#comments",
 								"hx-swap":               "beforeend",
 								"hx-on::after:request":  templ.JSUnsafeFuncCall("if(event.target===this&&ctx.response.status<400){var el=document.getElementById('issue-comment-count');if(el){var n=parseInt(el.dataset.count||'0',10)+1;el.dataset.count=n;el.textContent=' · '+n+(n===1?' comment':' comments');}var pv=document.getElementById('comment-body-preview');if(pv)pv.replaceChildren();this.reset();}"),
@@ -141,7 +141,7 @@ templ IssueDetail(data view.IssueDetailData) {
 								@components.CommentEditorHeader(data.BasePage.CurrentUser.Username)
 								@components.MarkdownEditor("comment-body", "body", "", "Add a comment…", 6)
 								@components.CommentEditorActions() {
-									{{ stateURL := "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.Issue.Number) + "/state" }}
+									{{ stateURL := "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.Issue.Number) + "/state" }}
 									if data.Issue.State == "open" {
 										<noscript>
 											<div class="flex items-center gap-2">
@@ -169,7 +169,7 @@ templ IssueDetail(data view.IssueDetailData) {
 											}
 										</noscript>
 										@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
-											"hx-patch": "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.Issue.Number),
+											"hx-patch": "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.Issue.Number),
 											"hx-vals":  `{"state":"open"}`,
 											"hx-swap":  "none",
 											"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400)window.location.reload()"),
@@ -222,7 +222,7 @@ templ IssueDetail(data view.IssueDetailData) {
 				}
 				<button
 					type="button"
-					hx-patch={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.Issue.Number) }
+					hx-patch={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/issues/" + strconv.Itoa(data.Issue.Number) }
 					hx-vals="js:{state: 'closed', reason: document.querySelector('input[name=close-reason]:checked')?.value || 'completed'}"
 					hx-swap="none"
 					hx-on::after:request="if(ctx.response.status<400)window.location.reload()"
@@ -251,8 +251,8 @@ templ issueEditingBar(open bool) {
 }
 
 templ MaintainerSection(owner, repoName string, number int, pinned, locked bool) {
-	{{ pinURL := "/api/repos/" + owner + "/" + repoName + "/issues/" + strconv.Itoa(number) + "/pin" }}
-	{{ lockURL := "/api/repos/" + owner + "/" + repoName + "/issues/" + strconv.Itoa(number) + "/lock" }}
+	{{ pinURL := "/api/v1/repos/" + owner + "/" + repoName + "/issues/" + strconv.Itoa(number) + "/pin" }}
+	{{ lockURL := "/api/v1/repos/" + owner + "/" + repoName + "/issues/" + strconv.Itoa(number) + "/lock" }}
 	<section id="maintainer-section" aria-label="Maintainer">
 		<div class={ components.SidebarGroupClass }>
 			if pinned {
@@ -326,7 +326,7 @@ templ issueCommentEntry(owner, repoName string, c view.RenderedComment) {
 			@templ.Raw(c.BodyHTML)
 		</div>
 		<div class="px-4 pb-3">
-			<div id={ "reactions-" + strconv.FormatInt(c.ID, 10) } hx-get={ "/api/repos/" + owner + "/" + repoName + "/comments/" + strconv.FormatInt(c.ID, 10) + "/reactions" } hx-trigger="load" hx-swap="outerHTML"></div>
+			<div id={ "reactions-" + strconv.FormatInt(c.ID, 10) } hx-get={ "/api/v1/repos/" + owner + "/" + repoName + "/comments/" + strconv.FormatInt(c.ID, 10) + "/reactions" } hx-trigger="load" hx-swap="outerHTML"></div>
 		</div>
 	</li>
 }

@@ -1,7 +1,7 @@
 /* Saved-replies menu for every MarkdownEditor mock -- the toolbar button from
    markdown-editor.js or a page's inline toolbar. Mirrors
    cmd/server/frontend/static/saved-replies.js, with SAVED_REPLIES standing in
-   for GET /api/user/replies (fragments.SavedRepliesPicker). */
+   for GET /api/v1/user/replies (fragments.SavedRepliesPicker). */
 (function () {
   function esc(s) {
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');

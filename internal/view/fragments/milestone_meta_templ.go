@@ -40,7 +40,7 @@ func MilestoneTitleSection(owner, repoName string, number int, title string, can
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		base := "/api/repos/" + owner + "/" + repoName + "/milestones/" + strconv.Itoa(number) + "/title"
+		base := "/api/v1/repos/" + owner + "/" + repoName + "/milestones/" + strconv.Itoa(number) + "/title"
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"milestone-title-section\" class=\"flex flex-wrap items-start justify-between gap-3\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -448,7 +448,7 @@ func MilestoneBodyCard(data view.MilestoneBodyCardData) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		base := "/api/repos/" + data.Owner + "/" + data.RepoName + "/milestones/" + strconv.Itoa(data.Number) + "/body"
+		base := "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/milestones/" + strconv.Itoa(data.Number) + "/body"
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "<section id=\"milestone-body-card\" class=\"rounded-md border border-border bg-card overflow-hidden\" aria-label=\"Milestone description\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -584,7 +584,7 @@ func MilestoneDueSection(owner, repoName string, number int, due *time.Time, can
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		base := "/api/repos/" + owner + "/" + repoName + "/milestones/" + strconv.Itoa(number) + "/due"
+		base := "/api/v1/repos/" + owner + "/" + repoName + "/milestones/" + strconv.Itoa(number) + "/due"
 		{
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 			templ_7745c5c3_Buffer := templ.GetBuffer()

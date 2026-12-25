@@ -18,7 +18,7 @@ func TestGistDetail_ForksReadAsText(t *testing.T) {
 		t.Error("the owner sees the fork count as text, with no Fork control")
 	}
 	data.IsOwner = false
-	if out := render(t, pages.GistDetail(data)); !strings.Contains(out, `hx-post="/api/gists/abc123/fork"`) {
+	if out := render(t, pages.GistDetail(data)); !strings.Contains(out, `hx-post="/api/v1/gists/abc123/fork"`) {
 		t.Error("another user is offered Fork")
 	}
 }

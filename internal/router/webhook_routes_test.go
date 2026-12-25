@@ -70,7 +70,7 @@ func TestWebhooks_List(t *testing.T) {
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/hooks")}), http.StatusUnauthorized)
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/hooks"), token: e.writer.token}), http.StatusForbidden)
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/hooks"), token: e.outsider.token}), http.StatusForbidden)
-	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/repos/" + e.owner.name + "/nope/hooks", token: e.owner.token}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/v1/repos/" + e.owner.name + "/nope/hooks", token: e.owner.token}), http.StatusNotFound)
 }
 
 func TestWebhooks_CreateJSON(t *testing.T) {

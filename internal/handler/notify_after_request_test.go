@@ -30,7 +30,7 @@ func newNotifyServer(t *testing.T, db *sql.DB) (*httptest.Server, *service.Servi
 	svc := service.New(store.New(db), cfg)
 	h := handler.New(svc, cfg)
 	r := chi.NewRouter()
-	r.Route("/api/repos/{owner}/{repo}", func(r chi.Router) {
+	r.Route("/api/v1/repos/{owner}/{repo}", func(r chi.Router) {
 		r.Patch("/issues/{number}", h.UpdateIssue)
 		r.Post("/issues/{number}/comments", h.CreateIssueComment)
 		r.Patch("/pulls/{number}", h.UpdatePull)
@@ -112,7 +112,7 @@ func TestNotify_DeliveredAfterRequestEnds(t *testing.T) {
 		t.Fatalf("seed discussion: %v", err)
 	}
 
-	base := srv.URL + "/api/repos/" + author + "/" + repoName
+	base := srv.URL + "/api/v1/repos/" + author + "/" + repoName
 	token := makeIssueJWT(t, actorID, author+"_actor")
 	// State changes run last so the comments and review land on an open PR.
 	for _, tc := range []struct {

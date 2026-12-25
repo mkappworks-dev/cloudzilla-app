@@ -39,7 +39,7 @@ func (e metaEnv) bearer(method, target, token, body string) *httptest.ResponseRe
 }
 
 var workflowTokenAPIRoutes = map[string]string{
-	"GET /api/repos/{owner}/{repo}": "",
+	"GET /api/v1/repos/{owner}/{repo}": "",
 
 	"GET /branches":              "contents: read",
 	"GET /branches/*":            "contents: read",
@@ -182,13 +182,13 @@ func withoutPermission(name string) map[string]string {
 
 func TestWorkflowToken_EveryAPIRouteIsListedOrRefused(t *testing.T) {
 	e := newMetaEnv(t)
-	repo := "/api/repos/" + e.owner.name + "/" + e.repoName
+	repo := "/api/v1/repos/" + e.owner.name + "/" + e.repoName
 
 	want := map[string]string{}
 	for k, v := range workflowTokenAPIRoutes {
 		method, path, _ := strings.Cut(k, " ")
-		if !strings.HasPrefix(path, "/api/") {
-			path = "/api/repos/{owner}/{repo}" + path
+		if !strings.HasPrefix(path, "/api/v1/") {
+			path = "/api/v1/repos/{owner}/{repo}" + path
 		}
 		want[method+" "+path] = v
 	}
@@ -200,14 +200,14 @@ func TestWorkflowToken_EveryAPIRouteIsListedOrRefused(t *testing.T) {
 	}
 	seen := map[string]bool{}
 	walkErr := chi.Walk(e.h.(chi.Routes), func(method, pattern string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
-		if !strings.HasPrefix(pattern, "/api/") || strings.HasPrefix(pattern, "/api/runner/") {
+		if !strings.HasPrefix(pattern, "/api/v1/") {
 			return nil
 		}
 		if p := strings.TrimSuffix(pattern, "/"); p != "" {
 			pattern = p
 		}
 		key := method + " " + pattern
-		target := strings.Replace(pattern, "/api/repos/{owner}/{repo}", repo, 1)
+		target := strings.Replace(pattern, "/api/v1/repos/{owner}/{repo}", repo, 1)
 		target = workflowRouteParam.ReplaceAllString(target, "1")
 		needs, listed := want[key]
 		seen[key] = true
@@ -216,7 +216,7 @@ func TestWorkflowToken_EveryAPIRouteIsListedOrRefused(t *testing.T) {
 		}
 		rr := e.bearer(method, target, none, "{}")
 		if !listed {
-			if !strings.HasPrefix(pattern, "/api/auth/") && (rr.Code != http.StatusForbidden || !strings.Contains(rr.Body.String(), "can't use this route")) {
+			if !strings.HasPrefix(pattern, "/api/v1/auth/") && (rr.Code != http.StatusForbidden || !strings.Contains(rr.Body.String(), "can't use this route")) {
 				t.Errorf("%s is not listed but answered %d %.100s", key, rr.Code, rr.Body)
 			}
 			return nil
@@ -312,7 +312,7 @@ func TestWorkflowToken_StaysInItsRepositoryAndJob(t *testing.T) {
 		return name
 	}
 	secret, public := other(true), other(false)
-	api := func(repo string) string { return "/api/repos/" + e.owner.name + "/" + repo }
+	api := func(repo string) string { return "/api/v1/repos/" + e.owner.name + "/" + repo }
 	tok, jobID := testutil.SeedWorkflowToken(t, e.db, testutil.WorkflowJobSeed{RepoID: e.repoID, Permissions: allWorkflowPermissions})
 
 	wantStatus(t, e.bearer("GET", e.path(""), tok, ""), http.StatusOK)
@@ -434,7 +434,7 @@ func TestWorkflowToken_LFSAndGenericPackages(t *testing.T) {
 	}
 
 	file := "/" + e.owner + "/priv/packages/generic/tool/1.0/tool.txt"
-	upload := "/api/repos" + file
+	upload := "/api/v1/repos" + file
 	wantStatus(t, e.do(http.MethodPut, upload, reader, "v1"), http.StatusForbidden)
 	wantStatus(t, e.do(http.MethodPut, upload, writer, "v1"), http.StatusCreated)
 	if rr := e.do(http.MethodGet, file, reader, ""); rr.Code != http.StatusOK || rr.Body.String() != "v1" {
@@ -450,7 +450,7 @@ func TestWorkflowToken_RateLimitCountsPerJob(t *testing.T) {
 	perms := map[string]string{"issues": "read"}
 	first, _ := testutil.SeedWorkflowToken(t, e.db, testutil.WorkflowJobSeed{RepoID: e.priv.ID, Permissions: perms})
 	second, _ := testutil.SeedWorkflowToken(t, e.db, testutil.WorkflowJobSeed{RepoID: e.priv.ID, Permissions: perms})
-	target := "/api/repos/" + e.owner + "/priv/issues"
+	target := "/api/v1/repos/" + e.owner + "/priv/issues"
 
 	var codes []int
 	for range 3 {
@@ -464,7 +464,7 @@ func TestWorkflowToken_RateLimitCountsPerJob(t *testing.T) {
 
 func TestActionsBot_HiddenFromLookups(t *testing.T) {
 	e := newMetaEnv(t)
-	wantStatus(t, e.bearer("GET", "/api/users/cloudzilla-actions", e.owner.token, ""), http.StatusNotFound)
+	wantStatus(t, e.bearer("GET", "/api/v1/users/cloudzilla-actions", e.owner.token, ""), http.StatusNotFound)
 	rr := e.bearer("GET", "/search/suggest?q=cloudzilla-act", e.owner.token, "")
 	if strings.Contains(rr.Body.String(), "cloudzilla-actions") {
 		t.Errorf("search suggests the bot: %.300s", rr.Body)

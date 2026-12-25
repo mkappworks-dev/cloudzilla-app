@@ -41,7 +41,7 @@ func newDeviceClient(t *testing.T, h http.HandlerFunc) *Client {
 
 func TestRequestDeviceCodeSendsScopeAndNameWithoutAuth(t *testing.T) {
 	c := newDeviceClient(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != "POST" || r.URL.Path != "/api/auth/device/code" {
+		if r.Method != "POST" || r.URL.Path != "/api/v1/auth/device/code" {
 			t.Errorf("%s %s", r.Method, r.URL.Path)
 		}
 		if r.Header.Get("Authorization") != "" {
@@ -68,31 +68,42 @@ func TestRequestDeviceCodeErrors(t *testing.T) {
 		name    string
 		handler http.HandlerFunc
 		want    string
-		notSupp bool
 	}{
-		{"404", func(w http.ResponseWriter, r *http.Request) { http.NotFound(w, r) }, "--with-token", true},
+		{"404", func(w http.ResponseWriter, r *http.Request) { http.NotFound(w, r) }, "has no /api/v1"},
+		{"a server from before /api/v1", func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodPost {
+				http.Error(w, "CSRF token mismatch", http.StatusForbidden)
+				return
+			}
+			http.NotFound(w, r)
+		}, "upgrade the server or use an older cz"},
+		{"403 from a current server", func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodPost {
+				w.WriteHeader(403)
+				_, _ = io.WriteString(w, `{"error":"address not allowed"}`)
+				return
+			}
+			w.WriteHeader(401)
+		}, "address not allowed"},
 		{"429 limit", func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Retry-After", "60")
 			w.WriteHeader(429)
 			_, _ = io.WriteString(w, `{"error":"too_many_requests"}`)
-		}, "retry in 1m0s", false},
+		}, "retry in 1m0s"},
 		{"400 scope", func(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(400)
 			_, _ = io.WriteString(w, `{"error":"invalid_scope"}`)
-		}, "invalid_scope", false},
+		}, "invalid_scope"},
 		{"500", func(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(500)
 			_, _ = io.WriteString(w, `{"error":"server_error"}`)
-		}, "server_error", false},
+		}, "server_error"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			_, err := newDeviceClient(t, tt.handler).RequestDeviceCode(context.Background(), []string{"repo:write"}, "")
 			if err == nil || !strings.Contains(err.Error(), tt.want) {
 				t.Fatalf("err = %v, want %q", err, tt.want)
-			}
-			if got := errors.Is(err, ErrDeviceFlowUnsupported); got != tt.notSupp {
-				t.Errorf("ErrDeviceFlowUnsupported = %v", got)
 			}
 			if strings.Contains(err.Error(), "\n") {
 				t.Errorf("not one line: %q", err)
@@ -106,7 +117,7 @@ func pollServer(t *testing.T, replies []string, events *[]string) *Client {
 	i := 0
 	return newDeviceClient(t, func(w http.ResponseWriter, r *http.Request) {
 		*events = append(*events, "poll")
-		if r.URL.Path != "/api/auth/device/token" || r.Method != "POST" {
+		if r.URL.Path != "/api/v1/auth/device/token" || r.Method != "POST" {
 			t.Errorf("%s %s", r.Method, r.URL.Path)
 		}
 		if r.Header.Get("Authorization") != "" {

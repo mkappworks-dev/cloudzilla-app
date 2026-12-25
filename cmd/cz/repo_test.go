@@ -61,7 +61,7 @@ const repoJSON = `{"owner_name":"ada","name":"demo","description":"A demo","priv
 
 func TestRepoListJSONWhenPipedAndTableOnTerminal(t *testing.T) {
 	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){
-		"GET /api/repos/": reply(200, `[`+repoJSON+`,{"owner_name":"acme","name":"site","description":"","private":false}]`),
+		"GET /api/v1/repos/": reply(200, `[`+repoJSON+`,{"owner_name":"acme","name":"site","description":"","private":false}]`),
 	})
 	if err := h.run("repo", "list", "--owner", "ada"); err != nil {
 		t.Fatal(err)
@@ -84,7 +84,7 @@ func TestRepoListJSONWhenPipedAndTableOnTerminal(t *testing.T) {
 }
 
 func TestRepoListEmptyIsAnEmptyArray(t *testing.T) {
-	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){"GET /api/repos/": reply(200, `[]`)})
+	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){"GET /api/v1/repos/": reply(200, `[]`)})
 	if err := h.run("repo", "list"); err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +95,7 @@ func TestRepoListEmptyIsAnEmptyArray(t *testing.T) {
 
 func TestRepoViewByArgAndByOrigin(t *testing.T) {
 	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){
-		"GET /api/repos/ada/demo": reply(200, repoJSON),
+		"GET /api/v1/repos/ada/demo": reply(200, repoJSON),
 	})
 	h.app.stdoutTTY = true
 	if err := h.run("repo", "view", "ada/demo"); err != nil {
@@ -112,7 +112,7 @@ func TestRepoViewByArgAndByOrigin(t *testing.T) {
 	if err := h.run("repo", "view"); err != nil {
 		t.Fatal(err)
 	}
-	if len(h.reqs) != 1 || h.reqs[0] != "GET /api/repos/ada/demo" {
+	if len(h.reqs) != 1 || h.reqs[0] != "GET /api/v1/repos/ada/demo" {
 		t.Errorf("requests = %v", h.reqs)
 	}
 	if err := h.run("repo", "view", "-R", "ada/demo"); err != nil {
@@ -137,7 +137,7 @@ func TestRepoViewFromForeignOriginSaysSo(t *testing.T) {
 
 func TestRepoCreateSendsOptions(t *testing.T) {
 	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){
-		"POST /api/repos/": reply(201, repoJSON),
+		"POST /api/v1/repos/": reply(201, repoJSON),
 	})
 	h.app.stdoutTTY = true
 	err := h.run("repo", "create", "demo", "--private", "-d", "A demo", "--readme", "--gitignore", "Go", "--license", "mit")
@@ -158,7 +158,7 @@ func TestRepoCreateSendsOptions(t *testing.T) {
 
 func TestRepoCreateInOrg(t *testing.T) {
 	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){
-		"POST /api/orgs/acme/repos": reply(201, `{"owner_name":"acme","name":"site"}`),
+		"POST /api/v1/orgs/acme/repos": reply(201, `{"owner_name":"acme","name":"site"}`),
 	})
 	if err := h.run("repo", "create", "site", "--org", "acme", "--private=false"); err != nil {
 		t.Fatal(err)
@@ -170,7 +170,7 @@ func TestRepoCreateInOrg(t *testing.T) {
 
 func TestRepoCreateDuplicateNamePrintsServerMessage(t *testing.T) {
 	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){
-		"POST /api/repos/": reply(422, `{"error":"a repository with that name already exists"}`),
+		"POST /api/v1/repos/": reply(422, `{"error":"a repository with that name already exists"}`),
 	})
 	err := h.run("repo", "create", "demo")
 	if err == nil || !strings.Contains(err.Error(), "a repository with that name already exists") {
@@ -180,7 +180,7 @@ func TestRepoCreateDuplicateNamePrintsServerMessage(t *testing.T) {
 
 func TestRepoCreateReadOnlyTokenGetsScopeMessage(t *testing.T) {
 	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){
-		"POST /api/repos/": func(w http.ResponseWriter, r *http.Request) {
+		"POST /api/v1/repos/": func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("WWW-Authenticate", `Bearer error="insufficient_scope", scope="repo:write"`)
 			w.WriteHeader(403)
 		},
@@ -193,7 +193,7 @@ func TestRepoCreateReadOnlyTokenGetsScopeMessage(t *testing.T) {
 
 func TestRepoFork(t *testing.T) {
 	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){
-		"POST /api/repos/ada/demo/fork": reply(201, `{"owner":"bob","name":"demo","url":"/bob/demo"}`),
+		"POST /api/v1/repos/ada/demo/fork": reply(201, `{"owner":"bob","name":"demo","url":"/bob/demo"}`),
 	})
 	h.app.stdoutTTY = true
 	if err := h.run("repo", "fork", "ada/demo"); err != nil {

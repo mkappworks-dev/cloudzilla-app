@@ -41,7 +41,7 @@ func TestMirror_CreatePull_Refused(t *testing.T) {
 	r := seedRaceRepo(t, db, reposRoot)
 	makeMirror(t, db, r.id)
 
-	rr := requestAPIBody(api, http.MethodPost, "/api/repos"+r.path+"/pulls", r.owner.token,
+	rr := requestAPIBody(api, http.MethodPost, "/api/v1/repos"+r.path+"/pulls", r.owner.token,
 		`{"title":"change","head_branch":"feature","base_branch":"main"}`)
 	if want := `{"error":"` + pullIntoMirrorMsg + `"}` + "\n"; rr.Code != http.StatusUnprocessableEntity || rr.Body.String() != want {
 		t.Errorf("API: want 422 %q, got %d %q", want, rr.Code, rr.Body.String())
@@ -75,7 +75,7 @@ func TestMirror_Banner(t *testing.T) {
 
 	rr := requestAPI(api, http.MethodGet, r.path, r.owner.token)
 	body := rr.Body.String()
-	for _, want := range []string{"Mirror of", "example.com/upstream", "synced 5 minutes ago", `hx-post="/api/repos` + r.path + `/mirror/sync"`} {
+	for _, want := range []string{"Mirror of", "example.com/upstream", "synced 5 minutes ago", `hx-post="/api/v1/repos` + r.path + `/mirror/sync"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("owner's page lacks %q", want)
 		}
@@ -104,10 +104,10 @@ func TestMirror_SyncNow(t *testing.T) {
 	makeMirror(t, db, repo.id)
 	stranger := seedSignedInUser(t, db)
 
-	if rr := requestAPI(api, http.MethodPost, "/api/repos"+repo.path+"/mirror/sync", stranger.token); rr.Code != http.StatusForbidden {
+	if rr := requestAPI(api, http.MethodPost, "/api/v1/repos"+repo.path+"/mirror/sync", stranger.token); rr.Code != http.StatusForbidden {
 		t.Errorf("reader: want 403, got %d %s", rr.Code, rr.Body.String())
 	}
-	rr := requestAPI(api, http.MethodPost, "/api/repos"+repo.path+"/mirror/sync", repo.owner.token)
+	rr := requestAPI(api, http.MethodPost, "/api/v1/repos"+repo.path+"/mirror/sync", repo.owner.token)
 	if rr.Code != http.StatusAccepted {
 		t.Fatalf("owner: want 202, got %d %s", rr.Code, rr.Body.String())
 	}
@@ -118,12 +118,12 @@ func TestMirror_SyncNow(t *testing.T) {
 	}
 
 	plain := seedOwnedRepo(t, db, false)
-	if rr := requestAPI(api, http.MethodPost, "/api/repos"+plain.path+"/mirror/sync", plain.owner.token); rr.Code != http.StatusNotFound {
+	if rr := requestAPI(api, http.MethodPost, "/api/v1/repos"+plain.path+"/mirror/sync", plain.owner.token); rr.Code != http.StatusNotFound {
 		t.Errorf("not a mirror: want 404, got %d", rr.Code)
 	}
 
 	archiveRepo(t, db, repo.id)
-	if rr := requestAPI(api, http.MethodPost, "/api/repos"+repo.path+"/mirror/sync", repo.owner.token); rr.Code != http.StatusConflict {
+	if rr := requestAPI(api, http.MethodPost, "/api/v1/repos"+repo.path+"/mirror/sync", repo.owner.token); rr.Code != http.StatusConflict {
 		t.Errorf("archived mirror: want 409, got %d %s", rr.Code, rr.Body.String())
 	}
 }
@@ -134,7 +134,7 @@ func TestMirror_SyncNow_MirroringOff(t *testing.T) {
 	repo := seedOwnedRepo(t, db, false)
 	makeMirror(t, db, repo.id)
 
-	rr := requestAPI(api, http.MethodPost, "/api/repos"+repo.path+"/mirror/sync", repo.owner.token)
+	rr := requestAPI(api, http.MethodPost, "/api/v1/repos"+repo.path+"/mirror/sync", repo.owner.token)
 	if rr.Code != http.StatusConflict || !strings.Contains(rr.Body.String(), "turned off") {
 		t.Errorf("want 409 saying mirroring is off, got %d %s", rr.Code, rr.Body.String())
 	}
@@ -151,7 +151,7 @@ func TestMirror_ForkIsWritable(t *testing.T) {
 	makeMirror(t, db, r.id)
 	forker := seedSignedInUser(t, db)
 
-	rr := requestAPIBody(api, http.MethodPost, "/api/repos"+r.path+"/fork", forker.token, `{}`)
+	rr := requestAPIBody(api, http.MethodPost, "/api/v1/repos"+r.path+"/fork", forker.token, `{}`)
 	if rr.Code != http.StatusCreated && rr.Code != http.StatusOK {
 		t.Fatalf("fork: got %d %s", rr.Code, rr.Body.String())
 	}
@@ -164,7 +164,7 @@ func TestMirror_ForkIsWritable(t *testing.T) {
 		WHERE r.owner_name = $1 AND r.name = $2)`, fork.Owner, fork.Name).Scan(&mirrored); err != nil || mirrored {
 		t.Errorf("fork %s/%s: mirror row = %v, %v; want a plain repo", fork.Owner, fork.Name, mirrored, err)
 	}
-	if rr := postForm(t, api, forker.token, "/api/repos/"+fork.Owner+"/"+fork.Name+"/branches",
+	if rr := postForm(t, api, forker.token, "/api/v1/repos/"+fork.Owner+"/"+fork.Name+"/branches",
 		map[string][]string{"name": {"mine"}}); rr.Code != http.StatusCreated {
 		t.Errorf("branch on the fork: want 201, got %d %s", rr.Code, rr.Body.String())
 	}

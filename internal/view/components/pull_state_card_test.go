@@ -11,7 +11,7 @@ import (
 
 func TestPullStateCard_Variants(t *testing.T) {
 	merged := PullStateCardData{
-		State: model.PRStateMerged, HeadBranch: "feat", APIBase: "/api/repos/o/r/pulls/1",
+		State: model.PRStateMerged, HeadBranch: "feat", APIBase: "/api/v1/repos/o/r/pulls/1",
 		CommitURL: "/o/r/commit/abcdef1234567", CommitSHA: "abcdef1234567",
 	}
 	tests := []struct {
@@ -58,7 +58,7 @@ func conflictBox(n int, draft bool) MergeabilityBoxData {
 		paths[i] = fmt.Sprintf("dir/file%02d.go", i)
 	}
 	return MergeabilityBoxData{
-		CanWrite: true, PatchURL: "/api/repos/o/r/pulls/1", FilesURL: "/o/r/pulls/1/files",
+		CanWrite: true, PatchURL: "/api/v1/repos/o/r/pulls/1", FilesURL: "/o/r/pulls/1/files",
 		BaseBranch: "main", HeadBranch: "feat", HasConflicts: true, Draft: draft, ConflictPaths: paths,
 	}
 }

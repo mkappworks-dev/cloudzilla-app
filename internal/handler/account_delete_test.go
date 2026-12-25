@@ -40,8 +40,8 @@ func newAccountDeleteEnv(t *testing.T) accountDeleteEnv {
 	h := handler.New(svc, cfg)
 	r := chi.NewRouter()
 	r.Post("/settings/delete-account", h.DeleteAccount)
-	r.Post("/api/orgs/", h.CreateOrg)
-	r.Post("/api/orgs/{org}/repos", h.CreateOrgRepo)
+	r.Post("/api/v1/orgs/", h.CreateOrg)
+	r.Post("/api/v1/orgs/{org}/repos", h.CreateOrgRepo)
 	r.Get("/{owner}/{repo}/info/refs", h.GitInfoRefs)
 	unauthorized := func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "unauthorized", http.StatusUnauthorized) }
 	return accountDeleteEnv{router: middleware.Auth(testJWTSecret, testCookieName, nil, nil, unauthorized)(r), svc: svc, root: root}
@@ -96,12 +96,12 @@ func TestDeleteAccount_FreedNameDoesNotExposeOldRepos(t *testing.T) {
 	}
 
 	t.Cleanup(func() { testutil.Exec(t, db, `DELETE FROM organizations WHERE name = $1`, alice) })
-	req := httptest.NewRequest(http.MethodPost, "/api/orgs/", strings.NewReader(`{"name":"`+alice+`"}`))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/orgs/", strings.NewReader(`{"name":"`+alice+`"}`))
 	req.Header.Set("Content-Type", "application/json")
 	if rr := env.do(t, req, malloryToken); rr.Code != http.StatusCreated {
 		t.Fatalf("create org %q: want 201, got %d: %s", alice, rr.Code, rr.Body.String())
 	}
-	req = httptest.NewRequest(http.MethodPost, "/api/orgs/"+alice+"/repos", strings.NewReader(`{"name":"secret","private":true}`))
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/orgs/"+alice+"/repos", strings.NewReader(`{"name":"secret","private":true}`))
 	req.Header.Set("Content-Type", "application/json")
 	createRR := env.do(t, req, malloryToken)
 

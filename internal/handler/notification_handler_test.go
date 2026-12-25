@@ -44,9 +44,9 @@ func newNotifHandler(db *sql.DB) *handler.Handler {
 
 func notifRouter(h *handler.Handler) *chi.Mux {
 	r := chi.NewRouter()
-	r.Patch("/api/notifications/{id}/read", h.MarkNotificationRead)
-	r.Post("/api/notifications/read-all", h.MarkAllNotificationsRead)
-	r.Get("/api/notifications/unread-count", h.GetUnreadCount)
+	r.Patch("/api/v1/notifications/{id}/read", h.MarkNotificationRead)
+	r.Post("/api/v1/notifications/read-all", h.MarkAllNotificationsRead)
+	r.Get("/api/v1/notifications/unread-count", h.GetUnreadCount)
 	return r
 }
 
@@ -78,7 +78,7 @@ func TestGetUnreadCount_NoAuth_401(t *testing.T) {
 	h := newNotifHandler(db)
 	router := notifRouterWithAuth(h)
 
-	req := httptest.NewRequest(http.MethodGet, "/api/notifications/unread-count", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/notifications/unread-count", nil)
 	rr := httptest.NewRecorder()
 	router.ServeHTTP(rr, req)
 
@@ -96,7 +96,7 @@ func TestGetUnreadCount_Authenticated_ReturnsCount(t *testing.T) {
 	router := notifRouterWithAuth(h)
 	token := makeIssueJWT(t, userID, "testuser_"+suffix)
 
-	req := httptest.NewRequest(http.MethodGet, "/api/notifications/unread-count", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/notifications/unread-count", nil)
 	req.Header.Set("Authorization", "Bearer "+token)
 	rr := httptest.NewRecorder()
 	router.ServeHTTP(rr, req)
@@ -118,7 +118,7 @@ func TestMarkAllNotificationsRead_NoAuth_401(t *testing.T) {
 	h := newNotifHandler(db)
 	router := notifRouterWithAuth(h)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/notifications/read-all", nil)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/notifications/read-all", nil)
 	rr := httptest.NewRecorder()
 	router.ServeHTTP(rr, req)
 
@@ -139,7 +139,7 @@ func TestMarkAllNotificationsRead_Authenticated_204(t *testing.T) {
 	router := notifRouterWithAuth(h)
 	token := makeIssueJWT(t, userID, "testuser_"+suffix)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/notifications/read-all", nil)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/notifications/read-all", nil)
 	req.Header.Set("Authorization", "Bearer "+token)
 	rr := httptest.NewRecorder()
 	router.ServeHTTP(rr, req)

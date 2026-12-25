@@ -129,7 +129,7 @@ func Projects(data view.ProjectsData) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" x-on:submit.prevent=\"(async function(f){ busy=true; error=''; const csrf=(document.cookie.match(/csrf_token=([^;]+)/)||[])[1]||''; try { const r=await fetch('/api/repos/'+f.dataset.owner+'/'+f.dataset.repoName+'/projects',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({name:projName,description:projDesc})}); if(!r.ok){ const j=await r.json().catch(()=>({})); throw new Error(j.error||('Could not create the project ('+r.status+')')) } const p=await r.json(); window.location.href='/'+f.dataset.owner+'/'+f.dataset.repoName+'/projects/'+p.id } catch(e) { error=e.message; busy=false } })($el)\">")
+					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "\" x-on:submit.prevent=\"(async function(f){ busy=true; error=''; const csrf=(document.cookie.match(/csrf_token=([^;]+)/)||[])[1]||''; try { const r=await fetch('/api/v1/repos/'+f.dataset.owner+'/'+f.dataset.repoName+'/projects',{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({name:projName,description:projDesc})}); if(!r.ok){ const j=await r.json().catch(()=>({})); throw new Error(j.error||('Could not create the project ('+r.status+')')) } const p=await r.json(); window.location.href='/'+f.dataset.owner+'/'+f.dataset.repoName+'/projects/'+p.id } catch(e) { error=e.message; busy=false } })($el)\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -944,7 +944,7 @@ func projectMenu(owner, repo string, p model.Project, triggerClass, afterDelete 
 				})
 				templ_7745c5c3_Err = components.DropdownMenuItem(templ.Attributes{
 					"class":                "text-[13px] text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive",
-					"hx-delete":            "/api/repos/" + owner + "/" + repo + "/projects/" + strconv.FormatInt(id, 10),
+					"hx-delete":            "/api/v1/repos/" + owner + "/" + repo + "/projects/" + strconv.FormatInt(id, 10),
 					"hx-confirm":           "The board " + name + " and all its columns and cards will be deleted. This cannot be undone.",
 					"data-confirm-title":   "Delete " + name + "?",
 					"data-confirm-label":   "Delete project",
@@ -1025,7 +1025,7 @@ func editProjectDialog(owner, repoName string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 60, "\" x-on:submit.prevent=\"(async function(f, s){ s.busy=true; s.error=''; const csrf=(document.cookie.match(/csrf_token=([^;]+)/)||[])[1]||''; try { const r=await fetch('/api/repos/'+f.dataset.owner+'/'+f.dataset.repoName+'/projects/'+s.id,{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({name:s.projName,description:s.projDesc})}); if(!r.ok){ const j=await r.json().catch(()=>({})); throw new Error(j.error||('Could not save the project ('+r.status+')')) } window.location.reload() } catch(e) { s.error=e.message; s.busy=false } })($el, $data)\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 60, "\" x-on:submit.prevent=\"(async function(f, s){ s.busy=true; s.error=''; const csrf=(document.cookie.match(/csrf_token=([^;]+)/)||[])[1]||''; try { const r=await fetch('/api/v1/repos/'+f.dataset.owner+'/'+f.dataset.repoName+'/projects/'+s.id,{method:'PATCH',headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},body:JSON.stringify({name:s.projName,description:s.projDesc})}); if(!r.ok){ const j=await r.json().catch(()=>({})); throw new Error(j.error||('Could not save the project ('+r.status+')')) } window.location.reload() } catch(e) { s.error=e.message; s.busy=false } })($el, $data)\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

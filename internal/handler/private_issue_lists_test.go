@@ -50,9 +50,9 @@ func TestPrivateIssue_PinnedStripAndMilestone(t *testing.T) {
 				wantOpen = 1
 			}
 			var one model.Milestone
-			decodeAPI(t, api, "/api/repos"+repo.path+"/milestones/1", c.token, &one)
+			decodeAPI(t, api, "/api/v1/repos"+repo.path+"/milestones/1", c.token, &one)
 			var all []model.Milestone
-			decodeAPI(t, api, "/api/repos"+repo.path+"/milestones", c.token, &all)
+			decodeAPI(t, api, "/api/v1/repos"+repo.path+"/milestones", c.token, &all)
 			if one.OpenCount != wantOpen || len(all) != 1 || all[0].OpenCount != wantOpen {
 				t.Errorf("milestone API open_count: get %d, list %+v; want %d", one.OpenCount, all, wantOpen)
 			}

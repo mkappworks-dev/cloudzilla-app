@@ -57,8 +57,9 @@ rebuild. See [dev-loop](./docs/dev-loop.md).
 5. Handler in `internal/handler/` (every `Page*` method goes in `<concern>_page_handler.go`; JSON and form-`POST`
    handlers stay in `<concern>_handler.go`).
 6. View-model in `internal/view/viewmodels_*.go`; Templ component in `internal/view/`.
-7. Route in `internal/router/router.go`. A route reachable before setup completes must also be added to the path check
-   in `internal/middleware/setup.go`.
+7. Route in `internal/router/router.go`; an API route goes under `/api/v1`, where changes only add
+   ([ADR 0016](./docs/adr/0016-api-v1-only-gains-and-removals-are-announced-two-releases-ahead.md)). A route reachable
+   before setup completes must also be added to the path check in `internal/middleware/setup.go`.
 
 ## PostgreSQL
 

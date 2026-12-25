@@ -56,7 +56,7 @@ func TestVerifySignedRequest(t *testing.T) {
 	}
 	now := time.Now()
 	base := func() model.SignedRequest {
-		return requestFor("POST", "/api/repos/acme/app/collaborators", "username=bob&role=writer", now)
+		return requestFor("POST", "/api/v1/repos/acme/app/collaborators", "username=bob&role=writer", now)
 	}
 
 	good := signed(t, signer, base())
@@ -80,7 +80,7 @@ func TestVerifySignedRequest(t *testing.T) {
 	for name, r := range map[string]model.SignedRequest{
 		"signed by another key": signed(t, other, base()),
 		"another method":        tampered(func(r *model.SignedRequest) { r.Method = "DELETE" }),
-		"another path":          tampered(func(r *model.SignedRequest) { r.Target = "/api/repos/acme/other/collaborators" }),
+		"another path":          tampered(func(r *model.SignedRequest) { r.Target = "/api/v1/repos/acme/other/collaborators" }),
 		"another body":          tampered(func(r *model.SignedRequest) { r.BodySHA256 = strings.Repeat("0", 64) }),
 		"another nonce":         tampered(func(r *model.SignedRequest) { r.Nonce = strings.Repeat("a", 32) }),
 		"six minutes old":       resigned(func(r *model.SignedRequest) { r.Timestamp = strconv.FormatInt(now.Add(-6*time.Minute).Unix(), 10) }),
@@ -120,7 +120,7 @@ func TestVerifySignedRequest_AcceptsSSHKeygenSignatures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	req := requestFor("POST", "/api/repos/acme/app/hooks", `{"url":"https://example.com"}`, time.Now())
+	req := requestFor("POST", "/api/v1/repos/acme/app/hooks", `{"url":"https://example.com"}`, time.Now())
 	msg := filepath.Join(dir, "msg")
 	if err := os.WriteFile(msg, req.Message(), 0o600); err != nil {
 		t.Fatal(err)
@@ -213,10 +213,10 @@ func TestVerifySignedRequest_HardwareKeys(t *testing.T) {
 			if tt.noTouch != strings.HasPrefix(tok.SigningKey, "no-touch-required ") {
 				t.Errorf("%s: stored key %q lost or invented the no-touch-required option", name, tok.SigningKey)
 			}
-			req := requestFor("POST", "/api/repos/acme/app/keys", "title=ci", time.Now())
+			req := requestFor("POST", "/api/v1/repos/acme/app/keys", "title=ci", time.Now())
 			msg := req.Message()
 			if tt.otherRequest {
-				msg = requestFor("POST", "/api/repos/acme/app/keys", "title=other", time.Now()).Message()
+				msg = requestFor("POST", "/api/v1/repos/acme/app/keys", "title=other", time.Now()).Message()
 			}
 			req.Signature = key.SignSSHSig(msg, tt.tap)
 			if err := svc.VerifySignedRequest(ctx, tok, req); (err == nil) != tt.wantVerified {

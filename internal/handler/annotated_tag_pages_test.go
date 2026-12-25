@@ -45,7 +45,7 @@ func TestCodeBrowserPages_AnnotatedTag(t *testing.T) {
 	rr = requestAPI(api, http.MethodGet, r.path+"/refs/tags", r.owner.token)
 	assertTagHashes(t, "refs page", rr, tagged, tagObjects)
 
-	req := httptest.NewRequest(http.MethodDelete, "/api/repos/"+r.owner.name+"/"+r.name+"/tags?name=v2", nil)
+	req := httptest.NewRequest(http.MethodDelete, "/api/v1/repos/"+r.owner.name+"/"+r.name+"/tags?name=v2", nil)
 	req.Header.Set("Authorization", "Bearer "+r.owner.token)
 	req.Header.Set("HX-Request", "true")
 	rr = httptest.NewRecorder()

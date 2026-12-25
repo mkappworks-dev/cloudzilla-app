@@ -260,7 +260,7 @@ func ThreadSubscription(data view.ThreadSubscriptionData) templ.Component {
 }
 
 func threadSubscriptionURL(data view.ThreadSubscriptionData) string {
-	return "/api/repos/" + data.Owner + "/" + data.RepoName + "/" + data.Segment + "/" + strconv.Itoa(data.Number) + "/subscription"
+	return "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/" + data.Segment + "/" + strconv.Itoa(data.Number) + "/subscription"
 }
 
 func threadReasonText(reason string) string {

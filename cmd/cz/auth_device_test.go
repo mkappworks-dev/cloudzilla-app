@@ -42,6 +42,7 @@ type deviceHarness struct {
 	codeHits int
 	polls    int
 	userOK   bool
+	noV1     bool
 	clock    *testClock
 	opened   []string
 	copied   []string
@@ -55,8 +56,12 @@ func newDeviceHarness(t *testing.T, replies ...string) *deviceHarness {
 	d := &deviceHarness{harness: newHarness(t), replies: replies, codeCode: 200, userOK: true, hostname: "mk-laptop"}
 	d.dev = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
+		if d.noV1 {
+			http.NotFound(w, r)
+			return
+		}
 		switch r.URL.Path {
-		case "/api/auth/device/code":
+		case "/api/v1/auth/device/code":
 			d.codeHits++
 			v, _ := url.ParseQuery(string(b))
 			d.forms = append(d.forms, v)
@@ -66,7 +71,7 @@ func newDeviceHarness(t *testing.T, replies ...string) *deviceHarness {
 			}
 			w.WriteHeader(d.codeCode)
 			_, _ = io.WriteString(w, body)
-		case "/api/auth/device/token":
+		case "/api/v1/auth/device/token":
 			if d.polls >= len(d.replies) {
 				t.Errorf("unexpected poll %d", d.polls+1)
 				w.WriteHeader(500)
@@ -80,7 +85,7 @@ func newDeviceHarness(t *testing.T, replies ...string) *deviceHarness {
 			}
 			w.WriteHeader(400)
 			_, _ = io.WriteString(w, body)
-		case "/api/user":
+		case "/api/v1/user":
 			if r.Header.Get("Authorization") == "Bearer czp_new" && d.userOK {
 				_, _ = io.WriteString(w, `{"id":3,"username":"ada"}`)
 				return
@@ -273,11 +278,11 @@ func TestDeviceLoginCtrlCCancelsAndStoresNothing(t *testing.T) {
 	d.assertNothingStored(t)
 }
 
-func TestDeviceLoginOlderServerGetsWithTokenHint(t *testing.T) {
+func TestDeviceLoginOlderServerIsNamed(t *testing.T) {
 	d := newDeviceHarness(t)
-	d.codeCode, d.codeBody = 404, `404 page not found`
+	d.noV1 = true
 	err := d.login()
-	if err == nil || !strings.Contains(err.Error(), "--with-token") {
+	if err == nil || !strings.Contains(err.Error(), "older than Cloudzilla v0.12.0") {
 		t.Fatalf("err = %v", err)
 	}
 	d.assertNothingStored(t)

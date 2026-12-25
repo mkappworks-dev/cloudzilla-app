@@ -143,7 +143,7 @@ A team request carries `"requested_team": { "id": 4, "slug": "core", "name": "Co
 ## issue_comment
 
 Sent with `action: "created"` when a comment or a reply is posted on an issue's or a pull request's conversation,
-through the page or `POST /api/repos/{owner}/{repo}/{issues,pulls}/{n}/comments`. The payload has `issue` or
+through the page or `POST /api/v1/repos/{owner}/{repo}/{issues,pulls}/{n}/comments`. The payload has `issue` or
 `pull_request`, never both; each is the object of the `issues` or `pull_request` event. Review comments on diff lines
 arrive with their review in `pull_request_review`, and editing or deleting a comment sends nothing.
 
@@ -339,24 +339,24 @@ organization stops firing its hooks and one transferred in starts, with no rows 
 and the private network guard are the repository path's.
 
 Only an organization `owner` creates, lists, edits and deletes them, on the Webhooks section of `/orgs/{org}/settings`
-or through `/api/orgs/{org}/hooks` (see below). A repository `admin` can't, and the repository settings page only says
-"An organization webhook also fires for this repository", never the URL or secret. The repository endpoints can't reach
-an organization hook: each checks `repo_id`.
+or through `/api/v1/orgs/{org}/hooks` (see below). A repository `admin` can't, and the repository settings page only
+says "An organization webhook also fires for this repository", never the URL or secret. The repository endpoints can't
+reach an organization hook: each checks `repo_id`.
 
 ## API Endpoints
 
-All webhook endpoints are under `/api/repos/{owner}/{repo}/hooks`:
+All webhook endpoints are under `/api/v1/repos/{owner}/{repo}/hooks`:
 
-| Method | Path                                              | Auth      | Description                                                       |
-| ------ | ------------------------------------------------- | --------- | ----------------------------------------------------------------- |
-| GET    | `/api/repos/{owner}/{repo}/hooks/`                | CanManage | List webhooks for repo                                            |
-| POST   | `/api/repos/{owner}/{repo}/hooks/`                | CanManage | Create webhook (`url`, `secret`, `events`); 400 for a refused URL |
-| PATCH  | `/api/repos/{owner}/{repo}/hooks/{id}`            | CanManage | Update the event filter                                           |
-| DELETE | `/api/repos/{owner}/{repo}/hooks/{id}`            | CanManage | Delete webhook                                                    |
-| GET    | `/api/repos/{owner}/{repo}/hooks/{id}/deliveries` | CanManage | List delivery history                                             |
-| POST   | `/api/repos/{owner}/{repo}/hooks/{id}/redeliver`  | CanManage | Redeliver the delivery named by `?delivery_id=`                   |
+| Method | Path                                                 | Auth      | Description                                                       |
+| ------ | ---------------------------------------------------- | --------- | ----------------------------------------------------------------- |
+| GET    | `/api/v1/repos/{owner}/{repo}/hooks/`                | CanManage | List webhooks for repo                                            |
+| POST   | `/api/v1/repos/{owner}/{repo}/hooks/`                | CanManage | Create webhook (`url`, `secret`, `events`); 400 for a refused URL |
+| PATCH  | `/api/v1/repos/{owner}/{repo}/hooks/{id}`            | CanManage | Update the event filter                                           |
+| DELETE | `/api/v1/repos/{owner}/{repo}/hooks/{id}`            | CanManage | Delete webhook                                                    |
+| GET    | `/api/v1/repos/{owner}/{repo}/hooks/{id}/deliveries` | CanManage | List delivery history                                             |
+| POST   | `/api/v1/repos/{owner}/{repo}/hooks/{id}/redeliver`  | CanManage | Redeliver the delivery named by `?delivery_id=`                   |
 
-An organization's hooks are under `/api/orgs/{org}/hooks` with the same verbs (list, create, `PATCH` events, delete,
+An organization's hooks are under `/api/v1/orgs/{org}/hooks` with the same verbs (list, create, `PATCH` events, delete,
 `/{id}/deliveries`, `/{id}/redeliver`), owner only; a token needs `repo:admin`. Creating one needs the same confirmation
 as a repository webhook.
 

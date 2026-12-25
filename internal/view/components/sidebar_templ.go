@@ -164,7 +164,7 @@ func LabelSidebar(owner, repoName string, itemNumber int, kind string, labels []
 		ctx = templ.ClearChildren(ctx)
 		if validKind(kind) {
 			divID := idPrefix(kind) + "-labels"
-			base := "/api/repos/" + owner + "/" + repoName + "/" + kind + "/" + strconv.Itoa(itemNumber) + "/labels/"
+			base := "/api/v1/repos/" + owner + "/" + repoName + "/" + kind + "/" + strconv.Itoa(itemNumber) + "/labels/"
 			{
 				templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 				templ_7745c5c3_Buffer := templ.GetBuffer()
@@ -453,7 +453,7 @@ func AssigneeSidebar(owner, repoName string, itemNumber int, kind string, assign
 		ctx = templ.ClearChildren(ctx)
 		if validKind(kind) {
 			divID := idPrefix(kind) + "-assignees"
-			base := "/api/repos/" + owner + "/" + repoName + "/" + kind + "/" + strconv.Itoa(itemNumber) + "/assignees"
+			base := "/api/v1/repos/" + owner + "/" + repoName + "/" + kind + "/" + strconv.Itoa(itemNumber) + "/assignees"
 			{
 				templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer
 				templ_7745c5c3_Buffer := templ.GetBuffer()

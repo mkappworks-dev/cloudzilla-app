@@ -54,13 +54,13 @@ func newOrgHookEnv(t *testing.T) orgHookEnv {
 	}
 	h := handler.New(service.New(store.New(db), cfg), cfg)
 	r := chi.NewRouter()
-	r.Route("/api/orgs/{org}/hooks", func(r chi.Router) {
+	r.Route("/api/v1/orgs/{org}/hooks", func(r chi.Router) {
 		r.Get("/", h.ListOrgWebhooks)
 		r.Post("/", h.CreateOrgWebhook)
 		r.Delete("/{id}", h.DeleteOrgWebhook)
 		r.Get("/{id}/deliveries", h.ListOrgWebhookDeliveries)
 	})
-	r.Get("/api/repos/{owner}/{repo}/hooks/", h.ListWebhooks)
+	r.Get("/api/v1/repos/{owner}/{repo}/hooks/", h.ListWebhooks)
 	unauthorized := func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "unauthorized", http.StatusUnauthorized) }
 	e.api = middleware.Auth(testJWTSecret, testCookieName, nil, nil, unauthorized)(r)
 	e.ownerTok = makeIssueJWT(t, ownerID, "testpw_o"+suffix)
@@ -78,7 +78,7 @@ func (e orgHookEnv) do(method, path, token, body string) *httptest.ResponseRecor
 	return rr
 }
 
-func (e orgHookEnv) hooksPath() string { return "/api/orgs/" + e.orgName + "/hooks/" }
+func (e orgHookEnv) hooksPath() string { return "/api/v1/orgs/" + e.orgName + "/hooks/" }
 
 func (e orgHookEnv) seedHook(t *testing.T) int64 {
 	t.Helper()
@@ -125,7 +125,7 @@ func TestOrgWebhooks_OwnerCreatesListsAndDeletes(t *testing.T) {
 	if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), "https://example.test/h") {
 		t.Fatalf("list = %d: %s", rr.Code, rr.Body)
 	}
-	rr = e.do(http.MethodGet, "/api/repos/"+e.orgName+"/app/hooks/", e.ownerTok, "")
+	rr = e.do(http.MethodGet, "/api/v1/repos/"+e.orgName+"/app/hooks/", e.ownerTok, "")
 	if rr.Code != http.StatusOK || strings.TrimSpace(rr.Body.String()) != "[]" {
 		t.Errorf("repo hooks = %d: %s; want []", rr.Code, rr.Body)
 	}

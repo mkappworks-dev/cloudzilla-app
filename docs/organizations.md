@@ -89,8 +89,8 @@ the cards).
 `/{org}?tab=people` lists every member, oldest first. A GET form filters it: `q` matches a username or display name
 (case-insensitive substring, `OrgStore.SearchMembers`) and `role` is `owner` or `member`; any other `role` is ignored.
 Only members of the org, and a superadmin in admin mode, get the tab and the Overview's people panel; anyone else falls
-back to Overview, and `GET /api/orgs/{org}/members` answers 403. The form works without JavaScript. The People tab keeps
-the unfiltered count; a filtered list says "N of M members" and links back to the whole list.
+back to Overview, and `GET /api/v1/orgs/{org}/members` answers 403. The form works without JavaScript. The People tab
+keeps the unfiltered count; a filtered list says "N of M members" and links back to the whole list.
 
 An owner gets controls on every row but their own: a role select, which asks for the owner's confirmation before
 promoting ([access-control](./access-control.md#confirming-sensitive-actions)), and Remove. Everyone else sees each role
@@ -110,7 +110,7 @@ by username.
 
 ## Profile
 
-Owners edit these on the settings page (`POST /api/orgs/{org}/profile`):
+Owners edit these on the settings page (`POST /api/v1/orgs/{org}/profile`):
 
 | Field           | Notes                                                                                        |
 | --------------- | -------------------------------------------------------------------------------------------- |
@@ -125,7 +125,7 @@ The org name (URL slug) changes through [Rename](#rename), not through this form
 ## Rename
 
 An owner renames the org from the Organization name card on the settings page (`renameForm`, shared with repositories:
-the current and new paths stay on screen, and again in the confirmation): `POST /api/orgs/{org}/rename` with `name`,
+the current and new paths stay on screen, and again in the confirmation): `POST /api/v1/orgs/{org}/rename` with `name`,
 behind the danger-confirm dialog and the same step-up as transfer. The name follows the creation rule
 ([Usernames](./access-control.md#usernames)) and the shared user/org namespace. Statuses: 422 for an invalid name or the
 name it already has; 409 when a user, another org or a leftover directory holds the name, or while one of its mirrors is
@@ -156,12 +156,12 @@ profile is public. Org pages other than the profile and its repos are not redire
 
 ## Repository defaults
 
-Owners set these on the settings page (`POST /api/orgs/{org}/repo-defaults`):
+Owners set these on the settings page (`POST /api/v1/orgs/{org}/repo-defaults`):
 
-| Field                     | Values                   | Default   | Applied                                                                                                                                                       |
-| ------------------------- | ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `default_repo_visibility` | `public`, `private`      | `private` | Preselected on `/repos/new` when the org is chosen as owner (an explicit `?visibility=` wins); used by `POST /api/orgs/{org}/repos` when `private` is omitted |
-| `default_branch_name`     | Non-empty, no whitespace | `main`    | Initial branch of every repo created under the org                                                                                                            |
+| Field                     | Values                   | Default   | Applied                                                                                                                                                          |
+| ------------------------- | ------------------------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `default_repo_visibility` | `public`, `private`      | `private` | Preselected on `/repos/new` when the org is chosen as owner (an explicit `?visibility=` wins); used by `POST /api/v1/orgs/{org}/repos` when `private` is omitted |
+| `default_branch_name`     | Non-empty, no whitespace | `main`    | Initial branch of every repo created under the org                                                                                                               |
 
 ## CI/CD
 
@@ -171,10 +171,10 @@ is hidden while `ci.enabled` is off. Both are POST-only forms behind the same ow
 
 ## Transfer and delete
 
-- **Transfer** (`POST /api/orgs/{org}/transfer`): the named user becomes an owner (added as a member first if needed)
+- **Transfer** (`POST /api/v1/orgs/{org}/transfer`): the named user becomes an owner (added as a member first if needed)
   and the requesting owner is demoted to member, then redirected to `/{org}`, since the settings page is now closed to
   them. The settings dialog requires typing the org name (`confirm_name`).
-- **Delete** (`POST /api/orgs/{org}/delete`): requires `confirm_name` to equal the org name, and is refused with
+- **Delete** (`POST /api/v1/orgs/{org}/delete`): requires `confirm_name` to equal the org name, and is refused with
   `ErrOrgHasRepos` while the org owns any live repository, because the `organizations` FK cascade would otherwise wipe
   every repo, issue, PR, and comment. `OrgStore.Delete` checks with the org row and its repo rows locked, so a repo
   created, transferred in or restored meanwhile blocks the delete instead of being cascaded away. Member rows cascade.
@@ -242,31 +242,31 @@ entries for the org.
 
 ## API Endpoints
 
-| Method | Path                                              | Auth       | Description                                                                                                                                                 |
-| ------ | ------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | `/api/orgs/`                                      | Required   | Create org (`name`, `display_name`, `description`)                                                                                                          |
-| GET    | `/api/orgs/{org}`                                 | —          | Get org by name, including profile fields and repository defaults                                                                                           |
-| GET    | `/api/orgs/{org}/members`                         | Required   | List org members; members only                                                                                                                              |
-| POST   | `/api/orgs/{org}/members`                         | Required   | Add member (`username`, `role`, optional `team` slug); owner only                                                                                           |
-| DELETE | `/api/orgs/{org}/members/{username}`              | Required   | Remove member; owner only, except a member may remove themselves; last owner blocked                                                                        |
-| POST   | `/api/orgs/{org}/members/{username}/role`         | Required   | Change a member's role (`role`: `owner` or `member`); owner only; last owner cannot be demoted                                                              |
-| POST   | `/api/orgs/{org}/repos`                           | Required   | Create a repo under the org; owner only; omitted `private` falls back to `default_repo_visibility`                                                          |
-| POST   | `/api/orgs/{org}/transfer`                        | Required   | Transfer org ownership (`new_owner`, optional `confirm_name` form fields); owner only; demotes self to member                                               |
-| POST   | `/api/orgs/{org}/profile`                         | Required   | Update profile fields (form post); owner only                                                                                                               |
-| POST   | `/api/orgs/{org}/repo-defaults`                   | Required   | Update repository defaults (form post); owner only                                                                                                          |
-| GET    | `/api/orgs/{org}/teams`                           | Required   | List the org's teams with member counts; any member, 404 to others                                                                                          |
-| POST   | `/api/orgs/{org}/teams`                           | Required   | Create a team (`name`, `description`); owner only; 422 for a taken or empty slug                                                                            |
-| POST   | `/api/orgs/{org}/teams/{slug}`                    | Required   | Rename or re-describe a team (`name`, `description`); owner only                                                                                            |
-| DELETE | `/api/orgs/{org}/teams/{slug}`                    | Required   | Delete a team; owner only                                                                                                                                   |
-| GET    | `/api/orgs/{org}/teams/{slug}/members`            | Required   | List a team's members; any org member                                                                                                                       |
-| POST   | `/api/orgs/{org}/teams/{slug}/members`            | Required   | Add an org member to the team (`username`); owner only; 422 for someone outside the org                                                                     |
-| DELETE | `/api/orgs/{org}/teams/{slug}/members/{username}` | Required   | Remove a member from the team; owner only                                                                                                                   |
-| GET    | `/api/orgs/{org}/teams/{slug}/repos`              | Required   | List a team's repository grants; any org member, but only an owner gets a non-empty list                                                                    |
-| POST   | `/api/orgs/{org}/teams/{slug}/repos`              | Required   | Grant the team a role on an org repo (`repo`, `role`); owner only; 422 for a repo outside the org                                                           |
-| DELETE | `/api/orgs/{org}/teams/{slug}/repos/{repo}`       | Required   | Revoke the team's grant on a repo; owner only                                                                                                               |
-| POST   | `/api/admin/orgs/{org}/owners`                    | Superadmin | Make a user an owner without being one (`username`); needs the admin's confirmation; see [access-control](./access-control.md#adding-an-organization-owner) |
-| POST   | `/api/orgs/{org}/rename`                          | Required   | Rename the org (`name`, plus the step-up fields); owner only; the old name redirects until someone takes it                                                 |
-| POST   | `/api/orgs/{org}/delete`                          | Required   | Delete the org (`confirm_name` form field); owner only; refused while the org owns repositories                                                             |
+| Method | Path                                                 | Auth       | Description                                                                                                                                                 |
+| ------ | ---------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/api/v1/orgs/`                                      | Required   | Create org (`name`, `display_name`, `description`)                                                                                                          |
+| GET    | `/api/v1/orgs/{org}`                                 | —          | Get org by name, including profile fields and repository defaults                                                                                           |
+| GET    | `/api/v1/orgs/{org}/members`                         | Required   | List org members; members only                                                                                                                              |
+| POST   | `/api/v1/orgs/{org}/members`                         | Required   | Add member (`username`, `role`, optional `team` slug); owner only                                                                                           |
+| DELETE | `/api/v1/orgs/{org}/members/{username}`              | Required   | Remove member; owner only, except a member may remove themselves; last owner blocked                                                                        |
+| POST   | `/api/v1/orgs/{org}/members/{username}/role`         | Required   | Change a member's role (`role`: `owner` or `member`); owner only; last owner cannot be demoted                                                              |
+| POST   | `/api/v1/orgs/{org}/repos`                           | Required   | Create a repo under the org; owner only; omitted `private` falls back to `default_repo_visibility`                                                          |
+| POST   | `/api/v1/orgs/{org}/transfer`                        | Required   | Transfer org ownership (`new_owner`, optional `confirm_name` form fields); owner only; demotes self to member                                               |
+| POST   | `/api/v1/orgs/{org}/profile`                         | Required   | Update profile fields (form post); owner only                                                                                                               |
+| POST   | `/api/v1/orgs/{org}/repo-defaults`                   | Required   | Update repository defaults (form post); owner only                                                                                                          |
+| GET    | `/api/v1/orgs/{org}/teams`                           | Required   | List the org's teams with member counts; any member, 404 to others                                                                                          |
+| POST   | `/api/v1/orgs/{org}/teams`                           | Required   | Create a team (`name`, `description`); owner only; 422 for a taken or empty slug                                                                            |
+| POST   | `/api/v1/orgs/{org}/teams/{slug}`                    | Required   | Rename or re-describe a team (`name`, `description`); owner only                                                                                            |
+| DELETE | `/api/v1/orgs/{org}/teams/{slug}`                    | Required   | Delete a team; owner only                                                                                                                                   |
+| GET    | `/api/v1/orgs/{org}/teams/{slug}/members`            | Required   | List a team's members; any org member                                                                                                                       |
+| POST   | `/api/v1/orgs/{org}/teams/{slug}/members`            | Required   | Add an org member to the team (`username`); owner only; 422 for someone outside the org                                                                     |
+| DELETE | `/api/v1/orgs/{org}/teams/{slug}/members/{username}` | Required   | Remove a member from the team; owner only                                                                                                                   |
+| GET    | `/api/v1/orgs/{org}/teams/{slug}/repos`              | Required   | List a team's repository grants; any org member, but only an owner gets a non-empty list                                                                    |
+| POST   | `/api/v1/orgs/{org}/teams/{slug}/repos`              | Required   | Grant the team a role on an org repo (`repo`, `role`); owner only; 422 for a repo outside the org                                                           |
+| DELETE | `/api/v1/orgs/{org}/teams/{slug}/repos/{repo}`       | Required   | Revoke the team's grant on a repo; owner only                                                                                                               |
+| POST   | `/api/v1/admin/orgs/{org}/owners`                    | Superadmin | Make a user an owner without being one (`username`); needs the admin's confirmation; see [access-control](./access-control.md#adding-an-organization-owner) |
+| POST   | `/api/v1/orgs/{org}/rename`                          | Required   | Rename the org (`name`, plus the step-up fields); owner only; the old name redirects until someone takes it                                                 |
+| POST   | `/api/v1/orgs/{org}/delete`                          | Required   | Delete the org (`confirm_name` form field); owner only; refused while the org owns repositories                                                             |
 
 Team endpoints need `repo:read` (list) or `repo:admin` (change) on a scoped token. HTMX requests to add, remove, or
 change the role of a member respond with the `OrgMembers` fragment, which the People tab swaps into `#org-people-list`

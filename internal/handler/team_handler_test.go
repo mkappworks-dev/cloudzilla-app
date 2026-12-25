@@ -48,7 +48,7 @@ func newTeamHandlerEnv(t *testing.T) teamHandlerEnv {
 	h := handler.New(service.New(store.New(db), cfg), cfg)
 	r := chi.NewRouter()
 	r.Get("/orgs/{org}/teams/{slug}", h.PageOrgTeam)
-	r.Route("/api/orgs/{org}/teams", func(r chi.Router) {
+	r.Route("/api/v1/orgs/{org}/teams", func(r chi.Router) {
 		r.Get("/", h.ListTeams)
 		r.Post("/", h.CreateTeam)
 		r.Post("/{slug}", h.UpdateTeam)
@@ -74,7 +74,7 @@ func (e teamHandlerEnv) do(method, path, token string, form url.Values) *httptes
 	return rr
 }
 
-func (e teamHandlerEnv) teamsPath() string { return "/api/orgs/" + e.orgName + "/teams/" }
+func (e teamHandlerEnv) teamsPath() string { return "/api/v1/orgs/" + e.orgName + "/teams/" }
 
 func TestTeamHandlers_OwnerEditsMembersSeeOutsidersDont(t *testing.T) {
 	e := newTeamHandlerEnv(t)

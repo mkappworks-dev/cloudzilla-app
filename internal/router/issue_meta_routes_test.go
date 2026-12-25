@@ -75,7 +75,7 @@ func TestIssueTitle(t *testing.T) {
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: target + "?mode=edit", token: e.owner.token}), http.StatusOK)
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/issues/x/title")}), http.StatusBadRequest)
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/issues/99/title")}), http.StatusNotFound)
-	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/repos/" + e.owner.name + "/nope/issues/1/title"}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/v1/repos/" + e.owner.name + "/nope/issues/1/title"}), http.StatusNotFound)
 
 	patch := func(token, title string) *httptest.ResponseRecorder {
 		return e.do(t, metaReq{method: "PATCH", target: target, token: token, form: url.Values{"title": {title}}})
@@ -105,7 +105,7 @@ func TestIssueBody(t *testing.T) {
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: target + "?mode=edit", token: e.writer.token}), http.StatusOK)
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/issues/x/body")}), http.StatusBadRequest)
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/issues/99/body")}), http.StatusNotFound)
-	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/repos/" + e.owner.name + "/nope/issues/1/body"}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/v1/repos/" + e.owner.name + "/nope/issues/1/body"}), http.StatusNotFound)
 
 	form := url.Values{"body": {"**bold** text"}}
 	wantStatus(t, e.do(t, metaReq{method: "PATCH", target: target, form: form}), http.StatusUnauthorized)

@@ -8,7 +8,7 @@ server.
 ## Creating one
 
 A mirror starts life as an [import](./repo-import.md) with **Keep this repository in sync** ticked, or `"mirror": true`
-on `POST /api/imports`.
+on `POST /api/v1/imports`.
 
 - The interval is picked from presets (10 minutes, 1 hour, 8 hours, 1 day, 1 week) that fit `mirror.min_interval`, plus
   `mirror.default_interval`. The API takes any Go duration from `mirror.min_interval` to 30 days.
@@ -70,7 +70,7 @@ After a sync that moved a ref, or after one that recorded an error, the mirror a
 - **Skipped:** archived and soft-deleted repos.
 - **Requests during a sync:** Sync now and new settings set `requested_at`. A sync claimed before that leaves the mirror
   due when it finishes, rather than pushing the next sync out by the interval or backoff.
-- **Sync now:** (`POST /api/repos/{owner}/{repo}/mirror/sync`, `CanWrite`) makes the mirror due and wakes the loop. A
+- **Sync now:** (`POST /api/v1/repos/{owner}/{repo}/mirror/sync`, `CanWrite`) makes the mirror due and wakes the loop. A
   sync already holding the lease finishes first. It is refused (409), and hidden, while `mirror.enabled` is off or the
   mirror is archived, since no sync would run.
 

@@ -44,7 +44,7 @@ func TestWorkflowToken_MergeKeepsWorkflowFiles(t *testing.T) {
 
 	api := func(token, method, path, body string) *httptest.ResponseRecorder {
 		t.Helper()
-		req := httptest.NewRequest(method, "/api/repos/"+e.r.owner.name+"/"+e.r.name+path, strings.NewReader(body))
+		req := httptest.NewRequest(method, "/api/v1/repos/"+e.r.owner.name+"/"+e.r.name+path, strings.NewReader(body))
 		req.Header.Set("Authorization", "Bearer "+token)
 		req.Header.Set("Content-Type", "application/json")
 		rr := httptest.NewRecorder()

@@ -33,7 +33,7 @@ func TeamRepos(data view.TeamReposFragData) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		base := "/api/orgs/" + data.OrgName + "/teams/" + data.TeamSlug + "/repos"
+		base := "/api/v1/orgs/" + data.OrgName + "/teams/" + data.TeamSlug + "/repos"
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"team-repos\" class=\"flex flex-col gap-4\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err

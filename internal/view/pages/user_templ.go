@@ -2262,7 +2262,7 @@ func pinReposModal(data view.UserData) templ.Component {
 					for _, repo := range owned {
 						checked := data.PinnedRepoIDs[repo.ID]
 						disabled := atLimit && !checked
-						pinURL := "/api/users/" + userIDStr + "/pinned-repos/" + strconv.FormatInt(repo.ID, 10)
+						pinURL := "/api/v1/users/" + userIDStr + "/pinned-repos/" + strconv.FormatInt(repo.ID, 10)
 						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 159, "<li class=\"px-5 py-2.5 flex items-center gap-3\"><span class=\"shrink-0 text-muted-foreground\" aria-hidden=\"true\">")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err

@@ -586,8 +586,8 @@ func TestPullFiles_SignedInViewerSeesViewedControlsAndCollapsedViewedFiles(t *te
 		`data-view="changed"`,
 		`Changed since you viewed it`,
 		`Changed since you viewed`,
-		`hx-put="/api/repos/acme/widgets/pulls/7/viewed_files?blob=`+strings.Repeat("a", 40)+`&amp;path=a.go"`,
-		`hx-delete="/api/repos/acme/widgets/pulls/7/viewed_files?path=a.go"`,
+		`hx-put="/api/v1/repos/acme/widgets/pulls/7/viewed_files?blob=`+strings.Repeat("a", 40)+`&amp;path=a.go"`,
+		`hx-delete="/api/v1/repos/acme/widgets/pulls/7/viewed_files?path=a.go"`,
 		`data-view-state="viewed"`,
 		`data-view-state="changed"`,
 	)

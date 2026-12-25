@@ -46,10 +46,10 @@ func newRepoHandler(t *testing.T, db *sql.DB) *handler.Handler {
 
 func repoAPIRouter(h *handler.Handler) *chi.Mux {
 	r := chi.NewRouter()
-	r.Get("/api/repos", h.ListRepos)
-	r.Post("/api/repos", h.CreateRepo)
-	r.Get("/api/repos/{owner}/{repo}", h.GetRepo)
-	r.Get("/api/users/{username}/repos", h.ListUserRepos)
+	r.Get("/api/v1/repos", h.ListRepos)
+	r.Post("/api/v1/repos", h.CreateRepo)
+	r.Get("/api/v1/repos/{owner}/{repo}", h.GetRepo)
+	r.Get("/api/v1/users/{username}/repos", h.ListUserRepos)
 	return r
 }
 
@@ -67,7 +67,7 @@ func TestCreateRepo_NoAuth_401(t *testing.T) {
 	h := newRepoHandler(t, db)
 	router := repoAPIRouterWithAuth(h)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/repos",
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/repos",
 		repoCreateBody("myrepo", "desc", false))
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
@@ -88,7 +88,7 @@ func TestCreateRepo_ValidAuth_201(t *testing.T) {
 	router := repoAPIRouterWithAuth(h)
 	token := makeIssueJWT(t, ownerID, ownerName)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/repos",
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/repos",
 		repoCreateBody("newrepo_"+suffix, "Test repo", false))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+token)
@@ -113,7 +113,7 @@ func TestCreateRepo_InvalidName_422(t *testing.T) {
 	ownerID := testutil.SeedUser(t, db, suffix)
 	token := makeIssueJWT(t, ownerID, "testuser_"+suffix)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/repos", repoCreateBody("bad name "+suffix, "", false))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/repos", repoCreateBody("bad name "+suffix, "", false))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+token)
 	rr := httptest.NewRecorder()
@@ -138,7 +138,7 @@ func TestCreateRepo_LegacyUnsafeOwner_422AndWarns(t *testing.T) {
 	t.Cleanup(func() { testutil.DeleteUsers(t, db, legacyID) })
 	logs := captureLogs(t)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/repos", repoCreateBody("copy", "", false))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/repos", repoCreateBody("copy", "", false))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+makeIssueJWT(t, legacyID, legacyName))
 	rr := httptest.NewRecorder()
@@ -163,7 +163,7 @@ func TestCreateRepo_TakenName_422(t *testing.T) {
 	router := repoAPIRouterWithAuth(handler.New(service.New(store.New(db), cfg), cfg))
 	token := makeIssueJWT(t, ownerID, "testuser_"+suffix)
 	post := func() *httptest.ResponseRecorder {
-		req := httptest.NewRequest(http.MethodPost, "/api/repos", repoCreateBody("taken", "", false))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/repos", repoCreateBody("taken", "", false))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Authorization", "Bearer "+token)
 		rr := httptest.NewRecorder()
@@ -205,7 +205,7 @@ func TestCreateRepo_DeletedAccountsTokenCannotCreateForTheNameHolder(t *testing.
 	}
 	router := repoAPIRouterWithAuth(handler.New(service.New(store.New(db), cfg), cfg))
 
-	req := httptest.NewRequest(http.MethodPost, "/api/repos", repoCreateBody("planted", "", false))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/repos", repoCreateBody("planted", "", false))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+token)
 	rr := httptest.NewRecorder()
@@ -234,7 +234,7 @@ func TestGetRepo_ExistingRepo_200(t *testing.T) {
 	h := newRepoHandler(t, db)
 	router := repoAPIRouter(h)
 
-	req := httptest.NewRequest(http.MethodGet, "/api/repos/"+ownerName+"/"+repoName, nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/repos/"+ownerName+"/"+repoName, nil)
 	rr := httptest.NewRecorder()
 	router.ServeHTTP(rr, req)
 
@@ -255,7 +255,7 @@ func TestGetRepo_UnknownRepo_404(t *testing.T) {
 	h := newRepoHandler(t, db)
 	router := repoAPIRouter(h)
 
-	req := httptest.NewRequest(http.MethodGet, "/api/repos/nobody/nonexistent", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/repos/nobody/nonexistent", nil)
 	rr := httptest.NewRecorder()
 	router.ServeHTTP(rr, req)
 
@@ -274,7 +274,7 @@ func TestListUserRepos_ReturnsRepos(t *testing.T) {
 	h := newRepoHandler(t, db)
 	router := repoAPIRouter(h)
 
-	req := httptest.NewRequest(http.MethodGet, "/api/users/"+ownerName+"/repos", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/users/"+ownerName+"/repos", nil)
 	rr := httptest.NewRecorder()
 	router.ServeHTTP(rr, req)
 
@@ -311,9 +311,9 @@ func TestRestoreRepo_NameTaken_422(t *testing.T) {
 	}
 
 	r := chi.NewRouter()
-	r.Post("/api/repos/{owner}/{repo}/restore", handler.New(services, cfg).RestoreRepo)
+	r.Post("/api/v1/repos/{owner}/{repo}/restore", handler.New(services, cfg).RestoreRepo)
 	router := middleware.Auth(testJWTSecret, testCookieName, nil, nil, func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "unauthorized", http.StatusUnauthorized) })(r)
-	req := httptest.NewRequest(http.MethodPost, "/api/repos/"+owner+"/back/restore", nil)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/repos/"+owner+"/back/restore", nil)
 	req.Header.Set("Authorization", "Bearer "+makeIssueJWT(t, ownerID, owner))
 	rr := httptest.NewRecorder()
 	router.ServeHTTP(rr, req)

@@ -59,7 +59,7 @@ func (e *logAPIEnv) base() string {
 }
 
 func (e *logAPIEnv) apiBase() string {
-	return fmt.Sprintf("/api/repos/%s/%s/actions/runs/%d", e.r.owner.name, e.r.name, e.run)
+	return fmt.Sprintf("/api/v1/repos/%s/%s/actions/runs/%d", e.r.owner.name, e.r.name, e.run)
 }
 
 func testZip(t *testing.T) []byte {
@@ -171,7 +171,7 @@ func TestWorkflowArtifact_PrivateRepoGivesANonReaderTheSame404AsAMissingOne(t *t
 			}
 		}
 		api := e.raw(t, http.MethodGet, fmt.Sprintf("%s/jobs/%d/logs", e.apiBase(), e.spec.JobID), tok, "", nil)
-		apiMissing := e.raw(t, http.MethodGet, fmt.Sprintf("/api/repos/%s/nosuchrepo/actions/runs/1/jobs/1/logs", e.r.owner.name), tok, "", nil)
+		apiMissing := e.raw(t, http.MethodGet, fmt.Sprintf("/api/v1/repos/%s/nosuchrepo/actions/runs/1/jobs/1/logs", e.r.owner.name), tok, "", nil)
 		if api.Code != http.StatusNotFound || api.Body.String() != apiMissing.Body.String() {
 			t.Errorf("%s log API = %d %q, want a missing repo's %d %q", name, api.Code, api.Body.String(), apiMissing.Code, apiMissing.Body.String())
 		}
@@ -248,7 +248,7 @@ func TestWorkflowLogSearch_NonReadersGetTheMissingRepos404(t *testing.T) {
 	api := fmt.Sprintf("%s/jobs/%d/logs/search?q=panic", e.apiBase(), e.spec.JobID)
 	page := fmt.Sprintf("%s/jobs/%d/log-search?q=panic", e.base(), e.spec.JobID)
 	for name, tok := range map[string]string{"signed out": "", "stranger": stranger.token} {
-		missingAPI := e.raw(t, http.MethodGet, fmt.Sprintf("/api/repos/%s/nosuchrepo/actions/runs/1/jobs/1/logs/search?q=panic", e.r.owner.name), tok, "", nil)
+		missingAPI := e.raw(t, http.MethodGet, fmt.Sprintf("/api/v1/repos/%s/nosuchrepo/actions/runs/1/jobs/1/logs/search?q=panic", e.r.owner.name), tok, "", nil)
 		if got := e.raw(t, http.MethodGet, api, tok, "", nil); got.Code != http.StatusNotFound || got.Body.String() != missingAPI.Body.String() {
 			t.Errorf("%s search API = %d %q, want %d %q", name, got.Code, got.Body.String(), missingAPI.Code, missingAPI.Body.String())
 		}

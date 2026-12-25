@@ -9,7 +9,7 @@ import (
 )
 
 func ipAllowlistRuleURL(id int64, action string) string {
-	return "/api/admin/ip-allowlist/" + strconv.FormatInt(id, 10) + "/" + action
+	return "/api/v1/admin/ip-allowlist/" + strconv.FormatInt(id, 10) + "/" + action
 }
 
 templ ipAllowlistAction(id int64, action, label, confirm, toast string, variant components.ButtonVariant) {
@@ -63,8 +63,8 @@ templ IPAllowlist(data view.IPAllowlistFragData) {
 		</dl>
 		<form
 			method="POST"
-			action="/api/admin/ip-allowlist"
-			hx-post="/api/admin/ip-allowlist"
+			action="/api/v1/admin/ip-allowlist"
+			hx-post="/api/v1/admin/ip-allowlist"
 			hx-target="#ip-allowlist"
 			hx-swap="outerHTML"
 			data-confirm-identity="Add rule"

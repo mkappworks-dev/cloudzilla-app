@@ -45,7 +45,7 @@ func TestUpdatePullBranch_JudgedLikeAPushToTheHeadBranch(t *testing.T) {
 			db := testutil.OpenTestDB(t)
 			f := newBoxFixture(t, db)
 			tc.protect(t, db, f)
-			rr := postHTMXForm(f.app, "/api/repos"+f.path+"/pulls/1/update-branch", f.writer.token, nil)
+			rr := postHTMXForm(f.app, "/api/v1/repos"+f.path+"/pulls/1/update-branch", f.writer.token, nil)
 			if rr.Code != tc.want || !strings.Contains(rr.Body.String(), tc.msg) {
 				t.Fatalf("update-branch = %d %.200s, want %d containing %q", rr.Code, rr.Body.String(), tc.want, tc.msg)
 			}
@@ -80,7 +80,7 @@ func TestApplySuggestion_JudgedLikeAPushToTheHeadBranch(t *testing.T) {
 			id := testutil.InsertLineComment(t, db, pullID, r.id, r.owner.id, r.owner.name, "f.txt", "right", 1, "try this", "uno")
 			anchorThreadsToHead(t, db, r, pullID)
 
-			path := "/api/repos" + r.path + "/pulls/1/line_comments/" + strconv.FormatInt(id, 10) + "/apply"
+			path := "/api/v1/repos" + r.path + "/pulls/1/line_comments/" + strconv.FormatInt(id, 10) + "/apply"
 			rr := requestAPI(api, http.MethodPost, path, r.owner.token)
 			if rr.Code != tc.want {
 				t.Fatalf("apply = %d %.200s, want %d", rr.Code, rr.Body.String(), tc.want)

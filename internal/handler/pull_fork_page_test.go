@@ -27,7 +27,7 @@ func forkWithBranch(t *testing.T, db *sql.DB, api http.Handler, reposRoot string
 	t.Helper()
 	r := seedRaceRepo(t, db, reposRoot)
 	f := forkedRace{raceRepo: r, forker: seedSignedInUser(t, db)}
-	rr := requestAPIBody(api, http.MethodPost, "/api/repos"+r.path+"/fork", f.forker.token, "{}")
+	rr := requestAPIBody(api, http.MethodPost, "/api/v1/repos"+r.path+"/fork", f.forker.token, "{}")
 	if rr.Code != http.StatusCreated {
 		t.Fatalf("fork: %d %s", rr.Code, rr.Body.String())
 	}
@@ -101,7 +101,7 @@ func TestPageNewPullSubmit_OpensAPullFromTheFork(t *testing.T) {
 
 func openForkPullViaAPI(t *testing.T, api http.Handler, f forkedRace) {
 	t.Helper()
-	rr := requestAPIBody(api, http.MethodPost, "/api/repos"+f.path+"/pulls", f.forker.token,
+	rr := requestAPIBody(api, http.MethodPost, "/api/v1/repos"+f.path+"/pulls", f.forker.token,
 		`{"title":"Add x","head_branch":"fix-x","base_branch":"main","head_repo":"`+f.forkRepo+`"}`)
 	if rr.Code != http.StatusCreated {
 		t.Fatalf("open pull: %d %s", rr.Code, rr.Body.String())
@@ -147,7 +147,7 @@ func TestRestackPull_HTMXDoesNotNameAPrivateFork(t *testing.T) {
 	openForkPullViaAPI(t, api, f)
 	testutil.Exec(t, db, `UPDATE repositories SET private = true WHERE owner_name = $1 AND name = $2`, f.forker.name, f.forkName)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/repos"+f.path+"/pulls/1/restack", nil)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/repos"+f.path+"/pulls/1/restack", nil)
 	req.Header.Set("Authorization", "Bearer "+f.owner.token)
 	req.Header.Set("HX-Request", "true")
 	rr := httptest.NewRecorder()

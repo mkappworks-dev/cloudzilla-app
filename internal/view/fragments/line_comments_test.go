@@ -180,7 +180,7 @@ func TestLineThread_DeleteAsksNamingTheFileAndLine(t *testing.T) {
 	d := threadData(c)
 	d.ViewerID = 7
 	out := renderLineThread(t, d)
-	for _, want := range []string{`hx-confirm="yumi’s comment on a.go:3 is removed for everyone. It is the only one, so the conversation goes with it."`, `data-confirm-title="Delete this comment?"`, `data-confirm-danger`, `hx-delete="/api/repos/o/r/pulls/3/line_comments/4"`} {
+	for _, want := range []string{`hx-confirm="yumi’s comment on a.go:3 is removed for everyone. It is the only one, so the conversation goes with it."`, `data-confirm-title="Delete this comment?"`, `data-confirm-danger`, `hx-delete="/api/v1/repos/o/r/pulls/3/line_comments/4"`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %s", want, out)
 		}

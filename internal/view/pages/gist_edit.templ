@@ -65,7 +65,7 @@ templ GistEdit(data view.GistEditData) {
 
 						@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
 							"type":      "button",
-							"hx-get":    "/api/gists/file-row",
+							"hx-get":    "/api/v1/gists/file-row",
 							"hx-target": "#file-rows",
 							"hx-swap":   "beforeend",
 							"hx-vals":   "js:{index: window.gistFileSeq = (window.gistFileSeq || 0) + 1}",
@@ -109,7 +109,7 @@ templ GistEdit(data view.GistEditData) {
 				const release = window.CzBusy.mark([...this.elements].filter(el => el.type === 'submit'));
 				let msg;
 				try {
-					const res = await fetch('/api/gists/' + gistID, {
+					const res = await fetch('/api/v1/gists/' + gistID, {
 						method: 'PATCH',
 						headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
 						body: JSON.stringify({ description: desc, public: pub, files })

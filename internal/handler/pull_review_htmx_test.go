@@ -25,7 +25,7 @@ func TestSubmitReview_HTMXAnswersWithoutBody_AuthorMayOnlyComment(t *testing.T) 
 	}
 	srv, _ := newNotifyServer(t, db)
 	token := makeIssueJWT(t, authorID, author)
-	path := srv.URL + "/api/repos/" + author + "/" + "testrepo_" + suffix + "/pulls/" + itoa(pull.Number) + "/reviews"
+	path := srv.URL + "/api/v1/repos/" + author + "/" + "testrepo_" + suffix + "/pulls/" + itoa(pull.Number) + "/reviews"
 
 	post := func(state string) (*http.Response, string) {
 		form := url.Values{"state": {state}, "body": {"note"}}

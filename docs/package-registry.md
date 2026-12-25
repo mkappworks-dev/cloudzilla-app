@@ -172,11 +172,11 @@ counts are kept in memory, flushed every minute and at shutdown; a crash loses t
 ## Generic packages
 
 ```sh
-curl -u ci:$TOKEN -T app-1.0.tar.gz https://git.example.com/api/repos/ada/app/packages/generic/app/1.0/app-1.0.tar.gz
+curl -u ci:$TOKEN -T app-1.0.tar.gz https://git.example.com/api/v1/repos/ada/app/packages/generic/app/1.0/app-1.0.tar.gz
 curl -u ci:$TOKEN -LO https://git.example.com/ada/app/packages/generic/app/1.0/app-1.0.tar.gz
 ```
 
-`PUT /api/repos/{owner}/{repo}/packages/generic/{name}/{version}/{filename}` needs `CanWrite` and `packages:write`,
+`PUT /api/v1/repos/{owner}/{repo}/packages/generic/{name}/{version}/{filename}` needs `CanWrite` and `packages:write`,
 Bearer or Basic; the response carries the file's `sha256`. Names outside `[A-Za-z0-9._-]`, `.` and `..` are `400`, never
 cleaned; a re-upload of the same file is `409` (a published version never changes); a name already used by another
 Repository of the owner is `409`; over `packages.max_file_bytes` is `413`. Downloads run `CanRead` every time and carry

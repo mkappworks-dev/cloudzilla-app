@@ -25,11 +25,11 @@ func TestEditIssueTitleAndBody_OneSaveWritesBoth_ABadTitleWritesNeither(t *testi
 	h := newIssueHandler(db)
 	h.Services.Avatar = service.NewAvatarService(store.NewUserStore(db), store.NewOrgStore(db), store.NewAvatarStore(db), nil)
 	r := chi.NewRouter()
-	r.Post("/api/repos/{owner}/{repo}/issues", h.CreateIssue)
-	r.Patch("/api/repos/{owner}/{repo}/issues/{number}/edit", h.EditIssueTitleAndBody)
+	r.Post("/api/v1/repos/{owner}/{repo}/issues", h.CreateIssue)
+	r.Patch("/api/v1/repos/{owner}/{repo}/issues/{number}/edit", h.EditIssueTitleAndBody)
 	router := middleware.Auth(testJWTSecret, testCookieName, nil, nil, func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "unauthorized", http.StatusUnauthorized) })(r)
 	token := makeIssueJWT(t, ownerID, ownerName)
-	base := "/api/repos/" + ownerName + "/" + repoName + "/issues"
+	base := "/api/v1/repos/" + ownerName + "/" + repoName + "/issues"
 
 	create := httptest.NewRequest(http.MethodPost, base, createIssueBody("Original title", "Original body", "public"))
 	create.Header.Set("Content-Type", "application/json")

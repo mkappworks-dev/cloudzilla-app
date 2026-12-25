@@ -515,7 +515,7 @@ func WikiPage(data view.WikiPageData) templ.Component {
 						})
 						templ_7745c5c3_Err = components.Button(components.ButtonDestructive, components.ButtonSizeSM, templ.Attributes{
 							"type":                 "button",
-							"hx-delete":            "/api/repos/" + data.Owner + "/" + data.RepoName + "/wiki/" + data.Slug,
+							"hx-delete":            "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/wiki/" + data.Slug,
 							"hx-on::after:request": templ.JSUnsafeFuncCall("if(ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Wiki page deleted'}));location.href=" + components.JSLiteral("/"+data.Owner+"/"+data.RepoName+"/wiki") + ";}"),
 						}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var27), templ_7745c5c3_Buffer)
 						if templ_7745c5c3_Err != nil {

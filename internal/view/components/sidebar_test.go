@@ -26,7 +26,7 @@ func TestAssigneeSidebar_UnassignQueryEscapesUsername(t *testing.T) {
 	if err := components.AssigneeSidebar("alice", "r", 1, "issues", assignees, []string{"a&b"}, true).Render(context.Background(), &sb); err != nil {
 		t.Fatalf("render: %v", err)
 	}
-	if !strings.Contains(sb.String(), `hx-delete="/api/repos/alice/r/issues/1/assignees?username=a%26b"`) {
+	if !strings.Contains(sb.String(), `hx-delete="/api/v1/repos/alice/r/issues/1/assignees?username=a%26b"`) {
 		t.Error("unassign URL must query-escape the username")
 	}
 }

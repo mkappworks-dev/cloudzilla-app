@@ -36,7 +36,7 @@ func TestEmptyStates_PointToTheNextStep(t *testing.T) {
 
 	people := owner
 	people.ShowAllPeople = true
-	requireAll(t, "owner people tab", renderOrg(t, people), `id="invite-member-dialog"`, `hx-post="/api/orgs/acme/members"`, `hx-target="#org-people-list"`,
+	requireAll(t, "owner people tab", renderOrg(t, people), `id="invite-member-dialog"`, `hx-post="/api/v1/orgs/acme/members"`, `hx-target="#org-people-list"`,
 		`onclick="document.getElementById(&#39;invite-member-dialog&#39;).showModal()"`, `onchange="this.form.requestSubmit()"`)
 
 	requireAll(t, "team repos with nothing to add",

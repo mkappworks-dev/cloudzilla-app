@@ -24,7 +24,7 @@ func conflictedBox(t *testing.T, db *sql.DB) (boxFixture, string) {
 			t.Fatalf("commit on %s: %v", branch, err)
 		}
 	}
-	return f, "/api/repos" + f.path + "/pulls/1/resolve-conflicts"
+	return f, "/api/v1/repos" + f.path + "/pulls/1/resolve-conflicts"
 }
 
 func (f boxFixture) resolveBody(t *testing.T, content string) string {

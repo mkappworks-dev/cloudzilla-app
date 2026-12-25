@@ -353,9 +353,9 @@ func (d WebhooksFragData) Subject() string {
 
 func hooksPath(owner, repoName string) string {
 	if repoName == "" {
-		return "/api/orgs/" + owner + "/hooks"
+		return "/api/v1/orgs/" + owner + "/hooks"
 	}
-	return "/api/repos/" + owner + "/" + repoName + "/hooks"
+	return "/api/v1/repos/" + owner + "/" + repoName + "/hooks"
 }
 
 type WebhookDeliveriesFragData struct {

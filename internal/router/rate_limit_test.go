@@ -53,7 +53,7 @@ func TestRouter_RateLimitBuckets(t *testing.T) {
 	patA := mintPAT(t, svc, userID, model.ScopeRepoRead)
 	patB := mintPAT(t, svc, userID, model.ScopeRepoRead)
 	session := makeJWT(t, userID, username)
-	apiPath := "/api/repos/" + username + "/" + repoName
+	apiPath := "/api/v1/repos/" + username + "/" + repoName
 	gitPath := "/" + username + "/" + repoName + "/info/refs?service=git-upload-pack"
 
 	anonymous := func(*http.Request) {}

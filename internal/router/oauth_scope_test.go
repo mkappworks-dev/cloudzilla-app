@@ -80,7 +80,7 @@ func TestOAuthTokenScopes_ThroughRouter(t *testing.T) {
 	username := "testuser_" + suffix
 	email := username + "@test.invalid"
 	testutil.SeedRepo(t, db, userID, username, suffix)
-	repoPath := "/api/repos/" + username + "/testrepo_" + suffix
+	repoPath := "/api/v1/repos/" + username + "/testrepo_" + suffix
 
 	readTok := grantOAuthToken(t, svc, userID, model.ScopeRepoRead)
 	issuesTok := grantOAuthToken(t, svc, userID, model.ScopeIssuesWrite)
@@ -112,8 +112,8 @@ func TestOAuthTokenScopes_ThroughRouter(t *testing.T) {
 		{"add webhook with every scope", allTok, "POST", repoPath + "/hooks", "{}", http.StatusForbidden},
 		{"own profile page with every scope", allTok, "GET", "/" + username, "", http.StatusForbidden},
 		{"account settings with every scope", allTok, "GET", "/settings", "", http.StatusForbidden},
-		{"mint a PAT with every scope", allTok, "POST", "/api/user/tokens", "name=x", http.StatusForbidden},
-		{"register an OAuth app with every scope", allTok, "POST", "/api/oauth/apps", "{}", http.StatusForbidden},
+		{"mint a PAT with every scope", allTok, "POST", "/api/v1/user/tokens", "name=x", http.StatusForbidden},
+		{"register an OAuth app with every scope", allTok, "POST", "/api/v1/oauth/apps", "{}", http.StatusForbidden},
 		{"connect Google with every scope", allTok, "POST", "/settings/connected-accounts/google", "password=x", http.StatusForbidden},
 		{"disconnect Google with every scope", allTok, "POST", "/settings/connected-accounts/google/disconnect", "password=x", http.StatusForbidden},
 		{"Google callback with every scope", allTok, "GET", "/auth/google/callback?state=s&code=c", "", http.StatusForbidden},
@@ -195,7 +195,7 @@ func TestOAuthToken_CommentMustBelongToURLParent(t *testing.T) {
 	}
 	pullsTok := grantOAuthToken(t, svc, userID, model.ScopePullsWrite)
 	issuesTok := grantOAuthToken(t, svc, userID, model.ScopeIssuesWrite)
-	base := "/api/repos/" + username + "/" + repoName
+	base := "/api/v1/repos/" + username + "/" + repoName
 
 	tests := []struct {
 		name   string

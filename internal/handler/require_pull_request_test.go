@@ -102,7 +102,7 @@ func TestRequirePullRequest_RefusesAFastForwardPushAndAppliesTheRest(t *testing.
 
 func TestRequirePullRequest_RuleFormSetsTheFlag(t *testing.T) {
 	r := seedEditRepo(t)
-	rules := "/api/repos/" + r.owner.name + "/" + r.name + "/branches/protections"
+	rules := "/api/v1/repos/" + r.owner.name + "/" + r.name + "/branches/protections"
 
 	rr := send(t, r.api, http.MethodPost, r.owner.token, rules,
 		url.Values{"pattern": {"main"}, "require_pull_request": {"true"}}, false)
@@ -127,7 +127,7 @@ func TestRequirePullRequest_RuleFormSetsTheFlag(t *testing.T) {
 func TestRequirePullRequest_RefusesBranchCreates(t *testing.T) {
 	r := seedEditRepo(t)
 	r.requirePullRequest(t, "release/*")
-	branches := "/api/repos/" + r.owner.name + "/" + r.name + "/branches"
+	branches := "/api/v1/repos/" + r.owner.name + "/" + r.name + "/branches"
 
 	rr := send(t, r.api, http.MethodPost, r.owner.token, branches, url.Values{"name": {"release/1"}, "from": {"main"}}, false)
 	if rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), "pull request required") {
@@ -146,7 +146,7 @@ func TestRequirePullRequest_RefusesBranchCreates(t *testing.T) {
 func TestRequirePullRequest_RefusesBranchDeletes(t *testing.T) {
 	r := seedEditRepo(t)
 	r.requirePullRequest(t, "feature")
-	apiPath := "/api/repos/" + r.owner.name + "/" + r.name + "/branches?name=feature"
+	apiPath := "/api/v1/repos/" + r.owner.name + "/" + r.name + "/branches?name=feature"
 
 	rr := send(t, r.api, http.MethodDelete, r.owner.token, apiPath, nil, false)
 	if rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), "pull request required") {

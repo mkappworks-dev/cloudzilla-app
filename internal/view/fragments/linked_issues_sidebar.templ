@@ -30,7 +30,7 @@ templ liStateIcon(state string) {
 
 // See LabelSidebar for the Alpine open-scope contract.
 templ LinkedIssuesSidebar(data view.LinkedIssuesSidebarData) {
-	{{ base := "/api/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.PullNumber) + "/linked-issues/" }}
+	{{ base := "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.PullNumber) + "/linked-issues/" }}
 	<div id="pull-linked-issues" class={ components.SidebarGroupClass }>
 		<div class="flex items-center justify-between">
 			<h3 class={ components.SidebarHeadingClass }>Linked issues</h3>

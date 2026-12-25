@@ -18,7 +18,7 @@ func requireCIOnMain(t *testing.T, db *sql.DB, repoID int64) {
 
 func postStatus(t *testing.T, api http.Handler, r raceRepo, sha plumbing.Hash, state string) {
 	t.Helper()
-	rr := requestAPIBody(api, http.MethodPost, "/api/repos"+r.path+"/statuses/"+sha.String(), r.owner.token,
+	rr := requestAPIBody(api, http.MethodPost, "/api/v1/repos"+r.path+"/statuses/"+sha.String(), r.owner.token,
 		`{"state":"`+state+`","context":"ci"}`)
 	if rr.Code != http.StatusCreated {
 		t.Fatalf("post status: want 201, got %d %s", rr.Code, rr.Body.String())
@@ -56,7 +56,7 @@ func TestMergePull_RequiredCheckOnHeadCommit(t *testing.T) {
 			requireCIOnMain(t, db, r.id)
 			postStatus(t, api, r, tc.passingOn(r), "success")
 
-			rr := requestAPIBody(api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token,
+			rr := requestAPIBody(api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token,
 				`{"state":"merged","merge_strategy":"squash"}`)
 
 			if rr.Code != tc.wantCode {
@@ -76,7 +76,7 @@ func TestCreateStatus_PassingRequiredCheckOnHead_AutoMerges(t *testing.T) {
 	r := seedRaceRepo(t, db, reposRoot)
 	pullID := seedOpenPull(t, db, r.seededRepo)
 	requireCIOnMain(t, db, r.id)
-	rr := requestAPIBody(api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token,
+	rr := requestAPIBody(api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token,
 		`{"auto_merge":"enable","auto_merge_strategy":"squash"}`)
 	if rr.Code != http.StatusOK {
 		t.Fatalf("enable auto-merge: want 200, got %d %s", rr.Code, rr.Body.String())

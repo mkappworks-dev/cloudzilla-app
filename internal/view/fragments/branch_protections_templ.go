@@ -323,7 +323,7 @@ func BranchProtections(data view.BranchProtectionsFragData) templ.Component {
 						return nil
 					})
 					templ_7745c5c3_Err = components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
-						"hx-delete":           "/api/repos/" + data.Owner + "/" + data.RepoName + "/branches/protections/" + strconv.FormatInt(rule.ID, 10),
+						"hx-delete":           "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/branches/protections/" + strconv.FormatInt(rule.ID, 10),
 						"hx-target":           "#branch-protections",
 						"hx-swap":             "outerHTML",
 						"hx-confirm":          "The " + rule.Pattern + " branch will no longer require pull requests or reviews, or block force pushes.",

@@ -226,8 +226,8 @@ templ gpgKeyRow(k model.GPGKey, data view.SigningKeysFragData) {
 		</div>
 		if k.Status == model.SigningKeyActive {
 			<div class="flex items-center gap-2 shrink-0">
-				@signingKeyRemove("/api/user/gpg_keys/", strconv.FormatInt(k.ID, 10), "Remove this GPG key?")
-				@signingKeyRevoke("/api/user/gpg_keys/", strconv.FormatInt(k.ID, 10), "Revoke this GPG key?")
+				@signingKeyRemove("/api/v1/user/gpg_keys/", strconv.FormatInt(k.ID, 10), "Remove this GPG key?")
+				@signingKeyRevoke("/api/v1/user/gpg_keys/", strconv.FormatInt(k.ID, 10), "Revoke this GPG key?")
 			</div>
 		}
 	</div>
@@ -253,8 +253,8 @@ templ sshSigningKeyRow(k model.SSHSigningKey, data view.SigningKeysFragData) {
 		</div>
 		if k.Status == model.SigningKeyActive {
 			<div class="flex items-center gap-2 shrink-0">
-				@signingKeyRemove("/api/user/ssh_signing_keys/", strconv.FormatInt(k.ID, 10), "Remove this SSH signing key?")
-				@signingKeyRevoke("/api/user/ssh_signing_keys/", strconv.FormatInt(k.ID, 10), "Revoke this SSH signing key?")
+				@signingKeyRemove("/api/v1/user/ssh_signing_keys/", strconv.FormatInt(k.ID, 10), "Remove this SSH signing key?")
+				@signingKeyRevoke("/api/v1/user/ssh_signing_keys/", strconv.FormatInt(k.ID, 10), "Revoke this SSH signing key?")
 			</div>
 		}
 	</div>
@@ -271,8 +271,8 @@ templ removedGPGKeyRow(k model.GPGKey) {
 			}
 		</div>
 		<div class="flex items-center gap-2 shrink-0">
-			@signingKeyRestore("gpg", "/api/user/gpg_keys/", strconv.FormatInt(k.ID, 10))
-			@signingKeyRevoke("/api/user/gpg_keys/", strconv.FormatInt(k.ID, 10), "Revoke this GPG key?")
+			@signingKeyRestore("gpg", "/api/v1/user/gpg_keys/", strconv.FormatInt(k.ID, 10))
+			@signingKeyRevoke("/api/v1/user/gpg_keys/", strconv.FormatInt(k.ID, 10), "Revoke this GPG key?")
 		</div>
 	</div>
 }
@@ -288,8 +288,8 @@ templ removedSSHKeyRow(k model.SSHSigningKey) {
 			}
 		</div>
 		<div class="flex items-center gap-2 shrink-0">
-			@signingKeyRestore("ssh", "/api/user/ssh_signing_keys/", strconv.FormatInt(k.ID, 10))
-			@signingKeyRevoke("/api/user/ssh_signing_keys/", strconv.FormatInt(k.ID, 10), "Revoke this SSH signing key?")
+			@signingKeyRestore("ssh", "/api/v1/user/ssh_signing_keys/", strconv.FormatInt(k.ID, 10))
+			@signingKeyRevoke("/api/v1/user/ssh_signing_keys/", strconv.FormatInt(k.ID, 10), "Revoke this SSH signing key?")
 		</div>
 	</div>
 }

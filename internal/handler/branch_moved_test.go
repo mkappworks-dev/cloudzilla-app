@@ -104,7 +104,7 @@ func TestApplySuggestion_PushLandsMidCommit_Conflict(t *testing.T) {
 	anchorThreadsToHead(t, db, r, pullID)
 
 	var rr *httptest.ResponseRecorder
-	path := "/api/repos" + r.path + "/pulls/1/line_comments/" + strconv.FormatInt(suggestionID, 10) + "/apply"
+	path := "/api/v1/repos" + r.path + "/pulls/1/line_comments/" + strconv.FormatInt(suggestionID, 10) + "/apply"
 	testutil.PushDuringCommit(t, r.gitDir, plumbing.NewBranchReferenceName("feature"), r.featureTip, r.featurePushed,
 		func() { rr = requestAPI(api, http.MethodPost, path, r.owner.token) })
 
@@ -121,7 +121,7 @@ func TestMergePull_PushLandsMidMerge_ConflictAndStaysOpen(t *testing.T) {
 	var rr *httptest.ResponseRecorder
 	testutil.PushDuringCommit(t, r.gitDir, plumbing.NewBranchReferenceName("main"), r.mainTip, r.mainPushed,
 		func() {
-			rr = requestAPIBody(api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token,
+			rr = requestAPIBody(api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token,
 				`{"state":"merged","merge_strategy":"squash"}`)
 		})
 
@@ -161,17 +161,17 @@ func TestWikiEdits_PushLandsMidCommit_Conflict(t *testing.T) {
 		send func(t *testing.T, api http.Handler, repo seededRepo) *httptest.ResponseRecorder
 	}{
 		{"save", func(t *testing.T, api http.Handler, repo seededRepo) *httptest.ResponseRecorder {
-			return postForm(t, api, repo.owner.token, "/api/repos"+repo.path+"/wiki/web", url.Values{"content": {"# web"}})
+			return postForm(t, api, repo.owner.token, "/api/v1/repos"+repo.path+"/wiki/web", url.Values{"content": {"# web"}})
 		}},
 		{"rename", func(t *testing.T, api http.Handler, repo seededRepo) *httptest.ResponseRecorder {
-			return postForm(t, api, repo.owner.token, "/api/repos"+repo.path+"/wiki/home",
+			return postForm(t, api, repo.owner.token, "/api/v1/repos"+repo.path+"/wiki/home",
 				url.Values{"content": {"# home"}, "new_slug": {"start"}})
 		}},
 		{"reorder", func(t *testing.T, api http.Handler, repo seededRepo) *httptest.ResponseRecorder {
-			return postForm(t, api, repo.owner.token, "/api/repos"+repo.path+"/wiki/order", url.Values{"order": {"pushed,home"}})
+			return postForm(t, api, repo.owner.token, "/api/v1/repos"+repo.path+"/wiki/order", url.Values{"order": {"pushed,home"}})
 		}},
 		{"delete", func(t *testing.T, api http.Handler, repo seededRepo) *httptest.ResponseRecorder {
-			return requestAPI(api, http.MethodDelete, "/api/repos"+repo.path+"/wiki/home", repo.owner.token)
+			return requestAPI(api, http.MethodDelete, "/api/v1/repos"+repo.path+"/wiki/home", repo.owner.token)
 		}},
 	}
 	for _, tt := range tests {
@@ -272,7 +272,7 @@ func TestMergePull_PushToHeadLandsAfterStatusCheck_ConflictAndStaysOpen(t *testi
 
 			var rr *httptest.ResponseRecorder
 			pushDuringStatusCheck(t, db, r.git, "feature", r.featurePushed, func() {
-				rr = requestAPIBody(api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token,
+				rr = requestAPIBody(api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token,
 					`{"state":"merged","merge_strategy":"`+strategy+`"}`)
 			})
 
@@ -295,7 +295,7 @@ func TestAutoMerge_PushToHeadLandsAfterStatusCheck_StaysOpen(t *testing.T) {
 	pullID := seedOpenPull(t, db, r.seededRepo)
 	author := seedSignedInUser(t, db)
 	testutil.Exec(t, db, `UPDATE pull_requests SET author_id = $1 WHERE id = $2`, author.id, pullID)
-	rr := requestAPIBody(api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token,
+	rr := requestAPIBody(api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token,
 		`{"auto_merge":"enable","auto_merge_strategy":"squash"}`)
 	if rr.Code != http.StatusOK {
 		t.Fatalf("enable auto-merge: want 200, got %d %s", rr.Code, rr.Body.String())
@@ -303,7 +303,7 @@ func TestAutoMerge_PushToHeadLandsAfterStatusCheck_StaysOpen(t *testing.T) {
 
 	// An approval starts tryAutoMerge in a goroutine after the response.
 	pushDuringStatusCheck(t, db, r.git, "feature", r.featurePushed, func() {
-		rr = requestAPIBody(api, http.MethodPost, "/api/repos"+r.path+"/pulls/1/reviews", r.owner.token,
+		rr = requestAPIBody(api, http.MethodPost, "/api/v1/repos"+r.path+"/pulls/1/reviews", r.owner.token,
 			`{"state":"approved"}`)
 	})
 	if rr.Code != http.StatusCreated && rr.Code != http.StatusOK {

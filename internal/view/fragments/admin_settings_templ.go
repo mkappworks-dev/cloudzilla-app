@@ -37,7 +37,7 @@ func AdminSettings(data view.AdminSettingsFragData) templ.Component {
 		}
 		if len(data.Settings) > 0 {
 			for _, setting := range data.Settings {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<form hx-post=\"/api/admin/settings\" hx-target=\"#admin-settings-list\" hx-swap=\"outerHTML\" hx-on::after:request=\"if(event.target===this&&ctx.response.status>=400){this.reset();}\" data-toast=\"Setting updated\" data-confirm-identity=\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<form hx-post=\"/api/v1/admin/settings\" hx-target=\"#admin-settings-list\" hx-swap=\"outerHTML\" hx-on::after:request=\"if(event.target===this&&ctx.response.status>=400){this.reset();}\" data-toast=\"Setting updated\" data-confirm-identity=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

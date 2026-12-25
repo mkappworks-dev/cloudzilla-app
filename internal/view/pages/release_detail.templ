@@ -108,7 +108,7 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 									if data.CanWrite {
 										<button
 											type="button"
-											hx-delete={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/releases/" + strconv.FormatInt(data.Release.ID, 10) + "/assets/" + strconv.FormatInt(a.ID, 10) }
+											hx-delete={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/releases/" + strconv.FormatInt(data.Release.ID, 10) + "/assets/" + strconv.FormatInt(a.ID, 10) }
 											hx-swap="none"
 											hx-confirm={ a.Name + " will be deleted from this release. The download link stops working." }
 											data-confirm-title="Delete this asset?"
@@ -202,7 +202,7 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 								if data.Release.IsPrerelease {
 									<button
 										type="button"
-										hx-patch={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/releases/" + strconv.FormatInt(data.Release.ID, 10) + "/prerelease" }
+										hx-patch={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/releases/" + strconv.FormatInt(data.Release.ID, 10) + "/prerelease" }
 										hx-vals={ `{"is_prerelease":"false"}` }
 										hx-swap="none"
 										class={ components.SidebarButtonClass }
@@ -255,7 +255,7 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 						}
 						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{
 							"type":     "button",
-							"hx-patch": "/api/repos/" + data.Owner + "/" + data.RepoName + "/releases/" + strconv.FormatInt(data.Release.ID, 10) + "/publish",
+							"hx-patch": "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/releases/" + strconv.FormatInt(data.Release.ID, 10) + "/publish",
 							"hx-swap":  "none",
 						}) {
 							Publish release
@@ -279,7 +279,7 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 						}
 						<button
 							type="button"
-							hx-patch={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/releases/" + strconv.FormatInt(data.Release.ID, 10) + "/prerelease" }
+							hx-patch={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/releases/" + strconv.FormatInt(data.Release.ID, 10) + "/prerelease" }
 							hx-vals={ `{"is_prerelease":"true"}` }
 							hx-swap="none"
 							class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90"
@@ -304,7 +304,7 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 					}
 					<button
 						type="button"
-						hx-delete={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/releases/" + strconv.FormatInt(data.Release.ID, 10) }
+						hx-delete={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/releases/" + strconv.FormatInt(data.Release.ID, 10) }
 						hx-target="body"
 						class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90"
 					>
@@ -322,7 +322,7 @@ func releaseAssetUploadConfig(data view.ReleaseDetailData) string {
 		names[i] = a.Name
 	}
 	cfg, _ := json.Marshal(map[string]any{
-		"url":       "/api/repos/" + data.Owner + "/" + data.RepoName + "/releases/" + strconv.FormatInt(data.Release.ID, 10) + "/assets",
+		"url":       "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/releases/" + strconv.FormatInt(data.Release.ID, 10) + "/assets",
 		"maxBytes":  data.MaxAssetBytes,
 		"maxLabel":  humanBytes(data.MaxAssetBytes),
 		"maxAssets": data.MaxAssets,

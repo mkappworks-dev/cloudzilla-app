@@ -94,7 +94,7 @@ func FollowButton(data view.FollowButtonData) templ.Component {
 				return nil
 			})
 			templ_7745c5c3_Err = components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
-				"hx-delete":    "/api/users/" + data.Username + "/follow",
+				"hx-delete":    "/api/v1/users/" + data.Username + "/follow",
 				"hx-target":    "closest [data-follow]",
 				"hx-swap":      "outerHTML",
 				"type":         "button",
@@ -124,7 +124,7 @@ func FollowButton(data view.FollowButtonData) templ.Component {
 				return nil
 			})
 			templ_7745c5c3_Err = components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{
-				"hx-post":      "/api/users/" + data.Username + "/follow",
+				"hx-post":      "/api/v1/users/" + data.Username + "/follow",
 				"hx-target":    "closest [data-follow]",
 				"hx-swap":      "outerHTML",
 				"type":         "button",
