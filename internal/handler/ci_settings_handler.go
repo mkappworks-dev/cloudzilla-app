@@ -36,7 +36,12 @@ func (h *Handler) settingsCI(ctx context.Context, repo *model.Repository) *view.
 	if err != nil {
 		slog.Warn("settings: environments unavailable", "repo_id", repo.ID, "error", err)
 	}
+	shares, err := h.Services.ActionSource.Shares(ctx, repo.ID)
+	if err != nil {
+		slog.Warn("settings: ci source sharing unavailable", "repo_id", repo.ID, "error", err)
+	}
 	return &view.CISettings{
+		Private: repo.Private, SharesSources: shares,
 		Environments: environments,
 		Enabled:      on, Secrets: secrets, Inherited: inherited, HasKey: h.Services.CISecret.HasKey(),
 		Base: "/" + repo.OwnerName + "/" + repo.Name + "/settings", ActionsURL: actionsBase(repo),
@@ -54,6 +59,22 @@ func (h *Handler) UpdateRepoCI(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	redirectAfterSave(w, r, "/"+repo.OwnerName+"/"+repo.Name+"/settings#ci")
+}
+
+func (h *Handler) UpdateCISourceSharing(w http.ResponseWriter, r *http.Request) {
+	repo, userID, ok := h.manageableRepo(w, r)
+	if !ok {
+		return
+	}
+	switch err := h.Services.ActionSource.SetSharing(r.Context(), repo, userID, r.FormValue("share_ci_sources") == "on"); {
+	case errors.Is(err, service.ErrWorkflowForbidden):
+		http.Error(w, "forbidden", http.StatusForbidden)
+	case err != nil:
+		slog.Error("settings: set ci source sharing failed", "repo_id", repo.ID, "error", err)
+		settingsError(w, r, http.StatusInternalServerError, "failed to update settings")
+	default:
+		redirectAfterSave(w, r, "/"+repo.OwnerName+"/"+repo.Name+"/settings#ci")
+	}
 }
 
 func (h *Handler) secretsCard(w http.ResponseWriter, r *http.Request, repo *model.Repository) {

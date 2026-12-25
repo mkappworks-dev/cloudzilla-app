@@ -285,7 +285,7 @@ func TestWorkflowRun_PushFiltersAndTags(t *testing.T) {
 
 func TestWorkflowRun_YAMLErrorCreatesFailedRunWithOneFailingStatus(t *testing.T) {
 	e := newCIEnv(t, nil)
-	sha := e.commit(e.repo, "main", map[string]string{".cloudzilla/workflows/broken.yml": "on: push\njobs:\n  a:\n    runs-on: linux\n    steps:\n      - uses: actions/checkout@v4\n"})
+	sha := e.commit(e.repo, "main", map[string]string{".cloudzilla/workflows/broken.yml": "on: push\njobs:\n  a:\n    runs-on: linux\n    steps:\n      - {run: make, with: {a: b}}\n"})
 
 	e.pushBranch("main", sha, e.owner.id)
 

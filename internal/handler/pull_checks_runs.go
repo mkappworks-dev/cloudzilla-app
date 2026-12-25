@@ -14,7 +14,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-func (h *Handler) checkRuns(ctx context.Context, repo *model.Repository, statuses []model.CommitStatus, canWrite bool) ([]view.CheckRun, []components.CheckRow) {
+func (h *Handler) checkRuns(ctx context.Context, repo *model.Repository, statuses []model.CommitStatus, canWrite bool, viewer *int64) ([]view.CheckRun, []components.CheckRow) {
 	flat := func() []components.CheckRow {
 		rows := make([]components.CheckRow, 0, len(statuses))
 		for _, s := range statuses {
@@ -53,7 +53,12 @@ func (h *Handler) checkRuns(ctx context.Context, repo *model.Repository, statuse
 			slog.Warn("pull checks: job lookup failed", "run_id", run.ID, "error", err)
 			return nil, flat()
 		}
-		cards = append(cards, checkRunCard(repo, run, jobs, canWrite))
+		card := checkRunCard(repo, run, jobs, canWrite)
+		if card.CanApprove {
+			sources := h.runSources(ctx, repo, &run, viewer)
+			card.Sources, card.WorkflowChanged, card.SourcesUnknown = sourceRows(repo, &run, sources), sources.WorkflowChanged, sources.Incomplete
+		}
+		cards = append(cards, card)
 	}
 	return cards, other
 }
@@ -63,6 +68,7 @@ func checkRowOf(s model.CommitStatus) components.CheckRow {
 }
 
 func checkRunCard(repo *model.Repository, run model.WorkflowRun, jobs []model.WorkflowJob, canWrite bool) view.CheckRun {
+	jobs = model.RunnableJobs(jobs)
 	url := actionsBase(repo) + "/runs/" + strconv.Itoa(run.Number)
 	card := view.CheckRun{
 		Title:      run.WorkflowName + " #" + strconv.Itoa(run.Number),

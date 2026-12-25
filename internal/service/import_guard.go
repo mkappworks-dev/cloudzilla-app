@@ -46,6 +46,7 @@ func (e *importSizeError) message() string {
 // A non-positive cap is off.
 type importGuard struct {
 	allowLocal    bool
+	noRedirects   bool
 	maxPackBytes  int64
 	maxRefsBytes  int64
 	maxErrorBytes int64
@@ -110,6 +111,8 @@ func newImportHTTPClient() *http.Client {
 	return &http.Client{Transport: importRoundTripper{base: tr}}
 }
 
+var errImportRedirect = errors.New("the server answered with a redirect, which is not followed")
+
 type importRoundTripper struct{ base http.RoundTripper }
 
 func (t importRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
@@ -120,6 +123,10 @@ func (t importRoundTripper) RoundTrip(req *http.Request) (*http.Response, error)
 	g := importGuardFrom(req.Context())
 	if g == nil {
 		return resp, nil
+	}
+	if g.noRedirects && resp.StatusCode >= 300 && resp.StatusCode < 400 {
+		_ = resp.Body.Close()
+		return nil, errImportRedirect
 	}
 	switch {
 	case resp.StatusCode < 200 || resp.StatusCode > 299:

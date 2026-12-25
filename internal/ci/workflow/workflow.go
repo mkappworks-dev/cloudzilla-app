@@ -3,6 +3,7 @@ package workflow
 import (
 	"cmp"
 	"fmt"
+	"maps"
 	"math"
 	"path"
 	"regexp"
@@ -42,6 +43,8 @@ type Error struct {
 	Line    int
 	Column  int
 	Message string
+	// The file a uses: names has to be fetched first.
+	Pending bool
 }
 
 func (e Error) Error() string {
@@ -62,6 +65,7 @@ type Triggers struct {
 	Push        *PushTrigger
 	PullRequest *PullRequestTrigger
 	Dispatch    bool
+	Call        *CallTrigger
 	// In declaration order, which is the order the Run workflow form shows.
 	DispatchInputs []Input
 	// Cron strings that ParseCron accepts.
@@ -107,6 +111,21 @@ type Job struct {
 	Outputs                                                         map[string]string
 	// Both unresolved: the name is for the server, the URL for the runner once the Steps have run.
 	Environment, EnvironmentURL string
+	// The calls of actions. A Step names its innermost one.
+	Frames []Frame
+	// The name of the status, without its ci/.
+	Check string
+	// Set on a calling Job, which has no Steps of its own.
+	Call *Call
+	// The Name of the calling Job, for a called one. Its ID, Name and Needs start with it.
+	Parent string
+	// For a called Job, names to those of the repository's secrets. Nil is all of them, and an empty one is the Workflow
+	// token.
+	Secrets map[string]string
+	// Empty when the Job shares the caches of the Run's repository.
+	CacheNamespace string
+	// The repositories of the Workflows it was reached through.
+	Workflows []Origin
 }
 
 type Step struct {
@@ -118,6 +137,9 @@ type Step struct {
 	TimeoutMinutes   int
 	WorkingDirectory string
 	Shell            string
+	// An index into the Job's Frames, or -1.
+	Frame int
+	call  *stepUses
 }
 
 type Artifact struct{ Name, Path string }
@@ -125,7 +147,6 @@ type Artifact struct{ Name, Path string }
 var rejectedKeys = map[string]bool{
 	"uses": true, "volumes": true,
 	"pull_request_target": true,
-	"workflow_call":       true,
 }
 
 var yamlLine = regexp.MustCompile(`line (\d+)`)
@@ -134,8 +155,56 @@ func Parse(file string, data []byte) (*Workflow, []Error) {
 	return ParseWithLimits(file, data, DefaultLimits)
 }
 
+// ParseWithLimits refuses uses, which only ParseWithUses can look up.
 func ParseWithLimits(file string, data []byte, lim Limits) (*Workflow, []Error) {
-	d := &decoder{file: file, lim: lim, stepsRun: noSteps}
+	return parse(&decoder{file: file, lim: lim, stepsRun: noSteps}, data)
+}
+
+// ParseWithUses returns the Workflow beside its errors when all of them are Pending: its triggers hold, its Jobs do not.
+func ParseWithUses(file string, data []byte, lim Limits, r Resolver) (*Workflow, []Error) {
+	x := &expansion{resolver: r, files: map[string]resolved{}, docs: map[string]*yaml.Node{}}
+	c := chain{ids: []string{(&Source{File: file}).id()}, labels: []string{file}, pinned: true, sameOwner: true}
+	return parse(&decoder{file: file, lim: lim, stepsRun: noSteps, expansion: x, chain: c}, data)
+}
+
+func parse(d *decoder, data []byte) (*Workflow, []Error) {
+	doc, errs := d.document(data, "workflow")
+	if len(errs) > 0 {
+		return nil, errs
+	}
+	w := d.workflow(doc)
+	if len(d.errs) > 0 {
+		sort.SliceStable(d.errs, func(i, j int) bool {
+			if d.errs[i].Line != d.errs[j].Line {
+				return d.errs[i].Line < d.errs[j].Line
+			}
+			return d.errs[i].Column < d.errs[j].Column
+		})
+		if slices.ContainsFunc(d.errs, func(e Error) bool { return !e.Pending }) {
+			return nil, d.errs
+		}
+		return w, d.errs
+	}
+	return w, nil
+}
+
+func (d *decoder) document(data []byte, what string) (*yaml.Node, []Error) {
+	if d.expansion == nil {
+		return d.readDocument(data, what)
+	}
+	// One file can be called hundreds of times.
+	if doc := d.expansion.docs[string(data)]; doc != nil {
+		return doc, nil
+	}
+	doc, errs := d.readDocument(data, what)
+	if len(errs) == 0 {
+		d.expansion.docs[string(data)] = doc
+	}
+	return doc, errs
+}
+
+func (d *decoder) readDocument(data []byte, what string) (*yaml.Node, []Error) {
+	file := d.file
 	var doc yaml.Node
 	if err := yaml.Unmarshal(data, &doc); err != nil {
 		line := 1
@@ -145,22 +214,12 @@ func ParseWithLimits(file string, data []byte, lim Limits) (*Workflow, []Error) 
 		return nil, []Error{{File: file, Line: line, Column: 1, Message: "invalid YAML: " + strings.TrimPrefix(err.Error(), "yaml: ")}}
 	}
 	if len(doc.Content) == 0 {
-		return nil, []Error{{File: file, Line: 1, Column: 1, Message: "workflow is empty"}}
+		return nil, []Error{{File: file, Line: 1, Column: 1, Message: what + " is empty"}}
 	}
 	if budget := maxExpandedBytes; !fitsExpanded(&doc, &budget, maxYAMLDepth) {
-		return nil, []Error{{File: file, Line: 1, Column: 1, Message: fmt.Sprintf("workflow is over %d MiB with its YAML aliases expanded, or nested too deeply", maxExpandedBytes>>20)}}
+		return nil, []Error{{File: file, Line: 1, Column: 1, Message: fmt.Sprintf("%s is over %d MiB with its YAML aliases expanded, or nested too deeply", what, maxExpandedBytes>>20)}}
 	}
-	w := d.workflow(doc.Content[0])
-	if len(d.errs) > 0 {
-		sort.SliceStable(d.errs, func(i, j int) bool {
-			if d.errs[i].Line != d.errs[j].Line {
-				return d.errs[i].Line < d.errs[j].Line
-			}
-			return d.errs[i].Column < d.errs[j].Column
-		})
-		return nil, d.errs
-	}
-	return w, nil
+	return doc.Content[0], nil
 }
 
 // The size of the file does not bound the work of decoding it: aliases can repeat one long string many thousands of
@@ -188,6 +247,16 @@ type decoder struct {
 	refs     []ref
 	stepsRun int
 	canHash  bool
+	inAction bool
+	// Nil when uses can't be looked up.
+	expansion     *expansion
+	chain         chain
+	environmentAt *yaml.Node
+	inCallOutputs bool
+	callOutputs   []ref
+	// The Workflow's own permissions, for its Jobs that name none.
+	permissionsBelow jobgrant.Permissions
+	declaredSecrets  []CallSecret
 }
 
 const (
@@ -207,7 +276,21 @@ func (d *decoder) note(n *yaml.Node, e *Expr) {
 	} else if e.hashesFiles {
 		d.hashPatterns(n, e)
 	}
-	walkRefs(e.root, func(path []string) { d.refs = append(d.refs, ref{n, path, d.stepsRun}) })
+	walkRefs(e.root, func(path []string) {
+		d.checkScope(n, path)
+		d.refs = append(d.refs, ref{n, path, d.stepsRun})
+	})
+}
+
+func (d *decoder) checkScope(n *yaml.Node, path []string) {
+	switch {
+	case path[0] == "jobs" && !d.inCallOutputs:
+		d.errAt(n, "%s can only be used in the outputs of workflow_call", strings.Join(path, "."))
+	case !d.inAction && path[0] == "github" && path[1] == "action_path":
+		d.errAt(n, "github.action_path can only be used in an action")
+	case d.inAction && (readsSecret(path) || path[0] == "matrix" || path[0] == "needs"):
+		d.errAt(n, "an action can't read %s: take it as an input", strings.Join(path, "."))
+	}
 }
 
 func (d *decoder) refuseRefs(first int, match func(path []string) bool, format string) {
@@ -400,7 +483,7 @@ func (d *decoder) workflow(root *yaml.Node) *Workflow {
 		"env":         func(_, v *yaml.Node) { w.Env = d.envMap(v) },
 		"concurrency": func(_, v *yaml.Node) { w.Concurrency = d.concurrency(v) },
 		"defaults":    func(_, v *yaml.Node) { def = d.defaults(v) },
-		"permissions": func(_, v *yaml.Node) { w.Permissions = d.permissions(v) },
+		"permissions": func(_, v *yaml.Node) { w.Permissions = d.permissions(v); d.withinCeiling(v, w.Permissions) },
 		"jobs":        func(_, v *yaml.Node) { jobsNode = v },
 	})
 	if root.Kind != yaml.MappingNode {
@@ -414,13 +497,32 @@ func (d *decoder) workflow(root *yaml.Node) *Workflow {
 	} else {
 		inherited := d.refs
 		d.workflowRefs(inherited)
+		d.permissionsBelow = w.Permissions
+		if w.On.Call != nil {
+			d.declaredSecrets = w.On.Call.Secrets
+		}
 		w.Jobs = d.jobs(jobsNode, def)
+		if slices.ContainsFunc(w.Jobs, func(j *Job) bool { return j.Call == nil && j.Environment == "" }) {
+			d.readableSecrets(inherited)
+		}
 		for _, j := range w.Jobs {
+			// A called Job got these from its own file.
+			if j.Parent != "" {
+				continue
+			}
 			j.ReadsToken = j.ReadsToken || hasRef(inherited, "github", "token")
 			j.ReadsTokenSecret = j.ReadsTokenSecret || hasRef(inherited, "secrets", TokenSecret)
 			j.ReadsServerURL = j.ReadsServerURL || hasRef(inherited, "github", "server_url")
 			if j.Permissions == nil {
 				j.Permissions = w.Permissions
+			}
+			if d.chain.called {
+				if j.Permissions == nil {
+					j.Permissions = d.chain.grant
+				}
+				env := maps.Clone(w.Env)
+				maps.Copy(env, j.Env)
+				j.Env, j.Secrets, j.CacheNamespace, j.Workflows = env, d.chain.secrets, strings.Join(d.chain.foreign, " > "), d.chain.workflows
 			}
 		}
 	}
@@ -463,6 +565,8 @@ func (d *decoder) triggers(n *yaml.Node) Triggers {
 			t.PullRequest = d.pullRequest(v)
 		case "schedule":
 			t.Schedule = d.schedule(at, v)
+		case "workflow_call":
+			t.Call = d.callTrigger(v)
 		case "workflow_dispatch":
 			t.Dispatch = true
 			if v != nil && !isNull(v) {
@@ -583,6 +687,8 @@ type rawJob struct {
 	job     Job
 	matrix  *matrixSpec
 	refs    []ref
+	call    *jobUses
+	called  *Workflow
 }
 
 type runDefaults struct{ shell, workingDirectory string }
@@ -606,6 +712,9 @@ func (def runDefaults) over(outer runDefaults) runDefaults {
 
 func (def runDefaults) fill(steps []Step) {
 	for i := range steps {
+		if steps[i].call != nil {
+			continue
+		}
 		steps[i].Shell = cmp.Or(steps[i].Shell, def.shell)
 		steps[i].WorkingDirectory = cmp.Or(steps[i].WorkingDirectory, def.workingDirectory)
 	}
@@ -653,6 +762,7 @@ func (d *decoder) jobs(n *yaml.Node, def runDefaults) []*Job {
 		raws = append(raws, r)
 	}
 	d.graph(raws, byID)
+	d.callOutputRefs(byID)
 	return d.expand(n, raws)
 }
 
@@ -661,6 +771,9 @@ func (d *decoder) job(key, n *yaml.Node, wfDefaults runDefaults) *rawJob {
 	j := &r.job
 	d.refs = nil
 	j.ID, j.FailFast, j.TimeoutMinutes = key.Value, true, defaultTimeoutMinutes
+	if d.expansion != nil && callsWorkflow(n) {
+		return d.callingJob(r, n)
+	}
 	before := len(d.errs)
 	var stepsAt *yaml.Node
 	var def runDefaults
@@ -677,22 +790,32 @@ func (d *decoder) job(key, n *yaml.Node, wfDefaults runDefaults) *rawJob {
 		"timeout-minutes": func(_, v *yaml.Node) { j.TimeoutMinutes = d.minutes(v) },
 		"strategy":        func(_, v *yaml.Node) { r.matrix = d.strategy(v, j) },
 		"defaults":        func(_, v *yaml.Node) { def = d.defaults(v) },
-		"permissions":     func(_, v *yaml.Node) { j.Permissions = d.permissions(v) },
+		"permissions":     func(_, v *yaml.Node) { j.Permissions = d.permissions(v); d.withinCeiling(v, j.Permissions) },
 		"steps":           func(_, v *yaml.Node) { stepsAt = v; j.Steps = d.steps(v) },
-		"environment":     func(_, v *yaml.Node) { environmentRefs = d.environment(v, j) },
+		"environment":     func(_, v *yaml.Node) { d.environmentAt = v; environmentRefs = d.environment(v, j) },
 		"outputs":         func(_, v *yaml.Node) { d.afterSteps(func() { j.Outputs = d.outputs(v) }) },
 		"artifacts":       func(_, v *yaml.Node) { d.afterSteps(func() { j.Artifacts = d.artifacts(v) }) },
 	})
 	d.stepRefs(d.refs, j.Steps)
+	if seen["environment"] == nil {
+		d.readableSecrets(d.refs)
+	} else {
+		d.calledEnvironment()
+	}
 	j.ReadsNeedsOutputs = slices.ContainsFunc(d.refs, func(r ref) bool { return readsNeedsOutput(r.path) })
 	r.refs = slices.Concat(d.refs, environmentRefs)
 	j.Needs = r.needs
 	def.over(wfDefaults).fill(j.Steps)
 	j.ReadsToken, j.ReadsTokenSecret = hasRef(d.refs, "github", "token"), hasRef(d.refs, "secrets", TokenSecret)
-	j.ReadsServerURL = hasRef(d.refs, "github", "server_url")
-	if len(d.errs) > before || n.Kind != yaml.MappingNode {
+	j.ReadsServerURL = hasRef(d.refs, "github", "server_url") || callsReadServerURL(j.Steps)
+	// Past the limits no action is loaded and no error is added, so an unchanged count does not mean a whole Job.
+	if len(d.errs) > before || n.Kind != yaml.MappingNode || len(d.errs) == maxErrors || d.expansion != nil && d.expansion.full {
 		return r
 	}
+	if seen["environment"] != nil && d.expansion != nil {
+		d.fixedToCommits(j.Steps)
+	}
+	d.flatten(j)
 	if seen["runs-on"] == nil {
 		d.errAt(key, "job %q: runs-on is required", key.Value)
 	}
@@ -716,9 +839,9 @@ func (d *decoder) steps(n *yaml.Node) []Step {
 	for i, c := range n.Content {
 		c = deref(c)
 		d.stepsRun = i
-		var s Step
+		s := Step{Frame: -1}
 		before := len(d.errs)
-		seen := d.mapping(c, "step", map[string]func(k, v *yaml.Node){
+		fields := map[string]func(k, v *yaml.Node){
 			"id":                func(_, v *yaml.Node) { s.ID = d.stepID(v, ids) },
 			"name":              func(_, v *yaml.Node) { s.Name = d.str(v, "name") },
 			"run":               func(_, v *yaml.Node) { s.Run = d.str(v, "run") },
@@ -727,13 +850,50 @@ func (d *decoder) steps(n *yaml.Node) []Step {
 			"timeout-minutes":   func(_, v *yaml.Node) { s.TimeoutMinutes = d.minutes(v) },
 			"working-directory": func(_, v *yaml.Node) { s.WorkingDirectory = d.workingDirectory(v) },
 			"shell":             func(_, v *yaml.Node) { s.Shell = d.shell(v) },
-		})
-		if len(d.errs) == before && seen["run"] == nil {
-			d.errAt(c, `step requires "run"`)
+		}
+		if d.inAction {
+			delete(fields, "timeout-minutes")
+		}
+		var with map[string]string
+		if d.expansion != nil {
+			fields["with"] = func(_, v *yaml.Node) { with = d.stringMap(v, "with") }
+			fields["uses"] = func(_, v *yaml.Node) {
+				if u := d.usesValue(v, false); u != nil {
+					s.call = &stepUses{at: v, uses: *u}
+				}
+			}
+		}
+		seen := d.mapping(c, "step", fields)
+		if len(d.errs) == before {
+			d.finishStep(c, &s, seen, with)
 		}
 		out = append(out, s)
 	}
 	return out
+}
+
+func (d *decoder) finishStep(n *yaml.Node, s *Step, seen map[string]*yaml.Node, with map[string]string) {
+	switch {
+	case s.call != nil:
+		for _, k := range []string{"run", "shell", "working-directory"} {
+			if seen[k] != nil {
+				d.errAt(seen[k], "a step with uses takes no %q", k)
+				return
+			}
+		}
+		s.call.with, s.call.withAt = with, seen["with"]
+		d.loadAction(s.call)
+	case seen["with"] != nil:
+		d.errAt(seen["with"], `"with" needs "uses"`)
+	case seen["run"] == nil && d.expansion != nil:
+		d.errAt(n, `step requires "run" or "uses"`)
+	case seen["run"] == nil:
+		d.errAt(n, `step requires "run"`)
+	case d.inAction && s.Shell == "":
+		d.errAt(n, `a step of an action requires "shell"`)
+	case d.inAction:
+		d.expansion.steps++
+	}
 }
 
 func (d *decoder) artifacts(n *yaml.Node) []Artifact {

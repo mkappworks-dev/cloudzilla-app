@@ -126,6 +126,11 @@ templ pullCheckRun(i int, run view.CheckRun) {
 						<button type="submit" class="inline-flex items-center justify-center rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Approve</button>
 					</form>
 				}
+				if run.CanApprove && (run.WorkflowChanged || run.SourcesUnknown || len(run.Sources) > 0) {
+					<div class="w-full [&>:first-child]:mt-0">
+						@approvalSources(run.Sources, run.WorkflowChanged, run.SourcesUnknown)
+					</div>
+				}
 			</div>
 		}
 		if run.Held != "" {

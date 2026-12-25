@@ -226,7 +226,13 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
       var approval = c.approval
         ? '<div class="px-4 py-3 flex flex-wrap items-center gap-3 border-b border-border bg-warning/10">' +
           '<p class="text-[13px] min-w-0 flex-1"><span class="font-medium">Approval required</span> — a writer must approve this run before it starts</p>' +
-          '<button type="button" data-needs="writer" class="inline-flex items-center justify-center rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Approve</button></div>'
+          '<button type="button" data-needs="writer" class="inline-flex items-center justify-center rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Approve</button>' +
+          '<div data-needs="writer" class="w-full"><p class="text-[13px]">This pull request changes the workflow file.</p><div class="mt-3"><p class="text-[13px] font-medium mb-1.5">It also runs</p>' +
+          '<ul class="flex flex-col gap-2 text-[13px]" aria-label="Actions and workflows to read">' +
+          '<li class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5"><a href="blob.html" class="font-mono break-all text-foreground underline underline-offset-2">./.cloudzilla/actions/setup-go</a><span class="font-mono text-[12px] text-muted-foreground">9c8e2a4</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Changed here</span></li>' +
+          '<li class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5"><a href="blob.html" class="font-mono break-all text-foreground underline underline-offset-2">mkappworks/ci/lint@v2</a><span class="font-mono text-[12px] text-muted-foreground">81d3e0b</span></li>' +
+          '<li class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5"><span class="font-mono break-all">https://git.example.com/acme/scan@4b1f0c2d9a7e63585a10cf2be8d4719603ec5fa1</span><span class="font-mono text-[12px] text-muted-foreground">4b1f0c2</span><span class="text-[12px] text-muted-foreground">not fetched</span></li>' +
+          '</ul></div></div></div>'
         : c.held
         ? '<div class="px-4 py-3 flex flex-wrap items-center gap-3 border-b border-border bg-warning/10">' +
           '<p class="text-[13px] min-w-0 flex-1"><span class="font-medium">Waiting for review</span> — ' + c.held + '</p>' +

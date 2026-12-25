@@ -24,6 +24,7 @@ var actionsErrors = map[string]string{
 	"finished":         "That run has already finished.",
 	"not_finished":     "That run is still going. Cancel it first, or wait for it to end.",
 	"nothing":          "No job in that run failed, so there is nothing to re-run.",
+	"source":           "That run names an action or a workflow it may no longer use: its repository was deleted or made private, or an administrator no longer allows it.",
 	"unparseable":      "The workflow file of that run can't be parsed, so it can't run again.",
 	"no_workflow":      "That workflow has no workflow_dispatch trigger at this ref, or the file is not there.",
 	"bad_ref":          "That branch or tag does not exist.",
@@ -83,6 +84,10 @@ func controlCode(err error) string {
 		return "not_a_ref"
 	case errors.Is(err, service.ErrCIDisabled):
 		return "ci_off"
+	}
+	var source *service.SourceError
+	if errors.As(err, &source) {
+		return "source"
 	}
 	return "failed"
 }

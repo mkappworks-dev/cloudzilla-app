@@ -1,0 +1,1 @@
+ALTER TABLE repositories ADD COLUMN IF NOT EXISTS share_ci_sources BOOLEAN NOT NULL DEFAULT false;

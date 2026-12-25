@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"regexp"
 	"slices"
 
@@ -184,31 +185,48 @@ func (s *CISecretService) Values(ctx context.Context, repoID int64, envID *int64
 			return nil, err
 		}
 	}
-	rows := slices.Concat(orgRows, repoRows, envRows)
+	return s.open(slices.Concat(orgRows, repoRows, envRows)), nil
+}
+
+func (s *CISecretService) EnvironmentValues(ctx context.Context, envID int64) (map[string]string, error) {
+	rows, err := s.secrets.List(ctx, store.EnvironmentSecrets(envID), true)
+	if err != nil {
+		return nil, err
+	}
+	return s.open(rows), nil
+}
+
+func (s *CISecretService) open(rows []store.SecretRow) map[string]string {
 	if len(rows) == 0 {
-		return nil, nil
+		return nil
 	}
 	out := make(map[string]string, len(rows))
 	for _, r := range rows {
 		v, err := s.box.Open(ciSecretPurpose, r.ValueEnc)
 		if err != nil {
-			slog.Warn("ci secret does not open; leaving it out", "repo_id", repoID, "name", r.Name, "error", err)
+			slog.Warn("ci secret does not open; leaving it out", "secret_id", r.ID, "name", r.Name, "error", err)
 			continue
 		}
 		out[r.Name] = string(v)
 	}
-	return out, nil
+	return out
 }
 
+// SecretValues has the repository's value too where the environment has one of the same name: a called Workflow can be
+// given that one under another name.
 func (s *CISecretService) SecretValues(ctx context.Context, repoID int64, envID *int64) ([]string, error) {
-	m, err := s.Values(ctx, repoID, envID)
+	m, err := s.Values(ctx, repoID, nil)
 	if err != nil {
 		return nil, err
 	}
-	vals := make([]string, 0, len(m))
-	for _, v := range m {
-		vals = append(vals, v)
+	vals := slices.Collect(maps.Values(m))
+	if envID != nil {
+		own, err := s.EnvironmentValues(ctx, *envID)
+		if err != nil {
+			return nil, err
+		}
+		vals = slices.AppendSeq(vals, maps.Values(own))
 	}
 	slices.Sort(vals)
-	return vals, nil
+	return slices.Compact(vals), nil
 }

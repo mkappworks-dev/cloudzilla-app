@@ -111,7 +111,7 @@ func (s *RepoTransferStore) Accept(ctx context.Context, id, recipientID int64, o
 		return fmt.Errorf("repo transfer accept: %w", err)
 	}
 	res, err := tx.ExecContext(ctx,
-		`UPDATE repositories SET owner_id = $1, org_id = NULL, owner_name = $2, updated_at = NOW()
+		`UPDATE repositories SET owner_id = $1, org_id = NULL, owner_name = $2, share_ci_sources = false, updated_at = NOW()
 		 WHERE id = $3 AND owner_name = $4 AND name = $5 AND deleted_at IS NULL`,
 		recipientID, newOwnerName, repoID, oldOwnerName, repoName,
 	)

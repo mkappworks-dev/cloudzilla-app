@@ -657,3 +657,32 @@ func TestOAuthConfig_GoogleNeedsTheIDAndTheSecret(t *testing.T) {
 		}
 	}
 }
+
+func TestLoad_AllowedActionSources(t *testing.T) {
+	cfg, err := config.Load("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.CI.AllowsActionSource("github.com", "actions", "checkout") {
+		t.Error("an outside source is allowed by default")
+	}
+	t.Setenv("CZ_CI_ALLOWED_ACTION_SOURCES", "github.com/acme/tools,git.example:8443/org/*,codeberg.org/*")
+	if cfg, err = config.Load(""); err != nil {
+		t.Fatal(err)
+	}
+	for src, want := range map[[3]string]bool{
+		{"github.com", "acme", "tools"}: true, {"GitHub.com", "Acme", "Tools"}: true, {"github.com", "acme", "tools2"}: false,
+		{"git.example:8443", "org", "x"}: true, {"git.example", "org", "x"}: false, {"git.example:8443", "org2", "x"}: false,
+		{"codeberg.org", "a", "b"}: true, {"evil-codeberg.org", "a", "b"}: false,
+	} {
+		if got := cfg.CI.AllowsActionSource(src[0], src[1], src[2]); got != want {
+			t.Errorf("%v: %t", src, got)
+		}
+	}
+	for _, bad := range []string{"*", "github.com", "https://github.com/a/b", "github.com/a/b/c", "git*/a/b", "github.com/*/b", "github.com/a*"} {
+		t.Setenv("CZ_CI_ALLOWED_ACTION_SOURCES", bad)
+		if _, err := config.Load(""); err == nil {
+			t.Errorf("%q was accepted", bad)
+		}
+	}
+}

@@ -451,7 +451,7 @@ func (s *RepoStore) UpdateOwner(ctx context.Context, repoID int64, oldOwnerName,
 	}
 	defer func() { _ = tx.Rollback() }()
 	res, err := tx.ExecContext(ctx,
-		`UPDATE repositories SET owner_id = $1, org_id = $2, owner_name = $3, updated_at = $4
+		`UPDATE repositories SET owner_id = $1, org_id = $2, owner_name = $3, share_ci_sources = false, updated_at = $4
 		 WHERE id = $5 AND owner_name = $6 AND name = $7 AND deleted_at IS NULL`,
 		nullID(newOwnerID), nullID(newOrgID), newOwnerName, time.Now().UTC(), repoID, oldOwnerName, repoName,
 	)

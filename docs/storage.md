@@ -122,6 +122,7 @@ exports/<user id>/<export id>.zip
 ci/logs/repo/<repo id>/job/<job id>/<seq>-<token>.log
 ci/artifacts/repo/<repo id>/run/<run id>/<token>.zip
 ci/cache/repo/<repo id>/<token>.tar.gz
+ci/actions/<sha256 of host/org/repo>/<commit>.tar.gz
 registry/<64 hex digits of the blob's sha256>
 lfs/<64 hex digits of the object's sha256>
 ```
@@ -297,6 +298,13 @@ The archives Jobs restore and save, kept by `internal/service/ci_cache_service.g
   that inserts it, under a per-repo advisory lock. `0` turns caching off. Caches don't count toward `quota.*`.
 - **Cleanup:** the sweep, repo purge and user or org deletion above cover caches too. The sweep deletes those not saved
   or restored for `ci.cache_retention`. An object under `ci/cache/` that no `ci_caches` row names is safe to delete.
+
+## Outside actions
+
+A copy of each outside repository that a Workflow names with `uses: https://…`, one per commit, shared by the whole
+Instance. A `ci_action_sources` row names each object: written object before row, and deleted row before object. The
+hourly CI sweep deletes those unused for `ci.action_retention`. A copy that is missing is fetched again when a Job needs
+it, so everything under `ci/actions/` is safe to delete.
 
 ## Registry blobs
 

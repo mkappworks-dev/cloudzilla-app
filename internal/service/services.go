@@ -40,6 +40,7 @@ type Services struct {
 	CICache            *CICacheService
 	CISecret           *CISecretService
 	CIEnvironment      *CIEnvironmentService
+	ActionSource       *ActionSourceService
 	WorkflowLog        *WorkflowLogService
 	Milestone          *MilestoneService
 	Bulk               *BulkService
@@ -117,6 +118,7 @@ func (s *Services) WithStorage(b storage.Backend) *Services {
 	s.Package.WithBackend(b)
 	s.WorkflowLog.WithBackend(b)
 	s.CICache.WithBackend(b)
+	s.ActionSource.WithBackend(b)
 	s.Export.WithBackend(b)
 	s.Registry.WithBackend(b)
 	s.RegistryGC.WithBackend(b)
@@ -185,9 +187,12 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	ciCacheSvc := NewCICacheService(stores.CICache, stores.WorkflowRun, stores.Repo, stores.Pull, cfg.CI)
 	workflowLogSvc := NewWorkflowLogService(stores.WorkflowLog, cfg.CI).WithSecrets(ciSecretSvc).WithCaches(ciCacheSvc)
 	repoSvc.WithWorkflowLogs(workflowLogSvc)
+	auditSvc := NewAuditService(stores.AuditLog)
+	actionSourceSvc := NewActionSourceService(stores.WorkflowRun, stores.CIActionSource, stores.Repo, stores.User, repoSvc, code, auditSvc, cfg.CI, cfg.Server.BaseURL)
+	workflowLogSvc.WithActionSources(actionSourceSvc)
 	userSvc.WithWorkflowLogs(workflowLogSvc)
 	orgSvc.WithWorkflowLogs(workflowLogSvc)
-	workflowRunSvc := NewWorkflowRunService(stores.WorkflowRun, stores.Repo, stores.User, stores.Pull, repoSvc, code, cfg.CI, cfg.Server.BaseURL).WithSchedules(stores.WorkflowSchedule).WithSecrets(ciSecretSvc)
+	workflowRunSvc := NewWorkflowRunService(stores.WorkflowRun, stores.Repo, stores.User, stores.Pull, repoSvc, code, cfg.CI, cfg.Server.BaseURL).WithSchedules(stores.WorkflowSchedule).WithSecrets(ciSecretSvc).WithSources(actionSourceSvc)
 	repoSvc.WithDefaultBranchMoved(workflowRunSvc.SyncSchedules)
 	mirrorSvc.WithDefaultBranchMoved(workflowRunSvc.SyncSchedules)
 	pullSvc.WithRuns(workflowRunSvc)
@@ -221,7 +226,6 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		webhookSvc.Dispatch(cur.ID, "repository", webhookSvc.RepositoryPayload(action, *cur, old))
 	})
 	eventSvc := NewEventService(stores.Event, stores.User, stores.Repo)
-	auditSvc := NewAuditService(stores.AuditLog)
 	ipGate := NewIPAllowlistGate(stores.IPAllowlist.EnabledCIDRs)
 	ssoSvc.WithAudit(auditSvc)
 	issueCloser := NewIssueCloser(stores.Issue, stores.IssueEvent, stores.Repo, repoSvc, webhookSvc, notifSvc, eventSvc)
@@ -282,6 +286,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		CICache:            ciCacheSvc,
 		CISecret:           ciSecretSvc,
 		CIEnvironment:      ciEnvironmentSvc,
+		ActionSource:       actionSourceSvc,
 		Milestone:          milestoneSvc,
 		StateEffects:       stateEffects,
 		Bulk:               NewBulkService(repoSvc, stores.Issue, stores.Pull, issueSvc, pullSvc, labelSvc, assigneeSvc, milestoneSvc, pullEventSvc).WithSideEffects(stateEffects),

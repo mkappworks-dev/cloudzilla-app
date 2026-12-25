@@ -59,7 +59,8 @@ type runTrigger struct {
 
 type skippedRun struct {
 	run *model.WorkflowRun
-	wf  *workflow.Workflow
+	// Nil until the sources it names are resolved.
+	wf *workflow.Workflow
 }
 
 func (s *WorkflowRunService) OnPush(ctx context.Context, repo *model.Repository, userID int64, commands []*packp.Command) {
@@ -261,23 +262,8 @@ func (s *WorkflowRunService) limits() workflow.Limits {
 	return workflow.Limits{MaxJobs: s.cfg.MaxJobsPerRun, MaxSteps: s.cfg.MaxStepsPerRun, MaxJobMinutes: s.cfg.MaxJobMinutes}
 }
 
-func (s *WorkflowRunService) parseWorkflow(file string, content []byte, readErr string) (*workflow.Workflow, string) {
-	if readErr != "" {
-		return nil, file + ": " + readErr
-	}
-	wf, errs := workflow.ParseWithLimits(file, content, s.limits())
-	if len(errs) == 0 {
-		return wf, ""
-	}
-	msgs := make([]string, len(errs))
-	for i, e := range errs {
-		msgs[i] = e.Error()
-	}
-	return nil, strings.Join(msgs, "\n")
-}
-
 func (s *WorkflowRunService) createRun(ctx context.Context, repo *model.Repository, t runTrigger, f WorkflowFile, changed func() pathDiff) (*model.WorkflowRun, error) {
-	wf, parseErr := s.parseWorkflow(f.Path, f.Content, f.Err)
+	wf, uses, parseErr := s.parseHead(f.Path, f.Content, f.Err)
 	run := &model.WorkflowRun{
 		RepoID: repo.ID, WorkflowPath: f.Path, WorkflowName: workflowStem(f.Path), WorkflowContent: string(f.Content),
 		Event: t.event, Ref: t.ref, SHA: t.sha, Attempt: 1, Status: model.CIStatusQueued, NoSecrets: t.fork, Error: parseErr,
@@ -289,6 +275,7 @@ func (s *WorkflowRunService) createRun(ctx context.Context, repo *model.Reposito
 	if t.userID != 0 {
 		run.TriggerUserID = &t.userID
 	}
+	res := &resolution{wf: wf, parseErr: parseErr}
 	ev := workflow.Event{Name: t.event, Ref: t.ref, Action: t.action}
 	switch {
 	// The file broke between the last sync and this tick; the push that broke it already shows a failed Run.
@@ -299,6 +286,9 @@ func (s *WorkflowRunService) createRun(ctx context.Context, repo *model.Reposito
 	case !wf.On.Matches(ev):
 		return nil, nil
 	case wf.On.HasPathFilter(ev) && !wf.On.Matches(changed().in(ev)):
+		if uses {
+			wf = nil
+		}
 		if t.skipped != nil {
 			*t.skipped = append(*t.skipped, skippedRun{run, wf})
 			return nil, nil
@@ -323,21 +313,59 @@ func (s *WorkflowRunService) createRun(ctx context.Context, repo *model.Reposito
 			run.CancelInProg = wf.Concurrency.CancelInProgress
 			run.ConcurrencyGrp = s.concurrencyGroup(ctx, run, repo, wf)
 		}
+		if uses {
+			var err error
+			if res, err = s.resolveUses(ctx, run, repo, nil); err != nil {
+				return nil, err
+			}
+			if res.parseErr != "" {
+				run.Status, run.Error = model.CIStatusFailure, res.parseErr
+			} else if len(res.missing) > 0 {
+				if res.fetch, err = s.mayFetch(ctx, run, repo); err != nil {
+					return nil, err
+				}
+			}
+		}
 	}
 	err := s.runs.InTx(ctx, func(tx *store.WorkflowRunTx) error {
-		return s.persistRun(ctx, tx, repo, run, wf)
+		return s.persistRun(ctx, tx, repo, run, res)
 	})
 	return run, err
 }
 
 // GitHub posts nothing here, which leaves a required check pending forever.
 func (s *WorkflowRunService) passSkippedChecks(ctx context.Context, repo *model.Repository, run *model.WorkflowRun, wf *workflow.Workflow) error {
+	if wf == nil {
+		res, err := s.resolveUses(ctx, run, repo, nil)
+		if err != nil {
+			return err
+		}
+		if len(res.missing) > 0 && res.parseErr == "" {
+			go func() {
+				ctx := context.WithoutCancel(ctx)
+				res, err := s.resolveAndFetch(ctx, run, repo, nil)
+				if err == nil && res.complete() {
+					err = s.passSkippedChecks(ctx, repo, run, res.wf)
+				}
+				s.logCreate(repo, err)
+			}()
+			return nil
+		}
+		// The names of its checks are not known, so they stay pending.
+		if !res.complete() {
+			return nil
+		}
+		wf = res.wf
+	}
 	creator, err := s.statusCreator(run, repo)
 	if err != nil {
 		return err
 	}
 	return s.runs.InTx(ctx, func(tx *store.WorkflowRunTx) error {
 		for _, j := range wf.Jobs {
+			if j.Call != nil {
+				continue
+			}
 			if err := tx.InsertStatusIfAbsent(ctx, &model.CommitStatus{
 				RepoID: repo.ID, SHA: run.SHA, Context: statusContext(j), State: model.CommitStatusSuccess,
 				Description: "Skipped: no matching paths", CreatorID: creator,
@@ -361,7 +389,7 @@ func workflowStem(p string) string {
 	return strings.TrimSuffix(path.Base(p), path.Ext(p))
 }
 
-func (s *WorkflowRunService) persistRun(ctx context.Context, tx *store.WorkflowRunTx, repo *model.Repository, run *model.WorkflowRun, wf *workflow.Workflow) error {
+func (s *WorkflowRunService) persistRun(ctx context.Context, tx *store.WorkflowRunTx, repo *model.Repository, run *model.WorkflowRun, res *resolution) error {
 	n, err := tx.NextNumber(ctx, repo.ID)
 	if err != nil {
 		return err
@@ -380,7 +408,10 @@ func (s *WorkflowRunService) persistRun(ctx context.Context, tx *store.WorkflowR
 	if err := tx.InsertRun(ctx, run); err != nil {
 		return err
 	}
-	if wf == nil {
+	if err := tx.ReplaceRunSources(ctx, run.ID, res.sources); err != nil {
+		return err
+	}
+	if res.parseErr != "" {
 		s.notifyCompleted(tx, run)
 		return s.upsertParseFailure(ctx, tx, repo, run)
 	}
@@ -388,7 +419,15 @@ func (s *WorkflowRunService) persistRun(ctx context.Context, tx *store.WorkflowR
 	if err := s.supersede(ctx, tx, repo, run); err != nil {
 		return err
 	}
-	if err := s.insertJobs(ctx, tx, repo, run, wf, nil); err != nil {
+	if len(res.missing) > 0 {
+		if res.fetch {
+			if err := s.startFetch(ctx, tx, run); err != nil {
+				return err
+			}
+		}
+		return s.trimQueue(ctx, tx, repo, run)
+	}
+	if err := s.insertJobs(ctx, tx, repo, run, res, nil); err != nil {
 		return err
 	}
 	if err := s.advance(ctx, tx, run, repo); err != nil {
@@ -405,18 +444,39 @@ func (s *WorkflowRunService) upsertParseFailure(ctx context.Context, tx *store.W
 	desc, _, _ := strings.Cut(run.Error, "\n")
 	runID := run.ID
 	return tx.UpsertStatus(ctx, &model.CommitStatus{
-		RepoID: repo.ID, SHA: run.SHA, Context: "ci/" + run.WorkflowName, State: model.CommitStatusFailure, Description: desc,
+		RepoID: repo.ID, SHA: run.SHA, Context: parseFailureContext(run), State: model.CommitStatusFailure, Description: desc,
 		TargetURL: s.runURL(repo, run), CreatorID: creator, RunID: &runID,
 	})
 }
 
+// Not the name the file gives itself, which a file that can't be read doesn't have.
+func parseFailureContext(run *model.WorkflowRun) string {
+	return "ci/" + workflowStem(run.WorkflowPath)
+}
+
+func (s *WorkflowRunService) clearParseFailure(ctx context.Context, tx *store.WorkflowRunTx, repo *model.Repository, run *model.WorkflowRun) error {
+	creator, err := s.statusCreator(run, repo)
+	if err != nil {
+		return err
+	}
+	runID := run.ID
+	return tx.UpsertStatus(ctx, &model.CommitStatus{
+		RepoID: repo.ID, SHA: run.SHA, Context: parseFailureContext(run), State: model.CommitStatusSuccess,
+		Description: "Its actions were found", TargetURL: s.runURL(repo, run), CreatorID: creator, RunID: &runID,
+	})
+}
+
 // A nil only means every Job.
-func (s *WorkflowRunService) insertJobs(ctx context.Context, tx *store.WorkflowRunTx, repo *model.Repository, run *model.WorkflowRun, wf *workflow.Workflow, only map[string]bool) error {
-	for _, j := range wf.Jobs {
+func (s *WorkflowRunService) insertJobs(ctx context.Context, tx *store.WorkflowRunTx, repo *model.Repository, run *model.WorkflowRun, res *resolution, only map[string]bool) error {
+	for _, j := range res.wf.Jobs {
 		if only != nil && !only[j.Name] {
 			continue
 		}
-		row := jobRow(run, wf, j)
+		row := jobRow(run, res.wf, j)
+		row.Frames, row.Actions = jobFrames(j, res.repoID)
+		for _, o := range j.Workflows {
+			row.Workflows = append(row.Workflows, model.JobAction{RepoID: res.repoID(o), Host: o.Host, Owner: o.Owner, Repo: o.Repo, SHA: o.SHA})
+		}
 		var err error
 		if row.RunnerProtocol, err = s.runnerProtocol(ctx, run, j); err != nil {
 			return err
@@ -437,9 +497,9 @@ func (s *WorkflowRunService) insertJobs(ctx context.Context, tx *store.WorkflowR
 }
 
 func jobRow(run *model.WorkflowRun, wf *workflow.Workflow, j *workflow.Job) *model.WorkflowJob {
-	env := maps.Clone(wf.Env)
-	if env == nil {
-		env = map[string]string{}
+	env := map[string]string{}
+	if j.Parent == "" {
+		maps.Copy(env, wf.Env)
 	}
 	maps.Copy(env, j.Env)
 	row := &model.WorkflowJob{
@@ -448,6 +508,7 @@ func jobRow(run *model.WorkflowRun, wf *workflow.Workflow, j *workflow.Job) *mod
 		Status: model.CIStatusWaiting, FailFast: j.FailFast, Permissions: effectivePermissions(run, j),
 		Services: j.Services, Outputs: j.Outputs, Caches: j.Caches,
 		EnvironmentExpr: j.Environment, EnvironmentURLExpr: j.EnvironmentURL,
+		Call: j.Call, Parent: j.Parent, SecretNames: j.Secrets, CacheNamespace: j.CacheNamespace,
 	}
 	if j.If != nil {
 		row.IfExpr = j.If.String()
@@ -458,15 +519,7 @@ func jobRow(run *model.WorkflowRun, wf *workflow.Workflow, j *workflow.Job) *mod
 	return row
 }
 
-func statusContext(j *workflow.Job) string {
-	if len(j.Matrix) == 0 {
-		return "ci/" + j.ID
-	}
-	if i := strings.LastIndex(j.Name, " ("); i >= 0 {
-		return "ci/" + j.ID + j.Name[i:]
-	}
-	return "ci/" + j.Name
-}
+func statusContext(j *workflow.Job) string { return "ci/" + j.Check }
 
 func stepRow(jobID int64, pos int, st workflow.Step) *model.WorkflowStep {
 	name := st.Name
@@ -476,7 +529,7 @@ func stepRow(jobID int64, pos int, st workflow.Step) *model.WorkflowStep {
 	}
 	row := &model.WorkflowStep{
 		JobID: jobID, StepID: st.ID, Position: pos, Name: name, Run: st.Run, Shell: st.Shell, WorkingDir: st.WorkingDirectory, Env: st.Env,
-		TimeoutMin: st.TimeoutMinutes, Status: model.CIStatusQueued,
+		TimeoutMin: st.TimeoutMinutes, Status: model.CIStatusQueued, Frame: st.Frame + 1,
 	}
 	if st.If != nil {
 		row.IfExpr = st.If.String()
@@ -561,13 +614,30 @@ func (s *WorkflowRunService) Rerun(ctx context.Context, repo *model.Repository, 
 		if !run.Status.Finished() {
 			return ErrRunNotFinished
 		}
-		wf, parseErr := s.parseWorkflow(run.WorkflowPath, []byte(run.WorkflowContent), "")
+		_, uses, parseErr := s.parseHead(run.WorkflowPath, []byte(run.WorkflowContent), "")
 		if parseErr != "" {
 			return ErrRunNotRerunnable
 		}
 		current, err := tx.CurrentJobs(ctx, run.ID)
 		if err != nil {
 			return err
+		}
+		if len(current) == 0 && uses {
+			return s.resolveAgain(ctx, tx, run, starters)
+		}
+		stored, err := tx.RunSources(ctx, run.ID)
+		if err != nil {
+			return err
+		}
+		if err := s.checkSources(ctx, run, repo, sourceActions(stored)); err != nil {
+			return err
+		}
+		res, err := s.resolveUses(ctx, run, repo, stored)
+		if err != nil {
+			return err
+		}
+		if !res.complete() {
+			return ErrRunNotRerunnable
 		}
 		redo := rerunSet(current, failedOnly)
 		if len(redo) == 0 {
@@ -580,7 +650,7 @@ func (s *WorkflowRunService) Rerun(ctx context.Context, repo *model.Repository, 
 		if err := tx.SetStarters(ctx, run.ID, run.Starters); err != nil {
 			return err
 		}
-		if err := s.insertJobs(ctx, tx, repo, run, wf, redo); err != nil {
+		if err := s.insertJobs(ctx, tx, repo, run, res, redo); err != nil {
 			return err
 		}
 		run.Status = model.CIStatusQueued
@@ -591,31 +661,73 @@ func (s *WorkflowRunService) Rerun(ctx context.Context, repo *model.Repository, 
 	})
 }
 
+// resolveAgain is the re-run of a Run whose sources were not found. A fork's needs its approval again: the approver may
+// never have seen it, and the names can stand for other commits now.
+func (s *WorkflowRunService) resolveAgain(ctx context.Context, tx *store.WorkflowRunTx, run *model.WorkflowRun, starters []int64) (err error) {
+	if run.Attempt, err = tx.BumpAttempt(ctx, run.ID); err != nil {
+		return err
+	}
+	if err := tx.SetStarters(ctx, run.ID, addStarters(run.Starters, starters)); err != nil {
+		return err
+	}
+	if err := tx.ReplaceRunSources(ctx, run.ID, nil); err != nil {
+		return err
+	}
+	if err := tx.SetRunError(ctx, run.ID, ""); err != nil {
+		return err
+	}
+	run.Status = model.CIStatusQueued
+	if run.NoSecrets {
+		run.Status = model.CIStatusWaiting
+	}
+	if err := tx.UpdateRunState(ctx, run.ID, run.Status); err != nil {
+		return err
+	}
+	return s.startFetch(ctx, tx, run)
+}
+
 // They never ran, so a failed-only re-run runs them.
 func skippedByFailFast(j model.WorkflowJob) bool {
 	return j.Status == model.CIStatusSkipped && strings.HasPrefix(j.Message, failFastPrefix)
 }
 
+// The called Jobs may all have passed, or never have been made.
+func failedByItself(call model.WorkflowJob) bool {
+	return call.Call != nil && call.Status == model.CIStatusFailure && call.Message != ""
+}
+
 // failedOnly adds, transitively, every Job that needs a failed one, since those were skipped or never ran on the broken
-// result.
+// result. A calling Job is redone with any of its Jobs, and with all of them when what it needs is redone.
 func rerunSet(current []model.WorkflowJob, failedOnly bool) map[string]bool {
-	redo := map[string]bool{}
-	keys := map[string]bool{}
-	for _, j := range current {
-		if !failedOnly || j.Status == model.CIStatusFailure || j.Status == model.CIStatusCancelled || skippedByFailFast(j) {
-			redo[j.Name], keys[j.JobKey] = true, true
+	redo, keys, whole := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	grew := false
+	add := func(j model.WorkflowJob) {
+		if !redo[j.Name] {
+			redo[j.Name], keys[j.JobKey], grew = true, true, true
 		}
 	}
-	for grew := failedOnly && len(redo) > 0; grew; {
+	for _, j := range current {
+		if !failedOnly || j.Call == nil && (j.Status == model.CIStatusFailure || j.Status == model.CIStatusCancelled || skippedByFailFast(j)) {
+			add(j)
+		}
+		if failedByItself(j) {
+			whole[j.Name] = true
+			add(j)
+		}
+	}
+	for grew && failedOnly {
 		grew = false
 		for _, j := range current {
-			if redo[j.Name] {
-				continue
+			needed := whole[j.Parent] || slices.ContainsFunc(j.Needs, func(n string) bool { return keys[n] })
+			if needed {
+				if j.Call != nil && !whole[j.Name] {
+					whole[j.Name], grew = true, true
+				}
+				add(j)
 			}
-			for _, n := range j.Needs {
-				if keys[n] {
-					redo[j.Name], keys[j.JobKey], grew = true, true, true
-					break
+			if redo[j.Name] && j.Parent != "" {
+				if i := slices.IndexFunc(current, func(c model.WorkflowJob) bool { return c.Name == j.Parent }); i >= 0 {
+					add(current[i])
 				}
 			}
 		}

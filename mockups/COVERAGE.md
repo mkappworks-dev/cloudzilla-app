@@ -525,6 +525,9 @@ Some controls and forms have no behaviour. In particular:
   `?role=reader|writer|admin`) that switches states and the viewer's role in the page. The real pages derive both from
   the data and the session, and have no such bar. The deployment states of `actions_run.html` fix who may decide:
   Approve goes to the wait timer state, Reject shows a toast.
+- **Actions and called workflows.** Four states of `actions_run.html` show them: a Run with a called Workflow, one that
+  fetches, one whose sources could not be loaded, and a Job whose source was withdrawn. The real page reloads by itself
+  when the fetch ends, and the mock stays.
 - **Log viewer.** `actions_run.html` draws the log bar, per-line times and line ranges over its short sample logs. The
   "Showing lines 1–5,000 of 41,230" window note appears in the Log truncated state only, search counts the marks on the
   page where the real page asks the server for the whole log, and "Copy link" shows a toast instead of using the

@@ -345,13 +345,13 @@ func TestActionsRun_ForkRunWaitsForApprovalAndOnlyAWriterSeesTheButton(t *testin
 func TestActionsRun_YAMLErrorShowsTheFileWithTheMessageUnderItsLine(t *testing.T) {
 	e := newCIPushEnv(t)
 	a := &actionsEnv{runnerEnv: &runnerEnv{ciPushEnv: e}}
-	bad := "name: Deploy\non: push\njobs:\n  d:\n    runs-on: x\n    steps:\n      - uses: actions/checkout@v4\n"
+	bad := "name: Deploy\non: push\njobs:\n  d:\n    runs-on: x\n    steps:\n      - with: {a: b}\n"
 	c := testutil.NewPushClient(t, e.r.git)
 	sha := c.Commit(e.r.mainTip, map[string]string{".cloudzilla/workflows/deploy.yml": bad}, "bad")
 	e.push(t, c, &packp.Command{Name: mainRef, Old: e.r.mainTip, New: sha})
 
 	page := a.get(t, e.r.path+"/actions/runs/1", e.r.owner.token, http.StatusOK)
-	mustContain(t, page, "Invalid workflow file", "No jobs ran.", "uses: actions/checkout@v4", "Invalid workflow")
+	mustContain(t, page, "Invalid workflow file", "No jobs ran.", "with: {a: b}", "Invalid workflow")
 	list := a.get(t, e.r.path+"/actions", e.r.owner.token, http.StatusOK)
 	mustContain(t, list, "deploy.yml couldn't be parsed on main", "Invalid workflow")
 }

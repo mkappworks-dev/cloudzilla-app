@@ -42,6 +42,15 @@ func (s *RepoService) CanRead(ctx context.Context, repo *model.Repository, userI
 	return jobgrant.CanRead(ctx, repo.ID, *userID) || adminmode.Override(ctx, *userID)
 }
 
+// ReadsOrdinarily leaves out admin mode and a Workflow token, for a check about a user who is not the one acting.
+func (s *RepoService) ReadsOrdinarily(ctx context.Context, repo *model.Repository, userID int64) bool {
+	if !repo.Private || s.ownsOrdinarily(ctx, repo, userID) {
+		return true
+	}
+	role, err := s.repos.EffectiveRole(ctx, repo.ID, userID)
+	return err == nil && role != ""
+}
+
 func (s *RepoService) CanWrite(ctx context.Context, repo *model.Repository, userID int64) bool {
 	return s.writesOrdinarily(ctx, repo, userID) || jobgrant.CanWrite(ctx, repo.ID, userID) || adminmode.Override(ctx, userID)
 }

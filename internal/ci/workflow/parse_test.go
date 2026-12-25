@@ -192,7 +192,6 @@ func TestRejectedAndUnknownKeys(t *testing.T) {
 		{"unknown key in defaults", "defaults:\n  shell: bash\n" + minimal, 2, `unknown key "shell"`},
 		{"unknown key in defaults.run", "on: push\njobs:\n  a:\n    runs-on: x\n    defaults:\n      run:\n        env: {}\n    steps:\n" + step, 7, `unknown key "env"`},
 		{"unknown default shell", "defaults:\n  run:\n    shell: pwsh\n" + minimal, 3, `shell must be "sh" or "bash"`},
-		{"workflow_call", "on: workflow_call\njobs: {}\n", 1, `key "workflow_call" is not supported`},
 		{"unknown top-level", "colour: red\n" + minimal, 1, `unknown key "colour"`},
 		{"unknown job key", "on: push\njobs:\n  a:\n    runs-on: x\n    retries: 3\n    steps:\n" + step, 5, `unknown key "retries"`},
 		{"unknown step key", "on: push\njobs:\n  a:\n    runs-on: x\n    steps:\n      - run: x\n        with: foo\n", 7, `unknown key "with"`},

@@ -117,16 +117,33 @@ func (q workflowQ) SetRepoCIEnabled(ctx context.Context, repoID int64, on bool) 
 	return nil
 }
 
+func (q workflowQ) SharesSources(ctx context.Context, repoID int64) (bool, error) {
+	var on bool
+	err := q.q.QueryRowContext(ctx, `SELECT share_ci_sources FROM repositories WHERE id = $1`, repoID).Scan(&on)
+	if err != nil {
+		return false, fmt.Errorf("repo share_ci_sources: %w", err)
+	}
+	return on, nil
+}
+
+func (q workflowQ) SetSharesSources(ctx context.Context, repoID int64, on bool) error {
+	_, err := q.q.ExecContext(ctx, `UPDATE repositories SET share_ci_sources = $2 WHERE id = $1`, repoID, on)
+	if err != nil {
+		return fmt.Errorf("set repo share_ci_sources: %w", err)
+	}
+	return nil
+}
+
 const runColumns = `id, repo_id, number, workflow_path, workflow_name, workflow_content, event, ref, sha, pull_request_id,
 	attempt, status, no_secrets, concurrency_group, cancel_in_progress, trigger_user_id, cancelled_by, error,
-	created_at, started_at, finished_at, inputs, starters`
+	created_at, started_at, finished_at, inputs, starters, fetching_since`
 
 func scanRun(sc interface{ Scan(...any) error }) (*model.WorkflowRun, error) {
 	var r model.WorkflowRun
 	var inputs, starters []byte
 	err := sc.Scan(&r.ID, &r.RepoID, &r.Number, &r.WorkflowPath, &r.WorkflowName, &r.WorkflowContent, &r.Event, &r.Ref,
 		&r.SHA, &r.PullRequestID, &r.Attempt, &r.Status, &r.NoSecrets, &r.ConcurrencyGrp, &r.CancelInProg,
-		&r.TriggerUserID, &r.CancelledBy, &r.Error, &r.CreatedAt, &r.StartedAt, &r.FinishedAt, &inputs, &starters)
+		&r.TriggerUserID, &r.CancelledBy, &r.Error, &r.CreatedAt, &r.StartedAt, &r.FinishedAt, &inputs, &starters, &r.FetchingSince)
 	if err == nil {
 		err = json.Unmarshal(starters, &r.Starters)
 	}
@@ -353,15 +370,17 @@ func (q workflowQ) ApproveRun(ctx context.Context, id int64) (bool, error) {
 const jobColumns = `id, run_id, attempt, job_key, name, status_context, matrix, needs, if_expr, runs_on, container, env,
 	artifacts, timeout_minutes, status, message, runner_id, lease_until, heartbeat_at, created_at, queued_at, started_at,
 	finished_at, fail_fast, permissions, runner_protocol, services, outputs, caches, output_bytes,
-	environment_expr, environment_url_expr, environment, environment_url, environment_id, gate_at`
+	environment_expr, environment_url_expr, environment, environment_url, environment_id, gate_at, frames, actions,
+	call, call_inputs, parent, secret_names, cache_namespace, workflows`
 
 func scanJob(sc interface{ Scan(...any) error }) (*model.WorkflowJob, error) {
 	var j model.WorkflowJob
-	var matrix, needs, runsOn, env, artifacts, permissions, services, outputs, caches []byte
+	var matrix, needs, runsOn, env, artifacts, permissions, services, outputs, caches, frames, actions, call, callInputs, secretNames, workflows []byte
 	err := sc.Scan(&j.ID, &j.RunID, &j.Attempt, &j.JobKey, &j.Name, &j.StatusContext, &matrix, &needs, &j.IfExpr, &runsOn,
 		&j.Container, &env, &artifacts, &j.TimeoutMins, &j.Status, &j.Message, &j.RunnerID, &j.LeaseUntil,
 		&j.HeartbeatAt, &j.CreatedAt, &j.QueuedAt, &j.StartedAt, &j.FinishedAt, &j.FailFast, &permissions, &j.RunnerProtocol, &services, &outputs, &caches, &j.OutputBytes,
-		&j.EnvironmentExpr, &j.EnvironmentURLExpr, &j.Environment, &j.EnvironmentURL, &j.EnvironmentID, &j.GateAt)
+		&j.EnvironmentExpr, &j.EnvironmentURLExpr, &j.Environment, &j.EnvironmentURL, &j.EnvironmentID, &j.GateAt, &frames, &actions,
+		&call, &callInputs, &j.Parent, &secretNames, &j.CacheNamespace, &workflows)
 	if err != nil {
 		return nil, err
 	}
@@ -369,7 +388,11 @@ func scanJob(sc interface{ Scan(...any) error }) (*model.WorkflowJob, error) {
 		raw []byte
 		to  any
 	}{{matrix, &j.Matrix}, {needs, &j.Needs}, {runsOn, &j.RunsOn}, {env, &j.Env}, {artifacts, &j.Artifacts}, {permissions, &j.Permissions},
-		{services, &j.Services}, {outputs, &j.Outputs}, {caches, &j.Caches}} {
+		{services, &j.Services}, {outputs, &j.Outputs}, {caches, &j.Caches}, {frames, &j.Frames}, {actions, &j.Actions}, {call, &j.Call}, {callInputs, &j.CallInputs},
+		{secretNames, &j.SecretNames}, {workflows, &j.Workflows}} {
+		if f.raw == nil {
+			continue
+		}
 		if err := json.Unmarshal(f.raw, f.to); err != nil {
 			return nil, fmt.Errorf("decode workflow job json: %w", err)
 		}
@@ -381,22 +404,39 @@ func (q workflowQ) InsertJob(ctx context.Context, j *model.WorkflowJob) error {
 	enc := map[string][]byte{}
 	for k, v := range map[string]any{"matrix": nonNilMap(j.Matrix), "needs": nonNilSlice(j.Needs), "runs_on": nonNilSlice(j.RunsOn),
 		"env": nonNilMap(j.Env), "artifacts": nonNilSlice(j.Artifacts), "services": nonNilSlice(j.Services), "permissions": nonNilMap(j.Permissions),
-		"outputs": nonNilMap(j.Outputs), "caches": nonNilSlice(j.Caches)} {
+		"outputs": nonNilMap(j.Outputs), "caches": nonNilSlice(j.Caches),
+		"frames": nonNilSlice(j.Frames), "actions": nonNilSlice(j.Actions), "workflows": nonNilSlice(j.Workflows)} {
 		b, err := json.Marshal(v)
 		if err != nil {
 			return fmt.Errorf("encode workflow job %s: %w", k, err)
 		}
 		enc[k] = b
 	}
+	if j.Call != nil {
+		b, err := json.Marshal(j.Call)
+		if err != nil {
+			return fmt.Errorf("encode workflow job call: %w", err)
+		}
+		enc["call"] = b
+	}
+	if j.SecretNames != nil {
+		b, err := json.Marshal(j.SecretNames)
+		if err != nil {
+			return fmt.Errorf("encode workflow job secret names: %w", err)
+		}
+		enc["secret_names"] = b
+	}
 	err := q.q.QueryRowContext(ctx,
 		`INSERT INTO workflow_jobs (run_id, attempt, job_key, name, status_context, matrix, needs, if_expr, runs_on,
 		     container, env, artifacts, timeout_minutes, status, message, fail_fast, permissions, runner_protocol, services,
-		     outputs, caches, environment_expr, environment_url_expr)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
+		     outputs, caches, environment_expr, environment_url_expr, frames, actions,
+		     call, parent, secret_names, cache_namespace, workflows)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30)
 		 RETURNING id, created_at`,
 		j.RunID, j.Attempt, j.JobKey, j.Name, j.StatusContext, enc["matrix"], enc["needs"], j.IfExpr, enc["runs_on"],
 		j.Container, enc["env"], enc["artifacts"], j.TimeoutMins, j.Status, j.Message, j.FailFast, enc["permissions"],
-		j.RunnerProtocol, enc["services"], enc["outputs"], enc["caches"], j.EnvironmentExpr, j.EnvironmentURLExpr,
+		j.RunnerProtocol, enc["services"], enc["outputs"], enc["caches"], j.EnvironmentExpr, j.EnvironmentURLExpr, enc["frames"], enc["actions"],
+		enc["call"], j.Parent, enc["secret_names"], j.CacheNamespace, enc["workflows"],
 	).Scan(&j.ID, &j.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("insert workflow job: %w", err)
@@ -424,9 +464,9 @@ func (q workflowQ) InsertStep(ctx context.Context, s *model.WorkflowStep) error 
 		return fmt.Errorf("encode workflow step env: %w", err)
 	}
 	err = q.q.QueryRowContext(ctx,
-		`INSERT INTO workflow_steps (job_id, position, name, run, shell, working_directory, env, if_expr, timeout_minutes, status, step_id)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
-		s.JobID, s.Position, s.Name, s.Run, s.Shell, s.WorkingDir, env, s.IfExpr, s.TimeoutMin, s.Status, s.StepID,
+		`INSERT INTO workflow_steps (job_id, position, name, run, shell, working_directory, env, if_expr, timeout_minutes, status, step_id, frame)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING id`,
+		s.JobID, s.Position, s.Name, s.Run, s.Shell, s.WorkingDir, env, s.IfExpr, s.TimeoutMin, s.Status, s.StepID, s.Frame,
 	).Scan(&s.ID)
 	if err != nil {
 		return fmt.Errorf("insert workflow step: %w", err)
@@ -475,7 +515,7 @@ func (q workflowQ) GetJob(ctx context.Context, id int64) (*model.WorkflowJob, er
 func (q workflowQ) JobSteps(ctx context.Context, jobID int64) ([]model.WorkflowStep, error) {
 	rows, err := q.q.QueryContext(ctx,
 		`SELECT id, job_id, position, name, run, shell, working_directory, env, if_expr, timeout_minutes, status,
-		        started_at, finished_at, log_first_line, log_last_line, step_id
+		        started_at, finished_at, log_first_line, log_last_line, step_id, frame
 		 FROM workflow_steps WHERE job_id = $1 ORDER BY position`, jobID)
 	if err != nil {
 		return nil, fmt.Errorf("workflow steps: %w", err)
@@ -486,7 +526,7 @@ func (q workflowQ) JobSteps(ctx context.Context, jobID int64) ([]model.WorkflowS
 		var s model.WorkflowStep
 		var env []byte
 		if err := rows.Scan(&s.ID, &s.JobID, &s.Position, &s.Name, &s.Run, &s.Shell, &s.WorkingDir, &env, &s.IfExpr,
-			&s.TimeoutMin, &s.Status, &s.StartedAt, &s.FinishedAt, &s.FirstLine, &s.LastLine, &s.StepID); err != nil {
+			&s.TimeoutMin, &s.Status, &s.StartedAt, &s.FinishedAt, &s.FirstLine, &s.LastLine, &s.StepID, &s.Frame); err != nil {
 			return nil, err
 		}
 		if err := json.Unmarshal(env, &s.Env); err != nil {
@@ -505,6 +545,18 @@ func (q workflowQ) SetJobStatus(ctx context.Context, id int64, status model.CISt
 		 WHERE id = $1`, id, status, message)
 	if err != nil {
 		return fmt.Errorf("set workflow job status: %w", err)
+	}
+	return nil
+}
+
+// StartCall marks a calling Job as running. It has no lease, so the sweep for lost runners leaves it alone.
+func (q workflowQ) StartCall(ctx context.Context, id int64, inputs map[string]any) error {
+	enc, err := json.Marshal(inputs)
+	if err != nil {
+		return fmt.Errorf("encode workflow call inputs: %w", err)
+	}
+	if _, err := q.q.ExecContext(ctx, `UPDATE workflow_jobs SET status = 'running', started_at = NOW(), call_inputs = $2 WHERE id = $1`, id, enc); err != nil {
+		return fmt.Errorf("start workflow call: %w", err)
 	}
 	return nil
 }

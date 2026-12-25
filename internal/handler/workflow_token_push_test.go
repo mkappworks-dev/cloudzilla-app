@@ -31,7 +31,7 @@ func TestWorkflowToken_Push(t *testing.T) {
 	}
 	edited := map[string]string{".cloudzilla/workflows/ci.yml": pushedWorkflow + "# edited\n"}
 	added := map[string]string{".cloudzilla/workflows/extra.yml": pushedWorkflow}
-	const refusal = "can't add, change or remove files under .cloudzilla/workflows"
+	const refusal = "can't add, change or remove workflow and action files"
 
 	const branch = plumbing.ReferenceName("refs/heads/bot")
 	status, tip := push(branch, plumbing.ZeroHash, jobSHA, map[string]string{"dist.txt": "built\n"})
@@ -47,6 +47,9 @@ func TestWorkflowToken_Push(t *testing.T) {
 		"edit on a new branch":      {"refs/heads/evil", plumbing.ZeroHash, jobSHA, edited},
 		"add on an existing branch": {branch, tip, tip, added},
 		"a tag":                     {"refs/tags/v1", plumbing.ZeroHash, jobSHA, edited},
+		"a local action's script":   {branch, tip, tip, map[string]string{".cloudzilla/actions/setup/run.sh": "x\n"}},
+		"a published action":        {branch, tip, tip, map[string]string{"tools/setup/action.yaml": "x\n"}},
+		"an action at the root":     {branch, tip, tip, map[string]string{"action.yml": "x\n"}},
 		"a branch without them":     {"refs/heads/old", plumbing.ZeroHash, e.r.mainTip, map[string]string{"x.txt": "x\n"}},
 	} {
 		if status, _ := push(tt.ref, tt.old, tt.parent, tt.files); !strings.Contains(status, refusal) {
@@ -106,9 +109,9 @@ func TestWorkflowToken_RefsMadeThroughTheAPI(t *testing.T) {
 		says       string
 	}{
 		{"/tags", "name=v1&from=main", http.StatusCreated, ""},
-		{"/tags", "name=evil&from=" + evil.String(), http.StatusUnprocessableEntity, "can't add, change or remove files"},
+		{"/tags", "name=evil&from=" + evil.String(), http.StatusUnprocessableEntity, "can't add, change or remove workflow and action files"},
 		{"/releases", `{"tag_name":"v2","target":"main"}`, http.StatusCreated, ""},
-		{"/releases", `{"tag_name":"evil","target":"refs/pull/7/head"}`, http.StatusUnprocessableEntity, "can't add, change or remove files"},
+		{"/releases", `{"tag_name":"evil","target":"refs/pull/7/head"}`, http.StatusUnprocessableEntity, "can't add, change or remove workflow and action files"},
 		{"/actions/dispatch", `{"workflow":"ci.yml","ref":"main"}`, http.StatusCreated, ""},
 		{"/actions/dispatch", `{"workflow":"ci.yml","ref":"v1"}`, http.StatusCreated, ""},
 		{"/actions/dispatch", `{"workflow":"ci.yml","ref":"refs/pull/7/head"}`, http.StatusUnprocessableEntity, "only dispatch a branch or a tag"},

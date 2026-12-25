@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 )
 
 // A Run is never skipped, a Step is never waiting.
@@ -69,6 +70,22 @@ type WorkflowRun struct {
 	CreatedAt  time.Time      `db:"created_at"`
 	StartedAt  *time.Time     `db:"started_at"`
 	FinishedAt *time.Time     `db:"finished_at"`
+	// Set while the Run has no Jobs because its sources are still being fetched.
+	FetchingSince *time.Time `db:"fetching_since"`
+}
+
+// RunSource is a file that a uses: value of the Run stands for.
+type RunSource struct {
+	// The file's repository and commit that holds the value; empty for the Run's own.
+	Parent, Written string
+	// All empty for the Run's own repository and commit.
+	Host, Owner, Repo, SHA string
+	Ref                    string
+	// Empty until the source is fetched.
+	File      string
+	Content   []byte
+	SameOwner bool
+	RepoID    int64
 }
 
 // A waiting Run is a fork pull request's, which a writer approves as a whole, or one held at an environment's gate.
@@ -99,6 +116,8 @@ type WorkflowJob struct {
 	Caches         []runnerapi.CacheSpec   `db:"caches"`
 	Permissions    map[string]string       `db:"permissions"`
 	Outputs        map[string]string       `db:"outputs"`
+	Frames         []runnerapi.FrameSpec   `db:"frames"`
+	Actions        []JobAction             `db:"actions"`
 	RunnerProtocol int                     `db:"runner_protocol"`
 	OutputBytes    int                     `db:"output_bytes"`
 	TimeoutMins    int                     `db:"timeout_minutes"`
@@ -119,6 +138,44 @@ type WorkflowJob struct {
 	EnvironmentURL string     `db:"environment_url"`
 	EnvironmentID  *int64     `db:"environment_id"`
 	GateAt         *time.Time `db:"gate_at"`
+
+	// Set on a Job that calls a Workflow. No runner claims it: it runs while its called Jobs do.
+	Call *workflow.Call `db:"call"`
+	// Of a calling Job, once it was released.
+	CallInputs map[string]any `db:"call_inputs"`
+	// The name of the calling Job. The Job's own key, name and needs start with it.
+	Parent string `db:"parent"`
+	// Names in the called file to those of the repository's secrets, where an empty one is the Workflow token. Nil means
+	// that the Job may read them all.
+	SecretNames    map[string]string `db:"secret_names"`
+	CacheNamespace string            `db:"cache_namespace"`
+	// The repositories of the Workflows it was reached through.
+	Workflows []JobAction `db:"workflows"`
+}
+
+func (j *WorkflowJob) keyPrefix() string {
+	if j.Parent == "" {
+		return ""
+	}
+	return j.Parent + workflow.CallSeparator
+}
+
+// ShortKey is how the Job's own file writes the key of a Job it needs.
+func (j *WorkflowJob) ShortKey(key string) string { return strings.TrimPrefix(key, j.keyPrefix()) }
+
+// JobAction is a repository whose files the Job's runner downloads.
+type JobAction struct {
+	// Zero for an outside source.
+	RepoID int64  `json:"repo_id,omitempty"`
+	Host   string `json:"host,omitempty"`
+	Owner  string `json:"owner"`
+	Repo   string `json:"repo"`
+	SHA    string `json:"sha"`
+}
+
+// RunnableJobs leaves out the Jobs that only call a Workflow.
+func RunnableJobs(jobs []WorkflowJob) []WorkflowJob {
+	return slices.DeleteFunc(slices.Clone(jobs), func(j WorkflowJob) bool { return j.Call != nil })
 }
 
 func (j *WorkflowJob) AtGate() bool { return j.Status == CIStatusWaiting && j.GateAt != nil }
@@ -154,6 +211,7 @@ type WorkflowStep struct {
 	Env        map[string]string `db:"env"`
 	IfExpr     string            `db:"if_expr"`
 	TimeoutMin int               `db:"timeout_minutes"`
+	Frame      int               `db:"frame"`
 	Status     CIStatus          `db:"status"`
 	StartedAt  *time.Time        `db:"started_at"`
 	FinishedAt *time.Time        `db:"finished_at"`

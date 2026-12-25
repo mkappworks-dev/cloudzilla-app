@@ -978,10 +978,12 @@ a Run is.
 A Run is
 `{id, number, workflow_path, workflow_name, event, ref, sha, status, attempt, error, html_url, created_at, started_at, finished_at}`,
 plus `jobs: [{id, name, context, status, message, started_at, finished_at}]` where a single Run is returned. `status` is
-`waiting`, `queued`, `running`, `success`, `failure` or `cancelled` (a Job may also be `skipped`). A refused control is
-`403` for a reader, `409` when the Run's state doesn't allow it (cancelling a finished Run, re-running an unfinished
-one, CI off) and `422` when there is nothing to do (no failed Job to re-run, an unknown branch or tag, a workflow
-without `workflow_dispatch`).
+`waiting`, `queued`, `running`, `success`, `failure` or `cancelled` (a Job may also be `skipped`). The Jobs of a
+[called Workflow](./ci.md#reusable-workflows) are named `<calling job> / <called job>`; the calling Job, which runs
+nothing, is not listed. A Run that is still fetching its actions is `queued` with no Jobs. A refused control is `403`
+for a reader, `409` when the Run's state doesn't allow it (cancelling a finished Run, re-running an unfinished one, CI
+off) and `422` when there is nothing to do (no failed Job to re-run, an unknown branch or tag, a workflow without
+`workflow_dispatch`).
 
 `ref` is the short name of a branch or a tag (`main`, `v1.2.0`). A commit SHA or a full name such as `refs/heads/main`
 or `refs/pull/7/head` starts no Run and answers

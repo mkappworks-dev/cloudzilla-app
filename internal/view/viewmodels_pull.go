@@ -185,7 +185,11 @@ type CheckRun struct {
 	CanApprove bool
 	// What a Job of the Run waits for a review of; empty when none does.
 	Held string
-	Jobs []components.CheckRow
+	// What a writer approves with the Run; empty unless it waits for that.
+	Sources         []SourceRow
+	WorkflowChanged bool
+	SourcesUnknown  bool
+	Jobs            []components.CheckRow
 }
 
 type PullChecksData struct {

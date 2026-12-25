@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"log/slog"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -339,7 +341,7 @@ func (h *Handler) parseFailure(repo *model.Repository, runs []model.WorkflowRun)
 		seen[run.WorkflowPath] = true
 		if run.Error != "" && run.Status == model.CIStatusFailure {
 			return &view.ParseFailureBanner{File: path.Base(run.WorkflowPath), URL: actionsBase(repo) + "/runs/" + strconv.Itoa(run.Number),
-				SHA: run.SHA, Ref: runRefName(run.Ref)}
+				SHA: run.SHA, Ref: runRefName(run.Ref), SourceError: h.Services.WorkflowRun.OnlySourcesFailed(&run)}
 		}
 	}
 	return nil
@@ -378,6 +380,9 @@ func (h *Handler) fillRunRows(ctx context.Context, repo *model.Repository, runs 
 		switch {
 		case run.Error != "":
 			row.Badge = "Invalid workflow"
+			if h.Services.WorkflowRun.OnlySourcesFailed(run) {
+				row.Badge = "Actions not loaded"
+			}
 			row.Duration = "—"
 		case run.Status == model.CIStatusWaiting:
 			row.Badge, row.BadgeWarning = components.RunStatusLabel(row.Status), true
@@ -435,6 +440,14 @@ func (h *Handler) PageActionsRun(w http.ResponseWriter, r *http.Request) {
 		h.NotFound(w, r)
 		return
 	}
+	if r.URL.Query().Has("fetching") {
+		if run.FetchingSince == nil {
+			w.Header().Set("HX-Refresh", "true")
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	ctx := r.Context()
 	viewer := viewerOf(r)
 	canWrite := viewer != nil && h.Services.Repo.CanWrite(ctx, repo, *viewer)
@@ -473,7 +486,17 @@ func (h *Handler) PageActionsRun(w http.ResponseWriter, r *http.Request) {
 	}
 	if d.ParseError {
 		d.StatusLabel = "Invalid workflow"
+		if d.SourceError = h.Services.WorkflowRun.OnlySourcesFailed(run); d.SourceError {
+			d.StatusLabel = "Actions not loaded"
+		}
 		h.fillParseError(&d, run)
+	}
+
+	sources := h.runSources(ctx, repo, run, viewer)
+	d.Sources, d.WorkflowChanged = sourceRows(repo, run, sources), sources.WorkflowChanged
+	d.SourcesUnknown = sources.Incomplete
+	if run.FetchingSince != nil {
+		d.FetchingURL = runURL + "?fetching=1"
 	}
 
 	jobs, err := h.Services.WorkflowRun.ListJobs(ctx, run.ID)
@@ -486,7 +509,7 @@ func (h *Handler) PageActionsRun(w http.ResponseWriter, r *http.Request) {
 	if d.StatusLabel == "" {
 		d.StatusLabel = components.RunStatusLabel(d.Status)
 	}
-	if err := h.fillDeployments(ctx, &d, repo, run, jobs, viewer); err != nil {
+	if err := h.fillDeployments(ctx, &d, repo, run, jobs, sources, viewer); err != nil {
 		slog.Error("PageActionsRun: deployments", "run", run.ID, "error", err)
 		h.ServerError(w, r)
 		return
@@ -497,7 +520,7 @@ func (h *Handler) PageActionsRun(w http.ResponseWriter, r *http.Request) {
 	selected := h.earlierJob(ctx, run, jobs, r.URL.Query().Get("job"))
 	earlier := selected != nil
 	if !earlier {
-		selected = selectJob(jobs, r.URL.Query().Get("job"))
+		selected = selectJob(model.RunnableJobs(jobs), r.URL.Query().Get("job"))
 	}
 	d.Stages = jobGraph(run, jobs, runURL, selected)
 	if selected != nil {
@@ -578,7 +601,8 @@ func (h *Handler) fillParseError(d *view.ActionsRunData, run *model.WorkflowRun)
 	var first string
 	for _, l := range strings.Split(run.Error, "\n") {
 		m := parseErrLine.FindStringSubmatch(l)
-		if m == nil {
+		// A line of another file has no row here.
+		if m == nil || m[1] != run.WorkflowPath {
 			if first == "" {
 				first = l
 			}
@@ -657,13 +681,27 @@ func jobGraph(run *model.WorkflowRun, jobs []model.WorkflowJob, runURL string, s
 		depth[key] = d
 		return d
 	}
-	var stages [][]view.JobView
-	for _, j := range jobs {
-		st := resolve(j.JobKey, map[string]bool{})
-		jv := view.JobView{ID: j.ID, Name: j.Name, Status: jobDisplay(run, &j), Environment: j.Environment, Stage: st, Selected: selected != nil && j.ID == selected.ID,
+	viewOf := func(j model.WorkflowJob, name string, st int) view.JobView {
+		jv := view.JobView{ID: j.ID, Name: name, Status: jobDisplay(run, &j), Environment: j.Environment, Stage: st, Selected: selected != nil && j.ID == selected.ID,
 			URL: runURL + "?job=" + strconv.FormatInt(j.ID, 10) + "#job"}
 		if j.StartedAt != nil {
 			jv.Duration = spanText(*j.StartedAt, j.FinishedAt)
+		}
+		return jv
+	}
+	var stages [][]view.JobView
+	for _, j := range jobs {
+		if j.Parent != "" {
+			continue
+		}
+		st := resolve(j.JobKey, map[string]bool{})
+		jv := viewOf(j, j.Name, st)
+		if j.Call != nil {
+			for _, c := range jobs {
+				if name, below := strings.CutPrefix(c.Name, j.Name+workflow.CallSeparator); below && c.Parent != "" && c.Call == nil {
+					jv.Called = append(jv.Called, viewOf(c, name, st))
+				}
+			}
 		}
 		for len(stages) <= st {
 			stages = append(stages, nil)
@@ -702,7 +740,7 @@ func (h *Handler) jobDetail(ctx context.Context, repo *model.Repository, run *mo
 			jd.Placeholder, jd.PlaceholderDetail = "This job hasn't started.", "It deploys to "+job.Environment+", which has protection rules."
 		default:
 			jd.Subtitle = "Waiting for the jobs it needs"
-			jd.Placeholder, jd.PlaceholderDetail = "This job hasn't started.", needsText(job.Needs)
+			jd.Placeholder, jd.PlaceholderDetail = "This job hasn't started.", needsText(job, all)
 		}
 	case model.CIStatusQueued:
 		online, _ := h.onlineRunners(ctx, repo.ID)
@@ -717,7 +755,7 @@ func (h *Handler) jobDetail(ctx context.Context, repo *model.Repository, run *mo
 		}
 	case model.CIStatusSkipped:
 		jd.Subtitle = "Skipped: a job it needs didn't succeed"
-		jd.Placeholder, jd.PlaceholderDetail = "This job didn't run.", needsText(job.Needs)
+		jd.Placeholder, jd.PlaceholderDetail = "This job didn't run.", needsText(job, all)
 	case model.CIStatusRunning:
 		jd.Subtitle = "Running for " + dur + onRunner
 		jd.Live = true
@@ -729,6 +767,11 @@ func (h *Handler) jobDetail(ctx context.Context, repo *model.Repository, run *mo
 		}
 		fallthrough
 	default:
+		if job.StartedAt == nil {
+			jd.Subtitle = components.RunStatusLabel(string(job.Status)) + " before it started"
+			jd.Placeholder, jd.PlaceholderDetail = "This job didn't run.", job.Message
+			return jd, runner
+		}
 		jd.Subtitle = components.RunStatusLabel(string(job.Status)) + " after " + dur + onRunner
 		if job.Message != "" {
 			jd.Subtitle += " · " + job.Message
@@ -746,7 +789,6 @@ func (h *Handler) jobDetail(ctx context.Context, repo *model.Repository, run *mo
 	if job.Status == model.CIStatusFailure {
 		jd.FailureLine = h.failureLineNo(ctx, job.ID, steps)
 	}
-	_ = all
 	return jd, runner
 }
 
@@ -758,7 +800,7 @@ func (h *Handler) fillLog(ctx context.Context, jd *view.JobDetail, job *model.Wo
 		slog.Warn("job detail: read log failed", "job", job.ID, "error", err)
 		page = &model.WorkflowLogPage{}
 	}
-	jd.Steps = stepViews(steps, page.Lines, page.Times, start)
+	jd.Steps = stepViews(job.Frames, steps, page.Lines, page.Times, start)
 	if job.Status == model.CIStatusFailure && len(jd.Steps) > 0 && jd.Steps[0].Position == setupPosition &&
 		!slices.ContainsFunc(steps, func(st model.WorkflowStep) bool { return st.StartedAt != nil }) {
 		jd.Steps[0].Status, jd.Steps[0].Open = string(model.CIStatusFailure), true
@@ -816,7 +858,28 @@ const (
 	noLogHint   = "Re-run the job to capture its log, or check that a runner is online."
 )
 
-func needsText(needs []string) string {
+func actionNames(frames []runnerapi.FrameSpec, at int) string {
+	var names []string
+	for ; at > 0 && at <= len(frames); at = frames[at-1].Parent {
+		names = append(names, cmp.Or(frames[at-1].Name, path.Base(frames[at-1].Path)))
+	}
+	slices.Reverse(names)
+	return strings.Join(names, " › ")
+}
+
+// A called Job with no needs of its own waits for those of the Job that calls it.
+func needsText(job *model.WorkflowJob, all []model.WorkflowJob) string {
+	for len(job.Needs) == 0 && job.Parent != "" {
+		i := slices.IndexFunc(all, func(j model.WorkflowJob) bool { return j.Name == job.Parent })
+		if i < 0 {
+			break
+		}
+		job = &all[i]
+	}
+	var needs []string
+	for _, n := range job.Needs {
+		needs = append(needs, job.ShortKey(n))
+	}
 	if len(needs) == 0 {
 		return ""
 	}
@@ -831,11 +894,11 @@ const setupPosition = -2
 
 // Lines in no Step's range go under "Set up job" when no Step has written yet, and under a trailing "Job output"
 // otherwise, such as the truncation notice.
-func stepViews(steps []model.WorkflowStep, lines []string, times []time.Time, first int) []view.StepView {
+func stepViews(frames []runnerapi.FrameSpec, steps []model.WorkflowStep, lines []string, times []time.Time, first int) []view.StepView {
 	out := make([]view.StepView, 0, len(steps)+1)
 	claimed := make([]bool, len(lines))
 	for _, st := range steps {
-		sv := view.StepView{Position: st.Position, Name: st.Name, Status: string(st.Status), Open: st.Status == model.CIStatusFailure || st.Status == model.CIStatusRunning}
+		sv := view.StepView{Position: st.Position, Name: st.Name, Action: actionNames(frames, st.Frame), Status: string(st.Status), Open: st.Status == model.CIStatusFailure || st.Status == model.CIStatusRunning}
 		if st.LastLine > st.FirstLine {
 			sv.FirstLine, sv.LastLine = st.FirstLine+1, st.LastLine
 		}
@@ -956,7 +1019,7 @@ func (h *Handler) PageActionsJobTail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	runURL := actionsBase(repo) + "/runs/" + strconv.Itoa(run.Number)
-	all := stepViews(steps, page.Lines, page.Times, offset)
+	all := stepViews(fresh.Frames, steps, page.Lines, page.Times, offset)
 	data := view.TailData{Job: job.ID, NextURL: tailURL(runURL, job.ID, page.NextOffset)}
 	for _, sv := range all {
 		// Lines outside every Step have no container to append to; the reload at the Job's end shows them.

@@ -81,6 +81,8 @@ type ParseFailureBanner struct {
 	URL  string
 	SHA  string
 	Ref  string
+	// The file is fine, but something it uses could not be had.
+	SourceError bool
 }
 
 type ActionsData struct {
@@ -130,6 +132,8 @@ type JobView struct {
 	URL         string
 	Selected    bool
 	Stage       int
+	// The Jobs of the Workflow it calls, for a Job that is itself no more than the call.
+	Called []JobView
 }
 
 const (
@@ -147,6 +151,8 @@ type LogLine struct {
 type StepView struct {
 	Position int
 	Name     string
+	// The actions around it, outermost first.
+	Action   string
 	Status   string
 	Duration string
 	Started  string
@@ -166,6 +172,18 @@ type FileLine struct {
 	No    int
 	Text  string
 	Error string
+}
+
+// SourceRow is an action or a called Workflow of a Run, named as the file has it.
+type SourceRow struct {
+	Name string
+	URL  string
+	SHA  string
+	// The source whose file names it; empty for the Run's own files.
+	From string
+	// By the pull request that waits for approval.
+	Changed bool
+	Pending bool
 }
 
 type ActionsRunData struct {
@@ -207,6 +225,14 @@ type ActionsRunData struct {
 	Gates            []DeploymentGateView
 	Deployments      []DeploymentView
 
+	Sources         []SourceRow
+	WorkflowChanged bool
+	SourcesUnknown  bool
+	// Set while the server fetches outside sources, before the Run has Jobs.
+	FetchingURL string
+	// The Workflow file is fine, but something it uses could not be had.
+	SourceError bool
+
 	CancelledNote string
 	ParseError    bool
 	ErrorSummary  string
@@ -224,6 +250,7 @@ type DeploymentGateView struct {
 	Environment string
 	Attempt     int
 	Jobs        string
+	Sources     []SourceRow
 	NeedsReview bool
 	// When the timer ends, "" when none runs.
 	Until                          string

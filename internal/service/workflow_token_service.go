@@ -10,7 +10,6 @@ import (
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
-	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
@@ -18,9 +17,11 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
+const guardedFiles = "workflow and action files (" + WorkflowDir + ", " + ActionDir + ", action.yml)"
+
 var (
-	ErrWorkflowFilePush = errors.New("a workflow token can't add, change or remove files under " + WorkflowDir)
-	ErrTokenMerge       = errors.New("a workflow token can't merge a change to files under " + WorkflowDir)
+	ErrWorkflowFilePush = errors.New("a workflow token can't add, change or remove " + guardedFiles)
+	ErrTokenMerge       = errors.New("a workflow token can't merge a change to " + guardedFiles)
 	ErrTokenAutoMerge   = errors.New("a workflow token can't turn on auto-merge")
 	ErrBotVerdict       = errors.New("a workflow token can comment on a pull request, but not approve it or request changes")
 )
@@ -83,12 +84,23 @@ func effectivePermissions(run *model.WorkflowRun, j *workflow.Job) map[string]st
 }
 
 func (s *WorkflowRunService) runnerProtocol(ctx context.Context, run *model.WorkflowRun, j *workflow.Job) (int, error) {
+	if len(j.Frames) > 0 || slices.ContainsFunc(j.Steps, func(st workflow.Step) bool { return strings.Contains(st.Run, "GITHUB_PATH") }) {
+		return 3, nil
+	}
 	if j.EnvironmentURL != "" {
 		return 2, nil
 	}
 	isNew := func(st workflow.Step) bool { return st.ID != "" || strings.Contains(st.WorkingDirectory, "${{") }
 	if j.Permissions != nil || j.ReadsToken || j.ReadsServerURL || len(j.Services) > 0 || len(j.Caches) > 0 || len(j.Outputs) > 0 || j.ReadsNeedsOutputs ||
 		slices.ContainsFunc(j.Steps, isNew) {
+		return 1, nil
+	}
+	for _, from := range j.Secrets {
+		if from == "" || from == workflow.TokenSecret {
+			return 1, nil
+		}
+	}
+	if j.Secrets != nil && j.ReadsTokenSecret {
 		return 1, nil
 	}
 	if !j.ReadsTokenSecret {
@@ -152,18 +164,18 @@ func checkWorkflowFileMerge(ctx context.Context, gitRepo *gogit.Repository, old,
 }
 
 func workflowFilesDiffer(gitRepo *gogit.Repository, old, new plumbing.Hash) (bool, error) {
-	before, err := workflowDirAt(gitRepo, old)
+	before, err := rootTreeAt(gitRepo, old)
 	if err != nil {
 		return false, fmt.Errorf("workflow files before the update: %w", err)
 	}
-	after, err := workflowDirAt(gitRepo, new)
+	after, err := rootTreeAt(gitRepo, new)
 	if err != nil {
 		return false, fmt.Errorf("workflow files after the update: %w", err)
 	}
-	return before != after, nil
+	return guardedCIFilesDiffer(gitRepo, before, after)
 }
 
-func workflowDirAt(gitRepo *gogit.Repository, hash plumbing.Hash) (plumbing.Hash, error) {
+func rootTreeAt(gitRepo *gogit.Repository, hash plumbing.Hash) (plumbing.Hash, error) {
 	for {
 		tag, err := gitRepo.TagObject(hash)
 		if errors.Is(err, plumbing.ErrObjectNotFound) {
@@ -178,22 +190,11 @@ func workflowDirAt(gitRepo *gogit.Repository, hash plumbing.Hash) (plumbing.Hash
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
-	tree, err := commit.Tree()
-	if err != nil {
-		return plumbing.ZeroHash, err
-	}
-	entry, err := tree.FindEntry(WorkflowDir)
-	if errors.Is(err, object.ErrDirectoryNotFound) || errors.Is(err, object.ErrEntryNotFound) {
-		return plumbing.ZeroHash, nil
-	}
-	if err != nil {
-		return plumbing.ZeroHash, err
-	}
-	return entry.Hash, nil
+	return commit.TreeHash, nil
 }
 
 func CheckWorkflowFileEdit(ctx context.Context, userID int64, path string) error {
-	if jobgrant.For(ctx, userID) != nil && strings.HasPrefix(path, WorkflowDir+"/") {
+	if jobgrant.For(ctx, userID) != nil && guardedCIFile(path) {
 		return ErrWorkflowFilePush
 	}
 	return nil

@@ -29,6 +29,7 @@ func TestWorkflowToken_MergeKeepsWorkflowFiles(t *testing.T) {
 	heads := map[string]plumbing.Hash{
 		"plain":  c.Commit(main, map[string]string{"a.txt": "a\n"}, "plain"),
 		"edits":  c.Commit(main, map[string]string{ci: pushedWorkflow + "# edited\n"}, "edit ci"),
+		"action": c.Commit(main, map[string]string{".cloudzilla/actions/x/run.sh": "x\n"}, "add an action"),
 		"behind": c.Commit(e.r.mainTip, map[string]string{"b.txt": "b\n"}, "branched before ci"),
 	}
 	heads["stacked"] = c.Commit(heads["edits"], map[string]string{"c.txt": "c\n"}, "on top")
@@ -51,7 +52,7 @@ func TestWorkflowToken_MergeKeepsWorkflowFiles(t *testing.T) {
 		return rr
 	}
 	pulls := map[string]int{}
-	for _, p := range [][2]string{{"plain", "main"}, {"edits", "main"}, {"behind", "main"}, {"stacked", "edits"}} {
+	for _, p := range [][2]string{{"plain", "main"}, {"edits", "main"}, {"action", "main"}, {"behind", "main"}, {"stacked", "edits"}} {
 		rr := api(e.r.owner.token, "POST", "/pulls", fmt.Sprintf(`{"title":%q,"head_branch":%q,"base_branch":%q}`, p[0], p[0], p[1]))
 		var pr struct {
 			Number int `json:"number"`
@@ -68,8 +69,8 @@ func TestWorkflowToken_MergeKeepsWorkflowFiles(t *testing.T) {
 		return api(token, "PATCH", fmt.Sprintf("/pulls/%d", pulls[name]), `{"state":"merged","merge_strategy":"`+strategy+`"}`)
 	}
 
-	const refusal = "can't merge a change to files under .cloudzilla/workflows"
-	for _, name := range []string{"edits", "stacked"} {
+	const refusal = "can't merge a change to workflow and action files"
+	for _, name := range []string{"edits", "action", "stacked"} {
 		for _, strategy := range []string{"merge", "squash", "rebase"} {
 			if rr := merge(bot, name, strategy); rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), refusal) {
 				t.Errorf("%s by %s = %d %s", name, strategy, rr.Code, rr.Body)

@@ -266,6 +266,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Get("/{owner}/{repo}/fork", h.PageForkRepo)
 	r.With(authMW).Post("/{owner}/{repo}/sync-fork", h.SyncFork)
 	r.With(authMW).Post("/{owner}/{repo}/settings/ci", h.UpdateRepoCI)
+	r.With(authMW).Post("/{owner}/{repo}/settings/ci/sharing", h.UpdateCISourceSharing)
 	r.With(authMW).Post("/{owner}/{repo}/settings/secrets", h.SaveCISecret)
 	r.With(authMW).Post("/{owner}/{repo}/settings/secrets/{name}/delete", h.DeleteCISecret)
 	r.With(authMW).Post("/{owner}/{repo}/settings/caches/delete", h.DeleteCICaches)
@@ -865,6 +866,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(middleware.MaxBodySize(cfg.CI.MaxArtifactBytes+handler.ReleaseAssetBodyOverhead)).
 				Post("/jobs/{id}/artifacts", h.RunnerUploadArtifact)
 			r.With(apiBodyLimit).Post("/jobs/{id}/cache/restore", h.RunnerRestoreCache)
+			r.With(apiBodyLimit).Post("/jobs/{id}/actions/{index}", h.RunnerAction)
 			r.With(middleware.MaxBodySize(cfg.CI.MaxCacheBytes+handler.ReleaseAssetBodyOverhead)).
 				Post("/jobs/{id}/cache", h.RunnerSaveCache)
 		})

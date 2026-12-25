@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -318,13 +319,31 @@ type CIConfig struct {
 	MaxCacheBytes            int64         `mapstructure:"max_cache_bytes"`
 	MaxCacheBytesPerRepo     int64         `mapstructure:"max_cache_bytes_per_repo"`
 	CacheRetention           time.Duration `mapstructure:"cache_retention"`
+	AllowedActionSources     []string      `mapstructure:"allowed_action_sources"`
+	MaxActionBytes           int64         `mapstructure:"max_action_bytes"`
+	ActionRetention          time.Duration `mapstructure:"action_retention"`
+}
+
+var actionSourceEntry = regexp.MustCompile(`^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?(:[0-9]{1,5})?/(\*|[A-Za-z0-9._-]+/(\*|[A-Za-z0-9._-]+))$`)
+
+// AllowsActionSource takes an entry's * for one whole organization or host, and never for a part of a name.
+func (c CIConfig) AllowsActionSource(host, owner, repo string) bool {
+	for _, e := range c.AllowedActionSources {
+		for _, want := range []string{host + "/*", host + "/" + owner + "/*", host + "/" + owner + "/" + repo} {
+			if strings.EqualFold(e, want) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func DefaultCI() CIConfig {
 	return CIConfig{Enabled: true, MaxJobsPerRun: 50, MaxStepsPerRun: 200, MaxQueuedRunsPerRepo: 20,
 		MaxConcurrentRunsPerRepo: 5, MaxJobMinutes: 360, MaxLogBytes: 20 << 20, MaxArtifactBytes: 100 << 20,
 		MaxArtifactsPerRun: 10, LogRetention: 30 * 24 * time.Hour, ArtifactRetention: 30 * 24 * time.Hour,
-		MaxCacheBytes: 1 << 30, MaxCacheBytesPerRepo: 5 << 30, CacheRetention: 7 * 24 * time.Hour}
+		MaxCacheBytes: 1 << 30, MaxCacheBytesPerRepo: 5 << 30, CacheRetention: 7 * 24 * time.Hour,
+		MaxActionBytes: 50 << 20, ActionRetention: 30 * 24 * time.Hour}
 }
 
 func (c CIConfig) validate() error {
@@ -345,9 +364,15 @@ func (c CIConfig) validate() error {
 		v   int64
 	}{{"ci.max_log_bytes", c.MaxLogBytes}, {"ci.max_artifact_bytes", c.MaxArtifactBytes},
 		{"ci.log_retention", int64(c.LogRetention)}, {"ci.artifact_retention", int64(c.ArtifactRetention)},
-		{"ci.max_cache_bytes", c.MaxCacheBytes}, {"ci.cache_retention", int64(c.CacheRetention)}} {
+		{"ci.max_cache_bytes", c.MaxCacheBytes}, {"ci.cache_retention", int64(c.CacheRetention)},
+		{"ci.max_action_bytes", c.MaxActionBytes}, {"ci.action_retention", int64(c.ActionRetention)}} {
 		if l.v < 1 {
 			return fmt.Errorf("%s must be at least 1, got %d", l.key, l.v)
+		}
+	}
+	for _, e := range c.AllowedActionSources {
+		if !actionSourceEntry.MatchString(e) {
+			return fmt.Errorf("ci.allowed_action_sources: %q must be host/org/repo, host/org/* or host/*", e)
 		}
 	}
 	if c.MaxCacheBytesPerRepo < 0 {
@@ -538,6 +563,9 @@ func Load(cfgFile string) (*Config, error) {
 	v.SetDefault("ci.max_cache_bytes", int64(1)<<30)
 	v.SetDefault("ci.max_cache_bytes_per_repo", int64(5)<<30)
 	v.SetDefault("ci.cache_retention", 7*24*time.Hour)
+	v.SetDefault("ci.allowed_action_sources", []string{})
+	v.SetDefault("ci.max_action_bytes", int64(50)<<20)
+	v.SetDefault("ci.action_retention", 30*24*time.Hour)
 	v.SetDefault("registry.enabled", true)
 	v.SetDefault("registry.max_blob_bytes", int64(5)<<30)
 	v.SetDefault("registry.max_sessions_per_user", 10)

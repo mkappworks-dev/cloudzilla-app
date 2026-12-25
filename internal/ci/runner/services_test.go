@@ -444,7 +444,7 @@ func TestExecute_AJobWithServices(t *testing.T) {
 			got = append(got, "run "+c[3]+" "+c[len(c)-1])
 		case c[0] == "network", c[0] == "volume":
 			got = append(got, c[0]+" "+c[1])
-		case c[0] == "exec" && c.has("-i"):
+		case c[0] == "exec" && (c.has("-i") || strings.HasSuffix(c[len(c)-1], ".path")):
 		default:
 			got = append(got, c[0])
 		}
