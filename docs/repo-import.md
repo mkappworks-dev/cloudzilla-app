@@ -61,8 +61,8 @@ target.
 
 ## Flow
 
-1. The form posts to `/repos/import`, or a client to `POST /api/v1/imports`, which brings the Git repository only. The
-   job is a row in `imports`, and the browser goes to `/repos/import/{id}`.
+1. The form posts to `/repos/import`, or a client to [`POST /api/v1/imports`](./api-reference.md#repository-imports).
+   The job is a row in `imports`, and the browser goes to `/repos/import/{id}`.
 2. **Check**, only with records: the token, whether the source is private, and its highest numbers. A failure creates
    nothing. A private source with a public repository here pauses the job until someone confirms it.
 3. **Clone** into `<git.repos_root>/.import-tmp/<job id>`: only branches, tags and the pull request heads are fetched,

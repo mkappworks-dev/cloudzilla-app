@@ -1,4 +1,8 @@
-# Outside authors are ghosts until an account claims them
+# 17. Outside authors are ghosts until an account claims them
+
+Status: accepted, 2026-12-25
+
+## Context
 
 An import brings text written by people at GitHub or GitLab. Some of them have an account here. The source is a server
 that Cloudzilla doesn't control, and the person who runs the import can be the one who runs that server.

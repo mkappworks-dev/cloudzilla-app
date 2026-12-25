@@ -61,8 +61,11 @@ func TestImportRoutes_RefuseTokens(t *testing.T) {
 		{http.MethodPost, "/settings/imported/1/claim"},
 		{http.MethodPost, "/settings/imported/1/dismiss"},
 		{http.MethodPost, "/settings/imported/1/undo"},
-		{http.MethodPost, "/api/imports"},
-		{http.MethodGet, "/api/imports/" + job.id},
+		{http.MethodPost, "/api/v1/imports"},
+		{http.MethodGet, "/api/v1/imports/" + job.id},
+		{http.MethodPost, "/api/v1/imports/" + job.id + "/cancel"},
+		{http.MethodPost, "/api/v1/imports/" + job.id + "/retry"},
+		{http.MethodPost, "/api/imports/" + job.id + "/retry"},
 	} {
 		req := browserRequest(route.method, route.path, "", url.Values{})
 		req.Header.Set("Authorization", "Bearer "+pat)

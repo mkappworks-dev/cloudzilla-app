@@ -479,6 +479,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	// Not under /api/v1/repos: GET /api/v1/repos/import/{id} would shadow /api/v1/repos/{owner}/{repo} for a user named "import".
 	r.With(authMW, apiBodyLimit).Post("/api/v1/imports", h.StartImport)
 	r.With(authMW).Get("/api/v1/imports/{id}", h.GetImportJob)
+	r.With(authMW, apiBodyLimit).Post("/api/v1/imports/{id}/cancel", h.CancelImportJob)
+	r.With(authMW, apiBodyLimit).Post("/api/v1/imports/{id}/retry", h.RetryImportJob)
 
 	// Outside /api/v1/repos, whose group applies the 1 MB JSON cap.
 	r.With(authMW, middleware.MaxBodySize(cfg.Release.MaxAssetBytes+handler.ReleaseAssetBodyOverhead)).

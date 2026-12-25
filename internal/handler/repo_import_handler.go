@@ -3,6 +3,7 @@ package handler
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -26,6 +27,10 @@ type startImportRequest struct {
 	Mirror       bool   `json:"mirror"`
 	// A Go duration such as "8h"; empty means mirror.default_interval.
 	MirrorInterval string `json:"mirror_interval"`
+	Provider       string `json:"provider"`
+	// Any of issues, pulls, wiki and releases.
+	Include         []string `json:"include"`
+	PublicConfirmed bool     `json:"public_confirmed"`
 }
 
 type importJobResponse struct {
@@ -37,13 +42,51 @@ type importJobResponse struct {
 	Error     string `json:"error,omitempty"`
 	Warning   string `json:"warning,omitempty"`
 	StatusURL string `json:"status_url"`
+
+	ResumeAt      *time.Time          `json:"resume_at,omitempty"`
+	Counts        []importCountJSON   `json:"counts,omitempty"`
+	Problems      []importProblemJSON `json:"problems,omitempty"`
+	TotalProblems int                 `json:"total_problems,omitempty"`
+	LeftOut       []importLeftOutJSON `json:"left_out,omitempty"`
+}
+
+type importCountJSON struct {
+	Kind     model.ImportKind `json:"kind"`
+	Done     int              `json:"done"`
+	Problems int              `json:"problems"`
+	LeftOut  int              `json:"left_out"`
+}
+
+type importProblemJSON struct {
+	Kind      model.ImportKind `json:"kind"`
+	Reason    string           `json:"reason"`
+	SourceURL string           `json:"source_url,omitempty"`
+}
+
+type importLeftOutJSON struct {
+	Kind   model.ImportKind `json:"kind"`
+	Reason string           `json:"reason"`
+	Count  int              `json:"count"`
 }
 
 func importJobJSON(j service.ImportJob) importJobResponse {
 	return importJobResponse{
 		ID: j.ID, Status: string(j.Status), Owner: j.Owner, Name: j.Name,
-		Progress: j.Progress, Error: j.Error, Warning: j.Warning, StatusURL: "/repos/import/" + j.ID,
+		Progress: j.Progress, Error: j.Error, Warning: j.Warning, StatusURL: "/repos/import/" + j.ID, ResumeAt: j.ResumeAt,
 	}
+}
+
+func (r *importJobResponse) addReport(report model.ImportReport) {
+	for _, c := range report.Counts {
+		r.Counts = append(r.Counts, importCountJSON{Kind: c.Kind, Done: c.Done, Problems: c.Problems, LeftOut: c.LeftOut})
+	}
+	for _, p := range report.Problems {
+		r.Problems = append(r.Problems, importProblemJSON{Kind: p.Kind, Reason: p.Reason, SourceURL: p.SourceURL})
+	}
+	for _, l := range report.LeftOut {
+		r.LeftOut = append(r.LeftOut, importLeftOutJSON{Kind: l.Kind, Reason: l.Reason, Count: l.Count})
+	}
+	r.TotalProblems = report.TotalProblems
 }
 
 func (h *Handler) StartImport(w http.ResponseWriter, r *http.Request) {
@@ -66,17 +109,35 @@ func (h *Handler) StartImport(w http.ResponseWriter, r *http.Request) {
 		}
 		interval = d
 	}
-	job, err := h.startImport(r, claims, service.ImportRequest{
-		CloneURL:       req.CloneURL,
-		AuthUsername:   req.AuthUsername,
-		AuthToken:      req.AuthToken,
-		Owner:          req.Owner,
-		Name:           req.Name,
-		Description:    req.Description,
-		Private:        req.Private,
-		Mirror:         req.Mirror,
-		MirrorInterval: interval,
-	})
+	start := service.ImportRequest{
+		CloneURL:        req.CloneURL,
+		AuthUsername:    req.AuthUsername,
+		AuthToken:       req.AuthToken,
+		Owner:           req.Owner,
+		Name:            req.Name,
+		Description:     req.Description,
+		Private:         req.Private,
+		Mirror:          req.Mirror,
+		MirrorInterval:  interval,
+		Provider:        req.Provider,
+		PublicConfirmed: req.PublicConfirmed,
+	}
+	for _, what := range req.Include {
+		switch what {
+		case "issues":
+			start.Issues = true
+		case "pulls":
+			start.Pulls = true
+		case "wiki":
+			start.Wiki = true
+		case "releases":
+			start.Releases = true
+		default:
+			writeError(w, http.StatusUnprocessableEntity, "include takes issues, pulls, wiki and releases")
+			return
+		}
+	}
+	job, err := h.startImport(r, claims, start)
 	if err != nil {
 		status, msg := importRefusal(claims.UserID, err)
 		writeError(w, status, msg)
@@ -181,8 +242,7 @@ func (h *Handler) CancelImport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := chi.URLParam(r, "id")
-	job, seen := h.Services.Import.Get(r.Context(), claims.UserID, id)
-	err := h.Services.Import.Cancel(r.Context(), claims.UserID, id)
+	seen, err := h.cancelImport(r, claims, id)
 	if errors.Is(err, service.ErrImportNotFound) {
 		h.NotFound(w, r)
 		return
@@ -192,14 +252,40 @@ func (h *Handler) CancelImport(w http.ResponseWriter, r *http.Request) {
 		h.ServerError(w, r)
 		return
 	}
-	if seen != nil {
-		// The importer may stop a job in a repository they can't read any more.
+	if !seen {
 		redirectAfterSave(w, r, "/repos")
 		return
 	}
+	redirectAfterSave(w, r, "/repos/import/"+id)
+}
+
+// cancelImport answers seen = false for an importer who stops a job in a repository they can't read any more.
+func (h *Handler) cancelImport(r *http.Request, claims middleware.Claims, id string) (seen bool, err error) {
+	job, getErr := h.Services.Import.Get(r.Context(), claims.UserID, id)
+	if err := h.Services.Import.Cancel(r.Context(), claims.UserID, id); err != nil || getErr != nil {
+		return false, err
+	}
 	h.Services.AuditLog.Record(r.Context(), r, claims.UserID, claims.Username, model.AuditActionRepoImportCancel, model.AuditTargetRepo,
 		importedRepoID(job), job.Name, map[string]any{"owner": job.Owner, "job_id": job.ID})
-	redirectAfterSave(w, r, "/repos/import/"+id)
+	return true, nil
+}
+
+func (h *Handler) CancelImportJob(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	id := chi.URLParam(r, "id")
+	switch _, err := h.cancelImport(r, claims, id); {
+	case errors.Is(err, service.ErrImportNotFound):
+		writeError(w, http.StatusNotFound, "import not found")
+	case err != nil:
+		slog.Error("cancel import", "job_id", id, "user_id", claims.UserID, "error", err)
+		writeError(w, http.StatusInternalServerError, "failed to cancel the import")
+	default:
+		w.WriteHeader(http.StatusNoContent)
+	}
 }
 
 func (h *Handler) RetryImport(w http.ResponseWriter, r *http.Request) {
@@ -213,7 +299,7 @@ func (h *Handler) RetryImport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := chi.URLParam(r, "id")
-	job, err := h.Services.Import.Retry(r.Context(), claims.UserID, id, service.RetryRequest{
+	_, err := h.retryImport(r, claims, id, service.RetryRequest{
 		AuthToken: r.PostForm.Get("auth_token"), PublicConfirmed: r.PostForm.Get("public_confirmed") != "",
 	})
 	if errors.Is(err, service.ErrImportNotFound) {
@@ -230,9 +316,44 @@ func (h *Handler) RetryImport(w http.ResponseWriter, r *http.Request) {
 		h.renderImportStatus(w, r, claims, id, status, msg)
 		return
 	}
+	redirectAfterSave(w, r, "/repos/import/"+id)
+}
+
+func (h *Handler) retryImport(r *http.Request, claims middleware.Claims, id string, req service.RetryRequest) (service.ImportJob, error) {
+	job, err := h.Services.Import.Retry(r.Context(), claims.UserID, id, req)
+	if err != nil {
+		return job, err
+	}
 	h.Services.AuditLog.Record(r.Context(), r, claims.UserID, claims.Username, model.AuditActionRepoImportRetry, model.AuditTargetRepo,
 		importedRepoID(job), job.Name, map[string]any{"owner": job.Owner, "source_url": job.SourceURL, "job_id": job.ID})
-	redirectAfterSave(w, r, "/repos/import/"+id)
+	return job, nil
+}
+
+func (h *Handler) RetryImportJob(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	var req struct {
+		AuthToken       string `json:"auth_token"`
+		PublicConfirmed bool   `json:"public_confirmed"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	job, err := h.retryImport(r, claims, chi.URLParam(r, "id"), service.RetryRequest{AuthToken: req.AuthToken, PublicConfirmed: req.PublicConfirmed})
+	if errors.Is(err, service.ErrImportNotFound) {
+		writeError(w, http.StatusNotFound, "import not found")
+		return
+	}
+	if err != nil {
+		status, msg := importRefusal(claims.UserID, err)
+		writeError(w, status, msg)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, importJobJSON(job))
 }
 
 func importedRepoID(job service.ImportJob) int64 {
@@ -264,5 +385,13 @@ func (h *Handler) GetImportJob(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "import not found")
 		return
 	}
-	writeJSON(w, http.StatusOK, importJobJSON(job))
+	report, err := h.Services.Import.Report(r.Context(), job)
+	if err != nil {
+		slog.Error("load import report", "job_id", job.ID, "error", err)
+		writeError(w, http.StatusInternalServerError, "failed to load the import")
+		return
+	}
+	out := importJobJSON(job)
+	out.addReport(report)
+	writeJSON(w, http.StatusOK, out)
 }

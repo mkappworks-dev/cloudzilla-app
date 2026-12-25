@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Stream 06 of v0.12.0 in the [roadmap](../../docs/roadmap/README.md)
 ([stream 06](../../docs/roadmap/streams/06-import-metadata.md)). Docs to read first:
@@ -14,7 +14,7 @@ Stream 06 of v0.12.0 in the [roadmap](../../docs/roadmap/README.md)
 | `feat/import-metadata` | `.worktrees/feat+import-metadata` | `feat(import): bring issues, pull requests, wikis and releases from GitHub and GitLab` |
 
 Stream 05 (`/api/v1`) merges first. Only ticket 13 waits for it. At `f07f0e63` the next migration is 199 and the next
-ADR is 0016; check both again after each merge of `main`.
+ADR is 0017 (stream 05 took 0016); check both again after each merge of `main`.
 
 ## Problem Statement
 
