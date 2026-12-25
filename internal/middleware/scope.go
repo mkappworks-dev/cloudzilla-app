@@ -196,6 +196,11 @@ func gitTransportScopes(r *http.Request, seg []string) []string {
 			return packageReadScopes
 		}
 		return nil
+	case len(seg) == 6 && seg[2] == "releases" && seg[3] == "download":
+		if r.Method == http.MethodGet || r.Method == http.MethodHead {
+			return readScopes
+		}
+		return nil
 	// The batch POST also asks for uploads; its handler requires AllowsRepoWrite for those.
 	case len(seg) == 6 && seg[2] == "info" && seg[3] == "lfs" && seg[4] == "objects" && seg[5] == "batch":
 		return readScopes

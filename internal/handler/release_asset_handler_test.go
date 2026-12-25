@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/router"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/storage"
@@ -659,4 +660,37 @@ func TestRelease_DraftsAreForWritersOnly(t *testing.T) {
 		testutil.Exec(t, e.db, `UPDATE repositories SET is_archived = TRUE WHERE id = $1`, repo.id)
 		check(t, repo.owner.token, true)
 	})
+}
+
+func TestReleaseAsset_TokensDownloadWithinTheirScope(t *testing.T) {
+	e := newReleaseAssetEnv(t)
+	repo := seedOwnedRepo(t, e.db, true)
+	reader := seedSignedInUser(t, e.db)
+	testutil.Exec(t, e.db, `INSERT INTO permissions (repo_id, user_id, role) VALUES ($1, $2, 'reader')`, repo.id, reader.id)
+	published := e.mustUpload(t, repo, seedRelease(t, e.db, repo, "rel/v1", false), "app.bin", []byte("app")).DownloadURL
+	draft := e.mustUpload(t, repo, seedRelease(t, e.db, repo, "v2", true), "app.bin", []byte("next")).DownloadURL
+
+	job := func(perms map[string]string) string {
+		raw, _ := testutil.SeedWorkflowToken(t, e.db, testutil.WorkflowJobSeed{RepoID: repo.id, Permissions: perms})
+		return raw
+	}
+	ownerRead, readerRead := seedPAT(t, e.db, repo.owner.id, model.ScopeRepoRead), seedPAT(t, e.db, reader.id, model.ScopeRepoRead)
+	for _, tc := range []struct {
+		name, url, token string
+		want             int
+	}{
+		{"repo:read on a private repository", published, ownerRead, http.StatusOK},
+		{"a reader's repo:read", published, readerRead, http.StatusOK},
+		{"a writer's repo:read on a draft", draft, ownerRead, http.StatusOK},
+		{"a reader's repo:read on a draft", draft, readerRead, http.StatusNotFound},
+		{"packages:read", published, seedPAT(t, e.db, repo.owner.id, model.ScopePackagesRead), http.StatusForbidden},
+		{"a Workflow token with contents: read", published, job(map[string]string{"contents": "read"}), http.StatusOK},
+		{"a Workflow token without contents", published, job(map[string]string{"issues": "write"}), http.StatusForbidden},
+	} {
+		for _, method := range []string{http.MethodGet, http.MethodHead} {
+			if rr := e.do(t, method, tc.url, "", map[string]string{"Authorization": "Bearer " + tc.token}); rr.Code != tc.want {
+				t.Errorf("%s, %s = %d %s, want %d", tc.name, method, rr.Code, rr.Body, tc.want)
+			}
+		}
+	}
 }

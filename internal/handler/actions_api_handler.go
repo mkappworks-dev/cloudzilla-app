@@ -22,13 +22,15 @@ const (
 )
 
 type apiJob struct {
-	ID         int64      `json:"id"`
-	Name       string     `json:"name"`
-	Context    string     `json:"context"`
-	Status     string     `json:"status"`
-	Message    string     `json:"message,omitempty"`
-	StartedAt  *time.Time `json:"started_at"`
-	FinishedAt *time.Time `json:"finished_at"`
+	ID      int64  `json:"id"`
+	Name    string `json:"name"`
+	Context string `json:"context"`
+	Status  string `json:"status"`
+	Message string `json:"message,omitempty"`
+	// Set once the Job reached the environment's gate.
+	Environment string     `json:"environment,omitempty"`
+	StartedAt   *time.Time `json:"started_at"`
+	FinishedAt  *time.Time `json:"finished_at"`
 }
 
 type apiRun struct {
@@ -40,6 +42,7 @@ type apiRun struct {
 	Ref          string     `json:"ref"`
 	SHA          string     `json:"sha"`
 	Status       string     `json:"status"`
+	WaitingFor   string     `json:"waiting_for,omitempty"`
 	Attempt      int        `json:"attempt"`
 	Error        string     `json:"error,omitempty"`
 	HTMLURL      string     `json:"html_url"`
@@ -52,15 +55,25 @@ type apiRun struct {
 func (h *Handler) apiRunOf(repo *model.Repository, run *model.WorkflowRun, jobs []model.WorkflowJob) apiRun {
 	out := apiRun{
 		ID: run.ID, Number: run.Number, WorkflowPath: run.WorkflowPath, WorkflowName: run.WorkflowName, Event: run.Event,
-		Ref: runRefName(run.Ref), SHA: run.SHA, Status: string(run.Status), Attempt: run.Attempt, Error: run.Error,
+		Ref: runRefName(run.Ref), SHA: run.SHA, Status: string(run.Status), WaitingFor: runWaitingFor(run), Attempt: run.Attempt, Error: run.Error,
 		HTMLURL:   h.Cfg.Server.BaseURL + actionsBase(repo) + "/runs/" + strconv.Itoa(run.Number),
 		CreatedAt: run.CreatedAt, StartedAt: run.StartedAt, FinishedAt: run.FinishedAt,
 	}
 	for _, j := range model.RunnableJobs(jobs) {
-		out.Jobs = append(out.Jobs, apiJob{ID: j.ID, Name: j.Name, Context: j.StatusContext, Status: string(j.Status), Message: j.Message,
+		out.Jobs = append(out.Jobs, apiJob{ID: j.ID, Name: j.Name, Context: j.StatusContext, Status: string(j.Status), Message: j.Message, Environment: j.Environment,
 			StartedAt: j.StartedAt, FinishedAt: j.FinishedAt})
 	}
 	return out
+}
+
+func runWaitingFor(run *model.WorkflowRun) string {
+	switch {
+	case run.AwaitsApproval():
+		return "fork_approval"
+	case run.AwaitsDeployment():
+		return "environment"
+	}
+	return ""
 }
 
 func apiActionsError(w http.ResponseWriter, err error) {

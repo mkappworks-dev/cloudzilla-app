@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: stream 05 merged
 
 Spec: [../spec.md](../spec.md) (Server additions; decision 1)
@@ -20,7 +20,7 @@ Spec: [../spec.md](../spec.md) (Server additions; decision 1)
 
 ## Acceptance criteria
 
-- [ ] A `repo:read` token downloads a file of a private repository, and a draft's only with write access
-- [ ] A token limited to another repository, and a `packages:read` one, get `403`
-- [ ] `POST`, the upload route and every other web route stay as they were
-- [ ] `waiting_for` is right for a fork Run, a review and a timer, and absent on a Run that doesn't wait
+- [x] A `repo:read` token downloads a file of a private repository, and a draft's only with write access
+- [x] A token limited to another repository, and a `packages:read` one, get `403`
+- [x] `POST`, the upload route and every other web route stay as they were
+- [x] `waiting_for` is right for a fork Run, a review and a timer, and absent on a Run that doesn't wait
