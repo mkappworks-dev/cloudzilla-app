@@ -56,7 +56,7 @@ func (s *WorkflowRunService) DispatchableWorkflows(ctx context.Context, repo *mo
 	}
 	var out []DispatchWorkflow
 	for _, f := range files {
-		wf, perr := s.parseWorkflow(f.Path, f.Content, f.Err)
+		wf, _, perr := s.parseHead(f.Path, f.Content, f.Err)
 		if perr != "" || !wf.On.Dispatch {
 			continue
 		}
@@ -103,7 +103,7 @@ func (s *WorkflowRunService) DispatchInputs(ctx context.Context, repo *model.Rep
 		if f.Path != workflowPath {
 			continue
 		}
-		wf, perr := s.parseWorkflow(f.Path, f.Content, f.Err)
+		wf, _, perr := s.parseHead(f.Path, f.Content, f.Err)
 		switch {
 		case perr != "":
 			return nil, nil

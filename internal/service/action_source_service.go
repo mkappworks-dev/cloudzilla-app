@@ -261,6 +261,53 @@ type runSources struct {
 	// The CI files of the outside sources opened so far.
 	outside map[workflow.Origin]map[string][]byte
 	missing []workflow.Origin
+	stored  map[[2]string]model.RunSource
+	found   []model.RunSource
+	// The server's own error, which is not the Workflow's fault.
+	failure error
+}
+
+func originKey(o workflow.Origin) string {
+	if o.Own() {
+		return ""
+	}
+	return o.Name() + "@" + o.SHA
+}
+
+func (r *runSources) replaying(stored []model.RunSource) *runSources {
+	r.stored = map[[2]string]model.RunSource{}
+	for _, s := range stored {
+		if s.File != "" {
+			r.stored[[2]string{s.Parent, s.Written}] = s
+		}
+	}
+	return r
+}
+
+func (r *runSources) Resolve(u workflow.Uses, wantWorkflow bool) (*workflow.Source, error) {
+	parent := originKey(u.From)
+	if s, ok := r.stored[[2]string{parent, u.Written}]; ok {
+		r.found = append(r.found, s)
+		return &workflow.Source{Origin: workflow.Origin{Host: s.Host, Owner: s.Owner, Repo: s.Repo, SHA: s.SHA}, File: s.File, Content: s.Content, SameOwner: s.SameOwner}, nil
+	}
+	src, err := r.resolve(u, wantWorkflow)
+	var said *SourceError
+	switch {
+	case errors.Is(err, workflow.ErrPending):
+		o := r.missing[len(r.missing)-1]
+		r.found = append(r.found, model.RunSource{Parent: parent, Written: u.Written, Host: o.Host, Owner: o.Owner, Repo: o.Repo, SHA: o.SHA, Ref: u.Ref})
+	case err != nil && !errors.As(err, &said):
+		r.failure = cmp.Or(r.failure, err)
+	case err == nil:
+		o := src.Origin
+		row := model.RunSource{Parent: parent, Written: u.Written, Host: o.Host, Owner: o.Owner, Repo: o.Repo, SHA: o.SHA, Ref: u.Ref,
+			File: src.File, Content: src.Content, SameOwner: src.SameOwner}
+		if repo := r.repos[o]; repo != nil {
+			row.RepoID = repo.ID
+		}
+		r.found = append(r.found, row)
+	}
+	return src, err
 }
 
 func (s *ActionSourceService) resolver(ctx context.Context, c sourceCaller) *runSources {
@@ -268,7 +315,7 @@ func (s *ActionSourceService) resolver(ctx context.Context, c sourceCaller) *run
 		outside: map[workflow.Origin]map[string][]byte{}}
 }
 
-func (r *runSources) Resolve(u workflow.Uses, wantWorkflow bool) (*workflow.Source, error) {
+func (r *runSources) resolve(u workflow.Uses, wantWorkflow bool) (*workflow.Source, error) {
 	if u.Origin.Host != "" {
 		return r.resolveOutside(u, wantWorkflow)
 	}
@@ -279,7 +326,12 @@ func (r *runSources) Resolve(u workflow.Uses, wantWorkflow bool) (*workflow.Sour
 	if !origin.Own() {
 		var err error
 		if u.Local {
-			src, sha = r.repos[origin], origin.SHA
+			sha = origin.SHA
+			if src = r.repos[origin]; src == nil {
+				if src, err = r.svc.findRepo(r.ctx, r.caller, origin.Owner, origin.Repo); err != nil {
+					return nil, err
+				}
+			}
 		} else if src, err = r.svc.findRepo(r.ctx, r.caller, origin.Owner, origin.Repo); err != nil {
 			return nil, err
 		} else if commit, err = r.svc.resolveSourceRef(r.ctx, r.caller, src, u); err != nil {

@@ -50,7 +50,7 @@ func TestGuardedCIFilesDiffer(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, e := range entries {
-			fmt.Fprintf(w, "%o %s\x00%s", uint32(e.Mode), e.Name, e.Hash[:])
+			_, _ = fmt.Fprintf(w, "%o %s\x00%s", uint32(e.Mode), e.Name, e.Hash[:])
 		}
 		if err := w.Close(); err != nil {
 			t.Fatal(err)

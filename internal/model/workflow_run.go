@@ -69,6 +69,22 @@ type WorkflowRun struct {
 	CreatedAt  time.Time      `db:"created_at"`
 	StartedAt  *time.Time     `db:"started_at"`
 	FinishedAt *time.Time     `db:"finished_at"`
+	// Set while the Run has no Jobs because its sources are still being fetched.
+	FetchingSince *time.Time `db:"fetching_since"`
+}
+
+// RunSource is a file that a uses: value of the Run stands for.
+type RunSource struct {
+	// The file's repository and commit that holds the value; empty for the Run's own.
+	Parent, Written string
+	// All empty for the Run's own repository and commit.
+	Host, Owner, Repo, SHA string
+	Ref                    string
+	// Empty until the source is fetched.
+	File      string
+	Content   []byte
+	SameOwner bool
+	RepoID    int64
 }
 
 // A waiting Run is a fork pull request's, which a writer approves as a whole, or one held at an environment's gate.

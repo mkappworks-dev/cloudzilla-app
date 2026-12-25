@@ -139,7 +139,7 @@ func (u Uses) check(wantWorkflow bool) error {
 		return fmt.Errorf("uses %q: a step runs an action's directory; a workflow is called by a job", u.Written)
 	case wantWorkflow:
 		dir := path.Dir(u.Path) + "/"
-		if dir != workflowDir && !(outside && dir == githubWorkflowDir) {
+		if dir != workflowDir && (!outside || dir != githubWorkflowDir) {
 			return fmt.Errorf("uses %q: a called workflow must be in %s", u.Written, workflowDir)
 		}
 	case u.Local && !outside && !strings.HasPrefix(u.Path, actionDir):

@@ -143,7 +143,7 @@ func TestActions_FilesGoStraightIntoTheContainer(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	got := map[string]int64{}
 	for tr := tar.NewReader(f); ; {
 		h, err := tr.Next()

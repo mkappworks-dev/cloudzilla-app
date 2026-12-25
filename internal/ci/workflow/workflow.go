@@ -146,6 +146,7 @@ func ParseWithLimits(file string, data []byte, lim Limits) (*Workflow, []Error) 
 	return parse(&decoder{file: file, lim: lim, stepsRun: noSteps}, data)
 }
 
+// ParseWithUses returns the Workflow beside its errors when all of them are Pending: its triggers hold, its Jobs do not.
 func ParseWithUses(file string, data []byte, lim Limits, r Resolver) (*Workflow, []Error) {
 	x := &expansion{resolver: r, files: map[string]resolved{}}
 	c := chain{ids: []string{(&Source{File: file}).id()}, labels: []string{file}, pinned: true, sameOwner: true}
@@ -165,7 +166,10 @@ func parse(d *decoder, data []byte) (*Workflow, []Error) {
 			}
 			return d.errs[i].Column < d.errs[j].Column
 		})
-		return nil, d.errs
+		if slices.ContainsFunc(d.errs, func(e Error) bool { return !e.Pending }) {
+			return nil, d.errs
+		}
+		return w, d.errs
 	}
 	return w, nil
 }

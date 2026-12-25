@@ -133,7 +133,21 @@ func (s *WorkflowRunService) Approve(ctx context.Context, repo *model.Repository
 		if !ok {
 			return ErrRunNotWaiting
 		}
+		stored, err := tx.RunSources(ctx, run.ID)
+		if err != nil {
+			return err
+		}
+		if err := s.checkSources(ctx, run, repo, sourceActions(stored)); err != nil {
+			return err
+		}
 		run.Status = model.CIStatusQueued
+		jobs, err := tx.CurrentJobs(ctx, run.ID)
+		if err != nil {
+			return err
+		}
+		if len(jobs) == 0 && run.FetchingSince == nil {
+			return s.startFetch(ctx, tx, run)
+		}
 		return s.advance(ctx, tx, run, repo)
 	})
 }
@@ -221,6 +235,9 @@ func (s *WorkflowRunService) Run(ctx context.Context) {
 		case <-gates.C:
 			if err := s.SweepGates(ctx); err != nil {
 				slog.Error("environment gate sweep failed", "error", err)
+			}
+			if err := s.SweepFetches(ctx); err != nil {
+				slog.Error("workflow source fetch sweep failed", "error", err)
 			}
 		case <-t.C:
 			if n, err := s.SweepUnclaimed(ctx, time.Now()); err != nil {

@@ -136,14 +136,14 @@ func (q workflowQ) SetSharesSources(ctx context.Context, repoID int64, on bool) 
 
 const runColumns = `id, repo_id, number, workflow_path, workflow_name, workflow_content, event, ref, sha, pull_request_id,
 	attempt, status, no_secrets, concurrency_group, cancel_in_progress, trigger_user_id, cancelled_by, error,
-	created_at, started_at, finished_at, inputs, starters`
+	created_at, started_at, finished_at, inputs, starters, fetching_since`
 
 func scanRun(sc interface{ Scan(...any) error }) (*model.WorkflowRun, error) {
 	var r model.WorkflowRun
 	var inputs, starters []byte
 	err := sc.Scan(&r.ID, &r.RepoID, &r.Number, &r.WorkflowPath, &r.WorkflowName, &r.WorkflowContent, &r.Event, &r.Ref,
 		&r.SHA, &r.PullRequestID, &r.Attempt, &r.Status, &r.NoSecrets, &r.ConcurrencyGrp, &r.CancelInProg,
-		&r.TriggerUserID, &r.CancelledBy, &r.Error, &r.CreatedAt, &r.StartedAt, &r.FinishedAt, &inputs, &starters)
+		&r.TriggerUserID, &r.CancelledBy, &r.Error, &r.CreatedAt, &r.StartedAt, &r.FinishedAt, &inputs, &starters, &r.FetchingSince)
 	if err == nil {
 		err = json.Unmarshal(starters, &r.Starters)
 	}

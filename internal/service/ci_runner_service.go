@@ -222,16 +222,29 @@ func (s *CIRunnerService) Claim(ctx context.Context, runner *model.CIRunner, req
 	}
 	var spec *runnerapi.JobSpec
 	claim := model.JobClaim{Labels: labels, Protocol: req.Protocol, RunnerID: &runner.ID, RepoID: runner.RepoID, OrgID: runner.OrgID}
-	job, err := s.runs.ClaimJobFor(ctx, claim, hashes, func(job *model.WorkflowJob) (err error) {
+	var refused *model.WorkflowJob
+	prepare := func(job *model.WorkflowJob) (err error) {
+		refused = job
 		if spec, err = s.jobSpec(ctx, job, raw); err == nil && workflowToken != "" {
 			spec.WorkflowToken, spec.Permissions = workflowToken, jobPermissions(job)
 		}
 		return err
-	})
-	if err != nil || job == nil {
-		return nil, err
 	}
-	return spec, nil
+	for {
+		job, err := s.runs.ClaimJobFor(ctx, claim, hashes, prepare)
+		var why *SourceError
+		if errors.As(err, &why) {
+			// The claim was rolled back, so the Job is still queued.
+			if err := s.runs.FinishJob(ctx, refused.ID, model.CIStatusFailure, err.Error()); err != nil && !errors.Is(err, ErrRunFinished) {
+				return nil, err
+			}
+			continue
+		}
+		if err != nil || job == nil {
+			return nil, err
+		}
+		return spec, nil
+	}
 }
 
 func (s *CIRunnerService) jobSpec(ctx context.Context, job *model.WorkflowJob, token string) (*runnerapi.JobSpec, error) {
@@ -241,6 +254,9 @@ func (s *CIRunnerService) jobSpec(ctx context.Context, job *model.WorkflowJob, t
 	}
 	repo, err := s.repos.GetByID(ctx, run.RepoID)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.runs.checkSources(ctx, run, repo, job.Actions); err != nil {
 		return nil, err
 	}
 	steps, err := s.runs.ListSteps(ctx, job.ID)

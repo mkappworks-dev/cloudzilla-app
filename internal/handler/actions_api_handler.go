@@ -64,7 +64,10 @@ func (h *Handler) apiRunOf(repo *model.Repository, run *model.WorkflowRun, jobs 
 }
 
 func apiActionsError(w http.ResponseWriter, err error) {
+	var source *service.SourceError
 	switch {
+	case errors.As(err, &source):
+		writeError(w, http.StatusConflict, err.Error())
 	case errors.Is(err, service.ErrWorkflowForbidden):
 		writeError(w, http.StatusForbidden, "forbidden")
 	case errors.Is(err, service.ErrRunNotWaiting), errors.Is(err, service.ErrRunFinished), errors.Is(err, service.ErrRunNotFinished),

@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 03, 04, 05
 
 Spec: [../spec.md](../spec.md) (Resolving a Run, Fork Runs)
@@ -24,11 +24,11 @@ Spec: [../spec.md](../spec.md) (Resolving a Run, Fork Runs)
 
 ## Acceptance criteria
 
-- [ ] A push with a local, a same-owner and an outside action runs all three
-- [ ] A re-run after the tag moved runs the first commit
-- [ ] Withdrawing access between creation and claim, claim and download, and before a re-run ends the Job or refuses the
+- [x] A push with a local, a same-owner and an outside action runs all three
+- [x] A re-run after the tag moved runs the first commit
+- [x] Withdrawing access between creation and claim, claim and download, and before a re-run ends the Job or refuses the
   re-run with a message
-- [ ] A slow host delays neither the push nor another Run of the repository
-- [ ] A fork Run makes no request before approval, and one that leaves both directories unchanged may
-- [ ] A failed fetch leaves a failing `ci/<workflow file>` status, and Re-run tries again
-- [ ] A server stopped during a fetch leaves no Run open for good
+- [x] A slow host delays neither the push nor another Run of the repository
+- [x] A fork Run makes no request before approval, and one that leaves both directories unchanged may
+- [x] A failed fetch leaves a failing `ci/<workflow file>` status, and Re-run tries again
+- [x] A server stopped during a fetch leaves no Run open for good

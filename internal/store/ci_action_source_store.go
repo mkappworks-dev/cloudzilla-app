@@ -47,7 +47,11 @@ func (s *CIActionSourceStore) Delete(ctx context.Context, id int64) error {
 
 func (s *CIActionSourceStore) DeleteUnused(ctx context.Context, cutoff time.Time, limit int) ([]string, error) {
 	keys, err := collectKeys(s.db.QueryContext(ctx,
-		`DELETE FROM ci_action_sources WHERE id IN (SELECT id FROM ci_action_sources WHERE last_used_at < $1 LIMIT $2)
+		`DELETE FROM ci_action_sources WHERE id IN (SELECT id FROM ci_action_sources c WHERE last_used_at < $1
+		     AND NOT EXISTS (SELECT 1 FROM workflow_run_sources s JOIN workflow_runs r ON r.id = s.run_id
+		         WHERE s.host = c.host AND s.sha = c.sha AND regexp_replace(lower(s.owner || '/' || s.repo), '\.git$', '') = c.path
+		           AND r.status IN ('waiting', 'queued', 'running'))
+		     LIMIT $2)
 		 RETURNING storage_key`, cutoff, limit))
 	if err != nil {
 		return nil, fmt.Errorf("ci action source expiry: %w", err)

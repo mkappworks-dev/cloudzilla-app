@@ -61,7 +61,7 @@ func (s *WorkflowRunService) SyncSchedules(ctx context.Context, repoID int64) {
 		}
 		var out []model.WorkflowSchedule
 		for _, f := range files {
-			wf, parseErr := s.parseWorkflow(f.Path, f.Content, f.Err)
+			wf, _, parseErr := s.parseHead(f.Path, f.Content, f.Err)
 			if parseErr != "" {
 				continue
 			}
