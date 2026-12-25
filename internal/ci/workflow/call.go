@@ -269,8 +269,9 @@ func (d *decoder) loadWorkflow(r *rawJob) {
 	if !src.Origin.Own() && !slices.Contains(next.workflows, src.Origin) {
 		next.workflows = append(next.workflows, src.Origin)
 	}
-	if next.foreign = d.chain.foreign; next.foreign == "" && !next.sameOwner {
-		next.foreign = src.Origin.Name()
+	next.foreign = d.chain.foreign
+	if name := src.Origin.Name(); !src.SameOwner && !slices.Contains(next.foreign, name) {
+		next.foreign = append(slices.Clone(next.foreign), name)
 	}
 	if call.inherit {
 		if !next.sameOwner {
@@ -393,7 +394,7 @@ func checkOf(j *Job) string {
 
 func (d *decoder) calledEnvironment() {
 	if d.chain.called && !d.chain.sameOwner {
-		d.errAt(deref(d.environmentAt), "a job can't use an environment here: %s belongs to another owner", d.chain.foreign)
+		d.errAt(deref(d.environmentAt), "a job can't use an environment here: %s belongs to another owner", d.chain.foreign[0])
 	}
 }
 

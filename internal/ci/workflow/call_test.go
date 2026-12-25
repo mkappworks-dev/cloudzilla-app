@@ -159,6 +159,12 @@ func TestCall_AnotherOwnersWorkflow(t *testing.T) {
 	if j := w.Jobs[1]; j.CacheNamespace != "other/ci" || len(j.Workflows) != 1 || j.Workflows[0].SHA != sha {
 		t.Errorf("called %+v", j)
 	}
+	// Each owner on the way keeps its caches from the one before it.
+	third := "third/ci/.cloudzilla/workflows/t.yml"
+	w = parseCalls(t, map[string]string{key: called("", "  c:\n    uses: "+third+"@"+sha+"\n"), third: called("", oneJob)}, callJob(uses, ""))
+	if j := w.Jobs[len(w.Jobs)-1]; j.CacheNamespace != "other/ci > third/ci" {
+		t.Errorf("namespace %q", j.CacheNamespace)
+	}
 	back := called("", "  c:\n    uses: acme/ci/.cloudzilla/workflows/s.yml@"+sha+"\n")
 	deploy := called("", "  b:\n    environment: prod\n    runs-on: x\n    steps: [{run: x}]\n")
 	for name, tc := range map[string]struct {

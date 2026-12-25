@@ -139,8 +139,8 @@ type chain struct {
 	// What the calling Job asked for, nil for the default, and what that comes to.
 	grant, ceiling jobgrant.Permissions
 	workflows      []Origin
-	// The first repository of another owner on the way here.
-	foreign string
+	// The repositories of other owners on the way here.
+	foreign []string
 }
 
 func (c chain) into(s *Source, u Uses, action bool) (chain, error) {

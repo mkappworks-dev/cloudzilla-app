@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"regexp"
 	"slices"
 
@@ -211,15 +212,21 @@ func (s *CISecretService) open(rows []store.SecretRow) map[string]string {
 	return out
 }
 
+// SecretValues has the repository's value too where the environment has one of the same name: a called Workflow can be
+// given that one under another name.
 func (s *CISecretService) SecretValues(ctx context.Context, repoID int64, envID *int64) ([]string, error) {
-	m, err := s.Values(ctx, repoID, envID)
+	m, err := s.Values(ctx, repoID, nil)
 	if err != nil {
 		return nil, err
 	}
-	vals := make([]string, 0, len(m))
-	for _, v := range m {
-		vals = append(vals, v)
+	vals := slices.Collect(maps.Values(m))
+	if envID != nil {
+		own, err := s.EnvironmentValues(ctx, *envID)
+		if err != nil {
+			return nil, err
+		}
+		vals = slices.AppendSeq(vals, maps.Values(own))
 	}
 	slices.Sort(vals)
-	return vals, nil
+	return slices.Compact(vals), nil
 }

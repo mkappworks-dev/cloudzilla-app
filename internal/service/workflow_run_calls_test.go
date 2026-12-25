@@ -2,6 +2,7 @@ package service_test
 
 import (
 	"maps"
+	"slices"
 	"strings"
 	"testing"
 
@@ -300,4 +301,38 @@ func TestCall_AWithdrawnWorkflowIsNotHandedOut(t *testing.T) {
 		t.Errorf("claimed %+v", spec)
 	}
 	wantJobs(t, e.jobs(run), map[string]model.CIStatus{"call": "failure", "call / a": "failure"})
+}
+
+func TestCall_FailingForAReasonOfItsOwnFailsTheRun(t *testing.T) {
+	e := newCIEnv(t, nil)
+	run := e.pushCall("on: push\njobs:\n  call:\n    uses: ./.cloudzilla/workflows/called.yml\n",
+		"on: {workflow_call: {outputs: {all: {value: \"${{ jobs.a.outputs.v }}${{ jobs.b.outputs.v }}\"}}}}\njobs:\n"+
+			"  a: {runs-on: linux, outputs: {v: x}, steps: [{run: x}]}\n  b: {runs-on: linux, outputs: {v: x}, steps: [{run: x}]}\n")
+	r := e.runner()
+	finish := func(size int) {
+		for range 2 {
+			e.report(r, e.claim(r, runnerapi.Protocol), "success", map[string]string{"v": strings.Repeat("x", size)})
+		}
+	}
+	finish(600 << 10)
+	if got := e.run(run.Number); got.Status != model.CIStatusFailure || e.statusOf(run.SHA, "ci/call") != "failure" {
+		t.Errorf("run = %s, status %q", got.Status, e.statusOf(run.SHA, "ci/call"))
+	}
+	e.must(e.svcs.WorkflowRun.Rerun(testCtx, e.repo, run.Number, e.owner.id, false))
+	finish(1)
+	if got := e.run(run.Number); got.Status != model.CIStatusSuccess || e.statusOf(run.SHA, "ci/call") != "success" {
+		t.Errorf("re-run = %s, status %q", got.Status, e.statusOf(run.SHA, "ci/call"))
+	}
+}
+
+func TestSecretValues_HoldBothValuesOfOneName(t *testing.T) {
+	e := newGateEnv(t)
+	e.environment("production", model.CIEnvironmentRules{})
+	env, err := e.svcs.CIEnvironment.Get(testCtx, e.repo.ID, "production")
+	e.must(err)
+	e.must(e.svcs.CISecret.Save(testCtx, e.repo, e.owner.id, "KEY", "repo-value"))
+	e.must(e.svcs.CIEnvironment.SaveSecret(testCtx, e.repo, e.owner.id, "production", "KEY", "env-value"))
+	if got, err := e.svcs.CISecret.SecretValues(testCtx, e.repo.ID, &env.ID); err != nil || !slices.Equal(got, []string{"env-value", "repo-value"}) {
+		t.Errorf("values %q, %v", got, err)
+	}
 }

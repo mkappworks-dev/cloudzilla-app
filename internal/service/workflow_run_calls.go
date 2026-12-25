@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -92,6 +93,13 @@ func (s *WorkflowRunService) endCall(ctx context.Context, tx *store.WorkflowRunT
 	}
 	if len(call.Outputs) == 0 {
 		return true, s.setJobStatus(ctx, tx, run, repo, call, status, "")
+	}
+	total := 0
+	for _, j := range outputJobs(keys, in.jobs) {
+		total += j.OutputBytes
+	}
+	if total > maxNeedsOutputBytes {
+		return true, s.setJobStatus(ctx, tx, run, repo, call, model.CIStatusFailure, fmt.Sprintf("the outputs of its jobs are over %d MiB", maxNeedsOutputBytes>>20))
 	}
 	below, err := needsOutputs(ctx, tx, keys, in.jobs)
 	if err != nil {

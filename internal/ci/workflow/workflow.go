@@ -522,7 +522,7 @@ func (d *decoder) workflow(root *yaml.Node) *Workflow {
 				}
 				env := maps.Clone(w.Env)
 				maps.Copy(env, j.Env)
-				j.Env, j.Secrets, j.CacheNamespace, j.Workflows = env, d.chain.secrets, d.chain.foreign, d.chain.workflows
+				j.Env, j.Secrets, j.CacheNamespace, j.Workflows = env, d.chain.secrets, strings.Join(d.chain.foreign, " > "), d.chain.workflows
 			}
 		}
 	}
