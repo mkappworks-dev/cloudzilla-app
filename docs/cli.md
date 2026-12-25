@@ -121,7 +121,7 @@ When the server answers `403 insufficient_scope`, `cz` prints the scope from the
 | `cz stack create`                     | none; local only                                                                |
 | `cz stack view`                       | `repo:read`                                                                     |
 | `cz stack submit`, `sync`             | `repo:write` (they push)                                                        |
-| `cz run list`, `view`                 | `repo:read`                                                                     |
+| `cz run list`, `view`, `watch`        | `repo:read`                                                                     |
 | `cz run rerun`, `cancel`              | `repo:write`                                                                    |
 | `cz api <METHOD> <path>`              | whatever the request needs                                                      |
 | (no command) `docker`, `curl`         | `packages:read` to pull or download, `packages:write` to push, upload or delete |
@@ -231,6 +231,7 @@ cz stack sync                # after a merge, a restack or new commits below
 ```bash
 cz run list [--workflow ci.yml] [--branch main] [--status failure] [--event manual] [--limit 20]
 cz run view 128 [--job build] [--log | --log-failed]
+cz run watch 128 [--exit-on-wait]
 cz run rerun 128 [--failed]
 cz run cancel 128
 ```
@@ -241,9 +242,22 @@ cz run cancel 128
   always removed, also in a pipe, because `| less -R` ends on a terminal as well. Of a line that was rewritten, like a
   progress bar, the last state is kept.
 - A Run can wait for a person: a fork's pull request needs a writer's approval, and a Job can be held at an
-  [environment](./ci.md#waiting-and-deciding). `list` and `view` say so and print the Run's URL. **`cz` can't approve
-  either one**: only a signed-in session may, because a token stored as a secret would let a Workflow approve itself
-  ([ADR 0014](./adr/0014-a-deployment-waits-like-a-fork-run-and-only-a-session-approves-it.md)).
+  [environment](./ci.md#waiting-and-deciding). `list`, `view` and `watch` say so and print the Run's URL. **`cz` can't
+  approve either one**: only a signed-in session may, because a token stored as a secret would let a Workflow approve
+  itself ([ADR 0014](./adr/0014-a-deployment-waits-like-a-fork-run-and-only-a-session-approves-it.md)).
+
+`watch` prints a line whenever a Job changes and never moves the cursor, so its output can be kept as a log. In a pipe
+the lines go to stderr and the finished Run to stdout as JSON. It asks every 3 seconds, or every 15 while the Run waits,
+waits out a rate limit and gives up after 5 failed connections in a row. Ctrl-C stops watching, not the Run.
+
+| Exit code | Meaning                                                                                |
+| --------- | -------------------------------------------------------------------------------------- |
+| `0`       | The Run succeeded                                                                      |
+| `1`       | It failed or was cancelled, or `cz` couldn't go on watching                            |
+| `2`       | With `--exit-on-wait`: it waits for an approval or a timer and nothing else is running |
+| `130`     | Ctrl-C                                                                                 |
+
+Without `--exit-on-wait`, `watch` stays until somebody decides, which can take as long as 30 days.
 
 ### How `cz` gives git the token
 

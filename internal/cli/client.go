@@ -44,6 +44,8 @@ type User struct {
 type Error struct {
 	Status int
 	Msg    string
+	// RetryAfter is the wait a 429 asks for, zero when it names none.
+	RetryAfter time.Duration
 }
 
 func (e *Error) Error() string { return e.Msg }
@@ -194,22 +196,23 @@ func mapStatus(res *http.Response, body []byte) error {
 	status := res.StatusCode
 	switch {
 	case status >= 300 && status < 400:
-		return &Error{status, fmt.Sprintf("unexpected redirect (%d) to %s", status, oneLine(res.Header.Get("Location")))}
+		return &Error{Status: status, Msg: fmt.Sprintf("unexpected redirect (%d) to %s", status, oneLine(res.Header.Get("Location")))}
 	case status == http.StatusUnauthorized:
-		return &Error{status, "unauthorized: token missing, invalid or expired; run `cz auth login`"}
+		return &Error{Status: status, Msg: "unauthorized: token missing, invalid or expired; run `cz auth login`"}
 	case status == http.StatusForbidden && strings.Contains(res.Header.Get("WWW-Authenticate"), "insufficient_scope"):
 		if m := scopeParam.FindStringSubmatch(res.Header.Get("WWW-Authenticate")); m != nil && m[1] != "" {
-			return &Error{status, fmt.Sprintf("forbidden: token lacks scope %q; create a token with it", m[1])}
+			return &Error{Status: status, Msg: fmt.Sprintf("forbidden: token lacks scope %q; create a token with it", m[1])}
 		}
-		return &Error{status, "forbidden: no token scope allows this request"}
+		return &Error{Status: status, Msg: "forbidden: no token scope allows this request"}
 	case status == http.StatusTooManyRequests:
 		msg := "rate limited"
-		if d, ok := retryAfter(res.Header.Get("Retry-After")); ok {
+		d, ok := retryAfter(res.Header.Get("Retry-After"))
+		if ok {
 			msg += fmt.Sprintf("; retry in %s", d.Round(time.Second))
 		}
-		return &Error{status, msg}
+		return &Error{Status: status, Msg: msg, RetryAfter: d}
 	}
-	return &Error{status, fmt.Sprintf("HTTP %d: %s", status, errorText(res, body))}
+	return &Error{Status: status, Msg: fmt.Sprintf("HTTP %d: %s", status, errorText(res, body))}
 }
 
 func retryAfter(v string) (time.Duration, bool) {

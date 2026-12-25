@@ -18,7 +18,7 @@ import (
 
 func runCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{Use: "run", Short: "Work with CI Runs"}
-	cmd.AddCommand(runListCmd(a), runViewCmd(a), runRerunCmd(a), runCancelCmd(a))
+	cmd.AddCommand(runListCmd(a), runViewCmd(a), runWatchCmd(a), runRerunCmd(a), runCancelCmd(a))
 	return cmd
 }
 

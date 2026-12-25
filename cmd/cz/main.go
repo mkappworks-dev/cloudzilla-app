@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -39,6 +40,14 @@ type app struct {
 func (a *app) jsonOut() bool { return a.jsonFlag || !a.stdoutTTY }
 
 func (a *app) printError(err error) { _, _ = fmt.Fprintln(a.stderr, "cz:", err) }
+
+func exitCode(err error) int {
+	var e *exitError
+	if errors.As(err, &e) {
+		return e.code
+	}
+	return 1
+}
 
 func (a *app) client(c cli.Credentials) *cli.Client {
 	return &cli.Client{Host: c.Host, Token: c.Token, HTTP: a.http}
@@ -84,6 +93,6 @@ func main() {
 	if err := newRootCmd(a).ExecuteContext(ctx); err != nil {
 		stop()
 		a.printError(err)
-		os.Exit(1)
+		os.Exit(exitCode(err))
 	}
 }
