@@ -28,7 +28,7 @@ Part of the [roadmap](../README.md). Read its "How to use" and "Parallel work" s
 ## Watch for
 
 - Shares the parser and `workflow_run_create.go` with 01.
-- `permissions` decides what 09 and 26 can rely on, and 08 (`uses:`) arrives later with third-party actions: design the
+- `permissions` decides what 04 and 25 can rely on, and 03 (`uses:`) arrives later with third-party actions: design the
   token's scope model for actions now, not there.
 - The cache must not leak between a fork Run and its base repository.
 
