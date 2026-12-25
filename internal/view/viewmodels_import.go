@@ -66,7 +66,7 @@ func ImportedThings(j model.Import) string {
 	for _, t := range []struct {
 		on   bool
 		name string
-	}{{j.Issues, "issues"}, {j.Pulls, "pull requests"}, {j.Wiki, "wiki pages"}, {j.Releases, "releases"}} {
+	}{{j.Issues, "issues"}, {j.Pulls, "pull requests"}, {j.Wiki, "wiki pages"}, {j.Releases, "releases"}, {j.Discussions, "discussions"}} {
 		if t.on {
 			names = append(names, t.name)
 		}
@@ -84,28 +84,32 @@ var importKinds = []struct {
 	stage  model.ImportStage
 	wanted func(model.Import) bool
 }{
-	{model.ImportLabel, "Label", "Labels", model.ImportStageLabels, wantsThreads},
+	{model.ImportLabel, "Label", "Labels", model.ImportStageLabels, func(j model.Import) bool { return wantsThreads(j) || j.Discussions }},
 	{model.ImportMilestone, "Milestone", "Milestones", model.ImportStageMilestones, wantsThreads},
 	{model.ImportIssue, "Issue", "Issues", model.ImportStageIssues, func(j model.Import) bool { return j.Issues }},
 	{model.ImportPull, "Pull request", "Pull requests", model.ImportStagePulls, wantsPulls},
 	{model.ImportComment, "Comment", "Comments", model.ImportStageComments, wantsThreads},
 	{model.ImportReview, "Review", "Reviews", model.ImportStageReviews, wantsPulls},
 	{model.ImportThread, "Review conversation", "Review conversations", model.ImportStageReviews, wantsPulls},
+	{model.ImportDiscussion, "Discussion", "Discussions", model.ImportStageDiscussions, wantsDiscussions},
+	{model.ImportReply, "Discussion reply", "Discussion replies", model.ImportStageReplies, wantsDiscussions},
 	{model.ImportRelease, "Release", "Releases", model.ImportStageReleases, wantsReleases},
 	{model.ImportFile, "Release file", "Release files", model.ImportStageReleases, wantsReleases},
 	{model.ImportWikiPage, "Wiki page", "Wiki pages", model.ImportStageWiki, func(j model.Import) bool { return j.Wiki }},
+	{model.ImportPoll, "Poll", "Polls", "", nil},
 	{model.ImportImage, "Image", "Images", "", nil},
 	{model.ImportLFS, "Git LFS", "Git LFS files", "", nil},
 	{model.ImportLimit, "Record limit", "Record limit", "", nil},
 }
 
-func wantsThreads(j model.Import) bool  { return j.Issues || j.Pulls }
-func wantsPulls(j model.Import) bool    { return j.Pulls }
-func wantsReleases(j model.Import) bool { return j.Releases }
+func wantsThreads(j model.Import) bool     { return j.Issues || j.Pulls }
+func wantsPulls(j model.Import) bool       { return j.Pulls }
+func wantsDiscussions(j model.Import) bool { return j.Discussions }
+func wantsReleases(j model.Import) bool    { return j.Releases }
 
 var importStageOrder = []model.ImportStage{
 	model.ImportStageLabels, model.ImportStageMilestones, model.ImportStageIssues, model.ImportStagePulls, model.ImportStageComments,
-	model.ImportStageReviews, model.ImportStageReleases, model.ImportStageWiki, model.ImportStagePeople,
+	model.ImportStageReviews, model.ImportStageDiscussions, model.ImportStageReplies, model.ImportStageReleases, model.ImportStageWiki, model.ImportStagePeople,
 }
 
 func ImportKindRows(j model.Import, counts []model.ImportCount) []ImportKindRow {
@@ -160,7 +164,7 @@ func ImportProblems(items []model.ImportItem) []ImportProblem {
 		switch {
 		case it.Key == "*" && it.Kind != model.ImportLimit:
 			what = ImportKindLabel(it.Kind, 2)
-		case it.Kind == model.ImportIssue, it.Kind == model.ImportPull:
+		case it.Kind == model.ImportIssue, it.Kind == model.ImportPull, it.Kind == model.ImportDiscussion:
 			what += " #" + it.Key
 		}
 		if i := slices.IndexFunc(out, func(p ImportProblem) bool {

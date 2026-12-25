@@ -394,10 +394,10 @@ request body, so a token limited to particular repositories or organizations cou
 in the response is the HTML status page (`/repos/import/{id}`); API clients poll `GET /api/v1/imports/{id}` for JSON.
 Imports run in the background; see [repo-import](./repo-import.md).
 
-`include` lists what else to bring from GitHub or GitLab: `issues`, `pulls`, `wiki`, `releases`. It needs `auth_token`,
-which then goes without `auth_username`, and can't be combined with `mirror`. `provider` is `github` or `gitlab`, needed
-for any host but `github.com` and `gitlab.com`. All of this is 422 when refused. A private source with `private: false`
-pauses the import unless `public_confirmed` is `true`.
+`include` lists what else to bring from GitHub or GitLab: `issues`, `pulls`, `wiki`, `releases`, and from GitHub only
+`discussions`. It needs `auth_token`, which then goes without `auth_username`, and can't be combined with `mirror`.
+`provider` is `github` or `gitlab`, needed for any host but `github.com` and `gitlab.com`. All of this is 422 when
+refused. A private source with `private: false` pauses the import unless `public_confirmed` is `true`.
 
 With `include`, the report has `counts` (`[{kind, done, problems, left_out}]`), the first 500 `problems`
 (`[{kind, reason, source_url}]`), `total_problems` and `left_out` (`[{kind, reason, count}]`). A `waiting` import has

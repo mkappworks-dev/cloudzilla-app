@@ -13,6 +13,7 @@
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
 <div id="cz-header" data-repo-tab="discussions"></div>
+<script src="mock-states.js"></script>
 <script src="shell.js"></script>
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20">
@@ -41,8 +42,8 @@
       </div>
     </div>
     <div class="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
-      <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true">M</span>
-      <span><strong class="text-foreground">malith</strong> started this discussion</span>
+      <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" aria-hidden="true" data-imported-initial>M</span>
+      <span><a href="profile.html" data-imported-author="font-medium text-foreground" class="font-medium text-foreground hover:underline">malith</a> started this discussion</span>
       <time>May 12, 2026</time>
       <span class="opacity-50 mx-1" aria-hidden="true">·</span>
       <span>4 replies</span>
@@ -61,8 +62,8 @@
 
       <article id="discussion-description" class="rounded-md border border-border bg-card overflow-hidden">
         <header class="px-4 py-2.5 border-b border-border flex items-center gap-2 flex-wrap text-[12.5px]">
-          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith">M</span>
-          <strong class="text-foreground">malith</strong>
+          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith" data-imported-initial>M</span>
+          <a href="profile.html" data-imported-author="font-bold text-foreground" class="font-bold text-foreground hover:underline">malith</a>
           <span class="text-muted-foreground">started the discussion</span>
           <time class="text-muted-foreground">May 12, 2026</time>
         </header>
@@ -236,7 +237,7 @@ Not committing to anything yet — looking for a steer.</textarea></div>
         <article id="reply-1" class="rounded-md border bg-card overflow-hidden border-success/40">
           <header class="px-4 py-2.5 border-b flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] border-success/30 bg-success/10">
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="daisy">D</span>
-            <strong class="text-foreground">daisy</strong>
+            <a href="profile.html" class="font-bold text-foreground hover:underline">daisy</a>
             <span class="text-muted-foreground">replied</span>
             <time class="text-muted-foreground ml-auto whitespace-nowrap" title="May 12, 2026 11:42 UTC">May 12, 2026</time>
           </header>
@@ -278,7 +279,7 @@ Not committing to anything yet — looking for a steer.</textarea></div>
           <article id="reply-2" class="rounded-md border bg-card overflow-hidden border-border">
           <header class="px-4 py-2.5 border-b flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] border-border bg-muted">
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="yumi">Y</span>
-            <strong class="text-foreground">yumi</strong>
+            <a href="profile.html" class="font-bold text-foreground hover:underline">yumi</a>
             <span class="text-muted-foreground">replied to <a href="#reply-1" class="text-foreground hover:underline">daisy</a></span>
             <time class="text-muted-foreground ml-auto whitespace-nowrap" title="May 12, 2026 14:15 UTC">May 12, 2026</time>
           </header>
@@ -327,7 +328,7 @@ Not committing to anything yet — looking for a steer.</textarea></div>
         <article id="reply-3" class="rounded-md border bg-card overflow-hidden border-border">
           <header class="px-4 py-2.5 border-b flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] border-border bg-muted">
             <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith">M</span>
-            <strong class="text-foreground">malith</strong>
+            <a href="profile.html" class="font-bold text-foreground hover:underline">malith</a>
             <span class="text-muted-foreground">replied</span>
             <time class="text-muted-foreground ml-auto whitespace-nowrap" title="May 12, 2026 18:30 UTC">May 12, 2026</time>
           </header>
@@ -363,7 +364,7 @@ Not committing to anything yet — looking for a steer.</textarea></div>
           <article id="reply-4" class="rounded-md border bg-card overflow-hidden border-border">
             <header class="px-4 py-2.5 border-b flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] border-border bg-muted">
               <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="daisy">D</span>
-              <strong class="text-foreground">daisy</strong>
+              <a href="profile.html" class="font-bold text-foreground hover:underline">daisy</a>
               <span class="text-muted-foreground">replied to <a href="#reply-3" class="text-foreground hover:underline">malith</a></span>
               <time class="text-muted-foreground ml-auto whitespace-nowrap" title="May 13, 2026 08:05 UTC">May 13, 2026</time>
             </header>
@@ -407,6 +408,7 @@ Not committing to anything yet — looking for a steer.</textarea></div>
 </main>
 
 <div id="cz-footer"></div>
+<script src="imported-author.js"></script>
 <script src="markdown-toolbar.js"></script>
 <script src="markdown-editor.js"></script>
 <script src="comment-editor.js"></script>

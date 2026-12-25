@@ -19,7 +19,7 @@ templ RepoImport(data view.RepoImportData) {
 	@layout.Base(data.BasePage, "Import repository") {
 		<section class="mb-6">
 			<h1 class="text-2xl font-semibold tracking-tight">Import a repository</h1>
-			<p class="mt-1 text-[13px] text-muted-foreground">Copy a Git repository from another host, with its full history, branches, and tags. From GitHub and GitLab, bring its issues, pull requests, wiki and releases too.</p>
+			<p class="mt-1 text-[13px] text-muted-foreground">Copy a Git repository from another host, with its full history, branches, and tags. From GitHub and GitLab, bring its issues, pull requests, wiki and releases too, and from GitHub its discussions.</p>
 		</section>
 
 		<noscript><style>#import-form [x-cloak] { display: revert !important; }</style></noscript>
@@ -39,7 +39,7 @@ templ RepoImport(data view.RepoImportData) {
 						if (this.known) return 'https://' + this.known + '.com';
 						return /^https?:\/\//i.test(this.url.trim()) && this.host ? new URL(this.url.trim()).origin : '';
 					},
-					get more() { return this.issues || this.pulls || this.wiki || this.releases; },
+					get more() { return this.issues || this.pulls || this.wiki || this.releases || this.discussions && this.source !== 'gitlab'; },
 				};
 			}
 		</script>
@@ -68,10 +68,11 @@ templ RepoImport(data view.RepoImportData) {
 					<fieldset aria-describedby="import-more-note">
 						<legend class="text-[12px] font-medium text-muted-foreground mb-2">Also bring from GitHub or GitLab</legend>
 						<div class="grid sm:grid-cols-2 gap-2">
-							@importOption("issues", "Issues", "With comments, labels and milestones.", f.Issues)
-							@importOption("pulls", "Pull requests", "Merge requests on GitLab. With comments and reviews.", f.Pulls)
-							@importOption("wiki", "Wiki", "Every page, with its history.", f.Wiki)
-							@importOption("releases", "Releases", "Notes and attached files.", f.Releases)
+							@importOption("issues", "Issues", "With comments, labels and milestones.", f.Issues, "")
+							@importOption("pulls", "Pull requests", "Merge requests on GitLab. With comments and reviews.", f.Pulls, "")
+							@importOption("wiki", "Wiki", "Every page, with its history.", f.Wiki, "")
+							@importOption("releases", "Releases", "Notes and attached files.", f.Releases, "")
+							@importOption("discussions", "Discussions", "From GitHub only. With replies and answers.", f.Discussions, "source === 'gitlab'")
 						</div>
 						<p id="import-more-note" class="mt-2 text-[12px] text-muted-foreground">
 							<span x-show="!mirror">
@@ -221,7 +222,7 @@ templ RepoImport(data view.RepoImportData) {
 					@components.SidebarSection("ri-what", "What gets imported") {
 						<ul class="space-y-2 text-[13px] text-muted-foreground">
 							<li>Every branch and tag, with full history. The new repository's default branch matches the source's.</li>
-							<li>Issues and pull requests keep their numbers, and new ones here start above them.</li>
+							<li>Issues, pull requests and discussions keep their numbers, and new ones here start above them.</li>
 							<li>Nobody is notified, and no webhook or Workflow runs.</li>
 						</ul>
 					}
@@ -235,7 +236,7 @@ templ RepoImport(data view.RepoImportData) {
 					}
 					@components.SidebarSection("ri-not", "Not imported") {
 						<ul class="space-y-2 text-[13px] text-muted-foreground">
-							<li>Reactions, projects, discussions, packages and CI results.</li>
+							<li>Reactions, projects, polls, packages and CI results.</li>
 							if len(data.MirrorIntervals) > 0 {
 								<li>Later changes to the source, unless you keep it in sync.</li>
 							} else {
@@ -271,9 +272,13 @@ templ RepoImport(data view.RepoImportData) {
 	}
 }
 
-templ importOption(name, label, note string, on bool) {
-	<label class="border border-border rounded-md p-3 flex items-start gap-3" :class="mirror ? 'cursor-not-allowed bg-muted' : 'cursor-pointer hover:bg-accent'">
-		<input type="checkbox" name={ name } value="1" checked?={ on } x-model={ name } :disabled="mirror" class="mt-0.5 h-4 w-4 accent-[hsl(var(--ring))] disabled:opacity-50"/>
+templ importOption(name, label, note string, on bool, hide string) {
+	<label
+		if hide != "" {
+			x-show={ "!(" + hide + ")" }
+		}
+		class="border border-border rounded-md p-3 flex items-start gap-3" :class="mirror ? 'cursor-not-allowed bg-muted' : 'cursor-pointer hover:bg-accent'">
+		<input type="checkbox" name={ name } value="1" checked?={ on } x-model={ name } :disabled={ importOptionOff(hide) } class="mt-0.5 h-4 w-4 accent-[hsl(var(--ring))] disabled:opacity-50"/>
 		<span :class="mirror && 'opacity-50'">
 			<span class="block text-[13.5px] font-medium">{ label }</span>
 			<span class="mt-0.5 block text-[12.5px] text-muted-foreground">{ note }</span>
@@ -300,18 +305,18 @@ templ importTokenSteps(provider, origin string, live bool) {
 				<li>
 					Open
 					{ " " }
-					@importTokenLink(origin, "/settings/personal-access-tokens/new?contents=read&issues=read&pull_requests=read", "a new fine-grained token", live)
+					@importTokenLink(origin, "/settings/personal-access-tokens/new?contents=read&discussions=read&issues=read&pull_requests=read", "a new fine-grained token", live)
 					and give it a name.
 				</li>
 				<li>Pick the repository's owner as the resource owner. Under Repository access, select this repository.</li>
-				<li>Set Contents, Issues and Pull requests to read-only if they aren't already.</li>
+				<li>Set Contents, Discussions, Issues and Pull requests to read-only if they aren't already.</li>
 				<li>Generate the token, copy it and paste it above. GitHub shows it only once.</li>
 			</ol>
 			<p class="mt-2">
 				For a public repository,
 				{ " " }
 				@importTokenLink(origin, "/settings/tokens/new", "a classic token", live)
-				with no scopes is enough. If you can't pick a private repository in step 2, use a classic token with the <span class="font-mono">repo</span> scope.
+				with no scopes is enough, or with the <span class="font-mono">public_repo</span> scope for discussions. If you can't pick a private repository in step 2, use a classic token with the <span class="font-mono">repo</span> scope.
 			</p>
 		}
 	</div>
@@ -903,6 +908,10 @@ func importStageText(job service.ImportJob) string {
 		return "Importing comments"
 	case model.ImportStageReviews:
 		return "Importing reviews"
+	case model.ImportStageDiscussions:
+		return "Importing discussions"
+	case model.ImportStageReplies:
+		return "Importing discussion replies"
 	case model.ImportStageReleases:
 		return "Importing releases"
 	case model.ImportStageWiki:
@@ -920,7 +929,7 @@ func repoImportRetryURL(job service.ImportJob) string {
 	if job.Provider != "" {
 		q.Set("provider", job.Provider)
 	}
-	for name, on := range map[string]bool{"issues": job.Issues, "pulls": job.Pulls, "wiki": job.Wiki, "releases": job.Releases} {
+	for name, on := range map[string]bool{"issues": job.Issues, "pulls": job.Pulls, "wiki": job.Wiki, "releases": job.Releases, "discussions": job.Discussions} {
 		if on {
 			q.Set(name, "1")
 		}
@@ -931,9 +940,16 @@ func repoImportRetryURL(job service.ImportJob) string {
 func importFormState(f view.ImportForm) string {
 	b, _ := json.Marshal(map[string]any{
 		"url": f.URL, "provider": f.Provider, "mirror": f.Mirror && !f.HasMetadata(), "isPublic": !f.Private, "open": f.AuthUsername != "",
-		"issues": f.Issues, "pulls": f.Pulls, "wiki": f.Wiki, "releases": f.Releases,
+		"issues": f.Issues, "pulls": f.Pulls, "wiki": f.Wiki, "releases": f.Releases, "discussions": f.Discussions,
 	})
 	return string(b)
+}
+
+func importOptionOff(hide string) string {
+	if hide == "" {
+		return "mirror"
+	}
+	return "mirror || " + hide
 }
 
 func importSourceOrigin(source string) string {

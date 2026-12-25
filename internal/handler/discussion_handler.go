@@ -167,7 +167,7 @@ func (h *Handler) CreateReply(w http.ResponseWriter, r *http.Request) {
 		for _, rr := range thread.Replies {
 			names = append(names, rr.AuthorName)
 		}
-		h.render(w, h.withAvatars(r, names...), pages.DiscussionReplyCreated(owner, repoName, number, thread, len(allReplies), canWrite, true, answerable, discussion.IsAnswered))
+		h.render(w, h.withAvatars(h.withOfferedNames(r, repo.ID), names...), pages.DiscussionReplyCreated(owner, repoName, number, thread, len(allReplies), canWrite, true, answerable, discussion.IsAnswered))
 		return
 	}
 	writeJSON(w, http.StatusCreated, reply)

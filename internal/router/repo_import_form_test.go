@@ -86,6 +86,7 @@ func TestImportForm_Refusals(t *testing.T) {
 		{"no token", url.Values{"issues": {"1"}, "provider": {"github"}}, service.ErrImportTokenRequired},
 		{"unknown host", url.Values{"pulls": {"1"}, "auth_token": {secretImportToken}}, service.ErrImportProviderUnknown},
 		{"with a mirror", url.Values{"wiki": {"1"}, "mirror": {"on"}, "auth_token": {secretImportToken}, "provider": {"gitlab"}}, service.ErrImportMirrorMetadata},
+		{"discussions from GitLab", url.Values{"discussions": {"1"}, "auth_token": {secretImportToken}, "provider": {"gitlab"}}, service.ErrImportDiscussions},
 		{"plain http", url.Values{"issues": {"1"}, "clone_url": {"http://git.example.com/a/b"}, "auth_token": {secretImportToken}, "provider": {"gitlab"}}, service.ErrImportInsecureToken},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
