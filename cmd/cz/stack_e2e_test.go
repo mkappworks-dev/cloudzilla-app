@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -30,6 +31,8 @@ type stackE2E struct {
 	dir  string
 	api  *cli.Client
 	repo cli.Repo
+	svc  *service.Services
+	db   *sql.DB
 }
 
 func newStackE2E(t *testing.T) *stackE2E {
@@ -70,7 +73,7 @@ func newStackE2E(t *testing.T) *stackE2E {
 	}
 	t.Setenv("GIT_EDITOR", "true")
 
-	e := &stackE2E{harness: newHarness(t), t: t, dir: filepath.Join(t.TempDir(), "demo"), repo: cli.Repo{Owner: owner, Name: "demo"}}
+	e := &stackE2E{harness: newHarness(t), t: t, dir: filepath.Join(t.TempDir(), "demo"), repo: cli.Repo{Owner: owner, Name: "demo"}, svc: svc, db: db}
 	e.env["CZ_HOST"], e.env["CZ_TOKEN"] = srv.URL, token
 	e.app.stdoutTTY = true
 	e.api = &cli.Client{Host: srv.URL, Token: token, HTTP: http.DefaultClient}

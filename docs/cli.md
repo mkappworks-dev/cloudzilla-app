@@ -116,6 +116,7 @@ When the server answers `403 insufficient_scope`, `cz` prints the scope from the
 | `cz issue create`, `comment`, `close`    | `issues:write` (or `repo:write`)                                                |
 | `cz pr list`, `view`                     | `repo:read`                                                                     |
 | `cz branch list`, `tag list`             | `repo:read`                                                                     |
+| `cz pr checkout`                         | `repo:read`, on the fork too when it is private                                 |
 | `cz pr create`, `close`, `review`        | `pulls:write` (or `repo:write`)                                                 |
 | `cz pr merge`                            | `repo:write`. `pulls:write` can't merge or enable auto-merge                    |
 | `cz stack create`                        | none; local only                                                                |
@@ -173,6 +174,7 @@ cz issue close 12
 cz pr list [--state open|closed|merged|all]
 cz pr view 7
 cz pr create -t "Fix links" [-H branch] [--head-repo owner/name] [-B main] [-b text] [--draft]
+cz pr checkout 7 [--branch name]
 cz pr merge 7 [--ff | --merge | --squash | --rebase]
 cz pr close 7
 cz pr review 7 --approve | --request-changes -b text | --comment -b text
@@ -228,6 +230,29 @@ cz stack sync                # after a merge, a restack or new commits below
 - On a conflict `sync` stops in the middle of the rebase. Resolve it, run `git rebase --continue`, then `cz stack sync`
   again; `git rebase --abort` goes back.
 - `view` shows each pull request's state, reviews and checks, with the checked-out branch marked.
+
+### Checking out a pull request
+
+`cz pr checkout 7` fetches the branch of a pull request and switches to it. It works for a pull request from a fork, and
+in a clone of your own fork with `-R upstream/repo`. Run it again to get what was pushed since.
+
+- The local branch has the name of the pull request's, or `owner/branch` for a fork, so a fork's `main` never meets
+  yours. `--branch` picks another name.
+- **Nothing local is overwritten.** `cz` refuses during a rebase, merge, cherry-pick, revert or bisect, when another
+  worktree has the branch, and when a branch of that name tracks something else. Uncommitted changes stay, and git
+  refuses the switch when they, or an ignored file, are in the way.
+- A branch with commits of your own only ever moves forward. When you are ahead of the pull request, `cz` just switches.
+  When both sides have new commits it refuses: rebase or merge yourself, or take `--branch`.
+- When the pull request was rewritten (a force push or a Stack restack), the branch follows if it is still at the commit
+  `cz` left it at. `cz` keeps that commit in `.git/config` as `branch.<name>.czPrHead`.
+- The branch tracks the pull request's, so `git pull` works with credentials of your own. For a fork the remote is its
+  HTTPS URL, without the token.
+- The commits come from the fork, because the base repository doesn't serve them. A fork you can't read, one that was
+  deleted and a branch that is gone are refused with a link to the pull request or the name of the branch.
+- When the branch is no longer at the pull request's commit, as after pushes to a closed one, `cz` says so.
+- With [Git LFS](./git-lfs.md) installed, the large files come from the repository that holds the branch, unless
+  `lfs.url` is set in your git config or in `.lfsconfig`. When a download fails, git stops and you stay on the branch
+  you were on; `GIT_LFS_SKIP_SMUDGE=1 cz pr checkout 7` checks out the pointers instead.
 
 ### Runs
 
@@ -298,11 +323,11 @@ cz release download [v1.2.0] [--pattern '*.tar.gz'] [--dir out] [--clobber]
 
 ### How `cz` gives git the token
 
-`repo clone`, `pr create` and `stack` run the system `git`. The token is handed to a URL-scoped credential helper
-through the `CZ_GIT_TOKEN` environment variable of the git child process, and `GIT_TERMINAL_PROMPT=0` is set. It never
-appears in the URL, the arguments, `.git/config` or shell history. Other processes of the same user can still read a
-running process's environment (for example with `ps eww` on some systems), so don't run `cz` on a machine where you
-don't trust those users.
+`repo clone`, `pr create`, `pr checkout` and `stack` run the system `git`. The token is handed to a URL-scoped
+credential helper through the `CZ_GIT_TOKEN` environment variable of the git child process, and `GIT_TERMINAL_PROMPT=0`
+is set. It never appears in the URL, the arguments, `.git/config` or shell history. Other processes of the same user can
+still read a running process's environment (for example with `ps eww` on some systems), so don't run `cz` on a machine
+where you don't trust those users.
 
 ## cz api
 

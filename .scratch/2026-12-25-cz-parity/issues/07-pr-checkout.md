@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 
 Spec: [../spec.md](../spec.md) (`cz pr checkout`; decisions 4, 5 and 6)
@@ -18,9 +18,9 @@ Spec: [../spec.md](../spec.md) (`cz pr checkout`; decisions 4, 5 and 6)
 
 ## Acceptance criteria
 
-- [ ] Works for a head in the repository, in a fork, and from a clone of the fork
-- [ ] Every refusal leaves refs, index and working tree as they were
-- [ ] A branch with own commits never moves except by fast-forward
-- [ ] An unreadable and a deleted fork each get their own message
-- [ ] The token is in no argument, URL or config file
-- [ ] Checked with a fork whose branch holds LFS files, and the outcome documented
+- [x] Works for a head in the repository, in a fork, and from a clone of the fork
+- [x] Every refusal leaves refs, index and working tree as they were
+- [x] A branch with own commits never moves except by fast-forward
+- [x] An unreadable and a deleted fork each get their own message
+- [x] The token is in no argument, URL or config file
+- [x] Checked with a fork whose branch holds LFS files, and the outcome documented

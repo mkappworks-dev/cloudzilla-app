@@ -40,7 +40,8 @@ Links are also copied, without an upload:
 - from the source Repository to a fork or a template copy, at creation;
 - from a fork to the base Repository when a pull request is merged, for the pointers the merge brings in. Opening the
   pull request links nothing, so a stranger's pull request costs the base owner no quota. Until the merge,
-  `refs/pull/N/head` in the base can't be checked out with its large files: fetch from the fork.
+  `refs/pull/N/head` in the base can't be checked out with its large files: fetch from the fork, as
+  [`cz pr checkout`](./cli.md#checking-out-a-pull-request) does.
 
 ## Import and pull mirrors
 
