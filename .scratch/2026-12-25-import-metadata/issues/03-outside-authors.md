@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md) (Outside authors, Reviews (verdicts))
@@ -24,8 +24,8 @@ Spec: [../spec.md](../spec.md) (Outside authors, Reviews (verdicts))
 
 ## Acceptance criteria
 
-- [ ] An outside `alice` never links to, or shows the avatar of, the local `alice`, on every page that names an author
-- [ ] Two outside people on one thread get no shared Author badge and count as two participants
-- [ ] `author:alice` finds only the local account's work
-- [ ] An imported approval doesn't satisfy branch protection, and an imported request for changes doesn't block, in the merge box, the merge itself and the list badge
-- [ ] JSON responses carry the outside name and host beside the ghost author
+- [x] An outside `alice` never links to, or shows the avatar of, the local `alice`, on every page that names an author
+- [x] Two outside people on one thread get no shared Author badge and count as two participants
+- [x] `author:alice` finds only the local account's work
+- [x] An imported approval doesn't satisfy branch protection, and an imported request for changes doesn't block, in the merge box, the merge itself and the list badge
+- [x] JSON responses carry the outside name and host beside the ghost author

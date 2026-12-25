@@ -150,7 +150,7 @@ func (h *Handler) CreateIssueComment(w http.ResponseWriter, r *http.Request) {
 	}
 	if hxRequest {
 		h.render(w, h.withAvatars(r, comment.AuthorName), fragments.Comment(view.CommentFragData{
-			Comment: view.RenderedComment{Comment: *comment, BodyHTML: h.bodyRenderer(r, repo, comment.Body)(comment.Body)},
+			Comment: view.RenderedComment{Comment: *comment, BodyHTML: h.bodyRenderer(r, repo, comment.Body)(comment.Body, comment.ImportedAuthor)},
 		}))
 		return
 	}
@@ -274,7 +274,7 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 		}
 		h.render(w, h.withAvatars(r, comment.AuthorName), fragments.Conversation(view.PullConversation{
 			ConversationViewer: conversationViewer(r, repo, pull, h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)),
-			First:              view.RenderedComment{Comment: *comment, BodyHTML: h.bodyRenderer(r, repo, comment.Body)(comment.Body)},
+			First:              view.RenderedComment{Comment: *comment, BodyHTML: h.bodyRenderer(r, repo, comment.Body)(comment.Body, comment.ImportedAuthor)},
 		}))
 		return
 	}
@@ -393,7 +393,7 @@ func (h *Handler) renderPullConversation(w http.ResponseWriter, r *http.Request,
 	render := h.bodyRenderer(r, repo, commentBodies(comments)...)
 	rendered := make([]view.RenderedComment, len(comments))
 	for i, c := range comments {
-		rendered[i] = view.RenderedComment{Comment: c, BodyHTML: render(c.Body)}
+		rendered[i] = view.RenderedComment{Comment: c, BodyHTML: render(c.Body, c.ImportedAuthor)}
 	}
 	conversation := view.PullConversations(rendered, conversationViewer(r, repo, pull, h.Services.Repo.CanWrite(r.Context(), repo, viewerIDOf(r))))[0]
 	conversation.ConversationCardState = state
@@ -462,7 +462,7 @@ func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		h.render(w, h.withAvatars(r, comment.AuthorName), fragments.Comment(view.CommentFragData{
-			Comment: view.RenderedComment{Comment: *comment, BodyHTML: h.bodyRenderer(r, repo, comment.Body)(comment.Body)},
+			Comment: view.RenderedComment{Comment: *comment, BodyHTML: h.bodyRenderer(r, repo, comment.Body)(comment.Body, comment.ImportedAuthor)},
 		}))
 		return
 	}
@@ -593,7 +593,7 @@ func (h *Handler) IssueCommentsFragment(w http.ResponseWriter, r *http.Request) 
 	render := h.bodyRenderer(r, repo, commentBodies(comments)...)
 	renderedComments := make([]RenderedComment, len(comments))
 	for i, c := range comments {
-		renderedComments[i] = RenderedComment{Comment: c, BodyHTML: render(c.Body)}
+		renderedComments[i] = RenderedComment{Comment: c, BodyHTML: render(c.Body, c.ImportedAuthor)}
 	}
 	h.render(w, h.withAvatars(r, commentAuthors(renderedComments)...), fragments.Comments(view.CommentsFragData{Comments: renderedComments}))
 }

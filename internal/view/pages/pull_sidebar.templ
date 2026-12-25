@@ -358,7 +358,7 @@ templ reviewersSection(data view.PullDetailData) {
 								<span class="flex shrink-0">
 									@components.Avatar(row.Name, components.AvatarSizeSM, row.Name)
 								</span>
-								<a href={ templ.SafeURL("/" + row.Name) } class="hover:underline truncate">{ row.Name }</a>
+								@components.PersonLink(row.Name, "truncate")
 							}
 							<span class="ml-auto shrink-0">
 								if row.Team != nil && row.Team.Reviewed {

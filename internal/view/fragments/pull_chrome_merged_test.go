@@ -24,8 +24,8 @@ func renderChrome(t *testing.T, d PullChromeData) string {
 
 func TestPullChrome_MergedHeaderNamesTheMergerAndTheCommitsThatMerged(t *testing.T) {
 	out := renderChrome(t, PullChromeData{
-		Pull:           &model.PullRequest{Number: 4, Title: "T", State: model.PRStateMerged, BaseBranch: "main", HeadBranch: "feat", AuthorName: "niko"},
-		AuthorUsername: "niko", MergedBy: "ada", MergedCommits: 3, CommitsCount: 0,
+		Pull:     &model.PullRequest{Number: 4, Title: "T", State: model.PRStateMerged, BaseBranch: "main", HeadBranch: "feat", AuthorName: "niko"},
+		MergedBy: "ada", MergedCommits: 3, CommitsCount: 0,
 	})
 	for _, want := range []string{">@ada</a>", " merged ", "3 commits"} {
 		if !strings.Contains(out, want) {
@@ -39,15 +39,15 @@ func TestPullChrome_MergedHeaderNamesTheMergerAndTheCommitsThatMerged(t *testing
 
 func TestPullChrome_OpenAndOlderMergedPRsKeepTheirAuthorAndLiveCount(t *testing.T) {
 	open := renderChrome(t, PullChromeData{
-		Pull:           &model.PullRequest{Number: 4, State: model.PRStateOpen, BaseBranch: "main", HeadBranch: "feat"},
-		AuthorUsername: "niko", MergedBy: "ada", MergedCommits: 3, CommitsCount: 2,
+		Pull:     &model.PullRequest{Number: 4, State: model.PRStateOpen, BaseBranch: "main", HeadBranch: "feat", AuthorName: "niko"},
+		MergedBy: "ada", MergedCommits: 3, CommitsCount: 2,
 	})
 	if !strings.Contains(open, ">@niko</a>") || !strings.Contains(open, "2 commits") {
 		t.Errorf("an open PR is about its author and live commits: %s", open)
 	}
 	older := renderChrome(t, PullChromeData{
-		Pull:           &model.PullRequest{Number: 4, State: model.PRStateMerged, BaseBranch: "main", HeadBranch: "feat"},
-		AuthorUsername: "niko", CommitsCount: 1,
+		Pull:         &model.PullRequest{Number: 4, State: model.PRStateMerged, BaseBranch: "main", HeadBranch: "feat", AuthorName: "niko"},
+		CommitsCount: 1,
 	})
 	if !strings.Contains(older, ">@niko</a>") || !strings.Contains(older, "1 commit") {
 		t.Errorf("a merge with no recorded merger or count falls back to author and live count: %s", older)

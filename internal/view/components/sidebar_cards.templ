@@ -1,6 +1,10 @@
 package components
 
-import "strconv"
+import (
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+)
 
 // Every sidebar is built from these cards. mockups/sidebars.html holds the rules.
 const (
@@ -42,7 +46,7 @@ templ SidebarSection(headingID, title string) {
 type SidebarPersonItem struct{ Name, Href, Tooltip string }
 
 func SidebarAccount(name string) SidebarPersonItem {
-	p := SidebarPersonItem{Name: name, Href: "/" + name, Tooltip: name}
+	p := SidebarPersonItem{Name: name, Href: "/" + name, Tooltip: model.PersonName(name)}
 	if !hasProfile(name) {
 		p.Href = ""
 	}
@@ -110,7 +114,7 @@ templ sidebarNamedPerson(p SidebarPersonItem) {
 	if p.Href == "" {
 		<span title={ p.Tooltip } class="flex min-w-0 items-center gap-2 text-[13px]">
 			@Avatar(p.Name, AvatarSizeSM, "")
-			<span class="truncate">{ p.Name }</span>
+			<span class="truncate">{ model.PersonName(p.Name) }</span>
 		</span>
 	} else {
 		<a href={ templ.SafeURL(p.Href) } title={ p.Tooltip } class="flex min-w-0 max-w-fit items-center gap-2 rounded-sm text-[13px] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">

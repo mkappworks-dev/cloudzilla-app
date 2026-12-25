@@ -29,6 +29,9 @@ type PullReview struct {
 	DismissedAt     *time.Time `db:"dismissed_at"      json:"dismissed_at,omitempty"`
 	CreatedAt       time.Time  `db:"created_at"   json:"created_at"`
 	UpdatedAt       time.Time  `db:"updated_at"   json:"updated_at"`
+
+	// Where it was written, as login@host, also once claimed; empty in lists and for anything written here.
+	ImportedAuthor string `db:"-" json:"imported_author,omitempty"`
 }
 
 type ReviewedCommit struct {

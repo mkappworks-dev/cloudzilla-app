@@ -30,4 +30,7 @@ type IssueEvent struct {
 	PullNumber   int    `db:"-"              json:"pull_number,omitempty"`
 	SourceOwner  string `db:"-"              json:"source_owner,omitempty"`
 	SourceRepo   string `db:"-"              json:"source_repo,omitempty"`
+
+	// Where it was written, as login@host, also once claimed; empty in lists and for anything written here.
+	ImportedAuthor string `db:"-" json:"imported_author,omitempty"`
 }

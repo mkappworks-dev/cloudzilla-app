@@ -62,14 +62,6 @@ func (h *Handler) PagePullCommits(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	var authorUsername string
-	if author, err := h.Services.User.GetByID(r.Context(), pull.AuthorID); err == nil {
-		authorUsername = author.Username
-	} else {
-		slog.Warn("pull commits: author lookup failed; falling back to name",
-			"owner", owner, "repo", repoName, "pull_number", number, "author_id", pull.AuthorID, "error", err)
-	}
-
 	canManage := false
 	canWrite := false
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
@@ -88,7 +80,6 @@ func (h *Handler) PagePullCommits(w http.ResponseWriter, r *http.Request) {
 		OwnerName:        owner,
 		Repo:             repo,
 		Pull:             pull,
-		AuthorUsername:   authorUsername,
 		Commits:          commits,
 		CanWrite:         canWrite,
 		PullChromeCounts: chromeCounts,
@@ -146,14 +137,6 @@ func (h *Handler) PagePullChecks(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	var authorUsername string
-	if author, err := h.Services.User.GetByID(r.Context(), pull.AuthorID); err == nil {
-		authorUsername = author.Username
-	} else {
-		slog.Warn("pull checks: author lookup failed; falling back to name",
-			"owner", owner, "repo", repoName, "pull_number", number, "author_id", pull.AuthorID, "error", err)
-	}
-
 	canManage := false
 	canWrite := false
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
@@ -173,7 +156,6 @@ func (h *Handler) PagePullChecks(w http.ResponseWriter, r *http.Request) {
 		OwnerName:        owner,
 		Repo:             repo,
 		Pull:             pull,
-		AuthorUsername:   authorUsername,
 		Runs:             runs,
 		Rows:             rows,
 		States:           statusStates(statuses),
@@ -360,14 +342,6 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	}
 	placed := view.PlaceThreads(diff.Files, rendered)
 
-	var authorUsername string
-	if author, err := h.Services.User.GetByID(r.Context(), pull.AuthorID); err == nil {
-		authorUsername = author.Username
-	} else {
-		slog.Warn("pull files: author lookup failed; falling back to name",
-			"owner", owner, "repo", repoName, "pull_number", number, "author_id", pull.AuthorID, "error", err)
-	}
-
 	chromeCounts.Blockers = blockers
 	chromeCounts.Stack = stackChain(owner, repoName, st, pull, "/files")
 	chromeCounts.FilesCount = len(whole.Files)
@@ -377,7 +351,6 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		OwnerName:        owner,
 		Repo:             repo,
 		Pull:             pull,
-		AuthorUsername:   authorUsername,
 		Tree:             tree,
 		Diff:             diff,
 		Show:             show,

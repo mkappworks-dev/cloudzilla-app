@@ -11,7 +11,11 @@ type Release struct {
 	IsPrerelease bool       `db:"is_prerelease" json:"is_prerelease"`
 	IsDraft      bool       `db:"is_draft"      json:"is_draft"`
 	AuthorID     int64      `db:"author_id"     json:"author_id"`
+	AuthorName   string     `db:"author_name"   json:"author_name,omitempty"`
 	CreatedAt    time.Time  `db:"created_at"    json:"created_at"`
 	UpdatedAt    time.Time  `db:"updated_at"    json:"updated_at"`
 	PublishedAt  *time.Time `db:"published_at"  json:"published_at,omitempty"`
+
+	// Where it was written, as login@host, also once claimed; empty in lists and for anything written here.
+	ImportedAuthor string `db:"-" json:"imported_author,omitempty"`
 }

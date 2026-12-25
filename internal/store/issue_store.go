@@ -56,7 +56,7 @@ func (s *IssueStore) DeleteByID(ctx context.Context, id int64) error {
 func (s *IssueStore) List(ctx context.Context, repoID int64) ([]model.Issue, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT i.id, i.repo_id, i.number, i.author_id,
-		        COALESCE(u.username, '') AS author_name,
+		        `+authorName("i", "u")+` AS author_name,
 		        i.title, i.body, i.state, i.priority,
 		        i.milestone_id, i.visibility, i.created_at, i.updated_at, i.closed_at,
 		        i.is_pinned, i.is_locked, i.locked_at, COALESCE(i.close_reason, '')
@@ -93,11 +93,11 @@ func (s *IssueStore) GetByNumber(ctx context.Context, repoID int64, number int, 
 
 	q := fmt.Sprintf(`
 		SELECT i.id, i.repo_id, i.number, i.author_id,
-		       COALESCE(u.username, '') AS author_name,
+		       `+authorName("i", "u")+` AS author_name,
 		       i.title, i.body, i.state, i.priority,
 		       i.milestone_id, i.visibility,
 		       i.created_at, i.updated_at, i.closed_at,
-		       i.is_pinned, i.is_locked, i.locked_at, COALESCE(i.close_reason, '')
+		       i.is_pinned, i.is_locked, i.locked_at, COALESCE(i.close_reason, ''), `+importedAuthor("i")+`
 		FROM issues i
 		LEFT JOIN users u ON u.id = i.author_id
 		WHERE i.repo_id = $1 AND i.number = $2
@@ -113,7 +113,7 @@ func (s *IssueStore) GetByNumber(ctx context.Context, repoID int64, number int, 
 		&iss.Title, &iss.Body, &iss.State, &priority,
 		&milestoneID, &iss.Visibility,
 		&iss.CreatedAt, &iss.UpdatedAt, &closedAt,
-		&iss.IsPinned, &iss.IsLocked, &lockedAt, &iss.CloseReason,
+		&iss.IsPinned, &iss.IsLocked, &lockedAt, &iss.CloseReason, &iss.ImportedAuthor,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("issue get: %w", err)
@@ -141,11 +141,11 @@ func (s *IssueStore) GetByNumberUnfiltered(ctx context.Context, repoID int64, nu
 	var priority sql.NullString
 	err := s.db.QueryRowContext(ctx, `
 		SELECT i.id, i.repo_id, i.number, i.author_id,
-		       COALESCE(u.username, '') AS author_name,
+		       `+authorName("i", "u")+` AS author_name,
 		       i.title, i.body, i.state, i.priority,
 		       i.milestone_id, i.visibility,
 		       i.created_at, i.updated_at, i.closed_at,
-		       i.is_pinned, i.is_locked, i.locked_at, COALESCE(i.close_reason, '')
+		       i.is_pinned, i.is_locked, i.locked_at, COALESCE(i.close_reason, ''), `+importedAuthor("i")+`
 		FROM issues i
 		LEFT JOIN users u ON u.id = i.author_id
 		WHERE i.repo_id = $1 AND i.number = $2
@@ -156,7 +156,7 @@ func (s *IssueStore) GetByNumberUnfiltered(ctx context.Context, repoID int64, nu
 		&iss.Title, &iss.Body, &iss.State, &priority,
 		&milestoneID, &iss.Visibility,
 		&iss.CreatedAt, &iss.UpdatedAt, &closedAt,
-		&iss.IsPinned, &iss.IsLocked, &lockedAt, &iss.CloseReason,
+		&iss.IsPinned, &iss.IsLocked, &lockedAt, &iss.CloseReason, &iss.ImportedAuthor,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("issue get: %w", err)
@@ -195,7 +195,7 @@ func (s *IssueStore) ListByRepo(ctx context.Context, repoID int64, state *string
 
 	q := fmt.Sprintf(`
 		SELECT i.id, i.repo_id, i.number, i.author_id,
-		       COALESCE(u.username, '') AS author_name,
+		       `+authorName("i", "u")+` AS author_name,
 		       i.title, i.body, i.state, i.priority,
 		       i.milestone_id, i.visibility,
 		       i.created_at, i.updated_at, i.closed_at,
@@ -289,7 +289,7 @@ func (s *IssueStore) LinkedIssueIDs(ctx context.Context, pullID int64) ([]int64,
 func (s *IssueStore) ListLinkedToPull(ctx context.Context, pullID int64, visibleToUserID *int64) ([]model.Issue, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT i.id, i.repo_id, i.number, i.author_id,
-		       COALESCE(u.username, '') AS author_name,
+		       `+authorName("i", "u")+` AS author_name,
 		       i.title, i.body, i.state, i.priority,
 		       i.milestone_id, i.visibility,
 		       i.created_at, i.updated_at, i.closed_at,
@@ -342,7 +342,7 @@ func (s *IssueStore) ListLinkedToPull(ctx context.Context, pullID int64, visible
 func (s *IssueStore) GetByID(ctx context.Context, id int64) (*model.Issue, error) {
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT i.id, i.repo_id, i.number, i.author_id,
-		       COALESCE(u.username, '') AS author_name,
+		       `+authorName("i", "u")+` AS author_name,
 		       i.title, i.body, i.state, i.priority,
 		       i.milestone_id, i.visibility,
 		       i.created_at, i.updated_at, i.closed_at,
@@ -452,7 +452,7 @@ func (s *IssueStore) SetLocked(ctx context.Context, issueID int64, locked bool) 
 func (s *IssueStore) ListPinned(ctx context.Context, repoID int64, visibleToUserID *int64) ([]model.Issue, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT i.id, i.repo_id, i.number, i.author_id,
-		        COALESCE(u.username, '') AS author_name,
+		        `+authorName("i", "u")+` AS author_name,
 		        i.title, i.body, i.state, i.priority,
 		        i.milestone_id, i.visibility, i.created_at, i.updated_at, i.closed_at,
 		        i.is_pinned, i.is_locked, i.locked_at, COALESCE(i.close_reason, '')
@@ -635,12 +635,13 @@ func (s *IssueStore) AssignedAtForUser(ctx context.Context, userID int64) (map[i
 
 func (s *IssueStore) ListOpenAssignedToUser(ctx context.Context, userID int64) ([]IssueListItem, error) {
 	q := `
-		SELECT i.id, i.number, i.title, i.state, i.author_id,
+		SELECT i.id, i.number, i.title, i.state, i.author_id, ` + authorName("i", "u") + `,
 		       r.owner_name || '/' || r.name AS repo_full_name,
 		       i.updated_at
 		FROM issues i
 		JOIN issue_assignees a ON a.issue_id = i.id
 		JOIN repositories r    ON r.id = i.repo_id
+		LEFT JOIN users u      ON u.id = i.author_id
 		WHERE a.user_id = $1 AND i.state = 'open' AND r.deleted_at IS NULL
 		  AND ` + readableBy("r", "$1") + ` AND ` + issueVisibleTo("i", "$1") + `
 		ORDER BY i.updated_at DESC
@@ -654,7 +655,7 @@ func (s *IssueStore) ListOpenAssignedToUser(ctx context.Context, userID int64) (
 	var out []IssueListItem
 	for rows.Next() {
 		var it IssueListItem
-		if err := rows.Scan(&it.ID, &it.Number, &it.Title, &it.State, &it.AuthorID, &it.RepoFullName, &it.UpdatedAt); err != nil {
+		if err := rows.Scan(&it.ID, &it.Number, &it.Title, &it.State, &it.AuthorID, &it.AuthorName, &it.RepoFullName, &it.UpdatedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, it)
@@ -673,7 +674,7 @@ func (s *IssueStore) ListForUser(ctx context.Context, userID int64, mode, state 
 		cond = `i.author_id = $1`
 	}
 	q := `SELECT DISTINCT i.id, i.number, i.title, i.state, i.author_id,
-	             au.username AS author_name, i.priority, i.visibility,
+	             ` + authorName("i", "au") + ` AS author_name, i.priority, i.visibility,
 	             r.owner_name || '/' || r.name AS repo_full_name, i.updated_at, i.created_at, COALESCE(i.close_reason, ''),
 	             ` + issueMilestoneCols + `
 	      FROM issues i
@@ -699,7 +700,7 @@ func (s *IssueStore) ListByIDs(ctx context.Context, userID int64, ids []int64, s
 		args = append(args, id)
 	}
 	q := `SELECT DISTINCT i.id, i.number, i.title, i.state, i.author_id,
-	             au.username AS author_name, i.priority, i.visibility,
+	             ` + authorName("i", "au") + ` AS author_name, i.priority, i.visibility,
 	             r.owner_name || '/' || r.name AS repo_full_name, i.updated_at, i.created_at, COALESCE(i.close_reason, ''),
 	             ` + issueMilestoneCols + `
 	      FROM issues i

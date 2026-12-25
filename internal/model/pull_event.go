@@ -75,4 +75,7 @@ type PullEvent struct {
 	Type      string    `db:"event_type" json:"event_type"`
 	Detail    string    `db:"detail"     json:"detail"`
 	CreatedAt time.Time `db:"created_at" json:"created_at"`
+
+	// Where it was written, as login@host, also once claimed; empty in lists and for anything written here.
+	ImportedAuthor string `db:"-" json:"imported_author,omitempty"`
 }

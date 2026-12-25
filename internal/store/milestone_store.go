@@ -275,7 +275,7 @@ func (s *MilestoneStore) ListIssuesPaged(ctx context.Context, milestoneID int64,
 	offset := (page - 1) * pageSize
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT i.id, i.repo_id, i.number, i.author_id,
-		       COALESCE(u.username, '') AS author_name,
+		       `+authorName("i", "u")+` AS author_name,
 		       i.title, i.body, i.state, i.priority,
 		       i.milestone_id, i.visibility,
 		       i.created_at, i.updated_at, i.closed_at,
@@ -301,7 +301,7 @@ func (s *MilestoneStore) ListPullsPaged(ctx context.Context, milestoneID int64, 
 		stateClause = `pr.state IN ('closed', 'merged')`
 	}
 	rows, err := s.db.QueryContext(ctx, fmt.Sprintf(`
-		SELECT pr.id, pr.repo_id, pr.number, pr.author_id, COALESCE(u.username, '') AS author_name,
+		SELECT pr.id, pr.repo_id, pr.number, pr.author_id, `+authorName("pr", "u")+` AS author_name,
 		       pr.title, pr.body, pr.state, pr.head_branch, pr.base_branch,
 		       pr.created_at, pr.updated_at, pr.merged_at, pr.closed_at, pr.is_draft, pr.draft_at,
 		       pr.auto_merge_enabled, pr.auto_merge_strategy, pr.head_sha

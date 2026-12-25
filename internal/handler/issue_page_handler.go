@@ -204,10 +204,10 @@ func (h *Handler) PageIssueDetail(w http.ResponseWriter, r *http.Request) {
 	}
 	render := h.bodyRenderer(r, repo, append([]string{issue.Body}, commentBodies(rawComments)...)...)
 	// The body renders before the comments so it is first in line for the request's highlight budget.
-	bodyHTML := render(issue.Body)
+	bodyHTML := render(issue.Body, issue.ImportedAuthor)
 	rendered := make([]RenderedComment, len(rawComments))
 	for i, c := range rawComments {
-		rendered[i] = RenderedComment{Comment: c, BodyHTML: render(c.Body)}
+		rendered[i] = RenderedComment{Comment: c, BodyHTML: render(c.Body, c.ImportedAuthor)}
 	}
 
 	issueLabels, _ := h.Services.Label.GetForIssue(r.Context(), issue.ID)

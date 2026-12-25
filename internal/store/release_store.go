@@ -16,6 +16,9 @@ type ReleaseStore struct{ db *sql.DB }
 
 func NewReleaseStore(db *sql.DB) *ReleaseStore { return &ReleaseStore{db: db} }
 
+var releaseColumns = `id, repo_id, tag_name, name, body, is_prerelease, is_draft, author_id, created_at, updated_at, published_at,
+	(SELECT ` + authorName("releases", "u") + ` FROM users u WHERE u.id = releases.author_id), ` + importedAuthor("releases")
+
 func (s *ReleaseStore) Create(ctx context.Context, r *model.Release) error {
 	err := s.db.QueryRowContext(ctx,
 		`INSERT INTO releases (repo_id, tag_name, name, body, is_prerelease, is_draft, author_id, published_at)
@@ -35,7 +38,7 @@ func (s *ReleaseStore) Create(ctx context.Context, r *model.Release) error {
 
 func (s *ReleaseStore) ListByRepo(ctx context.Context, repoID int64, includeDrafts bool) ([]model.Release, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, repo_id, tag_name, name, body, is_prerelease, is_draft, author_id, created_at, updated_at, published_at
+		`SELECT `+releaseColumns+`
 		 FROM releases WHERE repo_id = $1 AND ($2 OR is_draft = FALSE) ORDER BY COALESCE(published_at, created_at) DESC, id DESC`,
 		repoID, includeDrafts,
 	)
@@ -59,10 +62,10 @@ func (s *ReleaseStore) GetByTag(ctx context.Context, repoID int64, tagName strin
 	r := &model.Release{}
 	var publishedAt sql.NullTime
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id, repo_id, tag_name, name, body, is_prerelease, is_draft, author_id, created_at, updated_at, published_at
+		`SELECT `+releaseColumns+`
 		 FROM releases WHERE repo_id = $1 AND tag_name = $2`,
 		repoID, tagName,
-	).Scan(&r.ID, &r.RepoID, &r.TagName, &r.Name, &r.Body, &r.IsPrerelease, &r.IsDraft, &r.AuthorID, &r.CreatedAt, &r.UpdatedAt, &publishedAt)
+	).Scan(&r.ID, &r.RepoID, &r.TagName, &r.Name, &r.Body, &r.IsPrerelease, &r.IsDraft, &r.AuthorID, &r.CreatedAt, &r.UpdatedAt, &publishedAt, &r.AuthorName, &r.ImportedAuthor)
 	if err != nil {
 		return nil, fmt.Errorf("release get by tag: %w", err)
 	}
@@ -76,10 +79,10 @@ func (s *ReleaseStore) GetByID(ctx context.Context, id, repoID int64) (*model.Re
 	r := &model.Release{}
 	var publishedAt sql.NullTime
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id, repo_id, tag_name, name, body, is_prerelease, is_draft, author_id, created_at, updated_at, published_at
+		`SELECT `+releaseColumns+`
 		 FROM releases WHERE id = $1 AND repo_id = $2`,
 		id, repoID,
-	).Scan(&r.ID, &r.RepoID, &r.TagName, &r.Name, &r.Body, &r.IsPrerelease, &r.IsDraft, &r.AuthorID, &r.CreatedAt, &r.UpdatedAt, &publishedAt)
+	).Scan(&r.ID, &r.RepoID, &r.TagName, &r.Name, &r.Body, &r.IsPrerelease, &r.IsDraft, &r.AuthorID, &r.CreatedAt, &r.UpdatedAt, &publishedAt, &r.AuthorName, &r.ImportedAuthor)
 	if err != nil {
 		return nil, fmt.Errorf("release get by id: %w", err)
 	}
@@ -93,11 +96,11 @@ func (s *ReleaseStore) GetLatest(ctx context.Context, repoID int64) (*model.Rele
 	r := &model.Release{}
 	var publishedAt sql.NullTime
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id, repo_id, tag_name, name, body, is_prerelease, is_draft, author_id, created_at, updated_at, published_at
+		`SELECT `+releaseColumns+`
 		 FROM releases WHERE repo_id = $1 AND is_draft = false AND is_prerelease = false
 		 ORDER BY published_at DESC, id DESC LIMIT 1`,
 		repoID,
-	).Scan(&r.ID, &r.RepoID, &r.TagName, &r.Name, &r.Body, &r.IsPrerelease, &r.IsDraft, &r.AuthorID, &r.CreatedAt, &r.UpdatedAt, &publishedAt)
+	).Scan(&r.ID, &r.RepoID, &r.TagName, &r.Name, &r.Body, &r.IsPrerelease, &r.IsDraft, &r.AuthorID, &r.CreatedAt, &r.UpdatedAt, &publishedAt, &r.AuthorName, &r.ImportedAuthor)
 	if err != nil {
 		return nil, fmt.Errorf("release get latest: %w", err)
 	}
@@ -136,7 +139,7 @@ func scanReleases(rows *sql.Rows) ([]model.Release, error) {
 	for rows.Next() {
 		var r model.Release
 		var publishedAt sql.NullTime
-		if err := rows.Scan(&r.ID, &r.RepoID, &r.TagName, &r.Name, &r.Body, &r.IsPrerelease, &r.IsDraft, &r.AuthorID, &r.CreatedAt, &r.UpdatedAt, &publishedAt); err != nil {
+		if err := rows.Scan(&r.ID, &r.RepoID, &r.TagName, &r.Name, &r.Body, &r.IsPrerelease, &r.IsDraft, &r.AuthorID, &r.CreatedAt, &r.UpdatedAt, &publishedAt, &r.AuthorName, &r.ImportedAuthor); err != nil {
 			return nil, err
 		}
 		if publishedAt.Valid {

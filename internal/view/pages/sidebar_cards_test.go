@@ -42,7 +42,7 @@ func TestSidebars_ButtonsByViewer(t *testing.T) {
 	release := func(write bool) templ.Component {
 		return pages.ReleaseDetail(view.ReleaseDetailData{
 			BasePage: viewerPage("daisy"), Owner: "acme", RepoName: "widgets", CanWrite: write,
-			Release: model.Release{ID: 7, TagName: "v1", IsDraft: true}, AuthorName: "daisy",
+			Release: model.Release{ID: 7, TagName: "v1", IsDraft: true, AuthorName: "daisy"},
 		})
 	}
 	pkg := func(del bool) templ.Component {

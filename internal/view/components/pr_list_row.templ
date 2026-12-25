@@ -1,6 +1,10 @@
 package components
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+)
 
 type PRListRowData struct {
 	OwnerName, RepoName string
@@ -33,7 +37,7 @@ templ PRListRow(d PRListRowData) {
 				<span class="font-mono">{ fmt.Sprintf("#%d", d.Number) }</span>
 				<span class="opacity-50" aria-hidden="true">·</span>
 				<span class="inline-grid place-items-center h-4 w-4 rounded-full bg-muted border border-border text-[8px] font-medium" aria-hidden="true">{ initials(d.Author) }</span>
-				<span>{ d.Author }</span>
+				<span>{ model.PersonName(d.Author) }</span>
 				<span class="opacity-50" aria-hidden="true">·</span>
 				<span>{ d.OpenedAt }</span>
 			</div>

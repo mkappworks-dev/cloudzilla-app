@@ -3,6 +3,7 @@ package fragments
 import (
 	"strconv"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
@@ -13,7 +14,7 @@ templ IssueDetail(data view.IssueDetailFragData) {
 		<div class="flex justify-between items-start mb-4">
 			<div>
 				<h1 class="text-3xl font-bold">{ data.Issue.Title }</h1>
-				<p class="text-muted-foreground text-sm mt-2">#{ strconv.Itoa(data.Issue.Number) } opened by { data.Issue.AuthorName } on { timefmt.Date(data.Issue.CreatedAt) }</p>
+				<p class="text-muted-foreground text-sm mt-2">#{ strconv.Itoa(data.Issue.Number) } opened by { model.PersonName(data.Issue.AuthorName) } on { timefmt.Date(data.Issue.CreatedAt) }</p>
 			</div>
 			@components.IssueStateBadge(string(data.Issue.State), data.Issue.CloseReason)
 		</div>

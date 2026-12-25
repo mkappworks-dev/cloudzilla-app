@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
@@ -76,7 +77,7 @@ templ conversationCard(d conversationCardData) {
 				}
 				<span class="ml-auto flex shrink-0 items-center gap-3 text-xs text-muted-foreground group-open/thread:not-has-[[data-stay]]:hidden max-sm:order-last max-sm:ml-0 max-sm:basis-full">
 					if d.Resolved {
-						<span data-stay>Resolved by { d.ResolvedBy }</span>
+						<span data-stay>Resolved by { model.PersonName(d.ResolvedBy) }</span>
 					}
 					if d.Replies > 0 {
 						<span class="group-open/thread:hidden inline-flex items-center gap-1">
@@ -101,7 +102,7 @@ templ conversationCard(d conversationCardData) {
 }
 
 templ cardExcerpt(c commentWords, attrs templ.Attributes) {
-	<span { attrs... } class="group-open/thread:hidden basis-full line-clamp-2 wrap-anywhere pl-[42px] pr-[max(0px,100%-90ch)] text-[13px] text-muted-foreground max-sm:pl-0"><span class="mr-1.5 font-medium text-foreground">{ c.Author }</span> { c.Text }</span>
+	<span { attrs... } class="group-open/thread:hidden basis-full line-clamp-2 wrap-anywhere pl-[42px] pr-[max(0px,100%-90ch)] text-[13px] text-muted-foreground max-sm:pl-0"><span class="mr-1.5 font-medium text-foreground">{ model.PersonName(c.Author) }</span> { c.Text }</span>
 }
 
 func seenAttrs(n int, last time.Time, url string) templ.Attributes {
@@ -274,9 +275,9 @@ func resolveVerb(resolved bool) string {
 
 func conversationLabel(c view.PullConversation) string {
 	if c.First.IsReviewSummary() {
-		return "Review summary by " + c.First.AuthorName
+		return "Review summary by " + model.PersonName(c.First.AuthorName)
 	}
-	return "Conversation started by " + c.First.AuthorName
+	return "Conversation started by " + model.PersonName(c.First.AuthorName)
 }
 
 templ conversationComment(c view.PullConversation, m view.RenderedComment, first bool, replyID string) {
@@ -286,7 +287,7 @@ templ conversationComment(c view.PullConversation, m view.RenderedComment, first
 			@components.Avatar(m.AuthorName, components.AvatarSizeSM, "")
 		</span>
 		<div class="min-w-0 flex-1">
-			@commentByline(m.AuthorName, m.CreatedAt, m.New)
+			@commentByline(m.AuthorName, m.ImportedAuthor, m.CreatedAt, m.New)
 			if m.DeletedAt != nil {
 				<p class="mt-0.5 text-[13px] italic text-muted-foreground">This comment was deleted.</p>
 			} else {
@@ -425,9 +426,9 @@ func deleteCommentAttrs(attrs templ.Attributes) templ.Attributes {
 	return out
 }
 
-templ commentByline(author string, at time.Time, isNew bool) {
+templ commentByline(author, imported string, at time.Time, isNew bool) {
 	<p class="flex flex-wrap items-center gap-x-2 text-xs">
-		<a href={ templ.SafeURL("/" + author) } class="font-semibold text-foreground hover:underline">{ author }</a>
+		@components.Author(author, imported, "font-semibold text-foreground")
 		<time class="text-muted-foreground" datetime={ timefmt.ISO(at) } title={ timefmt.DateTime(at) }>{ timefmt.Date(at) }</time>
 		if isNew {
 			<span data-new-pill class={ components.BadgeColorClass(components.BadgeNew), "inline-flex h-[18px] items-center rounded-full px-1.5 font-medium transition-opacity duration-500" }>New</span>

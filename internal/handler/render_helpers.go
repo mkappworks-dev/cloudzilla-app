@@ -13,15 +13,25 @@ import (
 
 // bodies is everything the caller will pass the renderer, so a page looks its #N numbers up once; the lookup is capped, so
 // the most important body goes first.
-func (h *Handler) bodyRenderer(r *http.Request, repo *model.Repository, bodies ...string) func(string) string {
+func (h *Handler) bodyRenderer(r *http.Request, repo *model.Repository, bodies ...string) bodyRender {
 	kinds, err := h.Services.Project.RefKinds(r.Context(), repo.ID, viewerOf(r), bodies...)
 	if err != nil {
 		slog.Warn("issue reference lookup failed; #N renders as plain text", "owner", repo.OwnerName, "repo", repo.Name, "error", err)
 	}
 	base := "/" + repo.OwnerName + "/" + repo.Name
-	return func(body string) string {
-		return h.renderMentionsHTML(r, markdown.RenderWithRefs(r.Context(), body, base, kinds))
+	return func(body, importedAuthor string) string {
+		return h.linkMentions(r, markdown.RenderWithRefs(r.Context(), body, base, kinds), importedAuthor)
 	}
+}
+
+type bodyRender func(body, importedAuthor string) string
+
+// linkMentions leaves imported text alone: its @alice is someone at the source, not the local alice.
+func (h *Handler) linkMentions(r *http.Request, html, importedAuthor string) string {
+	if importedAuthor != "" {
+		return html
+	}
+	return h.renderMentionsHTML(r, html)
 }
 
 func commentBodies(comments []model.Comment) []string {

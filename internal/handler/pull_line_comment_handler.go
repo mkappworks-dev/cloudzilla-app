@@ -718,11 +718,11 @@ func lineCommentBodies(comments []model.PullLineComment) []string {
 	return out
 }
 
-func (h *Handler) lineCommentViews(r *http.Request, renderBody func(string) string, owner, repoName, headBranch string, comments []model.PullLineComment) []RenderedLineComment {
+func (h *Handler) lineCommentViews(r *http.Request, renderBody bodyRender, owner, repoName, headBranch string, comments []model.PullLineComment) []RenderedLineComment {
 	files := map[string][]string{}
 	views := make([]RenderedLineComment, 0, len(comments))
 	for _, c := range comments {
-		v := RenderedLineComment{PullLineComment: c, BodyHTML: renderBody(service.WithoutSuggestion(c.Body))}
+		v := RenderedLineComment{PullLineComment: c, BodyHTML: renderBody(service.WithoutSuggestion(c.Body), c.ImportedAuthor)}
 		if c.IsSuggestion && c.AppliedAt == nil && c.DiffSide == "right" {
 			lines, read := files[c.Path]
 			if !read {

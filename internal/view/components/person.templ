@@ -1,0 +1,29 @@
+package components
+
+import "github.com/mkappworks-dev/cloudzilla-app/internal/model"
+
+// PersonLink has no link for someone without an account here: the local account of the same name is another person.
+templ PersonLink(name, class string) {
+	if hasProfile(name) {
+		<a href={ templ.SafeURL("/" + name) } class={ class, "hover:underline" }>{ name }</a>
+	} else {
+		<span class={ class }>{ model.PersonName(name) }</span>
+	}
+}
+
+// Author names who wrote something and, for something imported, where: imported is the row's ImportedAuthor.
+templ Author(name, imported, class string) {
+	if imported == "" {
+		@PersonLink(name, class)
+	} else if login, host, _ := model.SplitImportedName(imported); name == imported {
+		<span class={ class }>{ login }</span>
+		@importedTag("imported from " + host)
+	} else {
+		@PersonLink(name, class)
+		@importedTag("imported from " + host + " · " + login)
+	}
+}
+
+templ importedTag(text string) {
+	<span class="rounded-full border border-border px-1.5 text-xs font-normal text-muted-foreground wrap-anywhere">{ text }</span>
+}

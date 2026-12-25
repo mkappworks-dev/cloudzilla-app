@@ -104,7 +104,7 @@ func (s *PullStore) Create(ctx context.Context, pr *model.PullRequest) error {
 
 func (s *PullStore) List(ctx context.Context, repoID int64) ([]model.PullRequest, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, COALESCE(u.username, '') AS author_name,
+		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, `+authorName("pr", "u")+` AS author_name,
 		        pr.title, pr.body, pr.state, pr.head_branch, pr.base_branch,
 		        pr.created_at, pr.updated_at, pr.merged_at, pr.closed_at, pr.is_draft, pr.draft_at,
 		        pr.auto_merge_enabled, pr.auto_merge_strategy, pr.head_sha
@@ -120,6 +120,9 @@ func (s *PullStore) List(ctx context.Context, repoID int64) ([]model.PullRequest
 	return scanPullRows(rows)
 }
 
+var pullAuthor = `(SELECT ` + authorName("pull_requests", "u") + ` FROM users u WHERE u.id = pull_requests.author_id), ` +
+	importedAuthor("pull_requests")
+
 func (s *PullStore) GetByNumber(ctx context.Context, repoID int64, number int) (*model.PullRequest, error) {
 	pr := &model.PullRequest{}
 	var mergedAt, closedAt, draftAt sql.NullTime
@@ -134,7 +137,8 @@ func (s *PullStore) GetByNumber(ctx context.Context, repoID int64, number int) (
 		        auto_merge_enabled, auto_merge_strategy, head_sha, auto_merge_by,
 		        merged_base_sha, merged_head_sha, merged_commit_sha, head_repo_id,
 		        COALESCE((SELECT owner_name || '/' || name FROM repositories WHERE id = pull_requests.head_repo_id), head_repo_label),
-		        stack_id, COALESCE(stack_position, 0), stack_base_sha, needs_restack, restack_reason
+		        stack_id, COALESCE(stack_position, 0), stack_base_sha, needs_restack, restack_reason,
+		        `+pullAuthor+`
 		 FROM pull_requests WHERE repo_id = $1 AND number = $2`,
 		repoID, number,
 	).Scan(&pr.ID, &pr.RepoID, &pr.Number, &pr.AuthorID, &pr.Title, &pr.Body,
@@ -142,7 +146,7 @@ func (s *PullStore) GetByNumber(ctx context.Context, repoID int64, number int) (
 		&pr.CreatedAt, &pr.UpdatedAt, &mergedAt, &closedAt,
 		&pr.IsDraft, &draftAt, &pr.AutoMergeEnabled, &autoMergeStrategy, &headSHA, &autoMergeBy,
 		&mergedBaseSHA, &mergedHeadSHA, &mergedCommitSHA, &headRepo, &headRepoLabel,
-		&stackID, &pr.StackPosition, &pr.StackBaseSHA, &pr.NeedsRestack, &pr.RestackReason)
+		&stackID, &pr.StackPosition, &pr.StackBaseSHA, &pr.NeedsRestack, &pr.RestackReason, &pr.AuthorName, &pr.ImportedAuthor)
 	if err != nil {
 		return nil, fmt.Errorf("pr get: %w", err)
 	}
@@ -287,7 +291,7 @@ func (s *PullStore) SetAutoMerge(ctx context.Context, id int64, enabled bool, st
 
 func (s *PullStore) ListOpen(ctx context.Context, repoID int64) ([]model.PullRequest, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, COALESCE(u.username, '') AS author_name,
+		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, `+authorName("pr", "u")+` AS author_name,
 		        pr.title, pr.body, pr.state, pr.head_branch, pr.base_branch,
 		        pr.created_at, pr.updated_at, pr.merged_at, pr.closed_at, pr.is_draft, pr.draft_at,
 		        pr.auto_merge_enabled, pr.auto_merge_strategy, pr.head_sha
@@ -305,7 +309,7 @@ func (s *PullStore) ListOpen(ctx context.Context, repoID int64) ([]model.PullReq
 
 func (s *PullStore) ListOpenByHeadBranch(ctx context.Context, repoID int64, branch string) ([]model.PullRequest, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, COALESCE(u.username, '') AS author_name,
+		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, `+authorName("pr", "u")+` AS author_name,
 		        pr.title, pr.body, pr.state, pr.head_branch, pr.base_branch,
 		        pr.created_at, pr.updated_at, pr.merged_at, pr.closed_at, pr.is_draft, pr.draft_at,
 		        pr.auto_merge_enabled, pr.auto_merge_strategy, pr.head_sha
@@ -337,7 +341,8 @@ func (s *PullStore) GetByID(ctx context.Context, id int64) (*model.PullRequest, 
 		        auto_merge_enabled, auto_merge_strategy, head_sha, auto_merge_by,
 		        merged_base_sha, merged_head_sha, merged_commit_sha, head_repo_id,
 		        COALESCE((SELECT owner_name || '/' || name FROM repositories WHERE id = pull_requests.head_repo_id), head_repo_label),
-		        stack_id, COALESCE(stack_position, 0), stack_base_sha, needs_restack, restack_reason
+		        stack_id, COALESCE(stack_position, 0), stack_base_sha, needs_restack, restack_reason,
+		        `+pullAuthor+`
 		 FROM pull_requests WHERE id = $1`,
 		id,
 	).Scan(&pr.ID, &pr.RepoID, &pr.Number, &pr.AuthorID, &pr.Title, &pr.Body,
@@ -345,7 +350,7 @@ func (s *PullStore) GetByID(ctx context.Context, id int64) (*model.PullRequest, 
 		&pr.CreatedAt, &pr.UpdatedAt, &mergedAt, &closedAt,
 		&pr.IsDraft, &draftAt, &pr.AutoMergeEnabled, &autoMergeStrategy, &headSHA, &autoMergeBy,
 		&mergedBaseSHA, &mergedHeadSHA, &mergedCommitSHA, &headRepo, &headRepoLabel,
-		&stackID, &pr.StackPosition, &pr.StackBaseSHA, &pr.NeedsRestack, &pr.RestackReason)
+		&stackID, &pr.StackPosition, &pr.StackBaseSHA, &pr.NeedsRestack, &pr.RestackReason, &pr.AuthorName, &pr.ImportedAuthor)
 	if err != nil {
 		return nil, fmt.Errorf("pr get by id: %w", err)
 	}
@@ -570,7 +575,7 @@ func (s *PullStore) CountsForUser(ctx context.Context, userID int64) (map[string
 
 func (s *PullStore) ListLinkedToIssue(ctx context.Context, issueID int64, viewer *int64) ([]model.PullRequest, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, COALESCE(u.username, '') AS author_name,
+		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, `+authorName("pr", "u")+` AS author_name,
 		        pr.title, pr.body, pr.state, pr.head_branch, pr.base_branch,
 		        pr.created_at, pr.updated_at, pr.merged_at, pr.closed_at, pr.is_draft, pr.draft_at,
 		        pr.auto_merge_enabled, pr.auto_merge_strategy, pr.head_sha,
@@ -652,7 +657,7 @@ func (s *PullStore) ListForUser(ctx context.Context, userID int64, mode, state s
 	default:
 		cond = `p.author_id = $1`
 	}
-	q := `SELECT DISTINCT p.id, p.number, p.title, p.state, p.is_draft, p.author_id, COALESCE(u.username, ''),
+	q := `SELECT DISTINCT p.id, p.number, p.title, p.state, p.is_draft, p.author_id, ` + authorName("p", "u") + `,
 	             r.owner_name || '/' || r.name AS repo_full_name, p.updated_at, p.created_at, p.head_branch, p.base_branch,
 	             ` + crossRepoColumn("p") + `
 	      FROM pull_requests p
@@ -676,7 +681,7 @@ func (s *PullStore) ListByIDs(ctx context.Context, userID int64, ids []int64, st
 		placeholders[i] = fmt.Sprintf("$%d", i+3)
 		args = append(args, id)
 	}
-	q := `SELECT DISTINCT p.id, p.number, p.title, p.state, p.is_draft, p.author_id, COALESCE(u.username, ''),
+	q := `SELECT DISTINCT p.id, p.number, p.title, p.state, p.is_draft, p.author_id, ` + authorName("p", "u") + `,
 	             r.owner_name || '/' || r.name AS repo_full_name, p.updated_at, p.created_at, p.head_branch, p.base_branch,
 	             ` + crossRepoColumn("p") + `
 	      FROM pull_requests p
@@ -733,7 +738,7 @@ func (s *PullStore) GetManyByIDs(ctx context.Context, ids []int64) ([]model.Pull
 		args[i] = id
 	}
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, COALESCE(u.username, '') AS author_name,
+		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, `+authorName("pr", "u")+` AS author_name,
 		        pr.title, pr.body, pr.state, pr.head_branch, pr.base_branch,
 		        pr.created_at, pr.updated_at, pr.merged_at, pr.closed_at, pr.is_draft, pr.draft_at,
 		        pr.auto_merge_enabled, pr.auto_merge_strategy, pr.head_sha

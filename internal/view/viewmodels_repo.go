@@ -180,7 +180,6 @@ type RepoForkData struct {
 
 type ReleaseView struct {
 	model.Release
-	AuthorName     string
 	IsLatest       bool
 	DiffURL        string
 	BodyHTML       string
@@ -243,7 +242,6 @@ type ReleaseDetailData struct {
 	Release       model.Release
 	BodyHTML      string
 	CanWrite      bool
-	AuthorName    string
 	IsLatest      bool
 	CommitSHA     string
 	Assets        []model.ReleaseAsset

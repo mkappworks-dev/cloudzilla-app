@@ -119,7 +119,7 @@ templ threadComment(t view.ThreadConversation, i int) {
 			@components.Avatar(c.AuthorName, components.AvatarSizeSM, "")
 		</span>
 		<div class="min-w-0 flex-1">
-			@commentByline(c.AuthorName, c.CreatedAt, c.New)
+			@commentByline(c.AuthorName, c.ImportedAuthor, c.CreatedAt, c.New)
 			if t.Wrote(c.AuthorID) {
 				<form
 					x-show="editing"

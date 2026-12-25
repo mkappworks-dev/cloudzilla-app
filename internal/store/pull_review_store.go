@@ -26,16 +26,17 @@ func upsertReview(ctx context.Context, db queryRower, r *model.PullReview) error
 INSERT INTO pull_reviews (pull_id, repo_id, author_id, author_name, state, body, submitted_at, commit_sha, reviewed_sha, reviewed_at, reviewed_base_sha)
 VALUES ($1, $2, $3, $4, $5, $6, NOW(), $7, $7, NOW(), $8)
 ON CONFLICT (pull_id, author_id) WHERE author_id <> ghost_user_id() DO UPDATE
-  SET state = CASE WHEN $5 = 'commented' AND pull_reviews.state IN ('approved', 'changes_requested')
+  SET state = CASE WHEN $5 = 'commented' AND pull_reviews.imported_author_id IS NULL AND pull_reviews.state IN ('approved', 'changes_requested')
                    THEN pull_reviews.state ELSE $5 END,
-      body = CASE WHEN $5 = 'commented' AND pull_reviews.state IN ('approved', 'changes_requested')
+      body = CASE WHEN $5 = 'commented' AND pull_reviews.imported_author_id IS NULL AND pull_reviews.state IN ('approved', 'changes_requested')
                   THEN pull_reviews.body ELSE $6 END,
-      submitted_at = CASE WHEN $5 = 'commented' AND pull_reviews.state IN ('approved', 'changes_requested')
+      submitted_at = CASE WHEN $5 = 'commented' AND pull_reviews.imported_author_id IS NULL AND pull_reviews.state IN ('approved', 'changes_requested')
                           THEN pull_reviews.submitted_at ELSE NOW() END,
-      commit_sha = CASE WHEN $5 = 'commented' AND pull_reviews.state IN ('approved', 'changes_requested')
+      commit_sha = CASE WHEN $5 = 'commented' AND pull_reviews.imported_author_id IS NULL AND pull_reviews.state IN ('approved', 'changes_requested')
                         THEN pull_reviews.commit_sha ELSE $7 END,
       reviewed_sha = $7, reviewed_at = NOW(), reviewed_base_sha = $8,
       dismissed_by_name = '', dismissed_reason = '', dismissed_at = NULL,
+      imported_author_id = NULL, author_name = EXCLUDED.author_name,
       updated_at = NOW()
 RETURNING id, state, body, submitted_at, commit_sha, created_at, updated_at`
 	return db.QueryRowContext(ctx, q,
@@ -155,7 +156,7 @@ func scanPullReview(row interface{ Scan(...any) error }) (model.PullReview, erro
 	if err := row.Scan(
 		&r.ID, &r.PullID, &r.RepoID, &r.AuthorID, &r.AuthorName,
 		&r.State, &r.Body, &submittedAt,
-		&r.DismissedBy, &r.DismissedReason, &dismissedAt, &r.CommitSHA, &r.CreatedAt, &r.UpdatedAt,
+		&r.DismissedBy, &r.DismissedReason, &dismissedAt, &r.CommitSHA, &r.CreatedAt, &r.UpdatedAt, &r.ImportedAuthor,
 	); err != nil {
 		return r, err
 	}
@@ -169,9 +170,9 @@ func scanPullReview(row interface{ Scan(...any) error }) (model.PullReview, erro
 }
 
 func (s *PullReviewStore) ListByPull(ctx context.Context, pullID int64) ([]model.PullReview, error) {
-	const q = `
+	q := `
 SELECT id, pull_id, repo_id, author_id, author_name, state, body, submitted_at,
-       dismissed_by_name, dismissed_reason, dismissed_at, commit_sha, created_at, updated_at
+       dismissed_by_name, dismissed_reason, dismissed_at, commit_sha, created_at, updated_at, ` + importedAuthor("pull_reviews") + `
 FROM pull_reviews WHERE pull_id=$1 ORDER BY created_at ASC`
 	rows, err := s.db.QueryContext(ctx, q, pullID)
 	if err != nil {
@@ -201,7 +202,7 @@ func (s *PullReviewStore) ListByPullIDs(ctx context.Context, pullIDs []int64) (m
 	}
 	q := fmt.Sprintf(
 		`SELECT id, pull_id, repo_id, author_id, author_name, state, body, submitted_at,
-		        dismissed_by_name, dismissed_reason, dismissed_at, commit_sha, created_at, updated_at
+		        dismissed_by_name, dismissed_reason, dismissed_at, commit_sha, created_at, updated_at, `+importedAuthor("pull_reviews")+`
 		 FROM pull_reviews WHERE pull_id IN (%s) ORDER BY created_at ASC`,
 		strings.Join(placeholders, ","),
 	)
@@ -225,11 +226,12 @@ func (s *PullReviewStore) ListByPullIDs(ctx context.Context, pullIDs []int64) (m
 const NoCommit = "-"
 
 // Empty commitSHA counts approvals on any commit. The ghost's reviews count toward neither gate: a deleted
-// account's approval is no longer backed by anyone, and nobody can withdraw its request for changes.
+// account's approval is no longer backed by anyone, and nobody can withdraw its request for changes. Imported reviews don't
+// either, claimed or not: the source only says that the person gave them.
 func (s *PullReviewStore) CountApprovals(ctx context.Context, pullID int64, commitSHA string) (int, error) {
 	var count int
 	err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM pull_reviews WHERE pull_id=$1 AND state='approved' AND author_id <> ghost_user_id()
+		`SELECT COUNT(*) FROM pull_reviews WHERE pull_id=$1 AND state='approved' AND author_id <> ghost_user_id() AND imported_author_id IS NULL
 		   AND ($2 = '' OR commit_sha = $2)`,
 		pullID, commitSHA,
 	).Scan(&count)
@@ -239,7 +241,7 @@ func (s *PullReviewStore) CountApprovals(ctx context.Context, pullID int64, comm
 // The same rules as CountApprovals.
 func (s *PullReviewStore) ApproverIDs(ctx context.Context, pullID int64, commitSHA string) ([]int64, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT DISTINCT author_id FROM pull_reviews WHERE pull_id=$1 AND state='approved' AND author_id <> ghost_user_id()
+		`SELECT DISTINCT author_id FROM pull_reviews WHERE pull_id=$1 AND state='approved' AND author_id <> ghost_user_id() AND imported_author_id IS NULL
 		   AND ($2 = '' OR commit_sha = $2)`,
 		pullID, commitSHA,
 	)
@@ -261,7 +263,7 @@ func (s *PullReviewStore) ApproverIDs(ctx context.Context, pullID int64, commitS
 func (s *PullReviewStore) HasChangesRequested(ctx context.Context, pullID int64) (bool, error) {
 	var exists bool
 	err := s.db.QueryRowContext(ctx,
-		`SELECT EXISTS(SELECT 1 FROM pull_reviews WHERE pull_id=$1 AND state='changes_requested' AND author_id <> ghost_user_id())`,
+		`SELECT EXISTS(SELECT 1 FROM pull_reviews WHERE pull_id=$1 AND state='changes_requested' AND author_id <> ghost_user_id() AND imported_author_id IS NULL)`,
 		pullID,
 	).Scan(&exists)
 	return exists, err
@@ -339,7 +341,7 @@ func (s *PullReviewStore) RemoveReviewRequest(ctx context.Context, pullID, revie
 func (s *PullReviewStore) GetInPull(ctx context.Context, pullID, reviewID int64) (*model.PullReview, error) {
 	r, err := scanPullReview(s.db.QueryRowContext(ctx, `
 SELECT id, pull_id, repo_id, author_id, author_name, state, body, submitted_at,
-       dismissed_by_name, dismissed_reason, dismissed_at, commit_sha, created_at, updated_at
+       dismissed_by_name, dismissed_reason, dismissed_at, commit_sha, created_at, updated_at, `+importedAuthor("pull_reviews")+`
 FROM pull_reviews WHERE id = $1 AND pull_id = $2`, reviewID, pullID))
 	if err != nil {
 		return nil, err
