@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 
 Spec: [../spec.md](../spec.md) (Outside sources)
@@ -25,12 +25,12 @@ Spec: [../spec.md](../spec.md) (Outside sources)
 
 ## Acceptance criteria
 
-- [ ] With the default config no request leaves the server
-- [ ] A private address, a redirect, `http://`, credentials in the address and this Instance's own address are each
+- [x] With the default config no request leaves the server
+- [x] A private address, a redirect, `http://`, credentials in the address and this Instance's own address are each
   refused
-- [ ] `import.allow_local_networks: true` does not loosen it
-- [ ] A pack and an unpacked tree past the limit stop early, with the key named in the message
-- [ ] A commit that no branch or tag reaches is refused though the host serves it
-- [ ] Trees with `..`, `.git`, duplicate and empty names are refused
-- [ ] A second fetch of the same SHA makes no request, and two at once store one copy
-- [ ] Expiry deletes the row, then the object, and spares one in use
+- [x] `import.allow_local_networks: true` does not loosen it
+- [x] A pack and an unpacked tree past the limit stop early, with the key named in the message
+- [x] A commit that no branch or tag reaches is refused though the host serves it
+- [x] Trees with `..`, `.git`, duplicate and empty names are refused
+- [x] A second fetch of the same SHA makes no request, and two at once store one copy
+- [x] Expiry deletes the row, then the object, and spares one in use

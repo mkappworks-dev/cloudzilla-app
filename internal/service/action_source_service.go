@@ -1,10 +1,12 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
 	"strconv"
 
 	gogit "github.com/go-git/go-git/v5"
@@ -13,22 +15,46 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/object"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/storage"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
 type ActionSourceService struct {
 	runs    *store.WorkflowRunStore
+	copies  *store.CIActionSourceStore
 	repos   *store.RepoStore
 	users   *store.UserStore
 	repoSvc *RepoService
 	code    *CodeService
 	audit   *AuditService
+	backend storage.Backend
+	cfg     config.CIConfig
+	ownHost string
+	fetches chan struct{}
+	// Only a test changes these: a source is always https and never on a private network.
+	scheme     string
+	allowLocal bool
 }
 
-func NewActionSourceService(runs *store.WorkflowRunStore, repos *store.RepoStore, users *store.UserStore, repoSvc *RepoService, code *CodeService,
-	audit *AuditService) *ActionSourceService {
-	return &ActionSourceService{runs: runs, repos: repos, users: users, repoSvc: repoSvc, code: code, audit: audit}
+func NewActionSourceService(runs *store.WorkflowRunStore, copies *store.CIActionSourceStore, repos *store.RepoStore, users *store.UserStore, repoSvc *RepoService, code *CodeService,
+	audit *AuditService, cfg config.CIConfig, baseURL string) *ActionSourceService {
+	installImportTransport()
+	d := config.DefaultCI()
+	cfg.MaxActionBytes = cmp.Or(cfg.MaxActionBytes, d.MaxActionBytes)
+	cfg.ActionRetention = cmp.Or(cfg.ActionRetention, d.ActionRetention)
+	own := ""
+	if u, err := url.Parse(baseURL); err == nil {
+		own = u.Host
+	}
+	return &ActionSourceService{runs: runs, copies: copies, repos: repos, users: users, repoSvc: repoSvc, code: code, audit: audit, cfg: cfg,
+		ownHost: own, scheme: "https", fetches: make(chan struct{}, maxActionFetches)}
+}
+
+func (s *ActionSourceService) WithBackend(b storage.Backend) *ActionSourceService {
+	s.backend = b
+	return s
 }
 
 func (s *ActionSourceService) Shares(ctx context.Context, repoID int64) (bool, error) {
@@ -191,7 +217,7 @@ func sourceFile(repo *gogit.Repository, commit *object.Commit, p string) ([]byte
 	return readWorkflowBlob(blob)
 }
 
-func readSource(repo *gogit.Repository, commit *object.Commit, name string, u workflow.Uses, wantWorkflow bool) (string, []byte, error) {
+func sourceFiles(u workflow.Uses, wantWorkflow bool) []string {
 	files := []string{u.Path}
 	if !wantWorkflow {
 		dir := u.Path
@@ -200,6 +226,11 @@ func readSource(repo *gogit.Repository, commit *object.Commit, name string, u wo
 		}
 		files = []string{dir + "action.yml", dir + "action.yaml"}
 	}
+	return files
+}
+
+func readSource(repo *gogit.Repository, commit *object.Commit, name string, u workflow.Uses, wantWorkflow bool) (string, []byte, error) {
+	files := sourceFiles(u, wantWorkflow)
 	for _, f := range files {
 		content, err := sourceFile(repo, commit, f)
 		if errors.Is(err, errNoFile) {
@@ -216,15 +247,19 @@ type runSources struct {
 	ctx    context.Context
 	caller sourceCaller
 	repos  map[workflow.Origin]*model.Repository
+	// The CI files of the outside sources opened so far.
+	outside map[workflow.Origin]map[string][]byte
+	missing []workflow.Origin
 }
 
 func (s *ActionSourceService) resolver(ctx context.Context, c sourceCaller) *runSources {
-	return &runSources{svc: s, ctx: ctx, caller: c, repos: map[workflow.Origin]*model.Repository{}}
+	return &runSources{svc: s, ctx: ctx, caller: c, repos: map[workflow.Origin]*model.Repository{},
+		outside: map[workflow.Origin]map[string][]byte{}}
 }
 
 func (r *runSources) Resolve(u workflow.Uses, wantWorkflow bool) (*workflow.Source, error) {
 	if u.Origin.Host != "" {
-		return nil, errors.New("outside sources are not supported")
+		return r.resolveOutside(u, wantWorkflow)
 	}
 	src, sha := r.caller.commits, r.caller.sha
 	origin := u.Origin

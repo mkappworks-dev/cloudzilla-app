@@ -118,6 +118,7 @@ func (s *Services) WithStorage(b storage.Backend) *Services {
 	s.Package.WithBackend(b)
 	s.WorkflowLog.WithBackend(b)
 	s.CICache.WithBackend(b)
+	s.ActionSource.WithBackend(b)
 	s.Export.WithBackend(b)
 	s.Registry.WithBackend(b)
 	s.RegistryGC.WithBackend(b)
@@ -186,6 +187,9 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	ciCacheSvc := NewCICacheService(stores.CICache, stores.WorkflowRun, stores.Repo, stores.Pull, cfg.CI)
 	workflowLogSvc := NewWorkflowLogService(stores.WorkflowLog, cfg.CI).WithSecrets(ciSecretSvc).WithCaches(ciCacheSvc)
 	repoSvc.WithWorkflowLogs(workflowLogSvc)
+	auditSvc := NewAuditService(stores.AuditLog)
+	actionSourceSvc := NewActionSourceService(stores.WorkflowRun, stores.CIActionSource, stores.Repo, stores.User, repoSvc, code, auditSvc, cfg.CI, cfg.Server.BaseURL)
+	workflowLogSvc.WithActionSources(actionSourceSvc)
 	userSvc.WithWorkflowLogs(workflowLogSvc)
 	orgSvc.WithWorkflowLogs(workflowLogSvc)
 	workflowRunSvc := NewWorkflowRunService(stores.WorkflowRun, stores.Repo, stores.User, stores.Pull, repoSvc, code, cfg.CI, cfg.Server.BaseURL).WithSchedules(stores.WorkflowSchedule).WithSecrets(ciSecretSvc)
@@ -222,7 +226,6 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		webhookSvc.Dispatch(cur.ID, "repository", webhookSvc.RepositoryPayload(action, *cur, old))
 	})
 	eventSvc := NewEventService(stores.Event, stores.User, stores.Repo)
-	auditSvc := NewAuditService(stores.AuditLog)
 	ipGate := NewIPAllowlistGate(stores.IPAllowlist.EnabledCIDRs)
 	ssoSvc.WithAudit(auditSvc)
 	issueCloser := NewIssueCloser(stores.Issue, stores.IssueEvent, stores.Repo, repoSvc, webhookSvc, notifSvc, eventSvc)
@@ -232,7 +235,6 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	workflowRunSvc.WithEnvironments(ciEnvironmentSvc, func(repo model.Repository, run model.WorkflowRun, env model.CIEnvironment, users []int64) {
 		notifSvc.NotifyDeploymentReview(context.Background(), repo, run, env.Name, users)
 	})
-	actionSourceSvc := NewActionSourceService(stores.WorkflowRun, stores.Repo, stores.User, repoSvc, code, auditSvc)
 	branchProtectionSvc := NewBranchProtectionService(stores.BranchProtection, stores.PullReview, stores.CommitStatus).
 		WithRules(stores.Repo, stores.User, stores.Team, stores.PullReviewThread, code, instanceSigner, repoSvc, auditSvc)
 	tokenRevoker := NewTokenRevoker(stores.AccessToken, auditSvc, notifSvc)

@@ -79,6 +79,7 @@ type WorkflowLogService struct {
 	cfg     config.CIConfig
 	secrets SecretSource
 	caches  *CICacheService
+	actions *ActionSourceService
 	maskers sync.Map // job id -> maskEntry
 }
 
@@ -109,6 +110,11 @@ func (s *WorkflowLogService) WithBackend(b storage.Backend) *WorkflowLogService 
 
 func (s *WorkflowLogService) WithSecrets(src SecretSource) *WorkflowLogService {
 	s.secrets = src
+	return s
+}
+
+func (s *WorkflowLogService) WithActionSources(a *ActionSourceService) *WorkflowLogService {
+	s.actions = a
 	return s
 }
 
@@ -494,6 +500,12 @@ func (s *WorkflowLogService) Sweep(ctx context.Context, now time.Time) (int, err
 	}
 	if s.caches != nil {
 		n, err := s.caches.Sweep(ctx, now)
+		if total += n; err != nil {
+			return total, err
+		}
+	}
+	if s.actions != nil {
+		n, err := s.actions.Sweep(ctx, now)
 		return total + n, err
 	}
 	return total, nil
