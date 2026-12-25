@@ -88,7 +88,7 @@ func RegisterImportJobs(counts func() (queued, running int)) error {
 
 type importJobsCollector struct{ counts func() (queued, running int) }
 
-var importJobsDesc = prometheus.NewDesc("cloudzilla_import_jobs", "Repository imports in memory, by state.", []string{"state"}, nil)
+var importJobsDesc = prometheus.NewDesc("cloudzilla_import_jobs", "Repository imports held by this process, by state.", []string{"state"}, nil)
 
 func (c *importJobsCollector) Describe(ch chan<- *prometheus.Desc) { ch <- importJobsDesc }
 

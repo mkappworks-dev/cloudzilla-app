@@ -60,7 +60,7 @@ func (h *Handler) PageImportStatus(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	job, err := h.Services.Import.Get(claims.UserID, chi.URLParam(r, "id"))
+	job, err := h.Services.Import.Get(r.Context(), claims.UserID, chi.URLParam(r, "id"))
 	if err != nil {
 		h.NotFound(w, r)
 		return

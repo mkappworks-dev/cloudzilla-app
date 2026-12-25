@@ -87,7 +87,7 @@ func waitRouterImport(t *testing.T, svc *service.Services, userID int64, id stri
 	t.Helper()
 	deadline := time.Now().Add(15 * time.Second)
 	for {
-		job, err := svc.Import.Get(userID, id)
+		job, err := svc.Import.Get(t.Context(), userID, id)
 		if err != nil {
 			t.Fatalf("Get(%s): %v", id, err)
 		}

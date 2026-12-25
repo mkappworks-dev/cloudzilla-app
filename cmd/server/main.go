@@ -148,6 +148,8 @@ func main() {
 		concurrency.Go("ci_runner.lost_sweep", func() { services.CIRunner.Run(workerCtx) })
 	}
 
+	concurrency.Go("import.run", func() { services.Import.Run(workerCtx) })
+
 	concurrency.Go("secretscan.backfill", func() { services.SecretScan.RunBackfill(workerCtx) })
 
 	concurrency.Go("quota.backfill", func() { services.Quota.Backfill(workerCtx) })
@@ -236,6 +238,7 @@ func main() {
 	defer mirrorCancel()
 	services.Mirror.Shutdown(mirrorCtx)
 	services.PushMirror.Shutdown(mirrorCtx)
+	services.Import.Shutdown(mirrorCtx)
 
 	// Workers still running when the database closes would fail mid-write.
 	workersCtx, workersCancel := context.WithTimeout(context.Background(), 15*time.Second)

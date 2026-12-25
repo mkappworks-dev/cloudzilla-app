@@ -332,7 +332,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		ContributorStats:   contributorStatsSvc,
 		Attention:          attentionSvc,
 		Language:           languageSvc,
-		Import:             NewImportService(repoSvc, cfg.Git, cfg.Import).WithMirrors(mirrorSvc).WithSecretScans(secretScanSvc).WithLFS(lfsSvc),
+		Import:             NewImportService(repoSvc, stores.Import, cfg.Git, cfg.Import).WithSecrets(secrets).WithMirrors(mirrorSvc).WithSecretScans(secretScanSvc).WithLFS(lfsSvc),
 		IssueCloser:        issueCloser,
 		Health:             NewHealthService(stores.Health, cfg.Git.ReposRoot),
 		Avatar:             avatarSvc,

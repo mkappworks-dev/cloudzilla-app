@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md) (The job, The token)
@@ -22,10 +22,10 @@ Spec: [../spec.md](../spec.md) (The job, The token)
 
 ## Acceptance criteria
 
-- [ ] Existing import and mirror tests pass with jobs in the database
-- [ ] A server stopped during the clone starts it again and publishes one repository
-- [ ] Two workers never run the same job
-- [ ] The token column is `NULL` after `done`, `failed`, `paused` and `cancelled`, and the token is in no log
-- [ ] Without `security.secret_key` a restart pauses the job
-- [ ] Cancelling a running clone creates no repository and removes its directory
-- [ ] A mirror's stored token is untouched by the job's clean-up
+- [x] Existing import and mirror tests pass with jobs in the database
+- [x] A server stopped during the clone starts it again and publishes one repository
+- [x] Two workers never run the same job
+- [x] The token column is `NULL` after `done`, `failed`, `paused` and `cancelled`, and the token is in no log
+- [x] Without `security.secret_key` a restart pauses the job
+- [x] Cancelling a running clone creates no repository and removes its directory
+- [x] A mirror's stored token is untouched by the job's clean-up

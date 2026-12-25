@@ -115,7 +115,7 @@ func (h *Handler) GetImportJob(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
-	job, err := h.Services.Import.Get(claims.UserID, chi.URLParam(r, "id"))
+	job, err := h.Services.Import.Get(r.Context(), claims.UserID, chi.URLParam(r, "id"))
 	if err != nil {
 		writeError(w, http.StatusNotFound, "import not found")
 		return
