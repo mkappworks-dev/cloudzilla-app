@@ -16,6 +16,8 @@ import (
 	"sync"
 	"time"
 
+	gitconfig "github.com/go-git/go-git/v5/config"
+	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/transport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
@@ -581,9 +583,18 @@ func (s *ImportService) cloneAndPublish(ctx context.Context, dir string, run *im
 	if err := os.MkdirAll(filepath.Dir(dir), 0o755); err != nil {
 		return fmt.Errorf("create import temp dir: %w", err)
 	}
-	branch, err := cloneImport(ctx, dir, job.SourceURL, importAuth(job.AuthUsername, run.token.reveal()), run.progress)
+	var more []gitconfig.RefSpec
+	if job.Pulls {
+		more = append(more, pullRefSpec(job.Provider))
+	}
+	branch, err := cloneImport(ctx, dir, job.SourceURL, importAuth(job.AuthUsername, run.token.reveal()), run.progress, more...)
 	if err != nil {
 		return err
+	}
+	if job.Pulls {
+		if err := dropPullHeads(dir, job.NumberFloor); err != nil {
+			return fmt.Errorf("drop pull heads: %w", err)
+		}
 	}
 	mirror, err := s.mirrorSpec(job, run.token)
 	if err != nil {
@@ -652,13 +663,13 @@ func (s *ImportService) WithLFS(lfs *LFSService) *ImportService {
 }
 
 // fetchLFS never fails the import: the Git history is already in place. It returns a warning instead.
-func (s *ImportService) fetchLFS(ctx context.Context, job model.Import, repo *model.Repository, auth transport.AuthMethod) string {
+func (s *ImportService) fetchLFS(ctx context.Context, job model.Import, repo *model.Repository, auth transport.AuthMethod, heads ...plumbing.Hash) string {
 	if s.lfs == nil {
 		return ""
 	}
 	gitDir, err := RepoDir(s.root, repo.OwnerName, repo.Name+".git")
 	if err == nil {
-		err = s.lfs.FetchFromSource(ctx, repo, gitDir, job.SourceURL, auth)
+		err = s.lfs.FetchFromSource(ctx, repo, gitDir, job.SourceURL, auth, heads...)
 	}
 	if err == nil {
 		return ""

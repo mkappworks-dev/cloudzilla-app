@@ -45,8 +45,6 @@ func (g *githubSource) page(cursor, suffix string, query url.Values) string {
 	return g.endpoint(g.path(suffix), query)
 }
 
-func (g *githubSource) pullRefSpec() string { return "+refs/pull/*/head:refs/pull/*/head" }
-
 func (g *githubSource) check(ctx context.Context, _ model.Import) (sourceInfo, error) {
 	var repo struct {
 		Private bool `json:"private"`

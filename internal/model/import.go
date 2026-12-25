@@ -26,6 +26,7 @@ const (
 	ImportStageLabels     ImportStage = "labels"
 	ImportStageMilestones ImportStage = "milestones"
 	ImportStageIssues     ImportStage = "issues"
+	ImportStagePulls      ImportStage = "pulls"
 	ImportStageComments   ImportStage = "comments"
 )
 

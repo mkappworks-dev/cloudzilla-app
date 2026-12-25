@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	gitconfig "github.com/go-git/go-git/v5/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
@@ -34,6 +35,14 @@ func (s *ImportService) checkMetadataRequest(job *model.Import, req ImportReques
 	}
 	job.Provider, job.AuthUsername = provider, importTokenUser(provider)
 	return nil
+}
+
+// pullRefSpec maps the heads of pull requests as the provider keeps them to where this server does.
+func pullRefSpec(provider string) gitconfig.RefSpec {
+	if provider == model.ImportProviderGitLab {
+		return "+refs/merge-requests/*/head:refs/pull/*/head"
+	}
+	return "+refs/pull/*/head:refs/pull/*/head"
 }
 
 func (s *ImportService) refuseInsecureToken(src, token string) error {

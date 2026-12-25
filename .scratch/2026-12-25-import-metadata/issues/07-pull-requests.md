@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 05
 
 Spec: [../spec.md](../spec.md) (Pull requests)
@@ -19,9 +19,9 @@ Spec: [../spec.md](../spec.md) (Pull requests)
 
 ## Acceptance criteria
 
-- [ ] Open, from a fork, closed with a deleted branch, merged, squashed: each shows its Files and Commits tabs
-- [ ] An open pull request from a fork can be merged and starts no Run
-- [ ] A closed one without its branch refuses to reopen with a clear message
-- [ ] A push to an open pull request's branch updates it as usual
-- [ ] Closing keywords in imported text link and close nothing
-- [ ] The extra refs count toward `git.max_pack_bytes`
+- [x] Open, from a fork, closed with a deleted branch, merged, squashed: each shows its Files and Commits tabs
+- [x] An open pull request from a fork can be merged and starts no Run
+- [x] A closed one without its branch refuses to reopen with a clear message
+- [x] A push to an open pull request's branch updates it as usual
+- [x] Closing keywords in imported text link and close nothing
+- [x] The extra refs count toward `git.max_pack_bytes`

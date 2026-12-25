@@ -16,6 +16,7 @@ const (
 	ImportFile      ImportKind = "file"
 	ImportImage     ImportKind = "image"
 	ImportWikiPage  ImportKind = "wiki"
+	ImportLFS       ImportKind = "lfs"
 	// Marks an issue or pull request whose comments and reviews have all been read. Not a record of its own.
 	ImportTalk ImportKind = "talk"
 )

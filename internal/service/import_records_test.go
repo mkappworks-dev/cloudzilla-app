@@ -103,7 +103,6 @@ func gitlabThings(t *testing.T) *testutil.FakeSource {
 		}),
 		issue(5, obj{"confidential": true}),
 	})
-	src.Set(glRepo+"/merge_requests", []obj{{"iid": 41, "title": "Later", "created_at": day(9)}})
 	note := func(id int, body string, extra obj) obj {
 		return merged(obj{"id": id, "body": body, "author": glUser(2, "octo-bob"), "created_at": day(4), "updated_at": day(4)}, extra)
 	}
@@ -243,7 +242,7 @@ func TestImport_WhatTheTokenMayNotReadIsAProblem(t *testing.T) {
 func importedState(t *testing.T, f *importFixture, repo int64) []string {
 	t.Helper()
 	var out []string
-	for _, q := range []string{issueRows, commentRows, eventRows, milestoneRows, itemRows} {
+	for _, q := range []string{issueRows, pullRows, commentRows, eventRows, milestoneRows, itemRows} {
 		out = append(out, rows(t, f.db, q, repo)...)
 	}
 	return out
@@ -328,6 +327,7 @@ func (f *importFixture) stopWhenIdle(t *testing.T) {
 // Everything an import may write to. A row anywhere else is a side effect.
 var importTables = []string{
 	"imports", "import_items", "imported_authors", "repositories", "repo_secret_scans", "labels", "milestones", "issues", "issue_labels", "issue_events", "comments",
+	"pull_requests", "pull_labels", "pull_events",
 }
 
 func TestImport_HasNoSideEffects(t *testing.T) {

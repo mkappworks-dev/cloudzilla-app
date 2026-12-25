@@ -81,6 +81,10 @@ func (s *ImportItemStore) NextNumbers(ctx context.Context, repoID int64, kind mo
 	if err != nil {
 		return nil, fmt.Errorf("import numbers: %w", err)
 	}
+	return scanNumbers(rows)
+}
+
+func scanNumbers(rows *sql.Rows) ([]int, error) {
 	defer rows.Close()
 	var out []int
 	for rows.Next() {
@@ -231,6 +235,57 @@ func (s *ImportItemStore) AddIssue(ctx context.Context, repoID int64, it model.I
 			id, closer.userID, closer.name, closer.rowID, model.IssueEventClosed, reason, i.ClosedAt)
 		return id, err
 	})
+}
+
+// AddPull takes the head from the repository's own branch when p.HeadRepoID is set, and from refs/pull/<number>/head
+// when it is nil and p.HeadRepo names where the head was. commits is how many a merged one brought, "" if unknown.
+func (s *ImportItemStore) AddPull(ctx context.Context, repoID int64, it model.ImportItem, p model.PullRequest, t ImportedThing, commits string) error {
+	return s.add(ctx, repoID, it, func(tx *sql.Tx) (int64, error) {
+		author, err := importPerson(ctx, tx, repoID, t.Author)
+		if err != nil {
+			return 0, err
+		}
+		id, err := scanID(tx.QueryRowContext(ctx,
+			`INSERT INTO pull_requests (repo_id, milestone_id, number, author_id, imported_author_id, title, body, state, head_branch,
+			                            base_branch, created_at, updated_at, merged_at, closed_at, is_draft, draft_at, head_sha, head_repo_id,
+			                            head_repo_label, merged_base_sha, merged_head_sha, merged_commit_sha)
+			 VALUES ($1, `+importMilestoneID+`, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, NULLIF($17, ''), $18, $19,
+			         CASE WHEN $8 = 'merged' THEN $20 END, CASE WHEN $8 = 'merged' THEN $21 END, NULLIF($22, '')) RETURNING id`,
+			repoID, t.Milestone, p.Number, author.userID, author.rowID, p.Title, p.Body, string(p.State), p.HeadBranch,
+			p.BaseBranch, p.CreatedAt, p.UpdatedAt, p.MergedAt, p.ClosedAt, p.IsDraft, p.DraftAt, p.HeadSHA, p.HeadRepoID,
+			p.HeadRepo, p.MergedBaseSHA, p.MergedHeadSHA, p.MergedCommitSHA))
+		if err != nil {
+			return 0, err
+		}
+		if err := addImportedLabels(ctx, tx, "pull", repoID, id, t.Labels); err != nil {
+			return 0, err
+		}
+		event, at := model.PullEventClosed, p.ClosedAt
+		switch p.State {
+		case model.PRStateOpen:
+			return id, nil
+		case model.PRStateMerged:
+			event, at = model.PullEventMerged, p.MergedAt
+		}
+		closer, err := importPerson(ctx, tx, repoID, t.ClosedBy)
+		if err != nil {
+			return 0, err
+		}
+		_, err = tx.ExecContext(ctx,
+			`INSERT INTO pull_events (pull_id, actor_id, actor_name, imported_author_id, event_type, detail, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+			id, closer.userID, closer.name, closer.rowID, event, commits, at)
+		return id, err
+	})
+}
+
+// OpenPullsWithoutBranch lists the imported open pull requests whose head is only in refs/pull/<number>/head.
+func (s *ImportItemStore) OpenPullsWithoutBranch(ctx context.Context, repoID int64) ([]int, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT number FROM pull_requests WHERE repo_id = $1 AND state = 'open' AND head_repo_id IS NULL AND imported_author_id IS NOT NULL`, repoID)
+	if err != nil {
+		return nil, fmt.Errorf("import open pulls: %w", err)
+	}
+	return scanNumbers(rows)
 }
 
 func addImportedLabels(ctx context.Context, tx *sql.Tx, thing string, repoID, id int64, names []string) error {

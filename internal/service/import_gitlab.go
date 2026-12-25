@@ -44,8 +44,6 @@ func (g *gitlabSource) page(cursor, suffix string, query url.Values) string {
 	return g.endpoint(g.path(suffix), query)
 }
 
-func (g *gitlabSource) pullRefSpec() string { return "+refs/merge-requests/*/head:refs/pull/*/head" }
-
 func (g *gitlabSource) check(ctx context.Context, job model.Import) (sourceInfo, error) {
 	var project struct {
 		Visibility string `json:"visibility"`

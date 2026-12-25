@@ -74,6 +74,7 @@ var importStages = []importStage{
 	{model.ImportStageLabels, wantsThings, (*recordImporter).labels},
 	{model.ImportStageMilestones, wantsThings, (*recordImporter).milestones},
 	{model.ImportStageIssues, func(j model.Import) bool { return j.Issues }, (*recordImporter).issues},
+	{model.ImportStagePulls, func(j model.Import) bool { return j.Pulls }, (*recordImporter).pulls},
 	{model.ImportStageComments, wantsThings, (*recordImporter).comments},
 }
 

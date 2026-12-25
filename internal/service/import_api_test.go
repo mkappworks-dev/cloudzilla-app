@@ -323,7 +323,7 @@ func newImportFixtureOn(t *testing.T, db *sql.DB, cfg config.ImportConfig) *impo
 	if err := db.QueryRow(`SELECT username FROM users WHERE id = $1`, uid).Scan(&f.user); err != nil {
 		t.Fatal(err)
 	}
-	f.repos = NewRepoService(store.NewRepoStore(db), store.NewUserStore(db), store.NewOrgStore(db), nil, nil, f.git)
+	f.repos = NewRepoService(store.NewRepoStore(db), store.NewUserStore(db), store.NewOrgStore(db), nil, NewCodeService(f.git), f.git)
 	f.boot(t)
 	return f
 }
@@ -375,7 +375,9 @@ func fakeProject(t *testing.T, provider string, private bool) *testutil.FakeSour
 	if provider == model.ImportProviderGitHub {
 		src.Set("/api/v3/repos/octo/rocket", map[string]any{"private": private})
 		src.Set("/api/v3/repos/octo/rocket/issues", []any{map[string]any{"number": 3}, map[string]any{"number": 41}})
-		src.Set("/api/v3/repos/octo/rocket/pulls", []any{map[string]any{"number": 7}})
+		src.Set("/api/v3/repos/octo/rocket/pulls", []any{map[string]any{
+			"number": 7, "title": "Change", "created_at": day(7), "updated_at": day(7), "head": map[string]any{"ref": "develop"}, "base": map[string]any{"ref": "main"},
+		}})
 		src.Set("/api/v3/user", map[string]any{"id": 77, "login": "octo-alice"})
 	} else {
 		visibility := "public"
@@ -384,7 +386,9 @@ func fakeProject(t *testing.T, provider string, private bool) *testutil.FakeSour
 		}
 		src.Set("/api/v4/projects/octo%2Frocket", map[string]any{"visibility": visibility})
 		src.Set("/api/v4/projects/octo%2Frocket/issues", []any{map[string]any{"iid": 3}, map[string]any{"iid": 5}})
-		src.Set("/api/v4/projects/octo%2Frocket/merge_requests", []any{map[string]any{"iid": 41}})
+		src.Set("/api/v4/projects/octo%2Frocket/merge_requests", []any{map[string]any{
+			"iid": 41, "title": "Change", "created_at": day(9), "updated_at": day(9), "source_branch": "develop", "target_branch": "main",
+		}})
 		src.Set("/api/v4/user", map[string]any{"id": 77, "username": "octo-alice"})
 	}
 	return src

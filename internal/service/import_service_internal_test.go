@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	gitconfig "github.com/go-git/go-git/v5/config"
 	"github.com/go-git/go-git/v5/plumbing/transport"
 )
 
@@ -46,7 +47,7 @@ func TestImportService_PanicFailsTheJob(t *testing.T) {
 
 	orig := cloneImport
 	t.Cleanup(func() { cloneImport = orig })
-	cloneImport = func(_ context.Context, dir, _ string, _ transport.AuthMethod, _ io.Writer) (string, error) {
+	cloneImport = func(_ context.Context, dir, _ string, _ transport.AuthMethod, _ io.Writer, _ ...gitconfig.RefSpec) (string, error) {
 		if err := os.MkdirAll(filepath.Join(dir, "objects"), 0o755); err != nil {
 			t.Errorf("seed clone dir: %v", err)
 		}
