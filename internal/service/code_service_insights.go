@@ -13,6 +13,8 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/storer"
+	"github.com/go-git/go-git/v5/utils/diff"
+	"github.com/sergi/go-diff/diffmatchpatch"
 )
 
 type ContributorStat struct {
@@ -51,6 +53,7 @@ const (
 	lineCountMaxWalk   = 50_000
 	lineCountSlots     = 2
 	lineCountMaxBlob   = 1 << 20
+	lineDiffTimeout    = 500 * time.Millisecond
 	maxCoAuthors       = 100
 	maxHistoryPeople   = 50_000
 	historyWalkSlots   = 4
@@ -277,19 +280,54 @@ func countLines(ctx context.Context, repo *gogit.Repository, c *object.Commit) (
 		if size, err := changedBlobBytes(repo, object.Changes{change}, lineCountMaxBlob); err != nil || size > lineCountMaxBlob {
 			continue
 		}
-		patch, err := change.PatchContext(ctx)
+		deadline, ok := ctx.Deadline()
+		left := time.Until(deadline)
+		if !ok {
+			left = lineDiffTimeout
+		}
+		if ctx.Err() != nil || left <= 0 {
+			return n
+		}
+		file, err := changedLines(change, min(left, lineDiffTimeout))
 		if err != nil {
-			if ctx.Err() != nil {
-				return n
-			}
 			continue
 		}
-		for _, f := range patch.Stats() {
-			n.additions += f.Addition
-			n.deletions += f.Deletion
-		}
+		n.additions += file.additions
+		n.deletions += file.deletions
 	}
 	return n
+}
+
+func changedLines(change *object.Change, timeout time.Duration) (n lineCount, err error) {
+	from, to, err := change.Files()
+	if err != nil {
+		return n, err
+	}
+	var text [2]string
+	for i, f := range []*object.File{from, to} {
+		if f == nil {
+			continue
+		}
+		if binary, err := f.IsBinary(); err != nil || binary {
+			return n, err
+		}
+		if text[i], err = f.Contents(); err != nil {
+			return n, err
+		}
+	}
+	for _, d := range diff.DoWithTimeout(text[0], text[1], timeout) {
+		lines := strings.Count(d.Text, "\n")
+		if d.Text != "" && !strings.HasSuffix(d.Text, "\n") {
+			lines++
+		}
+		switch d.Type {
+		case diffmatchpatch.DiffInsert:
+			n.additions += lines
+		case diffmatchpatch.DiffDelete:
+			n.deletions += lines
+		}
+	}
+	return n, nil
 }
 
 func (s *CodeService) CommitCount(ctx context.Context, owner, repoName, ref string) (int, error) {
