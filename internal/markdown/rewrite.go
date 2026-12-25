@@ -2,6 +2,7 @@ package markdown
 
 import (
 	"cmp"
+	"html"
 	"regexp"
 	"slices"
 	"strconv"
@@ -172,20 +173,35 @@ func htmlImages(source []byte, in text.Index, r Rewrites) []edit {
 	if r.Image == nil {
 		return nil
 	}
-	start, html := in.Start, string(source[in.Start:in.Stop])
+	start, tags := in.Start, string(source[in.Start:in.Stop])
 	var out []edit
-	for _, at := range imgTagRe.FindAllStringIndex(html, -1) {
-		var src, alt string
-		for _, m := range imgAttrRe.FindAllStringSubmatch(html[at[0]:at[1]], -1) {
-			if strings.EqualFold(m[1], "src") {
-				src = m[2] + m[3]
-			} else {
-				alt = m[2] + m[3]
-			}
-		}
+	for _, at := range imgTagRe.FindAllStringIndex(tags, -1) {
+		src, alt := imgAttrs(tags[at[0]:at[1]])
 		if to, ok := r.Image(src, true); ok {
 			alt = strings.NewReplacer("[", "", "]", "", "\\", "", "\n", " ").Replace(alt)
 			out = append(out, edit{start + at[0], start + at[1], "![" + alt + "](" + to + ")"})
+		}
+	}
+	return out
+}
+
+func imgAttrs(tag string) (src, alt string) {
+	for _, m := range imgAttrRe.FindAllStringSubmatch(tag, -1) {
+		if value := html.UnescapeString(m[2] + m[3]); strings.EqualFold(m[1], "src") {
+			src = value
+		} else {
+			alt = value
+		}
+	}
+	return src, alt
+}
+
+// ImageSources lists the addresses of the <img> tags in rendered HTML.
+func ImageSources(rendered string) []string {
+	var out []string
+	for _, tag := range imgTagRe.FindAllString(rendered, -1) {
+		if src, _ := imgAttrs(tag); src != "" {
+			out = append(out, src)
 		}
 	}
 	return out

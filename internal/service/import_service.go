@@ -122,6 +122,7 @@ type ImportService struct {
 	repo         *RepoService
 	imports      *store.ImportStore
 	items        *store.ImportItemStore
+	attachments  *AttachmentService
 	secrets      *secretbox.Box
 	root         string
 	maxPackBytes int64
@@ -166,8 +167,8 @@ func (s *ImportService) WithSecretScans(q secretScanQueue) *ImportService {
 	return s
 }
 
-func (s *ImportService) WithRecords(items *store.ImportItemStore) *ImportService {
-	s.items = items
+func (s *ImportService) WithRecords(items *store.ImportItemStore, attachments *AttachmentService) *ImportService {
+	s.items, s.attachments = items, attachments
 	return s
 }
 

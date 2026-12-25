@@ -11,7 +11,8 @@ import (
 // importSource reads one repository from a provider. A cursor is "" for the first page and otherwise what the page
 // before returned, so a job can go on where it stopped.
 type importSource interface {
-	check(ctx context.Context) (sourceInfo, error)
+	api() *sourceClient
+	check(ctx context.Context, job model.Import) (sourceInfo, error)
 	labels(ctx context.Context, cursor string) ([]importLabel, string, error)
 	milestones(ctx context.Context) ([]sourceMilestone, error)
 	issues(ctx context.Context, cursor string) ([]sourceIssue, string, error)
@@ -37,6 +38,7 @@ type (
 )
 
 type sourceInfo struct {
+	// Whether anything the job asks for is closed to the public.
 	private bool
 	// The highest issue or pull request number.
 	floor   int
@@ -152,14 +154,19 @@ type importFile struct {
 	size               int64
 }
 
+func (c *sourceClient) api() *sourceClient { return c }
+
 // openFile answers with the file's bytes. The token goes along only while the address is the API's own origin.
-func (c *sourceClient) openFile(ctx context.Context, address string) (*http.Response, error) {
-	return c.open(ctx, http.MethodGet, address, "application/octet-stream", nil)
+func (c *sourceClient) openFile(ctx context.Context, address string, tries int) (*http.Response, error) {
+	hasty := *c
+	hasty.tries = tries
+	return hasty.open(ctx, http.MethodGet, address, "application/octet-stream", nil)
 }
 
 // One issue's comments or reviews are held in memory together, so an endless listing has to end.
 const (
 	sourceMaxPages     = 1000
+	sourceMaxPerThing  = 20000
 	sourceMaxListBytes = 4 * importMaxJSONBytes
 )
 
@@ -171,11 +178,11 @@ func allPages[T any](c *sourceClient, fetch func(cursor string) ([]T, string, er
 		if err != nil {
 			return nil, err
 		}
-		if out = append(out, items...); next == "" {
-			return out, nil
-		}
-		if c.received-start > sourceMaxListBytes {
+		if out = append(out, items...); len(out) > sourceMaxPerThing || c.received-start > sourceMaxListBytes {
 			break
+		}
+		if next == "" {
+			return out, nil
 		}
 		cursor = next
 	}

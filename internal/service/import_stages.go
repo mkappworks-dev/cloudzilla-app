@@ -36,6 +36,8 @@ type recordImporter struct {
 	sourcePath, localPath string
 	// How many problems this run has met.
 	problems int
+	// Bytes of images and release files this run has stored.
+	copiedBytes int64
 }
 
 func (s *ImportService) recordImporter(ctx context.Context, run *importRun) (*recordImporter, error) {
@@ -221,22 +223,6 @@ func clip(s string, n int) string {
 		n--
 	}
 	return s[:n]
-}
-
-func (r *recordImporter) text(body, address string) string {
-	return r.withOriginal(markdown.Rewrite(cleanText(body), r.rewrites()), address, false)
-}
-
-func (r *recordImporter) titleAndText(title, body, address string) (string, string) {
-	title = oneLine(title)
-	short := len(title) > MaxTitleLen
-	if short {
-		title = clip(title, MaxTitleLen-len("…")) + "…"
-	}
-	if title == "" {
-		title = "(no title)"
-	}
-	return title, r.withOriginal(markdown.Rewrite(cleanText(body), r.rewrites()), address, short)
 }
 
 func (r *recordImporter) withOriginal(body, address string, always bool) string {

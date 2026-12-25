@@ -53,7 +53,11 @@ func (r *recordImporter) milestones(ctx context.Context) error {
 				return nil
 			}
 			ms := model.Milestone{Number: m.number, State: "open", DueDate: m.due, CreatedAt: m.created, UpdatedAt: m.updated}
-			ms.Title, ms.Description = r.titleAndText(m.title, m.description, m.url)
+			var err error
+			ms.Title, ms.Description, err = r.words(ctx, importWords{kind: it.Kind, key: it.Key, title: m.title, body: m.description, url: m.url})
+			if err != nil {
+				return err
+			}
 			if m.closed {
 				ms.State, ms.ClosedAt = "closed", orTime(m.closedAt, m.updated)
 			}
@@ -78,7 +82,10 @@ func (r *recordImporter) issues(ctx context.Context) error {
 				Number: i.number, State: model.IssueStateOpen, Visibility: "public", CreatedAt: i.created, UpdatedAt: i.updated,
 				IsLocked: i.locked, IsPinned: slices.Contains(pinned, i.number),
 			}
-			issue.Title, issue.Body = r.titleAndText(i.title, i.body, i.url)
+			var err error
+			if issue.Title, issue.Body, err = r.words(ctx, i.words(it)); err != nil {
+				return err
+			}
 			if i.private {
 				issue.Visibility = "private"
 			}
@@ -93,6 +100,10 @@ func (r *recordImporter) issues(ctx context.Context) error {
 			}
 			return r.s.items.AddIssue(ctx, r.repo.ID, it, issue, r.thing(i), importMaxPinned)
 		})
+}
+
+func (i sourceIssue) words(it model.ImportItem) importWords {
+	return importWords{kind: it.Kind, key: it.Key, title: i.title, body: i.body, url: i.url, apiURL: i.apiURL}
 }
 
 func (r *recordImporter) thing(i sourceIssue) store.ImportedThing {
@@ -133,8 +144,12 @@ func (r *recordImporter) addComment(ctx context.Context, it model.ImportItem, c 
 		it.State, it.Reason = model.ImportItemLeftOut, "Internal notes have no place here."
 		return r.s.items.Note(ctx, r.repo.ID, it)
 	}
+	_, body, err := r.words(ctx, importWords{kind: it.Kind, key: it.Key, body: c.body, url: c.url, apiURL: c.apiURL})
+	if err != nil {
+		return err
+	}
 	return r.s.items.AddComment(ctx, r.repo.ID, it, store.ImportedComment{
-		Number: c.number, OnPull: c.onPull, Author: r.person(c.author), Body: r.text(c.body, c.url), Created: c.created, Updated: laterOf(c.updated, c.created),
+		Number: c.number, OnPull: c.onPull, Author: r.person(c.author), Body: body, Created: c.created, Updated: laterOf(c.updated, c.created),
 	})
 }
 

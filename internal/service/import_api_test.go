@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -16,6 +17,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/secretbox"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/storage"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
@@ -211,6 +213,26 @@ func TestSourceClient_RateLimits(t *testing.T) {
 	}
 }
 
+func TestSourceClient_GivesUpOnEndlessLimits(t *testing.T) {
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		calls++
+		w.Header().Set("Retry-After", time.Unix(4_000_000_000, 0).UTC().Format(http.TimeFormat))
+		w.WriteHeader(http.StatusTooManyRequests)
+	}))
+	t.Cleanup(srv.Close)
+	c, clock, ctx := testSourceClient(t, srv.URL, model.ImportProviderGitHub)
+	start := clock.at
+	_, err := c.get(ctx, c.endpoint("/x", nil), &struct{}{})
+	var pause *importPause
+	if !errors.As(err, &pause) || calls != importMaxWaits+1 {
+		t.Errorf("%v after %d calls", err, calls)
+	}
+	if first := clock.waited[0].Sub(start); first != importMaxNamedWait {
+		t.Errorf("first wait %v, want it cut to %v", first, importMaxNamedWait)
+	}
+}
+
 func TestSourceClient_Failures(t *testing.T) {
 	for name, tc := range map[string]struct {
 		code, calls int
@@ -231,6 +253,28 @@ func TestSourceClient_Failures(t *testing.T) {
 		srv.Close()
 		if !tc.want(err) || calls != tc.calls || !slices.IsSorted(clock.slept) {
 			t.Errorf("%s: %v after %d calls, slept %v", name, err, calls, clock.slept)
+		}
+	}
+}
+
+func TestDecodeAnswer_StopsAtTooManyItems(t *testing.T) {
+	var out []struct{}
+	if err := decodeAnswer([]byte("["+strings.Repeat("{},", importMaxPageItems)+"{}]"), &out); !errors.Is(err, errSourceTooLarge) || out != nil {
+		t.Errorf("%v, %d items", err, len(out))
+	}
+	if err := decodeAnswer([]byte("[{},{}]"), &out); err != nil || len(out) != 2 {
+		t.Errorf("%v, %d items", err, len(out))
+	}
+}
+
+func TestImport_APartForMembersOnlyMakesTheSourcePrivate(t *testing.T) {
+	src := fakeProject(t, model.ImportProviderGitLab, false)
+	src.Set("/api/v4/projects/octo%2Frocket", map[string]any{"visibility": "public", "issues_access_level": "private"})
+	c, _, ctx := testSourceClient(t, src.URL, model.ImportProviderGitLab)
+	g := &gitlabSource{sourceClient: c, project: "octo/rocket"}
+	for _, issues := range []bool{true, false} {
+		if info, err := g.check(ctx, model.Import{Issues: issues, Pulls: true}); err != nil || info.private != issues {
+			t.Errorf("with issues %v: private %v, %v", issues, info.private, err)
 		}
 	}
 }
@@ -263,6 +307,8 @@ type importFixture struct {
 	store   *store.ImportStore
 	userID  int64
 	user    string
+
+	attachments *AttachmentService
 }
 
 func newImportFixture(t *testing.T, cfg config.ImportConfig) *importFixture {
@@ -289,7 +335,12 @@ func (f *importFixture) boot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	imports := NewImportService(f.repos, f.store, f.git, f.cfg).WithSecrets(box).WithRecords(store.NewImportItemStore(f.db))
+	backend, err := storage.NewLocal(filepath.Join(f.git.ReposRoot, ".files"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.attachments = NewAttachmentService(store.NewAttachmentStore(f.db)).WithBackend(backend)
+	imports := NewImportService(f.repos, f.store, f.git, f.cfg).WithSecrets(box).WithRecords(store.NewImportItemStore(f.db), f.attachments)
 	f.imports = imports
 	t.Cleanup(func() { f.stop(imports) })
 }

@@ -91,7 +91,7 @@ func (s *ImportService) checkSource(ctx context.Context, run *importRun) error {
 	if err != nil {
 		return err
 	}
-	info, err := src.check(apiCtx)
+	info, err := src.check(apiCtx, run.job)
 	var pause *importPause
 	var status *sourceStatusError
 	switch {

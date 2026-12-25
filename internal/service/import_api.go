@@ -2,6 +2,7 @@ package service
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -150,6 +151,8 @@ type sourceClient struct {
 	sleep    func(context.Context, time.Duration) error
 	// wait is for longer than importShortWait: it gives the job's slot away meanwhile.
 	wait func(ctx context.Context, until time.Time) error
+	// How often to try what fails, importTries when 0.
+	tries int
 	// Bytes of JSON read so far.
 	received int64
 }
@@ -190,11 +193,33 @@ func (c *sourceClient) request(ctx context.Context, method, address, accept stri
 			}
 			continue
 		}
-		if err := json.Unmarshal(raw, out); err != nil {
-			return "", fmt.Errorf("%w: %w", errSourceUnreadable, err)
+		if err := decodeAnswer(raw, out); err != nil {
+			return "", err
 		}
 		return c.nextPage(resp, address)
 	}
+}
+
+// Far more than the 100 asked for. A small element takes much more memory decoded than as text.
+const importMaxPageItems = 5000
+
+func decodeAnswer(raw []byte, out any) error {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	if first, err := dec.Token(); err == nil && first == json.Delim('[') {
+		var item json.RawMessage
+		for n := 0; dec.More(); n++ {
+			if n == importMaxPageItems {
+				return errSourceTooLarge
+			}
+			if err := dec.Decode(&item); err != nil {
+				return fmt.Errorf("%w: %w", errSourceUnreadable, err)
+			}
+		}
+	}
+	if err := json.Unmarshal(raw, out); err != nil {
+		return fmt.Errorf("%w: %w", errSourceUnreadable, err)
+	}
+	return nil
 }
 
 func readWithin(body io.ReadCloser, limit int, d time.Duration) ([]byte, error) {
@@ -246,6 +271,7 @@ func (c *sourceClient) open(ctx context.Context, method, address, accept string,
 	if err != nil {
 		return nil, err
 	}
+	tries := cmp.Or(c.tries, importTries)
 	var payload []byte
 	if body != nil {
 		if payload, err = json.Marshal(body); err != nil {
@@ -275,7 +301,7 @@ func (c *sourceClient) open(ctx context.Context, method, address, accept string,
 			closeResponse(resp)
 			if until, ok := c.rateLimit(resp, string(text), limited); ok {
 				limited++
-				if err := c.pauseUntil(ctx, until); err != nil {
+				if err := c.pauseUntil(ctx, until, limited); err != nil {
 					return nil, err
 				}
 				continue
@@ -289,7 +315,7 @@ func (c *sourceClient) open(ctx context.Context, method, address, accept string,
 				return nil, &sourceStatusError{code}
 			}
 		}
-		if failures++; failures == importTries {
+		if failures++; failures == tries {
 			return nil, c.unreachable()
 		}
 		if err := c.sleep(ctx, time.Second<<failures); err != nil {
@@ -362,7 +388,11 @@ func (c *sourceClient) rateLimit(resp *http.Response, body string, before int) (
 	return now.Add(importUnnamedWait << min(before, 10)), true
 }
 
-func (c *sourceClient) pauseUntil(ctx context.Context, until time.Time) error {
+// pauseUntil waits for the nth time in a row.
+func (c *sourceClient) pauseUntil(ctx context.Context, until time.Time, n int) error {
+	if n > importMaxWaits {
+		return &importPause{msg: c.name() + " keeps limiting requests."}
+	}
 	d := min(until.Sub(c.now()), importMaxNamedWait)
 	if d <= importShortWait {
 		return c.sleep(ctx, max(d, time.Second))

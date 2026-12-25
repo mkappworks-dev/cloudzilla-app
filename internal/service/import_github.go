@@ -47,7 +47,7 @@ func (g *githubSource) page(cursor, suffix string, query url.Values) string {
 
 func (g *githubSource) pullRefSpec() string { return "+refs/pull/*/head:refs/pull/*/head" }
 
-func (g *githubSource) check(ctx context.Context) (sourceInfo, error) {
+func (g *githubSource) check(ctx context.Context, _ model.Import) (sourceInfo, error) {
 	var repo struct {
 		Private bool `json:"private"`
 	}
@@ -209,7 +209,7 @@ func (g *githubSource) graphQL(ctx context.Context, query string, vars map[strin
 		if out.Errors[0].Type != "RATE_LIMITED" {
 			return &sourceStatusError{http.StatusUnprocessableEntity}
 		}
-		if err := g.pauseUntil(ctx, g.now().Add(importUnnamedWait<<min(limited, 10))); err != nil {
+		if err := g.pauseUntil(ctx, g.now().Add(importUnnamedWait<<min(limited, 10)), limited+1); err != nil {
 			return err
 		}
 	}

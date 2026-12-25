@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 05
 
 Spec: [../spec.md](../spec.md) (Images)
@@ -18,8 +18,8 @@ Spec: [../spec.md](../spec.md) (Images)
 
 ## Acceptance criteria
 
-- [ ] An image on another site is never requested
-- [ ] An image host that redirects to a private address is refused, and the text keeps its link
-- [ ] The token is not sent to the image hosts
-- [ ] Something that isn't an image, or is too large, keeps its link and is a problem in the report
-- [ ] The attachment sweep doesn't take a copied image
+- [x] An image on another site is never requested
+- [x] An image host that redirects to a private address is refused, and the text keeps its link
+- [x] The token is not sent to the image hosts
+- [x] Something that isn't an image, or is too large, keeps its link and is a problem in the report
+- [x] The attachment sweep doesn't take a copied image
