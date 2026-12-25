@@ -1,8 +1,10 @@
 package service
 
 import (
+	"errors"
 	"path"
 	"slices"
+	"sort"
 	"strings"
 
 	gogit "github.com/go-git/go-git/v5"
@@ -51,6 +53,9 @@ func guardedCIFilesDiffer(gitRepo *gogit.Repository, old, new plumbing.Hash) (bo
 		if err != nil {
 			return false, err
 		}
+		if !canonicalTree(after) {
+			return true, nil
+		}
 		gone, came := subtractEntries(before, after), subtractEntries(after, before)
 		for _, e := range slices.Concat(gone, came) {
 			if guardedCIFile(path.Join(p.dir, e.Name)) {
@@ -59,6 +64,9 @@ func guardedCIFilesDiffer(gitRepo *gogit.Repository, old, new plumbing.Hash) (bo
 		}
 		for _, e := range came {
 			if e.Mode != filemode.Dir {
+				if disguised, err := isTree(gitRepo, e.Hash); err != nil || disguised {
+					return disguised, err
+				}
 				continue
 			}
 			next := treePair{new: e.Hash, dir: guardedParent(p.dir, e.Name)}
@@ -82,6 +90,28 @@ func guardedParent(dir, name string) string {
 		return p
 	}
 	return "-"
+}
+
+// go-git finds a path by the first name that matches in tree order, so a tree git would never write can hide an entry
+// or offer another one in its place.
+func canonicalTree(entries []object.TreeEntry) bool {
+	names := make(map[string]bool, len(entries))
+	for _, e := range entries {
+		if names[e.Name] {
+			return false
+		}
+		names[e.Name] = true
+	}
+	return sort.IsSorted(object.TreeEntrySorter(entries))
+}
+
+// go-git follows a path through any entry whose hash is a tree, whatever its mode says.
+func isTree(gitRepo *gogit.Repository, hash plumbing.Hash) (bool, error) {
+	_, err := gitRepo.Storer.EncodedObject(plumbing.TreeObject, hash)
+	if errors.Is(err, plumbing.ErrObjectNotFound) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 func treeEntries(gitRepo *gogit.Repository, hash plumbing.Hash) ([]object.TreeEntry, error) {
