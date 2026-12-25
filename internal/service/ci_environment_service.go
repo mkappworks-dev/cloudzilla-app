@@ -18,6 +18,8 @@ const (
 	MaxEnvironmentWaitMinutes = 30 * 24 * 60
 	maxEnvironmentPatterns    = 50
 	maxEnvironmentPatternLen  = 255
+
+	environmentNameRule = "An environment name is letters, digits, dots, dashes and underscores, starting with a letter or digit, up to 100 characters."
 )
 
 var (
@@ -70,7 +72,7 @@ func (s *CIEnvironmentService) Create(ctx context.Context, repo *model.Repositor
 		return nil, ErrEnvironmentForbidden
 	}
 	if !workflow.ValidEnvironmentName(name) {
-		return nil, environmentInput("An environment name is letters, digits, dots, dashes and underscores, starting with a letter or digit, up to 100 characters.")
+		return nil, environmentInput(environmentNameRule)
 	}
 	all, err := s.envs.List(ctx, repo.ID)
 	if err != nil {
@@ -80,7 +82,7 @@ func (s *CIEnvironmentService) Create(ctx context.Context, repo *model.Repositor
 		return nil, environmentInput("A repository can have %d environments.", MaxCIEnvironments)
 	}
 	e := &model.CIEnvironment{RepoID: repo.ID, Name: name,
-		CIEnvironmentRules: model.CIEnvironmentRules{RestrictRefs: true, BranchPatterns: []string{repo.DefaultBranch}}}
+		CIEnvironmentRules: newEnvironmentRules(repo)}
 	ok, err := s.envs.Create(ctx, e)
 	if err != nil {
 		return nil, err
@@ -98,27 +100,14 @@ func (s *CIEnvironmentService) Update(ctx context.Context, repo *model.Repositor
 	if err != nil {
 		return err
 	}
-	if r.WaitMinutes < 0 || r.WaitMinutes > MaxEnvironmentWaitMinutes {
-		return environmentInput("The wait timer is 0 to %d minutes (30 days).", MaxEnvironmentWaitMinutes)
+	if err := checkEnvironmentRules(r); err != nil {
+		return err
 	}
 	if r.Reviewers, err = s.resolveReviewers(ctx, repo, reviewers); err != nil {
 		return err
 	}
 	if r.RequireReview && len(r.Reviewers) == 0 {
 		return environmentInput("Name at least one reviewer, or turn off required reviewers.")
-	}
-	if len(r.BranchPatterns)+len(r.TagPatterns) > maxEnvironmentPatterns {
-		return environmentInput("An environment can have %d branch and tag patterns.", maxEnvironmentPatterns)
-	}
-	for _, list := range [][]string{r.BranchPatterns, r.TagPatterns} {
-		for _, p := range list {
-			if len(p) > maxEnvironmentPatternLen || !workflow.ValidRefPattern(p) {
-				return environmentInput("%q is not a valid branch or tag pattern.", p)
-			}
-		}
-	}
-	if r.RestrictRefs && len(r.BranchPatterns)+len(r.TagPatterns) == 0 {
-		return environmentInput("Name at least one branch or tag, or allow every branch and tag.")
 	}
 	if err := s.envs.UpdateRules(ctx, e.ID, r); err != nil {
 		return err
@@ -140,6 +129,26 @@ func (s *CIEnvironmentService) Update(ctx context.Context, repo *model.Repositor
 	return nil
 }
 
+func checkEnvironmentRules(r model.CIEnvironmentRules) error {
+	if r.WaitMinutes < 0 || r.WaitMinutes > MaxEnvironmentWaitMinutes {
+		return environmentInput("The wait timer is 0 to %d minutes (30 days).", MaxEnvironmentWaitMinutes)
+	}
+	if len(r.BranchPatterns)+len(r.TagPatterns) > maxEnvironmentPatterns {
+		return environmentInput("An environment can have %d branch and tag patterns.", maxEnvironmentPatterns)
+	}
+	for _, list := range [][]string{r.BranchPatterns, r.TagPatterns} {
+		for _, p := range list {
+			if len(p) > maxEnvironmentPatternLen || !workflow.ValidRefPattern(p) {
+				return environmentInput("%q is not a valid branch or tag pattern.", p)
+			}
+		}
+	}
+	if r.RestrictRefs && len(r.BranchPatterns)+len(r.TagPatterns) == 0 {
+		return environmentInput("Name at least one branch or tag, or allow every branch and tag.")
+	}
+	return nil
+}
+
 func (s *CIEnvironmentService) resolveReviewers(ctx context.Context, repo *model.Repository, names []string) ([]model.BranchAllowance, error) {
 	list, err := resolveAllowances(ctx, s.users, s.teams, repo, names)
 	if errors.Is(err, ErrUnknownAllowee) {
@@ -157,6 +166,10 @@ func (s *CIEnvironmentService) resolveReviewers(ctx context.Context, repo *model
 		}
 	}
 	return list, nil
+}
+
+func newEnvironmentRules(repo *model.Repository) model.CIEnvironmentRules {
+	return model.CIEnvironmentRules{RestrictRefs: true, BranchPatterns: []string{repo.DefaultBranch}}
 }
 
 func (s *CIEnvironmentService) Delete(ctx context.Context, repo *model.Repository, userID int64, name string) error {

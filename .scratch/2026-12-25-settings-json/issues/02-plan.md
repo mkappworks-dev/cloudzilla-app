@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md) (Matching; Preview, then apply; People and teams that don't exist here)
@@ -22,8 +22,8 @@ Spec: [../spec.md](../spec.md) (Matching; Preview, then apply; People and teams 
 
 ## Acceptance criteria
 
-- [ ] New, Changed, Unchanged and Not in file are right for every section, and missing sections and fields are kept
-- [ ] A repository's own export plans no change
-- [ ] Unknown people, teams of another organization and reviewers without access give a warning that names them
-- [ ] The digest changes when the file, the option or the repository's settings change
-- [ ] The label, branch rule and environment forms behave as before
+- [x] New, Changed, Unchanged and Not in file are right for every section, and missing sections and fields are kept
+- [x] A repository's own export plans no change
+- [x] Unknown people, teams of another organization and reviewers without access give a warning that names them
+- [x] The digest changes when the file, the option or the repository's settings change
+- [x] The label, branch rule and environment forms behave as before

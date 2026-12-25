@@ -24,11 +24,13 @@ func (s SettingsFileScope) Valid() bool { return s == SettingsFileAll || s == Se
 
 type RepoSettingsFileService struct {
 	settings *store.RepoSettingsStore
+	users    *store.UserStore
+	teams    *store.TeamStore
 	repos    *RepoService
 }
 
-func NewRepoSettingsFileService(settings *store.RepoSettingsStore, repos *RepoService) *RepoSettingsFileService {
-	return &RepoSettingsFileService{settings: settings, repos: repos}
+func NewRepoSettingsFileService(settings *store.RepoSettingsStore, users *store.UserStore, teams *store.TeamStore, repos *RepoService) *RepoSettingsFileService {
+	return &RepoSettingsFileService{settings: settings, users: users, teams: teams, repos: repos}
 }
 
 func (s *RepoSettingsFileService) Export(ctx context.Context, repo *model.Repository, userID int64, scope SettingsFileScope) (name string, data []byte, err error) {
@@ -52,6 +54,21 @@ func (s *RepoSettingsFileService) Export(ctx context.Context, repo *model.Reposi
 		return "", nil, fmt.Errorf("export settings: %w", err)
 	}
 	return name, buf.Bytes(), nil
+}
+
+func (s *RepoSettingsFileService) Preview(ctx context.Context, repo *model.Repository, userID int64, in SettingsImport) (*model.SettingsPlan, error) {
+	if !s.repos.CanManage(ctx, repo, userID) {
+		return nil, fmt.Errorf("import settings: %w", ErrForbidden)
+	}
+	stored, err := s.settings.Load(ctx, repo.ID)
+	if err != nil {
+		return nil, err
+	}
+	p, err := s.plan(ctx, repo, stored, in)
+	if err != nil {
+		return nil, err
+	}
+	return &p.plan, nil
 }
 
 func exportSettings(stored *store.RepoSettings) model.RepoSettingsFile {

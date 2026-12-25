@@ -4,12 +4,12 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/http"
-	"regexp"
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
@@ -86,9 +86,9 @@ func (h *Handler) CreateLabel(w http.ResponseWriter, r *http.Request) {
 		name, color, description = req.Name, req.Color, req.Description
 	}
 	if color == "" {
-		color = "#e5e5e5"
+		color = service.DefaultLabelColor
 	}
-	if !validLabelColor(color) {
+	if !service.ValidLabelColor(color) {
 		writeError(w, http.StatusBadRequest, "color must be a valid hex color (e.g. #abc or #aabbcc)")
 		return
 	}
@@ -506,12 +506,6 @@ func (h *Handler) renderDiscussionLabelFragment(w http.ResponseWriter, r *http.R
 		}
 	}
 	h.render(w, r, pages.DiscussionLabelsFragment(owner, repoName, number, labels, allLabels, canWrite))
-}
-
-var hexColorRe = regexp.MustCompile(`^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$`)
-
-func validLabelColor(color string) bool {
-	return hexColorRe.MatchString(color)
 }
 
 func (h *Handler) renderPullLabelFragment(w http.ResponseWriter, r *http.Request, owner, repoName string, pullNumber int) {

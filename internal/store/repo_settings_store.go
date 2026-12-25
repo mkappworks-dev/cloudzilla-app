@@ -58,3 +58,20 @@ func loadRepoSettings(ctx context.Context, q querier, repoID int64) (*RepoSettin
 	}
 	return &out, nil
 }
+
+type RepoSettingsChanges struct {
+	Features     *model.FeatureSettings
+	PullRequests *model.PullSettings
+
+	NewLabels     []model.Label
+	ChangedLabels []model.Label
+	RemovedLabels []model.Label
+
+	NewBranchRules     []*model.BranchProtection
+	ChangedBranchRules []*model.BranchProtection
+	RemovedBranchRules []*model.BranchProtection
+
+	NewEnvironments     []model.CIEnvironment
+	ChangedEnvironments []model.CIEnvironment
+	RemovedEnvironments []model.CIEnvironment
+}

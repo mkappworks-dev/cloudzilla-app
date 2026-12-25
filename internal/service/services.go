@@ -303,7 +303,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		DeviceGrant:        NewDeviceGrantService(stores.DeviceGrant, stores.AccessToken, stores.User).WithEmail(emailSvc),
 		DeployKey:          NewDeployKeyService(stores.DeployKey, stores.SSHKey),
 		BranchProtection:   branchProtectionSvc,
-		RepoSettingsFile:   NewRepoSettingsFileService(stores.RepoSettings, repoSvc),
+		RepoSettingsFile:   NewRepoSettingsFileService(stores.RepoSettings, stores.User, stores.Team, repoSvc),
 		Reaction:           NewReactionService(stores.Reaction),
 		TOTP:               totpSvc,
 		OAuthLink:          NewOAuthLinkService(stores.User, stores.OAuthState, totpSvc, emailSvc),

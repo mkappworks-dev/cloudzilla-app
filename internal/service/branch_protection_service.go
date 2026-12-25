@@ -22,6 +22,7 @@ var (
 	ErrStatusCheckFailed     = errors.New("required status checks have not passed")
 	ErrPushRequiresPR        = errors.New("pull request required by branch protection")
 	ErrInvalidPattern        = errors.New("invalid branch pattern")
+	ErrInvalidReviewCount    = errors.New("require_review_count must be 0 or more")
 	ErrPushNotAllowed        = errors.New("you are not on the push allowlist of this branch protection rule")
 	ErrMergeNotAllowed       = errors.New("you are not on the merge allowlist of this branch protection rule")
 	ErrUnsignedCommit        = errors.New("signed commits required by branch protection")
@@ -68,10 +69,27 @@ func NewBranchProtectionService(
 
 // Create rejects with ErrInvalidPattern a glob that MatchForBranch would skip, since the rule would never apply.
 func (s *BranchProtectionService) Create(ctx context.Context, bp *model.BranchProtection) error {
-	if _, err := filepath.Match(bp.Pattern, ""); err != nil {
-		return fmt.Errorf("%w: %q is not a valid glob", ErrInvalidPattern, bp.Pattern)
+	if err := checkBranchPattern(bp.Pattern); err != nil {
+		return err
+	}
+	if err := checkReviewCount(bp.RequireReviewCount); err != nil {
+		return err
 	}
 	return s.protections.Create(ctx, bp)
+}
+
+func checkBranchPattern(pattern string) error {
+	if _, err := filepath.Match(pattern, ""); err != nil {
+		return fmt.Errorf("%w: %q is not a valid glob", ErrInvalidPattern, pattern)
+	}
+	return nil
+}
+
+func checkReviewCount(n int) error {
+	if n < 0 {
+		return ErrInvalidReviewCount
+	}
+	return nil
 }
 
 func (s *BranchProtectionService) List(ctx context.Context, repoID int64) ([]*model.BranchProtection, error) {
@@ -97,6 +115,9 @@ func (s *BranchProtectionService) Update(ctx context.Context, repoID int64, bp *
 	}
 	if existing.RepoID != repoID {
 		return errors.New("branch protection rule not found")
+	}
+	if err := checkReviewCount(bp.RequireReviewCount); err != nil {
+		return err
 	}
 	return s.protections.Update(ctx, bp)
 }

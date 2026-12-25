@@ -60,3 +60,44 @@ type EnvironmentSettings struct {
 	BranchPatterns    []string `json:"branch_patterns"`
 	TagPatterns       []string `json:"tag_patterns"`
 }
+
+type SettingsChange string
+
+const (
+	SettingsChangeNew       SettingsChange = "New"
+	SettingsChangeChanged   SettingsChange = "Changed"
+	SettingsChangeUnchanged SettingsChange = "Unchanged"
+	SettingsChangeNotInFile SettingsChange = "Not in file"
+	SettingsChangeRemoved   SettingsChange = "Removed"
+)
+
+type SettingsPlan struct {
+	Sections []SettingsPlanSection
+	Changes  int
+	Removals int
+	Digest   string
+}
+
+type SettingsPlanSection struct {
+	Key       string
+	Title     string
+	Removable string
+	Items     []SettingsPlanItem
+}
+
+type SettingsPlanItem struct {
+	Name     string
+	Change   SettingsChange
+	Details  []string
+	Warnings []string
+}
+
+func (s SettingsPlanSection) Count(c SettingsChange) int {
+	n := 0
+	for _, it := range s.Items {
+		if it.Change == c {
+			n++
+		}
+	}
+	return n
+}

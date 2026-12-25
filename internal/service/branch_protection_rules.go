@@ -490,37 +490,92 @@ func (s *BranchProtectionService) ResolveAllowances(ctx context.Context, repo *m
 }
 
 func resolveAllowances(ctx context.Context, users *store.UserStore, teams *store.TeamStore, repo *model.Repository, names []string) ([]model.BranchAllowance, error) {
-	var out []model.BranchAllowance
-	seen := map[string]bool{}
+	found, unknown, err := lookupAllowances(ctx, users, teams, repo, names)
+	if err != nil {
+		return nil, err
+	}
+	if len(unknown) == 0 {
+		return found, nil
+	}
+	if u := unknown[0]; u.foreign {
+		return nil, fmt.Errorf("%w: %q is not a team of %s", ErrUnknownAllowee, u.name, repo.OwnerName)
+	}
+	return nil, fmt.Errorf("%w: %q", ErrUnknownAllowee, unknown[0].name)
+}
+
+type unknownAllowee struct {
+	name       string
+	team       bool
+	foreign    bool
+	unreadable bool
+}
+
+func (u unknownAllowee) sentence() string {
+	switch {
+	case u.unreadable:
+		return u.name + " can't read this repository."
+	case u.foreign:
+		return u.name + " is not a team of this repository's organization."
+	case u.team:
+		return "There is no team " + u.name + " here."
+	}
+	return "There is no user " + u.name + " here."
+}
+
+func hasAllowance(list []model.BranchAllowance, name string) bool {
+	return slices.ContainsFunc(list, func(a model.BranchAllowance) bool { return a.Name == name })
+}
+
+func lookupAllowances(ctx context.Context, users *store.UserStore, teams *store.TeamStore, repo *model.Repository, names []string) (found []model.BranchAllowance, unknown []unknownAllowee, err error) {
+	var asked, usernames []string
+	hasTeam := false
 	for _, name := range names {
 		name = strings.TrimPrefix(strings.TrimSpace(name), "@")
-		if name == "" || seen[strings.ToLower(name)] {
+		if name == "" || slices.Contains(asked, name) {
 			continue
 		}
-		seen[strings.ToLower(name)] = true
-		org, slug, isTeam := strings.Cut(name, "/")
-		if !isTeam {
-			u, err := users.GetByUsername(ctx, name)
-			if isNoRows(err) {
-				return nil, fmt.Errorf("%w: %q", ErrUnknownAllowee, name)
-			}
-			if err != nil {
-				return nil, err
-			}
-			out = append(out, model.BranchAllowance{UserID: &u.ID, Name: u.Username})
-			continue
+		asked = append(asked, name)
+		if strings.Contains(name, "/") {
+			hasTeam = true
+		} else {
+			usernames = append(usernames, name)
 		}
-		if repo.OrgID == 0 || !strings.EqualFold(org, repo.OwnerName) {
-			return nil, fmt.Errorf("%w: %q is not a team of %s", ErrUnknownAllowee, name, repo.OwnerName)
-		}
-		t, err := teams.GetBySlug(ctx, repo.OrgID, slug)
-		if isNoRows(err) {
-			return nil, fmt.Errorf("%w: %q", ErrUnknownAllowee, name)
-		}
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, model.BranchAllowance{TeamID: &t.ID, Team: true, Name: repo.OwnerName + "/" + t.Slug})
 	}
-	return out, nil
+	byName := map[string]model.BranchAllowance{}
+	list, err := users.GetManyByUsernames(ctx, usernames)
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, u := range list {
+		byName[u.Username] = model.BranchAllowance{UserID: &u.ID, Name: u.Username}
+	}
+	bySlug := map[string]model.BranchAllowance{}
+	if hasTeam && repo.OrgID != 0 {
+		list, err := teams.ListByOrg(ctx, repo.OrgID)
+		if err != nil {
+			return nil, nil, err
+		}
+		for _, t := range list {
+			bySlug[t.Slug] = model.BranchAllowance{TeamID: &t.ID, Team: true, Name: repo.OwnerName + "/" + t.Slug}
+		}
+	}
+	for _, name := range asked {
+		org, slug, isTeam := strings.Cut(name, "/")
+		a, ok := byName[name]
+		foreign := isTeam && (repo.OrgID == 0 || !strings.EqualFold(org, repo.OwnerName))
+		if isTeam && !foreign {
+			a, ok = bySlug[slug]
+		}
+		if !ok {
+			if slices.ContainsFunc(found, func(f model.BranchAllowance) bool { return strings.EqualFold(f.Name, name) }) {
+				continue
+			}
+			unknown = append(unknown, unknownAllowee{name: name, team: isTeam, foreign: foreign})
+			continue
+		}
+		if !hasAllowance(found, a.Name) {
+			found = append(found, a)
+		}
+	}
+	return found, unknown, nil
 }
