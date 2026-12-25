@@ -9,7 +9,7 @@ Spec: [../spec.md](../spec.md) (Composite actions, `GITHUB_PATH`, Files on the r
 
 ## What to build
 
-- Job-spec fields for frames and sources, and the next protocol number.
+- Job-spec fields for frames and sources, and protocol 3.
 - The call that serves an action's files, bound to the per-job token, its Job and an index of that Job.
 - Streaming the files into the container before the first Step.
 - Frames: `if`, `with`, `env`, timeout and outputs, each worked out when it is reached, once.

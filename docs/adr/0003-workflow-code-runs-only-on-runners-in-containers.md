@@ -17,7 +17,7 @@ non-privileged, with no host mounts and dropped capabilities. There is no host e
 for a writer's approval and run with no secrets and a read-only per-job token.
 
 The server may fetch, parse and store the files of an action, but never runs them
-([ADR 0014](./0014-actions-are-resolved-by-the-server-and-the-job-is-the-boundary.md)).
+([ADR 0015](./0015-actions-are-resolved-by-the-server-and-the-job-is-the-boundary.md)).
 
 ## Considered options
 

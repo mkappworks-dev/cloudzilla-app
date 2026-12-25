@@ -15,7 +15,7 @@ Spec: [../spec.md](../spec.md) (all)
 - `docs/access-control.md`, `configuration.md`, `storage.md` and `api-reference.md` checked against the code.
 - `GLOSSARY.md`: Action, Reusable workflow, Source; Step and Workflow adjusted, and Action told apart from the Actions
   tab.
-- ADR 0014 checked against what was built.
+- ADR 0015 checked against what was built.
 - The real Docker run of the spec's Testing Decisions.
 - The roadmap page of stream 03 ticked and set to `done`.
 

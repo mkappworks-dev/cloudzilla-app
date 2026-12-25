@@ -12,7 +12,7 @@ Spec: [../spec.md](../spec.md) (Secrets in a called Workflow, Permissions, cache
 - The secret mapping, stored on the Job and applied on the server at claim, and `inherit` within one owner.
 - The calling Job's permissions as a ceiling, with a failed Run when a file asks for more.
 - A cache namespace for a Workflow of another owner, on the server, and its source on the Caches card.
-- `environment` refused in a Workflow of another owner. Re-check stream 04's rules first.
+- `environment` refused in a Workflow of another owner. The gate reads the called Workflow's inputs.
 - `uses` on a Job stops failing the parse.
 
 ## Files

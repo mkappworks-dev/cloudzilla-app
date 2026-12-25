@@ -6,7 +6,7 @@ Status: ready-for-agent
 
 Stream 03 of v0.11.0 in the [roadmap](../../docs/roadmap/README.md)
 ([stream 03](../../docs/roadmap/streams/03-ci-uses.md)). Docs to read first: [ci](../../docs/ci.md),
-[ADR 0014](../../docs/adr/0014-actions-are-resolved-by-the-server-and-the-job-is-the-boundary.md),
+[ADR 0015](../../docs/adr/0015-actions-are-resolved-by-the-server-and-the-job-is-the-boundary.md),
 [ADR 0013](../../docs/adr/0013-the-workflow-token-acts-as-a-bot-with-a-closed-permission-table.md),
 [ADR 0003](../../docs/adr/0003-workflow-code-runs-only-on-runners-in-containers.md),
 [repo-import](../../docs/repo-import.md) (SSRF guard).
@@ -15,8 +15,8 @@ Stream 03 of v0.11.0 in the [roadmap](../../docs/roadmap/README.md)
 | -------------- | ------------------------- | --------------------------------------------------- |
 | `feat/ci-uses` | `.worktrees/feat+ci-uses` | `feat(ci): uses for actions and reusable workflows` |
 
-**No code before stream 04 (`feat/ci-environments`) has merged.** Then bring in `main` and re-check this spec against
-it: the environment rule, the ADR, migration and runner protocol numbers, and the job-spec fields it added.
+Re-checked against stream 04 (#486, `13a33174`) on 2026-12-25: migrations start at 194, the runner protocol becomes 3,
+and the ADR is 0015.
 
 ## Problem Statement
 
@@ -258,12 +258,15 @@ jobs:
 - **Permissions.** The calling Job's effective set is the ceiling (`jobgrant.Effective`). Without a key the called file
   gets that set. When it asks for more, at the top or on a Job, the Run fails before any Job starts and names the
   permission. A fork Run's ceiling of `read` lowers silently, as today, and the comparison ignores it.
+- **"Of the Run's owner" covers the whole chain** for caches and environments. A Workflow of the Run's owner that is
+  called by one of another owner counts as the other owner's, since that one chose the call and its inputs.
 - **Caches.** A Workflow of the Run's owner shares the caller's caches. One of another owner gets a namespace named by
   its repository, which the server adds from the Job's row on restore and on save. Without it, a Job without secrets
   could save files that a Job with secrets restores. Its caches count toward the caller's limit, and the Caches card
   names the source.
 - **Environments.** A called Job may name an `environment` only when its Workflow is of the Run's owner. It is the
-  caller's environment, with its approvals and protection. From any other source the Run fails.
+  caller's environment, with its approvals and protection. The gate resolves the name with the called Workflow's own
+  `inputs`, and checks the Run's ref. A calling Job takes no `environment` itself. From any other source the Run fails.
 
 ### Resolving a Run
 
@@ -304,7 +307,7 @@ scripts that a Workflow calls are today.
 
 ### Runner protocol
 
-A Job with an action, or one whose scripts name `GITHUB_PATH`, needs the protocol number after stream 04's. An older
+A Job with an action, or one whose scripts name `GITHUB_PATH`, needs protocol 3 (`environment.url` took 2). An older
 runner never claims it, and the Run page says that it needs a newer `cz-runner`. A called Workflow's Job needs only what
 its own keys need.
 

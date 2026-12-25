@@ -1,4 +1,4 @@
-# 14. Actions are resolved by the server, and the Job is the security boundary
+# 15. Actions are resolved by the server, and the Job is the security boundary
 
 Status: accepted, 2026-12-25
 
