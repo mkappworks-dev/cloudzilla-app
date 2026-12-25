@@ -427,8 +427,9 @@ Adds an is_private column with an index, and tightens the visibility check in Re
     flush();
     // An added file keeps one column in split view, as prFileWholeDiff does.
     f.querySelector('.diff-split').innerHTML = allAdd ? f.querySelector('.diff-unified').innerHTML :
-      '<div class="hl overflow-x-auto"><table class="w-full table-fixed border-collapse text-xs font-mono"><colgroup><col class="w-14"/><col/><col class="w-14"/><col/></colgroup><tbody>' + rows.join('') + '</tbody></table></div>';
+      '<div class="hl split-scroll overflow-x-auto"><div class="split-track font-mono text-xs"><table class="w-full table-fixed border-collapse text-xs font-mono"><colgroup><col class="w-14"/><col/><col class="w-14"/><col/></colgroup><tbody>' + rows.join('') + '</tbody></table></div></div>';
   });
+  if (window.czDiffWrap) window.czDiffWrap();
 
   var uBtn = document.getElementById('diff-view-unified'), sBtn = document.getElementById('diff-view-split');
   function setView(v) {
