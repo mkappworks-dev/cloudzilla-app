@@ -1,4 +1,3 @@
-// Draws the import form's switches and the states of its status page (pages/repo_import.templ).
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var q = new URLSearchParams(location.search);
@@ -58,7 +57,6 @@
   var CARD = 'border border-border rounded-lg bg-card p-6';
   var ALL = [['Labels', 12], ['Milestones', 4], ['Issues', 1284], ['Pull requests', 903], ['Comments', 8120], ['Reviews', 1410], ['Review conversations', 2208], ['Releases', 36], ['Release files', 140], ['Wiki pages', 58]];
 
-  // at is the row being read; null means that every row is finished.
   function kinds(at, stopped, missing) {
     return '<div class="mt-4 overflow-x-auto"><table class="w-full text-[13px]"><caption class="sr-only">What has arrived</caption><thead>' +
       '<tr class="border-b border-border text-left text-[12px] text-muted-foreground"><th scope="col" class="py-2 pr-4 font-medium">Kind</th>' +
@@ -117,7 +115,6 @@
   var leftOut = list('import-left-title', 'Left out on purpose', "These have no place here, so a retry doesn't bring them.", [['17 comments', 'Internal notes are for members of the source project.'], ['1 wiki page', "Only Markdown pages are shown here. The file is in the wiki's history."]]);
   var missing = { 'Issues': 1, 'Release files': 1 };
 
-  // [the panel, what is below it, whether it can still be cancelled]
   var STATES = {
     queued: [busy('Waiting for other imports to finish…', '') + leave(true), '', true],
     copying: [busy('Copying the code…') + progress('Receiving objects: 63% (2635/4182)') + leave(true), '', true],
@@ -128,7 +125,7 @@
     cancelled: [says('The import was cancelled.', '<p class="mt-1 text-[13px] text-muted-foreground">What had arrived was kept.</p>') + link + kinds(6, true), retry('Continue the import')],
     done: [says('Import complete.') + link + kinds(null), leftOut],
     report: [says("Import complete, but 2 things didn't arrive.") + link + kinds(null, false, missing), retry('Fetch what is missing') +
-      list('import-missing-title', "What didn't arrive", '', [['Issue #214', "It couldn't be saved here.", true], ['Release file', 'cloudzilla-linux-arm64.tar.gz: the server answered 404.', true]]) + leftOut],
+      list('import-missing-title', "What didn't arrive", '', [['Issue #214', "It couldn't be saved here.", true], ['Release file', "cloudzilla-linux-arm64.tar.gz: It couldn't be fetched.", true]]) + leftOut],
     warning: [says('Import complete.', '<p class="mt-1 text-[13px] text-destructive">Git LFS: 1 of 12 objects couldn\'t be fetched from the source.</p>') + link, ''],
   };
   var failed = '<div id="import-status" class="border border-destructive/40 bg-destructive/10 rounded-lg p-6" role="alert"><p class="text-[13.5px] font-medium text-destructive">The import failed</p>' +
@@ -147,7 +144,6 @@
       (st ? '<div id="import-status" class="' + CARD + '"><div role="status">' + st[0] + '</div></div>' + st[1] : failed) + '</div>';
   }
 
-  // An import of the code alone goes to the repository when it is done.
   function play() {
     history.replaceState(null, '', 'repo_import.html?id=1');
     var steps = [busy('Waiting for other imports to finish…', ''), busy('Importing…') + progress('Enumerating objects: 4182, done.'),

@@ -1,5 +1,3 @@
-// Mock only: ?author=offered|claimed shows a page whose author wrote it before the repository was imported, as
-// components.Author does. The nodes to change are marked data-imported-author, with the classes the name keeps.
 (function () {
   var state = new URLSearchParams(location.search).get('author');
   if (state !== 'offered' && state !== 'claimed') return;
@@ -15,5 +13,14 @@
       : '<a href="profile.html" class="' + cls + ' hover:underline">malith</a>' + tag('imported from github.com · octo-bob') + ' ';
     el.replaceWith(holder.content);
   });
-  document.querySelectorAll('[data-imported-initial]').forEach(function (el) { el.textContent = state === 'offered' ? 'O' : 'M'; });
+  var name = state === 'offered' ? 'octo-bob (github.com)' : 'malith';
+  document.querySelectorAll('[data-imported-name]').forEach(function (el) { el.textContent = name; });
+  document.querySelectorAll('[data-imported-initial]').forEach(function (el) {
+    el.textContent = state === 'offered' ? 'O' : 'M';
+    if (el.hasAttribute('aria-label')) el.setAttribute('aria-label', name);
+  });
+  if (state === 'offered') document.querySelectorAll('[data-imported-person]').forEach(function (el) {
+    el.removeAttribute('href');
+    el.classList.remove('hover:underline');
+  });
 })();
