@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 
 Spec: [../spec.md](../spec.md) (Preview, then apply; People and teams that don't exist here)
@@ -23,10 +23,10 @@ Spec: [../spec.md](../spec.md) (Preview, then apply; People and teams that don't
 
 ## Acceptance criteria
 
-- [ ] Export, import into an empty repository, export again gives the same file
-- [ ] A failure in the last section leaves every section as it was
-- [ ] A stale digest applies nothing
-- [ ] With only unknown names in a list, a push and a merge are refused and a deployment waits
-- [ ] A changed label keeps its issues; a changed environment keeps its secrets
-- [ ] Removal happens only with the option on, and only in sections the file has
-- [ ] The audit event has counts and removed names, and no file content
+- [x] Export, import into an empty repository, export again gives the same file
+- [x] A failure in the last section leaves every section as it was
+- [x] A stale digest applies nothing
+- [x] With only unknown names in a list, a push and a merge are refused and a deployment waits
+- [x] A changed label keeps its issues; a changed environment keeps its secrets
+- [x] Removal happens only with the option on, and only in sections the file has
+- [x] The audit event has counts and removed names, and no file content

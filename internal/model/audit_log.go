@@ -64,6 +64,7 @@ const (
 	AuditActionRepoTransferDecline = "repo.transfer.decline"
 	AuditActionRepoImportCancel    = "repo.import.cancel"
 	AuditActionRepoImportRetry     = "repo.import.retry"
+	AuditActionRepoSettingsImport  = "repo.settings.import"
 	AuditActionImportedNameClaim   = "repo.import.claim"
 	AuditActionImportedNameUndo    = "repo.import.unclaim"
 	AuditActionPullReviewDismiss   = "pull.review.dismiss"

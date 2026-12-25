@@ -14,7 +14,11 @@ type LabelStore struct{ db *sql.DB }
 func NewLabelStore(db *sql.DB) *LabelStore { return &LabelStore{db: db} }
 
 func (s *LabelStore) Create(ctx context.Context, label *model.Label) error {
-	err := s.db.QueryRowContext(ctx,
+	return createLabel(ctx, s.db, label)
+}
+
+func createLabel(ctx context.Context, q querier, label *model.Label) error {
+	err := q.QueryRowContext(ctx,
 		`INSERT INTO labels (repo_id, name, color, description) VALUES ($1, $2, $3, $4) RETURNING id, created_at`,
 		label.RepoID, label.Name, label.Color, label.Description,
 	).Scan(&label.ID, &label.CreatedAt)
@@ -61,8 +65,20 @@ func (s *LabelStore) GetByID(ctx context.Context, id, repoID int64) (*model.Labe
 }
 
 func (s *LabelStore) Delete(ctx context.Context, id, repoID int64) error {
-	_, err := s.db.ExecContext(ctx, `DELETE FROM labels WHERE id = $1 AND repo_id = $2`, id, repoID)
+	return deleteLabel(ctx, s.db, id, repoID)
+}
+
+func deleteLabel(ctx context.Context, q querier, id, repoID int64) error {
+	_, err := q.ExecContext(ctx, `DELETE FROM labels WHERE id = $1 AND repo_id = $2`, id, repoID)
 	return err
+}
+
+func updateLabel(ctx context.Context, q querier, l *model.Label) error {
+	if _, err := q.ExecContext(ctx, `UPDATE labels SET color = $3, description = $4 WHERE id = $1 AND repo_id = $2`,
+		l.ID, l.RepoID, l.Color, l.Description); err != nil {
+		return fmt.Errorf("label update: %w", err)
+	}
+	return nil
 }
 
 func (s *LabelStore) AddToIssue(ctx context.Context, issueID, labelID int64) error {

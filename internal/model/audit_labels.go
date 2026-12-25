@@ -49,6 +49,7 @@ var AuditActions = []AuditChoice{
 	{AuditActionPushMirrorDelete, "Deleted a push mirror"},
 	{AuditActionRepoImportCancel, "Cancelled an import"},
 	{AuditActionRepoImportRetry, "Retried an import"},
+	{AuditActionRepoSettingsImport, "Imported a settings file"},
 	{AuditActionImportedNameClaim, "Claimed an imported name"},
 	{AuditActionImportedNameUndo, "Gave back an imported name"},
 	{AuditActionPullReviewDismiss, "Dismissed a review"},

@@ -5,13 +5,17 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
+
+var ErrSettingsPlanStale = errors.New("the repository's settings changed since the preview")
 
 type SettingsFileScope string
 
@@ -27,10 +31,18 @@ type RepoSettingsFileService struct {
 	users    *store.UserStore
 	teams    *store.TeamStore
 	repos    *RepoService
+	runs     *WorkflowRunService
+	pulls    *PullService
+	audit    *AuditService
 }
 
 func NewRepoSettingsFileService(settings *store.RepoSettingsStore, users *store.UserStore, teams *store.TeamStore, repos *RepoService) *RepoSettingsFileService {
 	return &RepoSettingsFileService{settings: settings, users: users, teams: teams, repos: repos}
+}
+
+func (s *RepoSettingsFileService) WithEffects(runs *WorkflowRunService, pulls *PullService, audit *AuditService) *RepoSettingsFileService {
+	s.runs, s.pulls, s.audit = runs, pulls, audit
+	return s
 }
 
 func (s *RepoSettingsFileService) Export(ctx context.Context, repo *model.Repository, userID int64, scope SettingsFileScope) (name string, data []byte, err error) {
@@ -57,6 +69,14 @@ func (s *RepoSettingsFileService) Export(ctx context.Context, repo *model.Reposi
 }
 
 func (s *RepoSettingsFileService) Preview(ctx context.Context, repo *model.Repository, userID int64, in SettingsImport) (*model.SettingsPlan, error) {
+	p, err := s.planFor(ctx, repo, userID, in)
+	if err != nil {
+		return nil, err
+	}
+	return &p.plan, nil
+}
+
+func (s *RepoSettingsFileService) planFor(ctx context.Context, repo *model.Repository, userID int64, in SettingsImport) (*settingsPlanner, error) {
 	if !s.repos.CanManage(ctx, repo, userID) {
 		return nil, fmt.Errorf("import settings: %w", ErrForbidden)
 	}
@@ -64,11 +84,78 @@ func (s *RepoSettingsFileService) Preview(ctx context.Context, repo *model.Repos
 	if err != nil {
 		return nil, err
 	}
-	p, err := s.plan(ctx, repo, stored, in)
+	return s.plan(ctx, repo, stored, in)
+}
+
+func (s *RepoSettingsFileService) Import(ctx context.Context, repo *model.Repository, userID int64, username string, in SettingsImport, digest string) (*model.SettingsPlan, error) {
+	p, err := s.planFor(ctx, repo, userID, in)
 	if err != nil {
 		return nil, err
 	}
+	if p.plan.Digest != digest {
+		return &p.plan, ErrSettingsPlanStale
+	}
+	if p.plan.Changes+p.plan.Removals == 0 {
+		return &p.plan, nil
+	}
+	var held []int64
+	for _, list := range [][]model.CIEnvironment{p.changes.ChangedEnvironments, p.changes.RemovedEnvironments} {
+		for _, e := range list {
+			ids, err := s.runs.runs.RunsAtGate(ctx, e.ID)
+			if err != nil {
+				return nil, err
+			}
+			held = append(held, ids...)
+		}
+	}
+	err = s.settings.Apply(ctx, repo.ID, p.stored, p.changes)
+	if errors.Is(err, store.ErrRepoSettingsChanged) {
+		if p, err = s.planFor(ctx, repo, userID, in); err != nil {
+			return nil, err
+		}
+		return &p.plan, ErrSettingsPlanStale
+	}
+	if err != nil {
+		return nil, err
+	}
+	ctx = context.WithoutCancel(ctx)
+	slices.Sort(held)
+	s.runs.afterEnvironmentChange(ctx, slices.Compact(held))
+	if p.changes.PullRequests != nil {
+		if err := s.pulls.DisarmDisallowedAutoMerge(ctx, repo.ID, *p.changes.PullRequests, userID, username); err != nil {
+			slog.Error("settings import: disarm auto-merge", "repo_id", repo.ID, "error", err)
+		}
+	}
+	if err := s.audit.RecordAs(ctx, userID, username, model.AuditActionRepoSettingsImport, model.AuditTargetRepo, repo.ID,
+		repo.OwnerName+"/"+repo.Name, settingsImportMetadata(&p.plan)); err != nil {
+		slog.Error("settings import not audited", "repo_id", repo.ID, "user_id", userID, "error", err)
+	}
 	return &p.plan, nil
+}
+
+func settingsImportMetadata(p *model.SettingsPlan) map[string]any {
+	meta := map[string]any{}
+	for _, sec := range p.Sections {
+		var counts []string
+		for _, c := range []model.SettingsChange{model.SettingsChangeNew, model.SettingsChangeChanged, model.SettingsChangeRemoved} {
+			if n := sec.Count(c); n > 0 {
+				counts = append(counts, fmt.Sprintf("%d %s", n, strings.ToLower(string(c))))
+			}
+		}
+		if len(counts) > 0 {
+			meta[sec.Key] = strings.Join(counts, ", ")
+		}
+		var removed []string
+		for _, it := range sec.Items {
+			if it.Change == model.SettingsChangeRemoved {
+				removed = append(removed, it.Name)
+			}
+		}
+		if len(removed) > 0 {
+			meta["removed_"+sec.Key] = removed
+		}
+	}
+	return meta
 }
 
 func exportSettings(stored *store.RepoSettings) model.RepoSettingsFile {

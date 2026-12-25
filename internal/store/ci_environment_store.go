@@ -127,11 +127,15 @@ func (s *CIEnvironmentStore) ReviewerIDs(ctx context.Context, id int64) ([]int64
 
 // Create returns false when the name is taken, whatever its case.
 func (s *CIEnvironmentStore) Create(ctx context.Context, e *model.CIEnvironment) (bool, error) {
+	return createEnvironment(ctx, s.db, e)
+}
+
+func createEnvironment(ctx context.Context, q querier, e *model.CIEnvironment) (bool, error) {
 	branches, tags, err := encodePatterns(e.CIEnvironmentRules)
 	if err != nil {
 		return false, err
 	}
-	err = s.db.QueryRowContext(ctx,
+	err = q.QueryRowContext(ctx,
 		`INSERT INTO ci_environments (repo_id, name, restrict_refs, branch_patterns, tag_patterns) VALUES ($1, $2, $3, $4, $5)
 		 RETURNING id, created_at, updated_at`, e.RepoID, e.Name, e.RestrictRefs, branches, tags).Scan(&e.ID, &e.CreatedAt, &e.UpdatedAt)
 	if isUniqueViolation(err) {
@@ -154,35 +158,46 @@ func encodePatterns(r model.CIEnvironmentRules) (branches, tags []byte, err erro
 }
 
 func (s *CIEnvironmentStore) UpdateRules(ctx context.Context, id int64, r model.CIEnvironmentRules) error {
-	branches, tags, err := encodePatterns(r)
-	if err != nil {
-		return err
-	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("update ci environment: %w", err)
 	}
 	defer tx.Rollback() //nolint:errcheck
-	if _, err := tx.ExecContext(ctx,
+	if err := updateEnvironmentRules(ctx, tx, id, r); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func updateEnvironmentRules(ctx context.Context, q querier, id int64, r model.CIEnvironmentRules) error {
+	branches, tags, err := encodePatterns(r)
+	if err != nil {
+		return err
+	}
+	if _, err := q.ExecContext(ctx,
 		`UPDATE ci_environments SET wait_minutes = $2, require_review = $3, block_self_approval = $4, allow_admin_bypass = $5,
 		     restrict_refs = $6, branch_patterns = $7, tag_patterns = $8, updated_at = NOW() WHERE id = $1`,
 		id, r.WaitMinutes, r.RequireReview, r.BlockSelfApproval, r.AllowAdminBypass, r.RestrictRefs, branches, tags); err != nil {
 		return fmt.Errorf("update ci environment: %w", err)
 	}
-	if _, err := tx.ExecContext(ctx, `DELETE FROM ci_environment_reviewers WHERE environment_id = $1`, id); err != nil {
+	if _, err := q.ExecContext(ctx, `DELETE FROM ci_environment_reviewers WHERE environment_id = $1`, id); err != nil {
 		return fmt.Errorf("clear environment reviewers: %w", err)
 	}
 	for _, a := range r.Reviewers {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO ci_environment_reviewers (environment_id, user_id, team_id) VALUES ($1, $2, $3)`,
+		if _, err := q.ExecContext(ctx, `INSERT INTO ci_environment_reviewers (environment_id, user_id, team_id) VALUES ($1, $2, $3)`,
 			id, a.UserID, a.TeamID); err != nil {
 			return fmt.Errorf("add environment reviewer: %w", err)
 		}
 	}
-	return tx.Commit()
+	return nil
 }
 
 func (s *CIEnvironmentStore) Delete(ctx context.Context, id int64) error {
-	if _, err := s.db.ExecContext(ctx, `DELETE FROM ci_environments WHERE id = $1`, id); err != nil {
+	return deleteEnvironment(ctx, s.db, id)
+}
+
+func deleteEnvironment(ctx context.Context, q querier, id int64) error {
+	if _, err := q.ExecContext(ctx, `DELETE FROM ci_environments WHERE id = $1`, id); err != nil {
 		return fmt.Errorf("delete ci environment: %w", err)
 	}
 	return nil
