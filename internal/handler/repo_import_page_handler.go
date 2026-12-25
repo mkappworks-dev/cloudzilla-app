@@ -85,6 +85,11 @@ func (h *Handler) renderImportStatus(w http.ResponseWriter, r *http.Request, cla
 		return
 	}
 	poll := r.Header.Get("HX-Request") == "true"
+	if !poll {
+		if err := h.Services.Import.MarkSeen(ctx, job, claims.UserID); err != nil {
+			slog.Error("mark import seen", "job_id", id, "error", err)
+		}
+	}
 	// Anything the importer has to read keeps them on this page.
 	if job.Status == service.ImportDone && job.Warning == "" && !job.HasMetadata() {
 		repoURL := "/" + job.Owner + "/" + job.Name
@@ -105,7 +110,7 @@ func (h *Handler) renderImportStatus(w http.ResponseWriter, r *http.Request, cla
 		LeftOut: report.LeftOut, Listed: len(report.Problems), TotalProblems: report.TotalProblems, RetryError: retryError,
 	}
 	if poll {
-		h.render(w, r, pages.RepoImportStatusPanel(data))
+		h.render(w, r, pages.RepoImportStatusPoll(data))
 		return
 	}
 	if data.CanRetry, err = h.Services.Import.CanRetry(ctx, job, claims.UserID); err != nil {
@@ -119,17 +124,23 @@ func (h *Handler) renderImportStatus(w http.ResponseWriter, r *http.Request, cla
 	h.render(w, r, pages.RepoImportStatus(data))
 }
 
-func (h *Handler) importBanner(ctx context.Context, repo *model.Repository, viewerID *int64, canManage bool) *view.ImportBanner {
-	job, err := h.Services.Import.Unfinished(ctx, repo.ID)
+func (h *Handler) importOf(ctx context.Context, repo *model.Repository, viewerID *int64, canManage bool) (banner *view.ImportBanner, from *view.ImportedFrom) {
+	job, err := h.Services.Import.ForRepo(ctx, repo.ID)
 	if err != nil {
 		slog.Warn("repo page: load import failed", "repo_id", repo.ID, "error", err)
 	}
 	if job == nil {
-		return nil
+		return nil, nil
 	}
-	b := &view.ImportBanner{Host: view.ImportHost(job.SourceURL), Missing: view.ImportedThings(*job), Paused: job.Status == model.ImportPaused}
+	host, statusURL := view.ImportHost(job.SourceURL), ""
 	if canManage || viewerID != nil && job.UserID == *viewerID {
-		b.StatusURL = "/repos/import/" + job.ID
+		statusURL = "/repos/import/" + job.ID
+		if job.HasMetadata() || job.Warning != "" || job.Status != model.ImportDone {
+			from = &view.ImportedFrom{Host: host, StatusURL: statusURL}
+		}
 	}
-	return b
+	if job.HasMetadata() && !job.Finished() {
+		banner = &view.ImportBanner{Host: host, Missing: view.ImportedThings(*job), Paused: job.Status == model.ImportPaused, StatusURL: statusURL}
+	}
+	return banner, from
 }

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	gogit "github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/storer"
 )
@@ -49,6 +50,8 @@ const (
 	lineCacheMax       = 200_000
 	lineCountMaxWalk   = 50_000
 	lineCountSlots     = 2
+	lineCountMaxBlob   = 1 << 20
+	maxCoAuthors       = 100
 	maxContributors    = 100
 	coAuthorTrailerKey = "co-authored-by:"
 )
@@ -65,7 +68,11 @@ type commitPerson struct{ name, email string }
 
 func commitPeople(c *object.Commit) []commitPerson {
 	people := []commitPerson{{c.Author.Name, c.Author.Email}}
+	seen := map[string]bool{strings.ToLower(c.Author.Email): true}
 	for line := range strings.Lines(c.Message) {
+		if len(people) > maxCoAuthors {
+			break
+		}
 		line = strings.TrimSpace(line)
 		if len(line) < len(coAuthorTrailerKey) || !strings.EqualFold(line[:len(coAuthorTrailerKey)], coAuthorTrailerKey) {
 			continue
@@ -73,7 +80,8 @@ func commitPeople(c *object.Commit) []commitPerson {
 		name, rest, ok := strings.Cut(line[len(coAuthorTrailerKey):], "<")
 		email, _, closed := strings.Cut(rest, ">")
 		p := commitPerson{strings.TrimSpace(name), strings.TrimSpace(email)}
-		if ok && closed && p.email != "" && !slices.ContainsFunc(people, func(q commitPerson) bool { return strings.EqualFold(q.email, p.email) }) {
+		if ok && closed && p.email != "" && !seen[strings.ToLower(p.email)] {
+			seen[strings.ToLower(p.email)] = true
 			people = append(people, p)
 		}
 	}
@@ -107,7 +115,17 @@ func (s *CodeService) history(ctx context.Context, owner, repoName, ref string) 
 	if h, ok := s.histories.get(head.Hash); ok {
 		return h, nil
 	}
-	iter, err := repo.Log(&gogit.LogOptions{From: head.Hash})
+	walked, err, _ := s.historyWalks.Do(head.Hash.String(), func() (any, error) {
+		return s.walkHistory(context.WithoutCancel(ctx), repo, head.Hash)
+	})
+	if err != nil {
+		return repoHistory{}, err
+	}
+	return walked.(repoHistory), nil
+}
+
+func (s *CodeService) walkHistory(ctx context.Context, repo *gogit.Repository, head plumbing.Hash) (repoHistory, error) {
+	iter, err := repo.Log(&gogit.LogOptions{From: head})
 	if err != nil {
 		return repoHistory{}, err
 	}
@@ -120,9 +138,6 @@ func (s *CodeService) history(ctx context.Context, owner, repoName, ref string) 
 	}
 	byEmail := map[string]*contributor{}
 	err = iter.ForEach(func(c *object.Commit) error {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
 		week := weekStart(c.Author.When)
 		for _, p := range commitPeople(c) {
 			key := strings.ToLower(p.email)
@@ -147,7 +162,8 @@ func (s *CodeService) history(ctx context.Context, owner, repoName, ref string) 
 		h.contributors = append(h.contributors, who.stat)
 	}
 	sortContributorStats(h.contributors)
-	s.histories.put(head.Hash, h)
+	h.contributors = slices.Clone(h.contributors[:min(len(h.contributors), maxContributors)])
+	s.histories.put(head, h)
 	return h, nil
 }
 
@@ -156,7 +172,7 @@ func (s *CodeService) GetContributors(ctx context.Context, owner, repoName, ref 
 	if err != nil {
 		return nil, err
 	}
-	return slices.Clone(h.contributors[:min(len(h.contributors), maxContributors)]), nil
+	return slices.Clone(h.contributors), nil
 }
 
 func (s *CodeService) linesByEmail(ctx context.Context, owner, repoName, ref string, budget time.Duration) (lines map[string]lineCount, complete bool, err error) {
@@ -189,6 +205,9 @@ func (s *CodeService) linesByEmail(ctx context.Context, owner, repoName, ref str
 		}
 	}
 	deadline := time.Now().Add(budget)
+	countCtx, cancel := context.WithDeadline(ctx, deadline)
+	defer cancel()
+	counted := false
 	lines, complete = map[string]lineCount{}, true
 	err = iter.ForEach(func(c *object.Commit) error {
 		if c.NumParents() > 1 {
@@ -200,14 +219,15 @@ func (s *CodeService) linesByEmail(ctx context.Context, owner, repoName, ref str
 				complete = false
 				return storer.ErrStop
 			}
-			files, err := c.StatsContext(ctx)
-			if err != nil && ctx.Err() != nil {
+			n = countLines(countCtx, repo, c)
+			if ctx.Err() != nil {
 				return ctx.Err()
 			}
-			for _, f := range files {
-				n.additions += f.Addition
-				n.deletions += f.Deletion
+			if countCtx.Err() != nil && counted {
+				complete = false
+				return storer.ErrStop
 			}
+			counted = true
 			s.lines.put(c.Hash, n)
 		}
 		for _, p := range commitPeople(c) {
@@ -217,6 +237,30 @@ func (s *CodeService) linesByEmail(ctx context.Context, owner, repoName, ref str
 		return nil
 	})
 	return lines, complete, err
+}
+
+func countLines(ctx context.Context, repo *gogit.Repository, c *object.Commit) (n lineCount) {
+	changes, err := firstParentChanges(ctx, c)
+	if err != nil {
+		return n
+	}
+	for _, change := range changes {
+		if size, err := changedBlobBytes(repo, object.Changes{change}, lineCountMaxBlob); err != nil || size > lineCountMaxBlob {
+			continue
+		}
+		patch, err := change.PatchContext(ctx)
+		if err != nil {
+			if ctx.Err() != nil {
+				return n
+			}
+			continue
+		}
+		for _, f := range patch.Stats() {
+			n.additions += f.Addition
+			n.deletions += f.Deletion
+		}
+	}
+	return n
 }
 
 func (s *CodeService) CommitCount(ctx context.Context, owner, repoName, ref string) (int, error) {

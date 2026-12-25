@@ -158,3 +158,13 @@ func TestDue_CountsCalendarDays(t *testing.T) {
 		}
 	}
 }
+
+func TestTook(t *testing.T) {
+	for d, want := range map[time.Duration]string{
+		-time.Second: "0s", 42 * time.Second: "42s", 20*time.Minute + 4*time.Second: "20m 04s", 65 * time.Minute: "1h 05m", 27 * time.Hour: "1d 3h",
+	} {
+		if got := Took(d); got != want {
+			t.Errorf("Took(%v) = %q, want %q", d, got, want)
+		}
+	}
+}

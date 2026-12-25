@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -263,6 +264,17 @@ Co-authored-by: nobody
 	want := []commitPerson{{"Ada", "ada@example.com"}, {"Claude Opus", "noreply@example.com"}}
 	if got := commitPeople(c); !slices.Equal(got, want) {
 		t.Errorf("people = %v, want %v", got, want)
+	}
+}
+
+func TestCommitPeople_StopsAtTheLimit(t *testing.T) {
+	t.Parallel()
+	var msg strings.Builder
+	for i := range 3 * maxCoAuthors {
+		fmt.Fprintf(&msg, "Co-authored-by: P <p%d@example.com>\n", i)
+	}
+	if n := len(commitPeople(&gitobj.Commit{Message: msg.String()})); n != maxCoAuthors+1 {
+		t.Errorf("%d people, want %d", n, maxCoAuthors+1)
 	}
 }
 

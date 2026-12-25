@@ -111,12 +111,23 @@ func (c *imageCopier) fetch(ctx context.Context, dest string) (a *model.Attachme
 		}
 	}
 	address, upload, ok := c.r.imageAddress(dest)
-	if !ok {
+	inRepo, isFile := c.r.repoFile(dest)
+	if !ok && !isFile {
 		return nil, "", false, nil
 	}
 	if len(c.copied) >= importMaxImages {
 		return nil, "", true, c.r.s.items.Note(ctx, c.r.repo.ID, model.ImportItem{Kind: model.ImportImage, Key: c.in.record() + ":more", State: model.ImportItemLeftOut,
 			Reason: fmt.Sprintf("A text has more than %d images. The others still link to the source.", importMaxImages), SourceURL: c.r.sourceLink(c.in.url)})
+	}
+	if isFile {
+		if file := c.r.openRepoFile(inRepo, c.in.url); file != nil {
+			defer func() { _ = file.Close() }()
+			a, reason, err = c.store(ctx, file)
+			return a, reason, true, err
+		}
+		if !ok {
+			return nil, "", false, nil
+		}
 	}
 	a, reason, err = c.copy(ctx, address, upload)
 	return a, reason, true, err

@@ -3,6 +3,7 @@
 package timefmt
 
 import (
+	"fmt"
 	"math"
 	"strconv"
 	"time"
@@ -168,6 +169,19 @@ func Span(d time.Duration) string {
 		return plural(h, "hour")
 	}
 	return plural(round(d, 24*time.Hour), "day")
+}
+
+func Took(d time.Duration) string {
+	s := int(max(d, 0).Round(time.Second) / time.Second)
+	switch {
+	case s < 60:
+		return strconv.Itoa(s) + "s"
+	case s < 60*60:
+		return fmt.Sprintf("%dm %02ds", s/60, s%60)
+	case s < 24*60*60:
+		return fmt.Sprintf("%dh %02dm", s/3600, s%3600/60)
+	}
+	return fmt.Sprintf("%dd %dh", s/86400, s%86400/3600)
 }
 
 func round(d, unit time.Duration) int {

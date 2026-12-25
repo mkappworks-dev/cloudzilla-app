@@ -23,7 +23,8 @@ code alone asks the source's API nothing and has no About section.
   ones start above it, so that an old `#41` never points at something new. People can open issues during the import.
 - **References.** GitLab's `!12` and full URLs of the imported repository's issues and pull requests become local links,
   outside code. `#12` already works. Closing keywords in imported text close nothing.
-- **Images** that the source hosts are copied into attachments, at most 100 per text. Any other address in a text is
+- **Images** that the source hosts are copied into attachments, at most 100 per text. A link to a file of the repository
+  is read from the clone, and in a pull request from its head when the branch is gone. Any other address in a text is
   left as it is and never requested.
 - **Length.** A title over 256 characters or a text over 1 MiB is shortened, with a link to the original.
 - **Side effects.** Records are written by `ImportItemStore`, not through the services that people's actions use. They
@@ -79,8 +80,10 @@ and counted in the report. An existing repository can't be the target.
 After the publish, every import fills the search index and the dependency graph and counts the commits of people who
 have an account here, all in the background.
 
-`/repos` lists the user's own imports with a link back to the status page: those that are unfinished or paused, and for
-7 days those that failed or brought records.
+To get back to the status page: `/repos` has an Imports button for the user's own unfinished and paused imports, and for
+those that ended in the last 7 days until the importer opens their status page (`imports.seen_at`). The repository's
+About section says "Imported from …" to the importer and its admins, for good. The duration on the status page is that
+of the last run: a retry sets `imports.started_at` again.
 
 The status page polls every 2 s. It opens the repository by itself only when no records were asked for and nothing went
 wrong. It is a 404 to anyone but the importer and the repository's admins.

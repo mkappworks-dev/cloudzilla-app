@@ -72,12 +72,20 @@ type Import struct {
 	ResumeAt        *time.Time
 	Deadline        *time.Time
 	CreatedAt       time.Time
+	StartedAt       time.Time
 	FinishedAt      *time.Time
 	Problems        int
 }
 
 func (j Import) Finished() bool {
 	return j.Status == ImportDone || j.Status == ImportFailed || j.Status == ImportCancelled
+}
+
+func (j Import) Took() time.Duration {
+	if j.Stopped() && j.FinishedAt != nil {
+		return j.FinishedAt.Sub(j.StartedAt)
+	}
+	return time.Since(j.StartedAt)
 }
 
 func (j Import) NeedsToken() bool { return j.HasMetadata() || j.AuthUsername != "" }

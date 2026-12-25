@@ -206,20 +206,52 @@ func TestAccountRepos_ListsImportsToGoBackTo(t *testing.T) {
 	page := func(jwt string) string {
 		return serve(h, browserRequest(http.MethodGet, "/repos", jwt, nil)).Body.String()
 	}
-	if strings.Contains(page(jwt), `id="imports-title"`) {
-		t.Error("an empty imports card")
+	if strings.Contains(page(jwt), `id="imports-menu"`) {
+		t.Error("an empty imports menu")
 	}
 	running := seedImport(t, db, uid, uname, `status = 'running'`)
 	partly := seedImport(t, db, uid, uname, `status = 'done', finished_at = NOW()`)
 	testutil.Exec(t, db, `INSERT INTO import_items (repo_id, kind, source_key, state) VALUES ($1, 'image', 'x', 'problem')`, partly.repo)
 	body := page(jwt)
-	for _, want := range []string{`href="` + running.path() + `"`, "Importing comments · from github.com", `href="` + partly.path() + `"`, "Complete, but 1 thing didn&#39;t arrive", "1 ended in the last 7 days"} {
+	for _, want := range []string{`href="` + running.path() + `"`, "Importing comments · from github.com", `href="` + partly.path() + `"`, "Complete, but 1 thing didn&#39;t arrive", "2 imports"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("the page lacks %s", want)
 		}
 	}
 	if strings.Contains(page(otherJWT), running.path()) {
 		t.Error("someone else sees the import")
+	}
+	for _, job := range []seededImport{running, partly} {
+		serve(h, browserRequest(http.MethodGet, job.path(), jwt, nil))
+	}
+	body = page(jwt)
+	if strings.Contains(body, partly.path()) {
+		t.Error("an import whose result was read is still listed")
+	}
+	if !strings.Contains(body, running.path()) || !strings.Contains(body, "1 import running") {
+		t.Error("a running import went away after a visit")
+	}
+	link := `href="` + partly.path() + `"`
+	repo := func(jwt string) string {
+		return serve(h, browserRequest(http.MethodGet, "/"+partly.owner+"/"+partly.name, jwt, nil)).Body.String()
+	}
+	if !strings.Contains(repo(jwt), link) {
+		t.Error("the repository doesn't link to its import")
+	}
+	if strings.Contains(repo(otherJWT), link) {
+		t.Error("a reader sees the link to the import")
+	}
+}
+
+func TestImportStatusPage_StartAndDuration(t *testing.T) {
+	h, _, db := newImportRouter(t, false)
+	uid, uname, jwt := importUser(t, db)
+	job := seedImport(t, db, uid, uname, `status = 'done', started_at = '2026-01-02 10:00+00', finished_at = '2026-01-02 11:05+00'`)
+	body := serve(h, browserRequest(http.MethodGet, job.path(), jwt, nil)).Body.String()
+	for _, want := range []string{"Jan 2, 2026 10:00 UTC", "1h 05m"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the page lacks %s", want)
+		}
 	}
 }
 

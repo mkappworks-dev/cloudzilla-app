@@ -31,6 +31,7 @@ type RepoData struct {
 	IsArchived    bool
 	Mirror        *MirrorBanner
 	Importing     *ImportBanner
+	ImportedFrom  *ImportedFrom
 	ForkSync      *ForkSyncStrip
 	Languages     []components.LangBarItem
 	TopContribs   []service.ContributorStat

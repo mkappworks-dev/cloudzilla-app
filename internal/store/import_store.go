@@ -23,7 +23,7 @@ func NewImportStore(db *sql.DB) *ImportStore { return &ImportStore{db: db} }
 const importCols = `i.id, i.user_id, i.repo_id, i.source_url, i.auth_username, i.has_token, i.token_enc, i.owner_id, i.org_id,
 	COALESCE(r.owner_name, i.owner_name), COALESCE(r.name, i.name), i.description, COALESCE(r.private, i.private), i.mirror, i.mirror_interval_secs,
 	i.provider, i.with_issues, i.with_pulls, i.with_wiki, i.with_releases, i.source_private, i.public_confirmed, i.number_floor,
-	i.token_account, i.status, i.stage, i.cursor, i.records, i.progress, i.error, i.warning, i.resume_at, i.deadline, i.created_at, i.finished_at`
+	i.token_account, i.status, i.stage, i.cursor, i.records, i.progress, i.error, i.warning, i.resume_at, i.deadline, i.created_at, i.started_at, i.finished_at`
 
 const importUnfinished = `status IN ('queued', 'running', 'waiting')`
 
@@ -36,7 +36,7 @@ func scanImport(row rowScanner) (*model.Import, error) {
 		&j.TargetOwnerID, &j.TargetOrgID, &j.Owner, &j.Name, &j.Description, &j.Private, &j.Mirror, &secs,
 		&j.Provider, &j.Issues, &j.Pulls, &j.Wiki, &j.Releases, &j.SourcePrivate, &j.PublicConfirmed, &j.NumberFloor,
 		&j.TokenAccount, &j.Status, &j.Stage, &j.Cursor, &j.Records, &j.Progress, &j.Error, &j.Warning, &resume, &deadline,
-		&j.CreatedAt, &finished); err != nil {
+		&j.CreatedAt, &j.StartedAt, &finished); err != nil {
 		return nil, err
 	}
 	if repoID.Valid {
@@ -62,11 +62,11 @@ func (s *ImportStore) Create(ctx context.Context, j *model.Import, holder string
 		        public_confirmed, lease_holder, lease_until)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21,
 		         NOW() + make_interval(secs => $22))
-		 RETURNING status, stage, created_at`,
+		 RETURNING status, stage, created_at, started_at`,
 		j.ID, j.UserID, j.SourceURL, j.AuthUsername, j.HasToken, j.TokenEnc, j.TargetOwnerID, j.TargetOrgID, j.Owner, j.Name,
 		j.Description, j.Private, j.Mirror, int64(j.MirrorInterval/time.Second), j.Provider, j.Issues, j.Pulls, j.Wiki, j.Releases,
 		j.PublicConfirmed, holder, lease.Seconds(),
-	).Scan(&j.Status, &j.Stage, &j.CreatedAt)
+	).Scan(&j.Status, &j.Stage, &j.CreatedAt, &j.StartedAt)
 	if err != nil {
 		return fmt.Errorf("import create: %w", err)
 	}
@@ -96,15 +96,15 @@ func (s *ImportStore) Get(ctx context.Context, id string) (*model.Import, error)
 	return j, nil
 }
 
-func (s *ImportStore) Unfinished(ctx context.Context, repoID int64) (*model.Import, error) {
+func (s *ImportStore) ForRepo(ctx context.Context, repoID int64) (*model.Import, error) {
 	j, err := scanImport(s.db.QueryRowContext(ctx,
 		`SELECT `+importCols+` FROM imports i LEFT JOIN repositories r ON r.id = i.repo_id
-		 WHERE i.repo_id = $1 AND (`+importUnfinished+` OR i.status = 'paused') ORDER BY i.created_at DESC LIMIT 1`, repoID))
+		 WHERE i.repo_id = $1 ORDER BY i.created_at DESC LIMIT 1`, repoID))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("import unfinished: %w", err)
+		return nil, fmt.Errorf("import for repo: %w", err)
 	}
 	return j, nil
 }
@@ -115,7 +115,7 @@ func (s *ImportStore) Recent(ctx context.Context, userID int64, ended time.Durat
 		     SELECT DISTINCT ON (lower(owner_name || '/' || name)) * FROM imports WHERE user_id = $1
 		     ORDER BY lower(owner_name || '/' || name), created_at DESC) i
 		 LEFT JOIN repositories r ON r.id = i.repo_id
-		 WHERE i.`+importUnfinished+` OR i.status = 'paused' OR i.finished_at > NOW() - make_interval(secs => $2)
+		 WHERE i.`+importUnfinished+` OR i.status = 'paused' OR i.seen_at IS NULL AND i.finished_at > NOW() - make_interval(secs => $2)
 		       AND (i.status = 'failed' OR i.repo_id IS NOT NULL AND (i.warning <> '' OR i.with_issues OR i.with_pulls OR i.with_wiki OR i.with_releases))
 		 ORDER BY i.finished_at DESC NULLS FIRST, i.created_at DESC LIMIT 20`, userID, ended.Seconds())
 	if err != nil {
@@ -249,7 +249,7 @@ func (s *ImportStore) Retry(ctx context.Context, j model.Import, holder string, 
 		`UPDATE imports i SET user_id = $2, has_token = $3, token_enc = $4, public_confirmed = $5, lease_holder = $6,
 		        lease_until = NOW() + make_interval(secs => $7), status = 'queued', cursor = '', records = 0, error = '', warning = '', token_account = '',
 		        stage = CASE WHEN repo_id IS NULL THEN 'clone' WHEN stage = 'publish' THEN stage ELSE 'retry' END,
-		        resume_at = NULL, deadline = NULL, finished_at = NULL, cancel_requested = FALSE, updated_at = NOW()
+		        resume_at = NULL, deadline = NULL, started_at = NOW(), finished_at = NULL, seen_at = NULL, cancel_requested = FALSE, updated_at = NOW()
 		 WHERE id = $1 AND `+importRetryable, j.ID, j.UserID, j.HasToken, j.TokenEnc, j.PublicConfirmed, holder, lease.Seconds())
 	if err != nil {
 		return fmt.Errorf("import retry: %w", err)
@@ -272,6 +272,13 @@ func (s *ImportStore) Retryable(ctx context.Context, id string) (bool, error) {
 		return false, fmt.Errorf("import retryable: %w", err)
 	}
 	return ok, nil
+}
+
+func (s *ImportStore) MarkSeen(ctx context.Context, id string) error {
+	if _, err := s.db.ExecContext(ctx, `UPDATE imports SET seen_at = NOW() WHERE id = $1 AND seen_at IS NULL`, id); err != nil {
+		return fmt.Errorf("import seen: %w", err)
+	}
+	return nil
 }
 
 func (s *ImportStore) Release(ctx context.Context, id, holder string) error {

@@ -161,6 +161,7 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 		allFiles = files
 	}
 
+	importing, importedFrom := h.importOf(r.Context(), repo, viewerID, canManage)
 	h.render(w, r, pages.Repo(view.RepoData{
 		BasePage:      h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
 		Repo:          *repo,
@@ -180,7 +181,8 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 		LatestRelease: latestRelease,
 		Topics:        topics,
 		IsArchived:    repo.IsArchived,
-		Importing:     h.importBanner(r.Context(), repo, viewerID, canManage),
+		Importing:     importing,
+		ImportedFrom:  importedFrom,
 		Mirror:        h.mirrorBanner(r.Context(), repo, canWrite, canManage),
 		ForkSync:      h.forkSyncStrip(r, repo, viewerID, canWrite),
 		Languages:     languages,

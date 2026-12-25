@@ -150,7 +150,7 @@
       fact('From', '<a href="#" class="break-all hover:underline">https://github.com/mkappworks/cloudzilla</a>') +
       fact('To', '<span class="wrap-anywhere">malith/cloudzilla</span> <span class="text-muted-foreground">(' + (st.isPublic ? 'public' : 'private') + ')</span>') +
       fact('Brings', st.codeOnly ? 'Code only' : 'Code, issues, pull requests, wiki pages and releases') +
-      fact('Started', '<time>21 minutes ago</time>') + (st.running || st.mood === 'paused' ? '' : fact('Ended', '<time>just now</time>')) + '</dl></aside>';
+      fact('Started', '<time>Dec 25, 2026 14:03 UTC</time>') + fact('Duration', '<span class="tabular-nums">20m 14s' + (st.running ? ' so far' : '') + '</span>') + '</dl></aside>';
   }
 
   function retry(title, ask) {

@@ -25,6 +25,9 @@
         <p class="mt-1 text-[13px] text-muted-foreground">14 repositories you own or collaborate on.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
+        <div id="imports" hidden class="relative"></div>
+        <script src="import-icon.js"></script>
+        <script src="my-imports.js"></script>
         <a href="repo_transfers.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
           <svg class="text-warning" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M17 3l4 4-4 4M21 7H7M7 21l-4-4 4-4M3 17h14"></path></svg>
           1 transfer waiting
@@ -35,10 +38,6 @@
         </a>
       </div>
     </section>
-
-    <div id="imports"></div>
-    <script src="import-icon.js"></script>
-    <script src="my-imports.js"></script>
 
     <div class="mb-4">
       <nav data-scroll-strip aria-label="Section navigation" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" id="type-tabs">

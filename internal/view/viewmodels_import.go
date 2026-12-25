@@ -14,6 +14,8 @@ type ImportBanner struct {
 	StatusURL     string
 }
 
+type ImportedFrom struct{ Host, StatusURL string }
+
 type ImportKindRow struct {
 	Label                  string
 	Done, Missing, LeftOut int

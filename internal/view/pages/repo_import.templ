@@ -413,15 +413,29 @@ templ importFacts(job service.ImportJob) {
 				}
 			}
 			@importFact("Started") {
-				<time datetime={ timefmt.ISO(job.CreatedAt) } title={ timefmt.DateTime(job.CreatedAt) } data-local-time="ago">{ timefmt.Ago(job.CreatedAt) }</time>
+				<time datetime={ timefmt.ISO(job.StartedAt) } title={ timefmt.DateTime(job.StartedAt) }>{ timefmt.DateTime(job.StartedAt) }</time>
 			}
-			if job.Finished() && job.FinishedAt != nil {
-				@importFact("Ended") {
-					<time datetime={ timefmt.ISO(*job.FinishedAt) } title={ timefmt.DateTime(*job.FinishedAt) } data-local-time="ago">{ timefmt.Ago(*job.FinishedAt) }</time>
-				}
+			@importFact("Duration") {
+				@importDuration(job, false)
 			}
 		</dl>
 	</aside>
+}
+
+templ importDuration(job service.ImportJob, oob bool) {
+	<span id="import-duration" class="tabular-nums" if oob { hx-swap-oob="true" }>{ importDurationText(job) }</span>
+}
+
+func importDurationText(job service.ImportJob) string {
+	if job.Stopped() {
+		return timefmt.Took(job.Took())
+	}
+	return timefmt.Took(job.Took()) + " so far"
+}
+
+templ RepoImportStatusPoll(data view.RepoImportStatusData) {
+	@RepoImportStatusPanel(data)
+	@importDuration(data.Job, true)
 }
 
 templ importFact(name string) {
@@ -684,31 +698,31 @@ func importArrived(rows []view.ImportKindRow) int {
 	return n
 }
 
-templ importsCard(jobs []service.ImportJob) {
-	{{ running, ended := splitImports(jobs) }}
-	<section class="mb-6 overflow-hidden rounded-md border border-border bg-card" aria-labelledby="imports-title">
-		<h2 id="imports-title" class="border-b border-border px-4 py-2 text-[12px] font-medium">Imports</h2>
-		if len(running) > 0 {
-			<ul class="divide-y divide-border">
-				for _, job := range running {
+templ importsMenu(jobs []service.ImportJob) {
+	<div class="relative" x-on:click.outside="openMenu === 'imports' && (openMenu = null)" x-on:keydown.escape="openMenu === 'imports' && (openMenu = null)">
+		@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+			"type": "button", "id": "imports-button", "aria-controls": "imports-menu", "aria-expanded": "false",
+			"x-on:click":     "openMenu = (openMenu === 'imports' ? null : 'imports')",
+			":aria-expanded": "openMenu === 'imports' ? 'true' : 'false'",
+		}) {
+			<svg class="text-warning" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"></path></svg>
+			{ importsLabel(jobs) }
+			<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+		}
+		<div
+			id="imports-menu"
+			x-show="openMenu === 'imports'"
+			x-cloak
+			x-transition.opacity.duration.100ms
+			class="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 z-50 w-[min(24rem,calc(100vw-3rem))] max-h-96 overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-md"
+		>
+			<ul class="divide-y divide-border" aria-labelledby="imports-button">
+				for _, job := range jobs {
 					@importListRow(job)
 				}
 			</ul>
-		}
-		if len(ended) > 0 {
-			<details class={ "group", templ.KV("border-t border-border", len(running) > 0) }>
-				<summary class="flex cursor-pointer select-none items-center gap-2 px-4 py-2.5 text-[12.5px] text-muted-foreground hover:bg-accent hover:text-foreground list-none [&::-webkit-details-marker]:hidden focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
-					<span aria-hidden="true" class="inline-block transition-transform motion-reduce:transition-none group-open:rotate-90">▸</span>
-					{ strconv.Itoa(len(ended)) } ended in the last 7 days
-				</summary>
-				<ul class="divide-y divide-border border-t border-border">
-					for _, job := range ended {
-						@importListRow(job)
-					}
-				</ul>
-			</details>
-		}
-	</section>
+		</div>
+	</div>
 }
 
 templ importListRow(job service.ImportJob) {
@@ -728,15 +742,23 @@ templ importListRow(job service.ImportJob) {
 	</li>
 }
 
-func splitImports(jobs []service.ImportJob) (running, ended []service.ImportJob) {
-	for _, j := range jobs {
-		if j.Finished() {
-			ended = append(ended, j)
-		} else {
-			running = append(running, j)
+func importsLabel(jobs []service.ImportJob) string {
+	state := func(j service.ImportJob) string {
+		switch {
+		case j.Finished():
+			return " finished"
+		case j.Status == model.ImportPaused:
+			return " paused"
+		}
+		return " running"
+	}
+	all := state(jobs[0])
+	for _, j := range jobs[1:] {
+		if state(j) != all {
+			all = ""
 		}
 	}
-	return running, ended
+	return components.Count(len(jobs), "import", "imports") + all
 }
 
 func importListText(job service.ImportJob) string {

@@ -39,6 +39,12 @@ document.addEventListener('DOMContentLoaded', function () {
     (function () {
       var state = new URLSearchParams(location.search).get('import');
       if (!state) return;
+      if (state !== 'reader') document.addEventListener('DOMContentLoaded', function () {
+        var from = document.querySelector('[data-imported-from]');
+        from.hidden = false;
+        if (state !== 'done') from.querySelector('a').href = 'repo_import.html?id=1&state=' + state;
+      });
+      if (state === 'done') return;
       document.querySelector('[data-import-banner]').hidden = false;
       if (state === 'reader') document.querySelector('[data-import-link]').remove();
       if (state !== 'paused') return;
@@ -470,6 +476,11 @@ make dev</code></pre>
               <dt class="sr-only">License</dt>
               <svg class="text-muted-foreground shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1"></rect></svg>
               <dd class="text-muted-foreground">BSL 1.1 license</dd>
+            </div>
+            <div hidden data-imported-from class="flex items-center gap-2">
+              <dt class="sr-only">Import</dt>
+              <svg class="text-muted-foreground shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"></path></svg>
+              <dd><a href="repo_import.html?id=1&amp;state=report" class="text-muted-foreground underline underline-offset-2 hover:text-foreground">Imported from github.com</a></dd>
             </div>
             <div class="flex items-center gap-2">
               <dt class="sr-only">Activity</dt>

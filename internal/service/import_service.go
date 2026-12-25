@@ -265,12 +265,15 @@ func (s *ImportService) Get(ctx context.Context, userID int64, id string) (Impor
 	return *job, nil
 }
 
-func (s *ImportService) Unfinished(ctx context.Context, repoID int64) (*ImportJob, error) {
-	job, err := s.imports.Unfinished(ctx, repoID)
-	if err != nil || job == nil || !job.HasMetadata() {
-		return nil, err
+func (s *ImportService) ForRepo(ctx context.Context, repoID int64) (*ImportJob, error) {
+	return s.imports.ForRepo(ctx, repoID)
+}
+
+func (s *ImportService) MarkSeen(ctx context.Context, job ImportJob, userID int64) error {
+	if job.UserID != userID || !job.Finished() {
+		return nil
 	}
-	return job, nil
+	return s.imports.MarkSeen(ctx, job.ID)
 }
 
 func (s *ImportService) Recent(ctx context.Context, userID int64) ([]ImportJob, error) {

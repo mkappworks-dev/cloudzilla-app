@@ -20,6 +20,9 @@ templ AccountRepos(data view.AccountReposData) {
 					<p class="mt-1 text-[13px] text-muted-foreground">{ reposSubtitle(data.Total) }</p>
 				</div>
 				<div class="flex flex-wrap items-center gap-2">
+					if len(data.Imports) > 0 {
+						@importsMenu(data.Imports)
+					}
 					if data.IncomingTransfers > 0 {
 						@components.LinkButton("/repos/transfers", components.ButtonOutline, components.ButtonSizeSM, nil) {
 							<svg class="text-warning" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M17 3l4 4-4 4M21 7H7M7 21l-4-4 4-4M3 17h14"></path></svg>
@@ -34,9 +37,6 @@ templ AccountRepos(data view.AccountReposData) {
 					}
 				</div>
 			</section>
-			if len(data.Imports) > 0 {
-				@importsCard(data.Imports)
-			}
 			<div class="mb-4">
 				@components.TabBar(repoTypeTabs(data))
 			</div>

@@ -212,6 +212,13 @@ templ Repo(data view.RepoData) {
 										<dd class="text-muted-foreground">{ data.Repo.License } license</dd>
 									</div>
 								}
+								if data.ImportedFrom != nil {
+									<div class="flex items-center gap-2">
+										<dt class="sr-only">Import</dt>
+										<svg class="text-muted-foreground shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"></path></svg>
+										<dd><a href={ templ.SafeURL(data.ImportedFrom.StatusURL) } class="text-muted-foreground underline underline-offset-2 hover:text-foreground">Imported from { data.ImportedFrom.Host }</a></dd>
+									</div>
+								}
 								if data.LatestCommit.SHA != "" {
 									<div class="flex items-center gap-2">
 										<dt class="sr-only">Activity</dt>

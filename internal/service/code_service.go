@@ -15,6 +15,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
+	"golang.org/x/sync/singleflight"
 )
 
 var ErrEmptyRepo = errors.New("repository is empty")
@@ -61,6 +62,7 @@ type CodeService struct {
 	divergences   boundedCache[divergenceKey, divergenceEntry]
 	tips          boundedCache[plumbing.Hash, tipCommit]
 	histories     boundedCache[plumbing.Hash, repoHistory]
+	historyWalks  singleflight.Group
 	lines         boundedCache[plumbing.Hash, lineCount]
 	lineSlots     chan struct{}
 	signatures    *SignatureService
