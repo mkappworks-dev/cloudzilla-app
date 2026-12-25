@@ -297,11 +297,11 @@ Mocks show the happy path. These real states are not drawn:
   another base (`daisy/oauth-scopes` too, because #341 already has a Child), for a head that is in that Stack, and for
   the fork as head repository.
 - **Other states.** Archived and mirror repo banners; binary file in `blob`; a Markdown file (`?state=markdown`) and an
-  image (`?state=image`) in `blob`; hidden-issue project card; form validation errors (`Alert` destructive) on every
-  create page but `new_file.html` (submit a blank, `.git` or slash-ended path, or open `#error`); inline field errors on
-  `login.html`, `register.html`, `new_repo.html` and `issue_new.html` (submit a blank field, or open `?error=1`; on
-  `login.html` that state is the form-level "Email or password is incorrect." alert); one-time token and backup-code
-  reveals.
+  image (`?state=image`, `?state=svg`, `?state=lfs-image`) in `blob`; hidden-issue project card; form validation errors
+  (`Alert` destructive) on every create page but `new_file.html` (submit a blank, `.git` or slash-ended path, or open
+  `#error`); inline field errors on `login.html`, `register.html`, `new_repo.html` and `issue_new.html` (submit a blank
+  field, or open `?error=1`; on `login.html` that state is the form-level "Email or password is incorrect." alert);
+  one-time token and backup-code reveals.
 - **Small notes and rows.** The pull request merge box's "No merge method … fits" line; the "Your review was requested."
   subscription note; the Markdown editor's `@` and `#` suggestion list and its restored-draft note; the saved-replies
   empty message; folded activity rows on `home.html` and `profile.html`.

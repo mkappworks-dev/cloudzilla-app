@@ -4,17 +4,20 @@
 (function () {
   var page, path, layout, aside, treeHidden = false, mobileOpen = false, visit = 0, sources = {};
   var HOME = { tree: 'internal/view/pages', blob: 'internal/router/router.go', blame: 'internal/router/router.go' };
+  var STATE_HOME = {
+    markdown: 'docs/access-control.md', image: 'docs/images/home.png', svg: 'docs/images/logo.svg', 'lfs-image': 'docs/images/home.png',
+  };
   function readAddress() {
     var query = new URLSearchParams(location.search);
     page = (location.pathname.split('/').pop() || '').replace('.html', '');
-    var home = page === 'blob' && query.get('state') === 'markdown' ? 'docs/access-control.md' : HOME[page];
+    var home = page === 'blob' && STATE_HOME[query.get('state')] || HOME[page];
     path = (query.get('path') || home || '').replace(/^\/+|\/+$/g, '');
   }
 
   var FILES = [
     '.github/workflows/ci.yml', '.github/workflows/release.yml',
     'cmd/server/main.go',
-    'docs/access-control.md', 'docs/git-transport.md',
+    'docs/access-control.md', 'docs/git-transport.md', 'docs/images/home.png', 'docs/images/logo.svg',
     'internal/handler/code_handler.go', 'internal/handler/repo_handler.go',
     'internal/router/router.go', 'internal/router/router_test.go',
     'internal/service/code_service.go', 'internal/service/repo_service.go',
@@ -89,6 +92,7 @@
     if (name === '.gitignore') return 'bin/\ndist/\ntmp/\ngit-repos/\nstorage/\n.worktrees/';
     if (ext === 'yml') return 'name: ' + stem + '\non:\n  push:\n    branches: [main]\njobs:\n  ' + stem + ':\n    runs-on: linux\n    steps:\n      - run: make test';
     if (ext === 'css') return '@import "tailwindcss";\n\n@source "../internal/view/**/*.templ";\n\n@theme {\n  --font-sans: "Geist", sans-serif;\n}';
+    if (ext === 'svg') return '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">\n  <circle cx="48" cy="48" r="40" fill="#17181b"/>\n</svg>';
     if (ext === 'md') return '# ' + title(p) + '\n\n' + intro(p);
     if (ext === 'templ') return 'package ' + dir + '\n\ntempl ' + fn + '(data view.' + fn + 'Data) {\n\t<section class="rounded-md border border-border bg-card">\n\t\t<h2>{ data.Title }</h2>\n\t</section>\n}';
     if (/_test\.go$/.test(name)) return 'package ' + dir + '\n\nimport "testing"\n\nfunc Test' + fn.replace(/Test$/, '') + '(t *testing.T) {\n\tif got := New(nil); got == nil {\n\t\tt.Fatal("New returned nil")\n\t}\n}';
@@ -174,6 +178,7 @@
   function setup() {
     readAddress();
     if (page !== 'repo') showTree();
+    document.querySelector('main').dataset.path = path;
     var crumbs = document.getElementById(page + '-title');
     if (crumbs) {
       var parts = path.split('/');
@@ -220,7 +225,7 @@
       var other = page === 'blob' ? 'blame' : 'blob';
       document.querySelectorAll('main a[href="' + other + '.html"]').forEach(function (a) { a.href = url(other, path); });
       if (path === 'internal/router/router.go') return;
-      var text = sample(path), lines = text.split('\n'), n = 0;
+      var text = document.querySelector('main').dataset.source = sample(path), lines = text.split('\n'), n = 0;
       document.getElementById(page + '-heading').textContent = (page === 'blob' ? 'Contents of ' : 'Blame for ') + path;
       var table = document.querySelector('main .hl table');
       table.caption.textContent = document.getElementById(page + '-heading').textContent;
