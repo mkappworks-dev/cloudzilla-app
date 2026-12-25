@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: stream 04 merged
 
 Spec: [../spec.md](../spec.md) (Workflow token, Fork Runs)
@@ -23,8 +23,8 @@ Spec: [../spec.md](../spec.md) (Workflow token, Fork Runs)
 
 ## Acceptance criteria
 
-- [ ] Push (update and new branch), merge and API edit are each refused for each guarded path, and allowed for
+- [x] Push (update and new branch), merge and API edit are each refused for each guarded path, and allowed for
   `build.sh`
-- [ ] Removing or renaming an action file is refused
-- [ ] A person's push of the same change goes through
-- [ ] A fork that changes only `.cloudzilla/actions/x/run.sh` gets no skipped-check success
+- [x] Removing or renaming an action file is refused
+- [x] A person's push of the same change goes through
+- [x] A fork that changes only `.cloudzilla/actions/x/run.sh` gets no skipped-check success

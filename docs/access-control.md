@@ -523,8 +523,9 @@ carries one, so a bad or finished token gets `401` and is never treated as anony
 - **Fork pull requests**: every permission is capped at `read`, and each request checks that the pull request's author
   can still read the repository.
 - **Refused in handlers and services**: approving or requesting changes (a comment review is allowed), turning on
-  auto-merge, and any push, merge, suggestion or conflict resolution that changes `.cloudzilla/workflows/`. An existing
-  branch or tag is compared with its old tip, and a new one with the Job's own commit.
+  auto-merge, and any push, merge, suggestion or conflict resolution that changes `.cloudzilla/workflows/`,
+  `.cloudzilla/actions/` or an `action.yml` or `action.yaml` in any directory. An existing branch or tag is compared
+  with its old tip, and a new one with the Job's own commit.
 - It creates a tag or a release's tag under the same rule. Like everyone else, it dispatches
   [a branch or a tag only](#repository-roles).
 - **Rate limits** count per Job.

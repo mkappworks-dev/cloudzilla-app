@@ -141,8 +141,9 @@ What counts as changed:
 
 The filter matches, and the Workflow runs, when nothing is known to have changed: no merge base, an old tip that is
 gone, an empty diff, more than 3,000 changed files, or patterns and paths too long to match in a few seconds. It also
-matches on a fork pull request whose files under `.cloudzilla/workflows/` differ from the base branch's current ones, so
-neither an edited filter nor an outdated one lets a fork pass a required check without the approval its Run waits for.
+matches on a fork pull request whose files under `.cloudzilla/workflows/` or `.cloudzilla/actions/` differ from the base
+branch's current ones, so neither an edited filter nor an outdated one lets a fork pass a required check without the
+approval its Run waits for.
 
 **Required checks.** A Workflow skipped by its path filter creates no Run and posts `success`, "Skipped: no matching
 paths", on each of its Jobs' `ci/<job id>` contexts, unless the commit already has a status there. GitHub posts nothing,
@@ -295,8 +296,8 @@ Instance's address.
 **Who it acts as.** The built-in user `cloudzilla-actions`, never the person who started the Run, so it has no
 administrator's bypass and branch protection applies to it in full. It reaches the Job's own repository only. What it
 may never do, whatever its permissions, is in [access control](./access-control.md#workflow-token): approve a pull
-request, change or merge a change to files under `.cloudzilla/workflows/`, turn on auto-merge, or use a route that no
-permission names.
+request, change or merge a change to files under `.cloudzilla/workflows/` and `.cloudzilla/actions/` or to an
+`action.yml`, turn on auto-merge, or use a route that no permission names.
 
 **No loops.** A push, tag or pull request made with it starts no Runs. `workflow_dispatch` does.
 

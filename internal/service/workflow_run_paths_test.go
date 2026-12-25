@@ -249,6 +249,21 @@ func TestPathFilter_ForkCannotFilterItsOwnWorkflowAway(t *testing.T) {
 	}
 }
 
+func TestPathFilter_ForkCannotHideAChangedAction(t *testing.T) {
+	e := newCIEnv(t, nil)
+	e.commit(e.repo, "main", map[string]string{ciPath: pathsWorkflow("pull_request", "paths: ['api/**']")})
+	forker := e.user()
+	fork, err := e.svcs.Repo.Fork(testCtx, e.repo.OwnerName, e.repo.Name, forker.id, forker.name, service.ForkOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	head := e.commit(fork, "main", map[string]string{service.ActionDir + "/x/run.sh": "steal"})
+	same, err := e.svcs.Code.SameWorkflowsAsBranch(testCtx, e.repo, "main", fork, head.String())
+	if err != nil || same {
+		t.Errorf("same = %t, %v; want a changed action script to count", same, err)
+	}
+}
+
 func TestPathFilter_ForkCannotUseAFilterTheBaseBranchDropped(t *testing.T) {
 	for _, dropped := range []bool{true, false} {
 		t.Run(fmt.Sprintf("dropped %t", dropped), func(t *testing.T) {

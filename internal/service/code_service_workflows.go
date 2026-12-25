@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 
+	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
 	"github.com/go-git/go-git/v5/plumbing/object"
@@ -38,6 +39,10 @@ func (s *CodeService) SameWorkflowsAsBranch(ctx context.Context, base *model.Rep
 	if err != nil {
 		return false, err
 	}
+	same, err := s.sameActions(ctx, repo, tip, source, sha)
+	if err != nil || !same {
+		return false, err
+	}
 	want, err := s.WorkflowFilesAt(ctx, base.OwnerName, base.Name, tip.Hash.String())
 	if err != nil {
 		return false, err
@@ -49,6 +54,38 @@ func (s *CodeService) SameWorkflowsAsBranch(ctx context.Context, base *model.Rep
 	return slices.EqualFunc(want, have, func(a, b WorkflowFile) bool {
 		return a.Path == b.Path && a.Err == b.Err && bytes.Equal(a.Content, b.Content)
 	}), nil
+}
+
+func (s *CodeService) sameActions(ctx context.Context, base *gogit.Repository, tip *object.Commit, source *model.Repository, sha string) (bool, error) {
+	head, err := s.openRepo(ctx, source.OwnerName, source.Name)
+	if err != nil {
+		return false, err
+	}
+	commit, err := head.CommitObject(plumbing.NewHash(sha))
+	if err != nil {
+		return false, err
+	}
+	want, err := entryHash(tip, ActionDir)
+	if err != nil {
+		return false, err
+	}
+	have, err := entryHash(commit, ActionDir)
+	return want == have, err
+}
+
+func entryHash(c *object.Commit, p string) (plumbing.Hash, error) {
+	tree, err := c.Tree()
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	e, err := tree.FindEntry(p)
+	if errors.Is(err, object.ErrDirectoryNotFound) || errors.Is(err, object.ErrEntryNotFound) {
+		return plumbing.ZeroHash, nil
+	}
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	return e.Hash, nil
 }
 
 func (s *CodeService) WorkflowFilesAt(ctx context.Context, owner, repoName, sha string) ([]WorkflowFile, error) {
