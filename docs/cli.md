@@ -1,6 +1,6 @@
 # cz: the remote client
 
-`cz` is a command-line client for a Cloudzilla host. It is a plain HTTP client over `/api/**`: it never opens the
+`cz` is a command-line client for a Cloudzilla host. It is a plain HTTP client over `/api/v1/**`: it never opens the
 database or reads `config.yaml`, so it runs on any machine that can reach the server. `cz-admin` is the separate
 operator tool that runs on the server host (see [configuration](./configuration.md)).
 
@@ -15,6 +15,10 @@ templ step.
 
 The server archive and Docker image don't include `cz`.
 
+`cz` from v0.12.0 on needs a server from v0.12.0 on, the first with [`/api/v1`](./api-reference.md#versions). Against an
+older one it says so and exits non-zero. An older `cz` keeps working against a newer server until 1.0, so upgrade the
+server first.
+
 ## Logging in
 
 ```bash
@@ -27,7 +31,7 @@ cz auth logout
 
 `login` runs the device flow (RFC 8628) by default. It prints a one-time code and the URL `<host>/login/device`, you
 sign in there in a browser (2FA works) and type the code, and `cz` stores the personal access token the server then
-issues. Like the `--with-token` path, it verifies the token with one call to `GET /api/user` before saving it, and
+issues. Like the `--with-token` path, it verifies the token with one call to `GET /api/v1/user` before saving it, and
 prints the host, user and where the token went.
 
 What `cz` shows and does:
@@ -46,9 +50,8 @@ Access tokens, where you can revoke it. It asks for `repo:write` by default (the
 forking repositories and pushing); the approval page lets you untick scopes but never add any. `repo:admin` can't be
 requested this way: create that token under Settings and use `--with-token`.
 
-An older server without the endpoint answers `404`, and `cz` points you to `--with-token`. In that case, create a
-personal access token under your account settings with the scopes from [the table below](#scopes-per-command) and pipe
-it in.
+To log in without a browser, create a personal access token under your account settings with the scopes from
+[the table below](#scopes-per-command) and pipe it to `--with-token`.
 
 | Flag                 | Effect                                                                                                                                                             |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -94,7 +97,7 @@ When the server answers `403 insufficient_scope`, `cz` prints the scope from the
 
 | Command                               | Scope needed                                                                    |
 | ------------------------------------- | ------------------------------------------------------------------------------- |
-| `cz auth login`, `status`             | any scope (calls `GET /api/user`)                                               |
+| `cz auth login`, `status`             | any scope (calls `GET /api/v1/user`)                                            |
 | `cz auth logout`                      | none; removes the local login only                                              |
 | `cz repo list`, `view`                | `repo:read`                                                                     |
 | `cz repo create`, `fork`              | `repo:write`                                                                    |
@@ -172,8 +175,8 @@ cz tag list [-R alice/site]
 - `issue list` and `pr list` send `--state` to the server and read every page (100 at a time, following the `Link`
   header), so a tracker of any size comes back whole. They also filter on the client, so a server from before the
   `state` parameter still gives the right rows.
-- `branch list` and `tag list` read `GET /api/repos/{owner}/{repo}/branches` and `/tags`; `--json` prints the server's
-  objects.
+- `branch list` and `tag list` read `GET /api/v1/repos/{owner}/{repo}/branches` and `/tags`; `--json` prints the
+  server's objects.
 - `issue create` looks up each `--label` by name before creating anything, so an unknown label fails with no issue
   created. If a label or assignee step fails after the issue exists, the error gives its number and URL.
 - `pr create` defaults `--head` to the current branch and `--base` to the repository's default branch. It checks that
@@ -222,9 +225,9 @@ don't trust those users.
 ## cz api
 
 ```bash
-cz api GET /api/repos/alice/site/issues -f state=open
-cz api POST /api/repos/alice/site/issues -f title="Broken link" -f priority=2
-cz api POST /api/repos/alice/site/issues --input issue.json
+cz api GET /api/v1/repos/alice/site/issues -f state=open
+cz api POST /api/v1/repos/alice/site/issues -f title="Broken link" -f priority=2
+cz api POST /api/v1/repos/alice/site/issues --input issue.json
 ```
 
 - `-f key=value` (repeatable) goes in the query string for `GET` and `HEAD`, and otherwise in a JSON body. `true`,
@@ -241,12 +244,12 @@ cz api POST /api/repos/alice/site/issues --input issue.json
 
 ## What cz can't do
 
-- Admin routes (`/api/admin/*`), account routes (`/api/user/*` such as SSH keys, tokens and 2FA), notifications, gists
-  and OAuth apps are closed to tokens whatever their scopes.
+- Admin routes (`/api/v1/admin/*`), account routes (`/api/v1/user/*` such as SSH keys, tokens and 2FA), notifications,
+  gists and OAuth apps are closed to tokens whatever their scopes.
 - `repo:admin` tokens (collaborators, deploy keys, webhooks, transfer, delete) need every request signed with an SSH
   key. `cz` doesn't sign requests.
 - Repository imports aren't available over token auth.
-- Rename a repository. `PATCH /api/repos/{owner}/{repo}` with `name` needs the account-password confirmation, which a
+- Rename a repository. `PATCH /api/v1/repos/{owner}/{repo}` with `name` needs the account-password confirmation, which a
   token can't give, so only a `repo:admin` token (signed requests) can; `cz` has no rename command. An old `owner/repo`
   still resolves through `cz`, which reports the `301`/`308` instead of following it (see
   [Safety behaviour](#safety-behaviour)).

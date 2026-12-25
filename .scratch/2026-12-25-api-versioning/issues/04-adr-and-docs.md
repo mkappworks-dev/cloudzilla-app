@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 02, 03
 
 Spec: [../spec.md](../spec.md) (The ADR, The aliases; decision 3)
@@ -20,6 +20,6 @@ Spec: [../spec.md](../spec.md) (The ADR, The aliases; decision 3)
 
 ## Acceptance criteria
 
-- [ ] The ADR covers API fields, config keys and Workflow keys
-- [ ] No doc shows an unversioned API path except where it explains the aliases or the runner
-- [ ] `npm run fmt:check` passes
+- [x] The ADR covers API fields, config keys and Workflow keys
+- [x] No doc shows an unversioned API path except where it explains the aliases or the runner
+- [x] `npm run fmt:check` passes

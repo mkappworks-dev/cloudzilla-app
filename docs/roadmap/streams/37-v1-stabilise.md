@@ -18,6 +18,8 @@ Part of the [roadmap](../README.md). Read its "How to use" and "Parallel work" s
 - A security pass over every read path, private branches included.
 - A login step-up (CAPTCHA or challenge) in place of the per-account throttle reverted in next-steps ticket 06.
 - A last UI polish wave, or close desktop 9.5 ticket 22.
+- Decide whether the unversioned `/api` aliases go
+  ([ADR 0016](../../adr/0016-api-v1-only-gains-and-removals-are-announced-two-releases-ahead.md)).
 - Freeze `/api/v1`, config keys and the Workflow format under the API versioning ADR; drop the CLAUDE.md "Alpha" banner.
 - The release commit carries `Release-As: 1.0.0`.
 

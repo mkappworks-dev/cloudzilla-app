@@ -9,7 +9,7 @@ templ IssueDetail(data view.IssueDetailFragData) {
 	<div id="issue-detail" ...>
 		if data.Issue.State == "open" {
 			<button
-				hx-patch={ "/api/repos/" + data.Owner + "/" + data.Repo + "/issues/" + strconv.Itoa(data.Issue.Number) }
+				hx-patch={ "/api/v1/repos/" + data.Owner + "/" + data.Repo + "/issues/" + strconv.Itoa(data.Issue.Number) }
 				hx-vals={ `{"state":"closed"}` }
 				hx-target="#issue-detail"
 				hx-swap="outerHTML"

@@ -14,7 +14,7 @@ A **Run** is one execution of one Workflow for one commit, numbered per Reposito
 - a pull request that is opened, reopened or has new commits (`opened`, `reopened`, `synchronize`), run for the head
   commit;
 - a time in a Workflow's `on.schedule`, on the default branch ([Schedule](#schedule));
-- **Run workflow** on the Actions tab, or `POST /api/repos/{owner}/{repo}/actions/dispatch`, for a Workflow with
+- **Run workflow** on the Actions tab, or `POST /api/v1/repos/{owner}/{repo}/actions/dispatch`, for a Workflow with
   `workflow_dispatch`. It takes the name of a branch or a tag only, whoever asks: a commit SHA and `refs/pull/<n>/head`
   are refused, because either may hold a fork's code and the Run gets the repository's secrets with no approval. A
   branch named like one of them is refused too.
@@ -287,7 +287,7 @@ jobs:
     steps:
       - run: |
           curl -fsS -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d '{"body":"Preview is up"}' \
-            "$GITHUB_SERVER_URL/api/repos/$GITHUB_REPOSITORY/pulls/12/comments"
+            "$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY/pulls/12/comments"
         env:
           TOKEN: ${{ github.token }}
 ```
@@ -964,7 +964,7 @@ jobs:
     steps:
       - run: |
           curl -fsS -u "ci:$TOKEN" -T app.tar.gz \
-            "$GITHUB_SERVER_URL/api/repos/$GITHUB_REPOSITORY/packages/generic/app/$VERSION/app.tar.gz"
+            "$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY/packages/generic/app/$VERSION/app.tar.gz"
         env:
           TOKEN: ${{ github.token }}
           VERSION: ${{ github.ref_name }}
@@ -1019,14 +1019,14 @@ reply tells the runner to stop sending.
 
 **Reading a log.**
 
-| Endpoint                                                             | Returns                                                                                     |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `GET /api/repos/{owner}/{repo}/actions/runs/{number}/jobs/{id}/logs` | JSON `{offset, next_offset, total_lines, truncated, complete, lines}`; `?offset=` `?limit=` |
-| `GET /{owner}/{repo}/actions/runs/{number}/jobs/{id}/log`            | The whole log as a `text/plain` download                                                    |
-| `GET /api/repos/{owner}/{repo}/actions/runs/{number}/artifacts`      | JSON list with `download_url`                                                               |
-| `GET /{owner}/{repo}/actions/runs/{number}/artifacts/{artifact id}`  | The artifact's zip as a download                                                            |
+| Endpoint                                                                | Returns                                                                                     |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `GET /api/v1/repos/{owner}/{repo}/actions/runs/{number}/jobs/{id}/logs` | JSON `{offset, next_offset, total_lines, truncated, complete, lines}`; `?offset=` `?limit=` |
+| `GET /{owner}/{repo}/actions/runs/{number}/jobs/{id}/log`               | The whole log as a `text/plain` download                                                    |
+| `GET /api/v1/repos/{owner}/{repo}/actions/runs/{number}/artifacts`      | JSON list with `download_url`                                                               |
+| `GET /{owner}/{repo}/actions/runs/{number}/artifacts/{artifact id}`     | The artifact's zip as a download                                                            |
 
-| `GET /api/repos/{owner}/{repo}/actions/runs/{number}/jobs/{id}/logs/search` | JSON
+| `GET /api/v1/repos/{owner}/{repo}/actions/runs/{number}/jobs/{id}/logs/search` | JSON
 `{matches: [{line, snippet}], total, capped}`; `?q=` `?case=1` `?limit=` (at most 1000) |
 
 `limit` defaults to 1000 lines and is at most 5000. A reader polls with `offset=<next_offset>` until `complete` is true

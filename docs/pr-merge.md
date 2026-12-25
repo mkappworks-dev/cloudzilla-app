@@ -107,7 +107,7 @@ A pull request in a Stack merges together with every member below it, or not at 
    `Mergeability{Ahead, Behind, HasConflicts}` and derives the merge box's `CanFastForward`, `CanThreeWayMerge` and
    `CanSquash` flags from it
 2. The merge box offers only the strategies those flags allow
-3. On button click → HTMX `PATCH /api/repos/{owner}/{repo}/pulls/{number}` with `state=merged` and
+3. On button click → HTMX `PATCH /api/v1/repos/{owner}/{repo}/pulls/{number}` with `state=merged` and
    `merge_strategy=ff|merge|squash|rebase`
 4. `UpdatePull` calls `h.mergePull`, which runs the checks and dispatches to `MergePullRequest`,
    `ThreeWayMergePullRequest`, `SquashMergePullRequest`, or `RebaseMergePullRequest`
@@ -444,8 +444,8 @@ A conflict the page can't express is reported as `PullConflicts.Unresolvable` (i
 keeps the command steps: a file against a directory, a symlink or submodule, a text file over 1 MiB, more than 50
 conflicting files, and branches with no common history. Reading writes nothing to the repository.
 
-`POST /api/repos/{o}/{r}/pulls/{n}/resolve-conflicts` (`CodeService.ResolvePullConflicts`) commits the resolution: one
-merge commit on the head branch, parents head then base, authored by the caller, message
+`POST /api/v1/repos/{o}/{r}/pulls/{n}/resolve-conflicts` (`CodeService.ResolvePullConflicts`) commits the resolution:
+one merge commit on the head branch, parents head then base, authored by the caller, message
 `Merge branch 'main' into 'feature'` unless sent. The files only head changed carry over; each conflicting path takes
 its `head`, `base`, `delete` or `content` choice, and the set of paths must be exactly the conflict set recomputed at
 the `base_sha` and `head_sha` the caller read (`409` if either tip moved, `422` otherwise). It advances the head branch
@@ -854,7 +854,7 @@ An open, non-draft PR gets "Convert to draft" at the bottom of the Overview side
 **Mark PR as draft / convert to ready:**
 
 ```
-PATCH /api/repos/{owner}/{repo}/pulls/{number}
+PATCH /api/v1/repos/{owner}/{repo}/pulls/{number}
 Content-Type: application/json
 
 {"is_draft": true}   # mark as draft

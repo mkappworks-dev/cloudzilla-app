@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Stream 05 of v0.12.0 ([page](../../docs/roadmap/streams/05-api-versioning.md)). Docs to read first:
 [api-reference](../../docs/api-reference.md), [cli](../../docs/cli.md), [access-control](../../docs/access-control.md),

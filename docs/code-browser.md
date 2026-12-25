@@ -411,12 +411,12 @@ script on the Branches tab sends `/refs#tags` there.
 
 **API endpoints** (all require `authMW`):
 
-| Method | Path                                        | Description                                |
-| ------ | ------------------------------------------- | ------------------------------------------ |
-| POST   | `/api/repos/{owner}/{repo}/branches`        | Create branch (`name`, `from` form fields) |
-| DELETE | `/api/repos/{owner}/{repo}/branches?name=…` | Delete branch                              |
-| POST   | `/api/repos/{owner}/{repo}/tags`            | Create tag (`name`, `from` form fields)    |
-| DELETE | `/api/repos/{owner}/{repo}/tags?name=…`     | Delete tag                                 |
+| Method | Path                                           | Description                                |
+| ------ | ---------------------------------------------- | ------------------------------------------ |
+| POST   | `/api/v1/repos/{owner}/{repo}/branches`        | Create branch (`name`, `from` form fields) |
+| DELETE | `/api/v1/repos/{owner}/{repo}/branches?name=…` | Delete branch                              |
+| POST   | `/api/v1/repos/{owner}/{repo}/tags`            | Create tag (`name`, `from` form fields)    |
+| DELETE | `/api/v1/repos/{owner}/{repo}/tags?name=…`     | Delete tag                                 |
 
 `CreateBranch`, `CreateTag` and `CommitFile` (when it creates a branch) refuse a name `git check-ref-format` rejects
 (`..`, spaces, `~^:?*[\`, `@{`, a part starting with `.` or ending in `.lock`, a trailing `.`, and for branches a

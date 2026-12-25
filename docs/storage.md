@@ -205,7 +205,7 @@ avatars they can't be cached `public` or served by a CDN. `attachments` is a res
 
 ## Generic package files
 
-`PUT /api/repos/{owner}/{repo}/packages/generic/{name}/{version}/{filename}` stores the request body as one object
+`PUT /api/v1/repos/{owner}/{repo}/packages/generic/{name}/{version}/{filename}` stores the request body as one object
 (`packages/generic/repo/{repoID}/{random token}.bin`, never the user's names). The flow follows release assets: the body
 spools to a temp file while its SHA-256 is computed, the object is put with its exact size, then the row is written; a
 failed row removes the object. Unlike release assets the size cap (`packages.max_file_bytes`) and the package quota are
@@ -218,8 +218,8 @@ failed delete is logged and leaves an orphan, as for release assets. See [api-re
 
 ## Release assets
 
-A writer uploads a file to a release with `POST /api/repos/{owner}/{repo}/releases/{id}/assets` (multipart field `file`,
-one per request; see [Release assets](./api-reference.md#release-assets)). The handler is in
+A writer uploads a file to a release with `POST /api/v1/repos/{owner}/{repo}/releases/{id}/assets` (multipart field
+`file`, one per request; see [Release assets](./api-reference.md#release-assets)). The handler is in
 `internal/handler/release_asset_handler.go`, the service in `internal/service/release_asset_service.go`.
 
 - **Limits:** `release.max_asset_bytes` (512 MiB) per file and `release.max_assets` (20) per release. There is no type

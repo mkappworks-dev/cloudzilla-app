@@ -103,7 +103,7 @@ Rules, enforced by `SigningKeyService` and the handlers in `internal/handler/sig
 - A key belongs to one account instance-wide: a fingerprint (or a subkey ID) registered to another account is a `409`
   ("registered to another account", naming no owner), and so is one you revoked. Posting a key you already own updates
   it (GPG) or returns it (SSH); only a lost race between two adds says "already on your account".
-- Adding needs the same step-up as `POST /api/user/keys` (password, plus a TOTP or email code where the account has
+- Adding needs the same step-up as `POST /api/v1/user/keys` (password, plus a TOTP or email code where the account has
   them) and is audit-logged (`user.gpg_key.add|update|delete|revoke|restore` and the `user.ssh_signing_key.*` twins).
   Remove and Revoke need no step-up; Restore does, because it re-arms a key.
 - The endpoints are session-only: a personal access token cannot add, change or remove a signing key. See
@@ -114,8 +114,8 @@ Rules, enforced by `SigningKeyService` and the handlers in `internal/handler/sig
   `revoke-credentials` deletes them too, and the [data export](./api-reference.md) includes their public parts and their
   `removed_at` and `revoked_at` (`ssh_signing_keys.json`).
 
-Routes are listed in [api-reference](./api-reference.md#signing-keys): `GET/POST/DELETE /api/user/gpg_keys` and
-`/api/user/ssh_signing_keys`, with HTMX variants for the Settings page. The UI is **Settings → Signing keys**
+Routes are listed in [api-reference](./api-reference.md#signing-keys): `GET/POST/DELETE /api/v1/user/gpg_keys` and
+`/api/v1/user/ssh_signing_keys`, with HTMX variants for the Settings page. The UI is **Settings → Signing keys**
 (`/settings#signing-keys`): the GPG list with each UID email marked "Verified email" or "not on your account", the SSH
 list (tagged when the same key is also an auth key), and an add dialog that switches between the two.
 
@@ -164,7 +164,7 @@ generated the first time something needs to sign, not at startup, and a concurre
 ### Rotation
 
 **Admin → Settings → Commit signing** (`/admin/settings#commit-signing`) shows the active key's fingerprint and public
-key and a **Rotate key** button (`POST /api/admin/signing-key/rotate`, superadmin, behind the identity confirmation
+key and a **Rotate key** button (`POST /api/v1/admin/signing-key/rotate`, superadmin, behind the identity confirmation
 step-up, audit action `admin.signing_key.rotate`). Rotation retires the active row and creates a new one. Retired public
 keys stay trusted for verification, so commits signed before a rotation stay Verified. Rotation is manual; there is no
 automatic schedule.

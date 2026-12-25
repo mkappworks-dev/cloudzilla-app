@@ -299,7 +299,7 @@ because clients can forge it. A trusted proxy must write bare IP addresses into 
 right to left and stops at a hop written as `ip:port` or `[v6]`, so those clients share the proxy's budget. Without this
 setting, audit-log IPs and the per-IP rate limits see only the proxy's address, so every client shares one budget. The
 limits are 10 attempts per 15 minutes on account creation (`/register`, `/register/complete/{token}` and
-`/invite/{token}`) and 30 per 15 minutes on password login (`/login`, `/api/auth/login` and `/auth/ldap`); each route
+`/invite/{token}`) and 30 per 15 minutes on password login (`/login`, `/api/v1/auth/login` and `/auth/ldap`); each route
 has its own budget, and an IPv6 client is counted per /64.
 
 The global [rate limits](./configuration.md#rate-limits) count anonymous requests per client IP the same way, so a
