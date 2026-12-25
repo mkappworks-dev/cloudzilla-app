@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 06, 07
 
 Spec: [../spec.md](../spec.md) (Mocks and docs, Testing Decisions)
@@ -21,7 +21,7 @@ Spec: [../spec.md](../spec.md) (Mocks and docs, Testing Decisions)
 
 ## Acceptance criteria
 
-- [ ] No doc still lists `environment` as not supported
-- [ ] Lint, unit and integration tests pass
-- [ ] The end-to-end run matches the docs
-- [ ] The roadmap page is ticked
+- [x] No doc still lists `environment` as not supported
+- [x] Lint, unit and integration tests pass
+- [x] The end-to-end run matches the docs
+- [x] The roadmap page is ticked
