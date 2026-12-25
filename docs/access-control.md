@@ -607,8 +607,14 @@ missing-repository `404`); dispatching, cancelling, re-running and approving a f
 token included, dispatches a branch or a tag only: a commit or `refs/pull/<n>/head` may hold a fork's code, which a
 dispatched Run would hand the repository's secrets without an approval.
 
+**Deployments** ([environments](./ci.md#environments)): approving or rejecting one needs to be a reviewer of the
+environment with read access, whatever the role; an administrator who isn't one may deploy without review only where the
+environment allows it. `POST /{owner}/{repo}/actions/runs/{number}/review` takes a session only, so personal access
+tokens, OAuth tokens and the Workflow token get `403`.
+
 **Manage** includes: adding, changing and removing `reader` and `writer` collaborators, branch protection, deploy keys,
-topics, wiki deletion, webhook CRUD, repo settings page access, CI secrets, repository runners and the CI/CD toggle.
+topics, wiki deletion, webhook CRUD, repo settings page access, CI secrets, environments, repository runners and the
+CI/CD toggle.
 
 **Grant / revoke `admin`** (owner-only, `IsOwner`): giving someone the `admin` role, changing an admin's role, and
 removing an admin. An admin collaborator who tries gets `403`; otherwise they could make a second account of theirs
