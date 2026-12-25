@@ -872,7 +872,7 @@
       var html = '', n = 0;
       if (searchRow) {
         html += '<a id="pal-opt-' + n + '" role="option" aria-selected="' + (n === active) + '" data-pal-i="' + n + '" data-kind="search" ' +
-          'href="' + searchTarget(q)[0] + '" class="mb-1 flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground aria-selected:shadow-[inset_3px_0_0_var(--color-primary)]">' +
+          'href="' + searchTarget(q)[0] + '" class="mb-1 flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground">' +
           '<svg class="shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>' +
           '<span class="truncate">' + escHtml(q) + '</span><span class="ml-auto shrink-0 text-xs text-muted-foreground">' + escHtml(searchTarget(q)[1]) + '</span></a>';
         n++;
@@ -884,7 +884,7 @@
           var icon = r[0] === 'cmd' ? r[4] : KIND_ICON[r[0]];
           html += '<a id="pal-opt-' + n + '" role="option" aria-selected="' + (n === active) + '" data-pal-i="' + n + '" data-kind="' + r[0] + '" data-title="' + escHtml(r[1]) + '"' +
             (r[0] === 'cmd' && r[5] ? ' data-mode="' + r[5] + '"' + (r[6] ? ' data-everywhere' : '') : '') + ' ' +
-            'href="' + r[2] + '" class="flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground aria-selected:shadow-[inset_3px_0_0_var(--color-primary)]">' +
+            'href="' + r[2] + '" class="flex items-center gap-2.5 rounded-md px-2 py-2 text-sm aria-selected:bg-accent aria-selected:text-accent-foreground">' +
             svg(icon, 14, ' class="shrink-0 text-muted-foreground"') + '<span class="truncate">' + escHtml(r[1]) + '</span>' +
             '<span class="ml-auto shrink-0 text-xs text-muted-foreground">' + escHtml(r[0] === 'cmd' ? r[3] : (r[3] || '')) + '</span></a>';
           n++;

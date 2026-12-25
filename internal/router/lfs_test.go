@@ -452,7 +452,7 @@ func TestLFS_WebShowsAndServesObjects(t *testing.T) {
 	_, unlinkedOID := lfsContent(t)
 	e.push(t, "web", e.ownerPAT, content, oid)
 	code := service.NewCodeService(e.cfg.Git)
-	for name, target := range map[string]string{"big.bin": oid, "gone.bin": unlinkedOID} {
+	for name, target := range map[string]string{"big.bin": oid, "big.svg": oid, "gone.bin": unlinkedOID, "gone.svg": unlinkedOID} {
 		pointer := "version https://git-lfs.github.com/spec/v1\noid sha256:" + target + "\nsize " + strconv.Itoa(len(content)) + "\n"
 		if _, err := code.CommitFile(ctx, e.owner, repo.Name, "main", name, []byte(pointer),
 			service.GitAuthor{Name: "o", Email: "o@example.test"}, "add "+name); err != nil {
@@ -468,6 +468,16 @@ func TestLFS_WebShowsAndServesObjects(t *testing.T) {
 	page := e.do(http.MethodGet, base+"/blob/main/big.bin", "", "").Body.String()
 	if !strings.Contains(page, "Stored with Git LFS.") || !strings.Contains(page, "sha256:"+oid) {
 		t.Error("file page of a linked pointer shows no LFS card")
+	}
+	svgImage := `src="` + base + `/raw/main/big.svg"`
+	if page := e.do(http.MethodGet, base+"/blob/main/big.svg", "", "").Body.String(); !strings.Contains(page, svgImage) {
+		t.Error("file page of a linked image shows no image")
+	}
+	if got := e.do(http.MethodGet, base+"/raw/main/big.svg", "", "").Header().Get("Content-Type"); got != "image/svg+xml" {
+		t.Errorf("raw image Content-Type = %q", got)
+	}
+	if page := e.do(http.MethodGet, base+"/blob/main/gone.svg", "", "").Body.String(); strings.Contains(page, "<img src=\""+base) {
+		t.Error("an unlinked image pointer must show as text")
 	}
 	if raw := e.do(http.MethodGet, base+"/raw/main/big.bin", "", ""); raw.Body.String() != content {
 		t.Errorf("raw: %d %q, want the object", raw.Code, raw.Body)

@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/url"
+	pathpkg "path"
 	"strconv"
 	"strings"
 
@@ -152,8 +153,36 @@ func (h *Handler) DownloadArchive(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// Text goes out as text/plain and everything else as an octet stream, sandboxed, so an uploaded .html or .svg can't run
-// script on the forge's origin.
+var imageContentTypes = map[string]string{
+	".avif": "image/avif",
+	".bmp":  "image/bmp",
+	".gif":  "image/gif",
+	".ico":  "image/x-icon",
+	".jpeg": "image/jpeg",
+	".jpg":  "image/jpeg",
+	".png":  "image/png",
+	".svg":  "image/svg+xml",
+	".webp": "image/webp",
+}
+
+func rawContentType(path string, isBinary bool) string {
+	ext := strings.ToLower(pathpkg.Ext(path))
+	if ct, ok := imageContentTypes[ext]; ok && (isBinary || ext == ".svg") {
+		return ct
+	}
+	if isBinary {
+		return "application/octet-stream"
+	}
+	return "text/plain; charset=utf-8"
+}
+
+func isImagePath(path string) bool {
+	_, ok := imageContentTypes[strings.ToLower(pathpkg.Ext(path))]
+	return ok
+}
+
+// Images go out with their own type, other text as text/plain and the rest as an octet stream, all sandboxed, so an
+// uploaded .html or .svg can't run script on the forge's origin.
 func (h *Handler) RawFile(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -183,17 +212,13 @@ func (h *Handler) RawFile(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "failed to read file", http.StatusInternalServerError)
 			return
 		}
-		if h.serveRawLFS(w, r, repo, data) {
+		if h.serveRawLFS(w, r, repo, path, data) {
 			return
 		}
 		blob.ReadCloser = io.NopCloser(bytes.NewReader(data))
 	}
 
-	contentType := "text/plain; charset=utf-8"
-	if blob.IsBinary {
-		contentType = "application/octet-stream"
-	}
-	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Content-Type", rawContentType(path, blob.IsBinary))
 	w.Header().Set("Content-Length", strconv.FormatInt(blob.Size, 10))
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")

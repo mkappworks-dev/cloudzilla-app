@@ -301,6 +301,14 @@ leading `/` from the repository root, and neither climbs above the root.
 
 ---
 
+## Images
+
+A binary `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.avif`, `.bmp` or `.ico` blob shows as an `<img>` of its raw URL
+(`BlobData.IsImage`). An `.svg` opens on the image with the Preview/Code switch Markdown files have. A linked LFS image
+shows above its object id. An image over the 25 MB raw limit shows the binary notice, or the plain LFS card, instead.
+
+---
+
 ## Issue and pull request templates
 
 `CodeService` reads these from the default branch, every name matched in any case:
@@ -322,11 +330,12 @@ leading `/` from the repository root, and neither climbs above the root.
 ## Raw Files
 
 `RawFile` streams a file through `OpenRawBlob`. A viewer who can't read the repo gets the same 404 as for a missing
-repo. A file is served as `text/plain; charset=utf-8`, or as `application/octet-stream` when the blob page would call it
-binary (a NUL byte in the first 8000). Every raw response carries `X-Content-Type-Options: nosniff` and
-`Content-Security-Policy: default-src 'none'; sandbox`, so an uploaded `.html` or `.svg` can't run script on the forge's
-origin. Files over 25 MB get a 403 telling the user to clone instead, because go-git inflates a packed blob whole before
-the first byte can be read.
+repo. An image is served with its own type, chosen by extension (`imageContentTypes`); one that isn't an `.svg` must
+also be binary. Any other file is served as `text/plain; charset=utf-8`, or as `application/octet-stream` when the blob
+page would call it binary (a NUL byte in the first 8000). Every raw response carries `X-Content-Type-Options: nosniff`
+and `Content-Security-Policy: default-src 'none'; sandbox`, so an uploaded `.html` or `.svg` can't run script on the
+forge's origin. Files over 25 MB get a 403 telling the user to clone instead, because go-git inflates a packed blob
+whole before the first byte can be read.
 
 ---
 

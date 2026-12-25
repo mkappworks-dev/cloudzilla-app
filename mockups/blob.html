@@ -140,9 +140,9 @@
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="19" cy="12" r="2"></circle></svg>
                 </button>
                 <div hidden data-dropdown-panel role="menu" class="absolute right-0 top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
-                  <a href="blame.html" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Blame</a>
-                  <a href="edit_file.html" role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Edit</a>
-                  <div role="separator" class="my-1 h-px bg-border"></div>
+                  <a href="blame.html" data-code-only role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Blame</a>
+                  <a href="edit_file.html" data-code-only role="menuitem" class="flex items-center gap-2 px-2 py-1.5 rounded-xs hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">Edit</a>
+                  <div role="separator" data-code-only class="my-1 h-px bg-border"></div>
                   <button type="button" role="menuitem" aria-haspopup="dialog" data-open-dialog="blob-delete-dialog" class="flex w-full items-center gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden text-destructive">Delete</button>
                 </div>
               </div>
@@ -163,6 +163,10 @@
             <p>Stored with Git LFS.</p>
             <p class="font-mono text-xs break-all">sha256:4d7a214614ab2935c943f9e0ff69d22eadbb8f32b1258daaa5e2ca24d17e2393</p>
             <a href="raw.html" download class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Download</a>
+          </div>
+
+          <div data-image hidden class="px-4 py-8 flex justify-center">
+            <img alt="logo.png" class="max-w-full max-h-[75vh] min-w-8 border border-border bg-clip-padding bg-[repeating-conic-gradient(#d4d4d4_0_25%,#fff_0_50%)] bg-[length:16px_16px]" />
           </div>
 
           <div data-md-preview hidden class="px-8 py-6 prose max-w-none dark:prose-invert">
@@ -374,18 +378,27 @@
 <script src="actions_status_icons.js"></script>
 <script src="code-nav.js"></script>
 <script data-code-page>
-  // ?state=lfs is the file page of a Git LFS pointer.
-  if (new URLSearchParams(location.search).get('state') === 'lfs') {
+  var state = new URLSearchParams(location.search).get('state');
+  var filePath = document.querySelector('main').dataset.path;
+  var isLFS = state === 'lfs' || state === 'lfs-image';
+  var meta = document.querySelector('[data-meta]');
+  var picture = document.querySelector('[data-image] img');
+  picture.alt = filePath.split('/').pop();
+  picture.src = 'data:image/svg+xml,' + encodeURIComponent(/\.svg$/.test(filePath)
+    ? document.querySelector('main').dataset.source
+    : '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270" viewBox="0 0 480 270"><circle cx="240" cy="135" r="90" fill="#17181b"/></svg>');
+  if (isLFS || /\.png$/.test(filePath)) {
     document.querySelectorAll('[data-code], [data-code-only]').forEach(function (el) { el.style.display = 'none'; });
-    document.querySelector('[data-lfs]').hidden = false;
-    document.querySelector('[data-meta]').textContent = 'LFS · 24.0 MB';
-  }
-  // ?state=markdown is a .md file, which opens on its rendered preview.
-  if (new URLSearchParams(location.search).get('state') === 'markdown' || /\.md$/.test(new URLSearchParams(location.search).get('path') || '')) {
+    meta.textContent = isLFS ? 'LFS · 24.0 MB' : 'Image · 354.4 KB';
+    if (isLFS) document.querySelector('[data-lfs]').hidden = false;
+    else document.querySelector('[data-image]').hidden = false;
+    if (state === 'lfs-image') document.querySelector('[data-lfs]').prepend(picture);
+  } else if (/\.(md|svg)$/.test(filePath)) {
+    var preview = document.querySelector(/\.svg$/.test(filePath) ? '[data-image]' : '[data-md-preview]');
     var sw = document.querySelector('[data-md-switch]');
     sw.hidden = false;
     var show = function (view) {
-      document.querySelector('[data-md-preview]').hidden = view !== 'preview';
+      preview.hidden = view !== 'preview';
       document.querySelector('[data-code]').hidden = view !== 'code';
       sw.querySelectorAll('[data-md-view]').forEach(function (b) {
         var on = b.dataset.mdView === view;

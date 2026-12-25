@@ -89,8 +89,8 @@ creation, so a prune that races the push leaves the link alone.
 ## Web
 
 A pointer whose object the Repository links shows as an LFS file with its size and a Download button, and its raw URL
-serves the object. Pointer files can't be edited in the browser. Diffs and zip archives hold the pointers, and secret
-scanning sees only the pointers.
+serves the object; an image also shows on the page. Pointer files can't be edited in the browser. Diffs and zip archives
+hold the pointers, and secret scanning sees only the pointers.
 
 ## Configuration
 
