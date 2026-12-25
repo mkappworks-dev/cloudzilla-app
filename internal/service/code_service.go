@@ -60,6 +60,9 @@ type CodeService struct {
 	treeCacheKeys int64
 	divergences   boundedCache[divergenceKey, divergenceEntry]
 	tips          boundedCache[plumbing.Hash, tipCommit]
+	histories     boundedCache[plumbing.Hash, repoHistory]
+	lines         boundedCache[plumbing.Hash, lineCount]
+	lineSlots     chan struct{}
 	signatures    *SignatureService
 	commits       serverCommitter
 }
@@ -78,6 +81,8 @@ func NewCodeService(cfg config.GitConfig) *CodeService {
 	s := &CodeService{cfg: cfg}
 	s.divergences.max = divergenceCacheMax
 	s.tips.max = tipCacheMax
+	s.histories.max = historyCacheMax
+	s.lines.max, s.lineSlots = lineCacheMax, make(chan struct{}, lineCountSlots)
 	return s
 }
 

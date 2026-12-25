@@ -127,13 +127,13 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 	if contribErr != nil {
 		slog.Warn("repo: top contributors failed", "owner", owner, "repo", repoName, "error", contribErr)
 	}
-	releases, recentReleasesErr := h.Services.Release.RecentForRepo(r.Context(), owner, repoName, 5, h.viewerCanWrite(r, repo))
+	releases, recentReleasesErr := h.Services.Release.ListByRepo(r.Context(), owner, repoName, h.viewerCanWrite(r, repo))
 	if recentReleasesErr != nil {
 		slog.Warn("repo: recent releases failed", "owner", owner, "repo", repoName, "error", recentReleasesErr)
 	}
-	heatmap, heatmapErr := h.Services.CommitStats.LookbackForRepo(r.Context(), repo.ID, 90)
+	heatmap, heatmapErr := h.Services.Code.CommitsPerDay(r.Context(), owner, repoName, repo.DefaultBranch, 90)
 	if heatmapErr != nil {
-		slog.Warn("repo: heatmap lookback failed", "owner", owner, "repo", repoName, "error", heatmapErr)
+		slog.Warn("repo: heatmap failed", "owner", owner, "repo", repoName, "error", heatmapErr)
 	}
 
 	var repoEntries []service.TreeEntryWithLastCommit
@@ -186,7 +186,8 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 		Languages:     languages,
 		TopContribs:   contribs[:min(len(contribs), 10)],
 		ContribCount:  len(contribs),
-		Releases:      releases,
+		Releases:      releases[:min(len(releases), 5)],
+		ReleaseCount:  len(releases),
 		Heatmap:       heatmap,
 		Entries:       repoEntries,
 		LatestCommit:  repoLatestCommit,

@@ -250,6 +250,9 @@ templ Repo(data view.RepoData) {
 							@insightRow("/"+data.Owner+"/"+data.RepoName+"/graphs/contributors", "Contributors", strconv.Itoa(data.ContribCount)) {
 								<svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 00-3-3.87"></path><path d="M16 3.13a4 4 0 010 7.75"></path></svg>
 							}
+							@insightRow("/"+data.Owner+"/"+data.RepoName+"/stargazers", "Stargazers", "") {
+								<svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+							}
 							@insightRow("/"+data.Owner+"/"+data.RepoName+"/network/dependencies", "Dependencies", "") {
 								<svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
 							}
@@ -260,7 +263,7 @@ templ Repo(data view.RepoData) {
 						<h2 id="releases-heading" class={ "flex items-center justify-between", components.SidebarCardTitleClass }>
 							<span>
 								Releases
-								<span class="font-mono text-muted-foreground ml-0.5 text-xs" aria-label={ components.Count(len(data.Releases), "release", "releases") }>{ strconv.Itoa(len(data.Releases)) }</span>
+								<span class="font-mono text-muted-foreground ml-0.5 text-xs" aria-label={ components.Count(data.ReleaseCount, "release", "releases") }>{ strconv.Itoa(data.ReleaseCount) }</span>
 							</span>
 							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases") } class="text-xs font-normal text-muted-foreground hover:text-foreground">All</a>
 						</h2>
@@ -276,8 +279,8 @@ templ Repo(data view.RepoData) {
 										<span class="truncate">{ releaseName(draft) }</span>
 									</a>
 								}
-								if len(data.Releases) > 1 {
-									<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases") } class="block px-3 py-2 text-xs text-muted-foreground hover:bg-accent/50 hover:text-foreground">+ { strconv.Itoa(len(data.Releases) - 1) } more releases</a>
+								if data.ReleaseCount > 1 {
+									<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases") } class="block px-3 py-2 text-xs text-muted-foreground hover:bg-accent/50 hover:text-foreground">+ { components.Count(data.ReleaseCount-1, "more release", "more releases") }</a>
 								}
 							</div>
 						} else {
@@ -381,17 +384,17 @@ templ repoActions(data view.RepoData) {
 		>
 			<span class={ components.RepoActionButtonClass }>
 				<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-				Watch
+				<span>Watch</span>
+				<span class={ components.RepoActionCountClass }>…</span>
 			</span>
-			<span class={ components.RepoActionCountClass }>…</span>
 		</div>
 		@fragments.StarButton(view.StarButtonData{Owner: data.Owner, RepoName: data.RepoName, Count: data.StarCount, IsStarred: data.IsStarred, LoggedIn: data.CurrentUser != nil})
 		<div id="fork-button" class={ components.RepoActionClass }>
 			<a href={ templ.SafeURL(forkURL) } class={ components.RepoActionButtonClass }>
 				<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="21" r="3"></circle><path d="M6 6v9a6 6 0 006 6v0M9 6h6a3 3 0 003-3"></path></svg>
-				Fork
+				<span>Fork</span>
+				<span class={ components.RepoActionCountClass }>{ strconv.Itoa(data.ForkCount) }</span>
 			</a>
-			<span class={ components.RepoActionCountClass }>{ strconv.Itoa(data.ForkCount) }</span>
 		</div>
 	</div>
 }
@@ -593,7 +596,7 @@ func contributorPeople(contribs []service.ContributorStat) []components.SidebarP
 	people := make([]components.SidebarPersonItem, len(contribs))
 	for i, c := range contribs {
 		people[i] = components.SidebarAccount(contributorDisplayName(c))
-		if people[i].Href != "" {
+		if people[i].Href = ""; c.HasAccount {
 			people[i].Href = "/" + contributorSlug(c)
 		}
 		people[i].Tooltip = contributorDisplayName(c) + ", " + components.Count(c.Commits, "commit", "commits")

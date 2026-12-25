@@ -20,7 +20,8 @@ templ StarButton(data view.StarButtonData) {
 					class={ components.RepoActionButtonClass }
 				>
 					<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-					Unstar
+					<span>Unstar</span>
+					<span class={ components.RepoActionCountClass }>{ strconv.Itoa(data.Count) }</span>
 				</button>
 			} else {
 				<button
@@ -32,15 +33,16 @@ templ StarButton(data view.StarButtonData) {
 					class={ components.RepoActionButtonClass }
 				>
 					<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-					Star
+					<span>Star</span>
+					<span class={ components.RepoActionCountClass }>{ strconv.Itoa(data.Count) }</span>
 				</button>
 			}
 		} else {
 			<a href="/login" class={ components.RepoActionButtonClass }>
 				<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-				Star
+				<span>Star</span>
+				<span class={ components.RepoActionCountClass }>{ strconv.Itoa(data.Count) }</span>
 			</a>
 		}
-		<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/stargazers") } class={ components.RepoActionCountLink } aria-label={ "View " + strconv.Itoa(data.Count) + " stargazers" }>{ strconv.Itoa(data.Count) }</a>
 	</div>
 }

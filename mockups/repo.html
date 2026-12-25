@@ -88,16 +88,13 @@ document.addEventListener('DOMContentLoaded', function () {
     <div class="grid gap-x-8 gap-y-6 lg:grid-cols-[1fr_320px] lg:grid-rows-[auto_1fr] lg:gap-y-4">
         <div class="grid grid-cols-3 divide-x divide-border rounded-md border border-border bg-card overflow-hidden lg:col-start-2 lg:row-start-1" role="group" aria-label="Repository actions">
           <div id="watch-button" class="flex h-[30px] min-w-0">
-            <button type="button" aria-pressed="false" class="flex flex-auto items-center justify-end gap-1 pr-1 text-[12px] font-medium hover:bg-accent aria-pressed:text-warning"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg><span data-label>Watch</span></button>
-            <span data-count class="flex flex-auto items-center pl-1 font-mono text-[12px] text-muted-foreground">6</span>
+            <button type="button" aria-pressed="false" class="flex h-full w-full min-w-0 items-center justify-center gap-1.5 text-[12px] leading-none font-medium hover:bg-accent aria-pressed:text-warning"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg><span data-label>Watch</span><span data-count class="ml-1 tabular-nums font-normal text-muted-foreground">6</span></button>
           </div>
           <div id="star-button" class="flex h-[30px] min-w-0">
-            <button type="button" aria-pressed="false" class="flex flex-auto items-center justify-end gap-1 pr-1 text-[12px] font-medium hover:bg-accent aria-pressed:text-warning"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg><span data-label>Star</span></button>
-            <a href="stargazers.html" data-count class="flex flex-auto items-center pl-1 font-mono text-[12px] text-muted-foreground hover:bg-accent hover:text-foreground" aria-label="View 142 stargazers">142</a>
+            <button type="button" aria-pressed="false" class="flex h-full w-full min-w-0 items-center justify-center gap-1.5 text-[12px] leading-none font-medium hover:bg-accent aria-pressed:text-warning"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg><span data-label>Star</span><span data-count class="ml-1 tabular-nums font-normal text-muted-foreground">142</span></button>
           </div>
           <div id="fork-button" class="flex h-[30px] min-w-0">
-            <a href="repo_fork.html" class="flex flex-auto items-center justify-end gap-1 pr-1 text-[12px] font-medium hover:bg-accent"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="21" r="3"></circle><path d="M6 6v9a6 6 0 006 6v0M9 6h6a3 3 0 003-3"></path></svg>Fork</a>
-            <span class="flex flex-auto items-center pl-1 font-mono text-[12px] text-muted-foreground">17</span>
+            <a href="repo_fork.html" class="flex h-full w-full min-w-0 items-center justify-center gap-1.5 text-[12px] leading-none font-medium hover:bg-accent aria-pressed:text-warning"><svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="21" r="3"></circle><path d="M6 6v9a6 6 0 006 6v0M9 6h6a3 3 0 003-3"></path></svg><span>Fork</span><span class="ml-1 tabular-nums font-normal text-muted-foreground">17</span></a>
           </div>
         </div>
 
@@ -520,6 +517,13 @@ make dev</code></pre>
             <svg class="text-muted-foreground shrink-0" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
             </a>
           </li>
+            <li class="border-b border-border last:border-b-0">
+            <a href="stargazers.html" class="flex items-center gap-2.5 px-3 py-2.5 text-muted-foreground hover:text-foreground hover:bg-accent/50">
+              <svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+              <span>Stargazers</span>
+              <svg class="text-muted-foreground shrink-0 ml-auto" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M9 18l6-6-6-6"></path></svg>
+            </a>
+          </li>
           <li class="border-b border-border last:border-b-0">
             <a href="dependencies.html" class="flex items-center gap-2.5 px-3 py-2.5 text-muted-foreground hover:text-foreground hover:bg-accent/50">
               <svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
@@ -881,7 +885,6 @@ document.querySelectorAll('#watch-button, #star-button').forEach(function (box) 
     btn.setAttribute('aria-pressed', String(pressed));
     label.textContent = pressed ? names[0] : names[1];
     count.textContent = String(parseInt(count.textContent, 10) + (pressed ? 1 : -1));
-    if (box.id === 'star-button') count.setAttribute('aria-label', 'View ' + count.textContent + ' stargazers');
   });
 });
 document.querySelector('[data-download]').addEventListener('click', function (e) {

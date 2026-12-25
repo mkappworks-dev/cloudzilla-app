@@ -1,6 +1,7 @@
 package view
 
 import (
+	"slices"
 	"strconv"
 	"time"
 
@@ -35,6 +36,7 @@ type RepoData struct {
 	TopContribs   []service.ContributorStat
 	ContribCount  int
 	Releases      []model.Release
+	ReleaseCount  int
 	Heatmap       map[time.Time]int
 	Entries       []service.TreeEntryWithLastCommit
 	LatestCommit  TreeLatestCommit
@@ -190,18 +192,9 @@ type ReleaseView struct {
 	Expanded       bool
 }
 
-const expandedReleases = 3
-
-// Drafts always open: only writers see them and are working on them.
-func ExpandRecentReleases(rels []ReleaseView) {
-	published := 0
-	for i := range rels {
-		if rels[i].IsDraft {
-			rels[i].Expanded = true
-			continue
-		}
-		rels[i].Expanded = published < expandedReleases
-		published++
+func ExpandLatestRelease(rels []ReleaseView) {
+	if len(rels) > 0 {
+		rels[max(slices.IndexFunc(rels, func(r ReleaseView) bool { return r.IsLatest }), 0)].Expanded = true
 	}
 }
 
@@ -597,6 +590,7 @@ type RepoImportStatusData struct {
 	Problems      []ImportProblem
 	LeftOut       []model.ImportLeftOut
 	TotalProblems int
+	Listed        int
 	CanRetry      bool
 	RetryError    string
 }

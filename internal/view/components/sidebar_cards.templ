@@ -29,9 +29,8 @@ const (
 
 const (
 	RepoActionClass       = "flex h-[30px] min-w-0"
-	RepoActionButtonClass = "flex flex-auto items-center justify-end gap-1 pr-1 text-[12px] font-medium hover:bg-accent aria-pressed:text-warning " + repoActionFocus
-	RepoActionCountClass  = "flex flex-auto items-center pl-1 font-mono text-[12px] text-muted-foreground"
-	RepoActionCountLink   = RepoActionCountClass + " hover:bg-accent hover:text-foreground " + repoActionFocus
+	RepoActionButtonClass = "flex h-full w-full min-w-0 items-center justify-center gap-1.5 text-[12px] leading-none font-medium hover:bg-accent aria-pressed:text-warning " + repoActionFocus
+	RepoActionCountClass  = "ml-1 tabular-nums font-normal text-muted-foreground"
 	repoActionFocus       = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
 )
 

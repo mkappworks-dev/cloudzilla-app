@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -14,6 +15,7 @@ import (
 	gitobj "github.com/go-git/go-git/v5/plumbing/object"
 
 	czconfig "github.com/mkappworks-dev/cloudzilla-app/internal/config"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -209,14 +211,100 @@ func TestCodeService_GetContributors_AggregatesByEmailAndSorts(t *testing.T) {
 	if ada.Email != "ada@example.com" || ada.Commits != 3 || bob.Email != "bob@example.com" || bob.Commits != 1 {
 		t.Fatalf("order/commits wrong: %+v", got)
 	}
-	if ada.Additions != 3+4 || ada.Deletions != 2 {
-		t.Errorf("ada +%d -%d, want +7 -2", ada.Additions, ada.Deletions)
-	}
-	if bob.Additions != 2 || bob.Deletions != 0 {
-		t.Errorf("bob +%d -%d, want +2 -0", bob.Additions, bob.Deletions)
-	}
-
 	if _, err := svc.GetContributors(context.Background(), "ada", "proj", "no-such-branch"); err == nil {
 		t.Error("unknown ref must be an error")
+	}
+}
+
+func TestCodeService_CommitsPerDayAndWeek_CountEveryAuthorBehindAMergeOfOldWork(t *testing.T) {
+	t.Parallel()
+	now := time.Now().UTC()
+	day := 24 * time.Hour
+	svc := newInsightsRepo(t, "ada", "proj",
+		insightsCommit{now.Add(-2 * day), "Bob", "bob@example.com", 1},
+		insightsCommit{now.Add(-400 * day), "Ada", "ada@example.com", 2},
+		insightsCommit{now, "Ada", "ada@example.com", 3},
+		insightsCommit{now, "Bob", "bob@example.com", 4},
+	)
+
+	days, err := svc.CommitsPerDay(context.Background(), "ada", "proj", "master", 90)
+	if err != nil {
+		t.Fatal(err)
+	}
+	today := now.Truncate(day)
+	if len(days) != 90 || days[today] != 2 || days[today.Add(-2*day)] != 1 || days[today.Add(-1*day)] != 0 {
+		t.Errorf("days = %d, today = %d, two days ago = %d", len(days), days[today], days[today.Add(-2*day)])
+	}
+	weeks, err := svc.CommitsPerWeek(context.Background(), "ada", "proj", "master", 12)
+	if err != nil {
+		t.Fatal(err)
+	}
+	total := 0
+	for _, n := range weeks {
+		total += n
+	}
+	if len(weeks) != 12 || total != 3 || weeks[11] < 2 {
+		t.Errorf("weeks = %v, want 3 commits, at least 2 of them in the last week", weeks)
+	}
+	if n, err := svc.CommitCount(context.Background(), "ada", "proj", "master"); err != nil || n != 4 {
+		t.Errorf("commit count = %d, %v, want 4", n, err)
+	}
+}
+
+func TestCommitPeople_ReadsCoAuthorsOnce(t *testing.T) {
+	t.Parallel()
+	c := &gitobj.Commit{Author: gitobj.Signature{Name: "Ada", Email: "ada@example.com"}, Message: `subject
+
+Co-Authored-By: Claude Opus <noreply@example.com>
+co-authored-by: Claude <NOREPLY@example.com>
+Co-authored-by: Ada <ada@example.com>
+Co-authored-by: nobody
+`}
+	want := []commitPerson{{"Ada", "ada@example.com"}, {"Claude Opus", "noreply@example.com"}}
+	if got := commitPeople(c); !slices.Equal(got, want) {
+		t.Errorf("people = %v, want %v", got, want)
+	}
+}
+
+func TestContributorName(t *testing.T) {
+	t.Parallel()
+	for _, c := range []struct {
+		uses map[string]int
+		want string
+	}{
+		{map[string]int{"Claude Opus": 9, "Claude": 1, "Claude Code": 2}, "Claude"},
+		{map[string]int{"Robert": 1, "Bob Smith": 4}, "Bob Smith"},
+		{map[string]int{"": 1, "Bob": 1}, "Bob"},
+		{map[string]int{"": 1}, ""},
+	} {
+		if got := contributorName(c.uses); got != c.want {
+			t.Errorf("%v = %q, want %q", c.uses, got, c.want)
+		}
+	}
+}
+
+func TestRepoService_Contributors_CountsPeopleWithoutAnAccount(t *testing.T) {
+	now := time.Now().UTC()
+	week := 7 * 24 * time.Hour
+	code := newInsightsRepo(t, "ada", "proj",
+		insightsCommit{now.Add(-2 * week), "Bob", "bob@nowhere.example", 2},
+		insightsCommit{now.Add(-2 * week), "Ada", "ada@nowhere.example", 5},
+		insightsCommit{now, "Ada", "ada@nowhere.example", 9},
+	)
+	svc := NewRepoService(nil, store.NewUserStore(testutil.OpenTestDB(t)), nil, nil, code, czconfig.GitConfig{})
+	ctx := context.Background()
+
+	rows, counted, err := svc.Contributors(ctx, "ada", "proj", "master", time.Time{}, 0)
+	if err != nil || counted || len(rows) != 2 || rows[0].Username != "Ada" || rows[0].HasAccount || rows[0].LinesKnown {
+		t.Fatalf("before the lines are counted: %+v, %v, %v", rows, counted, err)
+	}
+	if !slices.Equal(rows[0].Timeline, []int{1, 0, 1}) || !slices.Equal(rows[1].Timeline, []int{1, 0, 0}) {
+		t.Errorf("timelines = %v, %v", rows[0].Timeline, rows[1].Timeline)
+	}
+	if rows, counted, err = svc.Contributors(ctx, "ada", "proj", "master", time.Time{}, time.Minute); err != nil || !counted || !rows[0].LinesKnown || rows[0].Additions == 0 {
+		t.Errorf("counted: %+v, %v, %v", rows, counted, err)
+	}
+	if rows, counted, err = svc.Contributors(ctx, "ada", "proj", "master", WeekWindowStart(now, 2), 0); err != nil || !counted || len(rows) != 1 || rows[0].Commits != 1 {
+		t.Errorf("the last two weeks: %+v, %v, %v", rows, counted, err)
 	}
 }

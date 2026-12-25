@@ -3,25 +3,26 @@ package view
 import (
 	"reflect"
 	"testing"
-
-	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-func TestExpandRecentReleases_OpensDraftsAndTheNewestThreePublished(t *testing.T) {
-	kinds := []bool{false, true, false, false, false, true, false, false}
-	rels := make([]ReleaseView, len(kinds))
-	for i, draft := range kinds {
-		rels[i] = ReleaseView{Release: model.Release{IsDraft: draft}}
+func TestExpandLatestRelease(t *testing.T) {
+	expanded := func(latest ...bool) []bool {
+		rels := make([]ReleaseView, len(latest))
+		for i, l := range latest {
+			rels[i] = ReleaseView{IsLatest: l}
+		}
+		ExpandLatestRelease(rels)
+		got := make([]bool, len(rels))
+		for i, r := range rels {
+			got[i] = r.Expanded
+		}
+		return got
 	}
-
-	ExpandRecentReleases(rels)
-
-	got := make([]bool, len(rels))
-	for i, r := range rels {
-		got[i] = r.Expanded
+	if got := expanded(false, true, false); !reflect.DeepEqual(got, []bool{false, true, false}) {
+		t.Errorf("with a latest release: %v", got)
 	}
-	want := []bool{true, true, true, true, false, true, false, false}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("expanded = %v, want %v", got, want)
+	if got := expanded(false, false); !reflect.DeepEqual(got, []bool{true, false}) {
+		t.Errorf("drafts and pre-releases only: %v", got)
 	}
+	expanded()
 }

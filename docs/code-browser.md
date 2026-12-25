@@ -470,9 +470,15 @@ the commit count sits beside the branch and tag counts, which leaves the latest-
 ## Insights
 
 Pulse covers one period: the last five calendar weeks in UTC, from `service.WeekWindowStart` to now. Its totals, weekly
-charts and top contributors (`ContributorStatsService.ForRepoSince`) all count from that Monday, so a card's total is
-the sum of its chart, and each names the dates. The Contributors page covers the whole history; its sparklines share one
-scale, the busiest week of any contributor (`Sparkline`'s `peak`), so lines of equal height mean equal counts.
+charts and top contributors all count from that Monday, so a card's total is the sum of its chart, and each names the
+dates. The Contributors page covers the whole history; its sparklines share one scale, the busiest week of any
+contributor (`Sparkline`'s `peak`), so lines of equal height mean equal counts.
+
+Pulse, Contributors and the repo home's commit count, contributors and heatmap read the default branch's Git history
+(`RepoService.Contributors`, `CodeService.history`, cached per head commit), so an imported or mirrored repository shows
+all of it. `Co-authored-by` trailers count as contributors. People are told apart by email address, and someone without
+an account here appears by their name in Git. Line totals need a diff per commit: the page appears first and fills them
+in, and leaves them out above 50,000 commits. Stored stats serve profiles and reviewer suggestions.
 
 ## Syntax highlighting
 

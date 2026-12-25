@@ -90,7 +90,7 @@ func (h *Handler) PageReleases(w http.ResponseWriter, r *http.Request) {
 		releaseViews[i] = rv
 	}
 
-	view.ExpandRecentReleases(releaseViews)
+	view.ExpandLatestRelease(releaseViews)
 
 	h.render(w, h.withOfferedNames(r, repo.ID), pages.Releases(view.ReleasesData{
 		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "releases", canManage),

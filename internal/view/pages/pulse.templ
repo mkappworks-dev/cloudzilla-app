@@ -117,7 +117,11 @@ templ Pulse(data view.PulseData) {
 					<ul class="divide-y divide-border">
 						for _, c := range data.Contributors {
 							<li class="flex items-center gap-3 px-4 py-2.5">
-								@components.Avatar(c.Username, components.AvatarSizeSM, c.Username)
+								if c.HasAccount {
+									@components.Avatar(c.Username, components.AvatarSizeSM, c.Username)
+								} else {
+									@components.Initials(c.Username, components.AvatarSizeSM, "")
+								}
 								<span class="flex-1 font-medium text-[13px] truncate">{ c.Username }</span>
 								<span class="font-mono text-[12px] font-semibold w-24 text-right">{ components.Count(c.Commits, "commit", "commits") }</span>
 							</li>
