@@ -11,9 +11,10 @@
   };
   var RULES = [
     ['main', 'Changed', ['Required reviews: 1 → 2', 'Signed commits: off → on']],
-    ['release/*', 'Not in file', []],
     ['develop', 'New', ['Pull request required', 'Force push blocked', '1 required review']],
     ['hotfix/*', 'New', ['Force push blocked', 'Push: ada'], 'There is no team cloudzilla/on-call here. The rule is added without it.'],
+    ['docs/*', 'New', ['Force push blocked', 'Push: nobody'], ['There is no user bea here. The rule is added without that user.', 'Nobody is on the push list, so every push is refused.']],
+    ['release/*', 'Not in file', [], '', 'The branches it covers lose this protection.'],
   ];
   var SCOPES = {
     branches: {
@@ -21,9 +22,9 @@
       file: 'cloudzilla-branch-rules.json',
       hint: 'A JSON file exported from Branch protection, or a whole settings file. Only its branch rules are used. Up to 1 MB.',
       groups: [['Branch rules', RULES]],
-      apply: 'Apply 3 rules',
-      replace: 'Apply 3, remove 1',
-      done: '3 branch rules imported',
+      apply: 'Apply 4 rules',
+      replace: 'Apply 4, remove 1',
+      done: '4 branch rules imported',
     },
     repo: {
       title: 'Import settings',
@@ -32,13 +33,13 @@
       groups: [
         ['Features', [['Wiki', 'Changed', ['On → off']], ['Issues, discussions, projects', 'Unchanged', []]]],
         ['Pull requests', [['Merge methods', 'Changed', ['Merge commit: on → off']]]],
-        ['Labels', [['needs-design', 'New', []], ['bug', 'Changed', ['Color: #d73a4a → #b91c1c']], ['good first issue', 'Not in file', []]]],
+        ['Labels', [['needs-design', 'New', []], ['bug', 'Changed', ['Color: #d73a4a → #b91c1c']], ['good first issue', 'Not in file', [], '', 'It comes off its issues, pull requests and discussions.']]],
         ['Branch rules', RULES],
-        ['Environments', [['production', 'New', ['1 reviewer: ada', 'Wait 10 minutes', 'Branches: main']]]],
+        ['Environments', [['production', 'New', ['1 reviewer: ada', 'Wait 10 minutes', 'Branches: main']], ['staging', 'Not in file', [], '', 'Its 2 secrets are deleted. Deployments waiting for it are cancelled.']]],
       ],
-      apply: 'Apply 8 changes',
-      replace: 'Apply 8, remove 2',
-      done: '8 settings imported',
+      apply: 'Apply 9 changes',
+      replace: 'Apply 9, remove 3',
+      done: '9 settings imported',
     },
   };
 
@@ -51,12 +52,19 @@
   var scope = 'branches';
   var step = 'choose';
 
+  function listed() {
+    return step === 'preview' || step === 'stale' || step === 'same';
+  }
+
   function row(item, replacing) {
-    var status = item[1] === 'Not in file' && replacing ? 'Removed' : item[1];
+    var removed = item[1] === 'Not in file' && replacing;
+    var status = removed ? 'Removed' : step === 'same' ? 'Unchanged' : item[1];
+    var details = step === 'same' ? [] : item[2];
+    var warnings = step === 'same' ? [] : [].concat((removed ? item[4] : item[3]) || []);
     return '<li class="flex items-start justify-between gap-3 px-3 py-2.5"><div class="min-w-0">' +
       '<p class="text-sm font-medium wrap-anywhere">' + item[0] + '</p>' +
-      (item[2].length ? '<p class="mt-0.5 text-[12px] text-muted-foreground">' + item[2].join(' · ') + '</p>' : '') +
-      (item[3] ? '<p class="mt-0.5 text-[12px] text-warning">' + item[3] + '</p>' : '') +
+      (details.length ? '<p class="mt-0.5 text-[12px] wrap-anywhere text-muted-foreground">' + details.join(' · ') + '</p>' : '') +
+      warnings.map(function (w) { return '<p class="mt-0.5 text-[12px] wrap-anywhere ' + (removed ? 'text-destructive' : 'text-warning') + '">' + w + '</p>'; }).join('') +
       '</div><span class="' + TONES[status] + '">' + status + '</span></li>';
   }
 
@@ -72,7 +80,7 @@
     var s = SCOPES[scope];
     return (step === 'error'
       ? '<div role="alert" class="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive"><p class="font-medium">' + s.file + ' can\'t be imported</p>' +
-        '<p class="mt-0.5 text-[13px]">Line 14: "require_review_count" must be a number from 0 to 10. Nothing was changed.</p></div>'
+        '<p class="mt-0.5 text-[13px]">Line 14: branch_rules[0].require_review_count must be 0 or more. Nothing was changed.</p></div>'
       : '') +
       '<div data-drop class="rounded-md border border-dashed border-border bg-muted/30 px-4 py-8 text-center">' +
       '<input type="file" accept=".json,application/json" class="sr-only" tabindex="-1" aria-hidden="true" />' +
@@ -83,8 +91,15 @@
 
   function preview() {
     var s = SCOPES[scope];
-    return '<div class="flex flex-wrap items-center justify-between gap-2"><p class="min-w-0 font-mono text-[13px] wrap-anywhere">' + s.file + '</p>' +
+    return (step === 'stale'
+      ? '<div role="alert" class="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning"><p class="font-medium">The settings changed since this preview</p>' +
+        '<p class="mt-0.5 text-[13px]">Nothing was applied. Check the new list, then apply it.</p></div>'
+      : '') +
+      '<div class="flex flex-wrap items-center justify-between gap-2"><p class="min-w-0 font-mono text-[13px] wrap-anywhere">' + s.file + '</p>' +
       '<button type="button" data-back class="text-[13px] font-medium text-foreground underline underline-offset-4">Choose another file</button></div>' +
+      (step === 'same'
+        ? '<p role="status" class="rounded-md border border-border bg-muted/30 px-3 py-2 text-[13px] text-muted-foreground">Nothing to change. The repository already matches this file.</p>'
+        : '') +
       '<div data-groups class="flex flex-col gap-4">' + groups(false) + '</div>' +
       '<label class="flex items-start gap-2 text-sm"><input type="checkbox" data-replace class="mt-0.5 h-4 w-4 accent-foreground" />' +
       '<span>Remove ' + (scope === 'branches' ? 'branch rules' : 'labels, branch rules and environments') + ' that are not in the file' +
@@ -95,10 +110,10 @@
     var s = SCOPES[scope];
     dialog.innerHTML = '<div class="sticky top-0 z-10 border-b border-border bg-popover p-5">' +
       '<h2 id="settings-json-title" class="text-base font-semibold leading-tight">' + s.title + '</h2></div>' +
-      '<div class="flex flex-col gap-4 p-5">' + (step === 'preview' ? preview() : choose()) + '</div>' +
+      '<div class="flex flex-col gap-4 p-5">' + (listed() ? preview() : choose()) + '</div>' +
       '<div class="sticky bottom-0 z-10 flex items-center justify-end gap-2 border-t border-border bg-popover p-5">' +
       '<button type="button" data-close class="' + OUTLINE + '">Cancel</button>' +
-      (step === 'preview' ? '<button type="button" data-apply class="' + PRIMARY + '">' + s.apply + '</button>' : '') + '</div>';
+      (listed() ? '<button type="button" data-apply' + (step === 'same' ? ' disabled' : '') + ' class="' + PRIMARY + '">' + (step === 'same' ? 'Apply' : s.apply) + '</button>' : '') + '</div>';
   }
 
   function show(name) {
@@ -125,9 +140,17 @@
     window.czToast(name + ' downloaded');
   }
 
+  function rule(values) {
+    return Object.assign({
+      pattern: '', require_review_count: 0, require_status_checks: [], block_force_push: true, require_pull_request: false,
+      ignore_stale_approvals: true, require_resolved_threads: false, require_signed_commits: false, require_code_owner_review: false,
+      allow_admin_bypass: false, restrict_pushes: false, push_allowlist: [], restrict_merges: false, merge_allowlist: [],
+    }, values);
+  }
+
   var branchRules = [
-    { pattern: 'main', require_pull_request: true, require_review_count: 1, ignore_stale_approvals: true, require_status_checks: ['ci/build', 'ci/test'], block_force_push: true },
-    { pattern: 'release/*', require_review_count: 2, block_force_push: true, require_resolved_threads: true, require_signed_commits: true, require_code_owner_review: true, allow_admin_bypass: true, push_allowlist: ['ada', 'cloudzilla/release-managers'], merge_allowlist: ['cloudzilla/core'] },
+    rule({ pattern: 'main', require_pull_request: true, require_review_count: 1, require_status_checks: ['ci/build', 'ci/test'] }),
+    rule({ pattern: 'release/*', require_review_count: 2, require_resolved_threads: true, require_signed_commits: true, require_code_owner_review: true, allow_admin_bypass: true, restrict_pushes: true, push_allowlist: ['ada', 'cloudzilla/release-managers'], restrict_merges: true, merge_allowlist: ['cloudzilla/core'] }),
   ];
 
   dialog.addEventListener('click', function (e) {
@@ -168,10 +191,10 @@
       download('cloudzilla-settings.json', {
         version: 1,
         features: { issues: true, discussions: true, projects: true, wiki: true },
-        pull_requests: { merge_methods: ['merge', 'squash', 'ff'] },
+        pull_requests: { allow_fast_forward: true, allow_merge_commit: true, allow_squash_merge: true, allow_rebase_merge: false, delete_branch_on_merge: true },
         labels: [{ name: 'bug', color: '#d73a4a', description: 'Something is not working' }],
         branch_rules: branchRules,
-        environments: [],
+        environments: [{ name: 'production', wait_minutes: 10, require_review: true, reviewers: ['ada'], block_self_approval: true, allow_admin_bypass: false, restrict_refs: true, branch_patterns: ['main'], tag_patterns: [] }],
       });
     }
   });

@@ -1,12 +1,16 @@
 package handler_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"mime/multipart"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -283,5 +287,125 @@ func TestImportSettings_TheRuleFormStillOpensOnAnEmptyList(t *testing.T) {
 	var limited bool
 	if err := e.db.QueryRow(`SELECT restrict_pushes FROM branch_protections WHERE id = $1`, id).Scan(&limited); err != nil || limited {
 		t.Errorf("restrict_pushes = %v, %v", limited, err)
+	}
+}
+
+func (e *actionsEnv) upload(t *testing.T, path, token, file string, fields map[string]string) *httptest.ResponseRecorder {
+	t.Helper()
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	for k, v := range fields {
+		if err := mw.WriteField(k, v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if file != "" {
+		part, err := mw.CreateFormFile("file", "my <b>.json")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := part.Write([]byte(file)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := mw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequest(http.MethodPost, e.r.path+"/settings/import"+path, &body)
+	r.Header.Set("Content-Type", mw.FormDataContentType())
+	r.Header.Set("HX-Request", "true")
+	r.Header.Set("HX-Current-URL", "http://localhost:8080"+e.r.path+"/settings")
+	if token != "" {
+		r.Header.Set("Authorization", "Bearer "+token)
+	}
+	rr := httptest.NewRecorder()
+	e.h.ServeHTTP(rr, r)
+	return rr
+}
+
+var digestField = regexp.MustCompile(`name="digest" value="([0-9a-f]+)"`)
+
+func digestOf(t *testing.T, page string) string {
+	t.Helper()
+	m := digestField.FindStringSubmatch(page)
+	if m == nil {
+		t.Fatalf("no digest in %s", page)
+	}
+	return m[1]
+}
+
+func TestImportSettingsPage_PreviewsThenApplies(t *testing.T) {
+	e := newActionsEnv(t)
+	e.seedSettings(t)
+	file := `{"version": 1, "labels": [{"name": "<img src=x>", "description": "<script>"}], "branch_rules": [{"pattern": "main", "require_review_count": 1}, {"pattern": "<i>x"}]}`
+
+	page := e.upload(t, "/preview", e.r.owner.token, file, nil).Body.String()
+	mustContain(t, page, "my &lt;b&gt;.json", "&lt;img src=x&gt;", "&lt;i&gt;x", "Required reviews: 2 → 1", "Apply 3 changes", "Not in file",
+		"Remove labels and branch rules that are not in the file", `data-toast="3 settings imported"`)
+	mustNotContain(t, page, "<img", "<i>", "<b>", " checked")
+
+	page = e.upload(t, "/preview", e.r.owner.token, file, map[string]string{"replace": "on"}).Body.String()
+	mustContain(t, page, "Apply 3, remove 4", "Removed", "The branches it covers lose this protection.", " checked")
+
+	before := e.exportSettings(t, e.r.path)
+	stale := e.upload(t, "", e.r.owner.token, file, map[string]string{"digest": digestOf(t, page)})
+	mustContain(t, stale.Body.String(), "The settings changed since this preview", "Apply 3 changes")
+	if stale.Code != http.StatusOK || stale.Header().Get("HX-Retarget") != "#settings-import-repo-view" {
+		t.Errorf("stale = %d %v", stale.Code, stale.Header())
+	}
+	if e.exportSettings(t, e.r.path) != before {
+		t.Error("a preview or a stale import changed the settings")
+	}
+
+	done := e.upload(t, "", e.r.owner.token, file, map[string]string{"digest": digestOf(t, stale.Body.String())})
+	if done.Code != http.StatusNoContent || done.Header().Get("HX-Refresh") != "true" {
+		t.Fatalf("import = %d %v %s", done.Code, done.Header(), done.Body.String())
+	}
+	page = e.upload(t, "/preview", e.r.owner.token, file, nil).Body.String()
+	mustContain(t, page, "Nothing to change.", "disabled")
+}
+
+func TestImportSettingsPage_BranchScope(t *testing.T) {
+	e := newActionsEnv(t)
+	page := e.upload(t, "/preview?only=branches", e.r.owner.token, `{"version": 1, "features": {"wiki": false}, "branch_rules": [{"pattern": "main"}]}`, nil).Body.String()
+	mustContain(t, page, "Apply 1 rule", `data-toast="1 branch rule imported"`, "Remove branch rules that", "/settings/import?only=branches")
+	mustNotContain(t, page, "Wiki")
+}
+
+func TestImportSettingsPage_SaysWhatIsWrong(t *testing.T) {
+	e := newActionsEnv(t)
+	for _, path := range []string{"/preview", ""} {
+		for want, file := range map[string]string{
+			"Line 2: ":                       "{\"version\": 1,\n nope}",
+			"Choose a JSON file first.":      "",
+			"The file is larger than 1 MB. ": strings.Repeat(" ", service.MaxSettingsFileBytes+1),
+			"larger than 1 MB. Nothing":      strings.Repeat(" ", 2*service.MaxSettingsFileBytes),
+		} {
+			rr := e.upload(t, path+"?only=branches", e.r.owner.token, file, nil)
+			if rr.Code != http.StatusOK {
+				t.Errorf("%s = %d", want, rr.Code)
+			}
+			mustContain(t, rr.Body.String(), want, "be imported", "Only its branch rules are used.", "Choose file")
+		}
+	}
+}
+
+func TestImportSettingsPage_OnlyForAManager(t *testing.T) {
+	e := newActionsEnv(t)
+	const file = `{"version": 1, "features": {"wiki": false}}`
+	for _, path := range []string{"/preview", ""} {
+		for who, token := range map[string]string{"writer": e.writer.token, "reader": e.reader.token} {
+			if rr := e.upload(t, path, token, file, nil); rr.Code != http.StatusForbidden {
+				t.Errorf("a %s posted to import%s: %d", who, path, rr.Code)
+			}
+		}
+		if rr := e.upload(t, path, "", file, nil); rr.Code < 300 && rr.Header().Get("HX-Redirect") == "" {
+			t.Errorf("signed out = %d %v", rr.Code, rr.Header())
+		}
+	}
+	mustContain(t, e.get(t, e.r.path+"/settings", e.r.owner.token, http.StatusOK), `id="settings-file"`, `id="settings-import-repo"`, `id="settings-import-branches"`,
+		e.r.path+`/settings/export?only=branches"`)
+	if rr := e.req(http.MethodGet, e.r.path+"/settings", e.writer.token, nil); strings.Contains(rr.Body.String(), "settings-import") {
+		t.Errorf("a writer sees the import: %d", rr.Code)
 	}
 }

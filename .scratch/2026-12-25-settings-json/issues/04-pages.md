@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 
 Spec: [../spec.md](../spec.md) (Preview, then apply; Routes). Mock: `mockups/settings.html`, `mockups/settings-json.js`.
@@ -23,7 +23,7 @@ Spec: [../spec.md](../spec.md) (Preview, then apply; Routes). Mock: `mockups/set
 
 ## Acceptance criteria
 
-- [ ] The page matches the mock, and works with the keyboard and by dropping a file
-- [ ] HTML in a label name or pattern shows as text
-- [ ] The count on Apply follows the remove option, and Apply is off when there is nothing to change
-- [ ] Mocks and pages checked in light and dark at 1440, 820 and 390
+- [x] The page matches the mock, and works with the keyboard and by dropping a file
+- [x] HTML in a label name or pattern shows as text
+- [x] The count on Apply follows the remove option, and Apply is off when there is nothing to change
+- [x] Mocks and pages checked in light and dark at 1440, 820 and 390
