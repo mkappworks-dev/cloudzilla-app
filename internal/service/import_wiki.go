@@ -9,7 +9,6 @@ import (
 	"net/url"
 	"os"
 	"path"
-	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -36,7 +35,7 @@ func (r *recordImporter) wiki(ctx context.Context) error {
 	if err != nil || len(settled) > 0 {
 		return err
 	}
-	dir := filepath.Join(r.s.root, importTmpDirName, r.run.job.ID+"-wiki")
+	dir := r.s.tempDir(r.run) + "-wiki"
 	defer func() { _ = os.RemoveAll(dir) }()
 	if err := os.RemoveAll(dir); err != nil {
 		return err

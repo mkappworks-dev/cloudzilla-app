@@ -95,6 +95,11 @@ var importStages = []importStage{
 func (r *recordImporter) runStages(ctx context.Context) error {
 	job := &r.run.job
 	from := slices.IndexFunc(importStages, func(st importStage) bool { return st.name == job.Stage })
+	if from < 0 {
+		if err := r.s.items.Forget(ctx, r.repo.ID, model.ImportLimit, importListingKey); err != nil {
+			return err
+		}
+	}
 	limited := false
 	for i, st := range importStages {
 		if i < from || !st.wanted(*job) || limited && st.name != model.ImportStagePeople {
@@ -115,10 +120,7 @@ func (r *recordImporter) runStages(ctx context.Context) error {
 			return err
 		}
 	}
-	if limited {
-		return nil
-	}
-	return r.s.items.Forget(ctx, r.repo.ID, model.ImportLimit, importListingKey)
+	return nil
 }
 
 var errRecordLimit = errors.New("the source has more records than an import may read")

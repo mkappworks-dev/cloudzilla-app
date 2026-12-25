@@ -33,6 +33,11 @@ func (s *ImportService) checkMetadataRequest(job *model.Import, req ImportReques
 	if req.AuthToken == "" {
 		return ErrImportTokenRequired
 	}
+	if u, err := url.Parse(job.SourceURL); err == nil && strings.EqualFold(u.Hostname(), "www.github.com") {
+		// It redirects to github.com, where neither the token nor the repository's own links would be recognised.
+		u.Host = "github.com"
+		job.SourceURL = u.String()
+	}
 	job.Provider, job.AuthUsername = provider, importTokenUser(provider)
 	return nil
 }

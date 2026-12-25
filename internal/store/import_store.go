@@ -22,7 +22,7 @@ type ImportStore struct{ db *sql.DB }
 func NewImportStore(db *sql.DB) *ImportStore { return &ImportStore{db: db} }
 
 const importCols = `i.id, i.user_id, i.repo_id, i.source_url, i.auth_username, i.has_token, i.token_enc, i.owner_id, i.org_id,
-	COALESCE(r.owner_name, i.owner_name), COALESCE(r.name, i.name), i.description, i.private, i.mirror, i.mirror_interval_secs,
+	COALESCE(r.owner_name, i.owner_name), COALESCE(r.name, i.name), i.description, COALESCE(r.private, i.private), i.mirror, i.mirror_interval_secs,
 	i.provider, i.with_issues, i.with_pulls, i.with_wiki, i.with_releases, i.source_private, i.public_confirmed, i.number_floor,
 	i.token_account, i.status, i.stage, i.cursor, i.records, i.progress, i.error, i.warning, i.resume_at, i.deadline, i.created_at, i.finished_at`
 
@@ -155,7 +155,11 @@ func (s *ImportStore) Renew(ctx context.Context, id, holder, progress string, le
 }
 
 func (s *ImportStore) held(ctx context.Context, id, holder, set string, args ...any) error {
-	res, err := s.db.ExecContext(ctx, `UPDATE imports SET updated_at = NOW(), `+set+` WHERE id = $1 AND lease_holder = $2`,
+	return heldImport(ctx, s.db, id, holder, set, args...)
+}
+
+func heldImport(ctx context.Context, db execer, id, holder, set string, args ...any) error {
+	res, err := db.ExecContext(ctx, `UPDATE imports SET updated_at = NOW(), `+set+` WHERE id = $1 AND lease_holder = $2`,
 		append([]any{id, holder}, args...)...)
 	if err != nil {
 		return fmt.Errorf("import update: %w", err)
@@ -174,6 +178,23 @@ func (s *ImportStore) SetRunning(ctx context.Context, id, holder string) error {
 
 func (s *ImportStore) SetWaiting(ctx context.Context, id, holder string, until time.Time) error {
 	return s.held(ctx, id, holder, `status = 'waiting', resume_at = $3`, until)
+}
+
+// CreateRepo inserts the repository and links the job to it at once: a crash between the two would leave a repository
+// that no job knows, holding the name.
+func (s *ImportStore) CreateRepo(ctx context.Context, id, holder string, r *model.Repository) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("import create repo: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := insertRepo(ctx, tx, r); err != nil {
+		return err
+	}
+	if err := heldImport(ctx, tx, id, holder, `repo_id = $3, stage = $4, cursor = ''`, r.ID, model.ImportStagePublish); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // SetRepo with nil takes the repository off the job, whose deletion would otherwise take the job along.
@@ -263,8 +284,8 @@ func (s *ImportStore) Cancel(ctx context.Context, id string) (ended bool, err er
 	return ended, nil
 }
 
-// Sweep ends jobs left paused for longer than pausedFor, and drops finished jobs that made no repository: those older
-// than keepFor, and each user's beyond the newest keep.
+// Sweep ends jobs left paused for longer than pausedFor, and drops jobs that made no repository: finished ones older
+// than keepFor, and each user's stopped ones beyond the newest keep.
 func (s *ImportStore) Sweep(ctx context.Context, pausedFor, keepFor time.Duration, keep int) error {
 	if _, err := s.db.ExecContext(ctx,
 		`UPDATE imports SET status = CASE WHEN repo_id IS NULL THEN 'cancelled' ELSE 'done' END, finished_at = NOW(), updated_at = NOW()
@@ -278,7 +299,7 @@ func (s *ImportStore) Sweep(ctx context.Context, pausedFor, keepFor time.Duratio
 	_, err := s.db.ExecContext(ctx,
 		`DELETE FROM imports WHERE id IN (
 		     SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY user_id ORDER BY finished_at DESC) AS n
-		                     FROM imports WHERE `+importWithoutRepo+`) old WHERE n > $1)`, keep)
+		                     FROM imports WHERE repo_id IS NULL AND NOT `+importUnfinished+`) old WHERE n > $1)`, keep)
 	if err != nil {
 		return fmt.Errorf("import sweep: %w", err)
 	}

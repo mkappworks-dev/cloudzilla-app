@@ -227,8 +227,8 @@ func TestImport_CancelDuringTheCloneCreatesNothing(t *testing.T) {
 	if _, err := repos.Get(ctx, uname, "stopped"); err == nil {
 		t.Error("a cancelled import created a repository")
 	}
-	if _, err := os.Stat(filepath.Join(srv.root, ".import-tmp", job.ID)); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("temp clone left behind: %v", err)
+	if left, _ := filepath.Glob(filepath.Join(srv.root, ".import-tmp", "*")); len(left) != 0 {
+		t.Errorf("temp clone left behind: %v", left)
 	}
 	assertNoStoredToken(t, srv.db, job.ID)
 }

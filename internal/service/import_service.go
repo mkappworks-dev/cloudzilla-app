@@ -404,6 +404,11 @@ func (s *ImportService) RemoveStaleTemp() error {
 	return os.RemoveAll(filepath.Join(s.root, importTmpDirName))
 }
 
+// tempDir is a run's own: one that lost its lease cleans up after the next has begun.
+func (s *ImportService) tempDir(run *importRun) string {
+	return filepath.Join(s.root, importTmpDirName, run.job.ID+"-"+run.holder)
+}
+
 // Run takes over the jobs of workers that stopped, until ctx ends.
 func (s *ImportService) Run(ctx context.Context) {
 	concurrency.Every(ctx, 0, importSweepInterval, func(ctx context.Context) {
@@ -466,7 +471,10 @@ func (s *ImportService) launch(job model.Import, holder string, token importToke
 func (s *ImportService) run(run *importRun) {
 	defer func() {
 		s.mu.Lock()
-		delete(s.runs, run.job.ID)
+		// This process may have taken the job over from itself after a lost lease.
+		if s.runs[run.job.ID] == run {
+			delete(s.runs, run.job.ID)
+		}
 		s.mu.Unlock()
 	}()
 	defer run.cancel(nil)
@@ -604,13 +612,12 @@ func (s *ImportService) importCode(run *importRun) error {
 	guard := s.guard(origin)
 	ctx, cancel := s.jobContext(withImportGuard(run.ctx, guard))
 	defer cancel()
-	dir := filepath.Join(s.root, importTmpDirName, run.job.ID)
+	dir := s.tempDir(run)
 	defer func() { _ = os.RemoveAll(dir) }()
 	if run.job.Stage == model.ImportStageClone {
 		if err := s.checkSource(ctx, run); err != nil {
 			return err
 		}
-		// Left by a worker that lost the job.
 		if err := os.RemoveAll(dir); err != nil {
 			return importFailure(s.failureMessage(ctx, run.job, guard, err))
 		}
@@ -728,13 +735,20 @@ func (s *ImportService) cloneAndPublish(ctx context.Context, dir string, run *im
 	}
 	target := RepoTarget{ActorID: job.UserID, OwnerName: job.Owner, OwnerID: job.TargetOwnerID, OrgID: job.TargetOrgID}
 	repo, err := s.repo.createFromImport(ctx, target, job.Name, job.Description, job.Private, branch, dir, job.NumberFloor,
-		func(ctx context.Context, r *model.Repository) error {
-			if mirror != nil {
-				if err := s.mirrors.create(ctx, r, *mirror); err != nil {
-					return err
+		repoImportHooks{
+			create: func(ctx context.Context, r *model.Repository) error {
+				return s.imports.CreateRepo(ctx, job.ID, run.holder, r)
+			},
+			then: func(ctx context.Context, r *model.Repository) error {
+				if mirror == nil {
+					return nil
 				}
-			}
-			return s.imports.SetRepo(ctx, job.ID, run.holder, &r.ID, model.ImportStagePublish)
+				return s.mirrors.create(ctx, r, *mirror)
+			},
+			// Deleting the repository would take the job along, and with it the reason for the failure.
+			undo: func(ctx context.Context) error {
+				return s.imports.SetRepo(ctx, job.ID, run.holder, nil, model.ImportStageClone)
+			},
 		})
 	if err != nil {
 		return err
@@ -861,7 +875,7 @@ func (s *ImportService) failureMessage(ctx context.Context, job model.Import, gu
 func (s *ImportService) JobCounts() (queued, running int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return len(s.runs) - len(s.slots), len(s.slots)
+	return max(len(s.runs)-len(s.slots), 0), len(s.slots)
 }
 
 func newImportID() (string, error) {

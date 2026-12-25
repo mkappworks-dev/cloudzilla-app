@@ -43,7 +43,7 @@ func TestImportService_PanicFailsTheJob(t *testing.T) {
 		progress: &importProgress{},
 		ctx:      context.Background(),
 	}
-	dir := filepath.Join(root, importTmpDirName, run.job.ID)
+	dir := s.tempDir(run)
 
 	orig := cloneImport
 	t.Cleanup(func() { cloneImport = orig })

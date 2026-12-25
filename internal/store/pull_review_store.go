@@ -315,16 +315,30 @@ func (s *PullReviewStore) ListReviewRequestsForReviewer(ctx context.Context, rev
 }
 
 func (s *PullReviewStore) RequestReview(ctx context.Context, pullID, repoID, reviewerID int64, reviewerName string) (bool, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	// A claimed verdict never counts, so it must not stand in for the review that is asked for.
+	if _, err := tx.ExecContext(ctx, `
+UPDATE pull_reviews pr SET author_id = ghost_user_id(), author_name = ia.login || '@' || ia.host
+FROM imported_authors ia WHERE ia.id = pr.imported_author_id AND pr.pull_id = $1 AND pr.author_id = $2`, pullID, reviewerID); err != nil {
+		return false, err
+	}
 	const q = `
 INSERT INTO pull_reviews (pull_id, repo_id, author_id, author_name, state, body)
 VALUES ($1, $2, $3, $4, 'requested', '')
 ON CONFLICT (pull_id, author_id) WHERE author_id <> ghost_user_id() DO NOTHING`
-	res, err := s.db.ExecContext(ctx, q, pullID, repoID, reviewerID, reviewerName)
+	res, err := tx.ExecContext(ctx, q, pullID, repoID, reviewerID, reviewerName)
 	if err != nil {
 		return false, err
 	}
 	n, err := res.RowsAffected()
-	return n > 0, err
+	if err != nil {
+		return false, err
+	}
+	return n > 0, tx.Commit()
 }
 
 func (s *PullReviewStore) RemoveReviewRequest(ctx context.Context, pullID, reviewerID int64) (bool, error) {

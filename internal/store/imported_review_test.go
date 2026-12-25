@@ -51,6 +51,16 @@ func TestPullReviews_ImportedVerdictsNeverCount(t *testing.T) {
 		check(verdict+" claimed", 0, false, "required")
 	}
 
+	testutil.Exec(t, db, `UPDATE pull_reviews SET state = 'approved' WHERE pull_id = $1`, pr.ID)
+	if added, err := reviews.RequestReview(ctx, pr.ID, repo, claimer, "claimer"); err != nil || !added {
+		t.Errorf("request after a claim: %v, %v", added, err)
+	}
+	if list, err := reviews.ListByPull(ctx, pr.ID); err != nil || len(list) != 2 {
+		t.Errorf("reviews = %+v, %v; want the imported one and the request", list, err)
+	}
+	testutil.Exec(t, db, `DELETE FROM pull_reviews WHERE pull_id = $1 AND state = 'requested'`, pr.ID)
+	testutil.Exec(t, db, `UPDATE pull_reviews SET author_id = $2 WHERE pull_id = $1`, pr.ID, claimer)
+
 	r := &model.PullReview{PullID: pr.ID, RepoID: repo, AuthorID: claimer, AuthorName: "claimer", State: model.PRReviewCommented, Body: "hm"}
 	if err := reviews.Upsert(ctx, r); err != nil || r.State != model.PRReviewCommented {
 		t.Errorf("a comment kept the imported verdict: %+v, %v", r, err)

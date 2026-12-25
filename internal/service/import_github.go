@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -264,6 +265,9 @@ func (c githubComment) comment() sourceComment {
 	}
 }
 
+// Anchored at the number: a repository may be called pull.
+var githubPullURLRe = regexp.MustCompile(`/pull/\d+#[^/]*$`)
+
 func (g *githubSource) comments(ctx context.Context, cursor string) ([]sourceComment, string, error) {
 	var raw []githubComment
 	next, err := g.get(ctx, g.page(cursor, "/issues/comments", url.Values{"sort": {"created"}, "direction": {"asc"}}), &raw)
@@ -271,7 +275,7 @@ func (g *githubSource) comments(ctx context.Context, cursor string) ([]sourceCom
 	for i, c := range raw {
 		out[i] = c.comment()
 		out[i].number, _ = strconv.Atoi(c.IssueURL[strings.LastIndexByte(c.IssueURL, '/')+1:])
-		out[i].onPull = strings.Contains(c.HTMLURL, "/pull/")
+		out[i].onPull = githubPullURLRe.MatchString(c.HTMLURL)
 	}
 	return out, next, err
 }

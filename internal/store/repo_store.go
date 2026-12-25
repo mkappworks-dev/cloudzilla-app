@@ -95,8 +95,12 @@ func (s *RepoStore) Create(ctx context.Context, r *model.Repository) error {
 }
 
 func (s *RepoStore) CreateWithOwnerName(ctx context.Context, r *model.Repository) error {
+	return insertRepo(ctx, s.db, r)
+}
+
+func insertRepo(ctx context.Context, db queryRower, r *model.Repository) error {
 	now := time.Now().UTC()
-	err := s.db.QueryRowContext(ctx,
+	err := db.QueryRowContext(ctx,
 		`WITH dropped AS (
 		   DELETE FROM repo_aliases WHERE lower(owner_name) = lower($2) AND lower(name) = lower($5)
 		 )
