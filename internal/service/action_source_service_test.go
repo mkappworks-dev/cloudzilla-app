@@ -174,7 +174,7 @@ func TestActionSources_PrivateRepositories(t *testing.T) {
 	e.setPrivate(e.repo, true)
 	e.exec(`UPDATE repositories SET share_ci_sources = true WHERE id = $1`, other.ID)
 	got := e.resolve(nil, other.OwnerName+"/"+other.Name+"@"+otherSHA)
-	if strings.ReplaceAll(got, other.OwnerName+"/"+other.Name, "X") != missing {
+	if strings.NewReplacer(other.OwnerName+"/"+other.Name, "X", otherSHA, sha).Replace(got) != missing {
 		t.Errorf("another owner's: %q", got)
 	}
 
