@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
@@ -43,7 +44,7 @@ templ IssueListRow(d IssueListRowData) {
 				<span class="font-mono">#{ strconv.Itoa(d.Number) }</span>
 				<span class="opacity-50" aria-hidden="true">·</span>
 				<span class="inline-flex items-center justify-center h-4 w-4 rounded-full border border-border bg-muted text-[8px] font-medium uppercase text-muted-foreground select-none" aria-hidden="true">{ initials(d.Author) }</span>
-				<span>{ d.Author }</span>
+				<span>{ model.PersonName(d.Author) }</span>
 				<span class="opacity-50" aria-hidden="true">·</span>
 				<time datetime={ timefmt.ISO(d.At) }>{ d.AtVerb } { timefmt.Relative(d.At) }</time>
 			</div>

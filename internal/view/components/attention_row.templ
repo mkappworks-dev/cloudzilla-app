@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
@@ -24,7 +25,7 @@ templ AttentionRow(item service.AttentionItem, attrs templ.Attributes) {
 					<span class="font-mono">{ item.RepoName + " #" + strconv.Itoa(item.Number) }</span>
 					if item.Actor != "" {
 						<span class="max-sm:hidden" aria-hidden="true"> · </span>
-						<span class="max-sm:block">opened by { item.Actor }</span>
+						<span class="max-sm:block">opened by { model.PersonName(item.Actor) }</span>
 					}
 				</p>
 			</div>

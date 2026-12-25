@@ -42,7 +42,7 @@ func TestSidebars_ButtonsByViewer(t *testing.T) {
 	release := func(write bool) templ.Component {
 		return pages.ReleaseDetail(view.ReleaseDetailData{
 			BasePage: viewerPage("daisy"), Owner: "acme", RepoName: "widgets", CanWrite: write,
-			Release: model.Release{ID: 7, TagName: "v1", IsDraft: true}, AuthorName: "daisy",
+			Release: model.Release{ID: 7, TagName: "v1", IsDraft: true, AuthorName: "daisy"},
 		})
 	}
 	pkg := func(del bool) templ.Component {
@@ -110,7 +110,7 @@ func TestRepo_HeaderAndActions(t *testing.T) {
 		want []string
 	}{
 		"signed out": {signedOut, []string{`href="/login"`, `href="` + view.WithNext("/login", repo+"/fork") + `"`, `href="` + repo + `/stargazers"`}},
-		"signed in":  {signedIn, []string{`href="` + repo + `/fork"`, "Unstar", `aria-label="View 1234 stargazers"`}},
+		"signed in":  {signedIn, []string{`href="` + repo + `/fork"`, "Unstar", ">1234</span>", `href="` + repo + `/stargazers"`}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			out := render(t, pages.Repo(c.data))

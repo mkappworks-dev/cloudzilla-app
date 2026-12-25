@@ -137,7 +137,6 @@ type PullDetailData struct {
 	Pull               model.PullRequest
 	Owner              string
 	RepoName           string
-	AuthorUsername     string
 	BodyHTML           string
 	Labels             []model.Label
 	Assignees          []model.User
@@ -166,14 +165,13 @@ type PullDetailData struct {
 type PullCommitsData struct {
 	BasePage
 	PullChromeCounts
-	OwnerName      string
-	Repo           *model.Repository
-	Pull           *model.PullRequest
-	AuthorUsername string
-	Commits        []service.CommitSummary
-	CanWrite       bool
-	LoadError      bool
-	Unavailable    bool
+	OwnerName   string
+	Repo        *model.Repository
+	Pull        *model.PullRequest
+	Commits     []service.CommitSummary
+	CanWrite    bool
+	LoadError   bool
+	Unavailable bool
 }
 
 type CheckRun struct {
@@ -195,12 +193,11 @@ type CheckRun struct {
 type PullChecksData struct {
 	BasePage
 	PullChromeCounts
-	OwnerName      string
-	Repo           *model.Repository
-	Pull           *model.PullRequest
-	AuthorUsername string
-	Runs           []CheckRun
-	Rows           []components.CheckRow
+	OwnerName string
+	Repo      *model.Repository
+	Pull      *model.PullRequest
+	Runs      []CheckRun
+	Rows      []components.CheckRow
 	// States are the states of the commit's statuses, so the banner counts what the tab badge counts even when two Runs
 	// share a Job context.
 	States    []string
@@ -215,7 +212,6 @@ type PullFilesData struct {
 	OwnerName       string
 	Repo            *model.Repository
 	Pull            *model.PullRequest
-	AuthorUsername  string
 	Tree            []components.DiffFileTreeItem
 	Diff            *service.PRDiffResult
 	Show            FilesShown
@@ -366,19 +362,20 @@ func PlaceThreads(files []service.FileDiff, threads []RenderedThread) PlacedThre
 }
 
 type ThreadFragData struct {
-	Owner        string
-	RepoName     string
-	PullNumber   int
-	PullAuthorID int64
-	Thread       RenderedThread
-	ViewerID     int64
-	CanWrite     bool
-	CanResolve   bool
-	CanReply     bool
-	PullOpen     bool
-	Expanded     bool
-	CanReview    bool
-	PendingCount int
+	Owner          string
+	RepoName       string
+	PullNumber     int
+	PullAuthorID   int64
+	PullAuthorName string
+	Thread         RenderedThread
+	ViewerID       int64
+	CanWrite       bool
+	CanResolve     bool
+	CanReply       bool
+	PullOpen       bool
+	Expanded       bool
+	CanReview      bool
+	PendingCount   int
 }
 
 func (d ThreadFragData) WithPending(n int) ThreadFragData {
@@ -392,17 +389,18 @@ func CanReviewPull(pr *model.PullRequest, viewerID int64, canWrite bool) bool {
 
 func NewThreadFragData(owner, repoName string, pr *model.PullRequest, t RenderedThread, viewerID int64, canWrite bool) ThreadFragData {
 	return ThreadFragData{
-		Owner:        owner,
-		RepoName:     repoName,
-		PullNumber:   pr.Number,
-		PullAuthorID: pr.AuthorID,
-		Thread:       t,
-		ViewerID:     viewerID,
-		CanWrite:     canWrite,
-		CanResolve:   viewerID != 0 && t.HasPublished() && (canWrite || t.StartedByID == viewerID || pr.AuthorID == viewerID),
-		CanReply:     viewerID != 0,
-		CanReview:    CanReviewPull(pr, viewerID, canWrite),
-		PullOpen:     pr.State == model.PRStateOpen,
+		Owner:          owner,
+		RepoName:       repoName,
+		PullNumber:     pr.Number,
+		PullAuthorID:   pr.AuthorID,
+		PullAuthorName: pr.AuthorName,
+		Thread:         t,
+		ViewerID:       viewerID,
+		CanWrite:       canWrite,
+		CanResolve:     viewerID != 0 && t.HasPublished() && (canWrite || t.StartedByID == viewerID || pr.AuthorID == viewerID),
+		CanReply:       viewerID != 0,
+		CanReview:      CanReviewPull(pr, viewerID, canWrite),
+		PullOpen:       pr.State == model.PRStateOpen,
 	}
 }
 

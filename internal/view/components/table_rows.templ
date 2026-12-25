@@ -62,7 +62,7 @@ templ RowNumberAndAuthor(number int, author string) {
 	<span class="opacity-50" aria-hidden="true">·</span>
 	<span class="inline-flex items-center gap-1.5">
 		@Avatar(author, AvatarSize2XS, "")
-		{ author }
+		{ model.PersonName(author) }
 	</span>
 }
 
@@ -252,7 +252,7 @@ templ PullTableRow(d PullTableRowData) {
 					if d.ShowRepo {
 						<span class="font-mono">{ fmt.Sprintf("%s/%s #%d", d.OwnerName, d.RepoName, d.Number) }</span>
 						<span class="opacity-50" aria-hidden="true">·</span>
-						<span>{ d.Author }</span>
+						<span>{ model.PersonName(d.Author) }</span>
 					} else {
 						@RowNumberAndAuthor(d.Number, d.Author)
 					}
@@ -396,7 +396,7 @@ templ IssueTableRow(d IssueTableRowData) {
 					if d.ShowRepo {
 						<span class="font-mono">{ fmt.Sprintf("%s #%d", d.Repo, d.Number) }</span>
 						<span class="opacity-50" aria-hidden="true">·</span>
-						<span>opened by { d.Author }</span>
+						<span>opened by { model.PersonName(d.Author) }</span>
 					} else {
 						@RowNumberAndAuthor(d.Number, d.Author)
 						if d.State == "closed" {

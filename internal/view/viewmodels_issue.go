@@ -90,6 +90,7 @@ type IssueBodyCardData struct {
 	RepoName    string
 	IssueNumber int
 	AuthorName  string
+	Imported    string
 	CreatedAt   time.Time
 	Body        string
 	BodyHTML    string

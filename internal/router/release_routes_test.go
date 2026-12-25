@@ -476,7 +476,7 @@ func TestReleases_VersionIndex(t *testing.T) {
 	}
 }
 
-func TestReleases_OlderNotesCollapse(t *testing.T) {
+func TestReleases_OnlyTheLatestShowsItsNotes(t *testing.T) {
 	e := newGitMetaEnv(t)
 	var ids []int64
 	for _, tag := range []string{"v1", "v2", "v3", "v4", "v5"} {
@@ -497,7 +497,7 @@ func TestReleases_OlderNotesCollapse(t *testing.T) {
 		id, _ := strconv.ParseInt(part[:strings.IndexByte(part, '"')], 10, 64)
 		cards[id] = part[:strings.Index(part, "</article>")]
 	}
-	collapsed := map[int64]bool{ids[1]: true}
+	collapsed := map[int64]bool{ids[1]: true, ids[2]: true, ids[3]: true, draft: true}
 	for _, id := range append(ids, draft) {
 		has := strings.Contains(cards[id], "Show notes and files")
 		if has != collapsed[id] {

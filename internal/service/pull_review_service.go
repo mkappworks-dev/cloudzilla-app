@@ -200,7 +200,9 @@ func (s *PullReviewService) ChangesRequestedBy(ctx context.Context, pullID int64
 	if err != nil {
 		return nil, err
 	}
-	return slices.DeleteFunc(all, func(r model.PullReview) bool { return r.State != model.PRReviewChangesRequested }), nil
+	return slices.DeleteFunc(all, func(r model.PullReview) bool {
+		return r.State != model.PRReviewChangesRequested || r.ImportedAuthor != ""
+	}), nil
 }
 
 func (s *PullReviewService) ListReviewersByPullIDs(ctx context.Context, pullIDs []int64) (map[int64][]model.PullReview, error) {

@@ -321,3 +321,21 @@ func (s *ExportStore) EachWatch(ctx context.Context, userID int64, fn func(Expor
 			return v, r.Scan(&v.Repository, &v.Level, &v.WatchedAt)
 		}, fn)
 }
+
+type ExportImportedName struct {
+	Repository string     `json:"repository"`
+	Host       string     `json:"host"`
+	Login      string     `json:"login"`
+	ClaimedAt  *time.Time `json:"claimed_at"`
+}
+
+func (s *ExportStore) EachImportedName(ctx context.Context, userID int64, fn func(ExportImportedName) error) error {
+	return eachRow(ctx, s.db,
+		`SELECT r.owner_name || '/' || r.name, ia.host, ia.login, ia.claimed_at
+		   FROM imported_authors ia JOIN repositories r ON r.id = ia.repo_id
+		  WHERE ia.claimed_by = $1 AND r.deleted_at IS NULL AND `+readableBy("r", "$1")+` ORDER BY ia.id`, []any{userID},
+		func(r *sql.Rows) (ExportImportedName, error) {
+			var v ExportImportedName
+			return v, r.Scan(&v.Repository, &v.Host, &v.Login, &v.ClaimedAt)
+		}, fn)
+}

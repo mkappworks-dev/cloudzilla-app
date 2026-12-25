@@ -278,6 +278,9 @@ func (s *ExportService) writeZip(ctx context.Context, dst io.Writer, userID int6
 		func() error {
 			return writeArray(zw, "watches.json", func(fn func(store.ExportWatch) error) error { return st.EachWatch(ctx, userID, fn) })
 		},
+		func() error {
+			return writeArray(zw, "imported_names.json", func(fn func(store.ExportImportedName) error) error { return st.EachImportedName(ctx, userID, fn) })
+		},
 	} {
 		if err := f(); err != nil {
 			return err

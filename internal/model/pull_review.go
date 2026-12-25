@@ -29,6 +29,8 @@ type PullReview struct {
 	DismissedAt     *time.Time `db:"dismissed_at"      json:"dismissed_at,omitempty"`
 	CreatedAt       time.Time  `db:"created_at"   json:"created_at"`
 	UpdatedAt       time.Time  `db:"updated_at"   json:"updated_at"`
+
+	ImportedAuthor string `db:"-" json:"imported_author,omitempty"`
 }
 
 type ReviewedCommit struct {

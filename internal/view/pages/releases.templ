@@ -159,7 +159,9 @@ templ Releases(data view.ReleasesData) {
 										</div>
 										<p class="mt-1.5 flex flex-wrap items-center gap-x-2 text-[12px] text-muted-foreground">
 											if release.AuthorName != "" {
-												<span>{ release.AuthorName }</span>
+												<span>
+													@components.Author(release.AuthorName, release.ImportedAuthor, "")
+												</span>
 												<span aria-hidden="true">·</span>
 											}
 											if len(release.Assets) > 0 {

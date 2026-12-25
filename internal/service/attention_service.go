@@ -3,7 +3,6 @@ package service
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"sort"
 	"time"
 
@@ -37,7 +36,6 @@ type AttentionService struct {
 	pulls      *store.PullStore
 	pullReview *store.PullReviewStore
 	mention    *store.MentionStore
-	users      *store.UserStore
 }
 
 func NewAttentionService(issues *store.IssueStore) *AttentionService {
@@ -51,14 +49,8 @@ func (s *AttentionService) WithPullDeps(pulls *store.PullStore, pullReview *stor
 	return s
 }
 
-func (s *AttentionService) WithUserStore(users *store.UserStore) *AttentionService {
-	s.users = users
-	return s
-}
-
 func (s *AttentionService) ForUser(ctx context.Context, userID int64) ([]AttentionItem, error) {
 	var out []AttentionItem
-	var authorIDs []int64 // parallel to out; authorIDs[i] is the author of out[i]
 
 	// An issue/PR can match several sources (assigned, review-requested,
 	// mentioned); seen* dedups so each surfaces once, keyed by the first match.
@@ -79,8 +71,8 @@ func (s *AttentionService) ForUser(ctx context.Context, userID int64) ([]Attenti
 			UpdatedAt:    i.UpdatedAt,
 			WaitingSince: waitingSince,
 			URL:          url,
+			Actor:        i.AuthorName,
 		})
-		authorIDs = append(authorIDs, i.AuthorID)
 	}
 
 	appendPull := func(p store.PullListItem, kind AttentionKind, url string, waitingSince time.Time) {
@@ -98,8 +90,8 @@ func (s *AttentionService) ForUser(ctx context.Context, userID int64) ([]Attenti
 			UpdatedAt:    p.UpdatedAt,
 			WaitingSince: waitingSince,
 			URL:          url,
+			Actor:        p.AuthorName,
 		})
-		authorIDs = append(authorIDs, p.AuthorID)
 	}
 
 	issueAssignedAt, err := s.issues.AssignedAtForUser(ctx, userID)
@@ -116,12 +108,10 @@ func (s *AttentionService) ForUser(ctx context.Context, userID int64) ([]Attenti
 	}
 
 	if s.pulls == nil || s.pullReview == nil || s.mention == nil {
-		out, authorIDs = sortAttentionPaired(out, authorIDs)
+		sortByWaiting(out)
 		if len(out) > 20 {
 			out = out[:20]
-			authorIDs = authorIDs[:20]
 		}
-		s.resolveActors(ctx, out, authorIDs)
 		return out, nil
 	}
 
@@ -195,8 +185,7 @@ func (s *AttentionService) ForUser(ctx context.Context, userID int64) ([]Attenti
 		}
 	}
 
-	out, authorIDs = sortAttentionPaired(out, authorIDs)
-	s.resolveActors(ctx, out, authorIDs)
+	sortByWaiting(out)
 	return out, nil
 }
 
@@ -210,48 +199,7 @@ func (s *AttentionService) CountForUser(ctx context.Context, userID int64) (int,
 	return len(items), nil
 }
 
-// The oldest waiting item is the most overdue, so it goes first. authorIDs[i] stays the author of items[i].
-func sortAttentionPaired(items []AttentionItem, authorIDs []int64) ([]AttentionItem, []int64) {
-	type pair struct {
-		item     AttentionItem
-		authorID int64
-	}
-	pairs := make([]pair, len(items))
-	for i := range items {
-		pairs[i] = pair{items[i], authorIDs[i]}
-	}
-	sort.Slice(pairs, func(i, j int) bool {
-		return pairs[i].item.WaitingSince.Before(pairs[j].item.WaitingSince)
-	})
-	for i := range pairs {
-		items[i] = pairs[i].item
-		authorIDs[i] = pairs[i].authorID
-	}
-	return items, authorIDs
-}
-
-func (s *AttentionService) resolveActors(ctx context.Context, items []AttentionItem, authorIDs []int64) {
-	if s.users == nil || len(items) == 0 {
-		return
-	}
-	seen := make(map[int64]struct{}, len(authorIDs))
-	for _, id := range authorIDs {
-		seen[id] = struct{}{}
-	}
-	ids := make([]int64, 0, len(seen))
-	for id := range seen {
-		ids = append(ids, id)
-	}
-	usernames, err := s.users.UsernamesByIDs(ctx, ids)
-	if err != nil {
-		slog.Warn("attention: actor username resolution failed", "error", err)
-		return
-	}
-	for i := range items {
-		if i < len(authorIDs) {
-			if name, ok := usernames[authorIDs[i]]; ok {
-				items[i].Actor = name
-			}
-		}
-	}
+// The oldest waiting item is the most overdue, so it goes first.
+func sortByWaiting(items []AttentionItem) {
+	sort.Slice(items, func(i, j int) bool { return items[i].WaitingSince.Before(items[j].WaitingSince) })
 }

@@ -184,6 +184,9 @@ func (h *Handler) PageAccountRepos(w http.ResponseWriter, r *http.Request) {
 	} else {
 		data.IncomingTransfers = len(transfers)
 	}
+	if data.Imports, err = h.Services.Import.Recent(ctx, claims.UserID); err != nil {
+		slog.Warn("repos: failed to load imports", "error", err)
+	}
 	h.render(w, r, pages.AccountRepos(data))
 }
 

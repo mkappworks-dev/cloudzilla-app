@@ -31,7 +31,7 @@ func (s *IssueStore) ListFiltered(ctx context.Context, repoID int64, visibleToUs
 	}
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT i.id, i.repo_id, i.number, i.author_id,
-		       COALESCE(u.username, '') AS author_name,
+		       `+authorName("i", "u")+` AS author_name,
 		       i.title, i.body, i.state, i.priority,
 		       i.milestone_id, i.visibility,
 		       i.created_at, i.updated_at, i.closed_at,
@@ -79,7 +79,7 @@ func (s *IssueStore) ListPage(ctx context.Context, repoID int64, visibleToUserID
 	args := []any{repoID, viewerID(visibleToUserID), state}
 	rows, err := s.db.QueryContext(ctx, `
 		SELECT i.id, i.repo_id, i.number, i.author_id,
-		       COALESCE(u.username, '') AS author_name,
+		       `+authorName("i", "u")+` AS author_name,
 		       i.title, i.body, i.state, i.priority,
 		       i.milestone_id, i.visibility,
 		       i.created_at, i.updated_at, i.closed_at,

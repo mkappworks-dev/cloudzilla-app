@@ -2,23 +2,114 @@
 
 `/repos/import` copies a Git repository from another host into a new Cloudzilla repository: every branch and tag, with
 HEAD on the source's default branch. [LFS objects](./git-lfs.md#import-and-pull-mirrors) are copied after the history.
-Issues, pull requests, wikis and releases are not imported, and the copy does not track the source afterwards unless it
-is created as a [pull mirror](./repo-mirrors.md).
+From GitHub and GitLab it can also bring issues, pull requests, the wiki and releases, which this page calls the
+records. Nothing follows the source afterwards unless the copy is created as a [pull mirror](./repo-mirrors.md), and a
+mirror brings no records.
+
+## What arrives
+
+| Option        | Brings                                                                                                                                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Issues        | Title, text, state, close reason, dates, labels, milestone, lock, up to 3 pins, comments. GitLab confidential issues become private issues                                                 |
+| Pull requests | The same, with the diff, each reviewer's last verdict, review summaries and Review threads. GitLab merge requests become pull requests                                                     |
+| Wiki          | The pages with their history, and up to two commits by the importer that [fit names and links](./wiki.md#imported-wikis)                                                                   |
+| Releases      | Notes, tag, dates, draft and pre-release flags, and the files, within `release.max_asset_bytes`, `release.max_assets` and the owner's quota. A release without its tag here isn't imported |
+
+With any of these, the About section arrives too: description and topics, and from GitHub the website and license. It
+fills only what is empty here, once per repository, so a retry doesn't bring back what was removed. An import of the
+code alone asks the source's API nothing and has no About section.
+
+- **Numbers** are kept. `repositories.number_floor` holds the source's highest issue or pull request number, and new
+  ones start above it, so that an old `#41` never points at something new. People can open issues during the import.
+- **References.** GitLab's `!12` and full URLs of the imported repository's issues and pull requests become local links,
+  outside code. `#12` already works. Closing keywords in imported text close nothing.
+- **Images** that the source hosts are copied into attachments, at most 100 per text. A link to a file of the repository
+  is read from the clone, and in a pull request from its head when the branch is gone. Any other address in a text is
+  left as it is and never requested.
+- **Length.** A title over 256 characters or a text over 1 MiB is shortened, with a link to the original.
+- **Side effects.** Records are written by `ImportItemStore`, not through the services that people's actions use. They
+  cause no notification, email, mention, subscription, webhook, activity, contribution count or Run.
+- **After the start.** What the source got after the import was started is left out, also by a retry.
+
+### Pull requests
+
+The clone also fetches `refs/pull/*/head` (`refs/merge-requests/*/head` on GitLab) into `refs/pull/<n>/head`. An open
+pull request whose head branch arrived is an ordinary one. Any other reads its head from that ref and shows the source's
+repository as a head that is gone: it can be reviewed, merged and closed, but not pushed to or reopened, and it starts
+no Run. Imported pull requests join no Stack.
+
+Imported verdicts never count toward a merge, before or after a [claim](#outside-authors).
+
+### Outside authors
+
+Someone from the source is an Outside author ([ADR 0017](./adr/0017-outside-authors-are-ghosts-until-claimed.md)). Their
+work shows their login and "imported from github.com", without a link, whatever accounts exist here. The rows belong to
+the [ghost user](./access-control.md#the-ghost-user), with `imported_author_id` pointing at `imported_authors`. A name
+in the text such as `@alice` is not a mention.
+
+- **Offer.** At the end of an import, a name is offered to the account that has verified the public email address of the
+  source's profile. The importer is offered the name their token belongs to. The address is compared once and not kept.
+  An address verified later matches nothing until a retry.
+- **Claim.** Account settings → Imported contributions lists the offers, and the tag on a record says "This may be you".
+  Claiming moves every record of that name in that repository to the account. It can be undone there. Offers are shown
+  only while the account can read the repository.
+- **Rights.** A claim gives an author's rights, which include reading that person's private issues. Its proof is the
+  email address on the source's profile, which the source vouches for.
+- **Later.** Deleting the account gives the records back to the Outside author. Claims, dismissals and undos are in the
+  audit log.
+
+### Not imported
+
+Reactions, projects, discussions, packages, CI runs, secrets and variables (workflow files come with the code),
+assignees, requested reviewers, branch protection, forks, stars and collaborators. GitLab internal notes are left out
+and counted in the report. An existing repository can't be the target.
 
 ## Flow
 
-1. `POST /api/v1/imports` validates the request and returns `202` with the job ID. The form then opens
-   `/repos/import/{id}`.
-2. `ImportService` runs the job in a goroutine, at most 3 at once server-wide; later jobs wait as `queued`. A user may
-   have 5 jobs queued or running.
-3. The clone goes into `<git.repos_root>/.import-tmp/<job id>`: only `refs/heads/*` and `refs/tags/*` are fetched, and
-   the `origin` remote is removed afterwards.
-4. `RepoService.CreateFromImport` re-checks the user's right to the owner, claims the name, inserts the row and renames
-   the clone into place.
-5. The status page polls every 2 s and redirects to the repository when the job is done.
+1. The form posts to `/repos/import`, or a client to [`POST /api/v1/imports`](./api-reference.md#repository-imports).
+   The job is a row in `imports`, and the browser goes to `/repos/import/{id}`.
+2. **Check**, only with records: the token, whether the source is private, and its highest numbers. A failure creates
+   nothing. A private source with a public repository here pauses the job until someone confirms it.
+3. **Clone** into `<git.repos_root>/.import-tmp/<job id>`: only branches, tags and the pull request heads are fetched,
+   and the `origin` remote is removed.
+4. **Publish.** `RepoService.CreateFromImport` re-checks the user's right to the owner, claims the name, inserts the row
+   and renames the clone into place. From here on people can use the repository, and nothing that follows deletes it.
+5. **Records**, in stages: labels, milestones, issues, pull requests, comments, reviews, releases, wiki, people. The
+   repository shows a banner meanwhile.
 
-Jobs live in memory and are dropped an hour after they finish; a user keeps at most 20 finished jobs, and starting
-another import evicts the oldest. A restart loses imports in flight; startup deletes `.import-tmp`.
+After the publish, every import fills the search index and the dependency graph and counts the commits of people who
+have an account here, all in the background.
+
+To get back to the status page: `/repos` has an Imports button for the user's own unfinished and paused imports, and for
+those that ended in the last 7 days until the importer opens their status page (`imports.seen_at`). The repository's
+About section says "Imported from …" to the importer and its admins, for good. The duration on the status page is that
+of the last run: a retry sets `imports.started_at` again.
+
+The status page polls every 2 s. It opens the repository by itself only when no records were asked for and nothing went
+wrong. It is a 404 to anyone but the importer and the repository's admins.
+
+### Jobs
+
+- **Slots.** 3 imports run at once per server; the others are `queued`. A user may have 5 that are `queued`, `running`
+  or `waiting`.
+- **Lease.** A worker renews its lease every 10 s. After a restart, or a minute without renewal, another worker takes
+  the job: a clone starts again, and records go on at the page the job had reached.
+- **`import_items`** has a row per record, written in the same transaction. It keeps a resumed or retried job from
+  writing anything twice, and from bringing back what was deleted here.
+- **Rate limits.** The job waits as long as the source asks. For more than 30 s it is `waiting` and frees its slot. A
+  `403` without any sign of a limit means the token may not read that, and goes into the report.
+- **Paused** means that the job needs a person: the source refused the token or kept failing, the time ran out, or the
+  importer lost write access. After 7 days it ends, and what arrived stays.
+- **Cancel** before the publish creates nothing. Later it keeps what arrived.
+- **Kept.** A job lives as long as its repository. Without one it is deleted a day after its end, and a user keeps at
+  most 20 of those.
+
+### Report and retry
+
+The status page counts each kind and lists what is missing, with the reason and a link to the source (the first 500). A
+paused, cancelled or incomplete import can be retried by anyone who can see it and has write access without admin mode,
+with a token of their own. The retry reads the source again and adds only what is missing. It never overwrites an edit
+made here. Images in a wiki are tried only once.
 
 ## Security
 
@@ -27,28 +118,46 @@ another import evicts the oldest. A restart loses imports in flight; startup del
 - A URL longer than 2048 bytes, or with a query string, is refused. go-git appends `/info/refs` after the query, so such
   a URL could never clone, and a `?token=` secret in it would reach the audit log, the logs and the status page. The job
   and its audit row keep the URL, so the length is bounded.
-- Credentials go in the username and token fields, never the URL. They are used for one clone as HTTP basic auth and are
-  not stored or logged.
-- The go-git HTTP client is process-wide. When a request's context carries an import guard, the dialer resolves the host
-  itself and refuses the addresses listed in [webhooks](./webhooks.md) (loopback, private, link-local, multicast,
-  unspecified, reserved, CGNAT, and their NAT64 and 6to4 forms; `blockedIP` in `internal/service/netguard.go`), then
-  connects to the vetted IP. Redirects re-dial through the same check. `import.allow_local_networks: true` turns the
-  check off, for importing from a server on your own network.
+- **Token.** Credentials go in their own fields, never the URL. The token is sealed with `security.secret_key` for the
+  life of the job, and erased by the same statement that ends, pauses or cancels it. Without a key it stays in memory,
+  and a restart pauses the job. It is never logged or shown. With an `http://` source it is refused unless
+  `import.allow_local_networks` is on.
+- **Where the token goes.** Only to the origin of the clone URL and of the API: `api.github.com`, `<origin>/api/v3` or
+  `<origin>/api/v4`. A redirect or a next page elsewhere doesn't get it, and neither does an address named in a text.
+- **Address guard.** The Git client, the API, images, release files and the wiki use the same guard, redirects included.
+  The dialer resolves the host itself and refuses the addresses listed in [webhooks](./webhooks.md) (loopback, private,
+  link-local, multicast, unspecified, reserved, CGNAT, and their NAT64 and 6to4 forms; `blockedIP` in
+  `internal/service/netguard.go`), then connects to the vetted IP. API and file requests follow at most 5 redirects, and
+  never from `https` to `http`. `import.allow_local_networks: true` turns the address check off, for importing from a
+  server on your own network.
+- Requests carry the user agent `Cloudzilla` and nothing about the instance, the user or the repository.
 - Imports ignore `HTTP(S)_PROXY`.
 - Response bodies are capped by kind, so one hostile source can't make an import hold gigabytes in memory. The pack is
-  capped at `git.max_pack_bytes`; the `info/refs` ref advertisement at 64 MiB; a non-2xx body is cut off at 64 KiB,
-  since go-git only uses it as error text. The 64 MiB and 64 KiB caps apply even when `git.max_pack_bytes` is `0`.
-  Crossing the pack or ref cap fails the import, and the message names the cap.
-- Each accepted import (202) is written to the audit log as `repo.import` with the source URL, whether or not the clone
-  later succeeds.
-- Personal access tokens and OAuth-app tokens are refused on `/api/v1/imports`; only a session (the cookie, or the login
-  JWT as Bearer) can start or read an import. The owner is in the request body, which the token-target check (based on
-  the URL path) can't see.
+  capped at `git.max_pack_bytes`; the `info/refs` ref advertisement at 64 MiB; an API answer at 32 MiB; a non-2xx body
+  is cut off at 64 KiB, since it is only used as error text. All but the first apply even when `git.max_pack_bytes` is
+  `0`. Crossing the pack or ref cap fails the import, and the message names the cap.
+- Each accepted import is written to the audit log as `repo.import` with the source URL, whether or not the clone later
+  succeeds. A cancel is `repo.import.cancel` and a retry `repo.import.retry`.
+- Personal access tokens and OAuth-app tokens are refused on every import route; only a session (the cookie, or the
+  login JWT as Bearer) can start, read, cancel or retry an import. The owner is in the request body, which the
+  token-target check (based on the URL path) can't see.
+
+## Tokens to create at the source
+
+- **GitHub:** a fine-grained token with read access to Contents, Issues and Pull requests of the repository, or a
+  classic token with the `repo` scope. For a public repository, a classic token with no scopes is enough.
+- **GitLab:** a personal or project access token with the `read_api` and `read_repository` scopes.
+
+The form and the retry form list the steps, with links that open the source's token page with the access filled in.
+
+For any host other than `github.com` and `gitlab.com` the form asks which of the two it runs.
 
 ## Configuration
 
-| Key                           | Default | Meaning                                                |
-| ----------------------------- | ------- | ------------------------------------------------------ |
-| `import.allow_local_networks` | `false` | Allow sources on private networks                      |
-| `import.timeout`              | `30m`   | Time limit for one import                              |
-| `git.max_pack_bytes`          | 2 GiB   | Also caps the pack one import downloads (`0` = no cap) |
+| Key                           | Default  | Meaning                                                                         |
+| ----------------------------- | -------- | ------------------------------------------------------------------------------- |
+| `import.allow_local_networks` | `false`  | Allow sources on private networks                                               |
+| `import.timeout`              | `30m`    | Time limit for the check and the clone                                          |
+| `import.metadata_timeout`     | `24h`    | Time limit for the records, waits included (`0` = none). Past it the job pauses |
+| `import.max_records`          | `200000` | Most records one import reads, those it leaves out included (`0` = no limit)    |
+| `git.max_pack_bytes`          | 2 GiB    | Also caps the pack one import downloads (`0` = no cap)                          |

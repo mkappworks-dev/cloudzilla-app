@@ -12,7 +12,6 @@ import (
 )
 
 templ Contributors(data view.ContributorsData) {
-	{{ peak := busiestWeek(data.Rows) }}
 	@layout.Base(data.BasePage, "Contributors · "+data.Repo.OwnerName+"/"+data.Repo.Name) {
 		@components.InsightsFrame(data.Repo.OwnerName, data.Repo.Name, "contributors") {
 		<div class="space-y-6">
@@ -20,7 +19,7 @@ templ Contributors(data view.ContributorsData) {
 			<section aria-labelledby="contrib-title">
 				<h1 id="contrib-title" class="text-2xl font-semibold tracking-tight">Contributors</h1>
 				<p class="mt-1 text-[13px] text-muted-foreground max-w-2xl">
-					Aggregated by author across all branches, sorted by total commits.
+					Everyone with commits on <span class="font-mono">{ data.Repo.DefaultBranch }</span>, co-authors included, sorted by total commits.
 					if len(data.Rows) > 0 && !data.Rows[0].FirstWeek.IsZero() {
 						Activity counts commits per week since <time datetime={ timefmt.DayISO(data.Rows[0].FirstWeek) }>{ timefmt.Date(data.Rows[0].FirstWeek) }</time>.
 					}
@@ -28,7 +27,27 @@ templ Contributors(data view.ContributorsData) {
 			</section>
 
 			if len(data.Rows) > 0 {
-				<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="contrib-table">
+				@ContributorsTable(data)
+			} else {
+				@components.EmptyState("No commits yet.")
+			}
+		</div>
+		}
+	}
+}
+
+templ ContributorsTable(data view.ContributorsData) {
+	{{ peak := busiestWeek(data.Rows) }}
+				<section
+					id="contributors-table"
+					if data.Counting {
+						hx-get={ "/" + data.Repo.OwnerName + "/" + data.Repo.Name + "/graphs/contributors?lines=1" }
+						hx-trigger="load delay:200ms"
+						hx-swap="outerHTML"
+					}
+					class="rounded-md border border-border bg-card overflow-hidden"
+					aria-labelledby="contrib-table"
+				>
 					<h2 id="contrib-table" class="sr-only">All contributors</h2>
 					@components.Table(templ.Attributes{"class": "table-fixed"}) {
 						@components.TableHeader() {
@@ -53,14 +72,18 @@ templ Contributors(data view.ContributorsData) {
 								@components.TableRow(true) {
 									@components.TableRowHead(nil) {
 										<div class="flex items-center gap-2">
-											@components.Avatar(row.Username, components.AvatarSizeSM, row.Username)
+											if row.HasAccount {
+												@components.Avatar(row.Username, components.AvatarSizeSM, row.Username)
+											} else {
+												@components.Initials(row.Username, components.AvatarSizeSM, "")
+											}
 											<span class="text-[13px] font-medium">{ row.Username }</span>
 										</div>
 										// Below sm the line and weekly columns are hidden, so the row carries them on a second line.
 										<div class="sm:hidden mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[12px] text-muted-foreground">
 											<span>
 												<span class="font-sans">Lines</span>{ " " }
-												@contributorLines(row)
+												@contributorLines(row, data.Counting)
 											</span>
 											@contributorWeekly(row, peak)
 										</div>
@@ -69,7 +92,7 @@ templ Contributors(data view.ContributorsData) {
 										{ strconv.Itoa(row.Commits) }
 									}
 									@components.TableCell(templ.Attributes{"class": "text-right hidden sm:table-cell font-mono text-[12px]"}) {
-										@contributorLines(row)
+										@contributorLines(row, data.Counting)
 									}
 									@components.TableCell(templ.Attributes{"class": "hidden md:table-cell text-muted-foreground"}) {
 										@contributorWeekly(row, peak)
@@ -79,22 +102,20 @@ templ Contributors(data view.ContributorsData) {
 						}
 					}
 				</section>
-			} else {
-				@components.EmptyState("No commits yet.")
-			}
-		</div>
-		}
-	}
 }
 
-templ contributorLines(row service.ContributorWithTimeline) {
-	if row.Additions == 0 && row.Deletions == 0 {
+templ contributorLines(row service.ContributorWithTimeline, counting bool) {
+	if counting {
+		<span class="text-muted-foreground">counting…</span>
+	} else if !row.LinesKnown {
+		<span class="text-muted-foreground" role="img" aria-label="Lines not counted">—</span>
+	} else if row.Additions == 0 && row.Deletions == 0 {
 		<span class="text-muted-foreground" role="img" aria-label="No line changes">—</span>
 	}
-	if row.Additions > 0 {
+	if !counting && row.Additions > 0 {
 		<span class="text-success">+{ strconv.Itoa(row.Additions) }</span>
 	}
-	if row.Deletions > 0 {
+	if !counting && row.Deletions > 0 {
 		<span class="text-destructive">−{ strconv.Itoa(row.Deletions) }</span>
 	}
 }

@@ -42,6 +42,11 @@ extension: `/pr`, `/blob`, `/settings`.
   saved-replies menu in every editor toolbar, with sample replies.
 - `markdown-toolbar.js` draws the formatting tools of every editor, including the pages that write their editor inline
   (an empty `<div data-md-toolbar></div>`), and loads the app's `static/markdown-toolbar.js` for the More menu.
+- `repo-import.js` draws the import form's switches and every state of its status page.
+- `imported-author.js` turns the author into someone from the source of an import, `?author=outside|offered|claimed`, on
+  `issues.html`, `issue_detail.html`, `pulls.html`, `pr.html`, `releases.html` and `release_detail.html`.
+- `mock-states.js`, loaded before `shell.js`, adds the import states or the author states to the page's Mock state
+  button.
 - `list-filter.js`, loaded by `shell.js`, gives every filter bar (`#list-filter-search` and its menus) the phone layout
   of `components.ListFilterBar`: the menus but Sort fold into one Filters disclosure. Mocks write the desktop row.
 

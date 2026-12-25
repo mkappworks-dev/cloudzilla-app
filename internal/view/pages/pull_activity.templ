@@ -96,7 +96,8 @@ templ activityLine(it view.ActivityItem, conversationURL string) {
 					}
 				case view.ActivityDismissal:
 					{ " dismissed the review by " }
-					<a href={ templ.SafeURL("/" + it.Reviewer) } class="font-medium text-foreground hover:text-primary">{ it.Reviewer }</a>:
+					@activityActor(it.Reviewer)
+					{ ": " }
 					<span class="text-foreground">{ it.Reason }</span>
 				case view.ActivityReview:
 					@reviewWords(it, card)
@@ -156,7 +157,7 @@ func wordsOr(words, fallback string) string {
 }
 
 templ activityActor(name string) {
-	<a href={ templ.SafeURL("/" + name) } class="font-medium text-foreground hover:text-primary">{ name }</a>
+	@components.PersonLink(name, "font-medium text-foreground")
 }
 
 templ activityLink(href templ.SafeURL) {

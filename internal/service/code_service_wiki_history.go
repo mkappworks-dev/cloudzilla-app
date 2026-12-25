@@ -12,6 +12,7 @@ import (
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/filemode"
 	"github.com/go-git/go-git/v5/plumbing/object"
 )
 
@@ -61,16 +62,58 @@ func (s *CodeService) openWikiHistory(ctx context.Context, owner, repoName strin
 	return repo, nil
 }
 
-func wikiRootEntries(c *object.Commit) (map[string]plumbing.Hash, error) {
-	tree, err := c.Tree()
-	if err != nil {
-		return nil, err
+var wikiPageExts = []string{".md", ".markdown", ".mdown", ".mkdn", ".mkd"}
+
+func wikiPageName(file string) (string, bool) {
+	for _, ext := range wikiPageExts {
+		if name := strings.TrimSuffix(file, ext); name != file && name != "" && !strings.HasSuffix(name, "/") {
+			return name, true
+		}
 	}
-	entries := make(map[string]plumbing.Hash, len(tree.Entries))
-	for _, e := range tree.Entries {
-		entries[e.Name] = e.Hash
+	return file, false
+}
+
+const (
+	maxWikiFiles          = 10_000
+	maxWikiDepth          = 8
+	maxWikiPageBytes      = 10 << 20
+	maxWikiHistoryEntries = 5_000_000
+	wikiCommitCost        = 100
+)
+
+var errWikiTooLarge = errors.New("wiki: too many files or folders")
+
+func wikiFiles(ctx context.Context, repo *gogit.Repository, c *object.Commit) (files map[string]plumbing.Hash, seen int, err error) {
+	files = map[string]plumbing.Hash{}
+	var add func(tree plumbing.Hash, dir string, depth int) error
+	add = func(hash plumbing.Hash, dir string, depth int) error {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		tree, err := repo.TreeObject(hash)
+		if err != nil {
+			return err
+		}
+		if seen += len(tree.Entries); seen > maxWikiFiles || depth > maxWikiDepth {
+			return errWikiTooLarge
+		}
+		for _, e := range tree.Entries {
+			if strings.Contains(e.Name, "/") || e.Name == "." || e.Name == ".." || strings.EqualFold(e.Name, ".git") {
+				continue
+			}
+			switch e.Mode {
+			case filemode.Regular, filemode.Executable, filemode.Deprecated:
+				files[dir+e.Name] = e.Hash
+			case filemode.Dir:
+				if err := add(e.Hash, dir+e.Name+"/", depth+1); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
 	}
-	return entries, nil
+	err = add(c.TreeHash, "", 0)
+	return files, seen, err
 }
 
 // wikiHeadCommit returns a nil commit, without error, for a wiki with no commits yet.
@@ -85,13 +128,13 @@ func wikiHeadCommit(repo *gogit.Repository) (*object.Commit, error) {
 	return repo.CommitObject(head.Hash())
 }
 
-// Only the web editor writes the wiki, one parent per commit, so following the first parent walks the whole history.
-func walkWikiHistory(repo *gogit.Repository, visit func(c *object.Commit, entries, parentEntries map[string]plumbing.Hash) bool) error {
+// The web editor writes one parent per commit. A merge from before an import counts as one change, to its first parent.
+func walkWikiHistory(ctx context.Context, repo *gogit.Repository, visit func(c *object.Commit, entries, parentEntries map[string]plumbing.Hash) bool) error {
 	c, err := wikiHeadCommit(repo)
 	if err != nil || c == nil {
 		return err
 	}
-	entries, err := wikiRootEntries(c)
+	entries, total, err := wikiFiles(ctx, repo, c)
 	if err != nil {
 		return err
 	}
@@ -102,7 +145,11 @@ func walkWikiHistory(repo *gogit.Repository, visit func(c *object.Commit, entrie
 			if parent, err = c.Parent(0); err != nil {
 				return err
 			}
-			if parentEntries, err = wikiRootEntries(parent); err != nil {
+			var seen int
+			parentEntries, seen, err = wikiFiles(ctx, repo, parent)
+			if total += seen + wikiCommitCost; errors.Is(err, errWikiTooLarge) || total > maxWikiHistoryEntries {
+				parent, parentEntries = nil, nil
+			} else if err != nil {
 				return err
 			}
 		}
@@ -113,10 +160,10 @@ func walkWikiHistory(repo *gogit.Repository, visit func(c *object.Commit, entrie
 	}
 }
 
-func renamedFromSlug(entries, parentEntries map[string]plumbing.Hash, blob plumbing.Hash) string {
+func renamedFromFile(entries, parentEntries map[string]plumbing.Hash, blob plumbing.Hash) string {
 	var candidates []string
 	for name, h := range parentEntries {
-		if h != blob || !strings.HasSuffix(name, ".md") {
+		if _, page := wikiPageName(name); h != blob || !page {
 			continue
 		}
 		if _, still := entries[name]; !still {
@@ -127,30 +174,31 @@ func renamedFromSlug(entries, parentEntries map[string]plumbing.Hash, blob plumb
 		return ""
 	}
 	sort.Strings(candidates)
-	return strings.TrimSuffix(candidates[0], ".md")
+	return candidates[0]
 }
 
-func wikiPageHistory(repo *gogit.Repository, slug string) ([]WikiRevision, error) {
+func wikiPageHistory(ctx context.Context, repo *gogit.Repository, slug string) ([]WikiRevision, error) {
 	var revs []WikiRevision
-	current := slug
-	err := walkWikiHistory(repo, func(c *object.Commit, entries, parentEntries map[string]plumbing.Hash) bool {
-		h, ok := entries[current+".md"]
+	current := slug + ".md"
+	err := walkWikiHistory(ctx, repo, func(c *object.Commit, entries, parentEntries map[string]plumbing.Hash) bool {
+		h, ok := entries[current]
 		if !ok {
 			return false
 		}
-		ph, inParent := parentEntries[current+".md"]
+		ph, inParent := parentEntries[current]
 		if inParent && ph == h {
 			return true
 		}
-		rev := newWikiRevision(c, current)
+		name, _ := wikiPageName(current)
+		rev := newWikiRevision(c, name)
 		rev.blob = h
 		if inParent {
 			rev.prevBlob = ph
 			revs = append(revs, rev)
 			return true
 		}
-		if old := renamedFromSlug(entries, parentEntries, h); old != "" {
-			rev.RenamedFrom = old
+		if old := renamedFromFile(entries, parentEntries, h); old != "" {
+			rev.RenamedFrom, _ = wikiPageName(old)
 			rev.prevBlob = h
 			revs = append(revs, rev)
 			current = old
@@ -168,7 +216,7 @@ func (s *CodeService) WikiPageRevisions(ctx context.Context, owner, repoName, sl
 	if err != nil || repo == nil {
 		return list, err
 	}
-	revs, err := wikiPageHistory(repo, slug)
+	revs, err := wikiPageHistory(ctx, repo, slug)
 	if err != nil {
 		return list, err
 	}
@@ -185,10 +233,10 @@ func (s *CodeService) WikiPageLastEdits(ctx context.Context, owner, repoName str
 	if err != nil || repo == nil {
 		return map[string]WikiRevision{}, err
 	}
-	return wikiPageLastEdits(repo, slugs)
+	return wikiPageLastEdits(ctx, repo, slugs)
 }
 
-func wikiPageLastEdits(repo *gogit.Repository, slugs []string) (map[string]WikiRevision, error) {
+func wikiPageLastEdits(ctx context.Context, repo *gogit.Repository, slugs []string) (map[string]WikiRevision, error) {
 	out := make(map[string]WikiRevision, len(slugs))
 	if len(slugs) == 0 {
 		return out, nil
@@ -197,7 +245,7 @@ func wikiPageLastEdits(repo *gogit.Repository, slugs []string) (map[string]WikiR
 	for _, slug := range slugs {
 		pending[slug] = true
 	}
-	err := walkWikiHistory(repo, func(c *object.Commit, entries, parentEntries map[string]plumbing.Hash) bool {
+	err := walkWikiHistory(ctx, repo, func(c *object.Commit, entries, parentEntries map[string]plumbing.Hash) bool {
 		for slug := range pending {
 			h, ok := entries[slug+".md"]
 			if !ok {
@@ -241,7 +289,7 @@ func (s *CodeService) WikiPageRevision(ctx context.Context, owner, repoName, slu
 	if repo == nil {
 		return WikiRevisionDetail{}, ErrWikiRevisionNotFound
 	}
-	revs, err := wikiPageHistory(repo, slug)
+	revs, err := wikiPageHistory(ctx, repo, slug)
 	if err != nil {
 		return WikiRevisionDetail{}, err
 	}
@@ -280,6 +328,11 @@ func (s *CodeService) WikiPageRevision(ctx context.Context, owner, repoName, slu
 }
 
 func readWikiBlob(repo *gogit.Repository, hash plumbing.Hash) (string, error) {
+	if size, err := repo.Storer.EncodedObjectSize(hash); err != nil {
+		return "", err
+	} else if size > maxWikiPageBytes {
+		return "This version is too large to show.", nil
+	}
 	blob, err := repo.BlobObject(hash)
 	if err != nil {
 		return "", err

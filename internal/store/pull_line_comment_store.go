@@ -15,8 +15,8 @@ func NewPullLineCommentStore(db *sql.DB) *PullLineCommentStore {
 	return &PullLineCommentStore{db: db}
 }
 
-const lineCommentColumns = `c.id, c.pull_id, c.repo_id, c.author_id, c.author_name, c.thread_id, t.path, t.diff_side, t.start_line, t.line,
-	c.body, c.is_suggestion, c.suggestion_body, c.applied_at, c.applied_sha, c.applied_by, c.pending_review_id, c.review_id, c.created_at, c.updated_at`
+var lineCommentColumns = `c.id, c.pull_id, c.repo_id, c.author_id, c.author_name, c.thread_id, t.path, t.diff_side, t.start_line, t.line,
+	c.body, c.is_suggestion, c.suggestion_body, c.applied_at, c.applied_sha, c.applied_by, c.pending_review_id, c.review_id, c.created_at, c.updated_at, ` + importedAuthor("c")
 
 const lineCommentFrom = ` FROM pull_line_comments c JOIN pull_review_threads t ON t.id = c.thread_id`
 
@@ -29,7 +29,7 @@ func visibleComment(placeholder string) string {
 func scanLineComment(row rowScanner, c *model.PullLineComment) error {
 	return row.Scan(
 		&c.ID, &c.PullID, &c.RepoID, &c.AuthorID, &c.AuthorName, &c.ThreadID, &c.Path, &c.DiffSide, &c.StartLine, &c.Line,
-		&c.Body, &c.IsSuggestion, &c.SuggestionBody, &c.AppliedAt, &c.AppliedSHA, &c.AppliedBy, &c.PendingReviewID, &c.ReviewID, &c.CreatedAt, &c.UpdatedAt,
+		&c.Body, &c.IsSuggestion, &c.SuggestionBody, &c.AppliedAt, &c.AppliedSHA, &c.AppliedBy, &c.PendingReviewID, &c.ReviewID, &c.CreatedAt, &c.UpdatedAt, &c.ImportedAuthor,
 	)
 }
 

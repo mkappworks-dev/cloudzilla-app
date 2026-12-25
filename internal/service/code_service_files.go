@@ -972,30 +972,6 @@ func (s *CodeService) listFiles(ctx context.Context, owner, repoName, ref string
 	return files, false, nil
 }
 
-func (s *CodeService) CommitCount(ctx context.Context, owner, repoName, ref string) (int, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
-	if err != nil {
-		return 0, err
-	}
-	commit, _, err := resolveRef(repo, ref)
-	if err != nil {
-		return 0, err
-	}
-	iter, err := repo.Log(&gogit.LogOptions{From: commit.Hash})
-	if err != nil {
-		return 0, err
-	}
-	defer iter.Close()
-	count := 0
-	if err = iter.ForEach(func(*object.Commit) error {
-		count++
-		return nil
-	}); err != nil {
-		return 0, err
-	}
-	return count, nil
-}
-
 type textChunk struct {
 	content string
 	op      gogitdiff.Operation

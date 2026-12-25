@@ -18,13 +18,13 @@ func NewCommentStore(db *sql.DB) *CommentStore { return &CommentStore{db: db} }
 var ErrCommentParentGone = errors.New("the comment replied to no longer exists")
 
 func commentColumns(author string) string {
-	return `c.id, c.repo_id, c.issue_id, c.pull_id, c.parent_id, c.review_id, c.review_state, c.resolved_by_id, c.resolved_by_name, c.resolved_at, c.author_id, ` + author + `, c.body, c.deleted_at, c.created_at, c.updated_at`
+	return `c.id, c.repo_id, c.issue_id, c.pull_id, c.parent_id, c.review_id, c.review_state, c.resolved_by_id, c.resolved_by_name, c.resolved_at, c.author_id, ` + author + `, c.body, c.deleted_at, c.created_at, c.updated_at, ` + importedAuthor("c")
 }
 
-var commentSelect = `SELECT ` + commentColumns("u.username") + ` FROM comments c JOIN users u ON c.author_id = u.id `
+var commentSelect = `SELECT ` + commentColumns(authorName("c", "u")) + ` FROM comments c JOIN users u ON c.author_id = u.id `
 
 func scanComment(row rowScanner, c *model.Comment) error {
-	return row.Scan(&c.ID, &c.RepoID, &c.IssueID, &c.PullID, &c.ParentID, &c.ReviewID, &c.ReviewState, &c.ResolvedByID, &c.ResolvedByName, &c.ResolvedAt, &c.AuthorID, &c.AuthorName, &c.Body, &c.DeletedAt, &c.CreatedAt, &c.UpdatedAt)
+	return row.Scan(&c.ID, &c.RepoID, &c.IssueID, &c.PullID, &c.ParentID, &c.ReviewID, &c.ReviewState, &c.ResolvedByID, &c.ResolvedByName, &c.ResolvedAt, &c.AuthorID, &c.AuthorName, &c.Body, &c.DeletedAt, &c.CreatedAt, &c.UpdatedAt, &c.ImportedAuthor)
 }
 
 func (s *CommentStore) Create(ctx context.Context, c *model.Comment) error {

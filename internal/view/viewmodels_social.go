@@ -400,8 +400,9 @@ type PulseData struct {
 
 type ContributorsData struct {
 	BasePage
-	Repo *model.Repository
-	Rows []service.ContributorWithTimeline
+	Repo     *model.Repository
+	Rows     []service.ContributorWithTimeline
+	Counting bool
 }
 
 type ChecksData struct {

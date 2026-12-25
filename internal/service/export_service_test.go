@@ -142,7 +142,7 @@ func TestExportService_ZipHoldsOnlyTheListedFilesOfTheUser(t *testing.T) {
 	env.waitFor(t, alice, "ready")
 	files := env.unzip(t, alice, id)
 
-	want := []string{"comments.json", "follows.json", "gists.json", "gpg_keys.json", "issues.json", "profile.json", "pull_line_comments.json", "pull_requests.json",
+	want := []string{"comments.json", "follows.json", "gists.json", "gpg_keys.json", "imported_names.json", "issues.json", "profile.json", "pull_line_comments.json", "pull_requests.json",
 		"pull_reviews.json", "ssh_keys.json", "ssh_signing_keys.json", "stars.json", "watches.json"}
 	got := make([]string, 0, len(files))
 	for name := range files {

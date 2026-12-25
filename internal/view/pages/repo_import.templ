@@ -1,7 +1,9 @@
 package pages
 
 import (
+	"encoding/json"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -9,42 +11,101 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
 templ RepoImport(data view.RepoImportData) {
-	{{ var me string }}
-	if data.CurrentUser != nil {
-		{{ me = data.CurrentUser.Username }}
-	}
-	{{ initialOwner := data.DefaultOwner }}
-	{{ if initialOwner == "" { initialOwner = me } }}
+	{{ f := data.Form }}
 	@layout.Base(data.BasePage, "Import repository") {
 		<section class="mb-6">
 			<h1 class="text-2xl font-semibold tracking-tight">Import a repository</h1>
-			<p class="mt-1 text-[13px] text-muted-foreground">Copy a Git repository from another host, with its full history, branches, and tags.</p>
+			<p class="mt-1 text-[13px] text-muted-foreground">Copy a Git repository from another host, with its full history, branches, and tags. From GitHub and GitLab, bring its issues, pull requests, wiki and releases too.</p>
 		</section>
+
+		<noscript><style>#import-form [x-cloak] { display: revert !important; }</style></noscript>
+		<script>
+			function importForm(start) {
+				return {
+					...start,
+					get host() {
+						try { return new URL(this.url.trim()).hostname; } catch (_) { return ''; }
+					},
+					get known() {
+						if (this.host === 'github.com' || this.host === 'www.github.com') return 'github';
+						return this.host === 'gitlab.com' ? 'gitlab' : '';
+					},
+					get source() { return this.known || this.provider; },
+					get origin() {
+						if (this.known) return 'https://' + this.known + '.com';
+						return /^https?:\/\//i.test(this.url.trim()) && this.host ? new URL(this.url.trim()).origin : '';
+					},
+					get more() { return this.issues || this.pulls || this.wiki || this.releases; },
+				};
+			}
+		</script>
 
 		<div class="grid lg:grid-cols-[1fr_280px] gap-8">
 			<div class="min-w-0">
-				<form id="import-form" x-data="{ mirror: false }" class="border border-border rounded-lg bg-card p-6 space-y-6">
+				<form
+					id="import-form"
+					method="post"
+					action="/repos/import"
+					hx-post="/repos/import"
+					hx-swap="none"
+					x-data={ "importForm(" + importFormState(f) + ")" }
+					x-on:change="if ($event.target.name === 'visibility') isPublic = $event.target.value === 'public'"
+					class="border border-border rounded-lg bg-card p-6 space-y-6"
+				>
+					@components.CSRFField()
 					<div>
 						@components.Label("import-url", true, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
 							Source repository URL
 						}
-						<input id="import-url" name="clone_url" type="url" required autofocus placeholder="https://github.com/owner/repo.git" value={ data.DefaultURL } class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground font-mono placeholder:text-muted-foreground focus:outline-hidden focus:border-ring"/>
+						<input id="import-url" name="clone_url" type="url" required autofocus placeholder="https://github.com/owner/repo.git" value={ f.URL } x-model="url" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground font-mono placeholder:text-muted-foreground focus:outline-hidden focus:border-ring"/>
 						<p class="mt-1 text-[12px] text-muted-foreground">An HTTP or HTTPS clone URL. SSH URLs aren't supported.</p>
 					</div>
 
+					<fieldset aria-describedby="import-more-note">
+						<legend class="text-[12px] font-medium text-muted-foreground mb-2">Also bring from GitHub or GitLab</legend>
+						<div class="grid sm:grid-cols-2 gap-2">
+							@importOption("issues", "Issues", "With comments, labels and milestones.", f.Issues)
+							@importOption("pulls", "Pull requests", "Merge requests on GitLab. With comments and reviews.", f.Pulls)
+							@importOption("wiki", "Wiki", "Every page, with its history.", f.Wiki)
+							@importOption("releases", "Releases", "Notes and attached files.", f.Releases)
+						</div>
+						<p id="import-more-note" class="mt-2 text-[12px] text-muted-foreground">
+							<span x-show="!mirror">
+								These need an access token. People keep their name from the source, marked as imported.
+								if len(data.MirrorIntervals) > 0 {
+									{ " They can't be combined with keeping the repository in sync." }
+								}
+							</span>
+							if len(data.MirrorIntervals) > 0 {
+								<span x-show="mirror" x-cloak>Untick "Keep this repository in sync" below to bring these. A repository in sync is read-only.</span>
+							}
+						</p>
+					</fieldset>
+
+					<fieldset x-show="more && host && !known" x-cloak>
+						<legend class="text-[12px] font-medium text-muted-foreground mb-2">What does the source run on?</legend>
+						<div class="flex flex-wrap gap-x-5 gap-y-2 text-[13px]">
+							<label class="inline-flex items-center gap-2 cursor-pointer"><input type="radio" name="provider" value="github" checked?={ f.Provider == model.ImportProviderGitHub } x-model="provider" class="accent-[hsl(var(--ring))]"/> GitHub Enterprise</label>
+							<label class="inline-flex items-center gap-2 cursor-pointer"><input type="radio" name="provider" value="gitlab" checked?={ f.Provider == model.ImportProviderGitLab } x-model="provider" class="accent-[hsl(var(--ring))]"/> GitLab</label>
+						</div>
+						<p class="mt-1 text-[12px] text-muted-foreground">Needed for any host other than github.com and gitlab.com.</p>
+					</fieldset>
+
 					if len(data.MirrorIntervals) > 0 {
-						<div class="rounded-md border p-3 bg-card flex flex-col gap-3" :class="mirror ? 'border-ring/60 bg-ring/5' : 'border-border'">
-							<label class="flex items-start gap-3 cursor-pointer">
-								<input id="import-mirror" name="mirror" type="checkbox" x-model="mirror" class="mt-0.5 h-4 w-4 accent-[hsl(var(--ring))]"/>
+						<div class="rounded-md border p-3 flex flex-col gap-3" :class="more ? 'border-border bg-muted' : mirror ? 'border-ring/60 bg-ring/5' : 'border-border bg-card'">
+							<label class="flex items-start gap-3" :class="more ? 'cursor-not-allowed' : 'cursor-pointer'">
+								<input id="import-mirror" name="mirror" type="checkbox" checked?={ f.Mirror } x-model="mirror" :disabled="more" class="mt-0.5 h-4 w-4 accent-[hsl(var(--ring))] disabled:opacity-50"/>
 								<span>
-									<span class="text-[13.5px] font-medium inline-flex items-center gap-2">
+									<span class="text-[13.5px] font-medium inline-flex items-center gap-2" :class="more && 'opacity-50'">
 										<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-muted-foreground" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"></path><path d="M3 21v-5h5"></path><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"></path><path d="M21 3v5h-5"></path></svg>
 										Keep this repository in sync
 									</span>
-									<span class="mt-0.5 block text-[12.5px] text-muted-foreground">Creates a pull mirror: new commits, branches and tags are fetched from the source at the interval you pick below{ importDefaultIntervalNote(data.MirrorIntervals) }. The copy is read-only here, so pushes, merges and web edits are refused.</span>
+									<span x-show="!more" class="mt-0.5 block text-[12.5px] text-muted-foreground">Creates a pull mirror: new commits, branches and tags are fetched from the source at the interval you pick below{ importDefaultIntervalNote(data.MirrorIntervals) }. The copy is read-only here, so pushes, merges and web edits are refused.</span>
+									<span x-show="more" x-cloak class="mt-0.5 block text-[12.5px] text-muted-foreground">Untick the options above to use this. A repository in sync is read-only, so it can't hold what they bring.</span>
 								</span>
 							</label>
 							<div x-show="mirror" x-cloak class="flex items-center gap-2.5 pl-7">
@@ -63,42 +124,62 @@ templ RepoImport(data view.RepoImportData) {
 						</div>
 					}
 
-					<div x-data="{ open: false }" class="flex flex-col gap-3">
-						<button type="button" @click="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-controls="import-credentials" class="self-start inline-flex items-center gap-1.5 text-[13px] text-primary hover:underline">
+					<div class="flex flex-col gap-3">
+						<button x-show="!more" type="button" @click="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-controls="import-credentials" class="self-start inline-flex items-center gap-1.5 text-[13px] text-primary hover:underline">
 							<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false" class="transition-transform" :class="open && 'rotate-90'"><path d="M9 18l6-6-6-6"></path></svg>
 							This repository needs credentials
 						</button>
-						<div id="import-credentials" x-show="open" x-cloak class="grid sm:grid-cols-2 gap-3">
-							<div>
+						<div id="import-credentials" x-show="open || more" x-cloak class="grid sm:grid-cols-2 gap-3">
+							<div x-show="!more">
 								@components.Label("import-username", false, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
 									Username
 								}
-								<input id="import-username" name="auth_username" type="text" autocomplete="off" spellcheck="false" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+								<input id="import-username" name="auth_username" type="text" autocomplete="off" spellcheck="false" value={ f.AuthUsername } class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
 							</div>
-							<div>
+							<div :class="more && 'sm:col-span-2'">
 								@components.Label("import-token", false, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
 									Access token
+									<span x-show="more" x-cloak class="text-destructive ml-0.5" aria-hidden="true">*</span>
 								}
-								<input id="import-token" name="auth_token" type="password" autocomplete="new-password" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+								<input id="import-token" name="auth_token" type="password" autocomplete="new-password" :required="more" aria-describedby="import-token-help" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
 							</div>
-							<p x-show="!mirror" class="sm:col-span-2 text-[12px] text-muted-foreground">Used once for this import and not stored. A token with read access to the repository is enough.</p>
-							<p x-show="mirror" x-cloak class="sm:col-span-2 text-[12px] text-muted-foreground">Stored encrypted so the mirror can keep syncing, and never shown again. A token with read access to the repository is enough.</p>
+							<div x-show="more" x-cloak class="sm:col-span-2">
+								<p x-show="!source" class="text-[12px] text-muted-foreground" x-text="host ? 'Choose what the source runs on to see how to get a token.' : 'Enter the source\'s URL to see how to get a token.'"></p>
+								<div x-show="source === 'github'" x-cloak>
+									@importTokenSteps(model.ImportProviderGitHub, "https://github.com", true)
+								</div>
+								<div x-show="source === 'gitlab'" x-cloak>
+									@importTokenSteps(model.ImportProviderGitLab, "https://gitlab.com", true)
+								</div>
+							</div>
+							<div id="import-token-help" class="sm:col-span-2 flex flex-col gap-1 text-[12px] text-muted-foreground">
+								<p x-show="!more">A token with read access to the repository is enough.</p>
+								<p x-show="!mirror">Kept only until the import ends, and never shown.</p>
+								<p x-show="mirror" x-cloak>Stored encrypted so the mirror can keep syncing, and never shown again.</p>
+							</div>
 						</div>
 					</div>
 
 					<div class="grid grid-cols-[1fr_auto_2fr] gap-3 items-end">
 						<div>
-							@components.Label("import-owner-btn", true, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
+							@components.Label("import-owner", true, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
 								Owner
 							}
-							@repoNewCustomSelect("import-owner", "owner", repoImportOwnerOpts(me, data.OwnedOrgs), repoNewSelectOption{Value: initialOwner, Label: initialOwner})
+							@components.Select(templ.Attributes{"id": "import-owner", "name": "owner", "class": "text-[13px]"}) {
+								if data.CurrentUser != nil {
+									<option value={ data.CurrentUser.Username } selected?={ data.CurrentUser.Username == f.Owner }>{ data.CurrentUser.Username }</option>
+								}
+								for _, o := range data.OwnedOrgs {
+									<option value={ o.Name } selected?={ o.Name == f.Owner }>{ o.Name }</option>
+								}
+							}
 						</div>
 						<span class="text-muted-foreground pb-2.5" aria-hidden="true">/</span>
 						<div>
 							@components.Label("import-name", true, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
 								Repository name
 							}
-							<input id="import-name" name="name" type="text" required pattern="[A-Za-z0-9._\-]+" placeholder="my-repo" value={ data.DefaultName } class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground font-mono placeholder:text-muted-foreground focus:outline-hidden focus:border-ring"/>
+							<input id="import-name" name="name" type="text" required pattern="[A-Za-z0-9._\-]+" placeholder="my-repo" value={ f.Name } class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground font-mono placeholder:text-muted-foreground focus:outline-hidden focus:border-ring"/>
 						</div>
 					</div>
 
@@ -106,15 +187,22 @@ templ RepoImport(data view.RepoImportData) {
 						<label for="import-description" class="block text-[12px] font-medium text-muted-foreground mb-1.5">
 							Description <span class="text-muted-foreground font-normal">(optional)</span>
 						</label>
-						<textarea id="import-description" name="description" rows="2" placeholder="A short description of your project" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-ring"></textarea>
+						<textarea id="import-description" name="description" rows="2" placeholder="A short description of your project" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-ring">{ f.Description }</textarea>
 					</div>
 
 					<div class="flex flex-col gap-2">
-						@repoVisibilityFieldset(data.DefaultPrivate)
+						@repoVisibilityFieldset(f.Private)
 						<p class="text-[12px] text-muted-foreground">The source's visibility isn't carried over, so the copy starts private whoever owns it. Choose Public to share it.</p>
+						<div x-show="more && isPublic" x-cloak>
+							@importPublicConfirmation(f.PublicConfirmed, "If the source is private, publish it here anyway", "Without this, the import of a private source stops before anything is copied, and asks.", false)
+						</div>
 					</div>
 
-					<div id="import-form-error" role="alert" class="hidden text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2"></div>
+					<div id="import-form-error" class="empty:hidden">
+						if data.Error != "" {
+							@importRefused(data.Error)
+						}
+					</div>
 
 					@components.RequiredNote()
 					<div class="flex items-center gap-3 pt-2 border-t border-border">
@@ -131,7 +219,14 @@ templ RepoImport(data view.RepoImportData) {
 			<aside aria-label="About importing">
 				<div class={ components.SidebarGroupedCardClass }>
 					@components.SidebarSection("ri-what", "What gets imported") {
-						<p class="text-[13px] text-muted-foreground">Every branch and tag, with full history. The new repository's default branch matches the source's.</p>
+						<ul class="space-y-2 text-[13px] text-muted-foreground">
+							<li>Every branch and tag, with full history. The new repository's default branch matches the source's.</li>
+							<li>Issues and pull requests keep their numbers, and new ones here start above them.</li>
+							<li>Nobody is notified, and no webhook or Workflow runs.</li>
+						</ul>
+					}
+					@components.SidebarSection("ri-people", "People") {
+						<p class="text-[13px] text-muted-foreground">Names from the source aren't accounts here. Someone with the same verified email address can claim theirs in their account settings.</p>
 					}
 					if len(data.MirrorIntervals) > 0 {
 						@components.SidebarSection("ri-sync", "Keeping it in sync") {
@@ -140,7 +235,7 @@ templ RepoImport(data view.RepoImportData) {
 					}
 					@components.SidebarSection("ri-not", "Not imported") {
 						<ul class="space-y-2 text-[13px] text-muted-foreground">
-							<li>Issues, pull requests, wikis, and releases.</li>
+							<li>Reactions, projects, discussions, packages and CI results.</li>
 							if len(data.MirrorIntervals) > 0 {
 								<li>Later changes to the source, unless you keep it in sync.</li>
 							} else {
@@ -155,10 +250,8 @@ templ RepoImport(data view.RepoImportData) {
 		<script>
 			(function() {
 				const form = document.getElementById('import-form');
-				const errBox = document.getElementById('import-form-error');
 				const urlInput = document.getElementById('import-url');
 				const nameInput = document.getElementById('import-name');
-				const mirrorBox = document.getElementById('import-mirror');
 				let nameEdited = nameInput.value !== '';
 				nameInput.addEventListener('input', function() { nameEdited = true; });
 				urlInput.addEventListener('input', function() {
@@ -167,115 +260,688 @@ templ RepoImport(data view.RepoImportData) {
 					nameInput.value = path.slice(path.lastIndexOf('/') + 1).replace(/\.git$/, '').replace(/[^A-Za-z0-9._-]/g, '-');
 				});
 				const submit = form.querySelector('[type=submit]');
+				// Stays disabled on success: the import has started, and a second click would start another.
+				form.addEventListener('htmx:before:request', function(e) { if (e.target === form) submit.disabled = true; });
+				form.addEventListener('htmx:after:request', function(e) { if (e.target === form) submit.disabled = !!e.detail.ctx.hx.redirect; });
+				form.addEventListener('htmx:error', function() { submit.disabled = false; });
 				// A page restored from the back/forward cache keeps the disabled button of the submit that navigated away.
 				window.addEventListener('pageshow', function(e) { if (e.persisted) submit.disabled = false; });
-				function showError(msg) {
-					errBox.textContent = msg;
-					errBox.classList.remove('hidden');
-					submit.disabled = false;
-				}
-				form.addEventListener('submit', async function(e) {
-					e.preventDefault();
-					errBox.classList.add('hidden');
-					submit.disabled = true;
-					const csrf = (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';
-					let res;
-					try {
-						res = await fetch('/api/v1/imports', {
-							method: 'POST',
-							headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
-							body: JSON.stringify({
-								clone_url: urlInput.value.trim(),
-								auth_username: document.getElementById('import-username').value,
-								auth_token: document.getElementById('import-token').value,
-								owner: form.querySelector('[name=owner]').value,
-								name: nameInput.value.trim(),
-								description: form.querySelector('[name=description]').value,
-								private: form.querySelector('[name=visibility]:checked').value === 'private',
-								mirror: !!(mirrorBox && mirrorBox.checked),
-								mirror_interval: mirrorBox && mirrorBox.checked ? document.getElementById('import-mirror-interval').value : ''
-							})
-						});
-					} catch (_) {
-						showError('Could not reach the server. Try again.');
-						return;
-					}
-					// Stays disabled on success: the import has started, and a second click would start another.
-					if (res.ok) {
-						window.location.href = (await res.json()).status_url;
-						return;
-					}
-					const text = await res.text();
-					let msg = text;
-					try { msg = JSON.parse(text).error || text; } catch (_) {}
-					showError(msg || ('Failed to start the import (HTTP ' + res.status + ')'));
-				});
 			})();
 		</script>
 	}
 }
 
+templ importOption(name, label, note string, on bool) {
+	<label class="border border-border rounded-md p-3 flex items-start gap-3" :class="mirror ? 'cursor-not-allowed bg-muted' : 'cursor-pointer hover:bg-accent'">
+		<input type="checkbox" name={ name } value="1" checked?={ on } x-model={ name } :disabled="mirror" class="mt-0.5 h-4 w-4 accent-[hsl(var(--ring))] disabled:opacity-50"/>
+		<span :class="mirror && 'opacity-50'">
+			<span class="block text-[13.5px] font-medium">{ label }</span>
+			<span class="mt-0.5 block text-[12.5px] text-muted-foreground">{ note }</span>
+		</span>
+	</label>
+}
+
+templ importTokenSteps(provider, origin string, live bool) {
+	<div class="rounded-md border border-border bg-muted/40 p-3 text-[12.5px] text-muted-foreground">
+		<p class="font-medium text-foreground">How to get a token</p>
+		if provider == model.ImportProviderGitLab {
+			<ol class="mt-1.5 list-decimal pl-5 flex flex-col gap-1">
+				<li>
+					Open
+					{ " " }
+					@importTokenLink(origin, "/-/user_settings/personal_access_tokens?scopes=read_api,read_repository", "a new personal access token", live)
+					and give it a name.
+				</li>
+				<li>Tick <span class="font-mono">read_api</span> and <span class="font-mono">read_repository</span>{ " if they aren't already." }</li>
+				<li>Generate the token, copy it and paste it above. GitLab shows it only once.</li>
+			</ol>
+		} else {
+			<ol class="mt-1.5 list-decimal pl-5 flex flex-col gap-1">
+				<li>
+					Open
+					{ " " }
+					@importTokenLink(origin, "/settings/personal-access-tokens/new?contents=read&issues=read&pull_requests=read", "a new fine-grained token", live)
+					and give it a name.
+				</li>
+				<li>Pick the repository's owner as the resource owner. Under Repository access, select this repository.</li>
+				<li>Set Contents, Issues and Pull requests to read-only if they aren't already.</li>
+				<li>Generate the token, copy it and paste it above. GitHub shows it only once.</li>
+			</ol>
+			<p class="mt-2">
+				For a public repository,
+				{ " " }
+				@importTokenLink(origin, "/settings/tokens/new", "a classic token", live)
+				with no scopes is enough. If you can't pick a private repository in step 2, use a classic token with the <span class="font-mono">repo</span> scope.
+			</p>
+		}
+	</div>
+}
+
+templ importTokenLink(origin, path, text string, live bool) {
+	<a
+		href={ templ.SafeURL(origin + path) }
+		if live {
+			x-effect={ "$el.href = (origin || '" + origin + "') + '" + path + "'" }
+		}
+		target="_blank"
+		rel="noopener noreferrer"
+		class="font-medium text-foreground underline underline-offset-2"
+	>{ text }<span class="sr-only"> (opens in a new tab)</span></a>
+}
+
+templ importPublicConfirmation(on bool, label, note string, required bool) {
+	<label class="border border-warning/40 bg-warning/10 rounded-md p-3 flex items-start gap-3 cursor-pointer">
+		<input type="checkbox" name="public_confirmed" value="1" checked?={ on } required?={ required } class="mt-0.5 h-4 w-4 accent-[hsl(var(--ring))]"/>
+		<span>
+			<span class="block text-[13.5px] font-medium">{ label }</span>
+			<span class="mt-0.5 block text-[12.5px] text-muted-foreground">{ note }</span>
+		</span>
+	</label>
+}
+
+templ importRefused(msg string) {
+	<div class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3" role="alert">{ msg }</div>
+}
+
 templ RepoImportStatus(data view.RepoImportStatusData) {
-	@layout.Base(data.BasePage, "Import "+data.Job.Owner+"/"+data.Job.Name) {
-		<section class="mb-6">
-			<h1 class="text-2xl font-semibold tracking-tight">Importing <span class="font-mono">{ data.Job.Owner }/{ data.Job.Name }</span></h1>
-			<p class="mt-1 text-[13px] text-muted-foreground font-mono break-all">{ data.Job.SourceURL }</p>
+	{{ job := data.Job }}
+	@layout.Base(data.BasePage, "Import "+job.Owner+"/"+job.Name) {
+		<section class="mb-6 flex flex-wrap items-start justify-between gap-4">
+			<div class="min-w-0">
+				<p class="mb-1 text-[12.5px]"><a href="/repos" class="text-muted-foreground hover:text-foreground hover:underline">← Your repositories</a></p>
+				<h1 class="text-2xl font-semibold tracking-tight">
+					if job.Stopped() {
+						Import of
+					} else {
+						Importing
+					}
+					<span class="wrap-anywhere">{ job.Owner }/{ job.Name }</span>
+				</h1>
+			</div>
+			if !job.Finished() {
+				<form
+					method="post"
+					action={ templ.SafeURL("/repos/import/" + job.ID + "/cancel") }
+					hx-post={ "/repos/import/" + job.ID + "/cancel" }
+					hx-swap="none"
+					hx-confirm={ importCancelNote(job) }
+					data-confirm-title="Cancel this import?"
+					data-confirm-label="Cancel import"
+				>
+					@components.CSRFField()
+					@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "submit"}) {
+						Cancel import
+					}
+				</form>
+			}
 		</section>
-		@RepoImportStatusPanel(data.Job)
+		<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+			<div class="flex flex-col gap-6 min-w-0">
+				@RepoImportStatusPanel(data)
+				if job.Stopped() {
+					if data.CanRetry {
+						@importRetry(data)
+					}
+					@importReport(data)
+				}
+			</div>
+			@importFacts(job)
+		</div>
 	}
 }
 
-templ RepoImportStatusPanel(job service.ImportJob) {
-	switch job.Status {
-		case service.ImportDone:
-			<div id="import-status" class="border border-border rounded-lg bg-card p-6" role="status">
-				<p class="text-[13.5px] font-medium">Import complete.</p>
-				if job.Warning != "" {
-					<p class="mt-1 text-[13px] text-destructive">{ job.Warning }</p>
+templ importFacts(job service.ImportJob) {
+	<aside aria-labelledby="import-facts-title" class={ components.SidebarCardClass }>
+		<h2 id="import-facts-title" class={ components.SidebarCardTitleClass }>This import</h2>
+		<dl class="flex flex-col gap-3 p-3 text-[13px]">
+			@importFact("From") {
+				<a href={ templ.URL(job.SourceURL) } rel="noopener noreferrer nofollow" class="break-all hover:underline">{ strings.TrimSuffix(job.SourceURL, ".git") }</a>
+			}
+			@importFact("To") {
+				<span class="wrap-anywhere">{ job.Owner }/{ job.Name }</span>
+				if job.Private {
+					<span class="text-muted-foreground">(private)</span>
+				} else {
+					<span class="text-muted-foreground">(public)</span>
 				}
-				<a href={ templ.SafeURL("/" + job.Owner + "/" + job.Name) } class="mt-2 inline-block text-[13px] text-primary hover:underline">Go to { job.Owner }/{ job.Name } →</a>
-			</div>
-		case service.ImportFailed:
-			<div id="import-status" class="border border-destructive/40 bg-destructive/10 rounded-lg p-6" role="alert">
-				<p class="text-[13.5px] font-medium text-destructive">The import failed</p>
-				<p class="mt-1 text-[13px] text-foreground">{ job.Error }</p>
-				<div class="mt-4">
-					@components.LinkButton(repoImportRetryURL(job), components.ButtonOutline, components.ButtonSizeSM, nil) {
+			}
+			@importFact("Brings") {
+				if things := view.ImportedThings(job); things != "" {
+					Code, { things }
+				} else {
+					Code only
+				}
+			}
+			@importFact("Started") {
+				<time datetime={ timefmt.ISO(job.StartedAt) } title={ timefmt.DateTime(job.StartedAt) }>{ timefmt.DateTime(job.StartedAt) }</time>
+			}
+			@importFact("Duration") {
+				@importDuration(job, false)
+			}
+		</dl>
+	</aside>
+}
+
+templ importDuration(job service.ImportJob, oob bool) {
+	<span id="import-duration" class="tabular-nums" if oob { hx-swap-oob="true" }>{ importDurationText(job) }</span>
+}
+
+func importDurationText(job service.ImportJob) string {
+	if job.Stopped() {
+		return timefmt.Took(job.Took())
+	}
+	return timefmt.Took(job.Took()) + " so far"
+}
+
+templ RepoImportStatusPoll(data view.RepoImportStatusData) {
+	@RepoImportStatusPanel(data)
+	@importDuration(data.Job, true)
+}
+
+templ importFact(name string) {
+	<div>
+		<dt class="text-[12px] text-muted-foreground">{ name }</dt>
+		<dd class="mt-0.5">
+			{ children... }
+		</dd>
+	</div>
+}
+
+templ RepoImportStatusPanel(data view.RepoImportStatusData) {
+	{{ job := data.Job }}
+	{{ failed := job.Status == service.ImportFailed }}
+	<div
+		id="import-status"
+		if !job.Stopped() {
+			hx-get={ "/repos/import/" + job.ID }
+			hx-trigger="every 2s"
+			hx-swap="outerHTML"
+		}
+		class="rounded-lg border border-border bg-card overflow-hidden"
+	>
+		<div class="flex flex-col gap-5 p-5 sm:p-6">
+			<div class="flex flex-wrap items-start gap-x-4 gap-y-3">
+				@importIcon(importTone(job, data.TotalProblems), "h-10 w-10", 20)
+				<div
+					class="min-w-0 flex-1 basis-56"
+					if failed {
+						role="alert"
+					} else {
+						role="status"
+					}
+				>
+					@importState(data)
+				</div>
+				if job.RepoID != nil {
+					@components.LinkButton("/"+job.Owner+"/"+job.Name, importOpenVariant(job), components.ButtonSizeSM, nil) {
+						Open repository
+					}
+				}
+				if failed {
+					@components.LinkButton(repoImportRetryURL(job), components.ButtonDefault, components.ButtonSizeSM, nil) {
 						Try again
 					}
-				</div>
+				}
 			</div>
-		default:
-			<div id="import-status" hx-get={ "/repos/import/" + job.ID } hx-trigger="every 2s" hx-swap="outerHTML" class="border border-border rounded-lg bg-card p-6" role="status" aria-live="polite">
-				<p class="text-[13.5px] font-medium inline-flex items-center gap-2">
-					<svg class="animate-spin text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 11-6.219-8.56"></path></svg>
-					if job.Status == service.ImportQueued {
-						Waiting for other imports to finish…
+			if !failed {
+				<div>
+					<div class="flex gap-1" aria-hidden="true">
+						for _, row := range data.Kinds {
+							<span
+								class={ "h-1.5 flex-1 rounded-full", templ.KV("bg-success", row.State == view.ImportKindDone), templ.KV("bg-foreground/60 motion-safe:animate-pulse", row.State == view.ImportKindActive),
+	templ.KV("bg-warning", row.State == view.ImportKindStopped && row.Label == importStoppedAt(data.Kinds)), templ.KV("bg-muted", row.State == view.ImportKindWaiting || row.State == view.ImportKindStopped && row.Label != importStoppedAt(data.Kinds)) }
+							></span>
+						}
+					</div>
+					<p class="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-[12px] text-muted-foreground tabular-nums">
+						<span>{ strconv.Itoa(view.ImportSteps(data.Kinds)) } of { components.Count(len(data.Kinds), "step", "steps") } done</span>
+						if n := importArrived(data.Kinds); n > 0 {
+							<span>{ components.Count(n, "record", "records") } here</span>
+						}
+					</p>
+				</div>
+			}
+		</div>
+		if !failed && job.HasMetadata() {
+			<ul class="grid gap-px border-t border-border bg-border sm:grid-cols-2" aria-label="Steps">
+				for _, row := range data.Kinds {
+					@importStep(row, job.Progress)
+				}
+			</ul>
+		}
+		if !job.Stopped() {
+			<div class="border-t border-border bg-muted/40 px-5 py-3 text-[12.5px] text-muted-foreground sm:px-6">
+				<p>
+					You can leave this page: the import keeps running, and
+					<a href="/repos" class="font-medium text-foreground underline underline-offset-2">Your repositories</a>{ " " }
+					links back here.
+					if job.HasMetadata() {
+						Large projects can take hours, because the source limits how fast it can be read.
 					} else {
-						Importing…
+						Large repositories can take several minutes.
 					}
 				</p>
-				if job.Progress != "" {
-					<p class="mt-2 text-[12.5px] text-muted-foreground font-mono break-all">{ job.Progress }</p>
-				}
-				<p class="mt-4 text-[12.5px] text-muted-foreground">You can leave this page: the import keeps running. Large repositories can take several minutes.</p>
+				<noscript><p class="mt-1">Reload this page to see how far it is.</p></noscript>
 			</div>
+		}
+	</div>
+}
+
+templ importStep(row view.ImportKindRow, progress string) {
+	<li class="flex min-w-0 items-center gap-3 bg-card px-5 py-3 text-[13px] sm:first:col-span-2 sm:last:even:col-span-2 sm:px-6">
+		switch row.State {
+			case view.ImportKindDone:
+				<svg class="shrink-0 text-success" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+			case view.ImportKindActive:
+				<svg class="shrink-0 motion-safe:animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 11-6.219-8.56"></path></svg>
+			case view.ImportKindStopped:
+				<svg class="shrink-0 text-muted-foreground" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 12h10"></path></svg>
+			default:
+				<svg class="shrink-0 text-muted-foreground/60" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"></circle></svg>
+		}
+		<div class="min-w-0 flex-1">
+			<span class={ templ.KV("font-medium", row.State == view.ImportKindActive), templ.KV("text-muted-foreground", row.State == view.ImportKindWaiting || row.State == view.ImportKindStopped) }>{ row.Label }</span>
+			<span class="sr-only">, { strings.ToLower(string(row.State)) }</span>
+			if row.Code && row.State == view.ImportKindActive && progress != "" {
+				<span class="block truncate font-mono text-[12px] text-muted-foreground">{ progress }</span>
+			}
+			if row.Missing > 0 || row.LeftOut > 0 {
+				<span class="block text-[12px] text-muted-foreground">
+					if row.Missing > 0 {
+						<span class="font-medium text-destructive">{ components.Thousands(row.Missing) } missing</span>
+					}
+					if row.Missing > 0 && row.LeftOut > 0 {
+						<span aria-hidden="true">·</span>
+					}
+					if row.LeftOut > 0 {
+						<span>{ components.Thousands(row.LeftOut) } left out</span>
+					}
+				</span>
+			}
+		</div>
+		if !row.Code && (row.Done > 0 || row.State == view.ImportKindDone) {
+			<span class={ "shrink-0 tabular-nums", templ.KV("text-muted-foreground", row.Done == 0) }>{ components.Thousands(row.Done) }<span class="sr-only"> imported</span></span>
+		}
+	</li>
+}
+
+type importMood string
+
+const (
+	importMoodBusy    importMood = "busy"
+	importMoodWaiting importMood = "waiting"
+	importMoodPaused  importMood = "paused"
+	importMoodFailed  importMood = "failed"
+	importMoodPartly  importMood = "partly"
+	importMoodStopped importMood = "stopped"
+	importMoodDone    importMood = "done"
+)
+
+func importTone(job service.ImportJob, problems int) importMood {
+	switch job.Status {
+	case model.ImportQueued, model.ImportWaiting:
+		return importMoodWaiting
+	case model.ImportPaused:
+		return importMoodPaused
+	case model.ImportFailed:
+		return importMoodFailed
+	case model.ImportCancelled:
+		return importMoodStopped
+	case model.ImportDone:
+		if problems > 0 || job.Error != "" || job.Warning != "" {
+			return importMoodPartly
+		}
+		return importMoodDone
 	}
+	return importMoodBusy
+}
+
+templ importIcon(mood importMood, class string, size int) {
+	{{ px := strconv.Itoa(size) }}
+	<span
+		class={ "grid shrink-0 place-items-center rounded-full", class, templ.KV("bg-muted text-foreground", mood == importMoodBusy), templ.KV("bg-muted text-muted-foreground", mood == importMoodWaiting || mood == importMoodStopped),
+	templ.KV("bg-warning/15 text-warning", mood == importMoodPaused || mood == importMoodPartly), templ.KV("bg-destructive/15 text-destructive", mood == importMoodFailed), templ.KV("bg-success/15 text-success", mood == importMoodDone) }
+		aria-hidden="true"
+	>
+		<svg class={ templ.KV("motion-safe:animate-spin", mood == importMoodBusy) } width={ px } height={ px } viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" focusable="false">
+			switch mood {
+				case importMoodBusy:
+					<path d="M21 12a9 9 0 11-6.219-8.56"></path>
+				case importMoodWaiting:
+					<circle cx="12" cy="12" r="9"></circle>
+					<path d="M12 7v5l3 2"></path>
+				case importMoodPaused:
+					<path d="M9 6v12M15 6v12"></path>
+				case importMoodFailed, importMoodStopped:
+					<path d="M7 7l10 10M17 7L7 17"></path>
+				case importMoodPartly:
+					<path d="M12 6v7M12 17v.5"></path>
+				default:
+					<path d="M5 12.5l4.5 4.5L19 7.5"></path>
+			}
+		</svg>
+	</span>
+}
+
+templ importState(data view.RepoImportStatusData) {
+	{{ job := data.Job }}
+	switch job.Status {
+		case model.ImportFailed:
+			@importHeadline("The import failed")
+			<p class="mt-0.5 text-[13px]">{ job.Error }</p>
+		case model.ImportDone:
+			if data.TotalProblems == 0 && job.Error == "" {
+				@importHeadline("Import complete")
+			} else if data.TotalProblems > 0 {
+				@importHeadline("Import complete, but " + components.Count(data.TotalProblems, "thing", "things") + " didn't arrive")
+				<p class="mt-0.5 text-[13px] text-muted-foreground">The list is below, with links to the source.</p>
+			} else {
+				@importHeadline("The import ended before it was complete")
+				<p class="mt-0.5 text-[13px] text-muted-foreground">{ job.Error }</p>
+			}
+			if job.Warning != "" {
+				<p class="mt-0.5 text-[13px] text-destructive">{ job.Warning }</p>
+			}
+		case model.ImportPaused:
+			@importHeadline("The import is paused")
+			<p class="mt-0.5 text-[13px]">{ job.Error }</p>
+			<p class="mt-0.5 text-[12.5px] text-muted-foreground">It ends by itself after 7 days. What has arrived stays.</p>
+		case model.ImportCancelled:
+			@importHeadline("The import was cancelled")
+			if job.RepoID != nil {
+				<p class="mt-0.5 text-[13px] text-muted-foreground">What had arrived was kept.</p>
+			}
+		case model.ImportWaiting:
+			<p class="text-[17px] font-semibold leading-snug tracking-tight">
+				Waiting for { view.ImportProviderName(job.Provider) }
+				if job.ResumeAt != nil {
+					until <time datetime={ timefmt.ISO(*job.ResumeAt) } title={ timefmt.DateTime(*job.ResumeAt) } data-local-time="fixed">{ timefmt.Clock(*job.ResumeAt) }</time>
+				}
+			</p>
+			<p class="mt-0.5 text-[13px] text-muted-foreground">It limits how much can be read in an hour. The import goes on by itself.</p>
+		case model.ImportQueued:
+			@importHeadline("Waiting for other imports to finish")
+			<p class="mt-0.5 text-[13px] text-muted-foreground">It starts by itself.</p>
+		default:
+			@importHeadline(importStageText(job))
+			if !job.HasMetadata() && job.Progress != "" {
+				<p class="mt-0.5 break-all font-mono text-[12.5px] text-muted-foreground">{ job.Progress }</p>
+			}
+	}
+}
+
+templ importHeadline(text string) {
+	<p class="text-[17px] font-semibold leading-snug tracking-tight">{ text }</p>
+}
+
+func importOpenVariant(job service.ImportJob) components.ButtonVariant {
+	if job.Status == model.ImportDone {
+		return components.ButtonDefault
+	}
+	return components.ButtonOutline
+}
+
+func importStoppedAt(rows []view.ImportKindRow) string {
+	for _, r := range rows {
+		if r.State == view.ImportKindStopped {
+			return r.Label
+		}
+	}
+	return ""
+}
+
+func importArrived(rows []view.ImportKindRow) int {
+	n := 0
+	for _, r := range rows {
+		n += r.Done
+	}
+	return n
+}
+
+templ importsMenu(jobs []service.ImportJob) {
+	<div class="relative" x-on:click.outside="openMenu === 'imports' && (openMenu = null)" x-on:keydown.escape="openMenu === 'imports' && (openMenu = null)">
+		@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+			"type": "button", "id": "imports-button", "aria-controls": "imports-menu", "aria-expanded": "false",
+			"x-on:click":     "openMenu = (openMenu === 'imports' ? null : 'imports')",
+			":aria-expanded": "openMenu === 'imports' ? 'true' : 'false'",
+		}) {
+			<svg class="text-warning" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"></path></svg>
+			{ importsLabel(jobs) }
+			<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+		}
+		<div
+			id="imports-menu"
+			x-show="openMenu === 'imports'"
+			x-cloak
+			x-transition.opacity.duration.100ms
+			class="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 z-50 w-[min(24rem,calc(100vw-3rem))] max-h-96 overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-md"
+		>
+			<ul class="divide-y divide-border" aria-labelledby="imports-button">
+				for _, job := range jobs {
+					@importListRow(job)
+				}
+			</ul>
+		</div>
+	</div>
+}
+
+templ importListRow(job service.ImportJob) {
+	<li class="relative flex items-center gap-3 px-4 py-3 hover:bg-accent">
+		@importIcon(importTone(job, job.Problems), "h-7 w-7", 14)
+		<div class="min-w-0 flex-1">
+			<a href={ templ.SafeURL("/repos/import/" + job.ID) } class="text-[13.5px] font-medium wrap-anywhere hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"><span class="font-normal text-muted-foreground">{ job.Owner }/</span>{ job.Name }</a>
+			<p class="mt-0.5 truncate text-[12.5px] text-muted-foreground">{ importListText(job) }</p>
+		</div>
+		<span class="shrink-0 text-[12px] text-muted-foreground" aria-hidden="true">
+			if job.Stopped() {
+				Details →
+			} else {
+				Progress →
+			}
+		</span>
+	</li>
+}
+
+func importsLabel(jobs []service.ImportJob) string {
+	state := func(j service.ImportJob) string {
+		switch {
+		case j.Finished():
+			return " finished"
+		case j.Status == model.ImportPaused:
+			return " paused"
+		}
+		return " running"
+	}
+	all := state(jobs[0])
+	for _, j := range jobs[1:] {
+		if state(j) != all {
+			all = ""
+		}
+	}
+	return components.Count(len(jobs), "import", "imports") + all
+}
+
+func importListText(job service.ImportJob) string {
+	from := " · from " + view.ImportHost(job.SourceURL)
+	switch job.Status {
+	case model.ImportQueued:
+		return "Waiting for other imports to finish" + from
+	case model.ImportWaiting:
+		return "Waiting for " + view.ImportProviderName(job.Provider) + ", goes on by itself"
+	case model.ImportPaused:
+		return "Paused: " + job.Error
+	case model.ImportFailed:
+		return "Failed: " + job.Error
+	case model.ImportCancelled:
+		return "Cancelled" + from
+	case model.ImportDone:
+		if job.Error != "" {
+			return "Ended early: " + job.Error
+		}
+		if job.Warning != "" {
+			return "Complete. " + job.Warning
+		}
+		if job.Problems > 0 {
+			return "Complete, but " + components.Count(job.Problems, "thing", "things") + " didn't arrive"
+		}
+		return "Complete" + from
+	}
+	return importStageText(job) + from
+}
+
+templ importRetry(data view.RepoImportStatusData) {
+	{{ job := data.Job }}
+	<section aria-labelledby="import-retry-title" class="border border-border rounded-lg bg-card p-6">
+		<h2 id="import-retry-title" class="text-[15px] font-semibold">{ importRetryTitle(job) }</h2>
+		<p class="mt-1 text-[13px] text-muted-foreground">
+			Reads the source again and brings only what isn't here yet. What was changed or deleted here stays that way.
+		</p>
+		<form
+			method="post"
+			action={ templ.SafeURL("/repos/import/" + job.ID + "/retry") }
+			hx-post={ "/repos/import/" + job.ID + "/retry" }
+			hx-swap="none"
+			class="mt-4 flex flex-col gap-4 max-w-xl"
+		>
+			@components.CSRFField()
+			if job.NeedsToken() {
+				<div>
+					@components.Label("import-retry-token", true, templ.Attributes{"class": "block text-[12px] font-medium text-muted-foreground mb-1.5"}) {
+						Access token
+					}
+					<input id="import-retry-token" name="auth_token" type="password" required autocomplete="new-password" aria-describedby="import-retry-help" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
+					<p id="import-retry-help" class="mt-1 text-[12px] text-muted-foreground">The token of the import was deleted when it stopped. This one is kept only until the import ends.</p>
+				</div>
+				if origin := importSourceOrigin(job.SourceURL); origin != "" && job.Provider != "" {
+					@importTokenSteps(job.Provider, origin, false)
+				}
+			}
+			if job.AsksPublic() {
+				@importPublicConfirmation(false, "The source is private: publish it here anyway", "Everyone who can open this site will be able to read "+job.Owner+"/"+job.Name+".", true)
+			}
+			<div id="import-retry-error" class="empty:hidden">
+				if data.RetryError != "" {
+					@importRefused(data.RetryError)
+				}
+			</div>
+			<div>
+				@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+					{ importRetryTitle(job) }
+				}
+			</div>
+		</form>
+	</section>
+}
+
+templ importReport(data view.RepoImportStatusData) {
+	if len(data.Problems) > 0 {
+		<section aria-labelledby="import-missing-title" class="border border-border rounded-lg bg-card p-6">
+			<h2 id="import-missing-title" class="text-[15px] font-semibold">What didn't arrive</h2>
+			if data.TotalProblems > data.Listed {
+				<p class="mt-1 text-[13px] text-muted-foreground">The first { strconv.Itoa(data.Listed) } of { components.Thousands(data.TotalProblems) }.</p>
+			}
+			<ul class="mt-3 divide-y divide-border text-[13px]">
+				for _, p := range data.Problems {
+					<li class="py-2 flex flex-col gap-0.5 sm:flex-row sm:gap-4">
+						<span class="sm:w-48 shrink-0 font-medium wrap-anywhere">
+							if p.SourceURL != "" {
+								<a href={ templ.URL(p.SourceURL) } rel="noopener noreferrer nofollow" class="underline underline-offset-2">{ p.What }</a>
+							} else {
+								{ p.What }
+							}
+							if p.Count > 1 {
+								<span class="font-normal text-muted-foreground tabular-nums">×{ components.Thousands(p.Count) }</span>
+							}
+						</span>
+						<span class="min-w-0 text-muted-foreground wrap-anywhere">{ p.Reason }</span>
+					</li>
+				}
+			</ul>
+		</section>
+	}
+	if len(data.LeftOut) > 0 {
+		<section aria-labelledby="import-left-title" class="border border-border rounded-lg bg-card p-6">
+			<h2 id="import-left-title" class="text-[15px] font-semibold">Left out on purpose</h2>
+			<p class="mt-1 text-[13px] text-muted-foreground">These have no place here, so a retry doesn't bring them.</p>
+			<ul class="mt-3 divide-y divide-border text-[13px]">
+				for _, l := range data.LeftOut {
+					<li class="py-2 flex flex-col gap-0.5 sm:flex-row sm:gap-4">
+						<span class="sm:w-48 shrink-0 font-medium">{ components.Thousands(l.Count) } { strings.ToLower(view.ImportKindLabel(l.Kind, l.Count)) }</span>
+						<span class="min-w-0 text-muted-foreground wrap-anywhere">{ l.Reason }</span>
+					</li>
+				}
+			</ul>
+		</section>
+	}
+}
+
+func importRetryTitle(job service.ImportJob) string {
+	if job.Status == model.ImportDone {
+		return "Fetch what is missing"
+	}
+	return "Continue the import"
+}
+
+func importCancelNote(job service.ImportJob) string {
+	if job.RepoID == nil {
+		return "Nothing has been copied yet, so no repository is created."
+	}
+	return "What has arrived in " + job.Owner + "/" + job.Name + " stays. You can continue later with a new token."
+}
+
+func importStageText(job service.ImportJob) string {
+	switch job.Stage {
+	case model.ImportStageLabels:
+		return "Importing labels"
+	case model.ImportStageMilestones:
+		return "Importing milestones"
+	case model.ImportStageIssues:
+		return "Importing issues"
+	case model.ImportStagePulls:
+		return "Importing pull requests"
+	case model.ImportStageComments:
+		return "Importing comments"
+	case model.ImportStageReviews:
+		return "Importing reviews"
+	case model.ImportStageReleases:
+		return "Importing releases"
+	case model.ImportStageWiki:
+		return "Importing the wiki"
+	case model.ImportStagePeople:
+		return "Looking for the people who wrote here"
+	case model.ImportStageRetry:
+		return "Checking the source again"
+	}
+	return "Copying the code"
 }
 
 func repoImportRetryURL(job service.ImportJob) string {
 	q := url.Values{"url": {job.SourceURL}, "owner": {job.Owner}, "name": {job.Name}}
+	if job.Provider != "" {
+		q.Set("provider", job.Provider)
+	}
+	for name, on := range map[string]bool{"issues": job.Issues, "pulls": job.Pulls, "wiki": job.Wiki, "releases": job.Releases} {
+		if on {
+			q.Set(name, "1")
+		}
+	}
 	return "/repos/import?" + q.Encode()
 }
 
-// Every owner defaults to private: the source's visibility is unknown, so an owner's own default must not make the copy
-// public.
-func repoImportOwnerOpts(me string, orgs []model.Organization) []repoNewSelectOption {
-	opts := repoOwnerOpts(me, orgs)
-	for i := range opts {
-		opts[i].Visibility = "private"
+func importFormState(f view.ImportForm) string {
+	b, _ := json.Marshal(map[string]any{
+		"url": f.URL, "provider": f.Provider, "mirror": f.Mirror && !f.HasMetadata(), "isPublic": !f.Private, "open": f.AuthUsername != "",
+		"issues": f.Issues, "pulls": f.Pulls, "wiki": f.Wiki, "releases": f.Releases,
+	})
+	return string(b)
+}
+
+func importSourceOrigin(source string) string {
+	u, err := url.Parse(source)
+	if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
+		return ""
 	}
-	return opts
+	return u.Scheme + "://" + u.Host
 }
 
 func importDefaultIntervalNote(opts []view.IntervalOption) string {

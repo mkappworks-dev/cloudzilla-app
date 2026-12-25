@@ -99,7 +99,7 @@ func (s *IssueEventStore) ListByIssue(ctx context.Context, issueID int64, viewer
 		        CASE WHEN r.id IS NULL THEN NULL ELSE e.pull_id END,
 		        CASE WHEN r.id IS NULL THEN '' ELSE COALESCE(e.commit_sha, '') END,
 		        r.id, e.created_at, COALESCE(e.reason, ''),
-		        COALESCE(p.number, 0), COALESCE(r.owner_name, ''), COALESCE(r.name, '')
+		        COALESCE(p.number, 0), COALESCE(r.owner_name, ''), COALESCE(r.name, ''), `+importedAuthor("e")+`
 		 FROM issue_events e
 		 LEFT JOIN repositories r ON r.id = e.source_repo_id AND r.deleted_at IS NULL AND `+readableBy("r", "$2")+`
 		 LEFT JOIN pull_requests p ON p.id = e.pull_id AND r.id IS NOT NULL
@@ -117,7 +117,7 @@ func (s *IssueEventStore) ListByIssue(ctx context.Context, issueID int64, viewer
 		var pullID, sourceRepoID sql.NullInt64
 		if err := rows.Scan(&e.ID, &e.IssueID, &e.ActorID, &e.ActorName, &e.Type, &pullID,
 			&e.CommitSHA, &sourceRepoID, &e.CreatedAt, &e.Reason,
-			&e.PullNumber, &e.SourceOwner, &e.SourceRepo); err != nil {
+			&e.PullNumber, &e.SourceOwner, &e.SourceRepo, &e.ImportedAuthor); err != nil {
 			return nil, fmt.Errorf("issue events scan: %w", err)
 		}
 		if pullID.Valid {

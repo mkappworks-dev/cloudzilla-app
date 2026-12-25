@@ -494,9 +494,17 @@ Some controls and forms have no behaviour. In particular:
   container package, one in a private repository, a generic package, the Delete tag dialog, a package after a transfer,
   the Re-link dialog, and the quota-reached notice. `repo_packages.html?state=list|publish|empty` shows the list, the
   open publish panel, and no packages.
-- **Mock-only state:** `repo_import.html?id=1&state=warning` shows an import whose LFS fetch failed. `release_new.html`
-  and `release_detail.html` switch their Assets card with `?state=`: `queued|uploading|partial` on the new release,
-  `empty|uploading|error` on a saved one.
+- **Mock-only state:** `repo_import.html?id=1&state=` shows the status page as
+  `queued|copying|running|waiting|paused|private|cancelled|done|report|failed|warning`; without `state` it plays an
+  import of the code alone. `repo_import.html?more=1` opens the form with every option ticked and a private host,
+  `&source=github|gitlab` with the token steps of that site, `?sync=1` with the repository kept in sync.
+  `my_repositories.html?imports=running|ended|mixed` shows the Imports button.
+  `repo.html?import=running|paused|reader|done` shows the "Still importing" banner, `reader` without its link and `done`
+  only the link in About. The author states of `issue_detail.html`, `pr.html`, `issues.html`, `pulls.html`,
+  `releases.html` and `release_detail.html` show an outside author, one offered to the viewer (`?author=offered`) and
+  one the viewer has claimed. All of these are in the page's Mock state button.
+- **Mock-only state:** `release_new.html` and `release_detail.html` switch their Assets card with `?state=`:
+  `queued|uploading|partial` on the new release, `empty|uploading|error` on a saved one.
 - **Team grants:** the Repositories section of the opened team in `org_profile.html` changes and removes rows in the
   page only. The Collaborators card in `settings.html` shows two read-only "via team" rows, which the real page lists
   only for an organization repository.

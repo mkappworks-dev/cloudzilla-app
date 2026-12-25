@@ -73,21 +73,12 @@ func (h *Handler) PageReleases(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	authors := map[int64]string{}
 	releaseViews := make([]view.ReleaseView, len(rawReleases))
 	for i, rel := range rawReleases {
-		name, seen := authors[rel.AuthorID]
-		if !seen {
-			if u, uErr := h.Services.User.GetByID(r.Context(), rel.AuthorID); uErr == nil {
-				name = u.Username
-			}
-			authors[rel.AuthorID] = name
-		}
 		rv := view.ReleaseView{
-			Release:    rel,
-			AuthorName: name,
-			BodyHTML:   h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), releaseListBody(rel.Body))),
-			Long:       strings.Count(rel.Body, "\n") >= releaseListLines || len(rel.Body) > releaseListBytes,
+			Release:  rel,
+			BodyHTML: h.linkMentions(r, markdown.RenderCtx(r.Context(), releaseListBody(rel.Body)), rel.ImportedAuthor),
+			Long:     strings.Count(rel.Body, "\n") >= releaseListLines || len(rel.Body) > releaseListBytes,
 		}
 		if latest != nil && rel.ID == latest.ID {
 			rv.IsLatest = true
@@ -99,9 +90,9 @@ func (h *Handler) PageReleases(w http.ResponseWriter, r *http.Request) {
 		releaseViews[i] = rv
 	}
 
-	view.ExpandRecentReleases(releaseViews)
+	view.ExpandLatestRelease(releaseViews)
 
-	h.render(w, r, pages.Releases(view.ReleasesData{
+	h.render(w, h.withOfferedNames(r, repo.ID), pages.Releases(view.ReleasesData{
 		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "releases", canManage),
 		Repo:     *repo,
 		Owner:    owner,
@@ -203,13 +194,6 @@ func (h *Handler) PageReleaseDetail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	authorName := ""
-	if u, uErr := h.Services.User.GetByID(r.Context(), release.AuthorID); uErr == nil {
-		authorName = u.Username
-	} else {
-		slog.Warn("release: author lookup failed", "author_id", release.AuthorID, "release_id", release.ID, "error", uErr)
-	}
-
 	isLatest := false
 	if latest, lErr := h.Services.Release.GetLatest(r.Context(), owner, repoName); lErr == nil && latest != nil {
 		isLatest = latest.ID == release.ID
@@ -229,18 +213,17 @@ func (h *Handler) PageReleaseDetail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.render(w, h.withAvatars(r, authorName), pages.ReleaseDetail(view.ReleaseDetailData{
-		BasePage:   h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "releases", canManage),
-		Repo:       *repo,
-		Owner:      owner,
-		RepoName:   repoName,
-		Release:    *release,
-		BodyHTML:   h.renderMentionsHTML(r, markdown.RenderCtx(r.Context(), release.Body)),
-		CanWrite:   canWrite,
-		AuthorName: authorName,
-		IsLatest:   isLatest,
-		CommitSHA:  commitSHA,
-		Assets:     releaseAssetsWithURLs(owner, repoName, release.TagName, list),
+	h.render(w, h.withAvatars(h.withOfferedNames(r, repo.ID), release.AuthorName), pages.ReleaseDetail(view.ReleaseDetailData{
+		BasePage:  h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "releases", canManage),
+		Repo:      *repo,
+		Owner:     owner,
+		RepoName:  repoName,
+		Release:   *release,
+		BodyHTML:  h.linkMentions(r, markdown.RenderCtx(r.Context(), release.Body), release.ImportedAuthor),
+		CanWrite:  canWrite,
+		IsLatest:  isLatest,
+		CommitSHA: commitSHA,
+		Assets:    releaseAssetsWithURLs(owner, repoName, release.TagName, list),
 
 		MaxAssetBytes: h.Cfg.Release.MaxAssetBytes,
 		MaxAssets:     h.Cfg.Release.MaxAssets,

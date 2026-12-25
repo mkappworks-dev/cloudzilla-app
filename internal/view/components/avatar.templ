@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
 type AvatarSize string
@@ -96,7 +98,11 @@ func firstRune(s string) string {
 // The image comes from the keys the handler put on ctx with WithAvatarKeys. Pass alt "" for purely decorative avatars to
 // keep them out of the a11y tree.
 templ Avatar(name string, size AvatarSize, alt string) {
-	@AvatarImage(name, AvatarURL(avatarKeyFor(ctx, name)), size, alt)
+	if model.IsImportedName(name) {
+		@Initials(name, size, alt)
+	} else {
+		@AvatarImage(name, AvatarURL(avatarKeyFor(ctx, name)), size, alt)
+	}
 }
 
 templ AvatarImage(name, url string, size AvatarSize, alt string) {
@@ -136,7 +142,7 @@ func avatarLabel(alt string) templ.Attributes {
 	if alt == "" {
 		return templ.Attributes{"aria-hidden": "true"}
 	}
-	return templ.Attributes{"role": "img", "aria-label": alt}
+	return templ.Attributes{"role": "img", "aria-label": model.PersonName(alt)}
 }
 
 // Initials never shows an image: it is for names that aren't accounts, such
@@ -162,14 +168,14 @@ templ AvatarStack(people []string, noun, nounPlural string) {
 		<span class="inline-flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
 			<span class="sr-only">{ noun }</span>
 			@Avatar(names[0], AvatarSizeSM, "")
-			<span class="truncate">{ names[0] }</span>
+			<span class="truncate">{ model.PersonName(names[0]) }</span>
 		</span>
 	} else if len(names) > 1 {
 		<details class="relative z-10 min-w-0 text-xs text-muted-foreground">
 			<summary
 				class="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-md hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden"
 			>
-				<span class="sr-only">{ nounPlural + ": " + strings.Join(names, ", ") }</span>
+				<span class="sr-only">{ nounPlural + ": " + strings.Join(personNames(names), ", ") }</span>
 				<span class="inline-flex shrink-0 items-center -space-x-1.5" aria-hidden="true">
 					for i, name := range names {
 						if i < avatarStackShown {
@@ -201,7 +207,7 @@ templ AccountChip(name string) {
 	if !hasProfile(name) {
 		<span class="inline-flex max-w-full items-center gap-1.5 text-xs text-foreground">
 			@Avatar(name, AvatarSizeSM, "")
-			<span class="truncate">{ name }</span>
+			<span class="truncate">{ model.PersonName(name) }</span>
 		</span>
 	} else {
 		<a href={ templ.SafeURL("/" + name) } class="inline-flex max-w-full items-center gap-1.5 rounded-sm text-xs text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
@@ -214,7 +220,15 @@ templ AccountChip(name string) {
 // Deleted accounts' content passes to ghost, and workflow jobs act as cloudzilla-actions. Neither has a profile, and
 // both names are reserved. Where an account already had one of them the built-in user is <name><n>, which this misses.
 func hasProfile(name string) bool {
-	return name != "ghost" && name != "cloudzilla-actions"
+	return name != "ghost" && name != "cloudzilla-actions" && !model.IsImportedName(name)
+}
+
+func personNames(names []string) []string {
+	out := make([]string, len(names))
+	for i, n := range names {
+		out[i] = model.PersonName(n)
+	}
+	return out
 }
 
 // Repeats happen because every deleted reviewer is the ghost.

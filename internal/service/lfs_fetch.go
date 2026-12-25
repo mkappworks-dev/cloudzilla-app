@@ -36,12 +36,12 @@ type LFSFetchError struct {
 func (e *LFSFetchError) Error() string { return e.Msg }
 func (e *LFSFetchError) Unwrap() error { return e.Err }
 
-// ctx carries the import guard that vets every address.
-func (s *LFSService) FetchFromSource(ctx context.Context, repo *model.Repository, gitDir, remoteURL string, auth transport.AuthMethod) error {
+// ctx carries the import guard that vets every address. heads are commits to cover besides the branches and tags.
+func (s *LFSService) FetchFromSource(ctx context.Context, repo *model.Repository, gitDir, remoteURL string, auth transport.AuthMethod, heads ...plumbing.Hash) error {
 	if !s.cfg.Enabled {
 		return nil
 	}
-	missing, err := s.unlinkedPointers(ctx, repo.ID, gitDir)
+	missing, err := s.unlinkedPointers(ctx, repo.ID, gitDir, heads)
 	if err != nil {
 		return &LFSFetchError{Msg: "Git LFS: the repository's pointer files couldn't be read.", Err: err}
 	}
@@ -96,7 +96,7 @@ func (s *LFSService) FetchFromSource(ctx context.Context, repo *model.Repository
 	return nil
 }
 
-func (s *LFSService) unlinkedPointers(ctx context.Context, repoID int64, gitDir string) ([]LFSObject, error) {
+func (s *LFSService) unlinkedPointers(ctx context.Context, repoID int64, gitDir string, heads []plumbing.Hash) ([]LFSObject, error) {
 	local, err := gogit.PlainOpen(gitDir)
 	if err != nil {
 		return nil, err
@@ -105,7 +105,7 @@ func (s *LFSService) unlinkedPointers(ctx context.Context, repoID int64, gitDir 
 	if err != nil {
 		return nil, err
 	}
-	var tips []plumbing.Hash
+	tips := slices.Clone(heads)
 	if err := refs.ForEach(func(r *plumbing.Reference) error {
 		if r.Type() == plumbing.HashReference && (r.Name().IsBranch() || r.Name().IsTag()) {
 			tips = append(tips, r.Hash())
@@ -222,6 +222,9 @@ func (f *lfsFetcher) checkRedirect(req *http.Request, via []*http.Request) error
 	// net/http keeps Authorization across subdomains, which are not the same origin.
 	if req.URL.Scheme != via[0].URL.Scheme || req.URL.Host != via[0].URL.Host {
 		req.Header.Del("Authorization")
+	}
+	if req.URL.Scheme != "https" && via[len(via)-1].URL.Scheme == "https" {
+		return errImportDowngrade
 	}
 	return nil
 }

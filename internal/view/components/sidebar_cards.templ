@@ -1,6 +1,10 @@
 package components
 
-import "strconv"
+import (
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+)
 
 // Every sidebar is built from these cards. mockups/sidebars.html holds the rules.
 const (
@@ -25,9 +29,8 @@ const (
 
 const (
 	RepoActionClass       = "flex h-[30px] min-w-0"
-	RepoActionButtonClass = "flex flex-auto items-center justify-end gap-1 pr-1 text-[12px] font-medium hover:bg-accent aria-pressed:text-warning " + repoActionFocus
-	RepoActionCountClass  = "flex flex-auto items-center pl-1 font-mono text-[12px] text-muted-foreground"
-	RepoActionCountLink   = RepoActionCountClass + " hover:bg-accent hover:text-foreground " + repoActionFocus
+	RepoActionButtonClass = "flex h-full w-full min-w-0 items-center justify-center gap-1.5 text-[12px] leading-none font-medium hover:bg-accent aria-pressed:text-warning " + repoActionFocus
+	RepoActionCountClass  = "ml-1 tabular-nums font-normal text-muted-foreground"
 	repoActionFocus       = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
 )
 
@@ -42,7 +45,7 @@ templ SidebarSection(headingID, title string) {
 type SidebarPersonItem struct{ Name, Href, Tooltip string }
 
 func SidebarAccount(name string) SidebarPersonItem {
-	p := SidebarPersonItem{Name: name, Href: "/" + name, Tooltip: name}
+	p := SidebarPersonItem{Name: name, Href: "/" + name, Tooltip: model.PersonName(name)}
 	if !hasProfile(name) {
 		p.Href = ""
 	}
@@ -110,7 +113,7 @@ templ sidebarNamedPerson(p SidebarPersonItem) {
 	if p.Href == "" {
 		<span title={ p.Tooltip } class="flex min-w-0 items-center gap-2 text-[13px]">
 			@Avatar(p.Name, AvatarSizeSM, "")
-			<span class="truncate">{ p.Name }</span>
+			<span class="truncate">{ model.PersonName(p.Name) }</span>
 		</span>
 	} else {
 		<a href={ templ.SafeURL(p.Href) } title={ p.Tooltip } class="flex min-w-0 max-w-fit items-center gap-2 rounded-sm text-[13px] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">

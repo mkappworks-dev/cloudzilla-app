@@ -94,7 +94,7 @@ func TestQuotaPaths_ImportIsRefusedAtTheCountWhenItStartsAndWhenItPublishes(t *t
 	id, name, _ := e.fullUser(t)
 	target := service.RepoTarget{ActorID: id, OwnerName: name, OwnerID: id}
 
-	imports := service.NewImportService(e.repos, config.GitConfig{ReposRoot: e.root}, config.ImportConfig{})
+	imports := service.NewImportService(e.repos, nil, config.GitConfig{ReposRoot: e.root}, config.ImportConfig{})
 	_, err := imports.Start(ctx, id, name, service.ImportRequest{CloneURL: "https://example.com/acme/app.git", Name: "imported"})
 	wantQuotaErr(t, err, "repository quota reached (1 of 1)")
 

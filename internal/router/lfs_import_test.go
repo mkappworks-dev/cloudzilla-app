@@ -50,7 +50,7 @@ func (e *lfsEnv) importRepo(t *testing.T, req service.ImportRequest) service.Imp
 		if time.Now().After(deadline) {
 			t.Fatal("import did not finish")
 		}
-		if job, err = e.svc.Import.Get(e.strangerID, job.ID); err != nil {
+		if job, err = e.svc.Import.Get(t.Context(), e.strangerID, job.ID); err != nil {
 			t.Fatal(err)
 		}
 	}

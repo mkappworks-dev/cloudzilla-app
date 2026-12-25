@@ -32,6 +32,10 @@ templ Repo(data view.RepoData) {
 				</div>
 			}
 
+			if data.Importing != nil {
+				@importBanner(*data.Importing)
+			}
+
 			if data.Mirror != nil {
 				@mirrorBanner(*data.Mirror)
 			}
@@ -208,6 +212,13 @@ templ Repo(data view.RepoData) {
 										<dd class="text-muted-foreground">{ data.Repo.License } license</dd>
 									</div>
 								}
+								if data.ImportedFrom != nil {
+									<div class="flex items-center gap-2">
+										<dt class="sr-only">Import</dt>
+										<svg class="text-muted-foreground shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"></path></svg>
+										<dd><a href={ templ.SafeURL(data.ImportedFrom.StatusURL) } class="text-muted-foreground underline underline-offset-2 hover:text-foreground">Imported from { data.ImportedFrom.Host }</a></dd>
+									</div>
+								}
 								if data.LatestCommit.SHA != "" {
 									<div class="flex items-center gap-2">
 										<dt class="sr-only">Activity</dt>
@@ -246,6 +257,9 @@ templ Repo(data view.RepoData) {
 							@insightRow("/"+data.Owner+"/"+data.RepoName+"/graphs/contributors", "Contributors", strconv.Itoa(data.ContribCount)) {
 								<svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 00-3-3.87"></path><path d="M16 3.13a4 4 0 010 7.75"></path></svg>
 							}
+							@insightRow("/"+data.Owner+"/"+data.RepoName+"/stargazers", "Stargazers", "") {
+								<svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+							}
 							@insightRow("/"+data.Owner+"/"+data.RepoName+"/network/dependencies", "Dependencies", "") {
 								<svg class="text-muted-foreground shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
 							}
@@ -256,7 +270,7 @@ templ Repo(data view.RepoData) {
 						<h2 id="releases-heading" class={ "flex items-center justify-between", components.SidebarCardTitleClass }>
 							<span>
 								Releases
-								<span class="font-mono text-muted-foreground ml-0.5 text-xs" aria-label={ components.Count(len(data.Releases), "release", "releases") }>{ strconv.Itoa(len(data.Releases)) }</span>
+								<span class="font-mono text-muted-foreground ml-0.5 text-xs" aria-label={ components.Count(data.ReleaseCount, "release", "releases") }>{ strconv.Itoa(data.ReleaseCount) }</span>
 							</span>
 							<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases") } class="text-xs font-normal text-muted-foreground hover:text-foreground">All</a>
 						</h2>
@@ -272,8 +286,8 @@ templ Repo(data view.RepoData) {
 										<span class="truncate">{ releaseName(draft) }</span>
 									</a>
 								}
-								if len(data.Releases) > 1 {
-									<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases") } class="block px-3 py-2 text-xs text-muted-foreground hover:bg-accent/50 hover:text-foreground">+ { strconv.Itoa(len(data.Releases) - 1) } more releases</a>
+								if data.ReleaseCount > 1 {
+									<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases") } class="block px-3 py-2 text-xs text-muted-foreground hover:bg-accent/50 hover:text-foreground">+ { components.Count(data.ReleaseCount-1, "more release", "more releases") }</a>
 								}
 							</div>
 						} else {
@@ -377,17 +391,17 @@ templ repoActions(data view.RepoData) {
 		>
 			<span class={ components.RepoActionButtonClass }>
 				<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-				Watch
+				<span>Watch</span>
+				<span class={ components.RepoActionCountClass }>…</span>
 			</span>
-			<span class={ components.RepoActionCountClass }>…</span>
 		</div>
 		@fragments.StarButton(view.StarButtonData{Owner: data.Owner, RepoName: data.RepoName, Count: data.StarCount, IsStarred: data.IsStarred, LoggedIn: data.CurrentUser != nil})
 		<div id="fork-button" class={ components.RepoActionClass }>
 			<a href={ templ.SafeURL(forkURL) } class={ components.RepoActionButtonClass }>
 				<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="6" cy="3" r="3"></circle><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="21" r="3"></circle><path d="M6 6v9a6 6 0 006 6v0M9 6h6a3 3 0 003-3"></path></svg>
-				Fork
+				<span>Fork</span>
+				<span class={ components.RepoActionCountClass }>{ strconv.Itoa(data.ForkCount) }</span>
 			</a>
-			<span class={ components.RepoActionCountClass }>{ strconv.Itoa(data.ForkCount) }</span>
 		</div>
 	</div>
 }
@@ -589,7 +603,7 @@ func contributorPeople(contribs []service.ContributorStat) []components.SidebarP
 	people := make([]components.SidebarPersonItem, len(contribs))
 	for i, c := range contribs {
 		people[i] = components.SidebarAccount(contributorDisplayName(c))
-		if people[i].Href != "" {
+		if people[i].Href = ""; c.HasAccount {
 			people[i].Href = "/" + contributorSlug(c)
 		}
 		people[i].Tooltip = contributorDisplayName(c) + ", " + components.Count(c.Commits, "commit", "commits")
@@ -599,6 +613,23 @@ func contributorPeople(contribs []service.ContributorStat) []components.SidebarP
 
 templ mirrorSyncIcon(class string) {
 	<svg class={ class } width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"></path><path d="M3 21v-5h5"></path><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"></path><path d="M21 3v5h-5"></path></svg>
+}
+
+templ importBanner(b view.ImportBanner) {
+	<div role="status" class="flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-md border border-border bg-muted px-4 py-2.5 text-sm">
+		<svg class="shrink-0 text-muted-foreground" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M12 3v12"></path><path d="M7 10l5 5 5-5"></path><path d="M5 21h14"></path></svg>
+		<p class="flex-1 min-w-0">
+			if b.Paused {
+				The import from <span class="font-mono text-[12.5px]">{ b.Host }</span> is paused.
+			} else {
+				Still importing from <span class="font-mono text-[12.5px]">{ b.Host }</span>.
+			}
+			<span class="text-muted-foreground">Some { b.Missing } may be missing.</span>
+		</p>
+		if b.StatusURL != "" {
+			<a href={ templ.SafeURL(b.StatusURL) } class="h-7 px-2.5 inline-flex items-center rounded-md border border-input bg-card text-[12.5px] font-medium hover:bg-accent">View import</a>
+		}
+	</div>
 }
 
 templ mirrorBanner(m view.MirrorBanner) {

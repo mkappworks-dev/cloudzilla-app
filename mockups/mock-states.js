@@ -1,0 +1,36 @@
+(function () {
+  var AUTHOR = ['Author', ['Local account', ''], ['Outside author', 'author=outside'], ['Offered to you', 'author=offered'], ['Claimed by you', 'author=claimed']];
+  var status = function (label, state) { return [label, 'id=1&state=' + state]; };
+  var PAGES = {
+    'repo_import.html': [
+      ['Form', ['Empty', ''], ['GitHub token', 'more=1&source=github'], ['GitLab token', 'more=1&source=gitlab'], ['Other host', 'more=1'], ['Kept in sync', 'sync=1']],
+      ['Status', status('Queued', 'queued'), status('Copying code', 'copying'), status('Running', 'running'), status('Rate limited', 'waiting'), status('Paused: token', 'paused'),
+        status('Paused: private source', 'private'), status('Cancelled', 'cancelled'), status('Done', 'done'), status('Done, some missing', 'report'), status('Failed', 'failed')],
+      ['Code only', ['Plays through', 'id=1'], status('Done, LFS warning', 'warning')]
+    ],
+    'my_repositories.html': [['Imports', ['None', ''], ['Running', 'imports=running'], ['Finished, not opened yet', 'imports=ended'], ['Several', 'imports=mixed']]],
+    'repo.html': [['Import banner', ['None', ''], ['Running', 'import=running'], ['Paused', 'import=paused'], ['Running, as a reader', 'import=reader'], ['Finished', 'import=done']]]
+  };
+  var page = location.pathname.split('/').pop(), here = location.search.replace(/^\?/, '');
+  var bar = document.createElement('div');
+  bar.setAttribute('aria-label', 'Mock state');
+  bar.className = 'flex flex-col gap-3 text-[12px] text-muted-foreground';
+  (PAGES[page] || [AUTHOR]).forEach(function (group) {
+    var row = document.createElement('div');
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', group[0]);
+    row.className = 'flex flex-wrap items-center gap-2';
+    row.innerHTML = '<span class="w-full font-medium text-foreground">' + group[0] + '</span>';
+    group.slice(1).forEach(function (state) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = state[0];
+      b.className = 'h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground';
+      b.setAttribute('aria-pressed', String(state[1] === here));
+      b.addEventListener('click', function () { if (state[1] !== here) location.href = page + (state[1] ? '?' + state[1] : '') + location.hash; });
+      row.appendChild(b);
+    });
+    bar.appendChild(row);
+  });
+  document.currentScript.after(bar);
+})();

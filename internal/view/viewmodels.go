@@ -270,6 +270,7 @@ type AccountReposData struct {
 	TotalPages int
 
 	IncomingTransfers int
+	Imports           []model.Import
 }
 
 type AccountListTab struct {

@@ -14,6 +14,7 @@
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
 <div id="cz-header" data-account-tab="repositories"></div>
+<script src="mock-states.js"></script>
 <script src="shell.js"></script>
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
@@ -24,6 +25,9 @@
         <p class="mt-1 text-[13px] text-muted-foreground">14 repositories you own or collaborate on.</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
+        <div id="imports" hidden class="relative"></div>
+        <script src="import-icon.js"></script>
+        <script src="my-imports.js"></script>
         <a href="repo_transfers.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">
           <svg class="text-warning" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M17 3l4 4-4 4M21 7H7M7 21l-4-4 4-4M3 17h14"></path></svg>
           1 transfer waiting

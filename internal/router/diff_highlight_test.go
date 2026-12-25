@@ -50,7 +50,7 @@ func TestDiffPages_HighlightTheirCode(t *testing.T) {
 			t.Fatalf("%s: GET %s = %d, want 200", name, path, rr.Code)
 		}
 		body := rr.Body.String()
-		if !strings.Contains(body, `class="hl overflow-x-auto"`) || !strings.Contains(body, `<span class="hl-k`) {
+		if !strings.Contains(body, `class="hl overflow-x-auto`) || !strings.Contains(body, `<span class="hl-k`) {
 			t.Errorf("%s: diff lines are not highlighted", name)
 		}
 	}

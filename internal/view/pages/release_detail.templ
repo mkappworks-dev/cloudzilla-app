@@ -27,10 +27,10 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 				</p>
 				@fragments.ReleaseTitleSection(data.Owner, data.RepoName, data.Release.ID, data.Release.Name, data.Release.TagName, releaseStatus(data), data.CanWrite, false, false)
 				<div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
-					if data.AuthorName != "" {
+					if data.Release.AuthorName != "" {
 						<span class="inline-flex items-center gap-1.5">
-							@components.Avatar(data.AuthorName, components.AvatarSizeXS, data.AuthorName)
-							{ data.AuthorName }
+							@components.Avatar(data.Release.AuthorName, components.AvatarSizeXS, data.Release.AuthorName)
+							@components.Author(data.Release.AuthorName, data.Release.ImportedAuthor, "")
 						</span>
 						<span aria-hidden="true" class="text-muted-foreground/50">·</span>
 					}
@@ -181,9 +181,9 @@ templ ReleaseDetail(data view.ReleaseDetailData) {
 								</p>
 							}
 						}
-						if data.AuthorName != "" {
+						if data.Release.AuthorName != "" {
 							@components.SidebarSection("rel-contributors-heading", "Contributors") {
-								@components.SidebarPerson(data.AuthorName)
+								@components.SidebarPerson(data.Release.AuthorName)
 							}
 						}
 					</div>

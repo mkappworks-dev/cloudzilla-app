@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"strings"
 	"time"
 
@@ -34,6 +35,59 @@ func (s *RepoService) TopContributors(ctx context.Context, owner, name, ref stri
 	return all, nil
 }
 
+func (s *RepoService) Contributors(ctx context.Context, owner, name, ref string, since time.Time, lineBudget time.Duration) (out []ContributorWithTimeline, linesComplete bool, err error) {
+	stats, err := s.code.GetContributors(ctx, owner, name, ref)
+	if errors.Is(err, ErrEmptyRepo) {
+		return nil, true, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+	lines, linesComplete, err := s.code.linesByEmail(ctx, owner, name, ref, lineBudget)
+	if err != nil {
+		return nil, false, err
+	}
+	for i, c := range stats {
+		n := lines[strings.ToLower(c.Email)]
+		stats[i].Additions, stats[i].Deletions = n.additions, n.deletions
+	}
+	if stats, err = s.mergeContributorsByUser(ctx, stats); err != nil {
+		return nil, false, err
+	}
+	last := weekStart(time.Now())
+	first := last
+	for _, c := range stats {
+		for week := range c.weeks {
+			if week.Before(first) {
+				first = week
+			}
+		}
+	}
+	if oldest := last.AddDate(0, 0, -7*(contributorMaxWeeks-1)); first.Before(oldest) {
+		first = oldest
+	}
+	if first.Before(since) {
+		first = since
+	}
+	for _, c := range stats {
+		row := ContributorWithTimeline{Username: c.Name, HasAccount: c.HasAccount, Commits: c.Commits, Additions: c.Additions, Deletions: c.Deletions,
+			LinesKnown: linesComplete && lines != nil, FirstWeek: first}
+		inWindow := 0
+		for week := first; !week.After(last); week = week.AddDate(0, 0, 7) {
+			row.Timeline = append(row.Timeline, c.weeks[week])
+			inWindow += c.weeks[week]
+		}
+		if !since.IsZero() {
+			if row.Commits = inWindow; inWindow == 0 {
+				continue
+			}
+		}
+		out = append(out, row)
+	}
+	rankContributors(out)
+	return out, linesComplete, nil
+}
+
 // Git groups contributors by author email, so a user's pushed commits and their
 // noreply-authored web commits arrive as separate entries. Merged entries take the
 // username as Name because the sidebar links each avatar to "/"+Name.
@@ -53,9 +107,13 @@ func (s *RepoService) mergeContributorsByUser(ctx context.Context, stats []Contr
 			merged[i].Commits += c.Commits
 			merged[i].Additions += c.Additions
 			merged[i].Deletions += c.Deletions
+			merged[i].weeks = maps.Clone(merged[i].weeks)
+			for week, n := range c.weeks {
+				merged[i].weeks[week] += n
+			}
 			continue
 		}
-		c.Name = u.Username
+		c.Name, c.HasAccount = u.Username, true
 		indexByUser[u.ID] = len(merged)
 		merged = append(merged, c)
 	}
