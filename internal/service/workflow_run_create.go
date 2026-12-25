@@ -691,6 +691,11 @@ func skippedByFailFast(j model.WorkflowJob) bool {
 	return j.Status == model.CIStatusSkipped && strings.HasPrefix(j.Message, failFastPrefix)
 }
 
+// The called Jobs may all have passed, or never have been made.
+func failedByItself(call model.WorkflowJob) bool {
+	return call.Call != nil && call.Status == model.CIStatusFailure && call.Message != ""
+}
+
 // failedOnly adds, transitively, every Job that needs a failed one, since those were skipped or never ran on the broken
 // result. A calling Job is redone with any of its Jobs, and with all of them when what it needs is redone.
 func rerunSet(current []model.WorkflowJob, failedOnly bool) map[string]bool {
@@ -703,6 +708,10 @@ func rerunSet(current []model.WorkflowJob, failedOnly bool) map[string]bool {
 	}
 	for _, j := range current {
 		if !failedOnly || j.Call == nil && (j.Status == model.CIStatusFailure || j.Status == model.CIStatusCancelled || skippedByFailFast(j)) {
+			add(j)
+		}
+		if failedByItself(j) {
+			whole[j.Name] = true
 			add(j)
 		}
 	}

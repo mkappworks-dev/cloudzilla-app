@@ -116,6 +116,9 @@ func (d *decoder) callOutputRefs(byID map[string]*rawJob) {
 		expr := strings.Join(r.path, ".")
 		if job := byID[r.path[1]]; job == nil {
 			d.errAt(r.at, "%s: there is no job %q", expr, r.path[1])
+		} else if job.call != nil && job.called == nil {
+			// A called file that could not be read has its own error.
+			continue
 		} else if _, ok := job.job.Outputs[r.path[3]]; !ok {
 			d.errAt(r.at, "%s: job %q has no output %q", expr, r.path[1], r.path[3])
 		}
@@ -379,17 +382,6 @@ func (j Job) under(caller *Job) *Job {
 	}
 	j.Needs = needs
 	return &j
-}
-
-// checkOf names a Job's status by its key, which a new display name leaves alone.
-func checkOf(j *Job) string {
-	if len(j.Matrix) == 0 {
-		return j.ID
-	}
-	if i := strings.LastIndex(j.Name, " ("); i >= 0 {
-		return j.ID + j.Name[i:]
-	}
-	return j.Name
 }
 
 func (d *decoder) calledEnvironment() {

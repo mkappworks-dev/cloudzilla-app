@@ -188,6 +188,10 @@ func (s *WorkflowRunService) settleFetch(ctx context.Context, runID int64, attem
 		case res.parseErr != "":
 			return s.failRun(ctx, tx, repo, run, res.parseErr)
 		case len(res.missing) > 0:
+			// Approved after this resolve had decided not to fetch.
+			if !run.AwaitsApproval() {
+				return s.startFetch(ctx, tx, run)
+			}
 			return nil
 		}
 		if run.Attempt > 1 {
@@ -219,22 +223,27 @@ func (s *WorkflowRunService) SweepFetches(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	var errs []error
 	for _, id := range ids {
-		run, err := s.runs.GetRun(ctx, id)
-		if err != nil {
-			return err
-		}
-		repo, err := s.repos.GetByID(ctx, run.RepoID)
-		if err != nil {
-			return err
-		}
-		if err := s.settleFetch(ctx, id, run.Attempt, repo, &resolution{
-			parseErr: run.WorkflowPath + ": the server stopped while it fetched the actions: re-run to try again",
-		}); err != nil {
-			return err
+		if err := s.abandonFetch(ctx, id); err != nil {
+			errs = append(errs, fmt.Errorf("run %d: %w", id, err))
 		}
 	}
-	return nil
+	return errors.Join(errs...)
+}
+
+func (s *WorkflowRunService) abandonFetch(ctx context.Context, id int64) error {
+	run, err := s.runs.GetRun(ctx, id)
+	if err != nil {
+		return err
+	}
+	repo, err := s.repos.GetByID(ctx, run.RepoID)
+	if err != nil {
+		return err
+	}
+	return s.settleFetch(ctx, id, run.Attempt, repo, &resolution{
+		parseErr: run.WorkflowPath + ": the server stopped while it fetched the actions: re-run to try again",
+	})
 }
 
 func (s *WorkflowRunService) checkSources(ctx context.Context, run *model.WorkflowRun, repo *model.Repository, actions []model.JobAction) error {

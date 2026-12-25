@@ -212,8 +212,9 @@ func (d *decoder) expand(jobsNode *yaml.Node, raws []*rawJob) []*Job {
 		return true
 	}
 	jobs := 0
-	add := func(r *rawJob, j Job) {
-		j.Check = checkOf(&j)
+	// The status is named by the key, which a new display name leaves alone.
+	add := func(r *rawJob, j Job, values string) {
+		j.Check = j.ID + values
 		caller := jobPtr(j)
 		out = append(out, caller)
 		if r.call == nil {
@@ -246,7 +247,7 @@ func (d *decoder) expand(jobsNode *yaml.Node, raws []*rawJob) []*Job {
 			if !unique(r, base) {
 				continue
 			}
-			add(r, r.job)
+			add(r, r.job, "")
 			continue
 		}
 		cs, ok := r.matrix.combos(d.lim.MaxJobs*20+1000, d.lim.MaxJobs)
@@ -272,11 +273,12 @@ func (d *decoder) expand(jobsNode *yaml.Node, raws []*rawJob) []*Job {
 					names = append(names, p.v)
 				}
 			}
-			j.Name = base + " (" + strings.Join(names, ", ") + ")"
+			values := " (" + strings.Join(names, ", ") + ")"
+			j.Name = base + values
 			if !unique(r, j.Name) {
 				continue
 			}
-			add(r, j)
+			add(r, j, values)
 		}
 	}
 	if jobs > d.lim.MaxJobs {

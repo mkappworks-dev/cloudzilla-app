@@ -59,7 +59,8 @@ func (t *WorkflowRunTx) SetRunError(ctx context.Context, runID int64, msg string
 }
 
 func (q workflowQ) RunsFetchingSince(ctx context.Context, cutoff time.Time) ([]int64, error) {
-	rows, err := q.q.QueryContext(ctx, `SELECT id FROM workflow_runs WHERE fetching_since < $1 ORDER BY id LIMIT 100`, cutoff)
+	rows, err := q.q.QueryContext(ctx, `SELECT w.id FROM workflow_runs w JOIN repositories r ON r.id = w.repo_id
+		WHERE w.fetching_since < $1 AND r.deleted_at IS NULL ORDER BY w.id LIMIT 100`, cutoff)
 	if err != nil {
 		return nil, fmt.Errorf("runs fetching: %w", err)
 	}

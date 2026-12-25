@@ -200,6 +200,11 @@ func TestRunSources_AnAbandonedFetchFails(t *testing.T) {
 		t.Error("the sweep ended a fetch that has just begun")
 	}
 	o.exec(`UPDATE workflow_runs SET fetching_since = NOW() - INTERVAL '6 minutes' WHERE id = $1`, run.ID)
+	o.exec(`UPDATE repositories SET deleted_at = NOW() WHERE id = $1`, o.repo.ID)
+	if err := o.svcs.WorkflowRun.SweepFetches(testCtx); err != nil {
+		t.Errorf("a deleted repository: %v", err)
+	}
+	o.exec(`UPDATE repositories SET deleted_at = NULL WHERE id = $1`, o.repo.ID)
 	if err := o.svcs.WorkflowRun.SweepFetches(testCtx); err != nil {
 		t.Fatal(err)
 	}

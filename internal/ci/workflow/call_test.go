@@ -238,3 +238,21 @@ func TestCall_Limits(t *testing.T) {
 		t.Errorf("fan-out: %v", errs)
 	}
 }
+
+type pendingResolver struct{}
+
+func (pendingResolver) Resolve(Uses, bool) (*Source, error) { return nil, ErrPending }
+
+func TestCall_AnOutputOfACallThatIsNotLoadedYetIsNoError(t *testing.T) {
+	mid := called("    outputs: {v: {value: \"${{ jobs.a.outputs.v }}\"}}\n", "  a:\n    uses: ./.cloudzilla/workflows/leaf.yml\n")
+	if _, errs := ParseWithUses(calledDir+"mid.yml", []byte(mid), DefaultLimits, pendingResolver{}); slices.ContainsFunc(errs, func(e Error) bool { return !e.Pending }) {
+		t.Errorf("errors: %v", errs)
+	}
+}
+
+func TestCheck_KeepsMatrixValuesWithParentheses(t *testing.T) {
+	w := parseCalls(t, nil, "on: push\njobs:\n  test:\n    name: Tests\n    strategy: {matrix: {os: [\"linux (x64)\", \"mac (x64)\"]}}\n    runs-on: x\n    steps: [{run: x}]\n")
+	if w.Jobs[0].Check != "test (linux (x64))" || w.Jobs[1].Check != "test (mac (x64))" {
+		t.Errorf("checks %q and %q", w.Jobs[0].Check, w.Jobs[1].Check)
+	}
+}

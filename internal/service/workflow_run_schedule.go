@@ -367,7 +367,7 @@ func (s *WorkflowRunService) setJobStatus(ctx context.Context, tx *store.Workflo
 func (s *WorkflowRunService) upsertJobStatus(ctx context.Context, tx *store.WorkflowRunTx, run *model.WorkflowRun, repo *model.Repository, job *model.WorkflowJob) error {
 	// Its called Jobs have a status each, which say nothing when the call fails for a reason of its own. A re-run has to
 	// take that status back.
-	if job.Call != nil && !(job.Status == model.CIStatusFailure && job.Message != "") && !(run.Attempt > 1 && job.Status.Finished()) {
+	if job.Call != nil && !failedByItself(*job) && (run.Attempt == 1 || !job.Status.Finished()) {
 		return nil
 	}
 	creator, err := s.statusCreator(run, repo)

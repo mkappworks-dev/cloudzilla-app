@@ -1,4 +1,4 @@
-CREATE TABLE ci_action_sources (
+CREATE TABLE IF NOT EXISTS ci_action_sources (
     id BIGSERIAL PRIMARY KEY,
     host TEXT NOT NULL,
     path TEXT NOT NULL,
@@ -9,4 +9,4 @@ CREATE TABLE ci_action_sources (
     last_used_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (host, path, sha)
 );
-CREATE INDEX idx_ci_action_sources_last_used ON ci_action_sources (last_used_at);
+CREATE INDEX IF NOT EXISTS idx_ci_action_sources_last_used ON ci_action_sources (last_used_at);

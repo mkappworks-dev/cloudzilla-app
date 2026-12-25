@@ -158,6 +158,19 @@ func TestCall_FailedOnlyRerun(t *testing.T) {
 	}
 }
 
+func TestCall_FailedOnlyRerunRedoesACallThatFailedByItself(t *testing.T) {
+	e := newCIEnv(t, nil)
+	run := e.pushCall(callingWorkflow, calledWorkflow)
+	r := e.runner()
+	e.report(r, e.claim(r, runnerapi.Protocol), "success", map[string]string{"name": "prod"})
+	e.report(r, e.claim(r, runnerapi.Protocol), "success", map[string]string{"image": "img"})
+	e.report(r, e.claim(r, runnerapi.Protocol), "success", nil)
+	e.exec(`UPDATE workflow_jobs SET status = 'failure', message = 'outputs too large' WHERE run_id = $1 AND name = 'call'`, run.ID)
+	e.exec(`UPDATE workflow_runs SET status = 'failure' WHERE id = $1`, run.ID)
+	e.must(e.svcs.WorkflowRun.Rerun(testCtx, e.repo, run.Number, e.owner.id, true))
+	wantJobs(t, e.jobs(run), map[string]model.CIStatus{"first": "success", "call": "running", "call / build": "queued", "call / check": "waiting", "last": "waiting"})
+}
+
 func TestCall_FailedOnlyRerunOfWhatItNeedsRedoesAllItsJobs(t *testing.T) {
 	e := newCIEnv(t, nil)
 	run := e.pushCall(callingWorkflow, calledWorkflow)
@@ -236,10 +249,10 @@ jobs:
 func TestCall_AForkRunPassesNoSecrets(t *testing.T) {
 	e := newCIEnv(t, nil)
 	e.must(e.svcs.CISecret.Save(testCtx, e.repo, e.owner.id, "DEPLOY", "deploy-value"))
-	run := e.pushCall("on: push\njobs:\n  call:\n    uses: ./.cloudzilla/workflows/called.yml\n    secrets: {key: \"${{ secrets.DEPLOY }}\"}\n",
-		"on: {workflow_call: {secrets: {key: {}}}}\njobs:\n  a:\n    runs-on: linux\n    steps: [{run: x}]\n")
+	run := e.pushCall("on: push\njobs:\n  call:\n    uses: ./.cloudzilla/workflows/called.yml\n    secrets: {key: \"${{ secrets.DEPLOY }}\", token: \"${{ secrets.GITHUB_TOKEN }}\"}\n",
+		"on: {workflow_call: {secrets: {key: {}, token: {}}}}\njobs:\n  a:\n    runs-on: linux\n    steps: [{run: x}]\n")
 	e.exec(`UPDATE workflow_runs SET no_secrets = TRUE WHERE id = $1`, run.ID)
-	if spec := e.claim(e.runner(), runnerapi.Protocol); spec == nil || len(spec.Secrets) != 0 {
+	if spec := e.claim(e.runner(), runnerapi.Protocol); spec == nil || !maps.Equal(spec.Secrets, map[string]string{"token": spec.WorkflowToken}) || spec.WorkflowToken == "" {
 		t.Errorf("spec = %+v", spec)
 	}
 }

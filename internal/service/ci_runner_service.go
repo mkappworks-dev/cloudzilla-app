@@ -299,8 +299,8 @@ func (s *CIRunnerService) jobSpec(ctx context.Context, job *model.WorkflowJob, t
 		Env: job.Env, GitHub: s.runs.githubContext(ctx, run, repo), Matrix: job.Matrix, Needs: needs, Inputs: inputs, Token: token,
 		Services: job.Services, NeedsOutputs: short, Outputs: job.Outputs, Caches: job.Caches, EnvironmentURL: job.EnvironmentURLExpr,
 	}
-	if s.secrets != nil && !run.NoSecrets {
-		if spec.Secrets, err = s.jobSecrets(ctx, run.RepoID, job, workflowToken); err != nil {
+	if s.secrets != nil {
+		if spec.Secrets, err = s.jobSecrets(ctx, run, job, workflowToken); err != nil {
 			return nil, err
 		}
 	}
@@ -319,11 +319,21 @@ func (s *CIRunnerService) jobSpec(ctx context.Context, job *model.WorkflowJob, t
 }
 
 // jobSecrets hands a called Job only what its caller passed on, and the secrets of an environment it was let into.
-func (s *CIRunnerService) jobSecrets(ctx context.Context, repoID int64, job *model.WorkflowJob, workflowToken string) (map[string]string, error) {
-	if job.SecretNames == nil {
-		return s.secrets.Values(ctx, repoID, job.EnvironmentID)
+// A Run without secrets gets the Workflow token alone, under the names its caller gave it.
+func (s *CIRunnerService) jobSecrets(ctx context.Context, run *model.WorkflowRun, job *model.WorkflowJob, workflowToken string) (map[string]string, error) {
+	if run.NoSecrets {
+		out := map[string]string{}
+		for name, from := range job.SecretNames {
+			if from == "" || from == workflow.TokenSecret {
+				out[name] = workflowToken
+			}
+		}
+		return out, nil
 	}
-	stored, err := s.secrets.Values(ctx, repoID, nil)
+	if job.SecretNames == nil {
+		return s.secrets.Values(ctx, run.RepoID, job.EnvironmentID)
+	}
+	stored, err := s.secrets.Values(ctx, run.RepoID, nil)
 	if err != nil {
 		return nil, err
 	}
