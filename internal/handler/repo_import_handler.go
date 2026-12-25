@@ -80,7 +80,7 @@ func (h *Handler) StartImport(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusForbidden, err.Error())
 		return
 	case errors.Is(err, service.ErrImportURL), errors.Is(err, service.ErrImportURLUserinfo),
-		errors.Is(err, service.ErrImportCredentials),
+		errors.Is(err, service.ErrImportCredentials), errors.Is(err, service.ErrImportInsecureToken),
 		errors.Is(err, service.ErrRepoNameTaken), errors.Is(err, service.ErrRepoNameReserved),
 		errors.Is(err, service.ErrMirrorsDisabled), errors.Is(err, service.ErrMirrorInterval), errors.Is(err, service.ErrMirrorNoSecretKey):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())

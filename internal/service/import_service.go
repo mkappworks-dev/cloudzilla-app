@@ -85,10 +85,22 @@ type ImportRequest struct {
 	Private        bool
 	Mirror         bool
 	MirrorInterval time.Duration
+	// Needed for a host that is neither github.com nor gitlab.com, when any of the four below is set.
+	Provider string
+	Issues   bool
+	Pulls    bool
+	Wiki     bool
+	Releases bool
+	// The new repository may be public although the source is not.
+	PublicConfirmed bool
 }
 
 // importPause stops a job until a person continues it. The message is shown to them.
-type importPause struct{ msg string }
+type importPause struct {
+	msg string
+	// The source refused the token.
+	token bool
+}
 
 func (e *importPause) Error() string { return "import paused: " + e.msg }
 
@@ -114,6 +126,8 @@ type ImportService struct {
 	maxPackBytes int64
 	cfg          config.ImportConfig
 	slots        chan struct{}
+	now          func() time.Time
+	sleep        func(context.Context, time.Duration) error
 	mirrors      *MirrorService
 	scans        secretScanQueue
 	stopCtx      context.Context
@@ -133,6 +147,8 @@ func NewImportService(repo *RepoService, imports *store.ImportStore, git config.
 		maxPackBytes: git.MaxPackBytes,
 		cfg:          cfg,
 		slots:        make(chan struct{}, importConcurrency),
+		now:          time.Now,
+		sleep:        sleepFor,
 		stopCtx:      stopCtx,
 		stop:         stop,
 		runs:         map[string]*importRun{},
@@ -160,12 +176,19 @@ func (s *ImportService) Start(ctx context.Context, actorID int64, actorUsername 
 	if err != nil {
 		return ImportJob{}, err
 	}
-	if (req.AuthUsername == "") != (req.AuthToken == "") {
-		return ImportJob{}, ErrImportCredentials
-	}
 	job := model.Import{
 		UserID: actorID, SourceURL: src, AuthUsername: req.AuthUsername, HasToken: req.AuthToken != "",
 		Name: req.Name, Description: req.Description, Private: req.Private, Mirror: req.Mirror, MirrorInterval: req.MirrorInterval,
+		Issues: req.Issues, Pulls: req.Pulls, Wiki: req.Wiki, Releases: req.Releases, PublicConfirmed: req.PublicConfirmed,
+	}
+	if err := s.checkMetadataRequest(&job, req); err != nil {
+		return ImportJob{}, err
+	}
+	if (job.AuthUsername == "") != (req.AuthToken == "") {
+		return ImportJob{}, ErrImportCredentials
+	}
+	if err := s.refuseInsecureToken(src, req.AuthToken); err != nil {
+		return ImportJob{}, err
 	}
 	token := newImportToken(req.AuthToken)
 	// Refused now rather than after the clone.
@@ -423,8 +446,9 @@ func (s *ImportService) settle(job model.Import, holder string, status model.Imp
 	}
 }
 
-func (s *ImportService) guard() *importGuard {
+func (s *ImportService) guard(tokenOrigin *url.URL) *importGuard {
 	return &importGuard{
+		tokenOrigins:  []*url.URL{tokenOrigin},
 		allowLocal:    s.cfg.AllowLocalNetworks,
 		maxPackBytes:  s.maxPackBytes,
 		maxRefsBytes:  importMaxRefsBytes,
@@ -440,8 +464,8 @@ func (s *ImportService) attempt(run *importRun) (err error) {
 			slog.Error("repo import panicked", "job_id", run.job.ID, "owner", run.job.Owner, "name", run.job.Name,
 				"source_host", importHost(run.job.SourceURL), "panic", p, "stack", string(debug.Stack()))
 			err = importFailedMessage
-			if run.job.Stage == model.ImportStagePublished {
-				err = &importPause{string(importFailedMessage)}
+			if run.job.Stage != model.ImportStageClone && run.job.Stage != model.ImportStagePublish {
+				err = &importPause{msg: string(importFailedMessage)}
 			}
 		}
 	}()
@@ -450,12 +474,31 @@ func (s *ImportService) attempt(run *importRun) (err error) {
 			return err
 		}
 	}
-	guard := s.guard()
+	if run.job.Stage == model.ImportStageClone || run.job.Stage == model.ImportStagePublished {
+		if err := s.importCode(run); err != nil {
+			return err
+		}
+	}
+	if !run.job.HasMetadata() {
+		return nil
+	}
+	return s.importRecords(run)
+}
+
+func (s *ImportService) importCode(run *importRun) error {
+	origin, err := sourceOrigin(run.job.SourceURL)
+	if err != nil {
+		return err
+	}
+	guard := s.guard(origin)
 	ctx, cancel := s.jobContext(withImportGuard(run.ctx, guard))
 	defer cancel()
 	dir := filepath.Join(s.root, importTmpDirName, run.job.ID)
 	defer func() { _ = os.RemoveAll(dir) }()
 	if run.job.Stage == model.ImportStageClone {
+		if err := s.checkSource(ctx, run); err != nil {
+			return err
+		}
 		// Left by a worker that lost the job.
 		if err := os.RemoveAll(dir); err != nil {
 			return importFailure(s.failureMessage(ctx, run.job, guard, err))
@@ -467,13 +510,18 @@ func (s *ImportService) attempt(run *importRun) (err error) {
 			return importFailure(s.failureMessage(ctx, run.job, guard, err))
 		}
 	}
-	err = s.afterPublish(ctx, run)
+	return s.pauseOnError(run, s.afterPublish(ctx, run))
+}
+
+// pauseOnError keeps what arrived: from here on the repository is in use, so nothing ends as failed.
+func (s *ImportService) pauseOnError(run *importRun, err error) error {
 	var pause *importPause
 	if err == nil || run.ctx.Err() != nil || errors.Is(err, store.ErrImportLeaseLost) || errors.As(err, &pause) {
 		return err
 	}
-	slog.Error("repo import stopped after the clone", "job_id", run.job.ID, "source_host", importHost(run.job.SourceURL), "error", err)
-	return &importPause{"The import stopped unexpectedly."}
+	slog.Error("repo import stopped after the clone", "job_id", run.job.ID, "stage", run.job.Stage,
+		"source_host", importHost(run.job.SourceURL), "error", err)
+	return &importPause{msg: "The import stopped unexpectedly."}
 }
 
 // settlePublish finishes what a crash cut between the repository's row and the job's next stage. The clone is moved into

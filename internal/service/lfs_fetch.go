@@ -223,6 +223,9 @@ func (f *lfsFetcher) checkRedirect(req *http.Request, via []*http.Request) error
 	if req.URL.Scheme != via[0].URL.Scheme || req.URL.Host != via[0].URL.Host {
 		req.Header.Del("Authorization")
 	}
+	if req.URL.Scheme != "https" && via[len(via)-1].URL.Scheme == "https" {
+		return errImportDowngrade
+	}
 	return nil
 }
 
