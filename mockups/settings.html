@@ -25,6 +25,16 @@
   <button type="button" data-json-state="repo-stale" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Import settings: changed since</button>
   <button type="button" data-json-state="repo-same" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Import settings: nothing to change</button>
   <button type="button" data-json-state="repo-error" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Import settings: bad file</button>
+  <span class="font-mono text-xs uppercase tracking-wider">Secret scanning</span>
+  <a href="?state=default#secret-scanning" data-mock-state="default" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Default</a>
+  <a href="?state=rechecking#secret-scanning" data-mock-state="rechecking" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Re-checking</a>
+  <a href="?state=rechecked#secret-scanning" data-mock-state="rechecked" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Re-checked</a>
+  <a href="?state=protection-off#secret-scanning" data-mock-state="protection-off" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Push protection off</a>
+  <a href="?state=no-custom#secret-scanning" data-mock-state="no-custom" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No custom rules</a>
+  <a href="?state=alert-required#secret-scanning" data-mock-state="alert-required" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Alert only required</a>
+  <a href="?state=dialog#secret-scanning" data-mock-state="dialog" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Add rule</a>
+  <a href="?state=tried#secret-scanning" data-mock-state="tried" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Edit rule, tried</a>
+  <a href="?state=bad-pattern#secret-scanning" data-mock-state="bad-pattern" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Bad pattern</a>
 </div>
 <script src="shell.js"></script>
 
@@ -64,6 +74,7 @@
             <a href="#branches" data-label="Branch protection" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Branch protection</a>
             <a href="#webhooks" data-label="Webhooks" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Webhooks</a>
             <a href="#push-mirrors" data-label="Push mirrors" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Push mirrors</a>
+            <a href="#secret-scanning" data-label="Secret scanning" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Secret scanning</a>
             <a href="#runners" data-label="Runners" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Runners</a>
             <a href="#template" data-label="Template" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Template</a>
             <p class="mt-2 mb-0.5 px-2.5 pt-2 border-t border-border font-mono text-xs uppercase tracking-wider text-destructive">Danger zone</p>
@@ -84,6 +95,7 @@
         <a href="#branches" data-label="Branch protection" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Branch protection</a>
         <a href="#webhooks" data-label="Webhooks" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Webhooks</a>
         <a href="#push-mirrors" data-label="Push mirrors" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Push mirrors</a>
+        <a href="#secret-scanning" data-label="Secret scanning" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Secret scanning</a>
         <a href="#runners" data-label="Runners" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Runners</a>
         <a href="#template" data-label="Template" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Template</a>
         <p class="-mx-1.5 mt-1 border-t border-border px-4 pt-2 pb-1 text-[12px] font-medium text-destructive">Danger zone</p>
@@ -618,6 +630,162 @@
         </div>
     </div>
   </div>
+</div>
+<div id="secret-scanning" class="scroll-mt-16 lg:scroll-mt-6 flex flex-col gap-8">
+      <div data-when="rechecking" hidden role="status" class="rounded-md border border-primary/30 bg-primary/5 p-4 text-[13px]">
+        <p class="font-semibold text-foreground">Checking open alerts against the new rules…</p><p class="text-muted-foreground mt-1">Alerts that no longer match are closed. You can leave this page.</p>
+      </div>
+      <div data-when="rechecked" hidden role="status" class="rounded-md border border-primary/30 bg-primary/5 p-4 text-[13px]">
+        <p class="font-semibold text-foreground">The rule change closed 9 alerts</p><p class="text-muted-foreground mt-1">They no longer match any rule. <a href="security_secrets.html?state=closed" class="text-foreground underline underline-offset-2">See closed alerts</a></p>
+      </div>
+      <div data-when="protection-off" hidden role="status" class="rounded-md border border-warning/40 bg-warning/10 p-4 text-[13px]">
+        <p class="font-semibold text-warning">Push protection is off on this instance</p><p class="text-muted-foreground mt-1">Rules set to Block only open alerts. An administrator can turn it on with <code class="font-mono text-foreground">secret_scanning.push_protection</code>.</p>
+      </div>
+      <section id="scan-rules" class="rounded-lg border border-border bg-card text-card-foreground">
+        <div class="p-5 border-b border-border">
+          <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
+            <div class="min-w-0 flex flex-col gap-1.5">
+              <h2 class="text-[13px] font-semibold leading-none tracking-tight">Secret scanning rules</h2><p class="text-[12px] text-muted-foreground"><span class="text-foreground">Block</span> refuses the push. <span class="text-foreground">Alert only</span> lets it through and opens an alert. Found secrets are on the <a href="security_secrets.html" class="underline underline-offset-2 hover:text-foreground">Security tab</a>.</p>
+            </div>
+          </div>
+        </div>
+          <form data-settings-form="Rules saved" onsubmit="return false">
+          <ul class="divide-y divide-border">
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">Private key</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">Required by the instance admin</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground">RSA, EC, OpenSSH, PGP and PKCS#8 keys, with their key material. <span aria-hidden="true">·</span> <a href="security_secrets.html" class="whitespace-nowrap hover:text-foreground hover:underline">2 open alerts</a></p>
+              </div>
+              <span class="shrink-0 text-[13px] text-muted-foreground sm:w-40 sm:pl-3">Block</span>
+            </li>
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">AWS access key ID</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground"><span class="font-mono">AKIA</span> and <span class="font-mono">ASIA</span> IDs, except the ones in the AWS documentation. <span aria-hidden="true">·</span> <a href="security_secrets.html" class="whitespace-nowrap hover:text-foreground hover:underline">1 open alert</a></p>
+              </div>
+              <div class="relative w-40 shrink-0"><select data-select-menu name="mode_aws_access_key_id" aria-label="Mode for AWS access key ID" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px]"><option value="" selected>Default: Block</option><option value="block">Block</option><option value="alert">Alert only</option><option value="off">Off</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+            </li>
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">GitHub token</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground"><span class="font-mono">ghp_</span>, <span class="font-mono">gho_</span>, <span class="font-mono">ghs_</span> and <span class="font-mono">github_pat_</span>.</p>
+              </div>
+              <div class="relative w-40 shrink-0"><select data-select-menu name="mode_github_token" aria-label="Mode for GitHub token" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px]"><option value="" selected>Default: Block</option><option value="block">Block</option><option value="alert">Alert only</option><option value="off">Off</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+            </li>
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">GitLab token</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground"><span class="font-mono">glpat-</span>.</p>
+              </div>
+              <div class="relative w-40 shrink-0"><select data-select-menu name="mode_gitlab_token" aria-label="Mode for GitLab token" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px]"><option value="" selected>Default: Block</option><option value="block">Block</option><option value="alert">Alert only</option><option value="off">Off</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+            </li>
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">Slack token</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground"><span class="font-mono">xoxb-</span> and <span class="font-mono">xoxp-</span>.</p>
+              </div>
+              <div class="relative w-40 shrink-0"><select data-select-menu name="mode_slack_token" aria-label="Mode for Slack token" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px]"><option value="" selected>Default: Block</option><option value="block">Block</option><option value="alert">Alert only</option><option value="off">Off</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+            </li>
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">Stripe live key</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground"><span class="font-mono">sk_live_</span> and <span class="font-mono">rk_live_</span>.</p>
+              </div>
+              <div class="relative w-40 shrink-0"><select data-select-menu name="mode_stripe_key" aria-label="Mode for Stripe live key" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px]"><option value="" selected>Default: Block</option><option value="block">Block</option><option value="alert">Alert only</option><option value="off">Off</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+            </li>
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">Google API key</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground"><span class="font-mono">AIza</span>.</p>
+              </div>
+              <div class="relative w-40 shrink-0"><select data-select-menu name="mode_google_api_key" aria-label="Mode for Google API key" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px]"><option value="" selected>Default: Block</option><option value="block">Block</option><option value="alert">Alert only</option><option value="off">Off</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+            </li>
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">JWT signing secret</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground">A literal of 16 or more characters assigned to a name like <span class="font-mono">JWT_SECRET</span>. <span aria-hidden="true">·</span> <a href="security_secrets.html" class="whitespace-nowrap hover:text-foreground hover:underline">11 open alerts</a></p>
+              </div>
+              <div class="relative w-40 shrink-0"><select data-select-menu name="mode_jwt_secret" aria-label="Mode for JWT signing secret" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px]"><option value="">Default: Block</option><option value="block">Block</option><option value="alert" selected>Alert only</option><option value="off">Off</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+            </li>
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">Generic API key</span><span data-when="alert-required" hidden class="inline-flex [&[hidden]]:hidden items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">Required by the instance admin</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground">A random-looking value assigned to a name like <span class="font-mono">api_key</span> or <span class="font-mono">token</span>. Expect false positives. <span aria-hidden="true">·</span> <a href="security_secrets.html" class="whitespace-nowrap hover:text-foreground hover:underline">4 open alerts</a></p>
+              </div>
+              <div class="relative w-40 shrink-0"><select data-select-menu name="mode_generic_api_key" aria-label="Mode for Generic API key" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px]"><option value="" selected>Default: Alert only</option><option value="block">Block</option><option value="alert">Alert only</option><option value="off">Off</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+            </li>
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">Acme employee token</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">Instance rule</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground">Tokens of the Acme staff portal.</p>
+              </div>
+              <div class="relative w-40 shrink-0"><select data-select-menu name="mode_instance_1" aria-label="Mode for Acme employee token" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px]"><option value="" selected>Default: Block</option><option value="block">Block</option><option value="alert">Alert only</option><option value="off">Off</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+            </li>
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">Cloudzilla access token</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground">A live token of this instance. It is deleted as soon as it is found, on every path, so this rule can't be changed.</p>
+              </div>
+              <span class="shrink-0 text-[13px] text-muted-foreground sm:w-40 sm:pl-3">Always on</span>
+            </li>
+            </ul>
+            <div class="flex justify-end px-5 py-4 border-t border-border">
+              <button type="submit" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save rules</button>
+            </div>
+          </form>
+      </section>
+      <section id="scan-custom-rules" class="rounded-lg border border-border bg-card text-card-foreground">
+        <div class="p-5 border-b border-border">
+          <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
+            <div class="min-w-0 flex flex-col gap-1.5">
+              <h2 class="text-[13px] font-semibold leading-none tracking-tight">Custom rules</h2><p class="text-[12px] text-muted-foreground">Patterns for secrets of your own. Up to 20.</p>
+            </div>
+            <button type="button" data-rule-open="add" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent h-8 px-3 text-[13px] shrink-0">Add rule</button>
+          </div>
+        </div>
+          <ul data-when="default rechecking rechecked protection-off dialog tried bad-pattern alert-required" class="divide-y divide-border">
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">Acme live key</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">Block</span></div>
+                <code class="mt-1 block font-mono text-xs text-foreground/80 break-all">acme_live_[a-z0-9]{24}</code>
+                <p class="mt-1 text-xs text-muted-foreground">Keys of the Acme billing API <span aria-hidden="true">·</span> <a href="security_secrets.html" class="hover:text-foreground hover:underline">2 open alerts</a></p>
+              </div>
+              <div class="flex shrink-0 gap-2"><button type="button" data-rule-open="edit" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent h-8 px-3 text-[13px] shrink-0">Edit</button><button type="button" data-rule-delete aria-label="Delete Acme live key" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px] shrink-0">Delete</button></div>
+            </li>
+          </ul>
+          <p data-when="no-custom" hidden class="p-5 text-[13px] text-muted-foreground">No custom rules yet.</p>
+      </section>
+      <section id="scan-paths" class="rounded-lg border border-border bg-card text-card-foreground">
+        <div class="p-5 border-b border-border">
+          <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
+            <div class="min-w-0 flex flex-col gap-1.5">
+              <h2 class="text-[13px] font-semibold leading-none tracking-tight">Paths</h2><p class="text-[12px] text-muted-foreground">Treat some files more leniently.</p>
+            </div>
+          </div>
+        </div>
+          <form data-settings-form="Paths saved" onsubmit="return false">
+            <div class="flex flex-col gap-3 p-5 border-b border-border">
+              <label class="flex items-start justify-between gap-4 cursor-pointer"><span class="min-w-0"><span class="block text-sm font-medium text-foreground">Include the instance's paths</span> <span class="block text-xs text-muted-foreground mt-0.5">Alert only in test files: <span class="font-mono break-words">**/*_test.go, **/*.test.*, **/*.spec.*, **/test/**, **/tests/**, **/__tests__/**, **/testdata/**, **/fixtures/**</span></span></span> <span class="mt-0.5"><span class="relative inline-flex h-5 w-9 shrink-0 items-center"><input type="checkbox" role="switch" name="use_instance_paths" checked class="peer sr-only"><span aria-hidden="true" class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success peer-focus-visible:outline-solid peer-focus-visible:outline-2 peer-focus-visible:outline-ring peer-focus-visible:outline-offset-2 peer-disabled:opacity-50 peer-disabled:cursor-not-allowed"></span><span aria-hidden="true" class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4 peer-disabled:opacity-50"></span></span></span></label>
+            </div>
+            <div class="grid gap-4 p-5 sm:grid-cols-2">
+              <div class="flex flex-col gap-1.5">
+                <label for="paths-alert" class="block text-xs font-medium">Alert only</label>
+                <textarea id="paths-alert" name="alert" rows="4" spellcheck="false" aria-describedby="paths-alert-help" class="flex w-full rounded-md border border-input bg-field px-3 py-2 text-xs font-mono shadow-xs placeholder:text-muted-foreground">examples/**</textarea>
+                <p id="paths-alert-help" class="text-[12px] text-muted-foreground">Secrets here open an alert and never block a push.</p>
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="paths-off" class="block text-xs font-medium">Not scanned</label>
+                <textarea id="paths-off" name="off" rows="4" spellcheck="false" placeholder="**/*.min.js" aria-describedby="paths-off-help" class="flex w-full rounded-md border border-input bg-field px-3 py-2 text-xs font-mono shadow-xs placeholder:text-muted-foreground">**/*.min.js
+vendor/**</textarea>
+                <p id="paths-off-help" class="text-[12px] text-muted-foreground">Nothing here is reported, real keys included.</p>
+              </div>
+              <p class="sm:col-span-2 text-[12px] text-muted-foreground">One pattern per line, matched against the whole path, as in a workflow's <span class="font-mono">paths</span>. Required rules and Cloudzilla tokens ignore these lists.</p>
+            </div>
+            <div class="flex justify-end px-5 py-4 border-t border-border">
+              <button type="submit" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save paths</button>
+            </div>
+          </form>
+      </section>
 </div>
 <div id="runners" class="scroll-mt-16 lg:scroll-mt-6"></div>
 <div id="runners-card">
@@ -1200,6 +1368,64 @@
   });
 })();
 </script>
+<dialog id="rule-dialog" aria-labelledby="rule-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[620px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto m-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
+  <div class="sticky top-0 z-10 bg-popover p-5 border-b border-border">
+    <h2 id="rule-dialog-title" class="text-base font-semibold leading-tight">Add custom rule</h2>
+  </div>
+  <div class="p-5 text-sm">
+    <form id="rule-form" class="flex flex-col gap-4" onsubmit="return false">
+      <div class="flex flex-col gap-1.5">
+        <label for="rule-name" class="block text-xs font-medium">Name</label>
+        <input id="rule-name" name="name" required maxlength="50" autocomplete="off" aria-describedby="rule-name-help" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground aria-invalid:border-destructive">
+        <p id="rule-name-help" class="text-[12px] text-muted-foreground">Shown to whoever's push it refuses. Letters, digits, spaces, <span class="font-mono">-</span> and <span class="font-mono">_</span>.</p>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="rule-description" class="block text-xs font-medium">Description <span class="font-normal text-muted-foreground">(optional)</span></label>
+        <input id="rule-description" name="description" maxlength="200" autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground aria-invalid:border-destructive">
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="rule-pattern" class="block text-xs font-medium">Pattern</label>
+        <div class="flex flex-col gap-2 sm:flex-row">
+          <input id="rule-pattern" name="pattern" required maxlength="500" spellcheck="false" autocomplete="off" aria-describedby="rule-pattern-help" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground aria-invalid:border-destructive font-mono text-[13px]">
+          <button type="button" id="rule-try" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent h-9 px-4 text-sm shrink-0">Try it</button>
+        </div>
+        <p id="rule-pattern-help" class="text-[12px] text-muted-foreground">A <a href="#" class="underline underline-offset-2 hover:text-foreground">Go regular expression</a>, matched one line at a time. With a group, <span class="font-mono">key=(\w+)</span>, only the group is the secret.</p>
+        <p id="rule-pattern-error" hidden role="alert" class="text-[12px] text-destructive">Missing closing bracket: <span class="font-mono">acme_live_[a-z0-9</span></p>
+      </div>
+      <div id="rule-results" hidden role="status" class="rounded-md border border-border overflow-hidden">
+        <p class="px-3 py-2 border-b border-border bg-muted/50 text-[12px]"><span class="font-medium text-foreground">3 matches in 2 files</span> <span class="text-muted-foreground">on this repository's default branch. Nothing was saved.</span></p>
+        <ul class="divide-y divide-border text-[12px]">
+          <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2"><span class="font-mono break-all">config/billing.env:4</span><code class="font-mono text-muted-foreground">acme…x81q</code></li>
+          <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2"><span class="font-mono break-all">config/billing.env:9</span><code class="font-mono text-muted-foreground">acme…20zd</code></li>
+          <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-3 py-2"><span class="font-mono break-all">docs/billing.md:31</span><code class="font-mono text-muted-foreground">acme…0000</code></li>
+        </ul>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <span class="block text-xs font-medium">When it matches</span>
+        <div class="flex flex-col gap-2" role="radiogroup" aria-label="When it matches">
+          <label class="flex items-start gap-2.5 cursor-pointer"><input type="radio" name="mode" value="alert" checked class="mt-0.5 accent-foreground"><span><span class="block text-[13px] font-medium">Alert only</span><span class="block text-[12px] text-muted-foreground">The push goes through and an alert is opened.</span></span></label>
+          <label class="flex items-start gap-2.5 cursor-pointer has-disabled:cursor-not-allowed has-disabled:text-muted-foreground"><input type="radio" name="mode" value="block" disabled class="mt-0.5 accent-foreground"><span><span class="block text-[13px] font-medium">Block the push</span><span id="rule-block-help" class="block text-[12px] text-muted-foreground">Try this pattern first to turn this on.</span></span></label>
+        </div>
+      </div>
+    </form>
+  </div>
+  <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
+    <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent h-9 px-4 text-sm shrink-0">Cancel</button>
+    <button type="submit" form="rule-form" id="rule-save" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add rule</button>
+  </div>
+</dialog>
+
+<dialog id="rule-delete-dialog" aria-labelledby="rule-delete-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
+  <div class="p-5">
+    <h2 id="rule-delete-title" class="text-base font-semibold tracking-tight mb-1">Delete Acme live key?</h2>
+    <p class="text-[13px] text-muted-foreground leading-relaxed mb-5">Pushes are no longer checked for it, and its open alerts are closed.</p>
+    <div class="flex justify-end gap-2">
+      <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent h-9 px-4 text-sm shrink-0">Cancel</button>
+      <button type="button" id="rule-delete-go" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">Delete rule</button>
+    </div>
+  </div>
+</dialog>
+
 <dialog id="cz-confirm-dialog" aria-labelledby="cz-confirm-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
   <div class="p-5">
     <h2 id="cz-confirm-title" class="text-base font-semibold tracking-tight mb-1"></h2>
@@ -1448,6 +1674,55 @@ document.addEventListener('input', function (e) {
   document.getElementById(t.id + '-mismatch').hidden = !off;
   if (off) t.setAttribute('aria-invalid', 'true'); else t.removeAttribute('aria-invalid');
 });
+</script>
+<script id="scan-mock">
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var state = new URLSearchParams(location.search).get('state') || 'default';
+  var form = $('rule-form');
+  document.querySelectorAll('[data-mock-state]').forEach(function (a) { a.setAttribute('aria-pressed', String(a.dataset.mockState === state)); });
+  document.querySelectorAll('[data-when]').forEach(function (el) { el.hidden = el.dataset.when.split(' ').indexOf(state) < 0; });
+
+  if (state === 'alert-required') document.querySelector('[name=mode_generic_api_key] option[value=off]').remove();
+
+  function tried(on) {
+    $('rule-results').hidden = !on;
+    form.mode[1].disabled = !on;
+    if (!on) form.mode[0].checked = true;
+    $('rule-block-help').textContent = on ? 'The push is refused with a link to the alert.' : 'Try this pattern first to turn this on.';
+  }
+  function open(edit) {
+    $('rule-dialog-title').textContent = edit ? 'Edit Acme live key' : 'Add custom rule';
+    $('rule-save').textContent = edit ? 'Save rule' : 'Add rule';
+    form.name.value = edit ? 'Acme live key' : '';
+    form.description.value = edit ? 'Keys of the Acme billing API' : '';
+    form.pattern.value = edit ? 'acme_live_[a-z0-9]{24}' : '';
+    $('rule-pattern-error').hidden = true;
+    form.pattern.removeAttribute('aria-invalid');
+    tried(edit);
+    if (edit) form.mode[1].checked = true;
+    $('rule-dialog').showModal();
+  }
+  form.pattern.addEventListener('input', function () { tried(false); });
+  $('rule-try').addEventListener('click', function () { if (form.pattern.value) tried(true); else form.pattern.focus(); });
+  form.addEventListener('submit', function () { $('rule-dialog').close(); window.czToast('Rule saved'); });
+  document.querySelectorAll('[data-settings-form]').forEach(function (f) { f.addEventListener('submit', function () { window.czToast(f.dataset.settingsForm); }); });
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-rule-open]');
+    if (t) open(t.dataset.ruleOpen === 'edit');
+    else if (e.target.closest('[data-rule-delete]')) $('rule-delete-dialog').showModal();
+    else if (e.target.closest('#rule-delete-go')) { $('rule-delete-dialog').close(); window.czToast('Rule deleted'); }
+  });
+  if (state === 'dialog') open(false);
+  if (state === 'tried') open(true);
+  if (state === 'bad-pattern') {
+    open(false);
+    form.name.value = 'Acme live key';
+    form.pattern.value = 'acme_live_[a-z0-9';
+    form.pattern.setAttribute('aria-invalid', 'true');
+    $('rule-pattern-error').hidden = false;
+  }
+})();
 </script>
 </body>
 </html>

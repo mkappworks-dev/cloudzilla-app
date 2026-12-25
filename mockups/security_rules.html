@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>mkappworks/cloudzilla — Scanning rules — Cloudzilla</title>
+<link rel="stylesheet" href="/assets/tailwind.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body class="min-h-screen flex flex-col antialiased font-sans">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+<div id="cz-header" data-repo-tab="security"></div>
+
+<main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
+  <div class="flex flex-col gap-6">
+    <div class="flex flex-wrap items-center gap-2 rounded-md border border-dashed border-border px-3 py-2 text-[12px] text-muted-foreground" aria-label="Mock state">
+      <span class="font-mono text-xs uppercase tracking-wider">Mock state</span>
+      <a href="?state=default" data-mock-state="default" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Default</a>
+      <a href="?state=protection-off" data-mock-state="protection-off" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Push protection off</a>
+    </div>
+    <section aria-labelledby="page-title" class="min-w-0">
+      <nav aria-label="Breadcrumb" class="font-mono text-xs uppercase tracking-wider text-muted-foreground mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <a href="repo.html" class="hover:text-foreground">cloudzilla</a> <span class="opacity-40" aria-hidden="true">/</span> <a href="security_secrets.html" class="hover:text-foreground">Security</a> <span class="opacity-40" aria-hidden="true">/</span> <span class="text-foreground" aria-current="page">Scanning rules</span>
+      </nav>
+      <h1 id="page-title" class="text-2xl font-semibold tracking-tight break-words">Scanning rules</h1><p class="mt-1 text-[13px] text-muted-foreground">What pushes to this repository are checked for. Only its admins can change these.</p>
+    </section>
+    <div class="flex flex-col gap-8">
+      <div data-when="protection-off" hidden role="status" class="rounded-md border border-warning/40 bg-warning/10 p-4 text-[13px]">
+        <p class="font-semibold text-warning">Push protection is off on this instance</p><p class="text-muted-foreground mt-1">Rules set to Block only open alerts. An administrator can turn it on with <code class="font-mono text-foreground">secret_scanning.push_protection</code>.</p>
+      </div>
+      <section id="scan-rules" class="rounded-lg border border-border bg-card text-card-foreground">
+        <div class="p-5 border-b border-border">
+          <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
+            <div class="min-w-0 flex flex-col gap-1.5">
+              <h2 class="text-[13px] font-semibold leading-none tracking-tight">Rules</h2><p class="text-[12px] text-muted-foreground"><span class="text-foreground">Block</span> refuses the push. <span class="text-foreground">Alert only</span> lets it through and opens an alert.</p>
+            </div>
+          </div>
+        </div>
+          <ul class="divide-y divide-border">
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">Private key</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">Required by the instance admin</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground">RSA, EC, OpenSSH, PGP and PKCS#8 keys, with their key material. <span aria-hidden="true">·</span> <a href="security_secrets.html" class="whitespace-nowrap hover:text-foreground hover:underline">2 open alerts</a></p>
+              </div>
+              <span class="shrink-0 text-[13px] text-muted-foreground sm:w-40 sm:pl-3">Block</span>
+            </li>
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">AWS access key ID</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground"><span class="font-mono">AKIA</span> and <span class="font-mono">ASIA</span> IDs, except the ones in the AWS documentation. <span aria-hidden="true">·</span> <a href="security_secrets.html" class="whitespace-nowrap hover:text-foreground hover:underline">1 open alert</a></p>
+              </div>
+              <span class="shrink-0 text-[13px] text-muted-foreground sm:w-40 sm:pl-3">Block</span>
+            </li>
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">GitHub token</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground"><span class="font-mono">ghp_</span>, <span class="font-mono">gho_</span>, <span class="font-mono">ghs_</span> and <span class="font-mono">github_pat_</span>.</p>
+              </div>
+              <span class="shrink-0 text-[13px] text-muted-foreground sm:w-40 sm:pl-3">Block</span>
+            </li>
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">GitLab token</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground"><span class="font-mono">glpat-</span>.</p>
+              </div>
+              <span class="shrink-0 text-[13px] text-muted-foreground sm:w-40 sm:pl-3">Block</span>
+            </li>
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">Slack token</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground"><span class="font-mono">xoxb-</span> and <span class="font-mono">xoxp-</span>.</p>
+              </div>
+              <span class="shrink-0 text-[13px] text-muted-foreground sm:w-40 sm:pl-3">Block</span>
+            </li>
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">Stripe live key</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground"><span class="font-mono">sk_live_</span> and <span class="font-mono">rk_live_</span>.</p>
+              </div>
+              <span class="shrink-0 text-[13px] text-muted-foreground sm:w-40 sm:pl-3">Block</span>
+            </li>
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">Google API key</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground"><span class="font-mono">AIza</span>.</p>
+              </div>
+              <span class="shrink-0 text-[13px] text-muted-foreground sm:w-40 sm:pl-3">Block</span>
+            </li>
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">JWT signing secret</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground">A literal of 16 or more characters assigned to a name like <span class="font-mono">JWT_SECRET</span>. <span aria-hidden="true">·</span> <a href="security_secrets.html" class="whitespace-nowrap hover:text-foreground hover:underline">11 open alerts</a></p>
+              </div>
+              <span class="shrink-0 text-[13px] text-muted-foreground sm:w-40 sm:pl-3">Alert only</span>
+            </li>
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">Generic API key</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground">A random-looking value assigned to a name like <span class="font-mono">api_key</span> or <span class="font-mono">token</span>. Expect false positives. <span aria-hidden="true">·</span> <a href="security_secrets.html" class="whitespace-nowrap hover:text-foreground hover:underline">4 open alerts</a></p>
+              </div>
+              <span class="shrink-0 text-[13px] text-muted-foreground sm:w-40 sm:pl-3">Alert only</span>
+            </li>
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">Acme employee token</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">Instance rule</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground">Tokens of the Acme staff portal.</p>
+              </div>
+              <span class="shrink-0 text-[13px] text-muted-foreground sm:w-40 sm:pl-3">Block</span>
+            </li>
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">Acme live key</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">Custom rule</span></div>
+                <code class="mt-1 block font-mono text-xs text-foreground/80 break-all">acme_live_[a-z0-9]{24}</code>
+                <p class="mt-1 text-xs text-muted-foreground">Keys of the Acme billing API <span aria-hidden="true">·</span> <a href="security_secrets.html" class="hover:text-foreground hover:underline">2 open alerts</a></p>
+              </div>
+              <span class="shrink-0 text-[13px] text-muted-foreground sm:w-40 sm:pl-3">Block</span>
+            </li>
+            <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2"><span class="text-sm font-medium text-foreground">Cloudzilla access token</span></div>
+                <p class="mt-0.5 text-xs text-muted-foreground">A live token of this instance. It is deleted as soon as it is found, on every path, so this rule can't be changed.</p>
+              </div>
+              <span class="shrink-0 text-[13px] text-muted-foreground sm:w-40 sm:pl-3">Always on</span>
+            </li>
+          </ul>
+      </section>
+      <section id="scan-paths" class="rounded-lg border border-border bg-card text-card-foreground">
+        <div class="p-5 border-b border-border">
+          <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
+            <div class="min-w-0 flex flex-col gap-1.5">
+              <h2 class="text-[13px] font-semibold leading-none tracking-tight">Paths</h2><p class="text-[12px] text-muted-foreground">Files treated more leniently.</p>
+            </div>
+          </div>
+        </div>
+          <div class="grid gap-4 p-5 sm:grid-cols-2">
+            <div class="flex flex-col gap-2"><h3 class="text-xs font-medium">Alert only</h3><ul class="flex flex-col gap-1 font-mono text-xs"><li class="break-all">**/*_test.go</li><li class="break-all">**/*.test.*</li><li class="break-all">**/*.spec.*</li><li class="break-all">**/test/**</li><li class="break-all">**/tests/**</li><li class="break-all">**/__tests__/**</li><li class="break-all">**/testdata/**</li><li class="break-all">**/fixtures/**</li><li class="break-all">examples/**</li></ul></div>
+            <div class="flex flex-col gap-2"><h3 class="text-xs font-medium">Not scanned</h3><ul class="flex flex-col gap-1 font-mono text-xs"><li class="break-all">**/*.min.js</li><li class="break-all">vendor/**</li></ul></div>
+          </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<div id="cz-footer"></div>
+<script src="shell.js"></script>
+<script>
+(function () {
+  var state = new URLSearchParams(location.search).get('state') || 'default';
+  document.querySelectorAll('[data-mock-state]').forEach(function (a) { a.setAttribute('aria-pressed', String(a.dataset.mockState === state)); });
+  document.querySelectorAll('[data-when]').forEach(function (el) { el.hidden = el.dataset.when !== state; });
+})();
+</script>
+</body>
+</html>
