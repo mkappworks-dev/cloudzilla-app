@@ -21,7 +21,7 @@ func (h *Handler) lfsObjectSize(ctx context.Context, repo *model.Repository, oid
 	return size, ok
 }
 
-func (h *Handler) serveRawLFS(w http.ResponseWriter, r *http.Request, repo *model.Repository, data []byte) bool {
+func (h *Handler) serveRawLFS(w http.ResponseWriter, r *http.Request, repo *model.Repository, path string, data []byte) bool {
 	obj, ok := service.ParseLFSPointer(data)
 	if !ok || !h.Services.LFS.Enabled() {
 		return false
@@ -38,12 +38,8 @@ func (h *Handler) serveRawLFS(w http.ResponseWriter, r *http.Request, repo *mode
 	defer func() { _ = rc.Close() }()
 	br := bufio.NewReaderSize(rc, 8000)
 	head, _ := br.Peek(8000)
-	contentType := "text/plain; charset=utf-8"
-	if bytes.IndexByte(head, 0) >= 0 {
-		contentType = "application/octet-stream"
-	}
 	liftDeadlines(w)
-	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Content-Type", rawContentType(path, bytes.IndexByte(head, 0) >= 0))
 	w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Content-Security-Policy", "default-src 'none'; sandbox")

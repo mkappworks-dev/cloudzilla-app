@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"path"
 	"strconv"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
@@ -39,7 +40,7 @@ templ Blob(data view.BlobData) {
 							<h2 id="blob-heading" class="sr-only">Contents of { data.Path }</h2>
 							<span class="text-[12px] leading-tight text-muted-foreground max-sm:basis-20 max-sm:grow">{ blobSummary(data) }</span>
 							<div class="ml-auto flex items-center gap-1.5 shrink-0">
-								if data.MarkdownHTML != "" {
+								if blobHasPreview(data) {
 									@blobViewSwitch(data)
 								}
 								if !data.IsBinary && data.LFSOID == "" {
@@ -118,11 +119,18 @@ templ Blob(data view.BlobData) {
 
 						if data.LFSOID != "" {
 							<div class="px-4 py-12 text-center text-sm text-muted-foreground flex flex-col items-center gap-3">
+								if data.IsImage {
+									@blobImage(data)
+								}
 								<p>Stored with Git LFS.</p>
 								<p class="font-mono text-xs break-all">sha256:{ data.LFSOID }</p>
 								@components.LinkButton(data.RawURL, components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"download": ""}) {
 									Download
 								}
+							</div>
+						} else if data.IsBinary && data.IsImage {
+							<div class="px-4 py-8 flex justify-center">
+								@blobImage(data)
 							</div>
 						} else if data.IsBinary {
 							<div class="px-4 py-12 text-center text-sm text-muted-foreground flex flex-col items-center gap-3">
@@ -136,11 +144,17 @@ templ Blob(data view.BlobData) {
 								<div id="blob-pane-preview" role="tabpanel" aria-labelledby="blob-tab-preview" x-show="view === 'preview'" class={ "px-8 py-6 prose max-w-none dark:prose-invert", templ.KV("hidden", data.Plain) } x-bind:class="{ hidden: false }">
 									@templ.Raw(data.MarkdownHTML)
 								</div>
+							} else if data.IsImage {
+								<div id="blob-pane-preview" role="tabpanel" aria-labelledby="blob-tab-preview" x-show="view === 'preview'" class={ templ.KV("hidden", data.Plain) } x-bind:class="{ hidden: false }">
+									<div class="px-4 py-8 flex justify-center">
+										@blobImage(data)
+									</div>
+								</div>
 							}
 							<div
-								class={ "hl overflow-x-auto bg-card", templ.KV("hidden", data.MarkdownHTML != "" && !data.Plain) }
+								class={ "hl overflow-x-auto bg-card", templ.KV("hidden", blobHasPreview(data) && !data.Plain) }
 								x-ref="code"
-								if data.MarkdownHTML != "" {
+								if blobHasPreview(data) {
 									id="blob-pane-code"
 									role="tabpanel"
 									aria-labelledby="blob-tab-code"
@@ -207,9 +221,22 @@ templ Blob(data view.BlobData) {
 	}
 }
 
+func blobHasPreview(data view.BlobData) bool {
+	return data.MarkdownHTML != "" || (data.IsImage && !data.IsBinary && data.LFSOID == "")
+}
+
+// The light checkerboard in both themes keeps a dark logo on a transparent background visible.
+templ blobImage(data view.BlobData) {
+	<img
+		src={ data.RawURL }
+		alt={ path.Base(data.Path) }
+		class="max-w-full max-h-[75vh] min-w-8 border border-border bg-clip-padding bg-[repeating-conic-gradient(#d4d4d4_0_25%,#fff_0_50%)] bg-[length:16px_16px]"
+	/>
+}
+
 func blobState(data view.BlobData) string {
 	view := "code"
-	if data.MarkdownHTML != "" && !data.Plain {
+	if blobHasPreview(data) && !data.Plain {
 		view = "preview"
 	}
 	return "{ view: '" + view + "', copy() { czCopy(this.$refs.code.innerText, this.$refs.code).then(ok => { if (!ok) this.view = 'code' }) }, " +
@@ -220,6 +247,8 @@ func blobSummary(data view.BlobData) string {
 	switch {
 	case data.LFSOID != "":
 		return "LFS · " + humanBytes(data.Size)
+	case data.IsBinary && data.IsImage:
+		return "Image · " + humanBytes(data.Size)
 	case data.IsBinary:
 		return "Binary · " + humanBytes(data.Size)
 	default:

@@ -680,6 +680,10 @@ func (h *Handler) PageBlob(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
+	isSVG := strings.EqualFold(pathpkg.Ext(result.Path), ".svg")
+	isImage := isImagePath(result.Path) && !result.IsSymlink && size <= maxRawBlobBytes &&
+		(result.IsBinary || lfsOID != "" || (isSVG && result.LFS == nil))
+
 	branches, tags := h.pickerRefs(r.Context(), owner, repoName, repo.DefaultBranch)
 	h.render(w, r, pages.Blob(view.BlobData{
 		BasePage:      h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
@@ -693,6 +697,7 @@ func (h *Handler) PageBlob(w http.ResponseWriter, r *http.Request) {
 		Tags:          tags,
 		Lines:         result.Lines,
 		IsBinary:      result.IsBinary,
+		IsImage:       isImage,
 		Size:          size,
 		LFSOID:        lfsOID,
 		BlameURL:      result.BlameURL,

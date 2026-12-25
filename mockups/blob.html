@@ -165,6 +165,10 @@
             <a href="raw.html" download class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Download</a>
           </div>
 
+          <div data-image hidden class="px-4 py-8 flex justify-center">
+            <img alt="logo.png" class="max-w-full max-h-[75vh] min-w-8 border border-border bg-clip-padding bg-[repeating-conic-gradient(#d4d4d4_0_25%,#fff_0_50%)] bg-[length:16px_16px]" />
+          </div>
+
           <div data-md-preview hidden class="px-8 py-6 prose max-w-none dark:prose-invert">
             <h1>Access control</h1>
             <p>Who can read and write what. See <a href="blob.html?path=docs/git-transport.md">git-transport.md</a> for the transport checks.</p>
@@ -379,6 +383,14 @@
     document.querySelectorAll('[data-code], [data-code-only]').forEach(function (el) { el.style.display = 'none'; });
     document.querySelector('[data-lfs]').hidden = false;
     document.querySelector('[data-meta]').textContent = 'LFS · 24.0 MB';
+  }
+  // ?state=image is a binary image file.
+  if (new URLSearchParams(location.search).get('state') === 'image') {
+    document.querySelectorAll('[data-code], [data-code-only]').forEach(function (el) { el.style.display = 'none'; });
+    document.querySelector('[data-image]').hidden = false;
+    document.querySelector('[data-image] img').src = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="270" viewBox="0 0 480 270"><circle cx="240" cy="135" r="90" fill="#17181b"/></svg>');
+    document.querySelector('[data-image] img').alt = 'logo.png';
+    document.querySelector('[data-meta]').textContent = 'Image · 354.4 KB';
   }
   // ?state=markdown is a .md file, which opens on its rendered preview.
   if (new URLSearchParams(location.search).get('state') === 'markdown' || /\.md$/.test(new URLSearchParams(location.search).get('path') || '')) {
