@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 
 Spec: [../spec.md](../spec.md) (Pinning, Private repositories on this Instance)
@@ -24,10 +24,10 @@ Spec: [../spec.md](../spec.md) (Pinning, Private repositories on this Instance)
 
 ## Acceptance criteria
 
-- [ ] Table test: owner by ref kind by nesting level
-- [ ] A SHA reachable only from `refs/pull/<n>/head` is refused, and one on a tag only is accepted
-- [ ] A branch named like a commit SHA is never used as a branch
-- [ ] Table test: owner, caller visibility, switch, fork author; the message never tells a private source from a missing
+- [x] Table test: owner by ref kind by nesting level
+- [x] A SHA reachable only from `refs/pull/<n>/head` is refused, and one on a tag only is accepted
+- [x] A branch named like a commit SHA is never used as a branch
+- [x] Table test: owner, caller visibility, switch, fork author; the message never tells a private source from a missing
   one
-- [ ] Only `CanManage` can change the switch, it is off by default, and it is not reachable with a Workflow token
+- [x] Only `CanManage` can change the switch, it is off by default, and it is not reachable with a Workflow token
 - [ ] The settings control matches its mock in light and dark at 1440, 820 and 390

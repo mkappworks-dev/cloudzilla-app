@@ -40,6 +40,7 @@ type Services struct {
 	CICache            *CICacheService
 	CISecret           *CISecretService
 	CIEnvironment      *CIEnvironmentService
+	ActionSource       *ActionSourceService
 	WorkflowLog        *WorkflowLogService
 	Milestone          *MilestoneService
 	Bulk               *BulkService
@@ -231,6 +232,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	workflowRunSvc.WithEnvironments(ciEnvironmentSvc, func(repo model.Repository, run model.WorkflowRun, env model.CIEnvironment, users []int64) {
 		notifSvc.NotifyDeploymentReview(context.Background(), repo, run, env.Name, users)
 	})
+	actionSourceSvc := NewActionSourceService(stores.WorkflowRun, stores.Repo, stores.User, repoSvc, code, auditSvc)
 	branchProtectionSvc := NewBranchProtectionService(stores.BranchProtection, stores.PullReview, stores.CommitStatus).
 		WithRules(stores.Repo, stores.User, stores.Team, stores.PullReviewThread, code, instanceSigner, repoSvc, auditSvc)
 	tokenRevoker := NewTokenRevoker(stores.AccessToken, auditSvc, notifSvc)
@@ -282,6 +284,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		CICache:            ciCacheSvc,
 		CISecret:           ciSecretSvc,
 		CIEnvironment:      ciEnvironmentSvc,
+		ActionSource:       actionSourceSvc,
 		Milestone:          milestoneSvc,
 		StateEffects:       stateEffects,
 		Bulk:               NewBulkService(repoSvc, stores.Issue, stores.Pull, issueSvc, pullSvc, labelSvc, assigneeSvc, milestoneSvc, pullEventSvc).WithSideEffects(stateEffects),

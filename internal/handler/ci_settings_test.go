@@ -94,3 +94,27 @@ func TestCISettings_ManagerTurnsRepoCIOffAndOn(t *testing.T) {
 		t.Error("CI did not turn back on")
 	}
 }
+
+func TestCISettings_SharingSourcesIsForManagersOfAPrivateRepository(t *testing.T) {
+	e := newActionsEnv(t)
+	page := func() string { return e.get(t, e.r.path+"/settings", e.r.owner.token, http.StatusOK) }
+	mustNotContain(t, page(), "share-ci-sources")
+	if _, err := e.db.Exec(`UPDATE repositories SET private = true WHERE id = $1`, e.r.id); err != nil {
+		t.Fatal(err)
+	}
+	mustContain(t, page(), "share-ci-sources")
+	shares := func() bool {
+		on, err := e.svcs.ActionSource.Shares(context.Background(), e.r.id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return on
+	}
+	form := url.Values{"share_ci_sources": {"on"}}
+	if rr := e.req(http.MethodPost, e.r.path+"/settings/ci/sharing", e.writer.token, form); rr.Code < 400 || shares() {
+		t.Fatalf("a writer shared the sources: %d", rr.Code)
+	}
+	if rr := e.req(http.MethodPost, e.r.path+"/settings/ci/sharing", e.r.owner.token, form); rr.Code >= 400 || !shares() {
+		t.Errorf("a manager could not: %d", rr.Code)
+	}
+}

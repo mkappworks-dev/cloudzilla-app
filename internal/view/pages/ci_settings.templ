@@ -34,6 +34,19 @@ templ ciToggleCard(d view.CISettings) {
 						</span>
 					</label>
 				</form>
+				if d.Private {
+					<form hx-post={ d.Base + "/ci/sharing" } hx-trigger="change" hx-swap="none">
+						<label class="flex items-start justify-between gap-4 cursor-pointer">
+							<span class="min-w-0">
+								<span class="block text-sm font-medium text-foreground">Share actions and workflows</span>
+								<span class="block text-xs text-muted-foreground mt-0.5">Other private repositories of this owner may use the actions and workflows in this one. Anyone who can read such a repository sees their scripts in its logs.</span>
+							</span>
+							<span class="mt-0.5">
+								@components.Switch(templ.Attributes{"id": "share-ci-sources", "name": "share_ci_sources", "checked": d.SharesSources})
+							</span>
+						</label>
+					</form>
+				}
 			</div>
 		}
 	}

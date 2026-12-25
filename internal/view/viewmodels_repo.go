@@ -252,13 +252,14 @@ type ReleaseDetailData struct {
 }
 
 type CISettings struct {
-	Enabled    bool
-	Secrets    []model.CISecret
-	HasKey     bool
-	Base       string
-	ActionsURL string
-	Inherited  []model.CISecret
-	OrgName    string
+	Enabled                bool
+	Private, SharesSources bool
+	Secrets                []model.CISecret
+	HasKey                 bool
+	Base                   string
+	ActionsURL             string
+	Inherited              []model.CISecret
+	OrgName                string
 	// Set where the secrets are an environment's.
 	Environment  string
 	Environments []model.CIEnvironment

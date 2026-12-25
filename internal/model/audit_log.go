@@ -115,6 +115,7 @@ const (
 
 // The target is the repository; the metadata names the environment and never holds a secret's value.
 const (
+	AuditActionCISourceSharing           = "ci_sources.sharing"
 	AuditActionCIEnvironmentCreate       = "ci_environment.create"
 	AuditActionCIEnvironmentUpdate       = "ci_environment.update"
 	AuditActionCIEnvironmentDelete       = "ci_environment.delete"

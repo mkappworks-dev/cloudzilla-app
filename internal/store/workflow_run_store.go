@@ -117,6 +117,23 @@ func (q workflowQ) SetRepoCIEnabled(ctx context.Context, repoID int64, on bool) 
 	return nil
 }
 
+func (q workflowQ) SharesSources(ctx context.Context, repoID int64) (bool, error) {
+	var on bool
+	err := q.q.QueryRowContext(ctx, `SELECT share_ci_sources FROM repositories WHERE id = $1`, repoID).Scan(&on)
+	if err != nil {
+		return false, fmt.Errorf("repo share_ci_sources: %w", err)
+	}
+	return on, nil
+}
+
+func (q workflowQ) SetSharesSources(ctx context.Context, repoID int64, on bool) error {
+	_, err := q.q.ExecContext(ctx, `UPDATE repositories SET share_ci_sources = $2 WHERE id = $1`, repoID, on)
+	if err != nil {
+		return fmt.Errorf("set repo share_ci_sources: %w", err)
+	}
+	return nil
+}
+
 const runColumns = `id, repo_id, number, workflow_path, workflow_name, workflow_content, event, ref, sha, pull_request_id,
 	attempt, status, no_secrets, concurrency_group, cancel_in_progress, trigger_user_id, cancelled_by, error,
 	created_at, started_at, finished_at, inputs, starters`

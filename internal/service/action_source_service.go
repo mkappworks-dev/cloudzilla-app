@@ -1,0 +1,262 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"strconv"
+
+	gogit "github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/filemode"
+	"github.com/go-git/go-git/v5/plumbing/object"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
+)
+
+type ActionSourceService struct {
+	runs    *store.WorkflowRunStore
+	repos   *store.RepoStore
+	users   *store.UserStore
+	repoSvc *RepoService
+	code    *CodeService
+	audit   *AuditService
+}
+
+func NewActionSourceService(runs *store.WorkflowRunStore, repos *store.RepoStore, users *store.UserStore, repoSvc *RepoService, code *CodeService,
+	audit *AuditService) *ActionSourceService {
+	return &ActionSourceService{runs: runs, repos: repos, users: users, repoSvc: repoSvc, code: code, audit: audit}
+}
+
+func (s *ActionSourceService) Shares(ctx context.Context, repoID int64) (bool, error) {
+	return s.runs.SharesSources(ctx, repoID)
+}
+
+func (s *ActionSourceService) SetSharing(ctx context.Context, repo *model.Repository, userID int64, on bool) error {
+	if !s.repoSvc.CanManage(ctx, repo, userID) {
+		return ErrWorkflowForbidden
+	}
+	if err := s.runs.SetSharesSources(ctx, repo.ID, on); err != nil {
+		return err
+	}
+	name := strconv.FormatInt(userID, 10)
+	if names, err := s.users.UsernamesByIDs(ctx, []int64{userID}); err == nil && names[userID] != "" {
+		name = names[userID]
+	}
+	if err := s.audit.RecordAs(ctx, userID, name, model.AuditActionCISourceSharing, model.AuditTargetRepo, repo.ID, repo.OwnerName+"/"+repo.Name,
+		map[string]any{"shared": on}); err != nil {
+		slog.Error("ci source sharing not audited", "repo_id", repo.ID, "user_id", userID, "error", err)
+	}
+	return nil
+}
+
+// sourceCaller is the Run that names a source.
+type sourceCaller struct {
+	repo *model.Repository
+	// The repository whose git holds the Run's commit.
+	commits *model.Repository
+	sha     string
+	// The author of a fork pull request, who must be able to read what its Run shows; nil for any other Run.
+	forkAuthor *int64
+}
+
+func sameOwner(a, b *model.Repository) bool {
+	return a.OrgID == b.OrgID && a.OwnerID == b.OwnerID
+}
+
+func (s *ActionSourceService) mayUse(ctx context.Context, c sourceCaller, src *model.Repository) (bool, error) {
+	if !src.Private {
+		return true, nil
+	}
+	if !c.repo.Private || !sameOwner(c.repo, src) {
+		return false, nil
+	}
+	if c.forkAuthor != nil && !s.repoSvc.ReadsOrdinarily(ctx, src, *c.forkAuthor) {
+		return false, nil
+	}
+	if src.ID == c.repo.ID {
+		return true, nil
+	}
+	return s.runs.SharesSources(ctx, src.ID)
+}
+
+// A private repository the Run may not use gets the same answer as one that does not exist.
+func errSourceNotFound(owner, name string) error {
+	return fmt.Errorf("there is no repository %s/%s that this one may use. A name without https:// means this Instance", owner, name)
+}
+
+func (s *ActionSourceService) findRepo(ctx context.Context, c sourceCaller, owner, name string) (*model.Repository, error) {
+	repo, err := s.repos.GetByOwnerAndName(ctx, owner, name)
+	if isNoRows(err) {
+		repo, err = s.repoSvc.ResolveAlias(ctx, owner, name)
+	}
+	if isNoRows(err) {
+		return nil, errSourceNotFound(owner, name)
+	}
+	if err != nil {
+		return nil, err
+	}
+	ok, err := s.mayUse(ctx, c, repo)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, errSourceNotFound(owner, name)
+	}
+	return repo, nil
+}
+
+func (s *ActionSourceService) resolveSourceRef(ctx context.Context, c sourceCaller, src *model.Repository, u workflow.Uses) (*object.Commit, error) {
+	name := src.OwnerName + "/" + src.Name
+	if u.Pinned() {
+		repo, err := s.code.openRepo(ctx, src.OwnerName, src.Name)
+		if err != nil {
+			return nil, err
+		}
+		return reachableCommit(ctx, repo, plumbing.NewHash(u.Ref), name)
+	}
+	if !sameOwner(c.repo, src) {
+		return nil, fmt.Errorf("%s belongs to another owner, so it needs a full commit SHA (40 characters) in place of %q", name, u.Ref)
+	}
+	commit, _, err := s.code.ResolveBranchOrTag(ctx, src.OwnerName, src.Name, u.Ref)
+	if errors.Is(err, ErrRefNotFound) || errors.Is(err, gogit.ErrRepositoryNotExists) {
+		return nil, fmt.Errorf("%s has no branch or tag %q", name, u.Ref)
+	}
+	return commit, err
+}
+
+// The object store also holds the commits of pull requests, which anyone can open: only a branch or a tag vouches for
+// the repository.
+func reachableCommit(ctx context.Context, repo *gogit.Repository, sha plumbing.Hash, name string) (*object.Commit, error) {
+	unreachable := fmt.Errorf("no branch or tag of %s contains the commit %.7s", name, sha.String())
+	commit, err := repo.CommitObject(sha)
+	if errors.Is(err, plumbing.ErrObjectNotFound) {
+		return nil, unreachable
+	}
+	if err != nil {
+		return nil, err
+	}
+	refs, err := repo.References()
+	if err != nil {
+		return nil, err
+	}
+	w := newPaintWalk(repo)
+	target := w.start(commit, fromA)
+	err = refs.ForEach(func(r *plumbing.Reference) error {
+		if r.Type() != plumbing.HashReference || !r.Name().IsBranch() && !r.Name().IsTag() {
+			return nil
+		}
+		// A tag can point to a tree or a blob.
+		if tip, err := repo.CommitObject(peelTag(repo, r.Hash())); err == nil {
+			w.start(tip, fromB)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	for i := 0; target.flags&fromB == 0; i++ {
+		// Looking through the queue for a live tip costs as much as many steps.
+		if len(w.queue) == 0 || i%1024 == 0 && !w.hasLive(fromB) {
+			return nil, unreachable
+		}
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if err := w.step(); err != nil {
+			return nil, err
+		}
+	}
+	return commit, nil
+}
+
+func sourceFile(repo *gogit.Repository, commit *object.Commit, p string) ([]byte, error) {
+	e, err := treeEntryAt(repo, commit.TreeHash, p)
+	if err != nil {
+		return nil, err
+	}
+	if e.Mode == filemode.Symlink || !e.Mode.IsFile() {
+		return nil, errNoFile
+	}
+	blob, err := repo.BlobObject(e.Hash)
+	if err != nil {
+		return nil, err
+	}
+	if blob.Size > maxWorkflowFileBytes {
+		return nil, fmt.Errorf("%s is over 1 MiB", p)
+	}
+	return readWorkflowBlob(blob)
+}
+
+func readSource(repo *gogit.Repository, commit *object.Commit, name string, u workflow.Uses, wantWorkflow bool) (string, []byte, error) {
+	files := []string{u.Path}
+	if !wantWorkflow {
+		dir := u.Path
+		if dir != "" {
+			dir += "/"
+		}
+		files = []string{dir + "action.yml", dir + "action.yaml"}
+	}
+	for _, f := range files {
+		content, err := sourceFile(repo, commit, f)
+		if errors.Is(err, errNoFile) {
+			continue
+		}
+		return f, content, err
+	}
+	return "", nil, fmt.Errorf("%s has no %s at %.7s", name, files[0], commit.Hash.String())
+}
+
+// runSources resolves what one Run names, and keeps what it found.
+type runSources struct {
+	svc    *ActionSourceService
+	ctx    context.Context
+	caller sourceCaller
+	repos  map[workflow.Origin]*model.Repository
+}
+
+func (s *ActionSourceService) resolver(ctx context.Context, c sourceCaller) *runSources {
+	return &runSources{svc: s, ctx: ctx, caller: c, repos: map[workflow.Origin]*model.Repository{}}
+}
+
+func (r *runSources) Resolve(u workflow.Uses, wantWorkflow bool) (*workflow.Source, error) {
+	if u.Origin.Host != "" {
+		return nil, errors.New("outside sources are not supported")
+	}
+	src, sha := r.caller.commits, r.caller.sha
+	origin := u.Origin
+	name := "this repository"
+	var commit *object.Commit
+	if !origin.Own() {
+		var err error
+		if u.Local {
+			src, sha = r.repos[origin], origin.SHA
+		} else if src, err = r.svc.findRepo(r.ctx, r.caller, origin.Owner, origin.Repo); err != nil {
+			return nil, err
+		} else if commit, err = r.svc.resolveSourceRef(r.ctx, r.caller, src, u); err != nil {
+			return nil, err
+		} else {
+			sha = commit.Hash.String()
+		}
+		origin = workflow.Origin{Owner: src.OwnerName, Repo: src.Name, SHA: sha}
+		r.repos[origin] = src
+		name = src.OwnerName + "/" + src.Name
+	}
+	repo, err := r.svc.code.openRepo(r.ctx, src.OwnerName, src.Name)
+	if err != nil {
+		return nil, err
+	}
+	if commit == nil {
+		if commit, err = repo.CommitObject(plumbing.NewHash(sha)); err != nil {
+			return nil, err
+		}
+	}
+	file, content, err := readSource(repo, commit, name, u, wantWorkflow)
+	if err != nil {
+		return nil, err
+	}
+	return &workflow.Source{Origin: origin, File: file, Content: content, SameOwner: origin.Own() || sameOwner(r.caller.repo, src)}, nil
+}

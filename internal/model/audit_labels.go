@@ -49,6 +49,7 @@ var AuditActions = []AuditChoice{
 	{AuditActionPushMirrorDelete, "Deleted a push mirror"},
 	{AuditActionPullReviewDismiss, "Dismissed a review"},
 	{AuditActionBranchProtectionBypass, "Bypassed branch protection"},
+	{AuditActionCISourceSharing, "Changed who may use its actions"},
 	{AuditActionCIEnvironmentCreate, "Created an environment"},
 	{AuditActionCIEnvironmentUpdate, "Changed an environment's rules"},
 	{AuditActionCIEnvironmentDelete, "Deleted an environment"},
