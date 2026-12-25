@@ -65,21 +65,18 @@ func (s *CodeService) sameActions(ctx context.Context, base *gogit.Repository, t
 	if err != nil {
 		return false, err
 	}
-	want, err := entryHash(tip, ActionDir)
+	want, err := dirHash(base, tip, ActionDir)
 	if err != nil {
 		return false, err
 	}
-	have, err := entryHash(commit, ActionDir)
+	have, err := dirHash(head, commit, ActionDir)
 	return want == have, err
 }
 
-func entryHash(c *object.Commit, p string) (plumbing.Hash, error) {
-	tree, err := c.Tree()
-	if err != nil {
-		return plumbing.ZeroHash, err
-	}
-	e, err := tree.FindEntry(p)
-	if errors.Is(err, object.ErrDirectoryNotFound) || errors.Is(err, object.ErrEntryNotFound) {
+// Zero when there is no such directory.
+func dirHash(repo *gogit.Repository, c *object.Commit, p string) (plumbing.Hash, error) {
+	e, err := treeEntryAt(repo, c.TreeHash, p)
+	if errors.Is(err, errNoFile) || err == nil && e.Mode != filemode.Dir {
 		return plumbing.ZeroHash, nil
 	}
 	if err != nil {
@@ -97,19 +94,16 @@ func (s *CodeService) WorkflowFilesAt(ctx context.Context, owner, repoName, sha 
 	if err != nil {
 		return nil, err
 	}
-	tree, err := commit.Tree()
+	hash, err := dirHash(repo, commit, WorkflowDir)
 	if err != nil {
 		return nil, err
 	}
-	dir, err := tree.Tree(WorkflowDir)
-	if errors.Is(err, object.ErrDirectoryNotFound) || errors.Is(err, object.ErrEntryNotFound) {
-		return nil, nil
-	}
+	entries, err := treeEntries(repo, hash)
 	if err != nil {
 		return nil, err
 	}
 	var out []WorkflowFile
-	for _, e := range dir.Entries {
+	for _, e := range entries {
 		ext := strings.ToLower(path.Ext(e.Name))
 		if (ext != ".yml" && ext != ".yaml") || !e.Mode.IsFile() || e.Mode == filemode.Symlink {
 			continue

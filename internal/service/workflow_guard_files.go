@@ -58,7 +58,8 @@ func guardedCIFilesDiffer(gitRepo *gogit.Repository, old, new plumbing.Hash) (bo
 		}
 		gone, came := subtractEntries(before, after), subtractEntries(after, before)
 		for _, e := range slices.Concat(gone, came) {
-			if guardedCIFile(path.Join(p.dir, e.Name)) {
+			// A submodule in place of the parent can name a tree that a later push brings.
+			if guardedCIFile(path.Join(p.dir, e.Name)) || e.Mode != filemode.Dir && guardedParent(p.dir, e.Name) != unguarded {
 				return true, nil
 			}
 		}
@@ -85,11 +86,13 @@ func guardedCIFilesDiffer(gitRepo *gogit.Repository, old, new plumbing.Hash) (bo
 	return false, nil
 }
 
+const unguarded = "-"
+
 func guardedParent(dir, name string) string {
 	if p := path.Join(dir, name); p == path.Dir(WorkflowDir) {
 		return p
 	}
-	return "-"
+	return unguarded
 }
 
 // go-git finds a path by the first name that matches in tree order, so a tree git would never write can hide an entry
@@ -112,6 +115,31 @@ func isTree(gitRepo *gogit.Repository, hash plumbing.Hash) (bool, error) {
 		return false, nil
 	}
 	return err == nil, err
+}
+
+var errNoFile = errors.New("no such file")
+
+// treeEntryAt takes each part of the path as git means it, where go-git's own lookup ignores an entry's mode.
+func treeEntryAt(gitRepo *gogit.Repository, tree plumbing.Hash, p string) (*object.TreeEntry, error) {
+	at := object.TreeEntry{Mode: filemode.Dir, Hash: tree}
+	for part := range strings.SplitSeq(p, "/") {
+		if at.Mode != filemode.Dir {
+			return nil, errNoFile
+		}
+		entries, err := treeEntries(gitRepo, at.Hash)
+		if err != nil {
+			return nil, err
+		}
+		if !canonicalTree(entries) {
+			return nil, errors.New("the git tree is malformed")
+		}
+		i := slices.IndexFunc(entries, func(e object.TreeEntry) bool { return e.Name == part })
+		if i < 0 {
+			return nil, errNoFile
+		}
+		at = entries[i]
+	}
+	return &at, nil
 }
 
 func treeEntries(gitRepo *gogit.Repository, hash plumbing.Hash) ([]object.TreeEntry, error) {

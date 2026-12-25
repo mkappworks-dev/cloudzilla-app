@@ -281,6 +281,31 @@ func TestUses_Limits(t *testing.T) {
 	check("200^4 steps", bomb, first, "step limit exceeded")
 }
 
+func TestUses_ALaterJobAfterTheLimitsIsNotExpanded(t *testing.T) {
+	files := map[string]string{".cloudzilla/actions/a1": composite("", strings.Repeat(echoes, 100))}
+	call := "      - uses: ./.cloudzilla/actions/a1\n"
+	second := "  b:\n    runs-on: x\n    steps:\n" + call
+	for name, first := range map[string]string{
+		"step limit":  strings.Repeat(call, 4),
+		"error limit": strings.Repeat("      - nope: x\n", maxErrors+5),
+	} {
+		if _, errs := parseUsing(files, stepsWorkflow("", first)+second); len(errs) == 0 {
+			t.Errorf("%s: no error", name)
+		}
+	}
+}
+
+func TestUses_FailedLookupsCountTowardTheLimit(t *testing.T) {
+	steps := ""
+	for i := range 60 {
+		steps += fmt.Sprintf("      - uses: acme/missing@v%d\n", i%30)
+	}
+	r := &fakeResolver{}
+	if _, errs := ParseWithUses("w.yml", []byte(stepsWorkflow("", steps)), DefaultLimits, r); len(errs) == 0 || r.calls != maxSources {
+		t.Errorf("%d lookups, %d errors", r.calls, len(errs))
+	}
+}
+
 func TestUses_RefusedWithoutAResolver(t *testing.T) {
 	_, errs := Parse("w.yml", []byte(stepsWorkflow("", "      - uses: a/b@v1\n")))
 	if len(errs) == 0 || !strings.Contains(errs[0].Message, `"uses" is not supported`) {

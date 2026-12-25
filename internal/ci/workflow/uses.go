@@ -39,9 +39,11 @@ func (o Origin) Name() string {
 // Uses is a parsed uses: value. Path is an action's directory, empty for the root, or a workflow's file.
 type Uses struct {
 	Written string
-	Origin  Origin
-	Ref     string
-	Path    string
+	// The file that holds it.
+	From   Origin
+	Origin Origin
+	Ref    string
+	Path   string
 	// Local means the same repository and commit as the file that names it, so Origin is that file's.
 	Local bool
 }
@@ -50,6 +52,7 @@ func (u Uses) Pinned() bool { return u.Local || fullSHA.MatchString(u.Ref) }
 
 var (
 	fullSHA     = regexp.MustCompile(`^[0-9a-f]{40}$`)
+	anySHA      = regexp.MustCompile(`^[0-9A-Fa-f]{40}$`)
 	usesSegment = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
 	usesHost    = regexp.MustCompile(`^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$`)
 	usesRef     = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/+-]*$`)
@@ -61,7 +64,7 @@ func isWorkflowFile(p string) bool {
 
 // A bare name means the host of the file it is written in, never github.com by default.
 func parseUses(s string, from Origin, wantWorkflow bool) (Uses, error) {
-	u := Uses{Written: s}
+	u := Uses{Written: s, From: from}
 	if len(s) > maxUsesBytes {
 		return u, fmt.Errorf("uses is over the limit of %d bytes", maxUsesBytes)
 	}
@@ -90,6 +93,9 @@ func parseUses(s string, from Origin, wantWorkflow bool) (Uses, error) {
 	u.Ref = rest[at+1:]
 	if !usesRef.MatchString(u.Ref) || strings.Contains(u.Ref, "..") {
 		return u, fmt.Errorf("uses %q: %q is not a branch, a tag or a commit", s, u.Ref)
+	}
+	if anySHA.MatchString(u.Ref) {
+		u.Ref = strings.ToLower(u.Ref)
 	}
 	u.Origin.Host = from.Host
 	if ok {

@@ -42,6 +42,8 @@ type Error struct {
 	Line    int
 	Column  int
 	Message string
+	// The file a uses: names has to be fetched first.
+	Pending bool
 }
 
 func (e Error) Error() string {
@@ -145,7 +147,7 @@ func ParseWithLimits(file string, data []byte, lim Limits) (*Workflow, []Error) 
 }
 
 func ParseWithUses(file string, data []byte, lim Limits, r Resolver) (*Workflow, []Error) {
-	x := &expansion{resolver: r, sources: map[string]bool{}, files: map[string]*Source{}}
+	x := &expansion{resolver: r, files: map[string]resolved{}}
 	c := chain{ids: []string{(&Source{File: file}).id()}, labels: []string{file}, pinned: true, sameOwner: true}
 	return parse(&decoder{file: file, lim: lim, stepsRun: noSteps, expansion: x, chain: c}, data)
 }
@@ -734,7 +736,8 @@ func (d *decoder) job(key, n *yaml.Node, wfDefaults runDefaults) *rawJob {
 	def.over(wfDefaults).fill(j.Steps)
 	j.ReadsToken, j.ReadsTokenSecret = hasRef(d.refs, "github", "token"), hasRef(d.refs, "secrets", TokenSecret)
 	j.ReadsServerURL = hasRef(d.refs, "github", "server_url") || callsReadServerURL(j.Steps)
-	if len(d.errs) > before || n.Kind != yaml.MappingNode {
+	// Past the limits no action is loaded and no error is added, so an unchanged count does not mean a whole Job.
+	if len(d.errs) > before || n.Kind != yaml.MappingNode || len(d.errs) == maxErrors || d.expansion != nil && d.expansion.full {
 		return r
 	}
 	if seen["environment"] != nil && d.expansion != nil {

@@ -2,6 +2,7 @@ package workflow
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"path"
 	"slices"
@@ -76,28 +77,35 @@ type actionInput struct {
 // expansion is shared by all the files of one Run.
 type expansion struct {
 	resolver Resolver
-	sources  map[string]bool
-	files    map[string]*Source
+	files    map[string]resolved
 	// Loading stops at the limit: a few small files that call each other can stand for billions of Steps.
 	steps, calls int
 	full         bool
 }
 
+type resolved struct {
+	source *Source
+	err    error
+}
+
+// ErrPending is a Resolver's answer for a source that has to be fetched before the file can be parsed.
+var ErrPending = errors.New("not fetched yet")
+
 func (x *expansion) resolve(u Uses, wantWorkflow bool) (*Source, error) {
 	key := fmt.Sprintf("%v %s@%s %t", u.Origin, u.Path, u.Ref, wantWorkflow)
-	if s := x.files[key]; s != nil {
-		return s, nil
+	if r, ok := x.files[key]; ok {
+		return r.source, r.err
 	}
-	if len(x.sources) >= maxSources {
+	// Failed lookups count too: each one costs the same.
+	if len(x.files) >= maxSources {
 		return nil, fmt.Errorf("uses %q: a run may use %d actions and workflows", u.Written, maxSources)
 	}
 	s, err := x.resolver.Resolve(u, wantWorkflow)
 	if err != nil {
-		return nil, fmt.Errorf("uses %q: %w", u.Written, err)
+		err = fmt.Errorf("uses %q: %w", u.Written, err)
 	}
-	x.files[key] = s
-	x.sources[s.id()] = true
-	return s, nil
+	x.files[key] = resolved{s, err}
+	return s, err
 }
 
 func (s *Source) id() string { return fmt.Sprintf("%v:%s", s.Origin, s.File) }
@@ -184,7 +192,11 @@ func (d *decoder) loadAction(call *stepUses) {
 	}
 	src, err := d.expansion.resolve(call.uses, false)
 	if err != nil {
+		n := len(d.errs)
 		d.errAt(call.at, "%v", err)
+		if len(d.errs) > n {
+			d.errs[n].Pending = errors.Is(err, ErrPending)
+		}
 		return
 	}
 	next, err := d.chain.into(src, call.uses, true)

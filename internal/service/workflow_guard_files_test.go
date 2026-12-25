@@ -82,7 +82,9 @@ func TestGuardedCIFilesDiffer(t *testing.T) {
 		"a tree as a submodule": {tree(build, dir("tools", action), as(filemode.Submodule)), true},
 		"a second .cloudzilla":  {raw(as(filemode.Regular), local("a"), build, dir("tools", action)), true},
 		"a new order":           {raw(build, dir("tools", action), local("a")), true},
-		"a submodule":           {tree(build, dir("tools", action), local("a"), object.TreeEntry{Name: "sub", Mode: filemode.Submodule, Hash: plumbing.NewHash("1234567890123456789012345678901234567890")}), false},
+		"a submodule for .cloudzilla": {tree(build, dir("tools", action), object.TreeEntry{Name: ".cloudzilla", Mode: filemode.Submodule,
+			Hash: plumbing.NewHash("1234567890123456789012345678901234567890")}), true},
+		"a submodule": {tree(build, dir("tools", action), local("a"), object.TreeEntry{Name: "sub", Mode: filemode.Submodule, Hash: plumbing.NewHash("1234567890123456789012345678901234567890")}), false},
 		"a link for the directory": {tree(build, dir("tools", action), object.TreeEntry{Name: ".cloudzilla", Mode: filemode.Symlink,
 			Hash: plumbing.ComputeHash(plumbing.BlobObject, []byte("tools"))}), true},
 	} {
