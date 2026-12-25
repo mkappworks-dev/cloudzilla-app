@@ -16,7 +16,7 @@ var diffTints = map[bool][]struct {
 	alpha  float64
 }{
 	false: {{hsl(142, 0.76, 0.45), 0.12}, {hsl(0, 0.90, 0.60), 0.09}},
-	true:  {{hsl(142, 0.71, 0.56), 0.10}, {hsl(0, 0.89, 0.73), 0.10}},
+	true:  {{hsl(142, 0.71, 0.45), 0.22}, {hsl(0, 0.80, 0.55), 0.26}},
 }
 
 // Moves fg in lightness only: hue and saturation stay, so a theme keeps its palette.

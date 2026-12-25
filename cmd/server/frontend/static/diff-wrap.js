@@ -59,12 +59,39 @@
     keep.append(indent);
   }
 
+  var WIDE = /[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}\p{Extended_Pictographic}]/gu;
+
+  // In character cells, with the browser's 8-column tab stops.
+  function columns(text) {
+    var parts = text.split('\t');
+    var n = 0;
+    for (var i = 0; i < parts.length; i++) {
+      if (i > 0) n += 8 - (n % 8);
+      n += parts[i].length + (parts[i].match(WIDE) || []).length;
+    }
+    return n;
+  }
+
+  // Counted from text rather than measured, so a collapsed or hidden file is right when it opens.
+  function measure(cell) {
+    cell.dataset.measured = '';
+    var track = cell.closest('.split-track');
+    var n = columns(cell.textContent);
+    if (n > Number(track.style.getPropertyValue('--split-cols'))) track.style.setProperty('--split-cols', n);
+  }
+
   function run() {
+    document.querySelectorAll('.split-track > table > tbody > tr > .diff-code:not([data-measured])').forEach(measure);
     var cells = '.wrap-lines .diff-code:not([data-wrap-ready])';
     if (phone.matches) cells += ', .diff-text:not([data-wrap-ready])';
     document.querySelectorAll(cells).forEach(prepare);
   }
   window.czDiffWrap = run;
+  // Captured, because scroll events don't bubble.
+  document.addEventListener('scroll', function (e) {
+    var el = e.target;
+    if (el.classList && el.classList.contains('split-scroll')) el.style.setProperty('--split-x', el.scrollLeft + 'px');
+  }, true);
   document.addEventListener('htmx:after:swap', run);
   phone.addEventListener('change', run);
   run();

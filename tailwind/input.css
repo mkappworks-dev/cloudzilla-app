@@ -227,8 +227,8 @@
       --success-foreground: 0 0% 0%;
       --success-fill: 142 71% 26%;
       --success-fill-foreground: 0 0% 98%;
-      --diff-add: 142 71% 56% / 0.1;
-      --diff-del: 0 89% 73% / 0.1;
+      --diff-add: 142 71% 45% / 0.22;
+      --diff-del: 0 80% 55% / 0.26;
 
       /* Level 1 reaches 3:1 against an empty (muted) cell. */
       --heat-0: var(--muted);
@@ -387,6 +387,14 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
   #diff-root[data-view] .diff-split { display: none; }
   #diff-root[data-view] .diff-unified { display: block; }
 }
+/* A table column can't scroll, so both halves stay in view and slide their text together: the track is as much wider
+ * than the scroller as the longest line (counted by diff-wrap.js) overruns a half, the table sticks to the left of it,
+ * and diff-wrap.js mirrors the scroll into --split-x. 5.25rem is a gutter and a half and the cell padding. */
+.split-scroll { container-type: inline-size; }
+#diff-root:not(.wrap-lines) .split-track { width: calc(100% + max(0px, var(--split-cols, 0) * 1ch + 5.25rem - 50cqw)); }
+.split-track > table { position: sticky; left: 0; width: 100cqw; }
+/* Children only: a comment thread's suggestion diff sits inside the table and must stay put. */
+#diff-root:not(.wrap-lines) .split-track > table > tbody > tr > .diff-code { text-indent: calc(-1 * var(--split-x, 0px)); }
 /* Diff lines that wrap: rows after the first hang two columns past where the code starts, so nothing but a sign sits
  * under a sign. .diff-code holds the sign and the code; .diff-text only the code, with the sign in the cell before it.
  * diff-wrap.js adds the .diff-join after the sign and indentation, and the break points inside long tokens. */

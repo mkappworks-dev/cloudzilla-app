@@ -639,43 +639,45 @@ func prThreadFrag(data view.PullFilesData, t view.RenderedThread) view.ThreadFra
 
 templ prFileSplitDiff(data view.PullFilesData, f service.FileDiff) {
 	{{ commentable := prCommentable(data, f) }}
-	<div class="hl overflow-x-auto">
-		<table class="w-full table-fixed border-collapse text-xs font-mono">
-			<colgroup>
-				<col class="w-14"/>
-				<col/>
-				<col class="w-14"/>
-				<col/>
-			</colgroup>
-			<tbody>
-				for hi, hunk := range f.Hunks {
-					if gap := view.HunkGapAbove(f, hi); gap.Len() > 0 {
-						@fragments.DiffExpanderRow(prExpander(data, f, "split", hunk.Header, gap))
-					} else {
-						<tr><td colspan="4" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">{ hunk.Header }</td></tr>
-					}
-					for _, row := range components.DiffSplitRows(hunk.Lines) {
-						{{ left := view.LineCommentKey{Side: "left", Path: f.DisplayPath(), Line: row.Left.Num} }}
-						{{ right := view.LineCommentKey{Side: "right", Path: f.DisplayPath(), Line: row.Right.Num} }}
-						<tr data-lines={ prSplitLines(row) } class={ "group", templ.KV("ws-only", row.WSOnly) }>
-							@components.SplitCell(row.Left, false) {
-								if commentable && row.Left.Type == "del" && f.ShowsPullLines() {
-									@prCommentButton(data, left, "del")
+	<div class="hl split-scroll overflow-x-auto">
+		<div class="split-track font-mono text-xs">
+			<table class="w-full table-fixed border-collapse text-xs font-mono">
+				<colgroup>
+					<col class="w-14"/>
+					<col/>
+					<col class="w-14"/>
+					<col/>
+				</colgroup>
+				<tbody>
+					for hi, hunk := range f.Hunks {
+						if gap := view.HunkGapAbove(f, hi); gap.Len() > 0 {
+							@fragments.DiffExpanderRow(prExpander(data, f, "split", hunk.Header, gap))
+						} else {
+							<tr><td colspan="4" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">{ hunk.Header }</td></tr>
+						}
+						for _, row := range components.DiffSplitRows(hunk.Lines) {
+							{{ left := view.LineCommentKey{Side: "left", Path: f.DisplayPath(), Line: row.Left.Num} }}
+							{{ right := view.LineCommentKey{Side: "right", Path: f.DisplayPath(), Line: row.Right.Num} }}
+							<tr data-lines={ prSplitLines(row) } class={ "group", templ.KV("ws-only", row.WSOnly) }>
+								@components.SplitCell(row.Left, false) {
+									if commentable && row.Left.Type == "del" && f.ShowsPullLines() {
+										@prCommentButton(data, left, "del")
+									}
 								}
-							}
-							@components.SplitCell(row.Right, true) {
-								if commentable {
-									@prCommentButton(data, right, row.Right.Type)
+								@components.SplitCell(row.Right, true) {
+									if commentable {
+										@prCommentButton(data, right, row.Right.Type)
+									}
 								}
-							}
-						</tr>
+							</tr>
+						}
 					}
-				}
-				if gap := view.GapAfterHunks(f); gap.Len() > 0 {
-					@fragments.DiffExpanderRow(prExpander(data, f, "split", "", gap))
-				}
-			</tbody>
-		</table>
+					if gap := view.GapAfterHunks(f); gap.Len() > 0 {
+						@fragments.DiffExpanderRow(prExpander(data, f, "split", "", gap))
+					}
+				</tbody>
+			</table>
+		</div>
 	</div>
 }
 

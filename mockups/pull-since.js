@@ -68,6 +68,7 @@
       });
     });
     section.dataset.rightOnly = '';
+    if (window.czDiffWrap) window.czDiffWrap();
   }
   function note(section, html) {
     section.querySelector('.diff-file-body').insertAdjacentHTML('afterbegin', '<p data-since-note class="border-b border-border bg-muted/40 px-4 py-2 text-[12.5px] text-muted-foreground last:border-b-0">' + html + '</p>');
