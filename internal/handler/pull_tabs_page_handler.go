@@ -161,7 +161,7 @@ func (h *Handler) PagePullChecks(w http.ResponseWriter, r *http.Request) {
 		canWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
 	}
 
-	runs, rows := h.checkRuns(r.Context(), repo, statuses, canWrite)
+	runs, rows := h.checkRuns(r.Context(), repo, statuses, canWrite, viewerOf(r))
 	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, pullViewer{viewerIDOf(r), canWrite, readAt}, checksBadge)
 	st := h.pullStack(r.Context(), pull)
 	chromeCounts.Stack = stackChain(owner, repoName, st, pull, "/checks")

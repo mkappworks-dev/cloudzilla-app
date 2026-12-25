@@ -6,11 +6,12 @@ import (
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-func (h *Handler) fillDeployments(ctx context.Context, d *view.ActionsRunData, repo *model.Repository, run *model.WorkflowRun, jobs []model.WorkflowJob, viewer *int64) error {
+func (h *Handler) fillDeployments(ctx context.Context, d *view.ActionsRunData, repo *model.Repository, run *model.WorkflowRun, jobs []model.WorkflowJob, sources *service.RunSourceList, viewer *int64) error {
 	if !slices.ContainsFunc(jobs, func(j model.WorkflowJob) bool { return j.GateAt != nil }) {
 		return nil
 	}
@@ -30,6 +31,7 @@ func (h *Handler) fillDeployments(ctx context.Context, d *view.ActionsRunData, r
 			names[i] = j.Name
 		}
 		v.Jobs = strings.Join(names, ", ")
+		v.Sources = heldSources(repo, run, sources, g.Jobs)
 		if !g.Until.IsZero() {
 			v.Until = timefmt.DateTime(g.Until)
 		}

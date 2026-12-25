@@ -134,7 +134,13 @@ templ actionsRuns(data view.ActionsData) {
 	if data.Failure != nil {
 		<div role="alert" class="relative w-full rounded-md border p-4 [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg+div]:pl-7 [&>svg~*]:pl-7 border-destructive/40 bg-destructive/10 text-destructive">
 			<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-			<h5 class="mb-1 font-medium leading-none tracking-tight">{ data.Failure.File } couldn't be parsed on { data.Failure.Ref }</h5>
+			<h5 class="mb-1 font-medium leading-none tracking-tight">
+				if data.Failure.SourceError {
+					The actions of { data.Failure.File } couldn't be loaded on { data.Failure.Ref }
+				} else {
+					{ data.Failure.File } couldn't be parsed on { data.Failure.Ref }
+				}
+			</h5>
 			<div class="text-sm [&_p]:leading-relaxed opacity-90">
 				<p>Pushes to <span class="font-mono">{ data.Failure.Ref }</span> since <a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "commit", data.Failure.SHA, "")) } class="font-mono underline">{ shortSHA(data.Failure.SHA) }</a> start no runs of it. <a href={ templ.SafeURL(data.Failure.URL) } class="underline">See the error</a>.</p>
 			</div>

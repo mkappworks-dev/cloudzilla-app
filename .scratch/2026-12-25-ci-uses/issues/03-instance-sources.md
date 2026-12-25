@@ -30,4 +30,4 @@ Spec: [../spec.md](../spec.md) (Pinning, Private repositories on this Instance)
 - [x] Table test: owner, caller visibility, switch, fork author; the message never tells a private source from a missing
   one
 - [x] Only `CanManage` can change the switch, it is off by default, and it is not reachable with a Workflow token
-- [ ] The settings control matches its mock in light and dark at 1440, 820 and 390
+- [x] The settings control matches its mock in light and dark at 1440, 820 and 390

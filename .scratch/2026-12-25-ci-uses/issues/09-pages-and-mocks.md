@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 06, 08
 
 Spec: [../spec.md](../spec.md) (Pages, Fork Runs)
@@ -24,7 +24,7 @@ Spec: [../spec.md](../spec.md) (Pages, Fork Runs)
 
 ## Acceptance criteria
 
-- [ ] A viewer who cannot read a source gets its name as the Workflow file has it, and no link
-- [ ] The approval box marks a local action changed by the pull request, also when only its script changed
-- [ ] Mock and real page match in light and dark at 1440, 820 and 390
-- [ ] Router page checks for each state
+- [x] A viewer who cannot read a source gets its name as the Workflow file has it, and no link
+- [x] The approval box marks a local action changed by the pull request, also when only its script changed
+- [x] Mock and real page match in light and dark at 1440, 820 and 390
+- [x] Router page checks for each state
