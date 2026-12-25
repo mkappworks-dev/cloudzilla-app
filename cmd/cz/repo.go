@@ -228,7 +228,7 @@ func (a *app) git(ctx context.Context, env []string, args ...string) error {
 	}
 	cmd := exec.CommandContext(ctx, "git", args...)
 	cmd.Env = append(os.Environ(), env...)
-	cmd.Stdout, cmd.Stderr = a.stdout, a.stderr
+	cmd.Stdout, cmd.Stderr = realTerminal(a.stdout), realTerminal(a.stderr)
 	if err := cmd.Run(); err != nil {
 		if _, isExit := err.(*exec.ExitError); isExit {
 			return fmt.Errorf("git clone failed: %w", err)

@@ -38,6 +38,8 @@ type app struct {
 
 func (a *app) jsonOut() bool { return a.jsonFlag || !a.stdoutTTY }
 
+func (a *app) printError(err error) { _, _ = fmt.Fprintln(a.stderr, "cz:", err) }
+
 func (a *app) client(c cli.Credentials) *cli.Client {
 	return &cli.Client{Host: c.Host, Token: c.Token, HTTP: a.http}
 }
@@ -71,11 +73,17 @@ func main() {
 		openBrowser:   openBrowser,
 		copyClipboard: copyToClipboard,
 	}
+	if a.stdoutTTY {
+		a.stdout = &safeWriter{w: os.Stdout}
+	}
+	if term.IsTerminal(int(os.Stderr.Fd())) {
+		a.stderr = &safeWriter{w: os.Stderr}
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := newRootCmd(a).ExecuteContext(ctx); err != nil {
 		stop()
-		fmt.Fprintln(os.Stderr, "cz:", err)
+		a.printError(err)
 		os.Exit(1)
 	}
 }

@@ -90,6 +90,15 @@ A bad token is not an error on a public read. `repo list`, `issue list`, `pr lis
 succeed with public data, because the server treats a token it can't verify as anonymous on those routes. If a listing
 shows only public repositories, run `cz auth status`: it verifies the token and fails when it is bad.
 
+### Control characters
+
+Titles, names, logs and error messages are written by other people, so on a terminal `cz` removes everything in them
+that could drive it: whole escape sequences (colours, cursor moves, window titles, the clipboard) and every control
+character but newline and tab. This covers stdout and stderr of every command, `cz api` included. `git` and your editor
+write to the terminal themselves.
+
+A pipe or a file gets the text as the server sent it.
+
 ## Scopes per command
 
 A token acts as its user but only on the routes its scopes admit ([Token Scopes](./access-control.md#token-scopes)).

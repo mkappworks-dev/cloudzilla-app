@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: stream 05 merged
 
 Spec: [../spec.md](../spec.md) (Output and the terminal)
@@ -20,8 +20,8 @@ Spec: [../spec.md](../spec.md) (Output and the terminal)
 
 ## Acceptance criteria
 
-- [ ] No escape sequence from a title, body, name, error message or `cz api` body reaches a terminal
-- [ ] A sequence split over two writes is still removed
-- [ ] Piped output of the existing commands is byte for byte what it was
-- [ ] `cz repo clone` still shows git's progress, and an editor opens on a real terminal
-- [ ] A transfer longer than 30 s and larger than 32 MiB works, and never sits in memory
+- [x] No escape sequence from a title, body, name, error message or `cz api` body reaches a terminal
+- [x] A sequence split over two writes is still removed
+- [x] Piped output of the existing commands is byte for byte what it was
+- [x] `cz repo clone` still shows git's progress, and an editor opens on a real terminal
+- [x] A transfer longer than 30 s and larger than 32 MiB works, and never sits in memory
