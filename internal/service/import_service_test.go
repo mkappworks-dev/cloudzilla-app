@@ -26,7 +26,7 @@ func newImportEnv(t *testing.T, allowLocal bool) (*service.ImportService, *servi
 	db := testutil.OpenTestDB(t)
 	git := config.GitConfig{ReposRoot: t.TempDir()}
 	repoSvc := service.NewRepoService(store.NewRepoStore(db), store.NewUserStore(db), store.NewOrgStore(db), nil, nil, git)
-	imports := service.NewImportService(repoSvc, git, config.ImportConfig{AllowLocalNetworks: allowLocal, Timeout: time.Minute})
+	imports := service.NewImportService(repoSvc, store.NewImportStore(db), git, config.ImportConfig{AllowLocalNetworks: allowLocal, Timeout: time.Minute})
 	return imports, repoSvc, db, git.ReposRoot
 }
 
@@ -34,11 +34,11 @@ func waitImport(t *testing.T, imports *service.ImportService, userID int64, id s
 	t.Helper()
 	deadline := time.Now().Add(15 * time.Second)
 	for {
-		job, err := imports.Get(userID, id)
+		job, err := imports.Get(context.Background(), userID, id)
 		if err != nil {
 			t.Fatalf("Get(%s): %v", id, err)
 		}
-		if job.Finished() {
+		if job.Finished() || job.Status == service.ImportPaused {
 			return job
 		}
 		if time.Now().After(deadline) {
@@ -153,7 +153,7 @@ func TestImport_JobsArePrivateToTheirUser(t *testing.T) {
 		t.Fatalf("Start: %v", err)
 	}
 	waitImport(t, imports, uid, job.ID)
-	if _, err := imports.Get(otherID, job.ID); !errors.Is(err, service.ErrImportNotFound) {
+	if _, err := imports.Get(context.Background(), otherID, job.ID); !errors.Is(err, service.ErrImportNotFound) {
 		t.Errorf("other user's Get: err = %v, want ErrImportNotFound", err)
 	}
 }
@@ -172,10 +172,10 @@ func TestImport_StartEvictsOldFinishedJobs(t *testing.T) {
 		waitImport(t, imports, uid, job.ID)
 		ids = append(ids, job.ID)
 	}
-	if _, err := imports.Get(uid, ids[0]); !errors.Is(err, service.ErrImportNotFound) {
+	if _, err := imports.Get(context.Background(), uid, ids[0]); !errors.Is(err, service.ErrImportNotFound) {
 		t.Errorf("oldest finished job: err = %v, want ErrImportNotFound", err)
 	}
-	if _, err := imports.Get(uid, ids[1]); err != nil {
+	if _, err := imports.Get(context.Background(), uid, ids[1]); err != nil {
 		t.Errorf("second oldest finished job: %v", err)
 	}
 }

@@ -172,6 +172,9 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Post("/settings/email/resend-verification", h.ResendVerificationEmail)
 	r.With(authMW).Post("/settings/emails", h.AddUserEmail)
 	r.With(authMW).Post("/settings/emails/{id}/remove", h.RemoveUserEmail)
+	r.With(authMW).Post("/settings/imported/{id}/claim", h.ClaimImportedName)
+	r.With(authMW).Post("/settings/imported/{id}/dismiss", h.DismissImportedName)
+	r.With(authMW).Post("/settings/imported/{id}/undo", h.UndoImportedName)
 	r.With(authMW).Post("/settings/sessions/revoke", h.RevokeSessions)
 	r.With(authMW).Post("/settings/password", h.ChangePassword)
 	r.With(authMW).Post("/settings/confirm-code", h.SendConfirmCode)
@@ -238,7 +241,10 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Get("/repos", h.PageAccountRepos)
 	r.With(authMW).Get("/repos/new", h.PageNewRepo)
 	r.With(authMW).Get("/repos/import", h.PageImportRepo)
+	r.With(authMW, apiBodyLimit).Post("/repos/import", h.ImportRepo)
 	r.With(authMW).Get("/repos/import/{id}", h.PageImportStatus)
+	r.With(authMW, apiBodyLimit).Post("/repos/import/{id}/cancel", h.CancelImport)
+	r.With(authMW, apiBodyLimit).Post("/repos/import/{id}/retry", h.RetryImport)
 	r.With(authMW).Get("/repos/transfers", h.PageRepoTransfers)
 	r.With(authMW).Get("/pulls", h.PageAccountPulls)
 	r.With(authMW).Get("/issues", h.PageAccountIssues)
@@ -473,6 +479,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	// Not under /api/v1/repos: GET /api/v1/repos/import/{id} would shadow /api/v1/repos/{owner}/{repo} for a user named "import".
 	r.With(authMW, apiBodyLimit).Post("/api/v1/imports", h.StartImport)
 	r.With(authMW).Get("/api/v1/imports/{id}", h.GetImportJob)
+	r.With(authMW, apiBodyLimit).Post("/api/v1/imports/{id}/cancel", h.CancelImportJob)
+	r.With(authMW, apiBodyLimit).Post("/api/v1/imports/{id}/retry", h.RetryImportJob)
 
 	// Outside /api/v1/repos, whose group applies the 1 MB JSON cap.
 	r.With(authMW, middleware.MaxBodySize(cfg.Release.MaxAssetBytes+handler.ReleaseAssetBodyOverhead)).

@@ -93,8 +93,7 @@ func (e *attentionEnv) mention(t *testing.T, issueID, pullID int64, at time.Time
 
 func (e *attentionEnv) service() *service.AttentionService {
 	return service.NewAttentionService(e.issues).
-		WithPullDeps(e.pulls, store.NewPullReviewStore(e.db), store.NewMentionStore(e.db)).
-		WithUserStore(store.NewUserStore(e.db))
+		WithPullDeps(e.pulls, store.NewPullReviewStore(e.db), store.NewMentionStore(e.db))
 }
 
 func TestAttentionService_ForUser_AllSourcesDedupedAndOrdered(t *testing.T) {
@@ -180,22 +179,6 @@ func TestAttentionService_ForUser_AllSourcesDedupedAndOrdered(t *testing.T) {
 	}
 }
 
-func TestAttentionService_ForUser_WithoutUserStoreLeavesActorEmpty(t *testing.T) {
-	e := newAttentionEnv(t)
-	i := e.issue(t, e.authorID, "assigned")
-	e.assignIssue(t, i.ID, time.Now())
-
-	svc := service.NewAttentionService(e.issues).
-		WithPullDeps(e.pulls, store.NewPullReviewStore(e.db), store.NewMentionStore(e.db))
-	items, err := svc.ForUser(context.Background(), e.viewerID)
-	if err != nil || len(items) != 1 {
-		t.Fatalf("items = %v, err = %v", items, err)
-	}
-	if items[0].Actor != "" {
-		t.Errorf("actor = %q, want empty without a user store", items[0].Actor)
-	}
-}
-
 func TestAttentionService_ForUser_IssueOnlyMode(t *testing.T) {
 	e := newAttentionEnv(t)
 	now := time.Now().UTC()
@@ -209,7 +192,7 @@ func TestAttentionService_ForUser_IssueOnlyMode(t *testing.T) {
 	pr := e.pull(t, e.authorID, "ignored", model.PRStateOpen)
 	e.assignPull(t, pr.ID, now)
 
-	svc := service.NewAttentionService(e.issues).WithUserStore(store.NewUserStore(e.db))
+	svc := service.NewAttentionService(e.issues)
 	items, err := svc.ForUser(context.Background(), e.viewerID)
 	if err != nil {
 		t.Fatal(err)

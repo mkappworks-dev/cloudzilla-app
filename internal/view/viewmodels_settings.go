@@ -14,6 +14,7 @@ type SettingsData struct {
 	User                       model.User
 	SSHKeys                    []model.SSHKey
 	SigningKeys                SigningKeysFragData
+	Imported                   []model.ImportedContribution
 	Tokens                     []model.AccessToken
 	SavedReplies               []model.SavedReply
 	OAuthApps                  []model.OAuthApp

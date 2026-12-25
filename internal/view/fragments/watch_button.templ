@@ -20,7 +20,8 @@ templ WatchButton(data view.WatchButtonData) {
 					class={ components.RepoActionButtonClass }
 				>
 					<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-					Unwatch
+					<span>Unwatch</span>
+					<span class={ components.RepoActionCountClass }>{ strconv.Itoa(data.Count) }</span>
 				</button>
 			} else {
 				<button
@@ -33,15 +34,16 @@ templ WatchButton(data view.WatchButtonData) {
 					class={ components.RepoActionButtonClass }
 				>
 					<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-					Watch
+					<span>Watch</span>
+					<span class={ components.RepoActionCountClass }>{ strconv.Itoa(data.Count) }</span>
 				</button>
 			}
 		} else {
 			<a href="/login" class={ components.RepoActionButtonClass }>
 				<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-				Watch
+				<span>Watch</span>
+				<span class={ components.RepoActionCountClass }>{ strconv.Itoa(data.Count) }</span>
 			</a>
 		}
-		<span class={ components.RepoActionCountClass }>{ strconv.Itoa(data.Count) }</span>
 	</div>
 }

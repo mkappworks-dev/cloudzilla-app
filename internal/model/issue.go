@@ -32,4 +32,6 @@ type Issue struct {
 	// Set only by queries that can return another repo's issues.
 	RepoOwner string `db:"-" json:"repo_owner,omitempty"`
 	RepoName  string `db:"-" json:"repo_name,omitempty"`
+
+	ImportedAuthor string `db:"-" json:"imported_author,omitempty"`
 }

@@ -1,20 +1,25 @@
 package service
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
+	gitconfig "github.com/go-git/go-git/v5/config"
 	"github.com/go-git/go-git/v5/plumbing/transport"
 )
 
 func TestImportService_StartRejectsBadInputBeforeAnyLookup(t *testing.T) {
-	s := &ImportService{jobs: map[string]*importJob{}} // nil repo: a lookup would panic
+	s := &ImportService{}
 	for _, tc := range []struct {
 		req ImportRequest
 		err error
@@ -30,96 +35,51 @@ func TestImportService_StartRejectsBadInputBeforeAnyLookup(t *testing.T) {
 	}
 }
 
-func TestImportService_SweepDropsOldFinishedJobs(t *testing.T) {
-	now := time.Now()
-	s := &ImportService{jobs: map[string]*importJob{
-		"old":     {ImportJob: ImportJob{ID: "old", Status: ImportDone, FinishedAt: now.Add(-2 * time.Hour)}},
-		"recent":  {ImportJob: ImportJob{ID: "recent", Status: ImportFailed, FinishedAt: now.Add(-time.Minute)}},
-		"running": {ImportJob: ImportJob{ID: "running", Status: ImportRunning}},
-	}}
-	s.sweepLocked(now)
-	if _, ok := s.jobs["old"]; ok {
-		t.Error("old finished job kept")
-	}
-	for _, id := range []string{"recent", "running"} {
-		if _, ok := s.jobs[id]; !ok {
-			t.Errorf("%s job dropped", id)
-		}
-	}
-}
-
-func TestImportService_EvictsAUsersOldestFinishedJobs(t *testing.T) {
-	now := time.Now()
-	s := &ImportService{jobs: map[string]*importJob{}}
-	add := func(id string, user int64, status ImportStatus, finishedAgo time.Duration) {
-		job := &importJob{ImportJob: ImportJob{ID: id, UserID: user, Status: status}}
-		if job.Finished() {
-			job.FinishedAt = now.Add(-finishedAgo)
-		}
-		s.jobs[id] = job
-	}
-	const total = importFinishedPerUser + 5
-	for i := 1; i <= total; i++ { // job i finished i minutes ago
-		add(fmt.Sprintf("mine-%d", i), 1, ImportFailed, time.Duration(i)*time.Minute)
-	}
-	add("running", 1, ImportRunning, 0)
-	add("queued", 1, ImportQueued, 0)
-	add("theirs-old", 2, ImportDone, 3*time.Hour)
-
-	s.evictFinishedLocked(1)
-
-	for i := 1; i <= total; i++ {
-		id := fmt.Sprintf("mine-%d", i)
-		if _, kept := s.jobs[id]; kept != (i <= importFinishedPerUser) {
-			t.Errorf("%s kept = %v, want %v", id, kept, i <= importFinishedPerUser)
-		}
-	}
-	for _, id := range []string{"running", "queued", "theirs-old"} {
-		if _, ok := s.jobs[id]; !ok {
-			t.Errorf("%s was evicted", id)
-		}
-	}
-}
-
 func TestImportService_PanicFailsTheJob(t *testing.T) {
 	root := t.TempDir()
-	s := &ImportService{root: root, slots: make(chan struct{}, 1), jobs: map[string]*importJob{}}
-	job := &importJob{
-		ImportJob: ImportJob{ID: "boom", UserID: 1, SourceURL: "https://example.com/a.git", Owner: "me", Name: "a", Status: ImportQueued},
-		progress:  &importProgress{},
+	s := &ImportService{root: root}
+	run := &importRun{
+		job:      ImportJob{ID: "boom", UserID: 1, SourceURL: "https://example.com/a.git", Owner: "me", Name: "a", Stage: "clone"},
+		progress: &importProgress{},
+		ctx:      context.Background(),
 	}
-	s.jobs[job.ID] = job
-	dir := filepath.Join(root, importTmpDirName, job.ID)
+	dir := s.tempDir(run)
 
 	orig := cloneImport
 	t.Cleanup(func() { cloneImport = orig })
-	cloneImport = func(_ context.Context, dir, _ string, _ transport.AuthMethod, _ io.Writer) (string, error) {
+	cloneImport = func(_ context.Context, dir, _ string, _ transport.AuthMethod, _ io.Writer, _ ...gitconfig.RefSpec) (string, error) {
 		if err := os.MkdirAll(filepath.Join(dir, "objects"), 0o755); err != nil {
 			t.Errorf("seed clone dir: %v", err)
 		}
 		panic("hostile reply")
 	}
 
-	s.run(job, RepoTarget{}, "", false, nil, nil)
-
-	got, err := s.Get(1, job.ID)
-	if err != nil {
-		t.Fatalf("Get: %v", err)
-	}
-	if got.Status != ImportFailed || got.Error != "The import failed." {
-		t.Errorf("job = %s %q, want failed %q", got.Status, got.Error, "The import failed.")
+	if err := s.attempt(run); err == nil || err.Error() != "The import failed." {
+		t.Errorf("attempt = %v, want %q", err, "The import failed.")
 	}
 	if _, err := os.Stat(dir); !errors.Is(err, os.ErrNotExist) {
 		t.Errorf("temp clone left behind: %v", err)
 	}
-	if len(s.slots) != 0 {
-		t.Error("import slot not released")
+}
+
+func TestImportToken_NeverPrints(t *testing.T) {
+	token := newImportToken("glpat-s3cret")
+	var log bytes.Buffer
+	slog.New(slog.NewJSONHandler(&log, nil)).Info("x", "token", token, "run", importRun{token: token})
+	js, err := json.Marshal(map[string]any{"token": token})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, out := range []string{log.String(), string(js), fmt.Sprintf("%v %+v %#v %s %q", token, importRun{token: token}, token, token, token)} {
+		if strings.Contains(out, "s3cret") {
+			t.Errorf("token leaked: %s", out)
+		}
 	}
 }
 
 func TestImportService_FailureNamesTheCapCrossed(t *testing.T) {
 	s := &ImportService{}
-	job := &importJob{ImportJob: ImportJob{ID: "j", SourceURL: "https://example.com/a.git", Owner: "me", Name: "a"}}
+	job := ImportJob{ID: "j", SourceURL: "https://example.com/a.git", Owner: "me", Name: "a"}
 	for _, tc := range []struct {
 		crossed *importSizeError
 		want    string

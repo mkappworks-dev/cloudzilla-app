@@ -56,14 +56,13 @@ func TestReleaseService_UnknownRepo(t *testing.T) {
 	ctx := context.Background()
 
 	calls := map[string]func() error{
-		"ListByRepo":    func() error { _, err := svc.ListByRepo(ctx, owner, "nope", true); return err },
-		"RecentForRepo": func() error { _, err := svc.RecentForRepo(ctx, owner, "nope", 3, true); return err },
-		"GetByTag":      func() error { _, err := svc.GetByTag(ctx, owner, "nope", "v1"); return err },
-		"GetByID":       func() error { _, err := svc.GetByID(ctx, owner, "nope", 1); return err },
-		"GetLatest":     func() error { _, err := svc.GetLatest(ctx, owner, "nope"); return err },
-		"Update":        func() error { _, err := svc.Update(ctx, owner, "nope", 1, "v1", "", "", false, false); return err },
-		"EditName":      func() error { _, err := svc.EditName(ctx, owner, "nope", 1, "n"); return err },
-		"Publish":       func() error { _, err := svc.Publish(ctx, owner, "nope", 1); return err },
+		"ListByRepo": func() error { _, err := svc.ListByRepo(ctx, owner, "nope", true); return err },
+		"GetByTag":   func() error { _, err := svc.GetByTag(ctx, owner, "nope", "v1"); return err },
+		"GetByID":    func() error { _, err := svc.GetByID(ctx, owner, "nope", 1); return err },
+		"GetLatest":  func() error { _, err := svc.GetLatest(ctx, owner, "nope"); return err },
+		"Update":     func() error { _, err := svc.Update(ctx, owner, "nope", 1, "v1", "", "", false, false); return err },
+		"EditName":   func() error { _, err := svc.EditName(ctx, owner, "nope", 1, "n"); return err },
+		"Publish":    func() error { _, err := svc.Publish(ctx, owner, "nope", 1); return err },
 		"EditPrerelease": func() error {
 			_, err := svc.EditPrerelease(ctx, owner, "nope", 1, true)
 			return err
@@ -183,7 +182,7 @@ func TestReleaseService_CountPublished(t *testing.T) {
 	}
 }
 
-func TestReleaseService_RecentForRepo_OrdersByPublishedThenCreated(t *testing.T) {
+func TestReleaseService_ListByRepo_OrdersByPublishedThenCreated(t *testing.T) {
 	svc, owner, repo, authorID := newReleaseSvc(t)
 	ctx := context.Background()
 	db := testutil.OpenTestDB(t)
@@ -205,7 +204,7 @@ func TestReleaseService_RecentForRepo_OrdersByPublishedThenCreated(t *testing.T)
 	testutil.Exec(t, db, `UPDATE releases SET published_at = $2 WHERE id = $1`, mid.ID, now.Add(-48*time.Hour))
 	testutil.Exec(t, db, `UPDATE releases SET created_at = $2 WHERE id = $1`, draft.ID, now.Add(-24*time.Hour))
 
-	all, err := svc.RecentForRepo(ctx, owner, repo, 0, true)
+	all, err := svc.ListByRepo(ctx, owner, repo, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -215,11 +214,6 @@ func TestReleaseService_RecentForRepo_OrdersByPublishedThenCreated(t *testing.T)
 	}
 	if got := strings.Join(tags, ","); got != "draft,mid,old" {
 		t.Errorf("order = %s, want draft,mid,old (created_at stands in when unpublished)", got)
-	}
-
-	limited, err := svc.RecentForRepo(ctx, owner, repo, 2, true)
-	if err != nil || len(limited) != 2 || limited[0].TagName != "draft" {
-		t.Errorf("limit 2 = %v, %v", limited, err)
 	}
 }
 

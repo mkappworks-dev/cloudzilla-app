@@ -121,13 +121,13 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 	if conversation {
 		render := h.bodyRenderer(r, repo, commentBodies(rawComments)...)
 		for i := range comments {
-			comments[i].BodyHTML = render(comments[i].Body)
+			comments[i].BodyHTML = render(comments[i].Body, comments[i].ImportedAuthor)
 		}
 		conversations.General = view.PullConversations(comments, who)
 		conversations.Code = h.renderThreadConversations(r, repo, pull, threads, lineComments, who)
 		conversations.MarkNew(h.conversationReads(r.Context(), pull.ID, viewer))
 	} else {
-		bodyHTML = h.bodyRenderer(r, repo, pull.Body)(pull.Body)
+		bodyHTML = h.bodyRenderer(r, repo, pull.Body)(pull.Body, pull.ImportedAuthor)
 		pullEvents, err = h.Services.PullEvent.ListByPull(r.Context(), pull.ID)
 		if err != nil {
 			slog.Warn("pull detail: timeline event list failed; rendering without them",
@@ -138,14 +138,6 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 	st := h.pullStack(r.Context(), pull)
 	mergeabilityBox := h.mergeBox(r.Context(), repo, pull, st, headStatuses, viewer, canWrite2, canManage2)
 
-	var authorUsername string
-	if author, err := h.Services.User.GetByID(r.Context(), pull.AuthorID); err == nil {
-		authorUsername = author.Username
-	} else {
-		slog.Warn("pull detail: author lookup failed; falling back to name",
-			"owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
-	}
-
 	seenParticipant := map[string]bool{}
 	participants := make([]string, 0, len(comments)+len(reviews)+1)
 	addParticipant := func(name string) {
@@ -154,7 +146,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 			participants = append(participants, name)
 		}
 	}
-	addParticipant(firstNonEmpty(authorUsername, pull.AuthorName))
+	addParticipant(pull.AuthorName)
 	for _, c := range rawComments {
 		if c.DeletedAt == nil {
 			addParticipant(c.AuthorName)
@@ -214,7 +206,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 	chromeCounts.Blockers = blockerStrip(mergeabilityBox, owner, repoName, pull)
 	chromeCounts.Stack = stackChain(owner, repoName, st, pull, tab)
 
-	r = h.withAvatars(r, slices.Concat(participants, commentAuthors(comments), threadAuthors(conversations.Code), collaboratorUsernames(collaborators), usernames(pullAssignees))...)
+	r = h.withAvatars(h.withOfferedNames(r, repo.ID), slices.Concat(participants, commentAuthors(comments), threadAuthors(conversations.Code), collaboratorUsernames(collaborators), usernames(pullAssignees))...)
 	data := view.PullDetailData{
 		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "pull_requests", canManage2).
 			WithVisit("pull", pull.Title, fmt.Sprintf("/%s/%s/pulls/%d", owner, repoName, pull.Number), pull.Number),
@@ -222,7 +214,6 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		Pull:               *pull,
 		Owner:              owner,
 		RepoName:           repoName,
-		AuthorUsername:     authorUsername,
 		BodyHTML:           bodyHTML,
 		Labels:             pullLabels2,
 		Assignees:          pullAssignees,
@@ -252,7 +243,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		return
 	}
 	data.Activity = view.PullActivity(view.ActivitySource{
-		Pull: *pull, Author: firstNonEmpty(authorUsername, pull.AuthorName), Events: pullEvents, Reviews: reviews,
+		Pull: *pull, Author: pull.AuthorName, Events: pullEvents, Reviews: reviews,
 		Comments: rawComments, Threads: threads, LineComments: lineComments,
 	})
 	h.render(w, r, pages.PullDetail(data))

@@ -28,7 +28,6 @@ func pullDetailChrome(data view.PullDetailData, active string) fragments.PullChr
 		OwnerName:      data.Owner,
 		Repo:           &data.Repo,
 		Pull:           &data.Pull,
-		AuthorUsername: data.AuthorUsername,
 		Active:         active,
 		CanWrite:       data.CanWrite,
 		Conversations:  data.ConversationCounts,
@@ -57,9 +56,13 @@ templ pullDetailBody(data view.PullDetailData) {
 		<div class="min-w-0 lg:col-start-1 lg:row-start-1">
 			<article id="pr-description" x-data x-on:hashchange.window="$dispatch('follow-hash')" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Pull request description">
 				<header class="px-4 py-2.5 border-b border-border flex items-center gap-2">
-					@components.Avatar(prAuthor(data), components.AvatarSizeSM, prAuthor(data))
+					@components.Avatar(data.Pull.AuthorName, components.AvatarSizeSM, data.Pull.AuthorName)
 					<div class="min-w-0 flex flex-col sm:flex-row sm:items-center gap-x-2">
-						<a href={ templ.SafeURL("/" + prAuthor(data)) } class="text-[13px] font-medium hover:underline wrap-anywhere">{ "@" + prAuthor(data) }</a>
+						if data.Pull.ImportedAuthor != "" {
+							@components.Author(data.Pull.AuthorName, data.Pull.ImportedAuthor, "text-[13px] font-medium wrap-anywhere")
+						} else {
+							<a href={ templ.SafeURL("/" + data.Pull.AuthorName) } class="text-[13px] font-medium hover:underline wrap-anywhere">{ "@" + data.Pull.AuthorName }</a>
+						}
 						<span class="text-[12px] text-muted-foreground">
 							opened
 							<span class="max-sm:hidden">this pull request</span>
@@ -167,13 +170,6 @@ templ pullDetailBody(data view.PullDetailData) {
 			</button>
 		}
 	}
-}
-
-func prAuthor(data view.PullDetailData) string {
-	if data.AuthorUsername != "" {
-		return data.AuthorUsername
-	}
-	return data.Pull.AuthorName
 }
 
 func pullConversationURL(data view.PullDetailData) string {

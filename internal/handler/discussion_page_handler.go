@@ -320,7 +320,7 @@ func (h *Handler) PageDiscussionDetail(w http.ResponseWriter, r *http.Request) {
 	}
 	render := h.bodyRenderer(r, repo, append([]string{discussion.Body}, replyBodies(rawReplies)...)...)
 	// The body renders before the replies so it is first in line for the request's highlight budget.
-	bodyHTML := render(discussion.Body)
+	bodyHTML := render(discussion.Body, "")
 	var callerID int64
 	if userID != nil {
 		callerID = *userID
@@ -409,7 +409,7 @@ func replyBodies(replies []model.DiscussionReply) []string {
 	return out
 }
 
-func (h *Handler) renderDiscussionReplies(r *http.Request, render func(string) string, raw []model.DiscussionReply, callerID int64) []view.RenderedDiscussionReply {
+func (h *Handler) renderDiscussionReplies(r *http.Request, render bodyRender, raw []model.DiscussionReply, callerID int64) []view.RenderedDiscussionReply {
 	out := make([]view.RenderedDiscussionReply, len(raw))
 	for i, rr := range raw {
 		rxn, err := h.Services.Reaction.ListByReply(r.Context(), rr.ID, callerID)
@@ -418,7 +418,7 @@ func (h *Handler) renderDiscussionReplies(r *http.Request, render func(string) s
 		}
 		out[i] = view.RenderedDiscussionReply{
 			DiscussionReply: rr,
-			BodyHTML:        render(rr.Body),
+			BodyHTML:        render(rr.Body, ""),
 			Reactions:       rxn,
 		}
 	}

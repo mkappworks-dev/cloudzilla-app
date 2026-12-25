@@ -30,4 +30,6 @@ type IssueEvent struct {
 	PullNumber   int    `db:"-"              json:"pull_number,omitempty"`
 	SourceOwner  string `db:"-"              json:"source_owner,omitempty"`
 	SourceRepo   string `db:"-"              json:"source_repo,omitempty"`
+
+	ImportedAuthor string `db:"-" json:"imported_author,omitempty"`
 }

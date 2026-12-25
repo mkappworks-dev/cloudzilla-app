@@ -34,7 +34,7 @@ templ IssueDetail(data view.IssueDetailData) {
 						@components.VisibilityBadge(true)
 					}
 					<p class="text-[13px] text-muted-foreground">
-						<a href={ templ.SafeURL("/" + data.Issue.AuthorName) } class="font-medium text-foreground hover:underline">{ data.Issue.AuthorName }</a>
+						@components.Author(data.Issue.AuthorName, data.Issue.ImportedAuthor, "font-medium text-foreground")
 						{ " opened this issue " }
 						<time datetime={ timefmt.ISO(data.Issue.CreatedAt) } title={ timefmt.DateTime(data.Issue.CreatedAt) }>{ timefmt.Date(data.Issue.CreatedAt) }</time>
 						<span id="issue-comment-count" data-count={ strconv.Itoa(len(data.Comments)) }>
@@ -52,6 +52,7 @@ templ IssueDetail(data view.IssueDetailData) {
 						RepoName:    data.RepoName,
 						IssueNumber: data.Issue.Number,
 						AuthorName:  data.Issue.AuthorName,
+						Imported:    data.Issue.ImportedAuthor,
 						CreatedAt:   data.Issue.CreatedAt,
 						Body:        data.Issue.Body,
 						BodyHTML:    data.BodyHTML,
@@ -316,9 +317,9 @@ templ lockIcon() {
 
 templ issueCommentEntry(owner, repoName string, c view.RenderedComment) {
 	<li id={ "comment-" + strconv.FormatInt(c.ID, 10) } class="rounded-md border border-border bg-card overflow-hidden">
-		<header class="px-4 py-2.5 border-b border-border bg-muted/40 flex items-center gap-2 text-[12.5px]">
+		<header class="px-4 py-2.5 border-b border-border bg-muted/40 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]">
 			@components.Avatar(c.AuthorName, components.AvatarSizeSM, c.AuthorName)
-			<strong class="text-foreground">{ c.AuthorName }</strong>
+			@components.Author(c.AuthorName, c.ImportedAuthor, "font-bold text-foreground")
 			<span class="text-muted-foreground">commented</span>
 			<time class="text-muted-foreground ml-auto text-xs" datetime={ timefmt.ISO(c.CreatedAt) } title={ timefmt.DateTime(c.CreatedAt) }>{ timefmt.Date(c.CreatedAt) }</time>
 		</header>
@@ -344,7 +345,7 @@ templ issueEventEntry(owner, repoName string, ev model.IssueEvent) {
 			}
 		}
 		<p>
-			<a href={ templ.SafeURL("/" + ev.ActorName) } class="font-medium text-foreground hover:text-primary">{ ev.ActorName }</a>
+			@components.Author(ev.ActorName, ev.ImportedAuthor, "font-medium text-foreground")
 			{ " " + issueEventVerb(ev) }
 			if srcHref != "" {
 				{ " in " }

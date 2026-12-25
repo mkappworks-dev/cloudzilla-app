@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"io"
 	"sort"
+	"strconv"
+	"strings"
 
 	gogit "github.com/go-git/go-git/v5"
 	gitconfig "github.com/go-git/go-git/v5/config"
@@ -41,7 +43,7 @@ func defaultImportBranch(refs []*plumbing.Reference) (string, error) {
 	return names[0], nil
 }
 
-func cloneForImport(ctx context.Context, dir, src string, auth transport.AuthMethod, progress io.Writer) (string, error) {
+func cloneForImport(ctx context.Context, dir, src string, auth transport.AuthMethod, progress io.Writer, more ...gitconfig.RefSpec) (string, error) {
 	repo, err := gogit.PlainInit(dir, true)
 	if err != nil {
 		return "", fmt.Errorf("init bare repo: %w", err)
@@ -50,7 +52,7 @@ func cloneForImport(ctx context.Context, dir, src string, auth transport.AuthMet
 		Name: "origin",
 		URLs: []string{src},
 		// Not a mirror's +refs/*:refs/*, which would also copy GitHub's refs/pull/*.
-		Fetch: []gitconfig.RefSpec{"+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*"},
+		Fetch: append([]gitconfig.RefSpec{"+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*"}, more...),
 	})
 	if err != nil {
 		return "", fmt.Errorf("add remote: %w", err)
@@ -78,4 +80,36 @@ func cloneForImport(ctx context.Context, dir, src string, auth transport.AuthMet
 		return "", fmt.Errorf("remove remote: %w", err)
 	}
 	return branch, nil
+}
+
+func dropPullHeads(dir string, above int) error {
+	repo, err := gogit.PlainOpen(dir)
+	if err != nil {
+		return err
+	}
+	refs, err := repo.References()
+	if err != nil {
+		return err
+	}
+	var drop []plumbing.ReferenceName
+	err = refs.ForEach(func(ref *plumbing.Reference) error {
+		rest, ok := strings.CutPrefix(ref.Name().String(), "refs/pull/")
+		if !ok {
+			return nil
+		}
+		n, err := strconv.Atoi(strings.TrimSuffix(rest, "/head"))
+		if err != nil || n < 1 || n > above || ref.Name() != PullHeadRef(n) {
+			drop = append(drop, ref.Name())
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	for _, name := range drop {
+		if err := repo.Storer.RemoveReference(name); err != nil {
+			return err
+		}
+	}
+	return nil
 }

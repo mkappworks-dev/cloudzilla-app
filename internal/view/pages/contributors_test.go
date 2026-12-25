@@ -13,8 +13,8 @@ import (
 
 func TestContributors_NoLineChangesShowsDash(t *testing.T) {
 	data := view.ContributorsData{Repo: &model.Repository{Name: "widgets", OwnerName: "ada"}, Rows: []service.ContributorWithTimeline{
-		{Username: "modeonly", Commits: 1, Timeline: []int{1}},
-		{Username: "adds", Commits: 2, Additions: 5, Timeline: []int{2}},
+		{Username: "modeonly", Commits: 1, LinesKnown: true, Timeline: []int{1}},
+		{Username: "adds", Commits: 2, Additions: 5, LinesKnown: true, Timeline: []int{2}},
 	}}
 	var sb strings.Builder
 	if err := pages.Contributors(data).Render(context.Background(), &sb); err != nil {

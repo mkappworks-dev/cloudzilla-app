@@ -49,9 +49,10 @@ After the Git fetch, an import or a mirror sync downloads the LFS objects that b
 `mirror.allow_local_networks`), checks every server-supplied URL, and sends the source's credential only to the source's
 own origin. Size, hash and quota apply as for an upload.
 
-A failure never undoes the Git side. An import shows it on its status page, which then doesn't redirect, and a mirror
-records it as the sync error and retries on the next sync, without backing off the Git schedule. Only HTTP(S) sources
-are supported, and a custom endpoint in `.lfsconfig` is not read.
+A failure never undoes the Git side. An import shows it on its status page, which then doesn't redirect. One that also
+brings issues or pull requests lists it in its report, a retry fetches what is missing, and the heads of open pull
+requests count as history. A mirror records it as the sync error and retries on the next sync, without backing off the
+Git schedule. Only HTTP(S) sources are supported, and a custom endpoint in `.lfsconfig` is not read.
 
 ## Quota
 

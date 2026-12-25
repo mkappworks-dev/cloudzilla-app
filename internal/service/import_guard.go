@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -50,6 +51,7 @@ type importGuard struct {
 	maxPackBytes  int64
 	maxRefsBytes  int64
 	maxErrorBytes int64
+	tokenOrigins  []*url.URL
 
 	mu          sync.Mutex
 	blockedHost string
@@ -108,7 +110,36 @@ func newImportHTTPClient() *http.Client {
 	}
 	// A pooled connection skips the dial, and with it the check.
 	tr.DisableKeepAlives = true
-	return &http.Client{Transport: importRoundTripper{base: tr}}
+	return &http.Client{Transport: importRoundTripper{base: tr}, CheckRedirect: checkImportRedirect}
+}
+
+func newSourceHTTPClient() *http.Client {
+	c := newImportHTTPClient()
+	c.Transport.(importRoundTripper).base.(*http.Transport).ResponseHeaderTimeout = time.Minute
+	return c
+}
+
+func checkImportRedirect(req *http.Request, via []*http.Request) error {
+	if len(via) > importMaxRedirects {
+		return errImportTooManyRedirects
+	}
+	if req.URL.Scheme != "https" && via[len(via)-1].URL.Scheme == "https" {
+		return errImportDowngrade
+	}
+	return nil
+}
+
+var importCredentialHeaders = []string{"Authorization", "Private-Token"}
+
+func (g *importGuard) withoutForeignToken(req *http.Request) *http.Request {
+	if g.tokenOrigins == nil || slices.ContainsFunc(g.tokenOrigins, func(o *url.URL) bool { return sameOrigin(req.URL, o) }) {
+		return req
+	}
+	req = req.Clone(req.Context())
+	for _, h := range importCredentialHeaders {
+		req.Header.Del(h)
+	}
+	return req
 }
 
 var errImportRedirect = errors.New("the server answered with a redirect, which is not followed")
@@ -116,11 +147,14 @@ var errImportRedirect = errors.New("the server answered with a redirect, which i
 type importRoundTripper struct{ base http.RoundTripper }
 
 func (t importRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
+	g := importGuardFrom(req.Context())
+	if g != nil {
+		req = g.withoutForeignToken(req)
+	}
 	resp, err := t.base.RoundTrip(req)
 	if err != nil {
 		return nil, err
 	}
-	g := importGuardFrom(req.Context())
 	if g == nil {
 		return resp, nil
 	}

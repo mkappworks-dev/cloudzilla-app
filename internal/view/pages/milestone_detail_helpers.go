@@ -1,6 +1,10 @@
 package pages
 
-import "github.com/mkappworks-dev/cloudzilla-app/internal/view"
+import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+)
 
 func milestoneStateCount(data view.MilestoneDetailData, state string) int {
 	if data.Tab == "pulls" {
@@ -19,7 +23,7 @@ func milestoneAuthor(name string) string {
 	if name == "" {
 		return "unknown"
 	}
-	return name
+	return model.PersonName(name)
 }
 
 func milestoneComplete(data view.MilestoneDetailData) bool {

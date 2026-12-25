@@ -18,7 +18,7 @@ templ Comment(data view.CommentFragData) {
 				<header class="px-4 py-2.5 border-b border-border bg-muted/40 flex items-center gap-2">
 					@components.Avatar(data.Comment.AuthorName, components.AvatarSizeSM, data.Comment.AuthorName)
 					<div class="min-w-0 flex flex-col sm:flex-row sm:items-center gap-x-2">
-						<a href={ templ.SafeURL("/" + data.Comment.AuthorName) } class="text-[13px] font-medium hover:underline wrap-anywhere">{ data.Comment.AuthorName }</a>
+						@components.Author(data.Comment.AuthorName, data.Comment.ImportedAuthor, "text-[13px] font-medium wrap-anywhere")
 						<span class="text-[12px] text-muted-foreground">
 							commented
 							<time datetime={ timefmt.ISO(data.Comment.CreatedAt) } title={ timefmt.DateTime(data.Comment.CreatedAt) }>{ timefmt.Date(data.Comment.CreatedAt) }</time>

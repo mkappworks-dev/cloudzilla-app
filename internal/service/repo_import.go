@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"os"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -25,13 +26,18 @@ func (s *RepoService) CheckImportName(ctx context.Context, ownerName, name strin
 
 // srcDir is a bare repo an import cloned. It is left in place on failure; the caller removes it.
 func (s *RepoService) CreateFromImport(ctx context.Context, t RepoTarget, name, description string, private bool, defaultBranch, srcDir string) (*model.Repository, error) {
-	return s.createFromImport(ctx, t, name, description, private, defaultBranch, srcDir, nil)
+	return s.createFromImport(ctx, t, name, description, private, defaultBranch, srcDir, 0, repoImportHooks{create: s.repos.CreateWithOwnerName})
 }
 
-// createFromImport runs then once the repo's row exists; its failure undoes
-// the whole import, so a mirror never appears without its mirror row.
-func (s *RepoService) createFromImport(ctx context.Context, t RepoTarget, name, description string, private bool, defaultBranch, srcDir string,
-	then func(context.Context, *model.Repository) error) (*model.Repository, error) {
+type repoImportHooks struct {
+	create func(context.Context, *model.Repository) error
+	// then runs once the row exists; its failure undoes the import, so a mirror never appears without its mirror row.
+	then func(context.Context, *model.Repository) error
+	undo func(context.Context) error
+}
+
+func (s *RepoService) createFromImport(ctx context.Context, t RepoTarget, name, description string, private bool, defaultBranch, srcDir string, numberFloor int,
+	hooks repoImportHooks) (*model.Repository, error) {
 	if err := ValidateRepoName(name); err != nil {
 		return nil, fmt.Errorf("invalid repository name: %w", err)
 	}
@@ -60,25 +66,35 @@ func (s *RepoService) createFromImport(ctx context.Context, t RepoTarget, name, 
 		Description:   description,
 		Private:       private,
 		DefaultBranch: defaultBranch,
+		NumberFloor:   numberFloor,
 	}
-	if err := s.repos.CreateWithOwnerName(ctx, r); err != nil {
+	if err := hooks.create(ctx, r); err != nil {
 		abandonNewRepo(ctx, s.repos, 0, gitDir)
 		return nil, repoNameErr("create imported repo", err)
 	}
-	if then != nil {
-		if err := then(ctx, r); err != nil {
-			abandonNewRepo(ctx, s.repos, r.ID, gitDir)
+	abandon := func() {
+		if hooks.undo != nil {
+			if err := hooks.undo(context.WithoutCancel(ctx)); err != nil {
+				slog.Error("undo failed import", "repo_id", r.ID, "error", err)
+				return
+			}
+		}
+		abandonNewRepo(ctx, s.repos, r.ID, gitDir)
+	}
+	if hooks.then != nil {
+		if err := hooks.then(ctx, r); err != nil {
+			abandon()
 			return nil, err
 		}
 	}
 	// os.Rename won't replace a directory, so the empty claim goes first. The
 	// row already holds the name, so a concurrent create still sees it taken.
 	if err := os.Remove(gitDir); err != nil {
-		abandonNewRepo(ctx, s.repos, r.ID, gitDir)
+		abandon()
 		return nil, fmt.Errorf("remove claimed dir: %w", err)
 	}
 	if err := os.Rename(srcDir, gitDir); err != nil {
-		abandonNewRepo(ctx, s.repos, r.ID, gitDir)
+		abandon()
 		return nil, fmt.Errorf("move imported repo into place: %w", err)
 	}
 	s.quota.Recompute(r)

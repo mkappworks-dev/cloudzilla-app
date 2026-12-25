@@ -124,17 +124,6 @@ func (s *ReleaseService) ListByRepo(ctx context.Context, owner, repoName string,
 	return s.releases.ListByRepo(ctx, repo.ID, includeDrafts)
 }
 
-func (s *ReleaseService) RecentForRepo(ctx context.Context, owner, repoName string, limit int, includeDrafts bool) ([]model.Release, error) {
-	all, err := s.ListByRepo(ctx, owner, repoName, includeDrafts)
-	if err != nil {
-		return nil, err
-	}
-	if limit > 0 && len(all) > limit {
-		all = all[:limit]
-	}
-	return all, nil
-}
-
 func (s *ReleaseService) GetByTag(ctx context.Context, owner, repoName, tagName string) (*model.Release, error) {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {

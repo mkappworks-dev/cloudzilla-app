@@ -177,7 +177,7 @@ func DeleteCommentNote(author, on string, first bool, others int) string {
 	if on != "" {
 		on = " on " + on
 	}
-	note := author + "’s comment" + on + " is removed for everyone."
+	note := model.PersonName(author) + "’s comment" + on + " is removed for everyone."
 	switch {
 	case others == 0:
 		note += " It is the only one, so the conversation goes with it."

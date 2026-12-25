@@ -401,13 +401,12 @@ func (s *MirrorService) create(ctx context.Context, repo *model.Repository, spec
 	})
 }
 
-// Plain imports skip this, but a mirror's search and dependencies must start current.
 func (s *MirrorService) indexImported(ctx context.Context, repo *model.Repository) {
 	if err := s.index.IndexRepo(ctx, repo); err != nil {
-		slog.Error("mirror import: index failed", "repo_id", repo.ID, "error", err)
+		slog.Error("import: index failed", "repo_id", repo.ID, "error", err)
 	}
 	if err := s.deps.ParseAndStore(ctx, repo); err != nil {
-		slog.Error("mirror import: dependency parse failed", "repo_id", repo.ID, "error", err)
+		slog.Error("import: dependency parse failed", "repo_id", repo.ID, "error", err)
 	}
 }
 

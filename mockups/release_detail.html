@@ -13,6 +13,7 @@
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
 <div id="cz-header" data-repo-tab="releases"></div>
+<script src="mock-states.js"></script>
 <script src="shell.js"></script>
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
@@ -37,8 +38,8 @@
     </div>
     <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-muted-foreground">
       <span class="inline-flex items-center gap-1.5">
-        <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" role="img" aria-label="malith">M</span>
-        malith
+        <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px]" role="img" aria-label="malith" data-imported-initial>M</span>
+        <span data-imported-author="">malith</span>
       </span>
       <span aria-hidden="true" class="text-muted-foreground/50">·</span>
       <span id="rel-published">published <time datetime="2026-05-12T09:30:00Z">May 12, 2026</time></span>
@@ -194,7 +195,7 @@ No migrations are required. The dependency graph is computed on first view and c
       <section aria-labelledby="rel-contributors-heading" class="px-3 pt-2 pb-3">
         <h2 id="rel-contributors-heading" class="text-[12px] leading-6 font-medium text-foreground mb-1">Contributors</h2>
         <div class="flex items-center gap-1.5">
-          <a href="profile.html" class="inline-flex max-w-full items-center gap-2 rounded-sm text-[13px] hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">M</span><span class="truncate">malith</span></a>
+          <a data-imported-person href="profile.html" class="inline-flex max-w-full items-center gap-2 rounded-sm text-[13px] hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true" data-imported-initial>M</span><span class="truncate" data-imported-name>malith</span></a>
         </div>
       </section>
 
@@ -353,5 +354,6 @@ No migrations are required. The dependency graph is computed on first view and c
 <script src="markdown-toolbar.js"></script>
 <script src="markdown-editor.js"></script>
 <script src="saved-replies.js"></script>
+<script src="imported-author.js"></script>
 </body>
 </html>

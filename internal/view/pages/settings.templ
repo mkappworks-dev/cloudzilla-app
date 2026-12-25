@@ -2,6 +2,9 @@ package pages
 
 import (
 	"fmt"
+	"slices"
+	"strconv"
+	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/highlight"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -11,6 +14,14 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
+
+func accountSettingsNav(imported []model.ImportedContribution) []components.SettingsSidebarItem {
+	if len(imported) == 0 {
+		return accountSettingsNavItems
+	}
+	last := len(accountSettingsNavItems) - 1
+	return slices.Insert(slices.Clone(accountSettingsNavItems), last, components.SettingsSidebarItem{Label: "Imported contributions", Href: "#imported"})
+}
 
 var accountSettingsNavItems = []components.SettingsSidebarItem{
 	{Label: "Profile", Href: "#profile"},
@@ -41,7 +52,7 @@ templ Settings(data view.SettingsData) {
 			<div role="alert" class="mb-6 border border-destructive/40 bg-destructive/10 text-destructive rounded-md px-4 py-2 text-[13px]">{ SettingsErrorMessage(data.ProfileError) }</div>
 		}
 		<div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
-			@components.SettingsSidebar(components.SettingsSidebarData{Items: accountSettingsNavItems})
+			@components.SettingsSidebar(components.SettingsSidebarData{Items: accountSettingsNav(data.Imported)})
 			<div class="col-span-12 lg:col-span-1 space-y-8">
 				@settingsProfileSection(data)
 				@settingsEmailsSection(data)
@@ -56,6 +67,9 @@ templ Settings(data view.SettingsData) {
 				@settingsTokensSection(data)
 				@settingsOAuthAppsSection(data)
 				@settingsPackagesSection(data)
+				if len(data.Imported) > 0 {
+					@settingsImportedSection(data.Imported)
+				}
 				@settingsDangerSection(data)
 			</div>
 		</div>
@@ -81,6 +95,96 @@ templ packagesSectionBody(whose, owner, usage string) {
 		<a href="https://github.com/mkappworks-dev/cloudzilla-app/blob/main/docs/package-registry.md" target="_blank" rel="noopener" class="underline underline-offset-2 hover:text-foreground">Publishing guide</a>
 	</p>
 	<a href={ templ.SafeURL("/" + owner + "?tab=packages") } class="text-[13px] font-medium underline underline-offset-2 hover:text-muted-foreground">View packages</a>
+}
+
+templ settingsImportedSection(names []model.ImportedContribution) {
+	<section id="imported" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
+		<h2 class="text-base font-semibold tracking-tight mb-1">Imported contributions</h2>
+		<p class="text-[12.5px] text-muted-foreground mb-4">These people wrote in repositories that were imported here, and may be you. Claim a name to have its contributions shown as yours. Nobody else sees an offer.</p>
+		<ul class="divide-y divide-border">
+			for _, c := range names {
+				<li class="py-4 first:pt-0 last:pb-0">
+					<div class="flex flex-wrap items-start justify-between gap-3">
+						<div class="min-w-0">
+							<p class="text-[13.5px] font-medium wrap-anywhere">
+								{ c.Login } <span class="font-normal text-muted-foreground">on { c.Host }</span>
+								if c.Claimed {
+									@components.Badge(components.BadgeSuccess) {
+										Claimed
+									}
+								}
+							</p>
+							<p class="mt-0.5 text-[12.5px] text-muted-foreground">
+								In <a href={ templ.SafeURL("/" + c.Repository) } class="text-foreground hover:underline">{ c.Repository }</a>: { importedCounts(c) }
+							</p>
+						</div>
+						<div class="flex flex-wrap gap-2">
+							if c.Claimed {
+								@importedNameForm(c.ID, "undo", "Undo", "Name given back", "These contributions are shown under "+c.Login+" on "+c.Host+" again. You can claim them later.", components.ButtonOutline)
+							} else {
+								@importedNameForm(c.ID, "claim", "Claim", "Contributions claimed", "They are shown as yours, and you can edit them like anything you write here. Reviews you claim never count as approvals.", components.ButtonDefault)
+								@importedNameForm(c.ID, "dismiss", "Not me", "Offer dismissed", "This name in "+c.Repository+" won't be offered to you again.", components.ButtonOutline)
+							}
+						</div>
+					</div>
+					if len(c.Threads) > 0 {
+						<ul class="mt-2 space-y-1 text-[12.5px]">
+							for _, t := range c.Threads {
+								<li class="flex gap-2 min-w-0">
+									<span class="shrink-0 text-muted-foreground">{ importedThreadKind(t) } #{ strconv.Itoa(t.Number) }</span>
+									<a href={ importedThreadURL(c.Repository, t) } class="truncate text-primary hover:underline">{ t.Title }</a>
+								</li>
+							}
+						</ul>
+					}
+				</li>
+			}
+		</ul>
+	</section>
+}
+
+templ importedNameForm(id int64, action, label, toast, confirm string, variant components.ButtonVariant) {
+	{{ to := "/settings/imported/" + strconv.FormatInt(id, 10) + "/" + action }}
+	<form method="post" action={ templ.SafeURL(to) } hx-post={ to } hx-swap="none" hx-confirm={ confirm } data-confirm-label={ label } data-toast={ toast }>
+		@components.CSRFField()
+		@components.Button(variant, components.ButtonSizeSM, templ.Attributes{"type": "submit"}) {
+			{ label }
+		}
+	</form>
+}
+
+func importedCounts(c model.ImportedContribution) string {
+	var parts []string
+	for _, n := range []struct {
+		n         int
+		one, many string
+	}{
+		{c.Issues, "issue", "issues"}, {c.Pulls, "pull request", "pull requests"}, {c.Comments, "comment", "comments"},
+		{c.Reviews, "review", "reviews"}, {c.Releases, "release", "releases"},
+	} {
+		if n.n > 0 {
+			parts = append(parts, components.Count(n.n, n.one, n.many))
+		}
+	}
+	if len(parts) == 0 {
+		return "nothing that is still here"
+	}
+	return strings.Join(parts, ", ")
+}
+
+func importedThreadKind(t model.ImportedThread) string {
+	if t.Pull {
+		return "Pull request"
+	}
+	return "Issue"
+}
+
+func importedThreadURL(repository string, t model.ImportedThread) templ.SafeURL {
+	kind := "issues"
+	if t.Pull {
+		kind = "pulls"
+	}
+	return templ.SafeURL("/" + repository + "/" + kind + "/" + strconv.Itoa(t.Number))
 }
 
 templ settingsProfileSection(data view.SettingsData) {

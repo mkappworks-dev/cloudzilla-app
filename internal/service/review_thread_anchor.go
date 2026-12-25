@@ -130,7 +130,7 @@ func (s *PullLineCommentService) reanchorThread(ctx context.Context, owner, repo
 	if t.AnchorBlob == "" {
 		return s.threads.Reanchor(ctx, t.ID, "", curBlob, t.Line)
 	}
-	line, ok := s.followLine(ctx, owner, repoName, t, curBlob)
+	line, ok := followLine(ctx, s.code, owner, repoName, t.AnchorBlob, curBlob, t.FirstLine(), t.Line)
 	if !ok {
 		return s.threads.MarkOutdated(ctx, t.ID, t.AnchorBlob)
 	}
@@ -138,14 +138,14 @@ func (s *PullLineCommentService) reanchorThread(ctx context.Context, owner, repo
 }
 
 // A blob that can't be read counts as the line being lost.
-func (s *PullLineCommentService) followLine(ctx context.Context, owner, repoName string, t model.PullReviewThread, curBlob string) (int, bool) {
-	anchored, err := s.code.BlobText(ctx, owner, repoName, t.AnchorBlob)
+func followLine(ctx context.Context, code *CodeService, owner, repoName, anchorBlob, curBlob string, first, line int) (int, bool) {
+	anchored, err := code.BlobText(ctx, owner, repoName, anchorBlob)
 	if err != nil {
 		return 0, false
 	}
-	current, err := s.code.BlobText(ctx, owner, repoName, curBlob)
+	current, err := code.BlobText(ctx, owner, repoName, curBlob)
 	if err != nil {
 		return 0, false
 	}
-	return ReanchorLines(t.FirstLine(), t.Line, anchored, current)
+	return ReanchorLines(first, line, anchored, current)
 }

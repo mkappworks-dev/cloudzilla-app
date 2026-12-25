@@ -1083,6 +1083,10 @@ adds such a reference must give it an `ON DELETE` action or add it to the list;
   `CountApprovals`, used by branch protection and by the count the pull request page shows, skips them, and a ghost's
   `changes_requested` doesn't block merging, since nobody could withdraw it. The one-review-per-reviewer index excludes
   the ghost, so it can hold several reviews on one pull.
+- **Imported records:** what an [import](./repo-import.md#outside-authors) brings belongs to the ghost too, with
+  `imported_author_id` naming the Outside author. An account can claim a name it is offered, which gives it an author's
+  rights on those records, private issues included. Deleting the account returns them to the Outside author, not to a
+  plain ghost. An imported review counts toward neither merge gate, claimed or not.
 - **Invitations:** pending instance invitations the user sent stay valid, sent by `ghost`. Delete them from the admin
   page to revoke them.
 
@@ -1620,7 +1624,7 @@ verify); `/v2/token` is `core`, per PAT user.
 | Cookie security    | `Secure` flag configurable via `config.Auth.CookieSecure`; `HttpOnly` always set                                                                                                                                                                     |
 | Input validation   | All URL path params validated via `strconv`; repo/user names validated via regex                                                                                                                                                                     |
 | Web commit paths   | No `.git` component (any case, NTFS or HFS+ alias); at most 4096 bytes                                                                                                                                                                               |
-| SSRF protection    | Webhooks and imports dial only vetted public addresses; webhooks follow no redirects                                                                                                                                                                 |
+| SSRF protection    | Webhooks and imports dial only vetted public addresses, an import's API, images and files included; webhooks follow no redirects                                                                                                                     |
 | Branch protection  | A push that violates a rule is refused per ref, before the ref is written; `require_pull_request` also refuses browser commits and branch deletes, admins included unless the rule sets `allow_admin_bypass` (audited as `branch_protection.bypass`) |
 | Password storage   | bcrypt hashed                                                                                                                                                                                                                                        |
 | TOTP               | HMAC-SHA1 with bcrypt-hashed backup codes                                                                                                                                                                                                            |

@@ -24,10 +24,11 @@ A page's history is its **revisions**: the commits that changed `<slug>.md`, new
 renamed page keeps the history it had: a commit that removes `<old>.md` and adds `<new>.md` with the same blob is a
 rename. A page deleted and created again starts a new history at the creation.
 
-The wiki's history is linear (the web editor writes one parent per commit), so `CodeService` walks first parents from
-HEAD and compares root-tree entry hashes, reading no blobs and stopping at the page's creation. `WikiPageLastEdits`
-finds the newest revision of many pages in one walk. A revision's author is the commit author, linked to the account
-whose address matches it (as on the commit list) and shown as the git name otherwise; its date is the author time.
+The web editor writes one parent per commit, but an imported or pushed history can hold merges. `CodeService` walks
+first parents from HEAD and compares root-tree entry hashes, reading no blobs and stopping at the page's creation.
+`WikiPageLastEdits` finds the newest revision of many pages in one walk. A revision's author is the commit author,
+linked to the account whose address matches it (as on the commit list) and shown as the git name otherwise; its date is
+the author time.
 
 Each page shows "Last edited by … on … · History (N revisions)" under its title. The history page lists the revisions
 with their message, author, date and short SHA. A revision page shows the changes against the page's previous revision
@@ -35,6 +36,19 @@ with their message, author, date and short SHA. A revision page shows the change
 rendered as it was, through the same renderer as the page. There is no restore: copy from the rendered text into the
 editor. The history routes need two path segments after `wiki`, so a page named `history` still renders at
 `/wiki/history`.
+
+## Imported wikis
+
+An [import](./repo-import.md) from GitHub or GitLab can bring the source's wiki with its history, onto `main`. Up to two
+commits by the importer follow:
+
+1. **Names.** A page whose name isn't a valid slug gets one: `Setup (v2)` becomes `Setup-v2` and `guides/setup` becomes
+   `guides-setup`, with a number when two collide. GitLab's `home` becomes `Home`. This commit changes no text, so the
+   page's history carries on under its old name.
+2. **Links and images.** Links between pages point here, and the wiki's images become attachments.
+
+Files that aren't Markdown pages, and pages over 1 MB, leave the current version, stay in the history and are listed in
+the import's report. If someone saved a page here before the wiki arrived, the wiki isn't imported.
 
 ## Search
 

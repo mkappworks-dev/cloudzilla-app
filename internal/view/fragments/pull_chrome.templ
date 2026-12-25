@@ -16,7 +16,6 @@ type PullChromeData struct {
 	OwnerName      string
 	Repo           *model.Repository
 	Pull           *model.PullRequest
-	AuthorUsername string
 	Active         string
 	CanWrite       bool
 	Conversations  model.ConversationCounts
@@ -84,7 +83,7 @@ templ PullChrome(data PullChromeData, children templ.Component) {
 			<div class="relative flex flex-wrap items-center gap-3">
 				@components.PullStateBadge(data.Pull.State, data.Pull.IsDraft)
 				<p class="text-[13px] text-muted-foreground">
-					<a href={ templ.SafeURL("/" + chromeActor(data)) } class="font-medium text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">{ "@" + chromeActor(data) }</a>
+					@chromePerson(data)
 					{ " " + chromeMergeVerb(data.Pull.State) + " " }
 					if chromeCommits(data) > 0 || data.Pull.State != model.PRStateMerged {
 						<strong class="text-foreground font-medium">{ components.Count(chromeCommits(data), "commit", "commits") }</strong>
@@ -212,10 +211,26 @@ templ PullChrome(data PullChromeData, children templ.Component) {
 	}
 }
 
-func chromeAuthor(d PullChromeData) string {
-	if d.AuthorUsername != "" {
-		return d.AuthorUsername
+templ chromePerson(d PullChromeData) {
+	{{ name := chromeActor(d) }}
+	if d.Pull.ImportedAuthor != "" || model.IsImportedName(name) {
+		@components.Author(name, chromeImported(d, name), "font-medium text-foreground")
+	} else {
+		<a href={ templ.SafeURL("/" + name) } class="font-medium text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">{ "@" + name }</a>
 	}
+}
+
+func chromeImported(d PullChromeData, name string) string {
+	switch {
+	case model.IsImportedName(name):
+		return name
+	case name == chromeAuthor(d):
+		return d.Pull.ImportedAuthor
+	}
+	return ""
+}
+
+func chromeAuthor(d PullChromeData) string {
 	return d.Pull.AuthorName
 }
 

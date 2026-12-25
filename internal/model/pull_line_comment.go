@@ -29,6 +29,8 @@ type PullLineComment struct {
 	ResolveThread bool      `db:"-" json:"-"`
 	CreatedAt     time.Time `db:"created_at"      json:"created_at"`
 	UpdatedAt     time.Time `db:"updated_at"      json:"updated_at"`
+
+	ImportedAuthor string `db:"-" json:"imported_author,omitempty"`
 }
 
 func firstLine(startLine, line int) int {

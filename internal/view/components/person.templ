@@ -1,0 +1,33 @@
+package components
+
+import "github.com/mkappworks-dev/cloudzilla-app/internal/model"
+
+templ PersonLink(name, class string) {
+	if hasProfile(name) {
+		<a href={ templ.SafeURL("/" + name) } class={ class, "hover:underline" }>{ name }</a>
+	} else {
+		<span class={ class }>{ model.PersonName(name) }</span>
+	}
+}
+
+templ Author(name, imported, class string) {
+	if imported == "" {
+		@PersonLink(name, class)
+	} else if login, host, _ := model.SplitImportedName(imported); name == imported {
+		<span class={ class }>{ login }</span>
+		{ " " }
+		@importedTag("imported from " + host)
+		if offeredToViewer(ctx, imported) {
+			{ " " }
+			<a href="/settings#imported" class="whitespace-nowrap text-xs font-normal text-foreground underline underline-offset-2">This may be you</a>
+		}
+	} else {
+		@PersonLink(name, class)
+		{ " " }
+		@importedTag("imported from " + host + " · " + login)
+	}
+}
+
+templ importedTag(text string) {
+	<span class="rounded-full border border-border px-1.5 text-xs font-normal text-muted-foreground wrap-anywhere">{ text }</span>
+}

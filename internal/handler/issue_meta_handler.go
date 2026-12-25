@@ -162,14 +162,15 @@ func (h *Handler) IssueBodySection(w http.ResponseWriter, r *http.Request) {
 	if claims, found := middleware.ClaimsFromContext(r.Context()); found {
 		canWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
 	}
-	h.render(w, h.withAvatars(r, issue.AuthorName), fragments.IssueBodyCard(view.IssueBodyCardData{
+	h.render(w, h.withAvatars(h.withOfferedNames(r, repo.ID), issue.AuthorName), fragments.IssueBodyCard(view.IssueBodyCardData{
 		Owner:       owner,
 		RepoName:    repoName,
 		IssueNumber: number,
 		AuthorName:  issue.AuthorName,
+		Imported:    issue.ImportedAuthor,
 		CreatedAt:   issue.CreatedAt,
 		Body:        issue.Body,
-		BodyHTML:    h.bodyRenderer(r, repo, issue.Body)(issue.Body),
+		BodyHTML:    h.bodyRenderer(r, repo, issue.Body)(issue.Body, issue.ImportedAuthor),
 		CanWrite:    canWrite,
 		Editing:     r.URL.Query().Get("mode") == "edit",
 	}))
@@ -190,14 +191,15 @@ func (h *Handler) EditIssueBody(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
-	h.render(w, h.withAvatars(r, issue.AuthorName), fragments.IssueBodyCard(view.IssueBodyCardData{
+	h.render(w, h.withAvatars(h.withOfferedNames(r, repo.ID), issue.AuthorName), fragments.IssueBodyCard(view.IssueBodyCardData{
 		Owner:       owner,
 		RepoName:    repoName,
 		IssueNumber: number,
 		AuthorName:  issue.AuthorName,
+		Imported:    issue.ImportedAuthor,
 		CreatedAt:   issue.CreatedAt,
 		Body:        issue.Body,
-		BodyHTML:    h.bodyRenderer(r, repo, issue.Body)(issue.Body),
+		BodyHTML:    h.bodyRenderer(r, repo, issue.Body)(issue.Body, issue.ImportedAuthor),
 		CanWrite:    true,
 		Editing:     false,
 	}))
@@ -247,9 +249,10 @@ func (h *Handler) EditIssueTitleAndBody(w http.ResponseWriter, r *http.Request) 
 			RepoName:    repoName,
 			IssueNumber: number,
 			AuthorName:  issue.AuthorName,
+			Imported:    issue.ImportedAuthor,
 			CreatedAt:   issue.CreatedAt,
 			Body:        issue.Body,
-			BodyHTML:    h.bodyRenderer(r, repo, issue.Body)(issue.Body),
+			BodyHTML:    h.bodyRenderer(r, repo, issue.Body)(issue.Body, issue.ImportedAuthor),
 			CanWrite:    canWrite,
 		}),
 		fragments.IssueTitleSection(owner, repoName, number, issue.Title, canWrite, false, true, ""),

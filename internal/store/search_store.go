@@ -144,7 +144,7 @@ func (s *SearchStore) SearchIssues(ctx context.Context, query string, requesting
 		rank = "i.created_at DESC"
 	}
 	q := `
-SELECT i.id, i.repo_id, i.number, i.author_id, u.username, i.title, i.body, i.state,
+SELECT i.id, i.repo_id, i.number, i.author_id, ` + authorName("i", "u") + `, i.title, i.body, i.state,
        i.created_at, i.updated_at, i.closed_at, i.visibility, r.owner_name, r.name, COALESCE(i.close_reason, '')` +
 		issueSearchFrom(tsq) + `
 ORDER BY ` + searchOrder(opts.Sort, "i", rank) + `
@@ -171,7 +171,7 @@ func (s *SearchStore) SearchPulls(ctx context.Context, query string, requestingU
 		return nil, nil
 	}
 	q := `
-SELECT p.id, p.repo_id, p.number, p.author_id, u.username, p.title, p.body, p.state,
+SELECT p.id, p.repo_id, p.number, p.author_id, ` + authorName("p", "u") + `, p.title, p.body, p.state,
        p.head_branch, p.base_branch, p.created_at, p.updated_at, p.merged_at, p.closed_at,
        p.is_draft, r.owner_name, r.name` + searchPullsFrom + `
   AND ` + readableBy("r", "$2") + `
@@ -377,7 +377,7 @@ func (s *SearchStore) PaletteIssues(ctx context.Context, query string, number in
 		return nil, nil
 	}
 	q := `
-SELECT i.id, i.repo_id, i.number, i.author_id, u.username, i.title, i.body, i.state,
+SELECT i.id, i.repo_id, i.number, i.author_id, ` + authorName("i", "u") + `, i.title, i.body, i.state,
        i.created_at, i.updated_at, i.closed_at, i.visibility, r.owner_name, r.name, COALESCE(i.close_reason, '')
 FROM issues i
 JOIN users u ON u.id = i.author_id
@@ -403,7 +403,7 @@ func (s *SearchStore) PalettePulls(ctx context.Context, query string, number int
 		return nil, nil
 	}
 	q := `
-SELECT p.id, p.repo_id, p.number, p.author_id, u.username, p.title, p.body, p.state,
+SELECT p.id, p.repo_id, p.number, p.author_id, ` + authorName("p", "u") + `, p.title, p.body, p.state,
        p.head_branch, p.base_branch, p.created_at, p.updated_at, p.merged_at, p.closed_at,
        p.is_draft, r.owner_name, r.name
 FROM pull_requests p

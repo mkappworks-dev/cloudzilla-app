@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -45,9 +46,9 @@ templ LineThread(data view.ThreadFragData) {
 					}
 					<span class="text-muted-foreground">
 						if t.Resolved() {
-							<span class="text-foreground">{ t.ResolvedByName }</span> resolved a thread by <span class="text-foreground">{ t.StartedByName }</span>
+							<span class="text-foreground">{ model.PersonName(t.ResolvedByName) }</span> resolved a thread by <span class="text-foreground">{ model.PersonName(t.StartedByName) }</span>
 						} else {
-							Thread by <span class="text-foreground">{ t.StartedByName }</span>
+							Thread by <span class="text-foreground">{ model.PersonName(t.StartedByName) }</span>
 						}
 						· { strconv.Itoa(len(t.Comments)) } { commentNoun(len(t.Comments)) }
 					</span>
@@ -71,7 +72,7 @@ templ LineThread(data view.ThreadFragData) {
 				if t.Resolved() {
 					<p class="flex items-center gap-1.5 px-3 py-1.5 border-b border-border bg-success/10 text-[12px] text-success" data-thread-state="resolved">
 						<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
-						Resolved by { t.ResolvedByName }
+						Resolved by { model.PersonName(t.ResolvedByName) }
 					</p>
 				}
 				for i, c := range t.Comments {
@@ -82,8 +83,8 @@ templ LineThread(data view.ThreadFragData) {
 						<div class="flex-1 min-w-0">
 							<div class="flex flex-col sm:flex-row sm:items-center gap-x-2 text-xs">
 								<span class="flex items-center gap-2 min-w-0">
-									<a href={ templ.SafeURL("/" + c.AuthorName) } class="min-w-0 wrap-anywhere font-semibold hover:underline">{ c.AuthorName }</a>
-									if c.AuthorID == data.PullAuthorID {
+									@components.Author(c.AuthorName, c.ImportedAuthor, "min-w-0 wrap-anywhere font-semibold")
+									if model.SamePerson(c.AuthorID, c.AuthorName, data.PullAuthorID, data.PullAuthorName) {
 										@components.SmallBadge(components.BadgeOutline) {
 											Author
 										}
@@ -184,7 +185,7 @@ templ LineThread(data view.ThreadFragData) {
 func threadRowAttrs(t view.RenderedThread) templ.Attributes {
 	attrs := templ.Attributes{"data-thread": threadState(t), "data-path": t.Path, "data-place": view.LinesLabel(t.StartLine, t.Line), "data-comments": strconv.Itoa(len(t.Comments))}
 	if len(t.Comments) > 0 {
-		attrs["data-by"], attrs["data-text"] = t.Comments[0].AuthorName, view.OpeningWords(t.Comments[0].Body)
+		attrs["data-by"], attrs["data-text"] = model.PersonName(t.Comments[0].AuthorName), view.OpeningWords(t.Comments[0].Body)
 	}
 	if t.OutdatedAt != nil {
 		attrs["data-outdated"] = true

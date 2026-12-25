@@ -19,7 +19,8 @@ on `POST /api/v1/imports`.
 - The new mirror is indexed for code search and its dependencies parsed once. Plain imports skip this.
 - The import is audited as `repo.mirror.create`.
 
-An existing repository can't become a mirror.
+An existing repository can't become a mirror. A mirror can't bring issues, pull requests, a wiki or releases, because it
+is read-only and refuses pull requests.
 
 ## Syncing
 

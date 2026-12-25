@@ -67,6 +67,8 @@ type PullRequest struct {
 	// Set only by queries that can return another repo's pull requests.
 	RepoOwner string `db:"-" json:"repo_owner,omitempty"`
 	RepoName  string `db:"-" json:"repo_name,omitempty"`
+
+	ImportedAuthor string `db:"-" json:"imported_author,omitempty"`
 }
 
 // Names the head in the base repository: the branch, or for a pull request from another repository the ref that holds a

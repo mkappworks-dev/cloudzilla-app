@@ -32,7 +32,7 @@ func (s *IssueStore) ListInvolving(ctx context.Context, userID int64, f ListFilt
 		paging = " LIMIT " + b.arg(f.Limit) + " OFFSET " + b.arg(f.Offset)
 	}
 	items, err := s.scanIssueListItems(ctx,
-		`SELECT i.id, i.number, i.title, i.state, i.author_id, u.username AS author_name, i.priority, i.visibility,
+		`SELECT i.id, i.number, i.title, i.state, i.author_id, `+authorName("i", "u")+` AS author_name, i.priority, i.visibility,
 		        r.owner_name || '/' || r.name AS repo_full_name, i.updated_at, i.created_at, COALESCE(i.close_reason, ''),
 		        `+issueMilestoneCols+`
 		 `+from+`

@@ -96,27 +96,6 @@ func (s *CommitStatsService) DistinctReposForUserSince(ctx context.Context, user
 	return s.stats.CountDistinctReposForUserSince(ctx, userID, since)
 }
 
-func (s *CommitStatsService) WeeklyForRepo(ctx context.Context, repoID int64, weeks int) ([]int, error) {
-	return s.stats.WeeklyForRepo(ctx, repoID, weeks)
-}
-
-// Materializes the full window with explicit zero entries so the heatmap can render a regular grid.
-func (s *CommitStatsService) LookbackForRepo(ctx context.Context, repoID int64, days int) (map[time.Time]int, error) {
-	since := time.Now().UTC().Truncate(24*time.Hour).AddDate(0, 0, -days+1)
-	rows, err := s.stats.ListForRepoSince(ctx, repoID, since)
-	if err != nil {
-		return nil, err
-	}
-	out := make(map[time.Time]int, days)
-	for i := 0; i < days; i++ {
-		out[since.AddDate(0, 0, i)] = 0
-	}
-	for _, r := range rows {
-		out[r.Day.UTC().Truncate(24*time.Hour)] = r.CommitCount
-	}
-	return out, nil
-}
-
 // Materializes the full window with explicit zero entries so the heatmap can render a regular grid.
 func (s *CommitStatsService) LookbackForUser(ctx context.Context, userID int64, days int) (map[time.Time]int, error) {
 	since := time.Now().UTC().Truncate(24*time.Hour).AddDate(0, 0, -days+1)

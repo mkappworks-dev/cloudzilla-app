@@ -1,6 +1,7 @@
 package view
 
 import (
+	"slices"
 	"strconv"
 	"time"
 
@@ -29,11 +30,14 @@ type RepoData struct {
 	Topics        []model.Topic
 	IsArchived    bool
 	Mirror        *MirrorBanner
+	Importing     *ImportBanner
+	ImportedFrom  *ImportedFrom
 	ForkSync      *ForkSyncStrip
 	Languages     []components.LangBarItem
 	TopContribs   []service.ContributorStat
 	ContribCount  int
 	Releases      []model.Release
+	ReleaseCount  int
 	Heatmap       map[time.Time]int
 	Entries       []service.TreeEntryWithLastCommit
 	LatestCommit  TreeLatestCommit
@@ -180,7 +184,6 @@ type RepoForkData struct {
 
 type ReleaseView struct {
 	model.Release
-	AuthorName     string
 	IsLatest       bool
 	DiffURL        string
 	BodyHTML       string
@@ -190,18 +193,9 @@ type ReleaseView struct {
 	Expanded       bool
 }
 
-const expandedReleases = 3
-
-// Drafts always open: only writers see them and are working on them.
-func ExpandRecentReleases(rels []ReleaseView) {
-	published := 0
-	for i := range rels {
-		if rels[i].IsDraft {
-			rels[i].Expanded = true
-			continue
-		}
-		rels[i].Expanded = published < expandedReleases
-		published++
+func ExpandLatestRelease(rels []ReleaseView) {
+	if len(rels) > 0 {
+		rels[max(slices.IndexFunc(rels, func(r ReleaseView) bool { return r.IsLatest }), 0)].Expanded = true
 	}
 }
 
@@ -243,7 +237,6 @@ type ReleaseDetailData struct {
 	Release       model.Release
 	BodyHTML      string
 	CanWrite      bool
-	AuthorName    string
 	IsLatest      bool
 	CommitSHA     string
 	Assets        []model.ReleaseAsset
@@ -573,12 +566,18 @@ type RepoTopicsFragData struct {
 type RepoImportData struct {
 	BasePage
 	OwnedOrgs       []model.Organization
-	DefaultOwner    string
-	DefaultPrivate  bool
-	DefaultURL      string
-	DefaultName     string
+	Form            ImportForm
 	MirrorIntervals []IntervalOption
+	Error           string
 }
+
+type ImportForm struct {
+	URL, AuthUsername, Owner, Name, Description, Provider, MirrorInterval string
+	Private, Mirror, PublicConfirmed                                      bool
+	Issues, Pulls, Wiki, Releases                                         bool
+}
+
+func (f ImportForm) HasMetadata() bool { return f.Issues || f.Pulls || f.Wiki || f.Releases }
 
 type IntervalOption struct {
 	Value, Label string
@@ -587,5 +586,12 @@ type IntervalOption struct {
 
 type RepoImportStatusData struct {
 	BasePage
-	Job service.ImportJob
+	Job           service.ImportJob
+	Kinds         []ImportKindRow
+	Problems      []ImportProblem
+	LeftOut       []model.ImportLeftOut
+	TotalProblems int
+	Listed        int
+	CanRetry      bool
+	RetryError    string
 }

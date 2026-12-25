@@ -204,10 +204,10 @@ func (h *Handler) PageIssueDetail(w http.ResponseWriter, r *http.Request) {
 	}
 	render := h.bodyRenderer(r, repo, append([]string{issue.Body}, commentBodies(rawComments)...)...)
 	// The body renders before the comments so it is first in line for the request's highlight budget.
-	bodyHTML := render(issue.Body)
+	bodyHTML := render(issue.Body, issue.ImportedAuthor)
 	rendered := make([]RenderedComment, len(rawComments))
 	for i, c := range rawComments {
-		rendered[i] = RenderedComment{Comment: c, BodyHTML: render(c.Body)}
+		rendered[i] = RenderedComment{Comment: c, BodyHTML: render(c.Body, c.ImportedAuthor)}
 	}
 
 	issueLabels, _ := h.Services.Label.GetForIssue(r.Context(), issue.ID)
@@ -268,7 +268,7 @@ func (h *Handler) PageIssueDetail(w http.ResponseWriter, r *http.Request) {
 	}
 
 	collaboratorNames := collaboratorUsernames(collaborators)
-	r = h.withAvatars(r, slices.Concat([]string{issue.AuthorName}, commentAuthors(rendered), usernames(issueAssignees), collaboratorNames)...)
+	r = h.withAvatars(h.withOfferedNames(r, repo.ID), slices.Concat([]string{issue.AuthorName}, commentAuthors(rendered), usernames(issueAssignees), collaboratorNames)...)
 	h.render(w, r, pages.IssueDetail(view.IssueDetailData{
 		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "issues", canManage).
 			WithVisit("issue", issue.Title, fmt.Sprintf("/%s/%s/issues/%d", owner, repoName, issue.Number), issue.Number),

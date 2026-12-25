@@ -27,7 +27,7 @@ func (s *PullStore) ListFiltered(ctx context.Context, repoID int64, f ListFilter
 		paging = " LIMIT " + b.arg(f.Limit) + " OFFSET " + b.arg(f.Offset)
 	}
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, COALESCE(u.username, '') AS author_name,
+		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, `+authorName("pr", "u")+` AS author_name,
 		        pr.title, pr.body, pr.state, pr.head_branch, pr.base_branch,
 		        pr.created_at, pr.updated_at, pr.merged_at, pr.closed_at, pr.is_draft, pr.draft_at,
 		        pr.auto_merge_enabled, pr.auto_merge_strategy, pr.head_sha
@@ -49,7 +49,7 @@ func (s *PullStore) ListFiltered(ctx context.Context, repoID int64, f ListFilter
 func (s *PullStore) ListPage(ctx context.Context, repoID int64, state string, limit, offset int) ([]model.PullRequest, int, error) {
 	where := `pr.repo_id = $1 AND ($2 = '' OR pr.state = $2)`
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, COALESCE(u.username, '') AS author_name,
+		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, `+authorName("pr", "u")+` AS author_name,
 		        pr.title, pr.body, pr.state, pr.head_branch, pr.base_branch,
 		        pr.created_at, pr.updated_at, pr.merged_at, pr.closed_at, pr.is_draft, pr.draft_at,
 		        pr.auto_merge_enabled, pr.auto_merge_strategy, pr.head_sha,
@@ -112,7 +112,7 @@ type ReviewRequirement struct {
 }
 
 // Must match the merge check: any changes requested wins, then enough approvals (at least one), then "required" when the
-// base branch demands approvals it lacks. The ghost user's reviews do not count.
+// base branch demands approvals it lacks. Neither the ghost user's nor imported reviews count.
 func reviewStateExpr(b *listBuilder, required map[string]ReviewRequirement) string {
 	branches := make([]string, 0, len(required))
 	counts := make([]int32, 0, len(required))
@@ -127,9 +127,9 @@ func reviewStateExpr(b *listBuilder, required map[string]ReviewRequirement) stri
 	req := `COALESCE((SELECT t.n FROM unnest(` + b.arg(branches) + `::text[], ` + b.arg(counts) + `::int[]) AS t(branch, n)
 		WHERE t.branch = pr.base_branch), 0)`
 	return `(CASE
-		WHEN EXISTS (SELECT 1 FROM pull_reviews rv WHERE rv.pull_id = pr.id AND rv.state = 'changes_requested' AND rv.author_id <> ghost_user_id())
+		WHEN EXISTS (SELECT 1 FROM pull_reviews rv WHERE rv.pull_id = pr.id AND rv.state = 'changes_requested' AND rv.author_id <> ghost_user_id() AND rv.imported_author_id IS NULL)
 			THEN 'changes_requested'
-		WHEN (SELECT COUNT(*) FROM pull_reviews rv WHERE rv.pull_id = pr.id AND rv.state = 'approved' AND rv.author_id <> ghost_user_id()
+		WHEN (SELECT COUNT(*) FROM pull_reviews rv WHERE rv.pull_id = pr.id AND rv.state = 'approved' AND rv.author_id <> ghost_user_id() AND rv.imported_author_id IS NULL
 				AND (NOT pr.base_branch = ANY(` + b.arg(fresh) + `::text[]) OR rv.commit_sha = COALESCE(pr.head_sha, '')))
 			>= GREATEST(` + req + `, 1) THEN 'approved'
 		WHEN ` + req + ` > 0 THEN 'required'

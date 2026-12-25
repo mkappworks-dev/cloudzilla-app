@@ -296,9 +296,11 @@ func usernames(users []model.User) []string {
 }
 
 func contributorNames(rows []service.ContributorWithTimeline) []string {
-	names := make([]string, len(rows))
-	for i, c := range rows {
-		names[i] = c.Username
+	var names []string
+	for _, c := range rows {
+		if c.HasAccount {
+			names = append(names, c.Username)
+		}
 	}
 	return names
 }

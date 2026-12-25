@@ -41,7 +41,7 @@ func TestSSO_ShowsTheInstanceACSURLAndRequiredMarks(t *testing.T) {
 
 func TestImport_DefaultsToPrivateAndNamesTheMirrorInterval(t *testing.T) {
 	out := renderToString(t, pages.RepoImport(view.RepoImportData{
-		DefaultPrivate:  true,
+		Form:            view.ImportForm{Private: true},
 		MirrorIntervals: []view.IntervalOption{{Value: "1h0m0s", Label: "1 hour", Selected: true}, {Value: "24h0m0s", Label: "1 day"}},
 	}))
 	requireAll(t, "import page", out, `value="private" checked`, "(1 hour by default)", "starts private")
