@@ -84,6 +84,9 @@ func effectivePermissions(run *model.WorkflowRun, j *workflow.Job) map[string]st
 }
 
 func (s *WorkflowRunService) runnerProtocol(ctx context.Context, run *model.WorkflowRun, j *workflow.Job) (int, error) {
+	if len(j.Frames) > 0 || slices.ContainsFunc(j.Steps, func(st workflow.Step) bool { return strings.Contains(st.Run, "GITHUB_PATH") }) {
+		return 3, nil
+	}
 	if j.EnvironmentURL != "" {
 		return 2, nil
 	}

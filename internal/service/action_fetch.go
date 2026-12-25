@@ -40,10 +40,10 @@ func copyPath(o workflow.Origin) (host, path string) {
 // mayUseOutside is asked again each time the source is used: the operator can shorten the list.
 func (s *ActionSourceService) mayUseOutside(o workflow.Origin) error {
 	if strings.EqualFold(o.Host, s.ownHost) {
-		return fmt.Errorf("https://%s is this Instance: write %s/%s", o.Host, o.Owner, o.Repo)
+		return sourceErrorf("https://%s is this Instance: write %s/%s", o.Host, o.Owner, o.Repo)
 	}
 	if !s.cfg.AllowsActionSource(o.Host, o.Owner, strings.TrimSuffix(o.Repo, ".git")) {
-		return fmt.Errorf("%s is not in ci.allowed_action_sources, which an administrator sets", o.Name())
+		return sourceErrorf("%s is not in ci.allowed_action_sources, which an administrator sets", o.Name())
 	}
 	return nil
 }
@@ -55,7 +55,7 @@ func (r *runSources) resolveOutside(u workflow.Uses, wantWorkflow bool) (*workfl
 	}
 	if !u.Local {
 		if !u.Pinned() {
-			return nil, fmt.Errorf("an outside source needs a full commit SHA (40 characters) in place of %q", u.Ref)
+			return nil, sourceErrorf("an outside source needs a full commit SHA (40 characters) in place of %q", u.Ref)
 		}
 		origin.SHA = u.Ref
 	}
@@ -72,7 +72,7 @@ func (r *runSources) resolveOutside(u workflow.Uses, wantWorkflow bool) (*workfl
 		files, err = ciFilesIn(body)
 		_ = body.Close()
 		if err != nil {
-			return nil, fmt.Errorf("read the stored copy: %w", err)
+			return nil, err
 		}
 		r.outside[origin] = files
 	}
@@ -82,7 +82,7 @@ func (r *runSources) resolveOutside(u workflow.Uses, wantWorkflow bool) (*workfl
 			return &workflow.Source{Origin: origin, File: f, Content: content}, nil
 		}
 	}
-	return nil, fmt.Errorf("%s has no %s at %.7s", origin.Name(), names[0], origin.SHA)
+	return nil, sourceErrorf("%s has no %s at %.7s", origin.Name(), names[0], origin.SHA)
 }
 
 // openCopy returns nil when the source is not stored.
@@ -137,7 +137,7 @@ func (s *ActionSourceService) fetch(ctx context.Context, o workflow.Origin) erro
 	return s.storeCopy(ctx, repo, commit, o)
 }
 
-var errActionFetchTime = fmt.Errorf("fetching it took longer than %s", actionFetchTimeout)
+var errActionFetchTime = sourceErrorf("fetching it took longer than %s", actionFetchTimeout)
 
 func (s *ActionSourceService) clone(ctx context.Context, dir string, o workflow.Origin) (*gogit.Repository, *object.Commit, error) {
 	guard := &importGuard{allowLocal: s.allowLocal, noRedirects: true, maxPackBytes: s.cfg.MaxActionBytes, maxRefsBytes: importMaxRefsBytes,
@@ -178,7 +178,7 @@ func (s *ActionSourceService) clone(ctx context.Context, dir string, o workflow.
 	if !history {
 		commit, err := repo.CommitObject(plumbing.NewHash(o.SHA))
 		if errors.Is(err, plumbing.ErrObjectNotFound) {
-			return nil, nil, errors.New("the branch or tag moved during the fetch: try again")
+			return nil, nil, sourceErrorf("the branch or tag moved during the fetch: try again")
 		}
 		return repo, commit, err
 	}
@@ -191,19 +191,19 @@ func (s *ActionSourceService) fetchError(o workflow.Origin, g *importGuard, err 
 	stopped := g.failure()
 	switch {
 	case errors.As(stopped, &private):
-		return errors.New(private.Error())
+		return &SourceError{private}
 	case errors.Is(stopped, ErrImportTooLarge) && history:
-		return fmt.Errorf("%w with its history, which is needed because no branch or tag points to %.7s", &actionTooLargeError{s.cfg.MaxActionBytes}, o.SHA)
+		return sourceErrorf("%w with its history, which is needed because no branch or tag points to %.7s", errActionTooLarge(s.cfg.MaxActionBytes), o.SHA)
 	case errors.Is(stopped, ErrImportTooLarge):
-		return &actionTooLargeError{s.cfg.MaxActionBytes}
+		return errActionTooLarge(s.cfg.MaxActionBytes)
 	case strings.Contains(err.Error(), errImportRedirect.Error()):
-		return errImportRedirect
+		return &SourceError{errImportRedirect}
 	case errors.Is(err, transport.ErrAuthenticationRequired), errors.Is(err, transport.ErrAuthorizationFailed), errors.Is(err, transport.ErrRepositoryNotFound):
-		return fmt.Errorf("%s was not found, or it is not public", o.Name())
+		return sourceErrorf("%s was not found, or it is not public", o.Name())
 	}
 	// What go-git says can quote the other server's answer.
 	slog.Warn("ci action fetch failed", "source", o.Name(), "sha", o.SHA, "error", err)
-	return fmt.Errorf("%s could not be fetched", o.Name())
+	return sourceErrorf("%s could not be fetched", o.Name())
 }
 
 func (s *ActionSourceService) storeCopy(ctx context.Context, repo *gogit.Repository, commit *object.Commit, o workflow.Origin) error {
@@ -215,7 +215,7 @@ func (s *ActionSourceService) storeCopy(ctx context.Context, repo *gogit.Reposit
 		_ = tmp.Close()
 		_ = os.Remove(tmp.Name())
 	}()
-	if err := writeActionArchive(tmp, repo, commit, s.cfg.MaxActionBytes); err != nil {
+	if err := writeActionArchive(ctx, tmp, repo, commit, s.cfg.MaxActionBytes); err != nil {
 		return err
 	}
 	size, err := tmp.Seek(0, io.SeekCurrent)

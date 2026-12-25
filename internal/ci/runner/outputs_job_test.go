@@ -104,7 +104,7 @@ func TestStepEnv_IsBounded(t *testing.T) {
 		env[k] = strings.Repeat("x", 1<<20)
 	}
 	spec := jobSpec(runnerapi.StepSpec{Run: "x", Env: env})
-	if _, err := (&Executor{}).stepEnv(&jobState{JobSpec: spec}, spec.Steps[0]); err != workflow.ErrEnvTooLarge {
+	if _, err := (&Executor{}).stepEnv(newJobState(context.Background(), spec, nil), spec.Steps[0]); err != workflow.ErrEnvTooLarge {
 		t.Errorf("err = %v", err)
 	}
 }

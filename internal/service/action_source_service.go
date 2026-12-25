@@ -21,6 +21,14 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
+// SourceError says why a Run may not use a source. Any other error is the server's own and is never shown.
+type SourceError struct{ err error }
+
+func (e *SourceError) Error() string { return e.err.Error() }
+func (e *SourceError) Unwrap() error { return e.err }
+
+func sourceErrorf(format string, a ...any) error { return &SourceError{fmt.Errorf(format, a...)} }
+
 type ActionSourceService struct {
 	runs    *store.WorkflowRunStore
 	copies  *store.CIActionSourceStore
@@ -111,7 +119,7 @@ func (s *ActionSourceService) mayUse(ctx context.Context, c sourceCaller, src *m
 
 // A private repository the Run may not use gets the same answer as one that does not exist.
 func errSourceNotFound(owner, name string) error {
-	return fmt.Errorf("there is no repository %s/%s that this one may use. A name without https:// means this Instance", owner, name)
+	return sourceErrorf("there is no repository %s/%s that this one may use. A name without https:// means this Instance", owner, name)
 }
 
 func (s *ActionSourceService) findRepo(ctx context.Context, c sourceCaller, owner, name string) (*model.Repository, error) {
@@ -139,17 +147,20 @@ func (s *ActionSourceService) resolveSourceRef(ctx context.Context, c sourceCall
 	name := src.OwnerName + "/" + src.Name
 	if u.Pinned() {
 		repo, err := s.code.openRepo(ctx, src.OwnerName, src.Name)
+		if errors.Is(err, gogit.ErrRepositoryNotExists) {
+			return nil, sourceErrorf("%s has no commits", name)
+		}
 		if err != nil {
 			return nil, err
 		}
 		return reachableCommit(ctx, repo, plumbing.NewHash(u.Ref), name)
 	}
 	if !sameOwner(c.repo, src) {
-		return nil, fmt.Errorf("%s belongs to another owner, so it needs a full commit SHA (40 characters) in place of %q", name, u.Ref)
+		return nil, sourceErrorf("%s belongs to another owner, so it needs a full commit SHA (40 characters) in place of %q", name, u.Ref)
 	}
 	commit, _, err := s.code.ResolveBranchOrTag(ctx, src.OwnerName, src.Name, u.Ref)
 	if errors.Is(err, ErrRefNotFound) || errors.Is(err, gogit.ErrRepositoryNotExists) {
-		return nil, fmt.Errorf("%s has no branch or tag %q", name, u.Ref)
+		return nil, sourceErrorf("%s has no branch or tag %q", name, u.Ref)
 	}
 	return commit, err
 }
@@ -157,7 +168,7 @@ func (s *ActionSourceService) resolveSourceRef(ctx context.Context, c sourceCall
 // The object store also holds the commits of pull requests, which anyone can open: only a branch or a tag vouches for
 // the repository.
 func reachableCommit(ctx context.Context, repo *gogit.Repository, sha plumbing.Hash, name string) (*object.Commit, error) {
-	unreachable := fmt.Errorf("no branch or tag of %s contains the commit %.7s", name, sha.String())
+	unreachable := sourceErrorf("no branch or tag of %s contains the commit %.7s", name, sha.String())
 	commit, err := repo.CommitObject(sha)
 	if errors.Is(err, plumbing.ErrObjectNotFound) {
 		return nil, unreachable
@@ -212,7 +223,7 @@ func sourceFile(repo *gogit.Repository, commit *object.Commit, p string) ([]byte
 		return nil, err
 	}
 	if blob.Size > maxWorkflowFileBytes {
-		return nil, fmt.Errorf("%s is over 1 MiB", p)
+		return nil, sourceErrorf("%s is over 1 MiB", p)
 	}
 	return readWorkflowBlob(blob)
 }
@@ -238,7 +249,7 @@ func readSource(repo *gogit.Repository, commit *object.Commit, name string, u wo
 		}
 		return f, content, err
 	}
-	return "", nil, fmt.Errorf("%s has no %s at %.7s", name, files[0], commit.Hash.String())
+	return "", nil, sourceErrorf("%s has no %s at %.7s", name, files[0], commit.Hash.String())
 }
 
 // runSources resolves what one Run names, and keeps what it found.

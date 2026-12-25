@@ -866,6 +866,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(middleware.MaxBodySize(cfg.CI.MaxArtifactBytes+handler.ReleaseAssetBodyOverhead)).
 				Post("/jobs/{id}/artifacts", h.RunnerUploadArtifact)
 			r.With(apiBodyLimit).Post("/jobs/{id}/cache/restore", h.RunnerRestoreCache)
+			r.With(apiBodyLimit).Post("/jobs/{id}/actions/{index}", h.RunnerAction)
 			r.With(middleware.MaxBodySize(cfg.CI.MaxCacheBytes+handler.ReleaseAssetBodyOverhead)).
 				Post("/jobs/{id}/cache", h.RunnerSaveCache)
 		})

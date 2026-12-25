@@ -30,7 +30,7 @@ printf '%s\0' "$@" >> "$STUB_DIR/log"
 printf '\001' >> "$STUB_DIR/log"
 case "$1" in
   cp)
-    if [ "$2" = "-" ]; then cat > /dev/null
+    if [ "$2" = "-" ]; then n=$(cat "$STUB_DIR/cps" 2>/dev/null || echo 0); cat > "$STUB_DIR/cp-$n"; echo $((n+1)) > "$STUB_DIR/cps"
     elif [ -e "$STUB_DIR/artifact.tar" ]; then cat "$STUB_DIR/artifact.tar"
     else echo "Could not find the file $2" >&2; exit 1; fi ;;
   ps) cat "$STUB_DIR/list-ps" 2>/dev/null ;;
@@ -64,7 +64,7 @@ case "$1" in
     case "$*" in *"kill -9 -1"*) : > "$STUB_DIR/removed-$name"; exit 0 ;; esac
     case " $* " in *" -i "*) mkdir -p "$STUB_DIR/files"; for a in "$@"; do last=$a; done; cat > "$STUB_DIR/files/$(basename "$last")"; exit 0 ;; esac
     for a in "$@"; do last=$a; done
-    case "$last" in */.cz-step/*.out) cat "$STUB_DIR/files/$(basename "$last")" 2>/dev/null; exit 0 ;; esac
+    case "$last" in */.cz-step/*.out|*/.cz-step/*.path) cat "$STUB_DIR/files/$(basename "$last")" 2>/dev/null; exit 0 ;; esac
     content=""
     for a in "$@"; do case "$a" in */.cz-step/*) [ -e "$STUB_DIR/files/$(basename "$a")" ] && content="$content $(cat "$STUB_DIR/files/$(basename "$a")")" ;; esac; done
     set -- "$@" "$content"
@@ -121,6 +121,8 @@ type fakeAPI struct {
 	environmentURL string
 	heartbeat      func() (bool, error)
 
+	actions [][]byte
+
 	cacheKey     string
 	cacheArchive []byte
 	cacheVersion string
@@ -155,6 +157,13 @@ func (f *fakeAPI) SaveCache(_ context.Context, _ int64, _, key, version string, 
 	}
 	f.cacheKey, f.cacheArchive, f.cacheVersion = key, b, version
 	return err == nil, err
+}
+
+func (f *fakeAPI) Action(_ context.Context, _ int64, token string, index int) (io.ReadCloser, error) {
+	if token != "czj_secret" || index < 1 || index > len(f.actions) {
+		return nil, errors.New("no such action")
+	}
+	return io.NopCloser(bytes.NewReader(f.actions[index-1])), nil
 }
 
 func (f *fakeAPI) Heartbeat(context.Context, int64) (bool, error) {
@@ -263,7 +272,8 @@ func stubFile(t *testing.T, name string) string {
 func execs(calls []call) []call {
 	var out []call
 	for _, c := range calls {
-		if c[0] == "exec" && !c.has("-i") {
+		// What a Step wrote for the later ones is read back with an exec of its own.
+		if c[0] == "exec" && !c.has("-i") && !strings.HasSuffix(c[len(c)-1], ".path") {
 			out = append(out, c)
 		}
 	}

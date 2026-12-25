@@ -277,9 +277,13 @@ func (s *CIRunnerService) jobSpec(ctx context.Context, job *model.WorkflowJob, t
 			return nil, err
 		}
 	}
+	spec.Frames = job.Frames
+	for _, a := range job.Actions {
+		spec.Actions = append(spec.Actions, actionLabel(actionOrigin(a)))
+	}
 	for _, st := range steps {
 		spec.Steps = append(spec.Steps, runnerapi.StepSpec{ID: st.StepID, Position: st.Position, Name: st.Name, Run: st.Run, Shell: st.Shell,
-			WorkingDirectory: st.WorkingDir, Env: st.Env, If: st.IfExpr, TimeoutMinutes: st.TimeoutMin})
+			WorkingDirectory: st.WorkingDir, Env: st.Env, If: st.IfExpr, TimeoutMinutes: st.TimeoutMin, Frame: st.Frame})
 	}
 	for _, a := range job.Artifacts {
 		spec.Artifacts = append(spec.Artifacts, runnerapi.ArtifactSpec{Name: a.Name, Path: a.Path})

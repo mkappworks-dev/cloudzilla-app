@@ -99,6 +99,8 @@ type WorkflowJob struct {
 	Caches         []runnerapi.CacheSpec   `db:"caches"`
 	Permissions    map[string]string       `db:"permissions"`
 	Outputs        map[string]string       `db:"outputs"`
+	Frames         []runnerapi.FrameSpec   `db:"frames"`
+	Actions        []JobAction             `db:"actions"`
 	RunnerProtocol int                     `db:"runner_protocol"`
 	OutputBytes    int                     `db:"output_bytes"`
 	TimeoutMins    int                     `db:"timeout_minutes"`
@@ -119,6 +121,16 @@ type WorkflowJob struct {
 	EnvironmentURL string     `db:"environment_url"`
 	EnvironmentID  *int64     `db:"environment_id"`
 	GateAt         *time.Time `db:"gate_at"`
+}
+
+// JobAction is a repository whose files the Job's runner downloads.
+type JobAction struct {
+	// Zero for an outside source.
+	RepoID int64  `json:"repo_id,omitempty"`
+	Host   string `json:"host,omitempty"`
+	Owner  string `json:"owner"`
+	Repo   string `json:"repo"`
+	SHA    string `json:"sha"`
 }
 
 func (j *WorkflowJob) AtGate() bool { return j.Status == CIStatusWaiting && j.GateAt != nil }
@@ -154,6 +166,7 @@ type WorkflowStep struct {
 	Env        map[string]string `db:"env"`
 	IfExpr     string            `db:"if_expr"`
 	TimeoutMin int               `db:"timeout_minutes"`
+	Frame      int               `db:"frame"`
 	Status     CIStatus          `db:"status"`
 	StartedAt  *time.Time        `db:"started_at"`
 	FinishedAt *time.Time        `db:"finished_at"`

@@ -81,18 +81,15 @@ func (c *cappedBuffer) Write(p []byte) (int, error) {
 	return c.buf.Write(p)
 }
 
-func readOutputs(ctx context.Context, d docker, container string, position int) (map[string]string, error) {
+func readStepFile(ctx context.Context, d docker, container, path string) (string, error) {
 	file := &cappedBuffer{max: maxOutputBytes}
-	c := d.cmd(ctx, "exec", "--", container, "sh", "-c", `[ ! -e "$1" ] || cat "$1"`, "sh", outputPath(position))
+	c := d.cmd(ctx, "exec", "--", container, "sh", "-c", `[ ! -e "$1" ] || cat "$1"`, "sh", path)
 	c.Stdout = file
 	err := c.Run()
 	if file.over {
-		return nil, errOutputTooLarge
+		return "", errOutputTooLarge
 	}
-	if err != nil {
-		return nil, fmt.Errorf("read GITHUB_OUTPUT: %w", err)
-	}
-	return parseOutputs(file.buf.String())
+	return file.buf.String(), err
 }
 
 func sizeOf(outputs map[string]string) int {
@@ -104,15 +101,18 @@ func sizeOf(outputs map[string]string) int {
 }
 
 func (j *jobState) keepOutputs(ctx context.Context, d docker, container string, st runnerapi.StepSpec) error {
-	outputs, err := readOutputs(ctx, d, container, st.Position)
+	file, err := readStepFile(ctx, d, container, outputPath(st.Position))
+	if errors.Is(err, errOutputTooLarge) {
+		return err
+	}
+	if err != nil {
+		return fmt.Errorf("read GITHUB_OUTPUT: %w", err)
+	}
+	outputs, err := parseOutputs(file)
 	if err != nil {
 		return err
 	}
-	if j.outputBytes += sizeOf(outputs); j.outputBytes > maxOutputBytes {
-		return errOutputTooLarge
-	}
-	j.steps[st.ID] = outputs
-	return nil
+	return j.setOutputs(st.Frame, st.ID, outputs)
 }
 
 func (e *Executor) jobOutputs(job *jobState, status string, log io.Writer) (map[string]string, error) {

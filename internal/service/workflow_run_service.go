@@ -40,8 +40,10 @@ type WorkflowRunService struct {
 	repoSvc   *RepoService
 	code      *CodeService
 	cfg       config.CIConfig
-	baseURL   string
-	now       func() time.Time
+	// Nil only in a test's partial wiring, where uses fails the parse.
+	sources *ActionSourceService
+	baseURL string
+	now     func() time.Time
 	// Called after the commit.
 	onCompleted func(model.WorkflowRun)
 	// Lets a test wait for OnPush, which AfterPush runs in the background.
@@ -66,6 +68,11 @@ func (s *WorkflowRunService) notifyCompleted(tx *store.WorkflowRunTx, run *model
 
 func (s *WorkflowRunService) WithSecrets(src *CISecretService) *WorkflowRunService {
 	s.secrets = src
+	return s
+}
+
+func (s *WorkflowRunService) WithSources(src *ActionSourceService) *WorkflowRunService {
+	s.sources = src
 	return s
 }
 

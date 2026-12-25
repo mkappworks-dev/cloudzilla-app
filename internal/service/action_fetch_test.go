@@ -217,7 +217,7 @@ func TestActionArchive_RefusesHostileTrees(t *testing.T) {
 	}
 	archive := func(h plumbing.Hash) error {
 		var b bytes.Buffer
-		return service.WriteActionArchiveForTest(&b, repo, &object.Commit{TreeHash: h}, 1<<20)
+		return service.WriteActionArchiveForTest(testCtx, &b, repo, &object.Commit{TreeHash: h}, 1<<20)
 	}
 	if err := archive(tree(file("a"), object.TreeEntry{Name: "link", Mode: filemode.Symlink, Hash: blob})); err != nil {
 		t.Errorf("a plain tree: %v", err)

@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 
 Spec: [../spec.md](../spec.md) (Composite actions, `GITHUB_PATH`, Files on the runner, Runner protocol)
@@ -23,10 +23,10 @@ Spec: [../spec.md](../spec.md) (Composite actions, `GITHUB_PATH`, Files on the r
 
 ## Acceptance criteria
 
-- [ ] Stub-docker tests: nested frames, a skipped call, a call's timeout, a failed inner Step
-- [ ] An input whose value holds `${{ secrets.X }}` as text is passed on as text
-- [ ] An inner Step's outputs are not visible to the caller, only the action's `outputs` are
-- [ ] `GITHUB_PATH` works between ordinary Steps, and refuses a relative path, `:` and NUL
-- [ ] Another Job's token, an index out of range and an ended Job are refused
-- [ ] No secret appears in a docker argument, and nothing is left on the host
-- [ ] A runner with the older protocol never claims such a Job, and its page says why
+- [x] Stub-docker tests: nested frames, a skipped call, a call's timeout, a failed inner Step
+- [x] An input whose value holds `${{ secrets.X }}` as text is passed on as text
+- [x] An inner Step's outputs are not visible to the caller, only the action's `outputs` are
+- [x] `GITHUB_PATH` works between ordinary Steps, and refuses a relative path, `:` and NUL
+- [x] Another Job's token, an index out of range and an ended Job are refused
+- [x] No secret appears in a docker argument, and nothing is left on the host
+- [x] A runner with the older protocol never claims such a Job, and its page says why

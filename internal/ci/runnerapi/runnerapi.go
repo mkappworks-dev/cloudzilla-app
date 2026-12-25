@@ -10,7 +10,7 @@ const (
 	MaxClaimWaitSeconds   = 30
 )
 
-const Protocol = 2
+const Protocol = 3
 
 type RegisterRequest struct {
 	Name    string   `json:"name"`
@@ -38,6 +38,24 @@ type StepSpec struct {
 	Env              map[string]string `json:"env"`
 	If               string            `json:"if"`
 	TimeoutMinutes   int               `json:"timeout_minutes"`
+	// The innermost call of an action it belongs to, counted from 1; 0 is the Job itself.
+	Frame int `json:"frame,omitempty"`
+}
+
+// FrameSpec is one call of an action. With and If are the caller's to evaluate, Defaults and Outputs the action's.
+type FrameSpec struct {
+	Parent         int               `json:"parent"`
+	ID             string            `json:"id,omitempty"`
+	Name           string            `json:"name"`
+	If             string            `json:"if,omitempty"`
+	Env            map[string]string `json:"env,omitempty"`
+	With           map[string]string `json:"with,omitempty"`
+	Defaults       map[string]string `json:"defaults,omitempty"`
+	Outputs        map[string]string `json:"outputs,omitempty"`
+	TimeoutMinutes int               `json:"timeout_minutes,omitempty"`
+	// Which of the Job's Actions holds the files, counted from 1; 0 is the checkout.
+	Action int    `json:"action,omitempty"`
+	Path   string `json:"path,omitempty"`
 }
 
 type ArtifactSpec struct {
@@ -66,11 +84,14 @@ type JobSpec struct {
 	Outputs        map[string]string            `json:"outputs,omitempty"`
 	Inputs         map[string]any               `json:"inputs,omitempty"`
 	Steps          []StepSpec                   `json:"steps"`
-	Artifacts      []ArtifactSpec               `json:"artifacts"`
-	Services       []ServiceSpec                `json:"services,omitempty"`
-	Caches         []CacheSpec                  `json:"caches,omitempty"`
-	Secrets        map[string]string            `json:"secrets,omitempty"`
-	EnvironmentURL string                       `json:"environment_url,omitempty"`
+	Frames         []FrameSpec                  `json:"frames,omitempty"`
+	// What to download, by name.
+	Actions        []string          `json:"actions,omitempty"`
+	Artifacts      []ArtifactSpec    `json:"artifacts"`
+	Services       []ServiceSpec     `json:"services,omitempty"`
+	Caches         []CacheSpec       `json:"caches,omitempty"`
+	Secrets        map[string]string `json:"secrets,omitempty"`
+	EnvironmentURL string            `json:"environment_url,omitempty"`
 	// The per-job token: read-only, bound to this repo and Job, dead when the Job ends.
 	Token         string               `json:"token"`
 	WorkflowToken string               `json:"workflow_token,omitempty"`

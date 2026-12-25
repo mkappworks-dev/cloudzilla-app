@@ -149,6 +149,14 @@ func (c *Client) RestoreCache(ctx context.Context, jobID int64, token string, in
 	return key, nil
 }
 
+func (c *Client) Action(ctx context.Context, jobID int64, token string, index int) (io.ReadCloser, error) {
+	resp, err := c.cacheCall(ctx, fmt.Sprintf("/api/runner/jobs/%d/actions/%d", jobID, index), token, "application/json", nil, 0)
+	if err != nil {
+		return nil, err
+	}
+	return resp.Body, nil
+}
+
 func (c *Client) SaveCache(ctx context.Context, jobID int64, token, key, version string, size int64, r io.Reader) (bool, error) {
 	path := fmt.Sprintf("/api/runner/jobs/%d/cache?%s", jobID, url.Values{"key": {key}, "version": {version}}.Encode())
 	resp, err := c.cacheCall(ctx, path, token, "application/gzip", r, size)
