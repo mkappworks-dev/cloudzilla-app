@@ -227,6 +227,7 @@ type DeploymentGateView struct {
 	Until                          string
 	ApprovedBy                     string
 	Reviewers                      []string
+	HasReviewers                   bool
 	MayApprove, MayReject, MayPass bool
 	OwnRun                         bool
 }

@@ -148,7 +148,8 @@ author free to approve it.
   `queued` only by passing the gate.
 - A Job without `environment` never sees them, whatever its branch. A fork Run gets nothing, at the gate and again at
   the claim, from `no_secrets`.
-- A Job whose environment is gone at the claim fails. It never falls back to a repository secret of the same name.
+- A Job whose environment is gone is never claimed, and the sweep cancels it if the deletion did not. It never falls
+  back to a repository secret of the same name.
 - The server's two backstop maskers (log chunks and the finish request) add the environment's values. The runner masks
   what it is sent and needs no change.
 - Any writer can still read the secrets of an environment without rules. The settings page and `docs/ci.md` say so.

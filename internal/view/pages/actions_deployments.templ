@@ -91,8 +91,10 @@ func gateText(g view.DeploymentGateView) string {
 		parts = append(parts, "waits for a decision. You started this run, so somebody else has to approve it.")
 	case g.MayApprove:
 		parts = append(parts, "waits for your decision. It counts for every job of this run that deploys to "+g.Environment+".")
-	case len(g.Reviewers) == 0:
+	case !g.HasReviewers:
 		parts = append(parts, "waits for a decision, but the environment has no reviewer left. An administrator can add one in the settings.")
+	case len(g.Reviewers) == 0:
+		parts = append(parts, "waits for a reviewer's decision.")
 	default:
 		parts = append(parts, "waits for a decision by "+strings.Join(g.Reviewers, ", ")+".")
 	}

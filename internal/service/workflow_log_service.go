@@ -68,7 +68,7 @@ func displayedText(line string) string {
 }
 
 type SecretSource interface {
-	SecretValues(ctx context.Context, repoID int64) ([]string, error)
+	SecretValues(ctx context.Context, repoID int64, envID *int64) ([]string, error)
 }
 
 // The storage Backend has no append, so a log is a series of chunk objects, each with a row giving its line range. The
@@ -157,7 +157,7 @@ func (s *WorkflowLogService) maskSecrets(ctx context.Context, tok *JobToken, dat
 	if v, ok := s.maskers.Load(tok.JobID); ok && now.Before(v.(maskEntry).exp) {
 		return v.(maskEntry).m.MaskBytes(data), nil
 	}
-	values, err := s.secrets.SecretValues(ctx, tok.RepoID)
+	values, err := s.secrets.SecretValues(ctx, tok.RepoID, tok.EnvironmentID)
 	if err != nil {
 		return nil, fmt.Errorf("log masking: %w", err)
 	}

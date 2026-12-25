@@ -59,7 +59,7 @@ func (e *orgScopeEnv) orgRunner(t *testing.T, orgID int64) string {
 
 func (e *orgScopeEnv) values(t *testing.T) map[string]string {
 	t.Helper()
-	v, err := e.svcs.CISecret.Values(context.Background(), e.r.id)
+	v, err := e.svcs.CISecret.Values(context.Background(), e.r.id, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -167,9 +167,9 @@ func (s *CISecretService) Has(ctx context.Context, repoID int64, name string) (b
 	return slices.ContainsFunc(slices.Concat(own, org), func(r store.SecretRow) bool { return r.Name == name }), nil
 }
 
-// The repo's own secrets override its organization's of the same name. A value that no longer opens (the key changed)
+// The environment's secrets override the repo's of the same name, and those its organization's. A value that no longer opens (the key changed)
 // is left out and logged, so one bad row cannot fail a claim. The caller withholds them from a fork Run.
-func (s *CISecretService) Values(ctx context.Context, repoID int64) (map[string]string, error) {
+func (s *CISecretService) Values(ctx context.Context, repoID int64, envID *int64) (map[string]string, error) {
 	orgRows, err := s.secrets.ListOrgOfRepo(ctx, repoID, true)
 	if err != nil {
 		return nil, err
@@ -178,11 +178,18 @@ func (s *CISecretService) Values(ctx context.Context, repoID int64) (map[string]
 	if err != nil {
 		return nil, err
 	}
-	if len(orgRows)+len(repoRows) == 0 {
+	var envRows []store.SecretRow
+	if envID != nil {
+		if envRows, err = s.secrets.List(ctx, store.EnvironmentSecrets(*envID), true); err != nil {
+			return nil, err
+		}
+	}
+	rows := slices.Concat(orgRows, repoRows, envRows)
+	if len(rows) == 0 {
 		return nil, nil
 	}
-	out := make(map[string]string, len(orgRows)+len(repoRows))
-	for _, r := range slices.Concat(orgRows, repoRows) {
+	out := make(map[string]string, len(rows))
+	for _, r := range rows {
 		v, err := s.box.Open(ciSecretPurpose, r.ValueEnc)
 		if err != nil {
 			slog.Warn("ci secret does not open; leaving it out", "repo_id", repoID, "name", r.Name, "error", err)
@@ -193,8 +200,8 @@ func (s *CISecretService) Values(ctx context.Context, repoID int64) (map[string]
 	return out, nil
 }
 
-func (s *CISecretService) SecretValues(ctx context.Context, repoID int64) ([]string, error) {
-	m, err := s.Values(ctx, repoID)
+func (s *CISecretService) SecretValues(ctx context.Context, repoID int64, envID *int64) ([]string, error) {
+	m, err := s.Values(ctx, repoID, envID)
 	if err != nil {
 		return nil, err
 	}

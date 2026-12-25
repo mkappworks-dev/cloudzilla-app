@@ -44,8 +44,12 @@ func (h *Handler) fillDeployments(ctx context.Context, d *view.ActionsRunData, r
 		if g.Approval != nil {
 			v.ApprovedBy = reviewerName(g.Approval)
 		}
-		for _, r := range g.Environment.Reviewers {
-			v.Reviewers = append(v.Reviewers, r.Name)
+		v.HasReviewers = len(g.Environment.Reviewers) > 0
+		// A public repository's Run page is open to everyone, and a team's name is for its organization.
+		if d.CanWrite {
+			for _, r := range g.Environment.Reviewers {
+				v.Reviewers = append(v.Reviewers, r.Name)
+			}
 		}
 		d.Gates = append(d.Gates, v)
 	}

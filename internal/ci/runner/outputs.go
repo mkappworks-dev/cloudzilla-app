@@ -138,3 +138,26 @@ func (e *Executor) jobOutputs(job *jobState, status string, log io.Writer) (map[
 	}
 	return out, nil
 }
+
+// A url that can't be used is dropped, not fatal: the deployment is done by then.
+func (e *Executor) environmentURL(job *jobState, status string, log io.Writer) string {
+	if job.EnvironmentURL == "" {
+		return ""
+	}
+	v, err := workflow.Interpolate(job.EnvironmentURL, e.exprContext(job, runnerapi.StepSpec{}, status))
+	reason := ""
+	switch v = strings.TrimSpace(v); {
+	case err != nil:
+		reason = err.Error()
+	case job.masker.Mask(v) != v:
+		reason = errHoldsSecret.Error()
+	case v == "":
+		reason = "the value is empty"
+	case !workflow.ValidEnvironmentURL(v):
+		reason = fmt.Sprintf("it must start with https:// or http:// and be at most %d bytes", workflow.MaxEnvironmentURLBytes)
+	default:
+		return v
+	}
+	_, _ = fmt.Fprintf(log, "The environment url is left out: %s\n", reason)
+	return ""
+}

@@ -509,6 +509,13 @@ func (q workflowQ) SetJobStatus(ctx context.Context, id int64, status model.CISt
 	return nil
 }
 
+func (q workflowQ) SetJobEnvironmentURL(ctx context.Context, id int64, url string) error {
+	if _, err := q.q.ExecContext(ctx, `UPDATE workflow_jobs SET environment_url = $2 WHERE id = $1`, id, url); err != nil {
+		return fmt.Errorf("set workflow job environment url: %w", err)
+	}
+	return nil
+}
+
 func (q workflowQ) SetJobOutputs(ctx context.Context, id int64, outputs map[string]string) error {
 	enc, err := json.Marshal(nonNilMap(outputs))
 	if err != nil {
@@ -556,7 +563,8 @@ func (q workflowQ) FinishOpenSteps(ctx context.Context, jobID int64, status mode
 	return nil
 }
 
-// A Job of a Run that is not running yet is skipped while the repo already has maxRunning Runs running.
+// A Job of a Run that is not running yet is skipped while the repo already has maxRunning Runs running. A Job whose
+// environment is gone is left to SweepGates: it must not run with the repository's secrets of the same names.
 func (q workflowQ) ClaimQueuedJob(ctx context.Context, c model.JobClaim, lease time.Duration, maxRunning int) (*model.WorkflowJob, error) {
 	have, err := json.Marshal(nonNilSlice(c.Labels))
 	if err != nil {
@@ -567,7 +575,8 @@ func (q workflowQ) ClaimQueuedJob(ctx context.Context, c model.JobClaim, lease t
 		     lease_until = NOW() + make_interval(secs => $3)
 		 WHERE id = (
 		     SELECT j.id FROM workflow_jobs j JOIN workflow_runs r ON r.id = j.run_id
-		     WHERE j.status = 'queued' AND j.runs_on <@ $1::jsonb AND j.runner_protocol <= $7 AND ($5::bigint IS NULL OR r.repo_id = $5)
+		     WHERE j.status = 'queued' AND j.runs_on <@ $1::jsonb AND j.runner_protocol <= $7
+		       AND (j.gate_at IS NULL OR j.environment_id IS NOT NULL) AND ($5::bigint IS NULL OR r.repo_id = $5)
 		       AND ($6::bigint IS NULL OR r.repo_id IN (SELECT id FROM repositories WHERE org_id = $6))
 		       AND (r.status = 'running'
 		            OR (SELECT COUNT(*) FROM workflow_runs x WHERE x.repo_id = r.repo_id AND x.status = 'running') < $4)

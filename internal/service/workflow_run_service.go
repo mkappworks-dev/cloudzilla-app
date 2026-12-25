@@ -322,10 +322,18 @@ func (s *WorkflowRunService) SweepLostJobs(ctx context.Context, now time.Time) (
 }
 
 func (s *WorkflowRunService) FinishJob(ctx context.Context, jobID int64, result model.CIStatus, message string) error {
-	return s.finishJob(ctx, jobID, result, message, nil)
+	return s.finishJob(ctx, jobID, jobResult{status: result, message: message})
 }
 
-func (s *WorkflowRunService) finishJob(ctx context.Context, jobID int64, result model.CIStatus, message string, outputs map[string]string) error {
+type jobResult struct {
+	status         model.CIStatus
+	message        string
+	outputs        map[string]string
+	environmentURL string
+}
+
+func (s *WorkflowRunService) finishJob(ctx context.Context, jobID int64, res jobResult) error {
+	result := res.status
 	if result != model.CIStatusSuccess && result != model.CIStatusFailure && result != model.CIStatusCancelled {
 		return fmt.Errorf("a job cannot finish as %q", result)
 	}
@@ -349,11 +357,16 @@ func (s *WorkflowRunService) finishJob(ctx context.Context, jobID int64, result 
 		if err != nil {
 			return err
 		}
-		if err := s.setJobStatus(ctx, tx, run, repo, fresh, result, message); err != nil {
+		if err := s.setJobStatus(ctx, tx, run, repo, fresh, result, res.message); err != nil {
 			return err
 		}
-		if len(outputs) > 0 {
-			if err := tx.SetJobOutputs(ctx, jobID, outputs); err != nil {
+		if res.environmentURL != "" {
+			if err := tx.SetJobEnvironmentURL(ctx, jobID, res.environmentURL); err != nil {
+				return err
+			}
+		}
+		if len(res.outputs) > 0 {
+			if err := tx.SetJobOutputs(ctx, jobID, res.outputs); err != nil {
 				return err
 			}
 		}

@@ -10,7 +10,7 @@ const (
 	MaxClaimWaitSeconds   = 30
 )
 
-const Protocol = 1
+const Protocol = 2
 
 type RegisterRequest struct {
 	Name    string   `json:"name"`
@@ -70,6 +70,7 @@ type JobSpec struct {
 	Services       []ServiceSpec                `json:"services,omitempty"`
 	Caches         []CacheSpec                  `json:"caches,omitempty"`
 	Secrets        map[string]string            `json:"secrets,omitempty"`
+	EnvironmentURL string                       `json:"environment_url,omitempty"`
 	// The per-job token: read-only, bound to this repo and Job, dead when the Job ends.
 	Token         string               `json:"token"`
 	WorkflowToken string               `json:"workflow_token,omitempty"`
@@ -85,9 +86,10 @@ type StepRequest struct {
 }
 
 type FinishRequest struct {
-	Result  string            `json:"result"`
-	Message string            `json:"message"`
-	Outputs map[string]string `json:"outputs,omitempty"`
+	Result         string            `json:"result"`
+	Message        string            `json:"message"`
+	Outputs        map[string]string `json:"outputs,omitempty"`
+	EnvironmentURL string            `json:"environment_url,omitempty"`
 }
 
 const MaxOutputBytes = 1 << 20

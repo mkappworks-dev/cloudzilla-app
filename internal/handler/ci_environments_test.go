@@ -125,13 +125,13 @@ func TestCIEnvironments_SecretsStayApartFromTheRepositorysAndAreNeverSentBack(t 
 	settings := e.get(t, e.r.path+"/settings", e.r.owner.token, http.StatusOK)
 	mustNotContain(t, settings, "DEPLOY_KEY", "env-value")
 	mustContain(t, settings, "2 secrets")
-	if v, err := e.svcs.CISecret.Values(ctx, e.r.id); err != nil || len(v) != 1 || v["SHARED"] != "repo-value" {
+	if v, err := e.svcs.CISecret.Values(ctx, e.r.id, nil); err != nil || len(v) != 1 || v["SHARED"] != "repo-value" {
 		t.Errorf("repository values = %v, %v", v, err)
 	}
 
 	env, _ := e.svcs.CIEnvironment.Get(ctx, e.r.id, "production")
 	e.req(http.MethodPost, base+"/secrets/SHARED/delete", e.r.owner.token, nil)
-	if v, _ := e.svcs.CISecret.Values(ctx, e.r.id); v["SHARED"] != "repo-value" {
+	if v, _ := e.svcs.CISecret.Values(ctx, e.r.id, nil); v["SHARED"] != "repo-value" {
 		t.Error("deleting an environment's secret deleted the repository's")
 	}
 	if err := e.svcs.CIEnvironment.Delete(ctx, repo, e.r.owner.id, "production"); err != nil {

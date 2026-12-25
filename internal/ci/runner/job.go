@@ -90,8 +90,8 @@ func (e *Executor) Execute(ctx context.Context, spec *runnerapi.JobSpec) {
 	if len(spec.Secrets) > 0 || spec.WorkflowToken != "" {
 		masker = logmask.Combine(e.Masker, logmask.New(append(slices.Collect(maps.Values(spec.Secrets)), spec.WorkflowToken)))
 	}
-	result, msg, outputs := e.run(jobCtx, spec, masker)
-	msg = masker.Mask(msg)
+	fin := e.run(jobCtx, spec, masker)
+	fin.Message = masker.Mask(fin.Message)
 	cancel()
 	<-hbDone
 
@@ -100,14 +100,14 @@ func (e *Executor) Execute(ctx context.Context, spec *runnerapi.JobSpec) {
 		return
 	}
 	switch {
-	case errors.Is(context.Cause(jobCtx), context.DeadlineExceeded) && result != "success":
-		result, msg = "failure", fmt.Sprintf("job timed out after %d minutes", spec.TimeoutMinutes)
-	case ctx.Err() != nil && result != "success":
-		result, msg = "cancelled", "runner stopped"
+	case errors.Is(context.Cause(jobCtx), context.DeadlineExceeded) && fin.Result != "success":
+		fin.Result, fin.Message = "failure", fmt.Sprintf("job timed out after %d minutes", spec.TimeoutMinutes)
+	case ctx.Err() != nil && fin.Result != "success":
+		fin.Result, fin.Message = "cancelled", "runner stopped"
 	}
-	fin, done := context.WithTimeout(context.Background(), 15*time.Second)
+	finCtx, done := context.WithTimeout(context.Background(), 15*time.Second)
 	defer done()
-	if err := e.API.Finish(fin, spec.JobID, runnerapi.FinishRequest{Result: result, Message: msg, Outputs: outputs}); err != nil {
+	if err := e.API.Finish(finCtx, spec.JobID, fin); err != nil {
 		slog.Error("report job result failed", "job", spec.JobID, "error", err)
 	}
 }
@@ -140,13 +140,17 @@ func (e *Executor) heartbeat(ctx context.Context, jobID int64, stop func()) {
 	}
 }
 
-func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec, masker *logmask.Masker) (result, message string, outputs map[string]string) {
+func failure(message string) runnerapi.FinishRequest {
+	return runnerapi.FinishRequest{Result: "failure", Message: message}
+}
+
+func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec, masker *logmask.Masker) (fin runnerapi.FinishRequest) {
 	if err := e.Limits.Validate(); err != nil {
-		return "failure", err.Error(), nil
+		return failure(err.Error())
 	}
 	image, err := e.Config.ResolveImage(spec.Container, spec.RunsOn)
 	if err != nil {
-		return "failure", err.Error(), nil
+		return failure(err.Error())
 	}
 	d := docker{bin: e.Docker}
 	job := &jobState{JobSpec: spec, masker: masker, steps: map[string]map[string]string{}}
@@ -171,27 +175,27 @@ func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec, masker *log
 	}
 
 	if err := d.run(ctx, nil, append([]string{"network", "create"}, e.labels(spec.JobID, network)...)...); err != nil {
-		return "failure", "could not create the job network: " + err.Error(), nil
+		return failure("could not create the job network: " + err.Error())
 	}
 	if err := d.run(ctx, nil, append([]string{"volume", "create"}, e.labels(spec.JobID, volume)...)...); err != nil {
-		return "failure", "could not create the workspace volume: " + err.Error(), nil
+		return failure("could not create the workspace volume: " + err.Error())
 	}
 	env, err := workflow.ResolveEnv(spec.Env, e.exprContext(job, runnerapi.StepSpec{}, "success"))
 	if err != nil {
-		return "failure", err.Error(), nil
+		return failure(err.Error())
 	}
 	resolved := *spec
 	resolved.Env = env
 	job.JobSpec = &resolved
 	services, err := resolveServices(spec.Services, e.exprContext(job, runnerapi.StepSpec{}, "success"))
 	if err != nil {
-		return "failure", err.Error(), nil
+		return failure(err.Error())
 	}
 	if err := e.startServices(ctx, d, spec.JobID, network, services); err != nil {
-		return "failure", err.Error(), nil
+		return failure(err.Error())
 	}
 	if err := e.populate(ctx, d, job, image, network, volume, name, jobLog); err != nil {
-		return "failure", "checkout failed: " + err.Error(), nil
+		return failure("checkout failed: " + err.Error())
 	}
 	for i := range job.caches {
 		save, note := e.restoreCache(ctx, d, spec, name, job.caches[i])
@@ -203,7 +207,7 @@ func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec, masker *log
 		if errors.As(err, &se) {
 			writeServiceLog(jobLog, se.Service, serviceErrorLines, se.Logs)
 		}
-		return "failure", err.Error(), nil
+		return failure(err.Error())
 	}
 
 	failed := ""
@@ -245,7 +249,7 @@ func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec, masker *log
 		e.setStep(ctx, spec, st.Position, "success")
 	}
 	if ctx.Err() != nil {
-		return "cancelled", ctx.Err().Error(), nil
+		return runnerapi.FinishRequest{Result: "cancelled", Message: ctx.Err().Error()}
 	}
 	if failed != "" {
 		for _, s := range services {
@@ -256,24 +260,27 @@ func (e *Executor) run(ctx context.Context, spec *runnerapi.JobSpec, masker *log
 	if failed != "" {
 		status = "failure"
 	}
-	if outputs, err = e.jobOutputs(job, status, jobLog); err != nil {
+	if fin.Outputs, err = e.jobOutputs(job, status, jobLog); err != nil {
 		_, _ = fmt.Fprintf(jobLog, "The job passes on no outputs: %v\n", err)
 		failed = cmp.Or(failed, err.Error())
 	}
+	fin.EnvironmentURL = e.environmentURL(job, status, jobLog)
 	// Artifacts are collected whether or not the Job passed: a failing test run's report is the one wanted most.
 	// They go up before Finish because the per-job token dies with the Job.
 	if err := e.uploadArtifacts(ctx, d, job, name); err != nil && failed == "" {
 		failed = err.Error()
 	}
 	if failed != "" {
-		return "failure", failed, outputs
+		fin.Result, fin.Message = "failure", failed
+		return fin
 	}
 	for _, c := range job.caches {
 		if c.save {
 			_, _ = fmt.Fprintln(jobLog, e.saveCache(ctx, d, spec, name, c))
 		}
 	}
-	return "success", "", outputs
+	fin.Result = "success"
+	return fin
 }
 
 func (e *Executor) stepOut(w io.Writer) io.Writer {
