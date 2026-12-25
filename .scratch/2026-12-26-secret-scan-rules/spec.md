@@ -2,9 +2,9 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: needs-info
+Status: ready-for-agent
 
-Waits on the maintainer's answers under [Open questions](#open-questions). Follows
+Follows
 [spec-secret-scanning](../2026-11-06-security-signing-secrets/spec-secret-scanning.md), whose decisions 6 and 7 (a static
 rule set, no per-repo switch) this spec replaces. Docs to read first: [secret-scanning](../../docs/secret-scanning.md),
 [access-control](../../docs/access-control.md), [git-transport](../../docs/git-transport.md#push-protection).
@@ -48,8 +48,8 @@ open alerts and closes those that no longer match.
 - A rule has one mode: `off` (no finding), `alert` (an alert after the push) or `block` (push protection refuses it).
   Mode replaces `Confidence` as what decides a block. The built-in defaults keep today's behaviour: `block` for the four
   high-confidence rules, `alert` for `generic_api_key`.
-- **Resolution, first match wins:** the instance's mode if it is enforced, the repository's, the instance's, the built-in
-  default.
+- **Resolution, first match wins:** the repository's mode, the instance's, the built-in default. If the instance enforces
+  the rule, a repository mode weaker than the instance's is raised to it.
 - An enforced mode is a floor: a repository may be stricter, never looser. An `off` rule cannot be enforced.
 - `secret_scanning.push_protection: false` still wins over everything: every `block` acts as `alert`.
 - **`cloudzilla_token` has no setting.** Its finding deletes a live credential of this instance, so it always runs, on
@@ -107,7 +107,7 @@ open alerts and closes those that no longer match.
   resolution, `rule_changed`, no resolver, and an event. If a location's commit or file is gone, the alert stays open.
 - **`rule_changed` is not Allow.** Today any closed alert silences its value for good. A `rule_changed` alert must not:
   `IsClosed` leaves it out, and a later sighting that is a finding again reopens the alert, notifies as a new one does,
-  and blocks if its mode says so.
+  and blocks if its mode says so. Nobody reopens one by hand: the next re-check would close it again.
 - A rule that becomes stricter, or is new, also queues a history scan. It files alerts and never blocks.
 - The migration queues one re-check for every repository, which closes the false alerts that
   `fix/secret-scan-false-positives` left behind.
@@ -127,19 +127,24 @@ Take the next free migration number when building (199 at the time of writing).
 ### Access and audit
 
 - Changing a repository's settings and running a dry run need `CanManage`; the instance's need a superadmin in admin
-  mode. A writer sees the effective rules read-only from the Security tab. Readers see nothing, as today.
+  mode. A writer cannot open
+  Settings, so `/{owner}/{repo}/security/rules` lists the effective rules and paths read-only. Readers see nothing, as today.
 - No API token and no Workflow token can change the settings: the routes are session-only form posts.
 - Audit actions: `secret_scan.mode`, `secret_scan.paths`, `secret_scan.rule_create`, `secret_scan.rule_update` and
   `secret_scan.rule_delete`, with the old and new values. A dry run's matches are never logged.
 
 ### Pages
 
-- **Repository settings, Secret scanning:** rules (name, what it matches, mode, where the mode comes from, open alerts),
-  paths, custom rules. An enforced rule shows its floor and why it cannot go lower.
-- **Admin settings, Secret scanning:** the same three lists for the instance, plus Enforce.
-- **Security tab:** a link to the rules in effect, and `rule_changed` shown as "Closed by a rule change".
-- Mock these first in `mockups/settings.html`, `mockups/admin_settings.html`, `mockups/security_secrets.html` and
-  `mockups/security_secret_alert.html`.
+- **`/{owner}/{repo}/settings#secret-scanning`**, a section of the repository's settings page: rules (name, what it matches, mode, where the mode comes from, open alerts),
+  paths, custom rules. An enforced rule is marked "Required by the instance admin" and offers only the modes at or above its
+  floor; with one left (`block`), it is text instead of a dropdown.
+- **`/admin/secret-scanning`**, a tab of the admin pages: the same three lists for the instance. Each rule has
+  one dropdown: Block, Alert only and Off under "Repositories can change it", and Required: Block and Required: Alert
+  only under "Required in every repository". The required choices store `enforced` with the mode; there is no required Off.
+- **Security tab:** a Scanning rules button, to the settings section for an admin and to `/security/rules` for a
+  writer, and `rule_changed` shown as "Closed by a rule change".
+- Mocks: `settings.html`, `security_rules.html`, `admin_secret_scanning.html`, `security_secrets.html`
+  and `security_secret_alert.html` (`?state=rule-changed`), all in `mockups/`.
 
 ## Slicing
 
@@ -174,14 +179,10 @@ Take the next free migration number when building (199 at the time of writing).
 - An API for the settings, asking an issuer whether a key is live, and approval before a value is allowed.
 - Rules that span lines. `private_key` stays the only one.
 
-## Open questions
+## Decisions (maintainer, 2026-12-26)
 
-1. **Should test paths default to `alert`?** Recommended: yes. A real key committed in a test still raises an alert, but
-   it reaches history before anyone sees it. The alternative is an empty default list that each repository fills in.
-2. **May a repository turn a blocking rule off when the superadmin has not enforced it?** Recommended: yes, with an audit
-   event. A repository admin can already close any alert, so this gives them little they lack.
-
-## Comments
-
-Claude, 2026-12-26: the maintainer put this in v0.12.0, ahead of
-[stream 10](../../docs/roadmap/streams/10-repo-rules.md) in v0.13.0, which edits the same push path and rebases on this.
+1. Test paths default to `alert`. A real key in a test reaches history before anyone sees its alert; that is accepted.
+2. A repository may weaken or turn off a rule the superadmin has not enforced, with an audit event.
+3. This ships in v0.12.0, ahead of [stream 10](../../docs/roadmap/streams/10-repo-rules.md) in v0.13.0, which edits the
+   same push path and rebases on this.
+4. The repository's rules are a section of its settings page, not a page of their own.
