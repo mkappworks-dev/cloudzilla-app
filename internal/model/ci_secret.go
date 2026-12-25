@@ -5,8 +5,6 @@ import "time"
 // The sealed value stays in the store; no field here can hold the plaintext.
 type CISecret struct {
 	ID            int64
-	RepoID        int64
-	OrgID         int64
 	Name          string
 	CreatedBy     *int64
 	CreatedByName string

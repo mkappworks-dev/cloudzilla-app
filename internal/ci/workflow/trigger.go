@@ -97,6 +97,16 @@ func (p *PushTrigger) matches(ref string) bool {
 	return false
 }
 
+// MatchRefPatterns matches a branch or tag name, without refs/heads/ or refs/tags/, as on.push.branches does.
+func MatchRefPatterns(patterns []string, name string) bool { return matchPatterns(patterns, name) }
+
+// ValidRefPattern is false for a pattern that no branch or tag name can match.
+func ValidRefPattern(p string) bool {
+	glob := strings.TrimPrefix(p, "!")
+	_, err := compileGlob(glob, false)
+	return err == nil && glob != "" && !strings.ContainsAny(glob, "[]\\ ~^:\t\r\n")
+}
+
 func matchPatterns(patterns []string, name string) bool {
 	return compilePatterns(patterns, false).match(name)
 }

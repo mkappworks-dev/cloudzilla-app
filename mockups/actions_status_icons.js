@@ -3,7 +3,10 @@
 (function () {
   var SET = {
     queued:    { label: 'Queued',    cls: 'text-muted-foreground', body: '<circle cx="12" cy="12" r="10"></circle><path d="M12 7v5l3 2"></path>' },
-    waiting:   { label: 'Approval required', cls: 'text-warning', body: '<circle cx="12" cy="12" r="10"></circle><path d="M10 9v6M14 9v6"></path>' },
+    waiting:   { label: 'Waiting', cls: 'text-warning', body: '<circle cx="12" cy="12" r="10"></circle><path d="M10 9v6M14 9v6"></path>' },
+    approval:  { label: 'Approval required', cls: 'text-warning', body: '<circle cx="12" cy="12" r="10"></circle><path d="M10 9v6M14 9v6"></path>' },
+    review:    { label: 'Waiting for review', cls: 'text-warning', body: '<circle cx="12" cy="12" r="10"></circle><path d="M10 9v6M14 9v6"></path>' },
+    timer:     { label: 'Wait timer', cls: 'text-warning', body: '<circle cx="12" cy="12" r="10"></circle><path d="M10 9v6M14 9v6"></path>' },
     running:   { label: 'Running',   cls: 'text-foreground motion-safe:animate-pulse', body: '<circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3.5" fill="currentColor"></circle>' },
     success:   { label: 'Succeeded', cls: 'text-success', body: '<circle cx="12" cy="12" r="10"></circle><path d="M9 12l2 2 4-4"></path>' },
     failure:   { label: 'Failed',    cls: 'text-destructive', body: '<circle cx="12" cy="12" r="10"></circle><path d="M15 9l-6 6M9 9l6 6"></path>' },

@@ -1,6 +1,8 @@
 package model
 
 import (
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
@@ -63,9 +65,19 @@ type WorkflowRun struct {
 	Error           string   `db:"error"`
 	// Strings, bools, float64s and nils; nil unless workflow_dispatch started the Run.
 	Inputs     map[string]any `db:"inputs"`
+	Starters   []int64        `db:"starters"`
 	CreatedAt  time.Time      `db:"created_at"`
 	StartedAt  *time.Time     `db:"started_at"`
 	FinishedAt *time.Time     `db:"finished_at"`
+}
+
+// A waiting Run is a fork pull request's, which a writer approves as a whole, or one held at an environment's gate.
+func (r *WorkflowRun) AwaitsApproval() bool { return r.Status == CIStatusWaiting && r.NoSecrets }
+
+func (r *WorkflowRun) AwaitsDeployment() bool { return r.Status == CIStatusWaiting && !r.NoSecrets }
+
+func (r *WorkflowRun) StartedBy(userID int64) bool {
+	return r.TriggerUserID != nil && *r.TriggerUserID == userID || slices.Contains(r.Starters, userID)
 }
 
 type WorkflowJob struct {
@@ -99,6 +111,23 @@ type WorkflowJob struct {
 	QueuedAt       *time.Time              `db:"queued_at"`
 	StartedAt      *time.Time              `db:"started_at"`
 	FinishedAt     *time.Time              `db:"finished_at"`
+
+	EnvironmentExpr    string `db:"environment_expr"`
+	EnvironmentURLExpr string `db:"environment_url_expr"`
+	// The resolved name, set at the gate and kept after the environment is deleted, which clears EnvironmentID.
+	Environment    string     `db:"environment"`
+	EnvironmentURL string     `db:"environment_url"`
+	EnvironmentID  *int64     `db:"environment_id"`
+	GateAt         *time.Time `db:"gate_at"`
+}
+
+func (j *WorkflowJob) AtGate() bool { return j.Status == CIStatusWaiting && j.GateAt != nil }
+
+// ReviewMessage starts the message of a Job that waits for a decision and not only for a timer.
+const ReviewMessage = "Waiting for review: "
+
+func (j *WorkflowJob) AwaitsReview() bool {
+	return j.AtGate() && strings.HasPrefix(j.Message, ReviewMessage)
 }
 
 type JobClaim struct {

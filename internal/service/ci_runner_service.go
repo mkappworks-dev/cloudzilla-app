@@ -15,6 +15,7 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/logmask"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -46,8 +47,9 @@ type JobToken struct {
 	RepoID int64
 	// CloneRepoID is the one repository the token may fetch: the Run's, or for a fork pull request's Run the fork
 	// that holds the commit.
-	CloneRepoID int64
-	NoSecrets   bool
+	CloneRepoID   int64
+	EnvironmentID *int64
+	NoSecrets     bool
 }
 
 type CIRunnerService struct {
@@ -268,10 +270,10 @@ func (s *CIRunnerService) jobSpec(ctx context.Context, job *model.WorkflowJob, t
 		Repository: repo.OwnerName + "/" + repo.Name, CloneURL: s.baseURL + "/" + src.OwnerName + "/" + src.Name + ".git",
 		SHA: run.SHA, Ref: run.Ref, RunsOn: job.RunsOn, Container: job.Container, TimeoutMinutes: job.TimeoutMins,
 		Env: job.Env, GitHub: s.runs.githubContext(ctx, run, repo), Matrix: job.Matrix, Needs: needs, Inputs: run.Inputs, Token: token,
-		Services: job.Services, NeedsOutputs: outputs, Outputs: job.Outputs, Caches: job.Caches,
+		Services: job.Services, NeedsOutputs: outputs, Outputs: job.Outputs, Caches: job.Caches, EnvironmentURL: job.EnvironmentURLExpr,
 	}
 	if s.secrets != nil && !run.NoSecrets {
-		if spec.Secrets, err = s.secrets.Values(ctx, run.RepoID); err != nil {
+		if spec.Secrets, err = s.secrets.Values(ctx, run.RepoID, job.EnvironmentID); err != nil {
 			return nil, err
 		}
 	}
@@ -332,7 +334,11 @@ func (s *CIRunnerService) Finish(ctx context.Context, runner *model.CIRunner, jo
 	case tooLarge && result == model.CIStatusSuccess:
 		result, message = model.CIStatusFailure, "the job's outputs are larger than 1 MiB"
 	}
-	return s.runs.finishJob(ctx, jobID, result, message, outputs)
+	url := req.EnvironmentURL
+	if job.EnvironmentURLExpr == "" || !workflow.ValidEnvironmentURL(url) || mask(url) != url {
+		url = ""
+	}
+	return s.runs.finishJob(ctx, jobID, jobResult{result, message, outputs, url})
 }
 
 func (s *CIRunnerService) finishMask(ctx context.Context, job *model.WorkflowJob) (func(string) string, error) {
@@ -342,7 +348,7 @@ func (s *CIRunnerService) finishMask(ctx context.Context, job *model.WorkflowJob
 	}
 	var secrets []string
 	if s.secrets != nil && !run.NoSecrets {
-		if secrets, err = s.secrets.SecretValues(ctx, run.RepoID); err != nil {
+		if secrets, err = s.secrets.SecretValues(ctx, run.RepoID, job.EnvironmentID); err != nil {
 			return nil, err
 		}
 	}
@@ -401,7 +407,7 @@ func (s *CIRunnerService) VerifyJobToken(ctx context.Context, raw string) (*JobT
 	if head := s.forkHeadRepo(ctx, run); head != nil {
 		cloneID = head.ID
 	}
-	return &JobToken{JobID: job.ID, RunID: run.ID, RepoID: run.RepoID, CloneRepoID: cloneID, NoSecrets: run.NoSecrets}, nil
+	return &JobToken{JobID: job.ID, RunID: run.ID, RepoID: run.RepoID, CloneRepoID: cloneID, EnvironmentID: job.EnvironmentID, NoSecrets: run.NoSecrets}, nil
 }
 
 func (s *CIRunnerService) Run(ctx context.Context) {

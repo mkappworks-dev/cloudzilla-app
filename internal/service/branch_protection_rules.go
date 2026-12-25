@@ -483,6 +483,13 @@ func (s *BranchProtectionService) ResolveAllowances(ctx context.Context, repo *m
 	if len(names) > 0 && s.rules == nil {
 		return nil, errRulesUnwired
 	}
+	if len(names) == 0 {
+		return nil, nil
+	}
+	return resolveAllowances(ctx, s.rules.users, s.rules.teams, repo, names)
+}
+
+func resolveAllowances(ctx context.Context, users *store.UserStore, teams *store.TeamStore, repo *model.Repository, names []string) ([]model.BranchAllowance, error) {
 	var out []model.BranchAllowance
 	seen := map[string]bool{}
 	for _, name := range names {
@@ -493,7 +500,7 @@ func (s *BranchProtectionService) ResolveAllowances(ctx context.Context, repo *m
 		seen[strings.ToLower(name)] = true
 		org, slug, isTeam := strings.Cut(name, "/")
 		if !isTeam {
-			u, err := s.rules.users.GetByUsername(ctx, name)
+			u, err := users.GetByUsername(ctx, name)
 			if isNoRows(err) {
 				return nil, fmt.Errorf("%w: %q", ErrUnknownAllowee, name)
 			}
@@ -506,7 +513,7 @@ func (s *BranchProtectionService) ResolveAllowances(ctx context.Context, repo *m
 		if repo.OrgID == 0 || !strings.EqualFold(org, repo.OwnerName) {
 			return nil, fmt.Errorf("%w: %q is not a team of %s", ErrUnknownAllowee, name, repo.OwnerName)
 		}
-		t, err := s.rules.teams.GetBySlug(ctx, repo.OrgID, slug)
+		t, err := teams.GetBySlug(ctx, repo.OrgID, slug)
 		if isNoRows(err) {
 			return nil, fmt.Errorf("%w: %q", ErrUnknownAllowee, name)
 		}

@@ -20,18 +20,23 @@ import (
 
 // The ?err= code, not free text, travels in the URL so a crafted link cannot put words on the page.
 var actionsErrors = map[string]string{
-	"not_waiting":   "That run is not waiting for approval.",
-	"finished":      "That run has already finished.",
-	"not_finished":  "That run is still going. Cancel it first, or wait for it to end.",
-	"nothing":       "No job in that run failed, so there is nothing to re-run.",
-	"unparseable":   "The workflow file of that run can't be parsed, so it can't run again.",
-	"no_workflow":   "That workflow has no workflow_dispatch trigger at this ref, or the file is not there.",
-	"bad_ref":       "That branch or tag does not exist.",
-	"not_a_ref":     "Only a branch or a tag can be run by hand, not a commit or a pull request's head.",
-	"ci_off":        "CI is off for this repository.",
-	"failed":        "That did not work. Try again.",
-	"bad_dispatch":  "Choose a workflow and a branch or tag.",
-	"bad_rerun_mix": "Choose which jobs to re-run.",
+	"not_waiting":      "That run is not waiting for approval.",
+	"finished":         "That run has already finished.",
+	"not_finished":     "That run is still going. Cancel it first, or wait for it to end.",
+	"nothing":          "No job in that run failed, so there is nothing to re-run.",
+	"unparseable":      "The workflow file of that run can't be parsed, so it can't run again.",
+	"no_workflow":      "That workflow has no workflow_dispatch trigger at this ref, or the file is not there.",
+	"bad_ref":          "That branch or tag does not exist.",
+	"not_a_ref":        "Only a branch or a tag can be run by hand, not a commit or a pull request's head.",
+	"ci_off":           "CI is off for this repository.",
+	"failed":           "That did not work. Try again.",
+	"bad_dispatch":     "Choose a workflow and a branch or tag.",
+	"review_forbidden": "You can't decide about that environment.",
+	"review_own":       "You started this run, so somebody else has to approve it.",
+	"review_stale":     "The run was started again while this page was open. Look at the new attempt before you decide.",
+	"review_done":      "Nothing waits for that decision any more.",
+	"review_comment":   "A comment is at most 1,000 characters.",
+	"bad_rerun_mix":    "Choose which jobs to re-run.",
 }
 
 func actionsErrorText(r *http.Request) string { return actionsErrors[r.URL.Query().Get("err")] }
@@ -233,4 +238,61 @@ func (h *Handler) DispatchWorkflowFields(w http.ResponseWriter, r *http.Request)
 		d.Notice = actionsErrors["bad_ref"]
 	}
 	h.render(w, r, fragments.DispatchFields(d))
+}
+
+var deploymentDecisions = map[string]model.DeploymentDecision{
+	"approve": model.DeploymentApproved, "reject": model.DeploymentRejected, "bypass": model.DeploymentBypassed,
+}
+
+// ReviewDeployment takes a session only: with a personal access token, one that is stored as a secret would let a
+// Workflow approve itself.
+func (h *Handler) ReviewDeployment(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok || claims.Scoped {
+		http.Error(w, "forbidden", http.StatusForbidden)
+		return
+	}
+	repo, ok := h.readableRepo(w, r, chi.URLParam(r, "owner"), chi.URLParam(r, "repo"), claims.UserID)
+	if !ok {
+		return
+	}
+	number, err := strconv.Atoi(chi.URLParam(r, "number"))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	if _, err := h.Services.WorkflowRun.GetRun(r.Context(), repo.ID, number); err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	decision, ok := deploymentDecisions[r.FormValue("decision")]
+	attempt, err := strconv.Atoi(r.FormValue("attempt"))
+	if !ok || err != nil {
+		http.Error(w, "bad request", http.StatusBadRequest)
+		return
+	}
+	code := ""
+	if err := h.Services.WorkflowRun.ReviewDeployment(r.Context(), repo, number, claims.UserID, service.DeploymentDecisionInput{
+		Environment: r.FormValue("environment"), Attempt: attempt, Decision: decision, Comment: r.FormValue("comment")}); err != nil {
+		if code = reviewCode(err); code == "failed" {
+			slog.Error("deployment review failed", "repo_id", repo.ID, "run", number, "error", err)
+		}
+	}
+	actionsRedirect(w, r, actionsBase(repo)+"/runs/"+strconv.Itoa(number), code)
+}
+
+func reviewCode(err error) string {
+	switch {
+	case errors.Is(err, service.ErrReviewForbidden):
+		return "review_forbidden"
+	case errors.Is(err, service.ErrReviewOwnRun):
+		return "review_own"
+	case errors.Is(err, service.ErrReviewStale):
+		return "review_stale"
+	case errors.Is(err, service.ErrReviewNotWaiting):
+		return "review_done"
+	case errors.Is(err, service.ErrReviewComment):
+		return "review_comment"
+	}
+	return controlCode(err)
 }

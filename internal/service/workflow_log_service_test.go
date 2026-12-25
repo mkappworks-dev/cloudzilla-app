@@ -234,7 +234,7 @@ func TestWorkflowLog_FailedRowAfterTheWriteDeletesTheObject(t *testing.T) {
 
 type secrets []string
 
-func (s secrets) SecretValues(context.Context, int64) ([]string, error) { return s, nil }
+func (s secrets) SecretValues(context.Context, int64, *int64) ([]string, error) { return s, nil }
 
 func TestWorkflowLog_ServerMasksTheReposSecretsAsABackstop(t *testing.T) {
 	e := newLogEnv(t, nil)
@@ -275,7 +275,7 @@ type countingSecrets struct {
 	n  int
 }
 
-func (c *countingSecrets) SecretValues(context.Context, int64) ([]string, error) {
+func (c *countingSecrets) SecretValues(context.Context, int64, *int64) ([]string, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.n++

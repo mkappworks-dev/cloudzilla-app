@@ -5,28 +5,29 @@ watch, with optional email delivery (see [Email](#email)).
 
 ## Notification Types
 
-| Type                  | Triggered when                                                                                        |
-| --------------------- | ----------------------------------------------------------------------------------------------------- |
-| `issue_comment`       | Someone comments on an issue you opened                                                               |
-| `pr_comment`          | Someone comments or replies on a PR you opened, on its Conversation or in a review thread             |
-| `issue_closed`        | Someone closes an issue you opened, by hand or with a closing keyword in a merged PR or pushed commit |
-| `issue_reopened`      | Someone reopens an issue you opened                                                                   |
-| `pr_merged`           | Someone merges a PR you opened                                                                        |
-| `pr_closed`           | Someone closes a PR you opened                                                                        |
-| `pr_review`           | Someone submits a review on a PR you opened; one per submit, whatever its comments                    |
-| `mention`             | Someone @-mentions you, or a team you're on, in a comment                                             |
-| `discussion_reply`    | Someone replies to a discussion you started                                                           |
-| `repo_transfer`       | Someone wants to transfer a repository to you; links to `/repos/transfers`                            |
-| `secret_alert`        | A secret scan recorded findings in a repo you manage; a backfill is one digest per repo               |
-| `secret_allowed`      | Another manager allowed a flagged secret to be pushed                                                 |
-| `token_revoked`       | The instance auto-revoked your access token after it appeared in a repo                               |
-| `review_requested`    | Someone requests your review on a PR, or your team's, from the sidebar or the new-PR form             |
-| `assigned`            | Someone assigns you to an issue or PR, including CODEOWNERS auto-assignment on API-created PRs        |
-| `run_failed`          | A CI Run you triggered fails, or one fails in a repo you watch with `notify_run_failures` on          |
-| `mirror_failed`       | A mirror you manage fails to sync after its last sync succeeded                                       |
-| `auto_merge_disabled` | Someone's merge-method settings change turned off the auto-merge you armed on a PR                    |
-| `followed`            | Someone starts following you; links to their profile                                                  |
-| `pr_opened`           | (type reserved; not currently auto-fired)                                                             |
+| Type                  | Triggered when                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------ |
+| `issue_comment`       | Someone comments on an issue you opened                                                                |
+| `pr_comment`          | Someone comments or replies on a PR you opened, on its Conversation or in a review thread              |
+| `issue_closed`        | Someone closes an issue you opened, by hand or with a closing keyword in a merged PR or pushed commit  |
+| `issue_reopened`      | Someone reopens an issue you opened                                                                    |
+| `pr_merged`           | Someone merges a PR you opened                                                                         |
+| `pr_closed`           | Someone closes a PR you opened                                                                         |
+| `pr_review`           | Someone submits a review on a PR you opened; one per submit, whatever its comments                     |
+| `mention`             | Someone @-mentions you, or a team you're on, in a comment                                              |
+| `discussion_reply`    | Someone replies to a discussion you started                                                            |
+| `repo_transfer`       | Someone wants to transfer a repository to you; links to `/repos/transfers`                             |
+| `secret_alert`        | A secret scan recorded findings in a repo you manage; a backfill is one digest per repo                |
+| `secret_allowed`      | Another manager allowed a flagged secret to be pushed                                                  |
+| `token_revoked`       | The instance auto-revoked your access token after it appeared in a repo                                |
+| `review_requested`    | Someone requests your review on a PR, or your team's, from the sidebar or the new-PR form              |
+| `assigned`            | Someone assigns you to an issue or PR, including CODEOWNERS auto-assignment on API-created PRs         |
+| `run_failed`          | A CI Run you triggered fails, or one fails in a repo you watch with `notify_run_failures` on           |
+| `deployment_review`   | A deployment waits for your decision, as a reviewer of its environment or a member of a reviewing team |
+| `mirror_failed`       | A mirror you manage fails to sync after its last sync succeeded                                        |
+| `auto_merge_disabled` | Someone's merge-method settings change turned off the auto-merge you armed on a PR                     |
+| `followed`            | Someone starts following you; links to their profile                                                   |
+| `pr_opened`           | (type reserved; not currently auto-fired)                                                              |
 
 The three secret types go through `NotifySecretAlert`, `NotifySecretAllowed` and `NotifyTokenRevoked`
 (`notification_service_secret.go`). Managers come from `RepoService.ListManagers`: the owner (an org's owners for an org
@@ -60,6 +61,9 @@ branch. `NotifyMirrorFailed` tells the repo's managers when `MirrorStore.RecordF
 a mirror that keeps failing through its backoff sends one notification until a sync succeeds again; the title is the
 sync error. Neither names a thread, so their inbox rows can't be unsubscribed from. Superadmins see every mirror's
 failure streak at `/admin/mirrors` ([repo-mirrors](./repo-mirrors.md)).
+
+`deployment_review` goes through `NotifyDeploymentReview` in the same file, once per environment and attempt of a Run.
+It skips reviewers who started the Run where the environment stops them from approving it.
 
 `followed` goes through `NotifyFollowed`, called by `FollowService.Follow` (wired with `WithNotifications`) only when it
 inserts a follow row: following someone again sends nothing, while unfollowing and following again sends a new one. It

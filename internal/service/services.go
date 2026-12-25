@@ -39,6 +39,7 @@ type Services struct {
 	CIRunner           *CIRunnerService
 	CICache            *CICacheService
 	CISecret           *CISecretService
+	CIEnvironment      *CIEnvironmentService
 	WorkflowLog        *WorkflowLogService
 	Milestone          *MilestoneService
 	Bulk               *BulkService
@@ -226,6 +227,10 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	issueCloser := NewIssueCloser(stores.Issue, stores.IssueEvent, stores.Repo, repoSvc, webhookSvc, notifSvc, eventSvc)
 	passwordResetSvc := NewPasswordResetService(stores.PasswordReset, stores.User, reauthSvc, emailSvc, cfg.Server.BaseURL)
 	issueSvc := NewIssueService(stores.Issue, stores.Repo, stores.Pull, repoSvc).WithMentionStore(stores.Mention).WithEventStore(stores.IssueEvent).WithThreadSubscriptions(threadSubSvc)
+	ciEnvironmentSvc := NewCIEnvironmentService(stores.CIEnvironment, stores.User, stores.Team, ciSecretSvc, repoSvc, auditSvc).WithRuns(workflowRunSvc)
+	workflowRunSvc.WithEnvironments(ciEnvironmentSvc, func(repo model.Repository, run model.WorkflowRun, env model.CIEnvironment, users []int64) {
+		notifSvc.NotifyDeploymentReview(context.Background(), repo, run, env.Name, users)
+	})
 	branchProtectionSvc := NewBranchProtectionService(stores.BranchProtection, stores.PullReview, stores.CommitStatus).
 		WithRules(stores.Repo, stores.User, stores.Team, stores.PullReviewThread, code, instanceSigner, repoSvc, auditSvc)
 	tokenRevoker := NewTokenRevoker(stores.AccessToken, auditSvc, notifSvc)
@@ -276,6 +281,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		CIRunner:           NewCIRunnerService(stores.CIRunner, workflowRunSvc, stores.Repo, cfg.Server.BaseURL).WithSecrets(ciSecretSvc),
 		CICache:            ciCacheSvc,
 		CISecret:           ciSecretSvc,
+		CIEnvironment:      ciEnvironmentSvc,
 		Milestone:          milestoneSvc,
 		StateEffects:       stateEffects,
 		Bulk:               NewBulkService(repoSvc, stores.Issue, stores.Pull, issueSvc, pullSvc, labelSvc, assigneeSvc, milestoneSvc, pullEventSvc).WithSideEffects(stateEffects),

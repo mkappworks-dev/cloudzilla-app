@@ -189,7 +189,6 @@ func TestRejectedAndUnknownKeys(t *testing.T) {
 		{"unknown permission set", "permissions: all\n" + minimal, 1, "permissions must be read-all, write-all or a mapping"},
 		{"empty permissions key", "permissions:\n" + minimal, 1, "permissions must be read-all, write-all or a mapping"},
 		{"long working-directory", "defaults:\n  run:\n    working-directory: " + strings.Repeat("d", 5000) + "\n" + minimal, 3, "working-directory is over the limit of 4096 bytes"},
-		{"environment", "on: push\njobs:\n  a:\n    runs-on: x\n    environment: prod\n    steps:\n" + step, 5, `key "environment" is not supported`},
 		{"unknown key in defaults", "defaults:\n  shell: bash\n" + minimal, 2, `unknown key "shell"`},
 		{"unknown key in defaults.run", "on: push\njobs:\n  a:\n    runs-on: x\n    defaults:\n      run:\n        env: {}\n    steps:\n" + step, 7, `unknown key "env"`},
 		{"unknown default shell", "defaults:\n  run:\n    shell: pwsh\n" + minimal, 3, `shell must be "sh" or "bash"`},

@@ -128,6 +128,12 @@ templ pullCheckRun(i int, run view.CheckRun) {
 				}
 			</div>
 		}
+		if run.Held != "" {
+			<div class="px-4 py-3 flex flex-wrap items-center gap-3 border-b border-border bg-warning/10">
+				<p class="text-[13px] min-w-0 flex-1"><span class="font-medium">Waiting for review</span> — { run.Held }</p>
+				<a href={ templ.SafeURL(run.URL) } class="inline-flex items-center justify-center rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent h-8 px-3 text-[13px]">Review</a>
+			</div>
+		}
 		<ol class="divide-y divide-border" aria-label={ "Jobs in " + run.Title }>
 			for _, j := range run.Jobs {
 				<li class="px-4 py-3 flex items-center gap-3 hover:bg-accent">
@@ -154,7 +160,7 @@ templ checksBannerIcon(passed, failed, total, waiting int) {
 	if failed > 0 {
 		@components.RunStatusIconSized("failure", 16)
 	} else if waiting > 0 {
-		@components.RunStatusIconSized("waiting", 16)
+		@components.RunStatusIconSized("approval", 16)
 	} else if passed >= total {
 		@components.RunStatusIconSized("success", 16)
 	} else {

@@ -10,7 +10,10 @@ import (
 func TestRunStatusIcon_EachStatusHasItsLabelColourAndGlyph(t *testing.T) {
 	cases := []struct{ in, label, class, glyph string }{
 		{"queued", "Queued", "text-muted-foreground", "M12 7v5l3 2"},
-		{"waiting", "Approval required", "text-warning", "M10 9v6M14 9v6"},
+		{"waiting", "Waiting", "text-warning", "M10 9v6M14 9v6"},
+		{"approval", "Approval required", "text-warning", "M10 9v6M14 9v6"},
+		{"review", "Waiting for review", "text-warning", "M10 9v6M14 9v6"},
+		{"timer", "Wait timer", "text-warning", "M10 9v6M14 9v6"},
 		{"running", "Running", "motion-safe:animate-pulse", `r="3.5"`},
 		{"success", "Succeeded", "text-success", "M9 12l2 2 4-4"},
 		{"failure", "Failed", "text-destructive", "M15 9l-6 6M9 9l6 6"},

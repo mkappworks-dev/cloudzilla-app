@@ -46,6 +46,9 @@ type WorkflowRunService struct {
 	onCompleted func(model.WorkflowRun)
 	// Lets a test wait for OnPush, which AfterPush runs in the background.
 	pushDone func()
+	envs     *CIEnvironmentService
+	// Called after the commit with the users to ask.
+	onReviewNeeded func(model.Repository, model.WorkflowRun, model.CIEnvironment, []int64)
 }
 
 func (s *WorkflowRunService) WithCompleted(fn func(model.WorkflowRun)) *WorkflowRunService {
@@ -201,12 +204,17 @@ func (s *WorkflowRunService) cancelStaleJob(ctx context.Context, jobID int64) (b
 }
 
 func (s *WorkflowRunService) Run(ctx context.Context) {
-	t := time.NewTicker(time.Hour)
+	t, gates := time.NewTicker(time.Hour), time.NewTicker(gateSweepEvery)
 	defer t.Stop()
+	defer gates.Stop()
 	for {
 		select {
 		case <-ctx.Done():
 			return
+		case <-gates.C:
+			if err := s.SweepGates(ctx); err != nil {
+				slog.Error("environment gate sweep failed", "error", err)
+			}
 		case <-t.C:
 			if n, err := s.SweepUnclaimed(ctx, time.Now()); err != nil {
 				slog.Error("workflow run sweep failed", "error", err)
@@ -255,7 +263,12 @@ func (s *WorkflowRunService) ClaimJobFor(ctx context.Context, c model.JobClaim, 
 				return err
 			}
 		}
-		return s.advance(ctx, tx, run, repo)
+		// Not advance: the Run is not locked here, and letting another Job past its gate twice would queue it twice.
+		jobs, err := tx.CurrentJobs(ctx, run.ID)
+		if err != nil {
+			return err
+		}
+		return s.syncRunStatus(ctx, tx, run, jobs)
 	})
 	if err != nil {
 		return nil, err
@@ -309,10 +322,18 @@ func (s *WorkflowRunService) SweepLostJobs(ctx context.Context, now time.Time) (
 }
 
 func (s *WorkflowRunService) FinishJob(ctx context.Context, jobID int64, result model.CIStatus, message string) error {
-	return s.finishJob(ctx, jobID, result, message, nil)
+	return s.finishJob(ctx, jobID, jobResult{status: result, message: message})
 }
 
-func (s *WorkflowRunService) finishJob(ctx context.Context, jobID int64, result model.CIStatus, message string, outputs map[string]string) error {
+type jobResult struct {
+	status         model.CIStatus
+	message        string
+	outputs        map[string]string
+	environmentURL string
+}
+
+func (s *WorkflowRunService) finishJob(ctx context.Context, jobID int64, res jobResult) error {
+	result := res.status
 	if result != model.CIStatusSuccess && result != model.CIStatusFailure && result != model.CIStatusCancelled {
 		return fmt.Errorf("a job cannot finish as %q", result)
 	}
@@ -336,11 +357,16 @@ func (s *WorkflowRunService) finishJob(ctx context.Context, jobID int64, result 
 		if err != nil {
 			return err
 		}
-		if err := s.setJobStatus(ctx, tx, run, repo, fresh, result, message); err != nil {
+		if err := s.setJobStatus(ctx, tx, run, repo, fresh, result, res.message); err != nil {
 			return err
 		}
-		if len(outputs) > 0 {
-			if err := tx.SetJobOutputs(ctx, jobID, outputs); err != nil {
+		if res.environmentURL != "" {
+			if err := tx.SetJobEnvironmentURL(ctx, jobID, res.environmentURL); err != nil {
+				return err
+			}
+		}
+		if len(res.outputs) > 0 {
+			if err := tx.SetJobOutputs(ctx, jobID, res.outputs); err != nil {
 				return err
 			}
 		}

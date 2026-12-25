@@ -101,7 +101,7 @@ Read the matching doc before working in an area:
 - [dependency-advisories](./docs/dependency-advisories.md) — dependency revision, registry links, OSV feed, matching
 - [package-registry](./docs/package-registry.md) — `/v2` OCI registry and generic files, `packages:*` tokens, GC
 - [ci](./docs/ci.md) — Workflows, Runs, `cz-runner`, services, outputs, caches, the Workflow token and `permissions`,
-  secrets, fork approval, `ci.*` limits
+  secrets, environments, fork approval, `ci.*` limits
 - [organizations](./docs/organizations.md) — `OrgService`; `/{owner}` resolves user first, then org
 - [webhooks](./docs/webhooks.md) — events, HMAC signing, fire-and-forget `Dispatch`
 - [notifications](./docs/notifications.md) — types; skipped when `actorID == authorID`

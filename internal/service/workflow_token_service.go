@@ -83,6 +83,9 @@ func effectivePermissions(run *model.WorkflowRun, j *workflow.Job) map[string]st
 }
 
 func (s *WorkflowRunService) runnerProtocol(ctx context.Context, run *model.WorkflowRun, j *workflow.Job) (int, error) {
+	if j.EnvironmentURL != "" {
+		return 2, nil
+	}
 	isNew := func(st workflow.Step) bool { return st.ID != "" || strings.Contains(st.WorkingDirectory, "${{") }
 	if j.Permissions != nil || j.ReadsToken || j.ReadsServerURL || len(j.Services) > 0 || len(j.Caches) > 0 || len(j.Outputs) > 0 || j.ReadsNeedsOutputs ||
 		slices.ContainsFunc(j.Steps, isNew) {
