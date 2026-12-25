@@ -1,4 +1,3 @@
--- One row per person per repository. login and host are shown as they were at the source.
 CREATE TABLE IF NOT EXISTS imported_authors (
   id           BIGSERIAL PRIMARY KEY,
   repo_id      BIGINT NOT NULL REFERENCES repositories(id) ON DELETE CASCADE,
@@ -15,7 +14,6 @@ CREATE TABLE IF NOT EXISTS imported_authors (
 CREATE INDEX IF NOT EXISTS idx_imported_authors_offered ON imported_authors(offered_to) WHERE offered_to IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_imported_authors_claimed ON imported_authors(claimed_by) WHERE claimed_by IS NOT NULL;
 
--- Without the partial indexes, deleting a repository would scan every one of these tables once per imported author.
 DO $$
 DECLARE t TEXT;
 BEGIN

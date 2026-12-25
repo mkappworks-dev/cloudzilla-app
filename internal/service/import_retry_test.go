@@ -49,7 +49,6 @@ func TestImport_RetryBringsOnlyWhatIsMissing(t *testing.T) {
 			return true
 		}
 		if !fixed.Load() && strings.HasSuffix(r.URL.Path, "/issues") && r.URL.Query().Get("page") == "2" {
-			// Someone here takes the number of an issue that is still to come.
 			fake.Exec(t, f.db, `INSERT INTO issues (repo_id, number, author_id, title, body) SELECT id, 5, owner_id, 'Ours', '' FROM repositories WHERE owner_id = $1 ON CONFLICT DO NOTHING`, f.userID)
 		}
 		return false

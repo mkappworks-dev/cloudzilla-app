@@ -19,7 +19,7 @@ import (
 )
 
 func TestImportService_StartRejectsBadInputBeforeAnyLookup(t *testing.T) {
-	s := &ImportService{} // nil repo: a lookup would panic
+	s := &ImportService{}
 	for _, tc := range []struct {
 		req ImportRequest
 		err error

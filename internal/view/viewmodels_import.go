@@ -11,8 +11,7 @@ import (
 type ImportBanner struct {
 	Host, Missing string
 	Paused        bool
-	// Empty for a viewer who may not see the job.
-	StatusURL string
+	StatusURL     string
 }
 
 type ImportKindRow struct {
@@ -47,7 +46,6 @@ func ImportProviderName(provider string) string {
 	return "GitHub"
 }
 
-// ImportedThings names what a job was asked to bring, as in "issues, pull requests and releases".
 func ImportedThings(j model.Import) string {
 	var names []string
 	for _, t := range []struct {
@@ -90,7 +88,6 @@ func wantsThreads(j model.Import) bool  { return j.Issues || j.Pulls }
 func wantsPulls(j model.Import) bool    { return j.Pulls }
 func wantsReleases(j model.Import) bool { return j.Releases }
 
-// The order the server works in; the kinds above are listed for reading.
 var importStageOrder = []model.ImportStage{
 	model.ImportStageLabels, model.ImportStageMilestones, model.ImportStageIssues, model.ImportStagePulls, model.ImportStageComments,
 	model.ImportStageReviews, model.ImportStageReleases, model.ImportStageWiki, model.ImportStagePeople,

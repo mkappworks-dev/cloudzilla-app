@@ -26,7 +26,6 @@ func (h *Handler) bodyRenderer(r *http.Request, repo *model.Repository, bodies .
 
 type bodyRender func(body, importedAuthor string) string
 
-// linkMentions leaves imported text alone: its @alice is someone at the source, not the local alice.
 func (h *Handler) linkMentions(r *http.Request, html, importedAuthor string) string {
 	if importedAuthor != "" {
 		return html

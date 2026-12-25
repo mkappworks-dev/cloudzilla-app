@@ -12,10 +12,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// Leaves room for this repository's own numbers, which are 32-bit.
 const importMaxFloor = 1_000_000_000
 
-// checkMetadataRequest fills in the provider and the username a token is used with, which the form doesn't ask for.
 func (s *ImportService) checkMetadataRequest(job *model.Import, req ImportRequest) error {
 	if !job.HasMetadata() {
 		return nil
@@ -34,7 +32,6 @@ func (s *ImportService) checkMetadataRequest(job *model.Import, req ImportReques
 		return ErrImportTokenRequired
 	}
 	if u, err := url.Parse(job.SourceURL); err == nil && strings.EqualFold(u.Hostname(), "www.github.com") {
-		// It redirects to github.com, where neither the token nor the repository's own links would be recognised.
 		u.Host = "github.com"
 		job.SourceURL = u.String()
 	}
@@ -42,7 +39,6 @@ func (s *ImportService) checkMetadataRequest(job *model.Import, req ImportReques
 	return nil
 }
 
-// pullRefSpec maps the heads of pull requests as the provider keeps them to where this server does.
 func pullRefSpec(provider string) gitconfig.RefSpec {
 	if provider == model.ImportProviderGitLab {
 		return "+refs/merge-requests/*/head:refs/pull/*/head"
@@ -81,7 +77,6 @@ func (s *ImportService) source(run *importRun) (importSource, error) {
 	return &githubSource{sourceClient: c, owner: owner, repo: repo}, nil
 }
 
-// apiContext swaps the clone's guard for one that sends the token to the API alone and leaves the size to each reader.
 func (s *ImportService) apiContext(ctx context.Context, job model.Import) (context.Context, *importGuard, error) {
 	base, err := importAPIBase(job.SourceURL, job.Provider)
 	if err != nil {
@@ -91,7 +86,6 @@ func (s *ImportService) apiContext(ctx context.Context, job model.Import) (conte
 	return withImportGuard(ctx, guard), guard, nil
 }
 
-// checkSource runs before the clone, so a wrong token or a private source leaves nothing behind.
 func (s *ImportService) checkSource(ctx context.Context, run *importRun) error {
 	if !run.job.HasMetadata() {
 		return nil
@@ -124,7 +118,6 @@ func (s *ImportService) checkSource(ctx context.Context, run *importRun) error {
 		return importFailure(s.failureMessage(ctx, run.job, guard, err))
 	}
 	if run.job.RepoID != nil {
-		// Numbers above the first floor may be taken here by now.
 		info.floor = run.job.NumberFloor
 	}
 	if info.floor > importMaxFloor {
@@ -140,7 +133,6 @@ func (s *ImportService) checkSource(ctx context.Context, run *importRun) error {
 	return nil
 }
 
-// waitForSource lets another import have the slot meanwhile.
 func (s *ImportService) waitForSource(ctx context.Context, run *importRun, until time.Time) error {
 	if deadline, ok := ctx.Deadline(); ok && until.After(deadline) {
 		return &importPause{msg: importProviderName(run.job.Provider) + " limits requests for longer than this import may take."}

@@ -39,7 +39,6 @@ func merged(objs ...obj) obj {
 	return out
 }
 
-// githubThings is a project in which issues and pull requests share one sequence up to 41.
 func githubThings(t *testing.T) *testutil.FakeSource {
 	t.Helper()
 	src := fakeProject(t, model.ImportProviderGitHub, false)
@@ -141,7 +140,6 @@ func (f *importFixture) importAll(t *testing.T, src *testutil.FakeSource, provid
 	return *got.RepoID
 }
 
-// rows renders each row of a query as one string.
 func rows(t *testing.T, db *sql.DB, query string, args ...any) []string {
 	t.Helper()
 	res, err := db.Query(query, args...)
@@ -271,7 +269,6 @@ func TestImport_AStopAnywhereLeavesNoGapAndNoDuplicate(t *testing.T) {
 			if long {
 				every = 11
 			}
-			// Taking over jobs reads the whole table.
 			f := newImportFixtureOn(t, testutil.OpenFreshTestDB(t), localImports)
 			src := things(t)
 			serveWiki(t, src, provider, map[string]string{"Home.md": "[[Set up!]]", "Set-up!.md": "x"})
@@ -281,8 +278,6 @@ func TestImport_AStopAnywhereLeavesNoGapAndNoDuplicate(t *testing.T) {
 			var requests, wikiStops atomic.Int64
 			var current atomic.Pointer[ImportService]
 			src.Before(func(_ http.ResponseWriter, r *http.Request) bool {
-				// Every few requests of the records' part meet a server that is shutting down. One discussion takes 8.
-				// The wiki is cloned in one go, so it would never end if every try met one.
 				wiki := strings.Contains(r.URL.Path, ".wiki.git/") && wikiStops.Add(1) == 2
 				if wiki || strings.HasPrefix(r.URL.Path, "/api/") && requests.Add(1) > 6 && requests.Load()%every == 0 {
 					current.Load().stop(errImportStopping)
@@ -345,7 +340,6 @@ func (f *importFixture) stopWhenIdle(t *testing.T) {
 	}
 }
 
-// Everything an import may write to. A row anywhere else is a side effect.
 var importTables = []string{
 	"imports", "import_items", "imported_authors", "repositories", "repo_secret_scans", "labels", "milestones", "issues", "issue_labels", "issue_events", "comments",
 	"pull_requests", "pull_labels", "pull_events", "pull_reviews", "pull_review_threads", "pull_line_comments",

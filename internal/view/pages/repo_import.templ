@@ -282,7 +282,6 @@ templ importRefused(msg string) {
 	<div class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3" role="alert">{ msg }</div>
 }
 
-// The cancel form is outside the panel, which is replaced every two seconds: its open confirmation would lose the form.
 templ RepoImportStatus(data view.RepoImportStatusData) {
 	{{ job := data.Job }}
 	@layout.Base(data.BasePage, "Import "+job.Owner+"/"+job.Name) {
@@ -320,7 +319,6 @@ templ RepoImportStatus(data view.RepoImportStatusData) {
 	}
 }
 
-// Polled while the import runs. A stopped one answers with a page load.
 templ RepoImportStatusPanel(data view.RepoImportStatusData) {
 	{{ job := data.Job }}
 	if job.Status == service.ImportFailed {

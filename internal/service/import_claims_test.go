@@ -32,7 +32,6 @@ func (l *lockedBuffer) String() string {
 	return l.b.String()
 }
 
-// verifiedUser returns the ID, name and verified address of a new account.
 func verifiedUser(t *testing.T, f *importFixture) (id int64, name, email string) {
 	t.Helper()
 	id = testutil.SeedUser(t, f.db, testutil.UniqueSuffix(t))

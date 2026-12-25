@@ -16,6 +16,5 @@ type Release struct {
 	UpdatedAt    time.Time  `db:"updated_at"    json:"updated_at"`
 	PublishedAt  *time.Time `db:"published_at"  json:"published_at,omitempty"`
 
-	// Where it was written, as login@host, also once claimed; empty in lists and for anything written here.
 	ImportedAuthor string `db:"-" json:"imported_author,omitempty"`
 }

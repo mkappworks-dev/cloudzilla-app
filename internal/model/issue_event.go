@@ -31,6 +31,5 @@ type IssueEvent struct {
 	SourceOwner  string `db:"-"              json:"source_owner,omitempty"`
 	SourceRepo   string `db:"-"              json:"source_repo,omitempty"`
 
-	// Where it was written, as login@host, also once claimed; empty in lists and for anything written here.
 	ImportedAuthor string `db:"-" json:"imported_author,omitempty"`
 }

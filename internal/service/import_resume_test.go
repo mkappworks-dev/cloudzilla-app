@@ -30,7 +30,6 @@ func newImportServer(t *testing.T, key string) *importServer {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Taking over jobs reads the whole table, so another package's jobs must not be in it.
 	return &importServer{t: t, db: testutil.OpenFreshTestDB(t), root: t.TempDir(), box: box}
 }
 

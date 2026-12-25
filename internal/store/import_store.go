@@ -11,8 +11,7 @@ import (
 )
 
 var (
-	ErrImportLimit = errors.New("too many unfinished imports")
-	// Another worker claimed the job, or it is gone.
+	ErrImportLimit        = errors.New("too many unfinished imports")
 	ErrImportLeaseLost    = errors.New("import lease lost")
 	ErrImportNotRetryable = errors.New("import can't be retried")
 )
@@ -48,7 +47,6 @@ func scanImport(row rowScanner) (*model.Import, error) {
 	return &j, nil
 }
 
-// Create leases the job to holder at once, so no other worker takes a job whose token may be in this process only.
 func (s *ImportStore) Create(ctx context.Context, j *model.Import, holder string, lease time.Duration, perUser int) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -98,7 +96,6 @@ func (s *ImportStore) Get(ctx context.Context, id string) (*model.Import, error)
 	return j, nil
 }
 
-// Unfinished answers nil when nothing is being imported into the repository, a paused job included.
 func (s *ImportStore) Unfinished(ctx context.Context, repoID int64) (*model.Import, error) {
 	j, err := scanImport(s.db.QueryRowContext(ctx,
 		`SELECT `+importCols+` FROM imports i LEFT JOIN repositories r ON r.id = i.repo_id
@@ -112,7 +109,6 @@ func (s *ImportStore) Unfinished(ctx context.Context, repoID int64) (*model.Impo
 	return j, nil
 }
 
-// ClaimAbandoned takes the jobs whose worker stopped renewing its lease.
 func (s *ImportStore) ClaimAbandoned(ctx context.Context, holder string, lease time.Duration, limit int) ([]model.Import, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`WITH claimed AS (
@@ -137,7 +133,6 @@ func (s *ImportStore) ClaimAbandoned(ctx context.Context, holder string, lease t
 	return out, rows.Err()
 }
 
-// Renew reports whether the job should stop: someone cancelled it, its user is gone or its repository was deleted.
 func (s *ImportStore) Renew(ctx context.Context, id, holder, progress string, lease time.Duration) (stop bool, err error) {
 	err = s.db.QueryRowContext(ctx,
 		`UPDATE imports SET lease_until = NOW() + make_interval(secs => $3), progress = $4, updated_at = NOW()
@@ -180,8 +175,6 @@ func (s *ImportStore) SetWaiting(ctx context.Context, id, holder string, until t
 	return s.held(ctx, id, holder, `status = 'waiting', resume_at = $3`, until)
 }
 
-// CreateRepo inserts the repository and links the job to it at once: a crash between the two would leave a repository
-// that no job knows, holding the name.
 func (s *ImportStore) CreateRepo(ctx context.Context, id, holder string, r *model.Repository) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -197,7 +190,6 @@ func (s *ImportStore) CreateRepo(ctx context.Context, id, holder string, r *mode
 	return tx.Commit()
 }
 
-// SetRepo with nil takes the repository off the job, whose deletion would otherwise take the job along.
 func (s *ImportStore) SetRepo(ctx context.Context, id, holder string, repoID *int64, stage model.ImportStage) error {
 	return s.held(ctx, id, holder, `repo_id = $3, stage = $4, cursor = ''`, repoID, stage)
 }
@@ -214,15 +206,12 @@ func (s *ImportStore) SetSource(ctx context.Context, id, holder string, private 
 	return s.held(ctx, id, holder, `source_private = $3, number_floor = $4, token_account = $5`, private, floor, tokenAccount)
 }
 
-// Settle ends the worker's hold and drops the token, whatever the new status is.
 func (s *ImportStore) Settle(ctx context.Context, id, holder string, status model.ImportStatus, message, warning string) error {
 	return s.held(ctx, id, holder,
 		`status = $3, error = $4, warning = $5, token_enc = NULL, has_token = FALSE, lease_holder = '', lease_until = NULL,
 		 resume_at = NULL, progress = '', cancel_requested = FALSE, finished_at = NOW()`, status, message, warning)
 }
 
-// Retry gives a stopped job to holder, from its first stage. ErrImportNotRetryable covers a job that someone else has
-// started again meanwhile.
 func (s *ImportStore) Retry(ctx context.Context, j model.Import, holder string, lease time.Duration, perUser int) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -249,7 +238,6 @@ func (s *ImportStore) Retry(ctx context.Context, j model.Import, holder string, 
 	return tx.Commit()
 }
 
-// A paused job that was swept to done keeps its error.
 const importRetryable = `(i.status IN ('paused', 'cancelled') OR (i.status = 'done' AND (i.error <> '' OR EXISTS (
 	SELECT 1 FROM import_items p WHERE p.repo_id = i.repo_id AND p.state = 'problem'))))`
 
@@ -262,12 +250,10 @@ func (s *ImportStore) Retryable(ctx context.Context, id string) (bool, error) {
 	return ok, nil
 }
 
-// Release hands the job back for the next worker, token included.
 func (s *ImportStore) Release(ctx context.Context, id, holder string) error {
 	return s.held(ctx, id, holder, `lease_holder = '', lease_until = NULL`)
 }
 
-// Cancel asks the worker to stop; a job that no worker holds is cancelled here.
 func (s *ImportStore) Cancel(ctx context.Context, id string) (ended bool, err error) {
 	err = s.db.QueryRowContext(ctx,
 		`UPDATE imports SET updated_at = NOW(),
@@ -284,8 +270,6 @@ func (s *ImportStore) Cancel(ctx context.Context, id string) (ended bool, err er
 	return ended, nil
 }
 
-// Sweep ends jobs left paused for longer than pausedFor, and drops jobs that made no repository: finished ones older
-// than keepFor, and each user's stopped ones beyond the newest keep.
 func (s *ImportStore) Sweep(ctx context.Context, pausedFor, keepFor time.Duration, keep int) error {
 	if _, err := s.db.ExecContext(ctx,
 		`UPDATE imports SET status = CASE WHEN repo_id IS NULL THEN 'cancelled' ELSE 'done' END, finished_at = NOW(), updated_at = NOW()

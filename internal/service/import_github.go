@@ -54,7 +54,6 @@ func (g *githubSource) check(ctx context.Context, _ model.Import) (sourceInfo, e
 		return sourceInfo{}, err
 	}
 	info := sourceInfo{private: repo.Private}
-	// Each is empty or refused when the repository has that part turned off.
 	for _, list := range []string{"/issues", "/pulls"} {
 		var newest []struct {
 			Number int `json:"number"`
@@ -67,7 +66,6 @@ func (g *githubSource) check(ctx context.Context, _ model.Import) (sourceInfo, e
 			info.floor = max(info.floor, newest[0].Number)
 		}
 	}
-	// A token of an app belongs to no account.
 	var me githubUser
 	if _, err := g.get(ctx, g.endpoint("/user", nil), &me); err != nil && !sourceRefused(err) {
 		return sourceInfo{}, err
@@ -78,7 +76,6 @@ func (g *githubSource) check(ctx context.Context, _ model.Import) (sourceInfo, e
 	return info, nil
 }
 
-// sourceRefused is true for an answer about one thing, which leaves the rest of the source readable.
 func sourceRefused(err error) bool {
 	var status *sourceStatusError
 	return errors.Is(err, errSourceGone) || errors.As(err, &status)
@@ -175,7 +172,6 @@ func (g *githubSource) issues(ctx context.Context, cursor string) ([]sourceIssue
 	next, err := g.get(ctx, g.page(cursor, "/issues", oldestFirst()), &raw)
 	var out []sourceIssue
 	for _, i := range raw {
-		// The issue listing holds the pull requests as well.
 		if i.PullRequest == nil {
 			out = append(out, i.issue())
 		}
@@ -204,7 +200,6 @@ func (g *githubSource) graphQL(ctx context.Context, query string, vars map[strin
 		if len(out.Errors) == 0 {
 			return nil
 		}
-		// GraphQL answers 200 for this too.
 		if out.Errors[0].Type != "RATE_LIMITED" {
 			return &sourceStatusError{http.StatusUnprocessableEntity}
 		}
@@ -265,7 +260,6 @@ func (c githubComment) comment() sourceComment {
 	}
 }
 
-// Anchored at the number: a repository may be called pull.
 var githubPullURLRe = regexp.MustCompile(`/pull/\d+#[^/]*$`)
 
 func (g *githubSource) comments(ctx context.Context, cursor string) ([]sourceComment, string, error) {
@@ -382,7 +376,6 @@ func (g *githubSource) pullTalk(ctx context.Context, number int) (sourceTalk, er
 	return talk, nil
 }
 
-// A pending review is a draft that only its author sees.
 var githubReviewStates = map[string]model.PRReviewState{
 	"APPROVED": model.PRReviewApproved, "CHANGES_REQUESTED": model.PRReviewChangesRequested,
 	"COMMENTED": model.PRReviewCommented, "DISMISSED": model.PRReviewDismissed,
@@ -417,14 +410,12 @@ func githubThreads(comments []githubComment, resolved map[int64]sourcePerson) []
 		index[c.ID] = len(threads)
 		threads = append(threads, t)
 	}
-	// The API gives no date for it.
 	for i := range threads {
 		threads[i].resolvedAt = threads[i].comments[len(threads[i].comments)-1].updated
 	}
 	return threads
 }
 
-// resolvedThreads is keyed by a thread's first comment. Only GraphQL knows whether a thread is resolved.
 func (g *githubSource) resolvedThreads(ctx context.Context, number int) (map[int64]sourcePerson, error) {
 	const query = `query($owner:String!,$repo:String!,$number:Int!,$after:String){repository(owner:$owner,name:$repo){pullRequest(number:$number){reviewThreads(first:100,after:$after){pageInfo{hasNextPage endCursor}nodes{isResolved resolvedBy{login databaseId} comments(first:1){nodes{databaseId}}}}}}}`
 	type thread struct {
@@ -506,7 +497,6 @@ func (g *githubSource) releases(ctx context.Context, cursor string) ([]sourceRel
 			created: r.CreatedAt, published: r.PublishedAt, author: r.Author.person(), url: r.HTMLURL, apiURL: r.URL,
 		}
 		for _, a := range r.Assets {
-			// Built here rather than taken from the answer, which could name any address.
 			id := strconv.FormatInt(a.ID, 10)
 			if a.State == "" || a.State == "uploaded" {
 				out[i].files = append(out[i].files, importFile{key: id, name: a.Name, size: a.Size, trusted: true, address: g.endpoint(g.path("/releases/assets/"+id), nil)})
@@ -519,7 +509,6 @@ func (g *githubSource) releases(ctx context.Context, cursor string) ([]sourceRel
 func (g *githubSource) publicEmail(ctx context.Context, p sourcePerson) (string, error) {
 	var u githubUser
 	_, err := g.get(ctx, g.endpoint("/users/"+url.PathEscape(p.login), nil), &u)
-	// A login that was given up can belong to someone else by now.
 	if err != nil || u.person().id != p.id {
 		return "", err
 	}

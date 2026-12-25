@@ -6,8 +6,6 @@ import (
 	"strings"
 )
 
-// people offers each outside name to the account here that has verified the address on the source's profile. The address
-// is compared and forgotten. The cursor is the last author's ID.
 func (r *recordImporter) people(ctx context.Context) error {
 	for {
 		after, _ := strconv.ParseInt(r.run.job.Cursor, 10, 64)

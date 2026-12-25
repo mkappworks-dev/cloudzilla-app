@@ -574,11 +574,9 @@ type RepoImportData struct {
 	OwnedOrgs       []model.Organization
 	Form            ImportForm
 	MirrorIntervals []IntervalOption
-	// Why the form sent without JavaScript was refused.
-	Error string
+	Error           string
 }
 
-// ImportForm has no token: a refused form comes back without it.
 type ImportForm struct {
 	URL, AuthUsername, Owner, Name, Description, Provider, MirrorInterval string
 	Private, Mirror, PublicConfirmed                                      bool
@@ -594,14 +592,11 @@ type IntervalOption struct {
 
 type RepoImportStatusData struct {
 	BasePage
-	Job service.ImportJob
-	// Empty when the job copies only the code.
-	Kinds    []ImportKindRow
-	Problems []ImportProblem
-	LeftOut  []model.ImportLeftOut
-	// All of them, where Problems holds only the first.
+	Job           service.ImportJob
+	Kinds         []ImportKindRow
+	Problems      []ImportProblem
+	LeftOut       []model.ImportLeftOut
 	TotalProblems int
 	CanRetry      bool
-	// Why a retry sent without JavaScript was refused.
-	RetryError string
+	RetryError    string
 }

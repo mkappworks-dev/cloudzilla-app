@@ -49,7 +49,6 @@ func (s *CodeService) PullAnchorBlob(ctx context.Context, owner, repoName string
 	return f.Hash.String(), nil
 }
 
-// CommitFileBlob returns the blob of path in a commit, "" when either is missing.
 func (s *CodeService) CommitFileBlob(ctx context.Context, owner, repoName, sha, path string) (string, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil || !plumbing.IsHash(sha) {

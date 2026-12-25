@@ -20,7 +20,6 @@ type Comment struct {
 	CreatedAt      time.Time     `db:"created_at"  json:"created_at"`
 	UpdatedAt      time.Time     `db:"updated_at"  json:"updated_at"`
 
-	// Where it was written, as login@host, also once claimed; empty in lists and for anything written here.
 	ImportedAuthor string `db:"-" json:"imported_author,omitempty"`
 }
 

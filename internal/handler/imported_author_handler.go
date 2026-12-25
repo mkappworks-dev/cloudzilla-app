@@ -55,7 +55,6 @@ func (h *Handler) changeImportedName(w http.ResponseWriter, r *http.Request, cha
 	redirectAfterSave(w, r, "/settings#imported")
 }
 
-// withOfferedNames marks the outside authors of a repository's pages that the viewer could claim.
 func (h *Handler) withOfferedNames(r *http.Request, repoID int64) *http.Request {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {

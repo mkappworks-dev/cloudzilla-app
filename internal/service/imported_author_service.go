@@ -7,8 +7,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// ErrImportedNameNotOffered hides whether the name exists, was offered to someone else or is in a repository that the
-// account can't read.
 var ErrImportedNameNotOffered = store.ErrImportedNameNotOffered
 
 type ImportedAuthorService struct{ authors *store.ImportedAuthorStore }
@@ -21,7 +19,6 @@ func (s *ImportedAuthorService) Contributions(ctx context.Context, userID int64)
 	return s.authors.Contributions(ctx, userID)
 }
 
-// OfferedNames expects the caller to have checked that the user can read the repository.
 func (s *ImportedAuthorService) OfferedNames(ctx context.Context, repoID, userID int64) ([]string, error) {
 	return s.authors.OfferedNames(ctx, repoID, userID)
 }

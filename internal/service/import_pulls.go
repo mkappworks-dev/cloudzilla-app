@@ -62,8 +62,6 @@ func (r *recordImporter) addPull(ctx context.Context, it model.ImportItem, p sou
 	return r.s.items.AddPull(ctx, r.repo.ID, it, pull, thing, commits)
 }
 
-// locateHead makes pull an ordinary pull request of this repository while its branch still says what the source's did.
-// Any other one takes the state of a fork's pull request whose fork is gone, which reads refs/pull/<number>/head.
 func (r *recordImporter) locateHead(ctx context.Context, pull *model.PullRequest, p sourcePull) error {
 	code := r.s.repo.code
 	owner, name := r.repo.OwnerName, r.repo.Name
@@ -120,8 +118,6 @@ func (r *recordImporter) locateHead(ctx context.Context, pull *model.PullRequest
 	return nil
 }
 
-// fetchHeadObjects gets the LFS objects of open pull requests from forks: the clone's branches don't name them, and a
-// merge here would bring pointers without content.
 func (r *recordImporter) fetchHeadObjects(ctx context.Context) error {
 	numbers, err := r.s.items.OpenPullsWithoutBranch(ctx, r.repo.ID)
 	if err != nil {

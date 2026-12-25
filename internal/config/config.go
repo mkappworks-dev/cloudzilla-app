@@ -155,10 +155,8 @@ type ImportConfig struct {
 	// Off by default, so a user can't make the server probe its own network.
 	AllowLocalNetworks bool          `mapstructure:"allow_local_networks"`
 	Timeout            time.Duration `mapstructure:"timeout"`
-	// Covers everything after the clone, waits for the source's rate limit included.
-	MetadataTimeout time.Duration `mapstructure:"metadata_timeout"`
-	// Ends an import from a source that never stops listing. Zero disables it.
-	MaxRecords int `mapstructure:"max_records"`
+	MetadataTimeout    time.Duration `mapstructure:"metadata_timeout"`
+	MaxRecords         int           `mapstructure:"max_records"`
 }
 
 type WebhookConfig struct {

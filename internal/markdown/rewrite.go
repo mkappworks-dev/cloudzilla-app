@@ -14,16 +14,10 @@ import (
 	"github.com/yuin/goldmark/v2/text"
 )
 
-// Rewrites changes the source of a document at the places its parsed form names, so code and escaped text stay as they
-// are. Each func returns false to leave a place alone; a nil one is never asked.
 type Rewrites struct {
-	// A bare address becomes [label](to); a link keeps its own text.
-	Link func(dest string) (to, label string, ok bool)
-	// GitLab's !12.
-	Bang func(number int) (to string, ok bool)
-	// [[Page]], [[text|Page]] and [[picture.png|alt=text]], which only wikis of GitHub and GitLab have.
-	Wiki func(target string) (to string, image, ok bool)
-	// html is true for an <img> tag, which Render drops: it becomes a Markdown image.
+	Link  func(dest string) (to, label string, ok bool)
+	Bang  func(number int) (to string, ok bool)
+	Wiki  func(target string) (to string, image, ok bool)
 	Image func(dest string, html bool) (to string, ok bool)
 }
 
@@ -85,7 +79,6 @@ func Rewrite(src string, r Rewrites) string {
 			if lines := n.Value.Segments(); len(lines) > 0 {
 				at := text.NewIndex(lines[0].Start, lines[len(lines)-1].Stop)
 				images := htmlImages(source, at, r)
-				// Blank lines end the HTML block, inside which Markdown stays unread.
 				if len(images) > 0 && images[0].stop-images[0].start < len(strings.TrimSpace(src[at.Start:at.Stop])) {
 					for i := range images {
 						images[i].with = "\n\n" + images[i].with + "\n\n"
@@ -110,8 +103,6 @@ func Rewrite(src string, r Rewrites) string {
 	return applyEdits(src, edits)
 }
 
-// textRun joins the text nodes from n on that touch: the parser splits text at a character that could have meant
-// something, such as the underscore in merge_requests. It answers for the first node of a run only.
 func textRun(n *ast.Text) (text.Index, bool) {
 	if n.Value.IsOwned() {
 		return text.Index{}, false
@@ -169,7 +160,6 @@ func bangs(src string, at text.Index, link func(int) (string, bool)) []edit {
 	var out []edit
 	for _, m := range bangRe.FindAllStringSubmatchIndex(src[at.Start:at.Stop], -1) {
 		start := at.Start + m[0]
-		// Not group/project!12, an escaped \!12 or something that only looks like one.
 		if start > 0 && (isWordByte(src[start-1]) || strings.IndexByte(`&/\!`, src[start-1]) >= 0) {
 			continue
 		}
@@ -185,7 +175,6 @@ func bangs(src string, at text.Index, link func(int) (string, bool)) []edit {
 	return out
 }
 
-// plainAddresses finds what the parser takes for no address, such as one with a host without a dot or with a port.
 func plainAddresses(src string, at text.Index, link func(string) (string, string, bool)) []edit {
 	var out []edit
 	for _, m := range addressRe.FindAllStringIndex(src[at.Start:at.Stop], -1) {
@@ -229,7 +218,6 @@ func imgAttrs(tag string) (src, alt string) {
 	return src, alt
 }
 
-// ImageSources lists the addresses of the <img> tags in rendered HTML.
 func ImageSources(rendered string) []string {
 	var out []string
 	for _, tag := range imgTagRe.FindAllString(rendered, -1) {
@@ -240,7 +228,6 @@ func ImageSources(rendered string) []string {
 	return out
 }
 
-// applyEdits keeps the first of two edits at one place: every use of a [reference] names the same definition.
 func applyEdits(src string, edits []edit) string {
 	slices.SortStableFunc(edits, func(a, b edit) int { return cmp.Compare(a.start, b.start) })
 	var b strings.Builder

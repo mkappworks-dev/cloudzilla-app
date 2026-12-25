@@ -43,7 +43,6 @@ const (
 	importSweepInterval = 30 * time.Second
 )
 
-// importFailure is a sentence for the person who started the import, not for a log.
 type importFailure string
 
 func (e importFailure) Error() string { return string(e) }
@@ -57,7 +56,6 @@ var (
 	ErrImportTokenAgain   = errors.New("enter a token: the import's own was deleted when it stopped")
 )
 
-// The causes a running job's context is cancelled with.
 var (
 	errImportCancelled = errors.New("import cancelled")
 	errImportStopping  = errors.New("server is stopping")
@@ -81,35 +79,30 @@ const (
 type ImportJob = model.Import
 
 type ImportRequest struct {
-	CloneURL       string
-	AuthUsername   string
-	AuthToken      string
-	Owner          string
-	Name           string
-	Description    string
-	Private        bool
-	Mirror         bool
-	MirrorInterval time.Duration
-	// Needed for a host that is neither github.com nor gitlab.com, when any of the four below is set.
-	Provider string
-	Issues   bool
-	Pulls    bool
-	Wiki     bool
-	Releases bool
-	// The new repository may be public although the source is not.
+	CloneURL        string
+	AuthUsername    string
+	AuthToken       string
+	Owner           string
+	Name            string
+	Description     string
+	Private         bool
+	Mirror          bool
+	MirrorInterval  time.Duration
+	Provider        string
+	Issues          bool
+	Pulls           bool
+	Wiki            bool
+	Releases        bool
 	PublicConfirmed bool
 }
 
-// importPause stops a job until a person continues it. The message is shown to them.
 type importPause struct {
-	msg string
-	// The source refused the token.
+	msg   string
 	token bool
 }
 
 func (e *importPause) Error() string { return "import paused: " + e.msg }
 
-// importRun is a job this process holds the lease of. Only its own goroutine touches job.
 type importRun struct {
 	job      model.Import
 	holder   string
@@ -121,7 +114,6 @@ type importRun struct {
 	warning  string
 }
 
-// A job's row outlives a restart: a worker that stops renewing its lease loses the job to the next one.
 type ImportService struct {
 	lfs          *LFSService
 	repo         *RepoService
@@ -184,7 +176,6 @@ func (s *ImportService) WithReleaseAssets(assets *ReleaseAssetService) *ImportSe
 	return s
 }
 
-// WithSecrets lets a job keep its token across a restart. Without a key the token stays in memory.
 func (s *ImportService) WithSecrets(box *secretbox.Box) *ImportService {
 	s.secrets = box
 	return s
@@ -210,7 +201,6 @@ func (s *ImportService) Start(ctx context.Context, actorID int64, actorUsername 
 		return ImportJob{}, err
 	}
 	token := newImportToken(req.AuthToken)
-	// Refused now rather than after the clone.
 	if _, err := s.mirrorSpec(&job, token); err != nil {
 		return ImportJob{}, err
 	}
@@ -270,7 +260,6 @@ func (s *ImportService) Get(ctx context.Context, userID int64, id string) (Impor
 	return *job, nil
 }
 
-// Unfinished answers nil unless issues, pull requests, a wiki or releases are still on their way into the repository.
 func (s *ImportService) Unfinished(ctx context.Context, repoID int64) (*ImportJob, error) {
 	job, err := s.imports.Unfinished(ctx, repoID)
 	if err != nil || job == nil || !job.HasMetadata() {
@@ -287,11 +276,9 @@ func (s *ImportService) canSee(ctx context.Context, job *model.Import, userID in
 	if err != nil {
 		return false
 	}
-	// The job shows the repository's current name, so the importer needs to be able to read it still.
 	return s.repo.CanManage(ctx, repo, userID) || (job.UserID == userID && s.repo.CanRead(ctx, repo, &userID))
 }
 
-// Cancel keeps what has arrived. It takes effect at once in this process, and at the next heartbeat in another.
 func (s *ImportService) Cancel(ctx context.Context, userID int64, id string) error {
 	job, err := s.imports.Get(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -300,7 +287,6 @@ func (s *ImportService) Cancel(ctx context.Context, userID int64, id string) err
 	if err != nil {
 		return err
 	}
-	// The importer's token is in use, so they can stop the job even after losing access to the repository.
 	if job.UserID != userID && !s.canSee(ctx, job, userID) {
 		return ErrImportNotFound
 	}
@@ -325,8 +311,6 @@ type RetryRequest struct {
 	PublicConfirmed bool
 }
 
-// Retry goes on with a stopped job, with a token of whoever asks for it. It reads the source again from the start and
-// writes only what has no finished item.
 func (s *ImportService) Retry(ctx context.Context, userID int64, id string, req RetryRequest) (ImportJob, error) {
 	job, err := s.imports.Get(ctx, id)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -348,7 +332,6 @@ func (s *ImportService) Retry(ctx context.Context, userID int64, id string, req 
 	if !job.NeedsToken() {
 		token = newImportToken("")
 	}
-	// What the import brings from now on is this person's doing, and the token's account is theirs.
 	job.UserID, job.HasToken, job.PublicConfirmed = userID, !token.empty(), job.PublicConfirmed || req.PublicConfirmed
 	if job.TokenEnc, err = sealImportToken(s.secrets, token); err != nil {
 		return ImportJob{}, err
@@ -372,7 +355,6 @@ func (s *ImportService) Retry(ctx context.Context, userID int64, id string, req 
 	return *job, nil
 }
 
-// canRetry leaves admin mode out: the job goes on writing long after the request.
 func (s *ImportService) canRetry(ctx context.Context, job *model.Import, userID int64) bool {
 	if job.RepoID == nil {
 		return job.UserID == userID
@@ -381,7 +363,6 @@ func (s *ImportService) canRetry(ctx context.Context, job *model.Import, userID 
 	return err == nil && s.repo.writesOrdinarily(ctx, repo, userID)
 }
 
-// CanRetry says whether to offer it.
 func (s *ImportService) CanRetry(ctx context.Context, job ImportJob, userID int64) (bool, error) {
 	if !s.canRetry(ctx, &job, userID) {
 		return false, nil
@@ -391,7 +372,6 @@ func (s *ImportService) CanRetry(ctx context.Context, job ImportJob, userID int6
 
 const importMaxListedProblems = 500
 
-// Report is empty for a job without a repository. The caller has the job from Get, which checks who asks.
 func (s *ImportService) Report(ctx context.Context, job ImportJob) (model.ImportReport, error) {
 	if job.RepoID == nil || !job.HasMetadata() {
 		return model.ImportReport{}, nil
@@ -399,17 +379,14 @@ func (s *ImportService) Report(ctx context.Context, job ImportJob) (model.Import
 	return s.items.Report(ctx, *job.RepoID, importMaxListedProblems)
 }
 
-// Before the server accepts jobs, so it can't take a running clone's directory.
 func (s *ImportService) RemoveStaleTemp() error {
 	return os.RemoveAll(filepath.Join(s.root, importTmpDirName))
 }
 
-// tempDir is a run's own: one that lost its lease cleans up after the next has begun.
 func (s *ImportService) tempDir(run *importRun) string {
 	return filepath.Join(s.root, importTmpDirName, run.job.ID+"-"+run.holder)
 }
 
-// Run takes over the jobs of workers that stopped, until ctx ends.
 func (s *ImportService) Run(ctx context.Context) {
 	concurrency.Every(ctx, 0, importSweepInterval, func(ctx context.Context) {
 		if err := s.imports.Sweep(ctx, importPausedFor, importKeepWithoutRepo, importFinishedPerUser); err != nil {
@@ -440,7 +417,6 @@ func (s *ImportService) takeOver(ctx context.Context) {
 	}
 }
 
-// Shutdown hands the running jobs back, so a restart takes them up at once instead of waiting out the lease.
 func (s *ImportService) Shutdown(ctx context.Context) {
 	s.stop(errImportStopping)
 	for {
@@ -471,7 +447,6 @@ func (s *ImportService) launch(job model.Import, holder string, token importToke
 func (s *ImportService) run(run *importRun) {
 	defer func() {
 		s.mu.Lock()
-		// This process may have taken the job over from itself after a lost lease.
 		if s.runs[run.job.ID] == run {
 			delete(s.runs, run.job.ID)
 		}
@@ -636,13 +611,11 @@ func (s *ImportService) importCode(run *importRun) error {
 	return s.pauseOnError(run, s.afterPublish(ctx, run))
 }
 
-// checkAgain looks at the source with a retry's token. Whatever is wrong pauses the job, since the repository is here.
 func (s *ImportService) checkAgain(ctx context.Context, run *importRun) error {
 	repo, err := s.repo.GetByID(ctx, *run.job.RepoID)
 	if err != nil {
 		return fmt.Errorf("load imported repo: %w", err)
 	}
-	// Its visibility may have changed since the import began, and so may the source's.
 	run.job.Private = repo.Private
 	var failure importFailure
 	if err := s.checkSource(ctx, run); errors.As(err, &failure) {
@@ -654,7 +627,6 @@ func (s *ImportService) checkAgain(ctx context.Context, run *importRun) error {
 	return s.imports.SetStage(run.ctx, run.job.ID, run.holder, run.job.Stage, "", 0)
 }
 
-// pauseOnError keeps what arrived: from here on the repository is in use, so nothing ends as failed.
 func (s *ImportService) pauseOnError(run *importRun, err error) error {
 	var pause *importPause
 	if err == nil || run.ctx.Err() != nil || errors.Is(err, store.ErrImportLeaseLost) || errors.As(err, &pause) {
@@ -665,8 +637,6 @@ func (s *ImportService) pauseOnError(run *importRun, err error) error {
 	return &importPause{msg: "The import stopped unexpectedly."}
 }
 
-// settlePublish finishes what a crash cut between the repository's row and the job's next stage. The clone is moved into
-// place in one rename, so a directory with a HEAD is the whole repository, and people may have pushed to it since.
 func (s *ImportService) settlePublish(run *importRun) error {
 	if run.job.RepoID == nil {
 		run.job.Stage = model.ImportStageClone
@@ -684,7 +654,6 @@ func (s *ImportService) settlePublish(run *importRun) error {
 		return err
 	}
 	if _, err := os.Stat(filepath.Join(gitDir, "HEAD")); err == nil {
-		// The job may have a new token by now, or the source another visibility.
 		run.job.Stage = model.ImportStageRetry
 		return s.imports.SetStage(run.ctx, run.job.ID, run.holder, run.job.Stage, "", 0)
 	} else if !errors.Is(err, os.ErrNotExist) {
@@ -697,7 +666,6 @@ func (s *ImportService) settlePublish(run *importRun) error {
 	if err := s.repo.repos.DeleteByID(context.WithoutCancel(run.ctx), repo.ID); err != nil {
 		return err
 	}
-	// Not RemoveAll: only the empty directory that claimed the name may go.
 	if err := os.Remove(gitDir); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
@@ -745,7 +713,6 @@ func (s *ImportService) cloneAndPublish(ctx context.Context, dir string, run *im
 				}
 				return s.mirrors.create(ctx, r, *mirror)
 			},
-			// Deleting the repository would take the job along, and with it the reason for the failure.
 			undo: func(ctx context.Context) error {
 				return s.imports.SetRepo(ctx, job.ID, run.holder, nil, model.ImportStageClone)
 			},
@@ -772,7 +739,6 @@ func (s *ImportService) afterPublish(ctx context.Context, run *importRun) error 
 		if run.warning == "" {
 			err = s.items.Forget(run.ctx, repo.ID, it.Kind, it.Key)
 		} else {
-			// In the report, so that a retry fetches them.
 			err, run.warning = s.items.Note(run.ctx, repo.ID, it), ""
 		}
 		if err != nil {
@@ -785,7 +751,6 @@ func (s *ImportService) afterPublish(ctx context.Context, run *importRun) error 
 			slog.Error("import: record mirror lfs failure", "repo_id", repo.ID, "error", err)
 		}
 	}
-	// The LFS fetch reports an interruption as a warning only.
 	return context.Cause(run.ctx)
 }
 
@@ -871,7 +836,6 @@ func (s *ImportService) failureMessage(ctx context.Context, job model.Import, gu
 	return string(importFailedMessage)
 }
 
-// JobCounts counts this process's jobs, so a scrape needs no query.
 func (s *ImportService) JobCounts() (queued, running int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

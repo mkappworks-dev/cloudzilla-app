@@ -1,5 +1,3 @@
--- What an import has brought into a repository, so that a resumed or retried job adds nothing twice and never brings
--- back what was deleted here since. local_id has no foreign key for that reason.
 CREATE TABLE IF NOT EXISTS import_items (
     repo_id     BIGINT NOT NULL REFERENCES repositories(id) ON DELETE CASCADE,
     kind        TEXT NOT NULL,

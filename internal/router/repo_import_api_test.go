@@ -71,7 +71,6 @@ func TestImportAPI_ReportCancelAndRetry(t *testing.T) {
 	if rr := serve(h, importJSONRequest(http.MethodPost, path+"/retry", jwt, "")); rr.Code != http.StatusUnprocessableEntity {
 		t.Errorf("retry without a token = %d %s, want 422", rr.Code, rr.Body)
 	}
-	// Nothing answers there, so the retry pauses by itself.
 	testutil.Exec(t, db, `UPDATE imports SET source_url = 'https://127.0.0.1:1/a/b.git' WHERE id = $1`, job.id)
 	rr = serve(h, importJSONRequest(http.MethodPost, path+"/retry", jwt, `{"auth_token": "`+secretImportToken+`"}`))
 	if rr.Code != http.StatusAccepted || !strings.Contains(rr.Body.String(), `"id":"`+job.id+`"`) || strings.Contains(rr.Body.String(), secretImportToken) {

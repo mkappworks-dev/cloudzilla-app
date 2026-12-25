@@ -82,7 +82,6 @@ func cloneForImport(ctx context.Context, dir, src string, auth transport.AuthMet
 	return branch, nil
 }
 
-// dropPullHeads removes the heads of pull requests that won't be imported: a new one here could get that number.
 func dropPullHeads(dir string, above int) error {
 	repo, err := gogit.PlainOpen(dir)
 	if err != nil {

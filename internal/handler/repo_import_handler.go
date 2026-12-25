@@ -26,9 +26,8 @@ type startImportRequest struct {
 	Private      bool   `json:"private"`
 	Mirror       bool   `json:"mirror"`
 	// A Go duration such as "8h"; empty means mirror.default_interval.
-	MirrorInterval string `json:"mirror_interval"`
-	Provider       string `json:"provider"`
-	// Any of issues, pulls, wiki and releases.
+	MirrorInterval  string   `json:"mirror_interval"`
+	Provider        string   `json:"provider"`
 	Include         []string `json:"include"`
 	PublicConfirmed bool     `json:"public_confirmed"`
 }
@@ -193,7 +192,6 @@ const (
 	importRetryError = "#import-retry-error"
 )
 
-// ImportRepo takes the form. Without JavaScript a refusal answers with the page, the entries kept and the token gone.
 func (h *Handler) ImportRepo(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -259,7 +257,6 @@ func (h *Handler) CancelImport(w http.ResponseWriter, r *http.Request) {
 	redirectAfterSave(w, r, "/repos/import/"+id)
 }
 
-// cancelImport answers seen = false for an importer who stops a job in a repository they can't read any more.
 func (h *Handler) cancelImport(r *http.Request, claims middleware.Claims, id string) (seen bool, err error) {
 	job, getErr := h.Services.Import.Get(r.Context(), claims.UserID, id)
 	if err := h.Services.Import.Cancel(r.Context(), claims.UserID, id); err != nil || getErr != nil {

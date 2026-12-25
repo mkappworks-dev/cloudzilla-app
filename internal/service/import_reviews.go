@@ -15,7 +15,6 @@ func (r *recordImporter) reviews(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		// The reviews come first, since a line comment names its author's.
 		err = importAll(ctx, r, model.ImportReview, talk.reviews,
 			func(v sourceReview) model.ImportItem { return model.ImportItem{Key: v.key, SourceURL: v.url} },
 			func(ctx context.Context, it model.ImportItem, v sourceReview) error {
@@ -73,7 +72,6 @@ func (c sourceComment) lineWords() importWords {
 	return importWords{kind: model.ImportComment, key: "line:" + c.key, body: c.body, url: c.url, apiURL: c.apiURL}
 }
 
-// pullFiles is the pull request's diff by path. It is empty when its commits aren't here, which outdates its threads.
 func (r *recordImporter) pullFiles(ctx context.Context, number int) (map[string]FileDiff, error) {
 	base, head, err := r.s.items.PullEnds(ctx, r.repo.ID, number)
 	if err != nil || base == "" || head == "" {
@@ -132,8 +130,6 @@ func (r *recordImporter) addThread(ctx context.Context, it model.ImportItem, num
 	return r.s.items.AddThread(ctx, r.repo.ID, it, out)
 }
 
-// placeThread follows the thread's line from the commit it was written on to the pull request's current files. Only an
-// open pull request's threads are followed later on.
 func (r *recordImporter) placeThread(ctx context.Context, out *store.ImportedThread, files map[string]FileDiff, t sourceThread) {
 	code, owner, name := r.s.repo.code, r.repo.OwnerName, r.repo.Name
 	out.Line, out.Outdated = max(t.line, 0), true

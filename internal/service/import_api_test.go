@@ -332,7 +332,6 @@ func newImportFixtureOn(t *testing.T, db *sql.DB, cfg config.ImportConfig) *impo
 	return f
 }
 
-// boot replaces the service as a restarted server would.
 func (f *importFixture) boot(t *testing.T) {
 	t.Helper()
 	box, err := secretbox.New([]byte(strings.Repeat("k", 32)))
@@ -400,7 +399,6 @@ func fakeProject(t *testing.T, provider string, private bool) *testutil.FakeSour
 	return src
 }
 
-// quiet gives the pull requests no reviews.
 func quiet(src *testutil.FakeSource, provider string, numbers ...int) {
 	for _, n := range numbers {
 		if provider == model.ImportProviderGitLab {
@@ -471,7 +469,7 @@ func TestImport_ARefusedCheckCreatesNothing(t *testing.T) {
 }
 
 func TestImport_StartChecksTheOptions(t *testing.T) {
-	s := &ImportService{} // nil repo: a lookup would panic
+	s := &ImportService{}
 	for name, tc := range map[string]struct {
 		req  ImportRequest
 		want error
@@ -529,7 +527,6 @@ func TestImport_ALongWaitFreesTheSlot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// The Git handler is mounted with the .git suffix only.
 	src.Handle("/octo/rocket/", testutil.GitHTTPHandler(t, testutil.SeedSourceRepo(t).Dir, "", ""))
 	if got := f.finish(t, job.ID); got.Status != ImportDone {
 		t.Fatalf("%s: %s", got.Status, got.Error)

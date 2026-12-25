@@ -17,10 +17,8 @@ const (
 	ImportImage     ImportKind = "image"
 	ImportWikiPage  ImportKind = "wiki"
 	ImportLFS       ImportKind = "lfs"
-	// The problem of an import that import.max_records ended.
-	ImportLimit ImportKind = "limit"
-	// Marks an issue or pull request whose comments and reviews have all been read. Not a record of its own.
-	ImportTalk ImportKind = "talk"
+	ImportLimit     ImportKind = "limit"
+	ImportTalk      ImportKind = "talk"
 )
 
 type ImportItemState string
@@ -28,7 +26,6 @@ type ImportItemState string
 const (
 	ImportItemDone    ImportItemState = "done"
 	ImportItemProblem ImportItemState = "problem"
-	// Has no place here, such as a GitLab internal note. A retry doesn't change that.
 	ImportItemLeftOut ImportItemState = "left_out"
 )
 
@@ -42,10 +39,8 @@ type ImportItem struct {
 	CreatedAt time.Time
 }
 
-// SourcePerson is an account at an import's source. AccountID, unlike Login, never moves to someone else.
 type SourcePerson struct{ Host, AccountID, Login string }
 
-// ImportCount is how a kind of record fared. Problems with a whole listing are not in it.
 type ImportCount struct {
 	Kind                    ImportKind
 	Done, Problems, LeftOut int
@@ -58,8 +53,7 @@ type ImportLeftOut struct {
 }
 
 type ImportReport struct {
-	Counts []ImportCount
-	// The first of them, oldest first.
+	Counts        []ImportCount
 	Problems      []ImportItem
 	TotalProblems int
 	LeftOut       []ImportLeftOut

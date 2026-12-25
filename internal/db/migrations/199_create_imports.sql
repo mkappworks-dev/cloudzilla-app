@@ -1,5 +1,3 @@
--- stage says where a claimed job starts: 'publish' means a crash left a repository row whose content may not be in
--- place. lease_holder changes at every claim, so a worker that lost its lease can't record a result.
 CREATE TABLE IF NOT EXISTS imports (
     id                    TEXT PRIMARY KEY,
     user_id               BIGINT REFERENCES users(id) ON DELETE SET NULL,

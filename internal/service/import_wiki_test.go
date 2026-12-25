@@ -36,7 +36,6 @@ func tinyPNG(t *testing.T) string {
 	return b.String()
 }
 
-// serveWiki gives the project a wiki on master, one commit per map.
 func serveWiki(t *testing.T, src *testutil.FakeSource, provider string, commits ...map[string]string) *gogit.Repository {
 	t.Helper()
 	dir := t.TempDir()

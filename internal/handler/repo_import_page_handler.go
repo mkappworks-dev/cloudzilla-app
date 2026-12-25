@@ -94,7 +94,6 @@ func (h *Handler) renderImportStatus(w http.ResponseWriter, r *http.Request, cla
 		}
 		w.Header().Set("HX-Redirect", repoURL)
 	} else if poll && job.Stopped() {
-		// The report and the retry form are outside the part that is polled.
 		w.Header().Set("HX-Refresh", "true")
 	}
 	report, err := h.Services.Import.Report(ctx, job)

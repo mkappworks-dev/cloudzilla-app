@@ -12,8 +12,6 @@ const importTokenPurpose = "import-token"
 
 const redactedToken = "[redacted]"
 
-// importToken prints as a placeholder, so no log line or error can carry it by accident. It holds a pointer because fmt
-// skips the methods below for an unexported field of another struct, and prints a nested pointer as an address.
 type importToken struct{ secret *string }
 
 func newImportToken(s string) importToken {

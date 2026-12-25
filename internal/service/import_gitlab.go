@@ -15,8 +15,7 @@ type gitlabSource struct {
 	*sourceClient
 	project string
 	webURL  *url.URL
-	// 0 until projectID has asked for it.
-	id int64
+	id      int64
 }
 
 func (g *gitlabSource) projectID(ctx context.Context) (int64, error) {
@@ -33,8 +32,6 @@ func (g *gitlabSource) projectID(ctx context.Context) (int64, error) {
 	return g.id, nil
 }
 
-// releaseFile finds out whether a link is to the project's own package registry or uploads, which every member may read.
-// Any other address on this server gets no token: it could name something that only the importer may see.
 func (g *gitlabSource) releaseFile(f importFile, u *url.URL, projectID int64) importFile {
 	if strings.Contains(u.Path, "%") || path.Clean(u.Path) != u.Path {
 		return f
@@ -92,14 +89,12 @@ func (g *gitlabSource) page(cursor, suffix string, query url.Values) string {
 func (g *gitlabSource) check(ctx context.Context, job model.Import) (sourceInfo, error) {
 	var project struct {
 		Visibility string `json:"visibility"`
-		// "private" is for members only, also in a public project.
-		Code     string `json:"repository_access_level"`
-		Issues   string `json:"issues_access_level"`
-		Pulls    string `json:"merge_requests_access_level"`
-		Wiki     string `json:"wiki_access_level"`
-		Releases string `json:"releases_access_level"`
-		// Release files may live there.
-		Packages string `json:"package_registry_access_level"`
+		Code       string `json:"repository_access_level"`
+		Issues     string `json:"issues_access_level"`
+		Pulls      string `json:"merge_requests_access_level"`
+		Wiki       string `json:"wiki_access_level"`
+		Releases   string `json:"releases_access_level"`
+		Packages   string `json:"package_registry_access_level"`
 	}
 	if _, err := g.get(ctx, g.endpoint(g.path(""), nil), &project); err != nil {
 		return sourceInfo{}, err
@@ -221,7 +216,6 @@ func (g *gitlabSource) issues(ctx context.Context, cursor string) ([]sourceIssue
 	return out, next, err
 }
 
-// GitLab pins nothing in a project's issue list.
 func (g *gitlabSource) pinned(context.Context) ([]int, error) { return nil, nil }
 
 type gitlabNote struct {

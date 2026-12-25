@@ -22,23 +22,19 @@ import (
 )
 
 const (
-	// Of one text. The rest keep their links.
 	importMaxImages    = 100
 	importImageTries   = 2
 	importImageTimeout = 2 * time.Minute
 )
 
-// errRepaired ends the writing of a record that is here already, after its images have been seen to.
 var errRepaired = errors.New("the record is here already")
 
-// importWords is a title and a body with where they come from. apiURL is where GitHub renders the body.
 type importWords struct {
 	kind                     model.ImportKind
 	key                      string
 	title, body, url, apiURL string
 }
 
-// words prepares a text for this server: its references and images point here, and it fits.
 func (r *recordImporter) words(ctx context.Context, in importWords) (title, body string, err error) {
 	if r.repairing {
 		return "", "", cmp.Or(r.repairImages(ctx, in), errRepaired)
@@ -67,18 +63,14 @@ func (r *recordImporter) words(ctx context.Context, in importWords) (title, body
 }
 
 type imageCopier struct {
-	r  *recordImporter
-	in importWords
-	// By the address in the text; "" for one that couldn't be copied.
+	r        *recordImporter
+	in       importWords
 	copied   map[string]string
 	rendered map[string]string
-	// Finds an image that came with a wiki. Nil for other texts.
-	local func(dest string) (io.ReadCloser, bool)
-	// The keys of the images to copy when a retry goes over a text that is here already. Nil for all.
-	only map[string]bool
-	// The keys of the images that couldn't be copied.
-	failed []string
-	err    error
+	local    func(dest string) (io.ReadCloser, bool)
+	only     map[string]bool
+	failed   []string
+	err      error
 }
 
 func (c *imageCopier) link(ctx context.Context, dest string) (string, bool) {
@@ -110,7 +102,6 @@ func (c *imageCopier) link(ctx context.Context, dest string) (string, bool) {
 	return to, true
 }
 
-// fetch answers false for an image that is not the source's.
 func (c *imageCopier) fetch(ctx context.Context, dest string) (a *model.Attachment, reason string, ok bool, err error) {
 	if c.local != nil {
 		if file, here := c.local(dest); here {
@@ -134,7 +125,6 @@ func (c *imageCopier) fetch(ctx context.Context, dest string) (a *model.Attachme
 func (c *imageCopier) report(ctx context.Context, dest, reason string) error {
 	it := model.ImportItem{Kind: model.ImportImage, Key: c.key(dest), SourceURL: c.r.sourceLink(c.in.url)}
 	if c.in.kind == model.ImportWikiPage {
-		// A retry reads the wiki only once.
 		it.State, it.Reason = model.ImportItemLeftOut, reason
 		return c.r.s.items.Note(ctx, c.r.repo.ID, it)
 	}
@@ -142,7 +132,6 @@ func (c *imageCopier) report(ctx context.Context, dest, reason string) error {
 	return c.r.problem(ctx, it, reason)
 }
 
-// repairImages tries again the images that a text here still links to at the source, and leaves the rest of it alone.
 func (r *recordImporter) repairImages(ctx context.Context, in importWords) error {
 	record := in.record()
 	lost, it := r.lostImages[record], model.ImportItem{Kind: in.kind, Key: importItemKey(in.key)}
@@ -160,14 +149,12 @@ func (r *recordImporter) repairImages(ctx context.Context, in importWords) error
 	}
 	if repaired != text {
 		if ok, err := r.s.items.SetText(ctx, r.repo.ID, it, text, repaired); err != nil || !ok {
-			// Someone is editing it, so the next retry tries again.
 			return err
 		}
 	}
 	return r.settleImages(ctx, record, images.failed)
 }
 
-// settleImages takes back the problems of a text's images, except for those that remain.
 func (r *recordImporter) settleImages(ctx context.Context, record string, failed []string) error {
 	for key := range r.lostImages[record] {
 		if slices.Contains(failed, key) {
@@ -183,7 +170,6 @@ func (r *recordImporter) settleImages(ctx context.Context, record string, failed
 
 func (in importWords) record() string { return string(in.kind) + ":" + importItemKey(in.key) }
 
-// original spells out a GitLab upload's address, which its texts give without a host.
 func (c *imageCopier) original(dest string) (string, bool) {
 	if !strings.HasPrefix(dest, "/uploads/") {
 		return "", false
@@ -191,7 +177,6 @@ func (c *imageCopier) original(dest string) (string, bool) {
 	return c.r.origin.String() + c.r.sourcePath + dest, true
 }
 
-// key names an image the same whether or not its address has been spelled out by original.
 func (c *imageCopier) key(dest string) string {
 	if upload, ok := strings.CutPrefix(dest, c.r.origin.String()+c.r.sourcePath); ok && strings.HasPrefix(upload, "/uploads/") {
 		dest = upload
@@ -200,7 +185,6 @@ func (c *imageCopier) key(dest string) string {
 	return c.in.record() + ":" + hex.EncodeToString(sum[:8])
 }
 
-// copy answers with a reason when the image stays where it is, and with an error only when the job can't go on.
 func (c *imageCopier) copy(ctx context.Context, address string, upload bool) (*model.Attachment, string, error) {
 	r := c.r
 	if reason, err := r.noSpace(ctx, 1); reason != "" || err != nil {
@@ -259,7 +243,6 @@ func (c *imageCopier) store(ctx context.Context, body io.Reader) (*model.Attachm
 	return nil, "", err
 }
 
-// noSpace also counts what this run has copied: images and release files are not part of a repository's size.
 func (r *recordImporter) noSpace(ctx context.Context, size int64) (string, error) {
 	if r.s.repo.quota == nil {
 		return "", nil
@@ -276,7 +259,6 @@ func (r *recordImporter) noSpace(ctx context.Context, size int64) (string, error
 
 var errSourceRead = errors.New("reading from the source failed")
 
-// timedBody ends a download that a server drags out, and marks its errors as the source's rather than the storage's.
 type timedBody struct {
 	io.ReadCloser
 	timer *time.Timer
@@ -299,14 +281,10 @@ func (b timedBody) Close() error {
 	return b.ReadCloser.Close()
 }
 
-// The hosts of images pasted into github.com, besides its own.
 var githubImageHosts = map[string]bool{"user-images.githubusercontent.com": true, "private-user-images.githubusercontent.com": true}
 
 var gitlabUploadRe = regexp.MustCompile(`^/uploads/([0-9a-f]{32})/([^/]+)$`)
 
-// imageAddress is where to fetch an image that the source hosts. Nothing else is ever requested: a text could name any
-// address, and who reads it at the source must not learn of the import. upload marks one of the project's own GitLab
-// uploads, the only kind that is asked for with the token.
 func (r *recordImporter) imageAddress(dest string) (address string, upload, ok bool) {
 	gitlab := r.run.job.Provider == model.ImportProviderGitLab
 	if gitlab && strings.HasPrefix(dest, "/uploads/") {
@@ -329,15 +307,12 @@ func (r *recordImporter) imageAddress(dest string) (address string, upload, ok b
 	return u.String(), false, true
 }
 
-// webUpload is for a GitLab that is too old to have uploads in its API.
 func (r *recordImporter) webUpload(address string) string {
 	return r.origin.String() + r.sourcePath + address[strings.LastIndex(address, "/uploads/"):]
 }
 
 var imageIDRe = regexp.MustCompile(`[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`)
 
-// privateAddress finds the short-lived address of a private repository's image. Only GitHub's rendering of the text has
-// it, and the image's UUID is what the two have in common.
 func (c *imageCopier) privateAddress(ctx context.Context, address string) (string, error) {
 	id := imageIDRe.FindString(address)
 	if id == "" || c.in.apiURL == "" {

@@ -11,7 +11,6 @@ import (
 
 const sourceHost = "code.example.test"
 
-// Outside people carry the login of e.outsider, who has nothing to do with them.
 func (e metaEnv) seedImported(t *testing.T) (first, second int64) {
 	t.Helper()
 	scan := func(q string, args ...any) (id int64) {

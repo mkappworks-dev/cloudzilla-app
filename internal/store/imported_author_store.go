@@ -10,15 +10,12 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// ImportedAuthorStore keeps who an outside name is offered to and who has claimed it.
 type ImportedAuthorStore struct{ db *sql.DB }
 
 func NewImportedAuthorStore(db *sql.DB) *ImportedAuthorStore { return &ImportedAuthorStore{db: db} }
 
-// ErrImportedNameNotOffered also covers a repository that the account can't read, so that its name doesn't leak.
 var ErrImportedNameNotOffered = errors.New("no such imported name for this account")
 
-// The columns that name an outside author, and with them a claimer. Those without a name column show the account's.
 var importedAuthorColumns = []struct{ table, idCol, nameCol string }{
 	{"issues", "author_id", ""},
 	{"pull_requests", "author_id", ""},
@@ -31,7 +28,6 @@ var importedAuthorColumns = []struct{ table, idCol, nameCol string }{
 	{"pull_events", "actor_id", "actor_name"},
 }
 
-// Unoffered lists the outside authors above after that nobody has been offered yet.
 func (s *ImportedAuthorStore) Unoffered(ctx context.Context, repoID, after int64, limit int) ([]model.ImportedAuthor, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, host, account_id, login FROM imported_authors
@@ -62,7 +58,6 @@ func (s *ImportedAuthorStore) Offer(ctx context.Context, id, userID int64) error
 	return nil
 }
 
-// lock takes the row that importPerson takes too, so a record being imported meanwhile gets the author this ends with.
 func (s *ImportedAuthorStore) lock(ctx context.Context, tx *sql.Tx, id, userID int64, state string) (model.ImportedAuthor, error) {
 	var a model.ImportedAuthor
 	err := tx.QueryRowContext(ctx,
@@ -106,7 +101,6 @@ func (s *ImportedAuthorStore) Claim(ctx context.Context, id, userID int64) (mode
 				set += `, ` + c.nameCol + ` = u.username`
 			}
 			if c.table == "pull_reviews" {
-				// One review per account and pull request: what the claimer said here stays.
 				where = ` AND NOT EXISTS (SELECT 1 FROM pull_reviews mine WHERE mine.pull_id = t.pull_id AND mine.author_id = u.id)`
 			}
 			if _, err := tx.ExecContext(ctx, `UPDATE `+c.table+` t SET `+set+` FROM users u WHERE u.id = $2 AND t.imported_author_id = $1`+where, id, userID); err != nil {
@@ -124,12 +118,10 @@ func (s *ImportedAuthorStore) Dismiss(ctx context.Context, id, userID int64) (mo
 	})
 }
 
-// Undo leaves the offer in place, so that the name can be claimed again.
 func (s *ImportedAuthorStore) Undo(ctx context.Context, id, userID int64) (model.ImportedAuthor, error) {
 	return s.change(ctx, id, userID, `ia.claimed_by = $2`, func(tx *sql.Tx) error { return giveBackClaims(ctx, tx, userID, id) })
 }
 
-// giveBackClaims returns what userID has claimed to its outside names: all of it, or only the one with the given ID.
 func giveBackClaims(ctx context.Context, tx *sql.Tx, userID int64, only ...int64) error {
 	args, which := []any{userID}, `ia.claimed_by = $1`
 	if len(only) > 0 {
@@ -149,7 +141,6 @@ func giveBackClaims(ctx context.Context, tx *sql.Tx, userID int64, only ...int64
 	return err
 }
 
-// OfferedNames lists the names in a repository that userID could claim, as model.ImportedName writes them.
 func (s *ImportedAuthorStore) OfferedNames(ctx context.Context, repoID, userID int64) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT login || '@' || host FROM imported_authors WHERE offered_to = $2 AND repo_id = $1 AND claimed_by IS NULL AND dismissed_at IS NULL ORDER BY 1`,
@@ -171,7 +162,6 @@ func (s *ImportedAuthorStore) OfferedNames(ctx context.Context, repoID, userID i
 
 const importedContributionSamples = 5
 
-// Contributions lists the names offered to userID and those they have claimed, in repositories they can read.
 func (s *ImportedAuthorStore) Contributions(ctx context.Context, userID int64) ([]model.ImportedContribution, error) {
 	count := func(table, more string) string {
 		return `(SELECT COUNT(*) FROM ` + table + ` t WHERE t.imported_author_id = ia.id` + more + `)`
@@ -208,8 +198,6 @@ func (s *ImportedAuthorStore) Contributions(ctx context.Context, userID int64) (
 	return out, nil
 }
 
-// threads are the newest issues and pull requests that an outside author wrote in, to judge the offer by. Private
-// issues are left out: the offer may have reached the wrong person.
 func (s *ImportedAuthorStore) threads(ctx context.Context, id int64) ([]model.ImportedThread, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT FALSE, i.number, i.title, i.created_at FROM issues i WHERE i.visibility = 'public' AND

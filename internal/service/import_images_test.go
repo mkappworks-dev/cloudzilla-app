@@ -42,7 +42,6 @@ func TestImport_CopiesTheSourcesImages(t *testing.T) {
 	}))
 	t.Cleanup(host.Close)
 	src.Handle(glRepo+upload, serveBytes(pixel))
-	// An older GitLab has no such API, so its web address is asked.
 	src.Handle("/octo/rocket/uploads/ffffffffffffffffffffffffffffffff/", serveBytes(pixel))
 	src.Handle("/octo/rocket/raw/moved.png", http.RedirectHandler(host.URL+"/x.png", http.StatusFound))
 	src.Handle("/octo/rocket/raw/notes.png", serveBytes([]byte("just text")))

@@ -62,10 +62,8 @@ func (s *CodeService) openWikiHistory(ctx context.Context, owner, repoName strin
 	return repo, nil
 }
 
-// An imported wiki had these before the import gave every page a .md at the root.
 var wikiPageExts = []string{".md", ".markdown", ".mdown", ".mkdn", ".mkd"}
 
-// wikiPageName splits a page's extension off, false for a file that is no page.
 func wikiPageName(file string) (string, bool) {
 	for _, ext := range wikiPageExts {
 		if name := strings.TrimSuffix(file, ext); name != file && name != "" && !strings.HasSuffix(name, "/") {
@@ -76,20 +74,15 @@ func wikiPageName(file string) (string, bool) {
 }
 
 const (
-	maxWikiFiles = 10_000
-	maxWikiDepth = 8
-	// Of one version. The history of an imported wiki can hold anything.
-	maxWikiPageBytes = 10 << 20
-	// How many entries the versions of a wiki may have together before its history is cut off there. A commit counts for
-	// a hundred, so that empty ones come to an end too.
+	maxWikiFiles          = 10_000
+	maxWikiDepth          = 8
+	maxWikiPageBytes      = 10 << 20
 	maxWikiHistoryEntries = 5_000_000
 	wikiCommitCost        = 100
 )
 
 var errWikiTooLarge = errors.New("wiki: too many files or folders")
 
-// wikiFiles lists a commit's regular files by path. Only an imported wiki's past has folders, and a tree that names one
-// subtree many times over could unfold without end. seen counts the entries read on the way.
 func wikiFiles(ctx context.Context, repo *gogit.Repository, c *object.Commit) (files map[string]plumbing.Hash, seen int, err error) {
 	files = map[string]plumbing.Hash{}
 	var add func(tree plumbing.Hash, dir string, depth int) error
@@ -105,7 +98,6 @@ func wikiFiles(ctx context.Context, repo *gogit.Repository, c *object.Commit) (f
 			return errWikiTooLarge
 		}
 		for _, e := range tree.Entries {
-			// git itself refuses these names, so no real page has them.
 			if strings.Contains(e.Name, "/") || e.Name == "." || e.Name == ".." || strings.EqualFold(e.Name, ".git") {
 				continue
 			}

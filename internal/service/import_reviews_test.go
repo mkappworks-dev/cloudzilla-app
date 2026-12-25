@@ -17,7 +17,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// addTalk gives #7 two pushes, 7.txt growing at its top and losing "gone", and a discussion.
 func (p *pullProject) addTalk(t *testing.T, provider string) (first, second string) {
 	t.Helper()
 	repo := p.open(t)
@@ -128,7 +127,6 @@ func TestImport_Reviews(t *testing.T) {
 			}
 			wantRows(t, "reviews", rows(t, f.db, reviewRows, repo),
 				"octo-bob | true | approved | "+good+" | 01-10 | true", "octo-carol | true | approved |  | 01-12 | true")
-			// The lines at the source are 1-2 of the first push for GitLab, and 2-3 of the second for GitHub.
 			resolved := map[string]string{model.ImportProviderGitHub: "01-10", model.ImportProviderGitLab: "01-15"}[provider]
 			wantRows(t, "threads", rows(t, f.db, threadRows, repo),
 				"7.txt | right | 2 | 3 | false | octo-carol | "+resolved+" | true | octo-bob: ```suggestion/2/```, octo-alice: Why?",

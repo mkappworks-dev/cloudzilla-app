@@ -12,11 +12,9 @@ import (
 	"testing"
 )
 
-// FakeSource stands in for GitHub or GitLab. It answers under /api/ with what Set gave it, in pages.
 type FakeSource struct {
 	*httptest.Server
-	Token string
-	// At most so many items on a page, whatever the request asks for.
+	Token    string
 	PageSize int
 
 	t        *testing.T
@@ -40,21 +38,18 @@ func NewFakeSource(t *testing.T, token string) *FakeSource {
 	return f
 }
 
-// Set takes the escaped path without a query. A slice is answered page by page, anything else as it is.
 func (f *FakeSource) Set(path string, answer any) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.answers[path] = answer
 }
 
-// Handle serves everything below prefix, without asking for the API token.
 func (f *FakeSource) Handle(prefix string, h http.Handler) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.handlers[prefix] = h
 }
 
-// Before runs ahead of every request; returning true means that it has answered.
 func (f *FakeSource) Before(fn func(w http.ResponseWriter, r *http.Request) bool) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

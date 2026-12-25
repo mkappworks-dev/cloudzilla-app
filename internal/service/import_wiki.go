@@ -28,7 +28,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// wiki brings the whole wiki or nothing: it is prepared aside and moved into place in one rename.
 func (r *recordImporter) wiki(ctx context.Context) error {
 	it := model.ImportItem{Kind: model.ImportWikiPage, Key: importListingKey}
 	settled, err := r.s.items.Settled(ctx, r.repo.ID, it.Kind, []string{it.Key})
@@ -49,7 +48,6 @@ func (r *recordImporter) wiki(ctx context.Context) error {
 		return r.problem(ctx, it, "Another repository here holds this wiki's place.")
 	}
 	if pathTaken(to) {
-		// The cursor is the wiki's last commit, noted before a move that a stop may have hidden from us.
 		if r.run.job.Cursor != "" && hasCommit(to, r.run.job.Cursor) {
 			return r.s.items.Done(ctx, r.repo.ID, it)
 		}
@@ -91,7 +89,6 @@ func (r *recordImporter) wiki(ctx context.Context) error {
 			return err
 		}
 	}
-	// at also finds out where the repository is by now.
 	if err := r.at(ctx, r.run.job.Stage, tip.String()); err != nil {
 		return err
 	}
@@ -118,7 +115,6 @@ func hasCommit(dir, sha string) bool {
 	return err == nil
 }
 
-// cloneWiki leaves the wiki in dir with nothing but the branch main. found is false when the source has none.
 func (r *recordImporter) cloneWiki(ctx context.Context, dir string) (reason string, found bool, err error) {
 	job, name := r.run.job, importProviderName(r.run.job.Provider)
 	guard := r.s.guard(r.origin)
@@ -171,20 +167,17 @@ func (r *recordImporter) cloneWiki(ctx context.Context, dir string) (reason stri
 }
 
 type importedWiki struct {
-	r     *recordImporter
-	repo  *gogit.Repository
-	tip   *object.Commit
-	files map[string]plumbing.Hash
-	// The new name of each page by its path at the source.
-	slugs map[string]string
-	// Slugs by path and by last part, both as a link may spell them.
+	r              *recordImporter
+	repo           *gogit.Repository
+	tip            *object.Commit
+	files          map[string]plumbing.Hash
+	slugs          map[string]string
 	byPath, byBase map[string]string
 	usedImages     map[string]bool
 	items          []model.ImportItem
 }
 
 func (r *recordImporter) openImportedWiki(ctx context.Context, dir string) (*importedWiki, error) {
-	// Above the threshold go-git reads a blob from the pack instead of holding it in memory.
 	repo, err := gogit.Open(filesystem.NewStorageWithOptions(osfs.New(dir), cache.NewObjectLRUDefault(), filesystem.Options{LargeObjectThreshold: importMaxBodyBytes}), nil)
 	if err != nil {
 		return nil, err
@@ -237,11 +230,9 @@ const maxWikiSlugLen = 100
 var (
 	wikiSlugRe    = regexp.MustCompile(`^[A-Za-z0-9_-]{1,100}$`)
 	wikiSlugGapRe = regexp.MustCompile(`[^A-Za-z0-9_]+`)
-	// The wiki's own addresses, which a page can't have.
-	wikiReserved = map[string]bool{"new": true, "order": true}
+	wikiReserved  = map[string]bool{"new": true, "order": true}
 )
 
-// importedWikiSlugs keeps every name that is valid here and finds a free one for each of the others.
 func importedWikiSlugs(files map[string]plumbing.Hash) map[string]string {
 	slugs, taken := map[string]string{}, map[string]bool{}
 	var others []string
@@ -255,7 +246,6 @@ func importedWikiSlugs(files map[string]plumbing.Hash) map[string]string {
 			others = append(others, file)
 		}
 	}
-	// GitLab's start page.
 	if slugs["home.md"] != "" && !taken["Home"] {
 		delete(taken, "home")
 		slugs["home.md"], taken["Home"] = "Home", true
@@ -278,8 +268,6 @@ func importedWikiSlugs(files map[string]plumbing.Hash) map[string]string {
 	return slugs
 }
 
-// adapt adds up to two commits: one that only renames, so that each page's history goes on under its old name, and one
-// that changes texts. What is no page leaves the current version and stays in the history.
 func (w *importedWiki) adapt(ctx context.Context) (plumbing.Hash, error) {
 	r := w.r
 	user, err := r.s.repo.users.GetByID(ctx, r.run.job.UserID)
@@ -393,7 +381,6 @@ func rawBlobInto(obj plumbing.EncodedObject, content string) error {
 	return out.Close()
 }
 
-// inWiki turns an address into a path in the wiki: relative to the page, to the wiki's root, or a full one at the source.
 func (w *importedWiki) inWiki(page, dest string) (candidates []string, fragment string) {
 	r := w.r
 	u, err := url.Parse(strings.ReplaceAll(dest, " ", "%20"))
@@ -439,7 +426,6 @@ func (w *importedWiki) link(page, dest string) (to, slug string, ok bool) {
 			break
 		}
 	}
-	// GitHub finds a page by its name alone, whatever folder it is in.
 	if slug == "" && len(candidates) > 0 && w.r.run.job.Provider == model.ImportProviderGitHub {
 		name, _ := wikiPageName(path.Base(candidates[0]))
 		slug = w.byBase[wikiLinkKey(name)]

@@ -12,16 +12,12 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// ImportItemStore writes what an import brings, past the services: an imported record notifies nobody, starts nothing
-// and keeps the source's number and dates. Each Add method records its import_items row in the same transaction and
-// changes nothing when that row is already done.
 type ImportItemStore struct{ db *sql.DB }
 
 func NewImportItemStore(db *sql.DB) *ImportItemStore { return &ImportItemStore{db: db} }
 
 var errImportNoParent = errors.New("its issue or pull request is not here")
 
-// Settled returns the local ID of each key that needs no more work.
 func (s *ImportItemStore) Settled(ctx context.Context, repoID int64, kind model.ImportKind, keys []string) (map[string]int64, error) {
 	out := map[string]int64{}
 	if len(keys) == 0 {
@@ -45,7 +41,6 @@ func (s *ImportItemStore) Settled(ctx context.Context, repoID int64, kind model.
 	return out, rows.Err()
 }
 
-// Note records an item without a local record: a problem, or something left out. It never replaces a done one.
 func (s *ImportItemStore) Note(ctx context.Context, repoID int64, it model.ImportItem) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO import_items (repo_id, kind, source_key, state, reason, source_url) VALUES ($1, $2, $3, $4, $5, $6)
@@ -58,7 +53,6 @@ func (s *ImportItemStore) Note(ctx context.Context, repoID int64, it model.Impor
 	return nil
 }
 
-// Forget takes back a problem that no longer exists.
 func (s *ImportItemStore) Forget(ctx context.Context, repoID int64, kind model.ImportKind, key string) error {
 	_, err := s.db.ExecContext(ctx, `DELETE FROM import_items WHERE repo_id = $1 AND kind = $2 AND source_key = $3 AND state = 'problem'`,
 		repoID, kind, key)
@@ -68,8 +62,6 @@ func (s *ImportItemStore) Forget(ctx context.Context, repoID int64, kind model.I
 	return nil
 }
 
-// LostImages maps each record that has images left at the source to the keys of their problems. A record is named by its
-// kind and key, as the image's key begins.
 func (s *ImportItemStore) LostImages(ctx context.Context, repoID int64) (map[string]map[string]bool, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT source_key FROM import_items WHERE repo_id = $1 AND kind = 'image' AND state = 'problem'`, repoID)
 	if err != nil {
@@ -108,7 +100,6 @@ func importText(it model.ImportItem) (table, column string) {
 	return t.table, t.column
 }
 
-// Text reads an imported record's text as it is here now, "" when the record is gone.
 func (s *ImportItemStore) Text(ctx context.Context, repoID int64, it model.ImportItem) (string, error) {
 	table, column := importText(it)
 	if table == "" {
@@ -124,7 +115,6 @@ func (s *ImportItemStore) Text(ctx context.Context, repoID int64, it model.Impor
 	return text, nil
 }
 
-// SetText replaces an imported record's text unless somebody has changed it from old meanwhile.
 func (s *ImportItemStore) SetText(ctx context.Context, repoID int64, it model.ImportItem, old, text string) (bool, error) {
 	table, column := importText(it)
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -143,7 +133,6 @@ func (s *ImportItemStore) SetText(ctx context.Context, repoID int64, it model.Im
 		return false, fmt.Errorf("import set text: %w", err)
 	}
 	if it.Kind == model.ImportReview {
-		// A review keeps a copy of its last summary.
 		if _, err := tx.ExecContext(ctx, `UPDATE pull_reviews SET body = $3 WHERE id = (SELECT review_id FROM comments WHERE id = $1) AND body = $2`, id, old, text); err != nil {
 			return false, fmt.Errorf("import set text: %w", err)
 		}
@@ -153,7 +142,6 @@ func (s *ImportItemStore) SetText(ctx context.Context, repoID int64, it model.Im
 
 func (s *ImportItemStore) Report(ctx context.Context, repoID int64, limit int) (model.ImportReport, error) {
 	var out model.ImportReport
-	// The kinds left out here hold only problems, or marks of the import itself.
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT kind, COUNT(*) FILTER (WHERE state = 'done'), COUNT(*) FILTER (WHERE state = 'problem'), COUNT(*) FILTER (WHERE state = 'left_out')
 		 FROM import_items WHERE repo_id = $1 AND source_key <> '*' AND kind NOT IN ('image', 'lfs', 'limit', 'talk') GROUP BY kind`, repoID)
@@ -206,12 +194,10 @@ func (s *ImportItemStore) Report(ctx context.Context, repoID int64, limit int) (
 	return out, left.Err()
 }
 
-// Done marks an item finished that another service has written.
 func (s *ImportItemStore) Done(ctx context.Context, repoID int64, it model.ImportItem) error {
 	return s.add(ctx, repoID, it, func(*sql.Tx) (int64, error) { return it.LocalID, nil })
 }
 
-// NextNumbers lists the imported issues or pull requests above after, in order. A deleted one is left out.
 func (s *ImportItemStore) NextNumbers(ctx context.Context, repoID int64, kind model.ImportKind, after, limit int) ([]int, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT t.number FROM `+importTable(kind)+` t JOIN import_items i ON i.repo_id = t.repo_id AND i.kind = $2 AND i.local_id = t.id
@@ -242,7 +228,6 @@ func importTable(kind model.ImportKind) string {
 	return "issues"
 }
 
-// add writes the item first: its primary key is what keeps two workers from importing the same thing.
 func (s *ImportItemStore) add(ctx context.Context, repoID int64, it model.ImportItem, write func(tx *sql.Tx) (int64, error)) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -283,7 +268,6 @@ type importedPerson struct {
 	name, handle  string
 }
 
-// importPerson locks the row, so a claim or an undo running at the same time covers the record being written.
 func importPerson(ctx context.Context, tx *sql.Tx, repoID int64, p model.SourcePerson) (importedPerson, error) {
 	var out importedPerson
 	var claimer string
@@ -314,7 +298,6 @@ func (s *ImportItemStore) AddLabel(ctx context.Context, repoID int64, it model.I
 	})
 }
 
-// AddMilestone takes the next free number when m has none or someone here has used it meanwhile.
 func (s *ImportItemStore) AddMilestone(ctx context.Context, repoID int64, it model.ImportItem, m model.Milestone) error {
 	return s.add(ctx, repoID, it, func(tx *sql.Tx) (int64, error) {
 		return scanID(tx.QueryRowContext(ctx,
@@ -326,12 +309,10 @@ func (s *ImportItemStore) AddMilestone(ctx context.Context, repoID int64, it mod
 	})
 }
 
-// ImportedThing is what an issue and a pull request have in common at the source.
 type ImportedThing struct {
-	Author   model.SourcePerson
-	ClosedBy model.SourcePerson
-	Labels   []string
-	// The milestone's key at the source.
+	Author    model.SourcePerson
+	ClosedBy  model.SourcePerson
+	Labels    []string
 	Milestone string
 }
 
@@ -376,8 +357,6 @@ func (s *ImportItemStore) AddIssue(ctx context.Context, repoID int64, it model.I
 	})
 }
 
-// AddPull takes the head from the repository's own branch when p.HeadRepoID is set, and from refs/pull/<number>/head
-// when it is nil and p.HeadRepo names where the head was. commits is how many a merged one brought, "" if unknown.
 func (s *ImportItemStore) AddPull(ctx context.Context, repoID int64, it model.ImportItem, p model.PullRequest, t ImportedThing, commits string) error {
 	return s.add(ctx, repoID, it, func(tx *sql.Tx) (int64, error) {
 		author, err := importPerson(ctx, tx, repoID, t.Author)
@@ -417,7 +396,6 @@ func (s *ImportItemStore) AddPull(ctx context.Context, repoID int64, it model.Im
 	})
 }
 
-// OpenPullsWithoutBranch lists the imported open pull requests whose head is only in refs/pull/<number>/head.
 func (s *ImportItemStore) OpenPullsWithoutBranch(ctx context.Context, repoID int64) ([]int, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT number FROM pull_requests WHERE repo_id = $1 AND state = 'open' AND head_repo_id IS NULL AND imported_author_id IS NOT NULL`, repoID)
@@ -437,7 +415,6 @@ func addImportedLabels(ctx context.Context, tx *sql.Tx, thing string, repoID, id
 	return err
 }
 
-// ImportedComment belongs to the issue or pull request that was imported as Number.
 type ImportedComment struct {
 	Number           int
 	OnPull           bool
@@ -463,7 +440,6 @@ func (s *ImportItemStore) AddComment(ctx context.Context, repoID int64, it model
 	})
 }
 
-// addTo skips a record whose issue or pull request was not imported or has been deleted here.
 func (s *ImportItemStore) addTo(ctx context.Context, repoID int64, it model.ImportItem, kind model.ImportKind, number int,
 	write func(tx *sql.Tx, parent int64) (int64, error)) error {
 	err := s.add(ctx, repoID, it, func(tx *sql.Tx) (int64, error) {
@@ -486,18 +462,14 @@ func (s *ImportItemStore) addTo(ctx context.Context, repoID int64, it model.Impo
 }
 
 type ImportedReview struct {
-	Number int
-	Author model.SourcePerson
-	State  model.PRReviewState
-	Body   string
-	// Nil when the source doesn't say.
+	Number    int
+	Author    model.SourcePerson
+	State     model.PRReviewState
+	Body      string
 	Submitted *time.Time
 	Commit    string
 }
 
-// AddReview keeps one pull_reviews row per outside reviewer, with their last verdict, and adds the summary as a comment,
-// whose ID becomes the item's.
-// A pull request's author gets no row, since answering a thread is a review at GitHub.
 func (s *ImportItemStore) AddReview(ctx context.Context, repoID int64, it model.ImportItem, r ImportedReview) error {
 	return s.addTo(ctx, repoID, it, model.ImportPull, r.Number, func(tx *sql.Tx, pull int64) (int64, error) {
 		author, err := importPerson(ctx, tx, repoID, r.Author)
@@ -531,7 +503,6 @@ func upsertImportedReview(ctx context.Context, tx *sql.Tx, repoID, pull int64, a
 	id, err := scanID(tx.QueryRowContext(ctx, `SELECT id FROM pull_reviews WHERE pull_id = $1 AND imported_author_id = $2 ORDER BY id LIMIT 1 FOR UPDATE`,
 		pull, author.rowID))
 	if errors.Is(err, sql.ErrNoRows) {
-		// Whoever claimed the name may have reviewed the pull request here. That review stays theirs.
 		return scanID(tx.QueryRowContext(ctx,
 			`WITH mine AS (SELECT EXISTS (SELECT 1 FROM pull_reviews WHERE pull_id = $1 AND author_id = $3 AND author_id <> ghost_user_id()) AS taken)
 			 INSERT INTO pull_reviews (pull_id, repo_id, author_id, author_name, imported_author_id, state, body, submitted_at, commit_sha, created_at, updated_at)
@@ -565,11 +536,9 @@ type ImportedLineComment struct {
 	Author           model.SourcePerson
 	Body             string
 	Created, Updated time.Time
-	// Whether it came with a review.
-	InReview bool
+	InReview         bool
 }
 
-// AddThread writes a thread and its comments together. A suggestion stays text: its is_suggestion is never set.
 func (s *ImportItemStore) AddThread(ctx context.Context, repoID int64, it model.ImportItem, t ImportedThread) error {
 	return s.addTo(ctx, repoID, it, model.ImportPull, t.Number, func(tx *sql.Tx, pull int64) (int64, error) {
 		var thread int64
@@ -612,7 +581,6 @@ func (s *ImportItemStore) AddThread(ctx context.Context, repoID int64, it model.
 	})
 }
 
-// PullEnds names the two commits or refs an imported pull request's diff is between, "" when they aren't known.
 func (s *ImportItemStore) PullEnds(ctx context.Context, repoID int64, number int) (base, head string, err error) {
 	err = s.db.QueryRowContext(ctx,
 		`SELECT CASE WHEN state = 'merged' THEN COALESCE(merged_base_sha, '') ELSE base_branch END,
@@ -641,7 +609,6 @@ func (s *ImportItemStore) AddRelease(ctx context.Context, repoID int64, it model
 	})
 }
 
-// ImportedRelease returns 0 for one that was not imported or has been deleted here.
 func (s *ImportItemStore) ImportedRelease(ctx context.Context, repoID int64, key string) (int64, error) {
 	id, err := scanID(s.db.QueryRowContext(ctx,
 		`SELECT r.id FROM import_items i JOIN releases r ON r.id = i.local_id AND r.repo_id = i.repo_id
@@ -655,7 +622,6 @@ func (s *ImportItemStore) ImportedRelease(ctx context.Context, repoID int64, key
 	return id, nil
 }
 
-// UnrecordedFile finds the file of a release that a stopped worker stored without recording it, 0 if there is none.
 func (s *ImportItemStore) UnrecordedFile(ctx context.Context, repoID, releaseID, uploaderID int64, name string) (int64, error) {
 	id, err := scanID(s.db.QueryRowContext(ctx,
 		`SELECT a.id FROM release_assets a WHERE a.release_id = $2 AND a.name = $4 AND a.uploader_id = $3
@@ -670,7 +636,6 @@ func (s *ImportItemStore) UnrecordedFile(ctx context.Context, repoID, releaseID,
 	return id, nil
 }
 
-// ImportRecordRefused reports whether the database refused the record itself, so that the next one may still work.
 func ImportRecordRefused(err error) bool {
 	var pgErr *pgconn.PgError
 	if !errors.As(err, &pgErr) {

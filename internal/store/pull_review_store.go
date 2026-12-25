@@ -320,7 +320,6 @@ func (s *PullReviewStore) RequestReview(ctx context.Context, pullID, repoID, rev
 		return false, err
 	}
 	defer func() { _ = tx.Rollback() }()
-	// A claimed verdict never counts, so it must not stand in for the review that is asked for.
 	if _, err := tx.ExecContext(ctx, `
 UPDATE pull_reviews pr SET author_id = ghost_user_id(), author_name = ia.login || '@' || ia.host
 FROM imported_authors ia WHERE ia.id = pr.imported_author_id AND pr.pull_id = $1 AND pr.author_id = $2`, pullID, reviewerID); err != nil {

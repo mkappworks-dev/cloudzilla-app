@@ -15,7 +15,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-// Only accounts with an outside name to claim, or one claimed, have the imported section.
 func accountSettingsNav(imported []model.ImportedContribution) []components.SettingsSidebarItem {
 	if len(imported) == 0 {
 		return accountSettingsNavItems

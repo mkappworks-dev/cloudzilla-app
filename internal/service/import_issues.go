@@ -32,7 +32,6 @@ func (r *recordImporter) labels(ctx context.Context) error {
 		})
 }
 
-// milestones reads them all first: one without a number of its own must not take the number of a later one.
 func (r *recordImporter) milestones(ctx context.Context) error {
 	all, err := r.src.milestones(ctx)
 	if err != nil {
@@ -163,7 +162,6 @@ func laterOf(a, b time.Time) time.Time {
 	return a
 }
 
-// talks reads what was said about each imported issue or pull request, one at a time. The cursor is the last number.
 func (r *recordImporter) talks(ctx context.Context, kind model.ImportKind, read func(ctx context.Context, number int) error) error {
 	for {
 		after, _ := strconv.Atoi(r.run.job.Cursor)
@@ -191,7 +189,6 @@ func (r *recordImporter) talk(ctx context.Context, kind model.ImportKind, number
 	before := r.problems
 	switch err := read(ctx, number); {
 	case err == nil && r.problems > before:
-		// Left unmarked, so that a retry reads it again.
 		return nil
 	case err == nil:
 		return r.s.items.Done(ctx, r.repo.ID, it)

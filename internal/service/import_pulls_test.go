@@ -26,7 +26,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-// pullProject has one pull request of each kind. Every one adds a file that is named after its number.
 type pullProject struct {
 	*testutil.FakeSource
 	dir                 string
@@ -245,7 +244,6 @@ func TestImport_PullHeadsCountTowardThePackLimit(t *testing.T) {
 func TestImport_AMovedBranchKeepsThePullRequestsOwnHead(t *testing.T) {
 	f := newImportFixture(t, localImports)
 	src := newPullProject(t, model.ImportProviderGitHub)
-	// Someone reused the branch name of a closed pull request.
 	setRef(t, src.open(t).Storer, "refs/heads/feature-11", plumbing.NewHash(src.heads[9]))
 	repo := f.importAll(t, src.FakeSource, model.ImportProviderGitHub, func(r *ImportRequest) { r.Pulls = true })
 	got := rows(t, f.db, `SELECT head_repo_id IS NULL, head_sha FROM pull_requests WHERE repo_id = $1 AND number = 11`, repo)

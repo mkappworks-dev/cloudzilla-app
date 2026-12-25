@@ -28,7 +28,6 @@ func (r *recordImporter) releases(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		// Also those of a release that is already here: the import may have stopped between them.
 		for _, v := range page {
 			if err := r.releaseFiles(ctx, v); err != nil {
 				return err
@@ -64,7 +63,6 @@ func (r *recordImporter) addRelease(ctx context.Context, it model.ImportItem, v 
 
 var markdownText = strings.NewReplacer(`\`, `\\`, "[", `\[`, "]", `\]`, "<", `\<`, "*", `\*`, "_", `\_`, "`", "\\`", "!", `\!`)
 
-// fileLinks lists the files that stay where they are.
 func fileLinks(links []importFile) string {
 	var b strings.Builder
 	for i, l := range links {
@@ -109,7 +107,6 @@ func (r *recordImporter) releaseFiles(ctx context.Context, v sourceRelease) erro
 		})
 }
 
-// copyFile sets the item's local ID, or answers with the reason why the file stays at the source.
 func (r *recordImporter) copyFile(ctx context.Context, it *model.ImportItem, release int64, f importFile) (string, error) {
 	assets := r.s.assets
 	if assets == nil {
@@ -174,7 +171,6 @@ func (r *recordImporter) openReleaseFile(ctx context.Context, f importFile) (*ht
 		return r.src.api().openFile(ctx, f.address, importFileTries)
 	}
 	resp, err := r.src.api().openAsAnyone(ctx, f.address, importFileTries)
-	// GitLab answers a stranger with its sign-in page, which is no file.
 	if err == nil && resp.Request != nil && strings.HasSuffix(resp.Request.URL.Path, "/users/sign_in") {
 		_ = resp.Body.Close()
 		return nil, errSourceGone

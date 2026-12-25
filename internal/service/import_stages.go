@@ -23,26 +23,20 @@ const (
 	importMaxPinned    = 3
 	importMaxBodyBytes = 1 << 20
 	importMaxNameLen   = 200
-	// The source_key of a problem with a whole listing.
-	importListingKey = "*"
+	importListingKey   = "*"
 )
 
 type recordImporter struct {
-	s      *ImportService
-	run    *importRun
-	src    importSource
-	repo   *model.Repository
-	origin *url.URL
-	// The source repository's path, and this one's.
+	s                     *ImportService
+	run                   *importRun
+	src                   importSource
+	repo                  *model.Repository
+	origin                *url.URL
 	sourcePath, localPath string
-	// How many problems this run has met.
-	problems int
-	// By record, the images that an earlier run couldn't copy.
-	lostImages map[string]map[string]bool
-	// Set while the record at hand is here already and only its images are of interest.
-	repairing bool
-	// Bytes of images and release files this run has stored.
-	copiedBytes int64
+	problems              int
+	lostImages            map[string]map[string]bool
+	repairing             bool
+	copiedBytes           int64
 }
 
 func (s *ImportService) recordImporter(ctx context.Context, run *importRun) (*recordImporter, error) {
@@ -91,7 +85,6 @@ var importStages = []importStage{
 	{model.ImportStagePeople, model.Import.HasMetadata, (*recordImporter).people},
 }
 
-// runStages goes on at the stage and page the job stopped at.
 func (r *recordImporter) runStages(ctx context.Context) error {
 	job := &r.run.job
 	from := slices.IndexFunc(importStages, func(st importStage) bool { return st.name == job.Stage })
@@ -125,8 +118,6 @@ func (r *recordImporter) runStages(ctx context.Context) error {
 
 var errRecordLimit = errors.New("the source has more records than an import may read")
 
-// read counts what the source listed, whatever became of it, so that a source can't go on for ever with records that
-// are never kept. It answers with how many of them may be handled.
 func (r *recordImporter) read(n int) int {
 	limit := r.s.cfg.MaxRecords
 	if limit > 0 {
@@ -145,7 +136,6 @@ func (r *recordImporter) at(ctx context.Context, stage model.ImportStage, cursor
 	return r.reload(ctx)
 }
 
-// reload follows a rename or transfer that happens during the import, and stops for someone who has lost the repository.
 func (r *recordImporter) reload(ctx context.Context) error {
 	repo, err := r.s.repo.GetByID(ctx, r.repo.ID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -161,7 +151,6 @@ func (r *recordImporter) reload(ctx context.Context) error {
 	return nil
 }
 
-// listing hides a part that is turned off at the source, and reports one that the token may not read.
 func (r *recordImporter) listing(ctx context.Context, kind model.ImportKind, err error) error {
 	var status *sourceStatusError
 	switch {
@@ -236,7 +225,6 @@ func importAll[T any](ctx context.Context, r *recordImporter, kind model.ImportK
 	return nil
 }
 
-// record lets the import go on after a record that the database refused.
 func (r *recordImporter) record(ctx context.Context, it model.ImportItem, err error) error {
 	if err == nil {
 		return nil
@@ -257,7 +245,6 @@ func (r *recordImporter) problem(ctx context.Context, it model.ImportItem, reaso
 	return r.s.items.Note(ctx, r.repo.ID, it)
 }
 
-// sourceLink keeps an address only if it is the source's own, since the report links to it.
 func (r *recordImporter) sourceLink(address string) string {
 	u, err := url.Parse(address)
 	if err != nil || !sameOrigin(u, r.origin) || u.User != nil {
@@ -266,8 +253,6 @@ func (r *recordImporter) sourceLink(address string) string {
 	return u.String()
 }
 
-// numbered says whether to import what the source calls number. What the source got after the import began is left out:
-// its number may be taken here by now.
 func (r *recordImporter) numbered(ctx context.Context, it model.ImportItem, number int, created time.Time) (bool, error) {
 	switch {
 	case number <= 0 || created.After(r.run.job.CreatedAt):
@@ -285,17 +270,14 @@ func (r *recordImporter) person(p sourcePerson) model.SourcePerson {
 	return model.SourcePerson{Host: r.origin.Host, AccountID: p.id, Login: p.login}
 }
 
-// importItemKey fits a key into the index that keeps it unique.
 func importItemKey(s string) string { return clip(cleanText(s), 1000) }
 
-// PostgreSQL's text holds neither a NUL nor broken UTF-8.
 func cleanText(s string) string {
 	return strings.ToValidUTF8(strings.ReplaceAll(s, "\x00", ""), "\uFFFD")
 }
 
 func oneLine(s string) string { return strings.Join(strings.Fields(cleanText(s)), " ") }
 
-// clip cuts s to n bytes without splitting a character.
 func clip(s string, n int) string {
 	if len(s) <= n {
 		return s
@@ -348,7 +330,6 @@ func (r *recordImporter) rewrites() markdown.Rewrites {
 		return r.localPath + "/" + kind + "/" + m[2], label, true
 	}}
 	if job.Provider == model.ImportProviderGitLab {
-		// #12 prefers the issue where both exist, so a merge request needs its link spelled out.
 		out.Bang = func(n int) (string, bool) { return r.localPath + "/pulls/" + strconv.Itoa(n), here("pulls", n) }
 	}
 	return out

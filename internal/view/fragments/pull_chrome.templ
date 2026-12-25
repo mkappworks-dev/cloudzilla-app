@@ -220,7 +220,6 @@ templ chromePerson(d PullChromeData) {
 	}
 }
 
-// The person who merged the pull request may be another than its author.
 func chromeImported(d PullChromeData, name string) string {
 	switch {
 	case model.IsImportedName(name):

@@ -51,8 +51,7 @@ type importGuard struct {
 	maxPackBytes  int64
 	maxRefsBytes  int64
 	maxErrorBytes int64
-	// The only origins that see the credential. Nil leaves that to the client.
-	tokenOrigins []*url.URL
+	tokenOrigins  []*url.URL
 
 	mu          sync.Mutex
 	blockedHost string
@@ -114,7 +113,6 @@ func newImportHTTPClient() *http.Client {
 	return &http.Client{Transport: importRoundTripper{base: tr}, CheckRedirect: checkImportRedirect}
 }
 
-// newSourceHTTPClient gives up on a silent server. A clone can't: packing a large repository takes longer than that.
 func newSourceHTTPClient() *http.Client {
 	c := newImportHTTPClient()
 	c.Transport.(importRoundTripper).base.(*http.Transport).ResponseHeaderTimeout = time.Minute
@@ -133,8 +131,6 @@ func checkImportRedirect(req *http.Request, via []*http.Request) error {
 
 var importCredentialHeaders = []string{"Authorization", "Private-Token"}
 
-// withoutForeignToken works per request because redirects carry headers along: net/http keeps Authorization across
-// subdomains and knows nothing of Private-Token, and go-git signs its next request for the host it was redirected to.
 func (g *importGuard) withoutForeignToken(req *http.Request) *http.Request {
 	if g.tokenOrigins == nil || slices.ContainsFunc(g.tokenOrigins, func(o *url.URL) bool { return sameOrigin(req.URL, o) }) {
 		return req

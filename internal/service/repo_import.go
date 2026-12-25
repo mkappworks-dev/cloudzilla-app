@@ -33,7 +33,6 @@ type repoImportHooks struct {
 	create func(context.Context, *model.Repository) error
 	// then runs once the row exists; its failure undoes the import, so a mirror never appears without its mirror row.
 	then func(context.Context, *model.Repository) error
-	// undo runs before the row is deleted, and when it fails the row stays for whoever has the job by now.
 	undo func(context.Context) error
 }
 

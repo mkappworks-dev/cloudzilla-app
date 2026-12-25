@@ -21,14 +21,12 @@ const (
 	importUserAgent    = "Cloudzilla"
 	importMaxJSONBytes = 32 << 20
 	importMaxRedirects = 5
-	// A longer wait gives the slot to another import.
 	importShortWait    = 30 * time.Second
 	importTries        = 5
 	importUnnamedWait  = time.Minute
 	importMaxNamedWait = 24 * time.Hour
 	importMaxWaits     = 20
-	// A server may answer one byte a minute for as long as it likes.
-	importReadTimeout = 2 * time.Minute
+	importReadTimeout  = 2 * time.Minute
 )
 
 var (
@@ -44,7 +42,6 @@ var (
 	errImportDowngrade        = errors.New("redirected from https to http")
 )
 
-// sourceStatusError is an answer that says no and that a retry won't change.
 type sourceStatusError struct{ code int }
 
 func (e *sourceStatusError) Error() string { return "the source answered " + strconv.Itoa(e.code) }
@@ -66,7 +63,6 @@ func importProviderFor(sourceURL, chosen string) (string, error) {
 	return "", ErrImportProviderUnknown
 }
 
-// The user name each provider expects beside a token in Git's basic auth.
 func importTokenUser(provider string) string {
 	if provider == model.ImportProviderGitLab {
 		return "oauth2"
@@ -129,7 +125,6 @@ func originPort(u *url.URL) string {
 	return "443"
 }
 
-// sameOrigin also accepts the https twin of a plain http origin, where many servers redirect to.
 func sameOrigin(u, origin *url.URL) bool {
 	if !strings.EqualFold(u.Hostname(), origin.Hostname()) {
 		return false
@@ -140,8 +135,6 @@ func sameOrigin(u, origin *url.URL) bool {
 	return origin.Scheme == "http" && u.Scheme == "https" && originPort(origin) == "80" && originPort(u) == "443"
 }
 
-// sourceClient makes one request at a time to one provider's API. The guard in the context decides which addresses it
-// may reach and which origins see the token.
 type sourceClient struct {
 	http     *http.Client
 	base     *url.URL
@@ -149,11 +142,8 @@ type sourceClient struct {
 	token    importToken
 	now      func() time.Time
 	sleep    func(context.Context, time.Duration) error
-	// wait is for longer than importShortWait: it gives the job's slot away meanwhile.
-	wait func(ctx context.Context, until time.Time) error
-	// How often to try what fails, importTries when 0.
-	tries int
-	// Bytes of JSON read so far.
+	wait     func(ctx context.Context, until time.Time) error
+	tries    int
 	received int64
 }
 
@@ -167,7 +157,6 @@ func (c *sourceClient) endpoint(path string, query url.Values) string {
 	return u.String()
 }
 
-// get decodes a page into out and returns the address of the next one, "" on the last.
 func (c *sourceClient) get(ctx context.Context, address string, out any) (next string, err error) {
 	return c.request(ctx, http.MethodGet, address, "", nil, out)
 }
@@ -200,7 +189,6 @@ func (c *sourceClient) request(ctx context.Context, method, address, accept stri
 	}
 }
 
-// Far more than the 100 asked for. A small element takes much more memory decoded than as text.
 const importMaxPageItems = 5000
 
 func decodeAnswer(raw []byte, out any) error {
@@ -265,7 +253,6 @@ func linkNext(headers []string) string {
 	return ""
 }
 
-// open answers with a 2xx response or an error, after waiting out rate limits and retrying what may pass.
 func (c *sourceClient) open(ctx context.Context, method, address, accept string, body any) (*http.Response, error) {
 	u, err := url.Parse(address)
 	if err != nil {
@@ -358,7 +345,6 @@ func (c *sourceClient) setHeaders(req *http.Request, u *url.URL, accept string, 
 	}
 }
 
-// rateLimit reports until when to wait. A 403 without any sign of a limit is a refusal: the token lacks a permission.
 func (c *sourceClient) rateLimit(resp *http.Response, body string, before int) (time.Time, bool) {
 	if resp.StatusCode != http.StatusForbidden && resp.StatusCode != http.StatusTooManyRequests {
 		return time.Time{}, false
@@ -378,7 +364,6 @@ func (c *sourceClient) rateLimit(resp *http.Response, body string, before int) (
 	}
 	if resp.Header.Get(prefix+"Remaining") == "0" {
 		if at, err := strconv.ParseInt(resp.Header.Get(prefix+"Reset"), 10, 64); err == nil {
-			// A second more, since the reset time is rounded down.
 			return time.Unix(at, 0).Add(time.Second), true
 		}
 	}
@@ -388,7 +373,6 @@ func (c *sourceClient) rateLimit(resp *http.Response, body string, before int) (
 	return now.Add(importUnnamedWait << min(before, 10)), true
 }
 
-// pauseUntil waits for the nth time in a row.
 func (c *sourceClient) pauseUntil(ctx context.Context, until time.Time, n int) error {
 	if n > importMaxWaits {
 		return &importPause{msg: c.name() + " keeps limiting requests."}
