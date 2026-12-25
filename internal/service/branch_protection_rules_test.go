@@ -40,7 +40,7 @@ type rulesEnv struct {
 
 func newRulesEnv(t *testing.T) *rulesEnv {
 	t.Helper()
-	db := testutil.OpenTestDB(t)
+	db := testutil.OpenFreshTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
 	root := t.TempDir()
 	cfg := func(key string) *config.Config {
