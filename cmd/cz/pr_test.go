@@ -23,7 +23,7 @@ type routes = map[string]func(http.ResponseWriter, *http.Request)
 
 func TestPRListFiltersByStateAndRendersTable(t *testing.T) {
 	h := newRepoHarness(t, routes{
-		"GET /api/repos/ada/demo/pulls/": reply(200, `[`+pullJSON+`,{"number":6,"title":"Old","state":"merged","head_branch":"x","base_branch":"main","author_name":"ada"},{"number":5,"title":"Wip","state":"open","is_draft":true,"head_branch":"w","base_branch":"main","author_name":"ada"}]`),
+		"GET /api/v1/repos/ada/demo/pulls/": reply(200, `[`+pullJSON+`,{"number":6,"title":"Old","state":"merged","head_branch":"x","base_branch":"main","author_name":"ada"},{"number":5,"title":"Wip","state":"open","is_draft":true,"head_branch":"w","base_branch":"main","author_name":"ada"}]`),
 	})
 	h.app.stdoutTTY = true
 	if err := h.run("pr", "list", "-R", "ada/demo"); err != nil {
@@ -53,7 +53,7 @@ func TestPRListFiltersByStateAndRendersTable(t *testing.T) {
 }
 
 func TestPRListNullFromServerIsEmpty(t *testing.T) {
-	h := newRepoHarness(t, routes{"GET /api/repos/ada/demo/pulls/": reply(200, `null`)})
+	h := newRepoHarness(t, routes{"GET /api/v1/repos/ada/demo/pulls/": reply(200, `null`)})
 	h.app.stdoutTTY = true
 	if err := h.run("pr", "list", "-R", "ada/demo"); err != nil || !strings.Contains(h.out.String(), "No pull requests") {
 		t.Fatalf("%v %q", err, h.out.String())
@@ -62,9 +62,9 @@ func TestPRListNullFromServerIsEmpty(t *testing.T) {
 
 func TestPRViewShowsReviewsAndLineComments(t *testing.T) {
 	h := newRepoHarness(t, routes{
-		"GET /api/repos/ada/demo/pulls/7":               reply(200, pullJSON),
-		"GET /api/repos/ada/demo/pulls/7/reviews":       reply(200, `[{"author_name":"ada","state":"changes_requested","body":"Needs tests"}]`),
-		"GET /api/repos/ada/demo/pulls/7/line_comments": reply(200, `[{"author_name":"ada","path":"a.go","line":12,"body":"nit"}]`),
+		"GET /api/v1/repos/ada/demo/pulls/7":               reply(200, pullJSON),
+		"GET /api/v1/repos/ada/demo/pulls/7/reviews":       reply(200, `[{"author_name":"ada","state":"changes_requested","body":"Needs tests"}]`),
+		"GET /api/v1/repos/ada/demo/pulls/7/line_comments": reply(200, `[{"author_name":"ada","path":"a.go","line":12,"body":"nit"}]`),
 	})
 	h.app.stdoutTTY = true
 	if err := h.run("pr", "view", "#7", "-R", "ada/demo"); err != nil {
@@ -96,8 +96,8 @@ func TestPRViewShowsReviewsAndLineComments(t *testing.T) {
 
 func createRoutes(post func(http.ResponseWriter, *http.Request)) routes {
 	return routes{
-		"GET /api/repos/ada/demo":         reply(200, repoJSON),
-		"POST /api/repos/ada/demo/pulls/": post,
+		"GET /api/v1/repos/ada/demo":         reply(200, repoJSON),
+		"POST /api/v1/repos/ada/demo/pulls/": post,
 	}
 }
 
@@ -133,7 +133,7 @@ func TestPRCreateSendsServerFieldNamesWithDefaultBase(t *testing.T) {
 	if err := h.run("pr", "create", "-R", "ada/demo", "--head", "feature", "--title", "Add widgets", "--body", "Adds widgets."); err != nil {
 		t.Fatal(err)
 	}
-	body := sent(t, h, "POST /api/repos/ada/demo/pulls/")
+	body := sent(t, h, "POST /api/v1/repos/ada/demo/pulls/")
 	if ctype != "application/json" || body["head_branch"] != "feature" || body["base_branch"] != "main" || body["title"] != "Add widgets" || body["body"] != "Adds widgets." {
 		t.Errorf("ctype=%q body=%v", ctype, body)
 	}
@@ -159,7 +159,7 @@ func TestPRCreateFromAForkSendsItsRepoAndChecksTheBranchThere(t *testing.T) {
 	if err := h.run("pr", "create", "-R", "ada/demo", "--head-repo", "daisy/demo", "--head", "fix-x", "--title", "T", "--body", "b"); err != nil {
 		t.Fatal(err)
 	}
-	body := sent(t, h, "POST /api/repos/ada/demo/pulls/")
+	body := sent(t, h, "POST /api/v1/repos/ada/demo/pulls/")
 	if body["head_repo"] != "daisy/demo" || body["head_branch"] != "fix-x" {
 		t.Errorf("body = %v", body)
 	}
@@ -178,7 +178,7 @@ func TestPRCreateDefaultsHeadToCurrentBranch(t *testing.T) {
 	if err := h.run("pr", "create", "--title", "T", "--body", "b"); err != nil {
 		t.Fatal(err)
 	}
-	if body := sent(t, h, "POST /api/repos/ada/demo/pulls/"); body["head_branch"] != "topic" {
+	if body := sent(t, h, "POST /api/v1/repos/ada/demo/pulls/"); body["head_branch"] != "topic" {
 		t.Errorf("body = %v", body)
 	}
 }
@@ -224,7 +224,7 @@ func TestPRCreateReadsBodyFile(t *testing.T) {
 	if err := h.run("pr", "create", "-R", "ada/demo", "--head", "feature", "--title", "T", "--body-file", f); err != nil {
 		t.Fatal(err)
 	}
-	if body := sent(t, h, "POST /api/repos/ada/demo/pulls/"); body["body"] != "from file" {
+	if body := sent(t, h, "POST /api/v1/repos/ada/demo/pulls/"); body["body"] != "from file" {
 		t.Errorf("body = %v", body)
 	}
 }
@@ -232,7 +232,7 @@ func TestPRCreateReadsBodyFile(t *testing.T) {
 func mergeHarness(t *testing.T, status int, resp string) *repoHarness {
 	t.Helper()
 	return newRepoHarness(t, routes{
-		"PATCH /api/repos/ada/demo/pulls/7": func(w http.ResponseWriter, r *http.Request) {
+		"PATCH /api/v1/repos/ada/demo/pulls/7": func(w http.ResponseWriter, r *http.Request) {
 			if status == 403 {
 				w.Header().Set("WWW-Authenticate", `Bearer error="insufficient_scope", scope="repo:write"`)
 			}
@@ -252,7 +252,7 @@ func TestPRMergeStrategies(t *testing.T) {
 		if err := h.run(args...); err != nil {
 			t.Fatal(err)
 		}
-		if body := sent(t, h, "PATCH /api/repos/ada/demo/pulls/7"); body["state"] != "merged" || body["merge_strategy"] != tc.want {
+		if body := sent(t, h, "PATCH /api/v1/repos/ada/demo/pulls/7"); body["state"] != "merged" || body["merge_strategy"] != tc.want {
 			t.Errorf("%q: body = %v", tc.flag, body)
 		}
 	}
@@ -308,10 +308,10 @@ func TestPRMergeWithPullsWriteTokenSaysRepoWrite(t *testing.T) {
 func TestPRCloseOnlyClosesOpenPulls(t *testing.T) {
 	state := "open"
 	h := newRepoHarness(t, routes{
-		"GET /api/repos/ada/demo/pulls/7": func(w http.ResponseWriter, r *http.Request) {
+		"GET /api/v1/repos/ada/demo/pulls/7": func(w http.ResponseWriter, r *http.Request) {
 			_, _ = w.Write([]byte(strings.Replace(pullJSON, `"open"`, `"`+state+`"`, 1)))
 		},
-		"PATCH /api/repos/ada/demo/pulls/7": func(w http.ResponseWriter, r *http.Request) {
+		"PATCH /api/v1/repos/ada/demo/pulls/7": func(w http.ResponseWriter, r *http.Request) {
 			_, _ = w.Write([]byte(strings.Replace(pullJSON, `"open"`, `"closed"`, 1)))
 		},
 	})
@@ -319,13 +319,13 @@ func TestPRCloseOnlyClosesOpenPulls(t *testing.T) {
 	if err := h.run("pr", "close", "7", "-R", "ada/demo"); err != nil {
 		t.Fatal(err)
 	}
-	if body := sent(t, h, "PATCH /api/repos/ada/demo/pulls/7"); body["state"] != "closed" || !strings.Contains(h.out.String(), "Closed #7") {
+	if body := sent(t, h, "PATCH /api/v1/repos/ada/demo/pulls/7"); body["state"] != "closed" || !strings.Contains(h.out.String(), "Closed #7") {
 		t.Errorf("body=%v out=%q", body, h.out.String())
 	}
 
 	h.reqs, h.bodies, state = nil, nil, "merged"
 	err := h.run("pr", "close", "7", "-R", "ada/demo")
-	if err == nil || !strings.Contains(err.Error(), "already merged") || sent(t, h, "PATCH /api/repos/ada/demo/pulls/7") != nil {
+	if err == nil || !strings.Contains(err.Error(), "already merged") || sent(t, h, "PATCH /api/v1/repos/ada/demo/pulls/7") != nil {
 		t.Errorf("err=%v reqs=%v", err, h.reqs)
 	}
 }
@@ -335,7 +335,7 @@ func TestPRReviewStates(t *testing.T) {
 		{"--approve", "approved"}, {"--request-changes", "changes_requested"}, {"--comment", "commented"},
 	} {
 		h := newRepoHarness(t, routes{
-			"POST /api/repos/ada/demo/pulls/7/reviews": func(w http.ResponseWriter, r *http.Request) {
+			"POST /api/v1/repos/ada/demo/pulls/7/reviews": func(w http.ResponseWriter, r *http.Request) {
 				if r.Header.Get("Content-Type") != "application/json" {
 					t.Errorf("content type = %q", r.Header.Get("Content-Type"))
 				}
@@ -346,7 +346,7 @@ func TestPRReviewStates(t *testing.T) {
 		if err := h.run("pr", "review", "7", "-R", "ada/demo", tc.flag, "--body", "looks fine"); err != nil {
 			t.Fatal(err)
 		}
-		if body := sent(t, h, "POST /api/repos/ada/demo/pulls/7/reviews"); body["state"] != tc.want || body["body"] != "looks fine" {
+		if body := sent(t, h, "POST /api/v1/repos/ada/demo/pulls/7/reviews"); body["state"] != tc.want || body["body"] != "looks fine" {
 			t.Errorf("%s: body = %v", tc.flag, body)
 		}
 	}
@@ -354,7 +354,7 @@ func TestPRReviewStates(t *testing.T) {
 
 func TestPRReviewValidation(t *testing.T) {
 	h := newRepoHarness(t, routes{
-		"POST /api/repos/ada/demo/pulls/7/reviews": func(w http.ResponseWriter, r *http.Request) { t.Error("posted") },
+		"POST /api/v1/repos/ada/demo/pulls/7/reviews": func(w http.ResponseWriter, r *http.Request) { t.Error("posted") },
 	})
 	if err := h.run("pr", "review", "7", "-R", "ada/demo", "--body", "x"); err == nil {
 		t.Error("no state flag accepted")
@@ -369,7 +369,7 @@ func TestPRReviewValidation(t *testing.T) {
 
 func TestPRReviewOwnPullIsRefusedByServer(t *testing.T) {
 	h := newRepoHarness(t, routes{
-		"POST /api/repos/ada/demo/pulls/7/reviews": reply(422, `{"error":"cannot review your own pull request"}`),
+		"POST /api/v1/repos/ada/demo/pulls/7/reviews": reply(422, `{"error":"cannot review your own pull request"}`),
 	})
 	err := h.run("pr", "review", "7", "-R", "ada/demo", "--approve")
 	if err == nil || !strings.Contains(err.Error(), "cannot review your own pull request") {

@@ -12,7 +12,7 @@ import (
 
 func TestListPullsFiltersByStateOnTheClientToo(t *testing.T) {
 	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/repos/ada/demo/pulls/" || r.URL.Query().Get("per_page") != "100" {
+		if r.URL.Path != "/api/v1/repos/ada/demo/pulls/" || r.URL.Query().Get("per_page") != "100" {
 			t.Errorf("url = %s", r.URL)
 		}
 		_, _ = io.WriteString(w, `[{"number":2,"state":"open"},{"number":1,"state":"closed","extra":true}]`)
@@ -72,13 +72,13 @@ func TestListPullsAndIssuesFollowTheLinkHeaderThroughEveryPage(t *testing.T) {
 		queries = append(queries, r.URL.RawQuery)
 		switch r.URL.Query().Get("page") {
 		case "":
-			w.Header().Set("Link", `</api/repos/ada/demo/issues/?page=2&per_page=100&state=open>; rel="next", </x?page=3>; rel="last"`)
+			w.Header().Set("Link", `</api/v1/repos/ada/demo/issues/?page=2&per_page=100&state=open>; rel="next", </x?page=3>; rel="last"`)
 			_, _ = io.WriteString(w, `[{"number":3,"state":"open"}]`)
 		case "2":
-			w.Header().Set("Link", `</api/repos/ada/demo/issues/?page=3&per_page=100&state=open>; rel="next"`)
+			w.Header().Set("Link", `</api/v1/repos/ada/demo/issues/?page=3&per_page=100&state=open>; rel="next"`)
 			_, _ = io.WriteString(w, `[{"number":2,"state":"open"}]`)
 		default:
-			w.Header().Set("Link", `</api/repos/ada/demo/issues/?page=1&per_page=100&state=open>; rel="prev"`)
+			w.Header().Set("Link", `</api/v1/repos/ada/demo/issues/?page=1&per_page=100&state=open>; rel="prev"`)
 			_, _ = io.WriteString(w, `[{"number":1,"state":"open"}]`)
 		}
 	})

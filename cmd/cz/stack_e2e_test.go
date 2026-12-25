@@ -334,7 +334,7 @@ func TestStackSubmit_WillNotUndoAServerRestack(t *testing.T) {
 	e.git("switch", "-q", "a")
 	e.commit("a2.txt", "a2\n", "More a")
 	e.cz("stack", "submit")
-	if _, err := e.api.Do(context.Background(), "POST", "/api/repos/"+e.repo.String()+"/pulls/"+strconv.Itoa(2)+"/restack", nil, nil); err != nil {
+	if _, err := e.api.Do(context.Background(), "POST", "/api/v1/repos/"+e.repo.String()+"/pulls/"+strconv.Itoa(2)+"/restack", nil, nil); err != nil {
 		t.Fatal(err)
 	}
 	e.git("fetch", "-q", "origin")

@@ -24,12 +24,12 @@ func TestClientSendsBearerAndReturnsBody(t *testing.T) {
 		if r.Header.Get("HX-Request") != "" {
 			t.Error("HX-Request must not be set")
 		}
-		if r.URL.Path != "/api/repos/" {
+		if r.URL.Path != "/api/v1/repos/" {
 			t.Errorf("path = %q", r.URL.Path)
 		}
 		_, _ = io.WriteString(w, `[]`)
 	})
-	resp, err := c.Do(context.Background(), "GET", "/api/repos/", nil, nil)
+	resp, err := c.Do(context.Background(), "GET", "/api/v1/repos/", nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,15 +96,45 @@ func TestClientNetworkFailure(t *testing.T) {
 	host := srv.URL
 	srv.Close()
 	c := &Client{Host: host, Token: "czp_secret"}
-	_, err := c.Do(context.Background(), "GET", "/api/user", nil, nil)
+	_, err := c.Do(context.Background(), "GET", "/api/v1/user", nil, nil)
 	if err == nil || !strings.Contains(err.Error(), "cannot reach") || strings.Contains(err.Error(), "\n") {
 		t.Fatalf("err = %v", err)
 	}
 }
 
+func TestA404SaysWhenTheServerHasNoV1(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		probe int
+		want  string
+	}{
+		{"older server", http.StatusNotFound, "older than Cloudzilla v0.12.0"},
+		{"current server", http.StatusUnauthorized, "HTTP 404: repo not found"},
+		{"probe refused", http.StatusTooManyRequests, "HTTP 404: repo not found"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path == "/api/v1/user" {
+					if r.Header.Get("Authorization") != "" {
+						t.Error("the probe sent the token, so a 404 for it could mean something else")
+					}
+					w.WriteHeader(tc.probe)
+					return
+				}
+				w.WriteHeader(http.StatusNotFound)
+				_, _ = io.WriteString(w, `{"error":"repo not found"}`)
+			})
+			_, err := c.GetRepo(context.Background(), Repo{Owner: "ada", Name: "demo"})
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Errorf("err = %v, want %q", err, tc.want)
+			}
+		})
+	}
+}
+
 func TestCurrentUser(t *testing.T) {
 	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/api/user" {
+		if r.URL.Path != "/api/v1/user" {
 			t.Errorf("path = %q", r.URL.Path)
 		}
 		_, _ = io.WriteString(w, `{"id":7,"username":"ada"}`)

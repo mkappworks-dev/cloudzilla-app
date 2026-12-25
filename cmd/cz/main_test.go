@@ -64,7 +64,7 @@ func newHarness(t *testing.T) *harness {
 		b, _ := io.ReadAll(r.Body)
 		h.lastReq, h.lastBody = r, string(b)
 		switch {
-		case r.Header.Get("Authorization") == "Bearer czp_good" && r.URL.Path == "/api/user":
+		case r.Header.Get("Authorization") == "Bearer czp_good" && r.URL.Path == "/api/v1/user":
 			_, _ = io.WriteString(w, `{"id":3,"username":"ada"}`)
 		case r.Header.Get("Authorization") == "Bearer czp_good":
 			_, _ = io.WriteString(w, `[{"name":"demo"}]`)
@@ -155,7 +155,7 @@ func TestLoginNeedsHost(t *testing.T) {
 func TestEnvCredentialsNeedNoLogin(t *testing.T) {
 	h := newHarness(t)
 	h.env["CZ_HOST"], h.env["CZ_TOKEN"] = h.srv.URL, "czp_good"
-	if err := h.run("api", "GET", "/api/repos/"); err != nil {
+	if err := h.run("api", "GET", "/api/v1/repos/"); err != nil {
 		t.Fatal(err)
 	}
 	if strings.TrimSpace(h.out.String()) != `[{"name":"demo"}]` {
@@ -245,7 +245,7 @@ func TestApiFieldsAndInput(t *testing.T) {
 	h := newHarness(t)
 	h.env["CZ_HOST"], h.env["CZ_TOKEN"] = h.srv.URL, "czp_good"
 
-	if err := h.run("api", "POST", "/api/repos/", "--field", "name=x", "--field", "private=true"); err != nil {
+	if err := h.run("api", "POST", "/api/v1/repos/", "--field", "name=x", "--field", "private=true"); err != nil {
 		t.Fatal(err)
 	}
 	if h.lastReq.Header.Get("Content-Type") != "application/json" {
@@ -256,14 +256,14 @@ func TestApiFieldsAndInput(t *testing.T) {
 		t.Errorf("body = %q err=%v", h.lastBody, err)
 	}
 
-	if err := h.run("api", "POST", "/api/repos/", "--form", "--field", "name=x y"); err != nil {
+	if err := h.run("api", "POST", "/api/v1/repos/", "--form", "--field", "name=x y"); err != nil {
 		t.Fatal(err)
 	}
 	if h.lastReq.Header.Get("Content-Type") != "application/x-www-form-urlencoded" || h.lastBody != "name=x+y" {
 		t.Errorf("form: %q %q", h.lastReq.Header.Get("Content-Type"), h.lastBody)
 	}
 
-	if err := h.run("api", "GET", "/api/repos/", "--field", "q=a b"); err != nil {
+	if err := h.run("api", "GET", "/api/v1/repos/", "--field", "q=a b"); err != nil {
 		t.Fatal(err)
 	}
 	if h.lastReq.URL.RawQuery != "q=a+b" || h.lastBody != "" {
@@ -274,7 +274,7 @@ func TestApiFieldsAndInput(t *testing.T) {
 	if err := os.WriteFile(file, []byte(`{"a":1}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := h.run("api", "PATCH", "/api/repos/o/r", "--input", file); err != nil {
+	if err := h.run("api", "PATCH", "/api/v1/repos/o/r", "--input", file); err != nil {
 		t.Fatal(err)
 	}
 	if h.lastReq.Method != "PATCH" || h.lastBody != `{"a":1}` {
@@ -285,7 +285,7 @@ func TestApiFieldsAndInput(t *testing.T) {
 func TestApiErrorIsOneLine(t *testing.T) {
 	h := newHarness(t)
 	h.env["CZ_HOST"], h.env["CZ_TOKEN"] = h.srv.URL, "czp_nope"
-	err := h.run("api", "GET", "/api/repos/")
+	err := h.run("api", "GET", "/api/v1/repos/")
 	if err == nil || !strings.Contains(err.Error(), "cz auth login") {
 		t.Fatalf("err = %v", err)
 	}
