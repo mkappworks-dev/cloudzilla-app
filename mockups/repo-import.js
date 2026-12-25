@@ -145,7 +145,6 @@
   }
 
   function play() {
-    history.replaceState(null, '', 'repo_import.html?id=1');
     var steps = [busy('Waiting for other imports to finish…', ''), busy('Importing…') + progress('Enumerating objects: 4182, done.'),
       busy('Importing…') + progress('Receiving objects: 63% (2635/4182)'), busy('Importing…') + progress('Resolving deltas: 100% (1904/1904), done.')];
     $('state-form').hidden = true;
@@ -160,7 +159,7 @@
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    if (more.some(function (c) { return c.checked; })) show('running'); else play();
+    location.href = 'repo_import.html?id=1' + (more.some(function (c) { return c.checked; }) ? '&state=running' : '');
   });
 
   if (q.get('url')) urlInput.value = q.get('url');
