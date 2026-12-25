@@ -160,7 +160,7 @@ func TestPullReviewers_RequestAndWithdrawATeam(t *testing.T) {
 		t.Fatal(err)
 	}
 	testutil.Exec(t, e.db, `INSERT INTO team_members (team_id, user_id) VALUES ($1, $2)`, teamID, e.writer.id)
-	target := fmt.Sprintf("/api/repos/%s/%s/pulls/1/reviewers", orgName, e.repoName)
+	target := fmt.Sprintf("/api/v1/repos/%s/%s/pulls/1/reviewers", orgName, e.repoName)
 	requested := func() int {
 		return e.count(t, `SELECT COUNT(*) FROM pull_review_requested_teams WHERE pull_id = $1`, e.pullID)
 	}

@@ -17,7 +17,7 @@ const (
 
 func TestIssueListFiltersStateAndRendersTable(t *testing.T) {
 	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){
-		"GET /api/repos/ada/demo/issues/": reply(200, `[`+openIssue+`,`+closedIssue+`]`),
+		"GET /api/v1/repos/ada/demo/issues/": reply(200, `[`+openIssue+`,`+closedIssue+`]`),
 	})
 	if err := h.run("issue", "list", "-R", "ada/demo", "--state", "closed"); err != nil {
 		t.Fatal(err)
@@ -43,21 +43,21 @@ func TestIssueListFiltersStateAndRendersTable(t *testing.T) {
 
 func TestIssueListUsesOriginRemoteWhenNoFlag(t *testing.T) {
 	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){
-		"GET /api/repos/ada/demo/issues/": reply(200, `[]`),
+		"GET /api/v1/repos/ada/demo/issues/": reply(200, `[]`),
 	})
 	h.app.getwd = func() (string, error) { return remoteCheckout(t, "git@"+hostOnly(h.api.URL)+":ada/demo.git"), nil }
 	if err := h.run("issue", "list"); err != nil {
 		t.Fatal(err)
 	}
-	if len(h.reqs) != 1 || h.reqs[0] != "GET /api/repos/ada/demo/issues/" {
+	if len(h.reqs) != 1 || h.reqs[0] != "GET /api/v1/repos/ada/demo/issues/" {
 		t.Errorf("requests = %v", h.reqs)
 	}
 }
 
 func TestIssueViewIncludesComments(t *testing.T) {
 	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){
-		"GET /api/repos/ada/demo/issues/1":          reply(200, openIssue),
-		"GET /api/repos/ada/demo/issues/1/comments": reply(200, `[{"author_name":"bob","body":"Same here","created_at":"2026-10-02T00:00:00Z"}]`),
+		"GET /api/v1/repos/ada/demo/issues/1":          reply(200, openIssue),
+		"GET /api/v1/repos/ada/demo/issues/1/comments": reply(200, `[{"author_name":"bob","body":"Same here","created_at":"2026-10-02T00:00:00Z"}]`),
 	})
 	if err := h.run("issue", "view", "#1", "-R", "ada/demo"); err != nil {
 		t.Fatal(err)
@@ -86,15 +86,15 @@ func TestIssueViewIncludesComments(t *testing.T) {
 
 func TestIssueCreateAppliesLabelsAndAssignees(t *testing.T) {
 	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){
-		"GET /api/repos/ada/demo/labels/":             reply(200, `[{"id":7,"name":"Bug"},{"id":8,"name":"ui"}]`),
-		"POST /api/repos/ada/demo/issues/":            reply(201, openIssue),
-		"POST /api/repos/ada/demo/issues/1/labels/7":  reply(204, ``),
-		"POST /api/repos/ada/demo/issues/1/assignees": reply(204, ``),
+		"GET /api/v1/repos/ada/demo/labels/":             reply(200, `[{"id":7,"name":"Bug"},{"id":8,"name":"ui"}]`),
+		"POST /api/v1/repos/ada/demo/issues/":            reply(201, openIssue),
+		"POST /api/v1/repos/ada/demo/issues/1/labels/7":  reply(204, ``),
+		"POST /api/v1/repos/ada/demo/issues/1/assignees": reply(204, ``),
 	})
 	if err := h.run("issue", "create", "-R", "ada/demo", "--title", "Crash on start", "--body", "It dies.", "--label", "bug", "--assignee", "bob"); err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"GET /api/repos/ada/demo/labels/", "POST /api/repos/ada/demo/issues/", "POST /api/repos/ada/demo/issues/1/labels/7", "POST /api/repos/ada/demo/issues/1/assignees"}
+	want := []string{"GET /api/v1/repos/ada/demo/labels/", "POST /api/v1/repos/ada/demo/issues/", "POST /api/v1/repos/ada/demo/issues/1/labels/7", "POST /api/v1/repos/ada/demo/issues/1/assignees"}
 	if strings.Join(h.reqs, "|") != strings.Join(want, "|") {
 		t.Errorf("requests = %v", h.reqs)
 	}
@@ -116,7 +116,7 @@ func TestIssueCreateAppliesLabelsAndAssignees(t *testing.T) {
 
 func TestIssueCreateUnknownLabelCreatesNothing(t *testing.T) {
 	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){
-		"GET /api/repos/ada/demo/labels/": reply(200, `[{"id":7,"name":"bug"}]`),
+		"GET /api/v1/repos/ada/demo/labels/": reply(200, `[{"id":7,"name":"bug"}]`),
 	})
 	err := h.run("issue", "create", "-R", "ada/demo", "--title", "t", "--label", "nope")
 	if err == nil || !strings.Contains(err.Error(), `"nope"`) || !strings.Contains(err.Error(), "no issue was created") {
@@ -131,8 +131,8 @@ func TestIssueCreateUnknownLabelCreatesNothing(t *testing.T) {
 
 func TestIssueCreateAssigneeFailureReportsCreatedIssue(t *testing.T) {
 	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){
-		"POST /api/repos/ada/demo/issues/":            reply(201, openIssue),
-		"POST /api/repos/ada/demo/issues/1/assignees": reply(500, `{"error":"internal server error"}`),
+		"POST /api/v1/repos/ada/demo/issues/":            reply(201, openIssue),
+		"POST /api/v1/repos/ada/demo/issues/1/assignees": reply(500, `{"error":"internal server error"}`),
 	})
 	err := h.run("issue", "create", "-R", "ada/demo", "--title", "t", "--assignee", "ghost")
 	if err == nil {
@@ -154,7 +154,7 @@ func TestIssueCreateRequiresTitle(t *testing.T) {
 
 func TestIssueCreateBodyFromFileAndEditor(t *testing.T) {
 	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){
-		"POST /api/repos/ada/demo/issues/": reply(201, openIssue),
+		"POST /api/v1/repos/ada/demo/issues/": reply(201, openIssue),
 	})
 	file := filepath.Join(t.TempDir(), "b.md")
 	if err := os.WriteFile(file, []byte("from file"), 0o600); err != nil {
@@ -202,7 +202,7 @@ func TestIssueCreateBodyFromFileAndEditor(t *testing.T) {
 
 func TestIssueCommentPostsBody(t *testing.T) {
 	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){
-		"POST /api/repos/ada/demo/issues/3/comments": reply(201, `{"author_name":"ada","body":"hi"}`),
+		"POST /api/v1/repos/ada/demo/issues/3/comments": reply(201, `{"author_name":"ada","body":"hi"}`),
 	})
 	if err := h.run("issue", "comment", "3", "-R", "ada/demo", "--body", "hi"); err != nil {
 		t.Fatal(err)
@@ -220,7 +220,7 @@ func TestIssueCommentPostsBody(t *testing.T) {
 
 func TestIssueCloseSendsClosedState(t *testing.T) {
 	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){
-		"PATCH /api/repos/ada/demo/issues/2": reply(200, closedIssue),
+		"PATCH /api/v1/repos/ada/demo/issues/2": reply(200, closedIssue),
 	})
 	h.app.stdoutTTY = true
 	if err := h.run("issue", "close", "2", "-R", "ada/demo"); err != nil {
@@ -233,7 +233,7 @@ func TestIssueCloseSendsClosedState(t *testing.T) {
 
 func TestIssueWriteWithoutScopeGetsScopeMessage(t *testing.T) {
 	h := newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){
-		"PATCH /api/repos/ada/demo/issues/2": func(w http.ResponseWriter, r *http.Request) {
+		"PATCH /api/v1/repos/ada/demo/issues/2": func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("WWW-Authenticate", `Bearer error="insufficient_scope", scope="issues:write"`)
 			w.WriteHeader(http.StatusForbidden)
 		},
@@ -246,8 +246,8 @@ func TestIssueWriteWithoutScopeGetsScopeMessage(t *testing.T) {
 
 func TestBranchAndTagListRenderTables(t *testing.T) {
 	h := newRepoHarness(t, routes{
-		"GET /api/repos/ada/demo/branches": reply(200, `[{"name":"main","sha":"0123456789abcdef","default":true,"protected":true},{"name":"topic","sha":"fedcba9876543210","default":false,"protected":false}]`),
-		"GET /api/repos/ada/demo/tags":     reply(200, `[{"name":"v1","sha":"0123456789abcdef"}]`),
+		"GET /api/v1/repos/ada/demo/branches": reply(200, `[{"name":"main","sha":"0123456789abcdef","default":true,"protected":true},{"name":"topic","sha":"fedcba9876543210","default":false,"protected":false}]`),
+		"GET /api/v1/repos/ada/demo/tags":     reply(200, `[{"name":"v1","sha":"0123456789abcdef"}]`),
 	})
 	h.app.stdoutTTY = true
 	if err := h.run("branch", "list", "-R", "ada/demo"); err != nil {

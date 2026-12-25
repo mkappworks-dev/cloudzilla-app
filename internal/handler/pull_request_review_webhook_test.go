@@ -22,7 +22,7 @@ func TestPullRequestReviewWebhook_OffByDefaultAndSavedFromTheSettingsForm(t *tes
 	if strings.Contains(wh.Events, "pull_request_review") {
 		t.Fatalf("a new hook subscribes to %q, want pull_request_review off", wh.Events)
 	}
-	path := fmt.Sprintf("/api/repos%s/hooks/%d", e.r.path, wh.ID)
+	path := fmt.Sprintf("/api/v1/repos%s/hooks/%d", e.r.path, wh.ID)
 
 	form := url.Values{"push": {"1"}, "pull_request_review": {"1"}}
 	req := httptest.NewRequest(http.MethodPatch, path, strings.NewReader(form.Encode()))
@@ -47,7 +47,7 @@ func TestPullRequestReviewWebhook_PatchAcceptsTheEventAndRejectsATypo(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	path := fmt.Sprintf("/api/repos%s/hooks/%d", e.r.path, wh.ID)
+	path := fmt.Sprintf("/api/v1/repos%s/hooks/%d", e.r.path, wh.ID)
 
 	wantCode(t, e.call(t, http.MethodPatch, path, e.r.owner.token, map[string]string{"events": "pull_request,pull_request_review"}), http.StatusNoContent)
 	wantCode(t, e.call(t, http.MethodPatch, path, e.r.owner.token, map[string]string{"events": "pull_request_reviews"}), http.StatusBadRequest)

@@ -882,7 +882,7 @@ func orgRowMenu(e view.OrgListEntry, viewerUsername string) templ.Component {
 					})
 					templ_7745c5c3_Err = components.DropdownMenuItem(templ.Attributes{
 						"class":                "text-[13px] text-destructive hover:bg-destructive/10 hover:text-destructive focus:bg-destructive/10 focus:text-destructive",
-						"hx-delete":            "/api/orgs/" + e.Org.Name + "/members/" + viewerUsername,
+						"hx-delete":            "/api/v1/orgs/" + e.Org.Name + "/members/" + viewerUsername,
 						"hx-swap":              "none",
 						"hx-confirm":           "You will lose access to all repositories in " + e.Org.Name + ".",
 						"data-confirm-title":   "Leave " + e.Org.Name + "?",

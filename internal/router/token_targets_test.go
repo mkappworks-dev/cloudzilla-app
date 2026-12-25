@@ -61,10 +61,10 @@ func TestTargetLimitedToken_CreatesOnlyInItsOrgs(t *testing.T) {
 	const json, form = "application/json", "application/x-www-form-urlencoded"
 
 	for _, c := range []struct{ name, path, contentType, body string }{
-		{"create in own account", "/api/repos", json, `{"name":"new"}`},
-		{"create in own account, trailing slash", "/api/repos/", json, `{"name":"new"}`},
-		{"create from a template", "/api/repos/from-template", form, fmt.Sprintf("template_repo_id=%d&name=copied", src.ID)},
-		{"create in an org named only by a repository", "/api/orgs/" + partly.Name + "/repos", json, `{"name":"new"}`},
+		{"create in own account", "/api/v1/repos", json, `{"name":"new"}`},
+		{"create in own account, trailing slash", "/api/v1/repos/", json, `{"name":"new"}`},
+		{"create from a template", "/api/v1/repos/from-template", form, fmt.Sprintf("template_repo_id=%d&name=copied", src.ID)},
+		{"create in an org named only by a repository", "/api/v1/orgs/" + partly.Name + "/repos", json, `{"name":"new"}`},
 	} {
 		if rr := send(http.MethodPost, c.path, c.contentType, c.body); rr.Code != http.StatusForbidden || !strings.Contains(rr.Body.String(), targetRefusal) {
 			t.Errorf("%s: got %d %s, want 403", c.name, rr.Code, rr.Body)
@@ -77,17 +77,17 @@ func TestTargetLimitedToken_CreatesOnlyInItsOrgs(t *testing.T) {
 		t.Errorf("the partly targeted org has %d repos, want 1", n)
 	}
 
-	if rr := send(http.MethodPost, "/api/orgs/"+named.Name+"/repos", json, `{"name":"new"}`); rr.Code != http.StatusCreated {
+	if rr := send(http.MethodPost, "/api/v1/orgs/"+named.Name+"/repos", json, `{"name":"new"}`); rr.Code != http.StatusCreated {
 		t.Errorf("create in a targeted org: got %d %s, want 201", rr.Code, rr.Body)
 	}
-	if rr := send(http.MethodGet, "/api/repos", json, ""); rr.Code != http.StatusOK {
+	if rr := send(http.MethodGet, "/api/v1/repos", json, ""); rr.Code != http.StatusOK {
 		t.Errorf("list repositories: got %d %s, want 200", rr.Code, rr.Body)
 	}
 }
 
 func TestSessionWithoutTargets_StillCreatesInOwnAccount(t *testing.T) {
 	e := newForkEnv(t, config.SMTPConfig{})
-	rr := serve(e.h, jsonPost("/api/repos", makeJWT(t, e.userID, e.user), `{"name":"new"}`))
+	rr := serve(e.h, jsonPost("/api/v1/repos", makeJWT(t, e.userID, e.user), `{"name":"new"}`))
 	if rr.Code != http.StatusCreated {
 		t.Errorf("got %d %s, want 201", rr.Code, rr.Body)
 	}
@@ -106,7 +106,7 @@ func TestTargetLimitedToken_TransfersOnlyIntoItsOrgs(t *testing.T) {
 	}
 	send := e.targetedToken(t, e.user+"/mine", unnamed.Name+"/site", named.Name)
 	transfer := func(repo, newOwner string) *httptest.ResponseRecorder {
-		return send(http.MethodPost, "/api/repos/"+repo+"/transfer", "application/x-www-form-urlencoded", url.Values{"new_owner": {newOwner}}.Encode())
+		return send(http.MethodPost, "/api/v1/repos/"+repo+"/transfer", "application/x-www-form-urlencoded", url.Values{"new_owner": {newOwner}}.Encode())
 	}
 	mine := e.user + "/mine"
 
@@ -150,7 +150,7 @@ func TestTargetLimitedToken_AUserWhoTookATargetedOrgsNameIsNotCovered(t *testing
 	testutil.Exec(t, e.db, `UPDATE users SET username = $1 WHERE id = $2`, gone.Name, e.ownerID)
 	testutil.Exec(t, e.db, `UPDATE repositories SET owner_name = $1 WHERE owner_id = $2`, gone.Name, e.ownerID)
 
-	rr := send(http.MethodPost, "/api/repos/"+e.user+"/mine/transfer", "application/x-www-form-urlencoded", url.Values{"new_owner": {gone.Name}}.Encode())
+	rr := send(http.MethodPost, "/api/v1/repos/"+e.user+"/mine/transfer", "application/x-www-form-urlencoded", url.Values{"new_owner": {gone.Name}}.Encode())
 
 	if rr.Code != http.StatusForbidden || !strings.Contains(rr.Body.String(), targetRefusal) {
 		t.Errorf("got %d %s, want 403", rr.Code, rr.Body)
@@ -175,8 +175,8 @@ func TestTargetLimitedToken_AStaleOrgTargetCoversNothing(t *testing.T) {
 	testutil.Exec(t, e.db, `UPDATE repositories SET owner_name = $1 WHERE owner_id = $2`, gone.Name, e.ownerID)
 
 	for _, path := range []string{
-		"/api/repos/" + gone.Name + "/src",
-		"/api/repos/" + e.user + "/mine",
+		"/api/v1/repos/" + gone.Name + "/src",
+		"/api/v1/repos/" + e.user + "/mine",
 		"/" + gone.Name + "/src.git/info/refs?service=git-upload-pack",
 	} {
 		if rr := send(http.MethodGet, path, "application/json", ""); rr.Code != http.StatusForbidden {
@@ -219,8 +219,8 @@ func TestTargetLimitedToken_AReusedNameIsNotCovered(t *testing.T) {
 	}
 	create("mine")
 
-	get("/api/repos/"+e.user+"/mine", http.StatusForbidden)
-	get("/api/orgs/"+gone.Name, http.StatusForbidden)
+	get("/api/v1/repos/"+e.user+"/mine", http.StatusForbidden)
+	get("/api/v1/orgs/"+gone.Name, http.StatusForbidden)
 	get("/"+e.user+"/mine.git/info/refs?service=git-upload-pack", http.StatusForbidden)
-	get("/api/repos/"+e.user+"/kept", http.StatusOK)
+	get("/api/v1/repos/"+e.user+"/kept", http.StatusOK)
 }

@@ -32,7 +32,7 @@ func TestAPILogin_TOTPUserGetsNoSession(t *testing.T) {
 		t.Fatalf("TOTP.Enable: %v", err)
 	}
 
-	rr := postJSON(h, "/api/auth/login", map[string]string{"email": email, "password": password})
+	rr := postJSON(h, "/api/v1/auth/login", map[string]string{"email": email, "password": password})
 	var body map[string]any
 	if err := json.NewDecoder(rr.Body).Decode(&body); err != nil {
 		t.Fatalf("decode response: %v", err)

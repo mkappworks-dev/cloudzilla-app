@@ -34,8 +34,8 @@ func TestOAuthAppHTMX_SecretOnlyInCreateResponse(t *testing.T) {
 	oauthSvc := service.NewOAuthAppService(store.NewOAuthAppStore(db), store.NewOAuthAuthorizationStore(db), store.NewUserStore(db))
 	h := handler.New(&service.Services{OAuthApp: oauthSvc}, cfg)
 	r := chi.NewRouter()
-	r.Post("/api/oauth/apps", h.CreateOAuthApp)
-	r.Delete("/api/oauth/apps/{id}", h.DeleteOAuthApp)
+	r.Post("/api/v1/oauth/apps", h.CreateOAuthApp)
+	r.Delete("/api/v1/oauth/apps/{id}", h.DeleteOAuthApp)
 	unauthorized := func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "unauthorized", http.StatusUnauthorized) }
 	router := middleware.Auth(testJWTSecret, testCookieName, nil, nil, unauthorized)(r)
 
@@ -53,7 +53,7 @@ func TestOAuthAppHTMX_SecretOnlyInCreateResponse(t *testing.T) {
 		return rr
 	}
 
-	createRR := htmx(http.MethodPost, "/api/oauth/apps", url.Values{
+	createRR := htmx(http.MethodPost, "/api/v1/oauth/apps", url.Values{
 		"name":         {"CI bot " + suffix},
 		"redirect_uri": {"https://example.test/callback"},
 	})
@@ -83,7 +83,7 @@ func TestOAuthAppHTMX_SecretOnlyInCreateResponse(t *testing.T) {
 		t.Errorf("create response Cache-Control = %q, want no-store", got)
 	}
 
-	deleted := htmx(http.MethodDelete, "/api/oauth/apps/"+strconv.FormatInt(app.ID, 10), nil).Body.String()
+	deleted := htmx(http.MethodDelete, "/api/v1/oauth/apps/"+strconv.FormatInt(app.ID, 10), nil).Body.String()
 	if strings.Contains(deleted, "Copy the client secret now") {
 		t.Error("delete response re-renders a client secret")
 	}

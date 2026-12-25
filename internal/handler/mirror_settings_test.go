@@ -59,7 +59,7 @@ func TestMirrorAPI_ReadUpdateStop(t *testing.T) {
 	api := newMirrorAPIRouter(t, db, reposRoot)
 	r := seedRaceRepo(t, db, reposRoot)
 	makeMirror(t, db, r.id)
-	path := "/api/repos" + r.path + "/mirror"
+	path := "/api/v1/repos" + r.path + "/mirror"
 
 	rr := requestAPI(api, http.MethodGet, path, r.owner.token)
 	if rr.Code != http.StatusOK {
@@ -116,7 +116,7 @@ func TestMirrorAPI_ReadUpdateStop(t *testing.T) {
 	if left != 0 {
 		t.Error("the mirror row survived Stop mirroring")
 	}
-	if rr := postForm(t, api, r.owner.token, "/api/repos"+r.path+"/branches", url.Values{"name": {"mine"}}); rr.Code != http.StatusCreated {
+	if rr := postForm(t, api, r.owner.token, "/api/v1/repos"+r.path+"/branches", url.Values{"name": {"mine"}}); rr.Code != http.StatusCreated {
 		t.Errorf("branch after Stop mirroring: want 201, got %d %s", rr.Code, rr.Body.String())
 	}
 	if rr := requestAPI(api, http.MethodGet, path, r.owner.token); rr.Code != http.StatusNotFound {
@@ -148,7 +148,7 @@ func TestMirrorAPI_NeedsManage(t *testing.T) {
 	makeMirror(t, db, repo.id)
 	writer := seedSignedInUser(t, db)
 	testutil.Exec(t, db, `INSERT INTO permissions (user_id, repo_id, role) VALUES ($1, $2, 'writer')`, writer.id, repo.id)
-	path := "/api/repos" + repo.path + "/mirror"
+	path := "/api/v1/repos" + repo.path + "/mirror"
 
 	for _, method := range []string{http.MethodGet, http.MethodPatch, http.MethodDelete} {
 		if rr := requestAPI(api, method, path, writer.token); rr.Code != http.StatusForbidden {
@@ -166,7 +166,7 @@ func TestMirrorSettings_Section(t *testing.T) {
 	repo := seedOwnedRepo(t, db, false)
 	plain := seedOwnedRepo(t, db, false)
 	makeMirror(t, db, repo.id)
-	rr := requestAPIBody(api, http.MethodPatch, "/api/repos"+repo.path+"/mirror", repo.owner.token, `{"auth_username":"bot","auth_token":"ghp_s3cret"}`)
+	rr := requestAPIBody(api, http.MethodPatch, "/api/v1/repos"+repo.path+"/mirror", repo.owner.token, `{"auth_username":"bot","auth_token":"ghp_s3cret"}`)
 	if rr.Code != http.StatusOK {
 		t.Fatalf("seed token: %d %s", rr.Code, rr.Body.String())
 	}
@@ -193,7 +193,7 @@ func TestMirrorSettings_FormSave(t *testing.T) {
 	repo := seedOwnedRepo(t, db, false)
 	makeMirror(t, db, repo.id)
 	send := func(form url.Values) *httptest.ResponseRecorder {
-		req := httptest.NewRequest(http.MethodPatch, "/api/repos"+repo.path+"/mirror", strings.NewReader(form.Encode()))
+		req := httptest.NewRequest(http.MethodPatch, "/api/v1/repos"+repo.path+"/mirror", strings.NewReader(form.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.Header.Set("Authorization", "Bearer "+repo.owner.token)
 		req.Header.Set("HX-Request", "true")
@@ -225,7 +225,7 @@ func TestMirrorAPI_StopRefusedWhileASyncRuns(t *testing.T) {
 	makeMirror(t, db, repo.id)
 	testutil.Exec(t, db, `UPDATE repo_mirrors SET lease_until = NOW() + interval '10 minutes' WHERE repo_id = $1`, repo.id)
 
-	rr := requestAPI(api, http.MethodDelete, "/api/repos"+repo.path+"/mirror", repo.owner.token)
+	rr := requestAPI(api, http.MethodDelete, "/api/v1/repos"+repo.path+"/mirror", repo.owner.token)
 	if rr.Code != http.StatusConflict || !strings.Contains(rr.Body.String(), "sync is running") {
 		t.Errorf("want 409, got %d %s", rr.Code, rr.Body.String())
 	}

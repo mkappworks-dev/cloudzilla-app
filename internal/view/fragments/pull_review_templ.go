@@ -307,7 +307,7 @@ func pullReviewDialog(data PullChromeData) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if data.hasReviewDialog() {
-			reviewsURL := "/api/repos/" + data.OwnerName + "/" + data.Repo.Name + "/pulls/" + strconv.Itoa(data.Pull.Number) + "/reviews"
+			reviewsURL := "/api/v1/repos/" + data.OwnerName + "/" + data.Repo.Name + "/pulls/" + strconv.Itoa(data.Pull.Number) + "/reviews"
 			templ_7745c5c3_Err = components.ReviewDialog(components.ReviewDialogData{
 				ReviewsURL:   reviewsURL,
 				DiscardURL:   reviewsURL + "/pending",

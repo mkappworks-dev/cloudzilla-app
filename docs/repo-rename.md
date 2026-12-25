@@ -14,7 +14,7 @@ enabled; a `repo:admin` token skips it, a plain token can't rename).
 | Surface  | Request                                                                                                                               |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Settings | **Rename** on the Repository name card, whose confirmation dialog shows the old and new paths; `POST /{owner}/{repo}/settings/rename` |
-| API      | `PATCH /api/repos/{owner}/{repo}` with `name` (see the [API reference](./api-reference.md))                                           |
+| API      | `PATCH /api/v1/repos/{owner}/{repo}` with `name` (see the [API reference](./api-reference.md))                                        |
 
 `name` on the API can't be combined with `description`, `website` or `license`: that is `422`, because a rename moves
 directories and the other fields don't. After a settings rename the browser lands on the new settings URL. Each rename
@@ -63,7 +63,7 @@ what a missing repo gets, so an alias never confirms a private repo.
 | ---------------------------------------------------- | ---------------------------------------- | ---------------------- |
 | `GET`/`HEAD` page, raw, archive                      | `301`, sub-path and query kept           | the missing-repo reply |
 | HTMX `GET`                                           | `204` with `HX-Redirect`                 | the missing-repo reply |
-| Any other method, form or `/api/repos/...`           | `308`                                    | the missing-repo reply |
+| Any other method, form or `/api/v1/repos/...`        | `308`                                    | the missing-repo reply |
 | Git HTTP `info/refs` (either service)                | `301` to the new `info/refs`             | `401`/`404` as today   |
 | Git HTTP `POST` to `git-upload-pack`/`-receive-pack` | `308`                                    | `401`/`404` as today   |
 | SSH `git-upload-pack`/`git-receive-pack`             | served from the real repo, stderr notice | `repository not found` |

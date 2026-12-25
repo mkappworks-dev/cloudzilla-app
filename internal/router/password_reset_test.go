@@ -88,7 +88,7 @@ func TestPasswordReset_FlowThroughRouter(t *testing.T) {
 		t.Fatalf("create token: %v", err)
 	}
 	readRepo := func() int {
-		req := httptest.NewRequest(http.MethodGet, "/api/repos/"+username+"/testrepo_"+suffix, nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/repos/"+username+"/testrepo_"+suffix, nil)
 		req.Header.Set("Authorization", "Bearer "+pat)
 		return serve(h, req).Code
 	}

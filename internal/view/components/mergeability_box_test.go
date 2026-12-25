@@ -10,7 +10,7 @@ import (
 func TestMergeabilityBox_ConflictsHidesButtons(t *testing.T) {
 	d := MergeabilityBoxData{
 		CanWrite:         true,
-		PatchURL:         "/api/repos/owner/repo/pulls/1",
+		PatchURL:         "/api/v1/repos/owner/repo/pulls/1",
 		HasConflicts:     true,
 		Mergeable:        false,
 		CanFastForward:   true,
@@ -39,7 +39,7 @@ func TestMergeabilityBox_ConflictsHidesButtons(t *testing.T) {
 func TestMergeabilityBox_RendersMergeStrategies(t *testing.T) {
 	d := MergeabilityBoxData{
 		CanWrite:         true,
-		PatchURL:         "/api/repos/owner/repo/pulls/1",
+		PatchURL:         "/api/v1/repos/owner/repo/pulls/1",
 		Mergeable:        true,
 		HasConflicts:     false,
 		CanFastForward:   true,
@@ -51,7 +51,7 @@ func TestMergeabilityBox_RendersMergeStrategies(t *testing.T) {
 		t.Fatalf("render: %v", err)
 	}
 	out := buf.String()
-	if patchCount := strings.Count(out, `hx-patch="/api/repos/owner/repo/pulls/1"`); patchCount != 1 {
+	if patchCount := strings.Count(out, `hx-patch="/api/v1/repos/owner/repo/pulls/1"`); patchCount != 1 {
 		t.Errorf("expected 1 hx-patch attr to PatchURL (the dialog's Confirm), got %d. out: %s", patchCount, out)
 	}
 	if !strings.Contains(out, `x-on:click="begin()"`) || !strings.Contains(out, "Confirm merge") {
@@ -82,7 +82,7 @@ func TestMergeabilityBox_RendersMergeStrategies(t *testing.T) {
 func TestMergeabilityBox_SingleStrategyPlainButton(t *testing.T) {
 	d := MergeabilityBoxData{
 		CanWrite:  true,
-		PatchURL:  "/api/repos/owner/repo/pulls/1",
+		PatchURL:  "/api/v1/repos/owner/repo/pulls/1",
 		Mergeable: true,
 		CanSquash: true,
 	}
@@ -106,7 +106,7 @@ func TestMergeabilityBox_SingleStrategyPlainButton(t *testing.T) {
 }
 
 func TestMergeabilityBox_WriterCloseAsksFirst(t *testing.T) {
-	d := MergeabilityBoxData{CanWrite: true, PatchURL: "/api/repos/owner/repo/pulls/1", Mergeable: true, CanSquash: true}
+	d := MergeabilityBoxData{CanWrite: true, PatchURL: "/api/v1/repos/owner/repo/pulls/1", Mergeable: true, CanSquash: true}
 	var buf bytes.Buffer
 	if err := MergeabilityBox(d).Render(context.Background(), &buf); err != nil {
 		t.Fatalf("render: %v", err)
@@ -122,7 +122,7 @@ func TestMergeabilityBox_WriterCloseAsksFirst(t *testing.T) {
 
 func TestMergeabilityBox_ReaderSeesNoActions(t *testing.T) {
 	d := MergeabilityBoxData{
-		PatchURL:         "/api/repos/owner/repo/pulls/1",
+		PatchURL:         "/api/v1/repos/owner/repo/pulls/1",
 		Mergeable:        true,
 		CanFastForward:   true,
 		CanThreeWayMerge: true,
@@ -148,7 +148,7 @@ func TestMergeabilityBox_ReaderSeesNoActions(t *testing.T) {
 
 func TestMergeabilityBox_OmitsZeroRequiredCounts(t *testing.T) {
 	d := MergeabilityBoxData{
-		PatchURL:        "/api/repos/owner/repo/pulls/1",
+		PatchURL:        "/api/v1/repos/owner/repo/pulls/1",
 		Mergeable:       true,
 		RequiredChecks:  0,
 		RequiredReviews: 0,
@@ -193,7 +193,7 @@ func renderBox(t *testing.T, d MergeabilityBoxData) string {
 
 func writerBox() MergeabilityBoxData {
 	return MergeabilityBoxData{
-		CanWrite: true, PatchURL: "/api/repos/o/r/pulls/1", ChecksURL: "/o/r/pulls/1/checks",
+		CanWrite: true, PatchURL: "/api/v1/repos/o/r/pulls/1", ChecksURL: "/o/r/pulls/1/checks",
 		Mergeable: true, Ahead: 2, CanFastForward: true, CanThreeWayMerge: true, CanSquash: true,
 	}
 }

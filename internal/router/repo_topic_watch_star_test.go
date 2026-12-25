@@ -24,7 +24,7 @@ func TestTopics_SetRefusals(t *testing.T) {
 	wantStatus(t, e.do(t, metaReq{method: "PUT", target: target, json: `{"topics":["go"]}`}), http.StatusUnauthorized)
 	wantStatus(t, e.do(t, metaReq{method: "PUT", target: target, token: e.outsider.token, json: `{"topics":["go"]}`}), http.StatusForbidden)
 	wantStatus(t, e.do(t, metaReq{method: "PUT", target: target, token: e.writer.token, json: `{"topics":["go"]}`}), http.StatusForbidden)
-	wantStatus(t, e.do(t, metaReq{method: "PUT", target: "/api/repos/" + e.owner.name + "/nope/topics", token: e.owner.token, json: `{"topics":["go"]}`}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "PUT", target: "/api/v1/repos/" + e.owner.name + "/nope/topics", token: e.owner.token, json: `{"topics":["go"]}`}), http.StatusNotFound)
 	wantStatus(t, e.do(t, metaReq{method: "PUT", target: target, token: e.owner.token, json: `{`}), http.StatusBadRequest)
 	wantStatus(t, e.do(t, metaReq{method: "PUT", target: target, token: e.owner.token, json: `{"topics":["Bad Name"]}`}), http.StatusBadRequest)
 	tooMany := make([]string, 21)
@@ -77,7 +77,7 @@ func TestTopics_SetListAndClear(t *testing.T) {
 		t.Errorf("cleared body = %q, want an empty array", got)
 	}
 
-	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/repos/" + e.owner.name + "/nope/topics"}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/v1/repos/" + e.owner.name + "/nope/topics"}), http.StatusNotFound)
 }
 
 func TestTopicPage(t *testing.T) {
@@ -106,8 +106,8 @@ func TestWatch_LevelsAndRefusals(t *testing.T) {
 
 	wantStatus(t, e.do(t, metaReq{method: "PUT", target: target}), http.StatusUnauthorized)
 	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: target}), http.StatusUnauthorized)
-	wantStatus(t, e.do(t, metaReq{method: "PUT", target: "/api/repos/" + e.owner.name + "/nope/watch", token: e.outsider.token}), http.StatusNotFound)
-	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: "/api/repos/" + e.owner.name + "/nope/watch", token: e.outsider.token}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "PUT", target: "/api/v1/repos/" + e.owner.name + "/nope/watch", token: e.outsider.token}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: "/api/v1/repos/" + e.owner.name + "/nope/watch", token: e.outsider.token}), http.StatusNotFound)
 	wantStatus(t, e.do(t, metaReq{method: "PUT", target: target, token: e.outsider.token, form: url.Values{"level": {"shouting"}}}), http.StatusBadRequest)
 	if level(e.outsider.id) != "" {
 		t.Fatal("refused requests created a watch")
@@ -135,7 +135,7 @@ func TestWatch_LevelsAndRefusals(t *testing.T) {
 		t.Error("unwatch left the watch behind")
 	}
 	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: target, token: e.outsider.token, htmx: true}), http.StatusOK)
-	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/repos/" + e.owner.name + "/nope/watch"}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/v1/repos/" + e.owner.name + "/nope/watch"}), http.StatusNotFound)
 }
 
 func TestStar_StarUnstarAndStargazers(t *testing.T) {
@@ -147,8 +147,8 @@ func TestStar_StarUnstarAndStargazers(t *testing.T) {
 
 	wantStatus(t, e.do(t, metaReq{method: "POST", target: target}), http.StatusUnauthorized)
 	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: target}), http.StatusUnauthorized)
-	wantStatus(t, e.do(t, metaReq{method: "POST", target: "/api/repos/" + e.owner.name + "/nope/star", token: e.outsider.token}), http.StatusNotFound)
-	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: "/api/repos/" + e.owner.name + "/nope/star", token: e.outsider.token}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "POST", target: "/api/v1/repos/" + e.owner.name + "/nope/star", token: e.outsider.token}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: "/api/v1/repos/" + e.owner.name + "/nope/star", token: e.outsider.token}), http.StatusNotFound)
 	if starred() != 0 {
 		t.Fatal("refused requests starred the repo")
 	}
@@ -179,7 +179,7 @@ func TestStar_StarUnstarAndStargazers(t *testing.T) {
 	wantStatus(t, rr, http.StatusOK)
 	bodyHas(t, rr, e.outsider.name)
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/" + e.owner.name + "/nope/stargazers"}), http.StatusNotFound)
-	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/repos/" + e.owner.name + "/nope/stargazers"}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/v1/repos/" + e.owner.name + "/nope/stargazers"}), http.StatusNotFound)
 
 	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: target, token: e.outsider.token, htmx: true}), http.StatusOK)
 	if starred() != 0 {

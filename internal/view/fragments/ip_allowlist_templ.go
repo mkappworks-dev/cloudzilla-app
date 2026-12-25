@@ -18,7 +18,7 @@ import (
 )
 
 func ipAllowlistRuleURL(id int64, action string) string {
-	return "/api/admin/ip-allowlist/" + strconv.FormatInt(id, 10) + "/" + action
+	return "/api/v1/admin/ip-allowlist/" + strconv.FormatInt(id, 10) + "/" + action
 }
 
 func ipAllowlistAction(id int64, action, label, confirm, toast string, variant components.ButtonVariant) templ.Component {
@@ -234,7 +234,7 @@ func IPAllowlist(data view.IPAllowlistFragData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</dd><dd class=\"text-xs text-muted-foreground\">Behind a reverse proxy, this is the client only when the proxy is listed in <span class=\"font-mono\">server.trusted_proxies</span>. A change that would block this address is refused.</dd></dl><form method=\"POST\" action=\"/api/admin/ip-allowlist\" hx-post=\"/api/admin/ip-allowlist\" hx-target=\"#ip-allowlist\" hx-swap=\"outerHTML\" data-confirm-identity=\"Add rule\" data-toast=\"Rule added\" class=\"flex flex-wrap items-end gap-3\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</dd><dd class=\"text-xs text-muted-foreground\">Behind a reverse proxy, this is the client only when the proxy is listed in <span class=\"font-mono\">server.trusted_proxies</span>. A change that would block this address is refused.</dd></dl><form method=\"POST\" action=\"/api/v1/admin/ip-allowlist\" hx-post=\"/api/v1/admin/ip-allowlist\" hx-target=\"#ip-allowlist\" hx-swap=\"outerHTML\" data-confirm-identity=\"Add rule\" data-toast=\"Rule added\" class=\"flex flex-wrap items-end gap-3\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

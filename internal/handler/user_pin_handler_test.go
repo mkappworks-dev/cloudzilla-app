@@ -38,7 +38,7 @@ func TestPinRepo_UnreadableOrMissingRepoIs404(t *testing.T) {
 	}
 	svc := service.New(store.New(db), cfg)
 	r := chi.NewRouter()
-	r.Post("/api/users/{id}/pinned-repos/{repoID}", handler.New(svc, cfg).PinRepo)
+	r.Post("/api/v1/users/{id}/pinned-repos/{repoID}", handler.New(svc, cfg).PinRepo)
 	unauthorized := func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "unauthorized", http.StatusUnauthorized) }
 	router := middleware.Auth(testJWTSecret, testCookieName, nil, nil, unauthorized)(r)
 	token := makeIssueJWT(t, userID, "testuser_"+suffix)
@@ -52,7 +52,7 @@ func TestPinRepo_UnreadableOrMissingRepoIs404(t *testing.T) {
 		{"nonexistent repo", math.MaxInt64, http.StatusNotFound},
 		{"another user's public repo", publicID, http.StatusOK},
 	} {
-		path := "/api/users/" + strconv.FormatInt(userID, 10) + "/pinned-repos/" + strconv.FormatInt(tc.repoID, 10)
+		path := "/api/v1/users/" + strconv.FormatInt(userID, 10) + "/pinned-repos/" + strconv.FormatInt(tc.repoID, 10)
 		req := httptest.NewRequest(http.MethodPost, path, nil)
 		req.Header.Set("Authorization", "Bearer "+token)
 		rr := httptest.NewRecorder()

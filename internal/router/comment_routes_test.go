@@ -63,7 +63,7 @@ func TestComments_ListAndFragment(t *testing.T) {
 
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/issues/x/comments")}), http.StatusBadRequest)
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/issues/99/comments")}), http.StatusNotFound)
-	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/repos/" + e.owner.name + "/nope/issues/1/comments"}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/v1/repos/" + e.owner.name + "/nope/issues/1/comments"}), http.StatusNotFound)
 
 	frag := "/fragments/" + e.owner.name + "/" + e.repoName + "/issues/"
 	rr = e.do(t, metaReq{method: "GET", target: frag + "1/comments"})
@@ -122,7 +122,7 @@ func TestComments_CreateOnIssue(t *testing.T) {
 		{"blank body", metaReq{method: "POST", target: target, token: e.owner.token, json: `{"body":"  \n "}`}, http.StatusBadRequest},
 		{"blank form body", metaReq{method: "POST", target: target, token: e.owner.token, htmx: true, form: url.Values{"body": {""}}}, http.StatusBadRequest},
 		{"missing issue", metaReq{method: "POST", target: e.path("/issues/99/comments"), token: e.owner.token, json: `{"body":"x"}`}, http.StatusNotFound},
-		{"unknown repo", metaReq{method: "POST", target: "/api/repos/" + e.owner.name + "/nope/issues/1/comments", token: e.owner.token, json: `{"body":"x"}`}, http.StatusNotFound},
+		{"unknown repo", metaReq{method: "POST", target: "/api/v1/repos/" + e.owner.name + "/nope/issues/1/comments", token: e.owner.token, json: `{"body":"x"}`}, http.StatusNotFound},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) { wantStatus(t, e.do(t, c.req), c.want) })
@@ -173,7 +173,7 @@ func TestComments_CreateOnPull(t *testing.T) {
 		{"bad json", metaReq{method: "POST", target: target, token: e.owner.token, json: `{`}, http.StatusBadRequest},
 		{"blank", metaReq{method: "POST", target: target, token: e.owner.token, json: `{"body":" "}`}, http.StatusBadRequest},
 		{"missing pull", metaReq{method: "POST", target: e.path("/pulls/99/comments"), token: e.owner.token, json: `{"body":"x"}`}, http.StatusNotFound},
-		{"unknown repo", metaReq{method: "POST", target: "/api/repos/" + e.owner.name + "/nope/pulls/1/comments", token: e.owner.token, json: `{"body":"x"}`}, http.StatusNotFound},
+		{"unknown repo", metaReq{method: "POST", target: "/api/v1/repos/" + e.owner.name + "/nope/pulls/1/comments", token: e.owner.token, json: `{"body":"x"}`}, http.StatusNotFound},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) { wantStatus(t, e.do(t, c.req), c.want) })
@@ -206,7 +206,7 @@ func TestComments_Update(t *testing.T) {
 		{"unknown comment", metaReq{method: "PATCH", target: e.path("/issues/%d/comments/999999999", n), token: e.writer.token, json: `{"body":"x"}`}, http.StatusNotFound},
 		{"comment of another issue", metaReq{method: "PATCH", target: e.path("/issues/%d/comments/%d", otherN, mine), token: e.writer.token, json: `{"body":"x"}`}, http.StatusNotFound},
 		{"issue comment through the pull route", metaReq{method: "PATCH", target: e.path("/pulls/%d/comments/%d", pullN, mine), token: e.writer.token, json: `{"body":"x"}`}, http.StatusNotFound},
-		{"unknown repo", metaReq{method: "PATCH", target: "/api/repos/" + e.owner.name + "/nope/issues/1/comments/1", token: e.writer.token, json: `{"body":"x"}`}, http.StatusNotFound},
+		{"unknown repo", metaReq{method: "PATCH", target: "/api/v1/repos/" + e.owner.name + "/nope/issues/1/comments/1", token: e.writer.token, json: `{"body":"x"}`}, http.StatusNotFound},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) { wantStatus(t, e.do(t, c.req), c.want) })
@@ -248,7 +248,7 @@ func TestComments_Delete(t *testing.T) {
 		{"unknown comment", metaReq{method: "DELETE", target: e.path("/issues/%d/comments/999999999", n), token: e.owner.token}, http.StatusNotFound},
 		{"wrong issue", metaReq{method: "DELETE", target: e.path("/issues/%d/comments/%d", otherN, byOwner), token: e.owner.token}, http.StatusNotFound},
 		{"issue comment via pull route", metaReq{method: "DELETE", target: e.path("/pulls/%d/comments/%d", pullN, byOwner), token: e.owner.token}, http.StatusNotFound},
-		{"unknown repo", metaReq{method: "DELETE", target: "/api/repos/" + e.owner.name + "/nope/issues/1/comments/1", token: e.owner.token}, http.StatusNotFound},
+		{"unknown repo", metaReq{method: "DELETE", target: "/api/v1/repos/" + e.owner.name + "/nope/issues/1/comments/1", token: e.owner.token}, http.StatusNotFound},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) { wantStatus(t, e.do(t, c.req), c.want) })

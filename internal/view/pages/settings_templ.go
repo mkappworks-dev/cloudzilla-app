@@ -791,7 +791,7 @@ func settingsSecuritySection(data view.SettingsData) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if data.TOTPEnabled {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, "<form hx-post=\"/api/user/totp/disable\" hx-swap=\"none\" hx-on::after:request=\"if(event.target===this&&!ctx.hx.retarget)this.querySelector('#totp-disable-form-error').textContent=''\" data-toast=\"Two-factor authentication disabled\" data-confirm-identity=\"Disable 2FA\" class=\"mt-4 flex flex-wrap items-end gap-3\"><div id=\"totp-disable-form-error\" class=\"basis-full empty:hidden\"></div><button type=\"submit\" class=\"h-9 px-4 text-sm rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive\">Disable 2FA</button></form>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 59, "<form hx-post=\"/api/v1/user/totp/disable\" hx-swap=\"none\" hx-on::after:request=\"if(event.target===this&&!ctx.hx.retarget)this.querySelector('#totp-disable-form-error').textContent=''\" data-toast=\"Two-factor authentication disabled\" data-confirm-identity=\"Disable 2FA\" class=\"mt-4 flex flex-wrap items-end gap-3\"><div id=\"totp-disable-form-error\" class=\"basis-full empty:hidden\"></div><button type=\"submit\" class=\"h-9 px-4 text-sm rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive\">Disable 2FA</button></form>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -832,7 +832,7 @@ func settingsSecuritySection(data view.SettingsData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 64, "</code></div></div><form hx-post=\"/api/user/totp/enable\" hx-swap=\"none\" hx-on::after:request=\"if(event.target===this&&!ctx.hx.retarget)this.querySelector('#totp-enable-form-error').textContent=''\" data-toast=\"Two-factor authentication enabled\" data-confirm-identity=\"Enable 2FA\" class=\"flex flex-wrap items-end gap-3\"><input type=\"hidden\" name=\"secret\" value=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 64, "</code></div></div><form hx-post=\"/api/v1/user/totp/enable\" hx-swap=\"none\" hx-on::after:request=\"if(event.target===this&&!ctx.hx.retarget)this.querySelector('#totp-enable-form-error').textContent=''\" data-toast=\"Two-factor authentication enabled\" data-confirm-identity=\"Enable 2FA\" class=\"flex flex-wrap items-end gap-3\"><input type=\"hidden\" name=\"secret\" value=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1288,7 +1288,7 @@ func settingsAddSSHKeyDialog(data view.SettingsData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 97, "<form id=\"add-ssh-key-form\" hx-post=\"/api/user/keys\" hx-target=\"#ssh-keys-list\" hx-swap=\"outerHTML\" data-toast=\"SSH key added\" data-confirm-identity=\"Add key\" hx-on::after:request=\"if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close(); this.reset();this.querySelector('#ssh-key-form-error').textContent='';}\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 97, "<form id=\"add-ssh-key-form\" hx-post=\"/api/v1/user/keys\" hx-target=\"#ssh-keys-list\" hx-swap=\"outerHTML\" data-toast=\"SSH key added\" data-confirm-identity=\"Add key\" hx-on::after:request=\"if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close(); this.reset();this.querySelector('#ssh-key-form-error').textContent='';}\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1482,7 +1482,7 @@ func settingsAddSigningKeyDialog(data view.SettingsData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 105, "<form id=\"add-signing-key-form\" hx-post=\"/api/user/gpg_keys\" x-bind:hx-post=\"kind === 'gpg' ? '/api/user/gpg_keys' : '/api/user/ssh_signing_keys'\" hx-target=\"#signing-keys-list\" hx-swap=\"outerHTML\" data-toast=\"Signing key added\" data-confirm-identity=\"Add key\" hx-on::after:request=\"if(event.target===this&&!ctx.hx.retarget){this.querySelector('#signing-key-error').textContent=''; this.closest('dialog').close(); this.reset()}\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 105, "<form id=\"add-signing-key-form\" hx-post=\"/api/v1/user/gpg_keys\" x-bind:hx-post=\"kind === 'gpg' ? '/api/v1/user/gpg_keys' : '/api/v1/user/ssh_signing_keys'\" hx-target=\"#signing-keys-list\" hx-swap=\"outerHTML\" data-toast=\"Signing key added\" data-confirm-identity=\"Add key\" hx-on::after:request=\"if(event.target===this&&!ctx.hx.retarget){this.querySelector('#signing-key-error').textContent=''; this.closest('dialog').close(); this.reset()}\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1845,7 +1845,7 @@ func settingsGenerateTokenDialog(data view.SettingsData) templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 121, "<form hx-post=\"/api/user/tokens\" hx-swap=\"none\" hx-on::after:request=\"if(event.target===this&&!ctx.hx.retarget)this.querySelector('#generate-token-form-error').textContent=''\" data-toast=\"Token generated\" data-confirm-identity=\"Generate token\" x-data=\"{ picked: 0 }\" @change=\"picked = $el.querySelectorAll('input[name=scopes]:checked').length\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 121, "<form hx-post=\"/api/v1/user/tokens\" hx-swap=\"none\" hx-on::after:request=\"if(event.target===this&&!ctx.hx.retarget)this.querySelector('#generate-token-form-error').textContent=''\" data-toast=\"Token generated\" data-confirm-identity=\"Generate token\" x-data=\"{ picked: 0 }\" @change=\"picked = $el.querySelectorAll('input[name=scopes]:checked').length\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -2137,7 +2137,7 @@ func settingsRegisterOAuthAppDialog() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 139, "<form hx-post=\"/api/oauth/apps\" hx-target=\"#oauth-apps-list\" hx-swap=\"outerHTML\" data-toast=\"Application registered\" hx-on::after:request=\"if(ctx.response.status<400){this.closest('dialog').close(); this.reset();}\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 139, "<form hx-post=\"/api/v1/oauth/apps\" hx-target=\"#oauth-apps-list\" hx-swap=\"outerHTML\" data-toast=\"Application registered\" hx-on::after:request=\"if(ctx.response.status<400){this.closest('dialog').close(); this.reset();}\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -2440,7 +2440,7 @@ func settingsNewSavedReplyDialog() templ.Component {
 				}()
 			}
 			ctx = templ.InitializeContext(ctx)
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 156, "<form hx-post=\"/api/user/replies\" hx-target=\"#saved-replies-list\" hx-swap=\"outerHTML\" data-toast=\"Saved reply added\" hx-on::after:request=\"if(ctx.response.status<400){this.closest('dialog').close(); this.reset();}\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 156, "<form hx-post=\"/api/v1/user/replies\" hx-target=\"#saved-replies-list\" hx-swap=\"outerHTML\" data-toast=\"Saved reply added\" hx-on::after:request=\"if(ctx.response.status<400){this.closest('dialog').close(); this.reset();}\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

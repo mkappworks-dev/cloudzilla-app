@@ -93,7 +93,7 @@ func TestDiscussionReplyCreated_ThreadNestsRepliesUnderTheRoot(t *testing.T) {
 	for _, want := range []string{
 		`id="thread-1"`, `<details open`, "Hide 1 reply", "Show 1 reply",
 		`replied to <a href="#reply-1" class="text-foreground hover:underline">daisy</a>`,
-		`name="parent_id" value="1"`, `hx-target="#thread-1"`, `action="/api/repos/acme/widgets/discussions/2/replies"`,
+		`name="parent_id" value="1"`, `hx-target="#thread-1"`, `action="/api/v1/repos/acme/widgets/discussions/2/replies"`,
 		`data-who="yumi"`, `data-who="daisy"`, "2 replies",
 	} {
 		if !strings.Contains(out, want) {

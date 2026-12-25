@@ -130,7 +130,7 @@ func TestAuth_ValidPAT_InjectsScopedClaims(t *testing.T) {
 		token: &model.AccessToken{ID: 1, Scopes: []string{model.ScopeRepoRead}},
 		user:  &model.User{ID: 42, Username: "bob", IsSuperadmin: true},
 	}
-	req := httptest.NewRequest(http.MethodGet, "/api/repos/bob/proj", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/repos/bob/proj", nil)
 	req.Header.Set("Authorization", "Bearer czp_validtoken")
 
 	var got Claims
@@ -160,7 +160,7 @@ func TestAuth_OAuthToken_CarriesUsername(t *testing.T) {
 		"Auth":         Auth(testSecret, "cz_token", nil, oauth, testUnauthorized),
 		"OptionalAuth": OptionalAuth(testSecret, "cz_token", nil, oauth),
 	} {
-		req := httptest.NewRequest(http.MethodGet, "/api/repos/bob/project", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/repos/bob/project", nil)
 		req.Header.Set("Authorization", "Bearer 0123abcd")
 		var got Claims
 		mw(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -181,7 +181,7 @@ func TestAuth_KeyBoundPATWithoutVerifier_Unauthorized(t *testing.T) {
 		"Auth":         Auth(testSecret, "cz_token", pat, nil, testUnauthorized),
 		"OptionalAuth": OptionalAuth(testSecret, "cz_token", pat, nil),
 	} {
-		req := httptest.NewRequest(http.MethodGet, "/api/repos/bob/project", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/repos/bob/project", nil)
 		req.Header.Set("Authorization", "Bearer czp_bound")
 		reached := false
 		rr := httptest.NewRecorder()

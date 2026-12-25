@@ -31,7 +31,7 @@ func (e profileEnv) send(t *testing.T, method, target, token string, htmx bool) 
 
 func TestFollowRoutes_FollowAndUnfollow(t *testing.T) {
 	e := newProfileEnv(t)
-	target := "/api/users/" + e.owner.name + "/follow"
+	target := "/api/v1/users/" + e.owner.name + "/follow"
 
 	if code := e.send(t, http.MethodPost, target, "", false).StatusCode; code != http.StatusUnauthorized {
 		t.Fatalf("signed-out follow = %d, want 401", code)
@@ -56,17 +56,17 @@ func TestFollowRoutes_FollowAndUnfollow(t *testing.T) {
 
 func TestFollowRoutes_Refusals(t *testing.T) {
 	e := newProfileEnv(t)
-	if code := e.send(t, http.MethodPost, "/api/users/"+e.owner.name+"/follow", e.owner.token, false).StatusCode; code != http.StatusUnprocessableEntity {
+	if code := e.send(t, http.MethodPost, "/api/v1/users/"+e.owner.name+"/follow", e.owner.token, false).StatusCode; code != http.StatusUnprocessableEntity {
 		t.Errorf("self-follow = %d, want 422", code)
 	}
-	if code := e.send(t, http.MethodPost, "/api/users/nobody_"+e.suffix+"/follow", e.owner.token, false).StatusCode; code != http.StatusNotFound {
+	if code := e.send(t, http.MethodPost, "/api/v1/users/nobody_"+e.suffix+"/follow", e.owner.token, false).StatusCode; code != http.StatusNotFound {
 		t.Errorf("unknown user = %d, want 404", code)
 	}
 }
 
 func TestFollowRoutes_HTMXSwapsButtonAndCounts(t *testing.T) {
 	e := newProfileEnv(t)
-	target := "/api/users/" + e.owner.name + "/follow"
+	target := "/api/v1/users/" + e.owner.name + "/follow"
 	from := func(method, page string) string {
 		t.Helper()
 		req := htmxRequest(browserRequest(method, target, e.viewer.token, nil))
@@ -120,7 +120,7 @@ func TestProfilePages_FollowButtonAndCounts(t *testing.T) {
 	e := newProfileEnv(t)
 	testutil.Exec(t, e.db, `INSERT INTO user_follows (follower_id, followee_id) VALUES ($1, $2), ($3, $2), ($2, $3)`, e.viewer.id, e.owner.id, e.other.id)
 	profile := "/" + e.owner.name
-	followURL := `/api/users/` + e.owner.name + `/follow"`
+	followURL := `/api/v1/users/` + e.owner.name + `/follow"`
 
 	own := e.get(t, profile, e.owner.token).Body.String()
 	if strings.Contains(own, "data-follow") {
@@ -196,7 +196,7 @@ func TestProfilePages_FollowTabsListInOrderAndPage(t *testing.T) {
 	if !strings.Contains(page1, "Newest Name · Lisbon") {
 		t.Error("the row lacks the name and location line")
 	}
-	if !strings.Contains(page1, `hx-delete="/api/users/`+names[19]+`/follow"`) || !strings.Contains(page1, `hx-post="/api/users/`+names[18]+`/follow"`) {
+	if !strings.Contains(page1, `hx-delete="/api/v1/users/`+names[19]+`/follow"`) || !strings.Contains(page1, `hx-post="/api/v1/users/`+names[18]+`/follow"`) {
 		t.Error("row buttons don't show the viewer's follow state")
 	}
 	page2 := e.get(t, "/"+e.owner.name+"?tab=followers&page=2", e.viewer.token).Body.String()
@@ -245,7 +245,7 @@ func TestProfilePages_FollowTabsEmptyStates(t *testing.T) {
 
 func TestFollowRoutes_FollowedNotificationInTheInbox(t *testing.T) {
 	e := newProfileEnv(t)
-	if code := e.send(t, http.MethodPost, "/api/users/"+e.owner.name+"/follow", e.viewer.token, false).StatusCode; code != http.StatusNoContent {
+	if code := e.send(t, http.MethodPost, "/api/v1/users/"+e.owner.name+"/follow", e.viewer.token, false).StatusCode; code != http.StatusNoContent {
 		t.Fatalf("follow = %d", code)
 	}
 	var id int64
@@ -283,11 +283,11 @@ func TestFollowRoutes_FollowedNotificationInTheInbox(t *testing.T) {
 
 	ids := url.Values{"ids": {strconv.FormatInt(id, 10)}}
 	for _, action := range []string{"save", "unsubscribe"} {
-		if rr := serve(e.h, browserRequest(http.MethodPost, "/api/notifications/"+action, e.owner.token, ids)); rr.Code != http.StatusNoContent {
+		if rr := serve(e.h, browserRequest(http.MethodPost, "/api/v1/notifications/"+action, e.owner.token, ids)); rr.Code != http.StatusNoContent {
 			t.Errorf("%s on the followed row = %d, want 204", action, rr.Code)
 		}
 	}
-	if rr := serve(e.h, browserRequest(http.MethodPost, "/api/notifications/done", e.owner.token, ids)); rr.Code != http.StatusNoContent {
+	if rr := serve(e.h, browserRequest(http.MethodPost, "/api/v1/notifications/done", e.owner.token, ids)); rr.Code != http.StatusNoContent {
 		t.Fatalf("mark read = %d, want 204", rr.Code)
 	}
 	read := e.get(t, "/notifications?filter=read", e.owner.token).Body.String()

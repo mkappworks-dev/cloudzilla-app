@@ -115,7 +115,7 @@ templ RepoFork(data view.RepoForkData) {
 						const csrf = (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';
 						submit.disabled = true;
 						try {
-							const res = await fetch('/api/repos/' + form.dataset.source + '/fork', {
+							const res = await fetch('/api/v1/repos/' + form.dataset.source + '/fork', {
 								method: 'POST',
 								headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
 								body: JSON.stringify({

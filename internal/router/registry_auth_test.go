@@ -531,16 +531,16 @@ func TestRegistryAuth_ARegistryTokenIsNotASession(t *testing.T) {
 	e := newRegistryEnv(t, nil)
 	token := strings.TrimPrefix(e.bearer(t, e.ownerPAT, "repository:"+e.privImage+":pull"), "Bearer ")
 
-	asBearer := httptest.NewRequest(http.MethodGet, "/api/user", nil)
+	asBearer := httptest.NewRequest(http.MethodGet, "/api/v1/user", nil)
 	asBearer.Header.Set("Authorization", "Bearer "+token)
 	if rr := serve(e.h, asBearer); rr.Code != http.StatusUnauthorized {
-		t.Errorf("as a Bearer on /api/user: got %d, want 401", rr.Code)
+		t.Errorf("as a Bearer on /api/v1/user: got %d, want 401", rr.Code)
 	}
 
-	asCookie := httptest.NewRequest(http.MethodGet, "/api/user", nil)
+	asCookie := httptest.NewRequest(http.MethodGet, "/api/v1/user", nil)
 	asCookie.AddCookie(&http.Cookie{Name: "cz_token", Value: token})
 	if rr := serve(e.h, asCookie); rr.Code != http.StatusUnauthorized {
-		t.Errorf("as the session cookie on /api/user: got %d, want 401", rr.Code)
+		t.Errorf("as the session cookie on /api/v1/user: got %d, want 401", rr.Code)
 	}
 
 	page := httptest.NewRequest(http.MethodGet, "/settings", nil)

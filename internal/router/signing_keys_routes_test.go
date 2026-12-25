@@ -58,7 +58,7 @@ func postKey(t *testing.T, e transferEnv, path, session string, body map[string]
 
 func TestSigningKeys_RequireSignIn(t *testing.T) {
 	e := newTransferEnv(t)
-	for _, base := range []string{"/api/user/gpg_keys/", "/api/user/ssh_signing_keys/"} {
+	for _, base := range []string{"/api/v1/user/gpg_keys/", "/api/v1/user/ssh_signing_keys/"} {
 		for _, tc := range []struct{ method, path string }{
 			{http.MethodGet, base}, {http.MethodPost, base}, {http.MethodDelete, base + "1"},
 		} {
@@ -74,7 +74,7 @@ func TestGPGKeys_Lifecycle(t *testing.T) {
 	me, other := e.account(t), e.account(t)
 	armored := armoredGPGKey(t, "rhea@example.com", false)
 
-	if code, _ := postKey(t, e, "/api/user/gpg_keys/", me.session, map[string]string{"title": "x", "public_key": armored}); code != http.StatusForbidden {
+	if code, _ := postKey(t, e, "/api/v1/user/gpg_keys/", me.session, map[string]string{"title": "x", "public_key": armored}); code != http.StatusForbidden {
 		t.Fatalf("add without the password: got %d, want 403", code)
 	}
 	if n := countRows(t, e.db, `SELECT COUNT(*) FROM gpg_keys WHERE user_id = $1`, me.id); n != 0 {
@@ -90,12 +90,12 @@ func TestGPGKeys_Lifecycle(t *testing.T) {
 		"private block": {armoredGPGKey(t, "x@example.com", true), http.StatusBadRequest},
 	}
 	for name, tc := range refusals {
-		if code, body := postKey(t, e, "/api/user/gpg_keys/", me.session, map[string]string{"public_key": tc.key, "password": "password1"}); code != tc.want {
+		if code, body := postKey(t, e, "/api/v1/user/gpg_keys/", me.session, map[string]string{"public_key": tc.key, "password": "password1"}); code != tc.want {
 			t.Errorf("%s: got %d %s, want %d", name, code, body, tc.want)
 		}
 	}
 
-	code, body := postKey(t, e, "/api/user/gpg_keys/", me.session, map[string]string{"public_key": armored, "password": "password1"})
+	code, body := postKey(t, e, "/api/v1/user/gpg_keys/", me.session, map[string]string{"public_key": armored, "password": "password1"})
 	if code != http.StatusCreated {
 		t.Fatalf("add: got %d %s, want 201", code, body)
 	}
@@ -113,20 +113,20 @@ func TestGPGKeys_Lifecycle(t *testing.T) {
 		t.Fatalf("add body = %s (%v), want the stored key with subkeys and emails", body, err)
 	}
 
-	if code, _ := postKey(t, e, "/api/user/gpg_keys/", other.session, map[string]string{"public_key": armored, "password": "password1"}); code != http.StatusConflict {
+	if code, _ := postKey(t, e, "/api/v1/user/gpg_keys/", other.session, map[string]string{"public_key": armored, "password": "password1"}); code != http.StatusConflict {
 		t.Errorf("same key on another account: got %d, want 409", code)
 	}
 
-	list := serve(e.h, importJSONRequest(http.MethodGet, "/api/user/gpg_keys/", me.session, ""))
+	list := serve(e.h, importJSONRequest(http.MethodGet, "/api/v1/user/gpg_keys/", me.session, ""))
 	if !strings.Contains(list.Body.String(), key.Fingerprint) {
 		t.Errorf("list lacks my key: %s", list.Body)
 	}
-	if theirs := serve(e.h, importJSONRequest(http.MethodGet, "/api/user/gpg_keys/", other.session, "")); strings.TrimSpace(theirs.Body.String()) != "[]" {
+	if theirs := serve(e.h, importJSONRequest(http.MethodGet, "/api/v1/user/gpg_keys/", other.session, "")); strings.TrimSpace(theirs.Body.String()) != "[]" {
 		t.Errorf("another user's list = %s, want []", theirs.Body)
 	}
 
-	path := "/api/user/gpg_keys/" + strconv.FormatInt(key.ID, 10)
-	if rr := serve(e.h, browserRequest(http.MethodDelete, "/api/user/gpg_keys/abc", me.session, nil)); rr.Code != http.StatusBadRequest {
+	path := "/api/v1/user/gpg_keys/" + strconv.FormatInt(key.ID, 10)
+	if rr := serve(e.h, browserRequest(http.MethodDelete, "/api/v1/user/gpg_keys/abc", me.session, nil)); rr.Code != http.StatusBadRequest {
 		t.Errorf("non-numeric id: got %d, want 400", rr.Code)
 	}
 	if rr := serve(e.h, browserRequest(http.MethodDelete, path, other.session, nil)); rr.Code != http.StatusNotFound {
@@ -141,13 +141,13 @@ func TestGPGKeys_Lifecycle(t *testing.T) {
 	if n := countRows(t, e.db, `SELECT COUNT(*) FROM gpg_keys WHERE id = $1 AND removed_at IS NOT NULL`, key.ID); n != 1 {
 		t.Errorf("delete left %d soft-removed rows, want the row kept with removed_at set", n)
 	}
-	if mine := serve(e.h, importJSONRequest(http.MethodGet, "/api/user/gpg_keys/", me.session, "")); strings.Contains(mine.Body.String(), key.Fingerprint) {
+	if mine := serve(e.h, importJSONRequest(http.MethodGet, "/api/v1/user/gpg_keys/", me.session, "")); strings.Contains(mine.Body.String(), key.Fingerprint) {
 		t.Errorf("default list still shows the removed key: %s", mine.Body)
 	}
-	if all := serve(e.h, importJSONRequest(http.MethodGet, "/api/user/gpg_keys/?include=removed", me.session, "")); !strings.Contains(all.Body.String(), `"status":"removed"`) {
+	if all := serve(e.h, importJSONRequest(http.MethodGet, "/api/v1/user/gpg_keys/?include=removed", me.session, "")); !strings.Contains(all.Body.String(), `"status":"removed"`) {
 		t.Errorf("?include=removed lacks the removed key: %s", all.Body)
 	}
-	if code, _ := postKey(t, e, "/api/user/gpg_keys/", me.session, map[string]string{"public_key": armored, "password": "password1"}); code != http.StatusOK {
+	if code, _ := postKey(t, e, "/api/v1/user/gpg_keys/", me.session, map[string]string{"public_key": armored, "password": "password1"}); code != http.StatusOK {
 		t.Errorf("posting the removed key again: got %d, want 200 (restored)", code)
 	}
 	for _, action := range []string{"user.gpg_key.add", "user.gpg_key.delete"} {
@@ -164,7 +164,7 @@ func TestSSHSigningKeys_Lifecycle(t *testing.T) {
 		for k, v := range extra {
 			body[k] = v
 		}
-		return postKey(t, e, "/api/user/ssh_signing_keys/", session, body)
+		return postKey(t, e, "/api/v1/user/ssh_signing_keys/", session, body)
 	}
 
 	if code, _ := add(me.session, map[string]string{"password": ""}); code != http.StatusForbidden {
@@ -178,7 +178,7 @@ func TestSSHSigningKeys_Lifecycle(t *testing.T) {
 	}
 
 	authBody, _ := json.Marshal(map[string]string{"title": "auth", "public_key": pub, "password": "password1"})
-	if rr := serve(e.h, importJSONRequest(http.MethodPost, "/api/user/keys/", me.session, string(authBody))); rr.Code != http.StatusCreated {
+	if rr := serve(e.h, importJSONRequest(http.MethodPost, "/api/v1/user/keys/", me.session, string(authBody))); rr.Code != http.StatusCreated {
 		t.Fatalf("add auth key: %d %s", rr.Code, rr.Body)
 	}
 	code, body := add(me.session, nil)
@@ -199,12 +199,12 @@ func TestSSHSigningKeys_Lifecycle(t *testing.T) {
 		t.Errorf("same key on another account: got %d, want 409", code)
 	}
 
-	list := serve(e.h, importJSONRequest(http.MethodGet, "/api/user/ssh_signing_keys/", me.session, ""))
+	list := serve(e.h, importJSONRequest(http.MethodGet, "/api/v1/user/ssh_signing_keys/", me.session, ""))
 	if !strings.Contains(list.Body.String(), key.Fingerprint) {
 		t.Errorf("list lacks my key: %s", list.Body)
 	}
 
-	path := "/api/user/ssh_signing_keys/" + strconv.FormatInt(key.ID, 10)
+	path := "/api/v1/user/ssh_signing_keys/" + strconv.FormatInt(key.ID, 10)
 	if rr := serve(e.h, browserRequest(http.MethodDelete, path, other.session, nil)); rr.Code != http.StatusNotFound {
 		t.Errorf("delete another user's key: got %d, want 404", rr.Code)
 	}
@@ -235,7 +235,7 @@ func TestSigningKeys_HTMX(t *testing.T) {
 		return serve(e.h, htmxKeyRequest(http.MethodPost, path, me.session, form))
 	}
 
-	rr := add("/api/user/gpg_keys", url.Values{"public_key": {armored}})
+	rr := add("/api/v1/user/gpg_keys", url.Values{"public_key": {armored}})
 	if rr.Code != http.StatusOK || rr.Header().Get("HX-Retarget") != "" {
 		t.Fatalf("add gpg: got %d retarget %q: %s", rr.Code, rr.Header().Get("HX-Retarget"), rr.Body)
 	}
@@ -256,7 +256,7 @@ func TestSigningKeys_HTMX(t *testing.T) {
 		if _, set := form["password"]; !set {
 			form.Set("password", "password1")
 		}
-		rr := serve(e.h, htmxKeyRequest(http.MethodPost, "/api/user/gpg_keys", me.session, form))
+		rr := serve(e.h, htmxKeyRequest(http.MethodPost, "/api/v1/user/gpg_keys", me.session, form))
 		if rr.Code != http.StatusOK || rr.Header().Get("HX-Retarget") != "#signing-key-error" || !strings.Contains(rr.Body.String(), tc.want) {
 			t.Errorf("%s: got %d retarget %q body %s, want the message in #signing-key-error", name, rr.Code, rr.Header().Get("HX-Retarget"), rr.Body)
 		}
@@ -264,10 +264,10 @@ func TestSigningKeys_HTMX(t *testing.T) {
 
 	pub := sshPublicKey(t)
 	authBody, _ := json.Marshal(map[string]string{"title": "auth", "public_key": pub, "password": "password1"})
-	if rr := serve(e.h, importJSONRequest(http.MethodPost, "/api/user/keys/", me.session, string(authBody))); rr.Code != http.StatusCreated {
+	if rr := serve(e.h, importJSONRequest(http.MethodPost, "/api/v1/user/keys/", me.session, string(authBody))); rr.Code != http.StatusCreated {
 		t.Fatalf("add auth key: %d %s", rr.Code, rr.Body)
 	}
-	rr = add("/api/user/ssh_signing_keys", url.Values{"title": {"laptop"}, "public_key": {pub}})
+	rr = add("/api/v1/user/ssh_signing_keys", url.Values{"title": {"laptop"}, "public_key": {pub}})
 	if !strings.Contains(rr.Body.String(), "also an auth key") || !strings.Contains(rr.Body.String(), "SSH signing keys") {
 		t.Errorf("add ssh fragment lacks the auth-key tag: %s", rr.Body)
 	}
@@ -296,7 +296,7 @@ func TestSigningKeys_HTMX(t *testing.T) {
 	if len(ids) != 1 {
 		t.Fatalf("stored %d gpg keys, want 1", len(ids))
 	}
-	rr = serve(e.h, htmxKeyRequest(http.MethodDelete, "/api/user/gpg_keys/"+strconv.FormatInt(ids[0], 10), me.session, nil))
+	rr = serve(e.h, htmxKeyRequest(http.MethodDelete, "/api/v1/user/gpg_keys/"+strconv.FormatInt(ids[0], 10), me.session, nil))
 	if rr.Code != http.StatusOK || strings.Contains(rr.Body.String(), "rhea@example.com") || !strings.Contains(rr.Body.String(), `id="signing-keys-list"`) {
 		t.Errorf("delete gpg: got %d %s, want the list without the key", rr.Code, rr.Body)
 	}
@@ -314,8 +314,8 @@ func TestSigningKeys_RevokeAndRestore(t *testing.T) {
 		body map[string]string
 		id   *int64
 	}{
-		{"/api/user/gpg_keys/", map[string]string{"public_key": armored, "password": "password1"}, &gpgID},
-		{"/api/user/ssh_signing_keys/", map[string]string{"title": "laptop", "public_key": pub, "password": "password1"}, &sshID},
+		{"/api/v1/user/gpg_keys/", map[string]string{"public_key": armored, "password": "password1"}, &gpgID},
+		{"/api/v1/user/ssh_signing_keys/", map[string]string{"title": "laptop", "public_key": pub, "password": "password1"}, &sshID},
 	} {
 		code, body := postKey(t, e, tc.path, me.session, tc.body)
 		var k struct{ ID int64 }
@@ -330,8 +330,8 @@ func TestSigningKeys_RevokeAndRestore(t *testing.T) {
 		id    int64
 		table string
 	}{
-		{"/api/user/gpg_keys/", gpgID, "gpg_keys"},
-		{"/api/user/ssh_signing_keys/", sshID, "ssh_signing_keys"},
+		{"/api/v1/user/gpg_keys/", gpgID, "gpg_keys"},
+		{"/api/v1/user/ssh_signing_keys/", sshID, "ssh_signing_keys"},
 	} {
 		path := tc.base + strconv.FormatInt(tc.id, 10)
 		if rr := serve(e.h, browserRequest(http.MethodDelete, path, me.session, nil)); rr.Code != http.StatusNoContent {

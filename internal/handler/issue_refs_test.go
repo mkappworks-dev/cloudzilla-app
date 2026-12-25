@@ -30,7 +30,7 @@ func TestBodies_LinkIssueAndPullNumbers(t *testing.T) {
 	public := "Closes " + link("issues", "2") + ", after " + link("pulls", "1") + ". Not #99, nor <code>#2</code>. Hidden "
 	forReader, forOwner := public+"#3", public+link("issues", "3")
 
-	apiBase, form := "/api/repos"+repo.path, url.Values{"body": {body}, "title": {"bug"}}
+	apiBase, form := "/api/v1/repos"+repo.path, url.Values{"body": {body}, "title": {"bug"}}
 	created := func(rr string) string {
 		t.Helper()
 		var out struct {

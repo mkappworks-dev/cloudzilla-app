@@ -27,17 +27,17 @@ func TestSettingsForms_HTMX_Refused_RendersFormError(t *testing.T) {
 	}{
 		{"profile email", user.token, "/settings/profile", "#profile-form-error", "Enter a valid email address.",
 			url.Values{"email": {"not-an-email"}, "password": {"user-password"}}},
-		{"totp enable", user.token, "/api/user/totp/enable", "#totp-enable-form-error", "Secret and verification code are required.",
+		{"totp enable", user.token, "/api/v1/user/totp/enable", "#totp-enable-form-error", "Secret and verification code are required.",
 			url.Values{"secret": {testutil.TestTOTPSecret}}},
-		{"totp disable", user.token, "/api/user/totp/disable", "#totp-disable-form-error", "Verification code is required.",
+		{"totp disable", user.token, "/api/v1/user/totp/disable", "#totp-disable-form-error", "Verification code is required.",
 			url.Values{}},
-		{"token name", user.token, "/api/user/tokens", "#generate-token-form-error", "name is required",
+		{"token name", user.token, "/api/v1/user/tokens", "#generate-token-form-error", "name is required",
 			url.Values{"scopes": {"repo:read"}}},
-		{"token password", user.token, "/api/user/tokens", "#generate-token-form-error", "Your password or two-factor code was incorrect.",
+		{"token password", user.token, "/api/v1/user/tokens", "#generate-token-form-error", "Your password or two-factor code was incorrect.",
 			url.Values{"name": {"ci"}, "scopes": {"repo:read"}, "password": {"wrong"}}},
-		{"org profile", user.token, "/api/orgs/" + org + "/profile", "#org-profile-form-error", "website must be an http or https URL",
+		{"org profile", user.token, "/api/v1/orgs/" + org + "/profile", "#org-profile-form-error", "website must be an http or https URL",
 			url.Values{"website": {"ftp://example.com"}}},
-		{"org repo defaults", user.token, "/api/orgs/" + org + "/repo-defaults", "#org-repo-defaults-form-error", "default visibility must be public or private",
+		{"org repo defaults", user.token, "/api/v1/orgs/" + org + "/repo-defaults", "#org-repo-defaults-form-error", "default visibility must be public or private",
 			url.Values{"default_repo_visibility": {"secret"}, "default_branch_name": {"main"}}},
 		{"sso password", admin, "/admin/sso", "#sso-ldap-form-error", "Your password or two-factor code was incorrect.",
 			url.Values{"provider": {"ldap"}, "ldap_host": {"ldap.test.invalid"}, "password": {"wrong"}}},
@@ -91,9 +91,9 @@ func TestSettingsForms_HTMX_Saved_Redirects(t *testing.T) {
 	}{
 		{"profile", "/settings/profile", "/settings?profile_saved=1#profile",
 			url.Values{"name": {"Renamed"}, "email": {user.name + "@test.invalid"}}},
-		{"org profile", "/api/orgs/" + org + "/profile", "/orgs/" + org + "/settings",
+		{"org profile", "/api/v1/orgs/" + org + "/profile", "/orgs/" + org + "/settings",
 			url.Values{"display_name": {"Acme"}}},
-		{"org repo defaults", "/api/orgs/" + org + "/repo-defaults", "/orgs/" + org + "/settings#repo-defaults",
+		{"org repo defaults", "/api/v1/orgs/" + org + "/repo-defaults", "/orgs/" + org + "/settings#repo-defaults",
 			url.Values{"default_repo_visibility": {"public"}, "default_branch_name": {"trunk"}}},
 	}
 	for _, tc := range cases {
@@ -117,7 +117,7 @@ func TestCreateToken_HTMX_Saved_RedirectsWithFlash(t *testing.T) {
 	user := seedSignedInUser(t, db)
 	testutil.SetPassword(t, db, user.id, "user-password")
 
-	rr := postHXForm(t, pageRouter(newPageHandler(t, db)), user.token, "/api/user/tokens",
+	rr := postHXForm(t, pageRouter(newPageHandler(t, db)), user.token, "/api/v1/user/tokens",
 		url.Values{"name": {"ci"}, "scopes": {"repo:read"}, "password": {"user-password"}})
 
 	if rr.Code != http.StatusNoContent {

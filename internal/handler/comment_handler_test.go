@@ -49,7 +49,7 @@ func newCommentHandler(db *sql.DB) *handler.Handler {
 
 func commentRouter(h *handler.Handler) *chi.Mux {
 	r := chi.NewRouter()
-	r.Post("/api/repos/{owner}/{repo}/issues/{number}/comments", h.CreateIssueComment)
+	r.Post("/api/v1/repos/{owner}/{repo}/issues/{number}/comments", h.CreateIssueComment)
 	r.Delete("/api/comments/{id}", h.DeleteComment)
 	return r
 }
@@ -86,7 +86,7 @@ func TestCreateIssueComment_NoAuth_401(t *testing.T) {
 	router := commentRouterWithAuth(h)
 
 	req := httptest.NewRequest(http.MethodPost,
-		"/api/repos/owner/repo/issues/1/comments",
+		"/api/v1/repos/owner/repo/issues/1/comments",
 		commentBody("hello"))
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
@@ -111,7 +111,7 @@ func TestCreateIssueComment_EmptyBody_400(t *testing.T) {
 	token := makeIssueJWT(t, ownerID, ownerName)
 
 	req := httptest.NewRequest(http.MethodPost,
-		"/api/repos/"+ownerName+"/"+repoName+"/issues/"+itoa(issueNumber)+"/comments",
+		"/api/v1/repos/"+ownerName+"/"+repoName+"/issues/"+itoa(issueNumber)+"/comments",
 		commentBody("   "))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+token)
@@ -137,7 +137,7 @@ func TestCreateIssueComment_ValidAuth_201(t *testing.T) {
 	token := makeIssueJWT(t, ownerID, ownerName)
 
 	req := httptest.NewRequest(http.MethodPost,
-		"/api/repos/"+ownerName+"/"+repoName+"/issues/"+itoa(issueNumber)+"/comments",
+		"/api/v1/repos/"+ownerName+"/"+repoName+"/issues/"+itoa(issueNumber)+"/comments",
 		commentBody("This is my comment"))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+token)

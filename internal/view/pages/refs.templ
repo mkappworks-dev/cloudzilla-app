@@ -66,7 +66,7 @@ templ Refs(data view.RefsData) {
 templ newBranchDialog(data view.RefsData) {
 	@components.Dialog("new-branch-dialog") {
 		<form
-			hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/branches" }
+			hx-post={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/branches" }
 			hx-target="#branches-list"
 			hx-swap="outerHTML"
 			hx-vals={ branchListVals(data.BranchList) }
@@ -124,7 +124,7 @@ templ newBranchDialog(data view.RefsData) {
 templ newTagDialog(data view.RefsData) {
 	@components.Dialog("new-tag-dialog") {
 		<form
-			hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/tags" }
+			hx-post={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/tags" }
 			hx-target="#tags-list"
 			hx-swap="outerHTML"
 			hx-vals={ tagListVals(data.Tags) }

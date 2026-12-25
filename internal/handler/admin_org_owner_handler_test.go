@@ -37,7 +37,7 @@ func TestAdminOrgOwner_AddNeedsSuperadminAndPassword(t *testing.T) {
 		}
 		return n == 1
 	}
-	path := "/api/admin/orgs/testorg_" + sfx + "/owners"
+	path := "/api/v1/admin/orgs/testorg_" + sfx + "/owners"
 	form := func(username, password string) url.Values {
 		return url.Values{"username": {username}, "password": {password}, "from": {"testuser_old_" + sfx}}
 	}
@@ -55,7 +55,7 @@ func TestAdminOrgOwner_AddNeedsSuperadminAndPassword(t *testing.T) {
 	if rr := adminRequest(t, h, http.MethodPost, path, adminToken, form("nobody_"+sfx, "admin-password")); rr.Code != http.StatusNotFound {
 		t.Errorf("unknown user: %d", rr.Code)
 	}
-	if rr := adminRequest(t, h, http.MethodPost, "/api/admin/orgs/noorg_"+sfx+"/owners", adminToken, form("testuser_new_"+sfx, "admin-password")); rr.Code != http.StatusNotFound {
+	if rr := adminRequest(t, h, http.MethodPost, "/api/v1/admin/orgs/noorg_"+sfx+"/owners", adminToken, form("testuser_new_"+sfx, "admin-password")); rr.Code != http.StatusNotFound {
 		t.Errorf("unknown org: %d", rr.Code)
 	}
 
@@ -83,7 +83,7 @@ func TestAdminOrgOwner_AddNeedsSuperadminAndPassword(t *testing.T) {
 
 	testutil.Exec(t, db, `DELETE FROM org_members WHERE org_id = $1 AND user_id = $2`, orgID, newOwner)
 	page := adminRequest(t, h, http.MethodGet, "/admin/users/testuser_old_"+sfx, adminToken, nil)
-	if !strings.Contains(page.Body.String(), "/api/admin/orgs/testorg_"+sfx+"/owners") {
+	if !strings.Contains(page.Body.String(), "/api/v1/admin/orgs/testorg_"+sfx+"/owners") {
 		t.Errorf("user page has no add-owner form for the sole-owned org")
 	}
 }

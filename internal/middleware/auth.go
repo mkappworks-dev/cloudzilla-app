@@ -237,14 +237,14 @@ func signedRequest(r *http.Request, v PATValidator, token *model.AccessToken) (*
 	sum := sha256.Sum256(body)
 	err := sv.VerifySignedRequest(r.Context(), token, model.SignedRequest{
 		Method:     r.Method,
-		Target:     r.URL.RequestURI(),
+		Target:     sentTarget(r),
 		Timestamp:  r.Header.Get("X-Cloudzilla-Timestamp"),
 		Nonce:      r.Header.Get("X-Cloudzilla-Nonce"),
 		BodySHA256: hex.EncodeToString(sum[:]),
 		Signature:  r.Header.Get("X-Cloudzilla-Signature"),
 	})
 	if err != nil {
-		slog.Warn("signed request refused", "token_id", token.ID, "target", r.URL.RequestURI(), "error", err)
+		slog.Warn("signed request refused", "token_id", token.ID, "target", sentTarget(r), "error", err)
 	}
 	return r, err == nil
 }

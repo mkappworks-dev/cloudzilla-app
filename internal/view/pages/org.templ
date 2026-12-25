@@ -325,7 +325,7 @@ templ newTeamButton() {
 templ orgTeamDialog(orgName string) {
 	@components.Dialog("team-dialog") {
 		<form
-			hx-post={ "/api/orgs/" + orgName + "/teams" }
+			hx-post={ "/api/v1/orgs/" + orgName + "/teams" }
 			hx-target="#org-teams-list"
 			hx-swap="outerHTML"
 			data-toast="Team created"

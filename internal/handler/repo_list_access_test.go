@@ -61,7 +61,7 @@ func TestListRepos_ListsOnlyReposTheViewerCanRead(t *testing.T) {
 		{"org owner", f.orgOwner.token, []string{"public", "org private"}},
 	} {
 		t.Run(tc.viewer, func(t *testing.T) {
-			rr := requestAPI(api, http.MethodGet, "/api/repos", tc.token)
+			rr := requestAPI(api, http.MethodGet, "/api/v1/repos", tc.token)
 			if rr.Code != http.StatusOK {
 				t.Fatalf("want 200, got %d %s", rr.Code, rr.Body.String())
 			}

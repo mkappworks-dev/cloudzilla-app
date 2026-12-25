@@ -270,7 +270,7 @@ templ Base(base view.BasePage, title string) {
 											{ "Changelog" }
 										}
 										@components.DropdownMenuSeparator()
-										<form method="POST" action="/api/auth/logout" class="contents" data-palette-signout>
+										<form method="POST" action="/api/v1/auth/logout" class="contents" data-palette-signout>
 											@components.CSRFField()
 											@components.DropdownMenuItem(templ.Attributes{"type": "submit"}) {
 												<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" class="text-destructive" aria-hidden="true"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
@@ -282,7 +282,7 @@ templ Base(base view.BasePage, title string) {
 							</div>
 							// The menu above needs Alpine to open, so without scripts Sign out sits beside it.
 							<noscript>
-								<form method="POST" action="/api/auth/logout" class="ml-1">
+								<form method="POST" action="/api/v1/auth/logout" class="ml-1">
 									@components.CSRFField()
 									<button type="submit" class="h-7 px-2.5 shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-md border border-input text-[13px] text-foreground hover:bg-accent">
 										<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>

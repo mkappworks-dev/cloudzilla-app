@@ -54,7 +54,7 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 		</form>
 	}
 	// Outside the dialog's own form, which a nested form would break.
-	<form id="cz-identity-signout" method="POST" action="/api/auth/logout" hidden>
+	<form id="cz-identity-signout" method="POST" action="/api/v1/auth/logout" hidden>
 		@CSRFField()
 	</form>
 	<script>

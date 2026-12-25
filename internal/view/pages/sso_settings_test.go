@@ -41,7 +41,7 @@ func TestSSOSettings_EnableSwitchesAndTLSCheckbox(t *testing.T) {
 	}
 
 	before := out[:strings.Index(out, `id="ldap_enabled"`)]
-	if form := before[strings.LastIndex(before, "<form"):]; !strings.Contains(form, `hx-post="/api/admin/sso/ldap/enabled"`) {
+	if form := before[strings.LastIndex(before, "<form"):]; !strings.Contains(form, `hx-post="/api/v1/admin/sso/ldap/enabled"`) {
 		t.Errorf("LDAP switch is not in its own form:\n%.300s", form)
 	}
 	assertSwitchesInLabels(t, out)

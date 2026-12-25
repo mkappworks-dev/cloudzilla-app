@@ -52,7 +52,7 @@ func TestOrgRename_OldPathsRedirectKeepingSubPathAndQuery(t *testing.T) {
 		{"repo root", "/" + e.oldName + "/pub", "/" + e.newName + "/pub"},
 		{"sub-path with query", "/" + e.oldName + "/pub/issues?state=closed", "/" + e.newName + "/pub/issues?state=closed"},
 		{"owner case", "/" + strings.ToUpper(e.oldName) + "/pub", "/" + e.newName + "/pub"},
-		{"api", "/api/repos/" + e.oldName + "/pub/issues", "/api/repos/" + e.newName + "/pub/issues"},
+		{"api", "/api/repos/" + e.oldName + "/pub/issues", "/api/v1/repos/" + e.newName + "/pub/issues"},
 		{"git info/refs", "/" + e.oldName + "/pub/info/refs?service=git-upload-pack", ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

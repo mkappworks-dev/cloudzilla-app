@@ -16,7 +16,7 @@ func createGist(t *testing.T, e transferEnv, a transferAccount, public bool, fil
 		pub = "true"
 	}
 	body := `{"description":"` + filename + `","public":` + pub + `,"files":[{"filename":"` + filename + `","content":"package main"}]}`
-	rr := serve(e.h, importJSONRequest(http.MethodPost, "/api/gists/", a.session, body))
+	rr := serve(e.h, importJSONRequest(http.MethodPost, "/api/v1/gists/", a.session, body))
 	if rr.Code != http.StatusCreated {
 		t.Fatalf("create gist: got %d %s, want 201", rr.Code, rr.Body)
 	}
@@ -30,10 +30,10 @@ func createGist(t *testing.T, e transferEnv, a transferAccount, public bool, fil
 func TestGists_APIRequireSignIn(t *testing.T) {
 	e := newTransferEnv(t)
 	for _, tc := range []struct{ method, path string }{
-		{http.MethodPost, "/api/gists/"},
-		{http.MethodGet, "/api/gists/file-row"},
-		{http.MethodPatch, "/api/gists/abc"},
-		{http.MethodDelete, "/api/gists/abc"},
+		{http.MethodPost, "/api/v1/gists/"},
+		{http.MethodGet, "/api/v1/gists/file-row"},
+		{http.MethodPatch, "/api/v1/gists/abc"},
+		{http.MethodDelete, "/api/v1/gists/abc"},
 	} {
 		if rr := serve(e.h, browserRequest(tc.method, tc.path, "", nil)); rr.Code != http.StatusUnauthorized {
 			t.Errorf("%s %s signed out: got %d, want 401", tc.method, tc.path, rr.Code)
@@ -52,7 +52,7 @@ func TestGists_CreateValidation(t *testing.T) {
 		"duplicate name": `{"files":[{"filename":"a","content":"x"},{"filename":"a","content":"y"}]}`,
 		"oversize file":  `{"files":[{"filename":"a","content":"` + tooBig + `"}]}`,
 	} {
-		if rr := serve(e.h, importJSONRequest(http.MethodPost, "/api/gists/", me.session, body)); rr.Code != http.StatusBadRequest {
+		if rr := serve(e.h, importJSONRequest(http.MethodPost, "/api/v1/gists/", me.session, body)); rr.Code != http.StatusBadRequest {
 			t.Errorf("create with %s: got %d, want 400", name, rr.Code)
 		}
 	}
@@ -65,7 +65,7 @@ func TestGists_UpdateAndDeleteAreOwnerOnly(t *testing.T) {
 	e := newTransferEnv(t)
 	me, other := e.account(t), e.account(t)
 	id := createGist(t, e, me, true, "a.go")
-	path := "/api/gists/" + id
+	path := "/api/v1/gists/" + id
 	update := `{"description":"changed","public":false,"files":[{"filename":"b.go","content":"new"}]}`
 
 	if rr := serve(e.h, importJSONRequest(http.MethodPatch, path, other.session, update)); rr.Code != http.StatusForbidden {
@@ -74,10 +74,10 @@ func TestGists_UpdateAndDeleteAreOwnerOnly(t *testing.T) {
 	if rr := serve(e.h, importJSONRequest(http.MethodDelete, path, other.session, "")); rr.Code != http.StatusForbidden {
 		t.Errorf("another user's delete: got %d, want 403", rr.Code)
 	}
-	if rr := serve(e.h, importJSONRequest(http.MethodPatch, "/api/gists/nope", me.session, update)); rr.Code != http.StatusNotFound {
+	if rr := serve(e.h, importJSONRequest(http.MethodPatch, "/api/v1/gists/nope", me.session, update)); rr.Code != http.StatusNotFound {
 		t.Errorf("update of a missing gist: got %d, want 404", rr.Code)
 	}
-	if rr := serve(e.h, importJSONRequest(http.MethodDelete, "/api/gists/nope", me.session, "")); rr.Code != http.StatusNotFound {
+	if rr := serve(e.h, importJSONRequest(http.MethodDelete, "/api/v1/gists/nope", me.session, "")); rr.Code != http.StatusNotFound {
 		t.Errorf("delete of a missing gist: got %d, want 404", rr.Code)
 	}
 	if rr := serve(e.h, importJSONRequest(http.MethodPatch, path, me.session, `{`)); rr.Code != http.StatusBadRequest {
@@ -204,7 +204,7 @@ func TestGists_FileRowFragment(t *testing.T) {
 	e := newTransferEnv(t)
 	me := e.account(t)
 	for _, query := range []string{"?index=3", "?index=x", ""} {
-		rr := serve(e.h, htmxRequest(browserRequest(http.MethodGet, "/api/gists/file-row"+query, me.session, nil)))
+		rr := serve(e.h, htmxRequest(browserRequest(http.MethodGet, "/api/v1/gists/file-row"+query, me.session, nil)))
 		if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), "filename") {
 			t.Errorf("file-row%s: got %d %.200s, want a filename field", query, rr.Code, rr.Body)
 		}

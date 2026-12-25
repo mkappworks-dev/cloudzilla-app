@@ -16,10 +16,10 @@ import (
 func TestSavedReplies_RequireSignIn(t *testing.T) {
 	h, _, _ := newVerificationRouter(t, config.SMTPConfig{})
 	for _, tc := range []struct{ method, path string }{
-		{http.MethodGet, "/api/user/replies"},
-		{http.MethodPost, "/api/user/replies"},
-		{http.MethodPatch, "/api/user/replies/1"},
-		{http.MethodDelete, "/api/user/replies/1"},
+		{http.MethodGet, "/api/v1/user/replies"},
+		{http.MethodPost, "/api/v1/user/replies"},
+		{http.MethodPatch, "/api/v1/user/replies/1"},
+		{http.MethodDelete, "/api/v1/user/replies/1"},
 	} {
 		if rr := serve(h, browserRequest(tc.method, tc.path, "", nil)); rr.Code != http.StatusUnauthorized {
 			t.Errorf("%s %s signed out: got %d, want 401", tc.method, tc.path, rr.Code)
@@ -33,7 +33,7 @@ func TestSavedReplies_JSONLifecycle(t *testing.T) {
 	suffix := testutil.UniqueSuffix(t)
 	title := "greeting " + suffix
 
-	rr := serve(e.h, importJSONRequest(http.MethodPost, "/api/user/replies", me.session, `{"title":"`+title+`","body":"  hello  "}`))
+	rr := serve(e.h, importJSONRequest(http.MethodPost, "/api/v1/user/replies", me.session, `{"title":"`+title+`","body":"  hello  "}`))
 	if rr.Code != http.StatusCreated {
 		t.Fatalf("create: got %d %s, want 201", rr.Code, rr.Body)
 	}
@@ -45,14 +45,14 @@ func TestSavedReplies_JSONLifecycle(t *testing.T) {
 	if storedBody != "hello" {
 		t.Errorf("stored body = %q, want it trimmed", storedBody)
 	}
-	path := "/api/user/replies/" + strconv.FormatInt(id, 10)
+	path := "/api/v1/user/replies/" + strconv.FormatInt(id, 10)
 
-	list := serve(e.h, importJSONRequest(http.MethodGet, "/api/user/replies", me.session, ""))
+	list := serve(e.h, importJSONRequest(http.MethodGet, "/api/v1/user/replies", me.session, ""))
 	var listed []model.SavedReply
 	if err := json.Unmarshal(list.Body.Bytes(), &listed); err != nil || len(listed) != 1 || listed[0].ID != id {
 		t.Errorf("list = %d %s, want my one reply", list.Code, list.Body)
 	}
-	theirs := serve(e.h, importJSONRequest(http.MethodGet, "/api/user/replies", other.session, ""))
+	theirs := serve(e.h, importJSONRequest(http.MethodGet, "/api/v1/user/replies", other.session, ""))
 	if strings.Contains(theirs.Body.String(), title) {
 		t.Error("another user's list shows my reply")
 	}
@@ -91,17 +91,17 @@ func TestSavedReplies_RejectBadInput(t *testing.T) {
 		"blank title":    `{"title":"  ","body":"x"}`,
 		"blank body":     `{"title":"t","body":""}`,
 	} {
-		if rr := serve(e.h, importJSONRequest(http.MethodPost, "/api/user/replies", me.session, body)); rr.Code != http.StatusBadRequest {
+		if rr := serve(e.h, importJSONRequest(http.MethodPost, "/api/v1/user/replies", me.session, body)); rr.Code != http.StatusBadRequest {
 			t.Errorf("create with %s: got %d, want 400", name, rr.Code)
 		}
 	}
-	if rr := serve(e.h, importJSONRequest(http.MethodPatch, "/api/user/replies/1", me.session, `{`)); rr.Code != http.StatusBadRequest {
+	if rr := serve(e.h, importJSONRequest(http.MethodPatch, "/api/v1/user/replies/1", me.session, `{`)); rr.Code != http.StatusBadRequest {
 		t.Errorf("update with malformed json: got %d, want 400", rr.Code)
 	}
-	if rr := serve(e.h, importJSONRequest(http.MethodPatch, "/api/user/replies/abc", me.session, `{"title":"t","body":"b"}`)); rr.Code != http.StatusBadRequest {
+	if rr := serve(e.h, importJSONRequest(http.MethodPatch, "/api/v1/user/replies/abc", me.session, `{"title":"t","body":"b"}`)); rr.Code != http.StatusBadRequest {
 		t.Errorf("update with a non-numeric id: got %d, want 400", rr.Code)
 	}
-	if rr := serve(e.h, importJSONRequest(http.MethodDelete, "/api/user/replies/abc", me.session, "")); rr.Code != http.StatusBadRequest {
+	if rr := serve(e.h, importJSONRequest(http.MethodDelete, "/api/v1/user/replies/abc", me.session, "")); rr.Code != http.StatusBadRequest {
 		t.Errorf("delete with a non-numeric id: got %d, want 400", rr.Code)
 	}
 	if n := countRows(t, e.db, `SELECT COUNT(*) FROM saved_replies WHERE user_id = $1`, me.id); n != 0 {
@@ -115,7 +115,7 @@ func TestSavedReplies_HTMXReturnsFragments(t *testing.T) {
 	suffix := testutil.UniqueSuffix(t)
 	title := "htmx reply " + suffix
 
-	rr := serve(e.h, htmxRequest(browserRequest(http.MethodPost, "/api/user/replies", me.session, url.Values{"title": {title}, "body": {"form body"}})))
+	rr := serve(e.h, htmxRequest(browserRequest(http.MethodPost, "/api/v1/user/replies", me.session, url.Values{"title": {title}, "body": {"form body"}})))
 	if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), `id="saved-replies-list"`) || !strings.Contains(rr.Body.String(), title) {
 		t.Fatalf("create: got %d %s, want the list fragment containing the reply", rr.Code, rr.Body)
 	}
@@ -123,13 +123,13 @@ func TestSavedReplies_HTMXReturnsFragments(t *testing.T) {
 	if err := e.db.QueryRow(`SELECT id FROM saved_replies WHERE user_id = $1`, me.id).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
-	path := "/api/user/replies/" + strconv.FormatInt(id, 10)
+	path := "/api/v1/user/replies/" + strconv.FormatInt(id, 10)
 
-	if rr := serve(e.h, htmxRequest(browserRequest(http.MethodPost, "/api/user/replies", me.session, url.Values{"title": {""}, "body": {"b"}}))); rr.Code != http.StatusBadRequest {
+	if rr := serve(e.h, htmxRequest(browserRequest(http.MethodPost, "/api/v1/user/replies", me.session, url.Values{"title": {""}, "body": {"b"}}))); rr.Code != http.StatusBadRequest {
 		t.Errorf("blank title: got %d, want 400", rr.Code)
 	}
 
-	picker := serve(e.h, htmxRequest(browserRequest(http.MethodGet, "/api/user/replies", me.session, nil)))
+	picker := serve(e.h, htmxRequest(browserRequest(http.MethodGet, "/api/v1/user/replies", me.session, nil)))
 	if picker.Code != http.StatusOK || !strings.Contains(picker.Body.String(), title) || !strings.Contains(picker.Body.String(), `data-saved-reply-body="form body"`) || strings.HasPrefix(strings.TrimSpace(picker.Body.String()), "[") {
 		t.Errorf("picker: got %d, want an HTML fragment listing the reply", picker.Code)
 	}

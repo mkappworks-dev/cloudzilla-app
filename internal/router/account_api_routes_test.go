@@ -18,9 +18,9 @@ import (
 func TestSSHKeys_RequireSignIn(t *testing.T) {
 	e := newTransferEnv(t)
 	for _, tc := range []struct{ method, path string }{
-		{http.MethodGet, "/api/user/keys/"},
-		{http.MethodPost, "/api/user/keys/"},
-		{http.MethodDelete, "/api/user/keys/1"},
+		{http.MethodGet, "/api/v1/user/keys/"},
+		{http.MethodPost, "/api/v1/user/keys/"},
+		{http.MethodDelete, "/api/v1/user/keys/1"},
 	} {
 		if rr := serve(e.h, browserRequest(tc.method, tc.path, "", nil)); rr.Code != http.StatusUnauthorized {
 			t.Errorf("%s %s signed out: got %d, want 401", tc.method, tc.path, rr.Code)
@@ -35,13 +35,13 @@ func TestSSHKeys_AddRefusals(t *testing.T) {
 	stored := func() int { return countRows(t, e.db, `SELECT COUNT(*) FROM ssh_keys WHERE user_id = $1`, me.id) }
 
 	cases := map[string]*http.Request{
-		"malformed json":      importJSONRequest(http.MethodPost, "/api/user/keys/", me.session, `{`),
-		"json without title":  importJSONRequest(http.MethodPost, "/api/user/keys/", me.session, `{"public_key":"`+good+`","password":"password1"}`),
-		"json without key":    importJSONRequest(http.MethodPost, "/api/user/keys/", me.session, `{"title":"t","password":"password1"}`),
-		"form without title":  browserRequest(http.MethodPost, "/api/user/keys/", me.session, url.Values{"public_key": {good}, "password": {"password1"}}),
-		"unparseable key":     browserRequest(http.MethodPost, "/api/user/keys/", me.session, url.Values{"title": {"t"}, "public_key": {"ssh-ed25519 not-base64"}, "password": {"password1"}}),
-		"private key pasted":  browserRequest(http.MethodPost, "/api/user/keys/", me.session, url.Values{"title": {"t"}, "public_key": {"-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n-----END OPENSSH PRIVATE KEY-----"}, "password": {"password1"}}),
-		"json without secret": importJSONRequest(http.MethodPost, "/api/user/keys/", me.session, `{"title":"t","public_key":"`+good+`"}`),
+		"malformed json":      importJSONRequest(http.MethodPost, "/api/v1/user/keys/", me.session, `{`),
+		"json without title":  importJSONRequest(http.MethodPost, "/api/v1/user/keys/", me.session, `{"public_key":"`+good+`","password":"password1"}`),
+		"json without key":    importJSONRequest(http.MethodPost, "/api/v1/user/keys/", me.session, `{"title":"t","password":"password1"}`),
+		"form without title":  browserRequest(http.MethodPost, "/api/v1/user/keys/", me.session, url.Values{"public_key": {good}, "password": {"password1"}}),
+		"unparseable key":     browserRequest(http.MethodPost, "/api/v1/user/keys/", me.session, url.Values{"title": {"t"}, "public_key": {"ssh-ed25519 not-base64"}, "password": {"password1"}}),
+		"private key pasted":  browserRequest(http.MethodPost, "/api/v1/user/keys/", me.session, url.Values{"title": {"t"}, "public_key": {"-----BEGIN OPENSSH PRIVATE KEY-----\nabc\n-----END OPENSSH PRIVATE KEY-----"}, "password": {"password1"}}),
+		"json without secret": importJSONRequest(http.MethodPost, "/api/v1/user/keys/", me.session, `{"title":"t","public_key":"`+good+`"}`),
 	}
 	want := map[string]int{"json without secret": http.StatusForbidden}
 	for name, req := range cases {
@@ -64,14 +64,14 @@ func TestSSHKeys_Lifecycle(t *testing.T) {
 	suffix := testutil.UniqueSuffix(t)
 	title := "laptop " + suffix
 
-	empty := serve(e.h, importJSONRequest(http.MethodGet, "/api/user/keys/", me.session, ""))
+	empty := serve(e.h, importJSONRequest(http.MethodGet, "/api/v1/user/keys/", me.session, ""))
 	if empty.Code != http.StatusOK || strings.TrimSpace(empty.Body.String()) != "[]" {
 		t.Fatalf("empty list: got %d %q, want 200 and an empty array", empty.Code, empty.Body)
 	}
 
 	pub := sshPublicKey(t)
 	body, _ := json.Marshal(map[string]string{"title": title, "public_key": pub, "password": "password1"})
-	rr := serve(e.h, importJSONRequest(http.MethodPost, "/api/user/keys/", me.session, string(body)))
+	rr := serve(e.h, importJSONRequest(http.MethodPost, "/api/v1/user/keys/", me.session, string(body)))
 	if rr.Code != http.StatusCreated {
 		t.Fatalf("add: got %d %s, want 201", rr.Code, rr.Body)
 	}
@@ -88,16 +88,16 @@ func TestSSHKeys_Lifecycle(t *testing.T) {
 		t.Errorf("stored fingerprint = %q (%v), want %q", fingerprint, err, key.Fingerprint)
 	}
 
-	list := serve(e.h, importJSONRequest(http.MethodGet, "/api/user/keys/", me.session, ""))
+	list := serve(e.h, importJSONRequest(http.MethodGet, "/api/v1/user/keys/", me.session, ""))
 	if !strings.Contains(list.Body.String(), title) {
 		t.Errorf("list lacks my key: %s", list.Body)
 	}
-	if theirs := serve(e.h, importJSONRequest(http.MethodGet, "/api/user/keys/", other.session, "")); strings.Contains(theirs.Body.String(), title) {
+	if theirs := serve(e.h, importJSONRequest(http.MethodGet, "/api/v1/user/keys/", other.session, "")); strings.Contains(theirs.Body.String(), title) {
 		t.Error("another user's list shows my key")
 	}
 
-	path := "/api/user/keys/" + strconv.FormatInt(key.ID, 10)
-	if rr := serve(e.h, browserRequest(http.MethodDelete, "/api/user/keys/abc", me.session, nil)); rr.Code != http.StatusBadRequest {
+	path := "/api/v1/user/keys/" + strconv.FormatInt(key.ID, 10)
+	if rr := serve(e.h, browserRequest(http.MethodDelete, "/api/v1/user/keys/abc", me.session, nil)); rr.Code != http.StatusBadRequest {
 		t.Errorf("non-numeric id: got %d, want 400", rr.Code)
 	}
 	serve(e.h, browserRequest(http.MethodDelete, path, other.session, nil))
@@ -118,7 +118,7 @@ func TestSSHKeys_HTMXReturnsList(t *testing.T) {
 	title := "htmx key " + testutil.UniqueSuffix(t)
 
 	form := url.Values{"title": {title}, "public_key": {sshPublicKey(t)}, "password": {"password1"}}
-	rr := serve(e.h, htmxRequest(browserRequest(http.MethodPost, "/api/user/keys/", me.session, form)))
+	rr := serve(e.h, htmxRequest(browserRequest(http.MethodPost, "/api/v1/user/keys/", me.session, form)))
 	if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), title) {
 		t.Fatalf("add: got %d %.300s, want the list fragment with the key", rr.Code, rr.Body)
 	}
@@ -126,7 +126,7 @@ func TestSSHKeys_HTMXReturnsList(t *testing.T) {
 	if err := e.db.QueryRow(`SELECT id FROM ssh_keys WHERE user_id = $1`, me.id).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
-	rr = serve(e.h, htmxRequest(browserRequest(http.MethodDelete, "/api/user/keys/"+strconv.FormatInt(id, 10), me.session, nil)))
+	rr = serve(e.h, htmxRequest(browserRequest(http.MethodDelete, "/api/v1/user/keys/"+strconv.FormatInt(id, 10), me.session, nil)))
 	if rr.Code != http.StatusOK || strings.Contains(rr.Body.String(), title) {
 		t.Errorf("delete: got %d, want the list fragment without the key", rr.Code)
 	}
@@ -136,7 +136,7 @@ func TestSSHKeys_HTMXReturnsList(t *testing.T) {
 }
 
 func createToken(e transferEnv, a transferAccount, form url.Values, htmx bool) *httptest.ResponseRecorder {
-	req := browserRequest(http.MethodPost, "/api/user/tokens/", a.session, withPassword(form, "password1"))
+	req := browserRequest(http.MethodPost, "/api/v1/user/tokens/", a.session, withPassword(form, "password1"))
 	if htmx {
 		htmxRequest(req)
 	}
@@ -146,8 +146,8 @@ func createToken(e transferEnv, a transferAccount, form url.Values, htmx bool) *
 func TestTokens_RequireSignIn(t *testing.T) {
 	e := newTransferEnv(t)
 	for _, tc := range []struct{ method, path string }{
-		{http.MethodPost, "/api/user/tokens/"},
-		{http.MethodDelete, "/api/user/tokens/1"},
+		{http.MethodPost, "/api/v1/user/tokens/"},
+		{http.MethodDelete, "/api/v1/user/tokens/1"},
 	} {
 		if rr := serve(e.h, browserRequest(tc.method, tc.path, "", nil)); rr.Code != http.StatusUnauthorized {
 			t.Errorf("%s %s signed out: got %d, want 401", tc.method, tc.path, rr.Code)
@@ -241,23 +241,23 @@ func TestTokens_CreateShowsSecretOnceAndAuthenticates(t *testing.T) {
 		t.Error("the token is shown without the flash cookie")
 	}
 
-	api := httptest.NewRequest(http.MethodGet, "/api/user", nil)
+	api := httptest.NewRequest(http.MethodGet, "/api/v1/user", nil)
 	api.Header.Set("Authorization", "Bearer "+flash.Value)
 	if rr := serve(e.h, api); rr.Code != http.StatusOK {
-		t.Errorf("the new token on /api/user: got %d, want 200", rr.Code)
+		t.Errorf("the new token on /api/v1/user: got %d, want 200", rr.Code)
 	}
 
 	var id int64
 	if err := e.db.QueryRow(`SELECT id FROM access_tokens WHERE user_id = $1`, me.id).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
-	if rr := serve(e.h, browserRequest(http.MethodDelete, "/api/user/tokens/"+strconv.FormatInt(id, 10), me.session, nil)); rr.Code != http.StatusNoContent {
+	if rr := serve(e.h, browserRequest(http.MethodDelete, "/api/v1/user/tokens/"+strconv.FormatInt(id, 10), me.session, nil)); rr.Code != http.StatusNoContent {
 		t.Fatalf("revoke: got %d, want 204", rr.Code)
 	}
-	revoked := httptest.NewRequest(http.MethodGet, "/api/user", nil)
+	revoked := httptest.NewRequest(http.MethodGet, "/api/v1/user", nil)
 	revoked.Header.Set("Authorization", "Bearer "+flash.Value)
 	if rr := serve(e.h, revoked); rr.Code != http.StatusUnauthorized {
-		t.Errorf("a revoked token on /api/user: got %d, want 401", rr.Code)
+		t.Errorf("a revoked token on /api/v1/user: got %d, want 401", rr.Code)
 	}
 }
 
@@ -277,9 +277,9 @@ func TestTokens_HTMXCreateRedirectsAndDeleteReturnsList(t *testing.T) {
 	if err := e.db.QueryRow(`SELECT id FROM access_tokens WHERE user_id = $1 AND name = $2`, me.id, name).Scan(&id); err != nil {
 		t.Fatalf("token not stored: %v", err)
 	}
-	path := "/api/user/tokens/" + strconv.FormatInt(id, 10)
+	path := "/api/v1/user/tokens/" + strconv.FormatInt(id, 10)
 
-	if rr := serve(e.h, browserRequest(http.MethodDelete, "/api/user/tokens/abc", me.session, nil)); rr.Code != http.StatusBadRequest {
+	if rr := serve(e.h, browserRequest(http.MethodDelete, "/api/v1/user/tokens/abc", me.session, nil)); rr.Code != http.StatusBadRequest {
 		t.Errorf("non-numeric id: got %d, want 400", rr.Code)
 	}
 	serve(e.h, browserRequest(http.MethodDelete, path, other.session, nil))
@@ -299,7 +299,7 @@ func TestUserAPI_PublicProfileAndCurrentUser(t *testing.T) {
 	e := newTransferEnv(t)
 	me := e.account(t)
 
-	rr := serve(e.h, browserRequest(http.MethodGet, "/api/users/"+me.name, "", nil))
+	rr := serve(e.h, browserRequest(http.MethodGet, "/api/v1/users/"+me.name, "", nil))
 	if rr.Code != http.StatusOK {
 		t.Fatalf("profile: got %d, want 200", rr.Code)
 	}
@@ -310,34 +310,34 @@ func TestUserAPI_PublicProfileAndCurrentUser(t *testing.T) {
 	if _, leaked := u["email"]; leaked || strings.Contains(rr.Body.String(), "@") {
 		t.Errorf("public profile exposes the email: %s", rr.Body)
 	}
-	if rr := serve(e.h, browserRequest(http.MethodGet, "/api/users/nobody_"+testutil.UniqueSuffix(t), "", nil)); rr.Code != http.StatusNotFound {
+	if rr := serve(e.h, browserRequest(http.MethodGet, "/api/v1/users/nobody_"+testutil.UniqueSuffix(t), "", nil)); rr.Code != http.StatusNotFound {
 		t.Errorf("unknown user: got %d, want 404", rr.Code)
 	}
 
-	if rr := serve(e.h, browserRequest(http.MethodGet, "/api/user", "", nil)); rr.Code != http.StatusUnauthorized {
-		t.Errorf("/api/user signed out: got %d, want 401", rr.Code)
+	if rr := serve(e.h, browserRequest(http.MethodGet, "/api/v1/user", "", nil)); rr.Code != http.StatusUnauthorized {
+		t.Errorf("/api/v1/user signed out: got %d, want 401", rr.Code)
 	}
 	renamed := "renamed_" + testutil.UniqueSuffix(t)
 	testutil.Exec(t, e.db, `UPDATE users SET username = $1 WHERE id = $2`, renamed, me.id)
-	rr = serve(e.h, browserRequest(http.MethodGet, "/api/user", me.session, nil))
+	rr = serve(e.h, browserRequest(http.MethodGet, "/api/v1/user", me.session, nil))
 	var cur struct {
 		ID       int64
 		Username string
 	}
 	if err := json.Unmarshal(rr.Body.Bytes(), &cur); err != nil || cur.ID != me.id || cur.Username != renamed {
-		t.Errorf("/api/user = %d %s (%v), want the fresh username %q", rr.Code, rr.Body, err, renamed)
+		t.Errorf("/api/v1/user = %d %s (%v), want the fresh username %q", rr.Code, rr.Body, err, renamed)
 	}
 
 	testutil.DeleteUsers(t, e.db, me.id)
-	if rr := serve(e.h, browserRequest(http.MethodGet, "/api/user", me.session, nil)); rr.Code != http.StatusUnauthorized {
-		t.Errorf("/api/user for a deleted account: got %d, want 401", rr.Code)
+	if rr := serve(e.h, browserRequest(http.MethodGet, "/api/v1/user", me.session, nil)); rr.Code != http.StatusUnauthorized {
+		t.Errorf("/api/v1/user for a deleted account: got %d, want 401", rr.Code)
 	}
 }
 
 func TestUserAPI_PinnedRepos(t *testing.T) {
 	e := newTransferEnv(t)
 	me, other := e.account(t), e.account(t)
-	mine := func() string { return "/api/users/" + strconv.FormatInt(me.id, 10) + "/pinned-repos/" }
+	mine := func() string { return "/api/v1/users/" + strconv.FormatInt(me.id, 10) + "/pinned-repos/" }
 	newRepo := func(a transferAccount, private bool) int64 {
 		sfx := testutil.UniqueSuffix(t)
 		repo, err := e.svc.Repo.Create(context.Background(), a.id, a.name, "pin_"+sfx, "", private, service.RepoInitOptions{})
@@ -361,10 +361,10 @@ func TestUserAPI_PinnedRepos(t *testing.T) {
 		if rr := serve(e.h, browserRequest(m, mine()+id(repo), "", nil)); rr.Code != http.StatusUnauthorized {
 			t.Errorf("%s signed out: got %d, want 401", m, rr.Code)
 		}
-		if rr := serve(e.h, browserRequest(m, "/api/users/x/pinned-repos/"+id(repo), me.session, nil)); rr.Code != http.StatusBadRequest {
+		if rr := serve(e.h, browserRequest(m, "/api/v1/users/x/pinned-repos/"+id(repo), me.session, nil)); rr.Code != http.StatusBadRequest {
 			t.Errorf("%s bad user id: got %d, want 400", m, rr.Code)
 		}
-		if rr := serve(e.h, browserRequest(m, "/api/users/"+id(other.id)+"/pinned-repos/"+id(repo), me.session, nil)); rr.Code != http.StatusForbidden {
+		if rr := serve(e.h, browserRequest(m, "/api/v1/users/"+id(other.id)+"/pinned-repos/"+id(repo), me.session, nil)); rr.Code != http.StatusForbidden {
 			t.Errorf("%s another user's pins: got %d, want 403", m, rr.Code)
 		}
 		if rr := serve(e.h, browserRequest(m, mine()+"x", me.session, nil)); rr.Code != http.StatusBadRequest {

@@ -44,27 +44,27 @@ func TestReadOnlyRepo_ContentWrites_Refused(t *testing.T) {
 		send func(t *testing.T, api http.Handler, r raceRepo, suggestionID int64) *httptest.ResponseRecorder
 	}{
 		{"create branch", true, func(t *testing.T, api http.Handler, r raceRepo, _ int64) *httptest.ResponseRecorder {
-			return postForm(t, api, r.owner.token, "/api/repos"+r.path+"/branches", url.Values{"name": {"new"}})
+			return postForm(t, api, r.owner.token, "/api/v1/repos"+r.path+"/branches", url.Values{"name": {"new"}})
 		}},
 		{"delete branch", true, func(t *testing.T, api http.Handler, r raceRepo, _ int64) *httptest.ResponseRecorder {
 			return requestDeleteBranch(api, r.seededRepo, "feature", false)
 		}},
 		{"create tag", true, func(t *testing.T, api http.Handler, r raceRepo, _ int64) *httptest.ResponseRecorder {
-			return postForm(t, api, r.owner.token, "/api/repos"+r.path+"/tags", url.Values{"name": {"v1"}})
+			return postForm(t, api, r.owner.token, "/api/v1/repos"+r.path+"/tags", url.Values{"name": {"v1"}})
 		}},
 		{"delete tag", true, func(t *testing.T, api http.Handler, r raceRepo, _ int64) *httptest.ResponseRecorder {
-			return requestAPI(api, http.MethodDelete, "/api/repos"+r.path+"/tags?name=v0", r.owner.token)
+			return requestAPI(api, http.MethodDelete, "/api/v1/repos"+r.path+"/tags?name=v0", r.owner.token)
 		}},
 		{"merge pull", true, func(t *testing.T, api http.Handler, r raceRepo, _ int64) *httptest.ResponseRecorder {
-			return requestAPIBody(api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token,
+			return requestAPIBody(api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token,
 				`{"state":"merged","merge_strategy":"merge"}`)
 		}},
 		{"apply suggestion", true, func(t *testing.T, api http.Handler, r raceRepo, id int64) *httptest.ResponseRecorder {
 			return requestAPI(api, http.MethodPost,
-				"/api/repos"+r.path+"/pulls/1/line_comments/"+strconv.FormatInt(id, 10)+"/apply", r.owner.token)
+				"/api/v1/repos"+r.path+"/pulls/1/line_comments/"+strconv.FormatInt(id, 10)+"/apply", r.owner.token)
 		}},
 		{"create release", true, func(t *testing.T, api http.Handler, r raceRepo, _ int64) *httptest.ResponseRecorder {
-			return requestAPIBody(api, http.MethodPost, "/api/repos"+r.path+"/releases", r.owner.token,
+			return requestAPIBody(api, http.MethodPost, "/api/v1/repos"+r.path+"/releases", r.owner.token,
 				`{"tag_name":"v2","name":"v2"}`)
 		}},
 		{"upload files", false, func(t *testing.T, api http.Handler, r raceRepo, _ int64) *httptest.ResponseRecorder {
@@ -143,7 +143,7 @@ func TestArchivedRepo_ArmedAutoMerge_DoesNotMerge(t *testing.T) {
 	pullID := seedOpenPull(t, db, r.seededRepo)
 	author := seedSignedInUser(t, db)
 	testutil.Exec(t, db, `UPDATE pull_requests SET author_id = $1 WHERE id = $2`, author.id, pullID)
-	rr := requestAPIBody(api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token,
+	rr := requestAPIBody(api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token,
 		`{"auto_merge":"enable","auto_merge_strategy":"merge"}`)
 	if rr.Code != http.StatusOK {
 		t.Fatalf("enable auto-merge: want 200, got %d %s", rr.Code, rr.Body.String())
@@ -151,7 +151,7 @@ func TestArchivedRepo_ArmedAutoMerge_DoesNotMerge(t *testing.T) {
 	testutil.Exec(t, db, `UPDATE repositories SET is_archived = true, archived_at = NOW() WHERE id = $1`, r.id)
 
 	// An approval starts tryAutoMerge in a goroutine after the response.
-	rr = requestAPIBody(api, http.MethodPost, "/api/repos"+r.path+"/pulls/1/reviews", r.owner.token, `{"state":"approved"}`)
+	rr = requestAPIBody(api, http.MethodPost, "/api/v1/repos"+r.path+"/pulls/1/reviews", r.owner.token, `{"state":"approved"}`)
 	if rr.Code != http.StatusCreated && rr.Code != http.StatusOK {
 		t.Fatalf("approve: got %d %s", rr.Code, rr.Body.String())
 	}
@@ -176,7 +176,7 @@ func TestArchivedRepo_EnableAutoMerge_Refused(t *testing.T) {
 	seedOpenPull(t, db, r.seededRepo)
 	testutil.Exec(t, db, `UPDATE repositories SET is_archived = true, archived_at = NOW() WHERE id = $1`, r.id)
 
-	rr := requestAPIBody(api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token,
+	rr := requestAPIBody(api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token,
 		`{"auto_merge":"enable","auto_merge_strategy":"merge"}`)
 
 	if rr.Code != http.StatusForbidden || rr.Body.String() != archivedJSON {
@@ -228,8 +228,8 @@ func TestReadOnlyRepo_PagesHideContentWriteControls(t *testing.T) {
 			controls := []struct{ page, marker string }{
 				{"", `href="` + r.path + `/new/main"`},
 				{"/refs", `aria-label="Delete branch feature"`},
-				{"/refs", `hx-post="/api/repos` + r.path + `/branches"`},
-				{"/refs/tags", `hx-post="/api/repos` + r.path + `/tags"`},
+				{"/refs", `hx-post="/api/v1/repos` + r.path + `/branches"`},
+				{"/refs/tags", `hx-post="/api/v1/repos` + r.path + `/tags"`},
 				{"/releases", `href="` + r.path + `/releases/new"`},
 				{"/pulls/1", `merge_strategy`},
 			}

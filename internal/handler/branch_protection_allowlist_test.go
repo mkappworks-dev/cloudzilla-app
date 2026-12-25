@@ -58,7 +58,7 @@ func TestPushAllowlist_LetsAListedPusherThrough(t *testing.T) {
 func TestSignedCommits_BranchCreateFromAnUnsignedCommitIsRefused(t *testing.T) {
 	r := seedEditRepo(t)
 	testutil.Exec(t, r.db, `INSERT INTO branch_protections (repo_id, pattern, block_force_push, require_signed_commits) VALUES ($1, 'release*', FALSE, TRUE)`, r.id)
-	branches := "/api/repos/" + r.owner.name + "/" + r.name + "/branches"
+	branches := "/api/v1/repos/" + r.owner.name + "/" + r.name + "/branches"
 
 	rr := send(t, r.api, http.MethodPost, r.owner.token, branches, url.Values{"name": {"release-1"}, "from": {"feature"}}, false)
 	if rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), "not verified") {

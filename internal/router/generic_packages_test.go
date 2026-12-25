@@ -68,7 +68,7 @@ func (e *genericEnv) rows(t *testing.T, table string) int {
 }
 
 func (e *genericEnv) uploadURL(repo, name, version, filename string) string {
-	return "/api/repos/" + e.owner + "/" + repo + "/packages/generic/" + name + "/" + version + "/" + filename
+	return "/api/v1/repos/" + e.owner + "/" + repo + "/packages/generic/" + name + "/" + version + "/" + filename
 }
 
 func (e *genericEnv) downloadURL(repo, name, version, filename string) string {
@@ -315,7 +315,7 @@ func TestGenericListDetailAndDelete(t *testing.T) {
 	if r := e.put(e.uploadURL("pub", "tool", "2.0.0", "a.bin"), e.ownerPAT, true, []byte("v2")); r.Code != http.StatusCreated {
 		t.Fatalf("upload v2 = %d: %s", r.Code, r.Body)
 	}
-	base := "/api/repos/" + e.owner + "/pub/packages"
+	base := "/api/v1/repos/" + e.owner + "/pub/packages"
 
 	list := e.get(base, "", false)
 	if list.Code != http.StatusOK {

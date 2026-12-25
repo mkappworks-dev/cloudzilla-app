@@ -50,7 +50,7 @@ func (e forkEnv) org(t *testing.T, ownerID int64) *model.Organization {
 	return org
 }
 
-func (e forkEnv) forkURL() string { return "/api/repos/" + e.owner + "/src/fork" }
+func (e forkEnv) forkURL() string { return "/api/v1/repos/" + e.owner + "/src/fork" }
 
 func jsonPost(target, session, body string) *http.Request {
 	req := httptest.NewRequest(http.MethodPost, target, strings.NewReader(body))
@@ -342,7 +342,7 @@ func TestRepoPage_ForkButtonLinksToTheForkPage(t *testing.T) {
 	repoPage := "/" + e.owner + "/src"
 
 	signedIn := serve(e.h, browserRequest(http.MethodGet, repoPage, makeJWT(t, e.userID, e.user), nil)).Body.String()
-	if !strings.Contains(signedIn, `href="/`+e.owner+`/src/fork"`) || strings.Contains(signedIn, `hx-post="/api/repos/`+e.owner+`/src/fork"`) {
+	if !strings.Contains(signedIn, `href="/`+e.owner+`/src/fork"`) || strings.Contains(signedIn, `hx-post="/api/v1/repos/`+e.owner+`/src/fork"`) {
 		t.Error("signed in: the Fork button doesn't link to the fork page")
 	}
 	signedOut := serve(e.h, browserRequest(http.MethodGet, repoPage, "", nil)).Body.String()

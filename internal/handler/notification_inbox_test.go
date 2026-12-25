@@ -21,14 +21,14 @@ import (
 
 func inboxRouter(h *handler.Handler) http.Handler {
 	r := chi.NewRouter()
-	r.Post("/api/notifications/read-all", h.MarkAllNotificationsRead)
-	r.Post("/api/notifications/done", h.MarkNotificationsDone)
-	r.Post("/api/notifications/unread", h.MarkNotificationsUnread)
-	r.Post("/api/notifications/unsubscribe", h.UnsubscribeNotifications)
-	r.Post("/api/notifications/save", h.SaveNotifications)
-	r.Post("/api/notifications/unsave", h.UnsaveNotifications)
-	r.Patch("/api/notifications/{id}", h.MarkNotificationRead)
-	r.Get("/api/notifications/unread-count", h.GetUnreadCount)
+	r.Post("/api/v1/notifications/read-all", h.MarkAllNotificationsRead)
+	r.Post("/api/v1/notifications/done", h.MarkNotificationsDone)
+	r.Post("/api/v1/notifications/unread", h.MarkNotificationsUnread)
+	r.Post("/api/v1/notifications/unsubscribe", h.UnsubscribeNotifications)
+	r.Post("/api/v1/notifications/save", h.SaveNotifications)
+	r.Post("/api/v1/notifications/unsave", h.UnsaveNotifications)
+	r.Patch("/api/v1/notifications/{id}", h.MarkNotificationRead)
+	r.Get("/api/v1/notifications/unread-count", h.GetUnreadCount)
 	return middleware.OptionalAuth(testJWTSecret, testCookieName, nil, nil)(r)
 }
 
@@ -111,7 +111,7 @@ func TestMarkNotificationsDone_MarksTheSelectedOnesRead(t *testing.T) {
 	w := newInboxWorld(t)
 	first, second, third := w.notify(1), w.notify(2), w.notify(3)
 
-	rr := w.do(http.MethodPost, "/api/notifications/done", ids(first, second), false)
+	rr := w.do(http.MethodPost, "/api/v1/notifications/done", ids(first, second), false)
 	if rr.Code != http.StatusNoContent {
 		t.Fatalf("status = %d: %s; want 204", rr.Code, rr.Body)
 	}
@@ -130,7 +130,7 @@ func TestMarkNotificationsDone_IgnoresJunkIDsAndOtherUsersNotifications(t *testi
 	form.Add("ids", "abc")
 	form.Add("ids", "-4")
 	form.Add("ids", "0")
-	if rr := w.do(http.MethodPost, "/api/notifications/done", form, false); rr.Code != http.StatusNoContent {
+	if rr := w.do(http.MethodPost, "/api/v1/notifications/done", form, false); rr.Code != http.StatusNoContent {
 		t.Fatalf("status = %d: %s; want 204", rr.Code, rr.Body)
 	}
 	if got := w.unread(); got != 0 {
@@ -148,7 +148,7 @@ func TestMarkNotificationsDone_ActsOnAtMostOneHundredIDs(t *testing.T) {
 		all[i] = w.notify(int64(i + 1))
 	}
 
-	if rr := w.do(http.MethodPost, "/api/notifications/done", ids(all...), false); rr.Code != http.StatusNoContent {
+	if rr := w.do(http.MethodPost, "/api/v1/notifications/done", ids(all...), false); rr.Code != http.StatusNoContent {
 		t.Fatalf("status = %d: %s; want 204", rr.Code, rr.Body)
 	}
 	if got := w.unread(); got != 1 {
@@ -160,13 +160,13 @@ func TestMarkNotificationsDone_HTMXRerendersTheCallersFilter(t *testing.T) {
 	w := newInboxWorld(t)
 	first, _ := w.notify(1), w.notify(2)
 
-	rr := w.do(http.MethodPost, "/api/notifications/done?filter=unread", ids(first), true)
+	rr := w.do(http.MethodPost, "/api/v1/notifications/done?filter=unread", ids(first), true)
 	if rr.Code != http.StatusOK {
 		t.Fatalf("status = %d: %s; want 200", rr.Code, rr.Body)
 	}
 	body := rr.Body.String()
 	assertContains(t, body, `id="notifications-view"`)
-	assertContains(t, body, `/api/notifications/read-all?filter=unread`)
+	assertContains(t, body, `/api/v1/notifications/read-all?filter=unread`)
 	if !unreadBadge(1).MatchString(body) {
 		t.Errorf("want one unread notification left in:\n%s", body)
 	}
@@ -179,7 +179,7 @@ func TestMarkNotificationsDone_NeedsASignIn(t *testing.T) {
 	w := newInboxWorld(t)
 	id := w.notify(1)
 
-	for _, path := range []string{"/api/notifications/done", "/api/notifications/unsubscribe", "/api/notifications/read-all"} {
+	for _, path := range []string{"/api/v1/notifications/done", "/api/v1/notifications/unsubscribe", "/api/v1/notifications/read-all"} {
 		if rr := w.doAs("", http.MethodPost, path, ids(id), false); rr.Code != http.StatusUnauthorized {
 			t.Errorf("%s status = %d; want 401", path, rr.Code)
 		}
@@ -194,7 +194,7 @@ func TestMarkNotificationsDone_ReportsStorageFailureAs500(t *testing.T) {
 	h := newPageHandler(t, db)
 	token := makeIssueJWT(t, 1, "someone")
 
-	req := httptest.NewRequest(http.MethodPost, "/api/notifications/done", strings.NewReader(ids(5).Encode()))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/notifications/done", strings.NewReader(ids(5).Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Authorization", "Bearer "+token)
 	rr := httptest.NewRecorder()
@@ -210,7 +210,7 @@ func TestMarkNotificationsDone_HTMXReports500WhenTheInboxCannotBeLoaded(t *testi
 	h := newPageHandler(t, db)
 	token := makeIssueJWT(t, 1, "someone")
 
-	req := httptest.NewRequest(http.MethodPost, "/api/notifications/done", nil)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/notifications/done", nil)
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("HX-Request", "true")
 	rr := httptest.NewRecorder()
@@ -225,7 +225,7 @@ func TestUnsubscribeNotifications_MutesTheThreadAndClearsItsUnread(t *testing.T)
 	w := newInboxWorld(t)
 	first, sameThread, otherThread := w.notify(7), w.notify(7), w.notify(8)
 
-	rr := w.do(http.MethodPost, "/api/notifications/unsubscribe", ids(first), false)
+	rr := w.do(http.MethodPost, "/api/v1/notifications/unsubscribe", ids(first), false)
 	if rr.Code != http.StatusNoContent {
 		t.Fatalf("status = %d: %s; want 204", rr.Code, rr.Body)
 	}
@@ -245,7 +245,7 @@ func TestUnsubscribeNotifications_HTMXRerenders(t *testing.T) {
 	w := newInboxWorld(t)
 	first, _ := w.notify(1), w.notify(2)
 
-	rr := w.do(http.MethodPost, "/api/notifications/unsubscribe", ids(first), true)
+	rr := w.do(http.MethodPost, "/api/v1/notifications/unsubscribe", ids(first), true)
 	if rr.Code != http.StatusOK || !unreadBadge(1).MatchString(rr.Body.String()) {
 		t.Errorf("response = %d %s; want the inbox with one unread", rr.Code, rr.Body)
 	}
@@ -256,7 +256,7 @@ func TestUnsubscribeNotifications_ReportsMuteFailureAs500(t *testing.T) {
 	repo := seedOwnedRepo(t, db, false)
 	// newNotifHandler's service has no thread subscriptions wired, so muting fails.
 	h := newNotifHandler(db)
-	req := httptest.NewRequest(http.MethodPost, "/api/notifications/unsubscribe", strings.NewReader(ids(1).Encode()))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/notifications/unsubscribe", strings.NewReader(ids(1).Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Authorization", "Bearer "+repo.owner.token)
 	rr := httptest.NewRecorder()
@@ -272,7 +272,7 @@ func TestMarkNotificationRead(t *testing.T) {
 		w := newInboxWorld(t)
 		first, _ := w.notify(1), w.notify(2)
 
-		rr := w.do(http.MethodPatch, fmt.Sprintf("/api/notifications/%d", first), nil, false)
+		rr := w.do(http.MethodPatch, fmt.Sprintf("/api/v1/notifications/%d", first), nil, false)
 		if rr.Code != http.StatusNoContent {
 			t.Fatalf("status = %d: %s; want 204", rr.Code, rr.Body)
 		}
@@ -286,7 +286,7 @@ func TestMarkNotificationRead(t *testing.T) {
 		other := newInboxWorld(t)
 		theirs := other.notify(1)
 
-		w.do(http.MethodPatch, fmt.Sprintf("/api/notifications/%d", theirs), nil, false)
+		w.do(http.MethodPatch, fmt.Sprintf("/api/v1/notifications/%d", theirs), nil, false)
 		if got := other.unread(); got != 1 {
 			t.Errorf("other user's unread = %d; want 1", got)
 		}
@@ -294,7 +294,7 @@ func TestMarkNotificationRead(t *testing.T) {
 
 	t.Run("rejects a non-numeric id", func(t *testing.T) {
 		w := newInboxWorld(t)
-		if rr := w.do(http.MethodPatch, "/api/notifications/abc", nil, false); rr.Code != http.StatusBadRequest {
+		if rr := w.do(http.MethodPatch, "/api/v1/notifications/abc", nil, false); rr.Code != http.StatusBadRequest {
 			t.Errorf("status = %d; want 400", rr.Code)
 		}
 	})
@@ -302,7 +302,7 @@ func TestMarkNotificationRead(t *testing.T) {
 	t.Run("needs a sign-in", func(t *testing.T) {
 		w := newInboxWorld(t)
 		id := w.notify(1)
-		if rr := w.doAs("", http.MethodPatch, fmt.Sprintf("/api/notifications/%d", id), nil, false); rr.Code != http.StatusUnauthorized {
+		if rr := w.doAs("", http.MethodPatch, fmt.Sprintf("/api/v1/notifications/%d", id), nil, false); rr.Code != http.StatusUnauthorized {
 			t.Errorf("status = %d; want 401", rr.Code)
 		}
 	})
@@ -311,7 +311,7 @@ func TestMarkNotificationRead(t *testing.T) {
 		w := newInboxWorld(t)
 		first, _ := w.notify(1), w.notify(2)
 
-		rr := w.do(http.MethodPatch, fmt.Sprintf("/api/notifications/%d", first), nil, true)
+		rr := w.do(http.MethodPatch, fmt.Sprintf("/api/v1/notifications/%d", first), nil, true)
 		if rr.Code != http.StatusOK || !unreadBadge(1).MatchString(rr.Body.String()) {
 			t.Errorf("response = %d %s; want the inbox with one unread", rr.Code, rr.Body)
 		}
@@ -319,7 +319,7 @@ func TestMarkNotificationRead(t *testing.T) {
 
 	t.Run("reports storage failure as 500", func(t *testing.T) {
 		h := newPageHandler(t, openSchemalessDB(t))
-		req := httptest.NewRequest(http.MethodPatch, "/api/notifications/3", nil)
+		req := httptest.NewRequest(http.MethodPatch, "/api/v1/notifications/3", nil)
 		req.Header.Set("Authorization", "Bearer "+makeIssueJWT(t, 1, "someone"))
 		rr := httptest.NewRecorder()
 		inboxRouter(h).ServeHTTP(rr, req)
@@ -335,7 +335,7 @@ func TestMarkAllNotificationsRead(t *testing.T) {
 		w.notify(1)
 		w.notify(2)
 
-		rr := w.do(http.MethodPost, "/api/notifications/read-all", nil, true)
+		rr := w.do(http.MethodPost, "/api/v1/notifications/read-all", nil, true)
 		if rr.Code != http.StatusOK || !unreadBadge(0).MatchString(rr.Body.String()) {
 			t.Errorf("response = %d %s; want the inbox with 0 unread", rr.Code, rr.Body)
 		}
@@ -346,7 +346,7 @@ func TestMarkAllNotificationsRead(t *testing.T) {
 
 	t.Run("reports storage failure as 500", func(t *testing.T) {
 		h := newPageHandler(t, openSchemalessDB(t))
-		req := httptest.NewRequest(http.MethodPost, "/api/notifications/read-all", nil)
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/notifications/read-all", nil)
 		req.Header.Set("Authorization", "Bearer "+makeIssueJWT(t, 1, "someone"))
 		rr := httptest.NewRecorder()
 		inboxRouter(h).ServeHTTP(rr, req)
@@ -361,9 +361,9 @@ func TestGetUnreadCount_CountsTheCallersUnreadNotifications(t *testing.T) {
 	first := w.notify(1)
 	w.notify(2)
 	w.notify(3)
-	w.do(http.MethodPatch, fmt.Sprintf("/api/notifications/%d", first), nil, false)
+	w.do(http.MethodPatch, fmt.Sprintf("/api/v1/notifications/%d", first), nil, false)
 
-	rr := w.do(http.MethodGet, "/api/notifications/unread-count", nil, false)
+	rr := w.do(http.MethodGet, "/api/v1/notifications/unread-count", nil, false)
 	if rr.Code != http.StatusOK || strings.TrimSpace(rr.Body.String()) != `{"count":2}` {
 		t.Errorf("response = %d %s; want {\"count\":2}", rr.Code, rr.Body)
 	}
@@ -375,7 +375,7 @@ func TestMarkNotificationsDone_ReadsTheWholeThreadRow(t *testing.T) {
 	shown := w.notify(1)
 	w.notify(2)
 
-	rr := w.do(http.MethodPost, "/api/notifications/done", ids(shown), false)
+	rr := w.do(http.MethodPost, "/api/v1/notifications/done", ids(shown), false)
 	if rr.Code != http.StatusNoContent {
 		t.Fatalf("status = %d: %s; want 204", rr.Code, rr.Body)
 	}
@@ -393,12 +393,12 @@ func TestMarkNotificationsDone_HTMXKeepsTheReasonFilter(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rr := w.do(http.MethodPost, "/api/notifications/done?filter=unread&reason=subscribed", ids(first), true)
+	rr := w.do(http.MethodPost, "/api/v1/notifications/done?filter=unread&reason=subscribed", ids(first), true)
 	if rr.Code != http.StatusOK {
 		t.Fatalf("status = %d: %s; want 200", rr.Code, rr.Body)
 	}
 	body := rr.Body.String()
-	assertContains(t, body, `/api/notifications/done?filter=unread&amp;reason=subscribed`)
+	assertContains(t, body, `/api/v1/notifications/done?filter=unread&amp;reason=subscribed`)
 	if n := strings.Count(body, `name="ids"`); n != 1 {
 		t.Errorf("rows = %d; want issue 1's thread only", n)
 	}
@@ -411,7 +411,7 @@ func TestNotificationsInbox_OneRowPerThreadWithItsCount(t *testing.T) {
 	w.notify(1)
 	w.notify(2)
 
-	rr := w.do(http.MethodPost, "/api/notifications/read-all", nil, true)
+	rr := w.do(http.MethodPost, "/api/v1/notifications/read-all", nil, true)
 	if rr.Code != http.StatusOK {
 		t.Fatalf("status = %d: %s; want 200", rr.Code, rr.Body)
 	}
@@ -426,11 +426,11 @@ func TestNotificationsInbox_OneRowPerThreadWithItsCount(t *testing.T) {
 func TestMarkNotificationsUnread_FlipsTheSelectedRowsBack(t *testing.T) {
 	w := newInboxWorld(t)
 	first, second := w.notify(1), w.notify(2)
-	if rr := w.do(http.MethodPost, "/api/notifications/read-all", nil, false); rr.Code != http.StatusNoContent {
+	if rr := w.do(http.MethodPost, "/api/v1/notifications/read-all", nil, false); rr.Code != http.StatusNoContent {
 		t.Fatalf("read-all status = %d", rr.Code)
 	}
 
-	rr := w.do(http.MethodPost, "/api/notifications/unread", ids(first), false)
+	rr := w.do(http.MethodPost, "/api/v1/notifications/unread", ids(first), false)
 	if rr.Code != http.StatusNoContent {
 		t.Fatalf("status = %d: %s; want 204", rr.Code, rr.Body)
 	}
@@ -443,9 +443,9 @@ func TestMarkNotificationsUnread_IgnoresOtherUsersNotifications(t *testing.T) {
 	w := newInboxWorld(t)
 	other := newInboxWorld(t)
 	theirs := other.notify(1)
-	other.do(http.MethodPost, "/api/notifications/read-all", nil, false)
+	other.do(http.MethodPost, "/api/v1/notifications/read-all", nil, false)
 
-	if rr := w.do(http.MethodPost, "/api/notifications/unread", ids(theirs), false); rr.Code != http.StatusNoContent {
+	if rr := w.do(http.MethodPost, "/api/v1/notifications/unread", ids(theirs), false); rr.Code != http.StatusNoContent {
 		t.Fatalf("status = %d: %s; want 204", rr.Code, rr.Body)
 	}
 	if got := other.unread(); got != 0 {
@@ -464,7 +464,7 @@ func TestMarkNotificationsDone_AllActsOnEveryPageOfTheCallersFilter(t *testing.T
 
 	form := ids(w.notify(1)) // a selected id is ignored once all=1 widens the scope
 	form.Set("all", "1")
-	rr := w.do(http.MethodPost, "/api/notifications/done?filter=unread", form, true)
+	rr := w.do(http.MethodPost, "/api/v1/notifications/done?filter=unread", form, true)
 	if rr.Code != http.StatusOK {
 		t.Fatalf("status = %d: %s; want 200", rr.Code, rr.Body)
 	}
@@ -484,7 +484,7 @@ func TestMarkNotificationsDone_AllHonoursTheReasonFilter(t *testing.T) {
 	}
 
 	form := url.Values{"all": {"1"}}
-	if rr := w.do(http.MethodPost, "/api/notifications/done?reason=subscribed", form, false); rr.Code != http.StatusNoContent {
+	if rr := w.do(http.MethodPost, "/api/v1/notifications/done?reason=subscribed", form, false); rr.Code != http.StatusNoContent {
 		t.Fatalf("status = %d: %s; want 204", rr.Code, rr.Body)
 	}
 	if got := w.unread(); got != 1 {
@@ -499,7 +499,7 @@ func TestUnsubscribeNotifications_AllMutesEveryThread(t *testing.T) {
 	}
 
 	form := url.Values{"all": {"1"}}
-	if rr := w.do(http.MethodPost, "/api/notifications/unsubscribe", form, false); rr.Code != http.StatusNoContent {
+	if rr := w.do(http.MethodPost, "/api/v1/notifications/unsubscribe", form, false); rr.Code != http.StatusNoContent {
 		t.Fatalf("status = %d: %s; want 204", rr.Code, rr.Body)
 	}
 	if got := w.unread(); got != 0 {

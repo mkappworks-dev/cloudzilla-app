@@ -73,9 +73,9 @@ func newThreadSubEnv(t *testing.T) *threadSubEnv {
 	h := handler.New(e.svc, cfg)
 
 	r := chi.NewRouter()
-	r.Put("/api/repos/{owner}/{repo}/issues/{number}/subscription", h.SetIssueSubscription)
-	r.Put("/api/repos/{owner}/{repo}/pulls/{number}/subscription", h.SetPullSubscription)
-	r.Put("/api/repos/{owner}/{repo}/discussions/{number}/subscription", h.SetDiscussionSubscription)
+	r.Put("/api/v1/repos/{owner}/{repo}/issues/{number}/subscription", h.SetIssueSubscription)
+	r.Put("/api/v1/repos/{owner}/{repo}/pulls/{number}/subscription", h.SetPullSubscription)
+	r.Put("/api/v1/repos/{owner}/{repo}/discussions/{number}/subscription", h.SetDiscussionSubscription)
 	e.router = middleware.Auth(testJWTSecret, testCookieName, nil, nil, func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "unauthorized", http.StatusUnauthorized) })(r)
 
 	ctx := t.Context()
@@ -109,7 +109,7 @@ var threadSegments = map[string]string{
 
 func (e *threadSubEnv) put(t *testing.T, kind string, number int, state string, token string, htmx bool) *httptest.ResponseRecorder {
 	t.Helper()
-	url := "/api/repos/" + e.owner + "/" + e.repo + "/" + threadSegments[kind] + "/" + strconv.Itoa(number) + "/subscription"
+	url := "/api/v1/repos/" + e.owner + "/" + e.repo + "/" + threadSegments[kind] + "/" + strconv.Itoa(number) + "/subscription"
 	req := httptest.NewRequest(http.MethodPut, url, strings.NewReader(`{"state":"`+state+`"}`))
 	req.Header.Set("Content-Type", "application/json")
 	if token != "" {

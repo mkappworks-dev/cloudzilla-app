@@ -142,7 +142,7 @@ func orgMemberRow(data view.OrgMembersFragData, m model.OrgMember) templ.Compone
 		ctx = templ.ClearChildren(ctx)
 		orgName, canManage := data.OrgName, data.CanManage
 		isSelf := m.UserID == data.ViewerID
-		roleURL := "/api/orgs/" + orgName + "/members/" + m.Username + "/role"
+		roleURL := "/api/v1/orgs/" + orgName + "/members/" + m.Username + "/role"
 		promoteID := "org-promote-" + strconv.FormatInt(m.UserID, 10)
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 10, "<div class=\"px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2\" data-org-member-row data-username=\"")
 		if templ_7745c5c3_Err != nil {
@@ -316,9 +316,9 @@ func orgMemberRow(data view.OrgMembersFragData, m model.OrgMember) templ.Compone
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var13 string
-			templ_7745c5c3_Var13, templ_7745c5c3_Err = templruntime.NewAttributeExpression("/api/orgs/" + orgName + "/members/" + m.Username).Resolve(ctx)
+			templ_7745c5c3_Var13, templ_7745c5c3_Err = templruntime.NewAttributeExpression("/api/v1/orgs/" + orgName + "/members/" + m.Username).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/org_members.templ`, Line: 80, Col: 66}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/org_members.templ`, Line: 80, Col: 69}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var13)
 			if templ_7745c5c3_Err != nil {
@@ -627,9 +627,9 @@ func OrgInviteMemberDialog(orgName string, confirm components.ConfirmFactors, li
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var31 string
-			templ_7745c5c3_Var31, templ_7745c5c3_Err = templruntime.NewAttributeExpression("/api/orgs/" + orgName + "/members").Resolve(ctx)
+			templ_7745c5c3_Var31, templ_7745c5c3_Err = templruntime.NewAttributeExpression("/api/v1/orgs/" + orgName + "/members").Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/org_members.templ`, Line: 130, Col: 48}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/org_members.templ`, Line: 130, Col: 51}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var31)
 			if templ_7745c5c3_Err != nil {

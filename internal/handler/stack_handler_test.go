@@ -27,7 +27,7 @@ func TestStackAPI(t *testing.T) {
 			VALUES ($1, $2, $3, $4, '', 'open', $4, $5, $1)`, repo.id, i+1, repo.owner.id, b[0], b[1])
 	}
 	api := newAPIRouterAt(t, db, t.TempDir())
-	base := "/api/repos" + repo.path
+	base := "/api/v1/repos" + repo.path
 
 	submit := func(body string, want int) stackJSON {
 		t.Helper()

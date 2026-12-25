@@ -66,7 +66,7 @@ func TestBodyMentions_ReleasesWikiAndLineComments(t *testing.T) {
 	}
 
 	t.Run("wiki", func(t *testing.T) {
-		rr := e.do(t, metaReq{method: http.MethodPost, target: "/api/repos/" + e.owner.name + "/" + e.repoName + "/wiki/Home",
+		rr := e.do(t, metaReq{method: http.MethodPost, target: "/api/v1/repos/" + e.owner.name + "/" + e.repoName + "/wiki/Home",
 			token: e.owner.token, form: url.Values{"content": {"hi " + mention}}})
 		wantStatus(t, rr, http.StatusSeeOther)
 		rr = e.page(t, e.pagePath("/wiki/Home"), e.owner.token, false)

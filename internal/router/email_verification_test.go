@@ -246,7 +246,7 @@ func TestEmailVerification_NewRoutesRefuseOAuthTokens(t *testing.T) {
 		form              url.Values
 	}{
 		{"resend", userTok, "/settings/email/resend-verification", url.Values{}},
-		{"admin verify", adminTok, "/api/admin/users/verify-email", url.Values{"username": {"testuser_" + suffix}, "email": {"testuser_" + suffix + "@test.invalid"}}},
+		{"admin verify", adminTok, "/api/v1/admin/users/verify-email", url.Values{"username": {"testuser_" + suffix}, "email": {"testuser_" + suffix + "@test.invalid"}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodPost, tc.path, strings.NewReader(tc.form.Encode()))
@@ -273,7 +273,7 @@ func TestAdminVerifyEmail_SuperadminOnly(t *testing.T) {
 	otherID := testutil.SeedUser(t, db, otherSuffix)
 	form := url.Values{"username": {"testuser_" + suffix}, "email": {"testuser_" + suffix + "@test.invalid"}}
 	post := func(session string, form url.Values) *httptest.ResponseRecorder {
-		req := browserRequest(http.MethodPost, "/api/admin/users/verify-email", session, form)
+		req := browserRequest(http.MethodPost, "/api/v1/admin/users/verify-email", session, form)
 		req.Header.Set("HX-Request", "true")
 		return serve(h, req)
 	}

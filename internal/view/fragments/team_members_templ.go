@@ -31,7 +31,7 @@ func TeamMembers(data view.TeamMembersFragData) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		base := "/api/orgs/" + data.OrgName + "/teams/" + data.TeamSlug + "/members"
+		base := "/api/v1/orgs/" + data.OrgName + "/teams/" + data.TeamSlug + "/members"
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 1, "<div id=\"team-members\" class=\"flex flex-col gap-4\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err

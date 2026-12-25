@@ -72,13 +72,13 @@ func CSRF(secure bool) func(http.Handler) http.Handler {
 
 			// These endpoints are called by CLIs and backends that hold no cookie; they
 			// authenticate with a client secret or a device code.
-			if r.URL.Path == "/oauth/token" || r.URL.Path == "/api/auth/device/code" || r.URL.Path == "/api/auth/device/token" {
+			if r.URL.Path == "/oauth/token" || r.URL.Path == "/api/v1/auth/device/code" || r.URL.Path == "/api/v1/auth/device/token" {
 				next.ServeHTTP(w, r)
 				return
 			}
 
 			// The runner API reads only bearer tokens, never a cookie, so there is no ambient credential to forge.
-			if strings.HasPrefix(r.URL.Path, "/api/runner/") {
+			if strings.HasPrefix(r.URL.Path, runnerAPIPrefix) {
 				next.ServeHTTP(w, r)
 				return
 			}

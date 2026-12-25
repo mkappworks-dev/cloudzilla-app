@@ -66,7 +66,7 @@ func newLinkEnvWithClientID(t *testing.T, clientID string) *linkEnv {
 	r.With(authMW).Post("/settings/connected-accounts/google/disconnect", h.DisconnectGoogle)
 	r.With(optAuthMW).Get("/auth/google/callback", h.GoogleOAuthCallback)
 	r.With(authMW).Post("/settings/reauth/{provider}", h.StartProviderSignIn)
-	r.With(authMW).Post("/api/user/tokens", h.CreateToken)
+	r.With(authMW).Post("/api/v1/user/tokens", h.CreateToken)
 	e.router = r
 	return e
 }

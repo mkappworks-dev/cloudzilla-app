@@ -15,10 +15,9 @@ import (
 const deviceGrantType = "urn:ietf:params:oauth:grant-type:device_code"
 
 var (
-	ErrDeviceFlowUnsupported = errors.New("this server doesn't support browser login; use `cz auth login --with-token`")
-	ErrDeviceDenied          = errors.New("login denied in the browser")
-	ErrDeviceExpired         = errors.New("the login code expired; run `cz auth login` again")
-	ErrDeviceInvalidGrant    = errors.New("the login code is no longer valid; run `cz auth login` again")
+	ErrDeviceDenied       = errors.New("login denied in the browser")
+	ErrDeviceExpired      = errors.New("the login code expired; run `cz auth login` again")
+	ErrDeviceInvalidGrant = errors.New("the login code is no longer valid; run `cz auth login` again")
 )
 
 // repo:admin is deliberately absent because the server refuses it for device logins.
@@ -92,12 +91,13 @@ func (c *Client) RequestDeviceCode(ctx context.Context, scopes []string, deviceN
 	if deviceName != "" {
 		form.Set("device_name", deviceName)
 	}
-	res, body, err := c.postForm(ctx, "/api/auth/device/code", form)
+	res, body, err := c.postForm(ctx, "/api/v1/auth/device/code", form)
 	if err != nil {
 		return nil, err
 	}
-	if res.StatusCode == http.StatusNotFound {
-		return nil, ErrDeviceFlowUnsupported
+	// A server from before /api/v1 refuses this POST in its CSRF check, ahead of its 404.
+	if (res.StatusCode == http.StatusNotFound || res.StatusCode == http.StatusForbidden) && c.lacksV1(ctx) {
+		return nil, &NoV1Error{Host: NormalizeHost(c.Host)}
 	}
 	if res.StatusCode != http.StatusOK {
 		return nil, mapStatus(res, body)
@@ -126,7 +126,7 @@ func (c *Client) PollDeviceToken(ctx context.Context, dc *DeviceCode, clk Clock)
 		if !clk.Now().Before(deadline) {
 			return "", ErrDeviceExpired
 		}
-		res, body, err := c.postForm(ctx, "/api/auth/device/token", url.Values{
+		res, body, err := c.postForm(ctx, "/api/v1/auth/device/token", url.Values{
 			"grant_type":  {deviceGrantType},
 			"device_code": {dc.DeviceCode},
 		})
@@ -181,13 +181,7 @@ func (c *Client) postForm(ctx context.Context, path string, form url.Values) (*h
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "cz")
-	hc := c.HTTP
-	if hc == nil {
-		hc = &http.Client{Timeout: 30 * time.Second}
-	}
-	hc2 := *hc
-	hc2.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	res, err := hc2.Do(req)
+	res, err := c.httpClient().Do(req)
 	if err != nil {
 		return nil, nil, fmt.Errorf("cannot reach %s: %s", NormalizeHost(c.Host), oneLine(unwrapURLError(err)))
 	}

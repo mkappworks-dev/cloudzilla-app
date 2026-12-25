@@ -16,7 +16,7 @@ func TestCreatePull_HeadWithNothingNewIs422(t *testing.T) {
 	api := newAPIRouterAt(t, db, reposRoot)
 	f := forkWithBranch(t, db, api, reposRoot)
 
-	rr := requestAPIBody(api, http.MethodPost, "/api/repos"+f.path+"/pulls", f.owner.token,
+	rr := requestAPIBody(api, http.MethodPost, "/api/v1/repos"+f.path+"/pulls", f.owner.token,
 		`{"title":"Nothing","head_branch":"main","base_branch":"main"}`)
 
 	if want := `{"error":"` + noChangesMsg + `"}` + "\n"; rr.Code != http.StatusUnprocessableEntity || rr.Body.String() != want {

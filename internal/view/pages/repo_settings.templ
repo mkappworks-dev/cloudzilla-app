@@ -322,7 +322,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 								}
 							}
 							@components.DialogBody() {
-								<form id="deploy-key-form" hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/keys" } hx-target="#deploy-keys-list" hx-swap="outerHTML" hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();this.querySelector('#deploy-key-form-error').textContent='';document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Deploy key added'}}));}" data-confirm-identity="Add deploy key" class="space-y-4">
+								<form id="deploy-key-form" hx-post={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/keys" } hx-target="#deploy-keys-list" hx-swap="outerHTML" hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();this.querySelector('#deploy-key-form-error').textContent='';document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Deploy key added'}}));}" data-confirm-identity="Add deploy key" class="space-y-4">
 									<div id="deploy-key-form-error"></div>
 									<div class="space-y-1.5">
 										<label for="deploy-key-title" class="block text-xs font-medium">Title</label>
@@ -396,7 +396,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 								}
 							}
 							@components.DialogBody() {
-								<form id="label-form" hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/labels" } hx-target="#repo-labels" hx-swap="outerHTML" hx-on::after:request="if(ctx.response.status<400){this.closest('dialog').close();document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Label created'}}));}" class="space-y-4">
+								<form id="label-form" hx-post={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/labels" } hx-target="#repo-labels" hx-swap="outerHTML" hx-on::after:request="if(ctx.response.status<400){this.closest('dialog').close();document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Label created'}}));}" class="space-y-4">
 									<div class="space-y-1.5">
 										<label for="label-name" class="block text-xs font-medium">Name</label>
 										@components.Input(templ.Attributes{
@@ -467,7 +467,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 								}
 							}
 							@components.DialogBody() {
-								<form id="protection-rule-form" hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/branches/protections" } hx-target="#branch-protections" hx-swap="outerHTML" hx-on::after:request="if(ctx.response.status<400){this.closest('dialog').close();document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Protection rule added'}}));}" class="space-y-4">
+								<form id="protection-rule-form" hx-post={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/branches/protections" } hx-target="#branch-protections" hx-swap="outerHTML" hx-on::after:request="if(ctx.response.status<400){this.closest('dialog').close();document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Protection rule added'}}));}" class="space-y-4">
 									<div class="space-y-1.5">
 										<label for="bp-pattern" class="block text-xs font-medium">Branch pattern</label>
 										@components.Input(templ.Attributes{
@@ -582,7 +582,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 							}
 						}
 						@components.DialogBody() {
-							<form id="webhook-form" hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/hooks" } hx-target="#webhooks-list" hx-swap="outerHTML" hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();this.querySelector('#webhook-form-error').textContent='';document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Webhook added'}}));}" data-confirm-identity="Add webhook" class="space-y-4">
+							<form id="webhook-form" hx-post={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/hooks" } hx-target="#webhooks-list" hx-swap="outerHTML" hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();this.querySelector('#webhook-form-error').textContent='';document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Webhook added'}}));}" data-confirm-identity="Add webhook" class="space-y-4">
 								<div id="webhook-form-error"></div>
 								<div class="space-y-1.5">
 									<label for="webhook-url" class="block text-xs font-medium">Payload URL</label>
@@ -685,12 +685,12 @@ templ RepoSettings(data view.RepoSettingsData) {
 										<p class="text-xs text-muted-foreground mt-0.5">Allow other users to create new repositories with the same directory structure and files.</p>
 									</div>
 									if data.Repo.IsTemplate {
-										<input type="checkbox" aria-label="Template repository" checked hx-patch={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/template" } hx-vals='{"is_template": "false"}' hx-trigger="change" { templ.Attributes{"hx-on::after:request": stashToast("Repository is no longer a template")}... } class="rounded-sm border-input accent-foreground h-4 w-4"/>
+										<input type="checkbox" aria-label="Template repository" checked hx-patch={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/template" } hx-vals='{"is_template": "false"}' hx-trigger="change" { templ.Attributes{"hx-on::after:request": stashToast("Repository is no longer a template")}... } class="rounded-sm border-input accent-foreground h-4 w-4"/>
 									} else {
 										<input
 											type="checkbox"
 											aria-label="Template repository"
-											hx-patch={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/template" }
+											hx-patch={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/template" }
 											hx-vals='{"is_template": "true"}'
 											hx-trigger="change"
 											hx-confirm={ "Anyone will be able to create new repositories with the same directory structure and files as " + data.RepoName + "." }
@@ -727,7 +727,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 								<div class="flex justify-end">
 									if data.Repo.IsArchived {
 										@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
-											"hx-post":              "/api/repos/" + data.Owner + "/" + data.RepoName + "/unarchive",
+											"hx-post":              "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/unarchive",
 											"hx-target":            "body",
 											"hx-confirm":           "Push access will be restored and " + data.RepoName + " will return to active views.",
 											"data-confirm-title":   "Unarchive this repository?",
@@ -767,7 +767,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 										</p>
 										@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
 											"type":                 "button",
-											"hx-delete":            "/api/repos/" + data.Owner + "/" + data.RepoName + "/transfer",
+											"hx-delete":            "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/transfer",
 											"hx-swap":              "none",
 											"hx-on::after:request": stashToast("Transfer cancelled"),
 										}) {
@@ -776,7 +776,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 									</div>
 								} else {
 									<form
-										hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/transfer" }
+										hx-post={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/transfer" }
 										hx-swap="none"
 										data-confirm-identity="Transfer"
 										hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:ctx.response.status===202?'Transfer requested':'Repository transferred'}));}"
@@ -834,7 +834,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 
 templ archiveDialog(owner, repoName string) {
 	@components.Dialog("archive-dialog") {
-		<form hx-post={ "/api/repos/" + owner + "/" + repoName + "/archive" } hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast("Repository archived")}... }>
+		<form hx-post={ "/api/v1/repos/" + owner + "/" + repoName + "/archive" } hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast("Repository archived")}... }>
 			@components.DialogHeader() {
 				@components.DialogTitle("archive-dialog") {
 					Archive this repository?
@@ -859,7 +859,7 @@ templ archiveDialog(owner, repoName string) {
 
 templ deleteRepoDialog(owner, repoName string) {
 	@components.Dialog("delete-repo-dialog") {
-		<form hx-post={ "/api/repos/" + owner + "/" + repoName + "/delete" } hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast("Repository deleted")}... } data-confirm-identity="Delete repository">
+		<form hx-post={ "/api/v1/repos/" + owner + "/" + repoName + "/delete" } hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast("Repository deleted")}... } data-confirm-identity="Delete repository">
 			@components.DialogHeader() {
 				@components.DialogTitle("delete-repo-dialog") {
 					<span class="text-destructive">Delete this repository?</span>

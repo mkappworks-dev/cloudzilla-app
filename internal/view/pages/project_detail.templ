@@ -566,7 +566,7 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 			<button
 				type="button"
 				aria-label="Remove from board"
-				hx-delete={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/projects/" + strconv.FormatInt(data.Project.ID, 10) + "/cards/" + strconv.FormatInt(card.ID, 10) }
+				hx-delete={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/projects/" + strconv.FormatInt(data.Project.ID, 10) + "/cards/" + strconv.FormatInt(card.ID, 10) }
 				hx-on::after:request="if(event.target===this&&ctx.response.status<400){location.reload();}"
 				class="absolute right-1.5 top-8 z-10 rounded px-1 text-xs text-muted-foreground opacity-0 hover:bg-muted hover:text-destructive focus:opacity-100 group-hover:opacity-100 touch:opacity-100 touch:grid touch:place-items-center touch:min-h-6 touch:min-w-6"
 			>✕</button>
@@ -1076,7 +1076,7 @@ templ cardFieldActions(field, save, blank string) {
 
 script setProjectClosedJS(owner, repoName string, projectID int64, closed bool) {
 	var csrf = (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';
-	fetch('/api/repos/' + owner + '/' + repoName + '/projects/' + projectID, {
+	fetch('/api/v1/repos/' + owner + '/' + repoName + '/projects/' + projectID, {
 		method: 'PATCH',
 		headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
 		body: JSON.stringify({closed: closed})

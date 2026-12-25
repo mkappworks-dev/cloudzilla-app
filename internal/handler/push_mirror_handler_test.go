@@ -26,7 +26,7 @@ func TestPushMirrorAPI_Lifecycle(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	api := newMirrorAPIRouter(t, db, t.TempDir())
 	repo := seedOwnedRepo(t, db, false)
-	path := "/api/repos" + repo.path + "/push-mirrors"
+	path := "/api/v1/repos" + repo.path + "/push-mirrors"
 
 	rr := requestAPIBody(api, http.MethodPost, path, repo.owner.token,
 		`{"remote_url":"https://example.com/backup.git","auth_username":"bot","auth_token":"ghp_s3cret","keep_divergent_refs":true,"interval":"2h"}`)
@@ -91,7 +91,7 @@ func TestPushMirrorAPI_RefusesBadInputAndTheEleventh(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	api := newMirrorAPIRouter(t, db, t.TempDir())
 	repo := seedOwnedRepo(t, db, false)
-	path := "/api/repos" + repo.path + "/push-mirrors"
+	path := "/api/v1/repos" + repo.path + "/push-mirrors"
 
 	for _, bad := range []struct{ body, want string }{
 		{`{"remote_url":"https://127.0.0.1/backup.git"}`, "mirror.allow_local_networks"},
@@ -124,7 +124,7 @@ func TestPushMirrorAPI_NeedsManage(t *testing.T) {
 	repo := seedOwnedRepo(t, db, false)
 	writer := seedSignedInUser(t, db)
 	testutil.Exec(t, db, `INSERT INTO permissions (user_id, repo_id, role) VALUES ($1, $2, 'writer')`, writer.id, repo.id)
-	path := "/api/repos" + repo.path + "/push-mirrors"
+	path := "/api/v1/repos" + repo.path + "/push-mirrors"
 	rr := requestAPIBody(api, http.MethodPost, path, repo.owner.token, `{"remote_url":"https://example.com/a.git"}`)
 	var created pushMirrorResponse
 	_ = json.Unmarshal(rr.Body.Bytes(), &created)
@@ -152,7 +152,7 @@ func TestPushMirrorSettings_Card(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	api := newMirrorAPIRouter(t, db, t.TempDir())
 	repo := seedOwnedRepo(t, db, false)
-	path := "/api/repos" + repo.path + "/push-mirrors"
+	path := "/api/v1/repos" + repo.path + "/push-mirrors"
 	if rr := requestAPIBody(api, http.MethodPost, path, repo.owner.token,
 		`{"remote_url":"https://example.com/backup.git","auth_username":"bot","auth_token":"ghp_s3cret"}`); rr.Code != http.StatusCreated {
 		t.Fatalf("seed: %d %s", rr.Code, rr.Body.String())
@@ -174,7 +174,7 @@ func TestPushMirrorSettings_FormSave(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	api := newMirrorAPIRouter(t, db, t.TempDir())
 	repo := seedOwnedRepo(t, db, false)
-	path := "/api/repos" + repo.path + "/push-mirrors"
+	path := "/api/v1/repos" + repo.path + "/push-mirrors"
 
 	rr := postForm(t, api, repo.owner.token, path, url.Values{"remote_url": {"https://example.com/a.git"}, "interval": {"1h"}})
 	if rr.Code != http.StatusCreated {

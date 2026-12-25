@@ -139,7 +139,7 @@ func TestCSRF(t *testing.T) {
 	})
 
 	t.Run("device login endpoints bypass CSRF", func(t *testing.T) {
-		for _, path := range []string{"/api/auth/device/code", "/api/auth/device/token"} {
+		for _, path := range []string{"/api/v1/auth/device/code", "/api/v1/auth/device/token"} {
 			req := httptest.NewRequest("POST", path, strings.NewReader("scope=repo:read"))
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			rec := httptest.NewRecorder()

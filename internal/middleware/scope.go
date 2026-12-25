@@ -25,7 +25,7 @@ var (
 	whoamiScopes       = append(append([]string{}, readScopes...), model.ScopePackagesRead, model.ScopePackagesWrite)
 )
 
-// Sub-resources of /api/repos/{owner}/{repo} that administer it. Only a personal
+// Sub-resources of /api/v1/repos/{owner}/{repo} that administer it. Only a personal
 // access token with repo:admin reaches them; OAuth apps can't be granted it.
 var repoAdminResources = map[string]bool{
 	"collaborators": true,
@@ -37,7 +37,7 @@ var repoAdminResources = map[string]bool{
 	// push-mirrors is left out on purpose: push mirrors are managed from a browser session only (docs/repo-mirrors.md).
 }
 
-// Sub-resources of /api/repos/{owner}/{repo} that hold repository content.
+// Sub-resources of /api/v1/repos/{owner}/{repo} that hold repository content.
 // Everything else there administers the repo (hooks, collaborators, keys,
 // topics, transfer, delete, …) and stays closed to scoped tokens.
 var repoContentResources = map[string]bool{
@@ -76,16 +76,17 @@ func pathSegments(r *http.Request) []string {
 
 // Reports whether r stays within targets: repositories ("owner/repo") and organizations ("org", which covers
 // its own routes and every repository it owns). Creating in the caller's own account is never covered; any
-// other request that names neither is left to the token's scopes. A repo route outside /api/repos must be one
+// other request that names neither is left to the token's scopes. A repo route outside /api/v1/repos must be one
 // gitTransportScopes lists, or targets don't limit it.
 func TargetAllows(targets []string, r *http.Request) bool {
 	seg := pathSegments(r)
+	api, _ := apiSegments(seg)
 	switch {
-	case len(seg) >= 4 && seg[0] == "api" && seg[1] == "repos":
-		return model.TargetsCover(targets, seg[2], seg[3])
-	case len(seg) >= 3 && seg[0] == "api" && seg[1] == "orgs":
-		return model.TargetsCoverOrg(targets, seg[2])
-	case r.Method == http.MethodPost && createsInOwnAccount(seg):
+	case len(api) >= 3 && api[0] == "repos":
+		return model.TargetsCover(targets, api[1], api[2])
+	case len(api) >= 2 && api[0] == "orgs":
+		return model.TargetsCoverOrg(targets, api[1])
+	case r.Method == http.MethodPost && createsInOwnAccount(api):
 		return false
 	case seg[0] != "api" && gitTransportScopes(r, seg) != nil:
 		return model.TargetsCover(targets, seg[0], strings.TrimSuffix(seg[1], ".git"))
@@ -94,9 +95,9 @@ func TargetAllows(targets []string, r *http.Request) bool {
 	}
 }
 
-func createsInOwnAccount(seg []string) bool {
-	return len(seg) >= 2 && seg[0] == "api" && seg[1] == "repos" &&
-		(len(seg) == 2 || len(seg) == 3 && seg[2] == "from-template")
+func createsInOwnAccount(api []string) bool {
+	return len(api) >= 1 && api[0] == "repos" &&
+		(len(api) == 1 || len(api) == 2 && api[1] == "from-template")
 }
 
 // Any one of the returned scopes admits r. Only routes matched here are open to scoped tokens; nil means closed.
@@ -104,34 +105,37 @@ func acceptedScopes(r *http.Request) []string {
 	seg := pathSegments(r)
 	read := r.Method == http.MethodGet || r.Method == http.MethodHead
 
-	if seg[0] == "api" && len(seg) >= 2 {
-		switch seg[1] {
+	if api, ok := apiSegments(seg); ok {
+		switch api[0] {
 		case "repos":
-			return repoAPIScopes(seg[2:], read)
+			return repoAPIScopes(api[1:], read)
 		case "orgs":
 			switch {
-			case read && (len(seg) == 3 || len(seg) == 4 && seg[3] == "members"):
+			case read && (len(api) == 2 || len(api) == 3 && api[2] == "members"):
 				return readScopes
-			case !read && len(seg) == 4 && seg[3] == "repos":
+			case !read && len(api) == 3 && api[2] == "repos":
 				return writeScopes
-			case read && len(seg) >= 4 && seg[3] == "teams":
+			case read && len(api) >= 3 && api[2] == "teams":
 				return readScopes
-			case !read && len(seg) >= 4 && seg[3] == "teams":
+			case !read && len(api) >= 3 && api[2] == "teams":
 				return adminScopes
-			case len(seg) >= 4 && seg[3] == "hooks": // list included: it returns webhook URLs
+			case len(api) >= 3 && api[2] == "hooks": // list included: it returns webhook URLs
 				return adminScopes
-			case !read && len(seg) >= 4 && (seg[3] == "members" || seg[3] == "transfer" || seg[3] == "delete"):
+			case !read && len(api) >= 3 && (api[2] == "members" || api[2] == "transfer" || api[2] == "delete"):
 				return adminScopes
 			}
-		case "user": // only the exact /api/user; everything under it administers the account
-			if read && len(seg) == 2 {
+		case "user": // only the exact /api/v1/user; everything under it administers the account
+			if read && len(api) == 1 {
 				return whoamiScopes
 			}
 		case "users":
-			if read && (len(seg) == 3 || len(seg) == 4 && seg[3] == "repos") {
+			if read && (len(api) == 2 || len(api) == 3 && api[2] == "repos") {
 				return readScopes
 			}
 		}
+		return nil
+	}
+	if seg[0] == "api" {
 		return nil
 	}
 	return gitTransportScopes(r, seg)

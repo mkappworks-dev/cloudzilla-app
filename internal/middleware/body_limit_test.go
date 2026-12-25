@@ -164,7 +164,7 @@ func TestMaxFormBodySize_CapsAFormWithAnInvalidMediaParameter(t *testing.T) {
 func TestMaxFormBodySize_LeavesOtherBodiesWhole(t *testing.T) {
 	tests := []struct{ name, path, contentType string }{
 		{"git push", "/owner/repo.git/git-receive-pack", "application/x-git-receive-pack-request"},
-		{"JSON", "/api/repos/owner/repo/issues", "application/json"},
+		{"JSON", "/api/v1/repos/owner/repo/issues", "application/json"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -212,7 +212,7 @@ func TestMaxFormBodySize_PassesAFormUnderTheCap(t *testing.T) {
 
 func assetUploadRequest(contentType string, body []byte) (*http.Request, *countingReader) {
 	counted := &countingReader{r: bytes.NewReader(body)}
-	req := httptest.NewRequest(http.MethodPost, "/api/repos/owner/repo/releases/7/assets", counted)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/repos/owner/repo/releases/7/assets", counted)
 	req.Header.Set("Content-Type", contentType)
 	return req, counted
 }
@@ -260,30 +260,32 @@ func TestIsStreamedUpload(t *testing.T) {
 		method, path string
 		want         bool
 	}{
-		{http.MethodPost, "/api/repos/o/r/releases/7/assets", true},
-		{http.MethodGet, "/api/repos/o/r/releases/7/assets", false},
-		{http.MethodPost, "/api/repos/o/r/releases/x/assets", false},
-		{http.MethodPost, "/api/repos/o/r/releases/7/assets/1", false},
-		{http.MethodPost, "/api/repos/o/r/issues/7/assets", false},
+		{http.MethodPost, "/api/v1/repos/o/r/releases/7/assets", true},
+		{http.MethodGet, "/api/v1/repos/o/r/releases/7/assets", false},
+		{http.MethodPost, "/api/v1/repos/o/r/releases/x/assets", false},
+		{http.MethodPost, "/api/v1/repos/o/r/releases/7/assets/1", false},
+		{http.MethodPost, "/api/v1/repos/o/r/issues/7/assets", false},
 		{http.MethodPost, "/o/r/new/main", false},
 		{http.MethodPost, "/o/r/upload/main", true},
 		{http.MethodPost, "/o/r/upload/feature/x", true},
 		{http.MethodGet, "/o/r/upload/main", false},
 		{http.MethodPost, "/o/r/upload", false},
 		{http.MethodPost, "/o/r/upload/", false},
-		{http.MethodPost, "/api/repos/upload/r", false},
+		{http.MethodPost, "/api/v1/repos/upload/r", false},
 		{http.MethodPost, "/api/r/upload/main", false},
 		{http.MethodPatch, "/v2/o/img/blobs/uploads/abc", true},
 		{http.MethodPut, "/v2/o/img/blobs/uploads/abc", true},
 		{http.MethodPost, "/v2/o/img/blobs/uploads/", true},
 		{http.MethodGet, "/v2/o/img/blobs/sha256:abc", false},
-		{http.MethodPut, "/api/repos/o/r/packages/generic/tool/1.0/a.bin", true},
-		{http.MethodGet, "/api/repos/o/r/packages/generic/tool/1.0/a.bin", false},
-		{http.MethodPut, "/api/repos/o/r/packages/generic/tool/1.0", false},
-		{http.MethodPut, "/api/repos/o/r/packages/other/tool/1.0/a.bin", false},
+		{http.MethodPut, "/api/v1/repos/o/r/packages/generic/tool/1.0/a.bin", true},
+		{http.MethodGet, "/api/v1/repos/o/r/packages/generic/tool/1.0/a.bin", false},
+		{http.MethodPut, "/api/v1/repos/o/r/packages/generic/tool/1.0", false},
+		{http.MethodPut, "/api/v1/repos/o/r/packages/other/tool/1.0/a.bin", false},
 	} {
-		if got := IsStreamedUpload(httptest.NewRequest(tc.method, tc.path, nil)); got != tc.want {
-			t.Errorf("%s %s = %v, want %v", tc.method, tc.path, got, tc.want)
+		for _, req := range underBothPrefixes(tc.method, tc.path) {
+			if got := IsStreamedUpload(req); got != tc.want {
+				t.Errorf("%s %s = %v, want %v", tc.method, sentTarget(req), got, tc.want)
+			}
 		}
 	}
 }

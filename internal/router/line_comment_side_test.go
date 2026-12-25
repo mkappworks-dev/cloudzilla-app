@@ -103,7 +103,7 @@ func TestLineComment_EachSideOfALineGetsItsOwnRow(t *testing.T) {
 		t.Errorf("left-side thread at %d is not between the deleted row at %d and the added row at %d", left, del, add)
 	}
 
-	api := "/api/repos/" + owner + "/" + repoName + "/pulls/1/line_comments"
+	api := "/api/v1/repos/" + owner + "/" + repoName + "/pulls/1/line_comments"
 	for _, step := range []struct {
 		action, method, target string
 		form                   url.Values

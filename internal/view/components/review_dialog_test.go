@@ -18,7 +18,7 @@ func renderReviewDialog(t *testing.T, d ReviewDialogData) string {
 }
 
 func TestReviewDialog_AuthorCanOnlyComment(t *testing.T) {
-	out := renderReviewDialog(t, ReviewDialogData{ReviewsURL: "/api/repos/o/r/pulls/3/reviews", Number: 3, BaseBranch: "main", IsAuthor: true, PullOpen: true})
+	out := renderReviewDialog(t, ReviewDialogData{ReviewsURL: "/api/v1/repos/o/r/pulls/3/reviews", Number: 3, BaseBranch: "main", IsAuthor: true, PullOpen: true})
 	if n := strings.Count(out, "disabled"); n < 2 {
 		t.Errorf("want the Approve and Request changes radios disabled, found %d disabled attributes", n)
 	}
@@ -28,7 +28,7 @@ func TestReviewDialog_AuthorCanOnlyComment(t *testing.T) {
 }
 
 func TestReviewDialog_ReviewerGetsAllThreeVerdicts(t *testing.T) {
-	out := renderReviewDialog(t, ReviewDialogData{ReviewsURL: "/api/repos/o/r/pulls/3/reviews", Number: 3, BaseBranch: "main", PullOpen: true})
+	out := renderReviewDialog(t, ReviewDialogData{ReviewsURL: "/api/v1/repos/o/r/pulls/3/reviews", Number: 3, BaseBranch: "main", PullOpen: true})
 	for _, v := range []string{`value="commented"`, `value="approved"`, `value="changes_requested"`} {
 		if !strings.Contains(out, v) {
 			t.Errorf("missing radio %s", v)
@@ -37,7 +37,7 @@ func TestReviewDialog_ReviewerGetsAllThreeVerdicts(t *testing.T) {
 	if strings.Contains(out, " disabled ") {
 		t.Error("a reviewer's radio is disabled")
 	}
-	if !strings.Contains(out, `hx-post="/api/repos/o/r/pulls/3/reviews"`) || !strings.Contains(out, "location.reload()") {
+	if !strings.Contains(out, `hx-post="/api/v1/repos/o/r/pulls/3/reviews"`) || !strings.Contains(out, "location.reload()") {
 		t.Error("form must post to the reviews endpoint and reload the page")
 	}
 	if !strings.Contains(html.UnescapeString(out), `:required="state === 'changes_requested' || (state === 'commented' && pending === 0)"`) {

@@ -91,7 +91,7 @@ func branchDeleteConfirm(branch string, pulls service.HeadPulls) string {
 
 func branchDeleteAttrs(data view.BranchesFragData, branch string) templ.Attributes {
 	return templ.Attributes{
-		"hx-delete":           "/api/repos/" + data.Owner + "/" + data.RepoName + "/branches?" + branchListQuery(data, data.Page, url.Values{"name": {branch}}),
+		"hx-delete":           "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/branches?" + branchListQuery(data, data.Page, url.Values{"name": {branch}}),
 		"hx-target":           "#branches-list",
 		"hx-swap":             "outerHTML",
 		"hx-confirm":          branchDeleteConfirm(branch, data.HeadPulls[branch]),
@@ -106,7 +106,7 @@ func branchDeleteAttrs(data view.BranchesFragData, branch string) templ.Attribut
 
 func tagDeleteAttrs(data view.TagsFragData, tag string) templ.Attributes {
 	return templ.Attributes{
-		"hx-delete":           "/api/repos/" + data.Owner + "/" + data.RepoName + "/tags?" + tagListQuery(data, data.Page, url.Values{"name": {tag}}),
+		"hx-delete":           "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/tags?" + tagListQuery(data, data.Page, url.Values{"name": {tag}}),
 		"hx-target":           "#tags-list",
 		"hx-swap":             "outerHTML",
 		"hx-confirm":          tagDeleteConfirm(tag, data.Releases[tag]),

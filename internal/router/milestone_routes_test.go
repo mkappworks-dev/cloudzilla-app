@@ -57,8 +57,8 @@ func TestMilestones_APIRead(t *testing.T) {
 	bodyHas(t, rr, `"alpha"`)
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/milestones/x")}), http.StatusBadRequest)
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/milestones/99")}), http.StatusNotFound)
-	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/repos/" + e.owner.name + "/nope/milestones"}), http.StatusNotFound)
-	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/repos/" + e.owner.name + "/nope/milestones/1"}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/v1/repos/" + e.owner.name + "/nope/milestones"}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/v1/repos/" + e.owner.name + "/nope/milestones/1"}), http.StatusNotFound)
 
 	e.makePrivate(t)
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/milestones/%d", n1), token: e.outsider.token}), http.StatusNotFound)
@@ -114,7 +114,7 @@ func TestMilestones_CreateRefusals(t *testing.T) {
 	}{
 		{"anonymous", metaReq{method: "POST", target: e.path("/milestones"), json: `{"title":"a"}`}, http.StatusUnauthorized},
 		{"outsider", metaReq{method: "POST", target: e.path("/milestones"), token: e.outsider.token, json: `{"title":"a"}`}, http.StatusForbidden},
-		{"unknown repo", metaReq{method: "POST", target: "/api/repos/" + e.owner.name + "/nope/milestones", token: e.owner.token, json: `{"title":"a"}`}, http.StatusNotFound},
+		{"unknown repo", metaReq{method: "POST", target: "/api/v1/repos/" + e.owner.name + "/nope/milestones", token: e.owner.token, json: `{"title":"a"}`}, http.StatusNotFound},
 		{"bad json", metaReq{method: "POST", target: e.path("/milestones"), token: e.owner.token, json: `{`}, http.StatusBadRequest},
 		{"no title", metaReq{method: "POST", target: e.path("/milestones"), token: e.owner.token, json: `{"description":"x"}`}, http.StatusBadRequest},
 		{"date-only in JSON", metaReq{method: "POST", target: e.path("/milestones"), token: e.owner.token, json: `{"title":"a","due_date":"2030-01-01"}`}, http.StatusBadRequest},

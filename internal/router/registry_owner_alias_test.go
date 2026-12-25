@@ -121,7 +121,7 @@ func TestRegistryOwnerAlias_GenericFileByOldAndNewName(t *testing.T) {
 	if rr.Code != http.StatusMovedPermanently || rr.Header().Get("Location") != "/"+o.newName+"/"+o.pubRepo.Name+file {
 		t.Errorf("download by the old name = %d Location %q, want 301 to the new path", rr.Code, rr.Header().Get("Location"))
 	}
-	up := e.put("/api/repos/"+o.oldName+"/"+o.pubRepo.Name+file, e.ownerPAT, true, []byte("x"))
+	up := e.put("/api/v1/repos/"+o.oldName+"/"+o.pubRepo.Name+file, e.ownerPAT, true, []byte("x"))
 	if up.Code != http.StatusPermanentRedirect {
 		t.Errorf("upload by the old name = %d, want 308 to the new path", up.Code)
 	}

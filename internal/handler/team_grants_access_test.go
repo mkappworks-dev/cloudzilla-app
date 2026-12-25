@@ -148,7 +148,7 @@ func TestTeamGrants_PullRequestsAndPrivateIssues(t *testing.T) {
 		t.Fatalf("push topic: %d", rr.Code)
 	}
 	e.commitOnTopic(t)
-	api := "/api/repos" + e.repoPath
+	api := "/api/v1/repos" + e.repoPath
 
 	rr := requestAPIBody(e.router, http.MethodPost, api+"/pulls", writer.token, `{"title":"from a team","head_branch":"topic","base_branch":"main"}`)
 	if rr.Code != http.StatusCreated {
@@ -177,7 +177,7 @@ func TestTeamGrants_APIIsOwnerOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	base := "/api/orgs/" + e.org.Name + "/teams/" + team.Slug + "/repos"
+	base := "/api/v1/orgs/" + e.org.Name + "/teams/" + team.Slug + "/repos"
 
 	if rr := requestAPIBody(e.router, http.MethodPost, base, teamAdmin.token, `{}`); rr.Code != http.StatusForbidden && rr.Code != http.StatusUnsupportedMediaType {
 		t.Errorf("team admin granting: want 403, got %d %s", rr.Code, rr.Body.String())

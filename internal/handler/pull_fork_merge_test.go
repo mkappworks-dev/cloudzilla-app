@@ -32,7 +32,7 @@ func TestMergePull_FromFork_WritesOnlyTheBase(t *testing.T) {
 			}
 
 			forker := seedSignedInUser(t, db)
-			rr := requestAPIBody(api, http.MethodPost, "/api/repos"+up.path+"/fork", forker.token, "{}")
+			rr := requestAPIBody(api, http.MethodPost, "/api/v1/repos"+up.path+"/fork", forker.token, "{}")
 			if rr.Code != http.StatusCreated && rr.Code != http.StatusOK {
 				t.Fatalf("fork: %d %s", rr.Code, rr.Body.String())
 			}
@@ -56,12 +56,12 @@ func TestMergePull_FromFork_WritesOnlyTheBase(t *testing.T) {
 			forkTip := branchHash(t, forkGit, "fix-x")
 			forkMain := branchHash(t, forkGit, "main")
 
-			rr = requestAPIBody(api, http.MethodPost, "/api/repos"+up.path+"/pulls", forker.token,
+			rr = requestAPIBody(api, http.MethodPost, "/api/v1/repos"+up.path+"/pulls", forker.token,
 				`{"title":"Add b","head_branch":"fix-x","base_branch":"main","head_repo":"`+forker.name+`/`+fork.Name+`"}`)
 			if rr.Code != http.StatusCreated {
 				t.Fatalf("open pull: %d %s", rr.Code, rr.Body.String())
 			}
-			rr = requestAPIBody(api, http.MethodPatch, "/api/repos"+up.path+"/pulls/1", up.owner.token,
+			rr = requestAPIBody(api, http.MethodPatch, "/api/v1/repos"+up.path+"/pulls/1", up.owner.token,
 				`{"state":"merged","merge_strategy":"`+strategy+`"}`)
 			if rr.Code >= 300 {
 				t.Fatalf("merge: %d %s", rr.Code, rr.Body.String())

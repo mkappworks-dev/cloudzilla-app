@@ -105,12 +105,12 @@ func TestSensitiveActions_NeedTheAccountsPassword(t *testing.T) {
 		count   string
 		refused func(*http.Response) bool
 	}{
-		{"personal access token", "/api/user/tokens", url.Values{"name": {"ci"}, "scopes": {"repo:read"}},
+		{"personal access token", "/api/v1/user/tokens", url.Values{"name": {"ci"}, "scopes": {"repo:read"}},
 			`SELECT COUNT(*) FROM access_tokens WHERE user_id = $1`,
 			func(r *http.Response) bool {
 				return r.StatusCode == http.StatusSeeOther && strings.Contains(r.Header.Get("Location"), "profile_error=reauth_failed")
 			}},
-		{"SSH key", "/api/user/keys", url.Values{"title": {"laptop"}, "public_key": {sshPublicKey(t)}},
+		{"SSH key", "/api/v1/user/keys", url.Values{"title": {"laptop"}, "public_key": {sshPublicKey(t)}},
 			`SELECT COUNT(*) FROM ssh_keys WHERE user_id = $1`,
 			func(r *http.Response) bool { return r.StatusCode == http.StatusForbidden }},
 		{"OAuth app approval", "/oauth/authorize", url.Values{"client_id": {app.ClientID}, "redirect_uri": {testRedirectURI}, "scope": {model.ScopeRepoRead}, "action": {"approve"}},
@@ -168,9 +168,9 @@ func TestSensitiveActions_ShareOneFailureLimit(t *testing.T) {
 	session := makeJWT(t, userID, "testpw_"+suffix)
 
 	for range 5 {
-		serve(h, browserRequest(http.MethodPost, "/api/user/tokens", session, url.Values{"name": {"ci"}, "scopes": {"repo:read"}, "password": {"guess"}}))
+		serve(h, browserRequest(http.MethodPost, "/api/v1/user/tokens", session, url.Values{"name": {"ci"}, "scopes": {"repo:read"}, "password": {"guess"}}))
 	}
-	rr := serve(h, browserRequest(http.MethodPost, "/api/user/keys", session, url.Values{
+	rr := serve(h, browserRequest(http.MethodPost, "/api/v1/user/keys", session, url.Values{
 		"title": {"laptop"}, "public_key": {sshPublicKey(t)}, "password": {"password1"},
 	}))
 	if rr.Code != http.StatusTooManyRequests {
@@ -255,7 +255,7 @@ func TestAccessGrants_NeedTheAccountsPassword(t *testing.T) {
 		if err != nil {
 			t.Fatalf("create repo: %v", err)
 		}
-		return repo.ID, "/api/repos/" + a.name + "/" + repo.Name
+		return repo.ID, "/api/v1/repos/" + a.name + "/" + repo.Name
 	}
 	newOrg := func(t *testing.T, a account) (int64, string) {
 		org, err := svc.Org.Create(ctx, a.id, "grantorg_"+testutil.UniqueSuffix(t), "", "")
@@ -315,20 +315,20 @@ func TestAccessGrants_NeedTheAccountsPassword(t *testing.T) {
 		}},
 		{"org owner", func(t *testing.T, a account) (func(string) *httptest.ResponseRecorder, func() int) {
 			orgID, org := newOrg(t, a)
-			return dialog(a, "/api/orgs/"+org+"/members", url.Values{"username": {grantee}, "role": {"owner"}}), isOrgOwner(orgID)
+			return dialog(a, "/api/v1/orgs/"+org+"/members", url.Values{"username": {grantee}, "role": {"owner"}}), isOrgOwner(orgID)
 		}},
 		{"promotion to owner", func(t *testing.T, a account) (func(string) *httptest.ResponseRecorder, func() int) {
 			orgID, org := newOrg(t, a)
 			testutil.Exec(t, db, `INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'member')`, orgID, granteeID)
-			return dialog(a, "/api/orgs/"+org+"/members/"+grantee+"/role", url.Values{"role": {"owner"}}), isOrgOwner(orgID)
+			return dialog(a, "/api/v1/orgs/"+org+"/members/"+grantee+"/role", url.Values{"role": {"owner"}}), isOrgOwner(orgID)
 		}},
 		{"org transfer", func(t *testing.T, a account) (func(string) *httptest.ResponseRecorder, func() int) {
 			orgID, org := newOrg(t, a)
-			return dialog(a, "/api/orgs/"+org+"/transfer", url.Values{"new_owner": {grantee}, "confirm_name": {org}}), isOrgOwner(orgID)
+			return dialog(a, "/api/v1/orgs/"+org+"/transfer", url.Values{"new_owner": {grantee}, "confirm_name": {org}}), isOrgOwner(orgID)
 		}},
 		{"making a repo public", func(t *testing.T, a account) (func(string) *httptest.ResponseRecorder, func() int) {
 			repoID, base := newRepo(t, a)
-			return form(a, strings.TrimPrefix(base, "/api/repos")+"/settings/visibility", url.Values{"private": {"false"}, "confirm_name": {path.Base(base)}}),
+			return form(a, strings.TrimPrefix(base, "/api/v1/repos")+"/settings/visibility", url.Values{"private": {"false"}, "confirm_name": {path.Base(base)}}),
 				func() int {
 					return countRows(t, db, `SELECT COUNT(*) FROM repositories WHERE id = $1 AND NOT private`, repoID)
 				}
@@ -342,7 +342,7 @@ func TestAccessGrants_NeedTheAccountsPassword(t *testing.T) {
 		}},
 		{"deleting an org", func(t *testing.T, a account) (func(string) *httptest.ResponseRecorder, func() int) {
 			orgID, org := newOrg(t, a)
-			return dialog(a, "/api/orgs/"+org+"/delete", url.Values{"confirm_name": {org}}),
+			return dialog(a, "/api/v1/orgs/"+org+"/delete", url.Values{"confirm_name": {org}}),
 				func() int {
 					return countRows(t, db, `SELECT (1 - COUNT(*))::int FROM organizations WHERE id = $1`, orgID)
 				}
@@ -380,11 +380,11 @@ func TestAccessGrants_NeedTheAccountsPassword(t *testing.T) {
 	t.Run("member and demotion need no password", func(t *testing.T) {
 		a := newAccount(t)
 		orgID, org := newOrg(t, a)
-		if rr := dialog(a, "/api/orgs/"+org+"/members", url.Values{"username": {grantee}, "role": {"member"}})(""); rr.Code != http.StatusOK || rr.Header().Get("HX-Retarget") != "" {
+		if rr := dialog(a, "/api/v1/orgs/"+org+"/members", url.Values{"username": {grantee}, "role": {"member"}})(""); rr.Code != http.StatusOK || rr.Header().Get("HX-Retarget") != "" {
 			t.Fatalf("add member: got %d %s", rr.Code, rr.Body)
 		}
 		testutil.Exec(t, db, `UPDATE org_members SET role = 'owner' WHERE org_id = $1 AND user_id = $2`, orgID, granteeID)
-		if rr := dialog(a, "/api/orgs/"+org+"/members/"+grantee+"/role", url.Values{"role": {"member"}})(""); rr.Code != http.StatusOK {
+		if rr := dialog(a, "/api/v1/orgs/"+org+"/members/"+grantee+"/role", url.Values{"role": {"member"}})(""); rr.Code != http.StatusOK {
 			t.Fatalf("demote: got %d %s", rr.Code, rr.Body)
 		}
 		if isOrgOwner(orgID)() != 0 {
@@ -398,7 +398,7 @@ func TestAccessGrants_NeedTheAccountsPassword(t *testing.T) {
 		orgID, org := newOrg(t, owner)
 		testutil.Exec(t, db, `INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'member')`, orgID, member.id)
 		for range 5 {
-			if rr := form(member, "/api/orgs/"+org+"/members", url.Values{"username": {grantee}, "role": {"owner"}})("wrong"); rr.Code != http.StatusForbidden || strings.Contains(rr.Body.String(), "incorrect") {
+			if rr := form(member, "/api/v1/orgs/"+org+"/members", url.Values{"username": {grantee}, "role": {"owner"}})("wrong"); rr.Code != http.StatusForbidden || strings.Contains(rr.Body.String(), "incorrect") {
 				t.Fatalf("non-owner: got %d %s, want 403 without a confirmation", rr.Code, rr.Body)
 			}
 		}
@@ -434,22 +434,22 @@ func TestTOTP_TurningItOnOrOffNeedsThePassword(t *testing.T) {
 	enable := url.Values{"secret": {testutil.TestTOTPSecret}, "code": {testutil.TOTPCode(t, testutil.TestTOTPSecret)}}
 
 	for _, password := range []string{"", "wrong"} {
-		if loc := post("/api/user/totp/enable", withPassword(enable, password)); !strings.Contains(loc, "profile_error=reauth_failed") {
+		if loc := post("/api/v1/user/totp/enable", withPassword(enable, password)); !strings.Contains(loc, "profile_error=reauth_failed") {
 			t.Errorf("enable with password %q: redirected to %q", password, loc)
 		}
 	}
 	if enabled() {
 		t.Fatal("an unconfirmed request turned 2FA on")
 	}
-	if loc := post("/api/user/totp/enable", withPassword(enable, "password1")); loc != "/settings#security" || !enabled() {
+	if loc := post("/api/v1/user/totp/enable", withPassword(enable, "password1")); loc != "/settings#security" || !enabled() {
 		t.Fatalf("confirmed enable: redirected to %q, enabled = %v", loc, enabled())
 	}
 
 	disable := url.Values{"code": {testutil.TOTPCode(t, testutil.TestTOTPSecret)}}
-	if loc := post("/api/user/totp/disable", disable); !strings.Contains(loc, "profile_error=reauth_failed") || !enabled() {
+	if loc := post("/api/v1/user/totp/disable", disable); !strings.Contains(loc, "profile_error=reauth_failed") || !enabled() {
 		t.Fatalf("disable without the password: redirected to %q, enabled = %v", loc, enabled())
 	}
-	if loc := post("/api/user/totp/disable", withPassword(disable, "password1")); loc != "/settings#security" || enabled() {
+	if loc := post("/api/v1/user/totp/disable", withPassword(disable, "password1")); loc != "/settings#security" || enabled() {
 		t.Errorf("confirmed disable: redirected to %q, enabled = %v", loc, enabled())
 	}
 }
@@ -580,7 +580,7 @@ func TestPAT_OnlyAdminTokensSkipTheConfirmation(t *testing.T) {
 		return raw
 	}
 	admin, writer := token(model.ScopeRepoAdmin), token(model.ScopeRepoWrite)
-	base := "/api/repos/" + owner + "/" + repo.Name
+	base := "/api/v1/repos/" + owner + "/" + repo.Name
 	request := func(token, path string, form url.Values) *http.Request {
 		req := httptest.NewRequest(http.MethodPost, path, strings.NewReader(form.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -613,7 +613,7 @@ func TestPAT_OnlyAdminTokensSkipTheConfirmation(t *testing.T) {
 	if rr := serve(h, replay); rr.Code != http.StatusUnauthorized {
 		t.Errorf("the same signed request again: got %d, want 401", rr.Code)
 	}
-	elsewhere := request(admin, "/api/repos/"+owner+"/"+otherRepo.Name+"/collaborators", collaborator("reader"))
+	elsewhere := request(admin, "/api/v1/repos/"+owner+"/"+otherRepo.Name+"/collaborators", collaborator("reader"))
 	testutil.SignHTTPRequest(t, signer, elsewhere)
 	if rr := serve(h, elsewhere); rr.Code != http.StatusForbidden || !strings.Contains(rr.Body.String(), "isn't allowed for that repository") {
 		t.Errorf("a repository the token doesn't name: got %d %s, want 403", rr.Code, rr.Body)
@@ -627,11 +627,11 @@ func TestPAT_OnlyAdminTokensSkipTheConfirmation(t *testing.T) {
 	if rr := post(writer, base+"/collaborators", withPassword(collaborator("admin"), "password1")); rr.Code != http.StatusForbidden || !strings.Contains(rr.Body.String(), "insufficient_scope") {
 		t.Errorf("collaborator with a repo:write token, even with the password: got %d %s, want insufficient_scope", rr.Code, rr.Body)
 	}
-	// /api/user routes take authMW alone, without optAuthMW in front.
-	if rr := post(admin, "/api/user/keys", url.Values{"title": {"laptop"}, "public_key": {sshPublicKey(t)}}); rr.Code != http.StatusUnauthorized {
+	// /api/v1/user routes take authMW alone, without optAuthMW in front.
+	if rr := post(admin, "/api/v1/user/keys", url.Values{"title": {"laptop"}, "public_key": {sshPublicKey(t)}}); rr.Code != http.StatusUnauthorized {
 		t.Errorf("an unsigned request with a repo:admin token on an authMW-only route: got %d, want 401", rr.Code)
 	}
-	keyReq := request(admin, "/api/user/keys", url.Values{"title": {"laptop"}, "public_key": {sshPublicKey(t)}})
+	keyReq := request(admin, "/api/v1/user/keys", url.Values{"title": {"laptop"}, "public_key": {sshPublicKey(t)}})
 	testutil.SignHTTPRequest(t, signer, keyReq)
 	if rr := serve(h, keyReq); rr.Code != http.StatusForbidden {
 		t.Errorf("account SSH key with a signed repo:admin request: got %d, want 403", rr.Code)
@@ -649,7 +649,7 @@ func TestLDAPAccounts_ConfirmWithTheDirectoryPassword(t *testing.T) {
 	testutil.Exec(t, db, `UPDATE users SET password_hash = '' WHERE id = $1`, userID)
 	session := makeJWT(t, userID, "testuser_"+suffix)
 	addKey := func(password string) *httptest.ResponseRecorder {
-		return serve(h, browserRequest(http.MethodPost, "/api/user/keys", session, withPassword(url.Values{
+		return serve(h, browserRequest(http.MethodPost, "/api/v1/user/keys", session, withPassword(url.Values{
 			"title": {"laptop"}, "public_key": {sshPublicKey(t)},
 		}, password)))
 	}
@@ -675,7 +675,7 @@ func TestEmailCode_ConfirmsForAccountsWithoutAPasswordOr2FA(t *testing.T) {
 	userID := testutil.SeedPasswordlessUser(t, db, suffix, "g_route_"+suffix)
 	session := makeJWT(t, userID, "testnopw_"+suffix)
 	addKey := func(h http.Handler, code string) *httptest.ResponseRecorder {
-		return serve(h, browserRequest(http.MethodPost, "/api/user/keys", session, url.Values{
+		return serve(h, browserRequest(http.MethodPost, "/api/v1/user/keys", session, url.Values{
 			"title": {"laptop"}, "public_key": {sshPublicKey(t)}, "email_code": {code},
 		}))
 	}
@@ -704,7 +704,7 @@ func TestEmailCode_ConfirmsForAccountsWithoutAPasswordOr2FA(t *testing.T) {
 	testutil.Exec(t, db, `UPDATE users SET reauth_code_sent_at = NULL WHERE id = $1`, userID)
 	serve(h, htmxRequest(browserRequest(http.MethodPost, "/settings/confirm-code", session, url.Values{})))
 	code = box.NextTo(t, "testnopw_"+suffix+"@test.invalid").ConfirmationCode(t)
-	rr = serve(h, browserRequest(http.MethodPost, "/api/user/tokens", session, url.Values{"name": {"ci"}, "scopes": {"repo:read"}, "email_code": {code}}))
+	rr = serve(h, browserRequest(http.MethodPost, "/api/v1/user/tokens", session, url.Values{"name": {"ci"}, "scopes": {"repo:read"}, "email_code": {code}}))
 	if rr.Header().Get("Location") != "/settings#tokens" {
 		t.Errorf("token with the emailed code: got %d to %q", rr.Code, rr.Header().Get("Location"))
 	}
@@ -753,11 +753,11 @@ func TestAdminActions_NeedThePassword(t *testing.T) {
 		name, path string
 		form       url.Values
 	}{
-		{"site setting", "/api/admin/settings", url.Values{"key": {"allow_registration"}, "value": {"flipped"}}},
-		{"invitation", "/api/admin/invitations", url.Values{"email": {invitee}}},
-		{"manual verification", "/api/admin/users/verify-email", url.Values{"username": {"testuser_" + suffix + "_t"}, "email": {"testuser_" + suffix + "_t@test.invalid"}}},
+		{"site setting", "/api/v1/admin/settings", url.Values{"key": {"allow_registration"}, "value": {"flipped"}}},
+		{"invitation", "/api/v1/admin/invitations", url.Values{"email": {invitee}}},
+		{"manual verification", "/api/v1/admin/users/verify-email", url.Values{"username": {"testuser_" + suffix + "_t"}, "email": {"testuser_" + suffix + "_t@test.invalid"}}},
 		{"SSO", "/admin/sso", url.Values{"provider": {"ldap"}, "ldap_host": {"ldap.attacker-" + suffix + ".invalid"}, "ldap_port": {"389"}}},
-		{"SSO switch", "/api/admin/sso/ldap/enabled", url.Values{"enabled": {"true"}}},
+		{"SSO switch", "/api/v1/admin/sso/ldap/enabled", url.Values{"enabled": {"true"}}},
 	} {
 		for _, password := range []string{"", "wrong"} {
 			if rr := post(tt.path, withPassword(tt.form, password)); !strings.Contains(rr.Body.String(), "was incorrect") {
@@ -770,7 +770,7 @@ func TestAdminActions_NeedThePassword(t *testing.T) {
 	if !unchanged() {
 		t.Fatal("an unconfirmed admin request changed something")
 	}
-	if rr := post("/api/admin/invitations", withPassword(url.Values{"email": {invitee}}, "password1")); rr.Code != http.StatusOK {
+	if rr := post("/api/v1/admin/invitations", withPassword(url.Values{"email": {invitee}}, "password1")); rr.Code != http.StatusOK {
 		t.Errorf("confirmed invitation: got %d %s", rr.Code, rr.Body)
 	}
 }

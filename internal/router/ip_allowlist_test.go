@@ -61,7 +61,7 @@ func TestIPAllowlist_RefusesOtherAddressesEverywhere(t *testing.T) {
 	}
 
 	paths := []string{
-		"/", "/login", "/explore", "/api/user", "/api/v1/repos/search",
+		"/", "/login", "/explore", "/api/v1/user", "/api/v1/repos/search",
 		"/someone/repo.git/info/refs?service=git-upload-pack", "/someone/repo/info/lfs/objects/batch",
 		"/v2/", "/v2/token", "/api/runner/register", "/static/app.js", "/favicon.ico", "/setup",
 	}
@@ -132,25 +132,25 @@ func TestAccessPolicies_AdminPage(t *testing.T) {
 	if rr := serve(h, fromAddr(browserRequest(http.MethodGet, "/admin/access-policies", user, nil), allowlistInside)); rr.Code != http.StatusForbidden {
 		t.Errorf("non-superadmin page = %d, want 403", rr.Code)
 	}
-	if rr := post(user, "/api/admin/ip-allowlist", allowlistInside, url.Values{"cidr": {"203.0.113.0/24"}, "password": {"x"}}); rr.Code != http.StatusForbidden {
+	if rr := post(user, "/api/v1/admin/ip-allowlist", allowlistInside, url.Values{"cidr": {"203.0.113.0/24"}, "password": {"x"}}); rr.Code != http.StatusForbidden {
 		t.Errorf("non-superadmin add = %d, want 403", rr.Code)
 	}
-	if rr := post(admin, "/api/admin/ip-allowlist", allowlistInside, url.Values{"cidr": {"203.0.113.0/24"}, "password": {"wrong"}}); rr.Header().Get("HX-Retarget") != "#ip-allowlist-confirm-error" {
+	if rr := post(admin, "/api/v1/admin/ip-allowlist", allowlistInside, url.Values{"cidr": {"203.0.113.0/24"}, "password": {"wrong"}}); rr.Header().Get("HX-Retarget") != "#ip-allowlist-confirm-error" {
 		t.Errorf("wrong password: HX-Retarget = %q, want the page's confirmation slot", rr.Header().Get("HX-Retarget"))
 	}
 	var n int
 	if err := db.QueryRow(`SELECT COUNT(*) FROM ip_allowlists`).Scan(&n); err != nil || n != 0 {
 		t.Fatalf("rules after a wrong password: %d, %v", n, err)
 	}
-	if rr := post(admin, "/api/admin/ip-allowlist", allowlistInside, confirmed(url.Values{"cidr": {"0.0.0.0/0"}})); rr.Code != http.StatusUnprocessableEntity {
+	if rr := post(admin, "/api/v1/admin/ip-allowlist", allowlistInside, confirmed(url.Values{"cidr": {"0.0.0.0/0"}})); rr.Code != http.StatusUnprocessableEntity {
 		t.Errorf("/0 = %d, want 422", rr.Code)
 	}
-	rr := post(admin, "/api/admin/ip-allowlist", allowlistInside, confirmed(url.Values{"cidr": {"198.51.100.0/24"}}))
+	rr := post(admin, "/api/v1/admin/ip-allowlist", allowlistInside, confirmed(url.Values{"cidr": {"198.51.100.0/24"}}))
 	if rr.Code != http.StatusConflict || !strings.Contains(rr.Body.String(), "block your own address, "+allowlistInside) {
 		t.Fatalf("self-lockout add = %d %s, want 409 with the reason", rr.Code, rr.Body.String())
 	}
 
-	rr = post(admin, "/api/admin/ip-allowlist", allowlistInside, confirmed(url.Values{"cidr": {"203.0.113.0/24"}, "label": {"office"}}))
+	rr = post(admin, "/api/v1/admin/ip-allowlist", allowlistInside, confirmed(url.Values{"cidr": {"203.0.113.0/24"}, "label": {"office"}}))
 	if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), `id="ip-allowlist"`) || !strings.Contains(rr.Body.String(), "203.0.113.0/24") {
 		t.Fatalf("add = %d\n%s", rr.Code, rr.Body.String())
 	}
@@ -158,7 +158,7 @@ func TestAccessPolicies_AdminPage(t *testing.T) {
 	if err := db.QueryRow(`SELECT id FROM ip_allowlists WHERE cidr = '203.0.113.0/24'`).Scan(&ruleID); err != nil {
 		t.Fatal(err)
 	}
-	ruleURL := "/api/admin/ip-allowlist/" + strconv.FormatInt(ruleID, 10)
+	ruleURL := "/api/v1/admin/ip-allowlist/" + strconv.FormatInt(ruleID, 10)
 
 	if rr := serve(h, fromAddr(browserRequest(http.MethodGet, "/admin/access-policies", admin, nil), allowlistOutside)); rr.Code != http.StatusForbidden {
 		t.Errorf("superadmin from outside = %d, want 403: no bypass", rr.Code)
@@ -179,7 +179,7 @@ func TestAccessPolicies_AdminPage(t *testing.T) {
 	if rr := post(admin, ruleURL+"/disable", allowlistInside, confirmed(url.Values{})); rr.Code != http.StatusConflict {
 		t.Errorf("disable my rule = %d, want 409", rr.Code)
 	}
-	if rr := post(admin, "/api/admin/ip-allowlist/999999/enable", allowlistInside, confirmed(url.Values{})); rr.Code != http.StatusNotFound {
+	if rr := post(admin, "/api/v1/admin/ip-allowlist/999999/enable", allowlistInside, confirmed(url.Values{})); rr.Code != http.StatusNotFound {
 		t.Errorf("missing rule = %d, want 404", rr.Code)
 	}
 	if _, err := db.Exec(`DELETE FROM ip_allowlists WHERE cidr = '198.51.100.0/24'`); err != nil {

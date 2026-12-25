@@ -8,7 +8,7 @@ import (
 )
 
 templ TeamRepos(data view.TeamReposFragData) {
-	{{ base := "/api/orgs/" + data.OrgName + "/teams/" + data.TeamSlug + "/repos" }}
+	{{ base := "/api/v1/orgs/" + data.OrgName + "/teams/" + data.TeamSlug + "/repos" }}
 	<div id="team-repos" class="flex flex-col gap-4">
 		if len(data.Candidates) > 0 {
 			<form

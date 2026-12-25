@@ -30,8 +30,8 @@ func newUserTestRouter(t *testing.T, db *sql.DB) (http.Handler, *service.Service
 	svc := service.New(store.New(db), cfg)
 	h := handler.New(svc, cfg)
 	r := chi.NewRouter()
-	r.Get("/api/users/{username}", h.GetUser)
-	r.Get("/api/repos/{owner}/{repo}/stargazers", h.ListStargazers)
+	r.Get("/api/v1/users/{username}", h.GetUser)
+	r.Get("/api/v1/repos/{owner}/{repo}/stargazers", h.ListStargazers)
 	r.Get("/{owner}", h.PageUser)
 	return middleware.OptionalAuth(testJWTSecret, testCookieName, nil, nil)(r), svc
 }
@@ -59,7 +59,7 @@ func TestGetUser_Anonymous_ReturnsOnlyPublicFields(t *testing.T) {
 	}
 	router, _ := newUserTestRouter(t, db)
 
-	req := httptest.NewRequest(http.MethodGet, "/api/users/"+username, nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/users/"+username, nil)
 	rr := httptest.NewRecorder()
 	router.ServeHTTP(rr, req)
 
@@ -102,7 +102,7 @@ func TestListStargazers_HXRequest_ReturnsOnlyPublicFields(t *testing.T) {
 		t.Fatalf("star: %v", err)
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/api/repos/"+ownerName+"/"+repoName+"/stargazers", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/repos/"+ownerName+"/"+repoName+"/stargazers", nil)
 	req.Header.Set("HX-Request", "true")
 	rr := httptest.NewRecorder()
 	router.ServeHTTP(rr, req)

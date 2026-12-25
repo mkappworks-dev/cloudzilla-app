@@ -96,7 +96,7 @@ func TestDiscussions_CreateAPI(t *testing.T) {
 	}{
 		{"anonymous", metaReq{method: "POST", target: e.path("/discussions"), json: body(cats[0], "x")}, http.StatusUnauthorized},
 		{"outsider", metaReq{method: "POST", target: e.path("/discussions"), token: e.outsider.token, json: body(cats[0], "x")}, http.StatusForbidden},
-		{"unknown repo", metaReq{method: "POST", target: "/api/repos/" + e.owner.name + "/nope/discussions", token: e.owner.token, json: body(cats[0], "x")}, http.StatusNotFound},
+		{"unknown repo", metaReq{method: "POST", target: "/api/v1/repos/" + e.owner.name + "/nope/discussions", token: e.owner.token, json: body(cats[0], "x")}, http.StatusNotFound},
 		{"bad json", metaReq{method: "POST", target: e.path("/discussions"), token: e.owner.token, json: `{`}, http.StatusBadRequest},
 		{"no title", metaReq{method: "POST", target: e.path("/discussions"), token: e.owner.token, json: body(cats[0], "")}, http.StatusBadRequest},
 		{"unknown category", metaReq{method: "POST", target: e.path("/discussions"), token: e.owner.token, json: body(999999999, "x")}, http.StatusBadRequest},
@@ -145,7 +145,7 @@ func TestDiscussions_Replies(t *testing.T) {
 		{"bad json", metaReq{method: "POST", target: target, token: e.owner.token, json: `{`}, http.StatusBadRequest},
 		{"empty body", metaReq{method: "POST", target: target, token: e.owner.token, json: `{"body":""}`}, http.StatusBadRequest},
 		{"empty form body", metaReq{method: "POST", target: target, token: e.owner.token, htmx: true, form: url.Values{"body": {""}}}, http.StatusBadRequest},
-		{"unknown repo", metaReq{method: "POST", target: "/api/repos/" + e.owner.name + "/nope/discussions/1/replies", token: e.owner.token, json: `{"body":"x"}`}, http.StatusNotFound},
+		{"unknown repo", metaReq{method: "POST", target: "/api/v1/repos/" + e.owner.name + "/nope/discussions/1/replies", token: e.owner.token, json: `{"body":"x"}`}, http.StatusNotFound},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) { wantStatus(t, e.do(t, c.req), c.want) })

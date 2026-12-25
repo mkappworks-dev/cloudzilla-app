@@ -60,7 +60,7 @@ func (h *Handler) PagePullResolveConflicts(w http.ResponseWriter, r *http.Reques
 	h.renderResolver(w, r, repo, pull, claims.UserID, view.ResolvePayload{
 		BaseTip:        conflicts.BaseTip.String(),
 		HeadTip:        conflicts.HeadTip.String(),
-		SubmitURL:      fmt.Sprintf("/api/repos/%s/%s/pulls/%d/resolve-conflicts", owner, repoName, number),
+		SubmitURL:      fmt.Sprintf("/api/v1/repos/%s/%s/pulls/%d/resolve-conflicts", owner, repoName, number),
 		DefaultMessage: service.DefaultUpdateBranchMessage(pull.BaseBranch, pull.HeadBranch),
 		Files:          resolveFiles(conflicts.Files),
 	})

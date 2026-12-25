@@ -44,7 +44,7 @@ func newOrgEnv(t *testing.T) orgEnv {
 }
 
 func (e orgEnv) orgPath(format string, args ...any) string {
-	return "/api/orgs/" + e.name + fmt.Sprintf(format, args...)
+	return "/api/v1/orgs/" + e.name + fmt.Sprintf(format, args...)
 }
 
 func (e orgEnv) roleOf(t *testing.T, userID int64) string {
@@ -73,7 +73,7 @@ func TestOrgs_Create(t *testing.T) {
 	e := newOrgEnv(t)
 	name := "testorg_" + testutil.UniqueSuffix(t)
 
-	rr := e.do(t, metaReq{method: "POST", target: "/api/orgs", token: e.outsider.token,
+	rr := e.do(t, metaReq{method: "POST", target: "/api/v1/orgs", token: e.outsider.token,
 		json: fmt.Sprintf(`{"name":%q,"display_name":"Shown","description":"about"}`, name)})
 	wantStatus(t, rr, http.StatusCreated)
 	var org struct {
@@ -92,11 +92,11 @@ func TestOrgs_Create(t *testing.T) {
 		req  metaReq
 		want int
 	}{
-		{"anonymous", metaReq{method: "POST", target: "/api/orgs", json: `{"name":"anon_org"}`}, http.StatusUnauthorized},
-		{"bad json", metaReq{method: "POST", target: "/api/orgs", token: e.owner.token, json: `{`}, http.StatusBadRequest},
-		{"invalid name", metaReq{method: "POST", target: "/api/orgs", token: e.owner.token, json: `{"name":"bad name!"}`}, http.StatusUnprocessableEntity},
-		{"empty name", metaReq{method: "POST", target: "/api/orgs", token: e.owner.token, json: `{"name":""}`}, http.StatusUnprocessableEntity},
-		{"name taken", metaReq{method: "POST", target: "/api/orgs", token: e.owner.token, json: fmt.Sprintf(`{"name":%q}`, name)}, http.StatusUnprocessableEntity},
+		{"anonymous", metaReq{method: "POST", target: "/api/v1/orgs", json: `{"name":"anon_org"}`}, http.StatusUnauthorized},
+		{"bad json", metaReq{method: "POST", target: "/api/v1/orgs", token: e.owner.token, json: `{`}, http.StatusBadRequest},
+		{"invalid name", metaReq{method: "POST", target: "/api/v1/orgs", token: e.owner.token, json: `{"name":"bad name!"}`}, http.StatusUnprocessableEntity},
+		{"empty name", metaReq{method: "POST", target: "/api/v1/orgs", token: e.owner.token, json: `{"name":""}`}, http.StatusUnprocessableEntity},
+		{"name taken", metaReq{method: "POST", target: "/api/v1/orgs", token: e.owner.token, json: fmt.Sprintf(`{"name":%q}`, name)}, http.StatusUnprocessableEntity},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) { wantStatus(t, e.do(t, c.req), c.want) })
@@ -119,8 +119,8 @@ func TestOrgs_GetAndListMembers(t *testing.T) {
 		t.Fatalf("members = %s (%v)", rr.Body.String(), err)
 	}
 
-	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/orgs/nope_org_zzz"}), http.StatusNotFound)
-	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/orgs/nope_org_zzz/members", token: e.owner.token}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/v1/orgs/nope_org_zzz"}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/v1/orgs/nope_org_zzz/members", token: e.owner.token}), http.StatusNotFound)
 }
 
 func TestOrgs_AddMember(t *testing.T) {
@@ -131,7 +131,7 @@ func TestOrgs_AddMember(t *testing.T) {
 	wantStatus(t, e.do(t, metaReq{method: "POST", target: target, token: e.writer.token, form: url.Values{"username": {e.outsider.name}}}), http.StatusUnprocessableEntity)
 	wantStatus(t, e.do(t, metaReq{method: "POST", target: target, token: e.owner.token, json: `{`}), http.StatusBadRequest)
 	wantStatus(t, e.do(t, metaReq{method: "POST", target: target, token: e.owner.token, form: url.Values{"username": {"nobody_zzz"}}}), http.StatusNotFound)
-	wantStatus(t, e.do(t, metaReq{method: "POST", target: "/api/orgs/nope_org_zzz/members", token: e.owner.token, form: url.Values{"username": {e.outsider.name}}}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "POST", target: "/api/v1/orgs/nope_org_zzz/members", token: e.owner.token, form: url.Values{"username": {e.outsider.name}}}), http.StatusNotFound)
 	if e.roleOf(t, e.outsider.id) != "" {
 		t.Fatal("refusals added the member")
 	}
@@ -221,7 +221,7 @@ func TestOrgs_RemoveMember(t *testing.T) {
 	if r := del(e.owner.token, e.owner.name, false); r.code != http.StatusUnprocessableEntity {
 		t.Errorf("last owner removing themselves = %d", r.code)
 	}
-	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: "/api/orgs/nope_org_zzz/members/" + e.writer.name, token: e.owner.token}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: "/api/v1/orgs/nope_org_zzz/members/" + e.writer.name, token: e.owner.token}), http.StatusNotFound)
 	if e.roleOf(t, e.writer.id) == "" || e.roleOf(t, third.writer.id) == "" || e.roleOf(t, e.owner.id) != "owner" {
 		t.Fatal("refusals changed the membership")
 	}
@@ -265,7 +265,7 @@ func TestOrgs_UpdateMemberRole(t *testing.T) {
 		t.Errorf("promotion without confirmation = %d", r.code)
 	}
 	wantStatus(t, e.do(t, metaReq{method: "POST", target: e.orgPath("/members/nobody_zzz/role"), token: e.owner.token, form: url.Values{"role": {"member"}}}), http.StatusNotFound)
-	wantStatus(t, e.do(t, metaReq{method: "POST", target: "/api/orgs/nope_org_zzz/members/" + e.writer.name + "/role", token: e.owner.token, form: url.Values{"role": {"member"}}}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "POST", target: "/api/v1/orgs/nope_org_zzz/members/" + e.writer.name + "/role", token: e.owner.token, form: url.Values{"role": {"member"}}}), http.StatusNotFound)
 	wantStatus(t, e.do(t, metaReq{method: "POST", target: e.orgPath("/members/%s/role", e.outsider.name), token: e.owner.token, form: url.Values{"role": {"member"}}}), http.StatusUnprocessableEntity)
 	if e.roleOf(t, e.writer.id) != "member" {
 		t.Fatal("refusals changed the role")
@@ -326,7 +326,7 @@ func TestOrgs_RepoDefaults(t *testing.T) {
 	if r := post(e.owner.token, false, url.Values{"default_repo_visibility": {"public"}, "default_branch_name": {""}}); r.code != http.StatusUnprocessableEntity {
 		t.Errorf("empty branch name = %d", r.code)
 	}
-	wantStatus(t, e.do(t, metaReq{method: "POST", target: "/api/orgs/nope_org_zzz/repo-defaults", token: e.owner.token, form: ok}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "POST", target: "/api/v1/orgs/nope_org_zzz/repo-defaults", token: e.owner.token, form: ok}), http.StatusNotFound)
 	if e.orgCol(t, "default_branch_name") == "trunk" {
 		t.Fatal("refusals saved the defaults")
 	}
@@ -365,7 +365,7 @@ func TestOrgs_Profile(t *testing.T) {
 	if r := post(e.owner.token, true, bad); r.retarget != "#org-profile-form-error" {
 		t.Errorf("bad website htmx retarget = %q (status %d)", r.retarget, r.code)
 	}
-	wantStatus(t, e.do(t, metaReq{method: "POST", target: "/api/orgs/nope_org_zzz/profile", token: e.owner.token, form: full}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "POST", target: "/api/v1/orgs/nope_org_zzz/profile", token: e.owner.token, form: full}), http.StatusNotFound)
 	if e.orgCol(t, "display_name") == "Shown Name" {
 		t.Fatal("refusals saved the profile")
 	}
@@ -412,7 +412,7 @@ func TestOrgs_Delete(t *testing.T) {
 	if r := post(e.owner.token, false, url.Values{"confirm_name": {e.name}, "password": {"wrong"}}); r.code != http.StatusForbidden {
 		t.Errorf("wrong password = %d", r.code)
 	}
-	wantStatus(t, e.do(t, metaReq{method: "POST", target: "/api/orgs/nope_org_zzz/delete", token: e.owner.token, form: confirmed}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "POST", target: "/api/v1/orgs/nope_org_zzz/delete", token: e.owner.token, form: confirmed}), http.StatusNotFound)
 	if !exists() {
 		t.Fatal("refusals deleted the org")
 	}
@@ -470,7 +470,7 @@ func TestOrgs_Transfer(t *testing.T) {
 	if r := post(e.owner.token, false, with(e.owner.name)); r.code != http.StatusUnprocessableEntity {
 		t.Errorf("transfer to self = %d", r.code)
 	}
-	wantStatus(t, e.do(t, metaReq{method: "POST", target: "/api/orgs/nope_org_zzz/transfer", token: e.owner.token, form: with(e.writer.name)}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "POST", target: "/api/v1/orgs/nope_org_zzz/transfer", token: e.owner.token, form: with(e.writer.name)}), http.StatusNotFound)
 	if e.roleOf(t, e.owner.id) != "owner" || e.roleOf(t, e.writer.id) != "member" {
 		t.Fatal("refusals changed ownership")
 	}
@@ -523,7 +523,7 @@ func TestOrgs_CreateRepo(t *testing.T) {
 	}{
 		{"anonymous", metaReq{method: "POST", target: target, json: `{"name":"x"}`}, http.StatusUnauthorized},
 		{"bad json", metaReq{method: "POST", target: target, token: e.owner.token, json: `{`}, http.StatusBadRequest},
-		{"unknown org", metaReq{method: "POST", target: "/api/orgs/nope_org_zzz/repos", token: e.owner.token, json: `{"name":"x"}`}, http.StatusNotFound},
+		{"unknown org", metaReq{method: "POST", target: "/api/v1/orgs/nope_org_zzz/repos", token: e.owner.token, json: `{"name":"x"}`}, http.StatusNotFound},
 		{"member", metaReq{method: "POST", target: target, token: e.writer.token, json: `{"name":"byMember"}`}, http.StatusUnprocessableEntity},
 		{"invalid name", metaReq{method: "POST", target: target, token: e.owner.token, json: `{"name":"bad name"}`}, http.StatusUnprocessableEntity},
 		{"duplicate", metaReq{method: "POST", target: target, token: e.owner.token, json: `{"name":"first"}`}, http.StatusUnprocessableEntity},

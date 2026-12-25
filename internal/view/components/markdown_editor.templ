@@ -38,7 +38,7 @@ templ markdownEditor(o mdEditorOpts) {
 					tabindex="-1"
 					data-md-tab="preview"
 					aria-selected="false"
-					hx-post="/api/markdown/preview"
+					hx-post="/api/v1/markdown/preview"
 					hx-vals={ "js:{body: document.getElementById('" + o.id + "').value}" }
 					hx-target={ "#" + o.id + "-preview" }
 					hx-swap="innerHTML"

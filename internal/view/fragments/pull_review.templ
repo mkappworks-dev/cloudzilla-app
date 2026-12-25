@@ -83,7 +83,7 @@ func reviewNoun(pending int) string {
 templ pullReviewDialog(data PullChromeData) {
 	<div id="pull-review" class="contents">
 		if data.hasReviewDialog() {
-			{{ reviewsURL := "/api/repos/" + data.OwnerName + "/" + data.Repo.Name + "/pulls/" + strconv.Itoa(data.Pull.Number) + "/reviews" }}
+			{{ reviewsURL := "/api/v1/repos/" + data.OwnerName + "/" + data.Repo.Name + "/pulls/" + strconv.Itoa(data.Pull.Number) + "/reviews" }}
 			@components.ReviewDialog(components.ReviewDialogData{
 				ReviewsURL:   reviewsURL,
 				DiscardURL:   reviewsURL + "/pending",

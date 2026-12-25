@@ -37,7 +37,7 @@ func TestAuth_SuspendedUsersTokens_Forbidden(t *testing.T) {
 		}
 		for mwName, mw := range mws {
 			t.Run(tc.name+"/"+mwName, func(t *testing.T) {
-				req := httptest.NewRequest(http.MethodGet, "/api/repos/bob/proj", nil)
+				req := httptest.NewRequest(http.MethodGet, "/api/v1/repos/bob/proj", nil)
 				req.Header.Set("Authorization", "Bearer "+tc.token)
 				rr := runAuth(mw, req)
 				if rr.Code != http.StatusForbidden || !strings.Contains(rr.Body.String(), "account_suspended") {

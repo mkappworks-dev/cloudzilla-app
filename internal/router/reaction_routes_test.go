@@ -18,7 +18,7 @@ func TestReactions_List(t *testing.T) {
 
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/comments/x/reactions")}), http.StatusBadRequest)
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/comments/999999999/reactions")}), http.StatusNotFound)
-	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/repos/" + e.owner.name + "/nope/comments/1/reactions"}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/v1/repos/" + e.owner.name + "/nope/comments/1/reactions"}), http.StatusNotFound)
 
 	testutil.Exec(t, e.db, `UPDATE repositories SET private = true WHERE id = $1`, e.repoID)
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/comments/%d/reactions", e.commentID), token: e.outsider.token}), http.StatusNotFound)

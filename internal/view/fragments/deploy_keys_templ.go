@@ -186,7 +186,7 @@ func DeployKeys(data view.DeployKeysFragData) templ.Component {
 						return nil
 					})
 					templ_7745c5c3_Err = components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
-						"hx-delete":           "/api/repos/" + data.Owner + "/" + data.RepoName + "/keys/" + strconv.FormatInt(dk.ID, 10),
+						"hx-delete":           "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/keys/" + strconv.FormatInt(dk.ID, 10),
 						"hx-target":           "#deploy-keys-list",
 						"hx-swap":             "outerHTML",
 						"hx-confirm":          "The " + dk.Title + " key will immediately lose access. Anything using it will stop working.",

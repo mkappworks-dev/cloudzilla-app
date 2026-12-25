@@ -96,7 +96,7 @@ func keywordSources(t *testing.T, db *sql.DB, pullID int64) map[int64]string {
 
 func createPull(t *testing.T, api http.Handler, r raceRepo, token, title, body, base string) int64 {
 	t.Helper()
-	rr := requestAPIBody(api, http.MethodPost, "/api/repos"+r.path+"/pulls", token,
+	rr := requestAPIBody(api, http.MethodPost, "/api/v1/repos"+r.path+"/pulls", token,
 		fmt.Sprintf(`{"title":%q,"body":%q,"head_branch":"topic","base_branch":%q}`, title, body, base))
 	if rr.Code != http.StatusCreated {
 		t.Fatalf("create pull: %d %s", rr.Code, rr.Body.String())
@@ -125,11 +125,11 @@ func TestMergePull_ClosesLinkedAndReferencedIssues(t *testing.T) {
 			crossRepo := seedRepoIssue(t, db, other.id, other.owner.id, 1)
 
 			pullID := createPull(t, api, r.raceRepo, r.owner.token, "Fix things", "Fixes #1\nand fixes "+strings.TrimPrefix(other.path, "/")+"#1", "main")
-			if rr := requestAPIBody(api, http.MethodPost, "/api/repos"+r.path+"/pulls/1/linked-issues/2", r.owner.token, ""); rr.Code != http.StatusNoContent {
+			if rr := requestAPIBody(api, http.MethodPost, "/api/v1/repos"+r.path+"/pulls/1/linked-issues/2", r.owner.token, ""); rr.Code != http.StatusNoContent {
 				t.Fatalf("link #2: %d %s", rr.Code, rr.Body.String())
 			}
 
-			rr := requestAPIBody(api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token,
+			rr := requestAPIBody(api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token,
 				`{"state":"merged","merge_strategy":"`+strategy+`"}`)
 			if rr.Code != http.StatusOK {
 				t.Fatalf("merge: %d %s", rr.Code, rr.Body.String())
@@ -169,7 +169,7 @@ func TestMergePull_IntoOtherBranch_ClosesNothing(t *testing.T) {
 	referenced := seedRepoIssue(t, db, r.id, r.reporter.id, 2)
 	createPull(t, api, r.raceRepo, r.owner.token, "Backport", "Fixes #1", "release")
 
-	rr := requestAPIBody(api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token, `{"state":"merged","merge_strategy":"ff"}`)
+	rr := requestAPIBody(api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token, `{"state":"merged","merge_strategy":"ff"}`)
 	if rr.Code != http.StatusOK {
 		t.Fatalf("merge: %d %s", rr.Code, rr.Body.String())
 	}
@@ -197,19 +197,19 @@ func TestPullText_KeepsKeywordLinksInStep(t *testing.T) {
 		t.Fatalf("after create = %v, want %v (an unreadable repo's issue stays unlinked)", got, want)
 	}
 
-	if rr := requestAPIBody(api, http.MethodPost, "/api/repos"+r.path+"/pulls/1/linked-issues/2", r.owner.token, ""); rr.Code != http.StatusNoContent {
+	if rr := requestAPIBody(api, http.MethodPost, "/api/v1/repos"+r.path+"/pulls/1/linked-issues/2", r.owner.token, ""); rr.Code != http.StatusNoContent {
 		t.Fatalf("link #2: %d", rr.Code)
 	}
-	if rr := requestAPIBody(api, http.MethodPost, "/api/repos"+r.path+"/pulls/1/linked-issues/3", r.owner.token, ""); rr.Code != http.StatusNoContent {
+	if rr := requestAPIBody(api, http.MethodPost, "/api/v1/repos"+r.path+"/pulls/1/linked-issues/3", r.owner.token, ""); rr.Code != http.StatusNoContent {
 		t.Fatalf("link #3: %d", rr.Code)
 	}
-	if rr := requestAPIBody(api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token, `{"body":"no references"}`); rr.Code != http.StatusOK {
+	if rr := requestAPIBody(api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token, `{"body":"no references"}`); rr.Code != http.StatusOK {
 		t.Fatalf("edit body: %d %s", rr.Code, rr.Body.String())
 	}
 	if got, want := keywordSources(t, db, pullID), map[int64]string{i1: "keyword", i2: "manual", i3: "manual"}; fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("after body edit = %v, want %v", got, want)
 	}
-	if rr := requestAPIBody(api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token, `{"title":"Tidy"}`); rr.Code != http.StatusOK {
+	if rr := requestAPIBody(api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token, `{"title":"Tidy"}`); rr.Code != http.StatusOK {
 		t.Fatalf("edit title: %d %s", rr.Code, rr.Body.String())
 	}
 	if got, want := keywordSources(t, db, pullID), map[int64]string{i2: "manual", i3: "manual"}; fmt.Sprint(got) != fmt.Sprint(want) {
@@ -255,7 +255,7 @@ func TestAutoMerge_ActsAsTheArmingUser(t *testing.T) {
 	referenced := seedRepoIssue(t, db, r.id, r.reporter.id, 2)
 	pullID := createPull(t, api, r.raceRepo, r.owner.token, "Fix", "Fixes #1", "main")
 	requireCIOnMain(t, db, r.id)
-	if rr := requestAPIBody(api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token, `{"auto_merge":"enable","auto_merge_strategy":"merge"}`); rr.Code != http.StatusOK {
+	if rr := requestAPIBody(api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token, `{"auto_merge":"enable","auto_merge_strategy":"merge"}`); rr.Code != http.StatusOK {
 		t.Fatalf("enable auto-merge: %d %s", rr.Code, rr.Body.String())
 	}
 
@@ -298,7 +298,7 @@ func TestAutoMerge_DisarmsWithoutAWritingArmingUser(t *testing.T) {
 			issue := seedRepoIssue(t, db, r.id, r.reporter.id, 1)
 			pullID := createPull(t, api, r.raceRepo, r.owner.token, "Fix", "Fixes #1", "main")
 			requireCIOnMain(t, db, r.id)
-			if rr := requestAPIBody(api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token, `{"auto_merge":"enable","auto_merge_strategy":"merge"}`); rr.Code != http.StatusOK {
+			if rr := requestAPIBody(api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token, `{"auto_merge":"enable","auto_merge_strategy":"merge"}`); rr.Code != http.StatusOK {
 				t.Fatalf("enable auto-merge: %d %s", rr.Code, rr.Body.String())
 			}
 			tc.setup(t, db, r, pullID)
@@ -364,7 +364,7 @@ func TestIssuePage_ShowsCloseAndReopenEvents(t *testing.T) {
 		issue, r.owner.id, r.owner.name, r.mainTip.String(), r.id)
 
 	testutil.Exec(t, db, `UPDATE issues SET state = 'closed', closed_at = NOW() WHERE id = $1`, issue)
-	rr := requestAPIBody(api, http.MethodPatch, "/api/repos"+r.path+"/issues/1", r.owner.token, `{"state":"open"}`)
+	rr := requestAPIBody(api, http.MethodPatch, "/api/v1/repos"+r.path+"/issues/1", r.owner.token, `{"state":"open"}`)
 	if rr.Code != http.StatusOK {
 		t.Fatalf("reopen: %d %s", rr.Code, rr.Body.String())
 	}
@@ -399,11 +399,11 @@ func TestMergePull_ClosedPull_RefusedAndClosesNothing(t *testing.T) {
 	r := seedClosingRepo(t, db, reposRoot, "")
 	issue := seedRepoIssue(t, db, r.id, r.reporter.id, 1)
 	pullID := createPull(t, api, r.raceRepo, r.owner.token, "Fix", "Fixes #1", "main")
-	if rr := requestAPIBody(api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token, `{"state":"closed"}`); rr.Code != http.StatusOK {
+	if rr := requestAPIBody(api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token, `{"state":"closed"}`); rr.Code != http.StatusOK {
 		t.Fatalf("close pull: %d %s", rr.Code, rr.Body.String())
 	}
 
-	rr := requestAPIBody(api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token, `{"state":"merged","merge_strategy":"ff"}`)
+	rr := requestAPIBody(api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token, `{"state":"merged","merge_strategy":"ff"}`)
 
 	if rr.Code != http.StatusUnprocessableEntity {
 		t.Errorf("merge a closed pull: want 422, got %d %s", rr.Code, rr.Body.String())

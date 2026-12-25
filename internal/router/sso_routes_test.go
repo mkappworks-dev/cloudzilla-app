@@ -194,7 +194,7 @@ func TestSSOEnabled_Switch(t *testing.T) {
 	e := newSSOEnv(t)
 	tok := e.adminTok(t)
 	post := func(provider, token, enabled, password string) *http.Request {
-		return browserRequest("POST", "/api/admin/sso/"+provider+"/enabled", token, url.Values{"enabled": {enabled}, "password": {password}})
+		return browserRequest("POST", "/api/v1/admin/sso/"+provider+"/enabled", token, url.Values{"enabled": {enabled}, "password": {password}})
 	}
 
 	wantStatus(t, e.send(post("ldap", e.userTok, "true", ssoAdminPassword), false), http.StatusForbidden)

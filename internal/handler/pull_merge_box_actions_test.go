@@ -49,7 +49,7 @@ func newBoxFixture(t *testing.T, db *sql.DB) boxFixture {
 }
 
 func (f boxFixture) dismissPath() string {
-	return "/api/repos" + f.path + "/pulls/1/reviews/" + itoa(int(f.reviewID)) + "/dismiss"
+	return "/api/v1/repos" + f.path + "/pulls/1/reviews/" + itoa(int(f.reviewID)) + "/dismiss"
 }
 
 func postHTMXForm(h http.Handler, path, token string, form url.Values) *httptest.ResponseRecorder {
@@ -154,7 +154,7 @@ func TestPullDetail_DismissOfferedToManagersOnly(t *testing.T) {
 func TestUpdatePullBranch_WritersMergeBaseIntoHead(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	f := newBoxFixture(t, db)
-	path := "/api/repos" + f.path + "/pulls/1/update-branch"
+	path := "/api/v1/repos" + f.path + "/pulls/1/update-branch"
 	oldHead := f.featureTip
 
 	if rr := postHTMXForm(f.app, path, seedSignedInUser(t, db).token, nil); rr.Code != http.StatusForbidden && rr.Code != http.StatusNotFound {

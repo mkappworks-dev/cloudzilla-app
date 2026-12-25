@@ -59,7 +59,7 @@ templ adminDialogCloseButton(variant components.ButtonVariant, label string) {
 
 // from=users makes the handler answer with the link, not the Settings card's list.
 templ AdminInviteForm(data view.AdminInviteFormData) {
-	<form hx-post="/api/admin/invitations" hx-target={ "#" + AdminInviteDialogID + "-body" } hx-swap="innerHTML" data-confirm-identity="Create invitation link" data-validate novalidate class="p-5 space-y-4">
+	<form hx-post="/api/v1/admin/invitations" hx-target={ "#" + AdminInviteDialogID + "-body" } hx-swap="innerHTML" data-confirm-identity="Create invitation link" data-validate novalidate class="p-5 space-y-4">
 		<input type="hidden" name="from" value="users"/>
 		<div id="invite-dialog-error" class="empty:hidden"></div>
 		@adminDialogHeading(AdminInviteDialogID, "Create invite link", "Makes a sign-up link for one address, good for 7 days. Cloudzilla does not email it.")
@@ -136,7 +136,7 @@ templ AdminInviteCreated(data view.AdminInviteCreatedData) {
 }
 
 templ AdminNewUserForm(data view.AdminNewUserFormData) {
-	<form hx-post="/api/admin/users" hx-target={ "#" + AdminNewUserDialogID + "-body" } hx-swap="innerHTML" data-confirm-identity="Create account" data-validate novalidate class="p-5 space-y-4">
+	<form hx-post="/api/v1/admin/users" hx-target={ "#" + AdminNewUserDialogID + "-body" } hx-swap="innerHTML" data-confirm-identity="Create account" data-validate novalidate class="p-5 space-y-4">
 		<div id="newuser-dialog-error" class="empty:hidden">
 			if data.Error != "" {
 				<div class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3" role="alert">{ data.Error }</div>

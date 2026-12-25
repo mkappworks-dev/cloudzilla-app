@@ -169,11 +169,12 @@ func workflowTokenRoute(r *http.Request) (tokenRoute, bool) {
 	if seg[0] != "api" {
 		return workflowTransportRoute(r, seg, read)
 	}
-	if len(seg) < 4 || seg[1] != "repos" {
+	api, _ := apiSegments(seg)
+	if len(api) < 3 || api[0] != "repos" {
 		return tokenRoute{}, false
 	}
-	t := tokenRoute{owner: seg[2], repo: seg[3], write: !read}
-	sub := seg[4:]
+	t := tokenRoute{owner: api[1], repo: api[2], write: !read}
+	sub := api[3:]
 	if len(sub) == 0 {
 		return t, read
 	}

@@ -17,7 +17,7 @@ templ PullConversation(data view.PullDetailData) {
 }
 
 templ pullConversationBody(data view.PullDetailData) {
-	{{ apiBase := "/api/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.Pull.Number) }}
+	{{ apiBase := "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.Pull.Number) }}
 	<div class="grid grid-cols-1 gap-y-4 lg:grid-cols-[1fr_280px] lg:gap-x-8">
 		@pullSidebar(data, true)
 		<div class="min-w-0 flex flex-col gap-6 lg:col-start-1 lg:row-start-1">

@@ -43,12 +43,12 @@ func TestAdminCreateUser(t *testing.T) {
 	}
 	post := func(form url.Values) (int, string, http.Header) {
 		t.Helper()
-		rr := adminRequest(t, h, http.MethodPost, "/api/admin/users", token, form, "HX-Request", "true")
+		rr := adminRequest(t, h, http.MethodPost, "/api/v1/admin/users", token, form, "HX-Request", "true")
 		return rr.Code, rr.Body.String(), rr.Header()
 	}
 
 	page := adminRequest(t, h, http.MethodGet, "/admin/users", token, nil)
-	if !strings.Contains(page.Body.String(), ">Create account<") || !strings.Contains(page.Body.String(), `hx-post="/api/admin/users"`) {
+	if !strings.Contains(page.Body.String(), ">Create account<") || !strings.Contains(page.Body.String(), `hx-post="/api/v1/admin/users"`) {
 		t.Fatal("users page lacks the New user button and dialog")
 	}
 
@@ -126,7 +126,7 @@ func TestAdminCreateUser(t *testing.T) {
 		t.Errorf("reset page for the new account: %d", rr.Code)
 	}
 
-	rr := adminRequest(t, h, http.MethodPost, "/api/admin/users", token, newUserForm("json_"+sfx, "json_"+sfx+"@test.invalid", "admin-password"))
+	rr := adminRequest(t, h, http.MethodPost, "/api/v1/admin/users", token, newUserForm("json_"+sfx, "json_"+sfx+"@test.invalid", "admin-password"))
 	var out struct {
 		Username string `json:"username"`
 		Link     string `json:"link"`
@@ -134,7 +134,7 @@ func TestAdminCreateUser(t *testing.T) {
 	if rr.Code != http.StatusCreated || json.Unmarshal(rr.Body.Bytes(), &out) != nil || out.Username != "json_"+sfx || !resetLinkToken.MatchString(out.Link) {
 		t.Errorf("JSON create: %d %s", rr.Code, rr.Body.String())
 	}
-	rr = adminRequest(t, h, http.MethodPost, "/api/admin/users", token, newUserForm("json_"+sfx, "json2_"+sfx+"@test.invalid", "admin-password"))
+	rr = adminRequest(t, h, http.MethodPost, "/api/v1/admin/users", token, newUserForm("json_"+sfx, "json2_"+sfx+"@test.invalid", "admin-password"))
 	if rr.Code != http.StatusConflict {
 		t.Errorf("JSON create, taken username: %d, want 409", rr.Code)
 	}
@@ -147,7 +147,7 @@ func TestAdminCreateUser_NonSuperadminForbidden(t *testing.T) {
 	userID, _ := testutil.SeedUserWithPassword(t, db, sfx, "user-password")
 	token := makeIssueJWT(t, userID, "testpw_"+sfx)
 
-	rr := adminRequest(t, h, http.MethodPost, "/api/admin/users", token, newUserForm("nope_"+sfx, "nope_"+sfx+"@test.invalid", "user-password"), "HX-Request", "true")
+	rr := adminRequest(t, h, http.MethodPost, "/api/v1/admin/users", token, newUserForm("nope_"+sfx, "nope_"+sfx+"@test.invalid", "user-password"), "HX-Request", "true")
 	if rr.Code != http.StatusForbidden {
 		t.Errorf("non-superadmin: got %d, want 403", rr.Code)
 	}
@@ -170,7 +170,7 @@ func TestAdminCreateUser_SignsInWhileLoginIsOff(t *testing.T) {
 	h := newAPIRouter(t, db)
 	token := makeIssueJWT(t, adminID, "testadmin_"+sfx)
 
-	rr := adminRequest(t, h, http.MethodPost, "/api/admin/users", token, newUserForm("made_"+sfx, "made_"+sfx+"@test.invalid", "admin-password"))
+	rr := adminRequest(t, h, http.MethodPost, "/api/v1/admin/users", token, newUserForm("made_"+sfx, "made_"+sfx+"@test.invalid", "admin-password"))
 	var out struct {
 		Link string `json:"link"`
 	}
@@ -187,7 +187,7 @@ func TestAdminCreateUser_SignsInWhileLoginIsOff(t *testing.T) {
 
 	login := func(email, password string) int {
 		body, _ := json.Marshal(map[string]string{"email": email, "password": password})
-		req := httptest.NewRequest(http.MethodPost, "/api/auth/login", strings.NewReader(string(body)))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(string(body)))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("X-CSRF-Token", "test-csrf")
 		req.AddCookie(&http.Cookie{Name: "csrf_token", Value: "test-csrf"})

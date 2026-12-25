@@ -40,12 +40,12 @@ type CreateRepo struct {
 var jsonHeader = http.Header{"Content-Type": {"application/json"}}
 
 func repoPath(r Repo) string {
-	return "/api/repos/" + url.PathEscape(r.Owner) + "/" + url.PathEscape(r.Name)
+	return "/api/v1/repos/" + url.PathEscape(r.Owner) + "/" + url.PathEscape(r.Name)
 }
 
-// Filters by owner on the client: GET /api/repos/ has no owner parameter.
+// Filters by owner on the client: GET /api/v1/repos/ has no owner parameter.
 func (c *Client) ListRepos(ctx context.Context, owner string) ([]RepoInfo, error) {
-	resp, err := c.Do(ctx, "GET", "/api/repos/", nil, nil)
+	resp, err := c.Do(ctx, "GET", "/api/v1/repos/", nil, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -94,9 +94,9 @@ func (c *Client) CreateRepo(ctx context.Context, p CreateRepo) (RepoInfo, error)
 	if err != nil {
 		return RepoInfo{}, err
 	}
-	path := "/api/repos/"
+	path := "/api/v1/repos/"
 	if p.Org != "" {
-		path = "/api/orgs/" + url.PathEscape(p.Org) + "/repos"
+		path = "/api/v1/orgs/" + url.PathEscape(p.Org) + "/repos"
 	}
 	resp, err := c.Do(ctx, "POST", path, bytes.NewReader(data), jsonHeader)
 	if err != nil {

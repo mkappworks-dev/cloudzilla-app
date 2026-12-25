@@ -10,7 +10,7 @@ templ AdminSettings(data view.AdminSettingsFragData) {
 		if len(data.Settings) > 0 {
 			for _, setting := range data.Settings {
 				<form
-					hx-post="/api/admin/settings"
+					hx-post="/api/v1/admin/settings"
 					hx-target="#admin-settings-list"
 					hx-swap="outerHTML"
 					hx-on::after:request="if(event.target===this&&ctx.response.status>=400){this.reset();}"

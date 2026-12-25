@@ -15,7 +15,7 @@ func TestMergeabilityBox_StatesTheNoConflictsFactOnce(t *testing.T) {
 func TestMergeabilityBox_UpdateBranchSitsInTheBehindRowAndSaysWhatItDoes(t *testing.T) {
 	d := MergeabilityBoxData{
 		CanWrite: true, Mergeable: true, Ahead: 1, Behind: 2, BaseBranch: "main", HeadBranch: "feat",
-		CanSquash: true, CanUpdateBranch: true, PatchURL: "/api/repos/o/r/pulls/1",
+		CanSquash: true, CanUpdateBranch: true, PatchURL: "/api/v1/repos/o/r/pulls/1",
 	}
 	out := renderBox(t, d)
 	row := out[strings.Index(out, `data-merge-note="behind"`):]

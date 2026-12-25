@@ -161,7 +161,7 @@ func (h *Handler) memberMergeInputs(ctx context.Context, repo *model.Repository,
 		landing.BaseBranch = st.Members[0].BaseBranch
 	}
 	box := components.MergeabilityBoxData{
-		PatchURL:   fmt.Sprintf("/api/repos/%s/%s/pulls/%d", owner, repoName, pull.Number),
+		PatchURL:   fmt.Sprintf("/api/v1/repos/%s/%s/pulls/%d", owner, repoName, pull.Number),
 		BaseBranch: landing.BaseBranch,
 		HeadBranch: pull.HeadBranch,
 		HeadLabel:  view.PullHeadLabel(pull),

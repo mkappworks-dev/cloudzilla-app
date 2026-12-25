@@ -22,7 +22,7 @@ templ SSHKeysList(data view.SSHKeysFragData) {
 					</div>
 					<button
 						type="button"
-						hx-delete={ "/api/user/keys/" + strconv.FormatInt(k.ID, 10) }
+						hx-delete={ "/api/v1/user/keys/" + strconv.FormatInt(k.ID, 10) }
 						hx-target="#ssh-keys-list"
 						hx-swap="outerHTML"
 						hx-confirm={ "The " + k.Title + " key will immediately lose access. Any system using it for git operations will stop working." }

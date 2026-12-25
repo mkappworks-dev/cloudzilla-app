@@ -11,7 +11,7 @@ import (
 
 func TestListReposFiltersByOwnerAndKeepsRawJSON(t *testing.T) {
 	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != "GET" || r.URL.Path != "/api/repos/" {
+		if r.Method != "GET" || r.URL.Path != "/api/v1/repos/" {
 			t.Errorf("%s %s", r.Method, r.URL.Path)
 		}
 		_, _ = io.WriteString(w, `[{"owner_name":"ada","name":"a","extra":1},{"owner_name":"Acme","name":"b","private":true}]`)
@@ -31,7 +31,7 @@ func TestListReposFiltersByOwnerAndKeepsRawJSON(t *testing.T) {
 
 func TestGetRepoEscapesPath(t *testing.T) {
 	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.EscapedPath() != "/api/repos/ada/demo" {
+		if r.URL.EscapedPath() != "/api/v1/repos/ada/demo" {
 			t.Errorf("path = %s", r.URL.EscapedPath())
 		}
 		_, _ = io.WriteString(w, `{"owner_name":"ada","name":"demo","default_branch":"main"}`)
@@ -56,7 +56,7 @@ func TestCreateRepoPostsJSON(t *testing.T) {
 	if err != nil || info.Name != "demo" {
 		t.Fatalf("%+v, %v", info, err)
 	}
-	if path != "/api/repos/" || ctype != "application/json" {
+	if path != "/api/v1/repos/" || ctype != "application/json" {
 		t.Errorf("path = %q, content-type = %q", path, ctype)
 	}
 	want := map[string]any{"name": "demo", "description": "d", "private": true, "add_readme": true, "gitignore": "Go", "license": "mit"}
@@ -79,7 +79,7 @@ func TestCreateRepoInOrgOmitsUnsetPrivate(t *testing.T) {
 	if _, err := c.CreateRepo(context.Background(), CreateRepo{Org: "acme", Name: "demo"}); err != nil {
 		t.Fatal(err)
 	}
-	if path != "/api/orgs/acme/repos" {
+	if path != "/api/v1/orgs/acme/repos" {
 		t.Errorf("path = %q", path)
 	}
 	if _, ok := body["private"]; ok {
@@ -100,7 +100,7 @@ func TestCreateRepoDuplicateNameShowsServerMessage(t *testing.T) {
 
 func TestForkRepoSendsJSONBodySoTheServerAnswersJSON(t *testing.T) {
 	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != "POST" || r.URL.Path != "/api/repos/ada/demo/fork" {
+		if r.Method != "POST" || r.URL.Path != "/api/v1/repos/ada/demo/fork" {
 			t.Errorf("%s %s", r.Method, r.URL.Path)
 		}
 		if r.Header.Get("Content-Type") != "application/json" {

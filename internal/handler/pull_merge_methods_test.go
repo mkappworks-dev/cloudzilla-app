@@ -21,7 +21,7 @@ func (r editRepo) pullSettings(t *testing.T, set string) {
 
 func (r editRepo) mergeVia(t *testing.T, strategy string) (int, string) {
 	t.Helper()
-	rr := requestAPIBody(r.api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token,
+	rr := requestAPIBody(r.api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token,
 		`{"state":"merged","merge_strategy":"`+strategy+`"}`)
 	return rr.Code, rr.Body.String()
 }
@@ -105,7 +105,7 @@ func TestMergePull_DisallowedMethodIsRefusedByEveryPath(t *testing.T) {
 			if code != http.StatusUnprocessableEntity || !strings.Contains(body, "does not allow") {
 				t.Errorf("merge = %d %s, want 422 naming the setting", code, body)
 			}
-			rr := requestAPIBody(r.api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token,
+			rr := requestAPIBody(r.api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token,
 				`{"auto_merge":"enable","auto_merge_strategy":"`+tc.strategy+`"}`)
 			if rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), "does not allow") {
 				t.Errorf("enable auto-merge = %d %s, want 422 naming the setting", rr.Code, rr.Body.String())
@@ -118,7 +118,7 @@ func TestMergePull_DisallowedMethodIsRefusedByEveryPath(t *testing.T) {
 func TestMergePull_AutoMergeTakesRebase(t *testing.T) {
 	r := seedEditRepo(t)
 	seedOpenPull(t, r.db, r.seededRepo)
-	rr := requestAPIBody(r.api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token,
+	rr := requestAPIBody(r.api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token,
 		`{"auto_merge":"enable","auto_merge_strategy":"rebase"}`)
 	if rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), `"auto_merge_strategy":"rebase"`) {
 		t.Errorf("enable auto-merge with rebase = %d %.200s, want 200 with the strategy", rr.Code, rr.Body.String())
@@ -184,7 +184,7 @@ func (r editRepo) seedMergedPull(t *testing.T) {
 
 func (r editRepo) headBranch(t *testing.T, method, token string) *headResult {
 	t.Helper()
-	rr := send(t, r.api, method, token, "/api/repos"+r.path+"/pulls/1/head-branch", nil, false)
+	rr := send(t, r.api, method, token, "/api/v1/repos"+r.path+"/pulls/1/head-branch", nil, false)
 	return &headResult{rr.Code, rr.Body.String()}
 }
 
@@ -386,7 +386,7 @@ func TestUpdatePull_DisablingAutoMergeRecordsATimelineEvent(t *testing.T) {
 	testutil.Exec(t, r.db, `UPDATE pull_requests SET auto_merge_enabled = TRUE, auto_merge_strategy = 'squash', auto_merge_by = $2 WHERE id = $1`, pullID, r.owner.id)
 	patch := func(body string) {
 		t.Helper()
-		if rr := requestAPIBody(r.api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token, body); rr.Code >= 400 {
+		if rr := requestAPIBody(r.api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token, body); rr.Code >= 400 {
 			t.Fatalf("PATCH %s = %d %s", body, rr.Code, rr.Body.String())
 		}
 	}

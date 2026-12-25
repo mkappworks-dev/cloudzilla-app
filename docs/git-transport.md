@@ -10,16 +10,16 @@ commit Verified. See [signed-commits](./signed-commits.md#signing-keys).
 
 ```bash
 # Add a key
-curl -X POST http://localhost:8080/api/user/keys \
+curl -X POST http://localhost:8080/api/v1/user/keys \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"title": "laptop", "public_key": "ssh-ed25519 AAAA..."}'
 
 # List keys
-GET /api/user/keys
+GET /api/v1/user/keys
 
 # Delete a key
-DELETE /api/user/keys/{id}
+DELETE /api/v1/user/keys/{id}
 ```
 
 ### Storage

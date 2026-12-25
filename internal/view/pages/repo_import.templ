@@ -181,7 +181,7 @@ templ RepoImport(data view.RepoImportData) {
 					const csrf = (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';
 					let res;
 					try {
-						res = await fetch('/api/imports', {
+						res = await fetch('/api/v1/imports', {
 							method: 'POST',
 							headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
 							body: JSON.stringify({

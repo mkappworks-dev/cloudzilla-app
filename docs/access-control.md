@@ -5,24 +5,24 @@ Git LFS routes follow the same Repository roles and token scopes as Git transpor
 
 ## Authentication Methods
 
-| Method                | Mechanism                                                                                                              | Where                                 |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| Form login            | Email + password → JWT cookie (`cz_token`)                                                                             | `POST /login`                         |
-| API login             | Email + password → JWT in cookie + JSON body; `401 totp_required` if TOTP is on                                        | `POST /api/auth/login`                |
-| Google OAuth          | OAuth 2.0 code flow → JWT cookie                                                                                       | `GET /auth/google` → callback         |
-| LDAP                  | Bind + search → JWT cookie                                                                                             | `POST /auth/ldap`                     |
-| SAML SSO              | SP-initiated (IdP-initiated when allowed), ACS callback → JWT cookie                                                   | `GET /auth/saml` → callback           |
-| Personal Access Token | `Authorization: Bearer <token>` header; HTTP Basic password for git                                                    | Scoped API endpoints (below)          |
-| OAuth App Token       | `Authorization: Bearer <token>` header                                                                                 | Scoped API endpoints (below)          |
-| SSH Public Key        | Key fingerprint lookup in `ssh_keys`/`deploy_keys`                                                                     | Git SSH transport                     |
-| Device login          | `cz auth login`: code typed at `/login/device`, approved with the confirmation factors, token minted at the first poll | `/login/device`, `/api/auth/device/*` |
-| TOTP 2FA              | 6-digit code after any web sign-in                                                                                     | `POST /auth/2fa/verify`               |
+| Method                | Mechanism                                                                                                              | Where                                    |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| Form login            | Email + password → JWT cookie (`cz_token`)                                                                             | `POST /login`                            |
+| API login             | Email + password → JWT in cookie + JSON body; `401 totp_required` if TOTP is on                                        | `POST /api/v1/auth/login`                |
+| Google OAuth          | OAuth 2.0 code flow → JWT cookie                                                                                       | `GET /auth/google` → callback            |
+| LDAP                  | Bind + search → JWT cookie                                                                                             | `POST /auth/ldap`                        |
+| SAML SSO              | SP-initiated (IdP-initiated when allowed), ACS callback → JWT cookie                                                   | `GET /auth/saml` → callback              |
+| Personal Access Token | `Authorization: Bearer <token>` header; HTTP Basic password for git                                                    | Scoped API endpoints (below)             |
+| OAuth App Token       | `Authorization: Bearer <token>` header                                                                                 | Scoped API endpoints (below)             |
+| SSH Public Key        | Key fingerprint lookup in `ssh_keys`/`deploy_keys`                                                                     | Git SSH transport                        |
+| Device login          | `cz auth login`: code typed at `/login/device`, approved with the confirmation factors, token minted at the first poll | `/login/device`, `/api/v1/auth/device/*` |
+| TOTP 2FA              | 6-digit code after any web sign-in                                                                                     | `POST /auth/2fa/verify`                  |
 
 Emails match case-insensitively everywhere: login, Google OAuth linking to an existing account by email, invites, and
 the existing-account check that makes LDAP and SAML refuse to auto-link. The `users_email_lower_key` index enforces it.
 
 A superadmin sets LDAP and SAML up at `/admin/sso`. Saving a provider's settings leaves it on or off; the switch on its
-card (`POST /api/admin/sso/{provider}/enabled`) turns it on or off on its own. It won't turn on until the settings
+card (`POST /api/v1/admin/sso/{provider}/enabled`) turns it on or off on its own. It won't turn on until the settings
 sign-in needs are saved (`model.SSOSettingsReady`: LDAP needs a host and bind DN template; SAML an entity ID, IdP SSO
 URL, ACS URL and certificate), and a save can't clear one of them while the provider is on (`ErrSSOIncomplete`). LDAP
 group mapping, periodic role sync and the test-connection check are in [sso](./sso.md#group-mapping).
@@ -82,7 +82,7 @@ it neither requests nor checks a SAML `AuthnContext`, and Google's userinfo does
 users who enrolled are asked, so a user whose IdP already handles MFA can leave it off. Gitea and GitLab make the same
 default, with a per-provider bypass that Cloudzilla doesn't have yet.
 
-`POST /api/auth/login` has no second step. After the password and `AllowLogin` checks, it refuses a user with TOTP on
+`POST /api/v1/auth/login` has no second step. After the password and `AllowLogin` checks, it refuses a user with TOTP on
 with `401 {"error":"totp_required"}`: no `cz_token`, no token in the body, and no `login` event. API clients of such
 users authenticate with a personal access token instead. The endpoint accepts no TOTP code on purpose: a code field
 would add a second place to guess codes while giving nothing a PAT doesn't.
@@ -97,8 +97,8 @@ with neither confirms with `email_code`, a code emailed to it. It applies to:
 - changing the email address on `/settings/profile` (other profile fields save without it);
 - changing the password, and turning 2FA on or off (see [Two-factor authentication](#two-factor-authentication) and
   [Changing the password](#changing-the-password));
-- creating a personal access token (`POST /api/user/tokens`);
-- adding an SSH key (`POST /api/user/keys`, form or JSON);
+- creating a personal access token (`POST /api/v1/user/tokens`);
+- adding an SSH key (`POST /api/v1/user/keys`, form or JSON);
 - approving an OAuth app on the consent page (`POST /oauth/authorize` with `action=approve`; denying needs nothing);
 - approving a device login on `/login/device/confirm` (`POST /login/device/approve` with `action=approve`; denying needs
   nothing);
@@ -176,19 +176,19 @@ way; a bound token can't be used for git, which can't sign. See [signed requests
 for the format.
 
 A token's targets (`access_tokens.targets`, migration 098) limit every request it makes that names a repository or
-organization (`middleware.TargetAllows`): `/api/repos/{owner}/{repo}/…` must match a repository target or an
-organization target named `owner`, and `/api/orgs/{org}/…` must match an organization target. The repository routes
+organization (`middleware.TargetAllows`): `/api/v1/repos/{owner}/{repo}/…` must match a repository target or an
+organization target named `owner`, and `/api/v1/orgs/{org}/…` must match an organization target. The repository routes
 outside `/api` that tokens can reach (Git over HTTP, Git LFS and generic package downloads) must match the same way as
-`/api/repos`. Anything else gets `403 {"error":"this token isn't allowed for that repository or organization"}`. An
+`/api/v1/repos`. Anything else gets `403 {"error":"this token isn't allowed for that repository or organization"}`. An
 organization covers its settings and every repository it owns, including ones added later. Targets are checked to exist
 and to be the creator's to administer when the token is made; a repository that doesn't exist and one that isn't yours
 are refused alike.
 
 A token with targets creates repositories only in an organization that is itself a target; a repository target such as
-`acme/site` doesn't allow creating in `acme`. `POST /api/repos` and `POST /api/repos/from-template` always create in the
-caller's account, so `TargetAllows` refuses them. A fork names its destination in the request body, so its handler
-refuses any destination that isn't an organization target, the caller's own account included. A transfer's `new_owner`
-is held to the same rule, so such a token can't move a repository to a user.
+`acme/site` doesn't allow creating in `acme`. `POST /api/v1/repos` and `POST /api/v1/repos/from-template` always create
+in the caller's account, so `TargetAllows` refuses them. A fork names its destination in the request body, so its
+handler refuses any destination that isn't an organization target, the caller's own account included. A transfer's
+`new_owner` is held to the same rule, so such a token can't move a repository to a user.
 
 A target is stored as a name with the id of what it named (`access_tokens.target_ids`, migration 146).
 `AccessTokenService.Validate` looks the name up on each use, and a target whose name now belongs to nothing or to a
@@ -230,8 +230,8 @@ itself at that time.
 
 **Flow**
 
-1. The CLI asks `POST /api/auth/device/code` for a code and prints it. The URL it shows is `<base URL>/login/device`; no
-   response or link carries the code.
+1. The CLI asks `POST /api/v1/auth/device/code` for a code and prints it. The URL it shows is `<base URL>/login/device`;
+   no response or link carries the code.
 2. The user opens `/login/device` and types the code from their own terminal. A signed-out visitor is redirected to
    `/login?next=/login/device` and returns to the empty entry page. A `user_code` query parameter is ignored.
 3. `POST /login/device` (session and CSRF; field `user_code`) looks the code up. A match answers `303` to
@@ -244,8 +244,8 @@ itself at that time.
 5. `POST /login/device/approve` (session and CSRF) takes `action=approve|deny`, `scope` repeated, and the confirmation
    (`password`, `code` or `email_code`, or the `cz_reauth` cookie). The decision is one conditional `UPDATE` on a grant
    that is still pending and unexpired.
-6. The CLI's next poll to `POST /api/auth/device/token` mints the personal access token, once. The raw token never sits
-   in the database.
+6. The CLI's next poll to `POST /api/v1/auth/device/token` mints the personal access token, once. The raw token never
+   sits in the database.
 
 The pages are session-only: `/login/device*` is not in the [scope allow-list](#token-scopes), so a PAT or OAuth token
 gets `403`. They are not in `middleware/setup.go`, since no user can approve before setup completes. Every page sends
@@ -280,25 +280,25 @@ missing grant, approval, denial, and sign-out.
   failed approval) redirects `303` to `/login/device/confirm`.
 
 **Audit and notice.** `user.device.approve` and `user.device.deny` are recorded with the approving user as actor and
-`device`, `ip` and `scopes` as details. `POST /api/auth/device/token` records `user.token.create` at the first
+`device`, `ip` and `scopes` as details. `POST /api/v1/auth/device/token` records `user.token.create` at the first
 successful poll, with `source` `device login` and the token name. Approval also mails the account a security notice with
 the device name, IP and scopes. The token appears in Settings → Access tokens, with its last-used date, and can be
 revoked there.
 
 **Threat model**
 
-| Threat                                                                       | Mitigation                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Phishing: an attacker starts a flow and sends the victim the code            | The confirm page shows the device name, IP and scopes; the password (and code) is asked again; the owner is mailed; the token is revocable and its last-used date visible. **A residual risk remains, as with any device-code flow:** a user who types a code an attacker gave them, and then confirms with their own password, authorizes the attacker's device. Nothing on our side can tell the two terminals apart; the mitigations only make it noticeable and reversible. |
-| Guessing a user code                                                         | Needs sign-in, and only `POST /login/device` (50 per hour per user) hands out a usable cookie: the cookie is signed and bound to the user, so the confirm and approve routes can't be used to probe codes, and the shared-browser case is covered by the user binding. About 34 bits against a few live codes.                                                                                                                                                                  |
-| Polling brute force or a leaked `device_code`                                | 256-bit value, hash-only storage, interval enforcement, token returned once. A leaked code is useless until a user approves, and an approved grant is consumed by the first poll.                                                                                                                                                                                                                                                                                               |
-| Replay or double redemption                                                  | Conditional `UPDATE`s; dead states are terminal.                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| Scope escalation to `repo:admin`                                             | Rejected at code request and dropped at approval.                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| A link that carries the code (phishing, history, logs)                       | None exists; the user types the code after reading it from their own terminal.                                                                                                                                                                                                                                                                                                                                                                                                  |
-| Spoofed device name                                                          | Shown as unverified, capped, stripped of control characters, escaped on the page and in the email.                                                                                                                                                                                                                                                                                                                                                                              |
-| A cross-site `POST` to `/api/auth/device/code` uses up one IP's grant budget | The endpoint is CSRF-exempt, so a page can make a visitor's browser spend that IP's 5 live grants or 20 requests an hour, for up to an hour. Low value; accepted.                                                                                                                                                                                                                                                                                                               |
-| The code cookie planted from a sibling subdomain                             | The cookie is HMAC-signed and bound to a user id, so a planted value can't be forged, and one the attacker signed in with their own account carries their own id and is refused for anyone else. At most it replays the attacker's own code. Approving still needs the confirmation, and the page shows the code, the device and both IPs.                                                                                                                                      |
-| The IP caps use different keys                                               | The live-grant cap counts the exact IP, while the request limiter groups IPv6 addresses by /64.                                                                                                                                                                                                                                                                                                                                                                                 |
+| Threat                                                                          | Mitigation                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Phishing: an attacker starts a flow and sends the victim the code               | The confirm page shows the device name, IP and scopes; the password (and code) is asked again; the owner is mailed; the token is revocable and its last-used date visible. **A residual risk remains, as with any device-code flow:** a user who types a code an attacker gave them, and then confirms with their own password, authorizes the attacker's device. Nothing on our side can tell the two terminals apart; the mitigations only make it noticeable and reversible. |
+| Guessing a user code                                                            | Needs sign-in, and only `POST /login/device` (50 per hour per user) hands out a usable cookie: the cookie is signed and bound to the user, so the confirm and approve routes can't be used to probe codes, and the shared-browser case is covered by the user binding. About 34 bits against a few live codes.                                                                                                                                                                  |
+| Polling brute force or a leaked `device_code`                                   | 256-bit value, hash-only storage, interval enforcement, token returned once. A leaked code is useless until a user approves, and an approved grant is consumed by the first poll.                                                                                                                                                                                                                                                                                               |
+| Replay or double redemption                                                     | Conditional `UPDATE`s; dead states are terminal.                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Scope escalation to `repo:admin`                                                | Rejected at code request and dropped at approval.                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| A link that carries the code (phishing, history, logs)                          | None exists; the user types the code after reading it from their own terminal.                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Spoofed device name                                                             | Shown as unverified, capped, stripped of control characters, escaped on the page and in the email.                                                                                                                                                                                                                                                                                                                                                                              |
+| A cross-site `POST` to `/api/v1/auth/device/code` uses up one IP's grant budget | The endpoint is CSRF-exempt, so a page can make a visitor's browser spend that IP's 5 live grants or 20 requests an hour, for up to an hour. Low value; accepted.                                                                                                                                                                                                                                                                                                               |
+| The code cookie planted from a sibling subdomain                                | The cookie is HMAC-signed and bound to a user id, so a planted value can't be forged, and one the attacker signed in with their own account carries their own id and is refused for anyone else. At most it replays the attacker's own code. Approving still needs the confirmation, and the page shows the code, the device and both IPs.                                                                                                                                      |
+| The IP caps use different keys                                                  | The live-grant cap counts the exact IP, while the request limiter groups IPv6 addresses by /64.                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ### Changing the password
 
@@ -431,7 +431,7 @@ Request → Metrics → RequestID → ClientIP → Recoverer → Logger → IPAl
   routing and auth, and any `Authorization: Bearer` header makes CSRF skip that parse, leaving it to handlers that no
   auth middleware guards, such as `POST /login`. Git transport and JSON bodies pass through whole.
 - **CSRF**: Double-submit cookie pattern. Skips git transport, Bearer-auth, `/v2/*` (the registry's own token),
-  `/api/runner/*`, `POST /oauth/token` (client-secret auth), `POST /api/auth/device/code` and `/token`,
+  `/api/runner/*`, `POST /oauth/token` (client-secret auth), `POST /api/v1/auth/device/code` and `/token`,
   `POST /auth/saml/callback` (the signed assertion is the credential), and safe methods (GET/HEAD/OPTIONS). Without an
   `X-CSRF-Token` header it parses the form for a `csrf_token` field, and answers a body over MaxFormBodySize's cap with
   `413 request body is larger than 26 MB`. The middleware puts the token in the request context before the handler runs
@@ -453,28 +453,29 @@ against the user still apply.
 
 Open routes:
 
-- `/api/repos` (list, create), `POST /api/repos/from-template`, `/api/repos/{owner}/{repo}` (read only — `PATCH` changes
-  settings).
-- Content sub-resources of `/api/repos/{owner}/{repo}`: `issues`, `pulls`, `labels`, `milestones`, `releases`,
+- `/api/v1/repos` (list, create), `POST /api/v1/repos/from-template`, `/api/v1/repos/{owner}/{repo}` (read only —
+  `PATCH` changes settings).
+- Content sub-resources of `/api/v1/repos/{owner}/{repo}`: `issues`, `pulls`, `labels`, `milestones`, `releases`,
   `statuses`, `commits`, `contents`, `compare`, `branches` (not `branches/protections`), `tags`, `comments`,
   `stargazers`, `star`, `watch`, `fork`, `projects`, `wiki`, `discussions`, `actions`. A few of these `GET`s return HTML
   fragments (e.g. the watch button, issue title/body sections) carrying the same data as the JSON.
-- `GET /api/orgs/{org}`, `GET /api/orgs/{org}/members`, `GET /api/orgs/{org}/teams/**`, `POST /api/orgs/{org}/repos`.
-- `GET /api/user` (exactly this path: `{id, username}` of the token's owner, for any scope including `packages:*`, so
-  `cz auth login` can verify a registry token; every `/api/user/*` route stays closed), `GET /api/users/{username}`,
-  `GET /api/users/{username}/repos`.
+- `GET /api/v1/orgs/{org}`, `GET /api/v1/orgs/{org}/members`, `GET /api/v1/orgs/{org}/teams/**`,
+  `POST /api/v1/orgs/{org}/repos`.
+- `GET /api/v1/user` (exactly this path: `{id, username}` of the token's owner, for any scope including `packages:*`, so
+  `cz auth login` can verify a registry token; every `/api/v1/user/*` route stays closed),
+  `GET /api/v1/users/{username}`, `GET /api/v1/users/{username}/repos`.
 - Git smart-HTTP: `info/refs`, `git-upload-pack`, `git-receive-pack`; Git LFS `info/lfs/objects/batch` and
   `lfs/objects/{oid}`.
 
-| Scope            | Admits on the open routes                                                                                                                                                                                                       |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `repo:read`      | `GET`/`HEAD`, including CI runs, logs and artifacts under `.../actions/**`; git clone/fetch                                                                                                                                     |
-| `repo:write`     | Everything, including creating repos, merging, applying suggestions, git push, and cancelling, re-running and dispatching CI runs under `.../actions/**`                                                                        |
-| `issues:write`   | Reads, plus writes under `.../issues/**`                                                                                                                                                                                        |
-| `pulls:write`    | Reads, plus writes under `.../pulls/**` and `.../stacks` — except merging, enabling auto-merge, applying a suggestion, and updating or restacking the branch                                                                    |
-| `packages:read`  | Personal access tokens and device logins only: `GET`/`HEAD` under `/api/repos/{owner}/{repo}/packages`, and the generic download `/{owner}/{repo}/packages/generic/{name}/{version}/{filename}`. Nothing else                   |
-| `packages:write` | Personal access tokens and device logins only: `packages:read`, plus writes under `/api/repos/{owner}/{repo}/packages`. Nothing else                                                                                            |
-| `repo:admin`     | Personal access tokens only: `collaborators`, `keys`, `hooks`, `mirror`, `transfer` and `delete` under a repository, and `hooks`, `teams` writes, member changes, `transfer` and `delete` under `/api/orgs/{org}`. Nothing else |
+| Scope            | Admits on the open routes                                                                                                                                                                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `repo:read`      | `GET`/`HEAD`, including CI runs, logs and artifacts under `.../actions/**`; git clone/fetch                                                                                                                                        |
+| `repo:write`     | Everything, including creating repos, merging, applying suggestions, git push, and cancelling, re-running and dispatching CI runs under `.../actions/**`                                                                           |
+| `issues:write`   | Reads, plus writes under `.../issues/**`                                                                                                                                                                                           |
+| `pulls:write`    | Reads, plus writes under `.../pulls/**` and `.../stacks` — except merging, enabling auto-merge, applying a suggestion, and updating or restacking the branch                                                                       |
+| `packages:read`  | Personal access tokens and device logins only: `GET`/`HEAD` under `/api/v1/repos/{owner}/{repo}/packages`, and the generic download `/{owner}/{repo}/packages/generic/{name}/{version}/{filename}`. Nothing else                   |
+| `packages:write` | Personal access tokens and device logins only: `packages:read`, plus writes under `/api/v1/repos/{owner}/{repo}/packages`. Nothing else                                                                                            |
+| `repo:admin`     | Personal access tokens only: `collaborators`, `keys`, `hooks`, `mirror`, `transfer` and `delete` under a repository, and `hooks`, `teams` writes, member changes, `transfer` and `delete` under `/api/v1/orgs/{org}`. Nothing else |
 
 No scope admits a repository's `push-mirrors` endpoints, `repo:admin` included: push mirrors are managed from a
 signed-in browser session only ([repo-mirrors](./repo-mirrors.md#push-mirrors)).
@@ -495,10 +496,11 @@ Merging and enabling auto-merge are requests to `PATCH .../pulls/{number}`, so `
 
 Everything else is closed whatever the scopes, notably: HTML pages and `/fragments/*` (which is what keeps a user's
 email, shown on their own profile, away from apps); `/settings/*` form posts (including connecting or disconnecting
-Google and `/settings/email/resend-verification`), `/verify-email` and `/auth/google/callback`; `/api/user/*` (SSH keys,
-PATs, TOTP, saved replies, accepting repository transfers), `/api/oauth/*`, `/api/admin/*`, `/api/notifications/*`,
-`/api/gists`, `/api/markdown/preview`; repo administration (`hooks`, `collaborators`, `keys`, `topics`, `transfer`,
-`archive`, `unarchive`, `restore`, `delete`, `template`, branch protections, settings); and org administration.
+Google and `/settings/email/resend-verification`), `/verify-email` and `/auth/google/callback`; `/api/v1/user/*` (SSH
+keys, PATs, TOTP, saved replies, accepting repository transfers), `/api/v1/oauth/*`, `/api/v1/admin/*`,
+`/api/v1/notifications/*`, `/api/v1/gists`, `/api/v1/markdown/preview`; repo administration (`hooks`, `collaborators`,
+`keys`, `topics`, `transfer`, `archive`, `unarchive`, `restore`, `delete`, `template`, branch protections, settings);
+and org administration.
 
 A refused request gets `403` with `{"error":"insufficient_scope"}` and
 `WWW-Authenticate: Bearer error="insufficient_scope", scope="<narrowest scope that would admit it>"` (the `scope`
@@ -548,7 +550,7 @@ PATs get the same open routes and scopes as OAuth-app tokens; being first-party 
 repo or org administration stay session-only, so a PAT can't mint PATs, add SSH keys or signing keys, or turn off TOTP.
 Adding a signing key also needs the password step-up (see [signed-commits](./signed-commits.md#signing-keys)).
 
-- `POST /api/user/tokens` needs at least one scope, all of them known; otherwise `400`.
+- `POST /api/v1/user/tokens` needs at least one scope, all of them known; otherwise `400`.
 - git sends a PAT as the HTTP Basic password, which `authMW` and `optAuthMW` never see, so `resolveGitUser`
   (`internal/handler/git_http.go`) checks it against the same policy. A refusal is a plain-text `403` naming the missing
   scope, not `401`: on a `401`, git's credential helper erases the stored token.
@@ -634,7 +636,7 @@ requires owning that org.
 
 A transfer into an org the requester owns, or into the requester's own account, happens at once. A transfer to any other
 user only offers the repo (`repo_transfers`, migration 099): it moves when that user accepts on `/repos/transfers` or
-`POST /api/user/transfers/{id}/accept`, so nobody can put a repo, its README or its collaborators into someone else's
+`POST /api/v1/user/transfers/{id}/accept`, so nobody can put a repo, its README or its collaborators into someone else's
 namespace (or claim a name there, such as the `<user>/<user>` profile README) without their consent. The offer lasts 7
 days, and lapses once the requester no longer owns the repo (`RepoService.incomingTransfer` checks `IsOwner` on every
 read). The recipient sees the collaborators who keep their roles before accepting, and accepts the `owner/name` they
@@ -723,7 +725,7 @@ read a repo gets exactly the response a missing repo gets, and only readers ever
   otherwise differ. `TestRepoPageRoutes_PrivateRepo_LooksLikeMissingRepo` walks every route under `/{owner}/{repo}/`,
   git smart HTTP included, as an anonymous viewer and as a signed-in stranger, against a private repo holding one of
   each issue, pull request, milestone, release, discussion and project the routes name.
-- Every `/api/repos/{owner}/{repo}/…` and `/fragments/{owner}/{repo}/…` route starts with `h.readableRepoJSON`, which
+- Every `/api/v1/repos/{owner}/{repo}/…` and `/fragments/{owner}/{repo}/…` route starts with `h.readableRepoJSON`, which
   answers `404 {"error":"repo not found"}` in both cases. It runs before sub-resource lookups, body validation, and any
   `CanWrite`/`CanManage`/`IsOwner` check, including checks made in a service.
   `TestRepoAPI_PrivateRepoNonReader_LooksLikeMissingRepo` walks the router and holds every such route to this.
@@ -735,13 +737,13 @@ read a repo gets exactly the response a missing repo gets, and only readers ever
 - A repo's former name (`repo_aliases`) redirects only a caller who can read the repo; for anyone else it is a missing
   repo, byte for byte. The `RepoAlias` middleware holds back the handler's `404` and asks the alias table only after it,
   and git transport applies the same rule (see [repo-rename](./repo-rename.md)).
-- `POST /api/repos/from-template` answers a private repo's ID with the same 404 as a missing ID, before checking that it
-  is a template.
+- `POST /api/v1/repos/from-template` answers a private repo's ID with the same 404 as a missing ID, before checking that
+  it is a template.
 - `GET /search/code?repo=owner/name` matches nothing when the viewer can't read that repo, exactly as when it doesn't
   exist (`h.searchableRepo`). Falling back to a search of every repo the viewer can read would tell the two apart.
   `TestCodeSearch_PrivateRepoFilter_LooksLikeMissingRepo` holds an anonymous viewer and a signed-in stranger to this.
-- `POST /api/repos/{owner}/{repo}/restore` targets a soft-deleted repo, which `readableRepoJSON` can't see. A caller who
-  may not restore it gets the same 404 as when no deleted repo exists.
+- `POST /api/v1/repos/{owner}/{repo}/restore` targets a soft-deleted repo, which `readableRepoJSON` can't see. A caller
+  who may not restore it gets the same 404 as when no deleted repo exists.
 - Git smart HTTP (`info/refs`, `git-upload-pack`, `git-receive-pack`) loads the repo with `h.gitReadableRepo`, after
   validating the path, the `service` parameter and a Basic PAT's scope. An anonymous caller gets a `401` challenge for a
   private repo and a missing one alike, because git asks for credentials only on a `401`; a signed-in non-reader gets
@@ -773,17 +775,17 @@ re-queries the DB.
 | `allow_registration` | `true`  | Blocks new account creation (form & OAuth). Invite tokens bypass this.        |
 | `allow_login`        | `true`  | Blocks non-superadmin, non-invited logins. "Sign in" link hidden from navbar. |
 
-Terms of service text (`terms_content`) is saved with `POST /api/admin/terms` and served at `/terms`.
+Terms of service text (`terms_content`) is saved with `POST /api/v1/admin/terms` and served at `/terms`.
 
 ## Invitation System
 
 Superadmin generates token link → shares manually. No SMTP required.
 
-1. Superadmin POSTs `email` to `/api/admin/invitations` → 32-byte hex token, 7-day expiry. An address an account already
-   has (any case) is refused and no row is written, since `GetUsableByToken` would treat that invitation as dead from
-   the start. Optional `org` and `org_role` (`member` when empty, else `owner`) name an organization the account joins
-   (`invitations.org_id`, `org_role`, migration 175); an unknown org is refused with `422`, another role with `400`. The
-   superadmin's confirmation covers an owner role too, as it does for
+1. Superadmin POSTs `email` to `/api/v1/admin/invitations` → 32-byte hex token, 7-day expiry. An address an account
+   already has (any case) is refused and no row is written, since `GetUsableByToken` would treat that invitation as dead
+   from the start. Optional `org` and `org_role` (`member` when empty, else `owner`) name an organization the account
+   joins (`invitations.org_id`, `org_role`, migration 175); an unknown org is refused with `422`, another role with
+   `400`. The superadmin's confirmation covers an owner role too, as it does for
    [adding an organization owner](#adding-an-organization-owner).
 2. Admin panel displays `/invite/{token}` link for copying (the button reads **Create invitation link**: Cloudzilla
    never emails an invitation)
@@ -925,7 +927,7 @@ happened, naming the new one, and issues a link to the new address, subject to t
 keeps it verified.
 
 **Manual verification.** A superadmin enters a username and that user's current email under `/admin/settings` → Email
-verification (`POST /api/admin/users/verify-email`). Both must match the account, the email case-insensitively (404
+verification (`POST /api/v1/admin/users/verify-email`). Both must match the account, the email case-insensitively (404
 otherwise), so an address changed since the admin checked it is not vouched for. It writes `user.email.verify` (method
 `admin`, with the email) to the audit log, with the admin as actor.
 
@@ -1005,8 +1007,8 @@ Usernames and organization names are repository path segments, so a new one must
 `activity admin api apps attachments attention auth authorizations avatars cloudzilla-actions explore file-row fragments from-template ghost gists healthz invitations invite issues latest login logout new notifications oauth organizations orgs pulls read-all readyz register repos search settings setup stars static terms topic unread-count v2 verify-email`
 (`v2` is the container registry's prefix; startup logs a warning naming an existing account called `v2`, which is
 unreachable at its old URL. `service.ValidateOwnerName`, checked only on create; a router test fails if a top-level
-route segment is missing from the list). Setup, registration, signup, invites and `POST /api/orgs` reject anything else.
-Google OAuth derives the username from the display name (falling back to the email's local part, then `user`) by
+route segment is missing from the list). Setup, registration, signup, invites and `POST /api/v1/orgs` reject anything
+else. Google OAuth derives the username from the display name (falling back to the email's local part, then `user`) by
 dropping other characters; LDAP/SAML replace other characters with `_`, falling back to `sso_user`.
 
 Users and organizations share one namespace (`/{owner}` and `<repos_root>/<owner>/`), compared case-insensitively, so
@@ -1072,7 +1074,7 @@ adds such a reference must give it an `ON DELETE` action or add it to the list;
   email is off.
 - **Lookups:** lookups by username, email or search prefix skip it (`notBuiltIn`), so nobody can add it to an org,
   transfer a repo or org to it, add it as a collaborator, assign it, mention it or request its review. `/ghost` and
-  `GET /api/users/ghost` return 404. Lookups by ID still load it for the content it holds.
+  `GET /api/v1/users/ghost` return 404. Lookups by ID still load it for the content it holds.
 - **Setup:** `IsSetupComplete` counts accounts without it (`UserStore.CountAccounts`), so a fresh install still starts
   at `/setup`.
 - **Name:** `ghost` is a reserved owner name, and the row itself holds its name against case variants. A trigger refuses
@@ -1106,7 +1108,7 @@ methods, created date, last web sign-in from the latest `login` audit entry, org
 actions; the action rows say the account is emailed only when SMTP is configured. An unknown username or the ghost is
 a 404.
 
-Each action is a `POST /api/admin/users/{username}/…`, needs the acting admin's
+Each action is a `POST /api/v1/admin/users/{username}/…`, needs the acting admin's
 [confirmation](#confirming-sensitive-actions), refuses the admin's own account (`ErrAdminSelf`; use Settings), and
 writes an audit entry with the admin as actor and the account as target. `password-reset-link` answers with the link and
 `delete` redirects to the list; the rest reload the page:
@@ -1131,7 +1133,7 @@ re-count in the same transaction (`keepActiveSuperadmin`), so of two admins remo
 ### Creating an account
 
 **Create account** on `/admin/users` opens a dialog (username with registration's hint, `components.UsernameRules`;
-email; optional name) that posts to `POST /api/admin/users`, behind the admin's
+email; optional name) that posts to `POST /api/v1/admin/users`, behind the admin's
 [confirmation](#confirming-sensitive-actions). `UserService.CreateByAdmin` validates the username (`ValidateOwnerName`)
 and the address, and refuses a taken one (any case) with `ErrUsernameTaken` or `ErrEmailTaken`, which the dialog shows
 inline on the field. The account:
@@ -1155,7 +1157,7 @@ lasts 24 hours; only its hash is stored, and closing the dialog drops it from th
 Org permission checks look only at `org_members`, so a superadmin has no standing access to an organization outside
 [admin mode](#admin-mode). When an org's only owner is suspended, nobody can manage it, and an admin can't delete that
 owner (`ErrSoleOrgOwner`). The admin user page lists such orgs under "Sole owner of", each with a field for a new
-owner's username (`POST /api/admin/orgs/{org}/owners`: `username`, optional `from`, the user page to return to). It
+owner's username (`POST /api/v1/admin/orgs/{org}/owners`: `username`, optional `from`, the user page to return to). It
 needs the admin's [confirmation](#confirming-sensitive-actions) and writes `admin.org.owner_add` (target the org,
 `username` in the metadata).
 
@@ -1252,7 +1254,7 @@ suspended account loses every way in:
 | Password reset                                | `PasswordResetService.Request` mails nothing, `IssueLink` returns `ErrUserSuspended`, and `passwordResetUsable` makes any outstanding link invalid, so nobody can set a password to use after unsuspension |
 
 The suspension message, "This account is suspended. Contact your administrator.", appears only once the password (or
-provider) has checked out, so it doesn't tell a stranger the account exists. `POST /api/auth/login` answers
+provider) has checked out, so it doesn't tell a stranger the account exists. `POST /api/v1/auth/login` answers
 `403 {"error":"account_suspended"}`.
 
 Nothing changes for other users: the profile, repositories, issues and comments stay, and collaborators keep their
@@ -1266,31 +1268,31 @@ owns keep serving the users who authorized them.
 
 ### Instance / Admin Endpoints
 
-| Method   | Path                                                                                                                                    | Auth                  | AuthZ                                          | Handler                                                                                                                                              |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET      | `/admin/settings`                                                                                                                       | authMW + superadminMW | Superadmin only                                | PageAdminSettings                                                                                                                                    |
-| GET      | `/admin/users`                                                                                                                          | authMW + superadminMW | Superadmin only                                | PageAdminUsers                                                                                                                                       |
-| GET      | `/admin/users/{username}`                                                                                                               | authMW + superadminMW | Superadmin only                                | PageAdminUser                                                                                                                                        |
-| GET      | `/admin/audit-log`                                                                                                                      | authMW + superadminMW | Superadmin only                                | PageAuditLog                                                                                                                                         |
-| GET/POST | `/admin/sso`                                                                                                                            | authMW + superadminMW | Superadmin only                                | PageSSOSettings / SaveSSOConfig                                                                                                                      |
-| POST     | `/admin/sso/test`                                                                                                                       | authMW + superadminMW | Superadmin only, with confirmation             | TestSSOConfig                                                                                                                                        |
-| GET      | `/admin/access-policies`                                                                                                                | authMW + superadminMW | Superadmin only                                | PageAdminAccessPolicies                                                                                                                              |
-| POST     | `/api/admin/ip-allowlist`, `/api/admin/ip-allowlist/{id}/enable`, `/disable`, `/delete`                                                 | authMW + superadminMW | Superadmin only, with confirmation             | AddIPAllowlistRule, EnableIPAllowlistRule, DisableIPAllowlistRule, DeleteIPAllowlistRule                                                             |
-| GET      | `/admin/mode`                                                                                                                           | authMW + superadminMW | Superadmin only                                | PageAdminMode                                                                                                                                        |
-| POST     | `/admin/mode`                                                                                                                           | authMW                | Superadmin, browser session, with confirmation | EnterAdminMode                                                                                                                                       |
-| POST     | `/admin/mode/leave`                                                                                                                     | authMW                | Any session                                    | LeaveAdminMode                                                                                                                                       |
-| POST     | `/api/admin/settings`                                                                                                                   | authMW + superadminMW | Superadmin only                                | UpdateSiteSetting                                                                                                                                    |
-| POST     | `/api/admin/terms`                                                                                                                      | authMW + superadminMW | Superadmin only                                | UpdateTerms                                                                                                                                          |
-| POST     | `/api/admin/signing-key/rotate`                                                                                                         | authMW + superadminMW | Superadmin only                                | RotateInstanceSigningKey                                                                                                                             |
-| POST     | `/api/admin/invitations`                                                                                                                | authMW + superadminMW | Superadmin only                                | CreateInvitation                                                                                                                                     |
-| DELETE   | `/api/admin/invitations/{id}`                                                                                                           | authMW + superadminMW | Superadmin only                                | DeleteInvitation                                                                                                                                     |
-| POST     | `/api/admin/users`                                                                                                                      | authMW + superadminMW | Superadmin only, with confirmation             | AdminCreateUser                                                                                                                                      |
-| POST     | `/api/admin/users/verify-email`                                                                                                         | authMW + superadminMW | Superadmin only                                | AdminVerifyEmail                                                                                                                                     |
-| POST     | `/api/admin/users/{username}/suspend`, `/unsuspend`, `/promote`, `/demote`, `/reset-2fa`, `/revoke-credentials`, `/password-reset-link` | authMW + superadminMW | Superadmin only, not on their own account      | AdminSuspendUser, AdminUnsuspendUser, AdminPromoteUser, AdminDemoteUser, AdminResetUserTOTP, AdminRevokeUserCredentials, AdminIssuePasswordResetLink |
-| POST     | `/api/admin/users/{username}/delete`                                                                                                    | authMW + superadminMW | Superadmin only, not on their own account      | AdminDeleteUser                                                                                                                                      |
-| POST     | `/api/admin/orgs/{org}/owners`                                                                                                          | authMW + superadminMW | Superadmin only, with confirmation             | AdminAddOrgOwner                                                                                                                                     |
-| POST     | `/api/admin/sso/{provider}/enabled`                                                                                                     | authMW + superadminMW | Superadmin only                                | SetSSOEnabled                                                                                                                                        |
-| GET      | `/admin/mirrors`                                                                                                                        | authMW + superadminMW | Superadmin only                                | PageAdminMirrors                                                                                                                                     |
+| Method   | Path                                                                                                                                       | Auth                  | AuthZ                                          | Handler                                                                                                                                              |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET      | `/admin/settings`                                                                                                                          | authMW + superadminMW | Superadmin only                                | PageAdminSettings                                                                                                                                    |
+| GET      | `/admin/users`                                                                                                                             | authMW + superadminMW | Superadmin only                                | PageAdminUsers                                                                                                                                       |
+| GET      | `/admin/users/{username}`                                                                                                                  | authMW + superadminMW | Superadmin only                                | PageAdminUser                                                                                                                                        |
+| GET      | `/admin/audit-log`                                                                                                                         | authMW + superadminMW | Superadmin only                                | PageAuditLog                                                                                                                                         |
+| GET/POST | `/admin/sso`                                                                                                                               | authMW + superadminMW | Superadmin only                                | PageSSOSettings / SaveSSOConfig                                                                                                                      |
+| POST     | `/admin/sso/test`                                                                                                                          | authMW + superadminMW | Superadmin only, with confirmation             | TestSSOConfig                                                                                                                                        |
+| GET      | `/admin/access-policies`                                                                                                                   | authMW + superadminMW | Superadmin only                                | PageAdminAccessPolicies                                                                                                                              |
+| POST     | `/api/v1/admin/ip-allowlist`, `/api/v1/admin/ip-allowlist/{id}/enable`, `/disable`, `/delete`                                              | authMW + superadminMW | Superadmin only, with confirmation             | AddIPAllowlistRule, EnableIPAllowlistRule, DisableIPAllowlistRule, DeleteIPAllowlistRule                                                             |
+| GET      | `/admin/mode`                                                                                                                              | authMW + superadminMW | Superadmin only                                | PageAdminMode                                                                                                                                        |
+| POST     | `/admin/mode`                                                                                                                              | authMW                | Superadmin, browser session, with confirmation | EnterAdminMode                                                                                                                                       |
+| POST     | `/admin/mode/leave`                                                                                                                        | authMW                | Any session                                    | LeaveAdminMode                                                                                                                                       |
+| POST     | `/api/v1/admin/settings`                                                                                                                   | authMW + superadminMW | Superadmin only                                | UpdateSiteSetting                                                                                                                                    |
+| POST     | `/api/v1/admin/terms`                                                                                                                      | authMW + superadminMW | Superadmin only                                | UpdateTerms                                                                                                                                          |
+| POST     | `/api/v1/admin/signing-key/rotate`                                                                                                         | authMW + superadminMW | Superadmin only                                | RotateInstanceSigningKey                                                                                                                             |
+| POST     | `/api/v1/admin/invitations`                                                                                                                | authMW + superadminMW | Superadmin only                                | CreateInvitation                                                                                                                                     |
+| DELETE   | `/api/v1/admin/invitations/{id}`                                                                                                           | authMW + superadminMW | Superadmin only                                | DeleteInvitation                                                                                                                                     |
+| POST     | `/api/v1/admin/users`                                                                                                                      | authMW + superadminMW | Superadmin only, with confirmation             | AdminCreateUser                                                                                                                                      |
+| POST     | `/api/v1/admin/users/verify-email`                                                                                                         | authMW + superadminMW | Superadmin only                                | AdminVerifyEmail                                                                                                                                     |
+| POST     | `/api/v1/admin/users/{username}/suspend`, `/unsuspend`, `/promote`, `/demote`, `/reset-2fa`, `/revoke-credentials`, `/password-reset-link` | authMW + superadminMW | Superadmin only, not on their own account      | AdminSuspendUser, AdminUnsuspendUser, AdminPromoteUser, AdminDemoteUser, AdminResetUserTOTP, AdminRevokeUserCredentials, AdminIssuePasswordResetLink |
+| POST     | `/api/v1/admin/users/{username}/delete`                                                                                                    | authMW + superadminMW | Superadmin only, not on their own account      | AdminDeleteUser                                                                                                                                      |
+| POST     | `/api/v1/admin/orgs/{org}/owners`                                                                                                          | authMW + superadminMW | Superadmin only, with confirmation             | AdminAddOrgOwner                                                                                                                                     |
+| POST     | `/api/v1/admin/sso/{provider}/enabled`                                                                                                     | authMW + superadminMW | Superadmin only                                | SetSSOEnabled                                                                                                                                        |
+| GET      | `/admin/mirrors`                                                                                                                           | authMW + superadminMW | Superadmin only                                | PageAdminMirrors                                                                                                                                     |
 
 ### Authentication Endpoints (No Auth Required)
 
@@ -1300,8 +1302,8 @@ owns keep serving the users who authorized them.
 | GET/POST | `/invite/{token}`                          | PageInvite / PageInviteSubmit                                                        |
 | GET/POST | `/register`, `/register/complete/{token}`  | PageRegister / PageRegisterSubmit, PageRegisterComplete / PageRegisterCompleteSubmit |
 | GET/POST | `/login`                                   | PageLogin / PageLoginSubmit                                                          |
-| POST     | `/api/auth/login`                          | Login                                                                                |
-| POST     | `/api/auth/logout`                         | Logout                                                                               |
+| POST     | `/api/v1/auth/login`                       | Login                                                                                |
+| POST     | `/api/v1/auth/logout`                      | Logout                                                                               |
 | GET      | `/auth/google`                             | GoogleOAuthBegin                                                                     |
 | GET      | `/auth/google/callback`                    | GoogleOAuthCallback                                                                  |
 | POST     | `/auth/ldap`                               | LDAPLogin                                                                            |
@@ -1314,98 +1316,98 @@ owns keep serving the users who authorized them.
 | GET/POST | `/auth/password/forgot`                    | PageForgotPassword / ForgotPasswordSubmit                                            |
 | GET      | `/terms`                                   | PageTerms (public)                                                                   |
 | GET/POST | `/auth/password/reset/{token}`             | PageResetPassword / ResetPasswordSubmit (the token authorizes)                       |
-| POST     | `/api/auth/device/code`                    | DeviceCode (no auth; 20 requests an hour and 5 live grants per IP)                   |
-| POST     | `/api/auth/device/token`                   | DeviceToken (no auth; the device code authorizes)                                    |
+| POST     | `/api/v1/auth/device/code`                 | DeviceCode (no auth; 20 requests an hour and 5 live grants per IP)                   |
+| POST     | `/api/v1/auth/device/token`                | DeviceToken (no auth; the device code authorizes)                                    |
 
 `/auth/google/callback` runs `optAuthMW`: its [link mode](#connecting-google-to-an-existing-account) needs the session.
 
 ### User-Scoped Endpoints (Own Data Only)
 
-| Method                | Path                                               | Auth      | AuthZ                                                                                                | Handler                                  |
-| --------------------- | -------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| GET                   | `/settings`                                        | authMW    | Own user                                                                                             | PageSettings                             |
-| GET                   | `/login/device`                                    | optAuthMW | Signed-out users are redirected to `/login?next=/login/device`; `user_code` in the query is ignored  | PageDeviceEntry                          |
-| POST                  | `/login/device`                                    | authMW    | Own user; 50 requests an hour per user, `429` beyond                                                 | DeviceLookup                             |
-| GET                   | `/login/device/confirm`                            | authMW    | Own user; needs the `cz_device_code` cookie                                                          | PageDeviceConfirm                        |
-| POST                  | `/login/device/approve`                            | authMW    | Own user; approving needs password / TOTP code / email code (`403`, `429`), denying needs nothing    | DeviceApprove                            |
-| POST                  | `/settings/profile`                                | authMW    | Own user; password + TOTP code to change the email                                                   | UpdateProfile                            |
-| POST                  | `/settings/profile-readme`                         | authMW    | Own user                                                                                             | UpdateProfileReadme                      |
-| POST                  | `/settings/notifications`                          | authMW    | Own user                                                                                             | UpdateNotificationSettings               |
-| POST                  | `/settings/email`                                  | authMW    | Own user                                                                                             | UpdateEmailSettings                      |
-| POST                  | `/settings/email/resend-verification`              | authMW    | Own user; one link a minute                                                                          | ResendVerificationEmail                  |
-| POST                  | `/settings/export`                                 | authMW    | Own user; one a day, one in flight                                                                   | RequestExport                            |
-| POST                  | `/settings/export/{id}/download`                   | authMW    | Own export; password + TOTP code (or the account's other factors)                                    | DownloadExport                           |
-| POST                  | `/settings/delete-account`                         | authMW    | Own user                                                                                             | DeleteAccount                            |
-| POST                  | `/settings/sessions/revoke`                        | authMW    | Own user                                                                                             | RevokeSessions                           |
-| POST                  | `/settings/password`                               | authMW    | Own user; current password + TOTP code; refused without a password                                   | ChangePassword                           |
-| POST                  | `/settings/confirm-code`                           | authMW    | Own user; one code a minute, five an hour                                                            | SendConfirmCode                          |
-| POST                  | `/settings/reauth/{provider}`                      | authMW    | Own user                                                                                             | StartProviderSignIn                      |
-| POST                  | `/settings/emails`, `/settings/emails/{id}/remove` | authMW    | Own user; password + TOTP code (or the account's other factors)                                      | AddUserEmail / RemoveUserEmail           |
-| POST                  | `/settings/connected-accounts/google`              | authMW    | Own user; password + TOTP code re-auth                                                               | ConnectGoogle                            |
-| POST                  | `/settings/connected-accounts/google/disconnect`   | authMW    | Own user; password + TOTP code re-auth; refused without a password                                   | DisconnectGoogle                         |
-| POST                  | `/settings/security/setup`                         | authMW    | Own user                                                                                             | SetupTOTP                                |
-| POST                  | `/api/user/totp/enable`                            | authMW    | Own user (claims.UserID); password                                                                   | EnableTOTP                               |
-| POST                  | `/api/user/totp/disable`                           | authMW    | Own user (claims.UserID); password + TOTP code                                                       | DisableTOTP                              |
-| GET/POST/DELETE       | `/api/user/keys`                                   | authMW    | Own user (claims.UserID); POST needs password + TOTP code                                            | SSH key CRUD                             |
-| POST/DELETE           | `/api/user/tokens`                                 | authMW    | Own user (claims.UserID); POST needs password + TOTP code                                            | Token create/revoke                      |
-| GET/POST/PATCH/DELETE | `/api/user/replies`                                | authMW    | Own user (claims.UserID)                                                                             | Saved reply CRUD                         |
-| POST/DELETE           | `/api/users/{id}/pinned-repos/{repoID}`            | authMW    | Own user (`{id}` = claims.UserID, else 403); POST needs repo read access (404)                       | PinRepo / UnpinRepo                      |
-| POST/DELETE           | `/api/users/{username}/follow`                     | authMW    | Follower is claims.UserID; 404 for an unknown user, 422 for yourself                                 | FollowUser / UnfollowUser                |
-| GET                   | `/repos/transfers`                                 | authMW    | Own user: transfers offered to claims.UserID                                                         | PageRepoTransfers                        |
-| GET                   | `/api/user/transfers`                              | authMW    | Own user: transfers offered to claims.UserID                                                         | ListRepoTransfers                        |
-| POST                  | `/api/user/transfers/{id}/accept`, `.../decline`   | authMW    | Transfer's recipient (service; 404 otherwise); accept also needs the requester to still own the repo | AcceptRepoTransfer / DeclineRepoTransfer |
-| POST/DELETE           | `/api/oauth/apps`                                  | authMW    | Own user (claims.UserID)                                                                             | OAuth app CRUD                           |
-| DELETE                | `/api/oauth/authorizations/{id}`                   | authMW    | Own user (claims.UserID)                                                                             | RevokeOAuthAuthorization                 |
-| POST/PATCH/DELETE     | `/api/gists`                                       | authMW    | Own gist (service checks)                                                                            | Gist CRUD                                |
-| POST                  | `/settings/keyboard`                               | authMW    | Own user                                                                                             | UpdateKeyboardSettings                   |
+| Method                | Path                                                | Auth      | AuthZ                                                                                                | Handler                                  |
+| --------------------- | --------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| GET                   | `/settings`                                         | authMW    | Own user                                                                                             | PageSettings                             |
+| GET                   | `/login/device`                                     | optAuthMW | Signed-out users are redirected to `/login?next=/login/device`; `user_code` in the query is ignored  | PageDeviceEntry                          |
+| POST                  | `/login/device`                                     | authMW    | Own user; 50 requests an hour per user, `429` beyond                                                 | DeviceLookup                             |
+| GET                   | `/login/device/confirm`                             | authMW    | Own user; needs the `cz_device_code` cookie                                                          | PageDeviceConfirm                        |
+| POST                  | `/login/device/approve`                             | authMW    | Own user; approving needs password / TOTP code / email code (`403`, `429`), denying needs nothing    | DeviceApprove                            |
+| POST                  | `/settings/profile`                                 | authMW    | Own user; password + TOTP code to change the email                                                   | UpdateProfile                            |
+| POST                  | `/settings/profile-readme`                          | authMW    | Own user                                                                                             | UpdateProfileReadme                      |
+| POST                  | `/settings/notifications`                           | authMW    | Own user                                                                                             | UpdateNotificationSettings               |
+| POST                  | `/settings/email`                                   | authMW    | Own user                                                                                             | UpdateEmailSettings                      |
+| POST                  | `/settings/email/resend-verification`               | authMW    | Own user; one link a minute                                                                          | ResendVerificationEmail                  |
+| POST                  | `/settings/export`                                  | authMW    | Own user; one a day, one in flight                                                                   | RequestExport                            |
+| POST                  | `/settings/export/{id}/download`                    | authMW    | Own export; password + TOTP code (or the account's other factors)                                    | DownloadExport                           |
+| POST                  | `/settings/delete-account`                          | authMW    | Own user                                                                                             | DeleteAccount                            |
+| POST                  | `/settings/sessions/revoke`                         | authMW    | Own user                                                                                             | RevokeSessions                           |
+| POST                  | `/settings/password`                                | authMW    | Own user; current password + TOTP code; refused without a password                                   | ChangePassword                           |
+| POST                  | `/settings/confirm-code`                            | authMW    | Own user; one code a minute, five an hour                                                            | SendConfirmCode                          |
+| POST                  | `/settings/reauth/{provider}`                       | authMW    | Own user                                                                                             | StartProviderSignIn                      |
+| POST                  | `/settings/emails`, `/settings/emails/{id}/remove`  | authMW    | Own user; password + TOTP code (or the account's other factors)                                      | AddUserEmail / RemoveUserEmail           |
+| POST                  | `/settings/connected-accounts/google`               | authMW    | Own user; password + TOTP code re-auth                                                               | ConnectGoogle                            |
+| POST                  | `/settings/connected-accounts/google/disconnect`    | authMW    | Own user; password + TOTP code re-auth; refused without a password                                   | DisconnectGoogle                         |
+| POST                  | `/settings/security/setup`                          | authMW    | Own user                                                                                             | SetupTOTP                                |
+| POST                  | `/api/v1/user/totp/enable`                          | authMW    | Own user (claims.UserID); password                                                                   | EnableTOTP                               |
+| POST                  | `/api/v1/user/totp/disable`                         | authMW    | Own user (claims.UserID); password + TOTP code                                                       | DisableTOTP                              |
+| GET/POST/DELETE       | `/api/v1/user/keys`                                 | authMW    | Own user (claims.UserID); POST needs password + TOTP code                                            | SSH key CRUD                             |
+| POST/DELETE           | `/api/v1/user/tokens`                               | authMW    | Own user (claims.UserID); POST needs password + TOTP code                                            | Token create/revoke                      |
+| GET/POST/PATCH/DELETE | `/api/v1/user/replies`                              | authMW    | Own user (claims.UserID)                                                                             | Saved reply CRUD                         |
+| POST/DELETE           | `/api/v1/users/{id}/pinned-repos/{repoID}`          | authMW    | Own user (`{id}` = claims.UserID, else 403); POST needs repo read access (404)                       | PinRepo / UnpinRepo                      |
+| POST/DELETE           | `/api/v1/users/{username}/follow`                   | authMW    | Follower is claims.UserID; 404 for an unknown user, 422 for yourself                                 | FollowUser / UnfollowUser                |
+| GET                   | `/repos/transfers`                                  | authMW    | Own user: transfers offered to claims.UserID                                                         | PageRepoTransfers                        |
+| GET                   | `/api/v1/user/transfers`                            | authMW    | Own user: transfers offered to claims.UserID                                                         | ListRepoTransfers                        |
+| POST                  | `/api/v1/user/transfers/{id}/accept`, `.../decline` | authMW    | Transfer's recipient (service; 404 otherwise); accept also needs the requester to still own the repo | AcceptRepoTransfer / DeclineRepoTransfer |
+| POST/DELETE           | `/api/v1/oauth/apps`                                | authMW    | Own user (claims.UserID)                                                                             | OAuth app CRUD                           |
+| DELETE                | `/api/v1/oauth/authorizations/{id}`                 | authMW    | Own user (claims.UserID)                                                                             | RevokeOAuthAuthorization                 |
+| POST/PATCH/DELETE     | `/api/v1/gists`                                     | authMW    | Own gist (service checks)                                                                            | Gist CRUD                                |
+| POST                  | `/settings/keyboard`                                | authMW    | Own user                                                                                             | UpdateKeyboardSettings                   |
 
 ### Organization Endpoints
 
-| Method | Path                                         | Auth      | AuthZ                                                          | Handler               |
-| ------ | -------------------------------------------- | --------- | -------------------------------------------------------------- | --------------------- |
-| GET    | `/api/orgs/{org}`                            | optAuthMW | Public                                                         | GetOrg                |
-| GET    | `/api/orgs/{org}/members`                    | authMW    | Org member                                                     | ListOrgMembers        |
-| POST   | `/api/orgs`                                  | authMW    | Any authenticated user                                         | CreateOrg             |
-| POST   | `/api/orgs/{org}/members`                    | authMW    | Org owner (service); password + TOTP code to add an owner      | AddOrgMember          |
-| DELETE | `/api/orgs/{org}/members/{username}`         | authMW    | Org owner, or self (service)                                   | RemoveOrgMember       |
-| POST   | `/api/orgs/{org}/members/{username}/role`    | authMW    | Org owner (service); password + TOTP code to promote to owner  | UpdateOrgMemberRole   |
-| POST   | `/api/orgs/{org}/repos`                      | authMW    | Org owner (service)                                            | CreateOrgRepo         |
-| POST   | `/api/orgs/{org}/transfer`                   | authMW    | Org owner (handler and service); password + TOTP code          | TransferOrg           |
-| POST   | `/api/orgs/{org}/profile`                    | authMW    | Org owner (service)                                            | UpdateOrgProfile      |
-| POST   | `/api/orgs/{org}/repo-defaults`              | authMW    | Org owner (service)                                            | UpdateOrgRepoDefaults |
-| POST   | `/api/orgs/{org}/rename`                     | authMW    | Org owner (service); password + TOTP code                      | RenameOrg             |
-| POST   | `/api/orgs/{org}/delete`                     | authMW    | Org owner (service)                                            | DeleteOrg             |
-| GET    | `/api/orgs/{org}/teams/{slug}/repos`         | authMW    | Org member (404 to others); only an owner gets the grants      | ListTeamRepos         |
-| POST   | `/api/orgs/{org}/teams/{slug}/repos`         | authMW    | Org owner (handler and service); the only way to grant `admin` | GrantTeamRepo         |
-| DELETE | `/api/orgs/{org}/teams/{slug}/repos/{repo}`  | authMW    | Org owner (handler and service)                                | RevokeTeamRepo        |
-| POST   | `/orgs/{org}/settings/secrets`               | authMW    | Org owner (`ownedOrgCI`)                                       | SaveOrgCISecret       |
-| POST   | `/orgs/{org}/settings/secrets/{name}/delete` | authMW    | Org owner (`ownedOrgCI`)                                       | DeleteOrgCISecret     |
-| POST   | `/orgs/{org}/settings/runners/tokens`        | authMW    | Org owner (`ownedOrgCI`)                                       | CreateOrgRunnerToken  |
-| POST   | `/orgs/{org}/settings/runners/{id}/revoke`   | authMW    | Org owner (`ownedOrgCI`)                                       | RevokeOrgRunner       |
+| Method | Path                                           | Auth      | AuthZ                                                          | Handler               |
+| ------ | ---------------------------------------------- | --------- | -------------------------------------------------------------- | --------------------- |
+| GET    | `/api/v1/orgs/{org}`                           | optAuthMW | Public                                                         | GetOrg                |
+| GET    | `/api/v1/orgs/{org}/members`                   | authMW    | Org member                                                     | ListOrgMembers        |
+| POST   | `/api/v1/orgs`                                 | authMW    | Any authenticated user                                         | CreateOrg             |
+| POST   | `/api/v1/orgs/{org}/members`                   | authMW    | Org owner (service); password + TOTP code to add an owner      | AddOrgMember          |
+| DELETE | `/api/v1/orgs/{org}/members/{username}`        | authMW    | Org owner, or self (service)                                   | RemoveOrgMember       |
+| POST   | `/api/v1/orgs/{org}/members/{username}/role`   | authMW    | Org owner (service); password + TOTP code to promote to owner  | UpdateOrgMemberRole   |
+| POST   | `/api/v1/orgs/{org}/repos`                     | authMW    | Org owner (service)                                            | CreateOrgRepo         |
+| POST   | `/api/v1/orgs/{org}/transfer`                  | authMW    | Org owner (handler and service); password + TOTP code          | TransferOrg           |
+| POST   | `/api/v1/orgs/{org}/profile`                   | authMW    | Org owner (service)                                            | UpdateOrgProfile      |
+| POST   | `/api/v1/orgs/{org}/repo-defaults`             | authMW    | Org owner (service)                                            | UpdateOrgRepoDefaults |
+| POST   | `/api/v1/orgs/{org}/rename`                    | authMW    | Org owner (service); password + TOTP code                      | RenameOrg             |
+| POST   | `/api/v1/orgs/{org}/delete`                    | authMW    | Org owner (service)                                            | DeleteOrg             |
+| GET    | `/api/v1/orgs/{org}/teams/{slug}/repos`        | authMW    | Org member (404 to others); only an owner gets the grants      | ListTeamRepos         |
+| POST   | `/api/v1/orgs/{org}/teams/{slug}/repos`        | authMW    | Org owner (handler and service); the only way to grant `admin` | GrantTeamRepo         |
+| DELETE | `/api/v1/orgs/{org}/teams/{slug}/repos/{repo}` | authMW    | Org owner (handler and service)                                | RevokeTeamRepo        |
+| POST   | `/orgs/{org}/settings/secrets`                 | authMW    | Org owner (`ownedOrgCI`)                                       | SaveOrgCISecret       |
+| POST   | `/orgs/{org}/settings/secrets/{name}/delete`   | authMW    | Org owner (`ownedOrgCI`)                                       | DeleteOrgCISecret     |
+| POST   | `/orgs/{org}/settings/runners/tokens`          | authMW    | Org owner (`ownedOrgCI`)                                       | CreateOrgRunnerToken  |
+| POST   | `/orgs/{org}/settings/runners/{id}/revoke`     | authMW    | Org owner (`ownedOrgCI`)                                       | RevokeOrgRunner       |
 
 ### Repository Endpoints — Read
 
 `readableRepoJSON` answers a repo the caller can't read with the missing repo's 404 (see
 [Private Repos Look Missing](#private-repos-look-missing)).
 
-| Method   | Path                                                                                               | Auth      | AuthZ                               | Handler                                                                   |
-| -------- | -------------------------------------------------------------------------------------------------- | --------- | ----------------------------------- | ------------------------------------------------------------------------- |
-| GET      | `/api/repos`                                                                                       | optAuthMW | Repos the caller can read           | ListRepos                                                                 |
-| GET      | `/api/repos/{owner}/{repo}`                                                                        | optAuthMW | readableRepoJSON                    | GetRepo                                                                   |
-| GET      | `/api/repos/{owner}/{repo}/issues`, `.../issues/{number}` (+ `/title`, `/body`, `/comments`)       | optAuthMW | readableRepoJSON + issue visibility | ListIssues / GetIssue / …                                                 |
-| GET      | `/api/repos/{owner}/{repo}/pulls`, `.../pulls/{number}` (+ `/reviews`, `/line_comments`, `/stack`) | optAuthMW | readableRepoJSON                    | ListPulls / GetPull / …                                                   |
-| GET      | `/api/repos/{owner}/{repo}/{labels,milestones,releases,stargazers,topics,watch}` (and sub-paths)   | optAuthMW | readableRepoJSON                    | List/Get handlers                                                         |
-| GET      | `/api/repos/{owner}/{repo}/statuses/{sha}`, `.../commits/{sha}/status`                             | optAuthMW | readableRepoJSON                    | ListStatuses / GetCombinedStatus                                          |
-| GET      | `/api/repos/{owner}/{repo}/comments/{id}/reactions`                                                | optAuthMW | readableRepoJSON                    | ListReactions                                                             |
-| GET      | `/api/repos/{owner}/{repo}/{hooks,collaborators,keys,branches/protections}`                        | optAuthMW | readableRepoJSON + CanManage        | ListWebhooks / ListCollaborators / ListDeployKeys / ListBranchProtections |
-| GET      | `/fragments/{owner}/{repo}/issues/{number}/comments`                                               | optAuthMW | readableRepoJSON                    | IssueCommentsFragment                                                     |
-| GET      | `/{owner}/{repo}/{issues,pulls,releases,milestones,projects,discussions,stargazers,actions}`       | optAuthMW | readableRepoPage                    | PageIssues / PagePulls / …                                                |
-| GET      | `/{owner}/{repo}/{pulse,graphs/contributors,network/dependencies}`                                 | optAuthMW | readableRepoPage                    | PagePulse / PageContributors / PageDependencies                           |
-| GET      | `/{owner}/{repo}/{issues,milestones,discussions}/{number}`                                         | optAuthMW | readableRepoPage                    | PageIssueDetail / PageMilestoneDetail / PageDiscussionDetail              |
-| GET      | `/{owner}/{repo}/releases/tag/{tagName}`, `.../projects/{id}`                                      | optAuthMW | readableRepoPage                    | PageReleaseDetail / PageProjectDetail                                     |
-| GET      | `/{owner}/{repo}/{refs,tree,blob,blame,commits,commit}`                                            | optAuthMW | readableRepoPage                    | Code browser                                                              |
-| GET/POST | `/{owner}/{repo}/issues/new`                                                                       | authMW    | readableRepo                        | PageNewIssue / PageNewIssueSubmit                                         |
-| GET/POST | `/{owner}/{repo}/pulls/new`                                                                        | authMW    | readableRepo                        | PageNewPull / PageNewPullSubmit                                           |
+| Method   | Path                                                                                                  | Auth      | AuthZ                               | Handler                                                                   |
+| -------- | ----------------------------------------------------------------------------------------------------- | --------- | ----------------------------------- | ------------------------------------------------------------------------- |
+| GET      | `/api/v1/repos`                                                                                       | optAuthMW | Repos the caller can read           | ListRepos                                                                 |
+| GET      | `/api/v1/repos/{owner}/{repo}`                                                                        | optAuthMW | readableRepoJSON                    | GetRepo                                                                   |
+| GET      | `/api/v1/repos/{owner}/{repo}/issues`, `.../issues/{number}` (+ `/title`, `/body`, `/comments`)       | optAuthMW | readableRepoJSON + issue visibility | ListIssues / GetIssue / …                                                 |
+| GET      | `/api/v1/repos/{owner}/{repo}/pulls`, `.../pulls/{number}` (+ `/reviews`, `/line_comments`, `/stack`) | optAuthMW | readableRepoJSON                    | ListPulls / GetPull / …                                                   |
+| GET      | `/api/v1/repos/{owner}/{repo}/{labels,milestones,releases,stargazers,topics,watch}` (and sub-paths)   | optAuthMW | readableRepoJSON                    | List/Get handlers                                                         |
+| GET      | `/api/v1/repos/{owner}/{repo}/statuses/{sha}`, `.../commits/{sha}/status`                             | optAuthMW | readableRepoJSON                    | ListStatuses / GetCombinedStatus                                          |
+| GET      | `/api/v1/repos/{owner}/{repo}/comments/{id}/reactions`                                                | optAuthMW | readableRepoJSON                    | ListReactions                                                             |
+| GET      | `/api/v1/repos/{owner}/{repo}/{hooks,collaborators,keys,branches/protections}`                        | optAuthMW | readableRepoJSON + CanManage        | ListWebhooks / ListCollaborators / ListDeployKeys / ListBranchProtections |
+| GET      | `/fragments/{owner}/{repo}/issues/{number}/comments`                                                  | optAuthMW | readableRepoJSON                    | IssueCommentsFragment                                                     |
+| GET      | `/{owner}/{repo}/{issues,pulls,releases,milestones,projects,discussions,stargazers,actions}`          | optAuthMW | readableRepoPage                    | PageIssues / PagePulls / …                                                |
+| GET      | `/{owner}/{repo}/{pulse,graphs/contributors,network/dependencies}`                                    | optAuthMW | readableRepoPage                    | PagePulse / PageContributors / PageDependencies                           |
+| GET      | `/{owner}/{repo}/{issues,milestones,discussions}/{number}`                                            | optAuthMW | readableRepoPage                    | PageIssueDetail / PageMilestoneDetail / PageDiscussionDetail              |
+| GET      | `/{owner}/{repo}/releases/tag/{tagName}`, `.../projects/{id}`                                         | optAuthMW | readableRepoPage                    | PageReleaseDetail / PageProjectDetail                                     |
+| GET      | `/{owner}/{repo}/{refs,tree,blob,blame,commits,commit}`                                               | optAuthMW | readableRepoPage                    | Code browser                                                              |
+| GET/POST | `/{owner}/{repo}/issues/new`                                                                          | authMW    | readableRepo                        | PageNewIssue / PageNewIssueSubmit                                         |
+| GET/POST | `/{owner}/{repo}/pulls/new`                                                                           | authMW    | readableRepo                        | PageNewPull / PageNewPullSubmit                                           |
 
 Draft releases need `CanWrite` on top of read access: the release lists and the repository page leave them out, and
 every route naming one (tag page, JSON, `title`, `body`, asset download) answers as for a missing release.
@@ -1416,20 +1418,20 @@ Every row checks `readableRepoJSON` first.
 
 | Method            | Path                                                                                              | Auth   | AuthZ Check                                                    | Handler                                           |
 | ----------------- | ------------------------------------------------------------------------------------------------- | ------ | -------------------------------------------------------------- | ------------------------------------------------- |
-| POST              | `/api/repos/{owner}/{repo}/issues`                                                                | authMW | readableRepoJSON (private issue: CanWrite in service)          | CreateIssue                                       |
-| PATCH             | `/api/repos/{owner}/{repo}/issues/{number}`                                                       | authMW | CanWrite (handler)                                             | UpdateIssue                                       |
+| POST              | `/api/v1/repos/{owner}/{repo}/issues`                                                             | authMW | readableRepoJSON (private issue: CanWrite in service)          | CreateIssue                                       |
+| PATCH             | `/api/v1/repos/{owner}/{repo}/issues/{number}`                                                    | authMW | CanWrite (handler)                                             | UpdateIssue                                       |
 | PATCH             | `.../issues/{number}/{title,body}`, POST `.../priority`                                           | authMW | CanWrite (handler)                                             | EditIssueTitle / EditIssueBody / SetIssuePriority |
-| POST              | `/api/repos/{owner}/{repo}/issues/{number}/comments`                                              | authMW | readableRepoJSON (CanManage if locked)                         | CreateIssueComment                                |
-| POST              | `/api/repos/{owner}/{repo}/pulls/{number}/comments`                                               | authMW | readableRepoJSON                                               | CreatePullComment                                 |
+| POST              | `/api/v1/repos/{owner}/{repo}/issues/{number}/comments`                                           | authMW | readableRepoJSON (CanManage if locked)                         | CreateIssueComment                                |
+| POST              | `/api/v1/repos/{owner}/{repo}/pulls/{number}/comments`                                            | authMW | readableRepoJSON                                               | CreatePullComment                                 |
 | PATCH             | `.../{issues,pulls}/{number}/comments/{id}`                                                       | authMW | Author only                                                    | UpdateComment                                     |
 | DELETE            | `.../{issues,pulls}/{number}/comments/{id}`                                                       | authMW | Author OR CanWrite                                             | DeleteComment                                     |
 | POST              | `.../pulls/{number}/comments/{id}/(un)resolve`                                                    | authMW | Comment author, PR author OR CanWrite; comment on this PR      | (Un)ResolveConversation                           |
-| POST              | `/api/repos/{owner}/{repo}/pulls`                                                                 | authMW | readableRepoJSON (+ service)                                   | CreatePull                                        |
-| POST              | `/api/repos/{owner}/{repo}/stacks`                                                                | authMW | writableRepoJSON                                               | SubmitStack                                       |
-| POST              | `/api/repos/{owner}/{repo}/pulls/{number}/restack`                                                | authMW | contentWritableRepoJSON                                        | RestackPull                                       |
-| POST              | `/api/repos/{owner}/{repo}/pulls/{number}/restack/resolve`                                        | authMW | contentWritableRepoJSON                                        | ResolveRestack                                    |
-| PATCH             | `/api/repos/{owner}/{repo}/pulls/{number}`                                                        | authMW | CanWrite (handler)                                             | UpdatePull                                        |
-| POST              | `/api/repos/{owner}/{repo}/pulls/{number}/reviews`                                                | authMW | CanWrite (handler); not PR author (service)                    | SubmitReview                                      |
+| POST              | `/api/v1/repos/{owner}/{repo}/pulls`                                                              | authMW | readableRepoJSON (+ service)                                   | CreatePull                                        |
+| POST              | `/api/v1/repos/{owner}/{repo}/stacks`                                                             | authMW | writableRepoJSON                                               | SubmitStack                                       |
+| POST              | `/api/v1/repos/{owner}/{repo}/pulls/{number}/restack`                                             | authMW | contentWritableRepoJSON                                        | RestackPull                                       |
+| POST              | `/api/v1/repos/{owner}/{repo}/pulls/{number}/restack/resolve`                                     | authMW | contentWritableRepoJSON                                        | ResolveRestack                                    |
+| PATCH             | `/api/v1/repos/{owner}/{repo}/pulls/{number}`                                                     | authMW | CanWrite (handler)                                             | UpdatePull                                        |
+| POST              | `/api/v1/repos/{owner}/{repo}/pulls/{number}/reviews`                                             | authMW | CanWrite (handler); not PR author (service)                    | SubmitReview                                      |
 | POST/DELETE       | `.../pulls/{number}/reviewers`                                                                    | authMW | CanWrite (handler)                                             | Add/RemovePullReviewer                            |
 | POST              | `.../pulls/{number}/line_comments`                                                                | authMW | readableRepoJSON                                               | CreateLineComment                                 |
 | PATCH             | `.../pulls/{number}/line_comments/{id}`                                                           | authMW | Author only; comment on this PR                                | UpdateLineComment                                 |
@@ -1437,27 +1439,27 @@ Every row checks `readableRepoJSON` first.
 | POST              | `.../pulls/{number}/line_comments/{id}/apply`                                                     | authMW | CanWrite (handler); suggestion on this PR                      | ApplySuggestion                                   |
 | POST              | `.../pulls/{number}/review_threads/{id}/(un)resolve`                                              | authMW | Thread starter, PR author OR CanWrite; thread on this PR       | (Un)ResolveReviewThread                           |
 | POST/DELETE       | `.../{issues,pulls}/{number}/linked-*/{number}`                                                   | authMW | CanWrite (handler)                                             | Link/UnlinkIssuePull, Link/UnlinkPullIssue        |
-| POST              | `/api/repos/{owner}/{repo}/labels`                                                                | authMW | CanWrite (handler)                                             | CreateLabel                                       |
-| DELETE            | `/api/repos/{owner}/{repo}/labels/{id}`                                                           | authMW | CanWrite (handler)                                             | DeleteLabel                                       |
+| POST              | `/api/v1/repos/{owner}/{repo}/labels`                                                             | authMW | CanWrite (handler)                                             | CreateLabel                                       |
+| DELETE            | `/api/v1/repos/{owner}/{repo}/labels/{id}`                                                        | authMW | CanWrite (handler)                                             | DeleteLabel                                       |
 | POST/DELETE       | `.../{issues,pulls,discussions}/{number}/labels/{labelID}`                                        | authMW | CanWrite (handler)                                             | Add/Remove\*Label                                 |
 | POST/DELETE       | `.../{issues,pulls}/{number}/assignees`                                                           | authMW | CanWrite (handler)                                             | Add/Remove\*Assignee                              |
-| POST              | `/api/repos/{owner}/{repo}/milestones`                                                            | authMW | CanWrite (handler)                                             | CreateMilestone                                   |
-| PATCH             | `/api/repos/{owner}/{repo}/milestones/{number}` (+ `/title`, `/body`, `/due`)                     | authMW | CanWrite (handler)                                             | UpdateMilestone / EditMilestone\*                 |
-| DELETE            | `/api/repos/{owner}/{repo}/milestones/{number}`                                                   | authMW | CanWrite (handler)                                             | DeleteMilestone                                   |
+| POST              | `/api/v1/repos/{owner}/{repo}/milestones`                                                         | authMW | CanWrite (handler)                                             | CreateMilestone                                   |
+| PATCH             | `/api/v1/repos/{owner}/{repo}/milestones/{number}` (+ `/title`, `/body`, `/due`)                  | authMW | CanWrite (handler)                                             | UpdateMilestone / EditMilestone\*                 |
+| DELETE            | `/api/v1/repos/{owner}/{repo}/milestones/{number}`                                                | authMW | CanWrite (handler)                                             | DeleteMilestone                                   |
 | POST              | `.../{issues,pulls}/{number}/milestone`                                                           | authMW | CanWrite (handler)                                             | SetIssueMilestone / SetPullMilestone              |
-| POST/PATCH/DELETE | `/api/repos/{owner}/{repo}/releases` (and sub-paths)                                              | authMW | CanWrite (handler)                                             | Release CRUD                                      |
-| POST              | `/api/repos/{owner}/{repo}/statuses/{sha}`                                                        | authMW | CanWrite (handler)                                             | CreateStatus                                      |
-| POST/DELETE       | `/api/repos/{owner}/{repo}/branches`                                                              | authMW | CanWrite (handler)                                             | CreateBranch / DeleteBranch                       |
-| POST/DELETE       | `/api/repos/{owner}/{repo}/tags`                                                                  | authMW | CanWrite (handler)                                             | CreateTag / DeleteTag                             |
-| POST              | `/api/repos/{owner}/{repo}/wiki/{slug}`, `.../wiki/order`                                         | authMW | CanWrite (handler)                                             | CreateOrUpdateWikiPage / WikiSetPageOrder         |
-| POST              | `/api/repos/{owner}/{repo}/discussions`                                                           | authMW | CanWrite (handler)                                             | CreateDiscussion                                  |
+| POST/PATCH/DELETE | `/api/v1/repos/{owner}/{repo}/releases` (and sub-paths)                                           | authMW | CanWrite (handler)                                             | Release CRUD                                      |
+| POST              | `/api/v1/repos/{owner}/{repo}/statuses/{sha}`                                                     | authMW | CanWrite (handler)                                             | CreateStatus                                      |
+| POST/DELETE       | `/api/v1/repos/{owner}/{repo}/branches`                                                           | authMW | CanWrite (handler)                                             | CreateBranch / DeleteBranch                       |
+| POST/DELETE       | `/api/v1/repos/{owner}/{repo}/tags`                                                               | authMW | CanWrite (handler)                                             | CreateTag / DeleteTag                             |
+| POST              | `/api/v1/repos/{owner}/{repo}/wiki/{slug}`, `.../wiki/order`                                      | authMW | CanWrite (handler)                                             | CreateOrUpdateWikiPage / WikiSetPageOrder         |
+| POST              | `/api/v1/repos/{owner}/{repo}/discussions`                                                        | authMW | CanWrite (handler)                                             | CreateDiscussion                                  |
 | POST              | `.../discussions/{number}/replies`                                                                | authMW | readableRepoJSON                                               | CreateReply                                       |
 | PATCH             | `.../discussions/{number}`                                                                        | authMW | CanWrite (handler)                                             | MarkAnswer                                        |
 | DELETE            | `.../discussions/{number}/replies/{id}`                                                           | authMW | CanWrite (handler)                                             | DeleteDiscussionReply                             |
-| POST              | `/api/repos/{owner}/{repo}/fork`                                                                  | authMW | readableRepoJSON; org owner (service); token targets (handler) | ForkRepo                                          |
-| POST              | `/api/repos/from-template`                                                                        | authMW | Public, non-archived template (service)                        | CreateFromTemplate                                |
-| POST/DELETE       | `/api/repos/{owner}/{repo}/star`                                                                  | authMW | readableRepoJSON                                               | StarRepo / UnstarRepo                             |
-| PUT/DELETE        | `/api/repos/{owner}/{repo}/watch`                                                                 | authMW | readableRepoJSON                                               | WatchRepo / UnwatchRepo                           |
+| POST              | `/api/v1/repos/{owner}/{repo}/fork`                                                               | authMW | readableRepoJSON; org owner (service); token targets (handler) | ForkRepo                                          |
+| POST              | `/api/v1/repos/from-template`                                                                     | authMW | Public, non-archived template (service)                        | CreateFromTemplate                                |
+| POST/DELETE       | `/api/v1/repos/{owner}/{repo}/star`                                                               | authMW | readableRepoJSON                                               | StarRepo / UnstarRepo                             |
+| PUT/DELETE        | `/api/v1/repos/{owner}/{repo}/watch`                                                              | authMW | readableRepoJSON                                               | WatchRepo / UnwatchRepo                           |
 | POST              | `.../comments/{id}/reactions`, `.../discussions/{number}/reactions`, `.../replies/{id}/reactions` | authMW | readableRepoJSON                                               | Toggle\*Reaction                                  |
 | GET/POST          | `/{owner}/{repo}/discussions/new`                                                                 | authMW | readableRepo + CanWrite                                        | PageNewDiscussion / PageNewDiscussionSubmit       |
 | GET/POST          | `/{owner}/{repo}/milestones/new`                                                                  | authMW | readableRepo + CanWrite                                        | PageNewMilestone / PageNewMilestoneSubmit         |
@@ -1471,38 +1473,38 @@ Every row checks `readableRepoJSON` first.
 | POST              | `/{owner}/{repo}/sync-fork`                                                                       | authMW | contentWritableRepoJSON                                        | SyncFork                                          |
 | POST              | `/{owner}/{repo}/issues/bulk`                                                                     | authMW | writableRepoJSON                                               | BulkIssues                                        |
 | POST              | `/{owner}/{repo}/pulls/bulk`                                                                      | authMW | writableRepoJSON                                               | BulkPulls                                         |
-| DELETE, POST      | `/api/repos/{owner}/{repo}/pulls/{number}/head-branch`                                            | authMW | contentWritableRepoJSON                                        | DeletePullHeadBranch, RestorePullHeadBranch       |
+| DELETE, POST      | `/api/v1/repos/{owner}/{repo}/pulls/{number}/head-branch`                                         | authMW | contentWritableRepoJSON                                        | DeletePullHeadBranch, RestorePullHeadBranch       |
 
 ### Repository Endpoints — Manage (Require CanManage or Owner)
 
-Every `/api/repos` row checks `readableRepoJSON` first.
+Every `/api/v1/repos` row checks `readableRepoJSON` first.
 
-| Method                | Path                                                     | Auth   | AuthZ Check                                            | Handler                                   |
-| --------------------- | -------------------------------------------------------- | ------ | ------------------------------------------------------ | ----------------------------------------- |
-| PATCH                 | `/api/repos/{owner}/{repo}`                              | authMW | CanManage (service)                                    | UpdateRepo                                |
-| POST                  | `/{owner}/{repo}/settings/rename`                        | authMW | readableRepo + CanManage; password + TOTP code         | RenameRepoSettings                        |
-| PATCH                 | `.../issues/{number}/pin`                                | authMW | CanManage (service)                                    | PinIssue                                  |
-| PATCH                 | `.../issues/{number}/lock`                               | authMW | CanManage (service)                                    | LockIssue                                 |
-| POST/PATCH/DELETE     | `.../branches/protections`                               | authMW | CanManage (handler)                                    | BranchProtection CRUD                     |
-| POST/PATCH/DELETE     | `.../hooks` (+ `/deliveries`, `/redeliver`)              | authMW | CanManage (handler); POST needs password + TOTP code   | Webhook CRUD                              |
-| GET/POST/PATCH/DELETE | `/api/orgs/{org}/hooks` (+ `/deliveries`, `/redeliver`)  | authMW | Org `owner` (handler); POST needs password + TOTP code | Org webhook CRUD                          |
-| POST/DELETE           | `/api/repos/{owner}/{repo}/collaborators`                | authMW | CanManage (handler); POST needs password + TOTP code   | Collaborator CRUD                         |
-| POST/DELETE           | `/api/repos/{owner}/{repo}/keys`                         | authMW | CanManage (handler); POST needs password + TOTP code   | DeployKey CRUD                            |
-| PUT                   | `/api/repos/{owner}/{repo}/topics`                       | authMW | CanManage (handler)                                    | SetTopics                                 |
-| POST                  | `/api/repos/{owner}/{repo}/transfer`                     | authMW | IsOwner (handler); password + TOTP code                | TransferRepo                              |
-| DELETE                | `/api/repos/{owner}/{repo}/transfer`                     | authMW | IsOwner (handler and service)                          | CancelRepoTransfer                        |
-| POST                  | `/api/repos/{owner}/{repo}/archive`                      | authMW | IsOwner (service)                                      | ArchiveRepo                               |
-| POST                  | `/api/repos/{owner}/{repo}/unarchive`                    | authMW | IsOwner (service)                                      | UnarchiveRepo                             |
-| POST                  | `/api/repos/{owner}/{repo}/delete`                       | authMW | IsOwner (service)                                      | DeleteRepo                                |
-| POST                  | `/api/repos/{owner}/{repo}/restore`                      | authMW | OwnerID + superadmin (service); 404 otherwise          | RestoreRepo                               |
-| PATCH                 | `/api/repos/{owner}/{repo}/template`                     | authMW | IsOwner (service)                                      | SetRepoTemplate                           |
-| DELETE                | `/api/repos/{owner}/{repo}/wiki/{slug}`                  | authMW | CanManage (handler)                                    | DeleteWikiPage                            |
-| GET                   | `/{owner}/{repo}/settings`                               | authMW | readableRepo + CanManage                               | PageRepoSettings                          |
-| POST                  | `/{owner}/{repo}/settings/{general,features,visibility}` | authMW | readableRepo + CanManage (service)                     | UpdateRepoGeneral / Features / Visibility |
-| POST                  | `/{owner}/{repo}/settings/pulls`                         | authMW | CanManage (service)                                    | UpdateRepoPulls                           |
-| GET, POST             | `/api/repos/{owner}/{repo}/push-mirrors`                 | authMW | manageableRepoJSON                                     | ListPushMirrors, CreatePushMirror         |
-| PATCH, DELETE         | `/api/repos/{owner}/{repo}/push-mirrors/{id}`            | authMW | manageableRepoJSON                                     | UpdatePushMirror, DeletePushMirror        |
-| POST                  | `/api/repos/{owner}/{repo}/push-mirrors/{id}/sync`       | authMW | manageableRepoJSON                                     | SyncPushMirror                            |
+| Method                | Path                                                       | Auth   | AuthZ Check                                            | Handler                                   |
+| --------------------- | ---------------------------------------------------------- | ------ | ------------------------------------------------------ | ----------------------------------------- |
+| PATCH                 | `/api/v1/repos/{owner}/{repo}`                             | authMW | CanManage (service)                                    | UpdateRepo                                |
+| POST                  | `/{owner}/{repo}/settings/rename`                          | authMW | readableRepo + CanManage; password + TOTP code         | RenameRepoSettings                        |
+| PATCH                 | `.../issues/{number}/pin`                                  | authMW | CanManage (service)                                    | PinIssue                                  |
+| PATCH                 | `.../issues/{number}/lock`                                 | authMW | CanManage (service)                                    | LockIssue                                 |
+| POST/PATCH/DELETE     | `.../branches/protections`                                 | authMW | CanManage (handler)                                    | BranchProtection CRUD                     |
+| POST/PATCH/DELETE     | `.../hooks` (+ `/deliveries`, `/redeliver`)                | authMW | CanManage (handler); POST needs password + TOTP code   | Webhook CRUD                              |
+| GET/POST/PATCH/DELETE | `/api/v1/orgs/{org}/hooks` (+ `/deliveries`, `/redeliver`) | authMW | Org `owner` (handler); POST needs password + TOTP code | Org webhook CRUD                          |
+| POST/DELETE           | `/api/v1/repos/{owner}/{repo}/collaborators`               | authMW | CanManage (handler); POST needs password + TOTP code   | Collaborator CRUD                         |
+| POST/DELETE           | `/api/v1/repos/{owner}/{repo}/keys`                        | authMW | CanManage (handler); POST needs password + TOTP code   | DeployKey CRUD                            |
+| PUT                   | `/api/v1/repos/{owner}/{repo}/topics`                      | authMW | CanManage (handler)                                    | SetTopics                                 |
+| POST                  | `/api/v1/repos/{owner}/{repo}/transfer`                    | authMW | IsOwner (handler); password + TOTP code                | TransferRepo                              |
+| DELETE                | `/api/v1/repos/{owner}/{repo}/transfer`                    | authMW | IsOwner (handler and service)                          | CancelRepoTransfer                        |
+| POST                  | `/api/v1/repos/{owner}/{repo}/archive`                     | authMW | IsOwner (service)                                      | ArchiveRepo                               |
+| POST                  | `/api/v1/repos/{owner}/{repo}/unarchive`                   | authMW | IsOwner (service)                                      | UnarchiveRepo                             |
+| POST                  | `/api/v1/repos/{owner}/{repo}/delete`                      | authMW | IsOwner (service)                                      | DeleteRepo                                |
+| POST                  | `/api/v1/repos/{owner}/{repo}/restore`                     | authMW | OwnerID + superadmin (service); 404 otherwise          | RestoreRepo                               |
+| PATCH                 | `/api/v1/repos/{owner}/{repo}/template`                    | authMW | IsOwner (service)                                      | SetRepoTemplate                           |
+| DELETE                | `/api/v1/repos/{owner}/{repo}/wiki/{slug}`                 | authMW | CanManage (handler)                                    | DeleteWikiPage                            |
+| GET                   | `/{owner}/{repo}/settings`                                 | authMW | readableRepo + CanManage                               | PageRepoSettings                          |
+| POST                  | `/{owner}/{repo}/settings/{general,features,visibility}`   | authMW | readableRepo + CanManage (service)                     | UpdateRepoGeneral / Features / Visibility |
+| POST                  | `/{owner}/{repo}/settings/pulls`                           | authMW | CanManage (service)                                    | UpdateRepoPulls                           |
+| GET, POST             | `/api/v1/repos/{owner}/{repo}/push-mirrors`                | authMW | manageableRepoJSON                                     | ListPushMirrors, CreatePushMirror         |
+| PATCH, DELETE         | `/api/v1/repos/{owner}/{repo}/push-mirrors/{id}`           | authMW | manageableRepoJSON                                     | UpdatePushMirror, DeletePushMirror        |
+| POST                  | `/api/v1/repos/{owner}/{repo}/push-mirrors/{id}/sync`      | authMW | manageableRepoJSON                                     | SyncPushMirror                            |
 
 ### Repository Endpoints — Service-Layer Auth (Project Board)
 
@@ -1600,9 +1602,9 @@ verify); `/v2/token` is `core`, per PAT user.
 
 | Method    | Path                                 | Auth      | AuthZ                                        | Handler                      |
 | --------- | ------------------------------------ | --------- | -------------------------------------------- | ---------------------------- |
-| POST      | `/api/notifications/read-all`        | authMW    | Own user                                     | MarkAllNotificationsRead     |
-| PATCH     | `/api/notifications/{id}`            | authMW    | Own user                                     | MarkNotificationRead         |
-| GET       | `/api/notifications/unread-count`    | authMW    | Own user                                     | GetUnreadCount               |
+| POST      | `/api/v1/notifications/read-all`     | authMW    | Own user                                     | MarkAllNotificationsRead     |
+| PATCH     | `/api/v1/notifications/{id}`         | authMW    | Own user                                     | MarkNotificationRead         |
+| GET       | `/api/v1/notifications/unread-count` | authMW    | Own user                                     | GetUnreadCount               |
 | GET, POST | `/notifications/unsubscribe/{token}` | optAuthMW | Signed unsubscribe token (no session needed) | PageUnsubscribe, Unsubscribe |
 
 ---
@@ -1613,7 +1615,7 @@ verify); `/v2/token` is `core`, per PAT user.
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | CORS               | Origin restricted to `config.Server.BaseURL`; `localhost:3000` added when the base URL host is `localhost` or `127.0.0.1`                                                                                                                            |
 | CSRF               | Double-submit cookie; the layout puts the token in `hx-headers:inherited`, and every POST form renders it as a field                                                                                                                                 |
-| Body size limit    | 26 MB on any form body, before CSRF parses it; 1 MB on all `/api/*` routes                                                                                                                                                                           |
+| Body size limit    | 26 MB on any form body, before CSRF parses it; 1 MB on all `/api/v1/*` routes                                                                                                                                                                        |
 | JWT secret warning | Log warning at startup if default secret is still set                                                                                                                                                                                                |
 | Cookie security    | `Secure` flag configurable via `config.Auth.CookieSecure`; `HttpOnly` always set                                                                                                                                                                     |
 | Input validation   | All URL path params validated via `strconv`; repo/user names validated via regex                                                                                                                                                                     |

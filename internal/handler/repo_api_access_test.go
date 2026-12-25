@@ -24,7 +24,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-var repoAPIPrefixes = []string{"/api/repos/{owner}/{repo}", "/fragments/{owner}/{repo}"}
+var repoAPIPrefixes = []string{"/api/v1/repos/{owner}/{repo}", "/fragments/{owner}/{repo}"}
 
 func newAPIRouter(t *testing.T, db *sql.DB) http.Handler {
 	return newAPIRouterAt(t, db, t.TempDir())
@@ -190,7 +190,7 @@ func TestRepoAPI_ReaderWithoutWriteAccess_Forbidden(t *testing.T) {
 	for label, repo := range map[string]seededRepo{"public": public, "private": private} {
 		for _, tc := range repoAPIWriteCases {
 			t.Run(label+" "+tc.method+tc.path, func(t *testing.T) {
-				rr := requestAPI(api, tc.method, "/api/repos"+repo.path+tc.path, reader.token)
+				rr := requestAPI(api, tc.method, "/api/v1/repos"+repo.path+tc.path, reader.token)
 
 				if rr.Code != http.StatusForbidden {
 					t.Errorf("want 403, got %d %s", rr.Code, rr.Body.String())
@@ -208,7 +208,7 @@ func TestRepoAPI_PrivateRepoIssues_HiddenFromNonReaders(t *testing.T) {
 	repo := seedOwnedRepo(t, db, true)
 	stranger := seedSignedInUser(t, db).token
 
-	created := requestAPIBody(api, http.MethodPost, "/api/repos"+repo.path+"/issues", repo.owner.token, `{"title":"secret plans"}`)
+	created := requestAPIBody(api, http.MethodPost, "/api/v1/repos"+repo.path+"/issues", repo.owner.token, `{"title":"secret plans"}`)
 	if created.Code != http.StatusCreated {
 		t.Fatalf("create issue: want 201, got %d %s", created.Code, created.Body.String())
 	}
@@ -219,9 +219,9 @@ func TestRepoAPI_PrivateRepoIssues_HiddenFromNonReaders(t *testing.T) {
 	number := strconv.Itoa(issue.Number)
 
 	for _, path := range []string{
-		"/api/repos" + repo.path + "/issues",
-		"/api/repos" + repo.path + "/issues/" + number,
-		"/api/repos" + repo.path + "/issues/" + number + "/title",
+		"/api/v1/repos" + repo.path + "/issues",
+		"/api/v1/repos" + repo.path + "/issues/" + number,
+		"/api/v1/repos" + repo.path + "/issues/" + number + "/title",
 		"/fragments" + repo.path + "/issues/" + number + "/comments",
 	} {
 		t.Run(path, func(t *testing.T) {
@@ -252,14 +252,14 @@ func TestRepoAPI_RestoreDeletedRepo_NonOwner_LooksLikeMissingRepo(t *testing.T) 
 	}
 	token := seedSignedInUser(t, db).token
 
-	deleted := requestAPI(api, http.MethodPost, "/api/repos"+repo.path+"/restore", token)
-	missing := requestAPI(api, http.MethodPost, "/api/repos/nobody_"+testutil.UniqueSuffix(t)+"/norepo/restore", token)
+	deleted := requestAPI(api, http.MethodPost, "/api/v1/repos"+repo.path+"/restore", token)
+	missing := requestAPI(api, http.MethodPost, "/api/v1/repos/nobody_"+testutil.UniqueSuffix(t)+"/norepo/restore", token)
 
 	if deleted.Code != http.StatusNotFound || deleted.Body.String() != missing.Body.String() {
 		t.Errorf("deleted repo response (%d %s) must match a missing repo's (%d %s)",
 			deleted.Code, deleted.Body.String(), missing.Code, missing.Body.String())
 	}
-	if rr := requestAPI(api, http.MethodPost, "/api/repos"+repo.path+"/restore", repo.owner.token); rr.Code != http.StatusSeeOther {
+	if rr := requestAPI(api, http.MethodPost, "/api/v1/repos"+repo.path+"/restore", repo.owner.token); rr.Code != http.StatusSeeOther {
 		t.Errorf("owner restore: want 303, got %d %s", rr.Code, rr.Body.String())
 	}
 }
@@ -271,7 +271,7 @@ func TestRepoAPI_ProjectThroughAnotherRepo_LooksLikeMissingProject(t *testing.T)
 	public := seedOwnedRepo(t, db, false)
 	stranger := seedSignedInUser(t, db).token
 
-	created := requestAPIBody(api, http.MethodPost, "/api/repos"+private.path+"/projects", private.owner.token, `{"name":"roadmap"}`)
+	created := requestAPIBody(api, http.MethodPost, "/api/v1/repos"+private.path+"/projects", private.owner.token, `{"name":"roadmap"}`)
 	if created.Code != http.StatusCreated {
 		t.Fatalf("create project: want 201, got %d %s", created.Code, created.Body.String())
 	}
@@ -287,8 +287,8 @@ func TestRepoAPI_ProjectThroughAnotherRepo_LooksLikeMissingProject(t *testing.T)
 		{http.MethodPost, "/projects/%s/columns"},
 	} {
 		t.Run(tc.method+tc.path, func(t *testing.T) {
-			other := requestAPI(api, tc.method, "/api/repos"+public.path+fmt.Sprintf(tc.path, id), stranger)
-			missing := requestAPI(api, tc.method, "/api/repos"+public.path+fmt.Sprintf(tc.path, "0"), stranger)
+			other := requestAPI(api, tc.method, "/api/v1/repos"+public.path+fmt.Sprintf(tc.path, id), stranger)
+			missing := requestAPI(api, tc.method, "/api/v1/repos"+public.path+fmt.Sprintf(tc.path, "0"), stranger)
 
 			if other.Code != http.StatusNotFound || other.Body.String() != missing.Body.String() {
 				t.Errorf("another repo's project (%d %s) must look like a missing one (%d %s)",
@@ -321,7 +321,7 @@ func TestRepoAPI_ApplySuggestionFromAnotherRepo_NotFound(t *testing.T) {
 
 	suggestionID := testutil.InsertLineComment(t, db, seedOpenPull(t, db, private), private.id, private.owner.id, private.owner.name, "secret.txt", "right", 1, "try this", "private contents")
 
-	path := "/api/repos" + own.path + "/pulls/1/line_comments/" + strconv.FormatInt(suggestionID, 10) + "/apply"
+	path := "/api/v1/repos" + own.path + "/pulls/1/line_comments/" + strconv.FormatInt(suggestionID, 10) + "/apply"
 	rr := requestAPI(api, http.MethodPost, path, own.owner.token)
 
 	if want := `{"error":"comment not found"}` + "\n"; rr.Code != http.StatusNotFound || rr.Body.String() != want {
@@ -338,7 +338,7 @@ func TestRepoAPI_CreateFromPrivateRepo_LooksLikeMissingTemplate(t *testing.T) {
 	token := seedSignedInUser(t, db).token
 
 	createFrom := func(templateID int64) *httptest.ResponseRecorder {
-		return postForm(t, api, token, "/api/repos/from-template", url.Values{
+		return postForm(t, api, token, "/api/v1/repos/from-template", url.Values{
 			"template_repo_id": {strconv.FormatInt(templateID, 10)},
 			"name":             {"copy_" + testutil.UniqueSuffix(t)},
 		})
@@ -373,7 +373,7 @@ func TestRepoAPI_CreateFromTemplate_UnusableName_422(t *testing.T) {
 		"invalid name":        {template.owner.token, "a b", "Repository names can use"},
 		"legacy unsafe owner": {makeIssueJWT(t, legacyID, legacyName), "copy", "can't be created"},
 	} {
-		rr := postForm(t, api, c.token, "/api/repos/from-template", url.Values{
+		rr := postForm(t, api, c.token, "/api/v1/repos/from-template", url.Values{
 			"template_repo_id": {strconv.FormatInt(template.id, 10)},
 			"name":             {c.name},
 		})

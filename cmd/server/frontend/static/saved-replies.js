@@ -27,7 +27,7 @@
     var top = 2 * r.bottom - at.top;
     menu.style.top = top + 'px';
     menu.style.left = 2 * r.right - at.left + 'px';
-    fetch('/api/user/replies', { headers: { 'HX-Request': 'true' }, credentials: 'same-origin' })
+    fetch('/api/v1/user/replies', { headers: { 'HX-Request': 'true' }, credentials: 'same-origin' })
       .then(function (res) { if (!res.ok) throw new Error(res.status); return res.text(); })
       .then(function (html) {
         if (menu.hidden) return;

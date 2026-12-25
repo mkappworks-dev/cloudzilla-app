@@ -430,7 +430,7 @@ templ notifRow(g model.NotificationGroup, nq notifQuery, page int) {
 							class={ notifIconBtnClass }
 							aria-label="Mark as unread"
 							title="Mark as unread (u)"
-							hx-post={ "/api/notifications/unread" + nq.api(page) }
+							hx-post={ "/api/v1/notifications/unread" + nq.api(page) }
 							hx-vals={ notifRowIDs(g) }
 							hx-target="#notifications-view"
 							hx-swap="outerHTML"
@@ -444,7 +444,7 @@ templ notifRow(g model.NotificationGroup, nq notifQuery, page int) {
 							class={ notifIconBtnClass }
 							aria-label="Mark as read"
 							title="Mark as read (e)"
-							hx-post={ "/api/notifications/done" + nq.api(page) }
+							hx-post={ "/api/v1/notifications/done" + nq.api(page) }
 							hx-vals={ notifRowIDs(g) }
 							hx-target="#notifications-view"
 							hx-swap="outerHTML"
@@ -460,11 +460,11 @@ templ notifRow(g model.NotificationGroup, nq notifQuery, page int) {
 							if g.Saved {
 								aria-label="Unsave"
 								title="Unsave: let this thread expire normally (s)"
-								hx-post={ "/api/notifications/unsave" + nq.api(page) }
+								hx-post={ "/api/v1/notifications/unsave" + nq.api(page) }
 							} else {
 								aria-label="Save"
 								title="Save: keep this thread past the read-notification cleanup (s)"
-								hx-post={ "/api/notifications/save" + nq.api(page) }
+								hx-post={ "/api/v1/notifications/save" + nq.api(page) }
 							}
 							aria-pressed={ strconv.FormatBool(g.Saved) }
 							hx-vals={ notifRowIDs(g) }
@@ -479,7 +479,7 @@ templ notifRow(g model.NotificationGroup, nq notifQuery, page int) {
 							class={ notifIconBtnClass }
 							aria-label="Unsubscribe: mute this thread"
 							title="Unsubscribe: mute this thread. Repo watch unchanged."
-							hx-post={ "/api/notifications/unsubscribe" + nq.api(page) }
+							hx-post={ "/api/v1/notifications/unsubscribe" + nq.api(page) }
 							hx-vals={ notifRowIDs(g) }
 							hx-target="#notifications-view"
 							hx-swap="outerHTML"
@@ -554,7 +554,7 @@ templ NotificationsInbox(data view.NotificationsData) {
 							<button
 								type="button"
 								class="shrink-0 h-7 px-2.5 text-[12px] text-foreground whitespace-nowrap border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
-								hx-post={ "/api/notifications/read-all" + nq.api(data.Page) }
+								hx-post={ "/api/v1/notifications/read-all" + nq.api(data.Page) }
 								hx-target="#notifications-view"
 								hx-swap="outerHTML"
 							>
@@ -578,7 +578,7 @@ templ NotificationsInbox(data view.NotificationsData) {
 							type="button"
 							class="shrink-0 h-7 px-2.5 text-[12px] whitespace-nowrap border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
 							title="Mark as read"
-							hx-post={ "/api/notifications/done" + nq.api(data.Page) }
+							hx-post={ "/api/v1/notifications/done" + nq.api(data.Page) }
 							hx-include="#notifications-form"
 							hx-target="#notifications-view"
 							hx-swap="outerHTML"
@@ -590,7 +590,7 @@ templ NotificationsInbox(data view.NotificationsData) {
 							type="button"
 							class="shrink-0 h-7 px-2.5 text-[12px] whitespace-nowrap border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
 							title="Mark as unread"
-							hx-post={ "/api/notifications/unread" + nq.api(data.Page) }
+							hx-post={ "/api/v1/notifications/unread" + nq.api(data.Page) }
 							hx-include="#notifications-form"
 							hx-target="#notifications-view"
 							hx-swap="outerHTML"
@@ -603,7 +603,7 @@ templ NotificationsInbox(data view.NotificationsData) {
 							class="shrink-0 h-7 px-2.5 text-[12px] whitespace-nowrap border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
 							title="Keep the selected threads past the read-notification cleanup"
 							x-show="!allSaved"
-							hx-post={ "/api/notifications/save" + nq.api(data.Page) }
+							hx-post={ "/api/v1/notifications/save" + nq.api(data.Page) }
 							hx-include="#notifications-form"
 							hx-target="#notifications-view"
 							hx-swap="outerHTML"
@@ -617,7 +617,7 @@ templ NotificationsInbox(data view.NotificationsData) {
 							title="Let the selected threads expire normally"
 							x-show="allSaved"
 							x-cloak
-							hx-post={ "/api/notifications/unsave" + nq.api(data.Page) }
+							hx-post={ "/api/v1/notifications/unsave" + nq.api(data.Page) }
 							hx-include="#notifications-form"
 							hx-target="#notifications-view"
 							hx-swap="outerHTML"
@@ -629,7 +629,7 @@ templ NotificationsInbox(data view.NotificationsData) {
 							type="button"
 							class="shrink-0 h-7 px-2.5 text-[12px] whitespace-nowrap border border-input rounded-md bg-card hover:bg-accent inline-flex items-center gap-1.5"
 							title="Mute the selected threads"
-							hx-post={ "/api/notifications/unsubscribe" + nq.api(data.Page) }
+							hx-post={ "/api/v1/notifications/unsubscribe" + nq.api(data.Page) }
 							hx-include="#notifications-form"
 							hx-target="#notifications-view"
 							hx-swap="outerHTML"

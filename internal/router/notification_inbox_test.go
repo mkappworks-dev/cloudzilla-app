@@ -38,7 +38,7 @@ func TestInboxUnsubscribe_MutesThreadAndRerendersCallersView(t *testing.T) {
 	notif(2, "Kept thread title")
 
 	post := func(htmx bool) (int, string) {
-		req := browserRequest(http.MethodPost, "/api/notifications/unsubscribe?filter=unread", session, url.Values{"ids": {strconv.FormatInt(muted, 10)}})
+		req := browserRequest(http.MethodPost, "/api/v1/notifications/unsubscribe?filter=unread", session, url.Values{"ids": {strconv.FormatInt(muted, 10)}})
 		if htmx {
 			req.Header.Set("HX-Request", "true")
 		}

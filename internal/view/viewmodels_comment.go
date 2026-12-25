@@ -38,7 +38,7 @@ func (v ConversationViewer) CanResolve(startedByID int64) bool {
 }
 
 func (v ConversationViewer) APIBase() string {
-	return "/api/repos/" + v.Owner + "/" + v.RepoName + "/pulls/" + strconv.Itoa(v.PullNumber)
+	return "/api/v1/repos/" + v.Owner + "/" + v.RepoName + "/pulls/" + strconv.Itoa(v.PullNumber)
 }
 
 type PullConversation struct {

@@ -42,7 +42,7 @@ type restackRequest struct {
 
 func (f *stackFixture) resolvePath(t *testing.T) string {
 	t.Helper()
-	return "/api/repos" + f.path + "/pulls/2/restack/resolve"
+	return "/api/v1/repos" + f.path + "/pulls/2/restack/resolve"
 }
 
 // flagged marks pull request 2 Needs restack and pins its branches.
@@ -332,7 +332,7 @@ func TestResolveRestack_OutsideAStack(t *testing.T) {
 	}
 	for _, action := range []string{"update-branch", "resolve-conflicts"} {
 		body := `{"base_sha":"` + branchHash(t, f.git, "main").String() + `","head_sha":"` + branchHash(t, f.git, "b").String() + `"}`
-		if rr := requestAPIBody(f.api, http.MethodPost, "/api/repos"+f.path+"/pulls/2/"+action, f.owner.token, body); rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), "needs a restack") {
+		if rr := requestAPIBody(f.api, http.MethodPost, "/api/v1/repos"+f.path+"/pulls/2/"+action, f.owner.token, body); rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), "needs a restack") {
 			t.Errorf("%s: %d %s, want 422", action, rr.Code, rr.Body)
 		}
 	}

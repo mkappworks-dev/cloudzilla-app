@@ -67,8 +67,8 @@ func TestLineComment_MustBelongToURLPull(t *testing.T) {
 	onA1 := lineComment(attacker, repoAName, 1, attackerID, attacker, suggestion("applied from A"))
 	onA2 := lineComment(attacker, repoAName, 2, attackerID, attacker, suggestion("from A#2"))
 
-	pullA1 := fmt.Sprintf("/api/repos/%s/%s/pulls/1", attacker, repoAName)
-	pullB1 := fmt.Sprintf("/api/repos/%s/%s/pulls/1", victim, repoBName)
+	pullA1 := fmt.Sprintf("/api/v1/repos/%s/%s/pulls/1", attacker, repoAName)
+	pullB1 := fmt.Sprintf("/api/v1/repos/%s/%s/pulls/1", victim, repoBName)
 	token := makeJWT(t, attackerID, attacker)
 
 	tests := []struct {

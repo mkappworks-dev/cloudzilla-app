@@ -97,7 +97,7 @@ func TestCommitStatusRoutes_PrivateRepoStatusesAreHidden(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveRef: %v", err)
 	}
-	base := "/api/repos/" + e.owner.name + "/secret"
+	base := "/api/v1/repos/" + e.owner.name + "/secret"
 	sha := commit.Hash.String()
 
 	wantStatus(t, e.jsonBody(t, http.MethodPost, base+"/statuses/"+sha, e.owner.token, `{"state":"success"}`), http.StatusCreated)

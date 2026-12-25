@@ -75,7 +75,7 @@ templ GistDetail(data view.GistDetailData) {
 							}
 							<span class="mx-1 h-5 w-px bg-border max-sm:hidden" aria-hidden="true"></span>
 							@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
-								"hx-delete":            "/api/gists/" + data.Gist.ID,
+								"hx-delete":            "/api/v1/gists/" + data.Gist.ID,
 								"hx-confirm":           "The gist, its files and its comments are removed. Forks of it stay.",
 								"data-confirm-title":   "Delete this gist?",
 								"data-confirm-label":   "Delete gist",
@@ -138,7 +138,7 @@ templ gistForkControl(data view.GistDetailData) {
 			Fork
 		}
 	} else if !data.IsOwner {
-		@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "hx-post": "/api/gists/" + data.Gist.ID + "/fork", "hx-swap": "none"}) {
+		@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "hx-post": "/api/v1/gists/" + data.Gist.ID + "/fork", "hx-swap": "none"}) {
 			Fork
 		}
 	}
@@ -156,8 +156,8 @@ templ gistComments(data view.GistDetailData) {
 		if data.CurrentUser != nil {
 			@components.CommentEditor(templ.Attributes{
 				"method":               "post",
-				"action":               "/api/gists/" + data.Gist.ID + "/comments",
-				"hx-post":              "/api/gists/" + data.Gist.ID + "/comments",
+				"action":               "/api/v1/gists/" + data.Gist.ID + "/comments",
+				"hx-post":              "/api/v1/gists/" + data.Gist.ID + "/comments",
 				"hx-target":            "#gist-comments",
 				"hx-swap":              "beforeend",
 				"hx-on::after:request": templ.JSUnsafeFuncCall("if(event.target===this&&ctx.response.status<400){var pv=document.getElementById('gist-comment-preview');if(pv)pv.replaceChildren();this.reset();}"),

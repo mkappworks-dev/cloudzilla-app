@@ -48,7 +48,7 @@ func newR2Env(t *testing.T) r2Env {
 }
 
 func (e r2Env) api(suffix string) string {
-	return "/api/repos/" + e.owner.name + "/proj" + suffix
+	return "/api/v1/repos/" + e.owner.name + "/proj" + suffix
 }
 
 func (e r2Env) form(t *testing.T, method, target, token string, form url.Values, htmx bool) *httptest.ResponseRecorder {

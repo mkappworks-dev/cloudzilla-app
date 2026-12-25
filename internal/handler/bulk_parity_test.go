@@ -64,8 +64,8 @@ func newParityEnv(t *testing.T) *parityEnv {
 	e.svc = service.New(store.New(db), cfg)
 	h := handler.New(e.svc, cfg)
 	r := chi.NewRouter()
-	r.Patch("/api/repos/{owner}/{repo}/issues/{number}", h.UpdateIssue)
-	r.Patch("/api/repos/{owner}/{repo}/pulls/{number}", h.UpdatePull)
+	r.Patch("/api/v1/repos/{owner}/{repo}/issues/{number}", h.UpdateIssue)
+	r.Patch("/api/v1/repos/{owner}/{repo}/pulls/{number}", h.UpdatePull)
 	unauthorized := func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "unauthorized", http.StatusUnauthorized) }
 	e.srv = httptest.NewServer(middleware.Auth(testJWTSecret, testCookieName, nil, nil, unauthorized)(r))
 	t.Cleanup(e.srv.Close)
@@ -99,7 +99,7 @@ func (e *parityEnv) seedPull(t *testing.T) *model.PullRequest {
 
 func (e *parityEnv) single(t *testing.T, kind string, number int, state string) {
 	t.Helper()
-	sendAs(t, e.srv, e.token, http.MethodPatch, fmt.Sprintf("%s/api/repos/%s/%s/%s/%d", e.srv.URL, e.owner, e.repoName, kind, number), `{"state":"`+state+`"}`)
+	sendAs(t, e.srv, e.token, http.MethodPatch, fmt.Sprintf("%s/api/v1/repos/%s/%s/%s/%d", e.srv.URL, e.owner, e.repoName, kind, number), `{"state":"`+state+`"}`)
 }
 
 func (e *parityEnv) bulk(t *testing.T, kind service.BulkKind, action service.BulkAction, id int64) {
