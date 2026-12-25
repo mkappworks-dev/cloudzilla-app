@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -260,5 +261,45 @@ func TestImport_PrivateImagesOfADiscussionComeFromItsRenderedBody(t *testing.T) 
 	images := &imageCopier{r: r, in: importWords{nodeID: "D_1"}}
 	if got, err := images.privateAddress(ctx, "https://github.com/user-attachments/assets/"+id); err != nil || got != "https://private-user-images.githubusercontent.com/1/2-"+id+".png?jwt=a" {
 		t.Errorf("%q, %v", got, err)
+	}
+}
+
+func TestImport_ADiscussionStaysWithinTheLimits(t *testing.T) {
+	list := func(n int, item string) string {
+		return "[" + strings.TrimSuffix(strings.Repeat(item+",", n), ",") + "]"
+	}
+	comments := func(nodes string) string {
+		return `{"data":{"repository":{"discussion":{"comments":{"nodes":` + nodes + `}}}}}`
+	}
+	for name, tc := range map[string]struct{ comments, more string }{
+		"a page longer than asked for":        {comments: comments(list(githubPageSize+1, `{}`))},
+		"a nested page longer than asked for": {comments: comments(`[{"replies":{"nodes":` + list(githubPageSize+1, `{}`) + `}}]`)},
+		"endless replies across comments": {
+			comments: comments(list(50, `{"id":"c","replies":{"pageInfo":{"hasNextPage":true,"endCursor":"0"}}}`)),
+			more:     `{"data":{"node":{"replies":{"pageInfo":{"hasNextPage":%t,"endCursor":"x"},"nodes":` + list(githubPageSize, `{}`) + `}}}}`,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			src := testutil.NewFakeSource(t, "s3cret")
+			served := 0
+			src.Handle("/api/graphql", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				var in struct{ Query string }
+				_ = json.NewDecoder(r.Body).Decode(&in)
+				if !strings.Contains(in.Query, "node(") {
+					_, _ = w.Write([]byte(tc.comments))
+					return
+				}
+				served++
+				_, _ = fmt.Fprintf(w, tc.more, served%100 != 0)
+			}))
+			c, _, ctx := testSourceClient(t, src.URL, model.ImportProviderGitHub)
+			g := &githubSource{sourceClient: c, owner: "octo", repo: "rocket"}
+			if _, err := g.discussionReplies(ctx, 8); !errors.Is(err, errSourceTooLarge) {
+				t.Errorf("got %v", err)
+			}
+			if most := sourceMaxPerThing/githubPageSize + 100; served > most {
+				t.Errorf("%d pages of replies were read, want at most %d", served, most)
+			}
+		})
 	}
 }

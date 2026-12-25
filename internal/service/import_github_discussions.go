@@ -18,6 +18,15 @@ func (p githubPageInfo) next() string {
 	return p.EndCursor
 }
 
+const githubPageSize = 100
+
+// The item cap of decodeAnswer sees only a top-level array, and GraphQL nests its lists.
+type githubNodes[T any] []T
+
+func (n *githubNodes[T]) UnmarshalJSON(raw []byte) error {
+	return decodeList(raw, githubPageSize, (*[]T)(n))
+}
+
 type githubActor struct {
 	Type       string `json:"__typename"`
 	Login      string `json:"login"`
@@ -55,8 +64,8 @@ type githubReplyNode struct {
 }
 
 type githubReplies struct {
-	PageInfo githubPageInfo    `json:"pageInfo"`
-	Nodes    []githubReplyNode `json:"nodes"`
+	PageInfo githubPageInfo               `json:"pageInfo"`
+	Nodes    githubNodes[githubReplyNode] `json:"nodes"`
 }
 
 func (n githubReplyNode) reply(number int, parent string) sourceReply {
@@ -72,9 +81,9 @@ func (g *githubSource) newestDiscussion(ctx context.Context) (int, error) {
 	var data struct {
 		Repository struct {
 			Discussions struct {
-				Nodes []struct {
+				Nodes githubNodes[struct {
 					Number int `json:"number"`
-				} `json:"nodes"`
+				}] `json:"nodes"`
 			} `json:"discussions"`
 		} `json:"repository"`
 	}
@@ -92,7 +101,7 @@ func (g *githubSource) discussions(ctx context.Context, cursor string) ([]source
 		Repository struct {
 			Discussions struct {
 				PageInfo githubPageInfo `json:"pageInfo"`
-				Nodes    []struct {
+				Nodes    githubNodes[struct {
 					ID         string       `json:"id"`
 					Number     int          `json:"number"`
 					Title      string       `json:"title"`
@@ -109,12 +118,12 @@ func (g *githubSource) discussions(ctx context.Context, cursor string) ([]source
 						IsAnswerable bool   `json:"isAnswerable"`
 					} `json:"category"`
 					Labels struct {
-						Nodes []struct {
+						Nodes githubNodes[struct {
 							Name string `json:"name"`
-						} `json:"nodes"`
+						}] `json:"nodes"`
 					} `json:"labels"`
 					Poll *struct{} `json:"poll"`
-				} `json:"nodes"`
+				}] `json:"nodes"`
 			} `json:"discussions"`
 		} `json:"repository"`
 	}
@@ -144,16 +153,17 @@ func afterCursor(cursor string) map[string]any {
 
 func (g *githubSource) discussionReplies(ctx context.Context, number int) ([]sourceReply, error) {
 	const query = `query($owner:String!,$repo:String!,$number:Int!,$after:String){repository(owner:$owner,name:$repo){discussion(number:$number){comments(first:50,after:$after){pageInfo{hasNextPage endCursor}nodes{` + githubReplyFields + ` replies(first:100){` + githubReplyPage + `}}}}}}`
+	start, total := g.received, 0
 	return allPages(g.sourceClient, func(cursor string) ([]sourceReply, string, error) {
 		var data struct {
 			Repository struct {
 				Discussion struct {
 					Comments struct {
 						PageInfo githubPageInfo `json:"pageInfo"`
-						Nodes    []struct {
+						Nodes    githubNodes[struct {
 							githubReplyNode
 							Replies githubReplies `json:"replies"`
-						} `json:"nodes"`
+						}] `json:"nodes"`
 					} `json:"comments"`
 				} `json:"discussion"`
 			} `json:"repository"`
@@ -173,6 +183,9 @@ func (g *githubSource) discussionReplies(ctx context.Context, number int) ([]sou
 					return nil, "", err
 				}
 				under = append(under, more...)
+			}
+			if total += 1 + len(under); total > sourceMaxPerThing || g.received-start > sourceMaxListBytes {
+				return nil, "", errSourceTooLarge
 			}
 			top := c.reply(number, "")
 			top.replies = len(under)

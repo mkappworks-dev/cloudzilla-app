@@ -192,12 +192,14 @@ func (c *sourceClient) request(ctx context.Context, method, address, accept stri
 
 const importMaxPageItems = 5000
 
-func decodeAnswer(raw []byte, out any) error {
+func decodeAnswer(raw []byte, out any) error { return decodeList(raw, importMaxPageItems, out) }
+
+func decodeList(raw []byte, most int, out any) error {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	if first, err := dec.Token(); err == nil && first == json.Delim('[') {
 		var item json.RawMessage
 		for n := 0; dec.More(); n++ {
-			if n == importMaxPageItems {
+			if n == most {
 				return errSourceTooLarge
 			}
 			if err := dec.Decode(&item); err != nil {
