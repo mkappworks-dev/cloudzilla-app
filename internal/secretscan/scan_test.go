@@ -41,6 +41,9 @@ func TestScan_Patterns(t *testing.T) {
 		{"concatenated key hit", `k := "-----BEGIN PRIVATE KEY-----\n" +` + "\n\t\"" + keyLine, "private_key", 1, High},
 		{"encrypted key hit", "-----BEGIN RSA PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,0A1B\n\n" + keyLine, "private_key", 1, High},
 		{"escaped encrypted key hit", `-----BEGIN RSA PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,0A1B\n\n` + keyLine, "private_key", 1, High},
+		{"commented key hit", "// -----BEGIN PRIVATE KEY-----\n// " + keyLine, "private_key", 1, High},
+		{"short-wrapped key hit", "-----BEGIN PRIVATE KEY-----\n" + strings.Repeat("Ab3dEf6hIj9lMn2pQr5t\n", 4), "private_key", 1, High},
+		{"key header before prose", "-----BEGIN PRIVATE KEY-----\nand then the rest of your key goes here", "", 0, 0},
 		{"key header alone", "-----BEGIN PRIVATE KEY-----", "", 0, 0},
 		{"key header in code", "return \"-----BEGIN PRIVATE KEY-----\"\n}\n// " + keyLine, "", 0, 0},
 		{"key with a dummy body", "-----BEGIN PRIVATE KEY-----\nsecret\n-----END PRIVATE KEY-----\n", "", 0, 0},
@@ -56,6 +59,9 @@ func TestScan_Patterns(t *testing.T) {
 		{"jwt near miss, short", `JWT_SECRET="short"`, "", 0, 0},
 		{"jwt false positive, env reference", `JWT_SECRET=${JWT_SECRET_FROM_VAULT_LONG}`, "", 0, 0},
 		{"jwt unquoted hit", "JWT_SECRET=9f3kq8zlm2xvb7nrw4yp", "jwt_secret", 1, High},
+		{"jwt angle placeholder", "JWT_SECRET=<generate-a-32-byte-secret>", "", 0, 0},
+		{"jwt random value holding a placeholder word", "JWT_SECRET=9XkQ2-your-7pLm4Zt8", "jwt_secret", 1, High},
+		{"jwt base64 holding a placeholder word", "JWT_SECRET=aB3xTodoK9mQ2vYourL7", "jwt_secret", 1, High},
 		{"jwt placeholder", `JWT_SECRET="your-256-bit-secret"`, "", 0, 0},
 
 		{"generic hit", `api_key = "9fT3kQ8zLm2XvB7nRw4YpC1dHs6J"`, "generic_api_key", 1, Low},
@@ -97,6 +103,8 @@ func TestScan_JWTSecretInCode(t *testing.T) {
 		{"deploy.sh", "JWT_SECRET=9f3kq8zlm2xvb7nrw4yp", true},
 		{"config/.env.production", "JWT_SECRET=correct.horse.battery", true},
 		{"config.yaml", "jwt_secret: correct.horse.battery", true},
+		{"deploy.sh", "export JWT_SECRET=correct.horse.battery", true},
+		{"Dockerfile.prod", "ENV JWT_SECRET=correct.horse.battery", true},
 		{"Dockerfile", "ENV JWT_SECRET=correct.horse.battery", true},
 	}
 	for _, tt := range tests {

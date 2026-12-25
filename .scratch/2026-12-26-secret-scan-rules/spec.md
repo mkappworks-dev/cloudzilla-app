@@ -18,7 +18,7 @@ rule set, no per-repo switch) this spec replaces. Docs to read first: [secret-sc
 - **Nobody can tune the scanner.** Five rules are compiled in. The only switch, `secret_scanning.push_protection`, stops
   blocking for the whole instance. A repository with a noisy rule can only close its alerts one at a time.
 - **Test files are treated as production code.** A scan of this repository at f8205138 found 42 distinct values, none a
-  production secret. `fix/secret-scan-false-positives` tightened the rules and left 17, most of them test fixtures.
+  production secret. `fix/secret-scan-false-positives` tightened the rules and left 19, most of them test fixtures.
 - **Nobody can add a rule.** A company whose keys start with `acme_live_` needs a new Cloudzilla release to catch them.
 - **Alerts outlive the rule that filed them.** Tightening a rule leaves its old false alerts open.
 

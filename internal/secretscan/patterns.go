@@ -83,33 +83,41 @@ var Patterns = []Pattern{
 // The other placeholder words are left out: in a random 16-character ID they would be chance, not a placeholder.
 func notAWSDocsKey(m match) bool { return !strings.HasSuffix(m.value, "EXAMPLE") }
 
-// The separators cover a key held in a string literal, a YAML block or an env value with escaped newlines, and the
-// headers of an encrypted or PGP key. The shortest real key (Ed25519, PKCS#8) has a 64-character first line.
+// The separators cover a key held in a string literal, a comment, a YAML block or an env value with escaped newlines, and
+// the headers of an encrypted or PGP key. Three runs of 14 also match a key re-wrapped to short lines.
 var keyMaterial = regexp.MustCompile("^-----BEGIN [A-Z ]+-----" +
-	"(?:[\\s\"'`+,|>*#\\\\-]|\\\\[nr]|(?:Proc-Type|DEK-Info|Version|Comment|Hash|Charset|MessageID):[^\\n\\\\]*)*" +
-	"[A-Za-z0-9+/]{40}")
+	"(?:(?:[\\s\"'`+,|>*#/\\\\-]|\\\\[nr]|(?:Proc-Type|DEK-Info|Version|Comment|Hash|Charset|MessageID):[^\\n\\\\]*)*" +
+	"[A-Za-z0-9+/]{14,}){3}")
 
 func hasKeyMaterial(m match) bool { return keyMaterial.MatchString(m.value) }
 
 // `cfg.Auth.JWTSecret,`, `secretKey,` or `loadSecret(ctx)`.
 var codeReference = regexp.MustCompile(`^[A-Za-z_]\w*(?:(?:\??\.[A-Za-z_]\w*)+[,;)}]*$|[,;)}]+$|(?:\.[A-Za-z_]\w*)*\()`)
 
-// In these an unquoted value is always a literal, so a dotted passphrase is a secret and not a field.
-var literalFileExts = map[string]bool{
-	".env": true, ".yml": true, ".yaml": true, ".toml": true, ".ini": true, ".cfg": true, ".conf": true,
-	".properties": true, ".json": true, ".txt": true, "": true,
+// Only here can an unquoted value be code. Anywhere else (.env, YAML, shell, Dockerfile.prod) it is a literal, so a dotted
+// passphrase is a secret.
+var sourceFileExts = map[string]bool{
+	".go": true, ".js": true, ".jsx": true, ".mjs": true, ".cjs": true, ".ts": true, ".tsx": true, ".vue": true,
+	".svelte": true, ".py": true, ".rb": true, ".php": true, ".java": true, ".kt": true, ".scala": true, ".groovy": true,
+	".cs": true, ".rs": true, ".swift": true, ".dart": true, ".ex": true, ".exs": true, ".c": true, ".cc": true,
+	".cpp": true, ".h": true, ".templ": true,
 }
 
 func isSecretLiteral(m match) bool {
-	if isPlaceholder(m.value) {
+	if isPlaceholderPhrase(m.value) {
 		return false
 	}
-	return m.quoted || isLiteralFile(m.path) || !codeReference.MatchString(m.value)
+	return m.quoted || !sourceFileExts[strings.ToLower(path.Ext(m.path))] || !codeReference.MatchString(m.value)
 }
 
-func isLiteralFile(p string) bool {
-	base := strings.ToLower(path.Base(p))
-	return strings.HasPrefix(base, ".env") || literalFileExts[path.Ext(base)]
+var placeholderPhrase = regexp.MustCompile(`(?i)^(?:<.*>|(?:[a-z]+|[0-9]+)(?:[^a-z0-9]+(?:[a-z]+|[0-9]+))*[^a-z0-9]*)$`)
+
+var placeholderWord = regexp.MustCompile(`(?i)(?:^|[^a-z0-9])(?:your|example|placeholder|changeme|todo|x{4,})(?:[^a-z0-9]|$)|^<`)
+
+// Stricter than isPlaceholder because it lifts a block: every part must be a plain word or number, so a placeholder word
+// inside a random value does not hide it.
+func isPlaceholderPhrase(v string) bool {
+	return placeholderPhrase.MatchString(v) && placeholderWord.MatchString(v)
 }
 
 func looksRandom(m match) bool {
