@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md) (The `environment` input type)
@@ -20,7 +20,7 @@ Spec: [../spec.md](../spec.md) (The `environment` input type)
 
 ## Acceptance criteria
 
-- [ ] An unknown environment is refused under its field, in the page and the API
-- [ ] The stored value has the environment's own spelling
-- [ ] A repository without environments gets a message in place of an empty dropdown
-- [ ] Mocks and pages checked in light and dark at 1440, 820 and 390
+- [x] An unknown environment is refused under its field, in the page and the API
+- [x] The stored value has the environment's own spelling
+- [x] A repository without environments gets a message in place of an empty dropdown
+- [x] Mocks and pages checked in light and dark at 1440, 820 and 390

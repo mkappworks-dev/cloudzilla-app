@@ -110,3 +110,22 @@ func TestDeployments_AnAdministratorBypasses(t *testing.T) {
 	mustContain(t, e.get(t, run, e.writer.token, http.StatusOK), "Deployed without review by "+e.r.owner.name)
 	mustContain(t, e.get(t, e.r.path+"/settings", e.r.owner.token, http.StatusOK), "production")
 }
+
+func TestDispatchForm_AnEnvironmentInput(t *testing.T) {
+	e := newActionsEnv(t)
+	const wf = "on:\n  workflow_dispatch:\n    inputs:\n      to: {type: environment, required: true}\njobs:\n  ship:\n    runs-on: linux\n    steps:\n      - run: x\n"
+	if _, err := e.svcs.Code.CommitFile(context.Background(), e.r.owner.name, e.r.name, "main", service.WorkflowDir+"/to.yml", []byte(wf), raceAuthor, "Add to"); err != nil {
+		t.Fatal(err)
+	}
+	mustContain(t, e.get(t, e.base(), e.writer.token, http.StatusOK), "This repository has no environments yet")
+	e.createEnvironment(t, "production")
+	mustContain(t, e.get(t, e.base(), e.writer.token, http.StatusOK), `<option value="production"`)
+
+	form := url.Values{"workflow": {"to.yml"}, "ref": {"main"}, "inputs_for": {"to.yml@main"}, "inputs.to": {"moon"}}
+	rr := e.req(http.MethodPost, e.base()+"/dispatch", e.writer.token, form)
+	mustContain(t, rr.Body.String(), "to must be one of the environments: production")
+	api := e.call(t, http.MethodPost, "/api/repos/"+e.r.owner.name+"/"+e.r.name+"/actions/dispatch", e.writer.token,
+		map[string]any{"workflow": "to.yml", "ref": "main", "inputs": map[string]any{"to": "moon"}})
+	wantCode(t, api, http.StatusUnprocessableEntity)
+	mustContain(t, api.Body.String(), "to must be one of the environments: production")
+}

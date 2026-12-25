@@ -307,8 +307,12 @@ func (s *WorkflowRunService) createRun(ctx context.Context, repo *model.Reposito
 	default:
 		run.WorkflowName = wf.Name
 		if t.event == model.RunEventDispatch {
+			declared, err := s.withEnvironmentOptions(ctx, repo.ID, wf.On.DispatchInputs)
+			if err != nil {
+				return nil, err
+			}
 			var errs []workflow.InputError
-			if run.Inputs, errs = workflow.ResolveInputs(wf.On.DispatchInputs, t.inputs); len(errs) > 0 {
+			if run.Inputs, errs = workflow.ResolveInputs(declared, t.inputs); len(errs) > 0 {
 				return nil, &DispatchInputsError{errs}
 			}
 		}
