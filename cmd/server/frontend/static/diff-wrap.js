@@ -61,7 +61,6 @@
 
   var WIDE = /[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}\p{Extended_Pictographic}]/gu;
 
-  // In character cells, with the browser's 8-column tab stops.
   function columns(text) {
     var parts = text.split('\t');
     var n = 0;
@@ -72,7 +71,6 @@
     return n;
   }
 
-  // Counted from text rather than measured, so a collapsed or hidden file is right when it opens.
   function measure(cell) {
     cell.dataset.measured = '';
     var track = cell.closest('.split-track');
@@ -87,7 +85,6 @@
     document.querySelectorAll(cells).forEach(prepare);
   }
   window.czDiffWrap = run;
-  // Captured, because scroll events don't bubble.
   document.addEventListener('scroll', function (e) {
     var el = e.target;
     if (el.classList && el.classList.contains('split-scroll')) el.style.setProperty('--split-x', el.scrollLeft + 'px');
