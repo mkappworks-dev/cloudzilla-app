@@ -117,13 +117,20 @@ type sourceThread struct {
 	key             string
 	path, side      string
 	startLine, line int
-	commit          string
-	outdated        bool
-	resolved        bool
-	resolvedBy      sourcePerson
-	resolvedAt      time.Time
-	comments        []sourceLineComment
+	// The line is in this commit's file or, with beforeCommit, in the file as the pull request found it.
+	commit       string
+	beforeCommit bool
+	// Empty unless the file was renamed.
+	oldPath    string
+	outdated   bool
+	resolved   bool
+	resolvedBy sourcePerson
+	resolvedAt time.Time
+	comments   []sourceLineComment
 }
+
+// Here every thread is on a line, so one about a whole file goes to its first.
+const importFileLine = 1
 
 type sourceLineComment struct {
 	sourceComment

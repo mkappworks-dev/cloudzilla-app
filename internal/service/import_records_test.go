@@ -242,17 +242,29 @@ func TestImport_WhatTheTokenMayNotReadIsAProblem(t *testing.T) {
 func importedState(t *testing.T, f *importFixture, repo int64) []string {
 	t.Helper()
 	var out []string
-	for _, q := range []string{issueRows, pullRows, commentRows, eventRows, milestoneRows, itemRows} {
+	for _, q := range []string{issueRows, pullRows, commentRows, summaryRows, reviewRows, threadRows, eventRows, milestoneRows, itemRows} {
 		out = append(out, rows(t, f.db, q, repo)...)
 	}
 	return out
 }
 
 func TestImport_AStopAnywhereLeavesNoGapAndNoDuplicate(t *testing.T) {
-	for provider, things := range map[string]func(*testing.T) *testutil.FakeSource{
-		model.ImportProviderGitHub: githubThings, model.ImportProviderGitLab: gitlabThings,
+	pulls := func(provider string) func(*testing.T) *testutil.FakeSource {
+		return func(t *testing.T) *testutil.FakeSource {
+			src := newPullProject(t, provider)
+			src.addTalk(t, provider)
+			return src.FakeSource
+		}
+	}
+	for name, things := range map[string]func(*testing.T) *testutil.FakeSource{
+		"github": githubThings, "gitlab": gitlabThings, "github pulls": pulls("github"), "gitlab pulls": pulls("gitlab"),
 	} {
-		t.Run(provider, func(t *testing.T) {
+		t.Run(name, func(t *testing.T) {
+			provider, _, long := strings.Cut(name, " ")
+			every := int64(3)
+			if long {
+				every = 11
+			}
 			// Taking over jobs reads the whole table.
 			f := newImportFixtureOn(t, testutil.OpenFreshTestDB(t), localImports)
 			src := things(t)
@@ -262,8 +274,8 @@ func TestImport_AStopAnywhereLeavesNoGapAndNoDuplicate(t *testing.T) {
 			var requests atomic.Int64
 			var current atomic.Pointer[ImportService]
 			src.Before(func(_ http.ResponseWriter, r *http.Request) bool {
-				// Every third request of the records' part meets a server that is shutting down.
-				if strings.HasPrefix(r.URL.Path, "/api/") && requests.Add(1) > 6 && requests.Load()%3 == 0 {
+				// Every few requests of the records' part meet a server that is shutting down. One discussion takes 8.
+				if strings.HasPrefix(r.URL.Path, "/api/") && requests.Add(1) > 6 && requests.Load()%every == 0 {
 					current.Load().stop(errImportStopping)
 				}
 				return false
@@ -327,7 +339,7 @@ func (f *importFixture) stopWhenIdle(t *testing.T) {
 // Everything an import may write to. A row anywhere else is a side effect.
 var importTables = []string{
 	"imports", "import_items", "imported_authors", "repositories", "repo_secret_scans", "labels", "milestones", "issues", "issue_labels", "issue_events", "comments",
-	"pull_requests", "pull_labels", "pull_events",
+	"pull_requests", "pull_labels", "pull_events", "pull_reviews", "pull_review_threads", "pull_line_comments",
 }
 
 func TestImport_HasNoSideEffects(t *testing.T) {

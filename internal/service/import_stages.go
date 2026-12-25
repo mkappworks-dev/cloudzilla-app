@@ -76,6 +76,7 @@ var importStages = []importStage{
 	{model.ImportStageIssues, func(j model.Import) bool { return j.Issues }, (*recordImporter).issues},
 	{model.ImportStagePulls, func(j model.Import) bool { return j.Pulls }, (*recordImporter).pulls},
 	{model.ImportStageComments, wantsThings, (*recordImporter).comments},
+	{model.ImportStageReviews, func(j model.Import) bool { return j.Pulls }, (*recordImporter).reviews},
 }
 
 // runStages goes on at the stage and page the job stopped at.

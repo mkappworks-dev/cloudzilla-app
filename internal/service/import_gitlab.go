@@ -345,9 +345,13 @@ func gitlabThread(id string, n gitlabNote) sourceThread {
 	if n.ResolvedAt != nil {
 		t.resolvedAt = *n.ResolvedAt
 	}
+	if p.NewLine == 0 && p.OldLine == 0 {
+		t.line = importFileLine
+		return t
+	}
 	left := p.NewLine == 0
 	if left {
-		t.path, t.side, t.line, t.commit = p.OldPath, "left", p.OldLine, p.BaseSHA
+		t.oldPath, t.side, t.line, t.commit = p.OldPath, "left", p.OldLine, p.BaseSHA
 	}
 	if r := p.LineRange; r != nil {
 		start := r.Start.NewLine

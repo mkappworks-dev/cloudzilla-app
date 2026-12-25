@@ -132,6 +132,8 @@ func (r *recordImporter) comments(ctx context.Context) error {
 	return nil
 }
 
+const importInternalNote = "Internal notes have no place here."
+
 func commentItem(c sourceComment) model.ImportItem {
 	return model.ImportItem{Key: c.key, SourceURL: c.url}
 }
@@ -141,7 +143,7 @@ func (r *recordImporter) addComment(ctx context.Context, it model.ImportItem, c 
 		return nil
 	}
 	if c.internal {
-		it.State, it.Reason = model.ImportItemLeftOut, "Internal notes have no place here."
+		it.State, it.Reason = model.ImportItemLeftOut, importInternalNote
 		return r.s.items.Note(ctx, r.repo.ID, it)
 	}
 	_, body, err := r.words(ctx, importWords{kind: it.Kind, key: it.Key, body: c.body, url: c.url, apiURL: c.apiURL})

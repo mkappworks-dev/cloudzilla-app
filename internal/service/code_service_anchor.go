@@ -49,6 +49,29 @@ func (s *CodeService) PullAnchorBlob(ctx context.Context, owner, repoName string
 	return f.Hash.String(), nil
 }
 
+// CommitFileBlob returns the blob of path in a commit, "" when either is missing.
+func (s *CodeService) CommitFileBlob(ctx context.Context, owner, repoName, sha, path string) (string, error) {
+	repo, err := s.openRepo(ctx, owner, repoName)
+	if err != nil || !plumbing.IsHash(sha) {
+		return "", err
+	}
+	commit, err := repo.CommitObject(plumbing.NewHash(sha))
+	if errors.Is(err, plumbing.ErrObjectNotFound) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	f, err := commit.File(path)
+	if errors.Is(err, object.ErrFileNotFound) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return f.Hash.String(), nil
+}
+
 func (s *CodeService) BlobText(ctx context.Context, owner, repoName, sha string) (string, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {

@@ -142,7 +142,7 @@ func scanID(row *sql.Row) (int64, error) {
 
 type importedPerson struct {
 	rowID, userID int64
-	name          string
+	name, handle  string
 }
 
 // importPerson locks the row, so a claim or an undo running at the same time covers the record being written.
@@ -160,7 +160,8 @@ func importPerson(ctx context.Context, tx *sql.Tx, repoID int64, p model.SourceP
 	if err != nil {
 		return out, fmt.Errorf("outside author: %w", err)
 	}
-	if out.name = model.ImportedName(out.name, p.Host); claimer != "" {
+	out.handle = model.ImportedName(out.name, p.Host)
+	if out.name = out.handle; claimer != "" {
 		out.name = claimer
 	}
 	return out, nil
@@ -307,23 +308,12 @@ type ImportedComment struct {
 	Created, Updated time.Time
 }
 
-// AddComment skips a comment whose issue or pull request was not imported or has been deleted here.
 func (s *ImportItemStore) AddComment(ctx context.Context, repoID int64, it model.ImportItem, c ImportedComment) error {
 	kind, column := model.ImportIssue, "issue_id"
 	if c.OnPull {
 		kind, column = model.ImportPull, "pull_id"
 	}
-	err := s.add(ctx, repoID, it, func(tx *sql.Tx) (int64, error) {
-		var parent int64
-		err := tx.QueryRowContext(ctx,
-			`SELECT t.id FROM `+importTable(kind)+` t JOIN import_items i ON i.repo_id = t.repo_id AND i.kind = $2 AND i.local_id = t.id
-			 WHERE t.repo_id = $1 AND t.number = $3 AND i.state = 'done'`, repoID, kind, c.Number).Scan(&parent)
-		if errors.Is(err, sql.ErrNoRows) {
-			return 0, errImportNoParent
-		}
-		if err != nil {
-			return 0, err
-		}
+	return s.addTo(ctx, repoID, it, kind, c.Number, func(tx *sql.Tx, parent int64) (int64, error) {
 		author, err := importPerson(ctx, tx, repoID, c.Author)
 		if err != nil {
 			return 0, err
@@ -333,10 +323,171 @@ func (s *ImportItemStore) AddComment(ctx context.Context, repoID int64, it model
 			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id`,
 			repoID, parent, author.userID, author.name, author.rowID, c.Body, c.Created, c.Updated))
 	})
+}
+
+// addTo skips a record whose issue or pull request was not imported or has been deleted here.
+func (s *ImportItemStore) addTo(ctx context.Context, repoID int64, it model.ImportItem, kind model.ImportKind, number int,
+	write func(tx *sql.Tx, parent int64) (int64, error)) error {
+	err := s.add(ctx, repoID, it, func(tx *sql.Tx) (int64, error) {
+		var parent int64
+		err := tx.QueryRowContext(ctx,
+			`SELECT t.id FROM `+importTable(kind)+` t JOIN import_items i ON i.repo_id = t.repo_id AND i.kind = $2 AND i.local_id = t.id
+			 WHERE t.repo_id = $1 AND t.number = $3 AND i.state = 'done'`, repoID, kind, number).Scan(&parent)
+		if errors.Is(err, sql.ErrNoRows) {
+			return 0, errImportNoParent
+		}
+		if err != nil {
+			return 0, err
+		}
+		return write(tx, parent)
+	})
 	if errors.Is(err, errImportNoParent) {
 		return nil
 	}
 	return err
+}
+
+type ImportedReview struct {
+	Number int
+	Author model.SourcePerson
+	State  model.PRReviewState
+	Body   string
+	// Nil when the source doesn't say.
+	Submitted *time.Time
+	Commit    string
+}
+
+// AddReview keeps one pull_reviews row per outside reviewer, with their last verdict, and adds the summary as a comment.
+// A pull request's author gets no row, since answering a thread is a review at GitHub.
+func (s *ImportItemStore) AddReview(ctx context.Context, repoID int64, it model.ImportItem, r ImportedReview) error {
+	return s.addTo(ctx, repoID, it, model.ImportPull, r.Number, func(tx *sql.Tx, pull int64) (int64, error) {
+		author, err := importPerson(ctx, tx, repoID, r.Author)
+		if err != nil {
+			return 0, err
+		}
+		var own bool
+		var at time.Time
+		if err := tx.QueryRowContext(ctx, `SELECT COALESCE(imported_author_id = $2, FALSE), COALESCE($3, updated_at) FROM pull_requests WHERE id = $1`,
+			pull, author.rowID, r.Submitted).Scan(&own, &at); err != nil {
+			return 0, err
+		}
+		var review sql.NullInt64
+		if !own {
+			if review.Int64, err = upsertImportedReview(ctx, tx, repoID, pull, author, r, at); err != nil {
+				return 0, err
+			}
+			review.Valid = true
+		}
+		if strings.TrimSpace(r.Body) == "" {
+			return review.Int64, nil
+		}
+		_, err = tx.ExecContext(ctx,
+			`INSERT INTO comments (repo_id, pull_id, author_id, author_name, imported_author_id, body, review_id, review_state, created_at, updated_at)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
+			repoID, pull, author.userID, author.name, author.rowID, r.Body, review, string(r.State), at)
+		return review.Int64, err
+	})
+}
+
+func upsertImportedReview(ctx context.Context, tx *sql.Tx, repoID, pull int64, author importedPerson, r ImportedReview, at time.Time) (int64, error) {
+	id, err := scanID(tx.QueryRowContext(ctx, `SELECT id FROM pull_reviews WHERE pull_id = $1 AND imported_author_id = $2 ORDER BY id LIMIT 1 FOR UPDATE`,
+		pull, author.rowID))
+	if errors.Is(err, sql.ErrNoRows) {
+		// Whoever claimed the name may have reviewed the pull request here. That review stays theirs.
+		return scanID(tx.QueryRowContext(ctx,
+			`WITH mine AS (SELECT EXISTS (SELECT 1 FROM pull_reviews WHERE pull_id = $1 AND author_id = $3 AND author_id <> ghost_user_id()) AS taken)
+			 INSERT INTO pull_reviews (pull_id, repo_id, author_id, author_name, imported_author_id, state, body, submitted_at, commit_sha, created_at, updated_at)
+			 SELECT $1, $2, CASE WHEN taken THEN ghost_user_id() ELSE $3 END, CASE WHEN taken THEN $5 ELSE $4 END, $6, $7, $8, $9, $10, $9, $9 FROM mine
+			 RETURNING id`,
+			pull, repoID, author.userID, author.name, author.handle, author.rowID, string(r.State), r.Body, at, r.Commit))
+	}
+	if err != nil {
+		return 0, err
+	}
+	_, err = tx.ExecContext(ctx,
+		`UPDATE pull_reviews SET state = $2, body = $3, submitted_at = $4, commit_sha = $5, updated_at = $4
+		 WHERE id = $1 AND submitted_at <= $4 AND ($2 <> 'commented' OR state = 'commented')`,
+		id, string(r.State), r.Body, at, r.Commit)
+	return id, err
+}
+
+type ImportedThread struct {
+	Number          int
+	Path, Side      string
+	StartLine, Line int
+	AnchorBlob      string
+	Outdated        bool
+	ResolvedBy      string
+	ResolvedAt      *time.Time
+	Comments        []ImportedLineComment
+}
+
+type ImportedLineComment struct {
+	Item             model.ImportItem
+	Author           model.SourcePerson
+	Body             string
+	Created, Updated time.Time
+	// Whether it came with a review.
+	InReview bool
+}
+
+// AddThread writes a thread and its comments together. A suggestion stays text: its is_suggestion is never set.
+func (s *ImportItemStore) AddThread(ctx context.Context, repoID int64, it model.ImportItem, t ImportedThread) error {
+	return s.addTo(ctx, repoID, it, model.ImportPull, t.Number, func(tx *sql.Tx, pull int64) (int64, error) {
+		var thread int64
+		for i, c := range t.Comments {
+			author, err := importPerson(ctx, tx, repoID, c.Author)
+			if err != nil {
+				return 0, err
+			}
+			if i == 0 {
+				var outdated *time.Time
+				if t.Outdated {
+					outdated = &t.Comments[len(t.Comments)-1].Updated
+				}
+				if thread, err = scanID(tx.QueryRowContext(ctx,
+					`INSERT INTO pull_review_threads (pull_id, repo_id, path, diff_side, start_line, line, anchor_blob, started_by_id, started_by_name,
+					                                  imported_author_id, outdated_at, resolved_by_name, resolved_at, created_at)
+					 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id`,
+					pull, repoID, t.Path, t.Side, t.StartLine, t.Line, t.AnchorBlob, author.userID, author.name,
+					author.rowID, outdated, t.ResolvedBy, t.ResolvedAt, c.Created)); err != nil {
+					return 0, err
+				}
+			}
+			id, err := scanID(tx.QueryRowContext(ctx,
+				`INSERT INTO pull_line_comments (pull_id, repo_id, author_id, author_name, imported_author_id, body, thread_id, review_id, created_at, updated_at)
+				 VALUES ($1, $2, $3, $4, $5, $6, $7,
+				         CASE WHEN $8 THEN (SELECT id FROM pull_reviews WHERE pull_id = $1 AND imported_author_id = $5 ORDER BY id LIMIT 1) END, $9, $10)
+				 RETURNING id`,
+				pull, repoID, author.userID, author.name, author.rowID, c.Body, thread, c.InReview, c.Created, c.Updated))
+			if err != nil {
+				return 0, err
+			}
+			if _, err := tx.ExecContext(ctx,
+				`INSERT INTO import_items (repo_id, kind, source_key, local_id, state, source_url) VALUES ($1, $2, $3, $4, 'done', $5)
+				 ON CONFLICT (repo_id, kind, source_key) DO UPDATE SET state = 'done', reason = '', local_id = EXCLUDED.local_id`,
+				repoID, c.Item.Kind, c.Item.Key, id, c.Item.SourceURL); err != nil {
+				return 0, err
+			}
+		}
+		return thread, nil
+	})
+}
+
+// PullEnds names the two commits or refs an imported pull request's diff is between, "" when they aren't known.
+func (s *ImportItemStore) PullEnds(ctx context.Context, repoID int64, number int) (base, head string, err error) {
+	err = s.db.QueryRowContext(ctx,
+		`SELECT CASE WHEN state = 'merged' THEN COALESCE(merged_base_sha, '') ELSE base_branch END,
+		        CASE WHEN state = 'merged' THEN COALESCE(merged_head_sha, '')
+		             WHEN head_repo_id IS NULL THEN 'refs/pull/' || number || '/head' ELSE head_branch END
+		 FROM pull_requests WHERE repo_id = $1 AND number = $2`, repoID, number).Scan(&base, &head)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", "", nil
+	}
+	if err != nil {
+		return "", "", fmt.Errorf("import pull ends: %w", err)
+	}
+	return base, head, nil
 }
 
 // ImportRecordRefused reports whether the database refused the record itself, so that the next one may still work.

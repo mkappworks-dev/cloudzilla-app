@@ -399,9 +399,12 @@ func githubThreads(comments []githubComment, resolved map[int64]sourcePerson) []
 		}
 		t := sourceThread{key: line.key, path: c.Path, side: "right", startLine: c.StartLine, line: c.Line, commit: c.CommitID, comments: []sourceLineComment{line}}
 		if c.Side == "LEFT" {
-			t.side = "left"
+			t.side, t.beforeCommit = "left", true
 		}
-		if c.Line == 0 {
+		switch {
+		case c.SubjectType == "file":
+			t.line = importFileLine
+		case c.Line == 0:
 			t.outdated, t.startLine, t.line, t.commit = true, c.OriginalStartLine, c.OriginalLine, c.OriginalCommitID
 		}
 		if by, ok := resolved[c.ID]; ok {

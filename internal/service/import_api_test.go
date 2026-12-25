@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -391,7 +392,20 @@ func fakeProject(t *testing.T, provider string, private bool) *testutil.FakeSour
 		}})
 		src.Set("/api/v4/user", map[string]any{"id": 77, "username": "octo-alice"})
 	}
+	quiet(src, provider, 7, 8, 9, 10, 11, 41)
 	return src
+}
+
+// quiet gives the pull requests no reviews.
+func quiet(src *testutil.FakeSource, provider string, numbers ...int) {
+	for _, n := range numbers {
+		if provider == model.ImportProviderGitLab {
+			src.Set(fmt.Sprintf("%s/merge_requests/%d/discussions", glRepo, n), []obj{})
+			continue
+		}
+		src.Set(fmt.Sprintf("%s/pulls/%d/reviews", ghRepo, n), []obj{})
+		src.Set(fmt.Sprintf("%s/pulls/%d/comments", ghRepo, n), []obj{})
+	}
 }
 
 func TestImport_ChecksTheSourceFirst(t *testing.T) {
