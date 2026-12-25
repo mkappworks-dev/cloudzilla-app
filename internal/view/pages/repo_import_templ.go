@@ -148,7 +148,7 @@ func RepoImport(data view.RepoImportData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</span> <span x-show=\"mirror\" x-cloak>A repository that is kept in sync can't bring these.</span></p></fieldset><fieldset x-show=\"more && host && !known\" x-cloak><legend class=\"text-[12px] font-medium text-muted-foreground mb-2\">What does the source run on?</legend><div class=\"flex flex-wrap gap-x-5 gap-y-2 text-[13px]\"><label class=\"inline-flex items-center gap-2 cursor-pointer\"><input type=\"radio\" name=\"provider\" value=\"github\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 8, "</span> <span x-show=\"mirror\" x-cloak>Untick \"Keep this repository in sync\" below to bring these. A repository in sync is read-only.</span></p></fieldset><fieldset x-show=\"more && host && !known\" x-cloak><legend class=\"text-[12px] font-medium text-muted-foreground mb-2\">What does the source run on?</legend><div class=\"flex flex-wrap gap-x-5 gap-y-2 text-[13px]\"><label class=\"inline-flex items-center gap-2 cursor-pointer\"><input type=\"radio\" name=\"provider\" value=\"github\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -173,7 +173,7 @@ func RepoImport(data view.RepoImportData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			if len(data.MirrorIntervals) > 0 {
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<div class=\"rounded-md border p-3 bg-card flex flex-col gap-3\" :class=\"mirror ? 'border-ring/60 bg-ring/5' : 'border-border'\"><label class=\"flex items-start gap-3\" :class=\"more ? 'cursor-not-allowed' : 'cursor-pointer'\"><input id=\"import-mirror\" name=\"mirror\" type=\"checkbox\"")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "<div class=\"rounded-md border p-3 flex flex-col gap-3\" :class=\"more ? 'border-border bg-muted' : mirror ? 'border-ring/60 bg-ring/5' : 'border-border bg-card'\"><label class=\"flex items-start gap-3\" :class=\"more ? 'cursor-not-allowed' : 'cursor-pointer'\"><input id=\"import-mirror\" name=\"mirror\" type=\"checkbox\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -183,7 +183,7 @@ func RepoImport(data view.RepoImportData) templ.Component {
 						return templ_7745c5c3_Err
 					}
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, " x-model=\"mirror\" :disabled=\"more\" class=\"mt-0.5 h-4 w-4 accent-[hsl(var(--ring))]\"> <span><span class=\"text-[13.5px] font-medium inline-flex items-center gap-2\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" class=\"text-muted-foreground\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M21 12a9 9 0 0 1-15.5 6.2L3 16\"></path><path d=\"M3 21v-5h5\"></path><path d=\"M3 12a9 9 0 0 1 15.5-6.2L21 8\"></path><path d=\"M21 3v5h-5\"></path></svg> Keep this repository in sync</span> <span x-show=\"!more\" class=\"mt-0.5 block text-[12.5px] text-muted-foreground\">Creates a pull mirror: new commits, branches and tags are fetched from the source at the interval you pick below")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, " x-model=\"mirror\" :disabled=\"more\" class=\"mt-0.5 h-4 w-4 accent-[hsl(var(--ring))] disabled:opacity-50\"> <span><span class=\"text-[13.5px] font-medium inline-flex items-center gap-2\" :class=\"more && 'opacity-50'\"><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" class=\"text-muted-foreground\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M21 12a9 9 0 0 1-15.5 6.2L3 16\"></path><path d=\"M3 21v-5h5\"></path><path d=\"M3 12a9 9 0 0 1 15.5-6.2L21 8\"></path><path d=\"M21 3v5h-5\"></path></svg> Keep this repository in sync</span> <span x-show=\"!more\" class=\"mt-0.5 block text-[12.5px] text-muted-foreground\">Creates a pull mirror: new commits, branches and tags are fetched from the source at the interval you pick below")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -196,7 +196,7 @@ func RepoImport(data view.RepoImportData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, ". The copy is read-only here, so pushes, merges and web edits are refused.</span> <span x-show=\"more\" x-cloak class=\"mt-0.5 block text-[12.5px] text-muted-foreground\">Not together with the options above: a repository in sync is read-only and can't hold pull requests.</span></span></label><div x-show=\"mirror\" x-cloak class=\"flex items-center gap-2.5 pl-7\"><label for=\"import-mirror-interval\" class=\"text-[12px] font-medium text-muted-foreground\">Sync every</label>")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, ". The copy is read-only here, so pushes, merges and web edits are refused.</span> <span x-show=\"more\" x-cloak class=\"mt-0.5 block text-[12.5px] text-muted-foreground\">Untick the options above to use this. A repository in sync is read-only, so it can't hold what they bring.</span></span></label><div x-show=\"mirror\" x-cloak class=\"flex items-center gap-2.5 pl-7\"><label for=\"import-mirror-interval\" class=\"text-[12px] font-medium text-muted-foreground\">Sync every</label>")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -777,7 +777,7 @@ func importOption(name, label, note string, on bool) templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 63, "<label class=\"border border-border rounded-md p-3 flex items-start gap-3\" :class=\"mirror ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-accent'\"><input type=\"checkbox\" name=\"")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 63, "<label class=\"border border-border rounded-md p-3 flex items-start gap-3\" :class=\"mirror ? 'cursor-not-allowed bg-muted' : 'cursor-pointer hover:bg-accent'\"><input type=\"checkbox\" name=\"")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -813,7 +813,7 @@ func importOption(name, label, note string, on bool) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 67, "\" :disabled=\"mirror\" class=\"mt-0.5 h-4 w-4 accent-[hsl(var(--ring))]\"> <span><span class=\"block text-[13.5px] font-medium\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 67, "\" :disabled=\"mirror\" class=\"mt-0.5 h-4 w-4 accent-[hsl(var(--ring))] disabled:opacity-50\"> <span :class=\"mirror && 'opacity-50'\"><span class=\"block text-[13.5px] font-medium\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

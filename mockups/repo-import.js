@@ -13,14 +13,21 @@
     var source = known || (form.provider.value || '');
     more.forEach(function (c) {
       c.disabled = mirror.checked;
+      c.parentNode.classList.toggle('bg-muted', mirror.checked);
+      c.nextElementSibling.classList.toggle('opacity-50', mirror.checked);
       c.parentNode.classList.toggle('cursor-pointer', !mirror.checked);
       c.parentNode.classList.toggle('hover:bg-accent', !mirror.checked);
       c.parentNode.classList.toggle('cursor-not-allowed', mirror.checked);
     });
     mirror.disabled = wants;
-    $('more-note').textContent = mirror.checked ? "A repository that is kept in sync can't bring these."
+    $('more-note').textContent = mirror.checked ? 'Untick "Keep this repository in sync" below to bring these. A repository in sync is read-only.'
       : "These need an access token. People keep their name from the source, marked as imported. They can't be combined with keeping the repository in sync.";
-    $('mirror-note').textContent = wants ? "Not together with the options above: a repository in sync is read-only and can't hold pull requests." : mirrorNote;
+    $('mirror-note').textContent = wants ? "Untick the options above to use this. A repository in sync is read-only, so it can't hold what they bring." : mirrorNote;
+    $('mirror-box').classList.toggle('bg-muted', wants);
+    $('mirror-box').classList.toggle('bg-card', !wants && !mirror.checked);
+    mirror.parentNode.classList.toggle('cursor-pointer', !wants);
+    mirror.parentNode.classList.toggle('cursor-not-allowed', wants);
+    $('mirror-title').classList.toggle('opacity-50', wants);
     $('mirror-box').classList.toggle('border-ring/60', mirror.checked);
     $('mirror-box').classList.toggle('bg-ring/5', mirror.checked);
     $('mirror-box').classList.toggle('border-border', !mirror.checked);
@@ -169,6 +176,7 @@
     more.forEach(function (c) { c.checked = true; });
     form.querySelector('[value=public]').checked = true;
   }
+  if (q.get('sync')) mirror.checked = true;
   sync();
   if (q.get('id')) { if (q.get('state')) show(q.get('state')); else play(); }
 })();

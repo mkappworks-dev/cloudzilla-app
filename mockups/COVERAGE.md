@@ -496,11 +496,11 @@ Some controls and forms have no behaviour. In particular:
   open publish panel, and no packages.
 - **Mock-only state:** `repo_import.html?id=1&state=` shows the status page as
   `queued|copying|running|waiting|paused|private|cancelled|done|report|failed|warning`; without `state` it plays an
-  import of the code alone. `repo_import.html?more=1` opens the form with every option ticked and a private host.
-  `repo.html?import=running|paused|reader` shows the "Still importing" banner, the last one without its link. The author
-  states of `issue_detail.html`, `pr.html`, `issues.html`, `pulls.html`, `releases.html` and `release_detail.html` show
-  an outside author, one offered to the viewer (`?author=offered`) and one the viewer has claimed. All of these are in
-  the page's Mock state button.
+  import of the code alone. `repo_import.html?more=1` opens the form with every option ticked and a private host,
+  `?sync=1` with the repository kept in sync. `repo.html?import=running|paused|reader` shows the "Still importing"
+  banner, the last one without its link. The author states of `issue_detail.html`, `pr.html`, `issues.html`,
+  `pulls.html`, `releases.html` and `release_detail.html` show an outside author, one offered to the viewer
+  (`?author=offered`) and one the viewer has claimed. All of these are in the page's Mock state button.
 - **Mock-only state:** `release_new.html` and `release_detail.html` switch their Assets card with `?state=`:
   `queued|uploading|partial` on the new release, `empty|uploading|error` on a saved one.
 - **Team grants:** the Repositories section of the opened team in `org_profile.html` changes and removes rows in the
