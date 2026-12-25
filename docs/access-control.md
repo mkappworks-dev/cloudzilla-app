@@ -620,7 +620,7 @@ viewer cannot read as the Workflow file does, without a link.
 **Deployments** ([environments](./ci.md#environments)): approving or rejecting one needs to be a reviewer of the
 environment with read access, whatever the role; an administrator who isn't one may deploy without review only where the
 environment allows it. `POST /{owner}/{repo}/actions/runs/{number}/review` takes a session only, so personal access
-tokens, OAuth tokens and the Workflow token get `403`.
+tokens, OAuth tokens and the Workflow token get `403`, and `cz run view` and `watch` link to the page instead.
 
 **Manage** includes: adding, changing and removing `reader` and `writer` collaborators, branch protection, deploy keys,
 topics, wiki deletion, webhook CRUD, repo settings page access, CI secrets, environments, repository runners and the

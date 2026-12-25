@@ -1103,7 +1103,8 @@ A `workflow_run` webhook fires once when a Run reaches a final status (success, 
 is committed, to hooks that list `workflow_run`. Existing hooks do not get it until someone adds it. The payload and
 signing are in [webhooks](./webhooks.md#workflow_run); the endpoints (list, get, logs, cancel, re-run, dispatch) are in
 the [API reference](./api-reference.md#workflow-runs), and the `repo` and `repo:write` scopes they need are in
-[access control](./access-control.md#token-scopes). The `cz` CLI has no CI commands in v1.
+[access control](./access-control.md#token-scopes). From a terminal, [`cz run`](./cli.md#runs) lists, watches, re-runs
+and cancels Runs, and [`cz workflow run`](./cli.md#starting-a-workflow) dispatches one.
 
 A Run that ends in `failure` also sends a `run_failed` [notification](./notifications.md) to whoever triggered it and to
 the repo's watchers who turned on "Failed runs in watched repositories". A cancelled Run sends none.

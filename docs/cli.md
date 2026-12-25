@@ -322,6 +322,8 @@ cz release download [v1.2.0] [--pattern '*.tar.gz'] [--dir out] [--clobber]
 - `download` without a tag takes the latest release, and without `--pattern` every file. It refuses to overwrite unless
   `--clobber` is given. Each file is written under a temporary name and gets its own only when its SHA-256 matches.
 - Files are streamed, without a time limit.
+- With a [Workflow token](./ci.md#the-workflow-token) as `CZ_TOKEN`, publish in one step: `create` with its files works,
+  but `upload` and `publish` can't find a draft, because the release list hides drafts from that token.
 
 ### How `cz` gives git the token
 
@@ -357,6 +359,7 @@ cz api POST /api/v1/repos/alice/site/issues --input issue.json
   gists and OAuth apps are closed to tokens whatever their scopes.
 - `repo:admin` tokens (collaborators, deploy keys, webhooks, transfer, delete) need every request signed with an SSH
   key. `cz` doesn't sign requests.
+- Approve a fork's Run or a deployment: that takes a signed-in session ([Runs](#runs)).
 - Repository imports aren't available over token auth.
 - Rename a repository. `PATCH /api/v1/repos/{owner}/{repo}` with `name` needs the account-password confirmation, which a
   token can't give, so only a `repo:admin` token (signed requests) can; `cz` has no rename command. An old `owner/repo`
