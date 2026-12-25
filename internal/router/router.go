@@ -70,10 +70,10 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.Use(middleware.ClientIP(trustedProxies))
 	r.Use(h.Recoverer)
 	r.Use(middleware.Logger)
-	// After the access log, which shows the path as sent and so who still calls the old ones.
-	r.Use(middleware.APIAlias)
 	// Ahead of rate limiting and the setup redirect, so a refused address spends no budget and learns nothing.
 	r.Use(middleware.IPAllowlist(services.IPGate))
+	// After the logs above, which show the path as sent and so who still calls the old ones.
+	r.Use(middleware.APIAlias)
 	r.Use(middleware.CORS(cfg.Server.BaseURL))
 	if rl := cfg.RateLimit; rl.Enabled {
 		r.Use(middleware.APIRateLimit(middleware.APIRateLimitConfig{

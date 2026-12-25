@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -129,6 +130,36 @@ func TestA404SaysWhenTheServerHasNoV1(t *testing.T) {
 				t.Errorf("err = %v, want %q", err, tc.want)
 			}
 		})
+	}
+}
+
+func TestPullStackTellsAnOlderServerFromNoStack(t *testing.T) {
+	c := newTestClient(t, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNotFound) })
+	_, err := c.PullStack(context.Background(), Repo{Owner: "ada", Name: "demo"}, 1)
+	var noV1 *NoV1Error
+	if !errors.As(err, &noV1) {
+		t.Errorf("err = %v, want NoV1Error", err)
+	}
+}
+
+func TestA404IsNotProbedOnceV1Answered(t *testing.T) {
+	probes := 0
+	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/v1/user":
+			probes++
+			w.WriteHeader(http.StatusUnauthorized)
+		case "/api/v1/repos/ada/demo":
+			_, _ = io.WriteString(w, `{"name":"demo"}`)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	})
+	if _, err := c.GetRepo(context.Background(), Repo{Owner: "ada", Name: "demo"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.PullStack(context.Background(), Repo{Owner: "ada", Name: "demo"}, 1); err != nil || probes != 0 {
+		t.Errorf("err = %v, probes = %d; want none of either", err, probes)
 	}
 }
 

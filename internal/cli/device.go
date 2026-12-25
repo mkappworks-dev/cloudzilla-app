@@ -97,7 +97,7 @@ func (c *Client) RequestDeviceCode(ctx context.Context, scopes []string, deviceN
 	}
 	// A server from before /api/v1 refuses this POST in its CSRF check, ahead of its 404.
 	if (res.StatusCode == http.StatusNotFound || res.StatusCode == http.StatusForbidden) && c.lacksV1(ctx) {
-		return nil, c.errNoV1()
+		return nil, &NoV1Error{Host: NormalizeHost(c.Host)}
 	}
 	if res.StatusCode != http.StatusOK {
 		return nil, mapStatus(res, body)

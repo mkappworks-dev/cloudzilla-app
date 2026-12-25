@@ -100,8 +100,10 @@ func TestAPIVersion_OldPathsAnswerAsV1Does(t *testing.T) {
 			}
 			v1, old := send(rt.method, "/api/v1"+rest, c.token), send(rt.method, "/api"+rest, c.token)
 			statuses[v1.Code]++
-			// Two pull requests opened on a public repository differ in their number.
-			if v1.Code != old.Code || v1.Code != http.StatusCreated && v1.Body.String() != old.Body.String() {
+			// Two pull requests opened on a public repository differ in their number, and other packages' tests add
+			// repositories to the instance-wide list between two sends.
+			sameBody := v1.Body.String() == old.Body.String() || v1.Code == http.StatusCreated || rest == "/repos/"
+			if v1.Code != old.Code || !sameBody {
 				t.Errorf("%s %s as %s: /api/v1 answered %d %.120s, /api answered %d %.120s",
 					rt.method, rest, c.name, v1.Code, v1.Body, old.Code, old.Body)
 			}

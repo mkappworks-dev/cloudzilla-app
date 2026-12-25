@@ -22,6 +22,9 @@ type Client struct {
 	Host  string
 	Token string
 	HTTP  *http.Client
+
+	// seenV1 spares the lacksV1 probe once the server has answered on /api/v1.
+	seenV1 bool
 }
 
 type Response struct {
@@ -41,6 +44,13 @@ type Error struct {
 }
 
 func (e *Error) Error() string { return e.Msg }
+
+// NoV1Error is not an *Error with status 404: callers read that one as "no such object".
+type NoV1Error struct{ Host string }
+
+func (e *NoV1Error) Error() string {
+	return e.Host + " has no /api/v1: it is older than Cloudzilla v0.12.0, or not a Cloudzilla server; upgrade the server or use an older cz"
+}
 
 func NormalizeHost(h string) string {
 	h = strings.TrimRight(strings.TrimSpace(h), "/")
@@ -79,10 +89,11 @@ func (c *Client) Do(ctx context.Context, method, path string, body io.Reader, he
 	resp := &Response{Status: res.StatusCode, Header: res.Header, Body: data}
 	if res.StatusCode >= 300 {
 		if res.StatusCode == http.StatusNotFound && strings.HasPrefix(path, apiPrefix) && c.lacksV1(ctx) {
-			return resp, c.errNoV1()
+			return resp, &NoV1Error{Host: NormalizeHost(c.Host)}
 		}
 		return resp, mapStatus(res, data)
 	}
+	c.seenV1 = c.seenV1 || strings.HasPrefix(path, apiPrefix)
 	return resp, nil
 }
 
@@ -98,6 +109,9 @@ func (c *Client) httpClient() *http.Client {
 // lacksV1 tells a server from before /api/v1 apart from one that answered 404 for a missing repository. Signed out,
 // /api/v1/user is a 401 on any server that has it. Anything but a 404 is inconclusive and leaves the first error alone.
 func (c *Client) lacksV1(ctx context.Context) bool {
+	if c.seenV1 {
+		return false
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, NormalizeHost(c.Host)+apiPrefix+"user", nil)
 	if err != nil {
 		return false
@@ -109,11 +123,8 @@ func (c *Client) lacksV1(ctx context.Context) bool {
 		return false
 	}
 	_ = res.Body.Close()
+	c.seenV1 = res.StatusCode == http.StatusOK || res.StatusCode == http.StatusUnauthorized
 	return res.StatusCode == http.StatusNotFound
-}
-
-func (c *Client) errNoV1() error {
-	return &Error{http.StatusNotFound, NormalizeHost(c.Host) + " has no /api/v1: it is older than Cloudzilla v0.12.0, or not a Cloudzilla server; upgrade the server or use an older cz"}
 }
 
 func (c *Client) CurrentUser(ctx context.Context) (User, error) {
