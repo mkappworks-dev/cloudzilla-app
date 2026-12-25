@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -13,7 +14,7 @@ import (
 type watchScript struct {
 	*repoHarness
 	clock *testClock
-	polls int
+	polls atomic.Int32
 }
 
 func newWatchScript(t *testing.T, steps ...func(http.ResponseWriter, *http.Request)) *watchScript {
@@ -21,8 +22,7 @@ func newWatchScript(t *testing.T, steps ...func(http.ResponseWriter, *http.Reque
 	s := &watchScript{clock: &testClock{now: time.Date(2026, 12, 25, 10, 2, 0, 0, time.UTC)}}
 	s.repoHarness = newRepoHarness(t, map[string]func(http.ResponseWriter, *http.Request){
 		"GET " + runsURL + "/128": func(w http.ResponseWriter, r *http.Request) {
-			step := steps[min(s.polls, len(steps)-1)]
-			s.polls++
+			step := steps[min(int(s.polls.Add(1)), len(steps))-1]
 			step(w, r)
 		},
 	})
@@ -97,8 +97,8 @@ func TestRunWatch_ExitOnWait(t *testing.T) {
 	if exitCode(err) != 2 || !strings.Contains(err.Error(), "deploy: Waiting for review: production") {
 		t.Errorf("err = %v", err)
 	}
-	if s.polls != 2 {
-		t.Errorf("%d polls; a held job must not end the watch while another one runs", s.polls)
+	if s.polls.Load() != 2 {
+		t.Errorf("%d polls; a held job must not end the watch while another one runs", s.polls.Load())
 	}
 }
 
@@ -128,12 +128,12 @@ func TestRunWatch_SurvivesALimitAndDroppedConnections(t *testing.T) {
 	}
 
 	s = newWatchScript(t, hangUp)
-	if err := s.watch(); err == nil || !strings.Contains(err.Error(), "cannot reach") || s.polls != 1+watchRetries {
-		t.Errorf("after %d polls: %v", s.polls, err)
+	if err := s.watch(); err == nil || !strings.Contains(err.Error(), "cannot reach") || s.polls.Load() != 1+watchRetries {
+		t.Errorf("after %d polls: %v", s.polls.Load(), err)
 	}
 	s = newWatchScript(t, reply(404, `{"error":"not found"}`))
-	if err := s.watch(); err == nil || !strings.Contains(err.Error(), "not found") || s.polls != 1 {
-		t.Errorf("after %d polls: %v", s.polls, err)
+	if err := s.watch(); err == nil || !strings.Contains(err.Error(), "not found") || s.polls.Load() != 1 {
+		t.Errorf("after %d polls: %v", s.polls.Load(), err)
 	}
 }
 
@@ -160,7 +160,7 @@ func TestRunWatch_InterruptLeavesTheRunAlone(t *testing.T) {
 	if err == nil || err.Error() != "stopped watching; run #128 goes on" || exitCode(err) != exitInterrupted {
 		t.Errorf("err = %v", err)
 	}
-	if s.polls != 1 || len(s.reqs) != 1 {
+	if s.polls.Load() != 1 || len(s.reqs) != 1 {
 		t.Errorf("requests = %v", s.reqs)
 	}
 }
