@@ -144,7 +144,7 @@ func (s *ImportItemStore) Report(ctx context.Context, repoID int64, limit int) (
 	var out model.ImportReport
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT kind, COUNT(*) FILTER (WHERE state = 'done'), COUNT(*) FILTER (WHERE state = 'problem'), COUNT(*) FILTER (WHERE state = 'left_out')
-		 FROM import_items WHERE repo_id = $1 AND source_key <> '*' AND kind NOT IN ('image', 'lfs', 'limit', 'talk') GROUP BY kind`, repoID)
+		 FROM import_items WHERE repo_id = $1 AND source_key <> '*' AND kind NOT IN ('image', 'lfs', 'limit', 'talk', 'about') GROUP BY kind`, repoID)
 	if err != nil {
 		return out, fmt.Errorf("import report: %w", err)
 	}
@@ -192,6 +192,14 @@ func (s *ImportItemStore) Report(ctx context.Context, repoID int64, limit int) (
 		out.LeftOut = append(out.LeftOut, l)
 	}
 	return out, left.Err()
+}
+
+func (s *ImportItemStore) CountProblems(ctx context.Context, repoID int64) (int, error) {
+	var n int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM import_items WHERE repo_id = $1 AND state = 'problem'`, repoID).Scan(&n); err != nil {
+		return 0, fmt.Errorf("import count problems: %w", err)
+	}
+	return n, nil
 }
 
 func (s *ImportItemStore) Done(ctx context.Context, repoID int64, it model.ImportItem) error {
@@ -287,6 +295,25 @@ func importPerson(ctx context.Context, tx *sql.Tx, repoID int64, p model.SourceP
 		out.name = claimer
 	}
 	return out, nil
+}
+
+func (s *ImportItemStore) AddAbout(ctx context.Context, repoID int64, about model.SourceAbout) error {
+	it := model.ImportItem{Kind: model.ImportAbout, Key: "about"}
+	return s.add(ctx, repoID, it, func(tx *sql.Tx) (int64, error) {
+		if _, err := tx.ExecContext(ctx,
+			`UPDATE repositories SET description = COALESCE(NULLIF(description, ''), $2), website = COALESCE(NULLIF(website, ''), $3),
+			        license = COALESCE(NULLIF(license, ''), $4) WHERE id = $1`,
+			repoID, about.Description, about.Website, about.License); err != nil {
+			return 0, err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO topics (name) SELECT unnest($1::text[]) ON CONFLICT (name) DO NOTHING`, about.Topics); err != nil {
+			return 0, err
+		}
+		_, err := tx.ExecContext(ctx,
+			`INSERT INTO repo_topics (repo_id, topic_id) SELECT $1, id FROM topics
+			 WHERE name = ANY($2) AND NOT EXISTS (SELECT 1 FROM repo_topics WHERE repo_id = $1)`, repoID, about.Topics)
+		return 0, err
+	})
 }
 
 func (s *ImportItemStore) AddLabel(ctx context.Context, repoID int64, it model.ImportItem, l model.Label) error {

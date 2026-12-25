@@ -19,6 +19,7 @@ const (
 	ImportLFS       ImportKind = "lfs"
 	ImportLimit     ImportKind = "limit"
 	ImportTalk      ImportKind = "talk"
+	ImportAbout     ImportKind = "about"
 )
 
 type ImportItemState string
@@ -40,6 +41,11 @@ type ImportItem struct {
 }
 
 type SourcePerson struct{ Host, AccountID, Login string }
+
+type SourceAbout struct {
+	Description, Website, License string
+	Topics                        []string
+}
 
 type ImportCount struct {
 	Kind                    ImportKind

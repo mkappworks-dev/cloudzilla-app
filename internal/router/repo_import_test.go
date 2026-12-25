@@ -284,3 +284,18 @@ func TestImportPage_MirrorOption(t *testing.T) {
 		})
 	}
 }
+
+func TestImport_RepositoryPageShowsCommitsOfTheSource(t *testing.T) {
+	h, svc, db := newImportRouter(t, true)
+	uid, uname, jwt := importUser(t, db)
+	src := testutil.SeedSourceRepo(t)
+	job := postImport(t, h, jwt, fmt.Sprintf(`{"clone_url":%q,"name":"counted"}`, testutil.ServeGitHTTP(t, src.Dir, "", "")))
+	if done := waitRouterImport(t, svc, uid, job.ID); done.Status != service.ImportDone {
+		t.Fatalf("import %s: %s", done.Status, done.Error)
+	}
+	for path, want := range map[string]string{"": `aria-label="1 contributor"`, "/graphs/contributors": "Everyone with commits on"} {
+		if rr := serve(h, browserRequest(http.MethodGet, "/"+uname+"/counted"+path, jwt, nil)); rr.Code != http.StatusOK || !strings.Contains(rr.Body.String(), want) {
+			t.Errorf("%q = %d, lacks %s", path, rr.Code, want)
+		}
+	}
+}

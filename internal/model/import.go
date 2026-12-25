@@ -73,6 +73,7 @@ type Import struct {
 	Deadline        *time.Time
 	CreatedAt       time.Time
 	FinishedAt      *time.Time
+	Problems        int
 }
 
 func (j Import) Finished() bool {

@@ -88,19 +88,22 @@ func (g *gitlabSource) page(cursor, suffix string, query url.Values) string {
 
 func (g *gitlabSource) check(ctx context.Context, job model.Import) (sourceInfo, error) {
 	var project struct {
-		Visibility string `json:"visibility"`
-		Code       string `json:"repository_access_level"`
-		Issues     string `json:"issues_access_level"`
-		Pulls      string `json:"merge_requests_access_level"`
-		Wiki       string `json:"wiki_access_level"`
-		Releases   string `json:"releases_access_level"`
-		Packages   string `json:"package_registry_access_level"`
+		Visibility string   `json:"visibility"`
+		About      string   `json:"description"`
+		Topics     []string `json:"topics"`
+		Code       string   `json:"repository_access_level"`
+		Issues     string   `json:"issues_access_level"`
+		Pulls      string   `json:"merge_requests_access_level"`
+		Wiki       string   `json:"wiki_access_level"`
+		Releases   string   `json:"releases_access_level"`
+		Packages   string   `json:"package_registry_access_level"`
 	}
 	if _, err := g.get(ctx, g.endpoint(g.path(""), nil), &project); err != nil {
 		return sourceInfo{}, err
 	}
 	info := sourceInfo{private: project.Visibility != "public" || project.Code == "private" || job.Issues && project.Issues == "private" ||
 		job.Pulls && project.Pulls == "private" || job.Wiki && project.Wiki == "private" || job.Releases && (project.Releases == "private" || project.Packages == "private")}
+	info.about = sourceAbout(project.About, "", "", project.Topics)
 	for _, list := range []string{"/issues", "/merge_requests"} {
 		var newest []struct {
 			IID int `json:"iid"`

@@ -83,45 +83,75 @@
 
   var BTN = 'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors ';
   var OUTLINE = BTN + 'border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-xs';
+  var SOLID = BTN + 'bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-xs';
   var CARD = 'border border-border rounded-lg bg-card p-6';
-  var ALL = [['Labels', 12], ['Milestones', 4], ['Issues', 1284], ['Pull requests', 903], ['Comments', 8120], ['Reviews', 1410], ['Review conversations', 2208], ['Releases', 36], ['Release files', 140], ['Wiki pages', 58]];
-
-  function kinds(at, stopped, missing) {
-    return '<div class="mt-4 overflow-x-auto"><table class="w-full text-[13px]"><caption class="sr-only">What has arrived</caption><thead>' +
-      '<tr class="border-b border-border text-left text-[12px] text-muted-foreground"><th scope="col" class="py-2 pr-4 font-medium">Kind</th>' +
-      '<th scope="col" class="py-2 pr-4 text-right font-medium">Imported</th><th scope="col" class="py-2 pr-4 text-right font-medium">Missing</th>' +
-      '<th scope="col" class="hidden py-2 pr-4 text-right font-medium sm:table-cell">Left out</th><th scope="col" class="py-2 font-medium">State</th></tr></thead><tbody>' +
-      ALL.map(function (k, i) {
-        var done = at === null || i < at, now = i === at;
-        var n = done ? k[1] : now ? Math.round(k[1] / 3) : 0;
-        var miss = missing && missing[k[0]] || 0, left = done && k[0] === 'Comments' ? 17 : 0;
-        var state = done ? 'Done' : stopped ? 'Stopped' : now ? 'In progress' : 'Waiting';
-        return '<tr class="border-b border-border last:border-0"><th scope="row" class="py-2 pr-4 text-left font-normal">' + k[0] + '</th>' +
-          '<td class="py-2 pr-4 text-right tabular-nums">' + (n - (done ? miss : 0)).toLocaleString('en-US') + '</td>' +
-          '<td class="py-2 pr-4 text-right tabular-nums ' + (miss ? 'text-destructive font-medium' : 'text-muted-foreground') + '">' + miss + '</td>' +
-          '<td class="hidden py-2 pr-4 text-right tabular-nums text-muted-foreground sm:table-cell">' + left + '</td>' +
-          '<td class="py-2 whitespace-nowrap ' + (state === 'In progress' ? 'font-medium' : 'text-muted-foreground') + '">' + state + '</td></tr>';
-      }).join('') + '</tbody></table></div>';
-  }
-
-  function busy(text, note) {
-    var icon = note === undefined
-      ? '<svg class="animate-spin text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 11-6.219-8.56"></path></svg>'
-      : '<svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>';
-    return '<div><p class="text-[13.5px] font-medium inline-flex items-center gap-2">' + icon + '<span>' + text + '</span></p>' +
-      (note ? '<p class="mt-1 text-[12.5px] text-muted-foreground">' + note + '</p>' : '') + '</div>';
-  }
-  function says(title, note, warn) {
-    return '<p class="text-[13.5px] font-medium' + (warn ? ' text-warning' : '') + '">' + title + '</p>' + (note || '');
-  }
-  var progress = function (text) { return '<p class="mt-2 text-[12.5px] text-muted-foreground font-mono break-all">' + text + '</p>'; };
-  var link = '<a href="repo.html" class="mt-2 inline-block text-[13px] text-primary hover:underline">Open malith/cloudzilla →</a>';
-  var leave = function (all) {
-    return '<p class="mt-4 text-[12.5px] text-muted-foreground">You can leave this page: the import keeps running. ' +
-      (all ? 'Large projects can take hours, because the source limits how fast it can be read.' : 'Large repositories can take several minutes.') + '</p>';
+  var MUTED = 'text-muted-foreground';
+  var KINDS = [['Labels', 12], ['Milestones', 4], ['Issues', 1284], ['Pull requests', 903], ['Comments', 8120], ['Reviews', 1410], ['Review conversations', 2208], ['Releases', 36], ['Release files', 140], ['Wiki pages', 58]];
+  var STEP = {
+    done: '<svg class="shrink-0 text-success" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>',
+    active: '<svg class="shrink-0 motion-safe:animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 11-6.219-8.56"></path></svg>',
+    stopped: '<svg class="shrink-0 text-muted-foreground" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 12h10"></path></svg>',
+    waiting: '<svg class="shrink-0 text-muted-foreground/60" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"></circle></svg>'
   };
-  var ends = '<p class="mt-1 text-[12.5px] text-muted-foreground">It ends by itself after 7 days. What has arrived stays.</p>';
-  var why = function (text) { return '<p class="mt-1 text-[13px]">' + text + '</p>'; };
+  var SAID = { done: 'done', active: 'in progress', stopped: 'stopped', waiting: 'waiting' };
+
+  function line(text, cls) { return '<p class="mt-0.5 ' + (cls || 'text-[13px] ' + MUTED) + '">' + text + '</p>'; }
+
+  function steps(st) {
+    var rows = (st.codeOnly ? [] : KINDS).map(function (k) { return { label: k[0], total: k[1] }; });
+    rows.unshift({ label: 'Code', code: true });
+    rows.forEach(function (r, i) {
+      r.state = i < st.at ? 'done' : st.stopped ? 'stopped' : i === st.at && !st.queued ? 'active' : 'waiting';
+      r.missing = r.state === 'done' && st.missing && st.missing[r.label] || 0;
+      r.left = r.state === 'done' && r.label === 'Comments' ? 17 : 0;
+      r.done = r.code ? 0 : r.state === 'done' ? r.total - r.missing : i === st.at && !st.queued ? Math.round(r.total / 3) : 0;
+    });
+    return rows;
+  }
+
+  function bar(rows, stoppedAt) {
+    var color = function (r, i) {
+      return { done: 'bg-success', active: 'bg-foreground/60 motion-safe:animate-pulse', waiting: 'bg-muted', stopped: i === stoppedAt ? 'bg-warning' : 'bg-muted' }[r.state];
+    };
+    var done = rows.filter(function (r) { return r.state === 'done'; }).length;
+    var here = rows.reduce(function (n, r) { return n + r.done; }, 0);
+    return '<div><div class="flex gap-1" aria-hidden="true">' + rows.map(function (r, i) { return '<span class="h-1.5 flex-1 rounded-full ' + color(r, i) + '"></span>'; }).join('') + '</div>' +
+      '<p class="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-[12px] text-muted-foreground tabular-nums"><span>' + done + ' of ' + rows.length + (rows.length === 1 ? ' step' : ' steps') + ' done</span>' +
+      (here ? '<span>' + here.toLocaleString('en-US') + ' records here</span>' : '') + '</p></div>';
+  }
+
+  function step(r, progress) {
+    var quiet = r.state === 'waiting' || r.state === 'stopped';
+    return '<li class="flex min-w-0 items-center gap-3 bg-card px-5 py-3 text-[13px] sm:first:col-span-2 sm:last:even:col-span-2 sm:px-6">' + STEP[r.state] +
+      '<div class="min-w-0 flex-1"><span class="' + (r.state === 'active' ? 'font-medium' : quiet ? MUTED : '') + '">' + r.label + '</span><span class="sr-only">, ' + SAID[r.state] + '</span>' +
+      (r.code && r.state === 'active' && progress ? '<span class="block truncate font-mono text-[12px] text-muted-foreground">' + progress + '</span>' : '') +
+      (r.missing || r.left ? '<span class="block text-[12px] text-muted-foreground">' + (r.missing ? '<span class="font-medium text-destructive">' + r.missing + ' missing</span>' : '') +
+        (r.missing && r.left ? ' <span aria-hidden="true">·</span> ' : '') + (r.left ? r.left + ' left out' : '') + '</span>' : '') + '</div>' +
+      (!r.code && (r.done || r.state === 'done') ? '<span class="shrink-0 tabular-nums">' + r.done.toLocaleString('en-US') + '<span class="sr-only"> imported</span></span>' : '') + '</li>';
+  }
+
+  function panel(st) {
+    var rows = steps(st), failed = st.mood === 'failed';
+    return '<div id="import-status" class="rounded-lg border border-border bg-card overflow-hidden"><div class="flex flex-col gap-5 p-5 sm:p-6"><div class="flex flex-wrap items-start gap-x-4 gap-y-3">' +
+      window.czImportIcon(st.mood, 'h-10 w-10', 20) +
+      '<div class="min-w-0 flex-1 basis-56" role="' + (failed ? 'alert' : 'status') + '"><p class="text-[17px] font-semibold leading-snug tracking-tight">' + st.title + '</p>' + (st.note || '') + '</div>' +
+      (st.repo ? '<a href="repo.html" class="' + (st.at > KINDS.length || st.codeOnly ? SOLID : OUTLINE) + '">Open repository</a>' : '') +
+      (failed ? '<a href="repo_import.html?more=1" class="' + SOLID + '">Try again</a>' : '') + '</div>' +
+      (failed ? '' : bar(rows, st.stopped ? st.at : -1)) + '</div>' +
+      (failed || st.codeOnly ? '' : '<ul class="grid gap-px border-t border-border bg-border sm:grid-cols-2" aria-label="Steps">' + rows.map(function (r) { return step(r, st.progress); }).join('') + '</ul>') +
+      (st.running ? '<div class="border-t border-border bg-muted/40 px-5 py-3 text-[12.5px] text-muted-foreground sm:px-6"><p>You can leave this page: the import keeps running, and <a href="my_repositories.html?imports=running" class="font-medium text-foreground underline underline-offset-2">Your repositories</a> links back here. ' +
+        (st.codeOnly ? 'Large repositories can take several minutes.' : 'Large projects can take hours, because the source limits how fast it can be read.') + '</p></div>' : '') + '</div>';
+  }
+
+  function facts(st) {
+    var fact = function (name, html) { return '<div><dt class="text-[12px] text-muted-foreground">' + name + '</dt><dd class="mt-0.5">' + html + '</dd></div>'; };
+    return '<aside aria-labelledby="import-facts-title" class="rounded-md border border-border bg-card"><h2 id="import-facts-title" class="border-b border-border px-3 py-2 text-[12px] font-medium text-foreground">This import</h2>' +
+      '<dl class="flex flex-col gap-3 p-3 text-[13px]">' +
+      fact('From', '<a href="#" class="break-all hover:underline">https://github.com/mkappworks/cloudzilla</a>') +
+      fact('To', '<span class="wrap-anywhere">malith/cloudzilla</span> <span class="text-muted-foreground">(' + (st.isPublic ? 'public' : 'private') + ')</span>') +
+      fact('Brings', st.codeOnly ? 'Code only' : 'Code, issues, pull requests, wiki pages and releases') +
+      fact('Started', '<time>21 minutes ago</time>') + (st.running || st.mood === 'paused' ? '' : fact('Ended', '<time>just now</time>')) + '</dl></aside>';
+  }
 
   function retry(title, ask) {
     return '<section aria-labelledby="import-retry-title" class="' + CARD + '"><h2 id="import-retry-title" class="text-[15px] font-semibold">' + title + '</h2>' +
@@ -138,50 +168,46 @@
       (note ? '<p class="mt-1 text-[13px] text-muted-foreground">' + note + '</p>' : '') + '<ul class="mt-3 divide-y divide-border text-[13px]">' +
       items.map(function (it) {
         return '<li class="py-2 flex flex-col gap-0.5 sm:flex-row sm:gap-4"><span class="sm:w-48 shrink-0 font-medium wrap-anywhere">' +
-          (it[2] ? '<a href="#" class="underline underline-offset-2">' + it[0] + '</a>' : it[0]) + '</span><span class="min-w-0 text-muted-foreground wrap-anywhere">' + it[1] + '</span></li>';
+          (it[2] ? '<a href="#" class="underline underline-offset-2">' + it[0] + '</a>' : it[0]) + (it[3] ? ' <span class="font-normal text-muted-foreground tabular-nums">×' + it[3] + '</span>' : '') + '</span><span class="min-w-0 text-muted-foreground wrap-anywhere">' + it[1] + '</span></li>';
       }).join('') + '</ul></section>';
   }
   var leftOut = list('import-left-title', 'Left out on purpose', "These have no place here, so a retry doesn't bring them.", [['17 comments', 'Internal notes are for members of the source project.'], ['1 wiki page', "Only Markdown pages are shown here. The file is in the wiki's history."]]);
-  var missing = { 'Issues': 1, 'Release files': 1 };
-
+  var ALL = KINDS.length + 1;
+  var ends = line('It ends by itself after 7 days. What has arrived stays.', 'text-[12.5px] ' + MUTED);
   var STATES = {
-    queued: [busy('Waiting for other imports to finish…', '') + leave(true), '', true],
-    copying: [busy('Copying the code…') + progress('Receiving objects: 63% (2635/4182)') + leave(true), '', true],
-    running: [busy('Importing comments…') + link + kinds(4) + leave(true), '', true],
-    waiting: [busy('Waiting for GitHub until <time>14:32 UTC</time>', 'It limits how much can be read in an hour. The import goes on by itself.') + link + kinds(4) + leave(true), '', true],
-    paused: [says('The import is paused', why('GitHub refused the token.') + ends, true) + link + kinds(4, true), retry('Continue the import'), true],
-    private: [says('The import is paused', why('The source is private and the repository here is set to public. Confirm that to continue.') + ends, true), retry('Continue the import', true), true],
-    cancelled: [says('The import was cancelled.', '<p class="mt-1 text-[13px] text-muted-foreground">What had arrived was kept.</p>') + link + kinds(6, true), retry('Continue the import')],
-    done: [says('Import complete.') + link + kinds(null), leftOut],
-    report: [says("Import complete, but 2 things didn't arrive.") + link + kinds(null, false, missing), retry('Fetch what is missing') +
-      list('import-missing-title', "What didn't arrive", '', [['Issue #214', "It couldn't be saved here.", true], ['Release file', "cloudzilla-linux-arm64.tar.gz: It couldn't be fetched.", true]]) + leftOut],
-    warning: [says('Import complete.', '<p class="mt-1 text-[13px] text-destructive">Git LFS: 1 of 12 objects couldn\'t be fetched from the source.</p>') + link, ''],
+    queued: { mood: 'waiting', title: 'Waiting for other imports to finish', note: line('It starts by itself.'), at: 0, queued: true, running: true },
+    copying: { mood: 'busy', title: 'Copying the code', at: 0, progress: 'Receiving objects: 63% (2635/4182)', running: true },
+    running: { mood: 'busy', title: 'Importing comments', at: 5, repo: true, running: true },
+    waiting: { mood: 'waiting', title: 'Waiting for GitHub until <time>14:32 UTC</time>', note: line('It limits how much can be read in an hour. The import goes on by itself.'), at: 5, repo: true, running: true },
+    paused: { mood: 'paused', title: 'The import is paused', note: line('GitHub refused the token.', 'text-[13px]') + ends, at: 5, stopped: true, repo: true, more: retry('Continue the import') },
+    private: { mood: 'paused', title: 'The import is paused', note: line('The source is private and the repository here is set to public. Confirm that to continue.', 'text-[13px]') + ends, at: 0, stopped: true, isPublic: true, more: retry('Continue the import', true) },
+    cancelled: { mood: 'stopped', title: 'The import was cancelled', note: line('What had arrived was kept.'), at: 7, stopped: true, repo: true, more: retry('Continue the import') },
+    done: { mood: 'done', title: 'Import complete', at: ALL, repo: true, more: leftOut },
+    report: { mood: 'partly', title: "Import complete, but 14 things didn't arrive", note: line('The list is below, with links to the source.'), at: ALL, repo: true, missing: { 'Issues': 1, 'Release files': 1 },
+      more: retry('Fetch what is missing') + list('import-missing-title', "What didn't arrive", '', [['Issue #214', "It couldn't be saved here.", true], ['Release file', "cloudzilla-linux-arm64.tar.gz: It couldn't be fetched.", true],
+        ['Image', "An image couldn't be fetched, so it still links to the source.", true, 12]]) + leftOut },
+    failed: { mood: 'failed', title: 'The import failed', note: line("GitHub has no such repository, or the token can't read it.", 'text-[13px]') },
+    warning: { mood: 'partly', title: 'Import complete', note: line("Git LFS: 1 of 12 objects couldn't be fetched from the source.", 'text-[13px] text-destructive'), at: 1, repo: true, codeOnly: true }
   };
-  var failed = '<div id="import-status" class="border border-destructive/40 bg-destructive/10 rounded-lg p-6" role="alert"><p class="text-[13.5px] font-medium text-destructive">The import failed</p>' +
-    '<p class="mt-1 text-[13px] text-foreground">GitHub has no such repository, or the token can\'t read it.</p><div class="mt-4"><a href="repo_import.html?more=1" class="' + OUTLINE + '">Try again</a></div></div>';
 
-  function head(cancel) {
-    return '<section class="mb-6 flex flex-wrap items-start justify-between gap-4"><div class="min-w-0"><h1 class="text-2xl font-semibold tracking-tight">Importing <span class="font-mono wrap-anywhere">malith/cloudzilla</span></h1>' +
-      '<p class="mt-1 text-[13px] text-muted-foreground font-mono break-all">https://github.com/mkappworks/cloudzilla.git</p></div>' +
-      (cancel ? '<a href="repo_import.html?id=1&state=cancelled" class="' + OUTLINE + '">Cancel import</a>' : '') + '</section>';
-  }
-  function show(name) {
+  function draw(st) {
+    var cancel = st.running || st.mood === 'paused';
     $('state-form').hidden = true;
     $('state-status').hidden = false;
-    var st = STATES[name];
-    $('state-status').innerHTML = head(st && st[2]) + '<div class="space-y-6">' +
-      (st ? '<div id="import-status" class="' + CARD + '"><div role="status">' + st[0] + '</div></div>' + st[1] : failed) + '</div>';
+    $('state-status').innerHTML = '<section class="mb-6 flex flex-wrap items-start justify-between gap-4"><div class="min-w-0"><p class="mb-1 text-[12.5px]"><a href="my_repositories.html?imports=running" class="text-muted-foreground hover:text-foreground hover:underline">← Your repositories</a></p>' +
+      '<h1 class="text-2xl font-semibold tracking-tight">' + (st.running ? 'Importing' : 'Import of') + ' <span class="wrap-anywhere">malith/cloudzilla</span></h1></div>' +
+      (cancel ? '<a href="repo_import.html?id=1&state=cancelled" class="' + OUTLINE + '">Cancel import</a>' : '') + '</section>' +
+      '<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]"><div class="flex flex-col gap-6 min-w-0">' + panel(st) + (st.more || '') + '</div>' + facts(st) + '</div>';
   }
 
   function play() {
-    var steps = [busy('Waiting for other imports to finish…', ''), busy('Importing…') + progress('Enumerating objects: 4182, done.'),
-      busy('Importing…') + progress('Receiving objects: 63% (2635/4182)'), busy('Importing…') + progress('Resolving deltas: 100% (1904/1904), done.')];
-    $('state-form').hidden = true;
-    $('state-status').hidden = false;
+    var code = function (progress) { return { mood: 'busy', title: 'Copying the code', note: line(progress, 'break-all font-mono text-[12.5px] ' + MUTED), at: 0, codeOnly: true, running: true }; };
+    var frames = [{ mood: 'waiting', title: 'Waiting for other imports to finish', note: line('It starts by itself.'), at: 0, queued: true, codeOnly: true, running: true },
+      code('Enumerating objects: 4182, done.'), code('Receiving objects: 63% (2635/4182)'), code('Resolving deltas: 100% (1904/1904), done.')];
     var i = 0;
     (function next() {
-      if (i === steps.length) { location.href = 'repo.html'; return; }
-      $('state-status').innerHTML = head(true) + '<div id="import-status" class="' + CARD + '" role="status">' + steps[i++] + leave(false) + '</div>';
+      if (i === frames.length) { location.href = 'repo.html'; return; }
+      draw(frames[i++]);
       setTimeout(next, 1200);
     })();
   }
@@ -201,5 +227,5 @@
   if (q.get('source')) urlInput.value = { github: 'https://github.com/mkappworks/cloudzilla.git', gitlab: 'https://gitlab.com/mkappworks/cloudzilla.git' }[q.get('source')] || urlInput.value;
   if (q.get('sync')) mirror.checked = true;
   sync();
-  if (q.get('id')) { if (q.get('state')) show(q.get('state')); else play(); }
+  if (q.get('id')) { if (q.get('state')) draw(STATES[q.get('state')]); else play(); }
 })();

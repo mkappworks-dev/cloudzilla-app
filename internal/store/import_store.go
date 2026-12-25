@@ -109,6 +109,30 @@ func (s *ImportStore) Unfinished(ctx context.Context, repoID int64) (*model.Impo
 	return j, nil
 }
 
+func (s *ImportStore) Recent(ctx context.Context, userID int64, ended time.Duration) ([]model.Import, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT `+importCols+` FROM (
+		     SELECT DISTINCT ON (lower(owner_name || '/' || name)) * FROM imports WHERE user_id = $1
+		     ORDER BY lower(owner_name || '/' || name), created_at DESC) i
+		 LEFT JOIN repositories r ON r.id = i.repo_id
+		 WHERE i.`+importUnfinished+` OR i.status = 'paused' OR i.finished_at > NOW() - make_interval(secs => $2)
+		       AND (i.status = 'failed' OR i.repo_id IS NOT NULL AND (i.warning <> '' OR i.with_issues OR i.with_pulls OR i.with_wiki OR i.with_releases))
+		 ORDER BY i.finished_at DESC NULLS FIRST, i.created_at DESC LIMIT 20`, userID, ended.Seconds())
+	if err != nil {
+		return nil, fmt.Errorf("import recent: %w", err)
+	}
+	defer rows.Close()
+	var out []model.Import
+	for rows.Next() {
+		j, err := scanImport(rows)
+		if err != nil {
+			return nil, fmt.Errorf("import recent: %w", err)
+		}
+		out = append(out, *j)
+	}
+	return out, rows.Err()
+}
+
 func (s *ImportStore) ClaimAbandoned(ctx context.Context, holder string, lease time.Duration, limit int) ([]model.Import, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`WITH claimed AS (

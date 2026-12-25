@@ -374,3 +374,70 @@ func TestImport_HasNoSideEffects(t *testing.T) {
 	}
 	wantRows(t, "other tables", counts(), before...)
 }
+
+const aboutRow = `SELECT description, website, license, COALESCE((SELECT string_agg(t.name, ',' ORDER BY t.name) FROM repo_topics rt JOIN topics t ON t.id = rt.topic_id
+	WHERE rt.repo_id = r.id), '-') FROM repositories r WHERE id = $1`
+
+func TestImport_BringsTheAboutSection(t *testing.T) {
+	github := func(t *testing.T) *testutil.FakeSource {
+		src := fakeProject(t, model.ImportProviderGitHub, false)
+		src.Set(ghRepo+"/releases", []obj{})
+		src.Set(ghRepo, obj{"private": false, "description": " A  rocket\n", "homepage": "rocket.example.com", "license": obj{"spdx_id": "MIT"},
+			"topics": []string{"space", "far-too-long-to-be-a-topic", "go"}})
+		return src
+	}
+	onlyReleases := func(r *ImportRequest) { r.Issues, r.Releases = false, true }
+
+	t.Run("GitHub", func(t *testing.T) {
+		f, src := newImportFixture(t, localImports), github(t)
+		repo := f.importAll(t, src, model.ImportProviderGitHub, onlyReleases)
+		wantRows(t, "about", rows(t, f.db, aboutRow, repo), "A rocket | https://rocket.example.com | MIT | go,space")
+	})
+	t.Run("GitLab", func(t *testing.T) {
+		f, src := newImportFixture(t, localImports), fakeProject(t, model.ImportProviderGitLab, false)
+		src.Set(glRepo+"/releases", []obj{})
+		src.Set(glRepo, obj{"visibility": "public", "description": "A rocket", "topics": []string{"Machine Learning"}})
+		repo := f.importAll(t, src, model.ImportProviderGitLab, onlyReleases)
+		wantRows(t, "about", rows(t, f.db, aboutRow, repo), "A rocket |  |  | machine-learning")
+	})
+	t.Run("a description typed here and a later retry", func(t *testing.T) {
+		f, src := newImportFixture(t, localImports), github(t)
+		src.Handle(ghRepo+"/releases", http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusForbidden) }))
+		job := f.finish(t, f.start(t, src, model.ImportProviderGitHub, func(r *ImportRequest) { onlyReleases(r); r.Description = "Mine" }).ID)
+		wantRows(t, "about", rows(t, f.db, aboutRow, *job.RepoID), "Mine | https://rocket.example.com | MIT | go,space")
+		testutil.Exec(t, f.db, `UPDATE repositories SET website = '' WHERE id = $1`, *job.RepoID)
+		testutil.Exec(t, f.db, `DELETE FROM repo_topics WHERE repo_id = $1`, *job.RepoID)
+		f.retry(t, job.ID, RetryRequest{AuthToken: "s3cret"})
+		wantRows(t, "about after a retry", rows(t, f.db, aboutRow, *job.RepoID), "Mine |  | MIT | -")
+	})
+}
+
+func TestImport_RecentListsWhatThePersonMayGoBackTo(t *testing.T) {
+	f := newImportFixture(t, localImports)
+	src := fakeProject(t, model.ImportProviderGitHub, false)
+	src.Set(ghRepo+"/releases", []obj{})
+	records := func(name string) func(*ImportRequest) {
+		return func(r *ImportRequest) { r.Name, r.Issues, r.Releases = name, false, true }
+	}
+	f.importAll(t, src, model.ImportProviderGitHub, records("ended"))
+	f.importAll(t, src, model.ImportProviderGitHub, records("old"))
+	testutil.Exec(t, f.db, `UPDATE imports SET finished_at = NOW() - INTERVAL '8 days' WHERE user_id = $1 AND name = 'old'`, f.userID)
+	src.Set(ghRepo, obj{"private": true})
+	paused := func(name string) {
+		f.finish(t, f.start(t, src, model.ImportProviderGitHub, func(r *ImportRequest) { records(name)(r); r.Private = false }).ID)
+	}
+	paused("again")
+	paused("again")
+	jobs, err := f.imports.Recent(context.Background(), f.userID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, j := range jobs {
+		got = append(got, j.Name+" "+string(j.Status))
+	}
+	wantRows(t, "recent", got, "again paused", "ended done")
+	if jobs, err := f.imports.Recent(context.Background(), testutil.SeedUser(t, f.db, testutil.UniqueSuffix(t))); err != nil || len(jobs) != 0 {
+		t.Errorf("someone else sees %d, %v", len(jobs), err)
+	}
+}

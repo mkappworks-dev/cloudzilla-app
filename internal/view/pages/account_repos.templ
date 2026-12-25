@@ -34,6 +34,9 @@ templ AccountRepos(data view.AccountReposData) {
 					}
 				</div>
 			</section>
+			if len(data.Imports) > 0 {
+				@importsCard(data.Imports)
+			}
 			<div class="mb-4">
 				@components.TabBar(repoTypeTabs(data))
 			</div>

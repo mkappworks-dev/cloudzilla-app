@@ -18,6 +18,7 @@ type ImportKindRow struct {
 	Label                  string
 	Done, Missing, LeftOut int
 	State                  ImportKindState
+	Code                   bool
 }
 
 type ImportKindState string
@@ -29,7 +30,19 @@ const (
 	ImportKindDone    ImportKindState = "Done"
 )
 
-type ImportProblem struct{ What, Reason, SourceURL string }
+type ImportProblem struct {
+	What, Reason, SourceURL string
+	Count                   int
+}
+
+func ImportSteps(rows []ImportKindRow) (done int) {
+	for _, r := range rows {
+		if r.State == ImportKindDone {
+			done++
+		}
+	}
+	return done
+}
 
 func ImportHost(sourceURL string) string {
 	u, err := url.Parse(sourceURL)
@@ -94,11 +107,17 @@ var importStageOrder = []model.ImportStage{
 }
 
 func ImportKindRows(j model.Import, counts []model.ImportCount) []ImportKindRow {
-	if !j.HasMetadata() {
-		return nil
-	}
 	at := slices.Index(importStageOrder, j.Stage)
-	var rows []ImportKindRow
+	code := ImportKindRow{Label: "Code", State: ImportKindActive, Code: true}
+	switch {
+	case at >= 0 || j.Status == model.ImportDone:
+		code.State = ImportKindDone
+	case j.Stopped():
+		code.State = ImportKindStopped
+	case j.Status == model.ImportQueued:
+		code.State = ImportKindWaiting
+	}
+	rows := []ImportKindRow{code}
 	for _, k := range importKinds {
 		if k.wanted == nil || !k.wanted(j) {
 			continue
@@ -133,8 +152,8 @@ func ImportKindLabel(kind model.ImportKind, n int) string {
 }
 
 func ImportProblems(items []model.ImportItem) []ImportProblem {
-	out := make([]ImportProblem, len(items))
-	for i, it := range items {
+	var out []ImportProblem
+	for _, it := range items {
 		what := ImportKindLabel(it.Kind, 1)
 		switch {
 		case it.Key == "*" && it.Kind != model.ImportLimit:
@@ -142,7 +161,13 @@ func ImportProblems(items []model.ImportItem) []ImportProblem {
 		case it.Kind == model.ImportIssue, it.Kind == model.ImportPull:
 			what += " #" + it.Key
 		}
-		out[i] = ImportProblem{What: what, Reason: it.Reason, SourceURL: it.SourceURL}
+		if i := slices.IndexFunc(out, func(p ImportProblem) bool {
+			return p.What == what && p.Reason == it.Reason && p.SourceURL == it.SourceURL
+		}); i >= 0 {
+			out[i].Count++
+			continue
+		}
+		out = append(out, ImportProblem{What: what, Reason: it.Reason, SourceURL: it.SourceURL, Count: 1})
 	}
 	return out
 }

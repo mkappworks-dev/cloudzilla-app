@@ -8,6 +8,7 @@
         status('Paused: private source', 'private'), status('Cancelled', 'cancelled'), status('Done', 'done'), status('Done, some missing', 'report'), status('Failed', 'failed')],
       ['Code only', ['Plays through', 'id=1'], status('Done, LFS warning', 'warning')]
     ],
+    'my_repositories.html': [['Imports', ['None', ''], ['Running', 'imports=running'], ['Only ended ones', 'imports=ended']]],
     'repo.html': [['Import banner', ['None', ''], ['Running', 'import=running'], ['Paused', 'import=paused'], ['Running, as a reader', 'import=reader']]]
   };
   var page = location.pathname.split('/').pop(), here = location.search.replace(/^\?/, '');

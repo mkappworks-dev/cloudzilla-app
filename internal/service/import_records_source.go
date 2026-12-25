@@ -4,6 +4,8 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -36,6 +38,24 @@ type sourceInfo struct {
 	private bool
 	floor   int
 	account string
+	about   model.SourceAbout
+}
+
+func sourceAbout(description, website, license string, topics []string) model.SourceAbout {
+	about := model.SourceAbout{Description: clip(oneLine(description), importMaxAboutLen), Topics: []string{}}
+	if site, err := normalizeWebsite(website); err == nil {
+		about.Website = site
+	}
+	if license != "NOASSERTION" {
+		about.License = license
+	}
+	for _, t := range topics {
+		t = strings.Join(strings.Fields(strings.ToLower(t)), "-")
+		if len(about.Topics) < maxTopics && validateTopicName(t) == nil && !slices.Contains(about.Topics, t) {
+			about.Topics = append(about.Topics, t)
+		}
+	}
+	return about
 }
 
 type sourcePerson struct{ id, login string }

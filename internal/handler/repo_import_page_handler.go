@@ -102,7 +102,7 @@ func (h *Handler) renderImportStatus(w http.ResponseWriter, r *http.Request, cla
 	}
 	data := view.RepoImportStatusData{
 		Job: job, Kinds: view.ImportKindRows(job, report.Counts), Problems: view.ImportProblems(report.Problems),
-		LeftOut: report.LeftOut, TotalProblems: report.TotalProblems, RetryError: retryError,
+		LeftOut: report.LeftOut, Listed: len(report.Problems), TotalProblems: report.TotalProblems, RetryError: retryError,
 	}
 	if poll {
 		h.render(w, r, pages.RepoImportStatusPanel(data))

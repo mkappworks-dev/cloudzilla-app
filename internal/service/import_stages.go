@@ -23,6 +23,7 @@ const (
 	importMaxPinned    = 3
 	importMaxBodyBytes = 1 << 20
 	importMaxNameLen   = 200
+	importMaxAboutLen  = 350
 	importListingKey   = "*"
 )
 

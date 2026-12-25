@@ -257,7 +257,7 @@ func TestImport_AWikiMovedJustBeforeAStopIsDone(t *testing.T) {
 	if err := r.wiki(ctx); err != nil {
 		t.Fatal(err)
 	}
-	wantRows(t, "items", rows(t, f.db, `SELECT source_key, state FROM import_items WHERE repo_id = $1 ORDER BY 1`, *done.RepoID), "* | done", "Home.md | done")
+	wantRows(t, "items", rows(t, f.db, `SELECT source_key, state FROM import_items WHERE repo_id = $1 AND kind = 'wiki' ORDER BY 1`, *done.RepoID), "* | done", "Home.md | done")
 }
 
 func TestImport_TheWikiCountsTowardTheQuota(t *testing.T) {

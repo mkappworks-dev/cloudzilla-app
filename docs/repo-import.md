@@ -15,6 +15,10 @@ mirror brings no records.
 | Wiki          | The pages with their history, and up to two commits by the importer that [fit names and links](./wiki.md#imported-wikis)                                                                   |
 | Releases      | Notes, tag, dates, draft and pre-release flags, and the files, within `release.max_asset_bytes`, `release.max_assets` and the owner's quota. A release without its tag here isn't imported |
 
+With any of these, the About section arrives too: description and topics, and from GitHub the website and license. It
+fills only what is empty here, once per repository, so a retry doesn't bring back what was removed. An import of the
+code alone asks the source's API nothing and has no About section.
+
 - **Numbers** are kept. `repositories.number_floor` holds the source's highest issue or pull request number, and new
   ones start above it, so that an old `#41` never points at something new. People can open issues during the import.
 - **References.** GitLab's `!12` and full URLs of the imported repository's issues and pull requests become local links,
@@ -55,9 +59,9 @@ in the text such as `@alice` is not a mention.
 
 ### Not imported
 
-Reactions, projects, discussions, packages, CI results, assignees, requested reviewers, branch protection, forks, stars
-and collaborators. GitLab internal notes are left out and counted in the report. An existing repository can't be the
-target.
+Reactions, projects, discussions, packages, CI runs, secrets and variables (workflow files come with the code),
+assignees, requested reviewers, branch protection, forks, stars and collaborators. GitLab internal notes are left out
+and counted in the report. An existing repository can't be the target.
 
 ## Flow
 
@@ -71,6 +75,12 @@ target.
    and renames the clone into place. From here on people can use the repository, and nothing that follows deletes it.
 5. **Records**, in stages: labels, milestones, issues, pull requests, comments, reviews, releases, wiki, people. The
    repository shows a banner meanwhile.
+
+After the publish, every import fills the search index and the dependency graph and counts the commits of people who
+have an account here, all in the background.
+
+`/repos` lists the user's own imports with a link back to the status page: those that are unfinished or paused, and for
+7 days those that failed or brought records.
 
 The status page polls every 2 s. It opens the repository by itself only when no records were asked for and nothing went
 wrong. It is a 404 to anyone but the importer and the repository's admins.

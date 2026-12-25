@@ -17,8 +17,10 @@ import (
 	"sync"
 	"time"
 
+	gogit "github.com/go-git/go-git/v5"
 	gitconfig "github.com/go-git/go-git/v5/config"
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 	"github.com/go-git/go-git/v5/plumbing/transport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
@@ -35,12 +37,14 @@ const (
 	importFinishedPerUser = 20
 	importKeepWithoutRepo = 24 * time.Hour
 	importPausedFor       = 7 * 24 * time.Hour
+	importRecentFor       = 7 * 24 * time.Hour
 	// Owner names start with a letter or digit, so this can't collide with an owner dir.
 	importTmpDirName = ".import-tmp"
 
 	importLease         = time.Minute
 	importHeartbeat     = 10 * time.Second
 	importSweepInterval = 30 * time.Second
+	importCreditTimeout = 30 * time.Minute
 )
 
 type importFailure string
@@ -111,6 +115,7 @@ type importRun struct {
 	ctx      context.Context
 	cancel   context.CancelCauseFunc
 	hasSlot  bool
+	about    model.SourceAbout
 	warning  string
 }
 
@@ -266,6 +271,22 @@ func (s *ImportService) Unfinished(ctx context.Context, repoID int64) (*ImportJo
 		return nil, err
 	}
 	return job, nil
+}
+
+func (s *ImportService) Recent(ctx context.Context, userID int64) ([]ImportJob, error) {
+	jobs, err := s.imports.Recent(ctx, userID, importRecentFor)
+	if err != nil {
+		return nil, err
+	}
+	jobs = slices.DeleteFunc(jobs, func(j ImportJob) bool { return !s.canSee(ctx, &j, userID) })
+	for i, j := range jobs {
+		if j.Status == ImportDone && j.HasMetadata() {
+			if jobs[i].Problems, err = s.items.CountProblems(ctx, *j.RepoID); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return jobs, nil
 }
 
 func (s *ImportService) canSee(ctx context.Context, job *model.Import, userID int64) bool {
@@ -624,6 +645,7 @@ func (s *ImportService) checkAgain(ctx context.Context, run *importRun) error {
 		return err
 	}
 	run.job.Stage = model.ImportStagePublished
+	s.describe(ctx, run)
 	return s.imports.SetStage(run.ctx, run.job.ID, run.holder, run.job.Stage, "", 0)
 }
 
@@ -721,7 +743,48 @@ func (s *ImportService) cloneAndPublish(ctx context.Context, dir string, run *im
 		return err
 	}
 	job.RepoID, job.Stage = &repo.ID, model.ImportStagePublished
+	s.describe(ctx, run)
 	return s.imports.SetStage(context.WithoutCancel(ctx), job.ID, run.holder, job.Stage, "", 0)
+}
+
+func (s *ImportService) describe(ctx context.Context, run *importRun) {
+	if !run.job.HasMetadata() {
+		return
+	}
+	if err := s.items.AddAbout(ctx, *run.job.RepoID, run.about); err != nil {
+		slog.Error("import: write description and topics failed", "job_id", run.job.ID, "repo_id", *run.job.RepoID, "error", err)
+	}
+}
+
+func (s *ImportService) creditCommits(repo *model.Repository) {
+	concurrency.Go("import.credit_commits", func() {
+		ctx, cancel := context.WithTimeout(s.stopCtx, importCreditTimeout)
+		defer cancel()
+		gitDir, err := RepoDir(s.root, repo.OwnerName, repo.Name+".git")
+		if err != nil {
+			slog.Error("import: credit commits failed", "repo_id", repo.ID, "error", err)
+			return
+		}
+		gitRepo, err := gogit.PlainOpen(gitDir)
+		if err != nil {
+			slog.Error("import: credit commits failed", "repo_id", repo.ID, "error", err)
+			return
+		}
+		var pushed []*packp.Command
+		branches, err := gitRepo.Branches()
+		if err == nil {
+			err = branches.ForEach(func(ref *plumbing.Reference) error {
+				pushed = append(pushed, &packp.Command{Name: ref.Name(), New: ref.Hash()})
+				return nil
+			})
+		}
+		if err == nil {
+			err = s.repo.OnPostReceive(ctx, repo, gitRepo, pushed)
+		}
+		if err != nil {
+			slog.Error("import: credit commits failed", "repo_id", repo.ID, "error", err)
+		}
+	})
 }
 
 func (s *ImportService) afterPublish(ctx context.Context, run *importRun) error {
@@ -729,9 +792,10 @@ func (s *ImportService) afterPublish(ctx context.Context, run *importRun) error 
 	if err != nil {
 		return fmt.Errorf("load imported repo: %w", err)
 	}
-	if run.job.Mirror {
+	if s.mirrors != nil {
 		s.mirrors.indexImported(ctx, repo)
 	}
+	s.creditCommits(repo)
 	s.queueSecretScan(ctx, repo)
 	run.warning = s.fetchLFS(ctx, run.job, repo, importAuth(run.job.AuthUsername, run.token.reveal()))
 	if run.job.HasMetadata() && run.ctx.Err() == nil {

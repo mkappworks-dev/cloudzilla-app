@@ -188,7 +188,7 @@ func TestImportStatusPage_Report(t *testing.T) {
 	if rr.Code != http.StatusOK {
 		t.Fatalf("a finished import with options = %d, want its report", rr.Code)
 	}
-	for _, want := range []string{"1 thing didn't arrive", `href="https://github.com/a/b/issues/2"`, "Issue #2", "An internal note.", "Fetch what is missing", `name="auth_token"`} {
+	for _, want := range []string{"1 thing didn&#39;t arrive", `href="https://github.com/a/b/issues/2"`, "Issue #2", "An internal note.", "Fetch what is missing", `name="auth_token"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("the report lacks %s", want)
 		}
@@ -196,6 +196,30 @@ func TestImportStatusPage_Report(t *testing.T) {
 	rr = serve(h, browserRequest(http.MethodPost, job.path()+"/retry", jwt, url.Values{}))
 	if rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), "Enter a token") {
 		t.Errorf("retry without a token = %d", rr.Code)
+	}
+}
+
+func TestAccountRepos_ListsImportsToGoBackTo(t *testing.T) {
+	h, _, db := newImportRouter(t, false)
+	uid, uname, jwt := importUser(t, db)
+	_, _, otherJWT := importUser(t, db)
+	page := func(jwt string) string {
+		return serve(h, browserRequest(http.MethodGet, "/repos", jwt, nil)).Body.String()
+	}
+	if strings.Contains(page(jwt), `id="imports-title"`) {
+		t.Error("an empty imports card")
+	}
+	running := seedImport(t, db, uid, uname, `status = 'running'`)
+	partly := seedImport(t, db, uid, uname, `status = 'done', finished_at = NOW()`)
+	testutil.Exec(t, db, `INSERT INTO import_items (repo_id, kind, source_key, state) VALUES ($1, 'image', 'x', 'problem')`, partly.repo)
+	body := page(jwt)
+	for _, want := range []string{`href="` + running.path() + `"`, "Importing comments · from github.com", `href="` + partly.path() + `"`, "Complete, but 1 thing didn&#39;t arrive", "1 ended in the last 7 days"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the page lacks %s", want)
+		}
+	}
+	if strings.Contains(page(otherJWT), running.path()) {
+		t.Error("someone else sees the import")
 	}
 }
 

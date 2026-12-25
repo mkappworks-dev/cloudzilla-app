@@ -80,7 +80,9 @@ templ RepoImport(data view.RepoImportData) {
 									{ " They can't be combined with keeping the repository in sync." }
 								}
 							</span>
-							<span x-show="mirror" x-cloak>Untick "Keep this repository in sync" below to bring these. A repository in sync is read-only.</span>
+							if len(data.MirrorIntervals) > 0 {
+								<span x-show="mirror" x-cloak>Untick "Keep this repository in sync" below to bring these. A repository in sync is read-only.</span>
+							}
 						</p>
 					</fieldset>
 
@@ -346,8 +348,15 @@ templ RepoImportStatus(data view.RepoImportStatusData) {
 	@layout.Base(data.BasePage, "Import "+job.Owner+"/"+job.Name) {
 		<section class="mb-6 flex flex-wrap items-start justify-between gap-4">
 			<div class="min-w-0">
-				<h1 class="text-2xl font-semibold tracking-tight">Importing <span class="font-mono wrap-anywhere">{ job.Owner }/{ job.Name }</span></h1>
-				<p class="mt-1 text-[13px] text-muted-foreground font-mono break-all">{ job.SourceURL }</p>
+				<p class="mb-1 text-[12.5px]"><a href="/repos" class="text-muted-foreground hover:text-foreground hover:underline">← Your repositories</a></p>
+				<h1 class="text-2xl font-semibold tracking-tight">
+					if job.Stopped() {
+						Import of
+					} else {
+						Importing
+					}
+					<span class="wrap-anywhere">{ job.Owner }/{ job.Name }</span>
+				</h1>
 			</div>
 			if !job.Finished() {
 				<form
@@ -366,143 +375,396 @@ templ RepoImportStatus(data view.RepoImportStatusData) {
 				</form>
 			}
 		</section>
-		<div class="space-y-6">
-			@RepoImportStatusPanel(data)
-			if job.Stopped() {
-				if data.CanRetry {
-					@importRetry(data)
+		<div class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
+			<div class="flex flex-col gap-6 min-w-0">
+				@RepoImportStatusPanel(data)
+				if job.Stopped() {
+					if data.CanRetry {
+						@importRetry(data)
+					}
+					@importReport(data)
 				}
-				@importReport(data)
-			}
+			</div>
+			@importFacts(job)
 		</div>
 	}
 }
 
+templ importFacts(job service.ImportJob) {
+	<aside aria-labelledby="import-facts-title" class={ components.SidebarCardClass }>
+		<h2 id="import-facts-title" class={ components.SidebarCardTitleClass }>This import</h2>
+		<dl class="flex flex-col gap-3 p-3 text-[13px]">
+			@importFact("From") {
+				<a href={ templ.URL(job.SourceURL) } rel="noopener noreferrer nofollow" class="break-all hover:underline">{ strings.TrimSuffix(job.SourceURL, ".git") }</a>
+			}
+			@importFact("To") {
+				<span class="wrap-anywhere">{ job.Owner }/{ job.Name }</span>
+				if job.Private {
+					<span class="text-muted-foreground">(private)</span>
+				} else {
+					<span class="text-muted-foreground">(public)</span>
+				}
+			}
+			@importFact("Brings") {
+				if things := view.ImportedThings(job); things != "" {
+					Code, { things }
+				} else {
+					Code only
+				}
+			}
+			@importFact("Started") {
+				<time datetime={ timefmt.ISO(job.CreatedAt) } title={ timefmt.DateTime(job.CreatedAt) } data-local-time="ago">{ timefmt.Ago(job.CreatedAt) }</time>
+			}
+			if job.Finished() && job.FinishedAt != nil {
+				@importFact("Ended") {
+					<time datetime={ timefmt.ISO(*job.FinishedAt) } title={ timefmt.DateTime(*job.FinishedAt) } data-local-time="ago">{ timefmt.Ago(*job.FinishedAt) }</time>
+				}
+			}
+		</dl>
+	</aside>
+}
+
+templ importFact(name string) {
+	<div>
+		<dt class="text-[12px] text-muted-foreground">{ name }</dt>
+		<dd class="mt-0.5">
+			{ children... }
+		</dd>
+	</div>
+}
+
 templ RepoImportStatusPanel(data view.RepoImportStatusData) {
 	{{ job := data.Job }}
-	if job.Status == service.ImportFailed {
-		<div id="import-status" class="border border-destructive/40 bg-destructive/10 rounded-lg p-6" role="alert">
-			<p class="text-[13.5px] font-medium text-destructive">The import failed</p>
-			<p class="mt-1 text-[13px] text-foreground">{ job.Error }</p>
-			<div class="mt-4">
-				@components.LinkButton(repoImportRetryURL(job), components.ButtonOutline, components.ButtonSizeSM, nil) {
-					Try again
+	{{ failed := job.Status == service.ImportFailed }}
+	<div
+		id="import-status"
+		if !job.Stopped() {
+			hx-get={ "/repos/import/" + job.ID }
+			hx-trigger="every 2s"
+			hx-swap="outerHTML"
+		}
+		class="rounded-lg border border-border bg-card overflow-hidden"
+	>
+		<div class="flex flex-col gap-5 p-5 sm:p-6">
+			<div class="flex flex-wrap items-start gap-x-4 gap-y-3">
+				@importIcon(importTone(job, data.TotalProblems), "h-10 w-10", 20)
+				<div
+					class="min-w-0 flex-1 basis-56"
+					if failed {
+						role="alert"
+					} else {
+						role="status"
+					}
+				>
+					@importState(data)
+				</div>
+				if job.RepoID != nil {
+					@components.LinkButton("/"+job.Owner+"/"+job.Name, importOpenVariant(job), components.ButtonSizeSM, nil) {
+						Open repository
+					}
+				}
+				if failed {
+					@components.LinkButton(repoImportRetryURL(job), components.ButtonDefault, components.ButtonSizeSM, nil) {
+						Try again
+					}
 				}
 			</div>
+			if !failed {
+				<div>
+					<div class="flex gap-1" aria-hidden="true">
+						for _, row := range data.Kinds {
+							<span
+								class={ "h-1.5 flex-1 rounded-full", templ.KV("bg-success", row.State == view.ImportKindDone), templ.KV("bg-foreground/60 motion-safe:animate-pulse", row.State == view.ImportKindActive),
+	templ.KV("bg-warning", row.State == view.ImportKindStopped && row.Label == importStoppedAt(data.Kinds)), templ.KV("bg-muted", row.State == view.ImportKindWaiting || row.State == view.ImportKindStopped && row.Label != importStoppedAt(data.Kinds)) }
+							></span>
+						}
+					</div>
+					<p class="mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-[12px] text-muted-foreground tabular-nums">
+						<span>{ strconv.Itoa(view.ImportSteps(data.Kinds)) } of { components.Count(len(data.Kinds), "step", "steps") } done</span>
+						if n := importArrived(data.Kinds); n > 0 {
+							<span>{ components.Count(n, "record", "records") } here</span>
+						}
+					</p>
+				</div>
+			}
 		</div>
-	} else {
-		<div
-			id="import-status"
-			if !job.Stopped() {
-				hx-get={ "/repos/import/" + job.ID }
-				hx-trigger="every 2s"
-				hx-swap="outerHTML"
-			}
-			class="border border-border rounded-lg bg-card p-6"
-		>
-			<div role="status">
-				@importState(data)
-			</div>
-			if !job.Stopped() && job.Progress != "" && (len(data.Kinds) == 0 || job.RepoID == nil) {
-				<p class="mt-2 text-[12.5px] text-muted-foreground font-mono break-all">{ job.Progress }</p>
-			}
-			if job.RepoID != nil || job.Status == service.ImportDone {
-				<a href={ templ.SafeURL("/" + job.Owner + "/" + job.Name) } class="mt-2 inline-block text-[13px] text-primary hover:underline">Open { job.Owner }/{ job.Name } →</a>
-			}
-			if len(data.Kinds) > 0 && job.RepoID != nil {
-				@importKinds(data.Kinds)
-			}
-			if !job.Stopped() {
-				<p class="mt-4 text-[12.5px] text-muted-foreground">
-					You can leave this page: the import keeps running.
+		if !failed && job.HasMetadata() {
+			<ul class="grid gap-px border-t border-border bg-border sm:grid-cols-2" aria-label="Steps">
+				for _, row := range data.Kinds {
+					@importStep(row, job.Progress)
+				}
+			</ul>
+		}
+		if !job.Stopped() {
+			<div class="border-t border-border bg-muted/40 px-5 py-3 text-[12.5px] text-muted-foreground sm:px-6">
+				<p>
+					You can leave this page: the import keeps running, and
+					<a href="/repos" class="font-medium text-foreground underline underline-offset-2">Your repositories</a>{ " " }
+					links back here.
 					if job.HasMetadata() {
 						Large projects can take hours, because the source limits how fast it can be read.
 					} else {
 						Large repositories can take several minutes.
 					}
 				</p>
-				<noscript><p class="mt-1 text-[12.5px] text-muted-foreground">Reload this page to see how far it is.</p></noscript>
+				<noscript><p class="mt-1">Reload this page to see how far it is.</p></noscript>
+			</div>
+		}
+	</div>
+}
+
+templ importStep(row view.ImportKindRow, progress string) {
+	<li class="flex min-w-0 items-center gap-3 bg-card px-5 py-3 text-[13px] sm:first:col-span-2 sm:last:even:col-span-2 sm:px-6">
+		switch row.State {
+			case view.ImportKindDone:
+				<svg class="shrink-0 text-success" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>
+			case view.ImportKindActive:
+				<svg class="shrink-0 motion-safe:animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 11-6.219-8.56"></path></svg>
+			case view.ImportKindStopped:
+				<svg class="shrink-0 text-muted-foreground" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 12h10"></path></svg>
+			default:
+				<svg class="shrink-0 text-muted-foreground/60" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"></circle></svg>
+		}
+		<div class="min-w-0 flex-1">
+			<span class={ templ.KV("font-medium", row.State == view.ImportKindActive), templ.KV("text-muted-foreground", row.State == view.ImportKindWaiting || row.State == view.ImportKindStopped) }>{ row.Label }</span>
+			<span class="sr-only">, { strings.ToLower(string(row.State)) }</span>
+			if row.Code && row.State == view.ImportKindActive && progress != "" {
+				<span class="block truncate font-mono text-[12px] text-muted-foreground">{ progress }</span>
+			}
+			if row.Missing > 0 || row.LeftOut > 0 {
+				<span class="block text-[12px] text-muted-foreground">
+					if row.Missing > 0 {
+						<span class="font-medium text-destructive">{ components.Thousands(row.Missing) } missing</span>
+					}
+					if row.Missing > 0 && row.LeftOut > 0 {
+						<span aria-hidden="true">·</span>
+					}
+					if row.LeftOut > 0 {
+						<span>{ components.Thousands(row.LeftOut) } left out</span>
+					}
+				</span>
 			}
 		</div>
+		if !row.Code && (row.Done > 0 || row.State == view.ImportKindDone) {
+			<span class={ "shrink-0 tabular-nums", templ.KV("text-muted-foreground", row.Done == 0) }>{ components.Thousands(row.Done) }<span class="sr-only"> imported</span></span>
+		}
+	</li>
+}
+
+type importMood string
+
+const (
+	importMoodBusy    importMood = "busy"
+	importMoodWaiting importMood = "waiting"
+	importMoodPaused  importMood = "paused"
+	importMoodFailed  importMood = "failed"
+	importMoodPartly  importMood = "partly"
+	importMoodStopped importMood = "stopped"
+	importMoodDone    importMood = "done"
+)
+
+func importTone(job service.ImportJob, problems int) importMood {
+	switch job.Status {
+	case model.ImportQueued, model.ImportWaiting:
+		return importMoodWaiting
+	case model.ImportPaused:
+		return importMoodPaused
+	case model.ImportFailed:
+		return importMoodFailed
+	case model.ImportCancelled:
+		return importMoodStopped
+	case model.ImportDone:
+		if problems > 0 || job.Error != "" || job.Warning != "" {
+			return importMoodPartly
+		}
+		return importMoodDone
 	}
+	return importMoodBusy
+}
+
+templ importIcon(mood importMood, class string, size int) {
+	{{ px := strconv.Itoa(size) }}
+	<span
+		class={ "grid shrink-0 place-items-center rounded-full", class, templ.KV("bg-muted text-foreground", mood == importMoodBusy), templ.KV("bg-muted text-muted-foreground", mood == importMoodWaiting || mood == importMoodStopped),
+	templ.KV("bg-warning/15 text-warning", mood == importMoodPaused || mood == importMoodPartly), templ.KV("bg-destructive/15 text-destructive", mood == importMoodFailed), templ.KV("bg-success/15 text-success", mood == importMoodDone) }
+		aria-hidden="true"
+	>
+		<svg class={ templ.KV("motion-safe:animate-spin", mood == importMoodBusy) } width={ px } height={ px } viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" focusable="false">
+			switch mood {
+				case importMoodBusy:
+					<path d="M21 12a9 9 0 11-6.219-8.56"></path>
+				case importMoodWaiting:
+					<circle cx="12" cy="12" r="9"></circle>
+					<path d="M12 7v5l3 2"></path>
+				case importMoodPaused:
+					<path d="M9 6v12M15 6v12"></path>
+				case importMoodFailed, importMoodStopped:
+					<path d="M7 7l10 10M17 7L7 17"></path>
+				case importMoodPartly:
+					<path d="M12 6v7M12 17v.5"></path>
+				default:
+					<path d="M5 12.5l4.5 4.5L19 7.5"></path>
+			}
+		</svg>
+	</span>
 }
 
 templ importState(data view.RepoImportStatusData) {
 	{{ job := data.Job }}
 	switch job.Status {
+		case model.ImportFailed:
+			@importHeadline("The import failed")
+			<p class="mt-0.5 text-[13px]">{ job.Error }</p>
 		case model.ImportDone:
 			if data.TotalProblems == 0 && job.Error == "" {
-				<p class="text-[13.5px] font-medium">Import complete.</p>
+				@importHeadline("Import complete")
 			} else if data.TotalProblems > 0 {
-				<p class="text-[13.5px] font-medium">Import complete, but { components.Count(data.TotalProblems, "thing", "things") } didn't arrive.</p>
+				@importHeadline("Import complete, but " + components.Count(data.TotalProblems, "thing", "things") + " didn't arrive")
+				<p class="mt-0.5 text-[13px] text-muted-foreground">The list is below, with links to the source.</p>
 			} else {
-				<p class="text-[13.5px] font-medium">The import ended before it was complete.</p>
-				<p class="mt-1 text-[13px] text-muted-foreground">{ job.Error }</p>
+				@importHeadline("The import ended before it was complete")
+				<p class="mt-0.5 text-[13px] text-muted-foreground">{ job.Error }</p>
 			}
 			if job.Warning != "" {
-				<p class="mt-1 text-[13px] text-destructive">{ job.Warning }</p>
+				<p class="mt-0.5 text-[13px] text-destructive">{ job.Warning }</p>
 			}
 		case model.ImportPaused:
-			<p class="text-[13.5px] font-medium text-warning">The import is paused</p>
-			<p class="mt-1 text-[13px]">{ job.Error }</p>
-			<p class="mt-1 text-[12.5px] text-muted-foreground">It ends by itself after 7 days. What has arrived stays.</p>
+			@importHeadline("The import is paused")
+			<p class="mt-0.5 text-[13px]">{ job.Error }</p>
+			<p class="mt-0.5 text-[12.5px] text-muted-foreground">It ends by itself after 7 days. What has arrived stays.</p>
 		case model.ImportCancelled:
-			<p class="text-[13.5px] font-medium">The import was cancelled.</p>
+			@importHeadline("The import was cancelled")
 			if job.RepoID != nil {
-				<p class="mt-1 text-[13px] text-muted-foreground">What had arrived was kept.</p>
+				<p class="mt-0.5 text-[13px] text-muted-foreground">What had arrived was kept.</p>
 			}
-		default:
-			<p class="text-[13.5px] font-medium inline-flex items-center gap-2">
-				if job.Status == model.ImportRunning {
-					<svg class="animate-spin text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 11-6.219-8.56"></path></svg>
-				} else {
-					<svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+		case model.ImportWaiting:
+			<p class="text-[17px] font-semibold leading-snug tracking-tight">
+				Waiting for { view.ImportProviderName(job.Provider) }
+				if job.ResumeAt != nil {
+					until <time datetime={ timefmt.ISO(*job.ResumeAt) } title={ timefmt.DateTime(*job.ResumeAt) } data-local-time="fixed">{ timefmt.Clock(*job.ResumeAt) }</time>
 				}
-				<span>
-					switch {
-						case job.Status == model.ImportQueued:
-							Waiting for other imports to finish…
-						case job.Status == model.ImportWaiting && job.ResumeAt != nil:
-							Waiting for { view.ImportProviderName(job.Provider) } until <time datetime={ timefmt.ISO(*job.ResumeAt) } title={ timefmt.DateTime(*job.ResumeAt) } data-local-time="fixed">{ timefmt.Clock(*job.ResumeAt) }</time>
-						case job.HasMetadata():
-							{ importStageText(job) }
-						default:
-							Importing…
-					}
-				</span>
 			</p>
-			if job.Status == model.ImportWaiting {
-				<p class="mt-1 text-[12.5px] text-muted-foreground">It limits how much can be read in an hour. The import goes on by itself.</p>
+			<p class="mt-0.5 text-[13px] text-muted-foreground">It limits how much can be read in an hour. The import goes on by itself.</p>
+		case model.ImportQueued:
+			@importHeadline("Waiting for other imports to finish")
+			<p class="mt-0.5 text-[13px] text-muted-foreground">It starts by itself.</p>
+		default:
+			@importHeadline(importStageText(job))
+			if !job.HasMetadata() && job.Progress != "" {
+				<p class="mt-0.5 break-all font-mono text-[12.5px] text-muted-foreground">{ job.Progress }</p>
 			}
 	}
 }
 
-templ importKinds(rows []view.ImportKindRow) {
-	<div class="mt-4 overflow-x-auto">
-		<table class="w-full text-[13px]">
-			<caption class="sr-only">What has arrived</caption>
-			<thead>
-				<tr class="border-b border-border text-left text-[12px] text-muted-foreground">
-					<th scope="col" class="py-2 pr-4 font-medium">Kind</th>
-					<th scope="col" class="py-2 pr-4 text-right font-medium">Imported</th>
-					<th scope="col" class="py-2 pr-4 text-right font-medium">Missing</th>
-					<th scope="col" class="hidden py-2 pr-4 text-right font-medium sm:table-cell">Left out</th>
-					<th scope="col" class="py-2 font-medium">State</th>
-				</tr>
-			</thead>
-			<tbody>
-				for _, row := range rows {
-					<tr class="border-b border-border last:border-0">
-						<th scope="row" class="py-2 pr-4 text-left font-normal">{ row.Label }</th>
-						<td class="py-2 pr-4 text-right tabular-nums">{ components.Thousands(row.Done) }</td>
-						<td class={ "py-2 pr-4 text-right tabular-nums", templ.KV("text-destructive font-medium", row.Missing > 0), templ.KV("text-muted-foreground", row.Missing == 0) }>{ components.Thousands(row.Missing) }</td>
-						<td class="hidden py-2 pr-4 text-right tabular-nums text-muted-foreground sm:table-cell">{ components.Thousands(row.LeftOut) }</td>
-						<td class={ "py-2 whitespace-nowrap", templ.KV("text-muted-foreground", row.State != view.ImportKindActive), templ.KV("font-medium", row.State == view.ImportKindActive) }>{ string(row.State) }</td>
-					</tr>
+templ importHeadline(text string) {
+	<p class="text-[17px] font-semibold leading-snug tracking-tight">{ text }</p>
+}
+
+func importOpenVariant(job service.ImportJob) components.ButtonVariant {
+	if job.Status == model.ImportDone {
+		return components.ButtonDefault
+	}
+	return components.ButtonOutline
+}
+
+func importStoppedAt(rows []view.ImportKindRow) string {
+	for _, r := range rows {
+		if r.State == view.ImportKindStopped {
+			return r.Label
+		}
+	}
+	return ""
+}
+
+func importArrived(rows []view.ImportKindRow) int {
+	n := 0
+	for _, r := range rows {
+		n += r.Done
+	}
+	return n
+}
+
+templ importsCard(jobs []service.ImportJob) {
+	{{ running, ended := splitImports(jobs) }}
+	<section class="mb-6 overflow-hidden rounded-md border border-border bg-card" aria-labelledby="imports-title">
+		<h2 id="imports-title" class="border-b border-border px-4 py-2 text-[12px] font-medium">Imports</h2>
+		if len(running) > 0 {
+			<ul class="divide-y divide-border">
+				for _, job := range running {
+					@importListRow(job)
 				}
-			</tbody>
-		</table>
-	</div>
+			</ul>
+		}
+		if len(ended) > 0 {
+			<details class={ "group", templ.KV("border-t border-border", len(running) > 0) }>
+				<summary class="flex cursor-pointer select-none items-center gap-2 px-4 py-2.5 text-[12.5px] text-muted-foreground hover:bg-accent hover:text-foreground list-none [&::-webkit-details-marker]:hidden focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+					<span aria-hidden="true" class="inline-block transition-transform motion-reduce:transition-none group-open:rotate-90">▸</span>
+					{ strconv.Itoa(len(ended)) } ended in the last 7 days
+				</summary>
+				<ul class="divide-y divide-border border-t border-border">
+					for _, job := range ended {
+						@importListRow(job)
+					}
+				</ul>
+			</details>
+		}
+	</section>
+}
+
+templ importListRow(job service.ImportJob) {
+	<li class="relative flex items-center gap-3 px-4 py-3 hover:bg-accent">
+		@importIcon(importTone(job, job.Problems), "h-7 w-7", 14)
+		<div class="min-w-0 flex-1">
+			<a href={ templ.SafeURL("/repos/import/" + job.ID) } class="text-[13.5px] font-medium wrap-anywhere hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"><span class="font-normal text-muted-foreground">{ job.Owner }/</span>{ job.Name }</a>
+			<p class="mt-0.5 truncate text-[12.5px] text-muted-foreground">{ importListText(job) }</p>
+		</div>
+		<span class="shrink-0 text-[12px] text-muted-foreground" aria-hidden="true">
+			if job.Stopped() {
+				Details →
+			} else {
+				Progress →
+			}
+		</span>
+	</li>
+}
+
+func splitImports(jobs []service.ImportJob) (running, ended []service.ImportJob) {
+	for _, j := range jobs {
+		if j.Finished() {
+			ended = append(ended, j)
+		} else {
+			running = append(running, j)
+		}
+	}
+	return running, ended
+}
+
+func importListText(job service.ImportJob) string {
+	from := " · from " + view.ImportHost(job.SourceURL)
+	switch job.Status {
+	case model.ImportQueued:
+		return "Waiting for other imports to finish" + from
+	case model.ImportWaiting:
+		return "Waiting for " + view.ImportProviderName(job.Provider) + ", goes on by itself"
+	case model.ImportPaused:
+		return "Paused: " + job.Error
+	case model.ImportFailed:
+		return "Failed: " + job.Error
+	case model.ImportCancelled:
+		return "Cancelled" + from
+	case model.ImportDone:
+		if job.Error != "" {
+			return "Ended early: " + job.Error
+		}
+		if job.Warning != "" {
+			return "Complete. " + job.Warning
+		}
+		if job.Problems > 0 {
+			return "Complete, but " + components.Count(job.Problems, "thing", "things") + " didn't arrive"
+		}
+		return "Complete" + from
+	}
+	return importStageText(job) + from
 }
 
 templ importRetry(data view.RepoImportStatusData) {
@@ -553,8 +815,8 @@ templ importReport(data view.RepoImportStatusData) {
 	if len(data.Problems) > 0 {
 		<section aria-labelledby="import-missing-title" class="border border-border rounded-lg bg-card p-6">
 			<h2 id="import-missing-title" class="text-[15px] font-semibold">What didn't arrive</h2>
-			if data.TotalProblems > len(data.Problems) {
-				<p class="mt-1 text-[13px] text-muted-foreground">The first { strconv.Itoa(len(data.Problems)) } of { components.Thousands(data.TotalProblems) }.</p>
+			if data.TotalProblems > data.Listed {
+				<p class="mt-1 text-[13px] text-muted-foreground">The first { strconv.Itoa(data.Listed) } of { components.Thousands(data.TotalProblems) }.</p>
 			}
 			<ul class="mt-3 divide-y divide-border text-[13px]">
 				for _, p := range data.Problems {
@@ -564,6 +826,9 @@ templ importReport(data view.RepoImportStatusData) {
 								<a href={ templ.URL(p.SourceURL) } rel="noopener noreferrer nofollow" class="underline underline-offset-2">{ p.What }</a>
 							} else {
 								{ p.What }
+							}
+							if p.Count > 1 {
+								<span class="font-normal text-muted-foreground tabular-nums">×{ components.Thousands(p.Count) }</span>
 							}
 						</span>
 						<span class="min-w-0 text-muted-foreground wrap-anywhere">{ p.Reason }</span>
@@ -605,27 +870,27 @@ func importCancelNote(job service.ImportJob) string {
 func importStageText(job service.ImportJob) string {
 	switch job.Stage {
 	case model.ImportStageLabels:
-		return "Importing labels…"
+		return "Importing labels"
 	case model.ImportStageMilestones:
-		return "Importing milestones…"
+		return "Importing milestones"
 	case model.ImportStageIssues:
-		return "Importing issues…"
+		return "Importing issues"
 	case model.ImportStagePulls:
-		return "Importing pull requests…"
+		return "Importing pull requests"
 	case model.ImportStageComments:
-		return "Importing comments…"
+		return "Importing comments"
 	case model.ImportStageReviews:
-		return "Importing reviews…"
+		return "Importing reviews"
 	case model.ImportStageReleases:
-		return "Importing releases…"
+		return "Importing releases"
 	case model.ImportStageWiki:
-		return "Importing the wiki…"
+		return "Importing the wiki"
 	case model.ImportStagePeople:
-		return "Looking for the people who wrote here…"
+		return "Looking for the people who wrote here"
 	case model.ImportStageRetry:
-		return "Checking the source again…"
+		return "Checking the source again"
 	}
-	return "Copying the code…"
+	return "Copying the code"
 }
 
 func repoImportRetryURL(job service.ImportJob) string {

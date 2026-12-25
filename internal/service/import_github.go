@@ -48,12 +48,18 @@ func (g *githubSource) page(cursor, suffix string, query url.Values) string {
 
 func (g *githubSource) check(ctx context.Context, _ model.Import) (sourceInfo, error) {
 	var repo struct {
-		Private bool `json:"private"`
+		Private     bool     `json:"private"`
+		Description string   `json:"description"`
+		Homepage    string   `json:"homepage"`
+		Topics      []string `json:"topics"`
+		License     struct {
+			ID string `json:"spdx_id"`
+		} `json:"license"`
 	}
 	if _, err := g.get(ctx, g.endpoint(g.path(""), nil), &repo); err != nil {
 		return sourceInfo{}, err
 	}
-	info := sourceInfo{private: repo.Private}
+	info := sourceInfo{private: repo.Private, about: sourceAbout(repo.Description, repo.Homepage, repo.License.ID, repo.Topics)}
 	for _, list := range []string{"/issues", "/pulls"} {
 		var newest []struct {
 			Number int `json:"number"`
