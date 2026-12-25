@@ -274,14 +274,17 @@ func TestImport_AStopAnywhereLeavesNoGapAndNoDuplicate(t *testing.T) {
 			// Taking over jobs reads the whole table.
 			f := newImportFixtureOn(t, testutil.OpenFreshTestDB(t), localImports)
 			src := things(t)
-			options := func(r *ImportRequest) { r.Pulls, r.Releases = true, true }
+			serveWiki(t, src, provider, map[string]string{"Home.md": "[[Set up!]]", "Set-up!.md": "x"})
+			options := func(r *ImportRequest) { r.Pulls, r.Releases, r.Wiki = true, true, true }
 			want := importedState(t, f, f.importAll(t, src, provider, options))
 
-			var requests atomic.Int64
+			var requests, wikiStops atomic.Int64
 			var current atomic.Pointer[ImportService]
 			src.Before(func(_ http.ResponseWriter, r *http.Request) bool {
 				// Every few requests of the records' part meet a server that is shutting down. One discussion takes 8.
-				if strings.HasPrefix(r.URL.Path, "/api/") && requests.Add(1) > 6 && requests.Load()%every == 0 {
+				// The wiki is cloned in one go, so it would never end if every try met one.
+				wiki := strings.Contains(r.URL.Path, ".wiki.git/") && wikiStops.Add(1) == 2
+				if wiki || strings.HasPrefix(r.URL.Path, "/api/") && requests.Add(1) > 6 && requests.Load()%every == 0 {
 					current.Load().stop(errImportStopping)
 				}
 				return false

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -78,6 +79,7 @@ var importStages = []importStage{
 	{model.ImportStageComments, wantsThings, (*recordImporter).comments},
 	{model.ImportStageReviews, func(j model.Import) bool { return j.Pulls }, (*recordImporter).reviews},
 	{model.ImportStageReleases, func(j model.Import) bool { return j.Releases }, (*recordImporter).releases},
+	{model.ImportStageWiki, func(j model.Import) bool { return j.Wiki }, (*recordImporter).wiki},
 }
 
 // runStages goes on at the stage and page the job stopped at.
@@ -105,6 +107,19 @@ func (r *recordImporter) at(ctx context.Context, stage model.ImportStage, cursor
 		return err
 	}
 	r.run.job.Stage, r.run.job.Cursor = stage, cursor
+	return r.reload(ctx)
+}
+
+// reload follows a rename or transfer that happens during the import.
+func (r *recordImporter) reload(ctx context.Context) error {
+	repo, err := r.s.repo.GetByID(ctx, r.repo.ID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return &importPause{msg: "The repository was deleted during the import."}
+	}
+	if err != nil {
+		return fmt.Errorf("load imported repo: %w", err)
+	}
+	r.repo, r.localPath = repo, "/"+repo.OwnerName+"/"+repo.Name
 	return nil
 }
 
@@ -148,7 +163,7 @@ func importAll[T any](ctx context.Context, r *recordImporter, kind model.ImportK
 	write func(context.Context, model.ImportItem, T) error) error {
 	keys := make([]string, len(page))
 	for i, t := range page {
-		keys[i] = item(t).Key
+		keys[i] = importItemKey(item(t).Key)
 	}
 	settled, err := r.s.items.Settled(ctx, r.repo.ID, kind, keys)
 	if err != nil {
@@ -159,7 +174,7 @@ func importAll[T any](ctx context.Context, r *recordImporter, kind model.ImportK
 			continue
 		}
 		it := item(t)
-		it.Kind, it.SourceURL = kind, r.sourceLink(it.SourceURL)
+		it.Kind, it.Key, it.SourceURL = kind, keys[i], r.sourceLink(it.SourceURL)
 		if err := r.record(ctx, it, write(ctx, it, t)); err != nil {
 			return err
 		}
@@ -216,8 +231,13 @@ func (r *recordImporter) person(p sourcePerson) model.SourcePerson {
 	return model.SourcePerson{Host: r.origin.Host, AccountID: p.id, Login: p.login}
 }
 
-// PostgreSQL's text can't hold a NUL.
-func cleanText(s string) string { return strings.ReplaceAll(s, "\x00", "") }
+// importItemKey fits a key into the index that keeps it unique.
+func importItemKey(s string) string { return clip(cleanText(s), 1000) }
+
+// PostgreSQL's text holds neither a NUL nor broken UTF-8.
+func cleanText(s string) string {
+	return strings.ToValidUTF8(strings.ReplaceAll(s, "\x00", ""), "\uFFFD")
+}
 
 func oneLine(s string) string { return strings.Join(strings.Fields(cleanText(s)), " ") }
 

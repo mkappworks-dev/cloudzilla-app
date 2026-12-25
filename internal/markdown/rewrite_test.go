@@ -58,3 +58,25 @@ func TestRewrite(t *testing.T) {
 		t.Errorf("without rewrites: %q", got)
 	}
 }
+
+func TestRewrite_WikiLinks(t *testing.T) {
+	r := Rewrites{Wiki: func(target string) (string, bool, bool) {
+		if target == "a.png" {
+			return "/attachments/a.png", true, true
+		}
+		return "/w/" + strings.ReplaceAll(target, " ", "-"), false, target != "Gone"
+	}}
+	for in, want := range map[string]string{
+		"see [[Set up]].":         "see [Set up](/w/Set-up).",
+		"[[the guide|Set up]]":    "[the guide](/w/Set-up)",
+		"[[a.png|alt=A cat|x=1]]": "![A cat](/attachments/a.png)",
+		"[[a.png]] [[Home]]":      "![](/attachments/a.png) [Home](/w/Home)",
+		"[[Gone]] [[]] [[a":       "[[Gone]] [[]] [[a",
+		`\[[Home]]`:               `\[[Home]]`,
+		"`[[Home]]`":              "`[[Home]]`",
+	} {
+		if got := Rewrite(in, r); got != want {
+			t.Errorf("Rewrite(%q)\n got %q\nwant %q", in, got, want)
+		}
+	}
+}

@@ -30,6 +30,7 @@ const (
 	ImportStageComments   ImportStage = "comments"
 	ImportStageReviews    ImportStage = "reviews"
 	ImportStageReleases   ImportStage = "releases"
+	ImportStageWiki       ImportStage = "wiki"
 )
 
 const (

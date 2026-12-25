@@ -21,6 +21,8 @@ type Rewrites struct {
 	Link func(dest string) (to, label string, ok bool)
 	// GitLab's !12.
 	Bang func(number int) (to string, ok bool)
+	// [[Page]], [[text|Page]] and [[picture.png|alt=text]], which only wikis of GitHub and GitLab have.
+	Wiki func(target string) (to string, image, ok bool)
 	// html is true for an <img> tag, which Render drops: it becomes a Markdown image.
 	Image func(dest string, html bool) (to string, ok bool)
 }
@@ -93,6 +95,9 @@ func Rewrite(src string, r Rewrites) string {
 			}
 		case *ast.Text:
 			at, ok := textRun(n)
+			if ok && r.Wiki != nil {
+				edits = append(edits, wikiLinks(src, at, r.Wiki)...)
+			}
 			if ok && r.Bang != nil {
 				edits = append(edits, bangs(src, at, r.Bang)...)
 			}
@@ -130,6 +135,34 @@ func rewriteLinkedImages(link ast.Node, source []byte, image func(string, bool) 
 		}
 		return ast.WalkContinue, nil
 	})
+}
+
+var wikiLinkRe = regexp.MustCompile(`\[\[([^\[\]\n]+)\]\]`)
+
+func wikiLinks(src string, at text.Index, link func(string) (string, bool, bool)) []edit {
+	var out []edit
+	for _, m := range wikiLinkRe.FindAllStringSubmatchIndex(src[at.Start:at.Stop], -1) {
+		start := at.Start + m[0]
+		if start > 0 && src[start-1] == '\\' {
+			continue
+		}
+		first, rest, both := strings.Cut(src[at.Start+m[2]:at.Start+m[3]], "|")
+		first, rest = strings.TrimSpace(first), strings.TrimSpace(rest)
+		if to, image, ok := link(first); ok && image {
+			alt, _ := strings.CutPrefix(rest, "alt=")
+			alt, _, _ = strings.Cut(alt, "|")
+			out = append(out, edit{start, at.Start + m[1], "![" + alt + "](" + to + ")"})
+			continue
+		}
+		target := first
+		if both {
+			target = rest
+		}
+		if to, image, ok := link(target); ok && !image {
+			out = append(out, edit{start, at.Start + m[1], "[" + first + "](" + to + ")"})
+		}
+	}
+	return out
 }
 
 func bangs(src string, at text.Index, link func(int) (string, bool)) []edit {

@@ -60,12 +60,21 @@ type imageCopier struct {
 	// By the address in the text; "" for one that couldn't be copied.
 	copied   map[string]string
 	rendered map[string]string
-	err      error
+	// Finds an image that came with a wiki. Nil for other texts.
+	local func(dest string) (io.ReadCloser, bool)
+	err   error
 }
 
 func (c *imageCopier) link(ctx context.Context, dest string) (string, bool) {
+	var file io.ReadCloser
+	var here bool
+	if c.local != nil && c.err == nil {
+		if file, here = c.local(dest); here {
+			defer func() { _ = file.Close() }()
+		}
+	}
 	address, upload, ok := c.r.imageAddress(dest)
-	if !ok || c.err != nil {
+	if !here && !ok || c.err != nil {
 		return "", false
 	}
 	to, seen := c.copied[dest]
@@ -73,7 +82,14 @@ func (c *imageCopier) link(ctx context.Context, dest string) (string, bool) {
 		if len(c.copied) >= importMaxImages {
 			return c.original(dest)
 		}
-		a, reason, err := c.copy(ctx, address, upload)
+		var a *model.Attachment
+		var reason string
+		var err error
+		if here {
+			a, reason, err = c.store(ctx, file)
+		} else {
+			a, reason, err = c.copy(ctx, address, upload)
+		}
 		if err != nil {
 			c.err = err
 			return "", false
@@ -102,16 +118,13 @@ func (c *imageCopier) original(dest string) (string, bool) {
 func (c *imageCopier) item(dest string) model.ImportItem {
 	sum := sha256.Sum256([]byte(dest))
 	return model.ImportItem{
-		Kind: model.ImportImage, Key: string(c.in.kind) + ":" + c.in.key + ":" + hex.EncodeToString(sum[:8]), SourceURL: c.r.sourceLink(c.in.url),
+		Kind: model.ImportImage, Key: string(c.in.kind) + ":" + importItemKey(c.in.key) + ":" + hex.EncodeToString(sum[:8]), SourceURL: c.r.sourceLink(c.in.url),
 	}
 }
 
 // copy answers with a reason when the image stays where it is, and with an error only when the job can't go on.
 func (c *imageCopier) copy(ctx context.Context, address string, upload bool) (*model.Attachment, string, error) {
 	r := c.r
-	if r.s.attachments == nil {
-		return nil, "", ErrStorageUnconfigured
-	}
 	if reason, err := r.noSpace(ctx, 1); reason != "" || err != nil {
 		return nil, reason, err
 	}
@@ -140,6 +153,17 @@ func (c *imageCopier) copy(ctx context.Context, address string, upload bool) (*m
 	}
 	body := closeAfter(resp.Body, importImageTimeout)
 	defer func() { _ = body.Close() }()
+	return c.store(ctx, body)
+}
+
+func (c *imageCopier) store(ctx context.Context, body io.Reader) (*model.Attachment, string, error) {
+	r := c.r
+	if r.s.attachments == nil {
+		return nil, "", ErrStorageUnconfigured
+	}
+	if reason, err := r.noSpace(ctx, 1); reason != "" || err != nil {
+		return nil, reason, err
+	}
 	a, err := r.s.attachments.Upload(ctx, r.repo.ID, r.run.job.UserID, body)
 	switch {
 	case err == nil:

@@ -28,7 +28,7 @@ func (p *pullProject) addTalk(t *testing.T, provider string) (first, second stri
 		t.Fatal(err)
 	}
 	p.heads[7] = two.String()
-	pointRef(t, repo, "refs/heads/feature-7", p.heads[7])
+	setRef(t, repo.Storer, "refs/heads/feature-7", plumbing.NewHash(p.heads[7]))
 	if provider == model.ImportProviderGitLab {
 		p.gitlabTalk(one.String(), two.String())
 	} else {

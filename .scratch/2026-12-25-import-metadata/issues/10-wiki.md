@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 05
 
 Spec: [../spec.md](../spec.md) (Wiki)
@@ -17,8 +17,8 @@ Spec: [../spec.md](../spec.md) (Wiki)
 
 ## Acceptance criteria
 
-- [ ] Page history, authors and dates survive
-- [ ] `Setup (v2)` and `guides/setup` open under their new names, links to them work, and two names that collide both survive
-- [ ] Hostile tree entries (`..`, `.git`, symlinks) are never served or written outside the repository
-- [ ] A page saved here first is not overwritten
-- [ ] The wiki counts toward the quota
+- [x] Page history, authors and dates survive
+- [x] `Setup (v2)` and `guides/setup` open under their new names, links to them work, and two names that collide both survive
+- [x] Hostile tree entries (`..`, `.git`, symlinks) are never served or written outside the repository
+- [x] A page saved here first is not overwritten
+- [x] The wiki counts toward the quota

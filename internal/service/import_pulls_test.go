@@ -43,13 +43,6 @@ func (p *pullProject) open(t *testing.T) *gogit.Repository {
 	return repo
 }
 
-func pointRef(t *testing.T, repo *gogit.Repository, name, sha string) {
-	t.Helper()
-	if err := repo.Storer.SetReference(plumbing.NewHashReference(plumbing.ReferenceName(name), plumbing.NewHash(sha))); err != nil {
-		t.Fatal(err)
-	}
-}
-
 func newPullProject(t *testing.T, provider string) *pullProject {
 	t.Helper()
 	p := &pullProject{FakeSource: fakeProject(t, provider, false), dir: t.TempDir(), heads: map[int]string{}}
@@ -68,29 +61,20 @@ func newPullProject(t *testing.T, provider string) *pullProject {
 		t.Fatal(err)
 	}
 	commit := func(tree plumbing.Hash, msg string, parents ...plumbing.Hash) plumbing.Hash {
-		obj := repo.Storer.NewEncodedObject()
-		c := object.Commit{Author: like.Author, Committer: like.Committer, Message: msg, TreeHash: tree, ParentHashes: parents}
-		if err := c.Encode(obj); err != nil {
-			t.Fatal(err)
-		}
-		h, err := repo.Storer.SetEncodedObject(obj)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return h
+		return putObject(t, repo.Storer, &object.Commit{Author: like.Author, Committer: like.Committer, Message: msg, TreeHash: tree, ParentHashes: parents})
 	}
 	merge := commit(like.TreeHash, "Merge #8", root, plumbing.NewHash(p.heads[8]))
 	squash := commit(like.TreeHash, "Squash #9", merge)
 	p.root, p.merge, p.squash = root.String(), merge.String(), squash.String()
 
-	pointRef(t, repo, "refs/heads/main", p.squash)
-	pointRef(t, repo, "refs/heads/feature-7", p.heads[7])
+	setRef(t, repo.Storer, "refs/heads/main", plumbing.NewHash(p.squash))
+	setRef(t, repo.Storer, "refs/heads/feature-7", plumbing.NewHash(p.heads[7]))
 	kind := "pull"
 	if provider == model.ImportProviderGitLab {
 		kind = "merge-requests"
 	}
 	for n, sha := range p.heads {
-		pointRef(t, repo, fmt.Sprintf("refs/%s/%d/head", kind, n), sha)
+		setRef(t, repo.Storer, fmt.Sprintf("refs/%s/%d/head", kind, n), plumbing.NewHash(sha))
 	}
 	if err := repo.Storer.SetReference(plumbing.NewSymbolicReference(plumbing.HEAD, "refs/heads/main")); err != nil {
 		t.Fatal(err)
@@ -203,7 +187,7 @@ func TestImport_PullRequests(t *testing.T) {
 				t.Errorf("reopening one without its branch: %v", err)
 			}
 			local := openLocal(t, f)
-			pointRef(t, local, "refs/heads/feature-7", src.heads[9])
+			setRef(t, local.Storer, "refs/heads/feature-7", plumbing.NewHash(src.heads[9]))
 			if diff, err := code.GetPullDiff(ctx, f.user, "rocket", "main", "feature-7"); err != nil || len(diff.Files) != 1 || diff.Files[0].NewPath != "9.txt" {
 				t.Errorf("after a push: %+v, %v", diff, err)
 			}
@@ -247,7 +231,7 @@ func TestImport_PullHeadsCountTowardThePackLimit(t *testing.T) {
 	if err := packfile.UpdateObjectStorage(repo.Storer, bytes.NewReader(client.Pack())); err != nil {
 		t.Fatal(err)
 	}
-	pointRef(t, repo, "refs/pull/10/head", big.String())
+	setRef(t, repo.Storer, "refs/pull/10/head", big)
 	for _, pulls := range []bool{false, true} {
 		job := f.start(t, src.FakeSource, model.ImportProviderGitHub, func(r *ImportRequest) {
 			r.Pulls, r.Name = pulls, fmt.Sprintf("rocket-%v", pulls)
@@ -262,7 +246,7 @@ func TestImport_AMovedBranchKeepsThePullRequestsOwnHead(t *testing.T) {
 	f := newImportFixture(t, localImports)
 	src := newPullProject(t, model.ImportProviderGitHub)
 	// Someone reused the branch name of a closed pull request.
-	pointRef(t, src.open(t), "refs/heads/feature-11", src.heads[9])
+	setRef(t, src.open(t).Storer, "refs/heads/feature-11", plumbing.NewHash(src.heads[9]))
 	repo := f.importAll(t, src.FakeSource, model.ImportProviderGitHub, func(r *ImportRequest) { r.Pulls = true })
 	got := rows(t, f.db, `SELECT head_repo_id IS NULL, head_sha FROM pull_requests WHERE repo_id = $1 AND number = 11`, repo)
 	if want := []string{"true | " + src.heads[11]}; !slices.Equal(got, want) {
@@ -283,7 +267,7 @@ func TestImport_LFSObjectsOfAForksPullRequest(t *testing.T) {
 	if err := packfile.UpdateObjectStorage(repo.Storer, bytes.NewReader(client.Pack())); err != nil {
 		t.Fatal(err)
 	}
-	pointRef(t, repo, "refs/pull/10/head", head.String())
+	setRef(t, repo.Storer, "refs/pull/10/head", head)
 	src.Handle("/octo/rocket.git/info/lfs/objects/batch", http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_ = json.NewEncoder(w).Encode(obj{"objects": []obj{{"oid": oid, "size": len(content), "actions": obj{"download": obj{"href": src.URL + "/lfs/" + oid}}}}})
 	}))

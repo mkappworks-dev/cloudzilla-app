@@ -210,8 +210,9 @@ every source number is free in its own table, so all are kept.
 ### Wiki
 
 - `<repo>.wiki.git` is cloned with the same guard and token, with its history, onto `main`.
-- One more commit, by the importer, then renames pages whose names don't fit (`Setup (v2)` → `Setup-v2`,
-  `guides/setup` → `guides-setup`), fixes links between pages, and adds a number when two names collide.
+- Up to two more commits, by the importer. The first only renames pages whose names don't fit (`Setup (v2)` →
+  `Setup-v2`, `guides/setup` → `guides-setup`), with a number when two names collide: page history follows a rename only
+  when the text is the same. The second fixes links and images.
 - Pages that are not Markdown stay in the history and are listed in the report.
 - No wiki at the source is not a problem.
 - If someone saved a wiki page here before the wiki arrived, the wiki is not imported and the report says so.
