@@ -606,7 +606,7 @@ func prViewedURL(data view.PullFilesData, f service.FileDiff, withBlob bool) str
 	if withBlob {
 		q.Set("blob", service.FileViewBlob(f))
 	}
-	return "/api/repos/" + data.OwnerName + "/" + data.Repo.Name + "/pulls/" + strconv.Itoa(data.Pull.Number) + "/viewed_files?" + q.Encode()
+	return "/api/v1/repos/" + data.OwnerName + "/" + data.Repo.Name + "/pulls/" + strconv.Itoa(data.Pull.Number) + "/viewed_files?" + q.Encode()
 }
 
 templ prCommentsBadge(unresolved, total int) {
@@ -752,7 +752,7 @@ func prExpander(data view.PullFilesData, f service.FileDiff, layout, header stri
 }
 
 func prLineCommentFormURL(data view.PullFilesData, path string, line int, side string) string {
-	return "/api/repos/" + data.OwnerName + "/" + data.Repo.Name + "/pulls/" +
+	return "/api/v1/repos/" + data.OwnerName + "/" + data.Repo.Name + "/pulls/" +
 		strconv.Itoa(data.Pull.Number) + "/line_comments/form?path=" + url.QueryEscape(path) + "&line=" + strconv.Itoa(line) + "&side=" + side
 }
 

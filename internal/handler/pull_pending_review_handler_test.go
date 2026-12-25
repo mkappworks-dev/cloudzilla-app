@@ -32,7 +32,7 @@ func newPendingFixture(t *testing.T) pendingFixture {
 	}
 	c := postComment(t, f.api, f.repo, f.author.token, "{\"path\":\"a.txt\",\"line\":1,\"body\":\"```suggestion\\nx\\n```\",\"pending\":true}", http.StatusCreated)
 	f.commentID, f.threadID = c.ID, c.ThreadID
-	f.base = "/api/repos" + f.repo.path + "/pulls/1"
+	f.base = "/api/v1/repos" + f.repo.path + "/pulls/1"
 	return f
 }
 

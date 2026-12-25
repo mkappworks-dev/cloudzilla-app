@@ -18,7 +18,7 @@ func TestCommentComposer_PlainFormPostLandsOnTheNewComment(t *testing.T) {
 		}
 		return id
 	}
-	api := "/api/repos/" + e.owner.name + "/" + e.repoName
+	api := "/api/v1/repos/" + e.owner.name + "/" + e.repoName
 
 	page := e.pagesBody(t, "/issues/1", e.writer.token)
 	composer := regexp.MustCompile(`<form[^>]*action="` + regexp.QuoteMeta(api+"/issues/1/comments") + `"[^>]*>`).FindString(page)

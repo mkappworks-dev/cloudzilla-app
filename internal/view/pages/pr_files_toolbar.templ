@@ -41,7 +41,7 @@ templ prToolbar(data view.PullFilesData) {
 						x-data
 						x-cloak
 						x-show="$store.suggestionBatch.ids.length > 0"
-						hx-post={ "/api/repos/" + data.OwnerName + "/" + data.Repo.Name + "/pulls/" + strconv.Itoa(data.Pull.Number) + "/suggestions/apply" }
+						hx-post={ "/api/v1/repos/" + data.OwnerName + "/" + data.Repo.Name + "/pulls/" + strconv.Itoa(data.Pull.Number) + "/suggestions/apply" }
 						hx-swap="none"
 						:hx-vals="JSON.stringify({ ids: $store.suggestionBatch.ids.join(',') })"
 						hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Suggestions committed'}));location.reload();}"

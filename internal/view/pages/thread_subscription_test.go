@@ -78,7 +78,7 @@ func TestThreadSubscription_PagesRenderEveryState(t *testing.T) {
 		for _, s := range states {
 			t.Run(p.name+"/"+s.name, func(t *testing.T) {
 				out := p.render(t, threadSub(p.segment, s.state, s.reason), true)
-				endpoint := `hx-put="/api/repos/acme/widgets/` + p.segment + `/3/subscription"`
+				endpoint := `hx-put="/api/v1/repos/acme/widgets/` + p.segment + `/3/subscription"`
 				for _, want := range append(s.want, endpoint, `id="thread-subscription"`) {
 					if !strings.Contains(out, want) {
 						t.Errorf("missing %q", want)

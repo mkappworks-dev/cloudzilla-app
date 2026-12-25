@@ -75,7 +75,7 @@ func (f *stackFixture) commit(t *testing.T, branch, path, content string) {
 
 func (f *stackFixture) open(t *testing.T, head, base string) {
 	t.Helper()
-	rr := requestAPIBody(f.api, http.MethodPost, "/api/repos"+f.path+"/pulls", f.owner.token,
+	rr := requestAPIBody(f.api, http.MethodPost, "/api/v1/repos"+f.path+"/pulls", f.owner.token,
 		`{"title":"`+strings.ToUpper(head)+`","head_branch":"`+head+`","base_branch":"`+base+`"}`)
 	if rr.Code != http.StatusCreated {
 		t.Fatalf("open %s: %d %s", head, rr.Code, rr.Body)
@@ -83,7 +83,7 @@ func (f *stackFixture) open(t *testing.T, head, base string) {
 }
 
 func (f *stackFixture) patch(number int, body string) (int, string) {
-	rr := requestAPIBody(f.api, http.MethodPatch, "/api/repos"+f.path+"/pulls/"+strconv.Itoa(number), f.owner.token, body)
+	rr := requestAPIBody(f.api, http.MethodPatch, "/api/v1/repos"+f.path+"/pulls/"+strconv.Itoa(number), f.owner.token, body)
 	return rr.Code, rr.Body.String()
 }
 
@@ -112,7 +112,7 @@ func (f *stackFixture) pull(t *testing.T, number int) *model.PullRequest {
 }
 
 func (f *stackFixture) restack(number int) (int, string) {
-	rr := requestAPI(f.api, http.MethodPost, "/api/repos"+f.path+"/pulls/"+strconv.Itoa(number)+"/restack", f.owner.token)
+	rr := requestAPI(f.api, http.MethodPost, "/api/v1/repos"+f.path+"/pulls/"+strconv.Itoa(number)+"/restack", f.owner.token)
 	return rr.Code, rr.Body.String()
 }
 
@@ -292,7 +292,7 @@ func TestMergeStack_RefusesCommitsTheParentDropped(t *testing.T) {
 
 func (f *stackFixture) status(t *testing.T, branch string) {
 	t.Helper()
-	rr := requestAPIBody(f.api, http.MethodPost, "/api/repos"+f.path+"/statuses/"+branchHash(t, f.git, branch).String(),
+	rr := requestAPIBody(f.api, http.MethodPost, "/api/v1/repos"+f.path+"/statuses/"+branchHash(t, f.git, branch).String(),
 		f.owner.token, `{"state":"success","context":"ci"}`)
 	if rr.Code != http.StatusCreated {
 		t.Fatalf("status on %s: %d %s", branch, rr.Code, rr.Body)
@@ -312,7 +312,7 @@ func TestMergeStack_KeepsParentCommitsAStaleChildLacks(t *testing.T) {
 
 func TestMergeStack_ClosesIssuesOfEveryMember(t *testing.T) {
 	f := newStackFixture(t)
-	issue := requestAPIBody(f.api, http.MethodPost, "/api/repos"+f.path+"/issues", f.owner.token, `{"title":"bug","body":""}`)
+	issue := requestAPIBody(f.api, http.MethodPost, "/api/v1/repos"+f.path+"/issues", f.owner.token, `{"title":"bug","body":""}`)
 	if issue.Code != http.StatusCreated {
 		t.Fatalf("issue: %d %s", issue.Code, issue.Body)
 	}
@@ -331,7 +331,7 @@ func TestMergeStack_DeletesBranchesOnlyOnceNothingIsBasedOnThem(t *testing.T) {
 	f := newStackFixture(t)
 	testutil.Exec(t, f.db, `UPDATE repositories SET delete_branch_on_merge = TRUE WHERE id = $1`, f.id)
 
-	rr := requestAPI(f.api, http.MethodDelete, "/api/repos"+f.path+"/branches?name=b", f.owner.token)
+	rr := requestAPI(f.api, http.MethodDelete, "/api/v1/repos"+f.path+"/branches?name=b", f.owner.token)
 	if rr.Code != http.StatusUnprocessableEntity {
 		t.Errorf("deleting b, which c is based on: %d %s, want 422", rr.Code, rr.Body)
 	}
@@ -552,7 +552,7 @@ func TestAutoMerge_OnTheTopFiresWhenTheBottomGoesGreen(t *testing.T) {
 func TestUpdateBranch_IsRefusedAboveTheBottom(t *testing.T) {
 	f := newStackFixture(t)
 	f.commit(t, "a", "a2.txt", "a2\n")
-	rr := requestAPI(f.api, http.MethodPost, "/api/repos"+f.path+"/pulls/2/update-branch", f.owner.token)
+	rr := requestAPI(f.api, http.MethodPost, "/api/v1/repos"+f.path+"/pulls/2/update-branch", f.owner.token)
 	if rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), "restack it instead") {
 		t.Errorf("got %d %s, want 422 pointing at restack", rr.Code, rr.Body)
 	}
@@ -681,7 +681,7 @@ func (f *stackFixture) unstack(t *testing.T) {
 }
 
 func (f *stackFixture) submit(body string) (int, string) {
-	rr := requestAPIBody(f.api, http.MethodPost, "/api/repos"+f.path+"/stacks", f.owner.token, `{"pulls":`+body+`}`)
+	rr := requestAPIBody(f.api, http.MethodPost, "/api/v1/repos"+f.path+"/stacks", f.owner.token, `{"pulls":`+body+`}`)
 	return rr.Code, rr.Body.String()
 }
 

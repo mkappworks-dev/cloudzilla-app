@@ -48,7 +48,7 @@ func TestAdminSigningKey_RotateNeedsSuperadminAndStepUpAndIsAudited(t *testing.T
 	testutil.SetPassword(t, db, adminID, "admin-password")
 	admin := makeIssueJWT(t, adminID, "testadmin_"+sfx)
 	user := seedSignedInUser(t, db)
-	const route = "/api/admin/signing-key/rotate"
+	const route = "/api/v1/admin/signing-key/rotate"
 
 	if rr := adminRequest(t, h, http.MethodPost, route, user.token, url.Values{"password": {"x"}}); rr.Code != http.StatusForbidden {
 		t.Errorf("non-superadmin: want 403, got %d", rr.Code)
@@ -100,10 +100,10 @@ func TestAdminSigningKey_NoSecretKeyExplainsWhyAndRefusesRotate(t *testing.T) {
 
 	page := getPath(t, h, "/admin/settings", admin).Body.String()
 	assertContains(t, page, "security.secret_key")
-	if strings.Contains(page, "/api/admin/signing-key/rotate") {
+	if strings.Contains(page, "/api/v1/admin/signing-key/rotate") {
 		t.Error("the rotate form is offered without a secret key")
 	}
-	rr := adminRequest(t, h, http.MethodPost, "/api/admin/signing-key/rotate", admin, url.Values{"password": {"admin-password"}})
+	rr := adminRequest(t, h, http.MethodPost, "/api/v1/admin/signing-key/rotate", admin, url.Values{"password": {"admin-password"}})
 	if rr.Code != http.StatusConflict {
 		t.Errorf("rotate without a secret key: want 409, got %d", rr.Code)
 	}

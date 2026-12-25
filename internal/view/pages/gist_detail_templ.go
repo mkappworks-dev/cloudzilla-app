@@ -343,7 +343,7 @@ func GistDetail(data view.GistDetailData) templ.Component {
 					return nil
 				})
 				templ_7745c5c3_Err = components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
-					"hx-delete":            "/api/gists/" + data.Gist.ID,
+					"hx-delete":            "/api/v1/gists/" + data.Gist.ID,
 					"hx-confirm":           "The gist, its files and its comments are removed. Forks of it stay.",
 					"data-confirm-title":   "Delete this gist?",
 					"data-confirm-label":   "Delete gist",
@@ -545,7 +545,7 @@ func gistForkControl(data view.GistDetailData) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "hx-post": "/api/gists/" + data.Gist.ID + "/fork", "hx-swap": "none"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var24), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "hx-post": "/api/v1/gists/" + data.Gist.ID + "/fork", "hx-swap": "none"}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var24), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -657,8 +657,8 @@ func gistComments(data view.GistDetailData) templ.Component {
 			})
 			templ_7745c5c3_Err = components.CommentEditor(templ.Attributes{
 				"method":               "post",
-				"action":               "/api/gists/" + data.Gist.ID + "/comments",
-				"hx-post":              "/api/gists/" + data.Gist.ID + "/comments",
+				"action":               "/api/v1/gists/" + data.Gist.ID + "/comments",
+				"hx-post":              "/api/v1/gists/" + data.Gist.ID + "/comments",
 				"hx-target":            "#gist-comments",
 				"hx-swap":              "beforeend",
 				"hx-on::after:request": templ.JSUnsafeFuncCall("if(event.target===this&&ctx.response.status<400){var pv=document.getElementById('gist-comment-preview');if(pv)pv.replaceChildren();this.reset();}"),

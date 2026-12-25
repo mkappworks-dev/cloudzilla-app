@@ -65,7 +65,7 @@ func TestNewIssuePage_TemplateConfig(t *testing.T) {
 		t.Error("the template form is missing, or still offers a blank issue")
 	}
 
-	created := requestAPIBody(api, http.MethodPost, "/api/repos"+r.path+"/issues", r.owner.token, `{"title":"blank via API","body":""}`)
+	created := requestAPIBody(api, http.MethodPost, "/api/v1/repos"+r.path+"/issues", r.owner.token, `{"title":"blank via API","body":""}`)
 	if created.Code != http.StatusCreated {
 		t.Errorf("the API refused a blank issue: %d %s", created.Code, created.Body.String())
 	}

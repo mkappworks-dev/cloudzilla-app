@@ -142,7 +142,7 @@ func AdminSigningKey(data view.AdminSigningKeyFragData) templ.Component {
 			}
 		}
 		if data.Sealable {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<form method=\"POST\" action=\"/api/admin/signing-key/rotate\" hx-post=\"/api/admin/signing-key/rotate\" hx-swap=\"none\" data-confirm-identity=\"Rotate key\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<form method=\"POST\" action=\"/api/v1/admin/signing-key/rotate\" hx-post=\"/api/v1/admin/signing-key/rotate\" hx-swap=\"none\" data-confirm-identity=\"Rotate key\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

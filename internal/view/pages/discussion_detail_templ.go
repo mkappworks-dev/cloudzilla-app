@@ -72,7 +72,7 @@ func DiscussionDetail(data view.DiscussionDetailData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			patchURL := "/api/repos/" + data.Owner + "/" + data.RepoName + "/discussions/" + strconv.Itoa(data.Discussion.Number)
+			patchURL := "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/discussions/" + strconv.Itoa(data.Discussion.Number)
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<section class=\"mb-6 border-b border-border pb-6\"><p class=\"font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2\"><a href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
@@ -423,7 +423,7 @@ func DiscussionDetail(data view.DiscussionDetailData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = fragments.ReactionBar("/api/repos/"+data.Owner+"/"+data.RepoName+"/discussions/"+strconv.Itoa(data.Discussion.Number)+"/reactions", "reactions-discussion-"+strconv.Itoa(data.Discussion.Number), data.OPReactions, data.BasePage.CurrentUser != nil).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = fragments.ReactionBar("/api/v1/repos/"+data.Owner+"/"+data.RepoName+"/discussions/"+strconv.Itoa(data.Discussion.Number)+"/reactions", "reactions-discussion-"+strconv.Itoa(data.Discussion.Number), data.OPReactions, data.BasePage.CurrentUser != nil).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -996,7 +996,7 @@ func DiscussionDetail(data view.DiscussionDetailData) templ.Component {
 							return nil
 						})
 						templ_7745c5c3_Err = components.Button(components.ButtonGhost, components.ButtonSizeSM, templ.Attributes{
-							"hx-patch":             "/api/repos/" + data.Owner + "/" + data.RepoName + "/discussions/" + strconv.Itoa(data.Discussion.Number),
+							"hx-patch":             "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/discussions/" + strconv.Itoa(data.Discussion.Number),
 							"hx-vals":              `{"locked": false}`,
 							"hx-on::after:request": templ.JSUnsafeFuncCall("if(event.target===this&&ctx.response.status<400){location.reload();}"),
 							"type":                 "button",
@@ -1204,7 +1204,7 @@ func discussionThread(owner, repoName string, number int, thread view.Discussion
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		rootID := strconv.FormatInt(thread.Root.ID, 10)
-		repliesURL := "/api/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) + "/replies"
+		repliesURL := "/api/v1/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) + "/replies"
 		target := discussionReplyTarget(thread, replyTo)
 		parent := discussionReplyParent(thread, target)
 		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 94, "<div id=\"")
@@ -1530,7 +1530,7 @@ func discussionReply(owner, repoName string, number int, reply view.RenderedDisc
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		patchURL := "/api/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number)
+		patchURL := "/api/v1/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number)
 		topLevel := !reply.ParentID.Valid
 		{
 			templ_7745c5c3_ElementWriter := templ_7745c5c3_Buffer

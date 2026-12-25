@@ -9,8 +9,8 @@ import (
 func TestImportRoutes_RequireSignIn(t *testing.T) {
 	h, _, _ := newImportRouter(t, false)
 	for _, tc := range []struct{ method, path string }{
-		{http.MethodPost, "/api/imports"},
-		{http.MethodGet, "/api/imports/abc"},
+		{http.MethodPost, "/api/v1/imports"},
+		{http.MethodGet, "/api/v1/imports/abc"},
 	} {
 		req := importJSONRequest(tc.method, tc.path, "", "{}")
 		if rr := serve(h, req); rr.Code != http.StatusUnauthorized {
@@ -34,7 +34,7 @@ func TestStartImport_RefusalsByCause(t *testing.T) {
 		{"someone else's namespace", `{"clone_url":"https://example.com/a.git","name":"x","owner":"someone-else-entirely"}`, http.StatusForbidden, "only into your account"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			rr := serve(h, importJSONRequest(http.MethodPost, "/api/imports", jwt, tc.body))
+			rr := serve(h, importJSONRequest(http.MethodPost, "/api/v1/imports", jwt, tc.body))
 			if rr.Code != tc.want {
 				t.Errorf("got %d %s, want %d", rr.Code, rr.Body, tc.want)
 			}
@@ -51,7 +51,7 @@ func TestImportStatusPage_UnknownJobIs404(t *testing.T) {
 	if rr := serve(h, browserRequest(http.MethodGet, "/repos/import/no-such-job", jwt, nil)); rr.Code != http.StatusNotFound {
 		t.Errorf("unknown job page: got %d, want 404", rr.Code)
 	}
-	if rr := serve(h, importJSONRequest(http.MethodGet, "/api/imports/no-such-job", jwt, "")); rr.Code != http.StatusNotFound {
+	if rr := serve(h, importJSONRequest(http.MethodGet, "/api/v1/imports/no-such-job", jwt, "")); rr.Code != http.StatusNotFound {
 		t.Errorf("unknown job API: got %d, want 404", rr.Code)
 	}
 }

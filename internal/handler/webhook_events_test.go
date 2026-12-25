@@ -129,8 +129,8 @@ func TestWebhookEvents_CommentsRenameAndPing(t *testing.T) {
 			t.Fatalf("POST %s = %d %s", path, rr.Code, rr.Body.String())
 		}
 	}
-	post("/api/repos"+e.r.path+"/issues/1/comments", "on the issue")
-	post("/api/repos"+e.r.path+"/pulls/"+itoa(pr.Number)+"/comments", "on the pull")
+	post("/api/v1/repos"+e.r.path+"/issues/1/comments", "on the issue")
+	post("/api/v1/repos"+e.r.path+"/pulls/"+itoa(pr.Number)+"/comments", "on the pull")
 	eventually(t, "two issue_comment deliveries", func() bool { return len(c.payloads("issue_comment")) == 2 })
 	for _, p := range c.payloads("issue_comment") {
 		comment, _ := p["comment"].(map[string]any)

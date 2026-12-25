@@ -55,7 +55,7 @@ func TestAdminUsers_NonSuperadminForbidden(t *testing.T) {
 			t.Errorf("GET %s: want 403, got %d", path, rr.Code)
 		}
 	}
-	rr := adminRequest(t, h, http.MethodPost, "/api/admin/users/testuser_target_"+sfx+"/suspend", token, url.Values{})
+	rr := adminRequest(t, h, http.MethodPost, "/api/v1/admin/users/testuser_target_"+sfx+"/suspend", token, url.Values{})
 	if rr.Code != http.StatusForbidden || suspendedAt(t, db, target) {
 		t.Errorf("suspend by non-superadmin: %d, suspended %v", rr.Code, suspendedAt(t, db, target))
 	}
@@ -100,7 +100,7 @@ func TestAdminUsers_SuspendNeedsPasswordAndIsAudited(t *testing.T) {
 	testutil.SetPassword(t, db, adminID, "admin-password")
 	target := testutil.SeedUser(t, db, "target_"+sfx)
 	token := makeIssueJWT(t, adminID, "testadmin_"+sfx)
-	path := "/api/admin/users/testuser_target_" + sfx + "/suspend"
+	path := "/api/v1/admin/users/testuser_target_" + sfx + "/suspend"
 	t.Cleanup(func() { testutil.Exec(t, db, `DELETE FROM audit_log WHERE actor_id = $1`, adminID) })
 
 	if rr := adminRequest(t, h, http.MethodPost, path, token, url.Values{"password": {"wrong"}}); rr.Code != http.StatusForbidden || suspendedAt(t, db, target) {
@@ -125,7 +125,7 @@ func TestAdminUsers_SuspendNeedsPasswordAndIsAudited(t *testing.T) {
 		t.Errorf("audit reason = %q", reason)
 	}
 
-	rr = adminRequest(t, h, http.MethodPost, "/api/admin/users/testadmin_"+sfx+"/suspend", token, url.Values{"password": {"admin-password"}})
+	rr = adminRequest(t, h, http.MethodPost, "/api/v1/admin/users/testadmin_"+sfx+"/suspend", token, url.Values{"password": {"admin-password"}})
 	if rr.Code != http.StatusForbidden || suspendedAt(t, db, adminID) {
 		t.Errorf("self-suspend: %d, suspended %v", rr.Code, suspendedAt(t, db, adminID))
 	}
@@ -142,17 +142,17 @@ func TestAdminUsers_DemoteAndDelete(t *testing.T) {
 	t.Cleanup(func() { testutil.Exec(t, db, `DELETE FROM audit_log WHERE actor_id = $1`, adminID) })
 	otherName := "testadmin_other_" + sfx
 
-	rr := adminRequest(t, h, http.MethodPost, "/api/admin/users/"+otherName+"/demote", token, url.Values{"password": {"admin-password"}})
+	rr := adminRequest(t, h, http.MethodPost, "/api/v1/admin/users/"+otherName+"/demote", token, url.Values{"password": {"admin-password"}})
 	var superadmin bool
 	if err := db.QueryRow(`SELECT is_superadmin FROM users WHERE id = $1`, other).Scan(&superadmin); err != nil || rr.Code != http.StatusSeeOther || superadmin {
 		t.Fatalf("demote: %d, superadmin %v (%v)", rr.Code, superadmin, err)
 	}
 
-	rr = adminRequest(t, h, http.MethodPost, "/api/admin/users/"+otherName+"/delete", token, url.Values{"password": {"admin-password"}, "confirm_username": {"nope"}})
+	rr = adminRequest(t, h, http.MethodPost, "/api/v1/admin/users/"+otherName+"/delete", token, url.Values{"password": {"admin-password"}, "confirm_username": {"nope"}})
 	if rr.Code != http.StatusBadRequest {
 		t.Errorf("mistyped delete: want 400, got %d", rr.Code)
 	}
-	rr = adminRequest(t, h, http.MethodPost, "/api/admin/users/"+otherName+"/delete", token, url.Values{"password": {"admin-password"}, "confirm_username": {otherName}})
+	rr = adminRequest(t, h, http.MethodPost, "/api/v1/admin/users/"+otherName+"/delete", token, url.Values{"password": {"admin-password"}, "confirm_username": {otherName}})
 	var n int
 	if err := db.QueryRow(`SELECT COUNT(*) FROM users WHERE id = $1`, other).Scan(&n); err != nil || rr.Code != http.StatusSeeOther || n != 0 {
 		t.Errorf("delete: %d %s, rows left %d (%v)", rr.Code, rr.Body.String(), n, err)

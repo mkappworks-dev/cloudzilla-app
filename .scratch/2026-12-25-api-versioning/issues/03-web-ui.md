@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md) (The web UI; decision 2)
@@ -19,5 +19,5 @@ Spec: [../spec.md](../spec.md) (The web UI; decision 2)
 
 ## Acceptance criteria
 
-- [ ] The commit status and generic package examples show `/api/v1`, and so do their mocks
-- [ ] No page calls an unversioned path
+- [x] The commit status and generic package examples show `/api/v1`, and so do their mocks
+- [x] No page calls an unversioned path

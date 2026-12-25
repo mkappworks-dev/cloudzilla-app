@@ -53,7 +53,7 @@ func TestPageSettings_ListsRepliesAppsAndAuthorizations(t *testing.T) {
 	h := handler.New(svc, cfg)
 	r := chi.NewRouter()
 	r.Get("/settings", h.PageSettings)
-	r.Delete("/api/oauth/authorizations/{id}", h.RevokeOAuthAuthorization)
+	r.Delete("/api/v1/oauth/authorizations/{id}", h.RevokeOAuthAuthorization)
 	unauthorized := func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "unauthorized", http.StatusUnauthorized) }
 	router := middleware.Auth(testJWTSecret, testCookieName, nil, nil, unauthorized)(r)
 
@@ -72,7 +72,7 @@ func TestPageSettings_ListsRepliesAppsAndAuthorizations(t *testing.T) {
 	if err != nil || len(auths) != 1 {
 		t.Fatalf("ListAuthorizationsByUser = %d, %v; want 1", len(auths), err)
 	}
-	revokePath := "/api/oauth/authorizations/" + strconv.FormatInt(auths[0].ID, 10)
+	revokePath := "/api/v1/oauth/authorizations/" + strconv.FormatInt(auths[0].ID, 10)
 
 	serve := func(method, path string, htmx bool) *httptest.ResponseRecorder {
 		t.Helper()

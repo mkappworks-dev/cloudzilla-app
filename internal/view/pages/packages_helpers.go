@@ -55,7 +55,7 @@ func packageDockerHowTo(data view.PackagesData) string {
 func packageCurlHowTo(data view.PackagesData) string {
 	return "curl -X PUT -H \"Authorization: Bearer $CZ_TOKEN\" \\\n" +
 		"  --upload-file dist/app.tar.gz \\\n" +
-		"  " + data.BaseURL + "/api/repos/" + data.Repo.OwnerName + "/" + data.Repo.Name + "/packages/generic/app/1.0.0/app.tar.gz"
+		"  " + data.BaseURL + "/api/v1/repos/" + data.Repo.OwnerName + "/" + data.Repo.Name + "/packages/generic/app/1.0.0/app.tar.gz"
 }
 
 func packageFormPath(data view.PackageDetailData, action string) string {

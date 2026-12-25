@@ -11,7 +11,7 @@ test.beforeEach(async ({ page, context }) => {
   await page.goto(`${ownRepo}/projects`);
   const csrf = (await context.cookies()).find(c => c.name === 'csrf_token')?.value ?? '';
   const post = async (path, data) => {
-    const res = await page.request.post(`/api/repos${ownRepo}/projects${path}`, { headers: { 'X-CSRF-Token': csrf }, data });
+    const res = await page.request.post(`/api/v1/repos${ownRepo}/projects${path}`, { headers: { 'X-CSRF-Token': csrf }, data });
     expect(res.ok(), await res.text()).toBe(true);
     return res.json();
   };

@@ -17,7 +17,7 @@ templ GistStarButton(data view.GistStarData) {
 		} else if data.Social.Starred {
 			<button
 				type="button"
-				hx-delete={ "/api/gists/" + data.GistID + "/star" }
+				hx-delete={ "/api/v1/gists/" + data.GistID + "/star" }
 				hx-target="#gist-star-button"
 				hx-swap="outerHTML"
 				aria-pressed="true"
@@ -29,7 +29,7 @@ templ GistStarButton(data view.GistStarData) {
 		} else {
 			<button
 				type="button"
-				hx-post={ "/api/gists/" + data.GistID + "/star" }
+				hx-post={ "/api/v1/gists/" + data.GistID + "/star" }
 				hx-target="#gist-star-button"
 				hx-swap="outerHTML"
 				aria-pressed="false"

@@ -21,7 +21,7 @@ func TestApplySuggestion_LeftSide_Unprocessable(t *testing.T) {
 	r := seedRaceRepo(t, db, reposRoot)
 	suggestionID := testutil.InsertLineComment(t, db, seedOpenPull(t, db, r.seededRepo), r.id, r.owner.id, r.owner.name, "a.txt", "left", 1, "try this", "uno")
 
-	path := "/api/repos" + r.path + "/pulls/1/line_comments/" + strconv.FormatInt(suggestionID, 10) + "/apply"
+	path := "/api/v1/repos" + r.path + "/pulls/1/line_comments/" + strconv.FormatInt(suggestionID, 10) + "/apply"
 	rr := requestAPI(api, http.MethodPost, path, r.owner.token)
 
 	if want := `{"error":"only right-side suggestions can be applied"}` + "\n"; rr.Code != http.StatusUnprocessableEntity || rr.Body.String() != want {
@@ -70,7 +70,7 @@ func TestCreateLineComment_DiffSideMustBeLeftOrRight(t *testing.T) {
 	repo := seedOwnedRepo(t, db, false)
 	seedOpenPull(t, db, repo)
 	create := func(diffSide string) *httptest.ResponseRecorder {
-		return requestAPIBody(api, http.MethodPost, "/api/repos"+repo.path+"/pulls/1/line_comments", repo.owner.token,
+		return requestAPIBody(api, http.MethodPost, "/api/v1/repos"+repo.path+"/pulls/1/line_comments", repo.owner.token,
 			`{"path":"a.txt","line":1,"diff_side":"`+diffSide+`","body":"note"}`)
 	}
 
@@ -95,7 +95,7 @@ func TestCreateLineComment_RefusesABlankBodyOrAMissingPosition(t *testing.T) {
 		`{"path":"","line":1,"body":"note"}`,
 		`{"path":"` + strings.Repeat("a", 5000) + `","line":1,"body":"note"}`,
 	} {
-		rr := requestAPIBody(api, http.MethodPost, "/api/repos"+repo.path+"/pulls/1/line_comments", repo.owner.token, body)
+		rr := requestAPIBody(api, http.MethodPost, "/api/v1/repos"+repo.path+"/pulls/1/line_comments", repo.owner.token, body)
 		if rr.Code != http.StatusUnprocessableEntity {
 			t.Errorf("%.60s = %d, want 422", body, rr.Code)
 		}
@@ -110,7 +110,7 @@ func TestApplySuggestion_RecordsWhoAppliedItAndRefusesASecondApply(t *testing.T)
 	pullID := seedOpenPull(t, db, r.seededRepo)
 	suggestionID := testutil.InsertLineComment(t, db, pullID, r.id, r.owner.id, r.owner.name, "f.txt", "right", 1, "try this", "uno")
 	anchorThreadsToHead(t, db, r, pullID)
-	path := "/api/repos" + r.path + "/pulls/1/line_comments/" + strconv.FormatInt(suggestionID, 10) + "/apply"
+	path := "/api/v1/repos" + r.path + "/pulls/1/line_comments/" + strconv.FormatInt(suggestionID, 10) + "/apply"
 
 	if rr := requestAPI(api, http.MethodPost, path, r.owner.token); rr.Code != http.StatusNoContent {
 		t.Fatalf("apply: want 204, got %d %s", rr.Code, rr.Body.String())
@@ -139,7 +139,7 @@ func TestApplySuggestionBatch_CommitsOnceAndMarksEveryCommentApplied(t *testing.
 	}
 	first, second := seed("f.txt", 1, "uno"), seed("f.txt", 2, "dos")
 	anchorThreadsToHead(t, db, r, pullID)
-	url := "/api/repos" + r.path + "/pulls/1/suggestions/apply"
+	url := "/api/v1/repos" + r.path + "/pulls/1/suggestions/apply"
 
 	rr := requestAPIBody(api, http.MethodPost, url, r.owner.token, `{"ids":[`+strconv.FormatInt(first, 10)+`,`+strconv.FormatInt(second, 10)+`]}`)
 	if rr.Code != http.StatusNoContent {
@@ -171,7 +171,7 @@ func TestApplySuggestionBatch_OverlapChangesNothing(t *testing.T) {
 		ids[i] = testutil.InsertLineComment(t, db, pullID, r.id, r.owner.id, r.owner.name, "f.txt", "right", 1, "try this", text)
 	}
 	anchorThreadsToHead(t, db, r, pullID)
-	rr := requestAPIBody(api, http.MethodPost, "/api/repos"+r.path+"/pulls/1/suggestions/apply", r.owner.token,
+	rr := requestAPIBody(api, http.MethodPost, "/api/v1/repos"+r.path+"/pulls/1/suggestions/apply", r.owner.token,
 		`{"ids":[`+strconv.FormatInt(ids[0], 10)+`,`+strconv.FormatInt(ids[1], 10)+`]}`)
 	if rr.Code != http.StatusUnprocessableEntity {
 		t.Errorf("want 422, got %d %s", rr.Code, rr.Body.String())
@@ -188,7 +188,7 @@ func TestMergePull_UsesTheEditedCommitMessageAndRecordsTheCommitCount(t *testing
 	r := seedRaceRepo(t, db, reposRoot)
 	pullID := seedOpenPull(t, db, r.seededRepo)
 
-	rr := requestAPIBody(api, http.MethodPatch, "/api/repos"+r.path+"/pulls/1", r.owner.token,
+	rr := requestAPIBody(api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token,
 		`{"state":"merged","merge_strategy":"squash","merge_title":"  Tidy the fixtures ","merge_message":"Covers f.txt.\n"}`)
 	if rr.Code != http.StatusOK {
 		t.Fatalf("merge: want 200, got %d %s", rr.Code, rr.Body.String())
@@ -230,7 +230,7 @@ func TestGetLineCommentForm_PostsTheSideItWasAskedFor(t *testing.T) {
 	repo := seedOwnedRepo(t, db, false)
 	seedOpenPull(t, db, repo)
 	form := func(query string) *httptest.ResponseRecorder {
-		return requestAPI(api, http.MethodGet, "/api/repos"+repo.path+"/pulls/1/line_comments/form?path=a.txt&line=4"+query, repo.owner.token)
+		return requestAPI(api, http.MethodGet, "/api/v1/repos"+repo.path+"/pulls/1/line_comments/form?path=a.txt&line=4"+query, repo.owner.token)
 	}
 
 	for query, side := range map[string]string{"&side=left": "left", "&side=right": "right", "": "right"} {
@@ -265,8 +265,8 @@ func TestApplySuggestion_OutdatedOrStaleThreadIsRefusedAndCommitsNothing(t *test
 			testutil.Exec(t, db, mark, pullID)
 			ids := strconv.FormatInt(id, 10)
 
-			single := requestAPI(api, http.MethodPost, "/api/repos"+r.path+"/pulls/1/line_comments/"+ids+"/apply", r.owner.token)
-			batch := requestAPIBody(api, http.MethodPost, "/api/repos"+r.path+"/pulls/1/suggestions/apply", r.owner.token, `{"ids":[`+ids+`]}`)
+			single := requestAPI(api, http.MethodPost, "/api/v1/repos"+r.path+"/pulls/1/line_comments/"+ids+"/apply", r.owner.token)
+			batch := requestAPIBody(api, http.MethodPost, "/api/v1/repos"+r.path+"/pulls/1/suggestions/apply", r.owner.token, `{"ids":[`+ids+`]}`)
 
 			for what, rr := range map[string]*httptest.ResponseRecorder{"single": single, "batch": batch} {
 				if rr.Code != http.StatusConflict {

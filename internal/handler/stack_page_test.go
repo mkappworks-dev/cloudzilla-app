@@ -26,7 +26,7 @@ func (f *stackFixture) reset(t *testing.T, branch, to string) {
 }
 
 func (f *stackFixture) restackHTMX(number int) *httptest.ResponseRecorder {
-	req := httptest.NewRequest(http.MethodPost, "/api/repos"+f.path+"/pulls/"+strconv.Itoa(number)+"/restack", nil)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/repos"+f.path+"/pulls/"+strconv.Itoa(number)+"/restack", nil)
 	req.Header.Set("Authorization", "Bearer "+f.owner.token)
 	req.Header.Set("HX-Request", "true")
 	rr := httptest.NewRecorder()
@@ -98,7 +98,7 @@ func TestPullPage_StackConflictIsToldOnThePullRequestThatHasIt(t *testing.T) {
 	c := f.page(t, "/pulls/3")
 	wantOn(t, "c", c, "merges together with #2", "Conflicts with main", "This branch has no conflicts with")
 	wantNotOn(t, "c", c, "This branch has conflicts with")
-	if rr := requestAPI(f.api, http.MethodPost, "/api/repos"+f.path+"/pulls/2/resolve-conflicts", f.owner.token); rr.Code == http.StatusOK || rr.Code == http.StatusNoContent {
+	if rr := requestAPI(f.api, http.MethodPost, "/api/v1/repos"+f.path+"/pulls/2/resolve-conflicts", f.owner.token); rr.Code == http.StatusOK || rr.Code == http.StatusNoContent {
 		t.Errorf("the resolver wrote to a member above the bottom: %d", rr.Code)
 	}
 }

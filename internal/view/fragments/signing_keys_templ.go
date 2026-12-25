@@ -751,11 +751,11 @@ func gpgKeyRow(k model.GPGKey, data view.SigningKeysFragData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = signingKeyRemove("/api/user/gpg_keys/", strconv.FormatInt(k.ID, 10), "Remove this GPG key?").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = signingKeyRemove("/api/v1/user/gpg_keys/", strconv.FormatInt(k.ID, 10), "Remove this GPG key?").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = signingKeyRevoke("/api/user/gpg_keys/", strconv.FormatInt(k.ID, 10), "Revoke this GPG key?").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = signingKeyRevoke("/api/v1/user/gpg_keys/", strconv.FormatInt(k.ID, 10), "Revoke this GPG key?").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -891,11 +891,11 @@ func sshSigningKeyRow(k model.SSHSigningKey, data view.SigningKeysFragData) temp
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = signingKeyRemove("/api/user/ssh_signing_keys/", strconv.FormatInt(k.ID, 10), "Remove this SSH signing key?").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = signingKeyRemove("/api/v1/user/ssh_signing_keys/", strconv.FormatInt(k.ID, 10), "Remove this SSH signing key?").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = signingKeyRevoke("/api/user/ssh_signing_keys/", strconv.FormatInt(k.ID, 10), "Revoke this SSH signing key?").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = signingKeyRevoke("/api/v1/user/ssh_signing_keys/", strconv.FormatInt(k.ID, 10), "Revoke this SSH signing key?").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1016,11 +1016,11 @@ func removedGPGKeyRow(k model.GPGKey) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = signingKeyRestore("gpg", "/api/user/gpg_keys/", strconv.FormatInt(k.ID, 10)).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = signingKeyRestore("gpg", "/api/v1/user/gpg_keys/", strconv.FormatInt(k.ID, 10)).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = signingKeyRevoke("/api/user/gpg_keys/", strconv.FormatInt(k.ID, 10), "Revoke this GPG key?").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = signingKeyRevoke("/api/v1/user/gpg_keys/", strconv.FormatInt(k.ID, 10), "Revoke this GPG key?").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1136,11 +1136,11 @@ func removedSSHKeyRow(k model.SSHSigningKey) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = signingKeyRestore("ssh", "/api/user/ssh_signing_keys/", strconv.FormatInt(k.ID, 10)).Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = signingKeyRestore("ssh", "/api/v1/user/ssh_signing_keys/", strconv.FormatInt(k.ID, 10)).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = signingKeyRevoke("/api/user/ssh_signing_keys/", strconv.FormatInt(k.ID, 10), "Revoke this SSH signing key?").Render(ctx, templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = signingKeyRevoke("/api/v1/user/ssh_signing_keys/", strconv.FormatInt(k.ID, 10), "Revoke this SSH signing key?").Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

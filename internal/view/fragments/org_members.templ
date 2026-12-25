@@ -36,7 +36,7 @@ templ OrgMembers(data view.OrgMembersFragData) {
 templ orgMemberRow(data view.OrgMembersFragData, m model.OrgMember) {
 	{{ orgName, canManage := data.OrgName, data.CanManage }}
 	{{ isSelf := m.UserID == data.ViewerID }}
-	{{ roleURL := "/api/orgs/" + orgName + "/members/" + m.Username + "/role" }}
+	{{ roleURL := "/api/v1/orgs/" + orgName + "/members/" + m.Username + "/role" }}
 	{{ promoteID := "org-promote-" + strconv.FormatInt(m.UserID, 10) }}
 	<div class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2" data-org-member-row data-username={ m.Username } data-role={ string(m.Role) }>
 		@components.Avatar(m.Username, components.AvatarSizeMD, m.Username)
@@ -77,7 +77,7 @@ templ orgMemberRow(data view.OrgMembersFragData, m model.OrgMember) {
 				}
 				<button
 					type="button"
-					hx-delete={ "/api/orgs/" + orgName + "/members/" + m.Username }
+					hx-delete={ "/api/v1/orgs/" + orgName + "/members/" + m.Username }
 					hx-target="#org-people-list"
 					hx-swap="outerHTML"
 					hx-vals={ data.ListVals() }
@@ -127,7 +127,7 @@ templ orgPromoteDialog(id, roleURL, vals string, m model.OrgMember) {
 templ OrgInviteMemberDialog(orgName string, confirm components.ConfirmFactors, list view.OrgMembersFragData, teams []model.Team) {
 	@components.Dialog("invite-member-dialog") {
 		<form
-			hx-post={ "/api/orgs/" + orgName + "/members" }
+			hx-post={ "/api/v1/orgs/" + orgName + "/members" }
 			hx-target="#org-people-list"
 			hx-vals={ list.ListVals() }
 			hx-swap="outerHTML"

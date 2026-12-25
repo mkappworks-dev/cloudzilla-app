@@ -221,7 +221,7 @@ templ Repo(data view.RepoData) {
 							</dl>
 							<div
 								id="repo-topics"
-								hx-get={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/topics" }
+								hx-get={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/topics" }
 								hx-trigger="load"
 								hx-swap="outerHTML"
 								class="flex flex-wrap gap-1.5"
@@ -333,7 +333,7 @@ templ Repo(data view.RepoData) {
 					}
 				}
 				<form
-					hx-patch={ "/api/repos/" + data.Owner + "/" + data.RepoName }
+					hx-patch={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName }
 					hx-on::after:request="if(ctx.response.status<400) this.closest('dialog').close()"
 				>
 					@components.DialogBody() {
@@ -370,7 +370,7 @@ templ repoActions(data view.RepoData) {
 	<div class={ "grid grid-cols-3 divide-x divide-border overflow-hidden lg:col-start-2 lg:row-start-1", components.SidebarCardClass } role="group" aria-label="Repository actions">
 		<div
 			id="watch-button"
-			hx-get={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/watch" }
+			hx-get={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/watch" }
 			hx-trigger="load"
 			hx-swap="outerHTML"
 			class={ components.RepoActionClass }

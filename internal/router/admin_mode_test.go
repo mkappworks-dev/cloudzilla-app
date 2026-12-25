@@ -88,13 +88,13 @@ func TestAdminMode_EndToEnd(t *testing.T) {
 			t.Errorf("%s in admin mode: got %d, want 200", name, got)
 		}
 	}
-	if got := status(browserRequest(http.MethodPost, "/api/orgs/"+orgName+"/profile", admin, profile)); got < 400 {
+	if got := status(browserRequest(http.MethodPost, "/api/v1/orgs/"+orgName+"/profile", admin, profile)); got < 400 {
 		t.Errorf("org change outside admin mode: got %d, want a refusal", got)
 	}
 	if n := countRows(t, db, `SELECT COUNT(*) FROM organizations WHERE name = $1 AND display_name = 'Set By Admin'`, orgName); n != 0 {
 		t.Fatal("an org change outside admin mode applied")
 	}
-	if got := status(withMode(browserRequest(http.MethodPost, "/api/orgs/"+orgName+"/profile", admin, profile))); got >= 400 {
+	if got := status(withMode(browserRequest(http.MethodPost, "/api/v1/orgs/"+orgName+"/profile", admin, profile))); got >= 400 {
 		t.Errorf("org change in admin mode: got %d, want success", got)
 	}
 	if n := countRows(t, db, `SELECT COUNT(*) FROM organizations WHERE name = $1 AND display_name = 'Set By Admin'`, orgName); n != 1 {
@@ -171,7 +171,7 @@ func TestAdminMode_LogoutEndsItAndTheActionIsAuditedWithItsRequest(t *testing.T)
 	}
 	withMode := func(req *http.Request) *http.Request { req.AddCookie(mode); return req }
 
-	serve(h, withMode(browserRequest(http.MethodPost, "/api/orgs/"+orgName+"/profile", admin, url.Values{"display_name": {"x"}})))
+	serve(h, withMode(browserRequest(http.MethodPost, "/api/v1/orgs/"+orgName+"/profile", admin, url.Values{"display_name": {"x"}})))
 	waitForAudit(t, db, adminID, "admin.mode.action", 1)
 	var meta string
 	if err := db.QueryRow(`SELECT metadata::text FROM audit_log WHERE actor_id = $1 AND action = 'admin.mode.action'`, adminID).Scan(&meta); err != nil {
@@ -183,7 +183,7 @@ func TestAdminMode_LogoutEndsItAndTheActionIsAuditedWithItsRequest(t *testing.T)
 		}
 	}
 
-	serve(h, withMode(browserRequest(http.MethodPost, "/api/auth/logout", admin, url.Values{})))
+	serve(h, withMode(browserRequest(http.MethodPost, "/api/v1/auth/logout", admin, url.Values{})))
 	if got := serve(h, withMode(browserRequest(http.MethodGet, settingsPath, admin, nil))).Code; got != http.StatusForbidden {
 		t.Errorf("after logout the old cookie still works: got %d, want 403", got)
 	}

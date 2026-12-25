@@ -70,10 +70,10 @@ func openForkPull(t *testing.T) forkPullFixture {
 	}
 	h := handler.New(svc, cfg)
 	r := chi.NewRouter()
-	r.Post("/api/repos/{owner}/{repo}/pulls", h.CreatePull)
-	r.Post("/api/repos/{owner}/{repo}/pulls/{number}/update-branch", h.UpdatePullBranch)
-	r.Post("/api/repos/{owner}/{repo}/pulls/{number}/resolve-conflicts", h.ResolvePullConflicts)
-	r.Get("/api/repos/{owner}/{repo}/pulls/{number}", h.GetPull)
+	r.Post("/api/v1/repos/{owner}/{repo}/pulls", h.CreatePull)
+	r.Post("/api/v1/repos/{owner}/{repo}/pulls/{number}/update-branch", h.UpdatePullBranch)
+	r.Post("/api/v1/repos/{owner}/{repo}/pulls/{number}/resolve-conflicts", h.ResolvePullConflicts)
+	r.Get("/api/v1/repos/{owner}/{repo}/pulls/{number}", h.GetPull)
 	f.router = middleware.Auth(testJWTSecret, testCookieName, nil, nil, func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "unauthorized", http.StatusUnauthorized) })(r)
 
 	f.forkerID = testutil.SeedUser(t, db, suffix+"_f")
@@ -109,7 +109,7 @@ func (f forkPullFixture) post(t *testing.T, path string, userID int64, username 
 
 func (f forkPullFixture) open(t *testing.T) *httptest.ResponseRecorder {
 	t.Helper()
-	return f.post(t, "/api/repos/"+f.upOwner+"/"+f.upRepo+"/pulls", f.forkerID, f.forker, map[string]any{
+	return f.post(t, "/api/v1/repos/"+f.upOwner+"/"+f.upRepo+"/pulls", f.forkerID, f.forker, map[string]any{
 		"title": "Fix x", "head_branch": "fix-x", "base_branch": "main", "head_repo": f.forker + "/" + f.forkRepo,
 	})
 }
@@ -140,7 +140,7 @@ func TestUpdatePullBranch_ForkPull_422(t *testing.T) {
 		t.Fatalf("open: %d %s", rr.Code, rr.Body.String())
 	}
 
-	rr := f.post(t, "/api/repos/"+f.upOwner+"/"+f.upRepo+"/pulls/1/update-branch", f.upID, f.upOwner, nil)
+	rr := f.post(t, "/api/v1/repos/"+f.upOwner+"/"+f.upRepo+"/pulls/1/update-branch", f.upID, f.upOwner, nil)
 
 	if rr.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("want 422, got %d: %s", rr.Code, rr.Body.String())
@@ -153,7 +153,7 @@ func TestResolvePullConflicts_ForkPull_422(t *testing.T) {
 		t.Fatalf("open: %d %s", rr.Code, rr.Body.String())
 	}
 	sha := "1111111111111111111111111111111111111111"
-	rr := f.post(t, "/api/repos/"+f.upOwner+"/"+f.upRepo+"/pulls/1/resolve-conflicts", f.upID, f.upOwner,
+	rr := f.post(t, "/api/v1/repos/"+f.upOwner+"/"+f.upRepo+"/pulls/1/resolve-conflicts", f.upID, f.upOwner,
 		map[string]any{"base_sha": sha, "head_sha": sha, "resolutions": []any{}})
 	if rr.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("want 422, got %d: %s", rr.Code, rr.Body.String())
@@ -174,7 +174,7 @@ func TestCreatePull_HeadOutsideForkTree_422(t *testing.T) {
 	body, _ := json.Marshal(map[string]any{
 		"title": "Fix x", "head_branch": "main", "base_branch": "main", "head_repo": other + "/testrepo_" + suffix + "_o",
 	})
-	req := httptest.NewRequest(http.MethodPost, "/api/repos/"+upOwner+"/"+upRepo+"/pulls", bytes.NewReader(body))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/repos/"+upOwner+"/"+upRepo+"/pulls", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+makeIssueJWT(t, otherID, other))
 	rr := httptest.NewRecorder()
@@ -193,7 +193,7 @@ func TestGetPull_PrivateForkHead_HiddenFromAReaderOfTheBase(t *testing.T) {
 	testutil.Exec(t, f.db, `UPDATE repositories SET private = true WHERE id = $1`, f.forkID)
 	get := func(userID int64, username string) map[string]any {
 		t.Helper()
-		req := httptest.NewRequest(http.MethodGet, "/api/repos/"+f.upOwner+"/"+f.upRepo+"/pulls/1", nil)
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/repos/"+f.upOwner+"/"+f.upRepo+"/pulls/1", nil)
 		req.Header.Set("Authorization", "Bearer "+makeIssueJWT(t, userID, username))
 		rr := httptest.NewRecorder()
 		f.router.ServeHTTP(rr, req)

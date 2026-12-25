@@ -308,7 +308,7 @@ func TestProjectDetail_CardViewEditsFieldsInPlace(t *testing.T) {
 		t.Errorf("markdown editors = %d, want 1 shared by create and edit", n)
 	}
 	for _, want := range []string{
-		`data-md-tab="write"`, `data-md-tab="preview"`, `hx-post="/api/markdown/preview"`,
+		`data-md-tab="write"`, `data-md-tab="preview"`, `hx-post="/api/v1/markdown/preview"`,
 		`document.getElementById(&#39;card-description&#39;).value`, `hx-target="#card-description-preview"`,
 		`data-md-action="bold"`, `data-md-action="link"`,
 	} {

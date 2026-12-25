@@ -107,7 +107,7 @@ func TestPullConversation_CodeCardActions(t *testing.T) {
 		html, _ := conversationGroups(t, data)
 		return html
 	}
-	const base = "/api/repos/acme/widgets/pulls/3"
+	const base = "/api/v1/repos/acme/widgets/pulls/3"
 	starter := view.ConversationViewer{Username: "ada", ThreadResolvers: view.ThreadResolvers{ViewerID: 7}}
 	got := card(starter, true)
 	for _, want := range []string{

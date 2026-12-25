@@ -171,7 +171,7 @@ func TestRefsPage_OldTagSearchRedirects(t *testing.T) {
 
 func TestDeleteTag_KeepsTheSearchAndPageAndUpdatesTheCount(t *testing.T) {
 	h, r := seedTagRepo(t)
-	req := httptest.NewRequest(http.MethodDelete, "/api/repos"+r.path+"/tags?"+url.Values{"name": {"t-00"}, "q": {"t-"}, "page": {"2"}}.Encode(), nil)
+	req := httptest.NewRequest(http.MethodDelete, "/api/v1/repos"+r.path+"/tags?"+url.Values{"name": {"t-00"}, "q": {"t-"}, "page": {"2"}}.Encode(), nil)
 	req.Header.Set("HX-Request", "true")
 	rr := asOwner(h, r, req)
 	body := rr.Body.String()
@@ -185,7 +185,7 @@ func TestDeleteTag_KeepsTheSearchAndPageAndUpdatesTheCount(t *testing.T) {
 func TestDeleteBranch_KeepsTheSearchAndPage(t *testing.T) {
 	h, r := seedBranchRepo(t)
 	del := func(name, page string) string {
-		req := httptest.NewRequest(http.MethodDelete, "/api/repos"+r.path+"/branches?"+url.Values{"name": {name}, "q": {"feat-"}, "sort": {"name"}, "page": {page}}.Encode(), nil)
+		req := httptest.NewRequest(http.MethodDelete, "/api/v1/repos"+r.path+"/branches?"+url.Values{"name": {name}, "q": {"feat-"}, "sort": {"name"}, "page": {page}}.Encode(), nil)
 		req.Header.Set("HX-Request", "true")
 		rr := asOwner(h, r, req)
 		if rr.Code != http.StatusOK {
@@ -219,7 +219,7 @@ func TestCreateRefs_RefusalShowsInTheDialog(t *testing.T) {
 		{"/branches", "#new-branch-error"},
 		{"/tags", "#new-tag-error"},
 	} {
-		req := httptest.NewRequest(http.MethodPost, "/api/repos"+r.path+tc.path, strings.NewReader(url.Values{"name": {"bad..name"}, "from": {"main"}}.Encode()))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/repos"+r.path+tc.path, strings.NewReader(url.Values{"name": {"bad..name"}, "from": {"main"}}.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 		req.Header.Set("HX-Request", "true")
 		rr := asOwner(h, r, req)
@@ -228,7 +228,7 @@ func TestCreateRefs_RefusalShowsInTheDialog(t *testing.T) {
 		}
 	}
 
-	req := httptest.NewRequest(http.MethodPost, "/api/repos"+r.path+"/branches", strings.NewReader(url.Values{"name": {"feat-new"}, "from": {"main"}, "q": {"feat-n"}, "page": {"1"}}.Encode()))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/repos"+r.path+"/branches", strings.NewReader(url.Values{"name": {"feat-new"}, "from": {"main"}, "q": {"feat-n"}, "page": {"1"}}.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("HX-Request", "true")
 	rr := asOwner(h, r, req)

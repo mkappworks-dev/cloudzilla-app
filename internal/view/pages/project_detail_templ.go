@@ -1755,9 +1755,9 @@ func kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, column
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var81 string
-			templ_7745c5c3_Var81, templ_7745c5c3_Err = templruntime.NewAttributeExpression("/api/repos/" + data.Owner + "/" + data.RepoName + "/projects/" + strconv.FormatInt(data.Project.ID, 10) + "/cards/" + strconv.FormatInt(card.ID, 10)).Resolve(ctx)
+			templ_7745c5c3_Var81, templ_7745c5c3_Err = templruntime.NewAttributeExpression("/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/projects/" + strconv.FormatInt(data.Project.ID, 10) + "/cards/" + strconv.FormatInt(card.ID, 10)).Resolve(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/project_detail.templ`, Line: 569, Col: 165}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/project_detail.templ`, Line: 569, Col: 168}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var81)
 			if templ_7745c5c3_Err != nil {
@@ -2919,9 +2919,9 @@ func cardFieldActions(field, save, blank string) templ.Component {
 
 func setProjectClosedJS(owner, repoName string, projectID int64, closed bool) templ.ComponentScript {
 	return templ.ComponentScript{
-		Name: `__templ_setProjectClosedJS_dcfa`,
-		Function: `function __templ_setProjectClosedJS_dcfa(owner, repoName, projectID, closed){var csrf = (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';
-	fetch('/api/repos/' + owner + '/' + repoName + '/projects/' + projectID, {
+		Name: `__templ_setProjectClosedJS_cbf0`,
+		Function: `function __templ_setProjectClosedJS_cbf0(owner, repoName, projectID, closed){var csrf = (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';
+	fetch('/api/v1/repos/' + owner + '/' + repoName + '/projects/' + projectID, {
 		method: 'PATCH',
 		headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrf},
 		body: JSON.stringify({closed: closed})
@@ -2935,8 +2935,8 @@ func setProjectClosedJS(owner, repoName string, projectID int64, closed bool) te
 		document.dispatchEvent(new CustomEvent('toast', {detail: {type: 'error', message: 'The project could not be updated. Check your connection and try again.'}}));
 	});
 }`,
-		Call:       templ.SafeScript(`__templ_setProjectClosedJS_dcfa`, owner, repoName, projectID, closed),
-		CallInline: templ.SafeScriptInline(`__templ_setProjectClosedJS_dcfa`, owner, repoName, projectID, closed),
+		Call:       templ.SafeScript(`__templ_setProjectClosedJS_cbf0`, owner, repoName, projectID, closed),
+		CallInline: templ.SafeScriptInline(`__templ_setProjectClosedJS_cbf0`, owner, repoName, projectID, closed),
 	}
 }
 

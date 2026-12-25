@@ -23,11 +23,11 @@ func TestWebWrites_RefusedWhenTheStorageQuotaIsFull(t *testing.T) {
 			return rr.Code, rr.Body.String()
 		}},
 		{"wiki page", func(t *testing.T, h http.Handler, r raceRepo) (int, string) {
-			rr := postForm(t, h, r.owner.token, "/api/repos"+r.path+"/wiki/Home", url.Values{"content": {"hi"}})
+			rr := postForm(t, h, r.owner.token, "/api/v1/repos"+r.path+"/wiki/Home", url.Values{"content": {"hi"}})
 			return rr.Code, rr.Body.String()
 		}},
 		{"wiki page order", func(t *testing.T, h http.Handler, r raceRepo) (int, string) {
-			rr := postForm(t, h, r.owner.token, "/api/repos"+r.path+"/wiki/order", url.Values{"order": {"Home"}})
+			rr := postForm(t, h, r.owner.token, "/api/v1/repos"+r.path+"/wiki/order", url.Values{"order": {"Home"}})
 			return rr.Code, rr.Body.String()
 		}},
 	}
@@ -88,7 +88,7 @@ func TestWebWrites_DeletingAWikiPageIsAllowedAtAFullQuota(t *testing.T) {
 	}
 	testutil.Exec(t, db, `UPDATE repositories SET size_bytes = $2 WHERE id = $1`, r.id, 5*httpQuotaBytes)
 
-	rr := requestAPI(h, http.MethodDelete, "/api/repos"+r.path+"/wiki/Home", r.owner.token)
+	rr := requestAPI(h, http.MethodDelete, "/api/v1/repos"+r.path+"/wiki/Home", r.owner.token)
 
 	if rr.Code != http.StatusSeeOther {
 		t.Errorf("want a delete to go through and redirect, got %d %q", rr.Code, rr.Body.String())

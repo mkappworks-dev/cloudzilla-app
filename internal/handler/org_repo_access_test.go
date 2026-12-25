@@ -93,10 +93,10 @@ func (e orgRepoEnv) wantNoAccess(t *testing.T, token string) {
 	if rr := requestAPI(e.router, http.MethodGet, e.repoPath, token); rr.Code != http.StatusNotFound {
 		t.Errorf("web page: want 404, got %d", rr.Code)
 	}
-	if rr := requestAPI(e.router, http.MethodGet, "/api/repos"+e.repoPath, token); rr.Code != http.StatusNotFound || rr.Body.String() != missingRepoBody {
+	if rr := requestAPI(e.router, http.MethodGet, "/api/v1/repos"+e.repoPath, token); rr.Code != http.StatusNotFound || rr.Body.String() != missingRepoBody {
 		t.Errorf("API get: want the missing-repo 404, got %d %q", rr.Code, rr.Body.String())
 	}
-	if rr := requestAPI(e.router, http.MethodPost, "/api/repos"+e.repoPath+"/archive", token); rr.Code != http.StatusNotFound {
+	if rr := requestAPI(e.router, http.MethodPost, "/api/v1/repos"+e.repoPath+"/archive", token); rr.Code != http.StatusNotFound {
 		t.Errorf("API archive: want 404, got %d", rr.Code)
 	}
 	var archived bool
@@ -149,7 +149,7 @@ func TestOrgRepo_CreatorDemotedToMember_KeepsOnlyExplicitRole(t *testing.T) {
 	if code, _ := env.gitRefs(t, "git-receive-pack", env.creator.token); code != http.StatusForbidden {
 		t.Errorf("reader: want git push 403, got %d", code)
 	}
-	if rr := requestAPI(env.router, http.MethodPost, "/api/repos"+env.repoPath+"/archive", env.creator.token); rr.Code != http.StatusForbidden {
+	if rr := requestAPI(env.router, http.MethodPost, "/api/v1/repos"+env.repoPath+"/archive", env.creator.token); rr.Code != http.StatusForbidden {
 		t.Errorf("reader: want archive 403, got %d", rr.Code)
 	}
 }

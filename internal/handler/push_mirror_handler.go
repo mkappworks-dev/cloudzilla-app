@@ -309,7 +309,7 @@ func (h *Handler) pushMirrorSettings(ctx context.Context, repo *model.Repository
 		slog.Warn("settings: load push mirrors failed", "repo_id", repo.ID, "error", err)
 		return nil
 	}
-	api := "/api/repos/" + repo.OwnerName + "/" + repo.Name + "/push-mirrors"
+	api := "/api/v1/repos/" + repo.OwnerName + "/" + repo.Name + "/push-mirrors"
 	choices := h.Services.PushMirror.IntervalChoices()
 	s := &view.PushMirrorSettings{APIURL: api, Limit: service.MaxPushMirrorsPerRepo, Disabled: !h.Services.PushMirror.Enabled()}
 	for _, c := range choices {

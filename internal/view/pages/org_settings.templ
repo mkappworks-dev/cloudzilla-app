@@ -64,7 +64,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 									})
 								</div>
 
-								<form hx-post={ "/api/orgs/" + data.Org.Name + "/profile" } hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#org-profile-form-error').textContent=''" class="space-y-5" data-toast="Organization saved">
+								<form hx-post={ "/api/v1/orgs/" + data.Org.Name + "/profile" } hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#org-profile-form-error').textContent=''" class="space-y-5" data-toast="Organization saved">
 									<div id="org-profile-form-error" class="empty:hidden"></div>
 									<div>
 										<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="org-display-name">Display name</label>
@@ -135,7 +135,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 						@renameCard("Organization name", "Renaming moves the organization and its repositories to a new URL.") {
 							@renameForm(renameFormProps{
 								InputID: "org-slug", ErrorID: "org-rename-form-error", Kind: "Organization",
-								Action: "/api/orgs/" + data.Org.Name + "/rename",
+								Action: "/api/v1/orgs/" + data.Org.Name + "/rename",
 								Prefix: "/", Name: data.Org.Name, Rival: "user or organization",
 							})
 						}
@@ -150,7 +150,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 								}
 							}
 							@components.CardContent() {
-								<form hx-post={ "/api/orgs/" + data.Org.Name + "/repo-defaults" } hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#org-repo-defaults-form-error').textContent=''" class="space-y-5" data-toast="Repository defaults saved">
+								<form hx-post={ "/api/v1/orgs/" + data.Org.Name + "/repo-defaults" } hx-swap="none" hx-on::after:request="if(event.target===this&&!ctx.hx.retarget)this.querySelector('#org-repo-defaults-form-error').textContent=''" class="space-y-5" data-toast="Repository defaults saved">
 									<div id="org-repo-defaults-form-error" class="empty:hidden"></div>
 									<div>
 										<label class="block text-[12px] font-medium text-muted-foreground mb-1.5" for="org-default-visibility">Default visibility</label>
@@ -357,7 +357,7 @@ templ orgWebhookDialog(orgName string) {
 			}
 		}
 		@components.DialogBody() {
-			<form id="webhook-form" hx-post={ "/api/orgs/" + orgName + "/hooks" } hx-target="#webhooks-list" hx-swap="outerHTML" hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();this.querySelector('#webhook-form-error').textContent='';document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Webhook added'}}));}" data-confirm-identity="Add webhook" class="space-y-4">
+			<form id="webhook-form" hx-post={ "/api/v1/orgs/" + orgName + "/hooks" } hx-target="#webhooks-list" hx-swap="outerHTML" hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.closest('dialog').close();this.reset();this.querySelector('#webhook-form-error').textContent='';document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Webhook added'}}));}" data-confirm-identity="Add webhook" class="space-y-4">
 				<div id="webhook-form-error"></div>
 				<div class="space-y-1.5">
 					<label for="webhook-url" class="block text-xs font-medium">Payload URL</label>
@@ -403,7 +403,7 @@ templ orgWebhookDialog(orgName string) {
 templ orgTransferDialog(orgName string) {
 	@components.Dialog("transfer-org-dialog") {
 		<form
-			hx-post={ "/api/orgs/" + orgName + "/transfer" }
+			hx-post={ "/api/v1/orgs/" + orgName + "/transfer" }
 			hx-swap="none"
 			data-confirm-identity="Transfer ownership"
 			{ templ.Attributes{"hx-on::after:request": stashToast("Organization transferred")}... }
@@ -458,7 +458,7 @@ templ orgTransferDialog(orgName string) {
 templ orgDeleteDialog(orgName string, memberCount int) {
 	@components.Dialog("delete-org-dialog") {
 		<form
-			hx-post={ "/api/orgs/" + orgName + "/delete" }
+			hx-post={ "/api/v1/orgs/" + orgName + "/delete" }
 			hx-swap="none"
 			data-confirm-identity="Delete organization"
 			{ templ.Attributes{"hx-on::after:request": stashToast("Organization deleted")}... }

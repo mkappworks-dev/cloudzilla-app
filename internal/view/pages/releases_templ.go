@@ -926,7 +926,7 @@ func Releases(data view.ReleasesData) templ.Component {
 						})
 						templ_7745c5c3_Err = components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{
 							"type":               "button",
-							"hx-patch":           "/api/repos/" + data.Owner + "/" + data.RepoName + "/releases/" + strconv.FormatInt(release.ID, 10) + "/publish",
+							"hx-patch":           "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/releases/" + strconv.FormatInt(release.ID, 10) + "/publish",
 							"hx-swap":            "none",
 							"hx-confirm":         "Subscribers are notified, the audit log records the publish, and the release appears in feeds. To roll it back you delete and recreate the release.",
 							"data-confirm-title": "Publish " + releaseTitle(release) + "?",

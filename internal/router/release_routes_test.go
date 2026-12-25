@@ -100,7 +100,7 @@ func TestReleases_CreateRefusals(t *testing.T) {
 	}{
 		{"anonymous", metaReq{method: "POST", target: e.path("/releases"), json: ok}, http.StatusUnauthorized},
 		{"outsider", metaReq{method: "POST", target: e.path("/releases"), token: e.outsider.token, json: ok}, http.StatusForbidden},
-		{"unknown repo", metaReq{method: "POST", target: "/api/repos/" + e.owner.name + "/nope/releases", token: e.owner.token, json: ok}, http.StatusNotFound},
+		{"unknown repo", metaReq{method: "POST", target: "/api/v1/repos/" + e.owner.name + "/nope/releases", token: e.owner.token, json: ok}, http.StatusNotFound},
 		{"bad json", metaReq{method: "POST", target: e.path("/releases"), token: e.owner.token, json: `{`}, http.StatusBadRequest},
 		{"empty tag", metaReq{method: "POST", target: e.path("/releases"), token: e.owner.token, json: `{"tag_name":""}`}, http.StatusUnprocessableEntity},
 		{"tag with space", metaReq{method: "POST", target: e.path("/releases"), token: e.owner.token, json: `{"tag_name":"v 1"}`}, http.StatusUnprocessableEntity},
@@ -179,7 +179,7 @@ func TestReleases_ReadAPI(t *testing.T) {
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/releases/%d", old)}), http.StatusOK)
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/releases/x")}), http.StatusBadRequest)
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/releases/999999999")}), http.StatusNotFound)
-	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/repos/" + e.owner.name + "/nope/releases"}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/v1/repos/" + e.owner.name + "/nope/releases"}), http.StatusNotFound)
 
 	e.makePrivate(t)
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/releases/%d", latest)}), http.StatusNotFound)
@@ -343,8 +343,8 @@ func TestReleases_TitleAndBodySections(t *testing.T) {
 		wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/releases/x/%s", section)}), http.StatusBadRequest)
 		wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/releases/999999999/%s", section)}), http.StatusNotFound)
 	}
-	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/repos/" + e.owner.name + "/nope/releases/1/title"}), http.StatusNotFound)
-	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/repos/" + e.owner.name + "/nope/releases/1/body"}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/v1/repos/" + e.owner.name + "/nope/releases/1/title"}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/v1/repos/" + e.owner.name + "/nope/releases/1/body"}), http.StatusNotFound)
 
 	e.makePrivate(t)
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: title, token: e.outsider.token}), http.StatusNotFound)

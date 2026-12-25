@@ -208,7 +208,7 @@ templ pullSidebarButtons(data view.PullDetailData, conversation bool) {
 				<section aria-label="Draft">
 					<button
 						type="button"
-						hx-patch={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.Pull.Number) }
+						hx-patch={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.Pull.Number) }
 						hx-vals={ `{"is_draft":"true"}` }
 						hx-swap="none"
 						hx-on::after:request="if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'Converted to draft'}));location.reload();}"
@@ -260,7 +260,7 @@ func reviewerRank(state model.PRReviewState) int {
 }
 
 templ reviewersSection(data view.PullDetailData) {
-	{{ apiBase := "/api/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.Pull.Number) }}
+	{{ apiBase := "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.Pull.Number) }}
 	<section id="pull-reviewers" aria-labelledby="reviewers-heading" class={ components.SidebarCardClass }>
 		<div class="flex items-center justify-between border-b border-border px-3 py-2">
 			<h3 id="reviewers-heading" class="text-[12px] font-medium text-foreground">Reviewers <span data-fold-count class="ml-1 font-mono font-normal text-muted-foreground"></span></h3>

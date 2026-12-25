@@ -19,7 +19,7 @@ func TestCreateReply_ReparentsToTheRootAndRejectsForeignParents(t *testing.T) {
 	testutil.Exec(t, db, `UPDATE repositories SET allow_discussions = TRUE WHERE id = $1`, r.id)
 	post := func(path, body string) map[string]any {
 		t.Helper()
-		rr := requestAPIBody(api, http.MethodPost, "/api/repos"+r.path+path, r.owner.token, body)
+		rr := requestAPIBody(api, http.MethodPost, "/api/v1/repos"+r.path+path, r.owner.token, body)
 		if rr.Code != http.StatusCreated {
 			t.Fatalf("POST %s %s: %d %s", path, body, rr.Code, rr.Body.String())
 		}
@@ -45,7 +45,7 @@ func TestCreateReply_ReparentsToTheRootAndRejectsForeignParents(t *testing.T) {
 	}
 
 	foreign := int64(post(fmt.Sprintf("/discussions/%d/replies", other), `{"body":"x"}`)["id"].(float64))
-	rr := requestAPIBody(api, http.MethodPost, "/api/repos"+r.path+replies, r.owner.token, fmt.Sprintf(`{"body":"x","parent_id":%d}`, foreign))
+	rr := requestAPIBody(api, http.MethodPost, "/api/v1/repos"+r.path+replies, r.owner.token, fmt.Sprintf(`{"body":"x","parent_id":%d}`, foreign))
 	if rr.Code != http.StatusBadRequest {
 		t.Errorf("a parent from another discussion = %d, want 400", rr.Code)
 	}
@@ -60,12 +60,12 @@ func TestCreateReply_PlainFormPostWithReplyToRedirectsToTheReply(t *testing.T) {
 	if err := db.QueryRow(`SELECT MIN(id) FROM discussion_categories`).Scan(&cat); err != nil {
 		t.Fatal(err)
 	}
-	created := requestAPIBody(api, http.MethodPost, "/api/repos"+r.path+"/discussions", r.owner.token, fmt.Sprintf(`{"category_id":%d,"title":"t","body":""}`, cat))
+	created := requestAPIBody(api, http.MethodPost, "/api/v1/repos"+r.path+"/discussions", r.owner.token, fmt.Sprintf(`{"category_id":%d,"title":"t","body":""}`, cat))
 	var d struct{ Number int }
 	if err := json.Unmarshal(created.Body.Bytes(), &d); err != nil {
 		t.Fatal(err)
 	}
-	replies := fmt.Sprintf("/api/repos%s/discussions/%d/replies", r.path, d.Number)
+	replies := fmt.Sprintf("/api/v1/repos%s/discussions/%d/replies", r.path, d.Number)
 	var ids [2]int64
 	for i, body := range []string{`{"body":"root"}`, ""} {
 		if body == "" {

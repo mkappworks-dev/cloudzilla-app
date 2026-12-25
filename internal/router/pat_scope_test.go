@@ -37,7 +37,7 @@ func TestPATScopes_ThroughRouter(t *testing.T) {
 	userID := testutil.SeedUser(t, db, suffix)
 	username := "testuser_" + suffix
 	repoName := seedPrivateRepo(t, svc, userID, username, suffix)
-	repoPath := "/api/repos/" + username + "/" + repoName
+	repoPath := "/api/v1/repos/" + username + "/" + repoName
 	gitPath := "/" + username + "/" + repoName
 
 	readTok := mintPAT(t, svc, userID, model.ScopeRepoRead)
@@ -61,9 +61,9 @@ func TestPATScopes_ThroughRouter(t *testing.T) {
 		{"add webhook with every scope", allTok, "POST", repoPath + "/hooks", "{}", http.StatusForbidden},
 		{"own profile page with every scope", allTok, "GET", "/" + username, "", http.StatusForbidden},
 		{"account settings with every scope", allTok, "GET", "/settings", "", http.StatusForbidden},
-		{"mint a PAT with every scope", allTok, "POST", "/api/user/tokens", "name=x&scopes=repo:write", http.StatusForbidden},
-		{"add an SSH key with every scope", allTok, "POST", "/api/user/keys", "{}", http.StatusForbidden},
-		{"register an OAuth app with every scope", allTok, "POST", "/api/oauth/apps", "{}", http.StatusForbidden},
+		{"mint a PAT with every scope", allTok, "POST", "/api/v1/user/tokens", "name=x&scopes=repo:write", http.StatusForbidden},
+		{"add an SSH key with every scope", allTok, "POST", "/api/v1/user/keys", "{}", http.StatusForbidden},
+		{"register an OAuth app with every scope", allTok, "POST", "/api/v1/oauth/apps", "{}", http.StatusForbidden},
 		{"clone private repo with repo:read", readTok, "GET", gitPath + "/info/refs?service=git-upload-pack", "", http.StatusOK},
 		{"push advert with repo:read", readTok, "GET", gitPath + "/info/refs?service=git-receive-pack", "", http.StatusForbidden},
 		{"push advert with repo:write", writeTok, "GET", gitPath + "/info/refs?service=git-receive-pack", "", http.StatusOK},
@@ -148,7 +148,7 @@ func TestPATCreate_RequiresKnownScopes(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			req := httptest.NewRequest(http.MethodPost, "/api/user/tokens", strings.NewReader(tt.form))
+			req := httptest.NewRequest(http.MethodPost, "/api/v1/user/tokens", strings.NewReader(tt.form))
 			req.Header.Set("Authorization", "Bearer "+session)
 			req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 			rr := httptest.NewRecorder()

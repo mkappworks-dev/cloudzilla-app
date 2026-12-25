@@ -15,7 +15,7 @@ func TestFileViewed_PutAndDeleteNeedSignIn(t *testing.T) {
 	api := newAPIRouter(t, db)
 	repo := seedOwnedRepo(t, db, false)
 	seedOpenPull(t, db, repo)
-	base := "/api/repos" + repo.path + "/pulls/1/viewed_files"
+	base := "/api/v1/repos" + repo.path + "/pulls/1/viewed_files"
 	for _, method := range []string{http.MethodPut, http.MethodDelete} {
 		rr := requestAPIBody(api, method, base, "not-a-session", `{"path":"a.go","blob":"`+strings.Repeat("a", 40)+`"}`)
 		if rr.Code != http.StatusUnauthorized {
@@ -42,7 +42,7 @@ func TestFileViewed_AnyReaderMarksInAnyStateIncludingArchived(t *testing.T) {
 	testutil.Exec(t, db, `UPDATE pull_requests SET state = 'merged' WHERE id = $1`, pullID)
 	testutil.Exec(t, db, `UPDATE repositories SET is_archived = true WHERE id = $1`, repo.id)
 	reader := seedSignedInUser(t, db)
-	base := "/api/repos" + repo.path + "/pulls/1/viewed_files"
+	base := "/api/v1/repos" + repo.path + "/pulls/1/viewed_files"
 	blob := strings.Repeat("a", 40)
 
 	rr := requestAPIBody(api, http.MethodPut, base, reader.token, `{"path":"a.go","blob":"`+blob+`"}`)
@@ -72,7 +72,7 @@ func TestFileViewed_HTMXFormReturnsNoContent(t *testing.T) {
 	reader := seedSignedInUser(t, db)
 	blob := strings.Repeat("c", 40)
 
-	rr := hxRequest(api, http.MethodPut, "/api/repos"+repo.path+"/pulls/1/viewed_files?path=dir%2Fa.go&blob="+blob, reader.token)
+	rr := hxRequest(api, http.MethodPut, "/api/v1/repos"+repo.path+"/pulls/1/viewed_files?path=dir%2Fa.go&blob="+blob, reader.token)
 	if rr.Code != http.StatusNoContent {
 		t.Fatalf("HTMX PUT: want 204, got %d %s", rr.Code, rr.Body.String())
 	}
@@ -80,7 +80,7 @@ func TestFileViewed_HTMXFormReturnsNoContent(t *testing.T) {
 	if err := db.QueryRow(`SELECT blob_sha FROM pull_file_views WHERE pull_id = $1 AND path = 'dir/a.go'`, pullID).Scan(&stored); err != nil || stored != blob {
 		t.Fatalf("stored = %q, %v", stored, err)
 	}
-	rr = hxRequest(api, http.MethodDelete, "/api/repos"+repo.path+"/pulls/1/viewed_files?path=dir%2Fa.go", reader.token)
+	rr = hxRequest(api, http.MethodDelete, "/api/v1/repos"+repo.path+"/pulls/1/viewed_files?path=dir%2Fa.go", reader.token)
 	if rr.Code != http.StatusNoContent {
 		t.Fatalf("HTMX DELETE: want 204, got %d %s", rr.Code, rr.Body.String())
 	}
@@ -92,7 +92,7 @@ func TestFileViewed_RefusesBadInputAndUnreadableRepos(t *testing.T) {
 	repo := seedOwnedRepo(t, db, true)
 	seedOpenPull(t, db, repo)
 	stranger := seedSignedInUser(t, db)
-	base := "/api/repos" + repo.path + "/pulls/1/viewed_files"
+	base := "/api/v1/repos" + repo.path + "/pulls/1/viewed_files"
 
 	if rr := requestAPIBody(api, http.MethodPut, base, stranger.token, `{"path":"a.go","blob":"`+strings.Repeat("a", 40)+`"}`); rr.Code != http.StatusNotFound {
 		t.Errorf("a private repo the user cannot read: want 404, got %d", rr.Code)
@@ -103,7 +103,7 @@ func TestFileViewed_RefusesBadInputAndUnreadableRepos(t *testing.T) {
 	if rr := requestAPIBody(api, http.MethodPut, base, repo.owner.token, `{"blob":"`+strings.Repeat("a", 40)+`"}`); rr.Code != http.StatusBadRequest {
 		t.Errorf("missing path: want 400, got %d %s", rr.Code, rr.Body.String())
 	}
-	if rr := requestAPIBody(api, http.MethodPut, "/api/repos"+repo.path+"/pulls/99/viewed_files", repo.owner.token, `{"path":"a.go","blob":"`+strings.Repeat("a", 40)+`"}`); rr.Code != http.StatusNotFound {
+	if rr := requestAPIBody(api, http.MethodPut, "/api/v1/repos"+repo.path+"/pulls/99/viewed_files", repo.owner.token, `{"path":"a.go","blob":"`+strings.Repeat("a", 40)+`"}`); rr.Code != http.StatusNotFound {
 		t.Errorf("missing pull request: want 404, got %d", rr.Code)
 	}
 }

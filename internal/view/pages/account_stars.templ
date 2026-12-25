@@ -93,7 +93,7 @@ func starsLanguages(data view.AccountStarsData) []string {
 templ starsUnstarButton(fullName, returnURL string) {
 	<button
 		type="button"
-		hx-delete={ "/api/repos/" + fullName + "/star?return=" + url.QueryEscape(returnURL) }
+		hx-delete={ "/api/v1/repos/" + fullName + "/star?return=" + url.QueryEscape(returnURL) }
 		hx-target="#stars-view"
 		hx-swap="outerHTML"
 		data-focus-after="#stars-heading"

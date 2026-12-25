@@ -12,7 +12,7 @@ const ReleaseEditFormID = "release-edit-form"
 
 // In edit mode this is just the input: the notes card's form owns Save and Cancel.
 templ ReleaseTitleSection(owner, repoName string, id int64, name, tagName, status string, canWrite, editing, oob bool) {
-	{{ base := "/api/repos/" + owner + "/" + repoName + "/releases/" + strconv.FormatInt(id, 10) + "/title" }}
+	{{ base := "/api/v1/repos/" + owner + "/" + repoName + "/releases/" + strconv.FormatInt(id, 10) + "/title" }}
 	<div
 		id="release-title-section"
 		class="flex flex-wrap items-center gap-2"
@@ -84,7 +84,7 @@ templ ReleaseTitleSection(owner, repoName string, id int64, name, tagName, statu
 }
 
 templ ReleaseBodyCard(data view.ReleaseBodyCardData) {
-	{{ base := "/api/repos/" + data.Owner + "/" + data.RepoName + "/releases/" + strconv.FormatInt(data.ReleaseID, 10) + "/body" }}
+	{{ base := "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/releases/" + strconv.FormatInt(data.ReleaseID, 10) + "/body" }}
 	<section
 		id="release-body-card"
 		class="rounded-md border border-border bg-card overflow-hidden"
@@ -123,7 +123,7 @@ templ ReleaseBodyCard(data view.ReleaseBodyCardData) {
 								role="tab"
 								x-on:click="tab = 'preview'"
 								:aria-selected="tab === 'preview' ? 'true' : 'false'"
-								hx-post="/api/markdown/preview"
+								hx-post="/api/v1/markdown/preview"
 								hx-vals="js:{body: document.getElementById('release-body-textarea').value}"
 								hx-target="#release-body-preview"
 								hx-swap="innerHTML"

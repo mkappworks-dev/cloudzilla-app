@@ -487,7 +487,7 @@ func ReleaseNew(data view.ReleaseNewData) templ.Component {
 func releaseNewConfig(data view.ReleaseNewData) string {
 	base := "/" + data.Owner + "/" + data.RepoName + "/releases"
 	cfg, _ := json.Marshal(map[string]any{
-		"createUrl":  "/api/repos/" + data.Owner + "/" + data.RepoName + "/releases",
+		"createUrl":  "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/releases",
 		"listUrl":    base,
 		"detailBase": base + "/tag/",
 		"maxBytes":   data.MaxAssetBytes,

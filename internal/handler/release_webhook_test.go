@@ -18,7 +18,7 @@ func TestReleaseWebhook_SelectedEventIsDelivered(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	path := fmt.Sprintf("/api/repos%s/hooks/%d", e.r.path, wh.ID)
+	path := fmt.Sprintf("/api/v1/repos%s/hooks/%d", e.r.path, wh.ID)
 
 	wantCode(t, e.call(t, http.MethodPatch, path, e.r.owner.token, map[string]string{"events": "push,release"}), http.StatusNoContent)
 

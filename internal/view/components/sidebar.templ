@@ -55,7 +55,7 @@ templ sidebarInviteIcon() {
 templ LabelSidebar(owner, repoName string, itemNumber int, kind string, labels []model.Label, allLabels []model.Label, canWrite bool) {
 	if validKind(kind) {
 		{{ divID := idPrefix(kind) + "-labels" }}
-		{{ base := "/api/repos/" + owner + "/" + repoName + "/" + kind + "/" + strconv.Itoa(itemNumber) + "/labels/" }}
+		{{ base := "/api/v1/repos/" + owner + "/" + repoName + "/" + kind + "/" + strconv.Itoa(itemNumber) + "/labels/" }}
 		<div id={ divID } class={ SidebarGroupClass }>
 			<div class="flex items-center justify-between">
 				<h3 class={ SidebarHeadingClass }>Labels</h3>
@@ -132,7 +132,7 @@ templ LabelSidebar(owner, repoName string, itemNumber int, kind string, labels [
 templ AssigneeSidebar(owner, repoName string, itemNumber int, kind string, assignees []model.User, collaborators []string, canWrite bool) {
 	if validKind(kind) {
 		{{ divID := idPrefix(kind) + "-assignees" }}
-		{{ base := "/api/repos/" + owner + "/" + repoName + "/" + kind + "/" + strconv.Itoa(itemNumber) + "/assignees" }}
+		{{ base := "/api/v1/repos/" + owner + "/" + repoName + "/" + kind + "/" + strconv.Itoa(itemNumber) + "/assignees" }}
 		<div id={ divID } class={ SidebarGroupClass }>
 			<div class="flex items-center justify-between">
 				<h3 class={ SidebarHeadingClass }>Assignees</h3>

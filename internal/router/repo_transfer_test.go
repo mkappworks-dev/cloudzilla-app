@@ -46,7 +46,7 @@ func (e transferEnv) offer(t *testing.T, from, to transferAccount) (*model.Repos
 	if err != nil {
 		t.Fatalf("create repo: %v", err)
 	}
-	rr := serve(e.h, browserRequest(http.MethodPost, "/api/repos/"+from.name+"/"+repo.Name+"/transfer", from.session,
+	rr := serve(e.h, browserRequest(http.MethodPost, "/api/v1/repos/"+from.name+"/"+repo.Name+"/transfer", from.session,
 		url.Values{"new_owner": {to.name}, "password": {"password1"}}))
 	if rr.Code != http.StatusAccepted {
 		t.Fatalf("request transfer: got %d %s, want 202", rr.Code, rr.Body)
@@ -68,7 +68,7 @@ func (e transferEnv) ownerOf(t *testing.T, repoID int64) int64 {
 }
 
 func transferPath(transfer model.RepoTransfer, action string) string {
-	return "/api/user/transfers/" + strconv.FormatInt(transfer.ID, 10) + "/" + action
+	return "/api/v1/user/transfers/" + strconv.FormatInt(transfer.ID, 10) + "/" + action
 }
 
 func TestRepoTransfer_RecipientIsNotifiedAndAccepts(t *testing.T) {
@@ -106,10 +106,10 @@ func TestRepoTransfer_RecipientIsNotifiedAndAccepts(t *testing.T) {
 	if page := serve(e.h, browserRequest(http.MethodGet, "/repos/transfers", stranger.session, nil)); strings.Contains(page.Body.String(), transfer.FullName()) {
 		t.Error("another user's transfers page lists the transfer")
 	}
-	list := serve(e.h, browserRequest(http.MethodGet, "/api/user/transfers", recipient.session, nil))
+	list := serve(e.h, browserRequest(http.MethodGet, "/api/v1/user/transfers", recipient.session, nil))
 	var listed []model.RepoTransfer
 	if err := json.Unmarshal(list.Body.Bytes(), &listed); err != nil || len(listed) != 1 || listed[0].ID != transfer.ID {
-		t.Errorf("GET /api/user/transfers = %d %s", list.Code, list.Body)
+		t.Errorf("GET /api/v1/user/transfers = %d %s", list.Code, list.Body)
 	}
 
 	accept := func(a transferAccount, offered string) int {
@@ -155,7 +155,7 @@ func TestRepoTransfer_DeclineAndCancelMoveNothing(t *testing.T) {
 	}
 
 	cancelled, transfer := e.offer(t, owner, recipient)
-	cancel := "/api/repos/" + owner.name + "/" + cancelled.Name + "/transfer"
+	cancel := "/api/v1/repos/" + owner.name + "/" + cancelled.Name + "/transfer"
 	if rr := serve(e.h, browserRequest(http.MethodDelete, cancel, recipient.session, nil)); rr.Code != http.StatusNotFound {
 		t.Errorf("recipient cancelling a private repo's transfer: got %d, want 404", rr.Code)
 	}

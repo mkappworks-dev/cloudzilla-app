@@ -68,8 +68,8 @@ func TestIssues_ListAndGet(t *testing.T) {
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/issues/%d", privN), token: e.writer.token}), http.StatusOK)
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/issues/x")}), http.StatusBadRequest)
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/issues/99")}), http.StatusNotFound)
-	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/repos/" + e.owner.name + "/nope/issues"}), http.StatusNotFound)
-	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/repos/" + e.owner.name + "/nope/issues/1"}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/v1/repos/" + e.owner.name + "/nope/issues"}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/v1/repos/" + e.owner.name + "/nope/issues/1"}), http.StatusNotFound)
 }
 
 func TestIssues_Create(t *testing.T) {
@@ -112,7 +112,7 @@ func TestIssues_CreateRefusals(t *testing.T) {
 		want int
 	}{
 		{"anonymous", metaReq{method: "POST", target: e.path("/issues"), json: `{"title":"x"}`}, http.StatusUnauthorized},
-		{"unknown repo", metaReq{method: "POST", target: "/api/repos/" + e.owner.name + "/nope/issues", token: e.owner.token, json: `{"title":"x"}`}, http.StatusNotFound},
+		{"unknown repo", metaReq{method: "POST", target: "/api/v1/repos/" + e.owner.name + "/nope/issues", token: e.owner.token, json: `{"title":"x"}`}, http.StatusNotFound},
 		{"bad json", metaReq{method: "POST", target: e.path("/issues"), token: e.owner.token, json: `{`}, http.StatusBadRequest},
 	}
 	for _, c := range cases {

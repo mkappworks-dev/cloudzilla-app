@@ -24,7 +24,7 @@ func TestRepoRename_PatchNameThroughTheRouter(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	path := func() string { return "/api/repos/" + owner.name + "/" + currentName(t, e, repo.ID) }
+	path := func() string { return "/api/v1/repos/" + owner.name + "/" + currentName(t, e, repo.ID) }
 	patch := func(session string, form url.Values) int {
 		return serve(e.h, browserRequest(http.MethodPatch, path(), session, form)).Code
 	}

@@ -11,7 +11,7 @@ func TestSecurityHeaders_OnPagesAPIAndRawFiles(t *testing.T) {
 	h, archive := newArchiveRepo(t)
 	repo := strings.TrimSuffix(archive, "/archive/")
 
-	for _, target := range []string{repo, "/api/user", repo + "/raw/main/README.md"} {
+	for _, target := range []string{repo, "/api/v1/user", repo + "/raw/main/README.md"} {
 		rr := serve(h, httptest.NewRequest(http.MethodGet, target, nil))
 		if got := rr.Header().Get("X-Frame-Options"); got != "DENY" {
 			t.Errorf("%s (%d): X-Frame-Options = %q, want DENY", target, rr.Code, got)

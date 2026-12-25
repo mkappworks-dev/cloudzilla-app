@@ -477,7 +477,7 @@ func TestDeviceLogin_CookieAttributes(t *testing.T) {
 
 func TestDeviceLogin_SigningOutClearsTheCookie(t *testing.T) {
 	f := newReadWriteDeviceFlow(t)
-	rec := serve(f.h, browserRequest(http.MethodPost, "/api/auth/logout", f.session, url.Values{}))
+	rec := serve(f.h, browserRequest(http.MethodPost, "/api/v1/auth/logout", f.session, url.Values{}))
 	if !clearsDeviceCookie(rec) {
 		t.Errorf("logout = %d; want it to clear cz_device_code", rec.Code)
 	}
@@ -613,7 +613,7 @@ func TestDeviceLogin_AuditDetails(t *testing.T) {
 	}
 
 	testutil.Exec(t, f.db, `UPDATE device_grants SET last_polled_at = $2 WHERE user_code = $1`, f.rawCode(), time.Now().Add(-time.Hour))
-	rec := postDevice(f.h, "/api/auth/device/token", url.Values{
+	rec := postDevice(f.h, "/api/v1/auth/device/token", url.Values{
 		"grant_type": {"urn:ietf:params:oauth:grant-type:device_code"}, "device_code": {f.dc.DeviceCode},
 	}, ip)
 	if rec.Code != http.StatusOK {

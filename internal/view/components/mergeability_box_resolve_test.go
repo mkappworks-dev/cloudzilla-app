@@ -18,7 +18,7 @@ func renderMergeBox(t *testing.T, d MergeabilityBoxData) string {
 
 func conflictedBoxData() MergeabilityBoxData {
 	return MergeabilityBoxData{
-		CanWrite: true, PatchURL: "/api/repos/o/r/pulls/7", HasConflicts: true,
+		CanWrite: true, PatchURL: "/api/v1/repos/o/r/pulls/7", HasConflicts: true,
 		BaseBranch: "main", HeadBranch: "feature", ConflictPaths: []string{"a.txt"},
 	}
 }

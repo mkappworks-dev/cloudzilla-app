@@ -492,7 +492,7 @@ templ ssoSwitch(provider, name string, cfg *model.SSOConfig) {
 		}
 		if cfg.Ready() || (cfg != nil && cfg.Enabled) {
 			<form
-				hx-post={ "/api/admin/sso/" + provider + "/enabled" }
+				hx-post={ "/api/v1/admin/sso/" + provider + "/enabled" }
 				hx-swap="none"
 				hx-on::after:request="if(event.target===this&&ctx.response.status>=400){this.reset();}"
 				data-toast={ ssoSwitchToast(name, cfg.Enabled) }

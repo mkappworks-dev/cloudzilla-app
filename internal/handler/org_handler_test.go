@@ -31,7 +31,7 @@ func TestCreateOrg_InvalidName_422WithRule(t *testing.T) {
 	h.Services.Org = service.NewOrgService(store.NewOrgStore(db), store.NewRepoStore(db), store.NewUserStore(db), config.GitConfig{})
 	authMW := middleware.Auth(testJWTSecret, testCookieName, nil, nil, func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "unauthorized", http.StatusUnauthorized) })
 
-	req := httptest.NewRequest(http.MethodPost, "/api/orgs", strings.NewReader(`{"name":".."}`))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/orgs", strings.NewReader(`{"name":".."}`))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+makeIssueJWT(t, userID, "testuser_"+suffix))
 	rr := httptest.NewRecorder()
@@ -55,7 +55,7 @@ func TestCreateOrg_NameOfUserInOtherCase_422Taken(t *testing.T) {
 	h.Services.Org = service.NewOrgService(store.NewOrgStore(db), store.NewRepoStore(db), store.NewUserStore(db), config.GitConfig{})
 	authMW := middleware.Auth(testJWTSecret, testCookieName, nil, nil, func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "unauthorized", http.StatusUnauthorized) })
 
-	req := httptest.NewRequest(http.MethodPost, "/api/orgs", strings.NewReader(`{"name":"`+name+`"}`))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/orgs", strings.NewReader(`{"name":"`+name+`"}`))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+makeIssueJWT(t, userID, "testuser_"+suffix))
 	rr := httptest.NewRecorder()
@@ -78,7 +78,7 @@ func seedOrgOwnedBy(t *testing.T, db *sql.DB, name string, ownerID int64) {
 
 func postOrgRepo(t *testing.T, api http.Handler, token, org, body string) *httptest.ResponseRecorder {
 	t.Helper()
-	req := httptest.NewRequest(http.MethodPost, "/api/orgs/"+org+"/repos", strings.NewReader(body))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/orgs/"+org+"/repos", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+token)
 	rr := httptest.NewRecorder()
@@ -131,13 +131,13 @@ func newOrgTestRouter(t *testing.T, db *sql.DB) (http.Handler, *service.Services
 	svc := service.New(store.New(db), cfg)
 	h := handler.New(svc, cfg)
 	r := chi.NewRouter()
-	r.Post("/api/orgs/", h.CreateOrg)
+	r.Post("/api/v1/orgs/", h.CreateOrg)
 	r.Get("/organizations/new", h.PageNewOrganization)
 	r.Post("/organizations/new", h.CreateOrganization)
 	r.Get("/{owner}/{repo}/fork", h.PageForkRepo)
-	r.Post("/api/orgs/{org}/transfer", h.TransferOrg)
+	r.Post("/api/v1/orgs/{org}/transfer", h.TransferOrg)
 	r.Get("/repos/new", h.PageNewRepo)
-	r.Post("/api/orgs/{org}/repos", h.CreateOrgRepo)
+	r.Post("/api/v1/orgs/{org}/repos", h.CreateOrgRepo)
 	unauthorized := func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "unauthorized", http.StatusUnauthorized) }
 	return middleware.Auth(testJWTSecret, testCookieName, nil, nil, unauthorized)(r), svc
 }
@@ -150,7 +150,7 @@ func TestCreateOrg_RejectsInvalidName(t *testing.T) {
 
 	for _, name := range append([]string{"a b", "../x"}, testutil.HostileNames...) {
 		body, _ := json.Marshal(map[string]string{"name": name})
-		req := httptest.NewRequest(http.MethodPost, "/api/orgs/", bytes.NewReader(body))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/orgs/", bytes.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Authorization", "Bearer "+makeIssueJWT(t, userID, "testuser_"+suffix))
 		rr := httptest.NewRecorder()
@@ -205,7 +205,7 @@ func TestTransferOrg_RedirectsToOrgPage(t *testing.T) {
 	testutil.DeleteOrgOnCleanup(t, db, org.ID)
 
 	form := url.Values{"new_owner": {"testuser_" + newOwnerSuffix}, "confirm_name": {org.Name}, "password": {"password1"}}
-	req := httptest.NewRequest(http.MethodPost, "/api/orgs/"+org.Name+"/transfer", strings.NewReader(form.Encode()))
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/orgs/"+org.Name+"/transfer", strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Authorization", "Bearer "+makeIssueJWT(t, ownerID, "testpw_"+suffix))
 	rr := httptest.NewRecorder()
@@ -278,7 +278,7 @@ func TestCreateOrgRepo_OmittedPrivateUsesOrgDefault(t *testing.T) {
 	}
 	testutil.DeleteOrgOnCleanup(t, db, org.ID)
 	create := func(body string) *http.Response {
-		req := httptest.NewRequest(http.MethodPost, "/api/orgs/"+org.Name+"/repos", strings.NewReader(body))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/orgs/"+org.Name+"/repos", strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Authorization", "Bearer "+makeIssueJWT(t, ownerID, "testuser_"+suffix))
 		rr := httptest.NewRecorder()
@@ -323,7 +323,7 @@ func TestCreateOrgRepo_LeftoverDir_422(t *testing.T) {
 	}
 	testutil.DeleteOrgOnCleanup(t, db, org.ID)
 	post := func() *httptest.ResponseRecorder {
-		req := httptest.NewRequest(http.MethodPost, "/api/orgs/"+org.Name+"/repos", strings.NewReader(`{"name":"left"}`))
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/orgs/"+org.Name+"/repos", strings.NewReader(`{"name":"left"}`))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Authorization", "Bearer "+makeIssueJWT(t, ownerID, "testuser_"+suffix))
 		rr := httptest.NewRecorder()

@@ -42,7 +42,7 @@ func TestRedirectAfterSave(t *testing.T) {
 		{"no current URL", "", "/settings#tokens", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			req := httptest.NewRequest("POST", "/api/user/tokens", nil)
+			req := httptest.NewRequest("POST", "/api/v1/user/tokens", nil)
 			req.Header.Set("HX-Request", "true")
 			if tc.current != "" {
 				req.Header.Set("HX-Current-URL", tc.current)

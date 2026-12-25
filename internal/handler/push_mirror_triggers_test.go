@@ -40,7 +40,7 @@ func TestPushMirror_RefChangesInTheBrowserMakeItDue(t *testing.T) {
 			r := seedEditRepo(t)
 			id := deferredMirror(t, r.db, r.id)
 
-			rr := requestAPIBody(r.api, tc.method, "/api/repos"+r.path+tc.path, r.owner.token, tc.body)
+			rr := requestAPIBody(r.api, tc.method, "/api/v1/repos"+r.path+tc.path, r.owner.token, tc.body)
 			if rr.Code != tc.want {
 				t.Fatalf("%s = %d %s, want %d", tc.name, rr.Code, rr.Body.String(), tc.want)
 			}
@@ -53,7 +53,7 @@ func TestPushMirror_RefusedRefChangeLeavesItAlone(t *testing.T) {
 	r := seedEditRepo(t)
 	id := deferredMirror(t, r.db, r.id)
 
-	rr := requestAPIBody(r.api, http.MethodDelete, "/api/repos"+r.path+"/branches?name=main", r.owner.token, "{}")
+	rr := requestAPIBody(r.api, http.MethodDelete, "/api/v1/repos"+r.path+"/branches?name=main", r.owner.token, "{}")
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("deleting the default branch = %d, want 400", rr.Code)
 	}

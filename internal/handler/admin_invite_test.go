@@ -46,7 +46,7 @@ func TestAdminInvite_FromUsersPage(t *testing.T) {
 	}
 	invite := func(email, password string) string {
 		t.Helper()
-		rr := adminRequest(t, h, http.MethodPost, "/api/admin/invitations", token,
+		rr := adminRequest(t, h, http.MethodPost, "/api/v1/admin/invitations", token,
 			url.Values{"email": {email}, "from": {"users"}, "password": {password}}, "HX-Request", "true")
 		if rr.Code != http.StatusOK {
 			t.Fatalf("invite %s: %d %s", email, rr.Code, rr.Body.String())
@@ -61,7 +61,7 @@ func TestAdminInvite_FromUsersPage(t *testing.T) {
 	}
 	before := pendingShown(t, page.Body.String())
 
-	if rr := adminRequest(t, h, http.MethodPost, "/api/admin/invitations", token,
+	if rr := adminRequest(t, h, http.MethodPost, "/api/v1/admin/invitations", token,
 		url.Values{"email": {"nopass_" + sfx + "@test.invalid"}, "from": {"users"}}, "HX-Request", "true"); rr.Code < 400 && rr.Header().Get("HX-Retarget") == "" {
 		t.Errorf("no confirmation: %d, want a refusal", rr.Code)
 	}
@@ -99,7 +99,7 @@ func TestAdminInvite_FromUsersPage(t *testing.T) {
 		t.Errorf("a secondary address created an invitation (%d rows)", rows())
 	}
 
-	rr := adminRequest(t, h, http.MethodPost, "/api/admin/invitations", token,
+	rr := adminRequest(t, h, http.MethodPost, "/api/v1/admin/invitations", token,
 		url.Values{"email": {"testuser_taken_" + sfx + "@test.invalid"}, "password": {"admin-password"}}, "HX-Request", "true")
 	if rr.Code != http.StatusConflict || !strings.Contains(rr.Body.String(), "already has an account") || rows() != 1 {
 		t.Errorf("Settings card, taken address: %d %s, %d rows", rr.Code, rr.Body.String(), rows())
@@ -115,7 +115,7 @@ func TestAdminInvite_NonSuperadminForbidden(t *testing.T) {
 	email := "nope_" + sfx + "@test.invalid"
 	t.Cleanup(func() { testutil.Exec(t, db, `DELETE FROM invitations WHERE email = $1`, email) })
 
-	rr := adminRequest(t, h, http.MethodPost, "/api/admin/invitations", token,
+	rr := adminRequest(t, h, http.MethodPost, "/api/v1/admin/invitations", token,
 		url.Values{"email": {email}, "from": {"users"}, "password": {"user-password"}}, "HX-Request", "true")
 	if rr.Code != http.StatusForbidden {
 		t.Errorf("non-superadmin: got %d, want 403", rr.Code)
@@ -142,7 +142,7 @@ func TestAdminInvite_WithOrgRole(t *testing.T) {
 	testutil.DeleteOrgOnCleanup(t, db, orgID)
 	invite := func(email, org, role string) string {
 		t.Helper()
-		rr := adminRequest(t, h, http.MethodPost, "/api/admin/invitations", token,
+		rr := adminRequest(t, h, http.MethodPost, "/api/v1/admin/invitations", token,
 			url.Values{"email": {email}, "org": {org}, "org_role": {role}, "from": {"users"}, "password": {"admin-password"}}, "HX-Request", "true")
 		if rr.Code != http.StatusOK {
 			t.Fatalf("invite %s: %d %s", email, rr.Code, rr.Body.String())

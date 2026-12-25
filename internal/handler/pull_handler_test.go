@@ -50,9 +50,9 @@ func newPullHandler(db *sql.DB) *handler.Handler {
 
 func pullRouter(h *handler.Handler) *chi.Mux {
 	r := chi.NewRouter()
-	r.Get("/api/repos/{owner}/{repo}/pulls", h.ListPulls)
-	r.Post("/api/repos/{owner}/{repo}/pulls", h.CreatePull)
-	r.Patch("/api/repos/{owner}/{repo}/pulls/{number}", h.UpdatePull)
+	r.Get("/api/v1/repos/{owner}/{repo}/pulls", h.ListPulls)
+	r.Post("/api/v1/repos/{owner}/{repo}/pulls", h.CreatePull)
+	r.Patch("/api/v1/repos/{owner}/{repo}/pulls/{number}", h.UpdatePull)
 	return r
 }
 
@@ -70,7 +70,7 @@ func TestCreatePull_NoAuth_401(t *testing.T) {
 	h := newPullHandler(db)
 	router := pullRouterWithAuth(h)
 
-	req := httptest.NewRequest(http.MethodPost, "/api/repos/owner/repo/pulls",
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/repos/owner/repo/pulls",
 		createPullBody("My PR", "feature", "main", false))
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()
@@ -94,7 +94,7 @@ func TestCreatePull_ValidAuth_201(t *testing.T) {
 	token := makeIssueJWT(t, ownerID, ownerName)
 
 	req := httptest.NewRequest(http.MethodPost,
-		"/api/repos/"+ownerName+"/"+repoName+"/pulls",
+		"/api/v1/repos/"+ownerName+"/"+repoName+"/pulls",
 		createPullBody("Test PR", "feature", "main", false))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+token)
@@ -127,7 +127,7 @@ func TestListPulls_NoAuth_200(t *testing.T) {
 	h := newPullHandler(db)
 	router := pullRouter(h)
 
-	req := httptest.NewRequest(http.MethodGet, "/api/repos/"+ownerName+"/"+repoName+"/pulls", nil)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/repos/"+ownerName+"/"+repoName+"/pulls", nil)
 	rr := httptest.NewRecorder()
 	router.ServeHTTP(rr, req)
 
@@ -144,7 +144,7 @@ func TestUpdatePull_NoAuth_401(t *testing.T) {
 	h := newPullHandler(db)
 	router := pullRouterWithAuth(h)
 
-	req := httptest.NewRequest(http.MethodPatch, "/api/repos/owner/repo/pulls/1",
+	req := httptest.NewRequest(http.MethodPatch, "/api/v1/repos/owner/repo/pulls/1",
 		strings.NewReader(`{"state":"closed"}`))
 	req.Header.Set("Content-Type", "application/json")
 	rr := httptest.NewRecorder()

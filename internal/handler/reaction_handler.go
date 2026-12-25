@@ -146,7 +146,7 @@ func (h *Handler) ToggleDiscussionReaction(w http.ResponseWriter, r *http.Reques
 	if lerr != nil {
 		slog.Warn("toggle discussion reaction: reload failed", "discussion", discussion.ID, "error", lerr)
 	}
-	endpoint := "/api/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) + "/reactions"
+	endpoint := "/api/v1/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) + "/reactions"
 	h.render(w, r, fragments.ReactionBar(endpoint, "reactions-discussion-"+strconv.Itoa(number), reactions, true))
 }
 
@@ -212,6 +212,6 @@ func (h *Handler) ToggleDiscussionReplyReaction(w http.ResponseWriter, r *http.R
 	if lerr != nil {
 		slog.Warn("toggle discussion reply reaction: reload failed", "reply", replyID, "error", lerr)
 	}
-	endpoint := "/api/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) + "/replies/" + strconv.FormatInt(replyID, 10) + "/reactions"
+	endpoint := "/api/v1/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) + "/replies/" + strconv.FormatInt(replyID, 10) + "/reactions"
 	h.render(w, r, fragments.ReactionBar(endpoint, "reactions-reply-"+strconv.FormatInt(replyID, 10), reactions, true))
 }

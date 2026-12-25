@@ -14,7 +14,7 @@ func TestCompareAPI_ForkHeadMatchesThePage(t *testing.T) {
 	api := newAPIRouterAt(t, db, reposRoot)
 	f := forkWithBranch(t, db, api, reposRoot)
 
-	rr := requestAPI(api, http.MethodGet, "/api/repos"+f.path+"/compare/main..."+f.forkRepo+":fix-x", "")
+	rr := requestAPI(api, http.MethodGet, "/api/v1/repos"+f.path+"/compare/main..."+f.forkRepo+":fix-x", "")
 	if rr.Code != http.StatusOK {
 		t.Fatalf("want 200, got %d: %s", rr.Code, rr.Body.String())
 	}
@@ -42,15 +42,15 @@ func TestCompareAPI_UnavailableAndOutsideTheNetwork(t *testing.T) {
 	other := seedRaceRepo(t, db, reposRoot)
 	testutil.Exec(t, db, `UPDATE repositories SET private = true WHERE owner_name = $1 AND name = $2`, f.forker.name, f.forkName)
 
-	private := requestAPI(api, http.MethodGet, "/api/repos"+f.path+"/compare/main..."+f.forkRepo+":fix-x", "")
-	missing := requestAPI(api, http.MethodGet, "/api/repos"+f.path+"/compare/main..."+f.forker.name+"/no-such:fix-x", "")
+	private := requestAPI(api, http.MethodGet, "/api/v1/repos"+f.path+"/compare/main..."+f.forkRepo+":fix-x", "")
+	missing := requestAPI(api, http.MethodGet, "/api/v1/repos"+f.path+"/compare/main..."+f.forker.name+"/no-such:fix-x", "")
 	if private.Code != http.StatusNotFound || missing.Code != http.StatusNotFound || private.Body.String() != missing.Body.String() {
 		t.Errorf("private fork %d %q vs missing %d %q: want identical 404s", private.Code, private.Body.String(), missing.Code, missing.Body.String())
 	}
-	if rr := requestAPI(api, http.MethodGet, "/api/repos"+f.path+"/compare/main..."+other.owner.name+"/"+other.name+":feature", ""); rr.Code != http.StatusUnprocessableEntity {
+	if rr := requestAPI(api, http.MethodGet, "/api/v1/repos"+f.path+"/compare/main..."+other.owner.name+"/"+other.name+":feature", ""); rr.Code != http.StatusUnprocessableEntity {
 		t.Errorf("outside the network: want 422, got %d", rr.Code)
 	}
-	if rr := requestAPI(api, http.MethodGet, "/api/repos"+other.path+"/compare/main...feature", ""); rr.Code != http.StatusOK {
+	if rr := requestAPI(api, http.MethodGet, "/api/v1/repos"+other.path+"/compare/main...feature", ""); rr.Code != http.StatusOK {
 		t.Errorf("same-repository compare: want 200, got %d", rr.Code)
 	}
 }

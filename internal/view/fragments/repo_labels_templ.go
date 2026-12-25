@@ -112,7 +112,7 @@ func RepoLabels(data view.RepoLabelsFragData) templ.Component {
 						return nil
 					})
 					templ_7745c5c3_Err = components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
-						"hx-delete":           "/api/repos/" + data.Owner + "/" + data.RepoName + "/labels/" + strconv.FormatInt(lbl.ID, 10),
+						"hx-delete":           "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/labels/" + strconv.FormatInt(lbl.ID, 10),
 						"hx-target":           "#repo-labels",
 						"hx-swap":             "outerHTML",
 						"hx-confirm":          "The " + lbl.Name + " label will be removed from every issue and pull request that uses it.",

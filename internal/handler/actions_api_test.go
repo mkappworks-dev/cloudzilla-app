@@ -12,7 +12,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-func (e *actionsEnv) api() string { return "/api/repos" + e.r.path + "/actions" }
+func (e *actionsEnv) api() string { return "/api/v1/repos" + e.r.path + "/actions" }
 
 type apiRunBody struct {
 	Number      int    `json:"number"`
@@ -126,7 +126,7 @@ func TestActionsAPI_PrivateRepoLooksMissingToANonReader(t *testing.T) {
 	e := newActionsEnv(t)
 	testutil.Exec(t, e.db, `UPDATE repositories SET private = true WHERE id = $1`, e.r.id)
 	stranger := seedSignedInUser(t, e.db)
-	missing := "/api/repos/" + e.r.owner.name + "/nosuchrepo/actions"
+	missing := "/api/v1/repos/" + e.r.owner.name + "/nosuchrepo/actions"
 
 	for _, tc := range []struct{ method, path string }{
 		{http.MethodGet, "/runs"}, {http.MethodGet, "/runs/1"}, {http.MethodPost, "/runs/1/cancel"},

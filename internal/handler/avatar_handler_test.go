@@ -307,7 +307,7 @@ func TestOrgAvatar_OwnerOnly(t *testing.T) {
 	if rr := e.upload(t, "/orgs/no-such-org-"+testutil.UniqueSuffix(t)+"/settings/avatar", img, uploadOpts{token: owner.token}); rr.Code != http.StatusNotFound {
 		t.Errorf("unknown org: got %d, want 404", rr.Code)
 	}
-	// Larger than /api/orgs' 1 MB limit, which these routes sit outside.
+	// Larger than /api/v1/orgs' 1 MB limit, which these routes sit outside.
 	padded := append(avatarPNG(t, color.White), make([]byte, 1200<<10)...)
 	if rr := e.upload(t, path, padded, uploadOpts{token: owner.token}); rr.Code != http.StatusSeeOther {
 		t.Fatalf("owner upload over 1 MB: got %d; body %.200s", rr.Code, rr.Body.String())
@@ -418,9 +418,9 @@ func TestAvatar_RendersOnIdentitySurfaces(t *testing.T) {
 		t.Error("a user without an avatar rendered an image")
 	}
 
-	api := e.get(t, "/api/users/"+user.name, nil)
+	api := e.get(t, "/api/v1/users/"+user.name, nil)
 	assertContains(t, api.Body.String(), `"avatar_url":"http://localhost:8080/`+e.userKey(t, user.id)+`"`)
-	orgAPI := e.get(t, "/api/orgs/"+org.Name, nil)
+	orgAPI := e.get(t, "/api/v1/orgs/"+org.Name, nil)
 	assertContains(t, orgAPI.Body.String(), `"avatar_url":"http://localhost:8080/`+gotOrg.AvatarKey+`"`)
 }
 
@@ -483,7 +483,7 @@ func TestAvatar_RendersOnActivitySurfaces(t *testing.T) {
 	assertContains(t, e.page(t, "/gists", viewer.token), authorSrc)
 
 	form := strings.NewReader("body=more")
-	req := httptest.NewRequest(http.MethodPost, "/api/repos"+repoPath+"/issues/"+strconv.Itoa(issue.Number)+"/comments", form)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/repos"+repoPath+"/issues/"+strconv.Itoa(issue.Number)+"/comments", form)
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Authorization", "Bearer "+commenter.token)
 	req.Header.Set("HX-Request", "true")
@@ -494,7 +494,7 @@ func TestAvatar_RendersOnActivitySurfaces(t *testing.T) {
 	}
 	assertContains(t, rr.Body.String(), commenterSrc)
 
-	req = httptest.NewRequest(http.MethodPost, "/api/repos"+repoPath+"/discussions/"+strconv.Itoa(discussion.Number)+"/replies", strings.NewReader("body=me+too"))
+	req = httptest.NewRequest(http.MethodPost, "/api/v1/repos"+repoPath+"/discussions/"+strconv.Itoa(discussion.Number)+"/replies", strings.NewReader("body=me+too"))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Authorization", "Bearer "+commenter.token)
 	req.Header.Set("HX-Request", "true")

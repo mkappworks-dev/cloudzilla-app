@@ -82,11 +82,11 @@ func sortDir(desc bool) string {
 }
 
 func adminUserAction(username, action string) string {
-	return "/api/admin/users/" + url.PathEscape(username) + "/" + action
+	return "/api/v1/admin/users/" + url.PathEscape(username) + "/" + action
 }
 
 func adminOrgOwners(org string) string {
-	return "/api/admin/orgs/" + url.PathEscape(org) + "/owners"
+	return "/api/v1/admin/orgs/" + url.PathEscape(org) + "/owners"
 }
 
 func adminSuspendMessage(username string, soleOwnedOrgs []string) string {

@@ -231,7 +231,7 @@ func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy boo
 		BasePage: h.withRepoSubnav(ctx, basePage(r, h.Services), repo, "actions", canManage),
 		Owner:    owner, RepoName: repoName, Filter: filter, Page: page, CanWrite: canWrite, CanManage: canManage, Legacy: legacy,
 		Flash:        actionsErrorText(r),
-		StatusAPIURL: h.Cfg.Server.BaseURL + "/api/repos/" + owner + "/" + repoName + "/statuses/<sha>",
+		StatusAPIURL: h.Cfg.Server.BaseURL + "/api/v1/repos/" + owner + "/" + repoName + "/statuses/<sha>",
 	}
 	listBase := actionsBase(repo)
 	if legacy {

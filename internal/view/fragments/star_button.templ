@@ -12,7 +12,7 @@ templ StarButton(data view.StarButtonData) {
 		if data.LoggedIn {
 			if data.IsStarred {
 				<button
-					hx-delete={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/star" }
+					hx-delete={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/star" }
 					hx-target="#star-button"
 					hx-swap="outerHTML"
 					type="button"
@@ -24,7 +24,7 @@ templ StarButton(data view.StarButtonData) {
 				</button>
 			} else {
 				<button
-					hx-post={ "/api/repos/" + data.Owner + "/" + data.RepoName + "/star" }
+					hx-post={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/star" }
 					hx-target="#star-button"
 					hx-swap="outerHTML"
 					type="button"

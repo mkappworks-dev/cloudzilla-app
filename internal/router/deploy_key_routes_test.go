@@ -50,7 +50,7 @@ func TestDeployKeys_List(t *testing.T) {
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/keys")}), http.StatusUnauthorized)
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/keys"), token: e.writer.token}), http.StatusForbidden)
 	wantStatus(t, e.do(t, metaReq{method: "GET", target: e.path("/keys"), token: e.outsider.token}), http.StatusForbidden)
-	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/repos/" + e.owner.name + "/nope/keys", token: e.owner.token}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/v1/repos/" + e.owner.name + "/nope/keys", token: e.owner.token}), http.StatusNotFound)
 }
 
 func TestDeployKeys_Add(t *testing.T) {

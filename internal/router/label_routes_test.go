@@ -33,7 +33,7 @@ func TestLabels_List(t *testing.T) {
 	wantStatus(t, rr, http.StatusOK)
 	bodyHas(t, rr, "bug")
 
-	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/repos/" + e.owner.name + "/nope/labels"}), http.StatusNotFound)
+	wantStatus(t, e.do(t, metaReq{method: "GET", target: "/api/v1/repos/" + e.owner.name + "/nope/labels"}), http.StatusNotFound)
 }
 
 func TestLabels_ListEmptyIsAnArray(t *testing.T) {
@@ -82,7 +82,7 @@ func TestLabels_CreateRefusals(t *testing.T) {
 		{"bad json", metaReq{method: "POST", target: e.path("/labels"), token: e.owner.token, json: `{`}, http.StatusBadRequest},
 		{"bad color", metaReq{method: "POST", target: e.path("/labels"), token: e.owner.token, json: `{"name":"a","color":"red"}`}, http.StatusBadRequest},
 		{"bad color htmx", metaReq{method: "POST", target: e.path("/labels"), token: e.owner.token, htmx: true, form: url.Values{"name": {"a"}, "color": {"#12"}}}, http.StatusBadRequest},
-		{"unknown repo", metaReq{method: "POST", target: "/api/repos/" + e.owner.name + "/nope/labels", token: e.owner.token, json: `{"name":"a"}`}, http.StatusNotFound},
+		{"unknown repo", metaReq{method: "POST", target: "/api/v1/repos/" + e.owner.name + "/nope/labels", token: e.owner.token, json: `{"name":"a"}`}, http.StatusNotFound},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) { wantStatus(t, e.do(t, c.req), c.want) })

@@ -36,7 +36,7 @@ func Reactions(data view.ReactionFragData) templ.Component {
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
 		templ_7745c5c3_Err = ReactionBar(
-			"/api/repos/"+data.Owner+"/"+data.RepoName+"/comments/"+strconv.FormatInt(data.CommentID, 10)+"/reactions",
+			"/api/v1/repos/"+data.Owner+"/"+data.RepoName+"/comments/"+strconv.FormatInt(data.CommentID, 10)+"/reactions",
 			"reactions-"+strconv.FormatInt(data.CommentID, 10),
 			data.Reactions,
 			data.LoggedIn,

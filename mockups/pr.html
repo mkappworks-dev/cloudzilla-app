@@ -145,7 +145,7 @@ git checkout <span data-branch>daisy/oauth-scopes</span></pre><div class="absolu
             <pre><code>make migrate
 make dev
 # Create a token at /settings/tokens with scope=repo:read only
-curl -H "Authorization: Bearer $TOKEN" /api/repos
+curl -H "Authorization: Bearer $TOKEN" /api/v1/repos
 # Should 200. Then try POST — should 403.</code></pre>
             <p>Reviewers: this is the first time we're enforcing scopes, so the middleware change is the riskiest part.</p>
             <div data-when="desc=long">
@@ -192,7 +192,7 @@ curl -H "Authorization: Bearer $TOKEN" /api/repos
 make migrate
 make dev
 # Create a token at /settings/tokens with scope=repo:read only
-curl -H &quot;Authorization: Bearer $TOKEN&quot; /api/repos
+curl -H &quot;Authorization: Bearer $TOKEN&quot; /api/v1/repos
 # Should 200. Then try POST — should 403.
 ```
 

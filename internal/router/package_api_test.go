@@ -37,7 +37,7 @@ func TestPackageAPI_ListIncludesContainersAndHidesAPrivateRepositoryFromStranger
 	img := e.pushBlobs(t, auth, e.pubImage, nil)
 	e.putManifest(auth, e.pubImage, "v1", mtOCIManifest, img.manifest)
 
-	rr := e.api(http.MethodGet, "/api/repos/"+e.owner+"/pub/packages", "", nil)
+	rr := e.api(http.MethodGet, "/api/v1/repos/"+e.owner+"/pub/packages", "", nil)
 
 	var got []struct {
 		Name     string `json:"name"`
@@ -59,7 +59,7 @@ func TestPackageAPI_ListIncludesContainersAndHidesAPrivateRepositoryFromStranger
 	if _, ok := byName["tool"]; !ok {
 		t.Errorf("list = %+v, want the generic package too", got)
 	}
-	if rr := e.api(http.MethodGet, "/api/repos/"+e.owner+"/priv/packages", e.strangerPAT, nil); rr.Code != http.StatusNotFound {
+	if rr := e.api(http.MethodGet, "/api/v1/repos/"+e.owner+"/priv/packages", e.strangerPAT, nil); rr.Code != http.StatusNotFound {
 		t.Errorf("a stranger listing a private repository's packages: got %d, want 404", rr.Code)
 	}
 }
@@ -71,7 +71,7 @@ func TestPackageAPI_ContainerDetailListsTagsAndUntagged(t *testing.T) {
 	e.putManifest(auth, e.pubImage, "v1", mtOCIManifest, tagged.manifest)
 	e.putManifest(auth, e.pubImage, loose.digest, mtOCIManifest, loose.manifest)
 
-	rr := e.api(http.MethodGet, "/api/repos/"+e.owner+"/pub/packages/container/pubimg", "", nil)
+	rr := e.api(http.MethodGet, "/api/v1/repos/"+e.owner+"/pub/packages/container/pubimg", "", nil)
 
 	var d struct {
 		Name string `json:"name"`
@@ -91,7 +91,7 @@ func TestPackageAPI_ContainerDetailListsTagsAndUntagged(t *testing.T) {
 	if len(d.Untagged) != 1 || d.Untagged[0].Digest != loose.digest {
 		t.Errorf("untagged = %+v", d.Untagged)
 	}
-	if rr := e.api(http.MethodGet, "/api/repos/"+e.owner+"/pub/packages/container/nosuch", "", nil); rr.Code != http.StatusNotFound {
+	if rr := e.api(http.MethodGet, "/api/v1/repos/"+e.owner+"/pub/packages/container/nosuch", "", nil); rr.Code != http.StatusNotFound {
 		t.Errorf("a missing package: got %d, want 404", rr.Code)
 	}
 }
@@ -102,7 +102,7 @@ func TestPackageAPI_DeleteWholePackageNeedsAManager(t *testing.T) {
 	writerID := e.addCollaborator(t, pub, string(model.RoleWriter))
 	writerPAT := e.pat(t, writerID, model.ScopePackagesWrite)
 	e.uploadGeneric(t, pub, "tool")
-	base := "/api/repos/" + e.owner + "/pub/packages"
+	base := "/api/v1/repos/" + e.owner + "/pub/packages"
 
 	if rr := e.api(http.MethodDelete, base+"/container/pubimg", writerPAT, nil); rr.Code != http.StatusForbidden {
 		t.Errorf("writer deleting a container package: got %d, want 403", rr.Code)
@@ -133,7 +133,7 @@ func TestPackageAPI_RelinkMovesAPackageWithinThePathOwnersRepositories(t *testin
 	if _, err := e.svc.Repo.Create(t.Context(), e.ownerID, e.owner, "pub2", "", false, service.RepoInitOptions{}); err != nil {
 		t.Fatal(err)
 	}
-	base := "/api/repos/" + e.owner + "/pub/packages/relink"
+	base := "/api/v1/repos/" + e.owner + "/pub/packages/relink"
 
 	if rr := e.api(http.MethodPost, base, e.ownerPAT, map[string]any{"type": "container", "name": "pubimg", "repo": other.OwnerName + "/" + other.Name}); rr.Code != http.StatusBadRequest {
 		t.Errorf("to another owner's repository: got %d %s, want 400", rr.Code, rr.Body)
@@ -144,7 +144,7 @@ func TestPackageAPI_RelinkMovesAPackageWithinThePathOwnersRepositories(t *testin
 	if rr := e.api(http.MethodPost, base, e.ownerPAT, map[string]any{"type": "container", "name": "pubimg", "repo": e.owner + "/priv"}); rr.Code != http.StatusNoContent {
 		t.Fatalf("to the owner's own repository: got %d %s, want 204", rr.Code, rr.Body)
 	}
-	if rr := e.api(http.MethodGet, "/api/repos/"+e.owner+"/priv/packages/container/pubimg", e.ownerPAT, nil); rr.Code != http.StatusOK {
+	if rr := e.api(http.MethodGet, "/api/v1/repos/"+e.owner+"/priv/packages/container/pubimg", e.ownerPAT, nil); rr.Code != http.StatusOK {
 		t.Errorf("the package under its new repository: got %d, want 200", rr.Code)
 	}
 }
@@ -153,7 +153,7 @@ func TestPackageAPI_AfterATransferTheContainerRoutesStillFindThePackage(t *testi
 	e := newRegistryEnv(t, nil)
 	pub := e.repo(t, e.owner, "pub")
 	newOwner := userName(t, e.db, e.transfer(t, pub))
-	base := "/api/repos/" + newOwner + "/pub/packages/container/pubimg"
+	base := "/api/v1/repos/" + newOwner + "/pub/packages/container/pubimg"
 
 	if rr := e.api(http.MethodGet, base, "", nil); rr.Code != http.StatusOK {
 		t.Errorf("detail: got %d %s, want 200", rr.Code, rr.Body)

@@ -28,13 +28,13 @@ func TestRedirectingControls_StashTheirToast(t *testing.T) {
 	orgSettings := render(t, pages.OrgSettings(view.OrgSettingsData{Org: model.Organization{ID: 1, Name: "acme"}, MemberCount: 1}))
 
 	for _, tc := range []struct{ page, request, toast string }{
-		{repoSettings(false, false), `hx-post="/api/repos/alice/r/archive"`, "Repository archived"},
-		{repoSettings(true, false), `hx-post="/api/repos/alice/r/unarchive"`, "Repository unarchived"},
-		{repoSettings(false, false), `hx-patch="/api/repos/alice/r/template"`, "Repository is now a template"},
-		{repoSettings(false, true), `hx-patch="/api/repos/alice/r/template"`, "Repository is no longer a template"},
-		{repoSettings(false, false), `hx-post="/api/repos/alice/r/delete"`, "Repository deleted"},
-		{orgSettings, `hx-post="/api/orgs/acme/transfer"`, "Organization transferred"},
-		{orgSettings, `hx-post="/api/orgs/acme/delete"`, "Organization deleted"},
+		{repoSettings(false, false), `hx-post="/api/v1/repos/alice/r/archive"`, "Repository archived"},
+		{repoSettings(true, false), `hx-post="/api/v1/repos/alice/r/unarchive"`, "Repository unarchived"},
+		{repoSettings(false, false), `hx-patch="/api/v1/repos/alice/r/template"`, "Repository is now a template"},
+		{repoSettings(false, true), `hx-patch="/api/v1/repos/alice/r/template"`, "Repository is no longer a template"},
+		{repoSettings(false, false), `hx-post="/api/v1/repos/alice/r/delete"`, "Repository deleted"},
+		{orgSettings, `hx-post="/api/v1/orgs/acme/transfer"`, "Organization transferred"},
+		{orgSettings, `hx-post="/api/v1/orgs/acme/delete"`, "Organization deleted"},
 	} {
 		tag := regexp.MustCompile(`<[^>]*` + regexp.QuoteMeta(tc.request) + `[^>]*>`).FindString(tc.page)
 		if tag == "" {

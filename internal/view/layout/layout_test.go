@@ -334,12 +334,12 @@ func TestBase_SignOutWithoutScripts(t *testing.T) {
 	}
 	form := signedIn[start : strings.Index(signedIn[start:], "</noscript>")+start]
 	// A visible label: a bare icon in the corner reads as an alert, not as Sign out.
-	for _, want := range []string{`method="POST" action="/api/auth/logout"`, `type="submit"`, "</svg> Sign out</button>"} {
+	for _, want := range []string{`method="POST" action="/api/v1/auth/logout"`, `type="submit"`, "</svg> Sign out</button>"} {
 		if !strings.Contains(form, want) {
 			t.Errorf("no-script Sign out lacks %s: %s", want, form)
 		}
 	}
-	if strings.Contains(render(view.BasePage{}), "/api/auth/logout") {
+	if strings.Contains(render(view.BasePage{}), "/api/v1/auth/logout") {
 		t.Error("a signed-out page offers Sign out")
 	}
 }

@@ -167,7 +167,7 @@ func TestWikiRoutes_PrivateRepoWikiIsHiddenFromStrangers(t *testing.T) {
 	if _, err := e.svc.Repo.Create(context.Background(), e.owner.id, e.owner.name, "vault", "", true, service.RepoInitOptions{AddREADME: true}); err != nil {
 		t.Fatalf("create private repo: %v", err)
 	}
-	api := "/api/repos/" + e.owner.name + "/vault/wiki/Home"
+	api := "/api/v1/repos/" + e.owner.name + "/vault/wiki/Home"
 	page := "/" + e.owner.name + "/vault/wiki/Home"
 	wantStatus(t, e.form(t, http.MethodPost, api, e.owner.token, url.Values{"content": {"secret plans"}}, false), http.StatusSeeOther)
 
@@ -306,7 +306,7 @@ func TestWikiRoutes_HistoryOfAPrivateOrDisabledWikiIsNotFound(t *testing.T) {
 	if _, err := e.svc.Repo.Create(context.Background(), e.owner.id, e.owner.name, "vault", "", true, service.RepoInitOptions{AddREADME: true}); err != nil {
 		t.Fatalf("create private repo: %v", err)
 	}
-	wantStatus(t, e.form(t, http.MethodPost, "/api/repos/"+e.owner.name+"/vault/wiki/Home", e.owner.token, url.Values{"content": {"secret"}}, false), http.StatusSeeOther)
+	wantStatus(t, e.form(t, http.MethodPost, "/api/v1/repos/"+e.owner.name+"/vault/wiki/Home", e.owner.token, url.Values{"content": {"secret"}}, false), http.StatusSeeOther)
 	revs, _ := e.svc.Code.WikiPageRevisions(context.Background(), e.owner.name, "vault", "Home", 1, 30)
 	history := "/" + e.owner.name + "/vault/wiki/Home/history"
 	for _, path := range []string{history, history + "/" + revs.Revisions[0].SHA} {
@@ -370,7 +370,7 @@ func TestWikiRoutes_SearchOfAPrivateOrDisabledWikiIsNotFound(t *testing.T) {
 	if _, err := e.svc.Repo.Create(context.Background(), e.owner.id, e.owner.name, "vault", "", true, service.RepoInitOptions{AddREADME: true}); err != nil {
 		t.Fatalf("create private repo: %v", err)
 	}
-	wantStatus(t, e.form(t, http.MethodPost, "/api/repos/"+e.owner.name+"/vault/wiki/Home", e.owner.token, url.Values{"content": {"secret"}}, false), http.StatusSeeOther)
+	wantStatus(t, e.form(t, http.MethodPost, "/api/v1/repos/"+e.owner.name+"/vault/wiki/Home", e.owner.token, url.Values{"content": {"secret"}}, false), http.StatusSeeOther)
 	vault := "/" + e.owner.name + "/vault/wiki?q=secret"
 	wantStatus(t, e.form(t, http.MethodGet, vault, "", nil, false), http.StatusNotFound)
 	wantStatus(t, e.form(t, http.MethodGet, vault, e.outsider.token, nil, false), http.StatusNotFound)

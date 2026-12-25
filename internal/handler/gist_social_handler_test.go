@@ -24,9 +24,9 @@ func TestGistReuseAndComments(t *testing.T) {
 	r := chi.NewRouter()
 	r.Get("/gists/{id}/raw/*", h.RawGistFile)
 	r.Get("/gists/{id}/archive.zip", h.GistArchive)
-	r.Post("/api/gists/{id}/fork", h.ForkGist)
-	r.Post("/api/gists/{id}/star", h.StarGist)
-	r.Post("/api/gists/{id}/comments", h.CreateGistComment)
+	r.Post("/api/v1/gists/{id}/fork", h.ForkGist)
+	r.Post("/api/v1/gists/{id}/star", h.StarGist)
+	r.Post("/api/v1/gists/{id}/comments", h.CreateGistComment)
 	router := middleware.OptionalAuth(testJWTSecret, testCookieName, nil, nil)(r)
 
 	owner, other := seedSignedInUser(t, db), seedSignedInUser(t, db)
@@ -58,7 +58,7 @@ func TestGistReuseAndComments(t *testing.T) {
 		}
 	}
 	for _, path := range []string{"/fork", "/star", "/comments"} {
-		rr := postForm(t, router, other.token, "/api/gists/"+private.ID+path, url.Values{"body": {"hi"}})
+		rr := postForm(t, router, other.token, "/api/v1/gists/"+private.ID+path, url.Values{"body": {"hi"}})
 		if rr.Code != http.StatusNotFound {
 			t.Errorf("private %s as another user = %d, want 404", path, rr.Code)
 		}
@@ -78,17 +78,17 @@ func TestGistReuseAndComments(t *testing.T) {
 		t.Errorf("zip entries = %v, want etc/evil.sh", zr.File)
 	}
 
-	if rr := postForm(t, router, owner.token, "/api/gists/"+public.ID+"/fork", nil); rr.Code != http.StatusBadRequest {
+	if rr := postForm(t, router, owner.token, "/api/v1/gists/"+public.ID+"/fork", nil); rr.Code != http.StatusBadRequest {
 		t.Errorf("fork own gist = %d, want 400", rr.Code)
 	}
-	if rr := postForm(t, router, other.token, "/api/gists/"+public.ID+"/fork", nil); rr.Code != http.StatusCreated {
+	if rr := postForm(t, router, other.token, "/api/v1/gists/"+public.ID+"/fork", nil); rr.Code != http.StatusCreated {
 		t.Errorf("fork = %d: %s", rr.Code, rr.Body)
 	}
-	if rr := postForm(t, router, other.token, "/api/gists/"+public.ID+"/comments", url.Values{"body": {"  "}}); rr.Code != http.StatusBadRequest {
+	if rr := postForm(t, router, other.token, "/api/v1/gists/"+public.ID+"/comments", url.Values{"body": {"  "}}); rr.Code != http.StatusBadRequest {
 		t.Errorf("empty comment = %d, want 400", rr.Code)
 	}
-	postForm(t, router, other.token, "/api/gists/"+public.ID+"/star", nil)
-	postForm(t, router, other.token, "/api/gists/"+public.ID+"/star", nil)
+	postForm(t, router, other.token, "/api/v1/gists/"+public.ID+"/star", nil)
+	postForm(t, router, other.token, "/api/v1/gists/"+public.ID+"/star", nil)
 	got, err := gists.Social(context.Background(), public.ID, other.id)
 	if err != nil || got != (model.GistSocial{Stars: 1, Forks: 1, Starred: true}) {
 		t.Errorf("social = %+v, %v", got, err)

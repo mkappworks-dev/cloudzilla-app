@@ -37,8 +37,8 @@ templ pullCommentBox(data PullChromeData, pullPath string) {
 			id="pr-comment-form"
 			novalidate
 			method="post"
-			action={ templ.SafeURL("/api/repos" + pullPath + "/comments") }
-			hx-post={ "/api/repos" + pullPath + "/comments" }
+			action={ templ.SafeURL("/api/v1/repos" + pullPath + "/comments") }
+			hx-post={ "/api/v1/repos" + pullPath + "/comments" }
 			if data.Active == "conversation" {
 				hx-target="#conv-open-list"
 				hx-swap="afterbegin"

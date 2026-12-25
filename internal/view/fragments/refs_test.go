@@ -80,7 +80,7 @@ func TestBranchesList_SearchPagerAndDeleteKeepTheView(t *testing.T) {
 		"Page 2 of 3",
 		`href="/alice/app/refs?q=dep&amp;sort=name"`,
 		`href="/alice/app/refs?page=3&amp;q=dep&amp;sort=name"`,
-		`hx-delete="/api/repos/alice/app/branches?name=dep%2Fa&amp;page=2&amp;q=dep&amp;sort=name"`,
+		`hx-delete="/api/v1/repos/alice/app/branches?name=dep%2Fa&amp;page=2&amp;q=dep&amp;sort=name"`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("branches list lacks %q", want)
@@ -164,7 +164,7 @@ func TestTagsList_SearchPagerAndDeleteKeepTheView(t *testing.T) {
 	for _, want := range []string{
 		`action="/alice/app/refs/tags"`, `name="q" value="rc"`, "45 tags<", "Page 2 of 3",
 		`href="/alice/app/refs/tags?q=rc"`, `href="/alice/app/refs/tags?page=3&amp;q=rc"`,
-		`hx-delete="/api/repos/alice/app/tags?name=v1-rc&amp;page=2&amp;q=rc"`,
+		`hx-delete="/api/v1/repos/alice/app/tags?name=v1-rc&amp;page=2&amp;q=rc"`,
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("tags list lacks %q", want)

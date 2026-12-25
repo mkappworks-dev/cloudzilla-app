@@ -21,7 +21,7 @@ type commentJSON struct {
 
 func postComment(t *testing.T, api http.Handler, repo seededRepo, token, body string, want int) commentJSON {
 	t.Helper()
-	rr := requestAPIBody(api, http.MethodPost, "/api/repos"+repo.path+"/pulls/1/line_comments", token, body)
+	rr := requestAPIBody(api, http.MethodPost, "/api/v1/repos"+repo.path+"/pulls/1/line_comments", token, body)
 	if rr.Code != want {
 		t.Fatalf("post %s: want %d, got %d %s", body, want, rr.Code, rr.Body.String())
 	}
@@ -51,7 +51,7 @@ func TestCreateLineComment_ReplyJoinsTheThreadAndKeepsItsPosition(t *testing.T) 
 		t.Error("a new comment on the same line must start its own thread")
 	}
 
-	rr := requestAPI(api, http.MethodGet, "/api/repos"+repo.path+"/pulls/1/line_comments", "")
+	rr := requestAPI(api, http.MethodGet, "/api/v1/repos"+repo.path+"/pulls/1/line_comments", "")
 	var listed []commentJSON
 	if err := json.Unmarshal(rr.Body.Bytes(), &listed); err != nil || len(listed) != 3 {
 		t.Fatalf("list = %d comments, %v; want 3: %s", len(listed), err, rr.Body.String())
@@ -86,7 +86,7 @@ func TestResolveReviewThread_StarterAuthorAndWriterMayResolveAndUnresolve(t *tes
 	testutil.Exec(t, db, `UPDATE pull_requests SET author_id = $2 WHERE id = $1`, pullID, author.id)
 	starter, bystander := seedSignedInUser(t, db), seedSignedInUser(t, db)
 	thread := postComment(t, api, repo, starter.token, `{"path":"a.txt","line":1,"body":"nit"}`, http.StatusCreated).ThreadID
-	base := "/api/repos" + repo.path + "/pulls/1/review_threads/" + strconv.FormatInt(thread, 10)
+	base := "/api/v1/repos" + repo.path + "/pulls/1/review_threads/" + strconv.FormatInt(thread, 10)
 
 	if rr := requestAPI(api, http.MethodPost, base+"/resolve", bystander.token); rr.Code != http.StatusForbidden {
 		t.Errorf("another reader resolving: want 403, got %d %s", rr.Code, rr.Body.String())
@@ -123,10 +123,10 @@ func TestResolveReviewThread_WorksOnAClosedPullRequestButNotAcrossRepos(t *testi
 	id := strconv.FormatInt(thread, 10)
 	testutil.Exec(t, db, `UPDATE pull_requests SET state = 'merged' WHERE id = $1`, pullID)
 
-	if rr := requestAPI(api, http.MethodPost, "/api/repos"+repo.path+"/pulls/1/review_threads/"+id+"/resolve", repo.owner.token); rr.Code != http.StatusOK {
+	if rr := requestAPI(api, http.MethodPost, "/api/v1/repos"+repo.path+"/pulls/1/review_threads/"+id+"/resolve", repo.owner.token); rr.Code != http.StatusOK {
 		t.Errorf("resolve on a merged pull request: want 200, got %d %s", rr.Code, rr.Body.String())
 	}
-	if rr := requestAPI(api, http.MethodPost, "/api/repos"+other.path+"/pulls/1/review_threads/"+id+"/resolve", other.owner.token); rr.Code != http.StatusNotFound {
+	if rr := requestAPI(api, http.MethodPost, "/api/v1/repos"+other.path+"/pulls/1/review_threads/"+id+"/resolve", other.owner.token); rr.Code != http.StatusNotFound {
 		t.Errorf("another repo's thread: want 404, got %d %s", rr.Code, rr.Body.String())
 	}
 }
@@ -140,7 +140,7 @@ func TestDeleteLineComment_HTMXAnswersWithTheThreadOrNothingWhenItIsGone(t *test
 	reply := postComment(t, api, repo, repo.owner.token, `{"thread_id":`+strconv.FormatInt(first.ThreadID, 10)+`,"body":"reply"}`, http.StatusCreated)
 
 	del := func(id int64) *httptest.ResponseRecorder {
-		req := httptest.NewRequest(http.MethodDelete, "/api/repos"+repo.path+"/pulls/1/line_comments/"+strconv.FormatInt(id, 10), nil)
+		req := httptest.NewRequest(http.MethodDelete, "/api/v1/repos"+repo.path+"/pulls/1/line_comments/"+strconv.FormatInt(id, 10), nil)
 		req.Header.Set("Authorization", "Bearer "+repo.owner.token)
 		req.Header.Set("HX-Request", "true")
 		rr := httptest.NewRecorder()

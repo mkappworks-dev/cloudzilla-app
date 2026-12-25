@@ -33,7 +33,7 @@ func TestAdminPages_ConfirmInTheIdentityDialog(t *testing.T) {
 				Settings: []model.SiteSetting{{Key: "allow_login", Value: "true"}, {Key: "allow_registration", Value: "false"}},
 				Confirm:  confirm,
 			}),
-			confirmed: []string{`hx-post="/api/admin/settings"`, `hx-post="/api/admin/invitations"`, `hx-post="/api/admin/users/verify-email"`},
+			confirmed: []string{`hx-post="/api/v1/admin/settings"`, `hx-post="/api/v1/admin/invitations"`, `hx-post="/api/v1/admin/users/verify-email"`},
 		},
 		"access policies": {
 			page: pages.AdminAccessPolicies(view.AdminAccessPoliciesData{
@@ -47,9 +47,9 @@ func TestAdminPages_ConfirmInTheIdentityDialog(t *testing.T) {
 				Confirm: confirm,
 			}),
 			confirmed: []string{
-				`hx-post="/api/admin/ip-allowlist"`,
-				`hx-post="/api/admin/ip-allowlist/1/disable"`, `hx-post="/api/admin/ip-allowlist/1/delete"`,
-				`hx-post="/api/admin/ip-allowlist/2/enable"`, `hx-post="/api/admin/ip-allowlist/2/delete"`,
+				`hx-post="/api/v1/admin/ip-allowlist"`,
+				`hx-post="/api/v1/admin/ip-allowlist/1/disable"`, `hx-post="/api/v1/admin/ip-allowlist/1/delete"`,
+				`hx-post="/api/v1/admin/ip-allowlist/2/enable"`, `hx-post="/api/v1/admin/ip-allowlist/2/delete"`,
 			},
 		},
 		"sso": {
@@ -60,7 +60,7 @@ func TestAdminPages_ConfirmInTheIdentityDialog(t *testing.T) {
 			}),
 			confirmed: []string{
 				`id="sso-ldap-form"`, `id="sso-saml-form"`, `id="sso-ldap-test-form"`, `id="sso-saml-test-form"`,
-				`hx-post="/api/admin/sso/ldap/enabled"`, `hx-post="/api/admin/sso/saml/enabled"`,
+				`hx-post="/api/v1/admin/sso/ldap/enabled"`, `hx-post="/api/v1/admin/sso/saml/enabled"`,
 			},
 		},
 	}

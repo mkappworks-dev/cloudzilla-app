@@ -46,19 +46,19 @@ export default async function globalSetup() {
     throw new Error(`no link matching ${pattern} on ${paths.join(', ')}`);
   }
 
-  let repos = await (await api('GET', '/api/repos/')).json();
+  let repos = await (await api('GET', '/api/v1/repos/')).json();
   const ownRepo = `/${ADMIN.username}/a11y-fixture`;
   if (!repos.some(r => r.owner_name === ADMIN.username && r.name === 'a11y-fixture')) {
-    await api('POST', '/api/repos/', { data: { name: 'a11y-fixture', add_readme: true, private: false } });
-    repos = await (await api('GET', '/api/repos/')).json();
+    await api('POST', '/api/v1/repos/', { data: { name: 'a11y-fixture', add_readme: true, private: false } });
+    repos = await (await api('GET', '/api/v1/repos/')).json();
   }
-  const orgCheck = await page.request.get('/api/orgs/a11y-fixture-org');
+  const orgCheck = await page.request.get('/api/v1/orgs/a11y-fixture-org');
   if (orgCheck.status() === 404) {
-    await api('POST', '/api/orgs/', { data: { name: 'a11y-fixture-org', display_name: 'A11y fixture' } });
+    await api('POST', '/api/v1/orgs/', { data: { name: 'a11y-fixture-org', display_name: 'A11y fixture' } });
   } else if (!orgCheck.ok()) throw new Error(`Cannot inspect fixture organization: ${orgCheck.status()}`);
 
   for (const slug of WIKI_PAGES) {
-    await api('POST', `/api/repos${ownRepo}/wiki/${slug}`, {
+    await api('POST', `/api/v1/repos${ownRepo}/wiki/${slug}`, {
       form: { content: `# ${slug}\n\nSee [the README](../) and [${WIKI_PAGES[0]}](${WIKI_PAGES[0]}).`, message: `Add ${slug}` },
       maxRedirects: 0,
     });
@@ -67,7 +67,7 @@ export default async function globalSetup() {
   const existingGist = page.locator('li[data-name="a11y fixture siteadmin"] > a').first();
   let gistPath = await existingGist.count() ? await existingGist.getAttribute('href') : null;
   if (!gistPath) {
-    const gist = await (await api('POST', '/api/gists', {
+    const gist = await (await api('POST', '/api/v1/gists', {
       data: { description: 'a11y fixture', public: true, files: [{ filename: 'main.go', content: 'package main\n\nfunc main() {}\n' }] },
     })).json();
     gistPath = `/gists/${gist.id}`;
@@ -83,7 +83,7 @@ export default async function globalSetup() {
 
   const publicRepos = repos.filter(r => !r.private && !r.is_archived && r.name !== 'a11y-fixture').map(r => `/${r.owner_name}/${r.name}`);
   const counts = await Promise.all(
-    publicRepos.map(async p => (await (await api('GET', `/api/repos${p}/issues/`)).json()).length),
+    publicRepos.map(async p => (await (await api('GET', `/api/v1/repos${p}/issues/`)).json()).length),
   );
   const busy = publicRepos.map((p, i) => [p, counts[i]]).sort((a, b) => b[1] - a[1]).map(([p]) => p);
   const repo = busy[0];

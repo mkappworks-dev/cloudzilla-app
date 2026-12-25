@@ -19,7 +19,7 @@ func TestPullReads_AnyReaderMarksOnlyWhatTheyCanSee(t *testing.T) {
 	if err := db.QueryRow(`INSERT INTO comments (repo_id, pull_id, author_id, body) VALUES ($1, $2, $3, 'c') RETURNING id`, repo.id, pullID, repo.owner.id).Scan(&commentID); err != nil {
 		t.Fatal(err)
 	}
-	base := "/api/repos" + repo.path + "/pulls/1"
+	base := "/api/v1/repos" + repo.path + "/pulls/1"
 	at := "?at=" + strconv.FormatInt(time.Now().UnixMicro(), 10)
 	seen := "/comments/" + strconv.FormatInt(commentID, 10) + "/seen"
 

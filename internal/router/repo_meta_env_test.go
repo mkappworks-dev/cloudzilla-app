@@ -61,7 +61,7 @@ func newMetaEnv(t *testing.T) metaEnv {
 }
 
 func (e metaEnv) path(format string, args ...any) string {
-	return fmt.Sprintf("/api/repos/%s/%s", e.owner.name, e.repoName) + fmt.Sprintf(format, args...)
+	return fmt.Sprintf("/api/v1/repos/%s/%s", e.owner.name, e.repoName) + fmt.Sprintf(format, args...)
 }
 
 type metaReq struct {

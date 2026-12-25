@@ -37,7 +37,7 @@ templ OAuthAppsList(data view.OAuthAppsFragData) {
 					</div>
 					<button
 						type="button"
-						hx-delete={ "/api/oauth/apps/" + strconv.FormatInt(app.ID, 10) }
+						hx-delete={ "/api/v1/oauth/apps/" + strconv.FormatInt(app.ID, 10) }
 						hx-target="#oauth-apps-list"
 						hx-swap="outerHTML"
 						hx-confirm={ app.Name + " and every token it has issued will stop working." }
@@ -73,7 +73,7 @@ templ OAuthAuthorizationsList(data view.OAuthAuthorizationsFragData) {
 					</div>
 					<button
 						type="button"
-						hx-delete={ "/api/oauth/authorizations/" + strconv.FormatInt(auth.ID, 10) }
+						hx-delete={ "/api/v1/oauth/authorizations/" + strconv.FormatInt(auth.ID, 10) }
 						hx-target="#oauth-authorizations-list"
 						hx-swap="outerHTML"
 						hx-confirm="The application will lose access to your account immediately."

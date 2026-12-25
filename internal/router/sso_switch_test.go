@@ -37,7 +37,7 @@ func TestSSOSwitch_OnlyWithWhatSignInNeeds(t *testing.T) {
 
 	turn := func(on bool) *httptest.ResponseRecorder {
 		form := withPassword(url.Values{"enabled": {strconv.FormatBool(on)}}, "password1")
-		return serve(h, htmxRequest(browserRequest(http.MethodPost, "/api/admin/sso/ldap/enabled", admin, form)))
+		return serve(h, htmxRequest(browserRequest(http.MethodPost, "/api/v1/admin/sso/ldap/enabled", admin, form)))
 	}
 	save := func(host, bindDNTmpl string) *httptest.ResponseRecorder {
 		form := withPassword(url.Values{"provider": {"ldap"}, "ldap_host": {host}, "ldap_bind_dn_tmpl": {bindDNTmpl}}, "password1")

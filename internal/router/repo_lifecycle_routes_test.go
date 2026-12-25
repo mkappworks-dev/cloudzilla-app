@@ -122,7 +122,7 @@ func TestRepoLifecycleRoutes_ArchiveHidesPrivateRepoFromStrangers(t *testing.T) 
 	if _, err := e.svc.Repo.Create(context.Background(), e.owner.id, e.owner.name, "hidden", "", true, service.RepoInitOptions{AddREADME: true}); err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	rr := e.form(t, http.MethodPost, "/api/repos/"+e.owner.name+"/hidden/archive", e.outsider.token, nil, true)
+	rr := e.form(t, http.MethodPost, "/api/v1/repos/"+e.owner.name+"/hidden/archive", e.outsider.token, nil, true)
 	wantStatus(t, rr, http.StatusNotFound)
 }
 
@@ -150,7 +150,7 @@ func TestRepoLifecycleRoutes_CreateFromTemplate(t *testing.T) {
 	e := newR2Env(t)
 	idStr := strconv.FormatInt(e.repo.ID, 10)
 	post := func(token string, f url.Values) int {
-		return e.form(t, http.MethodPost, "/api/repos/from-template", token, f, false).Code
+		return e.form(t, http.MethodPost, "/api/v1/repos/from-template", token, f, false).Code
 	}
 
 	if got := post(e.outsider.token, url.Values{"template_repo_id": {idStr}, "name": {"copy"}}); got != http.StatusUnprocessableEntity {
@@ -180,7 +180,7 @@ func TestRepoLifecycleRoutes_CreateFromTemplate(t *testing.T) {
 		t.Errorf("anonymous = %d, want 401", got)
 	}
 
-	rr := e.form(t, http.MethodPost, "/api/repos/from-template", e.outsider.token, url.Values{"template_repo_id": {idStr}, "name": {"copy"}, "description": {"from tmpl"}}, false)
+	rr := e.form(t, http.MethodPost, "/api/v1/repos/from-template", e.outsider.token, url.Values{"template_repo_id": {idStr}, "name": {"copy"}, "description": {"from tmpl"}}, false)
 	wantStatus(t, rr, http.StatusSeeOther)
 	if loc := rr.Header().Get("Location"); loc != "/"+e.outsider.name+"/copy" {
 		t.Errorf("Location = %q", loc)
@@ -209,7 +209,7 @@ func TestRepoLifecycleRoutes_DeleteNeedsOwnerAndPassword(t *testing.T) {
 	target := e.api("/delete")
 
 	wantStatus(t, e.form(t, http.MethodPost, target, e.admin.token, url.Values{"password": {r2Password}}, true), http.StatusForbidden)
-	wantStatus(t, e.form(t, http.MethodPost, "/api/repos/"+e.owner.name+"/nope/delete", e.owner.token, nil, true), http.StatusNotFound)
+	wantStatus(t, e.form(t, http.MethodPost, "/api/v1/repos/"+e.owner.name+"/nope/delete", e.owner.token, nil, true), http.StatusNotFound)
 
 	rr := e.form(t, http.MethodPost, target, e.owner.token, url.Values{"password": {"wrong"}, "confirm_name": {"proj"}}, false)
 	wantStatus(t, rr, http.StatusForbidden)

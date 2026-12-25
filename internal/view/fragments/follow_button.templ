@@ -16,7 +16,7 @@ templ FollowButton(data view.FollowButtonData) {
 			}
 		} else if data.Following {
 			@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
-				"hx-delete":    "/api/users/" + data.Username + "/follow",
+				"hx-delete":    "/api/v1/users/" + data.Username + "/follow",
 				"hx-target":    "closest [data-follow]",
 				"hx-swap":      "outerHTML",
 				"type":         "button",
@@ -28,7 +28,7 @@ templ FollowButton(data view.FollowButtonData) {
 			}
 		} else {
 			@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{
-				"hx-post":      "/api/users/" + data.Username + "/follow",
+				"hx-post":      "/api/v1/users/" + data.Username + "/follow",
 				"hx-target":    "closest [data-follow]",
 				"hx-swap":      "outerHTML",
 				"type":         "button",

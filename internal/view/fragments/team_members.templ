@@ -6,7 +6,7 @@ import (
 )
 
 templ TeamMembers(data view.TeamMembersFragData) {
-	{{ base := "/api/orgs/" + data.OrgName + "/teams/" + data.TeamSlug + "/members" }}
+	{{ base := "/api/v1/orgs/" + data.OrgName + "/teams/" + data.TeamSlug + "/members" }}
 	<div id="team-members" class="flex flex-col gap-4">
 		if data.CanManage {
 			if len(data.Candidates) > 0 {
