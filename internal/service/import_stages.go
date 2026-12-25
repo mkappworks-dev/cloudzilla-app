@@ -88,14 +88,16 @@ var importStages = []importStage{
 	{model.ImportStageReviews, func(j model.Import) bool { return j.Pulls }, (*recordImporter).reviews},
 	{model.ImportStageReleases, func(j model.Import) bool { return j.Releases }, (*recordImporter).releases},
 	{model.ImportStageWiki, func(j model.Import) bool { return j.Wiki }, (*recordImporter).wiki},
+	{model.ImportStagePeople, model.Import.HasMetadata, (*recordImporter).people},
 }
 
 // runStages goes on at the stage and page the job stopped at.
 func (r *recordImporter) runStages(ctx context.Context) error {
 	job := &r.run.job
 	from := slices.IndexFunc(importStages, func(st importStage) bool { return st.name == job.Stage })
+	limited := false
 	for i, st := range importStages {
-		if i < from || !st.wanted(*job) {
+		if i < from || !st.wanted(*job) || limited && st.name != model.ImportStagePeople {
 			continue
 		}
 		if i != from {
@@ -104,11 +106,17 @@ func (r *recordImporter) runStages(ctx context.Context) error {
 			}
 		}
 		if err := st.run(r, ctx); errors.Is(err, errRecordLimit) {
-			return r.problem(ctx, model.ImportItem{Kind: model.ImportLimit, Key: importListingKey},
-				fmt.Sprintf("The import stopped after %d records, the most that this server reads (import.max_records). The rest is missing.", r.s.cfg.MaxRecords))
+			limited = true
+			if err := r.problem(ctx, model.ImportItem{Kind: model.ImportLimit, Key: importListingKey},
+				fmt.Sprintf("The import stopped after %d records, the most that this server reads (import.max_records). The rest is missing.", r.s.cfg.MaxRecords)); err != nil {
+				return err
+			}
 		} else if err != nil {
 			return err
 		}
+	}
+	if limited {
+		return nil
 	}
 	return r.s.items.Forget(ctx, r.repo.ID, model.ImportLimit, importListingKey)
 }

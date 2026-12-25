@@ -91,6 +91,7 @@ type Stores struct {
 	SecretScan         *SecretScanStore
 	Import             *ImportStore
 	ImportItem         *ImportItemStore
+	ImportedAuthor     *ImportedAuthorStore
 }
 
 func New(database *sql.DB) *Stores {
@@ -180,5 +181,7 @@ func New(database *sql.DB) *Stores {
 		SecretAlert:        NewSecretAlertStore(database),
 		SecretScan:         NewSecretScanStore(database),
 		Import:             NewImportStore(database),
+		ImportItem:         NewImportItemStore(database),
+		ImportedAuthor:     NewImportedAuthorStore(database),
 	}
 }

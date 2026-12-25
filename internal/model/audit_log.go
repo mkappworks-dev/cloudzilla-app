@@ -62,6 +62,8 @@ const (
 	AuditActionRepoTransferRequest = "repo.transfer.request"
 	AuditActionRepoTransferCancel  = "repo.transfer.cancel"
 	AuditActionRepoTransferDecline = "repo.transfer.decline"
+	AuditActionImportedNameClaim   = "repo.import.claim"
+	AuditActionImportedNameUndo    = "repo.import.unclaim"
 	AuditActionPullReviewDismiss   = "pull.review.dismiss"
 	// The target is the repository; the metadata names the branch, the rule and what was refused.
 	AuditActionBranchProtectionBypass = "branch_protection.bypass"

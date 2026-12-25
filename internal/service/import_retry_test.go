@@ -215,3 +215,14 @@ func TestImport_CancellingAPausedImportCounts(t *testing.T) {
 		t.Errorf("counted %v times", got)
 	}
 }
+
+func TestImport_ARetryAfterACrashChecksTheSourceToo(t *testing.T) {
+	f := newImportFixture(t, localImports)
+	src := fakeProject(t, model.ImportProviderGitHub, false)
+	job := f.finish(t, f.start(t, src, model.ImportProviderGitHub, func(r *ImportRequest) { r.Private, r.Issues, r.Releases = false, false, true }).ID)
+	fake.Exec(t, f.db, `UPDATE imports SET status = 'paused', stage = 'publish' WHERE id = $1`, job.ID)
+	src.Set(ghRepo, obj{"private": true})
+	if got := f.retry(t, job.ID, RetryRequest{AuthToken: "s3cret"}); got.Status != ImportPaused || !strings.Contains(got.Error, "Confirm") {
+		t.Errorf("went on: %s, %s", got.Status, got.Error)
+	}
+}

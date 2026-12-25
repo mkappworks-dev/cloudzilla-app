@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 08, 09
 
 Spec: [../spec.md](../spec.md) (Claims)
@@ -20,9 +20,9 @@ Spec: [../spec.md](../spec.md) (Claims)
 
 ## Acceptance criteria
 
-- [ ] An unverified address, a commit address and a suspended account match nothing
-- [ ] An offer in an unreadable private repository is neither shown nor accepted, and answers 404
-- [ ] Only the account an offer was made to can accept it
-- [ ] Undo restores the ghost and the outside name everywhere
-- [ ] A claimer with their own review on the pull request keeps it
-- [ ] The address is in no table and no log
+- [x] An unverified address, a commit address and a suspended account match nothing
+- [x] An offer in an unreadable private repository is neither shown nor accepted, and answers 404
+- [x] Only the account an offer was made to can accept it
+- [x] Undo restores the ghost and the outside name everywhere
+- [x] A claimer with their own review on the pull request keeps it
+- [x] The address is in no table and no log

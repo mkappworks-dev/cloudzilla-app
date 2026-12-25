@@ -126,7 +126,7 @@ func (s *CodeService) WikiSearch(ctx context.Context, owner, repoName, query str
 		found[i] = hit.Slug
 	}
 	// A failed history walk costs only the results' last edits, not the search.
-	if edits, err := wikiPageLastEdits(repo, found); err != nil {
+	if edits, err := wikiPageLastEdits(ctx, repo, found); err != nil {
 		slog.Error("failed to read wiki last edits", "owner", owner, "repo", repoName, "error", err)
 	} else {
 		for i := range hits {

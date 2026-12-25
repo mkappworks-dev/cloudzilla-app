@@ -128,6 +128,10 @@ func (s *UserStore) DeleteWithOwnedRepos(ctx context.Context, userID int64, live
 	if err := tx.QueryRowContext(ctx, `SELECT id, username FROM users WHERE id = ghost_user_id()`).Scan(&ghostID, &ghostName); err != nil {
 		return "", fmt.Errorf("user delete load ghost: %w", err)
 	}
+	// Before the rest passes to the ghost: these have a name of their own to go back to.
+	if err := giveBackClaims(ctx, tx, userID); err != nil {
+		return "", fmt.Errorf("user delete: %w", err)
+	}
 	for _, r := range ghostReassignments {
 		q := `UPDATE ` + r.table + ` SET ` + r.idCol + ` = $2`
 		args := []any{userID, ghostID}

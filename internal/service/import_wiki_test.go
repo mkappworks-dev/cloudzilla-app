@@ -242,6 +242,15 @@ func TestImport_AWikiMovedJustBeforeAStopIsDone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	wiki, err := gogit.PlainOpen(filepath.Join(f.git.ReposRoot, f.user, "rocket.wiki.git"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tip, err := wikiHeadCommit(wiki)
+	if err != nil {
+		t.Fatal(err)
+	}
+	saved.Stage, saved.Cursor = model.ImportStageWiki, tip.Hash.String()
 	r, err := f.imports.recordImporter(ctx, &importRun{job: *saved, token: newImportToken("s3cret"), ctx: ctx})
 	if err != nil {
 		t.Fatal(err)

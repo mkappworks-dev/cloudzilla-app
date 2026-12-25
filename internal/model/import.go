@@ -33,6 +33,8 @@ const (
 	ImportStageReviews    ImportStage = "reviews"
 	ImportStageReleases   ImportStage = "releases"
 	ImportStageWiki       ImportStage = "wiki"
+	// Offers outside names to accounts here.
+	ImportStagePeople ImportStage = "people"
 )
 
 const (

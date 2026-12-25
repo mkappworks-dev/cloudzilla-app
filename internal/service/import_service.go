@@ -127,6 +127,7 @@ type ImportService struct {
 	repo         *RepoService
 	imports      *store.ImportStore
 	items        *store.ImportItemStore
+	authors      *store.ImportedAuthorStore
 	attachments  *AttachmentService
 	assets       *ReleaseAssetService
 	secrets      *secretbox.Box
@@ -173,8 +174,8 @@ func (s *ImportService) WithSecretScans(q secretScanQueue) *ImportService {
 	return s
 }
 
-func (s *ImportService) WithRecords(items *store.ImportItemStore, attachments *AttachmentService) *ImportService {
-	s.items, s.attachments = items, attachments
+func (s *ImportService) WithRecords(items *store.ImportItemStore, authors *store.ImportedAuthorStore, attachments *AttachmentService) *ImportService {
+	s.items, s.authors, s.attachments = items, authors, attachments
 	return s
 }
 
@@ -667,7 +668,8 @@ func (s *ImportService) settlePublish(run *importRun) error {
 		return err
 	}
 	if _, err := os.Stat(filepath.Join(gitDir, "HEAD")); err == nil {
-		run.job.Stage = model.ImportStagePublished
+		// The job may have a new token by now, or the source another visibility.
+		run.job.Stage = model.ImportStageRetry
 		return s.imports.SetStage(run.ctx, run.job.ID, run.holder, run.job.Stage, "", 0)
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err

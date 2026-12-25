@@ -88,6 +88,7 @@ type Services struct {
 	Attention          *AttentionService
 	Language           *LanguageService
 	Import             *ImportService
+	ImportedAuthor     *ImportedAuthorService
 	IssueCloser        *IssueCloser
 	Health             *HealthService
 	Avatar             *AvatarService
@@ -332,7 +333,8 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		ContributorStats:   contributorStatsSvc,
 		Attention:          attentionSvc,
 		Language:           languageSvc,
-		Import:             NewImportService(repoSvc, stores.Import, cfg.Git, cfg.Import).WithSecrets(secrets).WithMirrors(mirrorSvc).WithSecretScans(secretScanSvc).WithLFS(lfsSvc).WithRecords(stores.ImportItem, attachmentSvc).WithReleaseAssets(releaseAssetSvc),
+		ImportedAuthor:     NewImportedAuthorService(stores.ImportedAuthor),
+		Import:             NewImportService(repoSvc, stores.Import, cfg.Git, cfg.Import).WithSecrets(secrets).WithMirrors(mirrorSvc).WithSecretScans(secretScanSvc).WithLFS(lfsSvc).WithRecords(stores.ImportItem, stores.ImportedAuthor, attachmentSvc).WithReleaseAssets(releaseAssetSvc),
 		IssueCloser:        issueCloser,
 		Health:             NewHealthService(stores.Health, cfg.Git.ReposRoot),
 		Avatar:             avatarSvc,

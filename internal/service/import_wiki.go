@@ -67,7 +67,7 @@ func (r *recordImporter) wiki(ctx context.Context) error {
 	case !found:
 		return r.s.items.Done(ctx, r.repo.ID, it)
 	}
-	w, err := r.openImportedWiki(dir)
+	w, err := r.openImportedWiki(ctx, dir)
 	if errors.Is(err, errWikiTooLarge) {
 		return r.problem(ctx, it, "It has more files or folders than a wiki can have here.")
 	}
@@ -184,7 +184,7 @@ type importedWiki struct {
 	items          []model.ImportItem
 }
 
-func (r *recordImporter) openImportedWiki(dir string) (*importedWiki, error) {
+func (r *recordImporter) openImportedWiki(ctx context.Context, dir string) (*importedWiki, error) {
 	// Above the threshold go-git reads a blob from the pack instead of holding it in memory.
 	repo, err := gogit.Open(filesystem.NewStorageWithOptions(osfs.New(dir), cache.NewObjectLRUDefault(), filesystem.Options{LargeObjectThreshold: importMaxBodyBytes}), nil)
 	if err != nil {
@@ -194,7 +194,7 @@ func (r *recordImporter) openImportedWiki(dir string) (*importedWiki, error) {
 	if w.tip, err = wikiHeadCommit(repo); err != nil {
 		return nil, err
 	}
-	if w.files, err = wikiFiles(repo, w.tip); err != nil {
+	if w.files, _, err = wikiFiles(ctx, repo, w.tip); err != nil {
 		return nil, err
 	}
 	for file, hash := range w.files {
