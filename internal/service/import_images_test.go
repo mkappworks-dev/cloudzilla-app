@@ -77,6 +77,11 @@ func TestImport_CopiesTheSourcesImages(t *testing.T) {
 	if len(files) != 1 || hasCredential(files[0]) {
 		t.Errorf("the file host got %v", files)
 	}
+	for _, r := range src.Requests() {
+		if strings.Contains(r.Path, "/raw/") && hasCredential(r.Header) {
+			t.Errorf("%s, an address from a text, was fetched with the token", r.Path)
+		}
+	}
 	wantRows(t, "problems", rows(t, f.db, `SELECT reason, source_url FROM import_items WHERE repo_id = $1 AND kind = 'image' ORDER BY reason`, repo),
 		"An image couldn't be fetched, so it still links to the source. | "+src.URL+"/octo/rocket/-/issues/5",
 		"An image is larger than 10 MB, so it still links to the source. | "+src.URL+"/octo/rocket/-/issues/5",
@@ -136,14 +141,16 @@ func TestImport_ImageAddress(t *testing.T) {
 		{hub, "http://169.254.169.254/latest", ""},
 		{lab, "/uploads/" + secret + "/a b.png", "https://gitlab.com/api/v4/projects/octo%2Fsub%2Frocket/uploads/" + secret + "/a%20b.png"},
 		{lab, "https://gitlab.com/octo/sub/rocket/uploads/" + secret + "/a.png", "https://gitlab.com/api/v4/projects/octo%2Fsub%2Frocket/uploads/" + secret + "/a.png"},
+		{lab, "https://gitlab.com/octo/other/uploads/" + secret + "/a.png", "https://gitlab.com/octo/other/uploads/" + secret + "/a.png"},
+		{lab, "https://gitlab.com/api/v4/projects/7/repository/files/a.png/raw", "https://gitlab.com/api/v4/projects/7/repository/files/a.png/raw"},
 		{lab, "https://user-images.githubusercontent.com/1/a.png", ""},
 	} {
-		got, ok := tc.r.imageAddress(tc.in)
+		got, upload, ok := tc.r.imageAddress(tc.in)
 		if !ok {
 			got = ""
 		}
-		if got != tc.want {
-			t.Errorf("%s: %q, want %q", tc.in, got, tc.want)
+		if got != tc.want || upload != strings.Contains(tc.want, "/projects/octo%2Fsub%2Frocket/uploads/") {
+			t.Errorf("%s: %q, own upload %v; want %q", tc.in, got, upload, tc.want)
 		}
 	}
 }

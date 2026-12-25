@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
@@ -63,7 +64,7 @@ type imageCopier struct {
 }
 
 func (c *imageCopier) link(ctx context.Context, dest string) (string, bool) {
-	address, ok := c.r.imageAddress(dest)
+	address, upload, ok := c.r.imageAddress(dest)
 	if !ok || c.err != nil {
 		return "", false
 	}
@@ -72,7 +73,7 @@ func (c *imageCopier) link(ctx context.Context, dest string) (string, bool) {
 		if len(c.copied) >= importMaxImages {
 			return c.original(dest)
 		}
-		a, reason, err := c.copy(ctx, address)
+		a, reason, err := c.copy(ctx, address, upload)
 		if err != nil {
 			c.err = err
 			return "", false
@@ -106,7 +107,7 @@ func (c *imageCopier) item(dest string) model.ImportItem {
 }
 
 // copy answers with a reason when the image stays where it is, and with an error only when the job can't go on.
-func (c *imageCopier) copy(ctx context.Context, address string) (*model.Attachment, string, error) {
+func (c *imageCopier) copy(ctx context.Context, address string, upload bool) (*model.Attachment, string, error) {
 	r := c.r
 	if r.s.attachments == nil {
 		return nil, "", ErrStorageUnconfigured
@@ -121,11 +122,14 @@ func (c *imageCopier) copy(ctx context.Context, address string) (*model.Attachme
 		}
 		address = private
 	}
-	resp, err := r.src.api().openFile(ctx, address, importImageTries)
-	if errors.Is(err, errSourceGone) {
-		if web := r.webUpload(address); web != "" {
-			resp, err = r.src.api().openFile(ctx, web, importImageTries)
+	var resp *http.Response
+	var err error
+	if upload {
+		if resp, err = r.src.api().openFile(ctx, address, importImageTries); errors.Is(err, errSourceGone) {
+			resp, err = r.src.api().openFile(ctx, r.webUpload(address), importImageTries)
 		}
+	} else {
+		resp, err = r.src.api().openAsAnyone(ctx, address, importImageTries)
 	}
 	if err != nil {
 		if ctx.Err() != nil {
@@ -196,35 +200,36 @@ func (b timedBody) Close() error {
 // The hosts of images pasted into github.com, besides its own.
 var githubImageHosts = map[string]bool{"user-images.githubusercontent.com": true, "private-user-images.githubusercontent.com": true}
 
-var gitlabUploadRe = regexp.MustCompile(`/uploads/([0-9a-f]{32})/([^/?#]+)$`)
+var gitlabUploadRe = regexp.MustCompile(`^/uploads/([0-9a-f]{32})/([^/]+)$`)
 
 // imageAddress is where to fetch an image that the source hosts. Nothing else is ever requested: a text could name any
-// address, and who reads it at the source must not learn of the import.
-func (r *recordImporter) imageAddress(dest string) (string, bool) {
+// address, and who reads it at the source must not learn of the import. upload marks one of the project's own GitLab
+// uploads, the only kind that is asked for with the token.
+func (r *recordImporter) imageAddress(dest string) (address string, upload, ok bool) {
 	gitlab := r.run.job.Provider == model.ImportProviderGitLab
 	if gitlab && strings.HasPrefix(dest, "/uploads/") {
 		dest = r.origin.String() + r.sourcePath + dest
 	}
 	u, err := url.Parse(dest)
 	if err != nil || u.User != nil {
-		return "", false
+		return "", false, false
 	}
 	if !sameOrigin(u, r.origin) {
-		return u.String(), u.Scheme == "https" && strings.EqualFold(r.origin.Host, "github.com") && githubImageHosts[strings.ToLower(u.Host)]
+		github := u.Scheme == "https" && strings.EqualFold(r.origin.Host, "github.com") && githubImageHosts[strings.ToLower(u.Host)]
+		return u.String(), false, github
 	}
-	if m := gitlabUploadRe.FindStringSubmatch(u.Path); gitlab && m != nil {
-		return r.src.api().endpoint("/projects/"+url.PathEscape(strings.Trim(r.sourcePath, "/"))+"/uploads/"+m[1]+"/"+url.PathEscape(m[2]), nil), true
+	if rest, own := strings.CutPrefix(u.Path, r.sourcePath); gitlab && own {
+		if m := gitlabUploadRe.FindStringSubmatch(rest); m != nil {
+			project := url.PathEscape(strings.Trim(r.sourcePath, "/"))
+			return r.src.api().endpoint("/projects/"+project+"/uploads/"+m[1]+"/"+url.PathEscape(m[2]), nil), true, true
+		}
 	}
-	return u.String(), true
+	return u.String(), false, true
 }
 
 // webUpload is for a GitLab that is too old to have uploads in its API.
 func (r *recordImporter) webUpload(address string) string {
-	u, err := url.Parse(address)
-	if err != nil || r.run.job.Provider != model.ImportProviderGitLab || !strings.HasPrefix(u.Path, r.src.api().base.Path+"/projects/") {
-		return ""
-	}
-	return r.origin.JoinPath(r.sourcePath, u.Path[strings.LastIndex(u.Path, "/uploads/"):]).String()
+	return r.origin.String() + r.sourcePath + address[strings.LastIndex(address, "/uploads/"):]
 }
 
 var imageIDRe = regexp.MustCompile(`[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`)

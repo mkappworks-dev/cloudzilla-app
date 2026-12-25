@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -23,8 +24,6 @@ type importSource interface {
 	pullTalk(ctx context.Context, number int) (sourceTalk, error)
 	releases(ctx context.Context, cursor string) ([]sourceRelease, string, error)
 	publicEmail(ctx context.Context, p sourcePerson) (string, error)
-	// refSpec names the pull request heads as this server keeps them.
-	pullRefSpec() string
 }
 
 // Only one of these is implemented: GitHub lists the comments of a whole repository at once, GitLab those of one issue.
@@ -161,6 +160,18 @@ func (c *sourceClient) openFile(ctx context.Context, address string, tries int) 
 	hasty := *c
 	hasty.tries = tries
 	return hasty.open(ctx, http.MethodGet, address, "application/octet-stream", nil)
+}
+
+// openAsAnyone is for an address that somebody at the source wrote. With the token it could fetch what the importer may
+// read and the writer may not, and the import would publish it.
+func (c *sourceClient) openAsAnyone(ctx context.Context, address string, tries int) (*http.Response, error) {
+	anyone := *c
+	anyone.token = importToken{}
+	guard := &importGuard{tokenOrigins: []*url.URL{}}
+	if outer := importGuardFrom(ctx); outer != nil {
+		guard.allowLocal, guard.maxErrorBytes = outer.allowLocal, outer.maxErrorBytes
+	}
+	return anyone.openFile(withImportGuard(ctx, guard), address, tries)
 }
 
 // One issue's comments or reviews are held in memory together, so an endless listing has to end.
