@@ -131,6 +131,8 @@ func (s *WorkflowRunService) release(ctx context.Context, run *model.WorkflowRun
 	switch {
 	case err != nil:
 		return model.CIStatusFailure, "if: " + err.Error(), true, nil
+	case ok && job.EnvironmentExpr != "":
+		return model.CIStatusFailure, "environment is not supported yet", true, nil
 	case ok:
 		return model.CIStatusQueued, "", true, nil
 	}

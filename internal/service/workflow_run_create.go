@@ -433,6 +433,7 @@ func jobRow(run *model.WorkflowRun, wf *workflow.Workflow, j *workflow.Job) *mod
 		Needs: j.Needs, RunsOn: j.RunsOn, Container: j.Container, Env: env, TimeoutMins: j.TimeoutMinutes,
 		Status: model.CIStatusWaiting, FailFast: j.FailFast, Permissions: effectivePermissions(run, j),
 		Services: j.Services, Outputs: j.Outputs, Caches: j.Caches,
+		EnvironmentExpr: j.Environment, EnvironmentURLExpr: j.EnvironmentURL,
 	}
 	if j.If != nil {
 		row.IfExpr = j.If.String()

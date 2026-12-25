@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"regexp"
 	"strconv"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
@@ -31,8 +30,6 @@ var (
 func environmentInput(format string, args ...any) error {
 	return fmt.Errorf("%w"+format, append([]any{ErrEnvironmentInput}, args...)...)
 }
-
-var environmentNameRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$`)
 
 type CIEnvironmentService struct {
 	envs    *store.CIEnvironmentStore
@@ -66,7 +63,7 @@ func (s *CIEnvironmentService) Create(ctx context.Context, repo *model.Repositor
 	if !s.repoSvc.CanManage(ctx, repo, userID) {
 		return nil, ErrEnvironmentForbidden
 	}
-	if !environmentNameRe.MatchString(name) {
+	if !workflow.ValidEnvironmentName(name) {
 		return nil, environmentInput("An environment name is letters, digits, dots, dashes and underscores, starting with a letter or digit, up to 100 characters.")
 	}
 	all, err := s.envs.List(ctx, repo.ID)

@@ -119,14 +119,17 @@ func (q workflowQ) SetRepoCIEnabled(ctx context.Context, repoID int64, on bool) 
 
 const runColumns = `id, repo_id, number, workflow_path, workflow_name, workflow_content, event, ref, sha, pull_request_id,
 	attempt, status, no_secrets, concurrency_group, cancel_in_progress, trigger_user_id, cancelled_by, error,
-	created_at, started_at, finished_at, inputs`
+	created_at, started_at, finished_at, inputs, starters`
 
 func scanRun(sc interface{ Scan(...any) error }) (*model.WorkflowRun, error) {
 	var r model.WorkflowRun
-	var inputs []byte
+	var inputs, starters []byte
 	err := sc.Scan(&r.ID, &r.RepoID, &r.Number, &r.WorkflowPath, &r.WorkflowName, &r.WorkflowContent, &r.Event, &r.Ref,
 		&r.SHA, &r.PullRequestID, &r.Attempt, &r.Status, &r.NoSecrets, &r.ConcurrencyGrp, &r.CancelInProg,
-		&r.TriggerUserID, &r.CancelledBy, &r.Error, &r.CreatedAt, &r.StartedAt, &r.FinishedAt, &inputs)
+		&r.TriggerUserID, &r.CancelledBy, &r.Error, &r.CreatedAt, &r.StartedAt, &r.FinishedAt, &inputs, &starters)
+	if err == nil {
+		err = json.Unmarshal(starters, &r.Starters)
+	}
 	if err == nil && inputs != nil {
 		err = json.Unmarshal(inputs, &r.Inputs)
 	}
@@ -286,15 +289,19 @@ func (q workflowQ) InsertRun(ctx context.Context, r *model.WorkflowRun) error {
 			return fmt.Errorf("encode workflow run inputs: %w", err)
 		}
 	}
-	err := q.q.QueryRowContext(ctx,
+	starters, err := json.Marshal(nonNilSlice(r.Starters))
+	if err != nil {
+		return fmt.Errorf("encode workflow run starters: %w", err)
+	}
+	err = q.q.QueryRowContext(ctx,
 		`INSERT INTO workflow_runs (repo_id, number, workflow_path, workflow_name, workflow_content, event, ref, sha,
 		     pull_request_id, attempt, status, no_secrets, concurrency_group, cancel_in_progress, trigger_user_id, error,
-		     inputs, finished_at)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
+		     inputs, starters, finished_at)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18,
 		     CASE WHEN $11 IN ('success', 'failure', 'cancelled') THEN NOW() END)
 		 RETURNING id, created_at, finished_at`,
 		r.RepoID, r.Number, r.WorkflowPath, r.WorkflowName, r.WorkflowContent, r.Event, r.Ref, r.SHA, r.PullRequestID,
-		r.Attempt, r.Status, r.NoSecrets, r.ConcurrencyGrp, r.CancelInProg, r.TriggerUserID, r.Error, inputs,
+		r.Attempt, r.Status, r.NoSecrets, r.ConcurrencyGrp, r.CancelInProg, r.TriggerUserID, r.Error, inputs, starters,
 	).Scan(&r.ID, &r.CreatedAt, &r.FinishedAt)
 	if err != nil {
 		return fmt.Errorf("insert workflow run: %w", err)
@@ -344,14 +351,16 @@ func (q workflowQ) ApproveRun(ctx context.Context, id int64) (bool, error) {
 
 const jobColumns = `id, run_id, attempt, job_key, name, status_context, matrix, needs, if_expr, runs_on, container, env,
 	artifacts, timeout_minutes, status, message, runner_id, lease_until, heartbeat_at, created_at, queued_at, started_at,
-	finished_at, fail_fast, permissions, runner_protocol, services, outputs, caches, output_bytes`
+	finished_at, fail_fast, permissions, runner_protocol, services, outputs, caches, output_bytes,
+	environment_expr, environment_url_expr, environment, environment_url, environment_id, gate_at`
 
 func scanJob(sc interface{ Scan(...any) error }) (*model.WorkflowJob, error) {
 	var j model.WorkflowJob
 	var matrix, needs, runsOn, env, artifacts, permissions, services, outputs, caches []byte
 	err := sc.Scan(&j.ID, &j.RunID, &j.Attempt, &j.JobKey, &j.Name, &j.StatusContext, &matrix, &needs, &j.IfExpr, &runsOn,
 		&j.Container, &env, &artifacts, &j.TimeoutMins, &j.Status, &j.Message, &j.RunnerID, &j.LeaseUntil,
-		&j.HeartbeatAt, &j.CreatedAt, &j.QueuedAt, &j.StartedAt, &j.FinishedAt, &j.FailFast, &permissions, &j.RunnerProtocol, &services, &outputs, &caches, &j.OutputBytes)
+		&j.HeartbeatAt, &j.CreatedAt, &j.QueuedAt, &j.StartedAt, &j.FinishedAt, &j.FailFast, &permissions, &j.RunnerProtocol, &services, &outputs, &caches, &j.OutputBytes,
+		&j.EnvironmentExpr, &j.EnvironmentURLExpr, &j.Environment, &j.EnvironmentURL, &j.EnvironmentID, &j.GateAt)
 	if err != nil {
 		return nil, err
 	}
@@ -381,12 +390,12 @@ func (q workflowQ) InsertJob(ctx context.Context, j *model.WorkflowJob) error {
 	err := q.q.QueryRowContext(ctx,
 		`INSERT INTO workflow_jobs (run_id, attempt, job_key, name, status_context, matrix, needs, if_expr, runs_on,
 		     container, env, artifacts, timeout_minutes, status, message, fail_fast, permissions, runner_protocol, services,
-		     outputs, caches)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+		     outputs, caches, environment_expr, environment_url_expr)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23)
 		 RETURNING id, created_at`,
 		j.RunID, j.Attempt, j.JobKey, j.Name, j.StatusContext, enc["matrix"], enc["needs"], j.IfExpr, enc["runs_on"],
 		j.Container, enc["env"], enc["artifacts"], j.TimeoutMins, j.Status, j.Message, j.FailFast, enc["permissions"],
-		j.RunnerProtocol, enc["services"], enc["outputs"], enc["caches"],
+		j.RunnerProtocol, enc["services"], enc["outputs"], enc["caches"], j.EnvironmentExpr, j.EnvironmentURLExpr,
 	).Scan(&j.ID, &j.CreatedAt)
 	if err != nil {
 		return fmt.Errorf("insert workflow job: %w", err)

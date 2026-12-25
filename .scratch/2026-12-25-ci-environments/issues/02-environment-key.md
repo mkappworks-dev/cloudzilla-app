@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: None
 
 Spec: [../spec.md](../spec.md) (The `environment` key)
@@ -21,6 +21,6 @@ Spec: [../spec.md](../spec.md) (The `environment` key)
 
 ## Acceptance criteria
 
-- [ ] Parser tests for both forms, matrix, inputs and `needs` outputs
-- [ ] `secrets`, `env`, `steps` and `github.token` in `name` fail with the line
-- [ ] A Job with the key never runs before the gate exists
+- [x] Parser tests for both forms, matrix, inputs and `needs` outputs
+- [x] `secrets`, `env`, `steps` and `github.token` in `name` fail with the line
+- [x] A Job with the key never runs before the gate exists
