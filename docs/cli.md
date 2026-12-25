@@ -82,9 +82,10 @@ in a `cz` directory under `os.UserConfigDir()` (`~/.config/cz/credentials.json` 
 
 ## Output
 
-On a terminal, commands print human-readable text. `--json`, or a stdout that isn't a terminal, prints JSON instead.
-Errors are one line on stderr prefixed `cz:`, with a non-zero exit: an unreachable host, a bad token (`401`, run
-`cz auth login`) and a missing scope each get their own message. A `429` reports the `Retry-After` wait.
+On a terminal, commands print human-readable text. `--json`, or a stdout that isn't a terminal, prints JSON instead;
+[logs](#runs) are the exception. Errors are one line on stderr prefixed `cz:`, with a non-zero exit: an unreachable
+host, a bad token (`401`, run `cz auth login`) and a missing scope each get their own message. A `429` reports the
+`Retry-After` wait.
 
 A bad token is not an error on a public read. `repo list`, `issue list`, `pr list` and the like on a public repository
 succeed with public data, because the server treats a token it can't verify as anonymous on those routes. If a listing
@@ -120,6 +121,8 @@ When the server answers `403 insufficient_scope`, `cz` prints the scope from the
 | `cz stack create`                     | none; local only                                                                |
 | `cz stack view`                       | `repo:read`                                                                     |
 | `cz stack submit`, `sync`             | `repo:write` (they push)                                                        |
+| `cz run list`, `view`                 | `repo:read`                                                                     |
+| `cz run rerun`, `cancel`              | `repo:write`                                                                    |
 | `cz api <METHOD> <path>`              | whatever the request needs                                                      |
 | (no command) `docker`, `curl`         | `packages:read` to pull or download, `packages:write` to push, upload or delete |
 
@@ -222,6 +225,25 @@ cz stack sync                # after a merge, a restack or new commits below
 - On a conflict `sync` stops in the middle of the rebase. Resolve it, run `git rebase --continue`, then `cz stack sync`
   again; `git rebase --abort` goes back.
 - `view` shows each pull request's state, reviews and checks, with the checked-out branch marked.
+
+### Runs
+
+```bash
+cz run list [--workflow ci.yml] [--branch main] [--status failure] [--event manual] [--limit 20]
+cz run view 128 [--job build] [--log | --log-failed]
+cz run rerun 128 [--failed]
+cz run cancel 128
+```
+
+- The number is the one on the [Run](./ci.md)'s page. `--job` takes a Job's name or its id.
+- `--log` prints the whole log, and `--log-failed` only those of the Jobs that failed. Both print **plain text in a pipe
+  too**, so `cz run view 128 --log | grep error` works; `--json` gives JSON. Colours and other escape sequences are
+  always removed, also in a pipe, because `| less -R` ends on a terminal as well. Of a line that was rewritten, like a
+  progress bar, the last state is kept.
+- A Run can wait for a person: a fork's pull request needs a writer's approval, and a Job can be held at an
+  [environment](./ci.md#waiting-and-deciding). `list` and `view` say so and print the Run's URL. **`cz` can't approve
+  either one**: only a signed-in session may, because a token stored as a secret would let a Workflow approve itself
+  ([ADR 0014](./adr/0014-a-deployment-waits-like-a-fork-run-and-only-a-session-approves-it.md)).
 
 ### How `cz` gives git the token
 
