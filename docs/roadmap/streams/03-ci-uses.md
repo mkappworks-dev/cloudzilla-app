@@ -2,7 +2,7 @@
 
 | Field      | Value                                               |
 | ---------- | --------------------------------------------------- |
-| Status     | `ready-for-agent`                                   |
+| Status     | `done`                                              |
 | Blocked by | —                                                   |
 | Release    | v0.11.0                                             |
 | Effort     | L                                                   |
@@ -34,6 +34,6 @@ Part of the [roadmap](../README.md). Read its "How to use" and "Parallel work" s
 ## Acceptance criteria
 
 - [x] A spec at `.scratch/<date>-ci-uses/spec.md` with its tickets, its open questions answered
-- [ ] Every ticket of that spec `done`, in one PR from the branch above
-- [ ] Docs, mocks and the affected `Not supported` / `Not implemented` sections updated in the same PR
-- [ ] Status set to `done` in this file
+- [x] Every ticket of that spec `done`, in one PR from the branch above
+- [x] Docs, mocks and the affected `Not supported` / `Not implemented` sections updated in the same PR
+- [x] Status set to `done` in this file

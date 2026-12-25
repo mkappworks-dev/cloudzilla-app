@@ -74,17 +74,19 @@ is cancelled as "no runner".
 
 ## Supported keys
 
-| Level                                | Keys                                                                                                                                                                                                                       |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Workflow                             | `name`, `on`, `env`, `concurrency` (`group`, `cancel-in-progress`), `defaults` (`run`), `permissions`, `jobs`                                                                                                              |
-| `on`                                 | `push` (`branches`, `tags`, `paths`, `paths-ignore`), `pull_request` (`types`: `opened`, `reopened`, `synchronize`; `paths`, `paths-ignore`), `schedule` (`cron`), `workflow_dispatch` (`inputs`)                          |
-| Job                                  | `name`, `runs-on`, `needs`, `if`, `env`, `container` (image string), `timeout-minutes`, `strategy`, `defaults` (`run`), `permissions`, `services`, `cache`, `steps`, `outputs`, `artifacts`, `environment` (`name`, `url`) |
-| `defaults.run`                       | `shell`, `working-directory`                                                                                                                                                                                               |
-| `services.<name>`                    | `image`, `env`, `credentials` (`username`, `password`), `options` (health flags)                                                                                                                                           |
-| `strategy`                           | `matrix` (axes, `include`, `exclude`), `fail-fast`                                                                                                                                                                         |
-| Step                                 | `id`, `name`, `run`, `env`, `if`, `timeout-minutes`, `working-directory`, `shell` (`sh` or `bash`)                                                                                                                         |
-| `artifacts` (a Cloudzilla extension) | a list of `{name, path}` on the Job                                                                                                                                                                                        |
-| `cache` (a Cloudzilla extension)     | a list of `{key, path, restore-keys}` on the Job                                                                                                                                                                           |
+| Level                                            | Keys                                                                                                                                                                                                                                                |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workflow                                         | `name`, `on`, `env`, `concurrency` (`group`, `cancel-in-progress`), `defaults` (`run`), `permissions`, `jobs`                                                                                                                                       |
+| `on`                                             | `push` (`branches`, `tags`, `paths`, `paths-ignore`), `pull_request` (`types`: `opened`, `reopened`, `synchronize`; `paths`, `paths-ignore`), `schedule` (`cron`), `workflow_dispatch` (`inputs`), `workflow_call` (`inputs`, `secrets`, `outputs`) |
+| Job                                              | `name`, `runs-on`, `needs`, `if`, `env`, `container` (image string), `timeout-minutes`, `strategy`, `defaults` (`run`), `permissions`, `services`, `cache`, `steps`, `outputs`, `artifacts`, `environment` (`name`, `url`)                          |
+| Job that calls a [Workflow](#reusable-workflows) | `name`, `uses`, `with`, `secrets`, `needs`, `if`, `strategy`, `permissions`                                                                                                                                                                         |
+| `defaults.run`                                   | `shell`, `working-directory`                                                                                                                                                                                                                        |
+| `services.<name>`                                | `image`, `env`, `credentials` (`username`, `password`), `options` (health flags)                                                                                                                                                                    |
+| `strategy`                                       | `matrix` (axes, `include`, `exclude`), `fail-fast`                                                                                                                                                                                                  |
+| Step                                             | `id`, `name`, `run`, `env`, `if`, `timeout-minutes`, `working-directory`, `shell` (`sh` or `bash`)                                                                                                                                                  |
+| Step that calls an [action](#actions)            | `id`, `name`, `uses`, `with`, `env`, `if`, `timeout-minutes`                                                                                                                                                                                        |
+| `artifacts` (a Cloudzilla extension)             | a list of `{name, path}` on the Job                                                                                                                                                                                                                 |
+| `cache` (a Cloudzilla extension)                 | a list of `{key, path, restore-keys}` on the Job                                                                                                                                                                                                    |
 
 `on: push` alone, or a list of events, is accepted. `pull_request` defaults to all three types. `timeout-minutes`
 defaults to 60 and may not pass 360.
@@ -463,6 +465,196 @@ jobs:
 An output can carry text that someone else wrote, such as a branch name or a pull request's title. Inlined into `run:`
 it becomes part of the script, so pass it through `env:`, as with [inputs](#inputs).
 
+## Actions
+
+An **action** is a list of shell Steps kept in one place and used from many Workflows. A Step names it with `uses` and
+passes it inputs with `with`:
+
+```yaml
+jobs:
+  test:
+    runs-on: linux
+    steps:
+      - name: Set up the tool
+        id: tool
+        uses: ./.cloudzilla/actions/setup
+        with:
+          version: "1.4"
+      - run: tool --version
+      - uses: https://github.com/snok/install-poetry@bdb50f481b9c2e68b653d9969d71121c38e87601
+```
+
+The first one is `.cloudzilla/actions/setup/action.yml` in the same repository:
+
+```yaml
+name: Set up the tool
+inputs:
+  version:
+    description: Version to install
+    required: true
+outputs:
+  path:
+    value: ${{ steps.install.outputs.path }}
+runs:
+  using: composite
+  steps:
+    - id: install
+      shell: sh
+      run: |
+        "$GITHUB_ACTION_PATH/install.sh" "$VERSION"
+        echo "$HOME/tool/bin" >> "$GITHUB_PATH"
+        echo "path=$HOME/tool/bin" >> "$GITHUB_OUTPUT"
+      env:
+        VERSION: ${{ inputs.version }}
+```
+
+- **Only composite actions run.** `using: node20`, `using: docker` and `docker://` fail with a message that says so.
+- **The calling Step** takes `id`, `name`, `uses`, `with`, `env`, `if` and `timeout-minutes`, which covers the whole
+  call. `run`, `shell` and `working-directory` beside `uses` fail the parse. When its `if` is false, no Step of the
+  action runs.
+- **An `action.yml`** takes `name`, `description`, `author`, `branding`, `inputs` (`description`, `required`,
+  `default`), `outputs` (`description`, `value`) and `runs` (`using`, `steps`). An inner Step takes `id`, `name`, `run`,
+  `shell` (required with `run`), `env`, `if`, `working-directory`, `uses` and `with`.
+- **Inputs** are strings. One that the action does not declare, and a required one left out, fail the Run before it
+  starts.
+- **Inside**, expressions read `inputs`, `steps` (the action's own), `github` without `token`, and `env`. `secrets`,
+  `github.token`, `matrix`, `needs` and `hashFiles` fail the parse: the caller passes what the action needs in `with` or
+  `env`.
+- **Files.** The whole source is at `$GITHUB_ACTION_PATH` (also `github.action_path`), so an action can bring scripts.
+  `working-directory` stays relative to the checkout.
+- **Outputs** are read as `steps.<id of the calling Step>.outputs.<name>`.
+- **`GITHUB_PATH`.** A Step, in an action or not, adds a directory to `PATH` for the later Steps of the Job by writing
+  its absolute path as a line of the file at `$GITHUB_PATH`. A relative path or one with a `:` fails the Step.
+
+On the Run page the Steps of an action carry its name ("Set up the tool › install"), and the **Actions and workflows**
+card lists every source with its commit.
+
+### Where they come from
+
+| `uses:`                                        | Names                                                                  |
+| ---------------------------------------------- | ---------------------------------------------------------------------- |
+| `./.cloudzilla/actions/<name>`                 | An action of the same repository and commit                            |
+| `./.cloudzilla/workflows/<file>`               | A Workflow of the same repository and commit, on a Job                 |
+| `owner/repo@ref`, `owner/repo/<dir>@ref`       | An action in a repository **on this Instance**                         |
+| `owner/repo/.cloudzilla/workflows/<file>@ref`  | A Workflow in a repository on this Instance, on a Job                  |
+| `https://host/org/repo[/<dir>]@<sha>`          | An action from another host                                            |
+| `https://host/org/repo/<dir>/<file>.yml@<sha>` | A Workflow from one, in `.cloudzilla/workflows` or `.github/workflows` |
+
+`actions/checkout@v4` therefore means a repository `actions/checkout` here, not on github.com. The value is a literal:
+an expression in `uses` fails the parse. In a file that came from another host, a bare name means that host and `./`
+means that file's own repository and commit.
+
+**Pinning.** A source of the same owner as the Run's repository may be named by branch, tag or full commit SHA. Every
+other source, here or outside, takes the **full 40-character SHA**, at every level of nesting. A tag can be moved to
+other code that then runs with your secrets; a commit cannot. The SHA has to be reachable from a branch or tag of the
+repository it names, since a host also serves the commits of forks under the parent's name.
+
+A Job with an [environment](#environments) goes further: `./` or a full SHA for all of its actions and for every
+Workflow that leads to it, the same owner's included. The environment checks the Run's branch, so without this a moved
+tag in a sibling repository could read its secrets.
+
+**From another host.** The operator lists what may be named in `ci.allowed_action_sources` (`host/org/repo`,
+`host/org/*` or `host/*`). The list is **empty by default**, so nothing outside runs until someone allows it. Only
+public repositories over HTTPS work, on a public address and without redirects. The server fetches a source once and
+keeps the copy ([storage](./storage.md#outside-actions)); runners get it from the server and need no access to that
+host. While a fetch runs, the Run is `queued` and its page says "Fetching actions".
+
+**Private repositories on this Instance** can be used when all of these hold; otherwise the message is that of a
+repository that does not exist:
+
+- the source and the calling repository have the same owner, and the calling repository is private too;
+- an administrator of the source turned on **Share actions and workflows** under Settings, CI/CD;
+- for a fork's Run, the pull request's author can read the source.
+
+A log shows the scripts an action runs. If the calling repository is made public later, its old logs show them to
+everyone.
+
+A re-run uses the commits of the first attempt, also after a branch or tag moved. Access is checked again: when a source
+was removed from the allowlist, deleted or no longer shared, the re-run or the Job fails with the reason.
+
+### What an action can reach
+
+**An action can reach everything its Job is given.** Its Steps run in the same container and as the same user as yours.
+They can read the checkout, change files that later Steps run, and leave a process behind that reads the environment of
+the next Step, secrets included. That an action cannot name `secrets` prevents accidents. It does not contain a hostile
+action.
+
+So read an action before you pin it, and run one you do not trust in a Job of its own without secrets and with
+`permissions: {}`. A [reusable Workflow](#reusable-workflows) is a real boundary: it runs in Jobs of its own, and the
+server sends them only the secrets you map.
+
+## Reusable Workflows
+
+A Workflow with `on.workflow_call` can be called from a Job of another one. This is `.cloudzilla/workflows/release.yml`
+in `acme/ci`:
+
+```yaml
+on:
+  workflow_call:
+    inputs:
+      channel:
+        type: string
+        default: beta
+    secrets:
+      deploy-key:
+        required: true
+    outputs:
+      version:
+        value: ${{ jobs.publish.outputs.version }}
+jobs:
+  publish:
+    runs-on: linux
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - id: release
+        run: ./release.sh "$CHANNEL"
+        env:
+          CHANNEL: ${{ inputs.channel }}
+          DEPLOY_KEY: ${{ secrets.deploy-key }}
+```
+
+And this calls it:
+
+```yaml
+jobs:
+  release:
+    uses: acme/ci/.cloudzilla/workflows/release.yml@v2
+    permissions:
+      contents: read
+    with:
+      channel: stable
+    secrets:
+      deploy-key: ${{ secrets.PROD_DEPLOY_KEY }}
+  announce:
+    needs: release
+    runs-on: linux
+    steps:
+      - run: echo "Released $VERSION"
+        env:
+          VERSION: ${{ needs.release.outputs.version }}
+```
+
+- **The calling Job** takes `name`, `uses`, `with`, `secrets`, `needs`, `if`, `strategy` and `permissions`. It runs
+  nothing itself: its result is that of the called Jobs together, and `needs`, `fail-fast` and re-runs treat it as one
+  Job.
+- **`with`** reads `github` (without `token`), `inputs`, `matrix` and `needs`, and is checked against the declared
+  `inputs` (`type` is `string`, `boolean` or `number`). `secrets` in `with` fails the parse.
+- **Context.** `github`, the checkout and the Workflow token are the caller's. The called file's own `env` and
+  `defaults` apply, the caller's do not. `concurrency` in a called file fails the Run.
+- **Secrets.** The called Jobs get only the secrets mapped under `secrets:`, each as exactly `${{ secrets.NAME }}`.
+  `secrets: inherit` passes all of them and works only for a Workflow of the same owner. A name that the called file
+  reads but neither declares nor inherits fails the Run.
+- **Permissions.** The calling Job's [permissions](#permissions) are the most the called Jobs can have. A called file
+  that asks for more fails the Run before anything starts and names the permission.
+- **Environments.** Only a Workflow of the same owner may name an `environment`. It is the caller's, with its rules, and
+  a called Job that passed them gets its secrets without a mapping. A secret of that name which the caller did not map
+  is not used in its place.
+- **Caches.** A Workflow of another owner has caches of its own in the calling repository, so it can neither read nor
+  plant one of yours.
+- **Statuses** are `ci/<calling job> / <called job>`. A required check on a called Workflow names each of its Jobs. A
+  calling Job reports only a failure of its own, such as a source that is no longer allowed.
+
 ## Environments
 
 An **environment** is a place a Job deploys to, such as `production`, with its own secrets and rules. An administrator
@@ -549,6 +741,10 @@ names the reviewers to writers only. The history of a deleted environment can st
 may have up to 20 axes, and 1,000 `include` and `exclude` entries and their keys together, and a Workflow file up to 4
 MiB with its YAML aliases expanded.
 
+Jobs and Steps that come from actions and called Workflows count too. Calls go 4 Workflows deep, the caller's own
+included, and 5 actions deep, and a Run uses at most 20 different sources. One source may have 50 MiB, as downloaded and
+as unpacked (`ci.max_action_bytes`), and everything a Run fetches has 2 minutes.
+
 A Job may have 5 [caches](#dependency-cache) and 1 MiB of [outputs](#outputs). Logs and artifacts have their own limits,
 listed under [Logs and artifacts](#logs-and-artifacts).
 
@@ -556,13 +752,23 @@ listed under [Logs and artifacts](#logs-and-artifacts).
 
 Each of these fails the parse with the file, line and key, as does any key not listed above:
 
-`uses` (actions and reusable workflows), `pull_request_target`, `workflow_call`.
+`pull_request_target`, `continue-on-error`, Node and container [actions](#actions), and `uses` with an expression.
 
-`GITHUB_ENV`, `GITHUB_PATH` and `GITHUB_STEP_SUMMARY` are not set, so a Step cannot change the environment of the next
-one: pass an [output](#outputs). `steps.<id>.outcome` and `fromJSON` fail the parse.
+`GITHUB_ENV` and `GITHUB_STEP_SUMMARY` are not set, so a Step cannot change the environment of the next one: pass an
+[output](#outputs). `steps.<id>.outcome`, `fromJSON` and the `runner` context fail the parse.
 
-`actions/upload-artifact` is a `uses:` step, so Cloudzilla has the job-level `artifacts:` list instead. An artifact
-`name` can use `${{ matrix.* }}`; the runner interpolates it before the upload.
+**Actions written for GitHub** mostly do not run unchanged. Most are Node actions, and many composite ones read
+`runner.os` or `runner.temp`, or call a Node action. One that only writes to `GITHUB_ENV` or `GITHUB_STEP_SUMMARY` works
+when the calling Step or its Job sets that variable to `/dev/null`, and what it writes there is lost. Other differences:
+
+- A bare `owner/repo` is a repository on this Instance.
+- `./` in an action or a called file means that file's own repository, where GitHub reads an action's `./` from the
+  checkout.
+- An unknown or missing input fails the Run, where GitHub lets it pass.
+
+`actions/checkout` and `actions/cache` are not needed: every Job starts with its checkout, and `cache:` is a key of the
+Job. So is `artifacts:`, in place of `actions/upload-artifact`. An artifact `name` can use `${{ matrix.* }}`; the runner
+interpolates it before the upload.
 
 Job names must be unique in a Run: two Jobs with the same `name:`, a Job id equal to another Job's `name:`, and
 duplicate matrix values or `include` entries fail the parse with the line of the Job.
@@ -657,7 +863,8 @@ pulled with `credentials` go when the Job ends, however it ends. The sweep descr
 - **Upgrading.** Stop the runner (`SIGTERM` removes its containers), replace the binary, start it. Its Job is lost and
   can be re-run. A runner tells the server which protocol it speaks, and one older than the Workflow token never gets a
   Job that uses `services`, `cache`, `outputs`, a Step `id`, `permissions`, `github.server_url`, an expression in
-  `working-directory` or the token: the Job stays `queued` and its page says that it needs a newer `cz-runner`.
+  `working-directory` or the token. An action or `GITHUB_PATH` needs protocol 3. Until then the Job stays `queued` and
+  its page says that it needs a newer `cz-runner`.
 - **Disk.** Each Job's checkout and volume are removed when it ends; `docker system prune` on the host clears images
   nobody uses.
 - **Repo runners.** A repository runner claims only that repository's Jobs, so a repository with sensitive builds can
@@ -678,6 +885,7 @@ All calls are `POST`, JSON, with `Authorization: Bearer <token>`. Types are in `
 | `/api/runner/jobs/{id}/log`              | per-job      | Text body of whole lines; `?seq=<n>&step=<position>`. See below                                            |
 | `/api/runner/jobs/{id}/artifacts`        | per-job      | Zip body; `?name=<name>`. See below                                                                        |
 | `/api/runner/jobs/{id}/cache/restore`    | per-job      | `200` with the archive and its key in `X-Cache-Key`, or `204` on a miss                                    |
+| `/api/runner/jobs/{id}/actions/{index}`  | per-job      | A gzipped tar of the source that action `index` of the Job uses                                            |
 | `/api/runner/jobs/{id}/cache`            | per-job      | Archive body; `?key=<key>&version=<hash>`. `saved: false` if the key exists                                |
 
 A runner may touch only a Job it holds (`403` otherwise). A Job with no heartbeat for 60 s fails as "runner lost" and
@@ -773,9 +981,11 @@ repositories it has to. A Job container has no Docker daemon, so `docker push` i
 A pull request whose head repository differs from its base creates a `waiting` Run: its Workflow file is stored but
 nothing runs. A writer approves it from the Run page or the pull request Checks tab (**Approve**), after reading the
 Workflow file in the pull request, because approving runs that code on your runners. Every new push to the pull request
-makes a new Run that waits again, so approving version 1 never covers version 2. An approved fork Run gets no secrets,
-and its [Workflow token](#the-workflow-token) only reads the base repository, for as long as the pull request's author
-can read it too. A reader never sees **Approve**.
+makes a new Run that waits again, so approving version 1 never covers version 2. The approval box also lists the
+[actions and called Workflows](#actions) of the Run and marks those the pull request changes. Nothing is fetched from
+another host before the approval, unless the fork's `.cloudzilla/workflows/` and `.cloudzilla/actions/` are the same as
+the base branch's. An approved fork Run gets no secrets, and its [Workflow token](#the-workflow-token) only reads the
+base repository, for as long as the pull request's author can read it too. A reader never sees **Approve**.
 
 A fork pull request is a [cross-repository pull request](./pr-merge.md#pull-requests-from-a-fork): its Run belongs to
 the base repository, but the commit lives in the head repository, so the Job's clone URL and its per-job token point at
@@ -906,6 +1116,11 @@ the repo's watchers who turned on "Failed runs in watched repositories". A cance
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A push made no Run                                 | The file is not under `.cloudzilla/workflows/` with a `.yml` or `.yaml` extension, its `on` does not match the ref, CI is off for the repository or the Instance, or the repository is archived |
 | A Run failed at once with no Jobs                  | The Workflow does not parse: the Run page shows the file, line and key. A key under [Not supported](#not-supported) is the usual cause                                                          |
+| "Its actions could not be loaded"                  | The message names the file, line and `uses`. The next rows have the usual reasons. **Re-run** tries again                                                                                       |
+| "there is no repository … that this one may use"   | A bare name is a repository on this Instance. For github.com write the full `https://` address. For a private repository see [where they come from](#where-they-come-from)                      |
+| "… is not in ci.allowed_action_sources"            | An operator has to add the outside repository to that setting                                                                                                                                   |
+| "needs a full commit SHA"                          | Another owner's source, or one used in a Job with an environment. Copy the 40-character SHA of the release                                                                                      |
+| `unknown context "runner"` in an action's file     | The action needs a part of GitHub that is [not supported](#not-supported)                                                                                                                       |
 | Jobs stay `queued`                                 | No online runner holds every label in `runs-on`; the Run page names the missing label. Register one, or fix the label                                                                           |
 | "This job needs a newer cz-runner"                 | Every online runner with the labels is too old for the keys the Job uses. Upgrade one ([Upgrading](#operating-a-runner))                                                                        |
 | `403` from the API with the Workflow token         | Its `permissions` do not name what the call needs; the Job's log opens with the ones it has, and the answer names the missing one                                                               |

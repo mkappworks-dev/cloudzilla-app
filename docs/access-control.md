@@ -608,6 +608,11 @@ missing-repository `404`); dispatching, cancelling, re-running and approving a f
 token included, dispatches a branch or a tag only: a commit or `refs/pull/<n>/head` may hold a fork's code, which a
 dispatched Run would hand the repository's secrets without an approval.
 
+**Actions and called Workflows** ([ci](./ci.md#where-they-come-from)): a private repository's can be used only from
+private repositories of the same owner, after someone with manage access turned on **Share actions and workflows**
+(audit log). Whoever can read a calling repository then sees the scripts in its logs. A Run page names a source that the
+viewer cannot read as the Workflow file does, without a link.
+
 **Deployments** ([environments](./ci.md#environments)): approving or rejecting one needs to be a reviewer of the
 environment with read access, whatever the role; an administrator who isn't one may deploy without review only where the
 environment allows it. `POST /{owner}/{repo}/actions/runs/{number}/review` takes a session only, so personal access

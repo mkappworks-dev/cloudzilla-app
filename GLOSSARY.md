@@ -205,7 +205,16 @@ mirror sync and after an import. It alerts and never blocks.
 
 **Job** — a named group of Steps in a Run. It runs on one Runner, in its own container, and can wait on other Jobs.
 
-**Step** — one shell command in a Job.
+**Step** — one shell command in a Job, or a call of an Action, which stands for the Steps in it.
+
+**Action** — a list of Steps in an `action.yml`, kept in a directory of a Repository and used by a Step with `uses`. Not
+the **Actions tab**, which lists Runs.
+
+**Reusable Workflow** — a Workflow that a Job of another Workflow calls with `uses`. Its Jobs become part of the
+caller's Run.
+
+**Source** — the Repository and commit that an Action or a Reusable Workflow comes from, on this Instance or on another
+host the operator allows.
 
 **Service** — a container a Job starts beside its own, such as a database, which its Steps reach by name.
 
