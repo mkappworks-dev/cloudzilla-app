@@ -123,6 +123,7 @@ When the server answers `403 insufficient_scope`, `cz` prints the scope from the
 | `cz stack submit`, `sync`             | `repo:write` (they push)                                                        |
 | `cz run list`, `view`, `watch`        | `repo:read`                                                                     |
 | `cz run rerun`, `cancel`              | `repo:write`                                                                    |
+| `cz workflow run`                     | `repo:write`                                                                    |
 | `cz api <METHOD> <path>`              | whatever the request needs                                                      |
 | (no command) `docker`, `curl`         | `packages:read` to pull or download, `packages:write` to push, upload or delete |
 
@@ -258,6 +259,18 @@ waits out a rate limit and gives up after 5 failed connections in a row. Ctrl-C 
 | `130`     | Ctrl-C                                                                                 |
 
 Without `--exit-on-wait`, `watch` stays until somebody decides, which can take as long as 30 days.
+
+### Starting a Workflow
+
+```bash
+cz workflow run deploy.yml [--ref main] [-f version=1.2 -f dry_run=true]
+```
+
+It takes the file name of a Workflow with the [`workflow_dispatch`](./ci.md#inputs) trigger and prints the number of the
+new Run. `--ref` is a branch or a tag by its short name, and the default branch when left out; the server refuses a
+commit SHA and `refs/…`. Each `-f name=value` is sent exactly as typed and read by the server as the type the Workflow
+declares, so `version=007` stays `007` (`cz api` would send a `7`). Every input the server refuses is named in the
+error, and no Run starts.
 
 ### How `cz` gives git the token
 

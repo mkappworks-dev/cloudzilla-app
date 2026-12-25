@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 
 Spec: [../spec.md](../spec.md) (`cz workflow run`)
@@ -17,6 +17,6 @@ Spec: [../spec.md](../spec.md) (`cz workflow run`)
 
 ## Acceptance criteria
 
-- [ ] Boolean, number, choice, environment and string inputs start a Run with the typed value
-- [ ] `-f version=007` arrives as `007`
-- [ ] Every bad input is named, and a SHA or `refs/…` prints the server's reason
+- [x] Boolean, number, choice, environment and string inputs start a Run with the typed value
+- [x] `-f version=007` arrives as `007`
+- [x] Every bad input is named, and a SHA or `refs/…` prints the server's reason

@@ -185,3 +185,10 @@ func (c *Client) JobLog(ctx context.Context, r Repo, number int, jobID int64, ea
 		offset = page.NextOffset
 	}
 }
+
+// DispatchWorkflow sends inputs as strings: the server types them by the Workflow's declaration, and a guess here would
+// turn a version 007 into 7.
+func (c *Client) DispatchWorkflow(ctx context.Context, r Repo, file, ref string, inputs map[string]string) (Run, error) {
+	return c.runCall(ctx, http.MethodPost, repoPath(r)+"/actions/dispatch",
+		map[string]any{"workflow": strings.TrimPrefix(file, workflowDir), "ref": ref, "inputs": inputs})
+}
