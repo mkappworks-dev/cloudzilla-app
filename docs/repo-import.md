@@ -132,8 +132,10 @@ made here. Images in a wiki are tried only once.
 ## Tokens to create at the source
 
 - **GitHub:** a fine-grained token with read access to Contents, Issues and Pull requests of the repository, or a
-  classic token with the `repo` scope.
+  classic token with the `repo` scope. For a public repository, a classic token with no scopes is enough.
 - **GitLab:** a personal or project access token with the `read_api` and `read_repository` scopes.
+
+The form and the retry form list the steps, with links that open the source's token page with the access filled in.
 
 For any host other than `github.com` and `gitlab.com` the form asks which of the two it runs.
 

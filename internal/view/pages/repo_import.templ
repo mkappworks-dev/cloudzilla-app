@@ -35,6 +35,10 @@ templ RepoImport(data view.RepoImportData) {
 						return this.host === 'gitlab.com' ? 'gitlab' : '';
 					},
 					get source() { return this.known || this.provider; },
+					get origin() {
+						if (this.known) return 'https://' + this.known + '.com';
+						return /^https?:\/\//i.test(this.url.trim()) && this.host ? new URL(this.url.trim()).origin : '';
+					},
 					get more() { return this.issues || this.pulls || this.wiki || this.releases; },
 				};
 			}
@@ -137,9 +141,16 @@ templ RepoImport(data view.RepoImportData) {
 								}
 								<input id="import-token" name="auth_token" type="password" autocomplete="new-password" :required="more" aria-describedby="import-token-help" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
 							</div>
+							<div x-show="more" x-cloak class="sm:col-span-2">
+								<p x-show="!source" class="text-[12px] text-muted-foreground" x-text="host ? 'Choose what the source runs on to see how to get a token.' : 'Enter the source\'s URL to see how to get a token.'"></p>
+								<div x-show="source === 'github'" x-cloak>
+									@importTokenSteps(model.ImportProviderGitHub, "https://github.com", true)
+								</div>
+								<div x-show="source === 'gitlab'" x-cloak>
+									@importTokenSteps(model.ImportProviderGitLab, "https://gitlab.com", true)
+								</div>
+							</div>
 							<div id="import-token-help" class="sm:col-span-2 flex flex-col gap-1 text-[12px] text-muted-foreground">
-								<p x-show="more && source !== 'gitlab'" x-cloak><span class="font-medium text-foreground">GitHub:</span> a fine-grained token with read access to Contents, Issues and Pull requests of this repository, or a classic token with the <span class="font-mono">repo</span> scope.</p>
-								<p x-show="more && source !== 'github'" x-cloak><span class="font-medium text-foreground">GitLab:</span> a personal or project access token with the <span class="font-mono">read_api</span> and <span class="font-mono">read_repository</span> scopes.</p>
 								<p x-show="!more">A token with read access to the repository is enough.</p>
 								<p x-show="!mirror">Kept only until the import ends, and never shown.</p>
 								<p x-show="mirror" x-cloak>Stored encrypted so the mirror can keep syncing, and never shown again.</p>
@@ -266,6 +277,54 @@ templ importOption(name, label, note string, on bool) {
 			<span class="mt-0.5 block text-[12.5px] text-muted-foreground">{ note }</span>
 		</span>
 	</label>
+}
+
+templ importTokenSteps(provider, origin string, live bool) {
+	<div class="rounded-md border border-border bg-muted/40 p-3 text-[12.5px] text-muted-foreground">
+		<p class="font-medium text-foreground">How to get a token</p>
+		if provider == model.ImportProviderGitLab {
+			<ol class="mt-1.5 list-decimal pl-5 flex flex-col gap-1">
+				<li>
+					Open
+					{ " " }
+					@importTokenLink(origin, "/-/user_settings/personal_access_tokens?scopes=read_api,read_repository", "a new personal access token", live)
+					and give it a name.
+				</li>
+				<li>Tick <span class="font-mono">read_api</span> and <span class="font-mono">read_repository</span>{ " if they aren't already." }</li>
+				<li>Generate the token, copy it and paste it above. GitLab shows it only once.</li>
+			</ol>
+		} else {
+			<ol class="mt-1.5 list-decimal pl-5 flex flex-col gap-1">
+				<li>
+					Open
+					{ " " }
+					@importTokenLink(origin, "/settings/personal-access-tokens/new?contents=read&issues=read&pull_requests=read", "a new fine-grained token", live)
+					and give it a name.
+				</li>
+				<li>Pick the repository's owner as the resource owner. Under Repository access, select this repository.</li>
+				<li>Set Contents, Issues and Pull requests to read-only if they aren't already.</li>
+				<li>Generate the token, copy it and paste it above. GitHub shows it only once.</li>
+			</ol>
+			<p class="mt-2">
+				For a public repository,
+				{ " " }
+				@importTokenLink(origin, "/settings/tokens/new", "a classic token", live)
+				with no scopes is enough. If you can't pick a private repository in step 2, use a classic token with the <span class="font-mono">repo</span> scope.
+			</p>
+		}
+	</div>
+}
+
+templ importTokenLink(origin, path, text string, live bool) {
+	<a
+		href={ templ.SafeURL(origin + path) }
+		if live {
+			x-effect={ "$el.href = (origin || '" + origin + "') + '" + path + "'" }
+		}
+		target="_blank"
+		rel="noopener noreferrer"
+		class="font-medium text-foreground underline underline-offset-2"
+	>{ text }<span class="sr-only"> (opens in a new tab)</span></a>
 }
 
 templ importPublicConfirmation(on bool, label, note string, required bool) {
@@ -469,6 +528,9 @@ templ importRetry(data view.RepoImportStatusData) {
 					<input id="import-retry-token" name="auth_token" type="password" required autocomplete="new-password" aria-describedby="import-retry-help" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
 					<p id="import-retry-help" class="mt-1 text-[12px] text-muted-foreground">The token of the import was deleted when it stopped. This one is kept only until the import ends.</p>
 				</div>
+				if origin := importSourceOrigin(job.SourceURL); origin != "" && job.Provider != "" {
+					@importTokenSteps(job.Provider, origin, false)
+				}
 			}
 			if job.AsksPublic() {
 				@importPublicConfirmation(false, "The source is private: publish it here anyway", "Everyone who can open this site will be able to read "+job.Owner+"/"+job.Name+".", true)
@@ -585,6 +647,14 @@ func importFormState(f view.ImportForm) string {
 		"issues": f.Issues, "pulls": f.Pulls, "wiki": f.Wiki, "releases": f.Releases,
 	})
 	return string(b)
+}
+
+func importSourceOrigin(source string) string {
+	u, err := url.Parse(source)
+	if err != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") {
+		return ""
+	}
+	return u.Scheme + "://" + u.Host
 }
 
 func importDefaultIntervalNote(opts []view.IntervalOption) string {

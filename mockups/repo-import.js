@@ -7,10 +7,31 @@
 
   function host() { try { return new URL(urlInput.value.trim()).hostname; } catch (_) { return ''; } }
 
+  function tokenSteps(provider, origin) {
+    var a = function (path, text) {
+      return '<a href="' + origin + path + '" target="_blank" rel="noopener noreferrer" class="font-medium text-foreground underline underline-offset-2">' + text + '<span class="sr-only"> (opens in a new tab)</span></a>';
+    };
+    var code = function (text) { return '<span class="font-mono">' + text + '</span>'; };
+    var gitlab = provider === 'gitlab';
+    var steps = gitlab ? [
+      'Open ' + a('/-/user_settings/personal_access_tokens?scopes=read_api,read_repository', 'a new personal access token') + ' and give it a name.',
+      'Tick ' + code('read_api') + ' and ' + code('read_repository') + " if they aren't already.",
+      'Generate the token, copy it and paste it above. GitLab shows it only once.'
+    ] : [
+      'Open ' + a('/settings/personal-access-tokens/new?contents=read&amp;issues=read&amp;pull_requests=read', 'a new fine-grained token') + ' and give it a name.',
+      "Pick the repository's owner as the resource owner. Under Repository access, select this repository.",
+      "Set Contents, Issues and Pull requests to read-only if they aren't already.",
+      'Generate the token, copy it and paste it above. GitHub shows it only once.'
+    ];
+    return '<div class="rounded-md border border-border bg-muted/40 p-3 text-[12.5px] text-muted-foreground"><p class="font-medium text-foreground">How to get a token</p>' +
+      '<ol class="mt-1.5 list-decimal pl-5 flex flex-col gap-1">' + steps.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol>' +
+      (gitlab ? '' : '<p class="mt-2">For a public repository, ' + a('/settings/tokens/new', 'a classic token') + " with no scopes is enough. If you can't pick a private repository in step 2, use a classic token with the " + code('repo') + ' scope.</p>') + '</div>';
+  }
+
   function sync() {
     var wants = more.some(function (c) { return c.checked; });
     var known = { 'github.com': 'github', 'www.github.com': 'github', 'gitlab.com': 'gitlab' }[host()] || '';
-    var source = known || (form.provider.value || '');
+    var source = known || (host() && form.provider.value) || '';
     more.forEach(function (c) {
       c.disabled = mirror.checked;
       c.parentNode.classList.toggle('bg-muted', mirror.checked);
@@ -41,8 +62,9 @@
     $('token-box').classList.toggle('sm:col-span-2', wants);
     $('token-star').hidden = !wants;
     $('import-token').required = wants;
-    $('help-github').hidden = !wants || source === 'gitlab';
-    $('help-gitlab').hidden = !wants || source === 'github';
+    $('token-steps').hidden = !wants;
+    $('token-steps').innerHTML = source ? tokenSteps(source, known ? 'https://' + known + '.com' : new URL(urlInput.value.trim()).origin)
+      : '<p class="text-[12px] text-muted-foreground">' + (host() ? 'Choose what the source runs on to see how to get a token.' : "Enter the source's URL to see how to get a token.") + '</p>';
     $('help-plain').hidden = wants;
     $('cred-once').hidden = mirror.checked;
     $('cred-stored').hidden = !mirror.checked;
@@ -107,7 +129,7 @@
       '<form action="repo_import.html" class="mt-4 flex flex-col gap-4 max-w-xl"><input type="hidden" name="id" value="1"/><input type="hidden" name="state" value="running"/>' +
       '<div><label for="import-retry-token" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Access token<span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>' +
       '<input id="import-retry-token" type="password" required autocomplete="new-password" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>' +
-      '<p class="mt-1 text-[12px] text-muted-foreground">The token of the import was deleted when it stopped. This one is kept only until the import ends.</p></div>' +
+      '<p class="mt-1 text-[12px] text-muted-foreground">The token of the import was deleted when it stopped. This one is kept only until the import ends.</p></div>' + tokenSteps('github', 'https://github.com') +
       (ask ? '<label class="border border-warning/40 bg-warning/10 rounded-md p-3 flex items-start gap-3 cursor-pointer"><input type="checkbox" required class="mt-0.5 h-4 w-4 accent-ring"/><span><span class="block text-[13.5px] font-medium">The source is private: publish it here anyway</span><span class="mt-0.5 block text-[12.5px] text-muted-foreground">Everyone who can open this site will be able to read malith/cloudzilla.</span></span></label>' : '') +
       '<div><button type="submit" class="' + BTN + 'bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">' + title + '</button></div></form></section>';
   }
@@ -176,6 +198,7 @@
     more.forEach(function (c) { c.checked = true; });
     form.querySelector('[value=public]').checked = true;
   }
+  if (q.get('source')) urlInput.value = { github: 'https://github.com/mkappworks/cloudzilla.git', gitlab: 'https://gitlab.com/mkappworks/cloudzilla.git' }[q.get('source')] || urlInput.value;
   if (q.get('sync')) mirror.checked = true;
   sync();
   if (q.get('id')) { if (q.get('state')) show(q.get('state')); else play(); }

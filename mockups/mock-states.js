@@ -3,7 +3,7 @@
   var status = function (label, state) { return [label, 'id=1&state=' + state]; };
   var PAGES = {
     'repo_import.html': [
-      ['Form', ['Empty', ''], ['Options ticked', 'more=1'], ['Kept in sync', 'sync=1']],
+      ['Form', ['Empty', ''], ['GitHub token', 'more=1&source=github'], ['GitLab token', 'more=1&source=gitlab'], ['Other host', 'more=1'], ['Kept in sync', 'sync=1']],
       ['Status', status('Queued', 'queued'), status('Copying code', 'copying'), status('Running', 'running'), status('Rate limited', 'waiting'), status('Paused: token', 'paused'),
         status('Paused: private source', 'private'), status('Cancelled', 'cancelled'), status('Done', 'done'), status('Done, some missing', 'report'), status('Failed', 'failed')],
       ['Code only', ['Plays through', 'id=1'], status('Done, LFS warning', 'warning')]

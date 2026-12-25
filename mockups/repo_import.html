@@ -98,9 +98,8 @@
             <label for="import-token" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Access token<span id="token-star" hidden class="text-destructive ml-0.5" aria-hidden="true">*</span></label>
             <input id="import-token" name="auth_token" type="password" autocomplete="new-password" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring" />
           </div>
+          <div id="token-steps" hidden class="sm:col-span-2"></div>
           <div class="sm:col-span-2 flex flex-col gap-1 text-[12px] text-muted-foreground">
-            <p id="help-github" hidden><span class="font-medium text-foreground">GitHub:</span> a fine-grained token with read access to Contents, Issues and Pull requests of this repository, or a classic token with the <span class="font-mono">repo</span> scope.</p>
-            <p id="help-gitlab" hidden><span class="font-medium text-foreground">GitLab:</span> a personal or project access token with the <span class="font-mono">read_api</span> and <span class="font-mono">read_repository</span> scopes.</p>
             <p id="help-plain">A token with read access to the repository is enough.</p>
             <p id="cred-once">Kept only until the import ends, and never shown.</p>
             <p id="cred-stored" hidden>Stored encrypted so the mirror can keep syncing, and never shown again.</p>
