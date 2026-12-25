@@ -16,7 +16,7 @@ type ImportItemStore struct{ db *sql.DB }
 
 func NewImportItemStore(db *sql.DB) *ImportItemStore { return &ImportItemStore{db: db} }
 
-var errImportNoParent = errors.New("its issue or pull request is not here")
+var errImportNoParent = errors.New("the record it belongs to is not here")
 
 func (s *ImportItemStore) Settled(ctx context.Context, repoID int64, kind model.ImportKind, keys []string) (map[string]int64, error) {
 	out := map[string]int64{}
@@ -84,12 +84,13 @@ func (s *ImportItemStore) LostImages(ctx context.Context, repoID int64) (map[str
 }
 
 var importTexts = map[model.ImportKind]struct{ table, column string }{
-	model.ImportMilestone: {"milestones", "description"},
-	model.ImportIssue:     {"issues", "body"},
-	model.ImportPull:      {"pull_requests", "body"},
-	model.ImportComment:   {"comments", "body"},
-	model.ImportReview:    {"comments", "body"},
-	model.ImportRelease:   {"releases", "body"},
+	model.ImportMilestone:  {"milestones", "description"},
+	model.ImportIssue:      {"issues", "body"},
+	model.ImportPull:       {"pull_requests", "body"},
+	model.ImportComment:    {"comments", "body"},
+	model.ImportReview:     {"comments", "body"},
+	model.ImportRelease:    {"releases", "body"},
+	model.ImportDiscussion: {"discussions", "body"},
 }
 
 func importText(it model.ImportItem) (table, column string) {
@@ -101,6 +102,9 @@ func importText(it model.ImportItem) (table, column string) {
 }
 
 func (s *ImportItemStore) Text(ctx context.Context, repoID int64, it model.ImportItem) (string, error) {
+	if it.Kind == model.ImportReply {
+		return s.replyText(ctx, repoID, it.Key)
+	}
 	table, column := importText(it)
 	if table == "" {
 		return "", nil
@@ -116,6 +120,9 @@ func (s *ImportItemStore) Text(ctx context.Context, repoID int64, it model.Impor
 }
 
 func (s *ImportItemStore) SetText(ctx context.Context, repoID int64, it model.ImportItem, old, text string) (bool, error) {
+	if it.Kind == model.ImportReply {
+		return s.setReplyText(ctx, repoID, it.Key, old, text)
+	}
 	table, column := importText(it)
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -230,8 +237,11 @@ func scanNumbers(rows *sql.Rows) ([]int, error) {
 }
 
 func importTable(kind model.ImportKind) string {
-	if kind == model.ImportPull {
+	switch kind {
+	case model.ImportPull:
 		return "pull_requests"
+	case model.ImportDiscussion:
+		return "discussions"
 	}
 	return "issues"
 }

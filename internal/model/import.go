@@ -17,19 +17,21 @@ const (
 type ImportStage string
 
 const (
-	ImportStageClone      ImportStage = "clone"
-	ImportStageRetry      ImportStage = "retry"
-	ImportStagePublish    ImportStage = "publish"
-	ImportStagePublished  ImportStage = "published"
-	ImportStageLabels     ImportStage = "labels"
-	ImportStageMilestones ImportStage = "milestones"
-	ImportStageIssues     ImportStage = "issues"
-	ImportStagePulls      ImportStage = "pulls"
-	ImportStageComments   ImportStage = "comments"
-	ImportStageReviews    ImportStage = "reviews"
-	ImportStageReleases   ImportStage = "releases"
-	ImportStageWiki       ImportStage = "wiki"
-	ImportStagePeople     ImportStage = "people"
+	ImportStageClone       ImportStage = "clone"
+	ImportStageRetry       ImportStage = "retry"
+	ImportStagePublish     ImportStage = "publish"
+	ImportStagePublished   ImportStage = "published"
+	ImportStageLabels      ImportStage = "labels"
+	ImportStageMilestones  ImportStage = "milestones"
+	ImportStageIssues      ImportStage = "issues"
+	ImportStagePulls       ImportStage = "pulls"
+	ImportStageComments    ImportStage = "comments"
+	ImportStageReviews     ImportStage = "reviews"
+	ImportStageDiscussions ImportStage = "discussions"
+	ImportStageReplies     ImportStage = "replies"
+	ImportStageReleases    ImportStage = "releases"
+	ImportStageWiki        ImportStage = "wiki"
+	ImportStagePeople      ImportStage = "people"
 )
 
 const (
@@ -58,6 +60,7 @@ type Import struct {
 	Pulls           bool
 	Wiki            bool
 	Releases        bool
+	Discussions     bool
 	SourcePrivate   bool
 	PublicConfirmed bool
 	NumberFloor     int
@@ -94,4 +97,6 @@ func (j Import) AsksPublic() bool { return j.SourcePrivate && !j.Private && !j.P
 
 func (j Import) Stopped() bool { return j.Finished() || j.Status == ImportPaused }
 
-func (j Import) HasMetadata() bool { return j.Issues || j.Pulls || j.Wiki || j.Releases }
+func (j Import) HasMetadata() bool {
+	return j.Issues || j.Pulls || j.Wiki || j.Releases || j.Discussions
+}
