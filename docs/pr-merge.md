@@ -170,6 +170,9 @@ following `fork_of_id` from each reaches the same root. `pull_requests.head_repo
   current name.
 - **Private heads.** A reader of the base who can't read the head repository sees the pull request, its diff and
   commits, with the head shown as "a fork"; the JSON has `head_repo_hidden: true` and no `head_repo`.
+- **Imported pull requests** whose head branch isn't in the repository use the same state: `head_repo_id` is NULL,
+  `head_repo_label` is the source's name, and `refs/pull/<n>/head` came with the
+  [import](./repo-import.md#pull-requests).
 - **Not offered:** allowing maintainers to push to the fork's branch, and pull requests between repositories outside one
   network.
 
@@ -361,6 +364,10 @@ into `dismissed` (migration 121, with `dismissed_by_name`, `dismissed_reason` an
 request for changes and adds "dismissed the review by …: reason", and the action is audited as `pull.review.dismiss`
 (target the pull request, metadata `review_id`, `reviewer`, `reason`). Only a standing request for changes can be
 dismissed; approvals can't. When the reviewer submits again, the new verdict replaces the dismissal.
+
+**Imported verdicts:** a `pull_reviews` row with an `imported_author_id` is shown but never counts, as an approval or as
+requested changes, also after its author [claimed](./repo-import.md#outside-authors) it. A review the claimer submits
+here replaces the row and counts.
 
 **Stale approvals:** a review records the head commit it was given on (`pull_reviews.commit_sha`, migration 152): the
 `head_sha` the review dialog was rendered with, or the pull request's cached head when the request names none. A branch

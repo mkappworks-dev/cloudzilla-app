@@ -83,7 +83,13 @@ is the tip of the branch it merged.
 **Wiki revision** — one commit that changed a Wiki page's file. A reorder, which changes only `.order`, is not a
 revision of any page; a rename is, and the page's revisions before it stay in its history.
 
-**Import** — a one-off background copy of a Git repository from another host into a new Repository.
+**Import** — a one-off background copy of a Git repository from another host into a new Repository. From GitHub and
+GitLab it can bring issues, Pull requests, the Wiki and releases too.
+
+**Outside author** — a person at the source of an Import who wrote something it brought. Shown by their login and host,
+never as a local account. Not "ghost", which is the account that holds their records.
+
+**Claim** — an account taking over the records of one Outside author in one Repository, after it was offered the name.
 
 **Pull mirror** — a read-only Repository that keeps its branches and tags equal to an upstream's on a schedule. It
 starts as an Import.

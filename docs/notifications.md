@@ -37,6 +37,9 @@ recipient as their own actor (`notifications.actor_id` is NOT NULL). Text and em
 number, never the masked hint. Audit actions `secret_scan.close`, `secret_scan.reopen`, `secret_scan.allow` and
 `token.auto_revoke` are recorded by the callers, with `service.SecretScanAudit` building the target name and metadata.
 
+An [import](./repo-import.md) creates no notifications and no subscriptions. Someone who claims an imported issue or
+pull request is notified of later replies like any author.
+
 Notifications are never created when `actorID == authorID` (self-actions are silent), which covers the comment-only
 review a PR's author may leave on their own PR; the author cannot approve or request changes (`ErrOwnPullVerdict`).
 Every notification, watchers' copies included, is created only if its recipient can read the repo at that moment

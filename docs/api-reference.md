@@ -377,19 +377,21 @@ The LFS Batch API and transfer routes are described in [git-lfs](./git-lfs.md#en
 
 ## Repository Imports
 
-| Method | Path                  | Auth     | Description                                                                                                                                                                                                          |
-| ------ | --------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | `/api/v1/imports`     | Required | Start importing a Git repository (`clone_url`, `name`, optional `owner`, `description`, `private`, `auth_username` + `auth_token`, `mirror`, `mirror_interval`). Returns `202 {id, status, owner, name, status_url}` |
-| GET    | `/api/v1/imports/:id` | Required | The import's `status` (`queued`, `running`, `done`, `failed`), `progress`, `error` and `warning` (a done import whose LFS objects couldn't all be fetched). 404 for an unknown, expired or someone else's import     |
+| Method | Path                  | Auth     | Description                                                                                                                                                                                                                                                                                     |
+| ------ | --------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/api/v1/imports`     | Required | Start importing a Git repository (`clone_url`, `name`, optional `owner`, `description`, `private`, `auth_username` + `auth_token`, `mirror`, `mirror_interval`). Returns `202 {id, status, owner, name, status_url}`                                                                            |
+| GET    | `/api/v1/imports/:id` | Required | The import's `status` (`queued`, `running`, `waiting`, `paused`, `done`, `failed`, `cancelled`), `progress`, `error` and `warning` (a done import whose LFS objects couldn't all be fetched). 404 for an unknown or expired import, and for anyone but the importer and the repository's admins |
 
 `clone_url` must be `http://` or `https://`, at most 2048 bytes, with no query string (422); credentials in it are
 refused too (422). `auth_username` and `auth_token` go together (422). `owner` defaults to the caller; another owner
 must be an organization the caller owns (403). A name already used under the owner is 422
-`a repository with that name already exists`. A sixth import while five are queued or running is 429. Personal access
-tokens and OAuth-app tokens are refused on both `/api/v1/imports` endpoints (403 `insufficient_scope`); use a session.
-The import's owner is in the request body, so a token limited to particular repositories or organizations could not be
-confined to them. `status_url` in the response is the HTML status page (`/repos/import/{id}`); API clients poll
-`GET /api/v1/imports/{id}` for JSON. Imports run in the background; see [repo-import](./repo-import.md).
+`a repository with that name already exists`. A sixth import while five are queued, running or waiting is 429. A token
+with an `http://` source is 422 unless `import.allow_local_networks` is on. Personal access tokens and OAuth-app tokens
+are refused on both `/api/v1/imports` endpoints (403 `insufficient_scope`); use a session. The import's owner is in the
+request body, so a token limited to particular repositories or organizations could not be confined to them. `status_url`
+in the response is the HTML status page (`/repos/import/{id}`); API clients poll `GET /api/v1/imports/{id}` for JSON.
+Issues, pull requests, wikis and releases are imported from the form only. Imports run in the background; see
+[repo-import](./repo-import.md).
 
 `"mirror": true` makes the new repository a pull mirror that keeps syncing from `clone_url`. `mirror_interval` is a Go
 duration (`"8h"`), from `mirror.min_interval` to 30 days; it defaults to `mirror.default_interval`. A mirror with

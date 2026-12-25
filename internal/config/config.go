@@ -532,7 +532,6 @@ func Load(cfgFile string) (*Config, error) {
 	v.SetDefault("import.timeout", "30m")
 	v.SetDefault("import.metadata_timeout", "24h")
 	v.SetDefault("import.max_records", 200000)
-	v.SetDefault("import.max_records", 200000)
 	v.SetDefault("storage.backend", "local")
 	v.SetDefault("storage.local.root", "./storage")
 	v.SetDefault("storage.s3.endpoint", "")

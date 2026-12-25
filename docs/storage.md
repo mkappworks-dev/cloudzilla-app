@@ -350,12 +350,13 @@ is in `internal/handler/export_handler.go`, the service in `internal/service/exp
 
 - **Contents:** JSON files `profile.json` (with additional email addresses), `ssh_keys.json` (public keys only),
   `issues.json`, `comments.json`, `pull_requests.json`, `pull_reviews.json`, `pull_line_comments.json`, `gists.json`
-  (with their files), `stars.json`, `follows.json` (the users the user follows) and `watches.json`. Each file's columns
-  are listed in `internal/store/export_data_store.go`, so a new column on a source table never reaches an export until
-  it is added there. Repository and wiki git data, tokens, password hashes and TOTP secrets are never included; a test
-  greps the zip for them. Issues, comments, pull requests and reviews in a repository in the trash are left out; stars
-  and watches are listed only for repositories the user can still read. What the user has read is left out, because it
-  isn't something they wrote: `pull_file_views`, `pull_visits` and `pull_conversation_reads`.
+  (with their files), `stars.json`, `follows.json` (the users the user follows), `watches.json` and
+  `imported_names.json` (the [imported names](./repo-import.md#outside-authors) the user has claimed). Each file's
+  columns are listed in `internal/store/export_data_store.go`, so a new column on a source table never reaches an export
+  until it is added there. Repository and wiki git data, tokens, password hashes and TOTP secrets are never included; a
+  test greps the zip for them. Issues, comments, pull requests and reviews in a repository in the trash are left out;
+  stars and watches are listed only for repositories the user can still read. What the user has read is left out,
+  because it isn't something they wrote: `pull_file_views`, `pull_visits` and `pull_conversation_reads`.
 - **Limits:** one export in flight per user (a partial unique index) and one request a day. A failed export doesn't
   count, so the user can ask again at once. A new request deletes the user's earlier exports.
 - **Worker:** `ExportService.Run` (`account_export.run` in `main.go`) claims queued rows with `FOR UPDATE SKIP LOCKED`,
