@@ -157,7 +157,10 @@ type sourceRelease struct {
 
 type importFile struct {
 	key, name, address string
-	size               int64
+	// 0 when the source doesn't say.
+	size int64
+	// Whether the token may go along: the address is not merely what somebody at the source typed.
+	trusted bool
 }
 
 func (c *sourceClient) api() *sourceClient { return c }

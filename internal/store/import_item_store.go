@@ -490,6 +490,48 @@ func (s *ImportItemStore) PullEnds(ctx context.Context, repoID int64, number int
 	return base, head, nil
 }
 
+func (s *ImportItemStore) AddRelease(ctx context.Context, repoID int64, it model.ImportItem, author model.SourcePerson, r model.Release) error {
+	return s.add(ctx, repoID, it, func(tx *sql.Tx) (int64, error) {
+		person, err := importPerson(ctx, tx, repoID, author)
+		if err != nil {
+			return 0, err
+		}
+		return scanID(tx.QueryRowContext(ctx,
+			`INSERT INTO releases (repo_id, tag_name, name, body, is_prerelease, is_draft, author_id, imported_author_id, created_at, updated_at, published_at)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9, $10) RETURNING id`,
+			repoID, r.TagName, r.Name, r.Body, r.IsPrerelease, r.IsDraft, person.userID, person.rowID, r.CreatedAt, r.PublishedAt))
+	})
+}
+
+// ImportedRelease returns 0 for one that was not imported or has been deleted here.
+func (s *ImportItemStore) ImportedRelease(ctx context.Context, repoID int64, key string) (int64, error) {
+	id, err := scanID(s.db.QueryRowContext(ctx,
+		`SELECT r.id FROM import_items i JOIN releases r ON r.id = i.local_id AND r.repo_id = i.repo_id
+		 WHERE i.repo_id = $1 AND i.kind = 'release' AND i.source_key = $2 AND i.state = 'done'`, repoID, key))
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, fmt.Errorf("imported release: %w", err)
+	}
+	return id, nil
+}
+
+// UnrecordedFile finds the file of a release that a stopped worker stored without recording it, 0 if there is none.
+func (s *ImportItemStore) UnrecordedFile(ctx context.Context, repoID, releaseID, uploaderID int64, name string) (int64, error) {
+	id, err := scanID(s.db.QueryRowContext(ctx,
+		`SELECT a.id FROM release_assets a WHERE a.release_id = $2 AND a.name = $4 AND a.uploader_id = $3
+		   AND NOT EXISTS (SELECT 1 FROM import_items i WHERE i.repo_id = $1 AND i.kind = 'file' AND i.local_id = a.id)`,
+		repoID, releaseID, uploaderID, name))
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, fmt.Errorf("unrecorded release file: %w", err)
+	}
+	return id, nil
+}
+
 // ImportRecordRefused reports whether the database refused the record itself, so that the next one may still work.
 func ImportRecordRefused(err error) bool {
 	var pgErr *pgconn.PgError

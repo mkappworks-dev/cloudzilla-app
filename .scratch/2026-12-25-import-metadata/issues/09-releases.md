@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 06
 
 Spec: [../spec.md](../spec.md) (Releases)
@@ -17,8 +17,8 @@ Spec: [../spec.md](../spec.md) (Releases)
 
 ## Acceptance criteria
 
-- [ ] Notes, files, sizes and SHA-256 match the source
-- [ ] A file over the size limit or the quota is a problem on that file, and the release stays
-- [ ] The redirect to the file host carries no token
-- [ ] A GitLab link to another origin becomes a link in the notes
-- [ ] No release event, webhook or notification is created
+- [x] Notes, files, sizes and SHA-256 match the source
+- [x] A file over the size limit or the quota is a problem on that file, and the release stays
+- [x] The redirect to the file host carries no token
+- [x] A GitLab link to another origin becomes a link in the notes
+- [x] No release event, webhook or notification is created

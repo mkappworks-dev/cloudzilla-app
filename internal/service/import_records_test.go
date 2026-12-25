@@ -74,6 +74,12 @@ func githubThings(t *testing.T) *testutil.FakeSource {
 		{"id": 102, "body": "On a pull request", "user": ghUser(2, "octo-bob"), "created_at": day(4), "html_url": web + "/pull/7#issuecomment-102", "issue_url": src.URL + ghRepo + "/issues/7"},
 		{"id": 103, "body": "Again", "user": ghUser(1, "octo-alice"), "created_at": day(5), "updated_at": day(5), "html_url": web + "/issues/3#issuecomment-103", "issue_url": src.URL + ghRepo + "/issues/3"},
 	})
+	release := func(id int, tag string) obj {
+		return obj{"id": id, "tag_name": tag, "draft": tag != "v1", "author": ghUser(1, "octo-alice"), "created_at": day(id), "published_at": day(id),
+			"assets": []obj{{"id": 10 * id, "name": "a.txt"}, {"id": 10*id + 1, "name": "b.txt"}}}
+	}
+	src.Set(ghRepo+"/releases", []obj{release(1, "v1"), release(2, "v2"), release(3, "v3")})
+	src.Handle(ghRepo+"/releases/assets/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(r.URL.Path)) }))
 	src.Handle("/api/graphql", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"data":{"repository":{"pinnedIssues":{"nodes":[{"issue":{"number":5}}]}}}}`))
 	}))
@@ -242,7 +248,7 @@ func TestImport_WhatTheTokenMayNotReadIsAProblem(t *testing.T) {
 func importedState(t *testing.T, f *importFixture, repo int64) []string {
 	t.Helper()
 	var out []string
-	for _, q := range []string{issueRows, pullRows, commentRows, summaryRows, reviewRows, threadRows, eventRows, milestoneRows, itemRows} {
+	for _, q := range []string{issueRows, pullRows, commentRows, summaryRows, reviewRows, threadRows, releaseRows, eventRows, milestoneRows, itemRows} {
 		out = append(out, rows(t, f.db, q, repo)...)
 	}
 	return out
@@ -268,7 +274,7 @@ func TestImport_AStopAnywhereLeavesNoGapAndNoDuplicate(t *testing.T) {
 			// Taking over jobs reads the whole table.
 			f := newImportFixtureOn(t, testutil.OpenFreshTestDB(t), localImports)
 			src := things(t)
-			options := func(r *ImportRequest) { r.Pulls = true }
+			options := func(r *ImportRequest) { r.Pulls, r.Releases = true, true }
 			want := importedState(t, f, f.importAll(t, src, provider, options))
 
 			var requests atomic.Int64
@@ -340,6 +346,7 @@ func (f *importFixture) stopWhenIdle(t *testing.T) {
 var importTables = []string{
 	"imports", "import_items", "imported_authors", "repositories", "repo_secret_scans", "labels", "milestones", "issues", "issue_labels", "issue_events", "comments",
 	"pull_requests", "pull_labels", "pull_events", "pull_reviews", "pull_review_threads", "pull_line_comments",
+	"releases", "release_assets",
 }
 
 func TestImport_HasNoSideEffects(t *testing.T) {
@@ -364,7 +371,7 @@ func TestImport_HasNoSideEffects(t *testing.T) {
 		}
 		return false
 	})
-	repo := f.importAll(t, src, model.ImportProviderGitHub, func(r *ImportRequest) { r.Pulls = true })
+	repo := f.importAll(t, src, model.ImportProviderGitHub, func(r *ImportRequest) { r.Pulls, r.Releases = true, true })
 	if n := len(rows(t, f.db, issueRows, repo)); n != 3 {
 		t.Fatalf("%d issues", n)
 	}

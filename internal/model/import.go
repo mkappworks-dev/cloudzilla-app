@@ -29,6 +29,7 @@ const (
 	ImportStagePulls      ImportStage = "pulls"
 	ImportStageComments   ImportStage = "comments"
 	ImportStageReviews    ImportStage = "reviews"
+	ImportStageReleases   ImportStage = "releases"
 )
 
 const (

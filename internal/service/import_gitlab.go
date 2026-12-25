@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"net/url"
+	"path"
 	"strconv"
 	"strings"
 	"time"
@@ -14,6 +15,50 @@ type gitlabSource struct {
 	*sourceClient
 	project string
 	webURL  *url.URL
+	// 0 until projectID has asked for it.
+	id int64
+}
+
+func (g *gitlabSource) projectID(ctx context.Context) (int64, error) {
+	if g.id != 0 {
+		return g.id, nil
+	}
+	var project struct {
+		ID int64 `json:"id"`
+	}
+	if _, err := g.get(ctx, g.endpoint(g.path(""), nil), &project); err != nil && !sourceRefused(err) {
+		return 0, err
+	}
+	g.id = project.ID
+	return g.id, nil
+}
+
+// releaseFile finds out whether a link is to the project's own package registry or uploads, which every member may read.
+// Any other address on this server gets no token: it could name something that only the importer may see.
+func (g *gitlabSource) releaseFile(f importFile, u *url.URL, projectID int64) importFile {
+	if strings.Contains(u.Path, "%") || path.Clean(u.Path) != u.Path {
+		return f
+	}
+	rest, ok := strings.CutPrefix(u.Path, "/"+g.project)
+	if ok && gitlabUploadRe.MatchString(rest) {
+		f.address, f.trusted = g.endpoint(g.path(escapePath(rest)), nil), true
+		return f
+	}
+	api := g.base.Path + "/projects/"
+	for _, project := range []string{strconv.FormatInt(projectID, 10), g.project} {
+		if rest, ok := strings.CutPrefix(u.Path, api+project); ok && projectID != 0 && strings.HasPrefix(rest, "/packages/generic/") {
+			f.address, f.trusted = g.endpoint(g.path(escapePath(rest)), nil), true
+		}
+	}
+	return f
+}
+
+func escapePath(p string) string {
+	parts := strings.Split(p, "/")
+	for i := range parts {
+		parts[i] = url.PathEscape(parts[i])
+	}
+	return strings.Join(parts, "/")
 }
 
 type gitlabUser struct {
@@ -382,6 +427,13 @@ func (g *gitlabSource) releases(ctx context.Context, cursor string) ([]sourceRel
 		} `json:"assets"`
 	}
 	next, err := g.get(ctx, g.page(cursor, "/releases", url.Values{"sort": {"asc"}}), &raw)
+	if err != nil {
+		return nil, "", err
+	}
+	id, err := g.projectID(ctx)
+	if err != nil {
+		return nil, "", err
+	}
 	out := make([]sourceRelease, len(raw))
 	for i, r := range raw {
 		out[i] = sourceRelease{
@@ -391,13 +443,13 @@ func (g *gitlabSource) releases(ctx context.Context, cursor string) ([]sourceRel
 		for _, l := range r.Assets.Links {
 			f := importFile{key: strconv.FormatInt(l.ID, 10), name: l.Name, address: l.URL}
 			if u, err := url.Parse(l.URL); err == nil && sameOrigin(u, g.base) {
-				out[i].files = append(out[i].files, f)
+				out[i].files = append(out[i].files, g.releaseFile(f, u, id))
 			} else {
 				out[i].externalLinks = append(out[i].externalLinks, f)
 			}
 		}
 	}
-	return out, next, err
+	return out, next, nil
 }
 
 func (g *gitlabSource) publicEmail(ctx context.Context, p sourcePerson) (string, error) {

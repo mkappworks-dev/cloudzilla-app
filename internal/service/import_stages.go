@@ -77,6 +77,7 @@ var importStages = []importStage{
 	{model.ImportStagePulls, func(j model.Import) bool { return j.Pulls }, (*recordImporter).pulls},
 	{model.ImportStageComments, wantsThings, (*recordImporter).comments},
 	{model.ImportStageReviews, func(j model.Import) bool { return j.Pulls }, (*recordImporter).reviews},
+	{model.ImportStageReleases, func(j model.Import) bool { return j.Releases }, (*recordImporter).releases},
 }
 
 // runStages goes on at the stage and page the job stopped at.
@@ -122,12 +123,16 @@ func (r *recordImporter) listing(ctx context.Context, kind model.ImportKind, err
 
 func importPages[T any](ctx context.Context, r *recordImporter, kind model.ImportKind,
 	fetch func(context.Context, string) ([]T, string, error), item func(T) model.ImportItem, write func(context.Context, model.ImportItem, T) error) error {
+	return eachPage(ctx, r, kind, fetch, func(page []T) error { return importAll(ctx, r, kind, page, item, write) })
+}
+
+func eachPage[T any](ctx context.Context, r *recordImporter, kind model.ImportKind, fetch func(context.Context, string) ([]T, string, error), handle func([]T) error) error {
 	for {
 		page, next, err := fetch(ctx, r.run.job.Cursor)
 		if err != nil {
 			return r.listing(ctx, kind, err)
 		}
-		if err := importAll(ctx, r, kind, page, item, write); err != nil {
+		if err := handle(page); err != nil {
 			return err
 		}
 		if next == "" {

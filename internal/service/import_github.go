@@ -505,7 +505,7 @@ func (g *githubSource) releases(ctx context.Context, cursor string) ([]sourceRel
 			// Built here rather than taken from the answer, which could name any address.
 			id := strconv.FormatInt(a.ID, 10)
 			if a.State == "" || a.State == "uploaded" {
-				out[i].files = append(out[i].files, importFile{key: id, name: a.Name, size: a.Size, address: g.endpoint(g.path("/releases/assets/"+id), nil)})
+				out[i].files = append(out[i].files, importFile{key: id, name: a.Name, size: a.Size, trusted: true, address: g.endpoint(g.path("/releases/assets/"+id), nil)})
 			}
 		}
 	}

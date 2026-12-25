@@ -112,7 +112,7 @@ func (c *imageCopier) copy(ctx context.Context, address string, upload bool) (*m
 	if r.s.attachments == nil {
 		return nil, "", ErrStorageUnconfigured
 	}
-	if reason, err := r.noSpace(ctx); reason != "" || err != nil {
+	if reason, err := r.noSpace(ctx, 1); reason != "" || err != nil {
 		return nil, reason, err
 	}
 	if r.run.job.Provider == model.ImportProviderGitHub && r.run.job.SourcePrivate {
@@ -158,7 +158,7 @@ func (c *imageCopier) copy(ctx context.Context, address string, upload bool) (*m
 }
 
 // noSpace also counts what this run has copied: images and release files are not part of a repository's size.
-func (r *recordImporter) noSpace(ctx context.Context) (string, error) {
+func (r *recordImporter) noSpace(ctx context.Context, size int64) (string, error) {
 	if r.s.repo.quota == nil {
 		return "", nil
 	}
@@ -166,7 +166,7 @@ func (r *recordImporter) noSpace(ctx context.Context) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if limit > 0 && used+r.copiedBytes >= limit {
+	if limit > 0 && used+r.copiedBytes+max(size, 1) > limit {
 		return "The owner's storage quota is used up.", nil
 	}
 	return "", nil
@@ -219,7 +219,7 @@ func (r *recordImporter) imageAddress(dest string) (address string, upload, ok b
 		return u.String(), false, github
 	}
 	if rest, own := strings.CutPrefix(u.Path, r.sourcePath); gitlab && own {
-		if m := gitlabUploadRe.FindStringSubmatch(rest); m != nil {
+		if m := gitlabUploadRe.FindStringSubmatch(rest); m != nil && m[2] != "." && m[2] != ".." {
 			project := url.PathEscape(strings.Trim(r.sourcePath, "/"))
 			return r.src.api().endpoint("/projects/"+project+"/uploads/"+m[1]+"/"+url.PathEscape(m[2]), nil), true, true
 		}
