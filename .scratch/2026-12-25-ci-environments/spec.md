@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: needs-info
+Status: ready-for-agent
 
 Stream 04 of v0.11.0 in the roadmap as regrouped on `tech/roadmap-regroup` (`streams/04-ci-environments.md`; until that
 branch merges, main still has the page as `09-ci-environments.md`). Docs to read first: [ci](../../docs/ci.md),
@@ -52,8 +52,6 @@ environment's secrets. The Actions tab gets an Environments view with each envir
 
 ## Implementation Decisions
 
-Parts that depend on an [open question](#open-questions) name it, and are written as the recommendation has it.
-
 ### The `environment` key
 
 - `jobs.<id>.environment` is a name, or a mapping of `name` (required) and `url`.
@@ -62,7 +60,7 @@ Parts that depend on an [open question](#open-questions) name it, and are writte
   `hashFiles` in it fail the parse.
 - A name is letters, digits, `.`, `-` and `_`, starting with a letter or digit, up to 100. Names ignore case, so
   `Production` in a file finds `production`.
-- **A name that does not exist, or is empty, fails the Job** ([question 1](#open-questions)).
+- **A name that does not exist, or is empty, fails the Job** ([decision 1](#decisions-maintainer-2026-12-25)).
 - `url` takes what a Job's `outputs` take, `steps.<id>.outputs.<name>` included, so the runner resolves it after the
   Steps and sends it with the result. Only `http` and `https` are kept, at most 2 KiB. One that holds a secret is left
   out with a line in the log, as an output is.
@@ -85,11 +83,11 @@ Parts that depend on an [open question](#open-questions) name it, and are writte
 
 A Job reaches the gate when its `needs` are finished and its `if` is true, so a skipped Job asks nobody. In order:
 
-1. **Fork Runs are refused.** The Job fails ([question 7](#open-questions)).
+1. **Fork Runs are refused.** The Job fails ([decision 7](#decisions-maintainer-2026-12-25)).
 2. **Allowed branches and tags.** Two pattern lists, with the syntax of `on.push.branches`. The Run's ref has to match
    the list of its own kind, so a tag named `main` never passes for the branch. A pull request's Run has neither kind
    and never matches, so it can use only an environment without this rule. A ref that is not allowed fails the Job with
-   the ref and the environment in the message. The default is [question 6](#open-questions).
+   the ref and the environment in the message. The default is [decision 6](#decisions-maintainer-2026-12-25).
 3. **Required reviewers.** Up to 6 users and teams; one approval is enough and one rejection fails the Job, as on
    GitHub. A reviewer needs only read access, which is checked at the decision, so a removed collaborator cannot
    approve. A team counts only while it belongs to the organization that owns the repository. The rule is a switch of
@@ -101,7 +99,7 @@ A Job reaches the gate when its `needs` are finished and its `if` is true, so a 
 The rules are read when they are applied, not when the Run starts, so tightening an environment covers Jobs that
 already wait. A Job that has passed the gate and is queued keeps its pass.
 
-**Who started a Run** matters for self-approval ([question 2](#open-questions)). The Run records everyone who did: the
+**Who started a Run** matters for self-approval ([decision 2](#decisions-maintainer-2026-12-25)). The Run records everyone who did: the
 user who triggered it, each user who re-ran it, and, when a Workflow token dispatched it, the people recorded on the
 Run the token belongs to. Otherwise a Workflow could dispatch its own deployment as `cloudzilla-actions` and leave its
 author free to approve it.
@@ -120,7 +118,7 @@ author free to approve it.
   repository that is archived or has CI off. `SKIP LOCKED` keeps several instances apart.
 - **Expiry.** A Job that waits for a decision for 30 days is cancelled as "nobody reviewed it", as on GitHub. Fork Runs
   keep waiting without a limit, as today.
-- **Older deployments** that still wait give way to newer ones ([question 5](#open-questions)). `cancel-in-progress`
+- **Older deployments** that still wait give way to newer ones ([decision 5](#decisions-maintainer-2026-12-25)). `cancel-in-progress`
   also cancels a Run of its group that waits at a gate.
 - The Job's commit status stays `pending` and says "Waiting for review: production", or "Waiting until 14:30 UTC".
 
@@ -129,14 +127,14 @@ author free to approve it.
 - The Run page shows a **Review deployment** notice per environment, with the environment, the Jobs held, the commit,
   the workflow file at that commit, who started the Run, the time left on the timer, a comment box (at most 1,000
   characters), **Approve and deploy** and **Reject**. Someone who may not decide sees whom it waits for.
-- **One decision covers one environment in one attempt of a Run** ([question 4](#open-questions)). It is stored in
+- **One decision covers one environment in one attempt of a Run** ([decision 4](#decisions-maintainer-2026-12-25)). It is stored in
   `workflow_deployment_reviews` with who, when, the decision and the comment. A re-run is a new attempt and asks again.
 - The form names the environment and the attempt it was drawn for. A decision on an attempt that is over is refused, so
   nobody approves a re-run they have not seen.
 - **Only a signed-in session decides.** There is no API route, as there is none for approving a fork Run, and the
   service refuses any request that carries a Workflow token. With an API route, a reviewer's personal access token
   stored as a secret would let workflow code approve itself.
-- A repository admin who is not a reviewer: [question 3](#open-questions).
+- A repository admin who is not a reviewer: [decision 3](#decisions-maintainer-2026-12-25).
 - Approving is refused while CI is off or the repository is archived. Rejecting and cancelling are not.
 - **Notification** `deployment_review`: to each reviewer, team members included, once per environment and attempt when
   the gate opens, in the inbox and by email under the usual settings. It skips anyone who cannot read the repository,
@@ -191,45 +189,45 @@ next number, as this PR merges first.
   `GLOSSARY.md` (Environment, Deployment; "Approval required" gains its second case), and a new ADR on one waiting
   state and session-only approval. The roadmap page is ticked once `tech/roadmap-regroup` has merged.
 
-## Open Questions
+## Decisions (maintainer, 2026-12-25)
 
-For the maintainer. Each has the problem, an example and a recommendation.
+Each was an open question with a problem, an example and a recommendation. The maintainer took every recommendation.
 
 1. **What happens when a Job names an environment that does not exist?** GitHub creates it on the spot, with no rules.
    Example: a typo, `environment: prodution`, deploys with no review, using the repository's secrets, and a new
    `prodution` environment appears. The same goes for `environment: ${{ inputs.target }}` on a push, where the input is
-   empty and GitHub runs the Job with no environment. *Recommendation:* fail the Job with a message naming the
+   empty and GitHub runs the Job with no environment. *Decision:* fail the Job with a message naming the
    environment and where to create it. The cost: a copied GitHub Workflow needs its environments created first.
 2. **May the person who started a Run approve its deployment?** Example: Alice is a reviewer of `production`. She pushes
    to `main` and approves her own deployment a minute later. For a solo owner that click is the point of the rule; for a
-   team it means no second pair of eyes. *Recommendation:* a switch per environment, "The person who started a run
+   team it means no second pair of eyes. *Decision:* a switch per environment, "The person who started a run
    can't approve it", off by default as on GitHub.
 3. **May a repository admin deploy without a reviewer?** Example: production is down at 03:00, the fix is on `main` and
    both reviewers are asleep. Without a bypass the admin removes the reviewer rule, deploys and has to remember to put
-   it back. *Recommendation:* a switch per environment, "Allow administrators to bypass", off by default like the one in
+   it back. *Decision:* a switch per environment, "Allow administrators to bypass", off by default like the one in
    branch protection. It adds a **Deploy without review** button, which also skips the timer, never the branch rule,
    and leaves an audit event and a mark in the history.
 4. **Does one approval cover the whole Run, or each Job?** Example: `migrate` and then `deploy` both name `production`.
    On GitHub the reviewer approves `migrate`, and ten minutes later is asked again for `deploy`, with the database
-   already migrated. *Recommendation:* one approval per environment and attempt of a Run. It is the same commit and the
+   already migrated. *Decision:* one approval per environment and attempt of a Run. It is the same commit and the
    same workflow file. A re-run asks again.
 5. **What happens to older deployments that still wait?** Example: five pushes to `main` on Friday leave five Runs
    waiting. On Monday a reviewer approves the newest and then, clearing the list, an older one: production goes back to
-   Friday's code. GitHub allows this unless the Workflow sets `concurrency`. *Recommendation:* when a newer Run of the
+   Friday's code. GitHub allows this unless the Workflow sets `concurrency`. *Decision:* when a newer Run of the
    same Workflow and ref reaches the gate of an environment, the older Jobs still waiting there are cancelled as
    "superseded by run #12". Runs started by hand are left alone, as in the existing rule for queued Runs. It happens at
    the gate and not at the push, so a newer Run whose build fails replaces nothing.
 6. **Which branches may use a new environment?** Example: an admin creates `production`, adds `DEPLOY_KEY` and closes
    the page. If every branch is allowed, any writer can push a branch with a Job that says `environment: production` and
-   prints the key, so it is no safer than a repository secret. *Recommendation:* a new environment allows the default
+   prints the key, so it is no safer than a repository secret. *Decision:* a new environment allows the default
    branch only, filled in and easy to change. GitHub allows every branch.
 7. **What does a fork pull request's Job with an `environment` do?** Example: `preview` deploys every pull request. A
    stranger opens one and a writer approves the Run. The Job gets no secrets, so the deployment cannot work, but it
-   could still ask a reviewer and appear in the history as a deployment of `preview`. *Recommendation:* fail the Job
+   could still ask a reviewer and appear in the history as a deployment of `preview`. *Decision:* fail the Job
    with "a pull request from a fork can't deploy". Authors skip it with `if: github.event_name == 'push'`.
 8. **Do we add a JSON API now?** The spec of stream 02 expected this stream to add a `deployments` permission, but no
    API route needs one yet. Example: `permissions: { deployments: write }` from a GitHub Workflow would parse and grant
-   nothing. *Recommendation:* no API and no permission in this PR, so `deployments` keeps failing the parse. Streams 05
+   nothing. *Decision:* no API and no permission in this PR, so `deployments` keeps failing the parse. Streams 05
    (`/api/v1`) and 07 (`cz`) can add a read route with its permission.
 
 ## Testing Decisions

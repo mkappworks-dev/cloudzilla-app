@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: needs-info
+Status: ready-for-agent
 Blocked by: 03
 
 Spec: [../spec.md](../spec.md) (Secrets, Runner protocol)

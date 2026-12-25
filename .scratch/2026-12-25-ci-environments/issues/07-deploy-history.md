@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: needs-info
+Status: ready-for-agent
 Blocked by: 04, 05
 
 Spec: [../spec.md](../spec.md) (Deploy history)

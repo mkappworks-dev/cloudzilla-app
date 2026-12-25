@@ -24,6 +24,7 @@ Run card per Run with its Jobs, then an "Other statuses" card for external CI.
 | --------------------------------------------- | --------------------------------------------------------------------------------- |
 | `actions.html`, `actions_run.html`            | `actions.templ`, `actions_run.templ`                                              |
 | `repo_settings_ci.html`                       | `ci_settings.templ`, `ci_caches.templ`                                            |
+| `repo_settings_environment.html`              | `CIEnvironment` in `ci_environments.templ`                                        |
 | `admin_runners.html`                          | `admin_runners.templ`                                                             |
 | `pr.html`                                     | `pull_detail.templ`                                                               |
 | `project.html`, `project_board.html`          | `projects.templ`, `project_detail.templ`                                          |

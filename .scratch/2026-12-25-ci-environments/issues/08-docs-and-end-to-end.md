@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: needs-info
+Status: ready-for-agent
 Blocked by: 06, 07
 
 Spec: [../spec.md](../spec.md) (Mocks and docs, Testing Decisions)

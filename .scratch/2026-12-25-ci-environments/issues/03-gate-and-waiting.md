@@ -2,10 +2,10 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: needs-info
+Status: ready-for-agent
 Blocked by: 01, 02
 
-Spec: [../spec.md](../spec.md) (Protection, Waiting; questions 1, 4, 5, 7)
+Spec: [../spec.md](../spec.md) (Protection, Waiting; decisions 1, 4, 5, 7)
 
 ## What to build
 

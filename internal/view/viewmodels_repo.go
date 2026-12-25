@@ -259,6 +259,18 @@ type CISettings struct {
 	ActionsURL string
 	Inherited  []model.CISecret
 	OrgName    string
+	// Set where the secrets are an environment's.
+	Environment  string
+	Environments []model.CIEnvironment
+}
+
+type CIEnvironmentData struct {
+	BasePage
+	Repo        model.Repository
+	Environment model.CIEnvironment
+	Secrets     CISettings
+	// Where the Settings page has the environments card.
+	Back string
 }
 
 type CICaches struct {

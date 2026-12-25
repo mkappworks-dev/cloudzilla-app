@@ -32,8 +32,13 @@ func (h *Handler) settingsCI(ctx context.Context, repo *model.Repository) *view.
 	if err != nil {
 		on = true
 	}
+	environments, err := h.Services.CIEnvironment.List(ctx, repo.ID)
+	if err != nil {
+		slog.Warn("settings: environments unavailable", "repo_id", repo.ID, "error", err)
+	}
 	return &view.CISettings{
-		Enabled: on, Secrets: secrets, Inherited: inherited, HasKey: h.Services.CISecret.HasKey(),
+		Environments: environments,
+		Enabled:      on, Secrets: secrets, Inherited: inherited, HasKey: h.Services.CISecret.HasKey(),
 		Base: "/" + repo.OwnerName + "/" + repo.Name + "/settings", ActionsURL: actionsBase(repo),
 	}
 }

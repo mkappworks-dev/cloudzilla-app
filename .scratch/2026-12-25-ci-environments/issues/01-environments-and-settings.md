@@ -2,10 +2,10 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: needs-info
+Status: done
 Blocked by: None
 
-Spec: [../spec.md](../spec.md) (Environments and their settings, Secrets; questions 2, 3, 6)
+Spec: [../spec.md](../spec.md) (Environments and their settings, Secrets; decisions 2, 3, 6)
 
 ## What to build
 
@@ -26,9 +26,9 @@ Spec: [../spec.md](../spec.md) (Environments and their settings, Secrets; questi
 
 ## Acceptance criteria
 
-- [ ] Create, edit and delete work for a repository admin and are `403` for a writer and a Workflow token
-- [ ] `Production` and `production` are one environment
-- [ ] Repository and organization secret lists never show an environment's secrets, and a value is never sent back
-- [ ] A reviewer must be able to read the repository, and a team must belong to the owning organization
-- [ ] Deleting the last reviewer's account leaves the rule on
-- [ ] Mocks and pages checked in light and dark at 1440, 820 and 390
+- [x] Create, edit and delete work for a repository admin and are `403` for a writer and a Workflow token
+- [x] `Production` and `production` are one environment
+- [x] Repository and organization secret lists never show an environment's secrets, and a value is never sent back
+- [x] A reviewer must be able to read the repository, and a team must belong to the owning organization
+- [x] Deleting the last reviewer's account leaves the rule on
+- [x] Mocks and pages checked in light and dark at 1440, 820 and 390

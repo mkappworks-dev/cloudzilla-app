@@ -35,6 +35,7 @@ type Stores struct {
 	CIRunner           *CIRunnerStore
 	CICache            *CICacheStore
 	CISecret           *CISecretStore
+	CIEnvironment      *CIEnvironmentStore
 	Package            *PackageStore
 	Registry           *RegistryStore
 	LFS                *LFSStore
@@ -121,6 +122,7 @@ func New(database *sql.DB) *Stores {
 		CIRunner:           NewCIRunnerStore(database),
 		CICache:            NewCICacheStore(database),
 		CISecret:           NewCISecretStore(database),
+		CIEnvironment:      NewCIEnvironmentStore(database),
 		Package:            NewPackageStore(database),
 		Registry:           NewRegistryStore(database),
 		LFS:                NewLFSStore(database),
