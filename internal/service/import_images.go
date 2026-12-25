@@ -70,6 +70,7 @@ type imageCopier struct {
 	local    func(dest string) (io.ReadCloser, bool)
 	only     map[string]bool
 	failed   []string
+	lookups  int
 	err      error
 }
 
@@ -120,7 +121,10 @@ func (c *imageCopier) fetch(ctx context.Context, dest string) (a *model.Attachme
 			Reason: fmt.Sprintf("A text has more than %d images. The others still link to the source.", importMaxImages), SourceURL: c.r.sourceLink(c.in.url)})
 	}
 	if isFile {
-		if file := c.r.openRepoFile(inRepo, c.in.url); file != nil {
+		if c.lookups++; c.lookups > importMaxImages {
+			return nil, "", false, nil
+		}
+		if file := c.r.openRepoFile(ctx, inRepo, c.in.url); file != nil {
 			defer func() { _ = file.Close() }()
 			a, reason, err = c.store(ctx, file)
 			return a, reason, true, err

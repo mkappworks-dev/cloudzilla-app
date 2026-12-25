@@ -14,6 +14,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	gogit "github.com/go-git/go-git/v5"
+
 	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -38,6 +40,7 @@ type recordImporter struct {
 	lostImages            map[string]map[string]bool
 	repairing             bool
 	copiedBytes           int64
+	clone                 *gogit.Repository
 }
 
 func (s *ImportService) recordImporter(ctx context.Context, run *importRun) (*recordImporter, error) {

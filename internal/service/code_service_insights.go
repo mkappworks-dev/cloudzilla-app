@@ -52,6 +52,9 @@ const (
 	lineCountSlots     = 2
 	lineCountMaxBlob   = 1 << 20
 	maxCoAuthors       = 100
+	maxHistoryPeople   = 50_000
+	historyWalkSlots   = 4
+	historyWalkTimeout = 5 * time.Minute
 	maxContributors    = 100
 	coAuthorTrailerKey = "co-authored-by:"
 )
@@ -116,7 +119,15 @@ func (s *CodeService) history(ctx context.Context, owner, repoName, ref string) 
 		return h, nil
 	}
 	walked, err, _ := s.historyWalks.Do(head.Hash.String(), func() (any, error) {
-		return s.walkHistory(context.WithoutCancel(ctx), repo, head.Hash)
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), historyWalkTimeout)
+		defer cancel()
+		select {
+		case s.historySlots <- struct{}{}:
+			defer func() { <-s.historySlots }()
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+		return s.walkHistory(ctx, repo, head.Hash)
 	})
 	if err != nil {
 		return repoHistory{}, err
@@ -138,10 +149,16 @@ func (s *CodeService) walkHistory(ctx context.Context, repo *gogit.Repository, h
 	}
 	byEmail := map[string]*contributor{}
 	err = iter.ForEach(func(c *object.Commit) error {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
 		week := weekStart(c.Author.When)
 		for _, p := range commitPeople(c) {
 			key := strings.ToLower(p.email)
 			who, ok := byEmail[key]
+			if !ok && len(byEmail) >= maxHistoryPeople {
+				continue
+			}
 			if !ok {
 				who = &contributor{ContributorStat{Email: p.email, weeks: map[time.Time]int{}}, map[string]int{}}
 				byEmail[key] = who
