@@ -74,6 +74,8 @@ fast-forward.
   `auto_merge_disabled` notification, unless they made the change themselves. A disarm by the system, when the arming
   user lost write access, leaves no event.
 
+These options and the branch rules can be copied to another repository with a [settings file](./settings-file.md).
+
 ## Deleting the head branch
 
 Every merged or closed PR shows one state card (`components.PullStateCard`) on Overview where the merge box was: merged

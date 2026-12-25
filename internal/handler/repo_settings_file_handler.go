@@ -96,7 +96,7 @@ func readSettingsImport(r *http.Request, repo *model.Repository) (service.Settin
 	if err != nil {
 		return in, d, err
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	d.FileName = head.Filename
 	in.File, err = io.ReadAll(file)
 	return in, d, err

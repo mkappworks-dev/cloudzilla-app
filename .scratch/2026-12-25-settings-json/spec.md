@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Not a roadmap stream: asked for by the maintainer while stream 06 was built. Docs to read first:
 [access-control](../../docs/access-control.md), [pr-merge](../../docs/pr-merge.md), [ci](../../docs/ci.md)
@@ -166,3 +166,14 @@ Import shows every change first and applies them all or none.
 - Reading rules from GitHub or GitLab. Organization-wide rules or applying one file to many repositories.
 - `cz` commands and JSON API routes.
 - Tag protection and push rules (stream 10), which add their own section when they land.
+
+## As built
+
+- The review count has no maximum, as in the forms. The first mock said 0 to 10.
+- Branch rules keep their match order in the export, because the first match wins. New rules go after the existing ones,
+  with a warning when an earlier rule already covers the branch.
+- A name already on an item's stored list is kept without a lookup, so an own export changes nothing.
+- `require_review` with no reviewers is accepted, though the form refuses it: such an environment can exist, and its
+  export must import again. It stays closed, with a warning.
+- An import that turns a merge method off disarms auto-merge, as the form does.
+- Status check names with spaces were stored with quotes around them and never matched. Fixed on the way.

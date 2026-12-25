@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04
 
 Spec: [../spec.md](../spec.md)
@@ -16,6 +16,6 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] The example in the docs is parsed by a test
-- [ ] The end-to-end check passes, and its result is in the PR
-- [ ] Lint, unit and integration tests and `npm run fmt:check` pass
+- [x] The example in the docs is parsed by a test
+- [x] The end-to-end check passes, and its result is in the PR
+- [x] Lint, unit and integration tests and `npm run fmt:check` pass
