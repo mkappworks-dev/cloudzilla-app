@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 13
 
 Spec: [../spec.md](../spec.md) (The whole spec)
@@ -20,7 +20,11 @@ Spec: [../spec.md](../spec.md) (The whole spec)
 
 ## Acceptance criteria
 
-- [ ] No doc still says that issues, pull requests, wikis or releases are not imported
-- [ ] Lint, unit and integration tests and `npm run fmt:check` pass
-- [ ] `/code-review` and `/security-review` findings are fixed or answered
-- [ ] The end-to-end run covers a restart, a rate-limit wait, a retry and a claim
+- [x] No doc still says that issues, pull requests, wikis or releases are not imported
+- [x] Lint, unit and integration tests and `npm run fmt:check` pass
+- [x] `/code-review` and `/security-review` findings are fixed or answered
+- [x] The end-to-end run covers a restart, a rate-limit wait, a retry and a claim
+
+## Notes
+
+The browser run used the fake GitHub. The fake GitLab is covered by the integration tests only.
