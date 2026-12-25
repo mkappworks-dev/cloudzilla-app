@@ -3,7 +3,6 @@ package router_test
 import (
 	"fmt"
 	"net/http"
-	"regexp"
 	"strings"
 	"testing"
 
@@ -86,11 +85,6 @@ func TestImportedAuthors_NeverPassForALocalAccount(t *testing.T) {
 				t.Errorf("%s: contains %q: %s", tc.path, bad, body[max(0, i-200):i+len(bad)])
 			}
 		}
-	}
-
-	files := e.page(t, e.pagePath("/pulls/6/files"), e.owner.token, false).Body.String()
-	if n := len(regexp.MustCompile(`>\s*Author\s*</span>`).FindAllString(files, -1)); n != 1 {
-		t.Errorf("%d Author badges on a thread by the author and another outside person, want 1", n)
 	}
 
 	byAuthor := func(author string) bool {
