@@ -13,7 +13,7 @@ import (
 type importSource interface {
 	check(ctx context.Context) (sourceInfo, error)
 	labels(ctx context.Context, cursor string) ([]importLabel, string, error)
-	milestones(ctx context.Context, cursor string) ([]sourceMilestone, string, error)
+	milestones(ctx context.Context) ([]sourceMilestone, error)
 	issues(ctx context.Context, cursor string) ([]sourceIssue, string, error)
 	pinned(ctx context.Context) ([]int, error)
 	pulls(ctx context.Context, cursor string) ([]sourcePull, string, error)
@@ -157,9 +157,16 @@ func (c *sourceClient) openFile(ctx context.Context, address string) (*http.Resp
 	return c.open(ctx, http.MethodGet, address, "application/octet-stream", nil)
 }
 
-func allPages[T any](fetch func(cursor string) ([]T, string, error)) ([]T, error) {
+// One issue's comments or reviews are held in memory together, so an endless listing has to end.
+const (
+	sourceMaxPages     = 1000
+	sourceMaxListBytes = 4 * importMaxJSONBytes
+)
+
+func allPages[T any](c *sourceClient, fetch func(cursor string) ([]T, string, error)) ([]T, error) {
 	var out []T
-	for cursor := ""; ; {
+	cursor, start := "", c.received
+	for range sourceMaxPages {
 		items, next, err := fetch(cursor)
 		if err != nil {
 			return nil, err
@@ -167,12 +174,10 @@ func allPages[T any](fetch func(cursor string) ([]T, string, error)) ([]T, error
 		if out = append(out, items...); next == "" {
 			return out, nil
 		}
-		if len(out) > sourceMaxPerThing {
-			return nil, errSourceTooLarge
+		if c.received-start > sourceMaxListBytes {
+			break
 		}
 		cursor = next
 	}
+	return nil, errSourceTooLarge
 }
-
-// How many comments or reviews one issue or pull request may bring, so that an endless listing ends.
-const sourceMaxPerThing = 20000

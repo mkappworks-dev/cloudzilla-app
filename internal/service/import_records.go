@@ -3,12 +3,16 @@ package service
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/url"
 	"strings"
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
+
+// Leaves room for this repository's own numbers, which are 32-bit.
+const importMaxFloor = 1_000_000_000
 
 // checkMetadataRequest fills in the provider and the username a token is used with, which the form doesn't ask for.
 func (s *ImportService) checkMetadataRequest(job *model.Import, req ImportRequest) error {
@@ -105,6 +109,9 @@ func (s *ImportService) checkSource(ctx context.Context, run *importRun) error {
 	default:
 		return importFailure(s.failureMessage(ctx, run.job, guard, err))
 	}
+	if info.floor > importMaxFloor {
+		return importFailure(name + " names issue numbers that are too high to continue from.")
+	}
 	if err := s.imports.SetSource(run.ctx, run.job.ID, run.holder, info.private, info.floor, info.account); err != nil {
 		return err
 	}
@@ -138,5 +145,26 @@ func (s *ImportService) importRecords(run *importRun) error {
 		}
 		run.job.Deadline = &deadline
 	}
-	return nil
+	ctx, cancel := run.ctx, context.CancelFunc(func() {})
+	if run.job.Deadline != nil {
+		ctx, cancel = context.WithDeadline(run.ctx, *run.job.Deadline)
+	}
+	defer cancel()
+	r, err := s.recordImporter(ctx, run)
+	if err != nil {
+		return s.pauseOnError(run, err)
+	}
+	if ctx, _, err = s.apiContext(ctx, run.job); err != nil {
+		return err
+	}
+	err = r.runStages(ctx)
+	switch {
+	case err == nil || run.ctx.Err() != nil:
+	case errors.Is(ctx.Err(), context.DeadlineExceeded):
+		return &importPause{msg: "The import took longer than " + formatImportTimeout(s.cfg.MetadataTimeout) + "."}
+	case errors.Is(err, errSourceUnreadable), errors.Is(err, errSourceTooLarge):
+		slog.Warn("import: unreadable answer", "job_id", run.job.ID, "stage", run.job.Stage, "error", err)
+		return &importPause{msg: importProviderName(run.job.Provider) + " answered with something that can't be read."}
+	}
+	return s.pauseOnError(run, err)
 }

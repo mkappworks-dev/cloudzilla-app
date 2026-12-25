@@ -86,20 +86,24 @@ func (g *gitlabSource) labels(ctx context.Context, cursor string) ([]importLabel
 	return out, next, err
 }
 
-func (g *gitlabSource) milestones(ctx context.Context, cursor string) ([]sourceMilestone, string, error) {
-	var raw []struct {
-		ID          int64     `json:"id"`
-		IID         int       `json:"iid"`
-		GroupID     int64     `json:"group_id"`
-		Title       string    `json:"title"`
-		Description string    `json:"description"`
-		State       string    `json:"state"`
-		DueDate     string    `json:"due_date"`
-		CreatedAt   time.Time `json:"created_at"`
-		UpdatedAt   time.Time `json:"updated_at"`
-		WebURL      string    `json:"web_url"`
-	}
-	next, err := g.get(ctx, g.page(cursor, "/milestones", url.Values{"include_ancestors": {"true"}}), &raw)
+type gitlabMilestone struct {
+	ID          int64     `json:"id"`
+	IID         int       `json:"iid"`
+	GroupID     int64     `json:"group_id"`
+	Title       string    `json:"title"`
+	Description string    `json:"description"`
+	State       string    `json:"state"`
+	DueDate     string    `json:"due_date"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+	WebURL      string    `json:"web_url"`
+}
+
+func (g *gitlabSource) milestones(ctx context.Context) ([]sourceMilestone, error) {
+	raw, err := allPages(g.sourceClient, func(cursor string) (out []gitlabMilestone, next string, err error) {
+		next, err = g.get(ctx, g.page(cursor, "/milestones", url.Values{"include_ancestors": {"true"}}), &out)
+		return out, next, err
+	})
 	out := make([]sourceMilestone, len(raw))
 	for i, m := range raw {
 		ms := sourceMilestone{
@@ -117,7 +121,7 @@ func (g *gitlabSource) milestones(ctx context.Context, cursor string) ([]sourceM
 		}
 		out[i] = ms
 	}
-	return out, next, err
+	return out, err
 }
 
 type gitlabIssue struct {
@@ -207,7 +211,7 @@ func (g *gitlabSource) note(n gitlabNote, kind string, number int) sourceComment
 }
 
 func (g *gitlabSource) issueComments(ctx context.Context, number int) ([]sourceComment, error) {
-	notes, err := allPages(func(cursor string) (out []gitlabNote, next string, err error) {
+	notes, err := allPages(g.sourceClient, func(cursor string) (out []gitlabNote, next string, err error) {
 		next, err = g.get(ctx, g.page(cursor, "/issues/"+strconv.Itoa(number)+"/notes", url.Values{"order_by": {"created_at"}, "sort": {"asc"}}), &out)
 		return out, next, err
 	})
@@ -299,7 +303,7 @@ func (g *gitlabSource) pullTalk(ctx context.Context, number int) (sourceTalk, er
 		ID    string       `json:"id"`
 		Notes []gitlabNote `json:"notes"`
 	}
-	discussions, err := allPages(func(cursor string) (out []discussion, next string, err error) {
+	discussions, err := allPages(g.sourceClient, func(cursor string) (out []discussion, next string, err error) {
 		next, err = g.get(ctx, g.page(cursor, base+"/discussions", nil), &out)
 		return out, next, err
 	})

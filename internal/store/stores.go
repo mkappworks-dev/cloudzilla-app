@@ -90,6 +90,7 @@ type Stores struct {
 	SecretAlert        *SecretAlertStore
 	SecretScan         *SecretScanStore
 	Import             *ImportStore
+	ImportItem         *ImportItemStore
 }
 
 func New(database *sql.DB) *Stores {

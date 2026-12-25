@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"io"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/secretbox"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
@@ -253,6 +255,9 @@ func TestSourceClient_StopsAnEndlessAnswer(t *testing.T) {
 }
 
 type importFixture struct {
+	db      *sql.DB
+	git     config.GitConfig
+	cfg     config.ImportConfig
 	imports *ImportService
 	repos   *RepoService
 	store   *store.ImportStore
@@ -262,21 +267,37 @@ type importFixture struct {
 
 func newImportFixture(t *testing.T, cfg config.ImportConfig) *importFixture {
 	t.Helper()
-	db := testutil.OpenTestDB(t)
+	return newImportFixtureOn(t, testutil.OpenTestDB(t), cfg)
+}
+
+func newImportFixtureOn(t *testing.T, db *sql.DB, cfg config.ImportConfig) *importFixture {
+	t.Helper()
 	uid := testutil.SeedUser(t, db, testutil.UniqueSuffix(t))
-	f := &importFixture{store: store.NewImportStore(db), userID: uid}
+	f := &importFixture{db: db, git: config.GitConfig{ReposRoot: t.TempDir()}, cfg: cfg, store: store.NewImportStore(db), userID: uid}
 	if err := db.QueryRow(`SELECT username FROM users WHERE id = $1`, uid).Scan(&f.user); err != nil {
 		t.Fatal(err)
 	}
-	git := config.GitConfig{ReposRoot: t.TempDir()}
-	f.repos = NewRepoService(store.NewRepoStore(db), store.NewUserStore(db), store.NewOrgStore(db), nil, nil, git)
-	f.imports = NewImportService(f.repos, f.store, git, cfg)
-	t.Cleanup(func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		f.imports.Shutdown(ctx)
-	})
+	f.repos = NewRepoService(store.NewRepoStore(db), store.NewUserStore(db), store.NewOrgStore(db), nil, nil, f.git)
+	f.boot(t)
 	return f
+}
+
+// boot replaces the service as a restarted server would.
+func (f *importFixture) boot(t *testing.T) {
+	t.Helper()
+	box, err := secretbox.New([]byte(strings.Repeat("k", 32)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	imports := NewImportService(f.repos, f.store, f.git, f.cfg).WithSecrets(box).WithRecords(store.NewImportItemStore(f.db))
+	f.imports = imports
+	t.Cleanup(func() { f.stop(imports) })
+}
+
+func (f *importFixture) stop(imports *ImportService) {
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	imports.Shutdown(ctx)
 }
 
 func (f *importFixture) finish(t *testing.T, id string) ImportJob {

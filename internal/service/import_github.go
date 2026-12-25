@@ -95,19 +95,23 @@ func (g *githubSource) labels(ctx context.Context, cursor string) ([]importLabel
 	return out, next, err
 }
 
-func (g *githubSource) milestones(ctx context.Context, cursor string) ([]sourceMilestone, string, error) {
-	var raw []struct {
-		Number      int        `json:"number"`
-		Title       string     `json:"title"`
-		Description string     `json:"description"`
-		State       string     `json:"state"`
-		DueOn       *time.Time `json:"due_on"`
-		CreatedAt   time.Time  `json:"created_at"`
-		UpdatedAt   time.Time  `json:"updated_at"`
-		ClosedAt    *time.Time `json:"closed_at"`
-		URL         string     `json:"html_url"`
-	}
-	next, err := g.get(ctx, g.page(cursor, "/milestones", url.Values{"state": {"all"}}), &raw)
+type githubMilestone struct {
+	Number      int        `json:"number"`
+	Title       string     `json:"title"`
+	Description string     `json:"description"`
+	State       string     `json:"state"`
+	DueOn       *time.Time `json:"due_on"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+	ClosedAt    *time.Time `json:"closed_at"`
+	URL         string     `json:"html_url"`
+}
+
+func (g *githubSource) milestones(ctx context.Context) ([]sourceMilestone, error) {
+	raw, err := allPages(g.sourceClient, func(cursor string) (out []githubMilestone, next string, err error) {
+		next, err = g.get(ctx, g.page(cursor, "/milestones", url.Values{"state": {"all"}}), &out)
+		return out, next, err
+	})
 	out := make([]sourceMilestone, len(raw))
 	for i, m := range raw {
 		out[i] = sourceMilestone{
@@ -115,7 +119,7 @@ func (g *githubSource) milestones(ctx context.Context, cursor string) ([]sourceM
 			due: m.DueOn, created: m.CreatedAt, updated: m.UpdatedAt, closedAt: m.ClosedAt, url: m.URL,
 		}
 	}
-	return out, next, err
+	return out, err
 }
 
 type githubIssue struct {
@@ -343,7 +347,7 @@ func (g *githubSource) pullTalk(ctx context.Context, number int) (sourceTalk, er
 		CommitID    string      `json:"commit_id"`
 		HTMLURL     string      `json:"html_url"`
 	}
-	reviews, err := allPages(func(cursor string) (out []review, next string, err error) {
+	reviews, err := allPages(g.sourceClient, func(cursor string) (out []review, next string, err error) {
 		next, err = g.get(ctx, g.page(cursor, base+"/reviews", nil), &out)
 		return out, next, err
 	})
@@ -361,7 +365,7 @@ func (g *githubSource) pullTalk(ctx context.Context, number int) (sourceTalk, er
 			url: r.HTMLURL, apiURL: g.endpoint(g.path(base+"/reviews/"+id), nil),
 		})
 	}
-	comments, err := allPages(func(cursor string) (out []githubComment, next string, err error) {
+	comments, err := allPages(g.sourceClient, func(cursor string) (out []githubComment, next string, err error) {
 		next, err = g.get(ctx, g.page(cursor, base+"/comments", nil), &out)
 		return out, next, err
 	})
@@ -430,7 +434,7 @@ func (g *githubSource) resolvedThreads(ctx context.Context, number int) (map[int
 			} `json:"nodes"`
 		} `json:"comments"`
 	}
-	threads, err := allPages(func(cursor string) ([]thread, string, error) {
+	threads, err := allPages(g.sourceClient, func(cursor string) ([]thread, string, error) {
 		var data struct {
 			Repository struct {
 				PullRequest struct {

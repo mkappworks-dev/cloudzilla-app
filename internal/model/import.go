@@ -21,8 +21,12 @@ type ImportStage string
 const (
 	ImportStageClone ImportStage = "clone"
 	// The repository row exists, but its content may not be in place yet.
-	ImportStagePublish   ImportStage = "publish"
-	ImportStagePublished ImportStage = "published"
+	ImportStagePublish    ImportStage = "publish"
+	ImportStagePublished  ImportStage = "published"
+	ImportStageLabels     ImportStage = "labels"
+	ImportStageMilestones ImportStage = "milestones"
+	ImportStageIssues     ImportStage = "issues"
+	ImportStageComments   ImportStage = "comments"
 )
 
 const (

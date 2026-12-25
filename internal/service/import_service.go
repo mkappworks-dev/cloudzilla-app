@@ -121,6 +121,7 @@ type ImportService struct {
 	lfs          *LFSService
 	repo         *RepoService
 	imports      *store.ImportStore
+	items        *store.ImportItemStore
 	secrets      *secretbox.Box
 	root         string
 	maxPackBytes int64
@@ -162,6 +163,11 @@ func (s *ImportService) WithMirrors(m *MirrorService) *ImportService {
 
 func (s *ImportService) WithSecretScans(q secretScanQueue) *ImportService {
 	s.scans = q
+	return s
+}
+
+func (s *ImportService) WithRecords(items *store.ImportItemStore) *ImportService {
+	s.items = items
 	return s
 }
 

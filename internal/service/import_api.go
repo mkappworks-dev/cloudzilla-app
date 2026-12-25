@@ -25,6 +25,7 @@ const (
 	importTries        = 5
 	importUnnamedWait  = time.Minute
 	importMaxNamedWait = 24 * time.Hour
+	importMaxWaits     = 20
 	// A server may answer one byte a minute for as long as it likes.
 	importReadTimeout = 2 * time.Minute
 )
@@ -108,11 +109,13 @@ func importAPIBase(sourceURL, provider string) (*url.URL, error) {
 	host := strings.ToLower(origin.Hostname())
 	switch {
 	case provider == model.ImportProviderGitLab:
-		return origin.JoinPath("/api/v4"), nil
+		origin.Path = "/api/v4"
 	case host == "github.com" || host == "www.github.com":
-		return &url.URL{Scheme: "https", Host: "api.github.com"}, nil
+		origin = &url.URL{Scheme: "https", Host: "api.github.com"}
+	default:
+		origin.Path = "/api/v3"
 	}
-	return origin.JoinPath("/api/v3"), nil
+	return origin, nil
 }
 
 func originPort(u *url.URL) string {
@@ -147,6 +150,8 @@ type sourceClient struct {
 	sleep    func(context.Context, time.Duration) error
 	// wait is for longer than importShortWait: it gives the job's slot away meanwhile.
 	wait func(ctx context.Context, until time.Time) error
+	// Bytes of JSON read so far.
+	received int64
 }
 
 func (c *sourceClient) name() string { return importProviderName(c.provider) }
@@ -171,6 +176,7 @@ func (c *sourceClient) request(ctx context.Context, method, address, accept stri
 			return "", err
 		}
 		raw, err := readWithin(resp.Body, importMaxJSONBytes, importReadTimeout)
+		c.received += int64(len(raw))
 		switch {
 		case errors.Is(err, errSourceTooLarge):
 			return "", err
@@ -185,7 +191,7 @@ func (c *sourceClient) request(ctx context.Context, method, address, accept stri
 			continue
 		}
 		if err := json.Unmarshal(raw, out); err != nil {
-			return "", errSourceUnreadable
+			return "", fmt.Errorf("%w: %w", errSourceUnreadable, err)
 		}
 		return c.nextPage(resp, address)
 	}
@@ -334,7 +340,7 @@ func (c *sourceClient) rateLimit(resp *http.Response, body string, before int) (
 	now := c.now()
 	if after := resp.Header.Get("Retry-After"); after != "" {
 		if secs, err := strconv.ParseInt(after, 10, 64); err == nil && secs >= 0 {
-			return now.Add(min(time.Duration(min(secs, 1<<31))*time.Second, importMaxNamedWait)), true
+			return now.Add(time.Duration(min(secs, 1<<31)) * time.Second), true
 		}
 		if at, err := http.ParseTime(after); err == nil {
 			return at, true
@@ -357,11 +363,11 @@ func (c *sourceClient) rateLimit(resp *http.Response, body string, before int) (
 }
 
 func (c *sourceClient) pauseUntil(ctx context.Context, until time.Time) error {
-	d := until.Sub(c.now())
+	d := min(until.Sub(c.now()), importMaxNamedWait)
 	if d <= importShortWait {
 		return c.sleep(ctx, max(d, time.Second))
 	}
-	return c.wait(ctx, until)
+	return c.wait(ctx, c.now().Add(d))
 }
 
 func sleepFor(ctx context.Context, d time.Duration) error {
