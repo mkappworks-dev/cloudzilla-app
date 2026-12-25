@@ -83,9 +83,9 @@ in a `cz` directory under `os.UserConfigDir()` (`~/.config/cz/credentials.json` 
 ## Output
 
 On a terminal, commands print human-readable text. `--json`, or a stdout that isn't a terminal, prints JSON instead;
-[logs](#runs) are the exception. Errors are one line on stderr prefixed `cz:`, with a non-zero exit: an unreachable
-host, a bad token (`401`, run `cz auth login`) and a missing scope each get their own message. A `429` reports the
-`Retry-After` wait.
+[logs](#runs) are the exception. Errors go to stderr prefixed `cz:`, with a non-zero exit: an unreachable host, a bad
+token (`401`, run `cz auth login`) and a missing scope each get their own message. A `429` reports the `Retry-After`
+wait.
 
 A bad token is not an error on a public read. `repo list`, `issue list`, `pr list` and the like on a public repository
 succeed with public data, because the server treats a token it can't verify as anonymous on those routes. If a listing
@@ -105,27 +105,29 @@ A pipe or a file gets the text as the server sent it.
 A token acts as its user but only on the routes its scopes admit ([Token Scopes](./access-control.md#token-scopes)).
 When the server answers `403 insufficient_scope`, `cz` prints the scope from the `WWW-Authenticate` header.
 
-| Command                               | Scope needed                                                                    |
-| ------------------------------------- | ------------------------------------------------------------------------------- |
-| `cz auth login`, `status`             | any scope (calls `GET /api/v1/user`)                                            |
-| `cz auth logout`                      | none; removes the local login only                                              |
-| `cz repo list`, `view`                | `repo:read`                                                                     |
-| `cz repo create`, `fork`              | `repo:write`                                                                    |
-| `cz repo clone`                       | `repo:read` (git fetch)                                                         |
-| `cz issue list`, `view`               | `repo:read`                                                                     |
-| `cz issue create`, `comment`, `close` | `issues:write` (or `repo:write`)                                                |
-| `cz pr list`, `view`                  | `repo:read`                                                                     |
-| `cz branch list`, `tag list`          | `repo:read`                                                                     |
-| `cz pr create`, `close`, `review`     | `pulls:write` (or `repo:write`)                                                 |
-| `cz pr merge`                         | `repo:write`. `pulls:write` can't merge or enable auto-merge                    |
-| `cz stack create`                     | none; local only                                                                |
-| `cz stack view`                       | `repo:read`                                                                     |
-| `cz stack submit`, `sync`             | `repo:write` (they push)                                                        |
-| `cz run list`, `view`, `watch`        | `repo:read`                                                                     |
-| `cz run rerun`, `cancel`              | `repo:write`                                                                    |
-| `cz workflow run`                     | `repo:write`                                                                    |
-| `cz api <METHOD> <path>`              | whatever the request needs                                                      |
-| (no command) `docker`, `curl`         | `packages:read` to pull or download, `packages:write` to push, upload or delete |
+| Command                                  | Scope needed                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------------- |
+| `cz auth login`, `status`                | any scope (calls `GET /api/v1/user`)                                            |
+| `cz auth logout`                         | none; removes the local login only                                              |
+| `cz repo list`, `view`                   | `repo:read`                                                                     |
+| `cz repo create`, `fork`                 | `repo:write`                                                                    |
+| `cz repo clone`                          | `repo:read` (git fetch)                                                         |
+| `cz issue list`, `view`                  | `repo:read`                                                                     |
+| `cz issue create`, `comment`, `close`    | `issues:write` (or `repo:write`)                                                |
+| `cz pr list`, `view`                     | `repo:read`                                                                     |
+| `cz branch list`, `tag list`             | `repo:read`                                                                     |
+| `cz pr create`, `close`, `review`        | `pulls:write` (or `repo:write`)                                                 |
+| `cz pr merge`                            | `repo:write`. `pulls:write` can't merge or enable auto-merge                    |
+| `cz stack create`                        | none; local only                                                                |
+| `cz stack view`                          | `repo:read`                                                                     |
+| `cz stack submit`, `sync`                | `repo:write` (they push)                                                        |
+| `cz run list`, `view`, `watch`           | `repo:read`                                                                     |
+| `cz run rerun`, `cancel`                 | `repo:write`                                                                    |
+| `cz workflow run`                        | `repo:write`                                                                    |
+| `cz release list`, `download`            | `repo:read`; drafts also need write access to the repository                    |
+| `cz release create`, `upload`, `publish` | `repo:write`                                                                    |
+| `cz api <METHOD> <path>`                 | whatever the request needs                                                      |
+| (no command) `docker`, `curl`            | `packages:read` to pull or download, `packages:write` to push, upload or delete |
 
 ## Packages
 
@@ -271,6 +273,28 @@ new Run. `--ref` is a branch or a tag by its short name, and the default branch 
 commit SHA and `refs/…`. Each `-f name=value` is sent exactly as typed and read by the server as the type the Workflow
 declares, so `version=007` stays `007` (`cz api` would send a `7`). Every input the server refuses is named in the
 error, and no Run starts.
+
+### Releases
+
+```bash
+cz release list
+cz release create v1.2.0 [files...] [-t title] [-b text | -F file] [--target main] [--draft] [--prerelease]
+cz release upload v1.2.0 files...
+cz release publish v1.2.0
+cz release download [v1.2.0] [--pattern '*.tar.gz'] [--dir out] [--clobber]
+```
+
+- `create` wants a tag that exists. A missing one is refused, so a typo doesn't become a new public tag; `--target` with
+  a branch, tag or commit creates it there. A tag made that way starts no `on: push: tags` Workflow, so push the tag
+  yourself when a release build has to run.
+- With files, `create` makes a draft, uploads them and publishes at the end, so nobody finds the release without them
+  and the `release` [webhook](./webhooks.md) fires once. After a failed upload the draft stays, and the error prints the
+  commands that finish it. `--draft` leaves it a draft for `publish` later.
+- `upload` checks that it can read every file before it sends the first. The server cleans names to `[A-Za-z0-9._-]`,
+  and `cz` prints the one it stored. A file of that name in the release is never replaced.
+- `download` without a tag takes the latest release, and without `--pattern` every file. It refuses to overwrite unless
+  `--clobber` is given. Each file is written under a temporary name and gets its own only when its SHA-256 matches.
+- Files are streamed, without a time limit.
 
 ### How `cz` gives git the token
 

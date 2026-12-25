@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 02
 
 Spec: [../spec.md](../spec.md) (Releases; decisions 7 and 8)
@@ -17,8 +17,8 @@ Spec: [../spec.md](../spec.md) (Releases; decisions 7 and 8)
 
 ## Acceptance criteria
 
-- [ ] With files, nobody sees the release before the last upload is done, and the webhook fires once
-- [ ] A failed upload leaves a draft and prints how to finish
-- [ ] A missing tag is refused unless `--target` is given
-- [ ] A download is checked against its SHA-256, never overwrites without `--clobber`, and never leaves the target directory
-- [ ] `413`, `409` and `422` print the server's reason, also when it answers before the body is sent
+- [x] With files, nobody sees the release before the last upload is done, and the webhook fires once
+- [x] A failed upload leaves a draft and prints how to finish
+- [x] A missing tag is refused unless `--target` is given
+- [x] A download is checked against its SHA-256, never overwrites without `--clobber`, and never leaves the target directory
+- [x] `413`, `409` and `422` print the server's reason, also when it answers before the body is sent
