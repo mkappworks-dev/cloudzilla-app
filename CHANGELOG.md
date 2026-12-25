@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.11.0](https://github.com/mkappworks-dev/cloudzilla-app/compare/v0.10.0...v0.11.0) (2026-12-25)
+
+
+### Features
+
+* **ci:** deployment environments with protection rules and approvals ([#486](https://github.com/mkappworks-dev/cloudzilla-app/issues/486)) ([13a3317](https://github.com/mkappworks-dev/cloudzilla-app/commit/13a33174de9538762382f8676fb43a2060ed3ccc))
+* **ci:** schedule, workflow_dispatch inputs and paths filters ([#481](https://github.com/mkappworks-dev/cloudzilla-app/issues/481)) ([c539830](https://github.com/mkappworks-dev/cloudzilla-app/commit/c5398303784e49875e8b903ff5e38fa379ab9700))
+* **ci:** services, job outputs, defaults, permissions and a dependency cache ([#483](https://github.com/mkappworks-dev/cloudzilla-app/issues/483)) ([5c09abe](https://github.com/mkappworks-dev/cloudzilla-app/commit/5c09abe0001bf634621112638dcfdc040619995a))
+* **ci:** uses for actions and reusable workflows ([#487](https://github.com/mkappworks-dev/cloudzilla-app/issues/487)) ([f07f0e6](https://github.com/mkappworks-dev/cloudzilla-app/commit/f07f0e635e0951d3b509275f082827186fd10330))
+* **pulls:** show the stack a new pull request will join ([#482](https://github.com/mkappworks-dev/cloudzilla-app/issues/482)) ([85302ed](https://github.com/mkappworks-dev/cloudzilla-app/commit/85302ed470592bf4a75f3541b537b590046258ec))
+
+
+### Bug Fixes
+
+* **ci:** dispatch a branch or a tag only, whoever asks ([#484](https://github.com/mkappworks-dev/cloudzilla-app/issues/484)) ([884a2b6](https://github.com/mkappworks-dev/cloudzilla-app/commit/884a2b62f8586aa55aa230f32b77280cd7082f18))
+
+
+### Documentation
+
+* **roadmap:** regroup the releases and renumber the streams in order ([#485](https://github.com/mkappworks-dev/cloudzilla-app/issues/485)) ([d3b56a9](https://github.com/mkappworks-dev/cloudzilla-app/commit/d3b56a94ec2f71b4c419717888d153c541c9844c))
+* **roadmap:** releases from v0.11.0 and a page per stream ([#479](https://github.com/mkappworks-dev/cloudzilla-app/issues/479)) ([6a03adb](https://github.com/mkappworks-dev/cloudzilla-app/commit/6a03adb0589492af4594f947baa570ac38a876ab))
+
+
+### Tests
+
+* **service:** give branch protection rule tests their own database ([#488](https://github.com/mkappworks-dev/cloudzilla-app/issues/488)) ([bd585fe](https://github.com/mkappworks-dev/cloudzilla-app/commit/bd585fe4a2b713b9799af35bd21600baddcadab6))
+
 ## [0.10.0](https://github.com/mkappworks-dev/cloudzilla-app/compare/v0.9.0...v0.10.0) (2026-12-24)
 
 
