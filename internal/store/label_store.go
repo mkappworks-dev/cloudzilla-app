@@ -25,7 +25,11 @@ func (s *LabelStore) Create(ctx context.Context, label *model.Label) error {
 }
 
 func (s *LabelStore) ListByRepo(ctx context.Context, repoID int64) ([]model.Label, error) {
-	rows, err := s.db.QueryContext(ctx,
+	return listLabels(ctx, s.db, repoID)
+}
+
+func listLabels(ctx context.Context, q querier, repoID int64) ([]model.Label, error) {
+	rows, err := q.QueryContext(ctx,
 		`SELECT id, repo_id, name, color, description, created_at FROM labels WHERE repo_id = $1 ORDER BY name`,
 		repoID,
 	)

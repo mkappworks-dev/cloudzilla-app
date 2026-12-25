@@ -34,7 +34,11 @@ func scanEnvironment(sc interface{ Scan(...any) error }) (*model.CIEnvironment, 
 }
 
 func (s *CIEnvironmentStore) List(ctx context.Context, repoID int64) ([]model.CIEnvironment, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT `+environmentColumns+` FROM ci_environments e WHERE e.repo_id = $1 ORDER BY LOWER(e.name)`, repoID)
+	return listEnvironments(ctx, s.db, repoID)
+}
+
+func listEnvironments(ctx context.Context, q querier, repoID int64) ([]model.CIEnvironment, error) {
+	rows, err := q.QueryContext(ctx, `SELECT `+environmentColumns+` FROM ci_environments e WHERE e.repo_id = $1 ORDER BY LOWER(e.name)`, repoID)
 	if err != nil {
 		return nil, fmt.Errorf("list ci environments: %w", err)
 	}
@@ -51,7 +55,7 @@ func (s *CIEnvironmentStore) List(ctx context.Context, repoID int64) ([]model.CI
 		return nil, err
 	}
 	for i := range out {
-		if out[i].Reviewers, err = s.reviewers(ctx, out[i].ID); err != nil {
+		if out[i].Reviewers, err = environmentReviewers(ctx, q, out[i].ID); err != nil {
 			return nil, err
 		}
 	}
@@ -71,15 +75,15 @@ func (s *CIEnvironmentStore) get(ctx context.Context, where string, args ...any)
 	if err != nil {
 		return nil, fmt.Errorf("ci environment: %w", err)
 	}
-	e.Reviewers, err = s.reviewers(ctx, e.ID)
+	e.Reviewers, err = environmentReviewers(ctx, s.db, e.ID)
 	return e, err
 }
 
 // A team of another organization, left behind by a transfer, reviews nothing.
 const teamOfRepoOwner = `t.org_id = (SELECT r.org_id FROM ci_environments e JOIN repositories r ON r.id = e.repo_id WHERE e.id = $1)`
 
-func (s *CIEnvironmentStore) reviewers(ctx context.Context, id int64) ([]model.BranchAllowance, error) {
-	rows, err := s.db.QueryContext(ctx,
+func environmentReviewers(ctx context.Context, q querier, id int64) ([]model.BranchAllowance, error) {
+	rows, err := q.QueryContext(ctx,
 		`SELECT v.user_id, v.team_id, COALESCE(u.username, o.name || '/' || t.slug), v.team_id IS NOT NULL
 		   FROM ci_environment_reviewers v
 		   LEFT JOIN users u ON u.id = v.user_id

@@ -63,8 +63,12 @@ func (s *BranchProtectionStore) Create(ctx context.Context, bp *model.BranchProt
 }
 
 func (s *BranchProtectionStore) ListByRepo(ctx context.Context, repoID int64) ([]*model.BranchProtection, error) {
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT `+branchProtectionColumns+` FROM branch_protections WHERE repo_id = $1 ORDER BY created_at ASC`,
+	return listBranchProtections(ctx, s.db, repoID)
+}
+
+func listBranchProtections(ctx context.Context, q querier, repoID int64) ([]*model.BranchProtection, error) {
+	rows, err := q.QueryContext(ctx,
+		`SELECT `+branchProtectionColumns+` FROM branch_protections WHERE repo_id = $1 ORDER BY created_at ASC, id ASC`,
 		repoID,
 	)
 	if err != nil {
@@ -82,7 +86,7 @@ func (s *BranchProtectionStore) ListByRepo(ctx context.Context, repoID int64) ([
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	return rules, s.loadAllowances(ctx, rules)
+	return rules, loadAllowances(ctx, q, rules)
 }
 
 func (s *BranchProtectionStore) GetByID(ctx context.Context, id int64) (*model.BranchProtection, error) {
@@ -92,7 +96,7 @@ func (s *BranchProtectionStore) GetByID(ctx context.Context, id int64) (*model.B
 	if err != nil {
 		return nil, fmt.Errorf("branch protection get: %w", err)
 	}
-	return bp, s.loadAllowances(ctx, []*model.BranchProtection{bp})
+	return bp, loadAllowances(ctx, s.db, []*model.BranchProtection{bp})
 }
 
 // A nil allowlist stays as stored.
@@ -157,7 +161,7 @@ func replaceAllowances(ctx context.Context, tx *sql.Tx, protectionID int64, kind
 
 // Both lists end up non-nil so a rule read from the store is never mistaken for "leave the lists alone" on
 // update.
-func (s *BranchProtectionStore) loadAllowances(ctx context.Context, rules []*model.BranchProtection) error {
+func loadAllowances(ctx context.Context, q querier, rules []*model.BranchProtection) error {
 	if len(rules) == 0 {
 		return nil
 	}
@@ -170,7 +174,7 @@ func (s *BranchProtectionStore) loadAllowances(ctx context.Context, rules []*mod
 		placeholders[i] = fmt.Sprintf("$%d", i+1)
 		args[i] = r.ID
 	}
-	rows, err := s.db.QueryContext(ctx,
+	rows, err := q.QueryContext(ctx,
 		`SELECT a.protection_id, a.kind, a.user_id, u.username, a.team_id, o.name, t.slug
 		 FROM branch_protection_allowances a
 		 LEFT JOIN users u ON u.id = a.user_id

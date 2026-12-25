@@ -2,7 +2,7 @@
 
 Created: 2026-12-25
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: None
 
 Spec: [../spec.md](../spec.md) (The file; Limits and access; Routes)
@@ -20,7 +20,7 @@ Spec: [../spec.md](../spec.md) (The file; Limits and access; Routes)
 
 ## Acceptance criteria
 
-- [ ] Both scopes export every field in a stable order
-- [ ] The export holds none of the things the spec rules out, tested on a repository that has them all
-- [ ] Unknown fields, repeated items, trailing data, other versions and files over a limit are refused with a clear error
-- [ ] A reader and a writer get `403`; somebody who can't see a private repository gets `404`
+- [x] Both scopes export every field in a stable order
+- [x] The export holds none of the things the spec rules out, tested on a repository that has them all
+- [x] Unknown fields, repeated items, trailing data, other versions and files over a limit are refused with a clear error
+- [x] A reader and a writer get `403`; somebody who can't see a private repository gets `404`

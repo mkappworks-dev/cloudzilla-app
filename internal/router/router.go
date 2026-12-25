@@ -286,6 +286,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Post("/{owner}/{repo}/settings/features", h.UpdateRepoFeatures)
 	r.With(authMW).Post("/{owner}/{repo}/settings/pulls", h.UpdateRepoPulls)
 	r.With(authMW).Post("/{owner}/{repo}/settings/visibility", h.UpdateRepoVisibility)
+	r.With(authMW).Get("/{owner}/{repo}/settings/export", h.ExportRepoSettings)
 	r.With(optAuthMW).Get("/{owner}/{repo}/releases", h.PageReleases)
 	r.With(authMW).Get("/{owner}/{repo}/releases/new", h.PageReleaseNew)
 	r.With(optAuthMW).Get("/{owner}/{repo}/releases/latest", h.PageReleaseLatest)

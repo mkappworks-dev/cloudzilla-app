@@ -56,6 +56,7 @@ type Services struct {
 	DeviceGrant        *DeviceGrantService
 	DeployKey          *DeployKeyService
 	BranchProtection   *BranchProtectionService
+	RepoSettingsFile   *RepoSettingsFileService
 	Reaction           *ReactionService
 	TOTP               *TOTPService
 	OAuthLink          *OAuthLinkService
@@ -302,6 +303,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		DeviceGrant:        NewDeviceGrantService(stores.DeviceGrant, stores.AccessToken, stores.User).WithEmail(emailSvc),
 		DeployKey:          NewDeployKeyService(stores.DeployKey, stores.SSHKey),
 		BranchProtection:   branchProtectionSvc,
+		RepoSettingsFile:   NewRepoSettingsFileService(stores.RepoSettings, repoSvc),
 		Reaction:           NewReactionService(stores.Reaction),
 		TOTP:               totpSvc,
 		OAuthLink:          NewOAuthLinkService(stores.User, stores.OAuthState, totpSvc, emailSvc),

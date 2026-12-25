@@ -412,8 +412,12 @@ func (s *RepoStore) UpdateFeatureToggles(ctx context.Context, repoID int64, issu
 }
 
 func (s *RepoStore) GetPullSettings(ctx context.Context, repoID int64) (model.PullSettings, error) {
+	return getPullSettings(ctx, s.db, repoID)
+}
+
+func getPullSettings(ctx context.Context, q querier, repoID int64) (model.PullSettings, error) {
 	var p model.PullSettings
-	err := s.db.QueryRowContext(ctx,
+	err := q.QueryRowContext(ctx,
 		`SELECT allow_fast_forward, allow_merge_commit, allow_squash_merge, allow_rebase_merge, delete_branch_on_merge
 		 FROM repositories WHERE id = $1`, repoID,
 	).Scan(&p.AllowFastForward, &p.AllowMergeCommit, &p.AllowSquashMerge, &p.AllowRebaseMerge, &p.DeleteBranchOnMerge)
