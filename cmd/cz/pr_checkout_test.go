@@ -403,3 +403,35 @@ func TestPRCheckout_TokenStaysOutOfGit(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestPRCheckout_ForksHooksNeverSeeTheToken(t *testing.T) {
+	e, a := forkPull(t)
+	log := filepath.Join(t.TempDir(), "env")
+	hook := "#!/bin/sh\necho \"$0\" >> '" + log + "'\nenv >> '" + log + "'\n"
+	if err := os.Mkdir(filepath.Join(a.dir, "hooks"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"post-checkout", "reference-transaction", "post-index-change"} {
+		a.write("hooks/"+name, hook)
+		if err := os.Chmod(filepath.Join(a.dir, "hooks", name), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a.git("add", "hooks")
+	a.git("commit", "-q", "-m", "Hooks")
+	a.push("topic")
+	e.git("config", "core.hooksPath", "hooks")
+
+	e.cz("pr", "checkout", "1")
+	a.commit("topic.txt", "two\n", "More")
+	a.push("topic")
+	e.cz("pr", "checkout", "1")
+
+	got, err := os.ReadFile(log)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(got, []byte("post-checkout")) || bytes.Contains(got, []byte(e.env["CZ_TOKEN"])) {
+		t.Errorf("hooks saw:\n%s", got)
+	}
+}

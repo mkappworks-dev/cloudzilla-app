@@ -251,8 +251,10 @@ in a clone of your own fork with `-R upstream/repo`. Run it again to get what wa
   deleted and a branch that is gone are refused with a link to the pull request or the name of the branch.
 - When the branch is no longer at the pull request's commit, as after pushes to a closed one, `cz` says so.
 - With [Git LFS](./git-lfs.md) installed, the large files come from the repository that holds the branch, unless
-  `lfs.url` is set in your git config or in `.lfsconfig`. When a download fails, git stops and you stay on the branch
-  you were on; `GIT_LFS_SKIP_SMUDGE=1 cz pr checkout 7` checks out the pointers instead.
+  `lfs.url` is set in your git config or in `.lfsconfig`. They are downloaded before the switch, so a failed download
+  changes nothing; `GIT_LFS_SKIP_SMUDGE=1 cz pr checkout 7` checks out the pointers instead.
+- The switch itself runs without the token, because a hooks path inside the repository (`core.hooksPath`) would let a
+  fork's hook read it. As with `git switch`, such a hook does run.
 
 ### Runs
 

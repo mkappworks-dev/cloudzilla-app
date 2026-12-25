@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"os"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/cli"
@@ -47,6 +49,8 @@ func prCheckoutCmd(a *app) *cobra.Command {
 				return err
 			}
 			g.authenticate(creds, co.head)
+			// A hooks path inside the work tree can hold a fork's hooks, which must not run with the token around.
+			g.auth = append(g.auth, "-c", "core.hooksPath="+os.DevNull)
 			res, err := co.run(cmd.Context())
 			if err != nil {
 				return err
@@ -165,6 +169,9 @@ func (co *pullCheckout) run(ctx context.Context) (checkoutResult, error) {
 		res.Action = "rewritten"
 	default:
 		return res, fmt.Errorf("%s has commits that aren't in #%d, and the pull request has others; rebase or merge them yourself, or check it out under another name with --branch", co.branch, co.pull.Number)
+	}
+	if err := co.fetchLargeFiles(ctx, to); err != nil {
+		return res, err
 	}
 	if left := co.leftBehind(ctx, to); left != "" {
 		res.notes = append(res.notes, left)
@@ -314,6 +321,28 @@ func (co *pullCheckout) leftBehind(ctx context.Context, to string) string {
 	return fmt.Sprintf("you leave %s commit(s) that are on no branch; keep them with `git branch <name> %s`", n, shortSHA(sha))
 }
 
+// fetchLargeFiles downloads what Git LFS would otherwise ask for during the switch, which runs without the token.
+func (co *pullCheckout) fetchLargeFiles(ctx context.Context, sha string) error {
+	if skip, _ := strconv.ParseBool(os.Getenv("GIT_LFS_SKIP_SMUDGE")); skip {
+		return nil
+	}
+	if _, err := co.git(ctx, "config", "--get-regexp", `^filter\.lfs\.(process|smudge)$`); err != nil {
+		return nil
+	}
+	if _, err := co.git(ctx, "grep", "--quiet", "--fixed-strings", "filter=lfs", sha, "--", ":(glob)**/.gitattributes"); err != nil {
+		return nil
+	}
+	args := slices.Clone(co.auth)
+	if !co.hasLFSServer(ctx, sha) {
+		// Git LFS asks the remote of the branch being left, which need not have the large files of this one.
+		args = append(args, "-c", "lfs.url="+co.host+"/"+co.head.String()+".git/info/lfs")
+	}
+	if _, err := co.exec(ctx, co.env, append(args, "lfs", "fetch", co.remote, sha)); err != nil {
+		return fmt.Errorf("downloading the large files of #%d: %w\nset GIT_LFS_SKIP_SMUDGE=1 to check it out without them", co.pull.Number, err)
+	}
+	return nil
+}
+
 // hasLFSServer reports whether the user or the repository chose where the large files are.
 func (co *pullCheckout) hasLFSServer(ctx context.Context, sha string) bool {
 	if _, err := co.git(ctx, "config", "--get", "lfs.url"); err == nil {
@@ -324,13 +353,7 @@ func (co *pullCheckout) hasLFSServer(ctx context.Context, sha string) bool {
 }
 
 func (co *pullCheckout) switchTo(ctx context.Context, sha string) error {
-	args := slices.Clone(co.auth)
-	if !co.hasLFSServer(ctx, sha) {
-		// Git LFS asks the remote of the branch being left, which need not have the large files of this one.
-		args = append(args, "-c", "lfs.url="+co.host+"/"+co.head.String()+".git/info/lfs")
-	}
 	// Ignored files are the user's too, and git overwrites them unless told not to.
-	args = append(args, "switch", "--quiet", "--no-track", "--no-overwrite-ignore", "-C", co.branch, sha)
-	_, err := co.exec(ctx, co.env, args)
+	_, err := co.git(ctx, "switch", "--quiet", "--no-track", "--no-overwrite-ignore", "-C", co.branch, sha)
 	return err
 }
