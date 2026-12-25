@@ -7,7 +7,13 @@ func RunStatusLabel(status string) string {
 	case "queued":
 		return "Queued"
 	case "waiting":
+		return "Waiting"
+	case "approval":
 		return "Approval required"
+	case "review":
+		return "Waiting for review"
+	case "timer":
+		return "Wait timer"
 	case "running":
 		return "Running"
 	case "success":
@@ -22,7 +28,7 @@ func RunStatusLabel(status string) string {
 
 func NormalizeRunStatus(status string) string {
 	switch status {
-	case "queued", "waiting", "running", "success", "failure", "cancelled", "skipped":
+	case "queued", "waiting", "approval", "review", "timer", "running", "success", "failure", "cancelled", "skipped":
 		return status
 	case "pending":
 		return "running"
@@ -34,7 +40,7 @@ func NormalizeRunStatus(status string) string {
 
 func runStatusClass(status string) string {
 	switch status {
-	case "waiting":
+	case "waiting", "approval", "review", "timer":
 		return "shrink-0 text-warning"
 	case "running":
 		return "shrink-0 text-foreground motion-safe:animate-pulse"
@@ -67,7 +73,7 @@ templ RunStatusIconSized(status string, size int) {
 		case "queued":
 			<circle cx="12" cy="12" r="10"></circle>
 			<path d="M12 7v5l3 2"></path>
-		case "waiting":
+		case "waiting", "approval", "review", "timer":
 			<circle cx="12" cy="12" r="10"></circle>
 			<path d="M10 9v6M14 9v6"></path>
 		case "running":

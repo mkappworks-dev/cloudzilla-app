@@ -105,6 +105,8 @@ type Job struct {
 	Permissions                                                     jobgrant.Permissions
 	ReadsToken, ReadsTokenSecret, ReadsServerURL, ReadsNeedsOutputs bool
 	Outputs                                                         map[string]string
+	// Both unresolved: the name is for the server, the URL for the runner once the Steps have run.
+	Environment, EnvironmentURL string
 }
 
 type Step struct {
@@ -122,8 +124,8 @@ type Artifact struct{ Name, Path string }
 
 var rejectedKeys = map[string]bool{
 	"uses": true, "volumes": true,
-	"pull_request_target": true, "environment": true,
-	"workflow_call": true,
+	"pull_request_target": true,
+	"workflow_call":       true,
 }
 
 var yamlLine = regexp.MustCompile(`line (\d+)`)
@@ -662,6 +664,7 @@ func (d *decoder) job(key, n *yaml.Node, wfDefaults runDefaults) *rawJob {
 	before := len(d.errs)
 	var stepsAt *yaml.Node
 	var def runDefaults
+	var environmentRefs []ref
 	seen := d.mapping(n, "job "+strconv.Quote(key.Value), map[string]func(k, v *yaml.Node){
 		"name":            func(_, v *yaml.Node) { d.asWritten("name", func() { j.Name = d.str(v, "name") }) },
 		"runs-on":         func(_, v *yaml.Node) { d.asWritten("runs-on", func() { j.RunsOn = d.strList(v, "runs-on") }) },
@@ -676,12 +679,13 @@ func (d *decoder) job(key, n *yaml.Node, wfDefaults runDefaults) *rawJob {
 		"defaults":        func(_, v *yaml.Node) { def = d.defaults(v) },
 		"permissions":     func(_, v *yaml.Node) { j.Permissions = d.permissions(v) },
 		"steps":           func(_, v *yaml.Node) { stepsAt = v; j.Steps = d.steps(v) },
+		"environment":     func(_, v *yaml.Node) { environmentRefs = d.environment(v, j) },
 		"outputs":         func(_, v *yaml.Node) { d.afterSteps(func() { j.Outputs = d.outputs(v) }) },
 		"artifacts":       func(_, v *yaml.Node) { d.afterSteps(func() { j.Artifacts = d.artifacts(v) }) },
 	})
-	r.refs = d.refs
-	d.stepRefs(r.refs, j.Steps)
-	j.ReadsNeedsOutputs = slices.ContainsFunc(r.refs, func(r ref) bool { return readsNeedsOutput(r.path) })
+	d.stepRefs(d.refs, j.Steps)
+	j.ReadsNeedsOutputs = slices.ContainsFunc(d.refs, func(r ref) bool { return readsNeedsOutput(r.path) })
+	r.refs = slices.Concat(d.refs, environmentRefs)
 	j.Needs = r.needs
 	def.over(wfDefaults).fill(j.Steps)
 	j.ReadsToken, j.ReadsTokenSecret = hasRef(d.refs, "github", "token"), hasRef(d.refs, "secrets", TokenSecret)

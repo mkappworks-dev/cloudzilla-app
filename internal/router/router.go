@@ -298,6 +298,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Head("/{owner}/{repo}/packages/generic/{name}/{version}/{filename}", h.DownloadGenericFile)
 	if cfg.CI.Enabled {
 		r.With(optAuthMW).Get("/{owner}/{repo}/actions", h.PageActions)
+		r.With(optAuthMW).Get("/{owner}/{repo}/actions/environments", h.PageActionsEnvironments)
+		r.With(optAuthMW).Get("/{owner}/{repo}/actions/environments/{name}", h.PageActionsEnvironment)
 		r.With(optAuthMW).Get("/{owner}/{repo}/actions/runs/{number}", h.PageActionsRun)
 		r.With(optAuthMW).Get("/{owner}/{repo}/actions/runs/{number}/jobs/{jobID}/tail", h.PageActionsJobTail)
 		r.With(optAuthMW).Get("/{owner}/{repo}/actions/runs/{number}/jobs/{jobID}/log-window", h.PageActionsJobLogWindow)
@@ -306,6 +308,13 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.With(authMW).Post("/{owner}/{repo}/actions/runs/{number}/cancel", h.CancelRun)
 		r.With(authMW).Post("/{owner}/{repo}/actions/runs/{number}/rerun", h.RerunRun)
 		r.With(authMW).Post("/{owner}/{repo}/actions/runs/{number}/approve", h.ApproveRun)
+		r.With(authMW).Post("/{owner}/{repo}/actions/runs/{number}/review", h.ReviewDeployment)
+		r.With(authMW).Post("/{owner}/{repo}/settings/environments", h.CreateCIEnvironment)
+		r.With(authMW).Get("/{owner}/{repo}/settings/environments/{env}", h.PageCIEnvironment)
+		r.With(authMW).Post("/{owner}/{repo}/settings/environments/{env}", h.UpdateCIEnvironment)
+		r.With(authMW).Post("/{owner}/{repo}/settings/environments/{env}/delete", h.DeleteCIEnvironment)
+		r.With(authMW).Post("/{owner}/{repo}/settings/environments/{env}/secrets", h.SaveCIEnvironmentSecret)
+		r.With(authMW).Post("/{owner}/{repo}/settings/environments/{env}/secrets/{name}/delete", h.DeleteCIEnvironmentSecret)
 	}
 	r.With(optAuthMW).Get("/{owner}/{repo}/actions/runs/{number}/artifacts/{id}", h.DownloadWorkflowArtifact)
 	r.With(optAuthMW).Head("/{owner}/{repo}/actions/runs/{number}/artifacts/{id}", h.DownloadWorkflowArtifact)

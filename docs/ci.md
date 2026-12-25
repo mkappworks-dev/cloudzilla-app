@@ -24,11 +24,11 @@ file even if the branch has moved on. A file that does not parse creates a Run t
 parse message on its page, and one failing commit status named `ci/<file name without extension>`, so a broken Workflow
 cannot be merged around.
 
-A Run is `waiting` (a fork pull request awaiting approval), `queued`, `running`, `success`, `failure` or `cancelled`; a
-Job also has `skipped`. Each Job posts a commit status `ci/<job id>` (`ci/<job id> (<matrix values>)` for a matrix)
-linked to its Run, so a required check in branch protection accepts built-in and external CI alike. A skipped Job
-reports `success`, a cancelled one `error`, so a required check never passes by being cancelled. Two Workflows that use
-the same Job id on one commit share a `ci/<job id>` status.
+A Run is `waiting` (a fork pull request awaiting approval, or a deployment held by its [environment](#environments)),
+`queued`, `running`, `success`, `failure` or `cancelled`; a Job also has `skipped`. Each Job posts a commit status
+`ci/<job id>` (`ci/<job id> (<matrix values>)` for a matrix) linked to its Run, so a required check in branch protection
+accepts built-in and external CI alike. A skipped Job reports `success`, a cancelled one `error`, so a required check
+never passes by being cancelled. Two Workflows that use the same Job id on one commit share a `ci/<job id>` status.
 
 **Where results show.** The Actions tab lists Runs, with filters for workflow, branch, status and trigger. Before the
 first Run there is nothing to filter, so the filters stay hidden: a repository with no workflow file on its default
@@ -56,13 +56,14 @@ it with the same 404 as a repository that does not exist.
 
 **Who may do what.**
 
-| Action                                                           | Needs       |
-| ---------------------------------------------------------------- | ----------- |
-| View Runs, logs and artifacts                                    | `CanRead`   |
-| Run workflow, cancel, re-run, approve a fork Run                 | `CanWrite`  |
-| Repository secrets, repository runners, the CI/CD toggle         | `CanManage` |
-| Organization secrets and organization runners                    | org owner   |
-| Instance runners and the read-only CI limits at `/admin/runners` | superadmin  |
+| Action                                                                 | Needs                                    |
+| ---------------------------------------------------------------------- | ---------------------------------------- |
+| View Runs, logs and artifacts                                          | `CanRead`                                |
+| Run workflow, cancel, re-run, approve a fork Run                       | `CanWrite`                               |
+| Repository secrets, repository runners, the CI/CD toggle, environments | `CanManage`                              |
+| Decide on a deployment                                                 | a reviewer of the environment, signed in |
+| Organization secrets and organization runners                          | org owner                                |
+| Instance runners and the read-only CI limits at `/admin/runners`       | superadmin                               |
 
 Scheduling limits (`ci.*`) are in [configuration](./configuration.md) (the `ci.*` rows). `/admin/runners` lists the five
 scheduling limits read-only, each under a plain label with its unit (**Longest job, minutes** for `ci.max_job_minutes`)
@@ -73,17 +74,17 @@ is cancelled as "no runner".
 
 ## Supported keys
 
-| Level                                | Keys                                                                                                                                                                                              |
-| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Workflow                             | `name`, `on`, `env`, `concurrency` (`group`, `cancel-in-progress`), `defaults` (`run`), `permissions`, `jobs`                                                                                     |
-| `on`                                 | `push` (`branches`, `tags`, `paths`, `paths-ignore`), `pull_request` (`types`: `opened`, `reopened`, `synchronize`; `paths`, `paths-ignore`), `schedule` (`cron`), `workflow_dispatch` (`inputs`) |
-| Job                                  | `name`, `runs-on`, `needs`, `if`, `env`, `container` (image string), `timeout-minutes`, `strategy`, `defaults` (`run`), `permissions`, `services`, `cache`, `steps`, `outputs`, `artifacts`       |
-| `defaults.run`                       | `shell`, `working-directory`                                                                                                                                                                      |
-| `services.<name>`                    | `image`, `env`, `credentials` (`username`, `password`), `options` (health flags)                                                                                                                  |
-| `strategy`                           | `matrix` (axes, `include`, `exclude`), `fail-fast`                                                                                                                                                |
-| Step                                 | `id`, `name`, `run`, `env`, `if`, `timeout-minutes`, `working-directory`, `shell` (`sh` or `bash`)                                                                                                |
-| `artifacts` (a Cloudzilla extension) | a list of `{name, path}` on the Job                                                                                                                                                               |
-| `cache` (a Cloudzilla extension)     | a list of `{key, path, restore-keys}` on the Job                                                                                                                                                  |
+| Level                                | Keys                                                                                                                                                                                                                       |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Workflow                             | `name`, `on`, `env`, `concurrency` (`group`, `cancel-in-progress`), `defaults` (`run`), `permissions`, `jobs`                                                                                                              |
+| `on`                                 | `push` (`branches`, `tags`, `paths`, `paths-ignore`), `pull_request` (`types`: `opened`, `reopened`, `synchronize`; `paths`, `paths-ignore`), `schedule` (`cron`), `workflow_dispatch` (`inputs`)                          |
+| Job                                  | `name`, `runs-on`, `needs`, `if`, `env`, `container` (image string), `timeout-minutes`, `strategy`, `defaults` (`run`), `permissions`, `services`, `cache`, `steps`, `outputs`, `artifacts`, `environment` (`name`, `url`) |
+| `defaults.run`                       | `shell`, `working-directory`                                                                                                                                                                                               |
+| `services.<name>`                    | `image`, `env`, `credentials` (`username`, `password`), `options` (health flags)                                                                                                                                           |
+| `strategy`                           | `matrix` (axes, `include`, `exclude`), `fail-fast`                                                                                                                                                                         |
+| Step                                 | `id`, `name`, `run`, `env`, `if`, `timeout-minutes`, `working-directory`, `shell` (`sh` or `bash`)                                                                                                                         |
+| `artifacts` (a Cloudzilla extension) | a list of `{name, path}` on the Job                                                                                                                                                                                        |
+| `cache` (a Cloudzilla extension)     | a list of `{key, path, restore-keys}` on the Job                                                                                                                                                                           |
 
 `on: push` alone, or a list of events, is accepted. `pull_request` defaults to all three types. `timeout-minutes`
 defaults to 60 and may not pass 360.
@@ -204,9 +205,12 @@ on:
         default: true
 ```
 
-`type` is `string` (the default), `boolean`, `choice` or `number`; `environment` fails the parse. A name is letters,
-digits, `-` and `_`, starting with a letter or `_`. A `choice` needs `options`, and a `default` must be a valid value of
-its type.
+`type` is `string` (the default), `boolean`, `choice`, `number` or `environment`. A name is letters, digits, `-` and
+`_`, starting with a letter or `_`. A `choice` needs `options`, and a `default` must be a valid value of its type.
+
+An `environment` input is a dropdown of the repository's [environments](#environments). It takes no `options`, and its
+`default` is checked when the Run starts, because the file can't know which environments exist. The input is only a
+value: the Job still has to say `environment: ${{ inputs.target }}`.
 
 The values are checked against the Workflow file at the chosen ref before a Run exists. An unknown name, a required
 input with no value, a choice outside its options or a number that does not parse is refused with a message per input.
@@ -458,6 +462,86 @@ jobs:
 An output can carry text that someone else wrote, such as a branch name or a pull request's title. Inlined into `run:`
 it becomes part of the script, so pass it through `env:`, as with [inputs](#inputs).
 
+## Environments
+
+An **environment** is a place a Job deploys to, such as `production`, with its own secrets and rules. An administrator
+creates one under Settings, CI/CD (at most 50 per repository), and a Job names it:
+
+```yaml
+jobs:
+  deploy:
+    runs-on: linux
+    needs: build
+    environment:
+      name: production
+      url: https://app.example.com/${{ steps.release.outputs.version }}
+    steps:
+      - id: release
+        run: ./deploy.sh
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+```
+
+`environment: production` is the short form. The name takes expressions over `github`, `inputs`, `matrix` and `needs`,
+which the server knows. `env`, `secrets` and `steps` fail the parse. Names ignore case. A name that is empty or that no
+environment has **fails the Job**: Cloudzilla never creates an environment from a Workflow file, so a typo can't deploy
+without the rules.
+
+`url` is where the deployment answers. The runner resolves it after the Steps, so it can use their outputs. It must
+start with `http://` or `https://` and be at most 2 KiB; one that doesn't, or that holds a secret, is left out with a
+line in the log and the Job still succeeds. A Job with a `url` needs a `cz-runner` that speaks protocol 2. An older one
+runs every other Job with an environment.
+
+### Rules
+
+A Job reaches its environment once its `needs` are finished and its `if` is true. Then, in this order:
+
+1. **A fork's Run is refused.** The Job fails with "a pull request from a fork can't deploy", even after the Run was
+   approved.
+2. **Branches and tags.** Two lists of patterns, as in `on.push`. The Run's ref must match the list of its own kind. A
+   pull request's Run is neither, so it can only use an environment without this rule. A ref that isn't allowed fails
+   the Job. A new environment allows the default branch only.
+3. **Required reviewers.** Up to 6 users and teams. One approval is enough, and one rejection fails the Job. A reviewer
+   needs read access, checked when they decide, and a team counts only in the organization that owns the repository. If
+   deleting accounts empties the list, the environment stays closed until an administrator adds a reviewer.
+4. **Wait timer.** Up to 43,200 minutes (30 days) from the moment the Job got here. An approval doesn't shorten it.
+
+Two switches, both off in a new environment: **the person who started a Run can't approve it** (everyone who started or
+re-ran it counts, also when a Workflow token dispatched it), and **administrators can deploy without review**, which
+also skips the timer but never the branch rule. Such a deployment is marked in the history and recorded in the audit log
+as `ci_environment.bypass`.
+
+The rules are read when they are applied, so tightening an environment covers Jobs that already wait. A Job that has
+passed and is `queued` keeps its pass: cancel its Run to stop it.
+
+### Waiting and deciding
+
+A held Job is `waiting`, and so is its Run once nothing else in it is queued or running. It holds no runner and doesn't
+count towards the concurrent or queued Runs. A Run that resumes may take the repository one over
+`ci.max_concurrent_runs_per_repo` for a moment. The commit status stays `pending` with "Waiting for review: production"
+or "Waiting until 14:30 UTC", so a required check waits too.
+
+Reviewers get a `deployment_review` [notification](./notifications.md) and decide on the Run page, with an optional
+comment. **One decision covers every Job of the Run that uses the environment**, and a re-run asks again. Only a
+signed-in session can decide. There is no API route, and access tokens and the Workflow token are refused: a token
+stored as a secret would let a Workflow approve itself
+([ADR 0014](./adr/0014-a-deployment-waits-like-a-fork-run-and-only-a-session-approves-it.md)).
+
+- When a newer Run of the same Workflow and ref reaches the environment, older ones that still wait there are cancelled
+  as "Superseded by run #N". Runs started by hand (`workflow_dispatch`) are left alone, and so is a re-run of an older
+  Run, which is how you roll back.
+- A Job nobody decided on for 30 days is cancelled as "nobody reviewed it".
+- Deleting an environment cancels the Jobs that wait for it or are queued for it.
+- Timers are checked every 15 seconds.
+
+### Deploy history
+
+**Environments** on the Actions tab lists what is live in each environment and what is on its way.
+`/{owner}/{repo}/actions/environments/{name}` lists every deployment, 20 a page, with its Run, commit, who approved it
+and their comment. A deployment is a Job that reached its environment, and the live one is the last that succeeded.
+Everyone who can read the repository sees both pages; rules and secret names are only in the settings, and a waiting Run
+names the reviewers to writers only. The history of a deleted environment can still be opened from its Runs.
+
 ## Limits
 
 50 Jobs per Run after matrix expansion and 200 Steps per Run; a matrix over the Job limit fails with the count. A matrix
@@ -471,7 +555,7 @@ listed under [Logs and artifacts](#logs-and-artifacts).
 
 Each of these fails the parse with the file, line and key, as does any key not listed above:
 
-`uses` (actions and reusable workflows), `pull_request_target`, `environment`, `workflow_call`.
+`uses` (actions and reusable workflows), `pull_request_target`, `workflow_call`.
 
 `GITHUB_ENV`, `GITHUB_PATH` and `GITHUB_STEP_SUMMARY` are not set, so a Step cannot change the environment of the next
 one: pass an [output](#outputs). `steps.<id>.outcome` and `fromJSON` fail the parse.
@@ -583,17 +667,17 @@ pulled with `credentials` go when the Job ends, however it ends. The sweep descr
 
 All calls are `POST`, JSON, with `Authorization: Bearer <token>`. Types are in `internal/ci/runnerapi`.
 
-| Endpoint                                 | Token        | Effect                                                                             |
-| ---------------------------------------- | ------------ | ---------------------------------------------------------------------------------- |
-| `/api/runner/register`                   | registration | One-time: returns the runner token                                                 |
-| `/api/runner/claim?wait=<s>`             | runner       | Long poll (at most 30 s). `200` with a `JobSpec` and a per-job token, or `204`     |
-| `/api/runner/jobs/{id}/heartbeat`        | runner       | Renews the 60 s lease; `continue: false` means stop (cancelled)                    |
-| `/api/runner/jobs/{id}/steps/{position}` | runner       | `running`, `success`, `failure` or `skipped`                                       |
-| `/api/runner/jobs/{id}/finish`           | runner       | `success`, `failure` or `cancelled`, and the outputs; `409` once the Job has ended |
-| `/api/runner/jobs/{id}/log`              | per-job      | Text body of whole lines; `?seq=<n>&step=<position>`. See below                    |
-| `/api/runner/jobs/{id}/artifacts`        | per-job      | Zip body; `?name=<name>`. See below                                                |
-| `/api/runner/jobs/{id}/cache/restore`    | per-job      | `200` with the archive and its key in `X-Cache-Key`, or `204` on a miss            |
-| `/api/runner/jobs/{id}/cache`            | per-job      | Archive body; `?key=<key>&version=<hash>`. `saved: false` if the key exists        |
+| Endpoint                                 | Token        | Effect                                                                                                     |
+| ---------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------- |
+| `/api/runner/register`                   | registration | One-time: returns the runner token                                                                         |
+| `/api/runner/claim?wait=<s>`             | runner       | Long poll (at most 30 s). `200` with a `JobSpec` and a per-job token, or `204`                             |
+| `/api/runner/jobs/{id}/heartbeat`        | runner       | Renews the 60 s lease; `continue: false` means stop (cancelled)                                            |
+| `/api/runner/jobs/{id}/steps/{position}` | runner       | `running`, `success`, `failure` or `skipped`                                                               |
+| `/api/runner/jobs/{id}/finish`           | runner       | `success`, `failure` or `cancelled`, the outputs and the environment's `url`; `409` once the Job has ended |
+| `/api/runner/jobs/{id}/log`              | per-job      | Text body of whole lines; `?seq=<n>&step=<position>`. See below                                            |
+| `/api/runner/jobs/{id}/artifacts`        | per-job      | Zip body; `?name=<name>`. See below                                                                        |
+| `/api/runner/jobs/{id}/cache/restore`    | per-job      | `200` with the archive and its key in `X-Cache-Key`, or `204` on a miss                                    |
+| `/api/runner/jobs/{id}/cache`            | per-job      | Archive body; `?key=<key>&version=<hash>`. `saved: false` if the key exists                                |
 
 A runner may touch only a Job it holds (`403` otherwise). A Job with no heartbeat for 60 s fails as "runner lost" and
 its Run fails; the sweep runs every 15 s. The runner sends a heartbeat every 10 s.
@@ -627,17 +711,22 @@ of the same name, so a repository can override a shared value; the repository's 
 read-only ("from organization"). The organization is read at claim time, so a repository moved to another organization
 takes that one's secrets from its next Job, and a user's repository gets none.
 
+An [environment](#environments) has secrets of its own (100, with the same rules). Only a Job that names the environment
+gets them, only after its rules have passed, and they beat a repository or organization secret of the same name.
+
 A Job reads a secret as `${{ secrets.NAME }}`, resolved on the runner: the server sends the values with the claim, only
-for the Job's repository (its own and its organization's) and never for a fork Run: an approved fork Run gets neither.
-The runner and then the server mask a value in the log (the exact text, its base64 form and its URL-encoded form). A
-secret that contains a newline is also masked line by line (each line, with its base64 and URL-encoded forms), so a log
-chunk that ends mid-secret cannot reveal a line; lines shorter than 4 characters are not masked on their own, as they
-would redact ordinary output.
+for the Job's repository (its own, its organization's and its environment's) and never for a fork Run: an approved fork
+Run gets neither. The runner and then the server mask a value in the log (the exact text, its base64 form and its
+URL-encoded form). A secret that contains a newline is also masked line by line (each line, with its base64 and
+URL-encoded forms), so a log chunk that ends mid-secret cannot reveal a line; lines shorter than 4 characters are not
+masked on their own, as they would redact ordinary output.
 
 **A writer can read a secret.** Anyone who can push a branch or open a pull request from a branch of the same repository
 runs a workflow of their own with the repository's secrets, so they can print one in a form the masker does not know
 (reversed, split, hex-encoded, sent over the network). Treat a secret as readable by every writer, give each secret the
-least privilege it needs, and keep production credentials out of repositories whose writers you do not trust.
+least privilege it needs, and keep production credentials in an environment with required reviewers or allowed branches.
+An environment without rules protects nothing: every writer can name it. One that allows only `main` is as strong as the
+protection of `main`.
 
 Do not echo a secret or paste it into a command line, where it is also visible to every process in the container. Pass
 it to the one Step that needs it through `env`:
@@ -828,6 +917,10 @@ the repo's watchers who turned on "Failed runs in watched repositories". A cance
 | A Step cannot reach the network or a host          | Egress is the operator's firewall, not Cloudzilla's. Check the runner host's rules                                                                                                              |
 | `secrets.NAME` is empty                            | The secret is not saved for this repository or its organization, or the Run is a fork Run, which never gets secrets                                                                             |
 | Saving a secret is refused                         | `security.secret_key` is not set on the Instance                                                                                                                                                |
+| "Waiting for review"                               | The Job's [environment](#environments) needs a reviewer. The Run page names them to writers                                                                                                     |
+| "no environment named …"                           | The Job names an environment that doesn't exist. Create it under Settings, CI/CD, then re-run the Job                                                                                           |
+| "… may not deploy to …"                            | The environment's branch and tag rules don't allow the Run's ref. A pull request's Run never matches them                                                                                       |
+| A deployment has no link                           | The log says why its `url` was left out: another scheme than http or https, too long, or it held a secret                                                                                       |
 | A pull request Run says "Approval required"        | It is a fork Run; a writer approves it from the Run page or the Checks tab                                                                                                                      |
 | A log ends with `[log truncated: …]`               | The Job hit `ci.max_log_bytes`; raise it or print less                                                                                                                                          |
 | An artifact will not download                      | It passed `ci.artifact_retention`, or the Job's path did not exist and the Job failed                                                                                                           |

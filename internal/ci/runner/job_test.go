@@ -108,17 +108,18 @@ type postedLog struct {
 }
 
 type fakeAPI struct {
-	mu        sync.Mutex
-	logs      []postedLog
-	artifacts map[string][]byte
-	artErr    error
-	truncate  bool
-	steps     []string
-	result    string
-	message   string
-	finished  bool
-	outputs   map[string]string
-	heartbeat func() (bool, error)
+	mu             sync.Mutex
+	logs           []postedLog
+	artifacts      map[string][]byte
+	artErr         error
+	truncate       bool
+	steps          []string
+	result         string
+	message        string
+	finished       bool
+	outputs        map[string]string
+	environmentURL string
+	heartbeat      func() (bool, error)
 
 	cacheKey     string
 	cacheArchive []byte
@@ -173,7 +174,7 @@ func (f *fakeAPI) SetStep(_ context.Context, _ int64, pos int, status string) er
 func (f *fakeAPI) Finish(_ context.Context, _ int64, req runnerapi.FinishRequest) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.finished, f.result, f.message, f.outputs = true, req.Result, req.Message, req.Outputs
+	f.finished, f.result, f.message, f.outputs, f.environmentURL = true, req.Result, req.Message, req.Outputs, req.EnvironmentURL
 	return nil
 }
 

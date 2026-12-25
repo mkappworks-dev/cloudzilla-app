@@ -114,7 +114,11 @@ func TestRerun_AWorkflowTokenCannotStartAForkRun(t *testing.T) {
 	e := newForkCIEnv(t)
 	run := e.waitForRuns(1)[0]
 	bot := e.actionsBot()
-	ctx := jobgrant.With(testCtx, jobgrant.Grant{RepoID: e.repo.ID, BotID: bot, RepoReadable: true, Permissions: jobgrant.All(jobgrant.Write)}, jobgrant.AccessWrite)
+	jobs, err := e.svcs.WorkflowRun.ListJobs(testCtx, run.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := jobgrant.With(testCtx, jobgrant.Grant{RepoID: e.repo.ID, JobID: jobs[0].ID, BotID: bot, RepoReadable: true, Permissions: jobgrant.All(jobgrant.Write)}, jobgrant.AccessWrite)
 	if err := e.svcs.WorkflowRun.Cancel(ctx, e.repo, run.Number, bot); err != nil {
 		t.Fatal(err)
 	}
@@ -136,6 +140,7 @@ func TestRunnerProtocol_AnOldRunnerLeavesNewJobsAlone(t *testing.T) {
 		stored   bool
 		old      bool
 	}{
+		"an environment":               {plain + "    environment: production\n", false, true},
 		"nothing new":                  {plain, false, true},
 		"permissions":                  {"permissions: {}\n" + plain, false, false},
 		"services":                     {plain + "    services: {db: {image: x}}\n", false, false},
@@ -155,6 +160,9 @@ func TestRunnerProtocol_AnOldRunnerLeavesNewJobsAlone(t *testing.T) {
 			if tt.stored {
 				testutil.Exec(t, e.db, `INSERT INTO ci_secrets (repo_id, name, value_enc) VALUES ($1, 'GITHUB_TOKEN', '')`, e.repo.ID)
 			}
+			if _, err := e.svcs.CIEnvironment.Create(testCtx, e.repo, e.owner.id, "production"); err != nil {
+				t.Fatal(err)
+			}
 			sha := e.commit(e.repo, "main", map[string]string{ciPath: tt.workflow})
 			e.pushBranch("main", sha, e.owner.id)
 			r := e.runner()
@@ -173,6 +181,21 @@ func TestRunnerProtocol_AnOldRunnerLeavesNewJobsAlone(t *testing.T) {
 				t.Errorf("recorded protocol = %+v, %v", got, err)
 			}
 		})
+	}
+}
+
+func TestRunnerProtocol_AURLNeedsVersionTwo(t *testing.T) {
+	e := newCIEnv(t, nil)
+	if _, err := e.svcs.CIEnvironment.Create(testCtx, e.repo, e.owner.id, "production"); err != nil {
+		t.Fatal(err)
+	}
+	e.pushWorkflow("on: push\njobs:\n  a:\n    runs-on: linux\n    environment: {name: production, url: 'https://x.test'}\n    steps:\n      - run: x\n")
+	r := e.runner()
+	if spec := e.claim(r, 1); spec != nil {
+		t.Errorf("a protocol 1 runner got %+v", spec)
+	}
+	if spec := e.claim(r, 2); spec == nil || spec.EnvironmentURL != "https://x.test" {
+		t.Errorf("a protocol 2 runner got %+v", spec)
 	}
 }
 

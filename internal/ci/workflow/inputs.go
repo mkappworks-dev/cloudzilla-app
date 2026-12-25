@@ -14,10 +14,11 @@ import (
 const maxDispatchInputs = 25
 
 const (
-	InputString  = "string"
-	InputBoolean = "boolean"
-	InputChoice  = "choice"
-	InputNumber  = "number"
+	InputString      = "string"
+	InputBoolean     = "boolean"
+	InputChoice      = "choice"
+	InputNumber      = "number"
+	InputEnvironment = "environment"
 )
 
 type Input struct {
@@ -25,6 +26,7 @@ type Input struct {
 	Required                bool
 	// Nil when none is declared.
 	Default *string
+	// For an environment they come from WithEnvironments: the file does not know which exist.
 	Options []string
 }
 
@@ -75,9 +77,9 @@ func (d *decoder) dispatchInput(key, n *yaml.Node) Input {
 		"type": func(_, v *yaml.Node) {
 			in.Type = d.str(v, "type")
 			switch in.Type {
-			case InputString, InputBoolean, InputChoice, InputNumber:
+			case InputString, InputBoolean, InputChoice, InputNumber, InputEnvironment:
 			default:
-				d.errAt(v, "input type %q is not supported (use string, boolean, choice or number)", in.Type)
+				d.errAt(v, "input type %q is not supported (use string, boolean, choice, number or environment)", in.Type)
 			}
 		},
 	})
@@ -86,6 +88,10 @@ func (d *decoder) dispatchInput(key, n *yaml.Node) Input {
 		d.errAt(key, "input %q: a choice needs options", in.Name)
 	case in.Type != InputChoice && seen["options"] != nil:
 		d.errAt(seen["options"], "input %q: only a choice takes options", in.Name)
+	case in.Type == InputEnvironment:
+		if in.Default != nil && *in.Default != "" && !ValidEnvironmentName(*in.Default) {
+			d.errAt(defaultAt, "input %q: default is not a valid environment name", in.Name)
+		}
 	case defaultAt != nil && (in.Type != InputNumber || *in.Default != ""):
 		if _, err := in.parse(*in.Default); err != nil {
 			d.errAt(defaultAt, "input %q: default %v", in.Name, err)
@@ -115,6 +121,15 @@ func (in Input) parse(s string) (any, error) {
 		if !slices.Contains(in.Options, s) {
 			return nil, fmt.Errorf("must be one of: %s", strings.Join(in.Options, ", "))
 		}
+	case InputEnvironment:
+		if len(in.Options) == 0 {
+			return nil, fmt.Errorf("needs an environment, and the repository has none")
+		}
+		i := slices.IndexFunc(in.Options, func(o string) bool { return strings.EqualFold(o, s) })
+		if i < 0 {
+			return nil, fmt.Errorf("must be one of the environments: %s", strings.Join(in.Options, ", "))
+		}
+		return in.Options[i], nil
 	}
 	if strings.ContainsRune(s, 0) {
 		return nil, fmt.Errorf("must not contain a NUL character")
@@ -131,6 +146,16 @@ func (in Input) DefaultText() string {
 		return toStr(v)
 	}
 	return *in.Default
+}
+
+func WithEnvironments(declared []Input, names []string) []Input {
+	out := slices.Clone(declared)
+	for i := range out {
+		if out[i].Type == InputEnvironment {
+			out[i].Options = names
+		}
+	}
+	return out
 }
 
 type InputError struct{ Name, Message string }

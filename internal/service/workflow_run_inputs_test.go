@@ -116,3 +116,27 @@ func TestDispatchInputs_RerunKeepsThemAndTheRunnerGetsThemTyped(t *testing.T) {
 		t.Errorf("job spec inputs = %#v", spec.Inputs)
 	}
 }
+
+func TestDispatchInputs_AnEnvironmentIsKeptInItsOwnSpelling(t *testing.T) {
+	e := newCIEnv(t, nil)
+	if _, err := e.svcs.CIEnvironment.Create(testCtx, e.repo, e.owner.id, "Production"); err != nil {
+		t.Fatal(err)
+	}
+	e.commit(e.repo, "main", map[string]string{ciPath: "on:\n  workflow_dispatch:\n    inputs:\n      to: {type: environment}\n" +
+		"jobs:\n  ship:\n    runs-on: linux\n    environment: ${{ inputs.to }}\n    steps:\n      - run: x\n"})
+	run, err := e.svcs.WorkflowRun.Dispatch(testCtx, e.repo, e.owner.id, ciPath, "main", map[string]string{"to": "production"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := e.run(run.Number).Inputs["to"]; got != "Production" {
+		t.Errorf("stored %v", got)
+	}
+	if got := e.job(*run, "ship"); got.Environment != "Production" || got.Status != model.CIStatusQueued {
+		t.Errorf("job = %+v", got)
+	}
+	_, err = e.svcs.WorkflowRun.Dispatch(testCtx, e.repo, e.owner.id, ciPath, "main", map[string]string{"to": "moon"})
+	var invalid *service.DispatchInputsError
+	if !errors.As(err, &invalid) || invalid.Inputs[0].Message != "to must be one of the environments: Production" {
+		t.Errorf("err = %v", err)
+	}
+}

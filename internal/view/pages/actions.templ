@@ -33,9 +33,14 @@ templ Actions(data view.ActionsData) {
 					<h1 id="actions-title" class="text-2xl font-semibold tracking-tight">Actions</h1>
 					<p class="mt-1 text-[13px] text-muted-foreground">Runs of the workflow files in <span class="font-mono">.cloudzilla/workflows/</span>, and statuses that external CI reports through the status API.</p>
 				</div>
-				if data.Dispatch != nil && !data.Legacy && !data.NoWorkflows() {
-					@dispatchPopover(*data.Dispatch)
-				}
+				<div class="flex flex-wrap items-center gap-2">
+					if data.Dispatch != nil && !data.Legacy && !data.NoWorkflows() {
+						@dispatchPopover(*data.Dispatch)
+					}
+					if data.EnvironmentsURL != "" {
+						<a href={ templ.SafeURL(data.EnvironmentsURL) } class="inline-flex items-center justify-center rounded-md border border-input bg-card px-4 h-9 text-sm font-medium transition-colors hover:bg-accent">Environments</a>
+					}
+				</div>
 			</section>
 			if data.Flash != "" {
 				<div role="alert" class="relative w-full rounded-md border p-4 border-destructive/40 bg-destructive/10 text-destructive text-sm">{ data.Flash }</div>
@@ -121,7 +126,7 @@ templ actionsFilters(data view.ActionsData) {
 }
 
 var statusOptions = [][2]string{
-	{"waiting", "Approval required"}, {"queued", "Queued"}, {"running", "Running"},
+	{"waiting", "Waiting"}, {"queued", "Queued"}, {"running", "Running"},
 	{"success", "Succeeded"}, {"failure", "Failed"}, {"cancelled", "Cancelled"},
 }
 

@@ -97,6 +97,8 @@ type ActionsData struct {
 	NextURL         string
 	StatusesURL     string
 	StatusAPIURL    string
+	// Empty while the repository has no environments.
+	EnvironmentsURL string
 	// HasRuns is true once the repo has any Run, so an empty page with filters means "no match".
 	HasRuns bool
 	// Legacy is the /checks page of an Instance with CI off: statuses only, no filters or controls.
@@ -119,13 +121,15 @@ func (d ActionsData) NothingToFilter() bool {
 func (d ActionsData) NoWorkflows() bool { return d.NothingToFilter() && !d.HasWorkflowFiles }
 
 type JobView struct {
-	ID       int64
-	Name     string
-	Status   string
-	Duration string
-	URL      string
-	Selected bool
-	Stage    int
+	ID     int64
+	Name   string
+	Status string
+	// The environment the Job deploys to; empty until it reaches the gate.
+	Environment string
+	Duration    string
+	URL         string
+	Selected    bool
+	Stage       int
 }
 
 const (
@@ -198,6 +202,10 @@ type ActionsRunData struct {
 	CanCancel        bool
 	CanRerun         bool
 	CanApprove       bool
+	AwaitsApproval   bool
+	ReviewURL        string
+	Gates            []DeploymentGateView
+	Deployments      []DeploymentView
 
 	CancelledNote string
 	ParseError    bool
@@ -209,6 +217,34 @@ type ActionsRunData struct {
 	Selected  *JobDetail
 	Runner    string
 	Artifacts []ArtifactRow
+}
+
+// DeploymentGateView is one environment that Jobs of the Run wait for.
+type DeploymentGateView struct {
+	Environment string
+	Attempt     int
+	Jobs        string
+	NeedsReview bool
+	// When the timer ends, "" when none runs.
+	Until                          string
+	ApprovedBy                     string
+	Reviewers                      []string
+	HasReviewers                   bool
+	MayApprove, MayReject, MayPass bool
+	OwnRun                         bool
+}
+
+type DeploymentView struct {
+	Environment string
+	HistoryURL  string
+	URL         string
+	Decisions   []DeploymentDecisionView
+}
+
+type DeploymentDecisionView struct {
+	Text    string
+	Comment string
+	At      time.Time
 }
 
 type JobDetail struct {

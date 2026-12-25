@@ -61,7 +61,7 @@ func (d *decoder) stepRefs(refs []ref, steps []Step) {
 		at := slices.IndexFunc(steps, func(s Step) bool { return s.ID == id })
 		switch {
 		case r.stepsRun == noSteps:
-			d.errAt(r.at, "%s can only be used in a step, and in a job's outputs and artifacts", expr)
+			d.errAt(r.at, "%s can only be used in a step, and in a job's outputs, artifacts and environment url", expr)
 		case at < 0:
 			d.errAt(r.at, "%s: the job has no step with the id %q", expr, id)
 		case at >= r.stepsRun:

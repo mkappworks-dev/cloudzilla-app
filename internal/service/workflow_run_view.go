@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 	"path"
+	"slices"
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
@@ -63,9 +64,29 @@ func (s *WorkflowRunService) DispatchableWorkflows(ctx context.Context, repo *mo
 		if name == "" {
 			name = strings.TrimSuffix(path.Base(f.Path), path.Ext(f.Path))
 		}
-		out = append(out, DispatchWorkflow{Path: f.Path, Name: name, Inputs: wf.On.DispatchInputs})
+		inputs, err := s.withEnvironmentOptions(ctx, repo.ID, wf.On.DispatchInputs)
+		if err != nil {
+			slog.Warn("dispatch: listing environments failed", "repo_id", repo.ID, "error", err)
+			return nil
+		}
+		out = append(out, DispatchWorkflow{Path: f.Path, Name: name, Inputs: inputs})
 	}
 	return out
+}
+
+func (s *WorkflowRunService) withEnvironmentOptions(ctx context.Context, repoID int64, declared []workflow.Input) ([]workflow.Input, error) {
+	if s.envs == nil || !slices.ContainsFunc(declared, func(in workflow.Input) bool { return in.Type == workflow.InputEnvironment }) {
+		return declared, nil
+	}
+	envs, err := s.envs.List(ctx, repoID)
+	if err != nil {
+		return nil, err
+	}
+	names := make([]string, len(envs))
+	for i, e := range envs {
+		names[i] = e.Name
+	}
+	return workflow.WithEnvironments(declared, names), nil
 }
 
 // A file that does not parse has no inputs and no error: dispatching it creates the Run that shows what is wrong.
@@ -89,7 +110,7 @@ func (s *WorkflowRunService) DispatchInputs(ctx context.Context, repo *model.Rep
 		case !wf.On.Dispatch:
 			return nil, ErrWorkflowNoDispatch
 		}
-		return wf.On.DispatchInputs, nil
+		return s.withEnvironmentOptions(ctx, repo.ID, wf.On.DispatchInputs)
 	}
 	return nil, ErrWorkflowNotFound
 }

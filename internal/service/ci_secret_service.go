@@ -24,7 +24,7 @@ var (
 	ErrCISecretNoKey     = errors.New("secrets need security.secret_key, which is not set on this Instance")
 	ErrCISecretName      = errors.New("a secret name is letters, digits and underscores, not starting with a digit, up to 100 characters")
 	ErrCISecretValue     = errors.New("a secret value is 1 byte to 16 KiB")
-	ErrCISecretLimit     = errors.New("a repository or organization can hold 100 secrets")
+	ErrCISecretLimit     = errors.New("a repository, an organization or an environment can hold 100 secrets")
 	ErrCISecretForbidden = errors.New("forbidden: managing this repository is required")
 	ErrCISecretNotFound  = errors.New("secret not found")
 )
@@ -46,28 +46,32 @@ func NewCISecretService(secrets *store.CISecretStore, box *secretbox.Box, repoSv
 func (s *CISecretService) HasKey() bool { return s.box != nil }
 
 func (s *CISecretService) List(ctx context.Context, repoID int64) ([]model.CISecret, error) {
-	rows, err := s.secrets.List(ctx, repoID, false)
-	if err != nil {
-		return nil, err
-	}
-	return secretModels(rows, repoID, 0), nil
-}
-
-func secretModels(rows []store.SecretRow, repoID, orgID int64) []model.CISecret {
-	out := make([]model.CISecret, len(rows))
-	for i, r := range rows {
-		out[i] = model.CISecret{ID: r.ID, RepoID: repoID, OrgID: orgID, Name: r.Name, CreatedBy: r.CreatedBy, CreatedByName: r.CreatedByName,
-			CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
-	}
-	return out
+	return s.names(ctx, store.RepoSecrets(repoID))
 }
 
 func (s *CISecretService) ListOrg(ctx context.Context, orgID int64) ([]model.CISecret, error) {
-	rows, err := s.secrets.ListOrg(ctx, orgID, false)
+	return s.names(ctx, store.OrgSecrets(orgID))
+}
+
+func (s *CISecretService) ListEnvironment(ctx context.Context, envID int64) ([]model.CISecret, error) {
+	return s.names(ctx, store.EnvironmentSecrets(envID))
+}
+
+func (s *CISecretService) names(ctx context.Context, o store.SecretOwner) ([]model.CISecret, error) {
+	rows, err := s.secrets.List(ctx, o, false)
 	if err != nil {
 		return nil, err
 	}
-	return secretModels(rows, 0, orgID), nil
+	return secretModels(rows), nil
+}
+
+func secretModels(rows []store.SecretRow) []model.CISecret {
+	out := make([]model.CISecret, len(rows))
+	for i, r := range rows {
+		out[i] = model.CISecret{ID: r.ID, Name: r.Name, CreatedBy: r.CreatedBy, CreatedByName: r.CreatedByName,
+			CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
+	}
+	return out
 }
 
 func (s *CISecretService) ListInherited(ctx context.Context, repoID int64) ([]model.CISecret, error) {
@@ -75,7 +79,7 @@ func (s *CISecretService) ListInherited(ctx context.Context, repoID int64) ([]mo
 	if err != nil {
 		return nil, err
 	}
-	return secretModels(rows, 0, 0), nil
+	return secretModels(rows), nil
 }
 
 func (s *CISecretService) seal(name, value string) ([]byte, error) {
@@ -95,29 +99,29 @@ func (s *CISecretService) seal(name, value string) ([]byte, error) {
 	return sealed, nil
 }
 
-// The caller has checked that userID owns the organization.
-func (s *CISecretService) SaveOrg(ctx context.Context, orgID, userID int64, name, value string) error {
+// The caller has checked that userID may manage o.
+func (s *CISecretService) save(ctx context.Context, o store.SecretOwner, userID int64, name, value string) error {
 	sealed, err := s.seal(name, value)
 	if err != nil {
 		return err
 	}
-	exists, err := s.secrets.ExistsOrg(ctx, orgID, name)
+	exists, err := s.secrets.Exists(ctx, o, name)
 	if err != nil {
 		return err
 	}
 	if !exists {
-		if n, err := s.secrets.CountOrg(ctx, orgID); err != nil {
+		if n, err := s.secrets.Count(ctx, o); err != nil {
 			return err
 		} else if n >= MaxCISecrets {
 			return ErrCISecretLimit
 		}
 	}
-	return s.secrets.UpsertOrg(ctx, orgID, name, sealed, userID)
+	return s.secrets.Upsert(ctx, o, name, sealed, userID)
 }
 
-// The caller has checked ownership.
-func (s *CISecretService) DeleteOrg(ctx context.Context, orgID int64, name string) error {
-	ok, err := s.secrets.DeleteOrg(ctx, orgID, name)
+// The caller has checked that the user may manage o.
+func (s *CISecretService) remove(ctx context.Context, o store.SecretOwner, name string) error {
+	ok, err := s.secrets.Delete(ctx, o, name)
 	if err != nil {
 		return err
 	}
@@ -125,46 +129,34 @@ func (s *CISecretService) DeleteOrg(ctx context.Context, orgID int64, name strin
 		return ErrCISecretNotFound
 	}
 	return nil
+}
+
+// The caller has checked that userID owns the organization.
+func (s *CISecretService) SaveOrg(ctx context.Context, orgID, userID int64, name, value string) error {
+	return s.save(ctx, store.OrgSecrets(orgID), userID, name, value)
+}
+
+// The caller has checked ownership.
+func (s *CISecretService) DeleteOrg(ctx context.Context, orgID int64, name string) error {
+	return s.remove(ctx, store.OrgSecrets(orgID), name)
 }
 
 func (s *CISecretService) Save(ctx context.Context, repo *model.Repository, userID int64, name, value string) error {
 	if !s.repoSvc.CanManage(ctx, repo, userID) {
 		return ErrCISecretForbidden
 	}
-	sealed, err := s.seal(name, value)
-	if err != nil {
-		return err
-	}
-	exists, err := s.secrets.Exists(ctx, repo.ID, name)
-	if err != nil {
-		return err
-	}
-	if !exists {
-		if n, err := s.secrets.Count(ctx, repo.ID); err != nil {
-			return err
-		} else if n >= MaxCISecrets {
-			return ErrCISecretLimit
-		}
-	}
-	return s.secrets.Upsert(ctx, repo.ID, name, sealed, userID)
+	return s.save(ctx, store.RepoSecrets(repo.ID), userID, name, value)
 }
 
 func (s *CISecretService) Delete(ctx context.Context, repo *model.Repository, userID int64, name string) error {
 	if !s.repoSvc.CanManage(ctx, repo, userID) {
 		return ErrCISecretForbidden
 	}
-	ok, err := s.secrets.Delete(ctx, repo.ID, name)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return ErrCISecretNotFound
-	}
-	return nil
+	return s.remove(ctx, store.RepoSecrets(repo.ID), name)
 }
 
 func (s *CISecretService) Has(ctx context.Context, repoID int64, name string) (bool, error) {
-	own, err := s.secrets.List(ctx, repoID, false)
+	own, err := s.secrets.List(ctx, store.RepoSecrets(repoID), false)
 	if err != nil {
 		return false, err
 	}
@@ -175,22 +167,29 @@ func (s *CISecretService) Has(ctx context.Context, repoID int64, name string) (b
 	return slices.ContainsFunc(slices.Concat(own, org), func(r store.SecretRow) bool { return r.Name == name }), nil
 }
 
-// The repo's own secrets override its organization's of the same name. A value that no longer opens (the key changed)
+// The environment's secrets override the repo's of the same name, and those its organization's. A value that no longer opens (the key changed)
 // is left out and logged, so one bad row cannot fail a claim. The caller withholds them from a fork Run.
-func (s *CISecretService) Values(ctx context.Context, repoID int64) (map[string]string, error) {
+func (s *CISecretService) Values(ctx context.Context, repoID int64, envID *int64) (map[string]string, error) {
 	orgRows, err := s.secrets.ListOrgOfRepo(ctx, repoID, true)
 	if err != nil {
 		return nil, err
 	}
-	repoRows, err := s.secrets.List(ctx, repoID, true)
+	repoRows, err := s.secrets.List(ctx, store.RepoSecrets(repoID), true)
 	if err != nil {
 		return nil, err
 	}
-	if len(orgRows)+len(repoRows) == 0 {
+	var envRows []store.SecretRow
+	if envID != nil {
+		if envRows, err = s.secrets.List(ctx, store.EnvironmentSecrets(*envID), true); err != nil {
+			return nil, err
+		}
+	}
+	rows := slices.Concat(orgRows, repoRows, envRows)
+	if len(rows) == 0 {
 		return nil, nil
 	}
-	out := make(map[string]string, len(orgRows)+len(repoRows))
-	for _, r := range slices.Concat(orgRows, repoRows) {
+	out := make(map[string]string, len(rows))
+	for _, r := range rows {
 		v, err := s.box.Open(ciSecretPurpose, r.ValueEnc)
 		if err != nil {
 			slog.Warn("ci secret does not open; leaving it out", "repo_id", repoID, "name", r.Name, "error", err)
@@ -201,8 +200,8 @@ func (s *CISecretService) Values(ctx context.Context, repoID int64) (map[string]
 	return out, nil
 }
 
-func (s *CISecretService) SecretValues(ctx context.Context, repoID int64) ([]string, error) {
-	m, err := s.Values(ctx, repoID)
+func (s *CISecretService) SecretValues(ctx context.Context, repoID int64, envID *int64) ([]string, error) {
+	m, err := s.Values(ctx, repoID, envID)
 	if err != nil {
 		return nil, err
 	}

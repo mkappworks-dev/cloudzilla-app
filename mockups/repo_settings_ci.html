@@ -24,6 +24,7 @@
     <a href="?state=new-runner" data-mock-state="new-runner" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">New runner</a>
     <a href="?state=ci-off" data-mock-state="ci-off" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">CI off</a>
     <a href="?state=no-caches" data-mock-state="no-caches" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No caches</a>
+    <a href="?state=no-environments" data-mock-state="no-environments" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No environments</a>
     <a href="?state=caching-off" data-mock-state="caching-off" class="h-7 px-2.5 inline-flex items-center rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Caching off</a>
     <span class="ml-auto"><a href="actions_run.html" class="underline hover:text-foreground">run page</a></span>
   </div>
@@ -170,6 +171,48 @@
         </div>
       </section>
 
+      <section id="environments" class="scroll-mt-16 lg:scroll-mt-6">
+        <div class="rounded-lg border border-border bg-card text-card-foreground">
+          <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
+            <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
+              <div class="min-w-0">
+                <h2 class="text-[13px] font-semibold leading-none tracking-tight">Environments</h2><p class="text-[12px] text-muted-foreground">Deployment targets that a Job names with <span class="font-mono">environment:</span>. Each has its own secrets, and rules that a Job must pass before it starts.</p>
+              </div>
+              <button data-environment-open class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent h-8 px-3 text-[13px] shrink-0" type="button">New environment</button>
+            </div>
+          </div>
+          <div class="p-5">
+            <p data-when="no-environments" hidden class="py-4 text-center text-sm text-muted-foreground">No environments yet.</p>
+            <ul data-not-when="no-environments" class="flex flex-col divide-y divide-border rounded-md border border-border" aria-label="Environments">
+              <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2.5">
+                <div class="min-w-0">
+                  <a href="repo_settings_environment.html" class="font-mono text-[13px] font-medium text-foreground hover:underline underline-offset-2 break-all">preview</a><p class="text-xs text-muted-foreground mt-0.5 wrap-anywhere">Any branch or tag</p>
+                </div>
+                <div class="flex items-center gap-3 text-xs text-muted-foreground">
+                  <span class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border font-medium h-[22px] px-2 text-xs bg-warning/15 text-warning border-warning/30">Unprotected</span><span>0 secrets</span> <a href="repo_settings_environment.html" class="text-foreground underline underline-offset-2" aria-label="Edit preview">Edit</a>
+                </div>
+              </li>
+              <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2.5">
+                <div class="min-w-0">
+                  <a href="repo_settings_environment.html" class="font-mono text-[13px] font-medium text-foreground hover:underline underline-offset-2 break-all">production</a><p class="text-xs text-muted-foreground mt-0.5 wrap-anywhere">Review required · waits 30 minutes · only from main</p>
+                </div>
+                <div class="flex items-center gap-3 text-xs text-muted-foreground">
+                  <span>1 secret</span> <a href="repo_settings_environment.html" class="text-foreground underline underline-offset-2" aria-label="Edit production">Edit</a>
+                </div>
+              </li>
+              <li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2.5">
+                <div class="min-w-0">
+                  <a href="repo_settings_environment.html" class="font-mono text-[13px] font-medium text-foreground hover:underline underline-offset-2 break-all">staging</a><p class="text-xs text-muted-foreground mt-0.5 wrap-anywhere">Only from main</p>
+                </div>
+                <div class="flex items-center gap-3 text-xs text-muted-foreground">
+                  <span>0 secrets</span> <a href="repo_settings_environment.html" class="text-foreground underline underline-offset-2" aria-label="Edit staging">Edit</a>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
       <section id="caches" class="scroll-mt-16 lg:scroll-mt-6">
         <div class="rounded-lg border border-border bg-card text-card-foreground">
           <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
@@ -194,7 +237,7 @@
               <p class="text-[13px]"><span class="font-medium">0 B</span> <span class="text-muted-foreground">of 5 GiB used. At the limit, the least recently used are deleted first.</span></p>
               <div class="w-full bg-foreground/10 rounded-full h-1.5" role="presentation"><div class="bg-success h-1.5 rounded-full" style="width: 0%"></div></div>
             </div>
-            <p data-not-when="default no-secret-key new-runner ci-off" hidden class="py-4 text-center text-sm text-muted-foreground">No caches yet.</p>
+            <p data-not-when="default no-secret-key new-runner ci-off no-environments" hidden class="py-4 text-center text-sm text-muted-foreground">No caches yet.</p>
             <div data-not-when="no-caches caching-off" class="relative overflow-x-auto">
               <table class="w-full text-sm">
                 <thead>
@@ -323,6 +366,26 @@
   </div>
 </dialog>
 
+<dialog id="environment-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="environment-dialog-title" style="display: none;">
+  <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
+    <h2 id="environment-dialog-title" class="text-base font-semibold leading-tight">New environment</h2>
+  </div>
+  <div class="p-5 text-sm">
+    <form onsubmit="return false" id="environment-form" class="flex flex-col gap-4">
+      <div class="space-y-1.5">
+        <label for="environment-name" class="block text-xs font-medium">Name</label><input autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground disabled:cursor-not-allowed aria-invalid:border-destructive font-mono" id="environment-name" maxlength="100" name="name" placeholder="production" required="required" spellcheck="false" type="text"><p class="text-[12px] text-muted-foreground">It can't be renamed later, because workflow files name it. It starts with the default branch as the only one allowed to use it.</p>
+      </div>
+      <div id="environment-form-error" class="empty:hidden"></div>
+    </form>
+  </div>
+  <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
+    <form method="dialog" class="contents">
+      <input type="hidden" name="csrf_token" value="6f41bd9f136f7b32862f0111f79ea006a2c8f5deb21ecac3c3928bff6db124c1"><button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent h-9 px-4 text-sm" type="submit">Cancel</button>
+    </form>
+    <button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm" form="environment-form" type="submit">Create environment</button>
+  </div>
+</dialog>
+
 <dialog id="runner-dialog" aria-labelledby="runner-dialog-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[560px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="runner-dialog-title" class="text-base font-semibold leading-tight">New runner</h2>
@@ -415,6 +478,7 @@
       $('secret-dialog').showModal();
       return;
     }
+    if (e.target.closest('[data-environment-open]')) { $('environment-dialog').showModal(); return; }
     if (e.target.closest('[data-runner-open]')) { $('runner-dialog').showModal(); return; }
     var c = e.target.closest('[data-confirm-open]');
     if (c) {
@@ -431,6 +495,7 @@
       window.czCopy($(cp.dataset.copy).value, $(cp.dataset.copy)).then(function (ok) { cp.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(function () { cp.textContent = 'Copy command'; }, ok ? 1500 : 8000); });
     }
   });
+  $('environment-form').addEventListener('submit', function () { location.href = 'repo_settings_environment.html'; });
   $('secret-form').addEventListener('submit', function () {
     $('secret-dialog').close();
     window.czToast('Secret saved');

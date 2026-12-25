@@ -46,7 +46,9 @@ func TestDispatchInputErrors(t *testing.T) {
 		line       int
 		msg        string
 	}{
-		{"environment type", "      env: {type: environment}\n", 4, `input type "environment" is not supported`},
+		{"unknown type", "      env: {type: file}\n", 4, `input type "file" is not supported`},
+		{"options on an environment", "      a:\n        type: environment\n        options: [x]\n", 6, "only a choice takes options"},
+		{"environment default", "      a: {type: environment, default: a b}\n", 4, "default is not a valid environment name"},
 		{"unknown key", "      a: {deprecationMessage: x}\n", 4, `unknown key "deprecationMessage"`},
 		{"bad name", "      1st:\n", 4, `input name "1st" must start with a letter or _`},
 		{"dotted name", "      a.b:\n", 4, `input name "a.b"`},
@@ -132,5 +134,30 @@ func TestInputsContext(t *testing.T) {
 	}
 	if _, err := ParseExpr("github.event.inputs.v"); err == nil || !strings.Contains(err.Error(), "use inputs.<name>") {
 		t.Errorf("github.event.inputs: %v", err)
+	}
+}
+
+func TestResolveInputs_Environment(t *testing.T) {
+	declared := mustParse(t, inputsSrc("      to: {type: environment, required: true, default: STAGING}\n")).On.DispatchInputs
+	for _, tt := range []struct {
+		names []string
+		given map[string]string
+		want  any
+		err   string
+	}{
+		{[]string{"Production", "staging"}, nil, "staging", ""},
+		{[]string{"Production", "staging"}, map[string]string{"to": "production"}, "Production", ""},
+		{[]string{"Production"}, nil, nil, "to must be one of the environments: Production"},
+		{nil, map[string]string{"to": "x"}, nil, "to needs an environment, and the repository has none"},
+		{[]string{"Production"}, map[string]string{"to": ""}, nil, "to is required"},
+	} {
+		got, errs := ResolveInputs(WithEnvironments(declared, tt.names), tt.given)
+		msg := ""
+		if len(errs) > 0 {
+			msg = errs[0].Message
+		}
+		if got["to"] != tt.want || msg != tt.err {
+			t.Errorf("%v %v = %v %q, want %v %q", tt.names, tt.given, got["to"], msg, tt.want, tt.err)
+		}
 	}
 }

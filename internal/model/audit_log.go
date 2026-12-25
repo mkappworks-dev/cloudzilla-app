@@ -113,6 +113,16 @@ const (
 	AuditActionAdminSigningKeyRotate      = "admin.signing_key.rotate"
 )
 
+// The target is the repository; the metadata names the environment and never holds a secret's value.
+const (
+	AuditActionCIEnvironmentCreate       = "ci_environment.create"
+	AuditActionCIEnvironmentUpdate       = "ci_environment.update"
+	AuditActionCIEnvironmentDelete       = "ci_environment.delete"
+	AuditActionCIEnvironmentSecretSet    = "ci_environment.secret_set"
+	AuditActionCIEnvironmentSecretDelete = "ci_environment.secret_delete"
+	AuditActionCIEnvironmentBypass       = "ci_environment.bypass"
+)
+
 const (
 	AuditTargetIPAllowlistRule         = "ip_allowlist_rule"
 	AuditActionAdminIPAllowlistAdd     = "admin.ip_allowlist.add"

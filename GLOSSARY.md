@@ -227,7 +227,13 @@ for one Repository.
 **Attempt** — one go at a Run's Jobs. A re-run adds an attempt to the same Run rather than making a new one.
 
 **Approval required** — the state of a Run from a fork pull request until a writer approves it. Nothing runs before
-then.
+then. A Run held by an Environment also waits, but says **Waiting for review** or **Wait timer**, and the Environment's
+reviewers decide.
+
+**Environment** — a named place a Job deploys to, with its own Secrets and rules: who reviews, how long to wait and
+which branches and tags may deploy.
+
+**Deployment** — a Job that reached its Environment. The live one is the last that succeeded.
 
 **Secret** — a named value a repository admin or organization owner stores for Workflows, sealed and never shown again.
 Not a secret-scanning finding.

@@ -188,7 +188,7 @@ func TestPullChecks_ApproveShowsOnlyForAWriterOnAWaitingRun(t *testing.T) {
 	e := newActionsEnv(t)
 	seedOpenPull(t, e.db, e.r.seededRepo)
 	e.reportOnRun(t, model.CommitStatusPending, e.r.featureTip.String())
-	testutil.Exec(t, e.db, `UPDATE workflow_runs SET status = 'waiting' WHERE repo_id = $1 AND number = 1`, e.r.id)
+	testutil.Exec(t, e.db, `UPDATE workflow_runs SET status = 'waiting', no_secrets = TRUE WHERE repo_id = $1 AND number = 1`, e.r.id)
 
 	writer := e.checksTab(t, e.writer.token)
 	reader := e.checksTab(t, e.reader.token)

@@ -1,0 +1,244 @@
+package pages
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
+)
+
+func environmentRules(e model.CIEnvironment) string {
+	var out []string
+	if e.RequireReview {
+		out = append(out, "Review required")
+	}
+	if e.WaitMinutes > 0 {
+		out = append(out, "waits "+plural(e.WaitMinutes, "minute"))
+	}
+	if e.RestrictRefs {
+		out = append(out, "only from "+strings.Join(append(append([]string{}, e.BranchPatterns...), e.TagPatterns...), ", "))
+	} else {
+		out = append(out, "any branch or tag")
+	}
+	s := strings.Join(out, " · ")
+	return strings.ToUpper(s[:1]) + s[1:]
+}
+
+func plural(n int, unit string) string {
+	if n == 1 {
+		return "1 " + unit
+	}
+	return strconv.Itoa(n) + " " + unit + "s"
+}
+
+func environmentReviewers(e model.CIEnvironment) string {
+	names := make([]string, len(e.Reviewers))
+	for i, r := range e.Reviewers {
+		names[i] = r.Name
+	}
+	return strings.Join(names, "\n")
+}
+
+templ ciEnvironmentsCard(d view.CISettings) {
+	@components.Card(templ.Attributes{"id": "environments-card"}) {
+		@components.CardHeader() {
+			<div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
+				<div class="min-w-0">
+					@components.CardTitle(2) {
+						Environments
+					}
+					@components.CardDescription() {
+						Deployment targets that a Job names with <span class="font-mono">environment:</span>. Each has its own secrets, and rules that a Job must pass before it starts.
+					}
+				</div>
+				@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "class": "shrink-0", "onclick": templ.JSUnsafeFuncCall("document.getElementById('environment-dialog').showModal()")}) {
+					New environment
+				}
+			</div>
+		}
+		@components.CardContent() {
+			if len(d.Environments) == 0 {
+				<p class="py-4 text-center text-sm text-muted-foreground">No environments yet.</p>
+			} else {
+				<ul class="flex flex-col divide-y divide-border rounded-md border border-border" aria-label="Environments">
+					for _, e := range d.Environments {
+						<li class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 py-2.5">
+							<div class="min-w-0">
+								<a href={ templ.SafeURL(d.Base + "/environments/" + e.Name) } class="font-mono text-[13px] font-medium text-foreground hover:underline underline-offset-2 break-all">{ e.Name }</a>
+								<p class="text-xs text-muted-foreground mt-0.5 wrap-anywhere">{ environmentRules(e) }</p>
+							</div>
+							<div class="flex items-center gap-3 text-xs text-muted-foreground">
+								if e.OpenToWriters() {
+									@components.Badge(components.BadgeWarning) {
+										Unprotected
+									}
+								}
+								<span>{ plural(e.Secrets, "secret") }</span>
+								<a href={ templ.SafeURL(d.Base + "/environments/" + e.Name) } class="text-foreground underline underline-offset-2" aria-label={ "Edit " + e.Name }>Edit</a>
+							</div>
+						</li>
+					}
+				</ul>
+			}
+		}
+	}
+}
+
+templ ciEnvironmentDialog(base string) {
+	@components.Dialog("environment-dialog") {
+		@components.DialogHeader() {
+			@components.DialogTitle("environment-dialog") {
+				New environment
+			}
+		}
+		@components.DialogBody() {
+			<form id="environment-form" hx-post={ base + "/environments" } hx-swap="none" class="flex flex-col gap-4">
+				<div class="space-y-1.5">
+					<label for="environment-name" class="block text-xs font-medium">Name</label>
+					@components.Input(templ.Attributes{"id": "environment-name", "type": "text", "name": "name", "placeholder": "production", "required": "required", "maxlength": "100", "autocomplete": "off", "spellcheck": "false", "class": "font-mono"})
+					<p class="text-[12px] text-muted-foreground">It can't be renamed later, because workflow files name it. It starts with the default branch as the only one allowed to use it.</p>
+				</div>
+				<div id="environment-form-error" class="empty:hidden"></div>
+			</form>
+		}
+		@components.DialogFooter() {
+			@components.DialogClose() {
+				Cancel
+			}
+			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "form": "environment-form"}) {
+				Create environment
+			}
+		}
+	}
+}
+
+templ environmentSwitch(name, label, desc string, on bool, model string) {
+	<label class="flex items-start justify-between gap-4 cursor-pointer">
+		<span class="min-w-0">
+			<span class="block text-sm font-medium text-foreground">{ label }</span>
+			<span class="block text-xs text-muted-foreground mt-0.5">{ desc }</span>
+		</span>
+		<span class="mt-0.5">
+			@components.Switch(templ.Attributes{"name": name, "checked": on, "x-model": model})
+		</span>
+	</label>
+}
+
+templ CIEnvironment(d view.CIEnvironmentData) {
+	{{ e := d.Environment }}
+	{{ repoPath := "/" + d.Repo.OwnerName + "/" + d.Repo.Name }}
+	@layout.Base(d.BasePage, e.Name+" · Environments · "+d.Repo.OwnerName+"/"+d.Repo.Name) {
+		<div class="space-y-6">
+			@ciSecretDialog(d.Secrets.Base)
+			@settingsSubpageHeader([]settingsCrumb{{Label: d.Repo.OwnerName, Href: "/" + d.Repo.OwnerName}, {Label: d.Repo.Name, Href: repoPath}, {Label: "Settings", Href: repoPath + "/settings"}, {Label: "Environments", Href: d.Back}}, e.Name, e.Name, "Deployment environment. A Job uses it with environment: "+e.Name+".")
+			<div class="max-w-3xl flex flex-col gap-8">
+				if e.OpenToWriters() {
+					<div role="status" class="rounded-md border border-warning/40 bg-warning/10 p-4 text-[13px]">
+						<p class="font-semibold text-warning">Any writer can read this environment's secrets</p>
+						<p class="text-muted-foreground mt-1">Without required reviewers or a limit on branches, a writer can push a branch with a Job that uses this environment and prints them.</p>
+					</div>
+				}
+				@components.Card(nil) {
+					@components.CardHeader() {
+						@components.CardTitle(2) {
+							Protection rules
+						}
+						@components.CardDescription() {
+							A Job waits until every rule passes. Changes also apply to Jobs that already wait.
+						}
+					}
+					@components.CardContent() {
+						<form
+							hx-post={ d.Secrets.Base }
+							hx-swap="none"
+							data-toast="Environment saved"
+							x-data={ templ.JSONString(map[string]bool{"review": e.RequireReview, "self": e.BlockSelfApproval, "bypass": e.AllowAdminBypass, "refs": e.RestrictRefs}) }
+							class="flex flex-col gap-6"
+						>
+							<div class="flex flex-col gap-4">
+								@environmentSwitch("restrict_refs", "Limit branches and tags", "Only these can use the environment. A pull request's Run has neither, so it can't.", e.RestrictRefs, "refs")
+								<div x-show="refs" class="grid gap-4 sm:grid-cols-2">
+									<div class="space-y-1.5">
+										<label for="env-branches" class="block text-xs font-medium">Branches</label>
+										<textarea id="env-branches" name="branches" rows="3" spellcheck="false" aria-describedby="env-patterns-help" class={ environmentTextarea }>{ strings.Join(e.BranchPatterns, "\n") }</textarea>
+									</div>
+									<div class="space-y-1.5">
+										<label for="env-tags" class="block text-xs font-medium">Tags</label>
+										<textarea id="env-tags" name="tags" rows="3" spellcheck="false" aria-describedby="env-patterns-help" placeholder="v*" class={ environmentTextarea }>{ strings.Join(e.TagPatterns, "\n") }</textarea>
+									</div>
+									<p id="env-patterns-help" class="sm:col-span-2 text-[12px] text-muted-foreground">One pattern per line, as in <span class="font-mono">on.push.branches</span>: <span class="font-mono">release/*</span>, <span class="font-mono">!release/old</span>.</p>
+								</div>
+							</div>
+							<div class="flex flex-col gap-4 border-t border-border pt-6">
+								@environmentSwitch("require_review", "Required reviewers", "One of them must approve before the Job starts. One rejection fails it.", e.RequireReview, "review")
+								<div x-show="review" class="flex flex-col gap-4">
+									<div class="space-y-1.5">
+										<label for="env-reviewers" class="block text-xs font-medium">Reviewers</label>
+										<textarea id="env-reviewers" name="reviewers" rows="3" spellcheck="false" aria-describedby="env-reviewers-help" class={ environmentTextarea }>{ environmentReviewers(e) }</textarea>
+										<p id="env-reviewers-help" class="text-[12px] text-muted-foreground">
+											if d.Repo.OrgID != 0 {
+												Up to 6 usernames or teams (<span class="font-mono">{ d.Repo.OwnerName + "/team-name" }</span>), one per line. Read access is enough to review.
+											} else {
+												Up to 6 usernames, one per line. Read access is enough to review.
+											}
+										</p>
+										if e.RequireReview && len(e.Reviewers) == 0 {
+											<p class="text-[12px] text-warning">Every reviewer's account or team is gone, so nobody can approve. Name another one.</p>
+										}
+									</div>
+									@environmentSwitch("block_self_approval", "The person who started a run can't approve it", "Also covers a person who re-ran it.", e.BlockSelfApproval, "self")
+								</div>
+							</div>
+							<div class="flex flex-col gap-1.5 border-t border-border pt-6">
+								<label for="env-wait" class="block text-sm font-medium">Wait timer</label>
+								<div class="flex items-center gap-2 text-sm text-muted-foreground">
+									@components.Input(templ.Attributes{"id": "env-wait", "type": "number", "name": "wait_minutes", "value": strconv.Itoa(e.WaitMinutes), "min": "0", "max": "43200", "required": "required", "class": "w-28 text-foreground", "aria-describedby": "env-wait-help"})
+									minutes
+								</div>
+								<p id="env-wait-help" class="text-[12px] text-muted-foreground">Counted from the moment the Job is ready to deploy. An approval doesn't shorten it. Up to 43,200 (30 days).</p>
+							</div>
+							<div class="border-t border-border pt-6">
+								@environmentSwitch("allow_admin_bypass", "Allow administrators to bypass", "A repository administrator can deploy without a review and without the wait. Each bypass is written to the audit log. The branch and tag limit still applies.", e.AllowAdminBypass, "bypass")
+							</div>
+							<div id="environment-rules-error" class="empty:hidden"></div>
+							<div class="flex justify-end">
+								@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+									Save rules
+								}
+							</div>
+						</form>
+					}
+				}
+				@fragments.CISecretsCard(d.Secrets)
+				@components.Card(templ.Attributes{"class": "border-destructive/40"}) {
+					@components.CardHeader() {
+						<h2 class="text-base font-semibold tracking-tight text-destructive">Delete environment</h2>
+						@components.CardDescription() {
+							Deletes its secrets and rules, and cancels the Jobs that wait for it. The deploy history stays.
+						}
+					}
+					@components.CardContent() {
+						@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
+							"type":                "button",
+							"hx-post":             d.Secrets.Base + "/delete",
+							"hx-swap":             "none",
+							"hx-confirm":          "Its secrets are deleted and Jobs that wait for it are cancelled. A workflow that names it fails from then on.",
+							"data-confirm-title":  "Delete " + e.Name + "?",
+							"data-confirm-label":  "Delete",
+							"data-confirm-danger": "true",
+							"data-toast":          "Environment deleted",
+						}) {
+							Delete environment
+						}
+					}
+				}
+			</div>
+		</div>
+	}
+}
+
+const environmentTextarea = "flex w-full rounded-md border border-input bg-field px-3 py-2 text-xs font-mono shadow-xs placeholder:text-muted-foreground"

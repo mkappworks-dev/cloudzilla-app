@@ -21,6 +21,7 @@
     <button type="button" data-mock-state="failing" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Run failed</button>
     <button type="button" data-mock-state="running" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Run running</button>
     <button type="button" data-mock-state="waiting" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Fork run waiting</button>
+    <button type="button" data-mock-state="review" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Deployment waiting</button>
     <span class="font-mono text-xs uppercase tracking-wider ml-2">Viewing as</span>
     <button type="button" data-mock-role="reader" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Reader</button>
     <button type="button" data-mock-role="writer" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Writer</button>
@@ -73,7 +74,7 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
       <div data-pull-header="saved" class="relative mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <a data-when="passing" href="actions_run.html?state=success" class="inline-flex shrink-0 items-center gap-1.5 rounded-sm text-[13px] text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Succeeded — latest run"><span aria-hidden="true" data-status="success" data-size="15"></span>CI passed</a>
         <a data-when="failing" href="actions_run.html?state=failed" class="inline-flex shrink-0 items-center gap-1.5 rounded-sm text-[13px] text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Failed — latest run"><span aria-hidden="true" data-status="failure" data-size="15"></span>CI failed</a>
-        <a data-when="running waiting" href="actions_run.html?state=running" class="inline-flex shrink-0 items-center gap-1.5 rounded-sm text-[13px] text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Running — latest run"><span aria-hidden="true" data-status="running" data-size="15"></span>CI running</a>
+        <a data-when="running waiting review" href="actions_run.html?state=running" class="inline-flex shrink-0 items-center gap-1.5 rounded-sm text-[13px] text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Running — latest run"><span aria-hidden="true" data-status="running" data-size="15"></span>CI running</a>
       </div>
     </section>
     <div class="sticky top-0 z-30 -mx-6 mb-4 sm:-mt-2 flex items-center gap-2 max-sm:gap-1.5 bg-background px-6 py-2">
@@ -99,7 +100,7 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
         Checks
         <span data-when="passing" class="inline-flex items-center gap-1 h-[18px] px-1.5 rounded-full text-[10px] font-medium bg-card text-success max-sm:hidden">✓ 6</span>
         <span data-when="failing" class="font-mono text-xs text-muted-foreground max-sm:hidden">4/6</span>
-        <span data-when="running" class="font-mono text-xs text-muted-foreground max-sm:hidden">3/6</span>
+        <span data-when="running review" class="font-mono text-xs text-muted-foreground max-sm:hidden">3/6</span>
         <span data-when="waiting" class="font-mono text-xs text-muted-foreground max-sm:hidden">1/6</span>
       </a>
       <a href="pr_files.html" class="relative inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 max-xl:px-2.5 max-sm:px-1 text-muted-foreground hover:bg-accent/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-[current=page]:bg-accent aria-[current=page]:text-foreground">
@@ -132,7 +133,7 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
         </div>
       </div>
     </section>
-    <section class="mb-6" data-when="running">
+    <section class="mb-6" data-when="running review">
       <div class="flex items-start sm:items-center gap-2 border rounded-md px-4 py-3 border-warning/40 bg-warning/10">
         <span class="flex shrink-0 max-sm:mt-0.5"><span data-status="running" data-size="16"></span></span>
         <div class="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2">
@@ -144,7 +145,7 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
     </section>
     <section class="mb-6" data-when="waiting">
       <div class="flex items-start sm:items-center gap-2 border rounded-md px-4 py-3 border-warning/40 bg-warning/10">
-        <span class="flex shrink-0 max-sm:mt-0.5"><span data-status="waiting" data-size="16"></span></span>
+        <span class="flex shrink-0 max-sm:mt-0.5"><span data-status="approval" data-size="16"></span></span>
         <div class="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-2">
           <p class="text-[13px] font-medium">Approval required</p>
           <p class="text-[12.5px] text-muted-foreground"><span aria-hidden="true" class="max-sm:hidden">· </span>1 run is waiting for a writer to approve it</p>
@@ -210,12 +211,15 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
         ['queued', 'ci/build', 'Waiting for ci/test and ci/migrations'],
         ['success', 'ci/lint', 'Succeeded in 18s'],
         ['success', 'ci/vet', 'Succeeded in 12s']] },
-      waiting: { status: 'waiting', num: 149, href: 'actions_run.html?state=waiting', meta: 'Fork pull request from daisy/cloudzilla · 0 of 5 jobs started', approval: true, jobs: [
+      waiting: { status: 'approval', num: 149, href: 'actions_run.html?state=waiting', meta: 'Fork pull request from daisy/cloudzilla · 0 of 5 jobs started', approval: true, jobs: [
         ['queued', 'ci/test', 'Not started'],
         ['queued', 'ci/build', 'Not started'],
         ['queued', 'ci/lint', 'Not started'],
         ['queued', 'ci/vet', 'Not started'],
-        ['queued', 'ci/migrations', 'Not started']] }
+        ['queued', 'ci/migrations', 'Not started']] },
+      review: { status: 'review', num: 21, href: 'actions_run.html?state=review', meta: '1 passed, 1 waiting', held: 'nobody has decided about deploying to preview yet', jobs: [
+        ['success', 'ci/build', 'Succeeded in 42s'],
+        ['review', 'ci/preview', 'Waiting for review: preview']] }
     };
     var LINK = 'text-[12px] text-muted-foreground hover:text-foreground shrink-0';
     function card(c) {
@@ -223,6 +227,10 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
         ? '<div class="px-4 py-3 flex flex-wrap items-center gap-3 border-b border-border bg-warning/10">' +
           '<p class="text-[13px] min-w-0 flex-1"><span class="font-medium">Approval required</span> — a writer must approve this run before it starts</p>' +
           '<button type="button" data-needs="writer" class="inline-flex items-center justify-center rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Approve</button></div>'
+        : c.held
+        ? '<div class="px-4 py-3 flex flex-wrap items-center gap-3 border-b border-border bg-warning/10">' +
+          '<p class="text-[13px] min-w-0 flex-1"><span class="font-medium">Waiting for review</span> — ' + c.held + '</p>' +
+          '<a href="' + c.href + '" class="inline-flex items-center justify-center rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent h-8 px-3 text-[13px]">Review</a></div>'
         : '';
       var title = 'CI #' + c.num;
       return '<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="run-' + c.num + '">' +
