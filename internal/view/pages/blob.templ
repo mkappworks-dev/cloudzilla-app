@@ -225,7 +225,6 @@ func blobHasPreview(data view.BlobData) bool {
 	return data.MarkdownHTML != "" || (data.IsImage && !data.IsBinary && data.LFSOID == "")
 }
 
-// The light checkerboard in both themes keeps a dark logo on a transparent background visible.
 templ blobImage(data view.BlobData) {
 	<img
 		src={ data.RawURL }

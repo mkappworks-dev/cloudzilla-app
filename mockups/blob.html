@@ -378,8 +378,6 @@
 <script src="actions_status_icons.js"></script>
 <script src="code-nav.js"></script>
 <script data-code-page>
-  // ?state=lfs and ?state=lfs-image are Git LFS pointers. Other files show by extension: ?state=image, svg and markdown
-  // only pick a path.
   var state = new URLSearchParams(location.search).get('state');
   var filePath = document.querySelector('main').dataset.path;
   var isLFS = state === 'lfs' || state === 'lfs-image';

@@ -453,7 +453,7 @@ type BlobData struct {
 	Tags          []service.TagInfo
 	Lines         []service.CodeLine
 	IsBinary      bool
-	IsImage       bool  // false for an image too large for RawURL to serve
+	IsImage       bool
 	Size          int64 // the LFS object's size when LFSOID is set
 	LFSOID        string
 	BlameURL      string

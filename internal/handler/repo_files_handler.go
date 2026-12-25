@@ -167,7 +167,6 @@ var imageContentTypes = map[string]string{
 
 func rawContentType(path string, isBinary bool) string {
 	ext := strings.ToLower(pathpkg.Ext(path))
-	// Only SVG is an image as text: a text .png is a mislabelled file or an LFS pointer, which should stay readable.
 	if ct, ok := imageContentTypes[ext]; ok && (isBinary || ext == ".svg") {
 		return ct
 	}
