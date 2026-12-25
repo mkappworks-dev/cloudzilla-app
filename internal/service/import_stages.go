@@ -151,7 +151,7 @@ func (r *recordImporter) reload(ctx context.Context) error {
 	if !r.s.repo.writesOrdinarily(ctx, repo, r.run.job.UserID) {
 		return &importPause{msg: "The person who started the import can't write to this repository any more."}
 	}
-	r.repo, r.localPath = repo, "/"+repo.OwnerName+"/"+repo.Name
+	r.repo, r.localPath, r.clone = repo, "/"+repo.OwnerName+"/"+repo.Name, nil
 	return nil
 }
 

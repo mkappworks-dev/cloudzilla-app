@@ -320,3 +320,19 @@ func TestRepoService_Contributors_CountsPeopleWithoutAnAccount(t *testing.T) {
 		t.Errorf("the last two weeks: %+v, %v, %v", rows, counted, err)
 	}
 }
+
+func TestCodeService_History_DoesNotRetryATooLongWalk(t *testing.T) {
+	svc := newInsightsRepo(t, "ada", "proj", insightsCommit{time.Now(), "Ada", "ada@example.com", 1})
+	repo, err := svc.openRepo(context.Background(), "ada", "proj")
+	if err != nil {
+		t.Fatal(err)
+	}
+	head, _, err := resolveRef(repo, "master")
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc.histories.put(head.Hash, repoHistory{tooLong: true})
+	if _, err := svc.CommitCount(context.Background(), "ada", "proj", "master"); !errors.Is(err, errHistoryTooLong) {
+		t.Errorf("err = %v, want errHistoryTooLong", err)
+	}
+}

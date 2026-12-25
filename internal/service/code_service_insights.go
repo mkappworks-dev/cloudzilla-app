@@ -54,12 +54,16 @@ const (
 	maxCoAuthors       = 100
 	maxHistoryPeople   = 50_000
 	historyWalkSlots   = 4
-	historyWalkTimeout = 5 * time.Minute
+	historyWalkTimeout = time.Minute
+	historySlotWait    = 5 * time.Second
 	maxContributors    = 100
 	coAuthorTrailerKey = "co-authored-by:"
 )
 
+var errHistoryTooLong = errors.New("the history takes too long to read")
+
 type repoHistory struct {
+	tooLong      bool
 	commits      int
 	contributors []ContributorStat
 	days         map[time.Time]int
@@ -116,18 +120,26 @@ func (s *CodeService) history(ctx context.Context, owner, repoName, ref string) 
 		return repoHistory{}, err
 	}
 	if h, ok := s.histories.get(head.Hash); ok {
+		if h.tooLong {
+			return repoHistory{}, errHistoryTooLong
+		}
 		return h, nil
 	}
 	walked, err, _ := s.historyWalks.Do(head.Hash.String(), func() (any, error) {
-		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), historyWalkTimeout)
-		defer cancel()
 		select {
 		case s.historySlots <- struct{}{}:
 			defer func() { <-s.historySlots }()
-		case <-ctx.Done():
-			return nil, ctx.Err()
+		case <-time.After(historySlotWait):
+			return nil, errors.New("too many histories are being read")
 		}
-		return s.walkHistory(ctx, repo, head.Hash)
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), historyWalkTimeout)
+		defer cancel()
+		h, err := s.walkHistory(ctx, repo, head.Hash)
+		if errors.Is(err, context.DeadlineExceeded) {
+			s.histories.put(head.Hash, repoHistory{tooLong: true})
+			return nil, errHistoryTooLong
+		}
+		return h, err
 	})
 	if err != nil {
 		return repoHistory{}, err
