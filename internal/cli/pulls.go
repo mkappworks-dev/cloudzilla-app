@@ -221,7 +221,7 @@ func (c *Client) MergePull(ctx context.Context, r Repo, number int, strategy str
 	p, err := c.patchPull(ctx, r, number, map[string]any{"state": "merged", "merge_strategy": strategy})
 	var e *Error
 	if errors.As(err, &e) && e.Status == http.StatusForbidden && strings.Contains(e.Msg, `"repo:write"`) {
-		return Pull{}, &Error{e.Status, `forbidden: merging needs a token with the repo:write scope; pulls:write is not enough`}
+		return Pull{}, &Error{Status: e.Status, Msg: `forbidden: merging needs a token with the repo:write scope; pulls:write is not enough`}
 	}
 	return p, err
 }

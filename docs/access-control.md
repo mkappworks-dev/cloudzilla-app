@@ -466,10 +466,12 @@ Open routes:
   `GET /api/v1/users/{username}`, `GET /api/v1/users/{username}/repos`.
 - Git smart-HTTP: `info/refs`, `git-upload-pack`, `git-receive-pack`; Git LFS `info/lfs/objects/batch` and
   `lfs/objects/{oid}`.
+- `GET` and `HEAD /{owner}/{repo}/releases/download/{tag}/{name}`, a release's file. The other release pages stay
+  closed.
 
 | Scope            | Admits on the open routes                                                                                                                                                                                                          |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `repo:read`      | `GET`/`HEAD`, including CI runs, logs and artifacts under `.../actions/**`; git clone/fetch                                                                                                                                        |
+| `repo:read`      | `GET`/`HEAD`, including CI runs, logs and artifacts under `.../actions/**`, and release files; git clone/fetch                                                                                                                     |
 | `repo:write`     | Everything, including creating repos, merging, applying suggestions, git push, and cancelling, re-running and dispatching CI runs under `.../actions/**`                                                                           |
 | `issues:write`   | Reads, plus writes under `.../issues/**`                                                                                                                                                                                           |
 | `pulls:write`    | Reads, plus writes under `.../pulls/**` and `.../stacks` — except merging, enabling auto-merge, applying a suggestion, and updating or restacking the branch                                                                       |
@@ -532,14 +534,14 @@ carries one, so a bad or finished token gets `401` and is never treated as anony
   [a branch or a tag only](#repository-roles).
 - **Rate limits** count per Job.
 
-| Permission      | `read`                                                                        | `write` adds                                                                     |
-| --------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `contents`      | git fetch, LFS download, commits, contents, compare, branches, tags, releases | git push, LFS upload, branches and tags, releases and assets                     |
-| `issues`        | issues, their comments, labels, milestones                                    | the same, for writing                                                            |
-| `pull-requests` | pull requests, their comments and reviews, stacks                             | opening, editing, commenting, requesting reviewers                               |
-| `statuses`      | commit statuses                                                               | posting one                                                                      |
-| `actions`       | Runs, logs and artifact lists                                                 | dispatch, cancel, re-run other than a fork's Run                                 |
-| `packages`      | downloading generic files                                                     | uploading files, deleting files and versions (a whole package needs `CanManage`) |
+| Permission      | `read`                                                                                        | `write` adds                                                                     |
+| --------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `contents`      | git fetch, LFS download, commits, contents, compare, branches, tags, releases and their files | git push, LFS upload, branches and tags, releases and assets                     |
+| `issues`        | issues, their comments, labels, milestones                                                    | the same, for writing                                                            |
+| `pull-requests` | pull requests, their comments and reviews, stacks                                             | opening, editing, commenting, requesting reviewers                               |
+| `statuses`      | commit statuses                                                                               | posting one                                                                      |
+| `actions`       | Runs, logs and artifact lists                                                                 | dispatch, cancel, re-run other than a fork's Run                                 |
+| `packages`      | downloading generic files                                                                     | uploading files, deleting files and versions (a whole package needs `CanManage`) |
 
 Merging, updating or restacking a branch, resolving conflicts, applying suggestions, and deleting or restoring the head
 branch need `contents: write` and `pull-requests: write` together.
@@ -618,7 +620,7 @@ viewer cannot read as the Workflow file does, without a link.
 **Deployments** ([environments](./ci.md#environments)): approving or rejecting one needs to be a reviewer of the
 environment with read access, whatever the role; an administrator who isn't one may deploy without review only where the
 environment allows it. `POST /{owner}/{repo}/actions/runs/{number}/review` takes a session only, so personal access
-tokens, OAuth tokens and the Workflow token get `403`.
+tokens, OAuth tokens and the Workflow token get `403`, and `cz run view` and `watch` link to the page instead.
 
 **Manage** includes: adding, changing and removing `reader` and `writer` collaborators, branch protection, deploy keys,
 topics, wiki deletion, webhook CRUD, repo settings page access, CI secrets, environments, repository runners and the

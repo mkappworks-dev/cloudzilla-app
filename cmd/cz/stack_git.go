@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/cli"
 )
@@ -47,7 +48,14 @@ func (a *app) checkout() (*checkout, error) {
 
 func (g *checkout) exec(ctx context.Context, env, args []string) (string, error) {
 	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", g.dir}, args...)...)
-	cmd.Env = append(os.Environ(), env...)
+	// Hooks and filters can come from the work tree, so git gets a token only through env.
+	inherited := slices.DeleteFunc(os.Environ(), func(kv string) bool {
+		return strings.HasPrefix(kv, "CZ_TOKEN=") || strings.HasPrefix(kv, cloneTokenEnv+"=")
+	})
+	cmd.Env = append(inherited, env...)
+	// Killed outright, git would leave its lock files behind.
+	cmd.Cancel = func() error { return cmd.Process.Signal(os.Interrupt) }
+	cmd.WaitDelay = 10 * time.Second
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err := cmd.Run()

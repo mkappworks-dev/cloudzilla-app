@@ -14,7 +14,10 @@ import (
 	"time"
 )
 
-const maxBody = 32 << 20
+const (
+	maxBody      = 32 << 20
+	maxErrorBody = 64 << 10
+)
 
 const apiPrefix = "/api/v1/"
 
@@ -41,9 +44,16 @@ type User struct {
 type Error struct {
 	Status int
 	Msg    string
+	// RetryAfter is the wait a 429 asks for, zero when it names none.
+	RetryAfter time.Duration
 }
 
 func (e *Error) Error() string { return e.Msg }
+
+// UnreachableError is a request that got no answer, or half of one.
+type UnreachableError struct{ msg string }
+
+func (e *UnreachableError) Error() string { return e.msg }
 
 // NoV1Error is not an *Error with status 404: callers read that one as "no such object".
 type NoV1Error struct{ Host string }
@@ -63,6 +73,46 @@ func NormalizeHost(h string) string {
 // Never follows redirects: a bad token on a page route redirects to an HTML login, and the Authorization header must
 // not travel further.
 func (c *Client) Do(ctx context.Context, method, path string, body io.Reader, header http.Header) (*Response, error) {
+	req, err := c.newRequest(ctx, method, path, body, header)
+	if err != nil {
+		return nil, err
+	}
+	res, err := c.send(c.httpClient(), req)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = res.Body.Close() }()
+	data, err := io.ReadAll(io.LimitReader(res.Body, maxBody))
+	if err != nil {
+		return nil, &UnreachableError{"reading response: " + oneLine(err.Error())}
+	}
+	resp := &Response{Status: res.StatusCode, Header: res.Header, Body: data}
+	return resp, c.checkStatus(ctx, path, res, data)
+}
+
+// Stream is Do for a body too large for Do's timeout and for memory. size is the length of body. The caller closes the
+// response's body, which is nil after an error.
+func (c *Client) Stream(ctx context.Context, method, path string, body io.Reader, size int64, header http.Header) (*http.Response, error) {
+	req, err := c.newRequest(ctx, method, path, body, header)
+	if err != nil {
+		return nil, err
+	}
+	req.ContentLength = size
+	hc := c.httpClient()
+	hc.Timeout = 0
+	res, err := c.send(hc, req)
+	if err != nil {
+		return nil, err
+	}
+	if res.StatusCode < 300 {
+		return res, c.checkStatus(ctx, path, res, nil)
+	}
+	defer func() { _ = res.Body.Close() }()
+	data, _ := io.ReadAll(io.LimitReader(res.Body, maxErrorBody))
+	return nil, c.checkStatus(ctx, path, res, data)
+}
+
+func (c *Client) newRequest(ctx context.Context, method, path string, body io.Reader, header http.Header) (*http.Request, error) {
 	if !strings.HasPrefix(path, "/") {
 		return nil, fmt.Errorf("path %q must start with /", path)
 	}
@@ -76,25 +126,26 @@ func (c *Client) Do(ctx context.Context, method, path string, body io.Reader, he
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "cz")
 	req.Header.Set("Authorization", "Bearer "+c.Token)
+	return req, nil
+}
 
-	res, err := c.httpClient().Do(req)
+func (c *Client) send(hc *http.Client, req *http.Request) (*http.Response, error) {
+	res, err := hc.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("cannot reach %s: %s", NormalizeHost(c.Host), oneLine(unwrapURLError(err)))
+		return nil, &UnreachableError{fmt.Sprintf("cannot reach %s: %s", NormalizeHost(c.Host), oneLine(unwrapURLError(err)))}
 	}
-	defer func() { _ = res.Body.Close() }()
-	data, err := io.ReadAll(io.LimitReader(res.Body, maxBody))
-	if err != nil {
-		return nil, fmt.Errorf("reading response: %s", oneLine(err.Error()))
-	}
-	resp := &Response{Status: res.StatusCode, Header: res.Header, Body: data}
+	return res, nil
+}
+
+func (c *Client) checkStatus(ctx context.Context, path string, res *http.Response, data []byte) error {
 	if res.StatusCode >= 300 {
 		if res.StatusCode == http.StatusNotFound && strings.HasPrefix(path, apiPrefix) && c.lacksV1(ctx) {
-			return resp, &NoV1Error{Host: NormalizeHost(c.Host)}
+			return &NoV1Error{Host: NormalizeHost(c.Host)}
 		}
-		return resp, mapStatus(res, data)
+		return mapStatus(res, data)
 	}
 	c.seenV1 = c.seenV1 || strings.HasPrefix(path, apiPrefix)
-	return resp, nil
+	return nil
 }
 
 func (c *Client) httpClient() *http.Client {
@@ -145,22 +196,23 @@ func mapStatus(res *http.Response, body []byte) error {
 	status := res.StatusCode
 	switch {
 	case status >= 300 && status < 400:
-		return &Error{status, fmt.Sprintf("unexpected redirect (%d) to %s", status, oneLine(res.Header.Get("Location")))}
+		return &Error{Status: status, Msg: fmt.Sprintf("unexpected redirect (%d) to %s", status, oneLine(res.Header.Get("Location")))}
 	case status == http.StatusUnauthorized:
-		return &Error{status, "unauthorized: token missing, invalid or expired; run `cz auth login`"}
+		return &Error{Status: status, Msg: "unauthorized: token missing, invalid or expired; run `cz auth login`"}
 	case status == http.StatusForbidden && strings.Contains(res.Header.Get("WWW-Authenticate"), "insufficient_scope"):
 		if m := scopeParam.FindStringSubmatch(res.Header.Get("WWW-Authenticate")); m != nil && m[1] != "" {
-			return &Error{status, fmt.Sprintf("forbidden: token lacks scope %q; create a token with it", m[1])}
+			return &Error{Status: status, Msg: fmt.Sprintf("forbidden: token lacks scope %q; create a token with it", m[1])}
 		}
-		return &Error{status, "forbidden: no token scope allows this request"}
+		return &Error{Status: status, Msg: "forbidden: no token scope allows this request"}
 	case status == http.StatusTooManyRequests:
 		msg := "rate limited"
-		if d, ok := retryAfter(res.Header.Get("Retry-After")); ok {
+		d, ok := retryAfter(res.Header.Get("Retry-After"))
+		if ok {
 			msg += fmt.Sprintf("; retry in %s", d.Round(time.Second))
 		}
-		return &Error{status, msg}
+		return &Error{Status: status, Msg: msg, RetryAfter: d}
 	}
-	return &Error{status, fmt.Sprintf("HTTP %d: %s", status, errorText(res, body))}
+	return &Error{Status: status, Msg: fmt.Sprintf("HTTP %d: %s", status, errorText(res, body))}
 }
 
 func retryAfter(v string) (time.Duration, bool) {

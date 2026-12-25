@@ -169,6 +169,15 @@ func TestScopeAllows(t *testing.T) {
 		{"download a generic file with repo:read", "GET", "/alice/proj/packages/generic/tool/1.0/tool.tgz", []string{read, write}, false},
 		{"upload through the download path", "PUT", "/alice/proj/packages/generic/tool/1.0/tool.tgz", []string{pkgW}, false},
 		{"the packages page with packages:read", "GET", "/alice/proj/packages", []string{pkgR}, false},
+		{"download a release file with repo:read", "GET", "/alice/proj/releases/download/v1.0/app.tgz", []string{read}, true},
+		{"head a release file with repo:read", "HEAD", "/alice/proj/releases/download/v1.0/app.tgz", []string{read}, true},
+		{"release file of a tag with a slash", "GET", "/alice/proj/releases/download/rel%2Fv1/app.tgz", []string{read}, true},
+		{"download a release file with packages:read", "GET", "/alice/proj/releases/download/v1.0/app.tgz", []string{pkgR, pkgW}, false},
+		{"download a release file with repo:admin only", "GET", "/alice/proj/releases/download/v1.0/app.tgz", []string{admin}, false},
+		{"write to the release download path", "POST", "/alice/proj/releases/download/v1.0/app.tgz", []string{read, write}, false},
+		{"the releases page", "GET", "/alice/proj/releases", []string{read, write}, false},
+		{"a release's page", "GET", "/alice/proj/releases/tag/v1.0", []string{read, write}, false},
+		{"the latest-download redirect", "GET", "/alice/proj/releases/latest/download/app.tgz", []string{read, write}, false},
 		{"packages scope on git push", "POST", "/alice/proj/git-receive-pack", []string{pkgW}, false},
 	}
 	for _, tt := range tests {
@@ -375,6 +384,8 @@ func TestTargetAllows(t *testing.T) {
 		{"GET", "/api/v1/user/tokens", true},
 		{"POST", "/api/v1/repos", false},
 		{"POST", "/api/v1/repos/from-template", false},
+		{"GET", "/alice/app/releases/download/v1/app.tgz", true},
+		{"GET", "/alice/other/releases/download/v1/app.tgz", false},
 	} {
 		for _, req := range underBothPrefixes(tt.method, tt.target) {
 			if got := TargetAllows(targets, req); got != tt.want {
