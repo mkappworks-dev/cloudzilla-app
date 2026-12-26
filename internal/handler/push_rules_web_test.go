@@ -535,3 +535,34 @@ func TestPushRules_AHeadThatIsNoBranchIsJudged(t *testing.T) {
 		})
 	}
 }
+
+func TestPushRules_RestoringAHeadThatWasNoBranch(t *testing.T) {
+	for _, kind := range []string{"pull ref", "commit"} {
+		t.Run(kind, func(t *testing.T) {
+			f := openForkedPull(t)
+			setPushRules(t, f.db, f.id, model.PushRules{CommitMessagePattern: "^squashed"})
+			head := "refs/pull/1/head"
+			if kind == "commit" {
+				ref, err := f.git.Reference("refs/pull/1/head", true)
+				if err != nil {
+					t.Fatal(err)
+				}
+				head = ref.Hash().String()
+			}
+			rr := requestAPIBody(f.api, http.MethodPost, "/api/v1/repos"+f.path+"/pulls", f.owner.token,
+				`{"title":"squashed","head_branch":"`+head+`","base_branch":"main"}`)
+			if rr.Code != http.StatusCreated {
+				t.Fatalf("open pull: %d %s", rr.Code, rr.Body)
+			}
+			rr = requestAPIBody(f.api, http.MethodPatch, "/api/v1/repos"+f.path+"/pulls/2", f.owner.token, `{"state":"merged","merge_strategy":"squash"}`)
+			if rr.Code != http.StatusOK {
+				t.Fatalf("squash: %d %s", rr.Code, rr.Body)
+			}
+			rr = requestAPIBody(f.api, http.MethodPost, "/api/v1/repos"+f.path+"/pulls/2/head-branch", f.owner.token, "")
+			assertRefused(t, "restoring it", rr.Code, rr.Body.String(), "commit message: ")
+			if f.code.HasBranch(t.Context(), f.owner.name, f.name, head) {
+				t.Error("the refused branch exists")
+			}
+		})
+	}
+}

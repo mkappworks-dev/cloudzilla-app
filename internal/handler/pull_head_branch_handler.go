@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -151,7 +152,13 @@ func (h *Handler) RestorePullHeadBranch(w http.ResponseWriter, r *http.Request) 
 	if at.IsZero() {
 		at = plumbing.NewHash(pr.MergedHeadSHA)
 	}
-	if err := h.Services.Code.CreateBranchAt(r.Context(), repo.OwnerName, repo.Name, name, at); err != nil {
+	var checks []service.RefCheck
+	// A branch's commits were judged when they were pushed. A head that named a commit or refs/pull/* never was a branch,
+	// and a squash judged only its net change.
+	if plumbing.IsHash(name) || strings.HasPrefix(name, "refs/") {
+		checks = append(checks, h.pushRuleCheck(r.Context(), repo, name, actor.UserID, service.ByPerson))
+	}
+	if err := h.Services.Code.CreateBranchAt(r.Context(), repo.OwnerName, repo.Name, name, at, checks...); err != nil {
 		writeError(w, createRefStatus(err), err.Error())
 		return
 	}
