@@ -164,13 +164,16 @@ func linkSCIMConflict(ctx context.Context, tx *sql.Tx, l SCIMLink, alone bool) (
 		}
 	}
 	var superadmin, provisioned bool
-	var provider string
+	var provider, ssoID string
 	if err := tx.QueryRowContext(ctx,
-		`SELECT is_superadmin, COALESCE(sso_provider, ''), EXISTS (SELECT 1 FROM scim_users s WHERE s.user_id = users.id)
-		 FROM users WHERE id = $1 FOR UPDATE`, userID).Scan(&superadmin, &provider, &provisioned); err != nil {
+		`SELECT is_superadmin, COALESCE(sso_provider, ''), COALESCE(sso_id, ''), EXISTS (SELECT 1 FROM scim_users s WHERE s.user_id = users.id)
+		 FROM users WHERE id = $1 FOR UPDATE`, userID).Scan(&superadmin, &provider, &ssoID, &provisioned); err != nil {
 		return nil, fmt.Errorf("scim link lock: %w", err)
 	}
 	switch {
+	// Only the conflict was locked when Seen was checked.
+	case superadmin != c.IsSuperadmin, provider != c.SSOProvider, ssoID != c.SSOID:
+		return nil, ErrSCIMConflictChanged
 	case provider == "ldap":
 		return nil, ErrSCIMLDAPAccount
 	case provisioned:

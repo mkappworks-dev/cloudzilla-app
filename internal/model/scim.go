@@ -147,14 +147,16 @@ type SCIMConflict struct {
 	LastSignIn       *time.Time
 }
 
-// Seen identifies what the row said when an admin looked at it, so that a decision can't land on a changed one.
+// Seen identifies what the row and its account said when an admin looked at them, so that a decision can't land on
+// changed ones.
 func (c SCIMConflict) Seen() string {
 	name, _ := json.Marshal(c.Name)
 	uid := ""
 	if c.UserID != nil {
 		uid = strconv.FormatInt(*c.UserID, 10)
 	}
-	b, _ := json.Marshal([]string{c.Kind, c.UserName, c.ExternalID, c.Email, string(name), strconv.FormatBool(c.Active), c.WantedUsername, uid})
+	b, _ := json.Marshal([]string{c.Kind, c.UserName, c.ExternalID, c.Email, string(name), strconv.FormatBool(c.Active), c.WantedUsername, uid,
+		strconv.FormatBool(c.IsSuperadmin), c.SSOProvider, c.SSOID})
 	sum := sha256.Sum256(b)
 	return hex.EncodeToString(sum[:])
 }

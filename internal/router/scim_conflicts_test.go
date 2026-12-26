@@ -134,11 +134,20 @@ func TestSCIMLink_Bulk(t *testing.T) {
 	link := func(cs ...model.SCIMConflict) int {
 		return e.adminPost("/api/v1/admin/scim/conflicts/link", linkForm(cs...)).Code
 	}
+	reload := func() {
+		for _, c := range e.conflicts() {
+			if c.ID == liC.ID {
+				liC = c
+			}
+		}
+	}
 	testutil.Exec(t, e.db, `UPDATE users SET is_superadmin = TRUE WHERE id = $1`, li)
+	reload()
 	if code := link(joC, alC, liC); code != http.StatusConflict {
 		t.Errorf("with a superadmin = %d, want 409", code)
 	}
 	testutil.Exec(t, e.db, `UPDATE users SET is_superadmin = FALSE, sso_provider = 'ldap', sso_id = 'li' WHERE id = $1`, li)
+	reload()
 	if code := link(joC, alC, liC); code != http.StatusConflict {
 		t.Errorf("with an LDAP account = %d, want 409", code)
 	}
@@ -158,7 +167,11 @@ func TestSCIMLink_SuperadminKeepsTheOtherWaysIn(t *testing.T) {
 	uid, c := e.inWay("jo")
 	testutil.Exec(t, e.db, `UPDATE users SET is_superadmin = TRUE WHERE id = $1`, uid)
 	hash := e.column(uid, "password_hash")
-	if rr := e.adminPost("/api/v1/admin/scim/conflicts/link", linkForm(c)); rr.Code != http.StatusSeeOther {
+	if rr := e.adminPost("/api/v1/admin/scim/conflicts/link", linkForm(c)); rr.Code != http.StatusConflict {
+		t.Fatalf("link of someone promoted since the page was loaded = %d, want 409", rr.Code)
+	}
+	e.wantColumns(uid, map[string]string{"sso_id": ""})
+	if rr := e.adminPost("/api/v1/admin/scim/conflicts/link", linkForm(e.onlyConflict())); rr.Code != http.StatusSeeOther {
 		t.Fatalf("link = %d %s", rr.Code, rr.Body)
 	}
 	e.wantColumns(uid, map[string]string{"password_hash": hash, "oauth_provider": "google", "sso_id": "jo-idp@corp.test.invalid"})
