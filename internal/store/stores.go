@@ -66,6 +66,7 @@ type Stores struct {
 	Project            *ProjectStore
 	SSO                *SSOStore
 	SCIM               *SCIMStore
+	GroupSync          *GroupSyncStore
 	Mention            *MentionStore
 	SavedReply         *SavedReplyStore
 	OAuthApp           *OAuthAppStore
@@ -163,6 +164,7 @@ func New(database *sql.DB) *Stores {
 		Project:            NewProjectStore(database),
 		SSO:                NewSSOStore(database),
 		SCIM:               NewSCIMStore(database),
+		GroupSync:          NewGroupSyncStore(database),
 		Mention:            NewMentionStore(database),
 		SavedReply:         NewSavedReplyStore(database),
 		OAuthApp:           NewOAuthAppStore(database),

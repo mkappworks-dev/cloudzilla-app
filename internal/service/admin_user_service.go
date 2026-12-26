@@ -134,7 +134,7 @@ func (s *AdminUserService) Unlink(ctx context.Context, actorID int64, username s
 	if err != nil {
 		return nil, "", err
 	}
-	nameID, err := s.scim.unlink(ctx, u.ID)
+	nameID, err := s.scim.unlink(ctx, u.ID, false)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, "", ErrNotSAMLLinked
 	}

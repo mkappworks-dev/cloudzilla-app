@@ -71,6 +71,7 @@ type Services struct {
 	Project            *ProjectService
 	SSO                *SSOService
 	SCIM               *SCIMService
+	GroupSync          *GroupSyncService
 	SavedReply         *SavedReplyService
 	Email              *EmailService
 	Digest             *DigestService
@@ -163,6 +164,8 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	userSvc := NewUserService(stores.User, cfg.Auth).WithRepoService(repoSvc).WithNoreplyHostFrom(cfg.Server.BaseURL).WithAccounts(cfg.Accounts, cfg.Git.ReposRoot).
 		WithEmailVerification(emailVerificationSvc).WithSecurityNotices(emailSvc)
 	auditSvc := NewAuditService(stores.AuditLog)
+	groupSyncSvc := NewGroupSyncService(stores.GroupSync, auditSvc)
+	teamSvc.WithGroupSync(groupSyncSvc)
 	totpSvc := NewTOTPService(stores.User).WithSecurityNotices(emailSvc)
 	passkeySvc := NewPasskeyService(stores.Passkey, stores.User, auditSvc, cfg.Server.BaseURL).WithSecurityNotices(emailSvc)
 	ssoSvc := NewSSOService(stores.SSO, stores.User, cfg.Auth, siteSettingSvc).WithSecrets(secrets).WithImportConfig(cfg.Import)
@@ -331,6 +334,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		Project:            NewProjectService(stores.Project, repoSvc).WithConvertDeps(issueSvc, stores.Issue, stores.Label, stores.Assignee),
 		SSO:                ssoSvc,
 		SCIM:               scimSvc,
+		GroupSync:          groupSyncSvc,
 		SavedReply:         NewSavedReplyService(stores.SavedReply),
 		Email:              emailSvc,
 		Digest:             NewDigestService(stores.User, notifSvc, emailSvc),

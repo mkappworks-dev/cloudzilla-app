@@ -89,6 +89,10 @@ func (s *OrgStore) Delete(ctx context.Context, id int64) (deleted []model.Reposi
 		return nil, "", fmt.Errorf("org delete begin tx: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
+	groups, err := lockMappedGroups(ctx, tx, id, 0)
+	if err != nil {
+		return nil, "", err
+	}
 	if err := tx.QueryRowContext(ctx, `SELECT avatar_key FROM organizations WHERE id = $1 FOR UPDATE`, id).Scan(&avatarKey); err != nil {
 		return nil, "", fmt.Errorf("org delete lock: %w", err)
 	}
@@ -121,6 +125,9 @@ func (s *OrgStore) Delete(ctx context.Context, id int64) (deleted []model.Reposi
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM organizations WHERE id = $1`, id); err != nil {
 		return nil, "", fmt.Errorf("org delete: %w", err)
+	}
+	if err := dropUnmappedGroups(ctx, tx, groups); err != nil {
+		return nil, "", err
 	}
 	if err := tx.Commit(); err != nil {
 		return nil, "", fmt.Errorf("org delete commit: %w", err)
@@ -161,11 +168,11 @@ func (s *OrgStore) AddMember(ctx context.Context, orgID, userID int64, role mode
 	return nil
 }
 
-// Can't drop an owner, so it needs no last-owner check.
+// Can't drop an owner, so it needs no last-owner check. An owner is never synced, or group sync would remove them.
 func (s *OrgStore) SetOwner(ctx context.Context, orgID, userID int64) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'owner')
-		 ON CONFLICT (org_id, user_id) DO UPDATE SET role = 'owner'`,
+		 ON CONFLICT (org_id, user_id) DO UPDATE SET role = 'owner', synced = FALSE`,
 		orgID, userID)
 	if err != nil {
 		return fmt.Errorf("org set owner: %w", err)
@@ -173,8 +180,9 @@ func (s *OrgStore) SetOwner(ctx context.Context, orgID, userID int64) error {
 	return nil
 }
 
+// RemoveMember refuses a synced member, or one in a synced team, while group sync is on: the next sync would add them back.
 func (s *OrgStore) RemoveMember(ctx context.Context, orgID, userID int64) error {
-	return s.changeMember(ctx, orgID, userID, true,
+	return s.changeMember(ctx, orgID, userID, true, refuseSynced,
 		`WITH left_teams AS (
 		   DELETE FROM team_members WHERE user_id = $2 AND team_id IN (SELECT id FROM teams WHERE org_id = $1)
 		 )
@@ -184,7 +192,7 @@ func (s *OrgStore) RemoveMember(ctx context.Context, orgID, userID int64) error 
 // Locks the org row and refuses a change that takes away the last owner. UserStore.DeleteWithOwnedRepos takes the
 // same lock, so two owners leaving, being demoted or deleting their accounts at once cannot each count the other
 // as the one who stays.
-func (s *OrgStore) changeMember(ctx context.Context, orgID, userID int64, dropsOwner bool, change string, args ...any) error {
+func (s *OrgStore) changeMember(ctx context.Context, orgID, userID int64, dropsOwner bool, check func(context.Context, *sql.Tx, int64, int64) error, change string, args ...any) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("org member change begin tx: %w", err)
@@ -192,6 +200,11 @@ func (s *OrgStore) changeMember(ctx context.Context, orgID, userID int64, dropsO
 	defer func() { _ = tx.Rollback() }()
 	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM organizations WHERE id = $1 FOR NO KEY UPDATE`, orgID); err != nil {
 		return fmt.Errorf("org member change lock: %w", err)
+	}
+	if check != nil {
+		if err := check(ctx, tx, orgID, userID); err != nil {
+			return err
+		}
 	}
 	if dropsOwner {
 		var last bool
@@ -216,14 +229,33 @@ func (s *OrgStore) changeMember(ctx context.Context, orgID, userID int64, dropsO
 	return nil
 }
 
+func refuseSynced(ctx context.Context, tx *sql.Tx, orgID, userID int64) error {
+	// Not groupSource: its lock comes before the organization's, which changeMember already holds.
+	set, err := groupSyncSettings(ctx, tx, "")
+	if err != nil || set.Source == model.GroupSourceOff {
+		return err
+	}
+	var synced bool
+	if err := tx.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM org_members WHERE org_id = $1 AND user_id = $2 AND synced)
+		     OR EXISTS (SELECT 1 FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE t.org_id = $1 AND tm.user_id = $2 AND tm.synced)`,
+		orgID, userID).Scan(&synced); err != nil {
+		return fmt.Errorf("org member synced: %w", err)
+	}
+	if synced {
+		return ErrSyncedMember
+	}
+	return nil
+}
+
 func (s *OrgStore) GetMember(ctx context.Context, orgID, userID int64) (*model.OrgMember, error) {
 	m := &model.OrgMember{}
 	err := s.db.QueryRowContext(ctx,
-		`SELECT om.id, om.org_id, om.user_id, u.username, om.role, om.created_at
+		`SELECT om.id, om.org_id, om.user_id, u.username, om.role, om.synced, om.created_at
 		 FROM org_members om JOIN users u ON u.id = om.user_id
 		 WHERE om.org_id = $1 AND om.user_id = $2`,
 		orgID, userID,
-	).Scan(&m.ID, &m.OrgID, &m.UserID, &m.Username, &m.Role, &m.CreatedAt)
+	).Scan(&m.ID, &m.OrgID, &m.UserID, &m.Username, &m.Role, &m.Synced, &m.CreatedAt)
 	if err != nil {
 		return nil, fmt.Errorf("org get member: %w", err)
 	}
@@ -248,7 +280,7 @@ func (s *OrgStore) SearchMembers(ctx context.Context, orgID int64, q string, rol
 		where = append(where, fmt.Sprintf("om.role = $%d", len(args)))
 	}
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT om.id, om.org_id, om.user_id, u.username, om.role, om.created_at
+		`SELECT om.id, om.org_id, om.user_id, u.username, om.role, om.synced, om.created_at
 		 FROM org_members om JOIN users u ON u.id = om.user_id
 		 WHERE `+strings.Join(where, " AND ")+` ORDER BY om.created_at ASC, om.id ASC`,
 		args...,
@@ -260,7 +292,7 @@ func (s *OrgStore) SearchMembers(ctx context.Context, orgID int64, q string, rol
 	var members []model.OrgMember
 	for rows.Next() {
 		var m model.OrgMember
-		if err := rows.Scan(&m.ID, &m.OrgID, &m.UserID, &m.Username, &m.Role, &m.CreatedAt); err != nil {
+		if err := rows.Scan(&m.ID, &m.OrgID, &m.UserID, &m.Username, &m.Role, &m.Synced, &m.CreatedAt); err != nil {
 			return nil, err
 		}
 		members = append(members, m)
@@ -281,8 +313,8 @@ func (s *OrgStore) CountMembers(ctx context.Context, orgID int64) (int, error) {
 }
 
 func (s *OrgStore) UpdateMemberRole(ctx context.Context, orgID, userID int64, role model.OrgRole) error {
-	return s.changeMember(ctx, orgID, userID, role != model.OrgRoleOwner,
-		`UPDATE org_members SET role = $3 WHERE org_id = $1 AND user_id = $2`, string(role))
+	return s.changeMember(ctx, orgID, userID, role != model.OrgRoleOwner, nil,
+		`UPDATE org_members SET role = $3, synced = synced AND $3 <> 'owner' WHERE org_id = $1 AND user_id = $2`, string(role))
 }
 
 func (s *OrgStore) ListByMember(ctx context.Context, userID int64) ([]model.Organization, error) {

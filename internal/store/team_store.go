@@ -31,6 +31,11 @@ func isUniqueViolation(err error) bool {
 	return errors.As(err, &pgErr) && pgErr.Code == "23505"
 }
 
+func isForeignKeyViolation(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23503"
+}
+
 func (s *TeamStore) Create(ctx context.Context, t *model.Team) error {
 	err := s.db.QueryRowContext(ctx,
 		`INSERT INTO teams (org_id, name, slug, description) VALUES ($1, $2, $3, $4) RETURNING id, created_at`,
@@ -106,15 +111,39 @@ func (s *TeamStore) Update(ctx context.Context, orgID, id int64, name, slug, des
 	return nil
 }
 
-func (s *TeamStore) Delete(ctx context.Context, orgID, id int64) error {
-	res, err := s.db.ExecContext(ctx, `DELETE FROM teams WHERE id = $2 AND org_id = $1`, orgID, id)
-	if err != nil {
-		return fmt.Errorf("team delete: %w", err)
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		return sql.ErrNoRows
-	}
-	return nil
+// Delete also ends the synced memberships of the organization that only this team held.
+func (s *TeamStore) Delete(ctx context.Context, orgID, id int64) ([]model.MembershipChange, error) {
+	var changes []model.MembershipChange
+	err := inTx(ctx, s.db, "team delete", func(tx *sql.Tx) error {
+		source, err := groupSource(ctx, tx)
+		if err != nil {
+			return err
+		}
+		groups, err := lockMappedGroups(ctx, tx, orgID, id)
+		if err != nil {
+			return err
+		}
+		if err := lockOrgs(ctx, tx, []int64{orgID}); err != nil {
+			return err
+		}
+		people, err := queryIDs(ctx, tx, `SELECT user_id FROM team_members WHERE team_id = $1`, id)
+		if err != nil {
+			return err
+		}
+		res, err := tx.ExecContext(ctx, `DELETE FROM teams WHERE id = $2 AND org_id = $1`, orgID, id)
+		if err != nil {
+			return fmt.Errorf("team delete: %w", err)
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return sql.ErrNoRows
+		}
+		if err := dropUnmappedGroups(ctx, tx, groups); err != nil {
+			return err
+		}
+		changes, err = leftTeam(ctx, tx, source, orgID, people)
+		return err
+	})
+	return changes, err
 }
 
 // Share-locks the org row, which OrgStore.changeMember locks exclusively: a concurrent removal from the org either
@@ -150,19 +179,42 @@ func (s *TeamStore) AddMember(ctx context.Context, orgID, teamID, userID int64) 
 	return nil
 }
 
-func (s *TeamStore) RemoveMember(ctx context.Context, orgID, teamID, userID int64) error {
-	_, err := s.db.ExecContext(ctx,
-		`DELETE FROM team_members WHERE team_id = $2 AND user_id = $3
-		   AND team_id IN (SELECT id FROM teams WHERE id = $2 AND org_id = $1)`, orgID, teamID, userID)
-	if err != nil {
-		return fmt.Errorf("team remove member: %w", err)
-	}
-	return nil
+// RemoveMember refuses a synced member while group sync is on: the next sync would add them back.
+func (s *TeamStore) RemoveMember(ctx context.Context, orgID, teamID, userID int64) ([]model.MembershipChange, error) {
+	var changes []model.MembershipChange
+	err := inTx(ctx, s.db, "team remove member", func(tx *sql.Tx) error {
+		source, err := groupSource(ctx, tx)
+		if err != nil {
+			return err
+		}
+		if err := lockOrgs(ctx, tx, []int64{orgID}); err != nil {
+			return err
+		}
+		var synced bool
+		err = tx.QueryRowContext(ctx,
+			`SELECT tm.synced FROM team_members tm JOIN teams t ON t.id = tm.team_id
+			  WHERE t.id = $2 AND t.org_id = $1 AND tm.user_id = $3`, orgID, teamID, userID).Scan(&synced)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("team remove member: %w", err)
+		}
+		if synced && source != model.GroupSourceOff {
+			return ErrSyncedMember
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM team_members WHERE team_id = $1 AND user_id = $2`, teamID, userID); err != nil {
+			return fmt.Errorf("team remove member: %w", err)
+		}
+		changes, err = leftTeam(ctx, tx, source, orgID, []int64{userID})
+		return err
+	})
+	return changes, err
 }
 
 func (s *TeamStore) ListMembers(ctx context.Context, teamID int64) ([]model.TeamMember, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT tm.user_id, u.username FROM team_members tm JOIN users u ON u.id = tm.user_id
+		`SELECT tm.user_id, u.username, tm.synced FROM team_members tm JOIN users u ON u.id = tm.user_id
 		 WHERE tm.team_id = $1 ORDER BY u.username ASC`, teamID)
 	if err != nil {
 		return nil, fmt.Errorf("team list members: %w", err)
@@ -171,7 +223,7 @@ func (s *TeamStore) ListMembers(ctx context.Context, teamID int64) ([]model.Team
 	var ms []model.TeamMember
 	for rows.Next() {
 		var m model.TeamMember
-		if err := rows.Scan(&m.UserID, &m.Username); err != nil {
+		if err := rows.Scan(&m.UserID, &m.Username, &m.Synced); err != nil {
 			return nil, err
 		}
 		ms = append(ms, m)

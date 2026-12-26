@@ -17,7 +17,11 @@ type SCIMStore struct{ db *sql.DB }
 func NewSCIMStore(db *sql.DB) *SCIMStore { return &SCIMStore{db: db} }
 
 func (s *SCIMStore) inTx(ctx context.Context, op string, fn func(*sql.Tx) error) error {
-	tx, err := s.db.BeginTx(ctx, nil)
+	return inTx(ctx, s.db, op, fn)
+}
+
+func inTx(ctx context.Context, db *sql.DB, op string, fn func(*sql.Tx) error) error {
+	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("%s: begin: %w", op, err)
 	}

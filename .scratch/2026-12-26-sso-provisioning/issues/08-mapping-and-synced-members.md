@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md) (Groups, Synced members)
@@ -17,10 +17,10 @@ Migration 214 (`idp_groups`, `idp_group_members`, `group_mappings`, `synced` on 
 
 ## Acceptance criteria
 
-- [ ] Sync never removes a member added by hand or an owner, nor changes a role
-- [ ] A person keeps a team while any mapped group gives it
-- [ ] A synced organization membership ends only when no group gives it and no team holds the person
-- [ ] Every route that makes someone an owner clears `synced`
-- [ ] Removing a synced member or leaving is `409` while sync is on and works while it is off
-- [ ] Switching the source removes nobody; deleting a mapping, a team or an organization leaves nothing behind
-- [ ] A sync racing a removal or a promotion leaves a consistent result
+- [x] Sync never removes a member added by hand or an owner, nor changes a role
+- [x] A person keeps a team while any mapped group gives it
+- [x] A synced organization membership ends only when no group gives it and no team holds the person
+- [x] Every route that makes someone an owner clears `synced`
+- [x] Removing a synced member or leaving is `409` while sync is on and works while it is off
+- [x] Switching the source removes nobody; deleting a mapping, a team or an organization leaves nothing behind
+- [x] A sync racing a removal or a promotion leaves a consistent result

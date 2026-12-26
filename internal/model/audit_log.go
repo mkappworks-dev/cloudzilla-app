@@ -160,6 +160,10 @@ const (
 )
 
 const (
+	AuditActionAdminSSOMappingAdd    = "admin.sso.mapping_add"
+	AuditActionAdminSSOMappingDelete = "admin.sso.mapping_delete"
+	AuditActionAdminSSOGroupSettings = "admin.sso.group_settings"
+
 	AuditTargetSCIMToken    = "scim_token"
 	AuditTargetSCIMConflict = "scim_conflict"
 
@@ -175,6 +179,10 @@ const (
 // The identity provider acts, so the actor is AuditActorSCIM with no actor ID, and the metadata names the token.
 const (
 	AuditActorSCIM = "scim"
+
+	// The actor is the source of the groups, AuditActorSCIM or "saml".
+	AuditActionSSOMemberAdd    = "sso.member.add"
+	AuditActionSSOMemberRemove = "sso.member.remove"
 
 	AuditActionSCIMUserCreate         = "scim.user.create"
 	AuditActionSCIMUserAdopt          = "scim.user.adopt"

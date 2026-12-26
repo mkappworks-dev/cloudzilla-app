@@ -28,10 +28,12 @@ type Organization struct {
 }
 
 type OrgMember struct {
-	ID        int64     `db:"id"         json:"id"`
-	OrgID     int64     `db:"org_id"     json:"org_id"`
-	UserID    int64     `db:"user_id"    json:"user_id"`
-	Username  string    `db:"username"   json:"username,omitempty"`
-	Role      OrgRole   `db:"role"       json:"role"`
+	ID       int64   `db:"id"         json:"id"`
+	OrgID    int64   `db:"org_id"     json:"org_id"`
+	UserID   int64   `db:"user_id"    json:"user_id"`
+	Username string  `db:"username"   json:"username,omitempty"`
+	Role     OrgRole `db:"role"       json:"role"`
+	// Synced is set on a membership that a group at the identity provider gives.
+	Synced    bool      `db:"synced"     json:"synced"`
 	CreatedAt time.Time `db:"created_at" json:"created_at"`
 }
