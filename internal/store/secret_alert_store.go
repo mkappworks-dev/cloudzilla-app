@@ -22,12 +22,14 @@ func NewSecretAlertStore(db *sql.DB) *SecretAlertStore { return &SecretAlertStor
 
 const secretAlertColumns = `a.id, a.repo_id, a.number, a.secret_type, a.secret_hash, a.secret_hint, a.state,
 	COALESCE(a.resolution, ''), a.resolved_by, a.resolved_at, a.auto_revoked, a.incomplete, a.created_at,
-	NOT EXISTS (SELECT 1 FROM secret_scan_locations l WHERE l.alert_id = a.id AND l.reached_ref)`
+	NOT EXISTS (SELECT 1 FROM secret_scan_locations l WHERE l.alert_id = a.id AND l.reached_ref),
+	COALESCE((SELECT r.name FROM secret_scan_rules r 
+	          WHERE r.id = CASE WHEN a.secret_type LIKE 'custom:%' THEN SUBSTRING(a.secret_type FROM 8)::bigint END), '')`
 
 func scanSecretAlert(row interface{ Scan(...any) error }) (*model.SecretScanAlert, error) {
 	var a model.SecretScanAlert
 	err := row.Scan(&a.ID, &a.RepoID, &a.Number, &a.SecretType, &a.SecretHash, &a.SecretHint, &a.State,
-		&a.Resolution, &a.ResolvedBy, &a.ResolvedAt, &a.AutoRevoked, &a.Incomplete, &a.CreatedAt, &a.Blocked)
+		&a.Resolution, &a.ResolvedBy, &a.ResolvedAt, &a.AutoRevoked, &a.Incomplete, &a.CreatedAt, &a.Blocked, &a.RuleName)
 	if err != nil {
 		return nil, err
 	}

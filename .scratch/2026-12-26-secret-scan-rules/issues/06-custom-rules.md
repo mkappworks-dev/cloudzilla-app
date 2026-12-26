@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04, 05
 
 Spec: [../spec.md](../spec.md) (Custom rules, Pages)
@@ -21,9 +21,9 @@ Spec: [../spec.md](../spec.md) (Custom rules, Pages)
 
 ## Acceptance criteria
 
-- [ ] `block` without a dry run of the current expression is a `422`; editing the expression sets the mode to `alert`
-- [ ] An expression that does not compile, matches an empty string or is over 500 characters is refused with its reason
-- [ ] A dry run shows no unmasked value, logs none, and says when it stopped at its budget
-- [ ] A deleted rule's alerts keep their name and masked snippet
-- [ ] A refused push names the rule, over HTTP and SSH
-- [ ] Page and mock checked in light and dark at 1440, 820 and 390
+- [x] `block` without a dry run of the current expression is a `422`; editing the expression sets the mode to `alert`
+- [x] An expression that does not compile, matches an empty string or is over 500 characters is refused with its reason
+- [x] A dry run shows no unmasked value, logs none, and says when it stopped at its budget
+- [x] A deleted rule's alerts keep their name and masked snippet
+- [x] A refused push names the rule, over HTTP and SSH
+- [x] Page and mock checked in light and dark at 1440, 820 and 390

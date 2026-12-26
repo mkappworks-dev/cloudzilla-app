@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -15,7 +16,10 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-const recheckNoticeFor = 24 * time.Hour
+const (
+	recheckNoticeFor = 24 * time.Hour
+	requiredLabel    = "Required: "
+)
 
 // PageSecretRules is for a writer, who cannot open the settings.
 func (h *Handler) PageSecretRules(w http.ResponseWriter, r *http.Request) {
@@ -104,6 +108,15 @@ func (h *Handler) repoSecretRules(ctx context.Context, repo *model.Repository, r
 		}
 	}
 	data.Rules = append(data.Rules, cloudzillaTokenRow())
+	if !readOnly {
+		data.CustomRules = customRuleRows(settings, repo.ID)
+		data.MaxCustomRules = service.MaxRepoSecretRules
+		for i, r := range data.CustomRules {
+			typeID := secretscan.CustomPrefix + r.Form.ID
+			data.CustomRules[i].OpenAlerts = counts[typeID]
+			data.CustomRules[i].AlertsURL = securityListURL(data.SecurityURL, model.SecretAlertOpen, typeID, 1)
+		}
+	}
 	return data, nil
 }
 
@@ -137,11 +150,34 @@ func (h *Handler) instanceSecretRules(ctx context.Context) (*view.SecretRulesDat
 	data.AlertPaths, data.OffPaths = secretGlobs(settings.OwnPaths)
 	eachBuiltinRule(settings, func(rule service.SecretRule, r view.SecretRuleRow) {
 		r.Name = secretModeField + rule.Key
-		r.ModeOptions = instanceModeOptions(rule.Mode, rule.Required(), true)
+		r.ModeOptions = instanceModeOptions(rule.Mode, rule.Required())
 		data.Rules = append(data.Rules, r)
 	})
 	data.Rules = append(data.Rules, cloudzillaTokenRow())
+	data.CustomRules = customRuleRows(settings, service.InstanceSecretRules)
+	data.MaxCustomRules = service.MaxGlobalSecretRules
 	return data, nil
+}
+
+func customRuleRows(settings *service.SecretRuleSettings, repoID int64) []view.SecretCustomRuleRow {
+	var rows []view.SecretCustomRuleRow
+	for _, r := range settings.OwnRules(repoID) {
+		mode, label := r.Mode.String(), view.SecretModeLabel(r.Mode)
+		if r.Required() {
+			mode, label = requirePrefix+mode, requiredLabel+label
+		}
+		form := view.SecretRuleForm{
+			ID: strconv.FormatInt(r.Custom.ID, 10), Name: r.Custom.Name, Description: r.Custom.Description, Pattern: r.Custom.Expression, Mode: mode,
+		}
+		if r.Blockable() {
+			form.Tried = form.Pattern
+		}
+		rows = append(rows, view.SecretCustomRuleRow{
+			SecretRuleRow: view.SecretRuleRow{Label: r.Custom.Name, Matches: r.Custom.Description, Expression: r.Custom.Expression, Badge: label},
+			Form:          form,
+		})
+	}
+	return rows
 }
 
 func eachBuiltinRule(settings *service.SecretRuleSettings, row func(service.SecretRule, view.SecretRuleRow)) {
@@ -169,25 +205,22 @@ func repoModeOptions(rule service.SecretRule) []view.SecretModeGroup {
 	}
 	options := []view.SecretModeOption{{Label: "Default: " + view.SecretModeLabel(rule.Inherited), Selected: own == nil}}
 	for _, m := range []secretscan.Mode{secretscan.Block, secretscan.Alert, secretscan.Off} {
-		if m >= rule.Floor {
+		if m >= rule.Floor && (m != secretscan.Block || rule.Blockable()) {
 			options = append(options, view.SecretModeOption{Value: m.String(), Label: view.SecretModeLabel(m), Selected: own != nil && *own == m})
 		}
 	}
 	return []view.SecretModeGroup{{Options: options}}
 }
 
-func instanceModeOptions(mode secretscan.Mode, required, withOff bool) []view.SecretModeGroup {
+func instanceModeOptions(mode secretscan.Mode, required bool) []view.SecretModeGroup {
 	free := view.SecretModeGroup{Label: "Repositories can change it"}
 	enforced := view.SecretModeGroup{Label: "Required in every repository"}
 	for _, m := range []secretscan.Mode{secretscan.Block, secretscan.Alert, secretscan.Off} {
-		if m == secretscan.Off && !withOff {
-			continue
-		}
 		label := view.SecretModeLabel(m)
 		free.Options = append(free.Options, view.SecretModeOption{Value: m.String(), Label: label, Selected: !required && m == mode})
 		if m != secretscan.Off {
 			enforced.Options = append(enforced.Options, view.SecretModeOption{
-				Value: requirePrefix + m.String(), Label: "Required: " + label, Selected: required && m == mode})
+				Value: requirePrefix + m.String(), Label: requiredLabel + label, Selected: required && m == mode})
 		}
 	}
 	return []view.SecretModeGroup{free, enforced}

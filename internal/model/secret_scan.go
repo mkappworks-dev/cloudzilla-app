@@ -43,6 +43,16 @@ type SecretScanAlert struct {
 
 	// Derived: no location is on a commit a ref reaches yet.
 	Blocked bool `db:"-"`
+	// The custom rule's name, also after the rule is deleted; empty for a built-in one.
+	RuleName string `db:"-"`
+}
+
+// TypeName is a built-in type's ID or a custom rule's name.
+func (a SecretScanAlert) TypeName() string {
+	if a.RuleName != "" {
+		return a.RuleName
+	}
+	return a.SecretType
 }
 
 type SecretScanLocation struct {

@@ -236,4 +236,21 @@ func TestPushProtection_SSH_RuleSettings(t *testing.T) {
 	if got := push("alerted", "a.env"); got != "ok" {
 		t.Errorf("alert only: %q, want ok", got)
 	}
+
+	ctx := context.Background()
+	repo, err := e.svcs.Repo.GetByID(ctx, e.repoID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rule := service.SecretRuleInput{Name: "Acme live key", Expression: `acme_[a-z0-9]{12}`, Mode: secretscan.Block}
+	if _, err := e.svcs.SecretRule.Try(ctx, e.repoID, repo, rule.Expression); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svcs.SecretRule.CreateRule(ctx, e.repoID, e.userID, rule); err != nil {
+		t.Fatal(err)
+	}
+	key = "K=acme_" + "a1b2c3d4e5f6"
+	if got := push("custom", "a.env"); !strings.HasPrefix(got, "secret detected: Acme live key in a.env:1") {
+		t.Errorf("a custom rule: %q, want a refusal that names it", got)
+	}
 }

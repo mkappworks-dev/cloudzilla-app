@@ -267,6 +267,27 @@ func (t *SecretRuleTx) changeRule(ctx context.Context, query string, args ...any
 	return nil
 }
 
+// WithAlerts returns only the ID and name of each rule.
+func (s *SecretRuleStore) WithAlerts(ctx context.Context, repoID int64) ([]model.SecretScanRule, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT r.id, r.name FROM secret_scan_rules r
+		 WHERE 'custom:' || r.id IN (SELECT a.secret_type FROM secret_scan_alerts a WHERE a.repo_id = $1)
+		 ORDER BY LOWER(r.name), r.id`, repoID)
+	if err != nil {
+		return nil, fmt.Errorf("secret rules with alerts: %w", err)
+	}
+	defer rows.Close()
+	var out []model.SecretScanRule
+	for rows.Next() {
+		var r model.SecretScanRule
+		if err := rows.Scan(&r.ID, &r.Name); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
 func (s *SecretRuleStore) RecordTry(ctx context.Context, repoID int64, digest string) error {
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM secret_scan_rule_tries WHERE tried_at < NOW() - make_interval(secs => $1)`,
 		secretRuleTryTTL.Seconds()); err != nil {

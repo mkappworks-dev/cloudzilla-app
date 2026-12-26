@@ -17,7 +17,7 @@ import (
 const (
 	MaxExpression   = 500
 	MinCustomValue  = 8
-	customPrefix    = "custom:"
+	CustomPrefix    = "custom:"
 	maxProgram      = 1000
 	maxCustomOnLine = maxFindings
 )
@@ -36,9 +36,9 @@ type PathMode struct {
 	Mode Mode
 }
 
-func CustomType(id int64) string { return customPrefix + strconv.FormatInt(id, 10) }
+func CustomType(id int64) string { return CustomPrefix + strconv.FormatInt(id, 10) }
 
-func IsCustomType(t string) bool { return strings.HasPrefix(t, customPrefix) }
+func IsCustomType(t string) bool { return strings.HasPrefix(t, CustomPrefix) }
 
 // Ruleset is immutable, so scans may share one.
 type Ruleset struct {

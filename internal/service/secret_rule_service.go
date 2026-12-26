@@ -27,19 +27,24 @@ const (
 )
 
 // SecretRuleInputError is worded for the form.
-type SecretRuleInputError struct{ Reason string }
+type SecretRuleInputError struct {
+	Reason string
+	// Set when it is about the rule's pattern.
+	Expression bool
+}
 
 func (e *SecretRuleInputError) Error() string { return e.Reason }
 
 var (
 	ErrSecretRuleNotFound = store.ErrSecretRuleNotFound
 
-	ErrSecretModeBelowFloor = &SecretRuleInputError{"The instance admin requires a stricter mode for this rule."}
-	ErrSecretModeRequired   = &SecretRuleInputError{"Only Block or Alert only can be required in every repository."}
-	ErrSecretRuleUntried    = &SecretRuleInputError{"Try this pattern before you let it block pushes."}
-	ErrSecretRuleNameTaken  = &SecretRuleInputError{"Another rule has this name."}
-	ErrSecretRuleName       = &SecretRuleInputError{"Use 1 to 50 letters, digits, spaces, - and _ for the name."}
-	ErrSecretRuleDesc       = &SecretRuleInputError{fmt.Sprintf("Keep the description to %d characters.", maxSecretRuleDesc)}
+	ErrSecretModeBelowFloor = &SecretRuleInputError{Reason: "The instance admin requires a stricter mode for this rule."}
+	ErrSecretModeRequired   = &SecretRuleInputError{Reason: "Only Block or Alert only can be required in every repository."}
+	ErrSecretRuleUntried    = &SecretRuleInputError{Reason: "Try this pattern before you let it block pushes.", Expression: true}
+	ErrSecretRuleNameTaken  = &SecretRuleInputError{Reason: "Another rule has this name."}
+	ErrSecretRuleName       = &SecretRuleInputError{Reason: "Use 1 to 50 letters, digits, spaces, - and _ for the name."}
+	ErrSecretRuleDesc       = &SecretRuleInputError{Reason: fmt.Sprintf("Keep the description to %d characters.", maxSecretRuleDesc)}
+	ErrSecretRuleDescText   = &SecretRuleInputError{Reason: "Write the description as one line of text."}
 )
 
 // SecretRuleService holds the scanner's settings for a repository, or for the instance when the repository ID is
@@ -47,6 +52,7 @@ var (
 // Authorisation is the handler's.
 type SecretRuleService struct {
 	rules    *store.SecretRuleStore
+	trier    secretRuleTrier
 	onChange func()
 }
 
@@ -55,6 +61,8 @@ func NewSecretRuleService(rules *store.SecretRuleStore) *SecretRuleService {
 }
 
 func (s *SecretRuleService) OnChange(f func()) { s.onChange = f }
+
+func (s *SecretRuleService) WithTrier(t secretRuleTrier) { s.trier = t }
 
 // SecretRule is a rule as one scope sees it.
 type SecretRule struct {
@@ -69,7 +77,8 @@ type SecretRule struct {
 
 func (r SecretRule) Required() bool { return r.Floor != secretscan.Off }
 
-func (r SecretRule) blockable() bool {
+// Blockable is false for a custom rule whose current expression nobody has tried.
+func (r SecretRule) Blockable() bool {
 	return r.Custom == nil || r.Custom.TriedDigest == expressionDigest(r.Custom.Expression)
 }
 
@@ -86,6 +95,17 @@ func (c SecretRuleSettings) Rule(key string) (SecretRule, bool) {
 		return SecretRule{}, false
 	}
 	return c.Rules[i], true
+}
+
+// OwnRules is the custom rules that belong to the scope itself, not the instance's as a repository sees them.
+func (c SecretRuleSettings) OwnRules(repoID int64) []SecretRule {
+	var out []SecretRule
+	for _, r := range c.Rules {
+		if r.Custom != nil && r.Custom.RepoID == repoID {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 func (c SecretRuleSettings) paths() []model.SecretScanPath {
@@ -311,7 +331,7 @@ func checkModeChoice(repoID int64, r SecretRule, c SecretModeChoice) error {
 	if repoID != InstanceSecretRules && *c.Mode < r.Floor {
 		return ErrSecretModeBelowFloor
 	}
-	if *c.Mode == secretscan.Block && !r.blockable() {
+	if *c.Mode == secretscan.Block && !r.Blockable() {
 		return ErrSecretRuleUntried
 	}
 	return nil
@@ -396,25 +416,25 @@ func parseSecretPaths(repoID int64, in SecretPathsInput) ([]model.SecretScanPath
 			}
 			if was, dup := seen[g]; dup {
 				if was != list.mode {
-					return nil, &SecretRuleInputError{g + " is in both lists. Keep it in one."}
+					return nil, &SecretRuleInputError{Reason: g + " is in both lists. Keep it in one."}
 				}
 				continue
 			}
 			if len(g) > maxSecretPathLength {
-				return nil, &SecretRuleInputError{fmt.Sprintf("%.40s… is longer than %d characters.", g, maxSecretPathLength)}
+				return nil, &SecretRuleInputError{Reason: fmt.Sprintf("%.40s… is longer than %d characters.", g, maxSecretPathLength)}
 			}
 			if strings.HasPrefix(g, "!") {
-				return nil, &SecretRuleInputError{g + " starts with !, which is not supported here."}
+				return nil, &SecretRuleInputError{Reason: g + " starts with !, which is not supported here."}
 			}
 			if problem := glob.PathProblem(g); problem != "" {
-				return nil, &SecretRuleInputError{g + " " + problem + "."}
+				return nil, &SecretRuleInputError{Reason: g + " " + problem + "."}
 			}
 			seen[g] = list.mode
 			out = append(out, model.SecretScanPath{RepoID: repoID, Glob: g, Mode: list.mode.String()})
 		}
 	}
 	if len(out) > maxSecretPaths {
-		return nil, &SecretRuleInputError{fmt.Sprintf("Use at most %d patterns.", maxSecretPaths)}
+		return nil, &SecretRuleInputError{Reason: fmt.Sprintf("Use at most %d patterns.", maxSecretPaths)}
 	}
 	return out, nil
 }

@@ -26,6 +26,32 @@ type SecretRuleRow struct {
 	ModeText string
 }
 
+// SecretRuleForm fills the dialog that edits a custom rule; its keys are the dialog's fields.
+type SecretRuleForm struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Pattern     string `json:"pattern"`
+	Mode        string `json:"mode"`
+	// The pattern last tried, which alone may block.
+	Tried string `json:"tried"`
+}
+
+type SecretCustomRuleRow struct {
+	SecretRuleRow
+	Form SecretRuleForm
+}
+
+type SecretRuleTrialData struct {
+	Pattern        string
+	Where          string
+	Matches, Files int
+	First          []SecretRuleTrialMatch
+	Incomplete     bool
+}
+
+type SecretRuleTrialMatch struct{ Location, Hint string }
+
 type SecretRulesData struct {
 	// The forms post to paths below it.
 	ActionURL      string
@@ -37,6 +63,8 @@ type SecretRulesData struct {
 	RecheckText    string
 	RecheckClosed  int
 	Rules          []SecretRuleRow
+	CustomRules    []SecretCustomRuleRow
+	MaxCustomRules int
 	AlertPaths     []string
 	OffPaths       []string
 	// The instance's lists, for a repository that may opt out of them.

@@ -60,7 +60,8 @@ func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 		state = q
 	}
 	typeID := r.URL.Query().Get("type")
-	if view.SecretTypeLabel(typeID) == typeID {
+	types, known := h.secretTypeOptions(ctx, repo.ID, typeID)
+	if !known {
 		typeID = ""
 	}
 	page := 1
@@ -91,7 +92,7 @@ func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 	data := view.SecretAlertsData{
 		BasePage: h.withRepoSubnav(ctx, basePage(r, h.Services), repo, "security", h.canManageRepo(r, repo)),
 		Owner:    repo.OwnerName, RepoName: repo.Name,
-		State: state, Type: typeID, Page: page, PushProtection: h.Cfg.SecretScanning.PushProtection,
+		State: state, Type: typeID, TypeOptions: types, Page: page, PushProtection: h.Cfg.SecretScanning.PushProtection,
 		RulesURL:      h.secretRulesURL(r, repo),
 		OpenTabURL:    securityListURL(base, model.SecretAlertOpen, typeID, 1),
 		BlockedTabURL: securityListURL(base, model.SecretAlertBlocked, typeID, 1),
@@ -99,9 +100,6 @@ func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 		OpenCount:     counts[model.SecretAlertOpen],
 		BlockedCount:  counts[model.SecretAlertBlocked],
 		ClosedCount:   counts[model.SecretAlertClosed],
-	}
-	for _, t := range view.SecretTypes {
-		data.TypeOptions = append(data.TypeOptions, view.SecretTypeOption{Value: t.ID, Label: t.Label, Selected: t.ID == typeID})
 	}
 
 	scanState, scanIncomplete, err := h.Services.SecretScan.ScanState(ctx, repo.ID)
@@ -124,6 +122,24 @@ func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 		data.NextURL = securityListURL(base, state, typeID, page+1)
 	}
 	h.render(w, r, pages.SecurityAlerts(data))
+}
+
+func (h *Handler) secretTypeOptions(ctx context.Context, repoID int64, selected string) (options []view.SecretTypeOption, known bool) {
+	add := func(id, label string) {
+		options = append(options, view.SecretTypeOption{Value: id, Label: label, Selected: id == selected})
+		known = known || id == selected
+	}
+	for _, t := range view.SecretTypes {
+		add(t.ID, t.Label)
+	}
+	custom, err := h.Services.SecretRule.CustomTypes(ctx, repoID)
+	if err != nil {
+		slog.Error("security: load custom rule names failed", "repo_id", repoID, "error", err)
+	}
+	for _, r := range custom {
+		add(secretscan.CustomType(r.ID), r.Name)
+	}
+	return options, known
 }
 
 func securityListURL(base, state, typeID string, page int) string {
@@ -157,7 +173,7 @@ func (h *Handler) securityRow(ctx context.Context, repo *model.Repository, a mod
 	row := view.SecretAlertRow{
 		Number:      a.Number,
 		URL:         "/" + repo.OwnerName + "/" + repo.Name + "/security/secrets/" + strconv.Itoa(a.Number),
-		TypeLabel:   view.SecretTypeLabel(a.SecretType),
+		TypeLabel:   view.SecretTypeLabel(a.TypeName()),
 		Hint:        view.SecretHintDisplay(a.SecretType, a.SecretHint),
 		Closed:      a.State == model.SecretAlertClosed,
 		Blocked:     a.Blocked,
@@ -253,8 +269,8 @@ func (h *Handler) PageSecurityAlert(w http.ResponseWriter, r *http.Request) {
 		ListURL:       base + "/security/secrets",
 		ActionURL:     base + "/security/secrets/" + strconv.Itoa(alert.Number),
 		Number:        alert.Number,
-		TypeID:        alert.SecretType,
-		TypeLabel:     view.SecretTypeLabel(alert.SecretType),
+		TypeID:        alert.TypeName(),
+		TypeLabel:     view.SecretTypeLabel(alert.TypeName()),
 		Hint:          view.SecretHintDisplay(alert.SecretType, alert.SecretHint),
 		Closed:        alert.State == model.SecretAlertClosed,
 		Blocked:       alert.Blocked,

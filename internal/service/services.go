@@ -172,6 +172,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	secretRuleSvc := NewSecretRuleService(stores.SecretRule)
 	secretScanSvc := NewSecretScanService(stores.SecretScan, stores.Repo, secretAlertSvc, notifSvc, cfg.Git, cfg.SecretScanning).WithRules(secretRuleSvc)
 	secretRuleSvc.OnChange(secretScanSvc.Wake)
+	secretRuleSvc.WithTrier(secretScanSvc)
 	mirrorSvc.WithSecretScans(secretScanSvc).WithNotifications(notifSvc).WithPushMirrors(pushMirrorSvc)
 	commitStatusSvc := NewCommitStatusService(stores.CommitStatus, stores.Repo, stores.Pull, stores.BranchProtection, code)
 	avatarSvc := NewAvatarService(stores.User, stores.Org, stores.Avatar, orgSvc)

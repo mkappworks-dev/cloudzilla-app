@@ -48,6 +48,12 @@ func NewSecretScanService(scans *store.SecretScanStore, repos *store.RepoStore, 
 	if cfg.MaxBlobBytes < 1 {
 		cfg.MaxBlobBytes = defaultSecretScanning().MaxBlobBytes
 	}
+	if cfg.PushTimeout <= 0 {
+		cfg.PushTimeout = defaultSecretScanning().PushTimeout
+	}
+	if cfg.MaxBlobs < 1 {
+		cfg.MaxBlobs = defaultSecretScanning().MaxBlobs
+	}
 	return &SecretScanService{scans: scans, repos: repos, alerts: alerts, notifier: notifier, git: git, cfg: cfg, wake: make(chan struct{}, 1)}
 }
 
