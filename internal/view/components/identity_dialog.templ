@@ -213,6 +213,10 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 					dlg.querySelector('[data-identity-cancel]').focus();
 					return;
 				}
+				if (slot && slot.querySelector('[data-form-refusal]')) {
+					finish();
+					return;
+				}
 				var msg = slot ? slot.textContent.trim() : '';
 				if (slot) slot.textContent = '';
 				if (usedPasskey) {

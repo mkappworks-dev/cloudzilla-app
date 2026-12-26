@@ -75,6 +75,14 @@ func renderFormErrorComponent(w http.ResponseWriter, r *http.Request, slot strin
 	}
 }
 
+// For a refusal that isn't about the confirmation: the identity dialog closes and leaves it in the form's own slot.
+func renderFormRefusal(w http.ResponseWriter, slot, msg string) {
+	w.Header().Set("HX-Retarget", slot)
+	w.Header().Set("HX-Reswap", "innerHTML")
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	_, _ = w.Write([]byte(`<div data-form-refusal class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3" role="alert">` + html.EscapeString(msg) + `</div>`))
+}
+
 // HTMX gets JSON, which the layout shows as an error toast; a plain text body would only show the HTTP status.
 func settingsError(w http.ResponseWriter, r *http.Request, status int, msg string) {
 	if r.Header.Get("HX-Request") == "true" {

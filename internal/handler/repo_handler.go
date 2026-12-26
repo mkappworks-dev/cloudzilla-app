@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"database/sql"
 	"context"
 	"encoding/json"
 	"errors"
@@ -220,12 +221,13 @@ func (h *Handler) TransferRepo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	transfer, err := h.Services.Repo.TransferRepo(r.Context(), repo, claims.UserID, newOwner)
-	if errors.Is(err, service.ErrQuotaReached) {
-		writeError(w, http.StatusForbidden, err.Error())
-		return
-	}
 	if err != nil {
-		writeError(w, http.StatusUnprocessableEntity, "transfer failed")
+		status, msg := transferRefusal(err, claims.IsSuperadmin)
+		if r.Header.Get("HX-Request") == "true" {
+			renderFormRefusal(w, transferRepoFormError, msg)
+			return
+		}
+		writeError(w, status, msg)
 		return
 	}
 
@@ -239,15 +241,24 @@ func (h *Handler) TransferRepo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.Services.AuditLog.Record(r.Context(), r, claims.UserID, claims.Username, model.AuditActionRepoTransfer, "repo", repo.ID, repo.Name, nil)
+	h.Services.AuditLog.Record(r.Context(), r, claims.UserID, claims.Username, model.AuditActionRepoTransfer, model.AuditTargetRepo, repo.ID, repo.Name, map[string]any{"from": owner + "/" + repo.Name, "to": newOwner})
 
-	dest := "/" + newOwner + "/" + repoName
-	if r.Header.Get("HX-Request") == "true" {
-		w.Header().Set("HX-Redirect", dest)
-		w.WriteHeader(http.StatusNoContent)
-		return
+	redirectAfterAction(w, r, adminReturn(r, "/"+newOwner+"/"+repoName))
+}
+
+// Whether an account is suspended is for superadmins only.
+func transferRefusal(err error, superadmin bool) (int, string) {
+	switch {
+	case errors.Is(err, service.ErrQuotaReached):
+		return http.StatusForbidden, err.Error()
+	case errors.Is(err, service.ErrRepoNameTaken):
+		return http.StatusUnprocessableEntity, service.ErrRepoNameTaken.Error()
+	case superadmin && errors.Is(err, service.ErrUserSuspended):
+		return http.StatusUnprocessableEntity, "That account is suspended."
+	case errors.Is(err, sql.ErrNoRows):
+		return http.StatusUnprocessableEntity, "No user or organization has that name."
 	}
-	http.Redirect(w, r, dest, http.StatusSeeOther)
+	return http.StatusUnprocessableEntity, "transfer failed"
 }
 
 func (h *Handler) RemoveCollaborator(w http.ResponseWriter, r *http.Request) {

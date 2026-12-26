@@ -435,7 +435,7 @@ func (h *Handler) DeleteOrg(w http.ResponseWriter, r *http.Request) {
 	htmx := r.Header.Get("HX-Request") == "true"
 	fail := func(status int, msg string) {
 		if htmx {
-			renderFormError(w, deleteOrgFormError, msg)
+			renderFormRefusal(w, deleteOrgFormError, msg)
 			return
 		}
 		writeError(w, status, msg)
@@ -461,12 +461,7 @@ func (h *Handler) DeleteOrg(w http.ResponseWriter, r *http.Request) {
 		org.ID, org.Name, nil,
 	)
 
-	if htmx {
-		w.Header().Set("HX-Redirect", "/organizations")
-		w.WriteHeader(http.StatusNoContent)
-		return
-	}
-	http.Redirect(w, r, "/organizations", http.StatusSeeOther)
+	redirectAfterAction(w, r, adminReturn(r, "/organizations"))
 }
 
 const orgRenameFormError = "#org-rename-form-error"
@@ -584,7 +579,7 @@ func (h *Handler) TransferOrg(w http.ResponseWriter, r *http.Request) {
 	htmx := r.Header.Get("HX-Request") == "true"
 	fail := func(status int, msg string) {
 		if htmx {
-			renderFormError(w, transferOrgFormError, msg)
+			renderFormRefusal(w, transferOrgFormError, msg)
 			return
 		}
 		writeError(w, status, msg)
@@ -607,6 +602,8 @@ func (h *Handler) TransferOrg(w http.ResponseWriter, r *http.Request) {
 		fail(http.StatusUnprocessableEntity, "transfer failed")
 		return
 	}
+
+	h.Services.AuditLog.Record(r.Context(), r, claims.UserID, claims.Username, model.AuditActionOrgTransfer, model.AuditTargetOrg, org.ID, org.Name, map[string]any{"to": newOwner})
 
 	// The requester is now a member and can no longer open the settings page.
 	if htmx {
