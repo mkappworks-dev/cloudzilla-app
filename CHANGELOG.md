@@ -1,5 +1,38 @@
 # Changelog
 
+## [0.12.0](https://github.com/mkappworks-dev/cloudzilla-app/compare/v0.11.0...v0.12.0) (2026-12-26)
+
+
+### Features
+
+* **cli:** cz commands for runs, releases and pr checkout ([#495](https://github.com/mkappworks-dev/cloudzilla-app/issues/495)) ([02d84b9](https://github.com/mkappworks-dev/cloudzilla-app/commit/02d84b990549eb8212ef91feab529f8c1902eec8))
+* **import:** bring container images and generic packages ([#502](https://github.com/mkappworks-dev/cloudzilla-app/issues/502)) ([f34a150](https://github.com/mkappworks-dev/cloudzilla-app/commit/f34a150167dd36b02546437fcdc3e0d10f25e301))
+* **import:** bring discussions from GitHub ([#497](https://github.com/mkappworks-dev/cloudzilla-app/issues/497)) ([fe584d3](https://github.com/mkappworks-dev/cloudzilla-app/commit/fe584d372667b47f02faa8b36bd96d22bd996b29))
+* **import:** bring issues, pull requests, wikis and releases from GitHub and GitLab ([#492](https://github.com/mkappworks-dev/cloudzilla-app/issues/492)) ([851ba85](https://github.com/mkappworks-dev/cloudzilla-app/commit/851ba85bcadd83b5c2f94ba2553817a5faf141a6))
+* **import:** show how much of each kind has arrived ([#503](https://github.com/mkappworks-dev/cloudzilla-app/issues/503)) ([5844935](https://github.com/mkappworks-dev/cloudzilla-app/commit/58449355cc2180ef9778fe7a51d9e82416532a1e))
+* **packages:** group tags by build and list packages on the repository page ([#505](https://github.com/mkappworks-dev/cloudzilla-app/issues/505)) ([928dd00](https://github.com/mkappworks-dev/cloudzilla-app/commit/928dd009e6ecccf96aa3da73af4d7397dc58949b))
+* **repos:** export and import repository settings as a JSON file ([#498](https://github.com/mkappworks-dev/cloudzilla-app/issues/498)) ([fb6e044](https://github.com/mkappworks-dev/cloudzilla-app/commit/fb6e044a331bdb031b229982629ebeb25cf7f483))
+* **security:** secret scanning rule settings and custom patterns ([#501](https://github.com/mkappworks-dev/cloudzilla-app/issues/501)) ([008f7c4](https://github.com/mkappworks-dev/cloudzilla-app/commit/008f7c49e2abe3dbfaeb29302f52888ad0566c16))
+
+
+### Bug Fixes
+
+* **code:** show images and centred blocks written as HTML in READMEs ([#499](https://github.com/mkappworks-dev/cloudzilla-app/issues/499)) ([751ff9c](https://github.com/mkappworks-dev/cloudzilla-app/commit/751ff9cff100612595991b7b27b22a2896628894))
+* **code:** show images on the file page and serve them with their own type ([#496](https://github.com/mkappworks-dev/cloudzilla-app/issues/496)) ([e24877a](https://github.com/mkappworks-dev/cloudzilla-app/commit/e24877a7eae755beaf5ca94a42cb524f1a90ce96))
+* **diff:** scroll long lines in split view and strengthen dark diff colours ([#493](https://github.com/mkappworks-dev/cloudzilla-app/issues/493)) ([f820513](https://github.com/mkappworks-dev/cloudzilla-app/commit/f820513839a5bfab509747e4f40779c3daf5174c))
+* **pulls:** stop people approving their own imported pull requests and deployments ([#500](https://github.com/mkappworks-dev/cloudzilla-app/issues/500)) ([f265ecb](https://github.com/mkappworks-dev/cloudzilla-app/commit/f265ecbdfa658ee3593ecfd1a170c479b4d8aba9))
+* **security:** cut secret scanning false positives ([#494](https://github.com/mkappworks-dev/cloudzilla-app/issues/494)) ([85b7fbf](https://github.com/mkappworks-dev/cloudzilla-app/commit/85b7fbfbfcab82e1d32e0cd4df907e15b6bc96bf))
+
+
+### Technical
+
+* **api:** serve the JSON API under /api/v1 ([#489](https://github.com/mkappworks-dev/cloudzilla-app/issues/489)) ([d3915b5](https://github.com/mkappworks-dev/cloudzilla-app/commit/d3915b5dc98eef0eb96576c3b419d580dbcbb744))
+
+
+### Tests
+
+* **service:** stop the private action source test depending on the clock ([#490](https://github.com/mkappworks-dev/cloudzilla-app/issues/490)) ([6f33b9f](https://github.com/mkappworks-dev/cloudzilla-app/commit/6f33b9f667433645cae38b8ba5238731bdc50b94))
+
 ## [0.11.0](https://github.com/mkappworks-dev/cloudzilla-app/compare/v0.10.0...v0.11.0) (2026-12-25)
 
 
