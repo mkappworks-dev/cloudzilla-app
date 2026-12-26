@@ -20,6 +20,8 @@ func TestAdminPages_LinkEachOther(t *testing.T) {
 		"/admin/access-policies": pages.AdminAccessPolicies(view.AdminAccessPoliciesData{}),
 		"/admin/mirrors":         pages.AdminMirrors(view.AdminMirrorsData{}),
 		"/admin/secret-scanning": pages.AdminSecretScanning(view.AdminSecretScanningData{}),
+		"/admin/repositories":    pages.AdminRepos(view.AdminReposData{Page: 1, PerPage: 50}),
+		"/admin/organizations":   pages.AdminOrgs(view.AdminOrgsData{Page: 1, PerPage: 50}),
 	}
 	for path, page := range adminPages {
 		t.Run(path, func(t *testing.T) {

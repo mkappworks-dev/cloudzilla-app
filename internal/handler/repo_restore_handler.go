@@ -1,13 +1,16 @@
 package handler
 
 import (
+	"database/sql"
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
@@ -20,7 +23,7 @@ func (h *Handler) RestoreRepo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	repo, err := h.Services.Repo.GetDeleted(r.Context(), owner, repoName)
+	repo, err := h.deletedRepo(r, owner, repoName)
 	if err != nil {
 		writeError(w, http.StatusNotFound, "repo not found")
 		return
@@ -42,5 +45,26 @@ func (h *Handler) RestoreRepo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	http.Redirect(w, r, "/"+owner+"/"+repoName, http.StatusSeeOther)
+	h.Services.AuditLog.Record(r.Context(), r, claims.UserID, claims.Username, model.AuditActionRepoRestore, model.AuditTargetRepo, repo.ID, repo.Name, map[string]any{"owner": repo.OwnerName})
+	redirectAfterAction(w, r, adminReturn(r, "/"+owner+"/"+repoName))
+}
+
+// Deleted repositories can share a name; without repo_id the newest is meant.
+func (h *Handler) deletedRepo(r *http.Request, owner, name string) (*model.Repository, error) {
+	raw := r.FormValue("repo_id")
+	if raw == "" {
+		return h.Services.Repo.GetDeleted(r.Context(), owner, name)
+	}
+	id, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil {
+		return nil, err
+	}
+	repo, err := h.Services.Repo.GetDeletedByID(r.Context(), id)
+	if err != nil {
+		return nil, err
+	}
+	if repo.OwnerName != owner || repo.Name != name {
+		return nil, sql.ErrNoRows
+	}
+	return repo, nil
 }

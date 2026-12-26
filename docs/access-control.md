@@ -531,6 +531,7 @@ Open routes:
   fragments (e.g. the watch button, issue title/body sections) carrying the same data as the JSON.
 - `GET /api/v1/orgs/{org}`, `GET /api/v1/orgs/{org}/members`, `GET /api/v1/orgs/{org}/teams/**`,
   `POST /api/v1/orgs/{org}/repos`.
+- `GET /api/v1/admin/audit-log`, for `audit:read` only.
 - `GET /api/v1/user` (exactly this path: `{id, username}` of the token's owner, for any scope including `packages:*`, so
   `cz auth login` can verify a registry token; every `/api/v1/user/*` route stays closed),
   `GET /api/v1/users/{username}`, `GET /api/v1/users/{username}/repos`.
@@ -548,6 +549,7 @@ Open routes:
 | `packages:read`  | Personal access tokens and device logins only: `GET`/`HEAD` under `/api/v1/repos/{owner}/{repo}/packages`, and the generic download `/{owner}/{repo}/packages/generic/{name}/{version}/{filename}`. Nothing else                   |
 | `packages:write` | Personal access tokens and device logins only: `packages:read`, plus writes under `/api/v1/repos/{owner}/{repo}/packages`. Nothing else                                                                                            |
 | `repo:admin`     | Personal access tokens only: `collaborators`, `keys`, `hooks`, `mirror`, `transfer` and `delete` under a repository, and `hooks`, `teams` writes, member changes, `transfer` and `delete` under `/api/v1/orgs/{org}`. Nothing else |
+| `audit:read`     | A superadmin's personal access tokens only: `GET /api/v1/admin/audit-log` ([audit log API](#audit-log-api)). Nothing else                                                                                                          |
 
 No scope admits a repository's `push-mirrors` endpoints, `repo:admin` included: push mirrors are managed from a
 signed-in browser session only ([repo-mirrors](./repo-mirrors.md#push-mirrors)).
@@ -555,7 +557,8 @@ signed-in browser session only ([repo-mirrors](./repo-mirrors.md#push-mirrors)).
 The packages scopes stand alone: a `repo:*` scope never admits a `packages` route, `packages:write` admits reads as
 `repo:write` does (`docker push` asks for `pull,push` together), and neither package scope admits anything outside
 `packages`. They are not in `model.Scopes`, which is also the OAuth consent list, so an OAuth app that requests one gets
-`invalid_scope`; `model.PackageScopes` holds them, and `IsDeviceScope` and `IsTokenScope` accept them.
+`invalid_scope`; `model.PackageScopes` holds them, and `IsDeviceScope` and `IsTokenScope` accept them. Only
+`IsTokenScope` accepts `audit:read`, so neither an OAuth app nor a device login can hold it.
 
 The same allow-list holds personal access tokens created with scopes, on `authMW` and `optAuthMW`; git's Basic-auth
 path, which neither sees, checks the scopes itself (`middleware.ScopeAllows` in `resolveGitUser`): fetching needs a read
@@ -569,10 +572,10 @@ Merging and enabling auto-merge are requests to `PATCH .../pulls/{number}`, so `
 Everything else is closed whatever the scopes, notably: HTML pages and `/fragments/*` (which is what keeps a user's
 email, shown on their own profile, away from apps); `/settings/*` form posts (including connecting or disconnecting
 Google and `/settings/email/resend-verification`), `/verify-email` and `/auth/google/callback`; `/api/v1/user/*` (SSH
-keys, PATs, TOTP, saved replies, accepting repository transfers), `/api/v1/oauth/*`, `/api/v1/admin/*`,
-`/api/v1/notifications/*`, `/api/v1/gists`, `/api/v1/markdown/preview`; repo administration (`hooks`, `collaborators`,
-`keys`, `topics`, `transfer`, `archive`, `unarchive`, `restore`, `delete`, `template`, branch protections, tag
-protections, push rules, settings); and org administration.
+keys, PATs, TOTP, saved replies, accepting repository transfers), `/api/v1/oauth/*`, `/api/v1/admin/*` but the audit
+log, `/api/v1/notifications/*`, `/api/v1/gists`, `/api/v1/markdown/preview`; repo administration (`hooks`,
+`collaborators`, `keys`, `topics`, `transfer`, `archive`, `unarchive`, `restore`, `delete`, `template`, branch
+protections, tag protections, push rules, settings); and org administration.
 
 A refused request gets `403` with `{"error":"insufficient_scope"}` and
 `WWW-Authenticate: Bearer error="insufficient_scope", scope="<narrowest scope that would admit it>"` (the `scope`
@@ -706,18 +709,22 @@ admin, which would keep managing the repo after their own removal or demotion. A
 
 **Transfer/Delete** (owner-only) includes: repo transfer, archive, unarchive, template toggle, soft-delete/restore. A
 transfer's `new_owner` names a user or an org, resolved user first like `/{owner}`; moving a repo into an org also
-requires owning that org.
+requires owning that org, or admin mode. Archive, unarchive, delete and restore write `repo.archive`, `repo.unarchive`,
+`repo.delete` and `repo.restore`, with the owner's name in the metadata.
 
 A transfer into an org the requester owns, or into the requester's own account, happens at once. A transfer to any other
 user only offers the repo (`repo_transfers`, migration 099): it moves when that user accepts on `/repos/transfers` or
 `POST /api/v1/user/transfers/{id}/accept`, so nobody can put a repo, its README or its collaborators into someone else's
 namespace (or claim a name there, such as the `<user>/<user>` profile README) without their consent. The offer lasts 7
-days, and lapses once the requester no longer owns the repo (`RepoService.incomingTransfer` checks `IsOwner` on every
-read). The recipient sees the collaborators who keep their roles before accepting, and accepts the `owner/name` they
-were shown: a repo renamed or moved in between is refused (`ErrTransferChanged`). Accepting deletes the offer and
-updates the repo row in one transaction (`RepoTransferStore.Accept`), so a transfer cancelled or declined meanwhile
-moves nothing; any other owner change (`RepoStore.UpdateOwner`) ends the offer too. The old `owner/name` becomes an
-alias in the same transaction (see [repo-rename](./repo-rename.md)). Renaming needs `CanManage`, not `IsOwner`.
+days, and lapses once the requester no longer owns the repo (`RepoService.stillOffers`, checked on every read). An offer
+made in [admin mode](#admin-mode) records that (`repo_transfers.by_admin`, migration 212), since the requester never
+owned the repo: it lapses once they are no longer an active superadmin. A suspended account can't be offered a repo;
+only a superadmin is told that is why. The recipient sees the collaborators who keep their roles before accepting, and
+accepts the `owner/name` they were shown: a repo renamed or moved in between is refused (`ErrTransferChanged`).
+Accepting deletes the offer and updates the repo row in one transaction (`RepoTransferStore.Accept`), so a transfer
+cancelled or declined meanwhile moves nothing; any other owner change (`RepoStore.UpdateOwner`) ends the offer too. The
+old `owner/name` becomes an alias in the same transaction (see [repo-rename](./repo-rename.md)). Renaming needs
+`CanManage`, not `IsOwner`.
 
 ### Organization Repo Ownership
 
@@ -1243,7 +1250,8 @@ lasts 24 hours; only its hash is stored, and closing the dialog drops it from th
 Org permission checks look only at `org_members`, so a superadmin has no standing access to an organization outside
 [admin mode](#admin-mode). When an org's only owner is suspended, nobody can manage it, and an admin can't delete that
 owner (`ErrSoleOrgOwner`). The admin user page lists such orgs under "Sole owner of", each with a field for a new
-owner's username (`POST /api/v1/admin/orgs/{org}/owners`: `username`, optional `from`, the user page to return to). It
+owner's username (`POST /api/v1/admin/orgs/{org}/owners`: `username`, optional `from`, the user page to return to);
+[`/admin/organizations`](#repositories-and-organizations) finds them with `owners=none` and offers the same action. It
 needs the admin's [confirmation](#confirming-sensitive-actions) and writes `admin.org.owner_add` (target the org,
 `username` in the metadata).
 
@@ -1251,6 +1259,44 @@ needs the admin's [confirmation](#confirming-sensitive-actions) and writes `admi
 The ghost is a 404 and a suspended account `ErrUserSuspended` (409), since a suspended owner couldn't manage anything.
 The superadmin doesn't become a member unless they name themselves. It can't remove or demote an owner: the new owner
 does that, or the admin deletes the account once the org has another owner.
+
+### Repositories and organizations
+
+`/admin/repositories` lists every repository and `/admin/organizations` every organization, 50 a page, with search,
+filters and sorting in the query string like `/admin/users`. An unknown filter value matches everything, and a page past
+the end shows the last one.
+
+| Page                   | Filters                                                                                                                               | Sort keys                                     | Actions                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- | ------------------------------------------------ |
+| `/admin/repositories`  | `q` (part of `owner/name`), `state` (`active`, `archived`, `deleted`; none lists all but deleted), `visibility` (`public`, `private`) | `updated`, `created`, `name`, `size`          | Transfer, archive, unarchive, delete and restore |
+| `/admin/organizations` | `q` (part of the name or display name), `owners=none` (no owner who can sign in)                                                      | `created`, `name`, `members`, `repos`, `size` | Add owner and delete                             |
+
+- **No admin mode needed to look.** The lists show a private repository's owner, name, visibility, state, size and
+  dates, and nothing from inside it, its description included (`model.AdminRepoRow` has no field for it). Outside
+  [admin mode](#admin-mode) a private repository of someone else isn't linked and has no actions, and the page links to
+  `/admin/mode` and back. Restoring a repository and adding an owner work without it.
+- **The actions are the owner's own routes**, with their confirmations, refusals and audit entries. The forms send
+  `return_to`, which `adminReturn` honours only for these two pages, so the admin lands back on the same filtered list.
+- **Restore** sends `repo_id`, because an organization can have several deleted repositories with one name. Without it
+  the newest is restored. The list shows who deleted it, when, and the day it is purged.
+- **Size** is `repositories.size_bytes`, Git and wiki, as [quotas](./configuration.md#quotas) measure it; "Not measured"
+  until the first measurement. LFS is shown beside it, isn't a sort key, and isn't in an organization's total.
+- **Deleting an organization** is offered only when it has no live repositories. The dialog says how many deleted ones
+  can't be restored afterwards.
+
+### Audit log API
+
+`GET /api/v1/admin/audit-log` ([parameters and response](./api-reference.md#audit-log)) is for collectors such as a
+SIEM. It returns everything the log holds, IP addresses and emails included, and is open to a superadmin's session and
+to a personal access token with **`audit:read`**.
+
+- **Creating the token** takes a superadmin (`ErrAuditTokenSuperadmin`) and an expiry within a year
+  (`ErrAuditTokenNoExpiry`). A [signing key](#confirming-sensitive-actions) is optional.
+- **Using it.** Token claims never carry `IsSuperadmin`, so the route sits outside the `/api/v1/admin` group and
+  `mayReadAuditLog` looks the owner up on every request. A demoted or suspended superadmin's token stops working at
+  once.
+- **Reading forward.** An entry gets its ID before it commits, so one can appear below an ID a collector has read past.
+  With `after`, the answer stops short of anything recorded in the last 5 seconds.
 
 ## IP allowlist
 
@@ -1354,36 +1400,38 @@ owns keep serving the users who authorized them.
 
 ### Instance / Admin Endpoints
 
-| Method   | Path                                                                                                                                       | Auth                  | AuthZ                                          | Handler                                                                                                                                              |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET      | `/admin/settings`                                                                                                                          | authMW + superadminMW | Superadmin only                                | PageAdminSettings                                                                                                                                    |
-| GET      | `/admin/users`                                                                                                                             | authMW + superadminMW | Superadmin only                                | PageAdminUsers                                                                                                                                       |
-| GET      | `/admin/users/{username}`                                                                                                                  | authMW + superadminMW | Superadmin only                                | PageAdminUser                                                                                                                                        |
-| GET      | `/admin/audit-log`                                                                                                                         | authMW + superadminMW | Superadmin only                                | PageAuditLog                                                                                                                                         |
-| GET/POST | `/admin/sso`                                                                                                                               | authMW + superadminMW | Superadmin only                                | PageSSOSettings / SaveSSOConfig                                                                                                                      |
-| POST     | `/admin/sso/test`                                                                                                                          | authMW + superadminMW | Superadmin only, with confirmation             | TestSSOConfig                                                                                                                                        |
-| GET      | `/admin/secret-scanning`                                                                                                                   | authMW + superadminMW | Superadmin only                                | PageAdminSecretScanning                                                                                                                              |
-| POST     | `/admin/secret-scanning/modes`, `/paths`, `/rules`, `/rules/try`, `/rules/delete`                                                          | authMW + superadminMW | Superadmin, browser session                    | SaveAdminSecretModes, SaveAdminSecretPaths, SaveAdminSecretRule, TryAdminSecretRule, DeleteAdminSecretRule                                           |
-| GET      | `/admin/access-policies`                                                                                                                   | authMW + superadminMW | Superadmin only                                | PageAdminAccessPolicies                                                                                                                              |
-| POST     | `/api/v1/admin/ip-allowlist`, `/api/v1/admin/ip-allowlist/{id}/enable`, `/disable`, `/delete`                                              | authMW + superadminMW | Superadmin only, with confirmation             | AddIPAllowlistRule, EnableIPAllowlistRule, DisableIPAllowlistRule, DeleteIPAllowlistRule                                                             |
-| GET      | `/admin/mode`                                                                                                                              | authMW + superadminMW | Superadmin only                                | PageAdminMode                                                                                                                                        |
-| POST     | `/admin/mode`                                                                                                                              | authMW                | Superadmin, browser session, with confirmation | EnterAdminMode                                                                                                                                       |
-| POST     | `/admin/mode/leave`                                                                                                                        | authMW                | Any session                                    | LeaveAdminMode                                                                                                                                       |
-| POST     | `/api/v1/admin/settings`                                                                                                                   | authMW + superadminMW | Superadmin only                                | UpdateSiteSetting                                                                                                                                    |
-| POST     | `/api/v1/admin/terms`                                                                                                                      | authMW + superadminMW | Superadmin only                                | UpdateTerms                                                                                                                                          |
-| POST     | `/api/v1/admin/signing-key/rotate`                                                                                                         | authMW + superadminMW | Superadmin only                                | RotateInstanceSigningKey                                                                                                                             |
-| POST     | `/api/v1/admin/invitations`                                                                                                                | authMW + superadminMW | Superadmin only                                | CreateInvitation                                                                                                                                     |
-| DELETE   | `/api/v1/admin/invitations/{id}`                                                                                                           | authMW + superadminMW | Superadmin only                                | DeleteInvitation                                                                                                                                     |
-| POST     | `/api/v1/admin/users`                                                                                                                      | authMW + superadminMW | Superadmin only, with confirmation             | AdminCreateUser                                                                                                                                      |
-| POST     | `/api/v1/admin/users/verify-email`                                                                                                         | authMW + superadminMW | Superadmin only                                | AdminVerifyEmail                                                                                                                                     |
-| POST     | `/api/v1/admin/users/{username}/suspend`, `/unsuspend`, `/promote`, `/demote`, `/reset-2fa`, `/revoke-credentials`, `/password-reset-link` | authMW + superadminMW | Superadmin only, not on their own account      | AdminSuspendUser, AdminUnsuspendUser, AdminPromoteUser, AdminDemoteUser, AdminResetUserTOTP, AdminRevokeUserCredentials, AdminIssuePasswordResetLink |
-| POST     | `/api/v1/admin/users/{username}/remove-passkeys`                                                                                           | authMW + superadminMW | Superadmin only, not on their own account      | AdminRemoveUserPasskeys                                                                                                                              |
-| POST     | `/api/v1/admin/users/{username}/delete`                                                                                                    | authMW + superadminMW | Superadmin only, not on their own account      | AdminDeleteUser                                                                                                                                      |
-| POST     | `/api/v1/admin/users/{username}/rename`                                                                                                    | authMW + superadminMW | Superadmin only, not on their own account      | AdminRenameUser                                                                                                                                      |
-| POST     | `/api/v1/admin/held-names/{name}/release`                                                                                                  | authMW + superadminMW | Superadmin only                                | AdminReleaseUsername                                                                                                                                 |
-| POST     | `/api/v1/admin/orgs/{org}/owners`                                                                                                          | authMW + superadminMW | Superadmin only, with confirmation             | AdminAddOrgOwner                                                                                                                                     |
-| POST     | `/api/v1/admin/sso/{provider}/enabled`                                                                                                     | authMW + superadminMW | Superadmin only                                | SetSSOEnabled                                                                                                                                        |
-| GET      | `/admin/mirrors`                                                                                                                           | authMW + superadminMW | Superadmin only                                | PageAdminMirrors                                                                                                                                     |
+| Method   | Path                                                                                                                                       | Auth                  | AuthZ                                                              | Handler                                                                                                                                              |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET      | `/admin/settings`                                                                                                                          | authMW + superadminMW | Superadmin only                                                    | PageAdminSettings                                                                                                                                    |
+| GET      | `/admin/users`                                                                                                                             | authMW + superadminMW | Superadmin only                                                    | PageAdminUsers                                                                                                                                       |
+| GET      | `/admin/users/{username}`                                                                                                                  | authMW + superadminMW | Superadmin only                                                    | PageAdminUser                                                                                                                                        |
+| GET      | `/admin/audit-log`                                                                                                                         | authMW + superadminMW | Superadmin only                                                    | PageAuditLog                                                                                                                                         |
+| GET      | `/admin/repositories`, `/admin/organizations`                                                                                              | authMW + superadminMW | Superadmin only                                                    | PageAdminRepos / PageAdminOrgs                                                                                                                       |
+| GET      | `/api/v1/admin/audit-log`                                                                                                                  | authMW                | Superadmin session, or a superadmin's `audit:read` token (handler) | ListAuditLogAPI                                                                                                                                      |
+| GET/POST | `/admin/sso`                                                                                                                               | authMW + superadminMW | Superadmin only                                                    | PageSSOSettings / SaveSSOConfig                                                                                                                      |
+| POST     | `/admin/sso/test`                                                                                                                          | authMW + superadminMW | Superadmin only, with confirmation                                 | TestSSOConfig                                                                                                                                        |
+| GET      | `/admin/secret-scanning`                                                                                                                   | authMW + superadminMW | Superadmin only                                                    | PageAdminSecretScanning                                                                                                                              |
+| POST     | `/admin/secret-scanning/modes`, `/paths`, `/rules`, `/rules/try`, `/rules/delete`                                                          | authMW + superadminMW | Superadmin, browser session                                        | SaveAdminSecretModes, SaveAdminSecretPaths, SaveAdminSecretRule, TryAdminSecretRule, DeleteAdminSecretRule                                           |
+| GET      | `/admin/access-policies`                                                                                                                   | authMW + superadminMW | Superadmin only                                                    | PageAdminAccessPolicies                                                                                                                              |
+| POST     | `/api/v1/admin/ip-allowlist`, `/api/v1/admin/ip-allowlist/{id}/enable`, `/disable`, `/delete`                                              | authMW + superadminMW | Superadmin only, with confirmation                                 | AddIPAllowlistRule, EnableIPAllowlistRule, DisableIPAllowlistRule, DeleteIPAllowlistRule                                                             |
+| GET      | `/admin/mode`                                                                                                                              | authMW + superadminMW | Superadmin only                                                    | PageAdminMode                                                                                                                                        |
+| POST     | `/admin/mode`                                                                                                                              | authMW                | Superadmin, browser session, with confirmation                     | EnterAdminMode                                                                                                                                       |
+| POST     | `/admin/mode/leave`                                                                                                                        | authMW                | Any session                                                        | LeaveAdminMode                                                                                                                                       |
+| POST     | `/api/v1/admin/settings`                                                                                                                   | authMW + superadminMW | Superadmin only                                                    | UpdateSiteSetting                                                                                                                                    |
+| POST     | `/api/v1/admin/terms`                                                                                                                      | authMW + superadminMW | Superadmin only                                                    | UpdateTerms                                                                                                                                          |
+| POST     | `/api/v1/admin/signing-key/rotate`                                                                                                         | authMW + superadminMW | Superadmin only                                                    | RotateInstanceSigningKey                                                                                                                             |
+| POST     | `/api/v1/admin/invitations`                                                                                                                | authMW + superadminMW | Superadmin only                                                    | CreateInvitation                                                                                                                                     |
+| DELETE   | `/api/v1/admin/invitations/{id}`                                                                                                           | authMW + superadminMW | Superadmin only                                                    | DeleteInvitation                                                                                                                                     |
+| POST     | `/api/v1/admin/users`                                                                                                                      | authMW + superadminMW | Superadmin only, with confirmation                                 | AdminCreateUser                                                                                                                                      |
+| POST     | `/api/v1/admin/users/verify-email`                                                                                                         | authMW + superadminMW | Superadmin only                                                    | AdminVerifyEmail                                                                                                                                     |
+| POST     | `/api/v1/admin/users/{username}/suspend`, `/unsuspend`, `/promote`, `/demote`, `/reset-2fa`, `/revoke-credentials`, `/password-reset-link` | authMW + superadminMW | Superadmin only, not on their own account                          | AdminSuspendUser, AdminUnsuspendUser, AdminPromoteUser, AdminDemoteUser, AdminResetUserTOTP, AdminRevokeUserCredentials, AdminIssuePasswordResetLink |
+| POST     | `/api/v1/admin/users/{username}/remove-passkeys`                                                                                           | authMW + superadminMW | Superadmin only, not on their own account                          | AdminRemoveUserPasskeys                                                                                                                              |
+| POST     | `/api/v1/admin/users/{username}/delete`                                                                                                    | authMW + superadminMW | Superadmin only, not on their own account                          | AdminDeleteUser                                                                                                                                      |
+| POST     | `/api/v1/admin/users/{username}/rename`                                                                                                    | authMW + superadminMW | Superadmin only, not on their own account                          | AdminRenameUser                                                                                                                                      |
+| POST     | `/api/v1/admin/held-names/{name}/release`                                                                                                  | authMW + superadminMW | Superadmin only                                                    | AdminReleaseUsername                                                                                                                                 |
+| POST     | `/api/v1/admin/orgs/{org}/owners`                                                                                                          | authMW + superadminMW | Superadmin only, with confirmation                                 | AdminAddOrgOwner                                                                                                                                     |
+| POST     | `/api/v1/admin/sso/{provider}/enabled`                                                                                                     | authMW + superadminMW | Superadmin only                                                    | SetSSOEnabled                                                                                                                                        |
+| GET      | `/admin/mirrors`                                                                                                                           | authMW + superadminMW | Superadmin only                                                    | PageAdminMirrors                                                                                                                                     |
 
 ### Authentication Endpoints (No Auth Required)
 

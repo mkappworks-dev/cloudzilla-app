@@ -118,6 +118,10 @@ func (s *AuditService) List(ctx context.Context, f model.AuditFilter, page, page
 	return entries, total, nil
 }
 
+func (s *AuditService) Query(ctx context.Context, q model.AuditQuery, limit int) ([]model.AuditEntry, error) {
+	return s.store.Query(ctx, q, limit)
+}
+
 // extractIP returns the connection's address; middleware.ClientIP has already
 // replaced it with the forwarded client when the peer is a trusted proxy.
 func extractIP(r *http.Request) string {

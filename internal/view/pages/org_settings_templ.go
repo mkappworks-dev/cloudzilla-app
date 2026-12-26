@@ -1955,6 +1955,8 @@ func auditActionVerb(action string) string {
 		return "updated profile on"
 	case model.AuditActionOrgRename:
 		return "renamed"
+	case model.AuditActionOrgTransfer:
+		return "transferred"
 	case model.AuditActionOrgDefaultsUpdate:
 		return "updated repository defaults on"
 	case model.AuditActionOrgDelete:

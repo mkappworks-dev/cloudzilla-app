@@ -177,7 +177,8 @@ is hidden while `ci.enabled` is off. Both are POST-only forms behind the same ow
   `ErrOrgHasRepos` while the org owns any live repository, because the `organizations` FK cascade would otherwise wipe
   every repo, issue, PR, and comment. `OrgStore.Delete` checks with the org row and its repo rows locked, so a repo
   created, transferred in or restored meanwhile blocks the delete instead of being cascaded away. Member rows cascade.
-  Audit-log entries for the org are kept.
+  Audit-log entries for the org are kept. A superadmin can also delete one, in admin mode, from
+  [`/admin/organizations`](./access-control.md#repositories-and-organizations).
 
 ## Teams
 
@@ -233,11 +234,11 @@ org role stays `owner` or `member`.
 
 ## Audit log
 
-Profile edits, repository-default changes, and deletes write audit entries (`org.profile.update`, `org.defaults.update`,
-`org.rename`, `org.delete`); team changes write `org.team.create`, `org.team.update`, `org.team.delete`,
-`org.team.member_add`, `org.team.member_remove`, `org.team.repo_grant` and `org.team.repo_revoke`, with the team's slug
-in the details with `target_type = 'org'` and `target_id` set to the org ID. The settings page lists the 25 most recent
-entries for the org.
+Profile edits, repository-default changes, renames, ownership transfers and deletes write audit entries
+(`org.profile.update`, `org.defaults.update`, `org.rename`, `org.transfer` with the new owner's name in `to`,
+`org.delete`); team changes write `org.team.create`, `org.team.update`, `org.team.delete`, `org.team.member_add`,
+`org.team.member_remove`, `org.team.repo_grant` and `org.team.repo_revoke`, with the team's slug in the details with
+`target_type = 'org'` and `target_id` set to the org ID. The settings page lists the 25 most recent entries for the org.
 
 ## API Endpoints
 

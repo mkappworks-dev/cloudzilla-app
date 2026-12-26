@@ -14,7 +14,7 @@ var ErrTransferNotFound = errors.New("repository transfer not found or expired")
 // Expired rows are never swept: they read as gone, and the next transfer of
 // the repo replaces them.
 const pendingTransferSelect = `SELECT t.id, t.repo_id, r.owner_name, r.name, r.description, r.private,
-	        t.requester_id, rq.username, t.recipient_id, rc.username, t.expires_at, t.created_at
+	        t.requester_id, rq.username, t.recipient_id, rc.username, t.by_admin, t.expires_at, t.created_at
 	   FROM repo_transfers t
 	   JOIN repositories r ON r.id = t.repo_id AND r.deleted_at IS NULL
 	   JOIN users rq ON rq.id = t.requester_id
@@ -40,10 +40,10 @@ func (s *RepoTransferStore) Create(ctx context.Context, t *model.RepoTransfer, o
 		return fmt.Errorf("repo transfer replace: %w", err)
 	}
 	err = tx.QueryRowContext(ctx,
-		`INSERT INTO repo_transfers (repo_id, requester_id, recipient_id, expires_at)
-		 SELECT id, $2, $3, $4 FROM repositories WHERE id = $1 AND owner_name = $5 AND deleted_at IS NULL
+		`INSERT INTO repo_transfers (repo_id, requester_id, recipient_id, expires_at, by_admin)
+		 SELECT id, $2, $3, $4, $6 FROM repositories WHERE id = $1 AND owner_name = $5 AND deleted_at IS NULL
 		 RETURNING id, created_at`,
-		t.RepoID, t.RequesterID, t.RecipientID, t.ExpiresAt, ownerName,
+		t.RepoID, t.RequesterID, t.RecipientID, t.ExpiresAt, ownerName, t.ByAdmin,
 	).Scan(&t.ID, &t.CreatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrRepoChanged
@@ -150,7 +150,7 @@ func (s *RepoTransferStore) getOne(ctx context.Context, query string, arg int64)
 func scanRepoTransfer(row interface{ Scan(...any) error }) (*model.RepoTransfer, error) {
 	t := &model.RepoTransfer{}
 	err := row.Scan(&t.ID, &t.RepoID, &t.OwnerName, &t.RepoName, &t.Description, &t.Private,
-		&t.RequesterID, &t.RequesterName, &t.RecipientID, &t.RecipientName, &t.ExpiresAt, &t.CreatedAt)
+		&t.RequesterID, &t.RequesterName, &t.RecipientID, &t.RecipientName, &t.ByAdmin, &t.ExpiresAt, &t.CreatedAt)
 	if err != nil {
 		return nil, err
 	}

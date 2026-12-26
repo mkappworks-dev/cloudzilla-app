@@ -15,6 +15,7 @@ type State struct {
 	userID    int64
 	expiresAt time.Time
 	used      atomic.Bool
+	refused   atomic.Int64
 }
 
 // The returned state is for the audit middleware, which reads it once the handler is done.
@@ -32,6 +33,17 @@ func (s *State) UserID() int64        { return s.userID }
 func (s *State) ExpiresAt() time.Time { return s.expiresAt }
 
 func (s *State) Used() bool { return s.used.Load() }
+
+// Refuse records the status of a refusal that is answered 200, as htmx form errors are, so the audit entry doesn't read
+// as a success.
+func Refuse(ctx context.Context, status int) {
+	if st := FromContext(ctx); st != nil {
+		st.refused.Store(int64(status))
+	}
+}
+
+// Refused is 0 when nothing was refused that way.
+func (s *State) Refused() int { return int(s.refused.Load()) }
 
 // Call it only after the ordinary check has failed, so Used means the request would have been refused without admin
 // mode.

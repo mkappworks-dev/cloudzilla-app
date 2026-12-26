@@ -107,8 +107,12 @@ func (s *RepoService) GetDeleted(ctx context.Context, ownerName, name string) (*
 	return s.repos.GetDeletedByOwnerAndName(ctx, ownerName, name)
 }
 
+func (s *RepoService) GetDeletedByID(ctx context.Context, id int64) (*model.Repository, error) {
+	return s.repos.GetDeletedByID(ctx, id)
+}
+
 func (s *RepoService) PurgeExpired(ctx context.Context) error {
-	cutoff := time.Now().Add(-30 * 24 * time.Hour)
+	cutoff := time.Now().Add(-model.DeletedRepoRetention)
 	// The purge cascades to the asset rows, so their keys are read first.
 	var assets []model.ReleaseAsset
 	if s.releaseAssets != nil {

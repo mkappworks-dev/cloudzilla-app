@@ -1,0 +1,199 @@
+package pages
+
+import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+	"net/url"
+	"strconv"
+)
+
+templ AdminOrgs(data view.AdminOrgsData) {
+	{{ here := adminOrgsURL(data.Filter, data.Page) }}
+	@layout.Base(data.BasePage, "Organizations · Admin") {
+		if data.Confirm.Any() {
+			@components.ConfirmIdentityDialog(data.Confirm)
+		}
+		@adminOrgOwnerForm(here)
+		@adminDeleteOrgForm(here)
+		@adminDialogScript()
+		<div class="space-y-6">
+			@adminTabs(data.BasePage, "/admin/organizations")
+			<div class="flex flex-wrap items-baseline justify-between gap-3">
+				<h1 class="text-2xl font-semibold tracking-tight">Organizations</h1>
+				<span class="text-sm text-muted-foreground">{ components.Count(data.TotalCount, "organization", "organizations") }</span>
+			</div>
+			<div class="rounded-md border border-border bg-card p-4">
+				<form method="GET" action="/admin/organizations" class="flex flex-wrap gap-4 items-end">
+					<input type="hidden" name="sort" value={ data.Filter.Sort }/>
+					<input type="hidden" name="dir" value={ sortDir(data.Filter.Desc) }/>
+					<div class="space-y-1.5 max-sm:w-full">
+						<label for="orgs-q" class="block text-xs font-medium text-muted-foreground">Name contains</label>
+						@components.Input(templ.Attributes{"id": "orgs-q", "type": "search", "name": "q", "value": data.Filter.Query, "placeholder": "e.g. acme", "class": "sm:w-56"})
+					</div>
+					<div class="space-y-1.5">
+						<label for="orgs-owners" class="block text-xs font-medium text-muted-foreground">Owners</label>
+						@components.Select(templ.Attributes{"id": "orgs-owners", "name": "owners", "class": "w-44"}) {
+							<option value="" selected?={ data.Filter.Owners == "" }>All</option>
+							<option value={ model.AdminOrgOwnersNone } selected?={ data.Filter.Owners == model.AdminOrgOwnersNone }>No active owner</option>
+						}
+					</div>
+					@adminFilterButtons("/admin/organizations")
+				</form>
+			</div>
+			if adminOrgsNeedMode(data) {
+				@adminModeNote("Opening another organization's settings, or deleting it, needs admin mode.", here)
+			}
+			<div class="rounded-md border border-border bg-card">
+				if len(data.Orgs) > 0 {
+					<table class="w-full text-sm">
+						<thead>
+							<tr class="text-left text-muted-foreground border-b border-border bg-muted">
+								@components.SortStrip("lg:hidden", adminOrgsSortLinks(data.Filter))
+								@components.SortHeaderClass("Organization", adminOrgsSortURL(data.Filter, "name"), ariaSort(data.Filter.Sort, "name", data.Filter.Desc), "max-lg:hidden")
+								<th scope="col" class="max-lg:hidden px-4 py-3 font-medium">Owners</th>
+								@components.SortHeaderClass("Members", adminOrgsSortURL(data.Filter, "members"), ariaSort(data.Filter.Sort, "members", data.Filter.Desc), "max-lg:hidden")
+								@components.SortHeaderClass("Repositories", adminOrgsSortURL(data.Filter, "repos"), ariaSort(data.Filter.Sort, "repos", data.Filter.Desc), "max-lg:hidden")
+								@components.SortHeaderClass("Size", adminOrgsSortURL(data.Filter, "size"), ariaSort(data.Filter.Sort, "size", data.Filter.Desc), "max-lg:hidden")
+								@components.SortHeaderClass("Created", adminOrgsSortURL(data.Filter, "created"), ariaSort(data.Filter.Sort, "created", data.Filter.Desc), "max-lg:hidden")
+								<th scope="col" class="px-4 py-3 w-12"><span class="sr-only">Actions</span></th>
+							</tr>
+						</thead>
+						<tbody class="divide-y divide-border">
+							for _, o := range data.Orgs {
+								@adminOrgRow(data, o)
+							}
+						</tbody>
+					</table>
+				} else {
+					<div class="text-center py-12 text-muted-foreground">
+						<p>No organizations match.</p>
+					</div>
+				}
+			</div>
+			@adminListPager(data.Page, data.PerPage, data.TotalCount, adminOrgsURL(data.Filter, data.Page-1), adminOrgsURL(data.Filter, data.Page+1))
+		</div>
+	}
+}
+
+templ adminOrgRow(data view.AdminOrgsData, o model.AdminOrgRow) {
+	<tr class="align-top hover:bg-accent/50">
+		<td class="px-4 py-3">
+			<a href={ templ.SafeURL("/" + o.Name) } class="font-medium text-foreground hover:underline wrap-anywhere">{ o.Name }</a>
+			if o.DisplayName != "" && o.DisplayName != o.Name {
+				<div class="text-xs text-muted-foreground wrap-anywhere">{ o.DisplayName }</div>
+			}
+			<div class="lg:hidden mt-1.5 flex flex-col gap-1 text-xs text-muted-foreground">
+				<div class="flex flex-wrap items-center gap-1.5">
+					<span class="wrap-anywhere">{ "Owners: " + adminOrgOwnersText(o) }</span>
+					@adminNoActiveOwner(o)
+				</div>
+				<p>
+					{ components.Count(o.Members, "member", "members") + " · " }
+					<a href={ templ.SafeURL(adminOrgReposHref(o.Name)) } class="hover:underline">{ components.Count(o.Repos, "repository", "repositories") }</a>
+					{ " · " + service.FormatBytes(o.SizeBytes) + " · Created " }
+					<time datetime={ timefmt.ISO(o.CreatedAt) }>{ timefmt.Date(o.CreatedAt) }</time>
+				</p>
+			</div>
+		</td>
+		<td class="max-lg:hidden px-4 py-3 text-muted-foreground">
+			<div class="flex flex-wrap items-center gap-1.5">
+				<span class="wrap-anywhere">{ adminOrgOwnersText(o) }</span>
+				@adminNoActiveOwner(o)
+			</div>
+		</td>
+		<td class="max-lg:hidden px-4 py-3 text-muted-foreground">{ strconv.Itoa(o.Members) }</td>
+		<td class="max-lg:hidden px-4 py-3 text-muted-foreground">
+			<a href={ templ.SafeURL(adminOrgReposHref(o.Name)) } class="hover:underline" aria-label={ components.Count(o.Repos, "repository", "repositories") + " of " + o.Name }>{ strconv.Itoa(o.Repos) }</a>
+			if o.DeletedRepos > 0 {
+				<div class="text-xs">{ strconv.Itoa(o.DeletedRepos) + " deleted" }</div>
+			}
+		</td>
+		<td class="max-lg:hidden px-4 py-3 text-muted-foreground whitespace-nowrap">{ service.FormatBytes(o.SizeBytes) }</td>
+		<td class="max-lg:hidden px-4 py-3 text-muted-foreground whitespace-nowrap">
+			<time datetime={ timefmt.ISO(o.CreatedAt) }>{ timefmt.Date(o.CreatedAt) }</time>
+		</td>
+		<td class="px-4 py-2 text-right">
+			@adminOrgMenu(data, o)
+		</td>
+	</tr>
+}
+
+templ adminNoActiveOwner(o model.AdminOrgRow) {
+	if o.ActiveOwners == 0 {
+		@components.Badge(components.BadgeWarning) {
+			No active owner
+		}
+	}
+}
+
+func adminOrgReposHref(org string) string {
+	return "/admin/repositories?" + url.Values{"q": {org + "/"}}.Encode()
+}
+
+templ adminOrgMenu(data view.AdminOrgsData, o model.AdminOrgRow) {
+	@components.DropdownMenu() {
+		@components.DropdownMenuTrigger(adminMenuTrigger("Actions for " + o.Name)) {
+			@adminRowDots()
+		}
+		@components.DropdownMenuContent(components.DropdownAlignEnd) {
+			if data.MayManage(o) {
+				@components.DropdownMenuLink("/orgs/"+o.Name+"/settings", templ.Attributes{"class": "text-[13px]"}) {
+					Settings
+				}
+			}
+			@components.DropdownMenuItem(adminDialogItem(adminOrgOwnerDialog, "text-[13px]", adminOrgOwners(o.Name), o.Name, o.Name, nil)) {
+				Add owner…
+			}
+			if data.MayManage(o) {
+				@components.DropdownMenuSeparator()
+				if o.Repos > 0 {
+					<div role="menuitem" aria-disabled="true" class="px-2 py-1.5 text-left text-[13px] text-muted-foreground">
+						Delete…
+						<p class="max-w-52 text-xs">{ "Delete or transfer its " + components.Count(o.Repos, "repository", "repositories") + " first." }</p>
+					</div>
+				} else {
+					@components.DropdownMenuItem(adminDialogItem(adminDeleteOrgDialog, adminDangerItem, "/api/v1/orgs/"+url.PathEscape(o.Name)+"/delete", o.Name, o.Name, map[string]string{"note": adminOrgDeletedNote(o)})) {
+						Delete…
+					}
+				}
+			}
+		}
+	}
+}
+
+templ adminOrgOwnerForm(here string) {
+	@adminDialog(adminOrgOwnerDialog) {
+		<form data-fill-post hx-swap="none" data-confirm-identity="Add owner" { templ.Attributes{"hx-on::after:request": stashToast("Owner added")}... } class="p-5 space-y-4">
+			<input type="hidden" name="return_to" value={ here }/>
+			<div>
+				@adminDialogTitle(adminOrgOwnerDialog, "Add an owner to")
+				<p class="mt-1 text-[13px] text-muted-foreground">They can manage its members, settings and repositories, and delete it. The owners it has stay; the new one can remove them.</p>
+			</div>
+			<div id="admin-org-owner-error" class="empty:hidden"></div>
+			<div class="space-y-1.5">
+				<label for="admin-org-owner-name" class="block text-xs font-medium text-muted-foreground">Username</label>
+				@components.Input(templ.Attributes{"id": "admin-org-owner-name", "type": "text", "name": "username", "required": true, "autocomplete": "off", "spellcheck": "false"})
+			</div>
+			@adminDialogButtons("Add owner", false)
+		</form>
+	}
+}
+
+templ adminDeleteOrgForm(here string) {
+	@adminDialog(adminDeleteOrgDialog) {
+		<form data-fill-post hx-swap="none" data-confirm-identity="Delete organization" { templ.Attributes{"hx-on::after:request": stashToast("Organization deleted")}... } class="p-5 space-y-4">
+			<input type="hidden" name="return_to" value={ here }/>
+			<div>
+				@adminDialogTitle(adminDeleteOrgDialog, "Delete")
+				<p class="mt-1 text-[13px] text-muted-foreground">This removes the organization, its teams and its members. It can't be undone. <span data-fill-text="note"></span></p>
+			</div>
+			<div id="delete-org-form-error" class="empty:hidden"></div>
+			@adminConfirmName("admin-delete-org-name")
+			@adminDialogButtons("Delete organization", true)
+		</form>
+	}
+}

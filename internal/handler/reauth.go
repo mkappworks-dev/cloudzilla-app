@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/adminmode"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -110,6 +111,7 @@ func (h *Handler) confirmAction(w http.ResponseWriter, r *http.Request, userID i
 	if code == "reauth_failed" {
 		code = reauthFailedCode(h.confirmFactors(r, userID))
 	}
+	adminmode.Refuse(r.Context(), status)
 	if code == "reauth_throttled" && slot != "" && r.Header.Get("HX-Request") == "true" {
 		if f := h.confirmFactors(r, userID); f.Locked() {
 			renderFormErrorComponent(w, r, slot, components.ReauthLocked(f))

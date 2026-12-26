@@ -46,6 +46,7 @@ Run card per Run with its Jobs, then an "Other statuses" card for external CI.
 | `settings.html`                                         | The push mirrors card, `push_mirrors.templ`                                       |
 | `settings.html`                                         | The tag protection and push rules cards, `repo_rules.templ`                       |
 | `admin_user.html`                                       | `AdminUser` in `admin_users.templ`                                                |
+| `admin_repositories.html`, `admin_organizations.html`   | `admin_repos.templ`, `admin_orgs.templ`                                           |
 | `pr_conflicts.html`                                     | `pull_resolve_conflicts.templ`                                                    |
 | `compare.html`                                          | `compare.templ`                                                                   |
 
@@ -415,6 +416,11 @@ Some controls and forms have no behaviour. In particular:
   account dialogs, `&state=link` shows the link (the invite's for neo@example.test, joining acme-corp as Owner), and
   `?dialog=invite&state=orgerror` the error for an unknown organization; the dialogs ask for the password first and show
   a canned link. `stars.html` pages 10 rows at a time, so its six stars show no pager.
+- **Mock-only state:** `admin_repositories.html` and `admin_organizations.html` open outside admin mode; `?admin_mode=1`
+  draws the banner and every row's actions. The filter form works on the sample rows (`?state=deleted` shows the Restore
+  row, `?owners=none` the organization whose only owner is suspended), sorting does nothing, and `?dialog=` with
+  `admin-transfer-repo`, `admin-archive-repo`, `admin-delete-repo`, `admin-org-owner` or `admin-delete-org` opens that
+  dialog for the first row that has it. Nothing is saved.
 - **Mock-only state:** `profile.html?state=other` draws another user's profile, with Follow in place of Share and no
   Settings tab; `?tab=followers` and `?tab=following` draw the two lists the header's counts link to (they have no tab),
   and `&empty=1` draws them empty.

@@ -32,6 +32,16 @@ type AuditFilter struct {
 	Desc     bool
 }
 
+// The API's filter. Entries are read by ID: older than Before, or newer than After and then oldest first.
+type AuditQuery struct {
+	// Finds the account's entries under every name it has had, and those recorded under this name.
+	Actor         string
+	ActorID       int64
+	Action        string
+	Since, Until  time.Time
+	Before, After int64
+}
+
 var AuditSort = SortSpec{{Key: "time", DescFirst: true}, {Key: "actor"}, {Key: "action"}, {Key: "target"}}
 
 const (
@@ -58,6 +68,9 @@ const (
 	AuditActionPushMirrorUpdate    = "repo.push_mirror.update"
 	AuditActionPushMirrorDelete    = "repo.push_mirror.delete"
 	AuditActionRepoDelete          = "repo.delete"
+	AuditActionRepoRestore         = "repo.restore"
+	AuditActionRepoArchive         = "repo.archive"
+	AuditActionRepoUnarchive       = "repo.unarchive"
 	AuditActionRepoRename          = "repo.rename"
 	AuditActionRepoTransfer        = "repo.transfer"
 	AuditActionRepoTransferRequest = "repo.transfer.request"
@@ -80,6 +93,7 @@ const (
 	AuditActionOrgProfileUpdate       = "org.profile.update"
 	AuditActionOrgDefaultsUpdate      = "org.defaults.update"
 	AuditActionOrgDelete              = "org.delete"
+	AuditActionOrgTransfer            = "org.transfer"
 	AuditActionOrgRename              = "org.rename"
 	AuditActionOrgAvatarUpdate        = "org.avatar.update"
 	AuditActionOrgAvatarRemove        = "org.avatar.remove"

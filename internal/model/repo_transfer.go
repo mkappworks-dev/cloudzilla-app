@@ -14,6 +14,7 @@ type RepoTransfer struct {
 	RequesterName string    `json:"requester"`
 	RecipientID   int64     `db:"recipient_id" json:"recipient_id"`
 	RecipientName string    `json:"recipient"`
+	ByAdmin       bool      `db:"by_admin"     json:"-"`
 	ExpiresAt     time.Time `db:"expires_at"   json:"expires_at"`
 	CreatedAt     time.Time `db:"created_at"   json:"created_at"`
 }

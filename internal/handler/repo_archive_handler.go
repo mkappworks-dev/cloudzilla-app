@@ -7,7 +7,9 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/adminmode"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
@@ -23,6 +25,7 @@ func confirmRepoName(w http.ResponseWriter, r *http.Request, repoName, slot stri
 	}
 	const msg = "type the repository name to confirm"
 	if slot != "" && r.Header.Get("HX-Request") == "true" {
+		adminmode.Refuse(r.Context(), http.StatusUnprocessableEntity)
 		renderFormError(w, slot, msg)
 	} else {
 		writeError(w, http.StatusUnprocessableEntity, msg)
@@ -57,7 +60,8 @@ func (h *Handler) ArchiveRepo(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	w.Header().Set("HX-Redirect", "/"+owner+"/"+repoName+"/settings")
+	h.Services.AuditLog.Record(r.Context(), r, claims.UserID, claims.Username, model.AuditActionRepoArchive, model.AuditTargetRepo, repo.ID, repo.Name, map[string]any{"owner": repo.OwnerName})
+	w.Header().Set("HX-Redirect", adminReturn(r, "/"+owner+"/"+repoName+"/settings"))
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -81,7 +85,8 @@ func (h *Handler) UnarchiveRepo(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	w.Header().Set("HX-Redirect", "/"+owner+"/"+repoName+"/settings")
+	h.Services.AuditLog.Record(r.Context(), r, claims.UserID, claims.Username, model.AuditActionRepoUnarchive, model.AuditTargetRepo, repo.ID, repo.Name, map[string]any{"owner": repo.OwnerName})
+	w.Header().Set("HX-Redirect", adminReturn(r, "/"+owner+"/"+repoName+"/settings"))
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -115,12 +120,8 @@ func (h *Handler) DeleteRepo(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	if r.Header.Get("HX-Request") == "true" {
-		w.Header().Set("HX-Redirect", "/"+owner)
-		w.WriteHeader(http.StatusNoContent)
-		return
-	}
-	http.Redirect(w, r, "/"+owner, http.StatusSeeOther)
+	h.Services.AuditLog.Record(r.Context(), r, claims.UserID, claims.Username, model.AuditActionRepoDelete, model.AuditTargetRepo, repo.ID, repo.Name, map[string]any{"owner": repo.OwnerName})
+	redirectAfterAction(w, r, adminReturn(r, "/"+owner))
 }
 
 func (h *Handler) SetRepoTemplate(w http.ResponseWriter, r *http.Request) {

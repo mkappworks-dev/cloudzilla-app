@@ -1,0 +1,90 @@
+package pages
+
+// The form is copied from a template on every open and dropped on close, so a link shown once is gone when the dialog
+// closes, and one dialog serves every row of a list: the opener's data-fill names the row.
+templ adminDialog(id string) {
+	<dialog id={ id } aria-labelledby={ id + "-title" } class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] mt-[20vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
+		<template>
+			{ children... }
+		</template>
+		<div id={ id + "-body" }></div>
+	</dialog>
+}
+
+templ adminDialogScript() {
+	<script>
+		(function () {
+			// Runs before the copy enters the page, so htmx and Alpine first see the row's own values.
+			function fill(root, v) {
+				root.querySelectorAll('[data-fill-text]').forEach(function (el) { el.textContent = v[el.getAttribute('data-fill-text')]; });
+				root.querySelectorAll('form[data-fill-post]').forEach(function (el) { el.setAttribute('hx-post', v.post); });
+				root.querySelectorAll('[data-fill-want]').forEach(function (el) { el.setAttribute('x-data', JSON.stringify({ typed: '', want: v.name })); });
+				root.querySelectorAll('input[name=confirm_name]').forEach(function (el) { el.setAttribute('pattern', v.pattern); });
+			}
+			function reset(d, values) {
+				var body = document.getElementById(d.id + '-body');
+				var copy = d.querySelector('template').content.cloneNode(true);
+				if (values) fill(copy, values);
+				body.replaceChildren(copy);
+				if (window.htmx) htmx.process(body);
+			}
+			document.addEventListener('click', function (e) {
+				if (!e.target.closest) return;
+				var c = e.target.closest('dialog [data-dialog-close]');
+				if (c) {
+					c.closest('dialog').close();
+					return;
+				}
+				var b = e.target.closest('[data-admin-dialog]');
+				if (!b) return;
+				var d = document.getElementById(b.getAttribute('data-admin-dialog'));
+				reset(d, b.dataset.fill && JSON.parse(b.dataset.fill));
+				d.showModal();
+			});
+			document.querySelectorAll('dialog[id] > template').forEach(function (t) {
+				var d = t.parentElement;
+				d.addEventListener('close', function () { d.querySelector('#' + d.id + '-body').replaceChildren(); });
+				// The error toast would sit behind the backdrop.
+				d.addEventListener('htmx:after:request', function (e) {
+					if (e.detail.ctx.response.status >= 400) d.close();
+				});
+			});
+		})();
+	</script>
+}
+
+templ adminDialogTitle(id, title string) {
+	<h2 id={ id + "-title" } class="text-base font-semibold leading-tight wrap-anywhere">
+		{ title }
+		<span data-fill-text="name" class="font-mono text-[15px]"></span>?
+	</h2>
+}
+
+templ adminConfirmName(id string) {
+	<div data-fill-want>
+		<label for={ id } class="block text-xs font-medium text-muted-foreground mb-1.5">
+			Type <span data-fill-text="name" class="font-mono text-foreground"></span> to confirm
+		</label>
+		<input
+			id={ id }
+			name="confirm_name"
+			type="text"
+			required
+			data-pattern-message="Type the name exactly as shown."
+			autocomplete="off"
+			spellcheck="false"
+			x-model="typed"
+			:aria-invalid="typed.trim() !== '' && typed !== want ? 'true' : null"
+			aria-describedby={ id + "-mismatch" }
+			class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"
+		/>
+		<p id={ id + "-mismatch" } x-show="typed.trim() !== '' && typed !== want" x-cloak class="mt-1 text-[12px] text-destructive">Doesn't match.</p>
+	</div>
+}
+
+templ adminDialogButtons(label string, danger bool) {
+	<div class="flex justify-end gap-2">
+		<button type="button" data-dialog-close class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
+		<button type="submit" class={ "inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4", templ.KV("bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90", danger), templ.KV("bg-primary text-primary-foreground hover:bg-primary/90", !danger) }>{ label }</button>
+	</div>
+}

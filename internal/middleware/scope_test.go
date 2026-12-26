@@ -26,6 +26,13 @@ func TestScopeAllows(t *testing.T) {
 		scopes []string
 		want   bool
 	}{
+		{"audit log with audit:read", "GET", "/api/v1/admin/audit-log", []string{model.ScopeAuditRead}, true},
+		{"audit log with every other scope", "GET", "/api/v1/admin/audit-log", []string{read, write, issues, pulls, admin, pkgR, pkgW}, false},
+		{"write to the audit log path with audit:read", "POST", "/api/v1/admin/audit-log", []string{model.ScopeAuditRead}, false},
+		{"another admin route with audit:read", "GET", "/api/v1/admin/users", []string{model.ScopeAuditRead}, false},
+		{"below the audit log with audit:read", "GET", "/api/v1/admin/audit-log/1", []string{model.ScopeAuditRead}, false},
+		{"repo read with audit:read", "GET", "/api/v1/repos/alice/proj", []string{model.ScopeAuditRead}, false},
+		{"whoami with audit:read", "GET", "/api/v1/user", []string{model.ScopeAuditRead}, true},
 		{"repo read with repo:read", "GET", "/api/v1/repos/alice/proj", []string{read}, true},
 		{"repo list with repo:read", "GET", "/api/v1/repos", []string{read}, true},
 		{"issue list with issues:write", "GET", "/api/v1/repos/alice/proj/issues", []string{issues}, true},

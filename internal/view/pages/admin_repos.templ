@@ -1,0 +1,307 @@
+package pages
+
+import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+	"strconv"
+)
+
+templ AdminRepos(data view.AdminReposData) {
+	{{ here := adminReposURL(data.Filter, data.Page) }}
+	@layout.Base(data.BasePage, "Repositories · Admin") {
+		if data.Confirm.Any() {
+			@components.ConfirmIdentityDialog(data.Confirm)
+		}
+		@adminTransferRepoForm(here)
+		@adminArchiveRepoForm(here)
+		@adminDeleteRepoForm(here)
+		@adminDialogScript()
+		<div class="space-y-6">
+			@adminTabs(data.BasePage, "/admin/repositories")
+			<div class="flex flex-wrap items-baseline justify-between gap-3">
+				<h1 class="text-2xl font-semibold tracking-tight">Repositories</h1>
+				<span class="text-sm text-muted-foreground">{ components.Count(data.TotalCount, "repository", "repositories") }</span>
+			</div>
+			<div class="rounded-md border border-border bg-card p-4">
+				<form method="GET" action="/admin/repositories" class="flex flex-wrap gap-4 items-end">
+					<input type="hidden" name="sort" value={ data.Filter.Sort }/>
+					<input type="hidden" name="dir" value={ sortDir(data.Filter.Desc) }/>
+					<div class="space-y-1.5 max-sm:w-full">
+						<label for="repos-q" class="block text-xs font-medium text-muted-foreground">Owner or name contains</label>
+						@components.Input(templ.Attributes{"id": "repos-q", "type": "search", "name": "q", "value": data.Filter.Query, "placeholder": "e.g. acme/web", "class": "sm:w-56"})
+					</div>
+					<div class="space-y-1.5">
+						<label for="repos-state" class="block text-xs font-medium text-muted-foreground">State</label>
+						@components.Select(templ.Attributes{"id": "repos-state", "name": "state", "class": "w-44"}) {
+							<option value="" selected?={ data.Filter.State == "" }>All but deleted</option>
+							<option value={ model.AdminRepoStateActive } selected?={ data.Filter.State == model.AdminRepoStateActive }>Active</option>
+							<option value={ model.AdminRepoStateArchived } selected?={ data.Filter.State == model.AdminRepoStateArchived }>Archived</option>
+							<option value={ model.AdminRepoStateDeleted } selected?={ data.Filter.State == model.AdminRepoStateDeleted }>Deleted</option>
+						}
+					</div>
+					<div class="space-y-1.5">
+						<label for="repos-visibility" class="block text-xs font-medium text-muted-foreground">Visibility</label>
+						@components.Select(templ.Attributes{"id": "repos-visibility", "name": "visibility", "class": "w-32"}) {
+							<option value="" selected?={ data.Filter.Visibility == "" }>All</option>
+							<option value={ model.AdminRepoPublic } selected?={ data.Filter.Visibility == model.AdminRepoPublic }>Public</option>
+							<option value={ model.AdminRepoPrivate } selected?={ data.Filter.Visibility == model.AdminRepoPrivate }>Private</option>
+						}
+					</div>
+					@adminFilterButtons("/admin/repositories")
+				</form>
+			</div>
+			if adminReposNeedMode(data) {
+				@adminModeNote("Transferring, archiving and deleting other people's repositories, and opening private ones, needs admin mode.", here)
+			}
+			<div class="rounded-md border border-border bg-card">
+				if len(data.Repos) > 0 {
+					<table class="w-full text-sm">
+						<thead>
+							<tr class="text-left text-muted-foreground border-b border-border bg-muted">
+								@components.SortStrip("lg:hidden", adminReposSortLinks(data.Filter))
+								@components.SortHeaderClass("Repository", adminReposSortURL(data.Filter, "name"), ariaSort(data.Filter.Sort, "name", data.Filter.Desc), "max-lg:hidden")
+								<th scope="col" class="max-lg:hidden px-4 py-3 font-medium">Visibility</th>
+								<th scope="col" class="max-lg:hidden px-4 py-3 font-medium">State</th>
+								@components.SortHeaderClass("Size", adminReposSortURL(data.Filter, "size"), ariaSort(data.Filter.Sort, "size", data.Filter.Desc), "max-lg:hidden")
+								@components.SortHeaderClass("Updated", adminReposSortURL(data.Filter, "updated"), ariaSort(data.Filter.Sort, "updated", data.Filter.Desc), "max-lg:hidden")
+								@components.SortHeaderClass("Created", adminReposSortURL(data.Filter, "created"), ariaSort(data.Filter.Sort, "created", data.Filter.Desc), "max-lg:hidden")
+								<th scope="col" class="px-4 py-3 w-12"><span class="sr-only">Actions</span></th>
+							</tr>
+						</thead>
+						<tbody class="divide-y divide-border">
+							for _, r := range data.Repos {
+								@adminRepoRow(data, r, here)
+							}
+						</tbody>
+					</table>
+				} else {
+					<div class="text-center py-12 text-muted-foreground">
+						<p>No repositories match.</p>
+					</div>
+				}
+			</div>
+			@adminListPager(data.Page, data.PerPage, data.TotalCount, adminReposURL(data.Filter, data.Page-1), adminReposURL(data.Filter, data.Page+1))
+		</div>
+	}
+}
+
+templ adminFilterButtons(reset string) {
+	<div class="flex gap-2">
+		@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+			Filter
+		}
+		@components.LinkButton(reset, components.ButtonOutline, components.ButtonSizeDefault, nil) {
+			Reset
+		}
+	</div>
+}
+
+templ adminModeNote(text, next string) {
+	<p class="text-[13px] text-muted-foreground">
+		{ text }
+		<a href={ templ.SafeURL(adminModeHref(next)) } class="font-medium text-foreground underline underline-offset-2">Enter admin mode</a>
+	</p>
+}
+
+templ adminListPager(page, perPage, total int, prev, next string) {
+	if page <= 1 {
+		{{ prev = "" }}
+	}
+	if page*perPage >= total {
+		{{ next = "" }}
+	}
+	@components.Pager(page, (total+perPage-1)/perPage, prev, next)
+}
+
+templ adminRepoRow(data view.AdminReposData, r model.AdminRepoRow, here string) {
+	<tr class="align-top hover:bg-accent/50">
+		<td class="px-4 py-3">
+			if href := adminRepoLink(data, r); href != "" {
+				<a href={ templ.SafeURL(href) } class="font-medium text-foreground hover:underline wrap-anywhere">{ r.FullName() }</a>
+			} else {
+				<span class="font-medium text-foreground wrap-anywhere">{ r.FullName() }</span>
+			}
+			if r.OfferedTo != "" && r.DeletedAt == nil && (!r.Private || data.MayManage(r)) {
+				<p class="mt-0.5 text-xs text-muted-foreground">{ "Transfer offered to @" + r.OfferedTo }</p>
+			}
+			<div class="lg:hidden mt-1.5 flex flex-col gap-1.5">
+				<div class="flex flex-wrap items-center gap-1.5">
+					@adminVisibilityBadge(r.Private)
+					@adminRepoStateBadge(r)
+				</div>
+				@adminRepoDeletion(r)
+				<p class="text-xs text-muted-foreground">
+					{ adminRepoSize(r) }
+					if r.LFSBytes > 0 {
+						{ " · LFS " + service.FormatBytes(r.LFSBytes) }
+					}
+					{ " · Updated " }
+					<time datetime={ timefmt.ISO(r.UpdatedAt) }>{ timefmt.Date(r.UpdatedAt) }</time>
+				</p>
+			</div>
+		</td>
+		<td class="max-lg:hidden px-4 py-3">
+			@adminVisibilityBadge(r.Private)
+		</td>
+		<td class="max-lg:hidden px-4 py-3">
+			@adminRepoStateBadge(r)
+			@adminRepoDeletion(r)
+		</td>
+		<td class="max-lg:hidden px-4 py-3 text-muted-foreground whitespace-nowrap">
+			{ adminRepoSize(r) }
+			if r.LFSBytes > 0 {
+				<div class="text-xs">{ "LFS " + service.FormatBytes(r.LFSBytes) }</div>
+			}
+		</td>
+		<td class="max-lg:hidden px-4 py-3 text-muted-foreground whitespace-nowrap">
+			<time datetime={ timefmt.ISO(r.UpdatedAt) }>{ timefmt.Date(r.UpdatedAt) }</time>
+		</td>
+		<td class="max-lg:hidden px-4 py-3 text-muted-foreground whitespace-nowrap">
+			<time datetime={ timefmt.ISO(r.CreatedAt) }>{ timefmt.Date(r.CreatedAt) }</time>
+		</td>
+		<td class="px-4 py-2 text-right">
+			if r.DeletedAt != nil {
+				@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+					"type": "button", "hx-post": adminRepoAPI(r, "restore"), "hx-swap": "none", "aria-label": "Restore " + r.FullName(),
+					"hx-vals":              jsonAttr(map[string]string{"repo_id": strconv.FormatInt(r.ID, 10), "return_to": here}),
+					"hx-on::after:request": stashToast("Repository restored"),
+				}) {
+					Restore
+				}
+			} else if data.MayManage(r) {
+				@adminRepoMenu(r, here)
+			}
+		</td>
+	</tr>
+}
+
+templ adminVisibilityBadge(private bool) {
+	@components.Badge(components.BadgeOutline) {
+		if private {
+			Private
+		} else {
+			Public
+		}
+	}
+}
+
+templ adminRepoDeletion(r model.AdminRepoRow) {
+	if r.DeletedAt != nil {
+		<p class="lg:mt-1 text-xs text-muted-foreground">
+			<time datetime={ timefmt.ISO(*r.DeletedAt) }>{ timefmt.Date(*r.DeletedAt) }</time>
+			if r.DeletedBy != "" {
+				{ " by @" + r.DeletedBy }
+			}
+			<br/>
+			Gone for good
+			<time datetime={ timefmt.ISO(r.PurgeAt()) }>{ timefmt.Date(r.PurgeAt()) }</time>
+		</p>
+	}
+}
+
+templ adminRepoStateBadge(r model.AdminRepoRow) {
+	if r.DeletedAt != nil {
+		@components.Badge(components.BadgeDestructive) {
+			Deleted
+		}
+	} else if r.Archived {
+		@components.Badge(components.BadgeWarning) {
+			Archived
+		}
+	} else {
+		@components.Badge(components.BadgeSuccess) {
+			Active
+		}
+	}
+}
+
+templ adminRowDots() {
+	<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.8"></circle><circle cx="12" cy="12" r="1.8"></circle><circle cx="19" cy="12" r="1.8"></circle></svg>
+}
+
+templ adminRepoMenu(r model.AdminRepoRow, here string) {
+	@components.DropdownMenu() {
+		@components.DropdownMenuTrigger(adminMenuTrigger("Actions for " + r.FullName())) {
+			@adminRowDots()
+		}
+		@components.DropdownMenuContent(components.DropdownAlignEnd) {
+			@components.DropdownMenuLink("/"+r.FullName()+"/settings", templ.Attributes{"class": "text-[13px]"}) {
+				Settings
+			}
+			@components.DropdownMenuItem(adminDialogItem(adminTransferRepoDialog, "text-[13px]", adminRepoAPI(r, "transfer"), r.FullName(), r.Name, nil)) {
+				Transfer…
+			}
+			if r.Archived {
+				@components.DropdownMenuItem(adminPostItem(adminRepoAPI(r, "unarchive"), "Repository unarchived", map[string]string{"return_to": here})) {
+					Unarchive
+				}
+			} else {
+				@components.DropdownMenuItem(adminDialogItem(adminArchiveRepoDialog, "text-[13px]", adminRepoAPI(r, "archive"), r.Name, r.Name, map[string]string{"full": r.FullName()})) {
+					Archive…
+				}
+			}
+			@components.DropdownMenuSeparator()
+			@components.DropdownMenuItem(adminDialogItem(adminDeleteRepoDialog, adminDangerItem, adminRepoAPI(r, "delete"), r.Name, r.Name, map[string]string{"full": r.FullName()})) {
+				Delete…
+			}
+		}
+	}
+}
+
+templ adminTransferRepoForm(here string) {
+	@adminDialog(adminTransferRepoDialog) {
+		<form
+			data-fill-post
+			hx-swap="none"
+			data-confirm-identity="Transfer"
+			hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:ctx.response.status===202?'Transfer offered':'Repository transferred'}));}"
+			class="p-5 space-y-4"
+		>
+			<input type="hidden" name="return_to" value={ here }/>
+			<div>
+				@adminDialogTitle(adminTransferRepoDialog, "Transfer")
+				<p class="mt-1 text-[13px] text-muted-foreground">An organization gets it at once. A user is asked first and has 7 days to accept; nothing moves until then. A new offer replaces an earlier one.</p>
+			</div>
+			<div id="transfer-repo-form-error" class="empty:hidden"></div>
+			<div class="space-y-1.5">
+				<label for="admin-new-owner" class="block text-xs font-medium text-muted-foreground">New owner</label>
+				@components.Input(templ.Attributes{"id": "admin-new-owner", "type": "text", "name": "new_owner", "required": true, "autocomplete": "off", "spellcheck": "false", "placeholder": "User or organization name"})
+			</div>
+			@adminDialogButtons("Transfer", false)
+		</form>
+	}
+}
+
+templ adminArchiveRepoForm(here string) {
+	@adminDialog(adminArchiveRepoDialog) {
+		<form data-fill-post hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast("Repository archived")}... } class="p-5 space-y-4">
+			<input type="hidden" name="return_to" value={ here }/>
+			<div>
+				@adminDialogTitle(adminArchiveRepoDialog, "Archive")
+				<p class="mt-1 text-[13px] text-muted-foreground"><span data-fill-text="full" class="font-mono"></span> becomes read-only for everyone. You can unarchive it later.</p>
+			</div>
+			<div id="archive-form-error" class="empty:hidden"></div>
+			@adminConfirmName("admin-archive-name")
+			@adminDialogButtons("Archive", true)
+		</form>
+	}
+}
+
+templ adminDeleteRepoForm(here string) {
+	@adminDialog(adminDeleteRepoDialog) {
+		<form data-fill-post hx-swap="none" data-confirm-identity="Delete repository" { templ.Attributes{"hx-on::after:request": stashToast("Repository deleted")}... } class="p-5 space-y-4">
+			<input type="hidden" name="return_to" value={ here }/>
+			<div>
+				@adminDialogTitle(adminDeleteRepoDialog, "Delete")
+				<p class="mt-1 text-[13px] text-muted-foreground"><span data-fill-text="full" class="font-mono"></span> disappears for everyone, with its issues, pull requests and wiki. You can restore it here for 30 days; after that it is gone.</p>
+			</div>
+			<div id="delete-repo-form-error" class="empty:hidden"></div>
+			@adminConfirmName("admin-delete-name")
+			@adminDialogButtons("Delete repository", true)
+		</form>
+	}
+}

@@ -81,8 +81,9 @@ audited, logged and dispatched under the repo's real id and name.
 ## Transfers
 
 A transfer writes an alias for the old `owner/name`, and so does the rename of a transferred repo. A transfer to another
-user writes it when they accept. A rename while a transfer is pending is allowed: the offer shows the old `owner/name`,
-so accepting is refused with `409` (`ErrTransferChanged`) until the recipient reviews it again.
+user, a superadmin's offer from [`/admin/repositories`](./access-control.md#repositories-and-organizations) included,
+writes it when they accept. A rename while a transfer is pending is allowed: the offer shows the old `owner/name`, so
+accepting is refused with `409` (`ErrTransferChanged`) until the recipient reviews it again.
 
 ## Stored names
 

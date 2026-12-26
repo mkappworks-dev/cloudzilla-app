@@ -77,9 +77,12 @@ The shared confirmation (`components.ConfirmDialog`) shows `hx-confirm` as plain
 for the pull requests it affects.
 
 A dialog form marked `data-confirm-identity` keeps its error slot for the confirmation: the identity dialog moves
-anything retargeted there under its own password field. Such a form answers a refusal of its own fields by rendering
-itself again with the error on the field, 200 into its `hx-target`, which closes the identity dialog. The Users page's
-Invite and New user dialogs (`AdminInviteForm`, `AdminNewUserForm`) work this way.
+anything retargeted there under its own password field. `renderFormRefusal` marks a refusal that isn't about the
+confirmation with `data-form-refusal`: the identity dialog closes and leaves the message in the form's own slot. It also
+takes the real status, which the [admin mode](./access-control.md#admin-mode) audit entry records instead of the 200. A
+form can instead answer a refusal of its own fields by rendering itself again with the error on the field, 200 into its
+`hx-target`, which closes the identity dialog. The Users page's Invite and New user dialogs (`AdminInviteForm`,
+`AdminNewUserForm`) work this way.
 
 A settings form that saves with `hx-post` answers through helpers in `internal/handler` that keep the old response for a
 non-HTMX request: `settingsError` answers HTMX with JSON, `redirectAfterSave` with `HX-Redirect` and a 204, and

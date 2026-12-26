@@ -34,6 +34,13 @@ const MaxAdminTokenLifetime = 90 * 24 * time.Hour
 
 var ErrAdminTokenNoExpiry = errors.New("a repo:admin token must expire within 90 days")
 
+const MaxAuditTokenLifetime = 366 * 24 * time.Hour
+
+var (
+	ErrAuditTokenNoExpiry   = errors.New("an audit:read token must expire within a year")
+	ErrAuditTokenSuperadmin = errors.New("only a superadmin can create an audit:read token")
+)
+
 func CheckNewToken(scopes []string, expiresAt *time.Time, signingKey string) ([]string, string, error) {
 	scopes, err := validateTokenScopes(scopes)
 	if err != nil {
@@ -45,6 +52,9 @@ func CheckNewToken(scopes []string, expiresAt *time.Time, signingKey string) ([]
 	admin := slices.Contains(scopes, model.ScopeRepoAdmin)
 	if admin && (expiresAt == nil || expiresAt.After(time.Now().Add(MaxAdminTokenLifetime))) {
 		return nil, "", ErrAdminTokenNoExpiry
+	}
+	if slices.Contains(scopes, model.ScopeAuditRead) && (expiresAt == nil || expiresAt.After(time.Now().Add(MaxAuditTokenLifetime))) {
+		return nil, "", ErrAuditTokenNoExpiry
 	}
 	if strings.TrimSpace(signingKey) == "" {
 		if admin {
@@ -106,6 +116,15 @@ func (s *AccessTokenService) Check(ctx context.Context, userID int64, t NewToken
 		return NewToken{}, err
 	}
 	t.Scopes, t.SigningKey = scopes, key
+	if slices.Contains(scopes, model.ScopeAuditRead) {
+		st, err := s.users.SessionState(ctx, userID)
+		if err != nil {
+			return NewToken{}, err
+		}
+		if !st.IsSuperadmin {
+			return NewToken{}, ErrAuditTokenSuperadmin
+		}
+	}
 	var targets []string
 	for _, target := range t.Targets {
 		if strings.TrimSpace(target) != "" {
