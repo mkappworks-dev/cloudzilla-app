@@ -76,6 +76,8 @@ func (o authOptions) sessionLive(ctx context.Context, c Claims) (Claims, bool) {
 		return Claims{}, false
 	}
 	c.IsSuperadmin = st.IsSuperadmin
+	// The token keeps the username it was signed with, which someone else may have taken since.
+	c.Username = st.Username
 	return c, true
 }
 

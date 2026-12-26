@@ -156,7 +156,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	siteSettingSvc := NewSiteSettingService(stores.SiteSetting, stores.User)
 	emailSvc := NewEmailService(cfg.SMTP).WithLinks(cfg.Server.BaseURL, cfg.Auth.JWTSecret)
 	emailVerificationSvc := NewEmailVerificationService(stores.EmailVerification, stores.User, emailSvc, cfg.Server.BaseURL)
-	userSvc := NewUserService(stores.User, cfg.Auth).WithRepoService(repoSvc).WithNoreplyHostFrom(cfg.Server.BaseURL).
+	userSvc := NewUserService(stores.User, cfg.Auth).WithRepoService(repoSvc).WithNoreplyHostFrom(cfg.Server.BaseURL).WithAccounts(cfg.Accounts, cfg.Git.ReposRoot).
 		WithEmailVerification(emailVerificationSvc).WithSecurityNotices(emailSvc)
 	totpSvc := NewTOTPService(stores.User).WithSecurityNotices(emailSvc)
 	ssoSvc := NewSSOService(stores.SSO, stores.User, cfg.Auth, siteSettingSvc).WithSecrets(secrets).WithImportConfig(cfg.Import)
