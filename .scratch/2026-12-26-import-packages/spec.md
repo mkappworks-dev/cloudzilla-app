@@ -203,6 +203,8 @@ Read in the official docs or tried without a login on 2026-12-26:
   required; a package has `visibility` and `repository`, and no download count or author.
 - GHCR: token from `https://ghcr.io/token`, layers by `307` to `pkg-containers.githubusercontent.com`, which answers
   `Range` with `206`; referrers `404`; layers up to 10 GB, twice our default limit.
+- `read_api` covers every `GET` of the GitLab API, generic files and registry repositories included
+  (`lib/api/api.rb`, `generic_packages.rb`, `project_container_repositories.rb`; read, not tried with a token).
 - GitLab.com: realm `https://gitlab.com/jwt/auth`, `location` with the registry host, the image list of a public project
   without a token, referrers `404`. Registry tokens live 5 minutes on self-managed servers and 15 on GitLab.com.
 
@@ -213,8 +215,6 @@ Not checked, because they need an account or are not documented. The ticket that
 - What GitHub answers to a fine-grained token on the package list, and whether `scopes` in the link to
   `/settings/tokens/new` still fills in the form.
 - Whether GitHub's version list names every tag and is sorted by date. If it isn't sorted, sort here.
-- Whether `read_api` is enough to download generic files: the scope page says so, the generic packages page names only
-  `api`. Whether a project token with `read_api` may list registry repositories: the scope page speaks against it.
 - Which of several files of one name GitLab serves by name. Compare with the SHA-256 of the newest.
 - Rate limits of GHCR and the GitLab registry. The existing handling of `429` and `Retry-After` applies.
 

@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 05
 
 Spec: [../spec.md](../spec.md) (Limits; Layers; Job, report and API)
@@ -21,10 +21,10 @@ Large imports stop where they should and continue where they stopped.
 
 ## Acceptance criteria
 
-- [ ] The first image that doesn't fit isn't downloaded at all, and the report has one line
-- [ ] A retry after raising the limit brings the rest and downloads no finished layer again
-- [ ] A stop inside a layer, between layers and before the item row each end like an uninterrupted run
-- [ ] Cancel during a layer stops at once; what arrived stays, and no unfinished image is visible
-- [ ] A tag or package deleted here isn't brought back by a retry, also after the Repository was renamed
-- [ ] A sweep during the import with a short `registry.gc_grace` loses nothing
-- [ ] Making the Repository public during the import stops private packages from then on
+- [x] The first image that doesn't fit isn't downloaded at all, and the report has one line
+- [x] A retry after raising the limit brings the rest and downloads no finished layer again
+- [x] A stop inside a layer, between layers and before the item row each end like an uninterrupted run
+- [x] Cancel during a layer stops at once; what arrived stays, and no unfinished image is visible
+- [x] A tag or package deleted here isn't brought back by a retry, also after the Repository was renamed
+- [x] A sweep during the import with a short `registry.gc_grace` loses nothing
+- [x] Making the Repository public during the import stops private packages from then on

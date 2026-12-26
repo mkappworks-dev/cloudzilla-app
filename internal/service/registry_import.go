@@ -70,8 +70,15 @@ func importOwner(repo *model.Repository) store.PathOwner {
 	return store.PathOwner{UserID: repo.OwnerID, OrgID: repo.OrgID, Name: repo.OwnerName}
 }
 
-// importRoom checks the owner's package quota for the layers that no package of the owner has yet.
-func (s *RegistryService) importRoom(ctx context.Context, repo *model.Repository, packageID int64, layers map[string]int64) error {
+type repoLimitError struct{ limit int64 }
+
+func (e *repoLimitError) Error() string {
+	return "the packages of the repository would hold more than " + FormatBytes(e.limit)
+}
+
+// importRoom checks the owner's package quota for the layers that no package of the owner has yet, and most, unless it is
+// 0, for those that no package of the repository has.
+func (s *RegistryService) importRoom(ctx context.Context, repo *model.Repository, packageID int64, layers map[string]int64, most int64) error {
 	digests, sizes := make([]string, 0, len(layers)), make([]int64, 0, len(layers))
 	for d, size := range layers {
 		if size < 0 || size > s.cfg.MaxBlobBytes {
@@ -79,11 +86,25 @@ func (s *RegistryService) importRoom(ctx context.Context, repo *model.Repository
 		}
 		digests, sizes = append(digests, d), append(sizes, size)
 	}
-	adding, _, err := s.registry.MissingBytes(ctx, importOwner(repo), repo.ID, packageID, digests, sizes)
+	adding, here, err := s.registry.MissingBytes(ctx, importOwner(repo), repo.ID, packageID, digests, sizes)
 	if err != nil {
 		return err
 	}
+	if err := s.repoRoom(ctx, repo.ID, packageID, here, most); err != nil {
+		return err
+	}
 	return s.packages.CheckQuota(ctx, RepoQuotaOwner(repo), adding)
+}
+
+func (s *RegistryService) repoRoom(ctx context.Context, repoID, packageID, adding, most int64) error {
+	if most <= 0 || adding <= 0 {
+		return nil
+	}
+	held, err := s.registry.HeldBytes(ctx, repoID, packageID)
+	if err == nil && held+adding > most {
+		err = &repoLimitError{most}
+	}
+	return err
 }
 
 // importLayer stores and links one layer. fetch writes the content to an empty file and is not called when a package of
@@ -100,7 +121,7 @@ func (s *RegistryService) importLayer(ctx context.Context, repo *model.Repositor
 	if linked, err := s.registry.LinkRepoBlob(ctx, packageID, repo.ID, digest, size); err != nil || linked {
 		return err
 	}
-	if err := s.importRoom(ctx, repo, packageID, map[string]int64{digest: size}); err != nil {
+	if err := s.importRoom(ctx, repo, packageID, map[string]int64{digest: size}, 0); err != nil {
 		return err
 	}
 	id, err := newUUID()

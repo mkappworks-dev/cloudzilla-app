@@ -606,6 +606,21 @@ func TestLoad_RetentionRejectsNegative(t *testing.T) {
 	}
 }
 
+func TestLoad_ImportPackageBytes(t *testing.T) {
+	cfg, err := config.Load("")
+	if err != nil || cfg.Import.MaxPackageBytes != 50<<30 {
+		t.Fatalf("default %d, %v", cfg.Import.MaxPackageBytes, err)
+	}
+	t.Setenv("CZ_IMPORT_MAX_PACKAGE_BYTES", "0")
+	if cfg, err = config.Load(""); err != nil || cfg.Import.MaxPackageBytes != 0 {
+		t.Errorf("env: %d, %v", cfg.Import.MaxPackageBytes, err)
+	}
+	t.Setenv("CZ_IMPORT_MAX_PACKAGE_BYTES", "-1")
+	if _, err := config.Load(""); err == nil {
+		t.Error("want an error for a negative limit")
+	}
+}
+
 func TestLoad_AdvisoriesDefaultsAndEnv(t *testing.T) {
 	cfg, err := config.Load("")
 	if err != nil {

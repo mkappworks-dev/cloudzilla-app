@@ -66,7 +66,10 @@ type (
 func (e *imageProblem) Error() string   { return e.reason }
 func (e *packageProblem) Error() string { return e.reason }
 
-var errPackagesFull = errors.New("the packages don't fit")
+// packagesFull ends the package stages.
+type packagesFull struct{ reason string }
+
+func (e *packagesFull) Error() string { return e.reason }
 
 func (r *recordImporter) images(ctx context.Context) error {
 	src, ok := r.src.(packageSource)
@@ -96,7 +99,7 @@ func (r *recordImporter) images(ctx context.Context) error {
 		}
 		return nil
 	})
-	return r.packagesFull(ctx, err)
+	return r.endWhenFull(ctx, err)
 }
 
 // listed turns a missing list, which eachPage takes for an empty one, into a refusal: a token that may not see packages
@@ -111,12 +114,23 @@ func listed[T any](fetch func(context.Context, string) ([]T, string, error)) fun
 	}
 }
 
-func (r *recordImporter) packagesFull(ctx context.Context, err error) error {
-	if !errors.Is(err, errPackagesFull) {
+func (r *recordImporter) endWhenFull(ctx context.Context, err error) error {
+	var full *packagesFull
+	if !errors.As(err, &full) {
 		return err
 	}
-	return r.problem(ctx, model.ImportItem{Kind: model.ImportPackageLimit, Key: importListingKey},
-		"The owner's package storage quota is used up. The packages from here on are missing.")
+	return r.problem(ctx, model.ImportItem{Kind: model.ImportPackageLimit, Key: importListingKey}, full.reason+" The rest of the packages is missing.")
+}
+
+func roomProblem(err error) error {
+	var most *repoLimitError
+	switch {
+	case errors.As(err, &most):
+		return &packagesFull{"The packages of this repository would hold more than " + FormatBytes(most.limit) + ", the most that an import may fill (import.max_package_bytes)."}
+	case errors.Is(err, ErrPackageQuota):
+		return &packagesFull{"The owner's package storage quota is used up."}
+	}
+	return err
 }
 
 func (r *recordImporter) leaveOutPackages(ctx context.Context, src packageSource) error {
@@ -176,11 +190,12 @@ func (r *recordImporter) image(ctx context.Context, src packageSource, img sourc
 	}
 	var problem *packageProblem
 	refused := errors.As(err, &problem)
+	var full *packagesFull
 	if errors.Is(err, store.ErrImportPackageGone) {
 		err = nil
 	}
 	// A paused job keeps the layers it has, in a package that is still pending.
-	if c.packageID != 0 && (err == nil || refused || errors.Is(err, errPackagesFull) || errors.Is(err, errRecordLimit)) {
+	if c.packageID != 0 && (err == nil || refused || errors.As(err, &full) || errors.Is(err, errRecordLimit)) {
 		if err := r.s.registry.registry.DropPending(ctx, c.packageID); err != nil {
 			return err
 		}
@@ -313,7 +328,7 @@ func (c *packageCopier) bring(ctx context.Context, it model.ImportItem, tag sour
 	if err := c.walk(ctx, &tree, tag.name, -1, 1); err != nil {
 		return err
 	}
-	if err := r.s.registry.importRoom(ctx, r.repo, c.packageID, tree.layers); err != nil {
+	if err := r.s.registry.importRoom(ctx, r.repo, c.packageID, tree.layers, r.s.cfg.MaxPackageBytes); err != nil {
 		return layerProblem(err)
 	}
 	if tag.created.IsZero() {
@@ -454,10 +469,8 @@ func layerProblem(err error) error {
 		return &imageProblem{"One of its layers is larger than this server takes (registry.max_blob_bytes)."}
 	case errors.Is(err, errLayerMismatch):
 		return errImageMismatch
-	case errors.Is(err, ErrPackageQuota):
-		return errPackagesFull
 	}
-	return err
+	return roomProblem(err)
 }
 
 func fetchProblem(err error) error {

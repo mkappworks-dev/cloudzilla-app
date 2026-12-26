@@ -193,6 +193,21 @@ func (s *RegistryStore) DropPending(ctx context.Context, packageID int64) error 
 	return nil
 }
 
+// HeldBytes is what the packages of a repository hold, and one that is still pending, each layer once.
+func (s *RegistryStore) HeldBytes(ctx context.Context, repoID, packageID int64) (int64, error) {
+	var held int64
+	err := s.db.QueryRowContext(ctx, `
+		SELECT ((SELECT COALESCE(SUM(b.size), 0) FROM registry_blobs b WHERE b.digest IN
+		          (SELECT pb.digest FROM package_blobs pb JOIN packages p ON p.id = pb.package_id WHERE p.repo_id = $1 OR p.id = $2))
+		      + (SELECT COALESCE(SUM(f.size), 0) FROM package_files f
+		          JOIN package_versions v ON v.id = f.version_id JOIN packages p ON p.id = v.package_id WHERE p.repo_id = $1))::bigint`,
+		repoID, packageID).Scan(&held)
+	if err != nil {
+		return 0, fmt.Errorf("package bytes of a repository: %w", err)
+	}
+	return held, nil
+}
+
 // MissingBytes sums the layers that the owner's packages, and those of the repository, don't hold yet. digests are unique.
 func (s *RegistryStore) MissingBytes(ctx context.Context, owner PathOwner, repoID, packageID int64, digests []string, sizes []int64) (forOwner, forRepo int64, err error) {
 	err = s.db.QueryRowContext(ctx, `

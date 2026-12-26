@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -306,9 +307,15 @@ func TestImport_AStopAnywhereLeavesNoGapAndNoDuplicate(t *testing.T) {
 			})
 			if images != nil {
 				var layers atomic.Int64
-				images.ghcr.before = func(http.ResponseWriter, *http.Request, []byte) bool {
-					if layers.Add(1)%4 == 0 {
+				images.ghcr.before = func(w http.ResponseWriter, r *http.Request, content []byte) bool {
+					switch layers.Add(1) % 6 {
+					case 0:
 						current.Load().stop(errImportStopping)
+					case 3:
+						w.Header().Set("Content-Length", strconv.Itoa(len(content)))
+						_, _ = w.Write(content[:len(content)/2])
+						current.Load().stop(errImportStopping)
+						return true
 					}
 					return false
 				}

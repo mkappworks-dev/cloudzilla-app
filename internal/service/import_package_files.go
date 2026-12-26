@@ -56,7 +56,7 @@ func (r *recordImporter) packageFiles(ctx context.Context) error {
 		}
 		return nil
 	})
-	return r.packagesFull(ctx, err)
+	return r.endWhenFull(ctx, err)
 }
 
 func (r *recordImporter) filesOf(ctx context.Context, src fileSource, p sourcePackage) error {
@@ -127,6 +127,9 @@ func (r *recordImporter) packageFile(ctx context.Context, it *model.ImportItem, 
 	in := genericFile{name: p.name, version: p.version, filename: f.name, size: f.size, sha256: f.sha256, created: earlier(f.created, now), versionCreated: earlier(p.created, now)}
 	var fetched error
 	stored, err := packages.addGenericFile(ctx, r.repo, in, func() (io.ReadCloser, error) {
+		if err := r.s.registry.repoRoom(ctx, r.repo.ID, 0, f.size, r.s.cfg.MaxPackageBytes); err != nil {
+			return nil, err
+		}
 		resp, err := r.src.api().openFile(ctx, f.address, importFileTries)
 		if fetched = err; err != nil {
 			return nil, err
@@ -164,10 +167,8 @@ func (r *recordImporter) packageFile(ctx context.Context, it *model.ImportItem, 
 		return "It is larger than " + formatImportBytes(packages.MaxFileBytes()) + ".", nil
 	case errors.Is(err, errPackageFileMismatch):
 		return "It doesn't match its digest or size.", nil
-	case errors.Is(err, ErrPackageQuota):
-		return "", errPackagesFull
 	}
-	return "", err
+	return "", roomProblem(err)
 }
 
 func earlier(t, now time.Time) time.Time {
