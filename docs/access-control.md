@@ -123,7 +123,7 @@ on, and every other way to sign in keeps working. Changing or resetting the pass
 and SSH keys, and the notice says so.
 
 **The address.** A passkey belongs to one hostname, taken from
-[`server.base_url`](./configuration.md#passkeys-and-the-base-url) and stored with it (`passkeys.rp_id`, migration 208).
+[`server.base_url`](./configuration.md#passkeys-and-the-base-url) and stored with it (`passkeys.rp_id`, migration 211).
 Passkeys need an https address with a full hostname, or `localhost`; with any other, they are off: the server logs one
 warning at startup and `/admin/settings` shows it, the login button is gone, and Settings lists the passkeys a user has
 but adds none. After a change of hostname, older passkeys stay listed as unusable, count as no factor anywhere, and work
