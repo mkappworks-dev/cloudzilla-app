@@ -73,6 +73,9 @@ func (h *Handler) ForkRepo(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("fork repo: unsafe repository path", "owner", req.Owner, "error", err)
 		writeError(w, http.StatusUnprocessableEntity, unsafeRepoPathMessage)
 		return
+	case errors.Is(err, service.ErrUserRenamed):
+		writeError(w, http.StatusConflict, accountRenamedMessage)
+		return
 	case err != nil:
 		slog.Error("fork repo", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")

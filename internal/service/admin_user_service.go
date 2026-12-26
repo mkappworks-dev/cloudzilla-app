@@ -45,6 +45,7 @@ func (s *AdminUserService) WithPasswordResets(r *PasswordResetService) *AdminUse
 type AdminUserDetail struct {
 	model.AdminUserRow
 	SoleOwnedOrgs []string
+	FormerNames   []model.FormerName
 	LastSignIn    *time.Time
 }
 
@@ -59,6 +60,9 @@ func (s *AdminUserService) Get(ctx context.Context, username string) (*AdminUser
 	}
 	d := &AdminUserDetail{AdminUserRow: *row}
 	if d.SoleOwnedOrgs, err = s.users.SoleOwnedOrgNames(ctx, row.User.ID); err != nil {
+		return nil, err
+	}
+	if d.FormerNames, err = s.users.ListFormerNames(ctx, row.User.ID); err != nil {
 		return nil, err
 	}
 	id := row.User.ID
@@ -222,6 +226,23 @@ func (s *AdminUserService) Delete(ctx context.Context, actorID int64, username, 
 		return nil, err
 	}
 	return u, nil
+}
+
+func (s *AdminUserService) Rename(ctx context.Context, actorID int64, username, newName string) (*model.User, error) {
+	u, err := s.target(ctx, actorID, username)
+	if err != nil {
+		return nil, err
+	}
+	return s.user.Rename(ctx, u.ID, newName, RenameOptions{SkipHoldLimit: true})
+}
+
+func (s *AdminUserService) OrphanedNames(ctx context.Context) ([]model.FormerName, error) {
+	return s.users.ListOrphanedHolds(ctx)
+}
+
+// ReleaseName returns the id of the account the name belonged to, 0 when that account is gone.
+func (s *AdminUserService) ReleaseName(ctx context.Context, name string) (int64, error) {
+	return s.users.ReleaseAnyName(ctx, name)
 }
 
 func adminTOTPResetNotice(username string) (subject, body string) {

@@ -163,6 +163,13 @@ func abandonNewRepo(ctx context.Context, repos *store.RepoStore, repoID int64, g
 	}
 }
 
+// endFill lets the owner be renamed again. On failure the lease runs out by itself.
+func endFill(ctx context.Context, repos *store.RepoStore, repoID int64) {
+	if err := repos.EndFill(context.WithoutCancel(ctx), repoID); err != nil {
+		slog.Error("end repo fill", "repo_id", repoID, "error", err)
+	}
+}
+
 func deletedSuffix(now time.Time) string {
 	return ".deleted." + strconv.FormatInt(now.Unix(), 10)
 }
@@ -191,6 +198,56 @@ func renameDirs(moves []dirMove) ([]dirMove, error) {
 		done = append(done, m)
 	}
 	return done, nil
+}
+
+// ownerDirs moves every repo, wiki and trashed copy of an owner with one rename. It fails when something else holds the
+// new path.
+func ownerDirs(root, oldName, newName string) (store.OwnerDirs, error) {
+	oldDir, newDir := filepath.Join(root, oldName), filepath.Join(root, newName)
+	if pathTakenByOther(newDir, oldDir) {
+		// An account that was deleted leaves its emptied directory; Remove fails on any other.
+		if fi, err := os.Lstat(newDir); err != nil || !fi.IsDir() || os.Remove(newDir) != nil {
+			return store.OwnerDirs{}, fmt.Errorf("directory %s: %w", newName, fs.ErrExist)
+		}
+	}
+	var moved []dirMove
+	return store.OwnerDirs{
+		Move: func() (err error) {
+			moved, err = renameDirs([]dirMove{{from: oldDir, to: newDir}})
+			return err
+		},
+		Undo: func() { revertDirs(moved) },
+	}, nil
+}
+
+// putBackOwnerDir undoes the move of a rename that never committed. A repository created under the old name since then
+// already made the directory again, so entries go back one by one, and none is overwritten.
+func putBackOwnerDir(root, from, to string) error {
+	oldDir, newDir := filepath.Join(root, from), filepath.Join(root, to)
+	if !pathTaken(newDir) {
+		return nil
+	}
+	if !pathTakenByOther(oldDir, newDir) {
+		return os.Rename(newDir, oldDir)
+	}
+	entries, err := os.ReadDir(newDir)
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if pathTaken(filepath.Join(oldDir, e.Name())) {
+			return fmt.Errorf("%s exists in both %s and %s", e.Name(), from, to)
+		}
+		if err := os.Rename(filepath.Join(newDir, e.Name()), filepath.Join(oldDir, e.Name())); err != nil {
+			return err
+		}
+	}
+	return os.Remove(newDir)
+}
+
+// Call before anything serves repositories.
+func (s *RepoService) RepairOwnerMoves(ctx context.Context) error {
+	return s.repos.RepairOwnerMoves(ctx, func(from, to string) error { return putBackOwnerDir(s.cfg.ReposRoot, from, to) })
 }
 
 // A move that cannot be reverted leaves the dir at its aside path, where

@@ -69,8 +69,8 @@ func (s *UserStore) BumpSessionVersion(ctx context.Context, userID int64) (int, 
 func (s *UserStore) SessionState(ctx context.Context, userID int64) (model.SessionState, error) {
 	var st model.SessionState
 	if err := s.db.QueryRowContext(ctx,
-		`SELECT session_version, is_superadmin FROM users WHERE id = $1 AND suspended_at IS NULL`, userID,
-	).Scan(&st.Version, &st.IsSuperadmin); err != nil {
+		`SELECT session_version, username, is_superadmin FROM users WHERE id = $1 AND suspended_at IS NULL`, userID,
+	).Scan(&st.Version, &st.Username, &st.IsSuperadmin); err != nil {
 		return model.SessionState{}, fmt.Errorf("user session state: %w", err)
 	}
 	return st, nil

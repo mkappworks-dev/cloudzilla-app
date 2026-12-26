@@ -187,6 +187,8 @@ func importRefusal(userID int64, err error) (status int, msg string) {
 		return http.StatusConflict, err.Error()
 	case errors.Is(err, service.ErrTooManyImports):
 		return http.StatusTooManyRequests, err.Error()
+	case errors.Is(err, service.ErrUserRenamed):
+		return http.StatusConflict, accountRenamedMessage
 	}
 	slog.Error("start repo import", "user_id", userID, "error", err)
 	return http.StatusInternalServerError, "failed to start the import"

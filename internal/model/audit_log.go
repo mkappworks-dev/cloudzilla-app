@@ -88,6 +88,9 @@ const (
 	AuditActionEmailChange            = "user.email.change"
 	AuditActionEmailAdd               = "user.email.add"
 	AuditActionEmailRemove            = "user.email.remove"
+	AuditActionUserRename             = "user.rename"
+	AuditActionNameRedirectStop       = "user.name_redirect_stop"
+	AuditActionNameRelease            = "user.name_release"
 	AuditActionExportRequest          = "user.export.request"
 	AuditActionExportDownload         = "user.export.download"
 	AuditActionSessionsRevoke         = "user.sessions.revoke"
@@ -116,6 +119,8 @@ const (
 	AuditActionAdminUserCredentialsRevoke = "admin.user.credentials_revoke"
 	AuditActionAdminOrgOwnerAdd           = "admin.org.owner_add"
 	AuditActionAdminUserDelete            = "admin.user.delete"
+	AuditActionAdminUserRename            = "admin.user.rename"
+	AuditActionAdminNameRelease           = "admin.user.name_release"
 	AuditActionAdminSigningKeyRotate      = "admin.signing_key.rotate"
 )
 

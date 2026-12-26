@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path/filepath"
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -46,25 +45,11 @@ func (s *OrgService) RenameOrg(ctx context.Context, org *model.Organization, req
 		}
 	}
 
-	// One rename moves every repo, wiki and trashed copy at once, and a failure
-	// leaves either all of them or none at the new path.
-	oldDir := filepath.Join(s.cfg.ReposRoot, org.Name)
-	newDir := filepath.Join(s.cfg.ReposRoot, newName)
-	if pathTakenByOther(newDir, oldDir) {
+	dirs, err := ownerDirs(s.cfg.ReposRoot, org.Name, newName)
+	if err != nil {
 		return ErrOrgNameTaken
 	}
-	moved, err := renameDirs([]dirMove{{from: oldDir, to: newDir}})
-	if err != nil {
-		return fmt.Errorf("move org dir: %w", err)
-	}
-	if err := s.orgs.Rename(ctx, org.ID, org.Name, newName); err != nil {
-		revertDirs(moved)
-		if errors.Is(err, store.ErrOrgNameTaken) {
-			return ErrOrgNameTaken
-		}
-		return err
-	}
-	return nil
+	return s.orgs.Rename(ctx, org.ID, org.Name, newName, dirs)
 }
 
 // An org profile is public, so there is no visibility to check.

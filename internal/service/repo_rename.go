@@ -35,8 +35,8 @@ func (s *RepoService) RenameRepo(ctx context.Context, repo *model.Repository, re
 			return ErrRepoNameTaken
 		}
 	}
-	return s.moveRepo(ctx, repo, repo.OwnerName, newName, func() error {
-		return s.repos.Rename(ctx, repo.ID, repo.OwnerName, repo.Name, newName)
+	return s.moveRepo(ctx, repo, repo.OwnerName, newName, func(move func() error) error {
+		return s.repos.Rename(ctx, repo.ID, repo.OwnerName, repo.Name, newName, move)
 	})
 }
 

@@ -115,10 +115,13 @@ func insertUser(ctx context.Context, db dbtx, u *model.User, emailVerified bool)
 	return nil
 }
 
-// Users and orgs share one namespace: both are the first URL segment and a directory under the repos root. Inserts check
-// it in the same statement; case variants inserted concurrently can still race.
+// Users and orgs share one namespace: both are the first URL segment and a directory under the repos root. A
+// former username held after a rename counts, and so does the target of a rename in progress. Inserts check it in the
+// same statement; case variants inserted concurrently can still race.
 const ownerNameTakenCond = `(EXISTS (SELECT 1 FROM users WHERE lower(username) = lower($1))
-	OR EXISTS (SELECT 1 FROM organizations WHERE lower(name) = lower($1)))`
+	OR EXISTS (SELECT 1 FROM organizations WHERE lower(name) = lower($1))
+	OR EXISTS (SELECT 1 FROM user_aliases WHERE lower(name) = lower($1) AND held_until > NOW())
+	OR EXISTS (SELECT 1 FROM owner_moves WHERE lower(to_name) = lower($1)))`
 
 func (s *UserStore) OwnerNameTaken(ctx context.Context, name string) (bool, error) {
 	var taken bool

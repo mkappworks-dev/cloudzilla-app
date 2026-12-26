@@ -153,8 +153,12 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		owners := h.Services.Code.MatchCodeOwners(r.Context(), rules, changedFiles)
-		for _, u := range owners {
-			_ = h.Services.Assignee.AddToPull(context.Background(), owner, repoName, pr.Number, u, claims.UserID, claims.Username)
+		users, err := h.Services.User.GetManyByNamedUsers(context.Background(), owners)
+		if err != nil {
+			slog.Warn("assign code owners: user lookup failed", "owner", owner, "repo", repoName, "error", err)
+		}
+		for _, u := range users {
+			_ = h.Services.Assignee.AddToPull(context.Background(), owner, repoName, pr.Number, u.Username, claims.UserID, claims.Username)
 		}
 		h.Services.PullReview.RequestOwnerTeams(context.Background(), owner, repoName, pr.Number, claims.UserID, claims.Username, owners)
 	}(owner, repoName, pr, repo.DefaultBranch)

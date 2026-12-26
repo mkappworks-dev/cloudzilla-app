@@ -31,7 +31,7 @@ Run card per Run with its Jobs, then an "Other statuses" card for external CI.
 | `project.html`, `project_board.html`                    | `projects.templ`, `project_detail.templ`                                          |
 | `profile.html`, `org_profile.html`                      | `user.templ`, `org.templ`                                                         |
 | `owner_packages.html`                                   | The Packages tab of `user.templ` and `org.templ`, `owner_packages.templ`          |
-| `settings.html`, `account_settings.html`                | `repo_settings.templ`, `settings.templ`                                           |
+| `settings.html`, `account_settings.html`                | `repo_settings.templ`, `settings.templ`, `username.templ`                         |
 | `new_repo.html`                                         | `repo_new.templ`                                                                  |
 | `my_repositories.html`, `my_pulls.html`                 | `account_repos.templ`, `account_pulls.templ`                                      |
 | `my_issues.html`, `attention.html`                      | `account_issues.templ`, `account_attention.templ`                                 |
@@ -448,6 +448,9 @@ Some controls and forms have no behaviour. In particular:
   checks names against a short built-in list and renames nothing on the server.
 - **Mock-only state:** `org_settings.html?rename=error` shows the Organization name Rename form refused because the name
   is taken. The mock checks names against a short built-in list and renames nothing on the server.
+- **Mock-only state:** `account_settings.html?rename=error` and `admin_user.html?rename=error` show the Username form
+  refused because the name is taken, and `account_settings.html?names=none` an account that was never renamed.
+  `username-card.js` draws the form and the former names on those pages and on `admin_users.html`; nothing is saved.
 - **Mock-only state:** `account_settings.html?export=requested|ready|failed` shows each row of "Export your data";
   Request export moves the default row to requested. The real page shows the row the user's latest export is in.
 - **Mock-only state:** `org_profile.html?tab=teams` shows the Teams tab, which only members get; the real page falls

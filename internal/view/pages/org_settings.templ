@@ -136,7 +136,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 							@renameForm(renameFormProps{
 								InputID: "org-slug", ErrorID: "org-rename-form-error", Kind: "Organization",
 								Action: "/api/v1/orgs/" + data.Org.Name + "/rename",
-								Prefix: "/", Name: data.Org.Name, Rival: "user or organization",
+								Prefix: "/", Name: data.Org.Name, Effect: renameEffect("user or organization"),
 							})
 						}
 					</section>

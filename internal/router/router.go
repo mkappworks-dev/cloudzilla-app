@@ -113,6 +113,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	apiBodyLimit := middleware.MaxBodySize(1 << 20)
 	// optAuthMW runs again on a 404 only, to learn who is asking before an old repo path redirects.
 	r.Use(middleware.RepoAlias(services.Repo, optAuthMW))
+	r.Use(middleware.UserAlias(services.User))
 
 	superadminMW := middleware.RequireSuperadmin(h.Forbidden)
 
@@ -443,6 +444,9 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	})
 
 	r.With(authMW).Get("/api/v1/user", h.GetCurrentUser)
+	r.With(authMW, apiBodyLimit).Post("/api/v1/user/rename", h.RenameUser)
+	r.With(authMW, apiBodyLimit).Post("/api/v1/user/held-names/{name}/stop-redirect", h.StopUsernameRedirect)
+	r.With(authMW, apiBodyLimit).Post("/api/v1/user/held-names/{name}/release", h.ReleaseUsername)
 
 	r.Route("/api/v1/users", func(r chi.Router) {
 		r.Use(optAuthMW)
@@ -788,6 +792,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Post("/users/{username}/revoke-credentials", h.AdminRevokeUserCredentials)
 		r.Post("/users/{username}/password-reset-link", h.AdminIssuePasswordResetLink)
 		r.Post("/users/{username}/delete", h.AdminDeleteUser)
+		r.Post("/users/{username}/rename", h.AdminRenameUser)
+		r.Post("/held-names/{name}/release", h.AdminReleaseUsername)
 		r.Post("/orgs/{org}/owners", h.AdminAddOrgOwner)
 		r.Post("/sso/{provider}/enabled", h.SetSSOEnabled)
 		r.Post("/ip-allowlist", h.AddIPAllowlistRule)

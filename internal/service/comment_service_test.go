@@ -187,7 +187,8 @@ func TestCommentService_CreateForIssue_MentionsNotifyOnlyUsersWhoCanReadRepo(t *
 	}
 	repo := model.Repository{ID: repoID, OwnerID: ownerID, Name: "testrepo_" + suffix, OwnerName: ownerName, Private: true}
 
-	body := "cc @testuser_reader_" + suffix + " @testuser_outsider_" + suffix
+	testutil.Exec(t, db, `INSERT INTO user_aliases (user_id, name, held_until) VALUES ($1, $2, NOW())`, readerID, "formerly_"+suffix)
+	body := "cc @formerly_" + suffix + " @testuser_outsider_" + suffix
 	if _, err := svc.CreateForIssue(ctx, repo, issue.ID, issue.Number, ownerID, ownerName, body); err != nil {
 		t.Fatalf("CreateForIssue: %v", err)
 	}

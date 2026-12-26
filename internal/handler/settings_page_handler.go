@@ -58,6 +58,14 @@ func (h *Handler) packageUsage(ctx context.Context, o service.QuotaOwner) string
 	return s
 }
 
+func (h *Handler) hasPackages(ctx context.Context, userID int64) bool {
+	used, err := h.Services.Package.Usage(ctx, service.QuotaOwner{UserID: userID})
+	if err != nil {
+		slog.Warn("read package usage", "user_id", userID, "error", err)
+	}
+	return used > 0
+}
+
 func (h *Handler) PageSettings(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -110,6 +118,11 @@ func (h *Handler) PageSettings(w http.ResponseWriter, r *http.Request) {
 		data.Profile.ReposTotal = len(repos)
 	}
 	data.QuotaSummary = h.quotaSummary(ctx, service.QuotaOwner{UserID: claims.UserID})
+	data.UsernameHold = h.Services.User.UsernameHold()
+	data.HasPackages = h.hasPackages(ctx, claims.UserID)
+	if data.FormerNames, err = h.Services.User.FormerNames(ctx, claims.UserID); err != nil {
+		slog.Error("list former usernames", "user_id", claims.UserID, "error", err)
+	}
 	data.PackageUsage = h.packageUsage(ctx, service.QuotaOwner{UserID: claims.UserID})
 	data.EmailVerificationAvailable = h.Services.EmailVerifier.Available()
 	if data.EmailVerificationAvailable && !user.EmailVerified() {

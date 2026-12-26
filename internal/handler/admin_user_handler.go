@@ -299,3 +299,48 @@ func (h *Handler) AdminCreateUser(w http.ResponseWriter, r *http.Request) {
 	}
 	h.render(w, r, fragments.AdminUserCreated(view.AdminUserCreatedData{Username: u.Username, Link: link}))
 }
+
+func (h *Handler) AdminRenameUser(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok || !claims.IsSuperadmin {
+		writeError(w, http.StatusForbidden, "forbidden")
+		return
+	}
+	if !h.confirmAction(w, r, claims.UserID, confirmationFrom(r), usernameFormError) {
+		return
+	}
+	old := chi.URLParam(r, "username")
+	u, err := h.Services.AdminUser.Rename(r.Context(), claims.UserID, old, r.FormValue("new_username"))
+	if err != nil {
+		h.refuseUserRename(w, r, err, usernameFormError)
+		return
+	}
+	h.Services.AuditLog.Record(r.Context(), r, claims.UserID, claims.Username, model.AuditActionAdminUserRename, model.AuditTargetUser, u.ID, u.Username,
+		map[string]any{"from": old, "to": u.Username})
+	redirectAfterSave(w, r, "/admin/users/"+url.PathEscape(u.Username))
+}
+
+func (h *Handler) AdminReleaseUsername(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok || !claims.IsSuperadmin {
+		writeError(w, http.StatusForbidden, "forbidden")
+		return
+	}
+	if !h.confirmAction(w, r, claims.UserID, confirmationFrom(r), formerNamesFormError) {
+		return
+	}
+	name := chi.URLParam(r, "name")
+	holderID, err := h.Services.AdminUser.ReleaseName(r.Context(), name)
+	if err != nil {
+		h.refuseUserRename(w, r, err, formerNamesFormError)
+		return
+	}
+	h.Services.AuditLog.Record(r.Context(), r, claims.UserID, claims.Username, model.AuditActionAdminNameRelease, model.AuditTargetUser, holderID, name,
+		map[string]any{"name": name})
+	if r.Header.Get("HX-Request") == "true" {
+		w.Header().Set("HX-Refresh", "true")
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	http.Redirect(w, r, "/admin/users", http.StatusSeeOther)
+}

@@ -57,16 +57,10 @@ func (h *Handler) GetCurrentUser(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
-	// Claims can carry a username from before a rename, so read it fresh.
-	user, err := h.Services.User.GetByID(r.Context(), claims.UserID)
-	if err != nil {
-		writeError(w, http.StatusUnauthorized, "unauthorized")
-		return
-	}
 	writeJSON(w, http.StatusOK, struct {
 		ID       int64  `json:"id"`
 		Username string `json:"username"`
-	}{user.ID, user.Username})
+	}{claims.UserID, claims.Username})
 }
 
 func (h *Handler) PinRepo(w http.ResponseWriter, r *http.Request) {

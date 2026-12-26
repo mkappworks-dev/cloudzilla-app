@@ -158,3 +158,60 @@ func TestAdminUsers_DemoteAndDelete(t *testing.T) {
 		t.Errorf("delete: %d %s, rows left %d (%v)", rr.Code, rr.Body.String(), n, err)
 	}
 }
+
+func TestAdminRenameUser(t *testing.T) {
+	e := newUsernameEnv(t)
+	adminID := testutil.SeedSuperadmin(t, e.db, e.sfx)
+	testutil.SetPassword(t, e.db, adminID, "admin-password")
+	t.Cleanup(func() { testutil.Exec(t, e.db, `DELETE FROM audit_log WHERE actor_id = $1`, adminID) })
+	admin := makeIssueJWT(t, adminID, "testadmin_"+e.sfx)
+	rename := func(token, from, to string) int {
+		return adminRequest(t, e.h, http.MethodPost, "/api/v1/admin/users/"+from+"/rename", token,
+			url.Values{"new_username": {to}, "password": {"admin-password"}}).Code
+	}
+
+	if code := rename(e.token, e.name, "a_"+e.sfx); code != http.StatusForbidden {
+		t.Errorf("by a user: %d, want 403", code)
+	}
+	if code := rename(admin, "testadmin_"+e.sfx, "a_"+e.sfx); code != http.StatusForbidden {
+		t.Errorf("their own account: %d, want 403", code)
+	}
+	from := e.name
+	for _, to := range []string{"a_" + e.sfx, "b_" + e.sfx, "c_" + e.sfx, "d_" + e.sfx} {
+		if code := rename(admin, from, to); code != http.StatusSeeOther {
+			t.Fatalf("rename %s to %s: %d", from, to, code)
+		}
+		from = to
+	}
+	wantAuditRows(t, e.db, adminID, model.AuditActionAdminUserRename, 4)
+	if rr := adminRequest(t, e.h, http.MethodPost, "/api/v1/user/rename", e.token, url.Values{"username": {"e_" + e.sfx}, "password": {"the-password"}}); rr.Code != http.StatusConflict {
+		t.Errorf("the owner past the limit: %d, want 409", rr.Code)
+	}
+	if page := adminRequest(t, e.h, http.MethodGet, "/admin/users/"+from, admin, nil).Body.String(); !strings.Contains(page, "/api/v1/admin/held-names/"+e.name+"/release") {
+		t.Error("the account page lacks the release of its former name")
+	}
+}
+
+func TestAdminReleaseUsername_OfADeletedAccount(t *testing.T) {
+	e := newUsernameEnv(t)
+	adminID := testutil.SeedSuperadmin(t, e.db, e.sfx)
+	testutil.SetPassword(t, e.db, adminID, "admin-password")
+	t.Cleanup(func() { testutil.Exec(t, e.db, `DELETE FROM audit_log WHERE actor_id = $1`, adminID) })
+	admin := makeIssueJWT(t, adminID, "testadmin_"+e.sfx)
+	held := "gone_" + e.sfx
+	testutil.Exec(t, e.db, `INSERT INTO user_aliases (user_id, name, held_until) VALUES (NULL, $1, NOW() + INTERVAL '1 hour')`, held)
+
+	path := "/api/v1/admin/held-names/" + held + "/release"
+	if page := adminRequest(t, e.h, http.MethodGet, "/admin/users", admin, nil).Body.String(); !strings.Contains(page, path) {
+		t.Error("/admin/users doesn't offer the release")
+	}
+	if rr := adminRequest(t, e.h, http.MethodPost, path, e.token, url.Values{"password": {"the-password"}}); rr.Code != http.StatusForbidden {
+		t.Errorf("by a user: %d, want 403", rr.Code)
+	}
+	if rr := adminRequest(t, e.h, http.MethodPost, path, admin, url.Values{"password": {"admin-password"}}); rr.Code != http.StatusSeeOther {
+		t.Fatalf("release: %d %s", rr.Code, rr.Body)
+	}
+	if rr := adminRequest(t, e.h, http.MethodPost, path, admin, url.Values{"password": {"admin-password"}}); rr.Code != http.StatusNotFound {
+		t.Errorf("release again: %d, want 404", rr.Code)
+	}
+}

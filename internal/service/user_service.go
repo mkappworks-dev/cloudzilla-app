@@ -71,6 +71,8 @@ type UserService struct {
 	exports      *ExportService
 	workflowLogs *WorkflowLogService
 	packages     *PackageService
+	accounts     config.AccountsConfig
+	reposRoot    string
 }
 
 func NewUserService(s *store.UserStore, cfg config.AuthConfig) *UserService {
@@ -355,8 +357,8 @@ func (s *UserService) UpdateKeyboardShortcuts(ctx context.Context, userID int64,
 	return s.store.UpdateKeyboardShortcuts(ctx, userID, on)
 }
 
-// Username is deliberately not editable: repo owner names, on-disk repo paths, and JWT claims key off it. A new email
-// needs confirm: the address decides who can verify it, and so who can link a Google account to this one.
+// The username is not editable here: Rename moves what is keyed by it. A new email needs confirm: the address decides who
+// can verify it, and so who can link a Google account to this one.
 func (s *UserService) UpdateProfile(ctx context.Context, userID int64, name, email, bio, company, location string, confirm Confirmation) error {
 	if !emailRe.MatchString(email) {
 		return ErrInvalidEmail

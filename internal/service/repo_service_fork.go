@@ -96,6 +96,7 @@ func (s *RepoService) Fork(ctx context.Context, originalOwner, originalName stri
 		return nil, err
 	}
 
+	endFill(ctx, s.repos, forked.ID)
 	_ = s.repos.IncrementForkCount(ctx, orig.ID)
 
 	forked.ForkOfOwner = originalOwner
