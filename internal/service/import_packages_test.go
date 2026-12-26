@@ -83,7 +83,6 @@ func (p *imageProject) index(image, tag, content string) obj {
 	}})
 }
 
-// things has an image under the repository's name with a signature, one with a name of its own, and packages to leave out.
 func (p *imageProject) things() (index obj) {
 	index = p.index("rocket/worker", "v2", "two")
 	p.single("rocket/worker", "v1", "one")

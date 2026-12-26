@@ -105,8 +105,7 @@ type ImportRequest struct {
 type importPause struct {
 	msg   string
 	token bool
-	// down says that a server kept failing, which for a registry isn't a reason to pause the whole job.
-	down bool
+	down  bool
 }
 
 func (e *importPause) Error() string { return "import paused: " + e.msg }
@@ -140,11 +139,10 @@ type ImportService struct {
 	sleep        func(context.Context, time.Duration) error
 	mirrors      *MirrorService
 	registry     *RegistryService
-	// ghcr is a field so that a test can put a registry behind a source that isn't github.com.
-	ghcr    func(sourceURL string) (registryAccess, bool)
-	scans   secretScanQueue
-	stopCtx context.Context
-	stop    context.CancelCauseFunc
+	ghcr         func(sourceURL string) (registryAccess, bool)
+	scans        secretScanQueue
+	stopCtx      context.Context
+	stop         context.CancelCauseFunc
 
 	mu   sync.Mutex
 	runs map[string]*importRun

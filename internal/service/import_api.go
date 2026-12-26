@@ -140,19 +140,17 @@ func sameOrigin(u, origin *url.URL) bool {
 }
 
 type sourceClient struct {
-	http     *http.Client
-	base     *url.URL
-	provider string
-	token    importToken
-	now      func() time.Time
-	sleep    func(context.Context, time.Duration) error
-	wait     func(ctx context.Context, until time.Time) error
-	tries    int
-	received int64
-	// authorize replaces token, for a server that takes another credential. Like token it only reaches base's origin.
+	http      *http.Client
+	base      *url.URL
+	provider  string
+	token     importToken
+	now       func() time.Time
+	sleep     func(context.Context, time.Duration) error
+	wait      func(ctx context.Context, until time.Time) error
+	tries     int
+	received  int64
 	authorize func(*http.Request)
-	// from asks for the rest of a file from this byte on.
-	from int64
+	from      int64
 }
 
 func (c *sourceClient) name() string { return importProviderName(c.provider) }

@@ -16,10 +16,9 @@ import (
 
 const (
 	registryMaxSignInBytes = 1 << 20
-	// The default of the token spec for an answer that names no lifetime.
-	registryTokenLife = time.Minute
-	registryTokenEdge = 15 * time.Second
-	registryAccept    = mediaTypeOCIIndex + ", " + mediaTypeDockerList + ", " + mediaTypeOCIManifest + ", " + mediaTypeDockerManifest
+	registryTokenLife      = time.Minute
+	registryTokenEdge      = 15 * time.Second
+	registryAccept         = mediaTypeOCIIndex + ", " + mediaTypeDockerList + ", " + mediaTypeOCIManifest + ", " + mediaTypeDockerManifest
 )
 
 var (
@@ -27,14 +26,11 @@ var (
 	errLayerTooLong     = errors.New("the layer is longer than its manifest says")
 )
 
-// registryAccess names both servers. signIn is built from the job, never from an answer: it is the one address besides
-// the API that gets the person's token, and a registry's WWW-Authenticate header could name any.
 type registryAccess struct {
 	base, signIn  *url.URL
 	service, user string
 }
 
-// registryPuller reads one image. The registry sees only the short-lived token that the sign-in answers.
 type registryPuller struct {
 	api    *sourceClient
 	access registryAccess
@@ -54,7 +50,6 @@ func (p *registryPuller) client(base *url.URL, authorize func(*http.Request)) *s
 	return &c
 }
 
-// Each server gets a guard of its own, so that no context allows a token to more than one origin.
 func registryGuard(ctx context.Context, origin *url.URL, noRedirects bool) context.Context {
 	guard := &importGuard{maxErrorBytes: importMaxErrorBodyBytes, tokenOrigins: []*url.URL{origin}, noRedirects: noRedirects}
 	if outer := importGuardFrom(ctx); outer != nil {
@@ -95,7 +90,6 @@ func (p *registryPuller) signIn(ctx context.Context) error {
 	return nil
 }
 
-// The person's token passed the check already, so a 401 is about this image and not a reason to pause the job.
 func refusedToken(err error) error {
 	var pause *importPause
 	if errors.As(err, &pause) && pause.token {
@@ -148,7 +142,6 @@ func (p *registryPuller) manifest(ctx context.Context, ref string) (mediaType st
 	return strings.TrimSpace(mediaType), content, nil
 }
 
-// layer writes exactly size bytes to f, which is empty. It doesn't check the digest.
 func (p *registryPuller) layer(ctx context.Context, digest string, size int64, f *os.File) error {
 	timed, cancel := context.WithTimeout(ctx, importFileTimeout)
 	defer cancel()
@@ -206,7 +199,6 @@ func (p *registryPuller) continueLayer(ctx context.Context, digest string, size,
 	return have, nil
 }
 
-// readErrors tells a broken download from a full disk, which io.Copy reports alike.
 type readErrors struct {
 	io.Reader
 	err error

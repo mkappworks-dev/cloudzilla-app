@@ -18,7 +18,6 @@ import (
 
 const glImages = glRepo + "/registry/repositories"
 
-// gitlabImageProject signs in at the project's own origin and has its registry on another one.
 func gitlabImageProject(t *testing.T, src *testutil.FakeSource) *fakeRegistry {
 	t.Helper()
 	reg := newFakeRegistry(t)
@@ -189,7 +188,6 @@ type fileProject struct {
 	all     []obj
 }
 
-// gitlabFileProject has generic packages whose files are served by a storage host on another origin.
 func gitlabFileProject(t *testing.T, src *testutil.FakeSource) *fileProject {
 	t.Helper()
 	p := &fileProject{FakeSource: src}

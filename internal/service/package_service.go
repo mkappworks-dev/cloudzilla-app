@@ -123,13 +123,11 @@ func (s *PackageService) UploadGenericFile(ctx context.Context, repo *model.Repo
 type genericFile struct {
 	name, version, filename string
 	uploaderID              int64
-	// The rest is what an import's source says. size is -1 and the others are empty when it is unknown.
 	size                    int64
 	sha256                  string
 	created, versionCreated time.Time
 }
 
-// addGenericFile calls open only when the file may be stored.
 func (s *PackageService) addGenericFile(ctx context.Context, repo *model.Repository, in genericFile, open func() (io.ReadCloser, error)) (*model.PackageFile, error) {
 	name, version, filename := in.name, in.version, in.filename
 	if s.backend == nil {

@@ -14,7 +14,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// A layer may take importFileTimeout; the sweep must not drop the pending package under it.
 const importPendingTTL = importFileTimeout + time.Hour
 
 var (
@@ -25,8 +24,6 @@ var (
 	errLayerTooBig      = errors.New("a layer is larger than registry.max_blob_bytes")
 )
 
-// importTarget finds or starts the package that takes an imported image. Unlike a push it doesn't count toward
-// registry.max_pending_per_user, so an import can't block its importer's docker push.
 func (s *RegistryService) importTarget(ctx context.Context, repo *model.Repository, userID int64, image string) (int64, error) {
 	if !ValidRegistryName(strings.ToLower(repo.OwnerName) + "/" + image) {
 		return 0, errImageNameInvalid
@@ -76,8 +73,6 @@ func (e *repoLimitError) Error() string {
 	return "the packages of the repository would hold more than " + FormatBytes(e.limit)
 }
 
-// importRoom checks the owner's package quota for the layers that no package of the owner has yet, and most, unless it is
-// 0, for those that no package of the repository has and for the image's manifests.
 func (s *RegistryService) importRoom(ctx context.Context, repo *model.Repository, packageID int64, layers map[string]int64, manifests, most int64) error {
 	digests, sizes := make([]string, 0, len(layers)), make([]int64, 0, len(layers))
 	for d, size := range layers {
@@ -107,8 +102,6 @@ func (s *RegistryService) repoRoom(ctx context.Context, repoID, packageID, addin
 	return err
 }
 
-// importLayer stores and links one layer. fetch writes the content to an empty file and is not called when a package of
-// the same Repository already has the layer.
 func (s *RegistryService) importLayer(ctx context.Context, repo *model.Repository, packageID int64, digest string, size int64, fetch func(*os.File) error) error {
 	if s.backend == nil || s.spoolDir == "" {
 		return ErrStorageUnconfigured

@@ -122,7 +122,6 @@ func (s *PackageStore) GenericFileExists(ctx context.Context, repoID int64, name
 }
 
 // Creates the package and version in the same transaction, so a refused upload leaves no empty package behind.
-// An imported file brings its own date and that of its version, and has no creator.
 func (s *PackageStore) AddGenericFile(ctx context.Context, userID, orgID, repoID, creatorID int64, name, version string, versionCreated time.Time, f *model.PackageFile) error {
 	created := sql.NullTime{Time: f.CreatedAt, Valid: !f.CreatedAt.IsZero()}
 	versioned := sql.NullTime{Time: versionCreated, Valid: !versionCreated.IsZero()}

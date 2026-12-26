@@ -38,7 +38,6 @@ func (g *gitlabSource) images(ctx context.Context, cursor string) ([]sourceImage
 	return out, next, err
 }
 
-// imageTags reads the whole list, because GitLab sorts it only by name and names no dates.
 func (g *gitlabSource) imageTags(ctx context.Context, img sourceImage, _ string) ([]sourceTag, string, error) {
 	type tag struct {
 		Name string `json:"name"`
@@ -65,7 +64,6 @@ func (g *gitlabSource) imageTags(ctx context.Context, img sourceImage, _ string)
 	return out, "", err
 }
 
-// tagDate falls back to the date of the image: GitLab names none for some indexes.
 func (g *gitlabSource) tagDate(ctx context.Context, img sourceImage, tag string) (time.Time, error) {
 	var detail struct {
 		CreatedAt *time.Time `json:"created_at"`
@@ -77,7 +75,6 @@ func (g *gitlabSource) tagDate(ctx context.Context, img sourceImage, tag string)
 	return *orTime(detail.CreatedAt, img.created), nil
 }
 
-// imageRegistry takes only the host from the answer. The sign-in is on the origin that the person named.
 func (g *gitlabSource) imageRegistry(ctx context.Context, img sourceImage) (registryAccess, error) {
 	host, _, _ := strings.Cut(img.location, "/")
 	base := &url.URL{Scheme: "https", Host: host}
@@ -96,7 +93,6 @@ func (g *gitlabSource) imagePrivate(ctx context.Context, _ sourceImage) (bool, e
 	return g.membersOnly(ctx, gitlabImages, url.Values{})
 }
 
-// membersOnly tells by a request without the token: GitLab names no visibility for a registry.
 func (g *gitlabSource) membersOnly(ctx context.Context, list string, query url.Values) (bool, error) {
 	if public, asked := g.public[list]; asked {
 		return !public, nil

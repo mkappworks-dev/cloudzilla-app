@@ -19,8 +19,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// fakeRegistry is a registry, its sign-in and its layer storage, each a server of its own that notes the credentials it
-// is sent.
 type fakeRegistry struct {
 	registry, signIn, storage *httptest.Server
 
@@ -33,10 +31,8 @@ type fakeRegistry struct {
 	layers    map[string][]byte
 	seen      map[string][]string
 	requests  []string
-	// before may answer a layer request at the storage host itself.
-	before func(w http.ResponseWriter, r *http.Request, content []byte) bool
-	// refuse is a status that the sign-in answers instead of a token.
-	refuse int
+	before    func(w http.ResponseWriter, r *http.Request, content []byte) bool
+	refuse    int
 }
 
 type fakeManifest struct{ mediaType, body string }

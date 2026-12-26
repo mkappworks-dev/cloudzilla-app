@@ -13,13 +13,11 @@ import (
 
 type gitlabSource struct {
 	*sourceClient
-	project string
-	webURL  *url.URL
-	id      int64
-	// fullPath is the project's path today, which the clone URL of a moved project doesn't have.
+	project  string
+	webURL   *url.URL
+	id       int64
 	fullPath string
-	// public holds what was asked so far: whether anyone gets this list of packages.
-	public map[string]bool
+	public   map[string]bool
 }
 
 func (g *gitlabSource) projectID(ctx context.Context) (int64, error) {

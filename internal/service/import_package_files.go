@@ -155,7 +155,6 @@ func (r *recordImporter) packageFile(ctx context.Context, it *model.ImportItem, 
 		slog.Info("import: package file not fetched", "job_id", r.run.job.ID, "error", redactURL(err))
 		return "It couldn't be fetched.", nil
 	case errors.Is(err, ErrPackageFileExists):
-		// A stop between storing a file and recording it leaves one without an uploader.
 		here, err := packages.GenericFile(ctx, r.repo.ID, p.name, p.version, f.name)
 		if err != nil {
 			return "", err

@@ -157,8 +157,7 @@ type ImportConfig struct {
 	Timeout            time.Duration `mapstructure:"timeout"`
 	MetadataTimeout    time.Duration `mapstructure:"metadata_timeout"`
 	MaxRecords         int           `mapstructure:"max_records"`
-	// What the packages of a repository may hold while an import adds to them. Zero disables the cap.
-	MaxPackageBytes int64 `mapstructure:"max_package_bytes"`
+	MaxPackageBytes    int64         `mapstructure:"max_package_bytes"`
 }
 
 func (c ImportConfig) validate() error {

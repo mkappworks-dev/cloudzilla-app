@@ -8,8 +8,6 @@ import (
 	"time"
 )
 
-// created_at is compared on the deleted row too: a link renewed while the delete waited for its lock then stays, which the
-// subquery, read before the wait, can't tell.
 func (s *RegistryStore) DeleteUnreferencedLinks(ctx context.Context, cutoff time.Time, limit int) (int, error) {
 	res, err := s.db.ExecContext(ctx, `DELETE FROM package_blobs WHERE created_at < $1 AND (package_id, digest) IN (
 		SELECT pb.package_id, pb.digest FROM package_blobs pb

@@ -27,8 +27,7 @@ const (
 	ImportImageTag     ImportKind = "package_tag"
 	ImportPackageFile  ImportKind = "package_file"
 	ImportPackageLimit ImportKind = "package_limit"
-	// Maps an image at the source to the package here, for a retry after a rename. Not shown in the report.
-	ImportPackageLink ImportKind = "package_link"
+	ImportPackageLink  ImportKind = "package_link"
 )
 
 type ImportItemState string

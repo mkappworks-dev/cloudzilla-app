@@ -69,7 +69,6 @@ func (s *RegistryService) linkPending(ctx context.Context, userID int64, t uploa
 	return s.link(ctx, t, repo.ID)
 }
 
-// The returned lookup ignores case and answers nil for a name that no Repository of the owner has.
 func (s *RegistryService) reposOf(ctx context.Context, ownerName string) (func(name string) *model.Repository, error) {
 	repos, err := s.repos.ListByOwner(ctx, ownerName)
 	if err != nil {

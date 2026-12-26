@@ -314,8 +314,7 @@ type importFixture struct {
 
 	attachments *AttachmentService
 	registry    *RegistryService
-	// ghcr stands in for the registry of github.com.
-	ghcr *fakeRegistry
+	ghcr        *fakeRegistry
 }
 
 func newImportFixture(t *testing.T, cfg config.ImportConfig) *importFixture {

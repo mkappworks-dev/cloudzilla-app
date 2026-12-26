@@ -10,14 +10,12 @@ import (
 	"time"
 )
 
-// githubHome is the account whose packages are listed, and the repository that they have to belong to.
 type githubHome struct {
 	packages, owner string
 	repoID          int64
 	user            string
 }
 
-// githubRegistry knows only github.com: the container registry of GitHub Enterprise Server is a preview.
 func githubRegistry(sourceURL string) (registryAccess, bool) {
 	u, err := url.Parse(sourceURL)
 	if err != nil || !strings.EqualFold(strings.TrimPrefix(strings.ToLower(u.Hostname()), "www."), "github.com") {
@@ -84,8 +82,6 @@ func (g *githubSource) packages(ctx context.Context, kind, cursor, perPage strin
 	}), next, err
 }
 
-// checkPackages tells a token without read:packages before anything is created. The token could read the repository, so
-// a 401 is about the packages too.
 func (g *githubSource) checkPackages(ctx context.Context) error {
 	if _, err := g.packageHome(ctx); err != nil {
 		return err

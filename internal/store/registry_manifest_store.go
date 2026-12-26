@@ -96,7 +96,6 @@ func (s *RegistryStore) PutManifest(ctx context.Context, packageID int64, m Mani
 	return tx.Commit()
 }
 
-// A nil created is now.
 func insertManifest(ctx context.Context, tx *sql.Tx, packageID int64, m ManifestRecord, created *time.Time) (int64, error) {
 	var id int64
 	var inserted bool

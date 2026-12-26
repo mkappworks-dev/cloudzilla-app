@@ -18,7 +18,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// The source may be hostile, so one image can't make the import read manifests without end.
 const (
 	importMaxManifests     = 1000
 	importMaxManifestBytes = 64 << 20
@@ -31,23 +30,19 @@ type packageSource interface {
 	imageTags(ctx context.Context, img sourceImage, cursor string) ([]sourceTag, string, error)
 	imageRegistry(ctx context.Context, img sourceImage) (registryAccess, error)
 	imagePrivate(ctx context.Context, img sourceImage) (bool, error)
-	// tagDate is asked for a tag that was listed without one.
 	tagDate(ctx context.Context, img sourceImage, tag string) (time.Time, error)
-	// otherLists names the lists that hold the packages an import leaves out.
 	otherLists() []string
 	otherPackages(ctx context.Context, list, cursor string) ([]otherPackage, string, error)
 }
 
 type sourceImage struct {
-	key string
-	// registryName is the whole path at the registry, name the part below the owner.
+	key                string
 	registryName, name string
 	url                string
-	// The rest is filled in as each source needs it.
-	private  bool
-	id       int64
-	location string
-	created  time.Time
+	private            bool
+	id                 int64
+	location           string
+	created            time.Time
 }
 
 type sourceTag struct {
@@ -57,7 +52,6 @@ type sourceTag struct {
 
 type otherPackage struct{ key, kind string }
 
-// imageProblem concerns one tag, packageProblem the package and so all of its tags.
 type (
 	imageProblem   struct{ reason string }
 	packageProblem struct{ reason string }
@@ -66,7 +60,6 @@ type (
 func (e *imageProblem) Error() string   { return e.reason }
 func (e *packageProblem) Error() string { return e.reason }
 
-// packagesFull ends the package stages.
 type packagesFull struct{ reason string }
 
 func (e *packagesFull) Error() string { return e.reason }
@@ -102,8 +95,6 @@ func (r *recordImporter) images(ctx context.Context) error {
 	return r.endWhenFull(ctx, err)
 }
 
-// listed turns a missing list, which eachPage takes for an empty one, into a refusal: a token that may not see packages
-// can get a 404.
 func listed[T any](fetch func(context.Context, string) ([]T, string, error)) func(context.Context, string) ([]T, string, error) {
 	return func(ctx context.Context, cursor string) ([]T, string, error) {
 		page, next, err := fetch(ctx, cursor)
@@ -194,7 +185,6 @@ func (r *recordImporter) image(ctx context.Context, src packageSource, img sourc
 	if errors.Is(err, store.ErrImportPackageGone) {
 		err = nil
 	}
-	// A paused job keeps the layers it has, in a package that is still pending.
 	if c.packageID != 0 && (err == nil || refused || errors.As(err, &full) || errors.Is(err, errRecordLimit)) {
 		if err := r.s.registry.registry.DropPending(ctx, c.packageID); err != nil {
 			return err
@@ -209,7 +199,6 @@ func (r *recordImporter) image(ctx context.Context, src packageSource, img sourc
 	return r.s.items.Forget(ctx, r.repo.ID, it.Kind, it.Key)
 }
 
-// packageCopier brings the tags of one image, each with all that its manifest names.
 type packageCopier struct {
 	r         *recordImporter
 	src       packageSource
@@ -256,7 +245,6 @@ func (c *packageCopier) allowed(ctx context.Context) error {
 	return c.r.mayBring(ctx, func(ctx context.Context) (bool, error) { return c.src.imagePrivate(ctx, c.img) })
 }
 
-// mayBring reads the repository again: its visibility and the importer's rights may change during a long import.
 func (r *recordImporter) mayBring(ctx context.Context, isPrivate func(context.Context) (bool, error)) error {
 	if err := r.reload(ctx); err != nil {
 		return err
@@ -295,7 +283,6 @@ func (c *packageCopier) target(ctx context.Context) error {
 	return err
 }
 
-// localImage lets an import under another name claim that name and not the one it had at the source.
 func (r *recordImporter) localImage(name string) string {
 	first, rest, nested := strings.Cut(name, "/")
 	if strings.EqualFold(first, path.Base(r.sourcePath)) {
@@ -372,7 +359,6 @@ var (
 	errImageUnread   = &imageProblem{"It couldn't be fetched."}
 )
 
-// walk reads the manifest and what it names, and puts children before their parents. size is -1 when none was named.
 func (c *packageCopier) walk(ctx context.Context, tree *imageTree, ref string, size int64, depth int) error {
 	if depth > importMaxManifestDepth || len(tree.seen) >= importMaxManifests || tree.bytes >= importMaxManifestBytes {
 		return errImageTooBig

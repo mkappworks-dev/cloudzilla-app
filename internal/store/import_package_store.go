@@ -17,7 +17,6 @@ var (
 	ErrImportTagTaken    = errors.New("the tag names another image here")
 )
 
-// MissingLayersError names layers whose link the sweep took since they were stored.
 type MissingLayersError struct{ Digests []string }
 
 func (e *MissingLayersError) Error() string {
@@ -26,11 +25,9 @@ func (e *MissingLayersError) Error() string {
 
 type ImportedImage struct {
 	PackageID int64
-	// SourceKey is the image's name at the source.
 	SourceKey string
 	Tag       string
 	Created   time.Time
-	// Children come before the manifests that name them; the last one is what Tag names.
 	Manifests []ManifestRecord
 }
 
@@ -93,7 +90,6 @@ func linkImportedPackage(ctx context.Context, tx *sql.Tx, repoID int64, img Impo
 	return nil
 }
 
-// Renewing locks the rows, so the sweep can't take a link between this check and the manifests that name it.
 func renewLinks(ctx context.Context, tx *sql.Tx, img ImportedImage) error {
 	named := map[string]bool{}
 	for _, m := range img.Manifests {
@@ -128,7 +124,6 @@ func renewLinks(ctx context.Context, tx *sql.Tx, img ImportedImage) error {
 	return &MissingLayersError{Digests: slices.DeleteFunc(digests, func(d string) bool { return !named[d] })}
 }
 
-// ImportedPackage answers 0 when nothing of the image arrived yet.
 func (s *ImportItemStore) ImportedPackage(ctx context.Context, repoID int64, sourceKey string) (int64, error) {
 	var id int64
 	err := s.db.QueryRowContext(ctx, `SELECT local_id FROM import_items WHERE repo_id = $1 AND kind = $2 AND source_key = $3`,
@@ -149,7 +144,6 @@ func (s *ImportItemStore) HasProblem(ctx context.Context, repoID int64, kind mod
 	return found, nil
 }
 
-// ExtendPending never shortens the expiry. It answers false when the package is neither pending nor linked to the repository.
 func (s *RegistryStore) ExtendPending(ctx context.Context, packageID, repoID int64, until time.Time) (bool, error) {
 	res, err := s.db.ExecContext(ctx, `UPDATE packages SET pending_expires_at = CASE WHEN repo_id IS NULL THEN GREATEST(pending_expires_at, $3) END
 		WHERE id = $1 AND (repo_id IS NULL OR repo_id = $2)`, packageID, repoID, until)
@@ -160,8 +154,6 @@ func (s *RegistryStore) ExtendPending(ctx context.Context, packageID, repoID int
 	return n > 0, err
 }
 
-// LinkRepoBlob links a layer that this package or another one of the same repository holds, and only that: a digest found
-// elsewhere on the Instance must not be enough to get someone's layer.
 func (s *RegistryStore) LinkRepoBlob(ctx context.Context, packageID, repoID int64, digest string, size int64) (bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -184,7 +176,6 @@ func (s *RegistryStore) LinkRepoBlob(ctx context.Context, packageID, repoID int6
 	return true, tx.Commit()
 }
 
-// DropPending keeps a package that a docker push of the same person is using.
 func (s *RegistryStore) DropPending(ctx context.Context, packageID int64) error {
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM packages p WHERE id = $1 AND repo_id IS NULL
 		AND NOT EXISTS (SELECT 1 FROM package_upload_sessions u WHERE u.package_id = p.id)`, packageID); err != nil {
@@ -193,7 +184,6 @@ func (s *RegistryStore) DropPending(ctx context.Context, packageID int64) error 
 	return nil
 }
 
-// HeldBytes is what the packages of a repository hold, and one that is still pending, each layer once.
 func (s *RegistryStore) HeldBytes(ctx context.Context, repoID, packageID int64) (int64, error) {
 	var held int64
 	err := s.db.QueryRowContext(ctx, `
@@ -209,7 +199,6 @@ func (s *RegistryStore) HeldBytes(ctx context.Context, repoID, packageID int64) 
 	return held, nil
 }
 
-// MissingBytes sums the layers that the owner's packages, and those of the repository, don't hold yet. digests are unique.
 func (s *RegistryStore) MissingBytes(ctx context.Context, owner PathOwner, repoID, packageID int64, digests []string, sizes []int64) (forOwner, forRepo int64, err error) {
 	err = s.db.QueryRowContext(ctx, `
 		SELECT COALESCE(SUM(l.size) FILTER (WHERE NOT EXISTS (SELECT 1 FROM package_blobs pb JOIN packages p ON p.id = pb.package_id
