@@ -164,6 +164,9 @@ templ AdminUsers(data view.AdminUsersData) {
 				{{ nextURL = adminUsersPageURL(data.Filter, data.Page+1) }}
 			}
 			@components.Pager(data.Page, totalPages, prevURL, nextURL)
+			if len(data.OrphanedNames) > 0 {
+				@adminOrphanedNamesCard(data.OrphanedNames)
+			}
 		</div>
 	}
 }
@@ -305,6 +308,7 @@ templ AdminUser(data view.AdminUserData) {
 				<p class="text-sm text-muted-foreground">This is your account. Change it under <a href="/settings" class="underline">Account settings</a>.</p>
 			} else {
 				@adminUserActions(data)
+				@adminUsernameCard(data)
 				if len(data.Detail.SoleOwnedOrgs) > 0 {
 					@adminUserOrgOwners(data)
 				}
@@ -492,5 +496,28 @@ templ adminUserDelete(data view.AdminUserData) {
 				}
 			</form>
 		}
+	}
+}
+
+templ adminUsernameCard(data view.AdminUserData) {
+	{{ u := data.Detail.User }}
+	@renameCard("Username", "Changes the account's URL and the owner of its repositories."+adminNotifiedNote(data, " They are emailed.")) {
+		@renameForm(renameFormProps{
+			InputID: "admin-username", ErrorID: "username-form-error", Kind: "Account", Label: "Username",
+			Action: adminUserAction(u.Username, "rename"), Field: "new_username", Prefix: "/", Name: u.Username,
+			Effect: usernameRenameEffect(data.UsernameHold, data.HasPackages),
+		})
+		if len(data.Detail.FormerNames) > 0 {
+			<div class="mt-6 border-t border-border pt-5">
+				<h3 class="text-sm font-medium">Former usernames</h3>
+				@formerNamesList(data.Detail.FormerNames, "/api/v1/admin", false)
+			</div>
+		}
+	}
+}
+
+templ adminOrphanedNamesCard(names []model.FormerName) {
+	@renameCard("Usernames of deleted accounts", "Held after a rename, so nobody can pose as the account that had them.") {
+		@formerNamesList(names, "/api/v1/admin", false)
 	}
 }

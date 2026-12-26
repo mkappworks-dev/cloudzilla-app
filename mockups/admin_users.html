@@ -244,6 +244,13 @@
     <span class="font-mono text-muted-foreground">Page 1 of 3</span>
     <a href="#" class="h-8 px-3 border border-input bg-card rounded-md text-foreground inline-flex items-center gap-1.5 hover:bg-muted">Next →</a>
   </nav>
+  <div class="rounded-lg border border-border bg-card text-card-foreground">
+    <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
+      <h2 class="text-base font-semibold tracking-tight">Usernames of deleted accounts</h2>
+      <p class="text-[12px] text-muted-foreground">Held after a rename, so nobody can pose as the account that had them.</p>
+    </div>
+    <div id="orphaned-names" class="p-5"></div>
+  </div>
 </div>
 </main>
 
@@ -335,6 +342,10 @@ if (new URLSearchParams(location.search).get('state') === 'nocontact') {
 <script>window.CZ_CONFIRM_FACTORS = { code: true };</script>
 <script src="/assets/field-validation.js"></script>
 <script src="identity-dialog.js"></script>
+<script src="username-card.js"></script>
+<script>
+  document.getElementById('orphaned-names').appendChild(CzUsername.names({ names: [{ name: 'neo', until: 'Dec 30, 2026', orphaned: true }] }));
+</script>
 <script>
 // Mock only: the dialogs draw a canned link instead of creating anything. ?dialog=invite or ?dialog=newuser opens one,
 // &state=link opens it on the shown-once link (an invite for neo@example.test to acme-corp as Owner), and ?dialog=invite&state=orgerror on an unknown organization's error. Each open and close starts from a fresh copy of the form, as in the app.
