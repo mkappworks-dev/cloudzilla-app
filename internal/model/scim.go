@@ -157,3 +157,20 @@ func SCIMTokenFrom(ctx context.Context) *SCIMToken {
 	t, _ := ctx.Value(scimTokenKey{}).(*SCIMToken)
 	return t
 }
+
+// SCIMTerm is one equality of a filter; Field is a name the store maps to a column.
+type SCIMTerm struct{ Field, Value string }
+
+const (
+	SCIMFieldID          = "id"
+	SCIMFieldUserName    = "userName"
+	SCIMFieldExternalID  = "externalId"
+	SCIMFieldDisplayName = "displayName"
+	SCIMFieldMember      = "member"
+)
+
+type SCIMQuery struct {
+	Terms []SCIMTerm
+	// Offset is from 0; a Limit of 0 counts only.
+	Offset, Limit int
+}

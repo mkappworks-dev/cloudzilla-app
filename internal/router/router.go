@@ -954,6 +954,12 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Get("/ResourceTypes/{id}", h.SCIMResourceType)
 		r.Get("/Schemas", h.SCIMSchemas)
 		r.Get("/Schemas/{id}", h.SCIMSchema)
+		r.Get("/Users", h.SCIMListUsers)
+		r.Get("/Users/{id}", h.SCIMGetUser)
+		r.Group(func(r chi.Router) {
+			r.Use(middleware.MaxBodySize(handler.MaxSCIMBodyBytes))
+			r.Post("/Users", h.SCIMCreateUser)
+		})
 	})
 
 	// Cookies are dropped so a session can never act here: git and LFS routes skip CSRF.
