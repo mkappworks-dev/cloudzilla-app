@@ -236,14 +236,13 @@ func (s *AdminUserService) Rename(ctx context.Context, actorID int64, username, 
 	return s.user.Rename(ctx, u.ID, newName, RenameOptions{SkipHoldLimit: true})
 }
 
-// OrphanedNames are names still held after their account was deleted.
 func (s *AdminUserService) OrphanedNames(ctx context.Context) ([]model.FormerName, error) {
 	return s.users.ListOrphanedHolds(ctx)
 }
 
 // ReleaseName returns the id of the account the name belonged to, 0 when that account is gone.
 func (s *AdminUserService) ReleaseName(ctx context.Context, name string) (int64, error) {
-	return s.users.ReleaseName(ctx, 0, name)
+	return s.users.ReleaseAnyName(ctx, name)
 }
 
 func adminTOTPResetNotice(username string) (subject, body string) {

@@ -17,12 +17,14 @@ import (
 const MaxHeldNames = 3
 
 var (
-	ErrUsernameUnchanged = errors.New("the account already has that username")
-	ErrUserSyncing       = errors.New("a mirror sync is running; rename the account when it finishes")
-	ErrUserImporting     = errors.New("an import into the account is running; rename the account when it finishes")
-	ErrUserRenamed       = store.ErrUserRenamed
-	ErrTooManyHeldNames  = store.ErrTooManyHeld
-	ErrNameNotHeld       = store.ErrNameNotHeld
+	ErrUsernameUnchanged    = errors.New("the account already has that username")
+	ErrUserSyncing          = store.ErrUserSyncing
+	ErrUserImporting        = store.ErrUserImporting
+	ErrUserCreating         = store.ErrUserCreating
+	ErrUserRenamed          = store.ErrUserRenamed
+	ErrOwnerMoveInterrupted = store.ErrOwnerMoveInterrupted
+	ErrTooManyHeldNames     = store.ErrTooManyHeld
+	ErrNameNotHeld          = store.ErrNameNotHeld
 )
 
 func (s *UserService) WithAccounts(cfg config.AccountsConfig, reposRoot string) *UserService {
@@ -56,16 +58,6 @@ func (s *UserService) Rename(ctx context.Context, userID int64, newName string, 
 			return nil, ErrUsernameTaken
 		}
 	}
-	syncing, importing, err := s.store.RenameBlockers(ctx, userID)
-	switch {
-	case err != nil:
-		return nil, err
-	case syncing:
-		return nil, ErrUserSyncing
-	case importing:
-		return nil, ErrUserImporting
-	}
-
 	dirs, err := ownerDirs(s.reposRoot, u.Username, newName)
 	if err != nil {
 		return nil, ErrUsernameTaken
@@ -109,6 +101,5 @@ func (s *UserService) StopNameRedirect(ctx context.Context, userID int64, name s
 }
 
 func (s *UserService) ReleaseName(ctx context.Context, userID int64, name string) error {
-	_, err := s.store.ReleaseName(ctx, userID, name)
-	return err
+	return s.store.ReleaseOwnName(ctx, userID, name)
 }

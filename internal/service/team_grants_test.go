@@ -258,7 +258,7 @@ func TestTeamGrants_TransferOutDeletesGrants(t *testing.T) {
 	u := e.member(t)
 	e.team(t, e.private, model.RoleWriter, u)
 	newOwnerID, newOwner := e.seedUser(t)
-	if err := store.NewRepoStore(e.db).UpdateOwner(ctx, e.private.ID, e.orgName, e.private.Name, newOwnerID, 0, newOwner); err != nil {
+	if err := store.NewRepoStore(e.db).UpdateOwner(ctx, e.private.ID, e.orgName, e.private.Name, newOwnerID, 0, newOwner, func() error { return nil }); err != nil {
 		t.Fatal(err)
 	}
 	var n int

@@ -13,8 +13,6 @@ import (
 var (
 	ErrOrgNameUnchanged = errors.New("the organization already has that name")
 	ErrOrgChanged       = store.ErrOrgChanged
-
-	ErrOwnerMoveInterrupted = store.ErrOwnerMoveInterrupted
 )
 
 func (s *OrgService) RenameOrg(ctx context.Context, org *model.Organization, requesterID int64, newName string) error {

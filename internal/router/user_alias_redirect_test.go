@@ -122,3 +122,27 @@ func TestUserRename_ScopedTokensCannotChangeUsernames(t *testing.T) {
 		}
 	}
 }
+
+func TestUserRename_CaseOnlyChangeRedirectsWithoutALoop(t *testing.T) {
+	e := newAliasEnv(t)
+	o, n := e.owner.name, strings.ToUpper(e.owner.name)
+	if _, err := e.svc.User.Rename(t.Context(), e.owner.id, n, service.RenameOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	for from, to := range map[string]string{
+		"/" + o:                        "/" + n,
+		"/" + o + "/proj/issues":       "/" + n + "/proj/issues",
+		"/api/v1/users/" + o:           "/api/v1/users/" + n,
+		"/api/v1/repos/" + o + "/proj": "/api/v1/repos/" + n + "/proj",
+	} {
+		rr := e.get(http.MethodGet, from, "")
+		wantStatus(t, rr, http.StatusMovedPermanently)
+		if got := rr.Header().Get("Location"); got != to {
+			t.Errorf("%s: Location = %q, want %q", from, got, to)
+		}
+		wantStatus(t, e.get(http.MethodGet, to, ""), http.StatusOK)
+	}
+	for _, p := range []string{"/" + n + "/proj/issues/999999", "/" + n + "/nosuchrepo", "/api/v1/users/" + n + "/nosuch"} {
+		wantStatus(t, e.get(http.MethodGet, p, ""), http.StatusNotFound)
+	}
+}

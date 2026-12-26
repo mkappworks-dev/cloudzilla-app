@@ -50,6 +50,7 @@ func (s *RepoAliasStore) Resolve(ctx context.Context, ownerName, name string) (*
 			   JOIN repositories r ON r.owner_id = u.id AND r.deleted_at IS NULL
 			   LEFT JOIN repo_aliases a ON a.repo_id = r.id AND lower(a.owner_name) = lower(u.username) AND lower(a.name) = lower($2)
 			  WHERE lower(ua.name) = lower($1) AND ua.redirects AND (lower(r.name) = lower($2) OR a.id IS NOT NULL)
+			    AND NOT (u.username = $1 AND r.name = $2)
 			  ORDER BY a.id NULLS FIRST LIMIT 1`,
 			ownerName, name,
 		).Scan(&repoID)

@@ -20,10 +20,12 @@ does the work and neither confirms nor audits. The account is mailed a security 
 | ---------------------------------------------------------------------------------------------------- | ------ |
 | The name breaks the [Usernames](./access-control.md#usernames) rule, or is the current one           | `422`  |
 | A user or organization has the name, it is held for someone else, or a directory of that name exists | `409`  |
-| One of the account's mirrors is syncing, or an import into the account is running                    | `409`  |
+| A mirror of the account is syncing, or an import, creation or fork into it is running                | `409`  |
 | The account already holds three former names (a superadmin's rename skips this)                      | `409`  |
 
-The mirror and import checks are point-in-time reads.
+The last three checks run in the rename's transaction, under a lock on the `users` row, so nothing they look for starts
+in between. A creation or fork writes the directory after its row, and marks the row with `repositories.filling_until`
+until it is done. After a crash that mark runs out within an hour.
 
 ## The hold
 
@@ -39,7 +41,8 @@ The mirror and import checks are point-in-time reads.
 - **Stop redirecting** answers `404` under the old name and keeps the hold. It can't be undone.
 - Deleting the account frees its current name at once, but its former names stay held, without redirecting. A superadmin
   releases those from `/admin/users`.
-- A change of case only holds nothing.
+- A change of case only holds nothing and isn't listed, but the old spelling redirects, because names are looked up in
+  their exact case.
 - A hold length changed in the configuration applies to later renames. `0` holds nothing, and the old name still
   redirects until taken.
 
@@ -69,8 +72,10 @@ owner is still found.
 - **Access tokens** limited to `old/repo` stop matching ([targets](./access-control.md#token-scopes)). Create new ones.
 - **Pending transfers** are refused until the recipient reviews them again.
 
-A repository created or transferred into the account during a rename fails with `ErrUserRenamed` instead of storing the
-old name: the write takes a lock on the `users` row and checks the name.
+A repository created, imported or transferred into the account during a rename fails with `ErrUserRenamed` instead of
+storing the old name: the write takes a lock on the `users` row and checks the name. Transferring, renaming, deleting
+and restoring a repository move its directory inside the transaction, after the rows are locked, so an owner rename
+comes wholly before or after them.
 
 ## Directory moves
 

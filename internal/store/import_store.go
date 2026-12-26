@@ -61,6 +61,11 @@ func (s *ImportStore) Create(ctx context.Context, j *model.Import, holder string
 	if err := lockImportSlot(ctx, tx, j.UserID, perUser); err != nil {
 		return err
 	}
+	if j.TargetOwnerID != 0 {
+		if err := requireNamedOwner(ctx, tx, j.TargetOwnerID, j.Owner); err != nil {
+			return err
+		}
+	}
 	err = tx.QueryRowContext(ctx,
 		`INSERT INTO imports (id, user_id, source_url, auth_username, has_token, token_enc, owner_id, org_id, owner_name, name,
 		        description, private, mirror, mirror_interval_secs, provider, with_issues, with_pulls, with_wiki, with_releases,
@@ -210,7 +215,7 @@ func (s *ImportStore) CreateRepo(ctx context.Context, id, holder string, r *mode
 		return fmt.Errorf("import create repo: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	if err := insertRepo(ctx, tx, r); err != nil {
+	if err := insertRepo(ctx, tx, r, 0); err != nil {
 		return err
 	}
 	if err := heldImport(ctx, tx, id, holder, `repo_id = $3, stage = $4, cursor = ''`, r.ID, model.ImportStagePublish); err != nil {

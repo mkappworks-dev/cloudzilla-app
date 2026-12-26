@@ -163,6 +163,13 @@ func abandonNewRepo(ctx context.Context, repos *store.RepoStore, repoID int64, g
 	}
 }
 
+// endFill lets the owner be renamed again. On failure the lease runs out by itself.
+func endFill(ctx context.Context, repos *store.RepoStore, repoID int64) {
+	if err := repos.EndFill(context.WithoutCancel(ctx), repoID); err != nil {
+		slog.Error("end repo fill", "repo_id", repoID, "error", err)
+	}
+}
+
 func deletedSuffix(now time.Time) string {
 	return ".deleted." + strconv.FormatInt(now.Unix(), 10)
 }

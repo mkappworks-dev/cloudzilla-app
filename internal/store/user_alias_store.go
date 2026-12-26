@@ -16,10 +16,13 @@ var (
 	ErrUserRenamed    = errors.New("the account was renamed meanwhile")
 	ErrTooManyHeld    = errors.New("too many held names")
 	ErrNameNotHeld    = errors.New("no such held name")
+	ErrUserSyncing    = errors.New("a mirror sync is running; rename the account when it finishes")
+	ErrUserImporting  = errors.New("an import into the account is running; rename the account when it finishes")
+	ErrUserCreating   = errors.New("a repository is being created; rename the account when it's ready")
 	ErrUserNotRenamed = errors.New("this account can't be renamed")
 )
 
-// UserRename is one rename. MaxHeld 0 means no limit.
+// MaxHeld 0 means no limit.
 type UserRename struct {
 	UserID   int64
 	Old, New string
@@ -56,6 +59,9 @@ func renameUser(ctx context.Context, tx *sql.Tx, r UserRename) error {
 	if current != r.Old {
 		return ErrUserRenamed
 	}
+	if err := checkOwnerDirIdle(ctx, tx, r.UserID); err != nil {
+		return err
+	}
 	// The trigger drops the user's own alias of the new name, so it must run before the held names are counted.
 	if _, err := tx.ExecContext(ctx, `UPDATE users SET username = $2, updated_at = NOW() WHERE id = $1`, r.UserID, r.New); err != nil {
 		var pgErr *pgconn.PgError
@@ -64,10 +70,12 @@ func renameUser(ctx context.Context, tx *sql.Tx, r UserRename) error {
 		}
 		return fmt.Errorf("user rename: %w", err)
 	}
-	if !strings.EqualFold(r.Old, r.New) {
-		if err := holdName(ctx, tx, r); err != nil {
-			return err
-		}
+	if strings.EqualFold(r.Old, r.New) {
+		// Nobody else can take it while the account has the name, so the old spelling only needs to redirect.
+		r.Hold, r.MaxHeld = 0, 0
+	}
+	if err := holdName(ctx, tx, r); err != nil {
+		return err
 	}
 	if err := renameOwnerText(ctx, tx, "owner_id", r.UserID, r.Old, r.New); err != nil {
 		return err
@@ -82,6 +90,12 @@ func renameUser(ctx context.Context, tx *sql.Tx, r UserRename) error {
 		); err != nil {
 			return fmt.Errorf("user rename %s.%s: %w", c.table, c.nameCol, err)
 		}
+	}
+	// These name no repository, so renameOwnerText doesn't reach them.
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE notifications SET subject_url = '/' || $2::text WHERE actor_id = $1 AND type = $3`, r.UserID, r.New, model.NotifFollowed,
+	); err != nil {
+		return fmt.Errorf("user rename follow notifications: %w", err)
 	}
 	// This name has no user id beside it. Rows from before the account belong to an earlier holder of the name.
 	if _, err := tx.ExecContext(ctx,
@@ -114,16 +128,32 @@ func holdName(ctx context.Context, tx *sql.Tx, r UserRename) error {
 	return nil
 }
 
-// RenameBlockers reports work that holds the account's directory by its old path.
-func (s *UserStore) RenameBlockers(ctx context.Context, userID int64) (syncing, importing bool, err error) {
-	err = s.db.QueryRowContext(ctx,
+// checkOwnerDirIdle refuses while other work uses the account's directory by its old path. The caller's lock on the users
+// row keeps new imports and repositories out, and the lock taken here keeps a sync from claiming a mirror.
+func checkOwnerDirIdle(ctx context.Context, tx *sql.Tx, userID int64) error {
+	if _, err := tx.ExecContext(ctx,
+		`SELECT 1 FROM repo_mirrors m JOIN repositories r ON r.id = m.repo_id WHERE r.owner_id = $1 ORDER BY m.repo_id FOR UPDATE OF m`, userID,
+	); err != nil {
+		return fmt.Errorf("user rename lock mirrors: %w", err)
+	}
+	var syncing, importing, creating bool
+	if err := tx.QueryRowContext(ctx,
 		`SELECT EXISTS (SELECT 1 FROM repo_mirrors m JOIN repositories r ON r.id = m.repo_id
 		                 WHERE r.owner_id = $1 AND m.lease_until >= NOW()),
-		        EXISTS (SELECT 1 FROM imports WHERE owner_id = $1 AND `+importUnfinished+`)`, userID).Scan(&syncing, &importing)
-	if err != nil {
-		return false, false, fmt.Errorf("user rename blockers: %w", err)
+		        EXISTS (SELECT 1 FROM imports WHERE owner_id = $1 AND `+importUnfinished+`),
+		        EXISTS (SELECT 1 FROM repositories WHERE owner_id = $1 AND filling_until > NOW())`, userID,
+	).Scan(&syncing, &importing, &creating); err != nil {
+		return fmt.Errorf("user rename blockers: %w", err)
 	}
-	return syncing, importing, nil
+	switch {
+	case syncing:
+		return ErrUserSyncing
+	case importing:
+		return ErrUserImporting
+	case creating:
+		return ErrUserCreating
+	}
+	return nil
 }
 
 // OwnerNameTakenFor is OwnerNameTaken, except that the user's own held name is free to them.
@@ -137,8 +167,10 @@ func (s *UserStore) OwnerNameTakenFor(ctx context.Context, userID int64, name st
 	return taken, nil
 }
 
+// ResolveAlias never answers for a current username: after a change of case the alias matches that too, and a redirect to
+// it would loop.
 func (s *UserStore) ResolveAlias(ctx context.Context, name string) (*model.User, error) {
-	u, err := s.queryUser(ctx, `WHERE id = (SELECT user_id FROM user_aliases WHERE lower(name) = lower($1) AND redirects)`, name)
+	u, err := s.queryUser(ctx, `WHERE id = (SELECT user_id FROM user_aliases WHERE lower(name) = lower($1) AND redirects) AND username <> $1`, name)
 	if err != nil {
 		return nil, fmt.Errorf("user alias resolve: %w", err)
 	}
@@ -174,9 +206,11 @@ func (s *UserStore) GetManyByNamedUsers(ctx context.Context, names []string) (ma
 
 const formerNameColumns = `name, held_until, held_until > NOW(), redirects, user_id IS NULL`
 
-// ListFormerNames leaves out names that are neither held nor redirecting: they are free, whoever had them.
+// ListFormerNames leaves out names that are neither held nor redirecting, which are free, and other spellings of the
+// current name, which there is nothing to release.
 func (s *UserStore) ListFormerNames(ctx context.Context, userID int64) ([]model.FormerName, error) {
-	return s.listFormerNames(ctx, `WHERE user_id = $1 AND (redirects OR held_until > NOW()) ORDER BY created_at DESC, id DESC`, userID)
+	return s.listFormerNames(ctx, `WHERE user_id = $1 AND (redirects OR held_until > NOW())
+		AND lower(name) <> (SELECT lower(username) FROM users WHERE id = $1) ORDER BY created_at DESC, id DESC`, userID)
 }
 
 func (s *UserStore) ListOrphanedHolds(ctx context.Context) ([]model.FormerName, error) {
@@ -214,9 +248,17 @@ func (s *UserStore) StopNameRedirect(ctx context.Context, userID int64, name str
 	return nil
 }
 
-// ReleaseName frees a former name. userID 0 releases it whoever holds it. The user it belonged to is returned, 0 when
-// their account is gone.
-func (s *UserStore) ReleaseName(ctx context.Context, userID int64, name string) (int64, error) {
+func (s *UserStore) ReleaseOwnName(ctx context.Context, userID int64, name string) error {
+	_, err := s.releaseName(ctx, name, `user_id = $2`, userID)
+	return err
+}
+
+// ReleaseAnyName returns the user the name belonged to, 0 when their account is gone.
+func (s *UserStore) ReleaseAnyName(ctx context.Context, name string) (int64, error) {
+	return s.releaseName(ctx, name, `TRUE`)
+}
+
+func (s *UserStore) releaseName(ctx context.Context, name, holderCond string, args ...any) (int64, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, fmt.Errorf("release name: %w", err)
@@ -224,7 +266,7 @@ func (s *UserStore) ReleaseName(ctx context.Context, userID int64, name string) 
 	defer func() { _ = tx.Rollback() }()
 	var holder sql.NullInt64
 	err = tx.QueryRowContext(ctx,
-		`DELETE FROM user_aliases WHERE lower(name) = lower($1) AND ($2 = 0 OR user_id = $2) RETURNING user_id`, name, userID).Scan(&holder)
+		`DELETE FROM user_aliases WHERE lower(name) = lower($1) AND `+holderCond+` RETURNING user_id`, append([]any{name}, args...)...).Scan(&holder)
 	if errors.Is(err, sql.ErrNoRows) {
 		return 0, ErrNameNotHeld
 	}

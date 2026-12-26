@@ -53,6 +53,9 @@ func (h *Handler) AcceptRepoTransfer(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, service.ErrTransferChanged), errors.Is(err, service.ErrRepoChanged):
 		writeError(w, http.StatusConflict, service.ErrTransferChanged.Error())
 		return
+	case errors.Is(err, service.ErrUserRenamed):
+		writeError(w, http.StatusConflict, accountRenamedMessage)
+		return
 	case err != nil:
 		slog.Error("repo transfer: accept failed", "transfer_id", id, "user_id", claims.UserID, "error", err)
 		writeError(w, http.StatusInternalServerError, "transfer failed")

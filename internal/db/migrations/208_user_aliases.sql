@@ -23,6 +23,9 @@ CREATE TABLE IF NOT EXISTS owner_moves (
 -- Two pending moves to one name would leave startup unable to tell whose directory is there.
 CREATE UNIQUE INDEX IF NOT EXISTS owner_moves_to_name_idx ON owner_moves (lower(to_name));
 
+-- A create or fork writes the directory after its row is committed. Until this passes, the owner can't be renamed.
+ALTER TABLE repositories ADD COLUMN IF NOT EXISTS filling_until TIMESTAMPTZ;
+
 CREATE OR REPLACE FUNCTION users_owner_name_free() RETURNS trigger AS $$
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('owner_name'), hashtext(NEW.username));

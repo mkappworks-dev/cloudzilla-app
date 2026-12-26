@@ -95,7 +95,22 @@ func (s *RepoStore) Create(ctx context.Context, r *model.Repository) error {
 }
 
 func (s *RepoStore) CreateWithOwnerName(ctx context.Context, r *model.Repository) error {
-	return insertRepo(ctx, s.db, r)
+	return insertRepo(ctx, s.db, r, 0)
+}
+
+// Long enough for the largest fork; after a crash it is how long the owner can't be renamed.
+const repoFillLease = time.Hour
+
+// CreateToFill is for a caller that writes the directory next and then calls EndFill.
+func (s *RepoStore) CreateToFill(ctx context.Context, r *model.Repository) error {
+	return insertRepo(ctx, s.db, r, repoFillLease)
+}
+
+func (s *RepoStore) EndFill(ctx context.Context, repoID int64) error {
+	if _, err := s.db.ExecContext(ctx, `UPDATE repositories SET filling_until = NULL WHERE id = $1`, repoID); err != nil {
+		return fmt.Errorf("end repo fill: %w", err)
+	}
+	return nil
 }
 
 // The repository's owner by the name it is stored under. Locking the row makes an insert wait for a rename in progress
@@ -116,15 +131,15 @@ func requireNamedOwner(ctx context.Context, tx *sql.Tx, userID int64, username s
 	return nil
 }
 
-func insertRepo(ctx context.Context, db queryRower, r *model.Repository) error {
+func insertRepo(ctx context.Context, db queryRower, r *model.Repository, fill time.Duration) error {
 	now := time.Now().UTC()
 	err := db.QueryRowContext(ctx,
 		`WITH dropped AS (
 		   DELETE FROM repo_aliases WHERE lower(owner_name) = lower($2) AND lower(name) = lower($5)
 		 ), `+namedOwnerCTE+`
-		 INSERT INTO repositories (owner_id, owner_name, org_id, created_by, name, description, private, default_branch, created_at, updated_at, number_floor)
-		 SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9::timestamptz, $10::timestamptz, $11 WHERE `+namedOwnerCond+` RETURNING id`,
-		nullID(r.OwnerID), r.OwnerName, nullID(r.OrgID), nullID(r.CreatedBy), r.Name, r.Description, r.Private, r.DefaultBranch, now, now, r.NumberFloor,
+		 INSERT INTO repositories (owner_id, owner_name, org_id, created_by, name, description, private, default_branch, created_at, updated_at, number_floor, filling_until)
+		 SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9::timestamptz, $10::timestamptz, $11, NOW() + make_interval(secs => NULLIF($12::float8, 0)) WHERE `+namedOwnerCond+` RETURNING id`,
+		nullID(r.OwnerID), r.OwnerName, nullID(r.OrgID), nullID(r.CreatedBy), r.Name, r.Description, r.Private, r.DefaultBranch, now, now, r.NumberFloor, fill.Seconds(),
 	).Scan(&r.ID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrUserRenamed
@@ -480,8 +495,12 @@ func (s *RepoStore) UpdateVisibility(ctx context.Context, repoID int64, private 
 	return nil
 }
 
+// moveDirs runs once the rows are locked, so a rename of either owner comes wholly before or after it. The caller puts the
+// directories back when the whole call fails.
+type moveDirs = func() error
+
 // Also ends any pending transfer of the repo: one offered from the old namespace must not move it out of the new one.
-func (s *RepoStore) UpdateOwner(ctx context.Context, repoID int64, oldOwnerName, repoName string, newOwnerID, newOrgID int64, newOwnerName string) error {
+func (s *RepoStore) UpdateOwner(ctx context.Context, repoID int64, oldOwnerName, repoName string, newOwnerID, newOrgID int64, newOwnerName string, move moveDirs) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("update repo owner: %w", err)
@@ -512,11 +531,14 @@ func (s *RepoStore) UpdateOwner(ctx context.Context, repoID int64, oldOwnerName,
 	if err := repathRepo(ctx, tx, repoID, oldOwnerName, repoName, newOwnerName, repoName); err != nil {
 		return err
 	}
+	if err := move(); err != nil {
+		return err
+	}
 	return tx.Commit()
 }
 
 // A rename always beats an alias, so a stale alias at the new path goes.
-func (s *RepoStore) Rename(ctx context.Context, repoID int64, ownerName, oldName, newName string) error {
+func (s *RepoStore) Rename(ctx context.Context, repoID int64, ownerName, oldName, newName string, move moveDirs) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("rename repo: %w", err)
@@ -534,6 +556,9 @@ func (s *RepoStore) Rename(ctx context.Context, repoID int64, ownerName, oldName
 		return err
 	}
 	if err := repathRepo(ctx, tx, repoID, ownerName, oldName, ownerName, newName); err != nil {
+		return err
+	}
+	if err := move(); err != nil {
 		return err
 	}
 	return tx.Commit()
@@ -651,15 +676,16 @@ func (s *RepoStore) ListPermissionsByUser(ctx context.Context, userID int64) ([]
 	return perms, rows.Err()
 }
 
+// Fork needs EndFill, as CreateToFill does.
 func (s *RepoStore) Fork(ctx context.Context, r *model.Repository) error {
 	now := time.Now().UTC()
 	err := s.db.QueryRowContext(ctx,
 		`WITH dropped AS (
 		   DELETE FROM repo_aliases WHERE lower(owner_name) = lower($2) AND lower(name) = lower($5)
 		 ), `+namedOwnerCTE+`
-		 INSERT INTO repositories (owner_id, owner_name, org_id, created_by, name, description, private, default_branch, is_fork, fork_of_id, created_at, updated_at)
-		 SELECT $1, $2, $3, $4, $5, $6, $7, $8, TRUE, $9, $10::timestamptz, $11::timestamptz WHERE `+namedOwnerCond+` RETURNING id`,
-		nullID(r.OwnerID), r.OwnerName, nullID(r.OrgID), nullID(r.CreatedBy), r.Name, r.Description, r.Private, r.DefaultBranch, r.ForkOfID, now, now,
+		 INSERT INTO repositories (owner_id, owner_name, org_id, created_by, name, description, private, default_branch, is_fork, fork_of_id, created_at, updated_at, filling_until)
+		 SELECT $1, $2, $3, $4, $5, $6, $7, $8, TRUE, $9, $10::timestamptz, $11::timestamptz, NOW() + make_interval(secs => $12) WHERE `+namedOwnerCond+` RETURNING id`,
+		nullID(r.OwnerID), r.OwnerName, nullID(r.OrgID), nullID(r.CreatedBy), r.Name, r.Description, r.Private, r.DefaultBranch, r.ForkOfID, now, now, repoFillLease.Seconds(),
 	).Scan(&r.ID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrUserRenamed
@@ -832,8 +858,13 @@ func (s *RepoStore) DeleteByID(ctx context.Context, id int64) error {
 	return err
 }
 
-func (s *RepoStore) Delete(ctx context.Context, repoID int64, ownerName string, deletedByID int64, deletedAt time.Time) error {
-	res, err := s.db.ExecContext(ctx,
+func (s *RepoStore) Delete(ctx context.Context, repoID int64, ownerName string, deletedByID int64, deletedAt time.Time, move moveDirs) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("soft delete repo: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	res, err := tx.ExecContext(ctx,
 		`UPDATE repositories SET deleted_at = $3, deleted_by = $2, updated_at = NOW()
 		 WHERE id = $1 AND owner_name = $4 AND deleted_at IS NULL`,
 		repoID, deletedByID, deletedAt, ownerName,
@@ -841,12 +872,18 @@ func (s *RepoStore) Delete(ctx context.Context, repoID int64, ownerName string, 
 	if err != nil {
 		return fmt.Errorf("soft delete repo: %w", err)
 	}
-	return requireRow(res, "soft delete repo")
+	if err := requireRow(res, "soft delete repo"); err != nil {
+		return err
+	}
+	if err := move(); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // A live repo beats an alias, including one that points at a trashed repo, so the aliases the restored path outranks
 // are dropped.
-func (s *RepoStore) Restore(ctx context.Context, repoID int64) error {
+func (s *RepoStore) Restore(ctx context.Context, repoID int64, ownerName string, move moveDirs) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("restore repo begin tx: %w", err)
@@ -854,8 +891,9 @@ func (s *RepoStore) Restore(ctx context.Context, repoID int64) error {
 	defer tx.Rollback()
 
 	res, err := tx.ExecContext(ctx,
-		`UPDATE repositories SET deleted_at = NULL, deleted_by = NULL, updated_at = NOW() WHERE id = $1 AND deleted_at IS NOT NULL`,
-		repoID,
+		`UPDATE repositories SET deleted_at = NULL, deleted_by = NULL, updated_at = NOW()
+		 WHERE id = $1 AND owner_name = $2 AND deleted_at IS NOT NULL`,
+		repoID, ownerName,
 	)
 	if err != nil {
 		return repoWriteErr("restore repo", err)
@@ -875,6 +913,9 @@ func (s *RepoStore) Restore(ctx context.Context, repoID int64) error {
 		repoID,
 	); err != nil {
 		return fmt.Errorf("restore repo drop aliases: %w", err)
+	}
+	if err := move(); err != nil {
+		return err
 	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("restore repo commit: %w", err)
