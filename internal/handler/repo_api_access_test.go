@@ -42,6 +42,8 @@ func newAPIRouterWithQuota(t *testing.T, db *sql.DB, reposRoot string, quota con
 		Auth:   config.AuthConfig{JWTSecret: testJWTSecret, JWTExpiry: 24 * time.Hour, CookieName: testCookieName},
 		Git:    config.GitConfig{ReposRoot: reposRoot},
 		Quota:  quota,
+
+		Accounts: config.AccountsConfig{UsernameHold: time.Hour},
 	}
 	h, err := router.New(service.New(store.New(db), cfg), cfg, fstest.MapFS{})
 	if err != nil {

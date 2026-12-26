@@ -27,7 +27,9 @@ func (s *RepoAliasStore) Resolve(ctx context.Context, ownerName, name string) (*
 		`SELECT a.repo_id
 		   FROM repo_aliases a
 		   JOIN repositories r ON r.id = a.repo_id AND r.deleted_at IS NULL
-		  WHERE lower(a.owner_name) = lower($1) AND lower(a.name) = lower($2)`,
+		  WHERE lower(a.owner_name) = lower($1) AND lower(a.name) = lower($2)
+		    AND NOT EXISTS (SELECT 1 FROM user_aliases ua
+		                     WHERE lower(ua.name) = lower(a.owner_name) AND ua.user_id = r.owner_id AND NOT ua.redirects)`,
 		ownerName, name,
 	).Scan(&repoID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -36,6 +38,20 @@ func (s *RepoAliasStore) Resolve(ctx context.Context, ownerName, name string) (*
 			   FROM org_aliases oa
 			   JOIN repositories r ON r.org_id = oa.org_id AND r.deleted_at IS NULL
 			  WHERE lower(oa.name) = lower($1) AND lower(r.name) = lower($2)`,
+			ownerName, name,
+		).Scan(&repoID)
+	}
+	if errors.Is(err, sql.ErrNoRows) {
+		// The repository may have been renamed since the user was, which left an alias under the user's newer name.
+		err = s.db.QueryRowContext(ctx,
+			`SELECT r.id
+			   FROM user_aliases ua
+			   JOIN users u ON u.id = ua.user_id
+			   JOIN repositories r ON r.owner_id = u.id AND r.deleted_at IS NULL
+			   LEFT JOIN repo_aliases a ON a.repo_id = r.id AND lower(a.owner_name) = lower(u.username) AND lower(a.name) = lower($2)
+			  WHERE lower(ua.name) = lower($1) AND ua.redirects AND (lower(r.name) = lower($2) OR a.id IS NOT NULL)
+			    AND NOT (u.username = $1 AND r.name = $2)
+			  ORDER BY a.id NULLS FIRST LIMIT 1`,
 			ownerName, name,
 		).Scan(&repoID)
 	}

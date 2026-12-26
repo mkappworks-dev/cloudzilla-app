@@ -32,6 +32,7 @@
           </summary>
           <div class="absolute inset-x-0 top-full mt-1 z-30 max-h-[70vh] overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-lg p-1 flex flex-col gap-0.5 text-[13px]">
             <a href="#profile" data-label="Profile" aria-current="page" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md font-medium bg-accent text-foreground">Profile</a>
+            <a href="#username" data-label="Username" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Username</a>
             <a href="#email" data-label="Email" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Email</a>
             <a href="#appearance" data-label="Appearance" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Appearance</a>
             <a href="#keyboard" data-label="Keyboard shortcuts" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Keyboard shortcuts</a>
@@ -52,6 +53,7 @@
       </nav>
       <nav aria-label="Settings sections" class="max-lg:hidden sticky top-4 flex flex-col gap-0.5 p-1.5 rounded-md border border-border bg-card text-[13px] whitespace-nowrap">
         <a href="#profile" data-label="Profile" aria-current="page" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md font-medium bg-accent text-foreground">Profile</a>
+        <a href="#username" data-label="Username" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Username</a>
         <a href="#email" data-label="Email" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Email</a>
         <a href="#appearance" data-label="Appearance" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Appearance</a>
         <a href="#keyboard" data-label="Keyboard shortcuts" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Keyboard shortcuts</a>
@@ -98,11 +100,6 @@
             <input id="acct-name" name="name" type="text" value="Malith Kuruppu" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>
           </div>
           <div>
-            <label for="acct-username" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Username</label>
-            <input id="acct-username" type="text" value="mkappworks" readonly class="w-full bg-muted/50 border border-input rounded-md px-3 py-2 text-[13px] font-mono text-muted-foreground focus:outline-hidden"/>
-            <p class="mt-1 text-xs text-muted-foreground">Usernames can't be changed.</p>
-          </div>
-          <div>
             <label for="acct-email" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Email</label>
             <input id="acct-email" name="email" type="email" value="info.mkappworks@gmail.com" required class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"/>
             <p class="mt-1 text-xs text-muted-foreground">Used for sign-in and notifications. A new address has to be verified again.</p>
@@ -127,6 +124,15 @@
             <button type="submit" class="h-9 px-4 text-sm rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save profile</button>
           </div>
         </form>
+      </section>
+
+      <section id="username" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
+        <h2 class="text-base font-semibold tracking-tight mb-1">Username</h2>
+        <p class="text-[12.5px] text-muted-foreground mb-6">Your profile and your repositories live under it, so changing it moves them all.</p>
+        <div id="username-form"></div>
+        <div id="former-names" class="mt-6 border-t border-border pt-5">
+          <h3 class="text-sm font-medium">Former usernames</h3>
+        </div>
       </section>
 
       <section id="email" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
@@ -1199,6 +1205,24 @@
 
 <script src="/assets/field-validation.js"></script>
 <script src="identity-dialog.js"></script>
+<script src="username-card.js"></script>
+<script>
+  // Mock-only: ?names=none hides the former names, as for an account that was never renamed.
+  (function () {
+    var box = document.getElementById('former-names');
+    var list = CzUsername.names({ own: true, names: [
+      { name: 'malith-k', until: 'Jan 18, 2027', redirects: true },
+      { name: 'mk', until: 'Jan 2, 2027', redirects: false },
+      { name: 'malith-dev', redirects: true }
+    ] });
+    box.appendChild(list);
+    box.hidden = /[?&]names=none\b/.test(location.search);
+    document.getElementById('username-form').appendChild(CzUsername.form({ id: 'acct-username', name: 'mkappworks', images: true, onRename: function (old) {
+      list.prepend(CzUsername.names({ own: true, names: [{ name: old, until: 'Feb 4, 2027', redirects: true }] }).firstChild);
+      box.hidden = false;
+    } }));
+  })();
+</script>
 <script src="/assets/settings-sections.js" defer></script>
 </body>
 </html>

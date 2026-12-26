@@ -1,0 +1,121 @@
+package pages
+
+import (
+	"net/url"
+	"time"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+)
+
+func usernameRenameEffect(hold time.Duration, hasPackages bool) string {
+	taken := "somebody else takes the old one"
+	if hold > 0 {
+		taken += ", which nobody can for " + timefmt.Span(hold)
+	}
+	s := "Old links and git remotes keep redirecting to the new name until " + taken + ". Access tokens limited to repositories under the old name stop reaching them."
+	if hasPackages {
+		s += " Container images keep working under the old name for just as long, so change it in pull commands and deployments."
+	}
+	return s
+}
+
+func releaseNameMessage(n model.FormerName) string {
+	msg := "Anyone can take @" + n.Name + " right away."
+	if n.Redirects && !n.Orphaned {
+		msg += " Its links, git remotes and container images stop working."
+	}
+	return msg
+}
+
+func heldNameAction(base, name, action string) string {
+	return base + "/held-names/" + url.PathEscape(name) + "/" + action
+}
+
+templ settingsUsernameSection(data view.SettingsData) {
+	<section id="username" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
+		<h2 class="text-base font-semibold tracking-tight mb-1">Username</h2>
+		<p class="text-[12.5px] text-muted-foreground mb-6">Your profile and your repositories live under it, so changing it moves them all.</p>
+		@renameForm(renameFormProps{
+			InputID: "acct-username", ErrorID: "username-form-error", Kind: "Account", Label: "Username",
+			Action: "/api/v1/user/rename", Field: "username", Prefix: "/", Name: data.User.Username,
+			Effect: usernameRenameEffect(data.UsernameHold, data.HasPackages),
+		})
+		if len(data.FormerNames) > 0 {
+			<div class="mt-6 border-t border-border pt-5">
+				<h3 class="text-sm font-medium">Former usernames</h3>
+				@formerNamesList(data.FormerNames, "/api/v1/user", true)
+			</div>
+		}
+	</section>
+}
+
+// The account's owner may also stop the redirects; a superadmin only releases.
+templ formerNamesList(names []model.FormerName, base string, own bool) {
+	<div id="former-names-error" class="empty:hidden mt-3"></div>
+	<ul class="divide-y divide-border">
+		for _, n := range names {
+			<li class="flex flex-wrap items-center justify-between gap-3 py-3 last:pb-0">
+				<div class="min-w-0">
+					<p class="font-mono text-[13px] wrap-anywhere">{ n.Name }</p>
+					<p class="mt-0.5 text-[12px] text-muted-foreground">
+						if n.Held {
+							Held until <time datetime={ timefmt.ISO(n.HeldUntil) }>{ timefmt.Date(n.HeldUntil) }</time>.
+						} else {
+							Anyone can take it now.
+						}
+						if n.Orphaned {
+							{ " Its account was deleted." }
+						} else if n.Redirects {
+							{ " Redirects here." }
+						} else {
+							{ " No longer redirects." }
+						}
+					</p>
+				</div>
+				<div class="flex flex-wrap items-center gap-2">
+					if own && n.Redirects {
+						<form hx-post={ heldNameAction(base, n.Name, "stop-redirect") } hx-swap="none" data-toast="Redirects stopped">
+							@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+								"type":                "submit",
+								"aria-label":          "Stop redirecting " + n.Name,
+								"data-confirm-action": "true",
+								"data-confirm-title":  "Stop redirecting @" + n.Name + "?",
+								"data-confirm-msg":    stopRedirectMessage(n),
+								"data-confirm-label":  "Stop redirecting",
+								"data-confirm-danger": "true",
+							}) {
+								Stop redirecting
+							}
+						</form>
+					}
+					if n.Held {
+						<form hx-post={ heldNameAction(base, n.Name, "release") } hx-swap="none" data-toast="Username released" data-confirm-identity="Release">
+							@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
+								"type":                "submit",
+								"aria-label":          "Release " + n.Name,
+								"data-confirm-action": "true",
+								"data-confirm-title":  "Release @" + n.Name + "?",
+								"data-confirm-msg":    releaseNameMessage(n),
+								"data-confirm-label":  "Release",
+								"data-confirm-danger": "true",
+							}) {
+								Release
+							}
+						</form>
+					}
+				</div>
+			</li>
+		}
+	</ul>
+}
+
+func stopRedirectMessage(n model.FormerName) string {
+	msg := "Links, git remotes and container images under @" + n.Name + " stop working, and CODEOWNERS lines that name it are ignored. You can't turn this back on."
+	if n.Held {
+		msg += " Nobody else can take the name before " + timefmt.Date(n.HeldUntil) + "."
+	}
+	return msg
+}

@@ -125,7 +125,7 @@ func TestCommitStatsService_Ingest_AttributesNoreplyEmail(t *testing.T) {
 		{AuthorEmail: fmt.Sprintf("%d+%s@users.noreply.localhost", userID, username), Time: when},
 		// Base URL changed since this commit was made.
 		{AuthorEmail: fmt.Sprintf("%d+%s@users.noreply.git.example.com", userID, username), Time: when},
-		// The id belongs to this user but the username does not.
+		// Made before the account was renamed.
 		{AuthorEmail: fmt.Sprintf("%d+someone_else@users.noreply.localhost", userID), Time: when},
 		{AuthorEmail: username + "@localhost", Time: when},
 	}
@@ -137,8 +137,8 @@ func TestCommitStatsService_Ingest_AttributesNoreplyEmail(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CommitsForUserSince: %v", err)
 	}
-	if got != 2 {
-		t.Errorf("attributed commits = %d, want 2", got)
+	if got != 3 {
+		t.Errorf("attributed commits = %d, want 3", got)
 	}
 }
 

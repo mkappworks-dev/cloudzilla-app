@@ -98,6 +98,8 @@ func TestAPIVersion_OldPathsAnswerAsV1Does(t *testing.T) {
 			if c.readsOnly && rt.method != http.MethodGet {
 				continue
 			}
+			// Routes that confirm a password share one attempt limit, which would run out between the two sends.
+			testutil.Exec(t, e.db, `UPDATE users SET reauth_failures = 0 WHERE id = $1`, e.outsider.id)
 			v1, old := send(rt.method, "/api/v1"+rest, c.token), send(rt.method, "/api"+rest, c.token)
 			statuses[v1.Code]++
 			// Two pull requests opened on a public repository differ in their number, and other packages' tests add

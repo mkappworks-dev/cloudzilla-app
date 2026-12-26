@@ -26,36 +26,34 @@ func TestNoreplyEmail_RoundTrips(t *testing.T) {
 	if addr != "42+alice@users.noreply.git.example.com" {
 		t.Fatalf("noreplyEmail = %q", addr)
 	}
-	id, username, ok := parseNoreplyEmail(addr)
-	if !ok || id != 42 || username != "alice" {
-		t.Fatalf("parseNoreplyEmail(%q) = %d, %q, %v", addr, id, username, ok)
+	id, ok := parseNoreplyEmail(addr)
+	if !ok || id != 42 {
+		t.Fatalf("parseNoreplyEmail(%q) = %d, %v", addr, id, ok)
 	}
 }
 
 func TestParseNoreplyEmail(t *testing.T) {
 	cases := []struct {
-		email    string
-		id       int64
-		username string
-		ok       bool
+		email string
+		id    int64
+		ok    bool
 	}{
-		{"7+bob@users.noreply.localhost", 7, "bob", true},
-		{"7+bob@USERS.NOREPLY.example.com", 7, "bob", true},
-		{"7+bob@users.noreply.", 0, "", false},
-		{"bob@users.noreply.localhost", 0, "", false},
-		{"x+bob@users.noreply.localhost", 0, "", false},
-		{"0+bob@users.noreply.localhost", 0, "", false},
-		{"-3+bob@users.noreply.localhost", 0, "", false},
-		{"7+@users.noreply.localhost", 0, "", false},
-		{"7+bob@example.com", 0, "", false},
-		{"bob@localhost", 0, "", false},
-		{"not-an-email", 0, "", false},
+		{"7+bob@users.noreply.localhost", 7, true},
+		{"7+bob@USERS.NOREPLY.example.com", 7, true},
+		{"7+bob@users.noreply.", 0, false},
+		{"bob@users.noreply.localhost", 0, false},
+		{"x+bob@users.noreply.localhost", 0, false},
+		{"0+bob@users.noreply.localhost", 0, false},
+		{"-3+bob@users.noreply.localhost", 0, false},
+		{"7+@users.noreply.localhost", 0, false},
+		{"7+bob@example.com", 0, false},
+		{"bob@localhost", 0, false},
+		{"not-an-email", 0, false},
 	}
 	for _, c := range cases {
-		id, username, ok := parseNoreplyEmail(c.email)
-		if id != c.id || username != c.username || ok != c.ok {
-			t.Errorf("parseNoreplyEmail(%q) = %d, %q, %v; want %d, %q, %v",
-				c.email, id, username, ok, c.id, c.username, c.ok)
+		id, ok := parseNoreplyEmail(c.email)
+		if id != c.id || ok != c.ok {
+			t.Errorf("parseNoreplyEmail(%q) = %d, %v; want %d, %v", c.email, id, ok, c.id, c.ok)
 		}
 	}
 }

@@ -58,7 +58,7 @@ func TestRepoAliasStore_Resolve_IgnoresSoftDeletedRepos(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := repos.Delete(ctx, repoID, ownerName, ownerID, time.Now()); err != nil {
+	if err := repos.Delete(ctx, repoID, ownerName, ownerID, time.Now(), noMove); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := aliases.Resolve(ctx, ownerName, "old_"+suffix); !errors.Is(err, sql.ErrNoRows) {
@@ -68,7 +68,7 @@ func TestRepoAliasStore_Resolve_IgnoresSoftDeletedRepos(t *testing.T) {
 		t.Errorf("soft delete changed the alias row: %d rows, want 1", n)
 	}
 
-	if err := repos.Restore(ctx, repoID); err != nil {
+	if err := repos.Restore(ctx, repoID, ownerName, noMove); err != nil {
 		t.Fatal(err)
 	}
 	if got, err := aliases.Resolve(ctx, ownerName, "old_"+suffix); err != nil || got.ID != repoID {
@@ -147,7 +147,7 @@ func TestRepoStore_Create_DropsAliasAtItsPath(t *testing.T) {
 	db := openStoreDB(t)
 	ctx := context.Background()
 	suffix := testutil.UniqueSuffix(t)
-	ownerName := "alias_owner_" + suffix
+	ownerName := "testuser_" + suffix
 	ownerID := testutil.SeedUser(t, db, suffix)
 	repoID := testutil.SeedRepo(t, db, ownerID, ownerName, suffix)
 	aliases := store.NewRepoAliasStore(db)
@@ -204,11 +204,11 @@ func TestRepoStore_Restore_DropsAliasesTheRestoredPathOutranks(t *testing.T) {
 	if err := aliases.Add(ctx, trashed, ownerName, "kept_"+suffix); err != nil {
 		t.Fatal(err)
 	}
-	if err := repos.Delete(ctx, trashed, ownerName, ownerID, time.Now()); err != nil {
+	if err := repos.Delete(ctx, trashed, ownerName, ownerID, time.Now(), noMove); err != nil {
 		t.Fatal(err)
 	}
 
-	if err := repos.Restore(ctx, trashed); err != nil {
+	if err := repos.Restore(ctx, trashed, ownerName, noMove); err != nil {
 		t.Fatalf("Restore must succeed despite conflicting aliases: %v", err)
 	}
 
@@ -235,7 +235,7 @@ func TestRepoStore_PurgeExpired_CascadesToAliases(t *testing.T) {
 	if err := aliases.Add(ctx, repoID, ownerName, "gone_"+suffix); err != nil {
 		t.Fatal(err)
 	}
-	if err := repos.Delete(ctx, repoID, ownerName, ownerID, time.Now().Add(-48*time.Hour)); err != nil {
+	if err := repos.Delete(ctx, repoID, ownerName, ownerID, time.Now().Add(-48*time.Hour), noMove); err != nil {
 		t.Fatal(err)
 	}
 
@@ -254,3 +254,5 @@ func TestRepoStore_PurgeExpired_CascadesToAliases(t *testing.T) {
 		t.Errorf("purge left %d aliases, want the cascade to remove them", n)
 	}
 }
+
+func noMove() error { return nil }

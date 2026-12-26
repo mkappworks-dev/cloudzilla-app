@@ -18,6 +18,7 @@ type AdminUsersData struct {
 	PerPage            int
 	PendingInvitations int
 	OrgNames           []string
+	OrphanedNames      []model.FormerName
 	Confirm            components.ConfirmFactors
 }
 
@@ -58,6 +59,8 @@ type AdminUserData struct {
 	Self         bool
 	Confirm      components.ConfirmFactors
 	EmailEnabled bool
+	UsernameHold time.Duration
+	HasPackages  bool
 }
 
 type AdminResetLinkFragData struct {

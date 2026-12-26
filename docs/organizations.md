@@ -134,11 +134,10 @@ syncing; 403 for a non-owner. The `org.rename` audit entry records `from` and `t
 `OrgService.RenameOrg` renames `<repos_root>/<old>/` to `<repos_root>/<new>/` in one `os.Rename`, so every repo, wiki
 and trashed copy moves together, then runs `OrgStore.Rename` in one transaction: the `organizations` row, `owner_name`
 on every repo row (soft-deleted included), the old name inserted into `org_aliases`, and the owner text kept in `events`
-and `notifications`. If the transaction fails the directory is renamed back. A crash between the two steps is an
-accepted window, as for a repository move; the recovery is to rename the directory by hand. Repo ids don't change, so
-webhooks, stars, issues, pull requests and avatars (keyed by org id) carry over; payloads sent afterwards carry the new
-`repository.full_name`, while `events.payload` and emails already sent keep the old text. Settings and team URLs
-(`/orgs/{org}/...`) don't redirect.
+and `notifications`. If the transaction fails the directory is renamed back, and after a crash the next start does it
+([Directory moves](./username-rename.md#directory-moves)). Repo ids don't change, so webhooks, stars, issues, pull
+requests and avatars (keyed by org id) carry over; payloads sent afterwards carry the new `repository.full_name`, while
+`events.payload` and emails already sent keep the old text. Settings and team URLs (`/orgs/{org}/...`) don't redirect.
 
 `org_aliases(org_id, name)` has a unique index on `lower(name)`. An old org name redirects until a user or organization
 takes it: the owner-name triggers (migrations 080 and 129) delete the org alias, and any repo alias under that name, in

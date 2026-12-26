@@ -97,7 +97,7 @@ func (s *RepoService) Create(ctx context.Context, ownerID int64, ownerUsername, 
 		Private:       private,
 		DefaultBranch: "main",
 	}
-	if err := s.repos.CreateWithOwnerName(ctx, r); err != nil {
+	if err := s.repos.CreateToFill(ctx, r); err != nil {
 		abandonNewRepo(ctx, s.repos, 0, repoPath)
 		return nil, repoNameErr("create repo", err)
 	}
@@ -117,6 +117,7 @@ func (s *RepoService) Create(ctx context.Context, ownerID int64, ownerUsername, 
 		}
 	}
 
+	endFill(ctx, s.repos, r.ID)
 	s.quota.Recompute(r)
 	return r, nil
 }
@@ -245,7 +246,7 @@ func (s *RepoService) CreateFromTemplate(ctx context.Context, templateRepoID, ne
 		Private:       false,
 		DefaultBranch: tmpl.DefaultBranch,
 	}
-	if err := s.repos.CreateWithOwnerName(ctx, newRepo); err != nil {
+	if err := s.repos.CreateToFill(ctx, newRepo); err != nil {
 		abandonNewRepo(ctx, s.repos, 0, dstPath)
 		return nil, repoNameErr("create repo from template", err)
 	}
@@ -266,6 +267,7 @@ func (s *RepoService) CreateFromTemplate(ctx context.Context, templateRepoID, ne
 		return nil, err
 	}
 
+	endFill(ctx, s.repos, newRepo.ID)
 	s.quota.Recompute(newRepo)
 	return newRepo, nil
 }

@@ -46,6 +46,10 @@ func (h *Handler) PageAdminUsers(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		slog.Error("list org names", "error", err)
 	}
+	orphaned, err := h.Services.AdminUser.OrphanedNames(r.Context())
+	if err != nil {
+		slog.Error("list usernames of deleted accounts", "error", err)
+	}
 	claims, _ := middleware.ClaimsFromContext(r.Context())
 	h.render(w, r, pages.AdminUsers(view.AdminUsersData{
 		BasePage:           basePage(r, h.Services),
@@ -57,6 +61,7 @@ func (h *Handler) PageAdminUsers(w http.ResponseWriter, r *http.Request) {
 		PerPage:            adminUsersPerPage,
 		PendingInvitations: pending,
 		OrgNames:           orgNames,
+		OrphanedNames:      orphaned,
 		Confirm:            h.confirmFactors(r, claims.UserID),
 	}))
 }
@@ -81,5 +86,7 @@ func (h *Handler) PageAdminUser(w http.ResponseWriter, r *http.Request) {
 		Self:         detail.User.ID == claims.UserID,
 		Confirm:      h.confirmFactors(r, claims.UserID),
 		EmailEnabled: h.Services.Email.Enabled(),
+		UsernameHold: h.Services.User.UsernameHold(),
+		HasPackages:  h.hasPackages(r.Context(), detail.User.ID),
 	}))
 }

@@ -83,6 +83,9 @@ func (h *Handler) CreateRepo(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("create repo: unsafe repository path", "owner", claims.Username, "error", err)
 		writeError(w, http.StatusUnprocessableEntity, unsafeRepoPathMessage)
 		return
+	case errors.Is(err, service.ErrUserRenamed):
+		writeError(w, http.StatusConflict, accountRenamedMessage)
+		return
 	case err != nil:
 		slog.Error("failed to create repo", "error", err)
 		writeError(w, http.StatusUnprocessableEntity, "failed to create repository")
@@ -105,7 +108,12 @@ func (h *Handler) ListUserRepos(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "user not found")
 		return
 	}
-	if repos == nil {
+	if len(repos) == 0 {
+		// The 404 is what lets middleware.UserAlias redirect a former username.
+		if _, err := h.Services.User.ResolveAlias(r.Context(), owner); err == nil {
+			writeError(w, http.StatusNotFound, "user not found")
+			return
+		}
 		repos = make([]model.Repository, 0)
 	}
 	writeJSON(w, http.StatusOK, repos)

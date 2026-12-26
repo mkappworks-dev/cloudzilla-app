@@ -47,8 +47,8 @@ func (s *RepoService) TransferRepo(ctx context.Context, repo *model.Repository, 
 	if newOwnerID != 0 && newOwnerID != requestingUserID {
 		return s.offerTransfer(ctx, repo, requestingUserID, newOwnerID)
 	}
-	return nil, s.moveRepo(ctx, repo, newOwnerName, repo.Name, func() error {
-		return s.repos.UpdateOwner(ctx, repo.ID, repo.OwnerName, repo.Name, newOwnerID, newOrgID, newOwnerName)
+	return nil, s.moveRepo(ctx, repo, newOwnerName, repo.Name, func(move func() error) error {
+		return s.repos.UpdateOwner(ctx, repo.ID, repo.OwnerName, repo.Name, newOwnerID, newOrgID, newOwnerName, move)
 	})
 }
 
@@ -102,8 +102,8 @@ func (s *RepoService) AcceptTransfer(ctx context.Context, id, userID int64, offe
 	if err := s.quota.CheckNewRepo(ctx, QuotaOwner{UserID: userID}); err != nil {
 		return nil, err
 	}
-	err = s.moveRepo(ctx, repo, recipient.Username, repo.Name, func() error {
-		return s.transfers.Accept(ctx, t.ID, userID, repo.OwnerName, repo.Name, recipient.Username)
+	err = s.moveRepo(ctx, repo, recipient.Username, repo.Name, func(move func() error) error {
+		return s.transfers.Accept(ctx, t.ID, userID, repo.OwnerName, repo.Name, recipient.Username, move)
 	})
 	if err != nil {
 		return nil, err
@@ -170,7 +170,7 @@ func (s *RepoService) incomingTransfer(ctx context.Context, id, userID int64) (*
 	return t, repo, nil
 }
 
-func (s *RepoService) moveRepo(ctx context.Context, repo *model.Repository, newOwnerName, newName string, update func() error) error {
+func (s *RepoService) moveRepo(ctx context.Context, repo *model.Repository, newOwnerName, newName string, update func(move func() error) error) error {
 	if err := ValidateName(newOwnerName); err != nil {
 		return fmt.Errorf("%w: owner %q", ErrInvalidRepoPath, newOwnerName)
 	}
@@ -192,25 +192,27 @@ func (s *RepoService) moveRepo(ctx context.Context, repo *model.Repository, newO
 		return ErrRepoNameTaken
 	}
 
-	if err := os.MkdirAll(filepath.Dir(newGitDir), 0755); err != nil {
-		return fmt.Errorf("create owner dir: %w", err)
-	}
 	moves := []dirMove{{from: oldGitDir, to: newGitDir}}
 	if oldWikiDir != "" {
 		moves = append(moves, dirMove{from: oldWikiDir, to: newWikiDir})
 	}
-	moved, err := renameDirs(moves)
-	if err != nil {
-		return fmt.Errorf("move git dir: %w", err)
-	}
-	// renameDirs skips a missing source, and a missing git dir means repo is a
-	// stale read: another request has moved or deleted it since.
-	if len(moved) == 0 || moved[0].from != oldGitDir {
-		revertDirs(moved)
-		return ErrRepoChanged
+	var moved []dirMove
+	move := func() (err error) {
+		if err := os.MkdirAll(filepath.Dir(newGitDir), 0755); err != nil {
+			return fmt.Errorf("create owner dir: %w", err)
+		}
+		if moved, err = renameDirs(moves); err != nil {
+			return fmt.Errorf("move git dir: %w", err)
+		}
+		// renameDirs skips a missing source, and a missing git dir means repo is a
+		// stale read: another request has moved or deleted it since.
+		if len(moved) == 0 || moved[0].from != oldGitDir {
+			return ErrRepoChanged
+		}
+		return nil
 	}
 
-	if err := update(); err != nil {
+	if err := update(move); err != nil {
 		revertDirs(moved)
 		return repoNameErr("update repo path", err)
 	}

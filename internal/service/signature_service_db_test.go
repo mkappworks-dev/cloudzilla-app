@@ -106,7 +106,7 @@ func TestUserService_SigningIdentities(t *testing.T) {
 	if slices.Contains(id.VerifiedEmails, primary) {
 		t.Errorf("verified emails %v include the unverified primary address", id.VerifiedEmails)
 	}
-	if !slices.ContainsFunc(id.VerifiedEmails, func(e string) bool { _, _, ok := parseNoreplyEmail(e); return ok }) {
+	if !slices.ContainsFunc(id.VerifiedEmails, func(e string) bool { _, ok := parseNoreplyEmail(e); return ok }) {
 		t.Errorf("verified emails %v lack the noreply address", id.VerifiedEmails)
 	}
 
@@ -294,15 +294,16 @@ func TestUserService_EmailOwners(t *testing.T) {
 		t.Fatal(err)
 	}
 	noreply := strings.ToLower(noreplyEmail(users.noreplyHost, &model.User{ID: uid, Username: username}))
-	wrongName := strings.Replace(noreply, "+"+username+"@", "+someone-else@", 1)
+	formerName := strings.Replace(noreply, "+"+username+"@", "+former-name@", 1)
+	unknownID := "999999999999+" + username + "@users.noreply." + users.noreplyHost
 
-	got, err := users.EmailOwners(ctx, []string{"Rhea@Example.com", username + "@test.invalid", "pending@example.com", "nobody@example.com", noreply, wrongName})
+	got, err := users.EmailOwners(ctx, []string{"Rhea@Example.com", username + "@test.invalid", "pending@example.com", "nobody@example.com", noreply, formerName, unknownID})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]int64{"rhea@example.com": uid, username + "@test.invalid": uid, noreply: uid}
+	want := map[string]int64{"rhea@example.com": uid, username + "@test.invalid": uid, noreply: uid, formerName: uid}
 	if !maps.Equal(got, want) {
-		t.Errorf("owners = %v, want %v (unverified, unknown and wrong-username noreply addresses left out)", got, want)
+		t.Errorf("owners = %v, want %v (unverified and unknown addresses left out)", got, want)
 	}
 	if empty, err := users.EmailOwners(ctx, nil); err != nil || len(empty) != 0 {
 		t.Errorf("no emails: %v, %v", empty, err)

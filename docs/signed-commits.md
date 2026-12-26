@@ -46,9 +46,10 @@ does not apply: its committer is the instance, not an account.
 
 A valid signature from an account's key is `verified` only when the committer email is one of that account's verified
 emails: the primary address if verified, the verified additional emails (`user_emails`), and the noreply address
-`<id>+<username>@users.noreply.<host>` (a noreply address minted under an earlier base URL also counts). For a GPG key
-the email must also be a UID email of the key. A UID email that is not verified on the account is listed under Settings
-as "not on your account" and does not count. An SSH key carries no emails, so only the account check applies.
+`<id>+<username>@users.noreply.<host>` (only the id is compared, so one minted under an earlier username or base URL
+also counts). For a GPG key the email must also be a UID email of the key. A UID email that is not verified on the
+account is listed under Settings as "not on your account" and does not count. An SSH key carries no emails, so only the
+account check applies.
 
 The committer email is read, not the author email, because that is the one git matches against the signer.
 

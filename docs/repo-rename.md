@@ -96,12 +96,15 @@ Deliveries after a rename carry the current `repository.name`; `repository.id` n
 on it. Only release payloads carry a `full_name` (`owner/name`). There is no `renamed` event yet. See
 [webhooks](./webhooks.md).
 
+A former username or organization name also leads to its owner's repositories, renamed ones included: see
+[username-rename](./username-rename.md#what-redirects) and [organizations](./organizations.md#rename).
+
 ## Failure and manual recovery
 
 `moveRepo` renames `<name>.git` and `<name>.wiki.git`, then runs the database transaction, and renames the directories
 back if it fails. That is the same shape as a transfer. The window between the directory move and the commit is
-accepted, with no journal: a crash there leaves the directories at the new name while the row still has the old one, and
-the repository answers as broken until fixed.
+accepted, with no journal (an [owner rename](./username-rename.md#directory-moves) has one): a crash there leaves the
+directories at the new name while the row still has the old one, and the repository answers as broken until fixed.
 
 To recover, stop the server (or accept that the repo is unavailable meanwhile) and move the directories back under
 `git.repos_root`:

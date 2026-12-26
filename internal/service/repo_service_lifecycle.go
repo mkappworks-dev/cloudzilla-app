@@ -39,11 +39,14 @@ func (s *RepoService) Delete(ctx context.Context, repoID, userID int64) error {
 	if wikiDir != "" {
 		dirs = append(dirs, wikiDir)
 	}
-	moved, err := renameDirs(movesAside(deletedSuffix(now), dirs...))
-	if err != nil {
-		return fmt.Errorf("rename git dir for soft delete: %w", err)
+	var moved []dirMove
+	move := func() (err error) {
+		if moved, err = renameDirs(movesAside(deletedSuffix(now), dirs...)); err != nil {
+			return fmt.Errorf("rename git dir for soft delete: %w", err)
+		}
+		return nil
 	}
-	if err := s.repos.Delete(ctx, repoID, repo.OwnerName, userID, now); err != nil {
+	if err := s.repos.Delete(ctx, repoID, repo.OwnerName, userID, now, move); err != nil {
 		revertDirs(moved)
 		return err
 	}
@@ -84,12 +87,15 @@ func (s *RepoService) Restore(ctx context.Context, repoID, requesterID int64, is
 	if !ok {
 		return fmt.Errorf("restore: no soft-deleted copy of %s/%s on disk", repo.OwnerName, repo.Name)
 	}
-	restored, err := renameDirs([]dirMove{{from: gitDir + suffix, to: gitDir}, {from: wikiDir + suffix, to: wikiDir}})
-	if err != nil {
-		return fmt.Errorf("rename git dir back on restore: %w", err)
+	var restored []dirMove
+	move := func() (err error) {
+		if restored, err = renameDirs([]dirMove{{from: gitDir + suffix, to: gitDir}, {from: wikiDir + suffix, to: wikiDir}}); err != nil {
+			return fmt.Errorf("rename git dir back on restore: %w", err)
+		}
+		return nil
 	}
 
-	if err := s.repos.Restore(ctx, repoID); err != nil {
+	if err := s.repos.Restore(ctx, repoID, repo.OwnerName, move); err != nil {
 		revertDirs(restored)
 		return err
 	}
