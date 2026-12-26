@@ -15,7 +15,7 @@ func parseSCIMFilter(filter, urn string, allowed map[string]string) ([]model.SCI
 		return nil, nil
 	}
 	bad := func() ([]model.SCIMTerm, error) {
-		return nil, scimBad("invalidFilter", "Only eq and and are supported, on id, userName, externalId and displayName.")
+		return nil, scimBad("invalidFilter", "Only eq and and are supported, on id, userName, externalId, displayName and members.")
 	}
 	var terms []model.SCIMTerm
 	for {

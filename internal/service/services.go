@@ -273,7 +273,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	stackSvc.WithTimeline(pullEventSvc, webhookSvc, stores.User).WithRestack(code, branchProtectionSvc, stores.PullReview, pushSvc)
 	stateEffects.WithStacks(stackSvc)
 	commentSvc := NewCommentService(stores.Comment, stores.Mention, stores.Issue, stores.Pull, userSvc, notifSvc).WithThreadSubscriptions(threadSubSvc).WithTeamMentions(teamSvc)
-	scimSvc := NewSCIMService(stores.SCIM, stores.SSO, stores.User, userSvc, auditSvc, cfg.Server.BaseURL).WithSecurityNotices(emailSvc)
+	scimSvc := NewSCIMService(stores.SCIM, stores.SSO, stores.User, userSvc, auditSvc, cfg.Server.BaseURL).WithSecurityNotices(emailSvc).WithGroups(groupSyncSvc)
 	return &Services{
 		User:               userSvc,
 		AdminUser:          NewAdminUserService(stores.User, stores.Passkey, userSvc, auditSvc).WithSecurityNotices(emailSvc).WithPasswordResets(passwordResetSvc).WithSCIM(scimSvc),

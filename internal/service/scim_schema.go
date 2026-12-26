@@ -121,7 +121,7 @@ func (s *SCIMService) Schemas() []map[string]any {
 		}),
 		schema(scimSchemaGroup, "Group", []scimAttr{
 			{name: "displayName", kind: "string", required: true, uniqueness: "server"},
-			{name: "externalId", kind: "string", exact: true},
+			{name: "externalId", kind: "string", exact: true, uniqueness: "server"},
 			{name: "members", kind: "complex", multi: true, sub: []scimAttr{
 				{name: "value", kind: "string", mutability: "immutable"}, {name: "display", kind: "string", mutability: "readOnly"},
 			}},

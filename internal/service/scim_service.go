@@ -39,6 +39,7 @@ type SCIMService struct {
 	user    *UserService
 	audit   *AuditService
 	notices *EmailService
+	groups  *GroupSyncService
 	baseURL string
 }
 
@@ -48,6 +49,11 @@ func NewSCIMService(s *store.SCIMStore, sso *store.SSOStore, users *store.UserSt
 
 func (s *SCIMService) WithSecurityNotices(e *EmailService) *SCIMService {
 	s.notices = e
+	return s
+}
+
+func (s *SCIMService) WithGroups(g *GroupSyncService) *SCIMService {
+	s.groups = g
 	return s
 }
 

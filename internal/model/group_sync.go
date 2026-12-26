@@ -57,3 +57,28 @@ type MembershipChange struct {
 	// Groups that gave it, when it was added.
 	Groups string
 }
+
+type SCIMGroupMember struct {
+	ID       string
+	UserName string
+}
+
+// SCIMMemberOp adds, removes or replaces members by their SCIM IDs, which are lower-case UUIDs.
+type SCIMMemberOp struct {
+	Op  string
+	IDs []string
+	// All makes a removal take everyone.
+	All bool
+}
+
+const (
+	SCIMMembersAdd     = "add"
+	SCIMMembersRemove  = "remove"
+	SCIMMembersReplace = "replace"
+)
+
+// SCIMGroupChange holds only what a request sets; Members apply in order.
+type SCIMGroupChange struct {
+	Name, ExternalID *string
+	Members          []SCIMMemberOp
+}
