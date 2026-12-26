@@ -40,8 +40,8 @@ type CloudzillaTokenResolver interface {
 	ResolveLiveToken(ctx context.Context, repo *model.Repository, value string) (live bool, err error)
 }
 
-// Unlike secretscan.Scan it can fail, so a broken scanner can be told apart from a clean blob.
-type SecretScanFunc func(path string, content []byte, maxBytes int) ([]secretscan.Finding, error)
+// Unlike Ruleset.Scan it can fail, so a broken scanner can be told apart from a clean blob.
+type SecretScanFunc func(rules *secretscan.Ruleset, path string, content []byte, maxBytes int) ([]secretscan.Finding, error)
 
 type PushScanService struct {
 	alerts   *SecretAlertService
@@ -50,8 +50,26 @@ type PushScanService struct {
 	scan     SecretScanFunc
 	notifier SecretAlertNotifier
 	tokens   CloudzillaTokenResolver
+	rules    SecretRuleSource
 
 	postReceiveDone func()
+}
+
+type SecretRuleSource interface {
+	For(ctx context.Context, repoID int64) (*secretscan.Ruleset, error)
+}
+
+// A push must not go unchecked because its settings could not be read.
+func rulesOrDefault(ctx context.Context, src SecretRuleSource, repoID int64) *secretscan.Ruleset {
+	if src == nil {
+		return secretscan.Default()
+	}
+	rules, err := src.For(ctx, repoID)
+	if err != nil {
+		slog.Error("secret-scan: load rules, using the built-in defaults", "repo_id", repoID, "error", err)
+		return secretscan.Default()
+	}
+	return rules
 }
 
 func NewPushScanService(alerts *SecretAlertService, cfg config.SecretScanningConfig, baseURL string) *PushScanService {
@@ -69,8 +87,8 @@ func NewPushScanService(alerts *SecretAlertService, cfg config.SecretScanningCon
 		alerts:  alerts,
 		cfg:     cfg,
 		baseURL: strings.TrimRight(baseURL, "/"),
-		scan: func(path string, content []byte, maxBytes int) ([]secretscan.Finding, error) {
-			return secretscan.Scan(path, content, maxBytes), nil
+		scan: func(rules *secretscan.Ruleset, path string, content []byte, maxBytes int) ([]secretscan.Finding, error) {
+			return rules.Scan(path, content, maxBytes), nil
 		},
 	}
 }
@@ -82,6 +100,11 @@ func defaultSecretScanning() config.SecretScanningConfig {
 
 func (s *PushScanService) WithNotifier(n SecretAlertNotifier) *PushScanService {
 	s.notifier = n
+	return s
+}
+
+func (s *PushScanService) WithRules(r SecretRuleSource) *PushScanService {
+	s.rules = r
 	return s
 }
 
@@ -127,6 +150,12 @@ func (e *SecretDetectedError) Error() string {
 		e.Type, e.Path, e.Line, more, e.URL)
 }
 
+// The path decides the mode of what a blob holds.
+type blobAt struct {
+	hash plumbing.Hash
+	path string
+}
+
 type pathFinding struct {
 	secretscan.Finding
 	Path string
@@ -143,6 +172,8 @@ type PushScan struct {
 	repo     *model.Repository
 	store    storer.Storer
 	pusherID int64
+	// Loaded once, so a settings change during the push does not split it.
+	rules *secretscan.Ruleset
 
 	tips []plumbing.Hash
 	// commits holds the commits no ref reached before the push, parents first.
@@ -151,7 +182,7 @@ type PushScan struct {
 	walked    bool
 	scanned   map[plumbing.Hash]bool
 	findings  map[plumbing.Hash][]pathFinding
-	blobs     map[plumbing.Hash][]secretscan.Finding
+	blobs     map[blobAt][]secretscan.Finding
 	blobsRead int
 	// recorded holds the alerts a blocked push already wrote, so a second ref sharing a commit does not repeat them.
 	recorded map[string]*model.SecretScanAlert
@@ -177,7 +208,7 @@ func (s *PushScanService) Begin(repo *model.Repository, gitRepo *gogit.Repositor
 		byHash:        make(map[plumbing.Hash]*object.Commit),
 		scanned:       make(map[plumbing.Hash]bool),
 		findings:      make(map[plumbing.Hash][]pathFinding),
-		blobs:         make(map[plumbing.Hash][]secretscan.Finding),
+		blobs:         make(map[blobAt][]secretscan.Finding),
 		recorded:      make(map[string]*model.SecretScanAlert),
 		revokedHashes: make(map[string]bool),
 		budgeted:      true,
@@ -229,7 +260,7 @@ func (p *PushScan) Check(ctx context.Context, cmd *packp.Command) error {
 	seen := make(map[string]bool)
 	for _, c := range p.reachable([]plumbing.Hash{tip}) {
 		for _, f := range p.findings[c.Hash] {
-			if f.Confidence != secretscan.High {
+			if f.Mode != secretscan.Block {
 				continue
 			}
 			block, revoked := p.blocks(ctx, cmd, c.Hash, f)
@@ -262,7 +293,7 @@ func (p *PushScan) Check(ctx context.Context, cmd *packp.Command) error {
 		}
 	}
 	return &SecretDetectedError{
-		Type: first.SecretType, Path: blocking[0].Path, Line: blocking[0].Line, More: len(blocking) - 1,
+		Type: blocking[0].Label(), Path: blocking[0].Path, Line: blocking[0].Line, More: len(blocking) - 1,
 		Revoked: blocking[0].revoked,
 		URL:     fmt.Sprintf("%s/%s/%s/security/secrets/%d", p.svc.baseURL, p.repo.OwnerName, p.repo.Name, first.Number),
 	}
@@ -418,6 +449,13 @@ func (p *PushScan) walk() {
 	}
 }
 
+func (p *PushScan) ruleset(ctx context.Context) *secretscan.Ruleset {
+	if p.rules == nil {
+		p.rules = rulesOrDefault(ctx, p.svc.rules, p.repo.ID)
+	}
+	return p.rules
+}
+
 func (p *PushScan) scanCommits(ctx context.Context, commits []*object.Commit) {
 	for _, c := range commits {
 		if p.scanned[c.Hash] {
@@ -451,19 +489,22 @@ func (p *PushScan) scanCommit(ctx context.Context, c *object.Commit) bool {
 
 // bases are the same directory's trees in the commit's parents.
 func (p *PushScan) scanTree(ctx context.Context, commit plumbing.Hash, tree *object.Tree, bases []*object.Tree, prefix string) bool {
-	known := make(map[plumbing.Hash]bool)
+	known := make(map[plumbing.Hash][]object.TreeEntry)
 	for _, b := range bases {
 		if b.Hash == tree.Hash {
 			return true
 		}
 		for _, e := range b.Entries {
 			if e.Mode != filemode.Submodule {
-				known[e.Hash] = e.Mode == filemode.Dir
+				known[e.Hash] = append(known[e.Hash], e)
 			}
 		}
 	}
 	for _, e := range tree.Entries {
-		if isDir, ok := known[e.Hash]; ok && isDir == (e.Mode == filemode.Dir) {
+		if was, ok := sameKind(known[e.Hash], e); ok {
+			if was.Name != e.Name && !p.scanMoved(ctx, commit, e, prefix+was.Name, prefix+e.Name) {
+				return false
+			}
 			continue
 		}
 		switch e.Mode {
@@ -496,8 +537,44 @@ func (p *PushScan) scanTree(ctx context.Context, commit plumbing.Hash, tree *obj
 	return true
 }
 
+func sameKind(known []object.TreeEntry, e object.TreeEntry) (was object.TreeEntry, ok bool) {
+	for _, k := range known {
+		if (k.Mode == filemode.Dir) != (e.Mode == filemode.Dir) {
+			continue
+		}
+		if k.Name == e.Name {
+			return k, true
+		}
+		was, ok = k, true
+	}
+	return was, ok
+}
+
+// scanMoved checks only what a rename brought out of an ignored or alert-only path: the rest was checked where it was.
+func (p *PushScan) scanMoved(ctx context.Context, commit plumbing.Hash, e object.TreeEntry, from, to string) bool {
+	switch e.Mode {
+	case filemode.Submodule, filemode.Symlink:
+		return true
+	case filemode.Dir:
+		tree, err := object.GetTree(p.store, e.Hash)
+		if err != nil {
+			p.stop("read tree", err)
+			return false
+		}
+		for _, sub := range tree.Entries {
+			if !p.scanMoved(ctx, commit, sub, from+"/"+sub.Name, to+"/"+sub.Name) {
+				return false
+			}
+		}
+		return true
+	}
+	rules := p.ruleset(ctx)
+	return rules.PathMode(from) >= rules.PathMode(to) || p.scanBlob(ctx, commit, to, e.Hash)
+}
+
 func (p *PushScan) scanBlob(ctx context.Context, commit plumbing.Hash, path string, h plumbing.Hash) bool {
-	fs, ok := p.blobs[h]
+	at := blobAt{h, path}
+	fs, ok := p.blobs[at]
 	if !ok {
 		if p.budgeted {
 			switch {
@@ -518,7 +595,7 @@ func (p *PushScan) scanBlob(ctx context.Context, commit plumbing.Hash, path stri
 			return false
 		}
 		if obj.Size() > int64(p.svc.cfg.MaxBlobBytes) {
-			p.blobs[h] = nil
+			p.blobs[at] = nil
 			return true
 		}
 		content, err := readBlob(obj)
@@ -527,11 +604,11 @@ func (p *PushScan) scanBlob(ctx context.Context, commit plumbing.Hash, path stri
 			return false
 		}
 		p.blobsRead++
-		if fs, err = p.svc.scan(path, content, p.svc.cfg.MaxBlobBytes); err != nil {
+		if fs, err = p.svc.scan(p.ruleset(ctx), path, content, p.svc.cfg.MaxBlobBytes); err != nil {
 			p.stop("scanner error", err)
 			return false
 		}
-		p.blobs[h] = fs
+		p.blobs[at] = fs
 	}
 	for _, f := range fs {
 		p.findings[commit] = append(p.findings[commit], pathFinding{Finding: f, Path: path})

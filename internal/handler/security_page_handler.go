@@ -12,6 +12,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/secretscan"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
@@ -308,7 +309,7 @@ func (h *Handler) securitySnippet(ctx context.Context, repo *model.Repository, a
 		CommitShort: view.ShortSHA(loc.CommitSHA),
 		FileURL:     "/" + repo.OwnerName + "/" + repo.Name + "/blob/" + loc.CommitSHA + "/" + loc.FilePath + "#L" + strconv.Itoa(loc.LineNumber),
 	}
-	snip, err := h.Services.Code.SecretSnippet(ctx, repo.OwnerName, repo.Name, alert, loc)
+	snip, err := h.Services.Code.SecretSnippet(ctx, repo.OwnerName, repo.Name, secretscan.Default(), alert, loc)
 	if err != nil {
 		if !errors.Is(err, service.ErrCommitGone) {
 			slog.Warn("security: read snippet failed", "alert_id", alert.ID, "error", err)

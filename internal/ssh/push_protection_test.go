@@ -72,9 +72,9 @@ func newSSHPushEnv(t *testing.T, protection bool) *sshPushEnv {
 		addr: serve(t, New(cfg.Git, svcs)), key: key, svcs: svcs, repo: repo, repoID: repoID, userID: userID, base: base,
 		command: "git-receive-pack '/" + owner + "/" + name + ".git'", path: "/" + owner + "/" + name,
 	}
-	svcs.PushScan.WithScanner(func(path string, content []byte, max int) ([]secretscan.Finding, error) {
+	svcs.PushScan.WithScanner(func(rules *secretscan.Ruleset, path string, content []byte, max int) ([]secretscan.Finding, error) {
 		e.scans.Add(1)
-		return secretscan.Scan(path, content, max), nil
+		return rules.Scan(path, content, max), nil
 	})
 	return e
 }

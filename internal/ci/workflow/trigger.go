@@ -3,7 +3,8 @@ package workflow
 import (
 	"regexp"
 	"strings"
-	"unicode/utf8"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/glob"
 )
 
 // Pattern bytes times path bytes, about four seconds of matching: without it one pushed file could hold a CPU for hours.
@@ -102,9 +103,9 @@ func MatchRefPatterns(patterns []string, name string) bool { return matchPattern
 
 // ValidRefPattern is false for a pattern that no branch or tag name can match.
 func ValidRefPattern(p string) bool {
-	glob := strings.TrimPrefix(p, "!")
-	_, err := compileGlob(glob, false)
-	return err == nil && glob != "" && !strings.ContainsAny(glob, "[]\\ ~^:\t\r\n")
+	name := strings.TrimPrefix(p, "!")
+	_, err := glob.Compile(name, false)
+	return err == nil && name != "" && !strings.ContainsAny(name, "[]\\ ~^:\t\r\n")
 }
 
 func matchPatterns(patterns []string, name string) bool {
@@ -121,8 +122,8 @@ type patternList []pattern
 func compilePatterns(patterns []string, filePaths bool) patternList {
 	out := make(patternList, len(patterns))
 	for i, p := range patterns {
-		glob, neg := strings.CutPrefix(p, "!")
-		out[i] = pattern{globRegexp(glob, filePaths), neg}
+		name, neg := strings.CutPrefix(p, "!")
+		out[i] = pattern{globRegexp(name, filePaths), neg}
 	}
 	return out
 }
@@ -137,41 +138,10 @@ func (l patternList) match(name string) bool {
 	return matched
 }
 
-func globRegexp(glob string, filePath bool) *regexp.Regexp {
-	re, err := compileGlob(glob, filePath)
+func globRegexp(pattern string, filePath bool) *regexp.Regexp {
+	re, err := glob.Compile(pattern, filePath)
 	if err != nil {
 		return regexp.MustCompile(`^\b$`)
 	}
 	return re
-}
-
-// Follows GitHub's filter patterns: * stops at /, ** does not, ? and + apply to the preceding character. In a file path
-// **/ also matches no directory at all, so **/*.md covers README.md; branch patterns never did that here.
-func compileGlob(glob string, filePath bool) (*regexp.Regexp, error) {
-	var b strings.Builder
-	b.WriteString("(?s)^")
-	atSegment := true
-	for i := 0; i < len(glob); {
-		c, size := utf8.DecodeRuneInString(glob[i:])
-		rest := glob[i:]
-		switch {
-		case filePath && atSegment && strings.HasPrefix(rest, "**/"):
-			b.WriteString("(.*/)?")
-			i += len("**/")
-			continue
-		case strings.HasPrefix(rest, "**"):
-			b.WriteString(".*")
-			size = len("**")
-		case c == '*':
-			b.WriteString("[^/]*")
-		case c == '?' || c == '+':
-			b.WriteRune(c)
-		default:
-			b.WriteString(regexp.QuoteMeta(rest[:size]))
-		}
-		atSegment = c == '/'
-		i += size
-	}
-	b.WriteString("$")
-	return regexp.Compile(b.String())
 }

@@ -366,12 +366,12 @@ func TestSecretScanStore_FailedRetriesAfterItsDelay(t *testing.T) {
 func TestBackfill_SweepDeletesOnlyBlockedAlertsPastSevenDays(t *testing.T) {
 	f := newScanFixture(t, defaultScanCfg)
 	ctx := context.Background()
-	blocked, _, err := f.alerts.Record(ctx, f.repo.ID, secretscan.Finding{Type: "aws_access_key_id", Line: 1, Value: awsKey, Confidence: secretscan.High},
+	blocked, _, err := f.alerts.Record(ctx, f.repo.ID, secretscan.Finding{Type: "aws_access_key_id", Line: 1, Value: awsKey, Mode: secretscan.Block},
 		model.SecretSighting{CommitSHA: "aaa", FilePath: ".env"}, model.SecretEventBlocked)
 	if err != nil {
 		t.Fatal(err)
 	}
-	reached, _, _ := f.alerts.Record(ctx, f.repo.ID, secretscan.Finding{Type: "aws_access_key_id", Line: 1, Value: awsKeyOther, Confidence: secretscan.High},
+	reached, _, _ := f.alerts.Record(ctx, f.repo.ID, secretscan.Finding{Type: "aws_access_key_id", Line: 1, Value: awsKeyOther, Mode: secretscan.Block},
 		model.SecretSighting{CommitSHA: "bbb", FilePath: ".env"}, model.SecretEventFound)
 	testutil.Exec(t, f.db, `UPDATE secret_scan_alerts SET created_at = NOW() - INTERVAL '8 days' WHERE repo_id = $1`, f.repo.ID)
 

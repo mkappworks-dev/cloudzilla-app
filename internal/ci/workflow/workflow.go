@@ -15,6 +15,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/glob"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 )
 
@@ -622,15 +623,8 @@ func (d *decoder) pathPatterns(n *yaml.Node, what string) []string {
 }
 
 func (d *decoder) pathPattern(n *yaml.Node, what, p string) {
-	glob := strings.TrimPrefix(p, "!")
-	_, err := compileGlob(glob, true)
-	switch {
-	case err != nil:
-		d.errAt(n, "%s: %q is not a valid pattern", what, p)
-	case strings.ContainsAny(glob, `[]\`):
-		d.errAt(n, `%s: %q uses [, ] or \, which are not supported (use * instead)`, what, p)
-	case slices.ContainsFunc(strings.Split(glob, "/"), func(seg string) bool { return seg == "" || seg == "." || seg == ".." }):
-		d.errAt(n, "%s: %q never matches: write it from the repository root, with no leading or trailing / (use dir/** for a directory)", what, p)
+	if problem := glob.PathProblem(strings.TrimPrefix(p, "!")); problem != "" {
+		d.errAt(n, "%s: %q %s", what, p, problem)
 	}
 }
 

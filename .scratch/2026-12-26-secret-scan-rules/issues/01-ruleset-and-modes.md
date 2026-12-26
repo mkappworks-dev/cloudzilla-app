@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: None
 
 Spec: [../spec.md](../spec.md) (Modes, Paths, Scanner; decision 1)
@@ -22,7 +22,7 @@ Spec: [../spec.md](../spec.md) (Modes, Paths, Scanner; decision 1)
 
 ## Acceptance criteria
 
-- [ ] A path lowers a mode and never raises one; an enforced rule and `cloudzilla_token` ignore paths
-- [ ] Each new rule has a hit and a near miss
-- [ ] The package imports no store and no service
-- [ ] The existing push, web editor and history scan tests pass unchanged except for the renamed field
+- [x] A path lowers a mode and never raises one; an enforced rule and `cloudzilla_token` ignore paths
+- [x] Each new rule has a hit and a near miss
+- [x] The package imports no store and no service
+- [x] The existing push, web editor and history scan tests pass unchanged except for the renamed field

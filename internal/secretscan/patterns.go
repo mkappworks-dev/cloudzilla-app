@@ -7,27 +7,43 @@ import (
 	"strings"
 )
 
-type Confidence int
+// Mode is ordered: a higher one is stricter.
+type Mode int
 
 const (
-	Low Confidence = iota + 1
-	High
+	Off Mode = iota
+	Alert
+	Block
 )
 
-func (c Confidence) String() string {
-	if c == High {
-		return "high"
+func (m Mode) String() string {
+	switch m {
+	case Alert:
+		return "alert"
+	case Block:
+		return "block"
 	}
-	return "low"
+	return "off"
 }
 
-// Group is the capture group holding the secret (0 for the whole match).
-type Pattern struct {
-	Type       string
-	Confidence Confidence
-	Re         *regexp.Regexp
-	Group      int
-	accept     func(m match) bool
+func ParseMode(s string) (Mode, bool) {
+	for _, m := range []Mode{Off, Alert, Block} {
+		if s == m.String() {
+			return m, true
+		}
+	}
+	return Off, false
+}
+
+const CloudzillaToken = "cloudzilla_token"
+
+// Mode is the default; Group is the capture group holding the secret (0 for the whole match).
+type Rule struct {
+	Type   string
+	Mode   Mode
+	Re     *regexp.Regexp
+	Group  int
+	accept func(m match) bool
 	// Extends the value from the match through the first match of spanEnd, so a multi-line secret is identified by its
 	// material and not by its header.
 	spanEnd *regexp.Regexp
@@ -43,41 +59,89 @@ const minGenericEntropy = 3.5
 
 var placeholderWords = []string{"your", "example", "placeholder", "changeme", "xxxx", "<", "todo"}
 
-// Ordered high confidence first: Scan drops a lower-confidence finding that repeats a value already found on the same
-// line.
-var Patterns = []Pattern{
+var builtin = []Rule{
 	{
-		Type:       "aws_access_key_id",
-		Confidence: High,
-		Re:         regexp.MustCompile(`\b(?:AKIA|ASIA)[A-Z2-7]{16}\b`),
-		accept:     notAWSDocsKey,
+		Type:   "aws_access_key_id",
+		Mode:   Block,
+		Re:     regexp.MustCompile(`\b(?:AKIA|ASIA)[A-Z2-7]{16}\b`),
+		accept: notAWSDocsKey,
 	},
 	{
-		Type:       "private_key",
-		Confidence: High,
-		Re:         regexp.MustCompile(`-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----`),
-		spanEnd:    regexp.MustCompile(`-----END (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----`),
-		accept:     hasKeyMaterial,
+		Type:    "private_key",
+		Mode:    Block,
+		Re:      regexp.MustCompile(`-----BEGIN (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----`),
+		spanEnd: regexp.MustCompile(`-----END (?:[A-Z]+ )*PRIVATE KEY(?: BLOCK)?-----`),
+		accept:  hasKeyMaterial,
 	},
 	{
-		Type:       "cloudzilla_token",
-		Confidence: High,
-		Re:         regexp.MustCompile(`\bczp_[0-9a-f]{64}\b`),
+		Type: CloudzillaToken,
+		Mode: Block,
+		Re:   regexp.MustCompile(`\bczp_[0-9a-f]{64}\b`),
 	},
 	{
-		Type:       "jwt_secret",
-		Confidence: High,
-		Re:         regexp.MustCompile(`(?i)\bjwt[_-]?secret\b["']?\s*[:=]\s*["']?([^\s"'$\{][^\s"']{15,})`),
-		Group:      1,
-		accept:     isSecretLiteral,
+		Type: "github_token",
+		Mode: Block,
+		// An installation token (ghs_) has been ghs_<app id>_<JWT> since 2026, about 520 characters with dots.
+		Re:     regexp.MustCompile(`\b(?:gh[opru]_[A-Za-z0-9]{36,}|ghs_[A-Za-z0-9._-]{36,}|github_pat_[A-Za-z0-9]{22}_[A-Za-z0-9]{59})`),
+		accept: notFiller,
 	},
 	{
-		Type:       "generic_api_key",
-		Confidence: Low,
-		Re:         regexp.MustCompile(`(?i)(?:api[_-]?key|secret|token)["']?\s*[:=]\s*["']([A-Za-z0-9+/_=.-]{20,})["']`),
-		Group:      1,
-		accept:     looksRandom,
+		Type:   "gitlab_token",
+		Mode:   Block,
+		Re:     regexp.MustCompile(`\bglpat-[A-Za-z0-9_-]{20,}(?:\.[0-9a-z]+)*`),
+		accept: notFiller,
 	},
+	{
+		Type:   "slack_token",
+		Mode:   Block,
+		Re:     regexp.MustCompile(`\b(?:xoxb(?:-[0-9]{10,13}){2}-[A-Za-z0-9]{20,}|xoxp(?:-[0-9]{10,13}){3}-[A-Za-z0-9]{28,})`),
+		accept: notFiller,
+	},
+	{
+		Type:   "stripe_key",
+		Mode:   Block,
+		Re:     regexp.MustCompile(`\b[rs]k_live_[A-Za-z0-9]{24,}`),
+		accept: notFiller,
+	},
+	{
+		Type:   "google_api_key",
+		Mode:   Block,
+		Re:     regexp.MustCompile(`\b(AIza[A-Za-z0-9_-]{35})(?:[^A-Za-z0-9_-]|$)`),
+		Group:  1,
+		accept: notFiller,
+	},
+	{
+		Type:   "jwt_secret",
+		Mode:   Block,
+		Re:     regexp.MustCompile(`(?i)\bjwt[_-]?secret\b["']?\s*[:=]\s*["']?([^\s"'$\{][^\s"']{15,})`),
+		Group:  1,
+		accept: isSecretLiteral,
+	},
+	{
+		Type:   "generic_api_key",
+		Mode:   Alert,
+		Re:     regexp.MustCompile(`(?i)(?:api[_-]?key|secret|token)["']?\s*[:=]\s*["']([A-Za-z0-9+/_=.-]{20,})["']`),
+		Group:  1,
+		accept: looksRandom,
+	},
+}
+
+func BuiltinTypes() []string {
+	out := make([]string, len(builtin))
+	for i, r := range builtin {
+		out[i] = r.Type
+	}
+	return out
+}
+
+const (
+	minIssuerEntropy = 3
+	issuerTail       = 20
+)
+
+// `ghp_xxxxxxxx…` or `glpat-your-token-goes-here` in documentation.
+func notFiller(m match) bool {
+	return entropy(m.value[max(len(m.value)-issuerTail, 0):]) >= minIssuerEntropy && !isPlaceholderPhrase(m.value)
 }
 
 // The other placeholder words are left out: in a random 16-character ID they would be chance, not a placeholder.

@@ -20,7 +20,7 @@ func (s *PushScanService) CheckWebContent(ctx context.Context, repo *model.Repos
 	}
 	ctx, cancel := context.WithTimeout(ctx, s.cfg.PushTimeout)
 	defer cancel()
-	findings, err := s.scan(path, content, s.cfg.MaxBlobBytes)
+	findings, err := s.scan(rulesOrDefault(ctx, s.rules, repo.ID), path, content, s.cfg.MaxBlobBytes)
 	if err != nil || ctx.Err() != nil {
 		slog.Warn("push-protection: web scan incomplete", "repo_id", repo.ID, "error", err)
 		return nil
@@ -30,7 +30,7 @@ func (s *PushScanService) CheckWebContent(ctx context.Context, repo *model.Repos
 	cmd := &packp.Command{Name: plumbing.NewBranchReferenceName(branch)}
 	var blocking []blockedFinding
 	for _, f := range findings {
-		if f.Confidence != secretscan.High {
+		if f.Mode != secretscan.Block {
 			continue
 		}
 		pf := pathFinding{Finding: f, Path: path}
@@ -52,7 +52,7 @@ func (s *PushScanService) CheckWebContent(ctx context.Context, repo *model.Repos
 		}
 	}
 	return &SecretDetectedError{
-		Type: first.SecretType, Path: path, Line: blocking[0].Line, More: len(blocking) - 1, Revoked: blocking[0].revoked,
+		Type: blocking[0].Label(), Path: path, Line: blocking[0].Line, More: len(blocking) - 1, Revoked: blocking[0].revoked,
 		URL: fmt.Sprintf("%s/%s/%s/security/secrets/%d", s.baseURL, repo.OwnerName, repo.Name, first.Number),
 	}
 }
