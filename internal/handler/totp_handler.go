@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
@@ -120,21 +121,33 @@ func (h *Handler) VerifyTOTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.Services.Reauth.CheckSecondFactor(r.Context(), userID, r.FormValue("code"), r.FormValue("backup_code")); err != nil {
+	refuse := func(msg string) {
+		data := h.totpVerifyData(r, userID, next)
+		data.Error = msg
+		h.render(w, r, pages.TOTPVerify(data))
+	}
+	var detail map[string]any
+	if answer := r.FormValue("passkey"); answer != "" {
+		if err := h.Services.Passkey.Check(r.Context(), model.PasskeySecondFactor, userID, answer); err != nil {
+			status, msg := passkeyRefusal(err)
+			if status == http.StatusInternalServerError {
+				slog.Error("two-factor sign-in with a passkey", "user_id", userID, "error", err)
+			}
+			refuse(msg)
+			return
+		}
+		detail = map[string]any{"second_factor": "passkey"}
+	} else if err := h.Services.Reauth.CheckSecondFactor(r.Context(), userID, r.FormValue("code"), r.FormValue("backup_code")); err != nil {
 		msg := "Invalid code. Please try again."
 		switch {
 		case errors.Is(err, service.ErrReauthThrottled):
-			msg = "Too many incorrect codes. Try again in 15 minutes."
+			msg = tooManyCodes(h.passkeyOriginFor(r, userID) != "")
 			slog.Warn("two-factor sign-in throttled", "user_id", userID)
 		case !errors.Is(err, service.ErrReauthFailed):
 			slog.Error("two-factor sign-in", "user_id", userID, "error", err)
 			msg = "Something went wrong. Please try again."
 		}
-		h.render(w, r, pages.TOTPVerify(view.TOTPVerifyPageData{
-			BasePage: basePage(r, h.Services),
-			Error:    msg,
-			Next:     next,
-		}))
+		refuse(msg)
 		return
 	}
 
@@ -144,11 +157,7 @@ func (h *Handler) VerifyTOTP(w http.ResponseWriter, r *http.Request) {
 	// Minted before the link completes, so a suspended account changes nothing.
 	fullToken, err := h.Services.User.GenerateTokenForUser(r.Context(), userID)
 	if errors.Is(err, service.ErrAccountSuspended) {
-		h.render(w, r, pages.TOTPVerify(view.TOTPVerifyPageData{
-			BasePage: basePage(r, h.Services),
-			Error:    accountSuspendedMessage,
-			Next:     next,
-		}))
+		refuse(accountSuspendedMessage)
 		return
 	}
 	if err != nil {
@@ -162,14 +171,17 @@ func (h *Handler) VerifyTOTP(w http.ResponseWriter, r *http.Request) {
 			if !errors.Is(err, service.ErrOAuthAccountExists) {
 				slog.Error("complete oauth link after totp", "user_id", userID, "error", err)
 			}
-			h.render(w, r, pages.TOTPVerify(view.TOTPVerifyPageData{
-				BasePage: basePage(r, h.Services),
-				Error:    "Your account changed while you were signing in with Google. Sign in again.",
-				Next:     next,
-			}))
+			refuse("Your account changed while you were signing in with Google. Sign in again.")
 			return
 		}
 	}
 
-	h.startSession(w, r, u, fullToken, next, nil)
+	h.startSession(w, r, u, fullToken, next, detail)
+}
+
+func tooManyCodes(passkey bool) string {
+	if passkey {
+		return "Too many incorrect codes. Try again in 15 minutes, or use a passkey now."
+	}
+	return "Too many incorrect codes. Try again in 15 minutes."
 }

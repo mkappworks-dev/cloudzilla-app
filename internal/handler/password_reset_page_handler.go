@@ -42,5 +42,5 @@ func (h *Handler) PageResetPassword(w http.ResponseWriter, r *http.Request) {
 		h.ServerError(w, r)
 		return
 	}
-	h.renderResetPassword(w, r, view.ResetPasswordData{Link: link}, http.StatusOK)
+	h.renderResetPassword(w, r, h.resetPasswordData(r, link, token), http.StatusOK)
 }

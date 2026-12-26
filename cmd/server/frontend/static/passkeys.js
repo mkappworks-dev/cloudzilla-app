@@ -99,14 +99,21 @@
     var button = e.target.closest('[data-passkey-use]');
     if (!button) return;
     var form = button.form, slot = button.closest('[data-passkey-origin]').querySelector('[data-passkey-error]');
+    var replaced = form.querySelectorAll('[data-passkey-instead]'), send = form.querySelector('[data-passkey-send]'), fields = {};
+    var require = function (on) { replaced.forEach(function (field) { field.required = on; }); };
     slot.textContent = '';
+    require(false);
+    if (!form.reportValidity()) { require(true); return; }
+    if (send) fields[send.name] = send.value;
     button.disabled = true;
-    answer(button.getAttribute('data-passkey-use')).then(function (passkey) {
+    answer(button.getAttribute('data-passkey-use'), fields).then(function (passkey) {
       form.elements.passkey.value = passkey;
-      // The passkey stands in for the fields beside it.
-      form.noValidate = true;
       form.requestSubmit();
-    }).catch(function (error) { slot.textContent = say(error); }).finally(function () { button.disabled = false; });
+      form.elements.passkey.value = '';
+    }).catch(function (error) {
+      slot.textContent = say(error);
+      require(true);
+    }).finally(function () { button.disabled = false; });
   });
 
   var save = document.getElementById('passkey-save');

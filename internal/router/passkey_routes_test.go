@@ -272,12 +272,7 @@ func TestPasskeySignIn_WorksDuringALockout(t *testing.T) {
 	e := newPasskeyEnv(t)
 	testutil.EnableTOTP(t, e.db, e.userID)
 	e.addPasskey(t)
-	for range 6 {
-		_ = e.svc.Reauth.CheckSecondFactor(t.Context(), e.userID, "000000", "")
-	}
-	if err := e.svc.Reauth.CheckSecondFactor(t.Context(), e.userID, "000000", ""); !errors.Is(err, service.ErrReauthThrottled) {
-		t.Fatalf("not locked: %v", err)
-	}
+	e.lockOut(t)
 	wantSession(t, e.signIn(t, ""), "/")
 }
 
@@ -367,5 +362,138 @@ func TestPasskeySignIn_ButtonKeepsNextAndTheRouteIsLimited(t *testing.T) {
 	}
 	if rr := e.finishSignIn("", "", nil); rr.Code != http.StatusTooManyRequests {
 		t.Errorf("signing in has a budget of its own: %d", rr.Code)
+	}
+}
+
+func (e passkeyEnv) secondFactorAnswer(t *testing.T, pending *http.Cookie) string {
+	t.Helper()
+	req := browserRequest(http.MethodPost, "/api/v1/auth/passkey/2fa-options", "", url.Values{})
+	req.AddCookie(pending)
+	rr := serve(e.h, req)
+	wantStatus(t, rr, http.StatusOK)
+	return string(e.device.Get(t, rr.Body.Bytes()))
+}
+
+func (e passkeyEnv) lockOut(t *testing.T) {
+	t.Helper()
+	for range 6 {
+		_ = e.svc.Reauth.CheckSecondFactor(t.Context(), e.userID, "000000", "")
+	}
+	if err := e.svc.Reauth.CheckSecondFactor(t.Context(), e.userID, "000000", ""); !errors.Is(err, service.ErrReauthThrottled) {
+		t.Fatalf("not locked: %v", err)
+	}
+}
+
+func TestPasskeySecondFactor_AnswersInPlaceOfACode(t *testing.T) {
+	e := newPasskeyEnv(t)
+	testutil.EnableTOTP(t, e.db, e.userID)
+	page := func() *httptest.ResponseRecorder {
+		req := browserRequest(http.MethodGet, "/auth/2fa", "", nil)
+		req.AddCookie(e.pending(t))
+		return serve(e.h, req)
+	}
+	if strings.Contains(page().Body.String(), "data-passkey-use") {
+		t.Error("an account without a passkey is offered one")
+	}
+	e.addPasskey(t)
+	bodyHas(t, page(), `data-passkey-use="/api/v1/auth/passkey/2fa-options"`)
+
+	// A directory account signs in with its provider first and may answer the prompt with a passkey.
+	testutil.Exec(t, e.db, `UPDATE users SET sso_provider = 'ldap', sso_id = $2 WHERE id = $1`, e.userID, "passkey-"+e.username)
+	e.lockOut(t)
+	pending := e.pending(t)
+	rr := e.verify(url.Values{"code": {"000000"}}, pending)
+	bodyHas(t, rr, "or use a passkey now")
+	answer := e.secondFactorAnswer(t, pending)
+	wantSession(t, e.verify(url.Values{"passkey": {answer}, "next": {"/settings"}}, pending), "/settings")
+	waitForAudit(t, e.db, e.userID, model.AuditActionLogin, 1)
+	if n := countRows(t, e.db, `SELECT COUNT(*) FROM audit_log WHERE actor_id = $1 AND action = 'login' AND metadata->>'second_factor' = 'passkey'`, e.userID); n != 1 {
+		t.Errorf("%d login entries name the passkey", n)
+	}
+	rr = e.verify(url.Values{"passkey": {answer}}, pending)
+	bodyHas(t, rr, "wasn&#39;t accepted")
+	if _, ok := cookieValue(rr, "cz_token"); ok {
+		t.Error("an answer worked twice")
+	}
+}
+
+func TestPasskeySecondFactor_RefusesOtherAccountsAndStrangers(t *testing.T) {
+	e := newPasskeyEnv(t)
+	testutil.EnableTOTP(t, e.db, e.userID)
+	e.addPasskey(t)
+	other := passkeyEnv{totpEnv: newTOTPEnv(t), device: testutil.NewAuthenticator(passkeyOrigin)}
+	testutil.EnableTOTP(t, other.db, other.userID)
+	other.addPasskey(t)
+
+	other.device.IgnoreAllowedOnes = true
+	wantRefusedCheck := func(rr *httptest.ResponseRecorder) {
+		t.Helper()
+		bodyHas(t, rr, "wasn&#39;t accepted")
+		if _, ok := cookieValue(rr, "cz_token"); ok {
+			t.Error("a refused check got a session")
+		}
+	}
+	mine := passkeyEnv{totpEnv: e.totpEnv, device: other.device}
+	wantRefusedCheck(e.verify(url.Values{"passkey": {mine.secondFactorAnswer(t, e.pending(t))}}, e.pending(t)))
+	theirs := other.secondFactorAnswer(t, other.pending(t))
+	wantRefusedCheck(e.verify(url.Values{"passkey": {theirs}}, e.pending(t)))
+	signIn := e.beginSignIn(t)
+	wantRefusedCheck(e.verify(url.Values{"passkey": {string(e.device.Get(t, signIn.options))}}, e.pending(t)))
+
+	wantStatus(t, e.post("/api/v1/auth/passkey/2fa-options", e.session, url.Values{}, false), http.StatusUnauthorized)
+}
+
+func TestPasskeySecondFactor_CompletesAPendingGoogleLink(t *testing.T) {
+	e := newPasskeyEnv(t)
+	testutil.EnableTOTP(t, e.db, e.userID)
+	e.addPasskey(t)
+	testutil.Exec(t, e.db, `UPDATE users SET email_verified_at = NOW() WHERE id = $1`, e.userID)
+	token, err := e.svc.TOTP.GeneratePendingToken(e.userID, testJWTSecret, &service.OAuthLink{UserID: e.userID, Email: e.email, Provider: "google", ID: "g_" + e.username})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pending := &http.Cookie{Name: "cz_totp_pending", Value: token}
+	wantSession(t, e.verify(url.Values{"passkey": {e.secondFactorAnswer(t, pending)}}, pending), "/")
+	if n := countRows(t, e.db, `SELECT COUNT(*) FROM users WHERE id = $1 AND oauth_provider = 'google'`, e.userID); n != 1 {
+		t.Error("the Google account wasn't linked")
+	}
+}
+
+func TestPasskeyReset_StandsInForTheCode(t *testing.T) {
+	e := newPasskeyEnv(t)
+	testutil.EnableTOTP(t, e.db, e.userID)
+	e.addPasskey(t)
+	other := passkeyEnv{totpEnv: newTOTPEnv(t), device: testutil.NewAuthenticator(passkeyOrigin)}
+	other.addPasskey(t)
+	other.device.IgnoreAllowedOnes = true
+	link, err := e.svc.PasswordReset.IssueLink(t.Context(), e.userID, model.PasswordResetByAdmin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	token := link[strings.LastIndex(link, "/")+1:]
+	answer := func(device *testutil.Authenticator) string {
+		rr := e.post("/api/v1/auth/passkey/reset-options", "", url.Values{"token": {token}}, false)
+		wantStatus(t, rr, http.StatusOK)
+		return string(device.Get(t, rr.Body.Bytes()))
+	}
+	reset := func(confirm, passkey string) *httptest.ResponseRecorder {
+		return e.post(resetPath(token), "", url.Values{"password": {"another-password"}, "confirm": {confirm}, "code": {""}, "passkey": {passkey}}, false)
+	}
+	bodyHas(t, serve(e.h, browserRequest(http.MethodGet, resetPath(token), "", nil)), `data-passkey-use="/api/v1/auth/passkey/reset-options"`)
+	e.lockOut(t)
+
+	bodyHas(t, reset("different", answer(e.device)), "The passwords don&#39;t match")
+	bodyHas(t, reset("another-password", answer(other.device)), "wasn&#39;t accepted")
+	pending := e.pending(t)
+	bodyHas(t, reset("another-password", e.secondFactorAnswer(t, pending)), "wasn&#39;t accepted")
+
+	good := answer(e.device)
+	if rr := reset("another-password", good); rr.Header().Get("Location") != "/login?reset=done" {
+		t.Fatalf("reset with a passkey: %d %.300s", rr.Code, rr.Body)
+	}
+	wantStatus(t, reset("another-password", good), http.StatusBadRequest)
+	wantStatus(t, e.post("/api/v1/auth/passkey/reset-options", "", url.Values{"token": {token}}, false), http.StatusForbidden)
+	if e.passkeys(t) != 1 {
+		t.Error("the reset removed the passkey")
 	}
 }

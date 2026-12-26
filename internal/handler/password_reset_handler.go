@@ -54,7 +54,7 @@ func (h *Handler) ResetPasswordSubmit(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
-	data := view.ResetPasswordData{Link: link}
+	data := h.resetPasswordData(r, link, token)
 	if link.State != model.PasswordResetPending {
 		h.renderResetPassword(w, r, data, http.StatusOK)
 		return
@@ -67,7 +67,14 @@ func (h *Handler) ResetPasswordSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	failStatus := http.StatusOK
-	u, issuedBy, err := h.Services.PasswordReset.Reset(r.Context(), token, password, r.FormValue("code"))
+	passkey := r.FormValue("passkey")
+	var u *model.User
+	var issuedBy string
+	if passkey != "" {
+		u, issuedBy, err = h.Services.PasswordReset.ResetWithPasskey(r.Context(), token, password, passkey)
+	} else {
+		u, issuedBy, err = h.Services.PasswordReset.Reset(r.Context(), token, password, r.FormValue("code"))
+	}
 	switch {
 	case err == nil:
 	case errors.Is(err, service.ErrPasswordResetExpired):
@@ -80,6 +87,8 @@ func (h *Handler) ResetPasswordSubmit(w http.ResponseWriter, r *http.Request) {
 		data.Error = "Password must be at least 8 characters"
 	case errors.Is(err, service.ErrPasswordTooLong):
 		data.Error = fmt.Sprintf("Password is too long (maximum %d bytes)", service.MaxPasswordBytes)
+	case errors.Is(err, service.ErrPasskeyFailed), errors.Is(err, service.ErrPasskeysOff):
+		failStatus, data.Error = passkeyRefusal(err)
 	default:
 		status, _, refused := reauthRefusal(link.UserID, err)
 		if !refused {
@@ -89,7 +98,7 @@ func (h *Handler) ResetPasswordSubmit(w http.ResponseWriter, r *http.Request) {
 		}
 		data.Error = "The two-factor code is incorrect"
 		if status == http.StatusTooManyRequests {
-			data.Error = "Too many incorrect codes. Try again in 15 minutes."
+			data.Error = tooManyCodes(data.PasskeyOrigin != "")
 		}
 		failStatus = status
 	}
@@ -101,6 +110,14 @@ func (h *Handler) ResetPasswordSubmit(w http.ResponseWriter, r *http.Request) {
 	h.Services.AuditLog.Record(r.Context(), r, u.ID, u.Username, model.AuditActionPasswordReset, model.AuditTargetUser, u.ID, u.Username,
 		map[string]any{"issued_by": issuedBy})
 	http.Redirect(w, r, "/login?reset=done", http.StatusSeeOther)
+}
+
+func (h *Handler) resetPasswordData(r *http.Request, link model.PasswordResetLink, token string) view.ResetPasswordData {
+	data := view.ResetPasswordData{Link: link, Token: token}
+	if link.State == model.PasswordResetPending && link.TOTPEnabled {
+		data.PasskeyOrigin = h.passkeyOriginFor(r, link.UserID)
+	}
+	return data
 }
 
 func (h *Handler) renderResetPassword(w http.ResponseWriter, r *http.Request, data view.ResetPasswordData, status int) {

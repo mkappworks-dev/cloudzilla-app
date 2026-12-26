@@ -176,6 +176,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Post("/verify-email", h.VerifyEmailSubmit)
 	r.With(passkeyLimit).Post("/auth/passkey", h.PasskeySignIn)
 	r.With(middleware.NoStore, apiBodyLimit, passkeyLimit).Post("/api/v1/auth/passkey/options", h.PasskeySignInOptions)
+	r.With(middleware.NoStore, apiBodyLimit, passkeyLimit).Post("/api/v1/auth/passkey/reset-options", h.PasskeyResetOptions)
 	r.Get("/auth/password/forgot", h.PageForgotPassword)
 	r.With(middleware.RateLimit(passwordResetLimit, passwordResetWindow)).Post("/auth/password/forgot", h.ForgotPasswordSubmit)
 	r.Get("/auth/password/reset/{token}", h.PageResetPassword)
@@ -910,6 +911,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	// No auth: these read the cz_totp_pending cookie.
 	r.Get("/auth/2fa", h.PageTOTPVerify)
 	r.Post("/auth/2fa/verify", h.VerifyTOTP)
+	r.With(middleware.NoStore, apiBodyLimit, passkeyLimit).Post("/api/v1/auth/passkey/2fa-options", h.PasskeySecondFactorOptions)
 
 	// Runner protocol: polled by cz-runner over outbound HTTPS, authenticated by its own tokens.
 	if cfg.CI.Enabled {

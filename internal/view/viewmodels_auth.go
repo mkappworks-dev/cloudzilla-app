@@ -50,6 +50,8 @@ type TOTPVerifyPageData struct {
 	BasePage
 	Error string
 	Next  string
+	// PasskeyOrigin is empty unless the account has a passkey that works here.
+	PasskeyOrigin string
 }
 
 type VerifyEmailData struct {
@@ -96,6 +98,9 @@ type ResetPasswordData struct {
 	Error      string
 	CanRequest bool
 	Help       AuthContact
+	Token      string
+	// PasskeyOrigin is empty unless a passkey can stand in for the two-factor code.
+	PasskeyOrigin string
 }
 
 const (

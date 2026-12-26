@@ -157,7 +157,9 @@ func (h *Handler) setPasskeyNonce(w http.ResponseWriter, nonce string, maxAge in
 func (h *Handler) PasskeySignInOptions(w http.ResponseWriter, r *http.Request) {
 	options, nonce, err := h.Services.Passkey.BeginSignIn(r.Context())
 	if err != nil {
-		refusePasskeyForm(w, r, 0, err)
+		_, msg := passkeyRefusal(err)
+		slog.Error("passkey sign-in options", "error", err)
+		writeError(w, http.StatusConflict, msg)
 		return
 	}
 	h.setPasskeyNonce(w, nonce, int(service.PasskeyChallengeTTL.Seconds()))
@@ -211,6 +213,57 @@ func (h *Handler) PasskeySignIn(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.startSession(w, r, user, token, next, map[string]any{"method": "passkey"})
+}
+
+func (h *Handler) passkeyOriginFor(r *http.Request, userID int64) string {
+	usable, err := h.Services.Passkey.HasUsable(r.Context(), userID)
+	if err != nil {
+		slog.Error("load passkeys", "user_id", userID, "error", err)
+	}
+	if !usable {
+		return ""
+	}
+	return h.Services.Passkey.Origin()
+}
+
+func (h *Handler) passkeyCheckOptions(w http.ResponseWriter, r *http.Request, purpose model.PasskeyPurpose, userID int64) {
+	options, err := h.Services.Passkey.BeginCheck(r.Context(), purpose, userID)
+	if err != nil {
+		status, msg := passkeyRefusal(err)
+		if status == http.StatusInternalServerError {
+			slog.Error("passkey check options", "purpose", purpose, "user_id", userID, "error", err)
+		}
+		writeError(w, status, msg)
+		return
+	}
+	writeJSON(w, http.StatusOK, options)
+}
+
+func (h *Handler) PasskeySecondFactorOptions(w http.ResponseWriter, r *http.Request) {
+	var pending string
+	if c, err := r.Cookie(totpPendingCookieName); err == nil {
+		pending = c.Value
+	}
+	userID, _, err := h.Services.TOTP.ParsePendingToken(pending, h.Cfg.Auth.JWTSecret)
+	if err != nil {
+		writeError(w, http.StatusUnauthorized, "This sign-in has expired. Sign in again.")
+		return
+	}
+	h.passkeyCheckOptions(w, r, model.PasskeySecondFactor, userID)
+}
+
+func (h *Handler) PasskeyResetOptions(w http.ResponseWriter, r *http.Request) {
+	link, err := h.Services.PasswordReset.Check(r.Context(), r.FormValue("token"))
+	if err != nil {
+		slog.Error("check password reset link", "error", err)
+		writeError(w, http.StatusInternalServerError, "Something went wrong. Please try again.")
+		return
+	}
+	if link.State != model.PasswordResetPending {
+		writeError(w, http.StatusForbidden, "This reset link no longer works. Reload the page.")
+		return
+	}
+	h.passkeyCheckOptions(w, r, model.PasskeyPasswordReset, link.UserID)
 }
 
 func (h *Handler) passkeySession(r *http.Request, userID int64) (*model.User, string, error) {

@@ -43,6 +43,7 @@ func sendSecurityNotice(ctx context.Context, email *EmailService, users *store.U
 func passwordChangedNotice(username string) (subject, body string) {
 	return "Your Cloudzilla password was changed",
 		fmt.Sprintf("<p>The password of the Cloudzilla account <strong>@%s</strong> was changed, and every session signed in to it was signed out.</p>"+
+			"<p>Passkeys, personal access tokens, SSH keys and authorized apps still work. Review them under Account settings.</p>"+
 			"<p>If you didn't change it, someone else can sign in as you. Tell your administrator.</p>", html.EscapeString(username))
 }
 

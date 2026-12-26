@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 
 Spec: [../spec.md](../spec.md) (Meeting the other ways in, Decisions 10 to 12)
@@ -19,8 +19,8 @@ Spec: [../spec.md](../spec.md) (Meeting the other ways in, Decisions 10 to 12)
 
 ## Acceptance criteria
 
-- [ ] A passkey of another account is refused at both
-- [ ] A pending Google link completes after a passkey
-- [ ] LDAP and SAML accounts with 2FA on can use one
-- [ ] A reset with a passkey still checks the link in the same transaction
-- [ ] Mismatched new passwords don't use up the reset link
+- [x] A passkey of another account is refused at both
+- [x] A pending Google link completes after a passkey
+- [x] LDAP and SAML accounts with 2FA on can use one
+- [x] A reset with a passkey still checks the link in the same transaction
+- [x] Mismatched new passwords don't use up the reset link
