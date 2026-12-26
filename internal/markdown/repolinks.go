@@ -20,7 +20,6 @@ type RepoLinks struct {
 	Dir string
 }
 
-// Unlike the other renderers here it keeps the tags in allowedHTML, sanitized; the result is still safe HTML.
 func RenderRepoFile(ctx context.Context, src string, links RepoLinks) string {
 	parserOpts := []parser.Option{parser.WithASTTransformers(
 		util.Prioritized[parser.ASTTransformer](&repoLinker{links: links}, 998),

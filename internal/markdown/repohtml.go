@@ -30,7 +30,6 @@ var allowedHTML = map[atom.Atom][]string{
 	atom.Source:  {"media", "sizes", "srcset", "type"},
 }
 
-// The tokenizer returns the content of these as one text token, which is code or fallback markup and not prose.
 var rawTextHTML = []atom.Atom{
 	atom.Iframe, atom.Noembed, atom.Noframes, atom.Noscript, atom.Plaintext, atom.Script, atom.Style, atom.Textarea,
 	atom.Title, atom.Xmp,
@@ -66,7 +65,6 @@ func (h *repoHTML) decorate(ghtml.NodeRenderer) ghtml.NodeRenderer {
 	})
 }
 
-// Tags can come out unbalanced, because a node may hold only part of an element: balanceHTML must run on the document.
 func (h *repoHTML) sanitize(raw string) string {
 	var out strings.Builder
 	z := html.NewTokenizer(strings.NewReader(raw))
@@ -119,7 +117,6 @@ func (h *repoHTML) sanitizeAttrs(attrs []html.Attribute, names []string) []html.
 	return kept
 }
 
-// url.Parse rejects control characters, which a browser drops from inside a scheme such as "java\tscript:".
 func (h *repoHTML) resolveURL(prefix, dest string) (string, bool) {
 	dest = strings.TrimSpace(dest)
 	u, err := url.Parse(dest)
@@ -132,8 +129,6 @@ func (h *repoHTML) resolveURL(prefix, dest string) (string, bool) {
 	return dest, true
 }
 
-// Splits candidates as browsers do: a comma ends one only after whitespace or at the end of the URL, so a URL may hold
-// commas.
 func (h *repoHTML) resolveSrcset(srcset string) string {
 	const space = " \t\n\f\r"
 	var out []string
@@ -171,8 +166,6 @@ func validDescriptor(d string) bool {
 	return err == nil && (unit == 'w' || unit == 'x')
 }
 
-// Parsing the document as a browser would closes what was left open and drops stray end tags, so nothing in it can
-// close an element of the page around it. It fails on nesting deeper than the parser's limit.
 func balanceHTML(rendered string) (string, error) {
 	root := &html.Node{Type: html.ElementNode, DataAtom: atom.Div, Data: "div"}
 	nodes, err := html.ParseFragment(strings.NewReader(rendered), root)
