@@ -8,9 +8,11 @@ import (
 	"testing"
 	"time"
 
+	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
 	"github.com/go-git/go-git/v5/plumbing/object"
+	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 	"github.com/go-git/go-git/v5/storage"
 	"github.com/go-git/go-git/v5/storage/memory"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
@@ -381,5 +383,53 @@ func TestBackfill_SweepDeletesOnlyBlockedAlertsPastSevenDays(t *testing.T) {
 	}
 	if _, err := f.alerts.Get(ctx, f.repo.ID, reached.Number); err != nil {
 		t.Fatalf("the reached alert was swept: %v", err)
+	}
+}
+
+// Each level holds the level below ten times, so walking every path would visit 10^12 trees.
+func treeBomb(t *testing.T, st storage.Storer) plumbing.Hash {
+	h := putObject(t, st, &object.Tree{Entries: []object.TreeEntry{{Name: "f", Mode: filemode.Regular, Hash: putBlob(t, st, "x")}}})
+	for range 12 {
+		tree := &object.Tree{}
+		for i := range 10 {
+			tree.Entries = append(tree.Entries, object.TreeEntry{Name: string(rune('a' + i)), Mode: filemode.Dir, Hash: h})
+		}
+		h = putObject(t, st, tree)
+	}
+	return putObject(t, st, &object.Commit{TreeHash: h, Message: "bomb"})
+}
+
+type fixedRules struct{ rs *secretscan.Ruleset }
+
+func (f fixedRules) For(context.Context, int64) (*secretscan.Ruleset, error) { return f.rs, nil }
+
+func TestScans_TreeBombStopsAtTheDeadline(t *testing.T) {
+	st := memory.NewStorage()
+	tip := treeBomb(t, st)
+	rs, err := secretscan.NewRuleset(nil, nil, []secretscan.PathMode{{Glob: "**/test/**", Mode: secretscan.Off}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := time.Now()
+	repo, err := gogit.Init(st, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	push := NewPushScanService(nil, config.SecretScanningConfig{PushProtection: true, PushTimeout: 200 * time.Millisecond, MaxBlobs: 1 << 40}, "").
+		WithRules(fixedRules{rs}).Begin(&model.Repository{}, repo, 1)
+	if err := push.Check(context.Background(), &packp.Command{Name: "refs/heads/main", New: tip}); err != nil || !push.incomplete {
+		t.Errorf("push scan: err = %v, incomplete = %v", err, push.incomplete)
+	}
+
+	setRef(t, st, "refs/heads/main", tip)
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	history := (&SecretScanService{cfg: config.SecretScanningConfig{MaxBlobBytes: 1024, BackfillMaxBlobs: 1 << 40}}).WithRules(fixedRules{rs})
+	w, err := history.scanHistory(ctx, &model.Repository{}, st)
+	if err != nil || !w.incomplete {
+		t.Errorf("history scan: err = %v, incomplete = %v", err, w.incomplete)
+	}
+	if d := time.Since(start); d > 5*time.Second {
+		t.Errorf("took %s", d)
 	}
 }

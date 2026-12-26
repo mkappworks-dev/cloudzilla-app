@@ -105,6 +105,11 @@ func (s *SecretScanService) scanHistory(ctx context.Context, repo *model.Reposit
 	return w, err
 }
 
+const (
+	maxTreeVisits = 2_000_000
+	maxTreePath   = 4096
+)
+
 var errScanBudget = errors.New("secret scan budget reached")
 
 type historyWalk struct {
@@ -190,9 +195,16 @@ func (w *historyWalk) walkFrom(ctx context.Context, ref string, tip plumbing.Has
 }
 
 func (w *historyWalk) walkTree(ctx context.Context, h plumbing.Hash, prefix string) error {
-	at := blobAt{h, prefix}
+	at := blobAt{hash: h}
+	if w.rules.HasPaths() {
+		at.path = prefix
+	}
 	if _, seen := w.trees[at]; seen {
 		return nil
+	}
+	// One tree can sit at exponentially many paths, so the visits need a bound of their own.
+	if ctx.Err() != nil || len(w.trees) >= maxTreeVisits || len(prefix) > maxTreePath {
+		return errScanBudget
 	}
 	w.trees[at] = struct{}{}
 	tree, err := object.GetTree(w.st, h)

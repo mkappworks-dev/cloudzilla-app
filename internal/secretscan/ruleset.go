@@ -2,10 +2,12 @@ package secretscan
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"regexp"
 	"regexp/syntax"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -165,55 +167,57 @@ func (rs *Ruleset) PathMode(path string) Mode {
 	return mode
 }
 
-// Scan returns at most 50 findings.
+// HasPaths reports whether a finding's mode can depend on the directory it is in.
+func (rs *Ruleset) HasPaths() bool { return len(rs.paths) > 0 }
+
+// Scan returns at most 50 findings, one per value on a line.
 func (rs *Ruleset) Scan(path string, content []byte, maxBytes int) []Finding {
-	return rs.scan(path, content, maxBytes, maxFindings, false)
+	var out []Finding
+	rs.each(path, content, maxBytes, false, func(f Finding) bool {
+		if !slices.ContainsFunc(out, func(o Finding) bool { return o.Line == f.Line && o.Value == f.Value }) {
+			out = append(out, f)
+		}
+		return len(out) < maxFindings
+	})
+	return out
 }
 
-// ScanAll has no limit on findings, so a value missing from it is not a finding.
-func (rs *Ruleset) ScanAll(path string, content []byte, maxBytes int) []Finding {
-	return rs.scan(path, content, maxBytes, 0, false)
+// Each has no limit on findings, so a value it never yields is not a finding. It yields one at a time because the values
+// of one blob can add up to hundreds of megabytes.
+func (rs *Ruleset) Each(path string, content []byte, maxBytes int, yield func(Finding) bool) {
+	rs.each(path, content, maxBytes, false, yield)
 }
 
-// ScanUnfiltered ignores modes and paths, keeps the matches Scan rejects as placeholders or code, and repeats a value
-// each rule finds. An alert stores only its value's hash, so this is how the value is found again to be masked.
-func (rs *Ruleset) ScanUnfiltered(path string, content []byte, maxBytes int) []Finding {
-	return rs.scan(path, content, maxBytes, 0, true)
+// EachUnfiltered ignores modes and paths and keeps the matches Scan rejects as placeholders or code. An alert stores only
+// its value's hash, so this is how the value is found again to be masked.
+func (rs *Ruleset) EachUnfiltered(path string, content []byte, maxBytes int, yield func(Finding) bool) {
+	rs.each(path, content, maxBytes, true, yield)
 }
 
-func (rs *Ruleset) scan(path string, content []byte, maxBytes, limit int, unfiltered bool) []Finding {
+func (rs *Ruleset) each(path string, content []byte, maxBytes int, unfiltered bool, yield func(Finding) bool) {
 	if len(content) > maxBytes || bytes.IndexByte(content[:min(len(content), binarySniffBytes)], 0) >= 0 {
-		return nil
+		return
 	}
 	rules := rs.active(path, unfiltered)
-	var out []Finding
-	for off, i := 0, 1; ; i++ {
+	for off, line := 0, 1; ; line++ {
 		end := len(content)
 		if nl := bytes.IndexByte(content[off:], '\n'); nl >= 0 {
 			end = off + nl
 		}
-		start := len(out)
-		for _, r := range rules {
-			for _, value := range r.values(path, content, off, end, unfiltered) {
-				f := Finding{Type: r.Type, Line: i, Value: value, Mode: r.setting.Mode, Name: r.name}
-				if unfiltered {
-					out = append(out, f)
-				} else {
-					out = addStrongest(out, start, f)
-				}
+		for i := range rules {
+			if !rules[i].each(path, content, off, end, line, unfiltered, yield) {
+				return
 			}
 		}
-		if limit > 0 && len(out) >= limit {
-			return out[:limit]
-		}
 		if end == len(content) {
-			return out
+			return
 		}
 		off = end + 1
 	}
 }
 
-// active is the rules that apply to path, each with its mode there.
+// active is the rules that apply to path, each with its mode there. The strictest come first, so the first finding of a
+// value on a line has its strictest mode.
 func (rs *Ruleset) active(path string, unfiltered bool) []boundRule {
 	if unfiltered {
 		return rs.rules
@@ -226,17 +230,17 @@ func (rs *Ruleset) active(path string, unfiltered bool) []boundRule {
 			out = append(out, r)
 		}
 	}
+	slices.SortStableFunc(out, func(a, b boundRule) int { return cmp.Compare(b.setting.Mode, a.setting.Mode) })
 	return out
 }
 
-func (r *boundRule) values(path string, content []byte, off, end int, unfiltered bool) []string {
+func (r *boundRule) each(path string, content []byte, off, end, lineNumber int, unfiltered bool, yield func(Finding) bool) bool {
 	line := content[off:end]
 	limit := -1
 	if r.custom {
 		// Each match may read the rest of the line, so a long line could otherwise cost its length squared.
 		limit = maxCustomOnLine
 	}
-	var out []string
 	for _, m := range r.Re.FindAllSubmatchIndex(line, limit) {
 		from := m[2*r.Group]
 		if from < 0 {
@@ -250,20 +254,9 @@ func (r *boundRule) values(path string, content []byte, off, end int, unfiltered
 		if !unfiltered && r.accept != nil && !r.accept(match{path: path, value: value, quoted: quoted}) {
 			continue
 		}
-		out = append(out, value)
-	}
-	return out
-}
-
-// addStrongest keeps one finding per value on a line: the first of the strictest mode.
-func addStrongest(found []Finding, lineStart int, f Finding) []Finding {
-	for i := lineStart; i < len(found); i++ {
-		if found[i].Value == f.Value {
-			if f.Mode > found[i].Mode {
-				found[i] = f
-			}
-			return found
+		if !yield(Finding{Type: r.Type, Line: lineNumber, Value: value, Mode: r.setting.Mode, Name: r.name}) {
+			return false
 		}
 	}
-	return append(found, f)
+	return true
 }

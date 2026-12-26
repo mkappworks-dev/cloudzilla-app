@@ -83,12 +83,14 @@ func (s *CodeService) SecretSnippet(ctx context.Context, owner, repoName string,
 
 // findSecretValue re-scans the file for the finding the alert's hash names, since only the hash is stored.
 func findSecretValue(rules *secretscan.Ruleset, alert *model.SecretScanAlert, path, text string, line int) string {
-	for _, f := range rules.ScanUnfiltered(path, []byte(text), snippetMaxBytes) {
+	var value string
+	rules.EachUnfiltered(path, []byte(text), snippetMaxBytes, func(f secretscan.Finding) bool {
 		if f.Line == line && secretscan.Hash(alert.RepoID, f.Value) == alert.SecretHash {
-			return f.Value
+			value = f.Value
 		}
-	}
-	return ""
+		return value == "" && f.Line <= line
+	})
+	return value
 }
 
 func maskedSpan(alert *model.SecretScanAlert) string {

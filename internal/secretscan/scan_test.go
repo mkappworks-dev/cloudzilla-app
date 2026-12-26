@@ -136,7 +136,7 @@ func TestScan_JWTSecretInCode(t *testing.T) {
 
 func TestScanUnfiltered_KeepsWhatScanRejects(t *testing.T) {
 	const docsKey = "AKIA" + "IOSFODNN7EXAMPLE"
-	got := Default().ScanUnfiltered("f", []byte(docsKey), maxBlob)
+	got := collect(Default().EachUnfiltered, docsKey)
 	if len(got) != 1 || got[0].Value != docsKey {
 		t.Fatalf("got %+v, want the docs key", got)
 	}

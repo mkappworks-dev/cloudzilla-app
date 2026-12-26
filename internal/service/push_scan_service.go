@@ -177,13 +177,14 @@ type PushScan struct {
 
 	tips []plumbing.Hash
 	// commits holds the commits no ref reached before the push, parents first.
-	commits   []*object.Commit
-	byHash    map[plumbing.Hash]*object.Commit
-	walked    bool
-	scanned   map[plumbing.Hash]bool
-	findings  map[plumbing.Hash][]pathFinding
-	blobs     map[blobAt][]secretscan.Finding
-	blobsRead int
+	commits      []*object.Commit
+	byHash       map[plumbing.Hash]*object.Commit
+	walked       bool
+	scanned      map[plumbing.Hash]bool
+	findings     map[plumbing.Hash][]pathFinding
+	blobs        map[blobAt][]secretscan.Finding
+	blobsRead    int
+	treesVisited int
 	// recorded holds the alerts a blocked push already wrote, so a second ref sharing a commit does not repeat them.
 	recorded map[string]*model.SecretScanAlert
 	// revokedHashes remembers the tokens this push deleted, which no longer resolve, so their other locations are recorded.
@@ -489,6 +490,9 @@ func (p *PushScan) scanCommit(ctx context.Context, c *object.Commit) bool {
 
 // bases are the same directory's trees in the commit's parents.
 func (p *PushScan) scanTree(ctx context.Context, commit plumbing.Hash, tree *object.Tree, bases []*object.Tree, prefix string) bool {
+	if !p.visitTree(ctx, prefix) {
+		return false
+	}
 	known := make(map[plumbing.Hash][]object.TreeEntry)
 	for _, b := range bases {
 		if b.Hash == tree.Hash {
@@ -502,7 +506,7 @@ func (p *PushScan) scanTree(ctx context.Context, commit plumbing.Hash, tree *obj
 	}
 	for _, e := range tree.Entries {
 		if was, ok := sameKind(known[e.Hash], e); ok {
-			if was.Name != e.Name && !p.scanMoved(ctx, commit, e, prefix+was.Name, prefix+e.Name) {
+			if was.Name != e.Name && p.ruleset(ctx).HasPaths() && !p.scanMoved(ctx, commit, e, prefix+was.Name, prefix+e.Name) {
 				return false
 			}
 			continue
@@ -556,6 +560,9 @@ func (p *PushScan) scanMoved(ctx context.Context, commit plumbing.Hash, e object
 	case filemode.Submodule, filemode.Symlink:
 		return true
 	case filemode.Dir:
+		if !p.visitTree(ctx, to) {
+			return false
+		}
 		tree, err := object.GetTree(p.store, e.Hash)
 		if err != nil {
 			p.stop("read tree", err)
@@ -570,6 +577,20 @@ func (p *PushScan) scanMoved(ctx context.Context, commit plumbing.Hash, e object
 	}
 	rules := p.ruleset(ctx)
 	return rules.PathMode(from) >= rules.PathMode(to) || p.scanBlob(ctx, commit, to, e.Hash)
+}
+
+// visitTree bounds the walk itself: one tree can sit at exponentially many paths without a new blob to read.
+func (p *PushScan) visitTree(ctx context.Context, path string) bool {
+	p.treesVisited++
+	switch {
+	case ctx.Err() != nil || p.budgeted && time.Now().After(p.deadline):
+		p.stop("timeout", nil)
+	case p.treesVisited > maxTreeVisits || len(path) > maxTreePath:
+		p.stop("max_trees", nil)
+	default:
+		return true
+	}
+	return false
 }
 
 func (p *PushScan) scanBlob(ctx context.Context, commit plumbing.Hash, path string, h plumbing.Hash) bool {
@@ -683,6 +704,7 @@ func (p *PushScan) PostReceive(ctx context.Context, commands []*packp.Command) {
 		return
 	}
 	p.budgeted = false
+	p.treesVisited = 0
 	p.unfinished = make(map[plumbing.Hash]bool)
 	for _, c := range applied {
 		p.unfinished[c.Hash] = p.incomplete && !p.scanned[c.Hash]

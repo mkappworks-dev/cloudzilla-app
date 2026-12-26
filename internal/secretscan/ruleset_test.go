@@ -2,9 +2,18 @@ package secretscan
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 )
+
+func collect(each func(string, []byte, int, func(Finding) bool), content string) (out []Finding) {
+	each("f", []byte(content), maxBlob, func(f Finding) bool {
+		out = append(out, f)
+		return true
+	})
+	return out
+}
 
 func scanModes(t *testing.T, rs *Ruleset, path, content string) string {
 	t.Helper()
@@ -116,12 +125,39 @@ func TestCompileCustom_Refusals(t *testing.T) {
 	}
 }
 
-func TestScanAll_HasNoLimit(t *testing.T) {
+func TestEach_HasNoLimit(t *testing.T) {
 	var b strings.Builder
 	for i := range 60 {
 		b.WriteString("AKIA" + "IOSFODNN7EXAAA" + string(rune('A'+i/26)) + string(rune('A'+i%26)) + "\n")
 	}
-	if n := len(Default().ScanAll("f", []byte(b.String()), maxBlob)); n != 60 {
+	if n := len(collect(Default().Each, b.String())); n != 60 {
 		t.Errorf("got %d findings, want 60", n)
+	}
+}
+
+func TestScan_LongLineOfKeysStopsAtTheLimit(t *testing.T) {
+	var b strings.Builder
+	for i := 0; b.Len() < maxBlob-200; i++ {
+		fmt.Fprintf(&b, "-----BEGIN PRIVATE KEY----- %s%06d ", strings.Repeat("MIIEvQIBADANBg ", 3), i)
+	}
+	var n int
+	allocated := testing.Benchmark(func(b2 *testing.B) {
+		for range b2.N {
+			n = len(Default().Scan("f", []byte(b.String()), maxBlob))
+		}
+	}).AllocedBytesPerOp()
+	if n != maxFindings {
+		t.Errorf("got %d findings, want %d", n, maxFindings)
+	}
+	if allocated > 16<<20 {
+		t.Errorf("allocated %d MiB, want at most 16", allocated>>20)
+	}
+}
+
+func TestScan_StrictestModeWinsOnALine(t *testing.T) {
+	rs := newRuleset(t, map[string]Setting{"aws_access_key_id": {Mode: Alert}, CustomType(1): {Mode: Block}},
+		[]CustomRule{{ID: 1, Name: "any key", Expression: `AKIA[A-Z0-9]+`}})
+	if got := scanModes(t, rs, "a.go", awsKey); got != "custom:1=block" {
+		t.Errorf("got %q", got)
 	}
 }
