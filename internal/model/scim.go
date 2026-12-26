@@ -139,7 +139,8 @@ type SCIMConflict struct {
 	UserID           *int64
 	Username         string
 	AccountEmail     string
-	EmailVerified    bool
+	HasEmail         bool // the account has the address the identity provider sent
+	EmailVerified    bool // and proved it
 	IsSuperadmin     bool
 	SSOProvider      string
 	SSOID            string

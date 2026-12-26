@@ -19,12 +19,13 @@ var (
 	ErrSCIMSuperadminAlone    = errors.New("a superadmin's account is linked on its own")
 )
 
-// EmailVerified says whether the owner proved the address the identity provider sent, or their own when the username was
-// what collided.
+// EmailVerified is about the address the identity provider sent. That the account proved some other address says nothing
+// about whose it is: anyone can register a colleague's username first.
 const scimConflictColumns = `c.id, c.kind, c.reason, c.user_id, c.idp_username, c.external_id, c.idp_email, c.idp_name, c.active,
 	c.wanted_username, c.created_at, c.last_seen_at,
 	COALESCE(u.username, ''), COALESCE(u.email, ''), COALESCE(u.is_superadmin, FALSE), COALESCE(u.sso_provider, ''), COALESCE(u.sso_id, ''), u.created_at,
-	CASE WHEN ue.id IS NOT NULL THEN ue.verified_at IS NOT NULL ELSE u.email_verified_at IS NOT NULL END`
+	COALESCE(lower(u.email) = lower(c.idp_email), FALSE) OR ue.id IS NOT NULL,
+	COALESCE(lower(u.email) = lower(c.idp_email) AND u.email_verified_at IS NOT NULL, FALSE) OR ue.verified_at IS NOT NULL`
 
 const scimConflictFrom = ` FROM scim_conflicts c LEFT JOIN users u ON u.id = c.user_id
 	LEFT JOIN user_emails ue ON ue.user_id = c.user_id AND lower(ue.email) = lower(c.idp_email) `
@@ -34,7 +35,7 @@ func scanSCIMConflict(row rowScanner) (*model.SCIMConflict, error) {
 	var name []byte
 	if err := row.Scan(&c.ID, &c.Kind, &c.Reason, &c.UserID, &c.UserName, &c.ExternalID, &c.Email, &name, &c.Active,
 		&c.WantedUsername, &c.CreatedAt, &c.LastSeenAt, &c.Username, &c.AccountEmail, &c.IsSuperadmin, &c.SSOProvider, &c.SSOID,
-		&c.AccountCreatedAt, &c.EmailVerified); err != nil {
+		&c.AccountCreatedAt, &c.HasEmail, &c.EmailVerified); err != nil {
 		return nil, err
 	}
 	if err := json.Unmarshal(name, &c.Name); err != nil {

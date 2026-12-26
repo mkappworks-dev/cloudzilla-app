@@ -331,6 +331,8 @@ func scimAccountIs(c model.SCIMConflict) string {
 		return ", which signs in through LDAP and can't be linked."
 	case c.IsSuperadmin:
 		return ", a superadmin."
+	case !c.HasEmail:
+		return ", which has another email. It may be someone else's."
 	case !c.EmailVerified:
 		return ", which never verified its email."
 	}
@@ -375,9 +377,9 @@ templ scimLinkDialog(all []model.SCIMConflict) {
 				<div data-link-note="unverified" hidden class="flex flex-col gap-1.5">
 					<label class="flex w-fit items-center gap-2 text-sm text-foreground cursor-pointer">
 						@components.Checkbox(templ.Attributes{"id": "scim-link-revoke", "checked": true})
-						<span>Also revoke tokens, keys and app access where the email was never verified</span>
+						<span>Also revoke tokens, keys and app access where the email sent isn't verified</span>
 					</label>
-					<p class="text-xs text-muted-foreground">Nobody proved they own this address, so someone else may have registered it first. Untick only if you know the account is theirs.</p>
+					<p class="text-xs text-muted-foreground">The account never proved it owns the address your identity provider sent, so someone else may have registered it first. Untick only if you know it is theirs.</p>
 				</div>
 			</div>
 			@components.DialogFooter() {
@@ -453,12 +455,19 @@ templ scimLinkAccount(c model.SCIMConflict) {
 					{ name }
 				}
 			}
-			@scimLinkFact("Email") {
-				{ c.AccountEmail } ·
+			@scimLinkFact("Email sent") {
+				{ c.Email } ·
 				if c.EmailVerified {
-					<span class="text-success">Verified</span>
-				} else {
+					<span class="text-success">Verified by the account</span>
+				} else if c.HasEmail {
 					<span class="text-warning">Never verified</span>
+				} else {
+					<span class="text-warning">Not on this account</span>
+				}
+			}
+			if !strings.EqualFold(c.Email, c.AccountEmail) {
+				@scimLinkFact("Account's email") {
+					{ c.AccountEmail }
 				}
 			}
 			if c.AccountCreatedAt != nil {

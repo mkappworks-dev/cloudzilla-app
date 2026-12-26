@@ -144,6 +144,22 @@ func TestSCIMLink_RefusesOnceTheAddressIsNoLongerVerified(t *testing.T) {
 	}
 }
 
+func TestSCIMLink_AnotherVerifiedAddressProvesNothing(t *testing.T) {
+	e := newSCIMEnv(t)
+	uid := testutil.SeedUser(t, e.db, "x")
+	testutil.Exec(t, e.db, `UPDATE users SET username = 'jo', email_verified_at = NOW() WHERE id = $1`, uid)
+	e.want(e.scim(http.MethodPost, "/Users", scimUserJSON("jo@corp.test.invalid", "ext-jo", "")), http.StatusConflict)
+	c := e.onlyConflict()
+	if c.HasEmail || c.EmailVerified {
+		t.Errorf("conflict = %+v, want the address sent listed as not the account's", c)
+	}
+	e.shows(e.page("/admin/sso"), "Not on this account", e.column(uid, "email"), fmt.Sprintf(`name="revoke" value="%d"`, c.ID))
+	testutil.Exec(t, e.db, `INSERT INTO user_emails (user_id, email, verified_at) VALUES ($1, $2, NOW())`, uid, c.Email)
+	if c = e.onlyConflict(); !c.HasEmail || !c.EmailVerified {
+		t.Errorf("conflict = %+v, want an additional address to count", c)
+	}
+}
+
 func TestSCIMLink_Bulk(t *testing.T) {
 	e := newSCIMEnv(t)
 	jo, joC := e.inWay("jo")
