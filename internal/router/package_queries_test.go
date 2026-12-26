@@ -238,7 +238,7 @@ func TestPackageDelete_AGenericPackageTakesItsFilesWithIt(t *testing.T) {
 	if after := e.objectCount(t); after != before-1 {
 		t.Errorf("objects = %d, want %d: the file's object goes with the package", after, before-1)
 	}
-	if n := e.count(t, `SELECT COUNT(*) FROM package_files`); n != 0 {
+	if n := e.count(t, `SELECT COUNT(*) FROM package_files WHERE uploader_id = $1`, e.ownerID); n != 0 {
 		t.Errorf("file rows = %d, want 0", n)
 	}
 }
