@@ -540,6 +540,6 @@ func emailVerified(id SigningIdentity, userID int64, email string) bool {
 	if slices.Contains(id.VerifiedEmails, email) {
 		return true
 	}
-	nid, name, ok := parseNoreplyEmail(email)
-	return ok && nid == userID && strings.EqualFold(name, id.Username)
+	nid, ok := parseNoreplyEmail(email)
+	return ok && nid == userID
 }

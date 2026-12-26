@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -224,8 +225,12 @@ func (s *CommentService) processMentions(ctx context.Context, repo model.Reposit
 			notify(m.UserID)
 		}
 	}
+	users, err := s.users.GetManyByNamedUsers(ctx, usernames)
+	if err != nil {
+		slog.Warn("resolve mentions", "comment_id", c.ID, "error", err)
+	}
 	for _, username := range usernames {
-		if u, err := s.users.GetByUsername(ctx, username); err == nil {
+		if u, ok := users[username]; ok {
 			notify(u.ID)
 		}
 	}

@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04
 
 Spec: [../spec.md](../spec.md) (Decisions 8 and 9)
@@ -13,6 +13,6 @@ CODEOWNERS and mentions follow a redirecting name. Noreply addresses match on th
 
 ## Acceptance criteria
 
-- [ ] A required code owner review still blocks after the owner's rename, and the owner's approval satisfies it
-- [ ] A mention of the old name notifies the account; collaborator, transfer and allowlist forms refuse the old name
-- [ ] A commit with the old noreply address credits the account and stays verified
+- [x] A required code owner review still blocks after the owner's rename, and the owner's approval satisfies it
+- [x] A mention of the old name notifies the account; collaborator, transfer and allowlist forms refuse the old name
+- [x] A commit with the old noreply address credits the account and stays verified

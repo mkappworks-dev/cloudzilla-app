@@ -39,7 +39,7 @@ func (s *UserService) EmailOwners(ctx context.Context, emails []string) (map[str
 	var noreplyIDs []int64
 	for _, e := range emails {
 		e = strings.ToLower(strings.TrimSpace(e))
-		if id, _, ok := parseNoreplyEmail(e); ok {
+		if id, ok := parseNoreplyEmail(e); ok {
 			noreply[e] = id
 			noreplyIDs = append(noreplyIDs, id)
 			continue
@@ -58,8 +58,7 @@ func (s *UserService) EmailOwners(ctx context.Context, emails []string) (map[str
 		return nil, err
 	}
 	for e, id := range noreply {
-		_, name, _ := parseNoreplyEmail(e)
-		if a := accounts[id]; a != nil && strings.EqualFold(a.Username, name) {
+		if accounts[id] != nil {
 			out[e] = id
 		}
 	}
