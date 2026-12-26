@@ -42,7 +42,7 @@
   </div>
 </dialog>
 <div id="cz-footer"></div>
-<script>window.CZ_CONFIRM_FACTORS = { code: true };</script>
+<script>window.CZ_CONFIRM_FACTORS = { code: true, passkey: true };</script>
 <script src="/assets/field-validation.js"></script>
 <script src="identity-dialog.js"></script>
 <script src="username-card.js"></script>
@@ -54,12 +54,12 @@
     badgeSuper: 'border-foreground/25 text-foreground', badgeUser: 'border-foreground/25 text-foreground', badgeActive: 'bg-success/15 text-success border-success/30', badgeSusp: 'bg-destructive/15 text-destructive border-destructive/30',
   };
   var USERS = {
-    malith: { name: 'Malith Kuruppu', email: 'malith@example.test', verified: true, sa: true, susp: null, totp: true, password: true, signin: 'Password, Google', created: 'Jan 12, 2026', last: 'Nov 6, 2026 08:12 UTC', orgs: [] },
-    daisy: { name: 'Daisy Okafor', email: 'daisy@example.test', verified: true, sa: false, susp: null, totp: false, password: true, signin: 'Password', created: 'Feb 3, 2026', last: 'Nov 5, 2026 11:47 UTC', orgs: [], former: [{ name: 'daisy-okafor', until: 'Jan 18, 2027', redirects: true }] },
-    yumi: { name: 'Yumi Tanaka', email: 'yumi@example.test', verified: true, sa: false, susp: null, totp: true, password: true, signin: 'Password, LDAP', created: 'Feb 19, 2026', last: 'Nov 5, 2026 17:20 UTC', orgs: [] },
-    rchen: { name: 'Rosa Chen', email: 'rchen@example.test', verified: true, sa: false, susp: null, totp: false, password: false, signin: 'SAML', created: 'Mar 7, 2026', last: 'Nov 3, 2026 21:05 UTC', orgs: [] },
-    tomas: { name: 'Tomas Novak', email: 'tomas@example.test', verified: false, sa: false, susp: 'Nov 6, 2026 09:41 UTC', totp: false, password: true, signin: 'Password', created: 'Apr 22, 2026', last: null, orgs: ['acme-corp'] },
-    priya: { name: 'Priya Raman', email: 'priya@example.test', verified: true, sa: true, susp: null, totp: true, password: true, signin: 'Password, Google', created: 'Jun 1, 2026', last: 'Nov 6, 2026 08:55 UTC', orgs: [] }
+    malith: { name: 'Malith Kuruppu', email: 'malith@example.test', verified: true, sa: true, susp: null, totp: true, passkeys: 2, password: true, signin: 'Password, Google', created: 'Jan 12, 2026', last: 'Nov 6, 2026 08:12 UTC', orgs: [] },
+    daisy: { name: 'Daisy Okafor', email: 'daisy@example.test', verified: true, sa: false, susp: null, totp: false, passkeys: 2, password: true, signin: 'Password', created: 'Feb 3, 2026', last: 'Nov 5, 2026 11:47 UTC', orgs: [], former: [{ name: 'daisy-okafor', until: 'Jan 18, 2027', redirects: true }] },
+    yumi: { name: 'Yumi Tanaka', email: 'yumi@example.test', verified: true, sa: false, susp: null, totp: true, passkeys: 1, password: true, signin: 'Password, LDAP', created: 'Feb 19, 2026', last: 'Nov 5, 2026 17:20 UTC', orgs: [] },
+    rchen: { name: 'Rosa Chen', email: 'rchen@example.test', verified: true, sa: false, susp: null, totp: false, passkeys: 0, password: false, signin: 'SAML', created: 'Mar 7, 2026', last: 'Nov 3, 2026 21:05 UTC', orgs: [] },
+    tomas: { name: 'Tomas Novak', email: 'tomas@example.test', verified: false, sa: false, susp: 'Nov 6, 2026 09:41 UTC', totp: false, passkeys: 0, password: true, signin: 'Password', created: 'Apr 22, 2026', last: null, orgs: ['acme-corp'] },
+    priya: { name: 'Priya Raman', email: 'priya@example.test', verified: true, sa: true, susp: null, totp: true, passkeys: 3, password: true, signin: 'Password, Google', created: 'Jun 1, 2026', last: 'Nov 6, 2026 08:55 UTC', orgs: [] }
   };
   var SELF = 'malith';
   var name = new URLSearchParams(location.search).get('u');
@@ -101,6 +101,7 @@
       dd('Profile', '<a href="profile.html" class="hover:underline">@' + name + '</a>') +
       (u.susp ? dd('Suspended', '<time>' + u.susp + '</time>') : '') +
       dd('Two-factor', u.totp ? 'On' : 'Off') +
+      dd('Passkeys', u.passkeys || 'None') +
       dd('Signs in with', u.signin) +
       dd('Created', '<time>' + u.created + '</time>') +
       dd('Last web sign-in', u.last ? '<time>' + u.last + '</time>' : '<span class="text-muted-foreground">Never recorded</span>') +
@@ -130,12 +131,16 @@
       rows.push(row('Reset two-factor', 'Turns two-factor sign-in off for someone who lost their authenticator and backup codes. They are emailed.',
         btn(CLS.out, 'Reset two-factor', { act: 'reset2fa', title: 'Reset two-factor for @' + name + '?', msg: '@' + name + ' will sign in with only their password or provider until they turn it back on.', toast: 'Two-factor reset', danger: true })));
     }
+    if (u.passkeys) {
+      rows.push(row('Remove passkeys', 'Deletes every passkey of the account, for a lost or stolen device. Password, provider and two-factor sign-in stay as they are. They are emailed.',
+        btn(CLS.out, 'Remove passkeys', { act: 'passkeys', title: 'Remove @' + name + '’s passkeys?', msg: (u.passkeys === 1 ? 'Their passkey stops' : 'All ' + u.passkeys + ' passkeys stop') + ' working. This cannot be undone, but @' + name + ' can add new ones.\n\nThey stay signed in where they already are. If a device was stolen, use “Revoke tokens and keys” as well, which signs them out everywhere.', toast: 'Passkeys removed', danger: true })));
+    }
     if (u.password && !u.susp) {
       rows.push(resetLink ? resetLinkBox() : row('Password reset link', 'Creates a single-use link that sets a new password, for you to pass on. It lasts 24 hours and replaces any earlier link. The account is emailed a notice, not the link.',
         btn(CLS.out, 'Issue link', { act: 'resetlink', title: 'Issue a password reset link for @' + name + '?', msg: 'You’ll see the link once. Anyone who has it can set @' + name + '’s password, until it is used or replaced.' }), 'admin-user-reset-link'));
     }
-    rows.push(row('Revoke tokens and keys', 'Deletes the account’s personal access tokens, SSH keys and app authorizations, and signs it out everywhere. Deploy keys stay. They are emailed.',
-      btn(CLS.desOut, 'Revoke', { act: 'revoke', title: 'Revoke @' + name + '’s tokens and keys?', msg: 'Every personal access token, SSH key and app authorization of @' + name + ' is deleted. This cannot be undone.', toast: 'Tokens and keys revoked', danger: true })));
+    rows.push(row('Revoke tokens and keys', 'Deletes the account’s personal access tokens, SSH keys, passkeys and app authorizations, and signs it out everywhere. Deploy keys stay. They are emailed.',
+      btn(CLS.desOut, 'Revoke', { act: 'revoke', title: 'Revoke @' + name + '’s tokens and keys?', msg: 'Every personal access token, SSH key, passkey and app authorization of @' + name + ' is deleted. This cannot be undone.', toast: 'Tokens and keys revoked', danger: true })));
     return '<div class="' + CLS.card + '"><div class="' + CLS.ch + '"><h2 class="text-base font-semibold tracking-tight">Actions</h2>' +
       '<p class="' + CLS.cd + '">Each action asks you to confirm it\u2019s you.</p></div><div class="p-5"><div class="flex flex-col gap-5">' +
       rows.join('') + '</div></div></div>';
@@ -209,6 +214,7 @@
     else if (act === 'promote') u.sa = true;
     else if (act === 'demote') u.sa = false;
     else if (act === 'reset2fa') u.totp = false;
+    else if (act === 'passkeys' || act === 'revoke') u.passkeys = 0;
     else if (act === 'resetlink') resetLink = 'https://cloudzilla.example.com/reset-password?token=9fT2xK7mQpL4vBn8cYd1';
   }
 
