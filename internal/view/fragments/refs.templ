@@ -260,10 +260,11 @@ templ TagsList(data view.TagsFragData) {
 						</p>
 					<div class="flex items-center gap-1 md:col-start-2 md:row-start-1 md:row-span-2">
 						{{ history := codeurl.Path(data.Owner, data.RepoName, "commits", t.Name, "") }}
-						<span class={ templ.KV("max-md:hidden", data.CanWrite) }>
+						{{ canDelete := data.CanWrite && !data.Undeletable[t.Name] }}
+						<span class={ templ.KV("max-md:hidden", canDelete) }>
 							@refHistoryLink(history, t.Name)
 						</span>
-						if data.CanWrite {
+						if canDelete {
 							@refRowMenu("tag", t.Name, history, tagDeleteAttrs(data, t.Name))
 						}
 					</div>

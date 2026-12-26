@@ -452,6 +452,7 @@ func (s *CodeService) commitSingleFile(
 	message string,
 	filename string,
 	content []byte,
+	checks ...RefCheck,
 ) (RefUpdate, error) {
 	now := time.Now()
 	sig := author.signature(now)
@@ -517,6 +518,9 @@ func (s *CodeService) commitSingleFile(
 		return RefUpdate{}, err
 	}
 
+	if err := runChecks(repo, oldTip, commitHash, checks); err != nil {
+		return RefUpdate{}, err
+	}
 	if err := gitref.Move(storer, branchRef, oldTip, commitHash); err != nil {
 		return RefUpdate{}, err
 	}

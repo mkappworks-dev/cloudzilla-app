@@ -53,11 +53,28 @@ func NewPushClientOn(t *testing.T, remote *gogit.Repository, st *memory.Storage)
 // A zero parent makes a root commit. files maps path to content; an empty content removes the path.
 func (c *PushClient) Commit(parent plumbing.Hash, files map[string]string, msg string) plumbing.Hash {
 	c.t.Helper()
+	if parent.IsZero() {
+		return c.commit(nil, files, "", msg)
+	}
+	return c.commit([]plumbing.Hash{parent}, files, "", msg)
+}
+
+// Merge starts from the first parent's files.
+func (c *PushClient) Merge(parents []plumbing.Hash, files map[string]string, msg string) plumbing.Hash {
+	c.t.Helper()
+	return c.commit(parents, files, "", msg)
+}
+
+func (c *PushClient) MakeExecutable(parent plumbing.Hash, path, msg string) plumbing.Hash {
+	c.t.Helper()
+	return c.commit([]plumbing.Hash{parent}, nil, path, msg)
+}
+
+func (c *PushClient) commit(parents []plumbing.Hash, files map[string]string, executable, msg string) plumbing.Hash {
+	c.t.Helper()
 	flat := map[string]object.TreeEntry{}
-	var parents []plumbing.Hash
-	if !parent.IsZero() {
-		parents = append(parents, parent)
-		pc, err := object.GetCommit(c.st, parent)
+	if len(parents) > 0 {
+		pc, err := object.GetCommit(c.st, parents[0])
 		if err != nil {
 			c.t.Fatalf("read parent: %v", err)
 		}
@@ -78,7 +95,11 @@ func (c *PushClient) Commit(parent plumbing.Hash, files map[string]string, msg s
 			delete(flat, p)
 			continue
 		}
-		flat[p] = object.TreeEntry{Name: p, Mode: filemode.Regular, Hash: c.write(c.blob(content))}
+		flat[p] = object.TreeEntry{Name: p, Mode: filemode.Regular, Hash: c.Blob(content)}
+	}
+	if e, ok := flat[executable]; ok {
+		e.Mode = filemode.Executable
+		flat[executable] = e
 	}
 	tree := c.buildTree(flat, "")
 	c.clock++
@@ -86,13 +107,27 @@ func (c *PushClient) Commit(parent plumbing.Hash, files map[string]string, msg s
 	return c.write(&object.Commit{Author: sig, Committer: sig, Message: msg, TreeHash: tree, ParentHashes: parents})
 }
 
+func (c *PushClient) Tree(entries ...object.TreeEntry) plumbing.Hash {
+	c.t.Helper()
+	return c.write(&object.Tree{Entries: entries})
+}
+
+func (c *PushClient) CommitTree(parent, tree plumbing.Hash, msg string) plumbing.Hash {
+	c.t.Helper()
+	sig := object.Signature{Name: "Tester", Email: "tester@example.com", When: time.Now().UTC()}
+	return c.write(&object.Commit{Author: sig, Committer: sig, Message: msg, TreeHash: tree, ParentHashes: []plumbing.Hash{parent}})
+}
+
+func (c *PushClient) Blob(content string) plumbing.Hash {
+	c.t.Helper()
+	return c.write(rawBlob(content))
+}
+
 func (c *PushClient) Tag(target plumbing.Hash, name string) plumbing.Hash {
 	c.t.Helper()
 	sig := object.Signature{Name: "Tester", Email: "tester@example.com", When: time.Unix(1_700_000_000, 0).UTC()}
 	return c.write(&object.Tag{Name: name, Tagger: sig, Message: name, TargetType: plumbing.CommitObject, Target: target})
 }
-
-func (c *PushClient) blob(content string) object.Object { return rawBlob(content) }
 
 type rawBlob string
 

@@ -12,7 +12,7 @@ import (
 
 var ErrProfileRepoMissing = errors.New("profile repo does not exist")
 
-func (s *CodeService) SaveProfileReadme(ctx context.Context, owner, repoName, defaultBranch, content string, author GitAuthor, message string) (RefUpdate, error) {
+func (s *CodeService) SaveProfileReadme(ctx context.Context, owner, repoName, defaultBranch, content string, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
 	if strings.TrimSpace(defaultBranch) == "" {
 		defaultBranch = "main"
 	}
@@ -29,7 +29,7 @@ func (s *CodeService) SaveProfileReadme(ctx context.Context, owner, repoName, de
 	}
 
 	branchRef := plumbing.NewBranchReferenceName(defaultBranch)
-	upd, err := s.commitSingleFile(ctx, repo, branchRef, author, message, "README.md", []byte(content))
+	upd, err := s.commitSingleFile(ctx, repo, branchRef, author, message, "README.md", []byte(content), checks...)
 	if err != nil {
 		return RefUpdate{}, fmt.Errorf("profile readme commit: %w", err)
 	}

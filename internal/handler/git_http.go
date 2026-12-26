@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"bufio"
 	"compress/gzip"
 	"context"
 	"errors"
@@ -382,8 +383,11 @@ func (h *Handler) GitReceivePack(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var counter *gittransport.ByteCounter
-	exchanged := false
+	exchanged, probe := false, false
 	defer func() {
+		if probe {
+			return
+		}
 		var n int64
 		if counter != nil {
 			n = counter.Bytes()
@@ -402,8 +406,16 @@ func (h *Handler) GitReceivePack(w http.ResponseWriter, r *http.Request) {
 		body = io.NopCloser(gr)
 	}
 
+	buffered := bufio.NewReader(body)
+	if gittransport.IsFlushOnly(buffered) {
+		probe = true
+		w.Header().Set("Content-Type", "application/x-git-receive-pack-result")
+		w.WriteHeader(http.StatusOK)
+		return
+	}
+
 	// Cap pack size after decompression, so the limit also bounds a gzip bomb.
-	limiter := gittransport.NewLimitedReadCloser(body, h.Cfg.Git.MaxPackBytes)
+	limiter := gittransport.NewLimitedReadCloser(io.NopCloser(buffered), h.Cfg.Git.MaxPackBytes)
 	counter = gittransport.NewByteCounter(limiter)
 	body = counter
 

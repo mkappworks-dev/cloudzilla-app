@@ -152,7 +152,7 @@
     tag: [
       { name: 'v0.2.0', hash: '420b44b', when: '2 days ago', release: 'v0.2.0 — Release assets' },
       { name: 'v0.2.0-rc.1', hash: '9f3c1ae', when: '1 week ago' },
-      { name: 'v0.1.0', hash: '1c7a9d3', when: '3 months ago', release: 'v0.1.0' }
+      { name: 'v0.1.0', hash: '1c7a9d3', when: '3 months ago', release: 'v0.1.0', locked: true }
     ].concat(Array.from({ length: 21 }, function (_, i) {
       var v = 'v0.0.' + (21 - i);
       return { name: v, hash: ('c' + (i + 10) + '4e8b1').slice(0, 7), when: (i + 4) + ' months ago', release: i % 3 ? '' : v };
@@ -188,7 +188,7 @@
         '<a href="tree.html" class="font-mono text-sm text-foreground hover:underline truncate">' + esc(r.name) + '</a>' +
         (r.release ? '<a href="release_detail.html" class="shrink-0 inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] text-muted-foreground hover:text-foreground hover:border-border-strong" aria-label="Release ' + esc(r.release) + '">' + RELEASE + 'Release</a>' : '') +
         '</div><p class="mt-0.5 text-[12px] text-muted-foreground truncate"><span class="font-mono">' + r.hash + '</span> <span aria-hidden="true">·</span> <time>' + r.when + '</time></p>' +
-        '<div class="flex items-center gap-1 md:col-start-2 md:row-start-1 md:row-span-2">' + '<span class="max-md:hidden">' + action('commits.html', 'Commit history of ' + r.name, HISTORY, 'History') + '</span>' + delBtn('tag', r.name) + '</div></div>';
+        '<div class="flex items-center gap-1 md:col-start-2 md:row-start-1 md:row-span-2">' + '<span' + (r.locked ? '' : ' class="max-md:hidden"') + '>' + action('commits.html', 'Commit history of ' + r.name, HISTORY, 'History') + '</span>' + (r.locked ? '' : delBtn('tag', r.name)) + '</div></div>';
     }
     var DOT = '<span aria-hidden="true">·</span>';
     var meta = '<p class="flex items-center gap-1 min-w-0 whitespace-nowrap text-[12px] text-muted-foreground"><a href="commit.html" class="truncate min-w-0 hover:text-foreground hover:underline">' + esc(r.subject) + '</a>' + DOT + '<span class="shrink-0 truncate max-w-[45%]">' + esc(r.author) + '</span>' + DOT + '<time class="shrink-0">' + r.when + '</time></p>';

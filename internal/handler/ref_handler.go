@@ -91,16 +91,37 @@ func (h *Handler) tagsFrag(r *http.Request, repo *model.Repository, tags []servi
 	total := len(tags)
 	page, _ := strconv.Atoi(r.FormValue("page"))
 	page = min(max(page, 1), max(1, (total+refPageSize-1)/refPageSize))
+	rows := tags[(page-1)*refPageSize : min(page*refPageSize, total)]
 	return view.TagsFragData{
 		Owner: repo.OwnerName, RepoName: repo.Name, CanWrite: canWrite, Releases: releases,
-		Tags:     tags[(page-1)*refPageSize : min(page*refPageSize, total)],
+		Tags: rows, Undeletable: h.undeletableTags(r, repo, rows, canWrite),
 		AllCount: all, Total: total, Page: page, PageSize: refPageSize, Query: q,
 	}
 }
 
+// Without the lookup every row keeps its Delete, which the rules still refuse.
+func (h *Handler) undeletableTags(r *http.Request, repo *model.Repository, tags []service.TagInfo, canWrite bool) map[string]bool {
+	viewer := viewerOf(r)
+	if !canWrite || viewer == nil {
+		return nil
+	}
+	names := make([]string, len(tags))
+	for i, t := range tags {
+		names[i] = t.Name
+	}
+	refused, err := h.Services.TagProtection.Undeletable(r.Context(), repo, *viewer, names)
+	if err != nil {
+		slog.Warn("refs: tag rules unavailable", "repo_id", repo.ID, "error", err)
+	}
+	return refused
+}
+
 func createRefStatus(err error) int {
-	if errors.Is(err, gitref.ErrInvalidName) || errors.Is(err, service.ErrWorkflowFilePush) {
+	if errors.Is(err, gitref.ErrInvalidName) || service.IsRuleRefusal(err) {
 		return http.StatusUnprocessableEntity
+	}
+	if errors.Is(err, service.ErrRuleCheckFailed) {
+		return http.StatusInternalServerError
 	}
 	return http.StatusBadRequest
 }
@@ -140,9 +161,10 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	create := func() error { return h.Services.Code.CreateBranch(r.Context(), owner, repoName, name, from) }
+	rules := h.pushRuleCheck(r.Context(), repo, name, claims.UserID, service.ByPerson)
+	create := func() error { return h.Services.Code.CreateBranch(r.Context(), owner, repoName, name, from, rules) }
 	if !at.IsZero() {
-		create = func() error { return h.Services.Code.CreateBranchAt(r.Context(), owner, repoName, name, at) }
+		create = func() error { return h.Services.Code.CreateBranchAt(r.Context(), owner, repoName, name, at, rules) }
 	}
 	if err := create(); err != nil {
 		refuseRefForm(w, r, newBranchErrorSlot, createRefStatus(err), err.Error())
@@ -256,7 +278,17 @@ func (h *Handler) CreateTag(w http.ResponseWriter, r *http.Request) {
 		from = repo.DefaultBranch
 	}
 
-	if err := h.Services.Code.CreateTagAs(r.Context(), owner, repoName, name, from, claims.UserID); err != nil {
+	if err := h.Services.TagProtection.CheckCreate(r.Context(), repo.ID, claims.UserID, name); err != nil {
+		if service.IsRuleRefusal(err) {
+			refuseRefForm(w, r, newTagErrorSlot, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
+		slog.Error("check tag rules", "repo_id", repo.ID, "tag", name, "error", err)
+		writeError(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
+	rules := h.Services.PushRule.RefCheck(r.Context(), repo, claims.UserID, plumbing.NewTagReferenceName(name), service.ByPerson)
+	if err := h.Services.Code.CreateTagAs(r.Context(), owner, repoName, name, from, claims.UserID, rules); err != nil {
 		refuseRefForm(w, r, newTagErrorSlot, createRefStatus(err), err.Error())
 		return
 	}
@@ -296,6 +328,15 @@ func (h *Handler) DeleteTag(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err := h.Services.TagProtection.CheckDelete(r.Context(), repo.ID, claims.UserID, name); err != nil {
+		if service.IsRuleRefusal(err) {
+			writeError(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
+		slog.Error("check tag rules", "repo_id", repo.ID, "tag", name, "error", err)
+		writeError(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
 	deletedSHA := h.Services.Code.RefHash(r.Context(), owner, repoName, plumbing.NewTagReferenceName(name))
 	if err := h.Services.Code.DeleteTag(r.Context(), owner, repoName, name); err != nil {
 		slog.Error("operation failed", "error", err)

@@ -187,6 +187,7 @@ type PushScan struct {
 	commits      []*object.Commit
 	byHash       map[plumbing.Hash]*object.Commit
 	walked       bool
+	unread       map[plumbing.Hash]error
 	scanned      map[plumbing.Hash]bool
 	findings     map[plumbing.Hash][]pathFinding
 	blobs        map[blobAt][]secretscan.Finding
@@ -236,12 +237,7 @@ func (s *PushScanService) ForCommit(repo *model.Repository, gitRepo *gogit.Repos
 }
 
 func (p *PushScan) Expect(cmds []*packp.Command) {
-	p.tips = p.tips[:0]
-	for _, cmd := range cmds {
-		if cmd.Action() != packp.Delete {
-			p.tips = append(p.tips, cmd.New)
-		}
-	}
+	p.tips = newValues(cmds)
 }
 
 // It fails open (nil) when the scan cannot finish; PostReceive then scans what is left.
@@ -254,6 +250,9 @@ func (p *PushScan) Check(ctx context.Context, cmd *packp.Command) error {
 	}
 	// The walk runs even with protection off: once the refs move, what the push added can no longer be told apart.
 	p.walk()
+	if err := p.unread[cmd.New]; err != nil {
+		p.stop("walk failed", err)
+	}
 	if !p.svc.cfg.PushProtection {
 		return nil
 	}
@@ -447,11 +446,12 @@ func (p *PushScan) walk() {
 	}
 	p.walked = true
 	p.deadline = time.Now().Add(p.svc.cfg.PushTimeout)
-	commits, err := gittransport.AddedCommits(p.store, p.tips)
+	commits, unread, err := gittransport.AddedCommits(p.store, p.tips)
 	if err != nil {
 		p.stop("walk failed", err)
 		return
 	}
+	p.unread = unread
 	p.commits = parentsFirstCommits(commits)
 	for _, c := range p.commits {
 		p.byHash[c.Hash] = c
@@ -674,12 +674,17 @@ func (p *PushScan) stop(reason string, err error) {
 }
 
 func (p *PushScan) reachable(tips []plumbing.Hash) []*object.Commit {
+	return reachableCommits(p.commits, p.byHash, tips)
+}
+
+// reachableCommits keeps the order of commits.
+func reachableCommits(commits []*object.Commit, byHash map[plumbing.Hash]*object.Commit, tips []plumbing.Hash) []*object.Commit {
 	in := make(map[plumbing.Hash]bool)
 	stack := append([]plumbing.Hash(nil), tips...)
 	for len(stack) > 0 {
 		h := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
-		c, ok := p.byHash[h]
+		c, ok := byHash[h]
 		if !ok || in[h] {
 			continue
 		}
@@ -687,7 +692,7 @@ func (p *PushScan) reachable(tips []plumbing.Hash) []*object.Commit {
 		stack = append(stack, c.ParentHashes...)
 	}
 	var out []*object.Commit
-	for _, c := range p.commits {
+	for _, c := range commits {
 		if in[c.Hash] {
 			out = append(out, c)
 		}

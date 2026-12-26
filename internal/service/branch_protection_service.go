@@ -34,7 +34,8 @@ func IsRuleRefusal(err error) bool {
 	for _, target := range []error{
 		ErrForcePushBlocked, ErrPushRequiresPR, ErrPushNotAllowed, ErrMergeNotAllowed, ErrUnsignedCommit,
 		ErrUnresolvedThreads, ErrCodeOwnerReview, ErrInsufficientReviews, ErrStatusCheckFailed,
-		ErrWorkflowFilePush,
+		ErrWorkflowFilePush, ErrTagProtected, ErrFileTooLarge, ErrProtectedPath, ErrCommitMessage, ErrMalformedTree,
+		ErrTooMuchToCheck,
 	} {
 		if errors.Is(err, target) {
 			return true

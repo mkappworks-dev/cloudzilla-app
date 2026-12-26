@@ -199,6 +199,9 @@ commits are (`UserService.CommitAuthor`, so the keep-email-private setting appli
   The check runs on submit, not when the page opens (the edit page also runs it to disable its direct choice). Admins
   aren't exempt; the change goes in on another branch and merges as a pull request, which the edit page's new-branch
   choice does for an edit. See [api-reference](./api-reference.md#branch-protections).
+- **Push rules** ([repo-rules](./repo-rules.md)) are judged on every one of these commits, on a new branch too, and a
+  refusal is a 422 with the text kept. The pages show the message pattern under the commit message. Opening the edit
+  page of a protected path the viewer may not change says so and disables the commit.
 - **Stale saves:** the edit page and the delete dialog carry the blob SHA they loaded. `CodeService.EditFile` and
   `DeleteFile` refuse with `ErrFileChanged` (409) unless the path on the branch still holds that blob, and otherwise
   land on the current tip, so a commit to another file doesn't block them. `gitref.Move` still turns a push mid-write
@@ -287,8 +290,8 @@ commits are (`UserService.CommitAuthor`, so the keep-email-private setting appli
   push does; see [git-transport](./git-transport.md#after-a-push). A refused commit runs nothing. New file, Upload files
   and edit run push protection first (`PushScanService.CheckWebContent`, the policy and text of a push): a blocking key
   is a 422 in the form's alert with the text kept, and a delete or a rename that leaves the text as it was scans
-  nothing; see [git-transport](./git-transport.md). Web commits consult no branch protection; `block_force_push` can't
-  trigger on a fast-forward. PR merges and wiki edits don't run them.
+  nothing; see [git-transport](./git-transport.md). Branch rules that forbid direct commits and push rules apply;
+  `block_force_push` can't trigger on a fast-forward. PR merges and wiki edits don't run them.
 
 ---
 

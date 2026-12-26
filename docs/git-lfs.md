@@ -86,6 +86,9 @@ walks the full history of every ref, so it is off by default, and a Repository w
 push stamps each link it verifies (`last_referenced_at`), and the grace runs from the later of that and the link's
 creation, so a prune that races the push leaves the link alone.
 
+A repository's largest file size ([repo-rules](./repo-rules.md#push-rules)) is judged on what git stores, so a pointer
+passes it and the refusal of a large file points here.
+
 ## Web
 
 A pointer whose object the Repository links shows as an LFS file with its size and a Download button, and its raw URL

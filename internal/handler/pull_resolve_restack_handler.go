@@ -179,11 +179,18 @@ func (h *Handler) ResolveRestack(w http.ResponseWriter, r *http.Request) {
 		}
 		return owners[strings.ToLower(email)] == claims.UserID
 	}
+	headRef := plumbing.NewBranchReferenceName(pull.HeadBranch)
 	answers.Vet = func(path string, content []byte) error {
 		if err := service.CheckWorkflowFileEdit(ctx, claims.UserID, path); err != nil {
 			return err
 		}
+		if err := h.Services.PushRule.CheckSize(ctx, repo, claims.UserID, headRef, path, int64(len(content))); err != nil {
+			return err
+		}
 		return h.Services.PushScan.CheckWebContent(ctx, repo, pull.HeadBranch, path, content, claims.UserID)
+	}
+	answers.VetPath = func(path string) error {
+		return h.Services.PushRule.CheckPath(ctx, repo, claims.UserID, headRef, path)
 	}
 	res, err := h.Services.Stack.ResolveRestack(ctx, repo, webCommitActor(claims), pull, answers)
 	if err != nil {
@@ -203,7 +210,7 @@ func writeRestackResolveError(w http.ResponseWriter, repo *model.Repository, num
 		writeError(w, http.StatusConflict, err.Error())
 	case errors.As(err, &refused), errors.As(err, &secret), errors.Is(err, service.ErrResolutionMismatch),
 		errors.Is(err, service.ErrConflictsUnresolvable), errors.Is(err, service.ErrNothingLeft),
-		errors.Is(err, service.ErrWorkflowFilePush):
+		service.IsRuleRefusal(err):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 	default:
 		slog.Error("resolve restack", "repo_id", repo.ID, "number", number, "error", err)

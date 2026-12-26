@@ -251,11 +251,7 @@ func (h *Handler) resolveAllowlists(w http.ResponseWriter, r *http.Request, repo
 		field string
 		into  *[]model.BranchAllowance
 	}{{"push_allowlist", &bp.PushAllowances}, {"merge_allowlist", &bp.MergeAllowances}} {
-		if _, sent := r.Form[f.field]; !sent {
-			continue
-		}
-		names := strings.FieldsFunc(strings.Join(r.Form[f.field], ","), func(c rune) bool { return c == ',' || c == '\n' || c == '\r' || c == ' ' })
-		list, err := h.Services.BranchProtection.ResolveAllowances(r.Context(), repo, names)
+		list, sent, err := h.formAllowances(r, repo, f.field)
 		if errors.Is(err, service.ErrUnknownAllowee) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return false
@@ -264,10 +260,22 @@ func (h *Handler) resolveAllowlists(w http.ResponseWriter, r *http.Request, repo
 			writeError(w, http.StatusUnprocessableEntity, "failed to update branch protection")
 			return false
 		}
-		if list == nil {
-			list = []model.BranchAllowance{}
+		if sent {
+			*f.into = list
 		}
-		*f.into = list
 	}
 	return true
+}
+
+func (h *Handler) formAllowances(r *http.Request, repo *model.Repository, field string) (list []model.BranchAllowance, sent bool, err error) {
+	raw, sent := r.Form[field]
+	if !sent {
+		return nil, false, nil
+	}
+	names := strings.FieldsFunc(strings.Join(raw, ","), func(c rune) bool { return c == ',' || c == '\n' || c == '\r' || c == ' ' })
+	list, err = h.Services.BranchProtection.ResolveAllowances(r.Context(), repo, names)
+	if list == nil {
+		list = []model.BranchAllowance{}
+	}
+	return list, true, err
 }

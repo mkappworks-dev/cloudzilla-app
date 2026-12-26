@@ -18,6 +18,7 @@ const (
 	MaxSettingsFileBytes       = 1 << 20
 	maxSettingsFileLabels      = 1000
 	maxSettingsFileBranchRules = 200
+	maxSettingsFileTagRules    = 200
 	maxSettingsFileListLen     = 1000
 	maxSettingsFileQuote       = 100
 )
@@ -84,6 +85,8 @@ type settingsFile struct {
 	pullRequests *jsonNode
 	labels       *settingsFileSection
 	branchRules  *settingsFileSection
+	tagRules     *settingsFileSection
+	pushRules    *jsonNode
 	environments *settingsFileSection
 }
 
@@ -130,6 +133,12 @@ func parseSettingsFile(data []byte) (*settingsFile, error) {
 		case "branch_rules":
 			f.branchRules, err = parseSection(node, key, "pattern", "branch rules", maxSettingsFileBranchRules,
 				func(r *model.BranchRuleSettings) string { return strings.TrimSpace(r.Pattern) })
+		case "tag_rules":
+			f.tagRules, err = parseSection(node, key, "pattern", "tag rules", maxSettingsFileTagRules,
+				func(r *model.TagRuleSettings) string { return strings.TrimSpace(r.Pattern) })
+		case "push_rules":
+			f.pushRules = node
+			err = node.into(new(model.PushRuleSettings), key)
 		case "environments":
 			f.environments, err = parseSection(node, key, "name", "environments", MaxCIEnvironments,
 				func(e *model.EnvironmentSettings) string { return strings.ToLower(e.Name) })
@@ -195,8 +204,12 @@ func (n *jsonNode) decode(dst reflect.Value, path string) error {
 			return n.errf("%s must be true or false", path)
 		}
 		dst.SetBool(n.flag)
-	case reflect.Int:
-		v, err := strconv.ParseInt(n.text, 10, 32)
+	case reflect.Int, reflect.Int64:
+		bits := 32
+		if dst.Kind() == reflect.Int64 {
+			bits = 64
+		}
+		v, err := strconv.ParseInt(n.text, 10, bits)
 		if n.kind != jsonNumber || err != nil {
 			return n.errf("%s must be a whole number", path)
 		}

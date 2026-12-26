@@ -43,6 +43,7 @@
       <button type="button" data-ef-state="markers" class="h-7 px-2.5 border border-input bg-card rounded-md hover:bg-accent">Markers refused</button>
       <button type="button" data-ef-state="deleted" class="h-7 px-2.5 border border-input bg-card rounded-md hover:bg-accent">Deleted upstream</button>
       <button type="button" data-ef-state="protected" class="h-7 px-2.5 border border-input bg-card rounded-md hover:bg-accent">Protected branch</button>
+      <button type="button" data-ef-state="path" class="h-7 px-2.5 border border-input bg-card rounded-md hover:bg-accent">Protected path</button>
       <button type="button" data-ef-state="secret" class="h-7 px-2.5 border border-input bg-card rounded-md hover:bg-accent">Secret refused</button>
       <button type="button" data-ef-state="taken" class="h-7 px-2.5 border border-input bg-card rounded-md hover:bg-accent">Branch name taken</button>
     </div>
@@ -184,9 +185,10 @@ func New(h *handler.Handlers) http.Handler {
       <div class="rounded-md border border-border bg-card p-5 flex flex-col gap-5">
         <div>
           <label for="ef-message" class="block text-[12px] font-medium mb-1.5">Commit message</label>
-          <input id="ef-message" name="message" type="text" value="" placeholder="Update internal/router/router.go" class="w-full h-9 px-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
+          <input id="ef-message" name="message" type="text" value="" placeholder="Update internal/router/router.go" aria-describedby="ef-message-rule" class="w-full h-9 px-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
+          <p id="ef-message-rule" class="text-xs text-muted-foreground mt-1">Must match <code class="font-mono wrap-anywhere text-foreground">^(feat|fix|docs): .+</code></p>
         </div>
-        <fieldset class="flex flex-col gap-3">
+        <fieldset id="ef-target" class="flex flex-col gap-3">
           <legend class="block text-[12px] font-medium mb-1.5">Commit to</legend>
           <label id="ef-direct-label" class="flex items-start gap-2.5 text-[13px]">
             <input type="radio" name="target" value="direct" checked class="mt-0.5" />
@@ -209,7 +211,7 @@ func New(h *handler.Handlers) http.Handler {
 
       <p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Required</p>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="submit" class="h-9 px-4 inline-flex items-center text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium"id="ef-submit">Commit changes</button>
+        <button type="submit" class="h-9 px-4 inline-flex items-center text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium disabled:opacity-50 disabled:pointer-events-none" id="ef-submit">Commit changes</button>
         <p class="text-[13px] text-muted-foreground min-w-0 break-words">to <span id="ef-note-new" class="hidden">a new branch from </span><span class="font-mono text-foreground">main</span></p>
         <a href="blob.html" class="h-9 px-3 inline-flex items-center text-[13px] text-muted-foreground rounded-md hover:bg-accent hover:text-foreground">Cancel</a>
       </div>
@@ -301,6 +303,7 @@ func New(h *handler.Handlers) http.Handler {
     conflict: { text: conflicted, alert: CHANGED, upstream: true, notice: '1 conflict needs resolving. Edit each block between the \u201c<<<<<<< your changes\u201d and \u201c>>>>>>> main (current)\u201d lines, delete the marker lines, then commit.' },
     markers: { text: conflicted, upstream: true, error: 'Remove the \u201c<<<<<<< your changes\u201d and \u201c>>>>>>> main (current)\u201d lines before committing.' },
     protected: { text: base, locked: true },
+    path: { text: base, refused: true, alert: 'You can\u2019t change this file: protected path: internal/router/router.go matches "internal/router/**"' },
     secret: { text: base + 'AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE\n', secret: true },
     taken: { text: base, branch: 'main', branchError: 'A branch named main already exists. Pick another name.' },
     deleted: { text: mine, alert: 'This file was deleted or moved on main after you opened it, so your changes weren\u2019t committed.', notice: 'internal/router/router.go no longer exists on main, so there is nothing to merge your changes into. Copy your text before you leave.' }
@@ -328,6 +331,8 @@ func New(h *handler.Handlers) http.Handler {
   radios.forEach(function (r) { r.addEventListener('change', syncTarget); });
   branchInput.addEventListener('input', clearBranchError);
   function applyTarget(st) {
+    document.getElementById('ef-target').classList.toggle('hidden', !!st.refused);
+    document.getElementById('ef-submit').disabled = !!st.refused;
     var direct = form.querySelector('input[value="direct"]');
     direct.disabled = !!st.locked;
     document.getElementById('ef-direct-label').classList.toggle('opacity-60', !!st.locked);

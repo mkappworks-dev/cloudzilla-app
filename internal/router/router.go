@@ -736,6 +736,16 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(authMW).Delete("/{id}", h.DeleteBranchProtection)
 		})
 
+		r.Route("/{owner}/{repo}/tag-protections", func(r chi.Router) {
+			r.Use(authMW)
+			r.Get("/", h.ListTagProtections)
+			r.Post("/", h.CreateTagProtection)
+			r.Patch("/{id}", h.UpdateTagProtection)
+			r.Delete("/{id}", h.DeleteTagProtection)
+		})
+		r.With(authMW).Get("/{owner}/{repo}/push-rules", h.GetPushRules)
+		r.With(authMW).Put("/{owner}/{repo}/push-rules", h.UpdatePushRules)
+
 		r.Route("/{owner}/{repo}/projects", func(r chi.Router) {
 			r.With(authMW).Post("/", h.CreateProject)
 			r.With(authMW).Patch("/{id}", h.UpdateProject)

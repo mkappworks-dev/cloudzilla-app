@@ -57,6 +57,17 @@ merged.
 **Needs restack** — a Child the server could not Restack (a conflict or a protected branch), waiting for someone to
 resolve the conflict or Restack it locally.
 
+**Branch rule** — a branch pattern and what it asks of pushes and merges to the branches it matches. "Branch protection"
+is the feature.
+
+**Tag rule** — a tag pattern and who may create, move or delete the tags it matches. "Tag protection" is the feature.
+
+**Push rules** — a Repository's one set of limits on what a commit may bring in: largest file size, protected paths and
+commit message pattern.
+
+**Protected path** — a glob in the Push rules. Only the people and teams listed there may change a file it matches, on
+any branch.
+
 **Close reason** — why an issue was closed: `completed` or `not_planned`. A close that gives no reason, such as a
 closing keyword in a merged pull request, is `completed`. Reopening clears it.
 

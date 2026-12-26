@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	gogit "github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
@@ -19,6 +20,8 @@ var ErrPullRefPush = errors.New("refs/pull/ is reserved for pull requests")
 // Both transports give its vet hook to gittransport.NewServer, so HTTP and SSH cannot drift.
 type PushVetService struct {
 	protection *BranchProtectionService
+	tags       *TagProtectionService
+	pushRules  *PushRuleService
 	scan       *PushScanService
 	lfs        *store.LFSStore
 	lfsCfg     config.LFSConfig
@@ -26,6 +29,16 @@ type PushVetService struct {
 
 func (s *PushVetService) WithLFS(links *store.LFSStore, cfg config.LFSConfig) *PushVetService {
 	s.lfs, s.lfsCfg = links, cfg
+	return s
+}
+
+func (s *PushVetService) WithTagRules(t *TagProtectionService) *PushVetService {
+	s.tags = t
+	return s
+}
+
+func (s *PushVetService) WithPushRules(r *PushRuleService) *PushVetService {
+	s.pushRules = r
 	return s
 }
 
@@ -41,6 +54,8 @@ type PushVet struct {
 	svc      *PushVetService
 	scan     *PushScan
 	lfs      *lfsPushCheck
+	tagRules tagRuleLookup
+	rules    *PushRuleCheck
 }
 
 // pusherID is 0 for a deploy key.
@@ -49,11 +64,32 @@ func (s *PushVetService) Begin(ctx context.Context, repo *model.Repository, gitR
 	if s.lfs != nil && s.lfsCfg.Enabled && s.lfsCfg.VerifyPointersOnPush {
 		v.lfs = newLFSPushCheck(s.lfs, repo, gitRepo.Storer, s.lfsCfg.PushCheckMaxBlobs)
 	}
+	if s.tags != nil {
+		v.tagRules = s.tags.pushRules(ctx, repo.ID)
+	}
+	if s.pushRules != nil {
+		v.rules = s.pushRules.Begin(ctx, repo, gitRepo, pusherID)
+	}
 	return v
 }
 
 // Call it once the push's commands are decoded, so one scan covers every ref.
-func (v *PushVet) Expect(cmds []*packp.Command) { v.scan.Expect(cmds) }
+func (v *PushVet) Expect(cmds []*packp.Command) {
+	v.scan.Expect(cmds)
+	if v.rules != nil {
+		v.rules.Expect(newValues(cmds))
+	}
+}
+
+func newValues(cmds []*packp.Command) []plumbing.Hash {
+	var tips []plumbing.Hash
+	for _, cmd := range cmds {
+		if cmd.Action() != packp.Delete {
+			tips = append(tips, cmd.New)
+		}
+	}
+	return tips
+}
 
 func (v *PushVet) Check(cmd *packp.Command) error {
 	if strings.HasPrefix(cmd.Name.String(), "refs/pull/") {
@@ -61,6 +97,20 @@ func (v *PushVet) Check(cmd *packp.Command) error {
 	}
 	if err := v.svc.protection.CheckPushCommand(v.ctx, v.repo.ID, v.pusherID, v.gitRepo, cmd); err != nil {
 		return err
+	}
+	if v.svc.tags != nil {
+		if err := v.svc.tags.checkPushCommand(v.ctx, v.tagRules, v.pusherID, cmd); err != nil {
+			return err
+		}
+	}
+	// Before the secret scan, so a push these rules refuse files no alert as blocked.
+	if v.rules != nil {
+		v.rules.Prepare()
+		if cmd.Action() != packp.Delete {
+			if err := v.rules.Check(v.ctx, cmd.Name, cmd.New); err != nil {
+				return err
+			}
+		}
 	}
 	if err := v.checkLFS(cmd); err != nil {
 		return err

@@ -316,6 +316,16 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 				writeError(w, http.StatusUnprocessableEntity, "this repository does not allow "+strategyDescription(autoMergeStrategy))
 				return
 			}
+			refusal, err := h.autoMergeRefusal(r.Context(), repo, number, autoMergeStrategy)
+			if err != nil {
+				slog.Error("update pull: check push rules failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
+				writeError(w, http.StatusInternalServerError, "internal server error")
+				return
+			}
+			if refusal != nil {
+				writeError(w, http.StatusUnprocessableEntity, "auto-merge can't merge this: "+refusal.Error())
+				return
+			}
 			svcErr = h.Services.Pull.EnableAutoMerge(r.Context(), owner, repoName, number, claims.UserID, autoMergeStrategy)
 		} else {
 			svcErr = h.Services.Pull.DisableAutoMerge(r.Context(), owner, repoName, number, claims.UserID, claims.Username)
@@ -440,7 +450,7 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to load user")
 		return
 	}
-	upd, err := h.Services.Code.UpdatePullBranch(r.Context(), owner, repoName, pr.BaseBranch, pr.HeadBranch, headCommit.Hash, author, h.pushCheck(r, repo.ID, pr.HeadBranch, claims.UserID))
+	upd, err := h.Services.Code.UpdatePullBranch(r.Context(), owner, repoName, pr.BaseBranch, pr.HeadBranch, headCommit.Hash, author, h.pushCheck(r, repo, pr.HeadBranch, claims.UserID, service.ByServer))
 	switch {
 	case service.IsRuleRefusal(err):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
@@ -500,6 +510,7 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 	if pr.StackID != nil {
 		return h.mergeStack(ctx, repo, pr, strategy, message, actor, author)
 	}
+	auto := author != nil
 	if pr.NeedsRestack {
 		return nil, &mergeRefusal{http.StatusUnprocessableEntity, needsRestackMessage(pr)}
 	}
@@ -570,6 +581,13 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 		message = service.DefaultMergeMessage(pr.HeadRepo+":"+pr.HeadBranch, pr.BaseBranch)
 	}
 
+	if headHash.IsZero() {
+		return nil, &mergeRefusal{http.StatusUnprocessableEntity, "merge blocked: the head branch can't be read"}
+	}
+	if err := h.mergeRuleRefusal(ctx, repo, actor.UserID, service.Merge{Pull: pr, Head: headHash, Strategy: strategy, Message: message, Auto: auto}); err != nil {
+		return nil, err
+	}
+
 	lfsOIDs, err := h.mergedLFS(ctx, repo, pr, headHash)
 	if err != nil {
 		return nil, err
@@ -614,6 +632,32 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 		}
 	}
 	return merged, nil
+}
+
+func (h *Handler) mergeRuleRefusal(ctx context.Context, repo *model.Repository, userID int64, m service.Merge) error {
+	err := h.Services.PushRule.CheckMerge(ctx, repo, userID, m)
+	switch {
+	case err == nil:
+		return nil
+	case service.IsRuleRefusal(err):
+		return &mergeRefusal{http.StatusUnprocessableEntity, "merge blocked: " + err.Error()}
+	}
+	return fmt.Errorf("check push rules: %w", err)
+}
+
+func (h *Handler) autoMergeRefusal(ctx context.Context, repo *model.Repository, number int, strategy string) (refusal, err error) {
+	pr, err := h.Services.Pull.Get(ctx, repo.OwnerName, repo.Name, number)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	head, _, err := h.Services.Code.ResolveRef(ctx, repo.OwnerName, repo.Name, pr.HeadRef())
+	if err != nil {
+		return nil, nil
+	}
+	return h.Services.PushRule.MergeRefusal(ctx, repo, 0, service.Merge{Pull: pr, Head: head.Hash, Auto: true}, []string{strategy})
 }
 
 // landing is a pull request whose commits a merge has put on the base branch: its own are base..head, and result is

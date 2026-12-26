@@ -54,6 +54,8 @@ func (e *settingsPlanEnv) seedStored(t *testing.T) {
 	t.Helper()
 	testutil.Exec(t, e.db, `INSERT INTO labels (repo_id, name, color, description) VALUES ($1, 'bug', '#d73a4a', 'Broken'), ($1, 'old', '#111111', '')`, e.repo.ID)
 	testutil.Exec(t, e.db, `INSERT INTO branch_protections (repo_id, pattern, require_review_count, require_status_checks) VALUES ($1, 'main', 1, '{ci/build}'), ($1, 'v1', 0, '{}')`, e.repo.ID)
+	testutil.Exec(t, e.db, `INSERT INTO tag_protections (repo_id, pattern) VALUES ($1, 'v*'), ($1, 'old-*')`, e.repo.ID)
+	testutil.Exec(t, e.db, `INSERT INTO repo_push_rules (repo_id, max_file_bytes, commit_message_pattern) VALUES ($1, 1000, '^fix: ')`, e.repo.ID)
 	testutil.Exec(t, e.db, `INSERT INTO ci_environments (repo_id, name, wait_minutes, restrict_refs, branch_patterns) VALUES ($1, 'Production', 5, TRUE, '["main"]'), ($1, 'staging', 0, FALSE, '[]')`, e.repo.ID)
 }
 
@@ -86,6 +88,8 @@ const everySection = `{"version": 1,
 	"pull_requests": {"allow_squash_merge": false},
 	"labels": [{"name": "bug", "color": "#ff0000"}, {"name": "Bug"}],
 	"branch_rules": [{"pattern": "main", "require_review_count": 2}, {"pattern": "release/*"}],
+	"tag_rules": [{"pattern": "v*", "allow_admin_bypass": true}, {"pattern": "rc-*", "create_allowlist": []}],
+	"push_rules": {"max_file_bytes": 3145728, "protected_paths": ["deploy/**"]},
 	"environments": [{"name": "PRODUCTION", "wait_minutes": 10}, {"name": "preview"}]}`
 
 func TestSettingsPlan_StatesInEverySection(t *testing.T) {
@@ -103,14 +107,20 @@ func TestSettingsPlan_StatesInEverySection(t *testing.T) {
 	wantItem(t, p, "branch_rules", "main", model.SettingsChangeChanged, "Required reviews: 1 → 2")
 	wantItem(t, p, "branch_rules", "release/*", model.SettingsChangeNew, "Force push blocked")
 	wantItem(t, p, "branch_rules", "v1", model.SettingsChangeNotInFile)
+	wantItem(t, p, "tag_rules", "v*", model.SettingsChangeChanged, "Admins bypass: off → on")
+	wantItem(t, p, "tag_rules", "rc-*", model.SettingsChangeNew, "Create: everyone with write access", "Move or delete: nobody")
+	wantItem(t, p, "tag_rules", "old-*", model.SettingsChangeNotInFile)
+	wantItem(t, p, "push_rules", "Largest file size", model.SettingsChangeChanged, "1000 bytes → 3 MB")
+	wantItem(t, p, "push_rules", "Protected paths", model.SettingsChangeChanged, "none → deploy/**")
+	wantItem(t, p, "push_rules", "Commit message pattern", model.SettingsChangeUnchanged)
 	wantItem(t, p, "environments", "Production", model.SettingsChangeChanged, "Wait minutes: 5 → 10")
 	wantItem(t, p, "environments", "preview", model.SettingsChangeNew, "Branches: main")
 	wantItem(t, p, "environments", "staging", model.SettingsChangeNotInFile)
-	if p.Changes != 8 || p.Removals != 0 {
+	if p.Changes != 12 || p.Removals != 0 {
 		t.Errorf("changes = %d, removals = %d", p.Changes, p.Removals)
 	}
 
-	if p = e.plan(t, everySection, true); p.Changes != 8 || p.Removals != 3 {
+	if p = e.plan(t, everySection, true); p.Changes != 12 || p.Removals != 4 {
 		t.Errorf("with removal: changes = %d, removals = %d", p.Changes, p.Removals)
 	}
 	wantItem(t, p, "branch_rules", "v1", model.SettingsChangeRemoved)
@@ -157,6 +167,8 @@ func TestSettingsPlan_OwnExportChangesNothing(t *testing.T) {
 	}
 	testutil.Exec(t, e.db, `UPDATE branch_protections SET restrict_pushes = TRUE, restrict_merges = TRUE WHERE repo_id = $1 AND pattern = 'main'`, e.repo.ID)
 	testutil.Exec(t, e.db, `INSERT INTO branch_protection_allowances (protection_id, kind, team_id) SELECT id, 'push', $2 FROM branch_protections WHERE repo_id = $1 AND pattern = 'main'`, e.repo.ID, teamID)
+	testutil.Exec(t, e.db, `INSERT INTO tag_protection_allowances (protection_id, kind, team_id) SELECT id, 'move', $2 FROM tag_protections WHERE repo_id = $1 AND pattern = 'v*'`, e.repo.ID, teamID)
+	testutil.Exec(t, e.db, `INSERT INTO repo_push_rule_allowances (repo_id, team_id) VALUES ($1, $2)`, e.repo.ID, teamID)
 	testutil.Exec(t, e.db, `UPDATE ci_environments SET require_review = TRUE WHERE repo_id = $1`, e.repo.ID)
 	testutil.Exec(t, e.db, `INSERT INTO ci_environment_reviewers (environment_id, user_id) SELECT id, $2 FROM ci_environments WHERE repo_id = $1 AND name = 'staging'`, e.repo.ID, outsider)
 
@@ -255,7 +267,7 @@ func TestSettingsPlan_SeesAChangeInEveryField(t *testing.T) {
 	if err := e.db.QueryRow(`SELECT username FROM users WHERE id = $1`, e.ownerID).Scan(&ownerName); err != nil {
 		t.Fatal(err)
 	}
-	for section, key := range map[string]string{"labels": "name", "branch_rules": "pattern", "environments": "name"} {
+	for section, key := range map[string]string{"labels": "name", "branch_rules": "pattern", "tag_rules": "pattern", "environments": "name"} {
 		item := file[section].([]any)[0].(map[string]any)
 		for field, v := range item {
 			if field == key {
@@ -283,17 +295,68 @@ func TestSettingsPlan_SeesAChangeInEveryField(t *testing.T) {
 	}
 }
 
+func TestSettingsPlan_SeesAChangeInEveryPushRule(t *testing.T) {
+	e := newSettingsPlanEnv(t)
+	e.seedStored(t)
+	var owner string
+	if err := e.db.QueryRow(`SELECT username FROM users WHERE id = $1`, e.ownerID).Scan(&owner); err != nil {
+		t.Fatal(err)
+	}
+	for field, value := range map[string]string{
+		"max_file_bytes": "2147483648", "protected_paths": `["none"]`, "allowlist": `["` + owner + `"]`, "commit_message_pattern": `""`, "allow_admin_bypass": "true",
+	} {
+		if p := e.plan(t, `{"version": 1, "push_rules": {"`+field+`": `+value+`}}`, true); p.Changes != 1 || p.Removals != 0 {
+			t.Errorf("%s: %s plans %+v", field, value, p.Sections)
+		}
+	}
+}
+
+func TestSettingsPlan_ARuleListThatLosesItsLastNameStaysClosed(t *testing.T) {
+	e := newSettingsPlanEnv(t)
+	p := e.plan(t, `{"version": 1,
+		"tag_rules": [{"pattern": "v*", "create_allowlist": ["ghost-one"], "allow_workflows": true, "move_allowlist": ["ghost-two"]}],
+		"push_rules": {"protected_paths": ["deploy/**"], "allowlist": ["ghost-three"], "allow_admin_bypass": true}}`, false)
+	tag := planItem(t, p, "tag_rules", "v*")
+	if !slices.Contains(tag.Details, "Create: nobody") || !slices.Contains(tag.Details, "Move or delete: nobody") {
+		t.Errorf("tag rule = %q", tag.Details)
+	}
+	text := strings.Join(tag.Warnings, "\n") + strings.Join(planItem(t, p, "push_rules", "Who can change protected paths").Warnings, "\n")
+	for _, want := range []string{"There is no user ghost-one here.", "only Workflows can create a tag it covers.", "There is no user ghost-two here.",
+		"no tag it covers can be moved or deleted.", "There is no user ghost-three here.", "nobody can change a protected path. Repository admins can still bypass"} {
+		if !strings.Contains(text, want) {
+			t.Errorf("warnings %q miss %q", text, want)
+		}
+	}
+}
+
+func TestSettingsPlan_AnEarlierTagRuleCoversANewOne(t *testing.T) {
+	e := newSettingsPlanEnv(t)
+	testutil.Exec(t, e.db, `INSERT INTO tag_protections (repo_id, pattern) VALUES ($1, 'v*'), ($1, 'rc?')`, e.repo.ID)
+	p := e.plan(t, `{"version": 1, "tag_rules": [{"pattern": "v1.0"}, {"pattern": "v*.*.*"}, {"pattern": "v*/x"}, {"pattern": "rc*"}, {"pattern": "rc1"}]}`, false)
+	for pattern, first := range map[string]string{"v1.0": "v*", "v*.*.*": "v*", "v*/x": "", "rc*": "", "rc1": "rc?"} {
+		got := strings.Join(planItem(t, p, "tag_rules", pattern).Warnings, "\n")
+		if first == "" && got != "" || first != "" && !strings.Contains(got, "The rule "+first+" comes first") {
+			t.Errorf("%s warns %q, want %q named", pattern, got, first)
+		}
+	}
+}
+
 func TestSettingsPlan_RefusesWhatTheFormsRefuse(t *testing.T) {
 	e := newSettingsPlanEnv(t)
 	for file, want := range map[string]string{
 		`{"version": 1, "pull_requests": {"allow_fast_forward": false, "allow_merge_commit": false, "allow_squash_merge": false, "allow_rebase_merge": false}}`: "pull_requests: ",
-		`{"version": 1, "labels": [{"name": "x", "color": "red"}]}`:                                   "labels[0].color",
-		`{"version": 1, "branch_rules": [{"pattern": "main", "require_review_count": -1}]}`:           "branch_rules[0].require_review_count",
-		`{"version": 1, "branch_rules": [{"pattern": "[a"}]}`:                                         "branch_rules[0].pattern",
-		`{"version": 1, "environments": [{"name": "-x"}]}`:                                            "environments[0].name",
-		`{"version": 1, "environments": [{"name": "x", "wait_minutes": 99999}]}`:                      "environments[0].wait_minutes: The wait timer",
-		`{"version": 1, "environments": [{"name": "x", "branch_patterns": []}]}`:                      "environments[0]: Name at least one branch",
-		`{"version": 1, "environments": [{"name": "x", "reviewers": ["a","b","c","d","e","f","g"]}]}`: "environments[0].reviewers",
+		`{"version": 1, "labels": [{"name": "x", "color": "red"}]}`:                                                 "labels[0].color",
+		`{"version": 1, "branch_rules": [{"pattern": "main", "require_review_count": -1}]}`:                         "branch_rules[0].require_review_count",
+		`{"version": 1, "branch_rules": [{"pattern": "[a"}]}`:                                                       "branch_rules[0].pattern",
+		`{"version": 1, "tag_rules": [{"pattern": "[a"}]}`:                                                          "Line 1: tag_rules[0].pattern",
+		`{"version": 1, "tag_rules": [{"pattern": "v*", "restrict_creation": false, "create_allowlist": ["ada"]}]}`: "tag_rules[0].restrict_creation is false",
+		"{\"version\": 1, \"push_rules\": {\n\"max_file_bytes\": 2147483649}}":                                      "Line 2: push_rules.max_file_bytes: The largest file size",
+		`{"version": 1, "push_rules": {"protected_paths": ["/deploy"]}}`:                                            "push_rules.protected_paths: /deploy",
+		`{"version": 1, "push_rules": {"commit_message_pattern": "("}}`:                                             "push_rules.commit_message_pattern",
+		`{"version": 1, "environments": [{"name": "-x"}]}`:                                                          "environments[0].name",
+		`{"version": 1, "environments": [{"name": "x", "wait_minutes": 99999}]}`:                                    "environments[0].wait_minutes: The wait timer",
+		`{"version": 1, "environments": [{"name": "x", "branch_patterns": []}]}`:                                    "environments[0]: Name at least one branch",
+		`{"version": 1, "environments": [{"name": "x", "reviewers": ["a","b","c","d","e","f","g"]}]}`:               "environments[0].reviewers",
 	} {
 		e.refused(t, file, want)
 	}

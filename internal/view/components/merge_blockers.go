@@ -18,6 +18,7 @@ const (
 	BlockerSignedCommits    BlockerKind = "signed_commits"
 	BlockerCodeOwners       BlockerKind = "code_owner_review"
 	BlockerMergeList        BlockerKind = "merge_list"
+	BlockerPushRules        BlockerKind = "push_rules"
 	BlockerNeedsRestack     BlockerKind = "needs_restack"
 	BlockerBelow            BlockerKind = "blocked_below"
 )
@@ -80,7 +81,11 @@ func MergeBlockers(d MergeabilityBoxData, pullURL string) []Blocker {
 		out = append(out, Blocker{BlockerWaitingOnChecks, "Waiting on " + countLabel(waiting, "check", "checks"), d.ChecksURL})
 	}
 	for _, b := range d.RuleBlocks {
-		out = append(out, Blocker{b.Kind, b.Label, box})
+		label := b.Label
+		if b.Kind == BlockerPushRules {
+			label = "Refused by push rules"
+		}
+		out = append(out, Blocker{b.Kind, label, box})
 	}
 	if n := d.Stack.BlockedBelow; n != 0 {
 		out = append(out, Blocker{BlockerBelow, "#" + strconv.Itoa(n) + " below can't merge", box})

@@ -83,29 +83,36 @@ func (s *BranchProtectionService) allowed(ctx context.Context, rule *model.Branc
 	return s.protections.IsAllowed(ctx, rule.ID, kind, userID)
 }
 
-// It asks about admin only after the rule has refused, so adminmode counts the access as an override only then.
 func (s *BranchProtectionService) bypassed(ctx context.Context, repoID int64, rule *model.BranchProtection, userID int64, action, ref string, refusal error) error {
-	if refusal == nil || !rule.AllowAdminBypass || userID == 0 || s.rules == nil {
+	if refusal == nil || !rule.AllowAdminBypass || s.rules == nil {
 		return refusal
 	}
-	repo, err := s.rules.repos.GetByID(ctx, repoID)
+	return s.rules.bypass(ctx, repoID, userID, model.AuditActionBranchProtectionBypass, refusal,
+		map[string]any{"action": action, "branch": ref, "rule": rule.Pattern})
+}
+
+// It asks about admin only after the rule has refused, so adminmode counts the access as an override only then.
+func (d *ruleDeps) bypass(ctx context.Context, repoID, userID int64, auditAction string, refusal error, meta map[string]any) error {
+	if userID == 0 {
+		return refusal
+	}
+	repo, err := d.repos.GetByID(ctx, repoID)
 	if err != nil {
-		return fmt.Errorf("branch protection bypass: load repository: %w", err)
+		return fmt.Errorf("rule bypass: load repository: %w", err)
 	}
-	if !s.rules.access.CanManage(ctx, repo, userID) {
+	if !d.access.CanManage(ctx, repo, userID) {
 		return refusal
 	}
-	if s.rules.audit == nil {
+	if d.audit == nil {
 		return nil
 	}
 	name := strconv.FormatInt(userID, 10)
-	if names, err := s.rules.users.UsernamesByIDs(ctx, []int64{userID}); err == nil && names[userID] != "" {
+	if names, err := d.users.UsernamesByIDs(ctx, []int64{userID}); err == nil && names[userID] != "" {
 		name = names[userID]
 	}
-	meta := map[string]any{"action": action, "branch": ref, "rule": rule.Pattern, "refused": refusal.Error()}
-	if err := s.rules.audit.RecordAs(ctx, userID, name, model.AuditActionBranchProtectionBypass, model.AuditTargetRepo,
-		repo.ID, repo.OwnerName+"/"+repo.Name, meta); err != nil {
-		slog.Error("branch protection bypass not audited", "repo_id", repo.ID, "user_id", userID, "error", err)
+	meta["refused"] = refusal.Error()
+	if err := d.audit.RecordAs(ctx, userID, name, auditAction, model.AuditTargetRepo, repo.ID, repo.OwnerName+"/"+repo.Name, meta); err != nil {
+		slog.Error("rule bypass not audited", "action", auditAction, "repo_id", repo.ID, "user_id", userID, "error", err)
 	}
 	return nil
 }

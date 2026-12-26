@@ -127,7 +127,7 @@ func (s *CodeService) SplitRefPath(ctx context.Context, owner, repoName, refPath
 	return ref, path
 }
 
-func (s *CodeService) CreateBranch(ctx context.Context, owner, repoName, name, fromRef string) error {
+func (s *CodeService) CreateBranch(ctx context.Context, owner, repoName, name, fromRef string, checks ...RefCheck) error {
 	if err := gitref.ValidateBranchName(name); err != nil {
 		return err
 	}
@@ -142,12 +142,15 @@ func (s *CodeService) CreateBranch(ctx context.Context, owner, repoName, name, f
 	if err != nil {
 		return fmt.Errorf("from ref not found: %w", err)
 	}
+	if err := runChecks(repo, plumbing.ZeroHash, commit.Hash, checks); err != nil {
+		return err
+	}
 	ref := plumbing.NewHashReference(plumbing.NewBranchReferenceName(name), commit.Hash)
 	return repo.Storer.SetReference(ref)
 }
 
 // hash must name a commit already in the repository.
-func (s *CodeService) CreateBranchAt(ctx context.Context, owner, repoName, name string, hash plumbing.Hash) error {
+func (s *CodeService) CreateBranchAt(ctx context.Context, owner, repoName, name string, hash plumbing.Hash, checks ...RefCheck) error {
 	if err := gitref.ValidateBranchName(name); err != nil {
 		return err
 	}
@@ -160,6 +163,9 @@ func (s *CodeService) CreateBranchAt(ctx context.Context, owner, repoName, name 
 	}
 	if _, err := repo.CommitObject(hash); err != nil {
 		return fmt.Errorf("from ref not found: %w", err)
+	}
+	if err := runChecks(repo, plumbing.ZeroHash, hash, checks); err != nil {
+		return err
 	}
 	return repo.Storer.SetReference(plumbing.NewHashReference(plumbing.NewBranchReferenceName(name), hash))
 }
@@ -215,7 +221,7 @@ func (s *CodeService) CreateTag(ctx context.Context, owner, repoName, name, from
 	return s.CreateTagAs(ctx, owner, repoName, name, fromRef, 0)
 }
 
-func (s *CodeService) CreateTagAs(ctx context.Context, owner, repoName, name, fromRef string, userID int64) error {
+func (s *CodeService) CreateTagAs(ctx context.Context, owner, repoName, name, fromRef string, userID int64, checks ...RefCheck) error {
 	if err := gitref.ValidateName(name); err != nil {
 		return err
 	}
@@ -232,6 +238,9 @@ func (s *CodeService) CreateTagAs(ctx context.Context, owner, repoName, name, fr
 	}
 	ref := plumbing.NewHashReference(plumbing.NewTagReferenceName(name), commit.Hash)
 	if err := checkWorkflowFiles(ctx, repo, userID, &packp.Command{Name: ref.Name(), New: ref.Hash()}); err != nil {
+		return err
+	}
+	if err := runChecks(repo, plumbing.ZeroHash, ref.Hash(), checks); err != nil {
 		return err
 	}
 	return repo.Storer.SetReference(ref)

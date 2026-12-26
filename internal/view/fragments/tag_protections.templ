@@ -1,0 +1,202 @@
+package fragments
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+)
+
+func AllowanceLines(list []model.BranchAllowance) string {
+	return strings.ReplaceAll(allowanceNames(list), ", ", "\n")
+}
+
+func tagRuleState(rule *model.TagProtection) string {
+	return `{ restrict: '` + strconv.FormatBool(rule.RestrictCreation) + `', move: '` + strconv.FormatBool(len(rule.MoveAllowances) > 0) + `' }`
+}
+
+func openDialog(id string) templ.ComponentScript {
+	return templ.JSUnsafeFuncCall("document.getElementById('" + id + "').showModal()")
+}
+
+templ TagProtections(data view.TagProtectionsFragData) {
+	<div id="tag-protections" class="space-y-2">
+		if len(data.Rules) == 0 {
+			<div class="text-center py-6 border border-dashed border-border rounded-md bg-muted/30">
+				<p class="text-sm text-muted-foreground">No tag rules yet.</p>
+			</div>
+		}
+		for _, rule := range data.Rules {
+			<div class="flex flex-col gap-3 rounded-md border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
+				<div class="min-w-0 flex-1">
+					<div class="flex items-center gap-2 flex-wrap">
+						<span class="font-mono text-sm font-medium text-foreground break-all">{ rule.Pattern }</span>
+						if len(rule.MoveAllowances) == 0 {
+							@components.Badge(components.BadgeOutline) {
+								Never moved or deleted
+							}
+						}
+						if rule.RestrictCreation && rule.AllowWorkflows {
+							@components.Badge(components.BadgeOutline) {
+								Workflows can create
+							}
+						}
+						if rule.AllowAdminBypass {
+							@components.Badge(components.BadgeOutline) {
+								Admins bypass
+							}
+						}
+					</div>
+					<p class="text-xs text-muted-foreground mt-1">
+						if !rule.RestrictCreation {
+							Create: anyone with write access
+						} else if len(rule.CreateAllowances) == 0 {
+							Create: nobody
+						} else {
+							Create: { allowanceNames(rule.CreateAllowances) }
+						}
+						if len(rule.MoveAllowances) > 0 {
+							<span aria-hidden="true"> · </span>
+							Move or delete: { allowanceNames(rule.MoveAllowances) }
+						}
+					</p>
+				</div>
+				<div class="flex shrink-0 gap-2">
+					@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+						"type":       "button",
+						"aria-label": "Edit " + rule.Pattern,
+						"onclick":    openDialog(view.TagRuleDialogID(rule.ID)),
+					}) {
+						Edit
+					}
+					@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
+						"type":                "button",
+						"aria-label":          "Remove " + rule.Pattern,
+						"hx-delete":           tagRulesURL(data) + "/" + strconv.FormatInt(rule.ID, 10),
+						"hx-target":           "#tag-protections",
+						"hx-swap":             "outerHTML",
+						"hx-confirm":          "Anyone with write access will be able to create, move and delete tags matching " + rule.Pattern + ", unless another rule covers them.",
+						"data-confirm-title":  "Remove this tag rule?",
+						"data-confirm-label":  "Remove",
+						"data-confirm-danger": "true",
+						"data-toast":          "Tag rule removed",
+					}) {
+						Remove
+					}
+				</div>
+				@tagRuleDialog(data, rule)
+			</div>
+		}
+	</div>
+}
+
+func tagRulesURL(data view.TagProtectionsFragData) string {
+	return "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/tag-protections"
+}
+
+templ TagRuleAddDialog(data view.TagProtectionsFragData) {
+	@tagRuleDialog(data, &model.TagProtection{})
+}
+
+func tagRuleRequest(data view.TagProtectionsFragData, rule *model.TagProtection) templ.Attributes {
+	if rule.ID == 0 {
+		return templ.Attributes{"hx-post": tagRulesURL(data)}
+	}
+	return templ.Attributes{"hx-patch": tagRulesURL(data) + "/" + strconv.FormatInt(rule.ID, 10)}
+}
+
+templ tagRuleDialog(data view.TagProtectionsFragData, rule *model.TagProtection) {
+	{{ id := view.TagRuleDialogID(rule.ID) }}
+	@components.Dialog(id) {
+		@components.DialogHeader() {
+			@components.DialogTitle(id) {
+				if rule.ID == 0 {
+					Add tag rule
+				} else {
+					Edit tag rule
+				}
+			}
+		}
+		@components.DialogBody() {
+			<form
+				id={ id + "-form" }
+				{ tagRuleRequest(data, rule)... }
+				hx-target="#tag-protections"
+				hx-swap="outerHTML"
+				data-toast="Tag rule saved"
+				hx-on::after:request="if(event.target===this&&ctx.response.status<400&&!ctx.hx.retarget){this.querySelector('[data-form-error]').replaceChildren();this.closest('dialog').close();this.reset();}"
+				x-data={ tagRuleState(rule) }
+				x-on:reset={ "Object.assign($data, " + tagRuleState(rule) + ")" }
+				class="flex flex-col gap-5"
+			>
+				<div id={ id + "-error" } data-form-error class="empty:hidden"></div>
+				<div class="space-y-1.5">
+					<label for={ id + "-pattern" } class="block text-xs font-medium">Tag pattern</label>
+					@components.Input(templ.Attributes{
+						"id":          id + "-pattern",
+						"type":        "text",
+						"name":        "pattern",
+						"value":       rule.Pattern,
+						"placeholder": "e.g., v* or release/*",
+						"required":    true,
+						"spellcheck":  "false",
+						"class":       "font-mono",
+					})
+				</div>
+				<fieldset class="flex flex-col gap-2">
+					<legend class="block text-xs font-medium mb-2">Who can create matching tags</legend>
+					@tagRuleChoice("restrict_creation", "false", "restrict", !rule.RestrictCreation, "Anyone with write access")
+					@tagRuleChoice("restrict_creation", "true", "restrict", rule.RestrictCreation, "Only these people and teams")
+					@tagRulePeople("create_allowlist", "Who can create matching tags", "restrict === 'true'", data.Owner, rule.CreateAllowances)
+				</fieldset>
+				<label x-show="restrict === 'true'" class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+					<input type="hidden" name="allow_workflows" value="false"/>
+					<input type="checkbox" name="allow_workflows" value="true" checked?={ rule.AllowWorkflows } class="mt-0.5 rounded-sm border-input accent-foreground"/>
+					<span>
+						Let Workflows create matching tags
+						<span class="block text-xs text-muted-foreground">Anyone who can change and run a Workflow can then create these tags through it.</span>
+					</span>
+				</label>
+				<fieldset class="flex flex-col gap-2">
+					<legend class="block text-xs font-medium mb-2">Who can move or delete matching tags</legend>
+					@tagRuleChoice("allow_move", "false", "move", len(rule.MoveAllowances) == 0, "Nobody")
+					@tagRuleChoice("allow_move", "true", "move", len(rule.MoveAllowances) > 0, "Only these people and teams")
+					@tagRulePeople("move_allowlist", "Who can move or delete matching tags", "move === 'true'", data.Owner, rule.MoveAllowances)
+				</fieldset>
+				<label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+					<input type="hidden" name="allow_admin_bypass" value="false"/>
+					<input type="checkbox" name="allow_admin_bypass" value="true" checked?={ rule.AllowAdminBypass } class="mt-0.5 rounded-sm border-input accent-foreground"/>
+					<span>
+						Let repository admins bypass this rule
+						<span class="block text-xs text-muted-foreground">Each bypass is written to the audit log. Off, the rule binds admins too.</span>
+					</span>
+				</label>
+			</form>
+		}
+		@components.DialogFooter() {
+			@components.DialogClose() {
+				Cancel
+			}
+			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "form": id + "-form"}) {
+				if rule.ID == 0 {
+					Add rule
+				} else {
+					Save rule
+				}
+			}
+		}
+	}
+}
+
+templ tagRuleChoice(name, value, model string, checked bool, label string) {
+	<label class="flex items-center gap-2 text-sm text-foreground cursor-pointer">
+		<input type="radio" name={ name } value={ value } x-model={ model } checked?={ checked } class="border-input accent-foreground"/>
+		{ label }
+	</label>
+}
+
+templ tagRulePeople(name, label, shown, owner string, list []model.BranchAllowance) {
+	<textarea name={ name } rows="2" x-show={ shown } aria-label={ label } placeholder={ "Usernames and " + owner + "/team-name, one per line" } class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed">{ AllowanceLines(list) }</textarea>
+}

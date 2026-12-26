@@ -72,6 +72,8 @@
             <a href="#deploy-keys" data-label="Deploy keys" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Deploy keys</a>
             <a href="#labels" data-label="Labels" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Labels</a>
             <a href="#branches" data-label="Branch protection" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Branch protection</a>
+            <a href="#tags" data-label="Tag protection" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Tag protection</a>
+            <a href="#push-rules" data-label="Push rules" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Push rules</a>
             <a href="#webhooks" data-label="Webhooks" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Webhooks</a>
             <a href="#push-mirrors" data-label="Push mirrors" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Push mirrors</a>
             <a href="#secret-scanning" data-label="Secret scanning" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Secret scanning</a>
@@ -93,6 +95,8 @@
         <a href="#deploy-keys" data-label="Deploy keys" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Deploy keys</a>
         <a href="#labels" data-label="Labels" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Labels</a>
         <a href="#branches" data-label="Branch protection" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Branch protection</a>
+        <a href="#tags" data-label="Tag protection" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Tag protection</a>
+        <a href="#push-rules" data-label="Push rules" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Push rules</a>
         <a href="#webhooks" data-label="Webhooks" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Webhooks</a>
         <a href="#push-mirrors" data-label="Push mirrors" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Push mirrors</a>
         <a href="#secret-scanning" data-label="Secret scanning" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Secret scanning</a>
@@ -161,7 +165,7 @@
   <div class="p-5 flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
     <div class="min-w-0">
       <h2 class="text-base font-semibold tracking-tight">Settings file</h2>
-      <p class="mt-1.5 text-[12px] text-muted-foreground">Copy features, pull request options, labels, branch rules and environment rules between repositories as one JSON file.</p>
+      <p class="mt-1.5 text-[12px] text-muted-foreground">Copy features, pull request options, labels, branch, tag, push and environment rules between repositories as one JSON file.</p>
       <p class="mt-1 text-[12px] text-muted-foreground">Secrets, deploy keys, webhooks, runners and collaborators are never in the file.</p>
     </div>
     <div class="flex shrink-0 flex-wrap gap-2">
@@ -495,6 +499,90 @@
         </div>
     </div>
   </div>
+</div>
+<div id="tags" class="scroll-mt-16 lg:scroll-mt-6"></div>
+<div class="rounded-lg border border-border bg-card text-card-foreground">
+  <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
+    <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
+      <div class="min-w-0">
+        <h2 class="text-base font-semibold tracking-tight">Tag protection</h2>
+        <p class="text-[12px] text-muted-foreground">Choose who may create a tag, and who may move or delete one. The first rule that matches a tag applies.</p>
+      </div>
+      <button type="button" data-tag-rule-open="add" class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Add rule</button>
+    </div>
+  </div>
+  <div class="p-5">
+    <div id="tag-protections" class="space-y-2">
+        <div class="flex flex-col gap-3 rounded-md border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-mono text-sm font-medium text-foreground">v*.*.*</span>
+              <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[12px] font-medium border-foreground/25 text-foreground">Never moved or deleted</span><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[12px] font-medium border-foreground/25 text-foreground">Workflows can create</span>
+            </div>
+            <p class="text-xs text-muted-foreground mt-1">Create: ada, cloudzilla/release-managers</p>
+          </div>
+          <div class="flex shrink-0 gap-2">
+            <button type="button" data-tag-rule-open="edit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit</button>
+            <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this tag rule?" data-confirm="Anyone with write access will be able to create, move and delete tags matching v*.*.*." data-confirm-label="Remove" data-confirm-danger data-toast="Tag rule removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button>
+          </div>
+        </div>
+        <div class="flex flex-col gap-3 rounded-md border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-mono text-sm font-medium text-foreground">v*</span>
+              <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-[12px] font-medium border-foreground/25 text-foreground">Admins bypass</span>
+            </div>
+            <p class="text-xs text-muted-foreground mt-1">Create: anyone with write access <span aria-hidden="true"> · </span>Move or delete: cloudzilla/release-managers</p>
+          </div>
+          <div class="flex shrink-0 gap-2">
+            <button type="button" data-tag-rule-open="edit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Edit</button>
+            <button type="button" data-remove="div.rounded-md" data-confirm-title="Remove this tag rule?" data-confirm="Anyone with write access will be able to create, move and delete tags matching v*." data-confirm-label="Remove" data-confirm-danger data-toast="Tag rule removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button>
+          </div>
+        </div>
+    </div>
+  </div>
+</div>
+<div id="push-rules" class="scroll-mt-16 lg:scroll-mt-6"></div>
+<div class="rounded-lg border border-border bg-card text-card-foreground">
+  <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
+    <h2 class="text-base font-semibold tracking-tight">Push rules</h2>
+    <p class="text-[12px] text-muted-foreground">Checked on every branch and tag, for pushes and for commits made in the browser. Commits already in the repository aren't checked again.</p>
+  </div>
+  <form id="push-rules-form" data-settings-form="Push rules saved" onsubmit="return false">
+    <div class="p-5 flex flex-col gap-5">
+      <div class="space-y-1.5">
+        <label for="pr-max-file" class="block text-xs font-medium">Largest file size</label>
+        <div class="flex items-center gap-2"><input id="pr-max-file" type="number" name="max_file_mb" value="50" min="0" max="2048" step="any" placeholder="No limit" aria-describedby="pr-max-file-help" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed max-w-32" /><span class="text-sm text-muted-foreground">MB</span></div>
+        <p id="pr-max-file-help" class="text-xs text-muted-foreground">Leave empty for no limit. Files in Git LFS don't count.</p>
+      </div>
+      <div class="space-y-1.5">
+        <label for="pr-paths" class="block text-xs font-medium">Protected paths</label>
+        <textarea id="pr-paths" name="protected_paths" rows="3" spellcheck="false" placeholder="One per line, e.g. .cloudzilla/**" aria-describedby="pr-paths-help" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed font-mono">.cloudzilla/**
+deploy/production/**</textarea>
+        <p id="pr-paths-help" class="text-xs text-muted-foreground"><code class="font-mono text-foreground">*</code> stops at a slash, <code class="font-mono text-foreground">**</code> doesn't.</p>
+      </div>
+      <div class="space-y-1.5">
+        <label for="pr-allowlist" class="block text-xs font-medium">Who can change protected paths</label>
+        <textarea id="pr-allowlist" name="allowlist" rows="2" placeholder="Nobody. Or list usernames and cloudzilla/team-name, one per line." aria-describedby="pr-allowlist-help" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed">cloudzilla/platform</textarea>
+        <p id="pr-allowlist-help" class="text-xs text-muted-foreground">Everyone else can propose a change from a fork. Someone listed here has to merge it.</p>
+      </div>
+      <div class="space-y-1.5">
+        <label for="pr-message" class="block text-xs font-medium">Commit message pattern</label>
+        <input id="pr-message" type="text" name="commit_message_pattern" value="^(feat|fix|tech)(\(.+\))?: " maxlength="500" spellcheck="false" placeholder="Any message" aria-describedby="pr-message-help" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed font-mono" />
+        <p id="pr-message-help" class="text-xs text-muted-foreground">A regular expression that each new commit message must match. Merge commits and messages Cloudzilla writes itself aren't checked.</p>
+      </div>
+      <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+        <input type="checkbox" name="allow_admin_bypass" value="true" class="mt-0.5 rounded-sm border-input accent-foreground" />
+        <span>
+          Let repository admins bypass these rules
+          <span class="block text-xs text-muted-foreground">Each bypass is written to the audit log. Off, the rules bind admins too.</span>
+        </span>
+      </label>
+    </div>
+    <div class="flex justify-end border-t border-border p-5">
+      <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save push rules</button>
+    </div>
+  </form>
 </div>
 <div id="webhooks" class="scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground">
@@ -942,6 +1030,49 @@ vendor/**</textarea>
   </div>
 </dialog>
 
+<dialog id="tag-rule-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="tag-rule-dialog-title">
+  <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
+    <h2 id="tag-rule-dialog-title" class="text-base font-semibold leading-tight">Add tag rule</h2>
+  </div>
+  <div class="p-5 text-sm">
+    <form id="tag-rule-form" class="space-y-5" onsubmit="return false">
+      <div class="space-y-1.5">
+        <label for="tp-pattern" class="block text-xs font-medium">Tag pattern</label>
+        <input id="tp-pattern" type="text" name="pattern" placeholder="e.g., v* or release/*" required spellcheck="false" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed font-mono" />
+      </div>
+      <fieldset class="space-y-2">
+        <legend class="block text-xs font-medium mb-2">Who can create matching tags</legend>
+        <label class="flex items-center gap-2 text-sm text-foreground cursor-pointer"><input type="radio" name="restrict_creation" value="false" checked class="border-input accent-foreground" /> Anyone with write access</label>
+        <label class="flex items-center gap-2 text-sm text-foreground cursor-pointer"><input type="radio" name="restrict_creation" value="true" class="border-input accent-foreground" /> Only these people and teams</label>
+        <textarea name="create_allowlist" rows="2" hidden aria-label="Who can create matching tags" placeholder="Usernames and cloudzilla/team-name, one per line" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed [&[hidden]]:hidden"></textarea>
+      </fieldset>
+      <label class="flex [&[hidden]]:hidden items-start gap-2 text-sm text-foreground cursor-pointer">
+        <input type="checkbox" name="allow_workflows" value="true" class="mt-0.5 rounded-sm border-input accent-foreground" />
+        <span>
+          Let Workflows create matching tags
+          <span class="block text-xs text-muted-foreground">Anyone who can change and run a Workflow can then create these tags through it.</span>
+        </span>
+      </label>
+      <fieldset class="space-y-2">
+        <legend class="block text-xs font-medium mb-2">Who can move or delete matching tags</legend>
+        <label class="flex items-center gap-2 text-sm text-foreground cursor-pointer"><input type="radio" name="allow_move" value="false" checked class="border-input accent-foreground" /> Nobody</label>
+        <label class="flex items-center gap-2 text-sm text-foreground cursor-pointer"><input type="radio" name="allow_move" value="true" class="border-input accent-foreground" /> Only these people and teams</label>
+        <textarea name="move_allowlist" rows="2" hidden aria-label="Who can move or delete matching tags" placeholder="Usernames and cloudzilla/team-name, one per line" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed [&[hidden]]:hidden"></textarea>
+      </fieldset>
+      <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
+        <input type="checkbox" name="allow_admin_bypass" value="true" class="mt-0.5 rounded-sm border-input accent-foreground" />
+        <span>
+          Let repository admins bypass this rule
+          <span class="block text-xs text-muted-foreground">Each bypass is written to the audit log. Off, the rule binds admins too.</span>
+        </span>
+      </label>
+    </form>
+  </div>
+  <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
+    <button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
+    <button id="tag-rule-save" type="submit" form="tag-rule-form" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add rule</button>
+  </div>
+</dialog>
 <dialog id="protection-rule-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs" aria-labelledby="protection-rule-dialog-title">
   <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
     <h2 id="protection-rule-dialog-title" class="text-base font-semibold leading-tight">Add rule</h2>
@@ -1560,6 +1691,7 @@ vendor/**</textarea>
   var EMPTY = {
     'repo-labels': '<p class="text-sm text-muted-foreground">No labels defined yet.</p>',
     'branch-protections': '<p class="text-sm text-muted-foreground">No branch protection rules yet.</p>',
+    'tag-protections': '<p class="text-sm text-muted-foreground">No tag rules yet.</p>',
     'webhooks-list': '<p class="text-sm text-muted-foreground">No webhooks configured.</p>',
     'deploy-keys-list': '<div class="text-center py-6 border border-dashed border-border rounded-md bg-muted/30"><p class="text-sm text-muted-foreground">No deploy keys yet.</p></div>',
   };
@@ -1567,7 +1699,7 @@ vendor/**</textarea>
     b.addEventListener('click', function () {
       czConfirm(b, function () {
         var row = b.closest(b.dataset.remove);
-        var host = row.closest('#repo-labels, #branch-protections, #webhooks-list, #deploy-keys-list');
+        var host = row.closest('#repo-labels, #branch-protections, #tag-protections, #webhooks-list, #deploy-keys-list');
         row.remove();
         if (host && !host.querySelector('[data-remove]')) host.innerHTML = EMPTY[host.id];
         czToast(b.dataset.toast);
@@ -1720,6 +1852,37 @@ document.addEventListener('input', function (e) {
     form.pattern.value = 'acme_live_[a-z0-9';
     $('rule-pattern-error').hidden = false;
   }
+})();
+</script>
+<script>
+(function () {
+  var dlg = document.getElementById('tag-rule-dialog'), form = document.getElementById('tag-rule-form');
+  function sync() {
+    form.create_allowlist.hidden = form.restrict_creation.value !== 'true';
+    form.move_allowlist.hidden = form.allow_move.value !== 'true';
+    form.allow_workflows.closest('label').hidden = form.create_allowlist.hidden;
+  }
+  function open(edit) {
+    form.reset();
+    document.getElementById('tag-rule-dialog-title').textContent = edit ? 'Edit tag rule' : 'Add tag rule';
+    document.getElementById('tag-rule-save').textContent = edit ? 'Save rule' : 'Add rule';
+    if (edit) {
+      form.pattern.value = 'v*.*.*';
+      form.restrict_creation.value = 'true';
+      form.create_allowlist.value = 'ada\ncloudzilla/release-managers';
+      form.allow_workflows.checked = true;
+    }
+    sync();
+    dlg.showModal();
+  }
+  form.addEventListener('change', sync);
+  form.addEventListener('submit', function () { dlg.close(); window.czToast('Tag rule saved'); });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-tag-rule-open]');
+    if (b) open(b.dataset.tagRuleOpen === 'edit');
+  });
+  var state = new URLSearchParams(location.search).get('state');
+  if (state === 'tag-rule') open(true);
 })();
 </script>
 </body>

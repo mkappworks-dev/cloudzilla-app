@@ -466,6 +466,15 @@ func DefaultUpdateBranchMessage(base, head string) string {
 // RefCheck judges a branch update once its commits are in repo's store; its error leaves the branch where it was.
 type RefCheck func(repo *gogit.Repository, old, new plumbing.Hash) error
 
+func runChecks(repo *gogit.Repository, old, new plumbing.Hash, checks []RefCheck) error {
+	for _, check := range checks {
+		if err := check(repo, old, new); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (s *CodeService) UpdatePullBranch(ctx context.Context, owner, repoName, base, head string, headHash plumbing.Hash, author GitAuthor, check RefCheck) (RefUpdate, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {

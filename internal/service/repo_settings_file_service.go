@@ -159,10 +159,11 @@ func settingsImportMetadata(p *model.SettingsPlan) map[string]any {
 }
 
 func exportSettings(stored *store.RepoSettings) model.RepoSettingsFile {
-	pulls := model.PullRequestSettings(stored.PullRequests)
+	pulls, pushRules := model.PullRequestSettings(stored.PullRequests), pushRuleSettings(stored.PushRules)
 	f := model.RepoSettingsFile{
 		Version: model.RepoSettingsFileVersion, Features: &stored.Features, PullRequests: &pulls,
-		Labels: []model.LabelSettings{}, BranchRules: []model.BranchRuleSettings{}, Environments: []model.EnvironmentSettings{},
+		Labels: []model.LabelSettings{}, BranchRules: []model.BranchRuleSettings{},
+		TagRules: []model.TagRuleSettings{}, PushRules: &pushRules, Environments: []model.EnvironmentSettings{},
 	}
 	for i := range stored.Labels {
 		f.Labels = append(f.Labels, labelSettings(&stored.Labels[i]))
@@ -170,6 +171,9 @@ func exportSettings(stored *store.RepoSettings) model.RepoSettingsFile {
 	slices.SortFunc(f.Labels, func(a, b model.LabelSettings) int { return cmp.Compare(a.Name, b.Name) })
 	for _, r := range stored.BranchRules {
 		f.BranchRules = append(f.BranchRules, branchRuleSettings(r))
+	}
+	for _, r := range stored.TagRules {
+		f.TagRules = append(f.TagRules, tagRuleSettings(r))
 	}
 	for i := range stored.Environments {
 		f.Environments = append(f.Environments, environmentSettings(&stored.Environments[i]))

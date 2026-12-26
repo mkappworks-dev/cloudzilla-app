@@ -114,7 +114,7 @@ type RefUpdate struct {
 }
 
 // It creates the branch if it does not yet exist, as for the first commit in an empty repo.
-func (s *CodeService) CommitFile(ctx context.Context, owner, repoName, branch, filePath string, content []byte, author GitAuthor, message string) (RefUpdate, error) {
+func (s *CodeService) CommitFile(ctx context.Context, owner, repoName, branch, filePath string, content []byte, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
 	filePath, err := CleanFilePath(filePath)
 	if err != nil {
 		return RefUpdate{}, err
@@ -137,10 +137,10 @@ func (s *CodeService) CommitFile(ctx context.Context, owner, repoName, branch, f
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	return s.commitToBranch(ctx, repo, branch, parent, rootTreeHash, author, message)
+	return s.commitToBranch(ctx, repo, branch, parent, rootTreeHash, author, message, checks...)
 }
 
-func (s *CodeService) CommitFileOnNewBranch(ctx context.Context, owner, repoName, branch, newBranch, filePath string, content []byte, author GitAuthor, message string) (RefUpdate, error) {
+func (s *CodeService) CommitFileOnNewBranch(ctx context.Context, owner, repoName, branch, newBranch, filePath string, content []byte, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
 	if err := gitref.ValidateBranchName(newBranch); err != nil {
 		return RefUpdate{}, err
 	}
@@ -164,22 +164,22 @@ func (s *CodeService) CommitFileOnNewBranch(ctx context.Context, owner, repoName
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	return s.commitNewBranch(ctx, repo, newBranch, tip, rootHash, author, message)
+	return s.commitNewBranch(ctx, repo, newBranch, tip, rootHash, author, message, checks...)
 }
 
 // Paths and collisions are checked before any file is opened; a failure after that still moves no ref.
-func (s *CodeService) CommitFiles(ctx context.Context, owner, repoName, branch string, files []UploadedFile, author GitAuthor, message string) (RefUpdate, error) {
-	return s.commitFiles(ctx, owner, repoName, branch, "", files, author, message)
+func (s *CodeService) CommitFiles(ctx context.Context, owner, repoName, branch string, files []UploadedFile, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
+	return s.commitFiles(ctx, owner, repoName, branch, "", files, author, message, checks...)
 }
 
-func (s *CodeService) CommitFilesOnNewBranch(ctx context.Context, owner, repoName, branch, newBranch string, files []UploadedFile, author GitAuthor, message string) (RefUpdate, error) {
+func (s *CodeService) CommitFilesOnNewBranch(ctx context.Context, owner, repoName, branch, newBranch string, files []UploadedFile, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
 	if err := gitref.ValidateBranchName(newBranch); err != nil {
 		return RefUpdate{}, err
 	}
-	return s.commitFiles(ctx, owner, repoName, branch, newBranch, files, author, message)
+	return s.commitFiles(ctx, owner, repoName, branch, newBranch, files, author, message, checks...)
 }
 
-func (s *CodeService) commitFiles(ctx context.Context, owner, repoName, branch, newBranch string, files []UploadedFile, author GitAuthor, message string) (RefUpdate, error) {
+func (s *CodeService) commitFiles(ctx context.Context, owner, repoName, branch, newBranch string, files []UploadedFile, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
 	paths, err := CleanUploadPaths(files)
 	if err != nil {
 		return RefUpdate{}, err
@@ -228,9 +228,9 @@ func (s *CodeService) commitFiles(ctx context.Context, owner, repoName, branch, 
 		return RefUpdate{}, ErrFileUnchanged
 	}
 	if newBranch == "" {
-		return s.commitToBranch(ctx, repo, branch, parent, rootHash, author, message)
+		return s.commitToBranch(ctx, repo, branch, parent, rootHash, author, message, checks...)
 	}
-	return s.commitNewBranch(ctx, repo, newBranch, parent, rootHash, author, message)
+	return s.commitNewBranch(ctx, repo, newBranch, parent, rootHash, author, message, checks...)
 }
 
 func CleanUploadPaths(files []UploadedFile) ([]string, error) {
@@ -416,9 +416,9 @@ func branchTipTree(repo *gogit.Repository, branch string) (*object.Commit, *obje
 	return tip, tree, nil
 }
 
-func (s *CodeService) commitToBranch(ctx context.Context, repo *gogit.Repository, branch string, parent *object.Commit, rootHash plumbing.Hash, author GitAuthor, message string) (RefUpdate, error) {
+func (s *CodeService) commitToBranch(ctx context.Context, repo *gogit.Repository, branch string, parent *object.Commit, rootHash plumbing.Hash, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
 	branchRef := plumbing.NewBranchReferenceName(branch)
-	upd, err := s.commitOnto(ctx, repo, branchRef, parent, rootHash, author, message)
+	upd, err := s.commitOnto(ctx, repo, branchRef, parent, rootHash, author, message, checks...)
 	if err != nil {
 		return RefUpdate{}, err
 	}
@@ -431,9 +431,12 @@ func (s *CodeService) commitToBranch(ctx context.Context, repo *gogit.Repository
 	return upd, nil
 }
 
-func (s *CodeService) commitNewBranch(ctx context.Context, repo *gogit.Repository, newBranch string, parent *object.Commit, rootHash plumbing.Hash, author GitAuthor, message string) (RefUpdate, error) {
+func (s *CodeService) commitNewBranch(ctx context.Context, repo *gogit.Repository, newBranch string, parent *object.Commit, rootHash plumbing.Hash, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
 	commitHash, err := s.writeCommit(ctx, repo, parent, rootHash, author, message)
 	if err != nil {
+		return RefUpdate{}, err
+	}
+	if err := runChecks(repo, plumbing.ZeroHash, commitHash, checks); err != nil {
 		return RefUpdate{}, err
 	}
 	if err := gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(newBranch), plumbing.ZeroHash, commitHash); err != nil {
@@ -526,15 +529,15 @@ func (s *CodeService) GetBlobByHash(ctx context.Context, owner, repoName, sha st
 }
 
 // A newPath other than oldPath renames the file, keeping its mode. Unlike CommitFile, it never creates the branch.
-func (s *CodeService) EditFile(ctx context.Context, owner, repoName, branch, oldPath, newPath, baseSHA string, content []byte, author GitAuthor, message string) (RefUpdate, error) {
-	return s.editFile(ctx, owner, repoName, branch, "", oldPath, newPath, baseSHA, content, author, message)
+func (s *CodeService) EditFile(ctx context.Context, owner, repoName, branch, oldPath, newPath, baseSHA string, content []byte, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
+	return s.editFile(ctx, owner, repoName, branch, "", oldPath, newPath, baseSHA, content, author, message, checks...)
 }
 
-func (s *CodeService) EditFileOnNewBranch(ctx context.Context, owner, repoName, branch, newBranch, oldPath, newPath, baseSHA string, content []byte, author GitAuthor, message string) (RefUpdate, error) {
+func (s *CodeService) EditFileOnNewBranch(ctx context.Context, owner, repoName, branch, newBranch, oldPath, newPath, baseSHA string, content []byte, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
 	if err := gitref.ValidateBranchName(newBranch); err != nil {
 		return RefUpdate{}, err
 	}
-	return s.editFile(ctx, owner, repoName, branch, newBranch, oldPath, newPath, baseSHA, content, author, message)
+	return s.editFile(ctx, owner, repoName, branch, newBranch, oldPath, newPath, baseSHA, content, author, message, checks...)
 }
 
 func (s *CodeService) FreeBranchName(ctx context.Context, owner, repoName, prefix string) (string, error) {
@@ -566,7 +569,7 @@ func (s *CodeService) BranchExists(ctx context.Context, owner, repoName, branch 
 	return err == nil, err
 }
 
-func (s *CodeService) editFile(ctx context.Context, owner, repoName, branch, newBranch, oldPath, newPath, baseSHA string, content []byte, author GitAuthor, message string) (RefUpdate, error) {
+func (s *CodeService) editFile(ctx context.Context, owner, repoName, branch, newBranch, oldPath, newPath, baseSHA string, content []byte, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
 	// A pushed path CleanFilePath would rewrite, such as one with a backslash,
 	// must not be renamed by an edit that leaves the path field alone.
 	if newPath != oldPath {
@@ -606,13 +609,13 @@ func (s *CodeService) editFile(ctx context.Context, owner, repoName, branch, new
 		return RefUpdate{}, err
 	}
 	if newBranch == "" {
-		return s.commitOnto(ctx, repo, plumbing.NewBranchReferenceName(branch), tip, rootHash, author, message)
+		return s.commitOnto(ctx, repo, plumbing.NewBranchReferenceName(branch), tip, rootHash, author, message, checks...)
 	}
-	return s.commitNewBranch(ctx, repo, newBranch, tip, rootHash, author, message)
+	return s.commitNewBranch(ctx, repo, newBranch, tip, rootHash, author, message, checks...)
 }
 
 // DeleteFile returns the nearest folder of filePath that remains, "" for the root.
-func (s *CodeService) DeleteFile(ctx context.Context, owner, repoName, branch, filePath, baseSHA string, author GitAuthor, message string) (string, RefUpdate, error) {
+func (s *CodeService) DeleteFile(ctx context.Context, owner, repoName, branch, filePath, baseSHA string, author GitAuthor, message string, checks ...RefCheck) (string, RefUpdate, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return "", RefUpdate{}, fmt.Errorf("open repo: %w", err)
@@ -625,7 +628,7 @@ func (s *CodeService) DeleteFile(ctx context.Context, owner, repoName, branch, f
 	if err != nil {
 		return "", RefUpdate{}, err
 	}
-	upd, err := s.commitOnto(ctx, repo, plumbing.NewBranchReferenceName(branch), tip, rootHash, author, message)
+	upd, err := s.commitOnto(ctx, repo, plumbing.NewBranchReferenceName(branch), tip, rootHash, author, message, checks...)
 	if err != nil {
 		return "", RefUpdate{}, err
 	}
@@ -678,13 +681,16 @@ func baseEntry(repo *gogit.Repository, branch, filePath, baseSHA string, symlink
 	return tip, tree, e, nil
 }
 
-func (s *CodeService) commitOnto(ctx context.Context, repo *gogit.Repository, branchRef plumbing.ReferenceName, parent *object.Commit, tree plumbing.Hash, author GitAuthor, message string) (RefUpdate, error) {
+func (s *CodeService) commitOnto(ctx context.Context, repo *gogit.Repository, branchRef plumbing.ReferenceName, parent *object.Commit, tree plumbing.Hash, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
 	var oldTip plumbing.Hash
 	if parent != nil {
 		oldTip = parent.Hash
 	}
 	commitHash, err := s.writeCommit(ctx, repo, parent, tree, author, message)
 	if err != nil {
+		return RefUpdate{}, err
+	}
+	if err := runChecks(repo, oldTip, commitHash, checks); err != nil {
 		return RefUpdate{}, err
 	}
 	if err := gitref.Move(repo.Storer, branchRef, oldTip, commitHash); err != nil {

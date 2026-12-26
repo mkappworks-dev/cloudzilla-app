@@ -35,11 +35,22 @@
         ['Pull requests', [['Merge methods', 'Changed', ['Merge commit: on → off']]]],
         ['Labels', [['needs-design', 'New', []], ['bug', 'Changed', ['Color: #d73a4a → #b91c1c']], ['good first issue', 'Not in file', [], '', 'It comes off its issues, pull requests and discussions.']]],
         ['Branch rules', RULES],
+        ['Tag rules', [
+          ['v*', 'New', ['Create: cloudzilla/release-managers', 'Move or delete: nobody', 'Workflows create']],
+          ['v1.*', 'New', ['Create: everyone with write access', 'Move or delete: nobody'], 'The rule v* comes first and also covers every tag this one names, so this rule never applies.'],
+        ]],
+        ['Push rules', [
+          ['Largest file size', 'Changed', ['no limit → 50 MB']],
+          ['Protected paths', 'Changed', ['none → .cloudzilla/**']],
+          ['Who can change protected paths', 'Unchanged', [], ['There is no user bea here. The list is saved without that user.', 'Nobody is on the list, so nobody can change a protected path.']],
+          ['Commit message pattern', 'Unchanged', []],
+          ['Admins bypass', 'Unchanged', []],
+        ]],
         ['Environments', [['production', 'New', ['1 reviewer: ada', 'Wait 10 minutes', 'Branches: main']], ['staging', 'Not in file', [], '', 'Its 2 secrets are deleted. Deployments waiting for it are cancelled.']]],
       ],
-      apply: 'Apply 9 changes',
-      replace: 'Apply 9, remove 3',
-      done: '9 settings imported',
+      apply: 'Apply 13 changes',
+      replace: 'Apply 13, remove 3',
+      done: '13 settings imported',
     },
   };
 
@@ -102,7 +113,7 @@
         : '') +
       '<div data-groups class="flex flex-col gap-4">' + groups(false) + '</div>' +
       '<label class="flex items-start gap-2 text-sm"><input type="checkbox" data-replace class="mt-0.5 h-4 w-4 accent-foreground" />' +
-      '<span>Remove ' + (scope === 'branches' ? 'branch rules' : 'labels, branch rules and environments') + ' that are not in the file' +
+      '<span>Remove ' + (scope === 'branches' ? 'branch rules' : 'labels, branch rules, tag rules and environments') + ' that are not in the file' +
       '<span class="block text-xs text-muted-foreground">Off, they stay as they are.</span></span></label>';
   }
 
@@ -194,6 +205,8 @@
         pull_requests: { allow_fast_forward: true, allow_merge_commit: true, allow_squash_merge: true, allow_rebase_merge: false, delete_branch_on_merge: true },
         labels: [{ name: 'bug', color: '#d73a4a', description: 'Something is not working' }],
         branch_rules: branchRules,
+        tag_rules: [{ pattern: 'v*', restrict_creation: true, create_allowlist: ['cloudzilla/release-managers'], allow_workflows: true, move_allowlist: [], allow_admin_bypass: false }],
+        push_rules: { max_file_bytes: 52428800, protected_paths: ['.cloudzilla/**'], allowlist: ['cloudzilla/platform'], commit_message_pattern: '', allow_admin_bypass: false },
         environments: [{ name: 'production', wait_minutes: 10, require_review: true, reviewers: ['ada'], block_self_approval: true, allow_admin_bypass: false, restrict_refs: true, branch_patterns: ['main'], tag_patterns: [] }],
       });
     }

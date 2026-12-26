@@ -27,6 +27,8 @@ type RepoSettings struct {
 	PullRequests model.PullSettings
 	Labels       []model.Label
 	BranchRules  []*model.BranchProtection
+	TagRules     []*model.TagProtection
+	PushRules    *model.PushRules
 	Environments []model.CIEnvironment
 }
 
@@ -57,6 +59,12 @@ func loadRepoSettings(ctx context.Context, q querier, repoID int64) (*RepoSettin
 	if out.BranchRules, err = listBranchProtections(ctx, q, repoID); err != nil {
 		return nil, err
 	}
+	if out.TagRules, err = listTagProtections(ctx, q, repoID); err != nil {
+		return nil, err
+	}
+	if out.PushRules, err = getPushRules(ctx, q, repoID); err != nil {
+		return nil, err
+	}
 	if out.Environments, err = listEnvironments(ctx, q, repoID); err != nil {
 		return nil, err
 	}
@@ -75,6 +83,12 @@ type RepoSettingsChanges struct {
 	ChangedBranchRules []*model.BranchProtection
 	RemovedBranchRules []*model.BranchProtection
 
+	NewTagRules     []*model.TagProtection
+	ChangedTagRules []*model.TagProtection
+	RemovedTagRules []*model.TagProtection
+
+	PushRules *model.PushRules
+
 	NewEnvironments     []model.CIEnvironment
 	ChangedEnvironments []model.CIEnvironment
 	RemovedEnvironments []model.CIEnvironment
@@ -84,6 +98,9 @@ var ErrRepoSettingsChanged = errors.New("repository settings changed")
 
 func (s *RepoSettingsStore) Apply(ctx context.Context, repoID int64, planned *RepoSettings, c RepoSettingsChanges) error {
 	err := s.apply(ctx, repoID, planned, c)
+	if errors.Is(err, ErrTagPatternTaken) {
+		return fmt.Errorf("%w: %w", ErrRepoSettingsChanged, err)
+	}
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) {
 		switch pg.Code {
@@ -122,6 +139,14 @@ func (s *RepoSettingsStore) apply(ctx context.Context, repoID int64, planned *Re
 	}
 	if err := applyBranchRules(ctx, tx, repoID, c); err != nil {
 		return err
+	}
+	if err := applyTagRules(ctx, tx, repoID, c); err != nil {
+		return err
+	}
+	if c.PushRules != nil {
+		if err := savePushRules(ctx, tx, c.PushRules); err != nil {
+			return err
+		}
 	}
 	if err := applyEnvironments(ctx, tx, c); err != nil {
 		return err
@@ -167,6 +192,25 @@ func applyBranchRules(ctx context.Context, q querier, repoID int64, c RepoSettin
 	}
 	for _, r := range c.NewBranchRules {
 		if err := createBranchProtection(ctx, q, r); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func applyTagRules(ctx context.Context, q querier, repoID int64, c RepoSettingsChanges) error {
+	for _, r := range c.RemovedTagRules {
+		if err := deleteTagProtection(ctx, q, r.ID, repoID); err != nil {
+			return err
+		}
+	}
+	for _, r := range c.ChangedTagRules {
+		if err := updateTagProtection(ctx, q, r); err != nil {
+			return err
+		}
+	}
+	for _, r := range c.NewTagRules {
+		if err := createTagProtection(ctx, q, r); err != nil {
 			return err
 		}
 	}

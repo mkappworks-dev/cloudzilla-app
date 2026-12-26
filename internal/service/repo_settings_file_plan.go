@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"path/filepath"
 	"reflect"
 	"slices"
 	"strconv"
@@ -68,6 +67,18 @@ func (s *RepoSettingsFileService) plan(ctx context.Context, repo *model.Reposito
 	if f.branchRules != nil {
 		touched.BranchRules = stored.BranchRules
 		if err := p.branchRules(ctx, f.branchRules); err != nil {
+			return nil, err
+		}
+	}
+	if f.tagRules != nil {
+		touched.TagRules = stored.TagRules
+		if err := p.tagRules(ctx, f.tagRules); err != nil {
+			return nil, err
+		}
+	}
+	if f.pushRules != nil {
+		touched.PushRules = stored.PushRules
+		if err := p.pushRules(ctx, f.pushRules); err != nil {
 			return nil, err
 		}
 	}
@@ -216,19 +227,13 @@ func (p *settingsPlanner) labels(sec *settingsFileSection) error {
 
 func (p *settingsPlanner) branchRules(ctx context.Context, sec *settingsFileSection) error {
 	out := model.SettingsPlanSection{Key: "branch_rules", Title: "Branch rules", Removable: "branch rules"}
-	inFile := make(map[string]int, len(sec.items))
-	for i, it := range sec.items {
-		inFile[it.key] = i
-	}
 	left := make(map[string]*model.BranchProtection, len(p.stored.BranchRules))
-	var order []string
-	for _, r := range p.stored.BranchRules {
-		left[r.Pattern] = r
-		if _, named := inFile[r.Pattern]; named || !p.replace {
-			order = append(order, r.Pattern)
-		}
+	patterns := make([]string, len(p.stored.BranchRules))
+	for i, r := range p.stored.BranchRules {
+		left[r.Pattern], patterns[i] = r, r.Pattern
 	}
-	for i, it := range sec.items {
+	order := newRuleOrder(sec, patterns, p.replace)
+	for _, it := range sec.items {
 		stored := left[it.key]
 		delete(left, it.key)
 		item, want, err := p.branchRule(ctx, it, stored)
@@ -236,20 +241,11 @@ func (p *settingsPlanner) branchRules(ctx context.Context, sec *settingsFileSect
 			return err
 		}
 		if stored != nil {
-			for _, first := range order[:slices.Index(order, it.key)] {
-				at, named := inFile[first]
-				if ok, err := filepath.Match(first, it.key); named && at > i && ok && err == nil {
-					item.Warnings = append(item.Warnings, "The file puts this rule before "+first+", but "+first+" still comes first here. An import doesn't change the order of existing rules.")
-					break
-				}
-			}
+			item.Warnings = append(item.Warnings, order.movedWarning(it.key)...)
 		}
 		switch item.Change {
 		case model.SettingsChangeNew:
-			if first := coveringPattern(order, want.Pattern); first != "" {
-				item.Warnings = append(item.Warnings, "The rule "+first+" comes first and also covers this branch, so this rule never applies.")
-			}
-			order = append(order, want.Pattern)
+			item.Warnings = append(item.Warnings, order.add(want.Pattern, "every branch this one names")...)
 			p.changes.NewBranchRules = append(p.changes.NewBranchRules, want)
 		case model.SettingsChangeChanged:
 			p.changes.ChangedBranchRules = append(p.changes.ChangedBranchRules, want)
@@ -267,18 +263,6 @@ func (p *settingsPlanner) branchRules(ctx context.Context, sec *settingsFileSect
 	}
 	p.plan.Sections = append(p.plan.Sections, out)
 	return p.checkCount(sec, len(p.stored.BranchRules), len(p.changes.NewBranchRules), len(p.changes.RemovedBranchRules), maxSettingsFileBranchRules, "branch rules")
-}
-
-func coveringPattern(earlier []string, branch string) string {
-	if strings.ContainsAny(branch, `*?[\`) {
-		return ""
-	}
-	for _, p := range earlier {
-		if ok, err := filepath.Match(p, branch); err == nil && ok {
-			return p
-		}
-	}
-	return ""
 }
 
 func (p *settingsPlanner) branchRule(ctx context.Context, it settingsFileItem, stored *model.BranchProtection) (model.SettingsPlanItem, *model.BranchProtection, error) {
@@ -360,7 +344,7 @@ type plannedAllowlist struct {
 }
 
 func (p *settingsPlanner) allowlist(ctx context.Context, it settingsFileItem, kind string, wasLimited bool, stored []model.BranchAllowance, limited bool, names []string) (plannedAllowlist, error) {
-	list, restrict := kind+"_allowlist", map[string]string{"push": "restrict_pushes", "merge": "restrict_merges"}[kind]
+	list, restrict := kind+"_allowlist", map[string]string{"push": "restrict_pushes", "merge": "restrict_merges", "create": "restrict_creation"}[kind]
 	named := it.node.has(list) && len(names) > 0
 	if named && !limited {
 		if it.node.has(restrict) {

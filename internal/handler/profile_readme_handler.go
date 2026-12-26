@@ -54,7 +54,22 @@ func (h *Handler) UpdateProfileReadme(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	switch status, _ := h.webCommitRefusal(r.Context(), repo.ID, repo.DefaultBranch); status {
+	case 0:
+	case http.StatusUnprocessableEntity:
+		redirectReadmeError(w, r, user.Username, "branch_rule")
+		return
+	default:
+		redirectReadmeError(w, r, user.Username, "save_failed")
+		return
+	}
+
 	message := strings.TrimSpace(r.FormValue("message"))
+
+	wording := service.ByPerson
+	if message == "" {
+		wording = service.ByServer
+	}
 
 	author, err := h.Services.User.CommitAuthor(r.Context(), user.ID)
 	if err != nil {
@@ -63,7 +78,7 @@ func (h *Handler) UpdateProfileReadme(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	upd, err := h.Services.Code.SaveProfileReadme(r.Context(), user.Username, user.Username, repo.DefaultBranch, content, author, message)
+	upd, err := h.Services.Code.SaveProfileReadme(r.Context(), user.Username, user.Username, repo.DefaultBranch, content, author, message, h.pushRuleCheck(r.Context(), repo, repo.DefaultBranch, claims.UserID, wording))
 	if err != nil {
 		if errors.Is(err, service.ErrProfileRepoMissing) {
 			http.Redirect(w, r, "/repos/new?name="+url.QueryEscape(user.Username)+"&visibility=public&init_readme=1", http.StatusSeeOther)
@@ -71,6 +86,10 @@ func (h *Handler) UpdateProfileReadme(w http.ResponseWriter, r *http.Request) {
 		}
 		if errors.Is(err, service.ErrRefMoved) {
 			redirectReadmeError(w, r, user.Username, "branch_moved")
+			return
+		}
+		if service.IsRuleRefusal(err) {
+			redirectReadmeError(w, r, user.Username, "push_rule")
 			return
 		}
 		slog.Error("failed to save profile README", "username", user.Username, "error", err)

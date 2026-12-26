@@ -246,17 +246,18 @@ script, since a fragment never reaches the server. `pagePull` serves both.
 
 `MergeabilityBox` (`components/mergeability_box.templ`) picks one state, first match wins:
 
-| State             | When                                                   | Footer             |
-| ----------------- | ------------------------------------------------------ | ------------------ |
-| Draft             | the PR is a draft                                      | Ready for review   |
-| Conflicts         | head and base changed the same path                    | Close only         |
-| Up to date        | head has nothing base lacks                            | Close only         |
-| Changes requested | a reviewer's standing verdict is `changes_requested`   | Close only         |
-| Checks failing    | a required check failed or errored with none passing   | disabled Merge     |
-| Review required   | approvals are below the branch protection rule's count | Enable auto-merge  |
-| Waiting on checks | a required check has not reported success yet          | Enable auto-merge  |
-| Ready             | otherwise                                              | Merge split button |
-| Waiting           | Ready, for a viewer without write access               | none (lock line)   |
+| State                 | When                                                   | Footer             |
+| --------------------- | ------------------------------------------------------ | ------------------ |
+| Draft                 | the PR is a draft                                      | Ready for review   |
+| Conflicts             | head and base changed the same path                    | Close only         |
+| Up to date            | head has nothing base lacks                            | Close only         |
+| Changes requested     | a reviewer's standing verdict is `changes_requested`   | Close only         |
+| Blocked by push rules | a push rule refuses what the merge brings in           | disabled Merge     |
+| Checks failing        | a required check failed or errored with none passing   | disabled Merge     |
+| Review required       | approvals are below the branch protection rule's count | Enable auto-merge  |
+| Waiting on checks     | a required check has not reported success yet          | Enable auto-merge  |
+| Ready                 | otherwise                                              | Merge split button |
+| Waiting               | Ready, for a viewer without write access               | none (lock line)   |
 
 Auto-merge is offered only in "Review required" and "Waiting on checks": failing required checks need a push or a re-run
 first. Its button is outlined, since only merging is green. Once armed (`boxStateOf`), a pull request that only has to
@@ -420,6 +421,11 @@ With `allow_admin_bypass` on, a repository admin skips all of these and the revi
 [git-transport](./git-transport.md#concurrent-ref-updates): only once the ordinary check has refused, and in the audit
 log as `branch_protection.bypass`.
 
+**Push rules** ([repo-rules](./repo-rules.md)) are judged in `mergePull` too: a fork's commits against whoever merges,
+and every squash title. The box shows the refusal as a blocker when no method on offer would pass. Unlike the checks
+above, auto-merge is judged as nobody here, since its head can change after someone turned it on; `mergePull` leaves a
+refused one open, and turning it on for a pull request it couldn't merge answers `422`.
+
 **Confirm step:** the Merge button opens a dialog showing the strategy and, for `merge` and `squash`, an editable commit
 title and message. A merge commit defaults to `Merge branch 'head' into 'base'` (`service.DefaultMergeMessage`); a
 squash defaults to `<PR title> (#n)` with the PR's commit subjects, oldest first, as the body (`DefaultSquashMessage`,
@@ -465,9 +471,9 @@ one merge commit on the head branch, parents head then base, authored by the cal
 `Merge branch 'main' into 'feature'` unless sent. The files only head changed carry over; each conflicting path takes
 its `head`, `base`, `delete` or `content` choice, and the set of paths must be exactly the conflict set recomputed at
 the `base_sha` and `head_sha` the caller read (`409` if either tip moved, `422` otherwise). It advances the head branch
-through `gitref.Move`, so a push that lands meanwhile also gets `409`, and it runs the branch protection check, the push
-side effects and the writable gates of Update branch. A draft may use it; a fork pull request may not (`422`). Neither
-may one marked Needs restack, whose page
+through `gitref.Move`, so a push that lands meanwhile also gets `409`, and it runs the branch protection check, the
+[push rules](./repo-rules.md), the push side effects and the writable gates of Update branch. A draft may use it; a fork
+pull request may not (`422`). Neither may one marked Needs restack, whose page
 [replays its commits instead](./stacked-prs.md#resolving-a-restack-conflict-in-the-browser).
 
 ## Wrapped diff lines

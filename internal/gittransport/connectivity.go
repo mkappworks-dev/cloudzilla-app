@@ -272,13 +272,16 @@ func (c *connectivity) added(tip *commitInfo) ([]*commitInfo, error) {
 // AddedCommits returns the commits that tips reach and no ref reaches, as git
 // rev-list <tips> --not --all does; a tip may be a commit or a tag of one, and
 // a commit two tips share is returned once. Call it before the refs move.
-func AddedCommits(s storer.Storer, tips []plumbing.Hash) ([]*object.Commit, error) {
-	c := newConnectivity(s)
+// refs/pull/* doesn't count: those commits came from a fork, so pushing them to
+// a branch is when they enter the repository. A tip whose new history can't be
+// read is left out and put in unread, so it doesn't fail the others.
+func AddedCommits(s storer.Storer, tips []plumbing.Hash) (out []*object.Commit, unread map[plumbing.Hash]error, err error) {
+	c := newConnectivity(HidePullRefs(s))
 	if err := c.loadRefs(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	seen := make(map[plumbing.Hash]bool)
-	var out []*object.Commit
+	unread = make(map[plumbing.Hash]error)
 	for _, h := range tips {
 		tip := c.peel(h)
 		if tip == nil {
@@ -286,7 +289,8 @@ func AddedCommits(s storer.Storer, tips []plumbing.Hash) ([]*object.Commit, erro
 		}
 		added, err := c.added(tip)
 		if err != nil {
-			return nil, err
+			unread[h] = err
+			continue
 		}
 		for _, cm := range added {
 			if seen[cm.hash] {
@@ -295,12 +299,12 @@ func AddedCommits(s storer.Storer, tips []plumbing.Hash) ([]*object.Commit, erro
 			seen[cm.hash] = true
 			commit, err := object.GetCommit(s, cm.hash)
 			if err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			out = append(out, commit)
 		}
 	}
-	return out, nil
+	return out, unread, nil
 }
 
 func parentsFirst(cs []*commitInfo) []*commitInfo {

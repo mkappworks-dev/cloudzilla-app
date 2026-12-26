@@ -66,6 +66,7 @@ func TestScopeAllows(t *testing.T) {
 		{"add collaborator with repo:write", "POST", "/api/v1/repos/alice/proj/collaborators", []string{write}, false},
 		{"add deploy key with repo:write", "POST", "/api/v1/repos/alice/proj/keys", []string{write}, false},
 		{"branch protection with repo:write", "POST", "/api/v1/repos/alice/proj/branches/protections", []string{write}, false},
+		{"tag protection with repo:write", "GET", "/api/v1/repos/alice/proj/tag-protections", []string{read, write}, false},
 		{"create branch with repo:write", "POST", "/api/v1/repos/alice/proj/branches", []string{write}, true},
 		{"transfer with repo:write", "POST", "/api/v1/repos/alice/proj/transfer", []string{write}, false},
 		{"cancel transfer with repo:admin", "DELETE", "/api/v1/repos/alice/proj/transfer", []string{admin}, true},

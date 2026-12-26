@@ -55,6 +55,8 @@ type Stores struct {
 	DeviceGrant        *DeviceGrantStore
 	DeployKey          *DeployKeyStore
 	BranchProtection   *BranchProtectionStore
+	TagProtection      *TagProtectionStore
+	PushRule           *PushRuleStore
 	RepoSettings       *RepoSettingsStore
 	Reaction           *ReactionStore
 	AuditLog           *AuditLogStore
@@ -148,6 +150,8 @@ func New(database *sql.DB) *Stores {
 		DeviceGrant:        NewDeviceGrantStore(database),
 		DeployKey:          NewDeployKeyStore(database),
 		BranchProtection:   NewBranchProtectionStore(database),
+		TagProtection:      NewTagProtectionStore(database),
+		PushRule:           NewPushRuleStore(database),
 		RepoSettings:       NewRepoSettingsStore(database),
 		Reaction:           NewReactionStore(database),
 		AuditLog:           NewAuditLogStore(database),

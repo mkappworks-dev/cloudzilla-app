@@ -25,6 +25,8 @@ func settingsNavItems(d view.RepoSettingsData) []components.SettingsSidebarItem 
 		{Label: "Deploy keys", Href: "#deploy-keys", Key: "deploy-keys"},
 		{Label: "Labels", Href: "#labels", Key: "labels"},
 		{Label: "Branch protection", Href: "#branches", Key: "branches"},
+		{Label: "Tag protection", Href: "#tags", Key: "tags"},
+		{Label: "Push rules", Href: "#push-rules", Key: "push-rules"},
 		{Label: "Webhooks", Href: "#webhooks", Key: "webhooks"},
 	}...)
 	if d.PushMirrors != nil {
@@ -583,6 +585,10 @@ templ RepoSettings(data view.RepoSettingsData) {
 							}
 						}
 					}
+					<div id="tags" class="scroll-mt-16 lg:scroll-mt-6"></div>
+					@tagProtectionSection(view.TagProtectionsFragData{Owner: data.Owner, RepoName: data.RepoName, Rules: data.TagProtections})
+					<div id="push-rules" class="scroll-mt-16 lg:scroll-mt-6"></div>
+					@pushRulesSection(data.Owner, data.RepoName, data.PushRules)
 					<div id="webhooks" class="scroll-mt-16 lg:scroll-mt-6"></div>
 					@components.Dialog("webhook-dialog") {
 						@components.DialogHeader() {
@@ -1019,7 +1025,7 @@ templ settingsFileCard(d view.SettingsImportData) {
 		<div class="p-5 flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
 			<div class="min-w-0">
 				<h2 class="text-base font-semibold tracking-tight">Settings file</h2>
-				<p class="mt-1.5 text-[12px] text-muted-foreground">Copy features, pull request options, labels, branch rules and environment rules between repositories as one JSON file.</p>
+				<p class="mt-1.5 text-[12px] text-muted-foreground">Copy features, pull request options, labels, branch, tag, push and environment rules between repositories as one JSON file.</p>
 				<p class="mt-1 text-[12px] text-muted-foreground">Secrets, deploy keys, webhooks, runners and collaborators are never in the file.</p>
 			</div>
 			<div class="flex shrink-0 flex-wrap gap-2">

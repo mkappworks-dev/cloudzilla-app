@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -245,7 +246,7 @@ func (h *Handler) memberMergeInputs(ctx context.Context, repo *model.Repository,
 	} else {
 		box.RequiredReviews, box.ApprovedReviews, box.StaleApprovals = required, approved, stale
 	}
-	box.RuleBlocks = h.ruleBlocks(ctx, repo, &landing, box, warn)
+	box.RuleBlocks = append(h.ruleBlocks(ctx, repo, &landing, box, warn), h.pushRuleBlocks(ctx, repo, &landing, box, warn)...)
 	if pull.State == model.PRStateOpen {
 		if n, err := h.Services.PullLineComment.CountUnresolved(ctx, pull.ID); err != nil {
 			warn("unresolved thread count failed; the merge box won't note them", err)
@@ -383,6 +384,54 @@ func (h *Handler) ruleBlocks(ctx context.Context, repo *model.Repository, pull *
 		}
 	}
 	return out
+}
+
+// pushRuleBlocks is why the push rules would refuse the merge by every method on offer. Armed auto-merge is judged as its
+// own method.
+func (h *Handler) pushRuleBlocks(ctx context.Context, repo *model.Repository, pull *model.PullRequest, box components.MergeabilityBoxData, warn func(string, error)) []components.RuleBlock {
+	if pull.State != model.PRStateOpen || box.Unavailable {
+		return nil
+	}
+	m, userID := service.Merge{Pull: pull}, ctxUserID(ctx)
+	var strategies []string
+	switch {
+	case pull.AutoMergeEnabled && pull.AutoMergeBy != nil:
+		m.Auto, strategies = true, []string{pull.AutoMergeStrategy}
+		if pull.AutoMergeStrategy == "squash" && h.messagePattern(ctx, repo) != "" {
+			commits, err := h.Services.Code.PullCommitsUnverified(ctx, repo.OwnerName, repo.Name, cmp.Or(pull.OwnBase, pull.BaseBranch), pull.HeadRef())
+			if err != nil {
+				warn("commit list failed; the merge box won't judge the squash message", err)
+			} else {
+				m.Message = service.DefaultSquashMessage(pull.Title, pull.Number, commits)
+			}
+		}
+	case pull.CrossRepo:
+		for strategy, offered := range map[string]bool{
+			"ff": box.CanFastForward, "merge": box.CanThreeWayMerge, "squash": box.CanSquash, "rebase": box.CanRebase,
+		} {
+			if offered {
+				strategies = append(strategies, strategy)
+			}
+		}
+		// A squash is judged last: the other methods name the commit at fault.
+		slices.Sort(strategies)
+	}
+	if len(strategies) == 0 {
+		return nil
+	}
+	head, _, err := h.Services.Code.ResolveRef(ctx, repo.OwnerName, repo.Name, pull.HeadRef())
+	if err != nil {
+		return nil
+	}
+	m.Head = head.Hash
+	refusal, err := h.Services.PushRule.MergeRefusal(ctx, repo, userID, m, strategies)
+	if err != nil {
+		warn("push rules failed; the merge box won't name them", err)
+	}
+	if refusal == nil {
+		return nil
+	}
+	return []components.RuleBlock{{Kind: components.BlockerPushRules, Label: refusal.Error()}}
 }
 
 func blockerStrip(box components.MergeabilityBoxData, owner, repoName string, pull *model.PullRequest) []components.Blocker {

@@ -120,6 +120,7 @@ func (e mirrorEnv) defaultBranch(t *testing.T) string {
 func TestMirrorSync_FollowsUpstream(t *testing.T) {
 	e := newMirrorEnv(t, true)
 	ctx := context.Background()
+	testutil.Exec(t, e.db, `INSERT INTO tag_protections (repo_id, pattern, restrict_creation) VALUES ($1, 'v*', TRUE)`, e.repoID)
 	src := testutil.SeedSourceRepo(t)
 	m := e.mirror(t, testutil.ServeGitHTTP(t, src.Dir, "", ""), nil)
 
