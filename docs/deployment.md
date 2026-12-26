@@ -300,7 +300,8 @@ right to left and stops at a hop written as `ip:port` or `[v6]`, so those client
 setting, audit-log IPs and the per-IP rate limits see only the proxy's address, so every client shares one budget. The
 limits are 10 attempts per 15 minutes on account creation (`/register`, `/register/complete/{token}` and
 `/invite/{token}`) and 30 per 15 minutes on password login (`/login`, `/api/v1/auth/login` and `/auth/ldap`); each route
-has its own budget, and an IPv6 client is counted per /64.
+has its own budget. Passkey sign-in shares 60 requests over its four routes, two per sign-in, and an IPv6 client is
+counted per /64.
 
 The global [rate limits](./configuration.md#rate-limits) count anonymous requests per client IP the same way, so a
 missing `server.trusted_proxies` puts every anonymous visitor behind the proxy into one budget. When a request carries
@@ -314,8 +315,9 @@ Every response carries `X-Frame-Options: DENY`, `Content-Security-Policy: frame-
 uploaded content replace it with a sandbox policy), `X-Content-Type-Options: nosniff` and
 `Referrer-Policy: strict-origin-when-cross-origin`. When `server.base_url` is `https`, responses also send
 `Strict-Transport-Security: max-age=31536000` and cookies get `Secure` (`auth.cookie_secure: auto`), so set `base_url`
-to the public https URL even when the proxy talks plain http to Cloudzilla. A proxy that adds its own copies of these
-headers should drop them or match these values.
+to the public https URL even when the proxy talks plain http to Cloudzilla. Its hostname also decides where
+[passkeys](./configuration.md#passkeys-and-the-base-url) work, so changing it later retires the ones already made. A
+proxy that adds its own copies of these headers should drop them or match these values.
 
 ### Several instances
 

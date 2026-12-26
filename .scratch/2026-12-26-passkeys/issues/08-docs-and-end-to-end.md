@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 02, 03, 04, 05, 06, 07
 
 Spec: [../spec.md](../spec.md) (all)
@@ -20,7 +20,7 @@ Spec: [../spec.md](../spec.md) (all)
 
 ## Acceptance criteria
 
-- [ ] The browser run passes against a seeded throwaway server on a scratch database
-- [ ] Every changed page and its mock match in light and dark at 1440, 820 and 390
-- [ ] Changing `server.base_url` to another hostname on that server leaves password sign-in working and shows the warning
-- [ ] Lint, unit and integration tests and `npm run fmt:check` pass
+- [x] The browser run passes against a seeded throwaway server on a scratch database
+- [x] Every changed page and its mock match in light and dark at 1440, 820 and 390
+- [x] Changing `server.base_url` to another hostname on that server leaves password sign-in working and shows the warning
+- [x] Lint, unit and integration tests and `npm run fmt:check` pass

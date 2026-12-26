@@ -12,11 +12,12 @@ Git LFS routes follow the same Repository roles and token scopes as Git transpor
 | Google OAuth          | OAuth 2.0 code flow → JWT cookie                                                                                       | `GET /auth/google` → callback            |
 | LDAP                  | Bind + search → JWT cookie                                                                                             | `POST /auth/ldap`                        |
 | SAML SSO              | SP-initiated (IdP-initiated when allowed), ACS callback → JWT cookie                                                   | `GET /auth/saml` → callback              |
+| Passkey               | WebAuthn signature checked against a stored public key → JWT cookie; no TOTP step                                      | `POST /auth/passkey`                     |
 | Personal Access Token | `Authorization: Bearer <token>` header; HTTP Basic password for git                                                    | Scoped API endpoints (below)             |
 | OAuth App Token       | `Authorization: Bearer <token>` header                                                                                 | Scoped API endpoints (below)             |
 | SSH Public Key        | Key fingerprint lookup in `ssh_keys`/`deploy_keys`                                                                     | Git SSH transport                        |
 | Device login          | `cz auth login`: code typed at `/login/device`, approved with the confirmation factors, token minted at the first poll | `/login/device`, `/api/v1/auth/device/*` |
-| TOTP 2FA              | 6-digit code after any web sign-in                                                                                     | `POST /auth/2fa/verify`                  |
+| TOTP 2FA              | 6-digit code, or a passkey, after any web sign-in but one by passkey                                                   | `POST /auth/2fa/verify`                  |
 
 Emails match case-insensitively everywhere: login, Google OAuth linking to an existing account by email, invites, and
 the existing-account check that makes LDAP and SAML refuse to auto-link. The `users_email_lower_key` index enforces it.
@@ -43,6 +44,7 @@ backslash before any `?`, or contain control characters. Anything else goes to `
 | -------- | ----------------------------------------------------------------- |
 | Password | Hidden `next` input on the login form                             |
 | TOTP     | `/auth/2fa?next=…`, then a hidden input on the code form          |
+| Passkey  | Hidden `next` input on the passkey form                           |
 | LDAP     | Hidden `next` input on the LDAP form                              |
 | Google   | `oauth_next` cookie, set by `/auth/google?next=…`                 |
 | SAML     | `RelayState`, dropped when it exceeds the binding's 80-byte limit |
@@ -57,20 +59,24 @@ Both tokens are JWTs signed with `auth.jwt_secret`, told apart by their `typ` cl
 claim existed has none and still counts), and `TOTPService.ParsePendingToken` accepts only `2fa_pending`. Every web
 session starts in `startSession`, which records the `login` audit event.
 
+With TOTP on, `/auth/2fa` also takes a [passkey](#passkeys) instead of the code. Having a passkey doesn't turn the
+prompt on.
+
 `VerifyTOTP` checks the code with `ReauthService.CheckSecondFactor`, which draws on the per-user failure limit of
 [confirmations](#confirming-sensitive-actions). After five wrong codes or backup codes in 15 minutes, the page refuses
 even the right code for the rest of the window, so a stolen password can't guess its way past 2FA.
 
 Turning TOTP on needs the password as well as a code from the new authenticator: a code enrolled from a stolen session
-would lock the owner out at their next sign-in. Turning it off needs the password and a current code. Both mail the
-account a notice.
+would lock the owner out at their next sign-in. Turning it off needs the password and a current code. A passkey does
+instead of the password, and of the code when turning it off. Both mail the account a notice.
 
 **Lost authenticator.** A superadmin turns 2FA off for another account with `reset-2fa` under
 [Managing accounts](#managing-accounts). A sole superadmin, who can't use that on their own account, recovers from the
 server instead:
 
 1. `cz-admin reset-2fa <username>` turns 2FA off ([CLI reference](./configuration.md#cz-admin-reset-2fa)). It writes
-   `admin.user.2fa_reset` with no actor ID and the actor name `cz-admin`, and mails the security notice.
+   `admin.user.2fa_reset` with no actor ID and the actor name `cz-admin`, and mails the security notice. Passkeys stay;
+   the command says so and names [`cz-admin remove-passkeys`](./configuration.md#cz-admin-remove-passkeys).
 2. If the password is lost too, `cz-admin password-reset-link <username>` prints a link (see
    [Resetting a forgotten password](#resetting-a-forgotten-password)). Neither command bumps `session_version`, so the
    link survives the reset in either order.
@@ -85,26 +91,87 @@ default, with a per-provider bypass that Cloudzilla doesn't have yet.
 `POST /api/v1/auth/login` has no second step. After the password and `AllowLogin` checks, it refuses a user with TOTP on
 with `401 {"error":"totp_required"}`: no `cz_token`, no token in the body, and no `login` event. API clients of such
 users authenticate with a personal access token instead. The endpoint accepts no TOTP code on purpose: a code field
-would add a second place to guess codes while giving nothing a PAT doesn't.
+would add a second place to guess codes while giving nothing a PAT doesn't. A passkey isn't accepted there either.
+
+### Passkeys
+
+A passkey is a WebAuthn credential on a user's phone, computer or security key. `PasskeyService` runs the ceremonies
+with `go-webauthn`; `passkeys.js` calls the browser. A user keeps up to 20 (`model.MaxPasskeysPerUser`), added, renamed
+and removed under Settings → Security → Passkeys. Adding and removing one needs a
+[confirmation](#confirming-sensitive-actions), mails the account a notice and writes `user.passkey.add` or
+`user.passkey.remove`; renaming does none of that.
+
+**What one is good for.** Every ceremony requires user verification (a PIN, fingerprint or face) and a passkey the
+device can find by itself, so one passkey is two factors: having the device and unlocking it.
+
+| Use                    | What it replaces                                                      | Where it isn't accepted                                                           |
+| ---------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Signing in             | The email, the password and the TOTP code                             | LDAP and SAML accounts, which would skip the directory's own check and role sync  |
+| The `/auth/2fa` prompt | The TOTP or backup code                                               | —                                                                                 |
+| A password reset link  | The TOTP or backup code                                               | Accounts without 2FA, whose link needs no code                                    |
+| Confirming a change    | The password and the code, or whatever else the account confirms with | Changing the password, connecting or disconnecting Google (`ConfirmWithPassword`) |
+
+A passkey sign-in still goes through suspension and `allow_login`, and writes `login` with `method: passkey`; at the 2FA
+prompt the entry has `second_factor: passkey`. The refusals that depend on the account come only after the signature
+checks out, so they tell a stranger nothing.
+
+A Google account can sign in with its passkey after Google has disabled it, as its tokens and SSH keys keep working too.
+When someone leaves, [suspend](#suspended-accounts) the account.
+
+No account depends on a passkey ([ADR 0018](./adr/0018-no-account-depends-on-a-passkey.md)): adding one turns nothing
+on, and every other way to sign in keeps working. Changing or resetting the password keeps passkeys, as it keeps tokens
+and SSH keys, and the notice says so.
+
+**The address.** A passkey belongs to one hostname, taken from
+[`server.base_url`](./configuration.md#passkeys-and-the-base-url) and stored with it (`passkeys.rp_id`, migration 208).
+Passkeys need an https address with a full hostname, or `localhost`; with any other, they are off: the server logs one
+warning at startup and `/admin/settings` shows it, the login button is gone, and Settings lists the passkeys a user has
+but adds none. After a change of hostname, older passkeys stay listed as unusable, count as no factor anywhere, and work
+again if the old address comes back; `/admin/settings` counts them. On a page opened at another address than
+`server.base_url`, the browser would refuse, so the button gives way to a link to the right one.
+
+**Challenges.** `passkey_challenges` holds each one by its SHA-256 for 5 minutes. An answer uses it up, so it counts
+once, and only for the purpose and user it was made for. A sign-in challenge has no user, so it is tied to the browser:
+the options response sets a `cz_passkey` nonce cookie (HttpOnly, SameSite=Strict) that must come back with the answer,
+which stops someone from posting their own answer in a visitor's browser. The registration challenge carries the
+confirmation: only a confirmed request gets one. It is used up in the transaction that stores the passkey, under a lock
+on the user that removing passkeys takes too, so a passkey being added while an admin removes them all isn't left
+behind.
+
+**Copied passkeys.** A device that counts its signatures must send a higher number each time. If the number doesn't
+rise, the passkey may have been copied: the attempt is refused and `user.passkey.clone_suspected` goes to the audit log.
+Synced passkeys always send 0, which is accepted.
+
+**Limits.** A signature can't be guessed, so a refused passkey isn't counted among the five wrong attempts, and a
+passkey still works while those are used up. The routes that need no session (`/auth/passkey` and
+`/api/v1/auth/passkey/*`) share 60 requests per 15 minutes per client IP, two for each sign-in.
+
+**A lost device.** The user signs in another way and removes the passkey. A superadmin removes all of an account's
+passkeys with `remove-passkeys` under [Managing accounts](#managing-accounts), and an operator with
+[`cz-admin remove-passkeys`](./configuration.md#cz-admin-remove-passkeys). Resetting 2FA leaves passkeys alone, and
+removing passkeys leaves 2FA and sessions alone.
 
 ### Confirming sensitive actions
 
 A session is a bearer credential, so anything that adds a way in that outlives it needs the account's own factors as
 well, whether the way in is for the session's holder or for someone they name. `ReauthService.Confirm` checks a
 `password` form field when the account has a password, and a `code` field (the TOTP code) when 2FA is on. An account
-with neither confirms with `email_code`, a code emailed to it. It applies to:
+with neither confirms with `email_code`, a code emailed to it. A [passkey](#passkeys), in the `passkey` field, confirms
+by itself in place of all of these. It applies to:
 
 - changing the email address on `/settings/profile` (other profile fields save without it);
 - changing the password, and turning 2FA on or off (see [Two-factor authentication](#two-factor-authentication) and
-  [Changing the password](#changing-the-password));
+  [Changing the password](#changing-the-password)); changing the password takes no passkey;
 - creating a personal access token (`POST /api/v1/user/tokens`);
 - adding an SSH key (`POST /api/v1/user/keys`, form or JSON);
+- adding or removing a passkey;
 - approving an OAuth app on the consent page (`POST /oauth/authorize` with `action=approve`; denying needs nothing);
 - approving a device login on `/login/device/confirm` (`POST /login/device/approve` with `action=approve`; denying needs
   nothing);
-- connecting or disconnecting Google, which also refuse accounts without a password (`ConfirmWithPassword`);
-- adding a repository collaborator, deploy key or webhook, or an organization webhook (form fields, or `password` and
-  `code` in the webhook JSON body);
+- connecting or disconnecting Google, which also refuse a passkey and accounts without a password
+  (`ConfirmWithPassword`);
+- adding a repository collaborator, deploy key or webhook, or an organization webhook (form fields, or `password`,
+  `code` and `passkey` in the webhook JSON body);
 - transferring a repository or an organization (requesting it; the user who accepts a repository needs nothing more,
   since they gain it rather than give it away);
 - making someone an organization owner, by adding them as one or promoting a member. Adding a plain member and demoting
@@ -128,14 +195,15 @@ token skips the password but not the name.
 Forms ask for these factors in the **Confirm it's you** dialog, not in fields beside the action.
 `components.ConfirmIdentityDialog` is rendered once per page, when `Confirm.Any()`. A form marked
 `data-confirm-identity="<button label>"` is intercepted at submit; the dialog asks for what the account has, then the
-form is submitted again with `password`, `code` and `email_code` merged in, so handlers see the same fields as before.
-An htmx refusal (`HX-Retarget` to the form's error slot) is moved into the dialog; a native form that is refused
-redirects back with its usual error banner. Forms that confirm only some of the time set the attribute only then:
-`x-bind:data-confirm-identity` on the profile form when the email changed, and on the invite form when the role is
-`owner`. Three places keep inline fields: the password change, where the current and new password belong together, and
-the OAuth consent and device approval pages, where the whole page is the confirmation step. Enrolling 2FA asks for the
-password in the dialog, while the authenticator's 6-digit code stays inline because it proves the new device and isn't a
-confirmation factor.
+form is submitted again with `password`, `code`, `email_code` or `passkey` merged in, so handlers see the same fields as
+before. An account with a usable passkey gets **Use a passkey** first and its other factors below; a form that takes no
+passkey is marked `data-confirm-password`, which hides the button. An htmx refusal (`HX-Retarget` to the form's error
+slot) is moved into the dialog; a native form that is refused redirects back with its usual error banner. Forms that
+confirm only some of the time set the attribute only then: `x-bind:data-confirm-identity` on the profile form when the
+email changed, and on the invite form when the role is `owner`. Three places keep inline fields: the password change,
+where the current and new password belong together, and the OAuth consent and device approval pages, where the whole
+page is the confirmation step. Enrolling 2FA asks for the password in the dialog, while the authenticator's 6-digit code
+stays inline because it proves the new device and isn't a confirmation factor.
 
 **Accounts without a password or 2FA** (created by Google, LDAP or SAML sign-up) confirm with what they sign in with:
 
@@ -151,6 +219,8 @@ confirmation factor.
 - When the instance can send email, any of these accounts except LDAP can also choose **Email me a code**
   (`POST /settings/confirm-code`). Codes go out at most once a minute and five times an hour, and the email warns the
   owner that someone asked.
+
+Any of them can add a passkey and confirm with that from then on.
 
 Codes, emailed or from a sign-in, are six digits, stored only as a bcrypt hash (`users.reauth_code_*`), work once, and
 count wrong guesses against the same failure limit. A stolen session can't read the mailbox or sign in as the owner at
@@ -220,8 +290,8 @@ and a success gives its attempt back. The window runs from its first failure and
 spent, the identity dialog (`components.ConfirmIdentityDialog`) disables Confirm and says what is locked, why, and until
 when (`components.ReauthLocked`: "in 12 minutes" beside the date and time, from `ReauthService.LockedUntil`): a refused
 dialog request gets that notice in its error slot, and a page rendered during the lockout draws the dialog locked:
-titled "Too many attempts", with Sign out and Reset password in place of the fields and Confirm. The dialog re-enables
-itself at that time.
+titled "Too many attempts", with Sign out and Reset password in place of the fields and Confirm. **Use a passkey** stays
+and works. The dialog re-enables itself at that time.
 
 ### Device login
 
@@ -242,8 +312,8 @@ itself at that time.
    the code, the device name labelled unverified, the requester IP and how long ago it asked, the requested scopes as
    pre-ticked boxes, and the confirmation fields for the account's factors.
 5. `POST /login/device/approve` (session and CSRF) takes `action=approve|deny`, `scope` repeated, and the confirmation
-   (`password`, `code` or `email_code`, or the `cz_reauth` cookie). The decision is one conditional `UPDATE` on a grant
-   that is still pending and unexpired.
+   (`password`, `code`, `email_code` or `passkey`, or the `cz_reauth` cookie). The decision is one conditional `UPDATE`
+   on a grant that is still pending and unexpired.
 6. The CLI's next poll to `POST /api/v1/auth/device/token` mints the personal access token, once. The raw token never
    sits in the database.
 
@@ -345,15 +415,15 @@ before a suspension stays dead after unsuspending. `middleware.Logger` logs the 
 
 **Resetting.** `GET /auth/password/reset/{token}` only checks the link, because mail scanners fetch links, and shows a
 form naming the account. `POST` checks, in order: that the confirmation matches and the length is 8 characters to 72
-bytes; for a 2FA account, a TOTP or backup code (`ReauthService.CheckSecondFactor`, so wrong codes count against the
-per-user limit); then one transaction, with the user row locked first, re-checks the link, spends it, sets the hash,
-bumps `session_version`, and, for an emailed link only, sets `email_verified_at` if it was unset. Only the mailbox's
-owner could open an emailed link, but a link handed over by an admin proves nothing about the address. A failed check
-leaves the link usable, though a valid backup code is spent as soon as it is checked. Both respond with
-`Referrer-Policy: no-referrer` and `Cache-Control: no-store`. An expired link answers 410 and any other unusable
-one 400. Success redirects to `/login?reset=done`, signs nobody in, writes `user.password.reset` (`issued_by`) to the
-audit log, and mails the account a notice. Sign-in still asks 2FA accounts for a code. Personal access tokens, SSH keys
-and OAuth app grants keep working, and the notice says so and links to them.
+bytes; for a 2FA account, a [passkey](#passkeys), or a TOTP or backup code (`ReauthService.CheckSecondFactor`, so wrong
+codes count against the per-user limit); then one transaction, with the user row locked first, re-checks the link,
+spends it, sets the hash, bumps `session_version`, and, for an emailed link only, sets `email_verified_at` if it was
+unset. Only the mailbox's owner could open an emailed link, but a link handed over by an admin proves nothing about the
+address. A failed check leaves the link usable, though a valid backup code is spent as soon as it is checked. Both
+respond with `Referrer-Policy: no-referrer` and `Cache-Control: no-store`. An expired link answers 410 and any other
+unusable one 400. Success redirects to `/login?reset=done`, signs nobody in, writes `user.password.reset` (`issued_by`)
+to the audit log, and mails the account a notice. Sign-in still asks 2FA accounts for a code. Passkeys, personal access
+tokens, SSH keys and OAuth app grants keep working, and the notice says so and links to them.
 
 **Issued by an admin.** A superadmin can issue a link from `/admin/users/{username}` (see
 [Managing accounts](#managing-accounts)), with or without SMTP. The link is shown to the admin once and never emailed,
@@ -379,8 +449,8 @@ Tokens from before the claim existed read as version 0.
 
 Account settings → Sessions → **Sign out other sessions** (`POST /settings/sessions/revoke`) bumps the version, sets a
 fresh cookie for the current browser, and writes `user.sessions.revoke` to the audit log. Changing or resetting the
-password bumps it too. Personal access tokens, SSH keys and OAuth app grants are not sessions; they are revoked in their
-own sections.
+password bumps it too. Passkeys, personal access tokens, SSH keys and OAuth app grants are not sessions; they are
+revoked in their own sections.
 
 ### JWT Claims
 
@@ -774,10 +844,10 @@ re-queries the DB.
 
 ## Instance Settings (`site_settings` table)
 
-| Key                  | Default | When `false`                                                                  |
-| -------------------- | ------- | ----------------------------------------------------------------------------- |
-| `allow_registration` | `true`  | Blocks new account creation (form & OAuth). Invite tokens bypass this.        |
-| `allow_login`        | `true`  | Blocks non-superadmin, non-invited logins. "Sign in" link hidden from navbar. |
+| Key                  | Default | When `false`                                                                                  |
+| -------------------- | ------- | --------------------------------------------------------------------------------------------- |
+| `allow_registration` | `true`  | Blocks new account creation (form & OAuth). Invite tokens bypass this.                        |
+| `allow_login`        | `true`  | Blocks non-superadmin, non-invited logins, by passkey too. "Sign in" link hidden from navbar. |
 
 Terms of service text (`terms_content`) is saved with `POST /api/v1/admin/terms` and served at `/terms`.
 
@@ -1134,8 +1204,9 @@ account's former usernames, and `/admin/users` those of deleted accounts; **Rele
 | `unsuspend`                   | Clears `suspended_at`. Tokens, keys and app grants work again; sessions don't                                                                                                                                                                                                                                                                                                                                             | —                                                                                                                                              | `admin.user.unsuspend`                                                   |
 | `promote`                     | `is_superadmin = TRUE`                                                                                                                                                                                                                                                                                                                                                                                                    | The account is suspended (`ErrUserSuspended`)                                                                                                  | `admin.user.promote`                                                     |
 | `demote`                      | `is_superadmin = FALSE`                                                                                                                                                                                                                                                                                                                                                                                                   | It would leave no active superadmin                                                                                                            | `admin.user.demote`                                                      |
-| `reset-2fa`                   | Clears the TOTP secret, flag and backup codes; mails a security notice. Sessions stay signed in. `cz-admin reset-2fa` does the same for any account, including the operator's own (see [Two-factor authentication](#two-factor-authentication))                                                                                                                                                                           | —                                                                                                                                              | `admin.user.2fa_reset`                                                   |
-| `revoke-credentials`          | Deletes the account's PATs, SSH keys, signing keys and OAuth app authorizations and bumps `session_version`; mails a security notice. Deploy keys and OAuth apps it owns stay                                                                                                                                                                                                                                             | —                                                                                                                                              | `admin.user.credentials_revoke` (counts)                                 |
+| `reset-2fa`                   | Clears the TOTP secret, flag and backup codes; mails a security notice. Sessions stay signed in and passkeys stay. `cz-admin reset-2fa` does the same for any account, including the operator's own (see [Two-factor authentication](#two-factor-authentication))                                                                                                                                                         | —                                                                                                                                              | `admin.user.2fa_reset`                                                   |
+| `remove-passkeys`             | Deletes every [passkey](#passkeys) of the account, those made for an old address too; mails a security notice. 2FA and sessions stay. `cz-admin remove-passkeys` does the same for any account                                                                                                                                                                                                                            | —                                                                                                                                              | `admin.user.passkeys_remove` (count)                                     |
+| `revoke-credentials`          | Deletes the account's passkeys, PATs, SSH keys, signing keys and OAuth app authorizations and bumps `session_version`; mails a security notice. Deploy keys and OAuth apps it owns stay                                                                                                                                                                                                                                   | —                                                                                                                                              | `admin.user.credentials_revoke` (counts)                                 |
 | `password-reset-link`         | `PasswordResetService.IssueLink` with `issued_by = admin`: a 24-hour [reset link](#resetting-a-forgotten-password) that replaces any outstanding one. The response is the link, shown once (htmx swaps it into the page; otherwise JSON `{link, expires_at}`), with `Cache-Control: no-store`. Mails a security notice without the link. The audit entry is written before the response, and a failed write shows no link | The account is suspended (`ErrUserSuspended`) or has no password (`ErrPasswordResetNoPassword`), both 409                                      | `user.password.reset_link` (`issued_by`), the same action the CLI writes |
 | `delete` (`confirm_username`) | `UserService.DeleteUser`, as for [self-service deletion](#account-deletion)                                                                                                                                                                                                                                                                                                                                               | The account solely owns an organization (an admin can [add another owner](#adding-an-organization-owner)); it would leave no active superadmin | `admin.user.delete` (email)                                              |
 
@@ -1257,16 +1328,16 @@ organization settings page). [ADR 1](./adr/0001-superadmin-admin-mode.md) record
 `users.suspended_at` (migration 103) is set while an account is suspended. Who did it, and why, are in the audit log. A
 suspended account loses every way in:
 
-| Way in                                        | Where it's refused                                                                                                                                                                                         |
-| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web session (cookie or bearer JWT)            | `UserStore.SessionState` excludes suspended users, so `sessionLive` drops the session on its next request                                                                                                  |
-| Password, Google, LDAP, SAML and TOTP sign-in | `UserService.generateJWT` and `SSOService.generateJWT`, where every session is minted, return `ErrAccountSuspended`                                                                                        |
-| Personal access token, API                    | `AccessTokenService.Validate`; `servePAT` answers `403 {"error":"account_suspended"}` on `authMW` and `optAuthMW` alike, never anonymous                                                                   |
-| Personal access token, git HTTP               | `resolveGitUser` answers `403`, not `401`, so git keeps the stored credential                                                                                                                              |
-| OAuth app token                               | `OAuthAppService.ResolveOAuthToken`; `serveOAuth` answers as for a PAT                                                                                                                                     |
-| SSH user key                                  | `SSHKeyService.AuthenticatePublicKey`; the handshake fails                                                                                                                                                 |
-| SSH deploy key                                | `sessionHandler` refuses a deploy key on a personal repo whose owner is suspended. `deploy_keys` records no creator, so keys on org repos keep working                                                     |
-| Password reset                                | `PasswordResetService.Request` mails nothing, `IssueLink` returns `ErrUserSuspended`, and `passwordResetUsable` makes any outstanding link invalid, so nobody can set a password to use after unsuspension |
+| Way in                                                 | Where it's refused                                                                                                                                                                                         |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web session (cookie or bearer JWT)                     | `UserStore.SessionState` excludes suspended users, so `sessionLive` drops the session on its next request                                                                                                  |
+| Password, Google, LDAP, SAML, passkey and TOTP sign-in | `UserService.generateJWT` and `SSOService.generateJWT`, where every session is minted, return `ErrAccountSuspended`                                                                                        |
+| Personal access token, API                             | `AccessTokenService.Validate`; `servePAT` answers `403 {"error":"account_suspended"}` on `authMW` and `optAuthMW` alike, never anonymous                                                                   |
+| Personal access token, git HTTP                        | `resolveGitUser` answers `403`, not `401`, so git keeps the stored credential                                                                                                                              |
+| OAuth app token                                        | `OAuthAppService.ResolveOAuthToken`; `serveOAuth` answers as for a PAT                                                                                                                                     |
+| SSH user key                                           | `SSHKeyService.AuthenticatePublicKey`; the handshake fails                                                                                                                                                 |
+| SSH deploy key                                         | `sessionHandler` refuses a deploy key on a personal repo whose owner is suspended. `deploy_keys` records no creator, so keys on org repos keep working                                                     |
+| Password reset                                         | `PasswordResetService.Request` mails nothing, `IssueLink` returns `ErrUserSuspended`, and `passwordResetUsable` makes any outstanding link invalid, so nobody can set a password to use after unsuspension |
 
 The suspension message, "This account is suspended. Contact your administrator.", appears only once the password (or
 provider) has checked out, so it doesn't tell a stranger the account exists. `POST /api/v1/auth/login` answers
@@ -1306,6 +1377,7 @@ owns keep serving the users who authorized them.
 | POST     | `/api/v1/admin/users`                                                                                                                      | authMW + superadminMW | Superadmin only, with confirmation             | AdminCreateUser                                                                                                                                      |
 | POST     | `/api/v1/admin/users/verify-email`                                                                                                         | authMW + superadminMW | Superadmin only                                | AdminVerifyEmail                                                                                                                                     |
 | POST     | `/api/v1/admin/users/{username}/suspend`, `/unsuspend`, `/promote`, `/demote`, `/reset-2fa`, `/revoke-credentials`, `/password-reset-link` | authMW + superadminMW | Superadmin only, not on their own account      | AdminSuspendUser, AdminUnsuspendUser, AdminPromoteUser, AdminDemoteUser, AdminResetUserTOTP, AdminRevokeUserCredentials, AdminIssuePasswordResetLink |
+| POST     | `/api/v1/admin/users/{username}/remove-passkeys`                                                                                           | authMW + superadminMW | Superadmin only, not on their own account      | AdminRemoveUserPasskeys                                                                                                                              |
 | POST     | `/api/v1/admin/users/{username}/delete`                                                                                                    | authMW + superadminMW | Superadmin only, not on their own account      | AdminDeleteUser                                                                                                                                      |
 | POST     | `/api/v1/admin/users/{username}/rename`                                                                                                    | authMW + superadminMW | Superadmin only, not on their own account      | AdminRenameUser                                                                                                                                      |
 | POST     | `/api/v1/admin/held-names/{name}/release`                                                                                                  | authMW + superadminMW | Superadmin only                                | AdminReleaseUsername                                                                                                                                 |
@@ -1331,6 +1403,10 @@ owns keep serving the users who authorized them.
 | GET      | `/auth/saml/metadata`, `/auth/saml/return` | SAMLMetadata / SAMLReturn                                                            |
 | GET      | `/auth/2fa`                                | PageTOTPVerify                                                                       |
 | POST     | `/auth/2fa/verify`                         | VerifyTOTP                                                                           |
+| POST     | `/auth/passkey`                            | PasskeySignIn                                                                        |
+| POST     | `/api/v1/auth/passkey/options`             | PasskeySignInOptions                                                                 |
+| POST     | `/api/v1/auth/passkey/2fa-options`         | PasskeySecondFactorOptions (the `cz_totp_pending` cookie authorizes)                 |
+| POST     | `/api/v1/auth/passkey/reset-options`       | PasskeyResetOptions (the reset token authorizes)                                     |
 | GET/POST | `/verify-email`                            | PageVerifyEmail / VerifyEmailSubmit (optAuthMW; the token authorizes)                |
 | GET/POST | `/auth/password/forgot`                    | PageForgotPassword / ForgotPasswordSubmit                                            |
 | GET      | `/terms`                                   | PageTerms (public)                                                                   |
@@ -1341,6 +1417,9 @@ owns keep serving the users who authorized them.
 `/auth/google/callback` runs `optAuthMW`: its [link mode](#connecting-google-to-an-existing-account) needs the session.
 
 ### User-Scoped Endpoints (Own Data Only)
+
+Where a row asks for the password and TOTP code, a [passkey](#passkeys) does too, except on `/settings/password` and
+`/settings/connected-accounts/*`.
 
 | Method                | Path                                                            | Auth      | AuthZ                                                                                                | Handler                                  |
 | --------------------- | --------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------- |
@@ -1369,6 +1448,11 @@ owns keep serving the users who authorized them.
 | POST                  | `/api/v1/user/rename`, `/api/v1/user/held-names/{name}/release` | authMW    | Own user (claims.UserID); password + TOTP code                                                       | RenameUser / ReleaseUsername             |
 | POST                  | `/api/v1/user/held-names/{name}/stop-redirect`                  | authMW    | Own user (claims.UserID)                                                                             | StopUsernameRedirect                     |
 | POST                  | `/api/v1/user/totp/disable`                                     | authMW    | Own user (claims.UserID); password + TOTP code                                                       | DisableTOTP                              |
+| POST                  | `/api/v1/user/passkeys/options`                                 | authMW    | Own user (claims.UserID); with confirmation                                                          | PasskeyAddOptions                        |
+| POST                  | `/api/v1/user/passkeys`                                         | authMW    | Own user (claims.UserID); needs the challenge of a confirmed options request                         | AddPasskey                               |
+| POST                  | `/api/v1/user/passkeys/confirm-options`                         | authMW    | Own user (claims.UserID)                                                                             | PasskeyConfirmOptions                    |
+| PATCH                 | `/api/v1/user/passkeys/{id}`                                    | authMW    | Own user (claims.UserID)                                                                             | RenamePasskey                            |
+| POST                  | `/api/v1/user/passkeys/{id}/remove`                             | authMW    | Own user (claims.UserID); with confirmation                                                          | RemovePasskey                            |
 | GET/POST/DELETE       | `/api/v1/user/keys`                                             | authMW    | Own user (claims.UserID); POST needs password + TOTP code                                            | SSH key CRUD                             |
 | POST/DELETE           | `/api/v1/user/tokens`                                           | authMW    | Own user (claims.UserID); POST needs password + TOTP code                                            | Token create/revoke                      |
 | GET/POST/PATCH/DELETE | `/api/v1/user/replies`                                          | authMW    | Own user (claims.UserID)                                                                             | Saved reply CRUD                         |
@@ -1648,6 +1732,7 @@ verify); `/v2/token` is `core`, per PAT user.
 | Repository rules   | [Tag rules and push rules](./repo-rules.md) are checked before a ref moves, on push, web commits, the API and merges; a failed check refuses                                                                                                         |
 | Password storage   | bcrypt hashed                                                                                                                                                                                                                                        |
 | TOTP               | HMAC-SHA1 with bcrypt-hashed backup codes                                                                                                                                                                                                            |
+| Passkeys           | Public keys only; user verification required, challenges single use for 5 min, bound to purpose and to user or browser                                                                                                                               |
 | PAT                | `crypto/rand` generated, SHA-256-hashed for storage, limited to its scopes                                                                                                                                                                           |
 | Email verification | 32 `crypto/rand` bytes, SHA-256 at rest, single use, 24 h, one link a minute                                                                                                                                                                         |
 | Password reset     | 32 `crypto/rand` bytes, SHA-256 at rest, single use, 1 h, one email per 5 min                                                                                                                                                                        |

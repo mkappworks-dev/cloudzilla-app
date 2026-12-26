@@ -30,9 +30,9 @@ cz auth logout
 ```
 
 `login` runs the device flow (RFC 8628) by default. It prints a one-time code and the URL `<host>/login/device`, you
-sign in there in a browser (2FA works) and type the code, and `cz` stores the personal access token the server then
-issues. Like the `--with-token` path, it verifies the token with one call to `GET /api/v1/user` before saving it, and
-prints the host, user and where the token went.
+sign in there in a browser (2FA and passkeys work) and type the code, and `cz` stores the personal access token the
+server then issues. Like the `--with-token` path, it verifies the token with one call to `GET /api/v1/user` before
+saving it, and prints the host, user and where the token went.
 
 What `cz` shows and does:
 

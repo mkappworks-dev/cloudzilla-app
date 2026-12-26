@@ -217,6 +217,10 @@ verify.
 Both providers refuse when `allow_login` is off (`ErrLoginDisabled`), and a suspended account gets
 `ErrAccountSuspended`. A user with 2FA on is sent to `/auth/2fa` before the session starts.
 
+An LDAP or SAML account can have [passkeys](./access-control.md#passkeys), for the 2FA prompt and for confirming
+changes. It can't sign in with one: that would skip the directory, which decides whether the account may still sign in
+and which role it has. The login page then names the provider to use.
+
 ## Routes
 
 | Method   | Path                                   | Notes                                                            |
