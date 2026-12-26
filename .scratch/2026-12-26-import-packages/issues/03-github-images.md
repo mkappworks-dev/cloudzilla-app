@@ -11,7 +11,7 @@ Spec: [../spec.md](../spec.md) (Access; Which packages; Names; Images; Job, repo
 
 `include: ["packages"]` on a github.com import brings the linked images and reports the other types. First settle against the live API what the spec lists as not checked for GitHub.
 
-- Migration (205, check again): `imports.with_packages`. Model, store, `HasMetadata`, `ImportRequest`, the API's `include`, the refusal of GitHub Enterprise Server and of mirrors.
+- Migration (206): `imports.with_packages`. Model, store, `HasMetadata`, `ImportRequest`, the API's `include`, the refusal of GitHub Enterprise Server and of mirrors.
 - Check of the package list, with a message that names `read:packages`.
 - The `images` stage: list by owner, filter by repository ID, visibility, names, tags newest first, every image as a whole. Left-out lines for the other types.
 - Kinds `package` and `package_tag` in the report.

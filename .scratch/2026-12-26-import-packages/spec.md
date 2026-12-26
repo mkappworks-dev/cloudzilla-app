@@ -13,8 +13,8 @@ limits, report and retry apply unchanged; this spec lists only what differs. Doc
 | ---------------------- | --------------------------------- | -------------------------------------------------------------------- |
 | `feat/import-packages` | `.worktrees/feat+import-packages` | `feat(import): bring container images and generic packages`          |
 
-Written against `main` at `fe584d37`, which has import-discussions (#497). The next migration number is 205; check it
-again when the work starts.
+Written against `main` at `fe584d37`, which has import-discussions (#497). The migration is 206: secret scan
+rules took 205.
 
 ## Problem Statement
 
