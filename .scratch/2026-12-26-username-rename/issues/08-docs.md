@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 05, 07
 
 Spec: [../spec.md](../spec.md)
@@ -14,5 +14,5 @@ the stream page.
 
 ## Acceptance criteria
 
-- [ ] No doc still says that usernames can't change or that an owner move has no journal
-- [ ] The stream's criteria are ticked and its Status is `done`
+- [x] No doc still says that usernames can't change or that an owner move has no journal
+- [x] The stream's criteria are ticked and its Status is `done`

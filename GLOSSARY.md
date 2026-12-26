@@ -17,6 +17,9 @@ it a Superadmin is a normal User there.
 
 **User** — an individual account. Its username is a namespace that can own Repositories.
 
+**Held name** — a former username that nobody but the account that had it can take, for a time after the rename.
+**Releasing** it ends the hold and the redirects early.
+
 **Organization** — a shared namespace that owns Repositories and has Members. Users and Organizations share one
 case-insensitive name space; `/{owner}` resolves a User first, then an Organization.
 

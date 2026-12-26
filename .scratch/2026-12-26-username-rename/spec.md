@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Stream [09](../../docs/roadmap/streams/09-username-rename.md). Extends [repo-rename](../../docs/repo-rename.md) and
 [organizations](../../docs/organizations.md#rename) (Rename); their rules apply unless this spec says otherwise.
@@ -121,7 +121,7 @@ the name of a deleted account from `/admin/users`, since no account page is left
 
 Account settings gets the shared rename form in place of "Usernames can't be changed", and a list of former names with
 the hold's end, Stop redirecting and Release. The admin account page gets the same two. The dialog says what breaks:
-targeted tokens, `docker login` names, images once the hold ends.
+targeted tokens, and images under the old name.
 
 ## Testing Decisions
 

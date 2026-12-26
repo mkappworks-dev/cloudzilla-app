@@ -116,8 +116,9 @@ before each response starts.
 
 A path that misses `RepoService.Get` is tried as a former name (`ResolveAlias`). Only a caller who can read the target
 repo is redirected; anyone else gets the missing-repo reply from the table above, so an alias never confirms a private
-repo. The check runs after the same pre-lookup checks, so those answer identically. A former organization name resolves
-the same way, to the renamed org's live repo of that name ([Rename](./organizations.md#rename)).
+repo. The check runs after the same pre-lookup checks, so those answer identically. A former username or organization
+name resolves the same way, to the renamed owner's live repo of that name ([users](./username-rename.md),
+[organizations](./organizations.md#rename)).
 
 | Request                                   | Old path, caller can read the repo |
 | ----------------------------------------- | ---------------------------------- |

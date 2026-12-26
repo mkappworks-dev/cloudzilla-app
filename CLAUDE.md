@@ -97,6 +97,7 @@ Read the matching doc before working in an area:
   GitLab, outside authors, SSRF guard, `import.*`
 - [repo-mirrors](./docs/repo-mirrors.md) — pull mirrors: sync, scheduler, read-only guard, `mirror.*`
 - [repo-rename](./docs/repo-rename.md) — rename rules, `repo_aliases` and redirects
+- [username-rename](./docs/username-rename.md) — former names: hold, redirects, release; `owner_moves` journal
 - [settings-file](./docs/settings-file.md) — repository settings as JSON: format, matching, preview and import
 - [storage](./docs/storage.md) — local/S3 `Backend`, object layout, avatars, `cz-admin migrate-storage`
 - [signed-commits](./docs/signed-commits.md) — `SignatureService` statuses, signing keys, instance-signed commits

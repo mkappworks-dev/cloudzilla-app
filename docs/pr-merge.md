@@ -411,10 +411,10 @@ takes exactly that commit or fails with `ErrRefMoved`.
 Code owners come from CODEOWNERS on the pull request's **base** branch, so the head can't rewrite its own reviewers. The
 last matching rule owns a path, a rename counts both paths, and one approval from any owner of that rule is enough;
 approvals count the way `CheckMerge` counts them for required reviews, so `ignore_stale_approvals` applies. An owner is
-a username, or `org/team` for a team of the repository's organization (its members all count). An entry that names no
-one who exists is ignored rather than locking the branch. Patterns follow the common CODEOWNERS forms: a pattern without
-a slash matches a name at any depth, a leading slash anchors it, a trailing slash or `/**` covers a directory's tree,
-and a leading `**/` allows any depth.
+a username (a [former one](./username-rename.md) counts while it redirects), or `org/team` for a team of the
+repository's organization (its members all count). An entry that names no one who exists is ignored rather than locking
+the branch. Patterns follow the common CODEOWNERS forms: a pattern without a slash matches a name at any depth, a
+leading slash anchors it, a trailing slash or `/**` covers a directory's tree, and a leading `**/` allows any depth.
 
 With `allow_admin_bypass` on, a repository admin skips all of these and the review and status checks, recorded as in
 [git-transport](./git-transport.md#concurrent-ref-updates): only once the ordinary check has refused, and in the audit
