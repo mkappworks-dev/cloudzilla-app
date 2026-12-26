@@ -133,8 +133,10 @@ func (h *Handler) StartImport(w http.ResponseWriter, r *http.Request) {
 			start.Releases = true
 		case "discussions":
 			start.Discussions = true
+		case "packages":
+			start.Packages = true
 		default:
-			writeError(w, http.StatusUnprocessableEntity, "include takes issues, pulls, wiki, releases and discussions")
+			writeError(w, http.StatusUnprocessableEntity, "include takes issues, pulls, wiki, releases, discussions and packages")
 			return
 		}
 	}
@@ -172,7 +174,7 @@ func importRefusal(userID int64, err error) (status int, msg string) {
 		errors.Is(err, service.ErrImportCredentials), errors.Is(err, service.ErrImportInsecureToken),
 		errors.Is(err, service.ErrImportProviderUnknown), errors.Is(err, service.ErrImportSourcePath),
 		errors.Is(err, service.ErrImportTokenRequired), errors.Is(err, service.ErrImportTokenAgain),
-		errors.Is(err, service.ErrImportMirrorMetadata), errors.Is(err, service.ErrImportDiscussions),
+		errors.Is(err, service.ErrImportMirrorMetadata), errors.Is(err, service.ErrImportDiscussions), errors.Is(err, service.ErrImportPackages),
 		errors.Is(err, service.ErrRepoNameTaken), errors.Is(err, service.ErrRepoNameReserved),
 		errors.Is(err, service.ErrMirrorsDisabled), errors.Is(err, service.ErrMirrorInterval), errors.Is(err, service.ErrMirrorNoSecretKey):
 		return http.StatusUnprocessableEntity, err.Error()

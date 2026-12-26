@@ -31,10 +31,12 @@ const (
 
 var (
 	ErrImportProviderUnknown    = errors.New("choose whether the source is GitHub or GitLab")
-	ErrImportTokenRequired      = errors.New("enter a token: issues, pull requests, wikis, releases and discussions are read with it")
+	ErrImportTokenRequired      = errors.New("enter a token: issues, pull requests, wikis, releases, discussions and packages are read with it")
 	ErrImportInsecureToken      = errors.New("a token can't be sent over http://; use the source's https:// address")
-	ErrImportMirrorMetadata     = errors.New("a repository that stays in sync can't also import issues, pull requests, wikis, releases or discussions")
+	ErrImportMirrorMetadata     = errors.New("a repository that stays in sync can't also import issues, pull requests, wikis, releases, discussions or packages")
 	ErrImportDiscussions        = errors.New("discussions can be imported only from GitHub")
+	ErrImportPackages           = errors.New("packages can be imported only from github.com and GitLab")
+	errImportPackagesRefused    = errors.New("GitHub refused to list the packages: they need a classic token with the read:packages scope")
 	ErrImportSourcePath         = errors.New("enter the address of a repository, such as https://github.com/owner/name")
 	errSourceGone               = errors.New("the source no longer has it")
 	errImportDiscussionsRefused = errors.New("GitHub refused to list the discussions: check what the token may read, or import without them")

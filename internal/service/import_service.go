@@ -98,6 +98,7 @@ type ImportRequest struct {
 	Wiki            bool
 	Releases        bool
 	Discussions     bool
+	Packages        bool
 	PublicConfirmed bool
 }
 
@@ -136,9 +137,12 @@ type ImportService struct {
 	now          func() time.Time
 	sleep        func(context.Context, time.Duration) error
 	mirrors      *MirrorService
-	scans        secretScanQueue
-	stopCtx      context.Context
-	stop         context.CancelCauseFunc
+	registry     *RegistryService
+	// ghcr is a field so that a test can put a registry behind a source that isn't github.com.
+	ghcr    func(sourceURL string) (registryAccess, bool)
+	scans   secretScanQueue
+	stopCtx context.Context
+	stop    context.CancelCauseFunc
 
 	mu   sync.Mutex
 	runs map[string]*importRun
@@ -159,6 +163,7 @@ func NewImportService(repo *RepoService, imports *store.ImportStore, git config.
 		stopCtx:      stopCtx,
 		stop:         stop,
 		runs:         map[string]*importRun{},
+		ghcr:         githubRegistry,
 	}
 }
 
@@ -182,6 +187,11 @@ func (s *ImportService) WithReleaseAssets(assets *ReleaseAssetService) *ImportSe
 	return s
 }
 
+func (s *ImportService) WithRegistry(registry *RegistryService) *ImportService {
+	s.registry = registry
+	return s
+}
+
 func (s *ImportService) WithSecrets(box *secretbox.Box) *ImportService {
 	s.secrets = box
 	return s
@@ -195,7 +205,7 @@ func (s *ImportService) Start(ctx context.Context, actorID int64, actorUsername 
 	job := model.Import{
 		UserID: actorID, SourceURL: src, AuthUsername: req.AuthUsername, HasToken: req.AuthToken != "",
 		Name: req.Name, Description: req.Description, Private: req.Private, Mirror: req.Mirror, MirrorInterval: req.MirrorInterval,
-		Issues: req.Issues, Pulls: req.Pulls, Wiki: req.Wiki, Releases: req.Releases, Discussions: req.Discussions, PublicConfirmed: req.PublicConfirmed,
+		Issues: req.Issues, Pulls: req.Pulls, Wiki: req.Wiki, Releases: req.Releases, Discussions: req.Discussions, Packages: req.Packages, PublicConfirmed: req.PublicConfirmed,
 	}
 	if err := s.checkMetadataRequest(&job, req); err != nil {
 		return ImportJob{}, err

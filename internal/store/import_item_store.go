@@ -151,7 +151,7 @@ func (s *ImportItemStore) Report(ctx context.Context, repoID int64, limit int) (
 	var out model.ImportReport
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT kind, COUNT(*) FILTER (WHERE state = 'done'), COUNT(*) FILTER (WHERE state = 'problem'), COUNT(*) FILTER (WHERE state = 'left_out')
-		 FROM import_items WHERE repo_id = $1 AND source_key <> '*' AND kind NOT IN ('image', 'lfs', 'limit', 'talk', 'about') GROUP BY kind`, repoID)
+		 FROM import_items WHERE repo_id = $1 AND source_key <> '*' AND kind NOT IN ('image', 'lfs', 'limit', 'talk', 'about', 'package_link', 'package_limit') GROUP BY kind`, repoID)
 	if err != nil {
 		return out, fmt.Errorf("import report: %w", err)
 	}

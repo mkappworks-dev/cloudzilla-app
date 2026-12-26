@@ -134,6 +134,8 @@ func (p *registryPuller) manifest(ctx context.Context, ref string) (mediaType st
 	if err != nil {
 		if ctx.Err() != nil {
 			err = context.Cause(ctx)
+		} else if !errors.Is(err, errSourceTooLarge) {
+			err = errors.Join(errSourceRead, err)
 		}
 		return "", nil, err
 	}

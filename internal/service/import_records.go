@@ -28,6 +28,11 @@ func (s *ImportService) checkMetadataRequest(job *model.Import, req ImportReques
 	if job.Discussions && provider != model.ImportProviderGitHub {
 		return ErrImportDiscussions
 	}
+	if job.Packages && provider == model.ImportProviderGitHub {
+		if _, ok := s.ghcr(job.SourceURL); !ok {
+			return ErrImportPackages
+		}
+	}
 	if _, err := sourceRepoPath(job.SourceURL, provider); err != nil {
 		return err
 	}
@@ -77,7 +82,11 @@ func (s *ImportService) source(run *importRun) (importSource, error) {
 		return &gitlabSource{sourceClient: c, project: path, webURL: origin.JoinPath(path)}, nil
 	}
 	owner, repo, _ := strings.Cut(path, "/")
-	return &githubSource{sourceClient: c, owner: owner, repo: repo}, nil
+	g := &githubSource{sourceClient: c, owner: owner, repo: repo}
+	if run.job.Packages {
+		g.registry, _ = s.ghcr(run.job.SourceURL)
+	}
+	return g, nil
 }
 
 func (s *ImportService) apiContext(ctx context.Context, job model.Import) (context.Context, *importGuard, error) {
@@ -111,7 +120,7 @@ func (s *ImportService) checkSource(ctx context.Context, run *importRun) error {
 		return importFailure(pause.msg)
 	case pause != nil, run.ctx.Err() != nil:
 		return err
-	case errors.Is(err, errImportDiscussionsRefused):
+	case errors.Is(err, errImportDiscussionsRefused), errors.Is(err, errImportPackagesRefused):
 		return importFailure(err.Error() + ".")
 	case errors.Is(err, errSourceGone):
 		return importFailure(name + " has no such repository, or the token can't read it.")

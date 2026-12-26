@@ -91,6 +91,7 @@ var importStages = []importStage{
 	{model.ImportStageReleases, func(j model.Import) bool { return j.Releases }, (*recordImporter).releases},
 	{model.ImportStageWiki, func(j model.Import) bool { return j.Wiki }, (*recordImporter).wiki},
 	{model.ImportStagePeople, model.Import.HasMetadata, (*recordImporter).people},
+	{model.ImportStageImages, func(j model.Import) bool { return j.Packages }, (*recordImporter).images},
 }
 
 func (r *recordImporter) runStages(ctx context.Context) error {

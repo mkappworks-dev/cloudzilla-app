@@ -252,6 +252,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	userSvc.WithPackages(packageSvc)
 	orgSvc.WithPackages(packageSvc)
 	accessTokenSvc := NewAccessTokenService(stores.AccessToken, stores.User).WithAdminTargets(repoSvc, orgSvc)
+	registrySvc := NewRegistryService(stores.Registry, packageSvc, cfg.Registry).WithAuth(accessTokenSvc, repoSvc, cfg.Auth.JWTSecret, cfg.Server.BaseURL)
 	lfsSvc := NewLFSService(stores.LFS, repoSvc, stores.User, stores.DeployKey, cfg.LFS, cfg.Auth.JWTSecret, cfg.Server.BaseURL).WithQuota(quotaSvc)
 	mirrorSvc.WithLFS(lfsSvc)
 	labelSvc := NewLabelService(stores.Label, stores.Repo, stores.Issue, stores.Pull, stores.Discussion)
@@ -340,7 +341,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		Attention:          attentionSvc,
 		Language:           languageSvc,
 		ImportedAuthor:     NewImportedAuthorService(stores.ImportedAuthor),
-		Import:             NewImportService(repoSvc, stores.Import, cfg.Git, cfg.Import).WithSecrets(secrets).WithMirrors(mirrorSvc).WithSecretScans(secretScanSvc).WithLFS(lfsSvc).WithRecords(stores.ImportItem, stores.ImportedAuthor, attachmentSvc).WithReleaseAssets(releaseAssetSvc),
+		Import:             NewImportService(repoSvc, stores.Import, cfg.Git, cfg.Import).WithSecrets(secrets).WithMirrors(mirrorSvc).WithSecretScans(secretScanSvc).WithLFS(lfsSvc).WithRecords(stores.ImportItem, stores.ImportedAuthor, attachmentSvc).WithReleaseAssets(releaseAssetSvc).WithRegistry(registrySvc),
 		IssueCloser:        issueCloser,
 		Health:             NewHealthService(stores.Health, cfg.Git.ReposRoot),
 		Avatar:             avatarSvc,
@@ -355,7 +356,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		PushMirror:         pushMirrorSvc,
 		Quota:              quotaSvc,
 		Package:            packageSvc,
-		Registry:           NewRegistryService(stores.Registry, packageSvc, cfg.Registry).WithAuth(accessTokenSvc, repoSvc, cfg.Auth.JWTSecret, cfg.Server.BaseURL),
+		Registry:           registrySvc,
 		RegistryGC:         NewRegistryGCService(stores.Registry, cfg.Registry),
 		LFSGC:              NewLFSGCService(stores.LFS, cfg.LFS).WithRepos(stores.Repo, cfg.Git.ReposRoot),
 		LFS:                lfsSvc,

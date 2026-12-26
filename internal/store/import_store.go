@@ -22,7 +22,7 @@ func NewImportStore(db *sql.DB) *ImportStore { return &ImportStore{db: db} }
 
 const importCols = `i.id, i.user_id, i.repo_id, i.source_url, i.auth_username, i.has_token, i.token_enc, i.owner_id, i.org_id,
 	COALESCE(r.owner_name, i.owner_name), COALESCE(r.name, i.name), i.description, COALESCE(r.private, i.private), i.mirror, i.mirror_interval_secs,
-	i.provider, i.with_issues, i.with_pulls, i.with_wiki, i.with_releases, i.with_discussions, i.source_private, i.public_confirmed, i.number_floor,
+	i.provider, i.with_issues, i.with_pulls, i.with_wiki, i.with_releases, i.with_discussions, i.with_packages, i.source_private, i.public_confirmed, i.number_floor,
 	i.token_account, i.status, i.stage, i.cursor, i.records, i.progress, i.error, i.warning, i.resume_at, i.deadline, i.created_at, i.started_at, i.finished_at`
 
 const importUnfinished = `status IN ('queued', 'running', 'waiting')`
@@ -34,7 +34,7 @@ func scanImport(row rowScanner) (*model.Import, error) {
 	var resume, deadline, finished sql.NullTime
 	if err := row.Scan(&j.ID, zeroIfNull{&j.UserID}, &repoID, &j.SourceURL, &j.AuthUsername, &j.HasToken, &j.TokenEnc,
 		&j.TargetOwnerID, &j.TargetOrgID, &j.Owner, &j.Name, &j.Description, &j.Private, &j.Mirror, &secs,
-		&j.Provider, &j.Issues, &j.Pulls, &j.Wiki, &j.Releases, &j.Discussions, &j.SourcePrivate, &j.PublicConfirmed, &j.NumberFloor,
+		&j.Provider, &j.Issues, &j.Pulls, &j.Wiki, &j.Releases, &j.Discussions, &j.Packages, &j.SourcePrivate, &j.PublicConfirmed, &j.NumberFloor,
 		&j.TokenAccount, &j.Status, &j.Stage, &j.Cursor, &j.Records, &j.Progress, &j.Error, &j.Warning, &resume, &deadline,
 		&j.CreatedAt, &j.StartedAt, &finished); err != nil {
 		return nil, err
@@ -59,13 +59,13 @@ func (s *ImportStore) Create(ctx context.Context, j *model.Import, holder string
 	err = tx.QueryRowContext(ctx,
 		`INSERT INTO imports (id, user_id, source_url, auth_username, has_token, token_enc, owner_id, org_id, owner_name, name,
 		        description, private, mirror, mirror_interval_secs, provider, with_issues, with_pulls, with_wiki, with_releases,
-		        with_discussions, public_confirmed, lease_holder, lease_until)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22,
-		         NOW() + make_interval(secs => $23))
+		        with_discussions, with_packages, public_confirmed, lease_holder, lease_until)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23,
+		         NOW() + make_interval(secs => $24))
 		 RETURNING status, stage, created_at, started_at`,
 		j.ID, j.UserID, j.SourceURL, j.AuthUsername, j.HasToken, j.TokenEnc, j.TargetOwnerID, j.TargetOrgID, j.Owner, j.Name,
 		j.Description, j.Private, j.Mirror, int64(j.MirrorInterval/time.Second), j.Provider, j.Issues, j.Pulls, j.Wiki, j.Releases,
-		j.Discussions, j.PublicConfirmed, holder, lease.Seconds(),
+		j.Discussions, j.Packages, j.PublicConfirmed, holder, lease.Seconds(),
 	).Scan(&j.Status, &j.Stage, &j.CreatedAt, &j.StartedAt)
 	if err != nil {
 		return fmt.Errorf("import create: %w", err)
@@ -116,7 +116,7 @@ func (s *ImportStore) Recent(ctx context.Context, userID int64, ended time.Durat
 		     ORDER BY lower(owner_name || '/' || name), created_at DESC) i
 		 LEFT JOIN repositories r ON r.id = i.repo_id
 		 WHERE i.`+importUnfinished+` OR i.status = 'paused' OR i.seen_at IS NULL AND i.finished_at > NOW() - make_interval(secs => $2)
-		       AND (i.status = 'failed' OR i.repo_id IS NOT NULL AND (i.warning <> '' OR i.with_issues OR i.with_pulls OR i.with_wiki OR i.with_releases OR i.with_discussions))
+		       AND (i.status = 'failed' OR i.repo_id IS NOT NULL AND (i.warning <> '' OR i.with_issues OR i.with_pulls OR i.with_wiki OR i.with_releases OR i.with_discussions OR i.with_packages))
 		 ORDER BY i.finished_at DESC NULLS FIRST, i.created_at DESC LIMIT 20`, userID, ended.Seconds())
 	if err != nil {
 		return nil, fmt.Errorf("import recent: %w", err)

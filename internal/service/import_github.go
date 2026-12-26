@@ -16,6 +16,8 @@ import (
 type githubSource struct {
 	*sourceClient
 	owner, repo string
+	registry    registryAccess
+	home        *githubHome
 }
 
 type githubUser struct {
@@ -81,6 +83,11 @@ func (g *githubSource) check(ctx context.Context, job model.Import) (sourceInfo,
 		return sourceInfo{}, err
 	}
 	info.floor = max(info.floor, newest)
+	if job.Packages {
+		if err := g.checkPackages(ctx); err != nil {
+			return sourceInfo{}, err
+		}
+	}
 	var me githubUser
 	if _, err := g.get(ctx, g.endpoint("/user", nil), &me); err != nil && !sourceRefused(err) {
 		return sourceInfo{}, err
