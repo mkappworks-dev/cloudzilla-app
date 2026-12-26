@@ -33,6 +33,8 @@ var AuditActions = []AuditChoice{
 	{AuditActionGPGKeyRevoke, "Revoked a GPG key"},
 	{AuditActionGPGKeyRestore, "Restored a GPG key"},
 	{AuditActionSSHSigningKeyAdd, "Added an SSH signing key"},
+	{AuditActionPasskeyAdd, "Added a passkey"},
+	{AuditActionPasskeyRemove, "Removed a passkey"},
 	{AuditActionPasskeyCloneSuspected, "Refused a passkey that may have been copied"},
 	{AuditActionSSHSigningKeyDelete, "Deleted an SSH signing key"},
 	{AuditActionSSHSigningKeyRevoke, "Revoked an SSH signing key"},

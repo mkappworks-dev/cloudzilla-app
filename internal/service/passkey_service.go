@@ -40,12 +40,13 @@ var (
 // PasskeyService runs the WebAuthn ceremonies. It never starts a session: callers decide what a verified passkey is
 // worth.
 type PasskeyService struct {
-	store *store.PasskeyStore
-	users *store.UserStore
-	audit *AuditService
-	rp    relyingParty
-	wa    *webauthn.WebAuthn
-	off   error
+	store   *store.PasskeyStore
+	users   *store.UserStore
+	audit   *AuditService
+	notices *EmailService
+	rp      relyingParty
+	wa      *webauthn.WebAuthn
+	off     error
 }
 
 func NewPasskeyService(s *store.PasskeyStore, users *store.UserStore, audit *AuditService, baseURL string) *PasskeyService {
@@ -69,6 +70,11 @@ func NewPasskeyService(s *store.PasskeyStore, users *store.UserStore, audit *Aud
 		ExtensionsUnsolicitedOutputPolicy: protocol.UnsolicitedOutputPolicyIgnore,
 	})
 	return svc
+}
+
+func (s *PasskeyService) WithSecurityNotices(e *EmailService) *PasskeyService {
+	s.notices = e
+	return s
 }
 
 func (s *PasskeyService) Available() bool { return s.off == nil }
@@ -97,6 +103,13 @@ func (s *PasskeyService) HasUsable(ctx context.Context, userID int64) (bool, err
 	}
 	keys, err := s.store.ListByUser(ctx, userID)
 	return slices.ContainsFunc(keys, s.Usable), err
+}
+
+// SignInProvider is the directory the account belongs to, "ldap" or "saml", or empty. A passkey never signs such an
+// account in: that would skip the directory's own check and its role mapping.
+func (s *PasskeyService) SignInProvider(ctx context.Context, userID int64) (string, error) {
+	provider, _, err := s.users.SSOLink(ctx, userID)
+	return provider, err
 }
 
 type passkeyUser struct {
@@ -211,6 +224,7 @@ func (s *PasskeyService) FinishAdd(ctx context.Context, userID int64, name strin
 	if err := s.store.Create(ctx, p); err != nil {
 		return nil, err
 	}
+	notifySecurityChange(s.notices, s.users, userID, "passkey_add", passkeyAddedNotice(p.Name))
 	return p, nil
 }
 
@@ -244,7 +258,12 @@ func (s *PasskeyService) Rename(ctx context.Context, userID, id int64, name stri
 
 // Remove works while passkeys are off too, and returns the removed passkey's name.
 func (s *PasskeyService) Remove(ctx context.Context, userID, id int64) (string, error) {
-	return s.store.Delete(ctx, userID, id)
+	name, err := s.store.Delete(ctx, userID, id)
+	if err != nil {
+		return "", err
+	}
+	notifySecurityChange(s.notices, s.users, userID, "passkey_remove", passkeyRemovedNotice(name))
+	return name, nil
 }
 
 // BeginSignIn also returns a nonce for the browser to keep: the answer counts only together with it, so an answer

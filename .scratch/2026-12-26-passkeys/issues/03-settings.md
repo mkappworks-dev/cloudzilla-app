@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 
 Spec: [../spec.md](../spec.md) (Adding one, Ceremonies, Decisions 7 and 14)
@@ -18,9 +18,9 @@ Spec: [../spec.md](../spec.md) (Adding one, Ceremonies, Decisions 7 and 14)
 
 ## Acceptance criteria
 
-- [ ] Adding and removing without a valid confirmation change nothing
-- [ ] The 21st passkey is refused before the browser prompt
-- [ ] A user can't rename or remove another user's passkey
-- [ ] A personal access token and an OAuth token are refused on every route
-- [ ] An older security key gets the reason it was refused
-- [ ] Continue appears when the browser refuses for lack of a recent click
+- [x] Adding and removing without a valid confirmation change nothing
+- [x] The 21st passkey is refused before the browser prompt
+- [x] A user can't rename or remove another user's passkey
+- [x] A personal access token and an OAuth token are refused on every route
+- [x] An older security key gets the reason it was refused
+- [x] Continue appears when the browser refuses for lack of a recent click

@@ -26,6 +26,7 @@ type SettingsData struct {
 	TOTPPendingSecret          string
 	TOTPQRCode                 string
 	BackupCodes                []string
+	Passkeys                   PasskeysData
 	NewToken                   string
 	NoreplyEmail               string
 	QuotaSummary               string

@@ -119,7 +119,7 @@ Take the next free migration number when writing it (streams 09 and 10 both plan
 | `POST /api/v1/user/passkeys/options`        | Session, confirmed             | Creation options                                 |
 | `POST /api/v1/user/passkeys`                | Session, creation challenge    | Stores the passkey                               |
 | `PATCH /api/v1/user/passkeys/{id}`          | Session                        | Renames                                          |
-| `DELETE /api/v1/user/passkeys/{id}`         | Session, confirmed             | Removes                                          |
+| `POST /api/v1/user/passkeys/{id}/remove`    | Session, confirmed             | Removes. Not `DELETE`: htmx would put the password in the URL |
 | `POST /api/v1/admin/users/{username}/remove-passkeys` | Superadmin, confirmed | Removes all                                     |
 
 Tokens can't reach any of these. All keep CSRF. `internal/middleware/setup.go` needs no change: nothing here is

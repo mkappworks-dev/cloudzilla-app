@@ -857,6 +857,14 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Post("/{id}/restore", h.RestoreSSHSigningKey)
 	})
 
+	r.Route("/api/v1/user/passkeys", func(r chi.Router) {
+		r.Use(authMW, apiBodyLimit)
+		r.Post("/options", h.PasskeyAddOptions)
+		r.Post("/", h.AddPasskey)
+		r.Patch("/{id}", h.RenamePasskey)
+		r.Post("/{id}/remove", h.RemovePasskey)
+	})
+
 	r.Route("/api/v1/user/transfers", func(r chi.Router) {
 		r.Use(authMW, apiBodyLimit)
 		r.Get("/", h.ListRepoTransfers)

@@ -292,7 +292,7 @@ templ settingsCodeThemeSelect(name, label, dataKey string, themes []highlight.Th
 templ settingsSecuritySection(data view.SettingsData) {
 	<section id="security" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
 		<h2 class="text-base font-semibold tracking-tight mb-1">Security</h2>
-		<p class="text-[12.5px] text-muted-foreground mb-6">Password, two-factor authentication, and connected accounts.</p>
+		<p class="text-[12.5px] text-muted-foreground mb-6">Password, two-factor authentication, passkeys, and connected accounts.</p>
 		if len(data.BackupCodes) > 0 {
 			<div class="mb-6 border border-warning/40 bg-warning/10 rounded-md p-4">
 				<p class="text-[13.5px] font-medium text-warning mb-2">Save your backup codes</p>
@@ -377,6 +377,7 @@ templ settingsSecuritySection(data view.SettingsData) {
 					</form>
 				}
 			</li>
+			@settingsPasskeys(data.Passkeys)
 		</ul>
 		if data.HasPassword {
 			@settingsChangePasswordDialog(data.TOTPEnabled)

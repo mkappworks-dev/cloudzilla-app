@@ -163,7 +163,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		WithEmailVerification(emailVerificationSvc).WithSecurityNotices(emailSvc)
 	auditSvc := NewAuditService(stores.AuditLog)
 	totpSvc := NewTOTPService(stores.User).WithSecurityNotices(emailSvc)
-	passkeySvc := NewPasskeyService(stores.Passkey, stores.User, auditSvc, cfg.Server.BaseURL)
+	passkeySvc := NewPasskeyService(stores.Passkey, stores.User, auditSvc, cfg.Server.BaseURL).WithSecurityNotices(emailSvc)
 	ssoSvc := NewSSOService(stores.SSO, stores.User, cfg.Auth, siteSettingSvc).WithSecrets(secrets).WithImportConfig(cfg.Import)
 	reauthSvc := NewReauthService(stores.User, totpSvc).WithEmailCodes(emailSvc).
 		WithProviderSignIn(stores.OAuthState, ssoSvc, cfg.OAuth.GoogleConfigured())

@@ -112,6 +112,8 @@ const (
 	AuditActionGPGKeyRevoke           = "user.gpg_key.revoke"
 	AuditActionGPGKeyRestore          = "user.gpg_key.restore"
 	AuditActionSSHSigningKeyAdd       = "user.ssh_signing_key.add"
+	AuditActionPasskeyAdd             = "user.passkey.add"
+	AuditActionPasskeyRemove          = "user.passkey.remove"
 	AuditActionPasskeyCloneSuspected  = "user.passkey.clone_suspected"
 	AuditActionSSHSigningKeyDelete    = "user.ssh_signing_key.delete"
 	AuditActionSSHSigningKeyRevoke    = "user.ssh_signing_key.revoke"

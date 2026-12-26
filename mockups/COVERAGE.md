@@ -443,9 +443,9 @@ Some controls and forms have no behaviour. In particular:
   reply, as the page does without Alpine.
 - **Mock-only state:** `account_settings.html?smtp=off` shows the Email section with no outgoing email (no Add email
   button, the note instead).
-- **Mock-only state:** passkeys. `account_settings.html?passkeys=none|moved|ldap|host|off` draws the Passkeys row with
-  none, one made for an old hostname, an LDAP account, the page opened at another address, and an unusable
-  `server.base_url`. `admin_settings.html?passkeys=http|moved` draws the matching warnings,
+- **Mock-only state:** passkeys. `account_settings.html?passkeys=none|continue|full|moved|ldap|host|off` draws the
+  Passkeys row with none, one made for an old hostname, an LDAP account, the page opened at another address, and an
+  unusable `server.base_url`. `admin_settings.html?passkeys=http|moved` draws the matching warnings,
   `login.html?passkey=failed|sso|host` the refusals, `totp_verify.html?passkey=1` (`&locked=1`) and
   `reset_password.html?passkey=1` the passkey button. The browser's own prompt can't be mocked: the buttons go straight
   on.

@@ -59,3 +59,21 @@ func totpChangedNotice(enabled bool) func(username string) (subject, body string
 				"<p>If you didn't turn it off, someone else can sign in as you. Turn it back on under Account settings → Security and tell your administrator.</p>", user)
 	}
 }
+
+func passkeyAddedNotice(name string) func(username string) (subject, body string) {
+	return func(username string) (string, string) {
+		return "A passkey was added to your Cloudzilla account",
+			fmt.Sprintf("<p>The passkey <strong>%s</strong> was added to <strong>@%s</strong>. It can confirm changes to the account, and sign in to it unless you sign in with LDAP or SAML.</p>"+
+				"<p>If you didn't add it, someone else was signed in as you. Remove it under Account settings → Security, change your password and tell your administrator.</p>",
+				html.EscapeString(name), html.EscapeString(username))
+	}
+}
+
+func passkeyRemovedNotice(name string) func(username string) (subject, body string) {
+	return func(username string) (string, string) {
+		return "A passkey was removed from your Cloudzilla account",
+			fmt.Sprintf("<p>The passkey <strong>%s</strong> was removed from <strong>@%s</strong> and no longer works.</p>"+
+				"<p>If you didn't remove it, someone else was signed in as you. Change your password and tell your administrator.</p>",
+				html.EscapeString(name), html.EscapeString(username))
+	}
+}

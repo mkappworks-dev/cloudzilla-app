@@ -106,6 +106,7 @@ func (h *Handler) PageSettings(w http.ResponseWriter, r *http.Request) {
 		GoogleConnected:     user.OAuthProvider == googleProvider,
 		HasPassword:         user.PasswordHash != "",
 		Confirm:             h.confirmFactors(r, claims.UserID),
+		Passkeys:            h.passkeysData(r, claims.UserID),
 
 		ConnectedAccountsNotice: h.takeSettingsFlash(w, r, settingsNoticeCookieName),
 	}
