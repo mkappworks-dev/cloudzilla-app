@@ -46,7 +46,7 @@ func TestSecretSnippet_MasksTheSecretAndKeepsContext(t *testing.T) {
 	content := "# staging\nHOST=staging\nREGION=eu\nAWS_ACCESS_KEY_ID=" + snippetKey + "\nSECRET=${AWS_SECRET}\nBUCKET=b\nEXTRA=1\nLAST=2\n"
 	svc, sha := newSnippetRepo(t, content)
 
-	got, err := svc.SecretSnippet(context.Background(), "ada", "vault", snippetAlert(7), model.SecretScanLocation{CommitSHA: sha, FilePath: "config/deploy.env", LineNumber: 4})
+	got, err := svc.SecretSnippet(context.Background(), "ada", "vault", secretscan.Default(), snippetAlert(7), model.SecretScanLocation{CommitSHA: sha, FilePath: "config/deploy.env", LineNumber: 4})
 	if err != nil {
 		t.Fatalf("SecretSnippet: %v", err)
 	}
@@ -69,10 +69,10 @@ func TestSecretSnippet_MasksTheSecretAndKeepsContext(t *testing.T) {
 func TestSecretSnippet_PrivateKeyShowsNoKeyBody(t *testing.T) {
 	content := "# key\n-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA" + strings.Repeat("Q", 46) + "\nQQQQ\n"
 	svc, sha := newSnippetRepo(t, content)
-	found := secretscan.Scan("config/deploy.env", []byte(content), 1<<20)
+	found := secretscan.Default().Scan("config/deploy.env", []byte(content), 1<<20)
 	alert := &model.SecretScanAlert{RepoID: 7, SecretType: "private_key", SecretHash: secretscan.Hash(7, found[0].Value), SecretHint: "OPENSSH"}
 
-	got, err := svc.SecretSnippet(context.Background(), "ada", "vault", alert, model.SecretScanLocation{CommitSHA: sha, FilePath: "config/deploy.env", LineNumber: 2})
+	got, err := svc.SecretSnippet(context.Background(), "ada", "vault", secretscan.Default(), alert, model.SecretScanLocation{CommitSHA: sha, FilePath: "config/deploy.env", LineNumber: 2})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func TestSecretSnippet_AlertFiledBeforeTheRuleWasTightened(t *testing.T) {
 	const docsKey = "AKIA" + "IOSFODNN7EXAMPLE"
 	svc, sha := newSnippetRepo(t, "A="+docsKey+"\n")
 	alert := &model.SecretScanAlert{RepoID: 7, SecretType: "aws_access_key_id", SecretHash: secretscan.Hash(7, docsKey), SecretHint: secretscan.Mask(docsKey)}
-	got, err := svc.SecretSnippet(context.Background(), "ada", "vault", alert, model.SecretScanLocation{CommitSHA: sha, FilePath: "config/deploy.env", LineNumber: 1})
+	got, err := svc.SecretSnippet(context.Background(), "ada", "vault", secretscan.Default(), alert, model.SecretScanLocation{CommitSHA: sha, FilePath: "config/deploy.env", LineNumber: 1})
 	if err != nil {
 		t.Fatalf("SecretSnippet: %v", err)
 	}
@@ -101,7 +101,7 @@ func TestSecretSnippet_AlertFiledBeforeTheRuleWasTightened(t *testing.T) {
 
 func TestSecretSnippet_PrunedCommit(t *testing.T) {
 	svc, _ := newSnippetRepo(t, "A="+snippetKey+"\n")
-	_, err := svc.SecretSnippet(context.Background(), "ada", "vault", snippetAlert(7), model.SecretScanLocation{CommitSHA: strings.Repeat("ab", 20), FilePath: "config/deploy.env", LineNumber: 1})
+	_, err := svc.SecretSnippet(context.Background(), "ada", "vault", secretscan.Default(), snippetAlert(7), model.SecretScanLocation{CommitSHA: strings.Repeat("ab", 20), FilePath: "config/deploy.env", LineNumber: 1})
 	if !errors.Is(err, ErrCommitGone) {
 		t.Fatalf("err = %v, want ErrCommitGone", err)
 	}

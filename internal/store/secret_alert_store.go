@@ -22,12 +22,14 @@ func NewSecretAlertStore(db *sql.DB) *SecretAlertStore { return &SecretAlertStor
 
 const secretAlertColumns = `a.id, a.repo_id, a.number, a.secret_type, a.secret_hash, a.secret_hint, a.state,
 	COALESCE(a.resolution, ''), a.resolved_by, a.resolved_at, a.auto_revoked, a.incomplete, a.created_at,
-	NOT EXISTS (SELECT 1 FROM secret_scan_locations l WHERE l.alert_id = a.id AND l.reached_ref)`
+	NOT EXISTS (SELECT 1 FROM secret_scan_locations l WHERE l.alert_id = a.id AND l.reached_ref),
+	COALESCE((SELECT r.name FROM secret_scan_rules r 
+	          WHERE r.id = CASE WHEN a.secret_type LIKE 'custom:%' THEN SUBSTRING(a.secret_type FROM 8)::bigint END), '')`
 
 func scanSecretAlert(row interface{ Scan(...any) error }) (*model.SecretScanAlert, error) {
 	var a model.SecretScanAlert
 	err := row.Scan(&a.ID, &a.RepoID, &a.Number, &a.SecretType, &a.SecretHash, &a.SecretHint, &a.State,
-		&a.Resolution, &a.ResolvedBy, &a.ResolvedAt, &a.AutoRevoked, &a.Incomplete, &a.CreatedAt, &a.Blocked)
+		&a.Resolution, &a.ResolvedBy, &a.ResolvedAt, &a.AutoRevoked, &a.Incomplete, &a.CreatedAt, &a.Blocked, &a.RuleName)
 	if err != nil {
 		return nil, err
 	}
@@ -36,21 +38,31 @@ func scanSecretAlert(row interface{ Scan(...any) error }) (*model.SecretScanAler
 
 func nullActor(id int64) sql.NullInt64 { return sql.NullInt64{Int64: id, Valid: id != 0} }
 
+// Serialises numbering and the create-or-append decision per repository, so concurrent sightings of one hash
+// make one alert and concurrent inserts get distinct numbers.
+func lockSecretAlerts(ctx context.Context, tx *sql.Tx, repoID int64) error {
+	if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtext('secret_scan_alerts'), ($1 % 2147483647)::int)`, repoID); err != nil {
+		return fmt.Errorf("secret alert lock: %w", err)
+	}
+	return nil
+}
+
+// The bool is whether the alert is new or was reopened, as one a rule change closed is.
 func (s *SecretAlertStore) Record(ctx context.Context, repoID int64, secretType, hash, hint, eventKind string, sg model.SecretSighting) (*model.SecretScanAlert, bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, false, err
 	}
 	defer tx.Rollback()
-	// Serialises numbering and the create-or-append decision per repository, so concurrent sightings of one hash
-	// make one alert and concurrent inserts get distinct numbers.
-	if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtext('secret_scan_alerts'), ($1 % 2147483647)::int)`, repoID); err != nil {
-		return nil, false, fmt.Errorf("secret alert lock: %w", err)
+	if err := lockSecretAlerts(ctx, tx, repoID); err != nil {
+		return nil, false, err
 	}
 
 	var alertID int64
-	created := false
-	err = tx.QueryRowContext(ctx, `SELECT id FROM secret_scan_alerts WHERE repo_id = $1 AND secret_hash = $2`, repoID, hash).Scan(&alertID)
+	var reopen, created bool
+	err = tx.QueryRowContext(ctx,
+		`SELECT id, resolution IS NOT DISTINCT FROM 'rule_changed' FROM secret_scan_alerts WHERE repo_id = $1 AND secret_hash = $2`,
+		repoID, hash).Scan(&alertID, &reopen)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = tx.QueryRowContext(ctx,
 			`INSERT INTO secret_scan_alerts (repo_id, number, secret_type, secret_hash, secret_hint, incomplete)
@@ -61,6 +73,19 @@ func (s *SecretAlertStore) Record(ctx context.Context, repoID int64, secretType,
 	}
 	if err != nil {
 		return nil, false, fmt.Errorf("secret alert upsert: %w", err)
+	}
+	if reopen {
+		// The type follows the rule that matches now: the one that filed the alert may be off or deleted.
+		if _, err := tx.ExecContext(ctx,
+			`UPDATE secret_scan_alerts SET state = 'open', resolution = NULL, resolved_by = NULL, resolved_at = NULL, secret_type = $2
+			 WHERE id = $1`, alertID, secretType); err != nil {
+			return nil, false, fmt.Errorf("secret alert reopen: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO secret_scan_events (alert_id, kind) VALUES ($1, $2)`,
+			alertID, model.SecretEventRuleReopened); err != nil {
+			return nil, false, fmt.Errorf("secret event insert: %w", err)
+		}
+		created = true
 	}
 
 	reached := eventKind != model.SecretEventBlocked
@@ -107,7 +132,53 @@ func (s *SecretAlertStore) Close(ctx context.Context, alertID, actorID int64, re
 func (s *SecretAlertStore) Reopen(ctx context.Context, alertID, actorID int64) error {
 	return s.transition(ctx, alertID, model.SecretAlertClosed, model.SecretEventReopened, actorID, "",
 		`UPDATE secret_scan_alerts SET state = 'open', resolution = NULL, resolved_by = NULL, resolved_at = NULL, auto_revoked = FALSE
-		 WHERE id = $1 AND state = 'closed'`)
+		 WHERE id = $1 AND state = 'closed' AND resolution <> 'rule_changed'`)
+}
+
+// CloseByRuleChange reports false when the alert is closed already, or was seen somewhere new since the caller counted
+// its locations.
+func (s *SecretAlertStore) CloseByRuleChange(ctx context.Context, repoID, alertID int64, locations int) (bool, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, err
+	}
+	defer tx.Rollback()
+	if err := lockSecretAlerts(ctx, tx, repoID); err != nil {
+		return false, err
+	}
+	res, err := tx.ExecContext(ctx,
+		`UPDATE secret_scan_alerts a SET state = 'closed', resolution = 'rule_changed', resolved_by = NULL, resolved_at = NOW()
+		 WHERE a.id = $1 AND a.state = 'open' AND (SELECT COUNT(*) FROM secret_scan_locations l WHERE l.alert_id = a.id) = $2`,
+		alertID, locations)
+	if err != nil {
+		return false, fmt.Errorf("secret alert close by rule change: %w", err)
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return false, nil
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO secret_scan_events (alert_id, kind) VALUES ($1, $2)`,
+		alertID, model.SecretEventRuleClosed); err != nil {
+		return false, fmt.Errorf("secret event insert: %w", err)
+	}
+	return true, tx.Commit()
+}
+
+func (s *SecretAlertStore) Open(ctx context.Context, repoID int64) ([]model.SecretScanAlert, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT `+secretAlertColumns+` FROM secret_scan_alerts a WHERE a.repo_id = $1 AND a.state = 'open' ORDER BY a.id`, repoID)
+	if err != nil {
+		return nil, fmt.Errorf("secret alert open list: %w", err)
+	}
+	defer rows.Close()
+	var out []model.SecretScanAlert
+	for rows.Next() {
+		a, err := scanSecretAlert(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, *a)
+	}
+	return out, rows.Err()
 }
 
 func (s *SecretAlertStore) transition(ctx context.Context, alertID int64, from, eventKind string, actorID int64, detail, query string, args ...any) error {
@@ -158,10 +229,11 @@ func (s *SecretAlertStore) one(ctx context.Context, where string, args ...any) (
 	return a, nil
 }
 
+// IsClosed is whether someone settled the value, so that it no longer blocks. A rule change settles nothing.
 func (s *SecretAlertStore) IsClosed(ctx context.Context, repoID int64, hash string) (bool, error) {
 	var closed bool
 	err := s.db.QueryRowContext(ctx,
-		`SELECT EXISTS (SELECT 1 FROM secret_scan_alerts WHERE repo_id = $1 AND secret_hash = $2 AND state = 'closed')`,
+		`SELECT EXISTS (SELECT 1 FROM secret_scan_alerts WHERE repo_id = $1 AND secret_hash = $2 AND state = 'closed' AND resolution <> 'rule_changed')`,
 		repoID, hash).Scan(&closed)
 	return closed, err
 }
@@ -206,6 +278,26 @@ func (s *SecretAlertStore) OpenCount(ctx context.Context, repoID int64) (int, er
 		`SELECT COUNT(*) FROM secret_scan_alerts a WHERE a.repo_id = $1 AND a.state = 'open'
 		 AND EXISTS (SELECT 1 FROM secret_scan_locations l WHERE l.alert_id = a.id AND l.reached_ref)`, repoID).Scan(&n)
 	return n, err
+}
+
+func (s *SecretAlertStore) OpenCountByType(ctx context.Context, repoID int64) (map[string]int, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT a.secret_type, COUNT(*) FROM secret_scan_alerts a WHERE a.repo_id = $1 AND a.state = 'open' AND `+secretReachedRef+`
+		 GROUP BY a.secret_type`, repoID)
+	if err != nil {
+		return nil, fmt.Errorf("secret alert count by type: %w", err)
+	}
+	defer rows.Close()
+	out := map[string]int{}
+	for rows.Next() {
+		var typ string
+		var n int
+		if err := rows.Scan(&typ, &n); err != nil {
+			return nil, err
+		}
+		out[typ] = n
+	}
+	return out, rows.Err()
 }
 
 func (s *SecretAlertStore) BlockedOpen(ctx context.Context, repoID int64, hashes []string) ([]model.SecretScanAlert, error) {
@@ -254,10 +346,10 @@ func (s *SecretAlertStore) MarkReached(ctx context.Context, repoID int64, commit
 	return err
 }
 
-// SweepBlocked leaves closed alerts: they are what stops the same value being blocked again.
+// SweepBlocked leaves the alerts someone closed: they are what stops the same value being blocked again.
 func (s *SecretAlertStore) SweepBlocked(ctx context.Context, olderThan time.Time) (int, error) {
 	res, err := s.db.ExecContext(ctx,
-		`DELETE FROM secret_scan_alerts a WHERE a.state = 'open' AND a.created_at < $1
+		`DELETE FROM secret_scan_alerts a WHERE (a.state = 'open' OR a.resolution = 'rule_changed') AND a.created_at < $1
 		 AND NOT EXISTS (SELECT 1 FROM secret_scan_locations l WHERE l.alert_id = a.id AND l.reached_ref)`, olderThan)
 	if err != nil {
 		return 0, fmt.Errorf("secret alert sweep: %w", err)

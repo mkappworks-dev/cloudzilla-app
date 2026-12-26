@@ -40,8 +40,8 @@ type CloudzillaTokenResolver interface {
 	ResolveLiveToken(ctx context.Context, repo *model.Repository, value string) (live bool, err error)
 }
 
-// Unlike secretscan.Scan it can fail, so a broken scanner can be told apart from a clean blob.
-type SecretScanFunc func(path string, content []byte, maxBytes int) ([]secretscan.Finding, error)
+// Unlike Ruleset.Scan it can fail, so a broken scanner can be told apart from a clean blob.
+type SecretScanFunc func(rules *secretscan.Ruleset, path string, content []byte, maxBytes int) ([]secretscan.Finding, error)
 
 type PushScanService struct {
 	alerts   *SecretAlertService
@@ -50,8 +50,28 @@ type PushScanService struct {
 	scan     SecretScanFunc
 	notifier SecretAlertNotifier
 	tokens   CloudzillaTokenResolver
+	rules    SecretRuleSource
 
-	postReceiveDone func()
+	queueHistoryScan func(ctx context.Context, repoID int64) error
+	postReceiveDone  func()
+}
+
+type SecretRuleSource interface {
+	For(ctx context.Context, repoID int64) (*secretscan.Ruleset, error)
+}
+
+// A push must not go unchecked because its settings could not be read. loaded is false when the defaults stand in for
+// them, and the caller must see to a later scan by the real ones.
+func rulesOrDefault(ctx context.Context, src SecretRuleSource, repoID int64) (rules *secretscan.Ruleset, loaded bool) {
+	if src == nil {
+		return secretscan.Default(), true
+	}
+	rules, err := src.For(ctx, repoID)
+	if err != nil {
+		slog.Error("secret-scan: load rules, using the built-in defaults", "repo_id", repoID, "error", err)
+		return secretscan.Default(), false
+	}
+	return rules, true
 }
 
 func NewPushScanService(alerts *SecretAlertService, cfg config.SecretScanningConfig, baseURL string) *PushScanService {
@@ -69,8 +89,8 @@ func NewPushScanService(alerts *SecretAlertService, cfg config.SecretScanningCon
 		alerts:  alerts,
 		cfg:     cfg,
 		baseURL: strings.TrimRight(baseURL, "/"),
-		scan: func(path string, content []byte, maxBytes int) ([]secretscan.Finding, error) {
-			return secretscan.Scan(path, content, maxBytes), nil
+		scan: func(rules *secretscan.Ruleset, path string, content []byte, maxBytes int) ([]secretscan.Finding, error) {
+			return rules.Scan(path, content, maxBytes), nil
 		},
 	}
 }
@@ -82,6 +102,16 @@ func defaultSecretScanning() config.SecretScanningConfig {
 
 func (s *PushScanService) WithNotifier(n SecretAlertNotifier) *PushScanService {
 	s.notifier = n
+	return s
+}
+
+func (s *PushScanService) WithRules(r SecretRuleSource) *PushScanService {
+	s.rules = r
+	return s
+}
+
+func (s *PushScanService) WithHistoryScans(queue func(ctx context.Context, repoID int64) error) *PushScanService {
+	s.queueHistoryScan = queue
 	return s
 }
 
@@ -127,6 +157,11 @@ func (e *SecretDetectedError) Error() string {
 		e.Type, e.Path, e.Line, more, e.URL)
 }
 
+type blobAt struct {
+	hash plumbing.Hash
+	path string
+}
+
 type pathFinding struct {
 	secretscan.Finding
 	Path string
@@ -143,23 +178,28 @@ type PushScan struct {
 	repo     *model.Repository
 	store    storer.Storer
 	pusherID int64
+	// Loaded once, so a settings change during the push does not split it.
+	rules        *secretscan.Ruleset
+	defaultRules bool
 
 	tips []plumbing.Hash
 	// commits holds the commits no ref reached before the push, parents first.
-	commits   []*object.Commit
-	byHash    map[plumbing.Hash]*object.Commit
-	walked    bool
-	scanned   map[plumbing.Hash]bool
-	findings  map[plumbing.Hash][]pathFinding
-	blobs     map[plumbing.Hash][]secretscan.Finding
-	blobsRead int
+	commits      []*object.Commit
+	byHash       map[plumbing.Hash]*object.Commit
+	walked       bool
+	scanned      map[plumbing.Hash]bool
+	findings     map[plumbing.Hash][]pathFinding
+	blobs        map[blobAt][]secretscan.Finding
+	blobsRead    int
+	treesVisited int
 	// recorded holds the alerts a blocked push already wrote, so a second ref sharing a commit does not repeat them.
 	recorded map[string]*model.SecretScanAlert
 	// revokedHashes remembers the tokens this push deleted, which no longer resolve, so their other locations are recorded.
 	revokedHashes map[string]bool
 
-	incomplete bool
-	reason     string
+	incomplete   bool
+	skippedTrees bool
+	reason       string
 	// unfinished holds the applied commits the push-time scan stopped before reaching; only their findings are flagged.
 	unfinished map[plumbing.Hash]bool
 	deadline   time.Time
@@ -177,7 +217,7 @@ func (s *PushScanService) Begin(repo *model.Repository, gitRepo *gogit.Repositor
 		byHash:        make(map[plumbing.Hash]*object.Commit),
 		scanned:       make(map[plumbing.Hash]bool),
 		findings:      make(map[plumbing.Hash][]pathFinding),
-		blobs:         make(map[plumbing.Hash][]secretscan.Finding),
+		blobs:         make(map[blobAt][]secretscan.Finding),
 		recorded:      make(map[string]*model.SecretScanAlert),
 		revokedHashes: make(map[string]bool),
 		budgeted:      true,
@@ -229,7 +269,7 @@ func (p *PushScan) Check(ctx context.Context, cmd *packp.Command) error {
 	seen := make(map[string]bool)
 	for _, c := range p.reachable([]plumbing.Hash{tip}) {
 		for _, f := range p.findings[c.Hash] {
-			if f.Confidence != secretscan.High {
+			if f.Mode != secretscan.Block {
 				continue
 			}
 			block, revoked := p.blocks(ctx, cmd, c.Hash, f)
@@ -262,7 +302,7 @@ func (p *PushScan) Check(ctx context.Context, cmd *packp.Command) error {
 		}
 	}
 	return &SecretDetectedError{
-		Type: first.SecretType, Path: blocking[0].Path, Line: blocking[0].Line, More: len(blocking) - 1,
+		Type: blocking[0].Label(), Path: blocking[0].Path, Line: blocking[0].Line, More: len(blocking) - 1,
 		Revoked: blocking[0].revoked,
 		URL:     fmt.Sprintf("%s/%s/%s/security/secrets/%d", p.svc.baseURL, p.repo.OwnerName, p.repo.Name, first.Number),
 	}
@@ -418,21 +458,31 @@ func (p *PushScan) walk() {
 	}
 }
 
-func (p *PushScan) scanCommits(ctx context.Context, commits []*object.Commit) {
+func (p *PushScan) ruleset(ctx context.Context) *secretscan.Ruleset {
+	if p.rules == nil {
+		rules, loaded := rulesOrDefault(ctx, p.svc.rules, p.repo.ID)
+		p.rules, p.defaultRules = rules, !loaded
+	}
+	return p.rules
+}
+
+func (p *PushScan) scanCommits(ctx context.Context, commits []*object.Commit) (finished bool) {
 	for _, c := range commits {
 		if p.scanned[c.Hash] {
 			continue
 		}
 		if !p.scanCommit(ctx, c) {
-			return
+			return false
 		}
 		p.scanned[c.Hash] = true
 	}
+	return true
 }
 
 func (p *PushScan) scanCommit(ctx context.Context, c *object.Commit) bool {
 	// A commit a stopped scan left half done is scanned again from the start.
 	delete(p.findings, c.Hash)
+	p.treesVisited = 0
 	tree, err := c.Tree()
 	if err != nil {
 		p.stop("read tree", err)
@@ -451,19 +501,25 @@ func (p *PushScan) scanCommit(ctx context.Context, c *object.Commit) bool {
 
 // bases are the same directory's trees in the commit's parents.
 func (p *PushScan) scanTree(ctx context.Context, commit plumbing.Hash, tree *object.Tree, bases []*object.Tree, prefix string) bool {
-	known := make(map[plumbing.Hash]bool)
+	if descend, ok := p.visitTree(ctx, prefix); !descend {
+		return ok
+	}
+	known := make(map[plumbing.Hash][]object.TreeEntry)
 	for _, b := range bases {
 		if b.Hash == tree.Hash {
 			return true
 		}
 		for _, e := range b.Entries {
 			if e.Mode != filemode.Submodule {
-				known[e.Hash] = e.Mode == filemode.Dir
+				known[e.Hash] = append(known[e.Hash], e)
 			}
 		}
 	}
 	for _, e := range tree.Entries {
-		if isDir, ok := known[e.Hash]; ok && isDir == (e.Mode == filemode.Dir) {
+		if was, ok := sameKind(known[e.Hash], e); ok {
+			if was.Name != e.Name && p.ruleset(ctx).HasPaths() && !p.scanMoved(ctx, commit, e, prefix+was.Name, prefix+e.Name) {
+				return false
+			}
 			continue
 		}
 		switch e.Mode {
@@ -496,8 +552,63 @@ func (p *PushScan) scanTree(ctx context.Context, commit plumbing.Hash, tree *obj
 	return true
 }
 
+func sameKind(known []object.TreeEntry, e object.TreeEntry) (was object.TreeEntry, ok bool) {
+	for _, k := range known {
+		if (k.Mode == filemode.Dir) != (e.Mode == filemode.Dir) {
+			continue
+		}
+		if k.Name == e.Name {
+			return k, true
+		}
+		was, ok = k, true
+	}
+	return was, ok
+}
+
+// scanMoved checks only what a rename brought out of an ignored or alert-only path: the rest was checked where it was.
+func (p *PushScan) scanMoved(ctx context.Context, commit plumbing.Hash, e object.TreeEntry, from, to string) bool {
+	switch e.Mode {
+	case filemode.Submodule, filemode.Symlink:
+		return true
+	case filemode.Dir:
+		if descend, ok := p.visitTree(ctx, to); !descend {
+			return ok
+		}
+		tree, err := object.GetTree(p.store, e.Hash)
+		if err != nil {
+			p.stop("read tree", err)
+			return false
+		}
+		for _, sub := range tree.Entries {
+			if !p.scanMoved(ctx, commit, sub, from+"/"+sub.Name, to+"/"+sub.Name) {
+				return false
+			}
+		}
+		return true
+	}
+	rules := p.ruleset(ctx)
+	return rules.PathMode(from) >= rules.PathMode(to) || p.scanBlob(ctx, commit, to, e.Hash)
+}
+
+// visitTree bounds the walk itself: one tree can sit at exponentially many paths without a new blob to read. Past its
+// tree limits it skips the tree and not the push, so one commit cannot hide the others from the scan.
+func (p *PushScan) visitTree(ctx context.Context, path string) (descend, ok bool) {
+	p.treesVisited++
+	switch {
+	case ctx.Err() != nil || p.budgeted && time.Now().After(p.deadline):
+		p.stop("timeout", nil)
+		return false, false
+	case p.treesVisited > maxTreeVisits || len(path) > maxTreePath:
+		p.skippedTrees = true
+		p.stop("max_trees", nil)
+		return false, true
+	}
+	return true, true
+}
+
 func (p *PushScan) scanBlob(ctx context.Context, commit plumbing.Hash, path string, h plumbing.Hash) bool {
-	fs, ok := p.blobs[h]
+	at := blobAt{h, path}
+	fs, ok := p.blobs[at]
 	if !ok {
 		if p.budgeted {
 			switch {
@@ -518,7 +629,7 @@ func (p *PushScan) scanBlob(ctx context.Context, commit plumbing.Hash, path stri
 			return false
 		}
 		if obj.Size() > int64(p.svc.cfg.MaxBlobBytes) {
-			p.blobs[h] = nil
+			p.blobs[at] = nil
 			return true
 		}
 		content, err := readBlob(obj)
@@ -527,11 +638,11 @@ func (p *PushScan) scanBlob(ctx context.Context, commit plumbing.Hash, path stri
 			return false
 		}
 		p.blobsRead++
-		if fs, err = p.svc.scan(path, content, p.svc.cfg.MaxBlobBytes); err != nil {
+		if fs, err = p.svc.scan(p.ruleset(ctx), path, content, p.svc.cfg.MaxBlobBytes); err != nil {
 			p.stop("scanner error", err)
 			return false
 		}
-		p.blobs[h] = fs
+		p.blobs[at] = fs
 	}
 	for _, f := range fs {
 		p.findings[commit] = append(p.findings[commit], pathFinding{Finding: f, Path: path})
@@ -610,7 +721,7 @@ func (p *PushScan) PostReceive(ctx context.Context, commands []*packp.Command) {
 	for _, c := range applied {
 		p.unfinished[c.Hash] = p.incomplete && !p.scanned[c.Hash]
 	}
-	p.scanCommits(ctx, applied)
+	p.scanRest(ctx, applied)
 
 	repoID := p.repo.ID
 	blocked := p.blockedBeforeRecording(ctx, applied)
@@ -638,6 +749,25 @@ func (p *PushScan) PostReceive(ctx context.Context, commands []*packp.Command) {
 		shas = shas[n:]
 	}
 	p.notifyReached(ctx, blocked)
+}
+
+// scanRest keeps back part of ctx's time to record what it finds, and leaves what it cannot finish to a history scan.
+func (p *PushScan) scanRest(ctx context.Context, applied []*object.Commit) {
+	scanCtx := ctx
+	if deadline, ok := ctx.Deadline(); ok {
+		var cancel context.CancelFunc
+		scanCtx, cancel = context.WithTimeout(ctx, time.Until(deadline)*3/4)
+		defer cancel()
+	}
+	p.incomplete = false
+	finished := p.scanCommits(scanCtx, applied)
+	// The history scan skips the same trees, but it marks the repository as not fully scanned.
+	if (finished && !p.skippedTrees && !p.defaultRules) || p.svc.queueHistoryScan == nil {
+		return
+	}
+	if err := p.svc.queueHistoryScan(ctx, p.repo.ID); err != nil {
+		slog.Error("secret-scan: queue history scan", "repo_id", p.repo.ID, "error", err)
+	}
 }
 
 func (p *PushScan) blockedBeforeRecording(ctx context.Context, applied []*object.Commit) []model.SecretScanAlert {

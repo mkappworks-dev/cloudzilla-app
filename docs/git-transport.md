@@ -304,7 +304,7 @@ Tags and other refs may point at any object.
 Both transports build their `vet` hook with `PushVetService.Begin`, so branch protection and the secret check cannot
 drift. `PushVet.Check` runs branch protection, then `PushScan.Check`: on the first ref it walks the commits the push
 adds (`gittransport.AddedCommits`, not `forEachPushedCommit`), scans the blobs each changed against its parents once,
-and refuses a ref reaching a high-confidence secret with
+and refuses a ref reaching a secret whose rule is set to `block` with
 `secret detected: <type> in <path>:<line>[ and N more]; if it is not a live secret, a writer can allow it at <base_url>/<owner>/<repo>/security/secrets/<n>`.
 Other failures read `internal error checking for secrets`. A value with a closed alert is skipped. The
 `secret_scanning.push_timeout`, `max_blobs` and a scanner error let the push through and log
@@ -314,7 +314,8 @@ when the budget ran out), notifies repo admins of new alerts and marks every app
 `cloudzilla_token` finding is a finding only when `CloudzillaTokenResolver` says it is live (`TokenRevoker` deletes it);
 without one it is dropped.
 
-Pattern set, alert model, allow semantics and the accepted costs are in [secret-scanning](./secret-scanning.md).
+Rules and their settings, alert model, allow semantics and the accepted costs are in
+[secret-scanning](./secret-scanning.md).
 
 ---
 

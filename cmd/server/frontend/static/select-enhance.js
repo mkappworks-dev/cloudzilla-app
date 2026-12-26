@@ -132,6 +132,19 @@
     function outside(e) {
       if (!wrap.contains(e.target)) hide(false);
     }
+    // A dialog scrolls itself, so a list past its footer would be cut off.
+    function openUpInDialog() {
+      const dialog = wrap.closest('dialog');
+      if (!dialog) return;
+      const top = el => el.getBoundingClientRect().top;
+      list.classList.remove('bottom-full', 'mb-1.5');
+      list.classList.add('top-full', 'mt-1.5');
+      const box = list.getBoundingClientRect();
+      const floor = dialog.lastElementChild ? top(dialog.lastElementChild) : dialog.getBoundingClientRect().bottom;
+      if (box.bottom <= floor || top(wrap) - box.height < top(dialog)) return;
+      list.classList.remove('top-full', 'mt-1.5');
+      list.classList.add('bottom-full', 'mb-1.5');
+    }
     function show() {
       if (select.disabled) return;
       render();
@@ -143,6 +156,7 @@
         list.style.left = 'auto';
         list.style.right = '0';
       }
+      openUpInDialog();
       btn.setAttribute('aria-expanded', 'true');
       const all = opts();
       const sel = all.findIndex(li => li.getAttribute('aria-selected') === 'true');

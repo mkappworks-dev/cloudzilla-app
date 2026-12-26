@@ -76,7 +76,10 @@ function buildCSS() {
     throw new Error("Tailwind CLI not found. Run `make setup-tailwind` or set TAILWIND=/path/to/tailwindcss.");
   }
   fs.mkdirSync(CACHE_DIR, { recursive: true });
+  const started = new Date();
   execFileSync(bin, ["-i", path.join(ROOT, "input.css"), "-o", CSS_OUT], { stdio: ["ignore", "ignore", "pipe"] });
+  // Tailwind leaves the file untouched when its output is unchanged, which would rebuild on every request.
+  fs.utimesSync(CSS_OUT, started, started);
 }
 
 function resolveFile(urlPath) {

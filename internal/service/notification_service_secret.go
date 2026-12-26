@@ -48,7 +48,7 @@ func (s *NotificationService) NotifySecretAlert(ctx context.Context, repo model.
 	if count <= 1 {
 		n.SubjectID = int64(alert.Number)
 		n.SubjectURL = fmt.Sprintf("%s/%d", n.SubjectURL, alert.Number)
-		n.SubjectTitle = alert.SecretType
+		n.SubjectTitle = alert.TypeName()
 	} else {
 		n.SubjectID = int64(count)
 		n.SubjectTitle = fmt.Sprintf("%d secrets", count)
@@ -71,7 +71,7 @@ func (s *NotificationService) NotifySecretAllowed(ctx context.Context, repo mode
 		OwnerName:    repo.OwnerName,
 		SubjectID:    int64(alert.Number),
 		SubjectURL:   fmt.Sprintf("%s/%d", secretAlertsURL(repo), alert.Number),
-		SubjectTitle: alert.SecretType,
+		SubjectTitle: alert.TypeName(),
 	}
 	s.notifySystem(ctx, &repo, n, managers, actor.ID)
 }

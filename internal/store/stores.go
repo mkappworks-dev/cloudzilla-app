@@ -89,6 +89,7 @@ type Stores struct {
 	Attachment         *AttachmentStore
 	Export             *ExportStore
 	SecretAlert        *SecretAlertStore
+	SecretRule         *SecretRuleStore
 	SecretScan         *SecretScanStore
 	Import             *ImportStore
 	ImportItem         *ImportItemStore
@@ -181,6 +182,7 @@ func New(database *sql.DB) *Stores {
 		Attachment:         NewAttachmentStore(database),
 		Export:             NewExportStore(database),
 		SecretAlert:        NewSecretAlertStore(database),
+		SecretRule:         NewSecretRuleStore(database),
 		SecretScan:         NewSecretScanStore(database),
 		Import:             NewImportStore(database),
 		ImportItem:         NewImportItemStore(database),

@@ -444,14 +444,14 @@ func TestSecurity_IntroFollowsPushProtection(t *testing.T) {
 	f := newSecurityFixture(t, false)
 
 	off := f.get(f.repo.path+"/security/secrets", f.repo.owner.token).Body.String()
-	if strings.Contains(off, "are rejected") {
+	if strings.Contains(off, "refuses it") {
 		t.Error("the intro claims pushes are rejected with push protection off")
 	}
-	assertContains(t, off, "push protection is off")
+	assertContains(t, off, "Push protection is off")
 
 	f.h.Cfg.SecretScanning.PushProtection = true
 	assertContains(t, f.get(f.repo.path+"/security/secrets", f.repo.owner.token).Body.String(),
-		"pushes that add a known secret type are rejected")
+		"a match on a blocking rule refuses it")
 }
 
 func TestSecurity_WebEditorAlertHasNoCommitToLinkTo(t *testing.T) {
@@ -474,4 +474,26 @@ func TestSecurity_WebEditorAlertHasNoCommitToLinkTo(t *testing.T) {
 		t.Error("the alert page says the commit is gone, but there never was one")
 	}
 	assertContains(t, page, "This secret blocked a push")
+}
+
+func TestSecurity_AlertClosedByARuleChange(t *testing.T) {
+	f := newSecurityFixture(t, true)
+	a := f.record(t, "aws_access_key_id", securityTestKey, model.SecretEventFound, 2)
+	if ok, err := f.svc.SecretAlert.CloseByRuleChange(context.Background(), f.repo.id, a.ID, 1); !ok || err != nil {
+		t.Fatalf("ok = %v, err = %v", ok, err)
+	}
+	writer := f.user(t, model.RoleWriter)
+	if body := f.get(f.repo.path+"/security/secrets?state=closed", writer.token).Body.String(); !strings.Contains(body, "Closed by a rule change") {
+		t.Error("the list does not say why the alert closed")
+	}
+	body := f.get(f.alertPath(a), writer.token).Body.String()
+	if !strings.Contains(body, "it no longer matches any") || !strings.Contains(body, f.repo.path+"/security/rules") {
+		t.Error("the alert page does not explain the close or link the rules a writer can open")
+	}
+	if strings.Contains(body, "/reopen") {
+		t.Error("the alert page offers a Reopen that the next re-check would undo")
+	}
+	if rr := f.post(f.alertPath(a)+"/reopen", writer.token, nil); rr.Code != http.StatusConflict {
+		t.Errorf("reopen by hand: %d, want 409", rr.Code)
+	}
 }

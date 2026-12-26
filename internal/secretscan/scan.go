@@ -1,7 +1,6 @@
 package secretscan
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -23,10 +22,18 @@ const (
 
 // Value stays in memory: it is never printed, so a Finding is safe to hand to a logger.
 type Finding struct {
-	Type       string
-	Line       int
-	Value      string
-	Confidence Confidence
+	Type  string
+	Line  int
+	Value string
+	Mode  Mode
+	Name  string
+}
+
+func (f Finding) Label() string {
+	if f.Name != "" {
+		return f.Name
+	}
+	return f.Type
 }
 
 func (f Finding) String() string { return f.Type + "@line " + strconv.Itoa(f.Line) }
@@ -37,70 +44,12 @@ func (f Finding) LogValue() slog.Value {
 	return slog.GroupValue(slog.String("type", f.Type), slog.Int("line", f.Line))
 }
 
-func Scan(path string, content []byte, maxBytes int) []Finding {
-	return scan(path, content, maxBytes, false)
-}
-
-// ScanUnfiltered keeps the matches Scan rejects as placeholders or code. An alert filed before a rule was tightened
-// stores only its value's hash, so this is how its value is found again to be masked.
-func ScanUnfiltered(path string, content []byte, maxBytes int) []Finding {
-	return scan(path, content, maxBytes, true)
-}
-
-func scan(path string, content []byte, maxBytes int, unfiltered bool) []Finding {
-	if len(content) > maxBytes || bytes.IndexByte(content[:min(len(content), binarySniffBytes)], 0) >= 0 {
-		return nil
-	}
-	var out []Finding
-	for off, i := 0, 1; ; i++ {
-		end := len(content)
-		if nl := bytes.IndexByte(content[off:], '\n'); nl >= 0 {
-			end = off + nl
-		}
-		line := content[off:end]
-		start := len(out)
-		for _, p := range Patterns {
-			for _, m := range p.Re.FindAllSubmatchIndex(line, -1) {
-				from := m[2*p.Group]
-				value := string(line[from:m[2*p.Group+1]])
-				if p.spanEnd != nil {
-					value = spanValue(content[off+m[0]:], p.spanEnd)
-				}
-				quoted := from > 0 && (line[from-1] == '"' || line[from-1] == '\'')
-				if !unfiltered && p.accept != nil && !p.accept(match{path: path, value: value, quoted: quoted}) {
-					continue
-				}
-				if seenOnLine(out[start:], value) {
-					continue
-				}
-				out = append(out, Finding{Type: p.Type, Line: i, Value: value, Confidence: p.Confidence})
-				if len(out) == maxFindings {
-					return out
-				}
-			}
-		}
-		if end == len(content) {
-			return out
-		}
-		off = end + 1
-	}
-}
-
 func spanValue(rest []byte, endRe *regexp.Regexp) string {
 	rest = rest[:min(len(rest), maxSpanBytes)]
 	if loc := endRe.FindIndex(rest); loc != nil {
 		rest = rest[:loc[1]]
 	}
 	return string(rest)
-}
-
-func seenOnLine(found []Finding, value string) bool {
-	for _, f := range found {
-		if f.Value == value {
-			return true
-		}
-	}
-	return false
 }
 
 // At most eight characters of the value may show.

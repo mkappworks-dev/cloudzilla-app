@@ -25,11 +25,11 @@ func TestPushProtection_RefReachesBlockedAlert_NotifiesAdminsOnce(t *testing.T) 
 	}
 
 	var failed atomic.Bool
-	e.svcs.PushScan.WithScanner(func(path string, content []byte, max int) ([]secretscan.Finding, error) {
+	e.svcs.PushScan.WithScanner(func(rules *secretscan.Ruleset, path string, content []byte, max int) ([]secretscan.Finding, error) {
 		if failed.CompareAndSwap(false, true) {
 			return nil, errors.New("scanner crashed")
 		}
-		return secretscan.Scan(path, content, max), nil
+		return rules.Scan(path, content, max), nil
 	})
 	other := plumbing.NewBranchReferenceName("other")
 	if got := e.push(t, c, create(other, bad))[other]; got != "ok" {

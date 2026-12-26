@@ -50,6 +50,14 @@ func (s *SecretAlertService) Reopen(ctx context.Context, alertID, actorID int64)
 	return s.alerts.Reopen(ctx, alertID, actorID)
 }
 
+func (s *SecretAlertService) Open(ctx context.Context, repoID int64) ([]model.SecretScanAlert, error) {
+	return s.alerts.Open(ctx, repoID)
+}
+
+func (s *SecretAlertService) CloseByRuleChange(ctx context.Context, repoID, alertID int64, locations int) (bool, error) {
+	return s.alerts.CloseByRuleChange(ctx, repoID, alertID, locations)
+}
+
 func (s *SecretAlertService) Allow(ctx context.Context, alertID, actorID int64, resolution string) error {
 	if resolution != model.SecretResolutionFalsePositive && resolution != model.SecretResolutionUsedInTests {
 		return ErrSecretAllowRefused
@@ -98,6 +106,10 @@ func (s *SecretAlertService) Events(ctx context.Context, alertID int64) ([]model
 
 func (s *SecretAlertService) OpenCount(ctx context.Context, repoID int64) (int, error) {
 	return s.alerts.OpenCount(ctx, repoID)
+}
+
+func (s *SecretAlertService) OpenCountByType(ctx context.Context, repoID int64) (map[string]int, error) {
+	return s.alerts.OpenCountByType(ctx, repoID)
 }
 
 func (s *SecretAlertService) SweepBlocked(ctx context.Context, olderThan time.Time) (int, error) {

@@ -33,7 +33,7 @@ type SecretSnippet struct{ Lines []SecretSnippetLine }
 
 // SecretSnippet reads the alert's location from the commit and masks the secret: the full value never leaves this
 // function. The lines after a private key header are dropped because they are the key.
-func (s *CodeService) SecretSnippet(ctx context.Context, owner, repoName string, alert *model.SecretScanAlert, loc model.SecretScanLocation) (*SecretSnippet, error) {
+func (s *CodeService) SecretSnippet(ctx context.Context, owner, repoName string, rules *secretscan.Ruleset, alert *model.SecretScanAlert, loc model.SecretScanLocation) (*SecretSnippet, error) {
 	repo, err := s.openRepo(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
@@ -51,7 +51,7 @@ func (s *CodeService) SecretSnippet(ctx context.Context, owner, repoName string,
 		return nil, ErrCommitGone
 	}
 
-	value := findSecretValue(alert, loc.FilePath, text, loc.LineNumber)
+	value := findSecretValue(rules, alert, loc.FilePath, text, loc.LineNumber)
 	// A private key's value spans lines; only its header line is ever shown.
 	shown, _, _ := strings.Cut(value, "\n")
 	shown = strings.TrimSuffix(shown, "\r")
@@ -82,13 +82,15 @@ func (s *CodeService) SecretSnippet(ctx context.Context, owner, repoName string,
 }
 
 // findSecretValue re-scans the file for the finding the alert's hash names, since only the hash is stored.
-func findSecretValue(alert *model.SecretScanAlert, path, text string, line int) string {
-	for _, f := range secretscan.ScanUnfiltered(path, []byte(text), snippetMaxBytes) {
-		if f.Line == line && f.Type == alert.SecretType && secretscan.Hash(alert.RepoID, f.Value) == alert.SecretHash {
-			return f.Value
+func findSecretValue(rules *secretscan.Ruleset, alert *model.SecretScanAlert, path, text string, line int) string {
+	var value string
+	rules.EachUnfiltered(path, []byte(text), snippetMaxBytes, func(f secretscan.Finding) bool {
+		if f.Line == line && secretscan.Hash(alert.RepoID, f.Value) == alert.SecretHash {
+			value = f.Value
 		}
-	}
-	return ""
+		return value == "" && f.Line <= line
+	})
+	return value
 }
 
 func maskedSpan(alert *model.SecretScanAlert) string {

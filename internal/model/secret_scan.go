@@ -11,13 +11,17 @@ const (
 	SecretResolutionRevoked       = "revoked"
 	SecretResolutionFalsePositive = "false_positive"
 	SecretResolutionUsedInTests   = "used_in_tests"
+	// Unlike the others it does not allow the value: a later finding reopens the alert.
+	SecretResolutionRuleChanged = "rule_changed"
 
-	SecretEventFound       = "found"
-	SecretEventBlocked     = "blocked"
-	SecretEventClosed      = "closed"
-	SecretEventReopened    = "reopened"
-	SecretEventAllowed     = "allowed"
-	SecretEventAutoRevoked = "auto_revoked"
+	SecretEventFound        = "found"
+	SecretEventBlocked      = "blocked"
+	SecretEventClosed       = "closed"
+	SecretEventReopened     = "reopened"
+	SecretEventAllowed      = "allowed"
+	SecretEventAutoRevoked  = "auto_revoked"
+	SecretEventRuleClosed   = "rule_closed"
+	SecretEventRuleReopened = "rule_reopened"
 
 	SecretTypeCloudzillaToken = "cloudzilla_token"
 )
@@ -39,6 +43,15 @@ type SecretScanAlert struct {
 
 	// Derived: no location is on a commit a ref reaches yet.
 	Blocked bool `db:"-"`
+	// The custom rule's name, also after the rule is deleted; empty for a built-in one.
+	RuleName string `db:"-"`
+}
+
+func (a SecretScanAlert) TypeName() string {
+	if a.RuleName != "" {
+		return a.RuleName
+	}
+	return a.SecretType
 }
 
 type SecretScanLocation struct {
@@ -70,4 +83,34 @@ type SecretSighting struct {
 	ActorID    int64
 	Incomplete bool
 	Detail     string
+}
+
+// In these a RepoID of 0 is the instance.
+type SecretScanRule struct {
+	ID          int64
+	RepoID      int64
+	Name        string
+	Description string
+	Expression  string
+	TriedDigest string
+	CreatedAt   time.Time
+}
+
+type SecretRuleMode struct {
+	RepoID   int64
+	RuleKey  string
+	Mode     string
+	Enforced bool
+}
+
+type SecretScanPath struct {
+	RepoID int64
+	Glob   string
+	Mode   string
+}
+
+type SecretRecheck struct {
+	Pending    bool
+	Closed     int
+	FinishedAt *time.Time
 }

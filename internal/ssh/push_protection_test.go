@@ -72,9 +72,9 @@ func newSSHPushEnv(t *testing.T, protection bool) *sshPushEnv {
 		addr: serve(t, New(cfg.Git, svcs)), key: key, svcs: svcs, repo: repo, repoID: repoID, userID: userID, base: base,
 		command: "git-receive-pack '/" + owner + "/" + name + ".git'", path: "/" + owner + "/" + name,
 	}
-	svcs.PushScan.WithScanner(func(path string, content []byte, max int) ([]secretscan.Finding, error) {
+	svcs.PushScan.WithScanner(func(rules *secretscan.Ruleset, path string, content []byte, max int) ([]secretscan.Finding, error) {
 		e.scans.Add(1)
-		return secretscan.Scan(path, content, max), nil
+		return rules.Scan(path, content, max), nil
 	})
 	return e
 }
@@ -207,5 +207,50 @@ func TestPushProtection_SSH_ProtectionOff_PassesAndAlerts(t *testing.T) {
 			t.Fatal("no alert after the push")
 		}
 		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+func TestPushProtection_SSH_RuleSettings(t *testing.T) {
+	e := newSSHPushEnv(t, true)
+	c := testutil.NewPushClient(t, e.repo)
+	key := keyFile()["config/deploy.env"]
+	set := func(m secretscan.Mode) {
+		t.Helper()
+		if _, err := e.svcs.SecretRule.SetModes(context.Background(), e.repoID,
+			map[string]service.SecretModeChoice{"aws_access_key_id": {Mode: &m}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	push := func(name, path string) string {
+		t.Helper()
+		return e.push(t, c, create(name, c.Commit(e.base, map[string]string{path: key}, name)))[plumbing.NewBranchReferenceName(name)]
+	}
+
+	if got := push("testpath", "a_test.go"); got != "ok" {
+		t.Errorf("a test path: %q, want ok", got)
+	}
+	if got := push("blocked", "a.env"); !strings.HasPrefix(got, "secret detected") {
+		t.Errorf("the default: %q, want a refusal", got)
+	}
+	set(secretscan.Alert)
+	if got := push("alerted", "a.env"); got != "ok" {
+		t.Errorf("alert only: %q, want ok", got)
+	}
+
+	ctx := context.Background()
+	repo, err := e.svcs.Repo.GetByID(ctx, e.repoID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rule := service.SecretRuleInput{Name: "Acme live key", Expression: `acme_[a-z0-9]{12}`, Mode: secretscan.Block}
+	if _, err := e.svcs.SecretRule.Try(ctx, e.repoID, repo, rule.Expression); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svcs.SecretRule.CreateRule(ctx, e.repoID, e.userID, rule); err != nil {
+		t.Fatal(err)
+	}
+	key = "K=acme_" + "a1b2c3d4e5f6"
+	if got := push("custom", "a.env"); !strings.HasPrefix(got, "secret detected: Acme live key in a.env:1") {
+		t.Errorf("a custom rule: %q, want a refusal that names it", got)
 	}
 }

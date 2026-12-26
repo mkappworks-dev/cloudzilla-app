@@ -22,7 +22,7 @@ func newSecretAlertService(t *testing.T) (*SecretAlertService, int64, int64) {
 }
 
 func finding(typ, value string) secretscan.Finding {
-	return secretscan.Finding{Type: typ, Line: 7, Value: value, Confidence: secretscan.High}
+	return secretscan.Finding{Type: typ, Line: 7, Value: value, Mode: secretscan.Block}
 }
 
 func where(sha string) model.SecretSighting {

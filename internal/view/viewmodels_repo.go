@@ -295,6 +295,7 @@ type RepoSettingsData struct {
 	PendingTransfer   *model.RepoTransfer
 	Mirror            *MirrorSettings
 	PushMirrors       *PushMirrorSettings
+	SecretRules       *SecretRulesData
 	Runners           *RunnersFragData
 	CI                *CISettings
 	CICaches          *CICaches

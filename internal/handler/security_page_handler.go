@@ -12,6 +12,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/secretscan"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
@@ -59,7 +60,8 @@ func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 		state = q
 	}
 	typeID := r.URL.Query().Get("type")
-	if view.SecretTypeLabel(typeID) == typeID {
+	types, known := h.secretTypeOptions(ctx, repo.ID, typeID)
+	if !known {
 		typeID = ""
 	}
 	page := 1
@@ -90,16 +92,14 @@ func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 	data := view.SecretAlertsData{
 		BasePage: h.withRepoSubnav(ctx, basePage(r, h.Services), repo, "security", h.canManageRepo(r, repo)),
 		Owner:    repo.OwnerName, RepoName: repo.Name,
-		State: state, Type: typeID, Page: page, PushProtection: h.Cfg.SecretScanning.PushProtection,
+		State: state, Type: typeID, TypeOptions: types, Page: page, PushProtection: h.Cfg.SecretScanning.PushProtection,
+		RulesURL:      h.secretRulesURL(r, repo),
 		OpenTabURL:    securityListURL(base, model.SecretAlertOpen, typeID, 1),
 		BlockedTabURL: securityListURL(base, model.SecretAlertBlocked, typeID, 1),
 		ClosedTabURL:  securityListURL(base, model.SecretAlertClosed, typeID, 1),
 		OpenCount:     counts[model.SecretAlertOpen],
 		BlockedCount:  counts[model.SecretAlertBlocked],
 		ClosedCount:   counts[model.SecretAlertClosed],
-	}
-	for _, t := range view.SecretTypes {
-		data.TypeOptions = append(data.TypeOptions, view.SecretTypeOption{Value: t.ID, Label: t.Label, Selected: t.ID == typeID})
 	}
 
 	scanState, scanIncomplete, err := h.Services.SecretScan.ScanState(ctx, repo.ID)
@@ -124,6 +124,24 @@ func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, pages.SecurityAlerts(data))
 }
 
+func (h *Handler) secretTypeOptions(ctx context.Context, repoID int64, selected string) (options []view.SecretTypeOption, known bool) {
+	add := func(id, label string) {
+		options = append(options, view.SecretTypeOption{Value: id, Label: label, Selected: id == selected})
+		known = known || id == selected
+	}
+	for _, t := range view.SecretTypes {
+		add(t.ID, t.Label)
+	}
+	custom, err := h.Services.SecretRule.CustomTypes(ctx, repoID)
+	if err != nil {
+		slog.Error("security: load custom rule names failed", "repo_id", repoID, "error", err)
+	}
+	for _, r := range custom {
+		add(secretscan.CustomType(r.ID), r.Name)
+	}
+	return options, known
+}
+
 func securityListURL(base, state, typeID string, page int) string {
 	q := []string{"state=" + state}
 	if typeID != "" {
@@ -135,6 +153,17 @@ func securityListURL(base, state, typeID string, page int) string {
 	return base + "?" + strings.Join(q, "&")
 }
 
+// A writer cannot open the settings, so they get the read-only list.
+func (h *Handler) secretRulesURL(r *http.Request, repo *model.Repository) string {
+	base := "/" + repo.OwnerName + "/" + repo.Name
+	if h.canManageRepo(r, repo) {
+		return base + "/settings" + secretRulesAnchor
+	}
+	return base + "/security/rules"
+}
+
+const secretRulesAnchor = "#secret-scanning"
+
 func (h *Handler) canManageRepo(r *http.Request, repo *model.Repository) bool {
 	viewer := viewerOf(r)
 	return viewer != nil && h.Services.Repo.CanManage(r.Context(), repo, *viewer)
@@ -144,7 +173,7 @@ func (h *Handler) securityRow(ctx context.Context, repo *model.Repository, a mod
 	row := view.SecretAlertRow{
 		Number:      a.Number,
 		URL:         "/" + repo.OwnerName + "/" + repo.Name + "/security/secrets/" + strconv.Itoa(a.Number),
-		TypeLabel:   view.SecretTypeLabel(a.SecretType),
+		TypeLabel:   view.SecretTypeLabel(a.TypeName()),
 		Hint:        view.SecretHintDisplay(a.SecretType, a.SecretHint),
 		Closed:      a.State == model.SecretAlertClosed,
 		Blocked:     a.Blocked,
@@ -154,6 +183,9 @@ func (h *Handler) securityRow(ctx context.Context, repo *model.Repository, a mod
 	}
 	if row.Closed {
 		row.ResolutionLabel = view.SecretResolutionLabel(a.Resolution)
+		if a.Resolution == model.SecretResolutionRuleChanged {
+			row.ResolutionLabel = "Closed by a rule change"
+		}
 		if a.ResolvedAt != nil {
 			row.ClosedAt = *a.ResolvedAt
 		}
@@ -237,14 +269,16 @@ func (h *Handler) PageSecurityAlert(w http.ResponseWriter, r *http.Request) {
 		ListURL:       base + "/security/secrets",
 		ActionURL:     base + "/security/secrets/" + strconv.Itoa(alert.Number),
 		Number:        alert.Number,
-		TypeID:        alert.SecretType,
-		TypeLabel:     view.SecretTypeLabel(alert.SecretType),
+		TypeID:        alert.TypeName(),
+		TypeLabel:     view.SecretTypeLabel(alert.TypeName()),
 		Hint:          view.SecretHintDisplay(alert.SecretType, alert.SecretHint),
 		Closed:        alert.State == model.SecretAlertClosed,
 		Blocked:       alert.Blocked,
 		AutoRevoked:   alert.AutoRevoked,
 		Incomplete:    alert.Incomplete,
 		CanAllow:      alert.SecretType != model.SecretTypeCloudzillaToken,
+		CanReopen:     alert.Resolution != model.SecretResolutionRuleChanged,
+		RulesURL:      h.secretRulesURL(r, repo),
 		DetectedAt:    alert.CreatedAt,
 		DefaultBranch: repo.DefaultBranch,
 	}
@@ -308,7 +342,12 @@ func (h *Handler) securitySnippet(ctx context.Context, repo *model.Repository, a
 		CommitShort: view.ShortSHA(loc.CommitSHA),
 		FileURL:     "/" + repo.OwnerName + "/" + repo.Name + "/blob/" + loc.CommitSHA + "/" + loc.FilePath + "#L" + strconv.Itoa(loc.LineNumber),
 	}
-	snip, err := h.Services.Code.SecretSnippet(ctx, repo.OwnerName, repo.Name, alert, loc)
+	rules, err := h.Services.SecretRule.ForSnippets(ctx, repo.ID)
+	if err != nil {
+		slog.Error("security: load rules failed", "repo_id", repo.ID, "error", err)
+		rules = secretscan.Default()
+	}
+	snip, err := h.Services.Code.SecretSnippet(ctx, repo.OwnerName, repo.Name, rules, alert, loc)
 	if err != nil {
 		if !errors.Is(err, service.ErrCommitGone) {
 			slog.Warn("security: read snippet failed", "alert_id", alert.ID, "error", err)

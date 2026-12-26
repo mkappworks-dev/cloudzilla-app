@@ -11,6 +11,7 @@ const (
 	// The lease outlives the scan's own timeout by enough to record its result.
 	backfillLeaseSlack = time.Minute
 	failedScanRetry    = time.Hour
+	failedRecheckRetry = 5 * time.Minute
 	blockedAlertTTL    = 7 * 24 * time.Hour
 )
 
@@ -31,7 +32,8 @@ func (s *SecretScanService) RunBackfill(ctx context.Context) {
 
 func (s *SecretScanService) drain(ctx context.Context) {
 	for ctx.Err() == nil {
-		repoID, ok, err := s.scans.Claim(ctx, s.cfg.BackfillTimeout+backfillLeaseSlack)
+		// A claim can cover a re-check and a scan, each with the timeout.
+		claim, ok, err := s.scans.Claim(ctx, 2*s.cfg.BackfillTimeout+backfillLeaseSlack)
 		if err != nil {
 			slog.Error("secret scan: claim failed", "error", err)
 			return
@@ -39,7 +41,7 @@ func (s *SecretScanService) drain(ctx context.Context) {
 		if !ok {
 			return
 		}
-		s.scanClaimed(ctx, repoID)
+		s.runClaim(ctx, claim)
 	}
 }
 

@@ -37,6 +37,7 @@ type SecretScanService struct {
 	alerts   *SecretAlertService
 	notifier SecretScanNotifier
 	tokens   SecretTokenResolver
+	rules    SecretRuleSource
 	git      config.GitConfig
 	cfg      config.SecretScanningConfig
 	wake     chan struct{}
@@ -47,6 +48,12 @@ func NewSecretScanService(scans *store.SecretScanStore, repos *store.RepoStore, 
 	if cfg.MaxBlobBytes < 1 {
 		cfg.MaxBlobBytes = defaultSecretScanning().MaxBlobBytes
 	}
+	if cfg.PushTimeout <= 0 {
+		cfg.PushTimeout = defaultSecretScanning().PushTimeout
+	}
+	if cfg.MaxBlobs < 1 {
+		cfg.MaxBlobs = defaultSecretScanning().MaxBlobs
+	}
 	return &SecretScanService{scans: scans, repos: repos, alerts: alerts, notifier: notifier, git: git, cfg: cfg, wake: make(chan struct{}, 1)}
 }
 
@@ -55,15 +62,24 @@ func (s *SecretScanService) WithTokenResolver(r SecretTokenResolver) *SecretScan
 	return s
 }
 
+func (s *SecretScanService) WithRules(r SecretRuleSource) *SecretScanService {
+	s.rules = r
+	return s
+}
+
 func (s *SecretScanService) MarkPending(ctx context.Context, repoID int64) error {
 	if err := s.scans.MarkPending(ctx, repoID); err != nil {
 		return err
 	}
+	s.Wake()
+	return nil
+}
+
+func (s *SecretScanService) Wake() {
 	select {
 	case s.wake <- struct{}{}:
 	default:
 	}
-	return nil
 }
 
 // The bool is whether the scan stopped at its budget.
@@ -86,9 +102,17 @@ func (s *SecretScanService) ScanRepo(ctx context.Context, repo *model.Repository
 }
 
 func (s *SecretScanService) scanHistory(ctx context.Context, repo *model.Repository, st storage.Storer) (*historyWalk, error) {
+	// Not rulesOrDefault: nothing scans again after a history scan, so it fails and is retried.
+	rules := secretscan.Default()
+	if s.rules != nil {
+		var err error
+		if rules, err = s.rules.For(ctx, repo.ID); err != nil {
+			return &historyWalk{}, fmt.Errorf("secret scan: load rules: %w", err)
+		}
+	}
 	w := &historyWalk{
-		svc: s, repo: repo, st: st,
-		commits: map[plumbing.Hash]struct{}{}, trees: map[plumbing.Hash]struct{}{}, blobs: map[plumbing.Hash]struct{}{},
+		svc: s, repo: repo, st: st, rules: rules,
+		commits: map[plumbing.Hash]struct{}{}, trees: map[blobAt]struct{}{}, blobs: map[blobAt]struct{}{},
 	}
 	err := w.run(ctx)
 	if errors.Is(err, errScanBudget) {
@@ -98,15 +122,21 @@ func (s *SecretScanService) scanHistory(ctx context.Context, repo *model.Reposit
 	return w, err
 }
 
+const (
+	maxTreeVisits = 2_000_000
+	maxTreePath   = 4096
+)
+
 var errScanBudget = errors.New("secret scan budget reached")
 
 type historyWalk struct {
 	svc        *SecretScanService
 	repo       *model.Repository
 	st         storage.Storer
+	rules      *secretscan.Ruleset
 	commits    map[plumbing.Hash]struct{}
-	trees      map[plumbing.Hash]struct{}
-	blobs      map[plumbing.Hash]struct{}
+	trees      map[blobAt]struct{}
+	blobs      map[blobAt]struct{}
 	opened     []*model.SecretScanAlert
 	incomplete bool
 	ref        string
@@ -182,10 +212,22 @@ func (w *historyWalk) walkFrom(ctx context.Context, ref string, tip plumbing.Has
 }
 
 func (w *historyWalk) walkTree(ctx context.Context, h plumbing.Hash, prefix string) error {
-	if _, seen := w.trees[h]; seen {
+	at := blobAt{hash: h}
+	if w.rules.HasPaths() {
+		at.path = prefix
+	}
+	if _, seen := w.trees[at]; seen {
 		return nil
 	}
-	w.trees[h] = struct{}{}
+	// One tree can sit at exponentially many paths, so the visits need a bound of their own.
+	if ctx.Err() != nil || len(w.trees) >= maxTreeVisits {
+		return errScanBudget
+	}
+	if len(prefix) > maxTreePath {
+		w.incomplete = true
+		return nil
+	}
+	w.trees[at] = struct{}{}
 	tree, err := object.GetTree(w.st, h)
 	if err != nil {
 		return nil
@@ -207,7 +249,8 @@ func (w *historyWalk) walkTree(ctx context.Context, h plumbing.Hash, prefix stri
 }
 
 func (w *historyWalk) scanBlob(ctx context.Context, h plumbing.Hash, path string) error {
-	if _, seen := w.blobs[h]; seen {
+	at := blobAt{h, path}
+	if _, seen := w.blobs[at]; seen {
 		return nil
 	}
 	if err := ctx.Err(); err != nil {
@@ -216,7 +259,7 @@ func (w *historyWalk) scanBlob(ctx context.Context, h plumbing.Hash, path string
 	if len(w.blobs) >= w.svc.cfg.BackfillMaxBlobs {
 		return errScanBudget
 	}
-	w.blobs[h] = struct{}{}
+	w.blobs[at] = struct{}{}
 	blob, err := object.GetBlob(w.st, h)
 	if err != nil || blob.Size > int64(w.svc.cfg.MaxBlobBytes) {
 		return nil
@@ -230,7 +273,7 @@ func (w *historyWalk) scanBlob(ctx context.Context, h plumbing.Hash, path string
 	if err != nil {
 		return nil
 	}
-	for _, f := range secretscan.Scan(path, content, w.svc.cfg.MaxBlobBytes) {
+	for _, f := range w.rules.Scan(path, content, w.svc.cfg.MaxBlobBytes) {
 		if err := w.record(ctx, f, path); err != nil {
 			return err
 		}
@@ -277,6 +320,16 @@ func (w *historyWalk) record(ctx context.Context, f secretscan.Finding, path str
 		w.opened = append(w.opened, alert)
 	}
 	return nil
+}
+
+// The re-check goes first: the scan must be the last word, since it is what reopens an alert.
+func (s *SecretScanService) runClaim(ctx context.Context, c store.SecretScanClaim) {
+	if c.Recheck && !s.recheckClaimed(ctx, c) {
+		return
+	}
+	if c.History {
+		s.scanClaimed(ctx, c.RepoID)
+	}
 }
 
 func (s *SecretScanService) scanClaimed(parent context.Context, repoID int64) {

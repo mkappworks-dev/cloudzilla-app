@@ -3,14 +3,18 @@ package service
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"sort"
+	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
 	"github.com/go-git/go-git/v5/plumbing/object"
+	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 	"github.com/go-git/go-git/v5/storage"
 	"github.com/go-git/go-git/v5/storage/memory"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
@@ -266,11 +270,11 @@ func TestBackfill_ScanClaimedSendsOneDigestAndFinishes(t *testing.T) {
 	if err := f.stores.SecretScan.MarkPending(ctx, f.repo.ID); err != nil {
 		t.Fatal(err)
 	}
-	id, ok, err := f.stores.SecretScan.Claim(ctx, time.Minute)
+	claim, ok, err := f.stores.SecretScan.Claim(ctx, time.Minute)
 	if err != nil || !ok {
-		t.Fatalf("claim: id=%d ok=%v err=%v", id, ok, err)
+		t.Fatalf("claim: %+v ok=%v err=%v", claim, ok, err)
 	}
-	f.svc.scanClaimed(ctx, id)
+	f.svc.runClaim(ctx, claim)
 	state, _, _ := f.svc.ScanState(ctx, f.repo.ID)
 	if state != "failed" {
 		t.Fatalf("state = %q, want failed for a repository with no git directory", state)
@@ -366,12 +370,12 @@ func TestSecretScanStore_FailedRetriesAfterItsDelay(t *testing.T) {
 func TestBackfill_SweepDeletesOnlyBlockedAlertsPastSevenDays(t *testing.T) {
 	f := newScanFixture(t, defaultScanCfg)
 	ctx := context.Background()
-	blocked, _, err := f.alerts.Record(ctx, f.repo.ID, secretscan.Finding{Type: "aws_access_key_id", Line: 1, Value: awsKey, Confidence: secretscan.High},
+	blocked, _, err := f.alerts.Record(ctx, f.repo.ID, secretscan.Finding{Type: "aws_access_key_id", Line: 1, Value: awsKey, Mode: secretscan.Block},
 		model.SecretSighting{CommitSHA: "aaa", FilePath: ".env"}, model.SecretEventBlocked)
 	if err != nil {
 		t.Fatal(err)
 	}
-	reached, _, _ := f.alerts.Record(ctx, f.repo.ID, secretscan.Finding{Type: "aws_access_key_id", Line: 1, Value: awsKeyOther, Confidence: secretscan.High},
+	reached, _, _ := f.alerts.Record(ctx, f.repo.ID, secretscan.Finding{Type: "aws_access_key_id", Line: 1, Value: awsKeyOther, Mode: secretscan.Block},
 		model.SecretSighting{CommitSHA: "bbb", FilePath: ".env"}, model.SecretEventFound)
 	testutil.Exec(t, f.db, `UPDATE secret_scan_alerts SET created_at = NOW() - INTERVAL '8 days' WHERE repo_id = $1`, f.repo.ID)
 
@@ -381,5 +385,101 @@ func TestBackfill_SweepDeletesOnlyBlockedAlertsPastSevenDays(t *testing.T) {
 	}
 	if _, err := f.alerts.Get(ctx, f.repo.ID, reached.Number); err != nil {
 		t.Fatalf("the reached alert was swept: %v", err)
+	}
+}
+
+// Each level holds the level below ten times, so walking every path would visit 10^12 trees.
+func treeBomb(t *testing.T, st storage.Storer) plumbing.Hash {
+	h := putObject(t, st, &object.Tree{Entries: []object.TreeEntry{{Name: "f", Mode: filemode.Regular, Hash: putBlob(t, st, "x")}}})
+	for range 12 {
+		tree := &object.Tree{}
+		for i := range 10 {
+			tree.Entries = append(tree.Entries, object.TreeEntry{Name: string(rune('a' + i)), Mode: filemode.Dir, Hash: h})
+		}
+		h = putObject(t, st, tree)
+	}
+	return putObject(t, st, &object.Commit{TreeHash: h, Message: "bomb"})
+}
+
+func TestBackfill_OverlongPathSkipsOnlyItself(t *testing.T) {
+	f := newScanFixture(t, defaultScanCfg)
+	st := memory.NewStorage()
+	deep := putObject(t, st, &object.Tree{Entries: []object.TreeEntry{{Name: "f", Mode: filemode.Regular, Hash: putBlob(t, st, "x")}}})
+	for range 20 {
+		deep = putObject(t, st, &object.Tree{Entries: []object.TreeEntry{{Name: strings.Repeat("d", 250), Mode: filemode.Dir, Hash: deep}}})
+	}
+	tree := putObject(t, st, &object.Tree{Entries: []object.TreeEntry{
+		{Name: "a", Mode: filemode.Dir, Hash: deep}, {Name: "b", Mode: filemode.Regular, Hash: putBlob(t, st, awsKey)}}})
+	setRef(t, st, "refs/heads/main", putObject(t, st, &object.Commit{TreeHash: tree, Message: "m"}))
+	w, err := f.svc.scanHistory(context.Background(), f.repo, st)
+	if err != nil || !w.incomplete || len(w.opened) != 1 {
+		t.Errorf("err = %v, incomplete = %v, opened = %d", err, w.incomplete, len(w.opened))
+	}
+}
+
+type fixedRules struct{ rs *secretscan.Ruleset }
+
+func (f fixedRules) For(context.Context, int64) (*secretscan.Ruleset, error) { return f.rs, nil }
+
+func TestScans_TreeBombStopsAtTheDeadline(t *testing.T) {
+	st := memory.NewStorage()
+	tip := treeBomb(t, st)
+	rs, err := secretscan.NewRuleset(nil, nil, []secretscan.PathMode{{Glob: "**/test/**", Mode: secretscan.Off}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	start := time.Now()
+	repo, err := gogit.Init(st, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	push := NewPushScanService(nil, config.SecretScanningConfig{PushProtection: true, PushTimeout: 200 * time.Millisecond, MaxBlobs: 1 << 40}, "").
+		WithRules(fixedRules{rs}).Begin(&model.Repository{}, repo, 1)
+	if err := push.Check(context.Background(), &packp.Command{Name: "refs/heads/main", New: tip}); err != nil || !push.incomplete {
+		t.Errorf("push scan: err = %v, incomplete = %v", err, push.incomplete)
+	}
+
+	setRef(t, st, "refs/heads/main", tip)
+	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer cancel()
+	history := (&SecretScanService{cfg: config.SecretScanningConfig{MaxBlobBytes: 1024, BackfillMaxBlobs: 1 << 40}}).WithRules(fixedRules{rs})
+	w, err := history.scanHistory(ctx, &model.Repository{}, st)
+	if err != nil || !w.incomplete {
+		t.Errorf("history scan: err = %v, incomplete = %v", err, w.incomplete)
+	}
+	if d := time.Since(start); d > 5*time.Second {
+		t.Errorf("took %s", d)
+	}
+}
+
+type failingRules struct{}
+
+func (failingRules) For(context.Context, int64) (*secretscan.Ruleset, error) {
+	return nil, errors.New("settings are down")
+}
+
+func TestScans_SettingsThatDoNotLoad(t *testing.T) {
+	st := memory.NewStorage()
+	repo, err := gogit.Init(st, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tip := commitFiles(t, st, map[string]string{"a": "nothing"})
+	queued := 0
+	push := NewPushScanService(nil, config.SecretScanningConfig{PushProtection: true}, "").WithRules(failingRules{}).
+		WithHistoryScans(func(context.Context, int64) error { queued++; return nil }).Begin(&model.Repository{}, repo, 1)
+	cmd := &packp.Command{Name: "refs/heads/main", New: tip}
+	if err := push.Check(context.Background(), cmd); err != nil {
+		t.Fatal(err)
+	}
+	push.scanRest(context.Background(), push.commits)
+	if queued != 1 {
+		t.Errorf("history scans queued = %d, want 1", queued)
+	}
+
+	setRef(t, st, "refs/heads/main", tip)
+	history := (&SecretScanService{cfg: defaultScanCfg}).WithRules(failingRules{})
+	if _, err := history.scanHistory(context.Background(), &model.Repository{}, st); err == nil {
+		t.Error("the history scan finished without the repository's rules")
 	}
 }

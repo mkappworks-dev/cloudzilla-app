@@ -80,9 +80,9 @@ func newPushEnv(t *testing.T, db *sql.DB, tune func(*config.SecretScanningConfig
 		t.Fatalf("router.New: %v", err)
 	}
 	e := &pushEnv{h: h, svcs: svcs, r: seedRaceRepo(t, db, reposRoot), notes: &recordingNotifier{}}
-	svcs.PushScan.WithNotifier(e.notes).WithPostReceiveDone(func() { e.posts.Add(1) }).WithScanner(func(path string, content []byte, max int) ([]secretscan.Finding, error) {
+	svcs.PushScan.WithNotifier(e.notes).WithPostReceiveDone(func() { e.posts.Add(1) }).WithScanner(func(rules *secretscan.Ruleset, path string, content []byte, max int) ([]secretscan.Finding, error) {
 		e.calls.Add(1)
-		return secretscan.Scan(path, content, max), nil
+		return rules.Scan(path, content, max), nil
 	})
 	return e
 }
@@ -375,21 +375,21 @@ func TestPushProtection_BudgetExhausted_PassesAndAlertsAfterPush(t *testing.T) {
 	}{
 		{"timeout", func(c *config.SecretScanningConfig) { c.PushTimeout = time.Millisecond }, func(e *pushEnv) service.SecretScanFunc {
 			var first atomic.Bool
-			return func(path string, content []byte, max int) ([]secretscan.Finding, error) {
+			return func(rules *secretscan.Ruleset, path string, content []byte, max int) ([]secretscan.Finding, error) {
 				if first.CompareAndSwap(false, true) {
 					time.Sleep(30 * time.Millisecond)
 				}
-				return secretscan.Scan(path, content, max), nil
+				return rules.Scan(path, content, max), nil
 			}
 		}},
 		{"blob cap", func(c *config.SecretScanningConfig) { c.MaxBlobs = 1 }, nil},
 		{"scanner error", nil, func(e *pushEnv) service.SecretScanFunc {
 			var first atomic.Bool
-			return func(path string, content []byte, max int) ([]secretscan.Finding, error) {
+			return func(rules *secretscan.Ruleset, path string, content []byte, max int) ([]secretscan.Finding, error) {
 				if first.CompareAndSwap(false, true) {
 					return nil, errors.New("scanner crashed")
 				}
-				return secretscan.Scan(path, content, max), nil
+				return rules.Scan(path, content, max), nil
 			}
 		}},
 	} {

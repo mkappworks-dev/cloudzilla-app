@@ -6,13 +6,18 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// In the filter's order; the ids are the scanner's pattern ids.
-var SecretTypes = []struct{ ID, Label string }{
-	{"aws_access_key_id", "AWS access key ID"},
-	{"private_key", "Private key"},
-	{"cloudzilla_token", "Cloudzilla access token"},
-	{"jwt_secret", "JWT signing secret"},
-	{"generic_api_key", "Generic API key"},
+// In the order pages list them; the ids are the scanner's rule types. Backticks in Matches mark code.
+var SecretTypes = []struct{ ID, Label, Matches string }{
+	{"private_key", "Private key", "RSA, EC, OpenSSH, PGP and PKCS#8 keys, with their key material."},
+	{"aws_access_key_id", "AWS access key ID", "`AKIA` and `ASIA` IDs, except the ones in the AWS documentation."},
+	{"github_token", "GitHub token", "`ghp_`, `gho_`, `ghu_`, `ghs_`, `ghr_` and `github_pat_`."},
+	{"gitlab_token", "GitLab token", "`glpat-`."},
+	{"slack_token", "Slack token", "`xoxb-` and `xoxp-`."},
+	{"stripe_key", "Stripe live key", "`sk_live_` and `rk_live_`."},
+	{"google_api_key", "Google API key", "`AIza`."},
+	{"jwt_secret", "JWT signing secret", "A literal of 16 or more characters assigned to a name like `JWT_SECRET`."},
+	{"generic_api_key", "Generic API key", "A random-looking value assigned to a name like `api_key` or `token`. Expect false positives."},
+	{"cloudzilla_token", "Cloudzilla access token", "A live token of this instance. It is deleted as soon as it is found, on every path, so this rule can't be changed."},
 }
 
 type SecretBlock struct {
@@ -39,6 +44,8 @@ func SecretResolutionLabel(resolution string) string {
 		return "False positive"
 	case model.SecretResolutionUsedInTests:
 		return "Used in tests"
+	case model.SecretResolutionRuleChanged:
+		return "Rule change"
 	}
 	return resolution
 }
@@ -93,6 +100,7 @@ type SecretAlertsData struct {
 	HistoryScanning   bool
 	HistoryIncomplete bool
 	PushProtection    bool
+	RulesURL          string
 	TypeOptions       []SecretTypeOption
 	Rows              []SecretAlertRow
 	OpenTabURL        string
@@ -173,6 +181,8 @@ type SecretAlertData struct {
 	AutoRevoked      bool
 	Incomplete       bool
 	CanAllow         bool
+	CanReopen        bool
+	RulesURL         string
 	ResolutionLabel  string
 	CommitShort      string
 	CommitURL        string

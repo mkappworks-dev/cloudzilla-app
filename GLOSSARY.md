@@ -188,7 +188,17 @@ time of its last sync.
 **Secret scan alert** — one finding of one secret value in one Repository. Further sightings of the same value add
 locations to it. It is `open` or `closed`.
 
-**Resolution** — why a secret scan alert is closed: `revoked`, `false_positive` or `used_in_tests`.
+**Resolution** — why a secret scan alert is closed: `revoked`, `false_positive` or `used_in_tests`, chosen by a writer,
+or `rule_changed`, set by a Re-check.
+
+**Rule mode** — what a scanning rule does with a finding: `block` the push, `alert` after it, or `off`.
+
+**Required rule** — a scanning rule whose instance mode is the least a Repository may use, on every path.
+
+**Custom rule** — a scanning rule an admin wrote as a regular expression, for one Repository or for the Instance.
+
+**Re-check** — the background pass over a Repository's open secret scan alerts after a rule change. It closes those that
+are no longer findings; unlike Allow, that does not silence the value.
 
 **Push protection** — refusing a push that adds a secret, before any ref moves.
 
@@ -200,8 +210,8 @@ the value stops being blocked in that Repository.
 **Blocked alert** — an open secret scan alert whose every location is on a commit no ref reaches, because push
 protection refused the push. It is deleted after 7 days if no ref ever reaches it.
 
-**History scan** — the one-time background scan of every ref of a Repository for secrets, queued at creation, after a
-mirror sync and after an import. It alerts and never blocks.
+**History scan** — the background scan of every ref of a Repository for secrets, queued at creation, after a mirror
+sync, after an import and after a rule change that can find more. It alerts and never blocks.
 
 ## CI
 
