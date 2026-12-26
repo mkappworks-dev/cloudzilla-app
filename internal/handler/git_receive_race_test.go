@@ -487,3 +487,16 @@ func TestGitHTTP_CountsPushAndClone(t *testing.T) {
 		t.Errorf("upload-pack bytes delta = %v, want the %d bytes served", d, rr.Body.Len())
 	}
 }
+
+// What git posts before a push larger than http.postBuffer, to test its credentials.
+func TestGitReceivePack_AnswersTheProbeBeforeALargePush(t *testing.T) {
+	r := seedEditRepo(t)
+	req := httptest.NewRequest(http.MethodPost, r.path+"/git-receive-pack", strings.NewReader("0000"))
+	req.Header.Set("Content-Type", "application/x-git-receive-pack-request")
+	req.Header.Set("Authorization", "Bearer "+r.owner.token)
+	rr := httptest.NewRecorder()
+	r.api.ServeHTTP(rr, req)
+	if rr.Code != http.StatusOK || rr.Body.Len() != 0 {
+		t.Errorf("probe = %d %q", rr.Code, rr.Body)
+	}
+}

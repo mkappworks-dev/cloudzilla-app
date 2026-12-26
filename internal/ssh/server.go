@@ -19,7 +19,6 @@ import (
 
 	"github.com/gliderlabs/ssh"
 	gogit "github.com/go-git/go-git/v5"
-	"github.com/go-git/go-git/v5/plumbing/format/pktline"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp/capability"
 	"github.com/go-git/go-git/v5/plumbing/transport"
@@ -308,13 +307,6 @@ func exitWithError(session ssh.Session, format string, args ...any) {
 	_ = session.Exit(1)
 }
 
-// git sends a lone flush-pkt when it needs nothing (ls-remote, an up-to-date fetch or push), and go-git rejects it as
-// malformed.
-func isFlushOnly(r *bufio.Reader) bool {
-	p, err := r.Peek(len(pktline.FlushPkt))
-	return err == nil && bytes.Equal(p, pktline.FlushPkt)
-}
-
 // The commands are the ones go-git applied (non-nil only for git-receive-pack).
 func (s *Server) execGitService(session ssh.Session, svc string, repo *model.Repository, gitRepo *gogit.Repository, vet *service.PushVet, ownerName, repoName, pusherName string) (applied []*packp.Command, err error) {
 	var transferred func() int64
@@ -353,7 +345,7 @@ func (s *Server) execGitService(session ssh.Session, svc string, repo *model.Rep
 		}
 
 		in := bufio.NewReader(session)
-		if isFlushOnly(in) {
+		if gittransport.IsFlushOnly(in) {
 			return nil, nil
 		}
 		req := packp.NewUploadPackRequest()
@@ -402,7 +394,7 @@ func (s *Server) execGitService(session ssh.Session, svc string, repo *model.Rep
 		limiter := gittransport.NewLimitedReadCloser(io.NopCloser(in), s.cfg.MaxPackBytes)
 		counter := gittransport.NewByteCounter(limiter)
 		transferred = counter.Bytes
-		if isFlushOnly(in) {
+		if gittransport.IsFlushOnly(in) {
 			return nil, nil
 		}
 

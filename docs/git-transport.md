@@ -246,6 +246,9 @@ audit log as `branch_protection.bypass` (actor the admin, target the repository,
 it had refused), and a superadmin passing through admin mode is also marked as used there. With the flag off, rules bind
 admins too.
 
+Tag rules (who may create, move or delete a matching tag) and push rules (file size, protected paths, commit message)
+are checked at the same point, for branches and tags alike: see [repo-rules](./repo-rules.md).
+
 The status is sent to the pusher, so an error from the server itself goes only to the server log: a failed rule lookup
 refuses the ref with `internal error checking branch protection`, and a failed ref write (a storer error, which names
 paths on the server) with `failed to update ref`. A pack that can't be stored fails the whole push (HTTP 500, SSH error)
@@ -301,10 +304,11 @@ Tags and other refs may point at any object.
 
 ## Push protection
 
-Both transports build their `vet` hook with `PushVetService.Begin`, so branch protection and the secret check cannot
-drift. `PushVet.Check` runs branch protection, then `PushScan.Check`: on the first ref it walks the commits the push
-adds (`gittransport.AddedCommits`, not `forEachPushedCommit`), scans the blobs each changed against its parents once,
-and refuses a ref reaching a secret whose rule is set to `block` with
+Both transports build their `vet` hook with `PushVetService.Begin`, so the checks cannot drift between them.
+`PushVet.Check` runs branch protection, tag rules, push rules ([repo-rules](./repo-rules.md)) and the LFS pointer check,
+then `PushScan.Check`: on the first ref it walks the commits the push adds (`gittransport.AddedCommits`, not
+`forEachPushedCommit`), scans the blobs each changed against its parents once, and refuses a ref reaching a secret whose
+rule is set to `block` with
 `secret detected: <type> in <path>:<line>[ and N more]; if it is not a live secret, a writer can allow it at <base_url>/<owner>/<repo>/security/secrets/<n>`.
 Other failures read `internal error checking for secrets`. A value with a closed alert is skipped. The
 `secret_scanning.push_timeout`, `max_blobs` and a scanner error let the push through and log
@@ -448,7 +452,8 @@ as for a missing repo. `access denied` goes only to a reader who may not push, a
 
 When git needs nothing — `ls-remote`, a fetch or push that's already up to date, a clone of an empty repository — it
 sends a lone flush-pkt instead of a request. go-git rejects that as malformed, so the server checks for it first and
-exits with status 0.
+exits with status 0. Over HTTP git posts the same flush-pkt to test its credentials before a push larger than
+`http.postBuffer` (1 MiB by default), and gets an empty `200`.
 
 ## Repository Permission Rules
 
