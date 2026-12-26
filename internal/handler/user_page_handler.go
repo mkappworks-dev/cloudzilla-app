@@ -29,6 +29,11 @@ func (h *Handler) PageUser(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		org, orgErr := h.Services.Org.Get(r.Context(), username)
 		if orgErr != nil {
+			if moved, aliasErr := h.Services.User.ResolveAlias(r.Context(), username); aliasErr == nil {
+				to := url.URL{Path: "/" + moved.Username, RawQuery: r.URL.RawQuery}
+				http.Redirect(w, r, to.String(), http.StatusMovedPermanently)
+				return
+			}
 			if moved, aliasErr := h.Services.Org.ResolveAlias(r.Context(), username); aliasErr == nil {
 				http.Redirect(w, r, "/"+url.PathEscape(moved.Name), http.StatusMovedPermanently)
 				return

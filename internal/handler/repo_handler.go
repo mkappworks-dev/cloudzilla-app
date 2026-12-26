@@ -105,7 +105,12 @@ func (h *Handler) ListUserRepos(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "user not found")
 		return
 	}
-	if repos == nil {
+	if len(repos) == 0 {
+		// The 404 is what lets middleware.UserAlias redirect a former username.
+		if _, err := h.Services.User.ResolveAlias(r.Context(), owner); err == nil {
+			writeError(w, http.StatusNotFound, "user not found")
+			return
+		}
 		repos = make([]model.Repository, 0)
 	}
 	writeJSON(w, http.StatusOK, repos)

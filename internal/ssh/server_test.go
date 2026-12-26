@@ -263,6 +263,9 @@ func TestSessionHandler_Alias(t *testing.T) {
 		t.Fatalf("add read-only deploy key: %v", err)
 	}
 
+	former := "former_" + sfx
+	testutil.Exec(t, db, `INSERT INTO user_aliases (user_id, name, held_until) VALUES ($1, $2, NOW())`, meID, former)
+
 	hint := "warning: repository moved to " + me + "/" + mine + "; update your remote\n"
 	for _, tc := range []struct {
 		name       string
@@ -273,6 +276,8 @@ func TestSessionHandler_Alias(t *testing.T) {
 	}{
 		{"fetch", userKey, "git-upload-pack '/" + me + "/" + oldMine + ".git'", hint, 0},
 		{"push", userKey, "git-receive-pack '/" + me + "/" + oldMine + ".git'", hint, 0},
+		{"fetch under the owner's former name", userKey, "git-upload-pack '/" + former + "/" + mine + ".git'", hint, 0},
+		{"repository renamed before its owner", userKey, "git-upload-pack '/" + former + "/" + oldMine + ".git'", hint, 0},
 		{"deploy key bound to the repo", deployKey, "git-receive-pack '/" + me + "/" + oldMine + ".git'", hint, 0},
 		{"read-only deploy key push", readOnlyKey, "git-receive-pack '/" + me + "/" + oldMine + ".git'", "deploy key is read-only\n", 1},
 		{"reader of a private repo's alias, fetch", userKey, "git-upload-pack '/" + other + "/" + oldTheirs + ".git'", "repository not found\n", 1},
