@@ -39,3 +39,21 @@ func (h *Handler) PageAdminRepos(w http.ResponseWriter, r *http.Request) {
 		Confirm: h.confirmFactors(r, claims.UserID),
 	}))
 }
+
+func (h *Handler) PageAdminOrgs(w http.ResponseWriter, r *http.Request) {
+	claims, _ := middleware.ClaimsFromContext(r.Context())
+	q := r.URL.Query()
+	f := model.AdminOrgFilter{Query: strings.TrimSpace(q.Get("q")), Owners: q.Get("owners")}
+	f.Sort, f.Desc = model.AdminOrgSort.Resolve(q.Get("sort"), q.Get("dir"))
+	list, err := h.Services.Org.ListForAdmin(r.Context(), claims.UserID, f, adminListPage(r), adminListPerPage)
+	if err != nil {
+		slog.Error("list organizations for admin", "error", err)
+		h.ServerError(w, r)
+		return
+	}
+	h.render(w, r, pages.AdminOrgs(view.AdminOrgsData{
+		BasePage: basePage(r, h.Services),
+		Orgs:     list.Rows, Filter: f, TotalCount: list.Total, Page: list.Page, PerPage: adminListPerPage,
+		Confirm: h.confirmFactors(r, claims.UserID),
+	}))
+}

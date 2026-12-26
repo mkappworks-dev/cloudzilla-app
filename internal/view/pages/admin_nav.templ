@@ -27,6 +27,9 @@ templ adminTabs(base view.BasePage, currentPath string) {
 		@components.TabLink("/admin/repositories", currentPath == "/admin/repositories") {
 			Repositories
 		}
+		@components.TabLink("/admin/organizations", currentPath == "/admin/organizations") {
+			Organizations
+		}
 		@components.TabLink("/admin/audit-log", currentPath == "/admin/audit-log") {
 			Audit log
 		}

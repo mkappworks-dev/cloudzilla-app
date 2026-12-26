@@ -43,7 +43,7 @@ func mustNotContain(t *testing.T, body string, bad ...string) {
 
 func TestAdminLists_AreForSuperadmins(t *testing.T) {
 	e := newAdminListEnv(t)
-	for _, path := range []string{"/admin/repositories"} {
+	for _, path := range []string{"/admin/repositories", "/admin/organizations"} {
 		if rr := serve(e.h, browserRequest(http.MethodGet, path, e.owner, nil)); rr.Code == http.StatusOK {
 			t.Errorf("%s: a user got 200", path)
 		}
@@ -180,6 +180,51 @@ func TestAdminRepoRestore_RefusesAnIDOfAnotherRepository(t *testing.T) {
 	if n := countRows(t, e.db, `SELECT COUNT(*) FROM repositories WHERE id = $1 AND deleted_at IS NOT NULL`, other.ID); n != 1 {
 		t.Error("restoring one name restored another repository")
 	}
+}
+
+func TestPageAdminOrgs_ListsOwnersAndActions(t *testing.T) {
+	e := newAdminListEnv(t)
+	org := e.org(t)
+	list := "/admin/organizations?q=" + org.Name
+	api := "/api/v1/orgs/" + org.Name + "/delete"
+
+	out := e.page(t, list)
+	mustContain(t, out, org.Name, e.ownerName, "/api/v1/admin/orgs/"+org.Name+"/owners", "/admin/mode?next=%2Fadmin%2Forganizations%3F")
+	mustNotContain(t, out, api, `href="/orgs/`+org.Name+`/settings"`)
+
+	in := e.page(t, list, e.mode)
+	mustContain(t, in, api, "It has no repositories.", `href="/orgs/`+org.Name+`/settings"`)
+
+	repo := e.repo(t, "orgs-own", false)
+	if _, err := e.db.Exec(`UPDATE repositories SET owner_id = NULL, org_id = $2, owner_name = $3 WHERE id = $1`, repo.ID, org.ID, org.Name); err != nil {
+		t.Fatal(err)
+	}
+	live := e.page(t, list, e.mode)
+	mustContain(t, live, "Delete or transfer its 1 repository first.")
+	mustNotContain(t, live, api)
+
+	if _, err := e.db.Exec(`UPDATE repositories SET deleted_at = NOW() WHERE id = $1`, repo.ID); err != nil {
+		t.Fatal(err)
+	}
+	mustContain(t, e.page(t, list, e.mode), api, "Its 1 deleted repository can't be restored after this.")
+}
+
+func TestPageAdminOrgs_FindsOnesWithNoActiveOwner(t *testing.T) {
+	e := newAdminListEnv(t)
+	org := e.org(t)
+	list := "/admin/organizations?owners=none&q=" + org.Name
+	mustContain(t, e.page(t, list), "No organizations match.")
+	if _, err := e.db.Exec(`UPDATE users SET suspended_at = NOW() WHERE id = $1`, e.ownerID); err != nil {
+		t.Fatal(err)
+	}
+	mustContain(t, e.page(t, list), `href="/`+org.Name+`"`, "No active owner")
+
+	rr := e.post(e.admin, "/api/v1/admin/orgs/"+org.Name+"/owners",
+		url.Values{"username": {e.adminName}, "password": {adminPassword}, "return_to": {list}})
+	if got := rr.Header().Get("HX-Redirect"); got != list {
+		t.Fatalf("add owner went to %q (%d %s)", got, rr.Code, rr.Body)
+	}
+	mustContain(t, e.page(t, list), "No organizations match.")
 }
 
 func TestTransferRepo_OnlySuperadminsLearnAnAccountIsSuspended(t *testing.T) {

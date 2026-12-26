@@ -168,13 +168,21 @@ func (h *Handler) AdminIssuePasswordResetLink(w http.ResponseWriter, r *http.Req
 	}))
 }
 
+const adminOrgOwnerFormError = "#admin-org-owner-error"
+
 func (h *Handler) AdminAddOrgOwner(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok || !claims.IsSuperadmin {
 		writeError(w, http.StatusForbidden, "forbidden")
 		return
 	}
-	if !h.confirmAction(w, r, claims.UserID, confirmationFrom(r), "") {
+	// The account page posts from an inline form with no slot; the organization list posts from a dialog.
+	back := adminReturn(r, "")
+	slot := ""
+	if back != "" {
+		slot = adminOrgOwnerFormError
+	}
+	if !h.confirmAction(w, r, claims.UserID, confirmationFrom(r), slot) {
 		return
 	}
 	orgName := chi.URLParam(r, "org")
@@ -185,12 +193,20 @@ func (h *Handler) AdminAddOrgOwner(w http.ResponseWriter, r *http.Request) {
 		if status == http.StatusInternalServerError {
 			slog.Error("admin add org owner", "org", orgName, "username", username, "error", err)
 		}
+		if slot != "" && r.Header.Get("HX-Request") == "true" {
+			renderFormRefusal(w, slot, msg)
+			return
+		}
 		writeError(w, status, msg)
 		return
 	}
 	h.Services.AuditLog.Record(r.Context(), r, claims.UserID, claims.Username, model.AuditActionAdminOrgOwnerAdd, model.AuditTargetOrg, org.ID, org.Name,
 		map[string]any{"username": u.Username})
-	back := "/admin/users/" + url.PathEscape(u.Username)
+	if back != "" {
+		redirectAfterAction(w, r, back)
+		return
+	}
+	back = "/admin/users/" + url.PathEscape(u.Username)
 	if from := strings.TrimSpace(r.FormValue("from")); from != "" {
 		back = "/admin/users/" + url.PathEscape(from)
 	}

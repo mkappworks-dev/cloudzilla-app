@@ -32,3 +32,12 @@ func (s *RepoService) ListForAdmin(ctx context.Context, viewerID int64, f model.
 			return s.repos.ListForAdmin(ctx, viewerID, f, limit, offset)
 		})
 }
+
+// ListForAdmin needs no admin mode, as for repositories.
+func (s *OrgService) ListForAdmin(ctx context.Context, viewerID int64, f model.AdminOrgFilter, page, perPage int) (AdminPage[model.AdminOrgRow], error) {
+	return adminPage(page, perPage,
+		func() (int, error) { return s.orgs.CountForAdmin(ctx, f) },
+		func(limit, offset int) ([]model.AdminOrgRow, error) {
+			return s.orgs.ListForAdmin(ctx, viewerID, f, limit, offset)
+		})
+}
