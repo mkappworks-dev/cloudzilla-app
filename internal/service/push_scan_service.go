@@ -442,7 +442,8 @@ func (p *PushScan) walk() {
 	}
 	p.walked = true
 	p.deadline = time.Now().Add(p.svc.cfg.PushTimeout)
-	commits, err := gittransport.AddedCommits(p.store, p.tips)
+	// The transport refuses an unread tip for its missing objects, so the scan goes on with the others.
+	commits, _, err := gittransport.AddedCommits(p.store, p.tips)
 	if err != nil {
 		p.stop("walk failed", err)
 		return

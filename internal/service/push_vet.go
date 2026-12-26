@@ -104,9 +104,12 @@ func (v *PushVet) Check(cmd *packp.Command) error {
 		}
 	}
 	// Before the secret scan, so a push these rules refuse files no alert as blocked.
-	if v.rules != nil && cmd.Action() != packp.Delete {
-		if err := v.rules.Check(v.ctx, cmd.Name, cmd.New); err != nil {
-			return err
+	if v.rules != nil {
+		v.rules.Prepare()
+		if cmd.Action() != packp.Delete {
+			if err := v.rules.Check(v.ctx, cmd.Name, cmd.New); err != nil {
+				return err
+			}
 		}
 	}
 	if err := v.checkLFS(cmd); err != nil {

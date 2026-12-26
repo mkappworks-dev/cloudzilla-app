@@ -90,6 +90,13 @@ func TestPushRuleCheckSizeIsNotFooledByAnEntryOfAnotherKind(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		before, err := repo.CommitObject(tip)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := st.SetReference(plumbing.NewHashReference("refs/heads/before", before.ParentHashes[0])); err != nil {
+			t.Fatal(err)
+		}
 		if err := pushRuleCheck(t, repo, model.PushRules{MaxFileBytes: 100}).Check(t.Context(), "refs/heads/main", tip); !errors.Is(err, ErrFileTooLarge) {
 			t.Errorf("%s: err = %v, want ErrFileTooLarge", name, err)
 		}

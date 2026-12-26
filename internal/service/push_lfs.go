@@ -1,6 +1,7 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"io"
@@ -52,8 +53,8 @@ func newLFSPushCheck(links *store.LFSStore, repo *model.Repository, st storer.St
 // check must run before the refs move, so the commits no ref reaches are the push's own. It stamps each link it
 // verifies so a concurrent prune can't unlink it before the refs move.
 func (c *lfsPushCheck) check(ctx context.Context, newTip plumbing.Hash) error {
-	commits, err := gittransport.AddedCommits(c.store, []plumbing.Hash{newTip})
-	if err != nil {
+	commits, unread, err := gittransport.AddedCommits(c.store, []plumbing.Hash{newTip})
+	if err = cmp.Or(err, unread[newTip]); err != nil {
 		slog.Warn("lfs push check: walk failed; allowing push", "repo_id", c.repo.ID, "error", err)
 		return nil
 	}

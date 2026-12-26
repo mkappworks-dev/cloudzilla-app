@@ -13,6 +13,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 	"github.com/go-git/go-git/v5/storage/filesystem"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
@@ -255,4 +256,65 @@ func gitDir(t *testing.T, repo *gogit.Repository) string {
 		t.Fatalf("storer is %T", repo.Storer)
 	}
 	return st.Filesystem().Root()
+}
+
+func TestPushRules_RenamingABranchInOnePushIsNotNewHistory(t *testing.T) {
+	e := newPushRuleEnv(t, model.PushRules{})
+	old := e.c.Commit(e.r.mainTip, map[string]string{"old.bin": strings.Repeat("o", 4096)}, "wip")
+	e.want("before the rules", e.try("refs/heads/old", old), "ok")
+	e.set(model.PushRules{MaxFileBytes: 2048, ProtectedPaths: []string{"*.bin"}, CommitMessagePattern: "^fix: "})
+
+	refs := receivePackOf(t, e.h, e.r, e.c.Pack(),
+		&packp.Command{Name: "refs/heads/old", Old: old}, &packp.Command{Name: "refs/heads/new", New: old})
+	e.want("the delete", refs["refs/heads/old"], "ok")
+	e.want("the create", refs["refs/heads/new"], "ok")
+}
+
+func TestPushRules_AnUnreadableTipFailsOnlyItsOwnRef(t *testing.T) {
+	e := newPushRuleEnv(t, model.PushRules{MaxFileBytes: 2048})
+	broken := e.c.CommitTree(missingCommit, e.c.Tree(), "orphan")
+	fits := e.c.Commit(e.r.mainTip, map[string]string{"a": "a"}, "a")
+	large := e.c.Commit(e.r.mainTip, map[string]string{"b": strings.Repeat("b", 4096)}, "b")
+
+	refs := receivePackOf(t, e.h, e.r, e.c.Pack(), &packp.Command{Name: "refs/heads/broken", New: broken},
+		&packp.Command{Name: "refs/heads/fits", New: fits}, &packp.Command{Name: "refs/heads/large", New: large})
+	e.want("the broken ref", refs["refs/heads/broken"], gittransport.ErrMissingObjects.Error())
+	e.want("a good ref", refs["refs/heads/fits"], "ok")
+	if got := refs["refs/heads/large"]; !strings.HasPrefix(got, "file too large: b in ") {
+		t.Errorf("a refused ref = %q", got)
+	}
+}
+
+func TestPushRules_AFolderListedAsSomethingElse(t *testing.T) {
+	for name, rules := range map[string]model.PushRules{
+		"paths": {ProtectedPaths: []string{".cloudzilla/**"}},
+		"size":  {MaxFileBytes: 2048},
+	} {
+		for kind, mode := range map[string]filemode.FileMode{"file": filemode.Regular, "symlink": filemode.Symlink, "submodule": filemode.Submodule} {
+			t.Run(name+" "+kind, func(t *testing.T) {
+				e := newPushRuleEnv(t, rules)
+				inner := e.c.Tree(object.TreeEntry{Name: "ci.yml", Mode: filemode.Regular, Hash: e.c.Blob(strings.Repeat("x", 4096))})
+				root := e.c.Tree(object.TreeEntry{Name: ".cloudzilla", Mode: mode, Hash: inner})
+				e.want("push", e.try("refs/heads/a", e.c.CommitTree(e.r.mainTip, root, "x")),
+					"malformed commit: <sha> lists the folder .cloudzilla as something else")
+			})
+		}
+	}
+	e := newPushRuleEnv(t, model.PushRules{MaxFileBytes: 2048, ProtectedPaths: []string{".cloudzilla/**"}})
+	root := e.c.Tree(object.TreeEntry{Name: "lib", Mode: filemode.Submodule, Hash: missingCommit})
+	e.want("a real submodule", e.try("refs/heads/a", e.c.CommitTree(e.r.mainTip, root, "x")), "ok")
+}
+
+func TestPushRules_MovingAnOldLargeFile(t *testing.T) {
+	e := newPushRuleEnv(t, model.PushRules{})
+	large := strings.Repeat("o", 4096)
+	old := e.c.Commit(e.r.mainTip, map[string]string{"a/old.bin": large}, "add")
+	e.want("before the limit", e.try("refs/heads/old", old), "ok")
+	e.set(model.PushRules{MaxFileBytes: 2048})
+
+	moved := e.c.Commit(old, map[string]string{"a/old.bin": "", "b/new.bin": large}, "move")
+	e.want("a move", e.try("refs/heads/moved", moved), "ok")
+	if got := e.try("refs/heads/changed", e.c.Commit(old, map[string]string{"b/new.bin": large + "o"}, "change")); !strings.HasPrefix(got, "file too large: b/new.bin") {
+		t.Errorf("a changed copy = %q", got)
+	}
 }

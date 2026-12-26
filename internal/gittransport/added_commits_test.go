@@ -1,6 +1,7 @@
 package gittransport_test
 
 import (
+	"maps"
 	"slices"
 	"testing"
 
@@ -38,25 +39,31 @@ func TestAddedCommits(t *testing.T) {
 	tip1 := repo.commit("tip1", tree, shared)
 	tip2 := repo.commit("tip2", tree, shared)
 	tagged := repo.tag(tip2, plumbing.CommitObject)
+	broken := repo.commit("broken", tree, plumbing.NewHash("01"))
 
 	for _, tc := range []struct {
 		name string
 		tips []plumbing.Hash
 		want []plumbing.Hash
+		bad  []plumbing.Hash
 	}{
-		{"new branch counts only what no ref reaches", []plumbing.Hash{b}, []plumbing.Hash{a, b}},
-		{"a tip a ref already holds adds nothing", []plumbing.Hash{r.base}, nil},
-		{"two tips share their commits once", []plumbing.Hash{tip1, tip2}, []plumbing.Hash{a, b, shared, tip1, tip2}},
-		{"an annotated tag is read through to its commit", []plumbing.Hash{tagged}, []plumbing.Hash{a, b, shared, tip2}},
-		{"an unrelated branch off main", []plumbing.Hash{side}, []plumbing.Hash{side}},
+		{"new branch counts only what no ref reaches", []plumbing.Hash{b}, []plumbing.Hash{a, b}, nil},
+		{"a tip a ref already holds adds nothing", []plumbing.Hash{r.base}, nil, nil},
+		{"two tips share their commits once", []plumbing.Hash{tip1, tip2}, []plumbing.Hash{a, b, shared, tip1, tip2}, nil},
+		{"an annotated tag is read through to its commit", []plumbing.Hash{tagged}, []plumbing.Hash{a, b, shared, tip2}, nil},
+		{"an unrelated branch off main", []plumbing.Hash{side}, []plumbing.Hash{side}, nil},
+		{"a tip with a missing parent leaves the others", []plumbing.Hash{broken, side}, []plumbing.Hash{side}, []plumbing.Hash{broken}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := gittransport.AddedCommits(r.repo.Storer, tc.tips)
+			got, unread, err := gittransport.AddedCommits(r.repo.Storer, tc.tips)
 			if err != nil {
 				t.Fatalf("AddedCommits: %v", err)
 			}
 			if !slices.Equal(sortedHashes(commitHashes(got)), sortedHashes(tc.want)) {
 				t.Errorf("got %v, want %v", sortedHashes(commitHashes(got)), sortedHashes(tc.want))
+			}
+			if bad := slices.Collect(maps.Keys(unread)); !slices.Equal(bad, tc.bad) {
+				t.Errorf("unread %v, want %v", bad, tc.bad)
 			}
 		})
 	}

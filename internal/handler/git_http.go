@@ -383,8 +383,11 @@ func (h *Handler) GitReceivePack(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var counter *gittransport.ByteCounter
-	exchanged := false
+	exchanged, probe := false, false
 	defer func() {
+		if probe {
+			return
+		}
 		var n int64
 		if counter != nil {
 			n = counter.Bytes()
@@ -405,7 +408,7 @@ func (h *Handler) GitReceivePack(w http.ResponseWriter, r *http.Request) {
 
 	buffered := bufio.NewReader(body)
 	if gittransport.IsFlushOnly(buffered) {
-		exchanged = true
+		probe = true
 		w.Header().Set("Content-Type", "application/x-git-receive-pack-result")
 		w.WriteHeader(http.StatusOK)
 		return

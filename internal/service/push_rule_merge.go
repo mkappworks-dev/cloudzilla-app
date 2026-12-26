@@ -141,7 +141,8 @@ func (s *PushRuleService) mergeRefusal(ctx context.Context, repo *model.Reposito
 			return err
 		}
 	}
-	if !squash || m.Message == "" || rules.message == nil || rules.message.MatchString(m.Message) {
+	// The default message lists the squashed commits' subjects, and one of those must not satisfy the pattern.
+	if !squash || m.Message == "" || rules.message == nil || rules.message.MatchString(FirstLine(m.Message)) {
 		return nil
 	}
 	return fmt.Errorf("%w: the squash commit's %q doesn't match this repository's pattern %s", ErrCommitMessage, subjectOf(m.Message), rules.CommitMessagePattern)

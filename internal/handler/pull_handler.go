@@ -581,6 +581,9 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 		message = service.DefaultMergeMessage(pr.HeadRepo+":"+pr.HeadBranch, pr.BaseBranch)
 	}
 
+	if headHash.IsZero() {
+		return nil, &mergeRefusal{http.StatusUnprocessableEntity, "merge blocked: the head branch can't be read"}
+	}
 	if err := h.mergeRuleRefusal(ctx, repo, actor.UserID, service.Merge{Pull: pr, Head: headHash, Strategy: strategy, Message: message, Auto: auto}); err != nil {
 		return nil, err
 	}

@@ -229,10 +229,22 @@ func TestPushRules_MergeFromThisRepository(t *testing.T) {
 	assertRefused(t, "the default squash title", code, body, "merge blocked: commit message: the squash commit's")
 	assertRef(t, r.raceRepo, "main", tip)
 	rr := requestAPIBody(r.api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token,
+		`{"state":"merged","merge_strategy":"squash","merge_title":"wip","merge_message":"fix: f"}`)
+	assertRefused(t, "a match below the title", rr.Code, rr.Body.String(), `the squash commit's "wip"`)
+	rr = requestAPIBody(r.api, http.MethodPatch, "/api/v1/repos"+r.path+"/pulls/1", r.owner.token,
 		`{"state":"merged","merge_strategy":"squash","merge_title":"fix: f","merge_message":"why"}`)
 	if rr.Code != http.StatusOK {
 		t.Errorf("a squash title that fits = %d %s", rr.Code, rr.Body)
 	}
+}
+
+func TestPushRules_MergeWithoutAHeadBranch(t *testing.T) {
+	r := seedEditRepo(t)
+	seedOpenPull(t, r.db, r.seededRepo)
+	testutil.Exec(t, r.db, `UPDATE pull_requests SET head_branch = 'gone' WHERE repo_id = $1`, r.id)
+	setPushRules(t, r.db, r.id, model.PushRules{MaxFileBytes: 1})
+	code, body := r.mergeVia(t, "merge")
+	assertRefused(t, "a missing head", code, body, "merge blocked: the head branch can't be read")
 }
 
 func TestPushRules_MergeCommitFromThisRepositoryIsNotJudged(t *testing.T) {

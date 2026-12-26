@@ -32,10 +32,13 @@ type PushRuleCheck struct {
 
 	tips     []plumbing.Hash
 	walked   bool
+	walkErr  error
+	unread   map[plumbing.Hash]error
 	commits  []*object.Commit
 	byHash   map[plumbing.Hash]*object.Commit
 	verdicts map[plumbing.Hash]error
 	blobSize map[plumbing.Hash]int64
+	hidden   map[plumbing.Hash]bool
 }
 
 // userID is 0 for a deploy key.
@@ -46,6 +49,7 @@ func (s *PushRuleService) Begin(ctx context.Context, repo *model.Repository, git
 		byHash:   map[plumbing.Hash]*object.Commit{},
 		verdicts: map[plumbing.Hash]error{},
 		blobSize: map[plumbing.Hash]int64{},
+		hidden:   map[plumbing.Hash]bool{},
 	}
 }
 
@@ -55,8 +59,23 @@ func (c *PushRuleCheck) WithoutMessages() *PushRuleCheck {
 	return c
 }
 
-// Expect names every new value of the push, so one walk made before any ref moves covers them all.
+// Expect names every new value of the push, for Prepare.
 func (c *PushRuleCheck) Expect(tips []plumbing.Hash) { c.tips = tips }
+
+// Prepare must run before the push's first ref moves, deletes included: once a branch is gone, its commits look new.
+func (c *PushRuleCheck) Prepare() {
+	if len(c.tips) == 0 {
+		return
+	}
+	// Check reports either error, for the refs that depend on it.
+	if rules, err := c.load(); err == nil && c.applies(rules) {
+		_ = c.walk()
+	}
+}
+
+func (c *PushRuleCheck) applies(rules *compiledPushRules) bool {
+	return rules.MaxFileBytes > 0 || len(rules.paths) > 0 || rules.message != nil && !c.noWords
+}
 
 // Check must run before ref moves to tip. A pusher sees the error's text, so a failed read is logged and returned as
 // ErrRuleCheckFailed.
@@ -74,7 +93,7 @@ func (c *PushRuleCheck) check(ctx context.Context, ref plumbing.ReferenceName, t
 	if err != nil {
 		return err
 	}
-	if rules.MaxFileBytes == 0 && len(rules.paths) == 0 && (rules.message == nil || c.noWords) {
+	if !c.applies(rules) {
 		return nil
 	}
 	return c.svc.unlessBypassed(ctx, c.repo.ID, c.userID, rules, c.judge(ctx, rules, tip), map[string]any{"ref": ref.String()})
@@ -95,7 +114,13 @@ func (c *PushRuleCheck) judge(ctx context.Context, rules *compiledPushRules, tip
 	if obj.Type() != plumbing.CommitObject {
 		return c.judgeLoose(ctx, rules, obj)
 	}
-	if err := c.walk(tip); err != nil {
+	if len(c.tips) == 0 {
+		c.tips = []plumbing.Hash{tip}
+	}
+	if err := c.walk(); err != nil {
+		return err
+	}
+	if err := c.unread[tip]; err != nil {
 		return err
 	}
 	for _, cm := range reachableCommits(c.commits, c.byHash, []plumbing.Hash{obj.Hash()}) {
@@ -129,18 +154,17 @@ func (c *PushRuleCheck) peel(h plumbing.Hash) (plumbing.EncodedObject, error) {
 	return nil, errors.New("tags nested too deep")
 }
 
-func (c *PushRuleCheck) walk(tip plumbing.Hash) error {
+func (c *PushRuleCheck) walk() error {
 	if c.walked {
-		return nil
-	}
-	if len(c.tips) == 0 {
-		c.tips = []plumbing.Hash{tip}
-	}
-	commits, err := gittransport.AddedCommits(c.git.Storer, c.tips)
-	if err != nil {
-		return err
+		return c.walkErr
 	}
 	c.walked = true
+	commits, unread, err := gittransport.AddedCommits(c.git.Storer, c.tips)
+	if err != nil {
+		c.walkErr = err
+		return err
+	}
+	c.unread = unread
 	c.commits = parentsFirstCommits(commits)
 	for _, cm := range c.commits {
 		c.byHash[cm.Hash] = cm
@@ -196,6 +220,7 @@ func (c *PushRuleCheck) judgeCommit(ctx context.Context, rules *compiledPushRule
 			w.parents = append(w.parents, pc)
 			parents = append(parents, t)
 		}
+		w.parentTrees = parents
 		if rules.MaxFileBytes > 0 {
 			if err := w.sizes(tree, parents, ""); err != nil {
 				return err
@@ -232,6 +257,9 @@ type commitWalk struct {
 	parents []*object.Commit
 	bases   []*object.Tree
 	based   bool
+
+	parentTrees []*object.Tree
+	held        map[plumbing.Hash]bool
 
 	visits int
 	// The first offence and how many there are.
@@ -271,6 +299,59 @@ func (w *commitWalk) sizeRefusal() error {
 	return fmt.Errorf("%w: %s in %s is %s", ErrFileTooLarge, refusalText(w.path), w.name, w.rules.overLimit(w.size, w.found))
 }
 
+// refuseHidden refuses an entry that isn't a folder but names one: go-git follows a path through it, so what it holds
+// would show up without being judged.
+func (w *commitWalk) refuseHidden(e object.TreeEntry, path string) error {
+	hidden, known := w.hidden[e.Hash]
+	if !known {
+		var err error
+		if hidden, err = isTree(w.git, e.Hash); err != nil {
+			return err
+		}
+		w.hidden[e.Hash] = hidden
+	}
+	if hidden {
+		return fmt.Errorf("%w: %s lists the folder %s as something else", ErrMalformedTree, w.name, refusalText(path))
+	}
+	return nil
+}
+
+// parentsHold tells whether a parent has the file anywhere, so moving one that predates the limit isn't adding it. It
+// is asked only about files over the limit, since it reads the parents' whole trees.
+func (w *commitWalk) parentsHold(h plumbing.Hash) (bool, error) {
+	if w.held != nil {
+		return w.held[h], nil
+	}
+	w.held = map[plumbing.Hash]bool{}
+	seen := map[plumbing.Hash]bool{}
+	todo := append([]*object.Tree(nil), w.parentTrees...)
+	for len(todo) > 0 {
+		t := todo[len(todo)-1]
+		todo = todo[:len(todo)-1]
+		if seen[t.Hash] {
+			continue
+		}
+		seen[t.Hash] = true
+		if err := w.ctx.Err(); err != nil {
+			return false, err
+		}
+		for _, e := range t.Entries {
+			switch e.Mode {
+			case filemode.Submodule:
+			case filemode.Dir:
+				sub, err := w.subtree(e)
+				if err != nil {
+					return false, err
+				}
+				todo = append(todo, sub)
+			default:
+				w.held[e.Hash] = true
+			}
+		}
+	}
+	return w.held[h], nil
+}
+
 // sizes looks at the files no parent holds in the same folder. bases are that folder's trees in the parents.
 func (w *commitWalk) sizes(tree *object.Tree, bases []*object.Tree, prefix string) error {
 	if err := w.visit(prefix); err != nil {
@@ -280,7 +361,13 @@ func (w *commitWalk) sizes(tree *object.Tree, bases []*object.Tree, prefix strin
 	// entry that was judged.
 	type entry struct {
 		hash plumbing.Hash
-		dir  bool
+		kind filemode.FileMode
+	}
+	kindOf := func(e object.TreeEntry) entry {
+		if e.Mode == filemode.Dir || e.Mode == filemode.Submodule {
+			return entry{e.Hash, e.Mode}
+		}
+		return entry{e.Hash, filemode.Regular}
 	}
 	known := map[entry]bool{}
 	for _, b := range bases {
@@ -288,21 +375,32 @@ func (w *commitWalk) sizes(tree *object.Tree, bases []*object.Tree, prefix strin
 			return nil
 		}
 		for _, e := range b.Entries {
-			if e.Mode != filemode.Submodule {
-				known[entry{e.Hash, e.Mode == filemode.Dir}] = true
-			}
+			known[kindOf(e)] = true
 		}
 	}
 	for _, e := range tree.Entries {
-		if e.Mode == filemode.Submodule || known[entry{e.Hash, e.Mode == filemode.Dir}] {
+		if known[kindOf(e)] {
 			continue
 		}
 		if e.Mode != filemode.Dir {
+			if err := w.refuseHidden(e, prefix+e.Name); err != nil {
+				return err
+			}
+			if e.Mode == filemode.Submodule {
+				continue
+			}
 			size, err := w.sizeOf(e.Hash)
 			if err != nil {
 				return err
 			}
-			if size > w.rules.MaxFileBytes && w.offends(prefix+e.Name) {
+			if size <= w.rules.MaxFileBytes {
+				continue
+			}
+			held, err := w.parentsHold(e.Hash)
+			if err != nil {
+				return err
+			}
+			if !held && w.offends(prefix+e.Name) {
 				w.size = size
 			}
 			continue
@@ -373,16 +471,22 @@ func (w *commitWalk) changes(tree *object.Tree, parents []*object.Tree, prefix s
 	}
 	for _, name := range names {
 		e, olds := now[name], make([]object.TreeEntry, len(parents))
-		same, folder := true, e.Mode == filemode.Dir
+		same, came, folder := true, !e.Hash.IsZero(), e.Mode == filemode.Dir
 		for i := range parents {
 			olds[i] = was[i][name]
 			same = same && sameValue(olds[i], e)
+			came = came && !sameValue(olds[i], e)
 			folder = folder || olds[i].Mode == filemode.Dir
 		}
 		if same {
 			continue
 		}
 		path := prefix + name
+		if came && e.Mode != filemode.Dir {
+			if err := w.refuseHidden(e, path); err != nil {
+				return err
+			}
+		}
 		if folder {
 			sub, err := w.subtree(e)
 			if err != nil {
