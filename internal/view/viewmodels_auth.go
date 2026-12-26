@@ -14,6 +14,8 @@ type LoginData struct {
 	PasswordError     string
 	// Next is unvalidated; handlers must run it through safeNextPath before redirecting.
 	Next string
+	// PasskeyOrigin is empty while passkeys are off.
+	PasskeyOrigin string
 }
 
 type RegisterData struct {

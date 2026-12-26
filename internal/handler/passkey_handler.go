@@ -142,6 +142,86 @@ func refusePasskeyForm(w http.ResponseWriter, r *http.Request, userID int64, err
 	writeError(w, status, msg)
 }
 
+const (
+	passkeyNonceCookie = "cz_passkey"
+	passkeySignInPath  = "/auth/passkey"
+)
+
+func (h *Handler) setPasskeyNonce(w http.ResponseWriter, nonce string, maxAge int) {
+	http.SetCookie(w, &http.Cookie{
+		Name: passkeyNonceCookie, Value: nonce, MaxAge: maxAge, Path: passkeySignInPath,
+		HttpOnly: true, Secure: h.Cfg.Auth.CookieSecure, SameSite: http.SameSiteStrictMode,
+	})
+}
+
+func (h *Handler) PasskeySignInOptions(w http.ResponseWriter, r *http.Request) {
+	options, nonce, err := h.Services.Passkey.BeginSignIn(r.Context())
+	if err != nil {
+		refusePasskeyForm(w, r, 0, err)
+		return
+	}
+	h.setPasskeyNonce(w, nonce, int(service.PasskeyChallengeTTL.Seconds()))
+	writeJSON(w, http.StatusOK, options)
+}
+
+// No TOTP step follows: the device verified the user, so the passkey is two factors by itself.
+func (h *Handler) PasskeySignIn(w http.ResponseWriter, r *http.Request) {
+	next := r.FormValue("next")
+	refuse := func(msg string) { h.renderLoginError(w, r, next, msg) }
+
+	var nonce string
+	if c, err := r.Cookie(passkeyNonceCookie); err == nil {
+		nonce = c.Value
+	}
+	h.setPasskeyNonce(w, "", -1)
+	p, err := h.Services.Passkey.FinishSignIn(r.Context(), nonce, []byte(r.FormValue("passkey")))
+	switch {
+	case errors.Is(err, service.ErrPasskeyFailed):
+		refuse("That passkey didn't work here. Try again, or sign in another way.")
+		return
+	case err != nil:
+		_, msg := passkeyRefusal(err)
+		slog.Error("passkey sign-in", "error", err)
+		refuse(msg)
+		return
+	}
+
+	user, token, err := h.passkeySession(r, p.UserID)
+	if errors.Is(err, service.ErrAccountSuspended) {
+		refuse(accountSuspendedMessage)
+		return
+	}
+	if err != nil {
+		slog.Error("passkey sign-in", "user_id", p.UserID, "error", err)
+		refuse("Something went wrong. Please try again.")
+		return
+	}
+	provider, err := h.Services.Passkey.SignInProvider(r.Context(), user.ID)
+	if err != nil {
+		slog.Error("passkey sign-in", "user_id", user.ID, "error", err)
+		refuse("Something went wrong. Please try again.")
+		return
+	}
+	if provider != "" {
+		refuse("This account signs in with " + view.SSOProviderName(provider) + ". Sign in that way, then use your passkey if you are asked for a code.")
+		return
+	}
+	if !h.loginAllowed(r, user) {
+		refuse(loginDisabledMessage)
+		return
+	}
+	h.startSession(w, r, user, token, next, map[string]any{"method": "passkey"})
+}
+
+func (h *Handler) passkeySession(r *http.Request, userID int64) (*model.User, string, error) {
+	token, err := h.Services.User.GenerateTokenForUser(r.Context(), userID)
+	if err != nil {
+		return nil, "", err
+	}
+	user, err := h.Services.TOTP.StoreGetUser(r.Context(), userID)
+	return user, token, err
+}
+
 // Order matters: Edge and Opera also say Chrome, Chrome also says Safari, and Android also says Linux.
 var (
 	browserTokens = [][2]string{{"Edg", "Edge"}, {"OPR/", "Opera"}, {"Firefox/", "Firefox"}, {"FxiOS/", "Firefox"}, {"CriOS/", "Chrome"}, {"Chrome/", "Chrome"}, {"Safari/", "Safari"}}

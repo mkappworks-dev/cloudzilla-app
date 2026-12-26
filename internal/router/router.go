@@ -34,6 +34,12 @@ const (
 	loginAttemptWindow = 15 * time.Minute
 )
 
+const (
+	// Two requests per sign-in, so the same number of tries as loginAttemptLimit.
+	passkeyRequestLimit  = 60
+	passkeyRequestWindow = 15 * time.Minute
+)
+
 const logSearchPerMinute = 60
 
 // Device login codes are unauthenticated, so the per-IP budget caps how many an address can mint.
@@ -66,6 +72,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.Use(chiMiddleware.RequestID)
 	// One instance, so the page and API search routes draw on the same per-client budget.
 	logSearchLimit := middleware.RateLimit(logSearchPerMinute, time.Minute)
+	// One instance, so asking for a challenge and answering it draw on the same per-client budget.
+	passkeyLimit := middleware.RateLimit(passkeyRequestLimit, passkeyRequestWindow)
 	r.Use(middleware.SecurityHeaders(cfg.Server.IsHTTPS()))
 	r.Use(middleware.ClientIP(trustedProxies))
 	r.Use(h.Recoverer)
@@ -166,6 +174,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW, middleware.RateLimit(loginAttemptLimit, loginAttemptWindow)).Post("/login", h.PageLoginSubmit)
 	r.With(optAuthMW).Get("/verify-email", h.PageVerifyEmail)
 	r.With(optAuthMW).Post("/verify-email", h.VerifyEmailSubmit)
+	r.With(passkeyLimit).Post("/auth/passkey", h.PasskeySignIn)
+	r.With(middleware.NoStore, apiBodyLimit, passkeyLimit).Post("/api/v1/auth/passkey/options", h.PasskeySignInOptions)
 	r.Get("/auth/password/forgot", h.PageForgotPassword)
 	r.With(middleware.RateLimit(passwordResetLimit, passwordResetWindow)).Post("/auth/password/forgot", h.ForgotPasswordSubmit)
 	r.Get("/auth/password/reset/{token}", h.PageResetPassword)

@@ -2,6 +2,7 @@ package router_test
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -197,5 +198,174 @@ func TestPasskeyRoutes_SettingsPageStates(t *testing.T) {
 	testutil.Exec(t, e.db, `UPDATE users SET sso_provider = 'ldap', sso_id = $2 WHERE id = $1`, e.userID, "passkey-"+e.username)
 	if body := page(); !strings.Contains(body, "You still sign in with LDAP") {
 		t.Error("an LDAP account isn't told that it signs in with LDAP")
+	}
+}
+
+type passkeyAttempt struct {
+	options []byte
+	nonce   *http.Cookie
+}
+
+func (e passkeyEnv) beginSignIn(t *testing.T) passkeyAttempt {
+	t.Helper()
+	rr := e.post("/api/v1/auth/passkey/options", "", url.Values{}, false)
+	wantStatus(t, rr, http.StatusOK)
+	for _, c := range rr.Result().Cookies() {
+		if c.Name == "cz_passkey" {
+			if !c.HttpOnly || c.SameSite != http.SameSiteStrictMode || c.Path != "/auth/passkey" {
+				t.Errorf("nonce cookie = %s", c)
+			}
+			return passkeyAttempt{options: rr.Body.Bytes(), nonce: c}
+		}
+	}
+	t.Fatal("no nonce cookie")
+	return passkeyAttempt{}
+}
+
+func (e passkeyEnv) finishSignIn(answer, next string, nonce *http.Cookie) *httptest.ResponseRecorder {
+	req := browserRequest(http.MethodPost, "/auth/passkey", "", url.Values{"passkey": {answer}, "next": {next}})
+	if nonce != nil {
+		req.AddCookie(nonce)
+	}
+	return serve(e.h, req)
+}
+
+func (e passkeyEnv) signIn(t *testing.T, next string) *httptest.ResponseRecorder {
+	t.Helper()
+	a := e.beginSignIn(t)
+	return e.finishSignIn(string(e.device.Get(t, a.options)), next, a.nonce)
+}
+
+func wantSession(t *testing.T, rr *httptest.ResponseRecorder, location string) {
+	t.Helper()
+	if _, ok := cookieValue(rr, "cz_token"); !ok || rr.Code != http.StatusSeeOther || rr.Header().Get("Location") != location {
+		t.Errorf("not signed in to %s: %d %q; body: %.300s", location, rr.Code, rr.Header().Get("Location"), rr.Body)
+	}
+}
+
+func wantRefusedSignIn(t *testing.T, rr *httptest.ResponseRecorder, message string) {
+	t.Helper()
+	wantStatus(t, rr, http.StatusOK)
+	bodyHas(t, rr, message)
+	if _, ok := cookieValue(rr, "cz_token"); ok {
+		t.Error("a refused sign-in got a session")
+	}
+}
+
+const passkeyRefused = "That passkey didn&#39;t work here"
+
+func TestPasskeySignIn_SkipsTheCodeAndIsAudited(t *testing.T) {
+	e := newPasskeyEnv(t)
+	testutil.EnableTOTP(t, e.db, e.userID)
+	e.addPasskey(t)
+	wantSession(t, e.signIn(t, "/settings?a=1#x"), "/settings?a=1#x")
+	waitForAudit(t, e.db, e.userID, model.AuditActionLogin, 1)
+	if n := countRows(t, e.db, `SELECT COUNT(*) FROM audit_log WHERE actor_id = $1 AND action = 'login' AND metadata->>'method' = 'passkey'`, e.userID); n != 1 {
+		t.Errorf("%d login entries name the passkey", n)
+	}
+	for _, next := range []string{"", "https://evil.example", "//evil.example", `/\evil.example`} {
+		wantSession(t, e.signIn(t, next), "/")
+	}
+}
+
+func TestPasskeySignIn_WorksDuringALockout(t *testing.T) {
+	e := newPasskeyEnv(t)
+	testutil.EnableTOTP(t, e.db, e.userID)
+	e.addPasskey(t)
+	for range 6 {
+		_ = e.svc.Reauth.CheckSecondFactor(t.Context(), e.userID, "000000", "")
+	}
+	if err := e.svc.Reauth.CheckSecondFactor(t.Context(), e.userID, "000000", ""); !errors.Is(err, service.ErrReauthThrottled) {
+		t.Fatalf("not locked: %v", err)
+	}
+	wantSession(t, e.signIn(t, ""), "/")
+}
+
+func TestPasskeySignIn_SuspendedIsToldOnlyAfterThePasskeyVerified(t *testing.T) {
+	e := newPasskeyEnv(t)
+	e.addPasskey(t)
+	testutil.Exec(t, e.db, `UPDATE users SET suspended_at = NOW() WHERE id = $1`, e.userID)
+	wantRefusedSignIn(t, e.signIn(t, ""), "This account is suspended")
+	e.device.SignWithAnotherKey = true
+	rr := e.signIn(t, "")
+	wantRefusedSignIn(t, rr, passkeyRefused)
+	if strings.Contains(rr.Body.String(), "suspended") {
+		t.Error("an unverified passkey learnt that the account is suspended")
+	}
+}
+
+func TestPasskeySignIn_AllowLogin(t *testing.T) {
+	e := newPasskeyEnv(t)
+	e.addPasskey(t)
+	if err := e.svc.SiteSetting.Set(t.Context(), "allow_login", "false"); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { testutil.Exec(t, e.db, `DELETE FROM site_settings WHERE key = 'allow_login'`) })
+	testutil.Exec(t, e.db, `UPDATE users SET is_invited = FALSE WHERE id = $1`, e.userID)
+	wantRefusedSignIn(t, e.signIn(t, ""), "Login is currently disabled")
+	for _, column := range []string{"is_invited", "is_superadmin"} {
+		testutil.Exec(t, e.db, `UPDATE users SET is_invited = FALSE, is_superadmin = FALSE WHERE id = $1`, e.userID)
+		testutil.Exec(t, e.db, `UPDATE users SET `+column+` = TRUE WHERE id = $1`, e.userID)
+		wantSession(t, e.signIn(t, ""), "/")
+	}
+}
+
+func TestPasskeySignIn_DirectoryAccountsUseTheirProvider(t *testing.T) {
+	e := newPasskeyEnv(t)
+	e.addPasskey(t)
+	for _, provider := range []string{"ldap", "saml"} {
+		testutil.Exec(t, e.db, `UPDATE users SET sso_provider = $2, sso_id = $3 WHERE id = $1`, e.userID, provider, "passkey-"+e.username)
+		wantRefusedSignIn(t, e.signIn(t, ""), "This account signs in with "+strings.ToUpper(provider)+".")
+	}
+	testutil.Exec(t, e.db, `UPDATE users SET sso_provider = NULL, sso_id = NULL, oauth_provider = 'google', oauth_id = $2 WHERE id = $1`, e.userID, "passkey-"+e.username)
+	wantSession(t, e.signIn(t, ""), "/")
+}
+
+func TestPasskeySignIn_AnswersOnlyTheBrowserThatAsked(t *testing.T) {
+	e := newPasskeyEnv(t)
+	e.addPasskey(t)
+	mine, other := e.beginSignIn(t), e.beginSignIn(t)
+	answer := string(e.device.Get(t, mine.options))
+	wantRefusedSignIn(t, e.finishSignIn(answer, "/settings", other.nonce), passkeyRefused)
+	wantRefusedSignIn(t, e.finishSignIn(answer, "", mine.nonce), passkeyRefused)
+
+	fresh := e.beginSignIn(t)
+	wantRefusedSignIn(t, e.finishSignIn(string(e.device.Get(t, fresh.options)), "", nil), passkeyRefused)
+	wantRefusedSignIn(t, e.finishSignIn("", "", nil), passkeyRefused)
+
+	again := e.beginSignIn(t)
+	answer = string(e.device.Get(t, again.options))
+	wantSession(t, e.finishSignIn(answer, "", again.nonce), "/")
+	wantRefusedSignIn(t, e.finishSignIn(answer, "", again.nonce), passkeyRefused)
+}
+
+func TestPasskeySignIn_AfterTheHostnameChangedAndBack(t *testing.T) {
+	e := newPasskeyEnv(t)
+	id := e.addPasskey(t)
+	testutil.Exec(t, e.db, `UPDATE passkeys SET rp_id = 'git.old.example' WHERE id = $1`, id)
+	wantRefusedSignIn(t, e.signIn(t, ""), passkeyRefused)
+	testutil.Exec(t, e.db, `UPDATE passkeys SET rp_id = 'localhost' WHERE id = $1`, id)
+	wantSession(t, e.signIn(t, ""), "/")
+}
+
+func TestPasskeySignIn_ButtonKeepsNextAndTheRouteIsLimited(t *testing.T) {
+	e := newPasskeyEnv(t)
+	rr := serve(e.h, browserRequest(http.MethodGet, "/login?next=/settings", "", nil))
+	for _, want := range []string{`action="/auth/passkey"`, `data-passkey-use="/api/v1/auth/passkey/options"`, `href="http://localhost/login?next=%2Fsettings"`} {
+		bodyHas(t, rr, want)
+	}
+	bodyHas(t, e.finishSignIn("", "/settings", nil), `action="/auth/passkey"`)
+	req := browserRequest(http.MethodPost, "/api/v1/auth/passkey/options", "", url.Values{})
+	req.Header.Del("X-CSRF-Token")
+	wantStatus(t, serve(e.h, req), http.StatusForbidden)
+	last := 0
+	for range 61 {
+		last = e.post("/api/v1/auth/passkey/options", "", url.Values{}, false).Code
+	}
+	if last != http.StatusTooManyRequests {
+		t.Errorf("the 61st request = %d, want 429", last)
+	}
+	if rr := e.finishSignIn("", "", nil); rr.Code != http.StatusTooManyRequests {
+		t.Errorf("signing in has a budget of its own: %d", rr.Code)
 	}
 }

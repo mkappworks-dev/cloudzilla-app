@@ -1,7 +1,33 @@
 package components
 
-import "strconv"
+import (
+	"strconv"
+	"strings"
+)
+
+// PasskeyHost is how pages show the origin.
+func PasskeyHost(origin string) string {
+	_, host, _ := strings.Cut(origin, "://")
+	return host
+}
 
 templ PasskeyIcon(size int) {
 	<svg width={ strconv.Itoa(size) } height={ strconv.Itoa(size) } viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="shrink-0"><circle cx="9" cy="7" r="4"></circle><path d="M2 21v-2a5 5 0 0 1 5-5h4"></path><circle cx="17.5" cy="13.5" r="2.5"></circle><path d="M17.5 16v6l1.8-1.6-1.3-1.4 1.3-1.4"></path></svg>
+}
+
+// PasskeyButton sits in the form that takes the answer. passkeys.js asks optionsURL for a challenge, fills the hidden
+// field and submits. here is this page's path, for the link shown when it was opened at another address.
+templ PasskeyButton(origin, optionsURL, label, here string) {
+	<div data-passkey-origin={ origin }>
+		<input type="hidden" name="passkey"/>
+		@Button(ButtonOutline, ButtonSizeDefault, templ.Attributes{"type": "button", "class": "w-full gap-2", "data-passkey-here": true, "data-passkey-use": optionsURL}) {
+			@PasskeyIcon(18)
+			{ label }
+		}
+		<p data-passkey-error role="alert" class="mt-2 text-center text-[12px] text-destructive empty:hidden"></p>
+		<p data-passkey-elsewhere hidden class="text-center text-[12px] text-muted-foreground">
+			Passkeys work only at <a href={ templ.SafeURL(origin + here) } class="text-foreground underline underline-offset-2 hover:no-underline">{ PasskeyHost(origin) }</a>.
+		</p>
+		<p data-passkey-unsupported hidden class="text-center text-[12px] text-muted-foreground">This browser doesn't support passkeys.</p>
+	</div>
 }

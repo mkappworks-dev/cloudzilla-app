@@ -95,6 +95,20 @@
   }
   settle(document);
 
+  document.addEventListener('click', function (e) {
+    var button = e.target.closest('[data-passkey-use]');
+    if (!button) return;
+    var form = button.form, slot = button.closest('[data-passkey-origin]').querySelector('[data-passkey-error]');
+    slot.textContent = '';
+    button.disabled = true;
+    answer(button.getAttribute('data-passkey-use')).then(function (passkey) {
+      form.elements.passkey.value = passkey;
+      // The passkey stands in for the fields beside it.
+      form.noValidate = true;
+      form.requestSubmit();
+    }).catch(function (error) { slot.textContent = say(error); }).finally(function () { button.disabled = false; });
+  });
+
   var save = document.getElementById('passkey-save');
   if (!save) return;
   var note = document.getElementById('passkey-continue'), slot = document.getElementById('passkeys-error');

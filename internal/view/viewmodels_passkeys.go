@@ -22,12 +22,6 @@ type PasskeysData struct {
 
 func (d PasskeysData) Full() bool { return len(d.Rows) >= model.MaxPasskeysPerUser }
 
-// PasskeyHost is how pages show the origin.
-func PasskeyHost(origin string) string {
-	_, host, _ := strings.Cut(origin, "://")
-	return host
-}
-
 func SSOProviderName(provider string) string {
 	return strings.ToUpper(provider)
 }

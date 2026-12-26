@@ -188,9 +188,9 @@ func settingsPasskeys(data view.PasskeysData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var9 string
-			templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(view.PasskeyHost(data.Origin))
+			templ_7745c5c3_Var9, templ_7745c5c3_Err = templ.JoinStringErrs(components.PasskeyHost(data.Origin))
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/settings_passkeys.templ`, Line: 35, Col: 246}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/settings_passkeys.templ`, Line: 35, Col: 252}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var9))
 			if templ_7745c5c3_Err != nil {

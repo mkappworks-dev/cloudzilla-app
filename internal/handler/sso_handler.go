@@ -205,41 +205,23 @@ func (h *Handler) LDAPLogin(w http.ResponseWriter, r *http.Request) {
 	next := r.FormValue("next")
 
 	if username == "" || password == "" {
-		h.render(w, r, pages.Login(view.LoginData{
-			BasePage:         basePage(r, h.Services),
-			LDAPEnabled:      true,
-			GoogleConfigured: h.googleConfigured(),
-			Error:            "Username and password are required.",
-			Next:             next,
-		}))
+		h.renderLoginError(w, r, next, "Username and password are required.")
 		return
-	}
-
-	renderLoginError := func(msg string) {
-		ldapEnabled, samlEnabled := h.ssoEnabled(r)
-		h.render(w, r, pages.Login(view.LoginData{
-			BasePage:         basePage(r, h.Services),
-			LDAPEnabled:      ldapEnabled,
-			GoogleConfigured: h.googleConfigured(),
-			SAMLEnabled:      samlEnabled,
-			Error:            msg,
-			Next:             next,
-		}))
 	}
 
 	user, token, err := h.Services.SSO.AuthenticateLDAP(r.Context(), username, password)
 	if errors.Is(err, service.ErrAccountSuspended) {
-		renderLoginError(accountSuspendedMessage)
+		h.renderLoginError(w, r, next, accountSuspendedMessage)
 		return
 	}
 	if err != nil {
-		renderLoginError("LDAP authentication failed. Please check your credentials.")
+		h.renderLoginError(w, r, next, "LDAP authentication failed. Please check your credentials.")
 		return
 	}
 
 	if err := h.signIn(w, r, user, token, next); err != nil {
 		slog.Error("ldap sign-in failed", "error", err)
-		renderLoginError("Internal error")
+		h.renderLoginError(w, r, next, "Internal error")
 	}
 }
 
@@ -273,15 +255,7 @@ func (h *Handler) SAMLCallback(w http.ResponseWriter, r *http.Request) {
 		} else {
 			slog.Error("saml callback failed", "error", err)
 		}
-		ldapEnabled, samlEnabled := h.ssoEnabled(r)
-		h.render(w, r, pages.Login(view.LoginData{
-			BasePage:         basePage(r, h.Services),
-			LDAPEnabled:      ldapEnabled,
-			GoogleConfigured: h.googleConfigured(),
-			SAMLEnabled:      samlEnabled,
-			Error:            msg,
-			Next:             r.FormValue("RelayState"),
-		}))
+		h.renderLoginError(w, r, r.FormValue("RelayState"), msg)
 		return
 	}
 

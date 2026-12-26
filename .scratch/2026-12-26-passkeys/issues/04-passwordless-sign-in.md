@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 
 Spec: [../spec.md](../spec.md) (Meeting the other ways in, Decisions 2 and 6)
@@ -19,9 +19,9 @@ Spec: [../spec.md](../spec.md) (Meeting the other ways in, Decisions 2 and 6)
 
 ## Acceptance criteria
 
-- [ ] A TOTP account signs in with no code
-- [ ] A suspended account is refused, and told so only after the passkey verified
-- [ ] `allow_login` off refuses a plain account and admits invited accounts and superadmins
-- [ ] An LDAP- or SAML-linked account is refused, naming the provider, and gets no session
-- [ ] `next` is kept and held to `safeNextPath`
-- [ ] An answer from a browser that didn't ask for the challenge is refused
+- [x] A TOTP account signs in with no code
+- [x] A suspended account is refused, and told so only after the passkey verified
+- [x] `allow_login` off refuses a plain account and admits invited accounts and superadmins
+- [x] An LDAP- or SAML-linked account is refused, naming the provider, and gets no session
+- [x] `next` is kept and held to `safeNextPath`
+- [x] An answer from a browser that didn't ask for the challenge is refused

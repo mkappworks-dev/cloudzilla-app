@@ -171,5 +171,5 @@ func (h *Handler) VerifyTOTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	h.startSession(w, r, u, fullToken, next)
+	h.startSession(w, r, u, fullToken, next, nil)
 }

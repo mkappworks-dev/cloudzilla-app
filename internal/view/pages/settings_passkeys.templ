@@ -32,7 +32,7 @@ templ settingsPasskeys(data view.PasskeysData) {
 		if data.Off {
 			<p role="note" class={ passkeyNoteClass }>Passkeys aren't available on this instance: its address has to use https and a hostname. Ask your administrator.</p>
 		} else {
-			<p role="note" data-passkey-elsewhere hidden class={ passkeyNoteClass }>Passkeys work only at <a href={ templ.SafeURL(data.Origin + "/settings#passkeys") } class="underline underline-offset-2 hover:no-underline">{ view.PasskeyHost(data.Origin) }</a>. Open this page there to add or use one.</p>
+			<p role="note" data-passkey-elsewhere hidden class={ passkeyNoteClass }>Passkeys work only at <a href={ templ.SafeURL(data.Origin + "/settings#passkeys") } class="underline underline-offset-2 hover:no-underline">{ components.PasskeyHost(data.Origin) }</a>. Open this page there to add or use one.</p>
 			<p role="note" data-passkey-unsupported hidden class={ passkeyNoteClass }>This browser doesn't support passkeys.</p>
 			if data.Full() {
 				<p role="note" class={ passkeyNoteClass }>{ "You have " + strconv.Itoa(model.MaxPasskeysPerUser) + " passkeys, the most an account can have. Remove one to add another." }</p>
