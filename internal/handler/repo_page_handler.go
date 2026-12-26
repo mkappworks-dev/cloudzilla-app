@@ -309,7 +309,7 @@ func (h *Handler) PageRepoSettings(w http.ResponseWriter, r *http.Request) {
 		DeployKeys:        deployKeys,
 		BranchProtections: branchProtections,
 		TagProtections:    tagProtections,
-		PushRules:         pushRules,
+		PushRules:         *pushRules,
 		Branches:          branches,
 		CanManage:         canManage,
 		IsOwner:           isOwner,

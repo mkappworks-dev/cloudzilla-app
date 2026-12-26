@@ -47,7 +47,7 @@ templ pushRuleError(field string) {
 	<div id={ view.PushRuleErrorID(field) } data-form-error class="empty:hidden"></div>
 }
 
-templ pushRulesSection(owner, repoName string, rules *model.PushRules) {
+templ pushRulesSection(owner, repoName string, rules model.PushRules) {
 	@components.Card(nil) {
 		@components.CardHeader() {
 			<h2 class="text-base font-semibold tracking-tight">Push rules</h2>

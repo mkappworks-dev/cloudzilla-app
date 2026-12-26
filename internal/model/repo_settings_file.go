@@ -8,6 +8,8 @@ type RepoSettingsFile struct {
 	PullRequests *PullRequestSettings  `json:"pull_requests,omitempty"`
 	Labels       []LabelSettings       `json:"labels,omitzero"`
 	BranchRules  []BranchRuleSettings  `json:"branch_rules,omitzero"`
+	TagRules     []TagRuleSettings     `json:"tag_rules,omitzero"`
+	PushRules    *PushRuleSettings     `json:"push_rules,omitempty"`
 	Environments []EnvironmentSettings `json:"environments,omitzero"`
 }
 
@@ -47,6 +49,23 @@ type BranchRuleSettings struct {
 	PushAllowlist          []string `json:"push_allowlist"`
 	RestrictMerges         bool     `json:"restrict_merges"`
 	MergeAllowlist         []string `json:"merge_allowlist"`
+}
+
+type TagRuleSettings struct {
+	Pattern          string   `json:"pattern"`
+	RestrictCreation bool     `json:"restrict_creation"`
+	CreateAllowlist  []string `json:"create_allowlist"`
+	AllowWorkflows   bool     `json:"allow_workflows"`
+	MoveAllowlist    []string `json:"move_allowlist"`
+	AllowAdminBypass bool     `json:"allow_admin_bypass"`
+}
+
+type PushRuleSettings struct {
+	MaxFileBytes         int64    `json:"max_file_bytes"`
+	ProtectedPaths       []string `json:"protected_paths"`
+	Allowlist            []string `json:"allowlist"`
+	CommitMessagePattern string   `json:"commit_message_pattern"`
+	AllowAdminBypass     bool     `json:"allow_admin_bypass"`
 }
 
 type EnvironmentSettings struct {

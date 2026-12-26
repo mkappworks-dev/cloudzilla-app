@@ -297,7 +297,7 @@ type RepoSettingsData struct {
 	DeployKeys        []model.DeployKey
 	BranchProtections []*model.BranchProtection
 	TagProtections    []*model.TagProtection
-	PushRules         *model.PushRules
+	PushRules         model.PushRules
 	Branches          []string
 	CanManage         bool
 	IsOwner           bool

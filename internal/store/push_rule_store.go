@@ -72,7 +72,7 @@ func savePushRules(ctx context.Context, q querier, r *model.PushRules) error {
 	}
 	err := q.QueryRowContext(ctx,
 		`INSERT INTO repo_push_rules (repo_id, max_file_bytes, protected_paths, commit_message_pattern, allow_admin_bypass)
-		 VALUES ($1, NULLIF($2, 0), $3, $4, $5)
+		 VALUES ($1, NULLIF($2::BIGINT, 0), $3, $4, $5)
 		 ON CONFLICT (repo_id) DO UPDATE SET max_file_bytes = EXCLUDED.max_file_bytes, protected_paths = EXCLUDED.protected_paths,
 		   commit_message_pattern = EXCLUDED.commit_message_pattern, allow_admin_bypass = EXCLUDED.allow_admin_bypass, updated_at = NOW()
 		 RETURNING updated_at`,

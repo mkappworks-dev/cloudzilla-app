@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 03
 
 Spec: [../spec.md](../spec.md) (Settings file)
@@ -18,8 +18,8 @@ Spec: [../spec.md](../spec.md) (Settings file)
 
 ## Acceptance criteria
 
-- [ ] Importing a repository's own export changes nothing
-- [ ] A file without the sections leaves both alone
-- [ ] A list that loses its last name stays closed, and the preview says so
-- [ ] Values go through the same checks as the forms, with the line number in the error
-- [ ] The preview warns when an earlier tag rule already covers a new one
+- [x] Importing a repository's own export changes nothing
+- [x] A file without the sections leaves both alone
+- [x] A list that loses its last name stays closed, and the preview says so
+- [x] Values go through the same checks as the forms, with the line number in the error
+- [x] The preview warns when an earlier tag rule already covers a new one

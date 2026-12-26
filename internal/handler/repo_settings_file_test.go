@@ -29,6 +29,18 @@ func (e *actionsEnv) seedSettings(t *testing.T) {
 			t.Fatalf("rule = %d: %s", rr.Code, rr.Body.String())
 		}
 	}
+	for _, form := range []url.Values{
+		{"pattern": {"v*"}, "restrict_creation": {"true"}, "create_allowlist": {e.writer.name}, "allow_workflows": {"true"}},
+		{"pattern": {"*"}, "move_allowlist": {e.writer.name}, "allow_admin_bypass": {"true"}},
+	} {
+		if rr := e.req(http.MethodPost, "/api/v1/repos"+e.r.path+"/tag-protections/", e.r.owner.token, form); rr.Code != http.StatusCreated {
+			t.Fatalf("tag rule = %d: %s", rr.Code, rr.Body.String())
+		}
+	}
+	push := url.Values{"max_file_mb": {"2048"}, "protected_paths": {"deploy/**\n.cloudzilla/**"}, "allowlist": {e.writer.name}, "commit_message_pattern": {"^fix: "}}
+	if rr := e.req(http.MethodPut, "/api/v1/repos"+e.r.path+"/push-rules", e.r.owner.token, push); rr.Code != http.StatusOK {
+		t.Fatalf("push rules = %d: %s", rr.Code, rr.Body.String())
+	}
 	base := e.createEnvironment(t, "Production")
 	form := url.Values{"wait_minutes": {"10"}, "require_review": {"on"}, "block_self_approval": {"on"}, "reviewers": {e.writer.name}, "restrict_refs": {"on"}, "branches": {"release/*\n!release/old"}, "tags": {"v*"}}
 	if rr := e.req(http.MethodPost, base, e.r.owner.token, form); rr.Code >= 400 || rr.Header().Get("HX-Retarget") != "" {
@@ -61,6 +73,12 @@ func TestExportSettings_WritesEveryFieldInAStableOrder(t *testing.T) {
 			{Pattern: "*", RequireStatusChecks: []string{}, BlockForcePush: true, AllowAdminBypass: true, PushAllowlist: []string{},
 				RestrictMerges: true, MergeAllowlist: []string{e.writer.name}},
 		},
+		TagRules: []model.TagRuleSettings{
+			{Pattern: "v*", RestrictCreation: true, CreateAllowlist: []string{e.writer.name}, AllowWorkflows: true, MoveAllowlist: []string{}},
+			{Pattern: "*", CreateAllowlist: []string{}, MoveAllowlist: []string{e.writer.name}, AllowAdminBypass: true},
+		},
+		PushRules: &model.PushRuleSettings{MaxFileBytes: 2 << 30, ProtectedPaths: []string{"deploy/**", ".cloudzilla/**"},
+			Allowlist: []string{e.writer.name}, CommitMessagePattern: "^fix: "},
 		Environments: []model.EnvironmentSettings{{Name: "Production", WaitMinutes: 10, RequireReview: true, Reviewers: []string{e.writer.name},
 			BlockSelfApproval: true, RestrictRefs: true, BranchPatterns: []string{"release/*", "!release/old"}, TagPatterns: []string{"v*"}}},
 	}
@@ -88,7 +106,7 @@ func TestExportSettings_WritesEveryFieldInAStableOrder(t *testing.T) {
 
 func TestExportSettings_OfAnEmptyRepositoryHasEmptyLists(t *testing.T) {
 	e := newActionsEnv(t)
-	mustContain(t, e.exportSettings(t, e.r.path), `"labels": []`, `"branch_rules": []`, `"environments": []`)
+	mustContain(t, e.exportSettings(t, e.r.path), `"labels": []`, `"branch_rules": []`, `"tag_rules": []`, `"protected_paths": []`, `"environments": []`)
 }
 
 func TestExportSettings_LeavesOutWhatIsNotASetting(t *testing.T) {
