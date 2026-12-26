@@ -25,7 +25,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-const securityTestKey = "AKIAIOSFODNN7EXAMPLE"
+const securityTestKey = "AKIA" + "IOSFODNN7EXAMPQR"
 
 type securityFixture struct {
 	db      *sql.DB
@@ -383,8 +383,8 @@ func TestSecurity_AlertPageMasksTheSecret(t *testing.T) {
 	}
 	page := f.get(f.alertPath(a), owner).Body.String()
 	assertContains(t, page, "AWS_ACCESS_KEY_ID=")
-	assertContains(t, page, "AKIA••••MPLE")
-	assertContains(t, page, "AKIA…MPLE")
+	assertContains(t, page, "AKIA••••MPQR")
+	assertContains(t, page, "AKIA…MPQR")
 	assertContains(t, page, "View file at "+f.headSHA[:7])
 	assertContains(t, page, "Deactivate the key in AWS IAM")
 
@@ -404,7 +404,7 @@ func TestSecurity_PrunedCommitSaysSo(t *testing.T) {
 		t.Fatalf("pruned alert page: %d", rr.Code)
 	}
 	assertContains(t, rr.Body.String(), "Commit no longer available")
-	assertContains(t, rr.Body.String(), "AKIA…MPLE")
+	assertContains(t, rr.Body.String(), "AKIA…MPQR")
 }
 
 func TestSecurity_BlockedAlertShowsBannerAndDefaultBranchStatus(t *testing.T) {

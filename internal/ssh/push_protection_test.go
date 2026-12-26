@@ -23,7 +23,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-const awsKey = "AKIAIOSFODNN7EXAMPLE"
+const awsKey = "AKIA" + "IOSFODNN7EXAMPQR"
 
 type sshPushEnv struct {
 	addr    string

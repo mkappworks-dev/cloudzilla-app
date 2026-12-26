@@ -14,7 +14,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-const snippetKey = "AKIAIOSFODNN7EXAMPLE"
+const snippetKey = "AKIA" + "IOSFODNN7EXAMPQR"
 
 func newSnippetRepo(t *testing.T, content string) (*CodeService, string) {
 	t.Helper()
@@ -61,13 +61,13 @@ func TestSecretSnippet_MasksTheSecretAndKeepsContext(t *testing.T) {
 			t.Errorf("line %d Secret = %v", l.Number, l.Secret)
 		}
 	}
-	if want := "AWS_ACCESS_KEY_ID=AKIA••••MPLE"; got.Lines[3].Text != want {
+	if want := "AWS_ACCESS_KEY_ID=AKIA••••MPQR"; got.Lines[3].Text != want {
 		t.Errorf("secret line = %q, want %q", got.Lines[3].Text, want)
 	}
 }
 
 func TestSecretSnippet_PrivateKeyShowsNoKeyBody(t *testing.T) {
-	content := "# key\n-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA\nQQQQ\n"
+	content := "# key\n-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaC1rZXktdjEAAAAA" + strings.Repeat("Q", 46) + "\nQQQQ\n"
 	svc, sha := newSnippetRepo(t, content)
 	found := secretscan.Scan("config/deploy.env", []byte(content), 1<<20)
 	alert := &model.SecretScanAlert{RepoID: 7, SecretType: "private_key", SecretHash: secretscan.Hash(7, found[0].Value), SecretHint: "OPENSSH"}
@@ -83,6 +83,19 @@ func TestSecretSnippet_PrivateKeyShowsNoKeyBody(t *testing.T) {
 	}
 	if len(got.Lines) != 2 {
 		t.Errorf("want the line before and the header only, got %d lines", len(got.Lines))
+	}
+}
+
+func TestSecretSnippet_AlertFiledBeforeTheRuleWasTightened(t *testing.T) {
+	const docsKey = "AKIA" + "IOSFODNN7EXAMPLE"
+	svc, sha := newSnippetRepo(t, "A="+docsKey+"\n")
+	alert := &model.SecretScanAlert{RepoID: 7, SecretType: "aws_access_key_id", SecretHash: secretscan.Hash(7, docsKey), SecretHint: secretscan.Mask(docsKey)}
+	got, err := svc.SecretSnippet(context.Background(), "ada", "vault", alert, model.SecretScanLocation{CommitSHA: sha, FilePath: "config/deploy.env", LineNumber: 1})
+	if err != nil {
+		t.Fatalf("SecretSnippet: %v", err)
+	}
+	if want := "A=AKIA••••MPLE"; got.Lines[0].Text != want {
+		t.Errorf("line = %q, want %q", got.Lines[0].Text, want)
 	}
 }
 

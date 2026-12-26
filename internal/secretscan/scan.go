@@ -37,8 +37,17 @@ func (f Finding) LogValue() slog.Value {
 	return slog.GroupValue(slog.String("type", f.Type), slog.Int("line", f.Line))
 }
 
-// path is reserved for per-path rules.
 func Scan(path string, content []byte, maxBytes int) []Finding {
+	return scan(path, content, maxBytes, false)
+}
+
+// ScanUnfiltered keeps the matches Scan rejects as placeholders or code. An alert filed before a rule was tightened
+// stores only its value's hash, so this is how its value is found again to be masked.
+func ScanUnfiltered(path string, content []byte, maxBytes int) []Finding {
+	return scan(path, content, maxBytes, true)
+}
+
+func scan(path string, content []byte, maxBytes int, unfiltered bool) []Finding {
 	if len(content) > maxBytes || bytes.IndexByte(content[:min(len(content), binarySniffBytes)], 0) >= 0 {
 		return nil
 	}
@@ -52,11 +61,13 @@ func Scan(path string, content []byte, maxBytes int) []Finding {
 		start := len(out)
 		for _, p := range Patterns {
 			for _, m := range p.Re.FindAllSubmatchIndex(line, -1) {
-				value := string(line[m[2*p.Group]:m[2*p.Group+1]])
+				from := m[2*p.Group]
+				value := string(line[from:m[2*p.Group+1]])
 				if p.spanEnd != nil {
 					value = spanValue(content[off+m[0]:], p.spanEnd)
 				}
-				if p.accept != nil && !p.accept(value) {
+				quoted := from > 0 && (line[from-1] == '"' || line[from-1] == '\'')
+				if !unfiltered && p.accept != nil && !p.accept(match{path: path, value: value, quoted: quoted}) {
 					continue
 				}
 				if seenOnLine(out[start:], value) {

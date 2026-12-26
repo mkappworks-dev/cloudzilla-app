@@ -10,19 +10,30 @@ for every repository; there is no per-repo switch. Code: `internal/secretscan` (
 
 `secretscan.Scan(path, content, maxBytes)` returns at most 50 findings per blob, each with a type, a line and the value
 (which never leaves memory). Content with a NUL in its first 8 KiB, and content over `maxBytes`, yields nothing. `path`
-is reserved for per-path rules and unused today.
+only tells the `jwt_secret` rule whether the file is code or configuration.
 
-| Type                | Matches                                                                                                | Confidence |
-| ------------------- | ------------------------------------------------------------------------------------------------------ | ---------- |
-| `aws_access_key_id` | `AKIA` or `ASIA` plus 16 characters of `A-Z2-7`                                                        | high       |
-| `private_key`       | a `-----BEGIN … PRIVATE KEY-----` header (RSA, EC, OpenSSH, PGP, plain), valued through its END marker | high       |
-| `cloudzilla_token`  | `czp_` plus 64 hex; a finding only when its SHA-256 is in `access_tokens` (see below)                  | high       |
-| `jwt_secret`        | `JWT_SECRET` / `jwt-secret` assignments with a literal of 16 or more characters                        | high       |
-| `generic_api_key`   | `api_key` / `secret` / `token` assigned a quoted 20+ character literal of entropy ≥ 3.5                | low        |
+| Type                | Matches                                                                                                                                                   | Confidence |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| `aws_access_key_id` | `AKIA` or `ASIA` plus 16 characters of `A-Z2-7`, except AWS's documentation keys, which end in `EXAMPLE`                                                  | high       |
+| `private_key`       | a `-----BEGIN … PRIVATE KEY-----` header (RSA, EC, OpenSSH, PGP, plain) followed by at least 40 characters of key material, valued through its END marker | high       |
+| `cloudzilla_token`  | `czp_` plus 64 hex; a finding only when its SHA-256 is in `access_tokens` (see below)                                                                     | high       |
+| `jwt_secret`        | `JWT_SECRET` / `jwt-secret` assignments with a literal of 16 or more characters; not a placeholder or a reference in code                                 | high       |
+| `generic_api_key`   | `api_key` / `secret` / `token` assigned a quoted 20+ character literal of entropy ≥ 3.5                                                                   | low        |
 
 Only high-confidence findings block a push. A low-confidence finding never blocks; it becomes an alert after the push. A
-lower-confidence finding that repeats a value already found on the same line is dropped. The literal's value is rejected
-as a placeholder when it contains `your`, `example`, `placeholder`, `changeme`, `xxxx`, `<` or `todo`.
+lower-confidence finding that repeats a value already found on the same line is dropped. A `generic_api_key` value is
+rejected as a placeholder when it contains `your`, `example`, `placeholder`, `changeme`, `xxxx`, `<` or `todo`. A
+`jwt_secret` value, which can block, is rejected only when one of those is a whole word in it and every other part is a
+plain word or number (`your-256-bit-secret`), or when it is all inside `<…>`.
+
+A `private_key` header with nothing key-like after it (a string constant, a test that checks for the header) is not a
+finding. The material may be indented, commented, quoted, joined from string literals, wrapped to short lines or written
+with escaped newlines, and may follow `Proc-Type`, `DEK-Info` or PGP headers. An unquoted `jwt_secret` value that reads
+as code (`cfg.Auth.JWTSecret,`, `secretKey,`, `loadSecret(ctx)`) is not a finding in a source file (`sourceFileExts`);
+in any other file an unquoted value is a literal. Test and documentation paths are scanned like any other.
+
+Tightening a rule does not close the alerts it filed before: a writer closes those by hand. Their pages find the value
+again with `ScanUnfiltered`, which keeps what `Scan` rejects, so the snippet still shows.
 
 `Mask` gives the hint stored with an alert: the first and last four characters (`AKIA…4WTB`), `****` for a value of 12
 characters or fewer, and for a private key the key kind from its header, capped at 8 characters (`RSA`, `OPENSSH`). A
