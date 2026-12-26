@@ -76,7 +76,7 @@ A tag of a tree or a blob has no commit, so only its file sizes are judged.
 | Sync fork                                              | —               | Yes, by the fork's own rules         | Yes, except merge commits        |
 | Creating a branch on the web or API                    | —               | Yes, on commits no branch or tag has | Yes, the same commits            |
 | Creating a tag on the web or API, or with a Release    | Create          | Yes, the same                        | Yes, the same                    |
-| Restoring a merged pull request's branch               | —               | No, judged when pushed               | No                               |
+| Restoring a merged pull request's branch               | —               | Only a head that was no branch       | The same                         |
 | Deleting a tag on the web or API                       | Delete          | —                                    | —                                |
 | Import, mirror sync, fork and template copies, seeding | No              | No                                   | No                               |
 | Wiki, gists                                            | No              | No                                   | No                               |
