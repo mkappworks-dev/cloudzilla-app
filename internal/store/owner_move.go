@@ -6,10 +6,14 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 // ErrOwnerMoveInterrupted: another instance started up and cleared the journal while this rename waited.
 var ErrOwnerMoveInterrupted = errors.New("the rename was interrupted; try again")
+
+var errOwnerMoveTargetTaken = errors.New("another rename to this name is running")
 
 const ownerMoveLock = `SELECT pg_advisory_xact_lock(hashtext('owner_move'), 0)`
 
@@ -27,6 +31,10 @@ func moveOwner(ctx context.Context, db *sql.DB, from, to string, dirs OwnerDirs,
 	if err := db.QueryRowContext(ctx,
 		`INSERT INTO owner_moves (from_name, to_name) VALUES ($1, $2) RETURNING id`, from, to,
 	).Scan(&journalID); err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return errOwnerMoveTargetTaken
+		}
 		return fmt.Errorf("owner move journal: %w", err)
 	}
 	clean := context.WithoutCancel(ctx)
@@ -113,14 +121,23 @@ func (s *RepoStore) RepairOwnerMoves(ctx context.Context, putBack func(from, to 
 		return fmt.Errorf("repair owner moves: %w", err)
 	}
 	for _, m := range moves {
-		if err := putBack(m.from, m.to); err != nil {
-			slog.Error("put back owner directory", "from", m.from, "to", m.to, "error", err)
-			continue
+		// When somebody holds the target, the directory there is theirs. A case-only rename meets its own account here.
+		var held bool
+		if err := tx.QueryRowContext(ctx,
+			`SELECT lower($1) <> lower($2) AND (EXISTS (SELECT 1 FROM users WHERE lower(username) = lower($1))
+			     OR EXISTS (SELECT 1 FROM organizations WHERE lower(name) = lower($1)))`, m.to, m.from).Scan(&held); err != nil {
+			return fmt.Errorf("repair owner moves: %w", err)
+		}
+		if !held {
+			if err := putBack(m.from, m.to); err != nil {
+				slog.Error("put back owner directory", "from", m.from, "to", m.to, "error", err)
+				continue
+			}
 		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM owner_moves WHERE id = $1`, m.id); err != nil {
 			return fmt.Errorf("repair owner moves: %w", err)
 		}
-		slog.Warn("undid an owner rename that a crash interrupted", "from", m.from, "to", m.to)
+		slog.Warn("cleared an interrupted owner rename", "from", m.from, "to", m.to, "undone", !held)
 	}
 	return tx.Commit()
 }

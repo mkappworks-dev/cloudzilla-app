@@ -35,7 +35,11 @@ var renamedNameColumns = []struct{ table, idCol, nameCol string }{
 }
 
 func (s *UserStore) Rename(ctx context.Context, r UserRename, dirs OwnerDirs) error {
-	return moveOwner(ctx, s.db, r.Old, r.New, dirs, func(tx *sql.Tx) error { return renameUser(ctx, tx, r) })
+	err := moveOwner(ctx, s.db, r.Old, r.New, dirs, func(tx *sql.Tx) error { return renameUser(ctx, tx, r) })
+	if errors.Is(err, errOwnerMoveTargetTaken) {
+		return ErrUsernameTaken
+	}
+	return err
 }
 
 func renameUser(ctx context.Context, tx *sql.Tx, r UserRename) error {

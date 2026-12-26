@@ -321,6 +321,33 @@ func TestCreateRepo_WithANameFromBeforeTheRenameFails(t *testing.T) {
 	}
 }
 
+func TestRepairOwnerMoves_LeavesADirectorySomebodyElseHolds(t *testing.T) {
+	env := newUserRenameEnv(t)
+	_, loser := env.seedUser(t)
+	testutil.Exec(t, env.db, `INSERT INTO owner_moves (from_name, to_name) VALUES ($1, $2)`, loser, env.name)
+	if err := env.repos.RepairOwnerMoves(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if gitDir, _ := env.dirs(env.name, "app"); !pathExists(gitDir) {
+		t.Error("the repair moved the directory of the account that has the name")
+	}
+	var n int
+	if err := env.db.QueryRow(`SELECT COUNT(*) FROM owner_moves WHERE to_name = $1`, env.name).Scan(&n); err != nil || n != 0 {
+		t.Errorf("%d journal rows left, %v", n, err)
+	}
+}
+
+func TestUserRename_OnePendingMovePerName(t *testing.T) {
+	env := newUserRenameEnv(t)
+	next := newOwnerName(t)
+	testutil.Exec(t, env.db, `INSERT INTO owner_moves (from_name, to_name) VALUES ('crashed', $1)`, strings.ToUpper(next))
+	t.Cleanup(func() { testutil.Exec(t, env.db, `DELETE FROM owner_moves WHERE from_name = 'crashed'`) })
+	err := store.NewUserStore(env.db).Rename(context.Background(), store.UserRename{UserID: env.id, Old: env.name, New: next}, store.OwnerDirs{})
+	if !errors.Is(err, service.ErrUsernameTaken) {
+		t.Errorf("err = %v, want ErrUsernameTaken", err)
+	}
+}
+
 func TestRepairOwnerMoves_WaitsForARenameInProgress(t *testing.T) {
 	env := newUserRenameEnv(t)
 	tx, err := env.db.Begin()
