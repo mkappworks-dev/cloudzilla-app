@@ -216,7 +216,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 								@renameForm(renameFormProps{
 									InputID: "repo-name", ErrorID: "repo-rename-form-error", Kind: "Repository",
 									Action: "/" + data.Owner + "/" + data.RepoName + "/settings/rename",
-									Prefix: "/" + data.Owner + "/", Name: data.RepoName, Rival: "repository",
+									Prefix: "/" + data.Owner + "/", Name: data.RepoName, Effect: renameEffect("repository"),
 								})
 							}
 							@settingsFileCard(view.SettingsImportData{Owner: data.Owner, RepoName: data.RepoName})

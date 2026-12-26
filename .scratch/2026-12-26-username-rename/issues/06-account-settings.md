@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04
 
 Spec: [../spec.md](../spec.md) (Requests; Pages)
@@ -13,6 +13,6 @@ The `/api/v1/user` routes, audit, security mail, the settings card with former n
 
 ## Acceptance criteria
 
-- [ ] Rename, stop redirecting and release work from the page, with errors shown in place
-- [ ] Access tokens and OAuth tokens can't call the routes
-- [ ] Page and mock checked in light and dark at 1440, 820 and 390
+- [x] Rename, stop redirecting and release work from the page, with errors shown in place
+- [x] Access tokens and OAuth tokens can't call the routes
+- [x] Page and mock checked in light and dark at 1440, 820 and 390

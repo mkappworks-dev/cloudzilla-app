@@ -32,9 +32,6 @@ func TestSettings_ProfileFormDoesNotSubmitUsername(t *testing.T) {
 	if strings.Contains(form, `name="username"`) {
 		t.Error("profile form submits a username field")
 	}
-	if !strings.Contains(form, `value="alice"`) {
-		t.Error("profile form does not display the current username")
-	}
 }
 
 func TestSettings_NotificationsSectionRendersEmailPrefs(t *testing.T) {

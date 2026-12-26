@@ -925,7 +925,7 @@ func RepoSettings(data view.RepoSettingsData) templ.Component {
 					templ_7745c5c3_Err = renameForm(renameFormProps{
 						InputID: "repo-name", ErrorID: "repo-rename-form-error", Kind: "Repository",
 						Action: "/" + data.Owner + "/" + data.RepoName + "/settings/rename",
-						Prefix: "/" + data.Owner + "/", Name: data.RepoName, Rival: "repository",
+						Prefix: "/" + data.Owner + "/", Name: data.RepoName, Effect: renameEffect("repository"),
 					}).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err

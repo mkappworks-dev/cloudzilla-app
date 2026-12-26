@@ -444,6 +444,9 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	})
 
 	r.With(authMW).Get("/api/v1/user", h.GetCurrentUser)
+	r.With(authMW, apiBodyLimit).Post("/api/v1/user/rename", h.RenameUser)
+	r.With(authMW, apiBodyLimit).Post("/api/v1/user/held-names/{name}/stop-redirect", h.StopUsernameRedirect)
+	r.With(authMW, apiBodyLimit).Post("/api/v1/user/held-names/{name}/release", h.ReleaseUsername)
 
 	r.Route("/api/v1/users", func(r chi.Router) {
 		r.Use(optAuthMW)
