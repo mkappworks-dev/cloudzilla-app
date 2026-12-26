@@ -23,8 +23,7 @@ import (
 type SecretRuleInput struct {
 	Name, Description, Expression string
 	Mode                          secretscan.Mode
-	// For the instance only.
-	Required bool
+	Required                      bool
 }
 
 func (in SecretRuleInput) choice() SecretModeChoice {
@@ -168,7 +167,6 @@ func (s *SecretRuleService) DeleteRule(ctx context.Context, repoID, id int64) (n
 	return name, err
 }
 
-// CustomTypes names the custom rules that have an alert in the repository, deleted ones included.
 func (s *SecretRuleService) CustomTypes(ctx context.Context, repoID int64) ([]model.SecretScanRule, error) {
 	return s.rules.WithAlerts(ctx, repoID)
 }
@@ -283,7 +281,6 @@ type ruleTrial struct {
 	trees, blobs int
 }
 
-// tree reports false when it stopped at a limit.
 func (t *ruleTrial) tree(ctx context.Context, h plumbing.Hash, prefix string) bool {
 	if t.trees++; t.trees > maxTreeVisits || len(prefix) > maxTreePath || t.late(ctx) {
 		return false

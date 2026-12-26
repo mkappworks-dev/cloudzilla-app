@@ -155,7 +155,6 @@ func CompileCustom(expr string) (*regexp.Regexp, error) {
 
 func longEnough(m match) bool { return len(m.value) >= MinCustomValue }
 
-// PathMode is the most a path lets a rule without a floor do.
 func (rs *Ruleset) PathMode(path string) Mode {
 	mode := Block
 	for _, p := range rs.paths {
@@ -168,7 +167,6 @@ func (rs *Ruleset) PathMode(path string) Mode {
 
 func (rs *Ruleset) HasPaths() bool { return len(rs.paths) > 0 }
 
-// Scan returns at most 50 findings, one per value on a line.
 func (rs *Ruleset) Scan(path string, content []byte, maxBytes int) []Finding {
 	var out []Finding
 	rs.each(path, content, maxBytes, false, func(f Finding) bool {

@@ -110,8 +110,7 @@ type SecretScanPath struct {
 }
 
 type SecretRecheck struct {
-	Pending bool
-	Closed  int
-	// Nil before the first one.
+	Pending    bool
+	Closed     int
 	FinishedAt *time.Time
 }

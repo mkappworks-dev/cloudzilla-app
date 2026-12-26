@@ -68,7 +68,6 @@ type secretRuleReader interface {
 	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 }
 
-// Modes, Rules and Paths include the instance's rows, which come first.
 func (s *SecretRuleStore) Modes(ctx context.Context, repoID int64) ([]model.SecretRuleMode, error) {
 	return secretRuleModes(ctx, s.db, repoID)
 }
@@ -267,7 +266,6 @@ func (t *SecretRuleTx) changeRule(ctx context.Context, query string, args ...any
 	return nil
 }
 
-// WithAlerts returns only the ID and name of each rule.
 func (s *SecretRuleStore) WithAlerts(ctx context.Context, repoID int64) ([]model.SecretScanRule, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT r.id, r.name FROM secret_scan_rules r

@@ -26,8 +26,7 @@ type Finding struct {
 	Line  int
 	Value string
 	Mode  Mode
-	// The custom rule's name; empty for a built-in one.
-	Name string
+	Name  string
 }
 
 func (f Finding) Label() string {

@@ -156,7 +156,6 @@ func (e *SecretDetectedError) Error() string {
 		e.Type, e.Path, e.Line, more, e.URL)
 }
 
-// The path decides the mode of what a blob holds.
 type blobAt struct {
 	hash plumbing.Hash
 	path string

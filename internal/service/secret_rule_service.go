@@ -26,7 +26,6 @@ const (
 	maxSecretRuleDesc    = 200
 )
 
-// SecretRuleInputError is worded for the form.
 type SecretRuleInputError struct {
 	Reason     string
 	Expression bool
@@ -64,8 +63,7 @@ func (s *SecretRuleService) OnChange(f func()) { s.onChange = f }
 func (s *SecretRuleService) WithTrier(t secretRuleTrier) { s.trier = t }
 
 type SecretRule struct {
-	Key string
-	// Nil for a built-in rule.
+	Key    string
 	Custom *model.SecretScanRule
 	// The mode this scope chose; nil when it follows Inherited.
 	Own       *secretscan.Mode
@@ -95,7 +93,6 @@ func (c SecretRuleSettings) Rule(key string) (SecretRule, bool) {
 	return c.Rules[i], true
 }
 
-// OwnRules is the custom rules that belong to the scope itself, not the instance's as a repository sees them.
 func (c SecretRuleSettings) OwnRules(repoID int64) []SecretRule {
 	var out []SecretRule
 	for _, r := range c.Rules {
@@ -264,7 +261,6 @@ func (c SecretModeChoice) String() string {
 
 type SecretSettingChange struct{ Name, Old, New string }
 
-// A rule that choices leaves out keeps its mode.
 func (s *SecretRuleService) SetModes(ctx context.Context, repoID int64, choices map[string]SecretModeChoice) ([]SecretSettingChange, error) {
 	var changes []SecretSettingChange
 	err := s.change(ctx, repoID, func(tx *store.SecretRuleTx, before *SecretRuleSettings) (store.SecretRecheckScope, error) {
@@ -343,8 +339,7 @@ func applyModeChoice(ctx context.Context, tx *store.SecretRuleTx, repoID int64, 
 }
 
 type SecretPathsInput struct {
-	Alert, Off []string
-	// Ignored for the instance.
+	Alert, Off       []string
 	UseInstancePaths bool
 }
 

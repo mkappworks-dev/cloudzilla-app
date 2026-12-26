@@ -13,7 +13,6 @@ type SecretModeGroup struct {
 }
 
 type SecretRuleRow struct {
-	// Name is the form field, empty for a rule this scope cannot change.
 	Name        string
 	Label       string
 	Matches     string
@@ -22,11 +21,9 @@ type SecretRuleRow struct {
 	OpenAlerts  int
 	AlertsURL   string
 	ModeOptions []SecretModeGroup
-	// Shown in place of the options when there is nothing to choose.
-	ModeText string
+	ModeText    string
 }
 
-// SecretRuleForm fills the dialog that edits a custom rule; its keys are the dialog's fields.
 type SecretRuleForm struct {
 	ID          string `json:"id"`
 	Name        string `json:"name"`
@@ -53,7 +50,6 @@ type SecretRuleTrialData struct {
 type SecretRuleTrialMatch struct{ Location, Hint string }
 
 type SecretRulesData struct {
-	// The forms post to paths below it.
 	ActionURL      string
 	SecurityURL    string
 	Instance       bool

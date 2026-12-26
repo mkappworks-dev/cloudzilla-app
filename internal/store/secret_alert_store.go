@@ -280,7 +280,6 @@ func (s *SecretAlertStore) OpenCount(ctx context.Context, repoID int64) (int, er
 	return n, err
 }
 
-// OpenCountByType counts the alerts OpenCount does.
 func (s *SecretAlertStore) OpenCountByType(ctx context.Context, repoID int64) (map[string]int, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT a.secret_type, COUNT(*) FROM secret_scan_alerts a WHERE a.repo_id = $1 AND a.state = 'open' AND `+secretReachedRef+`
