@@ -112,7 +112,7 @@ type ReviewRequirement struct {
 }
 
 // Must match the merge check: any changes requested wins, then enough approvals (at least one), then "required" when the
-// base branch demands approvals it lacks. Neither the ghost user's, imported nor the author's own reviews count.
+// base branch demands approvals it lacks.
 func reviewStateExpr(b *listBuilder, required map[string]ReviewRequirement) string {
 	branches := make([]string, 0, len(required))
 	counts := make([]int32, 0, len(required))

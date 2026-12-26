@@ -49,7 +49,6 @@ type runTrigger struct {
 	source   *model.Repository
 	onlyPath string
 	inputs   map[string]string
-	// Who else counts as having started the Run.
 	starters []int64
 	// The branch's previous tip on a push; zero for a new branch.
 	oldSHA plumbing.Hash
