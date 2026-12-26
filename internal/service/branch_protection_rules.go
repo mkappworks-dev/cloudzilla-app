@@ -466,7 +466,7 @@ func (s *BranchProtectionService) ownerIDs(ctx context.Context, repo *model.Repo
 		}
 	}
 	if len(usernames) > 0 {
-		users, err := s.rules.users.GetManyByUsernames(ctx, usernames)
+		users, err := s.rules.users.GetManyByNamedUsers(ctx, usernames)
 		if err != nil {
 			return nil, err
 		}

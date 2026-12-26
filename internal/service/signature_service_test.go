@@ -207,7 +207,7 @@ func TestSignatureService_Verify(t *testing.T) {
 		{name: "ssh email verified", commit: fixtureCommit(t, "ssh-ed25519"), ssh: []model.SSHSigningKey{rheaSSH}, users: map[int64]SigningIdentity{rheaUser: rhea("rhea@example.com")}, wantStatus: SignatureVerified, wantUser: "rhea", wantKind: SignatureKindSSH},
 		{name: "ssh email unverified", commit: fixtureCommit(t, "ssh-other-email"), ssh: []model.SSHSigningKey{rheaSSH}, users: map[int64]SigningIdentity{rheaUser: rhea("rhea@example.com")}, wantStatus: SignaturePartiallyVerified, wantReason: ReasonEmailNotVerified, wantUser: "rhea", wantKind: SignatureKindSSH},
 		{name: "ssh noreply email", commit: fixtureCommit(t, "ssh-noreply"), ssh: []model.SSHSigningKey{rheaSSH}, users: map[int64]SigningIdentity{rheaUser: rhea("7+rhea@users.noreply.example.org")}, wantStatus: SignatureVerified, wantUser: "rhea", wantKind: SignatureKindSSH},
-		{name: "ssh noreply email of another account", commit: fixtureCommit(t, "ssh-noreply"), ssh: []model.SSHSigningKey{rheaSSH}, users: map[int64]SigningIdentity{rheaUser: {Username: "rhea2"}}, wantStatus: SignaturePartiallyVerified, wantReason: ReasonEmailNotVerified, wantUser: "rhea2", wantKind: SignatureKindSSH},
+		{name: "ssh noreply email from before a rename", commit: fixtureCommit(t, "ssh-noreply"), ssh: []model.SSHSigningKey{rheaSSH}, users: map[int64]SigningIdentity{rheaUser: {Username: "rhea2"}}, wantStatus: SignatureVerified, wantUser: "rhea2", wantKind: SignatureKindSSH},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

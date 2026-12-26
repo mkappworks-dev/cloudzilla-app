@@ -817,7 +817,7 @@ func (s *PullService) SuggestReviewers(ctx context.Context, owner, repoName, bas
 	}
 
 	if owners := s.codeOwnersFor(ctx, repo, base, head); len(owners) > 0 && s.userStore != nil {
-		users, usersErr := s.userStore.GetManyByUsernames(ctx, owners)
+		users, usersErr := s.namedUsers(ctx, owners)
 		if usersErr != nil {
 			slog.Warn("suggest reviewers: resolve CODEOWNERS usernames failed", "owner", owner, "repo", repoName, "error", usersErr)
 		}
@@ -860,6 +860,23 @@ func (s *PullService) SuggestReviewers(ctx context.Context, owner, repoName, bas
 		ids[i] = p.id
 	}
 	return s.userStore.GetManyByIDs(ctx, ids)
+}
+
+// In the order of names, each user once.
+func (s *PullService) namedUsers(ctx context.Context, names []string) ([]model.User, error) {
+	byName, err := s.userStore.GetManyByNamedUsers(ctx, names)
+	if err != nil {
+		return nil, err
+	}
+	var users []model.User
+	seen := map[int64]bool{}
+	for _, name := range names {
+		if u, ok := byName[name]; ok && !seen[u.ID] {
+			seen[u.ID] = true
+			users = append(users, u)
+		}
+	}
+	return users, nil
 }
 
 func (s *PullService) codeOwnersFor(ctx context.Context, repo *model.Repository, base, head string) []string {

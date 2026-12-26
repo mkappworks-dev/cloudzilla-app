@@ -400,6 +400,29 @@ func TestCodeOwnerReview_UsersTeamsAndStaleApprovals(t *testing.T) {
 	}
 }
 
+func TestCodeOwnerReview_FollowsAFormerUsernameWhileItRedirects(t *testing.T) {
+	e := newRulesEnv(t)
+	oldName, newName := e.userName(e.alice), "renamed_"+testutil.UniqueSuffix(t)
+	e.commit(e.signing, "main", "CODEOWNERS", "docs/ @"+oldName+"\n")
+	e.rule(&model.BranchProtection{Pattern: "main", RequireCodeOwnerReview: true})
+	e.branch("feature", "main")
+	head := e.commit(e.signing, "feature", "docs/a.md", "a")
+	pr := e.pull(head)
+	users := service.NewUserService(store.NewUserStore(e.db), config.AuthConfig{}).WithAccounts(config.AccountsConfig{UsernameHold: time.Hour}, t.TempDir())
+	if _, err := users.Rename(t.Context(), e.alice, newName, service.RenameOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { testutil.Exec(t, e.db, `DELETE FROM user_aliases WHERE name = $1`, oldName) })
+
+	if err := e.checkMerge(pr, head, e.writer, "ff"); !errors.Is(err, service.ErrCodeOwnerReview) {
+		t.Fatalf("no approvals = %v, want ErrCodeOwnerReview", err)
+	}
+	e.approve(e.alice)
+	if err := e.checkMerge(pr, head, e.writer, "ff"); err != nil {
+		t.Errorf("approved by the renamed owner = %v, want nil", err)
+	}
+}
+
 func TestCodeOwnerReview_UnownedFilesAndNoCodeownersFile(t *testing.T) {
 	e := newRulesEnv(t)
 	e.commit(e.signing, "main", "a.txt", "a")
