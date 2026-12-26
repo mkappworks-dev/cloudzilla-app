@@ -3,10 +3,17 @@ package service
 import (
 	"context"
 	"fmt"
+	"regexp"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
+
+const DefaultLabelColor = "#e5e5e5"
+
+var hexColorRe = regexp.MustCompile(`^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$`)
+
+func ValidLabelColor(color string) bool { return hexColorRe.MatchString(color) }
 
 type LabelService struct {
 	labels      *store.LabelStore

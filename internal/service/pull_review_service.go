@@ -92,6 +92,9 @@ func (s *PullReviewService) SubmitReview(ctx context.Context, owner, repoName st
 		if reviewerID == pr.AuthorID {
 			return nil, ErrOwnPullVerdict
 		}
+		if pr.IsAuthor(reviewerID) {
+			return nil, fmt.Errorf("%w: it was imported from an account matched to yours", ErrOwnPullVerdict)
+		}
 		if pr.State != model.PRStateOpen {
 			return nil, ErrVerdictNotOpen
 		}
@@ -201,7 +204,7 @@ func (s *PullReviewService) ChangesRequestedBy(ctx context.Context, pullID int64
 		return nil, err
 	}
 	return slices.DeleteFunc(all, func(r model.PullReview) bool {
-		return r.State != model.PRReviewChangesRequested || r.ImportedAuthor != ""
+		return r.State != model.PRReviewChangesRequested || !r.Counts
 	}), nil
 }
 
@@ -237,8 +240,11 @@ func (s *PullReviewService) RequestReviewers(ctx context.Context, owner, repoNam
 		if err != nil {
 			return fmt.Errorf("request review for user %d: %w", u.ID, err)
 		}
-		autoSubscribe(ctx, s.threads, u.ID, repo.ID, model.ThreadKindPull, pr.Number, model.ThreadReasonReviewRequest)
-		if added && s.notifs != nil {
+		own := pr.IsAuthor(u.ID)
+		if !own {
+			autoSubscribe(ctx, s.threads, u.ID, repo.ID, model.ThreadKindPull, pr.Number, model.ThreadReasonReviewRequest)
+		}
+		if added && !own && s.notifs != nil {
 			s.notifs.NotifyReviewRequested(context.WithoutCancel(ctx), *repo, *pr, actorID, actorName, u.ID)
 		}
 		if added {
@@ -369,7 +375,7 @@ func (s *PullReviewService) RequestTeams(ctx context.Context, owner, repoName st
 			return fmt.Errorf("list team members: %w", err)
 		}
 		for _, m := range members {
-			if m.UserID == pr.AuthorID {
+			if pr.IsAuthor(m.UserID) {
 				continue
 			}
 			autoSubscribe(ctx, s.threads, m.UserID, repo.ID, model.ThreadKindPull, pr.Number, model.ThreadReasonReviewRequest)

@@ -4,11 +4,14 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"path"
+	"strings"
 	"testing"
 
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -17,14 +20,17 @@ func (e *actionsEnv) api() string { return "/api/v1/repos" + e.r.path + "/action
 type apiRunBody struct {
 	Number      int    `json:"number"`
 	Status      string `json:"status"`
+	WaitingFor  string `json:"waiting_for"`
 	Attempt     int    `json:"attempt"`
 	WorkflowRef string `json:"workflow_path"`
 	HTMLURL     string `json:"html_url"`
 	SHA         string `json:"sha"`
 	Jobs        []struct {
-		Name   string `json:"name"`
-		Status string `json:"status"`
-		ID     int64  `json:"id"`
+		Name        string `json:"name"`
+		Status      string `json:"status"`
+		Message     string `json:"message"`
+		Environment string `json:"environment"`
+		ID          int64  `json:"id"`
 	} `json:"jobs"`
 }
 
@@ -172,5 +178,43 @@ func TestActionsAPI_DispatchInputs(t *testing.T) {
 	}
 	if stored != `{"count": 2, "dry_run": true, "version": "1"}` {
 		t.Errorf("stored inputs = %s", stored)
+	}
+}
+
+func TestActionsAPI_ARunSaysWhatItWaitsFor(t *testing.T) {
+	read := func(t *testing.T, e *actionsEnv, number string) apiRunBody {
+		t.Helper()
+		return decodeBody[apiRunBody](t, e.call(t, http.MethodGet, e.api()+"/runs/"+number, e.reader.token, nil))
+	}
+	t.Run("a fork's Run", func(t *testing.T) {
+		e := newActionsEnv(t)
+		if got := read(t, e, "1"); got.WaitingFor != "" || got.Jobs[0].Environment != "" {
+			t.Errorf("a queued Run = %+v", got)
+		}
+		testutil.Exec(t, e.db, `UPDATE workflow_runs SET status = 'waiting', no_secrets = true WHERE repo_id = $1`, e.r.id)
+		if got := read(t, e, "1"); got.WaitingFor != "fork_approval" {
+			t.Errorf("run = %+v", got)
+		}
+		list := decodeBody[struct{ Runs []apiRunBody }](t, e.call(t, http.MethodGet, e.api()+"/runs", e.reader.token, nil))
+		if len(list.Runs) != 1 || list.Runs[0].WaitingFor != "fork_approval" {
+			t.Errorf("list = %+v", list)
+		}
+	})
+	for name, tc := range map[string]struct {
+		rules     model.CIEnvironmentRules
+		reviewers func(e *actionsEnv) []string
+		message   string
+	}{
+		"a review": {model.CIEnvironmentRules{RequireReview: true}, func(e *actionsEnv) []string { return []string{e.reader.name} }, "Waiting for review: production"},
+		"a timer":  {model.CIEnvironmentRules{WaitMinutes: 60}, func(*actionsEnv) []string { return nil }, "Waiting until "},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newActionsEnv(t)
+			run := e.startDeployment(t, tc.rules, tc.reviewers(e)...)
+			got := read(t, e, path.Base(run))
+			if got.WaitingFor != "environment" || len(got.Jobs) != 1 || got.Jobs[0].Environment != "production" || !strings.HasPrefix(got.Jobs[0].Message, tc.message) {
+				t.Errorf("run = %+v", got)
+			}
+		})
 	}
 }

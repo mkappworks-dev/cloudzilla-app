@@ -159,7 +159,7 @@ func importedCounts(c model.ImportedContribution) string {
 		n         int
 		one, many string
 	}{
-		{c.Issues, "issue", "issues"}, {c.Pulls, "pull request", "pull requests"}, {c.Comments, "comment", "comments"},
+		{c.Issues, "issue", "issues"}, {c.Pulls, "pull request", "pull requests"}, {c.Discussions, "discussion", "discussions"}, {c.Comments, "comment", "comments"},
 		{c.Reviews, "review", "reviews"}, {c.Releases, "release", "releases"},
 	} {
 		if n.n > 0 {
@@ -173,16 +173,22 @@ func importedCounts(c model.ImportedContribution) string {
 }
 
 func importedThreadKind(t model.ImportedThread) string {
-	if t.Pull {
+	switch t.Kind {
+	case model.ThreadKindPull:
 		return "Pull request"
+	case model.ThreadKindDiscussion:
+		return "Discussion"
 	}
 	return "Issue"
 }
 
 func importedThreadURL(repository string, t model.ImportedThread) templ.SafeURL {
 	kind := "issues"
-	if t.Pull {
+	switch t.Kind {
+	case model.ThreadKindPull:
 		kind = "pulls"
+	case model.ThreadKindDiscussion:
+		kind = "discussions"
 	}
 	return templ.SafeURL("/" + repository + "/" + kind + "/" + strconv.Itoa(t.Number))
 }

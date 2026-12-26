@@ -376,8 +376,17 @@ templ Base(base view.BasePage, title string) {
 				(function() {
 					var html = document.documentElement;
 					var STORAGE_KEY = 'cz-theme';
+					function syncPictures(isLight) {
+						document.querySelectorAll('.prose picture > source[media]').forEach(function(source) {
+							source.dataset.media = source.dataset.media || source.media;
+							source.media = source.dataset.media.replace(/\(\s*prefers-color-scheme\s*:\s*(light|dark)\s*\)/gi, function(_, scheme) {
+								return (scheme.toLowerCase() === 'light') === isLight ? '(min-width: 0)' : '(max-width: 0)';
+							});
+						});
+					}
 					function syncThemeUI() {
 						var isLight = html.classList.contains('light');
+						syncPictures(isLight);
 						document.querySelectorAll('.dark-only').forEach(function(el) { el.classList.toggle('hidden', isLight); });
 						document.querySelectorAll('.light-only').forEach(function(el) { el.classList.toggle('hidden', !isLight); });
 						var toggle = document.getElementById('theme-toggle');

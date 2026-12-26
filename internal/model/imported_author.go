@@ -39,14 +39,14 @@ func (a ImportedAuthor) Name() string { return ImportedName(a.Login, a.Host) }
 
 type ImportedContribution struct {
 	ImportedAuthor
-	Claimed                                    bool
-	ClaimedAt                                  *time.Time
-	Issues, Pulls, Comments, Reviews, Releases int
-	Threads                                    []ImportedThread
+	Claimed                                                 bool
+	ClaimedAt                                               *time.Time
+	Issues, Pulls, Discussions, Comments, Reviews, Releases int
+	Threads                                                 []ImportedThread
 }
 
 type ImportedThread struct {
-	Pull      bool
+	Kind      string
 	Number    int
 	Title     string
 	CreatedAt time.Time

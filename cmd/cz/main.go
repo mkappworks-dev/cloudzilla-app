@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -36,7 +37,26 @@ type app struct {
 	jsonFlag bool
 }
 
+func (a *app) repoClient(flag string) (cli.Credentials, *cli.Client, cli.Repo, error) {
+	creds, c, err := a.login()
+	if err != nil {
+		return creds, nil, cli.Repo{}, err
+	}
+	target, err := a.targetRepo(creds.Host, flag, nil)
+	return creds, c, target, err
+}
+
 func (a *app) jsonOut() bool { return a.jsonFlag || !a.stdoutTTY }
+
+func (a *app) printError(err error) { _, _ = fmt.Fprintln(a.stderr, "cz:", err) }
+
+func exitCode(err error) int {
+	var e *exitError
+	if errors.As(err, &e) {
+		return e.code
+	}
+	return 1
+}
 
 func (a *app) client(c cli.Credentials) *cli.Client {
 	return &cli.Client{Host: c.Host, Token: c.Token, HTTP: a.http}
@@ -51,7 +71,7 @@ func newRootCmd(a *app) *cobra.Command {
 		SilenceErrors: true,
 	}
 	root.PersistentFlags().BoolVar(&a.jsonFlag, "json", false, "print JSON (the default when stdout is not a terminal)")
-	root.AddCommand(authCmd(a), apiCmd(a), repoCmd(a), issueCmd(a), prCmd(a), stackCmd(a), branchCmd(a), tagCmd(a))
+	root.AddCommand(authCmd(a), apiCmd(a), repoCmd(a), issueCmd(a), prCmd(a), stackCmd(a), branchCmd(a), tagCmd(a), runCmd(a), workflowCmd(a), releaseCmd(a))
 	return root
 }
 
@@ -71,11 +91,17 @@ func main() {
 		openBrowser:   openBrowser,
 		copyClipboard: copyToClipboard,
 	}
+	if a.stdoutTTY {
+		a.stdout = &safeWriter{w: os.Stdout}
+	}
+	if term.IsTerminal(int(os.Stderr.Fd())) {
+		a.stderr = &safeWriter{w: os.Stderr}
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := newRootCmd(a).ExecuteContext(ctx); err != nil {
 		stop()
-		fmt.Fprintln(os.Stderr, "cz:", err)
-		os.Exit(1)
+		a.printError(err)
+		os.Exit(exitCode(err))
 	}
 }

@@ -510,7 +510,7 @@ func TestCloseStackMember_WithoutPushRightsRewritesNothing(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	closed, err := f.svc.Pull.SetState(ctx, f.owner.name, f.name, 2, model.PRStateClosed)
+	closed, err := f.svc.Pull.SetState(ctx, f.owner.name, f.name, 2, model.PRStateClosed, f.owner.id)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -645,7 +645,7 @@ func TestStackEvents_DispatchWebhooks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	closed, err := f.svc.Pull.SetState(ctx, f.owner.name, f.name, 2, model.PRStateClosed)
+	closed, err := f.svc.Pull.SetState(ctx, f.owner.name, f.name, 2, model.PRStateClosed, f.owner.id)
 	if err != nil {
 		t.Fatal(err)
 	}

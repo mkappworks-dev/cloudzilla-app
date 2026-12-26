@@ -394,10 +394,10 @@ request body, so a token limited to particular repositories or organizations cou
 in the response is the HTML status page (`/repos/import/{id}`); API clients poll `GET /api/v1/imports/{id}` for JSON.
 Imports run in the background; see [repo-import](./repo-import.md).
 
-`include` lists what else to bring from GitHub or GitLab: `issues`, `pulls`, `wiki`, `releases`. It needs `auth_token`,
-which then goes without `auth_username`, and can't be combined with `mirror`. `provider` is `github` or `gitlab`, needed
-for any host but `github.com` and `gitlab.com`. All of this is 422 when refused. A private source with `private: false`
-pauses the import unless `public_confirmed` is `true`.
+`include` lists what else to bring from GitHub or GitLab: `issues`, `pulls`, `wiki`, `releases`, and from GitHub only
+`discussions`. It needs `auth_token`, which then goes without `auth_username`, and can't be combined with `mirror`.
+`provider` is `github` or `gitlab`, needed for any host but `github.com` and `gitlab.com`. All of this is 422 when
+refused. A private source with `private: false` pauses the import unless `public_confirmed` is `true`.
 
 With `include`, the report has `counts` (`[{kind, done, problems, left_out}]`), the first 500 `problems`
 (`[{kind, reason, source_url}]`), `total_problems` and `left_out` (`[{kind, reason, count}]`). A `waiting` import has
@@ -865,21 +865,21 @@ pushing again is a force push in two steps. `git push --delete` is refused the s
 
 ## Releases
 
-| Method | Path                                                      | Auth     | Description                                                                                                                                                  |
-| ------ | --------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| GET    | `/api/v1/repos/:owner/:repo/releases`                     | --       | List releases                                                                                                                                                |
-| POST   | `/api/v1/repos/:owner/:repo/releases`                     | CanWrite | Create a release (`tag_name`, `name`, `body`, `is_prerelease`, `is_draft`); 422 for a tag name git rejects or one already released, with `field: "tag_name"` |
-| GET    | `/api/v1/repos/:owner/:repo/releases/latest`              | --       | Get the most recently published non-draft, non-pre-release                                                                                                   |
-| GET    | `/api/v1/repos/:owner/:repo/releases/:id`                 | --       | Get release by ID                                                                                                                                            |
-| PATCH  | `/api/v1/repos/:owner/:repo/releases/:id`                 | CanWrite | Update a release                                                                                                                                             |
-| DELETE | `/api/v1/repos/:owner/:repo/releases/:id`                 | CanWrite | Delete a release; HTMX requests return `HX-Redirect` to the releases list                                                                                    |
-| PATCH  | `/api/v1/repos/:owner/:repo/releases/:id/prerelease`      | CanWrite | Set `is_prerelease` (`true`; anything else clears it)                                                                                                        |
-| PATCH  | `/api/v1/repos/:owner/:repo/releases/:id/publish`         | CanWrite | Publish a draft; 422 when it is already published                                                                                                            |
-| POST   | `/api/v1/repos/:owner/:repo/releases/:id/assets`          | CanWrite | Upload one asset (multipart field `file`); 201 with the asset. See [Release assets](#release-assets)                                                         |
-| DELETE | `/api/v1/repos/:owner/:repo/releases/:id/assets/:assetID` | CanWrite | Delete an asset; HTMX requests return `HX-Refresh`                                                                                                           |
-| GET    | `/:owner/:repo/releases/download/:tag/:name`              | Optional | Download an asset (a web route, not under `/api`)                                                                                                            |
-| GET    | `/:owner/:repo/releases/latest/download/:name`            | Optional | Redirect to that asset of the latest release (a web route)                                                                                                   |
-| GET    | `/:owner/:repo/releases/latest`                           | Optional | Redirect to the latest release's tag page; 404 when there is none (a web route)                                                                              |
+| Method | Path                                                      | Auth     | Description                                                                                                                                                                                                                                                     |
+| ------ | --------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/repos/:owner/:repo/releases`                     | --       | List releases                                                                                                                                                                                                                                                   |
+| POST   | `/api/v1/repos/:owner/:repo/releases`                     | CanWrite | Create a release (`tag_name`, `target`, `name`, `body`, `is_prerelease`, `is_draft`); a missing tag is created at `target` (a branch, tag or commit) or on the default branch; 422 for a tag name git rejects or one already released, with `field: "tag_name"` |
+| GET    | `/api/v1/repos/:owner/:repo/releases/latest`              | --       | Get the most recently published non-draft, non-pre-release                                                                                                                                                                                                      |
+| GET    | `/api/v1/repos/:owner/:repo/releases/:id`                 | --       | Get release by ID                                                                                                                                                                                                                                               |
+| PATCH  | `/api/v1/repos/:owner/:repo/releases/:id`                 | CanWrite | Update a release                                                                                                                                                                                                                                                |
+| DELETE | `/api/v1/repos/:owner/:repo/releases/:id`                 | CanWrite | Delete a release; HTMX requests return `HX-Redirect` to the releases list                                                                                                                                                                                       |
+| PATCH  | `/api/v1/repos/:owner/:repo/releases/:id/prerelease`      | CanWrite | Set `is_prerelease` (`true`; anything else clears it)                                                                                                                                                                                                           |
+| PATCH  | `/api/v1/repos/:owner/:repo/releases/:id/publish`         | CanWrite | Publish a draft; 422 when it is already published                                                                                                                                                                                                               |
+| POST   | `/api/v1/repos/:owner/:repo/releases/:id/assets`          | CanWrite | Upload one asset (multipart field `file`); 201 with the asset. See [Release assets](#release-assets)                                                                                                                                                            |
+| DELETE | `/api/v1/repos/:owner/:repo/releases/:id/assets/:assetID` | CanWrite | Delete an asset; HTMX requests return `HX-Refresh`                                                                                                                                                                                                              |
+| GET    | `/:owner/:repo/releases/download/:tag/:name`              | Optional | Download an asset (a web route, not under `/api`)                                                                                                                                                                                                               |
+| GET    | `/:owner/:repo/releases/latest/download/:name`            | Optional | Redirect to that asset of the latest release (a web route)                                                                                                                                                                                                      |
+| GET    | `/:owner/:repo/releases/latest`                           | Optional | Redirect to the latest release's tag page; 404 when there is none (a web route)                                                                                                                                                                                 |
 
 ### Release assets
 
@@ -906,12 +906,13 @@ Limits come from `release.max_asset_bytes` and `release.max_assets` ([configurat
 | 413    | The file is over `release.max_asset_bytes`         |
 | 422    | The release is at `release.max_assets`, or no file |
 
-`GET /:owner/:repo/releases/download/:tag/:name` checks read access on every request. A draft's assets are served to
-writers only, and an unreadable repo, a draft, an unknown tag and an unknown name are the same 404. The response is
-`application/octet-stream` with `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff` and
-`Content-Security-Policy: default-src 'none'; sandbox`, so an uploaded HTML file can't run on the instance's origin.
-Percent-encode a tag that contains `/`. The `ETag` is the file's SHA-256 and `Cache-Control` is `private, no-cache`.
-Each `GET` that serves the file adds one to the asset's `download_count`; `HEAD` and `304` responses don't.
+`GET /:owner/:repo/releases/download/:tag/:name` checks read access on every request. It takes a token with a read scope
+as well as a session. A draft's assets are served to writers only, and an unreadable repo, a draft, an unknown tag and
+an unknown name are the same 404. The response is `application/octet-stream` with `Content-Disposition: attachment`,
+`X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; sandbox`, so an uploaded HTML file
+can't run on the instance's origin. Percent-encode a tag that contains `/`. The `ETag` is the file's SHA-256 and
+`Cache-Control` is `private, no-cache`. Each `GET` that serves the file adds one to the asset's `download_count`; `HEAD`
+and `304` responses don't.
 
 An install script that wants no tag uses `/:owner/:repo/releases/latest/download/:name`, which answers `302` to the URL
 above for the latest release, so follow redirects (`curl -L`). It is 404 when there is no latest release or it has no
@@ -1003,14 +1004,17 @@ a Run is.
 | POST   | `/api/v1/repos/:owner/:repo/actions/dispatch`                          | CanWrite | Start a Workflow: `{"workflow": "ci.yml", "ref": "main", "inputs": {"version": "1.2"}}`; `201` with the new Run                                                                                                             |
 
 A Run is
-`{id, number, workflow_path, workflow_name, event, ref, sha, status, attempt, error, html_url, created_at, started_at, finished_at}`,
-plus `jobs: [{id, name, context, status, message, started_at, finished_at}]` where a single Run is returned. `status` is
-`waiting`, `queued`, `running`, `success`, `failure` or `cancelled` (a Job may also be `skipped`). The Jobs of a
-[called Workflow](./ci.md#reusable-workflows) are named `<calling job> / <called job>`; the calling Job, which runs
-nothing, is not listed. A Run that is still fetching its actions is `queued` with no Jobs. A refused control is `403`
-for a reader, `409` when the Run's state doesn't allow it (cancelling a finished Run, re-running an unfinished one, CI
-off) and `422` when there is nothing to do (no failed Job to re-run, an unknown branch or tag, a workflow without
-`workflow_dispatch`).
+`{id, number, workflow_path, workflow_name, event, ref, sha, status, waiting_for, attempt, error, html_url, created_at, started_at, finished_at}`,
+plus `jobs: [{id, name, context, status, message, environment, started_at, finished_at}]` where a single Run is
+returned. `status` is `waiting`, `queued`, `running`, `success`, `failure` or `cancelled` (a Job may also be `skipped`).
+A `waiting` Run has `waiting_for`: `fork_approval` for a [fork's pull request](./ci.md#fork-pull-requests), or
+`environment` when only Jobs [held at an environment](./ci.md#waiting-and-deciding) are left. Such a Job is `waiting`,
+names its `environment` and says in its `message` what it waits for, also while other Jobs keep the Run `running`. The
+Jobs of a [called Workflow](./ci.md#reusable-workflows) are named `<calling job> / <called job>`; the calling Job, which
+runs nothing, is not listed. A Run that is still fetching its actions is `queued` with no Jobs. A refused control is
+`403` for a reader, `409` when the Run's state doesn't allow it (cancelling a finished Run, re-running an unfinished
+one, CI off) and `422` when there is nothing to do (no failed Job to re-run, an unknown branch or tag, a workflow
+without `workflow_dispatch`).
 
 `ref` is the short name of a branch or a tag (`main`, `v1.2.0`). A commit SHA or a full name such as `refs/heads/main`
 or `refs/pull/7/head` starts no Run and answers
@@ -1020,7 +1024,7 @@ or `refs/pull/7/head` starts no Run and answers
 `null` takes its default. Values the Workflow refuses start no Run and answer `422` with a message per input:
 `{"error": "version is required; count must be a number", "inputs": {"version": "version is required", "count": "count must be a number"}}`.
 
-Approving a fork Run is a page action, not an API.
+Approving a fork Run and deciding on a deployment are page actions, not an API.
 
 A `workflow_run` [webhook](./webhooks.md#workflow_run) tells an integrator when a Run completes.
 

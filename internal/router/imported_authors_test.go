@@ -48,6 +48,15 @@ func (e metaEnv) seedImported(t *testing.T) (first, second int64) {
 	}
 	scan(`INSERT INTO pull_events (pull_id, actor_id, actor_name, imported_author_id, event_type) VALUES ($1, ghost_user_id(), $2, $3, 'closed') RETURNING id`, pull, name, first)
 	scan(`INSERT INTO releases (repo_id, tag_name, name, author_id, imported_author_id, published_at) VALUES ($1, 'v1', 'one', ghost_user_id(), $2, NOW()) RETURNING id`, e.repoID, first)
+	discussion := scan(`INSERT INTO discussions (repo_id, category_id, number, title, body, author_id, author_name, imported_author_id)
+		SELECT $1, id, 7, 'old discussion', 'x', ghost_user_id(), $2, $3 FROM discussion_categories WHERE name = 'Q&A' RETURNING id`, e.repoID, name, first)
+	var parent any
+	for _, c := range []struct {
+		id   int64
+		name string
+	}{{first, name}, {second, other}} {
+		parent = scan(`INSERT INTO discussion_replies (discussion_id, parent_id, reply_to_id, author_id, author_name, imported_author_id, body) VALUES ($1, $2, $2, ghost_user_id(), $3, $4, 'z') RETURNING id`, discussion, parent, c.name, c.id)
+	}
 	return first, second
 }
 
@@ -66,6 +75,8 @@ func TestImportedAuthors_NeverPassForALocalAccount(t *testing.T) {
 		{"/pulls/6/files", "imported from " + sourceHost},
 		{"/pulls/6/commits", "imported from " + sourceHost},
 		{"/pulls/6/checks", "imported from " + sourceHost},
+		{"/discussions", shown},
+		{"/discussions/7", "imported from " + sourceHost},
 		{"/releases", "imported from " + sourceHost},
 		{"/releases/tag/v1", "imported from " + sourceHost},
 	} {
@@ -111,5 +122,32 @@ func TestImportedAuthors_JSONNamesTheSource(t *testing.T) {
 		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), want) {
 			t.Errorf("%s: %d %s", path, rec.Code, rec.Body)
 		}
+	}
+}
+
+func TestImportedAuthors_AMatchedAccountIsNotAskedToReview(t *testing.T) {
+	e := newGitMetaEnv(t)
+	first, _ := e.seedImported(t)
+	reviewable := func() bool {
+		t.Helper()
+		body := e.page(t, e.pagePath("/pulls/6"), e.writer.token, false).Body.String()
+		return strings.Contains(body, "data-review ")
+	}
+	if !reviewable() {
+		t.Fatal("a writer with no offer has no Review button")
+	}
+	testutil.Exec(t, e.db, `UPDATE imported_authors SET offered_to = $2 WHERE id = $1`, first, e.writer.id)
+	for _, set := range []string{"dismissed_at = NULL", "dismissed_at = NOW()"} {
+		testutil.Exec(t, e.db, `UPDATE imported_authors SET `+set+` WHERE id = $1`, first)
+		if reviewable() {
+			t.Errorf("%s: the account the author is matched to is offered a review", set)
+		}
+		rec := e.do(t, metaReq{method: "POST", target: e.path("/pulls/6/reviews"), token: e.writer.token, json: `{"state":"approved"}`})
+		if rec.Code != http.StatusUnprocessableEntity {
+			t.Errorf("%s: approve: %d %s", set, rec.Code, rec.Body)
+		}
+	}
+	if body := e.do(t, metaReq{method: "GET", target: e.path("/pulls/6"), token: e.owner.token}).Body.String(); strings.Contains(body, "ImportedAccountID") || strings.Contains(body, "account_id") {
+		t.Errorf("the pull request names the matched account: %s", body)
 	}
 }

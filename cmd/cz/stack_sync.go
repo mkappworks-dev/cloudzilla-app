@@ -46,18 +46,24 @@ func stackSyncCmd(a *app) *cobra.Command {
 
 func (g *checkout) rebasing(ctx context.Context) (bool, error) {
 	for _, name := range []string{"rebase-merge", "rebase-apply"} {
-		path, err := g.git(ctx, "rev-parse", "--git-path", name)
-		if err != nil {
-			return false, err
-		}
-		if !filepath.IsAbs(path) {
-			path = filepath.Join(g.dir, path)
-		}
-		if _, err := os.Stat(path); err == nil {
-			return true, nil
+		if found, err := g.hasGitFile(ctx, name); found || err != nil {
+			return found, err
 		}
 	}
 	return false, nil
+}
+
+// hasGitFile looks for a file in .git, which is where git keeps the state of an unfinished rebase, merge and so on.
+func (g *checkout) hasGitFile(ctx context.Context, name string) (bool, error) {
+	path, err := g.git(ctx, "rev-parse", "--git-path", name)
+	if err != nil {
+		return false, err
+	}
+	if !filepath.IsAbs(path) {
+		path = filepath.Join(g.dir, path)
+	}
+	_, err = os.Stat(path)
+	return err == nil, nil
 }
 
 func (g *checkout) requireIdle(ctx context.Context) error {

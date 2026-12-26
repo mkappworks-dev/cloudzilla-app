@@ -13,6 +13,7 @@
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
 <div id="cz-header" data-repo-tab="discussions"></div>
+<script src="mock-states.js"></script>
 <script src="shell.js"></script>
 <script src="avatar-stack.js" defer></script>
 
@@ -145,7 +146,7 @@
                 <span class="shrink-0 rounded-full border px-2 text-xs leading-[18px] font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#4ade8038;--label-border:#4ade808c;--label-fg:#21643a;--label-dark-fg:#4ade80">auth</span>
                 <span class="shrink-0 rounded-full border px-2 text-xs leading-[18px] font-medium border-(color:--label-border) bg-(color:--label-bg) text-(color:--label-fg) dark:text-(color:--label-dark-fg)" style="--label-bg:#6ea8fe38;--label-border:#6ea8fe8c;--label-fg:#3d5c8c;--label-dark-fg:#84b5fe">ssh</span>
               </div>
-              <div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="font-mono">#39</span><span class="opacity-50" aria-hidden="true">·</span><span class="inline-flex items-center gap-1.5"><span class="inline-grid place-items-center h-4 w-4 rounded-full bg-muted border border-border text-[8px] font-medium" aria-hidden="true">P</span>priya</span></div>
+              <div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="font-mono">#39</span><span class="opacity-50" aria-hidden="true">·</span><span class="inline-flex items-center gap-1.5"><span class="inline-grid place-items-center h-4 w-4 rounded-full bg-muted border border-border text-[8px] font-medium" aria-hidden="true" data-imported-initial>P</span><span data-imported-name>priya</span></span></div>
             </div>
           </div>
           <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 pl-[27px] has-[details[open]]:items-baseline lg:contents">
@@ -228,6 +229,7 @@
 </main>
 
 <div id="cz-footer"></div>
+<script src="imported-author.js"></script>
 <script>
   if (new URLSearchParams(location.search).has('paged')) {
     document.getElementById('discussions-pager').classList.remove('hidden');

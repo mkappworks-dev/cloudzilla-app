@@ -94,7 +94,7 @@ func TestPullService_SetState_Close(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 
-	closed, err := svc.SetState(context.Background(), ownerName, repoName, pr.Number, model.PRStateClosed)
+	closed, err := svc.SetState(context.Background(), ownerName, repoName, pr.Number, model.PRStateClosed, ownerID)
 	if err != nil {
 		t.Fatalf("SetState closed: %v", err)
 	}
@@ -112,11 +112,11 @@ func TestPullService_SetState_MergedCannotBeUpdated(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 
-	if _, err := svc.SetState(context.Background(), ownerName, repoName, pr.Number, model.PRStateMerged); err != nil {
+	if _, err := svc.SetState(context.Background(), ownerName, repoName, pr.Number, model.PRStateMerged, ownerID); err != nil {
 		t.Fatalf("SetState merged: %v", err)
 	}
 
-	_, err = svc.SetState(context.Background(), ownerName, repoName, pr.Number, model.PRStateOpen)
+	_, err = svc.SetState(context.Background(), ownerName, repoName, pr.Number, model.PRStateOpen, ownerID)
 	if err == nil {
 		t.Error("SetState must fail when PR is already merged")
 	}

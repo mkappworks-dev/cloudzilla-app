@@ -57,3 +57,18 @@ func TestPullActivity(t *testing.T) {
 		t.Errorf("activity =\n%q\nwant\n%q", got, want)
 	}
 }
+
+func TestPullActivity_AClaimedApprovalStaysAnApproval(t *testing.T) {
+	submitted, claimed := time.Date(2026, 5, 1, 9, 0, 0, 0, time.UTC), time.Date(2026, 5, 2, 9, 0, 0, 0, time.UTC)
+	for reason, want := range map[string]model.PRReviewState{
+		model.ClaimedAfterApproving:         model.PRReviewApproved,
+		model.ClaimedAfterRequestingChanges: model.PRReviewChangesRequested,
+	} {
+		items := PullActivity(ActivitySource{Reviews: []model.PullReview{
+			{ID: 7, AuthorName: "bo", State: model.PRReviewDismissed, SubmittedAt: &submitted, DismissedAt: &claimed, DismissedBy: "bo", DismissedReason: reason},
+		}})
+		if len(items) != 3 || items[0].Kind != ActivityDismissal || items[1].State != want {
+			t.Errorf("%s: %+v, want a dismissal over %s", reason, items, want)
+		}
+	}
+}

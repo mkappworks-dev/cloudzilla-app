@@ -375,7 +375,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	pr, err := h.Services.Pull.SetState(r.Context(), owner, repoName, number, model.PRState(state))
+	pr, err := h.Services.Pull.SetState(r.Context(), owner, repoName, number, model.PRState(state), claims.UserID)
 	if err != nil {
 		slog.Error("update pull: set state failed",
 			"owner", owner, "repo", repoName, "pull_number", number, "state", state, "error", err)
@@ -628,7 +628,7 @@ type landing struct {
 // finishMerge does everything a merge entails for one pull request once the base branch holds its commits.
 func (h *Handler) finishMerge(ctx context.Context, repo *model.Repository, actor service.CloseActor, l landing) (*model.PullRequest, error) {
 	owner, repoName := repo.OwnerName, repo.Name
-	merged, err := h.Services.Pull.SetState(ctx, owner, repoName, l.number, model.PRStateMerged)
+	merged, err := h.Services.Pull.SetState(ctx, owner, repoName, l.number, model.PRStateMerged, actor.UserID)
 	if err != nil {
 		return nil, fmt.Errorf("set merged state: %w", err)
 	}

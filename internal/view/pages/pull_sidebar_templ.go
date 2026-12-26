@@ -1259,7 +1259,7 @@ func reviewerRows(data view.PullDetailData) []reviewerRow {
 		}
 		rows = append(rows, row)
 	}
-	for _, r := range reviewersList(data.Reviews) {
+	for _, r := range reviewersList(&data.Pull, data.Reviews) {
 		rows = append(rows, reviewerRow{Name: r.AuthorName, State: r.State})
 	}
 	slices.SortStableFunc(rows, func(a, b reviewerRow) int { return cmp.Compare(reviewerRank(a.State), reviewerRank(b.State)) })
@@ -1770,10 +1770,13 @@ func reviewerRequested(reviews []model.PullReview, username string) bool {
 	return false
 }
 
-func reviewersList(reviews []model.PullReview) []model.PullReview {
+func reviewersList(pull *model.PullRequest, reviews []model.PullReview) []model.PullReview {
 	idx := map[string]int{}
 	out := make([]model.PullReview, 0, len(reviews))
 	for _, r := range reviews {
+		if pull.IgnoresVerdict(r) {
+			continue
+		}
 		if i, ok := idx[r.AuthorName]; ok {
 			out[i] = r
 			continue

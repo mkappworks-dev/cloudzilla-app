@@ -296,11 +296,12 @@ Mocks show the happy path. These real states are not drawn:
   with the new pull request on top of #342, and "Stack 4 of 4" to the Details line on a narrow screen. It goes away for
   another base (`daisy/oauth-scopes` too, because #341 already has a Child), for a head that is in that Stack, and for
   the fork as head repository.
-- **Other states.** Archived and mirror repo banners; binary file in `blob`; a Markdown file in `blob`
-  (`?state=markdown`); hidden-issue project card; form validation errors (`Alert` destructive) on every create page but
-  `new_file.html` (submit a blank, `.git` or slash-ended path, or open `#error`); inline field errors on `login.html`,
-  `register.html`, `new_repo.html` and `issue_new.html` (submit a blank field, or open `?error=1`; on `login.html` that
-  state is the form-level "Email or password is incorrect." alert); one-time token and backup-code reveals.
+- **Other states.** Archived and mirror repo banners; binary file in `blob`; a Markdown file (`?state=markdown`) and an
+  image (`?state=image`, `?state=svg`, `?state=lfs-image`) in `blob`; hidden-issue project card; form validation errors
+  (`Alert` destructive) on every create page but `new_file.html` (submit a blank, `.git` or slash-ended path, or open
+  `#error`); inline field errors on `login.html`, `register.html`, `new_repo.html` and `issue_new.html` (submit a blank
+  field, or open `?error=1`; on `login.html` that state is the form-level "Email or password is incorrect." alert);
+  one-time token and backup-code reveals.
 - **Small notes and rows.** The pull request merge box's "No merge method … fits" line; the "Your review was requested."
   subscription note; the Markdown editor's `@` and `#` suggestion list and its restored-draft note; the saved-replies
   empty message; folded activity rows on `home.html` and `profile.html`.
@@ -372,6 +373,11 @@ Some controls and forms have no behaviour. In particular:
   mirror: up to date, failing with an error, and succeeded with a "2 refs diverged" note. The Add dialog and each row's
   Edit dialog open, but saving does nothing. The card's disabled state (`mirror.enabled` off: a notice, no Add or Sync
   now) and the 10-mirror cap line have no mock.
+- **Mock-only state:** `settings.html?json=branches-choose` opens the import dialog of Branch protection, and
+  `?json=repo-choose` the one of the Settings file card. In place of `-choose`, `-preview` draws the list of changes,
+  `-stale` the same list after somebody changed a setting in between, `-same` a file that changes nothing, and `-error`
+  a refused file. Tick "Remove" in the list to see what a removal costs. Any file you pick shows the same sample
+  preview. Export downloads a sample file.
 - **Mock-only state:** `admin_mirrors.html?state=off` draws the list with `mirror.enabled` off (the warning, no next
   sync); `?state=empty` draws an instance with no mirrors.
 - **List rows.** `pulls.html`, `issues.html`, `discussions.html`, `actions.html`, `milestones.html` and `project.html`
@@ -501,8 +507,9 @@ Some controls and forms have no behaviour. In particular:
   `my_repositories.html?imports=running|ended|mixed` shows the Imports button.
   `repo.html?import=running|paused|reader|done` shows the "Still importing" banner, `reader` without its link and `done`
   only the link in About. The author states of `issue_detail.html`, `pr.html`, `issues.html`, `pulls.html`,
-  `releases.html` and `release_detail.html` show an outside author, one offered to the viewer (`?author=offered`) and
-  one the viewer has claimed. All of these are in the page's Mock state button.
+  `discussions.html`, `discussion_detail.html`, `releases.html` and `release_detail.html` show an outside author, one
+  offered to the viewer (`?author=offered`) and one the viewer has claimed; in the last two states `pr.html` opens as
+  `#viewer=author`, without Review changes. All of these are in the page's Mock state button.
 - **Mock-only state:** `release_new.html` and `release_detail.html` switch their Assets card with `?state=`:
   `queued|uploading|partial` on the new release, `empty|uploading|error` on a saved one.
 - **Team grants:** the Repositories section of the opened team in `org_profile.html` changes and removes rows in the

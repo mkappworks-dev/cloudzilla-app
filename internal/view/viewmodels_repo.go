@@ -453,6 +453,7 @@ type BlobData struct {
 	Tags          []service.TagInfo
 	Lines         []service.CodeLine
 	IsBinary      bool
+	IsImage       bool
 	Size          int64 // the LFS object's size when LFSOID is set
 	LFSOID        string
 	BlameURL      string
@@ -574,10 +575,12 @@ type RepoImportData struct {
 type ImportForm struct {
 	URL, AuthUsername, Owner, Name, Description, Provider, MirrorInterval string
 	Private, Mirror, PublicConfirmed                                      bool
-	Issues, Pulls, Wiki, Releases                                         bool
+	Issues, Pulls, Wiki, Releases, Discussions                            bool
 }
 
-func (f ImportForm) HasMetadata() bool { return f.Issues || f.Pulls || f.Wiki || f.Releases }
+func (f ImportForm) HasMetadata() bool {
+	return f.Issues || f.Pulls || f.Wiki || f.Releases || f.Discussions
+}
 
 type IntervalOption struct {
 	Value, Label string

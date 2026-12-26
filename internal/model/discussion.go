@@ -29,6 +29,8 @@ type Discussion struct {
 	AnswerID   sql.NullInt64 `db:"answer_id"    json:"answer_id"`
 	CreatedAt  time.Time     `db:"created_at"   json:"created_at"`
 	UpdatedAt  time.Time     `db:"updated_at"   json:"updated_at"`
+
+	ImportedAuthor string `db:"-" json:"imported_author,omitempty"`
 }
 
 type DiscussionReply struct {
@@ -43,4 +45,6 @@ type DiscussionReply struct {
 	IsAnswer   bool          `db:"is_answer"     json:"is_answer"`
 	CreatedAt  time.Time     `db:"created_at"    json:"created_at"`
 	UpdatedAt  time.Time     `db:"updated_at"    json:"updated_at"`
+
+	ImportedAuthor string `db:"-" json:"imported_author,omitempty"`
 }

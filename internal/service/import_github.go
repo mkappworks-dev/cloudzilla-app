@@ -46,7 +46,7 @@ func (g *githubSource) page(cursor, suffix string, query url.Values) string {
 	return g.endpoint(g.path(suffix), query)
 }
 
-func (g *githubSource) check(ctx context.Context, _ model.Import) (sourceInfo, error) {
+func (g *githubSource) check(ctx context.Context, job model.Import) (sourceInfo, error) {
 	var repo struct {
 		Private     bool     `json:"private"`
 		Description string   `json:"description"`
@@ -72,6 +72,15 @@ func (g *githubSource) check(ctx context.Context, _ model.Import) (sourceInfo, e
 			info.floor = max(info.floor, newest[0].Number)
 		}
 	}
+	newest, err := g.newestDiscussion(ctx)
+	var status *sourceStatusError
+	switch {
+	case job.Discussions && errors.As(err, &status):
+		return sourceInfo{}, errImportDiscussionsRefused
+	case err != nil && !sourceRefused(err):
+		return sourceInfo{}, err
+	}
+	info.floor = max(info.floor, newest)
 	var me githubUser
 	if _, err := g.get(ctx, g.endpoint("/user", nil), &me); err != nil && !sourceRefused(err) {
 		return sourceInfo{}, err

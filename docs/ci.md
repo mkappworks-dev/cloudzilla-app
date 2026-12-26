@@ -301,7 +301,8 @@ may never do, whatever its permissions, is in [access control](./access-control.
 request, change or merge a change to files under `.cloudzilla/workflows/` and `.cloudzilla/actions/` or to an
 `action.yml`, turn on auto-merge, or use a route that no permission names.
 
-**No loops.** A push, tag or pull request made with it starts no Runs. `workflow_dispatch` does.
+**No loops.** A push or tag made with it, or a pull request it opens or reopens, starts no Runs. `workflow_dispatch`
+does.
 
 ### `permissions`
 
@@ -700,12 +701,15 @@ A Job reaches its environment once its `needs` are finished and its `if` is true
 4. **Wait timer.** Up to 43,200 minutes (30 days) from the moment the Job got here. An approval doesn't shorten it.
 
 Two switches, both off in a new environment: **the person who started a Run can't approve it** (everyone who started or
-re-ran it counts, also when a Workflow token dispatched it), and **administrators can deploy without review**, which
-also skips the timer but never the branch rule. Such a deployment is marked in the history and recorded in the audit log
-as `ci_environment.bypass`.
+re-ran it counts, also when a Workflow token dispatched it; for a reopened pull request, that is whoever reopened it,
+its author, and the account an [imported author](./repo-import.md) is matched to), and **administrators can deploy
+without review**, which also skips the timer but never the branch rule. Such a deployment is marked in the history and
+recorded in the audit log as `ci_environment.bypass`.
 
 The rules are read when they are applied, so tightening an environment covers Jobs that already wait. A Job that has
 passed and is `queued` keeps its pass: cancel its Run to stop it.
+
+A [settings file](./settings-file.md) copies environments and their rules to another repository, without their secrets.
 
 ### Waiting and deciding
 
@@ -1103,7 +1107,8 @@ A `workflow_run` webhook fires once when a Run reaches a final status (success, 
 is committed, to hooks that list `workflow_run`. Existing hooks do not get it until someone adds it. The payload and
 signing are in [webhooks](./webhooks.md#workflow_run); the endpoints (list, get, logs, cancel, re-run, dispatch) are in
 the [API reference](./api-reference.md#workflow-runs), and the `repo` and `repo:write` scopes they need are in
-[access control](./access-control.md#token-scopes). The `cz` CLI has no CI commands in v1.
+[access control](./access-control.md#token-scopes). From a terminal, [`cz run`](./cli.md#runs) lists, watches, re-runs
+and cancels Runs, and [`cz workflow run`](./cli.md#starting-a-workflow) dispatches one.
 
 A Run that ends in `failure` also sends a `run_failed` [notification](./notifications.md) to whoever triggered it and to
 the repo's watchers who turned on "Failed runs in watched repositories". A cancelled Run sends none.

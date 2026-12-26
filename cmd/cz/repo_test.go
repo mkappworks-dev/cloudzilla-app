@@ -10,12 +10,14 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 )
 
 type repoHarness struct {
 	*harness
 	api     *httptest.Server
+	mu      sync.Mutex
 	reqs    []string
 	bodies  []string
 	gitEnv  []string
@@ -28,8 +30,10 @@ func newRepoHarness(t *testing.T, routes map[string]func(w http.ResponseWriter, 
 	rh := &repoHarness{harness: newHarness(t)}
 	rh.api = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
+		rh.mu.Lock()
 		rh.reqs = append(rh.reqs, r.Method+" "+r.URL.Path)
 		rh.bodies = append(rh.bodies, string(b))
+		rh.mu.Unlock()
 		if r.Header.Get("Authorization") != "Bearer czp_good" {
 			w.WriteHeader(http.StatusUnauthorized)
 			return

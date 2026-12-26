@@ -222,11 +222,11 @@ org role stays `owner` or `member`.
 - **Team reviewers.** A team that holds `writer` or `admin` on the repo can be asked to review a pull request, and the
   reviewer picker lists it as `org/team` beside the users. `pull_review_requested_teams` stores one row per pull request
   and team. Requesting a team subscribes and notifies each member with `review_requested`, except the requester and the
-  pull request's author, and a repeat request notifies nobody. The request counts as answered once any member submits a
-  review: the sidebar then shows "Reviewed" instead of "Awaiting review", and the pull request leaves the other members'
-  "review requested" list. It never counts toward required approvals; only the members' own approvals do. A team's
-  CODEOWNERS entry (`@org/team`) is requested when a pull request is opened through the JSON API, and preselected in the
-  new-pull-request form; a team that can't review the repo is skipped.
+  pull request's author, and a repeat request notifies nobody. The request counts as answered once any member but the
+  author submits a review: the sidebar then shows "Reviewed" instead of "Awaiting review", and the pull request leaves
+  the other members' "review requested" list. It never counts toward required approvals; only the members' own approvals
+  do. A team's CODEOWNERS entry (`@org/team`) is requested when a pull request is opened through the JSON API, and
+  preselected in the new-pull-request form; a team that can't review the repo is skipped.
 - **Team mentions.** `@org/team` in a new issue or pull request comment sends `mention` to each member who can read the
   repo, once even when also named, skipping the author. The author must be an org member; otherwise the token counts as
   a mention of the user `org`, as before teams existed. Rendered Markdown links it to the team page only for a viewer in

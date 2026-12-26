@@ -97,6 +97,7 @@ type ImportRequest struct {
 	Pulls           bool
 	Wiki            bool
 	Releases        bool
+	Discussions     bool
 	PublicConfirmed bool
 }
 
@@ -194,7 +195,7 @@ func (s *ImportService) Start(ctx context.Context, actorID int64, actorUsername 
 	job := model.Import{
 		UserID: actorID, SourceURL: src, AuthUsername: req.AuthUsername, HasToken: req.AuthToken != "",
 		Name: req.Name, Description: req.Description, Private: req.Private, Mirror: req.Mirror, MirrorInterval: req.MirrorInterval,
-		Issues: req.Issues, Pulls: req.Pulls, Wiki: req.Wiki, Releases: req.Releases, PublicConfirmed: req.PublicConfirmed,
+		Issues: req.Issues, Pulls: req.Pulls, Wiki: req.Wiki, Releases: req.Releases, Discussions: req.Discussions, PublicConfirmed: req.PublicConfirmed,
 	}
 	if err := s.checkMetadataRequest(&job, req); err != nil {
 		return ImportJob{}, err

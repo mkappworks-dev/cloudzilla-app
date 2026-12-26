@@ -18,7 +18,7 @@ import (
 )
 
 func IsPullAuthor(base view.BasePage, pull *model.PullRequest) bool {
-	return base.CurrentUser != nil && base.CurrentUser.UserID == pull.AuthorID
+	return base.CurrentUser != nil && pull.IsAuthor(base.CurrentUser.UserID)
 }
 
 func (d PullChromeData) hasReviewDialog() bool {
@@ -309,14 +309,15 @@ func pullReviewDialog(data PullChromeData) templ.Component {
 		if data.hasReviewDialog() {
 			reviewsURL := "/api/v1/repos/" + data.OwnerName + "/" + data.Repo.Name + "/pulls/" + strconv.Itoa(data.Pull.Number) + "/reviews"
 			templ_7745c5c3_Err = components.ReviewDialog(components.ReviewDialogData{
-				ReviewsURL:   reviewsURL,
-				DiscardURL:   reviewsURL + "/pending",
-				PendingCount: data.PendingCount,
-				PullOpen:     data.Pull.State == model.PRStateOpen,
-				Number:       data.Pull.Number,
-				BaseBranch:   data.Pull.BaseBranch,
-				IsAuthor:     IsPullAuthor(data.Base, data.Pull),
-				HeadSHA:      data.Pull.HeadSHA,
+				ReviewsURL:    reviewsURL,
+				DiscardURL:    reviewsURL + "/pending",
+				PendingCount:  data.PendingCount,
+				PullOpen:      data.Pull.State == model.PRStateOpen,
+				Number:        data.Pull.Number,
+				BaseBranch:    data.Pull.BaseBranch,
+				IsAuthor:      IsPullAuthor(data.Base, data.Pull),
+				MatchedAuthor: IsPullAuthor(data.Base, data.Pull) && data.Pull.AuthorID != data.Base.CurrentUser.UserID,
+				HeadSHA:       data.Pull.HeadSHA,
 			}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

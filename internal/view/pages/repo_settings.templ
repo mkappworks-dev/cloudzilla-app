@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 	"strconv"
 
@@ -215,6 +216,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 									Prefix: "/" + data.Owner + "/", Name: data.RepoName, Rival: "repository",
 								})
 							}
+							@settingsFileCard(view.SettingsImportData{Owner: data.Owner, RepoName: data.RepoName})
 						}
 					</section>
 					if data.Mirror != nil {
@@ -443,9 +445,12 @@ templ RepoSettings(data view.RepoSettingsData) {
 									}
 								</div>
 								if data.CanManage {
-									@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "onclick": templ.JSUnsafeFuncCall("document.getElementById('protection-rule-dialog').showModal()")}) {
-										Add rule
-									}
+									<div class="flex shrink-0 flex-wrap gap-2">
+										@fragments.SettingsImportButtons(view.SettingsImportData{Owner: data.Owner, RepoName: data.RepoName, Branches: true}, "Export", "Import")
+										@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "onclick": templ.JSUnsafeFuncCall("document.getElementById('protection-rule-dialog').showModal()")}) {
+											Add rule
+										}
+									</div>
 								}
 							</div>
 						}
@@ -460,6 +465,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 						}
 					}
 					if data.CanManage {
+						@fragments.SettingsImportDialog(view.SettingsImportData{Owner: data.Owner, RepoName: data.RepoName, Branches: true})
 						@components.Dialog("protection-rule-dialog") {
 							@components.DialogHeader() {
 								@components.DialogTitle("protection-rule-dialog") {
@@ -996,4 +1002,21 @@ templ mirrorSettingsSection(m view.MirrorSettings) {
 			}
 		}
 	</section>
+}
+
+templ settingsFileCard(d view.SettingsImportData) {
+	@fragments.SettingsImportDialog(d)
+	<script src={ assets.URL("/static/settings-import.js") } defer></script>
+	@components.Card(templ.Attributes{"id": "settings-file"}) {
+		<div class="p-5 flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
+			<div class="min-w-0">
+				<h2 class="text-base font-semibold tracking-tight">Settings file</h2>
+				<p class="mt-1.5 text-[12px] text-muted-foreground">Copy features, pull request options, labels, branch rules and environment rules between repositories as one JSON file.</p>
+				<p class="mt-1 text-[12px] text-muted-foreground">Secrets, deploy keys, webhooks, runners and collaborators are never in the file.</p>
+			</div>
+			<div class="flex shrink-0 flex-wrap gap-2">
+				@fragments.SettingsImportButtons(d, "Export settings", "Import settings")
+			</div>
+		</div>
+	}
 }

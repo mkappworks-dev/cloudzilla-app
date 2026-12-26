@@ -33,6 +33,7 @@ type importWords struct {
 	kind                     model.ImportKind
 	key                      string
 	title, body, url, apiURL string
+	nodeID                   string
 }
 
 func (r *recordImporter) words(ctx context.Context, in importWords) (title, body string, err error) {
@@ -330,23 +331,16 @@ var imageIDRe = regexp.MustCompile(`[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]
 
 func (c *imageCopier) privateAddress(ctx context.Context, address string) (string, error) {
 	id := imageIDRe.FindString(address)
-	if id == "" || c.in.apiURL == "" {
+	if id == "" || c.in.apiURL == "" && c.in.nodeID == "" {
 		return address, nil
 	}
 	if c.rendered == nil {
 		c.rendered = map[string]string{}
-		var out struct {
-			Body string `json:"body_html"`
-		}
-		api := c.r.src.api()
-		u, err := url.Parse(c.in.apiURL)
-		if err != nil || !sameOrigin(u, api.base) {
-			return address, nil
-		}
-		if _, err := api.request(ctx, "GET", c.in.apiURL, "application/vnd.github.full+json", nil, &out); err != nil && !sourceRefused(err) {
+		body, err := c.renderedBody(ctx)
+		if err != nil && !sourceRefused(err) {
 			return "", err
 		}
-		for _, src := range markdown.ImageSources(out.Body) {
+		for _, src := range markdown.ImageSources(body) {
 			if u, err := url.Parse(src); err == nil && githubImageHosts[strings.ToLower(u.Host)] && u.Scheme == "https" {
 				c.rendered[imageIDRe.FindString(u.Path)] = src
 			}
@@ -356,4 +350,20 @@ func (c *imageCopier) privateAddress(ctx context.Context, address string) (strin
 		return private, nil
 	}
 	return address, nil
+}
+
+func (c *imageCopier) renderedBody(ctx context.Context) (string, error) {
+	if src, ok := c.r.src.(discussionSource); ok && c.in.nodeID != "" {
+		return src.renderedBody(ctx, c.in.nodeID)
+	}
+	api := c.r.src.api()
+	u, err := url.Parse(c.in.apiURL)
+	if err != nil || !sameOrigin(u, api.base) {
+		return "", nil
+	}
+	var out struct {
+		Body string `json:"body_html"`
+	}
+	_, err = api.request(ctx, http.MethodGet, c.in.apiURL, "application/vnd.github.full+json", nil, &out)
+	return out.Body, err
 }

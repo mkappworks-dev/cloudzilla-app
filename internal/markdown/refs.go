@@ -32,9 +32,9 @@ func RefNumbers(src string) []int {
 
 // kinds maps a number to "issues" or "pulls"; a number it lacks is not linked.
 func RenderWithRefs(ctx context.Context, src, repoBase string, kinds map[int]string) string {
-	return render(ctx, src, parser.WithASTTransformers(
+	return render(ctx, src, []parser.Option{parser.WithASTTransformers(
 		util.Prioritized[parser.ASTTransformer](&refLinker{base: repoBase, kinds: kinds}, 998),
-	))
+	)})
 }
 
 type refLinker struct {

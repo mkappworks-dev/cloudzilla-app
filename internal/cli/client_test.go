@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func newTestClient(t *testing.T, h http.HandlerFunc) *Client {
@@ -205,5 +206,57 @@ func TestResolvePrefersEnv(t *testing.T) {
 	empty := &Store{Keyring: newFakeKeyring(), Path: t.TempDir() + "/c.json"}
 	if _, _, err := Resolve(func(string) string { return "" }, empty); err != ErrNotLoggedIn {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+type zeros struct{}
+
+func (zeros) Read(p []byte) (int, error) { clear(p); return len(p), nil }
+
+func TestStreamHasNeitherTheTimeoutNorTheCapOfDo(t *testing.T) {
+	const size = maxBody + 1<<20
+	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		n, err := io.Copy(io.Discard, r.Body)
+		if err != nil || n != size || r.ContentLength != size {
+			t.Errorf("the server read %d of %d: %v", n, r.ContentLength, err)
+		}
+		time.Sleep(150 * time.Millisecond)
+		_, _ = io.CopyN(w, zeros{}, size)
+	})
+	c.HTTP = &http.Client{Timeout: 50 * time.Millisecond}
+	res, err := c.Stream(t.Context(), "POST", "/x", io.LimitReader(zeros{}, size), size, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	if n, err := io.Copy(io.Discard, res.Body); err != nil || n != size {
+		t.Errorf("read %d: %v", n, err)
+	}
+}
+
+func TestStreamReportsAnAnswerSentBeforeTheBodyWasRead(t *testing.T) {
+	for _, expect := range []http.Header{nil, {"Expect": {"100-continue"}}} {
+		c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+			_, _ = io.CopyN(io.Discard, r.Body, 1024)
+			w.WriteHeader(http.StatusConflict)
+			_, _ = io.WriteString(w, `{"error":"already there"}`)
+		})
+		res, err := c.Stream(t.Context(), "POST", "/x", io.LimitReader(zeros{}, 64<<20), 64<<20, expect)
+		var e *Error
+		if res != nil || !errors.As(err, &e) || e.Status != http.StatusConflict || !strings.Contains(e.Msg, "already there") {
+			t.Errorf("err = %v", err)
+		}
+	}
+}
+
+func TestStreamNeverFollowsARedirect(t *testing.T) {
+	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/x" {
+			t.Error("followed the redirect")
+		}
+		http.Redirect(w, r, "/login", http.StatusFound)
+	})
+	if _, err := c.Stream(t.Context(), "GET", "/x", nil, 0, nil); err == nil || !strings.Contains(err.Error(), "redirect (302) to /login") {
+		t.Errorf("err = %v", err)
 	}
 }

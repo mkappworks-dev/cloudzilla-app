@@ -121,7 +121,7 @@ func (s *PullStore) List(ctx context.Context, repoID int64) ([]model.PullRequest
 }
 
 var pullAuthor = `(SELECT ` + authorName("pull_requests", "u") + ` FROM users u WHERE u.id = pull_requests.author_id), ` +
-	importedAuthor("pull_requests")
+	importedAuthor("pull_requests") + `, ` + importedAccount("pull_requests")
 
 func (s *PullStore) GetByNumber(ctx context.Context, repoID int64, number int) (*model.PullRequest, error) {
 	pr := &model.PullRequest{}
@@ -146,7 +146,7 @@ func (s *PullStore) GetByNumber(ctx context.Context, repoID int64, number int) (
 		&pr.CreatedAt, &pr.UpdatedAt, &mergedAt, &closedAt,
 		&pr.IsDraft, &draftAt, &pr.AutoMergeEnabled, &autoMergeStrategy, &headSHA, &autoMergeBy,
 		&mergedBaseSHA, &mergedHeadSHA, &mergedCommitSHA, &headRepo, &headRepoLabel,
-		&stackID, &pr.StackPosition, &pr.StackBaseSHA, &pr.NeedsRestack, &pr.RestackReason, &pr.AuthorName, &pr.ImportedAuthor)
+		&stackID, &pr.StackPosition, &pr.StackBaseSHA, &pr.NeedsRestack, &pr.RestackReason, &pr.AuthorName, &pr.ImportedAuthor, &pr.ImportedAccountID)
 	if err != nil {
 		return nil, fmt.Errorf("pr get: %w", err)
 	}
@@ -350,7 +350,7 @@ func (s *PullStore) GetByID(ctx context.Context, id int64) (*model.PullRequest, 
 		&pr.CreatedAt, &pr.UpdatedAt, &mergedAt, &closedAt,
 		&pr.IsDraft, &draftAt, &pr.AutoMergeEnabled, &autoMergeStrategy, &headSHA, &autoMergeBy,
 		&mergedBaseSHA, &mergedHeadSHA, &mergedCommitSHA, &headRepo, &headRepoLabel,
-		&stackID, &pr.StackPosition, &pr.StackBaseSHA, &pr.NeedsRestack, &pr.RestackReason, &pr.AuthorName, &pr.ImportedAuthor)
+		&stackID, &pr.StackPosition, &pr.StackBaseSHA, &pr.NeedsRestack, &pr.RestackReason, &pr.AuthorName, &pr.ImportedAuthor, &pr.ImportedAccountID)
 	if err != nil {
 		return nil, fmt.Errorf("pr get by id: %w", err)
 	}

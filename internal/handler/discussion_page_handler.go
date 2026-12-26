@@ -256,7 +256,7 @@ func discussionFilterData(base string, q listquery.Query, total int, authors []s
 	}
 	author := components.ListFilterMenu{Title: "Author", Base: q.Without(listquery.KeyAuthor, "").String()}
 	for _, n := range names {
-		author.Options = append(author.Options, opt(listquery.KeyAuthor, n, n))
+		author.Options = append(author.Options, opt(listquery.KeyAuthor, n, model.PersonName(n)))
 	}
 
 	withoutLabels := q
@@ -380,7 +380,7 @@ func (h *Handler) PageDiscussionDetail(w http.ResponseWriter, r *http.Request) {
 	}
 
 	replyTo, _ := strconv.ParseInt(r.URL.Query().Get("reply_to"), 10, 64)
-	h.render(w, h.withAvatars(r, participants...), pages.DiscussionDetail(view.DiscussionDetailData{
+	h.render(w, h.withAvatars(h.withOfferedNames(r, repo.ID), participants...), pages.DiscussionDetail(view.DiscussionDetailData{
 		BasePage:           h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "discussions", canManage),
 		Repo:               *repo,
 		Owner:              owner,

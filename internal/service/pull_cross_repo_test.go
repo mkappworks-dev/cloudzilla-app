@@ -489,12 +489,12 @@ func TestForkPull_ReopenRefreshesAStaleHead(t *testing.T) {
 	e := newForkPullEnv(t)
 	ctx := context.Background()
 	pr := openForkPullService(t, e)
-	if _, err := e.pulls.SetState(ctx, e.upOwner, e.upRepo, pr.Number, model.PRStateClosed); err != nil {
+	if _, err := e.pulls.SetState(ctx, e.upOwner, e.upRepo, pr.Number, model.PRStateClosed, e.upOwnerID); err != nil {
 		t.Fatal(err)
 	}
 	next := e.pushToFork(t, "fix-x", false)
 
-	got, err := e.pulls.SetState(ctx, e.upOwner, e.upRepo, pr.Number, model.PRStateOpen)
+	got, err := e.pulls.SetState(ctx, e.upOwner, e.upRepo, pr.Number, model.PRStateOpen, e.upOwnerID)
 	if err != nil {
 		t.Fatalf("reopen: %v", err)
 	}
@@ -515,12 +515,12 @@ func TestForkPull_ReopenRefusedWhenTheHeadIsGone(t *testing.T) {
 	e := newForkPullEnv(t)
 	ctx := context.Background()
 	pr := openForkPullService(t, e)
-	if _, err := e.pulls.SetState(ctx, e.upOwner, e.upRepo, pr.Number, model.PRStateClosed); err != nil {
+	if _, err := e.pulls.SetState(ctx, e.upOwner, e.upRepo, pr.Number, model.PRStateClosed, e.upOwnerID); err != nil {
 		t.Fatal(err)
 	}
 	testutil.Exec(t, e.db, `DELETE FROM repositories WHERE id = $1`, e.fork.ID)
 
-	_, err := e.pulls.SetState(ctx, e.upOwner, e.upRepo, pr.Number, model.PRStateOpen)
+	_, err := e.pulls.SetState(ctx, e.upOwner, e.upRepo, pr.Number, model.PRStateOpen, e.upOwnerID)
 
 	if !errors.Is(err, service.ErrPullHeadGone) {
 		t.Fatalf("err = %v, want ErrPullHeadGone", err)

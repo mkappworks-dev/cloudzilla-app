@@ -20,6 +20,8 @@ var importedAuthorColumns = []struct{ table, idCol, nameCol string }{
 	{"issues", "author_id", ""},
 	{"pull_requests", "author_id", ""},
 	{"releases", "author_id", ""},
+	{"discussions", "author_id", "author_name"},
+	{"discussion_replies", "author_id", "author_name"},
 	{"comments", "author_id", "author_name"},
 	{"pull_reviews", "author_id", "author_name"},
 	{"pull_line_comments", "author_id", "author_name"},
@@ -107,6 +109,16 @@ func (s *ImportedAuthorStore) Claim(ctx context.Context, id, userID int64) (mode
 				return fmt.Errorf("claim %s: %w", c.table, err)
 			}
 		}
+		if _, err := tx.ExecContext(ctx, `
+UPDATE pull_reviews rv
+SET state = 'dismissed', dismissed_by_name = u.username, dismissed_at = NOW(), updated_at = NOW(),
+    dismissed_reason = CASE rv.state WHEN 'approved' THEN $3 ELSE $4 END
+FROM pull_requests p, users u
+WHERE p.id = rv.pull_id AND p.imported_author_id = $1 AND p.state <> 'merged' AND u.id = $2 AND rv.author_id = u.id
+  AND rv.imported_author_id IS NULL AND rv.state IN ('approved', 'changes_requested')`,
+			id, userID, model.ClaimedAfterApproving, model.ClaimedAfterRequestingChanges); err != nil {
+			return fmt.Errorf("claim: dismiss own verdicts: %w", err)
+		}
 		return nil
 	})
 }
@@ -168,7 +180,8 @@ func (s *ImportedAuthorStore) Contributions(ctx context.Context, userID int64) (
 	}
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT ia.id, ia.repo_id, ia.host, ia.account_id, ia.login, r.owner_name || '/' || r.name, ia.claimed_by IS NOT NULL, ia.claimed_at, `+
-			strings.Join([]string{count("issues", ""), count("pull_requests", ""), count("comments", " AND t.deleted_at IS NULL") + ` + ` + count("pull_line_comments", ""), count("pull_reviews", ""), count("releases", "")}, `, `)+`
+			strings.Join([]string{count("issues", ""), count("pull_requests", ""), count("discussions", ""),
+				count("comments", " AND t.deleted_at IS NULL") + ` + ` + count("pull_line_comments", "") + ` + ` + count("discussion_replies", ""), count("pull_reviews", ""), count("releases", "")}, `, `)+`
 		 FROM imported_authors ia JOIN repositories r ON r.id = ia.repo_id
 		 WHERE ia.offered_to = $1 AND ia.dismissed_at IS NULL AND r.deleted_at IS NULL AND `+readableBy("r", "$1")+`
 		 ORDER BY ia.claimed_by IS NOT NULL, 6, ia.login, ia.id`, userID)
@@ -181,7 +194,7 @@ func (s *ImportedAuthorStore) Contributions(ctx context.Context, userID int64) (
 		var c model.ImportedContribution
 		var at sql.NullTime
 		if err := rows.Scan(&c.ID, &c.RepoID, &c.Host, &c.AccountID, &c.Login, &c.Repository, &c.Claimed, &at,
-			&c.Issues, &c.Pulls, &c.Comments, &c.Reviews, &c.Releases); err != nil {
+			&c.Issues, &c.Pulls, &c.Discussions, &c.Comments, &c.Reviews, &c.Releases); err != nil {
 			return nil, fmt.Errorf("imported contributions: %w", err)
 		}
 		c.ClaimedAt = timePtr(at)
@@ -200,12 +213,15 @@ func (s *ImportedAuthorStore) Contributions(ctx context.Context, userID int64) (
 
 func (s *ImportedAuthorStore) threads(ctx context.Context, id int64) ([]model.ImportedThread, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT FALSE, i.number, i.title, i.created_at FROM issues i WHERE i.visibility = 'public' AND
+		`SELECT 'issue', i.number, i.title, i.created_at FROM issues i WHERE i.visibility = 'public' AND
 		        (i.imported_author_id = $1 OR EXISTS (SELECT 1 FROM comments c WHERE c.issue_id = i.id AND c.imported_author_id = $1 AND c.deleted_at IS NULL))
 		 UNION ALL
-		 SELECT TRUE, p.number, p.title, p.created_at FROM pull_requests p WHERE
+		 SELECT 'pull', p.number, p.title, p.created_at FROM pull_requests p WHERE
 		        p.imported_author_id = $1 OR EXISTS (SELECT 1 FROM comments c WHERE c.pull_id = p.id AND c.imported_author_id = $1 AND c.deleted_at IS NULL)
 		        OR EXISTS (SELECT 1 FROM pull_line_comments l WHERE l.pull_id = p.id AND l.imported_author_id = $1)
+		 UNION ALL
+		 SELECT 'discussion', d.number, d.title, d.created_at FROM discussions d WHERE
+		        d.imported_author_id = $1 OR EXISTS (SELECT 1 FROM discussion_replies dr WHERE dr.discussion_id = d.id AND dr.imported_author_id = $1)
 		 ORDER BY 4 DESC, 2 DESC LIMIT $2`, id, importedContributionSamples)
 	if err != nil {
 		return nil, fmt.Errorf("imported threads: %w", err)
@@ -214,7 +230,7 @@ func (s *ImportedAuthorStore) threads(ctx context.Context, id int64) ([]model.Im
 	var out []model.ImportedThread
 	for rows.Next() {
 		var t model.ImportedThread
-		if err := rows.Scan(&t.Pull, &t.Number, &t.Title, &t.CreatedAt); err != nil {
+		if err := rows.Scan(&t.Kind, &t.Number, &t.Title, &t.CreatedAt); err != nil {
 			return nil, fmt.Errorf("imported threads: %w", err)
 		}
 		out = append(out, t)

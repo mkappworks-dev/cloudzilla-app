@@ -2,9 +2,9 @@
 
 `/repos/import` copies a Git repository from another host into a new Cloudzilla repository: every branch and tag, with
 HEAD on the source's default branch. [LFS objects](./git-lfs.md#import-and-pull-mirrors) are copied after the history.
-From GitHub and GitLab it can also bring issues, pull requests, the wiki and releases, which this page calls the
-records. Nothing follows the source afterwards unless the copy is created as a [pull mirror](./repo-mirrors.md), and a
-mirror brings no records.
+From GitHub and GitLab it can also bring issues, pull requests, the wiki and releases, and from GitHub discussions,
+which this page calls the records. Nothing follows the source afterwards unless the copy is created as a
+[pull mirror](./repo-mirrors.md), and a mirror brings no records.
 
 ## What arrives
 
@@ -14,15 +14,17 @@ mirror brings no records.
 | Pull requests | The same, with the diff, each reviewer's last verdict, review summaries and Review threads. GitLab merge requests become pull requests                                                     |
 | Wiki          | The pages with their history, and up to two commits by the importer that [fit names and links](./wiki.md#imported-wikis)                                                                   |
 | Releases      | Notes, tag, dates, draft and pre-release flags, and the files, within `release.max_asset_bytes`, `release.max_assets` and the owner's quota. A release without its tag here isn't imported |
+| Discussions   | From GitHub only. Title, text, dates, labels, lock, replies and the accepted answer. See [below](#discussions)                                                                             |
 
 With any of these, the About section arrives too: description and topics, and from GitHub the website and license. It
 fills only what is empty here, once per repository, so a retry doesn't bring back what was removed. An import of the
 code alone asks the source's API nothing and has no About section.
 
-- **Numbers** are kept. `repositories.number_floor` holds the source's highest issue or pull request number, and new
-  ones start above it, so that an old `#41` never points at something new. People can open issues during the import.
-- **References.** GitLab's `!12` and full URLs of the imported repository's issues and pull requests become local links,
-  outside code. `#12` already works. Closing keywords in imported text close nothing.
+- **Numbers** are kept. `repositories.number_floor` holds the source's highest issue, pull request or discussion number,
+  and new ones start above it, so that an old `#41` never points at something new. People can open issues during the
+  import.
+- **References.** GitLab's `!12` and full URLs of the imported repository's issues, pull requests and discussions become
+  local links, outside code. `#12` already works. Closing keywords in imported text close nothing.
 - **Images** that the source hosts are copied into attachments, at most 100 per text. A link to a file of the repository
   is read from the clone, and in a pull request from its head when the branch is gone. Any other address in a text is
   left as it is and never requested.
@@ -38,7 +40,18 @@ pull request whose head branch arrived is an ordinary one. Any other reads its h
 repository as a head that is gone: it can be reviewed, merged and closed, but not pushed to or reopened, and it starts
 no Run. Imported pull requests join no Stack.
 
-Imported verdicts never count toward a merge, before or after a [claim](#outside-authors).
+Imported verdicts never count toward a merge, before or after a [claim](#outside-authors). Neither do verdicts from the
+account offered a pull request's [Outside author](#outside-authors).
+
+### Discussions
+
+- **Categories** are the same for every repository here. One with the same name is used. Otherwise an answerable
+  category becomes Q&A and any other becomes General, and a label carries the original name.
+- **Closed.** A discussion can't be closed here. One that was closed at the source without an answer arrives locked.
+- **Answer.** Only a top-level reply can be the answer here, so a nested one that was accepted moves to the top level.
+- **Hidden and deleted comments** are not brought. One with replies under it, or that is the answer, keeps its place
+  with a note instead of its text and author. Hidden comments are counted in the report.
+- **Polls** lose their options and votes; the text arrives, and the report counts them.
 
 ### Outside authors
 
@@ -55,27 +68,33 @@ in the text such as `@alice` is not a mention.
   only while the account can read the repository.
 - **Rights.** A claim gives an author's rights, which include reading that person's private issues. Its proof is the
   email address on the source's profile, which the source vouches for.
+- **Own pull requests.** The account a name is offered to is the author of its pull requests from the offer on, before a
+  claim, after an undo and after a dismissal, which only hides the offer: it can comment but not approve or request
+  changes. Verdicts it gave before the offer stop counting, and a claim dismisses them on pull requests that aren't
+  merged. An account offered a name by mistake loses its verdict on those pull requests too, since nothing here tells
+  "not me" from an author who wants to approve their own work. Someone whose name was never offered can't be recognised.
 - **Later.** Deleting the account gives the records back to the Outside author. Claims, dismissals and undos are in the
   audit log.
 
 ### Not imported
 
-Reactions, projects, discussions, packages, CI runs, secrets and variables (workflow files come with the code),
-assignees, requested reviewers, branch protection, forks, stars and collaborators. GitLab internal notes are left out
-and counted in the report. An existing repository can't be the target.
+Reactions, projects, polls, packages, CI runs, secrets and variables (workflow files come with the code), assignees,
+requested reviewers, branch protection, forks, stars and collaborators. GitLab internal notes are left out and counted
+in the report. An existing repository can't be the target.
 
 ## Flow
 
 1. The form posts to `/repos/import`, or a client to [`POST /api/v1/imports`](./api-reference.md#repository-imports).
    The job is a row in `imports`, and the browser goes to `/repos/import/{id}`.
-2. **Check**, only with records: the token, whether the source is private, and its highest numbers. A failure creates
-   nothing. A private source with a public repository here pauses the job until someone confirms it.
+2. **Check**, only with records: the token, whether the source is private, and its highest numbers. A token that may not
+   read discussions fails it when they were asked for. A failure creates nothing. A private source with a public
+   repository here pauses the job until someone confirms it.
 3. **Clone** into `<git.repos_root>/.import-tmp/<job id>`: only branches, tags and the pull request heads are fetched,
    and the `origin` remote is removed.
 4. **Publish.** `RepoService.CreateFromImport` re-checks the user's right to the owner, claims the name, inserts the row
    and renames the clone into place. From here on people can use the repository, and nothing that follows deletes it.
-5. **Records**, in stages: labels, milestones, issues, pull requests, comments, reviews, releases, wiki, people. The
-   repository shows a banner meanwhile.
+5. **Records**, in stages: labels, milestones, issues, pull requests, comments, reviews, discussions, discussion
+   replies, releases, wiki, people. The repository shows a banner meanwhile.
 
 After the publish, every import fills the search index and the dependency graph and counts the commits of people who
 have an account here, all in the background.
@@ -144,8 +163,9 @@ made here. Images in a wiki are tried only once.
 
 ## Tokens to create at the source
 
-- **GitHub:** a fine-grained token with read access to Contents, Issues and Pull requests of the repository, or a
-  classic token with the `repo` scope. For a public repository, a classic token with no scopes is enough.
+- **GitHub:** a fine-grained token with read access to Contents, Discussions, Issues and Pull requests of the
+  repository, or a classic token with the `repo` scope. For a public repository, a classic token with no scopes is
+  enough, or one with `public_repo` for discussions.
 - **GitLab:** a personal or project access token with the `read_api` and `read_repository` scopes.
 
 The form and the retry form list the steps, with links that open the source's token page with the access filled in.

@@ -24,7 +24,7 @@ func addBodyFlags(cmd *cobra.Command, b *bodyFlags) {
 var runEditor = func(ctx context.Context, a *app, editor, path string) error {
 	parts := strings.Fields(editor)
 	cmd := exec.CommandContext(ctx, parts[0], append(parts[1:], path)...)
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, a.stdout, a.stderr
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, realTerminal(a.stdout), realTerminal(a.stderr)
 	return cmd.Run()
 }
 

@@ -299,6 +299,38 @@ Preview/Code switch in the file header. `?plain=1` or a line anchor (`#L12`) ope
 blob's lines, rendered with `markdown.RenderRepoFile`: a relative link or image resolves from the file's folder, a
 leading `/` from the repository root, and neither climbs above the root.
 
+`RenderRepoFile`, which also renders the README on the repo and package pages, keeps these HTML tags and attributes:
+
+| Tags       | Attributes                                                           |
+| ---------- | -------------------------------------------------------------------- |
+| `a`        | `href`, `title`                                                      |
+| `img`      | `src`, `srcset`, `sizes`, `alt`, `title`, `width`, `height`, `align` |
+| `picture`  | none                                                                 |
+| `source`   | `srcset`, `sizes`, `media`, `type`                                   |
+| `p`, `div` | `align`                                                              |
+| `h1`–`h6`  | `align`                                                              |
+| `br`       | none                                                                 |
+
+Any other tag is dropped and its text kept, except `script`, `style`, `iframe`, `noscript`, `textarea`, `title` and the
+like, which go with their content when they stand in an HTML block (inside a line of Markdown their text stays, as plain
+text). `href`, `src` and every `srcset` candidate resolve as Markdown links and images do. An absolute URL must be
+`http`, `https` or `mailto`; anything else is removed. The document is then parsed and written back out, so an unclosed
+or stray tag can't reach the page around it. HTML nested deeper than 512 elements is all dropped.
+
+A `<source media="(prefers-color-scheme: …)">` follows the theme picked in the app, not the system's: the layout's theme
+script rewrites the query.
+
+Every other renderer in `internal/markdown` (comments, issues, wiki, releases, gists, profile and organization READMEs)
+drops all raw HTML.
+
+---
+
+## Images
+
+A binary `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.avif`, `.bmp` or `.ico` blob shows as an `<img>` of its raw URL
+(`BlobData.IsImage`). An `.svg` opens on the image with the Preview/Code switch Markdown files have. A linked LFS image
+shows above its object id. An image over the 25 MB raw limit shows the binary notice, or the plain LFS card, instead.
+
 ---
 
 ## Issue and pull request templates
@@ -322,11 +354,12 @@ leading `/` from the repository root, and neither climbs above the root.
 ## Raw Files
 
 `RawFile` streams a file through `OpenRawBlob`. A viewer who can't read the repo gets the same 404 as for a missing
-repo. A file is served as `text/plain; charset=utf-8`, or as `application/octet-stream` when the blob page would call it
-binary (a NUL byte in the first 8000). Every raw response carries `X-Content-Type-Options: nosniff` and
-`Content-Security-Policy: default-src 'none'; sandbox`, so an uploaded `.html` or `.svg` can't run script on the forge's
-origin. Files over 25 MB get a 403 telling the user to clone instead, because go-git inflates a packed blob whole before
-the first byte can be read.
+repo. An image is served with its own type, chosen by extension (`imageContentTypes`); one that isn't an `.svg` must
+also be binary. Any other file is served as `text/plain; charset=utf-8`, or as `application/octet-stream` when the blob
+page would call it binary (a NUL byte in the first 8000). Every raw response carries `X-Content-Type-Options: nosniff`
+and `Content-Security-Policy: default-src 'none'; sandbox`, so an uploaded `.html` or `.svg` can't run script on the
+forge's origin. Files over 25 MB get a 403 telling the user to clone instead, because go-git inflates a packed blob
+whole before the first byte can be read.
 
 ---
 

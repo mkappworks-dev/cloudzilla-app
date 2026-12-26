@@ -18,7 +18,7 @@ import (
 
 func prCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{Use: "pr", Short: "Work with pull requests"}
-	cmd.AddCommand(prListCmd(a), prViewCmd(a), prCreateCmd(a), prMergeCmd(a), prCloseCmd(a), prReviewCmd(a))
+	cmd.AddCommand(prListCmd(a), prViewCmd(a), prCreateCmd(a), prCheckoutCmd(a), prMergeCmd(a), prCloseCmd(a), prReviewCmd(a))
 	return cmd
 }
 
