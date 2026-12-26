@@ -155,7 +155,11 @@ func TestSecretRules_ChangesQueueARecheck(t *testing.T) {
 	if _, err := s.SetPaths(ctx, repoID, SecretPathsInput{Off: []string{"vendor/**"}, UseInstancePaths: true}); err != nil {
 		t.Fatal(err)
 	}
-	want("path ignored", true, "done")
+	want("path ignored", true, "pending")
+	if _, err := s.SetPaths(ctx, repoID, SecretPathsInput{Alert: []string{"docs/**"}, Off: []string{"vendor/**"}, UseInstancePaths: true}); err != nil {
+		t.Fatal(err)
+	}
+	want("path alerts only", true, "done")
 	if _, err := s.SetPaths(ctx, repoID, SecretPathsInput{UseInstancePaths: true}); err != nil {
 		t.Fatal(err)
 	}

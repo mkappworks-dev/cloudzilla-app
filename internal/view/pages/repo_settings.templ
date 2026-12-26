@@ -30,6 +30,9 @@ func settingsNavItems(d view.RepoSettingsData) []components.SettingsSidebarItem 
 	if d.PushMirrors != nil {
 		items = append(items, components.SettingsSidebarItem{Label: "Push mirrors", Href: "#push-mirrors", Key: "push-mirrors"})
 	}
+	if d.SecretRules != nil {
+		items = append(items, components.SettingsSidebarItem{Label: "Secret scanning", Href: "#secret-scanning", Key: "secret-scanning"})
+	}
 	if d.CI != nil {
 		items = append(items, components.SettingsSidebarItem{Label: "CI/CD", Href: "#ci", Key: "ci"})
 	}
@@ -658,6 +661,11 @@ templ RepoSettings(data view.RepoSettingsData) {
 					}
 					if data.PushMirrors != nil {
 						@pushMirrorsSection(*data.PushMirrors)
+					}
+					if data.SecretRules != nil {
+						<div id="secret-scanning" class="scroll-mt-16 lg:scroll-mt-6 flex flex-col gap-8">
+							@secretRulesCards(*data.SecretRules)
+						</div>
 					}
 					if data.CI != nil {
 						<div id="ci" class="scroll-mt-16 lg:scroll-mt-6"></div>

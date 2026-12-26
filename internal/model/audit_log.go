@@ -42,6 +42,7 @@ const (
 	AuditTargetInstanceSigningKey = "instance_signing_key"
 	// Names the alert by "<owner>/<repo>#<number>".
 	AuditTargetSecretAlert = "secret_scan_alert"
+	AuditTargetInstance    = "instance"
 )
 
 const (
@@ -139,10 +140,15 @@ const (
 
 // Metadata carries the repo and secret type, never the secret or its hint.
 const (
-	AuditActionSecretScanClose  = "secret_scan.close"
-	AuditActionSecretScanReopen = "secret_scan.reopen"
-	AuditActionSecretScanAllow  = "secret_scan.allow"
-	AuditActionTokenAutoRevoke  = "token.auto_revoke"
+	AuditActionSecretScanClose      = "secret_scan.close"
+	AuditActionSecretScanReopen     = "secret_scan.reopen"
+	AuditActionSecretScanAllow      = "secret_scan.allow"
+	AuditActionSecretScanMode       = "secret_scan.mode"
+	AuditActionSecretScanPaths      = "secret_scan.paths"
+	AuditActionSecretScanRuleCreate = "secret_scan.rule_create"
+	AuditActionSecretScanRuleUpdate = "secret_scan.rule_update"
+	AuditActionSecretScanRuleDelete = "secret_scan.rule_delete"
+	AuditActionTokenAutoRevoke      = "token.auto_revoke"
 )
 
 // AuditActionAdminModeAction is each mutating request that only passed through admin mode.

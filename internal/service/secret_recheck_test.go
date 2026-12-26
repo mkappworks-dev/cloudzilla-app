@@ -135,6 +135,27 @@ func TestRecheck_OneRemainingLocationKeepsTheAlert(t *testing.T) {
 	}
 }
 
+// A rename is not a new finding, so the alert never learned of the second path.
+func TestRecheck_ScanReopensAValueLeftAtAnUnrecordedPath(t *testing.T) {
+	f := newRecheckFixture(t)
+	first := commitFiles(t, f.st, map[string]string{"a.env": awsKey})
+	setRef(t, f.st, "refs/heads/main", first)
+	f.scan()
+	setRef(t, f.st, "refs/heads/main", commitFiles(t, f.st, map[string]string{"b.env": awsKey}, first))
+	if _, err := f.rules.SetPaths(context.Background(), f.repo.ID, SecretPathsInput{Off: []string{"a.env"}}); err != nil {
+		t.Fatal(err)
+	}
+	c, ok, err := f.stores.SecretScan.Claim(context.Background(), time.Minute)
+	if err != nil || !ok || !c.History {
+		t.Fatalf("claim = %+v, ok = %v, err = %v; want a history scan", c, ok, err)
+	}
+	f.recheck()
+	f.scan()
+	if a := f.alert(1); a.State != model.SecretAlertOpen {
+		t.Errorf("state = %s, want open: the value is still in b.env", a.State)
+	}
+}
+
 func TestRecheck_FalsePositiveStaysClosed(t *testing.T) {
 	f := newRecheckFixture(t)
 	setRef(t, f.st, "refs/heads/main", commitFiles(t, f.st, map[string]string{"a.env": awsKey}))

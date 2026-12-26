@@ -23,7 +23,8 @@ type SecretScanClaim struct {
 	Requested int64
 }
 
-// A failed scan carries its retry time in lease_until, so it is invisible until then.
+// Claim takes the repository served longest ago, so one whose pushes keep queueing scans cannot starve the others. A
+// failed scan carries its retry time in lease_until, so it is invisible until then.
 func (s *SecretScanStore) Claim(ctx context.Context, lease time.Duration) (c SecretScanClaim, ok bool, err error) {
 	err = s.db.QueryRowContext(ctx,
 		`UPDATE repo_secret_scans SET state = CASE WHEN state = 'done' THEN 'done' ELSE 'running' END,
@@ -32,7 +33,7 @@ func (s *SecretScanStore) Claim(ctx context.Context, lease time.Duration) (c Sec
 		     SELECT ss.repo_id FROM repo_secret_scans ss JOIN repositories r ON r.id = ss.repo_id
 		     WHERE (ss.state <> 'done' OR ss.recheck_requested > ss.recheck_done)
 		       AND (ss.lease_until IS NULL OR ss.lease_until < NOW()) AND r.deleted_at IS NULL
-		     ORDER BY ss.repo_id
+		     ORDER BY GREATEST(ss.scanned_at, ss.rechecked_at) NULLS FIRST, ss.repo_id
 		     LIMIT 1
 		     FOR UPDATE OF ss SKIP LOCKED)
 		 RETURNING repo_id, state = 'running', recheck_requested > recheck_done, recheck_requested`,

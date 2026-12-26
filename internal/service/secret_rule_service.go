@@ -80,7 +80,7 @@ type SecretRuleSettings struct {
 	UsesInstancePaths bool
 }
 
-func (c SecretRuleSettings) rule(key string) (SecretRule, bool) {
+func (c SecretRuleSettings) Rule(key string) (SecretRule, bool) {
 	i := slices.IndexFunc(c.Rules, func(r SecretRule) bool { return r.Key == key })
 	if i < 0 {
 		return SecretRule{}, false
@@ -273,7 +273,7 @@ func (s *SecretRuleService) SetModes(ctx context.Context, repoID int64, choices 
 			if choice.Mode != nil {
 				after = *choice.Mode
 			}
-			if (r.Mode == secretscan.Off && after != secretscan.Off) || (choice.Required && !r.Required()) {
+			if (r.Mode == secretscan.Off && after != secretscan.Off) || choice.Required != was.Required {
 				scope = store.SecretRecheckHistory
 			} else {
 				scope = max(scope, store.SecretRecheckAlerts)
@@ -341,7 +341,7 @@ func (s *SecretRuleService) SetPaths(ctx context.Context, repoID int64, in Secre
 		for _, mode := range []secretscan.Mode{secretscan.Alert, secretscan.Off} {
 			was, now := globsOf(before.OwnPaths, mode), globsOf(paths, mode)
 			if !slices.Equal(was, now) {
-				changes = append(changes, SecretSettingChange{Name: mode.String(), Old: strings.Join(was, "\n"), New: strings.Join(now, "\n")})
+				changes = append(changes, SecretSettingChange{Name: mode.String(), Old: strings.Join(was, ", "), New: strings.Join(now, ", ")})
 			}
 		}
 		if after.UsesInstancePaths != before.UsesInstancePaths {
@@ -357,11 +357,8 @@ func (s *SecretRuleService) SetPaths(ctx context.Context, repoID int64, in Secre
 		if err := tx.ReplacePaths(ctx, repoID, paths); err != nil {
 			return store.SecretRecheckNone, err
 		}
-		ignored := globsOf(after.paths(), secretscan.Off)
-		for _, g := range globsOf(before.paths(), secretscan.Off) {
-			if !slices.Contains(ignored, g) {
-				return store.SecretRecheckHistory, nil
-			}
+		if !slices.Equal(globsOf(before.paths(), secretscan.Off), globsOf(after.paths(), secretscan.Off)) {
+			return store.SecretRecheckHistory, nil
 		}
 		return store.SecretRecheckAlerts, nil
 	})

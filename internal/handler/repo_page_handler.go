@@ -295,6 +295,7 @@ func (h *Handler) PageRepoSettings(w http.ResponseWriter, r *http.Request) {
 		PendingTransfer:   pendingTransfer,
 		Mirror:            h.mirrorSettings(r.Context(), repo),
 		PushMirrors:       h.pushMirrorSettings(r.Context(), repo, canManage),
+		SecretRules:       h.secretRuleSettings(r.Context(), repo),
 		Runners:           h.settingsRunners(r.Context(), repo),
 		CI:                h.settingsCI(r.Context(), repo),
 		CICaches:          h.settingsCICaches(r.Context(), repo),

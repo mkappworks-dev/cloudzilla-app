@@ -278,6 +278,27 @@ func (s *SecretAlertStore) OpenCount(ctx context.Context, repoID int64) (int, er
 	return n, err
 }
 
+// OpenCountByType counts the alerts OpenCount does.
+func (s *SecretAlertStore) OpenCountByType(ctx context.Context, repoID int64) (map[string]int, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT a.secret_type, COUNT(*) FROM secret_scan_alerts a WHERE a.repo_id = $1 AND a.state = 'open' AND `+secretReachedRef+`
+		 GROUP BY a.secret_type`, repoID)
+	if err != nil {
+		return nil, fmt.Errorf("secret alert count by type: %w", err)
+	}
+	defer rows.Close()
+	out := map[string]int{}
+	for rows.Next() {
+		var typ string
+		var n int
+		if err := rows.Scan(&typ, &n); err != nil {
+			return nil, err
+		}
+		out[typ] = n
+	}
+	return out, rows.Err()
+}
+
 func (s *SecretAlertStore) BlockedOpen(ctx context.Context, repoID int64, hashes []string) ([]model.SecretScanAlert, error) {
 	if len(hashes) == 0 {
 		return nil, nil

@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02, 03
 
 Spec: [../spec.md](../spec.md) (Pages, Access and audit)
@@ -21,8 +21,8 @@ Spec: [../spec.md](../spec.md) (Pages, Access and audit)
 
 ## Acceptance criteria
 
-- [ ] A writer gets the read-only page and a `403` on every write; a reader and an anonymous visitor get the missing-repository `404`
-- [ ] API and Workflow tokens reach none of the routes
-- [ ] An enforced rule offers only the modes at or above its floor
-- [ ] A glob that does not compile is refused and the form keeps what was typed
-- [ ] Page and mock checked in light and dark at 1440, 820 and 390
+- [x] A writer gets the read-only page and a `403` on every write; a reader and an anonymous visitor get the missing-repository `404`
+- [x] API and Workflow tokens reach none of the routes
+- [x] An enforced rule offers only the modes at or above its floor
+- [x] A glob that does not compile is refused and the form keeps what was typed
+- [x] Page and mock checked in light and dark at 1440, 820 and 390

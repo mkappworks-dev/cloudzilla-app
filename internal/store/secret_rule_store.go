@@ -31,7 +31,8 @@ type SecretRecheckScope int
 const (
 	SecretRecheckNone SecretRecheckScope = iota
 	SecretRecheckAlerts
-	// Also scans history: the change can find something that was not a finding before.
+	// Also scans history: the change can find something that was not a finding before, or it depends on the path. An alert
+	// does not list every path its value is at, so a re-check alone could close one that is still found elsewhere.
 	SecretRecheckHistory
 )
 

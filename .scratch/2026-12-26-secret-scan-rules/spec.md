@@ -109,7 +109,8 @@ open alerts and closes those that no longer match.
 - **`rule_changed` is not Allow.** Today any closed alert silences its value for good. A `rule_changed` alert must not:
   `IsClosed` leaves it out, and a later sighting that is a finding again reopens the alert, notifies as a new one does,
   and blocks if its mode says so. Nobody reopens one by hand: the next re-check would close it again.
-- A rule that becomes stricter, or is new, also queues a history scan. It files alerts and never blocks.
+- A rule that is switched on, is new or becomes required, and any change to the `off` paths, also queue a history scan:
+  an alert does not list every path its value is at. The scan files alerts and never blocks.
 - The migration queues one re-check for every repository, which closes the false alerts that
   `fix/secret-scan-false-positives` left behind.
 - Admins get no notification for alerts a re-check closes. The settings page says how many it closed.

@@ -108,6 +108,10 @@ func (s *SecretAlertService) OpenCount(ctx context.Context, repoID int64) (int, 
 	return s.alerts.OpenCount(ctx, repoID)
 }
 
+func (s *SecretAlertService) OpenCountByType(ctx context.Context, repoID int64) (map[string]int, error) {
+	return s.alerts.OpenCountByType(ctx, repoID)
+}
+
 func (s *SecretAlertService) SweepBlocked(ctx context.Context, olderThan time.Time) (int, error) {
 	return s.alerts.SweepBlocked(ctx, olderThan)
 }

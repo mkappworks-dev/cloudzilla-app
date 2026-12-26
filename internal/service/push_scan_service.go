@@ -196,9 +196,8 @@ type PushScan struct {
 	// revokedHashes remembers the tokens this push deleted, which no longer resolve, so their other locations are recorded.
 	revokedHashes map[string]bool
 
-	incomplete   bool
-	skippedTrees bool
-	reason       string
+	incomplete bool
+	reason     string
 	// unfinished holds the applied commits the push-time scan stopped before reaching; only their findings are flagged.
 	unfinished map[plumbing.Hash]bool
 	deadline   time.Time
@@ -464,16 +463,17 @@ func (p *PushScan) ruleset(ctx context.Context) *secretscan.Ruleset {
 	return p.rules
 }
 
-func (p *PushScan) scanCommits(ctx context.Context, commits []*object.Commit) {
+func (p *PushScan) scanCommits(ctx context.Context, commits []*object.Commit) (finished bool) {
 	for _, c := range commits {
 		if p.scanned[c.Hash] {
 			continue
 		}
 		if !p.scanCommit(ctx, c) {
-			return
+			return false
 		}
 		p.scanned[c.Hash] = true
 	}
+	return true
 }
 
 func (p *PushScan) scanCommit(ctx context.Context, c *object.Commit) bool {
@@ -596,7 +596,6 @@ func (p *PushScan) visitTree(ctx context.Context, path string) (descend, ok bool
 		p.stop("timeout", nil)
 		return false, false
 	case p.treesVisited > maxTreeVisits || len(path) > maxTreePath:
-		p.skippedTrees = true
 		p.stop("max_trees", nil)
 		return false, true
 	}
@@ -757,8 +756,7 @@ func (p *PushScan) scanRest(ctx context.Context, applied []*object.Commit) {
 		defer cancel()
 	}
 	p.incomplete = false
-	p.scanCommits(scanCtx, applied)
-	if !(p.incomplete || p.skippedTrees) || p.svc.queueHistoryScan == nil {
+	if p.scanCommits(scanCtx, applied) || p.svc.queueHistoryScan == nil {
 		return
 	}
 	if err := p.svc.queueHistoryScan(ctx, p.repo.ID); err != nil {
