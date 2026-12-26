@@ -26,7 +26,12 @@ func (h *Handler) SetupTOTP(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/settings?profile_error=totp_setup_failed#security", http.StatusSeeOther)
 		return
 	}
-	if err := h.Services.TOTP.StoreSecret(r.Context(), claims.UserID, secret); err != nil {
+	err = h.Services.TOTP.StoreSecret(r.Context(), claims.UserID, secret)
+	if errors.Is(err, service.ErrTOTPEnabled) {
+		http.Redirect(w, r, "/settings?profile_error=totp_already_on#security", http.StatusSeeOther)
+		return
+	}
+	if err != nil {
 		http.Redirect(w, r, "/settings?profile_error=totp_setup_failed#security", http.StatusSeeOther)
 		return
 	}

@@ -185,6 +185,9 @@ func (s *TOTPService) VerifyBackupCode(ctx context.Context, userID int64, code s
 	return s.store.SetBackupCodes(ctx, userID, remaining)
 }
 
+// ErrTOTPEnabled refuses a new secret while 2FA is on: it would break the authenticator that is in use.
+var ErrTOTPEnabled = store.ErrTOTPEnabled
+
 func (s *TOTPService) StoreSecret(ctx context.Context, userID int64, secret string) error {
 	return s.store.SetTOTPSecret(ctx, userID, secret)
 }

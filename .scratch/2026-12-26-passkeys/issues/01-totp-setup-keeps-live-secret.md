@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: bug
-Status: ready-for-agent
+Status: done
 Blocked by: None
 
 Spec: [../spec.md](../spec.md) (An existing bug, fixed here)
@@ -18,5 +18,5 @@ Spec: [../spec.md](../spec.md) (An existing bug, fixed here)
 
 ## Acceptance criteria
 
-- [ ] With 2FA on, the request changes nothing and the old authenticator still works
-- [ ] With 2FA off, setup and starting over work as before
+- [x] With 2FA on, the request changes nothing and the old authenticator still works
+- [x] With 2FA off, setup and starting over work as before

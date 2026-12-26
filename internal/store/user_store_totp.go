@@ -4,10 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
+
+var ErrTOTPEnabled = errors.New("two-factor authentication is already on")
 
 func (s *UserStore) GetByIDWithTOTP(ctx context.Context, id int64) (*model.User, error) {
 	u, err := s.queryUserWithTOTP(ctx, `WHERE id = $1`, id)
@@ -52,12 +55,17 @@ func (s *UserStore) queryUserWithTOTP(ctx context.Context, filter string, args .
 }
 
 func (s *UserStore) SetTOTPSecret(ctx context.Context, userID int64, secret string) error {
-	_, err := s.db.ExecContext(ctx,
-		`UPDATE users SET totp_secret = $1, updated_at = NOW() WHERE id = $2`,
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE users SET totp_secret = $1, updated_at = NOW() WHERE id = $2 AND NOT totp_enabled`,
 		secret, userID,
 	)
 	if err != nil {
 		return fmt.Errorf("user set totp secret: %w", err)
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return fmt.Errorf("user set totp secret: %w", err)
+	} else if n == 0 {
+		return ErrTOTPEnabled
 	}
 	return nil
 }
