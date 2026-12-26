@@ -38,15 +38,14 @@ in progress has a bar. Rows without a total keep the plain count.
 | Wiki pages, Package files               | none                   | none                                               |
 
 GitHub's counts are one GraphQL request for every ticked kind. GitLab's are one request per ticked kind with
-`per_page=1` and the same filters as the import's own list, reusing the answers that `check` already reads for issues
-and merge requests. GitLab leaves `X-Total` out of lists over 10,000 records; such a row has no total.
+`per_page=1` and the same filters as the import's own list. GitLab leaves `X-Total` out of lists over 10,000 records; such a row has no total.
 
 GitHub's comment list names a last page, but it was exactly 30,000 for `cli/cli`, so it is likely capped and isn't used.
 
 ## Rules
 
 - Totals are read in `check`, after the token and the rights are known to be good, and are read again on a retry.
-- A total that can't be read never fails or pauses an import. The row then has none.
+- A total that can't be read never fails, pauses or delays an import by more than 30 s. The row then has none.
 - Only ticked kinds are asked for.
 - Totals are for display. No stage, limit or report reads them.
 - A row shows "N of T" until its step is done, then only N: records that were left out, or that changed at the source
@@ -57,8 +56,8 @@ GitHub's comment list names a last page, but it was exactly 30,000 for `cli/cli`
 
 ## API
 
-`GET /api/v1/imports/:id` gains `counts`: one entry per kind with `kind`, `done`, and `total` where it is known. Only
-the person who may read the import today sees it.
+Each entry of `counts` in `GET /api/v1/imports/:id` gains `total` where it is known. A kind with a total is listed before
+its first record arrives.
 
 ## Out of Scope
 

@@ -107,6 +107,7 @@ func (f *FakeSource) answer(w http.ResponseWriter, r *http.Request, answer any) 
 				items[i] = v.Index(v.Len() - 1 - i).Interface()
 			}
 		}
+		w.Header().Set("X-Total", strconv.Itoa(len(items)))
 		from := min((page-1)*size, len(items))
 		to := min(from+size, len(items))
 		if to < len(items) {

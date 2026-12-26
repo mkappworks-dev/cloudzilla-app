@@ -68,6 +68,7 @@ type Import struct {
 	PublicConfirmed bool
 	NumberFloor     int
 	TokenAccount    string
+	Totals          map[ImportKind]int
 	Status          ImportStatus
 	Stage           ImportStage
 	Cursor          string

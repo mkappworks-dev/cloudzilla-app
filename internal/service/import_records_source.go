@@ -14,6 +14,7 @@ import (
 type importSource interface {
 	api() *sourceClient
 	check(ctx context.Context, job model.Import) (sourceInfo, error)
+	totals(ctx context.Context, job model.Import, out importTotals) error
 	labels(ctx context.Context, cursor string) ([]importLabel, string, error)
 	milestones(ctx context.Context) ([]sourceMilestone, error)
 	issues(ctx context.Context, cursor string) ([]sourceIssue, string, error)

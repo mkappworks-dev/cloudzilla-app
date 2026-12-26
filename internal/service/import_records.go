@@ -137,11 +137,12 @@ func (s *ImportService) checkSource(ctx context.Context, run *importRun) error {
 	if info.floor > importMaxFloor {
 		return importFailure(name + " names issue numbers that are too high to continue from.")
 	}
-	if err := s.imports.SetSource(run.ctx, run.job.ID, run.holder, info.private, info.floor, info.account); err != nil {
+	totals := s.sourceTotals(apiCtx, run)
+	if err := s.imports.SetSource(run.ctx, run.job.ID, run.holder, info.private, info.floor, info.account, totals); err != nil {
 		return err
 	}
 	run.about = info.about
-	run.job.SourcePrivate, run.job.NumberFloor, run.job.TokenAccount = info.private, info.floor, info.account
+	run.job.SourcePrivate, run.job.NumberFloor, run.job.TokenAccount, run.job.Totals = info.private, info.floor, info.account, totals
 	if info.private && !run.job.Private && !run.job.PublicConfirmed {
 		return &importPause{msg: "The source is private and the repository here is set to public. Confirm that to continue."}
 	}

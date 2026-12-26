@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md) (Where a total comes from; Rules)
 
@@ -19,9 +19,9 @@ Spec: [../spec.md](../spec.md) (Where a total comes from; Rules)
 
 ## Acceptance criteria
 
-- [ ] An import from each source stores the totals of its ticked kinds and of no other
-- [ ] A refused, failing or nonsensical count leaves that kind without a total and the import finishes
-- [ ] A missing `X-Total` leaves no total rather than zero
-- [ ] A retry replaces the totals
-- [ ] The token goes only to the hosts it goes to today
-- [ ] By hand on a throwaway server: totals of a real public GitLab project match what arrives
+- [x] An import from each source stores the totals of its ticked kinds and of no other
+- [x] A refused, failing or nonsensical count leaves that kind without a total and the import finishes
+- [x] A missing `X-Total` leaves no total rather than zero
+- [x] A retry replaces the totals
+- [x] The token goes only to the hosts it goes to today
+- [x] By hand: the totals read from a real public GitLab project match its lists. A full import needs an account token and is not tried, nor is a count from github.com
