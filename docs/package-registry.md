@@ -12,7 +12,7 @@ Related pages: [access-control](./access-control.md#container-registry-v2) (rout
 [storage](./storage.md#registry-blobs) (object layout, orphans), [api-reference](./api-reference.md#packages) (the JSON
 and generic-file API), [configuration](./configuration.md) (every key and `CZ_*` variable), [cli](./cli.md#packages)
 (minting a token with `cz`), [ci](./ci.md#publishing-a-generic-package-from-a-job) (the secrets recipe) and
-[organizations](./organizations.md) (rename aliases).
+[organizations](./organizations.md) and [username-rename](./username-rename.md) (rename aliases).
 
 ## Path and linking
 
@@ -120,7 +120,9 @@ the target path owner's quota.
   clients don't follow on blobs and manifests), and permissions are checked against the resolved owner. A push under the
   old name lands in the renamed owner. Once a user or organization takes the old name the alias is gone and that live
   owner wins. Generic file paths are repository paths, so the old `{owner}/{repo}` redirects as in
-  [repo-rename](./repo-rename.md) (`301`, `308` for uploads). Users can't be renamed.
+  [repo-rename](./repo-rename.md) (`301`, `308` for uploads).
+- A **username rename** works the same way through `user_aliases`, until the name is taken, released or no longer
+  redirects ([username-rename](./username-rename.md)).
 - Deleting the path owner purges everything under the path; purging a Repository purges only the packages linked to it.
   Rows go at once, objects through the sweep.
 

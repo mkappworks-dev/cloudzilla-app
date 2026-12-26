@@ -30,3 +30,9 @@ one.
 An organization rename no longer breaks pulls: the registry resolves an old organization name through `org_aliases`
 until another account takes that name ([package-registry](../package-registry.md)). Users can't be renamed, so the cost
 now remains only in theory.
+
+## Amendment, 2026-12-26
+
+Users can be renamed now, and the registry resolves a former username the same way, through `user_aliases`. The old name
+is also held for 90 days, so nobody can push images under it meanwhile. Pulls break only once somebody takes the name,
+or when the account releases it or stops its redirects ([username-rename](../username-rename.md)).
