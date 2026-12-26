@@ -51,6 +51,7 @@ type PushScanService struct {
 	notifier SecretAlertNotifier
 	tokens   CloudzillaTokenResolver
 	rules    SecretRuleSource
+	code     *CodeService
 
 	queueHistoryScan func(ctx context.Context, repoID int64) error
 	postReceiveDone  func()
@@ -112,6 +113,11 @@ func (s *PushScanService) WithRules(r SecretRuleSource) *PushScanService {
 
 func (s *PushScanService) WithHistoryScans(queue func(ctx context.Context, repoID int64) error) *PushScanService {
 	s.queueHistoryScan = queue
+	return s
+}
+
+func (s *PushScanService) WithCode(code *CodeService) *PushScanService {
+	s.code = code
 	return s
 }
 
@@ -200,6 +206,7 @@ type PushScan struct {
 
 	incomplete   bool
 	skippedTrees bool
+	walkFailed   bool
 	reason       string
 	// unfinished holds the applied commits the push-time scan stopped before reaching; only their findings are flagged.
 	unfinished map[plumbing.Hash]bool
@@ -249,10 +256,7 @@ func (p *PushScan) Check(ctx context.Context, cmd *packp.Command) error {
 		p.tips = []plumbing.Hash{cmd.New}
 	}
 	// The walk runs even with protection off: once the refs move, what the push added can no longer be told apart.
-	p.walk()
-	if err := p.unread[cmd.New]; err != nil {
-		p.stop("walk failed", err)
-	}
+	p.walkTo(cmd.New)
 	if !p.svc.cfg.PushProtection {
 		return nil
 	}
@@ -440,6 +444,14 @@ func (p *PushScan) worthBlocking(ctx context.Context, f pathFinding) (bool, erro
 	return p.svc.tokens.ResolveLiveToken(ctx, p.repo, f.Value)
 }
 
+func (p *PushScan) walkTo(tip plumbing.Hash) {
+	p.walk()
+	if err := p.unread[tip]; err != nil {
+		p.walkFailed = true
+		p.stop("walk failed", err)
+	}
+}
+
 func (p *PushScan) walk() {
 	if p.walked {
 		return
@@ -448,6 +460,7 @@ func (p *PushScan) walk() {
 	p.deadline = time.Now().Add(p.svc.cfg.PushTimeout)
 	commits, unread, err := gittransport.AddedCommits(p.store, p.tips)
 	if err != nil {
+		p.walkFailed = true
 		p.stop("walk failed", err)
 		return
 	}
@@ -717,6 +730,9 @@ func (p *PushScan) PostReceive(ctx context.Context, commands []*packp.Command) {
 			}
 		}
 	}
+	if p.walkFailed {
+		p.scanHistory(ctx)
+	}
 	applied := p.reachable(tips)
 	if len(applied) == 0 {
 		return
@@ -767,7 +783,14 @@ func (p *PushScan) scanRest(ctx context.Context, applied []*object.Commit) {
 	p.incomplete = false
 	finished := p.scanCommits(scanCtx, applied)
 	// The history scan skips the same trees, but it marks the repository as not fully scanned.
-	if (finished && !p.skippedTrees && !p.defaultRules) || p.svc.queueHistoryScan == nil {
+	if finished && !p.skippedTrees && !p.defaultRules {
+		return
+	}
+	p.scanHistory(ctx)
+}
+
+func (p *PushScan) scanHistory(ctx context.Context) {
+	if p.svc.queueHistoryScan == nil {
 		return
 	}
 	if err := p.svc.queueHistoryScan(ctx, p.repo.ID); err != nil {

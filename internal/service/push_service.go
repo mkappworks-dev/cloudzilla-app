@@ -142,14 +142,22 @@ func (s *PushService) syncStacks(ctx context.Context, repo *model.Repository, co
 }
 
 func (s *PushService) AfterWebCommit(ctx context.Context, repo *model.Repository, actor CloseActor, upd RefUpdate) {
+	s.afterWebCommit(ctx, repo, actor, upd, nil)
+}
+
+// AfterScannedCommit is AfterWebCommit for a branch whose move scan checked.
+func (s *PushService) AfterScannedCommit(ctx context.Context, repo *model.Repository, actor CloseActor, upd RefUpdate, scan *RefScan) {
+	s.afterWebCommit(ctx, repo, actor, upd, scan.scan)
+}
+
+func (s *PushService) afterWebCommit(ctx context.Context, repo *model.Repository, actor CloseActor, upd RefUpdate, scan *PushScan) {
 	gitRepo, err := s.code.openRepo(ctx, repo.OwnerName, repo.Name)
 	if err != nil {
 		slog.Error("web commit: open repo for push side effects failed",
 			"repo_id", repo.ID, "owner", repo.OwnerName, "repo", repo.Name, "error", err)
 		return
 	}
-	var scan *PushScan
-	if s.secrets != nil {
+	if scan == nil && s.secrets != nil {
 		scan = s.secrets.ForCommit(repo, gitRepo, actor.UserID, upd.New)
 	}
 	s.AfterPush(repo, gitRepo, actor, []*packp.Command{{

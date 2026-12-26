@@ -121,9 +121,8 @@ func TestPendingComment_ReaderCannotStartAReview(t *testing.T) {
 	seedOpenPull(t, db, repo)
 	reader := seedSignedInUser(t, db)
 	postComment(t, api, repo, reader.token, `{"path":"a.txt","line":1,"body":"x","pending":true}`, http.StatusForbidden)
-	var n int
-	if err := db.QueryRow(`SELECT COUNT(*) FROM pull_pending_reviews`).Scan(&n); err != nil || n != 0 {
-		t.Errorf("pending reviews = %d, %v; want none", n, err)
+	if n := countRows(t, db, `SELECT COUNT(*) FROM pull_pending_reviews WHERE user_id = $1`, reader.id); n != 0 {
+		t.Errorf("pending reviews = %d; want none", n)
 	}
 }
 

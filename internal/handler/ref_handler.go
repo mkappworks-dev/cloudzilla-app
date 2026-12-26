@@ -120,7 +120,7 @@ func createRefStatus(err error) int {
 	if errors.Is(err, gitref.ErrInvalidName) || service.IsRuleRefusal(err) {
 		return http.StatusUnprocessableEntity
 	}
-	if errors.Is(err, service.ErrRuleCheckFailed) {
+	if errors.Is(err, service.ErrRuleCheckFailed) || errors.Is(err, service.ErrSecretCheckFailed) {
 		return http.StatusInternalServerError
 	}
 	return http.StatusBadRequest
@@ -162,14 +162,20 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rules := h.pushRuleCheck(r.Context(), repo, name, claims.UserID, service.ByPerson)
-	create := func() error { return h.Services.Code.CreateBranch(r.Context(), owner, repoName, name, from, rules) }
+	secrets := h.branchSecretScan(r.Context(), repo, name, claims.UserID)
+	create := func() error {
+		return h.Services.Code.CreateBranch(r.Context(), owner, repoName, name, from, rules, secrets.Check)
+	}
 	if !at.IsZero() {
-		create = func() error { return h.Services.Code.CreateBranchAt(r.Context(), owner, repoName, name, at, rules) }
+		create = func() error {
+			return h.Services.Code.CreateBranchAt(r.Context(), owner, repoName, name, at, rules, secrets.Check)
+		}
 	}
 	if err := create(); err != nil {
 		refuseRefForm(w, r, newBranchErrorSlot, createRefStatus(err), err.Error())
 		return
 	}
+	secrets.Moved()
 	h.dispatchRefEvent(r.Context(), repo, claims.Username, "create", plumbing.NewBranchReferenceName(name), "")
 
 	if r.Header.Get("HX-Request") == "true" {
@@ -288,10 +294,12 @@ func (h *Handler) CreateTag(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	rules := h.Services.PushRule.RefCheck(r.Context(), repo, claims.UserID, plumbing.NewTagReferenceName(name), service.ByPerson)
-	if err := h.Services.Code.CreateTagAs(r.Context(), owner, repoName, name, from, claims.UserID, rules); err != nil {
+	secrets := h.Services.PushScan.ForRef(r.Context(), repo, claims.UserID, plumbing.NewTagReferenceName(name))
+	if err := h.Services.Code.CreateTagAs(r.Context(), owner, repoName, name, from, claims.UserID, rules, secrets.Check); err != nil {
 		refuseRefForm(w, r, newTagErrorSlot, createRefStatus(err), err.Error())
 		return
 	}
+	secrets.Moved()
 	h.dispatchRefEvent(r.Context(), repo, claims.Username, "create", plumbing.NewTagReferenceName(name), "")
 
 	result, err := h.Services.Code.ListRefsPeeled(r.Context(), owner, repoName, repo.DefaultBranch)

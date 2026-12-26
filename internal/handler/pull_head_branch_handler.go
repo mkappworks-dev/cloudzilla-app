@@ -153,15 +153,17 @@ func (h *Handler) RestorePullHeadBranch(w http.ResponseWriter, r *http.Request) 
 		at = plumbing.NewHash(pr.MergedHeadSHA)
 	}
 	var checks []service.RefCheck
-	// A branch's commits were judged when they were pushed. A head that named a commit or refs/pull/* never was a branch,
-	// and a squash judged only its net change.
+	secrets := h.branchSecretScan(r.Context(), repo, name, actor.UserID)
+	// A branch's commits were judged and scanned when they were pushed. A head that named a commit or refs/pull/* never
+	// was a branch, and a squash looked only at its net change.
 	if plumbing.IsHash(name) || strings.HasPrefix(name, "refs/") {
-		checks = append(checks, h.pushRuleCheck(r.Context(), repo, name, actor.UserID, service.ByPerson))
+		checks = append(checks, h.pushRuleCheck(r.Context(), repo, name, actor.UserID, service.ByPerson), secrets.Check)
 	}
 	if err := h.Services.Code.CreateBranchAt(r.Context(), repo.OwnerName, repo.Name, name, at, checks...); err != nil {
 		writeError(w, createRefStatus(err), err.Error())
 		return
 	}
+	secrets.Moved()
 	h.recordPullEvent(r.Context(), repo.OwnerName, repo.Name, pr, actor.UserID, actor.Username, model.PullEventHeadRestored, name)
 	h.dispatchRefEvent(r.Context(), repo, actor.Username, "create", plumbing.NewBranchReferenceName(name), at.String())
 	headBranchDone(w, r, http.StatusCreated, map[string]string{"restored": name})

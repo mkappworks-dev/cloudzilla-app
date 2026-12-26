@@ -145,6 +145,25 @@ func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *mo
 		}
 	}
 
+	heads := make([]plumbing.Hash, len(members))
+	for i, m := range members {
+		heads[i] = m.head
+	}
+	secrets, err := h.Services.PushScan.ForMerge(ctx, repo, actor.UserID, base, heads...)
+	if err != nil {
+		return nil, fmt.Errorf("scan for secrets: %w", err)
+	}
+	for i := range members {
+		err := mergeSecretRefusal(secrets.Check(ctx, service.Merge{Pull: &members[i].pr, Head: members[i].head, Strategy: strategy}))
+		var refusal *mergeRefusal
+		if errors.As(err, &refusal) {
+			return nil, refuse(i, refusal.msg)
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	landed, err := h.Services.Code.MergeStack(ctx, owner, repoName, base, baseTip, strategy, *author, plan)
 	switch {
 	case errors.Is(err, service.ErrRefMoved):
@@ -156,6 +175,8 @@ func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *mo
 	case err != nil:
 		return nil, fmt.Errorf("merge stack: %w", err)
 	}
+
+	secrets.Landed(baseTip, landed[n].Result)
 
 	bg := context.WithoutCancel(ctx)
 	merged := make([]*model.PullRequest, 0, len(members))

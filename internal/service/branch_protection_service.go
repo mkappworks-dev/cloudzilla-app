@@ -41,7 +41,8 @@ func IsRuleRefusal(err error) bool {
 			return true
 		}
 	}
-	return false
+	var secret *SecretDetectedError
+	return errors.As(err, &secret)
 }
 
 func errPullRequestRequired(rule *model.BranchProtection) error {

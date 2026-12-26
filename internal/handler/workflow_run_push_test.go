@@ -12,6 +12,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/router"
@@ -52,6 +53,12 @@ func newCIPushEnvWith(t *testing.T, tweak func(*config.Config)) *ciPushEnv {
 	}
 	e := &ciPushEnv{db: db, h: h, svcs: svcs, r: seedRaceRepo(t, db, reposRoot)}
 	svcs.WorkflowRun.WithPushDone(func() { e.pushs.Add(1) })
+	// After seedRaceRepo, so it runs first: a Workflow run still being created deadlocks with deleting the repository.
+	t.Cleanup(func() {
+		if err := concurrency.Wait(context.Background()); err != nil {
+			t.Error(err)
+		}
+	})
 	return e
 }
 

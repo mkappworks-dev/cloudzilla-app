@@ -36,6 +36,7 @@ type ReleaseService struct {
 	tags     *TagProtectionService
 
 	pushRules *PushRuleService
+	secrets   *PushScanService
 }
 
 func NewReleaseService(releases *store.ReleaseStore, repos *store.RepoStore, code *CodeService) *ReleaseService {
@@ -54,6 +55,11 @@ func (s *ReleaseService) WithTagRules(t *TagProtectionService) *ReleaseService {
 
 func (s *ReleaseService) WithPushRules(r *PushRuleService) *ReleaseService {
 	s.pushRules = r
+	return s
+}
+
+func (s *ReleaseService) WithSecretScan(scan *PushScanService) *ReleaseService {
+	s.secrets = scan
 	return s
 }
 
@@ -97,6 +103,11 @@ func (s *ReleaseService) Create(ctx context.Context, owner, repoName, tagName, t
 		if s.pushRules != nil {
 			checks = append(checks, s.pushRules.RefCheck(ctx, repo, authorID, plumbing.NewTagReferenceName(tagName), ByPerson))
 		}
+		var secrets *RefScan
+		if s.secrets != nil {
+			secrets = s.secrets.ForRef(ctx, repo, authorID, plumbing.NewTagReferenceName(tagName))
+			checks = append(checks, secrets.Check)
+		}
 		if s.tags != nil {
 			if err := s.tags.CheckCreate(ctx, repo.ID, authorID, tagName); err != nil {
 				return nil, err
@@ -106,6 +117,9 @@ func (s *ReleaseService) Create(ctx context.Context, owner, repoName, tagName, t
 			return nil, err
 		} else if err != nil {
 			return nil, fmt.Errorf("could not create tag %q on %q: %w", tagName, target, err)
+		}
+		if secrets != nil {
+			secrets.Moved()
 		}
 		if s.pushes != nil {
 			s.pushes.OnRefsChangedAsync(repo.ID)

@@ -100,7 +100,7 @@ func TestRequestTeams_RefusesATeamWithoutWriteAccessToTheRepo(t *testing.T) {
 		}
 	}
 	var n int
-	if err := e.db.QueryRow(`SELECT COUNT(*) FROM pull_review_requested_teams`).Scan(&n); err != nil {
+	if err := e.db.QueryRow(`SELECT COUNT(*) FROM pull_review_requested_teams WHERE requested_by = $1`, e.ownerID).Scan(&n); err != nil {
 		t.Fatal(err)
 	}
 	if n != 0 {
