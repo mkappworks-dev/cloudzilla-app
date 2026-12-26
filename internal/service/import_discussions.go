@@ -102,7 +102,6 @@ func (r *recordImporter) addReply(ctx context.Context, it model.ImportItem, c so
 	if err != nil {
 		return err
 	}
-	// Only a top-level reply can be the answer here.
 	if c.answer {
 		c.parent = ""
 	}

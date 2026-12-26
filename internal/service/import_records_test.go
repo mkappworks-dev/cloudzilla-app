@@ -269,7 +269,6 @@ func TestImport_AStopAnywhereLeavesNoGapAndNoDuplicate(t *testing.T) {
 			if long {
 				every = 11
 			} else if provider == model.ImportProviderGitHub {
-				// One discussion takes four requests, and a stop within it starts it again.
 				every = 7
 			}
 			f := newImportFixtureOn(t, testutil.OpenFreshTestDB(t), localImports)

@@ -20,7 +20,6 @@ func (p githubPageInfo) next() string {
 
 const githubPageSize = 100
 
-// The item cap of decodeAnswer sees only a top-level array, and GraphQL nests its lists.
 type githubNodes[T any] []T
 
 func (n *githubNodes[T]) UnmarshalJSON(raw []byte) error {
@@ -38,7 +37,6 @@ func (a *githubActor) person() sourcePerson {
 		return sourceNobody
 	}
 	login := a.Login
-	// REST, which names the authors of everything else, adds this suffix.
 	if a.Type == "Bot" && !strings.HasSuffix(login, "[bot]") {
 		login += "[bot]"
 	}
