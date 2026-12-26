@@ -17,12 +17,8 @@ func sortDirection(desc bool) string {
 }
 
 func adminRepoOrder(f model.AdminRepoFilter) string {
-	key, desc := f.Sort, f.Desc
-	if key == "" {
-		key, desc = model.AdminRepoSort[0].Key, model.AdminRepoSort[0].DescFirst
-	}
-	dir := sortDirection(desc)
-	switch key {
+	dir := sortDirection(f.Desc)
+	switch f.Sort {
 	case "name":
 		return `lower(r.owner_name) ` + dir + `, lower(r.name) ` + dir + `, r.id ` + dir
 	case "size":

@@ -435,7 +435,7 @@ func (h *Handler) DeleteOrg(w http.ResponseWriter, r *http.Request) {
 	htmx := r.Header.Get("HX-Request") == "true"
 	fail := func(status int, msg string) {
 		if htmx {
-			renderFormRefusal(w, deleteOrgFormError, msg)
+			renderFormRefusal(w, r, status, deleteOrgFormError, msg)
 			return
 		}
 		writeError(w, status, msg)
@@ -579,7 +579,7 @@ func (h *Handler) TransferOrg(w http.ResponseWriter, r *http.Request) {
 	htmx := r.Header.Get("HX-Request") == "true"
 	fail := func(status int, msg string) {
 		if htmx {
-			renderFormRefusal(w, transferOrgFormError, msg)
+			renderFormRefusal(w, r, status, transferOrgFormError, msg)
 			return
 		}
 		writeError(w, status, msg)

@@ -53,7 +53,9 @@ func (o authOptions) withAdminMode(w http.ResponseWriter, r *http.Request, claim
 	next.ServeHTTP(ww, r.WithContext(ctx))
 	if st.Used() && isMutating(r.Method) {
 		status := ww.Status()
-		if status == 0 {
+		if refused := st.Refused(); refused != 0 {
+			status = refused
+		} else if status == 0 {
 			status = http.StatusOK // net/http's implicit status when a handler only writes a body
 		}
 		targetType, target := adminTarget(r)

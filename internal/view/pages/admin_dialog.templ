@@ -1,7 +1,7 @@
 package pages
 
-// adminDialog holds its form in a template and starts from a fresh copy on every open and close, so a link shown once is
-// gone when the dialog closes, and one dialog serves every row of a list: the opener's data-fill names the row.
+// The form is copied from a template on every open and dropped on close, so a link shown once is gone when the dialog
+// closes, and one dialog serves every row of a list: the opener's data-fill names the row.
 templ adminDialog(id string) {
 	<dialog id={ id } aria-labelledby={ id + "-title" } class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] mt-[20vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
 		<template>
@@ -44,6 +44,10 @@ templ adminDialogScript() {
 			document.querySelectorAll('dialog[id] > template').forEach(function (t) {
 				var d = t.parentElement;
 				d.addEventListener('close', function () { d.querySelector('#' + d.id + '-body').replaceChildren(); });
+				// The error toast would sit behind the backdrop.
+				d.addEventListener('htmx:after:request', function (e) {
+					if (e.detail.ctx.response.status >= 400) d.close();
+				});
 			});
 		})();
 	</script>
@@ -56,7 +60,6 @@ templ adminDialogTitle(id, title string) {
 	</h2>
 }
 
-// The name to type comes from the opener's data-fill.
 templ adminConfirmName(id string) {
 	<div data-fill-want>
 		<label for={ id } class="block text-xs font-medium text-muted-foreground mb-1.5">

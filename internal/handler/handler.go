@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/adminmode"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -60,10 +61,14 @@ func isJSON(r *http.Request) bool {
 // Answers 200 because the layout's htmx config skips swaps on 4xx; the form and the data-toast listener tell success from
 // error by HX-Retarget.
 func renderFormError(w http.ResponseWriter, slot, msg string) {
+	writeFormAlert(w, slot, "", msg)
+}
+
+func writeFormAlert(w http.ResponseWriter, slot, attr, msg string) {
 	w.Header().Set("HX-Retarget", slot)
 	w.Header().Set("HX-Reswap", "innerHTML")
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_, _ = w.Write([]byte(`<div class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3" role="alert">` + html.EscapeString(msg) + `</div>`))
+	_, _ = w.Write([]byte(`<div` + attr + ` class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3" role="alert">` + html.EscapeString(msg) + `</div>`))
 }
 
 func renderFormErrorComponent(w http.ResponseWriter, r *http.Request, slot string, c templ.Component) {
@@ -76,11 +81,9 @@ func renderFormErrorComponent(w http.ResponseWriter, r *http.Request, slot strin
 }
 
 // For a refusal that isn't about the confirmation: the identity dialog closes and leaves it in the form's own slot.
-func renderFormRefusal(w http.ResponseWriter, slot, msg string) {
-	w.Header().Set("HX-Retarget", slot)
-	w.Header().Set("HX-Reswap", "innerHTML")
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_, _ = w.Write([]byte(`<div data-form-refusal class="rounded-md border border-destructive/30 bg-destructive/10 text-destructive text-xs p-3" role="alert">` + html.EscapeString(msg) + `</div>`))
+func renderFormRefusal(w http.ResponseWriter, r *http.Request, status int, slot, msg string) {
+	adminmode.Refuse(r.Context(), status)
+	writeFormAlert(w, slot, " data-form-refusal", msg)
 }
 
 // HTMX gets JSON, which the layout shows as an error toast; a plain text body would only show the HTTP status.

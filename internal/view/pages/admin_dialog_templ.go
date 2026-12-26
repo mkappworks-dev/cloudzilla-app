@@ -9,8 +9,8 @@ package pages
 import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
-// adminDialog holds its form in a template and starts from a fresh copy on every open and close, so a link shown once is
-// gone when the dialog closes, and one dialog serves every row of a list: the opener's data-fill names the row.
+// The form is copied from a template on every open and dropped on close, so a link shown once is gone when the dialog
+// closes, and one dialog serves every row of a list: the opener's data-fill names the row.
 func adminDialog(id string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -101,7 +101,7 @@ func adminDialogScript() templ.Component {
 		}
 		ctx = templ.InitializeContext(ctx)
 		ctx = templ.ClearChildren(ctx)
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<script>\n\t\t(function () {\n\t\t\t// Runs before the copy enters the page, so htmx and Alpine first see the row's own values.\n\t\t\tfunction fill(root, v) {\n\t\t\t\troot.querySelectorAll('[data-fill-text]').forEach(function (el) { el.textContent = v[el.getAttribute('data-fill-text')]; });\n\t\t\t\troot.querySelectorAll('form[data-fill-post]').forEach(function (el) { el.setAttribute('hx-post', v.post); });\n\t\t\t\troot.querySelectorAll('[data-fill-want]').forEach(function (el) { el.setAttribute('x-data', JSON.stringify({ typed: '', want: v.name })); });\n\t\t\t\troot.querySelectorAll('input[name=confirm_name]').forEach(function (el) { el.setAttribute('pattern', v.pattern); });\n\t\t\t}\n\t\t\tfunction reset(d, values) {\n\t\t\t\tvar body = document.getElementById(d.id + '-body');\n\t\t\t\tvar copy = d.querySelector('template').content.cloneNode(true);\n\t\t\t\tif (values) fill(copy, values);\n\t\t\t\tbody.replaceChildren(copy);\n\t\t\t\tif (window.htmx) htmx.process(body);\n\t\t\t}\n\t\t\tdocument.addEventListener('click', function (e) {\n\t\t\t\tif (!e.target.closest) return;\n\t\t\t\tvar c = e.target.closest('dialog [data-dialog-close]');\n\t\t\t\tif (c) {\n\t\t\t\t\tc.closest('dialog').close();\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t\tvar b = e.target.closest('[data-admin-dialog]');\n\t\t\t\tif (!b) return;\n\t\t\t\tvar d = document.getElementById(b.getAttribute('data-admin-dialog'));\n\t\t\t\treset(d, b.dataset.fill && JSON.parse(b.dataset.fill));\n\t\t\t\td.showModal();\n\t\t\t});\n\t\t\tdocument.querySelectorAll('dialog[id] > template').forEach(function (t) {\n\t\t\t\tvar d = t.parentElement;\n\t\t\t\td.addEventListener('close', function () { d.querySelector('#' + d.id + '-body').replaceChildren(); });\n\t\t\t});\n\t\t})();\n\t</script>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 6, "<script>\n\t\t(function () {\n\t\t\t// Runs before the copy enters the page, so htmx and Alpine first see the row's own values.\n\t\t\tfunction fill(root, v) {\n\t\t\t\troot.querySelectorAll('[data-fill-text]').forEach(function (el) { el.textContent = v[el.getAttribute('data-fill-text')]; });\n\t\t\t\troot.querySelectorAll('form[data-fill-post]').forEach(function (el) { el.setAttribute('hx-post', v.post); });\n\t\t\t\troot.querySelectorAll('[data-fill-want]').forEach(function (el) { el.setAttribute('x-data', JSON.stringify({ typed: '', want: v.name })); });\n\t\t\t\troot.querySelectorAll('input[name=confirm_name]').forEach(function (el) { el.setAttribute('pattern', v.pattern); });\n\t\t\t}\n\t\t\tfunction reset(d, values) {\n\t\t\t\tvar body = document.getElementById(d.id + '-body');\n\t\t\t\tvar copy = d.querySelector('template').content.cloneNode(true);\n\t\t\t\tif (values) fill(copy, values);\n\t\t\t\tbody.replaceChildren(copy);\n\t\t\t\tif (window.htmx) htmx.process(body);\n\t\t\t}\n\t\t\tdocument.addEventListener('click', function (e) {\n\t\t\t\tif (!e.target.closest) return;\n\t\t\t\tvar c = e.target.closest('dialog [data-dialog-close]');\n\t\t\t\tif (c) {\n\t\t\t\t\tc.closest('dialog').close();\n\t\t\t\t\treturn;\n\t\t\t\t}\n\t\t\t\tvar b = e.target.closest('[data-admin-dialog]');\n\t\t\t\tif (!b) return;\n\t\t\t\tvar d = document.getElementById(b.getAttribute('data-admin-dialog'));\n\t\t\t\treset(d, b.dataset.fill && JSON.parse(b.dataset.fill));\n\t\t\t\td.showModal();\n\t\t\t});\n\t\t\tdocument.querySelectorAll('dialog[id] > template').forEach(function (t) {\n\t\t\t\tvar d = t.parentElement;\n\t\t\t\td.addEventListener('close', function () { d.querySelector('#' + d.id + '-body').replaceChildren(); });\n\t\t\t\t// The error toast would sit behind the backdrop.\n\t\t\t\td.addEventListener('htmx:after:request', function (e) {\n\t\t\t\t\tif (e.detail.ctx.response.status >= 400) d.close();\n\t\t\t\t});\n\t\t\t});\n\t\t})();\n\t</script>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -133,7 +133,7 @@ func adminDialogTitle(id, title string) templ.Component {
 		var templ_7745c5c3_Var7 string
 		templ_7745c5c3_Var7, templ_7745c5c3_Err = templruntime.NewAttributeExpression(id + "-title").Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/admin_dialog.templ`, Line: 53, Col: 23}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/admin_dialog.templ`, Line: 57, Col: 23}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var7)
 		if templ_7745c5c3_Err != nil {
@@ -146,7 +146,7 @@ func adminDialogTitle(id, title string) templ.Component {
 		var templ_7745c5c3_Var8 string
 		templ_7745c5c3_Var8, templ_7745c5c3_Err = templ.JoinStringErrs(title)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/admin_dialog.templ`, Line: 54, Col: 9}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/admin_dialog.templ`, Line: 58, Col: 9}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var8))
 		if templ_7745c5c3_Err != nil {
@@ -160,7 +160,6 @@ func adminDialogTitle(id, title string) templ.Component {
 	})
 }
 
-// The name to type comes from the opener's data-fill.
 func adminConfirmName(id string) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -185,7 +184,7 @@ func adminConfirmName(id string) templ.Component {
 		var templ_7745c5c3_Var10 string
 		templ_7745c5c3_Var10, templ_7745c5c3_Err = templruntime.NewAttributeExpression(id).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/admin_dialog.templ`, Line: 62, Col: 17}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/admin_dialog.templ`, Line: 65, Col: 17}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var10)
 		if templ_7745c5c3_Err != nil {
@@ -198,7 +197,7 @@ func adminConfirmName(id string) templ.Component {
 		var templ_7745c5c3_Var11 string
 		templ_7745c5c3_Var11, templ_7745c5c3_Err = templruntime.NewAttributeExpression(id).Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/admin_dialog.templ`, Line: 66, Col: 10}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/admin_dialog.templ`, Line: 69, Col: 10}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var11)
 		if templ_7745c5c3_Err != nil {
@@ -211,7 +210,7 @@ func adminConfirmName(id string) templ.Component {
 		var templ_7745c5c3_Var12 string
 		templ_7745c5c3_Var12, templ_7745c5c3_Err = templruntime.NewAttributeExpression(id + "-mismatch").Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/admin_dialog.templ`, Line: 75, Col: 38}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/admin_dialog.templ`, Line: 78, Col: 38}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var12)
 		if templ_7745c5c3_Err != nil {
@@ -224,7 +223,7 @@ func adminConfirmName(id string) templ.Component {
 		var templ_7745c5c3_Var13 string
 		templ_7745c5c3_Var13, templ_7745c5c3_Err = templruntime.NewAttributeExpression(id + "-mismatch").Resolve(ctx)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/admin_dialog.templ`, Line: 78, Col: 26}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/admin_dialog.templ`, Line: 81, Col: 26}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var13)
 		if templ_7745c5c3_Err != nil {
@@ -302,7 +301,7 @@ func adminDialogButtons(label string, danger bool) templ.Component {
 		var templ_7745c5c3_Var17 string
 		templ_7745c5c3_Var17, templ_7745c5c3_Err = templ.JoinStringErrs(label)
 		if templ_7745c5c3_Err != nil {
-			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/admin_dialog.templ`, Line: 85, Col: 303}
+			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/admin_dialog.templ`, Line: 88, Col: 303}
 		}
 		_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var17))
 		if templ_7745c5c3_Err != nil {

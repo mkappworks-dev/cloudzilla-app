@@ -177,9 +177,9 @@ func (h *Handler) AdminAddOrgOwner(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// The account page posts from an inline form with no slot; the organization list posts from a dialog.
-	back := adminReturn(r, "")
+	list := adminReturn(r, "")
 	slot := ""
-	if back != "" {
+	if list != "" {
 		slot = adminOrgOwnerFormError
 	}
 	if !h.confirmAction(w, r, claims.UserID, confirmationFrom(r), slot) {
@@ -194,7 +194,7 @@ func (h *Handler) AdminAddOrgOwner(w http.ResponseWriter, r *http.Request) {
 			slog.Error("admin add org owner", "org", orgName, "username", username, "error", err)
 		}
 		if slot != "" && r.Header.Get("HX-Request") == "true" {
-			renderFormRefusal(w, slot, msg)
+			renderFormRefusal(w, r, status, slot, msg)
 			return
 		}
 		writeError(w, status, msg)
@@ -202,20 +202,20 @@ func (h *Handler) AdminAddOrgOwner(w http.ResponseWriter, r *http.Request) {
 	}
 	h.Services.AuditLog.Record(r.Context(), r, claims.UserID, claims.Username, model.AuditActionAdminOrgOwnerAdd, model.AuditTargetOrg, org.ID, org.Name,
 		map[string]any{"username": u.Username})
-	if back != "" {
-		redirectAfterAction(w, r, back)
+	if list != "" {
+		redirectAfterAction(w, r, list)
 		return
 	}
-	back = "/admin/users/" + url.PathEscape(u.Username)
+	account := u.Username
 	if from := strings.TrimSpace(r.FormValue("from")); from != "" {
-		back = "/admin/users/" + url.PathEscape(from)
+		account = from
 	}
 	if r.Header.Get("HX-Request") == "true" {
 		w.Header().Set("HX-Refresh", "true")
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}
-	http.Redirect(w, r, back, http.StatusSeeOther)
+	http.Redirect(w, r, "/admin/users/"+url.PathEscape(account), http.StatusSeeOther)
 }
 
 func (h *Handler) AdminDeleteUser(w http.ResponseWriter, r *http.Request) {

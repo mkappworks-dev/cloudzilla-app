@@ -176,7 +176,10 @@ func TestAdminRepoRestore_RefusesAnIDOfAnotherRepository(t *testing.T) {
 	for _, name := range []string{"other", "named"} {
 		e.post(e.owner, "/api/v1/repos/"+e.ownerName+"/"+name+"/delete", url.Values{"confirm_name": {name}, "password": {adminPassword}})
 	}
-	e.post(e.admin, "/api/v1/repos/"+e.ownerName+"/named/restore", url.Values{"repo_id": {strconv.FormatInt(other.ID, 10)}})
+	rr := e.post(e.admin, "/api/v1/repos/"+e.ownerName+"/named/restore", url.Values{"repo_id": {strconv.FormatInt(other.ID, 10)}})
+	if rr.Code != http.StatusNotFound {
+		t.Errorf("got %d, want 404", rr.Code)
+	}
 	if n := countRows(t, e.db, `SELECT COUNT(*) FROM repositories WHERE id = $1 AND deleted_at IS NOT NULL`, other.ID); n != 1 {
 		t.Error("restoring one name restored another repository")
 	}
@@ -244,4 +247,122 @@ func TestTransferRepo_OnlySuperadminsLearnAnAccountIsSuspended(t *testing.T) {
 		t.Errorf("an owner can tell a suspended account from an unknown one:\n%s\n%s", suspended, unknown)
 	}
 	mustContain(t, try(e.admin, "testuser_"+suffix, e.mode), "That account is suspended.")
+}
+
+func TestPageAdminRepos_APrivateRepositorysOfferNeedsAdminMode(t *testing.T) {
+	e := newAdminListEnv(t)
+	recipient := "testuser_" + testutil.UniqueSuffix(t) + "r"
+	recipientID := testutil.SeedUser(t, e.db, strings.TrimPrefix(recipient, "testuser_"))
+	private, public := e.repo(t, "offer-private", true), e.repo(t, "offer-public", false)
+	for _, repo := range []*model.Repository{private, public} {
+		testutil.Exec(t, e.db, `INSERT INTO repo_transfers (repo_id, requester_id, recipient_id, expires_at) VALUES ($1, $2, $3, NOW() + INTERVAL '1 day')`, repo.ID, e.ownerID, recipientID)
+	}
+	list := "/admin/repositories?q=" + e.ownerName + "/offer-"
+	offers := func(cookies ...*http.Cookie) int {
+		return strings.Count(e.page(t, list, cookies...), "Transfer offered to @"+recipient)
+	}
+	if got := offers(); got != 1 {
+		t.Errorf("outside admin mode: %d offers shown, want the public one", got)
+	}
+	if got := offers(e.mode); got != 2 {
+		t.Errorf("in admin mode: %d offers shown, want 2", got)
+	}
+}
+
+func TestPageAdminRepos_PagesKeepTheFilters(t *testing.T) {
+	e := newAdminListEnv(t)
+	testutil.Exec(t, e.db, `INSERT INTO repositories (owner_id, owner_name, name, description, private)
+		SELECT $1, $2, 'r' || lpad(n::text, 2, '0'), '', n > 55 FROM generate_series(1, 60) n`, e.ownerID, e.ownerName)
+	list := "/admin/repositories?q=" + e.ownerName + "&visibility=public&sort=name&dir=asc"
+	name := func(n string) string { return `wrap-anywhere">` + e.ownerName + "/" + n + "<" }
+
+	first := e.page(t, list)
+	mustContain(t, first, name("r01"), name("r50"), "55 repositories", "page=2&q="+e.ownerName+"&sort=name&visibility=public")
+	mustNotContain(t, first, name("r51"))
+	second := e.page(t, list+"&page=2")
+	mustContain(t, second, name("r51"), name("r55"))
+	mustNotContain(t, second, name("r50"), name("r56"))
+}
+
+func TestAdminTransfer_ThroughTheRoute(t *testing.T) {
+	e := newAdminListEnv(t)
+	org := e.org(t)
+	repo := e.repo(t, "moving", true)
+	path := "/api/v1/repos/" + e.ownerName + "/moving/transfer"
+	form := url.Values{"new_owner": {org.Name}, "password": {adminPassword}, "return_to": {"/admin/repositories?q=moving"}}
+
+	if rr := e.post(e.admin, path, form); rr.Code == http.StatusNoContent || rr.Header().Get("HX-Redirect") != "" {
+		t.Fatalf("outside admin mode: got %d", rr.Code)
+	}
+	if n := countRows(t, e.db, `SELECT COUNT(*) FROM repositories WHERE id = $1 AND owner_id = $2`, repo.ID, e.ownerID); n != 1 {
+		t.Fatal("the repository moved outside admin mode")
+	}
+
+	rr := e.post(e.admin, path, form, e.mode)
+	if got := rr.Header().Get("HX-Redirect"); got != "/admin/repositories?q=moving" {
+		t.Fatalf("transfer went to %q (%d %s)", got, rr.Code, rr.Body)
+	}
+	if n := countRows(t, e.db, `SELECT COUNT(*) FROM repositories WHERE id = $1 AND org_id = $2`, repo.ID, org.ID); n != 1 {
+		t.Error("the repository isn't in the organization")
+	}
+	if meta := e.auditMeta(t, e.adminID, model.AuditActionRepoTransfer, repo.ID); meta["from"] != e.ownerName+"/moving" {
+		t.Errorf("metadata = %v, want the former path", meta)
+	}
+	e.waitForAdminModeStatus(t, path, rr.Code)
+}
+
+func TestAdminOrgDelete_ThroughTheRoute(t *testing.T) {
+	e := newAdminListEnv(t)
+	org := e.org(t)
+	path := "/api/v1/orgs/" + org.Name + "/delete"
+	form := url.Values{"confirm_name": {org.Name}, "password": {adminPassword}, "return_to": {"/admin/organizations"}}
+
+	e.post(e.admin, path, form)
+	if n := countRows(t, e.db, `SELECT COUNT(*) FROM organizations WHERE id = $1`, org.ID); n != 1 {
+		t.Fatal("deleted outside admin mode")
+	}
+	rr := e.post(e.admin, path, form, e.mode)
+	if got := rr.Header().Get("HX-Redirect"); got != "/admin/organizations" {
+		t.Fatalf("delete went to %q (%d %s)", got, rr.Code, rr.Body)
+	}
+	if n := countRows(t, e.db, `SELECT COUNT(*) FROM organizations WHERE id = $1`, org.ID); n != 0 {
+		t.Error("the organization is still there")
+	}
+	e.waitForAdminModeStatus(t, path, rr.Code)
+}
+
+func TestAdminModeAudit_RecordsARefusalShownInTheForm(t *testing.T) {
+	e := newAdminListEnv(t)
+	e.repo(t, "refusing", false)
+	base := "/api/v1/repos/" + e.ownerName + "/refusing"
+	for _, tc := range []struct {
+		name, route string
+		form        url.Values
+		want        int
+	}{
+		{"unknown recipient", "/transfer", url.Values{"new_owner": {"nobody-at-all"}, "password": {adminPassword}}, http.StatusUnprocessableEntity},
+		{"wrong name", "/archive", url.Values{"confirm_name": {"other"}}, http.StatusUnprocessableEntity},
+		{"wrong password", "/delete", url.Values{"confirm_name": {"refusing"}, "password": {"wrong"}}, http.StatusForbidden},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if rr := e.post(e.admin, base+tc.route, tc.form, e.mode); rr.Code != http.StatusOK || rr.Header().Get("HX-Retarget") == "" {
+				t.Fatalf("got %d %s, want the error in the form", rr.Code, rr.Body)
+			}
+			e.waitForAdminModeStatus(t, base+tc.route, tc.want)
+		})
+	}
+}
+
+func (e *adminListEnv) waitForAdminModeStatus(t *testing.T, path string, want int) {
+	t.Helper()
+	var got int
+	for deadline := time.Now().Add(2 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+		if err := e.db.QueryRow(`SELECT (metadata->>'status')::int FROM audit_log
+			WHERE actor_id = $1 AND action = 'admin.mode.action' AND metadata->>'path' = $2`, e.adminID, path).Scan(&got); err == nil {
+			break
+		}
+	}
+	if got != want {
+		t.Errorf("admin.mode.action status for %s = %d, want %d", path, got, want)
+	}
 }

@@ -1446,7 +1446,7 @@ endpoint.
 ### Audit log
 
 `GET /api/v1/admin/audit-log` returns audit log entries, newest first, to a superadmin's session or to a superadmin's
-personal access token with [`audit:read`](./access-control.md#audit-log-api). Anyone else gets `403`.
+personal access token with [`audit:read`](./access-control.md#audit-log-api). Any other account gets `403`.
 
 | Parameter         | Meaning                                                                                                        |
 | ----------------- | -------------------------------------------------------------------------------------------------------------- |
@@ -1475,8 +1475,10 @@ whole log.
 ]
 ```
 
-Names are the ones at the time. `actor.id` is `null` for a deleted account, a failed sign-in and `cz-admin`; `target` is
-`null` when the action has none. `Link: <…>; rel="next"` names the following page, and there is no total.
+Names are the ones at the time. `actor.id` is `null` when no account is behind the entry, such as a failed sign-in or
+`cz-admin`, and once the account is deleted. An account can share a name with such an actor, so tell them apart by `id`;
+`actor_id` returns only the account's own entries. `target` is `null` when the action has none. `Link: <…>; rel="next"`
+names the following page, and there is no total.
 
 To collect continuously, start with `after=0`, follow `next` while there is one, then ask again with `after` set to the
 last ID you read. Entries appear there once they are 5 seconds old, so none is skipped.

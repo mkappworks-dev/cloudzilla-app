@@ -224,7 +224,7 @@ func (h *Handler) TransferRepo(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		status, msg := transferRefusal(err, claims.IsSuperadmin)
 		if r.Header.Get("HX-Request") == "true" {
-			renderFormRefusal(w, transferRepoFormError, msg)
+			renderFormRefusal(w, r, status, transferRepoFormError, msg)
 			return
 		}
 		writeError(w, status, msg)

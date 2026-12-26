@@ -11,13 +11,9 @@ import (
 const adminOrgOwnersShown = 3
 
 func adminOrgOrder(f model.AdminOrgFilter) string {
-	key, desc := f.Sort, f.Desc
-	if key == "" {
-		key, desc = model.AdminOrgSort[0].Key, model.AdminOrgSort[0].DescFirst
-	}
-	dir := sortDirection(desc)
+	dir := sortDirection(f.Desc)
 	col := `o.created_at`
-	switch key {
+	switch f.Sort {
 	case "name":
 		col = `lower(o.name)`
 	case "members":

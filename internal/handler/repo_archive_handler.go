@@ -7,6 +7,7 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/adminmode"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -24,6 +25,7 @@ func confirmRepoName(w http.ResponseWriter, r *http.Request, repoName, slot stri
 	}
 	const msg = "type the repository name to confirm"
 	if slot != "" && r.Header.Get("HX-Request") == "true" {
+		adminmode.Refuse(r.Context(), http.StatusUnprocessableEntity)
 		renderFormError(w, slot, msg)
 	} else {
 		writeError(w, http.StatusUnprocessableEntity, msg)

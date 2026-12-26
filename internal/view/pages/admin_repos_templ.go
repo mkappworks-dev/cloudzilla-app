@@ -636,7 +636,7 @@ func adminRepoRow(data view.AdminReposData, r model.AdminRepoRow, here string) t
 				return templ_7745c5c3_Err
 			}
 		}
-		if r.OfferedTo != "" && r.DeletedAt == nil {
+		if r.OfferedTo != "" && r.DeletedAt == nil && (!r.Private || data.MayManage(r)) {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 53, "<p class=\"mt-0.5 text-xs text-muted-foreground\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

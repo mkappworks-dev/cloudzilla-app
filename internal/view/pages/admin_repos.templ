@@ -125,7 +125,7 @@ templ adminRepoRow(data view.AdminReposData, r model.AdminRepoRow, here string) 
 			} else {
 				<span class="font-medium text-foreground wrap-anywhere">{ r.FullName() }</span>
 			}
-			if r.OfferedTo != "" && r.DeletedAt == nil {
+			if r.OfferedTo != "" && r.DeletedAt == nil && (!r.Private || data.MayManage(r)) {
 				<p class="mt-0.5 text-xs text-muted-foreground">{ "Transfer offered to @" + r.OfferedTo }</p>
 			}
 			<div class="lg:hidden mt-1.5 flex flex-col gap-1.5">

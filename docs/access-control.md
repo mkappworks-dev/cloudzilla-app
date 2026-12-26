@@ -549,7 +549,7 @@ Open routes:
 | `packages:read`  | Personal access tokens and device logins only: `GET`/`HEAD` under `/api/v1/repos/{owner}/{repo}/packages`, and the generic download `/{owner}/{repo}/packages/generic/{name}/{version}/{filename}`. Nothing else                   |
 | `packages:write` | Personal access tokens and device logins only: `packages:read`, plus writes under `/api/v1/repos/{owner}/{repo}/packages`. Nothing else                                                                                            |
 | `repo:admin`     | Personal access tokens only: `collaborators`, `keys`, `hooks`, `mirror`, `transfer` and `delete` under a repository, and `hooks`, `teams` writes, member changes, `transfer` and `delete` under `/api/v1/orgs/{org}`. Nothing else |
-| `audit:read`     | A superadmin's personal access tokens only: `GET`/`HEAD /api/v1/admin/audit-log` ([audit log API](#audit-log-api)). Nothing else                                                                                                   |
+| `audit:read`     | A superadmin's personal access tokens only: `GET /api/v1/admin/audit-log` ([audit log API](#audit-log-api)). Nothing else                                                                                                          |
 
 No scope admits a repository's `push-mirrors` endpoints, `repo:admin` included: push mirrors are managed from a
 signed-in browser session only ([repo-mirrors](./repo-mirrors.md#push-mirrors)).
@@ -716,15 +716,15 @@ A transfer into an org the requester owns, or into the requester's own account, 
 user only offers the repo (`repo_transfers`, migration 099): it moves when that user accepts on `/repos/transfers` or
 `POST /api/v1/user/transfers/{id}/accept`, so nobody can put a repo, its README or its collaborators into someone else's
 namespace (or claim a name there, such as the `<user>/<user>` profile README) without their consent. The offer lasts 7
-days, and lapses once the requester no longer owns the repo (`RepoService.incomingTransfer` checks `IsOwner` on every
-read). An offer made in [admin mode](#admin-mode) records that (`repo_transfers.by_admin`, migration 212), since the
-requester never owned the repo: it lapses once they are no longer an active superadmin. A suspended account can't be
-offered a repo; only a superadmin is told that is why. The recipient sees the collaborators who keep their roles before
-accepting, and accepts the `owner/name` they were shown: a repo renamed or moved in between is refused
-(`ErrTransferChanged`). Accepting deletes the offer and updates the repo row in one transaction
-(`RepoTransferStore.Accept`), so a transfer cancelled or declined meanwhile moves nothing; any other owner change
-(`RepoStore.UpdateOwner`) ends the offer too. The old `owner/name` becomes an alias in the same transaction (see
-[repo-rename](./repo-rename.md)). Renaming needs `CanManage`, not `IsOwner`.
+days, and lapses once the requester no longer owns the repo (`RepoService.stillOffers`, checked on every read). An offer
+made in [admin mode](#admin-mode) records that (`repo_transfers.by_admin`, migration 212), since the requester never
+owned the repo: it lapses once they are no longer an active superadmin. A suspended account can't be offered a repo;
+only a superadmin is told that is why. The recipient sees the collaborators who keep their roles before accepting, and
+accepts the `owner/name` they were shown: a repo renamed or moved in between is refused (`ErrTransferChanged`).
+Accepting deletes the offer and updates the repo row in one transaction (`RepoTransferStore.Accept`), so a transfer
+cancelled or declined meanwhile moves nothing; any other owner change (`RepoStore.UpdateOwner`) ends the offer too. The
+old `owner/name` becomes an alias in the same transaction (see [repo-rename](./repo-rename.md)). Renaming needs
+`CanManage`, not `IsOwner`.
 
 ### Organization Repo Ownership
 

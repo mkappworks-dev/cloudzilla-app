@@ -81,14 +81,7 @@ templ AdminUsers(data view.AdminUsersData) {
 							<option value={ model.AdminUserTwoFactorOff } selected?={ data.Filter.TwoFactor == model.AdminUserTwoFactorOff }>Off</option>
 						}
 					</div>
-					<div class="flex gap-2">
-						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
-							Filter
-						}
-						@components.LinkButton("/admin/users", components.ButtonOutline, components.ButtonSizeDefault, nil) {
-							Reset
-						}
-					</div>
+					@adminFilterButtons("/admin/users")
 				</form>
 			</div>
 			<div data-scroll-strip class="rounded-md border border-border bg-card overflow-x-auto">
