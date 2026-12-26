@@ -95,7 +95,7 @@
   var SOLID = BTN + 'bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-xs';
   var CARD = 'border border-border rounded-lg bg-card p-6';
   var MUTED = 'text-muted-foreground';
-  var KINDS = [['Labels', 12], ['Milestones', 4], ['Issues', 1284], ['Pull requests', 903], ['Comments', 8120], ['Reviews', 1410], ['Review conversations', 2208], ['Discussions', 96], ['Discussion replies', 412], ['Releases', 36], ['Release files', 140], ['Wiki pages', 58], ['Image tags', 74]];
+  var KINDS = [['Labels', 12, true], ['Milestones', 4, true], ['Issues', 1284, true], ['Pull requests', 903, true], ['Comments', 8120], ['Reviews', 1410], ['Review conversations', 2208], ['Discussions', 96, true], ['Discussion replies', 412], ['Releases', 36, true], ['Release files', 140], ['Wiki pages', 58], ['Image tags', 74]];
   var STEP = {
     done: '<svg class="shrink-0 text-success" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>',
     active: '<svg class="shrink-0 motion-safe:animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 11-6.219-8.56"></path></svg>',
@@ -107,12 +107,13 @@
   function line(text, cls) { return '<p class="mt-0.5 ' + (cls || 'text-[13px] ' + MUTED) + '">' + text + '</p>'; }
 
   function steps(st) {
-    var rows = (st.codeOnly ? [] : KINDS).map(function (k) { return { label: k[0], total: k[1] }; });
+    var rows = (st.codeOnly ? [] : KINDS).map(function (k) { return { label: k[0], total: k[1], known: k[2] }; });
     rows.unshift({ label: 'Code', code: true });
     rows.forEach(function (r, i) {
       r.state = i < st.at ? 'done' : st.stopped ? 'stopped' : i === st.at && !st.queued ? 'active' : 'waiting';
       r.missing = r.state === 'done' && st.missing && st.missing[r.label] || 0;
       r.left = r.state === 'done' && r.label === 'Comments' ? 17 : 0;
+      r.of = r.known && r.state !== 'done' ? r.total : 0;
       r.done = r.code ? 0 : r.state === 'done' ? r.total - r.missing : i === st.at && !st.queued ? Math.round(r.total / 3) : 0;
     });
     return rows;
@@ -135,8 +136,10 @@
       '<div class="min-w-0 flex-1"><span class="' + (r.state === 'active' ? 'font-medium' : quiet ? MUTED : '') + '">' + r.label + '</span><span class="sr-only">, ' + SAID[r.state] + '</span>' +
       (r.code && r.state === 'active' && progress ? '<span class="block truncate font-mono text-[12px] text-muted-foreground">' + progress + '</span>' : '') +
       (r.missing || r.left ? '<span class="block text-[12px] text-muted-foreground">' + (r.missing ? '<span class="font-medium text-destructive">' + r.missing + ' missing</span>' : '') +
-        (r.missing && r.left ? ' <span aria-hidden="true">·</span> ' : '') + (r.left ? r.left + ' left out' : '') + '</span>' : '') + '</div>' +
-      (!r.code && (r.done || r.state === 'done') ? '<span class="shrink-0 tabular-nums">' + r.done.toLocaleString('en-US') + '<span class="sr-only"> imported</span></span>' : '') + '</li>';
+        (r.missing && r.left ? ' <span aria-hidden="true">·</span> ' : '') + (r.left ? r.left + ' left out' : '') + '</span>' : '') +
+      (r.of && r.state === 'active' ? '<span class="mt-1.5 block h-1 overflow-hidden rounded-full bg-muted" aria-hidden="true"><span class="block h-full rounded-full bg-foreground/60" style="width:' + Math.floor(100 * r.done / r.of) + '%"></span></span>' : '') + '</div>' +
+      (!r.code && (r.done || r.of || r.state === 'done') ? '<span class="shrink-0 tabular-nums' + (r.done ? '' : ' ' + MUTED) + '">' + r.done.toLocaleString('en-US') +
+        (r.of ? ' <span class="text-muted-foreground">of ' + r.of.toLocaleString('en-US') + '</span>' : '') + '<span class="sr-only"> imported</span></span>' : '') + '</li>';
   }
 
   function panel(st) {
@@ -186,7 +189,7 @@
   var STATES = {
     queued: { mood: 'waiting', title: 'Waiting for other imports to finish', note: line('It starts by itself.'), at: 0, queued: true, running: true },
     copying: { mood: 'busy', title: 'Copying the code', at: 0, progress: 'Receiving objects: 63% (2635/4182)', running: true },
-    running: { mood: 'busy', title: 'Importing comments', at: 5, repo: true, running: true },
+    running: { mood: 'busy', title: 'Importing pull requests', at: 4, repo: true, running: true },
     waiting: { mood: 'waiting', title: 'Waiting for GitHub until <time>14:32 UTC</time>', note: line('It limits how much can be read in an hour. The import goes on by itself.'), at: 5, repo: true, running: true },
     paused: { mood: 'paused', title: 'The import is paused', note: line('GitHub refused the token.', 'text-[13px]') + ends, at: 5, stopped: true, repo: true, more: retry('Continue the import') },
     private: { mood: 'paused', title: 'The import is paused', note: line('The source is private and the repository here is set to public. Confirm that to continue.', 'text-[13px]') + ends, at: 0, stopped: true, isPublic: true, more: retry('Continue the import', true) },
