@@ -19,6 +19,9 @@
 <div id="recovery-gap" hidden role="alert" class="relative w-full rounded-md border p-4 [&>svg]:absolute [&>svg]:left-4 [&>svg]:top-4 [&>svg+div]:pl-7 [&>svg~*]:pl-7 border-warning/40 bg-warning/10 text-warning">
   <div class="text-sm [&_p]:leading-relaxed opacity-90">This instance can't send email and has no recovery contact, so a user who forgets their password can't reach anyone. <a href="#recovery-contact" class="font-medium underline underline-offset-2">Set a recovery contact</a></div>
 </div>
+<div id="passkeys-off" hidden role="alert" class="relative w-full rounded-md border p-4 border-warning/40 bg-warning/10 text-warning">
+  <div class="text-sm [&_p]:leading-relaxed opacity-90"></div>
+</div>
 <nav data-scroll-strip aria-label="Admin sections" class="flex items-center gap-1 pb-px shadow-[inset_0_-1px_0_var(--color-border)] text-sm whitespace-nowrap overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
   <a href="admin_settings.html" aria-current="page" class="px-3 py-2.5 border-b -mb-px border-foreground text-foreground font-medium inline-flex items-center gap-1.5">Settings</a>
   <a href="admin_users.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Users</a>
@@ -378,12 +381,26 @@ You are responsible for activity under your account and for keeping your credent
   })();
 </script>
 <script>
+// Mock only: ?passkeys= draws the warning for a server.base_url that passkeys can't use, or one that changed.
+(function () {
+  var TEXT = {
+    http: '<p>Passkeys are off because <code class="font-mono">server.base_url</code> is <code class="font-mono">http://git.example.com</code>. Browsers allow them only over https with a full hostname, or on localhost. Every other way to sign in works.</p>',
+    moved: '<p>14 passkeys were made for <code class="font-mono">git.old.com</code> and don’t work at <code class="font-mono">git.example.com</code>, the hostname in <code class="font-mono">server.base_url</code>. Their owners can sign in another way and add new ones. If the change was a mistake, set the old address again and they work as before.</p>'
+  }[new URLSearchParams(location.search).get('passkeys')];
+  if (!TEXT) return;
+  var box = document.getElementById('passkeys-off');
+  box.firstElementChild.innerHTML = TEXT;
+  box.hidden = false;
+})();
+</script>
+<script>
 // Mock only: ?state=nocontact draws an instance with email off and no recovery contact.
 if (new URLSearchParams(location.search).get('state') === 'nocontact') {
   document.getElementById('recovery-gap').hidden = false;
   document.getElementById('recovery-contact-input').value = '';
 }
 </script>
+<script src="mock-states.js"></script>
 <script src="shell.js"></script>
 <script src="/assets/settings-sections.js" defer></script>
 </body>

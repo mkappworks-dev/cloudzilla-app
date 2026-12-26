@@ -34,6 +34,12 @@ const (
 	loginAttemptWindow = 15 * time.Minute
 )
 
+const (
+	// Two requests per sign-in, so the same number of tries as loginAttemptLimit.
+	passkeyRequestLimit  = 60
+	passkeyRequestWindow = 15 * time.Minute
+)
+
 const logSearchPerMinute = 60
 
 // Device login codes are unauthenticated, so the per-IP budget caps how many an address can mint.
@@ -66,6 +72,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.Use(chiMiddleware.RequestID)
 	// One instance, so the page and API search routes draw on the same per-client budget.
 	logSearchLimit := middleware.RateLimit(logSearchPerMinute, time.Minute)
+	// One instance, so asking for a challenge and answering it draw on the same per-client budget.
+	passkeyLimit := middleware.RateLimit(passkeyRequestLimit, passkeyRequestWindow)
 	r.Use(middleware.SecurityHeaders(cfg.Server.IsHTTPS()))
 	r.Use(middleware.ClientIP(trustedProxies))
 	r.Use(h.Recoverer)
@@ -166,6 +174,9 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW, middleware.RateLimit(loginAttemptLimit, loginAttemptWindow)).Post("/login", h.PageLoginSubmit)
 	r.With(optAuthMW).Get("/verify-email", h.PageVerifyEmail)
 	r.With(optAuthMW).Post("/verify-email", h.VerifyEmailSubmit)
+	r.With(passkeyLimit).Post("/auth/passkey", h.PasskeySignIn)
+	r.With(middleware.NoStore, apiBodyLimit, passkeyLimit).Post("/api/v1/auth/passkey/options", h.PasskeySignInOptions)
+	r.With(middleware.NoStore, apiBodyLimit, passkeyLimit).Post("/api/v1/auth/passkey/reset-options", h.PasskeyResetOptions)
 	r.Get("/auth/password/forgot", h.PageForgotPassword)
 	r.With(middleware.RateLimit(passwordResetLimit, passwordResetWindow)).Post("/auth/password/forgot", h.ForgotPasswordSubmit)
 	r.Get("/auth/password/reset/{token}", h.PageResetPassword)
@@ -799,6 +810,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Post("/users/{username}/promote", h.AdminPromoteUser)
 		r.Post("/users/{username}/demote", h.AdminDemoteUser)
 		r.Post("/users/{username}/reset-2fa", h.AdminResetUserTOTP)
+		r.Post("/users/{username}/remove-passkeys", h.AdminRemoveUserPasskeys)
 		r.Post("/users/{username}/revoke-credentials", h.AdminRevokeUserCredentials)
 		r.Post("/users/{username}/password-reset-link", h.AdminIssuePasswordResetLink)
 		r.Post("/users/{username}/delete", h.AdminDeleteUser)
@@ -857,6 +869,15 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Post("/{id}/restore", h.RestoreSSHSigningKey)
 	})
 
+	r.Route("/api/v1/user/passkeys", func(r chi.Router) {
+		r.Use(authMW, apiBodyLimit)
+		r.Post("/options", h.PasskeyAddOptions)
+		r.Post("/confirm-options", h.PasskeyConfirmOptions)
+		r.Post("/", h.AddPasskey)
+		r.Patch("/{id}", h.RenamePasskey)
+		r.Post("/{id}/remove", h.RemovePasskey)
+	})
+
 	r.Route("/api/v1/user/transfers", func(r chi.Router) {
 		r.Use(authMW, apiBodyLimit)
 		r.Get("/", h.ListRepoTransfers)
@@ -892,6 +913,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	// No auth: these read the cz_totp_pending cookie.
 	r.Get("/auth/2fa", h.PageTOTPVerify)
 	r.Post("/auth/2fa/verify", h.VerifyTOTP)
+	r.With(middleware.NoStore, apiBodyLimit, passkeyLimit).Post("/api/v1/auth/passkey/2fa-options", h.PasskeySecondFactorOptions)
 
 	// Runner protocol: polled by cz-runner over outbound HTTPS, authenticated by its own tokens.
 	if cfg.CI.Enabled {

@@ -298,7 +298,7 @@ func (s *UserService) linkOAuth(u *model.User, id OAuthIdentity, allowLogin bool
 }
 
 func (s *UserService) oauthLogin(u *model.User, allowLogin bool, link *OAuthLink) (*OAuthLogin, error) {
-	if !loginAllowed(u, allowLogin) {
+	if !LoginAllowed(u, allowLogin) {
 		return nil, ErrLoginDisabled
 	}
 	token, err := s.generateJWT(u)
@@ -308,7 +308,7 @@ func (s *UserService) oauthLogin(u *model.User, allowLogin bool, link *OAuthLink
 	return &OAuthLogin{User: u, Token: token, Link: link}, nil
 }
 
-func loginAllowed(u *model.User, allowLogin bool) bool {
+func LoginAllowed(u *model.User, allowLogin bool) bool {
 	return allowLogin || u.IsSuperadmin || u.IsInvited
 }
 

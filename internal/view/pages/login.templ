@@ -19,12 +19,18 @@ templ authCardHero(eyebrow, heading, sub string) {
 	</div>
 }
 
-templ authGoogleOption(next string) {
-	<div class="my-5 flex items-center gap-3 text-[12px] text-muted-foreground">
-		<span class="flex-1 h-px border-t border-border"></span>
-		<span>or</span>
-		<span class="flex-1 h-px border-t border-border"></span>
+templ authOr() {
+	<div class="my-5">
+		@components.OrDivider()
 	</div>
+}
+
+templ authGoogleOption(next string) {
+	@authOr()
+	@authGoogleButton(next)
+}
+
+templ authGoogleButton(next string) {
 	@components.LinkButton(view.WithNext("/auth/google", next), components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"class": "w-full gap-3"}) {
 		@components.GoogleLogo("h-5 w-5")
 		Continue with Google
@@ -90,8 +96,20 @@ templ Login(data view.LoginData) {
 				}
 			</form>
 
-			if data.GoogleConfigured {
-				@authGoogleOption(data.Next)
+			if data.PasskeyOrigin != "" || data.GoogleConfigured {
+				@authOr()
+				<div class="flex flex-col gap-3">
+					if data.PasskeyOrigin != "" {
+						<form method="POST" action="/auth/passkey">
+							@components.CSRFField()
+							@nextInput(data.Next)
+							@components.PasskeyButton(data.PasskeyOrigin, "/api/v1/auth/passkey/options", "Sign in with a passkey", view.WithNext("/login", data.Next))
+						</form>
+					}
+					if data.GoogleConfigured {
+						@authGoogleButton(data.Next)
+					}
+				</div>
 			}
 
 			if data.LDAPEnabled || data.SAMLEnabled {

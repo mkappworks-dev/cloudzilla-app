@@ -13,8 +13,6 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 	"golang.org/x/oauth2"
 	"golang.org/x/oauth2/google"
 )
@@ -119,16 +117,8 @@ func (h *Handler) GoogleOAuthCallback(w http.ResponseWriter, r *http.Request) {
 
 	fail := func(err error) {
 		loginError := func(status int, msg string) {
-			ldapEnabled, samlEnabled := h.ssoEnabled(r)
 			w.WriteHeader(status)
-			h.render(w, r, pages.Login(view.LoginData{
-				BasePage:          basePage(r, h.Services),
-				LDAPEnabled:       ldapEnabled,
-				SAMLEnabled:       samlEnabled,
-				GoogleConfigured:  h.googleConfigured(),
-				AllowRegistration: allowReg,
-				Error:             msg,
-			}))
+			h.renderLoginError(w, r, "", msg)
 		}
 		switch err {
 		case service.ErrRegistrationDisabled:

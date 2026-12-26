@@ -20,39 +20,45 @@ func (h *Handler) PageLogin(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, safeNextPath(next), http.StatusSeeOther)
 		return
 	}
-	ldapEnabled, samlEnabled := h.ssoEnabled(r)
-	data := view.LoginData{
-		BasePage:          basePage(r, h.Services),
-		LDAPEnabled:       ldapEnabled,
-		SAMLEnabled:       samlEnabled,
-		GoogleConfigured:  h.googleConfigured(),
-		AllowRegistration: h.Services.SiteSetting.AllowRegistration(r.Context()),
-		Next:              next,
-	}
+	data := h.loginData(r, next)
 	if r.URL.Query().Get("reset") == "done" {
 		data.Notice = passwordResetNotice
 	}
 	h.render(w, r, pages.Login(data))
 }
 
+func (h *Handler) loginData(r *http.Request, next string) view.LoginData {
+	ldapEnabled, samlEnabled := h.ssoEnabled(r)
+	return view.LoginData{
+		BasePage:          basePage(r, h.Services),
+		LDAPEnabled:       ldapEnabled,
+		SAMLEnabled:       samlEnabled,
+		GoogleConfigured:  h.googleConfigured(),
+		AllowRegistration: h.Services.SiteSetting.AllowRegistration(r.Context()),
+		PasskeyOrigin:     h.Services.Passkey.Origin(),
+		Next:              next,
+	}
+}
+
+func (h *Handler) renderLoginError(w http.ResponseWriter, r *http.Request, next, msg string) {
+	data := h.loginData(r, next)
+	data.Error = msg
+	h.render(w, r, pages.Login(data))
+}
+
+func (h *Handler) loginAllowed(r *http.Request, user *model.User) bool {
+	return service.LoginAllowed(user, h.Services.SiteSetting.AllowLogin(r.Context()))
+}
+
 func (h *Handler) PageLoginSubmit(w http.ResponseWriter, r *http.Request) {
 	email := r.FormValue("email")
 	password := r.FormValue("password")
 	next := r.FormValue("next")
-	ldapEnabled, samlEnabled := h.ssoEnabled(r)
-	allowReg := h.Services.SiteSetting.AllowRegistration(r.Context())
-
-	renderLogin := func(data view.LoginData) {
-		data.BasePage = basePage(r, h.Services)
-		data.LDAPEnabled = ldapEnabled
-		data.SAMLEnabled = samlEnabled
-		data.GoogleConfigured = h.googleConfigured()
-		data.AllowRegistration = allowReg
-		data.Email = email
-		data.Next = next
+	renderLoginError := func(msg string) {
+		data := h.loginData(r, next)
+		data.Email, data.Error = email, msg
 		h.render(w, r, pages.Login(data))
 	}
-	renderLoginError := func(msg string) { renderLogin(view.LoginData{Error: msg}) }
 
 	user, token, err := h.Services.User.Authenticate(r.Context(), email, password)
 	if errors.Is(err, service.ErrAccountSuspended) {
@@ -64,8 +70,8 @@ func (h *Handler) PageLoginSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !user.IsSuperadmin && !user.IsInvited && !h.Services.SiteSetting.AllowLogin(r.Context()) {
-		renderLoginError("Login is currently disabled")
+	if !h.loginAllowed(r, user) {
+		renderLoginError(loginDisabledMessage)
 		return
 	}
 
@@ -76,6 +82,8 @@ func (h *Handler) PageLoginSubmit(w http.ResponseWriter, r *http.Request) {
 
 // Shown only once the first factor has passed, so it doesn't tell a stranger the account exists.
 const accountSuspendedMessage = "This account is suspended. Contact your administrator."
+
+const loginDisabledMessage = "Login is currently disabled"
 
 // Every web sign-in route ends here so none of them can skip TOTP.
 func (h *Handler) signIn(w http.ResponseWriter, r *http.Request, user *model.User, token, next string) error {
@@ -93,7 +101,7 @@ func (h *Handler) signInLinking(w http.ResponseWriter, r *http.Request, user *mo
 				return err
 			}
 		}
-		h.startSession(w, r, user, token, next)
+		h.startSession(w, r, user, token, next, nil)
 		return nil
 	}
 
@@ -124,7 +132,7 @@ func (h *Handler) completeOAuthLink(r *http.Request, link service.OAuthLink) err
 	return nil
 }
 
-func (h *Handler) startSession(w http.ResponseWriter, r *http.Request, user *model.User, token, next string) {
+func (h *Handler) startSession(w http.ResponseWriter, r *http.Request, user *model.User, token, next string, detail map[string]any) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     h.Cfg.Auth.CookieName,
 		Value:    token,
@@ -134,7 +142,7 @@ func (h *Handler) startSession(w http.ResponseWriter, r *http.Request, user *mod
 		Expires:  time.Now().Add(h.Cfg.Auth.JWTExpiry),
 		SameSite: http.SameSiteLaxMode,
 	})
-	h.Services.AuditLog.Record(r.Context(), r, user.ID, user.Username, model.AuditActionLogin, "user", user.ID, user.Username, nil)
+	h.Services.AuditLog.Record(r.Context(), r, user.ID, user.Username, model.AuditActionLogin, "user", user.ID, user.Username, detail)
 	http.Redirect(w, r, safeNextPath(next), http.StatusSeeOther)
 }
 

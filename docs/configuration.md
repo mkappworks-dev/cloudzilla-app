@@ -11,7 +11,7 @@ always override config file values.
 | -------------------------------------- | -------------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `server.port`                          | `8080`                                       | `CZ_SERVER_PORT`                          | HTTP listen port                                                                                                                                                      |
 | `server.host`                          | `0.0.0.0`                                    | `CZ_SERVER_HOST`                          | HTTP listen address                                                                                                                                                   |
-| `server.base_url`                      | `http://localhost:8080`                      | `CZ_SERVER_BASE_URL`                      | Public base URL (used for CORS, OAuth, emails, noreply commit addresses); must be an absolute http(s) URL. An https one turns on HSTS and `Secure` cookies            |
+| `server.base_url`                      | `http://localhost:8080`                      | `CZ_SERVER_BASE_URL`                      | Public base URL (used for CORS, OAuth, emails, noreply commit addresses, passkeys); must be an absolute http(s) URL. An https one turns on HSTS and `Secure` cookies  |
 | `server.read_timeout`                  | `15s`                                        | `CZ_SERVER_READ_TIMEOUT`                  | HTTP read timeout; git transfers and large downloads lift it ([git-transport](./git-transport.md#timeouts))                                                           |
 | `server.write_timeout`                 | `15s`                                        | `CZ_SERVER_WRITE_TIMEOUT`                 | HTTP write timeout; git transfers and large downloads lift it ([git-transport](./git-transport.md#timeouts))                                                          |
 | `server.trusted_proxies`               | _(empty)_                                    | `CZ_SERVER_TRUSTED_PROXIES`               | Comma-separated reverse-proxy IPs/CIDRs whose `X-Forwarded-For` is believed                                                                                           |
@@ -338,6 +338,17 @@ Without SMTP, addresses stay unverified, which keeps Google sign-in from linking
 superadmin can mark an address verified from `/admin/settings`. See
 [Email Verification](./access-control.md#email-verification).
 
+### Passkeys and the base URL
+
+A [passkey](./access-control.md#passkeys) works only at the hostname it was made for, which is the one in
+`server.base_url`. Passkeys are on when that URL is https with a full hostname such as `git.example.com`, or is on
+`localhost`. With an IP address, a name without a dot or plain http, browsers refuse them, so Cloudzilla turns them off
+and logs a warning at startup. There is no setting of its own.
+
+Changing the hostname stops every existing passkey from working, but locks nobody out: passwords, Google, LDAP, SAML and
+2FA codes don't depend on it. `/admin/settings` says how many passkeys are affected. Their owners add new ones; going
+back to the old hostname brings the old ones back. Changing only the port or the path keeps them.
+
 ### Persistent Data (Docker volumes)
 
 | What             | Volume            | Container Path                                             |
@@ -558,7 +569,21 @@ It clears the TOTP secret, flag and backup codes through the same code as the ad
 show `cloudzilla-cli`), and mails the user the same security notice when SMTP is configured. A failed notice prints a
 warning but doesn't undo the reset. It doesn't sign the user out or touch their password, and doesn't revoke a password
 reset link already issued. For a user without 2FA, it says so and changes nothing. A suspended account is reset but
-stays suspended. See [Two-factor authentication](./access-control.md#two-factor-authentication).
+stays suspended. Passkeys stay too, and the command says so when there are any. See
+[Two-factor authentication](./access-control.md#two-factor-authentication).
+
+### `cz-admin remove-passkeys`
+
+Remove all of a user's passkeys, such as after a lost or stolen device.
+
+```bash
+cz-admin remove-passkeys alice --config /etc/cloudzilla/config.yaml
+```
+
+It does what the admin `remove-passkeys` action does, records `admin.user.passkeys_remove` with the count, no actor ID
+and the actor name `cz-admin`, and mails the user a security notice when SMTP is configured. A failed notice prints a
+warning. 2FA, the password and sessions stay as they are. For a user without passkeys, it says so and changes nothing.
+See [Passkeys](./access-control.md#passkeys).
 
 ### `cz-admin ip-allowlist`
 

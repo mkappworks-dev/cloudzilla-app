@@ -14,6 +14,7 @@
 <a href="#main-content" class="skip-link">Skip to main content</a>
 
 <div id="cz-header"></div>
+<script src="mock-states.js"></script>
 <script src="shell.js"></script>
 
 <main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
@@ -348,7 +349,7 @@
 
       <section id="security" class="border border-border rounded-lg bg-card p-6 scroll-mt-16 lg:scroll-mt-6">
         <h2 class="text-base font-semibold tracking-tight mb-1">Security</h2>
-        <p class="text-[12.5px] text-muted-foreground mb-6">Password, two-factor authentication, and connected accounts.</p>
+        <p class="text-[12.5px] text-muted-foreground mb-6">Password, two-factor authentication, passkeys, and connected accounts.</p>
         <ul class="divide-y divide-border">
           <li id="password" class="py-4 scroll-mt-16 lg:scroll-mt-6">
             <div class="flex items-start justify-between gap-4">
@@ -392,6 +393,70 @@
               <button type="submit" class="h-9 px-4 text-sm rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Disable 2FA</button>
             </form>
           </li>
+          <li id="passkeys" class="py-4 scroll-mt-16 lg:scroll-mt-6">
+            <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
+              <div class="min-w-0">
+                <p class="text-[13.5px] font-medium">Passkeys</p>
+                <p id="passkeys-help" class="mt-0.5 text-[12.5px] text-muted-foreground">Sign in with your fingerprint, face or device PIN instead of a password and code. A passkey also confirms changes to your account.</p>
+              </div>
+              <form id="passkey-add" data-confirm-identity="Add passkey" onsubmit="return false" class="shrink-0"><button type="submit" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent text-foreground">Add a passkey</button></form>
+            </div>
+            <div id="passkeys-note" hidden role="note" class="mt-3 border border-warning/40 bg-warning/10 text-warning rounded-md px-3 py-2 text-[12.5px]"></div>
+            <div id="passkey-continue" hidden role="status" class="mt-3 border border-warning/40 bg-warning/10 text-warning rounded-md px-3 py-2 text-[12.5px] flex flex-wrap items-center gap-3"><span class="min-w-0">No passkey was added yet. Choose Continue to open your browser's prompt again.</span><button type="button" class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent text-foreground">Continue</button></div>
+            <div id="passkeys-list" class="mt-3 space-y-2">
+            <div data-passkey class="flex flex-wrap items-center gap-3 border border-border rounded-md p-3 bg-card">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="text-muted-foreground shrink-0"><circle cx="9" cy="7" r="4"></circle><path d="M2 21v-2a5 5 0 0 1 5-5h4"></path><circle cx="17.5" cy="13.5" r="2.5"></circle><path d="M17.5 16v6l1.8-1.6-1.3-1.4 1.3-1.4"></path></svg>
+              <div class="min-w-0 flex-1 basis-48">
+                <p class="text-[13.5px] font-medium wrap-anywhere"><span data-passkey-name>Chrome on macOS</span></p>
+                <p class="text-xs text-muted-foreground mt-0.5">Synced across your devices</p>
+                <p class="text-xs text-muted-foreground mt-0.5">Added <time>Nov 2, 2026</time> · Last used <time>3 hours ago</time></p>
+                <form data-passkey-rename hidden class="mt-2 flex flex-wrap items-center gap-2" onsubmit="return false">
+                  <input name="name" aria-label="Passkey name" maxlength="100" required value="Chrome on macOS" class="h-8 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring" />
+                  <button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
+                  <button type="button" data-passkey-cancel class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent text-foreground">Cancel</button>
+                </form>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" data-passkey-edit class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent text-foreground">Rename</button>
+                <form data-passkey-remove data-confirm-identity="Remove passkey" onsubmit="return false"><button type="submit" class="h-8 px-3 text-[13px] rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button></form>
+              </div>
+            </div>
+            <div data-passkey class="flex flex-wrap items-center gap-3 border border-border rounded-md p-3 bg-card">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="text-muted-foreground shrink-0"><circle cx="9" cy="7" r="4"></circle><path d="M2 21v-2a5 5 0 0 1 5-5h4"></path><circle cx="17.5" cy="13.5" r="2.5"></circle><path d="M17.5 16v6l1.8-1.6-1.3-1.4 1.3-1.4"></path></svg>
+              <div class="min-w-0 flex-1 basis-48">
+                <p class="text-[13.5px] font-medium wrap-anywhere"><span data-passkey-name>YubiKey 5C</span></p>
+                <p class="text-xs text-muted-foreground mt-0.5">On one device only</p>
+                <p class="text-xs text-muted-foreground mt-0.5">Added <time>Oct 11, 2026</time> · Never used</p>
+                <form data-passkey-rename hidden class="mt-2 flex flex-wrap items-center gap-2" onsubmit="return false">
+                  <input name="name" aria-label="Passkey name" maxlength="100" required value="YubiKey 5C" class="h-8 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring" />
+                  <button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
+                  <button type="button" data-passkey-cancel class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent text-foreground">Cancel</button>
+                </form>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" data-passkey-edit class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent text-foreground">Rename</button>
+                <form data-passkey-remove data-confirm-identity="Remove passkey" onsubmit="return false"><button type="submit" class="h-8 px-3 text-[13px] rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button></form>
+              </div>
+            </div>
+            <div data-passkey data-passkey-stale hidden class="flex flex-wrap items-center gap-3 border border-border rounded-md p-3 bg-card">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="text-muted-foreground shrink-0"><circle cx="9" cy="7" r="4"></circle><path d="M2 21v-2a5 5 0 0 1 5-5h4"></path><circle cx="17.5" cy="13.5" r="2.5"></circle><path d="M17.5 16v6l1.8-1.6-1.3-1.4 1.3-1.4"></path></svg>
+              <div class="min-w-0 flex-1 basis-48">
+                <p class="text-[13.5px] font-medium wrap-anywhere"><span data-passkey-name>Old MacBook</span></p>
+                <p class="text-xs text-warning mt-0.5">Made for <span class="font-mono">git.old.com</span>, so it doesn't work here.</p>
+                <p class="text-xs text-muted-foreground mt-0.5">Added <time>Mar 4, 2026</time> · Last used <time>Aug 19, 2026</time></p>
+                <form data-passkey-rename hidden class="mt-2 flex flex-wrap items-center gap-2" onsubmit="return false">
+                  <input name="name" aria-label="Passkey name" maxlength="100" required value="Old MacBook" class="h-8 w-56 max-w-full bg-field border border-input rounded-md px-3 text-[13px] text-foreground focus:outline-hidden focus:border-ring" />
+                  <button type="submit" class="h-8 px-3 text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Save</button>
+                  <button type="button" data-passkey-cancel class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent text-foreground">Cancel</button>
+                </form>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" data-passkey-edit class="h-8 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent text-foreground">Rename</button>
+                <form data-passkey-remove data-confirm-identity="Remove passkey" onsubmit="return false"><button type="submit" class="h-8 px-3 text-[13px] rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button></form>
+              </div>
+            </div>
+            </div>
+          </li>
         </ul>
 
         <div id="connected-accounts" class="mt-2 pt-6 border-t border-border scroll-mt-16 lg:scroll-mt-6">
@@ -407,7 +472,7 @@
                 <span class="text-xs px-1.5 py-0.5 rounded-full border border-border bg-muted text-muted-foreground">Not connected</span>
               </p>
               <p class="mt-0.5 text-[12.5px] text-muted-foreground">Confirm it's you, then choose the Google account to connect.</p>
-              <form data-confirm-identity="Connect Google" onsubmit="return false" class="mt-3 flex flex-wrap items-end gap-3">
+              <form data-confirm-identity="Connect Google" data-confirm-password onsubmit="return false" class="mt-3 flex flex-wrap items-end gap-3">
                 <button type="submit" class="h-9 px-4 text-sm rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Connect Google</button>
               </form>
             </div>
@@ -1190,6 +1255,33 @@
     s.addEventListener('change', function () { submit.disabled = !document.querySelector('#generate-token-form input[name=scopes]:checked'); });
   });
 
+  // Mock only: ?passkeys= draws the Passkeys row for an account with none or 20, a prompt closed early, a changed or unusable server.base_url, or an LDAP account.
+  (function () {
+    var list = document.getElementById('passkeys-list'), add = document.getElementById('passkey-add'), note = document.getElementById('passkeys-note'), help = document.getElementById('passkeys-help');
+    var state = new URLSearchParams(location.search).get('passkeys');
+    var sync = function () { CzIdentity.factors({ passkey: !!list.querySelector('[data-passkey]:not([data-passkey-stale])') && state !== 'off' && state !== 'host' }); };
+    var say = function (html) { note.innerHTML = html; note.hidden = false; add.querySelector('button').disabled = true; add.querySelector('button').className += ' disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed'; };
+    if (state === 'none') list.replaceChildren();
+    if (state === 'moved') list.querySelector('[data-passkey-stale]').hidden = false;
+    if (state === 'off') { list.replaceChildren(); say("Passkeys aren't available on this instance: its address has to use https and a hostname. Ask your administrator."); }
+    if (state === 'continue') document.getElementById('passkey-continue').hidden = false;
+    if (state === 'full') say('You have 20 passkeys, the most an account can have. Remove one to add another.');
+    if (state === 'host') say('Passkeys work only at <a href="#" class="underline underline-offset-2 hover:no-underline">git.example.com</a>. Open this page there to add or use one.');
+    if (state === 'ldap') help.textContent = 'You still sign in with LDAP. Use a passkey when you are asked for a two-factor code, and to confirm changes to your account.';
+    list.addEventListener('click', function (e) {
+      var row = e.target.closest('[data-passkey]'), form = row && row.querySelector('[data-passkey-rename]');
+      if (e.target.closest('[data-passkey-edit]')) { form.hidden = false; form.elements.name.focus(); }
+      if (e.target.closest('[data-passkey-cancel]')) { form.reset(); form.hidden = true; }
+    });
+    list.addEventListener('submit', function (e) {
+      var row = e.target.closest('[data-passkey]');
+      if (e.target.matches('[data-passkey-rename]')) { row.querySelector('[data-passkey-name]').textContent = e.target.elements.name.value; e.target.hidden = true; }
+      if (e.target.matches('[data-passkey-remove]')) { row.remove(); sync(); czToast('Passkey removed'); }
+    });
+    add.addEventListener('submit', function () { czToast("The browser asks for your fingerprint, face or PIN here, then the passkey joins the list."); });
+    document.addEventListener('DOMContentLoaded', sync);
+  })();
+
   var badge = document.getElementById('totp-badge'), setup = document.getElementById('totp-setup'), pending = document.getElementById('totp-pending'), disable = document.getElementById('totp-disable');
   document.getElementById('totp-start').addEventListener('click', function () { setup.hidden = true; pending.hidden = false; });
   document.getElementById('totp-enable').addEventListener('submit', function () {
@@ -1197,7 +1289,7 @@
     badge.textContent = 'Enabled'; badge.className = 'text-xs px-1.5 py-0.5 rounded-full border border-success/30 bg-success/15 text-success';
   });
   disable.addEventListener('submit', function () {
-    disable.hidden = true; setup.hidden = false; CzIdentity.factors({});
+    disable.hidden = true; setup.hidden = false; CzIdentity.factors({ code: false });
     badge.textContent = 'Disabled'; badge.className = 'text-xs px-1.5 py-0.5 rounded-full border border-border bg-muted text-muted-foreground';
   });
 })();

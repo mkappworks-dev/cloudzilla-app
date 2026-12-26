@@ -26,6 +26,7 @@ type signingKeyRequest struct {
 	Password  string `json:"password"`
 	Code      string `json:"code"`
 	EmailCode string `json:"email_code"`
+	Passkey   string `json:"passkey"`
 }
 
 func (h *Handler) readSigningKeyRequest(w http.ResponseWriter, r *http.Request, claims middleware.Claims, needTitle bool) (signingKeyRequest, bool) {
@@ -37,7 +38,7 @@ func (h *Handler) readSigningKeyRequest(w http.ResponseWriter, r *http.Request, 
 		}
 		req = signingKeyRequest{
 			Title: r.FormValue("title"), PublicKey: r.FormValue("public_key"), Password: r.FormValue("password"),
-			Code: r.FormValue("code"), EmailCode: r.FormValue("email_code"),
+			Code: r.FormValue("code"), EmailCode: r.FormValue("email_code"), Passkey: r.FormValue("passkey"),
 		}
 	} else if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
@@ -51,7 +52,7 @@ func (h *Handler) readSigningKeyRequest(w http.ResponseWriter, r *http.Request, 
 		signingKeyFormError(w, r, http.StatusBadRequest, msg)
 		return req, false
 	}
-	if !h.confirmAction(w, r, claims.UserID, service.Confirmation{Password: req.Password, Code: req.Code, OneTimeCode: req.EmailCode}, signingKeyErrorSlot) {
+	if !h.confirmAction(w, r, claims.UserID, service.Confirmation{Password: req.Password, Code: req.Code, OneTimeCode: req.EmailCode, Passkey: req.Passkey}, signingKeyErrorSlot) {
 		return req, false
 	}
 	return req, true
@@ -262,12 +263,12 @@ func (h *Handler) readSigningKeyStepUp(w http.ResponseWriter, r *http.Request, c
 			writeError(w, http.StatusBadRequest, "invalid request")
 			return false
 		}
-		req = signingKeyRequest{Password: r.FormValue("password"), Code: r.FormValue("code"), EmailCode: r.FormValue("email_code")}
+		req = signingKeyRequest{Password: r.FormValue("password"), Code: r.FormValue("code"), EmailCode: r.FormValue("email_code"), Passkey: r.FormValue("passkey")}
 	} else if err := json.NewDecoder(r.Body).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return false
 	}
-	return h.confirmAction(w, r, claims.UserID, service.Confirmation{Password: req.Password, Code: req.Code, OneTimeCode: req.EmailCode}, signingKeyErrorSlot)
+	return h.confirmAction(w, r, claims.UserID, service.Confirmation{Password: req.Password, Code: req.Code, OneTimeCode: req.EmailCode, Passkey: req.Passkey}, signingKeyErrorSlot)
 }
 
 func (h *Handler) DeleteGPGKey(w http.ResponseWriter, r *http.Request) {

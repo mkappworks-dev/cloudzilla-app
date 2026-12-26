@@ -33,7 +33,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !user.IsSuperadmin && !user.IsInvited && !h.Services.SiteSetting.AllowLogin(r.Context()) {
+	if !h.loginAllowed(r, user) {
 		writeError(w, http.StatusForbidden, "login is currently disabled")
 		return
 	}

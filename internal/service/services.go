@@ -61,6 +61,7 @@ type Services struct {
 	RepoSettingsFile   *RepoSettingsFileService
 	Reaction           *ReactionService
 	TOTP               *TOTPService
+	Passkey            *PasskeyService
 	OAuthLink          *OAuthLinkService
 	Reauth             *ReauthService
 	AuditLog           *AuditService
@@ -160,9 +161,11 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	emailVerificationSvc := NewEmailVerificationService(stores.EmailVerification, stores.User, emailSvc, cfg.Server.BaseURL)
 	userSvc := NewUserService(stores.User, cfg.Auth).WithRepoService(repoSvc).WithNoreplyHostFrom(cfg.Server.BaseURL).WithAccounts(cfg.Accounts, cfg.Git.ReposRoot).
 		WithEmailVerification(emailVerificationSvc).WithSecurityNotices(emailSvc)
+	auditSvc := NewAuditService(stores.AuditLog)
 	totpSvc := NewTOTPService(stores.User).WithSecurityNotices(emailSvc)
+	passkeySvc := NewPasskeyService(stores.Passkey, stores.User, auditSvc, cfg.Server.BaseURL).WithSecurityNotices(emailSvc)
 	ssoSvc := NewSSOService(stores.SSO, stores.User, cfg.Auth, siteSettingSvc).WithSecrets(secrets).WithImportConfig(cfg.Import)
-	reauthSvc := NewReauthService(stores.User, totpSvc).WithEmailCodes(emailSvc).
+	reauthSvc := NewReauthService(stores.User, totpSvc).WithEmailCodes(emailSvc).WithPasskeys(passkeySvc).
 		WithProviderSignIn(stores.OAuthState, ssoSvc, cfg.OAuth.GoogleConfigured())
 	userSvc.WithReauth(reauthSvc)
 	code.WithSignatures(context.Background(), NewSignatureService(stores.GPGKey, stores.SSHSigningKey, userSvc).WithInstanceKeys(stores.InstanceSigningKey))
@@ -195,7 +198,6 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	ciCacheSvc := NewCICacheService(stores.CICache, stores.WorkflowRun, stores.Repo, stores.Pull, cfg.CI)
 	workflowLogSvc := NewWorkflowLogService(stores.WorkflowLog, cfg.CI).WithSecrets(ciSecretSvc).WithCaches(ciCacheSvc)
 	repoSvc.WithWorkflowLogs(workflowLogSvc)
-	auditSvc := NewAuditService(stores.AuditLog)
 	actionSourceSvc := NewActionSourceService(stores.WorkflowRun, stores.CIActionSource, stores.Repo, stores.User, repoSvc, code, auditSvc, cfg.CI, cfg.Server.BaseURL)
 	workflowLogSvc.WithActionSources(actionSourceSvc)
 	userSvc.WithWorkflowLogs(workflowLogSvc)
@@ -237,7 +239,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	ipGate := NewIPAllowlistGate(stores.IPAllowlist.EnabledCIDRs)
 	ssoSvc.WithAudit(auditSvc)
 	issueCloser := NewIssueCloser(stores.Issue, stores.IssueEvent, stores.Repo, repoSvc, webhookSvc, notifSvc, eventSvc)
-	passwordResetSvc := NewPasswordResetService(stores.PasswordReset, stores.User, reauthSvc, emailSvc, cfg.Server.BaseURL)
+	passwordResetSvc := NewPasswordResetService(stores.PasswordReset, stores.User, reauthSvc, emailSvc, cfg.Server.BaseURL).WithPasskeys(passkeySvc)
 	issueSvc := NewIssueService(stores.Issue, stores.Repo, stores.Pull, repoSvc).WithMentionStore(stores.Mention).WithEventStore(stores.IssueEvent).WithThreadSubscriptions(threadSubSvc)
 	ciEnvironmentSvc := NewCIEnvironmentService(stores.CIEnvironment, stores.User, stores.Team, ciSecretSvc, repoSvc, auditSvc).WithRuns(workflowRunSvc)
 	workflowRunSvc.WithEnvironments(ciEnvironmentSvc, func(repo model.Repository, run model.WorkflowRun, env model.CIEnvironment, users []int64) {
@@ -269,7 +271,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	commentSvc := NewCommentService(stores.Comment, stores.Mention, stores.Issue, stores.Pull, userSvc, notifSvc).WithThreadSubscriptions(threadSubSvc).WithTeamMentions(teamSvc)
 	return &Services{
 		User:               userSvc,
-		AdminUser:          NewAdminUserService(stores.User, userSvc, auditSvc).WithSecurityNotices(emailSvc).WithPasswordResets(passwordResetSvc),
+		AdminUser:          NewAdminUserService(stores.User, stores.Passkey, userSvc, auditSvc).WithSecurityNotices(emailSvc).WithPasswordResets(passwordResetSvc),
 		Repo:               repoSvc,
 		Issue:              issueSvc,
 		Pull:               pullSvc,
@@ -317,6 +319,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		RepoSettingsFile:   NewRepoSettingsFileService(stores.RepoSettings, stores.User, stores.Team, repoSvc).WithEffects(workflowRunSvc, pullSvc, auditSvc),
 		Reaction:           NewReactionService(stores.Reaction),
 		TOTP:               totpSvc,
+		Passkey:            passkeySvc,
 		OAuthLink:          NewOAuthLinkService(stores.User, stores.OAuthState, totpSvc, emailSvc),
 		Reauth:             reauthSvc,
 		AuditLog:           auditSvc,

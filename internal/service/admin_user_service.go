@@ -20,15 +20,16 @@ var (
 
 // Callers have already checked that the actor is a superadmin and confirmed the action with their password.
 type AdminUserService struct {
-	users   *store.UserStore
-	user    *UserService
-	audit   *AuditService
-	notices *EmailService
-	resets  *PasswordResetService
+	users    *store.UserStore
+	passkeys *store.PasskeyStore
+	user     *UserService
+	audit    *AuditService
+	notices  *EmailService
+	resets   *PasswordResetService
 }
 
-func NewAdminUserService(users *store.UserStore, user *UserService, audit *AuditService) *AdminUserService {
-	return &AdminUserService{users: users, user: user, audit: audit}
+func NewAdminUserService(users *store.UserStore, passkeys *store.PasskeyStore, user *UserService, audit *AuditService) *AdminUserService {
+	return &AdminUserService{users: users, passkeys: passkeys, user: user, audit: audit}
 }
 
 // Without it, 2FA resets and credential revocations mail no notice.
@@ -46,6 +47,7 @@ type AdminUserDetail struct {
 	model.AdminUserRow
 	SoleOwnedOrgs []string
 	FormerNames   []model.FormerName
+	Passkeys      int
 	LastSignIn    *time.Time
 }
 
@@ -63,6 +65,9 @@ func (s *AdminUserService) Get(ctx context.Context, username string) (*AdminUser
 		return nil, err
 	}
 	if d.FormerNames, err = s.users.ListFormerNames(ctx, row.User.ID); err != nil {
+		return nil, err
+	}
+	if d.Passkeys, err = s.passkeys.Count(ctx, row.User.ID); err != nil {
 		return nil, err
 	}
 	id := row.User.ID
@@ -170,6 +175,42 @@ func (s *AdminUserService) resetTOTP(ctx context.Context, u *model.User) error {
 	return nil
 }
 
+func (s *AdminUserService) RemovePasskeys(ctx context.Context, actorID int64, username string) (*model.User, int64, error) {
+	u, err := s.target(ctx, actorID, username)
+	if err != nil {
+		return nil, 0, err
+	}
+	n, err := s.passkeys.DeleteAll(ctx, u.ID)
+	if err != nil {
+		return nil, 0, err
+	}
+	if n == 0 {
+		return nil, 0, ErrPasskeyNotFound
+	}
+	notifySecurityChange(s.notices, s.users, u.ID, "admin_passkeys_remove", adminPasskeysRemovedNotice)
+	return u, n, nil
+}
+
+// RemovePasskeysOffline is RemovePasskeys for cz-admin, which has no acting admin; the caller mails
+// SendPasskeysRemovedNotice. It returns how many were removed, which may be none.
+func (s *AdminUserService) RemovePasskeysOffline(ctx context.Context, username string) (*model.User, int64, error) {
+	u, err := s.users.GetByUsername(ctx, username)
+	if err != nil {
+		return nil, 0, err
+	}
+	n, err := s.passkeys.DeleteAll(ctx, u.ID)
+	return u, n, err
+}
+
+func (s *AdminUserService) CountPasskeys(ctx context.Context, userID int64) (int, error) {
+	return s.passkeys.Count(ctx, userID)
+}
+
+// SendPasskeysRemovedNotice mails RemovePasskeys's notice and waits for the send.
+func (s *AdminUserService) SendPasskeysRemovedNotice(ctx context.Context, userID int64) error {
+	return sendSecurityNotice(ctx, s.notices, s.users, userID, adminPasskeysRemovedNotice)
+}
+
 func (s *AdminUserService) RevokeCredentials(ctx context.Context, actorID int64, username string) (*model.User, model.RevokedCredentials, error) {
 	u, err := s.target(ctx, actorID, username)
 	if err != nil {
@@ -251,9 +292,15 @@ func adminTOTPResetNotice(username string) (subject, body string) {
 			"<p>Turn it back on under Account settings → Security. If you didn't ask for this, tell your administrator.</p>", html.EscapeString(username))
 }
 
+func adminPasskeysRemovedNotice(username string) (subject, body string) {
+	return "An administrator removed the passkeys of your Cloudzilla account",
+		fmt.Sprintf("<p>An administrator removed every passkey of <strong>@%s</strong>. Your password, sign-in provider and two-factor authentication stay as they are.</p>"+
+			"<p>Add new passkeys under Account settings → Security. If you didn't ask for this, tell your administrator.</p>", html.EscapeString(username))
+}
+
 func adminCredentialsRevokedNotice(username string) (subject, body string) {
 	return "An administrator revoked your Cloudzilla tokens and keys",
-		fmt.Sprintf("<p>An administrator deleted the personal access tokens, SSH keys, signing keys and app authorizations of <strong>@%s</strong>, and signed it out everywhere.</p>"+
+		fmt.Sprintf("<p>An administrator deleted the personal access tokens, SSH keys, signing keys, passkeys and app authorizations of <strong>@%s</strong>, and signed it out everywhere.</p>"+
 			"<p>Sign in again and create new ones as needed.</p>", html.EscapeString(username))
 }
 

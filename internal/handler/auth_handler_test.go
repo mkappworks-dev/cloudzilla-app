@@ -45,6 +45,7 @@ func newAuthHandler(db *sql.DB) *handler.Handler {
 		Signup:      service.NewSignupService(store.NewSignupTokenStore(db), stores.User, service.NewEmailService(config.SMTPConfig{}), ""),
 		TOTP:        totp,
 		Reauth:      reauth,
+		Passkey:     service.NewPasskeyService(store.NewPasskeyStore(db), stores.User, service.NewAuditService(stores.AuditLog), ""),
 		// Dead-link pages ask it who can help.
 		PasswordReset: service.NewPasswordResetService(store.NewPasswordResetStore(db), stores.User, reauth, service.NewEmailService(config.SMTPConfig{}), ""),
 	}

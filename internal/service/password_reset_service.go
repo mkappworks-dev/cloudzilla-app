@@ -30,15 +30,21 @@ var (
 )
 
 type PasswordResetService struct {
-	store   *store.PasswordResetStore
-	users   *store.UserStore
-	reauth  *ReauthService
-	email   *EmailService
-	baseURL string
+	store    *store.PasswordResetStore
+	users    *store.UserStore
+	reauth   *ReauthService
+	passkeys *PasskeyService
+	email    *EmailService
+	baseURL  string
 }
 
 func NewPasswordResetService(s *store.PasswordResetStore, users *store.UserStore, reauth *ReauthService, email *EmailService, baseURL string) *PasswordResetService {
 	return &PasswordResetService{store: s, users: users, reauth: reauth, email: email, baseURL: strings.TrimRight(baseURL, "/")}
+}
+
+func (s *PasswordResetService) WithPasskeys(p *PasskeyService) *PasswordResetService {
+	s.passkeys = p
+	return s
 }
 
 func (s *PasswordResetService) Available() bool {
@@ -130,6 +136,19 @@ func (s *PasswordResetService) Check(ctx context.Context, rawToken string) (mode
 
 // A failed second-factor check leaves the link usable. The returned string is who issued the link.
 func (s *PasswordResetService) Reset(ctx context.Context, rawToken, newPassword, code string) (*model.User, string, error) {
+	return s.reset(ctx, rawToken, newPassword, func(userID int64) error {
+		return s.reauth.CheckSecondFactor(ctx, userID, code, code)
+	})
+}
+
+// ResetWithPasskey is Reset with a passkey's answer in place of the two-factor code.
+func (s *PasswordResetService) ResetWithPasskey(ctx context.Context, rawToken, newPassword, answer string) (*model.User, string, error) {
+	return s.reset(ctx, rawToken, newPassword, func(userID int64) error {
+		return s.passkeys.Check(ctx, model.PasskeyPasswordReset, userID, answer)
+	})
+}
+
+func (s *PasswordResetService) reset(ctx context.Context, rawToken, newPassword string, secondFactor func(userID int64) error) (*model.User, string, error) {
 	switch {
 	case len(newPassword) < MinPasswordLen:
 		return nil, "", ErrPasswordTooShort
@@ -145,7 +164,7 @@ func (s *PasswordResetService) Reset(ctx context.Context, rawToken, newPassword,
 	}
 	// Without this, someone holding only the mailbox could sign the owner out everywhere.
 	if link.TOTPEnabled {
-		if err := s.reauth.CheckSecondFactor(ctx, link.UserID, code, code); err != nil {
+		if err := secondFactor(link.UserID); err != nil {
 			return nil, "", err
 		}
 	}
@@ -201,8 +220,8 @@ func passwordResetNotice(baseURL string) func(username string) (subject, body st
 		settings := html.EscapeString(baseURL + "/settings")
 		return "Your Cloudzilla password was reset",
 			fmt.Sprintf(`<p>The password of the Cloudzilla account <strong>@%s</strong> was reset from a password reset link, and every session signed in to it was signed out.</p>
-<p>Personal access tokens, SSH keys and authorized apps still work. Review them under <a href="%s#tokens">Access tokens</a>, <a href="%s#ssh-keys">SSH keys</a> and <a href="%s#oauth-apps">Applications</a>.</p>
+<p>Passkeys, personal access tokens, SSH keys and authorized apps still work. Review them under <a href="%s#passkeys">Passkeys</a>, <a href="%s#tokens">Access tokens</a>, <a href="%s#ssh-keys">SSH keys</a> and <a href="%s#oauth-apps">Applications</a>.</p>
 <p>If you didn't reset it, someone else can sign in as you. Tell your administrator.</p>`,
-				html.EscapeString(username), settings, settings, settings)
+				html.EscapeString(username), settings, settings, settings, settings)
 	}
 }

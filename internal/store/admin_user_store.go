@@ -124,6 +124,10 @@ func (s *UserStore) Demote(ctx context.Context, userID int64) error {
 func (s *UserStore) RevokeCredentials(ctx context.Context, userID int64) (model.RevokedCredentials, error) {
 	var out model.RevokedCredentials
 	err := s.inTx(ctx, "user revoke credentials", func(tx *sql.Tx) error {
+		// PasskeyStore.Create takes this lock too, so no passkey half added now is left behind.
+		if _, err := tx.ExecContext(ctx, `SELECT 1 FROM users WHERE id = $1 FOR UPDATE`, userID); err != nil {
+			return fmt.Errorf("user revoke lock: %w", err)
+		}
 		for _, d := range []struct {
 			table string
 			n     *int64
@@ -133,6 +137,7 @@ func (s *UserStore) RevokeCredentials(ctx context.Context, userID int64) (model.
 			{"gpg_keys", &out.GPGKeys},
 			{"ssh_signing_keys", &out.SSHSigningKeys},
 			{"oauth_authorizations", &out.OAuthAuthorizations},
+			{"passkeys", &out.Passkeys},
 		} {
 			res, err := tx.ExecContext(ctx, `DELETE FROM `+d.table+` WHERE user_id = $1`, userID)
 			if err != nil {
@@ -141,6 +146,9 @@ func (s *UserStore) RevokeCredentials(ctx context.Context, userID int64) (model.
 			if *d.n, err = res.RowsAffected(); err != nil {
 				return fmt.Errorf("user revoke %s: %w", d.table, err)
 			}
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM passkey_challenges WHERE user_id = $1`, userID); err != nil {
+			return fmt.Errorf("user revoke passkey challenges: %w", err)
 		}
 		if _, err := tx.ExecContext(ctx,
 			`UPDATE users SET session_version = session_version + 1, updated_at = NOW() WHERE id = $1`, userID); err != nil {

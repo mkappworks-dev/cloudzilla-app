@@ -56,7 +56,7 @@
 ### Security and access
 
 - **Permissions** at instance, organization and repository level, branch protection, deploy keys, access tokens
-- **Sign-in**: passwords with TOTP 2FA, Google, LDAP and SAML with group-to-role mapping, invitations
+- **Sign-in**: passwords with TOTP 2FA, passkeys, Google, LDAP and SAML with group-to-role mapping, invitations
 - **Protection**: signed-commit verification and instance-signed server commits, secret scanning with push protection,
   an IP allowlist, an audit log
 

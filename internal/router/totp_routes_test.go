@@ -109,6 +109,37 @@ func TestTOTPRoutes_SetupStoresASecretWithoutEnabling(t *testing.T) {
 	}
 }
 
+func TestTOTPRoutes_SetupKeepsTheSecretWhileTwoFactorIsOn(t *testing.T) {
+	e := newTOTPEnv(t)
+	testutil.EnableTOTP(t, e.db, e.userID)
+
+	rr := e.post("/settings/security/setup", e.session, url.Values{}, false)
+	wantStatus(t, rr, http.StatusSeeOther)
+	if got := profileError(t, rr); got != "totp_already_on" {
+		t.Errorf("profile_error = %q", got)
+	}
+	form := url.Values{"code": {testutil.TOTPCode(t, testutil.TestTOTPSecret)}}
+	if loc := e.verify(form, e.pending(t)).Header().Get("Location"); loc != "/" {
+		t.Errorf("the old authenticator no longer signs in: Location = %q", loc)
+	}
+}
+
+func TestTOTPRoutes_SetupStartsOver(t *testing.T) {
+	e := newTOTPEnv(t)
+	secret := func() string {
+		wantStatus(t, e.post("/settings/security/setup", e.session, url.Values{}, false), http.StatusSeeOther)
+		var s sql.NullString
+		if err := e.db.QueryRow(`SELECT totp_secret FROM users WHERE id = $1`, e.userID).Scan(&s); err != nil {
+			t.Fatal(err)
+		}
+		return s.String
+	}
+	first := secret()
+	if second := secret(); second == "" || second == first {
+		t.Errorf("starting over kept the secret: %q then %q", first, second)
+	}
+}
+
 func TestTOTPRoutes_EnableRefusalsLeaveTwoFactorOff(t *testing.T) {
 	e := newTOTPEnv(t)
 	secret := testutil.TestTOTPSecret

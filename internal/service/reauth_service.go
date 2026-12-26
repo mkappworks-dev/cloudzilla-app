@@ -38,14 +38,18 @@ var (
 )
 
 // OneTimeCode is a code that was emailed, or that a fresh provider sign-in left in the browser.
+// Passkey is a browser's answer to a challenge made for confirming; given, it is the only thing checked.
 type Confirmation struct {
 	Password    string
 	Code        string
 	OneTimeCode string
+	Passkey     string
 }
 
-// An account with a password or 2FA confirms with those and has none of the other factors.
+// An account with a password or 2FA confirms with those and has none of the other factors but Passkey, which any account
+// may have.
 type Factors struct {
+	Passkey   bool
 	Password  bool
 	Code      bool
 	Directory bool
@@ -56,6 +60,10 @@ type Factors struct {
 func (f Factors) Passwordless() bool { return !f.Password && !f.Code }
 
 func (f Factors) None() bool {
+	return !f.Passkey && f.onlyPasskey()
+}
+
+func (f Factors) onlyPasskey() bool {
 	return f.Passwordless() && !f.Directory && f.Provider == "" && !f.Email
 }
 
@@ -64,6 +72,7 @@ func (f Factors) None() bool {
 type ReauthService struct {
 	users         *store.UserStore
 	totp          *TOTPService
+	passkeys      *PasskeyService
 	email         *EmailService
 	states        *store.OAuthStateStore
 	sso           *SSOService
@@ -72,6 +81,11 @@ type ReauthService struct {
 
 func NewReauthService(users *store.UserStore, totp *TOTPService) *ReauthService {
 	return &ReauthService{users: users, totp: totp}
+}
+
+func (s *ReauthService) WithPasskeys(p *PasskeyService) *ReauthService {
+	s.passkeys = p
+	return s
 }
 
 func (s *ReauthService) WithEmailCodes(e *EmailService) *ReauthService {
@@ -89,6 +103,7 @@ func (s *ReauthService) Confirm(ctx context.Context, userID int64, c Confirmatio
 	return s.confirm(ctx, userID, c, false)
 }
 
+// ConfirmWithPassword ignores a passkey: a change to the password or a sign-in identity has to prove the password.
 func (s *ReauthService) ConfirmWithPassword(ctx context.Context, userID int64, c Confirmation) (*model.User, error) {
 	return s.confirm(ctx, userID, c, true)
 }
@@ -107,6 +122,12 @@ func (s *ReauthService) confirm(ctx context.Context, userID int64, c Confirmatio
 		return nil, ErrReauthNoPassword
 	case f.None():
 		return nil, ErrReauthUnavailable
+	case !requirePassword && (c.Passkey != "" || f.onlyPasskey()):
+		// No attempt is claimed: a signature can't be guessed, and a lockout must not take the passkey away too.
+		if err := s.checkPasskey(ctx, userID, c.Passkey); err != nil {
+			return nil, err
+		}
+		return u, nil
 	}
 	if err := s.claim(ctx, userID); err != nil {
 		return nil, err
@@ -133,6 +154,17 @@ func (s *ReauthService) confirm(ctx context.Context, userID int64, c Confirmatio
 	return u, nil
 }
 
+func (s *ReauthService) checkPasskey(ctx context.Context, userID int64, answer string) error {
+	if s.passkeys == nil {
+		return ErrReauthFailed
+	}
+	err := s.passkeys.Check(ctx, model.PasskeyConfirm, userID, answer)
+	if errors.Is(err, ErrPasskeyFailed) || errors.Is(err, ErrPasskeysOff) {
+		return fmt.Errorf("%w: %w", ErrReauthFailed, ErrPasskeyFailed)
+	}
+	return err
+}
+
 func (s *ReauthService) Factors(ctx context.Context, userID int64) (Factors, error) {
 	u, err := s.users.GetByIDWithTOTP(ctx, userID)
 	if err != nil {
@@ -145,6 +177,12 @@ func (s *ReauthService) Factors(ctx context.Context, userID int64) (Factors, err
 // factorsOf also returns the LDAP bind DN a Directory account confirms against.
 func (s *ReauthService) factorsOf(ctx context.Context, u *model.User) (Factors, string, error) {
 	f := Factors{Password: u.PasswordHash != "", Code: u.TOTPEnabled}
+	if s.passkeys != nil {
+		var err error
+		if f.Passkey, err = s.passkeys.HasUsable(ctx, u.ID); err != nil {
+			return Factors{}, "", err
+		}
+	}
 	if !f.Passwordless() {
 		return f, "", nil
 	}

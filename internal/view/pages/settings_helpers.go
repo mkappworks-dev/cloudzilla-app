@@ -34,6 +34,8 @@ func SettingsErrorMessage(code string) string {
 		return "You are the only active superadmin. Promote another account first. Account was not deleted."
 	case "totp_setup_failed":
 		return "Couldn't start two-factor setup. Please try again."
+	case "totp_already_on":
+		return "Two-factor authentication is already on. Turn it off first to set up another authenticator. Nothing was changed."
 	case "totp_missing_fields":
 		return "Secret and verification code are required."
 	case "totp_missing_code":
@@ -46,6 +48,8 @@ func SettingsErrorMessage(code string) string {
 		return "Your password was incorrect. Nothing was changed."
 	case "reauth_failed_code":
 		return "That code was incorrect or expired. Nothing was changed."
+	case "reauth_failed_passkey":
+		return "That passkey wasn't accepted. Nothing was changed."
 	case "reauth_throttled":
 		return "Too many incorrect passwords or codes. Try again in 15 minutes."
 	case "reauth_unavailable":

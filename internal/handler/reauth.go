@@ -27,7 +27,7 @@ const (
 )
 
 func confirmationFrom(r *http.Request) service.Confirmation {
-	return withSignInCode(r, service.Confirmation{Password: r.FormValue("password"), Code: r.FormValue("code"), OneTimeCode: r.FormValue("email_code")})
+	return withSignInCode(r, service.Confirmation{Password: r.FormValue("password"), Code: r.FormValue("code"), OneTimeCode: r.FormValue("email_code"), Passkey: r.FormValue("passkey")})
 }
 
 // An emailed code in the request wins over the one a provider sign-in left in this browser.
@@ -42,6 +42,8 @@ func withSignInCode(r *http.Request, c service.Confirmation) service.Confirmatio
 
 func reauthRefusal(userID int64, err error) (int, string, bool) {
 	switch {
+	case errors.Is(err, service.ErrPasskeyFailed):
+		return http.StatusForbidden, "reauth_failed_passkey", true
 	case errors.Is(err, service.ErrReauthFailed):
 		slog.Warn("re-authentication failed", "user_id", userID)
 		return http.StatusForbidden, "reauth_failed", true
@@ -68,6 +70,9 @@ func (h *Handler) confirmFactors(r *http.Request, userID int64) components.Confi
 		Provider:    f.Provider,
 		Email:       f.Email,
 		Unavailable: f.None(),
+	}
+	if f.Passkey {
+		cf.PasskeyOrigin = h.Services.Passkey.Origin()
 	}
 	if ck, err := r.Cookie(signInCodeCookie); err == nil && ck.Value != "" {
 		cf.ProviderReady = f.Provider != ""

@@ -138,14 +138,20 @@ func TestUserStore_RevokeCredentialsKeepsDeployKeys(t *testing.T) {
 	testutil.Exec(t, db, `INSERT INTO deploy_keys (repo_id, title, public_key, fingerprint) VALUES ($1, 'd', 'ssh-ed25519 BBBB', $2)`, repoID, "fp_deploy_"+sfx)
 	testutil.Exec(t, db, `INSERT INTO gpg_keys (user_id, key_id, fingerprint, public_key) VALUES ($1, 'k', $2, 'armored')`, id, "fp_gpg_"+sfx)
 	testutil.Exec(t, db, `INSERT INTO ssh_signing_keys (user_id, title, public_key, fingerprint) VALUES ($1, 's', 'ssh-ed25519 CCCC', $2)`, id, "fp_sign_"+sfx)
+	testutil.Exec(t, db, `INSERT INTO passkeys (user_id, credential_id, public_key, aaguid, backup_eligible, backup_state, rp_id, name) VALUES ($1, $2, 'k', '', FALSE, FALSE, 'localhost', 'p')`, id, []byte("cred_"+sfx))
+	testutil.Exec(t, db, `INSERT INTO passkey_challenges (challenge_hash, purpose, user_id, browser_hash, session, expires_at) VALUES ($2, 'register', $1, '', '{}', NOW() + INTERVAL '5 minutes')`, id, "hash_"+sfx)
 	before, _ := users.SessionState(ctx, id)
 
 	got, err := users.RevokeCredentials(ctx, id)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got != (model.RevokedCredentials{AccessTokens: 1, SSHKeys: 1, GPGKeys: 1, SSHSigningKeys: 1}) {
+	if got != (model.RevokedCredentials{AccessTokens: 1, SSHKeys: 1, GPGKeys: 1, SSHSigningKeys: 1, Passkeys: 1}) {
 		t.Errorf("revoked %+v", got)
+	}
+	var challenges int
+	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM passkey_challenges WHERE user_id = $1`, id).Scan(&challenges); err != nil || challenges != 0 {
+		t.Errorf("a passkey being added survived: %d challenges (%v)", challenges, err)
 	}
 	var deployKeys int
 	if err := db.QueryRowContext(ctx, `SELECT COUNT(*) FROM deploy_keys WHERE repo_id = $1`, repoID).Scan(&deployKeys); err != nil || deployKeys != 1 {

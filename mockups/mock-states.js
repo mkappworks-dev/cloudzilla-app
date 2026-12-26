@@ -2,6 +2,10 @@
   var AUTHOR = ['Author', ['Local account', ''], ['Outside author', 'author=outside'], ['Offered to you', 'author=offered'], ['Claimed by you', 'author=claimed']];
   var status = function (label, state) { return [label, 'id=1&state=' + state]; };
   var PAGES = {
+    'login.html': [['Passkeys', ['Offered', ''], ['Refused', 'passkey=failed'], ['LDAP account', 'passkey=sso'], ['Wrong address', 'passkey=host']]],
+    'totp_verify.html': [['Account', ['No passkey', ''], ['Has a passkey', 'passkey=1'], ['Has a passkey, locked', 'passkey=1&locked=1']]],
+    'account_settings.html': [['Passkeys', ['Two', ''], ['None', 'passkeys=none'], ['Prompt closed', 'passkeys=continue'], ['Limit reached', 'passkeys=full'], ['Hostname changed', 'passkeys=moved'], ['LDAP account', 'passkeys=ldap'], ['Wrong address', 'passkeys=host'], ['Unavailable', 'passkeys=off']]],
+    'admin_settings.html': [['Passkeys', ['Working', ''], ['Unusable base_url', 'passkeys=http'], ['Hostname changed', 'passkeys=moved']]],
     'repo_import.html': [
       ['Form', ['Empty', ''], ['GitHub token', 'more=1&source=github'], ['GitLab token', 'more=1&source=gitlab'], ['Other host', 'more=1'], ['Kept in sync', 'sync=1']],
       ['Status', status('Queued', 'queued'), status('Copying code', 'copying'), status('Running', 'running'), status('Rate limited', 'waiting'), status('Paused: token', 'paused'),

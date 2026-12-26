@@ -28,6 +28,7 @@ type addOrgMemberRequest struct {
 	Password  string `json:"password"`
 	Code      string `json:"code"`
 	EmailCode string `json:"email_code"`
+	Passkey   string `json:"passkey"`
 	Team      string `json:"team"`
 }
 
@@ -142,6 +143,7 @@ func (h *Handler) AddOrgMember(w http.ResponseWriter, r *http.Request) {
 		req.Password = r.FormValue("password")
 		req.Code = r.FormValue("code")
 		req.EmailCode = r.FormValue("email_code")
+		req.Passkey = r.FormValue("passkey")
 		req.Team = r.FormValue("team")
 	} else {
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -170,7 +172,7 @@ func (h *Handler) AddOrgMember(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if model.OrgRole(req.Role) == model.OrgRoleOwner &&
-		!h.confirmOwnerGrant(w, r, org.ID, claims.UserID, service.Confirmation{Password: req.Password, Code: req.Code, OneTimeCode: req.EmailCode}, inviteMemberFormError) {
+		!h.confirmOwnerGrant(w, r, org.ID, claims.UserID, service.Confirmation{Password: req.Password, Code: req.Code, OneTimeCode: req.EmailCode, Passkey: req.Passkey}, inviteMemberFormError) {
 		return
 	}
 

@@ -76,6 +76,9 @@ func main() {
 		os.Exit(1)
 	}
 	service.WarnShadowedOwnerNames(context.Background(), stores.User)
+	if reason := services.Passkey.OffReason(); reason != "" {
+		slog.Warn("passkeys are off because of server.base_url: "+reason, "base_url", cfg.Server.BaseURL)
+	}
 	if services.Secrets == nil {
 		slog.Warn("security.secret_key is not set: server-made commits are not signed and mirror credentials can't be stored")
 	}

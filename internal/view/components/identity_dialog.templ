@@ -11,6 +11,7 @@ templ ReauthLocked(f ConfirmFactors) {
 }
 
 // Render once per page, outside any form, and only when f.Any(): without it data-confirm-identity forms submit directly.
+// A form also marked data-confirm-password is for an action that a passkey can't confirm.
 // A form also marked data-confirm-reset is reset on dismissal, so a switch that submitted it flips back.
 templ ConfirmIdentityDialog(f ConfirmFactors) {
 	@Dialog("cz-identity-dialog") {
@@ -21,8 +22,20 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 					<span data-identity-lockout hidden?={ !f.Locked() }>Too many attempts</span>
 				}
 				@DialogDescription() {
-					<span data-identity-open hidden?={ f.Locked() }>{ "This action needs " + f.Needs() + "." }</span>
-					<span data-identity-lockout hidden?={ !f.Locked() }>Confirming your identity is locked for this account. If you can't wait, sign out or reset your password.</span>
+					<span data-identity-open hidden?={ f.Locked() }>
+						if f.Passkey() {
+							<span data-identity-with-passkey>{ "This action needs " + f.Needs() + "." }</span>
+							<span data-identity-without-passkey hidden>{ "This action needs " + f.typedNeeds() + "." }</span>
+						} else {
+							{ "This action needs " + f.Needs() + "." }
+						}
+					</span>
+					<span data-identity-lockout hidden?={ !f.Locked() }>
+						if f.Passkey() {
+							<span data-identity-with-passkey>Passwords and codes are locked for this account. You can still use a passkey.</span>
+						}
+						<span data-identity-without-passkey hidden?={ f.Passkey() }>Confirming your identity is locked for this account. If you can't wait, sign out or reset your password.</span>
+					</span>
 				}
 			}
 			@DialogBody() {
@@ -32,6 +45,22 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 							@ReauthLocked(f)
 						}
 					</div>
+					if f.Passkey() {
+						<div data-identity-with-passkey data-passkey-origin={ f.PasskeyOrigin } class="flex flex-col gap-3">
+							@Button(ButtonOutline, ButtonSizeDefault, templ.Attributes{"type": "button", "class": "w-full", "data-identity-passkey": true, "data-passkey-here": true}) {
+								@PasskeyIcon(16)
+								Use a passkey
+							}
+							<p data-passkey-error role="alert" class="text-xs text-destructive empty:hidden"></p>
+							<p data-passkey-elsewhere hidden class="text-[12px] text-muted-foreground">Passkeys work only at <a href={ templ.SafeURL(f.PasskeyOrigin) } data-passkey-same-page class="underline underline-offset-2 hover:no-underline">{ PasskeyHost(f.PasskeyOrigin) }</a>.</p>
+							<p data-passkey-unsupported hidden class="text-[12px] text-muted-foreground">This browser doesn't support passkeys.</p>
+							if !f.OnlyPasskey() {
+								<div data-identity-open hidden?={ f.Locked() }>
+									@OrDivider()
+								</div>
+							}
+						</div>
+					}
 					<div data-identity-open class="flex flex-wrap items-end gap-3" hidden?={ f.Locked() }>
 						@confirmFields("cz-identity", f, true, true)
 					</div>
@@ -47,7 +76,7 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 				@LinkButton("/auth/password/forgot", ButtonDefault, ButtonSizeDefault, templ.Attributes{"data-identity-lockout": true, "hidden": !f.Locked()}) {
 					Reset password
 				}
-				@Button(ButtonDefault, ButtonSizeDefault, templ.Attributes{"type": "submit", "data-identity-ok": true, "data-identity-open": true, "data-unavailable": f.Unavailable, "disabled": f.Unavailable || f.Locked(), "hidden": f.Locked()}) {
+				@Button(ButtonDefault, ButtonSizeDefault, templ.Attributes{"type": "submit", "data-identity-ok": true, "data-identity-open": true, "data-unavailable": f.Unavailable || f.OnlyPasskey(), "disabled": f.Unavailable || f.OnlyPasskey() || f.Locked(), "hidden": f.Locked()}) {
 					Confirm
 				}
 			}
@@ -68,6 +97,9 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 			var resubmitting = null;
 			var waitingForError = null;
 			var unlockTimer = null;
+			var passkeyBtn = dlg.querySelector('[data-identity-passkey]');
+			var passkeyError = dlg.querySelector('[data-passkey-error]');
+			var usedPasskey = false;
 
 			function locked() { return !!lockBox.querySelector('[data-reauth-locked]'); }
 			function setDisabled() {
@@ -75,7 +107,7 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 				okBtn.disabled = off || okBtn.hasAttribute('data-unavailable');
 				dlg.querySelectorAll('[data-identity-open]').forEach(function (el) { el.hidden = off; });
 				dlg.querySelectorAll('[data-identity-lockout]').forEach(function (el) { el.hidden = !off; });
-				box.querySelectorAll('input:not([type=hidden]), button:not([data-identity-cancel]):not([data-identity-ok]):not([data-identity-lockout])').forEach(function (el) { el.disabled = off; });
+				box.querySelectorAll('input:not([type=hidden]), button:not([data-identity-cancel]):not([data-identity-passkey]):not([data-identity-ok]):not([data-identity-lockout])').forEach(function (el) { el.disabled = off; });
 			}
 			function lock(notice) {
 				lockBox.replaceChildren(notice);
@@ -84,6 +116,12 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 				if (wait > 0) unlockTimer = setTimeout(function () { lockBox.replaceChildren(); setDisabled(); }, wait);
 				else lockBox.replaceChildren();
 				setDisabled();
+			}
+			function offerPasskey(on) {
+				// passkeys.js hides the button where the browser can't use it; its block still says why.
+				var works = on && !passkeyBtn.hidden;
+				dlg.querySelectorAll('[data-identity-with-passkey]').forEach(function (el) { el.hidden = !(el.matches('[data-passkey-origin]') ? on : works); });
+				dlg.querySelectorAll('[data-identity-without-passkey]').forEach(function (el) { el.hidden = works; });
 			}
 			if (locked()) lock(lockBox.querySelector('[data-reauth-locked]'));
 
@@ -100,6 +138,10 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 				okBtn.textContent = form.getAttribute('data-confirm-identity') || 'Confirm';
 				box.reset();
 				CzFields.clearAll(box);
+				if (passkeyBtn) {
+					passkeyError.textContent = '';
+					offerPasskey(!form.hasAttribute('data-confirm-password'));
+				}
 				box.querySelectorAll('[data-password-reveal][aria-pressed="true"]').forEach(function (b) { b.click(); });
 				setDisabled();
 				dlg.returnValue = '';
@@ -110,9 +152,29 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 
 			box.addEventListener('submit', function (e) {
 				e.preventDefault();
+				usedPasskey = false;
+				confirmWith(new FormData(box));
+			});
+
+			if (passkeyBtn) passkeyBtn.addEventListener('click', function () {
 				var target = pending;
 				if (!target) return;
-				var factors = new FormData(box);
+				passkeyBtn.disabled = true;
+				passkeyError.textContent = '';
+				CzPasskeys.answer('/api/v1/user/passkeys/confirm-options').then(function (answer) {
+					if (pending !== target) return;
+					usedPasskey = true;
+					var factors = new FormData();
+					factors.set('passkey', answer);
+					confirmWith(factors);
+				}).catch(function (error) {
+					if (pending === target) passkeyError.textContent = CzPasskeys.say(error);
+				}).finally(function () { passkeyBtn.disabled = false; });
+			});
+
+			function confirmWith(factors) {
+				var target = pending;
+				if (!target) return;
 				// htmx builds its request body with new FormData(form) too, so this reaches htmx and native posts alike.
 				target.form.addEventListener('formdata', function (fe) {
 					factors.forEach(function (v, k) { fe.formData.set(k, v); });
@@ -127,7 +189,7 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 				}
 				resubmitting = target.form;
 				try { target.form.requestSubmit(target.submitter); } finally { resubmitting = null; }
-			});
+			}
 
 			// renderFormError retargets a refusal to the form's own error slot, behind the backdrop; move it into the dialog.
 			// finally:request, not after:request: htmx skips after:request when the fetch itself throws.
@@ -153,6 +215,11 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 				}
 				var msg = slot ? slot.textContent.trim() : '';
 				if (slot) slot.textContent = '';
+				if (usedPasskey) {
+					passkeyError.textContent = msg || "That didn't confirm it's you.";
+					passkeyBtn.focus();
+					return;
+				}
 				var field = box.querySelector('input:not([type=hidden])');
 				if (field) {
 					CzFields.show(field, msg || "That didn't confirm it's you.");

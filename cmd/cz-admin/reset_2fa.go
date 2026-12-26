@@ -22,7 +22,7 @@ func reset2FACmd() *cobra.Command {
 		Short: "Turn off a user's two-factor authentication",
 		Long: "Turns off two-factor authentication for a user who has lost their authenticator and backup codes, " +
 			"clearing the TOTP secret and backup codes, as the admin reset-2fa action does. The user is mailed a security notice " +
-			"when SMTP is configured. Sessions stay signed in.",
+			"when SMTP is configured. Sessions stay signed in and passkeys stay; remove-passkeys removes those.",
 		Args:         cobra.ExactArgs(1),
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -43,7 +43,7 @@ func reset2FACmd() *cobra.Command {
 
 func reset2FA(ctx context.Context, stores *store.Stores, cfg *config.Config, username string, stdout, stderr io.Writer) error {
 	audit := service.NewAuditService(stores.AuditLog)
-	admin := service.NewAdminUserService(stores.User, nil, audit).WithSecurityNotices(service.NewEmailService(cfg.SMTP))
+	admin := service.NewAdminUserService(stores.User, stores.Passkey, nil, audit).WithSecurityNotices(service.NewEmailService(cfg.SMTP))
 	u, changed, err := admin.ResetTOTPOffline(ctx, username)
 	if errors.Is(err, sql.ErrNoRows) {
 		return fmt.Errorf("no user named %q", username)
@@ -52,8 +52,10 @@ func reset2FA(ctx context.Context, stores *store.Stores, cfg *config.Config, use
 		return err
 	}
 	if !changed {
-		_, err := fmt.Fprintf(stdout, "@%s doesn't have two-factor authentication turned on; nothing to reset.\n", u.Username)
-		return err
+		if _, err := fmt.Fprintf(stdout, "@%s doesn't have two-factor authentication turned on; nothing to reset.\n", u.Username); err != nil {
+			return err
+		}
+		return notePasskeysLeft(ctx, admin, u, stdout)
 	}
 	auditErr := audit.RecordOffline(ctx, "cz-admin", model.AuditActionAdminUser2FAReset,
 		model.AuditTargetUser, u.ID, u.Username, nil)
@@ -67,9 +69,25 @@ func reset2FA(ctx context.Context, stores *store.Stores, cfg *config.Config, use
 	if _, err := fmt.Fprintf(stdout, "Turned off two-factor authentication for @%s.\n", u.Username); err != nil {
 		return err
 	}
+	if err := notePasskeysLeft(ctx, admin, u, stdout); err != nil {
+		return err
+	}
 	if u.Suspended() {
 		_, err := fmt.Fprintf(stdout, "@%s is still suspended, so they can't sign in until an admin unsuspends them.\n", u.Username)
 		return err
 	}
 	return nil
+}
+
+func notePasskeysLeft(ctx context.Context, admin *service.AdminUserService, u *model.User, stdout io.Writer) error {
+	n, err := admin.CountPasskeys(ctx, u.ID)
+	if err != nil || n == 0 {
+		return err
+	}
+	keys := "a passkey that still works. Remove it"
+	if n > 1 {
+		keys = fmt.Sprintf("%d passkeys that still work. Remove them", n)
+	}
+	_, err = fmt.Fprintf(stdout, "@%s has %s with: cz-admin remove-passkeys %s\n", u.Username, keys, u.Username)
+	return err
 }

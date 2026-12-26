@@ -171,6 +171,9 @@ targets, including where it creates Repositories.
 
 **Deploy key** — an SSH public key attached to one Repository rather than a User.
 
+**Passkey** — a credential on a User's own device that signs them in or confirms an action once they unlock it with a
+fingerprint, face or PIN. It works only at the Instance's hostname. Not a signing key or an SSH key.
+
 **Device login** — the `cz auth login` flow: a code typed at `/login/device`, approved in the browser, exchanged for a
 token.
 
