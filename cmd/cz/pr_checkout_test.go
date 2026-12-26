@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/cli"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -237,9 +238,27 @@ func TestPRCheckout_UnreadableAndDeletedFork(t *testing.T) {
 	e.refusedUnchanged("the fork "+a.name()+" of #1 no longer exists", "pr", "checkout", "1")
 }
 
+// The server closes a pull request after it has answered the push that deleted the branch.
+func (e *stackE2E) awaitClosed(number int) {
+	e.t.Helper()
+	var state string
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+		err := e.db.QueryRow(`SELECT p.state FROM pull_requests p JOIN repositories r ON r.id = p.repo_id
+			WHERE r.owner_name = $1 AND r.name = $2 AND p.number = $3`, e.repo.Owner, e.repo.Name, number).Scan(&state)
+		if err != nil {
+			e.t.Fatal(err)
+		}
+		if state == "closed" {
+			return
+		}
+	}
+	e.t.Fatalf("#%d is %s, want closed", number, state)
+}
+
 func TestPRCheckout_DeletedBranch(t *testing.T) {
 	e, a := forkPull(t)
 	a.git("push", "-q", a.authed(), ":topic")
+	e.awaitClosed(1)
 	e.refusedUnchanged("the branch topic of #1 (closed) is gone from "+a.name(), "pr", "checkout", "1")
 }
 
