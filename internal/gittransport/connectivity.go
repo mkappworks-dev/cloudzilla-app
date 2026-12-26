@@ -272,8 +272,10 @@ func (c *connectivity) added(tip *commitInfo) ([]*commitInfo, error) {
 // AddedCommits returns the commits that tips reach and no ref reaches, as git
 // rev-list <tips> --not --all does; a tip may be a commit or a tag of one, and
 // a commit two tips share is returned once. Call it before the refs move.
+// refs/pull/* doesn't count: those commits came from a fork, so pushing them to
+// a branch is when they enter the repository.
 func AddedCommits(s storer.Storer, tips []plumbing.Hash) ([]*object.Commit, error) {
-	c := newConnectivity(s)
+	c := newConnectivity(HidePullRefs(s))
 	if err := c.loadRefs(); err != nil {
 		return nil, err
 	}

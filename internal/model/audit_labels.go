@@ -58,6 +58,8 @@ var AuditActions = []AuditChoice{
 	{AuditActionTagProtectionUpdate, "Edited a tag rule"},
 	{AuditActionTagProtectionDelete, "Removed a tag rule"},
 	{AuditActionTagProtectionBypass, "Bypassed a tag rule"},
+	{AuditActionPushRulesUpdate, "Changed the push rules"},
+	{AuditActionPushRulesBypass, "Bypassed the push rules"},
 	{AuditActionCISourceSharing, "Changed who may use its actions"},
 	{AuditActionCIEnvironmentCreate, "Created an environment"},
 	{AuditActionCIEnvironmentUpdate, "Changed an environment's rules"},

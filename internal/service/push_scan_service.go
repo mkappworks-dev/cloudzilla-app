@@ -236,12 +236,7 @@ func (s *PushScanService) ForCommit(repo *model.Repository, gitRepo *gogit.Repos
 }
 
 func (p *PushScan) Expect(cmds []*packp.Command) {
-	p.tips = p.tips[:0]
-	for _, cmd := range cmds {
-		if cmd.Action() != packp.Delete {
-			p.tips = append(p.tips, cmd.New)
-		}
-	}
+	p.tips = newValues(cmds)
 }
 
 // It fails open (nil) when the scan cannot finish; PostReceive then scans what is left.
@@ -674,12 +669,17 @@ func (p *PushScan) stop(reason string, err error) {
 }
 
 func (p *PushScan) reachable(tips []plumbing.Hash) []*object.Commit {
+	return reachableCommits(p.commits, p.byHash, tips)
+}
+
+// reachableCommits keeps the order of commits.
+func reachableCommits(commits []*object.Commit, byHash map[plumbing.Hash]*object.Commit, tips []plumbing.Hash) []*object.Commit {
 	in := make(map[plumbing.Hash]bool)
 	stack := append([]plumbing.Hash(nil), tips...)
 	for len(stack) > 0 {
 		h := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
-		c, ok := p.byHash[h]
+		c, ok := byHash[h]
 		if !ok || in[h] {
 			continue
 		}
@@ -687,7 +687,7 @@ func (p *PushScan) reachable(tips []plumbing.Hash) []*object.Commit {
 		stack = append(stack, c.ParentHashes...)
 	}
 	var out []*object.Commit
-	for _, c := range p.commits {
+	for _, c := range commits {
 		if in[c.Hash] {
 			out = append(out, c)
 		}

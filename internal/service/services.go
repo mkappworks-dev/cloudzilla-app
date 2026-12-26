@@ -57,6 +57,7 @@ type Services struct {
 	DeployKey          *DeployKeyService
 	BranchProtection   *BranchProtectionService
 	TagProtection      *TagProtectionService
+	PushRule           *PushRuleService
 	RepoSettingsFile   *RepoSettingsFileService
 	Reaction           *ReactionService
 	TOTP               *TOTPService
@@ -244,6 +245,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	})
 	branchProtectionSvc := NewBranchProtectionService(stores.BranchProtection, stores.PullReview, stores.CommitStatus).
 		WithRules(stores.Repo, stores.User, stores.Team, stores.PullReviewThread, code, instanceSigner, repoSvc, auditSvc)
+	pushRuleSvc := NewPushRuleService(stores.PushRule, branchProtectionSvc)
 	tagProtectionSvc := NewTagProtectionService(stores.TagProtection, branchProtectionSvc)
 	tokenRevoker := NewTokenRevoker(stores.AccessToken, auditSvc, notifSvc)
 	secretScanSvc.WithTokenResolver(tokenRevoker)
@@ -311,6 +313,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		DeployKey:          NewDeployKeyService(stores.DeployKey, stores.SSHKey),
 		BranchProtection:   branchProtectionSvc,
 		TagProtection:      tagProtectionSvc,
+		PushRule:           pushRuleSvc,
 		RepoSettingsFile:   NewRepoSettingsFileService(stores.RepoSettings, stores.User, stores.Team, repoSvc).WithEffects(workflowRunSvc, pullSvc, auditSvc),
 		Reaction:           NewReactionService(stores.Reaction),
 		TOTP:               totpSvc,
@@ -354,7 +357,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		SecretRule:         secretRuleSvc,
 		SecretScan:         secretScanSvc,
 		PushScan:           pushScanSvc,
-		PushVet:            NewPushVetService(branchProtectionSvc, pushScanSvc).WithLFS(stores.LFS, cfg.LFS).WithTagRules(tagProtectionSvc),
+		PushVet:            NewPushVetService(branchProtectionSvc, pushScanSvc).WithLFS(stores.LFS, cfg.LFS).WithTagRules(tagProtectionSvc).WithPushRules(pushRuleSvc),
 		Mirror:             mirrorSvc,
 		PushMirror:         pushMirrorSvc,
 		Quota:              quotaSvc,
