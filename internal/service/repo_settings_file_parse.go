@@ -61,6 +61,13 @@ func (n *jsonNode) errf(format string, args ...any) error {
 	return &SettingsFileError{Line: n.line, Text: fmt.Sprintf(format, args...)}
 }
 
+func (n *jsonNode) at(key string) *jsonNode {
+	if f := n.fields[key]; f != nil {
+		return f
+	}
+	return n
+}
+
 type settingsFileItem struct {
 	node *jsonNode
 	path string

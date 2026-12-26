@@ -98,7 +98,7 @@
       '<div class="flex flex-wrap items-center justify-between gap-2"><p class="min-w-0 font-mono text-[13px] wrap-anywhere">' + s.file + '</p>' +
       '<button type="button" data-back class="text-[13px] font-medium text-foreground underline underline-offset-4">Choose another file</button></div>' +
       (step === 'same'
-        ? '<p role="status" class="rounded-md border border-border bg-muted/30 px-3 py-2 text-[13px] text-muted-foreground">Nothing to change. The repository already matches this file.</p>'
+        ? '<p role="status" class="rounded-md border border-border bg-muted/30 px-3 py-2 text-[13px] text-muted-foreground">Nothing to change. Applying this file would leave the repository as it is.</p>'
         : '') +
       '<div data-groups class="flex flex-col gap-4">' + groups(false) + '</div>' +
       '<label class="flex items-start gap-2 text-sm"><input type="checkbox" data-replace class="mt-0.5 h-4 w-4 accent-foreground" />' +

@@ -176,4 +176,6 @@ Import shows every change first and applies them all or none.
 - `require_review` with no reviewers is accepted, though the form refuses it: such an environment can exist, and its
   export must import again. It stays closed, with a warning.
 - An import that turns a merge method off disarms auto-merge, as the form does.
-- Status check names with spaces were stored with quotes around them and never matched. Fixed on the way.
+- Status check names with a space were read back with quotes around them and never matched. Fixed on the way, for names
+  with a comma too.
+- An import never reorders existing rules. It warns when the file has two overlapping ones in the other order.

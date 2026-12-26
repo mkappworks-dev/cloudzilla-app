@@ -129,19 +129,34 @@ func (s *CIEnvironmentService) Update(ctx context.Context, repo *model.Repositor
 	return nil
 }
 
-func checkEnvironmentRules(r model.CIEnvironmentRules) error {
-	if r.WaitMinutes < 0 || r.WaitMinutes > MaxEnvironmentWaitMinutes {
+func checkWaitMinutes(n int) error {
+	if n < 0 || n > MaxEnvironmentWaitMinutes {
 		return environmentInput("The wait timer is 0 to %d minutes (30 days).", MaxEnvironmentWaitMinutes)
+	}
+	return nil
+}
+
+func checkRefPatterns(list []string) error {
+	for _, p := range list {
+		if len(p) > maxEnvironmentPatternLen || !workflow.ValidRefPattern(p) {
+			return environmentInput("%q is not a valid branch or tag pattern.", p)
+		}
+	}
+	return nil
+}
+
+func checkEnvironmentRules(r model.CIEnvironmentRules) error {
+	if err := checkWaitMinutes(r.WaitMinutes); err != nil {
+		return err
 	}
 	if len(r.BranchPatterns)+len(r.TagPatterns) > maxEnvironmentPatterns {
 		return environmentInput("An environment can have %d branch and tag patterns.", maxEnvironmentPatterns)
 	}
-	for _, list := range [][]string{r.BranchPatterns, r.TagPatterns} {
-		for _, p := range list {
-			if len(p) > maxEnvironmentPatternLen || !workflow.ValidRefPattern(p) {
-				return environmentInput("%q is not a valid branch or tag pattern.", p)
-			}
-		}
+	if err := checkRefPatterns(r.BranchPatterns); err != nil {
+		return err
+	}
+	if err := checkRefPatterns(r.TagPatterns); err != nil {
+		return err
 	}
 	if r.RestrictRefs && len(r.BranchPatterns)+len(r.TagPatterns) == 0 {
 		return environmentInput("Name at least one branch or tag, or allow every branch and tag.")

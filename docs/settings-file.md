@@ -83,8 +83,9 @@ name, description, homepage, visibility or default branch, nor whether it is a t
 | `environments` | Name, ignoring case      | Its stored name, its secrets and deploy history |
 
 **Order matters for branch rules.** The first rule that matches a branch applies, and the order is the one they were
-created in. The export keeps it. An import adds new rules after the existing ones, and warns when an earlier rule
-already covers the branch a new one names.
+created in. The export keeps it. An import adds new rules after the existing ones and never reorders those. It warns
+when an earlier rule already covers the branch a new one names, and when the file puts two overlapping rules in the
+other order.
 
 Items that are not in the file stay, unless "Remove … that are not in the file" is ticked. That covers only the sections
 the file has, and the preview says what each removal costs: a label comes off everything that has it, and an environment
@@ -115,7 +116,7 @@ changed in between, nothing is applied and the new list is shown. The write is o
 ## Limits and access
 
 A file can be 1 MB and hold 1,000 labels, 200 branch rules and 50 environments. The same limits apply to the repository
-after the import.
+after the import. An export of a repository that already has more can be read, but not imported.
 
 Export and import need `CanManage`, checked in `RepoSettingsFileService`. Both are page routes, so they take a browser
 session and no access token.

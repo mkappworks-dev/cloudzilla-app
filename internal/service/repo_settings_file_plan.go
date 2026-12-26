@@ -183,7 +183,7 @@ func (p *settingsPlanner) labels(sec *settingsFileSection) error {
 			return err
 		}
 		if want.Color != old.Color && !ValidLabelColor(want.Color) {
-			return it.node.fields["color"].errf("%s.color must be a hex color, such as #d73a4a", it.path)
+			return it.node.at("color").errf("%s.color must be a hex color, such as #d73a4a", it.path)
 		}
 		if stored == nil {
 			out.Items = append(out.Items, model.SettingsPlanItem{Name: want.Name, Change: model.SettingsChangeNew})
@@ -216,24 +216,33 @@ func (p *settingsPlanner) labels(sec *settingsFileSection) error {
 
 func (p *settingsPlanner) branchRules(ctx context.Context, sec *settingsFileSection) error {
 	out := model.SettingsPlanSection{Key: "branch_rules", Title: "Branch rules", Removable: "branch rules"}
-	inFile := make(map[string]bool, len(sec.items))
-	for _, it := range sec.items {
-		inFile[it.key] = true
+	inFile := make(map[string]int, len(sec.items))
+	for i, it := range sec.items {
+		inFile[it.key] = i
 	}
 	left := make(map[string]*model.BranchProtection, len(p.stored.BranchRules))
 	var order []string
 	for _, r := range p.stored.BranchRules {
 		left[r.Pattern] = r
-		if inFile[r.Pattern] || !p.replace {
+		if _, named := inFile[r.Pattern]; named || !p.replace {
 			order = append(order, r.Pattern)
 		}
 	}
-	for _, it := range sec.items {
+	for i, it := range sec.items {
 		stored := left[it.key]
 		delete(left, it.key)
 		item, want, err := p.branchRule(ctx, it, stored)
 		if err != nil {
 			return err
+		}
+		if stored != nil {
+			for _, first := range order[:slices.Index(order, it.key)] {
+				at, named := inFile[first]
+				if ok, err := filepath.Match(first, it.key); named && at > i && ok && err == nil {
+					item.Warnings = append(item.Warnings, "The file puts this rule before "+first+", but "+first+" still comes first here. An import doesn't change the order of existing rules.")
+					break
+				}
+			}
 		}
 		switch item.Change {
 		case model.SettingsChangeNew:
@@ -289,11 +298,11 @@ func (p *settingsPlanner) branchRule(ctx context.Context, it settingsFileItem, s
 	want.RequireStatusChecks = sortedSet(trimmed(want.RequireStatusChecks))
 	if stored == nil {
 		if err := checkBranchPattern(want.Pattern); err != nil {
-			return none, nil, it.node.fields["pattern"].errf("%s.pattern: %s", it.path, err)
+			return none, nil, it.node.at("pattern").errf("%s.pattern: %s", it.path, err)
 		}
 	}
 	if err := checkReviewCount(want.RequireReviewCount); err != nil {
-		return none, nil, it.node.fields["require_review_count"].errf("%s.%s", it.path, err)
+		return none, nil, it.node.at("require_review_count").errf("%s.%s", it.path, err)
 	}
 
 	push, err := p.allowlist(ctx, it, "push", rule.RestrictPushes, rule.PushAllowances, want.RestrictPushes, want.PushAllowlist)
@@ -355,7 +364,7 @@ func (p *settingsPlanner) allowlist(ctx context.Context, it settingsFileItem, ki
 	named := it.node.has(list) && len(names) > 0
 	if named && !limited {
 		if it.node.has(restrict) {
-			return plannedAllowlist{}, it.node.fields[restrict].errf("%s.%s is false, but %s names who may %s", it.path, restrict, list, kind)
+			return plannedAllowlist{}, it.node.at(restrict).errf("%s.%s is false, but %s names who may %s", it.path, restrict, list, kind)
 		}
 		limited = true
 	}
@@ -497,14 +506,14 @@ func (p *settingsPlanner) environment(ctx context.Context, it settingsFileItem, 
 	}
 	if stored == nil {
 		if !workflow.ValidEnvironmentName(want.Name) {
-			return none, env, it.node.fields["name"].errf("%s.name: %s", it.path, environmentNameRule)
+			return none, env, it.node.at("name").errf("%s.name: %s", it.path, environmentNameRule)
 		}
 		env.Name = want.Name
 	}
 	var unknown []unknownAllowee
 	if it.node.has("reviewers") {
 		if len(want.Reviewers) > MaxEnvironmentReviewers {
-			return none, env, it.node.fields["reviewers"].errf("%s.reviewers: An environment can have %d reviewers. A team counts as one.", it.path, MaxEnvironmentReviewers)
+			return none, env, it.node.at("reviewers").errf("%s.reviewers: An environment can have %d reviewers. A team counts as one.", it.path, MaxEnvironmentReviewers)
 		}
 		storedReviewers := env.Reviewers
 		found, missing, err := p.resolve(ctx, want.Reviewers, storedReviewers)
@@ -524,6 +533,18 @@ func (p *settingsPlanner) environment(ctx context.Context, it settingsFileItem, 
 	env.WaitMinutes, env.RequireReview, env.BlockSelfApproval = want.WaitMinutes, want.RequireReview, want.BlockSelfApproval
 	env.AllowAdminBypass, env.RestrictRefs = want.AllowAdminBypass, want.RestrictRefs
 	env.BranchPatterns, env.TagPatterns = trimmed(want.BranchPatterns), trimmed(want.TagPatterns)
+	for _, c := range []struct {
+		field string
+		err   error
+	}{
+		{"wait_minutes", checkWaitMinutes(env.WaitMinutes)},
+		{"branch_patterns", checkRefPatterns(env.BranchPatterns)},
+		{"tag_patterns", checkRefPatterns(env.TagPatterns)},
+	} {
+		if c.err != nil {
+			return none, env, it.node.at(c.field).errf("%s.%s: %s", it.path, c.field, c.err)
+		}
+	}
 	if err := checkEnvironmentRules(env.CIEnvironmentRules); err != nil {
 		return none, env, it.node.errf("%s: %s", it.path, err)
 	}

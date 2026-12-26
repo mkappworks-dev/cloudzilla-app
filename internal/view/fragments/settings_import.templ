@@ -127,7 +127,7 @@ templ settingsImportPreview(d view.SettingsImportData) {
 			<button type="button" data-settings-import-back class="text-[13px] font-medium text-foreground underline underline-offset-4">Choose another file</button>
 		</div>
 		if d.NothingToDo() {
-			<p role="status" class="rounded-md border border-border bg-muted/30 px-3 py-2 text-[13px] text-muted-foreground">Nothing to change. The repository already matches this file.</p>
+			<p role="status" class="rounded-md border border-border bg-muted/30 px-3 py-2 text-[13px] text-muted-foreground">Nothing to change. Applying this file would leave the repository as it is.</p>
 		}
 		for _, sec := range d.Plan.Sections {
 			if len(sec.Items) > 0 {

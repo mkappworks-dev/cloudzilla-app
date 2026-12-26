@@ -2,6 +2,7 @@ package service_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
@@ -225,6 +226,63 @@ func TestSettingsPlan_AnEarlierRuleHidesANewOne(t *testing.T) {
 	}
 }
 
+func TestSettingsPlan_SaysThatTheOrderStays(t *testing.T) {
+	e := newSettingsPlanEnv(t)
+	testutil.Exec(t, e.db, `INSERT INTO branch_protections (repo_id, pattern) VALUES ($1, '*')`, e.repo.ID)
+	testutil.Exec(t, e.db, `INSERT INTO branch_protections (repo_id, pattern) VALUES ($1, 'main')`, e.repo.ID)
+	p := e.plan(t, `{"version": 1, "branch_rules": [{"pattern": "main"}, {"pattern": "*"}]}`, false)
+	if got := planItem(t, p, "branch_rules", "main").Warnings; len(got) != 1 || !strings.Contains(got[0], "* still comes first here") {
+		t.Errorf("warnings = %q", got)
+	}
+	p = e.plan(t, `{"version": 1, "branch_rules": [{"pattern": "*"}, {"pattern": "main"}]}`, false)
+	if got := planItem(t, p, "branch_rules", "main").Warnings; len(got) != 0 {
+		t.Errorf("warnings in the stored order = %q", got)
+	}
+}
+
+func TestSettingsPlan_SeesAChangeInEveryField(t *testing.T) {
+	e := newSettingsPlanEnv(t)
+	e.seedStored(t)
+	_, data, err := e.svc.Export(context.Background(), e.repo, e.ownerID, service.SettingsFileAll)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file map[string]any
+	if err := json.Unmarshal(data, &file); err != nil {
+		t.Fatal(err)
+	}
+	ownerName := ""
+	if err := e.db.QueryRow(`SELECT username FROM users WHERE id = $1`, e.ownerID).Scan(&ownerName); err != nil {
+		t.Fatal(err)
+	}
+	for section, key := range map[string]string{"labels": "name", "branch_rules": "pattern", "environments": "name"} {
+		item := file[section].([]any)[0].(map[string]any)
+		for field, v := range item {
+			if field == key {
+				continue
+			}
+			var other any
+			switch v := v.(type) {
+			case bool:
+				other = !v
+			case float64:
+				other = v + 1
+			case string:
+				other = "#123456"
+			case []any:
+				other = []any{ownerName}
+			}
+			one, err := json.Marshal(map[string]any{"version": 1, section: []any{map[string]any{key: item[key], field: other}}})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if p := e.plan(t, string(one), false); p.Changes != 1 {
+				t.Errorf("%s.%s: %s plans %+v", section, field, one, p.Sections)
+			}
+		}
+	}
+}
+
 func TestSettingsPlan_RefusesWhatTheFormsRefuse(t *testing.T) {
 	e := newSettingsPlanEnv(t)
 	for file, want := range map[string]string{
@@ -233,7 +291,7 @@ func TestSettingsPlan_RefusesWhatTheFormsRefuse(t *testing.T) {
 		`{"version": 1, "branch_rules": [{"pattern": "main", "require_review_count": -1}]}`:           "branch_rules[0].require_review_count",
 		`{"version": 1, "branch_rules": [{"pattern": "[a"}]}`:                                         "branch_rules[0].pattern",
 		`{"version": 1, "environments": [{"name": "-x"}]}`:                                            "environments[0].name",
-		`{"version": 1, "environments": [{"name": "x", "wait_minutes": 99999}]}`:                      "environments[0]: The wait timer",
+		`{"version": 1, "environments": [{"name": "x", "wait_minutes": 99999}]}`:                      "environments[0].wait_minutes: The wait timer",
 		`{"version": 1, "environments": [{"name": "x", "branch_patterns": []}]}`:                      "environments[0]: Name at least one branch",
 		`{"version": 1, "environments": [{"name": "x", "reviewers": ["a","b","c","d","e","f","g"]}]}`: "environments[0].reviewers",
 	} {

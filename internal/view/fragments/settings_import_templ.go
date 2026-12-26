@@ -564,7 +564,7 @@ func settingsImportPreview(d view.SettingsImportData) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if d.NothingToDo() {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<p role=\"status\" class=\"rounded-md border border-border bg-muted/30 px-3 py-2 text-[13px] text-muted-foreground\">Nothing to change. The repository already matches this file.</p>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 28, "<p role=\"status\" class=\"rounded-md border border-border bg-muted/30 px-3 py-2 text-[13px] text-muted-foreground\">Nothing to change. Applying this file would leave the repository as it is.</p>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
