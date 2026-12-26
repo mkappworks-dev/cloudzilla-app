@@ -22,6 +22,7 @@ var (
 	errImageNameTaken   = errors.New("the image's name is in use here")
 	errImageNeedsAdmin  = errors.New("the image's name needs admin rights on the repository")
 	errLayerMismatch    = errors.New("a layer doesn't match its digest or size")
+	errLayerTooBig      = errors.New("a layer is larger than registry.max_blob_bytes")
 )
 
 // importTarget finds or starts the package that takes an imported image. Unlike a push it doesn't count toward
@@ -30,7 +31,7 @@ func (s *RegistryService) importTarget(ctx context.Context, repo *model.Reposito
 	if !ValidRegistryName(strings.ToLower(repo.OwnerName) + "/" + image) {
 		return 0, errImageNameInvalid
 	}
-	owner := store.PathOwner{UserID: repo.OwnerID, OrgID: repo.OrgID, Name: repo.OwnerName}
+	owner := importOwner(repo)
 	if first, _, _ := strings.Cut(image, "/"); !strings.EqualFold(first, repo.Name) {
 		find, err := s.reposOf(ctx, owner.Name)
 		if err != nil {
@@ -65,18 +66,41 @@ func (s *RegistryService) importTarget(ctx context.Context, repo *model.Reposito
 	return id, err
 }
 
+func importOwner(repo *model.Repository) store.PathOwner {
+	return store.PathOwner{UserID: repo.OwnerID, OrgID: repo.OrgID, Name: repo.OwnerName}
+}
+
+// importRoom checks the owner's package quota for the layers that no package of the owner has yet.
+func (s *RegistryService) importRoom(ctx context.Context, repo *model.Repository, packageID int64, layers map[string]int64) error {
+	digests, sizes := make([]string, 0, len(layers)), make([]int64, 0, len(layers))
+	for d, size := range layers {
+		if size < 0 || size > s.cfg.MaxBlobBytes {
+			return errLayerTooBig
+		}
+		digests, sizes = append(digests, d), append(sizes, size)
+	}
+	adding, _, err := s.registry.MissingBytes(ctx, importOwner(repo), repo.ID, packageID, digests, sizes)
+	if err != nil {
+		return err
+	}
+	return s.packages.CheckQuota(ctx, RepoQuotaOwner(repo), adding)
+}
+
 // importLayer stores and links one layer. fetch writes the content to an empty file and is not called when a package of
 // the same Repository already has the layer.
-func (s *RegistryService) importLayer(ctx context.Context, packageID, repoID int64, digest string, size int64, fetch func(*os.File) error) error {
+func (s *RegistryService) importLayer(ctx context.Context, repo *model.Repository, packageID int64, digest string, size int64, fetch func(*os.File) error) error {
 	if s.backend == nil || s.spoolDir == "" {
 		return ErrStorageUnconfigured
 	}
-	if ok, err := s.registry.ExtendPending(ctx, packageID, repoID, s.now().Add(importPendingTTL)); err != nil {
+	if ok, err := s.registry.ExtendPending(ctx, packageID, repo.ID, s.now().Add(importPendingTTL)); err != nil {
 		return err
 	} else if !ok {
 		return store.ErrImportPackageGone
 	}
-	if linked, err := s.registry.LinkRepoBlob(ctx, packageID, repoID, digest, size); err != nil || linked {
+	if linked, err := s.registry.LinkRepoBlob(ctx, packageID, repo.ID, digest, size); err != nil || linked {
+		return err
+	}
+	if err := s.importRoom(ctx, repo, packageID, map[string]int64{digest: size}); err != nil {
 		return err
 	}
 	id, err := newUUID()

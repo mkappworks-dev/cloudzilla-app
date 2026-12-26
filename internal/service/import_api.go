@@ -147,6 +147,10 @@ type sourceClient struct {
 	wait     func(ctx context.Context, until time.Time) error
 	tries    int
 	received int64
+	// authorize replaces token, for a server that takes another credential. Like token it only reaches base's origin.
+	authorize func(*http.Request)
+	// from asks for the rest of a file from this byte on.
+	from int64
 }
 
 func (c *sourceClient) name() string { return importProviderName(c.provider) }
@@ -323,7 +327,7 @@ func closeResponse(resp *http.Response) {
 
 func permanentRequestError(err error) bool {
 	var private *PrivateNetworkError
-	return errors.As(err, &private) || errors.Is(err, errImportTooManyRedirects) || errors.Is(err, errImportDowngrade)
+	return errors.As(err, &private) || errors.Is(err, errImportTooManyRedirects) || errors.Is(err, errImportDowngrade) || errors.Is(err, errImportRedirect)
 }
 
 func (c *sourceClient) setHeaders(req *http.Request, u *url.URL, accept string, hasBody bool) {
@@ -338,7 +342,14 @@ func (c *sourceClient) setHeaders(req *http.Request, u *url.URL, accept string, 
 	if hasBody {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	if c.token.empty() || !sameOrigin(u, c.base) {
+	if c.from > 0 {
+		req.Header.Set("Range", fmt.Sprintf("bytes=%d-", c.from))
+	}
+	if !sameOrigin(u, c.base) || c.token.empty() && c.authorize == nil {
+		return
+	}
+	if c.authorize != nil {
+		c.authorize(req)
 		return
 	}
 	if c.provider == model.ImportProviderGitLab {

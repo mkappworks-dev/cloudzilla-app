@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md) (Where the token goes; Layers)
@@ -21,9 +21,9 @@ A client that pulls from GHCR or a GitLab registry: sign-in, manifest by tag or 
 
 ## Acceptance criteria
 
-- [ ] Against fakes on separate origins that record headers: the person's token reaches only the sign-in, the registry token only the registry, and storage hosts get neither, a subdomain of the registry included
-- [ ] A registry that names another realm gets no token sent there; a redirecting sign-in fails
-- [ ] A private address as registry, sign-in or redirect target is refused, and so is a redirect from `https` to `http`
-- [ ] A registry token is renewed before expiry and once after a `401`
-- [ ] A cut transfer goes on by `Range`; an answer of `200` starts it again; a wrong digest fails
-- [ ] No log line or error contains either token or a signed URL query
+- [x] Against fakes on separate origins that record headers: the person's token reaches only the sign-in, the registry token only the registry, and storage hosts get neither, a subdomain of the registry included
+- [x] A registry that names another realm gets no token sent there; a redirecting sign-in fails
+- [x] A private address as registry, sign-in or redirect target is refused, and so is a redirect from `https` to `http`
+- [x] A registry token is renewed before expiry and once after a `401`
+- [x] A cut transfer goes on by `Range`; an answer of `200` starts it again; a wrong digest fails
+- [x] No log line or error contains either token or a signed URL query

@@ -182,3 +182,18 @@ func (s *RegistryStore) DropPending(ctx context.Context, packageID int64) error 
 	}
 	return nil
 }
+
+// MissingBytes sums the layers that the owner's packages, and those of the repository, don't hold yet. digests are unique.
+func (s *RegistryStore) MissingBytes(ctx context.Context, owner PathOwner, repoID, packageID int64, digests []string, sizes []int64) (forOwner, forRepo int64, err error) {
+	err = s.db.QueryRowContext(ctx, `
+		SELECT COALESCE(SUM(l.size) FILTER (WHERE NOT EXISTS (SELECT 1 FROM package_blobs pb JOIN packages p ON p.id = pb.package_id
+		         WHERE pb.digest = l.digest AND `+ownerClause+`)), 0)::bigint,
+		       COALESCE(SUM(l.size) FILTER (WHERE NOT EXISTS (SELECT 1 FROM package_blobs pb JOIN packages p ON p.id = pb.package_id
+		         WHERE pb.digest = l.digest AND (p.repo_id = $3 OR p.id = $4))), 0)::bigint
+		FROM unnest($5::text[], $6::bigint[]) AS l(digest, size)`,
+		owner.UserID, owner.OrgID, repoID, packageID, digests, sizes).Scan(&forOwner, &forRepo)
+	if err != nil {
+		return 0, 0, fmt.Errorf("missing layers: %w", err)
+	}
+	return forOwner, forRepo, nil
+}

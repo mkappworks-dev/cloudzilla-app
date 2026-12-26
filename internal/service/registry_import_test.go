@@ -63,8 +63,8 @@ func (e *registryImportEnv) addRepo(t *testing.T, name string, private bool) *mo
 	return repo
 }
 
-func (e *registryImportEnv) layer(packageID, repoID int64, content string) (fetched bool, err error) {
-	err = e.reg.importLayer(context.Background(), packageID, repoID, sha256Digest([]byte(content)), int64(len(content)), func(f *os.File) error {
+func (e *registryImportEnv) layer(packageID int64, repo *model.Repository, content string) (fetched bool, err error) {
+	err = e.reg.importLayer(context.Background(), repo, packageID, sha256Digest([]byte(content)), int64(len(content)), func(f *os.File) error {
 		fetched = true
 		_, err := f.WriteString(content)
 		return err
@@ -109,7 +109,7 @@ func TestRegistryImport_AnImageIsReadBackUnchanged(t *testing.T) {
 	ctx := context.Background()
 	pkg := e.target(t)
 	for _, c := range []string{"config", "layer", "signature"} {
-		if fetched, err := e.layer(pkg, e.repo.ID, c); err != nil || !fetched {
+		if fetched, err := e.layer(pkg, e.repo, c); err != nil || !fetched {
 			t.Fatalf("%s: fetched %v, %v", c, fetched, err)
 		}
 	}
@@ -140,10 +140,10 @@ func TestRegistryImport_AnImageIsReadBackUnchanged(t *testing.T) {
 func TestRegistryImport_AForeignLayerHasToBeSent(t *testing.T) {
 	e := newRegistryImportEnv(t)
 	pkg := e.target(t)
-	if _, err := e.layer(pkg, e.repo.ID, "mine"); err != nil {
+	if _, err := e.layer(pkg, e.repo, "mine"); err != nil {
 		t.Fatal(err)
 	}
-	if fetched, err := e.layer(pkg, e.repo.ID, "mine"); err != nil || fetched {
+	if fetched, err := e.layer(pkg, e.repo, "mine"); err != nil || fetched {
 		t.Errorf("a layer the package has: fetched %v, %v", fetched, err)
 	}
 	other := e.addRepo(t, "other", false)
@@ -151,10 +151,10 @@ func TestRegistryImport_AForeignLayerHasToBeSent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fetched, err := e.layer(otherPkg, other.ID, "mine"); err != nil || !fetched {
+	if fetched, err := e.layer(otherPkg, other, "mine"); err != nil || !fetched {
 		t.Errorf("another repository's layer: fetched %v, %v; want it read", fetched, err)
 	}
-	err = e.reg.importLayer(context.Background(), otherPkg, other.ID, sha256Digest([]byte("mine")), 4, func(f *os.File) error {
+	err = e.reg.importLayer(context.Background(), other, otherPkg, sha256Digest([]byte("mine")), 4, func(f *os.File) error {
 		_, err := f.WriteString("fake")
 		return err
 	})
@@ -162,7 +162,7 @@ func TestRegistryImport_AForeignLayerHasToBeSent(t *testing.T) {
 		t.Errorf("a layer the package was given by now: %v", err)
 	}
 	for name, content := range map[string]string{"wrong bytes": "abcd", "short": "abc"} {
-		err := e.reg.importLayer(context.Background(), otherPkg, other.ID, sha256Digest([]byte("real")), 4, func(f *os.File) error {
+		err := e.reg.importLayer(context.Background(), other, otherPkg, sha256Digest([]byte("real")), 4, func(f *os.File) error {
 			_, err := f.WriteString(content)
 			return err
 		})
@@ -180,7 +180,7 @@ func TestRegistryImport_ALayerTheSweepTookIsNamed(t *testing.T) {
 	ctx := context.Background()
 	pkg := e.target(t)
 	for _, c := range []string{"config", "layer"} {
-		if _, err := e.layer(pkg, e.repo.ID, c); err != nil {
+		if _, err := e.layer(pkg, e.repo, c); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -197,7 +197,7 @@ func TestRegistryImport_ALayerTheSweepTookIsNamed(t *testing.T) {
 	}
 	wantRows(t, "nothing written", rows(t, e.db, `SELECT (SELECT COUNT(*) FROM package_manifests), (SELECT COUNT(*) FROM package_tags), (SELECT COUNT(*) FROM import_items),
 		(SELECT COUNT(*) FROM packages WHERE repo_id IS NOT NULL)`), "0 | 0 | 0 | 0")
-	if _, err := e.layer(pkg, e.repo.ID, "layer"); err != nil {
+	if _, err := e.layer(pkg, e.repo, "layer"); err != nil {
 		t.Fatal(err)
 	}
 	if err := e.add(pkg, "v1", image); err != nil {
@@ -208,7 +208,7 @@ func TestRegistryImport_ALayerTheSweepTookIsNamed(t *testing.T) {
 func TestRegistryImport_TheSweepSparesALinkRenewedWhileItWaited(t *testing.T) {
 	e := newRegistryImportEnv(t)
 	pkg := e.target(t)
-	if _, err := e.layer(pkg, e.repo.ID, "layer"); err != nil {
+	if _, err := e.layer(pkg, e.repo, "layer"); err != nil {
 		t.Fatal(err)
 	}
 	testutil.Exec(t, e.db, `UPDATE package_blobs SET created_at = NOW() - INTERVAL '2 hours'`)
@@ -250,7 +250,7 @@ func TestRegistryImport_ATagPushedMeanwhileStays(t *testing.T) {
 	e := newRegistryImportEnv(t)
 	pkg := e.target(t)
 	for _, c := range []string{"config", "theirs"} {
-		if _, err := e.layer(pkg, e.repo.ID, c); err != nil {
+		if _, err := e.layer(pkg, e.repo, c); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -313,11 +313,35 @@ func TestRegistryImport_StopsWhenThePackageIsGone(t *testing.T) {
 	e := newRegistryImportEnv(t)
 	pkg := e.target(t)
 	testutil.Exec(t, e.db, `DELETE FROM packages WHERE id = $1`, pkg)
-	if _, err := e.layer(pkg, e.repo.ID, "x"); !errors.Is(err, store.ErrImportPackageGone) {
+	if _, err := e.layer(pkg, e.repo, "x"); !errors.Is(err, store.ErrImportPackageGone) {
 		t.Errorf("layer: %v", err)
 	}
 	if err := e.add(pkg, "v1", testManifest(t, mediaTypeOCIManifest, obj{"config": testDescriptor("x"), "layers": []obj{}})); !errors.Is(err, store.ErrImportPackageGone) ||
 		strings.Contains(err.Error(), "SQLSTATE") {
 		t.Errorf("image: %v", err)
+	}
+}
+
+func TestRegistryImport_LayersKeepToTheLimits(t *testing.T) {
+	e := newRegistryImportEnv(t)
+	e.reg.packages.quota.User.PackageBytes = 10
+	pkg := e.target(t)
+	if _, err := e.layer(pkg, e.repo, "sixsix"); err != nil {
+		t.Fatal(err)
+	}
+	if fetched, err := e.layer(pkg, e.repo, "fives"); !errors.Is(err, ErrPackageQuota) || fetched {
+		t.Errorf("over the quota: fetched %v, %v", fetched, err)
+	}
+	other := e.addRepo(t, "other", true)
+	otherPkg, err := e.reg.importTarget(context.Background(), other, e.userID, "other")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.layer(otherPkg, other, "sixsix"); err != nil {
+		t.Errorf("a layer the owner pays for already: %v", err)
+	}
+	e.reg.cfg.MaxBlobBytes = 3
+	if fetched, err := e.layer(pkg, e.repo, "four"); !errors.Is(err, errLayerTooBig) || fetched {
+		t.Errorf("a big layer: fetched %v, %v", fetched, err)
 	}
 }
