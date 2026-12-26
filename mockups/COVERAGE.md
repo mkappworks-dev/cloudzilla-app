@@ -58,10 +58,6 @@ Mocks show the happy path. These real states are not drawn:
 - **Security tab states.** `security_secrets.html` and `security_secret_alert.html` switch states with `?state=` but not
   the type filter's narrowing, a filtered empty list ("No open alerts of type …"), a second page of alerts, or the alert
   page of a Cloudzilla token (no Allow menu).
-- **Secret scanning rules, ahead of the app.** `security_rules.html`, `admin_secret_scanning.html`, the Secret scanning
-  section of `settings.html`, the Scanning rules button of `security_secrets.html` and
-  `security_secret_alert.html?state=rule-changed` are designs for
-  [secret-scan-rules](../.scratch/2026-12-26-secret-scan-rules/spec.md) and have no page yet.
 - **List notices.** Lines under a list's search field (`ListFilterBar`'s `Notices`): a token such as
   `sort:comments-desc` was searched as text; an unknown key such as `bogus:value` was searched as text, shown only when
   nothing matched; a page past the end (`?page=2` on a one-page list) shows the last page and says so.

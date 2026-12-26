@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 02, 03, 04, 05, 06
 
 Spec: [../spec.md](../spec.md) (Testing Decisions)
@@ -19,6 +19,6 @@ Spec: [../spec.md](../spec.md) (Testing Decisions)
 
 ## Acceptance criteria
 
-- [ ] Every case above recorded with its real refusal line
-- [ ] `npm run fmt:check`, `make lint` and `make test-integration` pass
-- [ ] Every ticket and the spec set to `done`
+- [x] Every case above recorded with its real refusal line
+- [x] `npm run fmt:check`, `make lint` and `make test-integration` pass
+- [x] Every ticket and the spec set to `done`

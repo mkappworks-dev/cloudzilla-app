@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Follows
 [spec-secret-scanning](../2026-11-06-security-signing-secrets/spec-secret-scanning.md), whose decisions 6 and 7 (a static
@@ -128,9 +128,8 @@ Take the next free migration number when building (199 at the time of writing).
 
 ### Access and audit
 
-- Changing a repository's settings and running a dry run need `CanManage`; the instance's need a superadmin in admin
-  mode. A writer cannot open
-  Settings, so `/{owner}/{repo}/security/rules` lists the effective rules and paths read-only. Readers see nothing, as today.
+- Changing a repository's settings and running a dry run need `CanManage`; the instance's need a superadmin, as other
+  instance settings do, without admin mode. A writer cannot open Settings, so `/{owner}/{repo}/security/rules` lists the effective rules and paths read-only. Readers see nothing, as today.
 - No API token and no Workflow token can change the settings: the routes are session-only form posts.
 - Audit actions: `secret_scan.mode`, `secret_scan.paths`, `secret_scan.rule_create`, `secret_scan.rule_update` and
   `secret_scan.rule_delete`, with the old and new values. A dry run's matches are never logged.
