@@ -25,7 +25,7 @@ func (h *Handler) PageImportRepo(w http.ResponseWriter, r *http.Request) {
 	on := func(name string) bool { return q.Get(name) != "" }
 	h.renderImportForm(w, r, claims, view.ImportForm{
 		URL: q.Get("url"), Owner: q.Get("owner"), Name: q.Get("name"), Provider: q.Get("provider"), Private: true,
-		Issues: on("issues"), Pulls: on("pulls"), Wiki: on("wiki"), Releases: on("releases"), Discussions: on("discussions"),
+		Issues: on("issues"), Pulls: on("pulls"), Wiki: on("wiki"), Releases: on("releases"), Discussions: on("discussions"), Packages: on("packages"),
 	}, http.StatusOK, "")
 }
 

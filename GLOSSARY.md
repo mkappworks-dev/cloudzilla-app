@@ -84,7 +84,7 @@ is the tip of the branch it merged.
 revision of any page; a rename is, and the page's revisions before it stay in its history.
 
 **Import** — a one-off background copy of a Git repository from another host into a new Repository. From GitHub and
-GitLab it can bring issues, Pull requests, the Wiki and releases too, and from GitHub Discussions.
+GitLab it can bring issues, Pull requests, the Wiki, releases and packages too, and from GitHub Discussions.
 
 **Outside author** — a person at the source of an Import who wrote something it brought. Shown by their login and host,
 never as a local account. Not "ghost", which is the account that holds their records.

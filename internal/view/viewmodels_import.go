@@ -66,7 +66,7 @@ func ImportedThings(j model.Import) string {
 	for _, t := range []struct {
 		on   bool
 		name string
-	}{{j.Issues, "issues"}, {j.Pulls, "pull requests"}, {j.Wiki, "wiki pages"}, {j.Releases, "releases"}, {j.Discussions, "discussions"}} {
+	}{{j.Issues, "issues"}, {j.Pulls, "pull requests"}, {j.Wiki, "wiki pages"}, {j.Releases, "releases"}, {j.Discussions, "discussions"}, {j.Packages, "packages"}} {
 		if t.on {
 			names = append(names, t.name)
 		}
@@ -96,6 +96,10 @@ var importKinds = []struct {
 	{model.ImportRelease, "Release", "Releases", model.ImportStageReleases, wantsReleases},
 	{model.ImportFile, "Release file", "Release files", model.ImportStageReleases, wantsReleases},
 	{model.ImportWikiPage, "Wiki page", "Wiki pages", model.ImportStageWiki, func(j model.Import) bool { return j.Wiki }},
+	{model.ImportImageTag, "Image tag", "Image tags", model.ImportStageImages, func(j model.Import) bool { return j.Packages }},
+	{model.ImportPackageFile, "Package file", "Package files", model.ImportStageFiles, func(j model.Import) bool { return j.Packages && j.Provider == model.ImportProviderGitLab }},
+	{model.ImportPackage, "Package", "Packages", "", nil},
+	{model.ImportPackageLimit, "Package limit", "Package limit", "", nil},
 	{model.ImportPoll, "Poll", "Polls", "", nil},
 	{model.ImportImage, "Image", "Images", "", nil},
 	{model.ImportLFS, "Git LFS", "Git LFS files", "", nil},
@@ -110,6 +114,7 @@ func wantsReleases(j model.Import) bool    { return j.Releases }
 var importStageOrder = []model.ImportStage{
 	model.ImportStageLabels, model.ImportStageMilestones, model.ImportStageIssues, model.ImportStagePulls, model.ImportStageComments,
 	model.ImportStageReviews, model.ImportStageDiscussions, model.ImportStageReplies, model.ImportStageReleases, model.ImportStageWiki, model.ImportStagePeople,
+	model.ImportStageImages, model.ImportStageFiles,
 }
 
 func ImportKindRows(j model.Import, counts []model.ImportCount) []ImportKindRow {
@@ -164,6 +169,10 @@ func ImportProblems(items []model.ImportItem) []ImportProblem {
 		switch {
 		case it.Key == "*" && it.Kind != model.ImportLimit:
 			what = ImportKindLabel(it.Kind, 2)
+		case it.Kind == model.ImportPackage && strings.HasPrefix(it.Key, "list:"):
+			what = ImportKindLabel(it.Kind, 2)
+		case it.Kind == model.ImportPackage, it.Kind == model.ImportImageTag, it.Kind == model.ImportPackageFile:
+			what += " " + it.Key
 		case it.Kind == model.ImportIssue, it.Kind == model.ImportPull, it.Kind == model.ImportDiscussion:
 			what += " #" + it.Key
 		}

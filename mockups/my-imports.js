@@ -2,7 +2,7 @@
   var state = new URLSearchParams(location.search).get('imports');
   if (!state) return;
   var RUNNING = [['busy', 'cloudzilla', 'Importing comments · from github.com', 'running'], ['waiting', 'ingest-pipeline', 'Waiting for GitHub, goes on by itself', 'waiting'], ['paused', 'runner', 'Paused: GitHub refused the token.', 'paused']];
-  var ENDED = [['partly', 'loom', "Complete, but 14 things didn't arrive", 'report'], ['done', 'dotfiles', 'Complete · from gitlab.com', 'done'], ['failed', 'old-notes', "Failed: GitHub has no such repository, or the token can't read it.", 'failed']];
+  var ENDED = [['partly', 'loom', "Complete, but 16 things didn't arrive", 'report'], ['done', 'dotfiles', 'Complete · from gitlab.com', 'done'], ['failed', 'old-notes', "Failed: GitHub has no such repository, or the token can't read it.", 'failed']];
   var jobs = { running: RUNNING.slice(0, 1), mixed: RUNNING.concat(ENDED), ended: ENDED.slice(0, 1) }[state];
   if (!jobs) return;
   var label = { running: '1 import running', mixed: jobs.length + ' imports', ended: '1 import finished' }[state];

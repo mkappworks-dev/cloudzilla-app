@@ -212,7 +212,7 @@ func (h *Handler) ImportRepo(w http.ResponseWriter, r *http.Request) {
 		Name: strings.TrimSpace(r.PostForm.Get("name")), Description: r.PostForm.Get("description"), Provider: r.PostForm.Get("provider"),
 		Private: r.PostForm.Get("visibility") != "public", Mirror: on("mirror"), PublicConfirmed: on("public_confirmed"),
 		MirrorInterval: r.PostForm.Get("mirror_interval"),
-		Issues:         on("issues"), Pulls: on("pulls"), Wiki: on("wiki"), Releases: on("releases"), Discussions: on("discussions"),
+		Issues:         on("issues"), Pulls: on("pulls"), Wiki: on("wiki"), Releases: on("releases"), Discussions: on("discussions"), Packages: on("packages"),
 	}
 	var interval time.Duration
 	if form.Mirror {
@@ -222,7 +222,7 @@ func (h *Handler) ImportRepo(w http.ResponseWriter, r *http.Request) {
 		CloneURL: form.URL, AuthUsername: form.AuthUsername, AuthToken: r.PostForm.Get("auth_token"),
 		Owner: form.Owner, Name: form.Name, Description: form.Description, Private: form.Private,
 		Mirror: form.Mirror, MirrorInterval: interval, Provider: form.Provider,
-		Issues: form.Issues, Pulls: form.Pulls, Wiki: form.Wiki, Releases: form.Releases, Discussions: form.Discussions, PublicConfirmed: form.PublicConfirmed,
+		Issues: form.Issues, Pulls: form.Pulls, Wiki: form.Wiki, Releases: form.Releases, Discussions: form.Discussions, Packages: form.Packages, PublicConfirmed: form.PublicConfirmed,
 	})
 	if err != nil {
 		status, msg := importRefusal(claims.UserID, err)

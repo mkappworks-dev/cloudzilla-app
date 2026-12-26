@@ -503,8 +503,8 @@ Some controls and forms have no behaviour. In particular:
 - **Mock-only state:** `repo_import.html?id=1&state=` shows the status page as
   `queued|copying|running|waiting|paused|private|cancelled|done|report|failed|warning`; without `state` it plays an
   import of the code alone. `repo_import.html?more=1` opens the form with every option ticked and a private host,
-  `&source=github|gitlab` with the token steps of that site, `?sync=1` with the repository kept in sync.
-  `my_repositories.html?imports=running|ended|mixed` shows the Imports button.
+  `&source=github|gitlab` with the token steps of that site, which are those for packages, `?sync=1` with the repository
+  kept in sync. `my_repositories.html?imports=running|ended|mixed` shows the Imports button.
   `repo.html?import=running|paused|reader|done` shows the "Still importing" banner, `reader` without its link and `done`
   only the link in About. The author states of `issue_detail.html`, `pr.html`, `issues.html`, `pulls.html`,
   `discussions.html`, `discussion_detail.html`, `releases.html` and `release_detail.html` show an outside author, one

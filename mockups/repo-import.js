@@ -7,41 +7,47 @@
 
   function host() { try { return new URL(urlInput.value.trim()).hostname; } catch (_) { return ''; } }
 
-  function tokenSteps(provider, origin) {
+  function tokenSteps(provider, origin, packages) {
     var a = function (path, text) {
       return '<a href="' + origin + path + '" target="_blank" rel="noopener noreferrer" class="font-medium text-foreground underline underline-offset-2">' + text + '<span class="sr-only"> (opens in a new tab)</span></a>';
     };
     var code = function (text) { return '<span class="font-mono">' + text + '</span>'; };
     var gitlab = provider === 'gitlab';
     var steps = gitlab ? [
-      'Open ' + a('/-/user_settings/personal_access_tokens?scopes=read_api,read_repository', 'a new personal access token') + ' and give it a name.',
-      'Tick ' + code('read_api') + ' and ' + code('read_repository') + " if they aren't already.",
+      'Open ' + a('/-/user_settings/personal_access_tokens?scopes=read_api,read_repository' + (packages ? ',read_registry' : ''), 'a new personal access token') + ' and give it a name.',
+      'Tick ' + code('read_api') + (packages ? ', ' + code('read_repository') + ' and ' + code('read_registry') : ' and ' + code('read_repository')) + " if they aren't already.",
       'Generate the token, copy it and paste it above. GitLab shows it only once.'
+    ] : packages ? [
+      'Open ' + a('/settings/tokens/new?scopes=repo,read:packages', 'a new classic token') + " and give it a name. GitHub's packages can't be read with a fine-grained one.",
+      'Tick ' + code('repo') + ' and ' + code('read:packages') + " if they aren't already. For a public repository, " + code('read:packages') + ' alone is enough, or with ' + code('public_repo') + ' for discussions.',
+      'Generate the token, copy it and paste it above. GitHub shows it only once.',
+      'If an organization with single sign-on owns the repository, authorize the token for it.'
     ] : [
       'Open ' + a('/settings/personal-access-tokens/new?contents=read&amp;discussions=read&amp;issues=read&amp;pull_requests=read', 'a new fine-grained token') + ' and give it a name.',
       "Pick the repository's owner as the resource owner. Under Repository access, select this repository.",
       "Set Contents, Discussions, Issues and Pull requests to read-only if they aren't already.",
       'Generate the token, copy it and paste it above. GitHub shows it only once.'
     ];
-    return '<div class="rounded-md border border-border bg-muted/40 p-3 text-[12.5px] text-muted-foreground"><p class="font-medium text-foreground">How to get a token</p>' +
+    return '<div class="rounded-md border border-border bg-muted/40 p-3 text-[12.5px] text-muted-foreground"><p class="font-medium text-foreground">' + (packages ? 'How to get a token that can read packages' : 'How to get a token') + '</p>' +
       '<ol class="mt-1.5 list-decimal pl-5 flex flex-col gap-1">' + steps.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol>' +
-      (gitlab ? '' : '<p class="mt-2">For a public repository, ' + a('/settings/tokens/new', 'a classic token') + " with no scopes is enough, or with the " + code('public_repo') + " scope for discussions. If you can't pick a private repository in step 2, use a classic token with the " + code('repo') + ' scope.</p>') + '</div>';
+      (gitlab ? '' : packages ? '<p class="mt-2">The ' + code('repo') + ' scope reaches every repository you have, so delete the token after the import. Only packages that are linked to the repository on GitHub arrive.</p>' : '<p class="mt-2">For a public repository, ' + a('/settings/tokens/new', 'a classic token') + " with no scopes is enough, or with the " + code('public_repo') + " scope for discussions. If you can't pick a private repository in step 2, use a classic token with the " + code('repo') + ' scope.</p>') + '</div>';
   }
 
   function sync() {
     var known = { 'github.com': 'github', 'www.github.com': 'github', 'gitlab.com': 'gitlab' }[host()] || '';
     var source = known || (host() && form.provider.value) || '';
-    var discussions = form.discussions, gitlab = source === 'gitlab';
-    var wants = more.some(function (c) { return c.checked && !(gitlab && c === discussions); });
+    var off = function (c) { return c.name === 'discussions' && source === 'gitlab' || c.name === 'packages' && source === 'github' && known !== 'github'; };
+    var wants = more.some(function (c) { return c.checked && !off(c); });
+    var packages = form.packages.checked && !off(form.packages);
     more.forEach(function (c) {
-      c.disabled = mirror.checked || gitlab && c === discussions;
+      c.disabled = mirror.checked || off(c);
+      c.parentNode.hidden = off(c);
       c.parentNode.classList.toggle('bg-muted', mirror.checked);
       c.nextElementSibling.classList.toggle('opacity-50', mirror.checked);
       c.parentNode.classList.toggle('cursor-pointer', !mirror.checked);
       c.parentNode.classList.toggle('hover:bg-accent', !mirror.checked);
       c.parentNode.classList.toggle('cursor-not-allowed', mirror.checked);
     });
-    discussions.parentNode.hidden = gitlab;
     mirror.disabled = wants;
     $('more-note').textContent = mirror.checked ? 'Untick "Keep this repository in sync" below to bring these. A repository in sync is read-only.'
       : "These need an access token. People keep their name from the source, marked as imported. They can't be combined with keeping the repository in sync.";
@@ -65,12 +71,13 @@
     $('token-star').hidden = !wants;
     $('import-token').required = wants;
     $('token-steps').hidden = !wants;
-    $('token-steps').innerHTML = source ? tokenSteps(source, known ? 'https://' + known + '.com' : new URL(urlInput.value.trim()).origin)
+    $('token-steps').innerHTML = source ? tokenSteps(source, known ? 'https://' + known + '.com' : new URL(urlInput.value.trim()).origin, packages)
       : '<p class="text-[12px] text-muted-foreground">' + (host() ? 'Choose what the source runs on to see how to get a token.' : "Enter the source's URL to see how to get a token.") + '</p>';
     $('help-plain').hidden = wants;
     $('cred-once').hidden = mirror.checked;
     $('cred-stored').hidden = !mirror.checked;
     $('public-box').hidden = !(wants && form.visibility.value === 'public');
+    $('public-packages').hidden = !packages;
   }
 
   $('cred-toggle').addEventListener('click', function () { open = !open; sync(); });
@@ -88,7 +95,7 @@
   var SOLID = BTN + 'bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-xs';
   var CARD = 'border border-border rounded-lg bg-card p-6';
   var MUTED = 'text-muted-foreground';
-  var KINDS = [['Labels', 12], ['Milestones', 4], ['Issues', 1284], ['Pull requests', 903], ['Comments', 8120], ['Reviews', 1410], ['Review conversations', 2208], ['Discussions', 96], ['Discussion replies', 412], ['Releases', 36], ['Release files', 140], ['Wiki pages', 58]];
+  var KINDS = [['Labels', 12], ['Milestones', 4], ['Issues', 1284], ['Pull requests', 903], ['Comments', 8120], ['Reviews', 1410], ['Review conversations', 2208], ['Discussions', 96], ['Discussion replies', 412], ['Releases', 36], ['Release files', 140], ['Wiki pages', 58], ['Image tags', 74]];
   var STEP = {
     done: '<svg class="shrink-0 text-success" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>',
     active: '<svg class="shrink-0 motion-safe:animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 11-6.219-8.56"></path></svg>',
@@ -151,7 +158,7 @@
       '<dl class="flex flex-col gap-3 p-3 text-[13px]">' +
       fact('From', '<a href="#" class="break-all hover:underline">https://github.com/mkappworks/cloudzilla</a>') +
       fact('To', '<span class="wrap-anywhere">malith/cloudzilla</span> <span class="text-muted-foreground">(' + (st.isPublic ? 'public' : 'private') + ')</span>') +
-      fact('Brings', st.codeOnly ? 'Code only' : 'Code, issues, pull requests, wiki pages, releases and discussions') +
+      fact('Brings', st.codeOnly ? 'Code only' : 'Code, issues, pull requests, wiki pages, releases, discussions and packages') +
       fact('Started', '<time>Dec 25, 2026 14:03 UTC</time>') + fact('Duration', '<span class="tabular-nums">20m 14s' + (st.running ? ' so far' : '') + '</span>') + '</dl></aside>';
   }
 
@@ -161,8 +168,8 @@
       '<form action="repo_import.html" class="mt-4 flex flex-col gap-4 max-w-xl"><input type="hidden" name="id" value="1"/><input type="hidden" name="state" value="running"/>' +
       '<div><label for="import-retry-token" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Access token<span class="text-destructive ml-0.5" aria-hidden="true">*</span></label>' +
       '<input id="import-retry-token" type="password" required autocomplete="new-password" class="w-full bg-field border border-input rounded-md px-2.5 py-2 text-[13px] text-foreground focus:outline-hidden focus:border-ring"/>' +
-      '<p class="mt-1 text-[12px] text-muted-foreground">The token of the import was deleted when it stopped. This one is kept only until the import ends.</p></div>' + tokenSteps('github', 'https://github.com') +
-      (ask ? '<label class="border border-warning/40 bg-warning/10 rounded-md p-3 flex items-start gap-3 cursor-pointer"><input type="checkbox" required class="mt-0.5 h-4 w-4 accent-ring"/><span><span class="block text-[13.5px] font-medium">The source is private: publish it here anyway</span><span class="mt-0.5 block text-[12.5px] text-muted-foreground">Everyone who can open this site will be able to read malith/cloudzilla.</span></span></label>' : '') +
+      '<p class="mt-1 text-[12px] text-muted-foreground">The token of the import was deleted when it stopped. This one is kept only until the import ends.</p></div>' + tokenSteps('github', 'https://github.com', true) +
+      (ask ? '<label class="border border-warning/40 bg-warning/10 rounded-md p-3 flex items-start gap-3 cursor-pointer"><input type="checkbox" required class="mt-0.5 h-4 w-4 accent-ring"/><span><span class="block text-[13.5px] font-medium">The source is private: publish it here anyway</span><span class="mt-0.5 block text-[12.5px] text-muted-foreground">Everyone who can open this site will be able to read malith/cloudzilla and its packages.</span></span></label>' : '') +
       '<div><button type="submit" class="' + BTN + 'bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">' + title + '</button></div></form></section>';
   }
   function list(id, title, note, items) {
@@ -173,7 +180,7 @@
           (it[2] ? '<a href="#" class="underline underline-offset-2">' + it[0] + '</a>' : it[0]) + (it[3] ? ' <span class="font-normal text-muted-foreground tabular-nums">×' + it[3] + '</span>' : '') + '</span><span class="min-w-0 text-muted-foreground wrap-anywhere">' + it[1] + '</span></li>';
       }).join('') + '</ul></section>';
   }
-  var leftOut = list('import-left-title', 'Left out on purpose', "These have no place here, so a retry doesn't bring them.", [['17 comments', 'Internal notes are for members of the source project.'], ['1 wiki page', "Only Markdown pages are shown here. The file is in the wiki's history."]]);
+  var leftOut = list('import-left-title', 'Left out on purpose', "These have no place here, so a retry doesn't bring them.", [['17 comments', 'Internal notes are for members of the source project.'], ['1 wiki page', "Only Markdown pages are shown here. The file is in the wiki's history."], ['3 packages', "npm packages aren't imported."]]);
   var ALL = KINDS.length + 1;
   var ends = line('It ends by itself after 7 days. What has arrived stays.', 'text-[12.5px] ' + MUTED);
   var STATES = {
@@ -185,9 +192,9 @@
     private: { mood: 'paused', title: 'The import is paused', note: line('The source is private and the repository here is set to public. Confirm that to continue.', 'text-[13px]') + ends, at: 0, stopped: true, isPublic: true, more: retry('Continue the import', true) },
     cancelled: { mood: 'stopped', title: 'The import was cancelled', note: line('What had arrived was kept.'), at: 7, stopped: true, repo: true, more: retry('Continue the import') },
     done: { mood: 'done', title: 'Import complete', at: ALL, repo: true, more: leftOut },
-    report: { mood: 'partly', title: "Import complete, but 14 things didn't arrive", note: line('The list is below, with links to the source.'), at: ALL, repo: true, missing: { 'Issues': 1, 'Release files': 1 },
+    report: { mood: 'partly', title: "Import complete, but 16 things didn't arrive", note: line('The list is below, with links to the source.'), at: ALL, repo: true, missing: { 'Issues': 1, 'Release files': 1, 'Image tags': 1 },
       more: retry('Fetch what is missing') + list('import-missing-title', "What didn't arrive", '', [['Issue #214', "It couldn't be saved here.", true], ['Release file', "cloudzilla-linux-arm64.tar.gz: It couldn't be fetched.", true],
-        ['Image', "An image couldn't be fetched, so it still links to the source.", true, 12]]) + leftOut },
+        ['Image', "An image couldn't be fetched, so it still links to the source.", true, 12], ['Image tag cloudzilla/runner:v0.9', 'It, or a part of it, is missing at the source.', true], ['Package old-tools', 'malith/old-tools is in use here.', true]]) + leftOut },
     failed: { mood: 'failed', title: 'The import failed', note: line("GitHub has no such repository, or the token can't read it.", 'text-[13px]') },
     warning: { mood: 'partly', title: 'Import complete', note: line("Git LFS: 1 of 12 objects couldn't be fetched from the source.", 'text-[13px] text-destructive'), at: 1, repo: true, codeOnly: true }
   };

@@ -367,7 +367,7 @@ type imageTree struct {
 var (
 	errImageFormat   = &imageProblem{"It has a format or a digest that can't be stored here."}
 	errImageMismatch = &imageProblem{"A part of it doesn't match its digest or size."}
-	errImageMissing  = &imageProblem{"A part of it is missing at the source."}
+	errImageMissing  = &imageProblem{"It, or a part of it, is missing at the source."}
 	errImageTooBig   = &imageProblem{"It has more manifests than an image may have here."}
 	errImageUnread   = &imageProblem{"It couldn't be fetched."}
 )

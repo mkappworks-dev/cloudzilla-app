@@ -147,6 +147,9 @@ user, per window); `/v2/token` counts as `core`. A Basic PAT on the generic path
 limit, TTL or grace stops the server at startup. A cap on open sessions bites tools that start uploads they never finish
 (the conformance suite starts dozens); raise `registry.max_sessions_per_user` for such a run.
 
+An [import](./repo-import.md#packages) counts toward the package quota, but not toward the limits on a user's pushes,
+and what it brings has no publisher.
+
 ## Garbage collection and orphans
 
 Deleting a tag, manifest or package, purging a Repository and deleting an account remove **rows only**; no object is

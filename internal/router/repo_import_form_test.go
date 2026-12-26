@@ -87,6 +87,7 @@ func TestImportForm_Refusals(t *testing.T) {
 		{"unknown host", url.Values{"pulls": {"1"}, "auth_token": {secretImportToken}}, service.ErrImportProviderUnknown},
 		{"with a mirror", url.Values{"wiki": {"1"}, "mirror": {"on"}, "auth_token": {secretImportToken}, "provider": {"gitlab"}}, service.ErrImportMirrorMetadata},
 		{"discussions from GitLab", url.Values{"discussions": {"1"}, "auth_token": {secretImportToken}, "provider": {"gitlab"}}, service.ErrImportDiscussions},
+		{"packages from GitHub Enterprise", url.Values{"packages": {"1"}, "auth_token": {secretImportToken}, "provider": {"github"}}, service.ErrImportPackages},
 		{"plain http", url.Values{"issues": {"1"}, "clone_url": {"http://git.example.com/a/b"}, "auth_token": {secretImportToken}, "provider": {"gitlab"}}, service.ErrImportInsecureToken},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -342,5 +343,35 @@ func TestImportedNames_ClaimOnTheSettingsPage(t *testing.T) {
 	}
 	if audited != 2 {
 		t.Errorf("audit entries = %d, want 2", audited)
+	}
+}
+
+func TestImportStatus_Packages(t *testing.T) {
+	h, _, db := newImportRouter(t, false)
+	uid, uname, jwt := importUser(t, db)
+	page := func(job seededImport) string {
+		return strings.Join(strings.Fields(strings.ReplaceAll(serve(h, browserRequest(http.MethodGet, job.path(), jwt, nil)).Body.String(), "&#39;", "'")), " ")
+	}
+	github := seedImport(t, db, uid, uname, `status = 'paused', with_packages = TRUE, stage = 'images', source_private = TRUE, private = FALSE`)
+	testutil.Exec(t, db, `UPDATE repositories SET private = FALSE WHERE id = $1`, github.repo)
+	testutil.Exec(t, db, `INSERT INTO import_items (repo_id, kind, source_key, state, reason) VALUES ($1, 'package_tag', 'worker:v1', 'done', ''),
+		($1, 'package_tag', 'worker:v2', 'problem', 'Lost'), ($1, 'package', 'tool', 'problem', 'Taken'), ($1, 'package', 'list:npm', 'problem', 'Refused'),
+		($1, 'package', 'maven:a', 'left_out', 'Maven packages aren''t imported.'), ($1, 'package_limit', '*', 'problem', 'Full'), ($1, 'package_link', 'worker', 'done', '')`, github.repo)
+	body := page(github)
+	for _, want := range []string{"Image tags", "Image tag worker:v2", "Package tool", "Package limit", "Maven packages aren't imported.", "scopes=repo,read:packages", github.name + " and its packages.", "1 missing"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the page doesn't say %q", want)
+		}
+	}
+	for _, not := range []string{"list:npm", "Package files", "package_link", "a new fine-grained token"} {
+		if strings.Contains(body, not) {
+			t.Errorf("the page says %q", not)
+		}
+	}
+	for packages, want := range map[string]bool{"TRUE": true, "FALSE": false} {
+		body := page(seedImport(t, db, uid, uname, `status = 'paused', provider = 'gitlab', source_url = 'https://gitlab.com/a/b', with_packages = `+packages))
+		if strings.Contains(body, "read_registry") != want || strings.Contains(body, "Package files") != want {
+			t.Errorf("GitLab with packages %s: read_registry shown is %v", packages, !want)
+		}
 	}
 }
