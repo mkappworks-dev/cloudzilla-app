@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 
 Spec: [../spec.md](../spec.md) (Old name)
@@ -14,7 +14,7 @@ redirecting and release in the service.
 
 ## Acceptance criteria
 
-- [ ] Each row of the spec's table holds, over HTTP and SSH
-- [ ] A private repository under the old name answers a stranger as a missing one
-- [ ] After stop redirecting nothing leads from the old name to the account, and the name is still held
-- [ ] After release someone else can take the name and gets none of the old account's repositories, images or tokens
+- [x] Each row of the spec's table holds, over HTTP and SSH
+- [x] A private repository under the old name answers a stranger as a missing one
+- [x] After stop redirecting nothing leads from the old name to the account, and the name is still held
+- [x] After release someone else can take the name and gets none of the old account's repositories, images or tokens

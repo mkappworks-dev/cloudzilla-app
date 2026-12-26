@@ -113,6 +113,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	apiBodyLimit := middleware.MaxBodySize(1 << 20)
 	// optAuthMW runs again on a 404 only, to learn who is asking before an old repo path redirects.
 	r.Use(middleware.RepoAlias(services.Repo, optAuthMW))
+	r.Use(middleware.UserAlias(services.User))
 
 	superadminMW := middleware.RequireSuperadmin(h.Forbidden)
 

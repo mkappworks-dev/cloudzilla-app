@@ -37,6 +37,8 @@ func newRouterWithCI(t *testing.T, smtp config.SMTPConfig, ci config.CIConfig) (
 		Git:    config.GitConfig{ReposRoot: t.TempDir()},
 		SMTP:   smtp,
 		CI:     ci,
+
+		Accounts: config.AccountsConfig{UsernameHold: time.Hour},
 	}
 	svc := service.New(store.New(db), cfg)
 	h, err := router.New(svc, cfg, fstest.MapFS{})
