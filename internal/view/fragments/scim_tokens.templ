@@ -1,0 +1,88 @@
+package fragments
+
+import (
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+)
+
+templ SCIMTokens(data view.SCIMTokensFragData) {
+	<div id="scim-tokens" class="flex flex-col gap-3">
+		if data.Created != "" {
+			<div role="status" class="border border-success/40 bg-success/10 rounded-md p-4 flex flex-col gap-2" x-data="{ copied: false }">
+				<p class="font-semibold text-success text-[13px]">Copy this token now — it won't be shown again.</p>
+				<div class="flex flex-wrap items-center gap-2">
+					<code x-ref="token" class="min-w-0 flex-1 bg-background border border-success/40 rounded-sm px-3 py-2 text-[12.5px] font-mono break-all select-all text-foreground">{ data.Created }</code>
+					@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
+						"type":   "button",
+						"@click": "czCopy($refs.token.textContent, $refs.token).then(ok => { if (!ok) return; copied = true; setTimeout(() => copied = false, 2000) })",
+					}) {
+						<span x-text="copied ? 'Copied' : 'Copy'">Copy</span>
+					}
+				</div>
+			</div>
+		}
+		if len(data.Tokens) == 0 {
+			<p class="text-[13px] text-muted-foreground">No tokens yet.</p>
+		} else {
+			<ul class="rounded-md border border-border divide-y divide-border">
+				for _, t := range data.Tokens {
+					<li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+						<div class="min-w-0 flex-1 basis-48">
+							<p class="text-sm font-medium text-foreground truncate">{ t.Name }</p>
+							<p class="text-xs text-muted-foreground">
+								Created
+								if t.CreatedBy != "" {
+									{ "by @" + t.CreatedBy }
+								}
+								on <time datetime={ timefmt.ISO(t.CreatedAt) }>{ timefmt.Date(t.CreatedAt) }</time> ·
+								if t.ExpiresAt == nil {
+									never expires
+								} else if data.Expired(t) {
+									<span class="text-destructive">expired <time datetime={ timefmt.ISO(*t.ExpiresAt) }>{ timefmt.Date(*t.ExpiresAt) }</time></span>
+								} else {
+									expires <time datetime={ timefmt.ISO(*t.ExpiresAt) }>{ timefmt.Date(*t.ExpiresAt) }</time>
+								}
+								·
+								if t.LastUsedAt == nil {
+									never used
+								} else {
+									last used <time datetime={ timefmt.ISO(*t.LastUsedAt) }>{ timefmt.Ago(*t.LastUsedAt) }</time>
+								}
+							</p>
+						</div>
+						<form hx-post={ "/api/v1/admin/scim/tokens/" + strconv.FormatInt(t.ID, 10) + "/delete" } hx-swap="none" data-confirm-identity="Delete token" data-toast="Token deleted">
+							@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{"type": "submit", "aria-label": "Delete the token " + t.Name}) {
+								Delete
+							}
+						</form>
+					</li>
+				}
+			</ul>
+		}
+		if len(data.Tokens) >= model.SCIMMaxTokens {
+			<p class="text-xs text-muted-foreground">Delete a token to create another.</p>
+		} else {
+			<form hx-post="/api/v1/admin/scim/tokens" hx-target="#scim-tokens" hx-swap="outerHTML" data-confirm-identity="Create token" data-toast="Token created" class="flex flex-wrap items-end gap-3">
+				<div class="min-w-0 flex-1 basis-48 flex flex-col gap-1.5">
+					<label for="scim-token-name" class="block text-sm font-medium text-foreground">Name</label>
+					@components.Input(templ.Attributes{"id": "scim-token-name", "name": "name", "type": "text", "maxlength": "100", "required": true, "autocomplete": "off"})
+				</div>
+				<div class="w-full sm:w-44 flex flex-col gap-1.5">
+					<label for="scim-token-expires" class="block text-sm font-medium text-foreground">Expires</label>
+					@components.Select(templ.Attributes{"id": "scim-token-expires", "name": "expires_days"}) {
+						<option value="0" selected>Never</option>
+						<option value="90">In 90 days</option>
+						<option value="365">In a year</option>
+					}
+				</div>
+				@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+					Create token
+				}
+			</form>
+		}
+	</div>
+}

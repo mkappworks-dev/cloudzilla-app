@@ -156,7 +156,7 @@ func (c SCIMConflict) Seen() string {
 		uid = strconv.FormatInt(*c.UserID, 10)
 	}
 	b, _ := json.Marshal([]string{c.Kind, c.UserName, c.ExternalID, c.Email, string(name), strconv.FormatBool(c.Active), c.WantedUsername, uid,
-		strconv.FormatBool(c.IsSuperadmin), c.SSOProvider, c.SSOID})
+		strconv.FormatBool(c.IsSuperadmin), c.SSOProvider, c.SSOID, c.AccountEmail, strconv.FormatBool(c.EmailVerified)})
 	sum := sha256.Sum256(b)
 	return hex.EncodeToString(sum[:])
 }

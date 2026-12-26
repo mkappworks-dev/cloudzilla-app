@@ -190,17 +190,17 @@ func (s *TeamStore) RemoveMember(ctx context.Context, orgID, teamID, userID int6
 		if err := lockOrgs(ctx, tx, []int64{orgID}); err != nil {
 			return err
 		}
-		var synced bool
+		var locked bool
 		err = tx.QueryRowContext(ctx,
-			`SELECT tm.synced AND `+givenTeam+` FROM team_members tm JOIN teams t ON t.id = tm.team_id
-			  WHERE t.id = $3 AND t.org_id = $2 AND tm.user_id = $4`, source, orgID, teamID, userID).Scan(&synced)
+			`SELECT `+lockedTeamMember+` FROM team_members tm JOIN teams t ON t.id = tm.team_id
+			  WHERE t.id = $2 AND t.org_id = $1 AND tm.user_id = $3`, orgID, teamID, userID).Scan(&locked)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("team remove member: %w", err)
 		}
-		if synced {
+		if locked {
 			return ErrSyncedMember
 		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM team_members WHERE team_id = $1 AND user_id = $2`, teamID, userID); err != nil {
@@ -214,7 +214,7 @@ func (s *TeamStore) RemoveMember(ctx context.Context, orgID, teamID, userID int6
 
 func (s *TeamStore) ListMembers(ctx context.Context, teamID int64) ([]model.TeamMember, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT tm.user_id, u.username, tm.synced FROM team_members tm JOIN users u ON u.id = tm.user_id
+		`SELECT tm.user_id, u.username, tm.synced, `+lockedTeamMember+` FROM team_members tm JOIN users u ON u.id = tm.user_id
 		 WHERE tm.team_id = $1 ORDER BY u.username ASC`, teamID)
 	if err != nil {
 		return nil, fmt.Errorf("team list members: %w", err)
@@ -223,7 +223,7 @@ func (s *TeamStore) ListMembers(ctx context.Context, teamID int64) ([]model.Team
 	var ms []model.TeamMember
 	for rows.Next() {
 		var m model.TeamMember
-		if err := rows.Scan(&m.UserID, &m.Username, &m.Synced); err != nil {
+		if err := rows.Scan(&m.UserID, &m.Username, &m.Synced, &m.Locked); err != nil {
 			return nil, err
 		}
 		ms = append(ms, m)

@@ -322,3 +322,11 @@ func (s *UserStore) ListActiveSuperadminUsernames(ctx context.Context, limit int
 	}
 	return names, rows.Err()
 }
+
+func (s *UserStore) SuspendedBySCIM(ctx context.Context, userID int64) (bool, error) {
+	var by bool
+	if err := s.db.QueryRowContext(ctx, `SELECT suspended_by_scim FROM users WHERE id = $1`, userID).Scan(&by); err != nil {
+		return false, fmt.Errorf("user suspended by scim: %w", err)
+	}
+	return by, nil
+}

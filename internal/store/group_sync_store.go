@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
@@ -298,7 +299,18 @@ const (
 	              WHERE g.source = $1 AND m.team_id = tm.team_id AND gm.user_id = tm.user_id)`
 	givenOrg = `EXISTS (SELECT 1 FROM group_mappings m JOIN idp_groups g ON g.id = m.group_id JOIN idp_group_members gm ON gm.group_id = g.id
 	              WHERE g.source = $1 AND m.org_id = om.org_id AND gm.user_id = om.user_id)`
+	// chosenSource stands in for $1 where the setting isn't locked.
+	chosenSource = `(SELECT config->>'group_source' FROM sso_configs WHERE provider = 'groups')`
+
 	inAnyTeam = `EXISTS (SELECT 1 FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE t.org_id = om.org_id AND tm.user_id = om.user_id)`
+)
+
+// lockedOrgMember and lockedTeamMember are true for a synced membership that a group still gives, so removing it would
+// last only until the next sync.
+var (
+	lockedOrgMember = `((om.synced OR EXISTS (SELECT 1 FROM team_members tm JOIN teams t ON t.id = tm.team_id
+	                      WHERE t.org_id = om.org_id AND tm.user_id = om.user_id AND tm.synced)) AND ` + strings.ReplaceAll(givenOrg, "$1", chosenSource) + `)`
+	lockedTeamMember = `(tm.synced AND ` + strings.ReplaceAll(givenTeam, "$1", chosenSource) + `)`
 )
 
 // reconcile makes the synced memberships in scope those that source's groups give, and is the only writer of them. It
@@ -455,4 +467,23 @@ func releaseSynced(ctx context.Context, tx *sql.Tx, userID int64, drop bool) err
 		}
 	}
 	return nil
+}
+
+// ListTargets is what a mapping can be typed as: "org" and "org/team".
+func (s *GroupSyncStore) ListTargets(ctx context.Context) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT name FROM organizations UNION ALL SELECT o.name || '/' || t.slug FROM teams t JOIN organizations o ON o.id = t.org_id ORDER BY 1`)
+	if err != nil {
+		return nil, fmt.Errorf("group mapping targets: %w", err)
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var t string
+		if err := rows.Scan(&t); err != nil {
+			return nil, fmt.Errorf("group mapping targets: %w", err)
+		}
+		out = append(out, t)
+	}
+	return out, rows.Err()
 }

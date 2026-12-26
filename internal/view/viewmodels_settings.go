@@ -144,10 +144,21 @@ type SSOSettingsData struct {
 	SAMLConfig      *model.SSOConfig
 	CanEncrypt      bool
 	SAMLCallbackURL string
+	SCIM            service.SCIMSettings
+	SCIMBaseURL     string
+	Groups          service.GroupMappingPage
 	Error           string
 	Success         string
 	Confirm         components.ConfirmFactors
 }
+
+type SCIMTokensFragData struct {
+	Tokens []model.SCIMToken
+	// Created is a new token in full, shown this once.
+	Created string
+}
+
+func (SCIMTokensFragData) Expired(t model.SCIMToken) bool { return t.Expired(time.Now()) }
 
 type OAuthAuthorizeData struct {
 	BasePage

@@ -34,6 +34,8 @@ type OrgMember struct {
 	Username string  `db:"username"   json:"username,omitempty"`
 	Role     OrgRole `db:"role"       json:"role"`
 	// Synced is set on a membership that a group at the identity provider gives.
-	Synced    bool      `db:"synced"     json:"synced"`
+	Synced bool `db:"synced"     json:"synced"`
+	// Locked is set while a group still gives a synced membership, which can't be removed here then.
+	Locked    bool      `json:"-"`
 	CreatedAt time.Time `db:"created_at" json:"created_at"`
 }

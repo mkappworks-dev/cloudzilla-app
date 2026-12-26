@@ -12,31 +12,17 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
 func (h *Handler) renderSSOSettings(w http.ResponseWriter, r *http.Request, userID int64, errMsg, success string) {
-	ldapCfg, ldapErr := h.Services.SSO.GetConfig(r.Context(), "ldap")
-	if ldapErr != nil {
-		slog.Error("failed to reload ldap sso config", "error", ldapErr)
+	data, err := h.ssoSettingsData(r, userID)
+	if err != nil {
+		slog.Error("failed to reload sso settings", "error", err)
 	}
-	samlCfg, samlErr := h.Services.SSO.GetConfig(r.Context(), "saml")
-	if samlErr != nil {
-		slog.Error("failed to reload saml sso config", "error", samlErr)
-	}
-	h.render(w, r, pages.SSOSettings(view.SSOSettingsData{
-		BasePage:   basePage(r, h.Services),
-		LDAPConfig: ldapCfg,
-		SAMLConfig: samlCfg,
-		CanEncrypt: h.Services.SSO.CanSealKeys(),
-
-		SAMLCallbackURL: h.samlCallbackURL(),
-		Error:           errMsg,
-		Success:         success,
-		Confirm:         h.confirmFactors(r, userID),
-	}))
+	data.Error, data.Success = errMsg, success
+	h.render(w, r, pages.SSOSettings(data))
 }
 
 // A directory or IdP the session's holder controls could sign in as its users, so the save is confirmed.

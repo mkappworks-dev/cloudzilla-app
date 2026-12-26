@@ -16,6 +16,7 @@ type TeamMember struct {
 	UserID   int64  `db:"user_id"  json:"user_id"`
 	Username string `db:"username" json:"username"`
 	Synced   bool   `db:"synced"   json:"synced"`
+	Locked   bool   `json:"-"`
 }
 
 type TeamRepoGrant struct {

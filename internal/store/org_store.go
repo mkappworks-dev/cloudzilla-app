@@ -231,19 +231,13 @@ func (s *OrgStore) changeMember(ctx context.Context, orgID, userID int64, dropsO
 }
 
 func refuseSynced(ctx context.Context, tx *sql.Tx, orgID, userID int64) error {
-	// Not groupSource: its lock comes before the organization's, which changeMember already holds.
-	set, err := groupSyncSettings(ctx, tx, "")
-	if err != nil || set.Source == model.GroupSourceOff {
-		return err
-	}
-	var synced bool
+	var locked bool
 	if err := tx.QueryRowContext(ctx,
-		`SELECT EXISTS (SELECT 1 FROM org_members om WHERE om.org_id = $2 AND om.user_id = $3 AND `+givenOrg+`
-		    AND (om.synced OR EXISTS (SELECT 1 FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE t.org_id = $2 AND tm.user_id = $3 AND tm.synced)))`,
-		set.Source, orgID, userID).Scan(&synced); err != nil {
+		`SELECT EXISTS (SELECT 1 FROM org_members om WHERE om.org_id = $1 AND om.user_id = $2 AND `+lockedOrgMember+`)`, orgID, userID,
+	).Scan(&locked); err != nil {
 		return fmt.Errorf("org member synced: %w", err)
 	}
-	if synced {
+	if locked {
 		return ErrSyncedMember
 	}
 	return nil
@@ -252,11 +246,11 @@ func refuseSynced(ctx context.Context, tx *sql.Tx, orgID, userID int64) error {
 func (s *OrgStore) GetMember(ctx context.Context, orgID, userID int64) (*model.OrgMember, error) {
 	m := &model.OrgMember{}
 	err := s.db.QueryRowContext(ctx,
-		`SELECT om.id, om.org_id, om.user_id, u.username, om.role, om.synced, om.created_at
+		`SELECT om.id, om.org_id, om.user_id, u.username, om.role, om.synced, `+lockedOrgMember+`, om.created_at
 		 FROM org_members om JOIN users u ON u.id = om.user_id
 		 WHERE om.org_id = $1 AND om.user_id = $2`,
 		orgID, userID,
-	).Scan(&m.ID, &m.OrgID, &m.UserID, &m.Username, &m.Role, &m.Synced, &m.CreatedAt)
+	).Scan(&m.ID, &m.OrgID, &m.UserID, &m.Username, &m.Role, &m.Synced, &m.Locked, &m.CreatedAt)
 	if err != nil {
 		return nil, fmt.Errorf("org get member: %w", err)
 	}
@@ -281,7 +275,7 @@ func (s *OrgStore) SearchMembers(ctx context.Context, orgID int64, q string, rol
 		where = append(where, fmt.Sprintf("om.role = $%d", len(args)))
 	}
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT om.id, om.org_id, om.user_id, u.username, om.role, om.synced, om.created_at
+		`SELECT om.id, om.org_id, om.user_id, u.username, om.role, om.synced, `+lockedOrgMember+`, om.created_at
 		 FROM org_members om JOIN users u ON u.id = om.user_id
 		 WHERE `+strings.Join(where, " AND ")+` ORDER BY om.created_at ASC, om.id ASC`,
 		args...,
@@ -293,7 +287,7 @@ func (s *OrgStore) SearchMembers(ctx context.Context, orgID int64, q string, rol
 	var members []model.OrgMember
 	for rows.Next() {
 		var m model.OrgMember
-		if err := rows.Scan(&m.ID, &m.OrgID, &m.UserID, &m.Username, &m.Role, &m.Synced, &m.CreatedAt); err != nil {
+		if err := rows.Scan(&m.ID, &m.OrgID, &m.UserID, &m.Username, &m.Role, &m.Synced, &m.Locked, &m.CreatedAt); err != nil {
 			return nil, err
 		}
 		members = append(members, m)

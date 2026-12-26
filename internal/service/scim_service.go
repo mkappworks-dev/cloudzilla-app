@@ -82,6 +82,18 @@ type SCIMSettings struct {
 	Tokens      []model.SCIMToken
 	// Superadmins are the provisioned ones, whose sign-in a change of NameIDField moves.
 	Superadmins []model.SCIMUser
+	Accounts    int
+	Conflicts   []model.SCIMConflict
+}
+
+func (s *SCIMSettings) LastRequest() *time.Time {
+	var last *time.Time
+	for _, t := range s.Tokens {
+		if t.LastUsedAt != nil && (last == nil || t.LastUsedAt.After(*last)) {
+			last = t.LastUsedAt
+		}
+	}
+	return last
 }
 
 func (s *SCIMService) Settings(ctx context.Context) (*SCIMSettings, error) {
@@ -97,6 +109,12 @@ func (s *SCIMService) Settings(ctx context.Context) (*SCIMSettings, error) {
 		return nil, err
 	}
 	if out.Superadmins, err = s.store.ListSuperadmins(ctx); err != nil {
+		return nil, err
+	}
+	if out.Accounts, err = s.store.CountUsers(ctx); err != nil {
+		return nil, err
+	}
+	if out.Conflicts, err = s.store.ListConflicts(ctx); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -146,6 +164,10 @@ func (s *SCIMService) CreateToken(ctx context.Context, adminID int64, name strin
 		return "", nil, err
 	}
 	return raw, t, nil
+}
+
+func (s *SCIMService) ListTokens(ctx context.Context) ([]model.SCIMToken, error) {
+	return s.store.ListTokens(ctx)
 }
 
 func (s *SCIMService) DeleteToken(ctx context.Context, id int64) (string, error) {

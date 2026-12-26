@@ -48,6 +48,9 @@ templ orgMemberRow(data view.OrgMembersFragData, m model.OrgMember) {
 						You
 					}
 				}
+				if m.Synced {
+					@syncedBadge()
+				}
 			</div>
 			<p class="text-xs text-muted-foreground font-mono truncate">
 				{ "@" + m.Username }
@@ -75,26 +78,36 @@ templ orgMemberRow(data view.OrgMembersFragData, m model.OrgMember) {
 				if m.Role == model.OrgRoleMember {
 					@orgPromoteDialog(promoteID, roleURL, data.ListVals(), m)
 				}
-				<button
-					type="button"
-					hx-delete={ "/api/v1/orgs/" + orgName + "/members/" + m.Username }
-					hx-target="#org-people-list"
-					hx-swap="outerHTML"
-					hx-vals={ data.ListVals() }
-					hx-confirm={ m.Username + " will lose access to all repos in " + orgName + ". You can invite them back later." }
-					data-confirm-title={ "Remove " + m.Username + " from this organization?" }
-					data-confirm-label="Remove"
-					data-confirm-danger="true"
-					data-toast="Member removed"
-					class="h-8 px-2.5 text-[12px] rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive shrink-0"
-				>
-					Remove
-				</button>
+				if !m.Locked {
+					<button
+						type="button"
+						hx-delete={ "/api/v1/orgs/" + orgName + "/members/" + m.Username }
+						hx-target="#org-people-list"
+						hx-swap="outerHTML"
+						hx-vals={ data.ListVals() }
+						hx-confirm={ m.Username + " will lose access to all repos in " + orgName + ". You can invite them back later." }
+						data-confirm-title={ "Remove " + m.Username + " from this organization?" }
+						data-confirm-label="Remove"
+						data-confirm-danger="true"
+						data-toast="Member removed"
+						class="h-8 px-2.5 text-[12px] rounded-md border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive shrink-0"
+					>
+						Remove
+					</button>
+				}
 			} else {
 				<span class="text-[12px] text-muted-foreground capitalize sm:w-[110px] sm:text-center">{ string(m.Role) }</span>
 			}
 		</div>
 	</div>
+}
+
+templ syncedBadge() {
+	<span title="Added by a group at the identity provider">
+		@components.Badge(components.BadgeOutline) {
+			SSO
+		}
+	</span>
 }
 
 // Owners get every repository in the org, so promoting one is confirmed like

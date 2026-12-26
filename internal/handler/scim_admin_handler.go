@@ -13,6 +13,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
 func (h *Handler) confirmedSuperadmin(w http.ResponseWriter, r *http.Request) (middleware.Claims, bool) {
@@ -75,6 +77,15 @@ func (h *Handler) CreateSCIMToken(w http.ResponseWriter, r *http.Request) {
 	}
 	h.auditSCIM(r, claims, model.AuditActionAdminSCIMTokenCreate, model.AuditTargetSCIMToken, t.ID, t.Name, nil)
 	w.Header().Set("Cache-Control", "no-store")
+	if r.Header.Get("HX-Request") == "true" {
+		tokens, err := h.Services.SCIM.ListTokens(r.Context())
+		if err != nil {
+			slog.Error("list scim tokens", "error", err)
+			tokens = []model.SCIMToken{*t}
+		}
+		h.render(w, r, fragments.SCIMTokens(view.SCIMTokensFragData{Tokens: tokens, Created: raw}))
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"token": raw, "name": t.Name, "expires_at": t.ExpiresAt})
 }
 

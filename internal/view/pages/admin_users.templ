@@ -230,7 +230,12 @@ templ AdminUser(data view.AdminUserData) {
 						<dd><a href={ templ.SafeURL("/" + u.Username) } class="hover:underline">{ "@" + u.Username }</a></dd>
 						if u.SuspendedAt != nil {
 							<dt class="text-muted-foreground">Suspended</dt>
-							<dd><time datetime={ timefmt.ISO(*u.SuspendedAt) }>{ timefmt.DateTime(*u.SuspendedAt) }</time></dd>
+							<dd>
+								<time datetime={ timefmt.ISO(*u.SuspendedAt) }>{ timefmt.DateTime(*u.SuspendedAt) }</time>
+								if data.Detail.SuspendedBySCIM {
+									by your identity provider
+								}
+							</dd>
 						}
 						<dt class="text-muted-foreground">Two-factor</dt>
 						<dd>{ adminTwoFactorLabel(u.TOTPEnabled) }</dd>
@@ -244,6 +249,10 @@ templ AdminUser(data view.AdminUserData) {
 						</dd>
 						<dt class="text-muted-foreground">Signs in with</dt>
 						<dd>{ adminUserSignIn(data.Detail.AdminUserRow) }</dd>
+						if scim := data.Detail.SCIM; scim != nil {
+							<dt class="text-muted-foreground">Provisioned by SCIM</dt>
+							<dd>As <span class="font-mono text-[13px] wrap-anywhere">{ scim.UserName }</span></dd>
+						}
 						<dt class="text-muted-foreground">Created</dt>
 						<dd><time datetime={ timefmt.ISO(u.CreatedAt) }>{ timefmt.Date(u.CreatedAt) }</time></dd>
 						<dt class="text-muted-foreground">Last web sign-in</dt>
@@ -291,7 +300,7 @@ templ adminUserActions(data view.AdminUserData) {
 		@components.CardContent() {
 			<div class="flex flex-col gap-5">
 				if u.Suspended() {
-					@adminActionRow("Unsuspend", "Lets the account sign in again. Its tokens, SSH keys and app grants work again; its old sessions stay signed out.") {
+					@adminActionRow("Unsuspend", "Lets the account sign in again. Its tokens, SSH keys and app grants work again; its old sessions stay signed out."+adminUnsuspendNote(data)) {
 						@adminActionForm(u.Username, "unsuspend", "Account unsuspended") {
 							@adminActionButton(components.ButtonOutline, "Unsuspend", "Unsuspend @"+u.Username+"?", "@"+u.Username+" will be able to sign in, push and use tokens again.", false)
 						}
@@ -326,6 +335,13 @@ templ adminUserActions(data view.AdminUserData) {
 						}
 					}
 				}
+				if data.Detail.SSOProvider == model.SSOProviderSAML {
+					@adminActionRow("Unlink from SSO", adminUnlinkDescription(data)) {
+						@adminActionForm(u.Username, "unlink", "Account unlinked") {
+							@adminActionButton(components.ButtonOutline, "Unlink", "Unlink @"+u.Username+" from SSO?", adminUnlinkMessage(data), true)
+						}
+					}
+				}
 				if u.TOTPEnabled {
 					@adminActionRow("Reset two-factor", "Turns two-factor sign-in off for someone who lost their authenticator and backup codes."+adminNotifiedNote(data, " They are emailed.")) {
 						@adminActionForm(u.Username, "reset-2fa", "Two-factor reset") {
@@ -357,6 +373,29 @@ templ adminUserActions(data view.AdminUserData) {
 			</div>
 		}
 	}
+}
+
+func adminUnsuspendNote(data view.AdminUserData) string {
+	if !data.Detail.SuspendedBySCIM {
+		return ""
+	}
+	return " Your identity provider suspended it, and does so again if it repeats the change."
+}
+
+func adminUnlinkDescription(data view.AdminUserData) string {
+	ends := "Ends SAML sign-in"
+	if data.Detail.SCIM != nil {
+		ends += " and SCIM updates"
+	}
+	return ends + " for this account. It keeps its repositories and memberships, and needs a password reset link to sign in again."
+}
+
+func adminUnlinkMessage(data view.AdminUserData) string {
+	msg := "@" + data.Detail.User.Username + " is signed out and can't sign in until you issue a password reset link."
+	if data.Detail.SCIM != nil {
+		msg += " Your identity provider will report them as a conflict when it next sends them."
+	}
+	return msg
 }
 
 func adminRemovePasskeysMessage(username string, n int) string {

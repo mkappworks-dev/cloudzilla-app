@@ -293,6 +293,10 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
         <label for="scim_nameid_field" class="block text-sm font-medium text-foreground">SAML NameID comes from</label>
         <div class="sm:w-72"><div class="relative"><select data-select-menu id="scim_nameid_field" name="scim_nameid_field" aria-describedby="scim_nameid_field-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed"><option value="userName" selected>userName</option><option value="externalId">externalId</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div></div>
         <p id="scim_nameid_field-help" class="text-xs text-muted-foreground">The SCIM field that holds the same value your identity provider sends as the SAML NameID. If they differ, provisioned people can't sign in.</p>
+        <div id="scim-nameid-superadmins" hidden class="mt-1.5 text-xs text-warning border border-warning/40 bg-warning/10 rounded-sm px-3 py-2 flex flex-col gap-1">
+          <p>Saving also changes who can sign in as these superadmins. Check each new value.</p>
+          <ul class="flex flex-col gap-1"><li class="wrap-anywhere">@ops: <span class="font-mono">ops@example.test</span> becomes <span class="font-mono">00u1ops7Yx</span></li></ul>
+        </div>
       </form>
     </div>
     <section aria-labelledby="scim-tokens-heading" class="border-t border-border pt-5 flex flex-col gap-3">
@@ -366,8 +370,8 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
               <div class="min-w-0 flex-1 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                 <div class="min-w-0 flex-1 basis-64 flex flex-col gap-1">
                   <p class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-warning/15 text-warning border-warning/30">New identity</span><span class="font-mono text-[13px] text-foreground wrap-anywhere">ops.admin@example.test</span></p>
-                  <p class="text-[13px] text-foreground">The identity provider gave the superadmin <a href="admin_user.html?u=priya" class="font-medium hover:underline">@ops</a> a new sign-in identity. It was <span class="font-mono wrap-anywhere">ops@example.test</span>.</p>
-                  <p class="text-xs text-muted-foreground">Not applied · last tried <time>Nov 6, 2026 08:12 UTC</time></p>
+                  <p class="text-[13px] text-foreground">The identity provider gave the superadmin <a href="admin_user.html?u=priya" class="font-medium hover:underline">@ops</a> a new sign-in identity. It was not applied: they still sign in as <span class="font-mono wrap-anywhere">ops@example.test</span>.</p>
+                  <p class="text-xs text-muted-foreground">External ID 5e02b9d7 · last tried <time>Nov 6, 2026 08:12 UTC</time></p>
                 </div>
                 <form data-confirm-identity="Approve" data-toast="Identity approved"><button type="submit" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Approve</button></form>
               </div>
@@ -377,10 +381,10 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
               <div class="min-w-0 flex-1 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
                 <div class="min-w-0 flex-1 basis-64 flex flex-col gap-1">
                   <p class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-warning/15 text-warning border-warning/30">Rename refused</span><span class="font-mono text-[13px] text-foreground wrap-anywhere">rosa.martin@example.test</span></p>
-                  <p class="text-[13px] text-foreground"><a href="admin_user.html?u=rchen" class="font-medium hover:underline">@rchen</a> should become <span class="font-mono">rosa.martin</span>, but that name is held for a former account until Jan 18, 2027.</p>
-                  <p class="text-xs text-muted-foreground">Sign-in already uses the new name · <time>Nov 5, 2026 16:20 UTC</time></p>
+                  <p class="text-[13px] text-foreground"><a href="admin_user.html?u=rchen" class="font-medium hover:underline">@rchen</a> should become <span class="font-mono">rosa-martin</span>, but that name is taken or held for a former account.</p>
+                  <p class="text-xs text-muted-foreground">Sign-in already uses the new name · last tried <time>Nov 5, 2026 16:20 UTC</time></p>
                 </div>
-                <form data-confirm-identity="Rename" data-toast="Rename refused again: the name is still held" class="flex flex-wrap items-center gap-2"><label class="sr-only" for="scim-rename">New username for @rchen</label><div class="w-36"><input id="scim-rename" name="username" value="rosa.martin" autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed h-8 text-[13px]" /></div><button type="submit" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Rename</button></form>
+                <form data-confirm-identity="Rename" data-toast="Rename refused again: the name is still held" class="flex flex-wrap items-center gap-2"><label class="sr-only" for="scim-rename">New username for @rchen</label><div class="w-36"><input id="scim-rename" name="username" value="rosa-martin" autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed h-8 text-[13px]" /></div><button type="submit" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Rename</button></form>
               </div>
             </li>
             <li class="flex items-start gap-3 px-4 py-3">
@@ -389,7 +393,7 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
                 <div class="min-w-0 flex-1 basis-64 flex flex-col gap-1">
                   <p class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-warning/15 text-warning border-warning/30">Email not applied</span><span class="font-mono text-[13px] text-foreground wrap-anywhere">jlee@example.test</span></p>
                   <p class="text-[13px] text-foreground"><a href="admin_user.html" class="font-medium hover:underline">@jlee</a> has a password, so their address stays <span class="font-mono wrap-anywhere">jlee@old.example.test</span>.</p>
-                  <p class="text-xs text-muted-foreground">They can change it themselves · <time>Nov 4, 2026 11:02 UTC</time></p>
+                  <p class="text-xs text-muted-foreground">They can change it themselves · last tried <time>Nov 4, 2026 11:02 UTC</time></p>
                 </div>
                 
               </div>
@@ -497,7 +501,7 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
     </div>
   </div>
 </dialog>
-<dialog id="scim-link-dialog" aria-labelledby="scim-link-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[560px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[12vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in">
+<dialog id="scim-link-dialog" aria-labelledby="scim-link-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[560px] max-w-[calc(100vw-2rem)] max-h-[calc(88dvh-1rem)] overflow-y-auto mt-[12dvh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in">
   <form id="scim-link-form" data-confirm-identity="Link" data-toast="Linked. Your identity provider finds the account on its next sync.">
     <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
       <h2 id="scim-link-title" class="text-base font-semibold leading-tight">Link this account?</h2>
@@ -692,6 +696,9 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
   }
   renderSCIM();
   showWhen('data-scim-when', scim);
+  document.getElementById('scim_nameid_field').addEventListener('change', function () {
+    document.getElementById('scim-nameid-superadmins').hidden = this.value === 'userName' || (scim !== 'on' && scim !== 'warn');
+  });
   showWhen('data-groups-when', groups);
   document.getElementById('group_source').value = groups;
 

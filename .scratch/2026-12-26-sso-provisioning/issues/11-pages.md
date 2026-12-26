@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 07, 09, 10
 
 Spec: [../spec.md](../spec.md) (Pages)
@@ -17,8 +17,8 @@ The two cards on `/admin/sso`, the conflict list with bulk Link, the changes on 
 
 ## Acceptance criteria
 
-- [ ] The pages match the approved mock
-- [ ] A token is shown once and never rendered again
-- [ ] Conflict values from the IdP are escaped
-- [ ] Saving the SAML form keeps the group settings
-- [ ] Light and dark at 1440, 820 and 390
+- [ ] The pages match the approved mock (they match; the user has not approved the mock yet)
+- [x] A token is shown once and never rendered again
+- [x] Conflict values from the IdP are escaped
+- [x] Saving the SAML form keeps the group settings
+- [x] Light and dark at 1440, 820 and 390

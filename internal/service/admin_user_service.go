@@ -52,11 +52,13 @@ func (s *AdminUserService) WithSCIM(scim *SCIMService) *AdminUserService {
 
 type AdminUserDetail struct {
 	model.AdminUserRow
-	SCIM          *model.SCIMUser
-	SoleOwnedOrgs []string
-	FormerNames   []model.FormerName
-	Passkeys      int
-	LastSignIn    *time.Time
+	SCIM *model.SCIMUser
+	// SuspendedBySCIM is false for a suspension an admin made.
+	SuspendedBySCIM bool
+	SoleOwnedOrgs   []string
+	FormerNames     []model.FormerName
+	Passkeys        int
+	LastSignIn      *time.Time
 }
 
 func (s *AdminUserService) List(ctx context.Context, f model.AdminUserFilter, page, perPage int) ([]model.AdminUserRow, int, error) {
@@ -80,6 +82,11 @@ func (s *AdminUserService) Get(ctx context.Context, username string) (*AdminUser
 	}
 	if s.scim != nil {
 		if d.SCIM, err = s.scim.ByAccount(ctx, row.User.ID); err != nil {
+			return nil, err
+		}
+	}
+	if row.User.Suspended() {
+		if d.SuspendedBySCIM, err = s.users.SuspendedBySCIM(ctx, row.User.ID); err != nil {
 			return nil, err
 		}
 	}

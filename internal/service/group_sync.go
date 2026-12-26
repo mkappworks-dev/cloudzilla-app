@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"math"
+	"slices"
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -53,8 +55,38 @@ func (s *GroupSyncService) SaveSettings(ctx context.Context, set model.GroupSync
 	return s.store.SaveSettings(ctx, set)
 }
 
-func (s *GroupSyncService) ListMappings(ctx context.Context, source string) ([]model.GroupMapping, error) {
-	return s.store.ListMappings(ctx, source)
+type GroupMappingPage struct {
+	model.GroupSyncSettings
+	Mappings []model.GroupMapping
+	// Groups are those received over SCIM, while they are the source.
+	Groups  []model.IDPGroup
+	Targets []string
+}
+
+func (s *GroupSyncService) Page(ctx context.Context) (*GroupMappingPage, error) {
+	set, err := s.store.Settings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	p := &GroupMappingPage{GroupSyncSettings: set}
+	if set.Source == model.GroupSourceOff {
+		return p, nil
+	}
+	if p.Mappings, err = s.store.ListMappings(ctx, set.Source); err != nil {
+		return nil, err
+	}
+	if p.Targets, err = s.store.ListTargets(ctx); err != nil {
+		return nil, err
+	}
+	if set.Source == model.GroupSourceSCIM {
+		if p.Groups, _, err = s.store.ListSCIMGroups(ctx, model.SCIMQuery{Limit: math.MaxInt32}); err != nil {
+			return nil, err
+		}
+		slices.SortFunc(p.Groups, func(a, b model.IDPGroup) int {
+			return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+		})
+	}
+	return p, nil
 }
 
 // AddMapping maps group, a value of the SAML attribute or the ID of a SCIM group, to target, "org" or "org/team".

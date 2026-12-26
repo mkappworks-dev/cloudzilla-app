@@ -126,6 +126,24 @@ func TestSCIMLink_RefusesWhatTheAdminDidNotSee(t *testing.T) {
 	}
 }
 
+func TestSCIMLink_RefusesOnceTheAddressIsNoLongerVerified(t *testing.T) {
+	e := newSCIMEnv(t)
+	uid, _ := e.inWay("jo")
+	verify := func(at string) {
+		testutil.Exec(t, e.db, `UPDATE users SET email_verified_at = `+at+` WHERE id = $1`, uid)
+		testutil.Exec(t, e.db, `UPDATE user_emails SET verified_at = `+at+` WHERE user_id = $1`, uid)
+	}
+	verify("NOW()")
+	c := e.onlyConflict()
+	if !c.EmailVerified {
+		t.Fatal("the address is not listed as verified")
+	}
+	verify("NULL")
+	if rr := e.adminPost("/api/v1/admin/scim/conflicts/link", linkForm(c)); rr.Code != http.StatusConflict {
+		t.Errorf("link = %d, want 409: the admin saw a verified address", rr.Code)
+	}
+}
+
 func TestSCIMLink_Bulk(t *testing.T) {
 	e := newSCIMEnv(t)
 	jo, joC := e.inWay("jo")
