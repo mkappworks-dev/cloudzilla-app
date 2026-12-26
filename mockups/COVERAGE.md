@@ -517,6 +517,11 @@ Some controls and forms have no behaviour. In particular:
   ones.
 - **Mock-only state:** `admin_access_policies.html?state=on|off|confirm` shows the allowlist with rules, with none, and
   with the confirm dialog open.
+- **Mock-only state:** `sso_settings.html?scim=off|new|token|on|warn` shows the SCIM card off, on with no request yet,
+  with a token just created, with conflicts, and on while SAML is off; without `scim` SAML was never set up, so SCIM
+  can't be turned on. `?link=verified|unverified|superadmin` opens the Link dialog, two accounts at once when separated
+  by a comma, and `?groups=off|saml|scim` picks where groups come from. `admin_user.html?u=rchen` is a provisioned
+  account and `?u=lena` one SCIM suspended.
 - **Mock-only state:** `package_detail.html?state=container|private|generic|delete|mismatch|relink|quota` shows a
   container package, one in a private repository, a generic package, the Delete tag dialog, a package after a transfer,
   the Re-link dialog, and the quota-reached notice. `repo_packages.html?state=list|publish|empty` shows the list, the

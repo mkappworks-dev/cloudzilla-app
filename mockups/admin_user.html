@@ -29,6 +29,7 @@
   <a href="admin_secret_scanning.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Secret scanning</a>
   <a href="admin_mode.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Admin mode <span class="text-xs font-normal text-muted-foreground">off</span></a>
 </nav>
+<script src="mock-states.js"></script>
 <div id="user-root" class="space-y-6"></div>
 </div>
 </main>
@@ -59,7 +60,8 @@
     malith: { name: 'Malith Kuruppu', email: 'malith@example.test', verified: true, sa: true, susp: null, totp: true, passkeys: 2, password: true, signin: 'Password, Google', created: 'Jan 12, 2026', last: 'Nov 6, 2026 08:12 UTC', orgs: [] },
     daisy: { name: 'Daisy Okafor', email: 'daisy@example.test', verified: true, sa: false, susp: null, totp: false, passkeys: 2, password: true, signin: 'Password', created: 'Feb 3, 2026', last: 'Nov 5, 2026 11:47 UTC', orgs: [], former: [{ name: 'daisy-okafor', until: 'Jan 18, 2027', redirects: true }] },
     yumi: { name: 'Yumi Tanaka', email: 'yumi@example.test', verified: true, sa: false, susp: null, totp: true, passkeys: 1, password: true, signin: 'Password, LDAP', created: 'Feb 19, 2026', last: 'Nov 5, 2026 17:20 UTC', orgs: [] },
-    rchen: { name: 'Rosa Chen', email: 'rchen@example.test', verified: true, sa: false, susp: null, totp: false, passkeys: 0, password: false, signin: 'SAML', created: 'Mar 7, 2026', last: 'Nov 3, 2026 21:05 UTC', orgs: [] },
+    rchen: { name: 'Rosa Chen', email: 'rchen@example.test', verified: true, sa: false, susp: null, totp: false, passkeys: 0, password: false, signin: 'SAML', scim: 'rosa.chen@example.test', created: 'Mar 7, 2026', last: 'Nov 3, 2026 21:05 UTC', orgs: [] },
+    lena: { name: 'Lena Fischer', email: 'lena@example.test', verified: true, sa: false, susp: 'Nov 6, 2026 07:30 UTC', suspBy: 'scim', totp: false, passkeys: 0, password: false, signin: 'SAML', scim: 'lena@example.test', created: 'Mar 9, 2026', last: 'Nov 2, 2026 10:15 UTC', orgs: [] },
     tomas: { name: 'Tomas Novak', email: 'tomas@example.test', verified: false, sa: false, susp: 'Nov 6, 2026 09:41 UTC', totp: false, passkeys: 0, password: true, signin: 'Password', created: 'Apr 22, 2026', last: null, orgs: ['acme-corp'] },
     priya: { name: 'Priya Raman', email: 'priya@example.test', verified: true, sa: true, susp: null, totp: true, passkeys: 3, password: true, signin: 'Password, Google', created: 'Jun 1, 2026', last: 'Nov 6, 2026 08:55 UTC', orgs: [] }
   };
@@ -101,10 +103,11 @@
       dd('Name', u.name ? esc(u.name) : dash) +
       dd('Email', esc(u.email) + ' <span class="text-xs text-muted-foreground">(' + (u.verified ? 'verified' : 'unverified') + ')</span>') +
       dd('Profile', '<a href="profile.html" class="hover:underline">@' + name + '</a>') +
-      (u.susp ? dd('Suspended', '<time>' + u.susp + '</time>') : '') +
+      (u.susp ? dd('Suspended', '<time>' + u.susp + '</time>' + (u.suspBy ? ' by your identity provider' : '')) : '') +
       dd('Two-factor', u.totp ? 'On' : 'Off') +
       dd('Passkeys', u.passkeys || 'None') +
       dd('Signs in with', u.signin) +
+      (u.scim ? dd('Provisioned by SCIM', 'As <span class="font-mono text-[13px] wrap-anywhere">' + esc(u.scim) + '</span>') : '') +
       dd('Created', '<time>' + u.created + '</time>') +
       dd('Last web sign-in', u.last ? '<time>' + u.last + '</time>' : '<span class="text-muted-foreground">Never recorded</span>') +
       dd('Sole owner of', u.orgs.length ? esc(u.orgs.join(', ')) : '<span class="text-muted-foreground">No organizations</span>') +
@@ -114,7 +117,7 @@
   function actions() {
     var rows = [];
     if (u.susp) {
-      rows.push(row('Unsuspend', 'Lets the account sign in again. Its tokens, SSH keys and app grants work again; its old sessions stay signed out.',
+      rows.push(row('Unsuspend', 'Lets the account sign in again. Its tokens, SSH keys and app grants work again; its old sessions stay signed out.' + (u.suspBy ? ' Your identity provider suspended it, and does so again if it repeats the change.' : ''),
         btn(CLS.suc, 'Unsuspend', { act: 'unsuspend', title: 'Unsuspend @' + name + '?', msg: '@' + name + ' will be able to sign in, push and use tokens again.', toast: 'Account unsuspended' })));
     } else {
       rows.push(row('Suspend', 'Signs the account out everywhere and blocks sign-in, tokens, SSH keys and deploy keys on its repositories. Its content stays visible.',
@@ -136,6 +139,10 @@
     if (u.passkeys) {
       rows.push(row('Remove passkeys', 'Deletes every passkey of the account, for a lost or stolen device. Password, provider and two-factor sign-in stay as they are. They are emailed.',
         btn(CLS.out, 'Remove passkeys', { act: 'passkeys', title: 'Remove @' + name + '’s passkeys?', msg: (u.passkeys === 1 ? 'Their passkey stops' : 'All ' + u.passkeys + ' passkeys stop') + ' working. This cannot be undone, but @' + name + ' can add new ones.\n\nThey stay signed in where they already are. If a device was stolen, use “Revoke tokens and keys” as well, which signs them out everywhere.', toast: 'Passkeys removed', danger: true })));
+    }
+    if (u.scim) {
+      rows.push(row('Unlink from SSO', 'Ends SAML sign-in and SCIM updates for this account. It keeps its repositories and memberships, and needs a password reset link to sign in again.',
+        btn(CLS.out, 'Unlink', { act: 'unlink', title: 'Unlink @' + name + ' from SSO?', msg: '@' + name + ' is signed out and can’t sign in until you issue a password reset link. Your identity provider will report them as a conflict when it next sends them.', toast: 'Account unlinked', danger: true })));
     }
     if (u.password && !u.susp) {
       rows.push(resetLink ? resetLinkBox() : row('Password reset link', 'Creates a single-use link that sets a new password, for you to pass on. It lasts 24 hours and replaces any earlier link. The account is emailed a notice, not the link.',
@@ -211,8 +218,9 @@
   }
 
   function apply(act) {
-    if (act === 'unsuspend') u.susp = null;
-    else if (act === 'suspend') u.susp = 'Nov 6, 2026 10:04';
+    if (act === 'unsuspend') u.susp = u.suspBy = null;
+    else if (act === 'unlink') { u.scim = null; u.password = true; u.signin = 'Password'; }
+    else if (act === 'suspend') { u.susp = 'Nov 6, 2026 10:04'; u.suspBy = null; }
     else if (act === 'promote') u.sa = true;
     else if (act === 'demote') u.sa = false;
     else if (act === 'reset2fa') u.totp = false;

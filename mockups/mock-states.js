@@ -6,6 +6,12 @@
     'totp_verify.html': [['Account', ['No passkey', ''], ['Has a passkey', 'passkey=1'], ['Has a passkey, locked', 'passkey=1&locked=1']]],
     'account_settings.html': [['Passkeys', ['Two', ''], ['None', 'passkeys=none'], ['Prompt closed', 'passkeys=continue'], ['Limit reached', 'passkeys=full'], ['Hostname changed', 'passkeys=moved'], ['LDAP account', 'passkeys=ldap'], ['Wrong address', 'passkeys=host'], ['Unavailable', 'passkeys=off']]],
     'admin_settings.html': [['Passkeys', ['Working', ''], ['Unusable base_url', 'passkeys=http'], ['Hostname changed', 'passkeys=moved']]],
+    'sso_settings.html': [
+      ['SCIM', ['SAML never set up', ''], ['Off', 'scim=off'], ['On, no request yet', 'scim=new'], ['Token just created', 'scim=token'], ['On, with conflicts', 'scim=on'], ['On, SAML turned off', 'scim=warn']],
+      ['Link', ['Verified', 'link=verified'], ['Unverified', 'link=unverified'], ['Superadmin', 'link=superadmin'], ['Two at once', 'link=verified,unverified']],
+      ['Groups', ['Off', 'scim=on&groups=off'], ['From SAML', 'groups=saml'], ['From SCIM', 'scim=on&groups=scim']]
+    ],
+    'admin_user.html': [['Single sign-on', ['Local account', ''], ['Provisioned', 'u=rchen'], ['Suspended by SCIM', 'u=lena']]],
     'repo_import.html': [
       ['Form', ['Empty', ''], ['GitHub token', 'more=1&source=github'], ['GitLab token', 'more=1&source=gitlab'], ['Other host', 'more=1'], ['Kept in sync', 'sync=1']],
       ['Status', status('Queued', 'queued'), status('Copying code', 'copying'), status('Running', 'running'), status('Rate limited', 'waiting'), status('Paused: token', 'paused'),

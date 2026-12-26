@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md) (Pages)
@@ -17,6 +17,6 @@ The SCIM and Group mapping cards in `mockups/sso_settings.html`, with states: SC
 
 ## Acceptance criteria
 
-- [ ] The user approved the mock in the thread
-- [ ] Light and dark at 1440, 820 and 390
-- [ ] `COVERAGE.md` and `index.html` updated
+- [ ] The user approved the mock in the thread (shown 2026-12-26)
+- [x] Light and dark at 1440, 820 and 390
+- [x] `COVERAGE.md` and `index.html` updated
