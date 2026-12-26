@@ -244,7 +244,7 @@ func TestRun_FillsEveryRepository(t *testing.T) {
 
 		var base, head string
 		if err := db.QueryRow(`SELECT base_branch, head_branch FROM pull_requests p JOIN repositories r ON r.id = p.repo_id
-			WHERE r.owner_name = $1 AND r.name = $2 AND p.base_branch <> 'main'`, owner, name).Scan(&base, &head); err != nil {
+			WHERE r.owner_name = $1 AND r.name = $2 AND p.base_branch = 'release/next'`, owner, name).Scan(&base, &head); err != nil {
 			t.Fatalf("%s/%s pull request into a release branch: %v", owner, name, err)
 		}
 		if m, err := svcs.Code.Mergeability(ctx, owner, name, base, head); err != nil || !m.HasConflicts {
