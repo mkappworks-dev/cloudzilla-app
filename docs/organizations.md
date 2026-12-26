@@ -92,6 +92,10 @@ Only members of the org, and a superadmin in admin mode, get the tab and the Ove
 back to Overview, and `GET /api/v1/orgs/{org}/members` answers 403. The form works without JavaScript. The People tab
 keeps the unfiltered count; a filtered list says "N of M members" and links back to the whole list.
 
+Someone a group at the identity provider added has an **SSO** badge here and on teams. While a group still gives the
+membership, there is no **Remove** and the routes answer `409`, for leaving too
+([sso](./sso.md#mapping-groups-to-organizations-and-teams)).
+
 An owner gets controls on every row but their own: a role select, which asks for the owner's confirmation before
 promoting ([access-control](./access-control.md#confirming-sensitive-actions)), and Remove. Everyone else sees each role
 as text. The rows are `fragments.OrgMembers`, rendered into `#org-people-list`. Their actions send `q` and `filter_role`
@@ -192,6 +196,8 @@ org role stays `owner` or `member`.
 - Renaming re-derives the slug, so the page address changes and the old one 404s.
 - Only an owner creates, renames and deletes teams and edits their members. Any org member can list teams and read a
   team's roster; an outsider gets `ErrTeamNotFound` (404), never a 403.
+- A group at the identity provider can also add and remove members
+  ([sso](./sso.md#mapping-groups-to-organizations-and-teams)).
 - Only a current org member joins (`ErrNotOrgMember`). `TeamStore.AddMember` share-locks the org row that
   `OrgStore.changeMember` locks exclusively, so a join can't land after the removal that should have dropped it.
 - Leaving or being removed from the org deletes the person's `team_members` rows for that org in the same statement as
@@ -248,7 +254,7 @@ Profile edits, repository-default changes, renames, ownership transfers and dele
 | GET    | `/api/v1/orgs/{org}`                                 | —          | Get org by name, including profile fields and repository defaults                                                                                           |
 | GET    | `/api/v1/orgs/{org}/members`                         | Required   | List org members; members only                                                                                                                              |
 | POST   | `/api/v1/orgs/{org}/members`                         | Required   | Add member (`username`, `role`, optional `team` slug); owner only                                                                                           |
-| DELETE | `/api/v1/orgs/{org}/members/{username}`              | Required   | Remove member; owner only, except a member may remove themselves; last owner blocked                                                                        |
+| DELETE | `/api/v1/orgs/{org}/members/{username}`              | Required   | Remove member; owner only, except a member may remove themselves; last owner blocked; 409 while a group at the identity provider gives it                   |
 | POST   | `/api/v1/orgs/{org}/members/{username}/role`         | Required   | Change a member's role (`role`: `owner` or `member`); owner only; last owner cannot be demoted                                                              |
 | POST   | `/api/v1/orgs/{org}/repos`                           | Required   | Create a repo under the org; owner only; omitted `private` falls back to `default_repo_visibility`                                                          |
 | POST   | `/api/v1/orgs/{org}/transfer`                        | Required   | Transfer org ownership (`new_owner`, optional `confirm_name` form fields); owner only; demotes self to member                                               |
@@ -260,7 +266,7 @@ Profile edits, repository-default changes, renames, ownership transfers and dele
 | DELETE | `/api/v1/orgs/{org}/teams/{slug}`                    | Required   | Delete a team; owner only                                                                                                                                   |
 | GET    | `/api/v1/orgs/{org}/teams/{slug}/members`            | Required   | List a team's members; any org member                                                                                                                       |
 | POST   | `/api/v1/orgs/{org}/teams/{slug}/members`            | Required   | Add an org member to the team (`username`); owner only; 422 for someone outside the org                                                                     |
-| DELETE | `/api/v1/orgs/{org}/teams/{slug}/members/{username}` | Required   | Remove a member from the team; owner only                                                                                                                   |
+| DELETE | `/api/v1/orgs/{org}/teams/{slug}/members/{username}` | Required   | Remove a member from the team; owner only; 409 while a group at the identity provider gives it                                                              |
 | GET    | `/api/v1/orgs/{org}/teams/{slug}/repos`              | Required   | List a team's repository grants; any org member, but only an owner gets a non-empty list                                                                    |
 | POST   | `/api/v1/orgs/{org}/teams/{slug}/repos`              | Required   | Grant the team a role on an org repo (`repo`, `role`); owner only; 422 for a repo outside the org                                                           |
 | DELETE | `/api/v1/orgs/{org}/teams/{slug}/repos/{repo}`       | Required   | Revoke the team's grant on a repo; owner only                                                                                                               |

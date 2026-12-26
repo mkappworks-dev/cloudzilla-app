@@ -13,8 +13,8 @@ the unversioned paths.
 
 **Where the API is.** The API is served under `/api/v1`. A request to an unversioned `/api/...` path is rewritten to its
 `/api/v1` form before anything decides from the path, so the two are one route with one set of rules. The aliases stay
-until 1.0, when stream 37 decides. The runner protocol (`/api/runner/`) and the registry (`/v2`) are protocols of their
-own and keep their paths.
+until 1.0, when stream 37 decides. The runner protocol (`/api/runner/`), SCIM (`/api/scim/v2`) and the registry (`/v2`)
+are protocols of their own and keep their paths.
 
 **What is covered.** The JSON requests and responses in the [API reference](../api-reference.md), the config keys in the
 [configuration reference](../configuration.md), and the Workflow keys in the [CI docs](../ci.md). Routes under `/api`

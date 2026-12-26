@@ -318,8 +318,20 @@ digest. A Manifest with no Tag is untagged.
 
 **Identity provider (IdP)** — the SAML server that authenticates a User and tells the Instance who they are.
 
-**Group mapping** — the rule giving a Directory group an instance role. While one is set, the Directory decides the role
-of every LDAP account.
+**Group mapping** — a rule about a group kept elsewhere. A Directory group is given an instance role, and while one is,
+the Directory decides the role of every LDAP account. A group at the Identity provider is given membership of an
+Organization or Team.
+
+**Synced member** — a member of an Organization or Team whom a Group mapping added, shown with an SSO badge. Sync
+removes only these, and never an owner.
+
+**Provisioned account** — an account the Identity provider manages over SCIM: it creates, updates and suspends it.
+
+**SCIM token** — the Instance's own credential (`czs_`) that the Identity provider sends with SCIM requests. It belongs
+to no User.
+
+**Link** — a superadmin's handing an existing account to the Identity provider after SCIM met it. Never done by email
+alone.
 
 **Sync account** — the Directory identity the Instance reads groups with when no User is signing in. It is not a User.
 

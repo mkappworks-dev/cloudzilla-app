@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Stream [11](../../docs/roadmap/streams/11-sso-provisioning.md). Docs to read first: [sso](../../docs/sso.md),
 [access-control](../../docs/access-control.md#suspended-accounts), [organizations](../../docs/organizations.md),

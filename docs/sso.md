@@ -1,10 +1,12 @@
-# SSO (LDAP and SAML)
+# SSO (LDAP, SAML and SCIM)
 
 `SSOService` (`internal/service/sso_service.go`, with `sso_ldap.go`, `sso_saml.go` and `sso_provision.go` beside it)
-signs users in through a corporate directory (LDAP) or an identity provider (SAML 2.0). A superadmin configures each
-provider at `/admin/sso`; the settings live in `sso_configs` (migration 106), one row per provider, with the provider's
-settings as JSONB. Sign-in links an account through `users.sso_provider` and `users.sso_id`, which are unique together.
-For how the sessions, 2FA and confirmation prompts treat SSO accounts, see [access-control](./access-control.md).
+signs users in through a corporate directory (LDAP) or an identity provider (SAML 2.0). The identity provider can also
+manage the accounts ([SCIM](#scim)) and decide who is in an organization or team
+([mapping groups](#mapping-groups-to-organizations-and-teams)). A superadmin configures each provider at `/admin/sso`;
+the settings live in `sso_configs` (migration 106), one row per provider, with the provider's settings as JSONB. Sign-in
+links an account through `users.sso_provider` and `users.sso_id`, which are unique together. For how the sessions, 2FA
+and confirmation prompts treat SSO accounts, see [access-control](./access-control.md).
 
 ## Settings
 
@@ -182,7 +184,8 @@ Decryption is XML Encryption on the standard library and etree (`sso_saml_xmlenc
 The username comes from the first of `uid`, `username`, `sAMAccountName` or the `…/claims/name` attribute, falling back
 to the `NameID`. The email comes from `email`, `mail`, `emailAddress` or the `…/claims/emailaddress` attribute, falling
 back to the `NameID`. `GET /auth/saml/metadata` serves the SP metadata (ACS location, `WantAssertionsSigned="true"`, the
-NameID format and the encryption certificate when set). SAML group mapping is not supported.
+NameID format and the encryption certificate when set). Groups are read from one more attribute when it is the source
+for [mapping groups](#mapping-groups-to-organizations-and-teams).
 
 ### Signature
 
@@ -209,10 +212,11 @@ verify.
 
 1. An account already linked to the `(provider, sso_id)` pair signs in.
 2. Otherwise an account that owns the email is **not** linked: the sign-in fails and the user must sign in another way.
-   Only the IdP operator vouches for the address, so it never counts as proof of ownership.
+   Only the IdP operator vouches for the address, so it never counts as proof of ownership. With SCIM on, a superadmin
+   can [link](#needs-attention) the account.
 3. Otherwise a new account is created (`ProvisionSSOUser`), with no password, if `allow_registration` is on; if it is
-   off, sign-in fails with `ErrRegistrationDisabled`. The username is the asserted one lowercased, with other characters
-   replaced by `_` and fitted to the owner-name rule.
+   off, sign-in fails with `ErrRegistrationDisabled`. While [SCIM](#scim) is on, SAML never creates one. The username is
+   the asserted one lowercased, with other characters replaced by `_` and fitted to the owner-name rule.
 
 Both providers refuse when `allow_login` is off (`ErrLoginDisabled`), and a suspended account gets
 `ErrAccountSuspended`. A user with 2FA on is sent to `/auth/2fa` before the session starts.
@@ -221,15 +225,181 @@ An LDAP or SAML account can have [passkeys](./access-control.md#passkeys), for t
 changes. It can't sign in with one: that would skip the directory, which decides whether the account may still sign in
 and which role it has. The login page then names the provider to use.
 
+## SCIM
+
+The identity provider creates, updates and suspends accounts over SCIM 2.0 at `<server.base_url>/api/scim/v2`. Those
+people sign in through SAML; SCIM with LDAP sign-in is not supported. It turns on at `/admin/sso`, only while SAML is
+on. If SAML is turned off later, SCIM keeps running so that suspensions still arrive, and the card warns. Code:
+`internal/service/scim_*.go`, `internal/store/scim_*.go`, `internal/handler/scim_*.go`.
+
+### Setting it up
+
+1. Set SAML up and check that one person can sign in.
+2. Turn SCIM on, create a token and copy it. It is shown once.
+3. Give the identity provider the base URL and the token:
+
+   | Provider           | Where                                                                                                          |
+   | ------------------ | -------------------------------------------------------------------------------------------------------------- |
+   | Microsoft Entra ID | Enterprise application → Provisioning → Automatic: **Tenant URL** and **Secret token**                         |
+   | Okta               | A SCIM 2.0 app integration with **OAuth bearer token** (header) authentication: base URL and token             |
+   | authentik          | A SCIM provider (URL and token), set as the backchannel provider of the application that has the SAML provider |
+
+4. Check that the SCIM field chosen under **SAML NameID comes from** (`userName` by default, or `externalId`) holds the
+   same value the identity provider sends as the SAML `NameID`. Entra sends `userPrincipalName` as both by default. If
+   the two differ, provisioned people can't sign in.
+5. Assign a few people first, then resolve what appears under **Needs attention** before assigning everyone.
+
+Once SCIM is on, a SAML sign-in no longer creates accounts, whatever `allow_registration` says: someone the identity
+provider hasn't provisioned is told to ask their administrator.
+
+### Token
+
+Guard a SCIM token like an admin password. **Whoever holds a stolen one can create and suspend accounts, and together
+with an ordinary account at the identity provider can take over an ordinary account here**, by giving it their own
+identity. That is inherent in SCIM. Superadmins are excluded (see [Superadmins](#superadmins)), and every change of
+identity is audited as `scim.user.identity` with the old and new values.
+
+- `czs_` plus 64 hex characters, stored as a SHA-256 hash in `scim_tokens`, with an optional expiry. At most two exist,
+  so one can be replaced without a gap.
+- It belongs to no user: suspending or deleting its creator changes nothing. It opens `/api/scim/v2` and nothing else,
+  and no other credential opens that.
+- Creating and deleting one is [confirmed](./access-control.md#confirming-sensitive-actions). One found in a pushed
+  commit is deleted and every active superadmin is emailed ([secret scanning](./secret-scanning.md#auto-revoke)).
+- A bad token answers `401` and counts against the client's IP. A valid one answers `403` while SCIM is off. The
+  [IP allowlist](./access-control.md#ip-allowlist) applies to the identity provider like to anyone else, so allow its
+  addresses. Requests have their own [rate limit](./configuration.md#rate-limits), `scim`.
+
+### Protocol
+
+| Route                                                  | Methods                         |
+| ------------------------------------------------------ | ------------------------------- |
+| `/Users`, `/Groups`                                    | `GET` (list and filter), `POST` |
+| `/Users/{id}`, `/Groups/{id}`                          | `GET`, `PUT`, `PATCH`, `DELETE` |
+| `/ServiceProviderConfig`, `/ResourceTypes`, `/Schemas` | `GET`                           |
+
+- The IDs are random UUIDs. Only provisioned accounts and received groups are visible: looking up a local account finds
+  nothing.
+- Filters take `eq` and `and` on `id`, `userName`, `externalId` and `displayName`; anything else is `400 invalidFilter`.
+  Lists take `startIndex`, `count` (at most 200) and `excludedAttributes=members`.
+- `PATCH` accepts the forms Entra and Okta send, such as `"active": "False"`, a `replace` without a path, and
+  `members[value eq "…"]`. An `active` that can't be read is `400`, never "true". A `PUT` without `active` or without
+  `members` leaves that as it was. Unknown attributes are ignored, and `password` is dropped.
+- Bodies are limited to 5 MB. Bulk requests, sorting, ETags, `/Me` and password changes are not supported, and
+  `ServiceProviderConfig` says so.
+
+### Provisioned accounts
+
+A provisioned account has a `scim_users` row beside its `sso_provider = 'saml'` link, no password and an unverified
+email. Its username is the part of `userName` before the `@`, with other characters replaced by `-`.
+
+| The identity provider creates someone           | Answer                                                |
+| ----------------------------------------------- | ----------------------------------------------------- |
+| whom nobody here matches                        | `201`, a new account; suspended if sent as inactive   |
+| whose `NameID` an account already signs in with | `201`, that account is adopted and keeps its username |
+| whose email or username belongs to an account   | `409`, listed under **Needs attention**               |
+| whose username can't be used                    | `409`, listed too                                     |
+| who is provisioned already                      | `409`                                                 |
+
+An account is **never linked by its email or username** ([ADR 19](./adr/0019-scim-never-links-by-email.md)), and a taken
+username gets no number.
+
+**Updates.** A new `userName` or `externalId` always changes the identity the person signs in with. The username follows
+as an ordinary [rename](./username-rename.md), without the limit on held names, unless somebody here chose another one
+meanwhile; a refused rename is listed and the request still succeeds. A new email applies only to an account without a
+password and arrives unverified. The email isn't derived again from a changed `userName`. A value counts as changed
+against what the identity provider last sent, so a person's own later edits survive a repeated `PUT`.
+
+**Suspension.** `active: false` and `DELETE` suspend the account like an admin does, so every
+[way in](./access-control.md#suspended-accounts) closes at once. `DELETE` also removes the SCIM and SAML link and the
+memberships its groups gave; the account, its repositories and its username stay, and only a superadmin deletes
+accounts. A suspension applies even when the rest of the same request is refused. `active: true` lifts only a suspension
+that SCIM made (`users.suspended_by_scim`); one made by an admin stays. The sole owner of an organization is suspended
+too: the audit entry names the organizations, and `/admin/organizations` lists them under **No active owner**.
+
+#### Superadmins
+
+SCIM may suspend a superadmin, lift its own suspension and change their group memberships. A new sign-in identity is
+`409` and waits for approval; a new email, name or username is not applied. The last active superadmin is never
+suspended: `409`, audited as `scim.user.suspend_refused`. Changing **SAML NameID comes from** relinks every provisioned
+account at once, superadmins included, so the form lists each superadmin's new value, and is refused if any account
+lacks one or a superadmin's changed since.
+
+### Needs attention
+
+Each refusal is one row in `scim_conflicts`, updated on every attempt and removed once resolved. A decision carries a
+fingerprint of what the page showed, and is refused with `409` if the row or its account changed since.
+
+| Row                    | Meaning                                     | Action                              |
+| ---------------------- | ------------------------------------------- | ----------------------------------- |
+| Existing account       | The email or username belongs to an account | **Link**, one or several            |
+| Username can't be used | Taken by an organization, held or invalid   | Change it at the identity provider  |
+| New identity           | For a superadmin                            | **Approve**                         |
+| Rename refused         | The identity did change                     | **Rename**, to that or another name |
+| Email not applied      | The account has a password, or it is taken  | None                                |
+
+A row stays while the identity provider keeps the request open. One for a person it no longer assigns stays too: there
+is no way to dismiss it.
+
+**Link** hands the account to the identity provider. Link only when both are the same person: anyone could have
+registered the email or username first. The dialog shows the address the identity provider sent and whether the account
+ever verified it. Where it didn't, linking also deletes the account's tokens, SSH keys, passkeys and app authorizations,
+unless the superadmin unticks that.
+
+- The password and Google sign-in are removed and sessions end. A superadmin keeps both ways in, for when the identity
+  provider is down, and is linked alone.
+- An LDAP account can't be linked. An account whose person is inactive at the identity provider ends up suspended, and
+  one that SCIM suspended is active again if the person is.
+
+**Unlink from SSO**, on `/admin/users/{username}`, removes the SAML and SCIM link and ends sessions. The person then
+needs a [reset link](./access-control.md#resetting-a-forgotten-password), and the identity provider meets them as an
+existing account the next time it sends them.
+
+## Mapping groups to organizations and teams
+
+A superadmin maps a group at the identity provider to an organization or a team. This is separate from the LDAP
+[group mapping](#group-mapping), which sets the instance role; LDAP groups can't be mapped to teams. Settings are the
+`groups` row of `sso_configs`, mappings `group_mappings`; code: `internal/service/group_sync.go`, `sso_saml_groups.go`,
+`scim_groups.go`, `internal/store/group_sync_store.go`.
+
+**Groups come from** one place: nowhere (the default), SAML or SCIM.
+
+| Source | A group is                                                    | Applied                                         |
+| ------ | ------------------------------------------------------------- | ----------------------------------------------- |
+| SAML   | a value of the `groups_attribute`, compared exactly           | when the person signs in                        |
+| SCIM   | one the identity provider pushed; a rename keeps its mappings | as soon as the identity provider sends a change |
+
+- A mapping gives the `member` role in an organization, or membership of a team, which brings the organization with it.
+  It never makes anyone an owner or superadmin. A group may have several mappings and a team several groups. A group
+  without a mapping does nothing.
+- Entra sends object IDs as SAML group values, in the attribute
+  `http://schemas.microsoft.com/ws/2008/06/identity/claims/groups`.
+- **SAML:** an assertion without the attribute counts as being in no groups. When a person has too many groups, Entra
+  sends a link instead (`…/groups.link`); then nothing changes and the log warns.
+- **SCIM:** groups are stored whatever the source is, and apply from the next push after SCIM is chosen. A second group
+  of the same name is `409`.
+
+**Synced members** have `synced` set on their `org_members` or `team_members` row and an **SSO** badge. Sync adds and
+removes only those: a member added by hand stays, with their role. Making a synced member an owner clears the mark, so
+sync never removes an owner. While a group of the current source gives a membership, removing it or leaving is refused
+with `409` on every route, since the next sync would restore it; change the group instead. Switching the source, or
+turning it off, removes nobody, and deleting a mapping removes the people only it gave.
+
+With SAML, groups change only at sign-in. Someone removed from a group keeps the team until they next sign in, and a
+leaver who never does keeps it for good: suspend the account, or use SCIM.
+
 ## Routes
 
-| Method   | Path                                   | Notes                                                            |
-| -------- | -------------------------------------- | ---------------------------------------------------------------- |
-| GET/POST | `/admin/sso`                           | Settings page and save; superadmin                               |
-| POST     | `/admin/sso/test`                      | Test connection; superadmin, confirmed, saves nothing            |
-| POST     | `/api/v1/admin/sso/{provider}/enabled` | `enabled=true\|false`; 422 until the required settings are saved |
-| POST     | `/auth/ldap`                           | `username`, `password`; rate-limited per IP                      |
-| GET      | `/auth/saml`                           | Redirect to the IdP                                              |
-| POST     | `/auth/saml/callback`                  | Assertion consumer service                                       |
-| GET      | `/auth/saml/return`                    | Where a SAML confirmation lands before returning to its page     |
-| GET      | `/auth/saml/metadata`                  | SP metadata XML                                                  |
+| Method   | Path                                    | Notes                                                                  |
+| -------- | --------------------------------------- | ---------------------------------------------------------------------- |
+| GET/POST | `/admin/sso`                            | Settings page and save; superadmin                                     |
+| POST     | `/admin/sso/test`                       | Test connection; superadmin, confirmed, saves nothing                  |
+| POST     | `/api/v1/admin/sso/{provider}/enabled`  | `enabled=true\|false`; 422 until the required settings are saved       |
+| POST     | `/auth/ldap`                            | `username`, `password`; rate-limited per IP                            |
+| GET      | `/auth/saml`                            | Redirect to the IdP                                                    |
+| POST     | `/auth/saml/callback`                   | Assertion consumer service                                             |
+| GET      | `/auth/saml/return`                     | Where a SAML confirmation lands before returning to its page           |
+| GET      | `/auth/saml/metadata`                   | SP metadata XML                                                        |
+| *        | `/api/scim/v2/*`                        | [SCIM](#protocol), with a SCIM token                                   |
+| POST     | `/api/v1/admin/scim/*`                  | SCIM switch, NameID field, tokens and conflicts; superadmin, confirmed |
+| POST     | `/api/v1/admin/sso/groups/*`            | Group source and mappings; superadmin, confirmed                       |
+| POST     | `/api/v1/admin/users/{username}/unlink` | Unlink from SAML and SCIM; superadmin, confirmed                       |

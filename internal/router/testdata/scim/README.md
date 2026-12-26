@@ -1,6 +1,7 @@
 # SCIM request bodies
 
-Copied verbatim from the identity providers' documentation on 2026-12-26. Tests replace only the IDs.
+The `entra-*` and `okta-*` files are copied verbatim from the identity providers' documentation on 2026-12-26. The
+`authentik-*` files are what authentik 2026.11.1 sent to Cloudzilla that day, reformatted. Tests replace only the IDs.
 
 | Files                                                                                                                                                     | Source                                                                                                                         |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |

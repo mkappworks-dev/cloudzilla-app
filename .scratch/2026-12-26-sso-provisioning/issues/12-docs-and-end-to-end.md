@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02 to 11
 
 Spec: [../spec.md](../spec.md) (all)
@@ -17,7 +17,7 @@ Spec: [../spec.md](../spec.md) (all)
 
 ## Acceptance criteria
 
-- [ ] A real SCIM client in Docker creates, renames, groups and suspends a person, with its requests kept as fixtures
-- [ ] The docs name the risk of a stolen token
-- [ ] Stream 11's criteria are ticked and its Status is `done`
-- [ ] Lint, unit and integration tests and `npm run fmt:check` pass
+- [x] A real SCIM client in Docker creates, renames, groups and suspends a person, with its requests kept as fixtures
+- [x] The docs name the risk of a stolen token
+- [x] Stream 11's criteria are ticked and its Status is `done`
+- [x] Lint, unit and integration tests and `npm run fmt:check` pass

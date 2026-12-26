@@ -235,3 +235,27 @@ func TestSCIMGroups_LocalAccountsStayInvisible(t *testing.T) {
 		t.Errorf("a local account as a member = %d, want 400", rr.Code)
 	}
 }
+
+func TestSCIM_Authentik(t *testing.T) {
+	const joyID, liID = "e8c08808-711f-4d25-934e-c750cfab7519", "e8de6cc0-5c7e-4383-8842-80096222bc87"
+	e := newSCIMGroupEnv(t)
+	joy, _ := e.want(e.scim(http.MethodPost, "/Users", scimFixture(t, "authentik-user-create")), http.StatusCreated)["id"].(string)
+	uid := e.account(joy)
+	group := e.createGroup(scimFixture(t, "authentik-group-create"))
+	e.mapSCIM(group, "acme/red")
+	e.patchGroup(group, scimFixture(t, "authentik-group-add-member", joyID, joy))
+	e.wantIn(uid, "member* red*")
+
+	e.want(e.scim(http.MethodPut, "/Users/"+joy, scimFixture(t, "authentik-user-rename", joyID, joy)), http.StatusOK)
+	e.wantColumns(uid, map[string]string{"username": "joy-new", "sso_id": "joy.new@corp.example.test", "email": "joy@corp.example.test"})
+	e.patchGroup(group, scimFixture(t, "authentik-group-rename"))
+	if name := e.want(e.scim(http.MethodGet, "/Groups/"+group, ""), http.StatusOK)["displayName"]; name != "Engineers" {
+		t.Errorf("group = %v, want Engineers", name)
+	}
+	e.wantIn(uid, "member* red*")
+
+	e.want(e.scim(http.MethodPut, "/Users/"+joy, scimFixture(t, "authentik-user-suspend", joyID, joy)), http.StatusOK)
+	e.wantColumns(uid, map[string]string{"suspended_by_scim": "true"})
+	e.patchGroup(group, scimFixture(t, "authentik-group-remove-member", liID, joy))
+	e.wantIn(uid, "out")
+}
