@@ -25,37 +25,55 @@ func lockSCIMUser(ctx context.Context, tx *sql.Tx, userID int64) (*model.SCIMUse
 	return u, nil
 }
 
-// SetIdentity moves the SAML link with userName and externalId, and returns what they were. For a superadmin it needs
-// approved, unless only the case of userName differs.
-func (s *SCIMStore) SetIdentity(ctx context.Context, userID int64, p model.SCIMProfile, approved bool) (model.SCIMProfile, error) {
+// SetIdentity moves the SAML link with userName and externalId, and returns what they were. A superadmin's needs
+// ApproveIdentity, unless only the case of userName differs.
+func (s *SCIMStore) SetIdentity(ctx context.Context, userID int64, p model.SCIMProfile) (model.SCIMProfile, error) {
 	var old model.SCIMProfile
 	err := s.inTx(ctx, "scim user identity", func(tx *sql.Tx) error {
-		nameID, err := scimNameID(ctx, tx, p)
-		if err != nil {
-			return err
+		u, err := setSCIMIdentity(ctx, tx, userID, p, false)
+		if err == nil {
+			old = u.SCIMProfile
 		}
-		u, err := lockSCIMUser(ctx, tx, userID)
-		if err != nil {
-			return err
-		}
-		old = u.SCIMProfile
-		same := strings.EqualFold(old.UserName, p.UserName) && old.ExternalID == p.ExternalID
-		if u.IsSuperadmin && !approved && !same {
-			return ErrSCIMSuperadmin
-		}
-		if _, err := tx.ExecContext(ctx,
-			`UPDATE scim_users SET idp_username = $2, external_id = $3, updated_at = NOW() WHERE user_id = $1`,
-			userID, p.UserName, p.ExternalID); err != nil {
-			return scimWriteError("scim user identity", err)
-		}
-		if _, err := tx.ExecContext(ctx,
-			`UPDATE users SET sso_provider = $2, sso_id = $3, updated_at = NOW() WHERE id = $1 AND sso_id IS DISTINCT FROM $3`,
-			userID, model.SSOProviderSAML, nameID); err != nil {
-			return scimWriteError("scim user identity link", err)
-		}
-		return nil
+		return err
 	})
 	return old, err
+}
+
+// setSCIMIdentity returns the account as it was.
+func setSCIMIdentity(ctx context.Context, tx *sql.Tx, userID int64, p model.SCIMProfile, approved bool) (*model.SCIMUser, error) {
+	nameID, err := scimNameID(ctx, tx, p)
+	if err != nil {
+		return nil, err
+	}
+	u, err := lockSCIMUser(ctx, tx, userID)
+	if err != nil {
+		return nil, err
+	}
+	same := asciiLower(u.UserName) == asciiLower(p.UserName) && u.ExternalID == p.ExternalID
+	if u.IsSuperadmin && !approved && !same {
+		return nil, ErrSCIMSuperadmin
+	}
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE scim_users SET idp_username = $2, external_id = $3, updated_at = NOW() WHERE user_id = $1`,
+		userID, p.UserName, p.ExternalID); err != nil {
+		return nil, scimWriteError("scim user identity", err)
+	}
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE users SET sso_provider = $2, sso_id = $3, updated_at = NOW() WHERE id = $1 AND sso_id IS DISTINCT FROM $3`,
+		userID, model.SSOProviderSAML, nameID); err != nil {
+		return nil, scimWriteError("scim user identity link", err)
+	}
+	return u, nil
+}
+
+// asciiLower folds no more than SAML sign-in does (GetProvisionedUserByNameID).
+func asciiLower(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r >= 'A' && r <= 'Z' {
+			return r + 'a' - 'A'
+		}
+		return r
+	}, s)
 }
 
 // SetName reports whether the account's own name was written too, which it never is for a superadmin.

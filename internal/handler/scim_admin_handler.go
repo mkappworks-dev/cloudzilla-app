@@ -44,7 +44,7 @@ func (h *Handler) SaveSCIMSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	field := r.FormValue("nameid_field")
-	if err := h.Services.SCIM.SetNameIDField(r.Context(), field); err != nil {
+	if err := h.Services.SCIM.SetNameIDField(r.Context(), field, r.FormValue("superadmins_seen")); err != nil {
 		scimAdminError(w, "settings", err)
 		return
 	}
@@ -110,6 +110,20 @@ func scimAdminError(w http.ResponseWriter, op string, err error) {
 		writeError(w, http.StatusUnprocessableEntity, "Turn on SAML first: provisioned accounts sign in through it.")
 	case errors.Is(err, service.ErrSCIMInvalidField):
 		writeError(w, http.StatusUnprocessableEntity, "The NameID comes from userName or externalId.")
+	case errors.Is(err, service.ErrSCIMSuperadminsChanged), errors.Is(err, service.ErrSCIMConflictChanged):
+		writeError(w, http.StatusConflict, "This changed since the page was loaded. Reload it and look again.")
+	case errors.Is(err, service.ErrSCIMNoAccount):
+		writeError(w, http.StatusConflict, "No account is in the way. Change the user name at your identity provider.")
+	case errors.Is(err, service.ErrSCIMLDAPAccount):
+		writeError(w, http.StatusConflict, "That account signs in through LDAP, so it can't be linked.")
+	case errors.Is(err, service.ErrSCIMAlreadyProvisioned):
+		writeError(w, http.StatusConflict, "That account is already provisioned as someone else. Unlink it first.")
+	case errors.Is(err, service.ErrSCIMSuperadminAlone):
+		writeError(w, http.StatusConflict, "Link a superadmin's account on its own.")
+	case errors.Is(err, service.ErrLastSuperadmin):
+		writeError(w, http.StatusConflict, "The person is inactive at the identity provider, and this is the only active superadmin.")
+	case errors.Is(err, service.ErrSCIMUserExists):
+		writeError(w, http.StatusConflict, "Another account already has that userName or externalId.")
 	case errors.Is(err, service.ErrSCIMNoNameID):
 		writeError(w, http.StatusConflict, "Some provisioned accounts have no externalId, so nothing was changed. Map externalId at your identity provider first.")
 	case errors.Is(err, service.ErrSCIMIdentityTaken):

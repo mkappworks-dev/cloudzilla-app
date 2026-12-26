@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"html"
@@ -26,6 +27,7 @@ type AdminUserService struct {
 	audit    *AuditService
 	notices  *EmailService
 	resets   *PasswordResetService
+	scim     *SCIMService
 }
 
 func NewAdminUserService(users *store.UserStore, passkeys *store.PasskeyStore, user *UserService, audit *AuditService) *AdminUserService {
@@ -43,8 +45,14 @@ func (s *AdminUserService) WithPasswordResets(r *PasswordResetService) *AdminUse
 	return s
 }
 
+func (s *AdminUserService) WithSCIM(scim *SCIMService) *AdminUserService {
+	s.scim = scim
+	return s
+}
+
 type AdminUserDetail struct {
 	model.AdminUserRow
+	SCIM          *model.SCIMUser
 	SoleOwnedOrgs []string
 	FormerNames   []model.FormerName
 	Passkeys      int
@@ -69,6 +77,11 @@ func (s *AdminUserService) Get(ctx context.Context, username string) (*AdminUser
 	}
 	if d.Passkeys, err = s.passkeys.Count(ctx, row.User.ID); err != nil {
 		return nil, err
+	}
+	if s.scim != nil {
+		if d.SCIM, err = s.scim.ByAccount(ctx, row.User.ID); err != nil {
+			return nil, err
+		}
 	}
 	id := row.User.ID
 	entries, _, err := s.audit.List(ctx, model.AuditFilter{ActorID: &id, Action: model.AuditActionLogin}, 1, 1)
@@ -112,6 +125,30 @@ func (s *AdminUserService) Unsuspend(ctx context.Context, actorID int64, usernam
 		return nil, err
 	}
 	return u, nil
+}
+
+// Unlink ends SAML sign-in, and SCIM's hold on a provisioned account, and returns the NameID the account had. A password
+// reset link then lets the person back in.
+func (s *AdminUserService) Unlink(ctx context.Context, actorID int64, username string) (*model.User, string, error) {
+	u, err := s.target(ctx, actorID, username)
+	if err != nil {
+		return nil, "", err
+	}
+	nameID, err := s.scim.unlink(ctx, u.ID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, "", ErrNotSAMLLinked
+	}
+	if err != nil {
+		return nil, "", err
+	}
+	notifySecurityChange(s.notices, s.users, u.ID, "sso_unlink", ssoUnlinkedNotice)
+	return u, nameID, nil
+}
+
+func ssoUnlinkedNotice(username string) (subject, body string) {
+	return "Your Cloudzilla account was unlinked from single sign-on",
+		fmt.Sprintf("<p>An administrator unlinked the Cloudzilla account <strong>@%s</strong> from your organization's single sign-on, and every session was signed out.</p>"+
+			"<p>To sign in again, ask your administrator for a password reset link.</p>", html.EscapeString(username))
 }
 
 func (s *AdminUserService) Promote(ctx context.Context, actorID int64, username string) (*model.User, error) {

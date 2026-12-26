@@ -295,9 +295,28 @@ func TestSCIM_NameIDSettingIsConfirmedAndAudited(t *testing.T) {
 	if rr := e.adminPost("/api/v1/admin/scim/settings", url.Values{"nameid_field": {"externalId"}, "password": {"wrong"}}); rr.Code < 400 {
 		t.Errorf("wrong password = %d, want a refusal", rr.Code)
 	}
-	if rr := e.adminPost("/api/v1/admin/scim/settings", url.Values{"nameid_field": {"externalId"}}); rr.Code != http.StatusSeeOther {
+	if rr := e.adminPost("/api/v1/admin/scim/settings", url.Values{"nameid_field": {"externalId"}, "superadmins_seen": {model.SCIMIdentitiesSeen(nil)}}); rr.Code != http.StatusSeeOther {
 		t.Errorf("save = %d %s, want 303", rr.Code, rr.Body)
 	}
+	_, uid := e.create("jo@corp.test.invalid", "ext-jo")
+	testutil.Exec(t, e.db, `UPDATE users SET is_superadmin = TRUE WHERE id = $1`, uid)
+	seen := func() string {
+		s, err := e.svc.SCIM.Settings(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return model.SCIMIdentitiesSeen(s.Superadmins)
+	}
+	stale := seen()
+	testutil.Exec(t, e.db, `UPDATE scim_users SET external_id = 'ext-thief' WHERE user_id = $1`, uid)
+	if rr := e.adminPost("/api/v1/admin/scim/settings", url.Values{"nameid_field": {"externalId"}, "superadmins_seen": {stale}}); rr.Code != http.StatusConflict {
+		t.Errorf("a superadmin's identity that changed since it was shown = %d, want 409", rr.Code)
+	}
+	if rr := e.adminPost("/api/v1/admin/scim/settings", url.Values{"nameid_field": {"userName"}, "superadmins_seen": {seen()}}); rr.Code != http.StatusSeeOther {
+		t.Errorf("save with the superadmin shown = %d %s, want 303", rr.Code, rr.Body)
+	}
+	e.wantColumns(uid, map[string]string{"sso_id": "jo@corp.test.invalid"})
+	testutil.Exec(t, e.db, `DELETE FROM audit_log WHERE metadata->>'nameid_field' = 'userName'`)
 	if meta := e.audited(model.AuditActionAdminSCIMSettings); meta["nameid_field"] != "externalId" {
 		t.Errorf("audit = %v", meta)
 	}

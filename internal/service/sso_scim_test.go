@@ -93,7 +93,7 @@ func TestSCIM_NameIDFieldRelinksEveryoneOrNobody(t *testing.T) {
 	scimProvision(t, scim, "a@corp.test.invalid", "b@corp.test.invalid")
 	scimProvision(t, scim, "b@corp.test.invalid", "a@corp.test.invalid")
 
-	if err := scim.SetNameIDField(ctx, model.SCIMNameIDExternalID); err != nil {
+	if err := scim.SetNameIDField(ctx, model.SCIMNameIDExternalID, model.SCIMIdentitiesSeen(nil)); err != nil {
 		t.Fatal(err)
 	}
 	if u, err := samlSignIn(t, sso, "b@corp.test.invalid"); err != nil || u.Username != "a" {
@@ -105,7 +105,7 @@ func TestSCIM_NameIDFieldRelinksEveryoneOrNobody(t *testing.T) {
 	if on, err := scim.Enabled(ctx); err != nil || !on {
 		t.Errorf("enabled = %v, %v; want the switch untouched", on, err)
 	}
-	if err := scim.SetNameIDField(ctx, model.SCIMNameIDUserName); err != nil {
+	if err := scim.SetNameIDField(ctx, model.SCIMNameIDUserName, model.SCIMIdentitiesSeen(nil)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -117,13 +117,13 @@ func TestSCIM_NameIDFieldRelinksEveryoneOrNobody(t *testing.T) {
 	}
 	c := scimProvision(t, scim, "c@corp.test.invalid", "")
 	before := links()
-	if err := scim.SetNameIDField(ctx, model.SCIMNameIDExternalID); !errors.Is(err, ErrSCIMNoNameID) {
+	if err := scim.SetNameIDField(ctx, model.SCIMNameIDExternalID, model.SCIMIdentitiesSeen(nil)); !errors.Is(err, ErrSCIMNoNameID) {
 		t.Errorf("with a missing externalId = %v, want ErrSCIMNoNameID", err)
 	}
 	hand := testutil.SeedUser(t, db, "hand")
 	testutil.Exec(t, db, `UPDATE users SET sso_provider = 'saml', sso_id = 'ext-c' WHERE id = $1`, hand)
 	testutil.Exec(t, db, `UPDATE scim_users SET external_id = 'ext-c' WHERE id = $1`, c.ID)
-	if err := scim.SetNameIDField(ctx, model.SCIMNameIDExternalID); !errors.Is(err, ErrSCIMIdentityTaken) {
+	if err := scim.SetNameIDField(ctx, model.SCIMNameIDExternalID, model.SCIMIdentitiesSeen(nil)); !errors.Is(err, ErrSCIMIdentityTaken) {
 		t.Errorf("with a value another account holds = %v, want ErrSCIMIdentityTaken", err)
 	}
 	testutil.Exec(t, db, `UPDATE users SET sso_provider = NULL, sso_id = NULL WHERE id = $1`, hand)
@@ -133,7 +133,7 @@ func TestSCIM_NameIDFieldRelinksEveryoneOrNobody(t *testing.T) {
 	if s, err := scim.Settings(ctx); err != nil || s.NameIDField != model.SCIMNameIDUserName {
 		t.Errorf("field = %+v, %v; want userName still", s, err)
 	}
-	if err := scim.SetNameIDField(ctx, "email"); !errors.Is(err, ErrSCIMInvalidField) {
+	if err := scim.SetNameIDField(ctx, "email", model.SCIMIdentitiesSeen(nil)); !errors.Is(err, ErrSCIMInvalidField) {
 		t.Errorf("unknown field = %v", err)
 	}
 }

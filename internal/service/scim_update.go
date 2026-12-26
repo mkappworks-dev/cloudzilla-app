@@ -65,13 +65,9 @@ func (s *SCIMService) applyIdentity(ctx context.Context, u *model.SCIMUser, next
 	if next.UserName == u.UserName && next.ExternalID == u.ExternalID {
 		return s.store.ClearUserConflict(ctx, model.SCIMConflictIdentity, u.UserID)
 	}
-	return s.setIdentity(ctx, u, next, false)
-}
-
-// setIdentity refuses a superadmin's new identity unless a superadmin approved it: whoever holds it signs in as them.
-func (s *SCIMService) setIdentity(ctx context.Context, u *model.SCIMUser, next model.SCIMProfile, approved bool) error {
-	old, err := s.store.SetIdentity(ctx, u.UserID, next, approved)
+	old, err := s.store.SetIdentity(ctx, u.UserID, next)
 	switch {
+	// Whoever holds the new identity signs in as the superadmin.
 	case errors.Is(err, store.ErrSCIMSuperadmin):
 		if err := s.store.RecordConflict(ctx, model.SCIMConflict{
 			Kind: model.SCIMConflictIdentity, Reason: model.SCIMReasonSuperadmin, SCIMProfile: next, UserID: &u.UserID,

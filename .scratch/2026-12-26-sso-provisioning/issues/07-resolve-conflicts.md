@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04, 05
 
 Spec: [../spec.md](../spec.md) (Conflicts)
@@ -17,10 +17,10 @@ The admin actions on conflicts, single and bulk, and Unlink. Service and routes;
 
 ## Acceptance criteria
 
-- [ ] After Link, the IdP's lookup finds the account and SAML signs it in
-- [ ] Link removes the password and Google sign-in and ends sessions, but not for a superadmin
-- [ ] Link with revoke deletes tokens, SSH keys and passkeys
-- [ ] A conflict that changed since it was shown is refused
-- [ ] A superadmin and an LDAP account are refused in a bulk link
-- [ ] After Unlink, and after `DELETE` and an unsuspension, a password reset link works
-- [ ] Everything is confirmed and audited
+- [x] After Link, the IdP's lookup finds the account and SAML signs it in
+- [x] Link removes the password and Google sign-in and ends sessions, but not for a superadmin
+- [x] Link with revoke deletes tokens, SSH keys and passkeys
+- [x] A conflict that changed since it was shown is refused
+- [x] A superadmin and an LDAP account are refused in a bulk link
+- [x] After Unlink, and after `DELETE` and an unsuspension, a password reset link works
+- [x] Everything is confirmed and audited

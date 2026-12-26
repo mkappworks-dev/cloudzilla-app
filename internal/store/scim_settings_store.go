@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -18,7 +19,32 @@ func (s *SCIMStore) SetEnabled(ctx context.Context, enabled bool) error {
 	return nil
 }
 
-func (s *SCIMStore) SetNameIDField(ctx context.Context, field string) error {
+var ErrSCIMSuperadminsChanged = errors.New("a superadmin's identity changed since it was shown")
+
+func (s *SCIMStore) ListSuperadmins(ctx context.Context) ([]model.SCIMUser, error) {
+	return listSCIMSuperadmins(ctx, s.db, "")
+}
+
+func listSCIMSuperadmins(ctx context.Context, db querier, lock string) ([]model.SCIMUser, error) {
+	rows, err := db.QueryContext(ctx, `SELECT `+scimUserColumns+scimUserFrom+`WHERE u.is_superadmin ORDER BY u.id `+lock)
+	if err != nil {
+		return nil, fmt.Errorf("scim superadmins: %w", err)
+	}
+	defer rows.Close()
+	var out []model.SCIMUser
+	for rows.Next() {
+		u, err := scanSCIMUser(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scim superadmins: %w", err)
+		}
+		out = append(out, *u)
+	}
+	return out, rows.Err()
+}
+
+// SetNameIDField relinks every provisioned account to the other field, or changes nothing. seen is
+// model.SCIMIdentitiesSeen of the superadmins the admin was shown: SCIM alone chose the values they'd sign in with.
+func (s *SCIMStore) SetNameIDField(ctx context.Context, field, seen string) error {
 	return s.inTx(ctx, "scim nameid field", func(tx *sql.Tx) error {
 		// Writing the row locks it, which holds off scimNameID until every account is relinked.
 		if _, err := tx.ExecContext(ctx,
@@ -26,6 +52,13 @@ func (s *SCIMStore) SetNameIDField(ctx context.Context, field string) error {
 			 ON CONFLICT (provider) DO UPDATE SET config = sso_configs.config || EXCLUDED.config, updated_at = NOW()`,
 			model.SSOProviderSCIM, model.SCIMKeyNameIDField, field); err != nil {
 			return fmt.Errorf("scim nameid field: %w", err)
+		}
+		superadmins, err := listSCIMSuperadmins(ctx, tx, "FOR UPDATE OF u")
+		if err != nil {
+			return err
+		}
+		if model.SCIMIdentitiesSeen(superadmins) != seen {
+			return ErrSCIMSuperadminsChanged
 		}
 		column := `idp_username`
 		if field == model.SCIMNameIDExternalID {

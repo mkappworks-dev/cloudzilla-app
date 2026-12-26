@@ -270,9 +270,10 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	stackSvc.WithTimeline(pullEventSvc, webhookSvc, stores.User).WithRestack(code, branchProtectionSvc, stores.PullReview, pushSvc)
 	stateEffects.WithStacks(stackSvc)
 	commentSvc := NewCommentService(stores.Comment, stores.Mention, stores.Issue, stores.Pull, userSvc, notifSvc).WithThreadSubscriptions(threadSubSvc).WithTeamMentions(teamSvc)
+	scimSvc := NewSCIMService(stores.SCIM, stores.SSO, stores.User, userSvc, auditSvc, cfg.Server.BaseURL).WithSecurityNotices(emailSvc)
 	return &Services{
 		User:               userSvc,
-		AdminUser:          NewAdminUserService(stores.User, stores.Passkey, userSvc, auditSvc).WithSecurityNotices(emailSvc).WithPasswordResets(passwordResetSvc),
+		AdminUser:          NewAdminUserService(stores.User, stores.Passkey, userSvc, auditSvc).WithSecurityNotices(emailSvc).WithPasswordResets(passwordResetSvc).WithSCIM(scimSvc),
 		Repo:               repoSvc,
 		Issue:              issueSvc,
 		Pull:               pullSvc,
@@ -329,7 +330,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		IPGate:             ipGate,
 		Project:            NewProjectService(stores.Project, repoSvc).WithConvertDeps(issueSvc, stores.Issue, stores.Label, stores.Assignee),
 		SSO:                ssoSvc,
-		SCIM:               NewSCIMService(stores.SCIM, stores.SSO, stores.User, userSvc, auditSvc, cfg.Server.BaseURL),
+		SCIM:               scimSvc,
 		SavedReply:         NewSavedReplyService(stores.SavedReply),
 		Email:              emailSvc,
 		Digest:             NewDigestService(stores.User, notifSvc, emailSvc),

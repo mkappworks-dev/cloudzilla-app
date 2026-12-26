@@ -14,13 +14,14 @@ import (
 )
 
 var (
-	ErrSCIMUnauthorized  = errors.New("the SCIM token is missing, unknown or expired")
-	ErrSCIMNeedsSAML     = errors.New("SCIM needs SAML sign-in to be on")
-	ErrTooManySCIMTokens = store.ErrTooManySCIMTokens
-	ErrSCIMTokenInput    = errors.New("the token needs a name of at most 100 characters and an expiry in the future")
-	ErrSCIMNoNameID      = store.ErrSCIMNoNameID
-	ErrSCIMIdentityTaken = store.ErrSCIMIdentityTaken
-	ErrSCIMInvalidField  = errors.New("the SAML NameID comes from userName or externalId")
+	ErrSCIMUnauthorized       = errors.New("the SCIM token is missing, unknown or expired")
+	ErrSCIMNeedsSAML          = errors.New("SCIM needs SAML sign-in to be on")
+	ErrTooManySCIMTokens      = store.ErrTooManySCIMTokens
+	ErrSCIMTokenInput         = errors.New("the token needs a name of at most 100 characters and an expiry in the future")
+	ErrSCIMNoNameID           = store.ErrSCIMNoNameID
+	ErrSCIMIdentityTaken      = store.ErrSCIMIdentityTaken
+	ErrSCIMSuperadminsChanged = store.ErrSCIMSuperadminsChanged
+	ErrSCIMInvalidField       = errors.New("the SAML NameID comes from userName or externalId")
 )
 
 const (
@@ -37,11 +38,17 @@ type SCIMService struct {
 	users   *store.UserStore
 	user    *UserService
 	audit   *AuditService
+	notices *EmailService
 	baseURL string
 }
 
 func NewSCIMService(s *store.SCIMStore, sso *store.SSOStore, users *store.UserStore, user *UserService, audit *AuditService, baseURL string) *SCIMService {
 	return &SCIMService{store: s, sso: sso, users: users, user: user, audit: audit, baseURL: strings.TrimRight(baseURL, "/")}
+}
+
+func (s *SCIMService) WithSecurityNotices(e *EmailService) *SCIMService {
+	s.notices = e
+	return s
 }
 
 func (s *SCIMService) BaseURL() string { return s.baseURL + "/api/scim/v2" }
@@ -67,6 +74,8 @@ type SCIMSettings struct {
 	SAMLEnabled bool
 	NameIDField string
 	Tokens      []model.SCIMToken
+	// Superadmins are the provisioned ones, whose sign-in a change of NameIDField moves.
+	Superadmins []model.SCIMUser
 }
 
 func (s *SCIMService) Settings(ctx context.Context) (*SCIMSettings, error) {
@@ -79,6 +88,9 @@ func (s *SCIMService) Settings(ctx context.Context) (*SCIMSettings, error) {
 		return nil, err
 	}
 	if out.Tokens, err = s.store.ListTokens(ctx); err != nil {
+		return nil, err
+	}
+	if out.Superadmins, err = s.store.ListSuperadmins(ctx); err != nil {
 		return nil, err
 	}
 	return out, nil
@@ -105,12 +117,11 @@ func (s *SCIMService) SetEnabled(ctx context.Context, enabled bool) error {
 	return s.store.SetEnabled(ctx, enabled)
 }
 
-// SetNameIDField relinks every provisioned account to the other field, or changes nothing.
-func (s *SCIMService) SetNameIDField(ctx context.Context, field string) error {
+func (s *SCIMService) SetNameIDField(ctx context.Context, field, seenSuperadmins string) error {
 	if field != model.SCIMNameIDUserName && field != model.SCIMNameIDExternalID {
 		return ErrSCIMInvalidField
 	}
-	return s.store.SetNameIDField(ctx, field)
+	return s.store.SetNameIDField(ctx, field, seenSuperadmins)
 }
 
 // CreateToken returns the raw token, which is stored only as a hash.

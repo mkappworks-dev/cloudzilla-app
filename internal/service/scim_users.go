@@ -102,6 +102,15 @@ func (s *SCIMService) getUser(ctx context.Context, id string) (*model.SCIMUser, 
 	return u, err
 }
 
+// ByAccount returns nil for an account that isn't provisioned.
+func (s *SCIMService) ByAccount(ctx context.Context, userID int64) (*model.SCIMUser, error) {
+	u, err := s.store.GetUserByAccount(ctx, userID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return u, err
+}
+
 func (s *SCIMService) GetUser(ctx context.Context, id string) (*SCIMUserResource, error) {
 	u, err := s.getUser(ctx, id)
 	if err != nil {

@@ -95,6 +95,17 @@ type SCIMUser struct {
 	HasPassword  bool
 }
 
+// SCIMIdentitiesSeen identifies the sign-in identities an admin was shown, as SCIMConflict.Seen does for a conflict.
+func SCIMIdentitiesSeen(users []SCIMUser) string {
+	ids := make([][]string, len(users))
+	for i, u := range users {
+		ids[i] = []string{u.ID, u.UserName, u.ExternalID}
+	}
+	b, _ := json.Marshal(ids)
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
+}
+
 const (
 	SCIMConflictCreate   = "create"
 	SCIMConflictIdentity = "identity"
