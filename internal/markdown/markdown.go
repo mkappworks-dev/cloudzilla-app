@@ -171,10 +171,10 @@ func Render(src string) string {
 }
 
 func RenderCtx(ctx context.Context, src string) string {
-	return render(ctx, src)
+	return render(ctx, src, nil)
 }
 
-func render(ctx context.Context, src string, extra ...parser.Option) string {
+func render(ctx context.Context, src string, parserOpts []parser.Option, rendererOpts ...ghtml.Option) string {
 	source := []byte(src)
 	p := parser.New(append([]parser.Option{
 		parser.WithExtensions(extension.NewGFMParser()),
@@ -183,14 +183,14 @@ func render(ctx context.Context, src string, extra ...parser.Option) string {
 			util.Prioritized[parser.ASTTransformer](&linkSanitizer{}, 999),
 			util.Prioritized[parser.ASTTransformer](&headingIDPrefixer{}, 1000),
 		),
-	}, extra...)...)
-	r := ghtml.New(
+	}, parserOpts...)...)
+	r := ghtml.New(append([]ghtml.Option{
 		ghtml.WithHardWraps(),
 		ghtml.WithExtensions(extension.NewGFMHTMLRenderer()),
 		ghtml.WithNodeRendererDecorator(ast.KindCodeBlock, highlightCode(highlight.BudgetFrom(ctx).Sub(highlightBytes, highlightTime))),
 		ghtml.WithNodeRendererDecorator(ast.KindCodeBlock, renderMermaid),
 		ghtml.WithNodeRendererDecorator(ast.KindParagraph, labelTasks),
-	)
+	}, rendererOpts...)...)
 	var buf bytes.Buffer
 	if err := r.Render(&buf, source, p.Parse(source)); err != nil {
 		slog.Warn("markdown: failed to convert content, falling back to escaped source", "error", err)

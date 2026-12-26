@@ -299,6 +299,30 @@ Preview/Code switch in the file header. `?plain=1` or a line anchor (`#L12`) ope
 blob's lines, rendered with `markdown.RenderRepoFile`: a relative link or image resolves from the file's folder, a
 leading `/` from the repository root, and neither climbs above the root.
 
+`RenderRepoFile`, which also renders the README on the repo and package pages, keeps these HTML tags and attributes:
+
+| Tags       | Attributes                                                           |
+| ---------- | -------------------------------------------------------------------- |
+| `a`        | `href`, `title`                                                      |
+| `img`      | `src`, `srcset`, `sizes`, `alt`, `title`, `width`, `height`, `align` |
+| `picture`  | none                                                                 |
+| `source`   | `srcset`, `sizes`, `media`, `type`                                   |
+| `p`, `div` | `align`                                                              |
+| `h1`–`h6`  | `align`                                                              |
+| `br`       | none                                                                 |
+
+Any other tag is dropped and its text kept, except `script`, `style`, `iframe`, `noscript`, `textarea`, `title` and the
+like, which go with their content when they stand in an HTML block (inside a line of Markdown their text stays, as plain
+text). `href`, `src` and every `srcset` candidate resolve as Markdown links and images do. An absolute URL must be
+`http`, `https` or `mailto`; anything else is removed. The document is then parsed and written back out, so an unclosed
+or stray tag can't reach the page around it. HTML nested deeper than 512 elements is all dropped.
+
+A `<source media="(prefers-color-scheme: …)">` follows the theme picked in the app, not the system's: the layout's theme
+script rewrites the query.
+
+Every other renderer in `internal/markdown` (comments, issues, wiki, releases, gists, profile and organization READMEs)
+drops all raw HTML.
+
 ---
 
 ## Images
