@@ -149,8 +149,9 @@ func TestScan_LongLineOfKeysStopsAtTheLimit(t *testing.T) {
 	if n != maxFindings {
 		t.Errorf("got %d findings, want %d", n, maxFindings)
 	}
-	if allocated > 16<<20 {
-		t.Errorf("allocated %d MiB, want at most 16", allocated>>20)
+	// Copying the value of every header would take about 200 MiB; the race detector alone adds some to the 16 of one scan.
+	if allocated > 64<<20 {
+		t.Errorf("allocated %d MiB, want at most 64", allocated>>20)
 	}
 }
 
