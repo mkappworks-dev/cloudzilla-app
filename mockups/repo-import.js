@@ -18,28 +18,30 @@
       'Tick ' + code('read_api') + ' and ' + code('read_repository') + " if they aren't already.",
       'Generate the token, copy it and paste it above. GitLab shows it only once.'
     ] : [
-      'Open ' + a('/settings/personal-access-tokens/new?contents=read&amp;issues=read&amp;pull_requests=read', 'a new fine-grained token') + ' and give it a name.',
+      'Open ' + a('/settings/personal-access-tokens/new?contents=read&amp;discussions=read&amp;issues=read&amp;pull_requests=read', 'a new fine-grained token') + ' and give it a name.',
       "Pick the repository's owner as the resource owner. Under Repository access, select this repository.",
-      "Set Contents, Issues and Pull requests to read-only if they aren't already.",
+      "Set Contents, Discussions, Issues and Pull requests to read-only if they aren't already.",
       'Generate the token, copy it and paste it above. GitHub shows it only once.'
     ];
     return '<div class="rounded-md border border-border bg-muted/40 p-3 text-[12.5px] text-muted-foreground"><p class="font-medium text-foreground">How to get a token</p>' +
       '<ol class="mt-1.5 list-decimal pl-5 flex flex-col gap-1">' + steps.map(function (s) { return '<li>' + s + '</li>'; }).join('') + '</ol>' +
-      (gitlab ? '' : '<p class="mt-2">For a public repository, ' + a('/settings/tokens/new', 'a classic token') + " with no scopes is enough. If you can't pick a private repository in step 2, use a classic token with the " + code('repo') + ' scope.</p>') + '</div>';
+      (gitlab ? '' : '<p class="mt-2">For a public repository, ' + a('/settings/tokens/new', 'a classic token') + " with no scopes is enough, or with the " + code('public_repo') + " scope for discussions. If you can't pick a private repository in step 2, use a classic token with the " + code('repo') + ' scope.</p>') + '</div>';
   }
 
   function sync() {
-    var wants = more.some(function (c) { return c.checked; });
     var known = { 'github.com': 'github', 'www.github.com': 'github', 'gitlab.com': 'gitlab' }[host()] || '';
     var source = known || (host() && form.provider.value) || '';
+    var discussions = form.discussions, gitlab = source === 'gitlab';
+    var wants = more.some(function (c) { return c.checked && !(gitlab && c === discussions); });
     more.forEach(function (c) {
-      c.disabled = mirror.checked;
+      c.disabled = mirror.checked || gitlab && c === discussions;
       c.parentNode.classList.toggle('bg-muted', mirror.checked);
       c.nextElementSibling.classList.toggle('opacity-50', mirror.checked);
       c.parentNode.classList.toggle('cursor-pointer', !mirror.checked);
       c.parentNode.classList.toggle('hover:bg-accent', !mirror.checked);
       c.parentNode.classList.toggle('cursor-not-allowed', mirror.checked);
     });
+    discussions.parentNode.hidden = gitlab;
     mirror.disabled = wants;
     $('more-note').textContent = mirror.checked ? 'Untick "Keep this repository in sync" below to bring these. A repository in sync is read-only.'
       : "These need an access token. People keep their name from the source, marked as imported. They can't be combined with keeping the repository in sync.";
@@ -86,7 +88,7 @@
   var SOLID = BTN + 'bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-xs';
   var CARD = 'border border-border rounded-lg bg-card p-6';
   var MUTED = 'text-muted-foreground';
-  var KINDS = [['Labels', 12], ['Milestones', 4], ['Issues', 1284], ['Pull requests', 903], ['Comments', 8120], ['Reviews', 1410], ['Review conversations', 2208], ['Releases', 36], ['Release files', 140], ['Wiki pages', 58]];
+  var KINDS = [['Labels', 12], ['Milestones', 4], ['Issues', 1284], ['Pull requests', 903], ['Comments', 8120], ['Reviews', 1410], ['Review conversations', 2208], ['Discussions', 96], ['Discussion replies', 412], ['Releases', 36], ['Release files', 140], ['Wiki pages', 58]];
   var STEP = {
     done: '<svg class="shrink-0 text-success" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>',
     active: '<svg class="shrink-0 motion-safe:animate-spin" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 11-6.219-8.56"></path></svg>',
@@ -149,7 +151,7 @@
       '<dl class="flex flex-col gap-3 p-3 text-[13px]">' +
       fact('From', '<a href="#" class="break-all hover:underline">https://github.com/mkappworks/cloudzilla</a>') +
       fact('To', '<span class="wrap-anywhere">malith/cloudzilla</span> <span class="text-muted-foreground">(' + (st.isPublic ? 'public' : 'private') + ')</span>') +
-      fact('Brings', st.codeOnly ? 'Code only' : 'Code, issues, pull requests, wiki pages and releases') +
+      fact('Brings', st.codeOnly ? 'Code only' : 'Code, issues, pull requests, wiki pages, releases and discussions') +
       fact('Started', '<time>Dec 25, 2026 14:03 UTC</time>') + fact('Duration', '<span class="tabular-nums">20m 14s' + (st.running ? ' so far' : '') + '</span>') + '</dl></aside>';
   }
 
@@ -214,7 +216,7 @@
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    location.href = 'repo_import.html?id=1' + (more.some(function (c) { return c.checked; }) ? '&state=running' : '');
+    location.href = 'repo_import.html?id=1' + (more.some(function (c) { return c.checked && !c.disabled; }) ? '&state=running' : '');
   });
 
   if (q.get('url')) urlInput.value = q.get('url');

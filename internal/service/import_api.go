@@ -30,16 +30,18 @@ const (
 )
 
 var (
-	ErrImportProviderUnknown  = errors.New("choose whether the source is GitHub or GitLab")
-	ErrImportTokenRequired    = errors.New("enter a token: issues, pull requests, wikis and releases are read with it")
-	ErrImportInsecureToken    = errors.New("a token can't be sent over http://; use the source's https:// address")
-	ErrImportMirrorMetadata   = errors.New("a repository that stays in sync can't also import issues, pull requests, wikis or releases")
-	ErrImportSourcePath       = errors.New("enter the address of a repository, such as https://github.com/owner/name")
-	errSourceGone             = errors.New("the source no longer has it")
-	errSourceTooLarge         = errors.New("the source's answer is too large")
-	errSourceUnreadable       = errors.New("the source's answer isn't JSON")
-	errImportTooManyRedirects = errors.New("too many redirects")
-	errImportDowngrade        = errors.New("redirected from https to http")
+	ErrImportProviderUnknown    = errors.New("choose whether the source is GitHub or GitLab")
+	ErrImportTokenRequired      = errors.New("enter a token: issues, pull requests, wikis, releases and discussions are read with it")
+	ErrImportInsecureToken      = errors.New("a token can't be sent over http://; use the source's https:// address")
+	ErrImportMirrorMetadata     = errors.New("a repository that stays in sync can't also import issues, pull requests, wikis, releases or discussions")
+	ErrImportDiscussions        = errors.New("discussions can be imported only from GitHub")
+	ErrImportSourcePath         = errors.New("enter the address of a repository, such as https://github.com/owner/name")
+	errSourceGone               = errors.New("the source no longer has it")
+	errImportDiscussionsRefused = errors.New("GitHub refused to list the discussions: check what the token may read, or import without them")
+	errSourceTooLarge           = errors.New("the source's answer is too large")
+	errSourceUnreadable         = errors.New("the source's answer isn't JSON")
+	errImportTooManyRedirects   = errors.New("too many redirects")
+	errImportDowngrade          = errors.New("redirected from https to http")
 )
 
 type sourceStatusError struct{ code int }
@@ -191,12 +193,14 @@ func (c *sourceClient) request(ctx context.Context, method, address, accept stri
 
 const importMaxPageItems = 5000
 
-func decodeAnswer(raw []byte, out any) error {
+func decodeAnswer(raw []byte, out any) error { return decodeList(raw, importMaxPageItems, out) }
+
+func decodeList(raw []byte, most int, out any) error {
 	dec := json.NewDecoder(bytes.NewReader(raw))
 	if first, err := dec.Token(); err == nil && first == json.Delim('[') {
 		var item json.RawMessage
 		for n := 0; dec.More(); n++ {
-			if n == importMaxPageItems {
+			if n == most {
 				return errSourceTooLarge
 			}
 			if err := dec.Decode(&item); err != nil {

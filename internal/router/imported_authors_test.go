@@ -48,6 +48,15 @@ func (e metaEnv) seedImported(t *testing.T) (first, second int64) {
 	}
 	scan(`INSERT INTO pull_events (pull_id, actor_id, actor_name, imported_author_id, event_type) VALUES ($1, ghost_user_id(), $2, $3, 'closed') RETURNING id`, pull, name, first)
 	scan(`INSERT INTO releases (repo_id, tag_name, name, author_id, imported_author_id, published_at) VALUES ($1, 'v1', 'one', ghost_user_id(), $2, NOW()) RETURNING id`, e.repoID, first)
+	discussion := scan(`INSERT INTO discussions (repo_id, category_id, number, title, body, author_id, author_name, imported_author_id)
+		SELECT $1, id, 7, 'old discussion', 'x', ghost_user_id(), $2, $3 FROM discussion_categories WHERE name = 'Q&A' RETURNING id`, e.repoID, name, first)
+	var parent any
+	for _, c := range []struct {
+		id   int64
+		name string
+	}{{first, name}, {second, other}} {
+		parent = scan(`INSERT INTO discussion_replies (discussion_id, parent_id, reply_to_id, author_id, author_name, imported_author_id, body) VALUES ($1, $2, $2, ghost_user_id(), $3, $4, 'z') RETURNING id`, discussion, parent, c.name, c.id)
+	}
 	return first, second
 }
 
@@ -66,6 +75,8 @@ func TestImportedAuthors_NeverPassForALocalAccount(t *testing.T) {
 		{"/pulls/6/files", "imported from " + sourceHost},
 		{"/pulls/6/commits", "imported from " + sourceHost},
 		{"/pulls/6/checks", "imported from " + sourceHost},
+		{"/discussions", shown},
+		{"/discussions/7", "imported from " + sourceHost},
 		{"/releases", "imported from " + sourceHost},
 		{"/releases/tag/v1", "imported from " + sourceHost},
 	} {

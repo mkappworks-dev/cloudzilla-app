@@ -15,7 +15,7 @@ import (
 func discussionAnswerAuthor(replies []view.RenderedDiscussionReply) string {
 	for _, r := range replies {
 		if r.IsAnswer {
-			return r.AuthorName
+			return model.PersonName(r.AuthorName)
 		}
 	}
 	return ""
@@ -58,7 +58,11 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 				</div>
 				<div class="flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground">
 					@components.Avatar(data.Discussion.AuthorName, components.AvatarSizeXS, "")
-					<span><strong class="text-foreground">{ data.Discussion.AuthorName }</strong> started this discussion</span>
+					<span>
+						@components.Author(data.Discussion.AuthorName, data.Discussion.ImportedAuthor, "font-medium text-foreground")
+						{ " " }
+						started this discussion
+					</span>
 					<time datetime={ timefmt.ISO(data.Discussion.CreatedAt) }>{ timefmt.Date(data.Discussion.CreatedAt) }</time>
 					<span class="opacity-50 mx-1" aria-hidden="true">·</span>
 					@discussionReplyCount("discussion-reply-count-meta", len(data.Replies), false)
@@ -84,7 +88,7 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 					<article id="discussion-description" class="rounded-md border border-border bg-card overflow-hidden">
 						<header class="px-4 py-2.5 border-b border-border flex items-center gap-2 flex-wrap text-[12.5px]">
 							@components.Avatar(data.Discussion.AuthorName, components.AvatarSizeSM, data.Discussion.AuthorName)
-							<strong class="text-foreground">{ data.Discussion.AuthorName }</strong>
+							@components.Author(data.Discussion.AuthorName, data.Discussion.ImportedAuthor, "font-bold text-foreground")
 							<span class="text-muted-foreground">started the discussion</span>
 							<time class="text-muted-foreground" datetime={ timefmt.ISO(data.Discussion.CreatedAt) } title={ timefmt.DateTime(data.Discussion.CreatedAt) }>{ timefmt.Date(data.Discussion.CreatedAt) }</time>
 						</header>
@@ -294,7 +298,7 @@ templ discussionThread(owner, repoName string, number int, thread view.Discussio
 	{{ repliesURL := "/api/v1/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) + "/replies" }}
 	{{ target := discussionReplyTarget(thread, replyTo) }}
 	{{ parent := discussionReplyParent(thread, target) }}
-	<div id={ "thread-" + rootID } data-thread class="flex flex-col gap-3" x-data={ "{ replying: " + strconv.FormatBool(target != nil) + ", shown: true, parentName: " + components.JSLiteral(parent.AuthorName) + ", parentID: " + strconv.FormatInt(parent.ID, 10) + " }" } x-on:keydown.escape="replying = false">
+	<div id={ "thread-" + rootID } data-thread class="flex flex-col gap-3" x-data={ "{ replying: " + strconv.FormatBool(target != nil) + ", shown: true, parentName: " + components.JSLiteral(model.PersonName(parent.AuthorName)) + ", parentID: " + strconv.FormatInt(parent.ID, 10) + " }" } x-on:keydown.escape="replying = false">
 		@discussionReply(owner, repoName, number, thread.Root, canWrite, signedIn, answerable, answered, canReply)
 		if len(thread.Replies) > 0 {
 			<details open class="ml-5 border-l-2 border-border pl-4" x-ref="details" x-on:toggle="shown = $el.open">
@@ -330,7 +334,7 @@ func discussionReplyParent(thread view.DiscussionThread, target *view.RenderedDi
 templ discussionThreadForm(owner, repoName string, number int, repliesURL, rootID string, target *view.RenderedDiscussionReply, parent view.RenderedDiscussionReply) {
 	{{ replyTo, prefill := rootID, "" }}
 	if target != nil {
-		{{ replyTo, prefill = strconv.FormatInt(target.ID, 10), "@"+target.AuthorName+" " }}
+		{{ replyTo, prefill = strconv.FormatInt(target.ID, 10), discussionMention(target.AuthorName) }}
 	}
 	<form
 		x-show="replying"
@@ -349,7 +353,7 @@ templ discussionThreadForm(owner, repoName string, number int, repliesURL, rootI
 		<input type="hidden" name="reply_to" value={ replyTo } x-ref="replyTo"/>
 		<label for={ "reply-box-" + rootID } class="block text-[12px] text-muted-foreground">
 			Replying to
-			<a href={ templ.SafeURL("#reply-" + strconv.FormatInt(parent.ID, 10)) } x-bind:href="'#reply-' + parentID" x-text="parentName" class="font-medium text-foreground hover:underline">{ parent.AuthorName }</a>
+			<a href={ templ.SafeURL("#reply-" + strconv.FormatInt(parent.ID, 10)) } x-bind:href="'#reply-' + parentID" x-text="parentName" class="font-medium text-foreground hover:underline">{ model.PersonName(parent.AuthorName) }</a>
 		</label>
 		@components.MarkdownEditorCompact("reply-box-"+rootID, "body", prefill, "Reply…", 4, templ.Attributes{"required": true, "x-ref": "box"})
 		<div class="flex justify-end gap-2">
@@ -357,6 +361,13 @@ templ discussionThreadForm(owner, repoName string, number int, repliesURL, rootI
 			<button type="submit" class="inline-flex items-center justify-center rounded-md font-medium h-10 lg:h-8 px-3 text-[13px] bg-primary text-primary-foreground hover:bg-primary/90">Reply</button>
 		</div>
 	</form>
+}
+
+func discussionMention(name string) string {
+	if model.IsImportedName(name) {
+		return ""
+	}
+	return "@" + name + " "
 }
 
 // For when Alpine does not run: the server renders the thread form open.
@@ -377,9 +388,9 @@ templ discussionReply(owner, repoName string, number int, reply view.RenderedDis
 	>
 		<header class={ "px-4 py-2.5 border-b flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px]", templ.KV("border-success/30 bg-success/10", reply.IsAnswer), templ.KV("border-border bg-muted", !reply.IsAnswer) }>
 			@components.Avatar(reply.AuthorName, components.AvatarSizeSM, reply.AuthorName)
-			<strong class="text-foreground">{ reply.AuthorName }</strong>
+			@components.Author(reply.AuthorName, reply.ImportedAuthor, "font-bold text-foreground")
 			if reply.ReplyToName != "" {
-				<span class="text-muted-foreground">replied to <a href={ templ.SafeURL("#reply-" + strconv.FormatInt(reply.ReplyToReplyID, 10)) } class="text-foreground hover:underline">{ reply.ReplyToName }</a></span>
+				<span class="text-muted-foreground">replied to <a href={ templ.SafeURL("#reply-" + strconv.FormatInt(reply.ReplyToReplyID, 10)) } class="text-foreground hover:underline">{ model.PersonName(reply.ReplyToName) }</a></span>
 			} else {
 				<span class="text-muted-foreground">replied</span>
 			}
@@ -395,9 +406,10 @@ templ discussionReply(owner, repoName string, number int, reply view.RenderedDis
 					if canReply {
 						@components.LinkButton(discussionReplyHref(reply), components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
 							"class":              "h-10 lg:h-8",
-							"data-who":           reply.AuthorName,
+							"data-who":           model.PersonName(reply.AuthorName),
+							"data-mention":       discussionMention(reply.AuthorName),
 							"data-reply-to":      strconv.FormatInt(reply.ID, 10),
-							"x-on:click.prevent": "replying = true; parentName = $el.dataset.who; parentID = $el.dataset.replyTo; if ($refs.details) $refs.details.open = true; $nextTick(() => { $refs.replyTo.value = $el.dataset.replyTo; $refs.box.value = '@' + $el.dataset.who + ' '; $refs.box.focus() })",
+							"x-on:click.prevent": "replying = true; parentName = $el.dataset.who; parentID = $el.dataset.replyTo; if ($refs.details) $refs.details.open = true; $nextTick(() => { $refs.replyTo.value = $el.dataset.replyTo; $refs.box.value = $el.dataset.mention; $refs.box.focus() })",
 						}) {
 							Reply
 						}

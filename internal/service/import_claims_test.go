@@ -52,6 +52,8 @@ func credits(t *testing.T, f *importFixture, repo int64) []string {
 		`SELECT 'review', state, author_id, author_name FROM pull_reviews WHERE repo_id = $1 ORDER BY id`,
 		`SELECT 'line', body, author_id, author_name FROM pull_line_comments WHERE repo_id = $1 ORDER BY id`,
 		`SELECT 'thread', line, started_by_id, started_by_name FROM pull_review_threads WHERE repo_id = $1 ORDER BY id`,
+		`SELECT 'discussion', number, author_id, author_name FROM discussions WHERE repo_id = $1 ORDER BY id`,
+		`SELECT 'reply', r.body, r.author_id, r.author_name FROM discussion_replies r JOIN discussions d ON d.id = r.discussion_id WHERE d.repo_id = $1 ORDER BY r.id`,
 		`SELECT 'issue event', e.event_type, e.actor_id, e.actor_name FROM issue_events e JOIN issues i ON i.id = e.issue_id WHERE i.repo_id = $1 ORDER BY e.id`,
 		`SELECT 'pull event', e.event_type, e.actor_id, e.actor_name FROM pull_events e JOIN pull_requests p ON p.id = e.pull_id WHERE p.repo_id = $1 ORDER BY e.id`,
 	} {

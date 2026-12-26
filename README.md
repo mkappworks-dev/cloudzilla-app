@@ -28,9 +28,9 @@
 ### Code
 
 - **Git hosting** over HTTP and SSH, with branches, tags, Git LFS, and a code browser with blame, history and diffs
-- **Repositories**: import from another host, with issues, pull requests, wiki and releases from GitHub and GitLab, pull
-  and push mirrors with scheduled sync, templates, archiving, soft delete, a dependency graph, and editing, renaming and
-  deleting files in the browser
+- **Repositories**: import from another host, with issues, pull requests, wiki and releases from GitHub and GitLab and
+  discussions from GitHub, pull and push mirrors with scheduled sync, templates, archiving, soft delete, a dependency
+  graph, and editing, renaming and deleting files in the browser
 - **Pull requests**: fast-forward, merge, squash and rebase, drafts, auto-merge, conflict detection, and
   [stacks](./docs/stacked-prs.md) that merge together and restack themselves
 - **Code review**: approve or request changes, inline comments, one-click suggestions, CODEOWNERS auto-assign

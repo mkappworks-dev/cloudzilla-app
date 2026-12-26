@@ -131,8 +131,10 @@ func (h *Handler) StartImport(w http.ResponseWriter, r *http.Request) {
 			start.Wiki = true
 		case "releases":
 			start.Releases = true
+		case "discussions":
+			start.Discussions = true
 		default:
-			writeError(w, http.StatusUnprocessableEntity, "include takes issues, pulls, wiki and releases")
+			writeError(w, http.StatusUnprocessableEntity, "include takes issues, pulls, wiki, releases and discussions")
 			return
 		}
 	}
@@ -170,7 +172,7 @@ func importRefusal(userID int64, err error) (status int, msg string) {
 		errors.Is(err, service.ErrImportCredentials), errors.Is(err, service.ErrImportInsecureToken),
 		errors.Is(err, service.ErrImportProviderUnknown), errors.Is(err, service.ErrImportSourcePath),
 		errors.Is(err, service.ErrImportTokenRequired), errors.Is(err, service.ErrImportTokenAgain),
-		errors.Is(err, service.ErrImportMirrorMetadata),
+		errors.Is(err, service.ErrImportMirrorMetadata), errors.Is(err, service.ErrImportDiscussions),
 		errors.Is(err, service.ErrRepoNameTaken), errors.Is(err, service.ErrRepoNameReserved),
 		errors.Is(err, service.ErrMirrorsDisabled), errors.Is(err, service.ErrMirrorInterval), errors.Is(err, service.ErrMirrorNoSecretKey):
 		return http.StatusUnprocessableEntity, err.Error()
@@ -208,7 +210,7 @@ func (h *Handler) ImportRepo(w http.ResponseWriter, r *http.Request) {
 		Name: strings.TrimSpace(r.PostForm.Get("name")), Description: r.PostForm.Get("description"), Provider: r.PostForm.Get("provider"),
 		Private: r.PostForm.Get("visibility") != "public", Mirror: on("mirror"), PublicConfirmed: on("public_confirmed"),
 		MirrorInterval: r.PostForm.Get("mirror_interval"),
-		Issues:         on("issues"), Pulls: on("pulls"), Wiki: on("wiki"), Releases: on("releases"),
+		Issues:         on("issues"), Pulls: on("pulls"), Wiki: on("wiki"), Releases: on("releases"), Discussions: on("discussions"),
 	}
 	var interval time.Duration
 	if form.Mirror {
@@ -218,7 +220,7 @@ func (h *Handler) ImportRepo(w http.ResponseWriter, r *http.Request) {
 		CloneURL: form.URL, AuthUsername: form.AuthUsername, AuthToken: r.PostForm.Get("auth_token"),
 		Owner: form.Owner, Name: form.Name, Description: form.Description, Private: form.Private,
 		Mirror: form.Mirror, MirrorInterval: interval, Provider: form.Provider,
-		Issues: form.Issues, Pulls: form.Pulls, Wiki: form.Wiki, Releases: form.Releases, PublicConfirmed: form.PublicConfirmed,
+		Issues: form.Issues, Pulls: form.Pulls, Wiki: form.Wiki, Releases: form.Releases, Discussions: form.Discussions, PublicConfirmed: form.PublicConfirmed,
 	})
 	if err != nil {
 		status, msg := importRefusal(claims.UserID, err)

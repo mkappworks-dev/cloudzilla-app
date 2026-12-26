@@ -18,7 +18,7 @@
 <div id="state-form">
 <section class="mb-6">
   <h1 class="text-2xl font-semibold tracking-tight">Import a repository</h1>
-  <p class="mt-1 text-[13px] text-muted-foreground">Copy a Git repository from another host, with its full history, branches, and tags. From GitHub and GitLab, bring its issues, pull requests, wiki and releases too.</p>
+  <p class="mt-1 text-[13px] text-muted-foreground">Copy a Git repository from another host, with its full history, branches, and tags. From GitHub and GitLab, bring its issues, pull requests, wiki and releases too, and from GitHub its discussions.</p>
 </section>
 
 <div class="grid lg:grid-cols-[1fr_280px] gap-8">
@@ -48,6 +48,10 @@
           <label class="border border-border rounded-md p-3 flex items-start gap-3 cursor-pointer hover:bg-accent">
             <input type="checkbox" name="releases" value="1" data-more class="mt-0.5 h-4 w-4 accent-ring disabled:opacity-50" />
             <span><span class="block text-[13.5px] font-medium">Releases</span><span class="mt-0.5 block text-[12.5px] text-muted-foreground">Notes and attached files.</span></span>
+          </label>
+          <label class="border border-border rounded-md p-3 flex items-start gap-3 cursor-pointer hover:bg-accent [&[hidden]]:hidden">
+            <input type="checkbox" name="discussions" value="1" data-more class="mt-0.5 h-4 w-4 accent-ring disabled:opacity-50" />
+            <span><span class="block text-[13.5px] font-medium">Discussions</span><span class="mt-0.5 block text-[12.5px] text-muted-foreground">From GitHub only. With replies and answers.</span></span>
           </label>
         </div>
         <p id="more-note" class="mt-2 text-[12px] text-muted-foreground"></p>
@@ -170,7 +174,7 @@
       <h2 id="ri-what" class="text-[12px] leading-6 font-medium text-foreground mb-1">What gets imported</h2>
       <ul class="space-y-2 text-[13px] text-muted-foreground">
         <li>Every branch and tag, with full history. The new repository's default branch matches the source's.</li>
-        <li>Issues and pull requests keep their numbers, and new ones here start above them.</li>
+        <li>Issues, pull requests and discussions keep their numbers, and new ones here start above them.</li>
         <li>Nobody is notified, and no webhook or Workflow runs.</li>
       </ul>
     </section>
@@ -185,7 +189,7 @@
     <section aria-labelledby="ri-not" class="px-3 pt-2 pb-3">
       <h2 id="ri-not" class="text-[12px] leading-6 font-medium text-foreground mb-1">Not imported</h2>
       <ul class="space-y-2 text-[13px] text-muted-foreground">
-        <li>Reactions, projects, discussions, packages and CI results.</li>
+        <li>Reactions, projects, polls, packages and CI results.</li>
         <li>Later changes to the source, unless you keep it in sync.</li>
       </ul>
     </section>

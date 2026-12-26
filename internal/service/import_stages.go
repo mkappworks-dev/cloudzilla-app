@@ -77,13 +77,17 @@ type importStage struct {
 
 func wantsThings(j model.Import) bool { return j.Issues || j.Pulls }
 
+func wantsDiscussions(j model.Import) bool { return j.Discussions }
+
 var importStages = []importStage{
-	{model.ImportStageLabels, wantsThings, (*recordImporter).labels},
+	{model.ImportStageLabels, func(j model.Import) bool { return wantsThings(j) || j.Discussions }, (*recordImporter).labels},
 	{model.ImportStageMilestones, wantsThings, (*recordImporter).milestones},
 	{model.ImportStageIssues, func(j model.Import) bool { return j.Issues }, (*recordImporter).issues},
 	{model.ImportStagePulls, func(j model.Import) bool { return j.Pulls }, (*recordImporter).pulls},
 	{model.ImportStageComments, wantsThings, (*recordImporter).comments},
 	{model.ImportStageReviews, func(j model.Import) bool { return j.Pulls }, (*recordImporter).reviews},
+	{model.ImportStageDiscussions, wantsDiscussions, (*recordImporter).discussions},
+	{model.ImportStageReplies, wantsDiscussions, (*recordImporter).replies},
 	{model.ImportStageReleases, func(j model.Import) bool { return j.Releases }, (*recordImporter).releases},
 	{model.ImportStageWiki, func(j model.Import) bool { return j.Wiki }, (*recordImporter).wiki},
 	{model.ImportStagePeople, model.Import.HasMetadata, (*recordImporter).people},
@@ -303,12 +307,12 @@ func (r *recordImporter) withOriginal(body, address string, always bool) string 
 	return body
 }
 
-var sourceThingRe = regexp.MustCompile(`^(?:/-)?/(issues|work_items|pull|merge_requests)/(\d{1,9})/?$`)
+var sourceThingRe = regexp.MustCompile(`^(?:/-)?/(issues|work_items|pull|merge_requests|discussions)/(\d{1,9})/?$`)
 
 func (r *recordImporter) rewrites() markdown.Rewrites {
 	job := r.run.job
 	here := func(kind string, number int) bool {
-		return number > 0 && number <= job.NumberFloor && (kind == "issues" && job.Issues || kind == "pulls" && job.Pulls)
+		return number > 0 && number <= job.NumberFloor && (kind == "issues" && job.Issues || kind == "pulls" && job.Pulls || kind == "discussions" && job.Discussions)
 	}
 	out := markdown.Rewrites{Link: func(dest string) (string, string, bool) {
 		u, err := url.Parse(dest)
@@ -324,6 +328,8 @@ func (r *recordImporter) rewrites() markdown.Rewrites {
 		switch m[1] {
 		case "pull":
 			kind = "pulls"
+		case "discussions":
+			kind = "discussions"
 		case "merge_requests":
 			kind, label = "pulls", "!"+m[2]
 		}

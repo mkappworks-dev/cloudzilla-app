@@ -49,17 +49,15 @@ func (s *DiscussionStore) GetCategory(ctx context.Context, id int64) (*model.Dis
 }
 
 func (s *DiscussionStore) NextNumber(ctx context.Context, repoID int64) (int, error) {
-	var max sql.NullInt64
+	var next int
 	err := s.db.QueryRowContext(ctx,
-		`SELECT MAX(number) FROM discussions WHERE repo_id = $1`, repoID,
-	).Scan(&max)
+		`SELECT GREATEST(COALESCE((SELECT MAX(number) FROM discussions WHERE repo_id = $1), 0),
+		                 COALESCE((SELECT number_floor FROM repositories WHERE id = $1), 0)) + 1`, repoID,
+	).Scan(&next)
 	if err != nil {
 		return 0, fmt.Errorf("discussion next number: %w", err)
 	}
-	if max.Valid {
-		return int(max.Int64) + 1, nil
-	}
-	return 1, nil
+	return next, nil
 }
 
 func (s *DiscussionStore) Create(ctx context.Context, d *model.Discussion) error {
@@ -105,7 +103,8 @@ func (s *DiscussionStore) ListPage(ctx context.Context, repoID int64, f Discussi
 		where = append(where, `(d.title ILIKE `+p+` ESCAPE '\' OR d.body ILIKE `+p+` ESCAPE '\')`)
 	}
 	if f.AuthorName != "" {
-		where = append(where, "LOWER(d.author_name) = LOWER("+b.arg(f.AuthorName)+")")
+		p := b.arg(f.AuthorName)
+		where = append(where, `(LOWER(d.author_name) = LOWER(`+p+`) OR d.author_id = (SELECT id FROM users WHERE LOWER(username) = LOWER(`+p+`)))`)
 	}
 	for _, id := range f.LabelIDs {
 		where = append(where, "EXISTS (SELECT 1 FROM discussion_labels dl WHERE dl.discussion_id = d.id AND dl.label_id = "+b.arg(id)+")")
@@ -259,10 +258,10 @@ func (s *DiscussionStore) CountByRepo(ctx context.Context, repoID int64) (int, e
 func (s *DiscussionStore) GetByNumber(ctx context.Context, repoID int64, number int) (*model.Discussion, error) {
 	var d model.Discussion
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id, repo_id, category_id, number, title, body, author_id, author_name, is_locked, is_answered, answer_id, created_at, updated_at
-		 FROM discussions WHERE repo_id = $1 AND number = $2`,
+		`SELECT id, repo_id, category_id, number, title, body, author_id, author_name, is_locked, is_answered, answer_id, created_at, updated_at, `+importedAuthor("d")+`
+		 FROM discussions d WHERE repo_id = $1 AND number = $2`,
 		repoID, number,
-	).Scan(&d.ID, &d.RepoID, &d.CategoryID, &d.Number, &d.Title, &d.Body, &d.AuthorID, &d.AuthorName, &d.IsLocked, &d.IsAnswered, &d.AnswerID, &d.CreatedAt, &d.UpdatedAt)
+	).Scan(&d.ID, &d.RepoID, &d.CategoryID, &d.Number, &d.Title, &d.Body, &d.AuthorID, &d.AuthorName, &d.IsLocked, &d.IsAnswered, &d.AnswerID, &d.CreatedAt, &d.UpdatedAt, &d.ImportedAuthor)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -375,8 +374,8 @@ func (s *DiscussionStore) GetReply(ctx context.Context, id int64) (*model.Discus
 
 func (s *DiscussionStore) ListReplies(ctx context.Context, discussionID int64) ([]model.DiscussionReply, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, discussion_id, parent_id, reply_to_id, author_id, author_name, body, is_answer, created_at, updated_at
-		 FROM discussion_replies WHERE discussion_id = $1 ORDER BY created_at ASC`,
+		`SELECT id, discussion_id, parent_id, reply_to_id, author_id, author_name, body, is_answer, created_at, updated_at, `+importedAuthor("r")+`
+		 FROM discussion_replies r WHERE discussion_id = $1 ORDER BY created_at, id`,
 		discussionID,
 	)
 	if err != nil {
@@ -386,7 +385,7 @@ func (s *DiscussionStore) ListReplies(ctx context.Context, discussionID int64) (
 	var replies []model.DiscussionReply
 	for rows.Next() {
 		var r model.DiscussionReply
-		if err := rows.Scan(&r.ID, &r.DiscussionID, &r.ParentID, &r.ReplyToID, &r.AuthorID, &r.AuthorName, &r.Body, &r.IsAnswer, &r.CreatedAt, &r.UpdatedAt); err != nil {
+		if err := rows.Scan(&r.ID, &r.DiscussionID, &r.ParentID, &r.ReplyToID, &r.AuthorID, &r.AuthorName, &r.Body, &r.IsAnswer, &r.CreatedAt, &r.UpdatedAt, &r.ImportedAuthor); err != nil {
 			return nil, err
 		}
 		replies = append(replies, r)
