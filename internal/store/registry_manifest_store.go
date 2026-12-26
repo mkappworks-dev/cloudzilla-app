@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 )
 
 type ManifestRecord struct {
@@ -79,26 +80,9 @@ func (s *RegistryStore) PutManifest(ctx context.Context, packageID int64, m Mani
 		return fmt.Errorf("begin put manifest: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	var id int64
-	var inserted bool
-	err = tx.QueryRowContext(ctx, `INSERT INTO package_manifests (package_id, digest, media_type, size, content, subject_digest, artifact_type, platforms)
-		VALUES ($1, $2, $3, $4, $5, NULLIF($6, ''), NULLIF($7, ''), $8)
-		ON CONFLICT (package_id, digest) DO UPDATE SET digest = EXCLUDED.digest
-		RETURNING id, (xmax = 0)`, packageID, m.Digest, m.MediaType, len(m.Content), m.Content, m.Subject, m.ArtifactType, m.Platforms).Scan(&id, &inserted)
+	id, err := insertManifest(ctx, tx, packageID, m, nil)
 	if err != nil {
-		return fmt.Errorf("insert manifest: %w", err)
-	}
-	if inserted {
-		for _, d := range m.Blobs {
-			if _, err := tx.ExecContext(ctx, `INSERT INTO package_manifest_blobs (manifest_id, digest) VALUES ($1, $2) ON CONFLICT DO NOTHING`, id, d); err != nil {
-				return fmt.Errorf("insert manifest blob: %w", err)
-			}
-		}
-		for _, d := range m.Children {
-			if _, err := tx.ExecContext(ctx, `INSERT INTO package_manifest_children (manifest_id, child_digest) VALUES ($1, $2) ON CONFLICT DO NOTHING`, id, d); err != nil {
-				return fmt.Errorf("insert manifest child: %w", err)
-			}
-		}
+		return err
 	}
 	if tag != "" {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO package_tags (package_id, name, manifest_id, pusher_id) VALUES ($1, $2, $3, $4)
@@ -110,6 +94,33 @@ func (s *RegistryStore) PutManifest(ctx context.Context, packageID int64, m Mani
 		}
 	}
 	return tx.Commit()
+}
+
+// A nil created is now.
+func insertManifest(ctx context.Context, tx *sql.Tx, packageID int64, m ManifestRecord, created *time.Time) (int64, error) {
+	var id int64
+	var inserted bool
+	err := tx.QueryRowContext(ctx, `INSERT INTO package_manifests (package_id, digest, media_type, size, content, subject_digest, artifact_type, platforms, created_at)
+		VALUES ($1, $2, $3, $4, $5, NULLIF($6, ''), NULLIF($7, ''), $8, COALESCE($9, NOW()))
+		ON CONFLICT (package_id, digest) DO UPDATE SET digest = EXCLUDED.digest
+		RETURNING id, (xmax = 0)`, packageID, m.Digest, m.MediaType, len(m.Content), m.Content, m.Subject, m.ArtifactType, m.Platforms, created).Scan(&id, &inserted)
+	if err != nil {
+		return 0, fmt.Errorf("insert manifest: %w", err)
+	}
+	if !inserted {
+		return id, nil
+	}
+	for _, d := range m.Blobs {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO package_manifest_blobs (manifest_id, digest) VALUES ($1, $2) ON CONFLICT DO NOTHING`, id, d); err != nil {
+			return 0, fmt.Errorf("insert manifest blob: %w", err)
+		}
+	}
+	for _, d := range m.Children {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO package_manifest_children (manifest_id, child_digest) VALUES ($1, $2) ON CONFLICT DO NOTHING`, id, d); err != nil {
+			return 0, fmt.Errorf("insert manifest child: %w", err)
+		}
+	}
+	return id, nil
 }
 
 func (s *RegistryStore) ManifestByDigest(ctx context.Context, packageID int64, digest string) (*StoredManifest, error) {

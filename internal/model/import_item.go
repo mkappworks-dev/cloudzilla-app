@@ -23,6 +23,10 @@ const (
 	ImportLimit      ImportKind = "limit"
 	ImportTalk       ImportKind = "talk"
 	ImportAbout      ImportKind = "about"
+	ImportPackage    ImportKind = "package"
+	ImportImageTag   ImportKind = "package_tag"
+	// Maps an image at the source to the package here, for a retry after a rename. Not shown in the report.
+	ImportPackageLink ImportKind = "package_link"
 )
 
 type ImportItemState string

@@ -103,7 +103,7 @@ an address that Cloudzilla knows itself and never takes from an answer:
   image is a problem. A name that isn't under the Repository's own needs `CanManage`. The image's own label is ignored.
 - A name that is taken, or not valid here, is a problem naming the path, and nothing is renamed to make it fit. The
   message is the same for a taken name and another Repository's name, since the importer may not be able to see it.
-- The package's `import_items` row keeps its ID. A renamed Repository therefore doesn't lead a retry to a second package,
+- An `import_items` row keeps the package's ID. A renamed Repository therefore doesn't lead a retry to a second package,
   and a package deleted or re-linked here isn't written to again.
 - **Generic packages** keep name, version and file name. Our names allow no `+` or `~`, so such a file is a problem. A
   name that another Repository of the owner uses is a problem.
@@ -132,8 +132,8 @@ an address that Cloudzilla knows itself and never takes from an answer:
 
 ### Layers
 
-- A layer streams to the registry's spool, is hashed on the way, and is put on the `Backend` only when digest and size
-  match the manifest's. A broken transfer goes on with a `Range` request, up to 3 times; an answer without `206` starts
+- A layer streams to the registry's spool, is hashed there, and is put on the `Backend` only when digest and size match
+  the manifest's. A broken transfer goes on with a `Range` request, up to 3 times; an answer without `206` starts
   the file again. After a restart a half-copied layer starts again, and finished ones are kept.
 - **Dedupe.** A download is skipped only for a layer that a package of this Repository already links. One that exists
   elsewhere on the Instance is downloaded, checked and then stored once. Without this, a fake source could name the
@@ -141,7 +141,7 @@ an address that Cloudzilla knows itself and never takes from an answer:
 - **Garbage collection.** A new image starts as a pending package of the importer, so a cancelled import leaves nothing
   but what the sweep removes. Its expiry is moved to at least 3 hours ahead at the start of each layer (a layer may take
   2). The transaction that writes an image locks its link rows and renews their grace; if the sweep took one, that layer
-  is fetched again. The first image links the package.
+  is fetched again. The first image links the package; one of which nothing arrived is dropped at once.
 - An import doesn't count toward a user's upload sessions, bytes in flight or pending packages, so it can't block their
   `docker push`. Its import slot is its limit: one layer at a time.
 
@@ -176,7 +176,8 @@ an address that Cloudzilla knows itself and never takes from an answer:
 
 - Two stages at the end, after people, so that offers don't wait for downloads: `images`, `package_files`. The cursor is
   the page of the package list. Between images the job re-reads the Repository and the importer's rights.
-- Item kinds `package`, `package_tag`, `package_file` and `package_limit`. The status page shows "Image tags" and
+- Item kinds `package`, `package_tag`, `package_file` and `package_limit`, and `package_link`, which keeps a package's ID
+  and isn't reported. The status page shows "Image tags" and
   "Package files" rows. A problem names the package and tag.
 - `include` of `POST /api/v1/imports` gains `packages`, `imports` gains `with_packages`, and the report gains these
   kinds. Nothing else changes ([ADR 0016](../../docs/adr/0016-api-v1-only-gains-and-removals-are-announced-two-releases-ahead.md)).
@@ -207,7 +208,8 @@ Read in the official docs or tried without a login on 2026-12-26:
 
 Not checked, because they need an account or are not documented. The ticket that builds on one settles it first:
 
-- The user name that `ghcr.io/token` and `/jwt/auth` accept with a token (the clone uses `x-access-token`, `oauth2`).
+- Whether `ghcr.io/token` looks at the user name. The import sends the login that the token belongs to, as GitHub's docs
+  do. GitLab ignores the name for a personal token (`lib/gitlab/auth.rb`), so `oauth2` stays.
 - What GitHub answers to a fine-grained token on the package list, and whether `scopes` in the link to
   `/settings/tokens/new` still fills in the form.
 - Whether GitHub's version list names every tag and is sorted by date. If it isn't sorted, sort here.

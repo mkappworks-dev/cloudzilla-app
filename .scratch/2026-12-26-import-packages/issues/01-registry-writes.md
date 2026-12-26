@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md) (Images; Layers; Dates, people, side effects)
@@ -22,10 +22,10 @@ The registry can take a whole image from a caller inside the server, without `do
 
 ## Acceptance criteria
 
-- [ ] An image written this way is read back through `/v2` by tag and digest with the same bytes, and a manifest with a `subject` shows up in the referrers API
-- [ ] The digest of a layer in another Repository's package doesn't link it: the reader is read, and wrong bytes are refused
-- [ ] With a short grace and a sweep between layer and manifest, the write names the missing layer and succeeds after it is sent again
-- [ ] A failed transaction leaves no manifest, tag or item row, and the sweep removes the pending package
-- [ ] A tag pushed here meanwhile keeps its digest
-- [ ] `package_blobs.created_at` is the time of writing, whatever the source's dates
-- [ ] Upload sessions, bytes in flight and pending packages of the user's own pushes are unaffected
+- [x] An image written this way is read back through `/v2` by tag and digest with the same bytes, and a manifest with a `subject` shows up in the referrers API
+- [x] The digest of a layer in another Repository's package doesn't link it: the reader is read, and wrong bytes are refused
+- [x] With a short grace and a sweep between layer and manifest, the write names the missing layer and succeeds after it is sent again
+- [x] A failed transaction leaves no manifest, tag or item row, and the sweep removes the pending package
+- [x] A tag pushed here meanwhile keeps its digest
+- [x] `package_blobs.created_at` is the time of writing, whatever the source's dates
+- [x] Upload sessions, bytes in flight and pending packages of the user's own pushes are unaffected
