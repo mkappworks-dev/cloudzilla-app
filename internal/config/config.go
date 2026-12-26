@@ -194,6 +194,7 @@ type RateLimitConfig struct {
 	Search   RateBudget    `mapstructure:"search"`
 	Registry RateBudget    `mapstructure:"registry"`
 	LFS      RateBudget    `mapstructure:"lfs"`
+	SCIM     RateBudget    `mapstructure:"scim"`
 }
 
 // Zero is unlimited.
@@ -212,7 +213,7 @@ func (c RateLimitConfig) validate() error {
 	budgets := []struct {
 		name string
 		b    RateBudget
-	}{{"core", c.Core}, {"git", c.Git}, {"archive", c.Archive}, {"search", c.Search}, {"registry", c.Registry}, {"lfs", c.LFS}}
+	}{{"core", c.Core}, {"git", c.Git}, {"archive", c.Archive}, {"search", c.Search}, {"registry", c.Registry}, {"lfs", c.LFS}, {"scim", c.SCIM}}
 	for _, r := range budgets {
 		if r.b.Authenticated < 0 || r.b.Anonymous < 0 {
 			return fmt.Errorf("rate_limit.%s: budgets can't be negative (0 is unlimited)", r.name)
@@ -640,6 +641,8 @@ func Load(cfgFile string) (*Config, error) {
 	v.SetDefault("rate_limit.registry.anonymous", 2000)
 	v.SetDefault("rate_limit.lfs.authenticated", 20000)
 	v.SetDefault("rate_limit.lfs.anonymous", 2000)
+	v.SetDefault("rate_limit.scim.authenticated", 50000)
+	v.SetDefault("rate_limit.scim.anonymous", 200)
 
 	v.SetEnvPrefix("CZ")
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))

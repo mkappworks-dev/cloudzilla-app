@@ -16,7 +16,8 @@ const (
 type requestTargetKey struct{}
 
 // APIAlias serves an unversioned /api path as its /api/v1 form. It must run ahead of everything that decides from the
-// path, so that no rule has to know both forms. The runner protocol keeps its path: installed runners call it.
+// path, so that no rule has to know both forms. The runner and SCIM protocols keep
+// their paths: installed runners and identity providers call them.
 func APIAlias(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// chi routes on RawPath when it is set, so an encoded prefix is no alias either.
@@ -41,7 +42,7 @@ func APIAlias(next http.Handler) http.Handler {
 
 func isAPIAlias(path string) bool {
 	return strings.HasPrefix(path, unversionedAPI) && !strings.HasPrefix(path+"/", apiPrefix) &&
-		!strings.HasPrefix(path, runnerAPIPrefix)
+		!strings.HasPrefix(path, runnerAPIPrefix) && !strings.HasPrefix(path, scimAPIPrefix)
 }
 
 func versionedAPIPath(path string) string {
@@ -56,7 +57,7 @@ func sentTarget(r *http.Request) string {
 	return r.URL.RequestURI()
 }
 
-// apiSegments is what follows /api/v1 in a split path. ok is false for any other path, the runner's included.
+// apiSegments is what follows /api/v1 in a split path. ok is false for any other path, the runner's and SCIM's included.
 func apiSegments(seg []string) (rest []string, ok bool) {
 	if len(seg) < 3 || seg[0] != "api" || seg[1] != "v1" {
 		return nil, false

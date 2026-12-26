@@ -160,6 +160,34 @@ const (
 )
 
 const (
+	AuditTargetSCIMToken    = "scim_token"
+	AuditTargetSCIMConflict = "scim_conflict"
+
+	AuditActionAdminSCIMSettings    = "admin.scim.settings"
+	AuditActionAdminSCIMTokenCreate = "admin.scim.token_create"
+	AuditActionAdminSCIMTokenDelete = "admin.scim.token_delete"
+	AuditActionAdminSCIMLink        = "admin.scim.link"
+	AuditActionAdminSCIMUnlink      = "admin.scim.unlink"
+	AuditActionAdminSCIMApprove     = "admin.scim.approve"
+	AuditActionAdminSCIMRename      = "admin.scim.rename"
+)
+
+// The identity provider acts, so the actor is AuditActorSCIM with no actor ID, and the metadata names the token.
+const (
+	AuditActorSCIM = "scim"
+
+	AuditActionSCIMUserCreate         = "scim.user.create"
+	AuditActionSCIMUserAdopt          = "scim.user.adopt"
+	AuditActionSCIMUserUpdate         = "scim.user.update"
+	AuditActionSCIMUserIdentity       = "scim.user.identity"
+	AuditActionSCIMUserRename         = "scim.user.rename"
+	AuditActionSCIMUserSuspend        = "scim.user.suspend"
+	AuditActionSCIMUserSuspendRefused = "scim.user.suspend_refused"
+	AuditActionSCIMUserUnsuspend      = "scim.user.unsuspend"
+	AuditActionSCIMUserDelete         = "scim.user.delete"
+)
+
+const (
 	AuditTargetIPAllowlistRule         = "ip_allowlist_rule"
 	AuditActionAdminIPAllowlistAdd     = "admin.ip_allowlist.add"
 	AuditActionAdminIPAllowlistEnable  = "admin.ip_allowlist.enable"

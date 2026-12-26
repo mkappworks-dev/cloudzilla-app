@@ -65,6 +65,7 @@ type Stores struct {
 	IPAllowlist        *IPAllowlistStore
 	Project            *ProjectStore
 	SSO                *SSOStore
+	SCIM               *SCIMStore
 	Mention            *MentionStore
 	SavedReply         *SavedReplyStore
 	OAuthApp           *OAuthAppStore
@@ -161,6 +162,7 @@ func New(database *sql.DB) *Stores {
 		IPAllowlist:        NewIPAllowlistStore(database),
 		Project:            NewProjectStore(database),
 		SSO:                NewSSOStore(database),
+		SCIM:               NewSCIMStore(database),
 		Mention:            NewMentionStore(database),
 		SavedReply:         NewSavedReplyStore(database),
 		OAuthApp:           NewOAuthAppStore(database),

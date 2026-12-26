@@ -77,8 +77,8 @@ func CSRF(secure bool) func(http.Handler) http.Handler {
 				return
 			}
 
-			// The runner API reads only bearer tokens, never a cookie, so there is no ambient credential to forge.
-			if strings.HasPrefix(r.URL.Path, runnerAPIPrefix) {
+			// The runner and SCIM APIs read only bearer tokens, never a cookie, so there is no ambient credential to forge.
+			if strings.HasPrefix(r.URL.Path, runnerAPIPrefix) || strings.HasPrefix(r.URL.Path, scimAPIPrefix) {
 				next.ServeHTTP(w, r)
 				return
 			}

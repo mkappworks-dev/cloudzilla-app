@@ -93,6 +93,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 				middleware.ResourceSearch:   middleware.RateBudget(rl.Search),
 				middleware.ResourceRegistry: middleware.RateBudget(rl.Registry),
 				middleware.ResourceLFS:      middleware.RateBudget(rl.LFS),
+				middleware.ResourceSCIM:     middleware.RateBudget(rl.SCIM),
 			},
 			JWTSecret:  cfg.Auth.JWTSecret,
 			CookieName: cfg.Auth.CookieName,
@@ -101,6 +102,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			Registry:   services.Registry,
 			LFS:        services.LFS,
 			Workflow:   services.CIRunner,
+			SCIM:       services.SCIM,
 			OnLimited:  h.RateLimited,
 		}))
 	}
@@ -822,6 +824,9 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Post("/held-names/{name}/release", h.AdminReleaseUsername)
 		r.Post("/orgs/{org}/owners", h.AdminAddOrgOwner)
 		r.Post("/sso/{provider}/enabled", h.SetSSOEnabled)
+		r.Post("/scim/enabled", h.SetSCIMEnabled)
+		r.Post("/scim/tokens", h.CreateSCIMToken)
+		r.Post("/scim/tokens/{id}/delete", h.DeleteSCIMToken)
 		r.Post("/ip-allowlist", h.AddIPAllowlistRule)
 		r.Post("/ip-allowlist/{id}/enable", h.EnableIPAllowlistRule)
 		r.Post("/ip-allowlist/{id}/disable", h.DisableIPAllowlistRule)
@@ -939,6 +944,17 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 				Post("/jobs/{id}/cache", h.RunnerSaveCache)
 		})
 	}
+
+	r.Route("/api/scim/v2", func(r chi.Router) {
+		r.Use(middleware.NoStore, middleware.SCIMAuth(services.SCIM, service.ErrSCIMUnauthorized, handler.WriteSCIMError))
+		r.NotFound(h.SCIMNotFound)
+		r.MethodNotAllowed(h.SCIMMethodNotAllowed)
+		r.Get("/ServiceProviderConfig", h.SCIMServiceProviderConfig)
+		r.Get("/ResourceTypes", h.SCIMResourceTypes)
+		r.Get("/ResourceTypes/{id}", h.SCIMResourceType)
+		r.Get("/Schemas", h.SCIMSchemas)
+		r.Get("/Schemas/{id}", h.SCIMSchema)
+	})
 
 	// Cookies are dropped so a session can never act here: git and LFS routes skip CSRF.
 	noCookieGitMW := func(next http.HandlerFunc) http.Handler {

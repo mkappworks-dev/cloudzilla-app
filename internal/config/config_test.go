@@ -57,6 +57,7 @@ func TestLoad_RateLimitDefaults(t *testing.T) {
 		Search:   config.RateBudget{Authenticated: 600, Anonymous: 60},
 		Registry: config.RateBudget{Authenticated: 20000, Anonymous: 2000},
 		LFS:      config.RateBudget{Authenticated: 20000, Anonymous: 2000},
+		SCIM:     config.RateBudget{Authenticated: 50000, Anonymous: 200},
 	}
 	if cfg.RateLimit != want {
 		t.Errorf("want %+v, got %+v", want, cfg.RateLimit)
@@ -79,6 +80,8 @@ func TestLoad_RateLimitFromEnv(t *testing.T) {
 		"CZ_RATE_LIMIT_REGISTRY_ANONYMOUS":     "9",
 		"CZ_RATE_LIMIT_LFS_AUTHENTICATED":      "10",
 		"CZ_RATE_LIMIT_LFS_ANONYMOUS":          "11",
+		"CZ_RATE_LIMIT_SCIM_AUTHENTICATED":     "12",
+		"CZ_RATE_LIMIT_SCIM_ANONYMOUS":         "13",
 	}
 	for k, v := range env {
 		t.Setenv(k, v)
@@ -95,6 +98,7 @@ func TestLoad_RateLimitFromEnv(t *testing.T) {
 		Search:   config.RateBudget{Authenticated: 7, Anonymous: 0},
 		Registry: config.RateBudget{Authenticated: 8, Anonymous: 9},
 		LFS:      config.RateBudget{Authenticated: 10, Anonymous: 11},
+		SCIM:     config.RateBudget{Authenticated: 12, Anonymous: 13},
 	}
 	if cfg.RateLimit != want {
 		t.Errorf("want %+v, got %+v", want, cfg.RateLimit)

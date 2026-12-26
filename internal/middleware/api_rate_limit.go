@@ -16,6 +16,8 @@ const (
 	ResourceRegistry = "registry"
 	// ResourceLFS is the Git LFS endpoints: a clone makes one request per large file.
 	ResourceLFS = "lfs"
+	// ResourceSCIM is the identity provider's calls: a first sync makes several per person.
+	ResourceSCIM = "scim"
 )
 
 // Zero is unlimited.
@@ -37,6 +39,7 @@ type APIRateLimitConfig struct {
 	OAuth      OAuthTokenResolver
 	Registry   RegistryVerifier
 	Workflow   WorkflowTokenVerifier
+	SCIM       SCIMVerifier
 
 	// OnLimited writes the 429 and its body; the rate-limit headers are already set.
 	OnLimited http.HandlerFunc
@@ -110,6 +113,9 @@ func (l *apiRateLimiter) subject(r *http.Request, resource string) (*http.Reques
 		subject, signedIn := l.registrySubject(r, ipKey)
 		return r, subject, signedIn
 	}
+	if resource == ResourceSCIM {
+		return l.scimSubject(r, ipKey)
+	}
 	if raw := WorkflowToken(r); raw != "" {
 		g, err := verifyWorkflowToken(r, l.cfg.Workflow, raw)
 		r = withCredential(r, resolvedCredential{raw: raw, kind: credentialWorkflow, grant: g, err: err})
@@ -176,6 +182,19 @@ func (l *apiRateLimiter) registrySubject(r *http.Request, ipKey string) (string,
 	return "user:" + strconv.FormatInt(claims.UserID, 10) + ":registry", true
 }
 
+func (l *apiRateLimiter) scimSubject(r *http.Request, ipKey string) (*http.Request, string, bool) {
+	raw := scimBearer(r)
+	if raw == "" || l.cfg.SCIM == nil {
+		return r, ipKey, false
+	}
+	t, err := l.cfg.SCIM.VerifyToken(r.Context(), raw)
+	r = withCredential(r, resolvedCredential{raw: raw, kind: credentialSCIM, scim: t, err: err})
+	if err != nil {
+		return r, ipKey, false
+	}
+	return r, "scim-token:" + strconv.FormatInt(t.ID, 10), true
+}
+
 // All of a user's tokens share one bucket, so minting more doesn't raise the budget.
 func tokenBucket(userID int64) string {
 	return "user:" + strconv.FormatInt(userID, 10) + ":token"
@@ -192,6 +211,9 @@ func classifyRequest(r *http.Request) (string, bool) {
 	}
 	if path == "/search" || path == "/search/code" || path == "/search/suggest" || path == "/search/palette" || path == "/search/palette/files" {
 		return ResourceSearch, true
+	}
+	if strings.HasPrefix(path, scimAPIPrefix) {
+		return ResourceSCIM, true
 	}
 	seg := pathSegments(r)
 	if seg[0] == "api" {

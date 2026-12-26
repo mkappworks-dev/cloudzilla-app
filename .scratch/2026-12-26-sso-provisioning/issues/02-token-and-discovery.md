@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Spec: [../spec.md](../spec.md) (Protocol, Credential)
@@ -17,9 +17,9 @@ Migration 213 (`scim_tokens`, `scim_users`, `scim_conflicts`, `users.suspended_b
 
 ## Acceptance criteria
 
-- [ ] No session, personal, OAuth or Workflow token opens a SCIM route, and the SCIM token opens nothing else
-- [ ] The token still works after its creator is suspended and after they are deleted
-- [ ] An expired or deleted token is `401`; SCIM off is `403`; a third token is refused
-- [ ] SCIM can't be turned on while SAML is off
-- [ ] The address is not rewritten to `/api/v1`, and an address outside the IP allowlist is refused
-- [ ] Creating and deleting a token are confirmed and audited
+- [x] No session, personal, OAuth or Workflow token opens a SCIM route, and the SCIM token opens nothing else
+- [x] The token still works after its creator is suspended and after they are deleted
+- [x] An expired or deleted token is `401`; SCIM off is `403`; a third token is refused
+- [x] SCIM can't be turned on while SAML is off
+- [x] The address is not rewritten to `/api/v1`, and an address outside the IP allowlist is refused
+- [x] Creating and deleting a token are confirmed and audited

@@ -70,6 +70,7 @@ type Services struct {
 	IPGate             *IPAllowlistGate
 	Project            *ProjectService
 	SSO                *SSOService
+	SCIM               *SCIMService
 	SavedReply         *SavedReplyService
 	Email              *EmailService
 	Digest             *DigestService
@@ -328,6 +329,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		IPGate:             ipGate,
 		Project:            NewProjectService(stores.Project, repoSvc).WithConvertDeps(issueSvc, stores.Issue, stores.Label, stores.Assignee),
 		SSO:                ssoSvc,
+		SCIM:               NewSCIMService(stores.SCIM, stores.SSO, stores.User, userSvc, auditSvc, cfg.Server.BaseURL),
 		SavedReply:         NewSavedReplyService(stores.SavedReply),
 		Email:              emailSvc,
 		Digest:             NewDigestService(stores.User, notifSvc, emailSvc),

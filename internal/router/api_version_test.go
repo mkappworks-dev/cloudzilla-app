@@ -33,14 +33,14 @@ func apiRoutes(t *testing.T, h http.Handler) (versioned, other []apiRoute) {
 	return versioned, other
 }
 
-func TestAPIVersion_OnlyTheRunnerIsOutsideV1(t *testing.T) {
+func TestAPIVersion_OnlyOtherProtocolsAreOutsideV1(t *testing.T) {
 	e := newMetaEnv(t)
 	versioned, other := apiRoutes(t, e.h)
 	if len(versioned) < 200 || len(other) == 0 {
 		t.Fatalf("found %d routes under /api/v1 and %d beside it; the walk looks broken", len(versioned), len(other))
 	}
 	for _, rt := range other {
-		if !strings.HasPrefix(rt.pattern, "/api/runner/") {
+		if !strings.HasPrefix(rt.pattern, "/api/runner/") && !strings.HasPrefix(rt.pattern, "/api/scim/v2/") {
 			t.Errorf("%s %s is outside /api/v1", rt.method, rt.pattern)
 		}
 	}
