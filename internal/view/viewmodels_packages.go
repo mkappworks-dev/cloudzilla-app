@@ -1,7 +1,9 @@
 package view
 
 import (
+	"cmp"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 
@@ -60,6 +62,71 @@ func PullCommand(host, owner, name string, tags []model.TagRow, untagged []model
 	return "docker pull " + image
 }
 
+func (d PackageDetailData) PullTag(tag string) string {
+	return PullCommand(d.Host, d.Pkg.OwnerName, d.Pkg.Name, []model.TagRow{{Name: tag}}, nil, tag)
+}
+
+type TagBuild struct {
+	model.TagRow
+	Tags []string
+}
+
+func TagBuilds(tags []model.TagRow) []TagBuild {
+	var out []TagBuild
+	for _, t := range tags {
+		i := slices.IndexFunc(out, func(b TagBuild) bool { return b.Digest == t.Digest })
+		if i < 0 {
+			out = append(out, TagBuild{TagRow: t, Tags: []string{t.Name}})
+			continue
+		}
+		b := &out[i]
+		b.Tags = append(b.Tags, t.Name)
+		b.PullCount += t.PullCount
+		if t.UpdatedAt.After(b.UpdatedAt) {
+			b.UpdatedAt, b.Publisher = t.UpdatedAt, t.Publisher
+		}
+	}
+	for _, b := range out {
+		slices.SortFunc(b.Tags, func(x, y string) int {
+			switch "latest" {
+			case x:
+				return -1
+			case y:
+				return 1
+			}
+			return cmp.Or(cmp.Compare(len(y), len(x)), cmp.Compare(x, y))
+		})
+	}
+	slices.SortStableFunc(out, func(x, y TagBuild) int { return y.UpdatedAt.Compare(x.UpdatedAt) })
+	return out
+}
+
+func (d PackageDetailData) Builds() []TagBuild {
+	builds := TagBuilds(d.Tags)
+	if d.OldestFirst {
+		slices.Reverse(builds)
+	}
+	return builds
+}
+
+func (d PackageDetailData) UntaggedBuilds() []model.ManifestRow {
+	rows := slices.Clone(d.Untagged)
+	if d.OldestFirst {
+		slices.Reverse(rows)
+	}
+	return rows
+}
+
+func (d PackageDetailData) PinDigest() string {
+	if i := slices.IndexFunc(d.Tags, func(t model.TagRow) bool { return t.Name == d.Pkg.LatestVersion }); i >= 0 {
+		return d.Tags[i].Digest
+	}
+	if builds := TagBuilds(d.Tags); len(builds) > 0 {
+		return builds[0].Digest
+	}
+	return ""
+}
+
 type PackagesData struct {
 	BasePage
 	Repo     model.Repository
@@ -86,6 +153,7 @@ type PackageDetailData struct {
 	Command       string
 	Tags          []model.TagRow
 	Untagged      []model.ManifestRow
+	OldestFirst   bool
 	Versions      []model.GenericVersionFiles
 	Platforms     []string
 	ReadmeHTML    string

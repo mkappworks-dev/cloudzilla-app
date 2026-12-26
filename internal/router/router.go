@@ -307,6 +307,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Get("/{owner}/{repo}/packages/container/*", h.PagePackageContainer)
 	r.With(optAuthMW).Get("/{owner}/{repo}/packages/generic/{name}", h.PagePackageGeneric)
 	r.With(authMW).Post("/{owner}/{repo}/packages/tags/delete", h.DeletePackageTag)
+	r.With(authMW).Post("/{owner}/{repo}/packages/builds/delete", h.DeletePackageBuild)
 	r.With(authMW).Post("/{owner}/{repo}/packages/versions/delete", h.DeletePackageVersion)
 	r.With(authMW).Post("/{owner}/{repo}/packages/delete", h.DeletePackage)
 	r.With(authMW).Post("/{owner}/{repo}/packages/relink", h.RelinkPackageForm)

@@ -99,6 +99,10 @@ func (h *Handler) packageDetailPage(w http.ResponseWriter, r *http.Request, typ,
 			return
 		}
 		data.Tags, data.Untagged = d.Tags, d.Untagged
+		data.OldestFirst = r.URL.Query().Get("sort") == "oldest"
+		if !data.OldestFirst && r.Header.Get("HX-Request") == "true" {
+			w.Header().Set("HX-Push-Url", r.URL.EscapedPath())
+		}
 		data.Command = view.PullCommand(data.Host, sum.OwnerName, name, d.Tags, d.Untagged, sum.LatestVersion)
 		for _, t := range d.Tags {
 			if t.Name == sum.LatestVersion {

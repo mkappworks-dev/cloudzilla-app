@@ -15,11 +15,8 @@ func TestCopyButton(t *testing.T) {
 		`getElementById(`,
 		`clone-url`,
 		`x-data="{ copied: false }"`,
-		// A live region beside the button: the icon swap alone tells a screen reader nothing.
-		`role="status" aria-live="polite"`,
-		`data-msg="Copied clone URL"`,
-		`x-text="copied ? $el.dataset.msg : ''"`,
-		`>Copied</span>`,
+		`$dispatch(`,
+		`Copied clone URL`,
 	)
 }
 
@@ -31,9 +28,8 @@ func TestCopyText(t *testing.T) {
 		`9c8e2a41f0b7`,
 		`x-data="{ copied: false }"`,
 		`x-show="copied"`,
-		`role="status" aria-live="polite"`,
-		`data-msg="Copied commit SHA"`,
-		`>Copied</span>`,
+		`$dispatch(`,
+		`Copied commit SHA`,
 	)
 }
 

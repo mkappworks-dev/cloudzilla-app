@@ -39,7 +39,7 @@
         <span aria-current="page" data-when="generic">cz-cli</span>
       </p>
       <div class="flex flex-wrap items-center gap-2">
-        <svg data-when="container private delete mismatch relink quota" class="text-muted-foreground shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+        <svg data-when="container private delete mismatch relink quota" class="text-muted-foreground shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
         <svg data-when="generic" class="text-muted-foreground shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="21 8 21 21 3 21 3 8"></polyline><rect x="1" y="3" width="22" height="5"></rect><line x1="10" y1="12" x2="14" y2="12"></line></svg>
         <h1 id="pkg-title" class="text-2xl font-semibold tracking-tight font-mono min-w-0 break-all"><span data-when="container private delete mismatch relink quota">cloudzilla-server</span><span data-when="generic">cz-cli</span></h1>
         <span data-when="container private delete mismatch relink quota" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">Container</span>
@@ -85,7 +85,7 @@
                 <svg data-icon-done hidden class="text-success" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
               </button>
             </div>
-            <p class="text-xs text-muted-foreground" data-when="container private delete mismatch relink quota">Pin a digest instead of a tag to get exactly this build: <span class="font-mono break-all">cloudzilla-server@sha256:4f1c0e…9a2e</span></p>
+            <div class="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground" data-when="container private delete mismatch relink quota"><p>Pin a digest instead of a tag to get exactly this build:</p><span class="inline-flex min-w-0 max-w-full items-center gap-1"><span class="min-w-0 font-mono break-all">cloudzilla-server@sha256:4f1c0e…9a2e</span><span class="js-only inline-flex shrink-0"><button type="button" data-copy-text="localhost:8080/mkappworks/cloudzilla-server@sha256:4f1c0e7b2d9a51f3c8e6a0b4d27f915e8c3a6b0d1f4e72a9c5b8d3e01f6a9a2e" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy image with digest" title="Copy image with digest"><svg data-icon-copy width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></button></span></span></div>
             <p class="text-xs text-muted-foreground" data-when="generic">Add <span class="font-mono">-H "Authorization: Bearer $CZ_TOKEN"</span> when the repository is private.</p>
           </div>
         </section>
@@ -93,77 +93,120 @@
         <section data-when="container private delete mismatch relink quota" class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="tags-heading">
           <header class="px-5 py-3 border-b border-border bg-muted/50 flex items-center gap-2">
             <h2 id="tags-heading" class="text-[13px] font-medium">Tags</h2>
-            <span class="ml-0.5 text-xs text-muted-foreground font-mono">4</span>
+            <span class="ml-0.5 text-xs text-muted-foreground font-mono">9</span>
+            <div class="ml-auto"><div class="relative w-fit"><select data-select-menu id="build-order" name="sort" aria-label="Sort builds" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[13px]"><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div></div>
           </header>
-          <div class="relative overflow-x-auto">
+          <div class="@container relative overflow-x-auto">
             <table class="w-full caption-bottom text-sm">
-              <thead class="[&_tr]:border-b [&_tr]:border-border">
+              <thead class="hidden [&_tr]:border-b [&_tr]:border-border @4xl:table-header-group">
                 <tr class="border-b border-border">
-                  <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Tag</th>
+                  <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Tags</th>
                   <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Digest</th>
-                  <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider text-right">Size</th>
-                  <th scope="col" class="h-10 px-4 text-right align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider hidden sm:table-cell">Pulls</th>
-                  <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider hidden md:table-cell">Published</th>
-                  <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider"><span class="sr-only">Actions</span></th>
+                  <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider text-right hidden @4xl:table-cell">Size</th>
+                  <th scope="col" class="h-10 px-4 text-right align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider hidden @4xl:table-cell">Pulls</th>
+                  <th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider hidden @4xl:table-cell">Published</th>
+                  <th scope="col" class="h-10 pr-4"><span class="sr-only">Actions</span></th>
                 </tr>
               </thead>
-              <tbody class="[&_tr:last-child]:border-0">
-                <tr class="border-b border-border transition-colors hover:bg-accent">
-                  <th scope="row" class="p-4 align-middle font-normal text-left"><code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">latest</code></th>
-                  <td class="p-4 align-middle"><span class="font-mono text-[12px] text-muted-foreground whitespace-nowrap" title="sha256:4f1c0e7b2d9a51f3c8e6a0b4d27f915e8c3a6b0d1f4e72a9c5b8d3e01f6a9a2e">sha256:4f1c0e…9a2e</span></td>
-                  <td class="p-4 align-middle text-right font-mono text-[12px] whitespace-nowrap">48.2 MB</td>
-                  <td class="p-4 align-middle text-right font-mono text-[12px] hidden sm:table-cell">874</td>
-                  <td class="p-4 align-middle hidden md:table-cell text-[12px] text-muted-foreground whitespace-nowrap">malith · <time datetime="2026-11-05T16:20:00Z">yesterday</time></td>
-                  <td class="p-4 align-middle text-right">
-                    <button type="button" data-delete="latest" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete tag latest" title="Delete tag latest">
+              <tbody id="package-builds" class="[&_tr:last-child]:border-0">
+                <tr class="border-b border-border transition-colors hover:bg-accent/50">
+                  <th scope="row" class="p-4 align-middle font-normal text-left">
+                    <ul class="flex flex-wrap gap-1.5">
+                      <li class="inline-flex items-stretch max-w-full rounded-sm border border-success/40 bg-success/10 text-[12px]"><span class="relative inline-flex min-w-0"><button type="button" data-copy-tag="latest" class="min-w-0 cursor-pointer break-all px-2 py-0.5 text-left font-mono transition-colors hover:bg-foreground/10 text-success" aria-label="Copy pull command for latest" title="Copy pull command for latest"><span>latest</span></button><span data-copied hidden aria-hidden="true" class="pointer-events-none absolute inset-0 grid place-items-center text-success"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></span></span><button type="button" data-delete="latest" class="grid w-6 shrink-0 place-items-center border-l border-success/40 text-success transition-colors hover:bg-destructive/10 hover:text-destructive" aria-label="Delete tag latest" title="Delete tag latest"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></li>
+                      <li class="inline-flex items-stretch max-w-full rounded-sm border border-border bg-muted text-[12px]"><span class="relative inline-flex min-w-0"><button type="button" data-copy-tag="v0.4.1" class="min-w-0 cursor-pointer break-all px-2 py-0.5 text-left font-mono transition-colors hover:bg-foreground/10 text-foreground" aria-label="Copy pull command for v0.4.1" title="Copy pull command for v0.4.1"><span>v0.4.1</span></button><span data-copied hidden aria-hidden="true" class="pointer-events-none absolute inset-0 grid place-items-center text-success"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></span></span><button type="button" data-delete="v0.4.1" class="grid w-6 shrink-0 place-items-center border-l border-border text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive" aria-label="Delete tag v0.4.1" title="Delete tag v0.4.1"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></li>
+                      <li class="inline-flex items-stretch max-w-full rounded-sm border border-border bg-muted text-[12px]"><span class="relative inline-flex min-w-0"><button type="button" data-copy-tag="0.4.1" class="min-w-0 cursor-pointer break-all px-2 py-0.5 text-left font-mono transition-colors hover:bg-foreground/10 text-foreground" aria-label="Copy pull command for 0.4.1" title="Copy pull command for 0.4.1"><span>0.4.1</span></button><span data-copied hidden aria-hidden="true" class="pointer-events-none absolute inset-0 grid place-items-center text-success"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></span></span><button type="button" data-delete="0.4.1" class="grid w-6 shrink-0 place-items-center border-l border-border text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive" aria-label="Delete tag 0.4.1" title="Delete tag 0.4.1"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></li>
+                      <li class="inline-flex items-stretch max-w-full rounded-sm border border-border bg-muted text-[12px]"><span class="relative inline-flex min-w-0"><button type="button" data-copy-tag="0.4" class="min-w-0 cursor-pointer break-all px-2 py-0.5 text-left font-mono transition-colors hover:bg-foreground/10 text-foreground" aria-label="Copy pull command for 0.4" title="Copy pull command for 0.4"><span>0.4</span></button><span data-copied hidden aria-hidden="true" class="pointer-events-none absolute inset-0 grid place-items-center text-success"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></span></span><button type="button" data-delete="0.4" class="grid w-6 shrink-0 place-items-center border-l border-border text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive" aria-label="Delete tag 0.4" title="Delete tag 0.4"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></li>
+                    </ul>
+                    <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground @4xl:hidden">
+                      <span class="inline-flex items-center gap-1"><span class="font-mono" title="sha256:4f1c0e7b2d9a51f3c8e6a0b4d27f915e8c3a6b0d1f4e72a9c5b8d3e01f6a9a2e">sha256:4f1c0e…9a2e</span><span class="js-only inline-flex shrink-0"><button type="button" data-copy-text="sha256:4f1c0e7b2d9a51f3c8e6a0b4d27f915e8c3a6b0d1f4e72a9c5b8d3e01f6a9a2e" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy digest" title="Copy digest"><svg data-icon-copy width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></button></span></span>
+                      <span class="font-mono">48.2 MB</span>
+                      <span aria-hidden="true">·</span>
+                      <span>1,102 pulls</span>
+                      <span aria-hidden="true">·</span>
+                      <span>malith · <time datetime="2026-11-05T16:20:00Z">yesterday</time></span>
+                    </div>
+                  </th>
+                  <td class="p-4 align-middle hidden @4xl:table-cell"><span class="flex items-center gap-1"><span class="font-mono text-[12px] text-muted-foreground whitespace-nowrap" title="sha256:4f1c0e7b2d9a51f3c8e6a0b4d27f915e8c3a6b0d1f4e72a9c5b8d3e01f6a9a2e">sha256:4f1c0e…9a2e</span><span class="js-only inline-flex shrink-0"><button type="button" data-copy-text="sha256:4f1c0e7b2d9a51f3c8e6a0b4d27f915e8c3a6b0d1f4e72a9c5b8d3e01f6a9a2e" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy digest" title="Copy digest"><svg data-icon-copy width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></button></span></span></td>
+                  <td class="p-4 align-middle text-right font-mono text-[12px] whitespace-nowrap hidden @4xl:table-cell">48.2 MB</td>
+                  <td class="p-4 align-middle text-right font-mono text-[12px] hidden @4xl:table-cell">1,102</td>
+                  <td class="p-4 align-middle hidden @4xl:table-cell text-[12px] text-muted-foreground whitespace-nowrap">malith · <time datetime="2026-11-05T16:20:00Z">yesterday</time></td>
+                  <td class="py-4 pr-4 align-middle text-right">
+                    <button type="button" data-delete-build="sha256:4f1c0e…9a2e" data-tags="latest v0.4.1 0.4.1 0.4" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-destructive/10 hover:text-destructive h-8 w-8 text-muted-foreground" aria-label="Delete build sha256:4f1c0e…9a2e" title="Delete build sha256:4f1c0e…9a2e">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg>
                     </button>
                   </td>
                 </tr>
-                <tr class="border-b border-border transition-colors hover:bg-accent">
-                  <th scope="row" class="p-4 align-middle font-normal text-left"><code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">v0.3.2</code></th>
-                  <td class="p-4 align-middle"><span class="font-mono text-[12px] text-muted-foreground whitespace-nowrap">sha256:c07d5e…71b8</span></td>
-                  <td class="p-4 align-middle text-right font-mono text-[12px] whitespace-nowrap">46.1 MB</td>
-                  <td class="p-4 align-middle text-right font-mono text-[12px] hidden sm:table-cell">39</td>
-                  <td class="p-4 align-middle hidden md:table-cell text-[12px] text-muted-foreground whitespace-nowrap">malith · <time datetime="2026-09-30T10:00:00Z">Sep 30, 2026</time></td>
-                  <td class="p-4 align-middle text-right">
-                    <button type="button" data-delete="v0.3.2" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete tag v0.3.2" title="Delete tag v0.3.2">
+                <tr class="border-b border-border transition-colors hover:bg-accent/50">
+                  <th scope="row" class="p-4 align-middle font-normal text-left">
+                    <ul class="flex flex-wrap gap-1.5">
+                      <li class="inline-flex items-stretch max-w-full rounded-sm border border-border bg-muted text-[12px]"><span class="relative inline-flex min-w-0"><button type="button" data-copy-tag="v0.4.0" class="min-w-0 cursor-pointer break-all px-2 py-0.5 text-left font-mono transition-colors hover:bg-foreground/10 text-foreground" aria-label="Copy pull command for v0.4.0" title="Copy pull command for v0.4.0"><span>v0.4.0</span></button><span data-copied hidden aria-hidden="true" class="pointer-events-none absolute inset-0 grid place-items-center text-success"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></span></span><button type="button" data-delete="v0.4.0" class="grid w-6 shrink-0 place-items-center border-l border-border text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive" aria-label="Delete tag v0.4.0" title="Delete tag v0.4.0"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></li>
+                      <li class="inline-flex items-stretch max-w-full rounded-sm border border-border bg-muted text-[12px]"><span class="relative inline-flex min-w-0"><button type="button" data-copy-tag="0.4.0" class="min-w-0 cursor-pointer break-all px-2 py-0.5 text-left font-mono transition-colors hover:bg-foreground/10 text-foreground" aria-label="Copy pull command for 0.4.0" title="Copy pull command for 0.4.0"><span>0.4.0</span></button><span data-copied hidden aria-hidden="true" class="pointer-events-none absolute inset-0 grid place-items-center text-success"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></span></span><button type="button" data-delete="0.4.0" class="grid w-6 shrink-0 place-items-center border-l border-border text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive" aria-label="Delete tag 0.4.0" title="Delete tag 0.4.0"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></li>
+                    </ul>
+                    <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground @4xl:hidden">
+                      <span class="inline-flex items-center gap-1"><span class="font-mono" title="sha256:91ab37f20d6c4e8815b7a93c0f52de6471c8b09a3e5d7f1264a0b8c9d3e20c4d">sha256:91ab37…0c4d</span><span class="js-only inline-flex shrink-0"><button type="button" data-copy-text="sha256:91ab37f20d6c4e8815b7a93c0f52de6471c8b09a3e5d7f1264a0b8c9d3e20c4d" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy digest" title="Copy digest"><svg data-icon-copy width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></button></span></span>
+                      <span class="font-mono">47.9 MB</span>
+                      <span aria-hidden="true">·</span>
+                      <span>143 pulls</span>
+                      <span aria-hidden="true">·</span>
+                      <span>daisy · <time datetime="2026-10-22T10:00:00Z">Oct 22, 2026</time></span>
+                    </div>
+                  </th>
+                  <td class="p-4 align-middle hidden @4xl:table-cell"><span class="flex items-center gap-1"><span class="font-mono text-[12px] text-muted-foreground whitespace-nowrap" title="sha256:91ab37f20d6c4e8815b7a93c0f52de6471c8b09a3e5d7f1264a0b8c9d3e20c4d">sha256:91ab37…0c4d</span><span class="js-only inline-flex shrink-0"><button type="button" data-copy-text="sha256:91ab37f20d6c4e8815b7a93c0f52de6471c8b09a3e5d7f1264a0b8c9d3e20c4d" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy digest" title="Copy digest"><svg data-icon-copy width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></button></span></span></td>
+                  <td class="p-4 align-middle text-right font-mono text-[12px] whitespace-nowrap hidden @4xl:table-cell">47.9 MB</td>
+                  <td class="p-4 align-middle text-right font-mono text-[12px] hidden @4xl:table-cell">143</td>
+                  <td class="p-4 align-middle hidden @4xl:table-cell text-[12px] text-muted-foreground whitespace-nowrap">daisy · <time datetime="2026-10-22T10:00:00Z">Oct 22, 2026</time></td>
+                  <td class="py-4 pr-4 align-middle text-right">
+                    <button type="button" data-delete-build="sha256:91ab37…0c4d" data-tags="v0.4.0 0.4.0" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-destructive/10 hover:text-destructive h-8 w-8 text-muted-foreground" aria-label="Delete build sha256:91ab37…0c4d" title="Delete build sha256:91ab37…0c4d">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg>
                     </button>
                   </td>
                 </tr>
-                <tr class="border-b border-border transition-colors hover:bg-accent">
-                  <th scope="row" class="p-4 align-middle font-normal text-left"><code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">v0.4.0</code></th>
-                  <td class="p-4 align-middle"><span class="font-mono text-[12px] text-muted-foreground whitespace-nowrap">sha256:91ab37…0c4d</span></td>
-                  <td class="p-4 align-middle text-right font-mono text-[12px] whitespace-nowrap">47.9 MB</td>
-                  <td class="p-4 align-middle text-right font-mono text-[12px] hidden sm:table-cell">143</td>
-                  <td class="p-4 align-middle hidden md:table-cell text-[12px] text-muted-foreground whitespace-nowrap">daisy · <time datetime="2026-10-22T10:00:00Z">Oct 22, 2026</time></td>
-                  <td class="p-4 align-middle text-right">
-                    <button type="button" data-delete="v0.4.0" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete tag v0.4.0" title="Delete tag v0.4.0">
+                <tr class="border-b border-border transition-colors hover:bg-accent/50">
+                  <th scope="row" class="p-4 align-middle font-normal text-left">
+                    <ul class="flex flex-wrap gap-1.5">
+                      <li class="inline-flex items-stretch max-w-full rounded-sm border border-border bg-muted text-[12px]"><span class="relative inline-flex min-w-0"><button type="button" data-copy-tag="v0.3.2" class="min-w-0 cursor-pointer break-all px-2 py-0.5 text-left font-mono transition-colors hover:bg-foreground/10 text-foreground" aria-label="Copy pull command for v0.3.2" title="Copy pull command for v0.3.2"><span>v0.3.2</span></button><span data-copied hidden aria-hidden="true" class="pointer-events-none absolute inset-0 grid place-items-center text-success"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></span></span><button type="button" data-delete="v0.3.2" class="grid w-6 shrink-0 place-items-center border-l border-border text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive" aria-label="Delete tag v0.3.2" title="Delete tag v0.3.2"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></li>
+                      <li class="inline-flex items-stretch max-w-full rounded-sm border border-border bg-muted text-[12px]"><span class="relative inline-flex min-w-0"><button type="button" data-copy-tag="0.3.2" class="min-w-0 cursor-pointer break-all px-2 py-0.5 text-left font-mono transition-colors hover:bg-foreground/10 text-foreground" aria-label="Copy pull command for 0.3.2" title="Copy pull command for 0.3.2"><span>0.3.2</span></button><span data-copied hidden aria-hidden="true" class="pointer-events-none absolute inset-0 grid place-items-center text-success"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></span></span><button type="button" data-delete="0.3.2" class="grid w-6 shrink-0 place-items-center border-l border-border text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive" aria-label="Delete tag 0.3.2" title="Delete tag 0.3.2"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></li>
+                      <li class="inline-flex items-stretch max-w-full rounded-sm border border-border bg-muted text-[12px]"><span class="relative inline-flex min-w-0"><button type="button" data-copy-tag="0.3" class="min-w-0 cursor-pointer break-all px-2 py-0.5 text-left font-mono transition-colors hover:bg-foreground/10 text-foreground" aria-label="Copy pull command for 0.3" title="Copy pull command for 0.3"><span>0.3</span></button><span data-copied hidden aria-hidden="true" class="pointer-events-none absolute inset-0 grid place-items-center text-success"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></span></span><button type="button" data-delete="0.3" class="grid w-6 shrink-0 place-items-center border-l border-border text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive" aria-label="Delete tag 0.3" title="Delete tag 0.3"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></li>
+                    </ul>
+                    <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground @4xl:hidden">
+                      <span class="inline-flex items-center gap-1"><span class="font-mono" title="sha256:c07d5e8a14f3b6927d0c5a81e4f9b23670d8c1a5e3f7b49026c8d5a1f0e371b8">sha256:c07d5e…71b8</span><span class="js-only inline-flex shrink-0"><button type="button" data-copy-text="sha256:c07d5e8a14f3b6927d0c5a81e4f9b23670d8c1a5e3f7b49026c8d5a1f0e371b8" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy digest" title="Copy digest"><svg data-icon-copy width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></button></span></span>
+                      <span class="font-mono">46.1 MB</span>
+                      <span aria-hidden="true">·</span>
+                      <span>39 pulls</span>
+                      <span aria-hidden="true">·</span>
+                      <span>malith · <time datetime="2026-09-30T10:00:00Z">Sep 30, 2026</time></span>
+                    </div>
+                  </th>
+                  <td class="p-4 align-middle hidden @4xl:table-cell"><span class="flex items-center gap-1"><span class="font-mono text-[12px] text-muted-foreground whitespace-nowrap" title="sha256:c07d5e8a14f3b6927d0c5a81e4f9b23670d8c1a5e3f7b49026c8d5a1f0e371b8">sha256:c07d5e…71b8</span><span class="js-only inline-flex shrink-0"><button type="button" data-copy-text="sha256:c07d5e8a14f3b6927d0c5a81e4f9b23670d8c1a5e3f7b49026c8d5a1f0e371b8" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy digest" title="Copy digest"><svg data-icon-copy width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></button></span></span></td>
+                  <td class="p-4 align-middle text-right font-mono text-[12px] whitespace-nowrap hidden @4xl:table-cell">46.1 MB</td>
+                  <td class="p-4 align-middle text-right font-mono text-[12px] hidden @4xl:table-cell">39</td>
+                  <td class="p-4 align-middle hidden @4xl:table-cell text-[12px] text-muted-foreground whitespace-nowrap">malith · <time datetime="2026-09-30T10:00:00Z">Sep 30, 2026</time></td>
+                  <td class="py-4 pr-4 align-middle text-right">
+                    <button type="button" data-delete-build="sha256:c07d5e…71b8" data-tags="v0.3.2 0.3.2 0.3" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-destructive/10 hover:text-destructive h-8 w-8 text-muted-foreground" aria-label="Delete build sha256:c07d5e…71b8" title="Delete build sha256:c07d5e…71b8">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg>
                     </button>
                   </td>
                 </tr>
-                <tr class="border-b border-border transition-colors hover:bg-accent">
-                  <th scope="row" class="p-4 align-middle font-normal text-left"><code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">v0.4.1</code></th>
-                  <td class="p-4 align-middle"><span class="font-mono text-[12px] text-muted-foreground whitespace-nowrap" title="sha256:4f1c0e7b2d9a51f3c8e6a0b4d27f915e8c3a6b0d1f4e72a9c5b8d3e01f6a9a2e">sha256:4f1c0e…9a2e</span></td>
-                  <td class="p-4 align-middle text-right font-mono text-[12px] whitespace-nowrap">48.2 MB</td>
-                  <td class="p-4 align-middle text-right font-mono text-[12px] hidden sm:table-cell">228</td>
-                  <td class="p-4 align-middle hidden md:table-cell text-[12px] text-muted-foreground whitespace-nowrap">malith · <time datetime="2026-11-05T16:20:00Z">yesterday</time></td>
-                  <td class="p-4 align-middle text-right">
-                    <button type="button" data-delete="v0.4.1" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete tag v0.4.1" title="Delete tag v0.4.1">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg>
-                    </button>
-                  </td>
-                </tr>
-                <tr class="border-b border-border transition-colors hover:bg-accent">
-                  <th scope="row" class="p-4 align-middle font-normal text-left"><span class="text-[12px] text-muted-foreground">untagged</span></th>
-                  <td class="p-4 align-middle"><span class="font-mono text-[12px] text-muted-foreground whitespace-nowrap">sha256:e5f019…3a07</span></td>
-                  <td class="p-4 align-middle text-right font-mono text-[12px] whitespace-nowrap">46.0 MB</td>
-                  <td class="p-4 align-middle text-right font-mono text-[12px] hidden sm:table-cell">0</td>
-                  <td class="p-4 align-middle hidden md:table-cell text-[12px] text-muted-foreground whitespace-nowrap">malith · <time datetime="2026-09-28T10:00:00Z">Sep 28, 2026</time></td>
-                  <td class="p-4 align-middle text-right">
-                    <button type="button" data-delete="sha256:e5f019…3a07" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete untagged manifest sha256:e5f019" title="Delete untagged manifest sha256:e5f019">
+                <tr class="border-b border-border transition-colors hover:bg-accent/50">
+                  <th scope="row" class="p-4 align-middle font-normal text-left">
+                    <ul class="flex flex-wrap gap-1.5">
+                      <li class="inline-flex rounded-sm border border-border bg-muted px-2 py-0.5 text-[12px] text-muted-foreground">untagged</li>
+                    </ul>
+                    <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground @4xl:hidden">
+                      <span class="inline-flex items-center gap-1"><span class="font-mono" title="sha256:e5f019b7c3d284a6f10e9d5c7b3a8264f0c1d9e7a5b38f62409d7c1e8b5a3a07">sha256:e5f019…3a07</span><span class="js-only inline-flex shrink-0"><button type="button" data-copy-text="sha256:e5f019b7c3d284a6f10e9d5c7b3a8264f0c1d9e7a5b38f62409d7c1e8b5a3a07" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy digest" title="Copy digest"><svg data-icon-copy width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></button></span></span>
+                      <span class="font-mono">46.0 MB</span>
+                      <span aria-hidden="true">·</span>
+                      <span>0 pulls</span>
+                      <span aria-hidden="true">·</span>
+                      <span>malith · <time datetime="2026-09-28T10:00:00Z">Sep 28, 2026</time></span>
+                    </div>
+                  </th>
+                  <td class="p-4 align-middle hidden @4xl:table-cell"><span class="flex items-center gap-1"><span class="font-mono text-[12px] text-muted-foreground whitespace-nowrap" title="sha256:e5f019b7c3d284a6f10e9d5c7b3a8264f0c1d9e7a5b38f62409d7c1e8b5a3a07">sha256:e5f019…3a07</span><span class="js-only inline-flex shrink-0"><button type="button" data-copy-text="sha256:e5f019b7c3d284a6f10e9d5c7b3a8264f0c1d9e7a5b38f62409d7c1e8b5a3a07" class="grid place-items-center shrink-0 rounded-md border border-transparent text-foreground/70 hover:text-foreground hover:bg-accent hover:border-border focus-visible:border-border h-7 w-7" aria-label="Copy digest" title="Copy digest"><svg data-icon-copy width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg><svg data-icon-done hidden width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg></button></span></span></td>
+                  <td class="p-4 align-middle text-right font-mono text-[12px] whitespace-nowrap hidden @4xl:table-cell">46.0 MB</td>
+                  <td class="p-4 align-middle text-right font-mono text-[12px] hidden @4xl:table-cell">0</td>
+                  <td class="p-4 align-middle hidden @4xl:table-cell text-[12px] text-muted-foreground whitespace-nowrap">malith · <time datetime="2026-09-28T10:00:00Z">Sep 28, 2026</time></td>
+                  <td class="py-4 pr-4 align-middle text-right">
+                    <button type="button" data-delete-build="sha256:e5f019…3a07" data-tags="" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-destructive/10 hover:text-destructive h-8 w-8 text-muted-foreground" aria-label="Delete build sha256:e5f019…3a07" title="Delete build sha256:e5f019…3a07">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg>
                     </button>
                   </td>
@@ -235,7 +278,7 @@
                   <td class="p-4 align-middle text-right font-mono text-[12px]">3 · 11.9 MB</td>
                   <td class="p-4 align-middle hidden md:table-cell text-[12px] text-muted-foreground whitespace-nowrap"><time datetime="2026-11-05T16:24:00Z">yesterday</time></td>
                   <td class="p-4 align-middle text-right">
-                    <button type="button" data-delete="0.4.1" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete version 0.4.1" title="Delete version 0.4.1">
+                    <button type="button" data-delete="0.4.1" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-destructive/10 hover:text-destructive h-8 w-8 text-muted-foreground" aria-label="Delete version 0.4.1" title="Delete version 0.4.1">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg>
                     </button>
                   </td>
@@ -245,7 +288,7 @@
                   <td class="p-4 align-middle text-right font-mono text-[12px]">3 · 11.7 MB</td>
                   <td class="p-4 align-middle hidden md:table-cell text-[12px] text-muted-foreground whitespace-nowrap"><time datetime="2026-10-22T10:00:00Z">Oct 22, 2026</time></td>
                   <td class="p-4 align-middle text-right">
-                    <button type="button" data-delete="0.4.0" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete version 0.4.0" title="Delete version 0.4.0">
+                    <button type="button" data-delete="0.4.0" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-destructive/10 hover:text-destructive h-8 w-8 text-muted-foreground" aria-label="Delete version 0.4.0" title="Delete version 0.4.0">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg>
                     </button>
                   </td>
@@ -255,7 +298,7 @@
                   <td class="p-4 align-middle text-right font-mono text-[12px]">2 · 10.9 MB</td>
                   <td class="p-4 align-middle hidden md:table-cell text-[12px] text-muted-foreground whitespace-nowrap"><time datetime="2026-09-30T10:00:00Z">Sep 30, 2026</time></td>
                   <td class="p-4 align-middle text-right">
-                    <button type="button" data-delete="0.3.2" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label="Delete version 0.3.2" title="Delete version 0.3.2">
+                    <button type="button" data-delete="0.3.2" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-destructive/10 hover:text-destructive h-8 w-8 text-muted-foreground" aria-label="Delete version 0.3.2" title="Delete version 0.3.2">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"></path></svg>
                     </button>
                   </td>
@@ -320,7 +363,7 @@
   <form method="dialog" data-delete-form>
     <div class="flex flex-col gap-1 p-5 border-b border-border">
       <h2 id="delete-version-dialog-title" class="text-base font-semibold leading-tight">Delete <span class="font-mono" data-delete-name>cloudzilla-server:v0.4.0</span>?</h2>
-      <p class="text-[13px] text-muted-foreground leading-snug" data-delete-desc>The tag and its manifest are removed. Pulls of this tag fail with “manifest unknown”. Layers that other tags share stay.</p>
+      <p class="text-[13px] text-muted-foreground leading-snug" data-delete-desc>Pulls of this tag fail with “manifest unknown”. The image and its other tags stay.</p>
     </div>
     <div class="p-5 text-sm" data-delete-typed>
       <label for="delete-confirm" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Type <span class="font-mono text-foreground" data-delete-target>v0.4.0</span> to confirm</label>
@@ -379,14 +422,14 @@
     var pending = null;
     function openDelete(target, whole) {
       var pkg = state === 'generic' ? 'cz-cli' : 'cloudzilla-server';
-      var sep = state === 'generic' ? ' ' : (target.indexOf('sha256:') === 0 ? '@' : ':');
+      var sep = state === 'generic' ? ' ' : ':';
       dlg.querySelector('[data-delete-name]').textContent = whole ? pkg : pkg + sep + target;
       dlg.querySelector('[data-delete-target]').textContent = whole ? pkg : target;
       dlg.querySelector('[data-delete-desc]').textContent = whole
         ? 'Every version and its files are removed, and the name is freed. This can’t be undone.'
         : state === 'generic'
           ? 'All files of this version are removed. Download links to them return 404. Other versions are kept.'
-          : 'The tag and its manifest are removed. Pulls of this tag fail with “manifest unknown”. Layers that other tags share stay.';
+          : 'Pulls of this tag fail with “manifest unknown”. The image and its other tags stay.';
       ok.textContent = whole ? 'Delete package' : 'Delete';
       dlg.querySelector('[data-delete-typed]').hidden = !whole;
       input.value = '';
@@ -399,6 +442,40 @@
     ok.addEventListener('click', function () { dlg.close(); window.czToast('Deleted ' + pending.target + '.'); });
     document.querySelectorAll('[data-delete]').forEach(function (b) {
       b.addEventListener('click', function () { openDelete(b.dataset.delete, false); });
+    });
+    document.querySelectorAll('[data-delete-build]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var tags = b.dataset.tags.split(' ').filter(Boolean);
+        openDelete(b.dataset.deleteBuild, false);
+        dlg.querySelector('[data-delete-name]').textContent = 'build ' + b.dataset.deleteBuild;
+        var last = tags.pop();
+        dlg.querySelector('[data-delete-desc]').textContent = (last
+          ? 'The image and its ' + (tags.length ? 'tags ' + tags.join(', ') + ' and ' : 'tag ') + last + ' are removed, and pulls by tag or digest fail.'
+          : 'The image is removed, and pulls of it by digest fail.')
+          + (tags.concat(last).indexOf('latest') >= 0 ? ' docker pull without a tag stops working until you push a new latest.' : '')
+          + ' Layers other builds share stay.';
+      });
+    });
+    document.querySelectorAll('[data-copy-tag]').forEach(function (b) {
+      var timer, name = b.firstElementChild, tick = b.nextElementSibling;
+      function set(on) {
+        name.classList.toggle('invisible', on);
+        tick.hidden = !on;
+      }
+      b.addEventListener('click', function () {
+        window.czCopy('docker pull localhost:8080/mkappworks/cloudzilla-server:' + b.dataset.copyTag).then(function (ok) {
+          if (!ok) return;
+          set(true);
+          window.czToast('Copied pull command for ' + b.dataset.copyTag);
+          clearTimeout(timer);
+          timer = setTimeout(function () { set(false); }, 2000);
+        });
+      });
+    });
+    document.getElementById('build-order').addEventListener('change', function () {
+      var body = document.getElementById('package-builds'), rows = Array.from(body.rows);
+      var untagged = rows.filter(function (r) { return !r.querySelector('[data-delete]'); });
+      rows.filter(function (r) { return untagged.indexOf(r) < 0; }).reverse().concat(untagged.reverse()).forEach(function (r) { body.append(r); });
     });
     document.querySelector('[data-delete-package]').addEventListener('click', function () { openDelete('', true); });
 

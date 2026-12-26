@@ -1,7 +1,10 @@
 package view_test
 
 import (
+	"slices"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -73,6 +76,42 @@ func TestRegistryHost(t *testing.T) {
 	for in, want := range map[string]string{"http://localhost:8080": "localhost:8080", "https://git.example.com/": "git.example.com", "": ""} {
 		if got := view.RegistryHost(in); got != want {
 			t.Errorf("RegistryHost(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestPullTag(t *testing.T) {
+	d := view.PackageDetailData{Host: "cz.example:8080", Pkg: model.PackageSummary{Package: model.Package{Name: "app/web"}, OwnerName: "ada"}}
+	if got, want := d.PullTag("0.4"), "docker pull cz.example:8080/ada/app/web:0.4"; got != want {
+		t.Errorf("PullTag = %q, want %q", got, want)
+	}
+}
+
+func TestTagBuilds(t *testing.T) {
+	day := func(n int) time.Time { return time.Date(2026, 12, n, 0, 0, 0, 0, time.UTC) }
+	tags := []model.TagRow{
+		{Name: "0.10", Digest: "b", PullCount: 1, UpdatedAt: day(10)},
+		{Name: "0.10.0", Digest: "b", PullCount: 2, Publisher: "ada", UpdatedAt: day(11)},
+		{Name: "0.2", Digest: "a", UpdatedAt: day(2)},
+		{Name: "latest", Digest: "c", UpdatedAt: day(12)},
+		{Name: "v0.11.0", Digest: "c", UpdatedAt: day(12)},
+	}
+	var got []string
+	builds := view.TagBuilds(tags)
+	for _, b := range builds {
+		got = append(got, b.Digest+": "+strings.Join(b.Tags, " "))
+	}
+	if want := []string{"c: latest v0.11.0", "b: 0.10.0 0.10", "a: 0.2"}; !slices.Equal(got, want) {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+	if b := builds[1]; b.PullCount != 3 || b.Publisher != "ada" || !b.UpdatedAt.Equal(day(11)) {
+		t.Errorf("build of 0.10 = %+v", b)
+	}
+	for newest, want := range map[string]string{"0.10.0": "b", "gone": "c"} {
+		d := view.PackageDetailData{Tags: tags}
+		d.Pkg.LatestVersion = newest
+		if got := d.PinDigest(); got != want {
+			t.Errorf("with %s newest the pin is %s, want %s", newest, got, want)
 		}
 	}
 }

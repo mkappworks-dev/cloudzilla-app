@@ -131,6 +131,10 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 	if recentReleasesErr != nil {
 		slog.Warn("repo: recent releases failed", "owner", owner, "repo", repoName, "error", recentReleasesErr)
 	}
+	packages, packagesErr := h.Services.Package.ListByRepo(r.Context(), repo, viewerOf(r))
+	if packagesErr != nil {
+		slog.Warn("repo: packages list failed", "owner", owner, "repo", repoName, "error", packagesErr)
+	}
 	heatmap, heatmapErr := h.Services.Code.CommitsPerDay(r.Context(), owner, repoName, repo.DefaultBranch, 90)
 	if heatmapErr != nil {
 		slog.Warn("repo: heatmap failed", "owner", owner, "repo", repoName, "error", heatmapErr)
@@ -190,6 +194,8 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 		ContribCount:  len(contribs),
 		Releases:      releases[:min(len(releases), 5)],
 		ReleaseCount:  len(releases),
+		Packages:      packages[:min(len(packages), 3)],
+		PackageCount:  len(packages),
 		Heatmap:       heatmap,
 		Entries:       repoEntries,
 		LatestCommit:  repoLatestCommit,

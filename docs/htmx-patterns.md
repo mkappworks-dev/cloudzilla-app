@@ -130,8 +130,8 @@ Every copy control calls `czCopy(text, source)` from `static/copy.js` and confir
 template that writes to the clipboard itself. When the browser refuses, `czCopy` tries the older `execCommand` (plain
 HTTP has no `navigator.clipboard`), then selects `source` and shows an error toast, "Copy failed. Text selected, copy it
 by hand." With no `source`, as for a full commit hash, the toast holds the text, selected, until dismissed. A dialog's
-button says "Copy failed" itself, because a toast sits behind the backdrop. Below `md` the tick is the only
-confirmation: the "Copied" pill would cover the text beside it.
+button says "Copy failed" itself, because a toast sits behind the backdrop. `CommandCard` confirms on its own label, and
+the others with a tick and a success toast named after the control's label.
 
 ## Bulk Selection on Lists
 

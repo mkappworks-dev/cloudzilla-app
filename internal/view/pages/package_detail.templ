@@ -3,6 +3,7 @@ package pages
 import (
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -77,7 +78,13 @@ templ PackageDetail(data view.PackageDetailData) {
 								</div>
 							}
 							if data.Pkg.Type == model.PackageTypeContainer && len(data.Tags) > 0 {
-								<p class="text-xs text-muted-foreground">Pin a digest instead of a tag to get exactly this build: <span class="font-mono break-all">{ data.Pkg.Name + "@" + packageShortDigest(data.Tags[0].Digest) }</span></p>
+								<div class="flex flex-wrap items-center gap-x-1 text-xs text-muted-foreground">
+									<p>Pin a digest instead of a tag to get exactly this build:</p>
+									<span class="inline-flex min-w-0 max-w-full items-center gap-1">
+										<span class="min-w-0 font-mono break-all">{ data.Pkg.Name + "@" + packageShortDigest(data.PinDigest()) }</span>
+										@components.CopyText(data.Host + "/" + data.Pkg.OwnerName + "/" + data.Pkg.Name + "@" + data.PinDigest(), "Copy image with digest")
+									</span>
+								</div>
 							} else if data.Pkg.Type == model.PackageTypeGeneric {
 								<p class="text-xs text-muted-foreground">Add <span class="font-mono">-H "Authorization: Bearer $CZ_TOKEN"</span> when the repository is private.</p>
 							}
@@ -191,10 +198,91 @@ templ packageDeleteRow(data view.PackageDetailData, action, field, value, title,
 		@components.CSRFField()
 		<input type="hidden" name="package_id" value={ strconv.FormatInt(data.Pkg.ID, 10) }/>
 		<input type="hidden" name={ field } value={ value }/>
-		<button type="submit" data-pkg-action={ action } class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-accent hover:text-accent-foreground h-8 w-8 text-muted-foreground" aria-label={ title }>
+		<button type="submit" data-pkg-action={ action } class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors hover:bg-destructive/10 hover:text-destructive h-8 w-8 text-muted-foreground" aria-label={ title } title={ title }>
 			@packageTrashIcon()
 		</button>
 	</form>
+}
+
+templ packageTagChip(data view.PackageDetailData, name string) {
+	{{ title := "Delete tag " + name }}
+	<li
+		class={ "inline-flex items-stretch max-w-full rounded-sm border text-[12px]", templ.KV("border-success/40 bg-success/10 text-success", name == "latest"),
+	templ.KV("border-border bg-muted text-foreground", name != "latest") }
+	>
+		@components.CopyName(name, data.PullTag(name), "Copy pull command for "+name)
+		if data.CanWrite {
+			<form
+				method="post"
+				action={ templ.SafeURL(packageFormPath(data, "delete-tag")) }
+				hx-post={ packageFormPath(data, "delete-tag") }
+				hx-swap="none"
+				hx-confirm={ "Pulls of " + data.Pkg.Name + ":" + name + " fail with “manifest unknown”. The image and its other tags stay." }
+				data-confirm-title={ title }
+				data-confirm-label="Delete"
+				data-confirm-danger="true"
+				data-toast="Tag deleted"
+				class={ "flex shrink-0 border-l", templ.KV("border-success/40", name == "latest"), templ.KV("border-border", name != "latest") }
+			>
+				@components.CSRFField()
+				<input type="hidden" name="package_id" value={ strconv.FormatInt(data.Pkg.ID, 10) }/>
+				<input type="hidden" name="ref" value={ name }/>
+				<button type="submit" data-pkg-action="delete-tag" class={ "grid w-6 place-items-center transition-colors hover:bg-destructive/10 hover:text-destructive", templ.KV("text-muted-foreground", name != "latest") } aria-label={ title } title={ title }>
+					<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+				</button>
+			</form>
+		}
+	</li>
+}
+
+templ packageBuildRow(data view.PackageDetailData, digest string, tags []string, size, pulls int64, publisher string, at time.Time) {
+	<tr class="border-b border-border transition-colors hover:bg-accent/50">
+		<th scope="row" class="p-4 align-middle font-normal text-left">
+			<ul class="flex flex-wrap gap-1.5">
+				for _, name := range tags {
+					@packageTagChip(data, name)
+				}
+				if len(tags) == 0 {
+					<li class="inline-flex rounded-sm border border-border bg-muted px-2 py-0.5 text-[12px] text-muted-foreground">untagged</li>
+				}
+			</ul>
+			<div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-muted-foreground @4xl:hidden">
+				<span class="inline-flex items-center gap-1">
+					<span class="font-mono" title={ digest }>{ packageShortDigest(digest) }</span>
+					@components.CopyText(digest, "Copy digest")
+				</span>
+				<span class="font-mono">{ service.FormatBytes(size) }</span>
+				<span aria-hidden="true">·</span>
+				<span>{ components.Count(int(pulls), "pull", "pulls") }</span>
+				<span aria-hidden="true">·</span>
+				<span>
+					if publisher != "" {
+						{ publisher } ·
+					}
+					<time datetime={ timefmt.ISO(at) }>{ timefmt.Relative(at) }</time>
+				</span>
+			</div>
+		</th>
+		<td class="p-4 align-middle hidden @4xl:table-cell">
+			<span class="flex items-center gap-1">
+				<span class="font-mono text-[12px] text-muted-foreground whitespace-nowrap" title={ digest }>{ packageShortDigest(digest) }</span>
+				@components.CopyText(digest, "Copy digest")
+			</span>
+		</td>
+		<td class="p-4 align-middle text-right font-mono text-[12px] whitespace-nowrap hidden @4xl:table-cell">{ service.FormatBytes(size) }</td>
+		<td class="p-4 align-middle text-right font-mono text-[12px] hidden @4xl:table-cell">{ components.Thousands(int(pulls)) }</td>
+		<td class="p-4 align-middle hidden @4xl:table-cell text-[12px] text-muted-foreground whitespace-nowrap">
+			if publisher != "" {
+				{ publisher } ·
+			}
+			<time datetime={ timefmt.ISO(at) }>{ timefmt.Relative(at) }</time>
+		</td>
+		if data.CanWrite {
+			<td class="py-4 pr-4 align-middle text-right">
+				@packageDeleteRow(data, "delete-build", "ref", digest, "Delete build "+packageShortDigest(digest), packageBuildDeleteMessage(tags), "Build deleted")
+			</td>
+		}
+	</tr>
 }
 
 templ packageTagsCard(data view.PackageDetailData) {
@@ -202,55 +290,39 @@ templ packageTagsCard(data view.PackageDetailData) {
 		<header class="px-5 py-3 border-b border-border bg-muted/50 flex items-center gap-2">
 			<h2 id="tags-heading" class="text-[13px] font-medium">Tags</h2>
 			<span class="ml-0.5 text-xs text-muted-foreground font-mono">{ strconv.Itoa(len(data.Tags)) }</span>
+			if len(data.Tags)+len(data.Untagged) > 1 {
+				{{ self := packageHref(data.Repo, data.Pkg) }}
+				<form method="get" action={ templ.SafeURL(self) } hx-get={ self } hx-select="#package-builds" hx-target="#package-builds" hx-swap="outerHTML" hx-push-url="true" class="ml-auto">
+					@components.Select(templ.Attributes{"name": "sort", "aria-label": "Sort builds", "class": "h-8 text-[13px]", "wrapper": "w-fit", "autocomplete": "off", "onchange": templ.JSUnsafeFuncCall("this.form.requestSubmit()")}) {
+						<option value="newest" selected?={ !data.OldestFirst }>Newest first</option>
+						<option value="oldest" selected?={ data.OldestFirst }>Oldest first</option>
+					}
+				</form>
+			}
 		</header>
 		if len(data.Tags) == 0 && len(data.Untagged) == 0 {
 			<p class="p-6 text-center text-sm text-muted-foreground">No tags pushed yet.</p>
 		} else {
-			<div class="relative overflow-x-auto">
+			<div id="package-builds" class="@container relative overflow-x-auto">
 				<table class="w-full caption-bottom text-sm">
-					<thead class="[&_tr]:border-b [&_tr]:border-border">
+					<thead class="hidden [&_tr]:border-b [&_tr]:border-border @4xl:table-header-group">
 						<tr class="border-b border-border">
-							<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Tag</th>
+							<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Tags</th>
 							<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Digest</th>
-							<th scope="col" class="h-10 px-4 text-right align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider">Size</th>
-							<th scope="col" class="h-10 px-4 text-right align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider hidden sm:table-cell">Pulls</th>
-							<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider hidden md:table-cell">Published</th>
-							<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider"><span class="sr-only">Actions</span></th>
+							<th scope="col" class="h-10 px-4 text-right align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider hidden @4xl:table-cell">Size</th>
+							<th scope="col" class="h-10 px-4 text-right align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider hidden @4xl:table-cell">Pulls</th>
+							<th scope="col" class="h-10 px-4 text-left align-middle text-xs font-medium text-muted-foreground font-mono uppercase tracking-wider hidden @4xl:table-cell">Published</th>
+							if data.CanWrite {
+								<th scope="col" class="h-10 pr-4"><span class="sr-only">Actions</span></th>
+							}
 						</tr>
 					</thead>
 					<tbody class="[&_tr:last-child]:border-0">
-						for _, t := range data.Tags {
-							<tr class="border-b border-border transition-colors hover:bg-accent">
-								<th scope="row" class="p-4 align-middle font-normal text-left"><code class="font-mono px-2 py-0.5 bg-muted text-foreground border border-border rounded-sm text-[12px]">{ t.Name }</code></th>
-								<td class="p-4 align-middle"><span class="font-mono text-[12px] text-muted-foreground whitespace-nowrap" title={ t.Digest }>{ packageShortDigest(t.Digest) }</span></td>
-								<td class="p-4 align-middle text-right font-mono text-[12px] whitespace-nowrap">{ service.FormatBytes(t.Size) }</td>
-								<td class="p-4 align-middle text-right font-mono text-[12px] hidden sm:table-cell">{ strconv.FormatInt(t.PullCount, 10) }</td>
-								<td class="p-4 align-middle hidden md:table-cell text-[12px] text-muted-foreground whitespace-nowrap">
-									if t.Publisher != "" {
-										{ t.Publisher } ·
-									}
-									<time datetime={ timefmt.ISO(t.UpdatedAt) }>{ timefmt.Relative(t.UpdatedAt) }</time>
-								</td>
-								<td class="p-4 align-middle text-right">
-									if data.CanWrite {
-										@packageDeleteRow(data, "delete-tag", "ref", t.Name, "Delete tag "+t.Name, "Pulls of "+data.Pkg.Name+":"+t.Name+" fail with “manifest unknown”. Layers other tags share stay.", "Tag deleted")
-									}
-								</td>
-							</tr>
+						for _, b := range data.Builds() {
+							@packageBuildRow(data, b.Digest, b.Tags, b.Size, b.PullCount, b.Publisher, b.UpdatedAt)
 						}
-						for _, m := range data.Untagged {
-							<tr class="border-b border-border transition-colors hover:bg-accent">
-								<th scope="row" class="p-4 align-middle font-normal text-left"><span class="text-[12px] text-muted-foreground">untagged</span></th>
-								<td class="p-4 align-middle"><span class="font-mono text-[12px] text-muted-foreground whitespace-nowrap" title={ m.Digest }>{ packageShortDigest(m.Digest) }</span></td>
-								<td class="p-4 align-middle text-right font-mono text-[12px] whitespace-nowrap">{ service.FormatBytes(m.Size) }</td>
-								<td class="p-4 align-middle text-right font-mono text-[12px] hidden sm:table-cell">{ strconv.FormatInt(m.PullCount, 10) }</td>
-								<td class="p-4 align-middle hidden md:table-cell text-[12px] text-muted-foreground whitespace-nowrap"><time datetime={ timefmt.ISO(m.CreatedAt) }>{ timefmt.Relative(m.CreatedAt) }</time></td>
-								<td class="p-4 align-middle text-right">
-									if data.CanWrite {
-										@packageDeleteRow(data, "delete-tag", "ref", m.Digest, "Delete untagged manifest "+packageShortDigest(m.Digest), "The manifest is removed. Layers other manifests share stay.", "Manifest deleted")
-									}
-								</td>
-							</tr>
+						for _, m := range data.UntaggedBuilds() {
+							@packageBuildRow(data, m.Digest, nil, m.Size, m.PullCount, "", m.CreatedAt)
 						}
 					</tbody>
 				</table>

@@ -8,11 +8,8 @@ func copiedMessage(label string) string {
 
 const thenCopied = ".then(ok => { if (!ok) return; copied = true; setTimeout(() => copied = false, 2000) })"
 
-// The pill floats left of the button so it doesn't shift the row it sits in; below md it would cover the text there, so
-// the tick stands alone.
-templ copyFeedback(label string) {
-	<span x-show="copied" x-cloak aria-hidden="true" class="max-md:hidden pointer-events-none absolute right-full top-1/2 z-10 mr-1 -translate-y-1/2 whitespace-nowrap rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-success shadow-sm">Copied</span>
-	<span class="sr-only" role="status" aria-live="polite" data-msg={ copiedMessage(label) } x-text="copied ? $el.dataset.msg : ''"></span>
+func thenToast(label string) string {
+	return ".then(ok => { if (!ok) return; copied = true; setTimeout(() => copied = false, 2000); $dispatch('toast', { type: 'success', message: " + JSLiteral(copiedMessage(label)) + " }) })"
 }
 
 // Lives in a .templ because Tailwind scans only those files.
@@ -23,7 +20,7 @@ templ CopyButton(sourceID, label string) {
 	<span x-data="{ copied: false }" class="js-only relative inline-flex shrink-0">
 		<button
 			type="button"
-			x-on:click={ "const s = document.getElementById(" + JSLiteral(sourceID) + "); czCopy((s.value ?? s.innerText).trim(), s)" + thenCopied }
+			x-on:click={ "const s = document.getElementById(" + JSLiteral(sourceID) + "); czCopy((s.value ?? s.innerText).trim(), s)" + thenToast(label) }
 			class="h-8 w-8 grid place-items-center border border-input bg-card rounded-md hover:bg-accent shrink-0"
 			:class="copied ? 'text-success' : 'text-muted-foreground'"
 			aria-label={ label }
@@ -32,17 +29,14 @@ templ CopyButton(sourceID, label string) {
 			<svg x-show="!copied" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
 			<svg x-show="copied" x-cloak width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
 		</button>
-		@copyFeedback(label)
 	</span>
 }
 
-// The pill floats above the button: a row puts the copied value just left of it, and the pill must not cover that. Below
-// md the author's line is above the button, so only the tick shows.
 templ CopyText(text, label string) {
 	<span x-data="{ copied: false }" class="js-only relative inline-flex shrink-0">
 		<button
 			type="button"
-			x-on:click={ "czCopy(" + JSLiteral(text) + ")" + thenCopied }
+			x-on:click={ "czCopy(" + JSLiteral(text) + ")" + thenToast(label) }
 			class={ IconControlClass, "h-7 w-7" }
 			:class="copied ? '!text-success' : ''"
 			aria-label={ label }
@@ -51,8 +45,17 @@ templ CopyText(text, label string) {
 			<svg x-show="!copied" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
 			<svg x-show="copied" x-cloak width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg>
 		</button>
-		<span x-show="copied" x-cloak aria-hidden="true" class="max-md:hidden pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 whitespace-nowrap rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-success shadow-sm">Copied</span>
-		<span class="sr-only" role="status" aria-live="polite" data-msg={ copiedMessage(label) } x-text="copied ? $el.dataset.msg : ''"></span>
+	</span>
+}
+
+templ CopyName(name, text, label string) {
+	<span x-data="{ copied: false }" class="relative inline-flex min-w-0">
+		<button type="button" x-on:click={ "czCopy(" + JSLiteral(text) + ")" + thenToast(label) } class="min-w-0 cursor-pointer break-all px-2 py-0.5 text-left font-mono transition-colors hover:bg-foreground/10" aria-label={ label } title={ label }>
+			<span :class="copied ? 'invisible' : ''">{ name }</span>
+		</button>
+		<span x-show="copied" x-cloak aria-hidden="true" class="pointer-events-none absolute inset-0 grid place-items-center text-success">
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true" focusable="false"><path d="M20 6L9 17l-5-5"></path></svg>
+		</span>
 	</span>
 }
 

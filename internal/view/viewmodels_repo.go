@@ -38,6 +38,8 @@ type RepoData struct {
 	ContribCount  int
 	Releases      []model.Release
 	ReleaseCount  int
+	Packages      []model.PackageSummary
+	PackageCount  int
 	Heatmap       map[time.Time]int
 	Entries       []service.TreeEntryWithLastCommit
 	LatestCommit  TreeLatestCommit
