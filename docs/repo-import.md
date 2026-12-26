@@ -149,10 +149,22 @@ wrong. It is a 404 to anyone but the importer and the repository's admins.
 
 ### Report and retry
 
-The status page counts each kind and lists what is missing, with the reason and a link to the source (the first 500). A
-paused, cancelled or incomplete import can be retried by anyone who can see it and has write access without admin mode,
-with a token of their own. The retry reads the source again and adds only what is missing. It never overwrites an edit
-made here. Images in a wiki are tried only once.
+The status page counts each kind, out of the total where the source names one. The check reads the totals, for display
+only: one that can't be read is left out and holds nothing up. A row that is done drops its total, since records are
+also left out on purpose or change at the source during the import.
+
+| Total for                         | GitHub | GitLab                                 |
+| --------------------------------- | ------ | -------------------------------------- |
+| Labels, milestones, issues, pulls | yes    | yes, up to 10,000 (GitLab's `X-Total`) |
+| Releases                          | yes    | yes                                    |
+| Discussions                       | yes    | not imported                           |
+| Image tags                        | no     | yes                                    |
+| Everything else                   | no     | no                                     |
+
+The page also lists what is missing, with the reason and a link to the source (the first 500). A paused, cancelled or
+incomplete import can be retried by anyone who can see it and has write access without admin mode, with a token of their
+own. The retry reads the source again and adds only what is missing. It never overwrites an edit made here. Images in a
+wiki are tried only once.
 
 ## Security
 

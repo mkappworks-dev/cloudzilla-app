@@ -58,6 +58,7 @@ type SourceAbout struct {
 type ImportCount struct {
 	Kind                    ImportKind
 	Done, Problems, LeftOut int
+	Total                   *int
 }
 
 type ImportLeftOut struct {

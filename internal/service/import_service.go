@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -408,10 +409,26 @@ func (s *ImportService) CanRetry(ctx context.Context, job ImportJob, userID int6
 const importMaxListedProblems = 500
 
 func (s *ImportService) Report(ctx context.Context, job ImportJob) (model.ImportReport, error) {
-	if job.RepoID == nil || !job.HasMetadata() {
-		return model.ImportReport{}, nil
+	var report model.ImportReport
+	if !job.HasMetadata() {
+		return report, nil
 	}
-	return s.items.Report(ctx, *job.RepoID, importMaxListedProblems)
+	if job.RepoID != nil {
+		var err error
+		if report, err = s.items.Report(ctx, *job.RepoID, importMaxListedProblems); err != nil {
+			return report, err
+		}
+	}
+	for _, kind := range slices.Sorted(maps.Keys(job.Totals)) {
+		total := job.Totals[kind]
+		i := slices.IndexFunc(report.Counts, func(c model.ImportCount) bool { return c.Kind == kind })
+		if i < 0 {
+			i = len(report.Counts)
+			report.Counts = append(report.Counts, model.ImportCount{Kind: kind})
+		}
+		report.Counts[i].Total = &total
+	}
+	return report, nil
 }
 
 func (s *ImportService) RemoveStaleTemp() error {

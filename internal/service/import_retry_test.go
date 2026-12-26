@@ -63,7 +63,7 @@ func TestImport_RetryBringsOnlyWhatIsMissing(t *testing.T) {
 		t.Fatal(err)
 	}
 	if i := slices.IndexFunc(report.Counts, func(c model.ImportCount) bool { return c.Kind == model.ImportIssue }); report.TotalProblems != 4 || i < 0 ||
-		report.Counts[i] != (model.ImportCount{Kind: model.ImportIssue, Done: 2, Problems: 1}) {
+		report.Counts[i].Done != 2 || report.Counts[i].Problems != 1 || report.Counts[i].LeftOut != 0 {
 		t.Errorf("report %+v", report)
 	}
 

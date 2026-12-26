@@ -131,7 +131,7 @@ func (g *gitlabSource) check(ctx context.Context, job model.Import) (sourceInfo,
 
 func (g *gitlabSource) labels(ctx context.Context, cursor string) ([]importLabel, string, error) {
 	var raw []struct{ Name, Color, Description string }
-	next, err := g.get(ctx, g.page(cursor, "/labels", url.Values{"include_ancestor_groups": {"true"}}), &raw)
+	next, err := g.get(ctx, g.page(cursor, "/labels", gitlabAllLabels()), &raw)
 	out := make([]importLabel, len(raw))
 	for i, l := range raw {
 		out[i] = importLabel{name: l.Name, color: strings.TrimPrefix(l.Color, "#"), description: l.Description}
@@ -154,7 +154,7 @@ type gitlabMilestone struct {
 
 func (g *gitlabSource) milestones(ctx context.Context) ([]sourceMilestone, error) {
 	raw, err := allPages(g.sourceClient, func(cursor string) (out []gitlabMilestone, next string, err error) {
-		next, err = g.get(ctx, g.page(cursor, "/milestones", url.Values{"include_ancestors": {"true"}}), &out)
+		next, err = g.get(ctx, g.page(cursor, "/milestones", gitlabAllMilestones()), &out)
 		return out, next, err
 	})
 	out := make([]sourceMilestone, len(raw))
@@ -207,6 +207,10 @@ func (i gitlabIssue) issue() sourceIssue {
 	}
 	return out
 }
+
+func gitlabAllLabels() url.Values { return url.Values{"include_ancestor_groups": {"true"}} }
+
+func gitlabAllMilestones() url.Values { return url.Values{"include_ancestors": {"true"}} }
 
 func gitlabOldestFirst() url.Values {
 	return url.Values{"scope": {"all"}, "order_by": {"created_at"}, "sort": {"asc"}}

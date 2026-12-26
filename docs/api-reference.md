@@ -400,9 +400,10 @@ GitHub Enterprise Server), and from GitHub only `discussions`. It needs `auth_to
 `github.com` and `gitlab.com`. All of this is 422 when refused. A private source with `private: false` pauses the import
 unless `public_confirmed` is `true`.
 
-With `include`, the report has `counts` (`[{kind, done, problems, left_out}]`), the first 500 `problems`
+With `include`, the report has `counts` (`[{kind, done, problems, left_out, total}]`), the first 500 `problems`
 (`[{kind, reason, source_url}]`), `total_problems` and `left_out` (`[{kind, reason, count}]`). A `waiting` import has
-`resume_at`, the end of the source's rate limit.
+`resume_at`, the end of the source's rate limit. `total` is how many the source had when the import started, and is left
+out when it doesn't say.
 
 `"mirror": true` makes the new repository a pull mirror that keeps syncing from `clone_url`. `mirror_interval` is a Go
 duration (`"8h"`), from `mirror.min_interval` to 30 days; it defaults to `mirror.default_interval`. A mirror with

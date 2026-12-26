@@ -598,9 +598,18 @@ templ importStep(row view.ImportKindRow, progress string) {
 					}
 				</span>
 			}
+			if row.Total > 0 && row.State == view.ImportKindActive {
+				<span class="mt-1.5 block h-1 overflow-hidden rounded-full bg-muted" aria-hidden="true"><span class="block h-full rounded-full bg-foreground/60" style={ "width:" + strconv.Itoa(row.Percent) + "%" }></span></span>
+			}
 		</div>
-		if !row.Code && (row.Done > 0 || row.State == view.ImportKindDone) {
-			<span class={ "shrink-0 tabular-nums", templ.KV("text-muted-foreground", row.Done == 0) }>{ components.Thousands(row.Done) }<span class="sr-only"> imported</span></span>
+		if !row.Code && (row.Done > 0 || row.Total > 0 || row.State == view.ImportKindDone) {
+			<span class={ "shrink-0 tabular-nums", templ.KV("text-muted-foreground", row.Done == 0) }>
+				{ components.Thousands(row.Done) }
+				if row.Total > 0 {
+					<span class="text-muted-foreground">of { components.Thousands(row.Total) }</span>
+				}
+				<span class="sr-only">imported</span>
+			</span>
 		}
 	</li>
 }

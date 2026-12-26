@@ -19,6 +19,7 @@ type ImportedFrom struct{ Host, StatusURL string }
 type ImportKindRow struct {
 	Label                  string
 	Done, Missing, LeftOut int
+	Total, Percent         int
 	State                  ImportKindState
 	Code                   bool
 }
@@ -133,9 +134,12 @@ func ImportKindRows(j model.Import, counts []model.ImportCount) []ImportKindRow 
 		if k.wanted == nil || !k.wanted(j) {
 			continue
 		}
-		row := ImportKindRow{Label: k.many, State: ImportKindWaiting}
+		row, total := ImportKindRow{Label: k.many, State: ImportKindWaiting}, 0
 		if i := slices.IndexFunc(counts, func(c model.ImportCount) bool { return c.Kind == k.kind }); i >= 0 {
 			row.Done, row.Missing, row.LeftOut = counts[i].Done, counts[i].Problems, counts[i].LeftOut
+			if counts[i].Total != nil {
+				total = *counts[i].Total
+			}
 		}
 		switch stage := slices.Index(importStageOrder, k.stage); {
 		case j.Status == model.ImportDone && j.Error == "", stage < at:
@@ -144,6 +148,9 @@ func ImportKindRows(j model.Import, counts []model.ImportCount) []ImportKindRow 
 			row.State = ImportKindStopped
 		case stage == at:
 			row.State = ImportKindActive
+		}
+		if settled := row.Done + row.Missing + row.LeftOut; row.State != ImportKindDone && total > 0 && settled <= total {
+			row.Total, row.Percent = total, 100*settled/total
 		}
 		rows = append(rows, row)
 	}

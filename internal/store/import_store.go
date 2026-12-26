@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -23,7 +24,7 @@ func NewImportStore(db *sql.DB) *ImportStore { return &ImportStore{db: db} }
 const importCols = `i.id, i.user_id, i.repo_id, i.source_url, i.auth_username, i.has_token, i.token_enc, i.owner_id, i.org_id,
 	COALESCE(r.owner_name, i.owner_name), COALESCE(r.name, i.name), i.description, COALESCE(r.private, i.private), i.mirror, i.mirror_interval_secs,
 	i.provider, i.with_issues, i.with_pulls, i.with_wiki, i.with_releases, i.with_discussions, i.with_packages, i.source_private, i.public_confirmed, i.number_floor,
-	i.token_account, i.status, i.stage, i.cursor, i.records, i.progress, i.error, i.warning, i.resume_at, i.deadline, i.created_at, i.started_at, i.finished_at`
+	i.token_account, i.totals, i.status, i.stage, i.cursor, i.records, i.progress, i.error, i.warning, i.resume_at, i.deadline, i.created_at, i.started_at, i.finished_at`
 
 const importUnfinished = `status IN ('queued', 'running', 'waiting')`
 
@@ -32,12 +33,16 @@ func scanImport(row rowScanner) (*model.Import, error) {
 	var secs int64
 	var repoID sql.NullInt64
 	var resume, deadline, finished sql.NullTime
+	var totals []byte
 	if err := row.Scan(&j.ID, zeroIfNull{&j.UserID}, &repoID, &j.SourceURL, &j.AuthUsername, &j.HasToken, &j.TokenEnc,
 		&j.TargetOwnerID, &j.TargetOrgID, &j.Owner, &j.Name, &j.Description, &j.Private, &j.Mirror, &secs,
 		&j.Provider, &j.Issues, &j.Pulls, &j.Wiki, &j.Releases, &j.Discussions, &j.Packages, &j.SourcePrivate, &j.PublicConfirmed, &j.NumberFloor,
-		&j.TokenAccount, &j.Status, &j.Stage, &j.Cursor, &j.Records, &j.Progress, &j.Error, &j.Warning, &resume, &deadline,
+		&j.TokenAccount, &totals, &j.Status, &j.Stage, &j.Cursor, &j.Records, &j.Progress, &j.Error, &j.Warning, &resume, &deadline,
 		&j.CreatedAt, &j.StartedAt, &finished); err != nil {
 		return nil, err
+	}
+	if err := json.Unmarshal(totals, &j.Totals); err != nil {
+		return nil, fmt.Errorf("import totals: %w", err)
 	}
 	if repoID.Valid {
 		j.RepoID = &repoID.Int64
@@ -226,8 +231,12 @@ func (s *ImportStore) SetDeadline(ctx context.Context, id, holder string, deadli
 	return s.held(ctx, id, holder, `deadline = $3`, deadline)
 }
 
-func (s *ImportStore) SetSource(ctx context.Context, id, holder string, private bool, floor int, tokenAccount string) error {
-	return s.held(ctx, id, holder, `source_private = $3, number_floor = $4, token_account = $5`, private, floor, tokenAccount)
+func (s *ImportStore) SetSource(ctx context.Context, id, holder string, private bool, floor int, tokenAccount string, totals map[model.ImportKind]int) error {
+	raw, err := json.Marshal(totals)
+	if err != nil {
+		return fmt.Errorf("import totals: %w", err)
+	}
+	return s.held(ctx, id, holder, `source_private = $3, number_floor = $4, token_account = $5, totals = $6`, private, floor, tokenAccount, raw)
 }
 
 func (s *ImportStore) Settle(ctx context.Context, id, holder string, status model.ImportStatus, message, warning string) error {
