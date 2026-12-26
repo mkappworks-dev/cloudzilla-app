@@ -32,6 +32,8 @@ const (
 	ImportStageReleases    ImportStage = "releases"
 	ImportStageWiki        ImportStage = "wiki"
 	ImportStagePeople      ImportStage = "people"
+	ImportStageImages      ImportStage = "images"
+	ImportStageFiles       ImportStage = "package_files"
 )
 
 const (
@@ -61,6 +63,7 @@ type Import struct {
 	Wiki            bool
 	Releases        bool
 	Discussions     bool
+	Packages        bool
 	SourcePrivate   bool
 	PublicConfirmed bool
 	NumberFloor     int
@@ -98,5 +101,5 @@ func (j Import) AsksPublic() bool { return j.SourcePrivate && !j.Private && !j.P
 func (j Import) Stopped() bool { return j.Finished() || j.Status == ImportPaused }
 
 func (j Import) HasMetadata() bool {
-	return j.Issues || j.Pulls || j.Wiki || j.Releases || j.Discussions
+	return j.Issues || j.Pulls || j.Wiki || j.Releases || j.Discussions || j.Packages
 }

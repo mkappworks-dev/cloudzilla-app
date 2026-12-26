@@ -18,7 +18,7 @@
 <div id="state-form">
 <section class="mb-6">
   <h1 class="text-2xl font-semibold tracking-tight">Import a repository</h1>
-  <p class="mt-1 text-[13px] text-muted-foreground">Copy a Git repository from another host, with its full history, branches, and tags. From GitHub and GitLab, bring its issues, pull requests, wiki and releases too, and from GitHub its discussions.</p>
+  <p class="mt-1 text-[13px] text-muted-foreground">Copy a Git repository from another host, with its full history, branches, and tags. From GitHub and GitLab, bring its issues, pull requests, wiki, releases and packages too, and from GitHub its discussions.</p>
 </section>
 
 <div class="grid lg:grid-cols-[1fr_280px] gap-8">
@@ -52,6 +52,10 @@
           <label class="border border-border rounded-md p-3 flex items-start gap-3 cursor-pointer hover:bg-accent [&[hidden]]:hidden">
             <input type="checkbox" name="discussions" value="1" data-more class="mt-0.5 h-4 w-4 accent-ring disabled:opacity-50" />
             <span><span class="block text-[13.5px] font-medium">Discussions</span><span class="mt-0.5 block text-[12.5px] text-muted-foreground">From GitHub only. With replies and answers.</span></span>
+          </label>
+          <label class="border border-border rounded-md p-3 flex items-start gap-3 cursor-pointer hover:bg-accent [&[hidden]]:hidden">
+            <input type="checkbox" name="packages" value="1" data-more class="mt-0.5 h-4 w-4 accent-ring disabled:opacity-50" />
+            <span><span class="block text-[13.5px] font-medium">Packages</span><span class="mt-0.5 block text-[12.5px] text-muted-foreground">Container images, and generic packages from GitLab.</span></span>
           </label>
         </div>
         <p id="more-note" class="mt-2 text-[12px] text-muted-foreground"></p>
@@ -155,7 +159,7 @@
       <p class="text-[12px] text-muted-foreground">The source's visibility isn't carried over, so the copy starts private whoever owns it. Choose Public to share it.</p>
       <label id="public-box" hidden class="border border-warning/40 bg-warning/10 rounded-md p-3 flex items-start gap-3 cursor-pointer">
         <input type="checkbox" name="public_confirmed" value="1" class="mt-0.5 h-4 w-4 accent-ring" />
-        <span><span class="block text-[13.5px] font-medium">If the source is private, publish it here anyway</span><span class="mt-0.5 block text-[12.5px] text-muted-foreground">Without this, the import of a private source stops before anything is copied, and asks.</span></span>
+        <span><span class="block text-[13.5px] font-medium">If the source is private, publish it here anyway</span><span class="mt-0.5 block text-[12.5px] text-muted-foreground">Without this, the import of a private source stops before anything is copied, and asks. <span id="public-packages" hidden>Its packages become public too.</span></span></span>
       </label>
       </div>
 
@@ -189,7 +193,7 @@
     <section aria-labelledby="ri-not" class="px-3 pt-2 pb-3">
       <h2 id="ri-not" class="text-[12px] leading-6 font-medium text-foreground mb-1">Not imported</h2>
       <ul class="space-y-2 text-[13px] text-muted-foreground">
-        <li>Reactions, projects, polls, packages and CI results.</li>
+        <li>Reactions, projects, polls, CI results, and packages such as npm or Maven ones.</li>
         <li>Later changes to the source, unless you keep it in sync.</li>
       </ul>
     </section>

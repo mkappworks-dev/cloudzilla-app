@@ -13,9 +13,11 @@ import (
 
 type gitlabSource struct {
 	*sourceClient
-	project string
-	webURL  *url.URL
-	id      int64
+	project  string
+	webURL   *url.URL
+	id       int64
+	fullPath string
+	public   map[string]bool
 }
 
 func (g *gitlabSource) projectID(ctx context.Context) (int64, error) {
@@ -23,12 +25,13 @@ func (g *gitlabSource) projectID(ctx context.Context) (int64, error) {
 		return g.id, nil
 	}
 	var project struct {
-		ID int64 `json:"id"`
+		ID   int64  `json:"id"`
+		Path string `json:"path_with_namespace"`
 	}
 	if _, err := g.get(ctx, g.endpoint(g.path(""), nil), &project); err != nil && !sourceRefused(err) {
 		return 0, err
 	}
-	g.id = project.ID
+	g.id, g.fullPath = project.ID, project.Path
 	return g.id, nil
 }
 

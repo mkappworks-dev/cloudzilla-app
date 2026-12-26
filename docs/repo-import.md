@@ -2,8 +2,8 @@
 
 `/repos/import` copies a Git repository from another host into a new Cloudzilla repository: every branch and tag, with
 HEAD on the source's default branch. [LFS objects](./git-lfs.md#import-and-pull-mirrors) are copied after the history.
-From GitHub and GitLab it can also bring issues, pull requests, the wiki and releases, and from GitHub discussions,
-which this page calls the records. Nothing follows the source afterwards unless the copy is created as a
+From GitHub and GitLab it can also bring issues, pull requests, the wiki, releases and packages, and from GitHub
+discussions, which this page calls the records. Nothing follows the source afterwards unless the copy is created as a
 [pull mirror](./repo-mirrors.md), and a mirror brings no records.
 
 ## What arrives
@@ -15,6 +15,7 @@ which this page calls the records. Nothing follows the source afterwards unless 
 | Wiki          | The pages with their history, and up to two commits by the importer that [fit names and links](./wiki.md#imported-wikis)                                                                   |
 | Releases      | Notes, tag, dates, draft and pre-release flags, and the files, within `release.max_asset_bytes`, `release.max_assets` and the owner's quota. A release without its tag here isn't imported |
 | Discussions   | From GitHub only. Title, text, dates, labels, lock, replies and the accepted answer. See [below](#discussions)                                                                             |
+| Packages      | Container images from github.com and GitLab, and generic packages from GitLab. See [below](#packages)                                                                                      |
 
 With any of these, the About section arrives too: description and topics, and from GitHub the website and license. It
 fills only what is empty here, once per repository, so a retry doesn't bring back what was removed. An import of the
@@ -31,7 +32,8 @@ code alone asks the source's API nothing and has no About section.
 - **Length.** A title over 256 characters or a text over 1 MiB is shortened, with a link to the original.
 - **Side effects.** Records are written by `ImportItemStore`, not through the services that people's actions use. They
   cause no notification, email, mention, subscription, webhook, activity, contribution count or Run.
-- **After the start.** What the source got after the import was started is left out, also by a retry.
+- **After the start.** What the source got after the import was started is left out, also by a retry. Image tags are the
+  exception: a tag that moved has lost its old image, so the import brings what it finds.
 
 ### Pull requests
 
@@ -52,6 +54,28 @@ account offered a pull request's [Outside author](#outside-authors).
 - **Hidden and deleted comments** are not brought. One with replies under it, or that is the answer, keeps its place
   with a note instead of its text and author. Hidden comments are counted in the report.
 - **Polls** lose their options and votes; the text arrives, and the report counts them.
+
+### Packages
+
+- **Images** arrive with every tag, newest first from GitHub, and with everything a tag's manifest names: each platform,
+  attestations, and signatures that are published under tags. Bytes are stored as received, so the digests stay the
+  same. An image arrives whole or not at all, and never replaces a tag that is here already.
+- **Names.** `ghcr.io/acme/worker` becomes `{host}/ada/worker`, and GitLab's `group/app/worker` becomes
+  `ada/app/worker`. When the first part is the source repository's name, it becomes the name of the Repository here. A
+  name that is in use, or belongs to another Repository of the owner, is reported and nothing is renamed to make it fit.
+- **Generic packages** of GitLab keep name, version, file names and dates, and are checked against the SHA-256 that
+  GitLab names. Of several files with one name in a version, the newest arrives. Names here allow no `+` or `~`.
+- **Which.** From GitHub, the packages of the repository's owner that are linked to the repository. One that isn't
+  linked can't be told from the owner's other packages, so it is missing without a line in the report. From GitLab, all
+  of the project's. The registry of GitHub Enterprise Server isn't supported.
+- **Visibility.** A package is as visible as its Repository. One that isn't public at the source doesn't arrive in a
+  public Repository, unless the source repository is private too and the importer confirmed publishing it.
+- **People and counts.** No publisher is shown, and download counts start at 0.
+- **Not brought:** npm, Maven and other package types, which the report counts, and images that no tag leads to.
+- **Limits.** Before the first download of an image its missing layers are checked against `import.max_package_bytes`
+  and the owner's [package quota](./package-registry.md#quotas-and-limits). The first one that doesn't fit ends the
+  import of packages, and a retry after raising the limit goes on. A layer over `registry.max_blob_bytes` and a file
+  over `packages.max_file_bytes` don't arrive. With `registry.enabled: false` no images do.
 
 ### Outside authors
 
@@ -78,23 +102,23 @@ in the text such as `@alice` is not a mention.
 
 ### Not imported
 
-Reactions, projects, polls, packages, CI runs, secrets and variables (workflow files come with the code), assignees,
-requested reviewers, branch protection, forks, stars and collaborators. GitLab internal notes are left out and counted
-in the report. An existing repository can't be the target.
+Reactions, projects, polls, packages of other types, CI runs, secrets and variables (workflow files come with the code),
+assignees, requested reviewers, branch protection, forks, stars and collaborators. GitLab internal notes are left out
+and counted in the report. An existing repository can't be the target.
 
 ## Flow
 
 1. The form posts to `/repos/import`, or a client to [`POST /api/v1/imports`](./api-reference.md#repository-imports).
    The job is a row in `imports`, and the browser goes to `/repos/import/{id}`.
 2. **Check**, only with records: the token, whether the source is private, and its highest numbers. A token that may not
-   read discussions fails it when they were asked for. A failure creates nothing. A private source with a public
-   repository here pauses the job until someone confirms it.
+   read discussions, or packages on GitHub, fails it when they were asked for. A failure creates nothing. A private
+   source with a public repository here pauses the job until someone confirms it.
 3. **Clone** into `<git.repos_root>/.import-tmp/<job id>`: only branches, tags and the pull request heads are fetched,
    and the `origin` remote is removed.
 4. **Publish.** `RepoService.CreateFromImport` re-checks the user's right to the owner, claims the name, inserts the row
    and renames the clone into place. From here on people can use the repository, and nothing that follows deletes it.
 5. **Records**, in stages: labels, milestones, issues, pull requests, comments, reviews, discussions, discussion
-   replies, releases, wiki, people. The repository shows a banner meanwhile.
+   replies, releases, wiki, people, images, package files. The repository shows a banner meanwhile.
 
 After the publish, every import fills the search index and the dependency graph and counts the commits of people who
 have an account here, all in the background.
@@ -142,7 +166,14 @@ made here. Images in a wiki are tried only once.
   and a restart pauses the job. It is never logged or shown. With an `http://` source it is refused unless
   `import.allow_local_networks` is on.
 - **Where the token goes.** Only to the origin of the clone URL and of the API: `api.github.com`, `<origin>/api/v3` or
-  `<origin>/api/v4`. A redirect or a next page elsewhere doesn't get it, and neither does an address named in a text.
+  `<origin>/api/v4`, and with Packages to the registry's sign-in: `https://ghcr.io/token` or `<origin>/jwt/auth`. A
+  redirect or a next page elsewhere doesn't get it, and neither does an address named in a text.
+- **Registries** get no token of the person, only one that the sign-in answers: minutes long, for reading one image. The
+  sign-in's address is never taken from an answer, and it follows no redirect. The registry of a GitLab server is the
+  host its image list names, asked over `https` unless the source is `http`. Storage hosts that layers are redirected to
+  get no token at all, and the `urls` of a layer are never requested.
+- **Layers** are downloaded unless a package of the same Repository has them. A digest alone is not enough to get a
+  layer that someone else stored on this instance.
 - **Address guard.** The Git client, the API, images, release files and the wiki use the same guard, redirects included.
   The dialer resolves the host itself and refuses the addresses listed in [webhooks](./webhooks.md) (loopback, private,
   link-local, multicast, unspecified, reserved, CGNAT, and their NAT64 and 6to4 forms; `blockedIP` in
@@ -152,9 +183,10 @@ made here. Images in a wiki are tried only once.
 - Requests carry the user agent `Cloudzilla` and nothing about the instance, the user or the repository.
 - Imports ignore `HTTP(S)_PROXY`.
 - Response bodies are capped by kind, so one hostile source can't make an import hold gigabytes in memory. The pack is
-  capped at `git.max_pack_bytes`; the `info/refs` ref advertisement at 64 MiB; an API answer at 32 MiB; a non-2xx body
-  is cut off at 64 KiB, since it is only used as error text. All but the first apply even when `git.max_pack_bytes` is
-  `0`. Crossing the pack or ref cap fails the import, and the message names the cap.
+  capped at `git.max_pack_bytes`; the `info/refs` ref advertisement at 64 MiB; an API answer at 32 MiB; an image
+  manifest at 4 MiB, and all of one image's at 64 MiB; a non-2xx body is cut off at 64 KiB, since it is only used as
+  error text. All but the first apply even when `git.max_pack_bytes` is `0`. Crossing the pack or ref cap fails the
+  import, and the message names the cap.
 - Each accepted import is written to the audit log as `repo.import` with the source URL, whether or not the clone later
   succeeds. A cancel is `repo.import.cancel` and a retry `repo.import.retry`.
 - Personal access tokens and OAuth-app tokens are refused on every import route; only a session (the cookie, or the
@@ -165,8 +197,10 @@ made here. Images in a wiki are tried only once.
 
 - **GitHub:** a fine-grained token with read access to Contents, Discussions, Issues and Pull requests of the
   repository, or a classic token with the `repo` scope. For a public repository, a classic token with no scopes is
-  enough, or one with `public_repo` for discussions.
-- **GitLab:** a personal or project access token with the `read_api` and `read_repository` scopes.
+  enough, or one with `public_repo` for discussions. With Packages only a classic token works, with `repo` and
+  `read:packages`; for a public repository without `repo`. An organization with single sign-on has to authorize it.
+- **GitLab:** a personal or project access token with the `read_api` and `read_repository` scopes, and `read_registry`
+  with Packages.
 
 The form and the retry form list the steps, with links that open the source's token page with the access filled in.
 
@@ -174,10 +208,11 @@ For any host other than `github.com` and `gitlab.com` the form asks which of the
 
 ## Configuration
 
-| Key                           | Default  | Meaning                                                                         |
-| ----------------------------- | -------- | ------------------------------------------------------------------------------- |
-| `import.allow_local_networks` | `false`  | Allow sources on private networks                                               |
-| `import.timeout`              | `30m`    | Time limit for the check and the clone                                          |
-| `import.metadata_timeout`     | `24h`    | Time limit for the records, waits included (`0` = none). Past it the job pauses |
-| `import.max_records`          | `200000` | Most records one import reads, those it leaves out included (`0` = no limit)    |
-| `git.max_pack_bytes`          | 2 GiB    | Also caps the pack one import downloads (`0` = no cap)                          |
+| Key                           | Default  | Meaning                                                                                |
+| ----------------------------- | -------- | -------------------------------------------------------------------------------------- |
+| `import.allow_local_networks` | `false`  | Allow sources on private networks                                                      |
+| `import.timeout`              | `30m`    | Time limit for the check and the clone                                                 |
+| `import.metadata_timeout`     | `24h`    | Time limit for the records, waits included (`0` = none). Past it the job pauses        |
+| `import.max_records`          | `200000` | Most records one import reads, those it leaves out included (`0` = no limit)           |
+| `import.max_package_bytes`    | 50 GiB   | What the packages of the Repository may hold, each layer counted once (`0` = no limit) |
+| `git.max_pack_bytes`          | 2 GiB    | Also caps the pack one import downloads (`0` = no cap)                                 |

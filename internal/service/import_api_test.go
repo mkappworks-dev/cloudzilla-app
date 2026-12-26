@@ -313,6 +313,8 @@ type importFixture struct {
 	user    string
 
 	attachments *AttachmentService
+	registry    *RegistryService
+	ghcr        *fakeRegistry
 }
 
 func newImportFixture(t *testing.T, cfg config.ImportConfig) *importFixture {
@@ -345,6 +347,11 @@ func (f *importFixture) boot(t *testing.T) {
 	f.attachments = NewAttachmentService(store.NewAttachmentStore(f.db)).WithBackend(backend)
 	imports := NewImportService(f.repos, f.store, f.git, f.cfg).WithSecrets(box).WithRecords(store.NewImportItemStore(f.db), store.NewImportedAuthorStore(f.db), f.attachments)
 	imports.WithReleaseAssets(NewReleaseAssetService(store.NewReleaseAssetStore(f.db), config.ReleaseConfig{MaxAssetBytes: 1 << 20, MaxAssets: 10}).WithBackend(backend))
+	f.registry = testRegistry(t, f.db, f.repos, backend, config.QuotaConfig{})
+	imports.WithRegistry(f.registry)
+	if f.ghcr != nil {
+		imports.ghcr = func(string) (registryAccess, bool) { return f.ghcr.access(t, ""), true }
+	}
 	f.imports = imports
 	t.Cleanup(func() { f.stop(imports) })
 }

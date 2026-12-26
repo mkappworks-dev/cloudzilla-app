@@ -9,7 +9,7 @@ import (
 )
 
 func (s *RegistryStore) DeleteUnreferencedLinks(ctx context.Context, cutoff time.Time, limit int) (int, error) {
-	res, err := s.db.ExecContext(ctx, `DELETE FROM package_blobs WHERE (package_id, digest) IN (
+	res, err := s.db.ExecContext(ctx, `DELETE FROM package_blobs WHERE created_at < $1 AND (package_id, digest) IN (
 		SELECT pb.package_id, pb.digest FROM package_blobs pb
 		WHERE pb.created_at < $1 AND NOT EXISTS (
 		  SELECT 1 FROM package_manifest_blobs mb JOIN package_manifests m ON m.id = mb.manifest_id

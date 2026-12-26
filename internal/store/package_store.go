@@ -122,7 +122,9 @@ func (s *PackageStore) GenericFileExists(ctx context.Context, repoID int64, name
 }
 
 // Creates the package and version in the same transaction, so a refused upload leaves no empty package behind.
-func (s *PackageStore) AddGenericFile(ctx context.Context, userID, orgID, repoID, creatorID int64, name, version string, f *model.PackageFile) error {
+func (s *PackageStore) AddGenericFile(ctx context.Context, userID, orgID, repoID, creatorID int64, name, version string, versionCreated time.Time, f *model.PackageFile) error {
+	created := sql.NullTime{Time: f.CreatedAt, Valid: !f.CreatedAt.IsZero()}
+	versioned := sql.NullTime{Time: versionCreated, Valid: !versionCreated.IsZero()}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("add generic file: %w", err)
@@ -130,9 +132,9 @@ func (s *PackageStore) AddGenericFile(ctx context.Context, userID, orgID, repoID
 	defer func() { _ = tx.Rollback() }()
 
 	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO packages (owner_user_id, owner_org_id, type, name, repo_id, creator_id)
-		VALUES (NULLIF($1::bigint, 0), NULLIF($2::bigint, 0), 'generic', $3, $4, $5)
-		ON CONFLICT DO NOTHING`, userID, orgID, name, repoID, creatorID); err != nil {
+		INSERT INTO packages (owner_user_id, owner_org_id, type, name, repo_id, creator_id, created_at, updated_at)
+		VALUES (NULLIF($1::bigint, 0), NULLIF($2::bigint, 0), 'generic', $3, $4, NULLIF($5::bigint, 0), COALESCE($6, NOW()), COALESCE($7, NOW()))
+		ON CONFLICT DO NOTHING`, userID, orgID, name, repoID, creatorID, versioned, created); err != nil {
 		return fmt.Errorf("add generic file: create package: %w", err)
 	}
 	var packageID, linked int64
@@ -148,16 +150,16 @@ func (s *PackageStore) AddGenericFile(ctx context.Context, userID, orgID, repoID
 
 	var versionID int64
 	err = tx.QueryRowContext(ctx, `
-		INSERT INTO package_versions (package_id, version) VALUES ($1, $2)
+		INSERT INTO package_versions (package_id, version, created_at) VALUES ($1, $2, COALESCE($3, NOW()))
 		ON CONFLICT (package_id, version) DO UPDATE SET version = EXCLUDED.version
-		RETURNING id`, packageID, version).Scan(&versionID)
+		RETURNING id`, packageID, version, versioned).Scan(&versionID)
 	if err != nil {
 		return fmt.Errorf("add generic file: version: %w", err)
 	}
 	err = tx.QueryRowContext(ctx, `
-		INSERT INTO package_files (version_id, filename, size, sha256, storage_key, uploader_id)
-		VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, created_at`,
-		versionID, f.Filename, f.Size, f.SHA256, f.StorageKey, f.UploaderID).Scan(&f.ID, &f.CreatedAt)
+		INSERT INTO package_files (version_id, filename, size, sha256, storage_key, uploader_id, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, NOW())) RETURNING id, created_at`,
+		versionID, f.Filename, f.Size, f.SHA256, f.StorageKey, f.UploaderID, created).Scan(&f.ID, &f.CreatedAt)
 	var pgErr *pgconn.PgError
 	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 		return ErrPackageFileExists
@@ -166,7 +168,8 @@ func (s *PackageStore) AddGenericFile(ctx context.Context, userID, orgID, repoID
 		return fmt.Errorf("add generic file: file: %w", err)
 	}
 	f.VersionID = versionID
-	if _, err := tx.ExecContext(ctx, `UPDATE packages SET updated_at = NOW() WHERE id = $1`, packageID); err != nil {
+	if _, err := tx.ExecContext(ctx, `UPDATE packages SET created_at = LEAST(created_at, $2), updated_at = GREATEST(updated_at, COALESCE($3, NOW())) WHERE id = $1`,
+		packageID, versioned, created); err != nil {
 		return fmt.Errorf("add generic file: touch package: %w", err)
 	}
 	if err := tx.Commit(); err != nil {

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -246,7 +247,7 @@ func TestImport_WhatTheTokenMayNotReadIsAProblem(t *testing.T) {
 func importedState(t *testing.T, f *importFixture, repo int64) []string {
 	t.Helper()
 	var out []string
-	for _, q := range []string{issueRows, pullRows, commentRows, summaryRows, reviewRows, threadRows, releaseRows, eventRows, milestoneRows, discussionRows, replyRows, itemRows} {
+	for _, q := range []string{issueRows, pullRows, commentRows, summaryRows, reviewRows, threadRows, releaseRows, eventRows, milestoneRows, discussionRows, replyRows, imageRows, packageFileRows, itemRows} {
 		out = append(out, rows(t, f.db, q, repo)...)
 	}
 	return out
@@ -273,21 +274,52 @@ func TestImport_AStopAnywhereLeavesNoGapAndNoDuplicate(t *testing.T) {
 			}
 			f := newImportFixtureOn(t, testutil.OpenFreshTestDB(t), localImports)
 			src := things(t)
+			var images *imageProject
+			if name == "github" {
+				images = newImageProject(t, f, src)
+				images.things()
+			}
+			if name == "gitlab" {
+				files := gitlabFileProject(t, src)
+				files.pack("tool", "1.0", files.file("a.bin", day(4), nil), files.file("b.bin", day(3), nil), files.file("a.bin", day(3), nil))
+				files.pack("tool", "2.0", files.file("c.bin", day(5), nil), files.file("d.bin", day(5), obj{"size": 1}))
+				gitlabImageProject(t, src)
+				src.Set(glRepo+"/packages", append(files.all, obj{"id": 9, "name": "lib", "package_type": "npm"}))
+			}
 			serveWiki(t, src, provider, map[string]string{"Home.md": "[[Set up!]]", "Set-up!.md": "x"})
 			options := func(r *ImportRequest) {
 				r.Pulls, r.Releases, r.Wiki, r.Discussions = true, true, true, provider == model.ImportProviderGitHub
+				r.Packages = !long
 			}
 			want := importedState(t, f, f.importAll(t, src, provider, options))
 
-			var requests, wikiStops atomic.Int64
+			testutil.Exec(t, f.db, `DELETE FROM packages`)
+
+			var requests, wikiStops, stops atomic.Int64
 			var current atomic.Pointer[ImportService]
 			src.Before(func(_ http.ResponseWriter, r *http.Request) bool {
 				wiki := strings.Contains(r.URL.Path, ".wiki.git/") && wikiStops.Add(1) == 2
-				if wiki || strings.HasPrefix(r.URL.Path, "/api/") && requests.Add(1) > 6 && requests.Load()%every == 0 {
+				if wiki || strings.HasPrefix(r.URL.Path, "/api/") && requests.Add(1) > 6 && requests.Load()%(every+stops.Load()/4) == 0 {
+					stops.Add(1)
 					current.Load().stop(errImportStopping)
 				}
 				return false
 			})
+			if images != nil {
+				var layers atomic.Int64
+				images.ghcr.before = func(w http.ResponseWriter, r *http.Request, content []byte) bool {
+					switch layers.Add(1) % 6 {
+					case 0:
+						current.Load().stop(errImportStopping)
+					case 3:
+						w.Header().Set("Content-Length", strconv.Itoa(len(content)))
+						_, _ = w.Write(content[:len(content)/2])
+						current.Load().stop(errImportStopping)
+						return true
+					}
+					return false
+				}
+			}
 			current.Store(f.imports)
 			job := f.start(t, src, provider, func(r *ImportRequest) { options(r); r.Name = "again" })
 			restarts := 0
@@ -348,11 +380,13 @@ var importTables = []string{
 	"imports", "import_items", "imported_authors", "repositories", "repo_secret_scans", "labels", "milestones", "issues", "issue_labels", "issue_events", "comments",
 	"pull_requests", "pull_labels", "pull_events", "pull_reviews", "pull_review_threads", "pull_line_comments",
 	"releases", "release_assets", "discussions", "discussion_replies", "discussion_labels",
+	"packages", "package_blobs", "package_manifests", "package_manifest_blobs", "package_manifest_children", "package_tags", "registry_blobs",
 }
 
 func TestImport_HasNoSideEffects(t *testing.T) {
 	f := newImportFixtureOn(t, testutil.OpenFreshTestDB(t), config.ImportConfig{AllowLocalNetworks: true, Timeout: time.Minute, MetadataTimeout: time.Hour})
 	src := newDiscussionProject(t).FakeSource
+	newImageProject(t, f, src).things()
 	counts := func() []string {
 		var out []string
 		for _, table := range rows(t, f.db, `SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY 1`) {
@@ -372,7 +406,10 @@ func TestImport_HasNoSideEffects(t *testing.T) {
 		}
 		return false
 	})
-	repo := f.importAll(t, src, model.ImportProviderGitHub, func(r *ImportRequest) { r.Pulls, r.Releases, r.Discussions = true, true, true })
+	repo := f.importAll(t, src, model.ImportProviderGitHub, func(r *ImportRequest) { r.Pulls, r.Releases, r.Discussions, r.Packages = true, true, true, true })
+	if n := len(rows(t, f.db, imageRows, repo)); n != 5 {
+		t.Fatalf("%d image tags", n)
+	}
 	if n := len(rows(t, f.db, issueRows, repo)); n != 4 {
 		t.Fatalf("%d issues", n)
 	}

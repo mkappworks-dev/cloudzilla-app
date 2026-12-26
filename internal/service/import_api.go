@@ -31,10 +31,12 @@ const (
 
 var (
 	ErrImportProviderUnknown    = errors.New("choose whether the source is GitHub or GitLab")
-	ErrImportTokenRequired      = errors.New("enter a token: issues, pull requests, wikis, releases and discussions are read with it")
+	ErrImportTokenRequired      = errors.New("enter a token: issues, pull requests, wikis, releases, discussions and packages are read with it")
 	ErrImportInsecureToken      = errors.New("a token can't be sent over http://; use the source's https:// address")
-	ErrImportMirrorMetadata     = errors.New("a repository that stays in sync can't also import issues, pull requests, wikis, releases or discussions")
+	ErrImportMirrorMetadata     = errors.New("a repository that stays in sync can't also import issues, pull requests, wikis, releases, discussions or packages")
 	ErrImportDiscussions        = errors.New("discussions can be imported only from GitHub")
+	ErrImportPackages           = errors.New("packages can be imported only from github.com and GitLab")
+	errImportPackagesRefused    = errors.New("GitHub refused to list the packages: they need a classic token with the read:packages scope")
 	ErrImportSourcePath         = errors.New("enter the address of a repository, such as https://github.com/owner/name")
 	errSourceGone               = errors.New("the source no longer has it")
 	errImportDiscussionsRefused = errors.New("GitHub refused to list the discussions: check what the token may read, or import without them")
@@ -138,15 +140,17 @@ func sameOrigin(u, origin *url.URL) bool {
 }
 
 type sourceClient struct {
-	http     *http.Client
-	base     *url.URL
-	provider string
-	token    importToken
-	now      func() time.Time
-	sleep    func(context.Context, time.Duration) error
-	wait     func(ctx context.Context, until time.Time) error
-	tries    int
-	received int64
+	http      *http.Client
+	base      *url.URL
+	provider  string
+	token     importToken
+	now       func() time.Time
+	sleep     func(context.Context, time.Duration) error
+	wait      func(ctx context.Context, until time.Time) error
+	tries     int
+	received  int64
+	authorize func(*http.Request)
+	from      int64
 }
 
 func (c *sourceClient) name() string { return importProviderName(c.provider) }
@@ -226,7 +230,7 @@ func readWithin(body io.ReadCloser, limit int, d time.Duration) ([]byte, error) 
 }
 
 func (c *sourceClient) unreachable() error {
-	return &importPause{msg: c.name() + " kept failing or couldn't be reached."}
+	return &importPause{msg: c.name() + " kept failing or couldn't be reached.", down: true}
 }
 
 func (c *sourceClient) nextPage(resp *http.Response, current string) (string, error) {
@@ -323,7 +327,7 @@ func closeResponse(resp *http.Response) {
 
 func permanentRequestError(err error) bool {
 	var private *PrivateNetworkError
-	return errors.As(err, &private) || errors.Is(err, errImportTooManyRedirects) || errors.Is(err, errImportDowngrade)
+	return errors.As(err, &private) || errors.Is(err, errImportTooManyRedirects) || errors.Is(err, errImportDowngrade) || errors.Is(err, errImportRedirect)
 }
 
 func (c *sourceClient) setHeaders(req *http.Request, u *url.URL, accept string, hasBody bool) {
@@ -338,7 +342,14 @@ func (c *sourceClient) setHeaders(req *http.Request, u *url.URL, accept string, 
 	if hasBody {
 		req.Header.Set("Content-Type", "application/json")
 	}
-	if c.token.empty() || !sameOrigin(u, c.base) {
+	if c.from > 0 {
+		req.Header.Set("Range", fmt.Sprintf("bytes=%d-", c.from))
+	}
+	if !sameOrigin(u, c.base) || c.token.empty() && c.authorize == nil {
+		return
+	}
+	if c.authorize != nil {
+		c.authorize(req)
 		return
 	}
 	if c.provider == model.ImportProviderGitLab {

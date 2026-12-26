@@ -37,17 +37,9 @@ func (s *RegistryService) linkPending(ctx context.Context, userID int64, t uploa
 	if err != nil {
 		return err
 	}
-	repos, err := s.repos.ListByOwner(ctx, owner.Name)
+	find, err := s.reposOf(ctx, owner.Name)
 	if err != nil {
 		return err
-	}
-	find := func(repoName string) *model.Repository {
-		for i := range repos {
-			if strings.EqualFold(repos[i].Name, repoName) {
-				return &repos[i]
-			}
-		}
-		return nil
 	}
 	first, _, _ := strings.Cut(image, "/")
 	if repo := find(first); repo != nil {
@@ -75,6 +67,21 @@ func (s *RegistryService) linkPending(ctx context.Context, userID int64, t uploa
 		return linkRefusal(owner.Name, "")
 	}
 	return s.link(ctx, t, repo.ID)
+}
+
+func (s *RegistryService) reposOf(ctx context.Context, ownerName string) (func(name string) *model.Repository, error) {
+	repos, err := s.repos.ListByOwner(ctx, ownerName)
+	if err != nil {
+		return nil, err
+	}
+	return func(name string) *model.Repository {
+		for i := range repos {
+			if strings.EqualFold(repos[i].Name, name) {
+				return &repos[i]
+			}
+		}
+		return nil
+	}, nil
 }
 
 func (s *RegistryService) link(ctx context.Context, t uploadTarget, repoID int64) error {

@@ -576,11 +576,11 @@ type RepoImportData struct {
 type ImportForm struct {
 	URL, AuthUsername, Owner, Name, Description, Provider, MirrorInterval string
 	Private, Mirror, PublicConfirmed                                      bool
-	Issues, Pulls, Wiki, Releases, Discussions                            bool
+	Issues, Pulls, Wiki, Releases, Discussions, Packages                  bool
 }
 
 func (f ImportForm) HasMetadata() bool {
-	return f.Issues || f.Pulls || f.Wiki || f.Releases || f.Discussions
+	return f.Issues || f.Pulls || f.Wiki || f.Releases || f.Discussions || f.Packages
 }
 
 type IntervalOption struct {

@@ -19,7 +19,7 @@ templ RepoImport(data view.RepoImportData) {
 	@layout.Base(data.BasePage, "Import repository") {
 		<section class="mb-6">
 			<h1 class="text-2xl font-semibold tracking-tight">Import a repository</h1>
-			<p class="mt-1 text-[13px] text-muted-foreground">Copy a Git repository from another host, with its full history, branches, and tags. From GitHub and GitLab, bring its issues, pull requests, wiki and releases too, and from GitHub its discussions.</p>
+			<p class="mt-1 text-[13px] text-muted-foreground">Copy a Git repository from another host, with its full history, branches, and tags. From GitHub and GitLab, bring its issues, pull requests, wiki, releases and packages too, and from GitHub its discussions.</p>
 		</section>
 
 		<noscript><style>#import-form [x-cloak] { display: revert !important; }</style></noscript>
@@ -39,7 +39,9 @@ templ RepoImport(data view.RepoImportData) {
 						if (this.known) return 'https://' + this.known + '.com';
 						return /^https?:\/\//i.test(this.url.trim()) && this.host ? new URL(this.url.trim()).origin : '';
 					},
-					get more() { return this.issues || this.pulls || this.wiki || this.releases || this.discussions && this.source !== 'gitlab'; },
+					get enterprise() { return this.source === 'github' && this.known !== 'github'; },
+					get withPackages() { return this.packages && !this.enterprise; },
+					get more() { return this.issues || this.pulls || this.wiki || this.releases || this.discussions && this.source !== 'gitlab' || this.withPackages; },
 				};
 			}
 		</script>
@@ -73,6 +75,7 @@ templ RepoImport(data view.RepoImportData) {
 							@importOption("wiki", "Wiki", "Every page, with its history.", f.Wiki, "")
 							@importOption("releases", "Releases", "Notes and attached files.", f.Releases, "")
 							@importOption("discussions", "Discussions", "From GitHub only. With replies and answers.", f.Discussions, "source === 'gitlab'")
+							@importOption("packages", "Packages", "Container images, and generic packages from GitLab.", f.Packages, "enterprise")
 						</div>
 						<p id="import-more-note" class="mt-2 text-[12px] text-muted-foreground">
 							<span x-show="!mirror">
@@ -146,12 +149,14 @@ templ RepoImport(data view.RepoImportData) {
 							</div>
 							<div x-show="more" x-cloak class="sm:col-span-2">
 								<p x-show="!source" class="text-[12px] text-muted-foreground" x-text="host ? 'Choose what the source runs on to see how to get a token.' : 'Enter the source\'s URL to see how to get a token.'"></p>
-								<div x-show="source === 'github'" x-cloak>
-									@importTokenSteps(model.ImportProviderGitHub, "https://github.com", true)
-								</div>
-								<div x-show="source === 'gitlab'" x-cloak>
-									@importTokenSteps(model.ImportProviderGitLab, "https://gitlab.com", true)
-								</div>
+								for _, packages := range []bool{false, true} {
+									<div x-show={ importStepsShown("github", packages) } x-cloak>
+										@importTokenSteps(model.ImportProviderGitHub, "https://github.com", packages, true)
+									</div>
+									<div x-show={ importStepsShown("gitlab", packages) } x-cloak>
+										@importTokenSteps(model.ImportProviderGitLab, "https://gitlab.com", packages, true)
+									</div>
+								}
 							</div>
 							<div id="import-token-help" class="sm:col-span-2 flex flex-col gap-1 text-[12px] text-muted-foreground">
 								<p x-show="!more">A token with read access to the repository is enough.</p>
@@ -195,7 +200,9 @@ templ RepoImport(data view.RepoImportData) {
 						@repoVisibilityFieldset(f.Private)
 						<p class="text-[12px] text-muted-foreground">The source's visibility isn't carried over, so the copy starts private whoever owns it. Choose Public to share it.</p>
 						<div x-show="more && isPublic" x-cloak>
-							@importPublicConfirmation(f.PublicConfirmed, "If the source is private, publish it here anyway", "Without this, the import of a private source stops before anything is copied, and asks.", false)
+							@importPublicConfirmation(f.PublicConfirmed, "If the source is private, publish it here anyway", "Without this, the import of a private source stops before anything is copied, and asks.", false) {
+								<span x-show="withPackages" x-cloak>Its packages become public too.</span>
+							}
 						</div>
 					</div>
 
@@ -236,7 +243,7 @@ templ RepoImport(data view.RepoImportData) {
 					}
 					@components.SidebarSection("ri-not", "Not imported") {
 						<ul class="space-y-2 text-[13px] text-muted-foreground">
-							<li>Reactions, projects, polls, packages and CI results.</li>
+							<li>Reactions, projects, polls, CI results, and packages such as npm or Maven ones.</li>
 							if len(data.MirrorIntervals) > 0 {
 								<li>Later changes to the source, unless you keep it in sync.</li>
 							} else {
@@ -286,20 +293,45 @@ templ importOption(name, label, note string, on bool, hideWhen string) {
 	</label>
 }
 
-templ importTokenSteps(provider, origin string, live bool) {
+templ importTokenSteps(provider, origin string, packages, live bool) {
 	<div class="rounded-md border border-border bg-muted/40 p-3 text-[12.5px] text-muted-foreground">
-		<p class="font-medium text-foreground">How to get a token</p>
+		<p class="font-medium text-foreground">
+			if packages {
+				How to get a token that can read packages
+			} else {
+				How to get a token
+			}
+		</p>
 		if provider == model.ImportProviderGitLab {
 			<ol class="mt-1.5 list-decimal pl-5 flex flex-col gap-1">
 				<li>
 					Open
 					{ " " }
-					@importTokenLink(origin, "/-/user_settings/personal_access_tokens?scopes=read_api,read_repository", "a new personal access token", live)
+					@importTokenLink(origin, importGitLabTokenPath(packages), "a new personal access token", live)
 					and give it a name.
 				</li>
-				<li>Tick <span class="font-mono">read_api</span> and <span class="font-mono">read_repository</span>{ " if they aren't already." }</li>
+				<li>
+					if packages {
+						Tick <span class="font-mono">read_api</span>, <span class="font-mono">read_repository</span> and <span class="font-mono">read_registry</span>{ " if they aren't already." }
+					} else {
+						Tick <span class="font-mono">read_api</span> and <span class="font-mono">read_repository</span>{ " if they aren't already." }
+					}
+				</li>
 				<li>Generate the token, copy it and paste it above. GitLab shows it only once.</li>
 			</ol>
+		} else if packages {
+			<ol class="mt-1.5 list-decimal pl-5 flex flex-col gap-1">
+				<li>
+					Open
+					{ " " }
+					@importTokenLink(origin, "/settings/tokens/new?scopes=repo,read:packages", "a new classic token", live)
+					and give it a name. GitHub's packages can't be read with a fine-grained one.
+				</li>
+				<li>Tick <span class="font-mono">repo</span> and <span class="font-mono">read:packages</span>{ " if they aren't already. For a public repository, " }<span class="font-mono">read:packages</span> alone is enough, or with <span class="font-mono">public_repo</span>{ " for discussions." }</li>
+				<li>Generate the token, copy it and paste it above. GitHub shows it only once.</li>
+				<li>If an organization with single sign-on owns the repository, authorize the token for it.</li>
+			</ol>
+			<p class="mt-2">The <span class="font-mono">repo</span> scope reaches every repository you have, so delete the token after the import. Only packages that are linked to the repository on GitHub arrive.</p>
 		} else {
 			<ol class="mt-1.5 list-decimal pl-5 flex flex-col gap-1">
 				<li>
@@ -339,7 +371,10 @@ templ importPublicConfirmation(on bool, label, note string, required bool) {
 		<input type="checkbox" name="public_confirmed" value="1" checked?={ on } required?={ required } class="mt-0.5 h-4 w-4 accent-[hsl(var(--ring))]"/>
 		<span>
 			<span class="block text-[13.5px] font-medium">{ label }</span>
-			<span class="mt-0.5 block text-[12.5px] text-muted-foreground">{ note }</span>
+			<span class="mt-0.5 block text-[12.5px] text-muted-foreground">
+				{ note + " " }
+				{ children... }
+			</span>
 		</span>
 	</label>
 }
@@ -818,11 +853,11 @@ templ importRetry(data view.RepoImportStatusData) {
 					<p id="import-retry-help" class="mt-1 text-[12px] text-muted-foreground">The token of the import was deleted when it stopped. This one is kept only until the import ends.</p>
 				</div>
 				if origin := importSourceOrigin(job.SourceURL); origin != "" && job.Provider != "" {
-					@importTokenSteps(job.Provider, origin, false)
+					@importTokenSteps(job.Provider, origin, job.Packages, false)
 				}
 			}
 			if job.AsksPublic() {
-				@importPublicConfirmation(false, "The source is private: publish it here anyway", "Everyone who can open this site will be able to read "+job.Owner+"/"+job.Name+".", true)
+				@importPublicConfirmation(false, "The source is private: publish it here anyway", "Everyone who can open this site will be able to read "+job.Owner+"/"+job.Name+importPackagesToo(job)+".", true)
 			}
 			<div id="import-retry-error" class="empty:hidden">
 				if data.RetryError != "" {
@@ -918,6 +953,10 @@ func importStageText(job service.ImportJob) string {
 		return "Importing the wiki"
 	case model.ImportStagePeople:
 		return "Looking for the people who wrote here"
+	case model.ImportStageImages:
+		return "Importing container images"
+	case model.ImportStageFiles:
+		return "Importing package files"
 	case model.ImportStageRetry:
 		return "Checking the source again"
 	}
@@ -929,7 +968,7 @@ func repoImportRetryURL(job service.ImportJob) string {
 	if job.Provider != "" {
 		q.Set("provider", job.Provider)
 	}
-	for name, on := range map[string]bool{"issues": job.Issues, "pulls": job.Pulls, "wiki": job.Wiki, "releases": job.Releases, "discussions": job.Discussions} {
+	for name, on := range map[string]bool{"issues": job.Issues, "pulls": job.Pulls, "wiki": job.Wiki, "releases": job.Releases, "discussions": job.Discussions, "packages": job.Packages} {
 		if on {
 			q.Set(name, "1")
 		}
@@ -940,7 +979,7 @@ func repoImportRetryURL(job service.ImportJob) string {
 func importFormState(f view.ImportForm) string {
 	b, _ := json.Marshal(map[string]any{
 		"url": f.URL, "provider": f.Provider, "mirror": f.Mirror && !f.HasMetadata(), "isPublic": !f.Private, "open": f.AuthUsername != "",
-		"issues": f.Issues, "pulls": f.Pulls, "wiki": f.Wiki, "releases": f.Releases, "discussions": f.Discussions,
+		"issues": f.Issues, "pulls": f.Pulls, "wiki": f.Wiki, "releases": f.Releases, "discussions": f.Discussions, "packages": f.Packages,
 	})
 	return string(b)
 }
@@ -950,6 +989,29 @@ func importOptionOff(hideWhen string) string {
 		return "mirror"
 	}
 	return "mirror || " + hideWhen
+}
+
+func importStepsShown(source string, packages bool) string {
+	shown := "source === '" + source + "' && "
+	if !packages {
+		shown += "!"
+	}
+	return shown + "withPackages"
+}
+
+func importGitLabTokenPath(packages bool) string {
+	path := "/-/user_settings/personal_access_tokens?scopes=read_api,read_repository"
+	if packages {
+		path += ",read_registry"
+	}
+	return path
+}
+
+func importPackagesToo(job service.ImportJob) string {
+	if job.Packages {
+		return " and its packages"
+	}
+	return ""
 }
 
 func importSourceOrigin(source string) string {

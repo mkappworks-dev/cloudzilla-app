@@ -14,11 +14,12 @@ func TestImportAPI_StartRefusals(t *testing.T) {
 	h, _, db := newImportRouter(t, false)
 	_, _, jwt := importUser(t, db)
 	for name, tc := range map[string]struct{ fields, want string }{
-		"no token":                {`"provider": "github", "include": ["issues"]`, service.ErrImportTokenRequired.Error()},
-		"no provider":             {`"auth_token": "` + secretImportToken + `", "include": ["pulls"]`, service.ErrImportProviderUnknown.Error()},
-		"unknown kind":            {`"provider": "github", "auth_token": "` + secretImportToken + `", "include": ["stars"]`, "include takes"},
-		"discussions from GitLab": {`"provider": "gitlab", "auth_token": "` + secretImportToken + `", "include": ["discussions"]`, service.ErrImportDiscussions.Error()},
-		"with mirror":             {`"provider": "gitlab", "auth_token": "` + secretImportToken + `", "include": ["wiki", "releases"], "mirror": true`, service.ErrImportMirrorMetadata.Error()},
+		"no token":                        {`"provider": "github", "include": ["issues"]`, service.ErrImportTokenRequired.Error()},
+		"no provider":                     {`"auth_token": "` + secretImportToken + `", "include": ["pulls"]`, service.ErrImportProviderUnknown.Error()},
+		"unknown kind":                    {`"provider": "github", "auth_token": "` + secretImportToken + `", "include": ["stars"]`, "include takes"},
+		"discussions from GitLab":         {`"provider": "gitlab", "auth_token": "` + secretImportToken + `", "include": ["discussions"]`, service.ErrImportDiscussions.Error()},
+		"packages from GitHub Enterprise": {`"provider": "github", "auth_token": "` + secretImportToken + `", "include": ["packages"]`, service.ErrImportPackages.Error()},
+		"with mirror":                     {`"provider": "gitlab", "auth_token": "` + secretImportToken + `", "include": ["wiki", "releases"], "mirror": true`, service.ErrImportMirrorMetadata.Error()},
 	} {
 		rr := serve(h, importJSONRequest(http.MethodPost, "/api/v1/imports", jwt, `{"clone_url": "https://git.example.com/a/b.git", "name": "x", `+tc.fields+`}`))
 		var body struct{ Error string }
