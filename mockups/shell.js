@@ -533,9 +533,18 @@
       root.classList.add('light');
     }
   } catch (e) { /* storage blocked */ }
+  function syncPictures(light) {
+    document.querySelectorAll('.prose picture > source[media]').forEach(function (source) {
+      source.dataset.media = source.dataset.media || source.media;
+      source.media = source.dataset.media.replace(/\(\s*prefers-color-scheme\s*:\s*(light|dark)\s*\)/gi, function (_, scheme) {
+        return (scheme.toLowerCase() === 'light') === light ? '(min-width: 0)' : '(max-width: 0)';
+      });
+    });
+  }
   function syncToggle() {
-    if (!toggle) return;
     var light = root.classList.contains('light');
+    syncPictures(light);
+    if (!toggle) return;
     toggle.setAttribute('aria-pressed', light ? 'true' : 'false');
     toggle.setAttribute('aria-label', light ? 'Switch to dark theme' : 'Switch to light theme');
     toggle.title = toggle.getAttribute('aria-label');
@@ -556,8 +565,8 @@
       try { localStorage.setItem('cz-theme', light ? 'light' : 'dark'); } catch (e) { /* storage blocked */ }
       syncToggle();
     });
-    syncToggle();
   }
+  syncToggle();
 
   // Dropdowns: `<div data-dropdown><button/><div role="menu" class="hidden"/></div>`, one open at a time; click
   // outside or Escape closes. Pages with their own menu script mark the trigger `data-dropdown-btn`; those are left alone.

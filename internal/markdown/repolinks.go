@@ -2,6 +2,7 @@ package markdown
 
 import (
 	"context"
+	"log/slog"
 	"net/url"
 	"path"
 	"strings"
@@ -19,10 +20,22 @@ type RepoLinks struct {
 	Dir string
 }
 
+// Unlike the other renderers here it keeps the tags in allowedHTML, sanitized; the result is still safe HTML.
 func RenderRepoFile(ctx context.Context, src string, links RepoLinks) string {
-	return render(ctx, src, parser.WithASTTransformers(
+	parserOpts := []parser.Option{parser.WithASTTransformers(
 		util.Prioritized[parser.ASTTransformer](&repoLinker{links: links}, 998),
-	))
+	)}
+	h := &repoHTML{links: links}
+	rendered := render(ctx, src, parserOpts, h.rendererOptions()...)
+	if !h.wrote {
+		return rendered
+	}
+	balanced, err := balanceHTML(rendered)
+	if err != nil {
+		slog.Debug("markdown: failed to balance raw HTML, dropping it", "error", err)
+		return render(ctx, src, parserOpts)
+	}
+	return balanced
 }
 
 type repoLinker struct{ links RepoLinks }
