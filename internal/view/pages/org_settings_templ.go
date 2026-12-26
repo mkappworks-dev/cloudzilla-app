@@ -358,7 +358,7 @@ func OrgSettings(data view.OrgSettingsData) templ.Component {
 				templ_7745c5c3_Err = renameForm(renameFormProps{
 					InputID: "org-slug", ErrorID: "org-rename-form-error", Kind: "Organization",
 					Action: "/api/v1/orgs/" + data.Org.Name + "/rename",
-					Prefix: "/", Name: data.Org.Name, Rival: "user or organization",
+					Prefix: "/", Name: data.Org.Name, Effect: renameEffect("user or organization"),
 				}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
