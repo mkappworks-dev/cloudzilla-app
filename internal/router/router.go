@@ -825,6 +825,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Post("/orgs/{org}/owners", h.AdminAddOrgOwner)
 		r.Post("/sso/{provider}/enabled", h.SetSSOEnabled)
 		r.Post("/scim/enabled", h.SetSCIMEnabled)
+		r.Post("/scim/settings", h.SaveSCIMSettings)
 		r.Post("/scim/tokens", h.CreateSCIMToken)
 		r.Post("/scim/tokens/{id}/delete", h.DeleteSCIMToken)
 		r.Post("/ip-allowlist", h.AddIPAllowlistRule)

@@ -12,9 +12,15 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
+// ErrSSONotProvisioned: SCIM is on, so only the identity provider's provisioning creates accounts.
+var ErrSSONotProvisioned = errors.New("no account has been provisioned for this NameID")
+
 // Deliberately never links by email: any IdP operator could claim a user's account by asserting their address.
 func (s *SSOService) findOrProvisionUser(ctx context.Context, provider, ssoID, username, email string, allowRegistration bool) (*model.User, string, error) {
 	u, err := s.store.GetUserBySSO(ctx, provider, ssoID)
+	if errors.Is(err, sql.ErrNoRows) && provider == model.SSOProviderSAML {
+		u, err = s.store.GetProvisionedUserByNameID(ctx, ssoID)
+	}
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, "", fmt.Errorf("sso user lookup: %w", err)
 	}
@@ -23,9 +29,19 @@ func (s *SSOService) findOrProvisionUser(ctx context.Context, provider, ssoID, u
 		return u, token, err
 	}
 
+	if provider == model.SSOProviderSAML {
+		scim, err := s.store.GetByProvider(ctx, model.SSOProviderSCIM)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return nil, "", fmt.Errorf("sso scim lookup: %w", err)
+		}
+		if err == nil && scim.Enabled {
+			return nil, "", ErrSSONotProvisioned
+		}
+	}
+
 	_, emailErr := s.users.GetByEmailWithRole(ctx, email)
 	if emailErr == nil {
-		return nil, "", fmt.Errorf("an account with this email already exists; sign in with your password and link SSO from account settings")
+		return nil, "", fmt.Errorf("an account with this email already exists and is not linked to single sign-on")
 	}
 	if !errors.Is(emailErr, sql.ErrNoRows) {
 		return nil, "", fmt.Errorf("sso email lookup: %w", emailErr)

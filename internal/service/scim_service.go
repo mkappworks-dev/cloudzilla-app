@@ -18,6 +18,8 @@ var (
 	ErrSCIMNeedsSAML     = errors.New("SCIM needs SAML sign-in to be on")
 	ErrTooManySCIMTokens = store.ErrTooManySCIMTokens
 	ErrSCIMTokenInput    = errors.New("the token needs a name of at most 100 characters and an expiry in the future")
+	ErrSCIMNoNameID      = store.ErrSCIMNoNameID
+	ErrSCIMIdentityTaken = store.ErrSCIMIdentityTaken
 	ErrSCIMInvalidField  = errors.New("the SAML NameID comes from userName or externalId")
 )
 
@@ -100,11 +102,15 @@ func (s *SCIMService) SetEnabled(ctx context.Context, enabled bool) error {
 			return ErrSCIMNeedsSAML
 		}
 	}
-	cfg, err := s.config(ctx)
-	if err != nil {
-		return err
+	return s.store.SetEnabled(ctx, enabled)
+}
+
+// SetNameIDField relinks every provisioned account to the other field, or changes nothing.
+func (s *SCIMService) SetNameIDField(ctx context.Context, field string) error {
+	if field != model.SCIMNameIDUserName && field != model.SCIMNameIDExternalID {
+		return ErrSCIMInvalidField
 	}
-	return s.sso.Upsert(ctx, model.SSOProviderSCIM, cfg.Config, enabled)
+	return s.store.SetNameIDField(ctx, field)
 }
 
 // CreateToken returns the raw token, which is stored only as a hash.

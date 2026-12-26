@@ -38,6 +38,20 @@ func (h *Handler) SetSCIMEnabled(w http.ResponseWriter, r *http.Request) {
 	redirectAfterSave(w, r, "/admin/sso#scim")
 }
 
+func (h *Handler) SaveSCIMSettings(w http.ResponseWriter, r *http.Request) {
+	claims, ok := h.confirmedSuperadmin(w, r)
+	if !ok {
+		return
+	}
+	field := r.FormValue("nameid_field")
+	if err := h.Services.SCIM.SetNameIDField(r.Context(), field); err != nil {
+		scimAdminError(w, "settings", err)
+		return
+	}
+	h.auditSCIM(r, claims, model.AuditActionAdminSCIMSettings, model.AuditTargetInstance, 0, "", map[string]any{"nameid_field": field})
+	redirectAfterSave(w, r, "/admin/sso#scim")
+}
+
 // The response is the only place the token is ever shown.
 func (h *Handler) CreateSCIMToken(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.confirmedSuperadmin(w, r)
@@ -94,6 +108,12 @@ func scimAdminError(w http.ResponseWriter, op string, err error) {
 	switch {
 	case errors.Is(err, service.ErrSCIMNeedsSAML):
 		writeError(w, http.StatusUnprocessableEntity, "Turn on SAML first: provisioned accounts sign in through it.")
+	case errors.Is(err, service.ErrSCIMInvalidField):
+		writeError(w, http.StatusUnprocessableEntity, "The NameID comes from userName or externalId.")
+	case errors.Is(err, service.ErrSCIMNoNameID):
+		writeError(w, http.StatusConflict, "Some provisioned accounts have no externalId, so nothing was changed. Map externalId at your identity provider first.")
+	case errors.Is(err, service.ErrSCIMIdentityTaken):
+		writeError(w, http.StatusConflict, "Another account already signs in with one of the new NameIDs, so nothing was changed.")
 	case errors.Is(err, service.ErrTooManySCIMTokens):
 		writeError(w, http.StatusConflict, "There are already two tokens. Delete one first.")
 	case errors.Is(err, service.ErrSCIMTokenInput):

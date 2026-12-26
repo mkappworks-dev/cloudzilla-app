@@ -289,3 +289,19 @@ func TestSCIM_AddressAndLimits(t *testing.T) {
 		t.Errorf("outside the IP allowlist = %d, want 403", rr.Code)
 	}
 }
+
+func TestSCIM_NameIDSettingIsConfirmedAndAudited(t *testing.T) {
+	e := newSCIMEnv(t)
+	if rr := e.adminPost("/api/v1/admin/scim/settings", url.Values{"nameid_field": {"externalId"}, "password": {"wrong"}}); rr.Code < 400 {
+		t.Errorf("wrong password = %d, want a refusal", rr.Code)
+	}
+	if rr := e.adminPost("/api/v1/admin/scim/settings", url.Values{"nameid_field": {"externalId"}}); rr.Code != http.StatusSeeOther {
+		t.Errorf("save = %d %s, want 303", rr.Code, rr.Body)
+	}
+	if meta := e.audited(model.AuditActionAdminSCIMSettings); meta["nameid_field"] != "externalId" {
+		t.Errorf("audit = %v", meta)
+	}
+	if rr := e.adminPost("/api/v1/admin/scim/settings", url.Values{"nameid_field": {"email"}}); rr.Code != http.StatusUnprocessableEntity {
+		t.Errorf("unknown field = %d, want 422", rr.Code)
+	}
+}

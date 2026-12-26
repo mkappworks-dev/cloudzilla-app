@@ -252,6 +252,8 @@ func (h *Handler) SAMLCallback(w http.ResponseWriter, r *http.Request) {
 		msg := "SAML authentication failed."
 		if errors.Is(err, service.ErrAccountSuspended) {
 			msg = accountSuspendedMessage
+		} else if errors.Is(err, service.ErrSSONotProvisioned) {
+			msg = "Your account hasn't been set up yet. Ask your administrator."
 		} else {
 			slog.Error("saml callback failed", "error", err)
 		}
