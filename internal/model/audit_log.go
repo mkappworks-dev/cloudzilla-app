@@ -71,6 +71,10 @@ const (
 	AuditActionPullReviewDismiss   = "pull.review.dismiss"
 	// The target is the repository; the metadata names the branch, the rule and what was refused.
 	AuditActionBranchProtectionBypass = "branch_protection.bypass"
+	AuditActionTagProtectionCreate    = "tag_protection.create"
+	AuditActionTagProtectionUpdate    = "tag_protection.update"
+	AuditActionTagProtectionDelete    = "tag_protection.delete"
+	AuditActionTagProtectionBypass    = "tag_protection.bypass"
 	AuditActionOrgProfileUpdate       = "org.profile.update"
 	AuditActionOrgDefaultsUpdate      = "org.defaults.update"
 	AuditActionOrgDelete              = "org.delete"

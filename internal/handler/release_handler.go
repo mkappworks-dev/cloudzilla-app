@@ -450,6 +450,8 @@ func releaseCreateErrorMessage(err error, tagName string) string {
 		return "Tag name must use letters, digits, '.', '_', '/', or '-' (max 255 chars), and can't end in '.' or '.lock' or start a part with '.'."
 	case errors.Is(err, service.ErrWorkflowFilePush):
 		return service.ErrWorkflowFilePush.Error()
+	case errors.Is(err, service.ErrTagProtected):
+		return err.Error()
 	}
 	return ""
 }

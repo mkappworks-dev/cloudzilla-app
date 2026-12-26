@@ -56,6 +56,7 @@ type Services struct {
 	DeviceGrant        *DeviceGrantService
 	DeployKey          *DeployKeyService
 	BranchProtection   *BranchProtectionService
+	TagProtection      *TagProtectionService
 	RepoSettingsFile   *RepoSettingsFileService
 	Reaction           *ReactionService
 	TOTP               *TOTPService
@@ -243,6 +244,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	})
 	branchProtectionSvc := NewBranchProtectionService(stores.BranchProtection, stores.PullReview, stores.CommitStatus).
 		WithRules(stores.Repo, stores.User, stores.Team, stores.PullReviewThread, code, instanceSigner, repoSvc, auditSvc)
+	tagProtectionSvc := NewTagProtectionService(stores.TagProtection, branchProtectionSvc)
 	tokenRevoker := NewTokenRevoker(stores.AccessToken, auditSvc, notifSvc)
 	secretScanSvc.WithTokenResolver(tokenRevoker)
 	pushScanSvc := NewPushScanService(secretAlertSvc, cfg.SecretScanning, cfg.Server.BaseURL).WithNotifier(singleAlertNotifier{notifSvc}).
@@ -284,7 +286,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		Assignee:           assigneeSvc,
 		Star:               NewStarService(stores.Star, stores.Repo, stores.User),
 		Follow:             NewFollowService(stores.Follow, stores.User).WithNotifications(notifSvc),
-		Release:            NewReleaseService(stores.Release, stores.Repo, code).WithAssets(releaseAssetSvc).WithPushMirrors(pushMirrorSvc),
+		Release:            NewReleaseService(stores.Release, stores.Repo, code).WithAssets(releaseAssetSvc).WithPushMirrors(pushMirrorSvc).WithTagRules(tagProtectionSvc),
 		ReleaseAsset:       releaseAssetSvc,
 		CommitStatus:       commitStatusSvc,
 		WorkflowRun:        workflowRunSvc,
@@ -308,6 +310,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		DeviceGrant:        NewDeviceGrantService(stores.DeviceGrant, stores.AccessToken, stores.User).WithEmail(emailSvc),
 		DeployKey:          NewDeployKeyService(stores.DeployKey, stores.SSHKey),
 		BranchProtection:   branchProtectionSvc,
+		TagProtection:      tagProtectionSvc,
 		RepoSettingsFile:   NewRepoSettingsFileService(stores.RepoSettings, stores.User, stores.Team, repoSvc).WithEffects(workflowRunSvc, pullSvc, auditSvc),
 		Reaction:           NewReactionService(stores.Reaction),
 		TOTP:               totpSvc,
@@ -351,7 +354,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		SecretRule:         secretRuleSvc,
 		SecretScan:         secretScanSvc,
 		PushScan:           pushScanSvc,
-		PushVet:            NewPushVetService(branchProtectionSvc, pushScanSvc).WithLFS(stores.LFS, cfg.LFS),
+		PushVet:            NewPushVetService(branchProtectionSvc, pushScanSvc).WithLFS(stores.LFS, cfg.LFS).WithTagRules(tagProtectionSvc),
 		Mirror:             mirrorSvc,
 		PushMirror:         pushMirrorSvc,
 		Quota:              quotaSvc,

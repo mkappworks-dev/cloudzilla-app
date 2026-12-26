@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: None
 
 Spec: [../spec.md](../spec.md) (Tag rules, Every server-side path, Refusals, Data; Q1, Q2)
@@ -21,9 +21,9 @@ Spec: [../spec.md](../spec.md) (Tag rules, Every server-side path, Refusals, Dat
 
 ## Acceptance criteria
 
-- [ ] Creating, moving and deleting a protected tag is refused over HTTP, SSH, the web and the API, and the ref stays
-- [ ] A Release that would create a protected tag is refused; one on an existing tag is not
-- [ ] A deploy key and a Workflow token behave as the spec says, with and without the Workflow checkbox
-- [ ] An emptied list stays closed
-- [ ] A bypass is audited only when a rule had refused
-- [ ] An import and a mirror sync write protected tags
+- [x] Creating, moving and deleting a protected tag is refused over HTTP, SSH, the web and the API, and the ref stays
+- [x] A Release that would create a protected tag is refused; one on an existing tag is not
+- [x] A deploy key and a Workflow token behave as the spec says, with and without the Workflow checkbox
+- [x] An emptied list stays closed
+- [x] A bypass is audited only when a rule had refused
+- [x] An import and a mirror sync write protected tags

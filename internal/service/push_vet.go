@@ -19,6 +19,7 @@ var ErrPullRefPush = errors.New("refs/pull/ is reserved for pull requests")
 // Both transports give its vet hook to gittransport.NewServer, so HTTP and SSH cannot drift.
 type PushVetService struct {
 	protection *BranchProtectionService
+	tags       *TagProtectionService
 	scan       *PushScanService
 	lfs        *store.LFSStore
 	lfsCfg     config.LFSConfig
@@ -26,6 +27,11 @@ type PushVetService struct {
 
 func (s *PushVetService) WithLFS(links *store.LFSStore, cfg config.LFSConfig) *PushVetService {
 	s.lfs, s.lfsCfg = links, cfg
+	return s
+}
+
+func (s *PushVetService) WithTagRules(t *TagProtectionService) *PushVetService {
+	s.tags = t
 	return s
 }
 
@@ -41,6 +47,7 @@ type PushVet struct {
 	svc      *PushVetService
 	scan     *PushScan
 	lfs      *lfsPushCheck
+	tagRules tagRuleLookup
 }
 
 // pusherID is 0 for a deploy key.
@@ -48,6 +55,9 @@ func (s *PushVetService) Begin(ctx context.Context, repo *model.Repository, gitR
 	v := &PushVet{ctx: ctx, pusherID: pusherID, repo: repo, gitRepo: gitRepo, svc: s, scan: s.scan.Begin(repo, gitRepo, pusherID)}
 	if s.lfs != nil && s.lfsCfg.Enabled && s.lfsCfg.VerifyPointersOnPush {
 		v.lfs = newLFSPushCheck(s.lfs, repo, gitRepo.Storer, s.lfsCfg.PushCheckMaxBlobs)
+	}
+	if s.tags != nil {
+		v.tagRules = s.tags.pushRules(ctx, repo.ID)
 	}
 	return v
 }
@@ -61,6 +71,11 @@ func (v *PushVet) Check(cmd *packp.Command) error {
 	}
 	if err := v.svc.protection.CheckPushCommand(v.ctx, v.repo.ID, v.pusherID, v.gitRepo, cmd); err != nil {
 		return err
+	}
+	if v.svc.tags != nil {
+		if err := v.svc.tags.checkPushCommand(v.ctx, v.tagRules, v.pusherID, cmd); err != nil {
+			return err
+		}
 	}
 	if err := v.checkLFS(cmd); err != nil {
 		return err

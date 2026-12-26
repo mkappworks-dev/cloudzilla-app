@@ -203,20 +203,11 @@ func loadAllowances(ctx context.Context, q querier, rules []*model.BranchProtect
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var (
-			protectionID       int64
-			kind               string
-			userID, teamID     sql.NullInt64
-			username, org, tag sql.NullString
-		)
-		if err := rows.Scan(&protectionID, &kind, &userID, &username, &teamID, &org, &tag); err != nil {
+		var protectionID int64
+		var kind string
+		a, err := scanAllowance(rows, &protectionID, &kind)
+		if err != nil {
 			return err
-		}
-		a := model.BranchAllowance{}
-		if userID.Valid {
-			a.UserID, a.Name = &userID.Int64, username.String
-		} else {
-			a.TeamID, a.Team, a.Name = &teamID.Int64, true, org.String+"/"+tag.String
 		}
 		r := byID[protectionID]
 		if kind == string(model.AllowancePush) {

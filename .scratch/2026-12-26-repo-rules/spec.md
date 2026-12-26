@@ -55,7 +55,7 @@ Both hold for git over HTTP and SSH, the web, and the API, and refuse with a lin
 - **Create:** anyone with write access, or only the listed users and teams.
 - **Move or delete:** nobody, or only the listed users and teams. Nobody is the default.
 - **Let Workflows create matching tags:** off by default. The actions bot is a built-in user, which no list can name. It
-  never covers a move or a delete.
+  never covers a move or a delete, and the form shows it only while creation is restricted.
 - **Let administrators bypass:** off by default, audited as `tag_protection.bypass`, like the branch rule's.
 - A deploy key is on no list, as for branches. It may create a tag only where anyone with write access may.
 - A move is any update of an existing tag, forwards or not. A list that deletions emptied stays closed.

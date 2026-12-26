@@ -31,6 +31,7 @@ type ReleaseService struct {
 	code     *CodeService
 	assets   *ReleaseAssetService
 	pushes   *PushMirrorService
+	tags     *TagProtectionService
 }
 
 func NewReleaseService(releases *store.ReleaseStore, repos *store.RepoStore, code *CodeService) *ReleaseService {
@@ -39,6 +40,11 @@ func NewReleaseService(releases *store.ReleaseStore, repos *store.RepoStore, cod
 
 func (s *ReleaseService) WithPushMirrors(p *PushMirrorService) *ReleaseService {
 	s.pushes = p
+	return s
+}
+
+func (s *ReleaseService) WithTagRules(t *TagProtectionService) *ReleaseService {
+	s.tags = t
 	return s
 }
 
@@ -77,6 +83,11 @@ func (s *ReleaseService) Create(ctx context.Context, owner, repoName, tagName, t
 	if !tagFound {
 		if target == "" {
 			target = repo.DefaultBranch
+		}
+		if s.tags != nil {
+			if err := s.tags.CheckCreate(ctx, repo.ID, authorID, tagName); err != nil {
+				return nil, err
+			}
 		}
 		if err := s.code.CreateTagAs(ctx, owner, repoName, tagName, target, authorID); err != nil {
 			return nil, fmt.Errorf("could not create tag %q on %q: %w", tagName, target, err)

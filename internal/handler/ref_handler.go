@@ -256,6 +256,15 @@ func (h *Handler) CreateTag(w http.ResponseWriter, r *http.Request) {
 		from = repo.DefaultBranch
 	}
 
+	if err := h.Services.TagProtection.CheckCreate(r.Context(), repo.ID, claims.UserID, name); err != nil {
+		if service.IsRuleRefusal(err) {
+			refuseRefForm(w, r, newTagErrorSlot, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
+		slog.Error("check tag rules", "repo_id", repo.ID, "tag", name, "error", err)
+		writeError(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
 	if err := h.Services.Code.CreateTagAs(r.Context(), owner, repoName, name, from, claims.UserID); err != nil {
 		refuseRefForm(w, r, newTagErrorSlot, createRefStatus(err), err.Error())
 		return
@@ -296,6 +305,15 @@ func (h *Handler) DeleteTag(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err := h.Services.TagProtection.CheckDelete(r.Context(), repo.ID, claims.UserID, name); err != nil {
+		if service.IsRuleRefusal(err) {
+			writeError(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
+		slog.Error("check tag rules", "repo_id", repo.ID, "tag", name, "error", err)
+		writeError(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
 	deletedSHA := h.Services.Code.RefHash(r.Context(), owner, repoName, plumbing.NewTagReferenceName(name))
 	if err := h.Services.Code.DeleteTag(r.Context(), owner, repoName, name); err != nil {
 		slog.Error("operation failed", "error", err)
