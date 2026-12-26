@@ -12,14 +12,14 @@ import templruntime "github.com/a-h/templ/runtime"
 import "strconv"
 
 type ReviewDialogData struct {
-	ReviewsURL   string
-	Number       int
-	BaseBranch   string
-	IsAuthor     bool
-	Unclaimed    bool
-	PendingCount int
-	PullOpen     bool
-	DiscardURL   string
+	ReviewsURL    string
+	Number        int
+	BaseBranch    string
+	IsAuthor      bool
+	MatchedAuthor bool
+	PendingCount  int
+	PullOpen      bool
+	DiscardURL    string
 	// HeadSHA is the head commit the page showed; the verdict is recorded against it, not whatever is pushed later.
 	HeadSHA string
 }
@@ -242,7 +242,7 @@ func ReviewDialog(d ReviewDialogData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				if d.Unclaimed {
+				if d.MatchedAuthor {
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 21, "This pull request was imported from an account matched to yours, so you can only comment on it.")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err

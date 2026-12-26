@@ -71,7 +71,7 @@ func conversationMetaSummary(data view.PullDetailData) string {
 
 func reviewerNames(data view.PullDetailData) []string {
 	var reviewers []string
-	for _, r := range reviewersList(data.Reviews) {
+	for _, r := range reviewersList(&data.Pull, data.Reviews) {
 		reviewers = append(reviewers, model.PersonName(r.AuthorName))
 	}
 	for _, t := range data.TeamRequests {

@@ -76,6 +76,11 @@ func (p *PullRequest) IsAuthor(userID int64) bool {
 	return userID != 0 && (userID == p.AuthorID || userID == p.ImportedAccountID)
 }
 
+func (p *PullRequest) IgnoresVerdict(r PullReview) bool {
+	return p.State != PRStateMerged && p.ImportedAccountID != 0 && r.AuthorID == p.ImportedAccountID &&
+		(r.State == PRReviewApproved || r.State == PRReviewChangesRequested)
+}
+
 // Names the head in the base repository: the branch, or for a pull request from another repository the ref that holds a
 // copy of its head commit.
 func (p *PullRequest) HeadRef() string {

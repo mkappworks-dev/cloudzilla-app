@@ -180,3 +180,24 @@ func TestImportedPull_ATeamRequestDoesNotWaitOnItsAuthor(t *testing.T) {
 		t.Errorf("team requests = %+v, %v; want one still waiting", teams, err)
 	}
 }
+
+func TestImportedPull_AReviewRequestDoesNotReachItsAuthor(t *testing.T) {
+	e := newImportedPullEnv(t, model.BranchProtection{})
+	asked := []model.User{{ID: e.carol, Username: e.userName(e.carol)}, {ID: e.alice, Username: e.userName(e.alice)}}
+	testutil.Exec(t, e.db, `INSERT INTO permissions (repo_id, user_id, role) VALUES ($1, $2, 'writer'), ($1, $3, 'writer')`, e.repo.ID, e.carol, e.alice)
+	if err := e.signing.PullReview.RequestReviewers(e.ctx, e.org, "app", 1, e.writer, "writer", asked); err != nil {
+		t.Fatal(err)
+	}
+	for user, want := range map[int64]int{e.carol: 0, e.alice: 1} {
+		var notified int
+		if err := e.db.QueryRow(`SELECT COUNT(*) FROM notifications WHERE user_id = $1`, user).Scan(&notified); err != nil || notified != want {
+			t.Errorf("user %d: %d notifications, %v; want %d", user, notified, err, want)
+		}
+		if items, err := e.signing.Attention.ForUser(e.ctx, user); err != nil || len(items) != want {
+			t.Errorf("user %d: attention %+v, %v; want %d", user, items, err, want)
+		}
+	}
+	if reviews, err := e.signing.PullReview.ListByPull(e.ctx, e.org, "app", 1); err != nil || len(reviews) != 2 {
+		t.Errorf("requests = %+v, %v", reviews, err)
+	}
+}

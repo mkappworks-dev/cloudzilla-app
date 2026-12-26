@@ -240,8 +240,11 @@ func (s *PullReviewService) RequestReviewers(ctx context.Context, owner, repoNam
 		if err != nil {
 			return fmt.Errorf("request review for user %d: %w", u.ID, err)
 		}
-		autoSubscribe(ctx, s.threads, u.ID, repo.ID, model.ThreadKindPull, pr.Number, model.ThreadReasonReviewRequest)
-		if added && s.notifs != nil {
+		own := pr.IsAuthor(u.ID)
+		if !own {
+			autoSubscribe(ctx, s.threads, u.ID, repo.ID, model.ThreadKindPull, pr.Number, model.ThreadReasonReviewRequest)
+		}
+		if added && !own && s.notifs != nil {
 			s.notifs.NotifyReviewRequested(context.WithoutCancel(ctx), *repo, *pr, actorID, actorName, u.ID)
 		}
 		if added {

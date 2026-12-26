@@ -42,20 +42,21 @@ pull request is notified of later replies like any author.
 
 Notifications are never created when `actorID == authorID` (self-actions are silent), which covers the comment-only
 review a PR's author may leave on their own PR; the author cannot approve or request changes (`ErrOwnPullVerdict`), nor
-can the account an [imported](./repo-import.md#outside-authors) author is matched to. Every notification, watchers'
-copies included, is created only if its recipient can read the repo at that moment (`RepoService.CanRead`), so watching
-a repo or having opened the issue, PR or discussion stops counting once the user is removed as a collaborator, removed
-from the org or demoted from org owner. An issue's notifications also skip anyone who can't see the issue when it is
-private (`NotificationStore.IssueHiddenFrom`), since a row carries its title. `CommentService` records an @-mention
-under the same two rules. The exception is `repo_transfer`: its recipient can't read a private repo until they accept
-it. See [below](#rows-hidden-after-access-is-lost) for access lost later.
+can the account offered the name of its [Outside author](./repo-import.md#outside-authors). Every notification,
+watchers' copies included, is created only if its recipient can read the repo at that moment (`RepoService.CanRead`), so
+watching a repo or having opened the issue, PR or discussion stops counting once the user is removed as a collaborator,
+removed from the org or demoted from org owner. An issue's notifications also skip anyone who can't see the issue when
+it is private (`NotificationStore.IssueHiddenFrom`), since a row carries its title. `CommentService` records an
+@-mention under the same two rules. The exception is `repo_transfer`: its recipient can't read a private repo until they
+accept it. See [below](#rows-hidden-after-access-is-lost) for access lost later.
 
 `review_requested` and `assigned` go through `NotifyReviewRequested` and `NotifyAssigned`, called by
 `PullReviewService.RequestReviewers` and `AssigneeService.AddToIssue` / `AddToPull` (both wired with
 `WithNotifications`) with the acting user. They fire only when a row is inserted, so requesting or assigning someone
 again sends nothing, and a reviewer with a submitted review is not re-requested. Like a mention they are addressed to
-the user: they skip the actor (self-requests and self-assignments are silent) but ignore a mute. Neither changes the
-inbox reason filters, which already match current review requests and assignments.
+the user: they skip the actor (self-requests and self-assignments are silent) but ignore a mute. A review request also
+skips the pull request's author. Neither changes the inbox reason filters, which already match current review requests
+and assignments.
 
 `run_failed` and `mirror_failed` (`notification_service_failures.go`) are system events sent through `notifySystem`.
 `NotifyRunFailed` runs from `WorkflowRunService.WithCompleted` when a Run's final status is `failure` (not `cancelled`).

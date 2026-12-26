@@ -55,3 +55,6 @@ func (s *PullReviewStore) ListTeamRequests(ctx context.Context, pullID int64) ([
 var awaitingTeamRequests = ` FROM pull_review_requested_teams rt
 	JOIN team_members tm ON tm.team_id = rt.team_id JOIN pull_requests p ON p.id = rt.pull_id
 	WHERE tm.user_id = $1 AND NOT ` + isPullAuthor("p", "$1") + ` AND NOT ` + memberReviewed
+
+var awaitingUserRequests = ` FROM pull_reviews rv JOIN pull_requests p ON p.id = rv.pull_id
+	WHERE rv.author_id = $1 AND rv.state = 'requested' AND NOT ` + isPullAuthor("p", "$1")

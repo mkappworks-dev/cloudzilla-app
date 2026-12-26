@@ -2381,7 +2381,7 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
   })();
 </script>
 <script>
-  function me() { return { reviewer: 'malith', author: /author=(offered|claimed)/.test(location.search) ? 'malith' : 'daisy', readonly: 'mkappworks' }[state.viewer]; }
+  function me() { return { reviewer: 'malith', author: importedMine ? 'malith' : 'daisy', readonly: 'mkappworks' }[state.viewer]; }
 </script>
 <div id="comment-menu" role="menu" popover="auto" class="fixed inset-auto m-0 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
   <button type="button" role="menuitem" data-edit class="w-full flex items-center px-2 py-1.5 rounded-xs hover:bg-accent text-left">Edit</button>

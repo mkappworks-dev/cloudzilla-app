@@ -85,15 +85,15 @@ templ pullReviewDialog(data PullChromeData) {
 		if data.hasReviewDialog() {
 			{{ reviewsURL := "/api/v1/repos/" + data.OwnerName + "/" + data.Repo.Name + "/pulls/" + strconv.Itoa(data.Pull.Number) + "/reviews" }}
 			@components.ReviewDialog(components.ReviewDialogData{
-				ReviewsURL:   reviewsURL,
-				DiscardURL:   reviewsURL + "/pending",
-				PendingCount: data.PendingCount,
-				PullOpen:     data.Pull.State == model.PRStateOpen,
-				Number:       data.Pull.Number,
-				BaseBranch:   data.Pull.BaseBranch,
-				IsAuthor:     IsPullAuthor(data.Base, data.Pull),
-				Unclaimed:    data.Pull.AuthorID != data.Base.CurrentUser.UserID,
-				HeadSHA:      data.Pull.HeadSHA,
+				ReviewsURL:    reviewsURL,
+				DiscardURL:    reviewsURL + "/pending",
+				PendingCount:  data.PendingCount,
+				PullOpen:      data.Pull.State == model.PRStateOpen,
+				Number:        data.Pull.Number,
+				BaseBranch:    data.Pull.BaseBranch,
+				IsAuthor:      IsPullAuthor(data.Base, data.Pull),
+				MatchedAuthor: IsPullAuthor(data.Base, data.Pull) && data.Pull.AuthorID != data.Base.CurrentUser.UserID,
+				HeadSHA:       data.Pull.HeadSHA,
 			})
 		}
 	</div>

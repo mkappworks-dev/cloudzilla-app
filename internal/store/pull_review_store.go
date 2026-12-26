@@ -271,7 +271,7 @@ func (s *PullReviewStore) HasChangesRequested(ctx context.Context, pullID int64)
 
 func (s *PullReviewStore) ListPullIDsAwaitingReviewer(ctx context.Context, reviewerID int64) ([]int64, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT pull_id FROM pull_reviews WHERE author_id = $1 AND state = 'requested'
+		`SELECT rv.pull_id`+awaitingUserRequests+`
 		 UNION SELECT rt.pull_id`+awaitingTeamRequests,
 		reviewerID,
 	)
@@ -293,7 +293,7 @@ func (s *PullReviewStore) ListPullIDsAwaitingReviewer(ctx context.Context, revie
 func (s *PullReviewStore) ListReviewRequestsForReviewer(ctx context.Context, reviewerID int64) (map[int64]time.Time, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT pull_id, MIN(created_at) FROM (
-		   SELECT pull_id, created_at FROM pull_reviews WHERE author_id = $1 AND state = 'requested'
+		   SELECT rv.pull_id, rv.created_at`+awaitingUserRequests+`
 		   UNION ALL SELECT rt.pull_id, rt.created_at`+awaitingTeamRequests+`
 		 ) q GROUP BY pull_id`,
 		reviewerID,
