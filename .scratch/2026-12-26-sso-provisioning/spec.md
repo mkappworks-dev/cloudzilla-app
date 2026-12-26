@@ -126,7 +126,8 @@ acts on them at `/admin/sso`, each action confirmed and audited.
 
 **Link (Q12)** creates the `scim_users` row, so the IdP's next lookup finds the account.
 
-- It removes the password and Google sign-in, except on a superadmin's account, and ends the account's sessions.
+- It removes the password and Google sign-in and moves the account to the email sent, except on a superadmin's account,
+  and ends the account's sessions.
 - Tokens, SSH keys and passkeys stay. A stranger could have registered the address first, so the row shows whether the
   local email was ever verified, the account's age and its last sign-in. For an unverified one the dialog offers to
   revoke its tokens and keys, ticked by default.
@@ -134,7 +135,7 @@ acts on them at `/admin/sso`, each action confirmed and audited.
 - Several ordinary accounts can be linked at once; a superadmin's only alone. An LDAP-linked account is refused.
 
 **Unlink**, on `/admin/users/{username}`, removes the SCIM and SAML link and stores a random password hash, so an admin
-can issue a reset link.
+can issue a reset link and "Forgot password" works. It is no lock-out: suspending is.
 
 ### Updates
 
@@ -199,7 +200,7 @@ A failure while applying groups is logged and does not block the sign-in.
   reconciles that person in all targets; deleting a mapping reconciles everyone in its target.
 - A synced organization membership ends when no mapped group gives it and the person is in none of its teams.
 - Making a synced member an owner by any route clears `synced`, so sync never removes an owner.
-- Removing a synced member, or their leaving, is refused with `409` on every route while group sync is on, as the next
+- Removing a member whom a group gives, or their leaving, is refused with `409` on every route while group sync is on, as the next
   sync would undo it. With it off, it works, and so it does for a membership that no group of the current source gives.
 - Switching the source changes no membership. Those already synced follow the new source once it reports.
 - Organization owners see an "SSO" badge on the People tab and on teams.

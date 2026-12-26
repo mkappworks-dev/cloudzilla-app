@@ -125,7 +125,7 @@ type SCIMLinked struct {
 }
 
 // Link hands accounts to the identity provider, all of them or none. An ordinary account loses its password and Google
-// sign-in; a superadmin keeps theirs, as the way in when the identity provider is down.
+// sign-in and takes the address sent; a superadmin keeps all three, as the way in when the identity provider is down.
 func (s *SCIMStore) Link(ctx context.Context, links []SCIMLink) ([]SCIMLinked, error) {
 	links = slices.Clone(links)
 	slices.SortFunc(links, func(a, b SCIMLink) int { return int(a.ConflictID - b.ConflictID) })
@@ -198,6 +198,12 @@ func linkSCIMConflict(ctx context.Context, tx *sql.Tx, l SCIMLink, alone bool) (
 		 WHERE id = $1`, userID, model.SSOProviderSAML, nameID); err != nil {
 		return nil, scimWriteError("scim link", err)
 	}
+	// A stranger's address would otherwise go on receiving the account's reset links.
+	if !superadmin && c.AccountEmail != c.Email {
+		if err := moveSCIMEmail(ctx, tx, userID, c.Email); err != nil {
+			return nil, err
+		}
+	}
 	if _, err := insertSCIMUser(ctx, tx, userID, c.SCIMProfile, ""); err != nil {
 		return nil, err
 	}
@@ -210,7 +216,7 @@ func linkSCIMConflict(ctx context.Context, tx *sql.Tx, l SCIMLink, alone bool) (
 	if err != nil {
 		return nil, fmt.Errorf("scim link active: %w", err)
 	}
-	return out, deleteSCIMConflict(ctx, tx, c.ID)
+	return out, clearCreateConflicts(ctx, tx, c.SCIMProfile)
 }
 
 // ApproveIdentity gives a superadmin the identity SetIdentity refused, and returns the account with the old one.

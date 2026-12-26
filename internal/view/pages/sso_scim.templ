@@ -468,6 +468,9 @@ templ scimLinkAccount(c model.SCIMConflict) {
 			if !strings.EqualFold(c.Email, c.AccountEmail) {
 				@scimLinkFact("Account's email") {
 					{ c.AccountEmail }
+					if !c.IsSuperadmin {
+						<span class="text-muted-foreground">· replaced by the email sent</span>
+					}
 				}
 			}
 			if c.AccountCreatedAt != nil {

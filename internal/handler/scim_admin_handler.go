@@ -135,6 +135,8 @@ func scimAdminError(w http.ResponseWriter, op string, err error) {
 		writeError(w, http.StatusConflict, "The person is inactive at the identity provider, and this is the only active superadmin.")
 	case errors.Is(err, service.ErrSCIMUserExists):
 		writeError(w, http.StatusConflict, "Another account already has that userName or externalId.")
+	case errors.Is(err, service.ErrEmailTaken):
+		writeError(w, http.StatusConflict, "Another account has the email your identity provider sent, so nothing was linked.")
 	case errors.Is(err, service.ErrSCIMNoNameID):
 		writeError(w, http.StatusConflict, "Some provisioned accounts have no externalId, so nothing was changed. Map externalId at your identity provider first.")
 	case errors.Is(err, service.ErrSCIMIdentityTaken):

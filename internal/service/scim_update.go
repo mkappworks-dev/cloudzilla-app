@@ -148,7 +148,8 @@ func (s *SCIMService) applyUsername(ctx context.Context, u *model.SCIMUser, next
 
 func (s *SCIMService) applyEmail(ctx context.Context, u *model.SCIMUser, next model.SCIMProfile) error {
 	if next.Email == u.Email {
-		return nil
+		// Also when the request says nothing about email: an identity provider that still wants the refused one sends it again.
+		return s.store.ClearEmailConflict(ctx, u.UserID, u.Email)
 	}
 	conflict := func(reason string) error {
 		return s.store.RecordConflict(ctx, model.SCIMConflict{

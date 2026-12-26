@@ -164,8 +164,7 @@ const (
 	AuditActionAdminSSOMappingDelete = "admin.sso.mapping_delete"
 	AuditActionAdminSSOGroupSettings = "admin.sso.group_settings"
 
-	AuditTargetSCIMToken    = "scim_token"
-	AuditTargetSCIMConflict = "scim_conflict"
+	AuditTargetSCIMToken = "scim_token"
 
 	AuditActionAdminSCIMSettings    = "admin.scim.settings"
 	AuditActionAdminSCIMTokenCreate = "admin.scim.token_create"

@@ -160,6 +160,44 @@ func TestSCIMLink_AnotherVerifiedAddressProvesNothing(t *testing.T) {
 	}
 }
 
+func TestSCIMLink_TakesTheAddressSent(t *testing.T) {
+	e := newSCIMEnv(t)
+	inWay := func(name string) (int64, model.SCIMConflict) {
+		uid := testutil.SeedUser(t, e.db, "x-"+name)
+		testutil.Exec(t, e.db, `UPDATE users SET username = $2, email_verified_at = NOW() WHERE id = $1`, uid, name)
+		e.want(e.scim(http.MethodPost, "/Users", scimUserJSON(name+"@corp.test.invalid", "ext-"+name, "")), http.StatusConflict)
+		return uid, e.onlyConflict()
+	}
+	link := func(c model.SCIMConflict) int {
+		return e.adminPost("/api/v1/admin/scim/conflicts/link", linkForm(c)).Code
+	}
+
+	uid, c := inWay("jo")
+	old := e.column(uid, "email")
+	holder := testutil.SeedUser(t, e.db, "holder")
+	testutil.Exec(t, e.db, `INSERT INTO user_emails (user_id, email, verified_at) VALUES ($1, $2, NOW())`, holder, c.Email)
+	if code := link(c); code != http.StatusConflict {
+		t.Errorf("link while another account has the address = %d, want 409", code)
+	}
+	e.wantColumns(uid, map[string]string{"email": old, "sso_id": ""})
+	testutil.Exec(t, e.db, `DELETE FROM user_emails WHERE user_id = $1`, holder)
+	if code := link(c); code != http.StatusSeeOther {
+		t.Fatalf("link = %d", code)
+	}
+	e.wantColumns(uid, map[string]string{"email": "jo@corp.test.invalid", "email_verified_at": ""})
+	if meta := e.audited(model.AuditActionAdminSCIMLink); meta["old_email"] != old || meta["email"] != "jo@corp.test.invalid" {
+		t.Errorf("audit = %v, want both addresses", meta)
+	}
+
+	admin, c := inWay("root2")
+	testutil.Exec(t, e.db, `UPDATE users SET is_superadmin = TRUE WHERE id = $1`, admin)
+	old = e.column(admin, "email")
+	if code := link(e.onlyConflict()); code != http.StatusSeeOther {
+		t.Fatalf("link of %s = %d", c.Username, code)
+	}
+	e.wantColumns(admin, map[string]string{"email": old})
+}
+
 func TestSCIMLink_Bulk(t *testing.T) {
 	e := newSCIMEnv(t)
 	jo, joC := e.inWay("jo")

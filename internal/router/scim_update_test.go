@@ -101,6 +101,10 @@ func TestSCIMUpdate_OktaPutAndPatch(t *testing.T) {
 	if out["name"].(map[string]any)["givenName"] != "Another" || out["externalId"] != "00ujl29u0le5T6Aj10h7" {
 		t.Errorf("after PUT = %v; want the new name and the externalId it left out", out)
 	}
+	e.wantColumns(uid, map[string]string{"name": "Another User"})
+	e.want(e.patch(id, "displayName", "Annie"), http.StatusOK)
+	e.want(e.patch(id, "name.givenName", "Ann"), http.StatusOK)
+	e.wantColumns(uid, map[string]string{"name": "Annie"})
 	e.want(e.scim(http.MethodPatch, "/Users/"+id, scimFixture(t, "okta-user-deactivate")), http.StatusOK)
 	if e.column(uid, "suspended_at") == "" {
 		t.Error("a path-less replace didn't suspend")
@@ -259,6 +263,8 @@ func TestSCIMUpdate_Email(t *testing.T) {
 	if reason, _ := e.conflict(model.SCIMConflictEmail); reason != model.SCIMReasonEmailTaken {
 		t.Errorf("reason = %s", reason)
 	}
+	e.want(e.patch(id, path, "JO3@corp.test.invalid"), http.StatusOK)
+	e.noConflicts()
 	e.want(e.patch(id, path, "jo4@corp.test.invalid"), http.StatusOK)
 	e.noConflicts()
 
@@ -268,6 +274,8 @@ func TestSCIMUpdate_Email(t *testing.T) {
 	if reason, _ := e.conflict(model.SCIMConflictEmail); reason != model.SCIMReasonHasPassword {
 		t.Errorf("reason = %s", reason)
 	}
+	e.want(e.patch(id, path, "jo5@corp.test.invalid"), http.StatusOK)
+	e.conflict(model.SCIMConflictEmail)
 }
 
 func TestSCIMUpdate_SuperadminIsOnlySuspended(t *testing.T) {

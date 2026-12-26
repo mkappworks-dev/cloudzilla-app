@@ -48,7 +48,7 @@ templ orgMemberRow(data view.OrgMembersFragData, m model.OrgMember) {
 						You
 					}
 				}
-				if m.Synced {
+				if m.Synced || m.Locked {
 					@syncedBadge()
 				}
 			</div>
@@ -103,7 +103,7 @@ templ orgMemberRow(data view.OrgMembersFragData, m model.OrgMember) {
 }
 
 templ syncedBadge() {
-	<span title="Added by a group at the identity provider">
+	<span title="Given by a group at the identity provider">
 		@components.Badge(components.BadgeOutline) {
 			SSO
 		}

@@ -36,6 +36,9 @@ func (h *Handler) LinkSCIMConflicts(w http.ResponseWriter, r *http.Request) {
 	for _, l := range linked {
 		c := l.Conflict
 		meta := map[string]any{"user_name": c.UserName, "external_id": c.ExternalID}
+		if !c.IsSuperadmin && !strings.EqualFold(c.AccountEmail, c.Email) {
+			meta["old_email"], meta["email"] = c.AccountEmail, c.Email
+		}
 		if l.Revoked != nil {
 			meta["revoked"] = revokedMeta(*l.Revoked)
 		}

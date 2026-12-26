@@ -212,6 +212,29 @@ func TestGroupSync_RemovalIsRefusedWhileOn(t *testing.T) {
 	e.wantIn(jo, "out")
 }
 
+func TestGroupSync_RemovalOfAHandAddedMemberInTheGroup(t *testing.T) {
+	e := newGroupEnv(t)
+	jo := testutil.SeedUser(t, e.db, "jo")
+	testutil.Exec(t, e.db, `INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'member')`, e.org, jo)
+	testutil.Exec(t, e.db, `INSERT INTO team_members (team_id, user_id) VALUES ($1, $2)`, e.teams["red"], jo)
+	e.mapGroup("eng", "acme/red")
+	e.signIn(jo, "eng")
+	member, team := "/api/v1/orgs/acme/members/"+e.column(jo, "username"), "/api/v1/orgs/acme/teams/red/members/"+e.column(jo, "username")
+	for _, path := range []string{team, member} {
+		if code := e.as(e.owner, http.MethodDelete, path, nil); code != http.StatusConflict {
+			t.Errorf("DELETE %s = %d, want 409: the next sync would add them again", path, code)
+		}
+	}
+	e.wantIn(jo, "member red")
+	e.signIn(jo)
+	for _, path := range []string{team, member} {
+		if code := e.as(e.owner, http.MethodDelete, path, nil); code != http.StatusNoContent {
+			t.Errorf("DELETE %s after leaving the group = %d, want 204", path, code)
+		}
+	}
+	e.wantIn(jo, "out")
+}
+
 func TestGroupSync_WhatNoGroupGivesCanBeRemoved(t *testing.T) {
 	e := newGroupEnv(t)
 	jo := testutil.SeedUser(t, e.db, "jo")
@@ -363,11 +386,37 @@ func TestGroupSync_UnlinkKeepsAndDeleteDrops(t *testing.T) {
 	e.signIn(other, "eng")
 	e.want(e.scim(http.MethodDelete, "/Users/"+id, ""), http.StatusNoContent)
 	e.wantIn(uid, "out")
+	if n := e.count(`SELECT COUNT(*) FROM audit_log WHERE action = $1 AND actor_name = 'scim' AND target_id = $2`, model.AuditActionSSOMemberRemove, uid); n != 2 {
+		t.Errorf("%d removals recorded for DELETE, want the team and the organization", n)
+	}
 	if rr := e.adminPost("/api/v1/admin/users/"+e.column(other, "username")+"/unlink", url.Values{}); rr.Code >= 400 {
 		t.Fatalf("unlink = %d %s", rr.Code, rr.Body)
 	}
 	e.wantIn(other, "member red")
 	if n := e.count(`SELECT COUNT(*) FROM idp_group_members`); n != 0 {
 		t.Errorf("%d group members left, want 0", n)
+	}
+}
+
+func TestGroupSync_UnlinkAgainstASync(t *testing.T) {
+	e := newGroupEnv(t)
+	e.mapGroup("eng", "acme/red")
+	jo := testutil.SeedUser(t, e.db, "jo")
+	name := e.column(jo, "username")
+	for range 15 {
+		testutil.Exec(t, e.db, `UPDATE users SET sso_provider = 'saml', sso_id = 'jo' WHERE id = $1`, jo)
+		e.signIn(jo, "eng")
+		var wg sync.WaitGroup
+		wg.Go(func() {
+			if err := e.svc.GroupSync.SetSAMLGroups(context.Background(), jo, nil); err != nil {
+				t.Errorf("sync: %v", err)
+			}
+		})
+		wg.Go(func() {
+			if rr := e.adminPost("/api/v1/admin/users/"+name+"/unlink", url.Values{}); rr.Code != http.StatusSeeOther {
+				t.Errorf("unlink = %d %s", rr.Code, rr.Body)
+			}
+		})
+		wg.Wait()
 	}
 }

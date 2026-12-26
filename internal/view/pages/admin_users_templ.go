@@ -1878,11 +1878,11 @@ func adminUnlinkDescription(data view.AdminUserData) string {
 	if data.Detail.SCIM != nil {
 		ends += " and SCIM updates"
 	}
-	return ends + " for this account. It keeps its repositories and memberships, and needs a password reset link to sign in again."
+	return ends + " for this account. It keeps its repositories and memberships, and its owner can sign in again with a password reset link or a passkey."
 }
 
 func adminUnlinkMessage(data view.AdminUserData) string {
-	msg := "@" + data.Detail.User.Username + " is signed out and can't sign in until you issue a password reset link."
+	msg := "@" + data.Detail.User.Username + " is signed out, but can get back in with a password reset link, from you or by email, or with a passkey. Suspend the account to keep them out."
 	if data.Detail.SCIM != nil {
 		msg += " Your identity provider will report them as a conflict when it next sends them."
 	}

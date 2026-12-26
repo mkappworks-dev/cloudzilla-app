@@ -155,7 +155,6 @@ var AuditTargetTypes = []AuditChoice{
 	{AuditTargetInstanceSigningKey, "Instance signing key"},
 	{AuditTargetIPAllowlistRule, "IP allowlist rule"},
 	{AuditTargetSCIMToken, "SCIM token"},
-	{AuditTargetSCIMConflict, "SCIM conflict"},
 }
 
 func AuditActionLabel(action string) string { return auditLabel(AuditActions, action) }

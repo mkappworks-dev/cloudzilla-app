@@ -345,14 +345,16 @@ registered the email or username first. The dialog shows the address the identit
 ever verified it. Where it didn't, linking also deletes the account's tokens, SSH keys, passkeys and app authorizations,
 unless the superadmin unticks that.
 
-- The password and Google sign-in are removed and sessions end. A superadmin keeps both ways in, for when the identity
-  provider is down, and is linked alone.
+- The password and Google sign-in are removed, sessions end, and the account's email becomes the one sent, unverified
+  unless it was the account's own. If another account has that email, nothing is linked (`409`). A superadmin keeps both
+  ways in and their email, for when the identity provider is down, and is linked alone.
 - An LDAP account can't be linked. An account whose person is inactive at the identity provider ends up suspended, and
   one that SCIM suspended is active again if the person is.
 
-**Unlink from SSO**, on `/admin/users/{username}`, removes the SAML and SCIM link and ends sessions. The person then
-needs a [reset link](./access-control.md#resetting-a-forgotten-password), and the identity provider meets them as an
-existing account the next time it sends them.
+**Unlink from SSO**, on `/admin/users/{username}`, removes the SAML and SCIM link and ends sessions. It doesn't lock the
+person out: they can sign in again with a [reset link](./access-control.md#resetting-a-forgotten-password), which
+"Forgot password" mails them too, or with a passkey. Suspend the account to keep them out. The identity provider meets
+them as an existing account the next time it sends them.
 
 ## Mapping groups to organizations and teams
 
@@ -381,7 +383,8 @@ A superadmin maps a group at the identity provider to an organization or a team.
 **Synced members** have `synced` set on their `org_members` or `team_members` row and an **SSO** badge. Sync adds and
 removes only those: a member added by hand stays, with their role. Making a synced member an owner clears the mark, so
 sync never removes an owner. While a group of the current source gives a membership, removing it or leaving is refused
-with `409` on every route, since the next sync would restore it; change the group instead. Switching the source, or
+with `409` on every route, since the next sync would restore it; change the group instead. That holds for a member added
+by hand who is also in the group, who has the badge too and stays when they leave the group. Switching the source, or
 turning it off, removes nobody, and deleting a mapping removes the people only it gave.
 
 With SAML, groups change only at sign-in. Someone removed from a group keeps the team until they next sign in, and a

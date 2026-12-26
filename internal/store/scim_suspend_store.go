@@ -62,17 +62,21 @@ func setSCIMActive(ctx context.Context, tx *sql.Tx, userID int64, active bool) e
 }
 
 // Unlink ends SAML sign-in and SCIM's hold on the account and returns the NameID it had. passwordHash is stored only when
-// the account has no password. Memberships that groups gave end with leaveGroups, and otherwise stay as if added by hand. It is sql.ErrNoRows when the account isn't linked to SAML.
-func (s *SCIMStore) Unlink(ctx context.Context, userID int64, passwordHash string, leaveGroups bool) (string, error) {
+// the account has no password. Memberships that groups gave end with leaveGroups, and are returned; otherwise they stay as
+// if added by hand. It is sql.ErrNoRows when the account isn't linked to SAML.
+func (s *SCIMStore) Unlink(ctx context.Context, userID int64, passwordHash string, leaveGroups bool) (string, []model.MembershipChange, error) {
 	var nameID string
+	var left []model.MembershipChange
 	err := s.inTx(ctx, "scim unlink", func(tx *sql.Tx) error {
-		// Before the account is locked: deleting one locks its organizations first too.
-		if err := releaseSynced(ctx, tx, userID, leaveGroups); err != nil {
-			return err
-		}
-		if err := tx.QueryRowContext(ctx,
-			`SELECT sso_id FROM users WHERE id = $1 AND sso_provider = $2 FOR UPDATE`, userID, model.SSOProviderSAML).Scan(&nameID); err != nil {
+		// Before the organizations, as in SetSAMLGroups. FOR UPDATE would block a sync that holds one of them and adds this
+		// person, and the two would deadlock.
+		err := tx.QueryRowContext(ctx,
+			`SELECT sso_id FROM users WHERE id = $1 AND sso_provider = $2 FOR NO KEY UPDATE`, userID, model.SSOProviderSAML).Scan(&nameID)
+		if err != nil {
 			return fmt.Errorf("scim unlink: %w", err)
+		}
+		if left, err = releaseSynced(ctx, tx, userID, leaveGroups); err != nil {
+			return err
 		}
 		for _, q := range []string{
 			`DELETE FROM scim_users WHERE user_id = $1`,
@@ -90,5 +94,8 @@ func (s *SCIMStore) Unlink(ctx context.Context, userID int64, passwordHash strin
 		}
 		return nil
 	})
-	return nameID, err
+	if err != nil {
+		return "", nil, err
+	}
+	return nameID, left, nil
 }

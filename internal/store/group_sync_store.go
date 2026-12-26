@@ -305,12 +305,11 @@ const (
 	inAnyTeam = `EXISTS (SELECT 1 FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE t.org_id = om.org_id AND tm.user_id = om.user_id)`
 )
 
-// lockedOrgMember and lockedTeamMember are true for a synced membership that a group still gives, so removing it would
-// last only until the next sync.
+// lockedOrgMember and lockedTeamMember are true for a membership that a group gives, one added by hand too: removing it
+// would last only until the next sync.
 var (
-	lockedOrgMember = `((om.synced OR EXISTS (SELECT 1 FROM team_members tm JOIN teams t ON t.id = tm.team_id
-	                      WHERE t.org_id = om.org_id AND tm.user_id = om.user_id AND tm.synced)) AND ` + strings.ReplaceAll(givenOrg, "$1", chosenSource) + `)`
-	lockedTeamMember = `(tm.synced AND ` + strings.ReplaceAll(givenTeam, "$1", chosenSource) + `)`
+	lockedOrgMember  = strings.ReplaceAll(givenOrg, "$1", chosenSource)
+	lockedTeamMember = strings.ReplaceAll(givenTeam, "$1", chosenSource)
 )
 
 // reconcile makes the synced memberships in scope those that source's groups give, and is the only writer of them. It
@@ -324,21 +323,9 @@ func reconcile(ctx context.Context, tx *sql.Tx, source string, scope syncScope) 
 	}
 	var changes []model.MembershipChange
 	run := func(added bool, query string, args ...any) ([]int64, error) {
-		rows, err := tx.QueryContext(ctx, query, args...)
-		if err != nil {
-			return nil, fmt.Errorf("group sync: %w", err)
-		}
-		defer rows.Close()
-		people := []int64{}
-		for rows.Next() {
-			c := model.MembershipChange{Source: source, Added: added}
-			if err := rows.Scan(&c.UserID, &c.Username, &c.OrgName, &c.TeamName, &c.Groups); err != nil {
-				return nil, fmt.Errorf("group sync: %w", err)
-			}
-			changes = append(changes, c)
-			people = append(people, c.UserID)
-		}
-		return people, rows.Err()
+		more, people, err := queryChanges(ctx, tx, model.MembershipChange{Source: source, Added: added}, query, args...)
+		changes = append(changes, more...)
+		return people, err
 	}
 
 	const teamsInScope = `t.org_id = ANY($2::bigint[]) AND ($3 OR t.id = ANY($4::bigint[])) AND ($5::bigint[] IS NULL OR gm.user_id = ANY($5))`
@@ -440,33 +427,71 @@ func leftTeam(ctx context.Context, tx *sql.Tx, source string, orgID int64, peopl
 	return reconcile(ctx, tx, source, syncScope{orgs: []int64{orgID}, people: people})
 }
 
-// releaseSynced takes a person out of every group. Their synced memberships end when drop is set, and otherwise become
-// ones added by hand.
-func releaseSynced(ctx context.Context, tx *sql.Tx, userID int64, drop bool) error {
+// releaseSynced takes a person out of every group. Their synced memberships end when drop is set, and are returned;
+// otherwise they become ones added by hand.
+func releaseSynced(ctx context.Context, tx *sql.Tx, userID int64, drop bool) ([]model.MembershipChange, error) {
 	orgs, err := queryIDs(ctx, tx,
 		`SELECT org_id FROM org_members WHERE user_id = $1 AND synced
 		 UNION SELECT t.org_id FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE tm.user_id = $1 AND tm.synced`, userID)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if err := lockOrgs(ctx, tx, orgs); err != nil {
-		return err
+		return nil, err
 	}
-	queries := []string{`DELETE FROM idp_group_members WHERE user_id = $1`}
-	if drop {
-		queries = append(queries,
-			`DELETE FROM team_members WHERE user_id = $1 AND synced`,
-			`DELETE FROM org_members om WHERE user_id = $1 AND synced AND role <> 'owner' AND NOT `+inAnyTeam)
-	}
-	queries = append(queries,
-		`UPDATE team_members SET synced = FALSE WHERE user_id = $1 AND synced`,
-		`UPDATE org_members SET synced = FALSE WHERE user_id = $1 AND synced`)
-	for _, q := range queries {
-		if _, err := tx.ExecContext(ctx, q, userID); err != nil {
+	exec := func(query string) error {
+		if _, err := tx.ExecContext(ctx, query, userID); err != nil {
 			return fmt.Errorf("group sync release: %w", err)
 		}
+		return nil
 	}
-	return nil
+	if err := exec(`DELETE FROM idp_group_members WHERE user_id = $1`); err != nil {
+		return nil, err
+	}
+	var left []model.MembershipChange
+	if drop {
+		for _, q := range []string{
+			`WITH gone AS (DELETE FROM team_members WHERE user_id = $1 AND synced RETURNING team_id, user_id)
+			 SELECT u.id, u.username, o.name, t.name, ''
+			   FROM gone JOIN users u ON u.id = gone.user_id JOIN teams t ON t.id = gone.team_id JOIN organizations o ON o.id = t.org_id ORDER BY t.id`,
+			`WITH gone AS (DELETE FROM org_members om WHERE user_id = $1 AND synced AND role <> 'owner' AND NOT ` + inAnyTeam + `
+			   RETURNING om.org_id, om.user_id)
+			 SELECT u.id, u.username, o.name, '', ''
+			   FROM gone JOIN users u ON u.id = gone.user_id JOIN organizations o ON o.id = gone.org_id ORDER BY o.id`,
+		} {
+			changes, _, err := queryChanges(ctx, tx, model.MembershipChange{Source: model.GroupSourceSCIM}, q, userID)
+			if err != nil {
+				return nil, err
+			}
+			left = append(left, changes...)
+		}
+	}
+	for _, table := range []string{"team_members", "org_members"} {
+		if err := exec(`UPDATE ` + table + ` SET synced = FALSE WHERE user_id = $1 AND synced`); err != nil {
+			return nil, err
+		}
+	}
+	return left, nil
+}
+
+// queryChanges also returns the people it found, never as nil.
+func queryChanges(ctx context.Context, tx *sql.Tx, as model.MembershipChange, query string, args ...any) ([]model.MembershipChange, []int64, error) {
+	rows, err := tx.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, nil, fmt.Errorf("group sync: %w", err)
+	}
+	defer rows.Close()
+	var changes []model.MembershipChange
+	people := []int64{}
+	for rows.Next() {
+		c := as
+		if err := rows.Scan(&c.UserID, &c.Username, &c.OrgName, &c.TeamName, &c.Groups); err != nil {
+			return nil, nil, fmt.Errorf("group sync: %w", err)
+		}
+		changes = append(changes, c)
+		people = append(people, c.UserID)
+	}
+	return changes, people, rows.Err()
 }
 
 // ListTargets is what a mapping can be typed as: "org" and "org/team".

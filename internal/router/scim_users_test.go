@@ -248,6 +248,14 @@ func TestSCIMUsers_ConflictGoesOnceTheNameIsFree(t *testing.T) {
 	}
 }
 
+func TestSCIMUsers_ConflictGoesWithItsAddress(t *testing.T) {
+	e := newSCIMEnv(t)
+	local := testutil.SeedUser(t, e.db, "inway")
+	e.want(e.scim(http.MethodPost, "/Users", scimUserJSON(e.column(local, "username")+"@corp.test.invalid", "", "jo@corp.test.invalid")), http.StatusConflict)
+	e.want(e.scim(http.MethodPost, "/Users", scimUserJSON("jo@corp.test.invalid", "", "jo@corp.test.invalid")), http.StatusCreated)
+	e.noConflicts()
+}
+
 func TestSCIMUsers_AdoptsTheSameNameID(t *testing.T) {
 	e := newSCIMEnv(t)
 	local := testutil.SeedUser(t, e.db, "saml")

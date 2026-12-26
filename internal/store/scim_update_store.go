@@ -139,24 +139,28 @@ func (s *SCIMStore) SetEmail(ctx context.Context, userID int64, email string) (S
 			outcome = SCIMEmailKeptForPassword
 			return nil
 		}
-		// The person's own additional address becomes the primary one, with its proof; migration 125 refuses it in both places.
-		var verified sql.NullTime
-		err = tx.QueryRowContext(ctx, `DELETE FROM user_emails WHERE user_id = $1 AND lower(email) = lower($2) RETURNING verified_at`,
-			userID, email).Scan(&verified)
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return fmt.Errorf("scim user email: %w", err)
-		}
-		if _, err := tx.ExecContext(ctx,
-			`UPDATE users SET email = $2, updated_at = NOW(),
-			        email_verified_at = CASE WHEN lower(email) = lower($2) THEN email_verified_at ELSE $3 END
-			 WHERE id = $1`, userID, email, verified); err != nil {
-			return scimWriteError("scim user email", err)
-		}
-		if _, err := tx.ExecContext(ctx,
-			`UPDATE email_verification_tokens SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL`, userID); err != nil {
-			return fmt.Errorf("scim user email: %w", err)
-		}
-		return nil
+		return moveSCIMEmail(ctx, tx, userID, email)
 	})
 	return outcome, err
+}
+
+func moveSCIMEmail(ctx context.Context, tx *sql.Tx, userID int64, email string) error {
+	// The person's own additional address becomes the primary one, with its proof; migration 125 refuses it in both places.
+	var verified sql.NullTime
+	err := tx.QueryRowContext(ctx, `DELETE FROM user_emails WHERE user_id = $1 AND lower(email) = lower($2) RETURNING verified_at`,
+		userID, email).Scan(&verified)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("scim user email: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE users SET email = $2, updated_at = NOW(),
+		        email_verified_at = CASE WHEN lower(email) = lower($2) THEN email_verified_at ELSE $3 END
+		 WHERE id = $1`, userID, email, verified); err != nil {
+		return scimWriteError("scim user email", err)
+	}
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE email_verification_tokens SET used_at = NOW() WHERE user_id = $1 AND used_at IS NULL`, userID); err != nil {
+		return fmt.Errorf("scim user email: %w", err)
+	}
+	return nil
 }

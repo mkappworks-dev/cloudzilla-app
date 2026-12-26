@@ -141,8 +141,8 @@
         btn(CLS.out, 'Remove passkeys', { act: 'passkeys', title: 'Remove @' + name + '’s passkeys?', msg: (u.passkeys === 1 ? 'Their passkey stops' : 'All ' + u.passkeys + ' passkeys stop') + ' working. This cannot be undone, but @' + name + ' can add new ones.\n\nThey stay signed in where they already are. If a device was stolen, use “Revoke tokens and keys” as well, which signs them out everywhere.', toast: 'Passkeys removed', danger: true })));
     }
     if (u.scim) {
-      rows.push(row('Unlink from SSO', 'Ends SAML sign-in and SCIM updates for this account. It keeps its repositories and memberships, and needs a password reset link to sign in again.',
-        btn(CLS.out, 'Unlink', { act: 'unlink', title: 'Unlink @' + name + ' from SSO?', msg: '@' + name + ' is signed out and can’t sign in until you issue a password reset link. Your identity provider will report them as a conflict when it next sends them.', toast: 'Account unlinked', danger: true })));
+      rows.push(row('Unlink from SSO', 'Ends SAML sign-in and SCIM updates for this account. It keeps its repositories and memberships, and its owner can sign in again with a password reset link or a passkey.',
+        btn(CLS.out, 'Unlink', { act: 'unlink', title: 'Unlink @' + name + ' from SSO?', msg: '@' + name + ' is signed out, but can get back in with a password reset link, from you or by email, or with a passkey. Suspend the account to keep them out. Your identity provider will report them as a conflict when it next sends them.', toast: 'Account unlinked', danger: true })));
     }
     if (u.password && !u.susp) {
       rows.push(resetLink ? resetLinkBox() : row('Password reset link', 'Creates a single-use link that sets a new password, for you to pass on. It lasts 24 hours and replaces any earlier link. The account is emailed a notice, not the link.',

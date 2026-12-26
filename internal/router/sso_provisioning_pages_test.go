@@ -114,7 +114,7 @@ func TestMemberPages_MarkSyncedMembers(t *testing.T) {
 	remove := "/members/" + e.column(jo, "username") + `"`
 	for _, path := range []string{"/acme?tab=people", "/orgs/acme/teams/red"} {
 		body := e.pageAs(e.owner, path)
-		e.shows(body, "Added by a group at the identity provider")
+		e.shows(body, "Given by a group at the identity provider")
 		e.hides(body, `hx-delete="/api/v1/orgs/acme`+remove, `hx-delete="/api/v1/orgs/acme/teams/red`+remove)
 	}
 	testutil.Exec(t, e.db, `DELETE FROM group_mappings WHERE id = $1`, mapping)

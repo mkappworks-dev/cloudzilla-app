@@ -134,14 +134,14 @@ func (s *AdminUserService) Unsuspend(ctx context.Context, actorID int64, usernam
 	return u, nil
 }
 
-// Unlink ends SAML sign-in, and SCIM's hold on a provisioned account, and returns the NameID the account had. A password
-// reset link then lets the person back in.
+// Unlink ends SAML sign-in, and SCIM's hold on a provisioned account, and returns the NameID the account had. The
+// person can still get back in with a reset link, from an admin or by email, or with a passkey.
 func (s *AdminUserService) Unlink(ctx context.Context, actorID int64, username string) (*model.User, string, error) {
 	u, err := s.target(ctx, actorID, username)
 	if err != nil {
 		return nil, "", err
 	}
-	nameID, err := s.scim.unlink(ctx, u.ID, false)
+	nameID, _, err := s.scim.unlink(ctx, u.ID, false)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, "", ErrNotSAMLLinked
 	}
@@ -155,7 +155,7 @@ func (s *AdminUserService) Unlink(ctx context.Context, actorID int64, username s
 func ssoUnlinkedNotice(username string) (subject, body string) {
 	return "Your Cloudzilla account was unlinked from single sign-on",
 		fmt.Sprintf("<p>An administrator unlinked the Cloudzilla account <strong>@%s</strong> from your organization's single sign-on, and every session was signed out.</p>"+
-			"<p>To sign in again, ask your administrator for a password reset link.</p>", html.EscapeString(username))
+			"<p>To sign in again, choose “Forgot password” on the sign-in page, or ask your administrator for a reset link. A passkey you added still works.</p>", html.EscapeString(username))
 }
 
 func (s *AdminUserService) Promote(ctx context.Context, actorID int64, username string) (*model.User, error) {

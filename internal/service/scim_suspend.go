@@ -57,25 +57,27 @@ func (s *SCIMService) DeleteUser(ctx context.Context, id string) error {
 	if err := s.suspend(ctx, u); err != nil {
 		return err
 	}
-	if _, err := s.unlink(ctx, u.UserID, true); err != nil {
+	_, left, err := s.unlink(ctx, u.UserID, true)
+	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return errSCIMNoUser
 		}
 		return err
 	}
+	s.groups.record(ctx, left)
 	s.record(ctx, model.AuditActionSCIMUserDelete, u, map[string]any{"user_name": u.UserName, "external_id": u.ExternalID})
 	return nil
 }
 
 // unlink stores a random password, because an account with none can't be given a reset link.
-func (s *SCIMService) unlink(ctx context.Context, userID int64, leaveGroups bool) (string, error) {
+func (s *SCIMService) unlink(ctx context.Context, userID int64, leaveGroups bool) (string, []model.MembershipChange, error) {
 	secret, err := randomHex(32)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	hash, err := hashPassword(secret)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	return s.store.Unlink(ctx, userID, hash, leaveGroups)
 }

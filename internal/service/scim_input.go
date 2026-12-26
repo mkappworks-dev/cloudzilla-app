@@ -214,6 +214,7 @@ func scimUnwrap(raw json.RawMessage) json.RawMessage {
 }
 
 func (c *scimChange) apply(p model.SCIMProfile) model.SCIMProfile {
+	old := p.Name
 	for _, f := range []struct {
 		from *string
 		to   *string
@@ -230,6 +231,15 @@ func (c *scimChange) apply(p model.SCIMProfile) model.SCIMProfile {
 	}
 	if (c.given != nil || c.family != nil) && c.formatted == nil && p.Name.Formatted != "" {
 		p.Name.Formatted = strings.TrimSpace(p.Name.Given + " " + p.Name.Family)
+	}
+	// Okta sends displayName on create and leaves it out of every PUT, so one made of the other parts follows them.
+	if c.display == nil && old.Display != "" {
+		switch old.Display {
+		case old.Formatted:
+			p.Name.Display = p.Name.Formatted
+		case strings.TrimSpace(old.Given + " " + old.Family):
+			p.Name.Display = strings.TrimSpace(p.Name.Given + " " + p.Name.Family)
+		}
 	}
 	return p
 }
