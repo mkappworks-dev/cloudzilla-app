@@ -343,12 +343,11 @@ var ErrOrgChanged = errors.New("organization changed since it was read")
 
 // The org row lock serializes two renames of one org; the owner-name trigger fails the update for a user's name and drops
 // any alias at newName.
-func (s *OrgStore) Rename(ctx context.Context, id int64, oldName, newName string) error {
-	tx, err := s.db.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("org rename: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
+func (s *OrgStore) Rename(ctx context.Context, id int64, oldName, newName string, dirs OwnerDirs) error {
+	return moveOwner(ctx, s.db, oldName, newName, dirs, func(tx *sql.Tx) error { return renameOrg(ctx, tx, id, oldName, newName) })
+}
+
+func renameOrg(ctx context.Context, tx *sql.Tx, id int64, oldName, newName string) error {
 	var current string
 	if err := tx.QueryRowContext(ctx, `SELECT name FROM organizations WHERE id = $1 FOR UPDATE`, id).Scan(&current); err != nil {
 		return fmt.Errorf("org rename lock: %w", err)
@@ -363,9 +362,6 @@ func (s *OrgStore) Rename(ctx context.Context, id int64, oldName, newName string
 		}
 		return fmt.Errorf("org rename update: %w", err)
 	}
-	if _, err := tx.ExecContext(ctx, `UPDATE repositories SET owner_name = $1 WHERE org_id = $2`, newName, id); err != nil {
-		return fmt.Errorf("org rename repos: %w", err)
-	}
 	if !strings.EqualFold(oldName, newName) {
 		if _, err := tx.ExecContext(ctx,
 			`INSERT INTO org_aliases (org_id, name) VALUES ($1, $2)
@@ -375,24 +371,7 @@ func (s *OrgStore) Rename(ctx context.Context, id int64, oldName, newName string
 			return fmt.Errorf("org rename alias: %w", err)
 		}
 	}
-	if _, err := tx.ExecContext(ctx,
-		`UPDATE events SET owner_name = $2
-		 WHERE repo_id IN (SELECT id FROM repositories WHERE org_id = $1) AND owner_name <> $2`,
-		id, newName,
-	); err != nil {
-		return fmt.Errorf("org rename events: %w", err)
-	}
-	if _, err := tx.ExecContext(ctx,
-		`UPDATE notifications SET owner_name = $2,
-		        subject_url = CASE WHEN left(subject_url, length($3::text) + 1) = $3::text || '/'
-		                           THEN '/' || $2::text || substr(subject_url, length($3::text) + 1)
-		                           ELSE subject_url END
-		 WHERE repo_id IN (SELECT id FROM repositories WHERE org_id = $1)`,
-		id, newName, "/"+oldName,
-	); err != nil {
-		return fmt.Errorf("org rename notifications: %w", err)
-	}
-	return tx.Commit()
+	return renameOwnerText(ctx, tx, "org_id", id, oldName, newName)
 }
 
 func (s *OrgStore) ResolveAlias(ctx context.Context, name string) (*model.Organization, error) {

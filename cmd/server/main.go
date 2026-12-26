@@ -71,6 +71,10 @@ func main() {
 
 	stores := store.New(database)
 	services := service.New(stores, cfg).WithStorage(backend)
+	if err := services.Repo.RepairOwnerMoves(context.Background()); err != nil {
+		slog.Error("failed to repair interrupted renames", "error", err)
+		os.Exit(1)
+	}
 	service.WarnShadowedOwnerNames(context.Background(), stores.User)
 	if services.Secrets == nil {
 		slog.Warn("security.secret_key is not set: server-made commits are not signed and mirror credentials can't be stored")
