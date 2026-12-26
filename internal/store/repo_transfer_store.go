@@ -93,7 +93,7 @@ func (s *RepoTransferStore) Delete(ctx context.Context, id int64) error {
 }
 
 // One transaction, so a transfer cancelled, declined or expired meanwhile moves nothing.
-func (s *RepoTransferStore) Accept(ctx context.Context, id, recipientID int64, oldOwnerName, repoName, newOwnerName string) error {
+func (s *RepoTransferStore) Accept(ctx context.Context, id, recipientID int64, oldOwnerName, repoName, newOwnerName string, move moveDirs) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("repo transfer accept: %w", err)
@@ -128,6 +128,9 @@ func (s *RepoTransferStore) Accept(ctx context.Context, id, recipientID int64, o
 		return fmt.Errorf("drop team grants: %w", err)
 	}
 	if err := repathRepo(ctx, tx, repoID, oldOwnerName, repoName, newOwnerName, repoName); err != nil {
+		return err
+	}
+	if err := move(); err != nil {
 		return err
 	}
 	return tx.Commit()

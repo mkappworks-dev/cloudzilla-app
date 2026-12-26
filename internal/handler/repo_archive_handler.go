@@ -193,6 +193,9 @@ func (h *Handler) CreateFromTemplate(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("create repo from template: unsafe repository path", "template_repo_id", templateRepoID, "error", err)
 		writeError(w, http.StatusUnprocessableEntity, unsafeRepoPathMessage)
 		return
+	case errors.Is(err, service.ErrUserRenamed):
+		writeError(w, http.StatusConflict, accountRenamedMessage)
+		return
 	case err != nil:
 		slog.Error("create repo from template failed", "template_repo_id", templateRepoID, "error", err)
 		writeError(w, http.StatusInternalServerError, "failed to create repository")

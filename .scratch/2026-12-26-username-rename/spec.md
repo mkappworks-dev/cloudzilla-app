@@ -55,8 +55,8 @@ In the examples, `alice` becomes `bob`.
 10. **Crash.** A journal row is written before the directory moves, and startup repairs what is left. Covers org renames.
 
 Also agreed: sessions stay valid and use the current name; a token target `alice/app` stops matching; noreply commit
-addresses credit by id; a rename is refused during a mirror sync or a running import; a case-only rename holds nothing; a
-held name reads as taken.
+addresses credit by id; a rename is refused during a mirror sync or a running import; a case-only rename holds nothing
+(the old spelling still redirects); a held name reads as taken.
 
 ## Implementation Decisions
 

@@ -189,11 +189,128 @@ func TestUserService_Rename_HoldLimit(t *testing.T) {
 	}
 }
 
-func TestUserService_Rename_CaseOnlyChangeHoldsNothing(t *testing.T) {
+func TestUserService_Rename_CaseOnlyChangeRedirectsWithoutAHold(t *testing.T) {
 	env := newUserRenameEnv(t)
-	env.rename(t, strings.ToUpper(env.name))
-	if names, err := env.users.FormerNames(context.Background(), env.id); err != nil || len(names) != 0 {
+	ctx := context.Background()
+	upper := strings.ToUpper(env.name)
+	env.rename(t, upper)
+	if names, err := env.users.FormerNames(ctx, env.id); err != nil || len(names) != 0 {
 		t.Errorf("FormerNames = %v, %v; want none", names, err)
+	}
+	if got, err := env.users.GetManyByNamedUsers(ctx, []string{env.name}); err != nil || got[env.name].ID != env.id {
+		t.Errorf("the old spelling names %v, %v; want user %d", got, err, env.id)
+	}
+	if repo, err := env.repos.ResolveAlias(ctx, env.name, "app"); err != nil || repo.ID != env.repoID {
+		t.Errorf("ResolveAlias(old spelling/app) = %v, %v", repo, err)
+	}
+	if _, err := env.users.ResolveAlias(ctx, upper); !errors.Is(err, sql.ErrNoRows) {
+		t.Errorf("ResolveAlias(current) err = %v, want sql.ErrNoRows", err)
+	}
+	if _, err := env.repos.ResolveAlias(ctx, upper, "app"); !errors.Is(err, sql.ErrNoRows) {
+		t.Errorf("ResolveAlias(current/app) err = %v, want sql.ErrNoRows", err)
+	}
+	for i := range service.MaxHeldNames {
+		env.rename(t, newOwnerName(t)+string(rune('a'+i)))
+	}
+}
+
+// during renames the account to next and runs op once the rename has locked its rows but not yet moved the directory.
+func (e userRenameEnv) during(t *testing.T, next string, op func() error) error {
+	t.Helper()
+	done := make(chan error, 1)
+	r := store.UserRename{UserID: e.id, Old: e.name, New: next, Hold: time.Hour}
+	err := store.NewUserStore(e.db).Rename(context.Background(), r, store.OwnerDirs{
+		Move: func() error {
+			go func() { done <- op() }()
+			select {
+			case err := <-done:
+				t.Errorf("the operation did not wait for the rename: %v", err)
+				done <- err
+			case <-time.After(500 * time.Millisecond):
+			}
+			return os.Rename(filepath.Join(e.root, e.name), filepath.Join(e.root, next))
+		},
+		Undo: func() {},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return <-done
+}
+
+func TestUserRename_ARepositoryOperationMeanwhileLeavesNoStrandedDirectory(t *testing.T) {
+	ctx := context.Background()
+	t.Run("transfer in", func(t *testing.T) {
+		env := newUserRenameEnv(t)
+		giverID, giver := env.seedUser(t)
+		gift := env.personalRepo(t, giverID, giver, "gift")
+		offer := env.offer(t, gift, giverID, env.name)
+		err := env.during(t, newOwnerName(t), func() error {
+			_, err := env.repos.AcceptTransfer(ctx, offer.ID, env.id, giver+"/gift")
+			return err
+		})
+		if !errors.Is(err, service.ErrUserRenamed) {
+			t.Errorf("err = %v, want ErrUserRenamed", err)
+		}
+		env.wantUnder(t, gift.ID, giver)
+	})
+	for name, op := range map[string]func(userRenameEnv, *model.Repository) error{
+		"repository rename": func(e userRenameEnv, r *model.Repository) error { return e.repos.RenameRepo(ctx, r, e.id, "core") },
+		"delete":            func(e userRenameEnv, r *model.Repository) error { return e.repos.Delete(ctx, r.ID, e.id) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			env := newUserRenameEnv(t)
+			next := newOwnerName(t)
+			repo, err := env.repos.Get(ctx, env.name, "app")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := env.during(t, next, func() error { return op(env, repo) }); !errors.Is(err, service.ErrRepoChanged) {
+				t.Errorf("err = %v, want ErrRepoChanged", err)
+			}
+			env.wantUnder(t, env.repoID, next)
+		})
+	}
+}
+
+func TestUserService_Rename_RefusedWhileARepositoryIsBeingFilled(t *testing.T) {
+	env := newUserRenameEnv(t)
+	ctx := context.Background()
+	_, src := env.seedUser(t)
+	srcID, err := store.NewUserStore(env.db).GetByUsername(ctx, src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	env.personalRepo(t, srcID.ID, src, "upstream")
+	testutil.Exec(t, env.db, `UPDATE repositories SET is_template = TRUE, private = FALSE WHERE owner_id = $1`, srcID.ID)
+	upstream, err := env.repos.Get(ctx, src, "upstream")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := env.repos.Fork(ctx, src, "upstream", env.id, env.name, service.ForkOptions{Name: "forked"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := env.repos.CreateFromTemplate(ctx, upstream.ID, env.id, env.name, "templated", ""); err != nil {
+		t.Fatal(err)
+	}
+	next := newOwnerName(t)
+	env.rename(t, next)
+
+	late := &model.Repository{OwnerID: env.id, CreatedBy: env.id, OwnerName: next, Name: "late", DefaultBranch: "main"}
+	if err := store.NewRepoStore(env.db).CreateToFill(ctx, late); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := env.users.Rename(ctx, env.id, env.name, service.RenameOptions{}); !errors.Is(err, service.ErrUserCreating) {
+		t.Errorf("err = %v, want ErrUserCreating", err)
+	}
+}
+
+func TestImportCreate_WithANameFromBeforeTheRenameFails(t *testing.T) {
+	env := newUserRenameEnv(t)
+	env.rename(t, newOwnerName(t))
+	job := &model.Import{ID: "imp" + testutil.UniqueSuffix(t), UserID: env.id, TargetOwnerID: env.id, Owner: env.name, Name: "a", SourceURL: "https://example.test/a.git"}
+	if err := store.NewImportStore(env.db).Create(context.Background(), job, "h", time.Minute, 5); !errors.Is(err, service.ErrUserRenamed) {
+		t.Errorf("err = %v, want ErrUserRenamed", err)
 	}
 }
 
@@ -227,14 +344,18 @@ func TestUserService_Rename_RewritesStoredCopies(t *testing.T) {
 		env.id, env.name, env.repoID)
 	testutil.Exec(t, env.db, `INSERT INTO notifications (user_id, actor_id, actor_name, type, repo_id, repo_name, owner_name, subject_id, subject_url)
 		VALUES ($1, $1, $2, 'mention', $3, 'app', $2, 1, '/' || $2 || '/app/issues/1')`, env.id, env.name, env.repoID)
+	followeeID, _ := env.seedUser(t)
+	testutil.Exec(t, env.db, `INSERT INTO notifications (user_id, actor_id, actor_name, type, subject_id, subject_url)
+		VALUES ($1, $2, $3, 'followed', $2, '/' || $3)`, followeeID, env.id, env.name)
 
 	env.rename(t, next)
 
 	for query, want := range map[string]string{
-		`SELECT owner_name FROM repositories WHERE owner_id = $1`:                        next,
-		`SELECT owner_name FROM gists WHERE owner_id = $1`:                               next,
-		`SELECT actor_name || ' ' || owner_name FROM events WHERE actor_id = $1`:         next + " " + next,
-		`SELECT actor_name || ' ' || subject_url FROM notifications WHERE actor_id = $1`: next + " /" + next + "/app/issues/1",
+		`SELECT owner_name FROM repositories WHERE owner_id = $1`:                                              next,
+		`SELECT owner_name FROM gists WHERE owner_id = $1`:                                                     next,
+		`SELECT actor_name || ' ' || owner_name FROM events WHERE actor_id = $1`:                               next + " " + next,
+		`SELECT actor_name || ' ' || subject_url FROM notifications WHERE actor_id = $1 AND type = 'mention'`:  next + " /" + next + "/app/issues/1",
+		`SELECT actor_name || ' ' || subject_url FROM notifications WHERE actor_id = $1 AND type = 'followed'`: next + " /" + next,
 	} {
 		var got string
 		if err := env.db.QueryRow(query, env.id).Scan(&got); err != nil || got != want {

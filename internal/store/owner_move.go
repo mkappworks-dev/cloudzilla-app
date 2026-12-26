@@ -17,7 +17,6 @@ var errOwnerMoveTargetTaken = errors.New("another rename to this name is running
 
 const ownerMoveLock = `SELECT pg_advisory_xact_lock(hashtext('owner_move'), 0)`
 
-// OwnerDirs moves an owner's directory to its new name and back.
 type OwnerDirs struct {
 	Move func() error
 	Undo func()

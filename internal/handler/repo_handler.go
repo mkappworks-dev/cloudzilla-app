@@ -83,6 +83,9 @@ func (h *Handler) CreateRepo(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("create repo: unsafe repository path", "owner", claims.Username, "error", err)
 		writeError(w, http.StatusUnprocessableEntity, unsafeRepoPathMessage)
 		return
+	case errors.Is(err, service.ErrUserRenamed):
+		writeError(w, http.StatusConflict, accountRenamedMessage)
+		return
 	case err != nil:
 		slog.Error("failed to create repo", "error", err)
 		writeError(w, http.StatusUnprocessableEntity, "failed to create repository")

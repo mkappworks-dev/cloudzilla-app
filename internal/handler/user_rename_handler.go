@@ -17,6 +17,8 @@ import (
 const (
 	usernameFormError    = "#username-form-error"
 	formerNamesFormError = "#former-names-error"
+
+	accountRenamedMessage = "The account was renamed meanwhile. Reload the page and try again."
 )
 
 func userRenameError(err error) (int, string) {
@@ -37,8 +39,12 @@ func userRenameError(err error) (int, string) {
 		return http.StatusConflict, "A mirror of this account is syncing. Try again when it finishes."
 	case errors.Is(err, service.ErrUserImporting):
 		return http.StatusConflict, "An import into this account is running. Try again when it finishes."
+	case errors.Is(err, service.ErrUserCreating):
+		return http.StatusConflict, "A repository of this account is still being created. Try again when it's ready."
+	case errors.Is(err, service.ErrOwnerMoveInterrupted):
+		return http.StatusConflict, "The server restarted during the change. Please try again."
 	case errors.Is(err, service.ErrUserRenamed):
-		return http.StatusConflict, "The account was renamed meanwhile. Reload the page and try again."
+		return http.StatusConflict, accountRenamedMessage
 	case errors.Is(err, service.ErrNameNotHeld):
 		return http.StatusNotFound, "No such former username."
 	}
