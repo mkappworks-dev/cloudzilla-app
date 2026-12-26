@@ -59,6 +59,10 @@ func (h *Handler) EnableTOTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rawCodes, err := h.Services.TOTP.Enable(r.Context(), claims.UserID, secret, code)
+	if errors.Is(err, service.ErrTOTPEnabled) {
+		refuseSettingsForm(w, r, totpEnableFormError, "security", "totp_already_on")
+		return
+	}
 	if err != nil {
 		refuseSettingsForm(w, r, totpEnableFormError, "security", "totp_invalid_code")
 		return

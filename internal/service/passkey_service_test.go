@@ -371,3 +371,42 @@ func TestPasskeys_RenameAndRemoveAreTheOwners(t *testing.T) {
 		t.Errorf("remove = %q, %v", name, err)
 	}
 }
+
+func TestPasskeys_RemovingAllBeatsAnAddUnderWay(t *testing.T) {
+	f := newPasskeyFixture(t)
+	users, keys := store.NewUserStore(f.db), store.NewPasskeyStore(f.db)
+	for name, removeAll := range map[string]func(context.Context) error{
+		"remove passkeys": func(ctx context.Context) error { _, err := keys.DeleteAll(ctx, f.userID); return err },
+		"revoke credentials": func(ctx context.Context) error {
+			_, err := users.RevokeCredentials(ctx, f.userID)
+			return err
+		},
+	} {
+		for range 15 {
+			options, err := f.svc.BeginAdd(t.Context(), f.userID)
+			creation := f.device.Create(t, encoded(t, options, err))
+			var wg sync.WaitGroup
+			wg.Go(func() { _, _ = f.svc.FinishAdd(context.Background(), f.userID, "Laptop", creation) })
+			wg.Go(func() {
+				if err := removeAll(context.Background()); err != nil {
+					t.Errorf("%s: %v", name, err)
+				}
+			})
+			wg.Wait()
+			if n, err := keys.Count(t.Context(), f.userID); err != nil || n != 0 {
+				t.Fatalf("%s left %d passkeys, %v", name, n, err)
+			}
+		}
+	}
+}
+
+func TestPasskeys_RemovedMeanwhileIsNotACopy(t *testing.T) {
+	f := newPasskeyFixture(t)
+	p := f.add(t)
+	if _, err := f.svc.Remove(t.Context(), f.userID, p.ID); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := store.NewPasskeyStore(f.db).RecordUse(t.Context(), p.ID, 1, false); ok || !errors.Is(err, store.ErrPasskeyNotFound) {
+		t.Errorf("record use of a removed passkey = %v, %v", ok, err)
+	}
+}

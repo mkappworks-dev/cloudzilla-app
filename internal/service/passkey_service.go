@@ -90,7 +90,6 @@ func (s *PasskeyService) OffReason() string {
 // Origin is the only address passkeys work at.
 func (s *PasskeyService) Origin() string { return s.rp.Origin }
 
-// Host is the hostname passkeys are made for.
 func (s *PasskeyService) Host() string { return s.rp.ID }
 
 // Usable reports whether the passkey was made for this instance's current hostname.
@@ -212,7 +211,8 @@ func (s *PasskeyService) FinishAdd(ctx context.Context, userID int64, name strin
 	if err != nil {
 		return nil, refusePasskey(model.PasskeyRegister, userID, err)
 	}
-	session, err := s.takeChallenge(ctx, model.PasskeyRegister, userID, "", parsed.Response.CollectedClientData.Challenge)
+	challenge := parsed.Response.CollectedClientData.Challenge
+	session, err := s.sessionOf(ctx, s.store.PeekChallenge, model.PasskeyRegister, userID, "", challenge)
 	if err != nil {
 		return nil, err
 	}
@@ -232,7 +232,11 @@ func (s *PasskeyService) FinishAdd(ctx context.Context, userID int64, name strin
 		AAGUID: cred.Authenticator.AAGUID, Transports: knownTransports(cred.Transport),
 		BackupEligible: cred.Flags.BackupEligible, BackupState: cred.Flags.BackupState, RPID: s.rp.ID, Name: name,
 	}
-	if err := s.store.Create(ctx, p); err != nil {
+	err = s.store.Create(ctx, p, sha256HexOf(challenge))
+	if errors.Is(err, store.ErrPasskeyChallengeGone) {
+		return nil, refusePasskey(model.PasskeyRegister, userID, err)
+	}
+	if err != nil {
 		return nil, err
 	}
 	notifySecurityChange(s.notices, s.users, userID, "passkey_add", passkeyAddedNotice(p.Name))
@@ -332,7 +336,7 @@ func (s *PasskeyService) verify(ctx context.Context, purpose model.PasskeyPurpos
 	if err != nil {
 		return nil, refusePasskey(purpose, userID, err)
 	}
-	session, err := s.takeChallenge(ctx, purpose, userID, browserHash, parsed.Response.CollectedClientData.Challenge)
+	session, err := s.sessionOf(ctx, s.store.TakeChallenge, purpose, userID, browserHash, parsed.Response.CollectedClientData.Challenge)
 	if err != nil {
 		return nil, err
 	}
@@ -368,7 +372,11 @@ func (s *PasskeyService) verify(ctx context.Context, purpose model.PasskeyPurpos
 	count := parsed.Response.AuthenticatorData.Counter
 	recorded := false
 	if !cred.Authenticator.CloneWarning {
-		if recorded, err = s.store.RecordUse(ctx, p.ID, count, cred.Flags.BackupState); err != nil {
+		recorded, err = s.store.RecordUse(ctx, p.ID, count, cred.Flags.BackupState)
+		if errors.Is(err, store.ErrPasskeyNotFound) {
+			return nil, refusePasskey(purpose, p.UserID, err)
+		}
+		if err != nil {
 			return nil, err
 		}
 	}
@@ -400,8 +408,9 @@ func (s *PasskeyService) putChallenge(ctx context.Context, purpose model.Passkey
 	}, PasskeyChallengeTTL)
 }
 
-func (s *PasskeyService) takeChallenge(ctx context.Context, purpose model.PasskeyPurpose, userID int64, browserHash, challenge string) (*webauthn.SessionData, error) {
-	c, err := s.store.TakeChallenge(ctx, sha256HexOf(challenge))
+func (s *PasskeyService) sessionOf(ctx context.Context, find func(context.Context, string) (*model.PasskeyChallenge, error),
+	purpose model.PasskeyPurpose, userID int64, browserHash, challenge string) (*webauthn.SessionData, error) {
+	c, err := find(ctx, sha256HexOf(challenge))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, refusePasskey(purpose, userID, errors.New("the challenge is unknown, used or expired"))
 	}

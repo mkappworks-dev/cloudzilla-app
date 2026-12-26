@@ -103,7 +103,7 @@ templ ConfirmFields(idPrefix string, f ConfirmFactors, required bool) {
 templ confirmFields(idPrefix string, f ConfirmFactors, required, inDialog bool) {
 	if f.Passkey() && !inDialog {
 		<div class="basis-full flex flex-col gap-3">
-			@PasskeyButton(f.PasskeyOrigin, "/api/v1/user/passkeys/confirm-options", "Use a passkey", "/")
+			@PasskeyButton(f.PasskeyOrigin, "/api/v1/user/passkeys/confirm-options", "Use a passkey", "")
 			if !f.OnlyPasskey() {
 				@OrDivider()
 			}

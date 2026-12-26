@@ -124,6 +124,10 @@ func (s *UserStore) Demote(ctx context.Context, userID int64) error {
 func (s *UserStore) RevokeCredentials(ctx context.Context, userID int64) (model.RevokedCredentials, error) {
 	var out model.RevokedCredentials
 	err := s.inTx(ctx, "user revoke credentials", func(tx *sql.Tx) error {
+		// PasskeyStore.Create takes this lock too, so no passkey half added now is left behind.
+		if _, err := tx.ExecContext(ctx, `SELECT 1 FROM users WHERE id = $1 FOR UPDATE`, userID); err != nil {
+			return fmt.Errorf("user revoke lock: %w", err)
+		}
 		for _, d := range []struct {
 			table string
 			n     *int64

@@ -24,7 +24,8 @@ templ OrDivider() {
 }
 
 // PasskeyButton sits in the form that takes the answer. passkeys.js asks optionsURL for a challenge, fills the hidden
-// field and submits. here is this page's path, for the link shown when it was opened at another address.
+// field and submits. here is this page's path, for the link shown when it was opened at another address; without one,
+// passkeys.js uses the address the browser shows.
 templ PasskeyButton(origin, optionsURL, label, here string) {
 	<div data-passkey-origin={ origin }>
 		<input type="hidden" name="passkey"/>
@@ -34,7 +35,7 @@ templ PasskeyButton(origin, optionsURL, label, here string) {
 		}
 		<p data-passkey-error role="alert" class="mt-2 text-center text-[12px] text-destructive empty:hidden"></p>
 		<p data-passkey-elsewhere hidden class="text-center text-[12px] text-muted-foreground">
-			Passkeys work only at <a href={ templ.SafeURL(origin + here) } class="text-foreground underline underline-offset-2 hover:no-underline">{ PasskeyHost(origin) }</a>.
+			Passkeys work only at <a href={ templ.SafeURL(origin + here) } data-passkey-same-page?={ here == "" } class="text-foreground underline underline-offset-2 hover:no-underline">{ PasskeyHost(origin) }</a>.
 		</p>
 		<p data-passkey-unsupported hidden class="text-center text-[12px] text-muted-foreground">This browser doesn't support passkeys.</p>
 	</div>

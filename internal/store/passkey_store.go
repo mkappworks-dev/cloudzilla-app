@@ -14,7 +14,9 @@ import (
 var (
 	ErrPasskeyNotFound = errors.New("passkey not found")
 	ErrPasskeyExists   = errors.New("this passkey is already registered")
-	ErrPasskeyLimit    = fmt.Errorf("an account can have at most %d passkeys", model.MaxPasskeysPerUser)
+	// The ceremony was finished already, expired, or ended by DeleteAll or RevokeCredentials.
+	ErrPasskeyChallengeGone = errors.New("the passkey challenge is gone")
+	ErrPasskeyLimit         = fmt.Errorf("an account can have at most %d passkeys", model.MaxPasskeysPerUser)
 )
 
 type PasskeyStore struct{ db *sql.DB }
@@ -49,7 +51,9 @@ func (s *PasskeyStore) EnsureHandle(ctx context.Context, userID int64, fresh []b
 	return handle, nil
 }
 
-func (s *PasskeyStore) Create(ctx context.Context, p *model.Passkey) error {
+// Create uses up the ceremony's challenge under the user lock that DeleteAll and RevokeCredentials take too, so a
+// passkey either is there for them to delete or isn't stored at all.
+func (s *PasskeyStore) Create(ctx context.Context, p *model.Passkey, challengeHash string) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("passkey create: %w", err)
@@ -59,6 +63,15 @@ func (s *PasskeyStore) Create(ctx context.Context, p *model.Passkey) error {
 	var n int
 	if err := tx.QueryRowContext(ctx, `SELECT id FROM users WHERE id = $1 FOR UPDATE`, p.UserID).Scan(&n); err != nil {
 		return fmt.Errorf("passkey create: %w", err)
+	}
+	res, err := tx.ExecContext(ctx, `DELETE FROM passkey_challenges WHERE challenge_hash = $1 AND expires_at > NOW()`, challengeHash)
+	if err != nil {
+		return fmt.Errorf("passkey create: %w", err)
+	}
+	if taken, err := res.RowsAffected(); err != nil {
+		return fmt.Errorf("passkey create: %w", err)
+	} else if taken == 0 {
+		return ErrPasskeyChallengeGone
 	}
 	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM passkeys WHERE user_id = $1`, p.UserID).Scan(&n); err != nil {
 		return fmt.Errorf("passkey create: %w", err)
@@ -98,7 +111,6 @@ func (s *PasskeyStore) ListByUser(ctx context.Context, userID int64) ([]model.Pa
 	return out, rows.Err()
 }
 
-// ByCredential also returns the owner's WebAuthn handle.
 func (s *PasskeyStore) ByCredential(ctx context.Context, credentialID []byte) (*model.Passkey, []byte, error) {
 	var p model.Passkey
 	var handle []byte
@@ -114,8 +126,8 @@ func (s *PasskeyStore) ByCredential(ctx context.Context, credentialID []byte) (*
 	return &p, handle, nil
 }
 
-// RecordUse reports false when the counter did not advance, or when the passkey was removed meanwhile. The condition
-// is in the UPDATE so that two answers with one counter value can't both pass.
+// RecordUse reports false when the counter did not advance. The condition is in the UPDATE so that two answers with one
+// counter value can't both pass.
 func (s *PasskeyStore) RecordUse(ctx context.Context, id int64, signCount uint32, backupState bool) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE passkeys SET sign_count = $2, backup_state = $3, last_used_at = NOW()
@@ -123,8 +135,17 @@ func (s *PasskeyStore) RecordUse(ctx context.Context, id int64, signCount uint32
 	if err != nil {
 		return false, fmt.Errorf("passkey record use: %w", err)
 	}
-	n, err := res.RowsAffected()
-	return n == 1, err
+	if n, err := res.RowsAffected(); err != nil || n == 1 {
+		return n == 1, err
+	}
+	var there bool
+	if err := s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM passkeys WHERE id = $1)`, id).Scan(&there); err != nil {
+		return false, fmt.Errorf("passkey record use: %w", err)
+	}
+	if !there {
+		return false, ErrPasskeyNotFound
+	}
+	return false, nil
 }
 
 func (s *PasskeyStore) Rename(ctx context.Context, userID, id int64, name string) error {
@@ -140,7 +161,6 @@ func (s *PasskeyStore) Rename(ctx context.Context, userID, id int64, name string
 	return nil
 }
 
-// Delete returns the removed passkey's name.
 func (s *PasskeyStore) Delete(ctx context.Context, userID, id int64) (string, error) {
 	var name string
 	err := s.db.QueryRowContext(ctx, `DELETE FROM passkeys WHERE id = $1 AND user_id = $2 RETURNING name`, id, userID).Scan(&name)
@@ -155,15 +175,23 @@ func (s *PasskeyStore) Delete(ctx context.Context, userID, id int64) (string, er
 
 // DeleteAll also ends ceremonies under way, so a passkey half added before this doesn't appear after it.
 func (s *PasskeyStore) DeleteAll(ctx context.Context, userID int64) (int64, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, fmt.Errorf("passkeys delete all: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM users WHERE id = $1 FOR UPDATE`, userID); err != nil {
+		return 0, fmt.Errorf("passkeys delete all: %w", err)
+	}
 	var n int64
-	err := s.db.QueryRowContext(ctx,
+	err = tx.QueryRowContext(ctx,
 		`WITH challenges AS (DELETE FROM passkey_challenges WHERE user_id = $1),
 		      gone AS (DELETE FROM passkeys WHERE user_id = $1 RETURNING id)
 		 SELECT COUNT(*) FROM gone`, userID).Scan(&n)
 	if err != nil {
 		return 0, fmt.Errorf("passkeys delete all: %w", err)
 	}
-	return n, nil
+	return n, tx.Commit()
 }
 
 func (s *PasskeyStore) Count(ctx context.Context, userID int64) (int, error) {
@@ -211,12 +239,21 @@ func (s *PasskeyStore) PutChallenge(ctx context.Context, c model.PasskeyChalleng
 
 // TakeChallenge uses the challenge up whatever the caller then finds wrong with the answer.
 func (s *PasskeyStore) TakeChallenge(ctx context.Context, hash string) (*model.PasskeyChallenge, error) {
+	return s.challenge(ctx, hash, `DELETE FROM passkey_challenges WHERE challenge_hash = $1 RETURNING `)
+}
+
+// PeekChallenge leaves the challenge for Create to use up.
+func (s *PasskeyStore) PeekChallenge(ctx context.Context, hash string) (*model.PasskeyChallenge, error) {
+	return s.challenge(ctx, hash, `SELECT `, ` FROM passkey_challenges WHERE challenge_hash = $1`)
+}
+
+func (s *PasskeyStore) challenge(ctx context.Context, hash, before string, after ...string) (*model.PasskeyChallenge, error) {
 	c := model.PasskeyChallenge{Hash: hash}
 	var userID sql.NullInt64
 	var session string
 	var live bool
 	err := s.db.QueryRowContext(ctx,
-		`DELETE FROM passkey_challenges WHERE challenge_hash = $1 RETURNING purpose, user_id, browser_hash, session::text, expires_at > NOW()`,
+		before+`purpose, user_id, browser_hash, session::text, expires_at > NOW()`+strings.Join(after, ""),
 		hash).Scan(&c.Purpose, &userID, &c.BrowserHash, &session, &live)
 	if err == nil && !live {
 		err = sql.ErrNoRows

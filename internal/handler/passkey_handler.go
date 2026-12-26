@@ -157,9 +157,11 @@ func (h *Handler) setPasskeyNonce(w http.ResponseWriter, nonce string, maxAge in
 func (h *Handler) PasskeySignInOptions(w http.ResponseWriter, r *http.Request) {
 	options, nonce, err := h.Services.Passkey.BeginSignIn(r.Context())
 	if err != nil {
-		_, msg := passkeyRefusal(err)
-		slog.Error("passkey sign-in options", "error", err)
-		writeError(w, http.StatusConflict, msg)
+		status, msg := passkeyRefusal(err)
+		if status == http.StatusInternalServerError {
+			slog.Error("passkey sign-in options", "error", err)
+		}
+		writeError(w, status, msg)
 		return
 	}
 	h.setPasskeyNonce(w, nonce, int(service.PasskeyChallengeTTL.Seconds()))
@@ -182,8 +184,10 @@ func (h *Handler) PasskeySignIn(w http.ResponseWriter, r *http.Request) {
 		refuse("That passkey didn't work here. Try again, or sign in another way.")
 		return
 	case err != nil:
-		_, msg := passkeyRefusal(err)
-		slog.Error("passkey sign-in", "error", err)
+		status, msg := passkeyRefusal(err)
+		if status == http.StatusInternalServerError {
+			slog.Error("passkey sign-in", "error", err)
+		}
 		refuse(msg)
 		return
 	}

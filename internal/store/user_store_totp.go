@@ -72,11 +72,19 @@ func (s *UserStore) SetTOTPSecret(ctx context.Context, userID int64, secret stri
 
 func (s *UserStore) SetTOTPEnabled(ctx context.Context, userID int64, enabled bool, secret string) error {
 	if enabled {
-		_, err := s.db.ExecContext(ctx,
-			`UPDATE users SET totp_enabled = TRUE, totp_secret = $1, updated_at = NOW() WHERE id = $2`,
+		res, err := s.db.ExecContext(ctx,
+			`UPDATE users SET totp_enabled = TRUE, totp_secret = $1, updated_at = NOW() WHERE id = $2 AND NOT totp_enabled`,
 			secret, userID,
 		)
-		return err
+		if err != nil {
+			return err
+		}
+		if n, err := res.RowsAffected(); err != nil {
+			return err
+		} else if n == 0 {
+			return ErrTOTPEnabled
+		}
+		return nil
 	}
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE users SET totp_enabled = FALSE, totp_secret = NULL, totp_backup_codes = NULL, updated_at = NOW() WHERE id = $1`,

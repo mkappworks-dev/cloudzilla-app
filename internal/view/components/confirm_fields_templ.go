@@ -158,7 +158,7 @@ func confirmFields(idPrefix string, f ConfirmFactors, required, inDialog bool) t
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = PasskeyButton(f.PasskeyOrigin, "/api/v1/user/passkeys/confirm-options", "Use a passkey", "/").Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = PasskeyButton(f.PasskeyOrigin, "/api/v1/user/passkeys/confirm-options", "Use a passkey", "").Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

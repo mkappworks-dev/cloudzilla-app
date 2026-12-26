@@ -52,7 +52,7 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 								Use a passkey
 							}
 							<p data-passkey-error role="alert" class="text-xs text-destructive empty:hidden"></p>
-							<p data-passkey-elsewhere hidden class="text-[12px] text-muted-foreground">Passkeys work only at <a href={ templ.SafeURL(f.PasskeyOrigin) } class="underline underline-offset-2 hover:no-underline">{ PasskeyHost(f.PasskeyOrigin) }</a>.</p>
+							<p data-passkey-elsewhere hidden class="text-[12px] text-muted-foreground">Passkeys work only at <a href={ templ.SafeURL(f.PasskeyOrigin) } data-passkey-same-page class="underline underline-offset-2 hover:no-underline">{ PasskeyHost(f.PasskeyOrigin) }</a>.</p>
 							<p data-passkey-unsupported hidden class="text-[12px] text-muted-foreground">This browser doesn't support passkeys.</p>
 							if !f.OnlyPasskey() {
 								<div data-identity-open hidden?={ f.Locked() }>
@@ -118,8 +118,10 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 				setDisabled();
 			}
 			function offerPasskey(on) {
-				dlg.querySelectorAll('[data-identity-with-passkey]').forEach(function (el) { el.hidden = !on; });
-				dlg.querySelectorAll('[data-identity-without-passkey]').forEach(function (el) { el.hidden = on; });
+				// passkeys.js hides the button where the browser can't use it; its block still says why.
+				var works = on && !passkeyBtn.hidden;
+				dlg.querySelectorAll('[data-identity-with-passkey]').forEach(function (el) { el.hidden = !(el.matches('[data-passkey-origin]') ? on : works); });
+				dlg.querySelectorAll('[data-identity-without-passkey]').forEach(function (el) { el.hidden = works; });
 			}
 			if (locked()) lock(lockBox.querySelector('[data-reauth-locked]'));
 

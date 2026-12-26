@@ -622,6 +622,20 @@ func TestPasskeyConfirm_TurnsTwoFactorOff(t *testing.T) {
 	}
 }
 
+func TestPasskeyConfirm_CannotReplaceALiveAuthenticator(t *testing.T) {
+	e := newPasskeyEnv(t)
+	testutil.EnableTOTP(t, e.db, e.userID)
+	e.addPasskey(t)
+	other := "KRSXG5CTMVRXEZLU"
+	rr := e.post("/api/v1/user/totp/enable", e.session, url.Values{"secret": {other}, "code": {testutil.TOTPCode(t, other)}, "passkey": {e.confirmAnswer(t)}}, false)
+	if got := profileError(t, rr); got != "totp_already_on" {
+		t.Errorf("profile_error = %q", got)
+	}
+	if n := countRows(t, e.db, `SELECT COUNT(*) FROM users WHERE id = $1 AND totp_secret = $2`, e.userID, testutil.TestTOTPSecret); n != 1 {
+		t.Error("the authenticator in use was replaced")
+	}
+}
+
 func TestPasskeyConfirm_ApprovesADeviceLogin(t *testing.T) {
 	e := newPasskeyEnv(t)
 	e.addPasskey(t)

@@ -91,6 +91,7 @@
         else b.hidden = true;
       });
       el.querySelectorAll(elsewhere ? '[data-passkey-elsewhere]' : '[data-passkey-unsupported]').forEach(function (n) { n.hidden = false; });
+      el.querySelectorAll('[data-passkey-same-page]').forEach(function (a) { a.href = origin + location.pathname + location.search + location.hash; });
     });
   }
   settle(document);
@@ -123,10 +124,16 @@
   if (!save) return;
   var note = document.getElementById('passkey-continue'), slot = document.getElementById('passkeys-error');
 
-  function create(options) {
+  // A passkey made after the server forgot the challenge would stay on the device and never work, so every prompt ends first.
+  function create(options, deadline) {
+    var left = deadline - Date.now();
     if (note) note.hidden = true;
     slot.textContent = '';
-    navigator.credentials.create({ publicKey: decode(options) }).then(function (credential) {
+    if (left < 20000) {
+      slot.textContent = 'That took too long, and no passkey was added. Choose Add a passkey to start again.';
+      return;
+    }
+    navigator.credentials.create({ publicKey: Object.assign(decode(options), { timeout: left }) }).then(function (credential) {
       save.elements.passkey.value = encode(credential);
       save.requestSubmit();
     }).catch(function (error) {
@@ -134,7 +141,7 @@
       if (error.name === 'NotAllowedError' && note) {
         note.hidden = false;
         var button = note.querySelector('button');
-        button.onclick = function () { create(options); };
+        button.onclick = function () { create(options, deadline); };
         button.focus();
         return;
       }
@@ -147,6 +154,7 @@
     var ctx = e.detail.ctx;
     if (!ctx.sourceElement || ctx.sourceElement.id !== 'passkey-add') return;
     if (!ctx.response || ctx.response.status !== 200 || (ctx.hx && ctx.hx.retarget)) return;
-    create(JSON.parse(ctx.text).publicKey);
+    var options = JSON.parse(ctx.text).publicKey;
+    create(options, Date.now() + options.timeout - 10000);
   });
 })();
