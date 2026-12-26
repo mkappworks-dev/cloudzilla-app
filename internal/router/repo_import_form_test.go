@@ -375,3 +375,19 @@ func TestImportStatus_Packages(t *testing.T) {
 		}
 	}
 }
+
+func TestImportStatus_Totals(t *testing.T) {
+	h, _, db := newImportRouter(t, false)
+	uid, uname, jwt := importUser(t, db)
+	job := seedImport(t, db, uid, uname, `status = 'running', lease_until = NOW() + INTERVAL '1 hour', stage = 'pulls', totals = '{"issue": 1, "pull": 1200}'`)
+	testutil.Exec(t, db, `INSERT INTO import_items (repo_id, kind, source_key, state) SELECT $1, 'pull', n::text, 'done' FROM generate_series(1, 300) n`, job.repo)
+	body := strings.Join(strings.Fields(serve(h, browserRequest(http.MethodGet, job.path(), jwt, nil)).Body.String()), " ")
+	for _, want := range []string{`300 <span class="text-muted-foreground">of 1,200</span>`, "width:25%"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the page doesn't say %q", want)
+		}
+	}
+	if strings.Contains(body, "of 1</span>") {
+		t.Error("a done row still has its total")
+	}
+}

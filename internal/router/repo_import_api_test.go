@@ -33,14 +33,15 @@ func TestImportAPI_ReportCancelAndRetry(t *testing.T) {
 	h, _, db := newImportRouter(t, false)
 	uid, uname, jwt := importUser(t, db)
 	_, _, stranger := importUser(t, db)
-	job := seedImport(t, db, uid, uname, `status = 'waiting', lease_until = NOW() + INTERVAL '1 hour', resume_at = '2030-01-02T03:04:05Z'`)
+	job := seedImport(t, db, uid, uname, `status = 'waiting', lease_until = NOW() + INTERVAL '1 hour', resume_at = '2030-01-02T03:04:05Z', totals = '{"issue": 7, "pull": 4}'`)
 	testutil.Exec(t, db, `INSERT INTO import_items (repo_id, kind, source_key, state, reason, source_url) VALUES
 		($1, 'issue', '1', 'done', '', ''), ($1, 'issue', '2', 'problem', 'Lost', 'https://github.com/a/b/issues/2'), ($1, 'comment', '3', 'left_out', 'Internal', '')`, job.repo)
 	path := "/api/v1/imports/" + job.id
 
 	rr := serve(h, importJSONRequest(http.MethodGet, path, jwt, ""))
 	for _, want := range []string{
-		`"status":"waiting"`, `"resume_at":"2030-01-02T0`, `{"kind":"issue","done":1,"problems":1,"left_out":0}`,
+		`"status":"waiting"`, `"resume_at":"2030-01-02T0`, `{"kind":"issue","done":1,"problems":1,"left_out":0,"total":7}`,
+		`{"kind":"comment","done":0,"problems":0,"left_out":1}`, `{"kind":"pull","done":0,"problems":0,"left_out":0,"total":4}`,
 		`"problems":[{"kind":"issue","reason":"Lost","source_url":"https://github.com/a/b/issues/2"}]`, `"total_problems":1`,
 		`"left_out":[{"kind":"comment","reason":"Internal","count":1}]`,
 	} {

@@ -54,6 +54,7 @@ type importCountJSON struct {
 	Done     int              `json:"done"`
 	Problems int              `json:"problems"`
 	LeftOut  int              `json:"left_out"`
+	Total    *int             `json:"total,omitempty"`
 }
 
 type importProblemJSON struct {
@@ -77,7 +78,7 @@ func importJobJSON(j service.ImportJob) importJobResponse {
 
 func (r *importJobResponse) addReport(report model.ImportReport) {
 	for _, c := range report.Counts {
-		r.Counts = append(r.Counts, importCountJSON{Kind: c.Kind, Done: c.Done, Problems: c.Problems, LeftOut: c.LeftOut})
+		r.Counts = append(r.Counts, importCountJSON{Kind: c.Kind, Done: c.Done, Problems: c.Problems, LeftOut: c.LeftOut, Total: c.Total})
 	}
 	for _, p := range report.Problems {
 		r.Problems = append(r.Problems, importProblemJSON{Kind: p.Kind, Reason: p.Reason, SourceURL: p.SourceURL})
