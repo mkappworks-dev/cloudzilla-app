@@ -301,6 +301,9 @@ func TestPushRules_AFolderListedAsSomethingElse(t *testing.T) {
 		}
 	}
 	e := newPushRuleEnv(t, model.PushRules{MaxFileBytes: 2048, ProtectedPaths: []string{".cloudzilla/**"}})
+	stand := e.c.Tree(object.TreeEntry{Name: ".cloudzilla", Mode: filemode.Submodule, Hash: missingCommit})
+	e.want("a submodule in front of a protected folder", e.try("refs/heads/a", e.c.CommitTree(e.r.mainTip, stand, "x")),
+		`protected path: the submodule .cloudzilla in <sha> stands in for ".cloudzilla/**"`)
 	root := e.c.Tree(object.TreeEntry{Name: "lib", Mode: filemode.Submodule, Hash: missingCommit})
 	e.want("a real submodule", e.try("refs/heads/a", e.c.CommitTree(e.r.mainTip, root, "x")), "ok")
 }

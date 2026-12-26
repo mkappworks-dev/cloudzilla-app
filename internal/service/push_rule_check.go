@@ -324,26 +324,29 @@ func (w *commitWalk) parentsHold(h plumbing.Hash) (bool, error) {
 	}
 	w.held = map[plumbing.Hash]bool{}
 	seen := map[plumbing.Hash]bool{}
-	todo := append([]*object.Tree(nil), w.parentTrees...)
+	var todo []plumbing.Hash
+	for _, t := range w.parentTrees {
+		todo = append(todo, t.Hash)
+	}
 	for len(todo) > 0 {
-		t := todo[len(todo)-1]
+		next := todo[len(todo)-1]
 		todo = todo[:len(todo)-1]
-		if seen[t.Hash] {
+		if seen[next] {
 			continue
 		}
-		seen[t.Hash] = true
-		if err := w.ctx.Err(); err != nil {
+		seen[next] = true
+		if err := w.visit(""); err != nil {
+			return false, err
+		}
+		t, err := object.GetTree(w.git.Storer, next)
+		if err != nil {
 			return false, err
 		}
 		for _, e := range t.Entries {
 			switch e.Mode {
 			case filemode.Submodule:
 			case filemode.Dir:
-				sub, err := w.subtree(e)
-				if err != nil {
-					return false, err
-				}
-				todo = append(todo, sub)
+				todo = append(todo, e.Hash)
 			default:
 				w.held[e.Hash] = true
 			}
@@ -485,6 +488,10 @@ func (w *commitWalk) changes(tree *object.Tree, parents []*object.Tree, prefix s
 		if came && e.Mode != filemode.Dir {
 			if err := w.refuseHidden(e, path); err != nil {
 				return err
+			}
+			// A later push can bring a tree with the submodule's hash, and go-git would then follow the path into it.
+			if pattern := w.rules.standingFor(path); pattern != "" && e.Mode == filemode.Submodule {
+				return fmt.Errorf("%w: the submodule %s in %s stands in for %q", ErrProtectedPath, refusalText(path), w.name, pattern)
 			}
 		}
 		if folder {

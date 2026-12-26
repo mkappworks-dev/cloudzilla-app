@@ -76,7 +76,8 @@ func (m Merge) judgedAs(userID int64) int64 {
 }
 
 // CheckMerge judges a merge against userID, who does it. The commits of a pull request from this repository were judged
-// when they were pushed, so only a fork's are.
+// when they were pushed. A fork's weren't, nor were those of a head that is no branch: a client may name a commit a push
+// was refused for, or refs/pull/*.
 func (s *PushRuleService) CheckMerge(ctx context.Context, repo *model.Repository, userID int64, m Merge) error {
 	userID = m.judgedAs(userID)
 	rules, err := s.load(ctx, repo.ID, userID)
@@ -126,16 +127,16 @@ func (s *PushRuleService) unlessBypassable(ctx context.Context, repo *model.Repo
 
 func (s *PushRuleService) mergeRefusal(ctx context.Context, repo *model.Repository, userID int64, rules *compiledPushRules, m Merge) error {
 	squash := m.Strategy == "squash"
-	if m.Pull.CrossRepo && (rules.MaxFileBytes > 0 || len(rules.paths) > 0 || rules.message != nil && !squash) {
+	if rules.MaxFileBytes > 0 || len(rules.paths) > 0 || rules.message != nil && !squash {
 		gitRepo, err := s.rules.code.openRepo(ctx, repo.OwnerName, repo.Name)
 		if err != nil {
 			return err
 		}
 		c := s.Begin(ctx, repo, gitRepo, userID)
-		if squash {
-			err = c.judgeSquash(ctx, rules, m.Pull.BaseBranch, m.Head)
-		} else {
+		if !squash {
 			err = c.judge(ctx, rules, m.Head)
+		} else if m.Pull.CrossRepo || c.bringsNew(m.Head) {
+			err = c.judgeSquash(ctx, rules, m.Pull.BaseBranch, m.Head)
 		}
 		if err != nil {
 			return err
@@ -146,6 +147,11 @@ func (s *PushRuleService) mergeRefusal(ctx context.Context, repo *model.Reposito
 		return nil
 	}
 	return fmt.Errorf("%w: the squash commit's %q doesn't match this repository's pattern %s", ErrCommitMessage, subjectOf(m.Message), rules.CommitMessagePattern)
+}
+
+func (c *PushRuleCheck) bringsNew(head plumbing.Hash) bool {
+	c.tips = []plumbing.Hash{head}
+	return c.walk() != nil || len(c.unread) > 0 || len(c.commits) > 0
 }
 
 // judgeSquash judges only the net change: what the squashed commits added and took back never reaches the branch.

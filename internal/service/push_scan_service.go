@@ -187,6 +187,7 @@ type PushScan struct {
 	commits      []*object.Commit
 	byHash       map[plumbing.Hash]*object.Commit
 	walked       bool
+	unread       map[plumbing.Hash]error
 	scanned      map[plumbing.Hash]bool
 	findings     map[plumbing.Hash][]pathFinding
 	blobs        map[blobAt][]secretscan.Finding
@@ -249,6 +250,9 @@ func (p *PushScan) Check(ctx context.Context, cmd *packp.Command) error {
 	}
 	// The walk runs even with protection off: once the refs move, what the push added can no longer be told apart.
 	p.walk()
+	if err := p.unread[cmd.New]; err != nil {
+		p.stop("walk failed", err)
+	}
 	if !p.svc.cfg.PushProtection {
 		return nil
 	}
@@ -442,12 +446,12 @@ func (p *PushScan) walk() {
 	}
 	p.walked = true
 	p.deadline = time.Now().Add(p.svc.cfg.PushTimeout)
-	// The transport refuses an unread tip for its missing objects, so the scan goes on with the others.
-	commits, _, err := gittransport.AddedCommits(p.store, p.tips)
+	commits, unread, err := gittransport.AddedCommits(p.store, p.tips)
 	if err != nil {
 		p.stop("walk failed", err)
 		return
 	}
+	p.unread = unread
 	p.commits = parentsFirstCommits(commits)
 	for _, c := range p.commits {
 		p.byHash[c.Hash] = c

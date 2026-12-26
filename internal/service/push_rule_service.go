@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/glob"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -112,6 +113,20 @@ func (s *PushRuleService) load(ctx context.Context, repoID, userID int64) (*comp
 		}
 	}
 	return c, nil
+}
+
+// standingFor is the pattern that protects something inside path, as far as its part before any wildcard tells.
+func (c *compiledPushRules) standingFor(path string) string {
+	for _, g := range c.paths {
+		literal := g.pattern
+		if i := strings.IndexAny(literal, `*?[{\`); i >= 0 {
+			literal = literal[:i]
+		}
+		if strings.HasPrefix(literal, path+"/") {
+			return g.pattern
+		}
+	}
+	return ""
 }
 
 func (c *compiledPushRules) protecting(path string) string {

@@ -509,3 +509,29 @@ func TestPushRules_Exempt(t *testing.T) {
 		t.Errorf("a fork starts with rules %+v (%v)", rules, err)
 	}
 }
+
+func TestPushRules_AHeadThatIsNoBranchIsJudged(t *testing.T) {
+	for _, strategy := range []string{"ff", "merge", "squash", "rebase"} {
+		t.Run(strategy, func(t *testing.T) {
+			f := openForkedPull(t)
+			testutil.Exec(t, f.db, `UPDATE repositories SET allow_rebase_merge = TRUE WHERE id = $1`, f.id)
+			setPushRules(t, f.db, f.id, model.PushRules{ProtectedPaths: []string{"x.txt"}})
+			tip := branchHash(t, f.git, "main")
+			fork, err := f.git.Reference("refs/pull/1/head", true)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for i, head := range []string{"refs/pull/1/head", fork.Hash().String()} {
+				rr := requestAPIBody(f.api, http.MethodPost, "/api/v1/repos"+f.path+"/pulls", f.owner.token,
+					`{"title":"x","head_branch":"`+head+`","base_branch":"main"}`)
+				if rr.Code != http.StatusCreated {
+					t.Fatalf("open pull: %d %s", rr.Code, rr.Body)
+				}
+				rr = requestAPIBody(f.api, http.MethodPatch, "/api/v1/repos"+f.path+"/pulls/"+strconv.Itoa(i+2), f.owner.token,
+					`{"state":"merged","merge_strategy":"`+strategy+`"}`)
+				assertRefused(t, head, rr.Code, rr.Body.String(), "merge blocked: protected path: x.txt, changed in ")
+			}
+			assertRef(t, f.raceRepo, "main", tip)
+		})
+	}
+}
