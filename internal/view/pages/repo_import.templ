@@ -272,13 +272,13 @@ templ RepoImport(data view.RepoImportData) {
 	}
 }
 
-templ importOption(name, label, note string, on bool, hide string) {
+templ importOption(name, label, note string, on bool, hideWhen string) {
 	<label
-		if hide != "" {
-			x-show={ "!(" + hide + ")" }
+		if hideWhen != "" {
+			x-show={ "!(" + hideWhen + ")" }
 		}
 		class="border border-border rounded-md p-3 flex items-start gap-3" :class="mirror ? 'cursor-not-allowed bg-muted' : 'cursor-pointer hover:bg-accent'">
-		<input type="checkbox" name={ name } value="1" checked?={ on } x-model={ name } :disabled={ importOptionOff(hide) } class="mt-0.5 h-4 w-4 accent-[hsl(var(--ring))] disabled:opacity-50"/>
+		<input type="checkbox" name={ name } value="1" checked?={ on } x-model={ name } :disabled={ importOptionOff(hideWhen) } class="mt-0.5 h-4 w-4 accent-[hsl(var(--ring))] disabled:opacity-50"/>
 		<span :class="mirror && 'opacity-50'">
 			<span class="block text-[13.5px] font-medium">{ label }</span>
 			<span class="mt-0.5 block text-[12.5px] text-muted-foreground">{ note }</span>
@@ -945,11 +945,11 @@ func importFormState(f view.ImportForm) string {
 	return string(b)
 }
 
-func importOptionOff(hide string) string {
-	if hide == "" {
+func importOptionOff(hideWhen string) string {
+	if hideWhen == "" {
 		return "mirror"
 	}
-	return "mirror || " + hide
+	return "mirror || " + hideWhen
 }
 
 func importSourceOrigin(source string) string {

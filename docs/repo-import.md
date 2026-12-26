@@ -48,8 +48,8 @@ Imported verdicts never count toward a merge, before or after a [claim](#outside
   category becomes Q&A and any other becomes General, and a label carries the original name.
 - **Closed.** A discussion can't be closed here. One that was closed at the source without an answer arrives locked.
 - **Answer.** Only a top-level reply can be the answer here, so a nested one that was accepted moves to the top level.
-- **Hidden and deleted comments** are not brought. One with replies under it keeps its place with a note instead of its
-  text and author. Hidden comments are counted in the report.
+- **Hidden and deleted comments** are not brought. One with replies under it, or that is the answer, keeps its place
+  with a note instead of its text and author. Hidden comments are counted in the report.
 - **Polls** lose their options and votes; the text arrives, and the report counts them.
 
 ### Outside authors
@@ -80,8 +80,9 @@ in the report. An existing repository can't be the target.
 
 1. The form posts to `/repos/import`, or a client to [`POST /api/v1/imports`](./api-reference.md#repository-imports).
    The job is a row in `imports`, and the browser goes to `/repos/import/{id}`.
-2. **Check**, only with records: the token, whether the source is private, and its highest numbers. A failure creates
-   nothing. A private source with a public repository here pauses the job until someone confirms it.
+2. **Check**, only with records: the token, whether the source is private, and its highest numbers. A token that may not
+   read discussions fails it when they were asked for. A failure creates nothing. A private source with a public
+   repository here pauses the job until someone confirms it.
 3. **Clone** into `<git.repos_root>/.import-tmp/<job id>`: only branches, tags and the pull request heads are fetched,
    and the `origin` remote is removed.
 4. **Publish.** `RepoService.CreateFromImport` re-checks the user's right to the owner, claims the name, inserts the row

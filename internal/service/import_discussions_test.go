@@ -100,8 +100,8 @@ func newDiscussionProject(t *testing.T) *discussionProject {
 	p.discussions = []obj{
 		discussion(8, "q&a", true, obj{"body": "See " + web + "9 and " + p.URL + "/octo/rocket/issues/3", "isAnswered": true, "closed": true, "labels": obj{"nodes": []obj{{"name": "bug"}}}}),
 		discussion(9, "Polls", false, obj{"closed": true, "poll": obj{"question": "Tabs?"}, "author": nil}),
-		discussion(10, "How do I", true, obj{"locked": true, "author": obj{"__typename": "Bot", "databaseId": 9, "login": "octo-app"}}),
-		discussion(13, "IDEAS", false, nil),
+		discussion(10, "How do I", true, obj{"closed": true, "isAnswered": true, "author": obj{"__typename": "Bot", "databaseId": 9, "login": "octo-app"}}),
+		discussion(13, "IDEAS", false, obj{"locked": true}),
 		discussion(43, "General", false, obj{"createdAt": day(21), "updatedAt": day(21)}),
 		discussion(44, "General", false, obj{"createdAt": "2999-01-01T10:00:00Z"}),
 	}
@@ -113,6 +113,7 @@ func newDiscussionProject(t *testing.T) *discussionProject {
 		10: {
 			comment("d1", "", gone), comment("d2", "", merged(gone, obj{"under": []obj{comment("d3", "Still here", nil)}})),
 			comment("h1", "Rude", obj{"isMinimized": true}), comment("h2", "Rude too", obj{"isMinimized": true, "under": []obj{comment("h3", "Be nice", nil)}}),
+			comment("h4", "The hidden answer", obj{"isMinimized": true, "isAnswer": true}),
 			comment("late", "Later", obj{"createdAt": "2999-01-01T10:00:00Z"}),
 		},
 	}
@@ -139,20 +140,22 @@ func TestImport_DiscussionsFromGitHub(t *testing.T) {
 	wantRows(t, "discussions", rows(t, f.db, discussionRows, repo),
 		"8 | Discussion 8 | Q&A | false | true | octo-alice@"+host+" | true | 01-08 | 01-09 | bug",
 		"9 | Discussion 9 | General | true | false | ghost@"+host+" | true | 01-09 | 01-10 | Polls",
-		"10 | Discussion 10 | Q&A | true | false | octo-app[bot]@"+host+" | true | 01-10 | 01-11 | How do I",
-		"13 | Discussion 13 | Ideas | false | false | octo-alice@"+host+" | true | 01-13 | 01-14 | -",
+		"10 | Discussion 10 | Q&A | false | true | octo-app[bot]@"+host+" | true | 01-10 | 01-11 | How do I",
+		"13 | Discussion 13 | Ideas | true | false | octo-alice@"+host+" | true | 01-13 | 01-14 | -",
 		"43 | Discussion 43 | General | false | false | octo-alice@"+host+" | true | 01-21 | 01-21 | -")
 	wantRows(t, "replies", rows(t, f.db, replyRows, repo),
 		"8 | First | octo-bob | - | false | false | 01-12", "8 | Nested | octo-bob | First | false | false | 01-12",
 		"8 | The answer | octo-bob | - | true | true | 01-12", "8 | Thanks | octo-alice | First | false | false | 01-12",
 		"8 | Second | octo-bob | - | false | false | 01-12", "8 | Third | octo-bob | - | false | false | 01-12",
-		"10 | *This comment was deleted at the source.* | ghost | - | false | false | 01-12",
-		"10 | Still here | octo-bob | *This comment was deleted at the source.* | false | false | 01-12",
+		"10 | *This comment was deleted.* | ghost | - | false | false | 01-12",
+		"10 | Still here | octo-bob | *This comment was deleted.* | false | false | 01-12",
 		"10 | *This comment was hidden at the source.* | ghost | - | false | false | 01-12",
-		"10 | Be nice | octo-bob | *This comment was hidden at the source.* | false | false | 01-12")
+		"10 | Be nice | octo-bob | *This comment was hidden at the source.* | false | false | 01-12",
+		"10 | *This comment was hidden at the source.* | ghost | - | true | true | 01-12")
 	wantRows(t, "body", rows(t, f.db, `SELECT body FROM discussions WHERE repo_id = $1 AND number = 8`, repo),
 		"See [#9](/"+f.user+"/rocket/discussions/9) and "+src.URL+"/octo/rocket/issues/3")
-	wantRows(t, "left out", rows(t, f.db, itemRows, repo), "poll | 9 | left_out | "+importPollLeft, "reply | h1 | left_out | "+importHiddenReply)
+	wantRows(t, "left out", rows(t, f.db, itemRows, repo), "poll | 9 | left_out | "+importPollLeft, "reply | h1 | left_out | "+importHiddenReply,
+		"reply | hidden:h2 | left_out | "+importHiddenReply, "reply | hidden:h4 | left_out | "+importHiddenReply)
 
 	d := &model.Discussion{RepoID: repo, AuthorID: f.userID, AuthorName: f.user, Title: "Ours"}
 	if err := f.db.QueryRow(`SELECT id FROM discussion_categories WHERE name = 'General'`).Scan(&d.CategoryID); err != nil {
@@ -162,6 +165,19 @@ func TestImport_DiscussionsFromGitHub(t *testing.T) {
 	n, err := discussions.NextNumber(context.Background(), repo)
 	if err != nil || n != 45 {
 		t.Errorf("the next discussion is %d, %v; want 45", n, err)
+	}
+	for author, want := range map[string]int{"ghost": 5, "octo-alice@" + host: 3, "octo-alice": 0} {
+		total := 0
+		for _, state := range []string{"open", "answered", "closed"} {
+			_, n, err := discussions.ListPage(context.Background(), repo, store.DiscussionListFilter{State: state, AuthorName: author, Limit: 10})
+			if err != nil {
+				t.Fatal(err)
+			}
+			total += n
+		}
+		if total != want {
+			t.Errorf("author:%s finds %d, want %d", author, total, want)
+		}
 	}
 }
 
@@ -302,4 +318,21 @@ func TestImport_ADiscussionStaysWithinTheLimits(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestImport_NumbersStartAboveDiscussionsLeftBehind(t *testing.T) {
+	f := newImportFixture(t, localImports)
+	repo := f.importAll(t, newDiscussionProject(t).FakeSource, model.ImportProviderGitHub, nil)
+	wantRows(t, "floor", rows(t, f.db, `SELECT number_floor FROM repositories WHERE id = $1`, repo), "44")
+}
+
+func TestImport_ATokenWithoutDiscussionsCreatesNothing(t *testing.T) {
+	f := newImportFixture(t, localImports)
+	src := newDiscussionProject(t)
+	src.refuse.Store("discussions(first:1,")
+	job := f.finish(t, f.start(t, src.FakeSource, model.ImportProviderGitHub, onlyDiscussions).ID)
+	if job.Status != ImportFailed || job.RepoID != nil || job.Error != errImportDiscussionsRefused.Error()+"." {
+		t.Errorf("%s, repository %v: %s", job.Status, job.RepoID, job.Error)
+	}
+	f.importAll(t, src.FakeSource, model.ImportProviderGitHub, nil)
 }

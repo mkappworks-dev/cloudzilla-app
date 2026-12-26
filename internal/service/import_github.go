@@ -72,13 +72,15 @@ func (g *githubSource) check(ctx context.Context, job model.Import) (sourceInfo,
 			info.floor = max(info.floor, newest[0].Number)
 		}
 	}
-	if job.Discussions {
-		newest, err := g.newestDiscussion(ctx)
-		if err != nil && !sourceRefused(err) {
-			return sourceInfo{}, err
-		}
-		info.floor = max(info.floor, newest)
+	newest, err := g.newestDiscussion(ctx)
+	var status *sourceStatusError
+	switch {
+	case job.Discussions && errors.As(err, &status):
+		return sourceInfo{}, errImportDiscussionsRefused
+	case err != nil && !sourceRefused(err):
+		return sourceInfo{}, err
 	}
+	info.floor = max(info.floor, newest)
 	var me githubUser
 	if _, err := g.get(ctx, g.endpoint("/user", nil), &me); err != nil && !sourceRefused(err) {
 		return sourceInfo{}, err

@@ -111,6 +111,8 @@ func (s *ImportService) checkSource(ctx context.Context, run *importRun) error {
 		return importFailure(pause.msg)
 	case pause != nil, run.ctx.Err() != nil:
 		return err
+	case errors.Is(err, errImportDiscussionsRefused):
+		return importFailure(err.Error() + ".")
 	case errors.Is(err, errSourceGone):
 		return importFailure(name + " has no such repository, or the token can't read it.")
 	case errors.As(err, &status):

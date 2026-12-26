@@ -87,15 +87,21 @@ func (r *recordImporter) replies(ctx context.Context) error {
 }
 
 func (r *recordImporter) addReply(ctx context.Context, it model.ImportItem, c sourceReply) error {
+	kept := c.replies > 0 || c.answer
 	switch {
-	case c.created.After(r.run.job.CreatedAt), c.deleted && c.replies == 0:
+	case c.created.After(r.run.job.CreatedAt), c.deleted && !kept:
 		return nil
-	case c.hidden && !c.deleted && c.replies == 0:
-		it.State, it.Reason = model.ImportItemLeftOut, importHiddenReply
-		return r.s.items.Note(ctx, r.repo.ID, it)
 	case c.deleted:
-		c.author, c.body = sourceNobody, "*This comment was deleted at the source.*"
+		c.author, c.body = sourceNobody, "*This comment was deleted.*"
 	case c.hidden:
+		note := it
+		note.State, note.Reason = model.ImportItemLeftOut, importHiddenReply
+		if kept {
+			note.Key = "hidden:" + it.Key
+		}
+		if err := r.s.items.Note(ctx, r.repo.ID, note); err != nil || !kept {
+			return err
+		}
 		c.author, c.body = sourceNobody, "*This comment was hidden at the source.*"
 	}
 	_, body, err := r.words(ctx, importWords{kind: it.Kind, key: it.Key, body: c.body, url: c.url, nodeID: c.key})

@@ -103,7 +103,8 @@ func (s *DiscussionStore) ListPage(ctx context.Context, repoID int64, f Discussi
 		where = append(where, `(d.title ILIKE `+p+` ESCAPE '\' OR d.body ILIKE `+p+` ESCAPE '\')`)
 	}
 	if f.AuthorName != "" {
-		where = append(where, "LOWER(d.author_name) = LOWER("+b.arg(f.AuthorName)+")")
+		p := b.arg(f.AuthorName)
+		where = append(where, `(LOWER(d.author_name) = LOWER(`+p+`) OR d.author_id = (SELECT id FROM users WHERE LOWER(username) = LOWER(`+p+`)))`)
 	}
 	for _, id := range f.LabelIDs {
 		where = append(where, "EXISTS (SELECT 1 FROM discussion_labels dl WHERE dl.discussion_id = d.id AND dl.label_id = "+b.arg(id)+")")
