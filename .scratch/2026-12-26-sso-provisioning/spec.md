@@ -200,7 +200,7 @@ A failure while applying groups is logged and does not block the sign-in.
 - A synced organization membership ends when no mapped group gives it and the person is in none of its teams.
 - Making a synced member an owner by any route clears `synced`, so sync never removes an owner.
 - Removing a synced member, or their leaving, is refused with `409` on every route while group sync is on, as the next
-  sync would undo it. With it off, it works.
+  sync would undo it. With it off, it works, and so it does for a membership that no group of the current source gives.
 - Switching the source changes no membership. Those already synced follow the new source once it reports.
 - Organization owners see an "SSO" badge on the People tab and on teams.
 

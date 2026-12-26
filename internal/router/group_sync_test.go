@@ -212,6 +212,26 @@ func TestGroupSync_RemovalIsRefusedWhileOn(t *testing.T) {
 	e.wantIn(jo, "out")
 }
 
+func TestGroupSync_WhatNoGroupGivesCanBeRemoved(t *testing.T) {
+	e := newGroupEnv(t)
+	jo := testutil.SeedUser(t, e.db, "jo")
+	name := e.column(jo, "username")
+	e.mapGroup("eng", "acme/red")
+	e.signIn(jo, "eng")
+	e.source(model.GroupSourceSCIM)
+	if code := e.as(e.owner, http.MethodDelete, "/api/v1/orgs/acme/teams/red/members/"+name, nil); code != http.StatusNoContent {
+		t.Errorf("from the team = %d, want 204", code)
+	}
+	e.wantIn(jo, "out")
+	e.source(model.GroupSourceSAML)
+	e.signIn(jo, "eng")
+	e.source(model.GroupSourceSCIM)
+	if code := e.as(e.owner, http.MethodDelete, "/api/v1/orgs/acme/members/"+name, nil); code != http.StatusNoContent {
+		t.Errorf("from the organization = %d, want 204", code)
+	}
+	e.wantIn(jo, "out")
+}
+
 func TestGroupSync_SwitchingTheSourceRemovesNobody(t *testing.T) {
 	e := newGroupEnv(t)
 	jo, al := testutil.SeedUser(t, e.db, "jo"), testutil.SeedUser(t, e.db, "al")

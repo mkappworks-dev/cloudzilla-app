@@ -179,7 +179,7 @@ func (s *TeamStore) AddMember(ctx context.Context, orgID, teamID, userID int64) 
 	return nil
 }
 
-// RemoveMember refuses a synced member while group sync is on: the next sync would add them back.
+// RemoveMember refuses a synced member whom a group still gives, as OrgStore.RemoveMember does.
 func (s *TeamStore) RemoveMember(ctx context.Context, orgID, teamID, userID int64) ([]model.MembershipChange, error) {
 	var changes []model.MembershipChange
 	err := inTx(ctx, s.db, "team remove member", func(tx *sql.Tx) error {
@@ -192,15 +192,15 @@ func (s *TeamStore) RemoveMember(ctx context.Context, orgID, teamID, userID int6
 		}
 		var synced bool
 		err = tx.QueryRowContext(ctx,
-			`SELECT tm.synced FROM team_members tm JOIN teams t ON t.id = tm.team_id
-			  WHERE t.id = $2 AND t.org_id = $1 AND tm.user_id = $3`, orgID, teamID, userID).Scan(&synced)
+			`SELECT tm.synced AND `+givenTeam+` FROM team_members tm JOIN teams t ON t.id = tm.team_id
+			  WHERE t.id = $3 AND t.org_id = $2 AND tm.user_id = $4`, source, orgID, teamID, userID).Scan(&synced)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
 		}
 		if err != nil {
 			return fmt.Errorf("team remove member: %w", err)
 		}
-		if synced && source != model.GroupSourceOff {
+		if synced {
 			return ErrSyncedMember
 		}
 		if _, err := tx.ExecContext(ctx, `DELETE FROM team_members WHERE team_id = $1 AND user_id = $2`, teamID, userID); err != nil {

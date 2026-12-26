@@ -180,7 +180,8 @@ func (s *OrgStore) SetOwner(ctx context.Context, orgID, userID int64) error {
 	return nil
 }
 
-// RemoveMember refuses a synced member, or one in a synced team, while group sync is on: the next sync would add them back.
+// RemoveMember refuses a synced member, or one in a synced team, whom a group still gives: the next sync would add them
+// back. One left from an earlier source can go.
 func (s *OrgStore) RemoveMember(ctx context.Context, orgID, userID int64) error {
 	return s.changeMember(ctx, orgID, userID, true, refuseSynced,
 		`WITH left_teams AS (
@@ -237,9 +238,9 @@ func refuseSynced(ctx context.Context, tx *sql.Tx, orgID, userID int64) error {
 	}
 	var synced bool
 	if err := tx.QueryRowContext(ctx,
-		`SELECT EXISTS (SELECT 1 FROM org_members WHERE org_id = $1 AND user_id = $2 AND synced)
-		     OR EXISTS (SELECT 1 FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE t.org_id = $1 AND tm.user_id = $2 AND tm.synced)`,
-		orgID, userID).Scan(&synced); err != nil {
+		`SELECT EXISTS (SELECT 1 FROM org_members om WHERE om.org_id = $2 AND om.user_id = $3 AND `+givenOrg+`
+		    AND (om.synced OR EXISTS (SELECT 1 FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE t.org_id = $2 AND tm.user_id = $3 AND tm.synced)))`,
+		set.Source, orgID, userID).Scan(&synced); err != nil {
 		return fmt.Errorf("org member synced: %w", err)
 	}
 	if synced {
