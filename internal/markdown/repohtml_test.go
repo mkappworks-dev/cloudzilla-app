@@ -56,6 +56,9 @@ func TestRenderRepoFile_HTML(t *testing.T) {
 		{"root src", `<img src="/a.png">`, `<img src="/o/r/raw/main/a.png"/>`},
 		{"src above the root", `<img src="../../../a.png">`, `<img src="/o/r/raw/main/a.png"/>`},
 		{"protocol-relative src", `<img src="//cdn.test/a.png">`, `<img src="//cdn.test/a.png"/>`},
+		{"backslash and percent are escaped", `<img src="..\..\x.png" srcset="100%.png">`, `<img src="/o/r/raw/main/docs/..%5C..%5Cx.png" srcset="/o/r/raw/main/docs/100%25.png"/>`},
+		{"escapes are not doubled", `<img src="a%20b c.png">`, `<img src="/o/r/raw/main/docs/a%20b%20c.png"/>`},
+		{"query with an ampersand", `<img src="https://e.test/b?a=1&amp;b=2">`, `<img src="https://e.test/b?a=1&amp;b=2"/>`},
 		{"href keeps its suffix", `<a href="b.md?plain=1#L2">b</a>`, `<p><a href="/o/r/blob/main/docs/b.md?plain=1#L2">b</a></p>` + "\n"},
 		{"mailto href", `<a href="mailto:a@b.test">b</a>`, `<p><a href="mailto:a@b.test">b</a></p>` + "\n"},
 		{

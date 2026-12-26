@@ -10,6 +10,7 @@ import (
 	"github.com/yuin/goldmark/v2/ast"
 	"github.com/yuin/goldmark/v2/renderer"
 	ghtml "github.com/yuin/goldmark/v2/renderer/html"
+	"github.com/yuin/goldmark/v2/util"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/atom"
 )
@@ -118,7 +119,7 @@ func (h *repoHTML) sanitizeAttrs(attrs []html.Attribute, names []string) []html.
 }
 
 func (h *repoHTML) resolveURL(prefix, dest string) (string, bool) {
-	dest = strings.TrimSpace(dest)
+	dest = strings.ReplaceAll(string(util.URLEscape([]byte(strings.TrimSpace(dest)))), "&amp;", "&")
 	u, err := url.Parse(dest)
 	if err != nil || !slices.Contains([]string{"", "http", "https", "mailto"}, u.Scheme) {
 		return "", false
@@ -175,6 +176,17 @@ func balanceHTML(rendered string) (string, error) {
 	for _, n := range nodes {
 		root.AppendChild(n)
 	}
+	prefixHeadingLinks(root)
+	var out strings.Builder
+	for n := range root.ChildNodes() {
+		if err := html.Render(&out, n); err != nil {
+			return "", err
+		}
+	}
+	return out.String(), nil
+}
+
+func prefixHeadingLinks(root *html.Node) {
 	headings := map[string]bool{}
 	for n := range root.Descendants() {
 		if id := attrOf(n, "id"); id != nil {
@@ -191,13 +203,6 @@ func balanceHTML(rendered string) (string, error) {
 			}
 		}
 	}
-	var out strings.Builder
-	for n := range root.ChildNodes() {
-		if err := html.Render(&out, n); err != nil {
-			return "", err
-		}
-	}
-	return out.String(), nil
 }
 
 func attrOf(n *html.Node, key string) *html.Attribute {

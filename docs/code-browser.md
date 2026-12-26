@@ -312,10 +312,10 @@ leading `/` from the repository root, and neither climbs above the root.
 | `br`       | none                                                                 |
 
 Any other tag is dropped and its text kept, except `script`, `style`, `iframe`, `noscript`, `textarea`, `title` and the
-like, which go with their content. `href`, `src` and every `srcset` candidate resolve as Markdown links and images do.
-An absolute URL must be `http`, `https` or `mailto`; anything else is removed. The document is then parsed and written
-back out, so an unclosed or stray tag can't reach the page around it. HTML nested deeper than 512 elements is all
-dropped.
+like, which go with their content when they stand in an HTML block (inside a line of Markdown their text stays, as plain
+text). `href`, `src` and every `srcset` candidate resolve as Markdown links and images do. An absolute URL must be
+`http`, `https` or `mailto`; anything else is removed. The document is then parsed and written back out, so an unclosed
+or stray tag can't reach the page around it. HTML nested deeper than 512 elements is all dropped.
 
 A `<source media="(prefers-color-scheme: …)">` follows the theme picked in the app, not the system's: the layout's theme
 script rewrites the query.
