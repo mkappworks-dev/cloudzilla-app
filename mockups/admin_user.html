@@ -42,6 +42,10 @@
   </div>
 </dialog>
 <div id="cz-footer"></div>
+<script>window.CZ_CONFIRM_FACTORS = { code: true };</script>
+<script src="/assets/field-validation.js"></script>
+<script src="identity-dialog.js"></script>
+<script src="username-card.js"></script>
 <script>
 (function () {
   var CLS = {
@@ -51,7 +55,7 @@
   };
   var USERS = {
     malith: { name: 'Malith Kuruppu', email: 'malith@example.test', verified: true, sa: true, susp: null, totp: true, password: true, signin: 'Password, Google', created: 'Jan 12, 2026', last: 'Nov 6, 2026 08:12 UTC', orgs: [] },
-    daisy: { name: 'Daisy Okafor', email: 'daisy@example.test', verified: true, sa: false, susp: null, totp: false, password: true, signin: 'Password', created: 'Feb 3, 2026', last: 'Nov 5, 2026 11:47 UTC', orgs: [] },
+    daisy: { name: 'Daisy Okafor', email: 'daisy@example.test', verified: true, sa: false, susp: null, totp: false, password: true, signin: 'Password', created: 'Feb 3, 2026', last: 'Nov 5, 2026 11:47 UTC', orgs: [], former: [{ name: 'daisy-okafor', until: 'Jan 18, 2027', redirects: true }] },
     yumi: { name: 'Yumi Tanaka', email: 'yumi@example.test', verified: true, sa: false, susp: null, totp: true, password: true, signin: 'Password, LDAP', created: 'Feb 19, 2026', last: 'Nov 5, 2026 17:20 UTC', orgs: [] },
     rchen: { name: 'Rosa Chen', email: 'rchen@example.test', verified: true, sa: false, susp: null, totp: false, password: false, signin: 'SAML', created: 'Mar 7, 2026', last: 'Nov 3, 2026 21:05 UTC', orgs: [] },
     tomas: { name: 'Tomas Novak', email: 'tomas@example.test', verified: false, sa: false, susp: 'Nov 6, 2026 09:41 UTC', totp: false, password: true, signin: 'Password', created: 'Apr 22, 2026', last: null, orgs: ['acme-corp'] },
@@ -146,6 +150,22 @@
       '<p class="text-[12px] text-muted-foreground">Pass it on to @' + name + ' yourself. They were emailed a notice that you issued it, without the link. Issuing another link replaces this one.</p></div></div>';
   }
 
+  function usernameCard() {
+    return '<div class="' + CLS.card + '"><div class="' + CLS.ch + '"><h2 class="text-base font-semibold tracking-tight">Username</h2>' +
+      '<p class="' + CLS.cd + '">Changes the account’s URL and the owner of its repositories. They are emailed.</p></div>' +
+      '<div class="p-5"><div id="username-form"></div><div id="former-names" class="mt-6 border-t border-border pt-5"><h3 class="text-sm font-medium">Former usernames</h3></div></div></div>';
+  }
+  function fillUsernameCard() {
+    var box = document.getElementById('former-names');
+    box.appendChild(CzUsername.names({ names: u.former || [] }));
+    box.hidden = !(u.former || []).length;
+    document.getElementById('username-form').appendChild(CzUsername.form({ id: 'admin-username', name: name, images: name === 'daisy', onRename: function (old, next) {
+      u.former = [{ name: old, until: 'Feb 4, 2027', redirects: true }].concat(u.former || []);
+      USERS[next] = u;
+      name = next;
+      render();
+    } }));
+  }
   function orgOwners() {
     var forms = u.orgs.map(function (org, i) {
       return '<form class="flex flex-wrap items-end justify-between gap-3" data-org-form="' + esc(org) + '"><div class="min-w-0">' +
@@ -178,7 +198,8 @@
       '<span class="text-muted-foreground" aria-hidden="true">/</span><h1 class="text-2xl font-semibold tracking-tight">' + name + '</h1>' + roleBadge() + statusBadge() + '</div>' +
       details() +
       (self ? '<p class="text-sm text-muted-foreground">This is your account. Change it under <a href="account_settings.html" class="underline">Account settings</a>.</p>'
-        : actions() + (u.orgs.length ? orgOwners() : '') + del());
+        : actions() + usernameCard() + (u.orgs.length ? orgOwners() : '') + del());
+    if (!self) fillUsernameCard();
     document.title = name + ' · Users — Cloudzilla';
   }
 
@@ -270,9 +291,6 @@
   render();
 })();
 </script>
-<script>window.CZ_CONFIRM_FACTORS = { code: true };</script>
-<script src="/assets/field-validation.js"></script>
-<script src="identity-dialog.js"></script>
 <script src="shell.js"></script>
 </body>
 </html>

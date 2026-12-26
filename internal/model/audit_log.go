@@ -119,6 +119,8 @@ const (
 	AuditActionAdminUserCredentialsRevoke = "admin.user.credentials_revoke"
 	AuditActionAdminOrgOwnerAdd           = "admin.org.owner_add"
 	AuditActionAdminUserDelete            = "admin.user.delete"
+	AuditActionAdminUserRename            = "admin.user.rename"
+	AuditActionAdminNameRelease           = "admin.user.name_release"
 	AuditActionAdminSigningKeyRotate      = "admin.signing_key.rotate"
 )
 

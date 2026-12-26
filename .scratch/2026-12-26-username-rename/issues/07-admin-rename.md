@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 06
 
 Spec: [../spec.md](../spec.md) (Requests; Pages)
@@ -13,6 +13,6 @@ The admin routes, the actions on `/admin/users/{username}`, held names of delete
 
 ## Acceptance criteria
 
-- [ ] A superadmin renames another account past the hold limit and releases a held name; their own account is refused
-- [ ] A name held for a deleted account can be released
-- [ ] Page and mock checked in light and dark at 1440, 820 and 390
+- [x] A superadmin renames another account past the hold limit and releases a held name; their own account is refused
+- [x] A name held for a deleted account can be released
+- [x] Page and mock checked in light and dark at 1440, 820 and 390

@@ -96,6 +96,8 @@ var AuditActions = []AuditChoice{
 	{AuditActionAdminUser2FAReset, "Reset two-factor"},
 	{AuditActionAdminUserCredentialsRevoke, "Revoked a user's tokens and keys"},
 	{AuditActionAdminUserDelete, "Deleted a user"},
+	{AuditActionAdminUserRename, "Renamed a user"},
+	{AuditActionAdminNameRelease, "Released a user's former username"},
 	{AuditActionAdminOrgOwnerAdd, "Added an organization owner"},
 	{AuditActionAdminSigningKeyRotate, "Rotated the instance signing key"},
 	{AuditActionAdminIPAllowlistAdd, "Added an IP allowlist rule"},
