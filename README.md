@@ -112,6 +112,7 @@ The first visit redirects to `/setup`. For a populated instance instead, run `ma
 | [docs/package-registry.md](./docs/package-registry.md) | OCI registry and generic packages, tokens, quotas, GC                                   |
 | [docs/git-lfs.md](./docs/git-lfs.md)                   | Git LFS: Batch API, linking, quotas, sweep                                              |
 | [docs/repo-import.md](./docs/repo-import.md)           | Import jobs, records and packages from GitHub and GitLab, SSRF guard, `import.*` config |
+| [docs/repo-rules.md](./docs/repo-rules.md)             | Tag protection and push rules: what they check, on which paths, and how they refuse     |
 | [docs/repo-mirrors.md](./docs/repo-mirrors.md)         | Pull and push mirrors: sync, scheduler, read-only guard, credentials                    |
 | [docs/secret-scanning.md](./docs/secret-scanning.md)   | Secret patterns, alerts, push protection                                                |
 | [docs/signed-commits.md](./docs/signed-commits.md)     | GPG/SSH signature verification, instance signing                                        |

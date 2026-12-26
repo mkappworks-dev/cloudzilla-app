@@ -793,6 +793,37 @@ which means anyone with write access; while the flag is set, deleting every list
 admin bypass alone; see [pr-merge](./pr-merge.md#the-pr-pages-merge-box) for what each rule refuses on merge and
 [git-transport](./git-transport.md#concurrent-ref-updates) on push.
 
+## Tag Protections
+
+| Method | Path                                             | Auth      | Description                                       |
+| ------ | ------------------------------------------------ | --------- | ------------------------------------------------- |
+| GET    | `/api/v1/repos/:owner/:repo/tag-protections`     | CanManage | List the tag rules, in the order they are matched |
+| POST   | `/api/v1/repos/:owner/:repo/tag-protections`     | CanManage | Create a rule; `201` with the rule                |
+| PATCH  | `/api/v1/repos/:owner/:repo/tag-protections/:id` | CanManage | Update a rule; a field left out keeps its value   |
+| DELETE | `/api/v1/repos/:owner/:repo/tag-protections/:id` | CanManage | Delete a rule; `204`                              |
+
+Form fields: `pattern` (required, unique in the repository), `restrict_creation`, `allow_workflows` and
+`allow_admin_bypass` (`true` or `false`, default `false`), and `create_allowlist` and `move_allowlist`, names as in
+`push_allowlist` above. With `restrict_creation` off anyone with write access creates matching tags. An empty
+`move_allowlist` means nobody moves or deletes one, and `allow_move=false` empties it. A bad pattern, a pattern already
+used or an unknown name is `422`. The JSON carries the same names, the lists as arrays of `{name, team}`. See
+[repo-rules](./repo-rules.md#tag-rules).
+
+## Push Rules
+
+| Method | Path                                    | Auth      | Description                                                                            |
+| ------ | --------------------------------------- | --------- | -------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/repos/:owner/:repo/push-rules` | CanManage | The repository's push rules; all off, with `updated_at` null, until they are first set |
+| PUT    | `/api/v1/repos/:owner/:repo/push-rules` | CanManage | Change them; a field left out keeps its value                                          |
+
+Form fields: `max_file_mb` (a number of MB, up to 2048; empty or 0 is no limit), `protected_paths` (one glob per line),
+`allowlist` (who may change them, names as above), `commit_message_pattern` (a Go regular expression, empty for any
+message) and `allow_admin_bypass`. A value that can't be saved is `422`. The answer is
+`{max_file_bytes, protected_paths, allowlist, commit_message_pattern, allow_admin_bypass, updated_at}`, with the size in
+bytes. See [repo-rules](./repo-rules.md#push-rules).
+
+A write that a rule refuses, on any route that commits, merges or makes a branch or tag, is `422` with the refusal.
+
 ## Reading code
 
 JSON reads over a repository's git data. Each needs read access (a private repository the caller can't read is `404`,

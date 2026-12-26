@@ -501,8 +501,8 @@ email, shown on their own profile, away from apps); `/settings/*` form posts (in
 Google and `/settings/email/resend-verification`), `/verify-email` and `/auth/google/callback`; `/api/v1/user/*` (SSH
 keys, PATs, TOTP, saved replies, accepting repository transfers), `/api/v1/oauth/*`, `/api/v1/admin/*`,
 `/api/v1/notifications/*`, `/api/v1/gists`, `/api/v1/markdown/preview`; repo administration (`hooks`, `collaborators`,
-`keys`, `topics`, `transfer`, `archive`, `unarchive`, `restore`, `delete`, `template`, branch protections, settings);
-and org administration.
+`keys`, `topics`, `transfer`, `archive`, `unarchive`, `restore`, `delete`, `template`, branch protections, tag
+protections, push rules, settings); and org administration.
 
 A refused request gets `403` with `{"error":"insufficient_scope"}` and
 `WWW-Authenticate: Bearer error="insufficient_scope", scope="<narrowest scope that would admit it>"` (the `scope`
@@ -521,7 +521,8 @@ carries one, so a bad or finished token gets `401` and is never treated as anony
   for writing. `CanManage` and `IsOwner` never consult it, so branch protection applies without the admin bypass.
 - **Routes** are a closed table of their own in `internal/middleware/workflow_token.go`: a route nobody listed answers
   `403`. `TestWorkflowToken_EveryAPIRouteIsListedOrRefused` walks the router and fails on a mismatch. HTML pages, `/v2`,
-  `/api/runner/*`, settings, hooks, keys, collaborators, branch protections, discussions, wiki and projects are closed.
+  `/api/runner/*`, settings, hooks, keys, collaborators, branch protections, tag protections, push rules, discussions,
+  wiki and projects are closed.
 - **Other repositories**: reads of listed routes work where anyone may read, a private one is `404`, and every write is
   `403`.
 - **Fork pull requests**: every permission is capped at `read`, and each request checks that the pull request's author
@@ -623,9 +624,9 @@ environment with read access, whatever the role; an administrator who isn't one 
 environment allows it. `POST /{owner}/{repo}/actions/runs/{number}/review` takes a session only, so personal access
 tokens, OAuth tokens and the Workflow token get `403`, and `cz run view` and `watch` link to the page instead.
 
-**Manage** includes: adding, changing and removing `reader` and `writer` collaborators, branch protection, deploy keys,
-topics, wiki deletion, webhook CRUD, repo settings page access, CI secrets, environments, repository runners and the
-CI/CD toggle.
+**Manage** includes: adding, changing and removing `reader` and `writer` collaborators, branch protection,
+[tag protection and push rules](./repo-rules.md), deploy keys, topics, wiki deletion, webhook CRUD, repo settings page
+access, CI secrets, environments, repository runners and the CI/CD toggle.
 
 **Grant / revoke `admin`** (owner-only, `IsOwner`): giving someone the `admin` role, changing an admin's role, and
 removing an admin. An admin collaborator who tries gets `403`; otherwise they could make a second account of theirs
@@ -1633,6 +1634,7 @@ verify); `/v2/token` is `core`, per PAT user.
 | Web commit paths   | No `.git` component (any case, NTFS or HFS+ alias); at most 4096 bytes                                                                                                                                                                               |
 | SSRF protection    | Webhooks and imports dial only vetted public addresses, an import's API, images and files included; webhooks follow no redirects                                                                                                                     |
 | Branch protection  | A push that violates a rule is refused per ref, before the ref is written; `require_pull_request` also refuses browser commits and branch deletes, admins included unless the rule sets `allow_admin_bypass` (audited as `branch_protection.bypass`) |
+| Repository rules   | [Tag rules and push rules](./repo-rules.md) are checked before a ref moves, on push, web commits, the API and merges; a failed check refuses                                                                                                         |
 | Password storage   | bcrypt hashed                                                                                                                                                                                                                                        |
 | TOTP               | HMAC-SHA1 with bcrypt-hashed backup codes                                                                                                                                                                                                            |
 | PAT                | `crypto/rand` generated, SHA-256-hashed for storage, limited to its scopes                                                                                                                                                                           |

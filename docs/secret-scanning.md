@@ -141,11 +141,12 @@ yet on the server: a commit a ref already holds is not "added" by a later push, 
 
 ## Push protection
 
-Both transports build their `vet` hook with `PushVetService.Begin`, so branch protection and the secret check cannot
-drift; see [git-transport](./git-transport.md#push-protection). The scan runs once per push, shared across refs: it
-walks the commits the push adds (`gittransport.AddedCommits`), reads only the blobs each commit changed against its
-parents, and memoises by commit, so two refs sharing a commit scan once and produce one alert. Branches and tags are
-scanned, deletes are not.
+Both transports build their `vet` hook with `PushVetService.Begin`, so branch protection,
+[repository rules](./repo-rules.md) and the secret check cannot drift. The secret check runs last, so a push that a rule
+refuses files no alert; see [git-transport](./git-transport.md#push-protection). The scan runs once per push, shared
+across refs: it walks the commits the push adds (`gittransport.AddedCommits`), reads only the blobs each commit changed
+against its parents, and memoises by commit, so two refs sharing a commit scan once and produce one alert. Branches and
+tags are scanned, deletes are not.
 
 A refused ref reads as one status line, over HTTP and SSH alike. go-git advertises no side-band, so there are no
 `remote:` lines, and HTTP stays `200` and SSH exit `0`:

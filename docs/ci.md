@@ -296,10 +296,12 @@ Git over HTTP takes it as the Basic password with any username. `GITHUB_SERVER_U
 Instance's address.
 
 **Who it acts as.** The built-in user `cloudzilla-actions`, never the person who started the Run, so it has no
-administrator's bypass and branch protection applies to it in full. It reaches the Job's own repository only. What it
-may never do, whatever its permissions, is in [access control](./access-control.md#workflow-token): approve a pull
-request, change or merge a change to files under `.cloudzilla/workflows/` and `.cloudzilla/actions/` or to an
-`action.yml`, turn on auto-merge, or use a route that no permission names.
+administrator's bypass, and branch protection and [push rules](./repo-rules.md) apply to it in full. Where a tag rule
+restricts who may create a tag, the token may only if the rule lets Workflows, and it never moves or deletes a protected
+tag. It reaches the Job's own repository only. What it may never do, whatever its permissions, is in
+[access control](./access-control.md#workflow-token): approve a pull request, change or merge a change to files under
+`.cloudzilla/workflows/` and `.cloudzilla/actions/` or to an `action.yml`, turn on auto-merge, or use a route that no
+permission names.
 
 **No loops.** A push or tag made with it, or a pull request it opens or reopens, starts no Runs. `workflow_dispatch`
 does.
