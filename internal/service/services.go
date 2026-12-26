@@ -96,6 +96,7 @@ type Services struct {
 	Attachment         *AttachmentService
 	Export             *ExportService
 	SecretAlert        *SecretAlertService
+	SecretRule         *SecretRuleService
 	SecretScan         *SecretScanService
 	PushScan           *PushScanService
 	PushVet            *PushVetService
@@ -168,7 +169,9 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	secretAlertSvc := NewSecretAlertService(stores.SecretAlert)
 	notifSvc := NewNotificationService(stores.Notification, stores.Watch, repoSvc, emailSvc, userSvc).WithThreadSubscriptions(threadSubSvc).
 		WithUnsubscribeLinks(cfg.Auth.JWTSecret)
-	secretScanSvc := NewSecretScanService(stores.SecretScan, stores.Repo, secretAlertSvc, notifSvc, cfg.Git, cfg.SecretScanning)
+	secretRuleSvc := NewSecretRuleService(stores.SecretRule)
+	secretScanSvc := NewSecretScanService(stores.SecretScan, stores.Repo, secretAlertSvc, notifSvc, cfg.Git, cfg.SecretScanning).WithRules(secretRuleSvc)
+	secretRuleSvc.OnChange(secretScanSvc.Wake)
 	mirrorSvc.WithSecretScans(secretScanSvc).WithNotifications(notifSvc).WithPushMirrors(pushMirrorSvc)
 	commitStatusSvc := NewCommitStatusService(stores.CommitStatus, stores.Repo, stores.Pull, stores.BranchProtection, code)
 	avatarSvc := NewAvatarService(stores.User, stores.Org, stores.Avatar, orgSvc)
@@ -242,7 +245,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	tokenRevoker := NewTokenRevoker(stores.AccessToken, auditSvc, notifSvc)
 	secretScanSvc.WithTokenResolver(tokenRevoker)
 	pushScanSvc := NewPushScanService(secretAlertSvc, cfg.SecretScanning, cfg.Server.BaseURL).WithNotifier(singleAlertNotifier{notifSvc}).
-		WithTokenResolver(tokenRevoker)
+		WithTokenResolver(tokenRevoker).WithRules(secretRuleSvc)
 	packageSvc := NewPackageService(stores.Package, stores.User, cfg.Quota).WithLimits(cfg.Packages).WithAccess(repoSvc, orgSvc)
 	repoSvc.WithPackages(packageSvc)
 	userSvc.WithPackages(packageSvc)
@@ -343,6 +346,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		Attachment:         attachmentSvc,
 		Export:             exportSvc,
 		SecretAlert:        secretAlertSvc,
+		SecretRule:         secretRuleSvc,
 		SecretScan:         secretScanSvc,
 		PushScan:           pushScanSvc,
 		PushVet:            NewPushVetService(branchProtectionSvc, pushScanSvc).WithLFS(stores.LFS, cfg.LFS),

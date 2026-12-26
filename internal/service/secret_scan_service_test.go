@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"sort"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -397,6 +398,22 @@ func treeBomb(t *testing.T, st storage.Storer) plumbing.Hash {
 		h = putObject(t, st, tree)
 	}
 	return putObject(t, st, &object.Commit{TreeHash: h, Message: "bomb"})
+}
+
+func TestBackfill_OverlongPathSkipsOnlyItself(t *testing.T) {
+	f := newScanFixture(t, defaultScanCfg)
+	st := memory.NewStorage()
+	deep := putObject(t, st, &object.Tree{Entries: []object.TreeEntry{{Name: "f", Mode: filemode.Regular, Hash: putBlob(t, st, "x")}}})
+	for range 20 {
+		deep = putObject(t, st, &object.Tree{Entries: []object.TreeEntry{{Name: strings.Repeat("d", 250), Mode: filemode.Dir, Hash: deep}}})
+	}
+	tree := putObject(t, st, &object.Tree{Entries: []object.TreeEntry{
+		{Name: "a", Mode: filemode.Dir, Hash: deep}, {Name: "b", Mode: filemode.Regular, Hash: putBlob(t, st, awsKey)}}})
+	setRef(t, st, "refs/heads/main", putObject(t, st, &object.Commit{TreeHash: tree, Message: "m"}))
+	w, err := f.svc.scanHistory(context.Background(), f.repo, st)
+	if err != nil || !w.incomplete || len(w.opened) != 1 {
+		t.Errorf("err = %v, incomplete = %v, opened = %d", err, w.incomplete, len(w.opened))
+	}
 }
 
 type fixedRules struct{ rs *secretscan.Ruleset }

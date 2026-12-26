@@ -472,6 +472,7 @@ func (p *PushScan) scanCommits(ctx context.Context, commits []*object.Commit) {
 func (p *PushScan) scanCommit(ctx context.Context, c *object.Commit) bool {
 	// A commit a stopped scan left half done is scanned again from the start.
 	delete(p.findings, c.Hash)
+	p.treesVisited = 0
 	tree, err := c.Tree()
 	if err != nil {
 		p.stop("read tree", err)
@@ -490,8 +491,8 @@ func (p *PushScan) scanCommit(ctx context.Context, c *object.Commit) bool {
 
 // bases are the same directory's trees in the commit's parents.
 func (p *PushScan) scanTree(ctx context.Context, commit plumbing.Hash, tree *object.Tree, bases []*object.Tree, prefix string) bool {
-	if !p.visitTree(ctx, prefix) {
-		return false
+	if descend, ok := p.visitTree(ctx, prefix); !descend {
+		return ok
 	}
 	known := make(map[plumbing.Hash][]object.TreeEntry)
 	for _, b := range bases {
@@ -560,8 +561,8 @@ func (p *PushScan) scanMoved(ctx context.Context, commit plumbing.Hash, e object
 	case filemode.Submodule, filemode.Symlink:
 		return true
 	case filemode.Dir:
-		if !p.visitTree(ctx, to) {
-			return false
+		if descend, ok := p.visitTree(ctx, to); !descend {
+			return ok
 		}
 		tree, err := object.GetTree(p.store, e.Hash)
 		if err != nil {
@@ -579,18 +580,19 @@ func (p *PushScan) scanMoved(ctx context.Context, commit plumbing.Hash, e object
 	return rules.PathMode(from) >= rules.PathMode(to) || p.scanBlob(ctx, commit, to, e.Hash)
 }
 
-// visitTree bounds the walk itself: one tree can sit at exponentially many paths without a new blob to read.
-func (p *PushScan) visitTree(ctx context.Context, path string) bool {
+// visitTree bounds the walk itself: one tree can sit at exponentially many paths without a new blob to read. Past its
+// tree limits it skips the tree and not the push, so one commit cannot hide the others from the scan.
+func (p *PushScan) visitTree(ctx context.Context, path string) (descend, ok bool) {
 	p.treesVisited++
 	switch {
 	case ctx.Err() != nil || p.budgeted && time.Now().After(p.deadline):
 		p.stop("timeout", nil)
+		return false, false
 	case p.treesVisited > maxTreeVisits || len(path) > maxTreePath:
 		p.stop("max_trees", nil)
-	default:
-		return true
+		return false, true
 	}
-	return false
+	return true, true
 }
 
 func (p *PushScan) scanBlob(ctx context.Context, commit plumbing.Hash, path string, h plumbing.Hash) bool {
@@ -704,7 +706,6 @@ func (p *PushScan) PostReceive(ctx context.Context, commands []*packp.Command) {
 		return
 	}
 	p.budgeted = false
-	p.treesVisited = 0
 	p.unfinished = make(map[plumbing.Hash]bool)
 	for _, c := range applied {
 		p.unfinished[c.Hash] = p.incomplete && !p.scanned[c.Hash]

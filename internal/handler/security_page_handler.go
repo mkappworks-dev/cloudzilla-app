@@ -309,7 +309,12 @@ func (h *Handler) securitySnippet(ctx context.Context, repo *model.Repository, a
 		CommitShort: view.ShortSHA(loc.CommitSHA),
 		FileURL:     "/" + repo.OwnerName + "/" + repo.Name + "/blob/" + loc.CommitSHA + "/" + loc.FilePath + "#L" + strconv.Itoa(loc.LineNumber),
 	}
-	snip, err := h.Services.Code.SecretSnippet(ctx, repo.OwnerName, repo.Name, secretscan.Default(), alert, loc)
+	rules, err := h.Services.SecretRule.ForSnippets(ctx, repo.ID)
+	if err != nil {
+		slog.Error("security: load rules failed", "repo_id", repo.ID, "error", err)
+		rules = secretscan.Default()
+	}
+	snip, err := h.Services.Code.SecretSnippet(ctx, repo.OwnerName, repo.Name, rules, alert, loc)
 	if err != nil {
 		if !errors.Is(err, service.ErrCommitGone) {
 			slog.Warn("security: read snippet failed", "alert_id", alert.ID, "error", err)

@@ -88,7 +88,8 @@ open alerts and closes those that no longer match.
 
 - `secretscan` stays a pure package. `Scan` moves onto an immutable `Ruleset`: built-in rules, compiled custom rules,
   modes and globs. `Finding` gains the resolved mode; `Confidence` goes.
-- `SecretRuleService.For(ctx, repoID)` builds the ruleset, cached per repository and dropped on a write to the rules.
+- `SecretRuleService.For(ctx, repoID)` builds the ruleset from the database each time. A load is a few small reads once per
+  push, and a cache would go stale in any other process.
 - All four callers take it: the push scan, the web editor check, the history scan and the snippet reader. The snippet
   reader uses the unfiltered form (`ScanUnfiltered` today), which also ignores modes and paths and includes deleted
   rules, so a closed alert still shows its line.

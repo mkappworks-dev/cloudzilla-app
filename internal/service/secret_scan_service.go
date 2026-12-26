@@ -65,11 +65,15 @@ func (s *SecretScanService) MarkPending(ctx context.Context, repoID int64) error
 	if err := s.scans.MarkPending(ctx, repoID); err != nil {
 		return err
 	}
+	s.Wake()
+	return nil
+}
+
+func (s *SecretScanService) Wake() {
 	select {
 	case s.wake <- struct{}{}:
 	default:
 	}
-	return nil
 }
 
 // The bool is whether the scan stopped at its budget.
@@ -203,8 +207,12 @@ func (w *historyWalk) walkTree(ctx context.Context, h plumbing.Hash, prefix stri
 		return nil
 	}
 	// One tree can sit at exponentially many paths, so the visits need a bound of their own.
-	if ctx.Err() != nil || len(w.trees) >= maxTreeVisits || len(prefix) > maxTreePath {
+	if ctx.Err() != nil || len(w.trees) >= maxTreeVisits {
 		return errScanBudget
+	}
+	if len(prefix) > maxTreePath {
+		w.incomplete = true
+		return nil
 	}
 	w.trees[at] = struct{}{}
 	tree, err := object.GetTree(w.st, h)
