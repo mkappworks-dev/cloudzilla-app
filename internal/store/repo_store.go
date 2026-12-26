@@ -98,16 +98,37 @@ func (s *RepoStore) CreateWithOwnerName(ctx context.Context, r *model.Repository
 	return insertRepo(ctx, s.db, r)
 }
 
+// The repository's owner by the name it is stored under. Locking the row makes an insert wait for a rename in progress
+// and then find no owner, rather than store the old name.
+const namedOwnerCTE = `named_owner AS MATERIALIZED (SELECT 1 FROM users WHERE id = $1 AND username = $2 FOR KEY SHARE)`
+
+const namedOwnerCond = `($1::bigint IS NULL OR EXISTS (SELECT 1 FROM named_owner))`
+
+func requireNamedOwner(ctx context.Context, tx *sql.Tx, userID int64, username string) error {
+	var one int
+	err := tx.QueryRowContext(ctx, `SELECT 1 FROM users WHERE id = $1 AND username = $2 FOR KEY SHARE`, userID, username).Scan(&one)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrUserRenamed
+	}
+	if err != nil {
+		return fmt.Errorf("lock repo owner: %w", err)
+	}
+	return nil
+}
+
 func insertRepo(ctx context.Context, db queryRower, r *model.Repository) error {
 	now := time.Now().UTC()
 	err := db.QueryRowContext(ctx,
 		`WITH dropped AS (
 		   DELETE FROM repo_aliases WHERE lower(owner_name) = lower($2) AND lower(name) = lower($5)
-		 )
+		 ), `+namedOwnerCTE+`
 		 INSERT INTO repositories (owner_id, owner_name, org_id, created_by, name, description, private, default_branch, created_at, updated_at, number_floor)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
+		 SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9::timestamptz, $10::timestamptz, $11 WHERE `+namedOwnerCond+` RETURNING id`,
 		nullID(r.OwnerID), r.OwnerName, nullID(r.OrgID), nullID(r.CreatedBy), r.Name, r.Description, r.Private, r.DefaultBranch, now, now, r.NumberFloor,
 	).Scan(&r.ID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrUserRenamed
+	}
 	if err != nil {
 		return repoWriteErr("repo create with owner name", err)
 	}
@@ -466,6 +487,11 @@ func (s *RepoStore) UpdateOwner(ctx context.Context, repoID int64, oldOwnerName,
 		return fmt.Errorf("update repo owner: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
+	if newOwnerID != 0 {
+		if err := requireNamedOwner(ctx, tx, newOwnerID, newOwnerName); err != nil {
+			return err
+		}
+	}
 	res, err := tx.ExecContext(ctx,
 		`UPDATE repositories SET owner_id = $1, org_id = $2, owner_name = $3, share_ci_sources = false, updated_at = $4
 		 WHERE id = $5 AND owner_name = $6 AND name = $7 AND deleted_at IS NULL`,
@@ -630,11 +656,14 @@ func (s *RepoStore) Fork(ctx context.Context, r *model.Repository) error {
 	err := s.db.QueryRowContext(ctx,
 		`WITH dropped AS (
 		   DELETE FROM repo_aliases WHERE lower(owner_name) = lower($2) AND lower(name) = lower($5)
-		 )
+		 ), `+namedOwnerCTE+`
 		 INSERT INTO repositories (owner_id, owner_name, org_id, created_by, name, description, private, default_branch, is_fork, fork_of_id, created_at, updated_at)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, TRUE, $9, $10, $11) RETURNING id`,
+		 SELECT $1, $2, $3, $4, $5, $6, $7, $8, TRUE, $9, $10::timestamptz, $11::timestamptz WHERE `+namedOwnerCond+` RETURNING id`,
 		nullID(r.OwnerID), r.OwnerName, nullID(r.OrgID), nullID(r.CreatedBy), r.Name, r.Description, r.Private, r.DefaultBranch, r.ForkOfID, now, now,
 	).Scan(&r.ID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrUserRenamed
+	}
 	if err != nil {
 		return repoWriteErr("repo fork", err)
 	}

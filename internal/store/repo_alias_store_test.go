@@ -147,7 +147,7 @@ func TestRepoStore_Create_DropsAliasAtItsPath(t *testing.T) {
 	db := openStoreDB(t)
 	ctx := context.Background()
 	suffix := testutil.UniqueSuffix(t)
-	ownerName := "alias_owner_" + suffix
+	ownerName := "testuser_" + suffix
 	ownerID := testutil.SeedUser(t, db, suffix)
 	repoID := testutil.SeedRepo(t, db, ownerID, ownerName, suffix)
 	aliases := store.NewRepoAliasStore(db)

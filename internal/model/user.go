@@ -59,6 +59,7 @@ func (u *User) Suspended() bool {
 
 type SessionState struct {
 	Version      int
+	Username     string
 	IsSuperadmin bool
 }
 
