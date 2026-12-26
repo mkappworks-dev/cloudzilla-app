@@ -3,13 +3,14 @@ package components
 import "strconv"
 
 type ReviewDialogData struct {
-	ReviewsURL   string
-	Number       int
-	BaseBranch   string
-	IsAuthor     bool
-	PendingCount int
-	PullOpen     bool
-	DiscardURL   string
+	ReviewsURL    string
+	Number        int
+	BaseBranch    string
+	IsAuthor      bool
+	MatchedAuthor bool
+	PendingCount  int
+	PullOpen      bool
+	DiscardURL    string
 	// HeadSHA is the head commit the page showed; the verdict is recorded against it, not whatever is pushed later.
 	HeadSHA string
 }
@@ -80,7 +81,11 @@ templ ReviewDialog(d ReviewDialogData) {
 					} else if d.IsAuthor {
 						<p class="text-[12px] text-muted-foreground inline-flex items-start gap-1.5">
 							<svg class="shrink-0 mt-px" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg>
-							You opened this pull request, so you can only comment on it.
+							if d.MatchedAuthor {
+								This pull request was imported from an account matched to yours, so you can only comment on it.
+							} else {
+								You opened this pull request, so you can only comment on it.
+							}
 						</p>
 					}
 				</div>

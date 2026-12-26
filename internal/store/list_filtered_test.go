@@ -278,7 +278,10 @@ func TestPullStore_ReviewFilterAndStates(t *testing.T) {
 	review(p4, f.bobID, f.bob, "changes_requested")
 	review(p4, f.aliceID, f.alice, "approved")
 	review(p5, f.bobID, f.bob, "approved")
-	review(p5, f.aliceID, f.alice, "approved")
+	carol := testutil.SeedUser(t, f.db, "carol"+testutil.UniqueSuffix(t))
+	t.Cleanup(func() { testutil.Exec(t, f.db, `DELETE FROM pull_reviews WHERE author_id = $1`, carol) })
+	review(p5, carol, "carol", "approved")
+	review(p3, f.aliceID, f.alice, "approved")
 	review(p1, f.aliceID, f.alice, "commented")
 
 	s := store.NewPullStore(f.db)

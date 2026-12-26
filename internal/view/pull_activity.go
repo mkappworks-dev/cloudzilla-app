@@ -85,6 +85,9 @@ func reviewActivity(src ActivitySource) []ActivityItem {
 			continue
 		}
 		it.State = model.PRReviewChangesRequested
+		if r.DismissedReason == model.ClaimedAfterApproving {
+			it.State = model.PRReviewApproved
+		}
 		dismissed := ActivityItem{Kind: ActivityDismissal, At: r.UpdatedAt, Actor: r.DismissedBy, Reviewer: r.AuthorName, Reason: r.DismissedReason}
 		if r.DismissedAt != nil {
 			dismissed.At = *r.DismissedAt

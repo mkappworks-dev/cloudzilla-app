@@ -27,6 +27,13 @@ func TestReviewDialog_AuthorCanOnlyComment(t *testing.T) {
 	}
 }
 
+func TestReviewDialog_SaysWhyAnUnclaimedImportTakesOnlyComments(t *testing.T) {
+	out := renderReviewDialog(t, ReviewDialogData{ReviewsURL: "/r", Number: 3, BaseBranch: "main", IsAuthor: true, MatchedAuthor: true, PullOpen: true})
+	if !strings.Contains(out, "imported from an account matched to yours") || strings.Contains(out, "You opened this pull request") {
+		t.Errorf("the note doesn't name the import: %s", out)
+	}
+}
+
 func TestReviewDialog_ReviewerGetsAllThreeVerdicts(t *testing.T) {
 	out := renderReviewDialog(t, ReviewDialogData{ReviewsURL: "/api/v1/repos/o/r/pulls/3/reviews", Number: 3, BaseBranch: "main", PullOpen: true})
 	for _, v := range []string{`value="commented"`, `value="approved"`, `value="changes_requested"`} {

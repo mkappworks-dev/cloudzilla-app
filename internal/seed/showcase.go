@@ -358,7 +358,7 @@ func (c *showcase) seedPulls() error {
 		return err
 	}
 	c.report.Comments++
-	if _, err := c.svcs.Pull.SetState(c.ctx, r.OwnerName, r.Name, attempt.Number, model.PRStateClosed); err != nil {
+	if _, err := c.svcs.Pull.SetState(c.ctx, r.OwnerName, r.Name, attempt.Number, model.PRStateClosed, c.owner.ID); err != nil {
 		return err
 	}
 	return c.svcs.PullEvent.Record(c.ctx, attempt.ID, c.owner.ID, c.owner.Username, model.PullEventClosed, "")

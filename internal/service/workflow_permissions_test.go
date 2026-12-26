@@ -242,6 +242,7 @@ func TestWorkflowToken_ItsPushesAndPullRequestsStartNoRuns(t *testing.T) {
 	e.pushBranch("main", sha, bot)
 	pr := &model.PullRequest{ID: 0, RepoID: e.repo.ID, Number: 1, HeadBranch: "topic", BaseBranch: "main"}
 	e.svcs.WorkflowRun.OnPullRequest(testCtx, e.repo, nil, pr, "opened", bot)
+	e.svcs.WorkflowRun.OnPullRequest(testCtx, e.repo, nil, pr, "reopened", bot)
 	if runs := e.runs(); len(runs) != 0 {
 		t.Fatalf("the bot started %d runs", len(runs))
 	}

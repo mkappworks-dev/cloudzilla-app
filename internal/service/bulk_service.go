@@ -216,7 +216,7 @@ func (s *BulkService) applyPull(ctx context.Context, repo *model.Repository, act
 			out.Err = fmt.Errorf("already %s", want)
 			return out
 		}
-		updated, err := s.pulls.SetState(ctx, owner, name, n, want)
+		updated, err := s.pulls.SetState(ctx, owner, name, n, want, actor.UserID)
 		if err != nil {
 			out.Err = err
 			return out

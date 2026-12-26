@@ -76,7 +76,7 @@ func (h *Handler) approversOf(ctx context.Context, repo *model.Repository, pull 
 	}
 	latest := map[string]model.PullReview{}
 	for _, rv := range reviews {
-		if rv.ImportedAuthor != "" || rv.SubmittedAt == nil || rv.DismissedAt != nil || rv.State != model.PRReviewApproved && rv.State != model.PRReviewChangesRequested {
+		if !rv.Counts || rv.SubmittedAt == nil || rv.DismissedAt != nil || rv.State != model.PRReviewApproved && rv.State != model.PRReviewChangesRequested {
 			continue
 		}
 		if old, ok := latest[rv.AuthorName]; !ok || rv.SubmittedAt.After(*old.SubmittedAt) {

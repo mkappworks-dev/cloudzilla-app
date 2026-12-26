@@ -508,8 +508,8 @@ Some controls and forms have no behaviour. In particular:
   `repo.html?import=running|paused|reader|done` shows the "Still importing" banner, `reader` without its link and `done`
   only the link in About. The author states of `issue_detail.html`, `pr.html`, `issues.html`, `pulls.html`,
   `discussions.html`, `discussion_detail.html`, `releases.html` and `release_detail.html` show an outside author, one
-  offered to the viewer (`?author=offered`) and one the viewer has claimed. All of these are in the page's Mock state
-  button.
+  offered to the viewer (`?author=offered`) and one the viewer has claimed; in the last two states `pr.html` opens as
+  `#viewer=author`, without Review changes. All of these are in the page's Mock state button.
 - **Mock-only state:** `release_new.html` and `release_detail.html` switch their Assets card with `?state=`:
   `queued|uploading|partial` on the new release, `empty|uploading|error` on a saved one.
 - **Team grants:** the Repositories section of the opened team in `org_profile.html` changes and removes rows in the

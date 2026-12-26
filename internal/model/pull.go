@@ -2,6 +2,7 @@ package model
 
 import (
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -68,7 +69,21 @@ type PullRequest struct {
 	RepoOwner string `db:"-" json:"repo_owner,omitempty"`
 	RepoName  string `db:"-" json:"repo_name,omitempty"`
 
-	ImportedAuthor string `db:"-" json:"imported_author,omitempty"`
+	ImportedAuthor    string `db:"-" json:"imported_author,omitempty"`
+	ImportedAccountID int64  `db:"-" json:"-"`
+}
+
+func (p *PullRequest) IsAuthor(userID int64) bool {
+	return slices.Contains(p.Authors(), userID)
+}
+
+func (p *PullRequest) Authors() []int64 {
+	return slices.DeleteFunc([]int64{p.AuthorID, p.ImportedAccountID}, func(id int64) bool { return id == 0 })
+}
+
+func (p *PullRequest) IgnoresVerdict(r PullReview) bool {
+	return p.State != PRStateMerged && p.ImportedAccountID != 0 && r.AuthorID == p.ImportedAccountID &&
+		(r.State == PRReviewApproved || r.State == PRReviewChangesRequested)
 }
 
 // Names the head in the base repository: the branch, or for a pull request from another repository the ref that holds a

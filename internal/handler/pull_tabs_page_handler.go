@@ -485,7 +485,7 @@ type pullViewer struct {
 }
 
 func (h *Handler) sinceReview(ctx context.Context, owner, repoName string, pull *model.PullRequest, who pullViewer, files []service.DiffPaths) *view.SinceReview {
-	if who.ID == 0 || !who.CanWrite || who.ID == pull.AuthorID || pull.State != model.PRStateOpen {
+	if who.ID == 0 || !who.CanWrite || pull.IsAuthor(who.ID) || pull.State != model.PRStateOpen {
 		return nil
 	}
 	warn := func(err error) {

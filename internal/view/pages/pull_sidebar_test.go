@@ -120,3 +120,27 @@ func TestPullSidebar_ConversationKeepsThePeople(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewerRows_LeaveOutAMatchedAuthorsVerdict(t *testing.T) {
+	names := func(state model.PRState, verdict model.PRReviewState) int {
+		return len(reviewerRows(view.PullDetailData{
+			Pull:    model.PullRequest{AuthorID: 1, ImportedAccountID: 7, State: state},
+			Reviews: []model.PullReview{{AuthorID: 7, AuthorName: "carol", State: verdict}, {AuthorID: 1, AuthorName: "octo@h.test", State: model.PRReviewApproved}},
+		}))
+	}
+	for _, tc := range []struct {
+		state   model.PRState
+		verdict model.PRReviewState
+		want    int
+	}{
+		{model.PRStateOpen, model.PRReviewApproved, 1},
+		{model.PRStateOpen, model.PRReviewChangesRequested, 1},
+		{model.PRStateOpen, model.PRReviewCommented, 2},
+		{model.PRStateOpen, model.PRReviewDismissed, 2},
+		{model.PRStateMerged, model.PRReviewApproved, 2},
+	} {
+		if got := names(tc.state, tc.verdict); got != tc.want {
+			t.Errorf("%s, %s: %d rows, want %d", tc.state, tc.verdict, got, tc.want)
+		}
+	}
+}

@@ -364,12 +364,19 @@ dialog's reason is required (at most 500 characters). `PullReviewService.Dismiss
 into `dismissed` (migration 121, with `dismissed_by_name`, `dismissed_reason` and `dismissed_at`), which neither
 `HasChangesRequested` nor `CountApprovals` counts, so the merge unblocks and auto-merge gets a turn. Activity keeps the
 request for changes and adds "dismissed the review by …: reason", and the action is audited as `pull.review.dismiss`
-(target the pull request, metadata `review_id`, `reviewer`, `reason`). Only a standing request for changes can be
-dismissed; approvals can't. When the reviewer submits again, the new verdict replaces the dismissal.
+(target the pull request, metadata `review_id`, `reviewer`, `reason`). An admin can only dismiss a standing request for
+changes, not an approval. When the reviewer submits again, the new verdict replaces the dismissal.
 
 **Imported verdicts:** a `pull_reviews` row with an `imported_author_id` is shown but never counts, as an approval or as
 requested changes, also after its author [claimed](./repo-import.md#outside-authors) it. A review the claimer submits
-here replaces the row and counts.
+here replaces the row and counts, unless the pull request is their own.
+
+**The author's own verdicts:** `SubmitReview` refuses an Approve or Request changes from the pull request's author
+(`ErrOwnPullVerdict`). For an imported pull request that includes the account in `imported_authors.offered_to` or
+`claimed_by`, while the ghost user still holds the row and after a dismissal (`PullRequest.IsAuthor`). A verdict that
+account gave earlier never counts: the store's `reviewCounts` leaves it out of the approval count, the code owner check,
+requested changes, a team request's "reviewed" and the review state on lists, and the Reviewers card hides it. Claiming
+the pull request turns it into `dismissed`, unless the pull request is merged.
 
 **Stale approvals:** a review records the head commit it was given on (`pull_reviews.commit_sha`, migration 152): the
 `head_sha` the review dialog was rendered with, or the pull request's cached head when the request names none. A branch
