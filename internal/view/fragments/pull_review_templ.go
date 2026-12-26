@@ -18,7 +18,7 @@ import (
 )
 
 func IsPullAuthor(base view.BasePage, pull *model.PullRequest) bool {
-	return base.CurrentUser != nil && base.CurrentUser.UserID == pull.AuthorID
+	return base.CurrentUser != nil && pull.IsAuthor(base.CurrentUser.UserID)
 }
 
 func (d PullChromeData) hasReviewDialog() bool {
@@ -316,6 +316,7 @@ func pullReviewDialog(data PullChromeData) templ.Component {
 				Number:       data.Pull.Number,
 				BaseBranch:   data.Pull.BaseBranch,
 				IsAuthor:     IsPullAuthor(data.Base, data.Pull),
+				Unclaimed:    data.Pull.AuthorID != data.Base.CurrentUser.UserID,
 				HeadSHA:      data.Pull.HeadSHA,
 			}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {

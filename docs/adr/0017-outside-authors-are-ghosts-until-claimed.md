@@ -20,6 +20,8 @@ that Cloudzilla doesn't control, and the person who runs the import can be the o
   the record comes from stays.
 - **Imported verdicts never count.** An imported approval or requested change is a record of what happened elsewhere,
   also after a claim.
+- **An offered name is enough to be the author when it takes rights away.** The account can't approve that person's pull
+  requests, even if it never claims the name or dismisses the offer. Only a claim gives rights.
 
 ## Considered options
 

@@ -68,7 +68,12 @@ type PullRequest struct {
 	RepoOwner string `db:"-" json:"repo_owner,omitempty"`
 	RepoName  string `db:"-" json:"repo_name,omitempty"`
 
-	ImportedAuthor string `db:"-" json:"imported_author,omitempty"`
+	ImportedAuthor    string `db:"-" json:"imported_author,omitempty"`
+	ImportedAccountID int64  `db:"-" json:"-"`
+}
+
+func (p *PullRequest) IsAuthor(userID int64) bool {
+	return userID != 0 && (userID == p.AuthorID || userID == p.ImportedAccountID)
 }
 
 // Names the head in the base repository: the branch, or for a pull request from another repository the ref that holds a

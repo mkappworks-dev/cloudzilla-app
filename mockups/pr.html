@@ -1699,7 +1699,7 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
       </label>
         <p data-when="viewer=author" class="text-[12px] text-muted-foreground inline-flex items-start gap-1.5">
           <svg class="shrink-0 mt-px" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg>
-          You opened this pull request, so you can only comment on it.
+          <span data-own-pull>You opened this pull request, so you can only comment on it.</span>
         </p>
       </div>
     </div>
@@ -2113,7 +2113,8 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
     setPr(shown().pr);
   });
 
-  var state = { tab: 'overview', ci: 'success', pr: 'open', merge: 'stack', viewer: 'reviewer', manage: 'no', head: 'same', pending: 'no', branch: 'delete', restack: 'resolve', desc: 'short', review: 'changed', size: 'few', pull: '341' };
+  var importedAs = new URLSearchParams(location.search).get('author'), importedMine = importedAs === 'offered' || importedAs === 'claimed';
+  var state = { tab: 'overview', ci: 'success', pr: 'open', merge: 'stack', viewer: importedMine ? 'author' : 'reviewer', manage: 'no', head: 'same', pending: 'no', branch: 'delete', restack: 'resolve', desc: 'short', review: 'changed', size: 'few', pull: '341' };
   var headLabels = { same: 'daisy/oauth-scopes', fork: 'daisy/cloudzilla:oauth-scopes', hidden: 'a fork' };
   var pulls = {
     340: { title: 'Scopes table and model', head: 'daisy/scopes-table', pr: 'open', review: 'current', commits: 2, files: 3, added: 58, removed: 0, body: 'Adds the <code>access_token_scopes</code> table and the scope model that the rest of this Stack builds on. Nothing reads the scopes yet.' },
@@ -2279,6 +2280,7 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
       r.closest('label').classList.toggle('opacity-50', author);
       r.closest('label').classList.toggle('cursor-not-allowed', author);
     });
+    if (importedAs === 'offered') text('[data-own-pull]', 'This pull request was imported from an account matched to yours, so you can only comment on it.');
     foldLists();
   }
   function setPr(next) {
@@ -2379,7 +2381,7 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
   })();
 </script>
 <script>
-  function me() { return { reviewer: 'malith', author: 'daisy', readonly: 'mkappworks' }[state.viewer]; }
+  function me() { return { reviewer: 'malith', author: /author=(offered|claimed)/.test(location.search) ? 'malith' : 'daisy', readonly: 'mkappworks' }[state.viewer]; }
 </script>
 <div id="comment-menu" role="menu" popover="auto" class="fixed inset-auto m-0 min-w-[12rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
   <button type="button" role="menuitem" data-edit class="w-full flex items-center px-2 py-1.5 rounded-xs hover:bg-accent text-left">Edit</button>

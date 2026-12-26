@@ -12,6 +12,11 @@ const (
 	PRReviewDismissed        PRReviewState = "dismissed"
 )
 
+const (
+	ClaimedAfterApproving         = "claimed this pull request as their own after approving it"
+	ClaimedAfterRequestingChanges = "claimed this pull request as their own after requesting changes"
+)
+
 type PullReview struct {
 	ID          int64         `db:"id"           json:"id"`
 	PullID      int64         `db:"pull_id"      json:"pull_id"`
@@ -31,6 +36,7 @@ type PullReview struct {
 	UpdatedAt       time.Time  `db:"updated_at"   json:"updated_at"`
 
 	ImportedAuthor string `db:"-" json:"imported_author,omitempty"`
+	Counts         bool   `db:"-" json:"-"`
 }
 
 type ReviewedCommit struct {

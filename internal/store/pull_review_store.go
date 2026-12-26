@@ -156,7 +156,7 @@ func scanPullReview(row interface{ Scan(...any) error }) (model.PullReview, erro
 	if err := row.Scan(
 		&r.ID, &r.PullID, &r.RepoID, &r.AuthorID, &r.AuthorName,
 		&r.State, &r.Body, &submittedAt,
-		&r.DismissedBy, &r.DismissedReason, &dismissedAt, &r.CommitSHA, &r.CreatedAt, &r.UpdatedAt, &r.ImportedAuthor,
+		&r.DismissedBy, &r.DismissedReason, &dismissedAt, &r.CommitSHA, &r.CreatedAt, &r.UpdatedAt, &r.ImportedAuthor, &r.Counts,
 	); err != nil {
 		return r, err
 	}
@@ -172,7 +172,7 @@ func scanPullReview(row interface{ Scan(...any) error }) (model.PullReview, erro
 func (s *PullReviewStore) ListByPull(ctx context.Context, pullID int64) ([]model.PullReview, error) {
 	q := `
 SELECT id, pull_id, repo_id, author_id, author_name, state, body, submitted_at,
-       dismissed_by_name, dismissed_reason, dismissed_at, commit_sha, created_at, updated_at, ` + importedAuthor("pull_reviews") + `
+       dismissed_by_name, dismissed_reason, dismissed_at, commit_sha, created_at, updated_at, ` + importedAuthor("pull_reviews") + `, ` + reviewCounts("pull_reviews") + `
 FROM pull_reviews WHERE pull_id=$1 ORDER BY created_at ASC`
 	rows, err := s.db.QueryContext(ctx, q, pullID)
 	if err != nil {
@@ -202,7 +202,7 @@ func (s *PullReviewStore) ListByPullIDs(ctx context.Context, pullIDs []int64) (m
 	}
 	q := fmt.Sprintf(
 		`SELECT id, pull_id, repo_id, author_id, author_name, state, body, submitted_at,
-		        dismissed_by_name, dismissed_reason, dismissed_at, commit_sha, created_at, updated_at, `+importedAuthor("pull_reviews")+`
+		        dismissed_by_name, dismissed_reason, dismissed_at, commit_sha, created_at, updated_at, `+importedAuthor("pull_reviews")+`, `+reviewCounts("pull_reviews")+`
 		 FROM pull_reviews WHERE pull_id IN (%s) ORDER BY created_at ASC`,
 		strings.Join(placeholders, ","),
 	)
@@ -231,7 +231,7 @@ const NoCommit = "-"
 func (s *PullReviewStore) CountApprovals(ctx context.Context, pullID int64, commitSHA string) (int, error) {
 	var count int
 	err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM pull_reviews WHERE pull_id=$1 AND state='approved' AND author_id <> ghost_user_id() AND imported_author_id IS NULL
+		`SELECT COUNT(*) FROM pull_reviews WHERE pull_id=$1 AND state='approved' AND `+reviewCounts("pull_reviews")+`
 		   AND ($2 = '' OR commit_sha = $2)`,
 		pullID, commitSHA,
 	).Scan(&count)
@@ -241,7 +241,7 @@ func (s *PullReviewStore) CountApprovals(ctx context.Context, pullID int64, comm
 // The same rules as CountApprovals.
 func (s *PullReviewStore) ApproverIDs(ctx context.Context, pullID int64, commitSHA string) ([]int64, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT DISTINCT author_id FROM pull_reviews WHERE pull_id=$1 AND state='approved' AND author_id <> ghost_user_id() AND imported_author_id IS NULL
+		`SELECT DISTINCT author_id FROM pull_reviews WHERE pull_id=$1 AND state='approved' AND `+reviewCounts("pull_reviews")+`
 		   AND ($2 = '' OR commit_sha = $2)`,
 		pullID, commitSHA,
 	)
@@ -263,7 +263,7 @@ func (s *PullReviewStore) ApproverIDs(ctx context.Context, pullID int64, commitS
 func (s *PullReviewStore) HasChangesRequested(ctx context.Context, pullID int64) (bool, error) {
 	var exists bool
 	err := s.db.QueryRowContext(ctx,
-		`SELECT EXISTS(SELECT 1 FROM pull_reviews WHERE pull_id=$1 AND state='changes_requested' AND author_id <> ghost_user_id() AND imported_author_id IS NULL)`,
+		`SELECT EXISTS(SELECT 1 FROM pull_reviews WHERE pull_id=$1 AND state='changes_requested' AND `+reviewCounts("pull_reviews")+`)`,
 		pullID,
 	).Scan(&exists)
 	return exists, err
@@ -354,7 +354,7 @@ func (s *PullReviewStore) RemoveReviewRequest(ctx context.Context, pullID, revie
 func (s *PullReviewStore) GetInPull(ctx context.Context, pullID, reviewID int64) (*model.PullReview, error) {
 	r, err := scanPullReview(s.db.QueryRowContext(ctx, `
 SELECT id, pull_id, repo_id, author_id, author_name, state, body, submitted_at,
-       dismissed_by_name, dismissed_reason, dismissed_at, commit_sha, created_at, updated_at, `+importedAuthor("pull_reviews")+`
+       dismissed_by_name, dismissed_reason, dismissed_at, commit_sha, created_at, updated_at, `+importedAuthor("pull_reviews")+`, `+reviewCounts("pull_reviews")+`
 FROM pull_reviews WHERE id = $1 AND pull_id = $2`, reviewID, pullID))
 	if err != nil {
 		return nil, err

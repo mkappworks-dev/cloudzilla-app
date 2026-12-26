@@ -124,3 +124,30 @@ func TestImportedAuthors_JSONNamesTheSource(t *testing.T) {
 		}
 	}
 }
+
+func TestImportedAuthors_AMatchedAccountIsNotAskedToReview(t *testing.T) {
+	e := newGitMetaEnv(t)
+	first, _ := e.seedImported(t)
+	reviewable := func() bool {
+		t.Helper()
+		body := e.page(t, e.pagePath("/pulls/6"), e.writer.token, false).Body.String()
+		return strings.Contains(body, "data-review ")
+	}
+	if !reviewable() {
+		t.Fatal("a writer with no offer has no Review button")
+	}
+	testutil.Exec(t, e.db, `UPDATE imported_authors SET offered_to = $2 WHERE id = $1`, first, e.writer.id)
+	for _, set := range []string{"dismissed_at = NULL", "dismissed_at = NOW()"} {
+		testutil.Exec(t, e.db, `UPDATE imported_authors SET `+set+` WHERE id = $1`, first)
+		if reviewable() {
+			t.Errorf("%s: the account the author is matched to is offered a review", set)
+		}
+		rec := e.do(t, metaReq{method: "POST", target: e.path("/pulls/6/reviews"), token: e.writer.token, json: `{"state":"approved"}`})
+		if rec.Code != http.StatusUnprocessableEntity {
+			t.Errorf("%s: approve: %d %s", set, rec.Code, rec.Body)
+		}
+	}
+	if body := e.do(t, metaReq{method: "GET", target: e.path("/pulls/6"), token: e.owner.token}).Body.String(); strings.Contains(body, "ImportedAccountID") || strings.Contains(body, "account_id") {
+		t.Errorf("the pull request names the matched account: %s", body)
+	}
+}

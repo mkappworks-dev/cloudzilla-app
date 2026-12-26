@@ -109,6 +109,16 @@ func (s *ImportedAuthorStore) Claim(ctx context.Context, id, userID int64) (mode
 				return fmt.Errorf("claim %s: %w", c.table, err)
 			}
 		}
+		if _, err := tx.ExecContext(ctx, `
+UPDATE pull_reviews rv
+SET state = 'dismissed', dismissed_by_name = u.username, dismissed_at = NOW(), updated_at = NOW(),
+    dismissed_reason = CASE rv.state WHEN 'approved' THEN $3 ELSE $4 END
+FROM pull_requests p, users u
+WHERE p.id = rv.pull_id AND p.imported_author_id = $1 AND p.state <> 'merged' AND u.id = $2 AND rv.author_id = u.id
+  AND rv.imported_author_id IS NULL AND rv.state IN ('approved', 'changes_requested')`,
+			id, userID, model.ClaimedAfterApproving, model.ClaimedAfterRequestingChanges); err != nil {
+			return fmt.Errorf("claim: dismiss own verdicts: %w", err)
+		}
 		return nil
 	})
 }

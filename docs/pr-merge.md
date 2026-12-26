@@ -369,7 +369,14 @@ dismissed; approvals can't. When the reviewer submits again, the new verdict rep
 
 **Imported verdicts:** a `pull_reviews` row with an `imported_author_id` is shown but never counts, as an approval or as
 requested changes, also after its author [claimed](./repo-import.md#outside-authors) it. A review the claimer submits
-here replaces the row and counts.
+here replaces the row and counts, unless the pull request is their own.
+
+**The author's own verdicts:** `SubmitReview` refuses an Approve or Request changes from the pull request's author
+(`ErrOwnPullVerdict`). For an imported pull request that includes the account in `imported_authors.offered_to` or
+`claimed_by`, while the ghost user still holds the row and after a dismissal (`PullRequest.IsAuthor`). A verdict that
+account gave earlier never counts: the store's `reviewCounts` leaves it out of the approval count, the code owner check,
+requested changes, a team request's "reviewed" and the review state on lists. Claiming the pull request turns it into
+`dismissed`, unless the pull request is merged.
 
 **Stale approvals:** a review records the head commit it was given on (`pull_reviews.commit_sha`, migration 152): the
 `head_sha` the review dialog was rendered with, or the pull request's cached head when the request names none. A branch

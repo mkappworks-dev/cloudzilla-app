@@ -40,7 +40,8 @@ pull request whose head branch arrived is an ordinary one. Any other reads its h
 repository as a head that is gone: it can be reviewed, merged and closed, but not pushed to or reopened, and it starts
 no Run. Imported pull requests join no Stack.
 
-Imported verdicts never count toward a merge, before or after a [claim](#outside-authors).
+Imported verdicts never count toward a merge, before or after a [claim](#outside-authors). Neither do verdicts from the
+account a pull request's author [is matched to](#outside-authors).
 
 ### Discussions
 
@@ -67,6 +68,11 @@ in the text such as `@alice` is not a mention.
   only while the account can read the repository.
 - **Rights.** A claim gives an author's rights, which include reading that person's private issues. Its proof is the
   email address on the source's profile, which the source vouches for.
+- **Own pull requests.** The account a name is offered to is the author of its pull requests from the offer on, before a
+  claim, after an undo and after a dismissal, which only hides the offer: it can comment but not approve or request
+  changes. Verdicts it gave before the offer stop counting, and a claim dismisses them on pull requests that aren't
+  merged. An account wrongly matched loses its verdict on those pull requests too, since nothing here tells "not me"
+  from an author who wants to approve their own work. Someone whose name was never offered can't be recognised.
 - **Later.** Deleting the account gives the records back to the Outside author. Claims, dismissals and undos are in the
   audit log.
 

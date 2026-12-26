@@ -41,13 +41,14 @@ An [import](./repo-import.md) creates no notifications and no subscriptions. Som
 pull request is notified of later replies like any author.
 
 Notifications are never created when `actorID == authorID` (self-actions are silent), which covers the comment-only
-review a PR's author may leave on their own PR; the author cannot approve or request changes (`ErrOwnPullVerdict`).
-Every notification, watchers' copies included, is created only if its recipient can read the repo at that moment
-(`RepoService.CanRead`), so watching a repo or having opened the issue, PR or discussion stops counting once the user is
-removed as a collaborator, removed from the org or demoted from org owner. An issue's notifications also skip anyone who
-can't see the issue when it is private (`NotificationStore.IssueHiddenFrom`), since a row carries its title.
-`CommentService` records an @-mention under the same two rules. The exception is `repo_transfer`: its recipient can't
-read a private repo until they accept it. See [below](#rows-hidden-after-access-is-lost) for access lost later.
+review a PR's author may leave on their own PR; the author cannot approve or request changes (`ErrOwnPullVerdict`), nor
+can the account an [imported](./repo-import.md#outside-authors) author is matched to. Every notification, watchers'
+copies included, is created only if its recipient can read the repo at that moment (`RepoService.CanRead`), so watching
+a repo or having opened the issue, PR or discussion stops counting once the user is removed as a collaborator, removed
+from the org or demoted from org owner. An issue's notifications also skip anyone who can't see the issue when it is
+private (`NotificationStore.IssueHiddenFrom`), since a row carries its title. `CommentService` records an @-mention
+under the same two rules. The exception is `repo_transfer`: its recipient can't read a private repo until they accept
+it. See [below](#rows-hidden-after-access-is-lost) for access lost later.
 
 `review_requested` and `assigned` go through `NotifyReviewRequested` and `NotifyAssigned`, called by
 `PullReviewService.RequestReviewers` and `AssigneeService.AddToIssue` / `AddToPull` (both wired with

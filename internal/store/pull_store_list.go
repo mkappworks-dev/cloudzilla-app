@@ -112,7 +112,7 @@ type ReviewRequirement struct {
 }
 
 // Must match the merge check: any changes requested wins, then enough approvals (at least one), then "required" when the
-// base branch demands approvals it lacks. Neither the ghost user's nor imported reviews count.
+// base branch demands approvals it lacks. Neither the ghost user's, imported nor the author's own reviews count.
 func reviewStateExpr(b *listBuilder, required map[string]ReviewRequirement) string {
 	branches := make([]string, 0, len(required))
 	counts := make([]int32, 0, len(required))
@@ -127,9 +127,9 @@ func reviewStateExpr(b *listBuilder, required map[string]ReviewRequirement) stri
 	req := `COALESCE((SELECT t.n FROM unnest(` + b.arg(branches) + `::text[], ` + b.arg(counts) + `::int[]) AS t(branch, n)
 		WHERE t.branch = pr.base_branch), 0)`
 	return `(CASE
-		WHEN EXISTS (SELECT 1 FROM pull_reviews rv WHERE rv.pull_id = pr.id AND rv.state = 'changes_requested' AND rv.author_id <> ghost_user_id() AND rv.imported_author_id IS NULL)
+		WHEN EXISTS (SELECT 1 FROM pull_reviews rv WHERE rv.pull_id = pr.id AND rv.state = 'changes_requested' AND ` + reviewCounts("rv") + `)
 			THEN 'changes_requested'
-		WHEN (SELECT COUNT(*) FROM pull_reviews rv WHERE rv.pull_id = pr.id AND rv.state = 'approved' AND rv.author_id <> ghost_user_id() AND rv.imported_author_id IS NULL
+		WHEN (SELECT COUNT(*) FROM pull_reviews rv WHERE rv.pull_id = pr.id AND rv.state = 'approved' AND ` + reviewCounts("rv") + `
 				AND (NOT pr.base_branch = ANY(` + b.arg(fresh) + `::text[]) OR rv.commit_sha = COALESCE(pr.head_sha, '')))
 			>= GREATEST(` + req + `, 1) THEN 'approved'
 		WHEN ` + req + ` > 0 THEN 'required'
