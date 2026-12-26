@@ -16,6 +16,10 @@ type gitlabSource struct {
 	project string
 	webURL  *url.URL
 	id      int64
+	// fullPath is the project's path today, which the clone URL of a moved project doesn't have.
+	fullPath string
+	// anyoneSeesImages is nil until it was asked.
+	anyoneSeesImages *bool
 }
 
 func (g *gitlabSource) projectID(ctx context.Context) (int64, error) {
@@ -23,12 +27,13 @@ func (g *gitlabSource) projectID(ctx context.Context) (int64, error) {
 		return g.id, nil
 	}
 	var project struct {
-		ID int64 `json:"id"`
+		ID   int64  `json:"id"`
+		Path string `json:"path_with_namespace"`
 	}
 	if _, err := g.get(ctx, g.endpoint(g.path(""), nil), &project); err != nil && !sourceRefused(err) {
 		return 0, err
 	}
-	g.id = project.ID
+	g.id, g.fullPath = project.ID, project.Path
 	return g.id, nil
 }
 

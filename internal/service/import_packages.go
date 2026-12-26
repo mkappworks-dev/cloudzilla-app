@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"maps"
+	"net/http"
 	"os"
 	"path"
 	"slices"
@@ -29,6 +30,9 @@ type packageSource interface {
 	images(ctx context.Context, cursor string) ([]sourceImage, string, error)
 	imageTags(ctx context.Context, img sourceImage, cursor string) ([]sourceTag, string, error)
 	imageRegistry(ctx context.Context, img sourceImage) (registryAccess, error)
+	imagePrivate(ctx context.Context, img sourceImage) (bool, error)
+	// tagDate is asked for a tag that was listed without one.
+	tagDate(ctx context.Context, img sourceImage, tag string) (time.Time, error)
 	// otherLists names the lists that hold the packages an import leaves out.
 	otherLists() []string
 	otherPackages(ctx context.Context, list, cursor string) ([]otherPackage, string, error)
@@ -38,8 +42,12 @@ type sourceImage struct {
 	key string
 	// registryName is the whole path at the registry, name the part below the owner.
 	registryName, name string
-	private            bool
 	url                string
+	// The rest is filled in as each source needs it.
+	private  bool
+	id       int64
+	location string
+	created  time.Time
 }
 
 type sourceTag struct {
@@ -77,7 +85,7 @@ func (r *recordImporter) images(ctx context.Context) error {
 		return r.problem(ctx, model.ImportItem{Kind: model.ImportPackage, Key: importListingKey},
 			"The container registry is turned off on this server (registry.enabled), so no images were brought.")
 	}
-	err := eachPage(ctx, r, model.ImportPackage, src.images, func(page []sourceImage) error {
+	err := eachPage(ctx, r, model.ImportPackage, listed(src.images), func(page []sourceImage) error {
 		for _, img := range page {
 			if r.read(1) == 0 {
 				return errRecordLimit
@@ -89,6 +97,18 @@ func (r *recordImporter) images(ctx context.Context) error {
 		return nil
 	})
 	return r.packagesFull(ctx, err)
+}
+
+// listed turns a missing list, which eachPage takes for an empty one, into a refusal: a token that may not see packages
+// can get a 404.
+func listed[T any](fetch func(context.Context, string) ([]T, string, error)) func(context.Context, string) ([]T, string, error) {
+	return func(ctx context.Context, cursor string) ([]T, string, error) {
+		page, next, err := fetch(ctx, cursor)
+		if errors.Is(err, errSourceGone) {
+			err = &sourceStatusError{http.StatusNotFound}
+		}
+		return page, next, err
+	}
 }
 
 func (r *recordImporter) packagesFull(ctx context.Context, err error) error {
@@ -137,7 +157,8 @@ func (r *recordImporter) leaveOutPackages(ctx context.Context, src packageSource
 	return nil
 }
 
-var packageKindNames = map[string]string{"maven": "Maven", "rubygems": "RubyGems", "nuget": "NuGet", "docker": "Docker"}
+var packageKindNames = map[string]string{"maven": "Maven", "rubygems": "RubyGems", "nuget": "NuGet", "docker": "Docker", "pypi": "PyPI", "composer": "Composer", "conan": "Conan", "golang": "Go",
+	"helm": "Helm", "debian": "Debian", "rpm": "RPM", "terraform_module": "Terraform module", "ml_model": "machine learning model"}
 
 func packageKindName(kind string) string {
 	if kind = clip(oneLine(kind), importMaxNameLen); kind == "" {
@@ -196,7 +217,7 @@ func (c *packageCopier) copy(ctx context.Context) error {
 	c.puller = newRegistryPuller(c.r.src.api(), access, c.img.registryName)
 	for cursor := ""; ; {
 		tags, next, err := c.src.imageTags(ctx, c.img, cursor)
-		if sourceRefused(err) {
+		if sourceRefused(err) || errors.Is(err, errSourceTooLarge) {
 			return &packageProblem{"Not all of its tags could be listed."}
 		}
 		if err != nil {
@@ -222,10 +243,14 @@ func (c *packageCopier) allowed(ctx context.Context) error {
 	if err := r.reload(ctx); err != nil {
 		return err
 	}
-	if c.img.private && !r.repo.Private && (!r.run.job.SourcePrivate || !r.run.job.PublicConfirmed) {
-		return &packageProblem{"It is private at the source and this repository is public."}
+	if r.repo.Private || r.run.job.SourcePrivate && r.run.job.PublicConfirmed {
+		return nil
 	}
-	return nil
+	private, err := c.src.imagePrivate(ctx, c.img)
+	if err == nil && private {
+		err = &packageProblem{"It is private at the source and this repository is public."}
+	}
+	return err
 }
 
 func (c *packageCopier) target(ctx context.Context) error {
@@ -287,6 +312,12 @@ func (c *packageCopier) bring(ctx context.Context, it model.ImportItem, tag sour
 	}
 	if err := r.s.registry.importRoom(ctx, r.repo, c.packageID, tree.layers); err != nil {
 		return layerProblem(err)
+	}
+	if tag.created.IsZero() {
+		var err error
+		if tag.created, err = c.src.tagDate(ctx, c.img, tag.name); err != nil {
+			return err
+		}
 	}
 	if now := r.s.now(); tag.created.IsZero() || tag.created.After(now) {
 		tag.created = now
@@ -376,7 +407,10 @@ func (c *packageCopier) walk(ctx context.Context, tree *imageTree, ref string, s
 
 func manifestProblem(err error) error {
 	var status *sourceStatusError
+	var pause *importPause
 	switch {
+	case errors.As(err, &pause) && pause.down:
+		return &packageProblem{"The source's registry couldn't be reached."}
 	case errors.Is(err, errSourceGone):
 		return errImageMissing
 	case errors.Is(err, errSourceTooLarge):
@@ -434,7 +468,7 @@ func fetchProblem(err error) error {
 		return errImageMissing
 	case errors.Is(err, errLayerTooLong):
 		return errImageMismatch
-	case errors.As(err, &status), errors.As(err, &pause), permanentRequestError(err), errors.Is(err, errSourceRead), errors.Is(err, errSourceUnreadable),
+	case errors.As(err, &status), errors.As(err, &pause) && pause.down, permanentRequestError(err), errors.Is(err, errSourceRead), errors.Is(err, errSourceUnreadable),
 		errors.Is(err, io.ErrUnexpectedEOF), errors.Is(err, context.DeadlineExceeded):
 		slog.Info("import: layer not fetched", "error", redactURL(err))
 		return errImageUnread

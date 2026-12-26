@@ -105,6 +105,8 @@ type ImportRequest struct {
 type importPause struct {
 	msg   string
 	token bool
+	// down says that a server kept failing, which for a registry isn't a reason to pause the whole job.
+	down bool
 }
 
 func (e *importPause) Error() string { return "import paused: " + e.msg }

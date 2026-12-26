@@ -232,7 +232,7 @@ func readWithin(body io.ReadCloser, limit int, d time.Duration) ([]byte, error) 
 }
 
 func (c *sourceClient) unreachable() error {
-	return &importPause{msg: c.name() + " kept failing or couldn't be reached."}
+	return &importPause{msg: c.name() + " kept failing or couldn't be reached.", down: true}
 }
 
 func (c *sourceClient) nextPage(resp *http.Response, current string) (string, error) {

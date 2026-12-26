@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 
 Spec: [../spec.md](../spec.md) (Access; Where the token goes; Names)
@@ -22,8 +22,8 @@ The same stage for GitLab, from the project's registry repositories. First settl
 
 ## Acceptance criteria
 
-- [ ] `group/app` and `group/app/worker` arrive as `ada/app` and `ada/app/worker`
-- [ ] The person's token never reaches the registry host
-- [ ] An `http` registry is refused, unless `import.allow_local_networks` is on and the source is `http`
-- [ ] A registry that is off gives no problem when the list is empty, and one line when GitLab refuses it
-- [ ] A members-only registry of a public project doesn't arrive in a public Repository
+- [x] `group/app` and `group/app/worker` arrive as `ada/app` and `ada/app/worker`
+- [x] The person's token never reaches the registry host
+- [x] An `http` registry is refused, unless `import.allow_local_networks` is on and the source is `http`
+- [x] A registry that is off gives no problem when the list is empty, and one line when GitLab refuses it
+- [x] A members-only registry of a public project doesn't arrive in a public Repository

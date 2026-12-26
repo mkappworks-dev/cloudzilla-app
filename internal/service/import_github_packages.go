@@ -152,6 +152,14 @@ func (g *githubSource) imageRegistry(ctx context.Context, _ sourceImage) (regist
 	return access, nil
 }
 
+func (g *githubSource) imagePrivate(_ context.Context, img sourceImage) (bool, error) {
+	return img.private, nil
+}
+
+func (g *githubSource) tagDate(context.Context, sourceImage, string) (time.Time, error) {
+	return time.Time{}, nil
+}
+
 func (g *githubSource) otherLists() []string {
 	return []string{"npm", "maven", "rubygems", "nuget", "docker"}
 }
