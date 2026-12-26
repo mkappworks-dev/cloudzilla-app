@@ -956,9 +956,12 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Get("/Schemas/{id}", h.SCIMSchema)
 		r.Get("/Users", h.SCIMListUsers)
 		r.Get("/Users/{id}", h.SCIMGetUser)
+		r.Delete("/Users/{id}", h.SCIMDeleteUser)
 		r.Group(func(r chi.Router) {
 			r.Use(middleware.MaxBodySize(handler.MaxSCIMBodyBytes))
 			r.Post("/Users", h.SCIMCreateUser)
+			r.Put("/Users/{id}", h.SCIMReplaceUser)
+			r.Patch("/Users/{id}", h.SCIMPatchUser)
 		})
 	})
 

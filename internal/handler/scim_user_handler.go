@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"context"
+	"database/sql"
 	"errors"
 	"io"
 	"log/slog"
@@ -23,6 +25,9 @@ func scimFail(w http.ResponseWriter, r *http.Request, err error) {
 		writeSCIMTypedError(w, refused.Status, refused.Type, refused.Detail)
 	case errors.As(err, &tooBig):
 		WriteSCIMError(w, http.StatusRequestEntityTooLarge, "The request is over 5 MB.")
+	case errors.Is(err, sql.ErrNoRows):
+		// Deleted while the request ran.
+		WriteSCIMError(w, http.StatusNotFound, "It no longer exists.")
 	default:
 		slog.Error("scim request", "method", r.Method, "path", r.URL.Path, "error", err)
 		WriteSCIMError(w, http.StatusInternalServerError, "The request failed. Try again later.")
@@ -83,4 +88,34 @@ func (h *Handler) SCIMCreateUser(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Location", u.Meta.Location)
 	writeSCIM(w, http.StatusCreated, u)
+}
+
+func (h *Handler) SCIMReplaceUser(w http.ResponseWriter, r *http.Request) {
+	h.scimUpdateUser(w, r, h.Services.SCIM.ReplaceUser)
+}
+
+func (h *Handler) SCIMPatchUser(w http.ResponseWriter, r *http.Request) {
+	h.scimUpdateUser(w, r, h.Services.SCIM.PatchUser)
+}
+
+func (h *Handler) scimUpdateUser(w http.ResponseWriter, r *http.Request, update func(context.Context, string, []byte) (*service.SCIMUserResource, error)) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		scimFail(w, r, err)
+		return
+	}
+	u, err := update(r.Context(), chi.URLParam(r, "id"), body)
+	if err != nil {
+		scimFail(w, r, err)
+		return
+	}
+	writeSCIM(w, http.StatusOK, u)
+}
+
+func (h *Handler) SCIMDeleteUser(w http.ResponseWriter, r *http.Request) {
+	if err := h.Services.SCIM.DeleteUser(r.Context(), chi.URLParam(r, "id")); err != nil {
+		scimFail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }

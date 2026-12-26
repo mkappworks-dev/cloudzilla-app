@@ -172,7 +172,15 @@ func (s *SCIMService) createUser(ctx context.Context, p model.SCIMProfile) (*mod
 		return nil, err
 	}
 	if u != nil {
-		s.record(ctx, model.AuditActionSCIMUserAdopt, u, map[string]any{"user_name": p.UserName, "external_id": p.ExternalID})
+		s.record(ctx, model.AuditActionSCIMUserAdopt, u, map[string]any{"user_name": p.UserName, "external_id": p.ExternalID, "active": p.Active})
+		if p.Active {
+			return u, nil
+		}
+		// The adoption stands when the last superadmin can't be suspended: the answer then says active: true.
+		var refused *SCIMError
+		if err := s.suspend(ctx, u); err != nil && !errors.As(err, &refused) {
+			return nil, err
+		}
 		return u, nil
 	}
 
@@ -230,4 +238,8 @@ func (s *SCIMService) record(ctx context.Context, action string, u *model.SCIMUs
 	if err := s.audit.RecordOffline(ctx, model.AuditActorSCIM, action, model.AuditTargetUser, u.UserID, u.Username, meta); err != nil {
 		slog.Error("audit scim change", "action", action, "user_id", u.UserID, "error", err)
 	}
+}
+
+func logSCIMFailure(op string, userID int64, err error) {
+	slog.Error("scim update", "op", op, "user_id", userID, "error", err)
 }

@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 
 Spec: [../spec.md](../spec.md) (Updates)
@@ -17,9 +17,9 @@ Spec: [../spec.md](../spec.md) (Updates)
 
 ## Acceptance criteria
 
-- [ ] Both PATCH shapes of Entra and both methods of Okta work
-- [ ] A new `userName` moves the SAML link even when the rename is refused, for each reason a rename can be refused
-- [ ] A username the person chose is kept, and their own edits survive a repeated `PUT`
-- [ ] An account with a password keeps its email, and a conflict is listed
-- [ ] A superadmin's identity, email, name and username don't change; the identity is `409` and listed
-- [ ] `scim.user.identity` records old and new values
+- [x] Both PATCH shapes of Entra and both methods of Okta work
+- [x] A new `userName` moves the SAML link even when the rename is refused, for each reason a rename can be refused
+- [x] A username the person chose is kept, and their own edits survive a repeated `PUT`
+- [x] An account with a password keeps its email, and a conflict is listed
+- [x] A superadmin's identity, email, name and username don't change; the identity is `409` and listed
+- [x] `scim.user.identity` records old and new values

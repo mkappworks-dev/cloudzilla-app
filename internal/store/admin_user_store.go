@@ -62,7 +62,8 @@ func (s *UserStore) inTx(ctx context.Context, op string, fn func(*sql.Tx) error)
 	return nil
 }
 
-// Ends the user's sessions in the same statement, so unsuspending doesn't revive them.
+// Ends the user's sessions in the same statement, so unsuspending doesn't revive them. Suspending an account SCIM already
+// suspended makes the suspension the admin's, which SCIM can't lift.
 func (s *UserStore) Suspend(ctx context.Context, userID int64) (bool, error) {
 	var changed bool
 	err := s.inTx(ctx, "user suspend", func(tx *sql.Tx) error {
@@ -70,8 +71,9 @@ func (s *UserStore) Suspend(ctx context.Context, userID int64) (bool, error) {
 			return err
 		}
 		res, err := tx.ExecContext(ctx,
-			`UPDATE users SET suspended_at = NOW(), session_version = session_version + 1, updated_at = NOW()
-			 WHERE id = $1 AND suspended_at IS NULL AND `+notBuiltIn, userID)
+			`UPDATE users SET suspended_at = COALESCE(suspended_at, NOW()), suspended_by_scim = FALSE, session_version = session_version + 1,
+			        updated_at = NOW()
+			 WHERE id = $1 AND (suspended_at IS NULL OR suspended_by_scim) AND `+notBuiltIn, userID)
 		if err != nil {
 			return fmt.Errorf("user suspend: %w", err)
 		}
@@ -84,7 +86,7 @@ func (s *UserStore) Suspend(ctx context.Context, userID int64) (bool, error) {
 
 func (s *UserStore) Unsuspend(ctx context.Context, userID int64) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
-		`UPDATE users SET suspended_at = NULL, updated_at = NOW() WHERE id = $1 AND suspended_at IS NOT NULL`, userID)
+		`UPDATE users SET suspended_at = NULL, suspended_by_scim = FALSE, updated_at = NOW() WHERE id = $1 AND suspended_at IS NOT NULL`, userID)
 	if err != nil {
 		return false, fmt.Errorf("user unsuspend: %w", err)
 	}

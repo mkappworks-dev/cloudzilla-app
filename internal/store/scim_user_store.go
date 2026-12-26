@@ -109,7 +109,7 @@ func (s *SCIMStore) CreateUser(ctx context.Context, username string, p model.SCI
 }
 
 // AdoptUser starts managing the account that already signs in with p's NameID, leaving the account as it is. It returns
-// nil when there is none.
+// nil when there is none. The record says active until Suspend has really closed the account.
 func (s *SCIMStore) AdoptUser(ctx context.Context, p model.SCIMProfile) (*model.SCIMUser, error) {
 	var id string
 	err := s.inTx(ctx, "scim user adopt", func(tx *sql.Tx) error {
@@ -125,6 +125,7 @@ func (s *SCIMStore) AdoptUser(ctx context.Context, p model.SCIMProfile) (*model.
 		if err != nil {
 			return fmt.Errorf("scim user adopt: %w", err)
 		}
+		p.Active = true
 		id, err = insertSCIMUser(ctx, tx, userID, p, "")
 		return err
 	})

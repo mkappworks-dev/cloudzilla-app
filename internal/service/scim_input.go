@@ -94,13 +94,14 @@ func (c *scimChange) setAll(prefix string, raw json.RawMessage) error {
 	if json.Unmarshal(raw, &attrs) != nil {
 		return scimBad("invalidValue", "%s must be an object.", cmp.Or(strings.TrimSuffix(prefix, "."), "The value"))
 	}
+	var first error
 	// Sorted, so a request that names one attribute twice always means the same.
 	for _, k := range slices.Sorted(maps.Keys(attrs)) {
-		if err := c.set(prefix+k, attrs[k]); err != nil {
-			return err
+		if err := c.set(prefix+k, attrs[k]); err != nil && first == nil {
+			first = err
 		}
 	}
-	return nil
+	return first
 }
 
 func (c *scimChange) clear(path string) {
@@ -227,20 +228,24 @@ func (c *scimChange) apply(p model.SCIMProfile) model.SCIMProfile {
 	if c.active != nil {
 		p.Active = *c.active
 	}
+	if (c.given != nil || c.family != nil) && c.formatted == nil && p.Name.Formatted != "" {
+		p.Name.Formatted = strings.TrimSpace(p.Name.Given + " " + p.Name.Family)
+	}
 	return p
 }
 
+// decodeSCIMUser returns what it could read next to an error, as decodeSCIMUserPatch does.
 func decodeSCIMUser(body []byte) (*scimChange, error) {
 	c := &scimChange{}
 	var probe map[string]json.RawMessage
 	if err := json.Unmarshal(body, &probe); err != nil {
-		return nil, scimBad("invalidSyntax", "The body is not a JSON object.")
+		return c, scimBad("invalidSyntax", "The body is not a JSON object.")
 	}
 	if err := c.setAll("", body); err != nil {
-		return nil, err
+		return c, err
 	}
 	if c.userName == nil || *c.userName == "" {
-		return nil, scimBad("invalidValue", "userName is required.")
+		return c, scimBad("invalidValue", "userName is required.")
 	}
 	return c, nil
 }

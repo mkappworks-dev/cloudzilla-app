@@ -11,6 +11,7 @@ import (
 )
 
 const (
+	SSOProviderSAML   = "saml"
 	SSOProviderSCIM   = "scim"
 	SSOProviderGroups = "groups"
 )
