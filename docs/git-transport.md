@@ -317,7 +317,8 @@ Other failures read `internal error checking for secrets`. A value with a closed
 `PushScan.PostReceive`, started by `AfterPush`, scans what the push did not finish, records `found` events (`incomplete`
 when the budget ran out), notifies repo admins of new alerts and marks every applied commit as reached. A
 `cloudzilla_token` finding is a finding only when `CloudzillaTokenResolver` says it is live (`TokenRevoker` deletes it);
-without one it is dropped.
+without one it is dropped. Refs the server moves without a push run the same scan; see
+[secret-scanning](./secret-scanning.md#branches-and-tags-the-server-moves).
 
 Rules and their settings, alert model, allow semantics and the accepted costs are in
 [secret-scanning](./secret-scanning.md).

@@ -4,7 +4,8 @@ Cloudzilla scans what is pushed for secrets, refuses a push that adds one its ru
 each repository's Security tab. A Cloudzilla access token found in a repository is deleted on the spot. Scanning is on
 for every repository; what each rule does is set per repository and for the instance (see
 [Rule settings](#rule-settings)). Code: `internal/secretscan` (the scanner), `internal/service/secret_*.go`,
-`push_scan_service.go`, `push_scan_web.go`, `push_vet.go`, and `internal/handler/security_*.go` and `secret_rules_*.go`.
+`push_scan_service.go`, `push_scan_web.go`, `push_scan_refs.go`, `push_vet.go`, and `internal/handler/security_*.go` and
+`secret_rules_*.go`.
 
 ## Built-in rules
 
@@ -190,8 +191,35 @@ New file and edit run `PushScanService.CheckWebContent` on the new content befor
 until something reaches the value. A scan that cannot finish commits, and `AfterWebCommit` scans the commit afterwards.
 A live Cloudzilla token in the content is deleted as on a push, its alert closes as `revoked`, and the `422` says the
 token was revoked, with no allow link. A web-edit alert has no commit: the pages show its file and line and say the edit
-was refused before it was committed. PR merges and squashes, wikis, issues and comments are not scanned: a merge adds
-content already scanned on its head branch.
+was refused before it was committed. Wikis, gists, issues and comments are not scanned.
+
+### Branches and tags the server moves
+
+A commit can enter a branch or tag without a push, and a commit a push was refused for stays on disk (see
+[Accepted costs](#accepted-costs)). So the same scan runs wherever the server moves a ref to commits that no branch or
+tag holds. Commits that only `refs/pull/*` reaches count as new.
+
+| Path                                                                    | A blocking finding                                      |
+| ----------------------------------------------------------------------- | ------------------------------------------------------- |
+| Merging a pull request or a Stack, by hand or by auto-merge             | refuses the merge; a squash is judged on its net change |
+| Merging a pull request from a fork                                      | the same, by the receiving repository's rules           |
+| Turning on auto-merge                                                   | refuses it                                              |
+| Creating a branch or tag, or a Release with a new tag                   | refuses it                                              |
+| Restoring a merged pull request's branch, when its head was no branch   | refuses it                                              |
+| Update branch, resolving conflicts, applied suggestions, profile README | refuses it                                              |
+| Restack with answers from the browser                                   | refuses the answered file (`CheckWebContent`)           |
+| Automatic restack                                                       | not judged: it replays the branch's own commits         |
+| Sync fork                                                               | lets it through and alerts the fork's admins            |
+| Import, mirror sync, a new repository, a fork                           | never blocked; the [history scan](#backfill) alerts     |
+
+Sync fork doesn't refuse, because the secret is in the parent already and the fork couldn't sync again until someone
+allowed it. A pull request whose commits are all on a branch or tag costs one walk and no scan.
+
+A refusal is a `422` with the text a push gets, after `merge blocked: ` for a merge, and files the alert as blocked. The
+profile README page shows a notice instead. Ref paths run `PushScanService.ForRef` as a `RefCheck`, after the push rules
+and before the ref moves; `mergePull` and `mergeStack` run `ForMerge` on the pinned heads. Both fail open as a push
+does. Once the ref has moved, `RefScan.Moved`, `MergeScan.Landed` or `AfterScannedCommit` starts `PostReceive`, on the
+commits that landed: the squash commit or the rebased copies, not the originals.
 
 ## Auto-revoke
 
@@ -255,7 +283,9 @@ is no `secret_scanning_alert` [webhook](./webhooks.md) event.
 - **Guessable hashes.** `sha256(repo_id ":" value)` lets someone with database access confirm a guess of a low-entropy
   value; the hint already shows eight characters.
 - **A refused push leaves objects.** go-git stores the pack before the hook runs, so the secret stays on disk as loose
-  objects until `cz-admin gc` (14-day grace).
+  objects until `cz-admin gc` (14-day grace). Putting it on a branch or tag by its SHA runs the scan again.
+- **An auto-merge the scan refuses waits quietly.** The refusal files the blocked alert, but the merge box doesn't name
+  it: a scan on every page view would cost too much. Merging by hand shows the reason.
 - **No side-band.** The pusher sees one status line, not a multi-line `remote:` block.
 - **A custom rule can miss a match on a very long line.** Every line gets 50 matches, and more until the rule has used
   its budget for the file. A re-check never closes an alert in such a file.

@@ -426,6 +426,9 @@ and every squash title. The box shows the refusal as a blocker when no method on
 above, auto-merge is judged as nobody here, since its head can change after someone turned it on; `mergePull` leaves a
 refused one open, and turning it on for a pull request it couldn't merge answers `422`.
 
+**Push protection** scans the commits no branch or tag holds, after the push rules, and refuses a merge that adds a
+blocked secret; see [secret-scanning](./secret-scanning.md#branches-and-tags-the-server-moves).
+
 **Confirm step:** the Merge button opens a dialog showing the strategy and, for `merge` and `squash`, an editable commit
 title and message. A merge commit defaults to `Merge branch 'head' into 'base'` (`service.DefaultMergeMessage`); a
 squash defaults to `<PR title> (#n)` with the PR's commit subjects, oldest first, as the body (`DefaultSquashMessage`,

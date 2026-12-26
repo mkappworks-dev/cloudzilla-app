@@ -320,7 +320,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 				writeError(w, http.StatusUnprocessableEntity, "this repository does not allow "+strategyDescription(autoMergeStrategy))
 				return
 			}
-			refusal, err := h.autoMergeRefusal(r.Context(), repo, number, autoMergeStrategy)
+			refusal, err := h.autoMergeRefusal(r.Context(), repo, claims.UserID, number, autoMergeStrategy)
 			if err != nil {
 				slog.Error("update pull: check push rules failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
 				writeError(w, http.StatusInternalServerError, "internal server error")
@@ -454,7 +454,8 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to load user")
 		return
 	}
-	upd, err := h.Services.Code.UpdatePullBranch(r.Context(), owner, repoName, pr.BaseBranch, pr.HeadBranch, headCommit.Hash, author, h.pushCheck(r, repo, pr.HeadBranch, claims.UserID, service.ByServer))
+	secrets := h.branchSecretScan(r.Context(), repo, pr.HeadBranch, claims.UserID)
+	upd, err := h.Services.Code.UpdatePullBranch(r.Context(), owner, repoName, pr.BaseBranch, pr.HeadBranch, headCommit.Hash, author, h.pushCheck(r, repo, pr.HeadBranch, claims.UserID, service.ByServer, secrets))
 	switch {
 	case service.IsRuleRefusal(err):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
@@ -469,7 +470,7 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
-	h.Services.Push.AfterWebCommit(r.Context(), repo, webCommitActor(claims), upd)
+	h.Services.Push.AfterScannedCommit(r.Context(), repo, webCommitActor(claims), upd, secrets)
 
 	if r.Header.Get("HX-Request") == "true" {
 		w.WriteHeader(http.StatusNoContent)
@@ -597,6 +598,14 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 		return nil, err
 	}
 
+	secrets, err := h.Services.PushScan.ForMerge(ctx, repo, actor.UserID, pr.BaseBranch, headHash)
+	if err != nil {
+		return nil, fmt.Errorf("scan for secrets: %w", err)
+	}
+	if err := mergeSecretRefusal(secrets.Check(ctx, service.Merge{Pull: pr, Head: headHash, Strategy: strategy})); err != nil {
+		return nil, err
+	}
+
 	var mergedHash plumbing.Hash
 	switch strategy {
 	case "merge":
@@ -614,6 +623,7 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 	if err != nil {
 		return nil, &mergeRefusal{http.StatusUnprocessableEntity, err.Error()}
 	}
+	secrets.Landed(plumbing.NewHash(baseSHA), mergedHash)
 	// Linked only now, so a refused merge leaves nothing of the fork's in the base.
 	if err := h.Services.LFS.Link(context.WithoutCancel(ctx), repo.ID, lfsOIDs); err != nil {
 		slog.Error("merge pull: linking lfs objects failed; the branch names objects the repository can't serve",
@@ -649,7 +659,15 @@ func (h *Handler) mergeRuleRefusal(ctx context.Context, repo *model.Repository, 
 	return fmt.Errorf("check push rules: %w", err)
 }
 
-func (h *Handler) autoMergeRefusal(ctx context.Context, repo *model.Repository, number int, strategy string) (refusal, err error) {
+func mergeSecretRefusal(err error) error {
+	var secret *service.SecretDetectedError
+	if errors.As(err, &secret) {
+		return &mergeRefusal{http.StatusUnprocessableEntity, "merge blocked: " + err.Error()}
+	}
+	return err
+}
+
+func (h *Handler) autoMergeRefusal(ctx context.Context, repo *model.Repository, userID int64, number int, strategy string) (refusal, err error) {
 	pr, err := h.Services.Pull.Get(ctx, repo.OwnerName, repo.Name, number)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
@@ -661,7 +679,20 @@ func (h *Handler) autoMergeRefusal(ctx context.Context, repo *model.Repository, 
 	if err != nil {
 		return nil, nil
 	}
-	return h.Services.PushRule.MergeRefusal(ctx, repo, 0, service.Merge{Pull: pr, Head: head.Hash, Auto: true}, []string{strategy})
+	m := service.Merge{Pull: pr, Head: head.Hash, Strategy: strategy, Auto: true}
+	if refusal, err := h.Services.PushRule.MergeRefusal(ctx, repo, 0, m, []string{strategy}); refusal != nil || err != nil {
+		return refusal, err
+	}
+	secrets, err := h.Services.PushScan.ForMerge(ctx, repo, userID, pr.BaseBranch, head.Hash)
+	if err != nil {
+		return nil, err
+	}
+	err = secrets.Check(ctx, m)
+	var secret *service.SecretDetectedError
+	if errors.As(err, &secret) {
+		return err, nil
+	}
+	return nil, err
 }
 
 // landing is a pull request whose commits a merge has put on the base branch: its own are base..head, and result is

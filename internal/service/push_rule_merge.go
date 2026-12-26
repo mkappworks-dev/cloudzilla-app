@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	gogit "github.com/go-git/go-git/v5"
@@ -156,23 +155,11 @@ func (c *PushRuleCheck) bringsNew(head plumbing.Hash) bool {
 
 // judgeSquash judges only the net change: what the squashed commits added and took back never reaches the branch.
 func (c *PushRuleCheck) judgeSquash(ctx context.Context, rules *compiledPushRules, base string, head plumbing.Hash) error {
-	headCommit, err := c.git.CommitObject(head)
+	net, err := squashNet(c.git, base, head)
 	if err != nil {
 		return err
 	}
-	baseCommit, _, err := resolveRef(c.git, base)
-	if err != nil {
-		return err
-	}
-	net := *headCommit
-	net.ParentHashes = nil
-	mb, err := findMergeBase(c.git, baseCommit, headCommit)
-	if err == nil {
-		net.ParentHashes = []plumbing.Hash{mb.Hash}
-	} else if !errors.Is(err, ErrNoCommonAncestor) {
-		return err
-	}
-	return c.WithoutMessages().judgeCommit(ctx, rules, &net)
+	return c.WithoutMessages().judgeCommit(ctx, rules, net)
 }
 
 func (c *compiledPushRules) pathRefusal(path string) error {

@@ -252,7 +252,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	tokenRevoker := NewTokenRevoker(stores.AccessToken, auditSvc, notifSvc)
 	secretScanSvc.WithTokenResolver(tokenRevoker)
 	pushScanSvc := NewPushScanService(secretAlertSvc, cfg.SecretScanning, cfg.Server.BaseURL).WithNotifier(singleAlertNotifier{notifSvc}).
-		WithTokenResolver(tokenRevoker).WithRules(secretRuleSvc).WithHistoryScans(secretScanSvc.MarkPending)
+		WithTokenResolver(tokenRevoker).WithRules(secretRuleSvc).WithHistoryScans(secretScanSvc.MarkPending).WithCode(code)
 	packageSvc := NewPackageService(stores.Package, stores.User, cfg.Quota).WithLimits(cfg.Packages).WithAccess(repoSvc, orgSvc)
 	repoSvc.WithPackages(packageSvc)
 	userSvc.WithPackages(packageSvc)
@@ -290,7 +290,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		Assignee:           assigneeSvc,
 		Star:               NewStarService(stores.Star, stores.Repo, stores.User),
 		Follow:             NewFollowService(stores.Follow, stores.User).WithNotifications(notifSvc),
-		Release:            NewReleaseService(stores.Release, stores.Repo, code).WithAssets(releaseAssetSvc).WithPushMirrors(pushMirrorSvc).WithTagRules(tagProtectionSvc).WithPushRules(pushRuleSvc),
+		Release:            NewReleaseService(stores.Release, stores.Repo, code).WithAssets(releaseAssetSvc).WithPushMirrors(pushMirrorSvc).WithTagRules(tagProtectionSvc).WithPushRules(pushRuleSvc).WithSecretScan(pushScanSvc),
 		ReleaseAsset:       releaseAssetSvc,
 		CommitStatus:       commitStatusSvc,
 		WorkflowRun:        workflowRunSvc,

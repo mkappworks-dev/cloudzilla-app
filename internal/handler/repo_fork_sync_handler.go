@@ -82,7 +82,9 @@ func (h *Handler) SyncFork(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to load user")
 		return
 	}
-	upd, err := h.Services.Code.SyncFork(r.Context(), fork.OwnerName, fork.Name, fork.DefaultBranch, parent.OwnerName, parent.Name, parent.DefaultBranch, author, h.pushCheck(r, fork, fork.DefaultBranch, claims.UserID, service.ByPerson))
+	// The secrets are in the parent already, and refusing them would leave the fork unable to sync.
+	secrets := h.branchSecretScan(r.Context(), fork, fork.DefaultBranch, claims.UserID).AlertOnly()
+	upd, err := h.Services.Code.SyncFork(r.Context(), fork.OwnerName, fork.Name, fork.DefaultBranch, parent.OwnerName, parent.Name, parent.DefaultBranch, author, h.pushCheck(r, fork, fork.DefaultBranch, claims.UserID, service.ByPerson, secrets))
 	switch {
 	case service.IsRuleRefusal(err):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
@@ -101,20 +103,27 @@ func (h *Handler) SyncFork(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to sync the fork")
 		return
 	}
-	h.Services.Push.AfterWebCommit(r.Context(), fork, webCommitActor(claims), upd)
+	h.Services.Push.AfterScannedCommit(r.Context(), fork, webCommitActor(claims), upd, secrets)
 	redirectAfterSave(w, r, "/"+fork.OwnerName+"/"+fork.Name)
 }
 
 // pushCheck judges a web write to branch as the push of its result, so push lists, required pull requests and required
-// signatures apply to the commits it brings in, and the push rules after them.
-func (h *Handler) pushCheck(r *http.Request, repo *model.Repository, branch string, userID int64, wording service.Wording) service.RefCheck {
+// signatures apply to the commits it brings in, then the push rules and the secret scan.
+func (h *Handler) pushCheck(r *http.Request, repo *model.Repository, branch string, userID int64, wording service.Wording, secrets *service.RefScan) service.RefCheck {
 	return func(gitRepo *gogit.Repository, old, newTip plumbing.Hash) error {
 		cmd := &packp.Command{Name: plumbing.NewBranchReferenceName(branch), Old: old, New: newTip}
 		if err := h.Services.BranchProtection.CheckPushCommand(r.Context(), repo.ID, userID, gitRepo, cmd); err != nil {
 			return err
 		}
-		return h.pushRuleCheck(r.Context(), repo, branch, userID, wording)(gitRepo, old, newTip)
+		if err := h.pushRuleCheck(r.Context(), repo, branch, userID, wording)(gitRepo, old, newTip); err != nil {
+			return err
+		}
+		return secrets.Check(gitRepo, old, newTip)
 	}
+}
+
+func (h *Handler) branchSecretScan(ctx context.Context, repo *model.Repository, branch string, userID int64) *service.RefScan {
+	return h.Services.PushScan.ForRef(ctx, repo, userID, plumbing.NewBranchReferenceName(branch))
 }
 
 func (h *Handler) pushRuleCheck(ctx context.Context, repo *model.Repository, branch string, userID int64, wording service.Wording) service.RefCheck {

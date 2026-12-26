@@ -572,6 +572,8 @@ func readmeErrorMessage(code string) string {
 		return "A branch protection rule on your profile repository refuses direct commits. Change the README through a pull request."
 	case "push_rule":
 		return "Your profile repository's push rules refused this change: check its file size, protected path and commit message rules."
+	case "secret":
+		return "The README holds a secret, so it was not saved. Remove it, or see the Security tab of your profile repository."
 	case "branch_moved":
 		return "The README changed while you were saving. Reload and try again."
 	case "save_failed":

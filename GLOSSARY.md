@@ -217,7 +217,7 @@ or `rule_changed`, set by a Re-check.
 **Re-check** — the background pass over a Repository's open secret scan alerts after a rule change. It closes those that
 are no longer findings; unlike Allow, that does not silence the value.
 
-**Push protection** — refusing a push that adds a secret, before any ref moves.
+**Push protection** — refusing a push, a merge or a new branch or tag that adds a secret, before any ref moves.
 
 **Allow** — a writer's closing a blocked alert as `false_positive` or `used_in_tests`, so the pusher can push again and
 the value stops being blocked in that Repository.
