@@ -133,6 +133,7 @@ func (h *Handler) PageEditFile(w http.ResponseWriter, r *http.Request) {
 		Content:  string(file.Content),
 
 		CommitTarget: h.commitTarget(r, repo, ref, claims.Username),
+		PathRefusal:  h.pathRefusal(r.Context(), repo, path),
 	}))
 }
 
@@ -146,5 +147,6 @@ func (h *Handler) commitTarget(r *http.Request, repo *model.Repository, ref, use
 		DirectRefusal:   h.directRefusal(r.Context(), repo.ID, ref),
 		NewBranch:       suggested,
 		SuggestedBranch: suggested,
+		MessagePattern:  h.messagePattern(r.Context(), repo),
 	}
 }

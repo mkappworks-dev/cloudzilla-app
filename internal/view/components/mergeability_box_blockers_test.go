@@ -5,6 +5,25 @@ import (
 	"testing"
 )
 
+func TestMergeabilityBox_PushRulesBlockOffersNoMerge(t *testing.T) {
+	d := MergeabilityBoxData{
+		Mergeable: true, Ahead: 1, CanWrite: true, CanSquash: true, CanFastForward: true, PatchURL: "/p",
+		RuleBlocks: []RuleBlock{{Kind: BlockerPushRules, Label: `protected path: ci.yml, changed in 3f9a2c1, matches "ci.yml"`}},
+	}
+	out := renderBox(t, d)
+	for _, want := range []string{">Blocked by push rules<", "protected path: ci.yml", "disabled"} {
+		if !strings.Contains(out, want) {
+			t.Errorf("want %q in %s", want, out)
+		}
+	}
+	if strings.Contains(out, "merge_strategy") || strings.Contains(out, "Enable auto-merge") {
+		t.Error("a merge the push rules refuse is offered")
+	}
+	if got := MergeBlockers(d, "/o/r/pulls/1"); len(got) != 1 || got[0].Label != "Refused by push rules" {
+		t.Errorf("blockers = %+v", got)
+	}
+}
+
 func behindRow(out string) string {
 	i := strings.Index(out, "behind the base branch")
 	return out[strings.LastIndex(out[:i], "<li"):i]

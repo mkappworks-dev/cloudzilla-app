@@ -40,6 +40,8 @@ type RestackAnswers struct {
 	Wrote  func(email string) bool
 	// Vet may refuse edited content before any branch moves.
 	Vet func(path string, content []byte) error
+	// VetPath may refuse an answer that keeps the base's file from staying as it is.
+	VetPath func(path string) error
 }
 
 type RestackCommitState string
@@ -141,6 +143,18 @@ func (r *restackResolver) settle(repo *gogit.Repository, parent, tip, c *object.
 		}
 		for _, f := range conflicts.Files {
 			resolutions = append(resolutions, automaticResolution(f))
+		}
+	}
+	if answered && r.VetPath != nil {
+		for _, f := range conflicts.Files {
+			for _, x := range resolutions {
+				if x.Path != f.Path || x.Choice == ChoiceBase || x == automaticResolution(f) && f.MergedAutomatically {
+					continue
+				}
+				if err := r.VetPath(x.Path); err != nil {
+					return plumbing.ZeroHash, "", err
+				}
+			}
 		}
 	}
 	if answered && r.Vet != nil {

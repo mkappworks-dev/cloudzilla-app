@@ -134,9 +134,9 @@ func (h *Handler) SubmitUpload(w http.ResponseWriter, r *http.Request) {
 			refuse(http.StatusUnprocessableEntity, "")
 			return
 		}
-		upd, err = h.Services.Code.CommitFilesOnNewBranch(r.Context(), owner, repoName, ref, data.NewBranch, files, author, message)
+		upd, err = h.Services.Code.CommitFilesOnNewBranch(r.Context(), owner, repoName, ref, data.NewBranch, files, author, message, h.pushRuleCheck(r.Context(), repo, data.NewBranch, claims.UserID, service.ByPerson))
 	} else {
-		upd, err = h.Services.Code.CommitFiles(r.Context(), owner, repoName, ref, files, author, message)
+		upd, err = h.Services.Code.CommitFiles(r.Context(), owner, repoName, ref, files, author, message, h.pushRuleCheck(r.Context(), repo, ref, claims.UserID, service.ByPerson))
 	}
 	if err != nil {
 		switch {
@@ -149,7 +149,7 @@ func (h *Handler) SubmitUpload(w http.ResponseWriter, r *http.Request) {
 			refuse(http.StatusConflict, branchMovedMsg)
 		case errors.Is(err, service.ErrFileUnchanged):
 			refuse(http.StatusUnprocessableEntity, "Nothing to commit: every file is the same as on "+ref+".")
-		case errors.Is(err, service.ErrInvalidFilePath):
+		case errors.Is(err, service.ErrInvalidFilePath), service.IsRuleRefusal(err):
 			refuse(http.StatusUnprocessableEntity, err.Error())
 		default:
 			slog.Error("upload files failed", "owner", owner, "repo", repoName, "ref", ref, "files", len(files), "error", err)

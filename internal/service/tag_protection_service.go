@@ -152,7 +152,7 @@ func (s *TagProtectionService) Undeletable(ctx context.Context, repo *model.Repo
 			if err != nil {
 				return nil, err
 			}
-			refused = !listed && !(rule.AllowAdminBypass && s.rules.access.WouldManage(ctx, repo, userID))
+			refused = !listed && (!rule.AllowAdminBypass || !s.rules.access.WouldManage(ctx, repo, userID))
 			refuses[rule.ID] = refused
 		}
 		out[name] = refused

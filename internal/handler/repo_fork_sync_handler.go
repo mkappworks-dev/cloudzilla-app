@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -81,7 +82,7 @@ func (h *Handler) SyncFork(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to load user")
 		return
 	}
-	upd, err := h.Services.Code.SyncFork(r.Context(), fork.OwnerName, fork.Name, fork.DefaultBranch, parent.OwnerName, parent.Name, parent.DefaultBranch, author, h.pushCheck(r, fork.ID, fork.DefaultBranch, claims.UserID))
+	upd, err := h.Services.Code.SyncFork(r.Context(), fork.OwnerName, fork.Name, fork.DefaultBranch, parent.OwnerName, parent.Name, parent.DefaultBranch, author, h.pushCheck(r, fork, fork.DefaultBranch, claims.UserID, service.ByPerson))
 	switch {
 	case service.IsRuleRefusal(err):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
@@ -105,10 +106,17 @@ func (h *Handler) SyncFork(w http.ResponseWriter, r *http.Request) {
 }
 
 // pushCheck judges a web write to branch as the push of its result, so push lists, required pull requests and required
-// signatures apply to the commits it brings in.
-func (h *Handler) pushCheck(r *http.Request, repoID int64, branch string, userID int64) service.RefCheck {
+// signatures apply to the commits it brings in, and the push rules after them.
+func (h *Handler) pushCheck(r *http.Request, repo *model.Repository, branch string, userID int64, wording service.Wording) service.RefCheck {
 	return func(gitRepo *gogit.Repository, old, newTip plumbing.Hash) error {
 		cmd := &packp.Command{Name: plumbing.NewBranchReferenceName(branch), Old: old, New: newTip}
-		return h.Services.BranchProtection.CheckPushCommand(r.Context(), repoID, userID, gitRepo, cmd)
+		if err := h.Services.BranchProtection.CheckPushCommand(r.Context(), repo.ID, userID, gitRepo, cmd); err != nil {
+			return err
+		}
+		return h.pushRuleCheck(r.Context(), repo, branch, userID, wording)(gitRepo, old, newTip)
 	}
+}
+
+func (h *Handler) pushRuleCheck(ctx context.Context, repo *model.Repository, branch string, userID int64, wording service.Wording) service.RefCheck {
+	return h.Services.PushRule.RefCheck(ctx, repo, userID, plumbing.NewBranchReferenceName(branch), wording)
 }

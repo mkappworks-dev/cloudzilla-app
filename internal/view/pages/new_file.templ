@@ -132,7 +132,9 @@ templ NewFile(data view.NewFileData) {
 							value={ data.Message }
 							placeholder="Add new file"
 							class="w-full h-9 px-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
+							{ messageRuleAttrs("nf", data.MessagePattern)... }
 						/>
+						@messageRule("nf", data.MessagePattern)
 					</div>
 					if data.RefExists {
 						@commitTargetFields("nf", data.Ref, data.CommitTarget)

@@ -18,6 +18,7 @@ var wantState = map[BlockerKind]mergeState{
 	BlockerSignedCommits:    mergeRuleBlocked,
 	BlockerCodeOwners:       mergeRuleBlocked,
 	BlockerMergeList:        mergeRuleBlocked,
+	BlockerPushRules:        mergeRuleBlocked,
 }
 
 func TestMergeBlockers_FirstItemMatchesMergeBoxState(t *testing.T) {

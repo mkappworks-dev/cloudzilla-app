@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 03
 
 Spec: [../spec.md](../spec.md) (Every server-side path, Web forms; Q4, Q5)
@@ -24,8 +24,8 @@ Spec: [../spec.md](../spec.md) (Every server-side path, Web forms; Q4, Q5)
 
 ## Acceptance criteria
 
-- [ ] One test per row of the table, the exempt ones included
-- [ ] A branch or tag can't be created through the API at a commit a push was refused for
-- [ ] A fork pull request with a protected path merges for a listed person and not for another writer, by every method
-- [ ] An in-repository pull request with a listed person's protected change merges for any writer
-- [ ] The profile README editor obeys a rule that requires a pull request
+- [x] One test per row of the table, the exempt ones included
+- [x] A branch or tag can't be created through the API at a commit a push was refused for
+- [x] A fork pull request with a protected path merges for a listed person and not for another writer, by every method
+- [x] An in-repository pull request with a listed person's protected change merges for any writer
+- [x] The profile README editor obeys a rule that requires a pull request

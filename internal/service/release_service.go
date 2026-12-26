@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"time"
 
+	"github.com/go-git/go-git/v5/plumbing"
+
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -32,6 +34,8 @@ type ReleaseService struct {
 	assets   *ReleaseAssetService
 	pushes   *PushMirrorService
 	tags     *TagProtectionService
+
+	pushRules *PushRuleService
 }
 
 func NewReleaseService(releases *store.ReleaseStore, repos *store.RepoStore, code *CodeService) *ReleaseService {
@@ -45,6 +49,11 @@ func (s *ReleaseService) WithPushMirrors(p *PushMirrorService) *ReleaseService {
 
 func (s *ReleaseService) WithTagRules(t *TagProtectionService) *ReleaseService {
 	s.tags = t
+	return s
+}
+
+func (s *ReleaseService) WithPushRules(r *PushRuleService) *ReleaseService {
+	s.pushRules = r
 	return s
 }
 
@@ -84,12 +93,18 @@ func (s *ReleaseService) Create(ctx context.Context, owner, repoName, tagName, t
 		if target == "" {
 			target = repo.DefaultBranch
 		}
+		var checks []RefCheck
+		if s.pushRules != nil {
+			checks = append(checks, s.pushRules.RefCheck(ctx, repo, authorID, plumbing.NewTagReferenceName(tagName), ByPerson))
+		}
 		if s.tags != nil {
 			if err := s.tags.CheckCreate(ctx, repo.ID, authorID, tagName); err != nil {
 				return nil, err
 			}
 		}
-		if err := s.code.CreateTagAs(ctx, owner, repoName, tagName, target, authorID); err != nil {
+		if err := s.code.CreateTagAs(ctx, owner, repoName, tagName, target, authorID, checks...); IsRuleRefusal(err) {
+			return nil, err
+		} else if err != nil {
 			return nil, fmt.Errorf("could not create tag %q on %q: %w", tagName, target, err)
 		}
 		if s.pushes != nil {

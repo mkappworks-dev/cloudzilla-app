@@ -98,7 +98,7 @@ func (h *Handler) ResolvePullConflicts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	upd, err := h.Services.Code.ResolvePullConflicts(r.Context(), owner, repoName, pr.BaseBranch, pr.HeadBranch, baseTip, headTip, author, req.Message, conflictResolutions(req.Resolutions), h.pushCheck(r, repo.ID, pr.HeadBranch, claims.UserID))
+	upd, err := h.Services.Code.ResolvePullConflicts(r.Context(), owner, repoName, pr.BaseBranch, pr.HeadBranch, baseTip, headTip, author, req.Message, conflictResolutions(req.Resolutions), h.pushCheck(r, repo, pr.HeadBranch, claims.UserID, service.ByServer))
 	switch {
 	case service.IsRuleRefusal(err),
 		errors.Is(err, service.ErrResolutionMismatch),

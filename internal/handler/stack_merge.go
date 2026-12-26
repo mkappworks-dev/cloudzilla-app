@@ -133,6 +133,17 @@ func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *mo
 		}
 	}
 
+	for i := range members {
+		err := h.mergeRuleRefusal(ctx, repo, actor.UserID, service.Merge{Pull: &members[i].pr, Head: members[i].head, Strategy: strategy, Message: plan[i].Message})
+		var refusal *mergeRefusal
+		if errors.As(err, &refusal) {
+			return nil, refuse(i, refusal.msg)
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+
 	landed, err := h.Services.Code.MergeStack(ctx, owner, repoName, base, baseTip, strategy, *author, plan)
 	switch {
 	case errors.Is(err, service.ErrRefMoved):

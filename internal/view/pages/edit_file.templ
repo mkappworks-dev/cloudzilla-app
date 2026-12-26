@@ -33,6 +33,11 @@ templ EditFile(data view.EditFileData) {
 					<p>{ data.Error }</p>
 				</div>
 			}
+			if data.PathRefusal != "" && data.PathRefusal != data.Error {
+				<div role="alert" class="text-sm text-destructive bg-destructive/10 border border-destructive/40 rounded-md px-3 py-2">
+					<p class="wrap-anywhere">You can’t change this file: { data.PathRefusal }</p>
+				</div>
+			}
 			if data.Notice != "" {
 				<div role="status" class="text-sm bg-muted/50 border border-border rounded-md px-3 py-2">
 					<p>{ data.Notice }</p>
@@ -147,14 +152,20 @@ templ EditFile(data view.EditFileData) {
 							value={ data.Message }
 							placeholder={ "Update " + data.Path }
 							class="w-full h-9 px-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"
+							{ messageRuleAttrs("ef", data.MessagePattern)... }
 						/>
+						@messageRule("ef", data.MessagePattern)
 					</div>
-					@commitTargetFields("ef", data.Ref, data.CommitTarget)
+					if data.PathRefusal == "" {
+						@commitTargetFields("ef", data.Ref, data.CommitTarget)
+					} else {
+						<input type="hidden" name="target" value="direct"/>
+					}
 				</div>
 
 				@components.RequiredNote()
 				<div class="flex flex-wrap items-center gap-2">
-					<button type="submit" class="h-9 px-4 inline-flex items-center text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium" x-text="target === 'branch' ? 'Propose changes' : 'Commit changes'">Commit changes</button>
+					<button type="submit" disabled?={ data.PathRefusal != "" } class="h-9 px-4 inline-flex items-center text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none font-medium" x-text="target === 'branch' ? 'Propose changes' : 'Commit changes'">Commit changes</button>
 					@commitTargetNote(data.Ref, data.CommitTarget)
 					<a href={ templ.SafeURL(codeurl.Path(data.Owner, data.RepoName, "blob", data.Ref, data.Path)) } class="h-9 px-3 inline-flex items-center text-[13px] text-muted-foreground rounded-md hover:bg-accent hover:text-foreground">Cancel</a>
 				</div>
@@ -182,6 +193,19 @@ templ commitTargetNote(ref string, t view.CommitTarget) {
 		<span x-show="target !== 'branch'" style={ templ.KV("display: none", t.NewBranchSelected()) }>to <span class="font-mono text-foreground">{ ref }</span></span>
 		<span x-show="target === 'branch'" style={ templ.KV("display: none", !t.NewBranchSelected()) }>to a new branch from <span class="font-mono text-foreground">{ ref }</span></span>
 	</p>
+}
+
+func messageRuleAttrs(prefix, pattern string) templ.Attributes {
+	if pattern == "" {
+		return nil
+	}
+	return templ.Attributes{"aria-describedby": prefix + "-message-rule"}
+}
+
+templ messageRule(prefix, pattern string) {
+	if pattern != "" {
+		<p id={ prefix + "-message-rule" } class="text-xs text-muted-foreground mt-1">Must match <code class="font-mono wrap-anywhere text-foreground">{ pattern }</code></p>
+	}
 }
 
 templ commitTargetFields(prefix, ref string, t view.CommitTarget) {

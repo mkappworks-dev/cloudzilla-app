@@ -469,6 +469,9 @@ Some controls and forms have no behaviour. In particular:
   repository is left to add. Removing every token in `account_settings.html` shows the token empty state.
 - **Mock-only state:** `new_file.html#preview` fills a sample file and opens Preview changes. In `gist_new.html` and
   `gist_edit.html`, type a `.md` filename to get the Markdown tools back.
+- **Push rules on a commit.** The three file pages show the message pattern under the commit message, which the app does
+  only when the repository has one. `edit_file.html` has a Protected path state: no Commit to, and Commit changes is
+  disabled. `pr.html#merge=push-rules` is the merge box of a fork's pull request that a push rule refuses.
 - **Mock-only state:** `commits.html#q=author:daisy+since:2026-05-09` filters the sample rows in the browser (any
   `author:`, `since:`, `until:`, `merges:only|hide` and text, with the bad-token notice for `since:march`);
   `#state=empty` and `#state=truncated` draw the two states the app reaches only with a filtered search that matches

@@ -82,6 +82,9 @@ func TestMergeabilityBox_ArmedButStuckKeepsTheProblemInTheHeader(t *testing.T) {
 		"Changes requested": func(d *MergeabilityBoxData) { d.ChangesRequested = true },
 		"Checks failing":    func(d *MergeabilityBoxData) { d.RequiredChecks, d.FailingChecks = 1, 1 },
 		"Needs restack":     func(d *MergeabilityBoxData) { d.NeedsRestack = true },
+		"Blocked by push rules": func(d *MergeabilityBoxData) {
+			d.RuleBlocks = []RuleBlock{{Kind: BlockerPushRules, Label: "file too large: a.bin"}}
+		},
 	} {
 		d := armedBox()
 		set(&d)

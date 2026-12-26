@@ -406,7 +406,7 @@ func (h *Handler) ApplySuggestion(w http.ResponseWriter, r *http.Request) {
 	upd, err := h.Services.Code.ApplySuggestion(
 		r.Context(), owner, repoName, pr.HeadBranch,
 		service.SuggestionEdit{Path: comment.Path, StartLine: comment.StartLine, Line: comment.Line, Replacement: comment.SuggestionBody},
-		author, h.pushCheck(r, repo.ID, pr.HeadBranch, claims.UserID),
+		author, h.pushCheck(r, repo, pr.HeadBranch, claims.UserID, service.ByServer),
 	)
 	if err != nil {
 		if service.IsRuleRefusal(err) {
@@ -539,7 +539,7 @@ func (h *Handler) ApplySuggestionBatch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to load user")
 		return
 	}
-	upd, err := h.Services.Code.ApplySuggestions(r.Context(), owner, repoName, pr.HeadBranch, edits, author, h.pushCheck(r, repo.ID, pr.HeadBranch, claims.UserID))
+	upd, err := h.Services.Code.ApplySuggestions(r.Context(), owner, repoName, pr.HeadBranch, edits, author, h.pushCheck(r, repo, pr.HeadBranch, claims.UserID, service.ByServer))
 	if err != nil {
 		switch {
 		case service.IsRuleRefusal(err):

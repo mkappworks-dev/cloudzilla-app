@@ -322,9 +322,9 @@ func (h *Handler) SubmitNewFile(w http.ResponseWriter, r *http.Request) {
 			refuse(http.StatusUnprocessableEntity, "")
 			return
 		}
-		upd, err = h.Services.Code.CommitFileOnNewBranch(r.Context(), owner, repoName, ref, data.NewBranch, path, content, author, message)
+		upd, err = h.Services.Code.CommitFileOnNewBranch(r.Context(), owner, repoName, ref, data.NewBranch, path, content, author, message, h.pushRuleCheck(r.Context(), repo, data.NewBranch, claims.UserID, service.ByPerson))
 	} else {
-		upd, err = h.Services.Code.CommitFile(r.Context(), owner, repoName, ref, path, content, author, message)
+		upd, err = h.Services.Code.CommitFile(r.Context(), owner, repoName, ref, path, content, author, message, h.pushRuleCheck(r.Context(), repo, ref, claims.UserID, service.ByPerson))
 	}
 	if err != nil {
 		switch {
@@ -335,7 +335,7 @@ func (h *Handler) SubmitNewFile(w http.ResponseWriter, r *http.Request) {
 			refuse(http.StatusConflict, branchMovedMsg)
 		case errors.Is(err, service.ErrPathCollision):
 			refuse(http.StatusConflict, err.Error())
-		case errors.Is(err, service.ErrInvalidFilePath) || errors.Is(err, service.ErrFileUnchanged):
+		case errors.Is(err, service.ErrInvalidFilePath), errors.Is(err, service.ErrFileUnchanged), service.IsRuleRefusal(err):
 			refuse(http.StatusUnprocessableEntity, err.Error())
 		default:
 			slog.Error("commit file failed", "owner", owner, "repo", repoName, "ref", ref, "path", path, "error", err)
@@ -500,6 +500,7 @@ func (h *Handler) SubmitEditFile(w http.ResponseWriter, r *http.Request) {
 		Message:  r.FormValue("message"),
 
 		CommitTarget: h.submittedTarget(r, repo, ref),
+		PathRefusal:  h.pathRefusal(r.Context(), repo, path),
 	}
 	toBranch := data.Target == "branch"
 	refuse := func(status int, msg string) {
@@ -599,9 +600,9 @@ func (h *Handler) SubmitEditFile(w http.ResponseWriter, r *http.Request) {
 			refuse(http.StatusUnprocessableEntity, "")
 			return
 		}
-		upd, err = h.Services.Code.EditFileOnNewBranch(r.Context(), owner, repoName, ref, data.NewBranch, path, newPath, data.BlobSHA, []byte(content), author, message)
+		upd, err = h.Services.Code.EditFileOnNewBranch(r.Context(), owner, repoName, ref, data.NewBranch, path, newPath, data.BlobSHA, []byte(content), author, message, h.pushRuleCheck(r.Context(), repo, data.NewBranch, claims.UserID, service.ByPerson))
 	} else {
-		upd, err = h.Services.Code.EditFile(r.Context(), owner, repoName, ref, path, newPath, data.BlobSHA, []byte(content), author, message)
+		upd, err = h.Services.Code.EditFile(r.Context(), owner, repoName, ref, path, newPath, data.BlobSHA, []byte(content), author, message, h.pushRuleCheck(r.Context(), repo, ref, claims.UserID, service.ByPerson))
 	}
 	switch {
 	case err == nil:
@@ -623,7 +624,7 @@ func (h *Handler) SubmitEditFile(w http.ResponseWriter, r *http.Request) {
 		refuse(http.StatusConflict, branchMovedMsg)
 	case errors.Is(err, service.ErrPathCollision):
 		refuse(http.StatusConflict, err.Error())
-	case errors.Is(err, service.ErrInvalidFilePath):
+	case errors.Is(err, service.ErrInvalidFilePath), service.IsRuleRefusal(err):
 		refuse(http.StatusUnprocessableEntity, err.Error())
 	case errors.Is(err, service.ErrFileUnchanged):
 		refuse(http.StatusUnprocessableEntity, editUnchangedMsg)
@@ -661,6 +662,7 @@ func (h *Handler) targetFromForm(ctx context.Context, repo *model.Repository, re
 		NewBranch:       strings.TrimSpace(value("new_branch")),
 		SuggestedBranch: value("suggested_branch"),
 		DirectRefusal:   h.directRefusal(ctx, repo.ID, ref),
+		MessagePattern:  h.messagePattern(ctx, repo),
 	}
 	if t.NewBranch == "" {
 		t.NewBranch = t.SuggestedBranch
@@ -681,6 +683,28 @@ func (h *Handler) directRefusal(ctx context.Context, repoID int64, ref string) s
 	}
 	slog.Error("check branch protection", "repo_id", repoID, "ref", ref, "error", err)
 	return ""
+}
+
+// A failed lookup says nothing: submit checks again.
+func (h *Handler) messagePattern(ctx context.Context, repo *model.Repository) string {
+	rules, err := h.Services.PushRule.Get(ctx, repo.ID)
+	if err != nil {
+		slog.Error("load push rules", "repo_id", repo.ID, "error", err)
+		return ""
+	}
+	return rules.CommitMessagePattern
+}
+
+// A failed lookup says nothing: submit checks again.
+func (h *Handler) pathRefusal(ctx context.Context, repo *model.Repository, path string) string {
+	refusal, err := h.Services.PushRule.PathRefusal(ctx, repo, ctxUserID(ctx), path)
+	if err != nil {
+		slog.Error("load push rules", "repo_id", repo.ID, "error", err)
+	}
+	if refusal == nil {
+		return ""
+	}
+	return refusal.Error()
 }
 
 func (h *Handler) newBranchName(ctx context.Context, repo *model.Repository, username string, data view.CommitTarget) (name, problem string) {
@@ -879,7 +903,7 @@ func (h *Handler) DeleteFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	dir, upd, err := h.Services.Code.DeleteFile(r.Context(), owner, repoName, ref, path, r.FormValue("blob_sha"), author, message)
+	dir, upd, err := h.Services.Code.DeleteFile(r.Context(), owner, repoName, ref, path, r.FormValue("blob_sha"), author, message, h.pushRuleCheck(r.Context(), repo, ref, claims.UserID, service.ByPerson))
 	switch {
 	case err == nil:
 		h.Services.Push.AfterWebCommit(r.Context(), repo, webCommitActor(claims), upd)
@@ -892,6 +916,8 @@ func (h *Handler) DeleteFile(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "This file changed on "+ref+" after the page loaded; reload to see the current version.")
 	case errors.Is(err, service.ErrRefMoved):
 		writeError(w, http.StatusConflict, branchMovedMsg)
+	case service.IsRuleRefusal(err):
+		writeError(w, http.StatusUnprocessableEntity, err.Error())
 	default:
 		slog.Error("delete file failed", "owner", owner, "repo", repoName, "ref", ref, "path", path, "error", err)
 		writeError(w, http.StatusInternalServerError, "failed to delete the file")

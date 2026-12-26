@@ -105,13 +105,9 @@ func (d MergeabilityBoxData) hasRuleBlock(kind BlockerKind) bool {
 	return false
 }
 
-func (d MergeabilityBoxData) notOnMergeList() bool {
-	for _, b := range d.RuleBlocks {
-		if b.Kind == BlockerMergeList {
-			return true
-		}
-	}
-	return false
+// cantBeMet is whether waiting won't lift a block, so auto-merge would never fire.
+func (d MergeabilityBoxData) cantBeMet() bool {
+	return d.hasRuleBlock(BlockerMergeList) || d.hasRuleBlock(BlockerPushRules)
 }
 
 type mergeState int
@@ -171,7 +167,7 @@ func mergeStateOf(d MergeabilityBoxData) mergeState {
 // person first keeps the state that says so.
 func boxStateOf(d MergeabilityBoxData) mergeState {
 	st := mergeStateOf(d)
-	if !d.AutoMergeEnabled || !d.armedStrategyFits() {
+	if !d.AutoMergeEnabled || !d.armedStrategyFits() || d.hasRuleBlock(BlockerPushRules) {
 		return st
 	}
 	switch st {
@@ -252,7 +248,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 						</button>
 					case st == mergeReady:
 						@mergeSplitButton(d, false)
-					case st == mergeRuleBlocked && d.notOnMergeList():
+					case st == mergeRuleBlocked && d.cantBeMet():
 						<button type="button" disabled class="h-9 px-4 text-[13px] font-medium rounded-md bg-muted text-muted-foreground cursor-not-allowed">Merge</button>
 					case st == mergeBlockedBelow:
 						{{ key, label := defaultMergeStrategy(d) }}
@@ -356,7 +352,7 @@ templ mergeRequirements(d MergeabilityBoxData, st mergeState) {
 		for _, b := range d.RuleBlocks {
 			<li class="px-5 py-3 flex items-center gap-3">
 				@mergeBlockIcon()
-				<span class="flex-1">
+				<span class="flex-1 min-w-0 wrap-anywhere">
 					@ruleBlockLabel(d, b)
 				</span>
 			</li>
@@ -1083,6 +1079,9 @@ func mergeTitle(d MergeabilityBoxData, st mergeState) string {
 	case mergeChecksPending:
 		return "Waiting on checks"
 	case mergeRuleBlocked:
+		if d.hasRuleBlock(BlockerPushRules) {
+			return "Blocked by push rules"
+		}
 		return "Blocked by branch protection"
 	case mergeChecking:
 		return "Checking mergeability…"
@@ -1122,6 +1121,9 @@ func mergeSubtitle(d MergeabilityBoxData, st mergeState) string {
 	case mergeNeedsReview, mergeChecksPending:
 		return "It can merge " + stillNeeded(d) + "."
 	case mergeRuleBlocked:
+		if d.hasRuleBlock(BlockerPushRules) {
+			return "This repository's push rules refuse what this merge would bring in."
+		}
 		s := fmt.Sprintf("The branch protection rule on %s has %s left to meet", mergeBase(d), Count(len(d.RuleBlocks), "requirement", "requirements"))
 		if below := d.Stack.BlockedBelow; below != 0 {
 			s += ", and #" + strconv.Itoa(below) + " isn't ready"

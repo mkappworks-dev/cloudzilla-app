@@ -123,6 +123,8 @@ type CommitTarget struct {
 	NewBranch       string
 	SuggestedBranch string
 	BranchError     string
+	// MessagePattern is the repository's push rule for commit messages, empty without one.
+	MessagePattern string
 }
 
 type EditFileData struct {
@@ -144,6 +146,8 @@ type EditFileData struct {
 	// conflict can show the same upstream diff again.
 	UpstreamSHA string
 	CommitTarget
+	// PathRefusal is why no branch takes a change to this file.
+	PathRefusal string
 }
 
 func (d CommitTarget) NewBranchSelected() bool {

@@ -117,8 +117,11 @@ func (h *Handler) undeletableTags(r *http.Request, repo *model.Repository, tags 
 }
 
 func createRefStatus(err error) int {
-	if errors.Is(err, gitref.ErrInvalidName) || errors.Is(err, service.ErrWorkflowFilePush) {
+	if errors.Is(err, gitref.ErrInvalidName) || service.IsRuleRefusal(err) {
 		return http.StatusUnprocessableEntity
+	}
+	if errors.Is(err, service.ErrRuleCheckFailed) {
+		return http.StatusInternalServerError
 	}
 	return http.StatusBadRequest
 }
@@ -158,9 +161,10 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	create := func() error { return h.Services.Code.CreateBranch(r.Context(), owner, repoName, name, from) }
+	rules := h.pushRuleCheck(r.Context(), repo, name, claims.UserID, service.ByPerson)
+	create := func() error { return h.Services.Code.CreateBranch(r.Context(), owner, repoName, name, from, rules) }
 	if !at.IsZero() {
-		create = func() error { return h.Services.Code.CreateBranchAt(r.Context(), owner, repoName, name, at) }
+		create = func() error { return h.Services.Code.CreateBranchAt(r.Context(), owner, repoName, name, at, rules) }
 	}
 	if err := create(); err != nil {
 		refuseRefForm(w, r, newBranchErrorSlot, createRefStatus(err), err.Error())
@@ -283,7 +287,8 @@ func (h *Handler) CreateTag(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
-	if err := h.Services.Code.CreateTagAs(r.Context(), owner, repoName, name, from, claims.UserID); err != nil {
+	rules := h.Services.PushRule.RefCheck(r.Context(), repo, claims.UserID, plumbing.NewTagReferenceName(name), service.ByPerson)
+	if err := h.Services.Code.CreateTagAs(r.Context(), owner, repoName, name, from, claims.UserID, rules); err != nil {
 		refuseRefForm(w, r, newTagErrorSlot, createRefStatus(err), err.Error())
 		return
 	}

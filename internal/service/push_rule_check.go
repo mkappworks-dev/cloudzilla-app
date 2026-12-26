@@ -77,24 +77,14 @@ func (c *PushRuleCheck) check(ctx context.Context, ref plumbing.ReferenceName, t
 	if rules.MaxFileBytes == 0 && len(rules.paths) == 0 && (rules.message == nil || c.noWords) {
 		return nil
 	}
-	refusal := c.judge(ctx, rules, tip)
+	return c.svc.unlessBypassed(ctx, c.repo.ID, c.userID, rules, c.judge(ctx, rules, tip), map[string]any{"ref": ref.String()})
+}
+
+func (s *PushRuleService) unlessBypassed(ctx context.Context, repoID, userID int64, rules *compiledPushRules, refusal error, meta map[string]any) error {
 	if refusal == nil || !IsRuleRefusal(refusal) || !rules.AllowAdminBypass {
 		return refusal
 	}
-	return c.svc.rules.bypass(ctx, c.repo.ID, c.userID, model.AuditActionPushRulesBypass, refusal, map[string]any{"ref": ref.String()})
-}
-
-// CheckTitle judges a message that has no commit yet, such as a squash title.
-func (s *PushRuleService) CheckTitle(ctx context.Context, repoID, userID int64, message string) error {
-	rules, err := s.load(ctx, repoID, userID)
-	if err != nil || rules.message == nil || rules.message.MatchString(message) {
-		return err
-	}
-	refusal := fmt.Errorf("%w: %q doesn't match this repository's pattern %s", ErrCommitMessage, subjectOf(message), rules.CommitMessagePattern)
-	if !rules.AllowAdminBypass {
-		return refusal
-	}
-	return s.rules.bypass(ctx, repoID, userID, model.AuditActionPushRulesBypass, refusal, map[string]any{"message": subjectOf(message)})
+	return s.rules.bypass(ctx, repoID, userID, model.AuditActionPushRulesBypass, refusal, meta)
 }
 
 func (c *PushRuleCheck) judge(ctx context.Context, rules *compiledPushRules, tip plumbing.Hash) error {
@@ -167,7 +157,7 @@ func (c *PushRuleCheck) judgeLoose(ctx context.Context, rules *compiledPushRules
 	switch obj.Type() {
 	case plumbing.BlobObject:
 		if obj.Size() > rules.MaxFileBytes {
-			return fmt.Errorf("%w: the file %s is %s", ErrFileTooLarge, w.name, w.overLimit(obj.Size(), 1))
+			return fmt.Errorf("%w: the file %s is %s", ErrFileTooLarge, w.name, rules.overLimit(obj.Size(), 1))
 		}
 		return nil
 	case plumbing.TreeObject:
@@ -266,10 +256,10 @@ func (w *commitWalk) offends(path string) bool {
 	return w.found == 1
 }
 
-func (w *commitWalk) overLimit(size int64, found int) string {
-	limit, got := fileSize(w.rules.MaxFileBytes), fileSize(size)
+func (c *compiledPushRules) overLimit(size int64, found int) string {
+	limit, got := fileSize(c.MaxFileBytes), fileSize(size)
 	if limit == got {
-		limit, got = fmt.Sprintf("%d bytes", w.rules.MaxFileBytes), fmt.Sprintf("%d bytes", size)
+		limit, got = fmt.Sprintf("%d bytes", c.MaxFileBytes), fmt.Sprintf("%d bytes", size)
 	}
 	return fmt.Sprintf("%s, over this repository's limit of %s%s; remove it from the commit or use Git LFS", got, limit, andMore(found))
 }
@@ -278,7 +268,7 @@ func (w *commitWalk) sizeRefusal() error {
 	if w.found == 0 {
 		return nil
 	}
-	return fmt.Errorf("%w: %s in %s is %s", ErrFileTooLarge, refusalText(w.path), w.name, w.overLimit(w.size, w.found))
+	return fmt.Errorf("%w: %s in %s is %s", ErrFileTooLarge, refusalText(w.path), w.name, w.rules.overLimit(w.size, w.found))
 }
 
 // sizes looks at the files no parent holds in the same folder. bases are that folder's trees in the parents.
@@ -286,17 +276,25 @@ func (w *commitWalk) sizes(tree *object.Tree, bases []*object.Tree, prefix strin
 	if err := w.visit(prefix); err != nil {
 		return err
 	}
-	known := map[plumbing.Hash]bool{}
+	// Nothing checks what a submodule entry names, and a file entry can name a tree, so a hash is known only as the kind of
+	// entry that was judged.
+	type entry struct {
+		hash plumbing.Hash
+		dir  bool
+	}
+	known := map[entry]bool{}
 	for _, b := range bases {
 		if b.Hash == tree.Hash {
 			return nil
 		}
 		for _, e := range b.Entries {
-			known[e.Hash] = true
+			if e.Mode != filemode.Submodule {
+				known[entry{e.Hash, e.Mode == filemode.Dir}] = true
+			}
 		}
 	}
 	for _, e := range tree.Entries {
-		if known[e.Hash] || e.Mode == filemode.Submodule {
+		if e.Mode == filemode.Submodule || known[entry{e.Hash, e.Mode == filemode.Dir}] {
 			continue
 		}
 		if e.Mode != filemode.Dir {

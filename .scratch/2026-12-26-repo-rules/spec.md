@@ -101,7 +101,7 @@ One row per repository. Each rule is off until set.
 | `git push` over HTTP and SSH, deploy keys included           | Yes               | Yes                                               | Yes, except merge commits        |
 | Workflow token (git and API)                                 | Yes, as the bot   | Yes; it is on no list                             | Yes, except merge commits        |
 | Web editor: new, edit, rename, delete; upload                | —                 | Yes, to the branch or to a new one                | Yes                              |
-| Profile README editor                                        | —                 | Yes, **and branch rules, which it skips today**   | No, the server's wording         |
+| Profile README editor                                        | —                 | Yes, **and branch rules, which it skips today**   | Only a message the user typed    |
 | Applied suggestions                                          | —                 | Yes                                               | No, the server's wording         |
 | Update branch, resolving conflicts in the browser            | —                 | Yes, by the merge commit rule above               | No, merge commit                 |
 | Merging a pull request from this repository                  | —                 | No, its commits were judged when pushed           | A squash title only              |
@@ -112,6 +112,7 @@ One row per repository. Each rule is off until set.
 | Sync fork                                                    | —                 | Yes, by the fork's own rules                      | Yes, except merge commits        |
 | Creating a branch on the web or API                          | —                 | Yes, on commits no branch or tag reaches          | Yes, the same commits            |
 | Creating a tag on the web or API, or with a Release          | Create            | Yes, the same                                     | Yes, the same                    |
+| Restoring a merged pull request's branch                     | —                 | No, its commits were judged when pushed           | No                               |
 | Deleting a tag on the web or API                             | Delete            | —                                                 | —                                |
 | Deleting a Release                                           | — (tag stays)     | —                                                 | —                                |
 | Import, pull mirror sync, fork and template copies, seeding  | No                | No                                                | No                               |
@@ -206,4 +207,4 @@ Answered by the user on 2026-12-26; every recommendation was accepted.
 3. **Protected paths apply on every branch.** Someone who isn't listed proposes such a change from a fork.
 4. **Each commit is judged once, when it enters the repository.** For a fork pull request, whoever merges is judged.
 5. **The message pattern covers what a person wrote**: pushed commits, web commits and squash titles, not merge commits
-   or the server's wording.
+   or the server's wording. The profile README form lets the user type a message, so a typed one is judged there.
