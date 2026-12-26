@@ -92,6 +92,7 @@ func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 		BasePage: h.withRepoSubnav(ctx, basePage(r, h.Services), repo, "security", h.canManageRepo(r, repo)),
 		Owner:    repo.OwnerName, RepoName: repo.Name,
 		State: state, Type: typeID, Page: page, PushProtection: h.Cfg.SecretScanning.PushProtection,
+		RulesURL:      h.secretRulesURL(r, repo),
 		OpenTabURL:    securityListURL(base, model.SecretAlertOpen, typeID, 1),
 		BlockedTabURL: securityListURL(base, model.SecretAlertBlocked, typeID, 1),
 		ClosedTabURL:  securityListURL(base, model.SecretAlertClosed, typeID, 1),
@@ -136,6 +137,17 @@ func securityListURL(base, state, typeID string, page int) string {
 	return base + "?" + strings.Join(q, "&")
 }
 
+// A writer cannot open the settings, so they get the read-only list.
+func (h *Handler) secretRulesURL(r *http.Request, repo *model.Repository) string {
+	base := "/" + repo.OwnerName + "/" + repo.Name
+	if h.canManageRepo(r, repo) {
+		return base + "/settings" + secretRulesAnchor
+	}
+	return base + "/security/rules"
+}
+
+const secretRulesAnchor = "#secret-scanning"
+
 func (h *Handler) canManageRepo(r *http.Request, repo *model.Repository) bool {
 	viewer := viewerOf(r)
 	return viewer != nil && h.Services.Repo.CanManage(r.Context(), repo, *viewer)
@@ -155,6 +167,9 @@ func (h *Handler) securityRow(ctx context.Context, repo *model.Repository, a mod
 	}
 	if row.Closed {
 		row.ResolutionLabel = view.SecretResolutionLabel(a.Resolution)
+		if a.Resolution == model.SecretResolutionRuleChanged {
+			row.ResolutionLabel = "Closed by a rule change"
+		}
 		if a.ResolvedAt != nil {
 			row.ClosedAt = *a.ResolvedAt
 		}
@@ -246,6 +261,8 @@ func (h *Handler) PageSecurityAlert(w http.ResponseWriter, r *http.Request) {
 		AutoRevoked:   alert.AutoRevoked,
 		Incomplete:    alert.Incomplete,
 		CanAllow:      alert.SecretType != model.SecretTypeCloudzillaToken,
+		CanReopen:     alert.Resolution != model.SecretResolutionRuleChanged,
+		RulesURL:      h.secretRulesURL(r, repo),
 		DetectedAt:    alert.CreatedAt,
 		DefaultBranch: repo.DefaultBranch,
 	}

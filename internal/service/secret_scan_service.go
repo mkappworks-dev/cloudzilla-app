@@ -309,6 +309,16 @@ func (w *historyWalk) record(ctx context.Context, f secretscan.Finding, path str
 	return nil
 }
 
+// The re-check goes first: the scan must be the last word, since it is what reopens an alert.
+func (s *SecretScanService) runClaim(ctx context.Context, c store.SecretScanClaim) {
+	if c.Recheck && !s.recheckClaimed(ctx, c) {
+		return
+	}
+	if c.History {
+		s.scanClaimed(ctx, c.RepoID)
+	}
+}
+
 func (s *SecretScanService) scanClaimed(parent context.Context, repoID int64) {
 	record := context.WithoutCancel(parent)
 	repo, err := s.repos.GetByID(record, repoID)

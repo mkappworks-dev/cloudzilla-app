@@ -269,11 +269,11 @@ func TestBackfill_ScanClaimedSendsOneDigestAndFinishes(t *testing.T) {
 	if err := f.stores.SecretScan.MarkPending(ctx, f.repo.ID); err != nil {
 		t.Fatal(err)
 	}
-	id, ok, err := f.stores.SecretScan.Claim(ctx, time.Minute)
+	claim, ok, err := f.stores.SecretScan.Claim(ctx, time.Minute)
 	if err != nil || !ok {
-		t.Fatalf("claim: id=%d ok=%v err=%v", id, ok, err)
+		t.Fatalf("claim: %+v ok=%v err=%v", claim, ok, err)
 	}
-	f.svc.scanClaimed(ctx, id)
+	f.svc.runClaim(ctx, claim)
 	state, _, _ := f.svc.ScanState(ctx, f.repo.ID)
 	if state != "failed" {
 		t.Fatalf("state = %q, want failed for a repository with no git directory", state)

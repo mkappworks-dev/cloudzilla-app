@@ -50,6 +50,14 @@ func (s *SecretAlertService) Reopen(ctx context.Context, alertID, actorID int64)
 	return s.alerts.Reopen(ctx, alertID, actorID)
 }
 
+func (s *SecretAlertService) Open(ctx context.Context, repoID int64) ([]model.SecretScanAlert, error) {
+	return s.alerts.Open(ctx, repoID)
+}
+
+func (s *SecretAlertService) CloseByRuleChange(ctx context.Context, repoID, alertID int64, locations int) (bool, error) {
+	return s.alerts.CloseByRuleChange(ctx, repoID, alertID, locations)
+}
+
 func (s *SecretAlertService) Allow(ctx context.Context, alertID, actorID int64, resolution string) error {
 	if resolution != model.SecretResolutionFalsePositive && resolution != model.SecretResolutionUsedInTests {
 		return ErrSecretAllowRefused

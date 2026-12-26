@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 
 Spec: [../spec.md](../spec.md) (Re-check, Data)
@@ -22,8 +22,8 @@ Spec: [../spec.md](../spec.md) (Re-check, Data)
 
 ## Acceptance criteria
 
-- [ ] An obsolete alert closes; one whose commit is gone stays open
-- [ ] A `rule_changed` alert reopens, notifies and blocks once a rule matches it again
-- [ ] An alert closed as `false_positive` stays closed through a re-check and a rule change
-- [ ] A settings change made during a re-check is not lost
-- [ ] The list and the alert page match their mocks, without a Reopen button for `rule_changed`
+- [x] An obsolete alert closes; one whose commit is gone stays open
+- [x] A `rule_changed` alert reopens, notifies and blocks once a rule matches it again
+- [x] An alert closed as `false_positive` stays closed through a re-check and a rule change
+- [x] A settings change made during a re-check is not lost
+- [x] The list and the alert page match their mocks, without a Reopen button for `rule_changed`

@@ -52,7 +52,8 @@ type PushScanService struct {
 	tokens   CloudzillaTokenResolver
 	rules    SecretRuleSource
 
-	postReceiveDone func()
+	queueHistoryScan func(ctx context.Context, repoID int64) error
+	postReceiveDone  func()
 }
 
 type SecretRuleSource interface {
@@ -105,6 +106,11 @@ func (s *PushScanService) WithNotifier(n SecretAlertNotifier) *PushScanService {
 
 func (s *PushScanService) WithRules(r SecretRuleSource) *PushScanService {
 	s.rules = r
+	return s
+}
+
+func (s *PushScanService) WithHistoryScans(queue func(ctx context.Context, repoID int64) error) *PushScanService {
+	s.queueHistoryScan = queue
 	return s
 }
 
@@ -190,8 +196,9 @@ type PushScan struct {
 	// revokedHashes remembers the tokens this push deleted, which no longer resolve, so their other locations are recorded.
 	revokedHashes map[string]bool
 
-	incomplete bool
-	reason     string
+	incomplete   bool
+	skippedTrees bool
+	reason       string
 	// unfinished holds the applied commits the push-time scan stopped before reaching; only their findings are flagged.
 	unfinished map[plumbing.Hash]bool
 	deadline   time.Time
@@ -589,6 +596,7 @@ func (p *PushScan) visitTree(ctx context.Context, path string) (descend, ok bool
 		p.stop("timeout", nil)
 		return false, false
 	case p.treesVisited > maxTreeVisits || len(path) > maxTreePath:
+		p.skippedTrees = true
 		p.stop("max_trees", nil)
 		return false, true
 	}
@@ -710,7 +718,7 @@ func (p *PushScan) PostReceive(ctx context.Context, commands []*packp.Command) {
 	for _, c := range applied {
 		p.unfinished[c.Hash] = p.incomplete && !p.scanned[c.Hash]
 	}
-	p.scanCommits(ctx, applied)
+	p.scanRest(ctx, applied)
 
 	repoID := p.repo.ID
 	blocked := p.blockedBeforeRecording(ctx, applied)
@@ -738,6 +746,24 @@ func (p *PushScan) PostReceive(ctx context.Context, commands []*packp.Command) {
 		shas = shas[n:]
 	}
 	p.notifyReached(ctx, blocked)
+}
+
+// scanRest keeps back part of ctx's time to record what it finds, and leaves what it cannot finish to a history scan.
+func (p *PushScan) scanRest(ctx context.Context, applied []*object.Commit) {
+	scanCtx := ctx
+	if deadline, ok := ctx.Deadline(); ok {
+		var cancel context.CancelFunc
+		scanCtx, cancel = context.WithTimeout(ctx, time.Until(deadline)*3/4)
+		defer cancel()
+	}
+	p.incomplete = false
+	p.scanCommits(scanCtx, applied)
+	if !(p.incomplete || p.skippedTrees) || p.svc.queueHistoryScan == nil {
+		return
+	}
+	if err := p.svc.queueHistoryScan(ctx, p.repo.ID); err != nil {
+		slog.Error("secret-scan: queue history scan", "repo_id", p.repo.ID, "error", err)
+	}
 }
 
 func (p *PushScan) blockedBeforeRecording(ctx context.Context, applied []*object.Commit) []model.SecretScanAlert {

@@ -44,6 +44,8 @@ func SecretResolutionLabel(resolution string) string {
 		return "False positive"
 	case model.SecretResolutionUsedInTests:
 		return "Used in tests"
+	case model.SecretResolutionRuleChanged:
+		return "Rule change"
 	}
 	return resolution
 }
@@ -98,6 +100,7 @@ type SecretAlertsData struct {
 	HistoryScanning   bool
 	HistoryIncomplete bool
 	PushProtection    bool
+	RulesURL          string
 	TypeOptions       []SecretTypeOption
 	Rows              []SecretAlertRow
 	OpenTabURL        string
@@ -178,6 +181,8 @@ type SecretAlertData struct {
 	AutoRevoked      bool
 	Incomplete       bool
 	CanAllow         bool
+	CanReopen        bool
+	RulesURL         string
 	ResolutionLabel  string
 	CommitShort      string
 	CommitURL        string

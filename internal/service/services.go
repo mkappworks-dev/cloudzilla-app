@@ -245,7 +245,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	tokenRevoker := NewTokenRevoker(stores.AccessToken, auditSvc, notifSvc)
 	secretScanSvc.WithTokenResolver(tokenRevoker)
 	pushScanSvc := NewPushScanService(secretAlertSvc, cfg.SecretScanning, cfg.Server.BaseURL).WithNotifier(singleAlertNotifier{notifSvc}).
-		WithTokenResolver(tokenRevoker).WithRules(secretRuleSvc)
+		WithTokenResolver(tokenRevoker).WithRules(secretRuleSvc).WithHistoryScans(secretScanSvc.MarkPending)
 	packageSvc := NewPackageService(stores.Package, stores.User, cfg.Quota).WithLimits(cfg.Packages).WithAccess(repoSvc, orgSvc)
 	repoSvc.WithPackages(packageSvc)
 	userSvc.WithPackages(packageSvc)
