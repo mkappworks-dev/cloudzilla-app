@@ -16,13 +16,14 @@ var (
 	issueScopes = []string{model.ScopeIssuesWrite, model.ScopeRepoWrite}
 	pullScopes  = []string{model.ScopePullsWrite, model.ScopeRepoWrite}
 	adminScopes = []string{model.ScopeRepoAdmin}
+	auditScopes = []string{model.ScopeAuditRead}
 
 	// Registry scopes stand alone: no repo:* scope admits a package route, and a packages:* scope admits nothing else
 	// except whoami, which cz auth login calls to verify any token it mints.
 	// Write admits reads as repo:write does, because docker push asks for pull and push together.
 	packageReadScopes  = []string{model.ScopePackagesRead, model.ScopePackagesWrite}
 	packageWriteScopes = []string{model.ScopePackagesWrite}
-	whoamiScopes       = append(append([]string{}, readScopes...), model.ScopePackagesRead, model.ScopePackagesWrite)
+	whoamiScopes       = append(append([]string{}, readScopes...), model.ScopePackagesRead, model.ScopePackagesWrite, model.ScopeAuditRead)
 )
 
 // Sub-resources of /api/v1/repos/{owner}/{repo} that administer it. Only a personal
@@ -127,6 +128,10 @@ func acceptedScopes(r *http.Request) []string {
 		case "user": // only the exact /api/v1/user; everything under it administers the account
 			if read && len(api) == 1 {
 				return whoamiScopes
+			}
+		case "admin":
+			if read && len(api) == 2 && api[1] == "audit-log" {
+				return auditScopes
 			}
 		case "users":
 			if read && (len(api) == 2 || len(api) == 3 && api[2] == "repos") {

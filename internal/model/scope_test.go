@@ -22,6 +22,9 @@ func TestPackageScopes(t *testing.T) {
 	if IsDeviceScope(ScopeRepoAdmin) || IsDeviceScope("nope") {
 		t.Error("repo:admin and unknown scopes are not device scopes")
 	}
+	if !IsTokenScope(ScopeAuditRead) || IsDeviceScope(ScopeAuditRead) || IsKnownScope(ScopeAuditRead) || ScopeDescription(ScopeAuditRead) == "" {
+		t.Error("audit:read is for personal access tokens only, and is described")
+	}
 	for _, sc := range Scopes {
 		if sc == ScopePackagesRead || sc == ScopePackagesWrite {
 			t.Errorf("Scopes is the OAuth consent list and must not hold %s", sc)

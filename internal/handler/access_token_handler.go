@@ -70,6 +70,12 @@ func (h *Handler) CreateToken(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, service.ErrAdminTokenNoExpiry):
 		refuse("token_admin_expiry")
 		return
+	case errors.Is(err, service.ErrAuditTokenNoExpiry):
+		refuse("token_audit_expiry")
+		return
+	case errors.Is(err, service.ErrAuditTokenSuperadmin):
+		refuse("token_audit_superadmin")
+		return
 	case errors.Is(err, service.ErrAdminTokenNeedsTargets):
 		refuse("token_admin_targets")
 		return

@@ -797,6 +797,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		})
 	})
 
+	// Outside the group below, whose superadminMW refuses every token: the handler has its own check.
+	r.With(authMW).Get("/api/v1/admin/audit-log", h.ListAuditLogAPI)
 	r.Route("/api/v1/admin", func(r chi.Router) {
 		r.Use(authMW, superadminMW, apiBodyLimit)
 		r.Post("/settings", h.UpdateSiteSetting)

@@ -56,6 +56,10 @@ func SettingsErrorMessage(code string) string {
 		return "This account has no way to confirm it's you here, so this can't be done. Ask your administrator."
 	case "token_admin_expiry":
 		return "A token with repo:admin must expire within 90 days. Pick an expiry date and try again."
+	case "token_audit_expiry":
+		return "A token with audit:read must expire within a year. Pick an expiry date and try again."
+	case "token_audit_superadmin":
+		return "Only a superadmin can create a token with audit:read. Nothing was created."
 	case "token_admin_targets":
 		return "A token with repo:admin must name the repositories (owner/repo) or organizations it may administer."
 	case "token_target":

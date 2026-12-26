@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: None
 
 Spec: [../spec.md](../spec.md) (`GET /api/v1/admin/audit-log`; Q5, Q6, Q7)
@@ -15,9 +15,9 @@ Spec: [../spec.md](../spec.md) (`GET /api/v1/admin/audit-log`; Q5, Q6, Q7)
 
 ## Acceptance criteria
 
-- [ ] A superadmin's session and an `audit:read` token can read it; every other token, and a demoted owner's, can't
-- [ ] `audit:read` opens nothing else but `GET /api/v1/user`
-- [ ] OAuth apps and device logins can't get the scope
-- [ ] Paging neither skips nor repeats while entries arrive
-- [ ] A bad filter is 400
-- [ ] A renamed account is found under both names
+- [x] A superadmin's session and an `audit:read` token can read it; every other token, and a demoted owner's, can't
+- [x] `audit:read` opens nothing else but `GET /api/v1/user`
+- [x] OAuth apps and device logins can't get the scope
+- [x] Paging neither skips nor repeats while entries arrive
+- [x] A bad filter is 400
+- [x] A renamed account is found under both names
