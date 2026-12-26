@@ -182,7 +182,7 @@ func TestImport_PullRequests(t *testing.T) {
 			wantRows(t, "merge commits", rows(t, f.db, `SELECT merged_commit_sha FROM pull_requests WHERE repo_id = $1 AND state = 'merged' ORDER BY number`, repo),
 				src.merge, src.squash)
 
-			if _, err := pulls.SetState(ctx, f.user, "rocket", 11, model.PRStateOpen); !errors.Is(err, ErrPullHeadGone) {
+			if _, err := pulls.SetState(ctx, f.user, "rocket", 11, model.PRStateOpen, f.userID); !errors.Is(err, ErrPullHeadGone) {
 				t.Errorf("reopening one without its branch: %v", err)
 			}
 			local := openLocal(t, f)

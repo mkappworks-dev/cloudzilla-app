@@ -806,10 +806,10 @@ func TestWorkflowRun_PullServiceOpenAndReopenCreateRuns(t *testing.T) {
 		t.Fatalf("create pr: %v", err)
 	}
 	waitRuns(1)
-	if _, err := e.svcs.Pull.SetState(testCtx, e.repo.OwnerName, e.repo.Name, pr.Number, model.PRStateClosed); err != nil {
+	if _, err := e.svcs.Pull.SetState(testCtx, e.repo.OwnerName, e.repo.Name, pr.Number, model.PRStateClosed, e.owner.id); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := e.svcs.Pull.SetState(testCtx, e.repo.OwnerName, e.repo.Name, pr.Number, model.PRStateOpen); err != nil {
+	if _, err := e.svcs.Pull.SetState(testCtx, e.repo.OwnerName, e.repo.Name, pr.Number, model.PRStateOpen, e.owner.id); err != nil {
 		t.Fatal(err)
 	}
 

@@ -10,6 +10,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -80,6 +81,51 @@ func TestReview_ApprovalDoesNotShortenTheTimer(t *testing.T) {
 	e.want(run, model.CIStatusWaiting, "deploy", model.CIStatusWaiting, "Waiting until 09:30 UTC")
 	e.sweep(30 * time.Minute)
 	e.want(run, model.CIStatusRunning, "deploy", model.CIStatusQueued, "")
+}
+
+func TestReview_NeitherWhoReopensAPullRequestNorItsAuthorCanApprove(t *testing.T) {
+	e := newGateEnv(t)
+	author, matched, reopener := e.collaborator("writer"), e.collaborator("writer"), e.collaborator("writer")
+	r := review
+	r.BlockSelfApproval = true
+	e.environment("production", r, e.owner.name, author.name, matched.name, reopener.name)
+	e.commit(e.repo, "main", map[string]string{"a.txt": "a"})
+	e.commit(e.repo, "feature", map[string]string{ciPath: deployWorkflow})
+	pr := &model.PullRequest{RepoID: e.repo.ID, AuthorID: author.id, Title: "t", State: model.PRStateOpen, HeadBranch: "feature", BaseBranch: "main"}
+	if err := store.NewPullStore(e.db).Create(testCtx, pr); err != nil {
+		t.Fatal(err)
+	}
+	testutil.Exec(t, e.db, `WITH a AS (INSERT INTO imported_authors (repo_id, host, account_id, login, offered_to) VALUES ($1, 'h.test', '1', 'octo', $2) RETURNING id)
+		UPDATE pull_requests SET imported_author_id = (SELECT id FROM a) WHERE id = $3`, e.repo.ID, matched.id, pr.ID)
+
+	run := e.reopen(pr, reopener.id)
+	if run.TriggerUserID == nil || *run.TriggerUserID != reopener.id {
+		t.Errorf("the run was started by %v, want the reopener %d", run.TriggerUserID, reopener.id)
+	}
+	e.finish(run, "build", model.CIStatusSuccess)
+	for name, id := range map[string]int64{"who reopened it": reopener.id, "the author": author.id, "the matched account": matched.id} {
+		if err := e.decide(testCtx, run, id, model.DeploymentApproved); !errors.Is(err, service.ErrReviewOwnRun) {
+			t.Errorf("%s approved: %v", name, err)
+		}
+	}
+	if err := e.decide(testCtx, run, e.owner.id, model.DeploymentApproved); err != nil {
+		t.Errorf("someone else: %v", err)
+	}
+}
+
+func (e *gateEnv) reopen(pr *model.PullRequest, userID int64) model.WorkflowRun {
+	e.t.Helper()
+	for _, state := range []model.PRState{model.PRStateClosed, model.PRStateOpen} {
+		if _, err := e.svcs.Pull.SetState(testCtx, e.repo.OwnerName, e.repo.Name, pr.Number, state, userID); err != nil {
+			e.t.Fatal(err)
+		}
+	}
+	for deadline := time.Now().Add(5 * time.Second); len(e.runs()) == 0; time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			e.t.Fatal("reopening started no run")
+		}
+	}
+	return e.onlyRun()
 }
 
 func TestReview_TheStarterCannotApproveWhereTheRuleSaysSo(t *testing.T) {

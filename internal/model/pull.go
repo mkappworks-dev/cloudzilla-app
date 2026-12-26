@@ -2,6 +2,7 @@ package model
 
 import (
 	"fmt"
+	"slices"
 	"time"
 )
 
@@ -73,7 +74,11 @@ type PullRequest struct {
 }
 
 func (p *PullRequest) IsAuthor(userID int64) bool {
-	return userID != 0 && (userID == p.AuthorID || userID == p.ImportedAccountID)
+	return slices.Contains(p.Authors(), userID)
+}
+
+func (p *PullRequest) Authors() []int64 {
+	return slices.DeleteFunc([]int64{p.AuthorID, p.ImportedAccountID}, func(id int64) bool { return id == 0 })
 }
 
 func (p *PullRequest) IgnoresVerdict(r PullReview) bool {

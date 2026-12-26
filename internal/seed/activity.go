@@ -278,7 +278,7 @@ func (s *seeder) seedPull(r *seedRepo, f featureResult) error {
 		return nil
 	}
 	actor := r.owners[0]
-	done, err := s.svcs.Pull.SetState(s.ctx, r.OwnerName, r.Name, pr.Number, outcome)
+	done, err := s.svcs.Pull.SetState(s.ctx, r.OwnerName, r.Name, pr.Number, outcome, actor.ID)
 	if err != nil {
 		return err
 	}

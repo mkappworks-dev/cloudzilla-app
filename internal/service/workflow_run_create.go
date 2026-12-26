@@ -49,7 +49,7 @@ type runTrigger struct {
 	source   *model.Repository
 	onlyPath string
 	inputs   map[string]string
-	// Who stands behind userID; only a dispatch sets it.
+	// Who else counts as having started the Run.
 	starters []int64
 	// The branch's previous tip on a push; zero for a new branch.
 	oldSHA plumbing.Hash
@@ -143,9 +143,13 @@ func (s *WorkflowRunService) OnPullRequest(ctx context.Context, base, head *mode
 		}
 		sha = c.Hash.String()
 	}
+	var starters []int64
+	if action == "reopened" {
+		starters = pr.Authors()
+	}
 	_, err := s.createRuns(ctx, base, runTrigger{
 		event: model.RunEventPull, action: action, ref: fmt.Sprintf("refs/pull/%d/head", pr.Number), sha: sha, pull: pr,
-		userID: userID, fork: source != base, source: source,
+		userID: userID, fork: source != base, source: source, starters: starters,
 	})
 	s.logCreate(base, err)
 }

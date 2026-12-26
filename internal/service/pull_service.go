@@ -648,7 +648,7 @@ func (s *PullService) SetDraft(ctx context.Context, owner, repoName string, numb
 	return s.pulls.SetDraft(ctx, pr.ID, isDraft)
 }
 
-func (s *PullService) SetState(ctx context.Context, owner, repoName string, number int, state model.PRState) (*model.PullRequest, error) {
+func (s *PullService) SetState(ctx context.Context, owner, repoName string, number int, state model.PRState, actorID int64) (*model.PullRequest, error) {
 	pr, err := s.Get(ctx, owner, repoName, number)
 	if err != nil {
 		return nil, err
@@ -668,7 +668,7 @@ func (s *PullService) SetState(ctx context.Context, owner, repoName string, numb
 	}
 	if reopened {
 		if repo, err := s.repos.GetByID(ctx, pr.RepoID); err == nil {
-			s.startRuns(repo, *pr, "reopened", pr.AuthorID)
+			s.startRuns(repo, *pr, "reopened", actorID)
 		}
 	}
 	// Re-fetch so merged_at/closed_at and updated_at reflect DB values
