@@ -77,8 +77,8 @@ func (e *repoLimitError) Error() string {
 }
 
 // importRoom checks the owner's package quota for the layers that no package of the owner has yet, and most, unless it is
-// 0, for those that no package of the repository has.
-func (s *RegistryService) importRoom(ctx context.Context, repo *model.Repository, packageID int64, layers map[string]int64, most int64) error {
+// 0, for those that no package of the repository has and for the image's manifests.
+func (s *RegistryService) importRoom(ctx context.Context, repo *model.Repository, packageID int64, layers map[string]int64, manifests, most int64) error {
 	digests, sizes := make([]string, 0, len(layers)), make([]int64, 0, len(layers))
 	for d, size := range layers {
 		if size < 0 || size > s.cfg.MaxBlobBytes {
@@ -90,14 +90,14 @@ func (s *RegistryService) importRoom(ctx context.Context, repo *model.Repository
 	if err != nil {
 		return err
 	}
-	if err := s.repoRoom(ctx, repo.ID, packageID, here, most); err != nil {
+	if err := s.repoRoom(ctx, repo.ID, packageID, here+manifests, most); err != nil {
 		return err
 	}
 	return s.packages.CheckQuota(ctx, RepoQuotaOwner(repo), adding)
 }
 
 func (s *RegistryService) repoRoom(ctx context.Context, repoID, packageID, adding, most int64) error {
-	if most <= 0 || adding <= 0 {
+	if most <= 0 || adding == 0 {
 		return nil
 	}
 	held, err := s.registry.HeldBytes(ctx, repoID, packageID)
@@ -121,7 +121,7 @@ func (s *RegistryService) importLayer(ctx context.Context, repo *model.Repositor
 	if linked, err := s.registry.LinkRepoBlob(ctx, packageID, repo.ID, digest, size); err != nil || linked {
 		return err
 	}
-	if err := s.importRoom(ctx, repo, packageID, map[string]int64{digest: size}, 0); err != nil {
+	if err := s.importRoom(ctx, repo, packageID, map[string]int64{digest: size}, 0, 0); err != nil {
 		return err
 	}
 	id, err := newUUID()

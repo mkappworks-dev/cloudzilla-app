@@ -237,7 +237,7 @@ func TestImport_GenericPackagesFromGitLab(t *testing.T) {
 	testutil.Exec(t, f.db, `INSERT INTO packages (owner_user_id, repo_id, type, name) VALUES ($1, $2, 'generic', 'taken')`, f.userID, other)
 	p.pack("tool", "1.0", p.file("a.bin", day(4), nil), p.file("b.bin", day(3), nil), p.file("a.bin", day(3), obj{"size": 1}), p.file("late.bin", "2999-01-01T10:00:00Z", nil))
 	p.pack("tool", "1.0.0+5", p.file("a.bin", day(4), nil))
-	p.pack("tool", "2.0", p.file("huge.bin", day(4), obj{"size": 2 << 20}), p.file("old.bin", day(5), obj{"file_sha256": nil}), p.file("wrong.bin", day(4), obj{"file_sha256": strings.Repeat("0", 64)}))
+	p.pack("tool", "2.0", p.file("huge.bin", day(4), obj{"size": 2 << 20}), p.file("old.bin", day(5), obj{"file_sha256": nil}), p.file("wrong.bin", day(4), obj{"file_sha256": strings.Repeat("0", 64)}), p.file("zminus.bin", day(4), obj{"size": -1}))
 	p.pack("taken", "1", p.file("a.bin", day(4), nil))
 	repo := f.importAll(t, p.FakeSource, model.ImportProviderGitLab, onlyPackages)
 	row := func(version, name, date string) string {
@@ -247,7 +247,7 @@ func TestImport_GenericPackagesFromGitLab(t *testing.T) {
 	wantRows(t, "files", rows(t, f.db, packageFileRows, repo), row("1.0", "a.bin", "01-04"), row("1.0", "b.bin", "01-03"), row("2.0", "old.bin", "01-05"))
 	wantRows(t, "the rest", rows(t, f.db, itemRows, repo), "package | taken | problem | taken is in use here.",
 		"package_file | tool/1.0.0+5/a.bin | problem | Its name or version isn't valid here.", "package_file | tool/1.0/a.bin:3 | left_out | "+importOlderFile,
-		"package_file | tool/2.0/huge.bin | problem | It is larger than 1 MiB.", "package_file | tool/2.0/wrong.bin | problem | It doesn't match its digest or size.")
+		"package_file | tool/2.0/huge.bin | problem | It is larger than 1 MiB.", "package_file | tool/2.0/wrong.bin | problem | "+importFileMismatch, "package_file | tool/2.0/zminus.bin | problem | "+importFileMismatch)
 	if p.seen.Load() != 0 || p.fetched.Load() == 0 {
 		t.Errorf("the storage host saw %d credentials in %d requests", p.seen.Load(), p.fetched.Load())
 	}

@@ -35,7 +35,10 @@ type sourcePackageFile struct {
 	address string
 }
 
-const importOlderFile = "Older files that have the same name in the same version aren't imported."
+const (
+	importOlderFile    = "Older files that have the same name in the same version aren't imported."
+	importFileMismatch = "It doesn't match its digest or size."
+)
 
 func (r *recordImporter) packageFiles(ctx context.Context) error {
 	src, ok := r.src.(fileSource)
@@ -122,6 +125,9 @@ func (r *recordImporter) bringFiles(ctx context.Context, src fileSource, p sourc
 }
 
 func (r *recordImporter) packageFile(ctx context.Context, it *model.ImportItem, p sourcePackage, f sourcePackageFile) (string, error) {
+	if f.size < 0 {
+		return importFileMismatch, nil
+	}
 	packages := r.s.registry.packages
 	now := r.s.now()
 	in := genericFile{name: p.name, version: p.version, filename: f.name, size: f.size, sha256: f.sha256, created: earlier(f.created, now), versionCreated: earlier(p.created, now)}
@@ -166,7 +172,7 @@ func (r *recordImporter) packageFile(ctx context.Context, it *model.ImportItem, 
 	case errors.Is(err, ErrPackageFileTooBig):
 		return "It is larger than " + formatImportBytes(packages.MaxFileBytes()) + ".", nil
 	case errors.Is(err, errPackageFileMismatch):
-		return "It doesn't match its digest or size.", nil
+		return importFileMismatch, nil
 	}
 	return "", roomProblem(err)
 }

@@ -42,12 +42,12 @@ func appWithTags(t *testing.T, f *importFixture, tags ...string) *imageProject {
 
 func TestImport_PackagesStopAtTheLimit(t *testing.T) {
 	f := newImportFixtureOn(t, testutil.OpenFreshTestDB(t), localImports)
-	f.cfg.MaxPackageBytes = 4500
+	f.cfg.MaxPackageBytes = 6000
 	p := appWithTags(t, f, "v3", "v2", "v1")
 	p.pack("container", "tool", 5, "public")
 	job := f.finish(t, f.start(t, p.FakeSource, model.ImportProviderGitHub, onlyPackages).ID)
 	wantRows(t, "problems", problemRows(t, f, *job.RepoID),
-		"package_limit | * | The packages of this repository would hold more than 4.4 KiB, the most that an import may fill (import.max_package_bytes). The rest of the packages is missing.")
+		"package_limit | * | The packages of this repository would hold more than 5.9 KiB, the most that an import may fill (import.max_package_bytes). The rest of the packages is missing.")
 	wantRows(t, "tags", rows(t, f.db, tagRows), "rocket:v2", "rocket:v3")
 	last := sha256Digest([]byte("v1" + strings.Repeat("x", 1000)))
 	if p.ghcr.count("storage /"+last) != 0 || p.ghcr.count("storage /"+sha256Digest([]byte("config of v1"+strings.Repeat("x", 1000)))) != 0 {
@@ -61,6 +61,19 @@ func TestImport_PackagesStopAtTheLimit(t *testing.T) {
 	if n := p.ghcr.count("storage") - before; n != 2 {
 		t.Errorf("the retry fetched %d layers", n)
 	}
+}
+
+func TestImport_ManifestsCountTowardTheLimit(t *testing.T) {
+	f := newImportFixtureOn(t, testutil.OpenFreshTestDB(t), localImports)
+	f.cfg.MaxPackageBytes = 3000
+	p := newImageProject(t, f, fakeProject(t, model.ImportProviderGitHub, false))
+	p.pack("container", "rocket", 5, "public")
+	for i, tag := range []string{"v3", "v2", "v1"} {
+		p.ghcr.put("octo/rocket", tag, mediaTypeOCIManifest, obj{"config": p.ghcr.layer("{}"), "layers": []obj{}, "annotations": obj{"note": tag + strings.Repeat("x", 1000)}})
+		p.version("rocket", day(20-i), tag)
+	}
+	f.importAll(t, p.FakeSource, model.ImportProviderGitHub, onlyPackages)
+	wantRows(t, "tags", rows(t, f.db, tagRows), "rocket:v2", "rocket:v3")
 }
 
 func TestImport_PackagesStopAtTheOwnersQuota(t *testing.T) {

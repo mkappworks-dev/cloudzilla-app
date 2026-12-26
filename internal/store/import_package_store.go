@@ -199,6 +199,7 @@ func (s *RegistryStore) HeldBytes(ctx context.Context, repoID, packageID int64) 
 	err := s.db.QueryRowContext(ctx, `
 		SELECT ((SELECT COALESCE(SUM(b.size), 0) FROM registry_blobs b WHERE b.digest IN
 		          (SELECT pb.digest FROM package_blobs pb JOIN packages p ON p.id = pb.package_id WHERE p.repo_id = $1 OR p.id = $2))
+		      + (SELECT COALESCE(SUM(m.size), 0) FROM package_manifests m JOIN packages p ON p.id = m.package_id WHERE p.repo_id = $1 OR p.id = $2)
 		      + (SELECT COALESCE(SUM(f.size), 0) FROM package_files f
 		          JOIN package_versions v ON v.id = f.version_id JOIN packages p ON p.id = v.package_id WHERE p.repo_id = $1))::bigint`,
 		repoID, packageID).Scan(&held)

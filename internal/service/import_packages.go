@@ -328,7 +328,7 @@ func (c *packageCopier) bring(ctx context.Context, it model.ImportItem, tag sour
 	if err := c.walk(ctx, &tree, tag.name, -1, 1); err != nil {
 		return err
 	}
-	if err := r.s.registry.importRoom(ctx, r.repo, c.packageID, tree.layers, r.s.cfg.MaxPackageBytes); err != nil {
+	if err := r.s.registry.importRoom(ctx, r.repo, c.packageID, tree.layers, int64(tree.bytes), r.s.cfg.MaxPackageBytes); err != nil {
 		return layerProblem(err)
 	}
 	if tag.created.IsZero() {
