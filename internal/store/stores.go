@@ -13,6 +13,7 @@ type Stores struct {
 	Pull               *PullStore
 	Comment            *CommentStore
 	SSHKey             *SSHKeyStore
+	Passkey            *PasskeyStore
 	GPGKey             *GPGKeyStore
 	SSHSigningKey      *SSHSigningKeyStore
 	InstanceSigningKey *InstanceSigningKeyStore
@@ -108,6 +109,7 @@ func New(database *sql.DB) *Stores {
 		Pull:               NewPullStore(database),
 		Comment:            NewCommentStore(database),
 		SSHKey:             NewSSHKeyStore(database),
+		Passkey:            NewPasskeyStore(database),
 		GPGKey:             NewGPGKeyStore(database),
 		SSHSigningKey:      NewSSHSigningKeyStore(database),
 		InstanceSigningKey: NewInstanceSigningKeyStore(database),

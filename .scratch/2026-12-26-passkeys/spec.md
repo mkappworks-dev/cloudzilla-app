@@ -69,7 +69,8 @@ and confirms sensitive actions. No account ever depends on one: every way in tha
 
 - One function turns `server.base_url` into the relying party: ID = the lowercased hostname, allowed origin = scheme,
   host and port. Nothing is taken from the request's `Host`.
-- **Unusable:** an IP address, or `http` on a host other than `localhost` or `*.localhost`. Passkeys are then off: no
+- **Unusable:** an IP address, a hostname without a dot (the library refuses it) other than `localhost`, or `http` on a
+  host other than `localhost` or `*.localhost`. Passkeys are then off: no
   button, no options issued, every ceremony refused. The server starts and logs one warning.
 
 | `server.base_url`              | What happens                                                                             |

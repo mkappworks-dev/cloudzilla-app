@@ -61,6 +61,7 @@ type Services struct {
 	RepoSettingsFile   *RepoSettingsFileService
 	Reaction           *ReactionService
 	TOTP               *TOTPService
+	Passkey            *PasskeyService
 	OAuthLink          *OAuthLinkService
 	Reauth             *ReauthService
 	AuditLog           *AuditService
@@ -160,7 +161,9 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	emailVerificationSvc := NewEmailVerificationService(stores.EmailVerification, stores.User, emailSvc, cfg.Server.BaseURL)
 	userSvc := NewUserService(stores.User, cfg.Auth).WithRepoService(repoSvc).WithNoreplyHostFrom(cfg.Server.BaseURL).WithAccounts(cfg.Accounts, cfg.Git.ReposRoot).
 		WithEmailVerification(emailVerificationSvc).WithSecurityNotices(emailSvc)
+	auditSvc := NewAuditService(stores.AuditLog)
 	totpSvc := NewTOTPService(stores.User).WithSecurityNotices(emailSvc)
+	passkeySvc := NewPasskeyService(stores.Passkey, stores.User, auditSvc, cfg.Server.BaseURL)
 	ssoSvc := NewSSOService(stores.SSO, stores.User, cfg.Auth, siteSettingSvc).WithSecrets(secrets).WithImportConfig(cfg.Import)
 	reauthSvc := NewReauthService(stores.User, totpSvc).WithEmailCodes(emailSvc).
 		WithProviderSignIn(stores.OAuthState, ssoSvc, cfg.OAuth.GoogleConfigured())
@@ -195,7 +198,6 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	ciCacheSvc := NewCICacheService(stores.CICache, stores.WorkflowRun, stores.Repo, stores.Pull, cfg.CI)
 	workflowLogSvc := NewWorkflowLogService(stores.WorkflowLog, cfg.CI).WithSecrets(ciSecretSvc).WithCaches(ciCacheSvc)
 	repoSvc.WithWorkflowLogs(workflowLogSvc)
-	auditSvc := NewAuditService(stores.AuditLog)
 	actionSourceSvc := NewActionSourceService(stores.WorkflowRun, stores.CIActionSource, stores.Repo, stores.User, repoSvc, code, auditSvc, cfg.CI, cfg.Server.BaseURL)
 	workflowLogSvc.WithActionSources(actionSourceSvc)
 	userSvc.WithWorkflowLogs(workflowLogSvc)
@@ -317,6 +319,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		RepoSettingsFile:   NewRepoSettingsFileService(stores.RepoSettings, stores.User, stores.Team, repoSvc).WithEffects(workflowRunSvc, pullSvc, auditSvc),
 		Reaction:           NewReactionService(stores.Reaction),
 		TOTP:               totpSvc,
+		Passkey:            passkeySvc,
 		OAuthLink:          NewOAuthLinkService(stores.User, stores.OAuthState, totpSvc, emailSvc),
 		Reauth:             reauthSvc,
 		AuditLog:           auditSvc,

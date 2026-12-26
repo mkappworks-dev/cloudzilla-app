@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: None
 
 Spec: [../spec.md](../spec.md) (Relying party, Data, Ceremonies)
@@ -19,8 +19,8 @@ Spec: [../spec.md](../spec.md) (Relying party, Data, Ceremonies)
 
 ## Acceptance criteria
 
-- [ ] A table test covers every `server.base_url` row of the spec
-- [ ] Wrong origin, hostname, challenge, purpose, user handle or counter, and missing user verification, are each refused
-- [ ] One answer sent twice at the same moment succeeds once
-- [ ] A passkey made for another hostname is refused, and accepted again when the hostname is back
-- [ ] The server starts with an unusable `server.base_url`
+- [x] A table test covers every `server.base_url` row of the spec
+- [x] Wrong origin, hostname, challenge, purpose, user handle or counter, and missing user verification, are each refused
+- [x] One answer sent twice at the same moment succeeds once
+- [x] A passkey made for another hostname is refused, and accepted again when the hostname is back
+- [x] The server starts with an unusable `server.base_url`
