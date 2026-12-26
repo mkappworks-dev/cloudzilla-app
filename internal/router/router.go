@@ -129,6 +129,9 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW, superadminMW).Get("/admin/users/{username}", h.PageAdminUser)
 	r.With(authMW, superadminMW).Get("/admin/audit-log", h.PageAuditLog)
 	r.With(authMW, superadminMW).Get("/admin/mirrors", h.PageAdminMirrors)
+	r.With(authMW, superadminMW).Get("/admin/secret-scanning", h.PageAdminSecretScanning)
+	r.With(authMW, superadminMW).Post("/admin/secret-scanning/modes", h.SaveAdminSecretModes)
+	r.With(authMW, superadminMW).Post("/admin/secret-scanning/paths", h.SaveAdminSecretPaths)
 	if cfg.CI.Enabled {
 		r.With(authMW, superadminMW).Get("/admin/runners", h.PageAdminRunners)
 		r.With(authMW, superadminMW).Post("/admin/runners/tokens", h.CreateAdminRunnerToken)

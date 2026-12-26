@@ -79,6 +79,16 @@ func (s *SecretScanStore) Recheck(ctx context.Context, repoID int64) (model.Secr
 	return r, err
 }
 
+func (s *SecretScanStore) RecheckProgress(ctx context.Context) (checked, total int, err error) {
+	err = s.db.QueryRowContext(ctx,
+		`SELECT COUNT(*) FILTER (WHERE ss.recheck_requested <= ss.recheck_done), COUNT(*)
+		 FROM repo_secret_scans ss JOIN repositories r ON r.id = ss.repo_id WHERE r.deleted_at IS NULL`).Scan(&checked, &total)
+	if err != nil {
+		return 0, 0, fmt.Errorf("secret re-check progress: %w", err)
+	}
+	return checked, total, nil
+}
+
 // A scan or re-check already running keeps its lease, finishes first and leaves the row pending.
 func (s *SecretScanStore) MarkPending(ctx context.Context, repoID int64) error {
 	_, err := s.db.ExecContext(ctx,

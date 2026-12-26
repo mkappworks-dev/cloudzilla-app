@@ -54,6 +54,12 @@ func TestSecretRules_ResolutionOrder(t *testing.T) {
 		}
 	}
 	want("built-in default", secretscan.Block)
+	setMode(t, s, InstanceSecretRules, awsRule, choice(secretscan.Block))
+	if c, err := s.Settings(context.Background(), InstanceSecretRules); err != nil {
+		t.Fatal(err)
+	} else if r, _ := c.Rule(awsRule); r.Own != nil {
+		t.Error("the instance's form pinned a rule nobody changed")
+	}
 	setMode(t, s, InstanceSecretRules, awsRule, choice(secretscan.Alert))
 	want("instance mode", secretscan.Alert)
 	setMode(t, s, repoID, awsRule, choice(secretscan.Off))

@@ -141,3 +141,47 @@ func TestSecretRules_PathsForm(t *testing.T) {
 		t.Errorf("settings = %+v, err = %v", s, err)
 	}
 }
+
+func TestAdminSecretScanning(t *testing.T) {
+	db := testutil.OpenFreshTestDB(t)
+	e := newPushEnv(t, db, nil)
+	suffix := testutil.UniqueSuffix(t)
+	adminID := testutil.SeedSuperadmin(t, db, suffix)
+	admin := makeSuperadminJWT(t, adminID, "testadmin_"+suffix)
+	const page = "/admin/secret-scanning"
+	require := url.Values{"mode_aws_access_key_id": {"require_block"}}
+	post := func(path, token string, form url.Values) int {
+		return browserRequest(e.h, http.MethodPost, page+path, token, form, false).Code
+	}
+
+	for _, path := range []string{"/modes", "/paths"} {
+		if got := post(path, e.r.owner.token, require); got != http.StatusForbidden {
+			t.Errorf("POST %s as a repository owner = %d, want 403", path, got)
+		}
+	}
+	if rr := browserRequest(e.h, http.MethodGet, page, e.r.owner.token, nil, false); rr.Code != http.StatusForbidden {
+		t.Errorf("page as a repository owner = %d, want 403", rr.Code)
+	}
+
+	setSecretMode(t, e.svcs, e.r.id, secretscan.Off, false)
+	if got := post("/modes", admin, url.Values{"mode_aws_access_key_id": {"require_off"}}); got != http.StatusUnprocessableEntity {
+		t.Errorf("a required off = %d, want 422", got)
+	}
+	if got := post("/modes", admin, require); got != http.StatusSeeOther {
+		t.Fatalf("require block = %d", got)
+	}
+	if got := e.awsSetting(t); got.Mode != secretscan.Block || got.Floor != secretscan.Block {
+		t.Errorf("the repository's setting = %+v, want a required block", got)
+	}
+	rr := browserRequest(e.h, http.MethodGet, page, admin, nil, false)
+	assertContains(t, rr.Body.String(), `value="require_block" selected`)
+	assertContains(t, rr.Body.String(), "of 1 repository checked")
+
+	if got := post("/paths", admin, url.Values{"off": {"vendor/**"}}); got != http.StatusSeeOther {
+		t.Fatalf("paths = %d", got)
+	}
+	s, err := e.svcs.SecretRule.Settings(context.Background(), e.r.id)
+	if err != nil || len(s.InstancePaths) != 1 || s.InstancePaths[0].Glob != "vendor/**" {
+		t.Errorf("the repository's instance paths = %+v, err = %v", s.InstancePaths, err)
+	}
+}

@@ -41,6 +41,9 @@ templ adminTabs(base view.BasePage, currentPath string) {
 				Runners
 			}
 		}
+		@components.TabLink("/admin/secret-scanning", currentPath == "/admin/secret-scanning") {
+			Secret scanning
+		}
 		@components.TabLink("/admin/mode", currentPath == "/admin/mode") {
 			Admin mode
 			if base.AdminMode != nil {

@@ -21,6 +21,11 @@ func (s *SecretScanService) RecheckState(ctx context.Context, repoID int64) (mod
 	return s.scans.Recheck(ctx, repoID)
 }
 
+// RecheckProgress counts the repositories whose open alerts have been checked against the current rules.
+func (s *SecretScanService) RecheckProgress(ctx context.Context) (checked, total int, err error) {
+	return s.scans.RecheckProgress(ctx)
+}
+
 // recheckClaimed reports false when the claim is over: the re-check failed, or the server is shutting down.
 func (s *SecretScanService) recheckClaimed(parent context.Context, c store.SecretScanClaim) bool {
 	record := context.WithoutCancel(parent)

@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
@@ -10,6 +11,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/secretscan"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
@@ -105,6 +107,43 @@ func (h *Handler) repoSecretRules(ctx context.Context, repo *model.Repository, r
 	return data, nil
 }
 
+func (h *Handler) PageAdminSecretScanning(w http.ResponseWriter, r *http.Request) {
+	rules, err := h.instanceSecretRules(r.Context())
+	if err != nil {
+		slog.Error("admin secret scanning: load failed", "error", err)
+		h.ServerError(w, r)
+		return
+	}
+	h.render(w, r, pages.AdminSecretScanning(view.AdminSecretScanningData{BasePage: basePage(r, h.Services), Rules: *rules}))
+}
+
+func (h *Handler) instanceSecretRules(ctx context.Context) (*view.SecretRulesData, error) {
+	settings, err := h.Services.SecretRule.Settings(ctx, service.InstanceSecretRules)
+	if err != nil {
+		return nil, err
+	}
+	checked, total, err := h.Services.SecretScan.RecheckProgress(ctx)
+	if err != nil {
+		return nil, err
+	}
+	data := &view.SecretRulesData{
+		Instance:       true,
+		ActionURL:      adminSecretScanningURL,
+		PushProtection: h.Cfg.SecretScanning.PushProtection,
+		Rechecking:     checked < total,
+		RecheckText: fmt.Sprintf("%d of %s checked. Alerts that no longer match are closed.",
+			checked, components.Count(total, "repository", "repositories")),
+	}
+	data.AlertPaths, data.OffPaths = secretGlobs(settings.OwnPaths)
+	eachBuiltinRule(settings, func(rule service.SecretRule, r view.SecretRuleRow) {
+		r.Name = secretModeField + rule.Key
+		r.ModeOptions = instanceModeOptions(rule.Mode, rule.Required(), true)
+		data.Rules = append(data.Rules, r)
+	})
+	data.Rules = append(data.Rules, cloudzillaTokenRow())
+	return data, nil
+}
+
 func eachBuiltinRule(settings *service.SecretRuleSettings, row func(service.SecretRule, view.SecretRuleRow)) {
 	for _, t := range view.SecretTypes {
 		if rule, ok := settings.Rule(t.ID); ok {
@@ -135,6 +174,23 @@ func repoModeOptions(rule service.SecretRule) []view.SecretModeGroup {
 		}
 	}
 	return []view.SecretModeGroup{{Options: options}}
+}
+
+func instanceModeOptions(mode secretscan.Mode, required, withOff bool) []view.SecretModeGroup {
+	free := view.SecretModeGroup{Label: "Repositories can change it"}
+	enforced := view.SecretModeGroup{Label: "Required in every repository"}
+	for _, m := range []secretscan.Mode{secretscan.Block, secretscan.Alert, secretscan.Off} {
+		if m == secretscan.Off && !withOff {
+			continue
+		}
+		label := view.SecretModeLabel(m)
+		free.Options = append(free.Options, view.SecretModeOption{Value: m.String(), Label: label, Selected: !required && m == mode})
+		if m != secretscan.Off {
+			enforced.Options = append(enforced.Options, view.SecretModeOption{
+				Value: requirePrefix + m.String(), Label: "Required: " + label, Selected: required && m == mode})
+		}
+	}
+	return []view.SecretModeGroup{free, enforced}
 }
 
 func secretGlobs(paths []model.SecretScanPath) (alert, off []string) {

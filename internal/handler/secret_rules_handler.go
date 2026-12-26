@@ -16,6 +16,8 @@ const (
 	secretModeField = "mode_"
 	requirePrefix   = "require_"
 
+	adminSecretScanningURL = "/admin/secret-scanning"
+
 	secretModesError = "#secret-modes-error"
 	secretPathsError = "#secret-paths-error"
 )
@@ -63,6 +65,27 @@ func (h *Handler) SaveRepoSecretModes(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) SaveRepoSecretPaths(w http.ResponseWriter, r *http.Request) {
 	if scope, ok := h.repoSecretScope(w, r); ok {
+		h.saveSecretPaths(w, r, scope)
+	}
+}
+
+func (h *Handler) instanceSecretScope(w http.ResponseWriter, r *http.Request) (secretRuleScope, bool) {
+	claims, ok := h.browserSession(w, r)
+	return secretRuleScope{
+		repoID: service.InstanceSecretRules, claims: claims,
+		settingsURL: adminSecretScanningURL,
+		auditTarget: model.AuditTargetInstance, auditName: "secret scanning",
+	}, ok
+}
+
+func (h *Handler) SaveAdminSecretModes(w http.ResponseWriter, r *http.Request) {
+	if scope, ok := h.instanceSecretScope(w, r); ok {
+		h.saveSecretModes(w, r, scope)
+	}
+}
+
+func (h *Handler) SaveAdminSecretPaths(w http.ResponseWriter, r *http.Request) {
+	if scope, ok := h.instanceSecretScope(w, r); ok {
 		h.saveSecretPaths(w, r, scope)
 	}
 }

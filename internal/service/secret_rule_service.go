@@ -258,6 +258,10 @@ func (s *SecretRuleService) SetModes(ctx context.Context, repoID int64, choices 
 				continue
 			}
 			known++
+			// The instance's form always names a mode. Left at the built-in default, the rule keeps following it.
+			if repoID == InstanceSecretRules && r.Custom == nil && !choice.Required && choice.Mode != nil && *choice.Mode == r.Inherited {
+				choice.Mode = nil
+			}
 			was := SecretModeChoice{Mode: r.Own, Required: repoID == InstanceSecretRules && r.Required()}
 			if choice.String() == was.String() {
 				continue

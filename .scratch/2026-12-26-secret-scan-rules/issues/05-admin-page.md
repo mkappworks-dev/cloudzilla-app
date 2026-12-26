@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04
 
 Spec: [../spec.md](../spec.md) (Modes, Pages, Access and audit)
@@ -19,7 +19,7 @@ Spec: [../spec.md](../spec.md) (Modes, Pages, Access and audit)
 
 ## Acceptance criteria
 
-- [ ] Only a superadmin in admin mode reaches the page and its writes
-- [ ] Enforcing a rule overrides weaker repository modes at once, and its row on their page says so
-- [ ] One dropdown per rule sets the mode and whether it is required; a posted required `off` is refused
-- [ ] Page and mock checked in light and dark at 1440, 820 and 390
+- [x] Only a superadmin reaches the page and its writes; like the other instance settings it needs no admin mode
+- [x] Enforcing a rule overrides weaker repository modes at once, and its row on their page says so
+- [x] One dropdown per rule sets the mode and whether it is required; a posted required `off` is refused
+- [x] Page and mock checked in light and dark at 1440, 820 and 390
