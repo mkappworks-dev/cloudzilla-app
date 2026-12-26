@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 
 Spec: [../spec.md](../spec.md) (Admin, CLI and notices, Relying party, Decision 15)
@@ -19,8 +19,8 @@ Spec: [../spec.md](../spec.md) (Admin, CLI and notices, Relying party, Decision 
 
 ## Acceptance criteria
 
-- [ ] Removing passkeys leaves 2FA, backup codes and sessions alone
-- [ ] Reset two-factor leaves passkeys alone
-- [ ] Both are confirmed, audited and mailed
-- [ ] The command works with an unusable `server.base_url`
-- [ ] The warning counts passkeys made for another hostname
+- [x] Removing passkeys leaves 2FA, backup codes and sessions alone
+- [x] Reset two-factor leaves passkeys alone
+- [x] Both are confirmed, audited and mailed
+- [x] The command works with an unusable `server.base_url`
+- [x] The warning counts passkeys made for another hostname

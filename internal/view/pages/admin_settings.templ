@@ -1,6 +1,8 @@
 package pages
 
 import (
+	"strings"
+
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
@@ -24,6 +26,19 @@ templ AdminSettings(data view.AdminSettingsData) {
 			}
 			if data.RecoveryGap {
 				@recoveryGapAlert("#recovery-contact")
+			}
+			if data.BadBaseURL != "" {
+				@components.Alert(components.AlertWarning) {
+					@components.AlertDescription() {
+						<p>Passkeys are off because <code class="font-mono">server.base_url</code> is <code class="font-mono wrap-anywhere">{ data.BadBaseURL }</code>. Browsers allow them only over https with a full hostname, or on localhost. Every other way to sign in works.</p>
+					}
+				}
+			} else if data.PasskeysElsewhere > 0 {
+				@components.Alert(components.AlertWarning) {
+					@components.AlertDescription() {
+						<p>{ components.Count(data.PasskeysElsewhere, "passkey was", "passkeys were") } made for <code class="font-mono wrap-anywhere">{ strings.Join(data.PasskeyOldHosts, ", ") }</code> and { components.Pluralize(data.PasskeysElsewhere, "doesn't", "don't") } work at <code class="font-mono wrap-anywhere">{ data.PasskeyHost }</code>, the hostname in <code class="font-mono">server.base_url</code>. Their owners can sign in another way and add new ones. If the change was a mistake, set the old address again and they work as before.</p>
+					}
+				}
 			}
 			@adminTabs(data.BasePage, "/admin/settings")
 			<div class="flex justify-between items-center">

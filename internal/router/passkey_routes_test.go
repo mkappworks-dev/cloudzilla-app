@@ -638,3 +638,83 @@ func TestPasskeyConfirm_ApprovesADeviceLogin(t *testing.T) {
 		t.Errorf("the login is %s", s)
 	}
 }
+
+func TestPasskeyAdmin_RemoveLeavesEverythingElse(t *testing.T) {
+	smtp, box := testutil.FakeSMTP(t)
+	h, svc, db := newVerificationRouter(t, smtp)
+	suffix := testutil.UniqueSuffix(t)
+	id, email := testutil.SeedUserWithPassword(t, db, suffix, totpTestPassword)
+	username := "testpw_" + suffix
+	e := passkeyEnv{totpEnv: totpEnv{h: h, svc: svc, db: db, userID: id, email: email, username: username, session: makeJWT(t, id, username)},
+		device: testutil.NewAuthenticator(passkeyOrigin)}
+	testutil.EnableTOTP(t, db, id)
+	testutil.Exec(t, db, `UPDATE users SET totp_backup_codes = '{a,b}' WHERE id = $1`, id)
+	adminID := testutil.SeedSuperadmin(t, db, suffix)
+	testutil.SetPassword(t, db, adminID, "admin-password")
+	admin := superadminJWT(t, adminID, "testadmin_"+suffix)
+	page := func() string {
+		return serve(h, browserRequest(http.MethodGet, "/admin/users/"+username, admin, nil)).Body.String()
+	}
+	act := func(action, password string) *httptest.ResponseRecorder {
+		return serve(h, browserRequest(http.MethodPost, "/api/v1/admin/users/"+username+"/"+action, admin, url.Values{"password": {password}}))
+	}
+
+	if strings.Contains(page(), "/remove-passkeys") {
+		t.Error("the action is offered for an account without passkeys")
+	}
+	wantStatus(t, act("remove-passkeys", "admin-password"), http.StatusConflict)
+	e.addPasskey(t)
+	if mail := box.NextTo(t, email); !strings.Contains(mail.Data, "was added") {
+		t.Fatalf("mail = %q", mail.Data)
+	}
+	if !strings.Contains(page(), "/remove-passkeys") {
+		t.Error("the action isn't offered")
+	}
+	wantStatus(t, act("remove-passkeys", "wrong"), http.StatusForbidden)
+	wantStatus(t, serve(h, browserRequest(http.MethodPost, "/api/v1/admin/users/"+username+"/remove-passkeys", e.session, url.Values{"password": {totpTestPassword}})), http.StatusForbidden)
+	if e.passkeys(t) != 1 {
+		t.Fatal("a refused request removed the passkey")
+	}
+
+	wantStatus(t, act("remove-passkeys", "admin-password"), http.StatusSeeOther)
+	if e.passkeys(t) != 0 {
+		t.Error("the passkey is still there")
+	}
+	if mail := box.NextTo(t, email); !strings.Contains(mail.Data, "An administrator removed every passkey") {
+		t.Errorf("notice = %q", mail.Data)
+	}
+	waitForAudit(t, db, adminID, model.AuditActionAdminUserPasskeysRemove, 1)
+	if n := countRows(t, db, `SELECT COUNT(*) FROM users WHERE id = $1 AND totp_enabled AND totp_secret <> '' AND totp_backup_codes = '{a,b}'`, id); n != 1 {
+		t.Error("removing passkeys changed two-factor authentication")
+	}
+	wantStatus(t, serve(h, browserRequest(http.MethodGet, "/settings", e.session, nil)), http.StatusOK)
+
+	e.device = testutil.NewAuthenticator(passkeyOrigin)
+	e.addPasskey(t)
+	wantStatus(t, act("reset-2fa", "admin-password"), http.StatusSeeOther)
+	if e.passkeys(t) != 1 || e.enabled(t) {
+		t.Error("resetting two-factor has to turn it off and leave the passkey")
+	}
+	wantStatus(t, act("revoke-credentials", "admin-password"), http.StatusSeeOther)
+	if e.passkeys(t) != 0 {
+		t.Error("revoking tokens and keys left the passkey")
+	}
+}
+
+func TestPasskeyAdmin_SettingsWarnAboutOldHostnames(t *testing.T) {
+	e := newPasskeyEnv(t)
+	id := e.addPasskey(t)
+	suffix := testutil.UniqueSuffix(t)
+	admin := superadminJWT(t, testutil.SeedSuperadmin(t, e.db, suffix), "testadmin_"+suffix)
+	host := "old-" + strings.ReplaceAll(suffix, "_", "-") + ".example"
+	page := func() string {
+		return serve(e.h, browserRequest(http.MethodGet, "/admin/settings", admin, nil)).Body.String()
+	}
+	if strings.Contains(page(), host) {
+		t.Fatal("warned before the hostname changed")
+	}
+	testutil.Exec(t, e.db, `UPDATE passkeys SET rp_id = $2 WHERE id = $1`, id, host)
+	if body := page(); !strings.Contains(body, host) || !strings.Contains(body, "If the change was a mistake") {
+		t.Error("no warning about passkeys for the old hostname")
+	}
+}

@@ -90,6 +90,12 @@ type AdminSettingsData struct {
 	RecoveryGap     bool
 	Confirm         components.ConfirmFactors
 	SigningKey      AdminSigningKeyFragData
+	// BadBaseURL is server.base_url when passkeys are off because of it, and empty otherwise.
+	BadBaseURL string
+	// PasskeysElsewhere counts passkeys made for other hostnames than PasskeyHost.
+	PasskeysElsewhere int
+	PasskeyOldHosts   []string
+	PasskeyHost       string
 }
 
 type AdminSigningKeyFragData struct {

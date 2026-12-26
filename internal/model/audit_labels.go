@@ -103,6 +103,7 @@ var AuditActions = []AuditChoice{
 	{AuditActionAdminUserPromote, "Made a user superadmin"},
 	{AuditActionAdminUserDemote, "Removed superadmin"},
 	{AuditActionAdminUser2FAReset, "Reset two-factor"},
+	{AuditActionAdminUserPasskeysRemove, "Removed a user's passkeys"},
 	{AuditActionAdminUserCredentialsRevoke, "Revoked a user's tokens and keys"},
 	{AuditActionAdminUserDelete, "Deleted a user"},
 	{AuditActionAdminUserRename, "Renamed a user"},

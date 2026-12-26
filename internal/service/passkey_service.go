@@ -90,8 +90,19 @@ func (s *PasskeyService) OffReason() string {
 // Origin is the only address passkeys work at.
 func (s *PasskeyService) Origin() string { return s.rp.Origin }
 
+// Host is the hostname passkeys are made for.
+func (s *PasskeyService) Host() string { return s.rp.ID }
+
 // Usable reports whether the passkey was made for this instance's current hostname.
 func (s *PasskeyService) Usable(p model.Passkey) bool { return s.Available() && p.RPID == s.rp.ID }
+
+// MadeElsewhere counts the instance's passkeys that a changed server.base_url left unusable, and names their hostnames.
+func (s *PasskeyService) MadeElsewhere(ctx context.Context) (int, []string, error) {
+	if !s.Available() {
+		return 0, nil, nil
+	}
+	return s.store.CountElsewhere(ctx, s.rp.ID)
+}
 
 func (s *PasskeyService) List(ctx context.Context, userID int64) ([]model.Passkey, error) {
 	return s.store.ListByUser(ctx, userID)

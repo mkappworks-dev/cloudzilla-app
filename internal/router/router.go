@@ -810,6 +810,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Post("/users/{username}/promote", h.AdminPromoteUser)
 		r.Post("/users/{username}/demote", h.AdminDemoteUser)
 		r.Post("/users/{username}/reset-2fa", h.AdminResetUserTOTP)
+		r.Post("/users/{username}/remove-passkeys", h.AdminRemoveUserPasskeys)
 		r.Post("/users/{username}/revoke-credentials", h.AdminRevokeUserCredentials)
 		r.Post("/users/{username}/password-reset-link", h.AdminIssuePasswordResetLink)
 		r.Post("/users/{username}/delete", h.AdminDeleteUser)

@@ -271,7 +271,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	commentSvc := NewCommentService(stores.Comment, stores.Mention, stores.Issue, stores.Pull, userSvc, notifSvc).WithThreadSubscriptions(threadSubSvc).WithTeamMentions(teamSvc)
 	return &Services{
 		User:               userSvc,
-		AdminUser:          NewAdminUserService(stores.User, userSvc, auditSvc).WithSecurityNotices(emailSvc).WithPasswordResets(passwordResetSvc),
+		AdminUser:          NewAdminUserService(stores.User, stores.Passkey, userSvc, auditSvc).WithSecurityNotices(emailSvc).WithPasswordResets(passwordResetSvc),
 		Repo:               repoSvc,
 		Issue:              issueSvc,
 		Pull:               pullSvc,

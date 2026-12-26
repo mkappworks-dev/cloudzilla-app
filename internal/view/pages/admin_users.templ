@@ -281,6 +281,14 @@ templ AdminUser(data view.AdminUserData) {
 						}
 						<dt class="text-muted-foreground">Two-factor</dt>
 						<dd>{ adminTwoFactorLabel(u.TOTPEnabled) }</dd>
+						<dt class="text-muted-foreground">Passkeys</dt>
+						<dd>
+							if data.Detail.Passkeys > 0 {
+								{ strconv.Itoa(data.Detail.Passkeys) }
+							} else {
+								None
+							}
+						</dd>
 						<dt class="text-muted-foreground">Signs in with</dt>
 						<dd>{ adminUserSignIn(data.Detail.AdminUserRow) }</dd>
 						<dt class="text-muted-foreground">Created</dt>
@@ -372,6 +380,13 @@ templ adminUserActions(data view.AdminUserData) {
 						}
 					}
 				}
+				if data.Detail.Passkeys > 0 {
+					@adminActionRow("Remove passkeys", "Deletes every passkey of the account, for a lost or stolen device. Password, provider and two-factor sign-in stay as they are."+adminNotifiedNote(data, " They are emailed.")) {
+						@adminActionForm(u.Username, "remove-passkeys", "Passkeys removed") {
+							@adminActionButton(components.ButtonOutline, "Remove passkeys", "Remove @"+u.Username+"'s passkeys?", adminRemovePasskeysMessage(u.Username, data.Detail.Passkeys), true)
+						}
+					}
+				}
 				if data.Detail.HasPassword && !u.Suspended() {
 					<div id="admin-user-reset-link">
 						@adminActionRow("Password reset link", "Creates a single-use link that sets a new password, for you to pass on. It lasts 24 hours and replaces any earlier link."+adminNotifiedNote(data, " The account is emailed a notice, not the link.")) {
@@ -381,14 +396,22 @@ templ adminUserActions(data view.AdminUserData) {
 						}
 					</div>
 				}
-				@adminActionRow("Revoke tokens and keys", "Deletes the account's personal access tokens, SSH keys and app authorizations, and signs it out everywhere. Deploy keys stay."+adminNotifiedNote(data, " They are emailed.")) {
+				@adminActionRow("Revoke tokens and keys", "Deletes the account's personal access tokens, SSH keys, passkeys and app authorizations, and signs it out everywhere. Deploy keys stay."+adminNotifiedNote(data, " They are emailed.")) {
 					@adminActionForm(u.Username, "revoke-credentials", "Tokens and keys revoked") {
-						@adminActionButton(components.ButtonDestructiveOutline, "Revoke", "Revoke @"+u.Username+"'s tokens and keys?", "Every personal access token, SSH key and app authorization of @"+u.Username+" is deleted. This cannot be undone.", true)
+						@adminActionButton(components.ButtonDestructiveOutline, "Revoke", "Revoke @"+u.Username+"'s tokens and keys?", "Every personal access token, SSH key, passkey and app authorization of @"+u.Username+" is deleted. This cannot be undone.", true)
 					}
 				}
 			</div>
 		}
 	}
+}
+
+func adminRemovePasskeysMessage(username string, n int) string {
+	stops := "Their passkey stops"
+	if n > 1 {
+		stops = "All " + strconv.Itoa(n) + " passkeys stop"
+	}
+	return stops + " working. This cannot be undone, but @" + username + " can add new ones.\n\nThey stay signed in where they already are. If a device was stolen, use “Revoke tokens and keys” as well, which signs them out everywhere."
 }
 
 templ adminUserOrgOwners(data view.AdminUserData) {

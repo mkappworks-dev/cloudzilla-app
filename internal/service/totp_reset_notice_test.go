@@ -21,7 +21,7 @@ func TestSendTOTPResetNotice_SendsBeforeReturning(t *testing.T) {
 		got = append(got, sentMail{to, subject, body})
 		return nil
 	}
-	admin := NewAdminUserService(store.NewUserStore(db), nil, nil).WithSecurityNotices(mail)
+	admin := NewAdminUserService(store.NewUserStore(db), nil, nil, nil).WithSecurityNotices(mail)
 
 	if err := admin.SendTOTPResetNotice(context.Background(), userID); err != nil {
 		t.Fatalf("SendTOTPResetNotice: %v", err)

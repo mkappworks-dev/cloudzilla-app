@@ -34,4 +34,5 @@ type RevokedCredentials struct {
 	GPGKeys             int64
 	SSHSigningKeys      int64
 	OAuthAuthorizations int64
+	Passkeys            int64
 }

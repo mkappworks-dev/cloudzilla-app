@@ -384,7 +384,7 @@ You are responsible for activity under your account and for keeping your credent
 // Mock only: ?passkeys= draws the warning for a server.base_url that passkeys can't use, or one that changed.
 (function () {
   var TEXT = {
-    http: '<p>Passkeys are off because <code class="font-mono">server.base_url</code> is <code class="font-mono">http://git.example.com</code>. Browsers allow them only over https with a hostname, or on localhost. Every other way to sign in works.</p>',
+    http: '<p>Passkeys are off because <code class="font-mono">server.base_url</code> is <code class="font-mono">http://git.example.com</code>. Browsers allow them only over https with a full hostname, or on localhost. Every other way to sign in works.</p>',
     moved: '<p>14 passkeys were made for <code class="font-mono">git.old.com</code> and don’t work at <code class="font-mono">git.example.com</code>, the hostname in <code class="font-mono">server.base_url</code>. Their owners can sign in another way and add new ones. If the change was a mistake, set the old address again and they work as before.</p>'
   }[new URLSearchParams(location.search).get('passkeys')];
   if (!TEXT) return;

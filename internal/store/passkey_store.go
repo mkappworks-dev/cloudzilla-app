@@ -153,6 +153,47 @@ func (s *PasskeyStore) Delete(ctx context.Context, userID, id int64) (string, er
 	return name, nil
 }
 
+// DeleteAll also ends ceremonies under way, so a passkey half added before this doesn't appear after it.
+func (s *PasskeyStore) DeleteAll(ctx context.Context, userID int64) (int64, error) {
+	var n int64
+	err := s.db.QueryRowContext(ctx,
+		`WITH challenges AS (DELETE FROM passkey_challenges WHERE user_id = $1),
+		      gone AS (DELETE FROM passkeys WHERE user_id = $1 RETURNING id)
+		 SELECT COUNT(*) FROM gone`, userID).Scan(&n)
+	if err != nil {
+		return 0, fmt.Errorf("passkeys delete all: %w", err)
+	}
+	return n, nil
+}
+
+func (s *PasskeyStore) Count(ctx context.Context, userID int64) (int, error) {
+	var n int
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM passkeys WHERE user_id = $1`, userID).Scan(&n); err != nil {
+		return 0, fmt.Errorf("passkeys count: %w", err)
+	}
+	return n, nil
+}
+
+// CountElsewhere counts the passkeys made for other hostnames than rpID, and names those hostnames.
+func (s *PasskeyStore) CountElsewhere(ctx context.Context, rpID string) (int, []string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT rp_id, COUNT(*) FROM passkeys WHERE rp_id <> $1 GROUP BY rp_id ORDER BY COUNT(*) DESC, rp_id`, rpID)
+	if err != nil {
+		return 0, nil, fmt.Errorf("passkeys count elsewhere: %w", err)
+	}
+	defer rows.Close()
+	var total int
+	var hosts []string
+	for rows.Next() {
+		var host string
+		var n int
+		if err := rows.Scan(&host, &n); err != nil {
+			return 0, nil, fmt.Errorf("passkeys count elsewhere: %w", err)
+		}
+		total, hosts = total+n, append(hosts, host)
+	}
+	return total, hosts, rows.Err()
+}
+
 // PutChallenge clears expired challenges first, so abandoned ones need no sweeper.
 func (s *PasskeyStore) PutChallenge(ctx context.Context, c model.PasskeyChallenge, ttl time.Duration) error {
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM passkey_challenges WHERE expires_at <= NOW()`); err != nil {

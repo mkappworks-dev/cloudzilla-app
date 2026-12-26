@@ -125,6 +125,7 @@ const (
 	AuditActionAdminUserPromote           = "admin.user.promote"
 	AuditActionAdminUserDemote            = "admin.user.demote"
 	AuditActionAdminUser2FAReset          = "admin.user.2fa_reset"
+	AuditActionAdminUserPasskeysRemove    = "admin.user.passkeys_remove"
 	AuditActionAdminUserCredentialsRevoke = "admin.user.credentials_revoke"
 	AuditActionAdminOrgOwnerAdd           = "admin.org.owner_add"
 	AuditActionAdminUserDelete            = "admin.user.delete"
