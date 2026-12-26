@@ -28,8 +28,7 @@ const (
 
 // SecretRuleInputError is worded for the form.
 type SecretRuleInputError struct {
-	Reason string
-	// Set when it is about the rule's pattern.
+	Reason     string
 	Expression bool
 }
 
@@ -64,7 +63,6 @@ func (s *SecretRuleService) OnChange(f func()) { s.onChange = f }
 
 func (s *SecretRuleService) WithTrier(t secretRuleTrier) { s.trier = t }
 
-// SecretRule is a rule as one scope sees it.
 type SecretRule struct {
 	Key string
 	// Nil for a built-in rule.

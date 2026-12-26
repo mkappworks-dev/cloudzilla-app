@@ -58,7 +58,6 @@ func (s *SecretScanStore) FinishRecheck(ctx context.Context, c SecretScanClaim, 
 	return nil
 }
 
-// PostponeRecheck ends a re-check's claim and leaves the re-check due.
 func (s *SecretScanStore) PostponeRecheck(ctx context.Context, repoID int64, retryAfter time.Duration) error {
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE repo_secret_scans SET lease_until = NOW() + make_interval(secs => $2) WHERE repo_id = $1`, repoID, retryAfter.Seconds())

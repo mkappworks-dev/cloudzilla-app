@@ -68,7 +68,6 @@ func mustRuleset() *Ruleset {
 	return r
 }
 
-// Default is the built-in rules at their default modes, with no paths.
 func Default() *Ruleset { return defaultRules }
 
 func DefaultMode(ruleType string) Mode {
@@ -167,7 +166,6 @@ func (rs *Ruleset) PathMode(path string) Mode {
 	return mode
 }
 
-// HasPaths reports whether a finding's mode can depend on the directory it is in.
 func (rs *Ruleset) HasPaths() bool { return len(rs.paths) > 0 }
 
 // Scan returns at most 50 findings, one per value on a line.

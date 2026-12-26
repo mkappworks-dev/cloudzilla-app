@@ -21,7 +21,6 @@ const (
 	requiredLabel    = "Required: "
 )
 
-// PageSecretRules is for a writer, who cannot open the settings.
 func (h *Handler) PageSecretRules(w http.ResponseWriter, r *http.Request) {
 	repo, _, ok := h.securityRepo(w, r)
 	if !ok {

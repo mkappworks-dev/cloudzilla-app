@@ -221,8 +221,7 @@ type SecretRuleMatch struct {
 type SecretRuleTrial struct {
 	Matches, Files int
 	First          []SecretRuleMatch
-	// It stopped at its time or file limit.
-	Incomplete bool
+	Incomplete     bool
 }
 
 type secretRuleTrier interface {

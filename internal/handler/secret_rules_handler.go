@@ -27,7 +27,6 @@ const (
 	secretRuleTrial  = "#secret-rule-results"
 )
 
-// secretRuleScope is where a settings change applies: a repository, or the instance.
 type secretRuleScope struct {
 	repoID      int64
 	repo        *model.Repository

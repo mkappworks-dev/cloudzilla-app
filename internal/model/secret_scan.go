@@ -47,7 +47,6 @@ type SecretScanAlert struct {
 	RuleName string `db:"-"`
 }
 
-// TypeName is a built-in type's ID or a custom rule's name.
 func (a SecretScanAlert) TypeName() string {
 	if a.RuleName != "" {
 		return a.RuleName
