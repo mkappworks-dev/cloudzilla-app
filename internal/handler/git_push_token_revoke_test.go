@@ -45,6 +45,34 @@ func newOwnerToken(t *testing.T, e *pushEnv, db *sql.DB) (int64, string, *model.
 	return ownerID, raw, tok
 }
 
+func TestPushProtection_LiveSCIMToken_RevokedAndRefused(t *testing.T) {
+	db := testutil.OpenFreshTestDB(t)
+	e := newPushEnv(t, db, nil)
+	admin := testutil.SeedSuperadmin(t, db, "scimleak")
+	raw, _, err := e.svcs.SCIM.CreateToken(context.Background(), admin, "Entra", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := testutil.NewPushClient(t, e.r.git)
+	refs := e.push(t, c, create(topicRef, c.Commit(e.r.mainTip, tokenFile(raw), "add token")))
+	if got := refs[topicRef]; !strings.Contains(got, "(the token was revoked)") {
+		t.Errorf("status = %q, want a refusal that says the token was revoked", got)
+	}
+	if _, err := e.svcs.SCIM.VerifyToken(context.Background(), raw); err == nil {
+		t.Error("the leaked SCIM token still works")
+	}
+	if a := onlyAlert(t, e); !a.AutoRevoked {
+		t.Errorf("alert = %+v, want auto_revoked", a)
+	}
+	ns, err := e.svcs.Notification.List(context.Background(), admin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ns) != 1 || ns[0].SubjectTitle != "Entra (SCIM)" {
+		t.Errorf("notifications = %+v, want one naming the SCIM token", ns)
+	}
+}
+
 func TestPushProtection_LiveToken_RevokedAndRefused(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	e := newPushEnv(t, db, nil)

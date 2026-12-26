@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"html"
 	"log/slog"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -87,4 +88,30 @@ func (s *NotificationService) NotifyTokenRevoked(ctx context.Context, ownerID in
 		SubjectTitle: token.Name,
 	}
 	s.notifySystem(ctx, &repo, n, []int64{ownerID}, 0)
+}
+
+// The email goes to every superadmin and leaves the repository out: a superadmin may not be able to read it, and must
+// still learn that provisioning stopped.
+func (s *NotificationService) NotifySCIMTokenRevoked(ctx context.Context, superadmins []int64, token model.SCIMToken, repo model.Repository) {
+	for _, id := range superadmins {
+		s.create(ctx, &repo, &model.Notification{
+			UserID: id, ActorID: id, ActorName: "Cloudzilla",
+			Type: model.NotifTokenRevoked, RepoID: repo.ID, RepoName: repo.Name, OwnerName: repo.OwnerName,
+			SubjectID: token.ID, SubjectURL: "/admin/sso#scim", SubjectTitle: token.Name + " (SCIM)",
+		})
+	}
+	go func() {
+		for _, id := range superadmins {
+			u, err := s.userSvc.GetByID(context.Background(), id)
+			if err == nil {
+				err = s.emailSvc.SendSecurityNotice(u, "A SCIM token was revoked", fmt.Sprintf(
+					"<p>The SCIM token <strong>%s</strong> appeared in a repository and was revoked. Your identity provider can't "+
+						"create, update or suspend accounts until you give it a new one under Administration, Single sign-on. "+
+						"The audit log names the repository.</p>", html.EscapeString(token.Name)))
+			}
+			if err != nil {
+				slog.Error("scim token revoked: email superadmin", "user_id", id, "error", err)
+			}
+		}
+	}()
 }

@@ -157,3 +157,19 @@ func TestSecretScanAudit_OmitsTheHint(t *testing.T) {
 		}
 	}
 }
+
+func TestNotifySCIMTokenRevoked_ReachesASuperadminWhoCannotReadTheRepo(t *testing.T) {
+	smtp, box := testutil.FakeSMTP(t)
+	e := newNotifAccessEnvWithSMTP(t, smtp)
+	repo := e.privateRepo(t, e.seedUser(t, "owner"))
+	admin := e.seedUser(t, "outsider")
+	e.svc.NotifySCIMTokenRevoked(context.Background(), []int64{admin}, model.SCIMToken{ID: 1, Name: "Entra"}, repo)
+
+	mail := box.Next(t)
+	if !strings.Contains(mail.Data, "Entra") || strings.Contains(mail.Data, repo.Name) {
+		t.Errorf("mail = %.600s; want the token's name and not the repository's", mail.Data)
+	}
+	if n, err := e.svc.List(context.Background(), admin); err != nil || len(n) != 0 {
+		t.Errorf("notifications = %+v, %v; want none about a repository they can't read", n, err)
+	}
+}

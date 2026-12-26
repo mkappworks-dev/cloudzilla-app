@@ -279,6 +279,23 @@ func (s *UserStore) IsLastActiveSuperadmin(ctx context.Context, userID int64) (b
 	return last, nil
 }
 
+func (s *UserStore) ListActiveSuperadminIDs(ctx context.Context) ([]int64, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id FROM users WHERE `+activeSuperadminCond+` ORDER BY id`)
+	if err != nil {
+		return nil, fmt.Errorf("list superadmin ids: %w", err)
+	}
+	defer rows.Close()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("list superadmin ids: %w", err)
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+
 func (s *UserStore) ListActiveSuperadminUsernames(ctx context.Context, limit int) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT username FROM users WHERE `+activeSuperadminCond+` ORDER BY id LIMIT $1`, limit)

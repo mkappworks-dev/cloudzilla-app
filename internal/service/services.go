@@ -250,7 +250,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		WithRules(stores.Repo, stores.User, stores.Team, stores.PullReviewThread, code, instanceSigner, repoSvc, auditSvc)
 	pushRuleSvc := NewPushRuleService(stores.PushRule, branchProtectionSvc)
 	tagProtectionSvc := NewTagProtectionService(stores.TagProtection, branchProtectionSvc)
-	tokenRevoker := NewTokenRevoker(stores.AccessToken, auditSvc, notifSvc)
+	tokenRevoker := NewTokenRevoker(stores.AccessToken, auditSvc, notifSvc).WithSCIM(stores.SCIM, stores.User)
 	secretScanSvc.WithTokenResolver(tokenRevoker)
 	pushScanSvc := NewPushScanService(secretAlertSvc, cfg.SecretScanning, cfg.Server.BaseURL).WithNotifier(singleAlertNotifier{notifSvc}).
 		WithTokenResolver(tokenRevoker).WithRules(secretRuleSvc).WithHistoryScans(secretScanSvc.MarkPending).WithCode(code)

@@ -76,7 +76,7 @@ var builtin = []Rule{
 	{
 		Type: CloudzillaToken,
 		Mode: Block,
-		Re:   regexp.MustCompile(`\bczp_[0-9a-f]{64}\b`),
+		Re:   regexp.MustCompile(`\bcz[ps]_[0-9a-f]{64}\b`),
 	},
 	{
 		Type: "github_token",
