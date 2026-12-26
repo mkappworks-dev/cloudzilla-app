@@ -2,6 +2,7 @@ package pages
 
 import (
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -59,7 +60,7 @@ func packageCurlHowTo(data view.PackagesData) string {
 }
 
 func packageFormPath(data view.PackageDetailData, action string) string {
-	path := map[string]string{"delete-tag": "tags/delete", "delete-version": "versions/delete", "delete": "delete", "relink": "relink"}[action]
+	path := map[string]string{"delete-tag": "tags/delete", "delete-build": "builds/delete", "delete-version": "versions/delete", "delete": "delete", "relink": "relink"}[action]
 	return "/" + data.Repo.OwnerName + "/" + data.Repo.Name + "/packages/" + path
 }
 
@@ -101,4 +102,19 @@ func ownerRelinkTargets(data view.OwnerPackagesData, p model.PackageSummary) []s
 		}
 	}
 	return out
+}
+
+func packageBuildDeleteMessage(tags []string) string {
+	const shared = " Layers other builds share stay."
+	if len(tags) == 0 {
+		return "The image is removed, and pulls of it by digest fail." + shared
+	}
+	msg := "The image and its tag " + tags[0] + " are removed, and pulls by tag or digest fail."
+	if n := len(tags) - 1; n > 0 {
+		msg = "The image and its tags " + strings.Join(tags[:n], ", ") + " and " + tags[n] + " are removed, and pulls by tag or digest fail."
+	}
+	if slices.Contains(tags, "latest") {
+		msg += " docker pull without a tag stops working until you push a new latest."
+	}
+	return msg + shared
 }

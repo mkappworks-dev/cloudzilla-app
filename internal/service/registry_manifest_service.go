@@ -315,12 +315,8 @@ func (s *RegistryService) DeleteManifest(ctx context.Context, userID int64, name
 	}
 	var found bool
 	if isDigest {
-		var child bool
-		if child, err = s.registry.IsManifestChild(ctx, t.packageID, ref); err != nil {
+		if err = s.refuseManifestChild(ctx, t.packageID, ref); err != nil {
 			return err
-		}
-		if child {
-			return regErr(http.StatusConflict, RegCodeDenied, "the manifest is referenced by an index; delete the index first")
 		}
 		found, err = s.registry.DeleteManifest(ctx, t.packageID, ref)
 	} else {
@@ -331,6 +327,38 @@ func (s *RegistryService) DeleteManifest(ctx context.Context, userID int64, name
 	}
 	if !found {
 		return errManifestUnknown
+	}
+	return nil
+}
+
+func (s *RegistryService) DeleteBuild(ctx context.Context, userID int64, name, digest string) error {
+	if !ValidBlobDigest(digest) {
+		return errDigestInvalid()
+	}
+	t, err := s.writeTarget(ctx, userID, name, false)
+	if err != nil {
+		return err
+	}
+	if err := s.refuseManifestChild(ctx, t.packageID, digest); err != nil {
+		return err
+	}
+	found, err := s.registry.DeleteBuild(ctx, t.packageID, digest)
+	if err != nil {
+		return err
+	}
+	if !found {
+		return errManifestUnknown
+	}
+	return nil
+}
+
+func (s *RegistryService) refuseManifestChild(ctx context.Context, packageID int64, digest string) error {
+	child, err := s.registry.IsManifestChild(ctx, packageID, digest)
+	if err != nil {
+		return err
+	}
+	if child {
+		return regErr(http.StatusConflict, RegCodeDenied, "the manifest is referenced by an index; delete the index first")
 	}
 	return nil
 }

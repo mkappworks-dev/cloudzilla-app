@@ -71,6 +71,31 @@ func TestPackagesTab_ListsReadablePackagesAndHidesAnUnreadableRepository(t *test
 	}
 }
 
+func TestRepoHome_ListsPackagesUnlessThereAreNone(t *testing.T) {
+	e := newRegistryEnv(t, withGenericFiles)
+	pub := e.repo(t, e.owner, "pub")
+	for _, name := range []string{"file1", "file2", "file3"} {
+		e.uploadGeneric(t, pub, name)
+	}
+
+	home := e.page(t, "/"+e.owner+"/pub", 0)
+	if home.Code != http.StatusOK {
+		t.Fatalf("home: %d", home.Code)
+	}
+	for _, want := range []string{`id="packages-heading"`, `aria-label="4 packages"`, `href="/` + e.owner + `/pub/packages/generic/file3"`, "1 more package"} {
+		if !strings.Contains(home.Body.String(), want) {
+			t.Errorf("home lacks %q", want)
+		}
+	}
+
+	if _, err := e.db.Exec(`DELETE FROM packages WHERE repo_id = $1`, pub.ID); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(e.page(t, "/"+e.owner+"/pub", 0).Body.String(), "packages-heading") {
+		t.Error("home shows a Packages card for a repository without packages")
+	}
+}
+
 func TestPackagesTab_FiltersByTypeAndName(t *testing.T) {
 	e := newRegistryEnv(t, withGenericFiles)
 	e.uploadGeneric(t, e.repo(t, e.owner, "pub"), "pubfile")
@@ -120,7 +145,10 @@ func TestPackageDetail_ContainerShowsPullCommandTagsAndUntagged(t *testing.T) {
 
 	body := e.page(t, "/"+e.owner+"/pub/packages/container/pubimg", 0).Body.String()
 
-	for _, want := range []string{"docker pull localhost/" + e.owner + "/pubimg:v1", digest[:19], loose.digest[:19], "untagged"} {
+	for _, want := range []string{
+		"docker pull localhost/" + e.owner + "/pubimg:v1", digest[:19], loose.digest[:19], "untagged",
+		`title="` + digest + `"`, "localhost/" + e.owner + "/pubimg@" + digest,
+	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("detail lacks %q", want)
 		}
@@ -250,6 +278,36 @@ func TestPackageDetail_StorageShowsUsageAgainstThePackageQuota(t *testing.T) {
 	}
 }
 
+func TestPackageDetail_SortsBuildsNewestFirstUnlessAskedForOldest(t *testing.T) {
+	e := newRegistryEnv(t, nil)
+	older, newer := e.pushTagged(t, e.pubImage, "v1"), e.pushTagged(t, e.pubImage, "v2")
+	if _, err := e.db.Exec(`UPDATE package_tags SET updated_at = NOW() - INTERVAL '1 day' WHERE name = 'v1' AND package_id = $1`, e.packageID(t, "pubimg")); err != nil {
+		t.Fatal(err)
+	}
+	for query, newestFirst := range map[string]bool{"": true, "?sort=newest": true, "?sort=bogus": true, "?sort=oldest": false} {
+		body := e.page(t, "/"+e.owner+"/pub/packages/container/pubimg"+query, e.ownerID).Body.String()
+		_, table, _ := strings.Cut(body, `id="package-builds"`)
+		if got := strings.Index(table, newer) < strings.Index(table, older); got != newestFirst {
+			t.Errorf("%q: newest first = %v, want %v", query, got, newestFirst)
+		}
+	}
+}
+
+func TestPackageDetail_DefaultSortLeavesNoQueryInTheAddress(t *testing.T) {
+	e := newRegistryEnv(t, nil)
+	e.pushTagged(t, e.pubImage, "v1")
+	path := "/" + e.owner + "/pub/packages/container/pubimg"
+	for query, want := range map[string]string{"?sort=newest": path, "?sort=oldest": ""} {
+		req := browserRequest(http.MethodGet, path+query, "", nil)
+		req.Header.Set("HX-Request", "true")
+		rr := httptest.NewRecorder()
+		e.h.ServeHTTP(rr, req)
+		if got := rr.Header().Get("HX-Push-Url"); got != want {
+			t.Errorf("%s: HX-Push-Url = %q, want %q", query, got, want)
+		}
+	}
+}
+
 func TestPackageForms_DeleteTagNeedsWriteAndKeepsTheOtherTags(t *testing.T) {
 	e := newRegistryEnv(t, nil)
 	pub := e.repo(t, e.owner, "pub")
@@ -272,6 +330,66 @@ func TestPackageForms_DeleteTagNeedsWriteAndKeepsTheOtherTags(t *testing.T) {
 	}
 	if got := e.tagCount(t, "pubimg"); got != 1 {
 		t.Errorf("tags left = %d, want 1", got)
+	}
+}
+
+func TestPackageForms_DeleteBuildTakesAllItsTagsAndKeepsOtherBuilds(t *testing.T) {
+	e := newRegistryEnv(t, nil)
+	pub := e.repo(t, e.owner, "pub")
+	digest := e.pushTagged(t, e.pubImage, "v1")
+	kept := e.pushTagged(t, e.pubImage, "v2")
+	reader := e.addCollaborator(t, pub, string(model.RoleReader))
+	pkgID := e.packageID(t, "pubimg")
+	if _, err := e.db.Exec(`INSERT INTO package_tags (package_id, name, manifest_id)
+		SELECT package_id, 'latest', manifest_id FROM package_tags WHERE package_id = $1 AND name = 'v1'`, pkgID); err != nil {
+		t.Fatal(err)
+	}
+	detail := "/" + e.owner + "/pub/packages/container/pubimg"
+	form := url.Values{"package_id": {strconv.FormatInt(pkgID, 10)}, "ref": {digest}}
+	target := "/" + e.owner + "/pub/packages/builds/delete"
+
+	if strings.Contains(e.page(t, detail, reader).Body.String(), "Delete build") {
+		t.Error("a reader is offered the build delete")
+	}
+	if body := e.page(t, detail, e.ownerID).Body.String(); !strings.Contains(body, "The image and its tags latest and v1 are removed") {
+		t.Error("the confirmation does not name the tags that go")
+	}
+	if got := e.browser(t, http.MethodPost, target, reader, form).Code; got != http.StatusForbidden {
+		t.Fatalf("reader: %d, want 403", got)
+	}
+	if rr := e.browser(t, http.MethodPost, target, e.ownerID, form); rr.Code != http.StatusSeeOther {
+		t.Fatalf("owner: %d %s, want 303", rr.Code, rr.Body)
+	}
+	if got := e.tagCount(t, "pubimg"); got != 1 {
+		t.Errorf("tags left = %d, want 1", got)
+	}
+	body := e.page(t, detail, e.ownerID).Body.String()
+	if strings.Contains(body, digest) || !strings.Contains(body, kept) {
+		t.Error("the page should list only the other build")
+	}
+}
+
+func TestPackageForms_DeleteBuildTakesItsPlatformImagesUnlessAnotherBuildOrTagHoldsThem(t *testing.T) {
+	e := newRegistryEnv(t, nil)
+	auth := e.pushAuth(t, e.ownerPAT, e.pubImage)
+	own, shared, tagged := e.pushBlobs(t, auth, e.pubImage, nil), e.pushBlobs(t, auth, e.pubImage, nil), e.pushBlobs(t, auth, e.pubImage, nil)
+	e.putManifest(auth, e.pubImage, own.digest, mtOCIManifest, own.manifest)
+	e.putManifest(auth, e.pubImage, shared.digest, mtOCIManifest, shared.manifest)
+	e.putManifest(auth, e.pubImage, "amd64", mtOCIManifest, tagged.manifest)
+	gone := e.pushIndex(t, auth, e.pubImage, "v1", own, shared, tagged)
+	kept := e.pushIndex(t, auth, e.pubImage, "v2", shared)
+	form := url.Values{"package_id": {strconv.FormatInt(e.packageID(t, "pubimg"), 10)}, "ref": {gone.digest}}
+
+	if rr := e.browser(t, http.MethodPost, "/"+e.owner+"/pub/packages/builds/delete", e.ownerID, form); rr.Code != http.StatusSeeOther {
+		t.Fatalf("delete: %d %s, want 303", rr.Code, rr.Body)
+	}
+	for name, c := range map[string]struct {
+		digest string
+		want   int
+	}{"index": {gone.digest, 0}, "own platform": {own.digest, 0}, "shared platform": {shared.digest, 1}, "tagged platform": {tagged.digest, 1}, "other index": {kept.digest, 1}} {
+		if got := e.count(t, `SELECT COUNT(*) FROM package_manifests WHERE digest = $1`, c.digest); got != c.want {
+			t.Errorf("%s: %d left, want %d", name, got, c.want)
+		}
 	}
 }
 

@@ -106,8 +106,10 @@ leak, and a reader who tries to push sees the same "unauthorized" Docker shows f
 `CanRead` on the linked Repository is checked on every request and the answer is never cached publicly, so making a
 Repository private stops anonymous pulls at once, and a soft-deleted Repository's packages disappear and come back on
 restore. Readers pull; writers push and delete tags, manifests and generic versions; deleting a whole package needs
-`CanManage` on the linked Repository, or being the path owner, and a typed name in the UI. A mount from another package
-needs `CanRead` on the source and counts against the target path owner's quota.
+`CanManage` on the linked Repository, or being the path owner, and a typed name in the UI. The package page deletes a
+single tag, or a whole build: the image, its tags and the platform images no other build or tag uses. `DELETE /v2/…` by
+digest removes only the manifest it names. A mount from another package needs `CanRead` on the source and counts against
+the target path owner's quota.
 
 - A Repository **rename** changes nothing: the path has no repository name.
 - A **transfer** leaves the package at its path, linked to the transferred Repository, so pulls keep working; the

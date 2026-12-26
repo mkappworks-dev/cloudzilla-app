@@ -295,6 +295,10 @@ templ Repo(data view.RepoData) {
 						}
 					</section>
 
+					if data.PackageCount > 0 {
+						@repoPackagesCard(data)
+					}
+
 					if len(data.Languages) > 0 {
 						<section aria-labelledby="lang-heading" class={ components.SidebarCardClass }>
 							<h2 id="lang-heading" class={ components.SidebarCardTitleClass }>Languages</h2>
@@ -450,6 +454,9 @@ templ repoSummaryStrip(data view.RepoData) {
 		} else {
 			<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/releases") } class="hover:text-foreground">No releases</a>
 		}
+		if data.PackageCount > 0 {
+			<a href="#packages-heading" class="hover:text-foreground">{ components.Count(data.PackageCount, "package", "packages") }</a>
+		}
 		if len(data.Languages) > 0 {
 			<a href="#lang-heading" class="inline-flex items-center gap-3 hover:text-foreground" aria-label={ "Languages: " + languagesSummary(data.Languages) }>
 				for _, lang := range topLanguages(data.Languages, 3) {
@@ -479,6 +486,39 @@ func languagesSummary(langs []components.LangBarItem) string {
 		parts = append(parts, l.Name+" "+strconv.Itoa(l.Percent)+"%")
 	}
 	return strings.Join(parts, ", ")
+}
+
+templ repoPackagesCard(data view.RepoData) {
+	{{ all := templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/packages") }}
+	<section aria-labelledby="packages-heading" class={ components.SidebarCardClass }>
+		<h2 id="packages-heading" class={ "flex items-center justify-between", components.SidebarCardTitleClass }>
+			<span>
+				Packages
+				<span class="font-mono text-muted-foreground ml-0.5 text-xs" aria-label={ components.Count(data.PackageCount, "package", "packages") }>{ strconv.Itoa(data.PackageCount) }</span>
+			</span>
+			<a href={ all } class="text-xs font-normal text-muted-foreground hover:text-foreground">All</a>
+		</h2>
+		<div class="divide-y divide-border">
+			for _, p := range data.Packages {
+				<a href={ templ.SafeURL(packageHref(data.Repo, p)) } class="block px-3 py-2.5 hover:bg-accent/50">
+					<p class="text-[13px] font-medium flex items-center gap-2">
+						@packageTypeIcon(p.Type, 14)
+						<span class="truncate font-mono">{ p.Name }</span>
+					</p>
+					<p class="text-xs text-muted-foreground mt-1 truncate">
+						{ packageTypeLabel(p.Type) }
+						if p.LatestVersion != "" {
+							· <span class="font-mono">{ p.LatestVersion }</span>
+						}
+						· <time datetime={ timefmt.ISO(p.UpdatedAt) }>{ timefmt.Relative(p.UpdatedAt) }</time>
+					</p>
+				</a>
+			}
+			if data.PackageCount > len(data.Packages) {
+				<a href={ all } class="block px-3 py-2 text-xs text-muted-foreground hover:bg-accent/50 hover:text-foreground">+ { components.Count(data.PackageCount-len(data.Packages), "more package", "more packages") }</a>
+			}
+		</div>
+	</section>
 }
 
 templ releaseCard(data view.RepoData, rel model.Release) {

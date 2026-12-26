@@ -162,6 +162,22 @@ func (s *RegistryStore) DeleteManifest(ctx context.Context, packageID int64, dig
 	return n > 0, err
 }
 
+func (s *RegistryStore) DeleteBuild(ctx context.Context, packageID int64, digest string) (bool, error) {
+	res, err := s.db.ExecContext(ctx, `
+		DELETE FROM package_manifests m
+		WHERE m.package_id = $1 AND (m.digest = $2 OR (
+		  EXISTS (SELECT 1 FROM package_manifest_children c JOIN package_manifests root ON root.id = c.manifest_id
+		          WHERE root.package_id = $1 AND root.digest = $2 AND c.child_digest = m.digest)
+		  AND NOT EXISTS (SELECT 1 FROM package_manifest_children c JOIN package_manifests other ON other.id = c.manifest_id
+		                  WHERE other.package_id = $1 AND other.digest <> $2 AND c.child_digest = m.digest)
+		  AND NOT EXISTS (SELECT 1 FROM package_tags t WHERE t.manifest_id = m.id)))`, packageID, digest)
+	if err != nil {
+		return false, fmt.Errorf("delete build: %w", err)
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
+}
+
 func (s *RegistryStore) DeleteTag(ctx context.Context, packageID int64, name string) (bool, error) {
 	res, err := s.db.ExecContext(ctx, `DELETE FROM package_tags WHERE package_id = $1 AND name = $2`, packageID, name)
 	if err != nil {

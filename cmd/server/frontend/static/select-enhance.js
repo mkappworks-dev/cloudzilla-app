@@ -132,31 +132,48 @@
     function outside(e) {
       if (!wrap.contains(e.target)) hide(false);
     }
-    // A dialog scrolls itself, so a list past its footer would be cut off.
-    function openUpInDialog() {
-      const dialog = wrap.closest('dialog');
-      if (!dialog) return;
-      const top = el => el.getBoundingClientRect().top;
-      list.classList.remove('bottom-full', 'mb-1.5');
-      list.classList.add('top-full', 'mt-1.5');
-      const box = list.getBoundingClientRect();
-      const floor = dialog.lastElementChild ? top(dialog.lastElementChild) : dialog.getBoundingClientRect().bottom;
-      if (box.bottom <= floor || top(wrap) - box.height < top(dialog)) return;
-      list.classList.remove('top-full', 'mt-1.5');
-      list.classList.add('bottom-full', 'mb-1.5');
+    function placeInDialog() {
+      if (!wrap.isConnected || !btn.offsetParent) return hide(false);
+      const at = btn.getBoundingClientRect();
+      const view = document.documentElement;
+      const below = view.clientHeight - at.bottom - 14;
+      const above = at.top - 14;
+      list.style.maxHeight = '20rem';
+      const up = list.offsetHeight > below && above > below;
+      Object.assign(list.style, {
+        position: 'fixed',
+        margin: '0',
+        minWidth: at.width + 'px',
+        maxWidth: view.clientWidth - 16 + 'px',
+        maxHeight: 'min(20rem, ' + (up ? above : below) + 'px)',
+        top: up ? 'auto' : at.bottom + 6 + 'px',
+        bottom: up ? view.clientHeight - at.top + 6 + 'px' : 'auto',
+        right: 'auto',
+      });
+      list.style.left = Math.max(8, Math.min(at.left, view.clientWidth - list.offsetWidth - 8)) + 'px';
+    }
+    function onScroll(e) {
+      if (e.target !== list) placeInDialog();
     }
     function show() {
       if (select.disabled) return;
       render();
       list.hidden = false;
       document.addEventListener('click', outside);
-      list.style.left = '0';
-      list.style.right = 'auto';
-      if (list.getBoundingClientRect().right > document.documentElement.clientWidth - 8) {
-        list.style.left = 'auto';
-        list.style.right = '0';
+      if (wrap.closest('dialog')) {
+        list.popover = 'manual';
+        list.showPopover();
+        placeInDialog();
+        document.addEventListener('scroll', onScroll, true);
+        window.addEventListener('resize', placeInDialog);
+      } else {
+        list.style.left = '0';
+        list.style.right = 'auto';
+        if (list.getBoundingClientRect().right > document.documentElement.clientWidth - 8) {
+          list.style.left = 'auto';
+          list.style.right = '0';
+        }
       }
-      openUpInDialog();
       btn.setAttribute('aria-expanded', 'true');
       const all = opts();
       const sel = all.findIndex(li => li.getAttribute('aria-selected') === 'true');
@@ -164,8 +181,11 @@
       list.focus();
     }
     function hide(refocus) {
+      if (list.popover && list.matches(':popover-open')) list.hidePopover();
       list.hidden = true;
       document.removeEventListener('click', outside);
+      document.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('resize', placeInDialog);
       btn.setAttribute('aria-expanded', 'false');
       if (refocus) btn.focus();
     }
@@ -231,6 +251,7 @@
     select.addEventListener('change', sync);
     // field-validation.js focuses the first invalid control; send that to the trigger.
     select.addEventListener('focus', () => btn.focus());
+    wrap.closest('dialog')?.addEventListener('close', () => hide(false));
     select.form?.addEventListener('reset', () => setTimeout(sync, 0));
     new MutationObserver(sync).observe(select, { childList: true, subtree: true, attributes: true, characterData: true });
     new MutationObserver(() => {

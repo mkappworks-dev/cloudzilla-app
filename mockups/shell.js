@@ -653,28 +653,11 @@
       b._copied = setTimeout(function () { word.textContent = 'Copy'; c.toggleAttribute('hidden', false); d.toggleAttribute('hidden', true); b.classList.replace('text-success', 'text-muted-foreground'); }, 2000);
       return;
     }
-    var wrap = b.parentNode, pill = wrap.querySelector('[data-copied-pill]'), live = wrap.querySelector('[data-copied-live]');
-    if (!pill) {
-      wrap.classList.add('relative');
-      pill = document.createElement('span');
-      pill.setAttribute('data-copied-pill', '');
-      pill.setAttribute('aria-hidden', 'true');
-      // components.CopyText sits right of the hash it copies, so its pill goes above rather than over the hash.
-      pill.className = 'max-md:hidden pointer-events-none absolute z-10 whitespace-nowrap rounded-md border border-border bg-card px-2 py-0.5 text-xs font-medium text-success shadow-sm ' +
-        (b.dataset.copyText !== undefined ? 'bottom-full left-1/2 mb-1 -translate-x-1/2' : 'right-full top-1/2 mr-1 -translate-y-1/2');
-      pill.textContent = 'Copied';
-      live = document.createElement('span');
-      live.setAttribute('data-copied-live', '');
-      live.className = 'sr-only';
-      live.setAttribute('role', 'status');
-      live.setAttribute('aria-live', 'polite');
-      wrap.insertBefore(pill, b); wrap.appendChild(live);
-    }
-    pill.hidden = false; live.textContent = 'Copied ' + what;
+    toast('Copied ' + what);
     c.toggleAttribute('hidden', true); d.toggleAttribute('hidden', false); b.classList.add('text-success');
     clearTimeout(b._copied);
     b._copied = setTimeout(function () {
-      c.toggleAttribute('hidden', false); d.toggleAttribute('hidden', true); b.classList.remove('text-success'); pill.hidden = true; live.textContent = '';
+      c.toggleAttribute('hidden', false); d.toggleAttribute('hidden', true); b.classList.remove('text-success');
     }, 2000);
   }
 

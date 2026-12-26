@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"io"
 	"log/slog"
@@ -358,6 +359,14 @@ func packageFormError(w http.ResponseWriter, r *http.Request, err error) {
 }
 
 func (h *Handler) DeletePackageTag(w http.ResponseWriter, r *http.Request) {
+	h.deleteFromImage(w, r, h.Services.Registry.DeleteManifest)
+}
+
+func (h *Handler) DeletePackageBuild(w http.ResponseWriter, r *http.Request) {
+	h.deleteFromImage(w, r, h.Services.Registry.DeleteBuild)
+}
+
+func (h *Handler) deleteFromImage(w http.ResponseWriter, r *http.Request, remove func(ctx context.Context, userID int64, name, ref string) error) {
 	form, ok := h.packageForm(w, r)
 	if !ok {
 		return
@@ -366,7 +375,7 @@ func (h *Handler) DeletePackageTag(w http.ResponseWriter, r *http.Request) {
 		settingsError(w, r, http.StatusForbidden, "You can't change this package.")
 		return
 	}
-	if err := h.Services.Registry.DeleteManifest(r.Context(), form.UserID, form.Pkg.OwnerName+"/"+form.Pkg.Name, r.FormValue("ref")); err != nil {
+	if err := remove(r.Context(), form.UserID, form.Pkg.OwnerName+"/"+form.Pkg.Name, r.FormValue("ref")); err != nil {
 		packageFormError(w, r, err)
 		return
 	}
