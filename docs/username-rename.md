@@ -29,7 +29,7 @@ until it is done. After a crash that mark runs out within an hour.
 
 ## The hold
 
-`user_aliases(user_id, name, held_until, redirects)` (migration 208) has one row per former name.
+`user_aliases(user_id, name, held_until, redirects)` (migration 210) has one row per former name.
 
 - For `accounts.username_hold` (90 days) nobody else can register, be given or rename to the name: `ownerNameTakenCond`
   counts it as taken, and the owner-name triggers refuse it whatever the insert path. The account itself can take it

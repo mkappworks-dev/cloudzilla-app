@@ -11,7 +11,7 @@ Stream [09](../../docs/roadmap/streams/09-username-rename.md). Extends [repo-ren
 | ---------------------- | --------------------------------- | ----------------------------------------------- |
 | `feat/username-rename` | `.worktrees/feat+username-rename` | `feat(users): rename a username with redirects` |
 
-Written against `main` at `928dd009`. The migration is 208, if still free.
+Written against `main` at `928dd009`. The migration is 210.
 
 ## Problem Statement
 

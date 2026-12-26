@@ -9,7 +9,7 @@ Spec: [../spec.md](../spec.md) (Names)
 
 ## What to build
 
-Migration 208 with `user_aliases`, `owner_moves` and the owner-name triggers extended; `ownerNameTakenCond`;
+Migration 210 with `user_aliases`, `owner_moves` and the owner-name triggers extended; `ownerNameTakenCond`;
 `accounts.username_hold`.
 
 ## Acceptance criteria

@@ -10,6 +10,7 @@ import (
 	gossh "golang.org/x/crypto/ssh"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -69,5 +70,33 @@ func TestPushRules_SSH(t *testing.T) {
 		if !strings.HasPrefix(got, tt.want) {
 			t.Errorf("%s = %q, want %q", name, got, tt.want)
 		}
+	}
+}
+
+func TestRepoRules_SSH_ThroughAFormerUsername(t *testing.T) {
+	e := newSSHPushEnv(t, false)
+	ctx := context.Background()
+	if err := e.svcs.TagProtection.Create(ctx, &model.TagProtection{RepoID: e.repoID, Pattern: "v*", RestrictCreation: true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.svcs.PushRule.Save(ctx, &model.PushRules{RepoID: e.repoID, ProtectedPaths: []string{"deploy/**"}}); err != nil {
+		t.Fatal(err)
+	}
+	c := testutil.NewPushClient(t, e.repo)
+	protected := c.Commit(e.base, map[string]string{"deploy/a": "a"}, "x")
+	fine := c.Commit(e.base, map[string]string{"a": "a"}, "x")
+	if _, err := e.svcs.User.Rename(ctx, e.userID, "renamed_"+testutil.UniqueSuffix(t), service.RenameOptions{}); err != nil {
+		t.Fatal(err)
+	}
+
+	const v1 = plumbing.ReferenceName("refs/tags/v1")
+	if got := e.push(t, c, &packp.Command{Name: v1, New: e.base})[v1]; !strings.HasPrefix(got, `tag protected by rule "v*"`) {
+		t.Errorf("tag = %q", got)
+	}
+	if got := e.push(t, c, create("protected", protected))["refs/heads/protected"]; !strings.HasPrefix(got, "protected path: deploy/a") {
+		t.Errorf("protected path = %q", got)
+	}
+	if got := e.push(t, c, create("fine", fine))["refs/heads/fine"]; got != "ok" {
+		t.Errorf("allowed push = %q", got)
 	}
 }
