@@ -25,7 +25,7 @@ func (h *Handler) ListTagProtections(w http.ResponseWriter, r *http.Request) {
 	}
 	rules, err := h.Services.TagProtection.List(r.Context(), repo.ID)
 	if err != nil {
-		tagRuleFailed(w, "list", repo.ID, err)
+		repoRuleFailed(w, "list tag rules", repo.ID, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, rules)
@@ -78,7 +78,7 @@ func (h *Handler) DeleteTagProtection(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.Services.TagProtection.Delete(r.Context(), tp.ID, repo.ID); err != nil {
-		tagRuleFailed(w, "delete", repo.ID, err)
+		repoRuleFailed(w, "delete tag rules", repo.ID, err)
 		return
 	}
 	h.auditRules(r, repo, claims, model.AuditActionTagProtectionDelete, map[string]any{"rule": tp.Pattern})
@@ -111,7 +111,7 @@ func (h *Handler) tagProtectionFromPath(w http.ResponseWriter, r *http.Request, 
 		return nil, false
 	}
 	if err != nil {
-		tagRuleFailed(w, "load", repo.ID, err)
+		repoRuleFailed(w, "load tag rules", repo.ID, err)
 		return nil, false
 	}
 	return tp, true
@@ -146,7 +146,7 @@ func (h *Handler) saveTagProtection(w http.ResponseWriter, r *http.Request, repo
 			return refuse(err.Error())
 		}
 		if err != nil {
-			tagRuleFailed(w, "resolve people", repo.ID, err)
+			repoRuleFailed(w, "resolve people", repo.ID, err)
 			return false
 		}
 		if sent {
@@ -162,7 +162,7 @@ func (h *Handler) saveTagProtection(w http.ResponseWriter, r *http.Request, repo
 		return refuse(err.Error())
 	}
 	if err != nil {
-		tagRuleFailed(w, "save", repo.ID, err)
+		repoRuleFailed(w, "save tag rules", repo.ID, err)
 		return false
 	}
 	h.auditRules(r, repo, claims, action, map[string]any{
@@ -172,8 +172,8 @@ func (h *Handler) saveTagProtection(w http.ResponseWriter, r *http.Request, repo
 	return true
 }
 
-func tagRuleFailed(w http.ResponseWriter, what string, repoID int64, err error) {
-	slog.Error("tag rules: "+what, "repo_id", repoID, "error", err)
+func repoRuleFailed(w http.ResponseWriter, what string, repoID int64, err error) {
+	slog.Error("repository rules: "+what, "repo_id", repoID, "error", err)
 	writeError(w, http.StatusInternalServerError, "internal server error")
 }
 
@@ -196,7 +196,7 @@ func (h *Handler) auditRules(r *http.Request, repo *model.Repository, claims mid
 func (h *Handler) renderTagProtections(w http.ResponseWriter, r *http.Request, repo *model.Repository) {
 	rules, err := h.Services.TagProtection.List(r.Context(), repo.ID)
 	if err != nil {
-		tagRuleFailed(w, "list", repo.ID, err)
+		repoRuleFailed(w, "list tag rules", repo.ID, err)
 		return
 	}
 	h.render(w, r, fragments.TagProtections(view.TagProtectionsFragData{Owner: repo.OwnerName, RepoName: repo.Name, Rules: rules}))

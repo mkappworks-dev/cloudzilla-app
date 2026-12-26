@@ -743,6 +743,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.Patch("/{id}", h.UpdateTagProtection)
 			r.Delete("/{id}", h.DeleteTagProtection)
 		})
+		r.With(authMW).Get("/{owner}/{repo}/push-rules", h.GetPushRules)
+		r.With(authMW).Put("/{owner}/{repo}/push-rules", h.UpdatePushRules)
 
 		r.Route("/{owner}/{repo}/projects", func(r chi.Router) {
 			r.With(authMW).Post("/", h.CreateProject)

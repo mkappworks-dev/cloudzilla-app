@@ -3,6 +3,7 @@ package view
 import (
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -296,6 +297,7 @@ type RepoSettingsData struct {
 	DeployKeys        []model.DeployKey
 	BranchProtections []*model.BranchProtection
 	TagProtections    []*model.TagProtection
+	PushRules         *model.PushRules
 	Branches          []string
 	CanManage         bool
 	IsOwner           bool
@@ -339,6 +341,11 @@ func TagRuleDialogID(ruleID int64) string {
 		return "tag-rule-new"
 	}
 	return "tag-rule-" + strconv.FormatInt(ruleID, 10)
+}
+
+// PushRuleErrorID takes a field name as service.PushRuleProblem gives it.
+func PushRuleErrorID(field string) string {
+	return "push-rules-" + strings.ReplaceAll(field, "_", "-") + "-error"
 }
 
 type DeployKeysFragData struct {

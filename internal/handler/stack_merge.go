@@ -97,6 +97,7 @@ func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *mo
 			return nil, refuse(i, reason)
 		}
 	}
+	auto := author != nil
 	if author == nil {
 		a, err := h.Services.User.CommitAuthor(ctx, actor.UserID)
 		if err != nil {
@@ -134,7 +135,7 @@ func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *mo
 	}
 
 	for i := range members {
-		err := h.mergeRuleRefusal(ctx, repo, actor.UserID, service.Merge{Pull: &members[i].pr, Head: members[i].head, Strategy: strategy, Message: plan[i].Message})
+		err := h.mergeRuleRefusal(ctx, repo, actor.UserID, service.Merge{Pull: &members[i].pr, Head: members[i].head, Strategy: strategy, Message: plan[i].Message, Auto: auto})
 		var refusal *mergeRefusal
 		if errors.As(err, &refusal) {
 			return nil, refuse(i, refusal.msg)

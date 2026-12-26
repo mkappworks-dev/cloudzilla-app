@@ -125,7 +125,8 @@ One row per repository. Each rule is off until set.
 - **Fork pull requests** are judged in `mergePull` before the merge, on the pinned head: the commits no branch or tag
   here reaches, or the net diff from the merge base for a squash. Opening one copies its objects into the base anyway,
   so the size limit there keeps large files off branches, not off the disk.
-- **Merge box:** a fork pull request that a rule would refuse shows a merge block naming it. Auto-merge leaves it open.
+- **Merge box:** a fork pull request that a rule would refuse shows a merge block naming it. Auto-merge leaves it open,
+  and is judged as nobody: the head can change after it is turned on, so it uses neither the list nor the admin bypass.
 
 ### Refusals
 

@@ -360,6 +360,29 @@ func TestPushRules_AutoMergeLeavesARefusedForkPullOpen(t *testing.T) {
 	}
 }
 
+func TestPushRules_AutoMergeCarriesNobodysPermission(t *testing.T) {
+	f := openForkedPull(t)
+	setPushRules(t, f.db, f.id, model.PushRules{ProtectedPaths: []string{"x.txt"}, AllowAdminBypass: true})
+	testutil.Exec(t, f.db, `INSERT INTO repo_push_rule_allowances (repo_id, user_id) VALUES ($1, $2)`, f.id, f.owner.id)
+	tip := branchHash(t, f.git, "main")
+	patch := func(body string) (int, string) {
+		rr := requestAPIBody(f.api, http.MethodPatch, "/api/v1/repos"+f.path+"/pulls/1", f.owner.token, body)
+		return rr.Code, rr.Body.String()
+	}
+	code, body := patch(`{"auto_merge":"enable","auto_merge_strategy":"merge"}`)
+	assertRefused(t, "turning it on", code, body, "auto-merge can't merge this: protected path: x.txt")
+
+	testutil.Exec(t, f.db, `UPDATE pull_requests SET auto_merge_enabled = TRUE, auto_merge_strategy = 'merge', auto_merge_by = $2 WHERE repo_id = $1`, f.id, f.owner.id)
+	if rr := requestAPIBody(f.api, http.MethodPost, "/api/v1/repos"+f.path+"/pulls/1/reviews", f.owner.token, `{"state":"approved","body":"ok"}`); rr.Code >= 300 {
+		t.Fatalf("approve: %d %s", rr.Code, rr.Body)
+	}
+	assertContains(t, requestAPI(f.api, http.MethodGet, f.path+"/pulls/1", f.owner.token).Body.String(), "Blocked by push rules")
+	assertRef(t, f.raceRepo, "main", tip)
+	if code, body := patch(`{"state":"merged","merge_strategy":"merge"}`); code != http.StatusOK {
+		t.Errorf("merging by hand = %d %s", code, body)
+	}
+}
+
 func TestPushRules_StackJudgesEverySquashTitle(t *testing.T) {
 	f := newStackFixture(t)
 	setPushRules(t, f.db, f.id, model.PushRules{ProtectedPaths: []string{"*.txt"}, CommitMessagePattern: "^fix: "})

@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02, 03
 
 Spec: [../spec.md](../spec.md) (Push rules, API and access)
@@ -20,7 +20,7 @@ Spec: [../spec.md](../spec.md) (Push rules, API and access)
 
 ## Acceptance criteria
 
-- [ ] Every route needs `CanManage` and refuses OAuth and Workflow tokens
-- [ ] A bad size, glob, expression or name answers `422` next to its field
-- [ ] Changes are audited with the old and new values
-- [ ] Mock and page checked in light and dark at 1440, 820 and 390
+- [x] Every route needs `CanManage` and refuses OAuth and Workflow tokens
+- [x] A bad size, glob, expression or name answers `422` next to its field
+- [x] Changes are audited with the old and new values
+- [x] Mock and page checked in light and dark at 1440, 820 and 390

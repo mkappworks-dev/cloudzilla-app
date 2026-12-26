@@ -18,7 +18,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-func allowanceLines(list []model.BranchAllowance) string {
+func AllowanceLines(list []model.BranchAllowance) string {
 	return strings.ReplaceAll(allowanceNames(list), ", ", "\n")
 }
 
@@ -814,7 +814,7 @@ func tagRulePeople(name, label, shown, owner string, list []model.BranchAllowanc
 			return templ_7745c5c3_Err
 		}
 		var templ_7745c5c3_Var34 string
-		templ_7745c5c3_Var34, templ_7745c5c3_Err = templ.JoinStringErrs(allowanceLines(list))
+		templ_7745c5c3_Var34, templ_7745c5c3_Err = templ.JoinStringErrs(AllowanceLines(list))
 		if templ_7745c5c3_Err != nil {
 			return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/tag_protections.templ`, Line: 201, Col: 327}
 		}

@@ -303,7 +303,7 @@ func New(h *handler.Handlers) http.Handler {
     conflict: { text: conflicted, alert: CHANGED, upstream: true, notice: '1 conflict needs resolving. Edit each block between the \u201c<<<<<<< your changes\u201d and \u201c>>>>>>> main (current)\u201d lines, delete the marker lines, then commit.' },
     markers: { text: conflicted, upstream: true, error: 'Remove the \u201c<<<<<<< your changes\u201d and \u201c>>>>>>> main (current)\u201d lines before committing.' },
     protected: { text: base, locked: true },
-    path: { text: base, refused: true, alert: 'You can\u2019t change this file: internal/router/router.go matches this repository\u2019s protected path \u201cinternal/router/**\u201d.' },
+    path: { text: base, refused: true, alert: 'You can\u2019t change this file: protected path: internal/router/router.go matches "internal/router/**"' },
     secret: { text: base + 'AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE\n', secret: true },
     taken: { text: base, branch: 'main', branchError: 'A branch named main already exists. Pick another name.' },
     deleted: { text: mine, alert: 'This file was deleted or moved on main after you opened it, so your changes weren\u2019t committed.', notice: 'internal/router/router.go no longer exists on main, so there is nothing to merge your changes into. Copy your text before you leave.' }

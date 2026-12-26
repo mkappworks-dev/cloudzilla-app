@@ -9,7 +9,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-func allowanceLines(list []model.BranchAllowance) string {
+func AllowanceLines(list []model.BranchAllowance) string {
 	return strings.ReplaceAll(allowanceNames(list), ", ", "\n")
 }
 
@@ -198,5 +198,5 @@ templ tagRuleChoice(name, value, model string, checked bool, label string) {
 }
 
 templ tagRulePeople(name, label, shown, owner string, list []model.BranchAllowance) {
-	<textarea name={ name } rows="2" x-show={ shown } aria-label={ label } placeholder={ "Usernames and " + owner + "/team-name, one per line" } class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed">{ allowanceLines(list) }</textarea>
+	<textarea name={ name } rows="2" x-show={ shown } aria-label={ label } placeholder={ "Usernames and " + owner + "/team-name, one per line" } class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed">{ AllowanceLines(list) }</textarea>
 }

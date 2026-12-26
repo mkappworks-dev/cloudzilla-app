@@ -387,7 +387,7 @@ func (h *Handler) ruleBlocks(ctx context.Context, repo *model.Repository, pull *
 }
 
 // pushRuleBlocks is why the push rules would refuse the merge by every method on offer. Armed auto-merge is judged as its
-// own method, by whoever turned it on.
+// own method.
 func (h *Handler) pushRuleBlocks(ctx context.Context, repo *model.Repository, pull *model.PullRequest, box components.MergeabilityBoxData, warn func(string, error)) []components.RuleBlock {
 	if pull.State != model.PRStateOpen || box.Unavailable {
 		return nil
@@ -396,7 +396,7 @@ func (h *Handler) pushRuleBlocks(ctx context.Context, repo *model.Repository, pu
 	var strategies []string
 	switch {
 	case pull.AutoMergeEnabled && pull.AutoMergeBy != nil:
-		userID, strategies = *pull.AutoMergeBy, []string{pull.AutoMergeStrategy}
+		m.Auto, strategies = true, []string{pull.AutoMergeStrategy}
 		if pull.AutoMergeStrategy == "squash" && h.messagePattern(ctx, repo) != "" {
 			commits, err := h.Services.Code.PullCommitsUnverified(ctx, repo.OwnerName, repo.Name, cmp.Or(pull.OwnBase, pull.BaseBranch), pull.HeadRef())
 			if err != nil {

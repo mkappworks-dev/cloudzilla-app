@@ -64,11 +64,21 @@ type Merge struct {
 	Head     plumbing.Hash
 	Strategy string
 	Message  string
+	// Auto-merge lands whatever the head has become since someone turned it on, so it carries nobody's permission.
+	Auto bool
+}
+
+func (m Merge) judgedAs(userID int64) int64 {
+	if m.Auto {
+		return 0
+	}
+	return userID
 }
 
 // CheckMerge judges a merge against userID, who does it. The commits of a pull request from this repository were judged
 // when they were pushed, so only a fork's are.
 func (s *PushRuleService) CheckMerge(ctx context.Context, repo *model.Repository, userID int64, m Merge) error {
+	userID = m.judgedAs(userID)
 	rules, err := s.load(ctx, repo.ID, userID)
 	if err != nil {
 		return err
@@ -79,6 +89,7 @@ func (s *PushRuleService) CheckMerge(ctx context.Context, repo *model.Repository
 
 // MergeRefusal is why userID can merge by none of strategies, nil when one passes. It records no bypass.
 func (s *PushRuleService) MergeRefusal(ctx context.Context, repo *model.Repository, userID int64, m Merge, strategies []string) (refusal, err error) {
+	userID = m.judgedAs(userID)
 	rules, err := s.load(ctx, repo.ID, userID)
 	if err != nil {
 		return nil, err

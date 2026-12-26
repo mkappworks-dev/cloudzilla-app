@@ -552,7 +552,7 @@
     <div class="p-5 flex flex-col gap-5">
       <div class="space-y-1.5">
         <label for="pr-max-file" class="block text-xs font-medium">Largest file size</label>
-        <div class="flex items-center gap-2"><input id="pr-max-file" type="number" name="max_file_mb" value="50" min="1" max="2048" placeholder="No limit" aria-describedby="pr-max-file-help" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed max-w-32" /><span class="text-sm text-muted-foreground">MB</span></div>
+        <div class="flex items-center gap-2"><input id="pr-max-file" type="number" name="max_file_mb" value="50" min="0" max="2048" step="any" placeholder="No limit" aria-describedby="pr-max-file-help" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed max-w-32" /><span class="text-sm text-muted-foreground">MB</span></div>
         <p id="pr-max-file-help" class="text-xs text-muted-foreground">Leave empty for no limit. Files in Git LFS don't count.</p>
       </div>
       <div class="space-y-1.5">

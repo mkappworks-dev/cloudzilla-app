@@ -266,6 +266,12 @@ func (h *Handler) PageRepoSettings(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 		return
 	}
+	pushRules, err := h.Services.PushRule.Get(r.Context(), repo.ID)
+	if err != nil {
+		slog.Error("settings: load push rules failed", "owner", owner, "repo", repoName, "error", err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
 
 	var branches []string
 	if refs, err := h.Services.Code.ListRefs(r.Context(), owner, repoName, repo.DefaultBranch); err != nil {
@@ -303,6 +309,7 @@ func (h *Handler) PageRepoSettings(w http.ResponseWriter, r *http.Request) {
 		DeployKeys:        deployKeys,
 		BranchProtections: branchProtections,
 		TagProtections:    tagProtections,
+		PushRules:         pushRules,
 		Branches:          branches,
 		CanManage:         canManage,
 		IsOwner:           isOwner,
