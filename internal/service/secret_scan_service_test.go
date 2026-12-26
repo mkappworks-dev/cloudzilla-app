@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"sort"
 	"strings"
 	"sync"
@@ -448,5 +449,37 @@ func TestScans_TreeBombStopsAtTheDeadline(t *testing.T) {
 	}
 	if d := time.Since(start); d > 5*time.Second {
 		t.Errorf("took %s", d)
+	}
+}
+
+type failingRules struct{}
+
+func (failingRules) For(context.Context, int64) (*secretscan.Ruleset, error) {
+	return nil, errors.New("settings are down")
+}
+
+func TestScans_SettingsThatDoNotLoad(t *testing.T) {
+	st := memory.NewStorage()
+	repo, err := gogit.Init(st, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tip := commitFiles(t, st, map[string]string{"a": "nothing"})
+	queued := 0
+	push := NewPushScanService(nil, config.SecretScanningConfig{PushProtection: true}, "").WithRules(failingRules{}).
+		WithHistoryScans(func(context.Context, int64) error { queued++; return nil }).Begin(&model.Repository{}, repo, 1)
+	cmd := &packp.Command{Name: "refs/heads/main", New: tip}
+	if err := push.Check(context.Background(), cmd); err != nil {
+		t.Fatal(err)
+	}
+	push.scanRest(context.Background(), push.commits)
+	if queued != 1 {
+		t.Errorf("history scans queued = %d, want 1", queued)
+	}
+
+	setRef(t, st, "refs/heads/main", tip)
+	history := (&SecretScanService{cfg: defaultScanCfg}).WithRules(failingRules{})
+	if _, err := history.scanHistory(context.Background(), &model.Repository{}, st); err == nil {
+		t.Error("the history scan finished without the repository's rules")
 	}
 }

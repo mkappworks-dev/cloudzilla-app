@@ -102,9 +102,16 @@ func (s *SecretScanService) ScanRepo(ctx context.Context, repo *model.Repository
 }
 
 func (s *SecretScanService) scanHistory(ctx context.Context, repo *model.Repository, st storage.Storer) (*historyWalk, error) {
+	// Not rulesOrDefault: nothing scans again after a history scan, so it fails and is retried.
+	rules := secretscan.Default()
+	if s.rules != nil {
+		var err error
+		if rules, err = s.rules.For(ctx, repo.ID); err != nil {
+			return &historyWalk{}, fmt.Errorf("secret scan: load rules: %w", err)
+		}
+	}
 	w := &historyWalk{
-		svc: s, repo: repo, st: st,
-		rules:   rulesOrDefault(ctx, s.rules, repo.ID),
+		svc: s, repo: repo, st: st, rules: rules,
 		commits: map[plumbing.Hash]struct{}{}, trees: map[blobAt]struct{}{}, blobs: map[blobAt]struct{}{},
 	}
 	err := w.run(ctx)

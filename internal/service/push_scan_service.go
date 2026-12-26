@@ -60,17 +60,18 @@ type SecretRuleSource interface {
 	For(ctx context.Context, repoID int64) (*secretscan.Ruleset, error)
 }
 
-// A push must not go unchecked because its settings could not be read.
-func rulesOrDefault(ctx context.Context, src SecretRuleSource, repoID int64) *secretscan.Ruleset {
+// A push must not go unchecked because its settings could not be read. loaded is false when the defaults stand in for
+// them, and the caller must see to a later scan by the real ones.
+func rulesOrDefault(ctx context.Context, src SecretRuleSource, repoID int64) (rules *secretscan.Ruleset, loaded bool) {
 	if src == nil {
-		return secretscan.Default()
+		return secretscan.Default(), true
 	}
 	rules, err := src.For(ctx, repoID)
 	if err != nil {
 		slog.Error("secret-scan: load rules, using the built-in defaults", "repo_id", repoID, "error", err)
-		return secretscan.Default()
+		return secretscan.Default(), false
 	}
-	return rules
+	return rules, true
 }
 
 func NewPushScanService(alerts *SecretAlertService, cfg config.SecretScanningConfig, baseURL string) *PushScanService {
@@ -178,7 +179,8 @@ type PushScan struct {
 	store    storer.Storer
 	pusherID int64
 	// Loaded once, so a settings change during the push does not split it.
-	rules *secretscan.Ruleset
+	rules        *secretscan.Ruleset
+	defaultRules bool
 
 	tips []plumbing.Hash
 	// commits holds the commits no ref reached before the push, parents first.
@@ -458,7 +460,8 @@ func (p *PushScan) walk() {
 
 func (p *PushScan) ruleset(ctx context.Context) *secretscan.Ruleset {
 	if p.rules == nil {
-		p.rules = rulesOrDefault(ctx, p.svc.rules, p.repo.ID)
+		rules, loaded := rulesOrDefault(ctx, p.svc.rules, p.repo.ID)
+		p.rules, p.defaultRules = rules, !loaded
 	}
 	return p.rules
 }
@@ -759,7 +762,7 @@ func (p *PushScan) scanRest(ctx context.Context, applied []*object.Commit) {
 	p.incomplete = false
 	finished := p.scanCommits(scanCtx, applied)
 	// The history scan skips the same trees, but it marks the repository as not fully scanned.
-	if (finished && !p.skippedTrees) || p.svc.queueHistoryScan == nil {
+	if (finished && !p.skippedTrees && !p.defaultRules) || p.svc.queueHistoryScan == nil {
 		return
 	}
 	if err := p.svc.queueHistoryScan(ctx, p.repo.ID); err != nil {

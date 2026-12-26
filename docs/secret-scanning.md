@@ -9,8 +9,9 @@ for every repository; what each rule does is set per repository and for the inst
 ## Built-in rules
 
 A `secretscan.Ruleset` holds the built-in rules, the custom rules, their modes and the path globs. It is immutable.
-`Ruleset.Scan(path, content, maxBytes)` returns at most 50 findings per blob, each with a type, a line, a mode and the
-value (which never leaves memory). Content with a NUL in its first 8 KiB, and content over `maxBytes`, yields nothing.
+`Ruleset.Scan(path, content, maxBytes)` returns at most 50 findings of each rule per blob, each with a type, a line, a
+mode and the value (which never leaves memory). Content with a NUL in its first 8 KiB, and content over `maxBytes`,
+yields nothing.
 
 | Type                | Matches                                                                                                                                                   | Default       |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
@@ -51,7 +52,8 @@ is missing), so two different keys of one type are two alerts and closing one al
 A repository admin (`CanManage`) sets them in the **Secret scanning** section of the repository's settings, and a
 superadmin sets the instance's at `/admin/secret-scanning`. A writer, who cannot open Settings, reads the rules in
 effect at `/{owner}/{repo}/security/rules`. `SecretRuleService.For` builds the ruleset from the database once per push;
-if that fails, the push is checked against the built-in rules at their defaults and the failure is logged.
+if that fails, the push is checked against the built-in rules at their defaults, the failure is logged, and a history
+scan with the real rules is queued. A history scan or re-check that cannot load them fails and is retried.
 
 ### Modes
 
@@ -254,6 +256,8 @@ is no `secret_scanning_alert` [webhook](./webhooks.md) event.
 - **A refused push leaves objects.** go-git stores the pack before the hook runs, so the secret stays on disk as loose
   objects until `cz-admin gc` (14-day grace).
 - **No side-band.** The pusher sees one status line, not a multi-line `remote:` block.
+- **A custom rule can miss a match on a very long line.** Every line gets 50 matches, and more until the rule has used
+  its budget for the file. A re-check never closes an alert in such a file.
 - **Fail open.** A slow or huge push is let through and alerted afterwards.
 - **A closed alert silences the value** for the repository; reopen it to block again. `rule_changed` does not.
 - **A real key in a test file reaches history** before anyone sees its alert, since test paths default to `alert`.

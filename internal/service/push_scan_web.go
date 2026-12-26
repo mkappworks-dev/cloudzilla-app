@@ -20,7 +20,9 @@ func (s *PushScanService) CheckWebContent(ctx context.Context, repo *model.Repos
 	}
 	ctx, cancel := context.WithTimeout(ctx, s.cfg.PushTimeout)
 	defer cancel()
-	findings, err := s.scan(rulesOrDefault(ctx, s.rules, repo.ID), path, content, s.cfg.MaxBlobBytes)
+	// AfterWebCommit loads the rules again, so a failed load needs nothing more here.
+	rules, _ := rulesOrDefault(ctx, s.rules, repo.ID)
+	findings, err := s.scan(rules, path, content, s.cfg.MaxBlobBytes)
 	if err != nil || ctx.Err() != nil {
 		slog.Warn("push-protection: web scan incomplete", "repo_id", repo.ID, "error", err)
 		return nil

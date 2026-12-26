@@ -145,7 +145,7 @@ func (r *recheck) hashesIn(commit plumbing.Hash, path string) (map[string]struct
 	}
 	at := blobAt{f.Hash, path}
 	if found, ok := r.files[at]; ok {
-		return found, true
+		return found, found != nil
 	}
 	rd, err := f.Reader()
 	if err != nil {
@@ -157,10 +157,13 @@ func (r *recheck) hashesIn(commit plumbing.Hash, path string) (map[string]struct
 		return nil, false
 	}
 	found := map[string]struct{}{}
-	r.rules.Each(path, content, r.maxBytes, func(f secretscan.Finding) bool {
+	complete := r.rules.Each(path, content, r.maxBytes, func(f secretscan.Finding) bool {
 		found[secretscan.Hash(r.repoID, f.Value)] = struct{}{}
 		return true
 	})
+	if !complete {
+		found = nil
+	}
 	r.files[at] = found
-	return found, true
+	return found, complete
 }

@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func collect(each func(string, []byte, int, func(Finding) bool), content string) (out []Finding) {
+func collect(each func(string, []byte, int, func(Finding) bool) bool, content string) (out []Finding) {
 	each("f", []byte(content), maxBlob, func(f Finding) bool {
 		out = append(out, f)
 		return true
@@ -159,5 +159,34 @@ func TestScan_StrictestModeWinsOnALine(t *testing.T) {
 		[]CustomRule{{ID: 1, Name: "any key", Expression: `AKIA[A-Z0-9]+`}})
 	if got := scanModes(t, rs, "a.go", awsKey); got != "custom:1=block" {
 		t.Errorf("got %q", got)
+	}
+}
+
+func TestScan_DecoysDoNotHideABlockingRule(t *testing.T) {
+	var b strings.Builder
+	for i := range 120 {
+		fmt.Fprintf(&b, "token = \"q8Zr2LxV7nTb4WmK9c%03d\"\nczp_%064x\n", i, i)
+	}
+	b.WriteString(awsKey)
+	counts := map[string]int{}
+	for _, f := range Default().Scan("f", []byte(b.String()), maxBlob) {
+		counts[f.Type]++
+	}
+	if counts["aws_access_key_id"] != 1 || counts["generic_api_key"] != maxFindings || counts[CloudzillaToken] != maxFindings {
+		t.Errorf("got %v", counts)
+	}
+}
+
+func TestCustomRule_ManyMatchesOnALine(t *testing.T) {
+	rs := newRuleset(t, nil, []CustomRule{{ID: 1, Name: "Acme", Expression: `acme_(\w*)`}})
+	decoys := strings.Repeat("acme_x ", 200) + "acme_12345678"
+	var values []string
+	keep := func(f Finding) bool { values = append(values, f.Value); return true }
+	if !rs.Each("f", []byte(decoys), maxBlob, keep) || len(values) != 1 {
+		t.Errorf("short line: values = %q, want the last match", values)
+	}
+	long := decoys + strings.Repeat(" ", maxBlob-len(decoys))
+	if rs.Each("f", []byte(long), maxBlob, keep) {
+		t.Error("a line past the work limit is reported as complete")
 	}
 }

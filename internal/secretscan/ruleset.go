@@ -15,11 +15,14 @@ import (
 )
 
 const (
-	MaxExpression   = 500
-	MinCustomValue  = 8
-	CustomPrefix    = "custom:"
-	maxProgram      = 1000
-	maxCustomOnLine = maxFindings
+	MaxExpression  = 500
+	MinCustomValue = 8
+	CustomPrefix   = "custom:"
+	maxProgram     = 1000
+	// Each match may read the rest of its line, so a line costs its matches times its length. Every line gets customOnLine
+	// matches; more come out of maxExtraWork, a rule's budget for one file.
+	customOnLine = 50
+	maxExtraWork = 16 << 20
 )
 
 // Setting is a rule's resolved mode. No path takes a finding below Floor.
@@ -48,9 +51,10 @@ type Ruleset struct {
 
 type boundRule struct {
 	Rule
-	custom  bool
-	name    string
-	setting Setting
+	custom    bool
+	name      string
+	setting   Setting
+	extraWork int
 }
 
 type boundPath struct {
@@ -92,7 +96,7 @@ func NewRuleset(settings map[string]Setting, custom []CustomRule, paths []PathMo
 		if r.Type == CloudzillaToken {
 			s = Setting{Mode: Block, Floor: Block}
 		}
-		rs.rules = append(rs.rules, boundRule{Rule: r, custom: IsCustomType(r.Type), name: name, setting: s})
+		rs.rules = append(rs.rules, boundRule{Rule: r, custom: IsCustomType(r.Type), name: name, setting: s, extraWork: maxExtraWork})
 	}
 	for _, r := range builtin {
 		bind(r, "")
@@ -167,49 +171,84 @@ func (rs *Ruleset) PathMode(path string) Mode {
 
 func (rs *Ruleset) HasPaths() bool { return len(rs.paths) > 0 }
 
+type verdict int
+
+const (
+	next verdict = iota
+	endRule
+	endScan
+)
+
+// Scan returns at most 50 findings of each rule, one per value on a line. The limit is per rule so that matches of one
+// that does not block cannot hide a secret from one that does.
 func (rs *Ruleset) Scan(path string, content []byte, maxBytes int) []Finding {
 	var out []Finding
-	rs.each(path, content, maxBytes, false, func(f Finding) bool {
-		if !slices.ContainsFunc(out, func(o Finding) bool { return o.Line == f.Line && o.Value == f.Value }) {
-			out = append(out, f)
+	found := map[string]int{}
+	rs.each(path, content, maxBytes, false, func(f Finding) verdict {
+		for i := len(out) - 1; i >= 0 && out[i].Line == f.Line; i-- {
+			if out[i].Value == f.Value {
+				return next
+			}
 		}
-		return len(out) < maxFindings
+		out = append(out, f)
+		if found[f.Type]++; found[f.Type] >= maxFindings {
+			return endRule
+		}
+		return next
 	})
 	return out
 }
 
-// Each has no limit on findings, so a value it never yields is not a finding. It yields one at a time because the values
-// of one blob can add up to hundreds of megabytes.
-func (rs *Ruleset) Each(path string, content []byte, maxBytes int, yield func(Finding) bool) {
-	rs.each(path, content, maxBytes, false, yield)
+// Each has no limit on findings, so a value it never yields is not a finding, unless complete is false. It yields one at
+// a time because the values of one blob can add up to hundreds of megabytes.
+func (rs *Ruleset) Each(path string, content []byte, maxBytes int, yield func(Finding) bool) (complete bool) {
+	return rs.each(path, content, maxBytes, false, untilFalse(yield))
 }
 
 // EachUnfiltered ignores modes and paths and keeps the matches Scan rejects as placeholders or code. An alert stores only
 // its value's hash, so this is how the value is found again to be masked.
-func (rs *Ruleset) EachUnfiltered(path string, content []byte, maxBytes int, yield func(Finding) bool) {
-	rs.each(path, content, maxBytes, true, yield)
+func (rs *Ruleset) EachUnfiltered(path string, content []byte, maxBytes int, yield func(Finding) bool) (complete bool) {
+	return rs.each(path, content, maxBytes, true, untilFalse(yield))
 }
 
-func (rs *Ruleset) each(path string, content []byte, maxBytes int, unfiltered bool, yield func(Finding) bool) {
-	if len(content) > maxBytes || bytes.IndexByte(content[:min(len(content), binarySniffBytes)], 0) >= 0 {
-		return
+func untilFalse(yield func(Finding) bool) func(Finding) verdict {
+	return func(f Finding) verdict {
+		if yield(f) {
+			return next
+		}
+		return endScan
 	}
-	rules := rs.active(path, unfiltered)
-	for off, line := 0, 1; ; line++ {
+}
+
+func (rs *Ruleset) each(path string, content []byte, maxBytes int, unfiltered bool, yield func(Finding) verdict) (complete bool) {
+	if len(content) > maxBytes || bytes.IndexByte(content[:min(len(content), binarySniffBytes)], 0) >= 0 {
+		return true
+	}
+	rules := slices.Clone(rs.active(path, unfiltered))
+	complete = true
+	for off, line := 0, 1; len(rules) > 0; line++ {
 		end := len(content)
 		if nl := bytes.IndexByte(content[off:], '\n'); nl >= 0 {
 			end = off + nl
 		}
-		for i := range rules {
-			if !rules[i].each(path, content, off, end, line, unfiltered, yield) {
-				return
+		for i := 0; i < len(rules); {
+			v, all := rules[i].each(path, content, off, end, line, unfiltered, yield)
+			complete = complete && all
+			switch v {
+			case endScan:
+				return complete
+			case endRule:
+				rules = slices.Delete(rules, i, i+1)
+			default:
+				i++
 			}
 		}
 		if end == len(content) {
-			return
+			break
 		}
 		off = end + 1
 	}
+	return complete
 }
 
 // active is the rules that apply to path, each with its mode there. The strictest come first, so the first finding of a
@@ -230,29 +269,38 @@ func (rs *Ruleset) active(path string, unfiltered bool) []boundRule {
 	return out
 }
 
-func (r *boundRule) each(path string, content []byte, off, end, lineNumber int, unfiltered bool, yield func(Finding) bool) bool {
+// all is false when a custom rule ran out of extraWork before the end of the line.
+func (r *boundRule) each(path string, content []byte, off, end, lineNumber int, unfiltered bool, yield func(Finding) verdict) (v verdict, all bool) {
 	line := content[off:end]
 	limit := -1
 	if r.custom {
-		// Each match may read the rest of the line, so a long line could otherwise cost its length squared.
-		limit = maxCustomOnLine
+		limit = customOnLine
 	}
-	for _, m := range r.Re.FindAllSubmatchIndex(line, limit) {
-		from := m[2*r.Group]
-		if from < 0 {
-			continue
+	for done := 0; ; {
+		matches := r.Re.FindAllSubmatchIndex(line, limit)
+		for _, m := range matches[done:] {
+			from := m[2*r.Group]
+			if from < 0 {
+				continue
+			}
+			value := string(line[from:m[2*r.Group+1]])
+			if r.spanEnd != nil {
+				value = spanValue(content[off+m[0]:], r.spanEnd)
+			}
+			quoted := from > 0 && (line[from-1] == '"' || line[from-1] == '\'')
+			if !unfiltered && r.accept != nil && !r.accept(match{path: path, value: value, quoted: quoted}) {
+				continue
+			}
+			if v := yield(Finding{Type: r.Type, Line: lineNumber, Value: value, Mode: r.setting.Mode, Name: r.name}); v != next {
+				return v, true
+			}
 		}
-		value := string(line[from:m[2*r.Group+1]])
-		if r.spanEnd != nil {
-			value = spanValue(content[off+m[0]:], r.spanEnd)
+		if len(matches) != limit {
+			return next, true
 		}
-		quoted := from > 0 && (line[from-1] == '"' || line[from-1] == '\'')
-		if !unfiltered && r.accept != nil && !r.accept(match{path: path, value: value, quoted: quoted}) {
-			continue
-		}
-		if !yield(Finding{Type: r.Type, Line: lineNumber, Value: value, Mode: r.setting.Mode, Name: r.name}) {
-			return false
+		done, limit = limit, 2*limit
+		if r.extraWork -= limit * len(line); r.extraWork < 0 {
+			return next, false
 		}
 	}
-	return true
 }
