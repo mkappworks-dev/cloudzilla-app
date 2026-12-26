@@ -51,6 +51,7 @@ type Config struct {
 	Metrics        MetricsConfig        `mapstructure:"metrics"`
 	Retention      RetentionConfig      `mapstructure:"retention"`
 	Advisories     AdvisoriesConfig     `mapstructure:"advisories"`
+	Accounts       AccountsConfig       `mapstructure:"accounts"`
 }
 
 var DefaultRegistryURLs = map[string]string{
@@ -59,6 +60,18 @@ var DefaultRegistryURLs = map[string]string{
 	"pip":      "https://pypi.org/project",
 	"cargo":    "https://crates.io/crates",
 	"rubygems": "https://rubygems.org/gems",
+}
+
+type AccountsConfig struct {
+	// How long nobody else can take a username after a rename. Zero frees it at once.
+	UsernameHold time.Duration `mapstructure:"username_hold"`
+}
+
+func (c AccountsConfig) validate() error {
+	if c.UsernameHold < 0 {
+		return fmt.Errorf("accounts.username_hold can't be negative (0 frees a former username at once), got %s", c.UsernameHold)
+	}
+	return nil
 }
 
 type AdvisoriesConfig struct {
@@ -597,6 +610,7 @@ func Load(cfgFile string) (*Config, error) {
 	v.SetDefault("release.max_asset_bytes", int64(512<<20))
 	v.SetDefault("release.max_assets", 20)
 	v.SetDefault("metrics.listen_addr", "")
+	v.SetDefault("accounts.username_hold", 90*24*time.Hour)
 	v.SetDefault("retention.webhook_deliveries", 30*24*time.Hour)
 	v.SetDefault("retention.read_notifications", 90*24*time.Hour)
 	v.SetDefault("advisories.stale_after", 30*24*time.Hour)
@@ -693,6 +707,9 @@ func Load(cfgFile string) (*Config, error) {
 		return nil, err
 	}
 	if err := cfg.Advisories.validate(); err != nil {
+		return nil, err
+	}
+	if err := cfg.Accounts.validate(); err != nil {
 		return nil, err
 	}
 	return &cfg, nil
