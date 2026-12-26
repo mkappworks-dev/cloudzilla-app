@@ -1,8 +1,11 @@
 package router_test
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -132,6 +135,7 @@ func TestPasskeyRoutes_RefuseTokensAndStrangers(t *testing.T) {
 	oauth := grantOAuthToken(t, e.svc, e.userID, "repo:read", "repo:write")
 	for _, route := range [][2]string{
 		{http.MethodPost, "/api/v1/user/passkeys/options"},
+		{http.MethodPost, "/api/v1/user/passkeys/confirm-options"},
 		{http.MethodPost, "/api/v1/user/passkeys"},
 		{http.MethodPatch, "/api/v1/user/passkeys/" + id},
 		{http.MethodPost, "/api/v1/user/passkeys/" + id + "/remove"},
@@ -495,5 +499,142 @@ func TestPasskeyReset_StandsInForTheCode(t *testing.T) {
 	wantStatus(t, e.post("/api/v1/auth/passkey/reset-options", "", url.Values{"token": {token}}, false), http.StatusForbidden)
 	if e.passkeys(t) != 1 {
 		t.Error("the reset removed the passkey")
+	}
+}
+
+func (e passkeyEnv) confirmAnswer(t *testing.T) string {
+	t.Helper()
+	rr := e.post("/api/v1/user/passkeys/confirm-options", e.session, url.Values{}, false)
+	wantStatus(t, rr, http.StatusOK)
+	return string(e.device.Get(t, rr.Body.Bytes()))
+}
+
+func (e passkeyEnv) confirm(answer string) error {
+	_, err := e.svc.Reauth.Confirm(context.Background(), e.userID, service.Confirmation{Passkey: answer})
+	return err
+}
+
+func (e passkeyEnv) attempts(t *testing.T) int {
+	t.Helper()
+	return countRows(t, e.db, `SELECT COALESCE(reauth_failures, 0) FROM users WHERE id = $1`, e.userID)
+}
+
+func TestPasskeyConfirm_StandsAloneAndIgnoresTheLockout(t *testing.T) {
+	e := newPasskeyEnv(t)
+	testutil.EnableTOTP(t, e.db, e.userID)
+	e.addPasskey(t)
+	good := e.confirmAnswer(t)
+	if err := e.confirm(good); err != nil {
+		t.Fatalf("a fresh passkey: %v", err)
+	}
+	if err := e.confirm(good); !errors.Is(err, service.ErrReauthFailed) {
+		t.Errorf("the same answer again: %v", err)
+	}
+	signIn := e.beginSignIn(t)
+	if err := e.confirm(string(e.device.Get(t, signIn.options))); !errors.Is(err, service.ErrReauthFailed) {
+		t.Errorf("a sign-in challenge: %v", err)
+	}
+	if err := e.confirm(e.secondFactorAnswer(t, e.pending(t))); !errors.Is(err, service.ErrReauthFailed) {
+		t.Errorf("a two-factor challenge: %v", err)
+	}
+	if n := e.attempts(t); n != 0 {
+		t.Errorf("refused passkeys counted %d attempts", n)
+	}
+	e.lockOut(t)
+	before := e.attempts(t)
+	if err := e.confirm(e.confirmAnswer(t)); err != nil {
+		t.Errorf("during a lockout: %v", err)
+	}
+	if n := e.attempts(t); n != before {
+		t.Errorf("a passkey moved the count from %d to %d", before, n)
+	}
+	page := serve(e.h, browserRequest(http.MethodGet, "/settings", e.session, nil))
+	bodyHas(t, page, "You can still use a passkey.")
+	bodyHas(t, page, "data-identity-passkey")
+}
+
+func TestPasskeyConfirm_CannotReplaceThePassword(t *testing.T) {
+	e := newPasskeyEnv(t)
+	e.addPasskey(t)
+	if _, err := e.svc.Reauth.ConfirmWithPassword(t.Context(), e.userID, service.Confirmation{Passkey: e.confirmAnswer(t)}); !errors.Is(err, service.ErrReauthFailed) {
+		t.Errorf("confirm with password: %v", err)
+	}
+	rr := e.post("/settings/password", e.session, url.Values{"passkey": {e.confirmAnswer(t)}, "new_password": {"another-password"}, "new_password_confirm": {"another-password"}}, false)
+	if got := rr.Header().Get("Location"); got != "/settings?password_error=reauth_failed#password" {
+		t.Errorf("password change went to %q", got)
+	}
+}
+
+func TestPasskeyConfirm_JSONAndFormBodies(t *testing.T) {
+	e := newPasskeyEnv(t)
+	e.addPasskey(t)
+	_, key := testutil.NewSigningKey(t)
+	add := func(answer string) *httptest.ResponseRecorder {
+		body, err := json.Marshal(map[string]string{"title": "laptop", "public_key": key, "passkey": answer})
+		if err != nil {
+			t.Fatal(err)
+		}
+		req := browserRequest(http.MethodPost, "/api/v1/user/keys/", e.session, nil)
+		req.Body = io.NopCloser(bytes.NewReader(body))
+		req.ContentLength = int64(len(body))
+		req.Header.Set("Content-Type", "application/json")
+		return serve(e.h, req)
+	}
+	rr := add("{}")
+	wantStatus(t, rr, http.StatusForbidden)
+	bodyHas(t, rr, "That passkey wasn't accepted")
+	wantStatus(t, add(e.confirmAnswer(t)), http.StatusCreated)
+
+	rr = e.post("/api/v1/user/passkeys/options", e.session, url.Values{"passkey": {e.confirmAnswer(t)}}, true)
+	bodyHas(t, rr, "challenge")
+}
+
+func TestPasskeyConfirm_IsEnoughForAnAccountWithNothingElse(t *testing.T) {
+	e := newPasskeyEnv(t)
+	testutil.Exec(t, e.db, `UPDATE users SET password_hash = '', email = '' WHERE id = $1`, e.userID)
+	if err := e.confirm(""); !errors.Is(err, service.ErrReauthUnavailable) {
+		t.Fatalf("with no factor at all: %v", err)
+	}
+	e.addPasskey(t)
+	if err := e.confirm(""); !errors.Is(err, service.ErrReauthFailed) {
+		t.Errorf("without an answer: %v", err)
+	}
+	if err := e.confirm(e.confirmAnswer(t)); err != nil {
+		t.Errorf("with its passkey: %v", err)
+	}
+	bodyHas(t, serve(e.h, browserRequest(http.MethodGet, "/settings", e.session, nil)), "This action needs a passkey.")
+}
+
+func TestPasskeyConfirm_TurnsTwoFactorOff(t *testing.T) {
+	e := newPasskeyEnv(t)
+	testutil.EnableTOTP(t, e.db, e.userID)
+	e.addPasskey(t)
+	e.post("/api/v1/user/totp/disable", e.session, url.Values{"passkey": {"{}"}, "code": {testutil.TOTPCode(t, testutil.TestTOTPSecret)}}, false)
+	if !e.enabled(t) {
+		t.Fatal("a wrong passkey turned two-factor off")
+	}
+	e.post("/api/v1/user/totp/disable", e.session, url.Values{"passkey": {e.confirmAnswer(t)}}, false)
+	if e.enabled(t) {
+		t.Error("two-factor is still on")
+	}
+	if e.passkeys(t) != 1 {
+		t.Error("turning two-factor off removed the passkey")
+	}
+}
+
+func TestPasskeyConfirm_ApprovesADeviceLogin(t *testing.T) {
+	e := newPasskeyEnv(t)
+	e.addPasskey(t)
+	f := startDeviceGrant(t, e.h, e.svc, e.db, e.userID, e.username, "mk-laptop", "repo:read")
+	c := f.cookie(t)
+	req := browserRequest(http.MethodGet, "/login/device/confirm", e.session, nil)
+	req.AddCookie(c)
+	bodyHas(t, serve(e.h, req), `data-passkey-use="/api/v1/user/passkeys/confirm-options"`)
+	rr := f.approve(c, url.Values{"passkey": {"{}"}, "scope": {"repo:read"}})
+	wantStatus(t, rr, http.StatusForbidden)
+	bodyHas(t, rr, "That passkey wasn&#39;t accepted")
+	wantStatus(t, f.approve(c, url.Values{"passkey": {e.confirmAnswer(t)}, "scope": {"repo:read"}}), http.StatusOK)
+	if s := f.status(t); s != "approved" {
+		t.Errorf("the login is %s", s)
 	}
 }

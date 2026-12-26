@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 
 Spec: [../spec.md](../spec.md) (Confirming, Decisions 5, 10 and 11)
@@ -19,9 +19,9 @@ Spec: [../spec.md](../spec.md) (Confirming, Decisions 5, 10 and 11)
 
 ## Acceptance criteria
 
-- [ ] No caller of `confirmAction` or `confirmGrant` changes
-- [ ] A passkey confirms during a lockout, and a failed one leaves the count alone
-- [ ] Changing the password and connecting or disconnecting Google refuse a passkey alone
-- [ ] A sign-in or 2FA challenge can't confirm anything
-- [ ] An account whose only factor is a passkey can confirm
-- [ ] `cz auth login` can be approved with a passkey
+- [x] No caller of `confirmAction` or `confirmGrant` changes
+- [x] A passkey confirms during a lockout, and a failed one leaves the count alone
+- [x] Changing the password and connecting or disconnecting Google refuse a passkey alone
+- [x] A sign-in or 2FA challenge can't confirm anything
+- [x] An account whose only factor is a passkey can confirm
+- [x] `cz auth login` can be approved with a passkey

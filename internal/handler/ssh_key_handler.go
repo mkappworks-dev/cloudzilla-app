@@ -28,6 +28,7 @@ func (h *Handler) AddSSHKey(w http.ResponseWriter, r *http.Request) {
 		Password  string `json:"password"`
 		Code      string `json:"code"`
 		EmailCode string `json:"email_code"`
+		Passkey   string `json:"passkey"`
 	}
 
 	if isFormEncoded(r) {
@@ -40,6 +41,7 @@ func (h *Handler) AddSSHKey(w http.ResponseWriter, r *http.Request) {
 		req.Password = r.FormValue("password")
 		req.Code = r.FormValue("code")
 		req.EmailCode = r.FormValue("email_code")
+		req.Passkey = r.FormValue("passkey")
 	} else {
 		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 			writeError(w, http.StatusBadRequest, "invalid request body")
@@ -52,7 +54,7 @@ func (h *Handler) AddSSHKey(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !h.confirmAction(w, r, claims.UserID, service.Confirmation{Password: req.Password, Code: req.Code, OneTimeCode: req.EmailCode}, sshKeyFormError) {
+	if !h.confirmAction(w, r, claims.UserID, service.Confirmation{Password: req.Password, Code: req.Code, OneTimeCode: req.EmailCode, Passkey: req.Passkey}, sshKeyFormError) {
 		return
 	}
 

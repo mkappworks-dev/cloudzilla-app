@@ -27,6 +27,7 @@ type createWebhookRequest struct {
 	Password  string `json:"password"`
 	Code      string `json:"code"`
 	EmailCode string `json:"email_code"`
+	Passkey   string `json:"passkey"`
 }
 
 type webhookInput struct {
@@ -52,7 +53,7 @@ func readWebhookInput(w http.ResponseWriter, r *http.Request) (webhookInput, boo
 		return in, false
 	}
 	in.url, in.secret, in.events = req.URL, req.Secret, req.Events
-	in.confirm = service.Confirmation{Password: req.Password, Code: req.Code, OneTimeCode: req.EmailCode}
+	in.confirm = service.Confirmation{Password: req.Password, Code: req.Code, OneTimeCode: req.EmailCode, Passkey: req.Passkey}
 	return in, true
 }
 

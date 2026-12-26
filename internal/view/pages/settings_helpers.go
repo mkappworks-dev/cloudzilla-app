@@ -48,6 +48,8 @@ func SettingsErrorMessage(code string) string {
 		return "Your password was incorrect. Nothing was changed."
 	case "reauth_failed_code":
 		return "That code was incorrect or expired. Nothing was changed."
+	case "reauth_failed_passkey":
+		return "That passkey wasn't accepted. Nothing was changed."
 	case "reauth_throttled":
 		return "Too many incorrect passwords or codes. Try again in 15 minutes."
 	case "reauth_unavailable":

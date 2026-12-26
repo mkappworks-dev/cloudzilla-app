@@ -136,6 +136,22 @@ func (s *TOTPService) Disable(ctx context.Context, userID int64, code string) er
 	if !s.Verify(u.TOTPSecret.String, code) {
 		return fmt.Errorf("invalid totp code")
 	}
+	return s.turnOff(ctx, userID)
+}
+
+// TurnOff's caller has confirmed the user with a passkey, which stands in for the code.
+func (s *TOTPService) TurnOff(ctx context.Context, userID int64) error {
+	enabled, _, err := s.GetUserTOTPState(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if !enabled {
+		return errors.New("totp not enabled")
+	}
+	return s.turnOff(ctx, userID)
+}
+
+func (s *TOTPService) turnOff(ctx context.Context, userID int64) error {
 	if err := s.store.SetTOTPEnabled(ctx, userID, false, ""); err != nil {
 		return err
 	}

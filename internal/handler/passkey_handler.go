@@ -252,6 +252,15 @@ func (h *Handler) PasskeySecondFactorOptions(w http.ResponseWriter, r *http.Requ
 	h.passkeyCheckOptions(w, r, model.PasskeySecondFactor, userID)
 }
 
+func (h *Handler) PasskeyConfirmOptions(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	h.passkeyCheckOptions(w, r, model.PasskeyConfirm, claims.UserID)
+}
+
 func (h *Handler) PasskeyResetOptions(w http.ResponseWriter, r *http.Request) {
 	link, err := h.Services.PasswordReset.Check(r.Context(), r.FormValue("token"))
 	if err != nil {

@@ -53,7 +53,7 @@ func (h *Handler) EnableTOTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// A code enrolled from a stolen session would lock the owner out at their next sign-in.
-	if _, err := h.Services.Reauth.Confirm(r.Context(), claims.UserID, withSignInCode(r, service.Confirmation{Password: r.FormValue("password"), OneTimeCode: r.FormValue("email_code")})); err != nil {
+	if _, err := h.Services.Reauth.Confirm(r.Context(), claims.UserID, withSignInCode(r, service.Confirmation{Password: r.FormValue("password"), OneTimeCode: r.FormValue("email_code"), Passkey: r.FormValue("passkey")})); err != nil {
 		redirectReauthRefusal(w, r, claims.UserID, err, totpEnableFormError, "security")
 		return
 	}
@@ -80,8 +80,8 @@ func (h *Handler) DisableTOTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	code := r.FormValue("code")
-	if code == "" {
+	code, passkey := r.FormValue("code"), r.FormValue("passkey")
+	if code == "" && passkey == "" {
 		refuseSettingsForm(w, r, totpDisableFormError, "security", "totp_missing_code")
 		return
 	}
@@ -90,7 +90,13 @@ func (h *Handler) DisableTOTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.Services.TOTP.Disable(r.Context(), claims.UserID, code); err != nil {
+	if passkey != "" {
+		if err := h.Services.TOTP.TurnOff(r.Context(), claims.UserID); err != nil {
+			slog.Error("turn off two-factor", "user_id", claims.UserID, "error", err)
+			refuseSettingsForm(w, r, totpDisableFormError, "security", "reauth_error")
+			return
+		}
+	} else if err := h.Services.TOTP.Disable(r.Context(), claims.UserID, code); err != nil {
 		refuseSettingsForm(w, r, totpDisableFormError, "security", "totp_invalid_code")
 		return
 	}

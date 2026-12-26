@@ -1575,7 +1575,7 @@ func settingsConnectedAccounts(data view.SettingsData) templ.Component {
 			return templ_7745c5c3_Err
 		}
 		if data.GoogleConnected && data.HasPassword {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 113, "<p class=\"mt-0.5 text-[12.5px] text-muted-foreground\">You can sign in with Google or with your password.</p><form method=\"POST\" action=\"/settings/connected-accounts/google/disconnect\" data-confirm-identity=\"Disconnect Google\" class=\"mt-3 flex flex-wrap items-end gap-3\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 113, "<p class=\"mt-0.5 text-[12.5px] text-muted-foreground\">You can sign in with Google or with your password.</p><form method=\"POST\" action=\"/settings/connected-accounts/google/disconnect\" data-confirm-identity=\"Disconnect Google\" data-confirm-password class=\"mt-3 flex flex-wrap items-end gap-3\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -1598,7 +1598,7 @@ func settingsConnectedAccounts(data view.SettingsData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 		} else if data.HasPassword {
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 117, "<p class=\"mt-0.5 text-[12.5px] text-muted-foreground\">Confirm it's you, then choose the Google account to connect.</p><form method=\"POST\" action=\"/settings/connected-accounts/google\" data-confirm-identity=\"Connect Google\" class=\"mt-3 flex flex-wrap items-end gap-3\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 117, "<p class=\"mt-0.5 text-[12.5px] text-muted-foreground\">Confirm it's you, then choose the Google account to connect.</p><form method=\"POST\" action=\"/settings/connected-accounts/google\" data-confirm-identity=\"Connect Google\" data-confirm-password class=\"mt-3 flex flex-wrap items-end gap-3\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -99,7 +99,7 @@
     var button = e.target.closest('[data-passkey-use]');
     if (!button) return;
     var form = button.form, slot = button.closest('[data-passkey-origin]').querySelector('[data-passkey-error]');
-    var replaced = form.querySelectorAll('[data-passkey-instead]'), send = form.querySelector('[data-passkey-send]'), fields = {};
+    var replaced = Array.from(form.querySelectorAll('[data-passkey-instead]')).filter(function (f) { return f.required; }), send = form.querySelector('[data-passkey-send]'), fields = {};
     var require = function (on) { replaced.forEach(function (field) { field.required = on; }); };
     slot.textContent = '';
     require(false);
@@ -108,7 +108,10 @@
     button.disabled = true;
     answer(button.getAttribute('data-passkey-use'), fields).then(function (passkey) {
       form.elements.passkey.value = passkey;
-      form.requestSubmit();
+      var submitter = form.querySelector('[data-passkey-submitter]');
+      // Disabled until another factor is given, and a disabled button's value isn't sent.
+      if (submitter) submitter.disabled = false;
+      form.requestSubmit(submitter);
       form.elements.passkey.value = '';
     }).catch(function (error) {
       slot.textContent = say(error);

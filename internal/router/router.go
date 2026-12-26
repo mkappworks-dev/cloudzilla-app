@@ -871,6 +871,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.Route("/api/v1/user/passkeys", func(r chi.Router) {
 		r.Use(authMW, apiBodyLimit)
 		r.Post("/options", h.PasskeyAddOptions)
+		r.Post("/confirm-options", h.PasskeyConfirmOptions)
 		r.Post("/", h.AddPasskey)
 		r.Patch("/{id}", h.RenamePasskey)
 		r.Post("/{id}/remove", h.RemovePasskey)

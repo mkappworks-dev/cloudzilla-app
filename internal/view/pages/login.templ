@@ -20,10 +20,8 @@ templ authCardHero(eyebrow, heading, sub string) {
 }
 
 templ authOr() {
-	<div class="my-5 flex items-center gap-3 text-[12px] text-muted-foreground">
-		<span class="flex-1 h-px border-t border-border"></span>
-		<span>or</span>
-		<span class="flex-1 h-px border-t border-border"></span>
+	<div class="my-5">
+		@components.OrDivider()
 	</div>
 }
 

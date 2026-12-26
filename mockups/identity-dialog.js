@@ -2,6 +2,7 @@
  *
  *   <script src="identity-dialog.js"></script>            after field-validation.js
  *   <form data-confirm-identity="Add key">                 asks before the form is submitted again
+ *   <form data-confirm-identity="…" data-confirm-password> the same, for an action a passkey can't confirm
  *   window.CZ_CONFIRM_FACTORS = { code: true }            before the script: also asks for a two-factor code
  *   CzIdentity.factors({ code: true })                    switches that on or off later, as turning 2FA on does; { passkey: true } offers a passkey
  *   CzIdentity.ask('Delete account', function () {})      for a mock that submits without a form
@@ -57,8 +58,8 @@
     pw.focus();
     pw.select();
   }
-  function setFactors(change) {
-    var next = factors = Object.assign({}, factors, change);
+  function setFactors(change) { draw(factors = Object.assign({}, factors, change)); }
+  function draw(next) {
     document.getElementById('cz-identity-passkey').hidden = !next.passkey;
     var code = document.getElementById('cz-identity-code');
     code.closest('[data-field]').hidden = !next.code;
@@ -74,6 +75,7 @@
     e.preventDefault();
     e.stopPropagation();
     var submitter = e.submitter;
+    draw(form.hasAttribute('data-confirm-password') ? Object.assign({}, factors, { passkey: false }) : factors);
     open(form.getAttribute('data-confirm-identity'), function () {
       resubmitting = form;
       try { form.requestSubmit(submitter); } finally { resubmitting = null; }
