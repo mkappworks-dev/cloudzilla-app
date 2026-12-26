@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 08
 
 Spec: [../spec.md](../spec.md) (Groups)
@@ -17,9 +17,9 @@ Read the groups attribute from the verified assertion and reconcile the person a
 
 ## Acceptance criteria
 
-- [ ] A captured Keycloak response with groups puts the person in the mapped team
-- [ ] A missing or empty attribute removes synced memberships only
-- [ ] Entra's `groups.link` changes nothing and logs a warning
-- [ ] A first sign-in that creates the account gets its teams too
-- [ ] A confirmation by SAML changes no membership
-- [ ] A failing sync doesn't block the sign-in
+- [x] A captured Keycloak response with groups puts the person in the mapped team
+- [x] A missing or empty attribute removes synced memberships only
+- [x] Entra's `groups.link` changes nothing and logs a warning
+- [x] A first sign-in that creates the account gets its teams too
+- [x] A confirmation by SAML changes no membership
+- [x] A failing sync doesn't block the sign-in

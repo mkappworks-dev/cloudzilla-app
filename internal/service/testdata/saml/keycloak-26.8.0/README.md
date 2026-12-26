@@ -4,12 +4,12 @@ A real assertion-signed response from Keycloak 26.8.0 (`quay.io/keycloak/keycloa
 
 | File                             | What it is                                                                           |
 | -------------------------------- | ------------------------------------------------------------------------------------ |
-| `import/cz-saml-test-realm.json` | Realm `cz-saml-test`: client `https://cz.test.invalid/auth/saml/metadata`, user `ann` |
+| `import/cz-saml-test-realm.json` | Realm `cz-saml-test`: client `https://cz.test.invalid/auth/saml/metadata`, user `ann` in the groups `engineering` and `Release Managers`. The group mapper has **Single Group Attribute** off, so each group comes in an `Attribute` of its own |
 | `capture.py`                     | Logs in as `ann` and writes the decoded `SAMLResponse`                               |
 | `response.xml`                   | The captured response                                                                |
 | `idp-cert.pem`                   | The `X509Certificate` from that response; the test pins it as `idp_cert`             |
 
-The response is valid at **2026-10-10T14:01:00Z**: `Conditions` run from 14:00:56.615Z to 14:01:56.615Z, and the certificate is valid from 2026-10-10 to 2036-10-10. The test sets the service clock to that instant. `entity_id` is the client ID and `acs_url` is `https://cz.test.invalid/auth/saml/callback`.
+The response is valid at **2026-12-26T21:51:00Z**: `Conditions` run from 21:50:33.106Z to 21:51:33.106Z, and the certificate is valid from 2026-12-26 to 2036-12-26. The test sets the service clock to that instant. `entity_id` is the client ID and `acs_url` is `https://cz.test.invalid/auth/saml/callback`.
 
 No private key is committed: Keycloak generates the realm key inside the container on first import and only the public certificate appears in the response. `ann` / `fixture-only-pw` is a throwaway for a container that is destroyed after the capture.
 

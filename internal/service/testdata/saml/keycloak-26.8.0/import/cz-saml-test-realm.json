@@ -2,6 +2,7 @@
   "realm": "cz-saml-test",
   "enabled": true,
   "sslRequired": "none",
+  "groups": [{ "name": "engineering" }, { "name": "Release Managers" }],
   "users": [
     {
       "username": "ann",
@@ -10,6 +11,7 @@
       "lastName": "Test",
       "enabled": true,
       "emailVerified": true,
+      "groups": ["/engineering", "/Release Managers"],
       "credentials": [{ "type": "password", "value": "fixture-only-pw", "temporary": false }]
     }
   ],
@@ -42,6 +44,12 @@
           "protocol": "saml",
           "protocolMapper": "saml-user-property-mapper",
           "config": { "user.attribute": "username", "attribute.name": "uid", "attribute.nameformat": "Basic", "friendly.name": "uid" }
+        },
+        {
+          "name": "groups",
+          "protocol": "saml",
+          "protocolMapper": "saml-group-membership-mapper",
+          "config": { "attribute.name": "groups", "attribute.nameformat": "Basic", "full.path": "false", "single": "false" }
         }
       ]
     }

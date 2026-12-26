@@ -242,7 +242,11 @@ func (s *SSOService) HandleSAMLCallback(ctx context.Context, samlResponseB64 str
 	}
 
 	allowReg := s.siteSetting.AllowRegistration(ctx)
-	return s.findOrProvisionUser(ctx, "saml", nameID, username, email, allowReg)
+	u, token, err := s.findOrProvisionUser(ctx, "saml", nameID, username, email, allowReg)
+	if err == nil && !cb.Reauth {
+		s.syncSAMLGroups(ctx, u, assertion.AttrStmts)
+	}
+	return u, token, err
 }
 
 // A cookie comes back on the IdP's cross-site POST only when it is Secure, which needs HTTPS.
