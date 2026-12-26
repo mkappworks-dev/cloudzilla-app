@@ -606,6 +606,21 @@ func TestLoad_RetentionRejectsNegative(t *testing.T) {
 	}
 }
 
+func TestLoad_UsernameHold(t *testing.T) {
+	cfg, err := config.Load("")
+	if err != nil || cfg.Accounts.UsernameHold != 90*24*time.Hour {
+		t.Fatalf("default %v, %v", cfg.Accounts.UsernameHold, err)
+	}
+	t.Setenv("CZ_ACCOUNTS_USERNAME_HOLD", "0")
+	if cfg, err = config.Load(""); err != nil || cfg.Accounts.UsernameHold != 0 {
+		t.Errorf("env: %v, %v", cfg.Accounts.UsernameHold, err)
+	}
+	t.Setenv("CZ_ACCOUNTS_USERNAME_HOLD", "-1h")
+	if _, err := config.Load(""); err == nil {
+		t.Error("want an error for a negative hold")
+	}
+}
+
 func TestLoad_ImportPackageBytes(t *testing.T) {
 	cfg, err := config.Load("")
 	if err != nil || cfg.Import.MaxPackageBytes != 50<<30 {
