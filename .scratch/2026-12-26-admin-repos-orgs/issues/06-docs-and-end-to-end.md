@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 02, 03, 04, 05
 
 Spec: [../spec.md](../spec.md) (Testing Decisions)
@@ -13,6 +13,6 @@ Spec: [../spec.md](../spec.md) (Testing Decisions)
 
 ## Acceptance criteria
 
-- [ ] Docs match what shipped
-- [ ] Pages and mocks checked in light and dark at 1440, 820 and 390
-- [ ] Lint, unit and integration tests and `npm run fmt:check` pass
+- [x] Docs match what shipped
+- [x] Pages and mocks checked in light and dark at 1440, 820 and 390
+- [x] Lint, unit and integration tests and `npm run fmt:check` pass

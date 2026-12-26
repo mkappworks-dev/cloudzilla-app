@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Roadmap stream [12](../../docs/roadmap/streams/12-admin-repos-orgs.md). Docs to read first:
 [access-control](../../docs/access-control.md#admin-mode), [organizations](../../docs/organizations.md),
