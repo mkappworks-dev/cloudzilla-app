@@ -24,22 +24,42 @@ func (s *StringSlice) Scan(src any) error {
 		return fmt.Errorf("StringSlice: unsupported source type %T", src)
 	}
 	raw = strings.TrimSpace(raw)
-	if raw == "{}" {
-		*s = []string{}
-		return nil
-	}
 	raw = strings.TrimPrefix(raw, "{")
 	raw = strings.TrimSuffix(raw, "}")
-	// Naive split: context names must not contain commas.
-	*s = strings.Split(raw, ",")
+	out := []string{}
+	var elem strings.Builder
+	quoted, escaped := false, false
+	for _, c := range raw {
+		switch {
+		case escaped:
+			elem.WriteRune(c)
+			escaped = false
+		case c == '\\':
+			escaped = true
+		case c == '"':
+			quoted = !quoted
+		case c == ',' && !quoted:
+			out = append(out, elem.String())
+			elem.Reset()
+		default:
+			elem.WriteRune(c)
+		}
+	}
+	if raw != "" {
+		out = append(out, elem.String())
+	}
+	*s = out
 	return nil
 }
 
+var arrayElementEscaper = strings.NewReplacer(`\`, `\\`, `"`, `\"`)
+
 func (s StringSlice) Value() (driver.Value, error) {
-	if len(s) == 0 {
-		return "{}", nil
+	quoted := make([]string, len(s))
+	for i, e := range s {
+		quoted[i] = `"` + arrayElementEscaper.Replace(e) + `"`
 	}
-	return "{" + strings.Join(s, ",") + "}", nil
+	return "{" + strings.Join(quoted, ",") + "}", nil
 }
 
 type BranchProtection struct {
@@ -55,8 +75,8 @@ type BranchProtection struct {
 	RequireSignedCommits   bool        `db:"require_signed_commits" json:"require_signed_commits"`
 	RequireCodeOwnerReview bool        `db:"require_code_owner_review" json:"require_code_owner_review"`
 	AllowAdminBypass       bool        `db:"allow_admin_bypass" json:"allow_admin_bypass"`
-	// Set when the matching list was saved non-empty. They stay set if deleted users or teams empty the list, so the
-	// branch is then closed to everyone but an admin bypass rather than open to all.
+	// They stay set if deleted users or teams empty the list, so the branch is then closed to everyone but an admin
+	// bypass rather than open to all.
 	RestrictPushes bool `db:"restrict_pushes"  json:"restrict_pushes"`
 	RestrictMerges bool `db:"restrict_merges"  json:"restrict_merges"`
 	// Who may push or merge while the matching restriction is set. On update, nil leaves the stored list alone and an

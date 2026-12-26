@@ -36,7 +36,18 @@ func (s *BranchProtectionStore) Create(ctx context.Context, bp *model.BranchProt
 		return fmt.Errorf("branch protection create: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	err = tx.QueryRowContext(ctx,
+	bp.RestrictPushes, bp.RestrictMerges = len(bp.PushAllowances) > 0, len(bp.MergeAllowances) > 0
+	if err := createBranchProtection(ctx, tx, bp); err != nil {
+		return err
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("branch protection create: %w", err)
+	}
+	return nil
+}
+
+func createBranchProtection(ctx context.Context, q querier, bp *model.BranchProtection) error {
+	err := q.QueryRowContext(ctx,
 		`INSERT INTO branch_protections
 		 (repo_id, pattern, require_review_count, require_status_checks, block_force_push, require_pull_request,
 		  ignore_stale_approvals, require_resolved_threads, require_signed_commits, require_code_owner_review,
@@ -50,21 +61,23 @@ func (s *BranchProtectionStore) Create(ctx context.Context, bp *model.BranchProt
 	if err != nil {
 		return fmt.Errorf("branch protection create: %w", err)
 	}
-	if err := replaceAllowances(ctx, tx, bp.ID, model.AllowancePush, bp.PushAllowances); err != nil {
+	return replaceBothAllowances(ctx, q, bp)
+}
+
+func replaceBothAllowances(ctx context.Context, q querier, bp *model.BranchProtection) error {
+	if err := replaceAllowances(ctx, q, bp.ID, model.AllowancePush, bp.RestrictPushes, bp.PushAllowances); err != nil {
 		return err
 	}
-	if err := replaceAllowances(ctx, tx, bp.ID, model.AllowanceMerge, bp.MergeAllowances); err != nil {
-		return err
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("branch protection create: %w", err)
-	}
-	return nil
+	return replaceAllowances(ctx, q, bp.ID, model.AllowanceMerge, bp.RestrictMerges, bp.MergeAllowances)
 }
 
 func (s *BranchProtectionStore) ListByRepo(ctx context.Context, repoID int64) ([]*model.BranchProtection, error) {
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT `+branchProtectionColumns+` FROM branch_protections WHERE repo_id = $1 ORDER BY created_at ASC`,
+	return listBranchProtections(ctx, s.db, repoID)
+}
+
+func listBranchProtections(ctx context.Context, q querier, repoID int64) ([]*model.BranchProtection, error) {
+	rows, err := q.QueryContext(ctx,
+		`SELECT `+branchProtectionColumns+` FROM branch_protections WHERE repo_id = $1 ORDER BY created_at ASC, id ASC`,
 		repoID,
 	)
 	if err != nil {
@@ -82,7 +95,7 @@ func (s *BranchProtectionStore) ListByRepo(ctx context.Context, repoID int64) ([
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	return rules, s.loadAllowances(ctx, rules)
+	return rules, loadAllowances(ctx, q, rules)
 }
 
 func (s *BranchProtectionStore) GetByID(ctx context.Context, id int64) (*model.BranchProtection, error) {
@@ -92,7 +105,7 @@ func (s *BranchProtectionStore) GetByID(ctx context.Context, id int64) (*model.B
 	if err != nil {
 		return nil, fmt.Errorf("branch protection get: %w", err)
 	}
-	return bp, s.loadAllowances(ctx, []*model.BranchProtection{bp})
+	return bp, loadAllowances(ctx, s.db, []*model.BranchProtection{bp})
 }
 
 // A nil allowlist stays as stored.
@@ -102,7 +115,27 @@ func (s *BranchProtectionStore) Update(ctx context.Context, bp *model.BranchProt
 		return fmt.Errorf("branch protection update: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	_, err = tx.ExecContext(ctx,
+	if err := updateBranchProtection(ctx, tx, bp); err != nil {
+		return err
+	}
+	if bp.PushAllowances != nil {
+		if err := replaceAllowances(ctx, tx, bp.ID, model.AllowancePush, len(bp.PushAllowances) > 0, bp.PushAllowances); err != nil {
+			return err
+		}
+	}
+	if bp.MergeAllowances != nil {
+		if err := replaceAllowances(ctx, tx, bp.ID, model.AllowanceMerge, len(bp.MergeAllowances) > 0, bp.MergeAllowances); err != nil {
+			return err
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("branch protection update: %w", err)
+	}
+	return nil
+}
+
+func updateBranchProtection(ctx context.Context, q querier, bp *model.BranchProtection) error {
+	_, err := q.ExecContext(ctx,
 		`UPDATE branch_protections
 		 SET require_review_count=$2, require_status_checks=$3, block_force_push=$4, require_pull_request=$5,
 		     ignore_stale_approvals=$6, require_resolved_threads=$7, require_signed_commits=$8,
@@ -115,24 +148,11 @@ func (s *BranchProtectionStore) Update(ctx context.Context, bp *model.BranchProt
 	if err != nil {
 		return fmt.Errorf("branch protection update: %w", err)
 	}
-	if bp.PushAllowances != nil {
-		if err := replaceAllowances(ctx, tx, bp.ID, model.AllowancePush, bp.PushAllowances); err != nil {
-			return err
-		}
-	}
-	if bp.MergeAllowances != nil {
-		if err := replaceAllowances(ctx, tx, bp.ID, model.AllowanceMerge, bp.MergeAllowances); err != nil {
-			return err
-		}
-	}
-	if err := tx.Commit(); err != nil {
-		return fmt.Errorf("branch protection update: %w", err)
-	}
 	return nil
 }
 
-func replaceAllowances(ctx context.Context, tx *sql.Tx, protectionID int64, kind model.AllowanceKind, list []model.BranchAllowance) error {
-	if _, err := tx.ExecContext(ctx,
+func replaceAllowances(ctx context.Context, q querier, protectionID int64, kind model.AllowanceKind, restrict bool, list []model.BranchAllowance) error {
+	if _, err := q.ExecContext(ctx,
 		`DELETE FROM branch_protection_allowances WHERE protection_id=$1 AND kind=$2`, protectionID, string(kind)); err != nil {
 		return fmt.Errorf("branch protection allowances clear: %w", err)
 	}
@@ -140,12 +160,12 @@ func replaceAllowances(ctx context.Context, tx *sql.Tx, protectionID int64, kind
 	if kind == model.AllowanceMerge {
 		column = "restrict_merges"
 	}
-	if _, err := tx.ExecContext(ctx,
-		`UPDATE branch_protections SET `+column+`=$2 WHERE id=$1`, protectionID, len(list) > 0); err != nil {
+	if _, err := q.ExecContext(ctx,
+		`UPDATE branch_protections SET `+column+`=$2 WHERE id=$1`, protectionID, restrict); err != nil {
 		return fmt.Errorf("branch protection restriction set: %w", err)
 	}
 	for _, a := range list {
-		if _, err := tx.ExecContext(ctx,
+		if _, err := q.ExecContext(ctx,
 			`INSERT INTO branch_protection_allowances (protection_id, kind, user_id, team_id) VALUES ($1, $2, $3, $4)
 			 ON CONFLICT DO NOTHING`,
 			protectionID, string(kind), a.UserID, a.TeamID); err != nil {
@@ -157,7 +177,7 @@ func replaceAllowances(ctx context.Context, tx *sql.Tx, protectionID int64, kind
 
 // Both lists end up non-nil so a rule read from the store is never mistaken for "leave the lists alone" on
 // update.
-func (s *BranchProtectionStore) loadAllowances(ctx context.Context, rules []*model.BranchProtection) error {
+func loadAllowances(ctx context.Context, q querier, rules []*model.BranchProtection) error {
 	if len(rules) == 0 {
 		return nil
 	}
@@ -170,7 +190,7 @@ func (s *BranchProtectionStore) loadAllowances(ctx context.Context, rules []*mod
 		placeholders[i] = fmt.Sprintf("$%d", i+1)
 		args[i] = r.ID
 	}
-	rows, err := s.db.QueryContext(ctx,
+	rows, err := q.QueryContext(ctx,
 		`SELECT a.protection_id, a.kind, a.user_id, u.username, a.team_id, o.name, t.slug
 		 FROM branch_protection_allowances a
 		 LEFT JOIN users u ON u.id = a.user_id
@@ -223,7 +243,11 @@ func (s *BranchProtectionStore) IsAllowed(ctx context.Context, protectionID int6
 }
 
 func (s *BranchProtectionStore) Delete(ctx context.Context, id, repoID int64) error {
-	_, err := s.db.ExecContext(ctx,
+	return deleteBranchProtection(ctx, s.db, id, repoID)
+}
+
+func deleteBranchProtection(ctx context.Context, q querier, id, repoID int64) error {
+	_, err := q.ExecContext(ctx,
 		`DELETE FROM branch_protections WHERE id=$1 AND repo_id=$2`,
 		id, repoID,
 	)

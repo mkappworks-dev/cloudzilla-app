@@ -1,0 +1,178 @@
+package fragments
+
+import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"strconv"
+	"strings"
+)
+
+func settingsChangeClass(c model.SettingsChange) string {
+	const chip = "inline-flex shrink-0 items-center h-[22px] px-2 rounded-full border text-[12px] font-medium "
+	switch c {
+	case model.SettingsChangeNew:
+		return chip + "border-success/40 text-success"
+	case model.SettingsChangeChanged:
+		return chip + "border-warning/40 text-warning"
+	case model.SettingsChangeRemoved:
+		return chip + "border-destructive/40 text-destructive"
+	}
+	return chip + "border-border text-muted-foreground"
+}
+
+func settingsWarningClass(c model.SettingsChange) string {
+	if c == model.SettingsChangeRemoved {
+		return "mt-0.5 text-[12px] wrap-anywhere text-destructive"
+	}
+	return "mt-0.5 text-[12px] wrap-anywhere text-warning"
+}
+
+templ SettingsImportButtons(d view.SettingsImportData, exportLabel, importLabel string) {
+	@components.LinkButton(d.URL("export"), components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"download": ""}) {
+		{ exportLabel }
+	}
+	@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "data-settings-import-open": d.ID()}) {
+		{ importLabel }
+	}
+}
+
+templ SettingsImportDialog(d view.SettingsImportData) {
+	<dialog
+		id={ d.ID() }
+		data-settings-import
+		data-max-bytes={ strconv.Itoa(service.MaxSettingsFileBytes) }
+		aria-labelledby={ d.ID() + "-title" }
+		class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[620px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto m-auto backdrop:bg-scrim backdrop:backdrop-blur-xs"
+	>
+		<template data-settings-import-choose>
+			@settingsImportChoose(d)
+		</template>
+		<template data-settings-import-error>
+			@settingsImportError("The file can't be imported", "")
+		</template>
+		@components.DialogHeader() {
+			@components.DialogTitle(d.ID()) {
+				{ d.Title() }
+			}
+		}
+		<form
+			hx-post={ d.URL("import/preview") }
+			hx-encoding="multipart/form-data"
+			hx-trigger="change"
+			hx-target={ "#" + d.ID() + "-view" }
+			hx-swap="innerHTML"
+			onsubmit="return false"
+		>
+			<input type="file" name="file" accept=".json,application/json" class="sr-only" tabindex="-1" aria-hidden="true"/>
+			<div id={ d.ID() + "-view" } data-settings-import-view>
+				@settingsImportChoose(d)
+			</div>
+		</form>
+	</dialog>
+}
+
+templ SettingsImportView(d view.SettingsImportData) {
+	if d.Plan == nil {
+		@settingsImportChoose(d)
+	} else {
+		@settingsImportPreview(d)
+	}
+}
+
+templ settingsImportError(title, text string) {
+	<div role="alert" class="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+		<p data-settings-import-error-title class="font-medium wrap-anywhere">{ title }</p>
+		<p data-settings-import-error-text class="mt-0.5 text-[13px] wrap-anywhere">{ text }</p>
+	</div>
+}
+
+templ settingsImportFooter() {
+	<div class="sticky bottom-0 z-10 flex items-center justify-end gap-2 border-t border-border bg-popover p-5">
+		@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "button", "data-settings-import-close": true}) {
+			Cancel
+		}
+		{ children... }
+	</div>
+}
+
+templ settingsImportChoose(d view.SettingsImportData) {
+	<div data-settings-import-body class="flex flex-col gap-4 p-5">
+		if d.Error != "" {
+			@settingsImportError(d.ErrorTitle(), d.Error+" Nothing was changed.")
+		}
+		<div data-settings-import-drop class="rounded-md border border-dashed border-border bg-muted/30 px-4 py-8 text-center">
+			<p class="text-[13px] text-muted-foreground">Drop a JSON file here, or</p>
+			@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "button", "class": "mt-2", "autofocus": true, "data-settings-import-pick": true}) {
+				Choose file
+			}
+		</div>
+		<p class="text-[12px] text-muted-foreground">{ d.Hint() } You see every change before anything is applied.</p>
+	</div>
+	@settingsImportFooter()
+}
+
+templ settingsImportPreview(d view.SettingsImportData) {
+	<input type="hidden" name="digest" value={ d.Plan.Digest }/>
+	<div class="flex flex-col gap-4 p-5">
+		if d.Stale {
+			<div role="alert" class="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
+				<p class="font-medium">The settings changed since this preview</p>
+				<p class="mt-0.5 text-[13px]">Nothing was applied. Check the new list, then apply it.</p>
+			</div>
+		}
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<p class="min-w-0 font-mono text-[13px] wrap-anywhere">{ d.FileName }</p>
+			<button type="button" data-settings-import-back class="text-[13px] font-medium text-foreground underline underline-offset-4">Choose another file</button>
+		</div>
+		if d.NothingToDo() {
+			<p role="status" class="rounded-md border border-border bg-muted/30 px-3 py-2 text-[13px] text-muted-foreground">Nothing to change. Applying this file would leave the repository as it is.</p>
+		}
+		for _, sec := range d.Plan.Sections {
+			if len(sec.Items) > 0 {
+				<section>
+					<h3 class="mb-1.5 text-[12px] font-medium text-muted-foreground">{ sec.Title }</h3>
+					<ul class="divide-y divide-border rounded-md border border-border bg-card">
+						for _, item := range sec.Items {
+							@settingsImportRow(item)
+						}
+					</ul>
+				</section>
+			}
+		}
+		if d.Removable() != "" {
+			<label class="flex items-start gap-2 text-sm">
+				<input id={ d.ID() + "-replace" } type="checkbox" name="replace" value="on" checked?={ d.Replace } class="mt-0.5 h-4 w-4 accent-foreground"/>
+				<span>
+					Remove { d.Removable() } that are not in the file
+					<span class="block text-xs text-muted-foreground">Off, they stay as they are.</span>
+				</span>
+			</label>
+		}
+	</div>
+	@settingsImportFooter() {
+		@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{
+			"type": "button", "disabled": d.NothingToDo(), "data-toast": d.Toast(),
+			"hx-post": d.URL("import"), "hx-encoding": "multipart/form-data",
+			"hx-target": "#" + d.ID() + "-view", "hx-swap": "innerHTML",
+		}) {
+			{ d.ApplyLabel() }
+		}
+	}
+}
+
+templ settingsImportRow(item model.SettingsPlanItem) {
+	<li class="flex items-start justify-between gap-3 px-3 py-2.5">
+		<div class="min-w-0">
+			<p class="text-sm font-medium wrap-anywhere">{ item.Name }</p>
+			if len(item.Details) > 0 {
+				<p class="mt-0.5 text-[12px] wrap-anywhere text-muted-foreground">{ strings.Join(item.Details, " · ") }</p>
+			}
+			for _, w := range item.Warnings {
+				<p class={ settingsWarningClass(item.Change) }>{ w }</p>
+			}
+		</div>
+		<span class={ settingsChangeClass(item.Change) }>{ string(item.Change) }</span>
+	</li>
+}

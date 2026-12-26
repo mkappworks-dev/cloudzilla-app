@@ -401,9 +401,13 @@ func (s *RepoStore) UpdateGeneral(ctx context.Context, repoID int64, description
 }
 
 func (s *RepoStore) UpdateFeatureToggles(ctx context.Context, repoID int64, issues, discussions, projects, wiki bool) error {
-	_, err := s.db.ExecContext(ctx,
+	return updateFeatureToggles(ctx, s.db, repoID, model.FeatureSettings{Issues: issues, Discussions: discussions, Projects: projects, Wiki: wiki})
+}
+
+func updateFeatureToggles(ctx context.Context, q querier, repoID int64, f model.FeatureSettings) error {
+	_, err := q.ExecContext(ctx,
 		`UPDATE repositories SET allow_issues = $1, allow_discussions = $2, allow_projects = $3, allow_wiki = $4, updated_at = $5 WHERE id = $6`,
-		issues, discussions, projects, wiki, time.Now().UTC(), repoID,
+		f.Issues, f.Discussions, f.Projects, f.Wiki, time.Now().UTC(), repoID,
 	)
 	if err != nil {
 		return fmt.Errorf("update repo feature toggles: %w", err)
@@ -412,8 +416,12 @@ func (s *RepoStore) UpdateFeatureToggles(ctx context.Context, repoID int64, issu
 }
 
 func (s *RepoStore) GetPullSettings(ctx context.Context, repoID int64) (model.PullSettings, error) {
+	return getPullSettings(ctx, s.db, repoID)
+}
+
+func getPullSettings(ctx context.Context, q querier, repoID int64) (model.PullSettings, error) {
 	var p model.PullSettings
-	err := s.db.QueryRowContext(ctx,
+	err := q.QueryRowContext(ctx,
 		`SELECT allow_fast_forward, allow_merge_commit, allow_squash_merge, allow_rebase_merge, delete_branch_on_merge
 		 FROM repositories WHERE id = $1`, repoID,
 	).Scan(&p.AllowFastForward, &p.AllowMergeCommit, &p.AllowSquashMerge, &p.AllowRebaseMerge, &p.DeleteBranchOnMerge)
@@ -424,7 +432,11 @@ func (s *RepoStore) GetPullSettings(ctx context.Context, repoID int64) (model.Pu
 }
 
 func (s *RepoStore) UpdatePullSettings(ctx context.Context, repoID int64, p model.PullSettings) error {
-	_, err := s.db.ExecContext(ctx,
+	return updatePullSettings(ctx, s.db, repoID, p)
+}
+
+func updatePullSettings(ctx context.Context, q querier, repoID int64, p model.PullSettings) error {
+	_, err := q.ExecContext(ctx,
 		`UPDATE repositories SET allow_fast_forward = $1, allow_merge_commit = $2, allow_squash_merge = $3,
 		        allow_rebase_merge = $4, delete_branch_on_merge = $5, updated_at = $6 WHERE id = $7`,
 		p.AllowFastForward, p.AllowMergeCommit, p.AllowSquashMerge, p.AllowRebaseMerge, p.DeleteBranchOnMerge,

@@ -1508,6 +1508,8 @@ Every `/api/v1/repos` row checks `readableRepoJSON` first.
 | GET                   | `/{owner}/{repo}/settings`                                 | authMW | readableRepo + CanManage                               | PageRepoSettings                          |
 | POST                  | `/{owner}/{repo}/settings/{general,features,visibility}`   | authMW | readableRepo + CanManage (service)                     | UpdateRepoGeneral / Features / Visibility |
 | POST                  | `/{owner}/{repo}/settings/pulls`                           | authMW | CanManage (service)                                    | UpdateRepoPulls                           |
+| GET                   | `/{owner}/{repo}/settings/export`                          | authMW | manageableRepo + CanManage (service)                   | [ExportRepoSettings](./settings-file.md)  |
+| POST                  | `/{owner}/{repo}/settings/import` (+ `/preview`)           | authMW | manageableRepo + CanManage (service)                   | [ImportRepoSettings](./settings-file.md)  |
 | GET, POST             | `/api/v1/repos/{owner}/{repo}/push-mirrors`                | authMW | manageableRepoJSON                                     | ListPushMirrors, CreatePushMirror         |
 | PATCH, DELETE         | `/api/v1/repos/{owner}/{repo}/push-mirrors/{id}`           | authMW | manageableRepoJSON                                     | UpdatePushMirror, DeletePushMirror        |
 | POST                  | `/api/v1/repos/{owner}/{repo}/push-mirrors/{id}/sync`      | authMW | manageableRepoJSON                                     | SyncPushMirror                            |

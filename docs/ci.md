@@ -707,6 +707,8 @@ as `ci_environment.bypass`.
 The rules are read when they are applied, so tightening an environment covers Jobs that already wait. A Job that has
 passed and is `queued` keeps its pass: cancel its Run to stop it.
 
+A [settings file](./settings-file.md) copies environments and their rules to another repository, without their secrets.
+
 ### Waiting and deciding
 
 A held Job is `waiting`, and so is its Run once nothing else in it is queued or running. It holds no runner and doesn't
