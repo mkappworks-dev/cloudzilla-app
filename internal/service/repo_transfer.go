@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/adminmode"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
@@ -55,6 +56,9 @@ func (s *RepoService) TransferRepo(ctx context.Context, repo *model.Repository, 
 func (s *RepoService) transferTarget(ctx context.Context, requesterID int64, name string) (userID, orgID int64, err error) {
 	user, err := s.users.GetByUsername(ctx, name)
 	if err == nil {
+		if user.Suspended() {
+			return 0, 0, ErrUserSuspended
+		}
 		return user.ID, 0, nil
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
@@ -64,7 +68,7 @@ func (s *RepoService) transferTarget(ctx context.Context, requesterID int64, nam
 	if err != nil {
 		return 0, 0, fmt.Errorf("new owner not found: %w", err)
 	}
-	if !s.isOrgOwner(ctx, org.ID, requesterID) {
+	if !s.isOrgOwner(ctx, org.ID, requesterID) && !adminmode.Override(ctx, requesterID) {
 		return 0, 0, fmt.Errorf("only an owner of %s can transfer a repository into it", org.Name)
 	}
 	return 0, org.ID, nil
@@ -78,6 +82,7 @@ func (s *RepoService) offerTransfer(ctx context.Context, repo *model.Repository,
 		RequesterID: requesterID,
 		RecipientID: recipientID,
 		ExpiresAt:   time.Now().Add(RepoTransferTTL),
+		ByAdmin:     !s.ownsOrdinarily(ctx, repo, requesterID),
 	}
 	if err := s.transfers.Create(ctx, t, repo.OwnerName); err != nil {
 		return nil, err
@@ -151,7 +156,8 @@ func (s *RepoService) ListIncomingTransfers(ctx context.Context, userID int64) (
 	return live, nil
 }
 
-// A transfer whose requester no longer owns the repo has lapsed.
+// A transfer whose requester lost the right to offer it has lapsed: the repository, or for an administrator's offer the
+// superadmin role.
 func (s *RepoService) incomingTransfer(ctx context.Context, id, userID int64) (*model.RepoTransfer, *model.Repository, error) {
 	t, err := s.transfers.GetPending(ctx, id)
 	if err != nil {
@@ -161,13 +167,25 @@ func (s *RepoService) incomingTransfer(ctx context.Context, id, userID int64) (*
 		return nil, nil, ErrTransferNotFound
 	}
 	repo, err := s.repos.GetByID(ctx, t.RepoID)
-	if errors.Is(err, sql.ErrNoRows) || err == nil && !s.IsOwner(ctx, repo, t.RequesterID) {
+	if errors.Is(err, sql.ErrNoRows) || err == nil && !s.stillOffers(ctx, t, repo) {
 		return nil, nil, ErrTransferNotFound
 	}
 	if err != nil {
 		return nil, nil, err
 	}
 	return t, repo, nil
+}
+
+// Never asks for admin mode: this runs in the recipient's request.
+func (s *RepoService) stillOffers(ctx context.Context, t *model.RepoTransfer, repo *model.Repository) bool {
+	if s.ownsOrdinarily(ctx, repo, t.RequesterID) {
+		return true
+	}
+	if !t.ByAdmin {
+		return false
+	}
+	requester, err := s.users.GetByID(ctx, t.RequesterID)
+	return err == nil && requester.IsSuperadmin && !requester.Suspended()
 }
 
 func (s *RepoService) moveRepo(ctx context.Context, repo *model.Repository, newOwnerName, newName string, update func(move func() error) error) error {
