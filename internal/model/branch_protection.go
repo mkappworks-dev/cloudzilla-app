@@ -75,9 +75,8 @@ type BranchProtection struct {
 	RequireSignedCommits   bool        `db:"require_signed_commits" json:"require_signed_commits"`
 	RequireCodeOwnerReview bool        `db:"require_code_owner_review" json:"require_code_owner_review"`
 	AllowAdminBypass       bool        `db:"allow_admin_bypass" json:"allow_admin_bypass"`
-	// Set when the matching list was saved non-empty. They stay set if deleted users or teams empty the list, or an
-	// imported file names nobody who exists here, so the branch is then closed to everyone but an admin bypass rather
-	// than open to all.
+	// Set when the matching list was saved non-empty. They stay set if deleted users or teams empty the list, so the
+	// branch is then closed to everyone but an admin bypass rather than open to all.
 	RestrictPushes bool `db:"restrict_pushes"  json:"restrict_pushes"`
 	RestrictMerges bool `db:"restrict_merges"  json:"restrict_merges"`
 	// Who may push or merge while the matching restriction is set. On update, nil leaves the stored list alone and an
