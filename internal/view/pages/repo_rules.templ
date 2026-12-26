@@ -1,0 +1,29 @@
+package pages
+
+import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
+)
+
+templ tagProtectionSection(data view.TagProtectionsFragData) {
+	@components.Card(nil) {
+		@components.CardHeader() {
+			<div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
+				<div class="min-w-0">
+					<h2 class="text-base font-semibold tracking-tight">Tag protection</h2>
+					@components.CardDescription() {
+						Choose who may create a tag, and who may move or delete one. The first rule that matches a tag applies.
+					}
+				</div>
+				@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "class": "shrink-0", "onclick": templ.JSUnsafeFuncCall("document.getElementById('" + view.TagRuleDialogID(0) + "').showModal()")}) {
+					Add rule
+				}
+			</div>
+		}
+		@components.CardContent() {
+			@fragments.TagProtections(data)
+		}
+	}
+	@fragments.TagRuleAddDialog(data)
+}

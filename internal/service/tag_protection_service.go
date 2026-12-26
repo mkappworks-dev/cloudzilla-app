@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"path/filepath"
 	"strings"
 	"sync"
 
@@ -16,8 +17,10 @@ import (
 )
 
 var (
-	ErrTagProtected    = errors.New("tag protected by rule")
-	ErrRuleCheckFailed = errors.New("internal error checking repository rules")
+	ErrTagProtected      = errors.New("tag protected by rule")
+	ErrRuleCheckFailed   = errors.New("internal error checking repository rules")
+	ErrTagPatternTaken   = store.ErrTagPatternTaken
+	ErrInvalidTagPattern = errors.New("invalid tag pattern")
 )
 
 type TagProtectionService struct {
@@ -38,15 +41,22 @@ func (s *TagProtectionService) Get(ctx context.Context, id, repoID int64) (*mode
 	return s.tags.Get(ctx, id, repoID)
 }
 
+func checkTagPattern(pattern string) error {
+	if _, err := filepath.Match(pattern, ""); err != nil {
+		return fmt.Errorf("%w: %q is not a valid glob", ErrInvalidTagPattern, pattern)
+	}
+	return nil
+}
+
 func (s *TagProtectionService) Create(ctx context.Context, tp *model.TagProtection) error {
-	if err := checkBranchPattern(tp.Pattern); err != nil {
+	if err := checkTagPattern(tp.Pattern); err != nil {
 		return err
 	}
 	return s.tags.Create(ctx, tp)
 }
 
 func (s *TagProtectionService) Update(ctx context.Context, tp *model.TagProtection) error {
-	if err := checkBranchPattern(tp.Pattern); err != nil {
+	if err := checkTagPattern(tp.Pattern); err != nil {
 		return err
 	}
 	return s.tags.Update(ctx, tp)
@@ -121,6 +131,33 @@ func (s *TagProtectionService) checkMove(ctx context.Context, rule *model.TagPro
 		why = "you may not move or delete it"
 	}
 	return s.refuseUnlisted(ctx, rule, userID, model.AllowanceTagMove, tag, action, why)
+}
+
+// Undeletable are the tags among names that userID's delete would be refused for. It records no bypass.
+func (s *TagProtectionService) Undeletable(ctx context.Context, repo *model.Repository, userID int64, names []string) (map[string]bool, error) {
+	rules, err := s.tags.ListByRepo(ctx, repo.ID)
+	if err != nil || len(rules) == 0 {
+		return nil, err
+	}
+	refuses := map[int64]bool{}
+	out := map[string]bool{}
+	for _, name := range names {
+		rule := store.MatchTagProtection(rules, name)
+		if rule == nil {
+			continue
+		}
+		refused, known := refuses[rule.ID]
+		if !known {
+			listed, err := s.tags.IsAllowed(ctx, rule.ID, model.AllowanceTagMove, userID)
+			if err != nil {
+				return nil, err
+			}
+			refused = !listed && !(rule.AllowAdminBypass && s.rules.access.WouldManage(ctx, repo, userID))
+			refuses[rule.ID] = refused
+		}
+		out[name] = refused
+	}
+	return out, nil
 }
 
 // userID is 0 for a deploy key, which no list can name.

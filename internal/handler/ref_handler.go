@@ -91,11 +91,29 @@ func (h *Handler) tagsFrag(r *http.Request, repo *model.Repository, tags []servi
 	total := len(tags)
 	page, _ := strconv.Atoi(r.FormValue("page"))
 	page = min(max(page, 1), max(1, (total+refPageSize-1)/refPageSize))
+	rows := tags[(page-1)*refPageSize : min(page*refPageSize, total)]
 	return view.TagsFragData{
 		Owner: repo.OwnerName, RepoName: repo.Name, CanWrite: canWrite, Releases: releases,
-		Tags:     tags[(page-1)*refPageSize : min(page*refPageSize, total)],
+		Tags: rows, Undeletable: h.undeletableTags(r, repo, rows, canWrite),
 		AllCount: all, Total: total, Page: page, PageSize: refPageSize, Query: q,
 	}
+}
+
+// Without the lookup every row keeps its Delete, which the rules still refuse.
+func (h *Handler) undeletableTags(r *http.Request, repo *model.Repository, tags []service.TagInfo, canWrite bool) map[string]bool {
+	viewer := viewerOf(r)
+	if !canWrite || viewer == nil {
+		return nil
+	}
+	names := make([]string, len(tags))
+	for i, t := range tags {
+		names[i] = t.Name
+	}
+	refused, err := h.Services.TagProtection.Undeletable(r.Context(), repo, *viewer, names)
+	if err != nil {
+		slog.Warn("refs: tag rules unavailable", "repo_id", repo.ID, "error", err)
+	}
+	return refused
 }
 
 func createRefStatus(err error) int {

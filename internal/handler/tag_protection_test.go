@@ -167,6 +167,26 @@ func TestTagRule_AdminBypassIsAuditedOnlyAfterARefusal(t *testing.T) {
 	}
 }
 
+func TestTagList_OffersDeleteOnlyWhereTheRuleAllowsIt(t *testing.T) {
+	r := seedEditRepo(t)
+	rule := r.protectTags(t, "v*", "")
+	receivePack(t, r.api, r.raceRepo, &packp.Command{Name: "refs/tags/nightly", New: r.featureTip})
+	page := func() string {
+		return send(t, r.api, http.MethodGet, r.owner.token, r.path+"/refs/tags", nil, false).Body.String()
+	}
+
+	if out := page(); strings.Contains(out, "Delete tag v1") || !strings.Contains(out, "Delete tag nightly") {
+		t.Error("want Delete on nightly only")
+	}
+	testutil.Exec(t, r.db, `UPDATE tag_protections SET allow_admin_bypass = TRUE WHERE id = $1`, rule)
+	if !strings.Contains(page(), "Delete tag v1") {
+		t.Error("an admin who may bypass is offered no Delete")
+	}
+	if n := r.bypasses(t); n != 0 {
+		t.Errorf("reading the page recorded %d bypasses", n)
+	}
+}
+
 func TestTagRule_WorkflowToken(t *testing.T) {
 	r := seedEditRepo(t)
 	rule := r.protectTags(t, "v*", "restrict_creation = TRUE, allow_admin_bypass = TRUE")

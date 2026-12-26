@@ -291,6 +291,7 @@ type RepoSettingsData struct {
 	Labels            []model.Label
 	DeployKeys        []model.DeployKey
 	BranchProtections []*model.BranchProtection
+	TagProtections    []*model.TagProtection
 	Branches          []string
 	CanManage         bool
 	IsOwner           bool
@@ -320,6 +321,20 @@ type BranchProtectionsFragData struct {
 	RepoID    int64
 	Rules     []*model.BranchProtection
 	CanManage bool
+}
+
+type TagProtectionsFragData struct {
+	Owner    string
+	RepoName string
+	Rules    []*model.TagProtection
+}
+
+// TagRuleDialogID takes 0 for the dialog that adds a rule.
+func TagRuleDialogID(ruleID int64) string {
+	if ruleID == 0 {
+		return "tag-rule-new"
+	}
+	return "tag-rule-" + strconv.FormatInt(ruleID, 10)
 }
 
 type DeployKeysFragData struct {
@@ -400,7 +415,9 @@ type TagsFragData struct {
 	RepoName string
 	Tags     []service.TagInfo
 	CanWrite bool
-	Releases map[string]string
+	// Undeletable are the tags whose rule refuses the viewer's delete.
+	Undeletable map[string]bool
+	Releases    map[string]string
 	// AllCount counts every tag; Total counts those matching Query.
 	AllCount int
 	Total    int

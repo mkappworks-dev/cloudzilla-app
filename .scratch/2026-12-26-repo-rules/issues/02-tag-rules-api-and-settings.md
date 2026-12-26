@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md) (API and access, Web forms)
@@ -21,7 +21,7 @@ Spec: [../spec.md](../spec.md) (API and access, Web forms)
 
 ## Acceptance criteria
 
-- [ ] Every route needs `CanManage` and refuses OAuth and Workflow tokens
-- [ ] A bad glob, an unknown name and a repeated pattern answer `422` in the dialog
-- [ ] Changes are audited
-- [ ] Mock and page checked in light and dark at 1440, 820 and 390
+- [x] Every route needs `CanManage` and refuses OAuth and Workflow tokens
+- [x] A bad glob, an unknown name and a repeated pattern answer `422` in the dialog
+- [x] Changes are audited
+- [x] Mock and page checked in light and dark at 1440, 820 and 390

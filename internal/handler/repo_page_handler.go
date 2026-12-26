@@ -260,6 +260,13 @@ func (h *Handler) PageRepoSettings(w http.ResponseWriter, r *http.Request) {
 		branchProtections = []*model.BranchProtection{}
 	}
 
+	tagProtections, err := h.Services.TagProtection.List(r.Context(), repo.ID)
+	if err != nil {
+		slog.Error("settings: load tag rules failed", "owner", owner, "repo", repoName, "error", err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+
 	var branches []string
 	if refs, err := h.Services.Code.ListRefs(r.Context(), owner, repoName, repo.DefaultBranch); err != nil {
 		slog.Warn("settings: branch list unavailable; default branch falls back to free text", "owner", owner, "repo", repoName, "error", err)
@@ -295,6 +302,7 @@ func (h *Handler) PageRepoSettings(w http.ResponseWriter, r *http.Request) {
 		Labels:            labels,
 		DeployKeys:        deployKeys,
 		BranchProtections: branchProtections,
+		TagProtections:    tagProtections,
 		Branches:          branches,
 		CanManage:         canManage,
 		IsOwner:           isOwner,

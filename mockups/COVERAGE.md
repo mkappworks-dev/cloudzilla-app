@@ -44,6 +44,7 @@ Run card per Run with its Jobs, then an "Other statuses" card for external CI.
 | `repo_packages.html`                                    | `packages.templ`                                                                  |
 | `pull_new.html`                                         | `pull_compare.templ`                                                              |
 | `settings.html`                                         | The push mirrors card, `push_mirrors.templ`                                       |
+| `settings.html`                                         | The tag protection and push rules cards, `repo_rules.templ`                       |
 | `admin_user.html`                                       | `AdminUser` in `admin_users.templ`                                                |
 | `pr_conflicts.html`                                     | `pull_resolve_conflicts.templ`                                                    |
 | `compare.html`                                          | `compare.templ`                                                                   |
@@ -373,6 +374,8 @@ Some controls and forms have no behaviour. In particular:
   mirror: up to date, failing with an error, and succeeded with a "2 refs diverged" note. The Add dialog and each row's
   Edit dialog open, but saving does nothing. The card's disabled state (`mirror.enabled` off: a notice, no Add or Sync
   now) and the 10-mirror cap line have no mock.
+- **Mock-only state:** `settings.html?state=tag-rule` opens the dialog that edits a tag rule. Every Edit there shows the
+  same rule.
 - **Mock-only state:** `settings.html?json=branches-choose` opens the import dialog of Branch protection, and
   `?json=repo-choose` the one of the Settings file card. In place of `-choose`, `-preview` draws the list of changes,
   `-stale` the same list after somebody changed a setting in between, `-same` a file that changes nothing, and `-error`
@@ -470,7 +473,8 @@ Some controls and forms have no behaviour. In particular:
   `author:`, `since:`, `until:`, `merges:only|hide` and text, with the bad-token notice for `since:march`);
   `#state=empty` and `#state=truncated` draw the two states the app reaches only with a filtered search that matches
   nothing or stops at the 10,000-commit cap. The app submits each popover as a GET and renders the result on the server.
-- **Mock-only state:** `refs.html#tags` opens the Tags tab, which the app serves at `/refs/tags`.
+- **Mock-only state:** `refs.html#tags` opens the Tags tab, which the app serves at `/refs/tags`. `v0.1.0` has no Delete, as
+  for a tag whose rule refuses the viewer.
   `refs.html#q=dependabot` searches the branches and `refs.html#tags&q=rc` the tags; the data holds a capped `2,000+`
   row and a "No shared history" row. The real page says "No shared history" only when both histories fit within the
   2,000-commit cap.

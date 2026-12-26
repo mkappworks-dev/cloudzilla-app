@@ -25,6 +25,7 @@ func settingsNavItems(d view.RepoSettingsData) []components.SettingsSidebarItem 
 		{Label: "Deploy keys", Href: "#deploy-keys", Key: "deploy-keys"},
 		{Label: "Labels", Href: "#labels", Key: "labels"},
 		{Label: "Branch protection", Href: "#branches", Key: "branches"},
+		{Label: "Tag protection", Href: "#tags", Key: "tags"},
 		{Label: "Webhooks", Href: "#webhooks", Key: "webhooks"},
 	}...)
 	if d.PushMirrors != nil {
@@ -583,6 +584,8 @@ templ RepoSettings(data view.RepoSettingsData) {
 							}
 						}
 					}
+					<div id="tags" class="scroll-mt-16 lg:scroll-mt-6"></div>
+					@tagProtectionSection(view.TagProtectionsFragData{Owner: data.Owner, RepoName: data.RepoName, Rules: data.TagProtections})
 					<div id="webhooks" class="scroll-mt-16 lg:scroll-mt-6"></div>
 					@components.Dialog("webhook-dialog") {
 						@components.DialogHeader() {
