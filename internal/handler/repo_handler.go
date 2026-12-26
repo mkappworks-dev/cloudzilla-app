@@ -1,8 +1,8 @@
 package handler
 
 import (
-	"database/sql"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -255,8 +255,8 @@ func transferRefusal(err error, superadmin bool) (int, string) {
 		return http.StatusUnprocessableEntity, service.ErrRepoNameTaken.Error()
 	case superadmin && errors.Is(err, service.ErrUserSuspended):
 		return http.StatusUnprocessableEntity, "That account is suspended."
-	case errors.Is(err, sql.ErrNoRows):
-		return http.StatusUnprocessableEntity, "No user or organization has that name."
+	case errors.Is(err, sql.ErrNoRows), errors.Is(err, service.ErrUserSuspended):
+		return http.StatusUnprocessableEntity, "No user or organization by that name can receive this repository."
 	}
 	return http.StatusUnprocessableEntity, "transfer failed"
 }
