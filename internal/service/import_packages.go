@@ -237,16 +237,19 @@ func (c *packageCopier) copy(ctx context.Context) error {
 	}
 }
 
-// allowed reads the repository again: its visibility and the importer's rights may change during a long import.
 func (c *packageCopier) allowed(ctx context.Context) error {
-	r := c.r
+	return c.r.mayBring(ctx, func(ctx context.Context) (bool, error) { return c.src.imagePrivate(ctx, c.img) })
+}
+
+// mayBring reads the repository again: its visibility and the importer's rights may change during a long import.
+func (r *recordImporter) mayBring(ctx context.Context, isPrivate func(context.Context) (bool, error)) error {
 	if err := r.reload(ctx); err != nil {
 		return err
 	}
 	if r.repo.Private || r.run.job.SourcePrivate && r.run.job.PublicConfirmed {
 		return nil
 	}
-	private, err := c.src.imagePrivate(ctx, c.img)
+	private, err := isPrivate(ctx)
 	if err == nil && private {
 		err = &packageProblem{"It is private at the source and this repository is public."}
 	}
@@ -319,10 +322,7 @@ func (c *packageCopier) bring(ctx context.Context, it model.ImportItem, tag sour
 			return err
 		}
 	}
-	if now := r.s.now(); tag.created.IsZero() || tag.created.After(now) {
-		tag.created = now
-	}
-	image := store.ImportedImage{PackageID: c.packageID, SourceKey: c.img.key, Tag: tag.name, Created: tag.created, Manifests: tree.manifests}
+	image := store.ImportedImage{PackageID: c.packageID, SourceKey: c.img.key, Tag: tag.name, Created: earlier(tag.created, r.s.now()), Manifests: tree.manifests}
 	for range importSweptTries {
 		if err := c.layers(ctx, tree.layers); err != nil {
 			return err

@@ -139,6 +139,16 @@ func (s *ImportItemStore) ImportedPackage(ctx context.Context, repoID int64, sou
 	return id, nil
 }
 
+func (s *ImportItemStore) HasProblem(ctx context.Context, repoID int64, kind model.ImportKind, key string) (bool, error) {
+	var found bool
+	err := s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM import_items WHERE repo_id = $1 AND kind = $2 AND source_key = $3 AND state = 'problem')`,
+		repoID, kind, key).Scan(&found)
+	if err != nil {
+		return false, fmt.Errorf("import problem: %w", err)
+	}
+	return found, nil
+}
+
 // ExtendPending never shortens the expiry. It answers false when the package is neither pending nor linked to the repository.
 func (s *RegistryStore) ExtendPending(ctx context.Context, packageID, repoID int64, until time.Time) (bool, error) {
 	res, err := s.db.ExecContext(ctx, `UPDATE packages SET pending_expires_at = CASE WHEN repo_id IS NULL THEN GREATEST(pending_expires_at, $3) END

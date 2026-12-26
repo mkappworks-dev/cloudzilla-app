@@ -102,6 +102,8 @@ var (
 	ErrPackageFileExists = errors.New("package file already exists")
 	ErrPackageFileTooBig = errors.New("package file is too large")
 	ErrPackageNotFound   = errors.New("package not found")
+
+	errPackageFileMismatch = errors.New("package file doesn't match its digest or size")
 )
 
 var genericSegment = regexp.MustCompile(`^[A-Za-z0-9._-]{1,255}$`)
@@ -114,6 +116,22 @@ func ValidGenericSegment(s string) bool {
 // Spools body to a temp file because S3 needs the length before the first byte. The object is put before the row, so a
 // row never names a missing object. The caller has checked that uploaderID may write repo.
 func (s *PackageService) UploadGenericFile(ctx context.Context, repo *model.Repository, uploaderID int64, name, version, filename string, body io.Reader) (*model.PackageFile, error) {
+	return s.addGenericFile(ctx, repo, genericFile{name: name, version: version, filename: filename, uploaderID: uploaderID, size: -1},
+		func() (io.ReadCloser, error) { return io.NopCloser(body), nil })
+}
+
+type genericFile struct {
+	name, version, filename string
+	uploaderID              int64
+	// The rest is what an import's source says. size is -1 and the others are empty when it is unknown.
+	size                    int64
+	sha256                  string
+	created, versionCreated time.Time
+}
+
+// addGenericFile calls open only when the file may be stored.
+func (s *PackageService) addGenericFile(ctx context.Context, repo *model.Repository, in genericFile, open func() (io.ReadCloser, error)) (*model.PackageFile, error) {
+	name, version, filename := in.name, in.version, in.filename
 	if s.backend == nil {
 		return nil, ErrStorageUnconfigured
 	}
@@ -145,6 +163,23 @@ func (s *PackageService) UploadGenericFile(ctx context.Context, repo *model.Repo
 			allowed, quotaErr = room, &PackageQuotaError{Used: used, Limit: limit}
 		}
 	}
+	tooBig := func() error {
+		if quotaErr != nil {
+			return quotaErr
+		}
+		return ErrPackageFileTooBig
+	}
+	if in.size > s.limits.MaxFileBytes {
+		return nil, ErrPackageFileTooBig
+	}
+	if in.size > allowed {
+		return nil, tooBig()
+	}
+	body, err := open()
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = body.Close() }()
 
 	tmp, err := os.CreateTemp("", "cz-package-file-*")
 	if err != nil {
@@ -160,10 +195,11 @@ func (s *PackageService) UploadGenericFile(ctx context.Context, repo *model.Repo
 		return nil, fmt.Errorf("package file spool: %w", err)
 	}
 	if n > allowed {
-		if quotaErr != nil {
-			return nil, quotaErr
-		}
-		return nil, ErrPackageFileTooBig
+		return nil, tooBig()
+	}
+	digest := hex.EncodeToString(sum.Sum(nil))
+	if in.size >= 0 && n != in.size || in.sha256 != "" && digest != in.sha256 {
+		return nil, errPackageFileMismatch
 	}
 	// Another upload may have used the room since the check above.
 	if err := s.CheckQuota(ctx, owner, n); err != nil {
@@ -176,14 +212,17 @@ func (s *PackageService) UploadGenericFile(ctx context.Context, repo *model.Repo
 	f := &model.PackageFile{
 		Filename:   filename,
 		Size:       n,
-		SHA256:     hex.EncodeToString(sum.Sum(nil)),
+		SHA256:     digest,
 		StorageKey: fmt.Sprintf("packages/generic/repo/%d/%s.bin", repo.ID, attachment.NewToken()),
-		UploaderID: &uploaderID,
+		CreatedAt:  in.created,
+	}
+	if in.uploaderID != 0 {
+		f.UploaderID = &in.uploaderID
 	}
 	if err := s.backend.Put(ctx, f.StorageKey, tmp, n); err != nil {
 		return nil, fmt.Errorf("store package file: %w", err)
 	}
-	err = s.packages.AddGenericFile(ctx, owner.UserID, owner.OrgID, repo.ID, uploaderID, name, version, f)
+	err = s.packages.AddGenericFile(ctx, owner.UserID, owner.OrgID, repo.ID, in.uploaderID, name, version, in.versionCreated, f)
 	if err != nil {
 		s.deleteObject(ctx, f.StorageKey)
 		switch {

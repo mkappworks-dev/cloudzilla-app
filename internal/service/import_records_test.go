@@ -246,7 +246,7 @@ func TestImport_WhatTheTokenMayNotReadIsAProblem(t *testing.T) {
 func importedState(t *testing.T, f *importFixture, repo int64) []string {
 	t.Helper()
 	var out []string
-	for _, q := range []string{issueRows, pullRows, commentRows, summaryRows, reviewRows, threadRows, releaseRows, eventRows, milestoneRows, discussionRows, replyRows, imageRows, itemRows} {
+	for _, q := range []string{issueRows, pullRows, commentRows, summaryRows, reviewRows, threadRows, releaseRows, eventRows, milestoneRows, discussionRows, replyRows, imageRows, packageFileRows, itemRows} {
 		out = append(out, rows(t, f.db, q, repo)...)
 	}
 	return out
@@ -278,10 +278,17 @@ func TestImport_AStopAnywhereLeavesNoGapAndNoDuplicate(t *testing.T) {
 				images = newImageProject(t, f, src)
 				images.things()
 			}
+			if name == "gitlab" {
+				files := gitlabFileProject(t, src)
+				files.pack("tool", "1.0", files.file("a.bin", day(4), nil), files.file("b.bin", day(3), nil), files.file("a.bin", day(3), nil))
+				files.pack("tool", "2.0", files.file("c.bin", day(5), nil), files.file("d.bin", day(5), obj{"size": 1}))
+				gitlabImageProject(t, src)
+				src.Set(glRepo+"/packages", append(files.all, obj{"id": 9, "name": "lib", "package_type": "npm"}))
+			}
 			serveWiki(t, src, provider, map[string]string{"Home.md": "[[Set up!]]", "Set-up!.md": "x"})
 			options := func(r *ImportRequest) {
 				r.Pulls, r.Releases, r.Wiki, r.Discussions = true, true, true, provider == model.ImportProviderGitHub
-				r.Packages = images != nil
+				r.Packages = !long
 			}
 			want := importedState(t, f, f.importAll(t, src, provider, options))
 

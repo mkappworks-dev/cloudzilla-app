@@ -33,6 +33,7 @@ const (
 	ImportStageWiki        ImportStage = "wiki"
 	ImportStagePeople      ImportStage = "people"
 	ImportStageImages      ImportStage = "images"
+	ImportStageFiles       ImportStage = "package_files"
 )
 
 const (

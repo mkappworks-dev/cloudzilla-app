@@ -2,7 +2,7 @@
 
 Created: 2026-12-26
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04
 
 Spec: [../spec.md](../spec.md) (GitLab generic files)
@@ -20,9 +20,9 @@ The `package_files` stage. First settle whether `read_api` downloads files; if n
 
 ## Acceptance criteria
 
-- [ ] Files, versions and dates match, and the SHA-256 is the one the API names
-- [ ] The redirect to object storage carries no token
-- [ ] Of several files with one name the newest arrives, and the others are left out
-- [ ] A name with `+`, a name used by another Repository, and a file over `packages.max_file_bytes` are problems
-- [ ] A stop between writing a file and recording it ends without a duplicate or a problem
-- [ ] A file uploaded after the start is left out
+- [x] Files, versions and dates match, and the SHA-256 is the one the API names
+- [x] The redirect to object storage carries no token
+- [x] Of several files with one name the newest arrives, and the others are left out
+- [x] A name with `+`, a name used by another Repository, and a file over `packages.max_file_bytes` are problems
+- [x] A stop between writing a file and recording it ends without a duplicate or a problem
+- [x] A file uploaded after the start is left out
