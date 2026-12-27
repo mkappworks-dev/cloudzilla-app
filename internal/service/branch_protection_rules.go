@@ -111,6 +111,9 @@ func (d *ruleDeps) bypass(ctx context.Context, repoID, userID int64, auditAction
 		name = names[userID]
 	}
 	meta["refused"] = refusal.Error()
+	if d.code != nil {
+		d.code.refAccess.unnamed(ctx, repo, meta, refusal)
+	}
 	if err := d.audit.RecordAs(ctx, userID, name, auditAction, model.AuditTargetRepo, repo.ID, repo.OwnerName+"/"+repo.Name, meta); err != nil {
 		slog.Error("rule bypass not audited", "action", auditAction, "repo_id", repo.ID, "user_id", userID, "error", err)
 	}

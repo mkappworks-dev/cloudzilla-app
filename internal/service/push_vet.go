@@ -113,11 +113,15 @@ func (v *PushVet) Check(cmd *packp.Command) error {
 	if v.view.nameTaken(cmd.Name) {
 		return ErrRefNameUnavailable
 	}
-	if err := v.svc.protection.CheckPushCommand(v.ctx, v.repo.ID, v.pusherID, v.gitRepo, cmd); err != nil {
+	ctx := v.ctx
+	if v.private {
+		ctx = WithPrivateRef(ctx)
+	}
+	if err := v.svc.protection.CheckPushCommand(ctx, v.repo.ID, v.pusherID, v.gitRepo, cmd); err != nil {
 		return err
 	}
 	if v.svc.tags != nil {
-		if err := v.svc.tags.checkPushCommand(v.ctx, v.tagRules, v.pusherID, cmd); err != nil {
+		if err := v.svc.tags.checkPushCommand(ctx, v.tagRules, v.pusherID, cmd); err != nil {
 			return err
 		}
 	}
@@ -125,7 +129,7 @@ func (v *PushVet) Check(cmd *packp.Command) error {
 	if v.rules != nil {
 		v.rules.Prepare()
 		if cmd.Action() != packp.Delete {
-			if err := v.rules.Check(v.ctx, cmd.Name, cmd.New); err != nil {
+			if err := v.rules.Check(ctx, cmd.Name, cmd.New); err != nil {
 				return err
 			}
 		}

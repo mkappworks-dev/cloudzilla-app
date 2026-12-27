@@ -333,6 +333,9 @@ in commits that fast-forward the default branch, `OnPostReceive` (contributor st
 language), the code-search re-index, the dependency parse and workflow Runs. An actor with no `Username` (a deploy key)
 records no activity and closes no issues.
 
+A commit that is only on a private branch isn't in the contributor stats. It is counted once, when a merge or **Make
+visible** publishes it.
+
 `WorkflowRunService.OnPush` creates the Runs: for each branch or tag the push created or moved (a delete creates none)
 it reads `.cloudzilla/workflows/` at the new commit, parses each file, keeps the workflows whose `on.push` filters match
 the ref, and writes the Run, its Jobs and Steps and one `ci/<job id>` pending commit status per Job in one transaction.

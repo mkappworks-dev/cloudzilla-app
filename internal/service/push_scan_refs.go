@@ -71,6 +71,8 @@ type MergeScan struct {
 	git   *gogit.Repository
 	base  plumbing.ReferenceName
 	heads map[plumbing.Hash]bool
+	// Whether a merge of commits that a private branch holds shows their secrets to more people.
+	mayPublish bool
 }
 
 // ForMerge scans heads, the pinned commits about to land on base.
@@ -80,6 +82,11 @@ func (s *PushScanService) ForMerge(ctx context.Context, repo *model.Repository, 
 		return nil, err
 	}
 	m := &MergeScan{scan: s.Begin(repo, gitRepo, actorID), git: gitRepo, base: plumbing.NewBranchReferenceName(base), heads: make(map[plumbing.Hash]bool)}
+	if s.code.refAccess != nil {
+		if m.mayPublish, err = s.code.refAccess.lists.Strict(ctx, repo.ID); err != nil {
+			return nil, err
+		}
+	}
 	m.scan.tips = heads
 	for _, h := range heads {
 		m.heads[h] = true
@@ -114,9 +121,9 @@ func (m *MergeScan) Check(ctx context.Context, merge Merge) error {
 }
 
 // Landed starts the scan after the push on the commits the merge put on base, which went from old to tip. A merge that
-// brought in only what a branch or tag held needs none.
+// brought in only what a visible branch or tag held needs none.
 func (m *MergeScan) Landed(old, tip plumbing.Hash) {
-	if len(m.scan.commits) > 0 {
+	if len(m.scan.commits) > 0 || m.mayPublish {
 		m.scan.commits = m.landed(old, tip)
 		m.scan.byHash = make(map[plumbing.Hash]*object.Commit, len(m.scan.commits))
 		for _, c := range m.scan.commits {

@@ -2,7 +2,7 @@
 
 Created: 2026-12-27
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04, 05
 
 Spec: [../spec.md](../spec.md) (Secret scanning; Audit; Every read path)
@@ -22,6 +22,6 @@ Spec: [../spec.md](../spec.md) (Secret scanning; Audit; Every read path)
 
 ## Acceptance criteria
 
-- [ ] An uninvited writer sees no alert, count, snippet or number of a private branch, and sees it once published
-- [ ] A private commit is counted once, when it is published
-- [ ] The audit API and page hold no private branch name for any action
+- [x] An uninvited writer sees no alert, count, snippet or number of a private branch, and sees it once published
+- [x] A private commit is counted once, when it is published
+- [x] The audit API and page hold no private branch name for any action

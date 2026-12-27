@@ -184,7 +184,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	notifSvc := NewNotificationService(stores.Notification, stores.Watch, repoSvc, emailSvc, userSvc).WithThreadSubscriptions(threadSubSvc).
 		WithUnsubscribeLinks(cfg.Auth.JWTSecret)
 	secretRuleSvc := NewSecretRuleService(stores.SecretRule)
-	secretScanSvc := NewSecretScanService(stores.SecretScan, stores.Repo, secretAlertSvc, notifSvc, cfg.Git, cfg.SecretScanning).WithRules(secretRuleSvc)
+	secretScanSvc := NewSecretScanService(stores.SecretScan, stores.Repo, secretAlertSvc, notifSvc, cfg.Git, cfg.SecretScanning).WithRules(secretRuleSvc).WithRefAccess(refAccessSvc)
 	secretRuleSvc.OnChange(secretScanSvc.Wake)
 	secretRuleSvc.WithTrier(secretScanSvc)
 	mirrorSvc.WithSecretScans(secretScanSvc).WithNotifications(notifSvc).WithPushMirrors(pushMirrorSvc)
@@ -342,7 +342,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		OAuthLink:          NewOAuthLinkService(stores.User, stores.OAuthState, totpSvc, emailSvc),
 		Reauth:             reauthSvc,
 		AuditLog:           auditSvc,
-		AdminMode:          NewAdminModeService(stores.AdminMode, auditSvc, cfg.Auth.AdminModeTTL),
+		AdminMode:          NewAdminModeService(stores.AdminMode, auditSvc, cfg.Auth.AdminModeTTL).WithRefAccess(refAccessSvc),
 		IPAllowlist:        NewIPAllowlistService(stores.IPAllowlist, ipGate),
 		IPGate:             ipGate,
 		Project:            NewProjectService(stores.Project, repoSvc).WithConvertDeps(issueSvc, stores.Issue, stores.Label, stores.Assignee),

@@ -88,28 +88,28 @@ func (s *SecretAlertService) IsClosed(ctx context.Context, repoID int64, hash st
 	return s.alerts.IsClosed(ctx, repoID, hash)
 }
 
-func (s *SecretAlertService) List(ctx context.Context, repoID int64, state, secretType string, page int) ([]model.SecretScanAlert, int, error) {
-	return s.alerts.List(ctx, repoID, state, secretType, page, secretAlertsPerPage)
+func (s *SecretAlertService) List(ctx context.Context, v RefView, state, secretType string, page int) ([]model.SecretScanAlert, int, error) {
+	return s.alerts.List(ctx, v.repoID(), v.pullSight(), state, secretType, page, secretAlertsPerPage)
 }
 
-func (s *SecretAlertService) Get(ctx context.Context, repoID int64, number int) (*model.SecretScanAlert, error) {
-	return s.alerts.Get(ctx, repoID, number)
+func (s *SecretAlertService) Get(ctx context.Context, v RefView, number int) (*model.SecretScanAlert, error) {
+	return s.alerts.Get(ctx, v.repoID(), number, v.pullSight())
 }
 
-func (s *SecretAlertService) Locations(ctx context.Context, alertID int64) ([]model.SecretScanLocation, error) {
-	return s.alerts.Locations(ctx, alertID)
+func (s *SecretAlertService) Locations(ctx context.Context, v RefView, alertID int64) ([]model.SecretScanLocation, error) {
+	return s.alerts.Locations(ctx, alertID, v.pullSight())
 }
 
-func (s *SecretAlertService) Events(ctx context.Context, alertID int64) ([]model.SecretScanEvent, error) {
-	return s.alerts.Events(ctx, alertID)
+func (s *SecretAlertService) Events(ctx context.Context, v RefView, alertID int64) ([]model.SecretScanEvent, error) {
+	return s.alerts.Events(ctx, alertID, v.pullSight())
 }
 
-func (s *SecretAlertService) OpenCount(ctx context.Context, repoID int64) (int, error) {
-	return s.alerts.OpenCount(ctx, repoID)
+func (s *SecretAlertService) OpenCount(ctx context.Context, v RefView) (int, error) {
+	return s.alerts.OpenCount(ctx, v.repoID(), v.pullSight())
 }
 
-func (s *SecretAlertService) OpenCountByType(ctx context.Context, repoID int64) (map[string]int, error) {
-	return s.alerts.OpenCountByType(ctx, repoID)
+func (s *SecretAlertService) OpenCountByType(ctx context.Context, v RefView) (map[string]int, error) {
+	return s.alerts.OpenCountByType(ctx, v.repoID(), v.pullSight())
 }
 
 func (s *SecretAlertService) SweepBlocked(ctx context.Context, olderThan time.Time) (int, error) {

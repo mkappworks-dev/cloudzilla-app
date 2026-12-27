@@ -134,6 +134,42 @@ func (s *RepoService) OnPostReceive(ctx context.Context, repo *model.Repository,
 	if s.contributorStats == nil || gitRepo == nil || repo == nil {
 		return nil
 	}
+	counted, err := s.countPushed(ctx, repo, gitRepo, commands)
+	if err != nil || !counted {
+		return err
+	}
+
+	if s.pulls != nil {
+		for _, cmd := range commands {
+			if cmd == nil || !strings.HasPrefix(cmd.Name.String(), "refs/heads/") || cmd.Action() == packp.Delete {
+				continue
+			}
+			branch := strings.TrimPrefix(cmd.Name.String(), "refs/heads/")
+			if err := s.pulls.UpdateHeadSHAByBranch(ctx, repo.ID, branch, cmd.New.String()); err != nil {
+				slog.Warn("post-receive: update PR head sha failed",
+					"repo_id", repo.ID, "branch", branch, "error", err)
+			}
+		}
+	}
+
+	if s.language != nil && repo.OwnerName != "" && repo.DefaultBranch != "" {
+		top, err := s.language.TopLanguageFor(ctx, repo, repo.DefaultBranch)
+		if err != nil {
+			slog.Warn("post-receive: language composition failed", "repo_id", repo.ID, "error", err)
+		} else if err := s.repos.UpdatePrimaryLanguage(ctx, repo.ID, top); err != nil {
+			slog.Error("post-receive: update primary language failed", "repo_id", repo.ID, "error", err)
+		}
+	}
+
+	return nil
+}
+
+// countPushed adds the pushed commits to the statistics, which everybody sees, so those of a private branch wait until
+// something publishes them. It reports false when the commands brought no commit.
+func (s *RepoService) countPushed(ctx context.Context, repo *model.Repository, gitRepo *gogit.Repository, commands []*packp.Command) (bool, error) {
+	if s.contributorStats == nil {
+		return false, nil
+	}
 	seen := make(map[plumbing.Hash]struct{})
 	var commits []postReceiveCommit
 	var walkAttempts, walkFailures int
@@ -167,14 +203,24 @@ func (s *RepoService) OnPostReceive(ctx context.Context, repo *model.Repository,
 		}
 	}
 	if walkAttempts > 0 && walkFailures == walkAttempts {
-		return fmt.Errorf("commit stats: all %d branch walks failed (repo_id=%d)", walkAttempts, repo.ID)
+		return false, fmt.Errorf("commit stats: all %d branch walks failed (repo_id=%d)", walkAttempts, repo.ID)
 	}
-	if len(commits) == 0 {
-		return nil
-	}
-
-	if s.contributorStats != nil && s.code != nil && repo.OwnerName != "" {
+	if s.code != nil && repo.OwnerName != "" {
+		public := FullView(repo)
+		if s.code.refAccess != nil {
+			var err error
+			if public, err = s.code.refAccess.PublicView(ctx, repo); err != nil {
+				slog.Error("post-receive: private branches unavailable; counting no commits", "repo_id", repo.ID, "error", err)
+			}
+		}
+		isPublic := public.commitCheck(ctx, gitRepo)
 		for _, c := range commits {
+			if ok, err := isPublic(plumbing.NewHash(c.SHA)); err != nil || !ok {
+				if err != nil {
+					slog.Warn("post-receive: commit not counted", "repo_id", repo.ID, "sha", c.SHA, "error", err)
+				}
+				continue
+			}
 			user, err := userByAuthorEmail(ctx, s.users, c.AuthorEmail)
 			if errors.Is(err, sql.ErrNoRows) {
 				continue
@@ -201,29 +247,7 @@ func (s *RepoService) OnPostReceive(ctx context.Context, repo *model.Repository,
 		}
 	}
 
-	if s.pulls != nil {
-		for _, cmd := range commands {
-			if cmd == nil || !strings.HasPrefix(cmd.Name.String(), "refs/heads/") || cmd.Action() == packp.Delete {
-				continue
-			}
-			branch := strings.TrimPrefix(cmd.Name.String(), "refs/heads/")
-			if err := s.pulls.UpdateHeadSHAByBranch(ctx, repo.ID, branch, cmd.New.String()); err != nil {
-				slog.Warn("post-receive: update PR head sha failed",
-					"repo_id", repo.ID, "branch", branch, "error", err)
-			}
-		}
-	}
-
-	if s.language != nil && repo.OwnerName != "" && repo.DefaultBranch != "" {
-		top, err := s.language.TopLanguageFor(ctx, repo, repo.DefaultBranch)
-		if err != nil {
-			slog.Warn("post-receive: language composition failed", "repo_id", repo.ID, "error", err)
-		} else if err := s.repos.UpdatePrimaryLanguage(ctx, repo.ID, top); err != nil {
-			slog.Error("post-receive: update primary language failed", "repo_id", repo.ID, "error", err)
-		}
-	}
-
-	return nil
+	return len(commits) > 0, nil
 }
 
 const (

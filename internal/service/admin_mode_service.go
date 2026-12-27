@@ -18,6 +18,7 @@ import (
 type AdminModeService struct {
 	store *store.AdminModeStore
 	audit *AuditService
+	refs  *RefAccessService
 	ttl   time.Duration
 	now   func() time.Time
 }
@@ -105,11 +106,20 @@ func (s *AdminModeService) end(ctx context.Context, r *http.Request, hash string
 	s.record(ctx, r, userID, username, model.AuditActionAdminModeLeave, map[string]any{"reason": reason})
 }
 
+func (s *AdminModeService) WithRefAccess(refs *RefAccessService) *AdminModeService {
+	s.refs = refs
+	return s
+}
+
 func (s *AdminModeService) RecordAction(ctx context.Context, r *http.Request, userID int64, username, targetType, targetName string, status int) {
 	if s.audit == nil || r == nil {
 		return
 	}
-	meta := map[string]any{"method": r.Method, "path": r.URL.Path, "target_type": targetType, "target": targetName, "status": status}
+	path := r.URL.Path
+	if s.refs != nil && targetType == model.AuditTargetRepo {
+		path = s.refs.UnnamedPath(ctx, targetName, path)
+	}
+	meta := map[string]any{"method": r.Method, "path": path, "target_type": targetType, "target": targetName, "status": status}
 	if targetType == "" {
 		s.record(ctx, r, userID, username, model.AuditActionAdminModeAction, meta)
 		return

@@ -20,11 +20,37 @@ type SecretAlertStore struct{ db *sql.DB }
 
 func NewSecretAlertStore(db *sql.DB) *SecretAlertStore { return &SecretAlertStore{db: db} }
 
-const secretAlertColumns = `a.id, a.repo_id, a.number, a.secret_type, a.secret_hash, a.secret_hint, a.state,
+// sightAll is the PullSight.arg that hides nothing, for a query with no viewer.
+const sightAll = `NULL`
+
+// inSight holds when no Invite list hides a row from the PullSight.arg in placeholder n.
+func inSight(list, n string) string {
+	return `(` + n + `::bigint[] IS NULL OR ` + list + ` IS NULL OR ` + list + ` = ANY(` + n + `::bigint[]))`
+}
+
+func secretReachedRef(n string) string {
+	return `EXISTS (SELECT 1 FROM secret_scan_locations l WHERE l.alert_id = a.id AND l.reached_ref AND ` + inSight("l.list_id", n) + `)`
+}
+
+func secretInSight(n string) string {
+	return `(` + n + `::bigint[] IS NULL OR EXISTS (SELECT 1 FROM secret_scan_locations l WHERE l.alert_id = a.id AND ` + inSight("l.list_id", n) + `))`
+}
+
+// listOfRef selects the Invite list of a full ref name, and of a private branch's name after the branch is deleted.
+func listOfRef(repo, ref string) string {
+	return `CASE WHEN ` + ref + ` LIKE 'refs/heads/%' THEN
+		(SELECT b.list_id FROM private_branches b WHERE b.repo_id = ` + repo + ` AND b.name = SUBSTRING(` + ref + ` FROM 12) ORDER BY b.deleted_at DESC NULLS FIRST LIMIT 1)
+	WHEN ` + ref + ` LIKE 'refs/pull/%' THEN
+		(SELECT COALESCE(p.head_list_id, p.base_list_id) FROM pull_requests p WHERE p.repo_id = ` + repo + ` AND 'refs/pull/' || p.number || '/head' = ` + ref + `) END`
+}
+
+func secretAlertColumns(n string) string {
+	return `a.id, a.repo_id, a.number, a.secret_type, a.secret_hash, a.secret_hint, a.state,
 	COALESCE(a.resolution, ''), a.resolved_by, a.resolved_at, a.auto_revoked, a.incomplete, a.created_at,
-	NOT EXISTS (SELECT 1 FROM secret_scan_locations l WHERE l.alert_id = a.id AND l.reached_ref),
+	NOT ` + secretReachedRef(n) + `,
 	COALESCE((SELECT r.name FROM secret_scan_rules r 
 	          WHERE r.id = CASE WHEN a.secret_type LIKE 'custom:%' THEN SUBSTRING(a.secret_type FROM 8)::bigint END), '')`
+}
 
 func scanSecretAlert(row interface{ Scan(...any) error }) (*model.SecretScanAlert, error) {
 	var a model.SecretScanAlert
@@ -89,21 +115,27 @@ func (s *SecretAlertStore) Record(ctx context.Context, repoID int64, secretType,
 	}
 
 	reached := eventKind != model.SecretEventBlocked
-	// A later sighting that did reach a ref promotes a location a blocked push left behind.
+	var list *int64
+	if err := tx.QueryRowContext(ctx, `SELECT `+listOfRef("$1::bigint", "$2::text"), repoID, sg.Ref).Scan(&list); err != nil {
+		return nil, false, fmt.Errorf("secret location list: %w", err)
+	}
+	// A later sighting that did reach a ref promotes a location a blocked push left behind. One on a visible ref shows it
+	// to every writer, and nothing hides it again but making the branch private.
 	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO secret_scan_locations (alert_id, commit_sha, file_path, line_number, reached_ref)
-		 VALUES ($1, $2, $3, $4, $5)
+		`INSERT INTO secret_scan_locations AS l (alert_id, commit_sha, file_path, line_number, reached_ref, list_id)
+		 VALUES ($1, $2, $3, $4, $5, $6)
 		 ON CONFLICT (alert_id, commit_sha, file_path, line_number)
-		 DO UPDATE SET reached_ref = secret_scan_locations.reached_ref OR EXCLUDED.reached_ref`,
-		alertID, sg.CommitSHA, sg.FilePath, sg.Line, reached); err != nil {
+		 DO UPDATE SET reached_ref = l.reached_ref OR EXCLUDED.reached_ref,
+		     list_id = CASE WHEN EXCLUDED.reached_ref AND (EXCLUDED.list_id IS NULL OR NOT l.reached_ref) THEN EXCLUDED.list_id ELSE l.list_id END`,
+		alertID, sg.CommitSHA, sg.FilePath, sg.Line, reached, list); err != nil {
 		return nil, false, fmt.Errorf("secret location insert: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx,
-		`INSERT INTO secret_scan_events (alert_id, kind, actor_id, ref, commit_sha, detail) VALUES ($1, $2, $3, $4, $5, $6)`,
-		alertID, eventKind, nullActor(sg.ActorID), sg.Ref, sg.CommitSHA, sg.Detail); err != nil {
+		`INSERT INTO secret_scan_events (alert_id, kind, actor_id, ref, commit_sha, detail, list_id) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+		alertID, eventKind, nullActor(sg.ActorID), sg.Ref, sg.CommitSHA, sg.Detail, list); err != nil {
 		return nil, false, fmt.Errorf("secret event insert: %w", err)
 	}
-	alert, err := scanSecretAlert(tx.QueryRowContext(ctx, `SELECT `+secretAlertColumns+` FROM secret_scan_alerts a WHERE a.id = $1`, alertID))
+	alert, err := scanSecretAlert(tx.QueryRowContext(ctx, `SELECT `+secretAlertColumns(sightAll)+` FROM secret_scan_alerts a WHERE a.id = $1`, alertID))
 	if err != nil {
 		return nil, false, fmt.Errorf("secret alert reload: %w", err)
 	}
@@ -116,10 +148,10 @@ func (s *SecretAlertStore) Record(ctx context.Context, repoID int64, secretType,
 // Adds no event, for a push not yet applied.
 func (s *SecretAlertStore) AppendLocation(ctx context.Context, repoID int64, hash string, sg model.SecretSighting) error {
 	_, err := s.db.ExecContext(ctx,
-		`INSERT INTO secret_scan_locations (alert_id, commit_sha, file_path, line_number, reached_ref)
-		 SELECT id, $3, $4, $5, FALSE FROM secret_scan_alerts WHERE repo_id = $1 AND secret_hash = $2
+		`INSERT INTO secret_scan_locations (alert_id, commit_sha, file_path, line_number, reached_ref, list_id)
+		 SELECT id, $3, $4, $5, FALSE, `+listOfRef("$1", "$6::text")+` FROM secret_scan_alerts WHERE repo_id = $1 AND secret_hash = $2
 		 ON CONFLICT (alert_id, commit_sha, file_path, line_number) DO NOTHING`,
-		repoID, hash, sg.CommitSHA, sg.FilePath, sg.Line)
+		repoID, hash, sg.CommitSHA, sg.FilePath, sg.Line, sg.Ref)
 	return err
 }
 
@@ -165,7 +197,7 @@ func (s *SecretAlertStore) CloseByRuleChange(ctx context.Context, repoID, alertI
 
 func (s *SecretAlertStore) Open(ctx context.Context, repoID int64) ([]model.SecretScanAlert, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT `+secretAlertColumns+` FROM secret_scan_alerts a WHERE a.repo_id = $1 AND a.state = 'open' ORDER BY a.id`, repoID)
+		`SELECT `+secretAlertColumns(sightAll)+` FROM secret_scan_alerts a WHERE a.repo_id = $1 AND a.state = 'open' ORDER BY a.id`, repoID)
 	if err != nil {
 		return nil, fmt.Errorf("secret alert open list: %w", err)
 	}
@@ -210,16 +242,16 @@ func (s *SecretAlertStore) transition(ctx context.Context, alertID int64, from, 
 	return tx.Commit()
 }
 
-func (s *SecretAlertStore) Get(ctx context.Context, repoID int64, number int) (*model.SecretScanAlert, error) {
-	return s.one(ctx, `a.repo_id = $1 AND a.number = $2`, repoID, number)
+func (s *SecretAlertStore) Get(ctx context.Context, repoID int64, number int, sight PullSight) (*model.SecretScanAlert, error) {
+	return s.one(ctx, "$3", `a.repo_id = $1 AND a.number = $2 AND `+secretInSight("$3"), repoID, number, sight.arg())
 }
 
 func (s *SecretAlertStore) GetByID(ctx context.Context, alertID int64) (*model.SecretScanAlert, error) {
-	return s.one(ctx, `a.id = $1`, alertID)
+	return s.one(ctx, sightAll, `a.id = $1`, alertID)
 }
 
-func (s *SecretAlertStore) one(ctx context.Context, where string, args ...any) (*model.SecretScanAlert, error) {
-	a, err := scanSecretAlert(s.db.QueryRowContext(ctx, `SELECT `+secretAlertColumns+` FROM secret_scan_alerts a WHERE `+where, args...))
+func (s *SecretAlertStore) one(ctx context.Context, sight, where string, args ...any) (*model.SecretScanAlert, error) {
+	a, err := scanSecretAlert(s.db.QueryRowContext(ctx, `SELECT `+secretAlertColumns(sight)+` FROM secret_scan_alerts a WHERE `+where, args...))
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrSecretAlertNotFound
 	}
@@ -238,25 +270,23 @@ func (s *SecretAlertStore) IsClosed(ctx context.Context, repoID int64, hash stri
 	return closed, err
 }
 
-const secretReachedRef = `EXISTS (SELECT 1 FROM secret_scan_locations l WHERE l.alert_id = a.id AND l.reached_ref)`
-
 // State "open" is the open alerts a ref reaches (what OpenCount counts) and "blocked" the open ones none reaches.
-func (s *SecretAlertStore) List(ctx context.Context, repoID int64, state, secretType string, page, perPage int) ([]model.SecretScanAlert, int, error) {
-	where := `a.repo_id = $1 AND ($2 = '' OR a.state = $2) AND ($3 = '' OR a.secret_type = $3)`
+func (s *SecretAlertStore) List(ctx context.Context, repoID int64, sight PullSight, state, secretType string, page, perPage int) ([]model.SecretScanAlert, int, error) {
+	where := `a.repo_id = $1 AND ($2 = '' OR a.state = $2) AND ($3 = '' OR a.secret_type = $3) AND ` + secretInSight("$4")
 	switch state {
 	case model.SecretAlertOpen:
-		where += ` AND ` + secretReachedRef
+		where += ` AND ` + secretReachedRef("$4")
 	case model.SecretAlertBlocked:
 		state = model.SecretAlertOpen
-		where += ` AND NOT ` + secretReachedRef
+		where += ` AND NOT ` + secretReachedRef("$4")
 	}
 	var total int
-	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM secret_scan_alerts a WHERE `+where, repoID, state, secretType).Scan(&total); err != nil {
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM secret_scan_alerts a WHERE `+where, repoID, state, secretType, sight.arg()).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("secret alert count: %w", err)
 	}
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT `+secretAlertColumns+` FROM secret_scan_alerts a WHERE `+where+` ORDER BY a.number DESC LIMIT $4 OFFSET $5`,
-		repoID, state, secretType, perPage, max(page-1, 0)*perPage)
+		`SELECT `+secretAlertColumns("$4")+` FROM secret_scan_alerts a WHERE `+where+` ORDER BY a.number DESC LIMIT $5 OFFSET $6`,
+		repoID, state, secretType, sight.arg(), perPage, max(page-1, 0)*perPage)
 	if err != nil {
 		return nil, 0, fmt.Errorf("secret alert list: %w", err)
 	}
@@ -272,18 +302,17 @@ func (s *SecretAlertStore) List(ctx context.Context, repoID int64, state, secret
 	return out, total, rows.Err()
 }
 
-func (s *SecretAlertStore) OpenCount(ctx context.Context, repoID int64) (int, error) {
+func (s *SecretAlertStore) OpenCount(ctx context.Context, repoID int64, sight PullSight) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM secret_scan_alerts a WHERE a.repo_id = $1 AND a.state = 'open'
-		 AND EXISTS (SELECT 1 FROM secret_scan_locations l WHERE l.alert_id = a.id AND l.reached_ref)`, repoID).Scan(&n)
+		`SELECT COUNT(*) FROM secret_scan_alerts a WHERE a.repo_id = $1 AND a.state = 'open' AND `+secretReachedRef("$2"), repoID, sight.arg()).Scan(&n)
 	return n, err
 }
 
-func (s *SecretAlertStore) OpenCountByType(ctx context.Context, repoID int64) (map[string]int, error) {
+func (s *SecretAlertStore) OpenCountByType(ctx context.Context, repoID int64, sight PullSight) (map[string]int, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT a.secret_type, COUNT(*) FROM secret_scan_alerts a WHERE a.repo_id = $1 AND a.state = 'open' AND `+secretReachedRef+`
-		 GROUP BY a.secret_type`, repoID)
+		`SELECT a.secret_type, COUNT(*) FROM secret_scan_alerts a WHERE a.repo_id = $1 AND a.state = 'open' AND `+secretReachedRef("$2")+`
+		 GROUP BY a.secret_type`, repoID, sight.arg())
 	if err != nil {
 		return nil, fmt.Errorf("secret alert count by type: %w", err)
 	}
@@ -311,7 +340,7 @@ func (s *SecretAlertStore) BlockedOpen(ctx context.Context, repoID int64, hashes
 		holders[i] = fmt.Sprintf("$%d", i+2)
 	}
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT `+secretAlertColumns+` FROM secret_scan_alerts a WHERE a.repo_id = $1 AND a.state = 'open'
+		`SELECT `+secretAlertColumns(sightAll)+` FROM secret_scan_alerts a WHERE a.repo_id = $1 AND a.state = 'open'
 		 AND a.secret_hash IN (`+strings.Join(holders, ",")+`)
 		 AND NOT EXISTS (SELECT 1 FROM secret_scan_locations l WHERE l.alert_id = a.id AND l.reached_ref)`, args...)
 	if err != nil {
@@ -358,9 +387,9 @@ func (s *SecretAlertStore) SweepBlocked(ctx context.Context, olderThan time.Time
 	return int(n), nil
 }
 
-func (s *SecretAlertStore) Locations(ctx context.Context, alertID int64) ([]model.SecretScanLocation, error) {
+func (s *SecretAlertStore) Locations(ctx context.Context, alertID int64, sight PullSight) ([]model.SecretScanLocation, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, alert_id, commit_sha, file_path, line_number, reached_ref FROM secret_scan_locations WHERE alert_id = $1 ORDER BY id`, alertID)
+		`SELECT id, alert_id, commit_sha, file_path, line_number, reached_ref FROM secret_scan_locations WHERE alert_id = $1 AND `+inSight("list_id", "$2")+` ORDER BY id`, alertID, sight.arg())
 	if err != nil {
 		return nil, err
 	}
@@ -376,9 +405,13 @@ func (s *SecretAlertStore) Locations(ctx context.Context, alertID int64) ([]mode
 	return out, rows.Err()
 }
 
-func (s *SecretAlertStore) Events(ctx context.Context, alertID int64) ([]model.SecretScanEvent, error) {
+// Events leaves out the name of a private branch that sight doesn't hold, also once a merge has shown the commit.
+func (s *SecretAlertStore) Events(ctx context.Context, alertID int64, sight PullSight) ([]model.SecretScanEvent, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, alert_id, kind, actor_id, ref, commit_sha, detail, created_at FROM secret_scan_events WHERE alert_id = $1 ORDER BY id`, alertID)
+		`SELECT e.id, e.alert_id, e.kind, e.actor_id, CASE WHEN `+inSight("named.list_id", "$2")+` THEN e.ref ELSE '' END, e.commit_sha, e.detail, e.created_at
+		 FROM secret_scan_events e JOIN secret_scan_alerts a ON a.id = e.alert_id
+		 CROSS JOIN LATERAL (SELECT `+listOfRef("a.repo_id", "e.ref")+` AS list_id) named
+		 WHERE e.alert_id = $1 AND `+inSight("e.list_id", "$2")+` ORDER BY e.id`, alertID, sight.arg())
 	if err != nil {
 		return nil, err
 	}

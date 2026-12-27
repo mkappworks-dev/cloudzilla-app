@@ -99,7 +99,7 @@ func (e *pushEnv) push(t *testing.T, c *testutil.PushClient, cmds ...*packp.Comm
 
 func (e *pushEnv) alerts(t *testing.T) []model.SecretScanAlert {
 	t.Helper()
-	got, _, err := e.svcs.SecretAlert.List(context.Background(), e.r.id, "", "", 1)
+	got, _, err := e.svcs.SecretAlert.List(context.Background(), service.FullView(&model.Repository{ID: e.r.id}), "", "", 1)
 	if err != nil {
 		t.Fatalf("list alerts: %v", err)
 	}
@@ -108,7 +108,7 @@ func (e *pushEnv) alerts(t *testing.T) []model.SecretScanAlert {
 
 func (e *pushEnv) locations(t *testing.T, alertID int64) []model.SecretScanLocation {
 	t.Helper()
-	got, err := e.svcs.SecretAlert.Locations(context.Background(), alertID)
+	got, err := e.svcs.SecretAlert.Locations(context.Background(), service.FullViewOf("", ""), alertID)
 	if err != nil {
 		t.Fatalf("locations: %v", err)
 	}

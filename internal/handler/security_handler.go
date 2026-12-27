@@ -43,11 +43,11 @@ func (h *Handler) AllowSecretAlert(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) secretAlertAction(w http.ResponseWriter, r *http.Request, auditAction string,
 	apply func(*http.Request, *model.Repository, *model.SecretScanAlert, int64) (string, error),
 ) {
-	repo, actorID, ok := h.securityRepo(w, r)
+	repo, refs, actorID, ok := h.securityRepo(w, r)
 	if !ok {
 		return
 	}
-	alert, ok := h.securityAlert(w, r, repo)
+	alert, ok := h.securityAlert(w, r, repo, refs)
 	if !ok {
 		return
 	}

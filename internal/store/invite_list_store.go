@@ -92,7 +92,10 @@ func (s *InviteListStore) BranchDeleted(ctx context.Context, repoID int64, name 
 func (s *InviteListStore) DeleteUnused(ctx context.Context, listID int64) error {
 	if _, err := s.db.ExecContext(ctx,
 		`DELETE FROM invite_lists l WHERE l.id = $1 AND NOT EXISTS (SELECT 1 FROM private_branches b WHERE b.list_id = l.id)
-		   AND NOT EXISTS (SELECT 1 FROM pull_requests p WHERE l.id IN (p.head_list_id, p.base_list_id))`, listID); err != nil {
+		   AND NOT EXISTS (SELECT 1 FROM pull_requests p WHERE l.id IN (p.head_list_id, p.base_list_id))
+		   AND NOT EXISTS (SELECT 1 FROM workflow_runs r WHERE r.list_id = l.id)
+		   AND NOT EXISTS (SELECT 1 FROM secret_scan_locations s WHERE s.list_id = l.id)
+		   AND NOT EXISTS (SELECT 1 FROM secret_scan_events s WHERE s.list_id = l.id)`, listID); err != nil {
 		return fmt.Errorf("invite list delete unused: %w", err)
 	}
 	return nil
@@ -352,6 +355,30 @@ func (s *InviteListStore) OpenPullsOf(ctx context.Context, listID int64) ([]List
 	return out, rows.Err()
 }
 
+// SecretCommits returns the commits with a secret alert that an Invite list hides.
+func (s *InviteListStore) SecretCommits(ctx context.Context, repoID int64) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT s.commit_sha FROM secret_scan_locations s JOIN secret_scan_alerts a ON a.id = s.alert_id WHERE a.repo_id = $1 AND s.list_id IS NOT NULL
+		 UNION
+		 SELECT s.commit_sha FROM secret_scan_events s JOIN secret_scan_alerts a ON a.id = s.alert_id WHERE a.repo_id = $1 AND s.list_id IS NOT NULL`, repoID)
+	if err != nil {
+		return nil, fmt.Errorf("private secret commits: %w", err)
+	}
+	return scanNames(rows)
+}
+
+func (s *InviteListStore) ReleaseSecrets(ctx context.Context, repoID int64, commits []string) error {
+	for _, table := range []string{"secret_scan_locations", "secret_scan_events"} {
+		if _, err := s.db.ExecContext(ctx,
+			`UPDATE `+table+` s SET list_id = NULL FROM secret_scan_alerts a
+			 WHERE a.id = s.alert_id AND a.repo_id = $1 AND s.list_id IS NOT NULL AND s.commit_sha = ANY($2)`,
+			repoID, notNilNames(commits)); err != nil {
+			return fmt.Errorf("release %s: %w", table, err)
+		}
+	}
+	return nil
+}
+
 type HiddenTip struct {
 	SHA  string
 	List int64
@@ -517,8 +544,9 @@ func (s *InviteListStore) BasesOf(ctx context.Context, repoID int64, branches []
 }
 
 // MakePrivate puts existing branches on a list, a new one of createdBy's when listID is 0, with every pull request into
-// them and every unmerged one from them. It returns the list and the authors of those pull requests.
-func (s *InviteListStore) MakePrivate(ctx context.Context, repoID, listID, createdBy int64, branches []string) (int64, []int64, error) {
+// them and every unmerged one from them. commits are those that no other ref holds, whose secret alerts go with them. It
+// returns the list and the authors of the open pull requests.
+func (s *InviteListStore) MakePrivate(ctx context.Context, repoID, listID, createdBy int64, branches, commits []string) (int64, []int64, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, nil, err
@@ -548,6 +576,22 @@ func (s *InviteListStore) MakePrivate(ctx context.Context, repoID, listID, creat
 		 WHERE repo_id = $1 AND pull_request_id IS NULL AND ref IN (SELECT 'refs/heads/' || n FROM unnest($2::text[]) n)`,
 		repoID, branches, listID); err != nil {
 		return 0, nil, fmt.Errorf("make private, runs: %w", err)
+	}
+	// commits lacks what a force push took off a branch, and a blocked push never put on it: those have only their events.
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE secret_scan_locations s SET list_id = $3 FROM secret_scan_alerts a
+		 WHERE a.id = s.alert_id AND a.repo_id = $1 AND s.list_id IS NULL AND (s.commit_sha = ANY($2)
+		   OR (SELECT BOOL_AND(e.ref IN (SELECT 'refs/heads/' || n FROM unnest($4::text[]) n))
+		       FROM secret_scan_events e WHERE e.alert_id = s.alert_id AND e.commit_sha = s.commit_sha AND e.ref <> ''))`,
+		repoID, notNilNames(commits), listID, branches); err != nil {
+		return 0, nil, fmt.Errorf("make private, secret locations: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE secret_scan_events s SET list_id = $3 FROM secret_scan_alerts a
+		 WHERE a.id = s.alert_id AND a.repo_id = $1 AND s.list_id IS NULL
+		   AND (s.commit_sha = ANY($2) OR s.ref IN (SELECT 'refs/heads/' || n FROM unnest($4::text[]) n))`,
+		repoID, notNilNames(commits), listID, branches); err != nil {
+		return 0, nil, fmt.Errorf("make private, secret events: %w", err)
 	}
 	// A merged pull request into a branch still shows commits of it. One merged from it shows what its base shows.
 	rows, err := tx.QueryContext(ctx,

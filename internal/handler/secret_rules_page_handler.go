@@ -22,11 +22,11 @@ const (
 )
 
 func (h *Handler) PageSecretRules(w http.ResponseWriter, r *http.Request) {
-	repo, _, ok := h.securityRepo(w, r)
+	repo, refs, _, ok := h.securityRepo(w, r)
 	if !ok {
 		return
 	}
-	rules, err := h.repoSecretRules(r.Context(), repo, true)
+	rules, err := h.repoSecretRules(r.Context(), repo, refs, true)
 	if err != nil {
 		slog.Error("secret rules: load failed", "repo_id", repo.ID, "error", err)
 		h.ServerError(w, r)
@@ -39,8 +39,12 @@ func (h *Handler) PageSecretRules(w http.ResponseWriter, r *http.Request) {
 }
 
 // Nil on a failure, so that the rest of the settings page still opens.
-func (h *Handler) secretRuleSettings(ctx context.Context, repo *model.Repository) *view.SecretRulesData {
-	rules, err := h.repoSecretRules(ctx, repo, false)
+func (h *Handler) secretRuleSettings(ctx context.Context, repo *model.Repository, viewerID *int64) *view.SecretRulesData {
+	refs, err := h.Services.RefAccess.View(ctx, repo, viewerID)
+	var rules *view.SecretRulesData
+	if err == nil {
+		rules, err = h.repoSecretRules(ctx, repo, refs, false)
+	}
 	if err != nil {
 		slog.Error("repo settings: load secret rules", "repo_id", repo.ID, "error", err)
 		return nil
@@ -48,12 +52,12 @@ func (h *Handler) secretRuleSettings(ctx context.Context, repo *model.Repository
 	return rules
 }
 
-func (h *Handler) repoSecretRules(ctx context.Context, repo *model.Repository, readOnly bool) (*view.SecretRulesData, error) {
+func (h *Handler) repoSecretRules(ctx context.Context, repo *model.Repository, refs service.RefView, readOnly bool) (*view.SecretRulesData, error) {
 	settings, err := h.Services.SecretRule.Settings(ctx, repo.ID)
 	if err != nil {
 		return nil, err
 	}
-	counts, err := h.Services.SecretAlert.OpenCountByType(ctx, repo.ID)
+	counts, err := h.Services.SecretAlert.OpenCountByType(ctx, refs)
 	if err != nil {
 		return nil, err
 	}

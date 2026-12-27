@@ -13,7 +13,7 @@ import (
 )
 
 // Fails open when the scan or a lookup cannot finish: AfterWebCommit then scans the commit. The commit does not exist
-// yet, so a blocked alert has no commit to name.
+// yet, so a blocked alert has no commit to name. branch is the one the edit started from, not a new one it may be for.
 func (s *PushScanService) CheckWebContent(ctx context.Context, repo *model.Repository, branch, path string, content []byte, actorID int64) error {
 	if !s.cfg.PushProtection {
 		return nil

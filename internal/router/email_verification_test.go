@@ -38,7 +38,8 @@ func newRouterWithCI(t *testing.T, smtp config.SMTPConfig, ci config.CIConfig) (
 		SMTP:   smtp,
 		CI:     ci,
 
-		Accounts: config.AccountsConfig{UsernameHold: time.Hour},
+		Accounts:       config.AccountsConfig{UsernameHold: time.Hour},
+		SecretScanning: config.SecretScanningConfig{BackfillMaxBlobs: 100},
 	}
 	svc := service.New(store.New(db), cfg)
 	h, err := router.New(svc, cfg, fstest.MapFS{})

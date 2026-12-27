@@ -30,7 +30,9 @@ var (
 	ErrCodeOwnerReview       = errors.New("code owner approval required")
 )
 
-func IsRuleRefusal(err error) bool {
+// bypassableRefusal is the rule err refuses by, without the commit, path or name it was refused for. Nil when it is
+// none of the rules.
+func bypassableRefusal(err error) error {
 	for _, target := range []error{
 		ErrForcePushBlocked, ErrPushRequiresPR, ErrPushNotAllowed, ErrMergeNotAllowed, ErrUnsignedCommit,
 		ErrUnresolvedThreads, ErrCodeOwnerReview, ErrInsufficientReviews, ErrStatusCheckFailed,
@@ -38,11 +40,15 @@ func IsRuleRefusal(err error) bool {
 		ErrTooMuchToCheck,
 	} {
 		if errors.Is(err, target) {
-			return true
+			return target
 		}
 	}
+	return nil
+}
+
+func IsRuleRefusal(err error) bool {
 	var secret *SecretDetectedError
-	return errors.As(err, &secret) || isPublishRefusal(err)
+	return bypassableRefusal(err) != nil || errors.As(err, &secret) || isPublishRefusal(err)
 }
 
 func errPullRequestRequired(rule *model.BranchProtection) error {

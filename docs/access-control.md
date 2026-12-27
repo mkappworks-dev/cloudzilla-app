@@ -1300,6 +1300,10 @@ to a personal access token with **`audit:read`**.
   once.
 - **Actors without an ID.** What the identity provider did has the actor name `scim` or `saml` and a `null` actor ID,
   which tells it from an account of that name.
+- **Private branches.** Every superadmin and every collector reads the log, so an entry about a
+  [private branch](./git-transport.md#private-branches) says `(private branch)` where the name would be, and names the
+  kind of a bypassed rule without the commit or path that broke it. So does an entry about a branch that doesn't exist
+  yet, in a repository that has had private branches.
 - **Reading forward.** An entry gets its ID before it commits, so one can appear below an ID a collector has read past.
   With `after`, the answer stops short of anything recorded in the last 5 seconds.
 

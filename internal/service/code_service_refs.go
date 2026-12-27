@@ -143,10 +143,7 @@ func (s *CodeService) CreateBranch(ctx context.Context, v RefView, name, fromRef
 	if err != nil {
 		return fmt.Errorf("from ref not found: %w", err)
 	}
-	if err := runChecks(repo, plumbing.ZeroHash, commit.Hash, checks); err != nil {
-		return err
-	}
-	return s.createRef(ctx, v, repo, plumbing.NewBranchReferenceName(name), commit.Hash)
+	return s.createRef(ctx, v, repo, plumbing.NewBranchReferenceName(name), commit.Hash, checks)
 }
 
 // hash must name a commit already in the repository.
@@ -164,14 +161,15 @@ func (s *CodeService) CreateBranchAt(ctx context.Context, v RefView, name string
 	if _, err := v.commitAt(ctx, repo, hash.String()); err != nil {
 		return fmt.Errorf("from ref not found: %w", err)
 	}
-	if err := runChecks(repo, plumbing.ZeroHash, hash, checks); err != nil {
-		return err
-	}
-	return s.createRef(ctx, v, repo, plumbing.NewBranchReferenceName(name), hash)
+	return s.createRef(ctx, v, repo, plumbing.NewBranchReferenceName(name), hash, checks)
 }
 
-func (s *CodeService) createRef(ctx context.Context, v RefView, repo *gogit.Repository, name plumbing.ReferenceName, to plumbing.Hash) error {
+// createRef runs the checks once a private branch has its row, so that what they record is on its Invite list.
+func (s *CodeService) createRef(ctx context.Context, v RefView, repo *gogit.Repository, name plumbing.ReferenceName, to plumbing.Hash, checks []RefCheck) error {
 	return s.moveRef(ctx, v, repo, name, to, func() error {
+		if err := runChecks(repo, plumbing.ZeroHash, to, checks); err != nil {
+			return err
+		}
 		return repo.Storer.SetReference(plumbing.NewHashReference(name, to))
 	})
 }
@@ -249,10 +247,7 @@ func (s *CodeService) CreateTagAs(ctx context.Context, v RefView, name, fromRef 
 	if err := checkWorkflowFiles(ctx, repo, userID, &packp.Command{Name: ref.Name(), New: ref.Hash()}); err != nil {
 		return err
 	}
-	if err := runChecks(repo, plumbing.ZeroHash, ref.Hash(), checks); err != nil {
-		return err
-	}
-	return s.createRef(ctx, v, repo, ref.Name(), ref.Hash())
+	return s.createRef(ctx, v, repo, ref.Name(), ref.Hash(), checks)
 }
 
 func (s *CodeService) DeleteTag(ctx context.Context, v RefView, name string) error {

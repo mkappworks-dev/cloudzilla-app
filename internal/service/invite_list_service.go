@@ -10,6 +10,7 @@ import (
 	"strconv"
 
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -330,17 +331,36 @@ func (s *InviteListService) MakeVisible(ctx context.Context, repo *model.Reposit
 	}
 	var names []string
 	err := s.refs.whileRefsStay(repo.ID, func() (err error) {
-		names, err = s.refs.lists.MakeVisible(ctx, listID)
+		if names, err = s.refs.lists.MakeVisible(ctx, listID); err == nil {
+			s.refs.releaseSecrets(ctx, repo)
+		}
 		return err
 	})
 	if err != nil {
 		return nil, err
 	}
+	s.countBranches(ctx, repo, names)
 	s.refs.record(ctx, repo, &actorID, model.AuditActionPrivateBranchMakeVisible, listID, nil)
 	if err := s.refs.lists.DeleteUnused(ctx, listID); err != nil {
 		slog.Warn("make visible: an unused invite list stays", "repo_id", repo.ID, "error", err)
 	}
 	return names, nil
+}
+
+func (s *InviteListService) countBranches(ctx context.Context, repo *model.Repository, names []string) {
+	git, err := s.code.openRepo(ctx, repo.OwnerName, repo.Name)
+	if err != nil {
+		slog.Error("make visible: commits aren't counted", "repo_id", repo.ID, "error", err)
+		return
+	}
+	var commands []*packp.Command
+	for _, name := range names {
+		ref := plumbing.NewBranchReferenceName(name)
+		if tip, err := rawBranchTip(git, ref); err == nil && !tip.IsZero() {
+			commands = append(commands, &packp.Command{Name: ref, New: tip})
+		}
+	}
+	s.refs.countCommits(repo, git, commands)
 }
 
 func (s *InviteListService) IsPrivate(ctx context.Context, repo *model.Repository, branch string) bool {
@@ -366,6 +386,9 @@ func (s *InviteListService) Reveal(ctx context.Context, repo *model.Repository, 
 		err := s.refs.lists.Reveal(ctx, pr.ID, *pr.Lists)
 		if errors.Is(err, store.ErrPullListsChanged) {
 			return ErrViewChanged
+		}
+		if err == nil {
+			s.refs.releaseSecrets(ctx, repo)
 		}
 		return err
 	})
@@ -542,10 +565,23 @@ func (s *InviteListService) MakePrivate(ctx context.Context, v RefView, repo *mo
 		if err != nil {
 			return err
 		}
-		var authors []int64
-		listID, authors, err = s.refs.lists.MakePrivate(ctx, repo.ID, plan.list, actorID, append([]string{branch}, plan.Above...))
-		if err != nil || plan.list != 0 {
+		names := append([]string{branch}, plan.Above...)
+		live, err := s.refs.lists.LiveBranches(ctx, repo.ID)
+		if err != nil {
 			return err
+		}
+		commits, err := s.refs.heldOnlyBy(ctx, repo, names, live)
+		if err != nil {
+			return err
+		}
+		var authors []int64
+		if listID, authors, err = s.refs.lists.MakePrivate(ctx, repo.ID, plan.list, actorID, names, commits); err != nil {
+			return err
+		}
+		// A merged pull request can still show some of them.
+		s.refs.releaseSecrets(ctx, repo)
+		if plan.list != 0 {
+			return nil
 		}
 		for _, id := range authors {
 			if id == actorID || !s.repos.ReadsOrdinarily(ctx, repo, id) {

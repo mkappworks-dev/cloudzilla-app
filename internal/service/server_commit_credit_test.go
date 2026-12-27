@@ -48,7 +48,7 @@ func TestServerCommits_CreditTheAuthorNotTheInstance(t *testing.T) {
 	stats := store.NewContributorStatsStore(db)
 	repo := model.Repository{ID: repoID, OwnerName: owner, Name: repoName, DefaultBranch: "main"}
 
-	report, err := BackfillRepoStats(ctx, stats, code, users, repo, true)
+	report, err := BackfillRepoStats(ctx, stats, NewRefAccessService(store.NewInviteListStore(db), nil, code), users, repo, true)
 	if err != nil {
 		t.Fatalf("BackfillRepoStats: %v", err)
 	}

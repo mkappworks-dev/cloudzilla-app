@@ -133,15 +133,15 @@ func TestBackfill_OldCommitOnSideBranchGetsOneAlertAndASecondRunAddsNothing(t *t
 			t.Fatalf("run %d opened %d alerts, want %d", run, len(w.opened), want)
 		}
 	}
-	list, total, err := f.alerts.List(ctx, f.repo.ID, "", "", 1)
+	list, total, err := f.alerts.List(ctx, FullView(f.repo), "", "", 1)
 	if err != nil || total != 1 {
 		t.Fatalf("alerts total=%d err=%v", total, err)
 	}
-	events, _ := f.alerts.Events(ctx, list[0].ID)
+	events, _ := f.alerts.Events(ctx, FullViewOf("", ""), list[0].ID)
 	if len(events) != 1 || events[0].Kind != model.SecretEventFound || events[0].Detail != backfillDetail {
 		t.Fatalf("events = %+v", events)
 	}
-	locs, _ := f.alerts.Locations(ctx, list[0].ID)
+	locs, _ := f.alerts.Locations(ctx, FullViewOf("", ""), list[0].ID)
 	if len(locs) != 1 || !locs[0].ReachedRef || locs[0].FilePath != ".env" {
 		t.Fatalf("locations = %+v", locs)
 	}
@@ -209,7 +209,7 @@ func TestBackfill_ExpiredCloudzillaTokenFilesAClosedRevokedAlert(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, _, err := f.alerts.List(context.Background(), f.repo.ID, "", "", 1)
+	got, _, err := f.alerts.List(context.Background(), FullView(f.repo), "", "", 1)
 	if err != nil || len(got) != 1 {
 		t.Fatalf("err=%v alerts=%+v, want one", err, got)
 	}
@@ -229,7 +229,7 @@ func TestBackfill_UnknownCloudzillaTokenIsDropped(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if got, _, _ := f.alerts.List(context.Background(), f.repo.ID, "", "", 1); len(got) != 0 {
+	if got, _, _ := f.alerts.List(context.Background(), FullView(f.repo), "", "", 1); len(got) != 0 {
 		t.Errorf("alerts = %+v, want none", got)
 	}
 }
@@ -258,7 +258,7 @@ func TestBackfill_LiveCloudzillaTokenIsRecorded(t *testing.T) {
 	if err != nil || len(w.opened) != 1 || w.opened[0].SecretType != model.SecretTypeCloudzillaToken {
 		t.Fatalf("err=%v opened=%v", err, w.opened)
 	}
-	got, err := f.alerts.Get(context.Background(), f.repo.ID, w.opened[0].Number)
+	got, err := f.alerts.Get(context.Background(), FullView(f.repo), w.opened[0].Number)
 	if err != nil || got.State != "closed" || !got.AutoRevoked {
 		t.Fatalf("a live token's alert must close as auto-revoked: err=%v alert=%+v", err, got)
 	}
@@ -380,10 +380,10 @@ func TestBackfill_SweepDeletesOnlyBlockedAlertsPastSevenDays(t *testing.T) {
 	testutil.Exec(t, f.db, `UPDATE secret_scan_alerts SET created_at = NOW() - INTERVAL '8 days' WHERE repo_id = $1`, f.repo.ID)
 
 	f.svc.sweepBlocked(ctx)
-	if _, err := f.alerts.Get(ctx, f.repo.ID, blocked.Number); err == nil {
+	if _, err := f.alerts.Get(ctx, FullView(f.repo), blocked.Number); err == nil {
 		t.Fatal("the old blocked alert survived the sweep")
 	}
-	if _, err := f.alerts.Get(ctx, f.repo.ID, reached.Number); err != nil {
+	if _, err := f.alerts.Get(ctx, FullView(f.repo), reached.Number); err != nil {
 		t.Fatalf("the reached alert was swept: %v", err)
 	}
 }

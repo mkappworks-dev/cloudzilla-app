@@ -17,7 +17,7 @@ type WalkedCommit struct {
 	Deletions   int
 }
 
-// Walks every branch, not just the default, so stats match what post-receive ingests for pushes to any branch.
+// Walks every branch v sees, not just the default, so stats match what post-receive ingests for pushes to any branch.
 func (s *CodeService) WalkAllRefCommits(ctx context.Context, v RefView) ([]WalkedCommit, error) {
 	repo, err := s.openView(ctx, v)
 	if err != nil {

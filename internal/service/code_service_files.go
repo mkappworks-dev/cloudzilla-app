@@ -436,11 +436,17 @@ func (s *CodeService) commitNewBranch(ctx context.Context, v RefView, repo *gogi
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	if err := runChecks(repo, plumbing.ZeroHash, commitHash, checks); err != nil {
-		return RefUpdate{}, err
-	}
 	ref := plumbing.NewBranchReferenceName(newBranch)
-	err = s.moveRef(ctx, v, repo, ref, commitHash, func() error { return gitref.Move(repo.Storer, ref, plumbing.ZeroHash, commitHash) })
+	var refused error
+	err = s.moveRef(ctx, v, repo, ref, commitHash, func() error {
+		if refused = runChecks(repo, plumbing.ZeroHash, commitHash, checks); refused != nil {
+			return refused
+		}
+		return gitref.Move(repo.Storer, ref, plumbing.ZeroHash, commitHash)
+	})
+	if refused != nil {
+		return RefUpdate{}, refused
+	}
 	if err != nil {
 		// Move reports a branch that already exists as ErrMoved.
 		if errors.Is(err, gitref.ErrMoved) {

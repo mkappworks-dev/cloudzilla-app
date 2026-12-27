@@ -355,8 +355,9 @@ is in `internal/handler/export_handler.go`, the service in `internal/service/exp
   columns are listed in `internal/store/export_data_store.go`, so a new column on a source table never reaches an export
   until it is added there. Repository and wiki git data, tokens, passkeys, password hashes and TOTP secrets are never
   included; a test greps the zip for them. Issues, comments, pull requests and reviews in a repository in the trash are
-  left out; stars and watches are listed only for repositories the user can still read. What the user has read is left
-  out, because it isn't something they wrote: `pull_file_views`, `pull_visits` and `pull_conversation_reads`.
+  left out; stars and watches are listed only for repositories the user can still read. Pull requests that are private,
+  with their comments and reviews, are left out unless the user can still see them. What the user has read is left out,
+  because it isn't something they wrote: `pull_file_views`, `pull_visits` and `pull_conversation_reads`.
 - **Limits:** one export in flight per user (a partial unique index) and one request a day. A failed export doesn't
   count, so the user can ask again at once. A new request deletes the user's earlier exports.
 - **Worker:** `ExportService.Run` (`account_export.run` in `main.go`) claims queued rows with `FOR UPDATE SKIP LOCKED`,

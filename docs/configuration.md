@@ -651,7 +651,8 @@ count, sync time and source. See [dependency-advisories](./dependency-advisories
 ### `cz-admin stats backfill`
 
 Recompute contributor and heatmap stats from git history for one repository (`--repo`) or all of them (`--all`). It is a
-dry run unless `--apply` is given.
+dry run unless `--apply` is given. Commits that are only on [private branches](./git-transport.md#private-branches) are
+not counted.
 
 ```bash
 cz-admin stats backfill --all

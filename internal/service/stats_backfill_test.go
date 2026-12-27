@@ -37,9 +37,10 @@ func TestBackfillRepoStats_DryRunThenApply(t *testing.T) {
 	code := service.NewCodeService(config.GitConfig{ReposRoot: reposRoot})
 	statsStore := store.NewContributorStatsStore(db)
 	userStore := store.NewUserStore(db)
+	refs := service.NewRefAccessService(store.NewInviteListStore(db), nil, code)
 	repo := model.Repository{ID: repoID, OwnerName: "alice_" + suffix, Name: "proj_" + suffix, DefaultBranch: "main"}
 
-	dry, err := service.BackfillRepoStats(ctx, statsStore, code, userStore, repo, false)
+	dry, err := service.BackfillRepoStats(ctx, statsStore, refs, userStore, repo, false)
 	if err != nil {
 		t.Fatalf("dry-run: %v", err)
 	}
@@ -51,7 +52,7 @@ func TestBackfillRepoStats_DryRunThenApply(t *testing.T) {
 		t.Fatalf("dry-run must not write: got %d week rows", len(weekRows))
 	}
 
-	applied, err := service.BackfillRepoStats(ctx, statsStore, code, userStore, repo, true)
+	applied, err := service.BackfillRepoStats(ctx, statsStore, refs, userStore, repo, true)
 	if err != nil {
 		t.Fatalf("apply: %v", err)
 	}
@@ -67,7 +68,7 @@ func TestBackfillRepoStats_DryRunThenApply(t *testing.T) {
 		t.Fatalf("after apply: want 3 week commits, got %d", total)
 	}
 
-	again, err := service.BackfillRepoStats(ctx, statsStore, code, userStore, repo, true)
+	again, err := service.BackfillRepoStats(ctx, statsStore, refs, userStore, repo, true)
 	if err != nil {
 		t.Fatalf("re-apply: %v", err)
 	}

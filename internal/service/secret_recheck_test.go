@@ -52,7 +52,7 @@ func (f *recheckFixture) recheck() int {
 
 func (f *recheckFixture) alert(number int) *model.SecretScanAlert {
 	f.t.Helper()
-	a, err := f.alerts.Get(context.Background(), f.repo.ID, number)
+	a, err := f.alerts.Get(context.Background(), FullView(f.repo), number)
 	if err != nil {
 		f.t.Fatal(err)
 	}

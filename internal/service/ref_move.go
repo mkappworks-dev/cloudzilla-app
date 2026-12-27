@@ -106,8 +106,21 @@ func (s *RefAccessService) land(ctx context.Context, v RefView, git *gogit.Repos
 				return ErrPublishUnconfirmed
 			}
 		}
+		name := plumbing.NewBranchReferenceName(base)
+		was, err := rawBranchTip(git, name)
+		if err != nil {
+			return err
+		}
 		if err := move(); err != nil {
 			return err
+		}
+		if len(shown) > 0 {
+			s.releaseSecrets(ctx, v.repo)
+			if now, err := rawBranchTip(git, name); err != nil {
+				slog.Error("private branch: published commits aren't counted", "repo_id", v.repo.ID, "error", err)
+			} else if audience == 0 {
+				s.countCommits(v.repo, git, []*packp.Command{{Name: name, Old: was, New: now}})
+			}
 		}
 		for _, list := range slices.Sorted(maps.Keys(shown)) {
 			s.record(context.WithoutCancel(ctx), v.repo, &v.merger, model.AuditActionPrivateBranchMerge, list, nil)
@@ -137,6 +150,22 @@ func (s *RefAccessService) shownByMerge(ctx context.Context, repo *model.Reposit
 	}
 	delete(shown, live[base])
 	return shown, live[base], nil
+}
+
+// rawBranchTip is the zero hash for a branch that doesn't exist.
+func rawBranchTip(git *gogit.Repository, name plumbing.ReferenceName) (plumbing.Hash, error) {
+	raw, err := unfiltered(git)
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	ref, err := raw.Reference(name, true)
+	if errors.Is(err, plumbing.ErrReferenceNotFound) {
+		return plumbing.ZeroHash, nil
+	}
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	return ref.Hash(), nil
 }
 
 func (s *RefAccessService) moveLock(repoID int64) *sync.Mutex {

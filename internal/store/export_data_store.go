@@ -212,7 +212,7 @@ func (s *ExportStore) EachComment(ctx context.Context, userID int64, fn func(Exp
 		   JOIN repositories r ON r.id = c.repo_id
 		   LEFT JOIN issues i ON i.id = c.issue_id
 		   LEFT JOIN pull_requests p ON p.id = c.pull_id
-		  WHERE c.author_id = $1 AND c.deleted_at IS NULL AND r.deleted_at IS NULL
+		  WHERE c.author_id = $1 AND c.deleted_at IS NULL AND r.deleted_at IS NULL AND `+pullVisibleTo("p", "$1")+`
 		    AND NOT EXISTS (SELECT 1 FROM pull_reviews v WHERE `+sameSummary+`) ORDER BY c.id`, []any{userID},
 		func(r *sql.Rows) (ExportComment, error) {
 			var v ExportComment
@@ -225,7 +225,7 @@ func (s *ExportStore) EachPull(ctx context.Context, userID int64, fn func(Export
 		`SELECT r.owner_name || '/' || r.name, p.number, p.title, p.body, p.state, p.head_branch, p.base_branch,
 		        p.created_at, p.updated_at, p.merged_at, p.closed_at
 		   FROM pull_requests p JOIN repositories r ON r.id = p.repo_id
-		  WHERE p.author_id = $1 AND r.deleted_at IS NULL ORDER BY p.id`, []any{userID},
+		  WHERE p.author_id = $1 AND r.deleted_at IS NULL AND `+pullVisibleTo("p", "$1")+` ORDER BY p.id`, []any{userID},
 		func(r *sql.Rows) (ExportPull, error) {
 			var v ExportPull
 			return v, r.Scan(&v.Repository, &v.Number, &v.Title, &v.Body, &v.State, &v.HeadBranch, &v.BaseBranch,
@@ -239,7 +239,7 @@ func (s *ExportStore) EachReview(ctx context.Context, userID int64, fn func(Expo
 		   FROM pull_reviews v
 		   JOIN pull_requests p ON p.id = v.pull_id
 		   JOIN repositories r ON r.id = v.repo_id
-		  WHERE v.author_id = $1 AND r.deleted_at IS NULL ORDER BY v.id`, []any{userID},
+		  WHERE v.author_id = $1 AND r.deleted_at IS NULL AND `+pullVisibleTo("p", "$1")+` ORDER BY v.id`, []any{userID},
 		func(r *sql.Rows) (ExportReview, error) {
 			var v ExportReview
 			return v, r.Scan(&v.Repository, &v.Pull, &v.State, &v.Body, &v.SubmittedAt, &v.CreatedAt)
@@ -253,7 +253,7 @@ func (s *ExportStore) EachLineComment(ctx context.Context, userID int64, fn func
 		   JOIN pull_review_threads t ON t.id = c.thread_id
 		   JOIN pull_requests p ON p.id = c.pull_id
 		   JOIN repositories r ON r.id = c.repo_id
-		  WHERE c.author_id = $1 AND r.deleted_at IS NULL ORDER BY c.id`, []any{userID},
+		  WHERE c.author_id = $1 AND r.deleted_at IS NULL AND `+pullVisibleTo("p", "$1")+` ORDER BY c.id`, []any{userID},
 		func(r *sql.Rows) (ExportLineComment, error) {
 			var v ExportLineComment
 			return v, r.Scan(&v.Repository, &v.Pull, &v.Path, &v.Side, &v.StartLine, &v.Line, &v.Body, &v.CreatedAt)

@@ -717,6 +717,9 @@ func (p *PushScan) PostReceive(ctx context.Context, commands []*packp.Command) {
 	if p.svc.postReceiveDone != nil {
 		defer p.svc.postReceiveDone()
 	}
+	if p.svc.code != nil && p.svc.code.refAccess != nil {
+		defer p.svc.code.refAccess.ReleaseSecrets(ctx, p.repo)
+	}
 	var tips []plumbing.Hash
 	refOf := make(map[plumbing.Hash]string)
 	for _, cmd := range commands {
@@ -822,7 +825,7 @@ func (p *PushScan) blockedBeforeRecording(ctx context.Context, applied []*object
 // This is the first time admins hear of these alerts, since a blocked push notifies no one.
 func (p *PushScan) notifyReached(ctx context.Context, was []model.SecretScanAlert) {
 	for i := range was {
-		now, err := p.svc.alerts.Get(ctx, p.repo.ID, was[i].Number)
+		now, err := p.svc.alerts.Get(ctx, FullView(p.repo), was[i].Number)
 		if err != nil {
 			slog.Error("secret-scan: reload alert", "repo_id", p.repo.ID, "error", err)
 			continue

@@ -87,7 +87,7 @@ func (s *SecretScanService) recheckAlerts(ctx context.Context, repoID int64, st 
 		if a.SecretType == model.SecretTypeCloudzillaToken {
 			continue
 		}
-		locs, err := s.alerts.Locations(ctx, a.ID)
+		locs, err := s.alerts.Locations(ctx, FullViewOf("", ""), a.ID)
 		if err != nil {
 			return closed, err
 		}

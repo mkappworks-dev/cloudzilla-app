@@ -172,7 +172,11 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	at, err := h.Services.BranchProtection.CheckCreate(r.Context(), refs, repo, claims.UserID, name, from)
+	ctx := r.Context()
+	if private {
+		ctx = service.WithPrivateRef(ctx)
+	}
+	at, err := h.Services.BranchProtection.CheckCreate(ctx, refs, repo, claims.UserID, name, from)
 	if err != nil {
 		if service.IsRuleRefusal(err) {
 			refuseRefForm(w, r, newBranchErrorSlot, http.StatusUnprocessableEntity, err.Error())
@@ -183,7 +187,7 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rules := h.pushRuleCheck(r.Context(), repo, name, claims.UserID, service.ByPerson)
+	rules := h.pushRuleCheck(ctx, repo, name, claims.UserID, service.ByPerson)
 	secrets := h.branchSecretScan(r.Context(), repo, name, claims.UserID)
 	creating := refs
 	if private {
