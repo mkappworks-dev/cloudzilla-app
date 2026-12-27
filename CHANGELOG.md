@@ -1,5 +1,27 @@
 # Changelog
 
+## [0.13.0](https://github.com/mkappworks-dev/cloudzilla-app/compare/v0.12.0...v0.13.0) (2026-12-27)
+
+
+### Features
+
+* **admin:** repository and organization admin pages and an audit log API ([#512](https://github.com/mkappworks-dev/cloudzilla-app/issues/512)) ([fddab0c](https://github.com/mkappworks-dev/cloudzilla-app/commit/fddab0c5c826f3676ec545d9433116fc77c879d4))
+* **auth:** passkeys as a second factor and for passwordless sign-in ([#508](https://github.com/mkappworks-dev/cloudzilla-app/issues/508)) ([b6ed811](https://github.com/mkappworks-dev/cloudzilla-app/commit/b6ed8112bf18944a6d538fd2901416d9f5088e40))
+* **repos:** tag protection and push rules ([#507](https://github.com/mkappworks-dev/cloudzilla-app/issues/507)) ([d6583c3](https://github.com/mkappworks-dev/cloudzilla-app/commit/d6583c38efd492a748e9bfa9825011b89ce122b0))
+* **sso:** SCIM provisioning and SAML group mapping ([#514](https://github.com/mkappworks-dev/cloudzilla-app/issues/514)) ([4ba854d](https://github.com/mkappworks-dev/cloudzilla-app/commit/4ba854d274b94f81b939d79ac52f0c9ed2ede920))
+* **users:** rename a username with redirects ([#506](https://github.com/mkappworks-dev/cloudzilla-app/issues/506)) ([6f83793](https://github.com/mkappworks-dev/cloudzilla-app/commit/6f837931a2b0345163c1fde1020c41570627ce17))
+
+
+### Bug Fixes
+
+* **repos:** judge push rules when restoring a head that was no branch ([#510](https://github.com/mkappworks-dev/cloudzilla-app/issues/510)) ([7d26c95](https://github.com/mkappworks-dev/cloudzilla-app/commit/7d26c950aa8b825f85250c47d6a3d1c7dc85f272))
+* **security:** scan for secrets wherever the server moves a branch or tag ([#513](https://github.com/mkappworks-dev/cloudzilla-app/issues/513)) ([9362d17](https://github.com/mkappworks-dev/cloudzilla-app/commit/9362d177a6eaf97ae91317d9a794b54393b6c1ab))
+
+
+### Tests
+
+* **seed:** pick the pull request that is meant to conflict ([#511](https://github.com/mkappworks-dev/cloudzilla-app/issues/511)) ([9de8a88](https://github.com/mkappworks-dev/cloudzilla-app/commit/9de8a88155c0f6aaaf3ec4a636096e67f7783ced))
+
 ## [0.12.0](https://github.com/mkappworks-dev/cloudzilla-app/compare/v0.11.0...v0.12.0) (2026-12-26)
 
 
