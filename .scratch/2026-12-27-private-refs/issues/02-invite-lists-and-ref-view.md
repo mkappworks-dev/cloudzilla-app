@@ -2,7 +2,7 @@
 
 Created: 2026-12-27
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: None
 
 Spec: [../spec.md](../spec.md) (Terms; Who sees what; Data; The read check; Which commits can be opened)
@@ -23,9 +23,9 @@ Spec: [../spec.md](../spec.md) (Terms; Who sees what; Data; The read check; Whic
 
 ## Acceptance criteria
 
-- [ ] The zero `RefView` sees nothing, and a failed lookup is an error
-- [ ] Table test: signed out, reader, uninvited writer, invited reader, creator, administrator, organization owner,
+- [x] The zero `RefView` sees nothing, and a failed lookup is an error
+- [x] Table test: signed out, reader, uninvited writer, invited reader, creator, administrator, organization owner,
   superadmin with and without admin mode, deploy key, sleeping invite
-- [ ] A commit on both a private and a visible branch is visible; a force-pushed private one is not, except to managers
-- [ ] A repository without private branches runs no extra query per ref and no walk
-- [ ] Benchmark on 100,000 commits recorded in the commit message
+- [x] A commit on both a private and a visible branch is visible; a force-pushed private one is not, except to managers
+- [x] A repository without private branches runs no extra query per ref and no walk
+- [x] Benchmark on 100,000 commits recorded in the commit message

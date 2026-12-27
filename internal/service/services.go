@@ -21,6 +21,7 @@ type Services struct {
 	SSHKey             *SSHKeyService
 	SigningKey         *SigningKeyService
 	Code               *CodeService
+	RefAccess          *RefAccessService
 	Org                *OrgService
 	Team               *TeamService
 	Webhook            *WebhookService
@@ -152,6 +153,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	quotaSvc := NewQuotaService(stores.Repo, stores.User, cfg.Quota, cfg.Git.ReposRoot).WithLFS(stores.LFS)
 	repoSvc := NewRepoService(stores.Repo, stores.User, stores.Org, contributorStatsSvc, code, cfg.Git).WithPullStore(stores.Pull).
 		WithTransferStore(stores.RepoTransfer).WithAliasStore(stores.RepoAlias).WithMirrorStore(stores.Mirror).WithNoreplyHostFrom(cfg.Server.BaseURL).WithQuota(quotaSvc).WithServerCommits(serverCommits).WithLFS(stores.LFS)
+	refAccessSvc := NewRefAccessService(stores.InviteList, repoSvc, code)
 	pushMirrorSvc := NewPushMirrorService(stores.PushMirror, stores.Repo, secrets, cfg.Git, cfg.Mirror)
 	mirrorSvc := NewMirrorService(stores.Mirror, stores.Repo, repoSvc, webhookSvc, index, depSvc, secrets, cfg.Git, cfg.Mirror)
 	orgSvc := NewOrgService(stores.Org, stores.Repo, stores.User, cfg.Git).WithStarStore(stores.Star).WithRepoService(repoSvc).WithQuota(quotaSvc).WithServerCommits(serverCommits)
@@ -284,6 +286,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		SSHKey:             NewSSHKeyService(stores.SSHKey, stores.User, stores.DeployKey),
 		SigningKey:         NewSigningKeyService(stores.GPGKey, stores.SSHSigningKey),
 		Code:               code,
+		RefAccess:          refAccessSvc,
 		Org:                orgSvc,
 		Team:               teamSvc,
 		Webhook:            webhookSvc,

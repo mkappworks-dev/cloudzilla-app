@@ -80,6 +80,8 @@ Next free migration, 215 at the time of writing.
   written **before** its ref and removed if the ref can't be written, so a failure hides too much, never too little.
 - `pull_requests.head_list_id`, `base_list_id`: null when that side is visible. They outlive the branch, which is what
   keeps a merged pull request hidden (Q7, D10).
+- `pull_earlier_heads`: the heads a push replaced, written by the server from this migration on. A review also stores
+  the head it was made on, but the client sends that SHA, so it can't open a commit.
 - `workflow_runs.list_id`, `secret_scan_locations.list_id`, `secret_scan_events.list_id`.
 - `repositories.private_refs_since`: set by the first private branch and never cleared. It turns on **strict commits**.
 

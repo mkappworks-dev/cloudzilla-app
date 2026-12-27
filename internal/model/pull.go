@@ -51,6 +51,8 @@ type PullRequest struct {
 	MergedHeadSHA string `db:"-" json:"-"`
 	// Base's tip right after the merge, empty for a PR merged before it was recorded.
 	MergedCommitSHA string `db:"-" json:"-"`
+	// Nil when the query that filled this row didn't read them, which RefView.SeesPull takes for hidden.
+	Lists *PullLists `db:"-" json:"-"`
 	// The Stack fields are read by GetByID and GetByNumber only, and written by StackService only.
 	StackID       *int64 `db:"stack_id" json:"-"`
 	StackPosition int    `db:"stack_position" json:"-"`

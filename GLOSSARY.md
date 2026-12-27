@@ -60,6 +60,16 @@ merged.
 **Needs restack** — a Child the server could not Restack (a conflict or a protected branch), waiting for someone to
 resolve the conflict or Restack it locally.
 
+**Private branch** — a branch that only its Invite list and the Repository's administrators can see. The opposite is a
+visible branch: "public" is for Repositories.
+
+**Invite list** — the Users invited to one or more Private branches of a Repository. Branches built on a Private branch
+share its list. Whoever made its first branch is the list's creator.
+
+**Publish** — to put private commits on a visible branch, by a merge or by making their Invite list visible.
+
+**Reveal** — to make a hidden merged or closed Pull request visible.
+
 **Branch rule** — a branch pattern and what it asks of pushes and merges to the branches it matches. "Branch protection"
 is the feature.
 

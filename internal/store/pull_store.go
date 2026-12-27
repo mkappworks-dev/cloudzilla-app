@@ -711,17 +711,23 @@ func (s *PullStore) scanPullListItems(ctx context.Context, q string, args ...any
 	return out, rows.Err()
 }
 
+// moveHead keeps the head that sha replaces: the outer SELECT still reads the row as it was before the UPDATE.
+func moveHead(where, sha string) string {
+	return `WITH moved AS (UPDATE pull_requests SET head_sha = ` + sha + ` WHERE ` + where + ` RETURNING id)
+		INSERT INTO pull_earlier_heads (pull_id, sha)
+		SELECT pr.id, pr.head_sha FROM pull_requests pr JOIN moved ON moved.id = pr.id
+		WHERE pr.head_sha <> '' AND pr.head_sha <> ` + sha + `
+		ON CONFLICT DO NOTHING`
+}
+
 func (s *PullStore) UpdateHeadSHA(ctx context.Context, pullID int64, sha string) error {
-	_, err := s.db.ExecContext(ctx,
-		`UPDATE pull_requests SET head_sha = $2 WHERE id = $1`,
-		pullID, sha,
-	)
+	_, err := s.db.ExecContext(ctx, moveHead(`id = $1`, `$2`), pullID, sha)
 	return err
 }
 
 func (s *PullStore) UpdateHeadSHAByBranch(ctx context.Context, repoID int64, headBranch, sha string) error {
 	_, err := s.db.ExecContext(ctx,
-		`UPDATE pull_requests SET head_sha = $3 WHERE repo_id = $1 AND (head_repo_id = repo_id OR (head_repo_id IS NULL AND head_repo_label = '')) AND head_branch = $2 AND state = 'open'`,
+		moveHead(`repo_id = $1 AND (head_repo_id = repo_id OR (head_repo_id IS NULL AND head_repo_label = '')) AND head_branch = $2 AND state = 'open'`, `$3`),
 		repoID, headBranch, sha,
 	)
 	return err

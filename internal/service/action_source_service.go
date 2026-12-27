@@ -176,36 +176,20 @@ func reachableCommit(ctx context.Context, repo *gogit.Repository, sha plumbing.H
 	if err != nil {
 		return nil, err
 	}
-	refs, err := repo.References()
+	tips, err := refTips(repo, func(plumbing.ReferenceName) bool { return true })
 	if err != nil {
 		return nil, err
 	}
-	w := newPaintWalk(repo)
-	target := w.start(commit, fromA)
-	err = refs.ForEach(func(r *plumbing.Reference) error {
-		if r.Type() != plumbing.HashReference || !r.Name().IsBranch() && !r.Name().IsTag() {
-			return nil
-		}
-		// A tag can point to a tree or a blob.
-		if tip, err := repo.CommitObject(peelTag(repo, r.Hash())); err == nil {
-			w.start(tip, fromB)
-		}
-		return nil
-	})
+	w := reachWalk{repo: repo, seen: map[plumbing.Hash]struct{}{}}
+	if err := w.startAll(tips); err != nil {
+		return nil, err
+	}
+	held, err := w.find(ctx, sha, 0)
 	if err != nil {
 		return nil, err
 	}
-	for i := 0; target.flags&fromB == 0; i++ {
-		// Looking through the queue for a live tip costs as much as many steps.
-		if len(w.queue) == 0 || i%1024 == 0 && !w.hasLive(fromB) {
-			return nil, unreachable
-		}
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
-		if err := w.step(); err != nil {
-			return nil, err
-		}
+	if !held {
+		return nil, unreachable
 	}
 	return commit, nil
 }
