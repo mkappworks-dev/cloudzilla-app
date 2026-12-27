@@ -58,11 +58,14 @@ keeps it hidden on both.
 `CodeService` has **no store dependency** — it reads git data directly from bare repos on disk via go-git. It is wired
 in `services.New()` and receives `config.GitConfig` (for `ReposRoot`).
 
+Every method that reads a code repository takes a `RefView` (`v`): what one viewer may see of it. A hidden branch, a
+missing one and a hidden SHA are all `ErrRefNotFound`. See [private branches](./private-branches.md#refview).
+
 ### Key Methods
 
-- `ResolveRef(ctx, owner, repoName, ref)` → `(*object.Commit, ref, error)` — the returned ref is the branch or tag name,
-  the full SHA, or HEAD's branch
-- `GetTree(ctx, owner, repoName, ref, path)` → `*TreeResult`
+- `ResolveRef(ctx, v, ref)` → `(*object.Commit, ref, error)` — the returned ref is the branch or tag name, the full SHA,
+  or HEAD's branch
+- `GetTree(ctx, v, ref, path)` → `*TreeResult`
 - `ListEntriesWithLastCommit(ctx, repo, ref, dir)` → `[]TreeEntryWithLastCommit` — each entry with the last commit that
   touched it; cached for 60s per repo ID, resolved commit and dir, so a new commit, or a new repo that takes a deleted
   or transferred repo's name, is always listed fresh. "Last commit" is what `git log -1 -- <path>` names, and
@@ -72,45 +75,43 @@ in `services.New()` and receives `config.GitConfig` (for `ReposRoot`).
   entries in one walk (`lastCommitsInDir`): a parent whose directory hash matches takes every pending entry without a
   tree read, and only a differing directory is compared entry by entry, so a wide directory costs one pass over the
   history, not one per untouched entry
-- `GetBlob(ctx, owner, repoName, ref, path)` → `*BlobResult`
-- `OpenRawBlob(ctx, owner, repoName, ref, path, maxBytes)` → `*RawBlob` — the file open for streaming, with `Size` and
-  `IsBinary`; `ErrBlobTooLarge` past `maxBytes`. The caller closes it
-- `GetBlame(ctx, owner, repoName, ref, path)` → `*BlameResult`
-- `GetCommits(ctx, owner, repoName, ref, page, pageSize)` → `*CommitLog`
-- `FilterCommits(ctx, owner, repoName, ref, q, page, pageSize)` → `*FilteredCommitLog` — the commits a history query
-  matches; see [Commit history](#commit-history)
-- `GetCommit(ctx, owner, repoName, sha)` → `*CommitDetail`
-- `WriteCommitPatch(ctx, owner, repoName, sha, format, w)` — the commit as a `.patch` or `.diff`; see
+- `GetBlob(ctx, v, ref, path)` → `*BlobResult`
+- `OpenRawBlob(ctx, v, ref, path, maxBytes)` → `*RawBlob` — the file open for streaming, with `Size` and `IsBinary`;
+  `ErrBlobTooLarge` past `maxBytes`. The caller closes it
+- `GetBlame(ctx, v, ref, path)` → `*BlameResult`
+- `GetCommits(ctx, v, ref, page, pageSize)` → `*CommitLog`
+- `FilterCommits(ctx, v, ref, q, page, pageSize)` → `*FilteredCommitLog` — the commits a history query matches; see
+  [Commit history](#commit-history)
+- `GetCommit(ctx, v, sha)` → `*CommitDetail`
+- `WriteCommitPatch(ctx, v, sha, format, w)` — the commit as a `.patch` or `.diff`; see
   [Commit patches](#commit-patches)
-- `HighlightDiffs(ctx, owner, repoName, files)` — fills `DiffLine.HTML` in place; see
-  [Syntax highlighting](#syntax-highlighting)
-- `ListRefs(ctx, owner, repoName, defaultBranch)` → `*RefsResult` — an annotated tag's `Hash` is its tag object's
-- `ListRefsPeeled(ctx, owner, repoName, defaultBranch)` → `*RefsResult` — tags' `Hash` peeled to the tagged commit and
-  `When` set (tagger date, else commit date), newest first, at two object reads per tag; for the refs page, which shows
-  both and links a tag to its published release. Its branch delete dialog names and links the open pull requests that
-  use the branch as head (`RepoService.OpenPullsByHead`): those in the repository stay open, those in other repositories
-  close. One in a repository the viewer cannot read is counted, never named
-- `ListBranchPage(ctx, owner, repoName, defaultBranch, query, sort, page, pageSize)` → `*BranchPage` — one page of
-  `BranchRow`s with each tip's last commit and its divergence from the default branch; see [Branches](#branches)
-- `SplitRefPath(ctx, owner, repoName, refPath)` → `(ref, path)`
-- `CommitFile(ctx, owner, repoName, branch, path, content, author, message)` → `(RefUpdate, error)` — Add a file's typed
-  contents as one commit; `CommitFiles(ctx, owner, repoName, branch, files, author, message)` → `(RefUpdate, error)` —
-  Upload files' batch as one commit. Each has an `…OnNewBranch` variant; see
+- `HighlightDiffs(ctx, v, files)` — fills `DiffLine.HTML` in place; see [Syntax highlighting](#syntax-highlighting)
+- `ListRefs(ctx, v, defaultBranch)` → `*RefsResult` — an annotated tag's `Hash` is its tag object's
+- `ListRefsPeeled(ctx, v, defaultBranch)` → `*RefsResult` — tags' `Hash` peeled to the tagged commit and `When` set
+  (tagger date, else commit date), newest first, at two object reads per tag; for the refs page, which shows both and
+  links a tag to its published release. Its branch delete dialog names and links the open pull requests that use the
+  branch as head (`RepoService.OpenPullsByHead`): those in the repository stay open, those in other repositories close.
+  One in a repository the viewer cannot read is counted, never named
+- `ListBranchPage(ctx, v, defaultBranch, query, sort, page, pageSize)` → `*BranchPage` — one page of `BranchRow`s with
+  each tip's last commit and its divergence from the default branch; see [Branches](#branches)
+- `SplitRefPath(ctx, v, refPath)` → `(ref, path)`
+- `CommitFile(ctx, v, branch, path, content, author, message)` → `(RefUpdate, error)` — Add a file's typed contents as
+  one commit; `CommitFiles(ctx, v, branch, files, author, message)` → `(RefUpdate, error)` — Upload files' batch as one
+  commit. Each has an `…OnNewBranch` variant; see [Editing and Deleting Files](#editing-and-deleting-files)
+- `GetBranchFile(ctx, v, branch, path, maxContent)` → `*BranchFile` — the file on a branch's tip (any other ref is
+  `ErrRefNotFound`) with its SHA and mode, and its content when it's text within `maxContent`
+- `EditFile(ctx, v, branch, oldPath, newPath, baseSHA, content, author, message)` → `(RefUpdate, error)`;
+  `DeleteFile(ctx, v, branch, path, baseSHA, author, message)` → `(remainingDir, RefUpdate, error)` — see
   [Editing and Deleting Files](#editing-and-deleting-files)
-- `GetBranchFile(ctx, owner, repoName, branch, path, maxContent)` → `*BranchFile` — the file on a branch's tip (any
-  other ref is `ErrRefNotFound`) with its SHA and mode, and its content when it's text within `maxContent`
-- `EditFile(ctx, owner, repoName, branch, oldPath, newPath, baseSHA, content, author, message)` → `(RefUpdate, error)`;
-  `DeleteFile(ctx, owner, repoName, branch, path, baseSHA, author, message)` → `(remainingDir, RefUpdate, error)` — see
-  [Editing and Deleting Files](#editing-and-deleting-files)
-- `ContextLines(ctx, owner, repoName, ref, path, blob, from, to, delta)` → `[]DiffLine` — unchanged lines a pull
-  request's diff hides, highlighted and numbered on both sides, for the Files tab's expander rows; `ErrDiffStale` when
-  the file at `ref` is no longer `blob`
+- `ContextLines(ctx, v, ref, path, blob, from, to, delta)` → `[]DiffLine` — unchanged lines a pull request's diff hides,
+  highlighted and numbered on both sides, for the Files tab's expander rows; `ErrDiffStale` when the file at `ref` is no
+  longer `blob`
 - `DiffContent(ctx, oldPath, newPath, oldContent, newContent)` → `FileDiff` — a diff of two byte slices in the shape
   commit and pull request pages render; it reads no repository and highlights nothing
-- `CreateBranch(ctx, owner, repoName, name, fromRef)` → `error`
-- `DeleteBranch(ctx, owner, repoName, name)` → `error`
-- `CreateTag(ctx, owner, repoName, name, fromRef)` → `error`
-- `DeleteTag(ctx, owner, repoName, name)` → `error`
+- `CreateBranch(ctx, v, name, fromRef)` → `error`
+- `DeleteBranch(ctx, v, name)` → `(wasPrivate, error)`
+- `CreateTag(ctx, v, name, fromRef)` → `error`
+- `DeleteTag(ctx, v, name)` → `error`
 
 ### ResolveRef Priority
 

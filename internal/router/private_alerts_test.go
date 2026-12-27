@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -120,7 +121,10 @@ func TestPrivateAlert_IsShownOncePublished(t *testing.T) {
 				t.Fatal("shown before")
 			}
 			tc.publish(t, p)
-			p.eventually("showing the alert", func() bool { return p.alertShown(p.stranger) })
+			p.eventually("showing the alert", func() bool { return p.get(p.path+"/security/secrets/1", p.stranger).Code == http.StatusOK })
+			if !p.alertShown(p.stranger) {
+				t.Error("the list leaves the alert out")
+			}
 			body := p.get(p.path+"/security/secrets/1", p.stranger).Body.String()
 			if strings.Contains(body, quietBranch) != tc.namesItIn {
 				t.Errorf("the page names the branch: %v", !tc.namesItIn)
@@ -129,6 +133,44 @@ func TestPrivateAlert_IsShownOncePublished(t *testing.T) {
 				t.Error("the page names no file")
 			}
 		})
+	}
+}
+
+func TestPrivateAlert_OfAVisibleBranchHidesItsPrivateSightings(t *testing.T) {
+	p, invited, _ := newPushedRepo(t)
+	open := invited.leak("open-work", "origin/main")
+	invited.commit(quietBranch, "origin/main", "first.txt")
+	private := invited.leak(quietBranch, quietBranch, "-o", "private")
+
+	ctx := context.Background()
+	alerts := store.NewSecretAlertStore(p.db)
+	id := p.scan(`SELECT id FROM secret_scan_alerts WHERE repo_id = $1`, p.repo.ID)
+	for name, tc := range map[string]struct {
+		who   *http.Cookie
+		sight store.PullSight
+		want  []string
+	}{
+		"uninvited": {p.stranger, store.PullSight{}, []string{open}},
+		"invited":   {p.invited, store.PullSight{Lists: []int64{p.privateBranches()[quietBranch]}}, []string{open, private}},
+	} {
+		if body := p.get(p.path+"/security/secrets/1", tc.who).Body.String(); strings.Contains(body, private[:7]) != (len(tc.want) == 2) || !strings.Contains(body, open[:7]) {
+			t.Errorf("%s: the page shows the wrong commits", name)
+		}
+		locations, err := alerts.Locations(ctx, int64(id), tc.sight)
+		events, err2 := alerts.Events(ctx, int64(id), tc.sight)
+		if err != nil || err2 != nil {
+			t.Fatal(err, err2)
+		}
+		var found, told []string
+		for _, l := range locations {
+			found = append(found, l.CommitSHA)
+		}
+		for _, e := range events {
+			told = append(told, e.CommitSHA)
+		}
+		if !slices.Equal(found, tc.want) || !slices.Equal(told, tc.want) {
+			t.Errorf("%s: locations %v and events %v, want %v", name, found, told, tc.want)
+		}
 	}
 }
 

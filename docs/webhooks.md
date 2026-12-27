@@ -32,9 +32,9 @@ them for every repository the organization owns.
 There is no event for secret scanning: alerts reach admins as [notifications](./notifications.md), not webhooks (see
 [secret-scanning](./secret-scanning.md#notifications-and-audit)).
 
-Nothing is sent for a [private branch](./git-transport.md#private-branches) or its pull requests, to organization
-webhooks either. Making the branch visible sends `create` for it, and merging a private pull request into a visible
-branch sends one `push` for that branch.
+Nothing is sent for a [private branch](./private-branches.md) or its pull requests, to organization webhooks either.
+Making the branch visible sends `create` for it, and merging a private pull request into a visible branch sends one
+`push` for that branch.
 
 ## The repository object
 

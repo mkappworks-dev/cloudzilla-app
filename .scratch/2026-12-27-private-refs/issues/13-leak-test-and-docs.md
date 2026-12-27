@@ -2,7 +2,7 @@
 
 Created: 2026-12-27
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03, 04, 05, 06, 07, 08, 09, 10, 11, 12
 
 Spec: [../spec.md](../spec.md) (Testing; Every read path)
@@ -21,7 +21,7 @@ Spec: [../spec.md](../spec.md) (Testing; Every read path)
 
 ## Acceptance criteria
 
-- [ ] The leak test covers every route for the three viewers, and fails for a route it doesn't know
-- [ ] Turning off any one check makes it fail
-- [ ] Native git and `cz` run end to end against a throwaway server
-- [ ] Lint, unit and integration tests and `npm run fmt:check` pass
+- [x] The leak test covers every route for the three viewers, and fails for a route it doesn't know
+- [x] Turning off any one check makes it fail
+- [x] Native git and `cz` run end to end against a throwaway server
+- [x] Lint, unit and integration tests and `npm run fmt:check` pass

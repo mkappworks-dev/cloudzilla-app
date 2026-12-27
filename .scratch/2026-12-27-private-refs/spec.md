@@ -2,7 +2,7 @@
 
 Created: 2026-12-27
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Roadmap stream [13](../../docs/roadmap/streams/13-private-refs.md). Docs to read first:
 [git-transport](../../docs/git-transport.md), [access-control](../../docs/access-control.md),

@@ -94,7 +94,7 @@ func (s *seeder) seedShowcase() error {
 			labels: map[string]int64{}, milestones: map[string]*model.Milestone{},
 			issues: map[string]*model.Issue{}, pulls: map[string]*model.PullRequest{},
 		}
-		for _, step := range []func() error{c.details, c.seedMilestones, c.seedIssues, c.seedPrivateIssue, c.seedPulls, c.seedConflict, c.seedStacks, c.seedUnopenedBranch, c.seedBoard, c.seedDiscussions, c.seedWiki} {
+		for _, step := range []func() error{c.details, c.seedMilestones, c.seedIssues, c.seedPrivateIssue, c.seedPulls, c.seedConflict, c.seedStacks, c.seedPrivateBranch, c.seedUnopenedBranch, c.seedBoard, c.seedDiscussions, c.seedWiki} {
 			if err := step(); err != nil {
 				return fmt.Errorf("%s/%s: %w", r.OwnerName, r.Name, err)
 			}
@@ -497,6 +497,38 @@ func (c *showcase) seedStacks() error {
 		return fmt.Errorf("restack of the conflicting pull request = %v, want a refusal", err)
 	}
 	return nil
+}
+
+// In one repository only: its first private branch closes a repository's unreachable commits to its readers for good.
+func (c *showcase) seedPrivateBranch() error {
+	r := c.r
+	if c.hasPrivateBranch || r.Private || len(r.contributors) < 2 {
+		return nil
+	}
+	c.hasPrivateBranch = true
+	invited := c.crew(1)
+	if invited.ID == c.owner.ID {
+		invited = c.crew(0)
+	}
+	const branch, title = "security/session-expiry", "fix: end a session when its password changes"
+	view, err := c.svcs.RefAccess.View(c.ctx, r.Repository, &c.owner.ID)
+	if err != nil {
+		return err
+	}
+	if _, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, view.CreatingPrivate(0), "main", branch, "docs/notes/session-expiry.md",
+		[]byte(notePage("Sessions end with the password")), c.owner.author, title); err != nil {
+		return fmt.Errorf("branch %s: %w", branch, err)
+	}
+	c.report.Commits++
+	pr, err := c.svcs.Pull.Create(c.ctx, r.OwnerName, r.Name, c.owner.ID, title, "Private until the release with the fix is out.", branch, "main", false, nil)
+	if err != nil {
+		return err
+	}
+	c.report.Pulls++
+	if pr.Lists == nil || pr.Lists.Head == nil {
+		return fmt.Errorf("pull request #%d of %s is visible to everyone", pr.Number, branch)
+	}
+	return c.svcs.InviteList.Invite(c.ctx, r.Repository, c.owner.ID, *pr.Lists.Head, invited.Username)
 }
 
 // Work nobody has opened a pull request for, which the new pull request page suggests. That page takes the newest

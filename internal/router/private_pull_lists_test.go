@@ -4,9 +4,11 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -19,6 +21,7 @@ type listedPull struct {
 	*privateRepo
 	number, issue, milestone int
 	id, project, column      int64
+	milestoneID              int64
 	plain, titled            *model.ProjectCard
 }
 
@@ -38,7 +41,7 @@ func newListedPull(t *testing.T) *listedPull {
 
 	m, err := p.svc.Milestone.Create(ctx, owner, name, "v1", "", nil)
 	must(err)
-	l.milestone = m.Number
+	l.milestone, l.milestoneID = m.Number, m.ID
 	must(p.svc.Milestone.SetPull(ctx, l.id, &m.ID))
 
 	// Private issues have their own rule, so this one is public; its number differs from the pull request's.
@@ -147,6 +150,23 @@ func TestPrivatePull_TotalsAgreeWithTheRows(t *testing.T) {
 		if err != nil || err2 != nil || err3 != nil || states.Open != tc.want || open != tc.want || byRepo[l.repo.ID] != tc.want {
 			t.Errorf("%s: %d by state, %d open, %d by repository, want %d", who, states.Open, open, byRepo[l.repo.ID], tc.want)
 		}
+		since := time.Now().Add(-time.Hour)
+		created, err := l.svc.Pull.CountCreatedSince(ctx, v, since)
+		weekly, err2 := l.svc.Pull.WeeklyCreated(ctx, v, 1)
+		if err != nil || err2 != nil || created != tc.want || len(weekly) != 1 || weekly[0] != tc.want {
+			t.Errorf("%s: pulse counts %d opened, %v by week, want %d", who, created, weekly, tc.want)
+		}
+		// The hidden pull request is the milestone's only one.
+		milestone, _, err := l.svc.Milestone.PullCounts(ctx, v, l.milestoneID)
+		if err != nil || milestone != tc.want-2 {
+			t.Errorf("%s: milestone counts %d, want %d (%v)", who, milestone, tc.want-2, err)
+		}
+		testutil.Exec(t, l.db, `UPDATE pull_requests SET state = 'merged', merged_at = NOW() WHERE id = $1`, l.id)
+		merged, err := l.svc.Pull.CountMergedSince(ctx, v, since)
+		if err != nil || merged != tc.want-2 {
+			t.Errorf("%s: pulse counts %d merged, want %d (%v)", who, merged, tc.want-2, err)
+		}
+		testutil.Exec(t, l.db, `UPDATE pull_requests SET state = 'open', merged_at = NULL WHERE id = $1`, l.id)
 	}
 	counts, err := l.svc.Pull.CountsForUser(ctx, l.strangerID)
 	if err != nil || counts["assigned:open"] != 0 || counts["review_requested:open"] != 0 || counts["all:open"] != 2 {
@@ -155,12 +175,32 @@ func TestPrivatePull_TotalsAgreeWithTheRows(t *testing.T) {
 	if n, err := l.svc.Pull.CountOpenAssignedTo(ctx, l.strangerID); err != nil || n != 0 {
 		t.Errorf("assigned count = %d, %v", n, err)
 	}
+	testutil.Exec(t, l.db, `UPDATE pull_requests SET author_id = $2 WHERE id = $1`, l.id, l.strangerID)
+	if n, err := l.svc.Pull.CountOpenAuthoredBy(ctx, l.strangerID); err != nil || n != 2 {
+		t.Errorf("an author who isn't invited any more counts %d, want 2 (%v)", n, err)
+	}
+}
+
+func TestPrivatePull_IntoAPrivateBranchIsNotNamedOnItsVisibleHead(t *testing.T) {
+	p := newPrivateRepo(t)
+	p.branch("open-head", "main", p.strangerID)
+	p.openPull("open-head", hiddenBranch, p.invited)
+	for name, tc := range map[string]struct {
+		id   *int64
+		want int
+	}{"signed out": {nil, 0}, "uninvited": {&p.strangerID, 0}, "invited": {&p.invitedID, 1}} {
+		byHead, err := store.NewPullStore(p.db).ListOpenByHeadBranches(context.Background(), p.repo.ID, []string{"open-head"}, tc.id)
+		if err != nil || len(byHead["open-head"]) != tc.want {
+			t.Errorf("%s: %v (%v), want %d", name, byHead, err, tc.want)
+		}
+	}
 }
 
 func TestPrivatePull_ItsPeopleAreNotOfferedAsFilters(t *testing.T) {
 	l := newListedPull(t)
 	ctx := context.Background()
-	invited := l.username(l.invitedID)
+	author, assignee := l.username(l.invitedID), l.repo.OwnerName
+	testutil.Exec(t, l.db, `INSERT INTO pull_assignees (pull_id, user_id) SELECT $1, id FROM users WHERE username = $2`, l.id, assignee)
 	for _, tc := range []struct {
 		viewer *int64
 		want   bool
@@ -169,8 +209,10 @@ func TestPrivatePull_ItsPeopleAreNotOfferedAsFilters(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := strings.Contains(strings.Join(names, " "), invited); got != tc.want {
-			t.Errorf("viewer %v: participants %v", tc.viewer, names)
+		for _, who := range []string{author, assignee} {
+			if slices.Contains(names, who) != tc.want {
+				t.Errorf("viewer %v: participants %v, want %s listed = %v", tc.viewer, names, who, tc.want)
+			}
 		}
 	}
 }

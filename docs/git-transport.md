@@ -466,7 +466,8 @@ All git operations (HTTP and SSH) respect the same permission rules.
 
 **Read Access** (`git clone`, `git fetch`, `git pull`):
 
-- Public repositories: Always allowed (no auth required)
+- Public repositories: Always allowed (no auth required), except their [private branches](./private-branches.md): an
+  invited person has to [log in first](./private-branches.md#fetching-over-https)
 - Private repositories: Requires authentication + one of:
   - User is the repository owner
   - User has a permission record with any role (`reader`, `writer`, or `admin`)

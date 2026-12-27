@@ -15,6 +15,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -342,6 +343,33 @@ func TestPrivateRun_RequiredChecksPassOnAPrivatePull(t *testing.T) {
 		r.finish(r.claim())
 	}
 	r.want(r.merge(pull, "merge", true, r.privateRepo.invited), http.StatusOK, "merge once the checks passed")
+}
+
+func TestPrivateRun_ANotificationGoesWithThePull(t *testing.T) {
+	r := newPrivateRuns(t, map[string]string{"ship.yml": shipWorkflow})
+	r.pushQuiet()
+	number, _ := r.runOf("refs/heads/" + quietBranch)
+	pull := r.pull(r.openPull(quietBranch, "main", r.privateRepo.invited))
+	inbox := store.NewNotificationStore(r.db)
+	for _, user := range []int64{r.strangerID, r.invitedID} {
+		testutil.Exec(t, r.db, `DELETE FROM notifications WHERE user_id = $1`, user)
+		if err := inbox.Create(context.Background(), &model.Notification{UserID: user, ActorID: r.repo.OwnerID, ActorName: "x", Type: model.NotifRunFailed,
+			RepoID: r.repo.ID, RepoName: r.repo.Name, OwnerName: r.repo.OwnerName, SubjectID: int64(number), SubjectTitle: "ship"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, set := range map[string]string{
+		"of a private branch":      `UPDATE workflow_runs SET pull_request_id = NULL WHERE repo_id = $1 AND number = $2 AND $3::bigint > 0`,
+		"of a hidden pull request": `UPDATE workflow_runs SET list_id = NULL, pull_request_id = $3 WHERE repo_id = $1 AND number = $2`,
+	} {
+		testutil.Exec(t, r.db, `UPDATE workflow_runs SET list_id = $3 WHERE repo_id = $1 AND number = $2`, r.repo.ID, number, r.privateBranches()[quietBranch])
+		testutil.Exec(t, r.db, set, r.repo.ID, number, pull.ID)
+		for user, want := range map[int64]int{r.strangerID: 0, r.invitedID: 1} {
+			if n, err := inbox.CountUnread(context.Background(), user); err != nil || n != want {
+				t.Errorf("a Run %s: %d unread (%v), want %d", name, n, err, want)
+			}
+		}
+	}
 }
 
 func TestPrivateRun_ReviewersHaveToBeInvited(t *testing.T) {

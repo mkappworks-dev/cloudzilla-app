@@ -38,7 +38,7 @@ each Repository that may read it. An upload of bytes the Instance already holds 
 Links are also copied, without an upload:
 
 - from the source Repository to a fork or a template copy, at creation. A copy of a Repository with
-  [private branches](./git-transport.md#private-branches) gets only the links that its own files point to;
+  [private branches](./private-branches.md) gets only the links that its own files point to;
 - from a fork to the base Repository when a pull request is merged, for the pointers the merge brings in. Opening the
   pull request links nothing, so a stranger's pull request costs the base owner no quota. Until the merge,
   `refs/pull/N/head` in the base can't be checked out with its large files: fetch from the fork, as

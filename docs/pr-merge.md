@@ -105,10 +105,10 @@ A pull request in a Stack merges together with every member below it, or not at 
 
 ## Private commits
 
-Merging a [private branch](./git-transport.md#private-branches) into one more people can see makes its commits visible
-there. `CodeService.land` decides that under the repository's ref lock, right before the base moves, by checking which
-invite lists the new commits belong to, so it holds for every method, Stacks and auto-merge. Without the merger's
-consent it returns `ErrPublishUnconfirmed`, and the handler answers `409`.
+Merging a [private branch](./private-branches.md) into one more people can see makes its commits visible there.
+`CodeService.land` decides that under the repository's ref lock, right before the base moves, by checking which invite
+lists the new commits belong to, so it holds for every method, Stacks and auto-merge. Without the merger's consent it
+returns `ErrPublishUnconfirmed`, and the handler answers `409`.
 
 - **The confirm dialog** adds a note with the commits people will see, and a checkbox that sends `publish_private=true`.
   Enabling auto-merge opens the same dialog, only when the merge would publish; the answer is stored in

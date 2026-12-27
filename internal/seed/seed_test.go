@@ -127,6 +127,9 @@ func TestRun_SeedsEveryShapeTheUIRenders(t *testing.T) {
 		{"stack of three", `SELECT count(*) FROM (SELECT stack_id FROM pull_requests WHERE stack_id IS NOT NULL GROUP BY stack_id HAVING count(*) = 3) st`},
 		{"pull that needs a restack", `SELECT count(*) FROM pull_requests WHERE needs_restack AND restack_reason <> ''`},
 		{"pull in a milestone", `SELECT count(*) FROM pull_requests WHERE milestone_id IS NOT NULL`},
+		{"private branch someone is invited to, with an open pull request", `SELECT count(*) FROM private_branches b
+			JOIN pull_requests p ON p.repo_id = b.repo_id AND p.head_branch = b.name AND p.head_list_id = b.list_id AND p.state = 'open'
+			JOIN invite_list_members m ON m.list_id = b.list_id WHERE b.deleted_at IS NULL`},
 		{"release published", `SELECT count(*) FROM releases WHERE NOT is_draft AND NOT is_prerelease`},
 		{"release prerelease", `SELECT count(*) FROM releases WHERE NOT is_draft AND is_prerelease`},
 		{"release draft", `SELECT count(*) FROM releases WHERE is_draft`},

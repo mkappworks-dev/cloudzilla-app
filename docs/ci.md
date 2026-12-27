@@ -568,8 +568,8 @@ public repositories over HTTPS work, on a public address and without redirects. 
 keeps the copy ([storage](./storage.md#outside-actions)); runners get it from the server and need no access to that
 host. While a fetch runs, the Run is `queued` and its page says "Fetching actions".
 
-A [private branch](./git-transport.md#private-branches) of any repository, and a commit only it holds, can't be used,
-not even by a Run of that branch: whoever sees a Run sees what it names.
+A [private branch](./private-branches.md) of any repository, and a commit only it holds, can't be used, not even by a
+Run of that branch: whoever sees a Run sees what it names.
 
 **Private repositories on this Instance** can be used when all of these hold; otherwise the message is that of a
 repository that does not exist:
@@ -1023,9 +1023,9 @@ leaves the Job `queued` for the next poll.
 
 ### Private branches
 
-A Run of a [private branch](./git-transport.md#private-branches), and a Run of a private pull request, is shown to those
-who see that branch or pull request. For everybody else its number answers like one that isn't used: the page, the API,
-the log, its search and the artifacts. The Run list, its filters, the environments and their history leave it out.
+A Run of a [private branch](./private-branches.md), and a Run of a private pull request, is shown to those who see that
+branch or pull request. For everybody else its number answers like one that isn't used: the page, the API, the log, its
+search and the artifacts. The Run list, its filters, the environments and their history leave it out.
 
 - **It follows the branch.** Making a branch private hides its earlier Runs, and making it visible shows them. A Run of
   a pull request follows the pull request, so it stays hidden until somebody reveals a closed one. When the branch was

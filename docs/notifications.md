@@ -47,7 +47,7 @@ can the account offered the name of its [Outside author](./repo-import.md#outsid
 watchers' copies included, is created only if its recipient can read the repo at that moment (`RepoService.CanRead`), so
 watching a repo or having opened the issue, PR or discussion stops counting once the user is removed as a collaborator,
 removed from the org or demoted from org owner. A row carries its subject's title, so it also skips anyone who can't see
-a private issue, a pull request of a [private branch](./git-transport.md#private-branches) or a Run of one
+a private issue, a pull request of a [private branch](./private-branches.md) or a Run of one
 (`NotificationStore.SubjectVisible`). `CommentService` records an @-mention under the same rules. The exception is
 `repo_transfer`: its recipient can't read a private repo until they accept it. See
 [below](#rows-hidden-after-access-is-lost) for access lost later.

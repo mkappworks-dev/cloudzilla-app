@@ -1,0 +1,177 @@
+# Private branches
+
+A **private branch** is visible only to the people on its **Invite list** and to the repository's administrators, in a
+public or a private repository. Its commits, pull requests, [Stack](./stacked-prs.md) and
+[Runs](./ci.md#private-branches) follow it. For everybody else the repository answers as if none of them existed. Why it
+is built this way is in [ADR 0020](./adr/0020-private-branches-share-the-repository-behind-a-required-view.md).
+
+## Who sees one
+
+Someone sees a private branch when they can read the repository **and** are one of these:
+
+- on its Invite list, or the list's creator;
+- someone who can manage the repository. A superadmin counts only in [admin mode](./access-control.md#admin-mode).
+
+An invite shows the branch and gives no other right: pushing and merging still need the writer role, and branch rules,
+tag rules and push rules apply unchanged.
+
+- **Who can be invited.** Accounts that can read the repository when they are invited. Teams can't be.
+- **Losing access** to the repository puts an invite to sleep. The list says so, and it works again when access returns.
+- **One list for branches built on each other.** Inviting someone shows them every branch on the list, and the dialog
+  names those branches.
+- **Who manages a list.** Administrators, and its creator while they can write to the repository.
+- **Tokens.** A personal access token sees what its owner sees. A deploy key sees visible branches only. A Job sees
+  those and the branches on its own Run's list. OAuth apps and Workflow tokens can't manage a list.
+
+## Making one
+
+- **New branch** on the Branches page has a **Private** switch. The API takes `private=true`, and `cz` has
+  `cz branch create --private`.
+- **On the first push**: `git push -o private origin fix/login`. It makes the new branches of that push private. On a
+  private branch the option changes nothing; for an existing visible branch or a tag, that ref is refused.
+- **On top of a private branch**, a new branch joins its list by itself.
+- **Make private** in a branch's **More** menu hides an existing one with the Stack above it. It needs an administrator,
+  or a writer who created or pushed the branch. Whoever fetched it keeps their copy.
+
+The default branch can't be private, and a pull mirror can't have a private branch.
+
+**Make visible** shows every branch on the list with its open pull requests and their Runs. A merged or closed pull
+request stays hidden until somebody who manages the list chooses **Reveal** on its page.
+
+Deleting a private branch keeps its pull requests hidden, and restoring it makes it private again on the same list.
+
+## Fetching over HTTPS
+
+SSH needs nothing special. Over HTTPS, Git first asks for the branches without a login and sends one only after a `401`.
+A **public** repository answers that first request, so an invited person gets no private branch and no hint. Tell Git to
+log in at once (Git 2.46 or newer):
+
+```bash
+git config http.https://git.example.com/.proactiveAuth basic
+```
+
+Every fetch from that host in the clone then needs a login. `cz repo clone` sets it when you see a private branch
+([cli](./cli.md#private-branches)). A private repository asks for a login anyway.
+
+## Pushing
+
+A commit is private when a private branch holds it and nothing that everybody sees does. `PushVet.Check` decides before
+the branch rules:
+
+| The pushed ref would hold private commits, and it is | Result                                        |
+| ---------------------------------------------------- | --------------------------------------------- |
+| a private branch on the same list                    | Accepted                                      |
+| a new branch, all private commits from one list      | Accepted, and it becomes private on that list |
+| a new branch, private commits from two lists         | Refused                                       |
+| a visible branch, or one on another list             | Refused: open a pull request                  |
+| a tag                                                | Refused                                       |
+
+- **A name taken by a hidden branch** answers `this name isn't available`, also for `a/b` when `a` is hidden.
+- **Naming what you can't see** is refused. A push that names an object it doesn't contain, and that the pusher can't
+  reach, gets `missing necessary objects`, like an object the server doesn't have.
+- The same rules run for every ref the server moves: a branch or tag made on the web, by the API or with a release, a
+  web commit to a new branch, a restored branch and a pull request.
+
+## Merging
+
+A merge that shows private commits to more people asks first, says who will see them and lists them. The API needs
+`publish_private=true` and `cz pr merge` needs `--publish`. See [pr-merge](./pr-merge.md).
+
+## Strict commits
+
+A repository's first private branch sets `repositories.private_refs_since`, which is never cleared. From then on,
+someone who doesn't manage the repository can open a commit only when one of these holds it:
+
+- a branch they see, or a tag;
+- a pull request they see: its head now, `refs/pull/N/head`, and the base and heads recorded for it.
+
+Anything else is not found, such as a commit left behind by a force-push. A repository that never had a private branch
+isn't affected.
+
+## `RefView`
+
+`internal/service/ref_view.go` holds the one read check. New code that reads Git data, pull requests or Runs goes
+through it.
+
+```go
+refs, err := h.Services.RefAccess.View(ctx, repo, viewerID) // after CanRead, which it doesn't replace
+```
+
+| Call                                              | Use it for                                                                               |
+| ------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `RefAccess.View(ctx, repo, viewerID)`             | One viewer. `nil` is a signed-out visitor or a deploy key                                |
+| `RefAccess.PublicView(ctx, repo)`                 | Anything built once and shown to many: an index, statistics, a mirror, a webhook         |
+| `RefAccess.JobView(ctx, repo, token)`             | The token a Job's runner fetches with                                                    |
+| `FullView(repo)`, `FullViewOf(owner, name)`       | The server's own work on refs it has already authorized. **It must not feed a response** |
+| `SeesBranch`, `SeesCommit`, `SeesPull`, `SeesRun` | Asking about one thing                                                                   |
+| `CreatingPrivate(list)`                           | Creating a branch that is private from the start; `0` makes a list of its own            |
+| `Merging(userID, consent)`                        | A merge by a person, with their answer about publishing                                  |
+
+- **The zero value sees nothing**, and every `CodeService` method that reads Git data takes a view, so a caller that
+  forgets it doesn't compile.
+- **A failed lookup is an error.** It never becomes a wider view.
+- **Hidden and missing are the same error**, `ErrRefNotFound`, and must stay the same response.
+- A repository opened through a view leaves hidden branches out of every listing by itself. Only a commit named by its
+  SHA needs `SeesCommit`.
+
+Store queries have the rule in SQL, because a page can't be filtered after it was cut:
+
+| Fragment                          | File                                   | Rows                                         |
+| --------------------------------- | -------------------------------------- | -------------------------------------------- |
+| `pullVisibleTo(p, user)`          | `internal/store/pull_store.go`         | Pull requests, across repositories           |
+| `seenBy(p, n)` with a `PullSight` | `internal/store/pull_store.go`         | Pull requests of one repository, from a view |
+| `listsOpenTo`                     | `internal/store/pull_store.go`         | Rows that carry a `list_id`, such as Runs    |
+| `inSight`                         | `internal/store/secret_alert_store.go` | Secret locations and events                  |
+
+`TestPrivateBranch_NoRouteLeaksIt` (`internal/router/private_leak_test.go`) walks every route as a signed-out visitor, a
+reader and a writer who isn't invited. The answer for a hidden thing must be byte for byte the one for a missing thing.
+It fails for a route parameter it doesn't know, so a new kind of address needs an entry in `fill`.
+
+## Every read path
+
+| Path                                                                         | What covers it                                                                                    |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Clone and fetch, HTTP and SSH                                                | The view's storer: advertised refs, wants and haves                                               |
+| Tree, blob, raw, blame, history, archive, commit, `.patch`, `.diff`, compare | `RefView`                                                                                         |
+| Branches page, pickers, `/api/v1` branches, commits, contents                | `RefView`                                                                                         |
+| Edit conflict                                                                | The blob must be in the branch's own history                                                      |
+| Pull request page, tabs, fragments, API, reactions                           | Lookup by number or comment, with the viewer                                                      |
+| Stacks                                                                       | Members the viewer doesn't see are left out                                                       |
+| `#N` links, linked issues, issue timeline                                    | `pullVisibleTo`; a hidden number stays plain text                                                 |
+| Milestones, search, suggestions, home, attention, open counts                | `pullVisibleTo`                                                                                   |
+| Project boards                                                               | `pullVisibleTo`; a hidden card is blank, like a private issue's                                   |
+| Code search, languages, dependencies                                         | The default branch only                                                                           |
+| Pulse, contributors, heatmap                                                 | Counted when a commit is published                                                                |
+| Activity feed, public profile                                                | No event is recorded                                                                              |
+| Notifications, email, digest                                                 | Checked when sent and on every read ([notifications](./notifications.md))                         |
+| Webhooks, push mirrors                                                       | Nothing is sent ([webhooks](./webhooks.md), [repo-mirrors](./repo-mirrors.md))                    |
+| Forks and template copies                                                    | Built from what everybody sees                                                                    |
+| Runs, logs, artifacts, statuses, caches, deployments                         | [ci](./ci.md#private-branches)                                                                    |
+| `uses:` from another repository                                              | `PublicView`                                                                                      |
+| Secret alerts                                                                | Locations on a list the writer sees ([secret-scanning](./secret-scanning.md))                     |
+| Audit log                                                                    | Says `(private branch)` instead of the name ([access-control](./access-control.md#audit-log-api)) |
+| Account export                                                               | Only what the person can still see                                                                |
+| Releases and tags                                                            | They can't hold private commits                                                                   |
+| Settings, branch rules, settings file                                        | Managers only, who see everything                                                                 |
+| Backup, `cz-admin gc`                                                        | Everything, for the operator                                                                      |
+| Wiki, gists, discussions                                                     | No branches                                                                                       |
+
+## What it doesn't hide
+
+- **That something is hidden.** Issue, pull request, Run and alert numbers have gaps, and a taken name can't be used. A
+  visible branch that a hidden pull request uses can't be deleted, and the refusal says that a pull request uses it, not
+  which.
+- **Large files by their hash.** Someone who can read the repository and knows the SHA-256 of a [Git LFS](./git-lfs.md)
+  file can download it. The hash is only in the hidden pointer file and in the file itself.
+- **Images in a conversation.** They are protected by their unguessable address and by access to the repository, as in a
+  private issue.
+- **What was fetched.** Making a branch private or removing someone doesn't reach their clone.
+- **Packages** that a private branch's Run publishes are as visible as their repository.
+- **An audit log entry can hide too much.** A name that was once private stays masked when a visible branch takes it.
+
+## Not supported
+
+- Inviting a team, or an account that can't read the repository
+- Write access by invite, or a list with more than one level
+- Private tags and releases, and private branches in a wiki
+- Sending private branches to webhooks or push mirrors
