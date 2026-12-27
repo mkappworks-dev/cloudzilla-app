@@ -31,6 +31,8 @@ type RefAccessService struct {
 	// By repository ID.
 	trunks   boundedCache[int64, *trunk]
 	nearTips int
+	// *sync.Mutex by repository ID.
+	moves sync.Map
 }
 
 func NewRefAccessService(lists *store.InviteListStore, repos *RepoService, code *CodeService) *RefAccessService {
@@ -44,6 +46,8 @@ type RefView struct {
 	repo *model.Repository
 	// Nil on a view that sees everything.
 	limits *refLimits
+	// Nil for a deploy key, a signed-out visitor and the server itself.
+	viewer *int64
 }
 
 type refLimits struct {
@@ -61,7 +65,7 @@ func (s *RefAccessService) View(ctx context.Context, repo *model.Repository, vie
 		return RefView{}, err
 	}
 	if !strict || viewerID != nil && s.repos.CanManage(ctx, repo, *viewerID) {
-		return FullView(repo), nil
+		return RefView{repo: repo, viewer: viewerID}, nil
 	}
 	var lists []int64
 	if viewerID != nil && s.repos.CanRead(ctx, repo, viewerID) {
@@ -79,7 +83,7 @@ func (s *RefAccessService) View(ctx context.Context, repo *model.Repository, vie
 			hidden[name] = true
 		}
 	}
-	return RefView{repo: repo, limits: &refLimits{svc: s, lists: lists, hidden: hidden}}, nil
+	return RefView{repo: repo, limits: &refLimits{svc: s, lists: lists, hidden: hidden}, viewer: viewerID}, nil
 }
 
 // PublicView is what a reader on no Invite list sees. Anything built once and shown to everyone is built from it.

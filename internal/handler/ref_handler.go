@@ -237,23 +237,26 @@ func (h *Handler) DeleteBranch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	deletedSHA := h.Services.Code.RefHash(r.Context(), refs, plumbing.NewBranchReferenceName(name))
-	stacked, err := h.Services.Stack.IsMemberBase(r.Context(), repo.ID, name)
-	if err != nil {
-		slog.Error("delete branch: checking stacks failed", "repo_id", repo.ID, "branch", name, "error", err)
-		writeError(w, http.StatusInternalServerError, "internal server error")
-		return
+	// Deleting a branch that isn't there succeeds, and a hidden one has to look like that.
+	if deletedSHA != "" {
+		stacked, err := h.Services.Stack.IsMemberBase(r.Context(), repo.ID, name)
+		if err != nil {
+			slog.Error("delete branch: checking stacks failed", "repo_id", repo.ID, "branch", name, "error", err)
+			writeError(w, http.StatusInternalServerError, "internal server error")
+			return
+		}
+		if stacked {
+			writeError(w, http.StatusUnprocessableEntity, stackedBaseMessage)
+			return
+		}
+		if err := h.Services.Code.DeleteBranch(r.Context(), refs, name); err != nil {
+			slog.Error("operation failed", "error", err)
+			writeError(w, http.StatusInternalServerError, "internal server error")
+			return
+		}
+		h.Services.Repo.CloseForkPullsOfBranch(r.Context(), repo, name)
+		h.dispatchRefEvent(r.Context(), repo, claims.Username, "delete", plumbing.NewBranchReferenceName(name), deletedSHA)
 	}
-	if stacked {
-		writeError(w, http.StatusUnprocessableEntity, stackedBaseMessage)
-		return
-	}
-	if err := h.Services.Code.DeleteBranch(r.Context(), refs, name); err != nil {
-		slog.Error("operation failed", "error", err)
-		writeError(w, http.StatusInternalServerError, "internal server error")
-		return
-	}
-	h.Services.Repo.CloseForkPullsOfBranch(r.Context(), repo, name)
-	h.dispatchRefEvent(r.Context(), repo, claims.Username, "delete", plumbing.NewBranchReferenceName(name), deletedSHA)
 
 	if r.Header.Get("HX-Request") == "true" {
 		list, err := h.branchList(r, refs, owner, repoName, repo, true)

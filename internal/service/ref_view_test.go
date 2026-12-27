@@ -58,7 +58,7 @@ func (p *privateRefs) newList(creator ciUser) *model.InviteList {
 
 func (p *privateRefs) makePrivate(branch string, l *model.InviteList) {
 	p.t.Helper()
-	if err := p.lists.AddBranch(testCtx, p.repo.ID, branch, l.ID, *l.CreatedBy); err != nil {
+	if err := p.lists.AddBranch(testCtx, p.repo.ID, branch, l.ID, l.CreatedBy); err != nil {
 		p.t.Fatal(err)
 	}
 }
@@ -304,11 +304,11 @@ func TestRefAccess_WithoutPrivateBranchesOneQueryAndNoWalk(t *testing.T) {
 
 func TestInviteListStore_OneLiveRowPerName(t *testing.T) {
 	p := newPrivateRefs(t)
-	if err := p.lists.AddBranch(testCtx, p.repo.ID, "secret", p.list.ID, p.creator.id); err != store.ErrBranchAlreadyPrivate {
+	if err := p.lists.AddBranch(testCtx, p.repo.ID, "secret", p.list.ID, &p.creator.id); err != store.ErrBranchAlreadyPrivate {
 		t.Errorf("a second live row: %v", err)
 	}
 	p.exec(`UPDATE private_branches SET deleted_at = NOW() WHERE repo_id = $1`, p.repo.ID)
-	if err := p.lists.AddBranch(testCtx, p.repo.ID, "secret", p.list.ID, p.creator.id); err != nil {
+	if err := p.lists.AddBranch(testCtx, p.repo.ID, "secret", p.list.ID, &p.creator.id); err != nil {
 		t.Errorf("after the branch was deleted: %v", err)
 	}
 }

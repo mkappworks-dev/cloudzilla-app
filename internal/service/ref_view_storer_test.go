@@ -2,9 +2,12 @@ package service_test
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/storage/filesystem"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -56,5 +59,32 @@ func TestCreateBranchAt_RefusesAHiddenCommit(t *testing.T) {
 	p.invite(writer)
 	if err := p.svcs.Code.CreateBranchAt(testCtx, p.view(testCtx, &writer.id), "mine", p.hidden); err != nil {
 		t.Errorf("as an invited writer: %v", err)
+	}
+}
+
+func TestCreateBranch_AFailedRefWriteLeavesNoPrivateRow(t *testing.T) {
+	p := newPrivateRefs(t)
+	st, ok := p.git(p.repo).Storer.(*filesystem.Storage)
+	if !ok {
+		t.Fatal("the repository isn't on disk")
+	}
+	heads := filepath.Join(st.Filesystem().Root(), "refs", "heads")
+	if err := os.Chmod(heads, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(heads, 0o700) })
+	v := p.view(testCtx, &p.creator.id)
+	if err := p.svcs.Code.CreateBranch(testCtx, v, "next", "secret"); err == nil {
+		t.Fatal("the branch was made")
+	}
+	live, err := p.lists.LiveBranches(testCtx, p.repo.ID)
+	if err != nil || len(live) != 1 {
+		t.Errorf("private branches = %v, %v", live, err)
+	}
+	if err := os.Chmod(heads, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.svcs.Code.CreateBranch(testCtx, v, "next", "secret"); err != nil {
+		t.Errorf("a second try: %v", err)
 	}
 }

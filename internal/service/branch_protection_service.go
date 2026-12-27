@@ -42,7 +42,7 @@ func IsRuleRefusal(err error) bool {
 		}
 	}
 	var secret *SecretDetectedError
-	return errors.As(err, &secret)
+	return errors.As(err, &secret) || isPublishRefusal(err)
 }
 
 func errPullRequestRequired(rule *model.BranchProtection) error {

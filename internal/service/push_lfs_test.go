@@ -92,7 +92,7 @@ func TestPushVet_LFSVerification(t *testing.T) {
 
 	begin := func(cfg config.LFSConfig) *PushVet {
 		svc := NewPushVetService(nil, nil).WithLFS(stores.LFS, cfg)
-		return svc.Begin(ctx, repo, gitRepo, 0)
+		return svc.Begin(ctx, repo, gitRepo, 0, RefView{})
 	}
 	update := &packp.Command{Name: "refs/heads/feature", Old: plumbing.ZeroHash, New: tip}
 
@@ -139,7 +139,7 @@ func TestPushVet_LFSBlobCapIsConfigurable(t *testing.T) {
 		refused bool
 	}{{1, false}, {2, true}, {0, true}} {
 		cfg := config.LFSConfig{Enabled: true, VerifyPointersOnPush: true, PushCheckMaxBlobs: tc.max}
-		err := NewPushVetService(nil, nil).WithLFS(stores.LFS, cfg).Begin(ctx, repo, gitRepo, 0).checkLFS(update)
+		err := NewPushVetService(nil, nil).WithLFS(stores.LFS, cfg).Begin(ctx, repo, gitRepo, 0, RefView{}).checkLFS(update)
 		if (err != nil) != tc.refused {
 			t.Errorf("push_check_max_blobs %d: err = %v, want refused %v", tc.max, err, tc.refused)
 		}

@@ -731,6 +731,9 @@ func (h *Handler) newBranchName(ctx context.Context, refs service.RefView, repo 
 		return name, err.Error()
 	}
 	exists, err := h.Services.Code.BranchExists(ctx, refs, name)
+	if errors.Is(err, service.ErrRefNameUnavailable) {
+		return name, "This name isn't available. Pick another name."
+	}
 	if err != nil {
 		slog.Error("web commit: branch lookup failed", "owner", repo.OwnerName, "repo", repo.Name, "branch", name, "error", err)
 		return name, "Couldn't check whether that branch exists."

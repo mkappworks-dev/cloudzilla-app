@@ -27,3 +27,5 @@ Spec: [../spec.md](../spec.md) (Creating, sharing and making visible; API; Audit
 - [ ] An invite sleeps and wakes with repository access, by team, SCIM and SAML group changes
 - [ ] Make visible leaves merged and closed pull requests hidden
 - [ ] Pages match the mock in light and dark at 1440, 820 and 390
+- [ ] In a public repository, the clone menu tells a viewer who sees a private branch to use SSH, or
+  `http.<url>.proactiveAuth basic` over HTTPS

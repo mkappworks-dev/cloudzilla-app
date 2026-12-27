@@ -68,6 +68,7 @@ type CodeService struct {
 	lineSlots     chan struct{}
 	signatures    *SignatureService
 	commits       serverCommitter
+	refAccess     *RefAccessService
 }
 
 func (s *CodeService) WithServerCommits(ctx context.Context, c serverCommitter) *CodeService {

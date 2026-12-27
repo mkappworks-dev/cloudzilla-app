@@ -164,7 +164,7 @@ func (s *CodeService) CommitFileOnNewBranch(ctx context.Context, v RefView, bran
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	return s.commitNewBranch(ctx, repo, newBranch, tip, rootHash, author, message, checks...)
+	return s.commitNewBranch(ctx, v, repo, newBranch, tip, rootHash, author, message, checks...)
 }
 
 // Paths and collisions are checked before any file is opened; a failure after that still moves no ref.
@@ -230,7 +230,7 @@ func (s *CodeService) commitFiles(ctx context.Context, v RefView, branch, newBra
 	if newBranch == "" {
 		return s.commitToBranch(ctx, repo, branch, parent, rootHash, author, message, checks...)
 	}
-	return s.commitNewBranch(ctx, repo, newBranch, parent, rootHash, author, message, checks...)
+	return s.commitNewBranch(ctx, v, repo, newBranch, parent, rootHash, author, message, checks...)
 }
 
 func CleanUploadPaths(files []UploadedFile) ([]string, error) {
@@ -431,7 +431,7 @@ func (s *CodeService) commitToBranch(ctx context.Context, repo *gogit.Repository
 	return upd, nil
 }
 
-func (s *CodeService) commitNewBranch(ctx context.Context, repo *gogit.Repository, newBranch string, parent *object.Commit, rootHash plumbing.Hash, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
+func (s *CodeService) commitNewBranch(ctx context.Context, v RefView, repo *gogit.Repository, newBranch string, parent *object.Commit, rootHash plumbing.Hash, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
 	commitHash, err := s.writeCommit(ctx, repo, parent, rootHash, author, message)
 	if err != nil {
 		return RefUpdate{}, err
@@ -439,7 +439,9 @@ func (s *CodeService) commitNewBranch(ctx context.Context, repo *gogit.Repositor
 	if err := runChecks(repo, plumbing.ZeroHash, commitHash, checks); err != nil {
 		return RefUpdate{}, err
 	}
-	if err := gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(newBranch), plumbing.ZeroHash, commitHash); err != nil {
+	ref := plumbing.NewBranchReferenceName(newBranch)
+	err = s.moveRef(ctx, v, repo, ref, commitHash, func() error { return gitref.Move(repo.Storer, ref, plumbing.ZeroHash, commitHash) })
+	if err != nil {
 		// Move reports a branch that already exists as ErrMoved.
 		if errors.Is(err, gitref.ErrMoved) {
 			return RefUpdate{}, fmt.Errorf("%w: %s", ErrBranchExists, newBranch)
@@ -582,6 +584,9 @@ func (s *CodeService) FreeBranchName(ctx context.Context, v RefView, prefix stri
 	}
 	for n := 1; ; n++ {
 		name := prefix + strconv.Itoa(n)
+		if v.nameTaken(plumbing.NewBranchReferenceName(name)) {
+			continue
+		}
 		_, err := repo.Reference(plumbing.NewBranchReferenceName(name), true)
 		if errors.Is(err, plumbing.ErrReferenceNotFound) {
 			return name, nil
@@ -596,6 +601,10 @@ func (s *CodeService) BranchExists(ctx context.Context, v RefView, branch string
 	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return false, err
+	}
+	// For whoever is picking a name. A read of the branch gets the answer of a missing one instead.
+	if v.nameTaken(plumbing.NewBranchReferenceName(branch)) {
+		return false, ErrRefNameUnavailable
 	}
 	_, err = repo.Reference(plumbing.NewBranchReferenceName(branch), true)
 	if errors.Is(err, plumbing.ErrReferenceNotFound) {
@@ -646,7 +655,7 @@ func (s *CodeService) editFile(ctx context.Context, v RefView, branch, newBranch
 	if newBranch == "" {
 		return s.commitOnto(ctx, repo, plumbing.NewBranchReferenceName(branch), tip, rootHash, author, message, checks...)
 	}
-	return s.commitNewBranch(ctx, repo, newBranch, tip, rootHash, author, message, checks...)
+	return s.commitNewBranch(ctx, v, repo, newBranch, tip, rootHash, author, message, checks...)
 }
 
 // DeleteFile returns the nearest folder of filePath that remains, "" for the root.

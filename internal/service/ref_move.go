@@ -1,0 +1,262 @@
+package service
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"sync"
+
+	gogit "github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
+	"github.com/go-git/go-git/v5/plumbing/storer"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+)
+
+// None of these may name a branch, a list or a person: the pusher may be somebody who can't see the private branch.
+var (
+	ErrWouldPublish     = errors.New("this would publish commits of a private branch; open a pull request instead")
+	ErrTagWouldPublish  = errors.New("this tag would publish commits of a private branch")
+	ErrOtherInviteList  = errors.New("some of these commits belong to a private branch with another invite list")
+	ErrOnlyNewIsPrivate = errors.New("the private option only works for a new branch; use Make private for an existing one")
+	ErrDefaultPrivate   = errors.New("the default branch can't be private")
+	ErrNoPrivateOwner   = errors.New("a private branch needs a person who creates it")
+)
+
+func isPublishRefusal(err error) bool {
+	for _, target := range []error{ErrWouldPublish, ErrTagWouldPublish, ErrOtherInviteList, ErrOnlyNewIsPrivate, ErrDefaultPrivate, ErrNoPrivateOwner, ErrRefNameUnavailable} {
+		if errors.Is(err, target) {
+			return true
+		}
+	}
+	return false
+}
+
+// refMove is one accepted ref update. settle must be called on it, once: it holds the repository's lock.
+type refMove struct {
+	notice string
+	settle func(moved bool)
+}
+
+// beginMove decides what a ref update does to private commits, and writes the row that hides a new branch before its
+// ref exists. The lock keeps a delete and a create of one name apart, or the delete could unhide the new branch.
+func (s *RefAccessService) beginMove(ctx context.Context, v RefView, git *gogit.Repository, cmd *packp.Command, private bool) (refMove, error) {
+	open := refMove{settle: func(bool) {}}
+	// A view made from names alone has no repository ID. Only tests and the seed move refs with one.
+	if s == nil || v.repo == nil || v.repo.ID == 0 {
+		return open, nil
+	}
+	strict, err := s.lists.Strict(ctx, v.repo.ID)
+	if err != nil || !strict && !private {
+		return open, err
+	}
+	lock := s.moveLock(v.repo.ID)
+	lock.Lock()
+	m, err := s.decideMove(ctx, v, git, cmd, private)
+	if err != nil {
+		lock.Unlock()
+		return refMove{}, err
+	}
+	return refMove{notice: m.notice, settle: func(moved bool) {
+		defer lock.Unlock()
+		m.settle(moved)
+	}}, nil
+}
+
+func (s *RefAccessService) moveLock(repoID int64) *sync.Mutex {
+	lock, _ := s.moves.LoadOrStore(repoID, &sync.Mutex{})
+	return lock.(*sync.Mutex)
+}
+
+func (s *RefAccessService) decideMove(ctx context.Context, v RefView, git *gogit.Repository, cmd *packp.Command, private bool) (refMove, error) {
+	open := refMove{settle: func(bool) {}}
+	// An earlier ref of the same push may have made a list.
+	if v.limits != nil {
+		fresh, err := s.View(ctx, v.repo, v.viewer)
+		if err != nil {
+			return open, err
+		}
+		v = fresh
+	}
+	if v.nameTaken(cmd.Name) {
+		return open, ErrRefNameUnavailable
+	}
+	live, err := s.lists.LiveBranches(ctx, v.repo.ID)
+	if err != nil {
+		return open, err
+	}
+	name := cmd.Name.Short()
+	own, isPrivate := live[name]
+	isPrivate = isPrivate && cmd.Name.IsBranch()
+	later := context.WithoutCancel(ctx)
+
+	if cmd.New.IsZero() {
+		if !isPrivate {
+			return open, nil
+		}
+		return refMove{settle: func(moved bool) {
+			if !moved {
+				return
+			}
+			if err := s.lists.BranchDeleted(later, v.repo.ID, name); err != nil {
+				slog.Error("private branch: its ref is gone but its row stays, so its name stays taken", "repo_id", v.repo.ID, "error", err)
+			}
+		}}, nil
+	}
+
+	held, err := s.privateListsOf(ctx, v.repo, git, live, cmd.New)
+	if err != nil {
+		return open, err
+	}
+	if !cmd.Name.IsBranch() {
+		switch {
+		case len(held) > 0:
+			return open, ErrTagWouldPublish
+		case private:
+			return open, ErrOnlyNewIsPrivate
+		}
+		return open, nil
+	}
+	if isPrivate {
+		delete(held, own)
+		if len(held) > 0 {
+			return open, ErrOtherInviteList
+		}
+		return open, nil
+	}
+	raw, err := unfiltered(git)
+	if err != nil {
+		return open, err
+	}
+	_, err = raw.Storer.Reference(cmd.Name)
+	if err != nil && !errors.Is(err, plumbing.ErrReferenceNotFound) {
+		return open, err
+	}
+	switch exists := err == nil; {
+	case len(held) > 0 && (exists || name == v.repo.DefaultBranch):
+		return open, ErrWouldPublish
+	case len(held) > 1:
+		return open, ErrOtherInviteList
+	case len(held) == 1:
+		for list := range held {
+			if v.limits != nil && !v.onList(&list) {
+				return open, ErrWouldPublish
+			}
+			return s.addPrivate(ctx, v, name, list, 0, name+" is private: it holds commits of a private branch, so the same people see it.")
+		}
+	case !private:
+		return open, nil
+	case exists:
+		return open, ErrOnlyNewIsPrivate
+	case name == v.repo.DefaultBranch:
+		return open, ErrDefaultPrivate
+	case v.viewer == nil:
+		return open, ErrNoPrivateOwner
+	}
+	list, err := s.lists.Create(ctx, v.repo.ID, *v.viewer)
+	if err != nil {
+		return open, err
+	}
+	m, err := s.addPrivate(ctx, v, name, list.ID, list.ID, name+" is private: only you, the people you invite and the repository's admins see it.")
+	if err != nil {
+		if derr := s.lists.DeleteUnused(later, list.ID); derr != nil {
+			slog.Warn("private branch: an empty invite list stays", "repo_id", v.repo.ID, "error", derr)
+		}
+	}
+	return m, err
+}
+
+// newList is the list made for this branch, or 0.
+func (s *RefAccessService) addPrivate(ctx context.Context, v RefView, name string, list, newList int64, notice string) (refMove, error) {
+	if err := s.lists.AddBranch(ctx, v.repo.ID, name, list, v.viewer); err != nil {
+		return refMove{}, err
+	}
+	later := context.WithoutCancel(ctx)
+	return refMove{notice: notice, settle: func(moved bool) {
+		if moved {
+			return
+		}
+		err := s.lists.RemoveBranch(later, v.repo.ID, name)
+		if err == nil && newList != 0 {
+			err = s.lists.DeleteUnused(later, newList)
+		}
+		if err != nil {
+			slog.Error("private branch: a row stays for a branch that wasn't made", "repo_id", v.repo.ID, "error", err)
+		}
+	}}, nil
+}
+
+// privateListsOf returns the lists of the private branches that hold a commit to reaches and the public doesn't see.
+func (s *RefAccessService) privateListsOf(ctx context.Context, repo *model.Repository, git *gogit.Repository, live map[string]int64, to plumbing.Hash) (map[int64]bool, error) {
+	held := map[int64]bool{}
+	if len(live) == 0 {
+		return held, nil
+	}
+	raw, err := unfiltered(git)
+	if err != nil {
+		return nil, err
+	}
+	hidden := make(map[string]bool, len(live))
+	tips := []plumbing.Hash{to}
+	tipOf := make(map[string]plumbing.Hash, len(live))
+	for name := range live {
+		hidden[name] = true
+		ref, err := raw.Storer.Reference(plumbing.NewBranchReferenceName(name))
+		if errors.Is(err, plumbing.ErrReferenceNotFound) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		tipOf[name] = ref.Hash()
+		tips = append(tips, ref.Hash())
+	}
+	public := RefView{repo: repo, limits: &refLimits{svc: s, hidden: hidden}}
+	added, err := gittransport.AddedByTip(refViewStorer{raw.Storer, ctx, public}, tips)
+	if err != nil {
+		return nil, err
+	}
+	// The refs say nothing of commits that a visible pull request alone still shows.
+	isPublic := public.commitCheck(ctx, raw)
+	for name, tip := range tipOf {
+		list := live[name]
+		if held[list] {
+			continue
+		}
+		for h := range added[tip] {
+			if _, ok := added[to][h]; !ok {
+				continue
+			}
+			sees, err := isPublic(h)
+			if err != nil {
+				return nil, err
+			}
+			if !sees {
+				held[list] = true
+				break
+			}
+		}
+	}
+	return held, nil
+}
+
+// moveRef runs move, which writes or deletes a ref for v's viewer, unless that would publish private commits.
+func (s *CodeService) moveRef(ctx context.Context, v RefView, repo *gogit.Repository, name plumbing.ReferenceName, to plumbing.Hash, move func() error) error {
+	m, err := s.refAccess.beginMove(ctx, v, repo, &packp.Command{Name: name, New: to}, false)
+	if err != nil {
+		return err
+	}
+	err = move()
+	m.settle(err == nil)
+	return err
+}
+
+// Transport is what a Git client of this viewer is served from. The func is nil when it may name any object.
+func (v RefView) Transport(ctx context.Context, git *gogit.Repository) (storer.Storer, func(plumbing.Hash) (bool, error)) {
+	if v.repo != nil && v.limits == nil {
+		return git.Storer, nil
+	}
+	return refViewStorer{git.Storer, ctx, v}, v.commitCheck(ctx, git)
+}

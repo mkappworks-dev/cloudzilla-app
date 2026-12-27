@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
@@ -145,8 +146,7 @@ func (s *CodeService) CreateBranch(ctx context.Context, v RefView, name, fromRef
 	if err := runChecks(repo, plumbing.ZeroHash, commit.Hash, checks); err != nil {
 		return err
 	}
-	ref := plumbing.NewHashReference(plumbing.NewBranchReferenceName(name), commit.Hash)
-	return repo.Storer.SetReference(ref)
+	return s.createRef(ctx, v, repo, plumbing.NewBranchReferenceName(name), commit.Hash)
 }
 
 // hash must name a commit already in the repository.
@@ -167,7 +167,13 @@ func (s *CodeService) CreateBranchAt(ctx context.Context, v RefView, name string
 	if err := runChecks(repo, plumbing.ZeroHash, hash, checks); err != nil {
 		return err
 	}
-	return repo.Storer.SetReference(plumbing.NewHashReference(plumbing.NewBranchReferenceName(name), hash))
+	return s.createRef(ctx, v, repo, plumbing.NewBranchReferenceName(name), hash)
+}
+
+func (s *CodeService) createRef(ctx context.Context, v RefView, repo *gogit.Repository, name plumbing.ReferenceName, to plumbing.Hash) error {
+	return s.moveRef(ctx, v, repo, name, to, func() error {
+		return repo.Storer.SetReference(plumbing.NewHashReference(name, to))
+	})
 }
 
 func (s *CodeService) ResolveBranchOrTag(ctx context.Context, v RefView, short string) (*object.Commit, plumbing.ReferenceName, error) {
@@ -204,7 +210,8 @@ func (s *CodeService) DeleteBranch(ctx context.Context, v RefView, name string) 
 	if err != nil {
 		return err
 	}
-	return repo.Storer.RemoveReference(plumbing.NewBranchReferenceName(name))
+	ref := plumbing.NewBranchReferenceName(name)
+	return s.moveRef(ctx, v, repo, ref, plumbing.ZeroHash, func() error { return repo.Storer.RemoveReference(ref) })
 }
 
 // DeleteBranchAt removes branch name only while it still points at at, so a push since the caller read it keeps its
@@ -214,7 +221,8 @@ func (s *CodeService) DeleteBranchAt(ctx context.Context, v RefView, name string
 	if err != nil {
 		return err
 	}
-	return gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(name), at, plumbing.ZeroHash)
+	ref := plumbing.NewBranchReferenceName(name)
+	return s.moveRef(ctx, v, repo, ref, plumbing.ZeroHash, func() error { return gitref.Move(repo.Storer, ref, at, plumbing.ZeroHash) })
 }
 
 func (s *CodeService) CreateTag(ctx context.Context, v RefView, name, fromRef string) error {
@@ -243,7 +251,7 @@ func (s *CodeService) CreateTagAs(ctx context.Context, v RefView, name, fromRef 
 	if err := runChecks(repo, plumbing.ZeroHash, ref.Hash(), checks); err != nil {
 		return err
 	}
-	return repo.Storer.SetReference(ref)
+	return s.createRef(ctx, v, repo, ref.Name(), ref.Hash())
 }
 
 func (s *CodeService) DeleteTag(ctx context.Context, v RefView, name string) error {

@@ -43,7 +43,7 @@ func (s *InviteListStore) AddMember(ctx context.Context, listID, userID, invited
 }
 
 // AddBranch must run before the ref is written: a row without its ref hides nothing, a ref without its row is public.
-func (s *InviteListStore) AddBranch(ctx context.Context, repoID int64, name string, listID, createdBy int64) error {
+func (s *InviteListStore) AddBranch(ctx context.Context, repoID int64, name string, listID int64, createdBy *int64) error {
 	// One statement, so the repository is strict in the same instant that it has a private branch.
 	_, err := s.db.ExecContext(ctx,
 		`WITH strict AS (
@@ -57,6 +57,29 @@ func (s *InviteListStore) AddBranch(ctx context.Context, repoID int64, name stri
 	}
 	if err != nil {
 		return fmt.Errorf("private branch add: %w", err)
+	}
+	return nil
+}
+
+// RemoveBranch forgets a branch whose ref was never written. A deleted branch keeps its row: see BranchDeleted.
+func (s *InviteListStore) RemoveBranch(ctx context.Context, repoID int64, name string) error {
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM private_branches WHERE repo_id = $1 AND name = $2 AND deleted_at IS NULL`, repoID, name); err != nil {
+		return fmt.Errorf("private branch remove: %w", err)
+	}
+	return nil
+}
+
+func (s *InviteListStore) BranchDeleted(ctx context.Context, repoID int64, name string) error {
+	if _, err := s.db.ExecContext(ctx, `UPDATE private_branches SET deleted_at = NOW() WHERE repo_id = $1 AND name = $2 AND deleted_at IS NULL`, repoID, name); err != nil {
+		return fmt.Errorf("private branch deleted: %w", err)
+	}
+	return nil
+}
+
+func (s *InviteListStore) DeleteUnused(ctx context.Context, listID int64) error {
+	if _, err := s.db.ExecContext(ctx,
+		`DELETE FROM invite_lists l WHERE l.id = $1 AND NOT EXISTS (SELECT 1 FROM private_branches b WHERE b.list_id = l.id)`, listID); err != nil {
+		return fmt.Errorf("invite list delete unused: %w", err)
 	}
 	return nil
 }

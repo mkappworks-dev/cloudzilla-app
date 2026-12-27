@@ -137,6 +137,12 @@ repository, tips and SHA. A commit asked for by branch or tag name needs no walk
 advertisement, for receive-pack too, and refuses a want the view doesn't see. Haves are filtered as well: a client that
 claims a hidden commit would otherwise get a pack that shows the server knows it.
 
+**Fetching over HTTPS from a public repository.** Git asks for the refs without credentials first, and sends them only
+after a `401`. A public repository answers that request, so an invited person sees no private branch and no hint. A `401`
+would break every anonymous clone. SSH works, and so does `http.<url>.proactiveAuth basic` (Git 2.46). The docs say so,
+the clone menu shows it to somebody who sees a private branch, and `cz` sets it when it clones. A push always
+authenticates.
+
 **Push**, in `PushVet.Check`, before the branch rules. A commit is **private** when a private branch holds it and
 nothing in the public view does.
 

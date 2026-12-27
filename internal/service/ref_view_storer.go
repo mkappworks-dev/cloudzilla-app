@@ -70,7 +70,11 @@ func (s refViewStorer) Reference(name plumbing.ReferenceName) (*plumbing.Referen
 	if name.IsTag() {
 		return s.Storer.Reference(name)
 	}
-	if !name.IsBranch() || !s.v.SeesBranch(name.Short()) {
+	if !name.IsBranch() {
+		// "refs/HEADS/x" is refs/heads/x on a file system that ignores case.
+		return exactRef(s.Storer, name)
+	}
+	if !s.v.SeesBranch(name.Short()) {
 		return nil, plumbing.ErrReferenceNotFound
 	}
 	for hidden := range s.v.limits.hidden {
@@ -89,8 +93,17 @@ func (s refViewStorer) IterReferences() (storer.ReferenceIter, error) {
 	}
 	return storer.NewReferenceFilteredIter(func(r *plumbing.Reference) bool {
 		n := r.Name()
-		return n == plumbing.HEAD || n.IsTag() || n.IsBranch() && s.v.SeesBranch(n.Short())
+		_, pull := pullOfRef(n)
+		return !pull && (!n.IsBranch() || s.v.SeesBranch(n.Short()))
 	}, it), nil
+}
+
+// go-git sends stored deltas as they are only from a storer that has this method.
+func (s refViewStorer) DeltaObject(t plumbing.ObjectType, h plumbing.Hash) (plumbing.EncodedObject, error) {
+	if d, ok := s.Storer.(storer.DeltaObjectStorer); ok {
+		return d.DeltaObject(t, h)
+	}
+	return s.EncodedObject(t, h)
 }
 
 func (s refViewStorer) SetReference(ref *plumbing.Reference) error {
@@ -116,10 +129,14 @@ func (s refViewStorer) RemoveReference(name plumbing.ReferenceName) error {
 
 // nameTaken reports a branch name that a hidden branch has, or that can't exist beside it, as a can't beside a/b.
 func (v RefView) nameTaken(name plumbing.ReferenceName) bool {
-	if v.limits == nil || !name.IsBranch() {
+	if v.limits == nil {
 		return false
 	}
-	want := strings.ToLower(name.Short())
+	// Any spelling of refs/heads/ is that folder on a file system that ignores case.
+	want, ok := strings.CutPrefix(strings.ToLower(name.String()), "refs/heads/")
+	if !ok {
+		return false
+	}
 	for hidden := range v.limits.hidden {
 		have := strings.ToLower(hidden)
 		if have == want || strings.HasPrefix(have, want+"/") || strings.HasPrefix(want, have+"/") {

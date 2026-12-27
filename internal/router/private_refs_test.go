@@ -38,6 +38,7 @@ type privateRepo struct {
 	path                     string
 	hidden, visible          string
 	owner, invited, stranger *http.Cookie
+	invitedID, strangerID    int64
 }
 
 // newPrivateRepo is a public repository with a private branch one commit ahead of main. stranger is a writer nobody
@@ -56,7 +57,7 @@ func newPrivateRepo(t *testing.T) *privateRepo {
 	invitedID, _, invited := user("i")
 	strangerID, _, stranger := user("s")
 
-	p := &privateRepo{t: t, h: h, svc: svc, db: db, path: "/" + owner + "/src", owner: ownerCookie, invited: invited, stranger: stranger}
+	p := &privateRepo{t: t, h: h, svc: svc, db: db, path: "/" + owner + "/src", owner: ownerCookie, invited: invited, stranger: stranger, invitedID: invitedID, strangerID: strangerID}
 	repo, err := svc.Repo.Create(ctx, ownerID, owner, "src", "", false, service.RepoInitOptions{AddREADME: true})
 	if err != nil {
 		t.Fatal(err)
@@ -71,7 +72,7 @@ func newPrivateRepo(t *testing.T) *privateRepo {
 	if p.list, err = lists.Create(ctx, repo.ID, invitedID); err != nil {
 		t.Fatal(err)
 	}
-	if err := lists.AddBranch(ctx, repo.ID, hiddenBranch, p.list.ID, invitedID); err != nil {
+	if err := lists.AddBranch(ctx, repo.ID, hiddenBranch, p.list.ID, &invitedID); err != nil {
 		t.Fatal(err)
 	}
 	author := service.GitAuthor{Name: "Tester", Email: "tester@example.com"}

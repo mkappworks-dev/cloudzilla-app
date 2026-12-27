@@ -2,7 +2,7 @@
 
 Created: 2026-12-27
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 
 Spec: [../spec.md](../spec.md) (Git transport)
@@ -24,11 +24,11 @@ Spec: [../spec.md](../spec.md) (Git transport)
 
 ## Acceptance criteria
 
-- [ ] Native git over HTTP and SSH: each row of the push table
-- [ ] A want for a hidden commit, tree and blob is refused, and the answer is that of an object that doesn't exist
-- [ ] A pack that names a hidden commit, tree, blob or delta base is refused
-- [ ] `git push -o private` over HTTP and SSH: a new branch, two that build on each other, two that don't, an existing
+- [x] Native git over HTTP and SSH: each row of the push table
+- [x] A want for a hidden commit, tree and blob is refused, and the answer is that of an object that doesn't exist
+- [x] A pack that names a hidden commit, tree, blob or delta base is refused
+- [x] `git push -o private` over HTTP and SSH: a new branch, two that build on each other, two that don't, an existing
   visible branch, a tag, a delete, an unknown option and a deploy key
-- [ ] A push without options, and one from a client that never sends the capability, work as before
-- [ ] A deploy key and an uninvited writer see no hidden name in any message
-- [ ] A failed ref write leaves no private row, and no ref is ever visible in between
+- [x] A push without options, and one from a client that never sends the capability, work as before
+- [x] A deploy key and an uninvited writer see no hidden name in any message
+- [x] A failed ref write leaves no private row, and no ref is ever visible in between

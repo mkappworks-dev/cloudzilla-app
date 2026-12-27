@@ -17,9 +17,7 @@ import (
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing/format/pktline"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
-	"github.com/go-git/go-git/v5/plumbing/protocol/packp/capability"
 	"github.com/go-git/go-git/v5/plumbing/transport"
-	"github.com/go-git/go-git/v5/plumbing/transport/server"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/metrics"
@@ -199,6 +197,20 @@ func (h *Handler) gitCanPush(w http.ResponseWriter, r *http.Request, repo *model
 	return false
 }
 
+func (h *Handler) gitRefView(w http.ResponseWriter, r *http.Request, repo *model.Repository, gu *gitUser) (service.RefView, bool) {
+	var viewer *int64
+	if gu != nil {
+		viewer = &gu.ID
+	}
+	refs, err := h.Services.RefAccess.View(r.Context(), repo, viewer)
+	if err != nil {
+		slog.Error("git-http: ref view", "repo_id", repo.ID, "error", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return service.RefView{}, false
+	}
+	return refs, true
+}
+
 func (h *Handler) GitInfoRefs(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := strings.TrimSuffix(chi.URLParam(r, "repo"), ".git")
@@ -214,6 +226,10 @@ func (h *Handler) GitInfoRefs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if svc == "git-receive-pack" && !h.gitCanPush(w, r, repo, gu) {
+		return
+	}
+	refs, ok := h.gitRefView(w, r, repo, gu)
+	if !ok {
 		return
 	}
 	liftDeadlines(w)
@@ -235,8 +251,8 @@ func (h *Handler) GitInfoRefs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// MapLoader is keyed on ep.String() (e.g. "file:///"), not the input to NewEndpoint.
-	srv := server.NewServer(server.MapLoader{ep.String(): gittransport.HidePullRefs(gitRepo.Storer)})
+	st, sees := refs.Transport(r.Context(), gitRepo)
+	srv := gittransport.NewServer(st, gittransport.Hooks{SeesCommit: sees})
 
 	w.Header().Set("Content-Type", fmt.Sprintf("application/x-git-%s-advertisement", strings.TrimPrefix(svc, "git-")))
 
@@ -282,7 +298,12 @@ func (h *Handler) GitUploadPack(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := strings.TrimSuffix(chi.URLParam(r, "repo"), ".git")
 
-	if _, _, ok := h.gitReadableRepo(w, r, owner, repoName); !ok {
+	repo, gu, ok := h.gitReadableRepo(w, r, owner, repoName)
+	if !ok {
+		return
+	}
+	refs, ok := h.gitRefView(w, r, repo, gu)
+	if !ok {
 		return
 	}
 
@@ -324,8 +345,8 @@ func (h *Handler) GitUploadPack(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	srv := server.NewServer(server.MapLoader{ep.String(): gittransport.HidePullRefs(gitRepo.Storer)})
-	sess, err := srv.NewUploadPackSession(ep, nil)
+	st, sees := refs.Transport(r.Context(), gitRepo)
+	sess, err := gittransport.NewServer(st, gittransport.Hooks{SeesCommit: sees}).NewUploadPackSession(ep, nil)
 	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
@@ -367,6 +388,10 @@ func (h *Handler) GitReceivePack(w http.ResponseWriter, r *http.Request) {
 
 	repo, gu, ok := h.gitReadableRepo(w, r, owner, repoName)
 	if !ok || !h.gitCanPush(w, r, repo, gu) {
+		return
+	}
+	refs, ok := h.gitRefView(w, r, repo, gu)
+	if !ok {
 		return
 	}
 	liftDeadlines(w)
@@ -425,8 +450,8 @@ func (h *Handler) GitReceivePack(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	vet := h.Services.PushVet.Begin(r.Context(), repo, gitRepo, gu.ID)
-	sess, err := gittransport.NewServer(gitRepo.Storer, vet.Check).NewReceivePackSession(ep, nil)
+	vet := h.Services.PushVet.Begin(r.Context(), repo, gitRepo, gu.ID, refs)
+	sess, err := vet.Server().NewReceivePackSession(ep, nil)
 	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
@@ -452,6 +477,12 @@ func (h *Handler) GitReceivePack(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	options, err := gittransport.ReadPushOptions(req)
+	if err != nil {
+		http.Error(w, "failed to read push options", http.StatusBadRequest)
+		return
+	}
+	vet.Options(options)
 	vet.Expect(req.Commands)
 	quotaRefusal, err := h.Services.Quota.CapPush(r.Context(), repo, req.Commands, limiter)
 	if err != nil {
@@ -493,9 +524,7 @@ func (h *Handler) GitReceivePack(w http.ResponseWriter, r *http.Request) {
 	)
 
 	w.Header().Set("Content-Type", "application/x-git-receive-pack-result")
-	if status != nil && req.Capabilities.Supports(capability.ReportStatus) {
-		status.Encode(w) //nolint:errcheck
-	}
+	_ = gittransport.WriteStatus(w, req.Capabilities, status, vet.Messages())
 
 	// Run side effects only for refs go-git applied — a per-ref failure
 	// surfaces in status, not as a ReceivePack error.

@@ -29,6 +29,8 @@ type connectivity struct {
 	// as blobs. They're apart because a blob entry is only checked for
 	// presence, which says nothing of a tree with its hash.
 	trees, blobs map[plumbing.Hash]struct{}
+	// limit is nil for a client that sees the whole repository. Then an object only has to be stored.
+	limit *visibility
 }
 
 type commitInfo struct {
@@ -58,6 +60,9 @@ func (c *connectivity) check(obj plumbing.EncodedObject, from plumbing.Hash) err
 		if obj, err = c.s.EncodedObject(plumbing.AnyObject, tag.Target); err != nil {
 			return err
 		}
+		if err := c.limit.require(obj); err != nil {
+			return err
+		}
 	}
 	switch obj.Type() {
 	case plumbing.CommitObject:
@@ -81,6 +86,9 @@ func (c *connectivity) checkCommit(h, from plumbing.Hash) error {
 		if added, err = c.added(tip); err != nil {
 			return err
 		}
+	}
+	if added, err = c.limit.sent(added); err != nil {
+		return err
 	}
 	// A commit's tree is checked against its parents' trees, which are
 	// connected only once those parents are checked.
@@ -307,6 +315,33 @@ func AddedCommits(s storer.Storer, tips []plumbing.Hash) (out []*object.Commit, 
 	return out, unread, nil
 }
 
+// AddedByTip is AddedCommits for each tip on its own, as hashes.
+func AddedByTip(s storer.Storer, tips []plumbing.Hash) (map[plumbing.Hash]map[plumbing.Hash]struct{}, error) {
+	c := newConnectivity(HidePullRefs(s))
+	if err := c.loadRefs(); err != nil {
+		return nil, err
+	}
+	out := make(map[plumbing.Hash]map[plumbing.Hash]struct{}, len(tips))
+	for _, h := range tips {
+		if _, done := out[h]; done {
+			continue
+		}
+		out[h] = map[plumbing.Hash]struct{}{}
+		tip := c.peel(h)
+		if tip == nil {
+			continue
+		}
+		added, err := c.added(tip)
+		if err != nil {
+			return nil, err
+		}
+		for _, cm := range added {
+			out[h][cm.hash] = struct{}{}
+		}
+	}
+	return out, nil
+}
+
 func parentsFirst(cs []*commitInfo) []*commitInfo {
 	in := make(map[plumbing.Hash]*commitInfo, len(cs))
 	for _, cm := range cs {
@@ -377,6 +412,9 @@ func (c *connectivity) checkTree(h plumbing.Hash, bases []*object.Tree) error {
 	if err != nil {
 		return err
 	}
+	if err := c.limit.requireHash(h); err != nil {
+		return err
+	}
 	for _, e := range tree.Entries {
 		if isTree, ok := known[e.Hash]; ok && isTree == (e.Mode == filemode.Dir) {
 			continue
@@ -399,6 +437,9 @@ func (c *connectivity) checkTree(h plumbing.Hash, bases []*object.Tree) error {
 				continue
 			}
 			if err := c.s.HasEncodedObject(e.Hash); err != nil {
+				return err
+			}
+			if err := c.limit.requireHash(e.Hash); err != nil {
 				return err
 			}
 			c.blobs[e.Hash] = struct{}{}

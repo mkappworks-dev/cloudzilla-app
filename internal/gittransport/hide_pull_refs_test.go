@@ -20,7 +20,7 @@ func TestAdvertisement_HidesPullRefs(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	srv := gittransport.NewServer(repo.Storer, func(*packp.Command) error { return nil })
+	srv := gittransport.NewServer(repo.Storer, gittransport.Hooks{})
 	ep, err := transport.NewEndpoint("/")
 	if err != nil {
 		t.Fatal(err)

@@ -3,13 +3,17 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
+	"log/slog"
 	"strings"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
+	"github.com/go-git/go-git/v5/plumbing/transport"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
@@ -17,7 +21,7 @@ import (
 // The server writes refs/pull/*, and a client moving one would change what a fork pull request merges.
 var ErrPullRefPush = errors.New("refs/pull/ is reserved for pull requests")
 
-// Both transports give its vet hook to gittransport.NewServer, so HTTP and SSH cannot drift.
+// Both transports serve pushes from PushVet.Server, so HTTP and SSH cannot drift.
 type PushVetService struct {
 	protection *BranchProtectionService
 	tags       *TagProtectionService
@@ -25,6 +29,12 @@ type PushVetService struct {
 	scan       *PushScanService
 	lfs        *store.LFSStore
 	lfsCfg     config.LFSConfig
+	refs       *RefAccessService
+}
+
+func (s *PushVetService) WithPrivateRefs(r *RefAccessService) *PushVetService {
+	s.refs = r
+	return s
 }
 
 func (s *PushVetService) WithLFS(links *store.LFSStore, cfg config.LFSConfig) *PushVetService {
@@ -56,11 +66,15 @@ type PushVet struct {
 	lfs      *lfsPushCheck
 	tagRules tagRuleLookup
 	rules    *PushRuleCheck
+	view     RefView
+	private  bool // git push -o private
+	move     refMove
+	messages []string
 }
 
-// pusherID is 0 for a deploy key.
-func (s *PushVetService) Begin(ctx context.Context, repo *model.Repository, gitRepo *gogit.Repository, pusherID int64) *PushVet {
-	v := &PushVet{ctx: ctx, pusherID: pusherID, repo: repo, gitRepo: gitRepo, svc: s, scan: s.scan.Begin(repo, gitRepo, pusherID)}
+// pusherID is 0 for a deploy key. view is what the pusher sees.
+func (s *PushVetService) Begin(ctx context.Context, repo *model.Repository, gitRepo *gogit.Repository, pusherID int64, view RefView) *PushVet {
+	v := &PushVet{view: view, ctx: ctx, pusherID: pusherID, repo: repo, gitRepo: gitRepo, svc: s, scan: s.scan.Begin(repo, gitRepo, pusherID)}
 	if s.lfs != nil && s.lfsCfg.Enabled && s.lfsCfg.VerifyPointersOnPush {
 		v.lfs = newLFSPushCheck(s.lfs, repo, gitRepo.Storer, s.lfsCfg.PushCheckMaxBlobs)
 	}
@@ -95,6 +109,9 @@ func (v *PushVet) Check(cmd *packp.Command) error {
 	if strings.HasPrefix(cmd.Name.String(), "refs/pull/") {
 		return ErrPullRefPush
 	}
+	if v.view.nameTaken(cmd.Name) {
+		return ErrRefNameUnavailable
+	}
 	if err := v.svc.protection.CheckPushCommand(v.ctx, v.repo.ID, v.pusherID, v.gitRepo, cmd); err != nil {
 		return err
 	}
@@ -115,7 +132,50 @@ func (v *PushVet) Check(cmd *packp.Command) error {
 	if err := v.checkLFS(cmd); err != nil {
 		return err
 	}
-	return v.scan.Check(v.ctx, cmd)
+	// Before the secret scan too, for the same reason.
+	move, err := v.svc.refs.beginMove(v.ctx, v.view, v.gitRepo, cmd, v.private)
+	if err != nil {
+		if !isPublishRefusal(err) {
+			slog.Error("push: private branches unavailable", "repo_id", v.repo.ID, "error", err)
+			return errPrivateCheckFailed
+		}
+		return err
+	}
+	if err := v.scan.Check(v.ctx, cmd); err != nil {
+		move.settle(false)
+		return err
+	}
+	v.move = move
+	return nil
+}
+
+// The pusher reads this, and the error behind it may name paths on the server.
+var errPrivateCheckFailed = errors.New("could not check the private branches; try again")
+
+// Settled ends what Check began.
+func (v *PushVet) Settled(_ *packp.Command, moved bool) {
+	v.move.settle(moved)
+	if moved && v.move.notice != "" {
+		v.messages = append(v.messages, v.move.notice)
+	}
+}
+
+func (v *PushVet) Options(options []string) {
+	for _, o := range options {
+		if o == "private" {
+			v.private = true
+			continue
+		}
+		v.messages = append(v.messages, fmt.Sprintf("Push option %q isn't known here and was ignored.", o))
+	}
+}
+
+// Messages are for the pusher, after the push.
+func (v *PushVet) Messages() []string { return v.messages }
+
+func (v *PushVet) Server() transport.Transport {
+	st, sees := v.view.Transport(v.ctx, v.gitRepo)
+	return gittransport.NewServer(st, gittransport.Hooks{Vet: v.Check, Settled: v.Settled, SeesCommit: sees})
 }
 
 func (v *PushVet) Scan() *PushScan { return v.scan }
