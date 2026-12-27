@@ -208,7 +208,7 @@ func (s *CommentService) processMentions(ctx context.Context, repo model.Reposit
 			return
 		}
 		seen[userID] = true
-		if !s.notifs.canSeeSubject(ctx, &repo, userID, kind, int64(subjectNumber)) {
+		if !s.notifs.canSeeSubject(ctx, &repo, &model.Notification{UserID: userID, Type: model.NotifMention, RepoID: repo.ID, SubjectKind: kind, SubjectID: int64(subjectNumber)}) {
 			return
 		}
 		s.notifs.NotifyMention(ctx, repo, actorID, actorName, userID, kind, subjectNumber, subjectURL, title)

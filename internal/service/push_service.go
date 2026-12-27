@@ -58,8 +58,9 @@ func (s *PushService) WithSecretScan(scan *PushScanService) *PushService {
 }
 
 // commands must be only the refs that applied. An actor with no Username (a deploy key) records no activity and closes
-// no issues.
-func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repository, actor CloseActor, commands []*packp.Command, scan *PushScan) {
+// no issues. private names the branches whose moves no webhook, mirror or feed may hear of.
+func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repository, actor CloseActor, commands []*packp.Command, scan *PushScan, private map[plumbing.ReferenceName]bool) {
+	announced := slices.DeleteFunc(slices.Clone(commands), func(c *packp.Command) bool { return c == nil || private[c.Name] })
 	if scan != nil {
 		concurrency.Go("secret_scan.post_receive", func() {
 			ctx, cancel := context.WithTimeout(context.Background(), afterPushTimeout)
@@ -68,8 +69,8 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 		})
 	}
 
-	s.dispatchRefWebhooks(*repo, gitRepo, actor.Username, commands)
-	if s.pushes != nil {
+	s.dispatchRefWebhooks(*repo, gitRepo, actor.Username, announced)
+	if s.pushes != nil && len(announced) > 0 {
 		s.pushes.OnRefsChangedAsync(repo.ID)
 	}
 
@@ -77,7 +78,7 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 		repoID := repo.ID
 		repoName, ownerName := repo.Name, repo.OwnerName
 		concurrency.Go("event.record.push", func() {
-			for _, ps := range s.repos.PushSummaries(gitRepo, commands) {
+			for _, ps := range s.repos.PushSummaries(gitRepo, announced) {
 				s.events.RecordPush(context.Background(), actor.UserID, actor.Username, &repoID, repoName, ownerName, ps)
 			}
 		})
@@ -160,11 +161,9 @@ func (s *PushService) afterWebCommit(ctx context.Context, repo *model.Repository
 	if scan == nil && s.secrets != nil {
 		scan = s.secrets.ForCommit(repo, gitRepo, actor.UserID, upd.New)
 	}
-	s.AfterPush(repo, gitRepo, actor, []*packp.Command{{
-		Name: plumbing.NewBranchReferenceName(upd.Branch),
-		Old:  upd.Old,
-		New:  upd.New,
-	}}, scan)
+	name := plumbing.NewBranchReferenceName(upd.Branch)
+	private := map[plumbing.ReferenceName]bool{name: s.code.refAccess.isPrivate(ctx, repo.ID, upd.Branch)}
+	s.AfterPush(repo, gitRepo, actor, []*packp.Command{{Name: name, Old: upd.Old, New: upd.New}}, scan, private)
 }
 
 const (
@@ -231,6 +230,20 @@ func PushRefOf(gitRepo *gogit.Repository, cmd *packp.Command) PushRef {
 	return ref
 }
 
+// DispatchPrivateMerge sends the push that a merge of a private pull request made of a visible branch. A merge sends its
+// pull_request event instead, but not for a private pull request.
+func (s *PushService) DispatchPrivateMerge(ctx context.Context, repo *model.Repository, pusher, base string, from, to plumbing.Hash) {
+	if s.code.refAccess.isPrivate(ctx, repo.ID, base) {
+		return
+	}
+	gitRepo, err := s.code.openRepo(ctx, repo.OwnerName, repo.Name)
+	if err != nil {
+		slog.Error("webhook: a merge wasn't sent", "repo_id", repo.ID, "error", err)
+		return
+	}
+	s.dispatchRefWebhooks(*repo, gitRepo, pusher, []*packp.Command{{Name: plumbing.NewBranchReferenceName(base), Old: from, New: to}})
+}
+
 func (s *PushService) dispatchSynchronize(ctx context.Context, repo *model.Repository, commands []*packp.Command) {
 	for _, cmd := range commands {
 		if !cmd.Name.IsBranch() || cmd.Action() == packp.Delete {
@@ -243,7 +256,7 @@ func (s *PushService) dispatchSynchronize(ctx context.Context, repo *model.Repos
 		}
 		for _, p := range pulls {
 			p.Pull.HeadSHA = cmd.New.String()
-			s.webhook.Dispatch(p.Base.ID, "pull_request", s.webhook.SynchronizePayload(p.Base, p.Pull, cmd.Old.String(), cmd.New.String()))
+			s.webhook.DispatchPull(p.Base.ID, p.Pull.ID, "pull_request", s.webhook.SynchronizePayload(p.Base, p.Pull, cmd.Old.String(), cmd.New.String()))
 		}
 	}
 }

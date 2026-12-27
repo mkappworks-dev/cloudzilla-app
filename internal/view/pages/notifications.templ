@@ -130,6 +130,8 @@ func notifTitle(n model.Notification) string {
 		return "Mirror sync is failing"
 	case model.NotifAutoMergeDisabled:
 		return "@" + n.ActorName + " turned off auto-merge on PR #" + strconv.FormatInt(n.SubjectID, 10)
+	case model.NotifBranchInvite:
+		return "@" + n.ActorName + " invited you to a private branch"
 	case model.NotifFollowed:
 		return "@" + n.ActorName + " started following you"
 	default:
@@ -166,6 +168,8 @@ templ notifTypeIcon(n model.Notification) {
 			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M10.85 12.15L19 4M18 5l2 2M15 8l2 2"/></svg>
 		case model.NotifFollowed:
 			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>
+		case model.NotifBranchInvite:
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
 		case model.NotifRunFailed:
 			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>
 		case model.NotifDeploymentReview:

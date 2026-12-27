@@ -34,8 +34,8 @@ ALTER TABLE pull_requests ADD COLUMN IF NOT EXISTS base_list_id BIGINT REFERENCE
 CREATE INDEX IF NOT EXISTS idx_pull_requests_head_list ON pull_requests (head_list_id) WHERE head_list_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_pull_requests_base_list ON pull_requests (base_list_id) WHERE base_list_id IS NOT NULL;
 
--- Who turned auto-merge on agreed that the merge shows private commits.
-ALTER TABLE pull_requests ADD COLUMN IF NOT EXISTS auto_merge_publish BOOLEAN NOT NULL DEFAULT FALSE;
+-- Who turned auto-merge on agreed to show private commits to this invite list, or to everybody when it is 0.
+ALTER TABLE pull_requests ADD COLUMN IF NOT EXISTS auto_merge_publish_to BIGINT;
 
 -- The heads a pull request had before a push replaced them, written by the server only: a review's SHAs come from the
 -- client, so they can't decide which commits a reader may open.
@@ -55,3 +55,18 @@ CREATE INDEX IF NOT EXISTS idx_secret_scan_events_list ON secret_scan_events (li
 
 -- Set by the first private branch and never cleared: its commits stay stored after the branch is gone.
 ALTER TABLE repositories ADD COLUMN IF NOT EXISTS private_refs_since TIMESTAMPTZ;
+
+ALTER TABLE notifications
+    DROP CONSTRAINT IF EXISTS notifications_type_check;
+
+ALTER TABLE notifications
+    ADD CONSTRAINT notifications_type_check CHECK (type IN (
+        'issue_comment','pr_comment',
+        'issue_closed','issue_reopened',
+        'pr_merged','pr_closed','pr_opened',
+        'pr_review','mention','discussion_reply',
+        'repo_transfer',
+        'secret_alert','secret_allowed','token_revoked',
+        'review_requested','assigned','run_failed','mirror_failed',
+        'auto_merge_disabled','followed','deployment_review','branch_invite'
+    ));

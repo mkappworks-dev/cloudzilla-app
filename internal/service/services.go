@@ -156,7 +156,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		WithTransferStore(stores.RepoTransfer).WithAliasStore(stores.RepoAlias).WithMirrorStore(stores.Mirror).WithNoreplyHostFrom(cfg.Server.BaseURL).WithQuota(quotaSvc).WithServerCommits(serverCommits).WithLFS(stores.LFS)
 	refAccessSvc := NewRefAccessService(stores.InviteList, repoSvc, code)
 	code.refAccess = refAccessSvc
-	pushMirrorSvc := NewPushMirrorService(stores.PushMirror, stores.Repo, secrets, cfg.Git, cfg.Mirror)
+	pushMirrorSvc := NewPushMirrorService(stores.PushMirror, stores.Repo, secrets, cfg.Git, cfg.Mirror).WithPrivateRefs(refAccessSvc)
 	mirrorSvc := NewMirrorService(stores.Mirror, stores.Repo, repoSvc, webhookSvc, index, depSvc, secrets, cfg.Git, cfg.Mirror)
 	orgSvc := NewOrgService(stores.Org, stores.Repo, stores.User, cfg.Git).WithStarStore(stores.Star).WithRepoService(repoSvc).WithQuota(quotaSvc).WithServerCommits(serverCommits)
 	teamSvc := NewTeamService(stores.Team, orgSvc)
@@ -290,7 +290,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		SigningKey:         NewSigningKeyService(stores.GPGKey, stores.SSHSigningKey),
 		Code:               code,
 		RefAccess:          refAccessSvc,
-		InviteList:         NewInviteListService(refAccessSvc, repoSvc, code),
+		InviteList:         NewInviteListService(refAccessSvc, repoSvc, code).WithNotifications(notifSvc),
 		Org:                orgSvc,
 		Team:               teamSvc,
 		Webhook:            webhookSvc,

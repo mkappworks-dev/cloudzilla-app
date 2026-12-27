@@ -69,6 +69,7 @@ type PushVet struct {
 	view     RefView
 	private  bool // git push -o private
 	move     refMove
+	hidden   map[plumbing.ReferenceName]bool
 	messages []string
 }
 
@@ -153,8 +154,14 @@ func (v *PushVet) Check(cmd *packp.Command) error {
 var errPrivateCheckFailed = errors.New("could not check the private branches; try again")
 
 // Settled ends what Check began.
-func (v *PushVet) Settled(_ *packp.Command, moved bool) {
+func (v *PushVet) Settled(cmd *packp.Command, moved bool) {
 	v.move.settle(moved)
+	if moved && v.move.private {
+		if v.hidden == nil {
+			v.hidden = map[plumbing.ReferenceName]bool{}
+		}
+		v.hidden[cmd.Name] = true
+	}
 	if moved && v.move.notice != "" {
 		v.messages = append(v.messages, v.move.notice)
 	}
@@ -169,6 +176,9 @@ func (v *PushVet) Options(options []string) {
 		v.messages = append(v.messages, fmt.Sprintf("Push option %q isn't known here and was ignored.", o))
 	}
 }
+
+// PrivateRefs are the branches of this push that are private, or were until it deleted them.
+func (v *PushVet) PrivateRefs() map[plumbing.ReferenceName]bool { return v.hidden }
 
 // Messages are for the pusher, after the push.
 func (v *PushVet) Messages() []string { return v.messages }

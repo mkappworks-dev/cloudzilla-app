@@ -37,7 +37,7 @@ type stackMember struct {
 
 // mergeStack merges pr and every member below it, Bottom first, or none of them. A custom message is pr's; the others
 // get their default.
-func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *model.PullRequest, strategy, message string, publish bool, actor service.CloseActor, author *service.GitAuthor) (*model.PullRequest, error) {
+func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *model.PullRequest, strategy, message string, publish service.PublishConsent, actor service.CloseActor, author *service.GitAuthor) (*model.PullRequest, error) {
 	owner, repoName := repo.OwnerName, repo.Name
 	st, err := h.Services.Stack.ForPull(ctx, repo.ID, pr.Number)
 	if err != nil {
@@ -212,6 +212,9 @@ func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *mo
 			"owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
 	}
 	h.runPushWorkflows(bg, repo, actor.UserID, base, baseTip.String())
+	if slices.ContainsFunc(merged, func(m *model.PullRequest) bool { return m.Private() }) {
+		h.Services.Push.DispatchPrivateMerge(bg, repo, actor.Username, base, baseTip, tip)
+	}
 	h.Services.PushMirror.OnRefsChangedAsync(repo.ID)
 	if settings.DeleteBranchOnMerge {
 		// After Landed: until then the pull request above is still based on the last of these branches.

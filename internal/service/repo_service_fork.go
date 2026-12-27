@@ -75,23 +75,16 @@ func (s *RepoService) Fork(ctx context.Context, originalOwner, originalName stri
 		return nil, repoNameErr("fork db record", err)
 	}
 
-	srcPath, _ := repoDirs(s.cfg.ReposRoot, originalOwner, originalName)
-	if err := copyDir(srcPath, dstPath); err != nil {
+	all, lfs, err := s.copyGitDir(ctx, orig, dstPath, opts.DefaultBranchOnly)
+	if err != nil {
 		abandonNewRepo(ctx, s.repos, forked.ID, dstPath)
+		if errors.Is(err, ErrForkDefaultBranchMissing) {
+			return nil, err
+		}
 		return nil, fmt.Errorf("copy git dir: %w", err)
 	}
 
-	if opts.DefaultBranchOnly {
-		if err := pruneToDefaultBranch(dstPath, orig.DefaultBranch); err != nil {
-			abandonNewRepo(ctx, s.repos, forked.ID, dstPath)
-			if errors.Is(err, ErrForkDefaultBranchMissing) {
-				return nil, err
-			}
-			return nil, fmt.Errorf("prune fork branches: %w", err)
-		}
-	}
-
-	if err := s.copyLFSLinks(ctx, orig.ID, forked.ID); err != nil {
+	if err := s.copyLFSLinks(ctx, orig.ID, forked.ID, all, lfs); err != nil {
 		abandonNewRepo(ctx, s.repos, forked.ID, dstPath)
 		return nil, err
 	}

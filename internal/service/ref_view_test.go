@@ -65,7 +65,7 @@ func (p *privateRefs) makePrivate(branch string, l *model.InviteList) {
 
 func (p *privateRefs) invite(u ciUser) ciUser {
 	p.t.Helper()
-	if err := p.lists.AddMember(testCtx, p.list.ID, u.id, p.creator.id); err != nil {
+	if _, err := p.lists.AddMember(testCtx, p.list.ID, u.id, p.creator.id); err != nil {
 		p.t.Fatal(err)
 	}
 	return u

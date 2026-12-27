@@ -44,7 +44,9 @@ func isPublishRefusal(err error) bool {
 // refMove is one accepted ref update. settle must be called on it, once: it holds the repository's lock.
 type refMove struct {
 	notice string
-	settle func(moved bool)
+	// Whether the branch is private, or was until this delete.
+	private bool
+	settle  func(moved bool)
 }
 
 // beginMove decides what a ref update does to private commits, and writes the row that hides a new branch before its
@@ -66,7 +68,7 @@ func (s *RefAccessService) beginMove(ctx context.Context, v RefView, git *gogit.
 		lock.Unlock()
 		return refMove{}, err
 	}
-	return refMove{notice: m.notice, settle: func(moved bool) {
+	return refMove{notice: m.notice, private: m.private, settle: func(moved bool) {
 		defer lock.Unlock()
 		m.settle(moved)
 	}}, nil
@@ -89,12 +91,20 @@ func (s *RefAccessService) land(ctx context.Context, v RefView, git *gogit.Repos
 		return move()
 	}
 	return s.whileRefsStay(v.repo.ID, func() error {
-		shown, err := s.shownByMerge(ctx, v.repo, git, base, heads)
+		shown, audience, err := s.shownByMerge(ctx, v.repo, git, base, heads)
 		if err != nil {
 			return err
 		}
-		if len(shown) > 0 && !v.publishes {
-			return ErrPublishUnconfirmed
+		if len(shown) > 0 {
+			agreed := false
+			if v.publishes != nil {
+				if agreed, err = v.publishes(ctx, audience); err != nil {
+					return err
+				}
+			}
+			if !agreed {
+				return ErrPublishUnconfirmed
+			}
 		}
 		if err := move(); err != nil {
 			return err
@@ -106,28 +116,27 @@ func (s *RefAccessService) land(ctx context.Context, v RefView, git *gogit.Repos
 	})
 }
 
-// shownByMerge returns the lists whose commits merging heads into base shows to people who aren't on them.
-func (s *RefAccessService) shownByMerge(ctx context.Context, repo *model.Repository, git *gogit.Repository, base string, heads []plumbing.Hash) (map[int64]bool, error) {
+// shownByMerge returns the lists whose commits merging heads into base shows to people who aren't on them, and
+// base's own list, or 0 when everybody sees base.
+func (s *RefAccessService) shownByMerge(ctx context.Context, repo *model.Repository, git *gogit.Repository, base string, heads []plumbing.Hash) (shown map[int64]bool, audience int64, err error) {
 	strict, err := s.lists.Strict(ctx, repo.ID)
 	if err != nil || !strict {
-		return nil, err
+		return nil, 0, err
 	}
 	live, err := s.lists.LiveBranches(ctx, repo.ID)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
-	shown := map[int64]bool{}
+	shown = map[int64]bool{}
 	for _, head := range heads {
 		held, err := s.privateListsOf(ctx, repo, git, live, head)
 		if err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		maps.Copy(shown, held)
 	}
-	if own, ok := live[base]; ok {
-		delete(shown, own)
-	}
-	return shown, nil
+	delete(shown, live[base])
+	return shown, live[base], nil
 }
 
 func (s *RefAccessService) moveLock(repoID int64) *sync.Mutex {
@@ -167,7 +176,7 @@ func (s *RefAccessService) decideMove(ctx context.Context, v RefView, git *gogit
 		if !isPrivate {
 			return open, nil
 		}
-		return refMove{settle: func(moved bool) {
+		return refMove{private: true, settle: func(moved bool) {
 			if !moved {
 				return
 			}
@@ -195,6 +204,7 @@ func (s *RefAccessService) decideMove(ctx context.Context, v RefView, git *gogit
 		if len(held) > 0 {
 			return open, ErrOtherInviteList
 		}
+		open.private = true
 		return open, nil
 	}
 	raw, err := unfiltered(git)
@@ -250,7 +260,7 @@ func (s *RefAccessService) addPrivate(ctx context.Context, v RefView, name strin
 		return refMove{}, err
 	}
 	later := context.WithoutCancel(ctx)
-	return refMove{notice: notice, settle: func(moved bool) {
+	return refMove{notice: notice, private: true, settle: func(moved bool) {
 		if moved {
 			s.record(later, v.repo, v.viewer, model.AuditActionPrivateBranchCreate, list, nil)
 			return
@@ -338,13 +348,47 @@ func (s *RefAccessService) privateListsOf(ctx context.Context, repo *model.Repos
 
 // moveRef runs move, which writes or deletes a ref for v's viewer, unless that would publish private commits.
 func (s *CodeService) moveRef(ctx context.Context, v RefView, repo *gogit.Repository, name plumbing.ReferenceName, to plumbing.Hash, move func() error) error {
+	_, err := s.moveRefTold(ctx, v, repo, name, to, move)
+	return err
+}
+
+func (s *CodeService) moveRefTold(ctx context.Context, v RefView, repo *gogit.Repository, name plumbing.ReferenceName, to plumbing.Hash, move func() error) (private bool, err error) {
 	m, err := s.refAccess.beginMove(ctx, v, repo, &packp.Command{Name: name, New: to}, v.newPrivate)
 	if err != nil {
-		return err
+		return false, err
 	}
 	err = move()
 	m.settle(err == nil)
-	return err
+	return m.private, err
+}
+
+// privateNames returns every branch that was ever private and not made visible since, and whether it is there now.
+func (s *RefAccessService) privateNames(ctx context.Context, repoID int64) (map[plumbing.ReferenceName]bool, error) {
+	if s == nil {
+		return nil, nil
+	}
+	names, err := s.lists.BranchesEver(ctx, repoID)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[plumbing.ReferenceName]bool, len(names))
+	for name, live := range names {
+		out[plumbing.NewBranchReferenceName(name)] = live
+	}
+	return out, nil
+}
+
+// isPrivate is for what goes out of the instance, so it answers true when it can't tell.
+func (s *RefAccessService) isPrivate(ctx context.Context, repoID int64, branch string) bool {
+	if s == nil {
+		return false
+	}
+	live, err := s.lists.LiveBranches(ctx, repoID)
+	if err != nil {
+		slog.Error("private branches unavailable; treating the branch as private", "repo_id", repoID, "error", err)
+		return true
+	}
+	return live[branch] != 0
 }
 
 // Transport is what a Git client of this viewer is served from. The func is nil when it may name any object.

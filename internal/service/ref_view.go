@@ -56,7 +56,7 @@ type RefView struct {
 	newOnList  int64
 	// Who merges with this view, and whether they agreed that the merge shows private commits.
 	merger    int64
-	publishes bool
+	publishes PublishConsent
 }
 
 // CreatingPrivate is v for creating a branch that is private from the start, on a list of its own or on list.
@@ -67,9 +67,17 @@ func (v RefView) CreatingPrivate(list int64) RefView {
 
 // Merging is v for a merge by one person. Without publish, a merge that shows private commits is refused with
 // ErrPublishUnconfirmed.
-func (v RefView) Merging(userID int64, publish bool) RefView {
+func (v RefView) Merging(userID int64, publish PublishConsent) RefView {
 	v.merger, v.publishes = userID, publish
 	return v
+}
+
+// PublishConsent says whether the merger agreed to show private commits to audience: an invite list, or everybody when
+// it is 0. A merge asks it while no branch can become private or visible.
+type PublishConsent func(ctx context.Context, audience int64) (bool, error)
+
+func PublishAnswer(yes bool) PublishConsent {
+	return func(context.Context, int64) (bool, error) { return yes, nil }
 }
 
 type refLimits struct {

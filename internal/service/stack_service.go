@@ -73,7 +73,7 @@ func (s *StackService) record(ctx context.Context, repo *model.Repository, pr *m
 	s.events.RecordBestEffort(ctx, pr, actor.UserID, actor.Username, event, detail.Encode())
 	payload := s.webhooks.PullPayload(event, *repo, *pr)
 	maps.Copy(payload, extra)
-	concurrency.Go("webhook.dispatch.stack", func() { s.webhooks.Dispatch(repo.ID, "pull_request", payload) })
+	concurrency.Go("webhook.dispatch.stack", func() { s.webhooks.DispatchPull(repo.ID, pr.ID, "pull_request", payload) })
 }
 
 func (s *StackService) recordStacked(ctx context.Context, repo *model.Repository, pr *model.PullRequest, actor CloseActor, parent *model.PullRequest) {

@@ -251,9 +251,10 @@ func (s *RepoService) CreateFromTemplate(ctx context.Context, templateRepoID, ne
 		return nil, repoNameErr("create repo from template", err)
 	}
 
+	all, lfs := true, []string(nil)
 	srcPath, _ := repoDirs(s.cfg.ReposRoot, tmpl.OwnerName, tmpl.Name)
 	if _, statErr := os.Stat(srcPath); statErr == nil {
-		if err := copyDir(srcPath, dstPath); err != nil {
+		if all, lfs, err = s.copyGitDir(ctx, tmpl, dstPath, false); err != nil {
 			abandonNewRepo(ctx, s.repos, newRepo.ID, dstPath)
 			return nil, fmt.Errorf("copy template git dir: %w", err)
 		}
@@ -262,7 +263,7 @@ func (s *RepoService) CreateFromTemplate(ctx context.Context, templateRepoID, ne
 		return nil, fmt.Errorf("git init bare for template copy: %w", err)
 	}
 
-	if err := s.copyLFSLinks(ctx, tmpl.ID, newRepo.ID); err != nil {
+	if err := s.copyLFSLinks(ctx, tmpl.ID, newRepo.ID, all, lfs); err != nil {
 		abandonNewRepo(ctx, s.repos, newRepo.ID, dstPath)
 		return nil, err
 	}

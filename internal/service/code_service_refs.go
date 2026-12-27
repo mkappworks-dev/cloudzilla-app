@@ -205,24 +205,25 @@ func (s *CodeService) RefHash(ctx context.Context, v RefView, name plumbing.Refe
 	return ref.Hash().String()
 }
 
-func (s *CodeService) DeleteBranch(ctx context.Context, v RefView, name string) error {
+// DeleteBranch also says whether the branch was private, which nothing can tell afterwards.
+func (s *CodeService) DeleteBranch(ctx context.Context, v RefView, name string) (wasPrivate bool, err error) {
 	repo, err := s.openView(ctx, v)
 	if err != nil {
-		return err
+		return false, err
 	}
 	ref := plumbing.NewBranchReferenceName(name)
-	return s.moveRef(ctx, v, repo, ref, plumbing.ZeroHash, func() error { return repo.Storer.RemoveReference(ref) })
+	return s.moveRefTold(ctx, v, repo, ref, plumbing.ZeroHash, func() error { return repo.Storer.RemoveReference(ref) })
 }
 
 // DeleteBranchAt removes branch name only while it still points at at, so a push since the caller read it keeps its
 // commits: ErrRefMoved otherwise.
-func (s *CodeService) DeleteBranchAt(ctx context.Context, v RefView, name string, at plumbing.Hash) error {
+func (s *CodeService) DeleteBranchAt(ctx context.Context, v RefView, name string, at plumbing.Hash) (wasPrivate bool, err error) {
 	repo, err := s.openView(ctx, v)
 	if err != nil {
-		return err
+		return false, err
 	}
 	ref := plumbing.NewBranchReferenceName(name)
-	return s.moveRef(ctx, v, repo, ref, plumbing.ZeroHash, func() error { return gitref.Move(repo.Storer, ref, at, plumbing.ZeroHash) })
+	return s.moveRefTold(ctx, v, repo, ref, plumbing.ZeroHash, func() error { return gitref.Move(repo.Storer, ref, at, plumbing.ZeroHash) })
 }
 
 func (s *CodeService) CreateTag(ctx context.Context, v RefView, name, fromRef string) error {

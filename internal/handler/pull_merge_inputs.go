@@ -306,23 +306,23 @@ func (h *Handler) mergeBox(ctx context.Context, refs service.RefView, repo *mode
 			warn("commit list failed; the squash message won't list them", err)
 		}
 		box.SquashMessage = service.DefaultSquashMessage(pull.Title, pull.Number, commits)
-		box.Publish = h.mergePublish(ctx, refs, repo, pull, box.BaseBranch, userID, warn)
-		box.AutoMergeUnconfirmed = box.Publish != nil && pull.AutoMergeEnabled && !pull.AutoMergePublish
+		// A lookup that fails asks nothing: the merge itself checks again and refuses.
+		showsTo, err := h.mergeShowsTo(ctx, repo, pull.Number, &userID)
+		if err != nil {
+			warn("looking for private commits failed; the merge will ask", err)
+		}
+		if showsTo != nil {
+			box.Publish = h.mergePublish(ctx, refs, pull, box.BaseBranch, *showsTo, warn)
+			agreed := pull.AutoMergePublishTo
+			box.AutoMergeUnconfirmed = pull.AutoMergeEnabled && (agreed == nil || *agreed != *showsTo)
+		}
 	}
 	return box
 }
 
-// mergePublish is what the merge asks somebody to agree to, or nil. A lookup that fails asks nothing: the merge itself
-// checks again and refuses.
-func (h *Handler) mergePublish(ctx context.Context, refs service.RefView, repo *model.Repository, pull *model.PullRequest, base string, userID int64, warn func(string, error)) *components.MergePublish {
-	shows, err := h.mergeShowsPrivate(ctx, repo, pull.Number, &userID)
-	if err != nil {
-		warn("looking for private commits failed; the merge will ask", err)
-	}
-	if !shows {
-		return nil
-	}
-	out := &components.MergePublish{ToList: h.Services.InviteList.IsPrivate(ctx, repo, base)}
+// mergePublish is what a merge that shows private commits to audience asks somebody to agree to.
+func (h *Handler) mergePublish(ctx context.Context, refs service.RefView, pull *model.PullRequest, base string, audience int64, warn func(string, error)) *components.MergePublish {
+	out := &components.MergePublish{ToList: audience != 0}
 	commits, err := h.Services.Code.PullCommitsUnverified(ctx, refs, base, pull.HeadRef())
 	if err != nil {
 		warn("commit list failed; the merge dialog won't list them", err)

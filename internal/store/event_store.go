@@ -3,6 +3,8 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
@@ -13,6 +15,27 @@ type EventStore struct{ db *sql.DB }
 
 func NewEventStore(db *sql.DB) *EventStore { return &EventStore{db: db} }
 
+// pullOf returns the number of the pull request that an event is about, or nil.
+func pullOf(e *model.Event) *int {
+	var about struct {
+		Number *int
+		Kind   string
+	}
+	if json.Unmarshal(e.Payload, &about) != nil {
+		return nil
+	}
+	switch e.EventType {
+	case model.EventPROpened, model.EventPRMerged, model.EventPRClosed:
+		return about.Number
+	case model.EventComment:
+		if about.Kind == "pull" {
+			return about.Number
+		}
+	}
+	return nil
+}
+
+// Record drops an event about a private pull request and leaves e.ID at 0: the feed has one text for all its readers.
 func (s *EventStore) Record(ctx context.Context, e *model.Event) error {
 	var repoID *int64
 	if e.RepoID != nil {
@@ -24,9 +47,15 @@ func (s *EventStore) Record(ctx context.Context, e *model.Event) error {
 	}
 	err := s.db.QueryRowContext(ctx,
 		`INSERT INTO events (actor_id, actor_name, repo_id, repo_name, owner_name, event_type, payload)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
-		e.ActorID, e.ActorName, repoID, e.RepoName, e.OwnerName, e.EventType, payload,
+		 SELECT $1::bigint, $2, $3::bigint, $4, $5, $6, $7::jsonb
+		 WHERE NOT EXISTS (SELECT 1 FROM pull_requests p WHERE p.repo_id = $3::bigint AND p.number = $8::int
+		                     AND (p.head_list_id IS NOT NULL OR p.base_list_id IS NOT NULL))
+		 RETURNING id`,
+		e.ActorID, e.ActorName, repoID, e.RepoName, e.OwnerName, e.EventType, payload, pullOf(e),
 	).Scan(&e.ID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
 	if err != nil {
 		return fmt.Errorf("event record: %w", err)
 	}

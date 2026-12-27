@@ -22,9 +22,13 @@ func (s *RepoService) checkLFSCopy(ctx context.Context, repoID int64, o QuotaOwn
 	return s.quota.CheckLFS(ctx, o, objects)
 }
 
-func (s *RepoService) copyLFSLinks(ctx context.Context, from, to int64) error {
+// copyLFSLinks copies every link, or only those of oids when all is false.
+func (s *RepoService) copyLFSLinks(ctx context.Context, from, to int64, all bool, oids []string) error {
 	if s.lfs == nil {
 		return nil
+	}
+	if !all {
+		return s.lfs.CopyLinksOf(ctx, from, to, oids)
 	}
 	return s.lfs.CopyLinks(ctx, from, to)
 }

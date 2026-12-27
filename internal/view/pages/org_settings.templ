@@ -194,7 +194,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 								<div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
 									<div>
 										<h2 class="text-base font-semibold tracking-tight">Webhooks</h2>
-										<p class="mt-1.5 text-[12px] text-muted-foreground">Receive HTTP POSTs for events in every repository of { data.Org.Name }. Signed with HMAC-SHA256.</p>
+										<p class="mt-1.5 text-[12px] text-muted-foreground">Receive HTTP POSTs for events in every repository of { data.Org.Name }. Signed with HMAC-SHA256. Private branches and their pull requests are never sent.</p>
 									</div>
 									@components.Button(components.ButtonDefault, components.ButtonSizeSM, templ.Attributes{"type": "button", "onclick": templ.JSUnsafeFuncCall("document.getElementById('webhook-dialog').showModal()")}) {
 										Add webhook

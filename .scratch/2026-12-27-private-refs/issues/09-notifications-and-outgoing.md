@@ -2,7 +2,7 @@
 
 Created: 2026-12-27
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 05
 
 Spec: [../spec.md](../spec.md) (Webhooks, mirrors, forks and feed; Every read path)
@@ -22,11 +22,11 @@ Spec: [../spec.md](../spec.md) (Webhooks, mirrors, forks and feed; Every read pa
 
 ## Acceptance criteria
 
-- [ ] An @mention, a watch and a review request reach nobody who can't see the subject; losing the invite hides the old
+- [x] An @mention, a watch and a review request reach nobody who can't see the subject; losing the invite hides the old
   rows
-- [ ] A mirror that overwrites neither pushes nor deletes a private branch
-- [ ] A fork's object store holds no hidden object, checked by listing it
-- [ ] A fork of a repository without private branches is made as before
-- [ ] A push over HTTP and SSH to a private branch, its creation and its deletion send no webhook, record no event and
+- [x] A mirror that overwrites neither pushes nor deletes a private branch
+- [x] A fork's object store holds no hidden object, checked by listing it
+- [x] A fork of a repository without private branches is made as before
+- [x] A push over HTTP and SSH to a private branch, its creation and its deletion send no webhook, record no event and
   reach no mirror: whether a deleted branch was private is decided before its row is marked deleted. A branch already on
   a mirror that becomes private is removed there or the page says that it stays

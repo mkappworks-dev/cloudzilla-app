@@ -63,7 +63,7 @@ func (e *StateEffects) PullStateChanged(ctx context.Context, repo *model.Reposit
 	}
 	bg := context.WithoutCancel(ctx)
 	concurrency.Go("state.effects.pull", func() {
-		e.webhooks.Dispatch(repo.ID, "pull_request", e.webhooks.PullPayload(string(pr.State), *repo, *pr))
+		e.webhooks.DispatchPull(repo.ID, pr.ID, "pull_request", e.webhooks.PullPayload(string(pr.State), *repo, *pr))
 		if e.notifs != nil {
 			e.notifs.NotifyPRStateChange(bg, *repo, *pr, actorID, actorName)
 		}

@@ -281,13 +281,16 @@ func (h *Handler) DeleteBranch(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, stackedBaseMessage)
 			return
 		}
-		if err := h.Services.Code.DeleteBranch(r.Context(), refs, name); err != nil {
+		wasPrivate, err := h.Services.Code.DeleteBranch(r.Context(), refs, name)
+		if err != nil {
 			slog.Error("operation failed", "error", err)
 			writeError(w, http.StatusInternalServerError, "internal server error")
 			return
 		}
 		h.Services.Repo.CloseForkPullsOfBranch(r.Context(), repo, name)
-		h.dispatchRefEvent(r.Context(), repo, claims.Username, "delete", plumbing.NewBranchReferenceName(name), deletedSHA)
+		if !wasPrivate {
+			h.dispatchRefEvent(r.Context(), repo, claims.Username, "delete", plumbing.NewBranchReferenceName(name), deletedSHA)
+		}
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
@@ -417,7 +420,11 @@ func (h *Handler) DeleteTag(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"deleted": name})
 }
 
+// The caller must not announce the delete of a branch that was private: only the delete itself can tell.
 func (h *Handler) dispatchRefEvent(ctx context.Context, repo *model.Repository, sender, event string, ref plumbing.ReferenceName, sha string) {
+	if ref.IsBranch() && event != "delete" && h.Services.InviteList.IsPrivate(ctx, repo, ref.Short()) {
+		return
+	}
 	if sha == "" {
 		sha = h.Services.Code.RefHash(ctx, service.FullView(repo), ref)
 	}

@@ -37,14 +37,16 @@ func (s *InviteListStore) Create(ctx context.Context, repoID, createdBy int64) (
 	return l, nil
 }
 
-func (s *InviteListStore) AddMember(ctx context.Context, listID, userID, invitedBy int64) error {
-	_, err := s.db.ExecContext(ctx,
+// AddMember returns false for somebody who was on the list already.
+func (s *InviteListStore) AddMember(ctx context.Context, listID, userID, invitedBy int64) (bool, error) {
+	res, err := s.db.ExecContext(ctx,
 		`INSERT INTO invite_list_members (list_id, user_id, invited_by) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
 		listID, userID, invitedBy)
 	if err != nil {
-		return fmt.Errorf("invite list add member: %w", err)
+		return false, fmt.Errorf("invite list add member: %w", err)
 	}
-	return nil
+	n, err := res.RowsAffected()
+	return n > 0, err
 }
 
 // AddBranch must run before the ref is written: a row without its ref hides nothing, a ref without its row is public.
@@ -57,7 +59,7 @@ func (s *InviteListStore) AddBranch(ctx context.Context, repoID int64, name stri
 		 ), pulls AS (
 		     UPDATE pull_requests pr
 		     SET head_list_id = CASE WHEN head_branch = $2 AND `+headIsHere("pr")+` THEN $3 ELSE head_list_id END,
-		         base_list_id = CASE WHEN base_branch = $2 THEN $3 ELSE base_list_id END, auto_merge_publish = FALSE
+		         base_list_id = CASE WHEN base_branch = $2 THEN $3 ELSE base_list_id END, auto_merge_publish_to = NULL
 		     WHERE repo_id = $1 AND state = 'open' AND (head_branch = $2 OR base_branch = $2)
 		 )
 		 INSERT INTO private_branches (repo_id, name, list_id, created_by) VALUES ($1, $2, $3, $4)`,
@@ -123,6 +125,26 @@ func (s *InviteListStore) LiveBranches(ctx context.Context, repoID int64) (map[s
 		branches[name] = list
 	}
 	return branches, rows.Err()
+}
+
+// BranchesEver returns the branches with a row and whether one of its rows is live.
+func (s *InviteListStore) BranchesEver(ctx context.Context, repoID int64) (map[string]bool, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT name, BOOL_OR(deleted_at IS NULL) FROM private_branches WHERE repo_id = $1 GROUP BY name`, repoID)
+	if err != nil {
+		return nil, fmt.Errorf("branches ever private: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	names := map[string]bool{}
+	for rows.Next() {
+		var name string
+		var live bool
+		if err := rows.Scan(&name, &live); err != nil {
+			return nil, fmt.Errorf("branches ever private scan: %w", err)
+		}
+		names[name] = live
+	}
+	return names, rows.Err()
 }
 
 // ListsOf leaves out whether the user can still read the repository, which the caller has to ask.
@@ -372,7 +394,7 @@ func (s *InviteListStore) MakeVisible(ctx context.Context, listID int64) ([]stri
 		return nil, fmt.Errorf("invite list make visible: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx,
-		`UPDATE pull_requests SET head_list_id = NULLIF(head_list_id, $1), base_list_id = NULLIF(base_list_id, $1), auto_merge_publish = FALSE
+		`UPDATE pull_requests SET head_list_id = NULLIF(head_list_id, $1), base_list_id = NULLIF(base_list_id, $1), auto_merge_publish_to = NULL
 		 WHERE state = 'open' AND $1 IN (head_list_id, base_list_id)`, listID); err != nil {
 		return nil, fmt.Errorf("invite list open pulls: %w", err)
 	}
@@ -513,7 +535,7 @@ func (s *InviteListStore) MakePrivate(ctx context.Context, repoID, listID, creat
 		`WITH hidden AS (
 		     UPDATE pull_requests pr
 		     SET head_list_id = CASE WHEN state <> 'merged' AND head_branch = ANY($2) AND `+headIsHere("pr")+` THEN $3 ELSE head_list_id END,
-		         base_list_id = CASE WHEN base_branch = ANY($2) THEN $3 ELSE base_list_id END, auto_merge_publish = FALSE
+		         base_list_id = CASE WHEN base_branch = ANY($2) THEN $3 ELSE base_list_id END, auto_merge_publish_to = NULL
 		     WHERE repo_id = $1 AND (base_branch = ANY($2) OR state <> 'merged' AND head_branch = ANY($2) AND `+headIsHere("pr")+`)
 		     RETURNING number, author_id, state
 		 ), events_of_pulls AS (

@@ -28,9 +28,15 @@ var (
 )
 
 type InviteListService struct {
-	refs  *RefAccessService
-	repos *RepoService
-	code  *CodeService
+	refs   *RefAccessService
+	repos  *RepoService
+	code   *CodeService
+	notifs *NotificationService
+}
+
+func (s *InviteListService) WithNotifications(n *NotificationService) *InviteListService {
+	s.notifs = n
+	return s
 }
 
 func NewInviteListService(refs *RefAccessService, repos *RepoService, code *CodeService) *InviteListService {
@@ -260,11 +266,42 @@ func (s *InviteListService) Invite(ctx context.Context, repo *model.Repository, 
 	if list.CreatedBy != nil && *list.CreatedBy == user.ID {
 		return nil
 	}
-	if err := s.refs.lists.AddMember(ctx, listID, user.ID, actorID); err != nil {
+	added, err := s.refs.lists.AddMember(ctx, listID, user.ID, actorID)
+	if err != nil || !added {
 		return err
 	}
 	s.refs.record(ctx, repo, &actorID, model.AuditActionPrivateBranchInvite, listID, map[string]any{"username": user.Username})
+	s.tellInvited(ctx, repo, listID, "", actorID, user.ID)
 	return nil
+}
+
+// tellInvited names branch, or the first one on the list when it is empty.
+func (s *InviteListService) tellInvited(ctx context.Context, repo *model.Repository, listID int64, branch string, actorID, invitedID int64) {
+	if s.notifs == nil {
+		return
+	}
+	ctx = context.WithoutCancel(ctx)
+	if branch == "" {
+		live, err := s.refs.lists.LiveBranches(ctx, repo.ID)
+		if err != nil {
+			slog.Error("invited, but not told", "repo_id", repo.ID, "list_id", listID, "user_id", invitedID, "error", err)
+			return
+		}
+		for name, id := range live {
+			if id == listID && (branch == "" || name < branch) {
+				branch = name
+			}
+		}
+		if branch == "" {
+			return
+		}
+	}
+	actor, err := s.repos.users.GetByID(ctx, actorID)
+	if err != nil {
+		slog.Error("invited, but not told", "repo_id", repo.ID, "list_id", listID, "user_id", invitedID, "error", err)
+		return
+	}
+	s.notifs.NotifyBranchInvite(ctx, *repo, listID, branch, actorID, actor.Username, invitedID)
 }
 
 func (s *InviteListService) Uninvite(ctx context.Context, repo *model.Repository, actorID, listID int64, username string) error {
@@ -307,8 +344,7 @@ func (s *InviteListService) MakeVisible(ctx context.Context, repo *model.Reposit
 }
 
 func (s *InviteListService) IsPrivate(ctx context.Context, repo *model.Repository, branch string) bool {
-	live, err := s.refs.lists.LiveBranches(ctx, repo.ID)
-	return err == nil && live[branch] != 0
+	return s.refs.isPrivate(ctx, repo.ID, branch)
 }
 
 // Reveal shows a merged or closed pull request, with its whole conversation, to every reader.
@@ -500,6 +536,7 @@ func (s *InviteListService) MayMakePrivate(ctx context.Context, repo *model.Repo
 // the open pull requests are invited to a new list, or they would lose their own work.
 func (s *InviteListService) MakePrivate(ctx context.Context, v RefView, repo *model.Repository, actorID int64, branch string) (int64, error) {
 	var listID int64
+	var invited []int64
 	err := s.refs.whileRefsStay(repo.ID, func() error {
 		plan, err := s.PlanPrivate(ctx, v, repo, actorID, branch)
 		if err != nil {
@@ -514,9 +551,11 @@ func (s *InviteListService) MakePrivate(ctx context.Context, v RefView, repo *mo
 			if id == actorID || !s.repos.ReadsOrdinarily(ctx, repo, id) {
 				continue
 			}
-			if err := s.refs.lists.AddMember(ctx, listID, id, actorID); err != nil {
+			if _, err := s.refs.lists.AddMember(ctx, listID, id, actorID); err != nil {
 				slog.Error("make private: an author wasn't invited", "repo_id", repo.ID, "list_id", listID, "user_id", id, "error", err)
+				continue
 			}
+			invited = append(invited, id)
 		}
 		return nil
 	})
@@ -524,6 +563,9 @@ func (s *InviteListService) MakePrivate(ctx context.Context, v RefView, repo *mo
 		return 0, err
 	}
 	s.refs.record(ctx, repo, &actorID, model.AuditActionPrivateBranchMakePrivate, listID, nil)
+	for _, id := range invited {
+		s.tellInvited(ctx, repo, listID, branch, actorID, id)
+	}
 	return listID, nil
 }
 

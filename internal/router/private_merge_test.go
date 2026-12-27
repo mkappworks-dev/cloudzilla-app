@@ -162,7 +162,7 @@ func TestPrivateMerge_AutoMergeKeepsTheAnswer(t *testing.T) {
 	}
 	arm["publish_private"] = true
 	p.want(p.send(http.MethodPatch, p.api("/pulls/%d", number), arm, p.invited), http.StatusOK, "with the flag")
-	if !p.pull(number).AutoMergePublish {
+	if p.pull(number).AutoMergePublishTo == nil {
 		t.Fatal("the answer isn't stored")
 	}
 	p.passes(hiddenBranch)
@@ -283,13 +283,63 @@ func TestPrivateMerge_TheAnswerEndsWhenMorePeopleSeeTheBase(t *testing.T) {
 	testutil.Exec(t, p.db, `INSERT INTO invite_list_members (list_id, user_id) VALUES ($1, $2)`, list, p.invitedID)
 	number := p.openPull(hiddenBranch, "base", p.invited)
 	p.want(p.send(http.MethodPatch, p.api("/pulls/%d", number), map[string]any{"auto_merge": "enable", "auto_merge_strategy": "merge", "publish_private": true}, p.invited), http.StatusOK, "arm")
-	if !p.pull(number).AutoMergePublish {
+	if p.pull(number).AutoMergePublishTo == nil {
 		t.Fatal("the answer isn't stored")
 	}
 	p.want(p.send(http.MethodPost, p.api("/invite-lists/%d/make-visible", list), nil, p.stranger), http.StatusOK, "make the base visible")
-	if p.pull(number).AutoMergePublish {
+	if p.pull(number).AutoMergePublishTo != nil {
 		t.Error("the answer for the invited people now counts for everybody")
 	}
+}
+
+func TestPrivateMerge_TheAnswerIsForOneAudience(t *testing.T) {
+	arm := map[string]any{"auto_merge": "enable", "auto_merge_strategy": "merge", "publish_private": true}
+	private := func(p *privateRepo, name string) int64 {
+		t.Helper()
+		p.branch(name, "main", p.strangerID)
+		p.want(p.post(p.api("/branches/make-private"), url.Values{"name": {name}}, p.stranger), http.StatusOK, "make private")
+		list := p.privateBranches()[name]
+		testutil.Exec(t, p.db, `INSERT INTO invite_list_members (list_id, user_id) VALUES ($1, $2)`, list, p.invitedID)
+		return list
+	}
+	stays := func(p *privateRepo, number int) {
+		t.Helper()
+		p.passes(p.pull(number).HeadBranch)
+		time.Sleep(300 * time.Millisecond)
+		if p.pull(number).State != model.PRStateOpen {
+			t.Error("the answer for the invited people published the commits to everybody")
+		}
+	}
+
+	t.Run("the base of the stack becomes visible", func(t *testing.T) {
+		p := newPrivateRepo(t)
+		list := private(p, "base")
+		below := p.openPull(hiddenBranch, "base", p.invited)
+		p.branch("above", hiddenBranch, p.invitedID)
+		number := p.openPull("above", hiddenBranch, p.invited)
+		if p.pull(number).StackID == nil {
+			t.Fatal("no stack")
+		}
+		p.want(p.send(http.MethodPatch, p.api("/pulls/%d", number), arm, p.invited), http.StatusOK, "arm")
+		if to := p.pull(number).AutoMergePublishTo; to == nil || *to != list {
+			t.Fatalf("answer for %v, want list %d", to, list)
+		}
+		p.want(p.send(http.MethodPost, p.api("/invite-lists/%d/make-visible", list), nil, p.stranger), http.StatusOK, "make visible")
+		p.passes(p.pull(below).HeadBranch)
+		stays(p, number)
+	})
+	t.Run("the base is deleted and made again", func(t *testing.T) {
+		p := newPrivateRepo(t)
+		private(p, "base")
+		number := p.openPull(hiddenBranch, "base", p.invited)
+		p.want(p.send(http.MethodPatch, p.api("/pulls/%d", number), arm, p.invited), http.StatusOK, "arm")
+		if _, err := p.svc.Code.DeleteBranch(context.Background(), service.FullView(p.repo), "base"); err != nil {
+			t.Fatal(err)
+		}
+		testutil.Exec(t, p.db, `DELETE FROM private_branches WHERE repo_id = $1 AND name = 'base'`, p.repo.ID)
+		p.branch("base", "main", p.strangerID)
+		stays(p, number)
+	})
 }
 
 func TestPrivateMerge_RestackingAVisibleBranchOntoAPrivateOne(t *testing.T) {

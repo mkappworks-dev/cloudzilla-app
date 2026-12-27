@@ -140,7 +140,7 @@ func (s *PullReviewService) SubmitReview(ctx context.Context, owner, repoName st
 		s.comments.processMentions(ctx, *repo, summary, pr.Number, reviewerID, reviewerName)
 	}
 	if s.webhooks != nil {
-		s.webhooks.Dispatch(repo.ID, "pull_request_review", s.webhooks.ReviewPayload(*repo, *pr, *r, state, published))
+		s.webhooks.DispatchPull(repo.ID, pr.ID, "pull_request_review", s.webhooks.ReviewPayload(*repo, *pr, *r, state, published))
 	}
 	return r, nil
 }
@@ -269,7 +269,7 @@ func (s *PullReviewService) RequestReviewers(ctx context.Context, owner, repoNam
 
 func (s *PullReviewService) dispatchReviewRequest(action string, repo *model.Repository, pr *model.PullRequest, reviewer *model.User, team *model.Team) {
 	if s.webhooks != nil {
-		s.webhooks.Dispatch(repo.ID, "pull_request", s.webhooks.ReviewRequestPayload(action, *repo, *pr, reviewer, team))
+		s.webhooks.DispatchPull(repo.ID, pr.ID, "pull_request", s.webhooks.ReviewRequestPayload(action, *repo, *pr, reviewer, team))
 	}
 }
 

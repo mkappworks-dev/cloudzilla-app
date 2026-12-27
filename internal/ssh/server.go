@@ -294,7 +294,7 @@ func (s *Server) sessionHandler(session ssh.Session) {
 	}
 
 	if gitCmd == "git-receive-pack" {
-		s.services.Push.AfterPush(repo, gitRepo, service.CloseActor{UserID: pusherID, Username: pusherName}, commands, vet.Scan())
+		s.services.Push.AfterPush(repo, gitRepo, service.CloseActor{UserID: pusherID, Username: pusherName}, commands, vet.Scan(), vet.PrivateRefs())
 	}
 
 	_ = session.Exit(0)

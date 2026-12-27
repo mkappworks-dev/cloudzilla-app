@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os/exec"
 	"strconv"
 	"strings"
 	"testing"
@@ -192,6 +193,14 @@ func TestPrivatePull_FromAForkShowsNoPrivateCommit(t *testing.T) {
 	}
 
 	forkRefs := service.FullView(fork)
+	if p.svc.Code.RefHash(ctx, forkRefs, plumbing.NewBranchReferenceName(hiddenBranch)) != "" {
+		t.Error("the fork has the private branch")
+	}
+	// As somebody invited does it: with a push of what they fetched.
+	base, into := p.gitDir(p.repo), p.gitDir(fork)
+	if out, err := exec.Command("git", "-C", into, "fetch", "-q", base, hiddenBranch+":refs/tags/brought").CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
 	if err := p.svc.Code.CreateBranchAt(ctx, forkRefs, "carries", plumbing.NewHash(p.hidden)); err != nil {
 		t.Fatal(err)
 	}
@@ -246,7 +255,7 @@ func TestPrivatePull_FollowsItsBranchesLists(t *testing.T) {
 			t.Errorf("%s: %d", who, rr.Code)
 		}
 	}
-	if err := lists.AddMember(ctx, second.ID, p.invitedID, p.strangerID); err != nil {
+	if _, err := lists.AddMember(ctx, second.ID, p.invitedID, p.strangerID); err != nil {
 		t.Fatal(err)
 	}
 	if rr := p.get(page, p.invited); rr.Code != http.StatusOK {
@@ -256,7 +265,7 @@ func TestPrivatePull_FollowsItsBranchesLists(t *testing.T) {
 	// A name that a visible pull request already uses becomes a private branch.
 	p.branch("reused", "main", p.strangerID)
 	reused := p.openPull("reused", "main", p.stranger)
-	if err := p.svc.Code.DeleteBranch(ctx, service.FullView(p.repo), "reused"); err != nil {
+	if _, err := p.svc.Code.DeleteBranch(ctx, service.FullView(p.repo), "reused"); err != nil {
 		t.Fatal(err)
 	}
 	if err := lists.AddBranch(ctx, p.repo.ID, "reused", p.list.ID, &p.invitedID); err != nil {

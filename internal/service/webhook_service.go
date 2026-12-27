@@ -189,6 +189,21 @@ func (s *WebhookService) Dispatch(repoID int64, event string, payload any) {
 	}
 }
 
+// DispatchPull is Dispatch for an event about a pull request, which goes nowhere while the pull request is private.
+func (s *WebhookService) DispatchPull(repoID, pullID int64, event string, payload any) {
+	if s == nil {
+		return
+	}
+	private, err := s.webhooks.PullIsPrivate(context.Background(), pullID)
+	if err != nil {
+		slog.Error("webhook: can't tell whether a pull request is private; not sent", "pull_id", pullID, "event", event, "error", err)
+		return
+	}
+	if !private {
+		s.Dispatch(repoID, event, payload)
+	}
+}
+
 // Sends first attempts to one webhook one at a time, in Dispatch order, so a receiver sees opened before the
 // review_requested that the same request caused. A slow receiver delays only its own later deliveries.
 func (s *WebhookService) enqueue(ctx context.Context, wh model.Webhook, event string, payload []byte) {

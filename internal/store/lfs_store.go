@@ -248,6 +248,17 @@ func (s *LFSStore) CopyLinks(ctx context.Context, fromRepo, toRepo int64) error 
 	return nil
 }
 
+func (s *LFSStore) CopyLinksOf(ctx context.Context, fromRepo, toRepo int64, oids []string) error {
+	if len(oids) == 0 {
+		return nil
+	}
+	if _, err := s.db.ExecContext(ctx, `INSERT INTO lfs_objects (repo_id, oid)
+		SELECT $2, oid FROM lfs_objects WHERE repo_id = $1 AND oid = ANY($3) ON CONFLICT DO NOTHING`, fromRepo, toRepo, oids); err != nil {
+		return fmt.Errorf("copy lfs links of files: %w", err)
+	}
+	return nil
+}
+
 // Verifying and stamping in one statement means a prune either sees the new stamp or has already removed the
 // link, which the caller then sees as missing.
 func (s *LFSStore) TouchLinked(ctx context.Context, repoID int64, oids []string) (map[string]bool, error) {

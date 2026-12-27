@@ -112,7 +112,8 @@ consent it returns `ErrPublishUnconfirmed`, and the handler answers `409`.
 
 - **The confirm dialog** adds a note with the commits people will see, and a checkbox that sends `publish_private=true`.
   Enabling auto-merge opens the same dialog, only when the merge would publish; the answer is stored in
-  `pull_requests.auto_merge_publish`.
+  `pull_requests.auto_merge_publish_to` with the audience it was given for: the base's invite list, or 0 for everybody.
+  The merge reads it again under the ref lock and is refused when the base has another audience by then.
 - **What becomes visible:** `ff`, `rebase` and `merge` publish the commits themselves, `squash` only their combined
   changes and the message.
 - **The pull request stays private** after the merge. A manager of its list can reveal it with

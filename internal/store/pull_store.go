@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -61,15 +62,26 @@ func setHeadRepo(pr *model.PullRequest, id sql.NullInt64, label string) {
 // pullVisibleTo is RefView.SeesPull for the user ID in placeholder u, without admin mode, like issueVisibleTo. It leaves out whether the
 // repository itself is readable when the pull request has no Invite list.
 func pullVisibleTo(p, u string) string {
-	onList := func(list string) string {
-		return `(` + list + ` IS NULL OR EXISTS (SELECT 1 FROM invite_lists il WHERE il.id = ` + list + ` AND (il.created_by = ` + u +
-			` OR EXISTS (SELECT 1 FROM invite_list_members ilm WHERE ilm.list_id = il.id AND ilm.user_id = ` + u + `))))`
+	return listsOpenTo(p+".repo_id", u, p+".head_list_id", p+".base_list_id")
+}
+
+func onInviteList(list, u string) string {
+	return `EXISTS (SELECT 1 FROM invite_lists il WHERE il.id = ` + list + ` AND (il.created_by = ` + u +
+		` OR EXISTS (SELECT 1 FROM invite_list_members ilm WHERE ilm.list_id = il.id AND ilm.user_id = ` + u + `)))`
+}
+
+// listsOpenTo holds when none of the nullable list columns hides its row of repo from u.
+func listsOpenTo(repo, u string, lists ...string) string {
+	var none, on []string
+	for _, l := range lists {
+		none = append(none, l+` IS NULL`)
+		on = append(on, `(`+l+` IS NULL OR `+onInviteList(l, u)+`)`)
 	}
-	return `((` + p + `.head_list_id IS NULL AND ` + p + `.base_list_id IS NULL)` +
-		` OR EXISTS (SELECT 1 FROM repositories vr WHERE vr.id = ` + p + `.repo_id AND (` + ownedBy("vr", u) +
+	return `((` + strings.Join(none, ` AND `) + `)` +
+		` OR EXISTS (SELECT 1 FROM repositories vr WHERE vr.id = ` + repo + ` AND (` + ownedBy("vr", u) +
 		` OR EXISTS (SELECT 1 FROM permissions vperm WHERE vperm.repo_id = vr.id AND vperm.user_id = ` + u + ` AND vperm.role = 'admin')` +
 		` OR ` + teamGrants("vr", u, `'admin'`) +
-		` OR (` + readableBy("vr", u) + ` AND ` + onList(p+".head_list_id") + ` AND ` + onList(p+".base_list_id") + `))))`
+		` OR (` + readableBy("vr", u) + ` AND ` + strings.Join(on, ` AND `) + `))))`
 }
 
 // PullSight says which pull requests of one repository a query may return. The zero value sees only those on no Invite
@@ -172,7 +184,7 @@ func (s *PullStore) GetByNumber(ctx context.Context, repoID int64, number int) (
 	err := s.db.QueryRowContext(ctx,
 		`SELECT id, repo_id, number, author_id, title, body, state, head_branch, base_branch,
 		        created_at, updated_at, merged_at, closed_at, is_draft, draft_at,
-		        auto_merge_enabled, auto_merge_strategy, head_sha, auto_merge_by, auto_merge_publish,
+		        auto_merge_enabled, auto_merge_strategy, head_sha, auto_merge_by, auto_merge_publish_to,
 		        merged_base_sha, merged_head_sha, merged_commit_sha, head_repo_id,
 		        COALESCE((SELECT owner_name || '/' || name FROM repositories WHERE id = pull_requests.head_repo_id), head_repo_label),
 		        stack_id, COALESCE(stack_position, 0), stack_base_sha, needs_restack, restack_reason, head_list_id, base_list_id,
@@ -182,7 +194,7 @@ func (s *PullStore) GetByNumber(ctx context.Context, repoID int64, number int) (
 	).Scan(&pr.ID, &pr.RepoID, &pr.Number, &pr.AuthorID, &pr.Title, &pr.Body,
 		&pr.State, &pr.HeadBranch, &pr.BaseBranch,
 		&pr.CreatedAt, &pr.UpdatedAt, &mergedAt, &closedAt,
-		&pr.IsDraft, &draftAt, &pr.AutoMergeEnabled, &autoMergeStrategy, &headSHA, &autoMergeBy, &pr.AutoMergePublish,
+		&pr.IsDraft, &draftAt, &pr.AutoMergeEnabled, &autoMergeStrategy, &headSHA, &autoMergeBy, &pr.AutoMergePublishTo,
 		&mergedBaseSHA, &mergedHeadSHA, &mergedCommitSHA, &headRepo, &headRepoLabel,
 		&stackID, &pr.StackPosition, &pr.StackBaseSHA, &pr.NeedsRestack, &pr.RestackReason, &pr.Lists.Head, &pr.Lists.Base, &pr.AuthorName, &pr.ImportedAuthor, &pr.ImportedAccountID)
 	if err != nil {
@@ -308,25 +320,34 @@ func (s *PullStore) UpdateBody(ctx context.Context, id int64, body string) error
 	return err
 }
 
-func (s *PullStore) SetAutoMerge(ctx context.Context, id int64, enabled bool, strategy string, byUserID *int64, publish bool) error {
+func (s *PullStore) SetAutoMerge(ctx context.Context, id int64, enabled bool, strategy string, byUserID, publishTo *int64) error {
 	var strat sql.NullString
 	if strategy != "" {
 		strat = sql.NullString{String: strategy, Valid: true}
 	}
 	if !enabled {
-		byUserID = nil
+		byUserID, publishTo = nil, nil
 	}
 	_, err := s.db.ExecContext(ctx,
 		`UPDATE pull_requests
 		 SET auto_merge_enabled  = $2,
 		     auto_merge_strategy = $3,
 		     auto_merge_by       = $4,
-		     auto_merge_publish  = $2 AND $5,
+		     auto_merge_publish_to = $5,
 		     updated_at          = NOW()
 		 WHERE id = $1`,
-		id, enabled, strat, byUserID, publish,
+		id, enabled, strat, byUserID, publishTo,
 	)
 	return err
+}
+
+func (s *PullStore) AutoMergePublishTo(ctx context.Context, id int64) (*int64, error) {
+	var to *int64
+	err := s.db.QueryRowContext(ctx, `SELECT auto_merge_publish_to FROM pull_requests WHERE id = $1 AND auto_merge_enabled`, id).Scan(&to)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil
+	}
+	return to, err
 }
 
 func (s *PullStore) ListOpen(ctx context.Context, repoID int64) ([]model.PullRequest, error) {
@@ -378,7 +399,7 @@ func (s *PullStore) GetByID(ctx context.Context, id int64) (*model.PullRequest, 
 	err := s.db.QueryRowContext(ctx,
 		`SELECT id, repo_id, number, author_id, title, body, state, head_branch, base_branch,
 		        created_at, updated_at, merged_at, closed_at, is_draft, draft_at,
-		        auto_merge_enabled, auto_merge_strategy, head_sha, auto_merge_by, auto_merge_publish,
+		        auto_merge_enabled, auto_merge_strategy, head_sha, auto_merge_by, auto_merge_publish_to,
 		        merged_base_sha, merged_head_sha, merged_commit_sha, head_repo_id,
 		        COALESCE((SELECT owner_name || '/' || name FROM repositories WHERE id = pull_requests.head_repo_id), head_repo_label),
 		        stack_id, COALESCE(stack_position, 0), stack_base_sha, needs_restack, restack_reason, head_list_id, base_list_id,
@@ -388,7 +409,7 @@ func (s *PullStore) GetByID(ctx context.Context, id int64) (*model.PullRequest, 
 	).Scan(&pr.ID, &pr.RepoID, &pr.Number, &pr.AuthorID, &pr.Title, &pr.Body,
 		&pr.State, &pr.HeadBranch, &pr.BaseBranch,
 		&pr.CreatedAt, &pr.UpdatedAt, &mergedAt, &closedAt,
-		&pr.IsDraft, &draftAt, &pr.AutoMergeEnabled, &autoMergeStrategy, &headSHA, &autoMergeBy, &pr.AutoMergePublish,
+		&pr.IsDraft, &draftAt, &pr.AutoMergeEnabled, &autoMergeStrategy, &headSHA, &autoMergeBy, &pr.AutoMergePublishTo,
 		&mergedBaseSHA, &mergedHeadSHA, &mergedCommitSHA, &headRepo, &headRepoLabel,
 		&stackID, &pr.StackPosition, &pr.StackBaseSHA, &pr.NeedsRestack, &pr.RestackReason, &pr.Lists.Head, &pr.Lists.Base, &pr.AuthorName, &pr.ImportedAuthor, &pr.ImportedAccountID)
 	if err != nil {

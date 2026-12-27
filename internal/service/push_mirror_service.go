@@ -49,6 +49,7 @@ type PushMirrorService struct {
 	secrets   *secretbox.Box
 	git       config.GitConfig
 	cfg       config.MirrorConfig
+	refs      *RefAccessService
 	wake      chan struct{}
 
 	stopCtx  context.Context
@@ -62,6 +63,11 @@ func NewPushMirrorService(mirrors *store.PushMirrorStore, repoStore *store.RepoS
 	stopCtx, stop := context.WithCancel(context.Background())
 	return &PushMirrorService{mirrors: mirrors, repoStore: repoStore, secrets: secrets, git: git, cfg: cfg,
 		wake: make(chan struct{}, 1), stopCtx: stopCtx, stop: stop}
+}
+
+func (s *PushMirrorService) WithPrivateRefs(r *RefAccessService) *PushMirrorService {
+	s.refs = r
+	return s
 }
 
 func (s *PushMirrorService) Enabled() bool { return s.cfg.Enabled }
@@ -300,6 +306,16 @@ func (s *PushMirrorService) Sync(ctx context.Context, m *model.PushMirror) (note
 	if err != nil {
 		return "", err
 	}
+	// After the refs, so it knows of every private branch among them.
+	private, err := s.refs.privateNames(ctx, m.RepoID)
+	if err != nil {
+		return "", fmt.Errorf("push mirror sync: private branches: %w", err)
+	}
+	for name, live := range private {
+		if live {
+			delete(localRefs, name)
+		}
+	}
 	// With prune, pushing from a repo with no branches or tags would empty the remote.
 	if len(localRefs) == 0 {
 		return "", nil
@@ -314,6 +330,12 @@ func (s *PushMirrorService) Sync(ctx context.Context, m *model.PushMirror) (note
 	for _, r := range advertised {
 		if r.Type() == plumbing.HashReference && (r.Name().IsBranch() || r.Name().IsTag()) {
 			remoteRefs[r.Name()] = r.Hash()
+		}
+	}
+	// A copy from before the branch became private stays: deleting it would tell the remote about the branch.
+	for name := range private {
+		if _, visible := localRefs[name]; !visible {
+			delete(remoteRefs, name)
 		}
 	}
 	plan := planPush(local, localRefs, remoteRefs, m.KeepDivergentRefs)

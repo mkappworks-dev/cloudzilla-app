@@ -26,6 +26,7 @@ const (
 	NotifAutoMergeDisabled NotificationType = "auto_merge_disabled"
 	NotifFollowed          NotificationType = "followed"
 	NotifDeploymentReview  NotificationType = "deployment_review"
+	NotifBranchInvite      NotificationType = "branch_invite"
 )
 
 // Must list every NotificationType and stay in step with the notifications_type_check constraint.
@@ -51,6 +52,7 @@ var AllNotificationTypes = []NotificationType{
 	NotifAutoMergeDisabled,
 	NotifFollowed,
 	NotifDeploymentReview,
+	NotifBranchInvite,
 }
 
 type Notification struct {

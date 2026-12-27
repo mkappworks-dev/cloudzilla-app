@@ -66,14 +66,17 @@ func (h *Handler) deletePullHead(ctx context.Context, repo *model.Repository, pr
 	if stacked {
 		return &mergeRefusal{http.StatusUnprocessableEntity, stackedBaseMessage}
 	}
-	if err := h.Services.Code.DeleteBranchAt(ctx, refs, name, at); err != nil {
+	wasPrivate, err := h.Services.Code.DeleteBranchAt(ctx, refs, name, at)
+	if err != nil {
 		if errors.Is(err, service.ErrRefMoved) {
 			return &mergeRefusal{http.StatusConflict, branchMovedMsg}
 		}
 		return err
 	}
 	h.recordPullEvent(ctx, repo.OwnerName, repo.Name, pr, actor.UserID, actor.Username, model.PullEventHeadDeleted, name)
-	h.dispatchRefEvent(ctx, repo, actor.Username, "delete", plumbing.NewBranchReferenceName(name), at.String())
+	if !wasPrivate {
+		h.dispatchRefEvent(ctx, repo, actor.Username, "delete", plumbing.NewBranchReferenceName(name), at.String())
+	}
 	return nil
 }
 

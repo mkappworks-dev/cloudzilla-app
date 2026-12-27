@@ -363,7 +363,7 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Dispatched in line, before the reviewer requests below, so each webhook queues opened ahead of review_requested.
-	h.Services.Webhook.Dispatch(repo.ID, "pull_request", h.Services.Webhook.PullPayload("opened", *repo, *pr))
+	h.Services.Webhook.DispatchPull(repo.ID, pr.ID, "pull_request", h.Services.Webhook.PullPayload("opened", *repo, *pr))
 
 	if canWrite {
 		for _, raw := range r.Form["labels"] {

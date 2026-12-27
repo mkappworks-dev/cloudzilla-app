@@ -146,7 +146,7 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.Services.Webhook.Dispatch(repo.ID, "pull_request", h.Services.Webhook.PullPayload("opened", *repo, *pr))
+	h.Services.Webhook.DispatchPull(repo.ID, pr.ID, "pull_request", h.Services.Webhook.PullPayload("opened", *repo, *pr))
 	repoID := repo.ID
 	go h.Services.Event.Record(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventPROpened, map[string]any{"number": pr.Number, "title": pr.Title})
 
@@ -347,17 +347,17 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 				writeError(w, http.StatusUnprocessableEntity, "auto-merge can't merge this: "+refusal.Error())
 				return
 			}
-			shows, err := h.mergeShowsPrivate(r.Context(), repo, number, &claims.UserID)
+			showsTo, err := h.mergeShowsTo(r.Context(), repo, number, &claims.UserID)
 			if err != nil {
 				slog.Error("update pull: look for private commits failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
 				writeError(w, http.StatusInternalServerError, "internal server error")
 				return
 			}
-			if shows && !publish {
+			if showsTo != nil && !publish {
 				writeError(w, http.StatusConflict, service.ErrPublishUnconfirmed.Error())
 				return
 			}
-			svcErr = h.Services.Pull.EnableAutoMerge(r.Context(), owner, repoName, number, claims.UserID, autoMergeStrategy, shows)
+			svcErr = h.Services.Pull.EnableAutoMerge(r.Context(), owner, repoName, number, claims.UserID, autoMergeStrategy, showsTo)
 		} else {
 			svcErr = h.Services.Pull.DisableAutoMerge(r.Context(), owner, repoName, number, claims.UserID, claims.Username)
 		}
@@ -396,7 +396,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		pr, err := h.mergePull(r.Context(), repo, existingPR, mergeStrategy, commitMessage, publish, actor, nil)
+		pr, err := h.mergePull(r.Context(), repo, existingPR, mergeStrategy, commitMessage, service.PublishAnswer(publish), actor, nil)
 		var refusal *mergeRefusal
 		if errors.As(err, &refusal) {
 			writeError(w, refusal.status, refusal.msg)
@@ -538,7 +538,7 @@ func mergeCommitMessage(title, body string) (string, error) {
 }
 
 // Does everything a merge entails, so no merge path can skip a step. author, when nil, is actor's commit identity.
-func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *model.PullRequest, strategy, message string, publish bool, actor service.CloseActor, author *service.GitAuthor) (*model.PullRequest, error) {
+func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *model.PullRequest, strategy, message string, publish service.PublishConsent, actor service.CloseActor, author *service.GitAuthor) (*model.PullRequest, error) {
 	owner, repoName := repo.OwnerName, repo.Name
 	if sees, err := h.Services.Pull.VisibleTo(ctx, pr, &actor.UserID); err != nil {
 		return nil, err
@@ -678,6 +678,9 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 		return nil, err
 	}
 	h.runPushWorkflows(bg, repo, actor.UserID, pr.BaseBranch, baseSHA)
+	if merged.Private() {
+		h.Services.Push.DispatchPrivateMerge(bg, repo, actor.Username, pr.BaseBranch, plumbing.NewHash(baseSHA), mergedHash)
+	}
 	h.Services.PushMirror.OnRefsChangedAsync(repo.ID)
 	if settings.DeleteBranchOnMerge && !pr.CrossRepo && !headHash.IsZero() {
 		if err := h.deletePullHead(bg, repo, pr, actor, headHash); err != nil {
@@ -688,28 +691,29 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 	return merged, nil
 }
 
-// mergeShowsPrivate asks for the pull request and those below it in its Stack, which merge with it.
-func (h *Handler) mergeShowsPrivate(ctx context.Context, repo *model.Repository, number int, viewer *int64) (bool, error) {
+// mergeShowsTo returns the invite list that the merge shows private commits to, 0 for everybody, or nil when it shows
+// none. It asks for the pull request and those below it in its Stack, which merge with it.
+func (h *Handler) mergeShowsTo(ctx context.Context, repo *model.Repository, number int, viewer *int64) (*int64, error) {
 	pr, err := h.Services.Pull.Get(ctx, repo.OwnerName, repo.Name, number, viewer)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	base, heads := pr.BaseBranch, []string{pr.HeadRef()}
 	if pr.StackID != nil {
 		st, err := h.Services.Stack.ForPull(ctx, repo.ID, pr.Number)
 		if err != nil {
-			return false, err
+			return nil, err
 		}
 		base = st.Members[0].BaseBranch
 		for _, m := range st.Members[:max(st.Index(pr.ID), 0)] {
 			heads = append(heads, m.HeadBranch)
 		}
 	}
-	shows, err := h.Services.Code.MergeShowsPrivate(ctx, repo, base, heads)
+	to, err := h.Services.Code.MergeShowsTo(ctx, repo, base, heads)
 	if errors.Is(err, service.ErrRefNotFound) {
-		return false, nil
+		return nil, nil
 	}
-	return shows, err
+	return to, err
 }
 
 func (h *Handler) mergeRuleRefusal(ctx context.Context, repo *model.Repository, userID int64, m service.Merge) error {
@@ -786,7 +790,7 @@ func (h *Handler) finishMerge(ctx context.Context, repo *model.Repository, actor
 			"owner", owner, "repo", repoName, "pull_number", merged.Number, "error", err)
 	}
 	h.recordPullEvent(ctx, owner, repoName, merged, actor.UserID, actor.Username, model.PullEventMerged, l.commits)
-	go h.Services.Webhook.Dispatch(repo.ID, "pull_request", h.Services.Webhook.PullPayload("merged", *repo, *merged))
+	go h.Services.Webhook.DispatchPull(repo.ID, merged.ID, "pull_request", h.Services.Webhook.PullPayload("merged", *repo, *merged))
 	bg := context.WithoutCancel(ctx)
 	go h.Services.Notification.NotifyPRStateChange(bg, *repo, *merged, actor.UserID, actor.Username)
 	repoID := repo.ID
@@ -882,7 +886,7 @@ func (h *Handler) tryAutoMerge(owner, repoName string, pullID int64) {
 
 	actor := service.CloseActor{UserID: user.ID, Username: user.Username}
 	author := autoMergeAuthor
-	if _, err := h.mergePull(ctx, repo, pr, pr.AutoMergeStrategy, "", pr.AutoMergePublish, actor, &author); err != nil {
+	if _, err := h.mergePull(ctx, repo, pr, pr.AutoMergeStrategy, "", h.Services.Pull.AutoMergeConsent(pr.ID), actor, &author); err != nil {
 		var refusal *mergeRefusal
 		if !errors.As(err, &refusal) {
 			slog.Error("auto-merge failed", "owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)

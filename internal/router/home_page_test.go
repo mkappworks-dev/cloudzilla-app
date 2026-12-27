@@ -57,7 +57,7 @@ func TestPageHome_ListsOnlyPushedBranchesThatStillNeedAPullRequest(t *testing.T)
 	testutil.Exec(t, e.db, `INSERT INTO pull_requests (repo_id, number, author_id, title, state, head_branch, base_branch)
 		VALUES ($1, 1, $2, 'p', 'closed', 'proposed', 'main')`, repo.ID, me.id)
 	deleted := add(repo, "deleted")
-	if err := e.svc.Code.DeleteBranch(context.Background(), service.FullViewOf(repo.OwnerName, repo.Name), "deleted"); err != nil {
+	if _, err := e.svc.Code.DeleteBranch(context.Background(), service.FullViewOf(repo.OwnerName, repo.Name), "deleted"); err != nil {
 		t.Fatal(err)
 	}
 	onDefault := add(repo, repo.DefaultBranch)

@@ -160,6 +160,9 @@ repository can have up to 10, each in a `push_mirrors` row (a repository's pull 
   isn't copied. A change made while a sync runs leaves the mirror due when it finishes.
 - **What is copied:** branches and tags, not `refs/pull/*`, notes, LFS objects, the wiki or HEAD. A repository with no
   branches or tags syncs nothing, so it can't empty the remote.
+- **Private branches** are never pushed. A copy the remote already has of a branch that became private later stays
+  there, overwrite or not: deleting it would tell the remote about the branch, and the dialog that makes a branch
+  private says that the copy stays. A push to a private branch, or its deletion, doesn't make the mirror due.
 - **Overwrite (default):** the remote ends up equal to the repository. Each changed branch or tag is force-pushed, and a
   branch or tag the remote has and the repository lacks is deleted, like `git push --mirror` limited to branches and
   tags. The refs are listed and spelled out one by one rather than pushed as `+refs/heads/*` with go-git's `Prune`,

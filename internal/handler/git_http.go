@@ -531,5 +531,5 @@ func (h *Handler) GitReceivePack(w http.ResponseWriter, r *http.Request) {
 	commands := gittransport.AppliedCommands(status, req.Commands)
 
 	h.Services.Push.AfterPush(repo, gitRepo,
-		service.CloseActor{UserID: gu.ID, Username: gu.Username, Targets: gu.Targets}, commands, vet.Scan())
+		service.CloseActor{UserID: gu.ID, Username: gu.Username, Targets: gu.Targets}, commands, vet.Scan(), vet.PrivateRefs())
 }

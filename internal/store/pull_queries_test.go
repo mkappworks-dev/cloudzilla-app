@@ -199,7 +199,7 @@ func TestPullStore_SetAutoMerge(t *testing.T) {
 	ctx := context.Background()
 	pr := f.create(t, "auto", "a", model.PRStateOpen)
 
-	if err := f.ps.SetAutoMerge(ctx, pr.ID, true, "squash", &f.otherID, false); err != nil {
+	if err := f.ps.SetAutoMerge(ctx, pr.ID, true, "squash", &f.otherID, nil); err != nil {
 		t.Fatalf("arm: %v", err)
 	}
 	armed, _ := f.ps.GetByNumber(ctx, f.repoID, pr.Number)
@@ -207,7 +207,7 @@ func TestPullStore_SetAutoMerge(t *testing.T) {
 		t.Errorf("armed = %+v", armed)
 	}
 
-	if err := f.ps.SetAutoMerge(ctx, pr.ID, false, "", &f.otherID, false); err != nil {
+	if err := f.ps.SetAutoMerge(ctx, pr.ID, false, "", &f.otherID, nil); err != nil {
 		t.Fatalf("disarm: %v", err)
 	}
 	disarmed, _ := f.ps.GetByID(ctx, pr.ID)

@@ -230,26 +230,30 @@ func (s *CodeService) moveBase(ctx context.Context, v RefView, repo *gogit.Repos
 	return new, nil
 }
 
-// MergeShowsPrivate reports whether merging heads, branches or refs, into base needs somebody to agree to publish.
-func (s *CodeService) MergeShowsPrivate(ctx context.Context, repo *model.Repository, base string, heads []string) (bool, error) {
+// MergeShowsTo returns the invite list that merging heads, branches or refs, into base shows private commits to: 0 for
+// everybody, nil when it shows none.
+func (s *CodeService) MergeShowsTo(ctx context.Context, repo *model.Repository, base string, heads []string) (*int64, error) {
 	if s.refAccess == nil {
-		return false, nil
+		return nil, nil
 	}
 	v := FullView(repo)
 	git, err := s.openView(ctx, v)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	tips := make([]plumbing.Hash, len(heads))
 	for i, head := range heads {
 		c, _, err := v.resolve(ctx, git, head)
 		if err != nil {
-			return false, err
+			return nil, err
 		}
 		tips[i] = c.Hash
 	}
-	shown, err := s.refAccess.shownByMerge(ctx, repo, git, base, tips)
-	return len(shown) > 0, err
+	shown, audience, err := s.refAccess.shownByMerge(ctx, repo, git, base, tips)
+	if err != nil || len(shown) == 0 {
+		return nil, err
+	}
+	return &audience, nil
 }
 
 // mergeInto merges head, at headHash, into base and returns the commit base now points at.
