@@ -9,9 +9,13 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-templ deploymentGate(d view.ActionsRunData, i int, g view.DeploymentGateView) {
-	<section aria-labelledby={ "gate-" + strconv.Itoa(i) } class="relative w-full rounded-md border p-4 border-warning/40 bg-warning/10 text-card-foreground">
-		<h2 id={ "gate-" + strconv.Itoa(i) } class="mb-1 font-medium leading-tight tracking-tight text-warning">
+// By environment and not by position, so that a refresh never moves a comment to another environment's form.
+// No environment name holds a colon.
+func gateID(part string, g view.DeploymentGateView) string { return part + ":" + g.Environment }
+
+templ deploymentGate(d view.ActionsRunData, g view.DeploymentGateView) {
+	<section id={ gateID("gate", g) } aria-labelledby={ gateID("gate-title", g) } class="relative w-full rounded-md border p-4 border-warning/40 bg-warning/10 text-card-foreground">
+		<h2 id={ gateID("gate-title", g) } class="mb-1 font-medium leading-tight tracking-tight text-warning">
 			if g.NeedsReview {
 				Review the deployment to { g.Environment }
 			} else {
@@ -26,8 +30,8 @@ templ deploymentGate(d view.ActionsRunData, i int, g view.DeploymentGateView) {
 				@components.CSRFField()
 				@gateFields(g)
 				<div>
-					<label for={ "gate-comment-" + strconv.Itoa(i) } class="mb-1.5 block text-[13px] font-medium">Comment <span class="font-normal text-muted-foreground">(optional)</span></label>
-					@components.Textarea(templ.Attributes{"id": "gate-comment-" + strconv.Itoa(i), "name": "comment", "rows": "2", "maxlength": "1000", "class": "min-h-[60px]"})
+					<label for={ gateID("gate-comment", g) } class="mb-1.5 block text-[13px] font-medium">Comment <span class="font-normal text-muted-foreground">(optional)</span></label>
+					@components.Textarea(templ.Attributes{"id": gateID("gate-comment", g), "name": "comment", "rows": "2", "maxlength": "1000", "class": "min-h-[60px]"})
 				</div>
 				<div class="flex flex-wrap items-center gap-2">
 					if g.MayApprove {
@@ -36,26 +40,26 @@ templ deploymentGate(d view.ActionsRunData, i int, g view.DeploymentGateView) {
 					<button type="submit" name="decision" value="reject" class={ runBtnDanger }>Reject</button>
 					if g.MayPass {
 						<span class="sm:ml-auto">
-							@gateBypassButton(i, g)
+							@gateBypassButton(g)
 						</span>
 					}
 				</div>
 			</form>
 		} else if g.MayPass {
 			<div class="mt-3">
-				@gateBypassButton(i, g)
+				@gateBypassButton(g)
 			</div>
 		}
 	</section>
 	if g.MayPass {
-		<dialog id={ "bypass-dialog-" + strconv.Itoa(i) } aria-labelledby={ "bypass-title-" + strconv.Itoa(i) } class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[440px] max-w-[calc(100vw-2rem)] mt-[24vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
+		<dialog id={ gateID("bypass-dialog", g) } aria-labelledby={ gateID("bypass-title", g) } class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[440px] max-w-[calc(100vw-2rem)] mt-[24vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
 			<form method="post" action={ templ.SafeURL(d.ReviewURL) } class="p-5">
 				@components.CSRFField()
 				@gateFields(g)
-				<h2 id={ "bypass-title-" + strconv.Itoa(i) } class="text-base font-semibold tracking-tight mb-1">{ gateBypassLabel(g) }?</h2>
+				<h2 id={ gateID("bypass-title", g) } class="text-base font-semibold tracking-tight mb-1">{ gateBypassLabel(g) }?</h2>
 				<p class="text-[13px] text-muted-foreground leading-relaxed mb-4"><span class="font-mono break-all">{ g.Jobs }</span> starts at once and gets the secrets of { g.Environment }. The environment's history and the audit log say that you did this.</p>
-				<label for={ "bypass-comment-" + strconv.Itoa(i) } class="mb-1.5 block text-[13px] font-medium">Reason <span class="font-normal text-muted-foreground">(optional)</span></label>
-				@components.Textarea(templ.Attributes{"id": "bypass-comment-" + strconv.Itoa(i), "name": "comment", "rows": "2", "maxlength": "1000", "class": "min-h-[60px]"})
+				<label for={ gateID("bypass-comment", g) } class="mb-1.5 block text-[13px] font-medium">Reason <span class="font-normal text-muted-foreground">(optional)</span></label>
+				@components.Textarea(templ.Attributes{"id": gateID("bypass-comment", g), "name": "comment", "rows": "2", "maxlength": "1000", "class": "min-h-[60px]"})
 				<div class="mt-5 flex justify-end gap-2">
 					<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Keep waiting</button>
 					<button type="submit" name="decision" value="bypass" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90">Deploy now</button>
@@ -70,8 +74,8 @@ templ gateFields(g view.DeploymentGateView) {
 	<input type="hidden" name="attempt" value={ strconv.Itoa(g.Attempt) }/>
 }
 
-templ gateBypassButton(i int, g view.DeploymentGateView) {
-	<button type="button" data-dialog={ "bypass-dialog-" + strconv.Itoa(i) } onclick="document.getElementById(this.dataset.dialog).showModal()" class={ runBtnOutline }>{ gateBypassLabel(g) }</button>
+templ gateBypassButton(g view.DeploymentGateView) {
+	<button type="button" data-dialog={ gateID("bypass-dialog", g) } onclick="document.getElementById(this.dataset.dialog).showModal()" class={ runBtnOutline }>{ gateBypassLabel(g) }</button>
 }
 
 func gateBypassLabel(g view.DeploymentGateView) string {

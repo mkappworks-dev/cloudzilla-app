@@ -282,9 +282,10 @@
   });
 
   // The live tail appends rows under a search that is still active; mark them too.
-  var job = document.getElementById('job');
+  var job = document.getElementById('run-job');
   if (job) {
     var observer = new MutationObserver(function () {
+      markFailure();
       if (!query) return;
       refresh();
       // refresh's own DOM edits are queued as records; dropping them stops the observer re-triggering itself.
@@ -292,6 +293,23 @@
     });
     observer.observe(job, { childList: true, subtree: true });
   }
+
+  function commenting() {
+    return Array.prototype.some.call(document.querySelectorAll('#run-notices textarea'), function (t) { return t.value !== ''; });
+  }
+
+  // A Job's tail reloads the page when the Job ends. The poll goes on, so the reload comes once the comment is sent or
+  // cleared.
+  document.addEventListener('htmx:after:request', function (e) {
+    if (e.detail.ctx.hx.refresh === 'true' && commenting()) e.preventDefault();
+  });
+
+  // The server renders every dialog closed, so a refresh would close the one that is open.
+  document.addEventListener('DOMContentLoaded', function () {
+    htmx.registerExtension('keep-open-dialogs', {
+      htmx_before_morph_attr: function (el, detail) { return !(el.tagName === 'DIALOG' && detail.attrName === 'open'); }
+    });
+  });
 
   window.addEventListener('hashchange', openAnchor);
   markFailure();

@@ -230,6 +230,8 @@ type ActionsRunData struct {
 	SourcesUnknown  bool
 	// Set while the server fetches outside sources, before the Run has Jobs.
 	FetchingURL string
+	// Empty once nothing on the page can change by itself.
+	PollURL string
 	// The Workflow file is fine, but something it uses could not be had.
 	SourceError bool
 
