@@ -18,7 +18,7 @@ yields nothing.
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
 | `aws_access_key_id` | `AKIA` or `ASIA` plus 16 characters of `A-Z2-7`, except AWS's documentation keys, which end in `EXAMPLE`                                                  | block         |
 | `private_key`       | a `-----BEGIN … PRIVATE KEY-----` header (RSA, EC, OpenSSH, PGP, plain) followed by at least 40 characters of key material, valued through its END marker | block         |
-| `cloudzilla_token`  | `czp_` plus 64 hex; a finding only when its SHA-256 is in `access_tokens` (see [Auto-revoke](#auto-revoke))                                               | block, always |
+| `cloudzilla_token`  | `czp_` or `czs_` (SCIM) plus 64 hex; a finding only when its SHA-256 is in `access_tokens` or `scim_tokens` (see [Auto-revoke](#auto-revoke))             | block, always |
 | `github_token`      | `ghp_`, `gho_`, `ghr_`, `ghu_` or `ghs_` plus 36 or more characters (`ghs_` may hold a JWT), or `github_pat_` in its 22 and 59 character parts            | block         |
 | `gitlab_token`      | `glpat-` plus 20 or more characters                                                                                                                       | block         |
 | `slack_token`       | `xoxb-` or `xoxp-` with its numeric parts and tail                                                                                                        | block         |
@@ -223,7 +223,9 @@ commits that landed: the squash commit or the rebased copies, not the originals.
 
 ## Auto-revoke
 
-A `czp_` finding is checked against `access_tokens` by `TokenRevoker.ResolveToken`:
+A `czp_` finding is checked against `access_tokens`, and a `czs_` one against `scim_tokens`, by
+`TokenRevoker.ResolveToken`. A SCIM token has no owner, so every active superadmin is emailed instead, without the
+repository's name, and those who can read the repository get a notification:
 
 | Outcome | What happens                                                                                                                   |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------ |

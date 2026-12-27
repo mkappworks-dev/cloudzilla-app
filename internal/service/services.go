@@ -70,6 +70,8 @@ type Services struct {
 	IPGate             *IPAllowlistGate
 	Project            *ProjectService
 	SSO                *SSOService
+	SCIM               *SCIMService
+	GroupSync          *GroupSyncService
 	SavedReply         *SavedReplyService
 	Email              *EmailService
 	Digest             *DigestService
@@ -162,6 +164,8 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	userSvc := NewUserService(stores.User, cfg.Auth).WithRepoService(repoSvc).WithNoreplyHostFrom(cfg.Server.BaseURL).WithAccounts(cfg.Accounts, cfg.Git.ReposRoot).
 		WithEmailVerification(emailVerificationSvc).WithSecurityNotices(emailSvc)
 	auditSvc := NewAuditService(stores.AuditLog)
+	groupSyncSvc := NewGroupSyncService(stores.GroupSync, auditSvc)
+	teamSvc.WithGroupSync(groupSyncSvc)
 	totpSvc := NewTOTPService(stores.User).WithSecurityNotices(emailSvc)
 	passkeySvc := NewPasskeyService(stores.Passkey, stores.User, auditSvc, cfg.Server.BaseURL).WithSecurityNotices(emailSvc)
 	ssoSvc := NewSSOService(stores.SSO, stores.User, cfg.Auth, siteSettingSvc).WithSecrets(secrets).WithImportConfig(cfg.Import)
@@ -237,7 +241,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	})
 	eventSvc := NewEventService(stores.Event, stores.User, stores.Repo)
 	ipGate := NewIPAllowlistGate(stores.IPAllowlist.EnabledCIDRs)
-	ssoSvc.WithAudit(auditSvc)
+	ssoSvc.WithAudit(auditSvc).WithGroupSync(groupSyncSvc)
 	issueCloser := NewIssueCloser(stores.Issue, stores.IssueEvent, stores.Repo, repoSvc, webhookSvc, notifSvc, eventSvc)
 	passwordResetSvc := NewPasswordResetService(stores.PasswordReset, stores.User, reauthSvc, emailSvc, cfg.Server.BaseURL).WithPasskeys(passkeySvc)
 	issueSvc := NewIssueService(stores.Issue, stores.Repo, stores.Pull, repoSvc).WithMentionStore(stores.Mention).WithEventStore(stores.IssueEvent).WithThreadSubscriptions(threadSubSvc)
@@ -249,7 +253,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		WithRules(stores.Repo, stores.User, stores.Team, stores.PullReviewThread, code, instanceSigner, repoSvc, auditSvc)
 	pushRuleSvc := NewPushRuleService(stores.PushRule, branchProtectionSvc)
 	tagProtectionSvc := NewTagProtectionService(stores.TagProtection, branchProtectionSvc)
-	tokenRevoker := NewTokenRevoker(stores.AccessToken, auditSvc, notifSvc)
+	tokenRevoker := NewTokenRevoker(stores.AccessToken, auditSvc, notifSvc).WithSCIM(stores.SCIM, stores.User)
 	secretScanSvc.WithTokenResolver(tokenRevoker)
 	pushScanSvc := NewPushScanService(secretAlertSvc, cfg.SecretScanning, cfg.Server.BaseURL).WithNotifier(singleAlertNotifier{notifSvc}).
 		WithTokenResolver(tokenRevoker).WithRules(secretRuleSvc).WithHistoryScans(secretScanSvc.MarkPending).WithCode(code)
@@ -269,9 +273,10 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	stackSvc.WithTimeline(pullEventSvc, webhookSvc, stores.User).WithRestack(code, branchProtectionSvc, stores.PullReview, pushSvc)
 	stateEffects.WithStacks(stackSvc)
 	commentSvc := NewCommentService(stores.Comment, stores.Mention, stores.Issue, stores.Pull, userSvc, notifSvc).WithThreadSubscriptions(threadSubSvc).WithTeamMentions(teamSvc)
+	scimSvc := NewSCIMService(stores.SCIM, stores.SSO, stores.User, userSvc, auditSvc, cfg.Server.BaseURL).WithSecurityNotices(emailSvc).WithGroups(groupSyncSvc)
 	return &Services{
 		User:               userSvc,
-		AdminUser:          NewAdminUserService(stores.User, stores.Passkey, userSvc, auditSvc).WithSecurityNotices(emailSvc).WithPasswordResets(passwordResetSvc),
+		AdminUser:          NewAdminUserService(stores.User, stores.Passkey, userSvc, auditSvc).WithSecurityNotices(emailSvc).WithPasswordResets(passwordResetSvc).WithSCIM(scimSvc),
 		Repo:               repoSvc,
 		Issue:              issueSvc,
 		Pull:               pullSvc,
@@ -328,6 +333,8 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		IPGate:             ipGate,
 		Project:            NewProjectService(stores.Project, repoSvc).WithConvertDeps(issueSvc, stores.Issue, stores.Label, stores.Assignee),
 		SSO:                ssoSvc,
+		SCIM:               scimSvc,
+		GroupSync:          groupSyncSvc,
 		SavedReply:         NewSavedReplyService(stores.SavedReply),
 		Email:              emailSvc,
 		Digest:             NewDigestService(stores.User, notifSvc, emailSvc),

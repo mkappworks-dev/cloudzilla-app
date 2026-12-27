@@ -106,7 +106,7 @@ The first visit redirects to `/setup`. For a populated instance instead, run `ma
 | [docs/deployment.md](./docs/deployment.md)             | Docker quick start, env var overrides                                                   |
 | [docs/configuration.md](./docs/configuration.md)       | Config reference, env vars, `cz-admin` commands                                         |
 | [docs/access-control.md](./docs/access-control.md)     | Roles, setup, invites, sign-in, the IP allowlist                                        |
-| [docs/sso.md](./docs/sso.md)                           | LDAP and SAML sign-in, group mapping, role sync                                         |
+| [docs/sso.md](./docs/sso.md)                           | LDAP and SAML sign-in, SCIM provisioning, group mapping                                 |
 | [docs/storage.md](./docs/storage.md)                   | Local and S3 backends, object layout, moving to S3                                      |
 | [docs/ci.md](./docs/ci.md)                             | Workflows, runs, `cz-runner`, secrets, fork approval                                    |
 | [docs/package-registry.md](./docs/package-registry.md) | OCI registry and generic packages, tokens, quotas, GC                                   |

@@ -59,6 +59,8 @@ func adminUserActionError(err error) (int, string) {
 		return http.StatusConflict, "This account is the only owner of an organization. Add another owner or delete the organization first."
 	case errors.Is(err, service.ErrPasswordResetNoPassword):
 		return http.StatusConflict, "This account signs in with Google or single sign-on, so it has no password to reset."
+	case errors.Is(err, service.ErrNotSAMLLinked):
+		return http.StatusConflict, "This account isn't linked to SAML."
 	case errors.Is(err, service.ErrPasskeyNotFound):
 		return http.StatusConflict, "This account has no passkeys."
 	case errors.Is(err, service.ErrDeleteConfirmMismatch):
@@ -80,6 +82,13 @@ func (h *Handler) AdminSuspendUser(w http.ResponseWriter, r *http.Request) {
 		}
 		u, err := h.Services.AdminUser.Suspend(r.Context(), c.UserID, username)
 		return u, map[string]any{"reason": reason}, err
+	})
+}
+
+func (h *Handler) AdminUnlinkUser(w http.ResponseWriter, r *http.Request) {
+	h.adminUserAction(w, r, model.AuditActionAdminSCIMUnlink, func(c middleware.Claims, username string) (*model.User, map[string]any, error) {
+		u, nameID, err := h.Services.AdminUser.Unlink(r.Context(), c.UserID, username)
+		return u, map[string]any{"name_id": nameID}, err
 	})
 }
 
@@ -121,8 +130,12 @@ func (h *Handler) AdminRemoveUserPasskeys(w http.ResponseWriter, r *http.Request
 func (h *Handler) AdminRevokeUserCredentials(w http.ResponseWriter, r *http.Request) {
 	h.adminUserAction(w, r, model.AuditActionAdminUserCredentialsRevoke, func(c middleware.Claims, username string) (*model.User, map[string]any, error) {
 		u, n, err := h.Services.AdminUser.RevokeCredentials(r.Context(), c.UserID, username)
-		return u, map[string]any{"access_tokens": n.AccessTokens, "ssh_keys": n.SSHKeys, "gpg_keys": n.GPGKeys, "ssh_signing_keys": n.SSHSigningKeys, "oauth_authorizations": n.OAuthAuthorizations, "passkeys": n.Passkeys}, err
+		return u, revokedMeta(n), err
 	})
+}
+
+func revokedMeta(n model.RevokedCredentials) map[string]any {
+	return map[string]any{"access_tokens": n.AccessTokens, "ssh_keys": n.SSHKeys, "gpg_keys": n.GPGKeys, "ssh_signing_keys": n.SSHSigningKeys, "oauth_authorizations": n.OAuthAuthorizations, "passkeys": n.Passkeys}
 }
 
 // Answers with the link instead of reloading the page, since this response is the only place it is ever shown.

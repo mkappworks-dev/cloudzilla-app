@@ -181,6 +181,10 @@ templ confirmFields(idPrefix string, f ConfirmFactors, required, inDialog bool) 
 }
 
 templ ConfirmNameField(idPrefix, name string) {
+	@ConfirmNameFieldAs(idPrefix, "confirm_name", name)
+}
+
+templ ConfirmNameFieldAs(idPrefix, field, name string) {
 	<div x-data={ templ.JSONString(map[string]string{"typed": "", "want": name}) }>
 		<label for={ idPrefix + "-confirm-name" } class="block text-[12px] font-medium text-muted-foreground mb-1.5">
 			Type <span class="font-mono text-foreground">{ name }</span> to confirm
@@ -188,7 +192,7 @@ templ ConfirmNameField(idPrefix, name string) {
 		</label>
 		<input
 			id={ idPrefix + "-confirm-name" }
-			name="confirm_name"
+			name={ field }
 			type="text"
 			required
 			pattern={ regexp.QuoteMeta(name) }

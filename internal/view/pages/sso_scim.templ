@@ -1,0 +1,500 @@
+package pages
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+)
+
+templ scimCard(data view.SSOSettingsData) {
+	{{ s := data.SCIM }}
+	@components.Card(templ.Attributes{"id": "scim", "class": "scroll-mt-6"}) {
+		@components.CardHeader() {
+			<div class="flex items-center justify-between gap-4 max-sm:flex-wrap max-sm:gap-y-3">
+				<div class="flex flex-col space-y-1.5 min-w-0">
+					@components.CardTitle(2) {
+						SCIM
+					}
+					@components.CardDescription() {
+						Your identity provider creates, updates and suspends accounts here. They sign in through SAML.
+					}
+				</div>
+				@scimSwitch(s.Enabled, s.SAMLEnabled)
+			</div>
+		}
+		@components.CardContent() {
+			<div class="flex flex-col gap-6">
+				if s.Enabled && !s.SAMLEnabled {
+					<p class="text-xs text-warning border border-warning/40 bg-warning/10 rounded-sm px-3 py-2">SAML is off, so the accounts SCIM creates can't sign in. Changes and suspensions still arrive.</p>
+				}
+				<div class="flex flex-col gap-4">
+					<div class="flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-1.5">
+						<div class="min-w-0 flex-1">
+							<p class="text-[12px] text-muted-foreground">Base URL. Give it to your identity provider with a token from below.</p>
+							<code id="scim-base-url" class="block truncate font-mono text-[13px] text-foreground">{ data.SCIMBaseURL }</code>
+						</div>
+						@components.CopyButton("scim-base-url", "Copy the base URL")
+					</div>
+					if last := s.LastRequest(); last != nil {
+						<p class="text-xs text-muted-foreground">
+							Last request <time datetime={ timefmt.ISO(*last) }>{ timefmt.Ago(*last) }</time>. { components.Count(s.Accounts, "account", "accounts") } provisioned.
+						</p>
+					} else if len(s.Tokens) > 0 {
+						<p class="text-xs text-muted-foreground">No request received yet.</p>
+					}
+					@scimNameIDForm(s.NameIDField, s.Superadmins)
+				</div>
+				<section aria-labelledby="scim-tokens-heading" class="border-t border-border pt-5 flex flex-col gap-3">
+					<div>
+						<h3 id="scim-tokens-heading" class="text-sm font-medium text-foreground">Tokens</h3>
+						<p class="text-xs text-muted-foreground">Guard a token like an admin password: whoever holds it can create and suspend accounts, and change who an account belongs to. At most two, so you can replace one without a gap.</p>
+					</div>
+					@fragments.SCIMTokens(view.SCIMTokensFragData{Tokens: s.Tokens})
+				</section>
+				if s.Enabled || len(s.Conflicts) > 0 {
+					@scimConflicts(s.Conflicts)
+				}
+			</div>
+		}
+		@components.CardFooter() {
+			<div class="ml-auto">
+				@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "form": "scim-form"}) {
+					Save SCIM settings
+				}
+			</div>
+		}
+	}
+	if len(s.Conflicts) > 0 {
+		@scimLinkDialog(s.Conflicts)
+	}
+}
+
+templ scimSwitch(on, saml bool) {
+	<div class="flex items-center gap-3 max-sm:contents">
+		if !on && !saml {
+			<span id="scim-switch-needs" class="text-[12px] text-muted-foreground text-right max-sm:order-last max-sm:basis-full max-sm:text-left">Turn on SAML first</span>
+			<label class="group flex items-center gap-2">
+				<span class="sr-only">Enable SCIM provisioning</span>
+				@components.Switch(templ.Attributes{"id": "scim_enabled", "disabled": true, "aria-describedby": "scim-switch-needs"})
+				@ssoSwitchState()
+			</label>
+		} else {
+			<form hx-post="/api/v1/admin/scim/enabled" hx-swap="none" data-toast={ ssoSwitchToast("SCIM", on) } data-confirm-identity={ ssoSwitchAction("SCIM", on) }>
+				<input type="hidden" name="enabled" value={ strconv.FormatBool(!on) }/>
+				<button type="submit" hidden data-scim-toggle { scimSwitchConfirm(on)... }></button>
+				<label class="group flex items-center gap-2 cursor-pointer">
+					<span class="sr-only">Enable SCIM provisioning</span>
+					@components.Switch(templ.Attributes{
+						"id": "scim_enabled", "checked": on,
+						"onchange": templ.JSUnsafeFuncCall("this.checked=!this.checked;this.form.querySelector('[data-scim-toggle]').click()"),
+					})
+					@ssoSwitchState()
+				</label>
+			</form>
+		}
+	</div>
+}
+
+func scimSwitchConfirm(on bool) templ.Attributes {
+	attrs := templ.Attributes{"data-confirm-action": true, "data-confirm-title": ssoSwitchAction("SCIM", on) + "?", "data-confirm-label": ssoSwitchAction("SCIM", on)}
+	if on {
+		attrs["data-confirm-danger"] = true
+		attrs["data-confirm-msg"] = "Your identity provider can no longer create, change or suspend accounts here. Someone who leaves keeps their access until you suspend them. Accounts and tokens stay."
+	} else {
+		attrs["data-confirm-msg"] = "A sign-in through SAML no longer creates accounts: your identity provider has to create them first."
+	}
+	return attrs
+}
+
+templ scimNameIDForm(field string, superadmins []model.SCIMUser) {
+	<form
+		id="scim-form"
+		hx-post="/api/v1/admin/scim/settings"
+		hx-swap="none"
+		data-confirm-identity="Save SCIM settings"
+		data-toast="SCIM settings saved"
+		class="flex flex-col gap-1.5"
+		x-data={ "{ field: " + components.JSLiteral(field) + ", saved: " + components.JSLiteral(field) + " }" }
+	>
+		<input type="hidden" name="superadmins_seen" value={ model.SCIMIdentitiesSeen(superadmins) }/>
+		<label for="scim_nameid_field" class="block text-sm font-medium text-foreground">SAML NameID comes from</label>
+		@components.Select(templ.Attributes{"id": "scim_nameid_field", "name": "nameid_field", "aria-describedby": "scim_nameid_field-help", "wrapper": "sm:w-72", "x-model": "field"}) {
+			for _, f := range []string{model.SCIMNameIDUserName, model.SCIMNameIDExternalID} {
+				<option value={ f } selected?={ f == field }>{ f }</option>
+			}
+		}
+		<p id="scim_nameid_field-help" class="text-xs text-muted-foreground">The SCIM field that holds the same value your identity provider sends as the SAML NameID. If they differ, provisioned people can't sign in.</p>
+		if len(superadmins) > 0 {
+			<div x-show="field !== saved" x-cloak class="mt-1.5 text-xs text-warning border border-warning/40 bg-warning/10 rounded-sm px-3 py-2 flex flex-col gap-1">
+				<p>Saving also changes who can sign in as these superadmins. Check each new value.</p>
+				<ul class="flex flex-col gap-1">
+					for _, u := range superadmins {
+						<li class="wrap-anywhere">
+							{ "@" + u.Username }: <span class="font-mono">{ u.NameID(field) }</span> becomes
+							if next := u.NameID(otherNameIDField(field)); next != "" {
+								<span class="font-mono">{ next }</span>
+							} else {
+								nothing, as no externalId was sent. The change will be refused.
+							}
+						</li>
+					}
+				</ul>
+			</div>
+		}
+	</form>
+}
+
+func otherNameIDField(field string) string {
+	if field == model.SCIMNameIDExternalID {
+		return model.SCIMNameIDUserName
+	}
+	return model.SCIMNameIDExternalID
+}
+
+templ scimConflicts(all []model.SCIMConflict) {
+	<section aria-labelledby="scim-conflicts-heading" class="border-t border-border pt-5 flex flex-col gap-3">
+		<div class="flex flex-wrap items-end justify-between gap-3">
+			<div class="min-w-0 max-w-prose">
+				<h3 id="scim-conflicts-heading" class="text-sm font-medium text-foreground">
+					Needs attention
+					if len(all) > 0 {
+						<span class="ml-1 font-mono font-normal text-muted-foreground">{ strconv.Itoa(len(all)) }</span>
+					}
+				</h3>
+				<p class="text-xs text-muted-foreground">What SCIM asked for and Cloudzilla refused. Your identity provider tries again by itself after you resolve one.</p>
+			</div>
+			if scimAnyPick(all) {
+				@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "id": "scim-link-selected", "disabled": true}) {
+					Link selected
+				}
+			}
+		</div>
+		if len(all) == 0 {
+			<p class="text-[13px] text-muted-foreground">Nothing refused.</p>
+		} else {
+			<ul class="rounded-md border border-border divide-y divide-border">
+				for _, c := range all {
+					@scimConflictRow(c)
+				}
+			</ul>
+		}
+	</section>
+}
+
+templ scimConflictRow(c model.SCIMConflict) {
+	{{ id := strconv.FormatInt(c.ID, 10) }}
+	<li class="flex items-start gap-3 px-4 py-3">
+		if scimCanPick(c) {
+			@components.Checkbox(templ.Attributes{"data-scim-pick": id, "aria-label": "Select " + c.UserName, "class": "mt-0.5"})
+		} else {
+			<span class="w-4 shrink-0 max-sm:hidden" aria-hidden="true"></span>
+		}
+		<div class="min-w-0 flex-1 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+			<div class="min-w-0 flex-1 basis-64 flex flex-col gap-1">
+				<p class="flex flex-wrap items-center gap-x-2 gap-y-1">
+					@components.Badge(components.BadgeWarning) {
+						{ scimConflictLabel(c) }
+					}
+					<span class="font-mono text-[13px] text-foreground wrap-anywhere">{ scimConflictValue(c) }</span>
+				</p>
+				<p class="text-[13px] text-foreground">
+					@scimConflictText(c)
+				</p>
+				<p class="text-xs text-muted-foreground wrap-anywhere">
+					{ scimConflictNote(c) } · last tried <time datetime={ timefmt.ISO(c.LastSeenAt) }>{ timefmt.DateTime(c.LastSeenAt) }</time>
+				</p>
+			</div>
+			switch c.Kind {
+				case model.SCIMConflictCreate:
+					if scimCanLink(c) {
+						@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "button", "data-scim-link": id, "aria-label": "Link " + c.UserName}) {
+							Link…
+						}
+					}
+				case model.SCIMConflictIdentity:
+					<form hx-post={ "/api/v1/admin/scim/conflicts/" + id + "/approve" } hx-swap="none" data-confirm-identity="Approve" data-toast="Identity approved">
+						<input type="hidden" name="seen" value={ c.Seen() }/>
+						@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "submit", "aria-label": "Approve the new identity of @" + c.Username}) {
+							Approve
+						}
+					</form>
+				case model.SCIMConflictRename:
+					<form hx-post={ "/api/v1/admin/scim/conflicts/" + id + "/rename" } hx-swap="none" data-confirm-identity="Rename" data-toast="Account renamed" class="flex flex-wrap items-center gap-2">
+						<input type="hidden" name="seen" value={ c.Seen() }/>
+						<label class="sr-only" for={ "scim-rename-" + id }>{ "New username for @" + c.Username }</label>
+						<div class="w-36">
+							@components.Input(templ.Attributes{"id": "scim-rename-" + id, "name": "username", "value": c.WantedUsername, "required": true, "autocomplete": "off", "class": "h-8 text-[13px]"})
+						</div>
+						@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"type": "submit"}) {
+							Rename
+						}
+					</form>
+			}
+		</div>
+	</li>
+}
+
+func scimCanLink(c model.SCIMConflict) bool {
+	return c.Kind == model.SCIMConflictCreate && c.UserID != nil && c.SSOProvider != "ldap"
+}
+
+func scimCanPick(c model.SCIMConflict) bool { return scimCanLink(c) && !c.IsSuperadmin }
+
+func scimAnyPick(all []model.SCIMConflict) bool {
+	for _, c := range all {
+		if scimCanPick(c) {
+			return true
+		}
+	}
+	return false
+}
+
+func scimConflictLabel(c model.SCIMConflict) string {
+	switch {
+	case c.Kind == model.SCIMConflictIdentity:
+		return "New identity"
+	case c.Kind == model.SCIMConflictRename:
+		return "Rename refused"
+	case c.Kind == model.SCIMConflictEmail:
+		return "Email not applied"
+	case c.UserID == nil:
+		return "Username can't be used"
+	}
+	return "Existing account"
+}
+
+func scimConflictValue(c model.SCIMConflict) string {
+	if c.Kind == model.SCIMConflictEmail {
+		return c.Email
+	}
+	return c.UserName
+}
+
+func scimConflictNote(c model.SCIMConflict) string {
+	switch c.Kind {
+	case model.SCIMConflictRename:
+		return "Sign-in already uses the new name"
+	case model.SCIMConflictEmail:
+		return "They can change it themselves"
+	}
+	if c.ExternalID == "" {
+		return "No external ID"
+	}
+	return "External ID " + c.ExternalID
+}
+
+templ scimAccountText(before, username, after string) {
+	{ before }<a href={ templ.SafeURL("/admin/users/" + username) } class="font-medium hover:underline">{ "@" + username }</a>{ after }
+}
+
+templ scimConflictText(c model.SCIMConflict) {
+	switch c.Kind {
+		case model.SCIMConflictCreate:
+			if c.UserID == nil {
+				if c.Reason == model.SCIMReasonUsernameInvalid {
+					<span class="font-mono wrap-anywhere">{ c.WantedUsername }</span> can't be a username here. Change the user name at your identity provider.
+				} else {
+					The username <span class="font-mono wrap-anywhere">{ c.WantedUsername }</span> belongs to an organization or is held for a former account. Change the user name at your identity provider.
+				}
+			} else if c.Reason == model.SCIMReasonEmailTaken {
+				@scimAccountText("The email belongs to ", c.Username, scimAccountIs(c))
+			} else {
+				@scimAccountText("The username belongs to ", c.Username, scimAccountIs(c))
+			}
+		case model.SCIMConflictIdentity:
+			@scimAccountText("The identity provider gave the superadmin ", c.Username, " a new sign-in identity. It was not applied: they still sign in as ")
+			<span class="font-mono wrap-anywhere">{ c.SSOID }</span>.
+		case model.SCIMConflictRename:
+			@scimAccountText("", c.Username, " should become ")
+			<span class="font-mono wrap-anywhere">{ c.WantedUsername }</span>, but { scimRenameReason(c.Reason) }
+		case model.SCIMConflictEmail:
+			if c.Reason == model.SCIMReasonHasPassword {
+				@scimAccountText("", c.Username, " has a password, so their address stays ")
+			} else {
+				@scimAccountText("Another account has this address, so ", c.Username, " keeps ")
+			}
+			<span class="font-mono wrap-anywhere">{ c.AccountEmail }</span>.
+	}
+}
+
+func scimAccountIs(c model.SCIMConflict) string {
+	switch {
+	case c.SSOProvider == "ldap":
+		return ", which signs in through LDAP and can't be linked."
+	case c.IsSuperadmin:
+		return ", a superadmin."
+	case !c.HasEmail:
+		return ", which has another email. It may be someone else's."
+	case !c.EmailVerified:
+		return ", which never verified its email."
+	}
+	return ", so no account was created."
+}
+
+func scimRenameReason(reason string) string {
+	switch reason {
+	case model.SCIMReasonUsernameTaken:
+		return "that name is taken or held for a former account."
+	case model.SCIMReasonUsernameInvalid:
+		return "that can't be a username here."
+	case model.SCIMReasonRepoSyncing:
+		return "a repository of theirs was syncing. Try again."
+	case model.SCIMReasonRepoImporting:
+		return "a repository of theirs was being imported. Try again."
+	case model.SCIMReasonRepoCreating:
+		return "a repository of theirs was being created. Try again."
+	case model.SCIMReasonMoveInterrupted:
+		return "an earlier rename was interrupted and has to finish first."
+	}
+	return "the rename failed. Check the server logs."
+}
+
+templ scimLinkDialog(all []model.SCIMConflict) {
+	<dialog id="scim-link-dialog" aria-labelledby="scim-link-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[560px] max-w-[calc(100vw-2rem)] max-h-[calc(88dvh-1rem)] overflow-y-auto mt-[12dvh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in">
+		<form hx-post="/api/v1/admin/scim/conflicts/link" hx-swap="none" data-confirm-identity="Link" data-toast="Linked. Your identity provider finds the account on its next sync.">
+			@components.DialogHeader() {
+				<h2 id="scim-link-title" class="text-base font-semibold leading-tight">Link this account?</h2>
+				@components.DialogDescription() {
+					From now on the identity provider decides who signs in to it. Link only if both are the same person.
+				}
+			}
+			<div class="p-5 text-sm flex flex-col gap-4">
+				for _, c := range all {
+					if scimCanLink(c) {
+						@scimLinkAccount(c)
+					}
+				}
+				<p data-link-note="ordinary" class="text-[13px] text-muted-foreground">Password and Google sign-in are removed, and open sessions end. Repositories, tokens, SSH keys and passkeys stay.</p>
+				<p data-link-note="superadmin" hidden class="text-xs text-warning border border-warning/40 bg-warning/10 rounded-sm px-3 py-2">This is a superadmin. From now on, whoever controls this identity at your identity provider can sign in as one. The account keeps its password and Google sign-in, and its open sessions end.</p>
+				<div data-link-note="unverified" hidden class="flex flex-col gap-1.5">
+					<label class="flex w-fit items-center gap-2 text-sm text-foreground cursor-pointer">
+						@components.Checkbox(templ.Attributes{"id": "scim-link-revoke", "checked": true})
+						<span>Also revoke tokens, keys and app access where the email sent isn't verified</span>
+					</label>
+					<p class="text-xs text-muted-foreground">The account never proved it owns the address your identity provider sent, so someone else may have registered it first. Untick only if you know it is theirs.</p>
+				</div>
+			</div>
+			@components.DialogFooter() {
+				@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "button", "data-link-cancel": true}) {
+					Cancel
+				}
+				@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "data-link-ok": true}) {
+					Link account
+				}
+			}
+		</form>
+	</dialog>
+	<script>
+		(function () {
+			var dlg = document.getElementById('scim-link-dialog');
+			var accounts = Array.from(dlg.querySelectorAll('[data-link-account]'));
+			var revoke = document.getElementById('scim-link-revoke');
+			var selected = document.getElementById('scim-link-selected');
+			var picks = Array.from(document.querySelectorAll('[data-scim-pick]'));
+			function note(name, on) { dlg.querySelector('[data-link-note="' + name + '"]').hidden = !on; }
+			function enable() {
+				accounts.forEach(function (a) {
+					a.querySelectorAll('input').forEach(function (i) { i.disabled = a.hidden || (i.name === 'revoke' && !revoke.checked); });
+				});
+			}
+			function open(ids) {
+				accounts.forEach(function (a) { a.hidden = ids.indexOf(a.dataset.linkAccount) < 0; });
+				var shown = accounts.filter(function (a) { return !a.hidden; });
+				var admin = shown.some(function (a) { return a.hasAttribute('data-superadmin'); });
+				note('superadmin', admin);
+				note('ordinary', !admin);
+				note('unverified', shown.some(function (a) { return a.querySelector('[name=revoke]'); }));
+				revoke.checked = true;
+				enable();
+				document.getElementById('scim-link-title').textContent = shown.length > 1 ? 'Link these ' + shown.length + ' accounts?' : 'Link this account?';
+				dlg.querySelector('[data-link-ok]').textContent = shown.length > 1 ? 'Link ' + shown.length + ' accounts' : 'Link account';
+				dlg.showModal();
+			}
+			function picked() { return picks.filter(function (p) { return p.checked; }).map(function (p) { return p.dataset.scimPick; }); }
+			function count() {
+				var n = picked().length;
+				selected.disabled = !n;
+				selected.textContent = n ? 'Link selected (' + n + ')' : 'Link selected';
+			}
+			revoke.addEventListener('change', enable);
+			document.querySelectorAll('[data-scim-link]').forEach(function (b) { b.addEventListener('click', function () { open([b.dataset.scimLink]); }); });
+			dlg.querySelector('[data-link-cancel]').addEventListener('click', function () { dlg.close(); });
+			dlg.addEventListener('htmx:after:request', function (e) { if (e.detail.ctx.response.status >= 400) dlg.close(); });
+			if (selected) {
+				picks.forEach(function (p) { p.addEventListener('change', count); });
+				selected.addEventListener('click', function () { open(picked()); });
+				count();
+			}
+		})();
+	</script>
+}
+
+templ scimLinkAccount(c model.SCIMConflict) {
+	{{ id := strconv.FormatInt(c.ID, 10) }}
+	<div data-link-account={ id } data-superadmin?={ c.IsSuperadmin } hidden class="rounded-md border border-border p-4 flex flex-col gap-3">
+		<input type="hidden" name="conflict" value={ id + ":" + c.Seen() } disabled/>
+		if !c.EmailVerified {
+			<input type="hidden" name="revoke" value={ id } disabled/>
+		}
+		<p class="text-sm">
+			<span class="font-mono text-[13px] wrap-anywhere">{ c.UserName }</span> <span class="text-muted-foreground">will sign in as</span> <span class="font-medium">{ "@" + c.Username }</span>
+		</p>
+		<dl class="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-1.5 text-[13px]">
+			if name := strings.TrimSpace(c.Name.String()); name != "" {
+				@scimLinkFact("Name sent") {
+					{ name }
+				}
+			}
+			@scimLinkFact("Email sent") {
+				{ c.Email } ·
+				if c.EmailVerified {
+					<span class="text-success">Verified by the account</span>
+				} else if c.HasEmail {
+					<span class="text-warning">Never verified</span>
+				} else {
+					<span class="text-warning">Not on this account</span>
+				}
+			}
+			if !strings.EqualFold(c.Email, c.AccountEmail) {
+				@scimLinkFact("Account's email") {
+					{ c.AccountEmail }
+					if !c.IsSuperadmin {
+						<span class="text-muted-foreground">· replaced by the email sent</span>
+					}
+				}
+			}
+			if c.AccountCreatedAt != nil {
+				@scimLinkFact("Created") {
+					<time datetime={ timefmt.ISO(*c.AccountCreatedAt) }>{ timefmt.Date(*c.AccountCreatedAt) }</time>
+				}
+			}
+			@scimLinkFact("Last sign-in") {
+				if c.LastSignIn != nil {
+					<time datetime={ timefmt.ISO(*c.LastSignIn) }>{ timefmt.DateTime(*c.LastSignIn) }</time>
+				} else {
+					Never recorded
+				}
+			}
+			if c.IsSuperadmin {
+				@scimLinkFact("Role") {
+					Superadmin
+				}
+			}
+			if !c.Active {
+				@scimLinkFact("Status") {
+					Inactive at the identity provider, so linking suspends the account
+				}
+			}
+		</dl>
+	</div>
+}
+
+templ scimLinkFact(label string) {
+	<dt class="text-muted-foreground">{ label }</dt>
+	<dd class="min-w-0 wrap-anywhere">{ children... }</dd>
+}

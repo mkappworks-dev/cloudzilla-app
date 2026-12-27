@@ -17,28 +17,40 @@ func (h *Handler) PageSSOSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ldapCfg, err := h.Services.SSO.GetConfig(r.Context(), "ldap")
+	data, err := h.ssoSettingsData(r, claims.UserID)
 	if err != nil {
-		slog.Error("failed to load ldap sso config", "error", err)
+		slog.Error("failed to load sso settings", "error", err)
 		h.ServerError(w, r)
 		return
 	}
-	samlCfg, err := h.Services.SSO.GetConfig(r.Context(), "saml")
-	if err != nil {
-		slog.Error("failed to load saml sso config", "error", err)
-		h.ServerError(w, r)
-		return
-	}
+	h.render(w, r, pages.SSOSettings(data))
+}
 
-	h.render(w, r, pages.SSOSettings(view.SSOSettingsData{
-		BasePage:   basePage(r, h.Services),
-		LDAPConfig: ldapCfg,
-		SAMLConfig: samlCfg,
-		CanEncrypt: h.Services.SSO.CanSealKeys(),
-
+func (h *Handler) ssoSettingsData(r *http.Request, userID int64) (view.SSOSettingsData, error) {
+	data := view.SSOSettingsData{
+		BasePage:        basePage(r, h.Services),
+		CanEncrypt:      h.Services.SSO.CanSealKeys(),
 		SAMLCallbackURL: h.samlCallbackURL(),
-		Confirm:         h.confirmFactors(r, claims.UserID),
-	}))
+		SCIMBaseURL:     h.Services.SCIM.BaseURL(),
+		Confirm:         h.confirmFactors(r, userID),
+	}
+	var err error
+	if data.LDAPConfig, err = h.Services.SSO.GetConfig(r.Context(), "ldap"); err != nil {
+		return data, err
+	}
+	if data.SAMLConfig, err = h.Services.SSO.GetConfig(r.Context(), "saml"); err != nil {
+		return data, err
+	}
+	scim, err := h.Services.SCIM.Settings(r.Context())
+	if err != nil {
+		return data, err
+	}
+	groups, err := h.Services.GroupSync.Page(r.Context())
+	if err != nil {
+		return data, err
+	}
+	data.SCIM, data.Groups = *scim, *groups
+	return data, nil
 }
 
 func (h *Handler) samlCallbackURL() string {

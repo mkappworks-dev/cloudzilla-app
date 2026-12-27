@@ -18,6 +18,7 @@ const (
 	credentialPAT
 	credentialOAuth
 	credentialWorkflow
+	credentialSCIM
 )
 
 // resolvedCredential is APIRateLimit's lookup of raw, failures included, so auth needn't repeat it.
@@ -28,6 +29,7 @@ type resolvedCredential struct {
 	user   *model.User
 	scopes []string
 	grant  *jobgrant.Grant
+	scim   *model.SCIMToken
 	err    error
 }
 

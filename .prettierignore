@@ -6,6 +6,7 @@ CHANGELOG.md
 
 # Third-party fixtures: reformatting changes what they record.
 internal/service/testdata/
+internal/router/testdata/scim/*.json
 
 # Tickets carry machine-parsed "Status:" and "Blocked by:" lines. Prose reflow
 # merges adjacent metadata lines into one paragraph and breaks them.

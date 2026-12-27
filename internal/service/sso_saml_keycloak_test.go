@@ -17,7 +17,7 @@ const (
 )
 
 // The instant inside the captured response's 60-second Conditions window; see the fixture README.
-var keycloakValidAt = time.Date(2026, 10, 10, 14, 1, 0, 0, time.UTC)
+var keycloakValidAt = time.Date(2026, 12, 26, 21, 51, 0, 0, time.UTC)
 
 func saveKeycloakSAML(t *testing.T, svc *SSOService) string {
 	t.Helper()

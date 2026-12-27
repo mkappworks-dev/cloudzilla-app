@@ -52,9 +52,14 @@ templ TeamMembers(data view.TeamMembersFragData) {
 						@components.Avatar(m.Username, components.AvatarSizeMD, m.Username)
 						<div class="min-w-0 flex-1">
 							<a href={ templ.SafeURL("/" + m.Username) } class="text-[13.5px] font-medium hover:underline">{ m.Username }</a>
+							if m.Synced || m.Locked {
+								<span class="ml-1.5">
+									@syncedBadge()
+								</span>
+							}
 							<p class="text-xs text-muted-foreground font-mono">{ "@" + m.Username }</p>
 						</div>
-						if data.CanManage {
+						if data.CanManage && !m.Locked {
 							<button
 								type="button"
 								hx-delete={ base + "/" + m.Username }

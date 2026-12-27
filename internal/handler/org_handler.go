@@ -298,6 +298,10 @@ func (h *Handler) RemoveOrgMember(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.Services.Org.RemoveMember(r.Context(), org.ID, claims.UserID, targetUser.ID); err != nil {
+		if errors.Is(err, service.ErrSyncedMember) {
+			writeError(w, http.StatusConflict, syncedMemberMessage)
+			return
+		}
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}

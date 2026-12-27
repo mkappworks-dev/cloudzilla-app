@@ -123,6 +123,22 @@ func (s *SSOStore) GetUserBySSO(ctx context.Context, provider, ssoID string) (*m
 	return u, nil
 }
 
+func (s *SSOStore) GetProvisionedUserByNameID(ctx context.Context, nameID string) (*model.User, error) {
+	u := &model.User{}
+	err := scanUser(s.db.QueryRowContext(ctx,
+		`SELECT `+userColumns+` FROM users
+		 WHERE sso_provider = $2 AND id = (
+		   SELECT user_id FROM scim_users
+		    WHERE lower(idp_username) = lower($1) AND lower(idp_username COLLATE "C") = lower($1 COLLATE "C"))
+		   AND NOT EXISTS (SELECT 1 FROM sso_configs WHERE provider = $3 AND config->>$4 = $5)`,
+		nameID, model.SSOProviderSAML, model.SSOProviderSCIM, model.SCIMKeyNameIDField, model.SCIMNameIDExternalID,
+	), u)
+	if err != nil {
+		return nil, fmt.Errorf("sso get provisioned user: %w", err)
+	}
+	return u, nil
+}
+
 // One statement, so concurrent posts can't both win.
 func (s *SSOStore) ClaimSAMLID(ctx context.Context, id string, expiresAt time.Time) (bool, error) {
 	// The hour's margin keeps rows past the clock skew the time checks allow.

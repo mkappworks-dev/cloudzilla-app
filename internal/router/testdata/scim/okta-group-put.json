@@ -1,0 +1,10 @@
+{
+    "schemas": ["urn:ietf:params:scim:schemas:core:2.0:Group"],
+    "displayName": "Test SCIMv2",
+    "members": [
+            {
+            "value": "23a35c27-23d3-4c03-b4c5-6443c09e7173",
+            "display": "test.user@okta.local"
+            }
+    ]
+}

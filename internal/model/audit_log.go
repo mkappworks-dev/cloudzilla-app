@@ -160,6 +160,39 @@ const (
 )
 
 const (
+	AuditActionAdminSSOMappingAdd    = "admin.sso.mapping_add"
+	AuditActionAdminSSOMappingDelete = "admin.sso.mapping_delete"
+	AuditActionAdminSSOGroupSettings = "admin.sso.group_settings"
+
+	AuditTargetSCIMToken = "scim_token"
+
+	AuditActionAdminSCIMSettings    = "admin.scim.settings"
+	AuditActionAdminSCIMTokenCreate = "admin.scim.token_create"
+	AuditActionAdminSCIMTokenDelete = "admin.scim.token_delete"
+	AuditActionAdminSCIMLink        = "admin.scim.link"
+	AuditActionAdminSCIMUnlink      = "admin.scim.unlink"
+	AuditActionAdminSCIMApprove     = "admin.scim.approve"
+	AuditActionAdminSCIMRename      = "admin.scim.rename"
+)
+
+const (
+	AuditActorSCIM = "scim"
+
+	AuditActionSSOMemberAdd    = "sso.member.add"
+	AuditActionSSOMemberRemove = "sso.member.remove"
+
+	AuditActionSCIMUserCreate         = "scim.user.create"
+	AuditActionSCIMUserAdopt          = "scim.user.adopt"
+	AuditActionSCIMUserUpdate         = "scim.user.update"
+	AuditActionSCIMUserIdentity       = "scim.user.identity"
+	AuditActionSCIMUserRename         = "scim.user.rename"
+	AuditActionSCIMUserSuspend        = "scim.user.suspend"
+	AuditActionSCIMUserSuspendRefused = "scim.user.suspend_refused"
+	AuditActionSCIMUserUnsuspend      = "scim.user.unsuspend"
+	AuditActionSCIMUserDelete         = "scim.user.delete"
+)
+
+const (
 	AuditTargetIPAllowlistRule         = "ip_allowlist_rule"
 	AuditActionAdminIPAllowlistAdd     = "admin.ip_allowlist.add"
 	AuditActionAdminIPAllowlistEnable  = "admin.ip_allowlist.enable"

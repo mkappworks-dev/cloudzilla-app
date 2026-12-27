@@ -28,10 +28,16 @@ const (
 type TeamService struct {
 	teams *store.TeamStore
 	orgs  *OrgService
+	sync  *GroupSyncService
 }
 
 func NewTeamService(teams *store.TeamStore, orgs *OrgService) *TeamService {
 	return &TeamService{teams: teams, orgs: orgs}
+}
+
+func (s *TeamService) WithGroupSync(g *GroupSyncService) *TeamService {
+	s.sync = g
+	return s
 }
 
 func TeamSlug(name string) string {
@@ -149,9 +155,11 @@ func (s *TeamService) Delete(ctx context.Context, orgID, requestingUserID int64,
 	if err != nil {
 		return nil, err
 	}
-	if err := s.teams.Delete(ctx, orgID, t.ID); err != nil && !errors.Is(err, sql.ErrNoRows) {
+	left, err := s.teams.Delete(ctx, orgID, t.ID)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, err
 	}
+	s.sync.record(ctx, left)
 	return t, nil
 }
 
@@ -185,9 +193,11 @@ func (s *TeamService) RemoveMember(ctx context.Context, orgID, requestingUserID 
 	if err != nil {
 		return nil, err
 	}
-	if err := s.teams.RemoveMember(ctx, orgID, t.ID, targetUserID); err != nil {
+	left, err := s.teams.RemoveMember(ctx, orgID, t.ID, targetUserID)
+	if err != nil {
 		return nil, err
 	}
+	s.sync.record(ctx, left)
 	return t, nil
 }
 

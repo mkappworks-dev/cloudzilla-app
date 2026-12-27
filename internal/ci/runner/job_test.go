@@ -984,6 +984,36 @@ func TestLoop_SweepsAtStartAndOnTheInterval(t *testing.T) {
 	}
 }
 
+func TestLoop_ReturnsOnlyAfterARunningSweep(t *testing.T) {
+	dir := t.TempDir()
+	file := func(name string) string { return filepath.Join(dir, name) }
+	exists := func(name string) bool { _, err := os.Stat(file(name)); return err == nil }
+	script := "#!/bin/sh\nif [ -e " + file("claimed") + " ]; then : > " + file("sweeping") + "; (sleep 0.3; : > " + file("swept") + "); fi\n"
+	if err := os.WriteFile(file("docker"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_ = os.WriteFile(file("claimed"), nil, 0o600)
+		if exists("sweeping") {
+			cancel()
+		}
+		time.Sleep(5 * time.Millisecond)
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer srv.Close()
+	e := newExecutor(&fakeAPI{})
+	e.Docker = file("docker")
+	p := &Poller{Client: &Client{Server: srv.URL, Token: "t"}, Labels: []string{"linux"}, Exec: e, SweepEvery: 20 * time.Millisecond}
+	if err := p.Loop(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if !exists("sweeping") || !exists("swept") {
+		t.Errorf("sweep started %v, ended %v; want Loop to outlast it", exists("sweeping"), exists("swept"))
+	}
+}
+
 func TestExecute_BooleanInputIsABooleanInIfAndAStringInAStep(t *testing.T) {
 	stubDocker(t)
 	api := &fakeAPI{}

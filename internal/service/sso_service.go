@@ -19,6 +19,7 @@ type SSOService struct {
 	cfg         config.AuthConfig
 	siteSetting *SiteSettingService
 	audit       *AuditService
+	groups      *GroupSyncService
 	// Decides whether a SAML metadata fetch may reach local networks, as for imports.
 	importCfg config.ImportConfig
 	// Seals the SAML encryption key and the LDAP sync password; nil when security.secret_key is unset.

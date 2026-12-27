@@ -63,6 +63,10 @@ func (h *Handler) Unauthorized(w http.ResponseWriter, r *http.Request) {
 
 // Plain text outside the API, which git shows to the user.
 func (h *Handler) RateLimited(w http.ResponseWriter, r *http.Request) {
+	if strings.HasPrefix(r.URL.Path, "/api/scim/") {
+		WriteSCIMError(w, http.StatusTooManyRequests, "Rate limit exceeded.")
+		return
+	}
 	if isAPIRequest(r) {
 		writeError(w, http.StatusTooManyRequests, "rate limit exceeded")
 		return

@@ -3,6 +3,7 @@ package handler
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -25,4 +26,13 @@ func TestRecoverer_LetsAbortHandlerThrough(t *testing.T) {
 	h := &Handler{}
 	h.Recoverer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { panic(http.ErrAbortHandler) })).
 		ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/x", nil))
+}
+
+func TestRateLimited_AnswersSCIMInItsOwnFormat(t *testing.T) {
+	h := &Handler{}
+	rr := httptest.NewRecorder()
+	h.RateLimited(rr, httptest.NewRequest(http.MethodGet, "/api/scim/v2/Users", nil))
+	if ct := rr.Header().Get("Content-Type"); rr.Code != http.StatusTooManyRequests || !strings.HasPrefix(ct, "application/scim+json") {
+		t.Errorf("SCIM = %d %q, want 429 as application/scim+json", rr.Code, ct)
+	}
 }

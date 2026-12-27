@@ -1,0 +1,161 @@
+package pages
+
+import (
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+)
+
+var groupSourceOptions = []ssoOption{
+	{model.GroupSourceOff, "Nowhere: off"},
+	{model.GroupSourceSAML, "SAML sign-in"},
+	{model.GroupSourceSCIM, "SCIM"},
+}
+
+templ groupMappingCard(g service.GroupMappingPage) {
+	@components.Card(templ.Attributes{"id": "groups", "class": "scroll-mt-6"}) {
+		@components.CardHeader() {
+			@components.CardTitle(2) {
+				Group mapping
+			}
+			@components.CardDescription() {
+				Groups at your identity provider decide who is a member of an organization or team.
+			}
+		}
+		@components.CardContent() {
+			<div class="flex flex-col gap-6">
+				<form
+					id="groups-form"
+					hx-post="/api/v1/admin/sso/groups/settings"
+					hx-swap="none"
+					data-confirm-identity="Save group settings"
+					data-toast="Group settings saved"
+					class="flex flex-col gap-4"
+					x-data={ "{ source: " + components.JSLiteral(g.Source) + " }" }
+				>
+					<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+						<div class="flex flex-col gap-1.5">
+							<label for="group_source" class="block text-sm font-medium text-foreground">Groups come from</label>
+							@components.Select(templ.Attributes{"id": "group_source", "name": "source", "aria-describedby": "group_source-help", "x-model": "source"}) {
+								for _, o := range groupSourceOptions {
+									<option value={ o.value } selected?={ o.value == g.Source }>{ o.label }</option>
+								}
+							}
+							<p id="group_source-help" class="text-xs text-muted-foreground">
+								<span x-show="source === 'off'">Nobody is added or removed.</span>
+								<span x-show="source === 'saml'" x-cloak>Applied each time a person signs in.</span>
+								<span x-show="source === 'scim'" x-cloak>Applied as soon as your identity provider sends a change.</span>
+								Switching removes nobody.
+							</p>
+						</div>
+						<div x-show="source === 'saml'" x-cloak class="flex flex-col gap-1.5">
+							<label for="groups_attribute" class="block text-sm font-medium text-foreground">SAML attribute</label>
+							@components.Input(templ.Attributes{"id": "groups_attribute", "name": "attribute", "type": "text", "value": groupAttribute(g.Attribute), "autocomplete": "off", "aria-describedby": "groups_attribute-help"})
+							<p id="groups_attribute-help" class="text-xs text-muted-foreground">Someone whose sign-in lacks it counts as being in no groups.</p>
+						</div>
+					</div>
+					<p class="text-xs text-muted-foreground">People added this way are plain members and show an <span class="font-medium text-foreground">SSO</span> badge. Members added by hand stay as they are, and nobody becomes an owner or superadmin through a group.</p>
+				</form>
+				<section aria-labelledby="mappings-heading" class="border-t border-border pt-5 flex flex-col gap-3">
+					<h3 id="mappings-heading" class="text-sm font-medium text-foreground">Mappings</h3>
+					if g.Source == model.GroupSourceOff {
+						<p class="text-[13px] text-muted-foreground">Choose where groups come from and save to add mappings.</p>
+					} else {
+						if len(g.Mappings) == 0 {
+							<p class="text-[13px] text-muted-foreground">No mappings yet.</p>
+						} else {
+							<ul class="rounded-md border border-border divide-y divide-border">
+								for _, m := range g.Mappings {
+									@groupMappingRow(m)
+								}
+							</ul>
+						}
+						if g.Source == model.GroupSourceSCIM && len(g.Groups) == 0 {
+							<p class="text-[13px] text-muted-foreground">Your identity provider hasn't sent any groups yet.</p>
+						} else {
+							@groupMappingForm(g)
+						}
+					}
+				</section>
+			</div>
+		}
+		@components.CardFooter() {
+			<div class="ml-auto">
+				@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "form": "groups-form"}) {
+					Save group settings
+				}
+			</div>
+		}
+	}
+}
+
+func groupAttribute(saved string) string {
+	if saved == "" {
+		return "groups"
+	}
+	return saved
+}
+
+templ groupMappingRow(m model.GroupMapping) {
+	<li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+		<span class="min-w-0 flex-1 basis-40 font-mono text-[13px] text-foreground wrap-anywhere">{ m.Group.Name }</span>
+		<span class="min-w-0 flex-1 basis-40 text-[13px]">
+			<a href={ templ.SafeURL("/" + m.OrgName) } class="font-medium hover:underline">{ m.OrgName }</a>
+			if m.TeamID != nil {
+				<span class="text-muted-foreground">/</span>
+				<a href={ templ.SafeURL("/orgs/" + m.OrgName + "/teams/" + m.TeamSlug) } class="font-medium hover:underline">{ m.TeamSlug }</a>
+				<span class="text-xs text-muted-foreground">team</span>
+			} else {
+				<span class="text-xs text-muted-foreground">organization</span>
+			}
+		</span>
+		<span class="text-xs text-muted-foreground w-20">
+			if m.Group.Members == 0 {
+				No one yet
+			} else {
+				{ components.Count(m.Group.Members, "person", "people") }
+			}
+		</span>
+		<form hx-post={ "/api/v1/admin/sso/groups/mappings/" + strconv.FormatInt(m.ID, 10) + "/delete" } hx-swap="none" data-confirm-identity="Remove mapping" data-toast="Mapping removed">
+			@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{"type": "submit", "aria-label": "Remove the mapping of " + m.Group.Name + " to " + m.Target()}) {
+				Remove
+			}
+		</form>
+	</li>
+}
+
+templ groupMappingForm(g service.GroupMappingPage) {
+	<form hx-post="/api/v1/admin/sso/groups/mappings" hx-swap="none" data-confirm-identity="Add mapping" data-toast="Mapping added" class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-x-3 gap-y-3 items-start">
+		<input type="hidden" name="source" value={ g.Source }/>
+		<div class="min-w-0 flex flex-col gap-1.5">
+			<label for="mapping-group" class="block text-sm font-medium text-foreground">Group</label>
+			if g.Source == model.GroupSourceSCIM {
+				@components.Select(templ.Attributes{"id": "mapping-group", "name": "group", "required": true}) {
+					<option value="" selected>Choose a group</option>
+					for _, group := range g.Groups {
+						<option value={ group.UUID }>{ group.Name }</option>
+					}
+				}
+				<p class="text-xs text-muted-foreground">Groups your identity provider has sent.</p>
+			} else {
+				@components.Input(templ.Attributes{"id": "mapping-group", "name": "group", "type": "text", "required": true, "autocomplete": "off", "class": "font-mono", "aria-describedby": "mapping-group-help"})
+				<p id="mapping-group-help" class="text-xs text-muted-foreground">Exactly as the assertion sends it. Entra sends the object ID.</p>
+			}
+		</div>
+		<div class="min-w-0 flex flex-col gap-1.5">
+			<label for="mapping-target" class="block text-sm font-medium text-foreground">Organization or team</label>
+			@components.Input(templ.Attributes{"id": "mapping-target", "name": "target", "type": "text", "required": true, "autocomplete": "off", "list": "mapping-targets", "aria-describedby": "mapping-target-help"})
+			<p id="mapping-target-help" class="text-xs text-muted-foreground">Example: <code class="font-mono">acme-corp</code> or <code class="font-mono">acme-corp/platform</code></p>
+		</div>
+		@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "class": "sm:mt-[26px]"}) {
+			Add mapping
+		}
+	</form>
+	<datalist id="mapping-targets">
+		for _, t := range g.Targets {
+			<option value={ t }></option>
+		}
+	</datalist>
+}

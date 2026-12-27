@@ -33,8 +33,15 @@ func (p *Poller) Loop(ctx context.Context) error {
 		every = defaultSweepEvery
 	}
 	sweepCtx, stopSweep := context.WithCancel(ctx)
-	defer stopSweep()
-	go p.Exec.SweepEvery(sweepCtx, every)
+	swept := make(chan struct{})
+	go func() {
+		defer close(swept)
+		p.Exec.SweepEvery(sweepCtx, every)
+	}()
+	defer func() {
+		stopSweep()
+		<-swept
+	}()
 	backoff := time.Second
 	for ctx.Err() == nil {
 		spec, err := p.Client.Claim(ctx, p.Labels, wait)

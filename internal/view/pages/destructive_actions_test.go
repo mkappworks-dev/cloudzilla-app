@@ -140,19 +140,28 @@ func TestRefRows_ShareTheQuietIconDeleteAndHistoryLink(t *testing.T) {
 	}
 }
 
-func TestAdminUser_SuspendAndRevokeAreNotFilled(t *testing.T) {
+func TestAdminUser_SuspendAndDeleteAskForTheNameInADialog(t *testing.T) {
 	out := render(t, pages.AdminUser(view.AdminUserData{
 		BasePage: view.BasePage{CurrentUser: &middleware.Claims{UserID: 1, Username: "alice"}},
 		Detail:   service.AdminUserDetail{User: model.User{ID: 2, Username: "bob"}},
 	}))
-	for _, label := range []string{"Suspend", "Revoke"} {
-		m := regexp.MustCompile(`<button[^>]*data-confirm-label="` + label + `"[^>]*>`).FindString(out)
-		if m == "" {
-			t.Fatalf("no %s button", label)
+	for _, id := range []string{"admin-suspend-user", "admin-delete-user"} {
+		button := regexp.MustCompile(`<button[^>]*data-admin-dialog="` + id + `"[^>]*>`).FindString(out)
+		if !strings.Contains(button, filledRed) {
+			t.Errorf("the button that opens %s is not filled red: %q", id, button)
 		}
-		if strings.Contains(m, filledDestructive) {
-			t.Errorf("%s button is filled: %s", label, m)
+		_, dialog, _ := strings.Cut(out, `<dialog id="`+id+`"`)
+		dialog, _, _ = strings.Cut(dialog, "</dialog>")
+		if !strings.Contains(dialog, `name="confirm_username"`) || !strings.Contains(dialog, `pattern="bob"`) {
+			t.Errorf("%s doesn't ask for the username", id)
 		}
+	}
+	if page, _, _ := strings.Cut(out, `<dialog id="admin-suspend-user"`); strings.Contains(page, `name="confirm_username"`) {
+		t.Error("the page asks for the username outside the dialogs")
+	}
+	revoke := regexp.MustCompile(`<button[^>]*data-confirm-label="Revoke"[^>]*>`).FindString(out)
+	if revoke == "" || strings.Contains(revoke, filledRed) {
+		t.Errorf("Revoke should be there and not filled: %q", revoke)
 	}
 }
 

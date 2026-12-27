@@ -6,22 +6,24 @@ Organizations rename without a hold: see [organizations](./organizations.md#rena
 
 ## Who may rename
 
-| Where              | Route                                                         | Who                                    |
-| ------------------ | ------------------------------------------------------------- | -------------------------------------- |
-| Settings, Username | `POST /api/v1/user/rename` (`username`)                       | The account itself                     |
-| `/admin/users/{u}` | `POST /api/v1/admin/users/{username}/rename` (`new_username`) | A superadmin, not on their own account |
+| Where              | Route                                                                       | Who                                                                    |
+| ------------------ | --------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Settings, Username | `POST /api/v1/user/rename` (`username`)                                     | The account itself                                                     |
+| `/admin/users/{u}` | `POST /api/v1/admin/users/{username}/rename` (`new_username`)               | A superadmin, not on their own account                                 |
+| SCIM               | A new `userName` for a [provisioned account](./sso.md#provisioned-accounts) | The identity provider, while the account has the username SCIM gave it |
+| `/admin/sso`       | `POST /api/v1/admin/scim/conflicts/{id}/rename` (`username`)                | A superadmin, for a rename that SCIM was refused                       |
 
-Both need the [step-up](./access-control.md#confirming-sensitive-actions) and a browser session: no access token reaches
-them. LDAP, SAML and Google accounts can be renamed too, because sign-in matches the provider's id. `UserService.Rename`
-does the work and neither confirms nor audits. The account is mailed a security notice, and `user.rename` or
-`admin.user.rename` records `from` and `to`.
+The browser ones need the [step-up](./access-control.md#confirming-sensitive-actions) and a browser session: no access
+token reaches them. LDAP, SAML and Google accounts can be renamed too, because sign-in matches the provider's id.
+`UserService.Rename` does the work and neither confirms nor audits. The account is mailed a security notice, and
+`user.rename` or `admin.user.rename` (`scim.user.rename`, `admin.scim.rename`) records `from` and `to`.
 
 | Refused when                                                                                         | Status |
 | ---------------------------------------------------------------------------------------------------- | ------ |
 | The name breaks the [Usernames](./access-control.md#usernames) rule, or is the current one           | `422`  |
 | A user or organization has the name, it is held for someone else, or a directory of that name exists | `409`  |
 | A mirror of the account is syncing, or an import, creation or fork into it is running                | `409`  |
-| The account already holds three former names (a superadmin's rename skips this)                      | `409`  |
+| The account already holds three former names (a superadmin's or SCIM's rename skips this)            | `409`  |
 
 The last three checks run in the rename's transaction, under a lock on the `users` row, so nothing they look for starts
 in between. A creation or fork writes the directory after its row, and marks the row with `repositories.filling_until`

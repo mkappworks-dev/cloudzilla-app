@@ -34,7 +34,7 @@ type SecretAlertNotifier interface {
 	NotifySecretAlert(ctx context.Context, repo *model.Repository, alert *model.SecretScanAlert)
 }
 
-// CloudzillaTokenResolver decides whether a czp_ value is a live token, revoking the one it finds; without one every
+// CloudzillaTokenResolver decides whether a czp_ or czs_ value is a live token, revoking the one it finds; without one every
 // token is treated as not live and dropped.
 type CloudzillaTokenResolver interface {
 	ResolveLiveToken(ctx context.Context, repo *model.Repository, value string) (live bool, err error)
@@ -388,7 +388,7 @@ func (p *PushScan) recordBlocked(ctx context.Context, cmd *packp.Command, b bloc
 	return alert, nil
 }
 
-// handled is false for any finding but a czp_ one; revoked means the token was deleted just now and its alert is still to
+// handled is false for any finding but a Cloudzilla token; revoked means the token was deleted just now and its alert is still to
 // be recorded and closed.
 func (p *PushScan) revokeLeakedToken(ctx context.Context, cmd *packp.Command, commit plumbing.Hash, f pathFinding) (revoked, handled bool, err error) {
 	if f.Type != model.SecretTypeCloudzillaToken {

@@ -33,5 +33,7 @@ type OrgMember struct {
 	UserID    int64     `db:"user_id"    json:"user_id"`
 	Username  string    `db:"username"   json:"username,omitempty"`
 	Role      OrgRole   `db:"role"       json:"role"`
+	Synced    bool      `db:"synced"     json:"synced"`
+	Locked    bool      `json:"-"`
 	CreatedAt time.Time `db:"created_at" json:"created_at"`
 }

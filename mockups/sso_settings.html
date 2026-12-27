@@ -30,8 +30,9 @@
   <a href="admin_mode.html" class="px-3 py-2.5 border-b -mb-px border-transparent text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5">Admin mode <span class="text-xs font-normal text-muted-foreground">off</span></a>
 </nav>
 <div>
+  <script src="mock-states.js"></script>
   <h1 class="text-2xl font-semibold tracking-tight">Single sign-on</h1>
-  <p class="text-muted-foreground text-sm mt-1">Configure LDAP and SAML authentication providers. A provider’s switch applies immediately; its settings apply when you save them.</p>
+  <p class="text-muted-foreground text-sm mt-1">Configure sign-in through LDAP or SAML, and who gets an account and a team. A provider’s switch applies immediately; its settings apply when you save them.</p>
 </div>
 
 <div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
@@ -46,12 +47,16 @@
         <div class="absolute inset-x-0 top-full mt-1 z-30 max-h-[70vh] overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-lg p-1 flex flex-col gap-0.5 text-[13px]">
           <a href="#ldap" data-label="LDAP" aria-current="page" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md font-medium bg-accent text-foreground">LDAP</a>
           <a href="#saml" data-label="SAML 2.0" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">SAML 2.0</a>
+          <a href="#scim" data-label="SCIM" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">SCIM</a>
+          <a href="#groups" data-label="Group mapping" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Group mapping</a>
         </div>
       </details>
     </nav>
     <nav aria-label="Settings sections" class="max-lg:hidden sticky top-4 flex flex-col gap-0.5 p-1.5 rounded-md border border-border bg-card text-[13px] whitespace-nowrap">
       <a href="#ldap" data-label="LDAP" aria-current="page" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md font-medium bg-accent text-foreground">LDAP</a>
       <a href="#saml" data-label="SAML 2.0" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">SAML 2.0</a>
+      <a href="#scim" data-label="SCIM" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">SCIM</a>
+      <a href="#groups" data-label="Group mapping" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Group mapping</a>
     </nav>
   </aside>
   <div class="col-span-12 lg:col-span-1 space-y-10">
@@ -261,6 +266,226 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
     </div>
   </div>
 </div>
+
+<div id="scim" class="scroll-mt-6 rounded-lg border border-border bg-card text-card-foreground">
+  <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
+    <div class="flex items-center justify-between gap-4 max-sm:flex-wrap max-sm:gap-y-3">
+      <div class="flex flex-col space-y-1.5 min-w-0">
+        <h2 class="text-[13px] font-semibold leading-none tracking-tight">SCIM</h2>
+        <p class="text-[12px] text-muted-foreground">Your identity provider creates, updates and suspends accounts here. They sign in through SAML.</p>
+      </div>
+      <div id="scim-switch" class="flex items-center gap-3 max-sm:contents"></div>
+    </div>
+  </div>
+  <div class="p-5 flex flex-col gap-6">
+    <p data-scim-when="warn" hidden class="text-xs text-warning border border-warning/40 bg-warning/10 rounded-sm px-3 py-2">SAML is off, so the accounts SCIM creates can't sign in. Changes and suspensions still arrive.</p>
+    <div class="flex flex-col gap-4">
+      <div class="flex items-center gap-2 rounded-md border border-border bg-muted/40 px-3 py-1.5">
+        <div class="min-w-0 flex-1">
+          <p class="text-[12px] text-muted-foreground">Base URL. Give it to your identity provider with a token from below.</p>
+          <code id="scim-base-url" class="block truncate font-mono text-[13px] text-foreground">https://git.example.test/api/scim/v2</code>
+        </div>
+        <span class="js-only inline-flex shrink-0"><button type="button" data-copy="scim-base-url" aria-label="Copy the base URL" title="Copy the base URL" class="h-8 w-8 grid place-items-center border border-input bg-card rounded-md hover:bg-accent shrink-0 text-muted-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg></button></span>
+      </div>
+      <p data-scim-when="new token" hidden class="text-xs text-muted-foreground">No request received yet.</p>
+      <p data-scim-when="on warn" hidden class="text-xs text-muted-foreground">Last request <time>4 minutes ago</time>. 128 accounts provisioned.</p>
+      <form id="scim-form" data-confirm-identity="Save SCIM settings" data-toast="SCIM settings saved" class="flex flex-col gap-1.5">
+        <label for="scim_nameid_field" class="block text-sm font-medium text-foreground">SAML NameID comes from</label>
+        <div class="sm:w-72"><div class="relative"><select data-select-menu id="scim_nameid_field" name="scim_nameid_field" aria-describedby="scim_nameid_field-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed"><option value="userName" selected>userName</option><option value="externalId">externalId</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div></div>
+        <p id="scim_nameid_field-help" class="text-xs text-muted-foreground">The SCIM field that holds the same value your identity provider sends as the SAML NameID. If they differ, provisioned people can't sign in.</p>
+        <div id="scim-nameid-superadmins" hidden class="mt-1.5 text-xs text-warning border border-warning/40 bg-warning/10 rounded-sm px-3 py-2 flex flex-col gap-1">
+          <p>Saving also changes who can sign in as these superadmins. Check each new value.</p>
+          <ul class="flex flex-col gap-1"><li class="wrap-anywhere">@ops: <span class="font-mono">ops@example.test</span> becomes <span class="font-mono">00u1ops7Yx</span></li></ul>
+        </div>
+      </form>
+    </div>
+    <section aria-labelledby="scim-tokens-heading" class="border-t border-border pt-5 flex flex-col gap-3">
+      <div><h3 id="scim-tokens-heading" class="text-sm font-medium text-foreground">Tokens</h3>
+      <p class="text-xs text-muted-foreground">Guard a token like an admin password: whoever holds it can create and suspend accounts, and change who an account belongs to. At most two, so you can replace one without a gap.</p></div>
+      <div data-scim-when="token" hidden role="status" class="border border-success/40 bg-success/10 rounded-md p-4 flex flex-col gap-2">
+        <p class="font-semibold text-success text-[13px]">Copy this token now — it won't be shown again.</p>
+        <div class="flex flex-wrap items-center gap-2"><code id="scim-token" class="min-w-0 flex-1 bg-background border border-success/40 rounded-sm px-3 py-2 text-[12.5px] font-mono break-all select-all text-foreground">czs_4t0Qm9ZrX2vLk7NcYb1sWp8eHuJd5aGf</code><button type="button" data-copy="scim-token" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Copy</button></div>
+      </div>
+      <p data-scim-when="none off" class="text-[13px] text-muted-foreground">No tokens yet.</p>
+      <ul data-scim-when="new token on warn" hidden class="rounded-md border border-border divide-y divide-border">
+            <li data-scim-when="on warn" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+              <div class="min-w-0 flex-1 basis-48"><p class="text-sm font-medium text-foreground truncate">Entra ID</p><p class="text-xs text-muted-foreground">Created by @malith on Nov 1, 2026 · never expires · last used 4 minutes ago</p></div>
+              <form data-confirm-identity="Delete token" data-toast="Token deleted"><button type="submit" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]" aria-label="Delete the token Entra ID">Delete</button></form>
+            </li>
+            <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+              <div class="min-w-0 flex-1 basis-48"><p class="text-sm font-medium text-foreground truncate">Entra ID 2027</p><p class="text-xs text-muted-foreground">Created by @malith on Nov 6, 2026 · expires Nov 6, 2027 · never used</p></div>
+              <form data-confirm-identity="Delete token" data-toast="Token deleted"><button type="submit" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]" aria-label="Delete the token Entra ID 2027">Delete</button></form>
+            </li>
+      </ul>
+      <p data-scim-when="on warn" hidden class="text-xs text-muted-foreground">Delete a token to create another.</p>
+      <form data-scim-when="none off new token" data-confirm-identity="Create token" data-toast="Token created" class="flex flex-wrap items-end gap-3">
+        <div class="min-w-0 flex-1 basis-48 flex flex-col gap-1.5"><label for="scim-token-name" class="block text-sm font-medium text-foreground">Name</label><input id="scim-token-name" name="name" type="text" maxlength="100" required autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed" /></div>
+        <div class="w-full sm:w-44 flex flex-col gap-1.5"><label for="scim-token-expires" class="block text-sm font-medium text-foreground">Expires</label><div class="relative"><select data-select-menu id="scim-token-expires" name="scim-token-expires" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed"><option value="0" selected>Never</option><option value="90">In 90 days</option><option value="365">In a year</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div></div>
+        <button type="submit" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Create token</button>
+      </form>
+    </section>
+    <section data-scim-when="new token on warn" hidden aria-labelledby="scim-conflicts-heading" class="border-t border-border pt-5 flex flex-col gap-3">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <div class="min-w-0 max-w-prose"><h3 id="scim-conflicts-heading" class="text-sm font-medium text-foreground">Needs attention <span data-scim-when="on warn" hidden class="ml-1 font-mono font-normal text-muted-foreground">6</span></h3>
+        <p class="text-xs text-muted-foreground">What SCIM asked for and Cloudzilla refused. Your identity provider tries again by itself after you resolve one.</p></div>
+        <button data-scim-when="on warn" hidden type="button" id="scim-link-selected" disabled class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Link selected</button>
+      </div>
+      <p data-scim-when="new token" hidden class="text-[13px] text-muted-foreground">Nothing refused.</p>
+      <ul data-scim-when="on warn" hidden class="rounded-md border border-border divide-y divide-border">
+            <li class="flex items-start gap-3 px-4 py-3">
+              <input type="checkbox" data-scim-pick value="verified" aria-label="Select daisy@example.test" class="mt-0.5 h-4 w-4 shrink-0 rounded-sm border border-input bg-card accent-ring checked:bg-ring checked:border-ring disabled:cursor-not-allowed" />
+              <div class="min-w-0 flex-1 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                <div class="min-w-0 flex-1 basis-64 flex flex-col gap-1">
+                  <p class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-warning/15 text-warning border-warning/30">Existing account</span><span class="font-mono text-[13px] text-foreground wrap-anywhere">daisy@example.test</span></p>
+                  <p class="text-[13px] text-foreground">The email belongs to <a href="admin_user.html?u=daisy" class="font-medium hover:underline">@daisy</a>, so no account was created.</p>
+                  <p class="text-xs text-muted-foreground">External ID 7f1c02ab · last tried <time>Nov 6, 2026 09:58 UTC</time></p>
+                </div>
+                <button type="button" data-scim-link="verified" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Link…</button>
+              </div>
+            </li>
+            <li class="flex items-start gap-3 px-4 py-3">
+              <input type="checkbox" data-scim-pick value="unverified" aria-label="Select tomas@example.test" class="mt-0.5 h-4 w-4 shrink-0 rounded-sm border border-input bg-card accent-ring checked:bg-ring checked:border-ring disabled:cursor-not-allowed" />
+              <div class="min-w-0 flex-1 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                <div class="min-w-0 flex-1 basis-64 flex flex-col gap-1">
+                  <p class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-warning/15 text-warning border-warning/30">Existing account</span><span class="font-mono text-[13px] text-foreground wrap-anywhere">tomas@example.test</span></p>
+                  <p class="text-[13px] text-foreground">The email belongs to <a href="admin_user.html?u=tomas" class="font-medium hover:underline">@tomas</a>, which never verified it.</p>
+                  <p class="text-xs text-muted-foreground">External ID 90be4410 · last tried <time>Nov 6, 2026 09:58 UTC</time></p>
+                </div>
+                <button type="button" data-scim-link="unverified" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Link…</button>
+              </div>
+            </li>
+            <li class="flex items-start gap-3 px-4 py-3">
+              <span class="w-4 shrink-0 max-sm:hidden" aria-hidden="true"></span>
+              <div class="min-w-0 flex-1 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                <div class="min-w-0 flex-1 basis-64 flex flex-col gap-1">
+                  <p class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-warning/15 text-warning border-warning/30">Existing account</span><span class="font-mono text-[13px] text-foreground wrap-anywhere">priya@example.test</span></p>
+                  <p class="text-[13px] text-foreground">The email belongs to <a href="admin_user.html?u=priya" class="font-medium hover:underline">@priya</a>, a superadmin.</p>
+                  <p class="text-xs text-muted-foreground">External ID 1d77e0c5 · last tried <time>Nov 6, 2026 09:58 UTC</time></p>
+                </div>
+                <button type="button" data-scim-link="superadmin" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Link…</button>
+              </div>
+            </li>
+            <li class="flex items-start gap-3 px-4 py-3">
+              <span class="w-4 shrink-0 max-sm:hidden" aria-hidden="true"></span>
+              <div class="min-w-0 flex-1 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                <div class="min-w-0 flex-1 basis-64 flex flex-col gap-1">
+                  <p class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-warning/15 text-warning border-warning/30">New identity</span><span class="font-mono text-[13px] text-foreground wrap-anywhere">ops.admin@example.test</span></p>
+                  <p class="text-[13px] text-foreground">The identity provider gave the superadmin <a href="admin_user.html?u=priya" class="font-medium hover:underline">@ops</a> a new sign-in identity. It was not applied: they still sign in as <span class="font-mono wrap-anywhere">ops@example.test</span>.</p>
+                  <p class="text-xs text-muted-foreground">External ID 5e02b9d7 · last tried <time>Nov 6, 2026 08:12 UTC</time></p>
+                </div>
+                <form data-confirm-identity="Approve" data-toast="Identity approved"><button type="submit" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Approve</button></form>
+              </div>
+            </li>
+            <li class="flex items-start gap-3 px-4 py-3">
+              <span class="w-4 shrink-0 max-sm:hidden" aria-hidden="true"></span>
+              <div class="min-w-0 flex-1 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                <div class="min-w-0 flex-1 basis-64 flex flex-col gap-1">
+                  <p class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-warning/15 text-warning border-warning/30">Rename refused</span><span class="font-mono text-[13px] text-foreground wrap-anywhere">rosa.martin@example.test</span></p>
+                  <p class="text-[13px] text-foreground"><a href="admin_user.html?u=rchen" class="font-medium hover:underline">@rchen</a> should become <span class="font-mono">rosa-martin</span>, but that name is taken or held for a former account.</p>
+                  <p class="text-xs text-muted-foreground">Sign-in already uses the new name · last tried <time>Nov 5, 2026 16:20 UTC</time></p>
+                </div>
+                <form data-confirm-identity="Rename" data-toast="Rename refused again: the name is still held" class="flex flex-wrap items-center gap-2"><label class="sr-only" for="scim-rename">New username for @rchen</label><div class="w-36"><input id="scim-rename" name="username" value="rosa-martin" autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed h-8 text-[13px]" /></div><button type="submit" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Rename</button></form>
+              </div>
+            </li>
+            <li class="flex items-start gap-3 px-4 py-3">
+              <span class="w-4 shrink-0 max-sm:hidden" aria-hidden="true"></span>
+              <div class="min-w-0 flex-1 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                <div class="min-w-0 flex-1 basis-64 flex flex-col gap-1">
+                  <p class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium whitespace-nowrap bg-warning/15 text-warning border-warning/30">Email not applied</span><span class="font-mono text-[13px] text-foreground wrap-anywhere">jlee@example.test</span></p>
+                  <p class="text-[13px] text-foreground"><a href="admin_user.html" class="font-medium hover:underline">@jlee</a> has a password, so their address stays <span class="font-mono wrap-anywhere">jlee@old.example.test</span>.</p>
+                  <p class="text-xs text-muted-foreground">They can change it themselves · last tried <time>Nov 4, 2026 11:02 UTC</time></p>
+                </div>
+                
+              </div>
+            </li>
+      </ul>
+    </section>
+  </div>
+  <div class="flex items-center p-5 border-t border-border">
+    <div class="ml-auto"><button type="submit" form="scim-form" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save SCIM settings</button></div>
+  </div>
+</div>
+
+<div id="groups" class="scroll-mt-6 rounded-lg border border-border bg-card text-card-foreground">
+  <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
+    <div class="flex items-center justify-between gap-4 max-sm:flex-wrap max-sm:gap-y-3">
+      <div class="flex flex-col space-y-1.5 min-w-0">
+        <h2 class="text-[13px] font-semibold leading-none tracking-tight">Group mapping</h2>
+        <p class="text-[12px] text-muted-foreground">Groups at your identity provider decide who is a member of an organization or team.</p>
+      </div>
+      
+    </div>
+  </div>
+  <div class="p-5 flex flex-col gap-6">
+    <form id="groups-form" data-confirm-identity="Save group settings" data-toast="Group settings saved" class="flex flex-col gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="flex flex-col gap-1.5"><label for="group_source" class="block text-sm font-medium text-foreground">Groups come from</label><div class="relative"><select data-select-menu id="group_source" name="group_source" aria-describedby="group_source-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed"><option value="off" selected>Nowhere: off</option><option value="saml">SAML sign-in</option><option value="scim">SCIM</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+        <p id="group_source-help" class="text-xs text-muted-foreground"><span data-groups-when="off">Nobody is added or removed.</span><span data-groups-when="saml" hidden>Applied each time a person signs in.</span><span data-groups-when="scim" hidden>Applied as soon as your identity provider sends a change.</span> Switching removes nobody.</p></div>
+        <div data-groups-when="saml" hidden class="flex flex-col gap-1.5"><label for="groups_attribute" class="block text-sm font-medium text-foreground">SAML attribute</label><input id="groups_attribute" name="groups_attribute" type="text" value="groups" aria-describedby="groups_attribute-help" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed" />
+        <p id="groups_attribute-help" class="text-xs text-muted-foreground">Someone whose sign-in lacks it counts as being in no groups.</p></div>
+      </div>
+      <p class="text-xs text-muted-foreground">People added this way are plain members and show an <span class="font-medium text-foreground">SSO</span> badge. Members added by hand stay as they are, and nobody becomes an owner or superadmin through a group.</p>
+    </form>
+    <section aria-labelledby="mappings-heading" class="border-t border-border pt-5 flex flex-col gap-3">
+      <h3 id="mappings-heading" class="text-sm font-medium text-foreground">Mappings</h3>
+      <p data-groups-when="off" class="text-[13px] text-muted-foreground">Choose where groups come from and save to add mappings.</p>
+      <ul data-groups-when="scim" hidden class="rounded-md border border-border divide-y divide-border">
+        <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+          <span class="min-w-0 flex-1 basis-40 font-mono text-[13px] text-foreground wrap-anywhere">Engineering</span>
+          <span class="min-w-0 flex-1 basis-40 text-[13px]"><a href="org_profile.html" class="font-medium hover:underline">acme-corp</a> <span class="text-xs text-muted-foreground">organization</span></span>
+          <span class="text-xs text-muted-foreground w-20">42 people</span>
+          <form data-confirm-identity="Remove mapping" data-toast="Mapping removed. 3 people left."><button type="submit" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]" aria-label="Remove the mapping of Engineering">Remove</button></form>
+        </li>
+        <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+          <span class="min-w-0 flex-1 basis-40 font-mono text-[13px] text-foreground wrap-anywhere">Platform</span>
+          <span class="min-w-0 flex-1 basis-40 text-[13px]"><a href="org_profile.html" class="font-medium hover:underline">acme-corp</a> <span class="text-muted-foreground">/</span> <a href="org_profile.html?tab=teams" class="font-medium hover:underline">platform</a> <span class="text-xs text-muted-foreground">team</span></span>
+          <span class="text-xs text-muted-foreground w-20">4 people</span>
+          <form data-confirm-identity="Remove mapping" data-toast="Mapping removed. 3 people left."><button type="submit" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]" aria-label="Remove the mapping of Platform">Remove</button></form>
+        </li>
+        <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+          <span class="min-w-0 flex-1 basis-40 font-mono text-[13px] text-foreground wrap-anywhere">Contractors</span>
+          <span class="min-w-0 flex-1 basis-40 text-[13px]"><a href="org_profile.html" class="font-medium hover:underline">acme-labs</a> <span class="text-xs text-muted-foreground">organization</span></span>
+          <span class="text-xs text-muted-foreground w-20">No one yet</span>
+          <form data-confirm-identity="Remove mapping" data-toast="Mapping removed. 3 people left."><button type="submit" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]" aria-label="Remove the mapping of Contractors">Remove</button></form>
+        </li>
+      </ul>
+      <ul data-groups-when="saml" hidden class="rounded-md border border-border divide-y divide-border">
+        <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+          <span class="min-w-0 flex-1 basis-40 font-mono text-[13px] text-foreground wrap-anywhere">6b1f7c1e-52d0-4a53-9f0e-0c7e21d6a911</span>
+          <span class="min-w-0 flex-1 basis-40 text-[13px]"><a href="org_profile.html" class="font-medium hover:underline">acme-corp</a> <span class="text-xs text-muted-foreground">organization</span></span>
+          <span class="text-xs text-muted-foreground w-20">42 people</span>
+          <form data-confirm-identity="Remove mapping" data-toast="Mapping removed. 3 people left."><button type="submit" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]" aria-label="Remove the mapping of 6b1f7c1e-52d0-4a53-9f0e-0c7e21d6a911">Remove</button></form>
+        </li>
+        <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+          <span class="min-w-0 flex-1 basis-40 font-mono text-[13px] text-foreground wrap-anywhere">c02d9f55-7f4b-4c0a-8a0f-5a1d7a3f0b27</span>
+          <span class="min-w-0 flex-1 basis-40 text-[13px]"><a href="org_profile.html" class="font-medium hover:underline">acme-corp</a> <span class="text-muted-foreground">/</span> <a href="org_profile.html?tab=teams" class="font-medium hover:underline">platform</a> <span class="text-xs text-muted-foreground">team</span></span>
+          <span class="text-xs text-muted-foreground w-20">4 people</span>
+          <form data-confirm-identity="Remove mapping" data-toast="Mapping removed. 3 people left."><button type="submit" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]" aria-label="Remove the mapping of c02d9f55-7f4b-4c0a-8a0f-5a1d7a3f0b27">Remove</button></form>
+        </li>
+        <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+          <span class="min-w-0 flex-1 basis-40 font-mono text-[13px] text-foreground wrap-anywhere">contractors</span>
+          <span class="min-w-0 flex-1 basis-40 text-[13px]"><a href="org_profile.html" class="font-medium hover:underline">acme-labs</a> <span class="text-xs text-muted-foreground">organization</span></span>
+          <span class="text-xs text-muted-foreground w-20">No one yet</span>
+          <form data-confirm-identity="Remove mapping" data-toast="Mapping removed. 3 people left."><button type="submit" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]" aria-label="Remove the mapping of contractors">Remove</button></form>
+        </li>
+      </ul>
+      <form data-groups-when="scim" hidden data-confirm-identity="Add mapping" data-toast="Mapping added" class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-x-3 gap-y-3 items-start">
+        <div class="min-w-0 flex flex-col gap-1.5"><label for="group-pick" class="block text-sm font-medium text-foreground">Group</label><div class="relative"><select data-select-menu id="group-pick" name="group-pick" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs disabled:cursor-not-allowed"><option value="" selected>Choose a group</option><option value="1">Contractors</option><option value="2">Engineering</option><option value="3">Finance</option><option value="4">Platform</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div><p class="text-xs text-muted-foreground">Groups your identity provider has sent.</p></div>
+        <div class="min-w-0 flex flex-col gap-1.5"><label for="target-scim" class="block text-sm font-medium text-foreground">Organization or team</label><input id="target-scim" name="target" type="text" required autocomplete="off" list="mapping-targets" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed" /><p class="text-xs text-muted-foreground">Example: <code class="font-mono">acme-corp</code> or <code class="font-mono">acme-corp/platform</code></p></div>
+        <button type="submit" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm sm:mt-[26px]">Add mapping</button>
+      </form>
+      <form data-groups-when="saml" hidden data-confirm-identity="Add mapping" data-toast="Mapping added" class="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-x-3 gap-y-3 items-start">
+        <div class="min-w-0 flex flex-col gap-1.5"><label for="group-typed" class="block text-sm font-medium text-foreground">Group</label><input id="group-typed" name="group" type="text" required autocomplete="off" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed font-mono" /><p class="text-xs text-muted-foreground">Exactly as the assertion sends it. Entra sends the object ID.</p></div>
+        <div class="min-w-0 flex flex-col gap-1.5"><label for="target-saml" class="block text-sm font-medium text-foreground">Organization or team</label><input id="target-saml" name="target" type="text" required autocomplete="off" list="mapping-targets" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed" /><p class="text-xs text-muted-foreground">Example: <code class="font-mono">acme-corp</code> or <code class="font-mono">acme-corp/platform</code></p></div>
+        <button type="submit" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm sm:mt-[26px]">Add mapping</button>
+      </form>
+      <datalist id="mapping-targets"><option value="acme-corp"></option><option value="acme-corp/platform"></option><option value="acme-corp/design"></option><option value="acme-labs"></option></datalist>
+    </section>
+  </div>
+  <div class="flex items-center p-5 border-t border-border">
+    <div class="ml-auto"><button type="submit" form="groups-form" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save group settings</button></div>
+  </div>
+</div>
   </div>
 </div>
 </div>
@@ -276,7 +501,31 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
     </div>
   </div>
 </dialog>
+<dialog id="scim-link-dialog" aria-labelledby="scim-link-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[560px] max-w-[calc(100vw-2rem)] max-h-[calc(88dvh-1rem)] overflow-y-auto mt-[12dvh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in">
+  <form id="scim-link-form" data-confirm-identity="Link" data-toast="Linked. Your identity provider finds the account on its next sync.">
+    <div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border">
+      <h2 id="scim-link-title" class="text-base font-semibold leading-tight">Link this account?</h2>
+      <p class="text-[13px] text-muted-foreground leading-snug">From now on the identity provider decides who signs in to it. Link only if both are the same person.</p>
+    </div>
+    <div class="p-5 text-sm flex flex-col gap-4">
+      <div data-link-account="verified" hidden class="rounded-md border border-border p-4 flex flex-col gap-3"><p class="text-sm"><span class="font-mono text-[13px] wrap-anywhere">daisy@example.test</span> <span class="text-muted-foreground">will sign in as</span> <span class="font-medium">@daisy</span></p><dl class="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-1.5 text-[13px]"><dt class="text-muted-foreground">Email sent</dt><dd class="min-w-0 wrap-anywhere">daisy@example.test · <span class="text-success">Verified by the account</span></dd><dt class="text-muted-foreground">Created</dt><dd class="min-w-0 wrap-anywhere">Feb 3, 2026</dd><dt class="text-muted-foreground">Last sign-in</dt><dd class="min-w-0 wrap-anywhere">Nov 5, 2026 11:47 UTC</dd></dl></div>
+      <div data-link-account="unverified" hidden class="rounded-md border border-border p-4 flex flex-col gap-3"><p class="text-sm"><span class="font-mono text-[13px] wrap-anywhere">tomas@example.test</span> <span class="text-muted-foreground">will sign in as</span> <span class="font-medium">@tomas</span></p><dl class="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-1.5 text-[13px]"><dt class="text-muted-foreground">Email sent</dt><dd class="min-w-0 wrap-anywhere">tomas@example.test · <span class="text-warning">Never verified</span></dd><dt class="text-muted-foreground">Created</dt><dd class="min-w-0 wrap-anywhere">Apr 22, 2026</dd><dt class="text-muted-foreground">Last sign-in</dt><dd class="min-w-0 wrap-anywhere">Never recorded</dd></dl></div>
+      <div data-link-account="superadmin" hidden class="rounded-md border border-border p-4 flex flex-col gap-3"><p class="text-sm"><span class="font-mono text-[13px] wrap-anywhere">priya@example.test</span> <span class="text-muted-foreground">will sign in as</span> <span class="font-medium">@priya</span></p><dl class="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-1.5 text-[13px]"><dt class="text-muted-foreground">Email sent</dt><dd class="min-w-0 wrap-anywhere">priya@example.test · <span class="text-success">Verified by the account</span></dd><dt class="text-muted-foreground">Created</dt><dd class="min-w-0 wrap-anywhere">Jun 1, 2026</dd><dt class="text-muted-foreground">Last sign-in</dt><dd class="min-w-0 wrap-anywhere">Nov 6, 2026 08:55 UTC</dd><dt class="text-muted-foreground">Role</dt><dd class="min-w-0 wrap-anywhere">Superadmin</dd></dl></div>
+      <p data-link-note="ordinary" hidden class="text-[13px] text-muted-foreground">Password and Google sign-in are removed, and open sessions end. Repositories, tokens, SSH keys and passkeys stay.</p>
+      <p data-link-note="superadmin" hidden class="text-xs text-warning border border-warning/40 bg-warning/10 rounded-sm px-3 py-2">This is a superadmin. From now on, whoever controls this identity at your identity provider can sign in as one. The account keeps its password and Google sign-in, and its open sessions end.</p>
+      <div data-link-note="unverified" hidden class="flex flex-col gap-1.5"><label class="flex w-fit items-center gap-2 text-sm text-foreground cursor-pointer"><input type="checkbox" name="revoke" value="true" checked class="h-4 w-4 shrink-0 rounded-sm border border-input bg-card accent-ring checked:bg-ring checked:border-ring disabled:cursor-not-allowed" /><span>Also revoke tokens, keys and app access where the email sent isn't verified</span></label>
+      <p class="text-xs text-muted-foreground">The account never proved it owns the address your identity provider sent, so someone else may have registered it first. Untick only if you know it is theirs.</p></div>
+    </div>
+    <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
+      <button type="button" data-link-cancel class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Cancel</button>
+      <button type="submit" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm" data-link-ok>Link account</button>
+    </div>
+  </form>
+</dialog>
 <div id="cz-footer"></div>
+<script>window.CZ_CONFIRM_FACTORS = { code: true, passkey: true };</script>
+<script src="/assets/field-validation.js"></script>
+<script src="identity-dialog.js"></script>
 <script>
   var dlg = document.getElementById('cz-confirm-dialog');
   var okBtn = document.getElementById('cz-confirm-ok');
@@ -306,6 +555,19 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
     ldap: { name: 'LDAP', saved: { required: ['ldap_host', 'ldap_bind_dn_tmpl'] }, ready: true, enabled: true },
     saml: { name: 'SAML', saved: { required: ['saml_entity_id', 'saml_sso_url', 'saml_acs_url', 'saml_idp_cert'] }, ready: false, enabled: false }
   };
+
+  var Q = new URLSearchParams(location.search);
+  var link = Q.get('link');
+  var scim = link ? 'on' : Q.get('scim') || 'none';
+  var groups = Q.get('groups') || (scim === 'on' ? 'scim' : 'off');
+  if (scim !== 'none' || groups === 'saml') {
+    document.getElementById('saml_entity_id').value = 'https://git.example.test/auth/saml/metadata';
+    document.getElementById('saml_sso_url').value = 'https://idp.example.test/saml2';
+    document.getElementById('saml_acs_url').value = 'https://git.example.test/auth/saml/callback';
+    document.getElementById('saml_idp_cert').value = 'MIIC8DCCAdigAwIBAgIQVdGL2g4';
+    P.saml.ready = true;
+    P.saml.enabled = scim !== 'warn';
+  }
 
   function joinLabels(l) { return l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1]; }
   function formOf(p) { return document.getElementById('sso-' + p + '-form'); }
@@ -411,6 +673,58 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
     });
   });
 
+  function showWhen(attr, state) {
+    document.querySelectorAll('[' + attr + ']').forEach(function (el) { el.hidden = el.getAttribute(attr).split(' ').indexOf(state) < 0; });
+  }
+  P.scim = { name: 'SCIM', enabled: scim !== 'none' && scim !== 'off' };
+  function renderSCIM() {
+    var on = P.scim.enabled, locked = scim === 'none';
+    document.getElementById('scim-switch').innerHTML =
+      (locked ? '<span id="scim-switch-needs" class="text-[12px] text-muted-foreground text-right max-sm:order-last max-sm:basis-full max-sm:text-left">Turn on SAML first</span>' : '') +
+      '<form onsubmit="return false"><label class="group flex items-center gap-2' + (locked ? '' : ' cursor-pointer') + '"><span class="sr-only">Enable SCIM provisioning</span><span class="relative inline-flex h-5 w-9 shrink-0 items-center">' +
+      '<input type="checkbox" role="switch" id="scim_enabled" class="peer sr-only"' + (on ? ' checked' : '') + (locked ? ' disabled aria-describedby="scim-switch-needs"' : '') + ' /><span aria-hidden="true" class="' + SWITCH_TRACK + '"></span>' +
+      '<span aria-hidden="true" class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4 peer-disabled:opacity-50"></span></span>' +
+      '<span aria-hidden="true" class="w-6 text-[12px] font-medium text-muted-foreground group-has-checked:hidden">Off</span><span aria-hidden="true" class="hidden w-6 text-[12px] font-medium text-foreground group-has-checked:inline">On</span></label></form>';
+    document.getElementById('scim_enabled').addEventListener('change', function () {
+      this.checked = on;
+      confirmAction(on
+        ? { title: 'Turn off SCIM?', msg: 'Your identity provider can no longer create, change or suspend accounts here. Someone who leaves keeps their access until you suspend them. Accounts and tokens stay.', label: 'Turn off SCIM', danger: true }
+        : { title: 'Turn on SCIM?', msg: 'A sign-in through SAML no longer creates accounts: your identity provider has to create them first.', label: 'Turn on SCIM' },
+      function () { CzIdentity.ask(on ? 'Turn off SCIM' : 'Turn on SCIM', function () { P.scim.enabled = !on; renderSCIM(); czToast(on ? 'SCIM turned off' : 'SCIM turned on'); }); });
+    });
+  }
+  renderSCIM();
+  showWhen('data-scim-when', scim);
+  document.getElementById('scim_nameid_field').addEventListener('change', function () {
+    document.getElementById('scim-nameid-superadmins').hidden = this.value === 'userName' || (scim !== 'on' && scim !== 'warn');
+  });
+  showWhen('data-groups-when', groups);
+  document.getElementById('group_source').value = groups;
+
+  var linkDlg = document.getElementById('scim-link-dialog');
+  function openLink(kinds) {
+    document.querySelectorAll('[data-link-account]').forEach(function (el) { el.hidden = kinds.indexOf(el.dataset.linkAccount) < 0; });
+    var sa = kinds[0] === 'superadmin', many = kinds.length > 1;
+    document.querySelector('[data-link-note="superadmin"]').hidden = !sa;
+    document.querySelector('[data-link-note="ordinary"]').hidden = sa;
+    document.querySelector('[data-link-note="unverified"]').hidden = kinds.indexOf('unverified') < 0;
+    document.getElementById('scim-link-title').textContent = many ? 'Link these ' + kinds.length + ' accounts?' : 'Link this account?';
+    document.querySelector('[data-link-ok]').textContent = many ? 'Link ' + kinds.length + ' accounts' : 'Link account';
+    linkDlg.showModal();
+  }
+  document.querySelectorAll('[data-scim-link]').forEach(function (b) { b.addEventListener('click', function () { openLink([b.dataset.scimLink]); }); });
+  document.querySelector('[data-link-cancel]').addEventListener('click', function () { linkDlg.close(); });
+  document.getElementById('scim-link-form').addEventListener('submit', function () { linkDlg.close(); });
+  var picks = Array.prototype.slice.call(document.querySelectorAll('[data-scim-pick]')), linkSel = document.getElementById('scim-link-selected');
+  function picked() { return picks.filter(function (c) { return c.checked; }).map(function (c) { return c.value; }); }
+  picks.forEach(function (c) { c.addEventListener('change', function () {
+    var n = picked().length;
+    linkSel.disabled = !n;
+    linkSel.textContent = n ? 'Link selected (' + n + ')' : 'Link selected';
+  }); });
+  linkSel.addEventListener('click', function () { openLink(picked()); });
+  if (link) openLink(link.split(','));
+
   renderSwitch('ldap');
   renderSwitch('saml');
   renderMetadata();
@@ -419,6 +733,7 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
 </script>
 <script src="shell.js"></script>
 <script src="/assets/settings-sections.js" defer></script>
+<script>document.querySelectorAll('[data-copy]').forEach(function (b) { b.addEventListener('click', function () { var c = document.getElementById(b.dataset.copy); czCopy(c.textContent.trim(), c).then(function (ok) { if (ok) czToast('Copied'); }); }); });</script>
 <script>document.getElementById('saml-copy-acs').addEventListener('click', function () { var u = document.getElementById('saml-instance-acs-url'); czCopy(u.textContent.trim(), u).then(function (ok) { if (ok) czToast('Copied'); }); });</script>
 </body>
 </html>

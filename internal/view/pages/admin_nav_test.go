@@ -76,7 +76,7 @@ func TestAdminSettings_InvitationsAreLinksNotEmail(t *testing.T) {
 	}
 }
 
-func TestAdminUser_DeleteWaitsForTheTypedName(t *testing.T) {
+func TestAdminUser_SuspensionReasonHasALabel(t *testing.T) {
 	var sb strings.Builder
 	data := view.AdminUserData{}
 	data.Detail.User.Username = "grace"
@@ -84,9 +84,6 @@ func TestAdminUser_DeleteWaitsForTheTypedName(t *testing.T) {
 		t.Fatalf("render: %v", err)
 	}
 	out := sb.String()
-	if !strings.Contains(out, `:disabled="typed.trim() !== want"`) {
-		t.Errorf("Delete account should stay disabled until the name matches")
-	}
 	if !strings.Contains(out, `>Reason (optional, recorded in the audit log)</label>`) || strings.Contains(out, `placeholder="Reason`) {
 		t.Errorf("the suspension reason needs a visible label, not only a placeholder")
 	}

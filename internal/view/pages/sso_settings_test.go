@@ -124,8 +124,8 @@ func TestSSOSettings_SwitchesSayOnOffAndExamplesStayVisible(t *testing.T) {
 		t.Fatalf("render: %v", err)
 	}
 	out := sb.String()
-	if got := strings.Count(out, "group-has-checked:hidden"); got != 2 {
-		t.Errorf("want an Off label on each of the two switches, got %d", got)
+	if got := strings.Count(out, "group-has-checked:hidden"); got != 3 {
+		t.Errorf("want an Off label on each of the three switches, got %d", got)
 	}
 	for id, example := range map[string]string{
 		"ldap_base_dn":      "dc=example,dc=com",
