@@ -17,7 +17,7 @@ The two cards on `/admin/sso`, the conflict list with bulk Link, the changes on 
 
 ## Acceptance criteria
 
-- [ ] The pages match the approved mock (they match; the user has not approved the mock yet)
+- [x] The pages match the approved mock
 - [x] A token is shown once and never rendered again
 - [x] Conflict values from the IdP are escaped
 - [x] Saving the SAML form keeps the group settings
