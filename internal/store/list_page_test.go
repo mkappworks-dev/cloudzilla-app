@@ -80,7 +80,7 @@ func TestPullStore_ListPage(t *testing.T) {
 	pulls := store.NewPullStore(db)
 	numbers := func(state string, limit, offset int) ([]int, int) {
 		t.Helper()
-		list, total, err := pulls.ListPage(ctx, repoID, state, limit, offset)
+		list, total, err := pulls.ListPage(ctx, repoID, store.PullSight{All: true}, state, limit, offset)
 		if err != nil {
 			t.Fatalf("ListPage(%q, %d, %d): %v", state, limit, offset, err)
 		}

@@ -432,14 +432,19 @@ const cardClass = "group relative rounded-md border border-border bg-popover dar
 // While a card is dragged, kanban.js marks it data-dragging and it stands as a dashed outline where it would land.
 const cardDragClass = "not-in-data-filtering:cursor-grab data-dragging:border-dashed data-dragging:border-ring data-dragging:bg-transparent! data-dragging:shadow-none data-dragging:*:invisible"
 
+// movableCard is false for a card whose link the viewer can't see: the server refuses to move it.
+func movableCard(data view.ProjectDetailData, card service.KanbanCardView) bool {
+	return data.CanWrite && card.Kind != "hidden"
+}
+
 templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, column string) {
 	<li
-		class={ cardClass, templ.KV(cardDragClass, data.CanWrite) }
+		class={ cardClass, templ.KV(cardDragClass, movableCard(data, card)) }
 		data-card-id={ strconv.FormatInt(card.ID, 10) }
 		data-card-kind={ card.Kind }
 		data-filter={ cardFilterJSON(card) }
 		data-drag="kanban-card"
-		if data.CanWrite {
+		if movableCard(data, card) {
 			draggable="true"
 		}
 		if opensEditor(card) {
@@ -447,11 +452,11 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 			data-card-json={ cardEditorJSON(card, column) }
 		}
 	>
-		<div class={ templ.KV("pr-6", data.CanWrite) }>
+		<div class={ templ.KV("pr-6", movableCard(data, card)) }>
 			if opensEditor(card) {
 				<button type="button" data-card-open-trigger title={ card.Title } class="block w-full text-left text-[13px] font-medium rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"><span class="sr-only">Open card: </span><span class="line-clamp-2 break-words">{ card.Title }</span></button>
 			} else if card.Kind == "hidden" {
-				<p class="text-[13px] italic text-muted-foreground">Private issue</p>
+				<p class="text-[13px] italic text-muted-foreground">Private item</p>
 				<p class="mt-1.5 font-mono text-xs text-muted-foreground">Hidden</p>
 			} else {
 				// The link covers the card, so it carries the card's grab cursor.
@@ -459,7 +464,7 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 					href={ templ.SafeURL(linkedItemURL(data, card)) }
 					draggable="false"
 					title={ card.Title }
-					class={ "block text-[13px] font-medium after:absolute after:inset-0 after:rounded-md focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-ring", templ.KV("not-in-data-filtering:after:cursor-grab", data.CanWrite) }
+					class={ "block text-[13px] font-medium after:absolute after:inset-0 after:rounded-md focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-ring", templ.KV("not-in-data-filtering:after:cursor-grab", movableCard(data, card)) }
 				><span class="line-clamp-2 break-words">{ card.Title }</span></a>
 			}
 		</div>
@@ -510,7 +515,7 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 				}
 			</div>
 		}
-		if data.CanWrite {
+		if movableCard(data, card) {
 			// An open menu lifts its card's controls over the next card's, which come later and share z-10.
 			<div class="absolute right-1.5 top-1.5 z-10 data-open:z-30" x-data="cardMenu" x-bind:data-open="moveOpen">
 				<div
@@ -562,7 +567,7 @@ templ kanbanCard(data view.ProjectDetailData, card service.KanbanCardView, colum
 				</div>
 			</div>
 		}
-		if data.CanWrite && !opensEditor(card) {
+		if movableCard(data, card) && !opensEditor(card) {
 			<button
 				type="button"
 				aria-label="Remove from board"

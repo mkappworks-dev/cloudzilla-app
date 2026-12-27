@@ -74,7 +74,7 @@ func TestPullService_RowMarkers(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	rows, _, err := svc.ListWithCIStatus(ctx, ownerName, repoName, store.ListFilter{State: "open", Limit: 50})
+	rows, _, err := svc.ListWithCIStatus(ctx, service.FullViewOf(ownerName, repoName), store.ListFilter{State: "open", Limit: 50})
 	if err != nil || len(rows) != 1 {
 		t.Fatalf("list = %v, %v", rows, err)
 	}
@@ -83,7 +83,7 @@ func TestPullService_RowMarkers(t *testing.T) {
 	}
 
 	commitConflictOnMain(t, filepath.Join(root, ownerName, repoName+".git"))
-	rows, _, err = svc.ListWithCIStatus(ctx, ownerName, repoName, store.ListFilter{State: "open", Limit: 50})
+	rows, _, err = svc.ListWithCIStatus(ctx, service.FullViewOf(ownerName, repoName), store.ListFilter{State: "open", Limit: 50})
 	if err != nil || len(rows) != 1 || !rows[0].HasConflicts {
 		t.Errorf("repository list after main took the same file: %+v, %v; want Conflicts", rows, err)
 	}

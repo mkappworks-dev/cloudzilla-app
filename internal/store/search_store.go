@@ -85,7 +85,8 @@ FROM pull_requests p
 JOIN users u ON u.id = p.author_id
 JOIN repositories r ON r.id = p.repo_id
 WHERE p.search_vector @@ ` + searchTSQuery("$1") + `
-  AND r.deleted_at IS NULL`
+  AND r.deleted_at IS NULL
+  AND ` + pullVisibleTo("p", "$2")
 	searchUsersFrom = `
 FROM users
 WHERE lower(username) LIKE lower($1) || '%' AND ` + notBuiltIn
@@ -412,7 +413,7 @@ JOIN repositories r ON r.id = p.repo_id
 WHERE ` + match + `
   AND r.deleted_at IS NULL
   AND ($2 = '' OR r.owner_name = $2) AND ($3 = '' OR r.name = $3)
-  AND ` + readableBy("r", "$1") + `
+  AND ` + readableBy("r", "$1") + ` AND ` + pullVisibleTo("p", "$1") + `
 ORDER BY ` + order + `
 LIMIT $4`
 	rows, err := s.db.QueryContext(ctx, q, viewerID(requestingUserID), scope.Owner, scope.Repo, limit, arg)

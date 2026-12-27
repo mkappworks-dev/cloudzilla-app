@@ -108,6 +108,13 @@ func (v RefView) owner() string {
 	return v.repo.OwnerName
 }
 
+func (v RefView) repoID() int64 {
+	if v.repo == nil {
+		return 0
+	}
+	return v.repo.ID
+}
+
 func (v RefView) name() string {
 	if v.repo == nil {
 		return ""
@@ -117,6 +124,17 @@ func (v RefView) name() string {
 
 func (v RefView) SeesBranch(name string) bool {
 	return v.repo != nil && (v.limits == nil || !v.limits.hidden[name])
+}
+
+// pullSight is SeesPull for a store query on this view's repository.
+func (v RefView) pullSight() store.PullSight {
+	if v.repo == nil {
+		return store.PullSight{}
+	}
+	if v.limits == nil {
+		return store.PullSight{All: true}
+	}
+	return store.PullSight{Lists: v.limits.lists}
 }
 
 func pullOfRef(name plumbing.ReferenceName) (int, bool) {

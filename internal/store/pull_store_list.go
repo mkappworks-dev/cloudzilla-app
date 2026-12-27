@@ -8,9 +8,9 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-func (s *PullStore) ListFiltered(ctx context.Context, repoID int64, f ListFilter) ([]model.PullRequest, int, error) {
-	b := &listBuilder{args: []any{repoID}}
-	where := []string{"pr.repo_id = $1", pullStateCond(b, f.State)}
+func (s *PullStore) ListFiltered(ctx context.Context, repoID int64, sight PullSight, f ListFilter) ([]model.PullRequest, int, error) {
+	b := &listBuilder{args: []any{repoID, sight.arg()}}
+	where := []string{"pr.repo_id = $1", seenBy("pr", "$2"), pullStateCond(b, f.State)}
 	where = append(where, f.where(pullListTable, b)...)
 	cond := strings.Join(where, " AND ")
 
@@ -46,8 +46,8 @@ func (s *PullStore) ListFiltered(ctx context.Context, repoID int64, f ListFilter
 	return prs, total, nil
 }
 
-func (s *PullStore) ListPage(ctx context.Context, repoID int64, state string, limit, offset int) ([]model.PullRequest, int, error) {
-	where := `pr.repo_id = $1 AND ($2 = '' OR pr.state = $2)`
+func (s *PullStore) ListPage(ctx context.Context, repoID int64, sight PullSight, state string, limit, offset int) ([]model.PullRequest, int, error) {
+	where := `pr.repo_id = $1 AND ($2 = '' OR pr.state = $2) AND ` + seenBy("pr", "$3")
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, `+authorName("pr", "u")+` AS author_name,
 		        pr.title, pr.body, pr.state, pr.head_branch, pr.base_branch,
@@ -57,8 +57,8 @@ func (s *PullStore) ListPage(ctx context.Context, repoID int64, state string, li
 		 FROM pull_requests pr
 		 LEFT JOIN users u ON u.id = pr.author_id
 		 WHERE `+where+`
-		 ORDER BY pr.number DESC LIMIT $3 OFFSET $4`,
-		repoID, state, limit, offset)
+		 ORDER BY pr.number DESC LIMIT $4 OFFSET $5`,
+		repoID, state, sight.arg(), limit, offset)
 	if err != nil {
 		return nil, 0, fmt.Errorf("pr list page: %w", err)
 	}
@@ -69,7 +69,7 @@ func (s *PullStore) ListPage(ctx context.Context, repoID int64, state string, li
 		return nil, 0, err
 	}
 	if len(prs) == 0 && offset > 0 {
-		err = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM pull_requests pr WHERE `+where, repoID, state).Scan(&total)
+		err = s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM pull_requests pr WHERE `+where, repoID, state, sight.arg()).Scan(&total)
 	}
 	return prs, total, err
 }
@@ -92,13 +92,13 @@ type PullStateCounts struct {
 	Open, Merged, Closed int
 }
 
-func (s *PullStore) CountByState(ctx context.Context, repoID int64) (PullStateCounts, error) {
+func (s *PullStore) CountByState(ctx context.Context, repoID int64, sight PullSight) (PullStateCounts, error) {
 	var c PullStateCounts
 	err := s.db.QueryRowContext(ctx,
 		`SELECT COUNT(*) FILTER (WHERE state = 'open'),
 		        COUNT(*) FILTER (WHERE state = 'merged'),
 		        COUNT(*) FILTER (WHERE state = 'closed')
-		 FROM pull_requests WHERE repo_id = $1`, repoID,
+		 FROM pull_requests p WHERE repo_id = $1 AND `+seenBy("p", "$2"), repoID, sight.arg(),
 	).Scan(&c.Open, &c.Merged, &c.Closed)
 	if err != nil {
 		return c, fmt.Errorf("pr count by state: %w", err)

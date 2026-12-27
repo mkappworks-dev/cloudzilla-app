@@ -431,8 +431,8 @@ func cardAssignees(ctx context.Context, q rowsQuerier, cardIDs []int64) (map[int
 	return out, rows.Err()
 }
 
-// A number that is both an issue and a pull resolves to "issues"; one matching only a private issue the viewer cannot see
-// is absent.
+// A number that is both an issue and a pull resolves to "issues"; one matching only a private issue or pull request the
+// viewer cannot see is absent.
 func (s *ProjectStore) RefKinds(ctx context.Context, repoID int64, nums []int, visibleToUserID *int64) (map[int]string, error) {
 	out := map[int]string{}
 	if len(nums) == 0 {
@@ -452,7 +452,7 @@ func (s *ProjectStore) RefKinds(ctx context.Context, repoID int64, nums []int, v
 	}
 	in := strings.Join(ph, ",")
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT number, 'pulls' FROM pull_requests WHERE repo_id = $1 AND number IN (`+in+`)
+		`SELECT p.number, 'pulls' FROM pull_requests p WHERE p.repo_id = $1 AND p.number IN (`+in+`) AND `+pullVisibleTo("p", "$2")+`
 		 UNION ALL
 		 SELECT i.number, 'issues' FROM issues i WHERE i.repo_id = $1 AND i.number IN (`+in+`) AND `+issueVisibleTo("i", "$2"), args...)
 	if err != nil {
@@ -578,7 +578,7 @@ func (s *ProjectStore) LabelsInRepo(ctx context.Context, repoID int64, labelIDs 
 	return n == len(unique), nil
 }
 
-func (s *ProjectStore) CardTargetsInRepo(ctx context.Context, repoID int64, issueID, pullID *int64) (bool, error) {
+func (s *ProjectStore) CardTargetsInRepo(ctx context.Context, repoID, userID int64, issueID, pullID *int64) (bool, error) {
 	if issueID != nil {
 		var ok bool
 		err := s.db.QueryRowContext(ctx,
@@ -590,7 +590,7 @@ func (s *ProjectStore) CardTargetsInRepo(ctx context.Context, repoID int64, issu
 	if pullID != nil {
 		var ok bool
 		err := s.db.QueryRowContext(ctx,
-			`SELECT EXISTS (SELECT 1 FROM pull_requests WHERE id = $1 AND repo_id = $2)`, *pullID, repoID).Scan(&ok)
+			`SELECT EXISTS (SELECT 1 FROM pull_requests p WHERE p.id = $1 AND p.repo_id = $2 AND `+pullVisibleTo("p", "$3")+`)`, *pullID, repoID, userID).Scan(&ok)
 		if err != nil || !ok {
 			return false, err
 		}
@@ -598,7 +598,7 @@ func (s *ProjectStore) CardTargetsInRepo(ctx context.Context, repoID int64, issu
 	return true, nil
 }
 
-func cardSelect(hidden string) string {
+func cardSelect(hidden, u string) string {
 	return `SELECT
 	     c.id, c.column_id, c.issue_id, c.pull_id, c.title, c.note, c.due_date, c.position, c.created_at,
 	     COALESCE(i.title, '')       AS issue_title,
@@ -608,13 +608,14 @@ func cardSelect(hidden string) string {
 	     COALESCE(pr.title, '')      AS pull_title,
 	     COALESCE(pr.number, 0)      AS pull_number,
 	     COALESCE(pr.state, '')      AS pull_state,
-	     ` + hidden + ` AS issue_hidden
+	     ` + hidden + ` AS issue_hidden,
+	     (pr.id IS NOT NULL AND NOT ` + pullVisibleTo("pr", u) + `) AS pull_hidden
 	 FROM project_cards c
 	 LEFT JOIN issues       i  ON i.id  = c.issue_id
 	 LEFT JOIN pull_requests pr ON pr.id = c.pull_id`
 }
 
-// Blanks the issue fields of a hidden card, so the title never leaves the store.
+// Blanks the fields of a hidden issue or pull request, so the title never leaves the store.
 func scanCards(rows *sql.Rows) ([]model.ProjectCard, error) {
 	var cards []model.ProjectCard
 	for rows.Next() {
@@ -626,12 +627,15 @@ func scanCards(rows *sql.Rows) ([]model.ProjectCard, error) {
 			&card.Title, &card.Note, &due, &card.Position, &card.CreatedAt,
 			&card.IssueTitle, &card.IssueNumber, &card.IssueState, &card.IssueCloseReason,
 			&card.PullTitle, &card.PullNumber, &card.PullState,
-			&card.IssueHidden,
+			&card.IssueHidden, &card.PullHidden,
 		); err != nil {
 			return nil, err
 		}
 		if card.IssueHidden {
 			card.IssueTitle, card.IssueNumber, card.IssueState, card.IssueCloseReason = "", 0, "", ""
+		}
+		if card.PullHidden {
+			card.PullTitle, card.PullNumber, card.PullState = "", 0, ""
 		}
 		if issueID.Valid {
 			card.IssueID = &issueID.Int64
@@ -649,7 +653,7 @@ func scanCards(rows *sql.Rows) ([]model.ProjectCard, error) {
 
 func (s *ProjectStore) ListCardsByColumn(ctx context.Context, columnID int64, visibleToUserID *int64) ([]model.ProjectCard, error) {
 	rows, err := s.db.QueryContext(ctx,
-		cardSelect(`(i.id IS NOT NULL AND NOT `+issueVisibleTo("i", "$2")+`)`)+
+		cardSelect(`(i.id IS NOT NULL AND NOT `+issueVisibleTo("i", "$2")+`)`, "$2")+
 			` WHERE c.column_id = $1 ORDER BY c.position ASC, c.id ASC`,
 		columnID, viewerID(visibleToUserID))
 	if err != nil {
@@ -660,10 +664,10 @@ func (s *ProjectStore) ListCardsByColumn(ctx context.Context, columnID int64, vi
 }
 
 // Never hides the linked issue: its callers are gated on CanWrite, which issueVisibleTo lets see every issue.
-func (s *ProjectStore) GetCardInProject(ctx context.Context, cardID, projectID int64) (*model.ProjectCard, error) {
+func (s *ProjectStore) GetCardInProject(ctx context.Context, cardID, projectID, userID int64) (*model.ProjectCard, error) {
 	rows, err := s.db.QueryContext(ctx,
-		cardSelect(`FALSE`)+` WHERE c.id = $1 AND c.column_id IN (SELECT id FROM project_columns WHERE project_id = $2)`,
-		cardID, projectID)
+		cardSelect(`FALSE`, "$3")+` WHERE c.id = $1 AND c.column_id IN (SELECT id FROM project_columns WHERE project_id = $2)`,
+		cardID, projectID, userID)
 	if err != nil {
 		return nil, fmt.Errorf("card get: %w", err)
 	}
@@ -800,17 +804,17 @@ func (s *ProjectStore) DeleteCard(ctx context.Context, id, projectID int64) erro
 }
 
 // position() rather than ILIKE so a typed % or _ matches literally.
-func (s *ProjectStore) SearchCardTargets(ctx context.Context, repoID int64, query string, number, limit int) ([]model.CardTarget, error) {
+func (s *ProjectStore) SearchCardTargets(ctx context.Context, repoID, userID int64, query string, number, limit int) ([]model.CardTarget, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, kind, number, title, state FROM (
 		     SELECT id, 'issue' AS kind, number, title, state, created_at FROM issues WHERE repo_id = $1
 		     UNION ALL
-		     SELECT id, 'pull' AS kind, number, title, state, created_at FROM pull_requests WHERE repo_id = $1
+		     SELECT id, 'pull' AS kind, number, title, state, created_at FROM pull_requests p WHERE repo_id = $1 AND `+pullVisibleTo("p", "$5")+`
 		 ) t
 		 WHERE ($2 = '' OR position(lower($2) in lower(title)) > 0 OR number = $3)
 		 ORDER BY created_at DESC, id DESC
 		 LIMIT $4`,
-		repoID, query, number, limit,
+		repoID, query, number, limit, userID,
 	)
 	if err != nil {
 		return nil, err

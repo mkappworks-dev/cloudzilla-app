@@ -65,7 +65,7 @@ func (h *Handler) loadPublicHome(ctx context.Context, data *view.HomeData) {
 	for i, repo := range data.PublicRepos {
 		ids[i] = repo.ID
 	}
-	if data.OpenPRs, err = h.Services.Pull.CountOpenByRepoIDs(ctx, ids); err != nil {
+	if data.OpenPRs, err = h.Services.Pull.CountOpenByRepoIDs(ctx, ids, nil); err != nil {
 		slog.Warn("home: open PR counts failed", "error", err)
 	}
 }

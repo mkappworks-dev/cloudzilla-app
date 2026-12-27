@@ -345,7 +345,7 @@ func TestPullStore_ListOpenByHeadBranches(t *testing.T) {
 			}
 		}
 	}
-	got, err := ps.ListOpenByHeadBranches(ctx, repoID, []string{"feat", "fix", "none"})
+	got, err := ps.ListOpenByHeadBranches(ctx, repoID, []string{"feat", "fix", "none"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

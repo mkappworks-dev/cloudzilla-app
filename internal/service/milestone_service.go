@@ -150,10 +150,10 @@ func (s *MilestoneService) ListIssues(ctx context.Context, milestoneID int64, st
 	return s.milestones.ListIssuesPaged(ctx, milestoneID, state, visibleToUserID, page, pageSize)
 }
 
-func (s *MilestoneService) ListPulls(ctx context.Context, milestoneID int64, state string, page, pageSize int) ([]model.PullRequest, error) {
-	return s.milestones.ListPullsPaged(ctx, milestoneID, state, page, pageSize)
+func (s *MilestoneService) ListPulls(ctx context.Context, v RefView, milestoneID int64, state string, page, pageSize int) ([]model.PullRequest, error) {
+	return s.milestones.ListPullsPaged(ctx, milestoneID, v.pullSight(), state, page, pageSize)
 }
 
-func (s *MilestoneService) PullCounts(ctx context.Context, milestoneID int64) (open, closed int, err error) {
-	return s.milestones.PullCounts(ctx, milestoneID)
+func (s *MilestoneService) PullCounts(ctx context.Context, v RefView, milestoneID int64) (open, closed int, err error) {
+	return s.milestones.PullCounts(ctx, milestoneID, v.pullSight())
 }

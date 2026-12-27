@@ -151,7 +151,7 @@ func TestPullService_ListWithCIStatus(t *testing.T) {
 		store.NewCommentStore(db),
 	)
 
-	rows, total, err := fullSvc.ListWithCIStatus(ctx, ownerName, repoName, store.ListFilter{State: "open", Limit: 50})
+	rows, total, err := fullSvc.ListWithCIStatus(ctx, service.FullViewOf(ownerName, repoName), store.ListFilter{State: "open", Limit: 50})
 	if err != nil {
 		t.Fatalf("ListWithCIStatus: %v", err)
 	}

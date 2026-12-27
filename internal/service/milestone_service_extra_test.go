@@ -187,15 +187,15 @@ func TestMilestoneService_AssignIssueAndPull(t *testing.T) {
 		t.Errorf("closed issues = %+v", closedIssues)
 	}
 
-	openPulls, err := e.svc.ListPulls(ctx, m.ID, "open", 1, 10)
+	openPulls, err := e.svc.ListPulls(ctx, service.FullViewOf(e.owner, e.repo), m.ID, "open", 1, 10)
 	if err != nil || len(openPulls) != 1 || openPulls[0].ID != pullOpen {
 		t.Errorf("open pulls = %+v, %v", openPulls, err)
 	}
-	closedPulls, _ := e.svc.ListPulls(ctx, m.ID, "closed", 1, 10)
+	closedPulls, _ := e.svc.ListPulls(ctx, service.FullViewOf(e.owner, e.repo), m.ID, "closed", 1, 10)
 	if len(closedPulls) != 1 || closedPulls[0].ID != pullMerged {
 		t.Errorf("closed pulls must include merged: %+v", closedPulls)
 	}
-	if o, c, err := e.svc.PullCounts(ctx, m.ID); err != nil || o != 1 || c != 1 {
+	if o, c, err := e.svc.PullCounts(ctx, service.FullViewOf(e.owner, e.repo), m.ID); err != nil || o != 1 || c != 1 {
 		t.Errorf("PullCounts = %d/%d, %v; want 1/1", o, c, err)
 	}
 

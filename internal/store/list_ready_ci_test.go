@@ -45,7 +45,7 @@ func TestPullStore_ReadyAndCIFilters(t *testing.T) {
 	s := store.NewPullStore(f.db)
 	ids := func(fl store.ListFilter) []int64 {
 		t.Helper()
-		got, _, err := s.ListFiltered(ctx, f.repoID, fl)
+		got, _, err := s.ListFiltered(ctx, f.repoID, store.PullSight{All: true}, fl)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -12,8 +12,9 @@ func (s *IssueStore) ListParticipants(ctx context.Context, repoID int64, visible
 			SELECT i.author_id FROM issues i WHERE i.repo_id = $1 AND `+issueVisibleTo("i", "$2")+`
 			UNION SELECT ia.user_id FROM issue_assignees ia JOIN issues i ON i.id = ia.issue_id
 				WHERE i.repo_id = $1 AND `+issueVisibleTo("i", "$2")+`
-			UNION SELECT pr.author_id FROM pull_requests pr WHERE pr.repo_id = $1
-			UNION SELECT pa.user_id FROM pull_assignees pa JOIN pull_requests pr ON pr.id = pa.pull_id WHERE pr.repo_id = $1
+			UNION SELECT pr.author_id FROM pull_requests pr WHERE pr.repo_id = $1 AND `+pullVisibleTo("pr", "$2")+`
+			UNION SELECT pa.user_id FROM pull_assignees pa JOIN pull_requests pr ON pr.id = pa.pull_id
+				WHERE pr.repo_id = $1 AND `+pullVisibleTo("pr", "$2")+`
 		) ORDER BY LOWER(u.username) LIMIT 200`, repoID, viewerID(visibleToUserID))
 	if err != nil {
 		return nil, fmt.Errorf("list participants: %w", err)

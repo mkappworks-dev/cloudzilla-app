@@ -31,10 +31,7 @@ func (s *ProjectService) ConvertCardToIssue(ctx context.Context, projectID, card
 	if !repo.AllowIssues {
 		return nil, nil, ErrIssuesDisabled
 	}
-	card, err := s.projects.GetCardInProject(ctx, cardID, projectID)
-	if errors.Is(err, store.ErrCardNotInProject) {
-		return nil, nil, ErrProjectNotFound
-	}
+	card, err := s.cardFor(ctx, cardID, projectID, userID)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -69,7 +66,7 @@ func (s *ProjectService) ConvertCardToIssue(ctx context.Context, projectID, card
 	if err := s.projects.TouchProject(ctx, projectID); err != nil {
 		slog.Warn("convert card: touch project failed", "project_id", projectID, "error", err)
 	}
-	converted, err := s.projects.GetCardInProject(ctx, cardID, projectID)
+	converted, err := s.projects.GetCardInProject(ctx, cardID, projectID, userID)
 	if err != nil {
 		return nil, nil, err
 	}

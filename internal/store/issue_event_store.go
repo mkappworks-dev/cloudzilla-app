@@ -92,7 +92,7 @@ func (s *IssueEventStore) SetState(ctx context.Context, state model.IssueState, 
 	return true, nil
 }
 
-// The PR or commit behind a close is left out when viewer can't read the repo it came from.
+// The PR or commit behind a close is left out when viewer can't see that PR or read the repo it came from.
 func (s *IssueEventStore) ListByIssue(ctx context.Context, issueID int64, viewer *int64) ([]model.IssueEvent, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT e.id, e.issue_id, e.actor_id, e.actor_name, e.event_type,
@@ -102,6 +102,7 @@ func (s *IssueEventStore) ListByIssue(ctx context.Context, issueID int64, viewer
 		        COALESCE(p.number, 0), COALESCE(r.owner_name, ''), COALESCE(r.name, ''), `+importedAuthor("e")+`
 		 FROM issue_events e
 		 LEFT JOIN repositories r ON r.id = e.source_repo_id AND r.deleted_at IS NULL AND `+readableBy("r", "$2")+`
+		      AND (e.pull_id IS NULL OR EXISTS (SELECT 1 FROM pull_requests vp WHERE vp.id = e.pull_id AND `+pullVisibleTo("vp", "$2")+`))
 		 LEFT JOIN pull_requests p ON p.id = e.pull_id AND r.id IS NOT NULL
 		 WHERE e.issue_id = $1
 		 ORDER BY e.created_at, e.id`,

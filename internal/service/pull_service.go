@@ -233,17 +233,17 @@ type PullListRow struct {
 	AssigneeChips []model.User
 }
 
-func (s *PullService) CountByState(ctx context.Context, owner, repoName string) (store.PullStateCounts, error) {
-	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
+func (s *PullService) CountByState(ctx context.Context, v RefView) (store.PullStateCounts, error) {
+	repo, err := s.repos.GetByOwnerAndName(ctx, v.owner(), v.name())
 	if err != nil {
 		return store.PullStateCounts{}, fmt.Errorf("repo not found: %w", err)
 	}
-	return s.pulls.CountByState(ctx, repo.ID)
+	return s.pulls.CountByState(ctx, repo.ID, v.pullSight())
 }
 
 // CI status resolves a ref per row, so f's Limit is what keeps it cheap.
-func (s *PullService) ListWithCIStatus(ctx context.Context, owner, repoName string, f store.ListFilter) ([]PullListRow, int, error) {
-	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
+func (s *PullService) ListWithCIStatus(ctx context.Context, v RefView, f store.ListFilter) ([]PullListRow, int, error) {
+	repo, err := s.repos.GetByOwnerAndName(ctx, v.owner(), v.name())
 	if err != nil {
 		return nil, 0, fmt.Errorf("repo not found: %w", err)
 	}
@@ -257,7 +257,7 @@ func (s *PullService) ListWithCIStatus(ctx context.Context, owner, repoName stri
 			return nil, 0, fmt.Errorf("review requirements: %w", err)
 		}
 	}
-	pulls, total, err := s.pulls.ListFiltered(ctx, repo.ID, f)
+	pulls, total, err := s.pulls.ListFiltered(ctx, repo.ID, v.pullSight(), f)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -269,7 +269,7 @@ func (s *PullService) ListWithCIStatus(ctx context.Context, owner, repoName stri
 	if err != nil {
 		return nil, 0, fmt.Errorf("review requirements: %w", err)
 	}
-	rows, err := s.listRows(ctx, owner, repoName, pulls, required)
+	rows, err := s.listRows(ctx, repo.OwnerName, repo.Name, pulls, required)
 	return rows, total, err
 }
 
@@ -553,20 +553,20 @@ func (s *PullService) resolveHeadRepo(ctx context.Context, base *model.Repositor
 	return head, nil
 }
 
-func (s *PullService) List(ctx context.Context, owner, repoName string) ([]model.PullRequest, error) {
-	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
+func (s *PullService) List(ctx context.Context, v RefView) ([]model.PullRequest, error) {
+	repo, err := s.repos.GetByOwnerAndName(ctx, v.owner(), v.name())
 	if err != nil {
 		return nil, fmt.Errorf("repo not found: %w", err)
 	}
-	return s.pulls.List(ctx, repo.ID)
+	return s.pulls.List(ctx, repo.ID, v.pullSight())
 }
 
-func (s *PullService) ListPage(ctx context.Context, owner, repoName, state string, limit, offset int) ([]model.PullRequest, int, error) {
-	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
+func (s *PullService) ListPage(ctx context.Context, v RefView, state string, limit, offset int) ([]model.PullRequest, int, error) {
+	repo, err := s.repos.GetByOwnerAndName(ctx, v.owner(), v.name())
 	if err != nil {
 		return nil, 0, fmt.Errorf("repo not found: %w", err)
 	}
-	return s.pulls.ListPage(ctx, repo.ID, state, limit, offset)
+	return s.pulls.ListPage(ctx, repo.ID, v.pullSight(), state, limit, offset)
 }
 
 // Get answers sql.ErrNoRows for a pull request the viewer can't see, as for one that doesn't exist.
@@ -683,6 +683,7 @@ func (s *PullService) DisarmDisallowedAutoMerge(ctx context.Context, repoID int6
 	return nil
 }
 
+// ListOpen is for the server's own work: it returns every open pull request.
 func (s *PullService) ListOpen(ctx context.Context, owner, repoName string) ([]model.PullRequest, error) {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
@@ -780,24 +781,24 @@ func (s *PullService) UpdateBody(ctx context.Context, owner, repoName string, nu
 	return s.pulls.GetByNumber(ctx, repo.ID, number)
 }
 
-func (s *PullService) CountCreatedSince(ctx context.Context, repoID int64, since time.Time) (int, error) {
-	return s.pulls.CountCreatedSince(ctx, repoID, since)
+func (s *PullService) CountCreatedSince(ctx context.Context, v RefView, since time.Time) (int, error) {
+	return s.pulls.CountCreatedSince(ctx, v.repoID(), v.pullSight(), since)
 }
 
-func (s *PullService) CountMergedSince(ctx context.Context, repoID int64, since time.Time) (int, error) {
-	return s.pulls.CountMergedSince(ctx, repoID, since)
+func (s *PullService) CountMergedSince(ctx context.Context, v RefView, since time.Time) (int, error) {
+	return s.pulls.CountMergedSince(ctx, v.repoID(), v.pullSight(), since)
 }
 
-func (s *PullService) WeeklyCreated(ctx context.Context, repoID int64, weeks int) ([]int, error) {
-	return s.pulls.WeeklyCreated(ctx, repoID, weeks)
+func (s *PullService) WeeklyCreated(ctx context.Context, v RefView, weeks int) ([]int, error) {
+	return s.pulls.WeeklyCreated(ctx, v.repoID(), v.pullSight(), weeks)
 }
 
-func (s *PullService) CountOpen(ctx context.Context, repoID int64) (int, error) {
-	return s.pulls.CountOpen(ctx, repoID)
+func (s *PullService) CountOpen(ctx context.Context, v RefView) (int, error) {
+	return s.pulls.CountOpen(ctx, v.repoID(), v.pullSight())
 }
 
-func (s *PullService) CountOpenByRepoIDs(ctx context.Context, repoIDs []int64) (map[int64]int, error) {
-	return s.pulls.CountOpenByRepoIDs(ctx, repoIDs)
+func (s *PullService) CountOpenByRepoIDs(ctx context.Context, repoIDs []int64, viewerID *int64) (map[int64]int, error) {
+	return s.pulls.CountOpenByRepoIDs(ctx, repoIDs, viewerID)
 }
 
 func (s *PullService) CountOpenAuthoredBy(ctx context.Context, userID int64) (int, error) {

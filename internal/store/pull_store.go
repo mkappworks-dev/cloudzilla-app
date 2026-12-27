@@ -57,7 +57,7 @@ func setHeadRepo(pr *model.PullRequest, id sql.NullInt64, label string) {
 	}
 }
 
-// pullVisibleTo is RefView.SeesPull outside admin mode, for the user ID in placeholder u. It leaves out whether the
+// pullVisibleTo is RefView.SeesPull for the user ID in placeholder u, without admin mode, like issueVisibleTo. It leaves out whether the
 // repository itself is readable when the pull request has no Invite list.
 func pullVisibleTo(p, u string) string {
 	onList := func(list string) string {
@@ -69,6 +69,27 @@ func pullVisibleTo(p, u string) string {
 		` OR EXISTS (SELECT 1 FROM permissions vperm WHERE vperm.repo_id = vr.id AND vperm.user_id = ` + u + ` AND vperm.role = 'admin')` +
 		` OR ` + teamGrants("vr", u, `'admin'`) +
 		` OR (` + readableBy("vr", u) + ` AND ` + onList(p+".head_list_id") + ` AND ` + onList(p+".base_list_id") + `))))`
+}
+
+// PullSight says which pull requests of one repository a query may return. The zero value sees only those on no Invite
+// list.
+type PullSight struct {
+	All   bool
+	Lists []int64
+}
+
+func (p PullSight) arg() any {
+	if p.All {
+		return nil
+	}
+	return append([]int64{}, p.Lists...)
+}
+
+// seenBy is RefView.SeesPull for the PullSight.arg in placeholder n.
+func seenBy(p, n string) string {
+	n += `::bigint[]`
+	onList := func(list string) string { return `(` + list + ` IS NULL OR ` + list + ` = ANY(` + n + `))` }
+	return `(` + n + ` IS NULL OR (` + onList(p+".head_list_id") + ` AND ` + onList(p+".base_list_id") + `))`
 }
 
 func (s *PullStore) Create(ctx context.Context, pr *model.PullRequest) error {
@@ -118,7 +139,7 @@ func (s *PullStore) Create(ctx context.Context, pr *model.PullRequest) error {
 	return nil
 }
 
-func (s *PullStore) List(ctx context.Context, repoID int64) ([]model.PullRequest, error) {
+func (s *PullStore) List(ctx context.Context, repoID int64, sight PullSight) ([]model.PullRequest, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, `+authorName("pr", "u")+` AS author_name,
 		        pr.title, pr.body, pr.state, pr.head_branch, pr.base_branch,
@@ -126,8 +147,8 @@ func (s *PullStore) List(ctx context.Context, repoID int64) ([]model.PullRequest
 		        pr.auto_merge_enabled, pr.auto_merge_strategy, pr.head_sha, pr.head_list_id, pr.base_list_id
 		 FROM pull_requests pr
 		 LEFT JOIN users u ON u.id = pr.author_id
-		 WHERE pr.repo_id = $1 ORDER BY pr.number DESC`,
-		repoID,
+		 WHERE pr.repo_id = $1 AND `+seenBy("pr", "$2")+` ORDER BY pr.number DESC`,
+		repoID, sight.arg(),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("pr list: %w", err)
@@ -441,27 +462,27 @@ func scanPullRowsCounted(rows *sql.Rows, total *int) ([]model.PullRequest, error
 	return prs, rows.Err()
 }
 
-func (s *PullStore) CountCreatedSince(ctx context.Context, repoID int64, since time.Time) (int, error) {
+func (s *PullStore) CountCreatedSince(ctx context.Context, repoID int64, sight PullSight, since time.Time) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM pull_requests WHERE repo_id = $1 AND created_at >= $2`,
-		repoID, since,
+		`SELECT COUNT(*) FROM pull_requests p WHERE repo_id = $1 AND created_at >= $2 AND `+seenBy("p", "$3"),
+		repoID, since, sight.arg(),
 	).Scan(&n)
 	return n, err
 }
 
-func (s *PullStore) CountMergedSince(ctx context.Context, repoID int64, since time.Time) (int, error) {
+func (s *PullStore) CountMergedSince(ctx context.Context, repoID int64, sight PullSight, since time.Time) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM pull_requests WHERE repo_id = $1 AND state = 'merged' AND merged_at >= $2`,
-		repoID, since,
+		`SELECT COUNT(*) FROM pull_requests p WHERE repo_id = $1 AND state = 'merged' AND merged_at >= $2 AND `+seenBy("p", "$3"),
+		repoID, since, sight.arg(),
 	).Scan(&n)
 	return n, err
 }
 
-func (s *PullStore) WeeklyCreated(ctx context.Context, repoID int64, weeks int) ([]int, error) {
+func (s *PullStore) WeeklyCreated(ctx context.Context, repoID int64, sight PullSight, weeks int) ([]int, error) {
 	weeks = clampWeeks(weeks)
-	const q = `
+	q := `
 		WITH w AS (
 			SELECT generate_series(
 				date_trunc('week', (NOW() AT TIME ZONE 'UTC') - ($2::int - 1) * interval '1 week'),
@@ -471,11 +492,11 @@ func (s *PullStore) WeeklyCreated(ctx context.Context, repoID int64, weeks int) 
 		)
 		SELECT COALESCE(COUNT(p.id), 0)::int
 		FROM w
-		LEFT JOIN pull_requests p ON date_trunc('week', p.created_at AT TIME ZONE 'UTC') = w.ws AND p.repo_id = $1
+		LEFT JOIN pull_requests p ON date_trunc('week', p.created_at AT TIME ZONE 'UTC') = w.ws AND p.repo_id = $1 AND ` + seenBy("p", "$3") + `
 		GROUP BY w.ws
 		ORDER BY w.ws ASC
 	`
-	rows, err := s.db.QueryContext(ctx, q, repoID, weeks)
+	rows, err := s.db.QueryContext(ctx, q, repoID, weeks, sight.arg())
 	if err != nil {
 		return nil, err
 	}
@@ -491,28 +512,22 @@ func (s *PullStore) WeeklyCreated(ctx context.Context, repoID int64, weeks int) 
 	return out, rows.Err()
 }
 
-func (s *PullStore) CountOpen(ctx context.Context, repoID int64) (int, error) {
+func (s *PullStore) CountOpen(ctx context.Context, repoID int64, sight PullSight) (int, error) {
 	var n int
 	err := s.db.QueryRowContext(ctx,
-		`SELECT COUNT(*) FROM pull_requests WHERE repo_id = $1 AND state = 'open'`,
-		repoID,
+		`SELECT COUNT(*) FROM pull_requests p WHERE repo_id = $1 AND state = 'open' AND `+seenBy("p", "$2"),
+		repoID, sight.arg(),
 	).Scan(&n)
 	return n, err
 }
 
-func (s *PullStore) CountOpenByRepoIDs(ctx context.Context, repoIDs []int64) (map[int64]int, error) {
+func (s *PullStore) CountOpenByRepoIDs(ctx context.Context, repoIDs []int64, viewer *int64) (map[int64]int, error) {
 	if len(repoIDs) == 0 {
 		return map[int64]int{}, nil
 	}
-	placeholders := make([]string, len(repoIDs))
-	args := make([]any, len(repoIDs))
-	for i, id := range repoIDs {
-		placeholders[i] = fmt.Sprintf("$%d", i+1)
-		args[i] = id
-	}
-	q := `SELECT repo_id, COUNT(*) FROM pull_requests WHERE state = 'open' AND repo_id IN (` +
-		strings.Join(placeholders, ",") + `) GROUP BY repo_id`
-	rows, err := s.db.QueryContext(ctx, q, args...)
+	q := `SELECT p.repo_id, COUNT(*) FROM pull_requests p WHERE p.state = 'open' AND p.repo_id = ANY($1::bigint[])
+	      AND ` + pullVisibleTo("p", "$2") + ` GROUP BY p.repo_id`
+	rows, err := s.db.QueryContext(ctx, q, repoIDs, viewerID(viewer))
 	if err != nil {
 		return nil, fmt.Errorf("pr count open by repo ids: %w", err)
 	}
@@ -537,7 +552,7 @@ func (s *PullStore) CountOpenAssignedTo(ctx context.Context, userID int64) (int,
 		 JOIN repositories r ON r.id = p.repo_id
 		 JOIN pull_assignees a ON a.pull_id = p.id
 		 WHERE p.state = 'open' AND r.deleted_at IS NULL AND a.user_id = $1
-		   AND `+readableBy("r", "$1"),
+		   AND `+readableBy("r", "$1")+` AND `+pullVisibleTo("p", "$1"),
 		userID,
 	).Scan(&n)
 	return n, err
@@ -551,7 +566,7 @@ func (s *PullStore) CountOpenAuthoredBy(ctx context.Context, userID int64) (int,
 		 FROM pull_requests p
 		 JOIN repositories r ON r.id = p.repo_id
 		 WHERE p.state = 'open' AND r.deleted_at IS NULL AND p.author_id = $1
-		   AND `+readableBy("r", "$1"),
+		   AND `+readableBy("r", "$1")+` AND `+pullVisibleTo("p", "$1"),
 		userID,
 	).Scan(&n)
 	return n, err
@@ -559,7 +574,7 @@ func (s *PullStore) CountOpenAuthoredBy(ctx context.Context, userID int64) (int,
 
 // The query is composed only from in-code fragments, never caller input, so the concatenation is injection-safe.
 func (s *PullStore) CountsForUser(ctx context.Context, userID int64) (map[string]int, error) {
-	vis := readableBy("r", "$1")
+	vis := readableBy("r", "$1") + ` AND ` + pullVisibleTo("p", "$1")
 	const (
 		created         = `p.author_id = $1`
 		assigned        = `EXISTS (SELECT 1 FROM pull_assignees pa WHERE pa.pull_id = p.id AND pa.user_id = $1)`
@@ -601,7 +616,7 @@ func (s *PullStore) ListLinkedToIssue(ctx context.Context, issueID int64, viewer
 		 LEFT JOIN users u ON u.id = pr.author_id
 		 JOIN pull_issue_links pil ON pil.pull_id = pr.id
 		 JOIN repositories r ON r.id = pr.repo_id AND r.deleted_at IS NULL
-		 WHERE pil.issue_id = $1 AND `+readableBy("r", "$2")+`
+		 WHERE pil.issue_id = $1 AND `+readableBy("r", "$2")+` AND `+pullVisibleTo("pr", "$2")+`
 		 ORDER BY pr.repo_id = (SELECT repo_id FROM issues WHERE id = $1) DESC, r.owner_name, r.name, pr.number DESC`,
 		issueID, viewerID(viewer),
 	)
@@ -682,7 +697,7 @@ func (s *PullStore) ListForUser(ctx context.Context, userID int64, mode, state s
 	      LEFT JOIN users u ON u.id = p.author_id
 	      ` + join + `
 	      WHERE r.deleted_at IS NULL AND p.state = $2 AND ` + cond + `
-	        AND ` + readableBy("r", "$1") + `
+	        AND ` + readableBy("r", "$1") + ` AND ` + pullVisibleTo("p", "$1") + `
 	      ORDER BY p.updated_at DESC LIMIT 100`
 	return s.scanPullListItems(ctx, q, userID, state)
 }
@@ -706,7 +721,7 @@ func (s *PullStore) ListByIDs(ctx context.Context, userID int64, ids []int64, st
 	      LEFT JOIN users u ON u.id = p.author_id
 	      WHERE r.deleted_at IS NULL AND p.state = $2
 	        AND p.id IN (` + strings.Join(placeholders, ",") + `)
-	        AND ` + readableBy("r", "$1") + `
+	        AND ` + readableBy("r", "$1") + ` AND ` + pullVisibleTo("p", "$1") + `
 	      ORDER BY p.updated_at DESC LIMIT 100`
 	return s.scanPullListItems(ctx, q, args...)
 }
@@ -807,18 +822,19 @@ type HeadPull struct {
 	Title               string
 }
 
-func (s *PullStore) ListOpenByHeadBranches(ctx context.Context, repoID int64, branches []string) (map[string][]HeadPull, error) {
+func (s *PullStore) ListOpenByHeadBranches(ctx context.Context, repoID int64, branches []string, viewer *int64) (map[string][]HeadPull, error) {
 	out := map[string][]HeadPull{}
 	if len(branches) == 0 {
 		return out, nil
 	}
-	in, params := textPlaceholders(2, branches)
-	args := append([]any{repoID}, params...)
+	in, params := textPlaceholders(3, branches)
+	args := append([]any{repoID, viewerID(viewer)}, params...)
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT p.head_branch, p.repo_id, r.owner_name, r.name, p.number, p.title
 		 FROM pull_requests p JOIN repositories r ON r.id = p.repo_id
 		 WHERE p.state = 'open' AND p.head_branch IN (`+in+`)
 		   AND (p.head_repo_id = $1 OR (p.repo_id = $1 AND p.head_repo_id IS NULL AND p.head_repo_label = ''))
+		   AND `+pullVisibleTo("p", "$2")+`
 		 ORDER BY p.repo_id <> $1, r.owner_name, r.name, p.number`,
 		args...,
 	)

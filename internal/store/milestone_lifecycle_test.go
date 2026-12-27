@@ -392,14 +392,14 @@ func TestMilestoneStore_PullCounts(t *testing.T) {
 	f.pull(t, 4, "open", m.ID)
 	seedPullRow(t, f.db, f.repoID, f.ownerID, 5, "open")
 
-	open, closed, err := f.ms.PullCounts(ctx, m.ID)
+	open, closed, err := f.ms.PullCounts(ctx, m.ID, store.PullSight{All: true})
 	if err != nil {
 		t.Fatalf("PullCounts: %v", err)
 	}
 	if open != 2 || closed != 2 {
 		t.Errorf("open/closed = %d/%d, want 2/2 (merged counts as closed, unattached PR excluded)", open, closed)
 	}
-	if open, closed, err := f.ms.PullCounts(ctx, m.ID+1_000_000); err != nil || open != 0 || closed != 0 {
+	if open, closed, err := f.ms.PullCounts(ctx, m.ID+1_000_000, store.PullSight{All: true}); err != nil || open != 0 || closed != 0 {
 		t.Errorf("unknown milestone = %d/%d, %v; want 0/0", open, closed, err)
 	}
 }
@@ -434,7 +434,7 @@ func TestMilestoneStore_ListPullsPaged(t *testing.T) {
 		{"past the end", "open", 3, 2, []int{}},
 	}
 	for _, tc := range tests {
-		got, err := f.ms.ListPullsPaged(ctx, m.ID, tc.state, tc.page, tc.pageSize)
+		got, err := f.ms.ListPullsPaged(ctx, m.ID, store.PullSight{All: true}, tc.state, tc.page, tc.pageSize)
 		if err != nil {
 			t.Fatalf("%s: %v", tc.name, err)
 		}
@@ -443,7 +443,7 @@ func TestMilestoneStore_ListPullsPaged(t *testing.T) {
 		}
 	}
 
-	got, err := f.ms.ListPullsPaged(ctx, m.ID, "open", 1, 10)
+	got, err := f.ms.ListPullsPaged(ctx, m.ID, store.PullSight{All: true}, "open", 1, 10)
 	if err != nil {
 		t.Fatalf("open: %v", err)
 	}

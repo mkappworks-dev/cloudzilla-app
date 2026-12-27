@@ -755,7 +755,7 @@ func (h *Handler) PageOrganizations(w http.ResponseWriter, r *http.Request) {
 			Teams:       teamsByOrg[m.Org.ID],
 		})
 	}
-	openPRs, err := h.Services.Pull.CountOpenByRepoIDs(r.Context(), shownIDs)
+	openPRs, err := h.Services.Pull.CountOpenByRepoIDs(r.Context(), shownIDs, &claims.UserID)
 	if err != nil {
 		slog.Warn("organizations: failed to count open pull requests", "error", err)
 	}

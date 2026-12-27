@@ -216,9 +216,9 @@ func (s *ImportedAuthorStore) threads(ctx context.Context, id int64) ([]model.Im
 		`SELECT 'issue', i.number, i.title, i.created_at FROM issues i WHERE i.visibility = 'public' AND
 		        (i.imported_author_id = $1 OR EXISTS (SELECT 1 FROM comments c WHERE c.issue_id = i.id AND c.imported_author_id = $1 AND c.deleted_at IS NULL))
 		 UNION ALL
-		 SELECT 'pull', p.number, p.title, p.created_at FROM pull_requests p WHERE
-		        p.imported_author_id = $1 OR EXISTS (SELECT 1 FROM comments c WHERE c.pull_id = p.id AND c.imported_author_id = $1 AND c.deleted_at IS NULL)
-		        OR EXISTS (SELECT 1 FROM pull_line_comments l WHERE l.pull_id = p.id AND l.imported_author_id = $1)
+		 SELECT 'pull', p.number, p.title, p.created_at FROM pull_requests p WHERE p.head_list_id IS NULL AND p.base_list_id IS NULL AND
+		        (p.imported_author_id = $1 OR EXISTS (SELECT 1 FROM comments c WHERE c.pull_id = p.id AND c.imported_author_id = $1 AND c.deleted_at IS NULL)
+		        OR EXISTS (SELECT 1 FROM pull_line_comments l WHERE l.pull_id = p.id AND l.imported_author_id = $1))
 		 UNION ALL
 		 SELECT 'discussion', d.number, d.title, d.created_at FROM discussions d WHERE
 		        d.imported_author_id = $1 OR EXISTS (SELECT 1 FROM discussion_replies dr WHERE dr.discussion_id = d.id AND dr.imported_author_id = $1)

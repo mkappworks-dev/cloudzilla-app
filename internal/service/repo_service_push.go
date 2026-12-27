@@ -357,12 +357,13 @@ func (s *RepoService) CloseForkPullsOfBranch(ctx context.Context, repo *model.Re
 	}
 }
 
+// OpenPullsByHead leaves out a pull request that an Invite list hides from the viewer, without counting it as Hidden.
 func (s *RepoService) OpenPullsByHead(ctx context.Context, repo *model.Repository, branches []string, viewerID *int64) (map[string]HeadPulls, error) {
 	out := map[string]HeadPulls{}
 	if s.pulls == nil {
 		return out, nil
 	}
-	byBranch, err := s.pulls.ListOpenByHeadBranches(ctx, repo.ID, branches)
+	byBranch, err := s.pulls.ListOpenByHeadBranches(ctx, repo.ID, branches, viewerID)
 	if err != nil {
 		return nil, err
 	}

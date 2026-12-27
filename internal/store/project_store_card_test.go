@@ -203,7 +203,7 @@ func TestProjectStore_MergeCardDetails(t *testing.T) {
 	if len(seenAssignees) != 1 || seenAssignees[0].ID != ownerID || seenAssignees[0].Username != "testuser_"+suffix {
 		t.Errorf("merge saw assignees %+v", seenAssignees)
 	}
-	got, _ := s.GetCardInProject(ctx, card.ID, projectID)
+	got, _ := s.GetCardInProject(ctx, card.ID, projectID, 0)
 	labels, _ := s.CardLabels(ctx, []int64{card.ID})
 	if got.Title != "merged" || got.Note != "desc" || got.DueDate == nil || len(labels[card.ID]) != 1 {
 		t.Errorf("after merge: card %+v labels %v", got, labels[card.ID])
@@ -217,7 +217,7 @@ func TestProjectStore_MergeCardDetails(t *testing.T) {
 	if !errors.Is(err, refused) {
 		t.Errorf("merge error = %v, want it returned", err)
 	}
-	if got, _ := s.GetCardInProject(ctx, card.ID, projectID); got.Title != "merged" {
+	if got, _ := s.GetCardInProject(ctx, card.ID, projectID, 0); got.Title != "merged" {
 		t.Errorf("a refused merge wrote the title %q", got.Title)
 	}
 
@@ -258,11 +258,11 @@ func TestProjectStore_GetCardInProject(t *testing.T) {
 	ctx := context.Background()
 	card := seedCard(t, s, cols[0], "first\nsecond")
 
-	got, err := s.GetCardInProject(ctx, card.ID, projectID)
+	got, err := s.GetCardInProject(ctx, card.ID, projectID, 0)
 	if err != nil || got.ID != card.ID || got.Title != "first" || got.Note != "second" {
 		t.Errorf("GetCardInProject = %+v, %v", got, err)
 	}
-	if _, err := s.GetCardInProject(ctx, card.ID, otherProject); !errors.Is(err, store.ErrCardNotInProject) {
+	if _, err := s.GetCardInProject(ctx, card.ID, otherProject, 0); !errors.Is(err, store.ErrCardNotInProject) {
 		t.Errorf("other project err = %v, want ErrCardNotInProject", err)
 	}
 }

@@ -132,8 +132,8 @@ func TestProjectDetail_HiddenCardIsAPlaceholderWithoutEditorOrLink(t *testing.T)
 		out := renderBoard(t, data)
 
 		li := regexp.MustCompile(`(?s)<li[^>]*data-card-id="43".*?</li>`).FindString(out)
-		if !strings.Contains(li, "Private issue") {
-			t.Fatalf("hidden card = %q, want the Private issue placeholder", li)
+		if !strings.Contains(li, "Private item") {
+			t.Fatalf("hidden card = %q, want the Private item placeholder", li)
 		}
 		for _, gone := range []string{"data-card-json", "data-card-open", "data-card-panel", "data-card-open-trigger", "href=", "data-card-link", "#0", "<template"} {
 			if strings.Contains(li, gone) {

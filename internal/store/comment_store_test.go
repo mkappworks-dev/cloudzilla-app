@@ -156,7 +156,7 @@ func TestDeletedComments_LeaveTheSortAndTheExport(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, _, err := store.NewPullStore(db).ListFiltered(ctx, repoID, store.ListFilter{Sort: "comments"})
+	got, _, err := store.NewPullStore(db).ListFiltered(ctx, repoID, store.PullSight{All: true}, store.ListFilter{Sort: "comments"})
 	if err != nil || len(got) != 2 || got[0].Number != 1 {
 		t.Errorf("sort:comments = %+v (%v); want #1, with two live comments to #2's one", got, err)
 	}

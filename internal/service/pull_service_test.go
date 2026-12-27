@@ -76,7 +76,7 @@ func TestPullService_List_ReturnsCreatedPR(t *testing.T) {
 		t.Fatalf("Create: %v", err)
 	}
 
-	prs, err := svc.List(context.Background(), ownerName, repoName)
+	prs, err := svc.List(context.Background(), service.FullViewOf(ownerName, repoName))
 	if err != nil {
 		t.Fatalf("List: %v", err)
 	}

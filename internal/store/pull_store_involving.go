@@ -9,7 +9,7 @@ import (
 func (s *PullStore) ListInvolving(ctx context.Context, userID int64, f ListFilter) ([]PullListItem, int, error) {
 	b := &listBuilder{args: []any{userID}}
 	where := []string{
-		"r.deleted_at IS NULL", readableBy("r", "$1"),
+		"r.deleted_at IS NULL", readableBy("r", "$1"), pullVisibleTo("pr", "$1"),
 		`(pr.author_id = $1
 		  OR EXISTS (SELECT 1 FROM pull_assignees pa WHERE pa.pull_id = pr.id AND pa.user_id = $1)
 		  OR EXISTS (SELECT 1 FROM pull_reviews prv WHERE prv.pull_id = pr.id AND prv.author_id = $1 AND prv.state = 'requested')

@@ -51,7 +51,12 @@ var autoMergeAuthor = service.GitAuthor{Name: "auto-merge", Email: "auto-merge@l
 func (h *Handler) ListPulls(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repo := chi.URLParam(r, "repo")
-	if _, ok := h.readableRepoJSON(w, r, owner, repo); !ok {
+	found, ok := h.readableRepoJSON(w, r, owner, repo)
+	if !ok {
+		return
+	}
+	refs, ok := h.refView(w, r, found)
+	if !ok {
 		return
 	}
 	state, ok := listStateParam(w, r, "open", "closed", "merged")
@@ -63,7 +68,7 @@ func (h *Handler) ListPulls(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, msg)
 		return
 	}
-	prs, total, err := h.Services.Pull.ListPage(r.Context(), owner, repo, state, paging.perPage, paging.offset())
+	prs, total, err := h.Services.Pull.ListPage(r.Context(), refs, state, paging.perPage, paging.offset())
 	if err != nil {
 		slog.Error("list pulls failed", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")

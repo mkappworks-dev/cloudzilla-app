@@ -45,6 +45,8 @@ type ProjectCard struct {
 	// Marks a card whose private issue the viewer may not see; its IssueTitle, IssueNumber, IssueState and
 	// IssueCloseReason are then left empty.
 	IssueHidden bool `db:"-" json:"issue_hidden,omitempty"`
+	// The same for its pull request.
+	PullHidden bool `db:"-" json:"pull_hidden,omitempty"`
 }
 
 type CardUser struct {

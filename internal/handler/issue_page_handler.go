@@ -244,7 +244,7 @@ func (h *Handler) PageIssueDetail(w http.ResponseWriter, r *http.Request) {
 		linkedPRs = []model.PullRequest{}
 	}
 
-	repoPulls, err := h.Services.Pull.List(r.Context(), owner, repoName)
+	repoPulls, err := h.Services.Pull.List(r.Context(), h.embeddedRefs(r.Context(), repo, issueCallerID))
 	if err != nil {
 		slog.Warn("issue detail: repo PR list failed", "owner", owner, "repo", repoName, "error", err)
 	}
@@ -410,7 +410,7 @@ func (h *Handler) loadIssueSidebarOptions(r *http.Request, data *view.IssueNewDa
 	} else {
 		slog.Warn("new issue: list milestones failed", "owner", owner, "repo", repoName, "error", err)
 	}
-	if pulls, err := h.Services.Pull.List(ctx, owner, repoName); err == nil {
+	if pulls, err := h.Services.Pull.List(ctx, h.embeddedRefs(ctx, repo, viewerOf(r))); err == nil {
 		data.RepoPulls = pullsToLinkedPulls(owner, repoName, pulls)
 	} else {
 		slog.Warn("new issue: list pulls failed", "owner", owner, "repo", repoName, "error", err)

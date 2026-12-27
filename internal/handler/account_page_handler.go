@@ -149,7 +149,7 @@ func (h *Handler) PageAccountRepos(w http.ResponseWriter, r *http.Request) {
 		repoIDs[i] = repo.ID
 	}
 
-	openPRs, err := h.Services.Pull.CountOpenByRepoIDs(ctx, repoIDs)
+	openPRs, err := h.Services.Pull.CountOpenByRepoIDs(ctx, repoIDs, &claims.UserID)
 	if err != nil {
 		slog.Warn("repos: failed to load open pull request counts; showing 0", "error", err)
 	}
