@@ -146,6 +146,15 @@ nothing in the public view does.
   tree names a hidden object. The connectivity check accepts any stored object today. In a strict repository, an object
   a non-manager's push names but doesn't contain has to be reachable from what the pusher sees; otherwise it answers
   `missing necessary objects`, as for an object the server doesn't have. A delta base has the same rule.
+- **`git push -o private`** makes the new branches of that push private from the start, over HTTP and SSH (Q5). go-git
+  knows the `push-options` capability but neither announces nor reads it, so `gittransport` adds it to the receive-pack
+  advertisement and reads the option lines between the commands and the pack, with a limit on their number and size.
+  - The pusher becomes the creator. New branches where one contains the other share a list; the rest get one each.
+  - A new branch that holds private commits joins their list, with or without the option.
+  - On a private branch the option changes nothing. On an existing visible branch or a tag, that ref is refused with a
+    pointer to Make private.
+  - A deploy key and a Workflow token can't use it, because neither can be a list's creator.
+  - An option the server doesn't know is ignored, and the push output says so.
 - **A hidden name** answers `this name isn't available` (D5), for the same name and for `a` against `a/b`. Deleting a
   hidden branch answers as deleting one that doesn't exist.
 - The same guard runs as a `RefCheck` on every server-side move: creating a branch or tag on the web, the API or with a
@@ -156,6 +165,7 @@ nothing in the public view does.
 
 - **New branch** gets a Private switch on the web, `private: true` on `POST …/branches`, and
   `cz branch create --private`. It needs write access. The branch exists and is private before the first push.
+- **Or on the first push**, with `git push -o private` ([Git transport](#git-transport)).
 - **Make private** on an existing branch, by a manager, or by a writer who pushed or created it. The dialog says that
   people who fetched it keep their copy. Branches of the Stack above contain its commits, so they go with it, and it
   names other visible branches that also hold them. Feed entries for the branch and its pull requests are deleted.
@@ -325,14 +335,16 @@ All new and additive (ADR 0016):
 
 ## Decisions
 
-Answered by the user on 2026-12-27; every recommendation was accepted.
+Answered by the user on 2026-12-27; every recommendation was accepted. The layout was chosen from mocks: the Invite
+list opens in a dialog, and the branch rows' actions move into a More menu on every screen size.
 
 1. **Who sees a private branch:** the creator, the people invited, and everyone who can manage the repository. The page
    says so.
 2. **An invite only reveals.** It goes to accounts that can read the repository; pushing still needs the writer role.
 3. **A hidden pull request answers an ordinary 404**, as a private issue does.
 4. **A merge that publishes is confirmed by whoever merges**, with a flag on the API and `cz`, and it is audited.
-5. **Created private first, then pushed to.** An existing branch can be made private with a warning. No reserved name.
+5. **Created private first, then pushed to, or pushed with `git push -o private`.** The push option was added the same
+   day at the user's request. An existing branch can be made private with a warning. No reserved name.
 6. **A new branch that holds private commits becomes private.** Pushing them to a visible branch or a tag is refused.
 7. **A merged pull request stays hidden** until the creator or an administrator reveals it.
 8. **One shared Invite list** for a private branch and everything built on it.

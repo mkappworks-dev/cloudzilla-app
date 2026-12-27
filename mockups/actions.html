@@ -230,6 +230,7 @@ jobs:
 
 <div id="cz-footer"></div>
 <script src="shell.js"></script>
+<script src="private-branches.js"></script>
 <script src="actions_status_icons.js"></script>
 <script>
   (function () {
@@ -252,7 +253,7 @@ jobs:
       { status: 'success', href: 'actions_run.html?state=success', title: 'Add OAuth scopes to access tokens', wf: 'CI', num: 144, by: 'Pull request <a href="#" class="relative z-10 underline underline-offset-2 hover:text-foreground">#341</a> by daisy', branch: 'daisy/oauth-scopes', sha: '9c8e2a4', dur: '2m 14s', when: '5 hours ago' },
       { status: 'success', href: 'actions_run.html?state=success', title: 'chore: release v0.4.1', wf: 'Release', num: 12, by: 'Manual run by malith', branch: 'v0.4.1', sha: '420b44b', dur: '6m 40s', when: 'yesterday' },
       { status: 'success', href: 'actions_run.html?state=success', title: 'fix: retry webhook deliveries with backoff', wf: 'Nightly', num: 31, by: 'Scheduled', branch: 'main', sha: '420b44b', dur: '11m 08s', when: 'yesterday' },
-      { status: 'cancelled', href: 'actions_run.html?state=cancelled', title: 'wip: try the arm64 runner image', wf: 'CI', num: 143, by: 'Push by daisy · cancelled by malith', branch: 'daisy/arm64', sha: 'b7f20d1', dur: '48s', when: '2 days ago' },
+      { status: 'cancelled', href: 'actions_run.html?state=cancelled', priv: true, title: 'wip: try the arm64 runner image', wf: 'CI', num: 143, by: 'Push by daisy · cancelled by malith', branch: 'daisy/arm64', sha: 'b7f20d1', dur: '48s', when: '2 days ago' },
       { s: 'review', status: 'review', href: 'actions_run.html?state=review', title: 'chore: release v0.4.2', wf: 'Deploy', num: 21, by: 'Push by malith', branch: 'main', sha: '51d07be', badge: ['warning', 'Waiting for review'], dur: '21s', when: 'Waiting for review: production' },
       { s: 'review', status: 'timer', href: 'actions_run.html?state=wait-timer', title: 'docs: rewrite the install guide', wf: 'Docs', num: 8, by: 'Push by daisy', branch: 'main', sha: '7d1e0a2', badge: ['warning', 'Wait timer'], dur: '—', when: 'Waiting until 14:30 UTC' }
     ];
@@ -277,7 +278,7 @@ jobs:
       return '<li class="relative px-4 py-3 hover:bg-accent has-[a:focus-visible]:bg-accent lg:grid lg:grid-cols-[minmax(0,1fr)_190px_80px_130px] lg:items-center lg:gap-x-4">' +
         '<div class="flex min-w-0 items-start gap-3"><span class="mt-[3px]" data-status="' + r.status + '"></span>' +
         '<div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2">' +
-        '<a href="' + r.href + '" class="text-[13.5px] font-medium leading-snug hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">' + r.title + '</a>' + window.czStatusWord(r.status) + badge + note + '</div>' +
+        '<a href="' + r.href + '" class="text-[13.5px] font-medium leading-snug hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">' + r.title + '</a>' + (r.priv ? czPrivate.icon : '') + window.czStatusWord(r.status) + badge + note + '</div>' +
         '<p class="mt-0.5 text-[12px] text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1">' + sub +
         '<span class="opacity-50" aria-hidden="true">·</span><span>' + r.by + '</span><span class="opacity-50" aria-hidden="true">·</span>' +
         '<a href="#" class="' + STOP + ' font-mono">' + r.sha + '</a></p></div>' + approve + '</div>' +

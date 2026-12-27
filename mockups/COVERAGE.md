@@ -68,6 +68,11 @@ Mocks show the happy path. These real states are not drawn:
 - **Read-only and signed-out views.** No Edit, Delete or Manage controls; "Sign in to reply."; a locked issue the viewer
   cannot comment on; the `pr.html` merge box's lock line ("Only collaborators with write access…") in place of Merge and
   Close.
+- **Private branches.** `refs.html` has the New branch switch, the Invite list (a sleeping invite included), Make
+  private and Make visible; `pr.html#vis=private` the badge, "Visible to", the publishing merge and, with `&pr=merged`,
+  Reveal. `pulls.html` and `actions.html` have one private row each, `notifications.html` an invite, and `settings.html`
+  the notes on webhooks and push mirrors. Not drawn: making a branch private that a mirror already copied, and a merge
+  that waits for a code owner who isn't invited.
 - **PR states.** `pr.html` opens on the middle pull request of a Stack. Its Mock state button changes the state, the
   viewer, the merge box and the rest, shows only the options that apply, and stays open so they can be combined;
   `pr_files.html` has one too. The same states open through hashes, which the button keeps in the address:

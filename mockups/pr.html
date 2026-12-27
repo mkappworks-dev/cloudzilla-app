@@ -52,6 +52,7 @@ git checkout <span data-branch>daisy/oauth-scopes</span></pre><div class="absolu
         <span data-when="pr=draft" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-foreground/8 text-foreground/75 border-foreground/15">Draft</span>
         <span data-when="pr=merged" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-[hsl(270_70%_50%/0.15)] text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] border-[hsl(270_70%_50%/0.30)]">Merged</span>
         <span data-when="pr=closed" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-destructive/15 text-destructive border-destructive/30">Closed</span>
+        <span data-when="vis=private" data-private-badge></span>
         <p data-when="pr=open,draft,closed" class="text-[13px] text-muted-foreground">
           <a href="profile.html" data-imported-author="font-medium text-foreground" class="font-medium text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">@daisy</a>
           <span data-when="pr=open,draft">wants to merge</span><span data-when="pr=closed">wanted to merge</span>
@@ -253,6 +254,18 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             <ol data-stack-card class="py-1"></ol>
           </section>
           <aside class="grid gap-4 sm:max-lg:grid-cols-2 sm:max-lg:items-start" aria-label="Pull request metadata">
+            <section data-when="vis=private" aria-labelledby="visible-heading" class="rounded-md border border-border bg-card">
+              <div class="flex items-center justify-between border-b border-border px-3 py-2">
+                <h3 id="visible-heading" class="text-[12px] font-medium text-foreground">Visible to</h3>
+                <button type="button" data-invite-list="7" class="rounded-sm text-[12px] text-muted-foreground hover:text-foreground hover:underline" data-when="viewer=author">Manage</button>
+                <button type="button" data-invite-list="7" class="rounded-sm text-[12px] text-muted-foreground hover:text-foreground hover:underline" data-when="viewer=reviewer,readonly">Show</button>
+              </div>
+              <div class="flex flex-col gap-2 px-3 py-2.5 text-[12px] text-muted-foreground">
+                <p><span class="text-foreground">daisy</span>, <span class="text-foreground">yumi</span>, <span class="text-foreground">aki</span> and repository administrators.</p>
+                <p data-when="pr=merged">Its commits are on <span class="font-mono">main</span>, but this page stays private.</p>
+                <button type="button" data-reveal data-when="pr=merged,closed viewer=author" class="h-8 w-fit rounded-md border border-input bg-card px-3 text-[13px] text-foreground hover:bg-accent">Reveal pull request</button>
+              </div>
+            </section>
             <section aria-labelledby="reviewers-heading" class="rounded-md border border-border bg-card">
               <div class="border-b border-border px-3 py-2">
                 <div class="flex items-center justify-between">
@@ -1785,12 +1798,19 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
     <p id="merge-rebase-note" hidden class="text-[13px] text-muted-foreground">
       Each commit is replayed onto <span class="font-mono text-foreground">main</span> with its author and message kept, so there is no message to edit. The commits get new hashes and are signed by the server.
     </p>
+    <div data-when="vis=private" class="mt-4 rounded-md border border-warning/40 bg-warning/10 p-3 text-[13px]">
+      <p class="font-medium text-foreground">This publishes private commits</p>
+      <p class="mt-1 text-muted-foreground">Everyone who can read this repository will see the changes on <span class="font-mono text-foreground">main</span>. <span data-pub="squash">The message above names the private commits, so check it.</span><span data-pub="merge" hidden>They will also see these commits, with their messages and authors:</span></p>
+      <ul data-pub="merge" hidden class="mt-2 flex flex-col gap-1 text-[12px]"><li class="flex min-w-0 gap-2"><span class="font-mono text-muted-foreground">3be07a9</span><span class="truncate">fix(auth): end the old session on login</span></li><li class="flex min-w-0 gap-2"><span class="font-mono text-muted-foreground">a40c2de</span><span class="truncate">Add scope model</span></li></ul>
+      <p class="mt-2 text-muted-foreground">The pull request itself stays private.</p>
+      <label class="mt-3 flex cursor-pointer items-start gap-2"><input type="checkbox" id="merge-publish" class="mt-0.5 h-4 w-4 shrink-0 rounded-sm border border-input bg-card accent-ring" /><span>Make these changes visible</span></label>
+    </div>
   </div>
   <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
     <form method="dialog" class="contents">
       <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
     </form>
-    <button type="button" onclick="document.getElementById('merge-confirm-dialog').close()" class="inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium h-9 px-4 bg-success-fill text-success-fill-foreground hover:bg-success-fill/90">Confirm merge</button>
+    <button type="button" id="merge-confirm-ok" onclick="document.getElementById('merge-confirm-dialog').close()" class="inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium h-9 px-4 bg-success-fill text-success-fill-foreground hover:bg-success-fill/90 disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground">Confirm merge</button>
   </div>
 </dialog>
 
@@ -1893,6 +1913,13 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
     <button type="button" data-mock-set="head=hidden" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">A private fork</button>
     </div>
   </div>
+  <div role="group" aria-label="Visibility" class="flex max-sm:flex-col gap-1.5">
+    <span class="w-28 shrink-0 sm:leading-7">Visibility</span>
+    <div class="flex flex-wrap gap-1.5">
+    <button type="button" data-mock-set="vis=visible" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Visible</button>
+    <button type="button" data-mock-set="vis=private" data-mock-name class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Private</button>
+    </div>
+  </div>
   <div role="group" aria-label="Description" class="flex max-sm:flex-col gap-1.5">
     <span class="w-28 shrink-0 sm:leading-7">Description</span>
     <div class="flex flex-wrap gap-1.5">
@@ -1912,6 +1939,7 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
 <script src="mock-states.js"></script>
 <script src="shell.js"></script>
 <script src="pull-header.js"></script>
+<script src="private-branches.js"></script>
 <script>
 document.querySelectorAll('details.group\\/meta').forEach(function (d) {
   var m = matchMedia('(min-width: 1024px)');
@@ -2145,7 +2173,7 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
   });
 
   var importedAs = new URLSearchParams(location.search).get('author'), importedMine = importedAs === 'offered' || importedAs === 'claimed';
-  var state = { tab: 'overview', ci: 'success', pr: 'open', merge: 'stack', viewer: importedMine ? 'author' : 'reviewer', manage: 'no', head: 'same', pending: 'no', branch: 'delete', restack: 'resolve', desc: 'short', review: 'changed', size: 'few', pull: '341' };
+  var state = { tab: 'overview', ci: 'success', pr: 'open', merge: 'stack', viewer: importedMine ? 'author' : 'reviewer', manage: 'no', head: 'same', pending: 'no', branch: 'delete', restack: 'resolve', desc: 'short', review: 'changed', size: 'few', pull: '341', vis: 'visible' };
   var headLabels = { same: 'daisy/oauth-scopes', fork: 'daisy/cloudzilla:oauth-scopes', hidden: 'a fork' };
   var pulls = {
     340: { title: 'Scopes table and model', head: 'daisy/scopes-table', pr: 'open', review: 'current', commits: 2, files: 3, added: 58, removed: 0, body: 'Adds the <code>access_token_scopes</code> table and the scope model that the rest of this Stack builds on. Nothing reads the scopes yet.' },
@@ -2296,6 +2324,9 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
       var kv = b.dataset.mockSet.split('=');
       b.setAttribute('aria-pressed', (kv[0] === 'merge' ? state : now)[kv[0]] === kv[1]);
     });
+    document.querySelector('[data-private-badge]').innerHTML = czPrivate.badge;
+    czPrivate.viewer = state.viewer === 'author' ? 'creator' : 'invited';
+    syncPublish();
     document.dispatchEvent(new Event('mock:state'));
     document.querySelectorAll('[data-tab]').forEach(function (a) {
       a.href = hash({ tab: a.dataset.tab });
@@ -2315,6 +2346,16 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
     if (importedAs === 'offered') text('[data-own-pull]', 'This pull request was imported from an account matched to yours, so you can only comment on it.');
     foldLists();
   }
+  function syncPublish() {
+    document.getElementById('merge-confirm-ok').disabled = state.vis === 'private' && !document.getElementById('merge-publish').checked;
+    var squash = !document.getElementById('merge-fields').hidden && document.getElementById('merge-title').value.indexOf('Merge branch') !== 0;
+    document.querySelectorAll('[data-pub]').forEach(function (el) { el.hidden = (el.dataset.pub === 'squash') !== squash; });
+  }
+  document.getElementById('merge-publish').addEventListener('change', syncPublish);
+  new MutationObserver(syncPublish).observe(document.getElementById('merge-confirm-dialog'), { attributes: true, attributeFilter: ['open'] });
+  document.querySelector('[data-reveal]').addEventListener('click', function () {
+    czPrivate.confirm({ title: 'Reveal this pull request?', ok: 'Reveal', body: '<p>Everyone who can read this repository will see its whole conversation, reviews and commits, including comments people wrote while it was private.</p>', done: function () { state.vis = 'visible'; setPr(shown().pr); czToast('The pull request is visible.'); } });
+  });
   function setPr(next) {
     put('pr', next);
     history.replaceState(null, '', hash());
