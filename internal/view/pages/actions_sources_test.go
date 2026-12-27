@@ -11,7 +11,7 @@ func TestDeploymentGate_WarnsWhenSourcesAreUnknown(t *testing.T) {
 	for _, unknown := range []bool{true, false} {
 		var b strings.Builder
 		d := view.ActionsRunData{SourcesUnknown: unknown}
-		if err := deploymentGate(d, view.DeploymentGateView{Environment: "production", NeedsReview: true, MayApprove: true}).Render(t.Context(), &b); err != nil {
+		if err := deploymentReviewDialog(d, view.DeploymentGateView{Environment: "production", NeedsReview: true, MayApprove: true}).Render(t.Context(), &b); err != nil {
 			t.Fatal(err)
 		}
 		if got := strings.Contains(b.String(), "could not be read"); got != unknown {

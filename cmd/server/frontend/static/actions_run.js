@@ -294,14 +294,9 @@
     observer.observe(job, { childList: true, subtree: true });
   }
 
-  function commenting() {
-    return Array.prototype.some.call(document.querySelectorAll('#run-notices textarea'), function (t) { return t.value !== ''; });
-  }
-
-  // A Job's tail reloads the page when the Job ends. The poll goes on, so the reload comes once the comment is sent or
-  // cleared.
+  // A Job's tail reloads the page when the Job ends. The poll goes on, so the reload comes once the dialog is closed.
   document.addEventListener('htmx:after:request', function (e) {
-    if (e.detail.ctx.hx.refresh === 'true' && commenting()) e.preventDefault();
+    if (e.detail.ctx.hx.refresh === 'true' && document.querySelector('dialog[open]')) e.preventDefault();
   });
 
   // The server renders every dialog closed, so a refresh would close the one that is open.

@@ -167,20 +167,19 @@ templ runSide(d view.ActionsRunData) {
 
 templ runNotices(d view.ActionsRunData) {
 	if d.CanApprove {
-		<div role="alert" class="relative w-full rounded-md border p-4 border-warning/40 bg-warning/10 text-card-foreground">
-			<div class="flex flex-wrap items-start justify-between gap-4">
-				<div class="min-w-0">
-					<h5 class="mb-1 font-medium leading-none tracking-tight text-warning">Approval required</h5>
-					<p class="text-sm leading-relaxed">This run is from a fork. It gets no secrets and a read-only token.</p>
-					<p class="text-[13px] text-muted-foreground mt-2">Read the workflow before approving: <a href={ templ.SafeURL(d.WorkflowURL) } class="font-mono text-foreground underline underline-offset-2">{ d.SHA }:{ d.WorkflowPath }</a>. A new push to the pull request needs approval again.</p>
-					@approvalSources(d.Sources, d.WorkflowChanged, d.SourcesUnknown)
-				</div>
-				<form method="post" action={ templ.SafeURL(d.ApproveURL) } class="shrink-0">
-					@components.CSRFField()
+		<dialog id="approve-run-dialog" aria-labelledby="approve-run-title" class={ runReviewDialog }>
+			<form method="post" action={ templ.SafeURL(d.ApproveURL) } class="p-5">
+				@components.CSRFField()
+				<h2 id="approve-run-title" class="text-base font-semibold tracking-tight mb-1">Approval required</h2>
+				<p class="text-sm leading-relaxed">This run is from a fork. It gets no secrets and a read-only token.</p>
+				<p class="text-[13px] text-muted-foreground mt-2">Read the workflow before approving: <a href={ templ.SafeURL(d.WorkflowURL) } class="font-mono text-foreground underline underline-offset-2 break-all">{ d.SHA }:{ d.WorkflowPath }</a>. A new push to the pull request needs approval again.</p>
+				@approvalSources(d.Sources, d.WorkflowChanged, d.SourcesUnknown)
+				<div class="mt-5 flex justify-end gap-2">
+					<button type="button" onclick="this.closest('dialog').close()" class={ runBtnOutline }>Close</button>
 					<button type="submit" class={ actionsBtnPrimary + " h-8 px-3 text-[13px]" }>Approve and run</button>
-				</form>
-			</div>
-		</div>
+				</div>
+			</form>
+		</dialog>
 	} else if d.AwaitsApproval {
 		<div role="status" class="relative w-full rounded-md border p-4 border-warning/40 bg-warning/10 text-card-foreground">
 			<h5 class="mb-1 font-medium leading-none tracking-tight text-warning">Approval required</h5>
@@ -304,7 +303,13 @@ func jobGraphClass(on bool) string {
 }
 
 templ runControls(d view.ActionsRunData) {
-	<div class="flex items-center gap-1.5 shrink-0">
+	<div class="flex flex-wrap items-center gap-1.5">
+		if d.CanApprove {
+			<button type="button" id="approve-run-open" data-dialog="approve-run-dialog" onclick="document.getElementById(this.dataset.dialog).showModal()" class={ actionsBtnPrimary + " h-8 px-3 text-[13px]" }>Review and approve</button>
+		}
+		for _, g := range d.Gates {
+			@gateControl(d, g)
+		}
 		if d.CanCancel {
 			<button type="button" onclick="document.getElementById('cancel-run-dialog').showModal()" class={ runBtnDanger }>
 				<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="1"></rect></svg>

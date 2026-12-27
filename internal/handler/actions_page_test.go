@@ -328,9 +328,9 @@ func TestActionsRun_ForkRunWaitsForApprovalAndOnlyAWriterSeesTheButton(t *testin
 
 	reader := e.get(t, e.base()+"/runs/1", e.reader.token, http.StatusOK)
 	mustContain(t, reader, "Approval required", "A writer has to approve it")
-	mustNotContain(t, reader, "Approve and run")
+	mustNotContain(t, reader, "Approve and run", "data-dialog=")
 	writer := e.get(t, e.base()+"/runs/1", e.writer.token, http.StatusOK)
-	mustContain(t, writer, "Approve and run", e.base()+"/runs/1/approve", "It gets no secrets")
+	mustContain(t, writer, "Approve and run", e.base()+"/runs/1/approve", "It gets no secrets", `data-dialog="approve-run-dialog"`, `<dialog id="approve-run-dialog"`)
 	mustContain(t, e.get(t, e.base(), e.writer.token, http.StatusOK), ">Approve</button>")
 	mustNotContain(t, e.get(t, e.base(), e.reader.token, http.StatusOK), ">Approve</button>")
 
