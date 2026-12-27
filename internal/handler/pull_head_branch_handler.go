@@ -168,6 +168,9 @@ func (h *Handler) RestorePullHeadBranch(w http.ResponseWriter, r *http.Request) 
 	if plumbing.IsHash(name) || strings.HasPrefix(name, "refs/") {
 		checks = append(checks, h.pushRuleCheck(r.Context(), repo, name, actor.UserID, service.ByPerson), secrets.Check)
 	}
+	if pr.Lists != nil && pr.Lists.Head != nil {
+		refs = refs.CreatingPrivate(*pr.Lists.Head)
+	}
 	if err := h.Services.Code.CreateBranchAt(r.Context(), refs, name, at, checks...); err != nil {
 		writeError(w, createRefStatus(err), err.Error())
 		return

@@ -24,6 +24,7 @@ type PullListItem struct {
 	HeadBranch   string
 	BaseBranch   string
 	CrossRepo    bool
+	Private      bool
 }
 
 type PullStore struct {
@@ -691,7 +692,7 @@ func (s *PullStore) ListForUser(ctx context.Context, userID int64, mode, state s
 	}
 	q := `SELECT DISTINCT p.id, p.number, p.title, p.state, p.is_draft, p.author_id, ` + authorName("p", "u") + `,
 	             r.owner_name || '/' || r.name AS repo_full_name, p.updated_at, p.created_at, p.head_branch, p.base_branch,
-	             ` + crossRepoColumn("p") + `
+	             ` + crossRepoColumn("p") + `, p.head_list_id IS NOT NULL OR p.base_list_id IS NOT NULL
 	      FROM pull_requests p
 	      JOIN repositories r ON r.id = p.repo_id
 	      LEFT JOIN users u ON u.id = p.author_id
@@ -715,7 +716,7 @@ func (s *PullStore) ListByIDs(ctx context.Context, userID int64, ids []int64, st
 	}
 	q := `SELECT DISTINCT p.id, p.number, p.title, p.state, p.is_draft, p.author_id, ` + authorName("p", "u") + `,
 	             r.owner_name || '/' || r.name AS repo_full_name, p.updated_at, p.created_at, p.head_branch, p.base_branch,
-	             ` + crossRepoColumn("p") + `
+	             ` + crossRepoColumn("p") + `, p.head_list_id IS NOT NULL OR p.base_list_id IS NOT NULL
 	      FROM pull_requests p
 	      JOIN repositories r ON r.id = p.repo_id
 	      LEFT JOIN users u ON u.id = p.author_id
@@ -735,7 +736,7 @@ func (s *PullStore) scanPullListItems(ctx context.Context, q string, args ...any
 	out := []PullListItem{}
 	for rows.Next() {
 		var it PullListItem
-		if err := rows.Scan(&it.ID, &it.Number, &it.Title, &it.State, &it.IsDraft, &it.AuthorID, &it.AuthorName, &it.RepoFullName, &it.UpdatedAt, &it.CreatedAt, &it.HeadBranch, &it.BaseBranch, &it.CrossRepo); err != nil {
+		if err := rows.Scan(&it.ID, &it.Number, &it.Title, &it.State, &it.IsDraft, &it.AuthorID, &it.AuthorName, &it.RepoFullName, &it.UpdatedAt, &it.CreatedAt, &it.HeadBranch, &it.BaseBranch, &it.CrossRepo, &it.Private); err != nil {
 			return nil, err
 		}
 		out = append(out, it)

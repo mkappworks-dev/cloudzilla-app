@@ -39,6 +39,18 @@ func (h *Handler) cloneURLs(r *http.Request, owner, repoName string) (httpURL, s
 		fmt.Sprintf("ssh://git@%s:%d/%s/%s.git", host, h.Cfg.Git.SSHPort, owner, repoName)
 }
 
+// Git asks a public repository for its refs without credentials first, and that answer leaves private branches out.
+func (h *Handler) cloneHidesPrivate(ctx context.Context, refs service.RefView, repo *model.Repository) bool {
+	if repo.Private {
+		return false
+	}
+	lists, err := h.Services.RefAccess.ListsByBranch(ctx, refs)
+	if err != nil {
+		slog.Warn("clone hint: private branches", "repo_id", repo.ID, "error", err)
+	}
+	return len(lists) > 0
+}
+
 func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -171,45 +183,46 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 
 	importing, importedFrom := h.importOf(r.Context(), repo, viewerID, canManage)
 	h.render(w, r, pages.Repo(view.RepoData{
-		BasePage:      h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
-		Repo:          *repo,
-		Owner:         owner,
-		RepoName:      repoName,
-		CloneHTTP:     cloneHTTP,
-		CloneSSH:      cloneSSH,
-		CanWrite:      canWrite,
-		CanManage:     canManage,
-		ReadmeHTML:    string(readmeHTML),
-		StarCount:     starCount,
-		IsStarred:     isStarred,
-		WatchLevel:    watchLevel,
-		ForkCount:     repo.ForkCount,
-		IsFork:        repo.IsFork,
-		ForkOfPath:    forkOfPath,
-		LatestRelease: latestRelease,
-		Topics:        topics,
-		IsArchived:    repo.IsArchived,
-		Importing:     importing,
-		ImportedFrom:  importedFrom,
-		Mirror:        h.mirrorBanner(r.Context(), repo, canWrite, canManage),
-		ForkSync:      h.forkSyncStrip(r, refs, repo, viewerID, canWrite),
-		Languages:     languages,
-		TopContribs:   contribs[:min(len(contribs), 10)],
-		ContribCount:  len(contribs),
-		Releases:      releases[:min(len(releases), 5)],
-		ReleaseCount:  len(releases),
-		Packages:      packages[:min(len(packages), 3)],
-		PackageCount:  len(packages),
-		Heatmap:       heatmap,
-		Entries:       repoEntries,
-		LatestCommit:  repoLatestCommit,
-		ReadmeName:    readmeName,
-		Branches:      branches,
-		Tags:          tags,
-		BranchCount:   len(branches),
-		TagCount:      len(tags),
-		CommitCount:   commitCount,
-		AllFiles:      allFiles,
+		BasePage:          h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
+		Repo:              *repo,
+		Owner:             owner,
+		RepoName:          repoName,
+		CloneHTTP:         cloneHTTP,
+		CloneSSH:          cloneSSH,
+		CloneHidesPrivate: h.cloneHidesPrivate(r.Context(), refs, repo),
+		CanWrite:          canWrite,
+		CanManage:         canManage,
+		ReadmeHTML:        string(readmeHTML),
+		StarCount:         starCount,
+		IsStarred:         isStarred,
+		WatchLevel:        watchLevel,
+		ForkCount:         repo.ForkCount,
+		IsFork:            repo.IsFork,
+		ForkOfPath:        forkOfPath,
+		LatestRelease:     latestRelease,
+		Topics:            topics,
+		IsArchived:        repo.IsArchived,
+		Importing:         importing,
+		ImportedFrom:      importedFrom,
+		Mirror:            h.mirrorBanner(r.Context(), repo, canWrite, canManage),
+		ForkSync:          h.forkSyncStrip(r, refs, repo, viewerID, canWrite),
+		Languages:         languages,
+		TopContribs:       contribs[:min(len(contribs), 10)],
+		ContribCount:      len(contribs),
+		Releases:          releases[:min(len(releases), 5)],
+		ReleaseCount:      len(releases),
+		Packages:          packages[:min(len(packages), 3)],
+		PackageCount:      len(packages),
+		Heatmap:           heatmap,
+		Entries:           repoEntries,
+		LatestCommit:      repoLatestCommit,
+		ReadmeName:        readmeName,
+		Branches:          branches,
+		Tags:              tags,
+		BranchCount:       len(branches),
+		TagCount:          len(tags),
+		CommitCount:       commitCount,
+		AllFiles:          allFiles,
 	}))
 }
 
@@ -630,27 +643,28 @@ func (h *Handler) PageTree(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h.render(w, r, pages.Tree(view.TreeData{
-		BasePage:      h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
-		Repo:          *repo,
-		Owner:         owner,
-		RepoName:      repoName,
-		Ref:           result.Ref,
-		Path:          result.Path,
-		Breadcrumbs:   result.Breadcrumbs,
-		Entries:       entries,
-		RefsURL:       "/" + owner + "/" + repoName + "/refs",
-		Branches:      branches,
-		Tags:          tags,
-		CanManage:     canManage,
-		Sidebar:       h.buildSidebarTree(r.Context(), refs, owner, repoName, ref, result.Path, openTreeFolders(r)),
-		SidebarHidden: treeHidden(r, false),
-		ExpandAllURL:  expandAllURL(owner, repoName, ref, result.Path),
-		LatestCommit:  latestCommit,
-		CanAddFile:    canAddFile,
-		AddRef:        addRef,
-		CloneHTTP:     cloneHTTP,
-		CloneSSH:      cloneSSH,
-		AllFiles:      allFiles,
+		BasePage:          h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
+		Repo:              *repo,
+		Owner:             owner,
+		RepoName:          repoName,
+		Ref:               result.Ref,
+		Path:              result.Path,
+		Breadcrumbs:       result.Breadcrumbs,
+		Entries:           entries,
+		RefsURL:           "/" + owner + "/" + repoName + "/refs",
+		Branches:          branches,
+		Tags:              tags,
+		CanManage:         canManage,
+		Sidebar:           h.buildSidebarTree(r.Context(), refs, owner, repoName, ref, result.Path, openTreeFolders(r)),
+		SidebarHidden:     treeHidden(r, false),
+		ExpandAllURL:      expandAllURL(owner, repoName, ref, result.Path),
+		LatestCommit:      latestCommit,
+		CanAddFile:        canAddFile,
+		AddRef:            addRef,
+		CloneHTTP:         cloneHTTP,
+		CloneSSH:          cloneSSH,
+		CloneHidesPrivate: h.cloneHidesPrivate(r.Context(), refs, repo),
+		AllFiles:          allFiles,
 	}))
 }
 

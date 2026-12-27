@@ -58,7 +58,7 @@ func (h *Handler) ListBranches(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	branches := pageOf(all, paging)
-	if !h.markProtected(w, r, repo, branches) {
+	if !h.markProtected(w, r, repo, branches) || !h.markPrivate(w, r, refs, branches) {
 		return
 	}
 	setPageHeaders(w, r, paging, len(all), false)
@@ -82,7 +82,7 @@ func (h *Handler) GetBranch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	one := []service.APIBranch{*branch}
-	if !h.markProtected(w, r, repo, one) {
+	if !h.markProtected(w, r, repo, one) || !h.markPrivate(w, r, refs, one) {
 		return
 	}
 	writeJSON(w, http.StatusOK, one[0])
@@ -100,6 +100,19 @@ func (h *Handler) markProtected(w http.ResponseWriter, r *http.Request, repo *mo
 	}
 	for i := range branches {
 		branches[i].Protected = protected[branches[i].Name]
+	}
+	return true
+}
+
+func (h *Handler) markPrivate(w http.ResponseWriter, r *http.Request, refs service.RefView, branches []service.APIBranch) bool {
+	lists, err := h.Services.RefAccess.ListsByBranch(r.Context(), refs)
+	if err != nil {
+		codeReadError(w, r, err)
+		return false
+	}
+	for i := range branches {
+		id, private := lists[branches[i].Name]
+		branches[i].Private, branches[i].InviteListID = private, id
 	}
 	return true
 }

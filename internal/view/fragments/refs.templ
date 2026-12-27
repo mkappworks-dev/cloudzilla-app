@@ -35,6 +35,9 @@ templ refTabCount(id, label string, n int, oob bool) {
 
 templ BranchesList(data view.BranchesFragData) {
 	<div id="branches-list">
+		if data.OpenList != 0 {
+			<div hidden hx-trigger="load" { openInviteList(data.Owner, data.RepoName, data.OpenList)... }></div>
+		}
 		<div class="px-4 py-3 border-b border-border flex flex-wrap items-center gap-2">
 			<form role="search" method="get" action={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName + "/refs") } class="relative min-w-56 flex-1">
 				if data.Sort != "" {
@@ -65,7 +68,19 @@ templ BranchesList(data view.BranchesFragData) {
 										}
 									</span>
 								}
-								<span class="text-xs text-muted-foreground font-mono shrink-0">{ shortSHA(b.Hash) }</span>
+								{{ private, isPrivate := data.Private[b.Name] }}
+								if isPrivate {
+									<span class="max-lg:hidden">
+										@components.VisibilityBadge(true)
+									</span>
+									<span class="inline-flex lg:hidden">
+										@components.PrivateIcon()
+									</span>
+									@InviteListButton(data.Owner, data.RepoName, private.ListID, "shrink-0 rounded-sm text-xs text-muted-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring") {
+										{ components.Count(private.People, "person", "people") }
+									}
+								}
+								<span class={ "text-xs text-muted-foreground font-mono shrink-0", templ.KV("max-lg:hidden", isPrivate) }>{ shortSHA(b.Hash) }</span>
 							</div>
 							if b.Subject != "" {
 								<p class="flex items-center gap-1 min-w-0 whitespace-nowrap text-[12px] text-muted-foreground">
@@ -92,11 +107,9 @@ templ BranchesList(data view.BranchesFragData) {
 								@refHistoryLink(history, b.Name)
 							</span>
 							if data.CanWrite && !b.IsDefault {
-								@refRowMenu("branch", b.Name, history, branchDeleteAttrs(data, b.Name)) {
-									@headPullLinks(data.HeadPulls[b.Name])
-								}
+								@branchRowMenu(data, b.Name, history)
 							} else if data.CanWrite {
-								<span class="max-md:hidden w-8 shrink-0" aria-hidden="true"></span>
+								<span class="max-md:hidden w-[54px] shrink-0" aria-hidden="true"></span>
 							}
 						</div>
 					</div>
@@ -122,15 +135,72 @@ templ refsPager(page, pages int, prevURL, nextURL string) {
 	</div>
 }
 
+templ branchRowMenu(data view.BranchesFragData, name, history string) {
+	<noscript>
+		<span class="md:hidden">
+			@refHistoryLink(history, name)
+		</span>
+	</noscript>
+	<div class="js-only">
+		@rowMoreMenu(name) {
+			@components.DropdownMenuLink(history, templ.Attributes{"class": "md:hidden"}) {
+				@historyIcon()
+				Commit history
+			}
+			if private, ok := data.Private[name]; ok {
+				@components.DropdownMenuItem(openInviteList(data.Owner, data.RepoName, private.ListID)) {
+					@components.LockIcon("14")
+					Who can see it
+				}
+			} else if data.MayHide[name] {
+				@components.DropdownMenuItem(templ.Attributes{
+					"hx-get":        "/" + data.Owner + "/" + data.RepoName + "/refs/make-private?" + url.Values{"name": {name}}.Encode(),
+					"hx-target":     "#make-private-dialog",
+					"hx-swap":       "innerHTML",
+					"aria-haspopup": "dialog",
+				}) {
+					@components.LockIcon("14")
+					Make private
+				}
+			}
+			@refDeleteItem("branch", branchDeleteAttrs(data, name)) {
+				@headPullLinks(data.HeadPulls[name])
+			}
+		}
+	</div>
+}
+
+templ rowMoreMenu(name string) {
+	@components.DropdownMenu() {
+		@components.DropdownMenuTrigger(templ.Attributes{"class": "inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-[13px] text-foreground hover:bg-accent", "aria-label": "More actions for " + name}) {
+			More
+			<svg class="text-muted-foreground" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+		}
+		@components.DropdownMenuContent(components.DropdownAlignEnd) {
+			{ children... }
+		}
+	}
+}
+
+// Children are the confirmation's extra lines, in a template that ConfirmDialog copies.
+templ refDeleteItem(kind string, attrs templ.Attributes) {
+	@components.DropdownMenuItem(attrs) {
+		<span class="inline-flex items-center gap-2 text-destructive">
+			@components.TrashIcon()
+			Delete { kind }
+		</span>
+		<template data-confirm-details>
+			{ children... }
+		</template>
+	}
+}
+
 // refRowMenu is a Delete icon from md, and below it a labelled menu that holds History too: the row has no width for
-// both. Children are the dialog's extra lines, in a template that ConfirmDialog copies.
+// both.
 templ refRowMenu(kind, name, history string, attrs templ.Attributes) {
 	<span class="max-md:hidden">
 		@components.Button(components.ButtonDestructiveGhost, components.ButtonSizeIcon, attrs) {
 			@components.TrashIcon()
-			<template data-confirm-details>
-				{ children... }
-			</template>
 		}
 	</span>
 	<noscript>
@@ -139,26 +209,12 @@ templ refRowMenu(kind, name, history string, attrs templ.Attributes) {
 		</span>
 	</noscript>
 	<div class="js-only md:hidden">
-		@components.DropdownMenu() {
-			@components.DropdownMenuTrigger(templ.Attributes{"class": "inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-[13px] text-foreground hover:bg-accent", "aria-label": "More actions for " + name}) {
-				More
-				<svg class="text-muted-foreground" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+		@rowMoreMenu(name) {
+			@components.DropdownMenuLink(history, nil) {
+				@historyIcon()
+				Commit history
 			}
-			@components.DropdownMenuContent(components.DropdownAlignEnd) {
-				@components.DropdownMenuLink(history, nil) {
-					@historyIcon()
-					Commit history
-				}
-				@components.DropdownMenuItem(attrs) {
-					<span class="inline-flex items-center gap-2 text-destructive">
-						@components.TrashIcon()
-						Delete { kind }
-					</span>
-					<template data-confirm-details>
-						{ children... }
-					</template>
-				}
-			}
+			@refDeleteItem(kind, attrs)
 		}
 	</div>
 }

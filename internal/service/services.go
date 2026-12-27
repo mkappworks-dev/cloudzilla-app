@@ -22,6 +22,7 @@ type Services struct {
 	SigningKey         *SigningKeyService
 	Code               *CodeService
 	RefAccess          *RefAccessService
+	InviteList         *InviteListService
 	Org                *OrgService
 	Team               *TeamService
 	Webhook            *WebhookService
@@ -167,6 +168,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	userSvc := NewUserService(stores.User, cfg.Auth).WithRepoService(repoSvc).WithNoreplyHostFrom(cfg.Server.BaseURL).WithAccounts(cfg.Accounts, cfg.Git.ReposRoot).
 		WithEmailVerification(emailVerificationSvc).WithSecurityNotices(emailSvc)
 	auditSvc := NewAuditService(stores.AuditLog)
+	refAccessSvc.audit = auditSvc
 	groupSyncSvc := NewGroupSyncService(stores.GroupSync, auditSvc)
 	teamSvc.WithGroupSync(groupSyncSvc)
 	totpSvc := NewTOTPService(stores.User).WithSecurityNotices(emailSvc)
@@ -288,6 +290,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		SigningKey:         NewSigningKeyService(stores.GPGKey, stores.SSHSigningKey),
 		Code:               code,
 		RefAccess:          refAccessSvc,
+		InviteList:         NewInviteListService(refAccessSvc, repoSvc, code),
 		Org:                orgSvc,
 		Team:               teamSvc,
 		Webhook:            webhookSvc,

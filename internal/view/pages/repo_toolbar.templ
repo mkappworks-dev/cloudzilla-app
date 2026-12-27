@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"net/url"
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
@@ -19,7 +20,17 @@ type RepoToolbarProps struct {
 	AddDir          string
 	CloneHTTP       string
 	CloneSSH        string
+	// CloneHidesPrivate explains how to get private branches over HTTPS.
+	CloneHidesPrivate bool
 	ZipRef          string
+}
+
+func proactiveAuthCommand(cloneURL string) string {
+	u, err := url.Parse(cloneURL)
+	if err != nil {
+		return ""
+	}
+	return "git config --global http." + u.Scheme + "://" + u.Host + "/.proactiveAuth basic"
 }
 
 // The path starts at the repository name, so the owner crumb is dropped.
@@ -44,7 +55,7 @@ templ RepoToolbar(p RepoToolbarProps) {
 		{ children... }
 
 		// Below sm Go to file takes its own row, so Add file and Clone share the next one instead of Clone wrapping alone.
-		<div class="ml-auto flex flex-wrap items-center gap-1.5 max-sm:w-full">
+		<div class="relative ml-auto flex flex-wrap items-center gap-1.5 max-sm:w-full">
 			<div class="js-only relative max-sm:basis-full">
 				<label for="file-finder" class="sr-only">Go to file</label>
 				<input
@@ -93,7 +104,7 @@ templ RepoToolbar(p RepoToolbarProps) {
 			}
 
 			<div
-				class="relative"
+				class="sm:relative"
 				x-data={ "{ open: false, proto: 'https', urls: " + components.JSLiteral(map[string]string{"https": p.CloneHTTP, "ssh": p.CloneSSH}) + " }" }
 				x-on:keydown.escape.window="open = false"
 			>
@@ -115,7 +126,7 @@ templ RepoToolbar(p RepoToolbarProps) {
 					x-on:click.outside="open = false"
 					role="dialog"
 					aria-label="Clone this repository"
-					class="absolute right-0 top-full mt-1.5 z-50 w-[340px] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-3"
+					class="absolute right-0 top-full mt-1.5 z-50 w-[340px] max-sm:left-0 max-sm:right-auto max-sm:max-w-full rounded-md border border-border bg-popover text-popover-foreground shadow-md p-3"
 				>
 					<div class="flex items-center gap-0.5 mb-2.5 p-0.5 bg-muted border border-border rounded-md" role="tablist" aria-label="Clone protocol">
 						<button type="button" role="tab" x-on:click="proto = 'https'" :aria-selected="proto === 'https'" :class="proto === 'https' ? 'bg-card text-foreground shadow-xs' : 'text-muted-foreground hover:text-foreground'" class="flex-1 px-2.5 py-1 rounded-sm text-[12px]">HTTPS</button>
@@ -127,6 +138,12 @@ templ RepoToolbar(p RepoToolbarProps) {
 						@components.CopyButton("clone-url", "Copy clone URL")
 					</div>
 					<p class="text-xs text-muted-foreground mt-2">Clone with Git over HTTPS or SSH.</p>
+					if p.CloneHidesPrivate {
+						<div x-show="proto === 'https'" class="mt-2 flex flex-col gap-1.5 text-xs text-muted-foreground">
+							<p>Over HTTPS, Git leaves out the private branches you can see. Use SSH, or run this first (Git 2.46 or later):</p>
+							@components.CopyBlock(nil, "clone-private-config", "Copy command", "font-mono text-xs text-foreground p-2 rounded-sm border border-border bg-muted whitespace-pre-wrap wrap-anywhere", proactiveAuthCommand(p.CloneHTTP))
+						</div>
+					}
 					<div role="separator" class="my-2 h-px bg-border"></div>
 					<a href={ templ.SafeURL(codeurl.Path(p.Owner, p.RepoName, "archive", p.ZipRef+".zip", "")) } class="flex items-center gap-2 px-2 py-1.5 rounded-xs text-[13px] hover:bg-accent">
 						<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>

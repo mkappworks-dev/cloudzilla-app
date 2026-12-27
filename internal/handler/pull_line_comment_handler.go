@@ -813,7 +813,7 @@ func (h *Handler) pullStatusPartial(r *http.Request, repo *model.Repository, pr 
 	if onConversationTab(r) {
 		tab = "/conversation"
 	}
-	st := h.pullStack(ctx, pr)
+	st := h.pullStack(ctx, refs, pr)
 	blockers := h.pullBlockers(ctx, refs, repo, owner, repoName, pr, st, h.Services.Repo.CanWrite(ctx, repo, userID), h.Services.Repo.CanManage(ctx, repo, userID))
 	return fragments.PullStatusPartial(stackChain(owner, repoName, st, pr, tab), h.ciBadge(ctx, repo, head.Hash.String()), blockers)
 }

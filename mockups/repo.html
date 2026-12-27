@@ -160,7 +160,7 @@ document.addEventListener('DOMContentLoaded', function () {
             </span>
           </span>
 
-          <div class="ml-auto flex flex-wrap items-center gap-1.5 max-sm:w-full">
+          <div class="relative ml-auto flex flex-wrap items-center gap-1.5 max-sm:w-full">
             <div class="js-only relative max-sm:basis-full">
               <label for="file-finder" class="sr-only">Go to file</label>
               <input id="file-finder" type="search" placeholder="Go to file" class="w-48 max-sm:w-full h-8 pl-3 pr-9 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring"/>
@@ -185,13 +185,13 @@ document.addEventListener('DOMContentLoaded', function () {
               </div>
             </div>
 
-            <div class="relative" data-dropdown data-clone>
+            <div class="sm:relative" data-dropdown data-clone>
               <button type="button" data-dropdown-btn aria-expanded="false" aria-haspopup="dialog" class="h-8 px-3 text-[13px] bg-primary text-primary-foreground rounded-md hover:bg-primary/90 font-medium inline-flex items-center gap-1.5">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
                 Clone
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
               </button>
-              <div hidden data-dropdown-panel role="dialog" aria-label="Clone this repository" class="absolute right-0 top-full mt-1.5 z-50 w-[340px] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-3">
+              <div hidden data-dropdown-panel role="dialog" aria-label="Clone this repository" class="absolute right-0 top-full mt-1.5 z-50 w-[340px] max-sm:left-0 max-sm:right-auto max-sm:max-w-full rounded-md border border-border bg-popover text-popover-foreground shadow-md p-3">
                 <div class="flex items-center gap-0.5 mb-2.5 p-0.5 bg-muted border border-border rounded-md" role="tablist" aria-label="Clone protocol">
                   <button type="button" role="tab" data-proto="https" aria-selected="true" class="flex-1 px-2.5 py-1 rounded-sm text-[12px] bg-card text-foreground shadow-xs">HTTPS</button>
                   <button type="button" role="tab" data-proto="ssh" aria-selected="false" class="flex-1 px-2.5 py-1 rounded-sm text-[12px] text-muted-foreground hover:text-foreground">SSH</button>
@@ -205,6 +205,10 @@ document.addEventListener('DOMContentLoaded', function () {
                   </button>
                 </div>
                 <p class="text-xs text-muted-foreground mt-2">Clone with Git over HTTPS or SSH.</p>
+                <div data-https-only class="mt-2 flex flex-col gap-1.5 text-xs text-muted-foreground">
+                  <p>Over HTTPS, Git leaves out the private branches you can see. Use SSH, or run this first (Git 2.46 or later):</p>
+                  <pre class="font-mono text-xs text-foreground p-2 rounded-sm border border-border bg-muted whitespace-pre-wrap wrap-anywhere">git config --global http.http://localhost:8080/.proactiveAuth basic</pre>
+                </div>
                 <div role="separator" class="my-2 h-px bg-border"></div>
                 <a href="#" data-download class="flex items-center gap-2 px-2 py-1.5 rounded-xs text-[13px] hover:bg-accent">
                   <svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
@@ -888,6 +892,7 @@ clone.querySelectorAll('[data-proto]').forEach(function (tab) {
       t.setAttribute('aria-selected', String(on));
     });
     urlInput.value = URLS[tab.dataset.proto];
+    clone.querySelector('[data-https-only]').hidden = tab.dataset.proto !== 'https';
   });
 });
 clone.querySelector('[data-copy-url]').addEventListener('click', function () {

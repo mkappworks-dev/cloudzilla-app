@@ -118,18 +118,21 @@ func TestProjectRow_DeleteIsInTheRowMenu(t *testing.T) {
 	}
 }
 
-func TestRefRows_ShareTheQuietIconDeleteAndHistoryLink(t *testing.T) {
+func TestRefRows_DeleteQuietlyAndLinkToHistory(t *testing.T) {
 	branches := render(t, fragments.BranchesList(view.BranchesFragData{
 		Owner: "alice", RepoName: "r", CanWrite: true, Rows: []service.BranchRow{{Name: "main", IsDefault: true}, {Name: "dev"}},
 	}))
 	tags := render(t, fragments.TagsList(view.TagsFragData{
 		Owner: "alice", RepoName: "r", CanWrite: true, Tags: []service.TagInfo{{Name: "v1"}},
 	}))
-	for name, tc := range map[string]struct{ out, label, history string }{
-		"branch": {branches, `aria-label="Delete branch dev"`, `aria-label="Commit history of dev"`},
-		"tag":    {tags, `aria-label="Delete tag v1"`, `aria-label="Commit history of v1"`},
+	for name, tc := range map[string]struct {
+		out  string
+		want []string
+	}{
+		"branch": {branches, []string{`aria-label="Delete branch dev"`, `aria-label="Commit history of dev"`, `aria-label="More actions for dev"`}},
+		"tag":    {tags, []string{`aria-label="Delete tag v1"`, `aria-label="Commit history of v1"`, "hover:text-destructive", "h-8 w-8"}},
 	} {
-		for _, want := range []string{tc.label, tc.history, "hover:text-destructive", "h-8 w-8"} {
+		for _, want := range tc.want {
 			if !strings.Contains(tc.out, want) {
 				t.Errorf("%s row lacks %q", name, want)
 			}

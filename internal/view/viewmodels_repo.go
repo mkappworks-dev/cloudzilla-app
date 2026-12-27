@@ -13,44 +13,46 @@ import (
 
 type RepoData struct {
 	BasePage
-	Repo          model.Repository
-	Owner         string
-	RepoName      string
-	CloneHTTP     string
-	CloneSSH      string
-	CanWrite      bool
-	CanManage     bool
-	ReadmeHTML    string
-	StarCount     int
-	IsStarred     bool
-	WatchLevel    string
-	ForkCount     int
-	IsFork        bool
-	ForkOfPath    string
-	LatestRelease *model.Release
-	Topics        []model.Topic
-	IsArchived    bool
-	Mirror        *MirrorBanner
-	Importing     *ImportBanner
-	ImportedFrom  *ImportedFrom
-	ForkSync      *ForkSyncStrip
-	Languages     []components.LangBarItem
-	TopContribs   []service.ContributorStat
-	ContribCount  int
-	Releases      []model.Release
-	ReleaseCount  int
-	Packages      []model.PackageSummary
-	PackageCount  int
-	Heatmap       map[time.Time]int
-	Entries       []service.TreeEntryWithLastCommit
-	LatestCommit  TreeLatestCommit
-	ReadmeName    string
-	Branches      []service.BranchInfo
-	Tags          []service.TagInfo
-	BranchCount   int
-	TagCount      int
-	CommitCount   int
-	AllFiles      []string
+	Repo      model.Repository
+	Owner     string
+	RepoName  string
+	CloneHTTP string
+	CloneSSH  string
+	// CloneHidesPrivate is set when an ordinary HTTPS clone leaves out private branches that the viewer sees.
+	CloneHidesPrivate bool
+	CanWrite          bool
+	CanManage         bool
+	ReadmeHTML        string
+	StarCount         int
+	IsStarred         bool
+	WatchLevel        string
+	ForkCount         int
+	IsFork            bool
+	ForkOfPath        string
+	LatestRelease     *model.Release
+	Topics            []model.Topic
+	IsArchived        bool
+	Mirror            *MirrorBanner
+	Importing         *ImportBanner
+	ImportedFrom      *ImportedFrom
+	ForkSync          *ForkSyncStrip
+	Languages         []components.LangBarItem
+	TopContribs       []service.ContributorStat
+	ContribCount      int
+	Releases          []model.Release
+	ReleaseCount      int
+	Packages          []model.PackageSummary
+	PackageCount      int
+	Heatmap           map[time.Time]int
+	Entries           []service.TreeEntryWithLastCommit
+	LatestCommit      TreeLatestCommit
+	ReadmeName        string
+	Branches          []service.BranchInfo
+	Tags              []service.TagInfo
+	BranchCount       int
+	TagCount          int
+	CommitCount       int
+	AllFiles          []string
 }
 
 const ForkSyncCountCap = 1000
@@ -417,6 +419,11 @@ type BranchesFragData struct {
 	CanWrite      bool
 	DefaultBranch string
 	HeadPulls     map[string]service.HeadPulls
+	// Private holds the private branches that the viewer sees; MayHide the branches they may make private.
+	Private map[string]service.PrivateBranchInfo
+	MayHide map[string]bool
+	// OpenList opens the dialog of this Invite list once the rows are in the page.
+	OpenList int64
 	// AllCount counts every branch; Total counts those matching Query.
 	AllCount int
 }
@@ -458,7 +465,9 @@ type TreeData struct {
 	AddRef        string
 	CloneHTTP     string
 	CloneSSH      string
-	AllFiles      []string
+	// CloneHidesPrivate is set when an ordinary HTTPS clone leaves out private branches that the viewer sees.
+	CloneHidesPrivate bool
+	AllFiles          []string
 }
 
 type TreeLatestCommit struct {
@@ -628,4 +637,23 @@ type RepoImportStatusData struct {
 	Listed        int
 	CanRetry      bool
 	RetryError    string
+}
+
+type InviteListData struct {
+	Owner, RepoName string
+	List            service.InviteListDetail
+	// Changed reloads the page behind the dialog when it closes.
+	Changed bool
+}
+
+type MakePrivateData struct {
+	Owner, RepoName string
+	Plan            service.PrivatePlan
+}
+
+// PullAudience is who sees a private pull request, beside the repository's administrators.
+type PullAudience struct {
+	ListID  int64
+	Names   []string
+	Manages bool
 }

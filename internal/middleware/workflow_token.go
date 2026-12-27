@@ -141,7 +141,9 @@ var personalSubresources = []string{"subscription", "visit", "seen", "viewed_fil
 func closedToWorkflowToken(sub []string) bool {
 	switch sub[0] {
 	case "branches":
-		return len(sub) >= 2 && sub[1] == "protections"
+		return len(sub) >= 2 && (sub[1] == "protections" || sub[1] == "make-private")
+	case "invite-lists":
+		return true
 	case "packages":
 		return len(sub) >= 2 && sub[1] != "generic"
 	case "issues", "pulls":

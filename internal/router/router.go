@@ -380,6 +380,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW, h.VisiblePull).Get("/{owner}/{repo}/pulls/{number}/resolve-conflicts", h.PagePullResolveConflicts)
 	r.With(optAuthMW).Get("/{owner}/{repo}/refs", h.PageRefs)
 	r.With(optAuthMW).Get("/{owner}/{repo}/refs/tags", h.PageRefTags)
+	r.With(optAuthMW).Get("/{owner}/{repo}/refs/make-private", h.PageMakePrivate)
 	r.With(optAuthMW).Get("/{owner}/{repo}/tree/{ref}", h.PageTree)
 	r.With(optAuthMW).Get("/{owner}/{repo}/tree/{ref}/*", h.PageTree)
 	r.With(optAuthMW).Get("/{owner}/{repo}/blob/{ref}/*", h.PageBlob)
@@ -623,6 +624,15 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Get("/{owner}/{repo}/compare/*", h.Compare)
 		r.With(authMW).Post("/{owner}/{repo}/branches", h.CreateBranch)
 		r.With(authMW).Delete("/{owner}/{repo}/branches", h.DeleteBranch)
+		r.With(authMW, middleware.RefuseOAuthApps).Post("/{owner}/{repo}/branches/make-private", h.MakeBranchPrivate)
+		r.Route("/{owner}/{repo}/invite-lists", func(r chi.Router) {
+			r.Use(authMW, middleware.RefuseOAuthApps)
+			r.Get("/", h.ListInviteLists)
+			r.Get("/{id}", h.GetInviteList)
+			r.Put("/{id}/members/{username}", h.InviteToList)
+			r.Delete("/{id}/members/{username}", h.RemoveFromList)
+			r.Post("/{id}/make-visible", h.MakeListVisible)
+		})
 		r.With(authMW).Post("/{owner}/{repo}/tags", h.CreateTag)
 		r.With(authMW).Delete("/{owner}/{repo}/tags", h.DeleteTag)
 

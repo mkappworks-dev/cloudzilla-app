@@ -213,6 +213,12 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 	chromeCounts.Stack = stackChain(owner, repoName, st, pull, tab)
 
 	r = h.withAvatars(h.withOfferedNames(r, repo.ID), slices.Concat(participants, commentAuthors(comments), threadAuthors(conversations.Code), collaboratorUsernames(collaborators), usernames(pullAssignees))...)
+	audience, err := h.pullAudience(r.Context(), repo, pull, viewerID)
+	if err != nil {
+		slog.Error("pull: who can see it", "repo_id", repo.ID, "number", pull.Number, "error", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
 	data := view.PullDetailData{
 		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "pull_requests", canManage2).
 			WithVisit("pull", pull.Title, fmt.Sprintf("/%s/%s/pulls/%d", owner, repoName, pull.Number), pull.Number),
@@ -243,6 +249,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		Mergeability:       mergeabilityBox,
 		HeadBranchAction:   headBranchAction,
 		Conversations:      conversations,
+		Audience:           audience,
 	}
 	if conversation {
 		h.render(w, r, pages.PullConversation(data))
@@ -253,6 +260,29 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		Comments: rawComments, Threads: threads, LineComments: lineComments,
 	})
 	h.render(w, r, pages.PullDetail(data))
+}
+
+func (h *Handler) pullAudience(ctx context.Context, repo *model.Repository, pull *model.PullRequest, viewer *int64) (*view.PullAudience, error) {
+	if !pull.Private() || viewer == nil {
+		return nil, nil
+	}
+	var out *view.PullAudience
+	for _, id := range []*int64{pull.Lists.Head, pull.Lists.Base} {
+		if id == nil || out != nil && out.ListID == *id {
+			continue
+		}
+		list, err := h.Services.InviteList.Get(ctx, repo, *viewer, *id)
+		if err != nil {
+			return nil, err
+		}
+		if out == nil {
+			out = &view.PullAudience{ListID: list.ID, Names: list.Awake(), Manages: list.Manages}
+			continue
+		}
+		awake := list.Awake()
+		out.Names = slices.DeleteFunc(out.Names, func(name string) bool { return !slices.Contains(awake, name) })
+	}
+	return out, nil
 }
 
 func (h *Handler) threadsWithComments(r *http.Request, repo *model.Repository, pull *model.PullRequest, viewerID int64) ([]model.PullReviewThread, []model.PullLineComment, error) {

@@ -1,6 +1,9 @@
 package model
 
-import "time"
+import (
+	"encoding/json"
+	"time"
+)
 
 type InviteList struct {
 	ID     int64
@@ -28,3 +31,8 @@ type PullLists struct {
 
 // Hidden takes lists that were never read for hidden.
 func (l *PullLists) Hidden() bool { return l == nil || l.Head != nil || l.Base != nil }
+
+// MarshalJSON shows the API that a pull request is private, and not on which lists.
+func (l *PullLists) MarshalJSON() ([]byte, error) { return json.Marshal(l.Hidden()) }
+
+func (l *PullLists) UnmarshalJSON([]byte) error { return nil }

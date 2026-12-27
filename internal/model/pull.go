@@ -52,7 +52,7 @@ type PullRequest struct {
 	// Base's tip right after the merge, empty for a PR merged before it was recorded.
 	MergedCommitSHA string `db:"-" json:"-"`
 	// Nil when the query that filled this row didn't read them, which RefView.SeesPull takes for hidden.
-	Lists *PullLists `db:"-" json:"-"`
+	Lists *PullLists `db:"-" json:"private,omitempty"`
 	// The Stack fields are read by GetByID and GetByNumber only, and written by StackService only.
 	StackID       *int64 `db:"stack_id" json:"-"`
 	StackPosition int    `db:"stack_position" json:"-"`
@@ -74,6 +74,9 @@ type PullRequest struct {
 	ImportedAuthor    string `db:"-" json:"imported_author,omitempty"`
 	ImportedAccountID int64  `db:"-" json:"-"`
 }
+
+// Private reports whether an Invite list is known to hide the pull request.
+func (p *PullRequest) Private() bool { return p.Lists != nil && p.Lists.Hidden() }
 
 func (p *PullRequest) IsAuthor(userID int64) bool {
 	return slices.Contains(p.Authors(), userID)

@@ -14,7 +14,7 @@ func TestBranchRoutes_CreateAndDelete(t *testing.T) {
 
 	rr := e.form(t, http.MethodPost, e.api("/branches"), e.writer.token, url.Values{"name": {"feature/x"}}, false)
 	wantStatus(t, rr, http.StatusCreated)
-	if got := r2DecodeJSON[map[string]string](t, rr)["name"]; got != "feature/x" {
+	if got := r2DecodeJSON[map[string]any](t, rr)["name"]; got != "feature/x" {
 		t.Errorf("name = %q", got)
 	}
 	if !e.hasRef(t, "branch", "feature/x") {

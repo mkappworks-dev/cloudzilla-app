@@ -1,0 +1,234 @@
+package fragments
+
+import (
+	"net/url"
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+)
+
+const privateDialogClass = "rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[520px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[12vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs"
+
+// showOnArrival runs when the answer lands in its dialog, so the dialog never opens empty.
+const showOnArrival = "const d = $el.closest('dialog'); if (!d.open) d.showModal()"
+
+// InviteListDialogs goes once on a page with InviteListButton or MakePrivateItem.
+templ InviteListDialogs() {
+	<dialog id="invite-list-dialog" aria-labelledby="invite-list-title" class={ privateDialogClass } onclose="if (this.querySelector('[data-list-changed]')) location.reload()"></dialog>
+	<dialog id="make-private-dialog" aria-labelledby="make-private-title" class={ privateDialogClass }></dialog>
+}
+
+func inviteListURL(owner, repoName string, id int64) string {
+	return "/api/v1/repos/" + owner + "/" + repoName + "/invite-lists/" + strconv.FormatInt(id, 10)
+}
+
+func openInviteList(owner, repoName string, id int64) templ.Attributes {
+	return templ.Attributes{
+		"hx-get":        inviteListURL(owner, repoName, id),
+		"hx-target":     "#invite-list-dialog",
+		"hx-swap":       "innerHTML",
+		"aria-haspopup": "dialog",
+	}
+}
+
+templ InviteListButton(owner, repoName string, id int64, class string) {
+	<button type="button" class={ class } { openInviteList(owner, repoName, id)... }>
+		{ children... }
+	</button>
+}
+
+templ InviteList(data view.InviteListData) {
+	{{ list, listURL := data.List, inviteListURL(data.Owner, data.RepoName, data.List.ID) }}
+	{{ many := len(list.Branches) > 1 }}
+	<div x-data x-init={ showOnArrival } data-list-changed?={ data.Changed }>
+		<div class="sticky top-0 z-10 flex flex-col gap-1 border-b border-border bg-popover p-5">
+			<h2 id="invite-list-title" class="flex min-w-0 items-center gap-2 text-base font-semibold leading-tight">
+				@components.LockIcon("14")
+				<span class="min-w-0 wrap-anywhere">{ "Who can see " + listedName(list) }</span>
+			</h2>
+			if many {
+				<p class="text-[13px] leading-snug text-muted-foreground">They build on each other, so they share one list.</p>
+			} else if len(list.Branches) == 1 {
+				<p class="text-[13px] leading-snug text-muted-foreground">Branches built on it join this list.</p>
+			}
+		</div>
+		<div class="flex flex-col gap-5 p-5 text-sm">
+			if many {
+				@listedBranches(data.Owner, data.RepoName, list.Branches)
+			}
+			if list.Manages {
+				<form
+					hx-put={ listURL + "/members/" }
+					hx-target="#invite-list-dialog"
+					hx-swap="innerHTML"
+					hx-on::config:request="if(event.target===this)ctx.request.action+=encodeURIComponent(this.elements.username.value.trim())"
+				>
+					<div id="invite-error" data-form-error class="empty:hidden mb-3"></div>
+					<div class="flex items-end gap-2">
+						<div class="min-w-0 flex-1">
+							<label for="invite-username" class="mb-1.5 block text-[12px] font-medium text-muted-foreground">Invite someone</label>
+							@components.Input(templ.Attributes{
+								"id":               "invite-username",
+								"name":             "username",
+								"placeholder":      "Username",
+								"required":         "required",
+								"pattern":          `.*\S.*`,
+								"autocomplete":     "off",
+								"autocapitalize":   "none",
+								"spellcheck":       "false",
+								"aria-describedby": "invite-hint",
+							})
+						</div>
+						@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+							Invite
+						}
+					</div>
+					<p id="invite-hint" class="mt-1.5 text-xs text-muted-foreground">
+						They must be able to read this repository. An invite lets them see { listedReach(list) }; pushing still needs write access.
+					</p>
+				</form>
+			}
+			<ul class="divide-y divide-border rounded-md border border-border bg-card" aria-label="People who can see it">
+				for _, p := range list.People {
+					<li class="flex items-center gap-3 px-3 py-2.5">
+						@components.Avatar(p.Username, components.AvatarSizeDefault, "")
+						<div class="min-w-0 flex-1">
+							<p class="truncate text-sm font-medium">{ p.Username }</p>
+							<p class="text-xs text-muted-foreground">{ listedNote(p) }</p>
+						</div>
+						if list.Manages && !p.Creator {
+							@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+								"type":       "button",
+								"hx-delete":  listURL + "/members/" + url.PathEscape(p.Username),
+								"hx-target":  "#invite-list-dialog",
+								"hx-swap":    "innerHTML",
+								"aria-label": "Remove " + p.Username,
+							}) {
+								Remove
+							}
+						}
+					</li>
+				}
+				<li class="px-3 py-2.5 text-xs text-muted-foreground">Repository administrators can always see private branches.</li>
+			</ul>
+			if list.Admin {
+				<p class="text-xs text-muted-foreground">The audit log calls this list { strconv.FormatInt(list.ID, 10) }, without branch names.</p>
+			}
+		</div>
+		<div class="sticky bottom-0 z-10 flex items-center justify-end gap-2 border-t border-border bg-popover p-5">
+			if list.Manages && len(list.Branches) > 0 {
+				@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
+					"type":               "button",
+					"class":              "mr-auto",
+					"hx-post":            listURL + "/make-visible",
+					"hx-swap":            "none",
+					"hx-confirm":         "Everyone who can read this repository will see " + listedReach(list) + ", with their commits, open pull requests, whole conversations and Runs. This can't be undone for people who fetch them.",
+					"data-confirm-title": "Make " + listedName(list) + " visible?",
+					"data-confirm-label": "Make visible",
+					"data-toast":         "Visible to everyone who can read the repository",
+				}) {
+					Make visible
+					<template data-confirm-details>
+						<div class="mt-3 flex flex-col gap-3">
+							@listedBranches(data.Owner, data.RepoName, list.Branches)
+							<p>Merged and closed pull requests stay private until you reveal each one.</p>
+						</div>
+					</template>
+				}
+			}
+			<button type="button" onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Done</button>
+		</div>
+	</div>
+}
+
+func listedName(list service.InviteListDetail) string {
+	switch len(list.Branches) {
+	case 0:
+		return "these pull requests"
+	case 1:
+		return list.Branches[0].Name
+	default:
+		return "these branches"
+	}
+}
+
+func listedReach(list service.InviteListDetail) string {
+	switch len(list.Branches) {
+	case 0:
+		return "the pull requests"
+	case 1:
+		return "the branch"
+	default:
+		return "every branch above"
+	}
+}
+
+func listedNote(p service.ListedPerson) string {
+	switch {
+	case p.Asleep && p.Creator:
+		return "Creator · no access to this repository"
+	case p.Asleep:
+		return "No access to this repository. The invite works again if they get it back."
+	case p.Creator:
+		return "Creator · manages this list"
+	case p.InvitedBy == "":
+		return "Invited"
+	default:
+		return "Invited by " + p.InvitedBy
+	}
+}
+
+templ listedBranches(owner, repoName string, branches []service.ListedBranch) {
+	<ul class="flex flex-col gap-1.5">
+		for _, b := range branches {
+			<li class="flex min-w-0 items-center gap-2 text-[13px] text-foreground">
+				<a href={ templ.SafeURL(codeurl.Path(owner, repoName, "tree", b.Name, "")) } class="min-w-0 truncate font-mono hover:underline">{ b.Name }</a>
+				for _, n := range b.Pulls {
+					<a href={ templ.SafeURL("/" + owner + "/" + repoName + "/pulls/" + strconv.Itoa(n)) } class="shrink-0 text-xs text-muted-foreground hover:text-foreground hover:underline">#{ strconv.Itoa(n) }</a>
+				}
+			</li>
+		}
+	</ul>
+}
+
+templ MakePrivate(data view.MakePrivateData) {
+	<form
+		x-data
+		x-init={ showOnArrival }
+		hx-post={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/branches/make-private" }
+		hx-swap="none"
+		data-toast={ data.Plan.Branch + " is private" }
+	>
+		<input type="hidden" name="name" value={ data.Plan.Branch }/>
+		<div class="flex flex-col gap-1 border-b border-border p-5">
+			<h2 id="make-private-title" class="text-base font-semibold leading-tight wrap-anywhere">{ "Make " + data.Plan.Branch + " private?" }</h2>
+		</div>
+		<div class="flex flex-col gap-3 p-5 text-[13px] leading-relaxed text-muted-foreground">
+			<p>Only you, the people you invite and repository administrators will see it, with its pull requests and Runs.</p>
+			if len(data.Plan.Above) > 0 {
+				<p>These branches build on it, so they become private too:</p>
+				@branchNames(data.Plan.Above)
+			}
+			if len(data.Plan.Elsewhere) > 0 {
+				<p>These branches stay visible and hold some of the same commits:</p>
+				@branchNames(data.Plan.Elsewhere)
+			}
+			<p>Anyone who already fetched it keeps their copy, and so does a push mirror.</p>
+		</div>
+		<div class="flex items-center justify-end gap-2 border-t border-border p-5">
+			<button type="button" autofocus onclick="this.closest('dialog').close()" class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
+			<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Make private</button>
+		</div>
+	</form>
+}
+
+templ branchNames(names []string) {
+	<ul class="max-h-40 overflow-y-auto flex flex-col gap-1 text-foreground">
+		for _, n := range names {
+			<li class="font-mono wrap-anywhere">{ n }</li>
+		}
+	</ul>
+}

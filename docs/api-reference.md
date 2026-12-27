@@ -865,15 +865,15 @@ like a missing one) and a token with `repo:read`, `repo:write`, `issues:write` o
 commits answers `404` `repository is empty` on every endpoint that resolves a ref, and `[]` on the branch and tag lists.
 An unknown ref or path is `404`. `{ref}`, `{branch}` and a path may contain `/`.
 
-| Method | Path                                               | Auth     | Description                                                                                                                                                                         |
-| ------ | -------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/repos/:owner/:repo/branches`              | Optional | List branches by name: `{name, sha, default, protected}`. `sha` is the full commit SHA; `protected` is whether a [branch protection rule](#branch-protections) matches              |
-| GET    | `/api/v1/repos/:owner/:repo/branches/:branch`      | Optional | One branch, same shape. A branch named `protections` or starting with `protections/` is shadowed by the rules endpoints                                                             |
-| GET    | `/api/v1/repos/:owner/:repo/tags`                  | Optional | List tags by name: `{name, sha}`, where `sha` is the tagged commit, peeled through an annotated tag                                                                                 |
-| GET    | `/api/v1/repos/:owner/:repo/commits`               | Optional | Commit log, newest committer date first. `sha` is a branch, tag or full SHA (default: the default branch); `path` keeps commits that touch a file or directory                      |
-| GET    | `/api/v1/repos/:owner/:repo/commits/:ref`          | Optional | One commit with `additions`, `deletions` and `files` (`filename`, `previous_filename`, `status`, `additions`, `deletions`, `binary`; no patch). `:ref` is a branch, tag or full SHA |
-| GET    | `/api/v1/repos/:owner/:repo/contents/*path`        | Optional | A file or directory at `?ref=` (default: the default branch); `/contents` is the root. See below                                                                                    |
-| GET    | `/api/v1/repos/:owner/:repo/compare/:base...:head` | Optional | What a pull request from `head` into `base` would hold. See below                                                                                                                   |
+| Method | Path                                               | Auth     | Description                                                                                                                                                                                                                        |
+| ------ | -------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/repos/:owner/:repo/branches`              | Optional | List branches by name: `{name, sha, default, protected}`. `sha` is the full commit SHA; `protected` is whether a [branch protection rule](#branch-protections) matches. A private branch adds `private: true` and `invite_list_id` |
+| GET    | `/api/v1/repos/:owner/:repo/branches/:branch`      | Optional | One branch, same shape. A branch named `protections` or starting with `protections/` is shadowed by the rules endpoints                                                                                                            |
+| GET    | `/api/v1/repos/:owner/:repo/tags`                  | Optional | List tags by name: `{name, sha}`, where `sha` is the tagged commit, peeled through an annotated tag                                                                                                                                |
+| GET    | `/api/v1/repos/:owner/:repo/commits`               | Optional | Commit log, newest committer date first. `sha` is a branch, tag or full SHA (default: the default branch); `path` keeps commits that touch a file or directory                                                                     |
+| GET    | `/api/v1/repos/:owner/:repo/commits/:ref`          | Optional | One commit with `additions`, `deletions` and `files` (`filename`, `previous_filename`, `status`, `additions`, `deletions`, `binary`; no patch). `:ref` is a branch, tag or full SHA                                                |
+| GET    | `/api/v1/repos/:owner/:repo/contents/*path`        | Optional | A file or directory at `?ref=` (default: the default branch); `/contents` is the root. See below                                                                                                                                   |
+| GET    | `/api/v1/repos/:owner/:repo/compare/:base...:head` | Optional | What a pull request from `head` into `base` would hold. See below                                                                                                                                                                  |
 
 A commit is `{sha, message, author, committer, parents}`, where `message` is the whole message and `author` and
 `committer` are `{name, email, date}`.
@@ -909,12 +909,12 @@ There is no JSON search endpoint: `/search` and `/search/code` render pages with
 
 ## Branches & Tags
 
-| Method | Path                                         | Auth     | Description                                                                                                                                                   |
-| ------ | -------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | `/api/v1/repos/:owner/:repo/branches`        | CanWrite | Create branch (`name`, `from` form fields; `from` defaults to default branch; 422 under `require_pull_request`, or for a name `git check-ref-format` rejects) |
-| DELETE | `/api/v1/repos/:owner/:repo/branches?name=X` | CanWrite | Delete branch (400 for the default branch; 422 under `block_force_push` or `require_pull_request`)                                                            |
-| POST   | `/api/v1/repos/:owner/:repo/tags`            | CanWrite | Create tag (`name`, `from` form fields; 422 for a name `git check-ref-format` rejects)                                                                        |
-| DELETE | `/api/v1/repos/:owner/:repo/tags?name=X`     | CanWrite | Delete tag                                                                                                                                                    |
+| Method | Path                                         | Auth     | Description                                                                                                                                                                                                                               |
+| ------ | -------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/api/v1/repos/:owner/:repo/branches`        | CanWrite | Create branch (`name`, `from`, `private` form fields; `from` defaults to default branch; `private=true` makes an [invite-only branch](#private-branches); 422 under `require_pull_request`, or for a name `git check-ref-format` rejects) |
+| DELETE | `/api/v1/repos/:owner/:repo/branches?name=X` | CanWrite | Delete branch (400 for the default branch; 422 under `block_force_push` or `require_pull_request`)                                                                                                                                        |
+| POST   | `/api/v1/repos/:owner/:repo/tags`            | CanWrite | Create tag (`name`, `from` form fields; 422 for a name `git check-ref-format` rejects)                                                                                                                                                    |
+| DELETE | `/api/v1/repos/:owner/:repo/tags?name=X`     | CanWrite | Delete tag                                                                                                                                                                                                                                |
 
 All four endpoints require write access. For HTMX requests they return an HTML fragment; otherwise JSON.
 
@@ -922,6 +922,24 @@ Deleting a branch whose protection rule has `block_force_push` returns 422
 `cannot delete a branch whose protection rule blocks force pushes`, as JSON for HTMX requests too, because deleting and
 pushing again is a force push in two steps. `git push --delete` is refused the same way
 ([git-transport](./git-transport.md#concurrent-ref-updates)).
+
+## Private branches
+
+A private branch, its Stack and its pull requests answer `404` to anyone who isn't invited, like a missing one.
+
+| Method | Path                                                            | Auth     | Description                                                                                                       |
+| ------ | --------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
+| POST   | `/api/v1/repos/:owner/:repo/branches/make-private`              | CanWrite | Make a branch (`name` form field) private with the Stack above it. Its creator or a repository administrator only |
+| GET    | `/api/v1/repos/:owner/:repo/invite-lists`                       | Required | The invite lists the caller can see                                                                               |
+| GET    | `/api/v1/repos/:owner/:repo/invite-lists/:id`                   | Required | One list: `{id, can_manage, branches: [{name, pulls}], members: [{username, creator, invited_by, has_access}]}`   |
+| PUT    | `/api/v1/repos/:owner/:repo/invite-lists/:id/members/:username` | Required | Invite someone. 422 when nobody with that username can read the repository                                        |
+| DELETE | `/api/v1/repos/:owner/:repo/invite-lists/:id/members/:username` | Required | Remove someone                                                                                                    |
+| POST   | `/api/v1/repos/:owner/:repo/invite-lists/:id/make-visible`      | Required | Make every branch on the list visible, with its open pull requests                                                |
+
+Branches that build on each other share one list. Its creator, while they can write, and the repository's administrators
+manage it; anyone else who can see it gets `403` on a change. OAuth-app and Workflow tokens are refused on all of these
+routes; a personal access token needs `repo:write` to change something. `has_access` is false for someone invited who
+can't read the repository any more: the invite works again if they get access back.
 
 ## Topics
 

@@ -27,6 +27,7 @@ type RefAccessService struct {
 	lists *store.InviteListStore
 	repos *RepoService
 	code  *CodeService
+	audit *AuditService
 	held  boundedCache[heldKey, bool]
 	// By repository ID.
 	trunks   boundedCache[int64, *trunk]
@@ -50,6 +51,15 @@ type RefView struct {
 	viewer *int64
 	// Set on what View made, whose answer can be out of date. FullView is always everything.
 	asked bool
+	// What a branch created with this view becomes. newOnList is 0 for a list of its own.
+	newPrivate bool
+	newOnList  int64
+}
+
+// CreatingPrivate is v for creating a branch that is private from the start, on a list of its own or on list.
+func (v RefView) CreatingPrivate(list int64) RefView {
+	v.newPrivate, v.newOnList = true, list
+	return v
 }
 
 type refLimits struct {

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/jackc/pgx/v5/pgconn"
 
@@ -216,4 +217,294 @@ func (s *InviteListStore) VisiblePullTips(ctx context.Context, repoID int64, lis
 		}
 	}
 	return tips, rows.Err()
+}
+
+func (s *InviteListStore) Get(ctx context.Context, repoID, listID int64) (*model.InviteList, error) {
+	l := &model.InviteList{}
+	err := s.db.QueryRowContext(ctx,
+		`SELECT id, repo_id, created_by, created_at FROM invite_lists WHERE id = $1 AND repo_id = $2`, listID, repoID,
+	).Scan(&l.ID, &l.RepoID, &l.CreatedBy, &l.CreatedAt)
+	if err != nil {
+		return nil, fmt.Errorf("invite list get: %w", err)
+	}
+	return l, nil
+}
+
+func (s *InviteListStore) IDsByRepo(ctx context.Context, repoID int64) ([]int64, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id FROM invite_lists WHERE repo_id = $1 ORDER BY id`, repoID)
+	if err != nil {
+		return nil, fmt.Errorf("invite lists by repo: %w", err)
+	}
+	return scanIDs(rows)
+}
+
+func scanIDs(rows *sql.Rows) ([]int64, error) {
+	defer func() { _ = rows.Close() }()
+	var ids []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
+}
+
+type InviteListMember struct {
+	ListID, UserID int64
+	Username       string
+	// Empty once the account that invited is deleted.
+	InvitedBy string
+	Creator   bool
+}
+
+// Members returns the creators too, first on their list.
+func (s *InviteListStore) Members(ctx context.Context, listIDs []int64) ([]InviteListMember, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT list_id, user_id, username, invited_by, creator FROM (
+		     SELECT l.id AS list_id, u.id AS user_id, u.username, '' AS invited_by, TRUE AS creator, l.created_at
+		     FROM invite_lists l JOIN users u ON u.id = l.created_by WHERE l.id = ANY($1)
+		     UNION ALL
+		     SELECT m.list_id, u.id, u.username, COALESCE(i.username, ''), FALSE, m.created_at
+		     FROM invite_list_members m JOIN invite_lists l ON l.id = m.list_id
+		     JOIN users u ON u.id = m.user_id LEFT JOIN users i ON i.id = m.invited_by
+		     WHERE m.list_id = ANY($1) AND m.user_id IS DISTINCT FROM l.created_by
+		 ) p ORDER BY list_id, creator DESC, created_at, username`, notNil(listIDs))
+	if err != nil {
+		return nil, fmt.Errorf("invite list members: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []InviteListMember
+	for rows.Next() {
+		var m InviteListMember
+		if err := rows.Scan(&m.ListID, &m.UserID, &m.Username, &m.InvitedBy, &m.Creator); err != nil {
+			return nil, fmt.Errorf("invite list members scan: %w", err)
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+
+func (s *InviteListStore) RemoveMember(ctx context.Context, listID, userID int64) (bool, error) {
+	res, err := s.db.ExecContext(ctx, `DELETE FROM invite_list_members WHERE list_id = $1 AND user_id = $2`, listID, userID)
+	if err != nil {
+		return false, fmt.Errorf("invite list remove member: %w", err)
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
+}
+
+type ListedPull struct {
+	Number     int
+	HeadBranch string
+}
+
+// OpenPullsOf returns the open pull requests whose head a list hides.
+func (s *InviteListStore) OpenPullsOf(ctx context.Context, listID int64) ([]ListedPull, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT number, head_branch FROM pull_requests WHERE head_list_id = $1 AND state = 'open' ORDER BY number`, listID)
+	if err != nil {
+		return nil, fmt.Errorf("open pulls of invite list: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []ListedPull
+	for rows.Next() {
+		var p ListedPull
+		if err := rows.Scan(&p.Number, &p.HeadBranch); err != nil {
+			return nil, fmt.Errorf("open pulls of invite list scan: %w", err)
+		}
+		out = append(out, p)
+	}
+	return out, rows.Err()
+}
+
+type HiddenTip struct {
+	SHA  string
+	List int64
+}
+
+// HiddenPullTips returns the commits recorded for hidden pull requests. They stay private when the branch is
+// gone.
+func (s *InviteListStore) HiddenPullTips(ctx context.Context, repoID int64) ([]HiddenTip, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT c.sha, c.list FROM pull_requests p
+		 CROSS JOIN LATERAL (VALUES (p.head_sha, p.head_list_id), (p.merged_head_sha, p.head_list_id),
+		     (p.merged_base_sha, p.base_list_id), (p.stack_base_sha, p.base_list_id), (p.merged_commit_sha, p.base_list_id)) c (sha, list)
+		 WHERE p.repo_id = $1 AND (p.head_list_id IS NOT NULL OR p.base_list_id IS NOT NULL) AND c.list IS NOT NULL AND COALESCE(c.sha, '') <> ''
+		 UNION
+		 SELECT h.sha, p.head_list_id FROM pull_requests p JOIN pull_earlier_heads h ON h.pull_id = p.id
+		 WHERE p.repo_id = $1 AND p.head_list_id IS NOT NULL`, repoID)
+	if err != nil {
+		return nil, fmt.Errorf("hidden pull tips: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var tips []HiddenTip
+	for rows.Next() {
+		var t HiddenTip
+		if err := rows.Scan(&t.SHA, &t.List); err != nil {
+			return nil, fmt.Errorf("hidden pull tips scan: %w", err)
+		}
+		tips = append(tips, t)
+	}
+	return tips, rows.Err()
+}
+
+// MakeVisible opens the list's live branches and open pull requests, and returns the branches. Merged and closed pull
+// requests stay hidden until somebody reveals each.
+func (s *InviteListStore) MakeVisible(ctx context.Context, listID int64) ([]string, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	rows, err := tx.QueryContext(ctx, `DELETE FROM private_branches WHERE list_id = $1 AND deleted_at IS NULL RETURNING name`, listID)
+	if err != nil {
+		return nil, fmt.Errorf("invite list make visible: %w", err)
+	}
+	names, err := scanNames(rows)
+	if err != nil {
+		return nil, fmt.Errorf("invite list make visible: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE pull_requests SET head_list_id = NULLIF(head_list_id, $1), base_list_id = NULLIF(base_list_id, $1)
+		 WHERE state = 'open' AND $1 IN (head_list_id, base_list_id)`, listID); err != nil {
+		return nil, fmt.Errorf("invite list open pulls: %w", err)
+	}
+	return names, tx.Commit()
+}
+
+func scanNames(rows *sql.Rows) ([]string, error) {
+	defer func() { _ = rows.Close() }()
+	var names []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	return names, rows.Err()
+}
+
+// BranchesAbove follows the open pull requests from this repository that are built on a branch, and returns it first.
+func (s *InviteListStore) BranchesAbove(ctx context.Context, repoID int64, branch, defaultBranch string) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`WITH RECURSIVE above (name) AS (
+		     SELECT $2::text
+		     UNION
+		     SELECT pr.head_branch FROM pull_requests pr JOIN above ON pr.base_branch = above.name
+		     WHERE pr.repo_id = $1 AND pr.state = 'open' AND pr.head_branch <> $3 AND `+headIsHere("pr")+`
+		 )
+		 SELECT a.name FROM above a
+		 WHERE NOT EXISTS (SELECT 1 FROM private_branches b WHERE b.repo_id = $1 AND b.name = a.name AND b.deleted_at IS NULL)`,
+		repoID, branch, defaultBranch)
+	if err != nil {
+		return nil, fmt.Errorf("branches above: %w", err)
+	}
+	names, err := scanNames(rows)
+	if err != nil {
+		return nil, fmt.Errorf("branches above: %w", err)
+	}
+	slices.SortStableFunc(names, func(a, b string) int {
+		switch {
+		case a == branch:
+			return -1
+		case b == branch:
+			return 1
+		}
+		return 0
+	})
+	return names, nil
+}
+
+// PushedBy returns which of the branches the user pushed to, or opened a pull request from.
+func (s *InviteListStore) PushedBy(ctx context.Context, repoID, userID int64, branches []string) (map[string]bool, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT e.payload->>'branch' FROM events e
+		 WHERE e.repo_id = $1 AND e.actor_id = $2 AND e.event_type = 'push' AND e.payload->>'branch' = ANY($3)
+		 UNION
+		 SELECT pr.head_branch FROM pull_requests pr
+		 WHERE pr.repo_id = $1 AND pr.author_id = $2 AND pr.state = 'open' AND pr.head_branch = ANY($3) AND `+headIsHere("pr"),
+		repoID, userID, branches)
+	if err != nil {
+		return nil, fmt.Errorf("branches pushed by: %w", err)
+	}
+	names, err := scanNames(rows)
+	if err != nil {
+		return nil, fmt.Errorf("branches pushed by: %w", err)
+	}
+	pushed := make(map[string]bool, len(names))
+	for _, n := range names {
+		pushed[n] = true
+	}
+	return pushed, nil
+}
+
+// BasesOf returns the bases of the open pull requests from the branches.
+func (s *InviteListStore) BasesOf(ctx context.Context, repoID int64, branches []string) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT DISTINCT pr.base_branch FROM pull_requests pr
+		 WHERE pr.repo_id = $1 AND pr.state = 'open' AND pr.head_branch = ANY($2) AND `+headIsHere("pr"), repoID, branches)
+	if err != nil {
+		return nil, fmt.Errorf("bases of branches: %w", err)
+	}
+	names, err := scanNames(rows)
+	if err != nil {
+		return nil, fmt.Errorf("bases of branches: %w", err)
+	}
+	return names, nil
+}
+
+// MakePrivate puts existing branches on a list, a new one of createdBy's when listID is 0, with every pull request into
+// them and every unmerged one from them. It returns the list and the authors of those pull requests.
+func (s *InviteListStore) MakePrivate(ctx context.Context, repoID, listID, createdBy int64, branches []string) (int64, []int64, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, nil, err
+	}
+	defer func() { _ = tx.Rollback() }()
+	if listID == 0 {
+		if err := tx.QueryRowContext(ctx, `INSERT INTO invite_lists (repo_id, created_by) VALUES ($1, $2) RETURNING id`, repoID, createdBy).Scan(&listID); err != nil {
+			return 0, nil, fmt.Errorf("make private, list: %w", err)
+		}
+	}
+	if _, err := tx.ExecContext(ctx, `UPDATE repositories SET private_refs_since = NOW() WHERE id = $1 AND private_refs_since IS NULL`, repoID); err != nil {
+		return 0, nil, fmt.Errorf("make private, repository: %w", err)
+	}
+	_, err = tx.ExecContext(ctx,
+		`INSERT INTO private_branches (repo_id, name, list_id, created_by) SELECT $1, n, $2, $3 FROM unnest($4::text[]) n`,
+		repoID, listID, createdBy, branches)
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		return 0, nil, ErrBranchAlreadyPrivate
+	}
+	if err != nil {
+		return 0, nil, fmt.Errorf("make private, branches: %w", err)
+	}
+	// A merged pull request into a branch still shows commits of it. One merged from it shows what its base shows.
+	rows, err := tx.QueryContext(ctx,
+		`WITH hidden AS (
+		     UPDATE pull_requests pr
+		     SET head_list_id = CASE WHEN state <> 'merged' AND head_branch = ANY($2) AND `+headIsHere("pr")+` THEN $3 ELSE head_list_id END,
+		         base_list_id = CASE WHEN base_branch = ANY($2) THEN $3 ELSE base_list_id END
+		     WHERE repo_id = $1 AND (base_branch = ANY($2) OR state <> 'merged' AND head_branch = ANY($2) AND `+headIsHere("pr")+`)
+		     RETURNING number, author_id, state
+		 ), events_of_pulls AS (
+		     DELETE FROM events e USING hidden h
+		     WHERE e.repo_id = $1 AND e.payload->>'number' = h.number::text
+		       AND (e.event_type IN ('pr_opened', 'pr_merged', 'pr_closed') OR e.event_type = 'comment' AND e.payload->>'kind' = 'pull')
+		 ), pushes AS (
+		     DELETE FROM events WHERE repo_id = $1 AND event_type = 'push' AND payload->>'branch' = ANY($2)
+		 )
+		 SELECT DISTINCT author_id FROM hidden WHERE state = 'open' ORDER BY author_id`, repoID, branches, listID)
+	if err != nil {
+		return 0, nil, fmt.Errorf("make private, pull requests: %w", err)
+	}
+	authors, err := scanIDs(rows)
+	if err != nil {
+		return 0, nil, fmt.Errorf("make private, pull requests: %w", err)
+	}
+	return listID, authors, tx.Commit()
 }

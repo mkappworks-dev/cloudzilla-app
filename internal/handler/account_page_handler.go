@@ -516,6 +516,7 @@ func accountPullRows(pulls []store.PullListItem, sort string, comments map[int64
 			Title:        pr.Title,
 			Author:       pr.AuthorName,
 			State:        state,
+			Private:      pr.Private,
 			CommentCount: comments[pr.ID],
 			Conflicts:    markers[pr.ID].HasConflicts,
 			Unresolved:   markers[pr.ID].UnresolvedThreads,

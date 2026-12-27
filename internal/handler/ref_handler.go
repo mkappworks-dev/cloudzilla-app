@@ -45,19 +45,29 @@ func (h *Handler) branchList(r *http.Request, refs service.RefView, owner, repoN
 	if err != nil {
 		return view.BranchesFragData{}, err
 	}
+	private, err := h.Services.InviteList.OfBranches(r.Context(), refs, repo)
+	if err != nil {
+		return view.BranchesFragData{}, err
+	}
 	var headPulls map[string]service.HeadPulls
-	if canWrite {
+	var mayHide map[string]bool
+	if viewer := viewerOf(r); canWrite && viewer != nil {
 		names := make([]string, len(p.Rows))
 		for i, row := range p.Rows {
 			names[i] = row.Name
 		}
-		headPulls, err = h.Services.Repo.OpenPullsByHead(r.Context(), repo, names, viewerOf(r))
+		headPulls, err = h.Services.Repo.OpenPullsByHead(r.Context(), repo, names, viewer)
 		if err != nil {
+			return view.BranchesFragData{}, err
+		}
+		if mayHide, err = h.Services.InviteList.MayMakePrivate(r.Context(), repo, *viewer, names); err != nil {
 			return view.BranchesFragData{}, err
 		}
 	}
 	return view.BranchesFragData{
 		HeadPulls:     headPulls,
+		Private:       private,
+		MayHide:       mayHide,
 		Owner:         owner,
 		RepoName:      repoName,
 		Rows:          p.Rows,
@@ -154,6 +164,14 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 	if from == "" {
 		from = repo.DefaultBranch
 	}
+	private := false
+	if v := r.FormValue("private"); v != "" {
+		var err error
+		if private, err = strconv.ParseBool(v); err != nil {
+			writeError(w, http.StatusBadRequest, "private must be true or false")
+			return
+		}
+	}
 	at, err := h.Services.BranchProtection.CheckCreate(r.Context(), refs, repo, claims.UserID, name, from)
 	if err != nil {
 		if service.IsRuleRefusal(err) {
@@ -167,12 +185,16 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 
 	rules := h.pushRuleCheck(r.Context(), repo, name, claims.UserID, service.ByPerson)
 	secrets := h.branchSecretScan(r.Context(), repo, name, claims.UserID)
+	creating := refs
+	if private {
+		creating = refs.CreatingPrivate(0)
+	}
 	create := func() error {
-		return h.Services.Code.CreateBranch(r.Context(), refs, name, from, rules, secrets.Check)
+		return h.Services.Code.CreateBranch(r.Context(), creating, name, from, rules, secrets.Check)
 	}
 	if !at.IsZero() {
 		create = func() error {
-			return h.Services.Code.CreateBranchAt(r.Context(), refs, name, at, rules, secrets.Check)
+			return h.Services.Code.CreateBranchAt(r.Context(), creating, name, at, rules, secrets.Check)
 		}
 	}
 	if err := create(); err != nil {
@@ -182,16 +204,26 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 	secrets.Moved()
 	h.dispatchRefEvent(r.Context(), repo, claims.Username, "create", plumbing.NewBranchReferenceName(name), "")
 
+	// A branch made from private commits is private without being asked.
+	lists, err := h.Services.RefAccess.ListsByBranch(r.Context(), refs)
+	if err != nil {
+		slog.Error("create branch: its invite list", "repo_id", repo.ID, "error", err)
+	}
 	if r.Header.Get("HX-Request") == "true" {
 		list, err := h.branchList(r, refs, owner, repoName, repo, true)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to list refs")
 			return
 		}
+		list.OpenList = lists[name]
 		h.render(w, r, fragments.BranchesListWithCount(list))
 		return
 	}
-	writeJSON(w, http.StatusCreated, map[string]string{"name": name})
+	created := map[string]any{"name": name, "private": lists[name] != 0}
+	if id := lists[name]; id != 0 {
+		created["invite_list_id"] = id
+	}
+	writeJSON(w, http.StatusCreated, created)
 }
 
 func (h *Handler) DeleteBranch(w http.ResponseWriter, r *http.Request) {

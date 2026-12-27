@@ -127,6 +127,7 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 			Title:        sr.Title,
 			Author:       sr.AuthorName,
 			State:        rowState,
+			Private:      sr.Private(),
 			CIStatus:     sr.CIStatus,
 			CIPassing:    sr.CIPassing,
 			CITotal:      sr.CITotal,

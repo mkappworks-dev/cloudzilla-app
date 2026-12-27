@@ -31,10 +31,13 @@ type APIPerson struct {
 }
 
 type APIBranch struct {
-	Name      string `json:"name"`
-	SHA       string `json:"sha"`
-	Default   bool   `json:"default"`
-	Protected bool   `json:"protected"`
+	Name string `json:"name"`
+	// Private and InviteListID are set by the handler, like Protected.
+	Private      bool   `json:"private"`
+	InviteListID int64  `json:"invite_list_id,omitempty"`
+	SHA          string `json:"sha"`
+	Default      bool   `json:"default"`
+	Protected    bool   `json:"protected"`
 }
 
 // APITag's SHA is the tagged commit, peeled through annotated tags.
