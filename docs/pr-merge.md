@@ -300,7 +300,9 @@ optional, except with conflicts, where resolving them updates it.
 **Status line.** Every PR tab shows one line under "wants to merge" (`components.PullStatus`): the Stack button, the CI
 status, then **Blocked**, so the header is the same height on all of them. When only one of the three is there, it joins
 the line above. Blocked names the only blocker and links to it; with several it reads "Blocked: Conflicts with main +2"
-and opens the list. Both buttons are `<details>`, so they open without JavaScript.
+and opens the list. Both buttons are `<details>`, so they open without JavaScript. Resolving, reopening, adding or
+deleting a published code conversation sends the line again (`PullStatusPartial`), since a rule can block on unresolved
+ones.
 
 `Handler.loadMergeInputs` reads everything the merge box depends on (draft, `Mergeability`, standing requests for
 changes, required review and check counts) into a `MergeabilityBoxData`. Overview and Conversation render the header
