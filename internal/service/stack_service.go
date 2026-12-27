@@ -175,7 +175,7 @@ func (s *StackService) boundary(ctx context.Context, repo *model.Repository, par
 	if s.code == nil {
 		return parent.HeadSHA
 	}
-	h, err := s.code.StackBoundary(ctx, repo.OwnerName, repo.Name, child.StackBaseSHA, parent.HeadBranch, child.HeadBranch)
+	h, err := s.code.StackBoundary(ctx, FullView(repo), child.StackBaseSHA, parent.HeadBranch, child.HeadBranch)
 	if err != nil {
 		slog.Warn("stack: reading where a branch starts failed; using its parent's recorded head",
 			"pull_id", child.ID, "parent_id", parent.ID, "error", err)

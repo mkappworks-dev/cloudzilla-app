@@ -113,12 +113,12 @@ func contributorName(uses map[string]int) string {
 
 // ref must be the repo's default branch — relying on the bare repo's symbolic
 // HEAD is unsafe because it can point at a branch that no longer exists.
-func (s *CodeService) history(ctx context.Context, owner, repoName, ref string) (repoHistory, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) history(ctx context.Context, v RefView, ref string) (repoHistory, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return repoHistory{}, err
 	}
-	head, _, err := resolveRef(repo, ref)
+	head, _, err := v.resolve(ctx, repo, ref)
 	if err != nil {
 		return repoHistory{}, err
 	}
@@ -199,27 +199,27 @@ func (s *CodeService) walkHistory(ctx context.Context, repo *gogit.Repository, h
 	return h, nil
 }
 
-func (s *CodeService) GetContributors(ctx context.Context, owner, repoName, ref string) ([]ContributorStat, error) {
-	h, err := s.history(ctx, owner, repoName, ref)
+func (s *CodeService) GetContributors(ctx context.Context, v RefView, ref string) ([]ContributorStat, error) {
+	h, err := s.history(ctx, v, ref)
 	if err != nil {
 		return nil, err
 	}
 	return slices.Clone(h.contributors), nil
 }
 
-func (s *CodeService) linesByEmail(ctx context.Context, owner, repoName, ref string, budget time.Duration) (lines map[string]lineCount, complete bool, err error) {
-	h, err := s.history(ctx, owner, repoName, ref)
+func (s *CodeService) linesByEmail(ctx context.Context, v RefView, ref string, budget time.Duration) (lines map[string]lineCount, complete bool, err error) {
+	h, err := s.history(ctx, v, ref)
 	if err != nil {
 		return nil, false, err
 	}
 	if h.commits > lineCountMaxWalk {
 		return nil, true, nil
 	}
-	repo, err := s.openRepo(ctx, owner, repoName)
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, false, err
 	}
-	head, _, err := resolveRef(repo, ref)
+	head, _, err := v.resolve(ctx, repo, ref)
 	if err != nil {
 		return nil, false, err
 	}
@@ -330,13 +330,13 @@ func changedLines(change *object.Change, timeout time.Duration) (n lineCount, er
 	return n, nil
 }
 
-func (s *CodeService) CommitCount(ctx context.Context, owner, repoName, ref string) (int, error) {
-	h, err := s.history(ctx, owner, repoName, ref)
+func (s *CodeService) CommitCount(ctx context.Context, v RefView, ref string) (int, error) {
+	h, err := s.history(ctx, v, ref)
 	return h.commits, err
 }
 
-func (s *CodeService) CommitsPerDay(ctx context.Context, owner, repoName, ref string, days int) (map[time.Time]int, error) {
-	h, err := s.history(ctx, owner, repoName, ref)
+func (s *CodeService) CommitsPerDay(ctx context.Context, v RefView, ref string, days int) (map[time.Time]int, error) {
+	h, err := s.history(ctx, v, ref)
 	if err != nil && !errors.Is(err, ErrEmptyRepo) {
 		return nil, err
 	}
@@ -349,8 +349,8 @@ func (s *CodeService) CommitsPerDay(ctx context.Context, owner, repoName, ref st
 	return out, nil
 }
 
-func (s *CodeService) CommitsPerWeek(ctx context.Context, owner, repoName, ref string, weeks int) ([]int, error) {
-	h, err := s.history(ctx, owner, repoName, ref)
+func (s *CodeService) CommitsPerWeek(ctx context.Context, v RefView, ref string, weeks int) ([]int, error) {
+	h, err := s.history(ctx, v, ref)
 	if err != nil && !errors.Is(err, ErrEmptyRepo) {
 		return nil, err
 	}
@@ -364,8 +364,8 @@ func (s *CodeService) CommitsPerWeek(ctx context.Context, owner, repoName, ref s
 	return out, nil
 }
 
-func (s *CodeService) GetCommitActivity(ctx context.Context, owner, repoName string) ([]WeeklyActivity, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) GetCommitActivity(ctx context.Context, v RefView) ([]WeeklyActivity, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
@@ -402,8 +402,8 @@ func (s *CodeService) GetCommitActivity(ctx context.Context, owner, repoName str
 	return out, nil
 }
 
-func (s *CodeService) GetCodeFrequency(ctx context.Context, owner, repoName string) ([]CodeFrequencyWeek, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) GetCodeFrequency(ctx context.Context, v RefView) ([]CodeFrequencyWeek, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}

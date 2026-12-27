@@ -31,7 +31,7 @@ func (s *StackService) OutOfDate(ctx context.Context, repo *model.Repository, st
 	if i == 0 || s.code == nil {
 		return false, nil
 	}
-	has, err := s.code.Contains(ctx, repo.OwnerName, repo.Name, st.Members[i].HeadBranch, st.Members[i-1].HeadBranch)
+	has, err := s.code.Contains(ctx, FullView(repo), st.Members[i].HeadBranch, st.Members[i-1].HeadBranch)
 	return !has, err
 }
 
@@ -87,7 +87,7 @@ func (s *StackService) RetryRestack(ctx context.Context, repo *model.Repository,
 	if tip.IsZero() || head.IsZero() {
 		return RestackRetry{}, nil
 	}
-	from, err := s.code.TryRestack(ctx, repo.OwnerName, repo.Name, plumbing.NewHash(pr.StackBaseSHA), tip, head)
+	from, err := s.code.TryRestack(ctx, FullView(repo), plumbing.NewHash(pr.StackBaseSHA), tip, head)
 	var conflict *ConflictError
 	fails := errors.As(err, &conflict) || errors.Is(err, ErrRebaseMergeCommit)
 	if err != nil && !fails {
@@ -97,7 +97,7 @@ func (s *StackService) RetryRestack(ctx context.Context, repo *model.Repository,
 }
 
 func (s *StackService) branchTip(ctx context.Context, repo *model.Repository, branch string) plumbing.Hash {
-	return plumbing.NewHash(s.code.RefHash(ctx, repo.OwnerName, repo.Name, plumbing.NewBranchReferenceName(branch)))
+	return plumbing.NewHash(s.code.RefHash(ctx, FullView(repo), plumbing.NewBranchReferenceName(branch)))
 }
 
 // cascade restacks members in order onto tip, whose branch was at parent before, stopping at the first that can't be:
@@ -128,7 +128,7 @@ func (s *StackService) restackOne(ctx context.Context, repo *model.Repository, a
 	if resolver != nil && head != resolver.pins.Head {
 		return Restack{}, ErrRefMoved
 	}
-	boundary, err := s.code.StackBoundary(ctx, owner, name, pr.StackBaseSHA, parent.String(), head.String())
+	boundary, err := s.code.StackBoundary(ctx, FullViewOf(owner, name), pr.StackBaseSHA, parent.String(), head.String())
 	if err != nil {
 		return Restack{}, err
 	}
@@ -153,7 +153,7 @@ func (s *StackService) restackOne(ctx context.Context, repo *model.Repository, a
 		return Restack{}, s.refuse(ctx, repo, actor, pr, boundary.String(), reason)
 	}
 
-	res, err := s.code.restackBranch(ctx, owner, name, pr.HeadBranch, recorded, parent, tip, head, resolver)
+	res, err := s.code.restackBranch(ctx, FullViewOf(owner, name), pr.HeadBranch, recorded, parent, tip, head, resolver)
 	var conflict *ConflictError
 	switch {
 	case errors.As(err, &conflict):
@@ -304,7 +304,7 @@ func (s *StackService) HeadPushed(ctx context.Context, repo *model.Repository, b
 		if pr.StackBaseSHA == "" && !pr.NeedsRestack {
 			continue
 		}
-		on, err := s.code.Contains(ctx, repo.OwnerName, repo.Name, pr.HeadBranch, pr.BaseBranch)
+		on, err := s.code.Contains(ctx, FullView(repo), pr.HeadBranch, pr.BaseBranch)
 		if err != nil {
 			return err
 		}
@@ -312,7 +312,7 @@ func (s *StackService) HeadPushed(ctx context.Context, repo *model.Repository, b
 			on = true
 		} else if !on && bottom {
 			// The base may have moved on since the author fetched it: dropping the old Parent's commits is enough.
-			old, err := s.code.Contains(ctx, repo.OwnerName, repo.Name, pr.HeadBranch, pr.StackBaseSHA)
+			old, err := s.code.Contains(ctx, FullView(repo), pr.HeadBranch, pr.StackBaseSHA)
 			if err != nil {
 				return err
 			}
@@ -369,7 +369,7 @@ func (s *StackService) resolvable(ctx context.Context, repo *model.Repository, u
 	if err := CheckContentWritable(repo); err != nil {
 		return none, &RestackRefusedError{Reason: "the repository is read-only"}
 	}
-	from, err := s.code.StackBoundary(ctx, repo.OwnerName, repo.Name, pr.StackBaseSHA, tip.String(), head.String())
+	from, err := s.code.StackBoundary(ctx, FullView(repo), pr.StackBaseSHA, tip.String(), head.String())
 	if err != nil {
 		return none, err
 	}
@@ -415,7 +415,7 @@ func (s *StackService) PreviewResolve(ctx context.Context, repo *model.Repositor
 	if err != nil {
 		return RestackPreview{}, err
 	}
-	preview, err := s.code.previewRestack(ctx, repo.OwnerName, repo.Name, resolver)
+	preview, err := s.code.previewRestack(ctx, FullView(repo), resolver)
 	if errors.Is(err, ErrRebaseMergeCommit) {
 		err = &RestackRefusedError{Reason: "it contains a merge commit"}
 	}

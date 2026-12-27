@@ -167,16 +167,16 @@ func TestImport_PullRequests(t *testing.T) {
 				if pr.State == model.PRStateMerged {
 					base, head = pr.MergedBaseSHA, pr.MergedHeadSHA
 				}
-				commits, err := code.PullCommits(ctx, f.user, "rocket", base, head)
+				commits, err := code.PullCommits(ctx, FullViewOf(f.user, "rocket"), base, head)
 				if err != nil || len(commits) != 1 {
 					t.Errorf("#%d: %d commits, %v", n, len(commits), err)
 				}
-				diff, err := code.GetPullDiff(ctx, f.user, "rocket", base, head)
+				diff, err := code.GetPullDiff(ctx, FullViewOf(f.user, "rocket"), base, head)
 				if err != nil || len(diff.Files) != 1 || diff.Files[0].NewPath != strconv.Itoa(n)+".txt" {
 					t.Errorf("#%d: files %+v, %v", n, diff, err)
 				}
 			}
-			if head := code.RefHash(ctx, f.user, "rocket", PullHeadRef(50)); head != "" {
+			if head := code.RefHash(ctx, FullViewOf(f.user, "rocket"), PullHeadRef(50)); head != "" {
 				t.Error("the head of a pull request above the floor is still here")
 			}
 			wantRows(t, "merge commits", rows(t, f.db, `SELECT merged_commit_sha FROM pull_requests WHERE repo_id = $1 AND state = 'merged' ORDER BY number`, repo),
@@ -187,14 +187,14 @@ func TestImport_PullRequests(t *testing.T) {
 			}
 			local := openLocal(t, f)
 			setRef(t, local.Storer, "refs/heads/feature-7", plumbing.NewHash(src.heads[9]))
-			if diff, err := code.GetPullDiff(ctx, f.user, "rocket", "main", "feature-7"); err != nil || len(diff.Files) != 1 || diff.Files[0].NewPath != "9.txt" {
+			if diff, err := code.GetPullDiff(ctx, FullViewOf(f.user, "rocket"), "main", "feature-7"); err != nil || len(diff.Files) != 1 || diff.Files[0].NewPath != "9.txt" {
 				t.Errorf("after a push: %+v, %v", diff, err)
 			}
 			ten, err := pulls.Get(ctx, f.user, "rocket", 10)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := code.ThreeWayMergePullRequest(ctx, f.user, "rocket", "main", ten.HeadRef(), plumbing.NewHash(src.heads[10]),
+			if _, err := code.ThreeWayMergePullRequest(ctx, FullViewOf(f.user, "rocket"), "main", ten.HeadRef(), plumbing.NewHash(src.heads[10]),
 				GitAuthor{Name: "Tester", Email: "tester@example.com"}, "Merge"); err != nil {
 				t.Errorf("merging a fork's pull request: %v", err)
 			}

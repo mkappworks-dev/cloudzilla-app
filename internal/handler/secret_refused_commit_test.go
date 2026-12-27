@@ -16,6 +16,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/secretscan"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -103,7 +104,7 @@ func (e *pushEnv) fork(t *testing.T, db *sql.DB) (signedInUser, *gogit.Repositor
 // commitUnscanned stands for a push owner's own rules let through.
 func (e *pushEnv) commitUnscanned(t *testing.T, owner, path, content string) {
 	t.Helper()
-	if _, err := e.svcs.Code.CommitFile(t.Context(), owner, e.r.name, "main", path, []byte(content), raceAuthor, "Add "+path); err != nil {
+	if _, err := e.svcs.Code.CommitFile(t.Context(), service.FullViewOf(owner, e.r.name), "main", path, []byte(content), raceAuthor, "Add "+path); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -205,7 +206,7 @@ func TestSecretScan_SquashJudgesTheNetChange(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := e.svcs.Code.DeleteFile(t.Context(), u.name, e.r.name, "main", keyPath, f.Hash.String(), raceAuthor, "Remove key"); err != nil {
+	if _, _, err := e.svcs.Code.DeleteFile(t.Context(), service.FullViewOf(u.name, e.r.name), "main", keyPath, f.Hash.String(), raceAuthor, "Remove key"); err != nil {
 		t.Fatal(err)
 	}
 	e.commitUnscanned(t, u.name, "clean.txt", "clean\n")
@@ -298,7 +299,7 @@ func TestSecretScan_RestoringAHeadAtARefusedCommit(t *testing.T) {
 	code, body := e.api(http.MethodPost, "/pulls/1/head-branch", "")
 
 	assertRefused(t, "restoring it", code, body, e.wantRefusal(1))
-	if e.svcs.Code.HasBranch(t.Context(), e.r.owner.name, e.r.name, bad) {
+	if e.svcs.Code.HasBranch(t.Context(), service.FullViewOf(e.r.owner.name, e.r.name), bad) {
 		t.Error("the refused branch exists")
 	}
 }

@@ -45,7 +45,7 @@ func TestListBranchPage_SortsPinsAndPages(t *testing.T) {
 	svc := newBranchPageRepo(t)
 	ctx := context.Background()
 
-	p, err := svc.ListBranchPage(ctx, "alice", "many", "main", "", "updated", 1, 20)
+	p, err := svc.ListBranchPage(ctx, FullViewOf("alice", "many"), "main", "", "updated", 1, 20)
 	if err != nil {
 		t.Fatalf("ListBranchPage: %v", err)
 	}
@@ -56,7 +56,7 @@ func TestListBranchPage_SortsPinsAndPages(t *testing.T) {
 		t.Errorf("updated order starts %v, want main pinned, then newest first", got)
 	}
 
-	p, err = svc.ListBranchPage(ctx, "alice", "many", "main", "", "updated", 9, 20)
+	p, err = svc.ListBranchPage(ctx, FullViewOf("alice", "many"), "main", "", "updated", 9, 20)
 	if err != nil {
 		t.Fatalf("ListBranchPage: %v", err)
 	}
@@ -64,7 +64,7 @@ func TestListBranchPage_SortsPinsAndPages(t *testing.T) {
 		t.Errorf("past the end: page %d, rows %v; want the last page of 7 ending with Orphan", p.Page, branchNames(p.Rows))
 	}
 
-	p, err = svc.ListBranchPage(ctx, "alice", "many", "main", "", "name", 1, 3)
+	p, err = svc.ListBranchPage(ctx, FullViewOf("alice", "many"), "main", "", "name", 1, 3)
 	if err != nil {
 		t.Fatalf("ListBranchPage: %v", err)
 	}
@@ -75,14 +75,14 @@ func TestListBranchPage_SortsPinsAndPages(t *testing.T) {
 
 func TestListBranchPage_FiltersByNameIgnoringCase(t *testing.T) {
 	svc := newBranchPageRepo(t)
-	p, err := svc.ListBranchPage(context.Background(), "alice", "many", "main", "FEAT-1", "name", 1, 20)
+	p, err := svc.ListBranchPage(context.Background(), FullViewOf("alice", "many"), "main", "FEAT-1", "name", 1, 20)
 	if err != nil {
 		t.Fatalf("ListBranchPage: %v", err)
 	}
 	if p.Total != 10 || len(p.Rows) != 10 || p.Rows[0].Name != "feat-10" {
 		t.Errorf("filter FEAT-1: total %d, rows %v", p.Total, branchNames(p.Rows))
 	}
-	p, err = svc.ListBranchPage(context.Background(), "alice", "many", "main", "nothing", "name", 1, 20)
+	p, err = svc.ListBranchPage(context.Background(), FullViewOf("alice", "many"), "main", "nothing", "name", 1, 20)
 	if err != nil || p.Total != 0 || len(p.Rows) != 0 || p.Page != 1 {
 		t.Errorf("no match: %+v, %v", p, err)
 	}
@@ -90,7 +90,7 @@ func TestListBranchPage_FiltersByNameIgnoringCase(t *testing.T) {
 
 func TestListBranchPage_RowsCarryTipAndDivergence(t *testing.T) {
 	svc := newBranchPageRepo(t)
-	p, err := svc.ListBranchPage(context.Background(), "alice", "many", "main", "", "name", 1, 30)
+	p, err := svc.ListBranchPage(context.Background(), FullViewOf("alice", "many"), "main", "", "name", 1, 30)
 	if err != nil {
 		t.Fatalf("ListBranchPage: %v", err)
 	}
@@ -112,7 +112,7 @@ func TestListBranchPage_RowsCarryTipAndDivergence(t *testing.T) {
 
 func TestListBranchPage_CountsOnlyThePageRows(t *testing.T) {
 	svc := newBranchPageRepo(t)
-	if _, err := svc.ListBranchPage(context.Background(), "alice", "many", "main", "", "updated", 1, 5); err != nil {
+	if _, err := svc.ListBranchPage(context.Background(), FullViewOf("alice", "many"), "main", "", "updated", 1, 5); err != nil {
 		t.Fatalf("ListBranchPage: %v", err)
 	}
 	// The default row needs no walk; the other four are the only pairs counted.
@@ -135,7 +135,7 @@ func TestListBranchPage_DivergesEachRowFromOneRepository(t *testing.T) {
 	}
 	svc := NewCodeService(czconfig.GitConfig{ReposRoot: root})
 
-	p, err := svc.ListBranchPage(context.Background(), "alice", "div", "main", "", "name", 1, 20)
+	p, err := svc.ListBranchPage(context.Background(), FullViewOf("alice", "div"), "main", "", "name", 1, 20)
 	if err != nil {
 		t.Fatalf("ListBranchPage: %v", err)
 	}

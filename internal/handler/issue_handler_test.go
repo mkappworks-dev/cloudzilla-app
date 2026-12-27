@@ -49,6 +49,7 @@ func newIssueHandler(db *sql.DB) *handler.Handler {
 		Project:      service.NewProjectService(store.NewProjectStore(db), repoSvc),
 		User:         userSvc,
 		Repo:         repoSvc,
+		RefAccess:    service.NewRefAccessService(store.NewInviteListStore(db), repoSvc, nil),
 		Issue:        service.NewIssueService(stores.Issue, stores.Repo, store.NewPullStore(db), repoSvc).WithEventStore(store.NewIssueEventStore(db)),
 		Webhook:      service.NewWebhookService(stores.Webhook, config.WebhookConfig{}),
 		Notification: service.NewNotificationService(stores.Notification, stores.Watch, repoSvc, emailSvc, userSvc),

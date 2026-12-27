@@ -44,7 +44,7 @@ func (r *recordImporter) addRelease(ctx context.Context, it model.ImportItem, v 
 	if !validTagName(v.tag) {
 		return r.problem(ctx, it, "Its tag has a name that isn't valid here.")
 	}
-	if !v.draft && r.s.repo.code.RefHash(ctx, r.repo.OwnerName, r.repo.Name, plumbing.NewTagReferenceName(v.tag)) == "" {
+	if !v.draft && r.s.repo.code.RefHash(ctx, FullView(r.repo), plumbing.NewTagReferenceName(v.tag)) == "" {
 		return r.problem(ctx, it, "Its tag "+v.tag+" didn't arrive.")
 	}
 	release := model.Release{TagName: v.tag, IsDraft: v.draft, IsPrerelease: v.prerelease, CreatedAt: v.created}

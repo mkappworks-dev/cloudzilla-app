@@ -19,15 +19,15 @@ var (
 // ContextLines returns lines from..to (1-based, inclusive) of path at ref as unchanged diff lines, each with its new
 // line number and its old one, new minus delta. blob is the file's hash on the diff's new side; a different file at ref
 // is ErrDiffStale, so expanding a diff whose branch moved on never shows lines from another version.
-func (s *CodeService) ContextLines(ctx context.Context, owner, repoName, ref, path, blob string, from, to, delta int) ([]DiffLine, error) {
+func (s *CodeService) ContextLines(ctx context.Context, v RefView, ref, path, blob string, from, to, delta int) ([]DiffLine, error) {
 	if from < 1 || to < from {
 		return nil, ErrLineRange
 	}
-	repo, err := s.openRepo(ctx, owner, repoName)
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
-	commit, _, err := resolveRef(repo, ref)
+	commit, _, err := v.resolve(ctx, repo, ref)
 	if err != nil {
 		return nil, err
 	}

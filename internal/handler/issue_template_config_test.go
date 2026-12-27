@@ -21,7 +21,7 @@ func seedRepoFiles(t *testing.T, reposRoot string, r seededRepo, files map[strin
 	}
 	code := service.NewCodeService(config.GitConfig{ReposRoot: reposRoot})
 	for path, body := range files {
-		if _, err := code.CommitFile(context.Background(), r.owner.name, r.name, "main", path, []byte(body), raceAuthor, "Add "+path); err != nil {
+		if _, err := code.CommitFile(context.Background(), service.FullViewOf(r.owner.name, r.name), "main", path, []byte(body), raceAuthor, "Add "+path); err != nil {
 			t.Fatalf("commit %s: %v", path, err)
 		}
 	}

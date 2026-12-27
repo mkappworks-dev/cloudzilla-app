@@ -90,7 +90,7 @@ func TestActionSources_PinsByOwner(t *testing.T) {
 		e.setRef(r, "refs/tags/v1", e.commit(r, "main", files))
 	}
 	tip := func(r *model.Repository) string {
-		return e.svcs.Code.RefHash(testCtx, r.OwnerName, r.Name, "refs/heads/main")
+		return e.svcs.Code.RefHash(testCtx, service.FullViewOf(r.OwnerName, r.Name), "refs/heads/main")
 	}
 	sib, oth := sibling.OwnerName+"/"+sibling.Name, other.OwnerName+"/"+other.Name
 	for uses, want := range map[string]string{

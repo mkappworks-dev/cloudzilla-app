@@ -16,7 +16,7 @@ var syncAuthor = service.GitAuthor{Name: "Syncer", Email: "syncer@example.test"}
 
 func (e *forkPullEnv) commitOn(t *testing.T, owner, repo, path, content string) {
 	t.Helper()
-	if _, err := e.code.CommitFile(context.Background(), owner, repo, "main", path, []byte(content), syncAuthor, "change "+path); err != nil {
+	if _, err := e.code.CommitFile(context.Background(), service.FullViewOf(owner, repo), "main", path, []byte(content), syncAuthor, "change "+path); err != nil {
 		t.Fatalf("commit %s on %s/%s: %v", path, owner, repo, err)
 	}
 }
@@ -36,7 +36,7 @@ func (e *forkPullEnv) forkMain(t *testing.T) plumbing.Hash {
 
 func (e *forkPullEnv) sync(t *testing.T) (service.RefUpdate, error) {
 	t.Helper()
-	return e.code.SyncFork(context.Background(), e.forkOwner, e.forkRepo, "main", e.upOwner, e.upRepo, "main", syncAuthor, nil)
+	return e.code.SyncFork(context.Background(), service.FullViewOf(e.forkOwner, e.forkRepo), "main", service.FullViewOf(e.upOwner, e.upRepo), "main", syncAuthor, nil)
 }
 
 func TestForkDivergence_CountsEachSide(t *testing.T) {
@@ -45,7 +45,7 @@ func TestForkDivergence_CountsEachSide(t *testing.T) {
 	e.commitOn(t, e.upOwner, e.upRepo, "up1.txt", "1\n")
 	e.commitOn(t, e.upOwner, e.upRepo, "up2.txt", "2\n")
 
-	got, err := e.code.ForkDivergence(context.Background(), e.forkOwner, e.forkRepo, "main", e.upOwner, e.upRepo, "main")
+	got, err := e.code.ForkDivergence(context.Background(), service.FullViewOf(e.forkOwner, e.forkRepo), "main", service.FullViewOf(e.upOwner, e.upRepo), "main")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestForkDivergence_CountsEachSide(t *testing.T) {
 func TestSyncFork_FastForwardsAFork_WithNoCommitsOfItsOwn(t *testing.T) {
 	e := newForkPullEnv(t)
 	e.commitOn(t, e.upOwner, e.upRepo, "up.txt", "u\n")
-	upTip, _, err := e.code.ResolveRef(context.Background(), e.upOwner, e.upRepo, "main")
+	upTip, _, err := e.code.ResolveRef(context.Background(), service.FullViewOf(e.upOwner, e.upRepo), "main")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestSyncFork_MergesWhenBothSidesMoved(t *testing.T) {
 	if err != nil {
 		t.Fatalf("sync: %v", err)
 	}
-	merge, _, err := e.code.ResolveRef(context.Background(), e.forkOwner, e.forkRepo, "main")
+	merge, _, err := e.code.ResolveRef(context.Background(), service.FullViewOf(e.forkOwner, e.forkRepo), "main")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +97,7 @@ func TestSyncFork_MergesWhenBothSidesMoved(t *testing.T) {
 			t.Errorf("merged tree lacks %s: %v", path, err)
 		}
 	}
-	got, err := e.code.ForkDivergence(context.Background(), e.forkOwner, e.forkRepo, "main", e.upOwner, e.upRepo, "main")
+	got, err := e.code.ForkDivergence(context.Background(), service.FullViewOf(e.forkOwner, e.forkRepo), "main", service.FullViewOf(e.upOwner, e.upRepo), "main")
 	if err != nil || got.Behind != 0 || got.Ahead != 2 {
 		t.Fatalf("after sync: %+v, %v; want behind 0 and ahead 2 (own commit and the merge)", got, err)
 	}
@@ -139,7 +139,7 @@ func TestSyncFork_NotBehindIsANoOp(t *testing.T) {
 
 func mustTip(t *testing.T, e *forkPullEnv, branch string) plumbing.Hash {
 	t.Helper()
-	c, _, err := e.code.ResolveRef(context.Background(), e.upOwner, e.upRepo, branch)
+	c, _, err := e.code.ResolveRef(context.Background(), service.FullViewOf(e.upOwner, e.upRepo), branch)
 	if err != nil {
 		t.Fatal(err)
 	}

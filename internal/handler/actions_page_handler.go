@@ -297,7 +297,11 @@ func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy boo
 		data.Facets = facets
 		data.HasRuns = len(facets.Workflows) > 0
 	}
-	h.fillRunRows(ctx, repo, runs, &data)
+	seen, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
+	h.fillRunRows(ctx, seen, repo, runs, &data)
 	if has, err := h.Services.WorkflowRun.HasEnvironments(ctx, repo.ID); err != nil {
 		slog.Warn("PageActions: environments", "repo_id", repo.ID, "error", err)
 	} else if has {
@@ -349,13 +353,13 @@ func (h *Handler) parseFailure(repo *model.Repository, runs []model.WorkflowRun)
 	return nil
 }
 
-func (h *Handler) fillRunRows(ctx context.Context, repo *model.Repository, runs []model.WorkflowRun, data *view.ActionsData) {
+func (h *Handler) fillRunRows(ctx context.Context, seen service.RefView, repo *model.Repository, runs []model.WorkflowRun, data *view.ActionsData) {
 	refs := h.Services.WorkflowRun.LoadRunRefs(ctx, runs)
 	shas := make([]string, 0, len(runs))
 	for _, r := range runs {
 		shas = append(shas, r.SHA)
 	}
-	subjects := h.Services.Code.CommitSubjects(ctx, repo.OwnerName, repo.Name, shas)
+	subjects := h.Services.Code.CommitSubjects(ctx, seen, shas)
 	online, _ := h.onlineRunners(ctx, repo.ID)
 	for i := range runs {
 		run := &runs[i]
@@ -473,7 +477,11 @@ func (h *Handler) PageActionsRun(w http.ResponseWriter, r *http.Request) {
 	canManage := viewer != nil && h.Services.Repo.CanManage(ctx, repo, *viewer)
 	base := actionsBase(repo)
 	refs := h.Services.WorkflowRun.LoadRunRefs(ctx, []model.WorkflowRun{*run})
-	subjects := h.Services.Code.CommitSubjects(ctx, repo.OwnerName, repo.Name, []string{run.SHA})
+	code, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
+	subjects := h.Services.Code.CommitSubjects(ctx, code, []string{run.SHA})
 
 	d := view.ActionsRunData{
 		BasePage: h.withRepoSubnav(ctx, basePage(r, h.Services), repo, "actions", canManage),

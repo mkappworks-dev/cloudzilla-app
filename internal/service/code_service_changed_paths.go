@@ -7,27 +7,25 @@ import (
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
-
-	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
 const maxChangedPaths = 3000
 
 // A zero old is a new branch, compared from its merge base with the default branch. With no merge base there is nothing
 // to compare with, which reads as truncated.
-func (s *CodeService) PushChangedPaths(ctx context.Context, r *model.Repository, old plumbing.Hash, sha string) (paths []string, truncated bool, err error) {
-	repo, err := s.openRepo(ctx, r.OwnerName, r.Name)
+func (s *CodeService) PushChangedPaths(ctx context.Context, v RefView, old plumbing.Hash, sha string) (paths []string, truncated bool, err error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, false, err
 	}
-	tip, err := repo.CommitObject(plumbing.NewHash(sha))
+	tip, err := v.commitAt(ctx, repo, sha)
 	if err != nil {
 		return nil, false, err
 	}
 	var from *object.Commit
 	if old.IsZero() {
 		var base *object.Commit
-		if base, err = branchHeadCommit(repo, r.DefaultBranch); err == nil {
+		if base, err = branchHeadCommit(repo, v.repo.DefaultBranch); err == nil {
 			from, err = findMergeBase(repo, base, tip)
 		}
 		if errors.Is(err, ErrNoCommonAncestor) || errors.Is(err, ErrRefNotFound) {
@@ -43,13 +41,13 @@ func (s *CodeService) PushChangedPaths(ctx context.Context, r *model.Repository,
 }
 
 // source holds sha and differs from base for a fork's pull request.
-func (s *CodeService) PullChangedPaths(ctx context.Context, base, source *model.Repository, baseBranch, sha string) (paths []string, truncated bool, err error) {
-	repo, err := s.openRepo(ctx, base.OwnerName, base.Name)
+func (s *CodeService) PullChangedPaths(ctx context.Context, base, source RefView, baseBranch, sha string) (paths []string, truncated bool, err error) {
+	repo, err := s.openView(ctx, base)
 	if err != nil {
 		return nil, false, err
 	}
-	if source.ID != base.ID {
-		fork, err := s.openRepo(ctx, source.OwnerName, source.Name)
+	if source.repo.ID != base.repo.ID {
+		fork, err := s.openView(ctx, source)
 		if err != nil {
 			return nil, false, err
 		}
@@ -61,7 +59,7 @@ func (s *CodeService) PullChangedPaths(ctx context.Context, base, source *model.
 	if err != nil {
 		return nil, false, err
 	}
-	head, err := repo.CommitObject(plumbing.NewHash(sha))
+	head, err := source.commitAt(ctx, repo, sha)
 	if err != nil {
 		return nil, false, err
 	}

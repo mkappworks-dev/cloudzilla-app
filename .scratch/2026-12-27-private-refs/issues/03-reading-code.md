@@ -2,7 +2,7 @@
 
 Created: 2026-12-27
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 
 Spec: [../spec.md](../spec.md) (The read check; Every read path)
@@ -23,6 +23,6 @@ Spec: [../spec.md](../spec.md) (The read check; Every read path)
 
 ## Acceptance criteria
 
-- [ ] Hidden branch, hidden SHA and missing ref get the same answer on every code route, page and API
-- [ ] No `CodeService` read of a repository is left without a view; each `FullView` has a reason that isn't a response
-- [ ] A repository without private branches renders as before
+- [x] Hidden branch, hidden SHA and missing ref get the same answer on every code route, page and API
+- [x] No `CodeService` read of a repository is left without a view; each `FullView` has a reason that isn't a response
+- [x] A repository without private branches renders as before

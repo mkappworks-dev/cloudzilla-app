@@ -136,6 +136,10 @@ func (h *Handler) PageReleaseNew(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	if !h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
@@ -149,7 +153,7 @@ func (h *Handler) PageReleaseNew(w http.ResponseWriter, r *http.Request) {
 
 	var branches []service.BranchInfo
 	var tags []string
-	if refs, refsErr := h.Services.Code.ListRefs(r.Context(), owner, repoName, repo.DefaultBranch); refsErr != nil {
+	if refs, refsErr := h.Services.Code.ListRefs(r.Context(), refs, repo.DefaultBranch); refsErr != nil {
 		slog.Warn("release new: list refs failed", "owner", owner, "repo", repoName, "error", refsErr)
 	} else {
 		branches = refs.Branches
@@ -180,6 +184,10 @@ func (h *Handler) PageReleaseDetail(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 
 	canWrite := false
 	canManage := false
@@ -200,7 +208,7 @@ func (h *Handler) PageReleaseDetail(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var commitSHA string
-	if commit, _, rErr := h.Services.Code.ResolveRef(r.Context(), owner, repoName, release.TagName); rErr == nil && commit != nil {
+	if commit, _, rErr := h.Services.Code.ResolveRef(r.Context(), refs, release.TagName); rErr == nil && commit != nil {
 		commitSHA = commit.Hash.String()
 	} else if rErr != nil {
 		slog.Warn("release: resolve tag failed", "owner", owner, "repo", repoName, "tag", release.TagName, "error", rErr)

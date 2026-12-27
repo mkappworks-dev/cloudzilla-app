@@ -55,7 +55,7 @@ func (r *recordImporter) addPull(ctx context.Context, it model.ImportItem, p sou
 		return err
 	}
 	if pull.MergedHeadSHA != "" {
-		if list, err := r.s.repo.code.PullCommitsUnverified(ctx, r.repo.OwnerName, r.repo.Name, pull.MergedBaseSHA, pull.MergedHeadSHA); err == nil {
+		if list, err := r.s.repo.code.PullCommitsUnverified(ctx, FullView(r.repo), pull.MergedBaseSHA, pull.MergedHeadSHA); err == nil {
 			commits = strconv.Itoa(len(list))
 		}
 	}
@@ -69,11 +69,11 @@ func (r *recordImporter) locateHead(ctx context.Context, pull *model.PullRequest
 		if !plumbing.IsHash(sha) {
 			return false
 		}
-		_, _, err := code.ResolveRef(ctx, owner, name, sha)
+		_, _, err := code.ResolveRef(ctx, FullViewOf(owner, name), sha)
 		return err == nil
 	}
-	branch := code.RefHash(ctx, owner, name, plumbing.NewBranchReferenceName(p.head))
-	fetched := code.RefHash(ctx, owner, name, PullHeadRef(p.number))
+	branch := code.RefHash(ctx, FullViewOf(owner, name), plumbing.NewBranchReferenceName(p.head))
+	fetched := code.RefHash(ctx, FullViewOf(owner, name), PullHeadRef(p.number))
 	if known(p.headSHA) {
 		pull.HeadSHA = p.headSHA
 	} else {
@@ -95,7 +95,7 @@ func (r *recordImporter) locateHead(ctx context.Context, pull *model.PullRequest
 		pull.HeadRepo = r.sourcePath[1:]
 	}
 	if pull.HeadRepoID == nil && fetched == "" && pull.HeadSHA != "" {
-		if err := code.SetPullHeadRef(ctx, owner, name, p.number, plumbing.NewHash(pull.HeadSHA)); err != nil {
+		if err := code.SetPullHeadRef(ctx, FullViewOf(owner, name), p.number, plumbing.NewHash(pull.HeadSHA)); err != nil {
 			return err
 		}
 	}
@@ -108,7 +108,7 @@ func (r *recordImporter) locateHead(ctx context.Context, pull *model.PullRequest
 	}
 	base := p.baseSHA
 	if !known(base) && pull.MergedCommitSHA != "" {
-		if commit, _, err := code.ResolveRef(ctx, owner, name, pull.MergedCommitSHA); err == nil && len(commit.ParentHashes) > 0 {
+		if commit, _, err := code.ResolveRef(ctx, FullViewOf(owner, name), pull.MergedCommitSHA); err == nil && len(commit.ParentHashes) > 0 {
 			base = commit.ParentHashes[0].String()
 		}
 	}
@@ -125,7 +125,7 @@ func (r *recordImporter) fetchHeadObjects(ctx context.Context) error {
 	}
 	var heads []plumbing.Hash
 	for _, n := range numbers {
-		if sha := r.s.repo.code.RefHash(ctx, r.repo.OwnerName, r.repo.Name, PullHeadRef(n)); sha != "" {
+		if sha := r.s.repo.code.RefHash(ctx, FullView(r.repo), PullHeadRef(n)); sha != "" {
 			heads = append(heads, plumbing.NewHash(sha))
 		}
 	}

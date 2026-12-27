@@ -40,7 +40,7 @@ func TestServerCommits_CreditTheAuthorNotTheInstance(t *testing.T) {
 	}
 	code := NewCodeService(config.GitConfig{ReposRoot: root}).WithServerCommits(ctx, newServerCommitter(NewInstanceSigner(nil, nil), serverCommitBaseURL))
 	author := GitAuthor{Name: owner, Email: owner + "@test.invalid"}
-	if _, err := code.CommitFile(ctx, owner, repoName, "main", "a.txt", []byte("a\n"), author, "Add a.txt"); err != nil {
+	if _, err := code.CommitFile(ctx, FullViewOf(owner, repoName), "main", "a.txt", []byte("a\n"), author, "Add a.txt"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -63,7 +63,7 @@ func TestServerCommits_CreditTheAuthorNotTheInstance(t *testing.T) {
 		t.Errorf("contributor rows = %+v, want one credited to user %d", rows, userID)
 	}
 
-	walked, err := code.WalkAllRefCommits(ctx, owner, repoName)
+	walked, err := code.WalkAllRefCommits(ctx, FullViewOf(owner, repoName))
 	if err != nil || len(walked) != 1 {
 		t.Fatalf("WalkAllRefCommits: %v, %d commits", err, len(walked))
 	}

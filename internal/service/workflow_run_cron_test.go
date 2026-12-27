@@ -98,7 +98,7 @@ func TestSchedule_SyncFollowsTheDefaultBranch(t *testing.T) {
 	e.pushFiles("main", map[string]string{service.WorkflowDir + "/weekly.yml": scheduleWorkflow("0 4 * * MON")})
 	want("push to the default branch", nightly, weekly)
 
-	if err := e.svcs.Code.CreateBranch(testCtx, e.repo.OwnerName, e.repo.Name, "dev", "main"); err != nil {
+	if err := e.svcs.Code.CreateBranch(testCtx, service.FullViewOf(e.repo.OwnerName, e.repo.Name), "dev", "main"); err != nil {
 		t.Fatal(err)
 	}
 	e.pushFiles("dev", map[string]string{nightlyPath: scheduleWorkflow("0 9 * * *")})

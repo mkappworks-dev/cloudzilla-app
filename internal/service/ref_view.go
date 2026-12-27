@@ -7,6 +7,9 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
+	"strings"
+	"sync"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -58,7 +61,7 @@ func (s *RefAccessService) View(ctx context.Context, repo *model.Repository, vie
 		return RefView{}, err
 	}
 	if !strict || viewerID != nil && s.repos.CanManage(ctx, repo, *viewerID) {
-		return s.FullView(repo), nil
+		return FullView(repo), nil
 	}
 	var lists []int64
 	if viewerID != nil && s.repos.CanRead(ctx, repo, viewerID) {
@@ -85,10 +88,38 @@ func (s *RefAccessService) PublicView(ctx context.Context, repo *model.Repositor
 }
 
 // FullView is for the server acting on refs it has already authorized. It must not feed a response.
-func (s *RefAccessService) FullView(repo *model.Repository) RefView { return RefView{repo: repo} }
+func FullView(repo *model.Repository) RefView { return RefView{repo: repo} }
+
+// FullViewOf is FullView for a caller that has only the names.
+func FullViewOf(owner, name string) RefView {
+	return FullView(&model.Repository{OwnerName: owner, Name: name})
+}
+
+func (v RefView) owner() string {
+	if v.repo == nil {
+		return ""
+	}
+	return v.repo.OwnerName
+}
+
+func (v RefView) name() string {
+	if v.repo == nil {
+		return ""
+	}
+	return v.repo.Name
+}
 
 func (v RefView) SeesBranch(name string) bool {
 	return v.repo != nil && (v.limits == nil || !v.limits.hidden[name])
+}
+
+func pullOfRef(name plumbing.ReferenceName) (int, bool) {
+	rest, ok := strings.CutPrefix(name.String(), "refs/pull/")
+	if !ok {
+		return 0, false
+	}
+	n, err := strconv.Atoi(strings.TrimSuffix(rest, "/head"))
+	return n, err == nil && PullHeadRef(n) == name
 }
 
 func (v RefView) SeesPull(p *model.PullRequest) bool {
@@ -124,30 +155,53 @@ func (v RefView) SeesCommit(ctx context.Context, sha plumbing.Hash) (bool, error
 }
 
 func (v RefView) seesCommitIn(ctx context.Context, repo *gogit.Repository, sha plumbing.Hash) (bool, error) {
+	return v.commitCheck(ctx, repo)(sha)
+}
+
+// commitCheck lists the tips once for all the commits it is asked about.
+func (v RefView) commitCheck(ctx context.Context, repo *gogit.Repository) func(plumbing.Hash) (bool, error) {
 	if v.repo == nil || v.limits == nil {
-		return v.repo != nil, nil
+		return func(plumbing.Hash) (bool, error) { return v.repo != nil, nil }
 	}
-	commit, err := repo.CommitObject(sha)
-	if errors.Is(err, plumbing.ErrObjectNotFound) {
+	raw := sync.OnceValues(func() (*gogit.Repository, error) { return unfiltered(repo) })
+	branchesAndTags := sync.OnceValues(func() ([]plumbing.Hash, error) {
+		repo, err := raw()
+		if err != nil {
+			return nil, err
+		}
+		return refTips(repo, func(n plumbing.ReferenceName) bool { return !n.IsBranch() || v.SeesBranch(n.Short()) })
+	})
+	pulls := sync.OnceValues(func() ([]plumbing.Hash, error) {
+		repo, err := raw()
+		if err != nil {
+			return nil, err
+		}
+		return v.pullTips(ctx, repo)
+	})
+	return func(sha plumbing.Hash) (bool, error) {
+		repo, err := raw()
+		if err != nil {
+			return false, err
+		}
+		commit, err := repo.CommitObject(sha)
+		if errors.Is(err, plumbing.ErrObjectNotFound) {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
+		}
+		// Nearly every commit asked for is on a branch or a tag, which needs no list of pull requests.
+		for _, list := range []func() ([]plumbing.Hash, error){branchesAndTags, pulls} {
+			tips, err := list()
+			if err != nil {
+				return false, err
+			}
+			if held, err := v.heldBy(ctx, repo, commit, tips); held || err != nil {
+				return held, err
+			}
+		}
 		return false, nil
 	}
-	if err != nil {
-		return false, err
-	}
-	// Nearly every commit asked for is on a branch or a tag, which needs no list of pull requests.
-	tips, err := refTips(repo, func(n plumbing.ReferenceName) bool { return !n.IsBranch() || v.SeesBranch(n.Short()) })
-	if err != nil {
-		return false, err
-	}
-	held, err := v.heldBy(ctx, repo, commit, tips)
-	if held || err != nil {
-		return held, err
-	}
-	tips, err = v.pullTips(ctx, repo)
-	if err != nil {
-		return false, err
-	}
-	return v.heldBy(ctx, repo, commit, tips)
 }
 
 func (v RefView) pullTips(ctx context.Context, repo *gogit.Repository) ([]plumbing.Hash, error) {

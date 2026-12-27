@@ -50,10 +50,10 @@ func newSecurityFixture(t *testing.T, private bool) securityFixture {
 	}
 	svc := service.New(store.New(db), cfg)
 	content := "REGION=eu\nAWS_ACCESS_KEY_ID=" + securityTestKey + "\nBUCKET=b\n"
-	if _, err := svc.Code.CommitFile(context.Background(), repo.owner.name, repo.name, "main", "config/deploy.env", []byte(content), raceAuthor, "Add deploy.env"); err != nil {
+	if _, err := svc.Code.CommitFile(context.Background(), service.FullViewOf(repo.owner.name, repo.name), "main", "config/deploy.env", []byte(content), raceAuthor, "Add deploy.env"); err != nil {
 		t.Fatalf("commit: %v", err)
 	}
-	head, _, err := svc.Code.ResolveRef(context.Background(), repo.owner.name, repo.name, "main")
+	head, _, err := svc.Code.ResolveRef(context.Background(), service.FullViewOf(repo.owner.name, repo.name), "main")
 	if err != nil {
 		t.Fatal(err)
 	}

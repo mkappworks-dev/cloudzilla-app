@@ -17,16 +17,16 @@ import (
 )
 
 // An annotated tag's Hash is its tag object's: peeling costs an object read per tag, and most callers only want names.
-func (s *CodeService) ListRefs(ctx context.Context, owner, repoName, defaultBranch string) (*RefsResult, error) {
-	return s.listRefs(ctx, owner, repoName, defaultBranch, false)
+func (s *CodeService) ListRefs(ctx context.Context, v RefView, defaultBranch string) (*RefsResult, error) {
+	return s.listRefs(ctx, v, defaultBranch, false)
 }
 
-func (s *CodeService) ListRefsPeeled(ctx context.Context, owner, repoName, defaultBranch string) (*RefsResult, error) {
-	return s.listRefs(ctx, owner, repoName, defaultBranch, true)
+func (s *CodeService) ListRefsPeeled(ctx context.Context, v RefView, defaultBranch string) (*RefsResult, error) {
+	return s.listRefs(ctx, v, defaultBranch, true)
 }
 
-func (s *CodeService) listRefs(ctx context.Context, owner, repoName, defaultBranch string, peel bool) (*RefsResult, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) listRefs(ctx context.Context, v RefView, defaultBranch string, peel bool) (*RefsResult, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
@@ -88,8 +88,8 @@ func (s *CodeService) listRefs(ctx context.Context, owner, repoName, defaultBran
 	return &RefsResult{Branches: branches, Tags: tags}, nil
 }
 
-func (s *CodeService) HasBranch(ctx context.Context, owner, repoName, name string) bool {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) HasBranch(ctx context.Context, v RefView, name string) bool {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return false
 	}
@@ -99,12 +99,12 @@ func (s *CodeService) HasBranch(ctx context.Context, owner, repoName, name strin
 
 // The longest branch or tag ending at a segment boundary wins, since a ref like feature/x spans segments. Otherwise the
 // first segment is the ref, so SHAs and unknown refs still resolve (or fail).
-func (s *CodeService) SplitRefPath(ctx context.Context, owner, repoName, refPath string) (ref, path string) {
+func (s *CodeService) SplitRefPath(ctx context.Context, v RefView, refPath string) (ref, path string) {
 	ref, path, _ = strings.Cut(refPath, "/")
 	if path == "" {
 		return ref, path
 	}
-	repo, err := s.openRepo(ctx, owner, repoName)
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return ref, path
 	}
@@ -127,18 +127,18 @@ func (s *CodeService) SplitRefPath(ctx context.Context, owner, repoName, refPath
 	return ref, path
 }
 
-func (s *CodeService) CreateBranch(ctx context.Context, owner, repoName, name, fromRef string, checks ...RefCheck) error {
+func (s *CodeService) CreateBranch(ctx context.Context, v RefView, name, fromRef string, checks ...RefCheck) error {
 	if err := gitref.ValidateBranchName(name); err != nil {
 		return err
 	}
-	repo, err := s.openRepo(ctx, owner, repoName)
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return err
 	}
 	if _, err := repo.Reference(plumbing.NewBranchReferenceName(name), true); err == nil {
 		return errors.New("branch already exists: " + name)
 	}
-	commit, _, err := resolveRef(repo, fromRef)
+	commit, _, err := v.resolve(ctx, repo, fromRef)
 	if err != nil {
 		return fmt.Errorf("from ref not found: %w", err)
 	}
@@ -150,18 +150,18 @@ func (s *CodeService) CreateBranch(ctx context.Context, owner, repoName, name, f
 }
 
 // hash must name a commit already in the repository.
-func (s *CodeService) CreateBranchAt(ctx context.Context, owner, repoName, name string, hash plumbing.Hash, checks ...RefCheck) error {
+func (s *CodeService) CreateBranchAt(ctx context.Context, v RefView, name string, hash plumbing.Hash, checks ...RefCheck) error {
 	if err := gitref.ValidateBranchName(name); err != nil {
 		return err
 	}
-	repo, err := s.openRepo(ctx, owner, repoName)
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return err
 	}
 	if _, err := repo.Reference(plumbing.NewBranchReferenceName(name), true); err == nil {
 		return errors.New("branch already exists: " + name)
 	}
-	if _, err := repo.CommitObject(hash); err != nil {
+	if _, err := v.commitAt(ctx, repo, hash.String()); err != nil {
 		return fmt.Errorf("from ref not found: %w", err)
 	}
 	if err := runChecks(repo, plumbing.ZeroHash, hash, checks); err != nil {
@@ -170,8 +170,8 @@ func (s *CodeService) CreateBranchAt(ctx context.Context, owner, repoName, name 
 	return repo.Storer.SetReference(plumbing.NewHashReference(plumbing.NewBranchReferenceName(name), hash))
 }
 
-func (s *CodeService) ResolveBranchOrTag(ctx context.Context, owner, repoName, short string) (*object.Commit, plumbing.ReferenceName, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) ResolveBranchOrTag(ctx context.Context, v RefView, short string) (*object.Commit, plumbing.ReferenceName, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, "", err
 	}
@@ -187,8 +187,8 @@ func (s *CodeService) ResolveBranchOrTag(ctx context.Context, owner, repoName, s
 	return nil, "", fmt.Errorf("%w: %s", ErrRefNotFound, short)
 }
 
-func (s *CodeService) RefHash(ctx context.Context, owner, repoName string, name plumbing.ReferenceName) string {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) RefHash(ctx context.Context, v RefView, name plumbing.ReferenceName) string {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return ""
 	}
@@ -199,8 +199,8 @@ func (s *CodeService) RefHash(ctx context.Context, owner, repoName string, name 
 	return ref.Hash().String()
 }
 
-func (s *CodeService) DeleteBranch(ctx context.Context, owner, repoName, name string) error {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) DeleteBranch(ctx context.Context, v RefView, name string) error {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return err
 	}
@@ -209,30 +209,30 @@ func (s *CodeService) DeleteBranch(ctx context.Context, owner, repoName, name st
 
 // DeleteBranchAt removes branch name only while it still points at at, so a push since the caller read it keeps its
 // commits: ErrRefMoved otherwise.
-func (s *CodeService) DeleteBranchAt(ctx context.Context, owner, repoName, name string, at plumbing.Hash) error {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) DeleteBranchAt(ctx context.Context, v RefView, name string, at plumbing.Hash) error {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return err
 	}
 	return gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(name), at, plumbing.ZeroHash)
 }
 
-func (s *CodeService) CreateTag(ctx context.Context, owner, repoName, name, fromRef string) error {
-	return s.CreateTagAs(ctx, owner, repoName, name, fromRef, 0)
+func (s *CodeService) CreateTag(ctx context.Context, v RefView, name, fromRef string) error {
+	return s.CreateTagAs(ctx, v, name, fromRef, 0)
 }
 
-func (s *CodeService) CreateTagAs(ctx context.Context, owner, repoName, name, fromRef string, userID int64, checks ...RefCheck) error {
+func (s *CodeService) CreateTagAs(ctx context.Context, v RefView, name, fromRef string, userID int64, checks ...RefCheck) error {
 	if err := gitref.ValidateName(name); err != nil {
 		return err
 	}
-	repo, err := s.openRepo(ctx, owner, repoName)
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return err
 	}
 	if _, err := repo.Reference(plumbing.NewTagReferenceName(name), true); err == nil {
 		return errors.New("tag already exists: " + name)
 	}
-	commit, _, err := resolveRef(repo, fromRef)
+	commit, _, err := v.resolve(ctx, repo, fromRef)
 	if err != nil {
 		return fmt.Errorf("from ref not found: %w", err)
 	}
@@ -246,19 +246,19 @@ func (s *CodeService) CreateTagAs(ctx context.Context, owner, repoName, name, fr
 	return repo.Storer.SetReference(ref)
 }
 
-func (s *CodeService) DeleteTag(ctx context.Context, owner, repoName, name string) error {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) DeleteTag(ctx context.Context, v RefView, name string) error {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return err
 	}
 	return repo.Storer.RemoveReference(plumbing.NewTagReferenceName(name))
 }
 
-func (s *CodeService) GetCodeOwners(ctx context.Context, owner, repoName, defaultBranch string) ([]model.CodeOwnerRule, error) {
+func (s *CodeService) GetCodeOwners(ctx context.Context, v RefView, defaultBranch string) ([]model.CodeOwnerRule, error) {
 	var raw []byte
 	var err error
 	for _, path := range []string{"CODEOWNERS", ".github/CODEOWNERS"} {
-		raw, err = s.GetRawBlob(ctx, owner, repoName, defaultBranch, path)
+		raw, err = s.GetRawBlob(ctx, v, defaultBranch, path)
 		if err == nil {
 			break
 		}

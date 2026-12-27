@@ -114,13 +114,13 @@ type RefUpdate struct {
 }
 
 // It creates the branch if it does not yet exist, as for the first commit in an empty repo.
-func (s *CodeService) CommitFile(ctx context.Context, owner, repoName, branch, filePath string, content []byte, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
+func (s *CodeService) CommitFile(ctx context.Context, v RefView, branch, filePath string, content []byte, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
 	filePath, err := CleanFilePath(filePath)
 	if err != nil {
 		return RefUpdate{}, err
 	}
 
-	repo, err := s.openRepo(ctx, owner, repoName)
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return RefUpdate{}, fmt.Errorf("open repo: %w", err)
 	}
@@ -140,7 +140,7 @@ func (s *CodeService) CommitFile(ctx context.Context, owner, repoName, branch, f
 	return s.commitToBranch(ctx, repo, branch, parent, rootTreeHash, author, message, checks...)
 }
 
-func (s *CodeService) CommitFileOnNewBranch(ctx context.Context, owner, repoName, branch, newBranch, filePath string, content []byte, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
+func (s *CodeService) CommitFileOnNewBranch(ctx context.Context, v RefView, branch, newBranch, filePath string, content []byte, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
 	if err := gitref.ValidateBranchName(newBranch); err != nil {
 		return RefUpdate{}, err
 	}
@@ -148,7 +148,7 @@ func (s *CodeService) CommitFileOnNewBranch(ctx context.Context, owner, repoName
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	repo, err := s.openRepo(ctx, owner, repoName)
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return RefUpdate{}, fmt.Errorf("open repo: %w", err)
 	}
@@ -168,23 +168,23 @@ func (s *CodeService) CommitFileOnNewBranch(ctx context.Context, owner, repoName
 }
 
 // Paths and collisions are checked before any file is opened; a failure after that still moves no ref.
-func (s *CodeService) CommitFiles(ctx context.Context, owner, repoName, branch string, files []UploadedFile, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
-	return s.commitFiles(ctx, owner, repoName, branch, "", files, author, message, checks...)
+func (s *CodeService) CommitFiles(ctx context.Context, v RefView, branch string, files []UploadedFile, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
+	return s.commitFiles(ctx, v, branch, "", files, author, message, checks...)
 }
 
-func (s *CodeService) CommitFilesOnNewBranch(ctx context.Context, owner, repoName, branch, newBranch string, files []UploadedFile, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
+func (s *CodeService) CommitFilesOnNewBranch(ctx context.Context, v RefView, branch, newBranch string, files []UploadedFile, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
 	if err := gitref.ValidateBranchName(newBranch); err != nil {
 		return RefUpdate{}, err
 	}
-	return s.commitFiles(ctx, owner, repoName, branch, newBranch, files, author, message, checks...)
+	return s.commitFiles(ctx, v, branch, newBranch, files, author, message, checks...)
 }
 
-func (s *CodeService) commitFiles(ctx context.Context, owner, repoName, branch, newBranch string, files []UploadedFile, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
+func (s *CodeService) commitFiles(ctx context.Context, v RefView, branch, newBranch string, files []UploadedFile, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
 	paths, err := CleanUploadPaths(files)
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	repo, err := s.openRepo(ctx, owner, repoName)
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return RefUpdate{}, fmt.Errorf("open repo: %w", err)
 	}
@@ -334,8 +334,8 @@ func branchCollisions(repo *gogit.Repository, base *object.Tree, paths []string)
 }
 
 // A path a commit would refuse is left out: the submit names those with a reason.
-func (s *CodeService) ReplacedFiles(ctx context.Context, owner, repoName, branch string, paths []string) ([]string, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) ReplacedFiles(ctx context.Context, v RefView, branch string, paths []string) ([]string, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
@@ -466,8 +466,8 @@ type BranchFile struct {
 	Content []byte
 }
 
-func (s *CodeService) GetBranchFile(ctx context.Context, owner, repoName, branch, filePath string, maxContent int64) (*BranchFile, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) GetBranchFile(ctx context.Context, v RefView, branch, filePath string, maxContent int64) (*BranchFile, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
@@ -496,10 +496,17 @@ func (s *CodeService) GetBranchFile(ctx context.Context, owner, repoName, branch
 	return out, nil
 }
 
-// An edit reads this to recover the text its author opened after the branch moved on. Mode is left unset.
-func (s *CodeService) GetBlobByHash(ctx context.Context, owner, repoName, sha string, maxContent int64) (*BranchFile, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+// maxOpenedVersions is how many commits back an edit's starting text is looked for.
+const maxOpenedVersions = 2000
+
+// An edit reads this to recover the text its author opened after the branch moved on. sha comes from the form, so it has
+// to be a version of path that the branch holds. Mode is left unset.
+func (s *CodeService) GetOpenedVersion(ctx context.Context, v RefView, branch, path, sha string, maxContent int64) (*BranchFile, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
+		return nil, err
+	}
+	if err := branchHeldBlob(ctx, repo, branch, path, plumbing.NewHash(sha)); err != nil {
 		return nil, err
 	}
 	blob, err := repo.BlobObject(plumbing.NewHash(sha))
@@ -528,20 +535,48 @@ func (s *CodeService) GetBlobByHash(ctx context.Context, owner, repoName, sha st
 	return out, nil
 }
 
-// A newPath other than oldPath renames the file, keeping its mode. Unlike CommitFile, it never creates the branch.
-func (s *CodeService) EditFile(ctx context.Context, owner, repoName, branch, oldPath, newPath, baseSHA string, content []byte, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
-	return s.editFile(ctx, owner, repoName, branch, "", oldPath, newPath, baseSHA, content, author, message, checks...)
+func branchHeldBlob(ctx context.Context, repo *gogit.Repository, branch, path string, want plumbing.Hash) error {
+	tip, err := branchTipCommit(repo, branch)
+	if err != nil {
+		return err
+	}
+	iter, err := repo.Log(&gogit.LogOptions{From: tip.Hash, Order: gogit.LogOrderCommitterTime})
+	if err != nil {
+		return err
+	}
+	defer iter.Close()
+	for range maxOpenedVersions {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		c, err := iter.Next()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return err
+		}
+		if e, err := treeEntryAt(repo, c.TreeHash, path); err == nil && e.Hash == want {
+			return nil
+		}
+	}
+	return plumbing.ErrObjectNotFound
 }
 
-func (s *CodeService) EditFileOnNewBranch(ctx context.Context, owner, repoName, branch, newBranch, oldPath, newPath, baseSHA string, content []byte, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
+// A newPath other than oldPath renames the file, keeping its mode. Unlike CommitFile, it never creates the branch.
+func (s *CodeService) EditFile(ctx context.Context, v RefView, branch, oldPath, newPath, baseSHA string, content []byte, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
+	return s.editFile(ctx, v, branch, "", oldPath, newPath, baseSHA, content, author, message, checks...)
+}
+
+func (s *CodeService) EditFileOnNewBranch(ctx context.Context, v RefView, branch, newBranch, oldPath, newPath, baseSHA string, content []byte, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
 	if err := gitref.ValidateBranchName(newBranch); err != nil {
 		return RefUpdate{}, err
 	}
-	return s.editFile(ctx, owner, repoName, branch, newBranch, oldPath, newPath, baseSHA, content, author, message, checks...)
+	return s.editFile(ctx, v, branch, newBranch, oldPath, newPath, baseSHA, content, author, message, checks...)
 }
 
-func (s *CodeService) FreeBranchName(ctx context.Context, owner, repoName, prefix string) (string, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) FreeBranchName(ctx context.Context, v RefView, prefix string) (string, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return "", err
 	}
@@ -557,8 +592,8 @@ func (s *CodeService) FreeBranchName(ctx context.Context, owner, repoName, prefi
 	}
 }
 
-func (s *CodeService) BranchExists(ctx context.Context, owner, repoName, branch string) (bool, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) BranchExists(ctx context.Context, v RefView, branch string) (bool, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return false, err
 	}
@@ -569,7 +604,7 @@ func (s *CodeService) BranchExists(ctx context.Context, owner, repoName, branch 
 	return err == nil, err
 }
 
-func (s *CodeService) editFile(ctx context.Context, owner, repoName, branch, newBranch, oldPath, newPath, baseSHA string, content []byte, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
+func (s *CodeService) editFile(ctx context.Context, v RefView, branch, newBranch, oldPath, newPath, baseSHA string, content []byte, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
 	// A pushed path CleanFilePath would rewrite, such as one with a backslash,
 	// must not be renamed by an edit that leaves the path field alone.
 	if newPath != oldPath {
@@ -578,7 +613,7 @@ func (s *CodeService) editFile(ctx context.Context, owner, repoName, branch, new
 			return RefUpdate{}, err
 		}
 	}
-	repo, err := s.openRepo(ctx, owner, repoName)
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return RefUpdate{}, fmt.Errorf("open repo: %w", err)
 	}
@@ -615,8 +650,8 @@ func (s *CodeService) editFile(ctx context.Context, owner, repoName, branch, new
 }
 
 // DeleteFile returns the nearest folder of filePath that remains, "" for the root.
-func (s *CodeService) DeleteFile(ctx context.Context, owner, repoName, branch, filePath, baseSHA string, author GitAuthor, message string, checks ...RefCheck) (string, RefUpdate, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) DeleteFile(ctx context.Context, v RefView, branch, filePath, baseSHA string, author GitAuthor, message string, checks ...RefCheck) (string, RefUpdate, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return "", RefUpdate{}, fmt.Errorf("open repo: %w", err)
 	}
@@ -880,12 +915,12 @@ func pathCollision(p string, mode filemode.FileMode) error {
 	return fmt.Errorf("%w: %s is a %s", ErrPathCollision, p, kind)
 }
 
-func (s *CodeService) ArchiveZip(ctx context.Context, owner, repoName, ref string, w io.Writer) error {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) ArchiveZip(ctx context.Context, v RefView, ref string, w io.Writer) error {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return fmt.Errorf("open repo: %w", err)
 	}
-	commit, _, err := resolveRef(repo, ref)
+	commit, _, err := v.resolve(ctx, repo, ref)
 	if err != nil {
 		return fmt.Errorf("resolve ref: %w", err)
 	}
@@ -895,7 +930,7 @@ func (s *CodeService) ArchiveZip(ctx context.Context, owner, repoName, ref strin
 	}
 
 	zw := zip.NewWriter(w)
-	prefix := repoName + "-" + strings.ReplaceAll(ref, "/", "-") + "/"
+	prefix := v.name() + "-" + strings.ReplaceAll(ref, "/", "-") + "/"
 	walker := object.NewTreeWalker(tree, true, nil)
 	defer walker.Close()
 	for {
@@ -932,21 +967,21 @@ func (s *CodeService) ArchiveZip(ctx context.Context, owner, repoName, ref strin
 
 const maxFileList = 2000
 
-func (s *CodeService) ListAllFiles(ctx context.Context, owner, repoName, ref string) ([]string, error) {
-	files, _, err := s.ListAllFilesTruncated(ctx, owner, repoName, ref)
+func (s *CodeService) ListAllFiles(ctx context.Context, v RefView, ref string) ([]string, error) {
+	files, _, err := s.ListAllFilesTruncated(ctx, v, ref)
 	return files, err
 }
 
-func (s *CodeService) ListAllFilesTruncated(ctx context.Context, owner, repoName, ref string) ([]string, bool, error) {
-	return s.listFiles(ctx, owner, repoName, ref, maxFileList)
+func (s *CodeService) ListAllFilesTruncated(ctx context.Context, v RefView, ref string) ([]string, bool, error) {
+	return s.listFiles(ctx, v, ref, maxFileList)
 }
 
-func (s *CodeService) listFiles(ctx context.Context, owner, repoName, ref string, limit int) ([]string, bool, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) listFiles(ctx context.Context, v RefView, ref string, limit int) ([]string, bool, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, false, err
 	}
-	commit, _, err := resolveRef(repo, ref)
+	commit, _, err := v.resolve(ctx, repo, ref)
 	if err != nil {
 		return nil, false, err
 	}

@@ -38,6 +38,7 @@ func newRepoHandler(t *testing.T, db *sql.DB) *handler.Handler {
 	svc := &service.Services{
 		User:        userSvc,
 		Repo:        repoSvc,
+		RefAccess:   service.NewRefAccessService(store.NewInviteListStore(db), repoSvc, nil),
 		AuditLog:    service.NewAuditService(store.NewAuditLogStore(db)),
 		SiteSetting: service.NewSiteSettingService(store.NewSiteSettingStore(db), store.NewUserStore(db)),
 	}

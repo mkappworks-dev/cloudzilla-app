@@ -11,6 +11,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -79,7 +80,7 @@ func TestMergePull_RebaseConflictIsRefusedAndWritesNothing(t *testing.T) {
 func TestMergePull_RebaseOfAMergeCommitIsRefused(t *testing.T) {
 	r := seedEditRepo(t)
 	seedOpenPull(t, r.db, r.seededRepo)
-	if _, err := r.code.ThreeWayMergePullRequest(context.Background(), r.owner.name, r.name, "feature", "main", branchHash(t, r.git, "main"), raceAuthor, ""); err != nil {
+	if _, err := r.code.ThreeWayMergePullRequest(context.Background(), service.FullViewOf(r.owner.name, r.name), "feature", "main", branchHash(t, r.git, "main"), raceAuthor, ""); err != nil {
 		t.Fatal(err)
 	}
 	before := branchHash(t, r.git, "main")
@@ -216,7 +217,7 @@ func TestMergedPull_DeleteAndRestoreTheHeadBranch(t *testing.T) {
 	if res := r.headBranch(t, http.MethodDelete, r.owner.token); res.code != http.StatusOK {
 		t.Fatalf("delete = %d %s", res.code, res.body)
 	}
-	if h := r.code.RefHash(context.Background(), r.owner.name, r.name, plumbing.NewBranchReferenceName("feature")); h != "" {
+	if h := r.code.RefHash(context.Background(), service.FullViewOf(r.owner.name, r.name), plumbing.NewBranchReferenceName("feature")); h != "" {
 		t.Errorf("feature still points at %s", h)
 	}
 	page := r.pullPage(t, r.owner.token)
@@ -265,7 +266,7 @@ func TestMergePull_AutoDeletesTheHeadBranchWhenEnabled(t *testing.T) {
 	if code, body := r.mergeVia(t, "squash"); code != http.StatusOK {
 		t.Fatalf("merge = %d %s", code, body)
 	}
-	if h := r.code.RefHash(context.Background(), r.owner.name, r.name, plumbing.NewBranchReferenceName("feature")); h != "" {
+	if h := r.code.RefHash(context.Background(), service.FullViewOf(r.owner.name, r.name), plumbing.NewBranchReferenceName("feature")); h != "" {
 		t.Errorf("feature still points at %s after the merge", h)
 	}
 }

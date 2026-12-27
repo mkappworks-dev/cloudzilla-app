@@ -228,7 +228,7 @@ func TestRunSources_AForkFetchesNothingBeforeApproval(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := o.svcs.Code.CreateBranch(testCtx, fork.OwnerName, fork.Name, "fix", "main"); err != nil {
+			if err := o.svcs.Code.CreateBranch(testCtx, service.FullViewOf(fork.OwnerName, fork.Name), "fix", "main"); err != nil {
 				t.Fatal(err)
 			}
 			files := map[string]string{"b.txt": "b"}

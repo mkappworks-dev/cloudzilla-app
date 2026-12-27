@@ -22,6 +22,10 @@ func (h *Handler) PageForkRepo(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 
 	me := view.ForkOwner{Name: claims.Username}
 	if strings.EqualFold(claims.Username, repo.OwnerName) {
@@ -48,7 +52,7 @@ func (h *Handler) PageForkRepo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var defaultBranch string
-	if h.Services.Code.HasBranch(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch) {
+	if h.Services.Code.HasBranch(ctx, refs, repo.DefaultBranch) {
 		defaultBranch = repo.DefaultBranch
 	}
 

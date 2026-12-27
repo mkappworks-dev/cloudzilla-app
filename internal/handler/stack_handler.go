@@ -169,7 +169,11 @@ func (h *Handler) renderMergeBox(w http.ResponseWriter, r *http.Request, repo *m
 		msg = branchMovedMsg
 	}
 	toast(w, "error", msg)
-	box := h.mergeBox(ctx, repo, pull, h.pullStack(ctx, pull), h.headStatuses(ctx, repo.OwnerName, repo.Name, pull),
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
+	box := h.mergeBox(ctx, refs, repo, pull, h.pullStack(ctx, pull), h.headStatuses(ctx, refs, repo.OwnerName, repo.Name, pull),
 		userID, h.Services.Repo.CanWrite(ctx, repo, userID), h.Services.Repo.CanManage(ctx, repo, userID))
 	h.render(w, r, components.MergeabilityBox(box))
 }

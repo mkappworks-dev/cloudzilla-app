@@ -27,12 +27,12 @@ func (h *Handler) readableForkParent(r *http.Request, fork *model.Repository, vi
 	return parent
 }
 
-func (h *Handler) forkSyncStrip(r *http.Request, fork *model.Repository, viewerID *int64, canWrite bool) *view.ForkSyncStrip {
+func (h *Handler) forkSyncStrip(r *http.Request, refs service.RefView, fork *model.Repository, viewerID *int64, canWrite bool) *view.ForkSyncStrip {
 	parent := h.readableForkParent(r, fork, viewerID)
 	if parent == nil {
 		return nil
 	}
-	div, err := h.Services.Code.ForkDivergence(r.Context(), fork.OwnerName, fork.Name, fork.DefaultBranch, parent.OwnerName, parent.Name, parent.DefaultBranch)
+	div, err := h.Services.Code.ForkDivergence(r.Context(), refs, fork.DefaultBranch, h.embeddedRefs(r.Context(), parent, viewerID), parent.DefaultBranch)
 	if err != nil {
 		if !errors.Is(err, service.ErrNoCommonAncestor) && !errors.Is(err, service.ErrEmptyRepo) && !errors.Is(err, service.ErrRefNotFound) {
 			slog.Warn("fork sync: compare with parent failed", "repo_id", fork.ID, "parent_id", parent.ID, "error", err)
@@ -84,7 +84,15 @@ func (h *Handler) SyncFork(w http.ResponseWriter, r *http.Request) {
 	}
 	// The secrets are in the parent already, and refusing them would leave the fork unable to sync.
 	secrets := h.branchSecretScan(r.Context(), fork, fork.DefaultBranch, claims.UserID).AlertOnly()
-	upd, err := h.Services.Code.SyncFork(r.Context(), fork.OwnerName, fork.Name, fork.DefaultBranch, parent.OwnerName, parent.Name, parent.DefaultBranch, author, h.pushCheck(r, fork, fork.DefaultBranch, claims.UserID, service.ByPerson, secrets))
+	forkRefs, ok := h.refView(w, r, fork)
+	if !ok {
+		return
+	}
+	parentRefs, ok := h.refView(w, r, parent)
+	if !ok {
+		return
+	}
+	upd, err := h.Services.Code.SyncFork(r.Context(), forkRefs, fork.DefaultBranch, parentRefs, parent.DefaultBranch, author, h.pushCheck(r, fork, fork.DefaultBranch, claims.UserID, service.ByPerson, secrets))
 	switch {
 	case service.IsRuleRefusal(err):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())

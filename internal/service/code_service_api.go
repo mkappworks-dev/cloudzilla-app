@@ -148,8 +148,8 @@ func apiFileChanges(files []FileDiff) []APIFileChange {
 }
 
 // Protected is left for the caller to fill.
-func (s *CodeService) APIBranches(ctx context.Context, owner, repoName, defaultBranch string) ([]APIBranch, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) APIBranches(ctx context.Context, v RefView, defaultBranch string) ([]APIBranch, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
@@ -167,8 +167,8 @@ func (s *CodeService) APIBranches(ctx context.Context, owner, repoName, defaultB
 	return branches, nil
 }
 
-func (s *CodeService) APIBranch(ctx context.Context, owner, repoName, name, defaultBranch string) (*APIBranch, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) APIBranch(ctx context.Context, v RefView, name, defaultBranch string) (*APIBranch, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
@@ -179,8 +179,8 @@ func (s *CodeService) APIBranch(ctx context.Context, owner, repoName, name, defa
 	return &APIBranch{Name: name, SHA: ref.Hash().String(), Default: name == defaultBranch}, nil
 }
 
-func (s *CodeService) APITags(ctx context.Context, owner, repoName string) ([]APITag, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) APITags(ctx context.Context, v RefView) ([]APITag, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
@@ -197,12 +197,12 @@ func (s *CodeService) APITags(ctx context.Context, owner, repoName string) ([]AP
 	return tags, nil
 }
 
-func (s *CodeService) APICommits(ctx context.Context, owner, repoName, ref, path string, page, perPage int) (commits []APICommit, hasNext bool, err error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) APICommits(ctx context.Context, v RefView, ref, path string, page, perPage int) (commits []APICommit, hasNext bool, err error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, false, err
 	}
-	head, _, err := resolveRef(repo, ref)
+	head, _, err := v.resolve(ctx, repo, ref)
 	if err != nil {
 		return nil, false, err
 	}
@@ -237,12 +237,12 @@ func (s *CodeService) APICommits(ctx context.Context, owner, repoName, ref, path
 	return commits, hasNext, nil
 }
 
-func (s *CodeService) APICommitDetail(ctx context.Context, owner, repoName, ref string) (*APICommitDetail, error) {
-	commit, _, err := s.ResolveRef(ctx, owner, repoName, ref)
+func (s *CodeService) APICommitDetail(ctx context.Context, v RefView, ref string) (*APICommitDetail, error) {
+	commit, _, err := s.ResolveRef(ctx, v, ref)
 	if err != nil {
 		return nil, err
 	}
-	detail, err := s.GetCommit(ctx, owner, repoName, commit.Hash.String())
+	detail, err := s.GetCommit(ctx, v, commit.Hash.String())
 	if err != nil {
 		return nil, err
 	}
@@ -256,16 +256,16 @@ func (s *CodeService) APICommitDetail(ctx context.Context, owner, repoName, ref 
 
 // APICompare summarises head against base the way a pull request from head into base would: commits head has that base
 // lacks, and the diff from their merge base.
-func (s *CodeService) APICompare(ctx context.Context, owner, repoName, headOwner, headName, base, head string) (*APIComparison, error) {
-	repo, headHash, err := s.openForCompare(ctx, owner, repoName, headOwner, headName, head)
+func (s *CodeService) APICompare(ctx context.Context, v, headView RefView, base, head string) (*APIComparison, error) {
+	repo, headHash, err := s.openForCompare(ctx, v, headView, head)
 	if err != nil {
 		return nil, err
 	}
-	baseCommit, _, err := resolveRef(repo, base)
+	baseCommit, _, err := v.resolve(ctx, repo, base)
 	if err != nil {
 		return nil, err
 	}
-	headCommit, err := compareHead(repo, head, headHash)
+	headCommit, err := compareHead(ctx, v, repo, head, headHash)
 	if err != nil {
 		return nil, err
 	}
@@ -313,12 +313,12 @@ func (s *CodeService) APICompare(ctx context.Context, owner, repoName, headOwner
 	return out, nil
 }
 
-func (s *CodeService) APIContents(ctx context.Context, owner, repoName, ref, path string, maxInline int64) (file *APIFile, dir *APIDir, err error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) APIContents(ctx context.Context, v RefView, ref, path string, maxInline int64) (file *APIFile, dir *APIDir, err error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, nil, err
 	}
-	commit, resolved, err := resolveRef(repo, ref)
+	commit, resolved, err := v.resolve(ctx, repo, ref)
 	if err != nil {
 		return nil, nil, err
 	}

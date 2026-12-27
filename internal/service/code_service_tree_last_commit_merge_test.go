@@ -103,7 +103,7 @@ func TestLastCommitTouching_AfterAMerge(t *testing.T) {
 		"src":           head,
 	}
 	for path, wantHash := range want {
-		got, err := svc.LastCommitForPath(ctx, "alice", "demo", "main", path)
+		got, err := svc.LastCommitForPath(ctx, FullViewOf("alice", "demo"), "main", path)
 		if err != nil || got == nil {
 			t.Fatalf("LastCommitForPath(%s) = %v, %v", path, got, err)
 		}
@@ -113,12 +113,12 @@ func TestLastCommitTouching_AfterAMerge(t *testing.T) {
 	}
 
 	// At the merge, src/record.ts matches the feature parent, so that commit made it.
-	got, err := svc.LastCommitForPath(ctx, "alice", "demo", merge.String(), "src/record.ts")
+	got, err := svc.LastCommitForPath(ctx, FullViewOf("alice", "demo"), merge.String(), "src/record.ts")
 	if err != nil || got == nil || got.Hash != feature {
 		t.Errorf("record.ts at the merge = %v, %v; want %s", got, err, feature)
 	}
 
-	entries, err := svc.ListEntriesWithLastCommit(ctx, testRepo(1, "alice"), "main", "")
+	entries, err := svc.ListEntriesWithLastCommit(ctx, FullView(testRepo(1, "alice")), "main", "")
 	if err != nil {
 		t.Fatal(err)
 	}

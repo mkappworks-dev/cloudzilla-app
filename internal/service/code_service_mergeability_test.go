@@ -130,7 +130,7 @@ func TestMergeability_Clean(t *testing.T) {
 	pushBranch(t, work, "main")
 	pushBranch(t, work, "feature")
 
-	m, err := svc.Mergeability(context.Background(), "alice", "clean", "main", "feature")
+	m, err := svc.Mergeability(context.Background(), FullViewOf("alice", "clean"), "main", "feature")
 	if err != nil {
 		t.Fatalf("Mergeability: %v", err)
 	}
@@ -167,7 +167,7 @@ func TestMergeability_Conflicts(t *testing.T) {
 	pushBranch(t, work, "main")
 	pushBranch(t, work, "feature")
 
-	m, err := svc.Mergeability(context.Background(), "alice", "conflict", "main", "feature")
+	m, err := svc.Mergeability(context.Background(), FullViewOf("alice", "conflict"), "main", "feature")
 	if err != nil {
 		t.Fatalf("Mergeability: %v", err)
 	}
@@ -189,7 +189,7 @@ func TestMergeability_NoCommonAncestor(t *testing.T) {
 	setBranch(t, h.repo, "main", h.line(2))
 	setBranch(t, h.repo, "orphan", h.line(2))
 
-	m, err := NewCodeService(czconfig.GitConfig{ReposRoot: root}).Mergeability(context.Background(), "alice", "unrelated", "main", "orphan")
+	m, err := NewCodeService(czconfig.GitConfig{ReposRoot: root}).Mergeability(context.Background(), FullViewOf("alice", "unrelated"), "main", "orphan")
 	if err != nil {
 		t.Fatalf("Mergeability: %v", err)
 	}
@@ -204,7 +204,7 @@ func TestMergeability_AfterMergingBaseIntoHead(t *testing.T) {
 	merged := r.mergeMainIntoFeature(t)
 	r.commit(t, "main", "c.txt", "c\n")
 
-	m, err := r.svc.Mergeability(context.Background(), "alice", "pulls", "main", "feature")
+	m, err := r.svc.Mergeability(context.Background(), FullViewOf("alice", "pulls"), "main", "feature")
 	if err != nil {
 		t.Fatalf("Mergeability: %v", err)
 	}
@@ -232,7 +232,7 @@ func TestMergeability_ReadsOnlyTheHistorySinceTheFork(t *testing.T) {
 	setBranch(t, h.repo, "feature", h.commit("Merge main", feature, merged))
 	setBranch(t, h.repo, "main", h.commit("Main change 2", merged))
 
-	m, err := NewCodeService(czconfig.GitConfig{ReposRoot: root}).Mergeability(context.Background(), "alice", "shallow", "main", "feature")
+	m, err := NewCodeService(czconfig.GitConfig{ReposRoot: root}).Mergeability(context.Background(), FullViewOf("alice", "shallow"), "main", "feature")
 	if err != nil {
 		t.Fatalf("Mergeability: %v", err)
 	}

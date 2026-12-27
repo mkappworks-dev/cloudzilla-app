@@ -39,12 +39,12 @@ func (s *CodeService) summarizeCommits(ctx context.Context, commits []*object.Co
 	return out
 }
 
-func (s *CodeService) SignatureForCommit(ctx context.Context, owner, repoName, sha string) SignatureResult {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) SignatureForCommit(ctx context.Context, v RefView, sha string) SignatureResult {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return SignatureResult{}
 	}
-	c, err := repo.CommitObject(plumbing.NewHash(sha))
+	c, err := v.commitAt(ctx, repo, sha)
 	if err != nil {
 		return SignatureResult{}
 	}

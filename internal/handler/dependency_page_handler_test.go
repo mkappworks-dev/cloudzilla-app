@@ -52,7 +52,7 @@ func commitManifests(t *testing.T, reposRoot string, repo seededRepo, files map[
 	}
 	code := service.NewCodeService(config.GitConfig{ReposRoot: reposRoot})
 	for path, content := range files {
-		if _, err := code.CommitFile(t.Context(), repo.owner.name, repo.name, "main", path, []byte(content),
+		if _, err := code.CommitFile(t.Context(), service.FullViewOf(repo.owner.name, repo.name), "main", path, []byte(content),
 			service.GitAuthor{Name: "T", Email: "t@example.test"}, "add "+path); err != nil {
 			t.Fatalf("commit %s: %v", path, err)
 		}

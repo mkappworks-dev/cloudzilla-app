@@ -167,7 +167,7 @@ func TestRun_SeedsEveryShapeTheUIRenders(t *testing.T) {
 	if err := db.QueryRow(`SELECT owner_name, name FROM repositories ORDER BY id LIMIT 1`).Scan(&owner, &name); err != nil {
 		t.Fatal(err)
 	}
-	if p, err := svcs.Code.ListBranchPage(context.Background(), owner, name, "main", "", "", 2, 20); err != nil || len(p.Rows) == 0 {
+	if p, err := svcs.Code.ListBranchPage(context.Background(), service.FullViewOf(owner, name), "main", "", "", 2, 20); err != nil || len(p.Rows) == 0 {
 		t.Errorf("%s/%s has no second page of branches (err %v)", owner, name, err)
 	}
 
@@ -247,10 +247,10 @@ func TestRun_FillsEveryRepository(t *testing.T) {
 			WHERE r.owner_name = $1 AND r.name = $2 AND p.base_branch = 'release/next'`, owner, name).Scan(&base, &head); err != nil {
 			t.Fatalf("%s/%s pull request into a release branch: %v", owner, name, err)
 		}
-		if m, err := svcs.Code.Mergeability(ctx, owner, name, base, head); err != nil || !m.HasConflicts {
+		if m, err := svcs.Code.Mergeability(ctx, service.FullViewOf(owner, name), base, head); err != nil || !m.HasConflicts {
 			t.Errorf("%s/%s %s into %s = %+v (err %v), want a conflict", owner, name, head, base, m, err)
 		}
-		if ahead, err := svcs.Code.NewestBranchAhead(ctx, owner, name, "", "", "main"); err != nil || !strings.HasPrefix(ahead, "chore/") {
+		if ahead, err := svcs.Code.NewestBranchAhead(ctx, service.FullViewOf(owner, name), service.FullViewOf("", ""), "main"); err != nil || !strings.HasPrefix(ahead, "chore/") {
 			t.Errorf("%s/%s newest branch ahead = %q (err %v), want the one without a pull request", owner, name, ahead, err)
 		}
 	}

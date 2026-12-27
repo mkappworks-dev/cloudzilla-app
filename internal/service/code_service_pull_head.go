@@ -15,12 +15,12 @@ func PullHeadRef(number int) plumbing.ReferenceName {
 }
 
 // CopyPullHead writes no ref: the PR number is not known until the row exists.
-func (s *CodeService) CopyPullHead(ctx context.Context, headOwner, headName, headBranch, baseOwner, baseName string) (plumbing.Hash, error) {
-	head, err := s.openRepo(ctx, headOwner, headName)
+func (s *CodeService) CopyPullHead(ctx context.Context, headView RefView, headBranch string, baseView RefView) (plumbing.Hash, error) {
+	head, err := s.openView(ctx, headView)
 	if err != nil {
 		return plumbing.ZeroHash, fmt.Errorf("open head repository: %w", err)
 	}
-	base, err := s.openRepo(ctx, baseOwner, baseName)
+	base, err := s.openView(ctx, baseView)
 	if err != nil {
 		return plumbing.ZeroHash, fmt.Errorf("open base repository: %w", err)
 	}
@@ -68,8 +68,8 @@ func copyObjects(src, dst *gogit.Repository, tip plumbing.Hash) error {
 	return nil
 }
 
-func (s *CodeService) SetPullHeadRef(ctx context.Context, owner, repoName string, number int, commit plumbing.Hash) error {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) SetPullHeadRef(ctx context.Context, v RefView, number int, commit plumbing.Hash) error {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return err
 	}

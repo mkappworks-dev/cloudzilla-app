@@ -21,6 +21,10 @@ func (h *Handler) PagePulse(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	userID := viewerOf(r)
 
 	// Totals start where the weekly charts do, so each card's figures cover its chart's dates.
@@ -44,7 +48,7 @@ func (h *Handler) PagePulse(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("pulse: count pulls merged failed", "repo_id", repo.ID, "error", err)
 	}
 
-	commitsWeekly, err := h.Services.Code.CommitsPerWeek(r.Context(), owner, repoName, repo.DefaultBranch, pulseWeeks)
+	commitsWeekly, err := h.Services.Code.CommitsPerWeek(r.Context(), refs, repo.DefaultBranch, pulseWeeks)
 	if err != nil {
 		slog.Warn("pulse: weekly commits failed", "repo_id", repo.ID, "error", err)
 	}

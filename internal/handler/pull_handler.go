@@ -105,6 +105,10 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 
 	var req createPRRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -140,7 +144,7 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 	go h.Services.Event.Record(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventPROpened, map[string]any{"number": pr.Number, "title": pr.Title})
 
 	go func(owner, repoName string, pr *model.PullRequest, defaultBranch string) {
-		diff, err := h.Services.Code.GetPullDiff(r.Context(), owner, repoName, pr.BaseBranch, pr.HeadRef())
+		diff, err := h.Services.Code.GetPullDiff(r.Context(), refs, pr.BaseBranch, pr.HeadRef())
 		if err != nil {
 			return
 		}
@@ -148,7 +152,7 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 		for _, f := range diff.Files {
 			changedFiles = append(changedFiles, f.NewPath)
 		}
-		rules, err := h.Services.Code.GetCodeOwners(r.Context(), owner, repoName, defaultBranch)
+		rules, err := h.Services.Code.GetCodeOwners(r.Context(), refs, defaultBranch)
 		if err != nil || len(rules) == 0 {
 			return
 		}
@@ -423,6 +427,10 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
 	if err != nil {
 		writeError(w, http.StatusNotFound, "pull request not found")
@@ -444,7 +452,7 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, needsRestackUpdateMessage)
 		return
 	}
-	headCommit, _, err := h.Services.Code.ResolveRef(r.Context(), owner, repoName, pr.HeadBranch)
+	headCommit, _, err := h.Services.Code.ResolveRef(r.Context(), refs, pr.HeadBranch)
 	if err != nil {
 		writeError(w, http.StatusUnprocessableEntity, "the head branch no longer exists")
 		return
@@ -455,7 +463,7 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	secrets := h.branchSecretScan(r.Context(), repo, pr.HeadBranch, claims.UserID)
-	upd, err := h.Services.Code.UpdatePullBranch(r.Context(), owner, repoName, pr.BaseBranch, pr.HeadBranch, headCommit.Hash, author, h.pushCheck(r, repo, pr.HeadBranch, claims.UserID, service.ByServer, secrets))
+	upd, err := h.Services.Code.UpdatePullBranch(r.Context(), refs, pr.BaseBranch, pr.HeadBranch, headCommit.Hash, author, h.pushCheck(r, repo, pr.HeadBranch, claims.UserID, service.ByServer, secrets))
 	switch {
 	case service.IsRuleRefusal(err):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
@@ -534,7 +542,7 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 	}
 	var headHash plumbing.Hash
 	var headSHA string
-	if headCommit, _, err := h.Services.Code.ResolveRef(ctx, owner, repoName, pr.HeadRef()); err == nil {
+	if headCommit, _, err := h.Services.Code.ResolveRef(ctx, service.FullView(repo), pr.HeadRef()); err == nil {
 		headHash = headCommit.Hash
 		headSHA = headHash.String()
 	}
@@ -550,7 +558,7 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 	}
 	var commitRefs []service.ClosingRef
 	if pr.BaseBranch == repo.DefaultBranch && !headHash.IsZero() {
-		refs, err := h.Services.Code.ClosingRefsInMerge(ctx, owner, repoName, pr.BaseBranch, headHash)
+		refs, err := h.Services.Code.ClosingRefsInMerge(ctx, service.FullView(repo), pr.BaseBranch, headHash)
 		if err != nil {
 			slog.Warn("merge pull: reading closing references failed; commit messages won't close issues",
 				"owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
@@ -559,13 +567,13 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 	}
 
 	var baseSHA string
-	if baseCommit, _, err := h.Services.Code.ResolveRef(ctx, owner, repoName, pr.BaseBranch); err == nil {
+	if baseCommit, _, err := h.Services.Code.ResolveRef(ctx, service.FullView(repo), pr.BaseBranch); err == nil {
 		baseSHA = baseCommit.Hash.String()
 	}
 
 	// Counted before the merge: afterwards a fast-forward or merge commit leaves nothing between base and head.
 	mergedCommits := ""
-	commits, err := h.Services.Code.PullCommitsUnverified(ctx, owner, repoName, pr.BaseBranch, pr.HeadRef())
+	commits, err := h.Services.Code.PullCommitsUnverified(ctx, service.FullView(repo), pr.BaseBranch, pr.HeadRef())
 	if err == nil {
 		mergedCommits = strconv.Itoa(len(commits))
 	}
@@ -609,13 +617,13 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 	var mergedHash plumbing.Hash
 	switch strategy {
 	case "merge":
-		mergedHash, err = h.Services.Code.ThreeWayMergePullRequest(ctx, owner, repoName, pr.BaseBranch, pr.HeadRef(), headHash, *author, message)
+		mergedHash, err = h.Services.Code.ThreeWayMergePullRequest(ctx, service.FullView(repo), pr.BaseBranch, pr.HeadRef(), headHash, *author, message)
 	case "squash":
-		mergedHash, err = h.Services.Code.SquashMergePullRequest(ctx, owner, repoName, pr.BaseBranch, pr.HeadRef(), headHash, *author, message)
+		mergedHash, err = h.Services.Code.SquashMergePullRequest(ctx, service.FullView(repo), pr.BaseBranch, pr.HeadRef(), headHash, *author, message)
 	case "rebase":
-		mergedHash, err = h.Services.Code.RebaseMergePullRequest(ctx, owner, repoName, pr.BaseBranch, pr.HeadRef(), headHash)
+		mergedHash, err = h.Services.Code.RebaseMergePullRequest(ctx, service.FullView(repo), pr.BaseBranch, pr.HeadRef(), headHash)
 	default:
-		mergedHash, err = h.Services.Code.MergePullRequest(ctx, owner, repoName, pr.BaseBranch, pr.HeadRef(), headHash)
+		mergedHash, err = h.Services.Code.MergePullRequest(ctx, service.FullView(repo), pr.BaseBranch, pr.HeadRef(), headHash)
 	}
 	if errors.Is(err, service.ErrRefMoved) {
 		return nil, &mergeRefusal{http.StatusConflict, branchMovedMsg}
@@ -675,7 +683,7 @@ func (h *Handler) autoMergeRefusal(ctx context.Context, repo *model.Repository, 
 	if err != nil {
 		return nil, err
 	}
-	head, _, err := h.Services.Code.ResolveRef(ctx, repo.OwnerName, repo.Name, pr.HeadRef())
+	head, _, err := h.Services.Code.ResolveRef(ctx, service.FullView(repo), pr.HeadRef())
 	if err != nil {
 		return nil, nil
 	}
@@ -750,7 +758,7 @@ func (h *Handler) mergedLFS(ctx context.Context, repo *model.Repository, pr *mod
 	if !pr.CrossRepo || pr.HeadRepoID == nil {
 		return nil, nil
 	}
-	pointers, err := h.Services.Code.LFSPointers(ctx, repo.OwnerName, repo.Name, pr.BaseBranch, head)
+	pointers, err := h.Services.Code.LFSPointers(ctx, service.FullView(repo), pr.BaseBranch, head)
 	if err != nil {
 		return nil, fmt.Errorf("find lfs pointers: %w", err)
 	}
@@ -764,7 +772,7 @@ func (h *Handler) mergedLFS(ctx context.Context, repo *model.Repository, pr *mod
 // A merge moves the branch without a git push, so its `on: push` Runs are created here; the other AfterPush side effects
 // stay out because the merge path already runs its own webhooks and events.
 func (h *Handler) runPushWorkflows(ctx context.Context, repo *model.Repository, userID int64, branch, oldSHA string) {
-	tip, _, err := h.Services.Code.ResolveRef(ctx, repo.OwnerName, repo.Name, branch)
+	tip, _, err := h.Services.Code.ResolveRef(ctx, service.FullView(repo), branch)
 	if err != nil {
 		slog.Warn("merge pull: resolve new tip for workflow runs failed", "repo_id", repo.ID, "branch", branch, "error", err)
 		return
@@ -833,7 +841,12 @@ const maxExpandGap = 100_000
 func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
-	if _, ok := h.readableRepoJSON(w, r, owner, repoName); !ok {
+	repo, ok := h.readableRepoJSON(w, r, owner, repoName)
+	if !ok {
+		return
+	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
 		return
 	}
 	number, err := strconv.Atoi(chi.URLParam(r, "number"))
@@ -868,7 +881,7 @@ func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request)
 	at := q.Get("at")
 	if at != "" {
 		base, _, _ := pullDiffRefs(pull)
-		commits, err := h.Services.Code.PullCommitsUnverified(r.Context(), owner, repoName, base, head)
+		commits, err := h.Services.Code.PullCommitsUnverified(r.Context(), refs, base, head)
 		if err != nil || !slices.ContainsFunc(commits, func(c service.CommitSummary) bool { return c.FullHash == at }) {
 			writeError(w, http.StatusNotFound, "commit not found in this pull request")
 			return
@@ -893,7 +906,7 @@ func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request)
 	}
 	clicked := e.FocusKey(dir)
 	shown, rest := e.Gap.Split(dir)
-	lines, err := h.Services.Code.ContextLines(r.Context(), owner, repoName, head, path, blob, shown.From, shown.To, delta)
+	lines, err := h.Services.Code.ContextLines(r.Context(), refs, head, path, blob, shown.From, shown.To, delta)
 	switch {
 	case errors.Is(err, service.ErrDiffStale):
 		writeError(w, http.StatusConflict, "This file changed since the page loaded. Reload to see the latest diff.")

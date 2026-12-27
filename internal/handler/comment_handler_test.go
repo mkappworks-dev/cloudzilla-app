@@ -38,6 +38,7 @@ func newCommentHandler(db *sql.DB) *handler.Handler {
 		Project:      service.NewProjectService(store.NewProjectStore(db), repoSvc),
 		User:         userSvc,
 		Repo:         repoSvc,
+		RefAccess:    service.NewRefAccessService(store.NewInviteListStore(db), repoSvc, nil),
 		Issue:        issueSvc,
 		Comment:      service.NewCommentService(store.NewCommentStore(db), store.NewMentionStore(db), store.NewIssueStore(db), store.NewPullStore(db), userSvc, notifSvc),
 		Notification: notifSvc,

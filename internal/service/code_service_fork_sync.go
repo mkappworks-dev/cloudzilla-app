@@ -24,16 +24,16 @@ type ForkDivergence struct {
 
 // The two repositories keep separate object stores, so the walks read the parent's objects through the fork's store
 // without copying them.
-func (s *CodeService) ForkDivergence(ctx context.Context, forkOwner, forkName, forkBranch, parentOwner, parentName, parentBranch string) (ForkDivergence, error) {
-	fork, parent, err := s.openForkPair(ctx, forkOwner, forkName, parentOwner, parentName)
+func (s *CodeService) ForkDivergence(ctx context.Context, forkView RefView, forkBranch string, parentView RefView, parentBranch string) (ForkDivergence, error) {
+	fork, parent, err := s.openForkPair(ctx, forkView, parentView)
 	if err != nil {
 		return ForkDivergence{}, err
 	}
-	forkTip, _, err := resolveRef(fork, forkBranch)
+	forkTip, _, err := forkView.resolve(ctx, fork, forkBranch)
 	if err != nil {
 		return ForkDivergence{}, err
 	}
-	parentTip, _, err := resolveRef(parent, parentBranch)
+	parentTip, _, err := parentView.resolve(ctx, parent, parentBranch)
 	if err != nil {
 		return ForkDivergence{}, err
 	}
@@ -62,16 +62,16 @@ func (s *CodeService) ForkDivergence(ctx context.Context, forkOwner, forkName, f
 	return ForkDivergence{Ahead: ahead, Behind: behind}, nil
 }
 
-func (s *CodeService) SyncFork(ctx context.Context, forkOwner, forkName, forkBranch, parentOwner, parentName, parentBranch string, author GitAuthor, check RefCheck) (RefUpdate, error) {
-	fork, parent, err := s.openForkPair(ctx, forkOwner, forkName, parentOwner, parentName)
+func (s *CodeService) SyncFork(ctx context.Context, forkView RefView, forkBranch string, parentView RefView, parentBranch string, author GitAuthor, check RefCheck) (RefUpdate, error) {
+	fork, parent, err := s.openForkPair(ctx, forkView, parentView)
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	forkTip, _, err := resolveRef(fork, forkBranch)
+	forkTip, _, err := forkView.resolve(ctx, fork, forkBranch)
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	parentTip, _, err := resolveRef(parent, parentBranch)
+	parentTip, _, err := parentView.resolve(ctx, parent, parentBranch)
 	if err != nil {
 		return RefUpdate{}, err
 	}
@@ -121,7 +121,7 @@ func (s *CodeService) SyncFork(ctx context.Context, forkOwner, forkName, forkBra
 		}
 		newTip, err = s.commits.store(ctx, fork.Storer, &object.Commit{
 			Author:       author.signature(time.Now()),
-			Message:      DefaultMergeMessage(parentOwner+"/"+parentName+":"+parentBranch, forkBranch),
+			Message:      DefaultMergeMessage(parentView.owner()+"/"+parentView.name()+":"+parentBranch, forkBranch),
 			TreeHash:     tree,
 			ParentHashes: []plumbing.Hash{forkTip.Hash, parentTip.Hash},
 		})
@@ -140,11 +140,11 @@ func (s *CodeService) SyncFork(ctx context.Context, forkOwner, forkName, forkBra
 	return RefUpdate{Branch: forkBranch, Old: forkTip.Hash, New: newTip}, nil
 }
 
-func (s *CodeService) openForkPair(ctx context.Context, forkOwner, forkName, parentOwner, parentName string) (fork, parent *gogit.Repository, err error) {
-	if fork, err = s.openRepo(ctx, forkOwner, forkName); err != nil {
+func (s *CodeService) openForkPair(ctx context.Context, forkView, parentView RefView) (fork, parent *gogit.Repository, err error) {
+	if fork, err = s.openView(ctx, forkView); err != nil {
 		return nil, nil, err
 	}
-	if parent, err = s.openRepo(ctx, parentOwner, parentName); err != nil {
+	if parent, err = s.openView(ctx, parentView); err != nil {
 		return nil, nil, err
 	}
 	return fork, parent, nil

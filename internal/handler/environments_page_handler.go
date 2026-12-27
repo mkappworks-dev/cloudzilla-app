@@ -36,6 +36,10 @@ func (h *Handler) PageActionsEnvironments(w http.ResponseWriter, r *http.Request
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	ctx := r.Context()
 	states, err := h.Services.WorkflowRun.EnvironmentStates(ctx, repo.ID)
 	if err != nil {
@@ -54,7 +58,7 @@ func (h *Handler) PageActionsEnvironments(w http.ResponseWriter, r *http.Request
 			}
 		}
 	}
-	rows, err := h.deploymentRows(ctx, repo, shown)
+	rows, err := h.deploymentRows(ctx, refs, repo, shown)
 	if err != nil {
 		slog.Error("PageActionsEnvironments: rows", "repo_id", repo.ID, "error", err)
 		h.ServerError(w, r)
@@ -82,6 +86,10 @@ func (h *Handler) PageActionsEnvironment(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	ctx := r.Context()
 	page := 1
 	if p, err := strconv.Atoi(r.URL.Query().Get("page")); err == nil && p > 0 {
@@ -94,7 +102,7 @@ func (h *Handler) PageActionsEnvironment(w http.ResponseWriter, r *http.Request)
 	}
 	var rows []view.DeploymentRow
 	if err == nil {
-		rows, err = h.deploymentRows(ctx, repo, history.Deployments)
+		rows, err = h.deploymentRows(ctx, refs, repo, history.Deployments)
 	}
 	if err != nil {
 		slog.Error("PageActionsEnvironment", "repo_id", repo.ID, "error", err)
@@ -118,7 +126,7 @@ func (h *Handler) PageActionsEnvironment(w http.ResponseWriter, r *http.Request)
 	h.render(w, r, pages.ActionsEnvironment(d))
 }
 
-func (h *Handler) deploymentRows(ctx context.Context, repo *model.Repository, ds []service.Deployment) ([]view.DeploymentRow, error) {
+func (h *Handler) deploymentRows(ctx context.Context, seen service.RefView, repo *model.Repository, ds []service.Deployment) ([]view.DeploymentRow, error) {
 	runs, shas, ids := make([]model.WorkflowRun, len(ds)), make([]string, len(ds)), make([]int64, len(ds))
 	for i, d := range ds {
 		runs[i], shas[i], ids[i] = d.Run, d.Run.SHA, d.Run.ID
@@ -128,7 +136,7 @@ func (h *Handler) deploymentRows(ctx context.Context, repo *model.Repository, ds
 		return nil, err
 	}
 	refs := h.Services.WorkflowRun.LoadRunRefs(ctx, runs)
-	subjects := h.Services.Code.CommitSubjects(ctx, repo.OwnerName, repo.Name, shas)
+	subjects := h.Services.Code.CommitSubjects(ctx, seen, shas)
 	rows := make([]view.DeploymentRow, len(ds))
 	for i := range ds {
 		run, job := &ds[i].Run, &ds[i].Job

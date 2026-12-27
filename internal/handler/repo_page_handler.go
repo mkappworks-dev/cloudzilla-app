@@ -57,6 +57,10 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 		h.NotFound(w, r)
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 
 	cloneHTTP, cloneSSH := h.cloneURLs(r, owner, repoName)
 
@@ -67,7 +71,7 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 		currentUserID = claims.UserID
 	}
 
-	readmeHTML, readmeName := h.Services.Code.RepoReadme(r.Context(), owner, repoName, repo.DefaultBranch)
+	readmeHTML, readmeName := h.Services.Code.RepoReadme(r.Context(), refs, repo.DefaultBranch)
 
 	starCount, starErr := h.Services.Star.GetStarCount(r.Context(), repo.ID)
 	if starErr != nil {
@@ -135,31 +139,31 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 	if packagesErr != nil {
 		slog.Warn("repo: packages list failed", "owner", owner, "repo", repoName, "error", packagesErr)
 	}
-	heatmap, heatmapErr := h.Services.Code.CommitsPerDay(r.Context(), owner, repoName, repo.DefaultBranch, 90)
+	heatmap, heatmapErr := h.Services.Code.CommitsPerDay(r.Context(), refs, repo.DefaultBranch, 90)
 	if heatmapErr != nil {
 		slog.Warn("repo: heatmap failed", "owner", owner, "repo", repoName, "error", heatmapErr)
 	}
 
 	var repoEntries []service.TreeEntryWithLastCommit
 	var repoLatestCommit view.TreeLatestCommit
-	if entries, lcErr := h.Services.Code.ListEntriesWithLastCommit(r.Context(), repo, repo.DefaultBranch, ""); lcErr == nil {
+	if entries, lcErr := h.Services.Code.ListEntriesWithLastCommit(r.Context(), refs, repo.DefaultBranch, ""); lcErr == nil {
 		repoEntries = entries
-		repoLatestCommit = h.treeLatestCommit(r, repo, repo.DefaultBranch, "", false)
+		repoLatestCommit = h.treeLatestCommit(r, refs, repo, repo.DefaultBranch, "", false)
 	} else if !errors.Is(lcErr, service.ErrEmptyRepo) {
 		slog.Warn("repo: entries lookup failed", "owner", owner, "repo", repoName, "error", lcErr)
 	}
 
-	branches, tags := h.pickerRefs(r.Context(), owner, repoName, repo.DefaultBranch)
+	branches, tags := h.pickerRefs(r.Context(), refs, owner, repoName, repo.DefaultBranch)
 
 	commitCount := 0
-	if n, ccErr := h.Services.Code.CommitCount(r.Context(), owner, repoName, repo.DefaultBranch); ccErr != nil {
+	if n, ccErr := h.Services.Code.CommitCount(r.Context(), refs, repo.DefaultBranch); ccErr != nil {
 		slog.Warn("repo: commit count failed", "owner", owner, "repo", repoName, "error", ccErr)
 	} else {
 		commitCount = n
 	}
 
 	var allFiles []string
-	if files, afErr := h.Services.Code.ListAllFiles(r.Context(), owner, repoName, repo.DefaultBranch); afErr != nil {
+	if files, afErr := h.Services.Code.ListAllFiles(r.Context(), refs, repo.DefaultBranch); afErr != nil {
 		slog.Warn("repo: list all files failed", "owner", owner, "repo", repoName, "error", afErr)
 	} else {
 		allFiles = files
@@ -188,7 +192,7 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 		Importing:     importing,
 		ImportedFrom:  importedFrom,
 		Mirror:        h.mirrorBanner(r.Context(), repo, canWrite, canManage),
-		ForkSync:      h.forkSyncStrip(r, repo, viewerID, canWrite),
+		ForkSync:      h.forkSyncStrip(r, refs, repo, viewerID, canWrite),
 		Languages:     languages,
 		TopContribs:   contribs[:min(len(contribs), 10)],
 		ContribCount:  len(contribs),
@@ -219,6 +223,10 @@ func (h *Handler) PageRepoSettings(w http.ResponseWriter, r *http.Request) {
 	}
 
 	repo, ok := h.readableRepo(w, r, owner, repoName, claims.UserID)
+	if !ok {
+		return
+	}
+	refs, ok := h.refView(w, r, repo)
 	if !ok {
 		return
 	}
@@ -274,7 +282,7 @@ func (h *Handler) PageRepoSettings(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var branches []string
-	if refs, err := h.Services.Code.ListRefs(r.Context(), owner, repoName, repo.DefaultBranch); err != nil {
+	if refs, err := h.Services.Code.ListRefs(r.Context(), refs, repo.DefaultBranch); err != nil {
 		slog.Warn("settings: branch list unavailable; default branch falls back to free text", "owner", owner, "repo", repoName, "error", err)
 	} else {
 		for _, b := range refs.Branches {
@@ -513,9 +521,13 @@ func (h *Handler) pageRefs(w http.ResponseWriter, r *http.Request, showTags bool
 		http.Redirect(w, r, "/"+repo.OwnerName+"/"+repo.Name+"/refs/tags?"+url.Values{"q": {tq}}.Encode(), http.StatusFound)
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	userID := viewerOf(r)
 
-	result, err := h.Services.Code.ListRefsPeeled(r.Context(), owner, repoName, repo.DefaultBranch)
+	result, err := h.Services.Code.ListRefsPeeled(r.Context(), refs, repo.DefaultBranch)
 	if err != nil {
 		h.NotFound(w, r)
 		return
@@ -535,7 +547,7 @@ func (h *Handler) pageRefs(w http.ResponseWriter, r *http.Request, showTags bool
 	}
 	if showTags {
 		data.Tags = h.tagsFrag(r, repo, result.Tags, canWrite)
-	} else if data.BranchList, err = h.branchList(r, owner, repoName, repo, canWrite); err != nil {
+	} else if data.BranchList, err = h.branchList(r, refs, owner, repoName, repo, canWrite); err != nil {
 		h.NotFound(w, r)
 		return
 	}
@@ -550,16 +562,20 @@ func (h *Handler) PageTree(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	userID := viewerOf(r)
 
-	ref, path := h.Services.Code.SplitRefPath(r.Context(), owner, repoName, routeRefPath(r))
+	ref, path := h.Services.Code.SplitRefPath(r.Context(), refs, routeRefPath(r))
 	// GetTree resolves the ref and produces breadcrumbs; we drop its Entries
 	// and re-fetch them enriched with last-commit metadata below.
-	result, treeErr := h.Services.Code.GetTree(r.Context(), owner, repoName, ref, path)
+	result, treeErr := h.Services.Code.GetTree(r.Context(), refs, ref, path)
 
 	// A file path fails GetTree. 302, not 301: a later push can make it a directory.
 	if treeErr != nil && !errors.Is(treeErr, service.ErrEmptyRepo) && path != "" {
-		if _, blobErr := h.Services.Code.GetBlob(r.Context(), owner, repoName, ref, path); blobErr == nil {
+		if _, blobErr := h.Services.Code.GetBlob(r.Context(), refs, ref, path); blobErr == nil {
 			http.Redirect(w, r, codeurl.Path(owner, repoName, "blob", ref, path), http.StatusFound)
 			return
 		}
@@ -575,7 +591,7 @@ func (h *Handler) PageTree(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	entries, err := h.Services.Code.ListEntriesWithLastCommit(r.Context(), repo, result.Ref, result.Path)
+	entries, err := h.Services.Code.ListEntriesWithLastCommit(r.Context(), refs, result.Ref, result.Path)
 	if err != nil {
 		if errors.Is(err, service.ErrEmptyRepo) {
 			entries = nil
@@ -588,11 +604,11 @@ func (h *Handler) PageTree(w http.ResponseWriter, r *http.Request) {
 
 	var latestCommit view.TreeLatestCommit
 	if len(entries) > 0 {
-		latestCommit = h.treeLatestCommit(r, repo, result.Ref, result.Path, true)
+		latestCommit = h.treeLatestCommit(r, refs, repo, result.Ref, result.Path, true)
 	}
 
 	canManage := userID != nil && h.Services.Repo.CanManage(r.Context(), repo, *userID)
-	branches, tags := h.pickerRefs(r.Context(), owner, repoName, repo.DefaultBranch)
+	branches, tags := h.pickerRefs(r.Context(), refs, owner, repoName, repo.DefaultBranch)
 
 	// A tag or SHA can't take a commit, so Add file falls back to the default branch there.
 	addRef := repo.DefaultBranch
@@ -605,7 +621,7 @@ func (h *Handler) PageTree(w http.ResponseWriter, r *http.Request) {
 	canAddFile := userID != nil && !repo.ContentReadOnly() && h.Services.Repo.CanWrite(r.Context(), repo, *userID)
 	cloneHTTP, cloneSSH := h.cloneURLs(r, owner, repoName)
 	var allFiles []string
-	if files, afErr := h.Services.Code.ListAllFiles(r.Context(), owner, repoName, result.Ref); afErr != nil {
+	if files, afErr := h.Services.Code.ListAllFiles(r.Context(), refs, result.Ref); afErr != nil {
 		if !errors.Is(afErr, service.ErrEmptyRepo) {
 			slog.Warn("tree: list all files failed", "owner", owner, "repo", repoName, "ref", result.Ref, "error", afErr)
 		}
@@ -626,7 +642,7 @@ func (h *Handler) PageTree(w http.ResponseWriter, r *http.Request) {
 		Branches:      branches,
 		Tags:          tags,
 		CanManage:     canManage,
-		Sidebar:       h.buildSidebarTree(r.Context(), owner, repoName, ref, result.Path, openTreeFolders(r)),
+		Sidebar:       h.buildSidebarTree(r.Context(), refs, owner, repoName, ref, result.Path, openTreeFolders(r)),
 		SidebarHidden: treeHidden(r, false),
 		ExpandAllURL:  expandAllURL(owner, repoName, ref, result.Path),
 		LatestCommit:  latestCommit,
@@ -646,10 +662,14 @@ func (h *Handler) PageBlob(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	userID := viewerOf(r)
 
-	ref, path := h.Services.Code.SplitRefPath(r.Context(), owner, repoName, routeRefPath(r))
-	result, err := h.Services.Code.GetBlob(r.Context(), owner, repoName, ref, path)
+	ref, path := h.Services.Code.SplitRefPath(r.Context(), refs, routeRefPath(r))
+	result, err := h.Services.Code.GetBlob(r.Context(), refs, ref, path)
 	if err != nil {
 		h.NotFound(w, r)
 		return
@@ -672,7 +692,7 @@ func (h *Handler) PageBlob(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var latestCommit view.TreeLatestCommit
-	last, lcErr := h.Services.Code.LastCommitForPath(r.Context(), owner, repoName, result.Ref, result.Path)
+	last, lcErr := h.Services.Code.LastCommitForPath(r.Context(), refs, result.Ref, result.Path)
 	if lcErr != nil {
 		slog.Warn("blob: LastCommitForPath failed", "owner", owner, "repo", repoName, "ref", result.Ref, "path", result.Path, "error", lcErr)
 	}
@@ -706,7 +726,7 @@ func (h *Handler) PageBlob(w http.ResponseWriter, r *http.Request) {
 	isImage := isImagePath(result.Path) && !result.IsSymlink && size <= maxRawBlobBytes &&
 		(result.IsBinary || lfsOID != "" || (isSVG && result.LFS == nil))
 
-	branches, tags := h.pickerRefs(r.Context(), owner, repoName, repo.DefaultBranch)
+	branches, tags := h.pickerRefs(r.Context(), refs, owner, repoName, repo.DefaultBranch)
 	h.render(w, r, pages.Blob(view.BlobData{
 		BasePage:      h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
 		Repo:          *repo,
@@ -730,7 +750,7 @@ func (h *Handler) PageBlob(w http.ResponseWriter, r *http.Request) {
 		CanEdit:       canEdit,
 		CanDelete:     canDelete,
 		CanManage:     canManage,
-		Sidebar:       h.buildSidebarTree(r.Context(), owner, repoName, ref, result.Path, openTreeFolders(r)),
+		Sidebar:       h.buildSidebarTree(r.Context(), refs, owner, repoName, ref, result.Path, openTreeFolders(r)),
 		SidebarHidden: treeHidden(r, false),
 		ExpandAllURL:  expandAllURL(owner, repoName, ref, result.Path),
 		LatestCommit:  latestCommit,
@@ -779,9 +799,13 @@ func (h *Handler) PageCommits(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	userID := viewerOf(r)
 
-	ref, filePath := h.Services.Code.SplitRefPath(r.Context(), owner, repoName, routeRefPath(r))
+	ref, filePath := h.Services.Code.SplitRefPath(r.Context(), refs, routeRefPath(r))
 	base := codeurl.Path(owner, repoName, "commits", ref, filePath)
 	if redirectHistoryForm(w, r, base) {
 		return
@@ -793,10 +817,10 @@ func (h *Handler) PageCommits(w http.ResponseWriter, r *http.Request) {
 	var scanned int
 	var err error
 	if q.IsZero() {
-		log, err = h.Services.Code.GetCommits(r.Context(), owner, repoName, ref, page, commitsPageSize)
+		log, err = h.Services.Code.GetCommits(r.Context(), refs, ref, page, commitsPageSize)
 	} else {
 		var filtered *service.FilteredCommitLog
-		if filtered, err = h.Services.Code.FilterCommits(r.Context(), owner, repoName, ref, q, page, commitsPageSize); err == nil {
+		if filtered, err = h.Services.Code.FilterCommits(r.Context(), refs, ref, q, page, commitsPageSize); err == nil {
 			log, truncated, scanned = &filtered.CommitLog, filtered.Truncated, filtered.Scanned
 		}
 	}
@@ -852,14 +876,18 @@ func (h *Handler) PageCommit(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	userID := viewerOf(r)
 
-	commit, err := h.Services.Code.GetVerifiedCommit(r.Context(), owner, repoName, sha)
+	commit, err := h.Services.Code.GetVerifiedCommit(r.Context(), refs, sha)
 	if err != nil {
 		h.NotFound(w, r)
 		return
 	}
-	h.Services.Code.HighlightDiffs(r.Context(), owner, repoName, commit.Files)
+	h.Services.Code.HighlightDiffs(r.Context(), refs, commit.Files)
 
 	statuses, _ := h.Services.CommitStatus.List(r.Context(), owner, repoName, sha)
 	if statuses == nil {
@@ -890,10 +918,14 @@ func (h *Handler) PageBlame(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	userID := viewerOf(r)
 
-	ref, path := h.Services.Code.SplitRefPath(r.Context(), owner, repoName, routeRefPath(r))
-	result, err := h.Services.Code.GetBlame(r.Context(), owner, repoName, ref, path)
+	ref, path := h.Services.Code.SplitRefPath(r.Context(), refs, routeRefPath(r))
+	result, err := h.Services.Code.GetBlame(r.Context(), refs, ref, path)
 	if err != nil {
 		h.NotFound(w, r)
 		return
@@ -914,7 +946,7 @@ func (h *Handler) PageBlame(w http.ResponseWriter, r *http.Request) {
 		canManage = h.Services.Repo.CanManage(r.Context(), repo, *userID)
 	}
 
-	branches, tags := h.pickerRefs(r.Context(), owner, repoName, repo.DefaultBranch)
+	branches, tags := h.pickerRefs(r.Context(), refs, owner, repoName, repo.DefaultBranch)
 	h.render(w, h.withAvatars(r, slices.Collect(maps.Values(usernames))...), pages.Blame(view.BlameData{
 		BasePage:     h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
 		Repo:         *repo,
@@ -962,13 +994,13 @@ func unescapeRouted(r *http.Request, param string) string {
 	return param
 }
 
-func (h *Handler) pickerRefs(ctx context.Context, owner, repoName, defaultBranch string) ([]service.BranchInfo, []service.TagInfo) {
-	refs, err := h.Services.Code.ListRefs(ctx, owner, repoName, defaultBranch)
+func (h *Handler) pickerRefs(ctx context.Context, refs service.RefView, owner, repoName, defaultBranch string) ([]service.BranchInfo, []service.TagInfo) {
+	listed, err := h.Services.Code.ListRefs(ctx, refs, defaultBranch)
 	if err != nil {
 		slog.Warn("list refs failed", "owner", owner, "repo", repoName, "error", err)
 		return nil, nil
 	}
-	return refs.Branches, refs.Tags
+	return listed.Branches, listed.Tags
 }
 
 func (h *Handler) PageNewRepo(w http.ResponseWriter, r *http.Request) {
@@ -1027,9 +1059,9 @@ func (h *Handler) PageNewRepo(w http.ResponseWriter, r *http.Request) {
 
 // Returns ref's commit at the root, else the last commit touching dir. Taking the newest entry instead picks arbitrarily
 // among commits made in the same second.
-func (h *Handler) treeLatestCommit(r *http.Request, repo *model.Repository, ref, dir string, withStatus bool) view.TreeLatestCommit {
+func (h *Handler) treeLatestCommit(r *http.Request, refs service.RefView, repo *model.Repository, ref, dir string, withStatus bool) view.TreeLatestCommit {
 	owner, repoName := repo.OwnerName, repo.Name
-	c, err := h.Services.Code.LastCommitForPath(r.Context(), owner, repoName, ref, dir)
+	c, err := h.Services.Code.LastCommitForPath(r.Context(), refs, ref, dir)
 	if err != nil || c == nil {
 		if err != nil && !errors.Is(err, service.ErrEmptyRepo) {
 			slog.Warn("tree: LastCommitForPath failed", "owner", owner, "repo", repoName, "ref", ref, "path", dir, "error", err)
@@ -1047,7 +1079,7 @@ func (h *Handler) treeLatestCommit(r *http.Request, repo *model.Repository, ref,
 	}
 	if withStatus {
 		// Outside the entries cache so a key added later takes effect on the next view.
-		lc.Signature = h.Services.Code.SignatureForCommit(r.Context(), owner, repoName, full)
+		lc.Signature = h.Services.Code.SignatureForCommit(r.Context(), refs, full)
 		lc.CI = h.ciBadge(r.Context(), repo, full)
 	}
 	return lc

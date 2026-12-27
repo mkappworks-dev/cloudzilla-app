@@ -6,12 +6,13 @@ import (
 	"net/url"
 	"testing"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
 func (f *stackFixture) branch(t *testing.T, name, from string) {
 	t.Helper()
-	if err := f.code.CreateBranch(context.Background(), f.owner.name, f.name, name, from); err != nil {
+	if err := f.code.CreateBranch(context.Background(), service.FullViewOf(f.owner.name, f.name), name, from); err != nil {
 		t.Fatal(err)
 	}
 	f.commit(t, name, name+".txt", name+"\n")

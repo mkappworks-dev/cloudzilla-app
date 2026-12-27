@@ -25,10 +25,10 @@ func newSnippetRepo(t *testing.T, content string) (*CodeService, string) {
 	}
 	testutil.InitBareRepo(t, dir)
 	svc := NewCodeService(czconfig.GitConfig{ReposRoot: root})
-	if _, err := svc.CommitFile(context.Background(), "ada", "vault", "main", "config/deploy.env", []byte(content), GitAuthor{Name: "Ada", Email: "ada@example.test"}, "Add deploy.env"); err != nil {
+	if _, err := svc.CommitFile(context.Background(), FullViewOf("ada", "vault"), "main", "config/deploy.env", []byte(content), GitAuthor{Name: "Ada", Email: "ada@example.test"}, "Add deploy.env"); err != nil {
 		t.Fatalf("commit: %v", err)
 	}
-	commit, _, err := svc.ResolveRef(context.Background(), "ada", "vault", "main")
+	commit, _, err := svc.ResolveRef(context.Background(), FullViewOf("ada", "vault"), "main")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +46,7 @@ func TestSecretSnippet_MasksTheSecretAndKeepsContext(t *testing.T) {
 	content := "# staging\nHOST=staging\nREGION=eu\nAWS_ACCESS_KEY_ID=" + snippetKey + "\nSECRET=${AWS_SECRET}\nBUCKET=b\nEXTRA=1\nLAST=2\n"
 	svc, sha := newSnippetRepo(t, content)
 
-	got, err := svc.SecretSnippet(context.Background(), "ada", "vault", secretscan.Default(), snippetAlert(7), model.SecretScanLocation{CommitSHA: sha, FilePath: "config/deploy.env", LineNumber: 4})
+	got, err := svc.SecretSnippet(context.Background(), FullViewOf("ada", "vault"), secretscan.Default(), snippetAlert(7), model.SecretScanLocation{CommitSHA: sha, FilePath: "config/deploy.env", LineNumber: 4})
 	if err != nil {
 		t.Fatalf("SecretSnippet: %v", err)
 	}
@@ -72,7 +72,7 @@ func TestSecretSnippet_PrivateKeyShowsNoKeyBody(t *testing.T) {
 	found := secretscan.Default().Scan("config/deploy.env", []byte(content), 1<<20)
 	alert := &model.SecretScanAlert{RepoID: 7, SecretType: "private_key", SecretHash: secretscan.Hash(7, found[0].Value), SecretHint: "OPENSSH"}
 
-	got, err := svc.SecretSnippet(context.Background(), "ada", "vault", secretscan.Default(), alert, model.SecretScanLocation{CommitSHA: sha, FilePath: "config/deploy.env", LineNumber: 2})
+	got, err := svc.SecretSnippet(context.Background(), FullViewOf("ada", "vault"), secretscan.Default(), alert, model.SecretScanLocation{CommitSHA: sha, FilePath: "config/deploy.env", LineNumber: 2})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func TestSecretSnippet_AlertFiledBeforeTheRuleWasTightened(t *testing.T) {
 	const docsKey = "AKIA" + "IOSFODNN7EXAMPLE"
 	svc, sha := newSnippetRepo(t, "A="+docsKey+"\n")
 	alert := &model.SecretScanAlert{RepoID: 7, SecretType: "aws_access_key_id", SecretHash: secretscan.Hash(7, docsKey), SecretHint: secretscan.Mask(docsKey)}
-	got, err := svc.SecretSnippet(context.Background(), "ada", "vault", secretscan.Default(), alert, model.SecretScanLocation{CommitSHA: sha, FilePath: "config/deploy.env", LineNumber: 1})
+	got, err := svc.SecretSnippet(context.Background(), FullViewOf("ada", "vault"), secretscan.Default(), alert, model.SecretScanLocation{CommitSHA: sha, FilePath: "config/deploy.env", LineNumber: 1})
 	if err != nil {
 		t.Fatalf("SecretSnippet: %v", err)
 	}
@@ -101,7 +101,7 @@ func TestSecretSnippet_AlertFiledBeforeTheRuleWasTightened(t *testing.T) {
 
 func TestSecretSnippet_PrunedCommit(t *testing.T) {
 	svc, _ := newSnippetRepo(t, "A="+snippetKey+"\n")
-	_, err := svc.SecretSnippet(context.Background(), "ada", "vault", secretscan.Default(), snippetAlert(7), model.SecretScanLocation{CommitSHA: strings.Repeat("ab", 20), FilePath: "config/deploy.env", LineNumber: 1})
+	_, err := svc.SecretSnippet(context.Background(), FullViewOf("ada", "vault"), secretscan.Default(), snippetAlert(7), model.SecretScanLocation{CommitSHA: strings.Repeat("ab", 20), FilePath: "config/deploy.env", LineNumber: 1})
 	if !errors.Is(err, ErrCommitGone) {
 		t.Fatalf("err = %v, want ErrCommitGone", err)
 	}
@@ -109,13 +109,13 @@ func TestSecretSnippet_PrunedCommit(t *testing.T) {
 
 func TestCommitOnBranch(t *testing.T) {
 	svc, sha := newSnippetRepo(t, "A=1\n")
-	if ok, err := svc.CommitOnBranch(context.Background(), "ada", "vault", sha, "main"); err != nil || !ok {
+	if ok, err := svc.CommitOnBranch(context.Background(), FullViewOf("ada", "vault"), sha, "main"); err != nil || !ok {
 		t.Errorf("tip on main = %v, %v", ok, err)
 	}
-	if ok, err := svc.CommitOnBranch(context.Background(), "ada", "vault", strings.Repeat("ab", 20), "main"); err != nil || ok {
+	if ok, err := svc.CommitOnBranch(context.Background(), FullViewOf("ada", "vault"), strings.Repeat("ab", 20), "main"); err != nil || ok {
 		t.Errorf("unknown commit = %v, %v", ok, err)
 	}
-	if ok, err := svc.CommitOnBranch(context.Background(), "ada", "vault", sha, "nope"); err != nil || ok {
+	if ok, err := svc.CommitOnBranch(context.Background(), FullViewOf("ada", "vault"), sha, "nope"); err != nil || ok {
 		t.Errorf("missing branch = %v, %v", ok, err)
 	}
 }

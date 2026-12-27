@@ -39,7 +39,7 @@ func TestParseAndStore_RecordsTheResolvedSHA(t *testing.T) {
 
 	commit := func(content string) string {
 		t.Helper()
-		if _, err := code.CommitFile(ctx, owner, repo.Name, "main", "go.mod", []byte(content), tipTestAuthor, "go.mod"); err != nil {
+		if _, err := code.CommitFile(ctx, FullViewOf(owner, repo.Name), "main", "go.mod", []byte(content), tipTestAuthor, "go.mod"); err != nil {
 			t.Fatalf("commit: %v", err)
 		}
 		return branchTip(t, gitRepo, "main").String()

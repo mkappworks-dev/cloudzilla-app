@@ -46,12 +46,12 @@ func seedRaceRepo(t *testing.T, db *sql.DB, reposRoot string) raceRepo {
 	code := service.NewCodeService(config.GitConfig{ReposRoot: reposRoot})
 	commit := func(branch, path string) {
 		t.Helper()
-		if _, err := code.CommitFile(context.Background(), r.owner.name, r.name, branch, path, []byte("one\ntwo\n"), raceAuthor, "Add "+path); err != nil {
+		if _, err := code.CommitFile(context.Background(), service.FullViewOf(r.owner.name, r.name), branch, path, []byte("one\ntwo\n"), raceAuthor, "Add "+path); err != nil {
 			t.Fatalf("commit %s on %s: %v", path, branch, err)
 		}
 	}
 	commit("main", "a.txt")
-	if err := code.CreateBranch(context.Background(), r.owner.name, r.name, "feature", "main"); err != nil {
+	if err := code.CreateBranch(context.Background(), service.FullViewOf(r.owner.name, r.name), "feature", "main"); err != nil {
 		t.Fatalf("create feature: %v", err)
 	}
 	commit("feature", "f.txt")

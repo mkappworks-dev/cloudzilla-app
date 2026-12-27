@@ -42,11 +42,11 @@ func TestRangeDiff_LeavesOutWhatTheBaseBroughtIn(t *testing.T) {
 		"across the merge":       {first, last, []string{"a base:hidden -one +ONE", "c dropped -c2 +c"}},
 		"nothing between a pair": {last, last, nil},
 	} {
-		whole, err := svc.GetPullDiff(t.Context(), "alice", "range", "main", tc.to.String())
+		whole, err := svc.GetPullDiff(t.Context(), FullViewOf("alice", "range"), "main", tc.to.String())
 		if err != nil {
 			t.Fatal(err)
 		}
-		diff, err := svc.RangeDiff(t.Context(), "alice", "range", "main", tc.from.String(), tc.to.String(), whole)
+		diff, err := svc.RangeDiff(t.Context(), FullViewOf("alice", "range"), "main", tc.from.String(), tc.to.String(), whole)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}

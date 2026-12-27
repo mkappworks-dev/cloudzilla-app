@@ -37,8 +37,8 @@ func templateName(filename string) string {
 }
 
 // YAML issue forms are not read.
-func (s *CodeService) GetIssueTemplates(ctx context.Context, owner, repoName, defaultBranch string) ([]IssueTemplate, error) {
-	tree, err := s.defaultTree(ctx, owner, repoName, defaultBranch)
+func (s *CodeService) GetIssueTemplates(ctx context.Context, v RefView, defaultBranch string) ([]IssueTemplate, error) {
+	tree, err := s.defaultTree(ctx, v, defaultBranch)
 	if err != nil {
 		return nil, err
 	}
@@ -90,9 +90,9 @@ type IssueContactLink struct {
 
 const maxIssueTemplateConfigSize = 64 << 10
 
-func (s *CodeService) GetIssueTemplateConfig(ctx context.Context, owner, repoName, defaultBranch string) IssueTemplateConfig {
+func (s *CodeService) GetIssueTemplateConfig(ctx context.Context, v RefView, defaultBranch string) IssueTemplateConfig {
 	defaults := IssueTemplateConfig{BlankIssuesEnabled: true}
-	tree, err := s.defaultTree(ctx, owner, repoName, defaultBranch)
+	tree, err := s.defaultTree(ctx, v, defaultBranch)
 	if err != nil {
 		return defaults
 	}
@@ -142,8 +142,8 @@ func (s *CodeService) GetIssueTemplateConfig(ctx context.Context, owner, repoNam
 	return cfg
 }
 
-func (s *CodeService) GetPRTemplate(ctx context.Context, owner, repoName, defaultBranch string) (string, error) {
-	tree, err := s.defaultTree(ctx, owner, repoName, defaultBranch)
+func (s *CodeService) GetPRTemplate(ctx context.Context, v RefView, defaultBranch string) (string, error) {
+	tree, err := s.defaultTree(ctx, v, defaultBranch)
 	if err != nil {
 		return "", err
 	}
@@ -163,12 +163,12 @@ func (s *CodeService) GetPRTemplate(ctx context.Context, owner, repoName, defaul
 	return "", nil
 }
 
-func (s *CodeService) defaultTree(ctx context.Context, owner, repoName, defaultBranch string) (*object.Tree, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) defaultTree(ctx context.Context, v RefView, defaultBranch string) (*object.Tree, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
-	commit, _, err := resolveRef(repo, defaultBranch)
+	commit, _, err := v.resolve(ctx, repo, defaultBranch)
 	if err != nil {
 		return nil, err
 	}

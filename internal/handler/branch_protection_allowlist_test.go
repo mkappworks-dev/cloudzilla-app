@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -64,7 +65,7 @@ func TestSignedCommits_BranchCreateFromAnUnsignedCommitIsRefused(t *testing.T) {
 	if rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), "not verified") {
 		t.Fatalf("create from an unsigned commit = %d %.300s, want 422 naming the commit", rr.Code, rr.Body.String())
 	}
-	if h := r.code.RefHash(context.Background(), r.owner.name, r.name, "refs/heads/release-1"); h != "" {
+	if h := r.code.RefHash(context.Background(), service.FullViewOf(r.owner.name, r.name), "refs/heads/release-1"); h != "" {
 		t.Errorf("release-1 was created at %s", h)
 	}
 	rr = send(t, r.api, http.MethodPost, r.owner.token, branches, url.Values{"name": {"topic"}, "from": {"feature"}}, false)

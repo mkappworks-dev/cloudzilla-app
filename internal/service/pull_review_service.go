@@ -115,7 +115,7 @@ func (s *PullReviewService) SubmitReview(ctx context.Context, owner, repoName st
 		CommitSHA:  cmp.Or(seenSHA, pr.HeadSHA),
 	}
 	if s.code != nil && r.CommitSHA != "" {
-		if r.ReviewedBaseSHA, err = s.code.PullBaseSHA(ctx, owner, repoName, pr.BaseBranch, r.CommitSHA); err != nil {
+		if r.ReviewedBaseSHA, err = s.code.PullBaseSHA(ctx, FullViewOf(owner, repoName), pr.BaseBranch, r.CommitSHA); err != nil {
 			slog.Warn("submit review: base of the reviewed commit not recorded", "pull_id", pr.ID, "error", err)
 		}
 	}

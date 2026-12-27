@@ -77,7 +77,7 @@ func (r *recordImporter) pullFiles(ctx context.Context, number int) (map[string]
 	if err != nil || base == "" || head == "" {
 		return nil, err
 	}
-	diff, err := r.s.repo.code.GetPullDiff(ctx, r.repo.OwnerName, r.repo.Name, base, head)
+	diff, err := r.s.repo.code.GetPullDiff(ctx, FullView(r.repo), base, head)
 	if ctx.Err() != nil {
 		return nil, context.Cause(ctx)
 	}
@@ -151,11 +151,11 @@ func (r *recordImporter) placeThread(ctx context.Context, out *store.ImportedThr
 		if err != nil || base == "" {
 			return
 		}
-		if commit, err = code.PullBaseSHA(ctx, owner, name, base, commit); err != nil {
+		if commit, err = code.PullBaseSHA(ctx, FullViewOf(owner, name), base, commit); err != nil {
 			return
 		}
 	}
-	blob, err := code.CommitFileBlob(ctx, owner, name, commit, path)
+	blob, err := code.CommitFileBlob(ctx, FullViewOf(owner, name), commit, path)
 	if err != nil || blob == "" {
 		return
 	}

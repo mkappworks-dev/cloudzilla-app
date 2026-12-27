@@ -135,7 +135,7 @@ func (s *WorkflowRunService) OnPullRequest(ctx context.Context, base, head *mode
 	}
 	sha := pr.HeadSHA
 	if sha == "" {
-		c, _, err := s.code.ResolveRef(ctx, source.OwnerName, source.Name, pr.HeadBranch)
+		c, _, err := s.code.ResolveRef(ctx, FullView(source), pr.HeadBranch)
 		if err != nil || c == nil {
 			slog.Warn("workflow runs: resolve pull request head failed", "pull_id", pr.ID, "error", err)
 			return
@@ -191,7 +191,7 @@ func (s *WorkflowRunService) resolveDispatchRef(ctx context.Context, repo *model
 	if strings.HasPrefix(ref, "refs/") || plumbing.IsHash(ref) {
 		return nil, "", ErrDispatchRef
 	}
-	return s.code.ResolveBranchOrTag(ctx, repo.OwnerName, repo.Name, ref)
+	return s.code.ResolveBranchOrTag(ctx, FullView(repo), ref)
 }
 
 func (s *WorkflowRunService) createRuns(ctx context.Context, repo *model.Repository, t runTrigger) ([]*model.WorkflowRun, error) {
@@ -208,7 +208,7 @@ func (s *WorkflowRunService) createRuns(ctx context.Context, repo *model.Reposit
 			return nil, nil
 		}
 	}
-	files, err := s.code.WorkflowFilesAt(ctx, t.source.OwnerName, t.source.Name, t.sha)
+	files, err := s.code.WorkflowFilesAt(ctx, FullView(t.source), t.sha)
 	if err != nil {
 		return nil, fmt.Errorf("read workflows at %s: %w", t.sha, err)
 	}

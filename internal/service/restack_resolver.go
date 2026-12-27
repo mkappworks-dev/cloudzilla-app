@@ -251,9 +251,9 @@ func automaticResolution(f ConflictFile) ConflictResolution {
 
 // previewRestack replays the commits resolver's pins name with its answers, in memory only. Conflicts with no answer
 // stop it, which the preview says.
-func (s *CodeService) previewRestack(ctx context.Context, owner, repoName string, resolver *restackResolver) (RestackPreview, error) {
+func (s *CodeService) previewRestack(ctx context.Context, v RefView, resolver *restackResolver) (RestackPreview, error) {
 	out := RestackPreview{Pins: resolver.pins, Next: -1}
-	repo, err := s.openScratch(ctx, owner, repoName)
+	repo, err := s.openScratch(ctx, v)
 	if err != nil {
 		return out, err
 	}

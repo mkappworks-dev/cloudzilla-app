@@ -26,10 +26,14 @@ func (h *Handler) RawCommitPatch(w http.ResponseWriter, r *http.Request) {
 		h.NotFound(w, r)
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 
 	liftDeadlines(w)
 	out := &patchResponse{ResponseWriter: w, filename: repoName + "-" + shortSHA(sha) + ext}
-	err = h.Services.Code.WriteCommitPatch(r.Context(), owner, repoName, sha, format, out)
+	err = h.Services.Code.WriteCommitPatch(r.Context(), refs, sha, format, out)
 	switch {
 	case err == nil:
 	case out.started:

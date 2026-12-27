@@ -34,7 +34,7 @@ func newForkCIEnv(t *testing.T) *forkCIEnv {
 		t.Fatalf("fork: %v", err)
 	}
 	e.fork = fork
-	if err := e.svcs.Code.CreateBranch(context.Background(), fork.OwnerName, fork.Name, "fix-x", "main"); err != nil {
+	if err := e.svcs.Code.CreateBranch(context.Background(), service.FullViewOf(fork.OwnerName, fork.Name), "fix-x", "main"); err != nil {
 		t.Fatal(err)
 	}
 	e.forkSHA = e.commit(fork, "fix-x", map[string]string{ciPath: forkPullWorkflow})

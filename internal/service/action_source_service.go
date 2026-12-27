@@ -158,7 +158,7 @@ func (s *ActionSourceService) resolveSourceRef(ctx context.Context, c sourceCall
 	if !sameOwner(c.repo, src) {
 		return nil, sourceErrorf("%s belongs to another owner, so it needs a full commit SHA (40 characters) in place of %q", name, u.Ref)
 	}
-	commit, _, err := s.code.ResolveBranchOrTag(ctx, src.OwnerName, src.Name, u.Ref)
+	commit, _, err := s.code.ResolveBranchOrTag(ctx, FullView(src), u.Ref)
 	if errors.Is(err, ErrRefNotFound) || errors.Is(err, gogit.ErrRepositoryNotExists) {
 		return nil, sourceErrorf("%s has no branch or tag %q", name, u.Ref)
 	}

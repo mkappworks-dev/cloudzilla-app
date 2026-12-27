@@ -88,12 +88,12 @@ type CommitDetail struct {
 	Signature    SignatureResult
 }
 
-func (s *CodeService) GetCommits(ctx context.Context, owner, repoName, ref string, page, pageSize int) (*CommitLog, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) GetCommits(ctx context.Context, v RefView, ref string, page, pageSize int) (*CommitLog, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
-	commit, resolvedRef, err := resolveRef(repo, ref)
+	commit, resolvedRef, err := v.resolve(ctx, repo, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -150,13 +150,13 @@ func (s *CodeService) GetCommits(ctx context.Context, owner, repoName, ref strin
 
 // GetCommit returns a single commit with full diff and no signature verdict: post-receive stats call it per pushed
 // commit and must not pay for key lookups. Pages use GetVerifiedCommit.
-func (s *CodeService) GetCommit(ctx context.Context, owner, repoName, sha string) (*CommitDetail, error) {
-	d, _, err := s.loadCommit(ctx, owner, repoName, sha)
+func (s *CodeService) GetCommit(ctx context.Context, v RefView, sha string) (*CommitDetail, error) {
+	d, _, err := s.loadCommit(ctx, v, sha)
 	return d, err
 }
 
-func (s *CodeService) GetVerifiedCommit(ctx context.Context, owner, repoName, sha string) (*CommitDetail, error) {
-	d, c, err := s.loadCommit(ctx, owner, repoName, sha)
+func (s *CodeService) GetVerifiedCommit(ctx context.Context, v RefView, sha string) (*CommitDetail, error) {
+	d, c, err := s.loadCommit(ctx, v, sha)
 	if err != nil {
 		return nil, err
 	}
@@ -164,13 +164,13 @@ func (s *CodeService) GetVerifiedCommit(ctx context.Context, owner, repoName, sh
 	return d, nil
 }
 
-func (s *CodeService) loadCommit(ctx context.Context, owner, repoName, sha string) (*CommitDetail, *object.Commit, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) loadCommit(ctx context.Context, v RefView, sha string) (*CommitDetail, *object.Commit, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	commit, err := repo.CommitObject(plumbing.NewHash(sha))
+	commit, err := v.commitAt(ctx, repo, sha)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -371,14 +371,18 @@ func chunkLines(chunk gogitdiff.Chunk) []string {
 }
 
 // Statuses can name any string, so refs are never resolved: only a full SHA maps to its subject.
-func (s *CodeService) CommitSubjects(ctx context.Context, owner, repoName string, shas []string) map[string]string {
+func (s *CodeService) CommitSubjects(ctx context.Context, v RefView, shas []string) map[string]string {
 	subjects := make(map[string]string, len(shas))
-	repo, err := s.openRepo(ctx, owner, repoName)
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return subjects
 	}
+	sees := v.commitCheck(ctx, repo)
 	for _, sha := range shas {
 		if !plumbing.IsHash(sha) {
+			continue
+		}
+		if ok, err := sees(plumbing.NewHash(sha)); err != nil || !ok {
 			continue
 		}
 		if commit, err := repo.CommitObject(plumbing.NewHash(sha)); err == nil {

@@ -9,6 +9,7 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
@@ -17,7 +18,7 @@ const keyLine = "AWS_ACCESS_KEY_ID=" + awsKey + "\n"
 
 func (e *pushEnv) editA(t *testing.T, content string) (code int, body string, head string) {
 	t.Helper()
-	f, err := e.svcs.Code.GetBranchFile(context.Background(), e.r.owner.name, e.r.name, "main", "a.txt", 1<<20)
+	f, err := e.svcs.Code.GetBranchFile(context.Background(), service.FullViewOf(e.r.owner.name, e.r.name), "main", "a.txt", 1<<20)
 	if err != nil {
 		t.Fatalf("read a.txt: %v", err)
 	}
@@ -75,7 +76,7 @@ func TestWebEditor_NewFileWithAKey_Refused(t *testing.T) {
 func TestWebEditor_RenameWithoutNewContentIsNotScanned(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	e := newPushEnv(t, db, nil)
-	f, err := e.svcs.Code.GetBranchFile(context.Background(), e.r.owner.name, e.r.name, "main", "a.txt", 1<<20)
+	f, err := e.svcs.Code.GetBranchFile(context.Background(), service.FullViewOf(e.r.owner.name, e.r.name), "main", "a.txt", 1<<20)
 	if err != nil {
 		t.Fatal(err)
 	}

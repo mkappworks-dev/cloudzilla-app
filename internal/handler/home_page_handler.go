@@ -344,7 +344,12 @@ func (h *Handler) homeBranches(ctx context.Context, userID int64) ([]view.HomeBr
 		if len(out) == homeBranchLimit {
 			break
 		}
-		ahead, err := h.Services.Code.CommitsAhead(ctx, p.OwnerName, p.RepoName, p.DefaultBranch, p.Branch)
+		repo, err := h.Services.Repo.Get(ctx, p.OwnerName, p.RepoName)
+		if err != nil {
+			slog.Warn("home: loading a pushed repository failed", "repo", p.OwnerName+"/"+p.RepoName, "error", err)
+			continue
+		}
+		ahead, err := h.Services.Code.CommitsAhead(ctx, h.embeddedRefs(ctx, repo, &userID), p.DefaultBranch, p.Branch)
 		if err != nil {
 			if !errors.Is(err, plumbing.ErrReferenceNotFound) {
 				slog.Warn("home: comparing a pushed branch failed", "repo", p.OwnerName+"/"+p.RepoName, "branch", p.Branch, "error", err)

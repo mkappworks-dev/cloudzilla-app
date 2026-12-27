@@ -33,7 +33,7 @@ func TestPullDiffStats_MatchesGetPullDiff(t *testing.T) {
 
 	objects := filepath.Join(bareDir, "objects")
 	before := filesUnder(t, objects)
-	stats, err := svc.PullDiffStats(context.Background(), "alice", "stats", "main", "feature")
+	stats, err := svc.PullDiffStats(context.Background(), FullViewOf("alice", "stats"), "main", "feature")
 	if err != nil {
 		t.Fatalf("PullDiffStats: %v", err)
 	}
@@ -52,7 +52,7 @@ func TestPullDiffStats_MatchesGetPullDiff(t *testing.T) {
 		t.Errorf("PullDiffStats = %+v, want %+v", stats, want)
 	}
 
-	diff, err := svc.GetPullDiff(context.Background(), "alice", "stats", "main", "feature")
+	diff, err := svc.GetPullDiff(context.Background(), FullViewOf("alice", "stats"), "main", "feature")
 	if err != nil {
 		t.Fatalf("GetPullDiff: %v", err)
 	}
@@ -114,7 +114,7 @@ func newPullRepo(t *testing.T) *pullRepo {
 
 func (r *pullRepo) commit(t *testing.T, branch, path, content string) {
 	t.Helper()
-	if _, err := r.svc.CommitFile(context.Background(), "alice", "pulls", branch, path, []byte(content), tipTestAuthor, "Add "+path); err != nil {
+	if _, err := r.svc.CommitFile(context.Background(), FullViewOf("alice", "pulls"), branch, path, []byte(content), tipTestAuthor, "Add "+path); err != nil {
 		t.Fatalf("commit %s on %s: %v", path, branch, err)
 	}
 }
@@ -123,7 +123,7 @@ func newDivergedPull(t *testing.T) *pullRepo {
 	t.Helper()
 	r := newPullRepo(t)
 	r.commit(t, "main", "a.txt", "one\n")
-	if err := r.svc.CreateBranch(context.Background(), "alice", "pulls", "feature", "main"); err != nil {
+	if err := r.svc.CreateBranch(context.Background(), FullViewOf("alice", "pulls"), "feature", "main"); err != nil {
 		t.Fatalf("create feature: %v", err)
 	}
 	r.commit(t, "feature", "a.txt", "one\ntwo\n")
@@ -134,7 +134,7 @@ func newDivergedPull(t *testing.T) *pullRepo {
 func (r *pullRepo) mergeMainIntoFeature(t *testing.T) plumbing.Hash {
 	t.Helper()
 	merged := branchTip(t, r.repo, "main")
-	if _, err := r.svc.ThreeWayMergePullRequest(context.Background(), "alice", "pulls", "feature", "main", merged, tipTestAuthor, ""); err != nil {
+	if _, err := r.svc.ThreeWayMergePullRequest(context.Background(), FullViewOf("alice", "pulls"), "feature", "main", merged, tipTestAuthor, ""); err != nil {
 		t.Fatalf("merge main into feature: %v", err)
 	}
 	return merged
@@ -160,7 +160,7 @@ func TestGetPullDiff_BaseMovedOn(t *testing.T) {
 	t.Parallel()
 	r := newDivergedPull(t)
 
-	d, err := r.svc.GetPullDiff(context.Background(), "alice", "pulls", "main", "feature")
+	d, err := r.svc.GetPullDiff(context.Background(), FullViewOf("alice", "pulls"), "main", "feature")
 	if err != nil {
 		t.Fatalf("GetPullDiff: %v", err)
 	}
@@ -178,7 +178,7 @@ func TestGetPullDiff_AfterMergingBaseIntoHead(t *testing.T) {
 	r.mergeMainIntoFeature(t)
 	r.commit(t, "main", "c.txt", "c\n")
 
-	d, err := r.svc.GetPullDiff(context.Background(), "alice", "pulls", "main", "feature")
+	d, err := r.svc.GetPullDiff(context.Background(), FullViewOf("alice", "pulls"), "main", "feature")
 	if err != nil {
 		t.Fatalf("GetPullDiff: %v", err)
 	}
@@ -193,7 +193,7 @@ func TestGetPullDiff_UnrelatedHistoriesDiffTheTips(t *testing.T) {
 	r.commit(t, "main", "a.txt", "one\n")
 	r.commit(t, "orphan", "b.txt", "b\n")
 
-	d, err := r.svc.GetPullDiff(context.Background(), "alice", "pulls", "main", "orphan")
+	d, err := r.svc.GetPullDiff(context.Background(), FullViewOf("alice", "pulls"), "main", "orphan")
 	if err != nil {
 		t.Fatalf("GetPullDiff: %v", err)
 	}

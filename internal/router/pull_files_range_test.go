@@ -32,10 +32,10 @@ func TestPullFiles_CommitRange(t *testing.T) {
 	}
 	commit := func(branch, path, src string) string {
 		t.Helper()
-		if _, err := e.svc.Code.CommitFile(t.Context(), e.owner.name, e.repoName, branch, path, []byte(src), author, "edit "+path); err != nil {
+		if _, err := e.svc.Code.CommitFile(t.Context(), service.FullViewOf(e.owner.name, e.repoName), branch, path, []byte(src), author, "edit "+path); err != nil {
 			t.Fatal(err)
 		}
-		head, _, err := e.svc.Code.ResolveRef(t.Context(), e.owner.name, e.repoName, branch)
+		head, _, err := e.svc.Code.ResolveRef(t.Context(), service.FullViewOf(e.owner.name, e.repoName), branch)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -45,7 +45,7 @@ func TestPullFiles_CommitRange(t *testing.T) {
 		return head.Hash.String()
 	}
 	commit("main", "a.txt", text("two", "sixty"))
-	if err := e.svc.Code.CreateBranch(t.Context(), e.owner.name, e.repoName, "feature", "main"); err != nil {
+	if err := e.svc.Code.CreateBranch(t.Context(), service.FullViewOf(e.owner.name, e.repoName), "feature", "main"); err != nil {
 		t.Fatal(err)
 	}
 	first := commit("feature", "a.txt", text("FIRST", "sixty"))

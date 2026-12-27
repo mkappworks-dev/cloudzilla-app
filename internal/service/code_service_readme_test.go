@@ -15,7 +15,7 @@ func TestRepoReadme_ResolvesRelativeLinksAndImagesAgainstTheCodeTab(t *testing.T
 		"![logo](img/logo.png) ![abs](/assets/b.png) ![ext](https://example.com/i.png)",
 	}, "\n"))
 
-	html, name := r.svc.RepoReadme(context.Background(), "alice", "pulls", "main")
+	html, name := r.svc.RepoReadme(context.Background(), FullViewOf("alice", "pulls"), "main")
 
 	if name != "README.md" {
 		t.Errorf("name = %q, want README.md", name)
@@ -40,12 +40,12 @@ func TestRepoReadme_ResolvesRelativeLinksAndImagesAgainstTheCodeTab(t *testing.T
 func TestRepoReadme_FindsTheLowercaseNameAndAnEmptyRepoHasNone(t *testing.T) {
 	t.Parallel()
 	r := newPullRepo(t)
-	if html, name := r.svc.RepoReadme(context.Background(), "alice", "pulls", "main"); html != "" || name != "" {
+	if html, name := r.svc.RepoReadme(context.Background(), FullViewOf("alice", "pulls"), "main"); html != "" || name != "" {
 		t.Errorf("empty repo: got %q %q, want nothing", html, name)
 	}
 	r.commit(t, "main", "readme.md", "# hello\n")
 
-	html, name := r.svc.RepoReadme(context.Background(), "alice", "pulls", "main")
+	html, name := r.svc.RepoReadme(context.Background(), FullViewOf("alice", "pulls"), "main")
 
 	if name != "readme.md" || !strings.Contains(string(html), "hello") {
 		t.Errorf("got %q %q, want readme.md rendered", html, name)

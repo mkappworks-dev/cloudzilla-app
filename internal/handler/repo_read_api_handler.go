@@ -43,12 +43,16 @@ func (h *Handler) ListBranches(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	paging, msg := parsePageParams(r.URL.Query())
 	if msg != "" {
 		writeError(w, http.StatusBadRequest, msg)
 		return
 	}
-	all, err := h.Services.Code.APIBranches(r.Context(), owner, repoName, repo.DefaultBranch)
+	all, err := h.Services.Code.APIBranches(r.Context(), refs, repo.DefaultBranch)
 	if err != nil {
 		codeReadError(w, r, err)
 		return
@@ -67,8 +71,12 @@ func (h *Handler) GetBranch(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	name := unescapeRouted(r, chi.URLParam(r, "*"))
-	branch, err := h.Services.Code.APIBranch(r.Context(), owner, repoName, name, repo.DefaultBranch)
+	branch, err := h.Services.Code.APIBranch(r.Context(), refs, name, repo.DefaultBranch)
 	if err != nil {
 		codeReadError(w, r, err)
 		return
@@ -98,7 +106,12 @@ func (h *Handler) markProtected(w http.ResponseWriter, r *http.Request, repo *mo
 
 func (h *Handler) ListTags(w http.ResponseWriter, r *http.Request) {
 	owner, repoName := chi.URLParam(r, "owner"), chi.URLParam(r, "repo")
-	if _, ok := h.readableRepoJSON(w, r, owner, repoName); !ok {
+	repo, ok := h.readableRepoJSON(w, r, owner, repoName)
+	if !ok {
+		return
+	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
 		return
 	}
 	paging, msg := parsePageParams(r.URL.Query())
@@ -106,7 +119,7 @@ func (h *Handler) ListTags(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, msg)
 		return
 	}
-	all, err := h.Services.Code.APITags(r.Context(), owner, repoName)
+	all, err := h.Services.Code.APITags(r.Context(), refs)
 	if err != nil {
 		codeReadError(w, r, err)
 		return
@@ -121,6 +134,10 @@ func (h *Handler) ListCommits(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	paging, msg := parsePageParams(r.URL.Query())
 	if msg != "" {
 		writeError(w, http.StatusBadRequest, msg)
@@ -131,7 +148,7 @@ func (h *Handler) ListCommits(w http.ResponseWriter, r *http.Request) {
 	if ref == "" {
 		ref = repo.DefaultBranch
 	}
-	commits, hasNext, err := h.Services.Code.APICommits(r.Context(), owner, repoName, ref, q.Get("path"), paging.page, paging.perPage)
+	commits, hasNext, err := h.Services.Code.APICommits(r.Context(), refs, ref, q.Get("path"), paging.page, paging.perPage)
 	if err != nil {
 		codeReadError(w, r, err)
 		return
@@ -142,10 +159,15 @@ func (h *Handler) ListCommits(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) GetCommit(w http.ResponseWriter, r *http.Request) {
 	owner, repoName := chi.URLParam(r, "owner"), chi.URLParam(r, "repo")
-	if _, ok := h.readableRepoJSON(w, r, owner, repoName); !ok {
+	repo, ok := h.readableRepoJSON(w, r, owner, repoName)
+	if !ok {
 		return
 	}
-	commit, err := h.Services.Code.APICommitDetail(r.Context(), owner, repoName, unescapeRouted(r, chi.URLParam(r, "sha")))
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
+	commit, err := h.Services.Code.APICommitDetail(r.Context(), refs, unescapeRouted(r, chi.URLParam(r, "sha")))
 	if err != nil {
 		codeReadError(w, r, err)
 		return
@@ -159,11 +181,15 @@ func (h *Handler) GetContents(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	ref := r.URL.Query().Get("ref")
 	if ref == "" {
 		ref = repo.DefaultBranch
 	}
-	file, dir, err := h.Services.Code.APIContents(r.Context(), owner, repoName, ref, unescapeRouted(r, chi.URLParam(r, "*")), maxContentsInlineBytes)
+	file, dir, err := h.Services.Code.APIContents(r.Context(), refs, ref, unescapeRouted(r, chi.URLParam(r, "*")), maxContentsInlineBytes)
 	switch {
 	case err != nil:
 		codeReadError(w, r, err)
@@ -195,13 +221,17 @@ func (h *Handler) Compare(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	base, headSpec, found := strings.Cut(unescapeRouted(r, chi.URLParam(r, "*")), "...")
 	if !found || base == "" || headSpec == "" {
 		writeError(w, http.StatusBadRequest, "compare takes {base}...{head}")
 		return
 	}
 	headRepoName, head := service.SplitCompareHead(headSpec)
-	var headOwner, headName string
+	var headRefs service.RefView
 	if headRepoName != "" {
 		var headRepo *model.Repository
 		var err error
@@ -223,13 +253,15 @@ func (h *Handler) Compare(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if headRepo.ID != repo.ID {
-			headOwner, headName = headRepo.OwnerName, headRepo.Name
+			if headRefs, ok = h.refView(w, r, headRepo); !ok {
+				return
+			}
 		}
 		if head == "" {
 			head = headRepo.DefaultBranch
 		}
 	}
-	cmp, err := h.Services.Code.APICompare(r.Context(), owner, repoName, headOwner, headName, base, head)
+	cmp, err := h.Services.Code.APICompare(r.Context(), refs, headRefs, base, head)
 	if err != nil {
 		codeReadError(w, r, err)
 		return

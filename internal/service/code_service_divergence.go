@@ -101,8 +101,8 @@ func (s *CodeService) divergence(ctx context.Context, repo *gogit.Repository, ba
 }
 
 // CommitsAhead counts the commits branch has that base lacks, up to DivergenceLimit.
-func (s *CodeService) CommitsAhead(ctx context.Context, owner, repoName, base, branch string) (int, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) CommitsAhead(ctx context.Context, v RefView, base, branch string) (int, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return 0, err
 	}

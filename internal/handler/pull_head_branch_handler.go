@@ -37,7 +37,7 @@ func (h *Handler) deletePullHead(ctx context.Context, repo *model.Repository, pr
 	case name == repo.DefaultBranch || name == pr.BaseBranch:
 		return &mergeRefusal{http.StatusUnprocessableEntity, "cannot delete the default or base branch"}
 	}
-	tip := plumbing.NewHash(h.Services.Code.RefHash(ctx, repo.OwnerName, repo.Name, plumbing.NewBranchReferenceName(name)))
+	tip := plumbing.NewHash(h.Services.Code.RefHash(ctx, service.FullView(repo), plumbing.NewBranchReferenceName(name)))
 	if tip.IsZero() {
 		return &mergeRefusal{http.StatusUnprocessableEntity, "the head branch no longer exists"}
 	}
@@ -61,7 +61,7 @@ func (h *Handler) deletePullHead(ctx context.Context, repo *model.Repository, pr
 	if stacked {
 		return &mergeRefusal{http.StatusUnprocessableEntity, stackedBaseMessage}
 	}
-	if err := h.Services.Code.DeleteBranchAt(ctx, repo.OwnerName, repo.Name, name, at); err != nil {
+	if err := h.Services.Code.DeleteBranchAt(ctx, service.FullView(repo), name, at); err != nil {
 		if errors.Is(err, service.ErrRefMoved) {
 			return &mergeRefusal{http.StatusConflict, branchMovedMsg}
 		}
@@ -135,6 +135,10 @@ func (h *Handler) RestorePullHeadBranch(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	name := pr.HeadBranch
 	switch {
 	case pr.CrossRepo:
@@ -144,7 +148,7 @@ func (h *Handler) RestorePullHeadBranch(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusUnprocessableEntity, "the commit this pull request merged was not recorded")
 		return
 	}
-	at, err := h.Services.BranchProtection.CheckCreate(r.Context(), repo, actor.UserID, name, pr.MergedHeadSHA)
+	at, err := h.Services.BranchProtection.CheckCreate(r.Context(), refs, repo, actor.UserID, name, pr.MergedHeadSHA)
 	if err != nil {
 		writeHeadBranchError(w, headBranchRefusal(err), "check branch protection failed")
 		return
@@ -159,7 +163,7 @@ func (h *Handler) RestorePullHeadBranch(w http.ResponseWriter, r *http.Request) 
 	if plumbing.IsHash(name) || strings.HasPrefix(name, "refs/") {
 		checks = append(checks, h.pushRuleCheck(r.Context(), repo, name, actor.UserID, service.ByPerson), secrets.Check)
 	}
-	if err := h.Services.Code.CreateBranchAt(r.Context(), repo.OwnerName, repo.Name, name, at, checks...); err != nil {
+	if err := h.Services.Code.CreateBranchAt(r.Context(), refs, name, at, checks...); err != nil {
 		writeError(w, createRefStatus(err), err.Error())
 		return
 	}

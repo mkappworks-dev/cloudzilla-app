@@ -9,6 +9,7 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/a-h/templ"
@@ -181,6 +182,30 @@ func viewerOf(r *http.Request) *int64 {
 		return &claims.UserID
 	}
 	return nil
+}
+
+// refView answers 500 when the lookup fails: showing less would read as "this doesn't exist".
+func (h *Handler) refView(w http.ResponseWriter, r *http.Request, repo *model.Repository) (service.RefView, bool) {
+	refs, err := h.Services.RefAccess.View(r.Context(), repo, viewerOf(r))
+	if err != nil {
+		slog.Error("ref view", "repo_id", repo.ID, "path", r.URL.Path, "error", err)
+		if strings.HasPrefix(r.URL.Path, "/api/v1/") || r.Header.Get("HX-Request") == "true" {
+			writeError(w, http.StatusInternalServerError, "internal error")
+		} else {
+			http.Error(w, "internal error", http.StatusInternalServerError)
+		}
+		return service.RefView{}, false
+	}
+	return refs, true
+}
+
+// embeddedRefs is refView for a page that shows a little of another repository and leaves it out when the lookup fails.
+func (h *Handler) embeddedRefs(ctx context.Context, repo *model.Repository, viewerID *int64) service.RefView {
+	refs, err := h.Services.RefAccess.View(ctx, repo, viewerID)
+	if err != nil {
+		slog.Error("ref view", "repo_id", repo.ID, "error", err)
+	}
+	return refs
 }
 
 // Must run before anything that would answer an existing repo differently.

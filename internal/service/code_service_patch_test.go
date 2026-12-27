@@ -124,7 +124,7 @@ func newPatchFixture(t *testing.T) *patchFixture {
 func (f *patchFixture) patch(t *testing.T, sha plumbing.Hash, format PatchFormat) string {
 	t.Helper()
 	var buf bytes.Buffer
-	if err := f.svc.WriteCommitPatch(context.Background(), "o", "r", sha.String(), format, &buf); err != nil {
+	if err := f.svc.WriteCommitPatch(context.Background(), FullViewOf("o", "r"), sha.String(), format, &buf); err != nil {
 		t.Fatalf("WriteCommitPatch(%s): %v", sha, err)
 	}
 	return buf.String()
@@ -221,7 +221,7 @@ func TestWriteCommitPatch_NotFound(t *testing.T) {
 		"not hex":     strings.Repeat("z", 40),
 	} {
 		var buf bytes.Buffer
-		err := f.svc.WriteCommitPatch(context.Background(), "o", "r", sha, PatchFormatMail, &buf)
+		err := f.svc.WriteCommitPatch(context.Background(), FullViewOf("o", "r"), sha, PatchFormatMail, &buf)
 		if !errors.Is(err, ErrRefNotFound) {
 			t.Errorf("%s: err = %v, want ErrRefNotFound", name, err)
 		}
@@ -256,7 +256,7 @@ func TestWriteCommitPatch_RefusesOversizedCommits(t *testing.T) {
 	defer func(prev int64) { maxPatchSourceBytes = prev }(maxPatchSourceBytes)
 	maxPatchSourceBytes = size - 1
 	var buf bytes.Buffer
-	if err := f.svc.WriteCommitPatch(context.Background(), "o", "r", f.edit.String(), PatchFormatMail, &buf); !errors.Is(err, ErrPatchTooLarge) {
+	if err := f.svc.WriteCommitPatch(context.Background(), FullViewOf("o", "r"), f.edit.String(), PatchFormatMail, &buf); !errors.Is(err, ErrPatchTooLarge) {
 		t.Fatalf("err = %v, want ErrPatchTooLarge", err)
 	}
 	if buf.Len() != 0 {
@@ -264,7 +264,7 @@ func TestWriteCommitPatch_RefusesOversizedCommits(t *testing.T) {
 	}
 
 	maxPatchSourceBytes = size
-	if err := f.svc.WriteCommitPatch(context.Background(), "o", "r", f.edit.String(), PatchFormatMail, &buf); err != nil {
+	if err := f.svc.WriteCommitPatch(context.Background(), FullViewOf("o", "r"), f.edit.String(), PatchFormatMail, &buf); err != nil {
 		t.Fatalf("at the cap: %v", err)
 	}
 }

@@ -36,15 +36,15 @@ var ErrPatchTooLarge = errors.New("commit is too large to download as a patch")
 
 // sha must be a full hash; an abbreviated, unknown or non-commit one is ErrRefNotFound, returned before anything is
 // written.
-func (s *CodeService) WriteCommitPatch(ctx context.Context, owner, repoName, sha string, format PatchFormat, w io.Writer) error {
+func (s *CodeService) WriteCommitPatch(ctx context.Context, v RefView, sha string, format PatchFormat, w io.Writer) error {
 	if !plumbing.IsHash(sha) {
 		return ErrRefNotFound
 	}
-	repo, err := s.openRepo(ctx, owner, repoName)
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return err
 	}
-	commit, err := repo.CommitObject(plumbing.NewHash(sha))
+	commit, err := v.commitAt(ctx, repo, sha)
 	if errors.Is(err, plumbing.ErrObjectNotFound) {
 		return ErrRefNotFound
 	}

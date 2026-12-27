@@ -14,8 +14,6 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
 	"github.com/go-git/go-git/v5/plumbing/object"
-
-	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
 const (
@@ -30,8 +28,8 @@ type WorkflowFile struct {
 	Err     string
 }
 
-func (s *CodeService) SameWorkflowsAsBranch(ctx context.Context, base *model.Repository, branch string, source *model.Repository, sha string) (bool, error) {
-	repo, err := s.openRepo(ctx, base.OwnerName, base.Name)
+func (s *CodeService) SameWorkflowsAsBranch(ctx context.Context, base RefView, branch string, source RefView, sha string) (bool, error) {
+	repo, err := s.openView(ctx, base)
 	if err != nil {
 		return false, err
 	}
@@ -43,11 +41,11 @@ func (s *CodeService) SameWorkflowsAsBranch(ctx context.Context, base *model.Rep
 	if err != nil || !same {
 		return false, err
 	}
-	want, err := s.WorkflowFilesAt(ctx, base.OwnerName, base.Name, tip.Hash.String())
+	want, err := s.WorkflowFilesAt(ctx, base, tip.Hash.String())
 	if err != nil {
 		return false, err
 	}
-	have, err := s.WorkflowFilesAt(ctx, source.OwnerName, source.Name, sha)
+	have, err := s.WorkflowFilesAt(ctx, source, sha)
 	if err != nil {
 		return false, err
 	}
@@ -56,12 +54,12 @@ func (s *CodeService) SameWorkflowsAsBranch(ctx context.Context, base *model.Rep
 	}), nil
 }
 
-func (s *CodeService) sameActions(ctx context.Context, base *gogit.Repository, tip *object.Commit, source *model.Repository, sha string) (bool, error) {
-	head, err := s.openRepo(ctx, source.OwnerName, source.Name)
+func (s *CodeService) sameActions(ctx context.Context, base *gogit.Repository, tip *object.Commit, source RefView, sha string) (bool, error) {
+	head, err := s.openView(ctx, source)
 	if err != nil {
 		return false, err
 	}
-	commit, err := head.CommitObject(plumbing.NewHash(sha))
+	commit, err := source.commitAt(ctx, head, sha)
 	if err != nil {
 		return false, err
 	}
@@ -85,12 +83,12 @@ func dirHash(repo *gogit.Repository, c *object.Commit, p string) (plumbing.Hash,
 	return e.Hash, nil
 }
 
-func (s *CodeService) WorkflowFilesAt(ctx context.Context, owner, repoName, sha string) ([]WorkflowFile, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) WorkflowFilesAt(ctx context.Context, v RefView, sha string) ([]WorkflowFile, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
-	commit, err := repo.CommitObject(plumbing.NewHash(sha))
+	commit, err := v.commitAt(ctx, repo, sha)
 	if err != nil {
 		return nil, err
 	}

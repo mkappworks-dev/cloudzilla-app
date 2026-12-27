@@ -19,19 +19,19 @@ func mergeableText(f *service.BranchFile) bool {
 	return f != nil && editRefusal(f) == ""
 }
 
-func (h *Handler) openedText(ctx context.Context, owner, repoName, openedSHA string) *service.BranchFile {
-	f, err := h.Services.Code.GetBlobByHash(ctx, owner, repoName, openedSHA, maxEditFileBytes)
+func (h *Handler) openedText(ctx context.Context, refs service.RefView, branch, path, openedSHA string) *service.BranchFile {
+	f, err := h.Services.Code.GetOpenedVersion(ctx, refs, branch, path, openedSHA, maxEditFileBytes)
 	if err != nil || !mergeableText(f) {
 		return nil
 	}
 	return f
 }
 
-func (h *Handler) upstreamDiff(ctx context.Context, owner, repoName, path, openedSHA string, current *service.BranchFile) *service.FileDiff {
+func (h *Handler) upstreamDiff(ctx context.Context, refs service.RefView, branch, path, openedSHA string, current *service.BranchFile) *service.FileDiff {
 	if !mergeableText(current) {
 		return nil
 	}
-	opened := h.openedText(ctx, owner, repoName, openedSHA)
+	opened := h.openedText(ctx, refs, branch, path, openedSHA)
 	if opened == nil {
 		return nil
 	}
@@ -40,7 +40,7 @@ func (h *Handler) upstreamDiff(ctx context.Context, owner, repoName, path, opene
 }
 
 // ours is the textarea's text with LF line breaks.
-func (h *Handler) recoverEdit(ctx context.Context, owner, repoName, ref, path, openedSHA, ours string, current *service.BranchFile) editConflict {
+func (h *Handler) recoverEdit(ctx context.Context, refs service.RefView, ref, path, openedSHA, ours string, current *service.BranchFile) editConflict {
 	out := editConflict{Content: ours}
 	switch {
 	case current == nil:
@@ -50,7 +50,7 @@ func (h *Handler) recoverEdit(ctx context.Context, owner, repoName, ref, path, o
 		out.Notice = fmt.Sprintf("%s on %s is no longer text the editor can open, so your changes weren't merged.", path, ref)
 		return out
 	}
-	opened := h.openedText(ctx, owner, repoName, openedSHA)
+	opened := h.openedText(ctx, refs, ref, path, openedSHA)
 	if opened == nil {
 		out.Notice = "Couldn't load the version you opened, so your changes weren't merged."
 		return out

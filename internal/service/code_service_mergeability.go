@@ -21,20 +21,20 @@ type Mergeability struct {
 	MergeBase     string
 }
 
-func (s *CodeService) Mergeability(ctx context.Context, owner, repoName, base, head string) (Mergeability, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) Mergeability(ctx context.Context, v RefView, base, head string) (Mergeability, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return Mergeability{}, err
 	}
-	baseCommit, _, err := resolveRef(repo, base)
+	baseCommit, _, err := v.resolve(ctx, repo, base)
 	if err != nil {
 		return Mergeability{}, err
 	}
-	headCommit, _, err := resolveRef(repo, head)
+	headCommit, _, err := v.resolve(ctx, repo, head)
 	if err != nil {
 		return Mergeability{}, err
 	}
-	key := mergeabilityKey{owner, repoName, baseCommit.Hash.String(), headCommit.Hash.String()}
+	key := mergeabilityKey{v.owner(), v.name(), baseCommit.Hash.String(), headCommit.Hash.String()}
 	if m, ok := mergeabilityCache.get(key); ok {
 		m.BaseRef, m.HeadRef = base, head
 		return m, nil
@@ -47,12 +47,12 @@ func (s *CodeService) Mergeability(ctx context.Context, owner, repoName, base, h
 }
 
 // An unresolvable base counts as true: the caller has no better answer than to let the request proceed.
-func (s *CodeService) HeadAddsCommits(ctx context.Context, owner, repoName, base string, head plumbing.Hash) (bool, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) HeadAddsCommits(ctx context.Context, v RefView, base string, head plumbing.Hash) (bool, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return false, err
 	}
-	baseCommit, _, err := resolveRef(repo, base)
+	baseCommit, _, err := v.resolve(ctx, repo, base)
 	if err != nil {
 		return true, nil
 	}

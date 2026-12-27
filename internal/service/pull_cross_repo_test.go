@@ -155,21 +155,21 @@ func TestForkPull_ReadsThroughItsHeadRef(t *testing.T) {
 	}
 	head := got.HeadRef()
 
-	mg, err := e.code.Mergeability(ctx, e.upOwner, e.upRepo, "main", head)
+	mg, err := e.code.Mergeability(ctx, service.FullViewOf(e.upOwner, e.upRepo), "main", head)
 	if err != nil {
 		t.Fatalf("mergeability: %v", err)
 	}
 	if mg.Ahead != 1 || mg.Behind != 0 || mg.HasConflicts {
 		t.Errorf("mergeability = ahead %d, behind %d, conflicts %v; want 1, 0, false", mg.Ahead, mg.Behind, mg.HasConflicts)
 	}
-	commits, err := e.code.PullCommits(ctx, e.upOwner, e.upRepo, "main", head)
+	commits, err := e.code.PullCommits(ctx, service.FullViewOf(e.upOwner, e.upRepo), "main", head)
 	if err != nil {
 		t.Fatalf("commits: %v", err)
 	}
 	if len(commits) != 1 || commits[0].Message != "fork change" {
 		t.Errorf("commits = %+v, want the one fork commit", commits)
 	}
-	if _, err := e.code.GetPullDiff(ctx, e.upOwner, e.upRepo, "main", head); err != nil {
+	if _, err := e.code.GetPullDiff(ctx, service.FullViewOf(e.upOwner, e.upRepo), "main", head); err != nil {
 		t.Errorf("diff: %v", err)
 	}
 }
@@ -216,7 +216,7 @@ func TestForkPull_BehindWhenBaseMovesOn(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	mg, err := e.code.Mergeability(ctx, e.upOwner, e.upRepo, "main", "refs/pull/"+itoa(pr.Number)+"/head")
+	mg, err := e.code.Mergeability(ctx, service.FullViewOf(e.upOwner, e.upRepo), "main", "refs/pull/"+itoa(pr.Number)+"/head")
 	if err != nil {
 		t.Fatal(err)
 	}

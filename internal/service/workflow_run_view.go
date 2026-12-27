@@ -45,11 +45,11 @@ func (s *WorkflowRunService) ActionsVisible(ctx context.Context, repoID int64) b
 }
 
 func (s *WorkflowRunService) DispatchableWorkflows(ctx context.Context, repo *model.Repository) []DispatchWorkflow {
-	commit, _, err := s.code.ResolveRef(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch)
+	commit, _, err := s.code.ResolveRef(ctx, FullView(repo), repo.DefaultBranch)
 	if err != nil {
 		return nil
 	}
-	files, err := s.code.WorkflowFilesAt(ctx, repo.OwnerName, repo.Name, commit.Hash.String())
+	files, err := s.code.WorkflowFilesAt(ctx, FullView(repo), commit.Hash.String())
 	if err != nil {
 		slog.Warn("dispatch: reading workflow files failed", "repo_id", repo.ID, "error", err)
 		return nil
@@ -95,7 +95,7 @@ func (s *WorkflowRunService) DispatchInputs(ctx context.Context, repo *model.Rep
 	if err != nil {
 		return nil, err
 	}
-	files, err := s.code.WorkflowFilesAt(ctx, repo.OwnerName, repo.Name, commit.Hash.String())
+	files, err := s.code.WorkflowFilesAt(ctx, FullView(repo), commit.Hash.String())
 	if err != nil {
 		return nil, err
 	}
@@ -116,16 +116,16 @@ func (s *WorkflowRunService) DispatchInputs(ctx context.Context, repo *model.Rep
 }
 
 func (s *WorkflowRunService) HasWorkflowFiles(ctx context.Context, repo *model.Repository) bool {
-	commit, _, err := s.code.ResolveRef(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch)
+	commit, _, err := s.code.ResolveRef(ctx, FullView(repo), repo.DefaultBranch)
 	if err != nil {
 		return false
 	}
-	files, err := s.code.WorkflowFilesAt(ctx, repo.OwnerName, repo.Name, commit.Hash.String())
+	files, err := s.code.WorkflowFilesAt(ctx, FullView(repo), commit.Hash.String())
 	return err == nil && len(files) > 0
 }
 
 func (s *WorkflowRunService) DispatchRefs(ctx context.Context, repo *model.Repository) (branches, tags []string) {
-	refs, err := s.code.ListRefs(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch)
+	refs, err := s.code.ListRefs(ctx, FullView(repo), repo.DefaultBranch)
 	if err != nil {
 		return nil, nil
 	}

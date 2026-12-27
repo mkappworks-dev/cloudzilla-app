@@ -78,8 +78,12 @@ func (h *Handler) UpdateProfileReadme(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	secrets := h.branchSecretScan(r.Context(), repo, repo.DefaultBranch, claims.UserID)
-	upd, err := h.Services.Code.SaveProfileReadme(r.Context(), user.Username, user.Username, repo.DefaultBranch, content, author, message, h.pushRuleCheck(r.Context(), repo, repo.DefaultBranch, claims.UserID, wording), secrets.Check)
+	upd, err := h.Services.Code.SaveProfileReadme(r.Context(), refs, repo.DefaultBranch, content, author, message, h.pushRuleCheck(r.Context(), repo, repo.DefaultBranch, claims.UserID, wording), secrets.Check)
 	if err != nil {
 		if errors.Is(err, service.ErrProfileRepoMissing) {
 			http.Redirect(w, r, "/repos/new?name="+url.QueryEscape(user.Username)+"&visibility=public&init_readme=1", http.StatusSeeOther)

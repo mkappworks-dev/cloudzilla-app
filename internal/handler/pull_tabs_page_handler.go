@@ -42,6 +42,10 @@ func (h *Handler) PagePullCommits(w http.ResponseWriter, r *http.Request) {
 		h.NotFound(w, r)
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 
 	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
 	if err != nil {
@@ -54,7 +58,7 @@ func (h *Handler) PagePullCommits(w http.ResponseWriter, r *http.Request) {
 	var commits []service.CommitSummary
 	base, head, rangeKnown := pullDiffRefs(pull)
 	if rangeKnown {
-		commits, err = h.Services.Code.PullCommits(r.Context(), owner, repoName, base, head)
+		commits, err = h.Services.Code.PullCommits(r.Context(), refs, base, head)
 		if err != nil {
 			slog.Warn("pull commits: git walk failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
 			commits = nil
@@ -69,10 +73,10 @@ func (h *Handler) PagePullCommits(w http.ResponseWriter, r *http.Request) {
 		canWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
 	}
 
-	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, pullViewer{viewerIDOf(r), canWrite, readAt}, commitsBadge)
+	chromeCounts := h.pullChromeCounts(r.Context(), refs, repo, owner, repoName, pull, pullViewer{viewerIDOf(r), canWrite, readAt}, commitsBadge)
 	st := h.pullStack(r.Context(), pull)
 	chromeCounts.Stack = stackChain(owner, repoName, st, pull, "/commits")
-	chromeCounts.Blockers = h.pullBlockers(r.Context(), repo, owner, repoName, pull, st, canWrite, canManage)
+	chromeCounts.Blockers = h.pullBlockers(r.Context(), refs, repo, owner, repoName, pull, st, canWrite, canManage)
 	chromeCounts.CommitsCount = len(commits)
 
 	h.render(w, r, pages.PullCommits(view.PullCommitsData{
@@ -112,6 +116,10 @@ func (h *Handler) PagePullChecks(w http.ResponseWriter, r *http.Request) {
 		h.NotFound(w, r)
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 
 	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
 	if err != nil {
@@ -123,7 +131,7 @@ func (h *Handler) PagePullChecks(w http.ResponseWriter, r *http.Request) {
 	var statuses []model.CommitStatus
 	var loadErrChecks bool
 	var headSHA string
-	headCommit, _, rerr := h.Services.Code.ResolveRef(r.Context(), owner, repoName, pull.HeadRef())
+	headCommit, _, rerr := h.Services.Code.ResolveRef(r.Context(), refs, pull.HeadRef())
 	if rerr != nil {
 		slog.Warn("pull checks: ref resolution failed", "owner", owner, "repo", repoName, "pull_number", number, "error", rerr)
 		loadErrChecks = true
@@ -145,10 +153,10 @@ func (h *Handler) PagePullChecks(w http.ResponseWriter, r *http.Request) {
 	}
 
 	runs, rows := h.checkRuns(r.Context(), repo, statuses, canWrite, viewerOf(r))
-	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, pullViewer{viewerIDOf(r), canWrite, readAt}, checksBadge)
+	chromeCounts := h.pullChromeCounts(r.Context(), refs, repo, owner, repoName, pull, pullViewer{viewerIDOf(r), canWrite, readAt}, checksBadge)
 	st := h.pullStack(r.Context(), pull)
 	chromeCounts.Stack = stackChain(owner, repoName, st, pull, "/checks")
-	chromeCounts.Blockers = h.pullBlockers(r.Context(), repo, owner, repoName, pull, st, canWrite, canManage)
+	chromeCounts.Blockers = h.pullBlockers(r.Context(), refs, repo, owner, repoName, pull, st, canWrite, canManage)
 	chromeCounts.ChecksTotal, chromeCounts.ChecksPassed = checkCounts(statuses)
 
 	h.render(w, r, pages.PullChecks(view.PullChecksData{
@@ -190,6 +198,10 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		h.NotFound(w, r)
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 
 	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
 	if err != nil {
@@ -202,7 +214,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	diff := &service.PRDiffResult{}
 	base, head, rangeKnown := pullDiffRefs(pull)
 	if rangeKnown {
-		diff, err = h.Services.Code.GetPullDiff(r.Context(), owner, repoName, base, head)
+		diff, err = h.Services.Code.GetPullDiff(r.Context(), refs, base, head)
 		if err != nil {
 			slog.Warn("pull files: get pull diff failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
 			diff = &service.PRDiffResult{}
@@ -230,13 +242,13 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	}
 	canWrite := viewerID != nil && h.Services.Repo.CanWrite(r.Context(), repo, *viewerID)
 	who := pullViewer{viewer, canWrite, readAt}
-	whole, sinceReview := diff, h.sinceReview(r.Context(), owner, repoName, pull, who, paths)
+	whole, sinceReview := diff, h.sinceReview(r.Context(), refs, owner, repoName, pull, who, paths)
 	show := sinceReview.Show(r.URL.Query().Get("show"))
 
 	var commits []service.CommitSummary
 	var commitRange view.CommitRange
 	if rangeKnown {
-		commits, err = h.Services.Code.PullCommitsUnverified(r.Context(), owner, repoName, base, head)
+		commits, err = h.Services.Code.PullCommitsUnverified(r.Context(), refs, base, head)
 		if err != nil {
 			slog.Warn("pull files: commit walk failed; no commit ranges", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
 		} else if !loadErrFiles {
@@ -247,7 +259,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case commitRange.Active():
 		show = view.AllFiles
-		diff, err = h.pullRangeDiff(r.Context(), owner, repoName, base, commitRange, whole)
+		diff, err = h.pullRangeDiff(r.Context(), refs, owner, repoName, base, commitRange, whole)
 		switch {
 		case err != nil:
 			slog.Warn("pull files: commit range diff failed", "owner", owner, "repo", repoName, "pull_number", number, "from", commitRange.From, "to", commitRange.To, "error", err)
@@ -258,7 +270,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 			threads, hiddenThreads = view.ThreadsInSince(diff.Files, threads)
 		}
 	case show == view.NewChanges:
-		narrow, err := h.Services.Code.DiffSince(r.Context(), owner, repoName, sinceReview.Reviewed, pull.BaseBranch, pull.HeadSHA, whole.Files, sinceReview.Changes)
+		narrow, err := h.Services.Code.DiffSince(r.Context(), refs, sinceReview.Reviewed, pull.BaseBranch, pull.HeadSHA, whole.Files, sinceReview.Changes)
 		if err != nil {
 			slog.Warn("pull files: diff since review failed; showing the whole diff", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
 			show = view.AllFiles
@@ -267,7 +279,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 			threads, hiddenThreads = view.ThreadsInSince(diff.Files, threads)
 		}
 	}
-	h.Services.Code.HighlightDiffs(r.Context(), owner, repoName, diff.Files)
+	h.Services.Code.HighlightDiffs(r.Context(), refs, diff.Files)
 
 	rawLineComments, _ := h.Services.PullLineComment.ListByPull(r.Context(), owner, repoName, number, viewer)
 	unresolvedByPath, unresolved := view.CountUnresolved(threads, rawLineComments)
@@ -292,7 +304,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	var blockers []components.Blocker
 	conflicts := map[string]bool{}
 	if pull.State == model.PRStateOpen {
-		inputs := h.loadMergeInputs(r.Context(), repo, owner, repoName, pull, st, canWrite, canManage)
+		inputs := h.loadMergeInputs(r.Context(), refs, repo, owner, repoName, pull, st, canWrite, canManage)
 		blockers = blockerStrip(inputs, owner, repoName, pull)
 		if !commitRange.Old() {
 			for _, p := range inputs.ConflictPaths {
@@ -301,7 +313,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, who, filesBadge|commitsBadge)
+	chromeCounts := h.pullChromeCounts(r.Context(), refs, repo, owner, repoName, pull, who, filesBadge|commitsBadge)
 	chromeCounts.CommitsCount = len(commits)
 	chromeCounts.SinceReview = sinceReview
 	since := map[string]bool{}
@@ -331,7 +343,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 
 	commentsByThread := map[int64][]RenderedLineComment{}
 	renderBody := h.bodyRenderer(r, repo, lineCommentBodies(rawLineComments)...)
-	for _, v := range h.lineCommentViews(r, renderBody, owner, repoName, pull.HeadRef(), rawLineComments) {
+	for _, v := range h.lineCommentViews(r, refs, renderBody, owner, repoName, pull.HeadRef(), rawLineComments) {
 		commentsByThread[v.ThreadID] = append(commentsByThread[v.ThreadID], v)
 	}
 	reads := h.conversationReads(r.Context(), pull.ID, viewer)
@@ -369,17 +381,17 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
-func (h *Handler) pullRangeDiff(ctx context.Context, owner, repoName, base string, r view.CommitRange, whole *service.PRDiffResult) (*service.PRDiffResult, error) {
+func (h *Handler) pullRangeDiff(ctx context.Context, refs service.RefView, owner, repoName, base string, r view.CommitRange, whole *service.PRDiffResult) (*service.PRDiffResult, error) {
 	if r.Old() {
 		var err error
-		if whole, err = h.Services.Code.GetPullDiff(ctx, owner, repoName, base, r.To); err != nil {
+		if whole, err = h.Services.Code.GetPullDiff(ctx, refs, base, r.To); err != nil {
 			return nil, err
 		}
 	}
 	if r.From == "" {
 		return whole, nil
 	}
-	return h.Services.Code.RangeDiff(ctx, owner, repoName, base, r.From, r.To, whole)
+	return h.Services.Code.RangeDiff(ctx, refs, base, r.From, r.To, whole)
 }
 
 // A merged PR reads the tips the merge saw, since afterwards the branches show nothing. known is false for a merged PR with
@@ -402,7 +414,7 @@ const (
 
 // Loads only the badges not in own. A tab counts its own badges from the data its body renders, so the header can't
 // contradict the body (or its error banner) and nothing is loaded twice.
-func (h *Handler) pullChromeCounts(ctx context.Context, repo *model.Repository, owner, repoName string, pull *model.PullRequest, who pullViewer, own pullBadge) view.PullChromeCounts {
+func (h *Handler) pullChromeCounts(ctx context.Context, refs service.RefView, repo *model.Repository, owner, repoName string, pull *model.PullRequest, who pullViewer, own pullBadge) view.PullChromeCounts {
 	c := view.PullChromeCounts{ReadAt: who.ReadAt, PendingCount: h.pendingCount(ctx, pull.ID, who.ID)}
 	logFail := func(what string, err error) {
 		slog.Warn("pull chrome counts: "+what+" failed; tab badge may be wrong",
@@ -423,7 +435,7 @@ func (h *Handler) pullChromeCounts(ctx context.Context, repo *model.Repository, 
 	}
 	base, head, rangeKnown := pullDiffRefs(pull)
 	if own&commitsBadge == 0 && rangeKnown {
-		if commits, err := h.Services.Code.PullCommitsUnverified(ctx, owner, repoName, base, head); err == nil {
+		if commits, err := h.Services.Code.PullCommitsUnverified(ctx, refs, base, head); err == nil {
 			c.CommitsCount = len(commits)
 		} else {
 			logFail("commit walk", err)
@@ -431,7 +443,7 @@ func (h *Handler) pullChromeCounts(ctx context.Context, repo *model.Repository, 
 	}
 	headSHA := pull.MergedHeadSHA
 	if pull.State != model.PRStateMerged {
-		if headCommit, _, err := h.Services.Code.ResolveRef(ctx, owner, repoName, pull.HeadRef()); err == nil {
+		if headCommit, _, err := h.Services.Code.ResolveRef(ctx, refs, pull.HeadRef()); err == nil {
 			headSHA = headCommit.Hash.String()
 		} else {
 			logFail("ref resolution", err)
@@ -448,12 +460,12 @@ func (h *Handler) pullChromeCounts(ctx context.Context, repo *model.Repository, 
 		}
 	}
 	if own&filesBadge == 0 && rangeKnown {
-		if stats, err := h.Services.Code.PullDiffStats(ctx, owner, repoName, base, head); err == nil {
+		if stats, err := h.Services.Code.PullDiffStats(ctx, refs, base, head); err == nil {
 			c.FilesCount = len(stats.Files)
-			c.SinceReview = h.sinceReview(ctx, owner, repoName, pull, who, stats.Files)
+			c.SinceReview = h.sinceReview(ctx, refs, owner, repoName, pull, who, stats.Files)
 		} else {
 			logFail("pull diff stats", err)
-			c.SinceReview = h.sinceReview(ctx, owner, repoName, pull, who, nil)
+			c.SinceReview = h.sinceReview(ctx, refs, owner, repoName, pull, who, nil)
 		}
 	}
 	if own&convBadge == 0 {
@@ -484,7 +496,7 @@ type pullViewer struct {
 	ReadAt   time.Time
 }
 
-func (h *Handler) sinceReview(ctx context.Context, owner, repoName string, pull *model.PullRequest, who pullViewer, files []service.DiffPaths) *view.SinceReview {
+func (h *Handler) sinceReview(ctx context.Context, refs service.RefView, owner, repoName string, pull *model.PullRequest, who pullViewer, files []service.DiffPaths) *view.SinceReview {
 	if who.ID == 0 || !who.CanWrite || pull.IsAuthor(who.ID) || pull.State != model.PRStateOpen {
 		return nil
 	}
@@ -502,7 +514,7 @@ func (h *Handler) sinceReview(ctx context.Context, owner, repoName string, pull 
 	if files == nil {
 		return since
 	}
-	if since.Changes, since.Known, err = h.Services.Code.ChangedSince(ctx, owner, repoName, commit, pull.BaseBranch, pull.HeadSHA, files); err != nil {
+	if since.Changes, since.Known, err = h.Services.Code.ChangedSince(ctx, refs, commit, pull.BaseBranch, pull.HeadSHA, files); err != nil {
 		warn(err)
 	}
 	return since

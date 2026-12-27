@@ -211,11 +211,11 @@ func (s *BranchProtectionService) RewriteRefusal(ctx context.Context, repo *mode
 		if err := s.serverSigns("restacked commits")(ctx); err != nil {
 			return err
 		}
-		commits, err := s.rules.code.pullCommitObjects(ctx, repo.OwnerName, repo.Name, from, head)
+		commits, err := s.rules.code.pullCommitObjects(ctx, FullView(repo), from, head)
 		if err != nil {
 			return fmt.Errorf("read restacked commits: %w", err)
 		}
-		incoming, err := s.rules.code.pullCommitObjects(ctx, repo.OwnerName, repo.Name, head, tip)
+		incoming, err := s.rules.code.pullCommitObjects(ctx, FullView(repo), head, tip)
 		if err != nil {
 			return fmt.Errorf("read the new base's commits: %w", err)
 		}

@@ -68,7 +68,7 @@ func (s *ReleaseService) WithAssets(a *ReleaseAssetService) *ReleaseService {
 	return s
 }
 
-func (s *ReleaseService) Create(ctx context.Context, owner, repoName, tagName, target, name, body string, isPrerelease, isDraft bool, authorID int64) (*model.Release, error) {
+func (s *ReleaseService) Create(ctx context.Context, v RefView, owner, repoName, tagName, target, name, body string, isPrerelease, isDraft bool, authorID int64) (*model.Release, error) {
 	if !validTagName(tagName) {
 		return nil, ErrInvalidTagName
 	}
@@ -84,7 +84,7 @@ func (s *ReleaseService) Create(ctx context.Context, owner, repoName, tagName, t
 		return nil, fmt.Errorf("could not check existing releases: %w", err)
 	}
 
-	refs, err := s.code.ListRefs(ctx, owner, repoName, repo.DefaultBranch)
+	refs, err := s.code.ListRefs(ctx, v, repo.DefaultBranch)
 	if err != nil {
 		return nil, fmt.Errorf("could not list refs: %w", err)
 	}
@@ -113,7 +113,7 @@ func (s *ReleaseService) Create(ctx context.Context, owner, repoName, tagName, t
 				return nil, err
 			}
 		}
-		if err := s.code.CreateTagAs(ctx, owner, repoName, tagName, target, authorID, checks...); IsRuleRefusal(err) {
+		if err := s.code.CreateTagAs(ctx, v, tagName, target, authorID, checks...); IsRuleRefusal(err) {
 			return nil, err
 		} else if err != nil {
 			return nil, fmt.Errorf("could not create tag %q on %q: %w", tagName, target, err)

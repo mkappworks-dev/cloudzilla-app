@@ -34,14 +34,14 @@ func refuseRefForm(w http.ResponseWriter, r *http.Request, slot string, status i
 	writeError(w, status, msg)
 }
 
-func (h *Handler) branchList(r *http.Request, owner, repoName string, repo *model.Repository, canWrite bool) (view.BranchesFragData, error) {
+func (h *Handler) branchList(r *http.Request, refs service.RefView, owner, repoName string, repo *model.Repository, canWrite bool) (view.BranchesFragData, error) {
 	q := strings.TrimSpace(r.FormValue("q"))
 	sort := ""
 	if r.FormValue("sort") == service.BranchSortName {
 		sort = service.BranchSortName
 	}
 	page, _ := strconv.Atoi(r.FormValue("page"))
-	p, err := h.Services.Code.ListBranchPage(r.Context(), owner, repoName, repo.DefaultBranch, q, sort, page, refPageSize)
+	p, err := h.Services.Code.ListBranchPage(r.Context(), refs, repo.DefaultBranch, q, sort, page, refPageSize)
 	if err != nil {
 		return view.BranchesFragData{}, err
 	}
@@ -140,6 +140,10 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 
 	name := r.FormValue("name")
 	from := r.FormValue("from")
@@ -150,7 +154,7 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 	if from == "" {
 		from = repo.DefaultBranch
 	}
-	at, err := h.Services.BranchProtection.CheckCreate(r.Context(), repo, claims.UserID, name, from)
+	at, err := h.Services.BranchProtection.CheckCreate(r.Context(), refs, repo, claims.UserID, name, from)
 	if err != nil {
 		if service.IsRuleRefusal(err) {
 			refuseRefForm(w, r, newBranchErrorSlot, http.StatusUnprocessableEntity, err.Error())
@@ -164,11 +168,11 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 	rules := h.pushRuleCheck(r.Context(), repo, name, claims.UserID, service.ByPerson)
 	secrets := h.branchSecretScan(r.Context(), repo, name, claims.UserID)
 	create := func() error {
-		return h.Services.Code.CreateBranch(r.Context(), owner, repoName, name, from, rules, secrets.Check)
+		return h.Services.Code.CreateBranch(r.Context(), refs, name, from, rules, secrets.Check)
 	}
 	if !at.IsZero() {
 		create = func() error {
-			return h.Services.Code.CreateBranchAt(r.Context(), owner, repoName, name, at, rules, secrets.Check)
+			return h.Services.Code.CreateBranchAt(r.Context(), refs, name, at, rules, secrets.Check)
 		}
 	}
 	if err := create(); err != nil {
@@ -179,7 +183,7 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 	h.dispatchRefEvent(r.Context(), repo, claims.Username, "create", plumbing.NewBranchReferenceName(name), "")
 
 	if r.Header.Get("HX-Request") == "true" {
-		list, err := h.branchList(r, owner, repoName, repo, true)
+		list, err := h.branchList(r, refs, owner, repoName, repo, true)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to list refs")
 			return
@@ -201,6 +205,10 @@ func (h *Handler) DeleteBranch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	repo, ok := h.contentWritableRepoJSON(w, r, owner, repoName, claims.UserID)
+	if !ok {
+		return
+	}
+	refs, ok := h.refView(w, r, repo)
 	if !ok {
 		return
 	}
@@ -228,7 +236,7 @@ func (h *Handler) DeleteBranch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	deletedSHA := h.Services.Code.RefHash(r.Context(), owner, repoName, plumbing.NewBranchReferenceName(name))
+	deletedSHA := h.Services.Code.RefHash(r.Context(), refs, plumbing.NewBranchReferenceName(name))
 	stacked, err := h.Services.Stack.IsMemberBase(r.Context(), repo.ID, name)
 	if err != nil {
 		slog.Error("delete branch: checking stacks failed", "repo_id", repo.ID, "branch", name, "error", err)
@@ -239,7 +247,7 @@ func (h *Handler) DeleteBranch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, stackedBaseMessage)
 		return
 	}
-	if err := h.Services.Code.DeleteBranch(r.Context(), owner, repoName, name); err != nil {
+	if err := h.Services.Code.DeleteBranch(r.Context(), refs, name); err != nil {
 		slog.Error("operation failed", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
@@ -248,7 +256,7 @@ func (h *Handler) DeleteBranch(w http.ResponseWriter, r *http.Request) {
 	h.dispatchRefEvent(r.Context(), repo, claims.Username, "delete", plumbing.NewBranchReferenceName(name), deletedSHA)
 
 	if r.Header.Get("HX-Request") == "true" {
-		list, err := h.branchList(r, owner, repoName, repo, true)
+		list, err := h.branchList(r, refs, owner, repoName, repo, true)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to list refs")
 			return
@@ -270,6 +278,10 @@ func (h *Handler) CreateTag(w http.ResponseWriter, r *http.Request) {
 	}
 
 	repo, ok := h.contentWritableRepoJSON(w, r, owner, repoName, claims.UserID)
+	if !ok {
+		return
+	}
+	refs, ok := h.refView(w, r, repo)
 	if !ok {
 		return
 	}
@@ -295,14 +307,14 @@ func (h *Handler) CreateTag(w http.ResponseWriter, r *http.Request) {
 	}
 	rules := h.Services.PushRule.RefCheck(r.Context(), repo, claims.UserID, plumbing.NewTagReferenceName(name), service.ByPerson)
 	secrets := h.Services.PushScan.ForRef(r.Context(), repo, claims.UserID, plumbing.NewTagReferenceName(name))
-	if err := h.Services.Code.CreateTagAs(r.Context(), owner, repoName, name, from, claims.UserID, rules, secrets.Check); err != nil {
+	if err := h.Services.Code.CreateTagAs(r.Context(), refs, name, from, claims.UserID, rules, secrets.Check); err != nil {
 		refuseRefForm(w, r, newTagErrorSlot, createRefStatus(err), err.Error())
 		return
 	}
 	secrets.Moved()
 	h.dispatchRefEvent(r.Context(), repo, claims.Username, "create", plumbing.NewTagReferenceName(name), "")
 
-	result, err := h.Services.Code.ListRefsPeeled(r.Context(), owner, repoName, repo.DefaultBranch)
+	result, err := h.Services.Code.ListRefsPeeled(r.Context(), refs, repo.DefaultBranch)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to list refs")
 		return
@@ -329,6 +341,10 @@ func (h *Handler) DeleteTag(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 
 	name := r.URL.Query().Get("name")
 	if name == "" {
@@ -345,15 +361,15 @@ func (h *Handler) DeleteTag(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
-	deletedSHA := h.Services.Code.RefHash(r.Context(), owner, repoName, plumbing.NewTagReferenceName(name))
-	if err := h.Services.Code.DeleteTag(r.Context(), owner, repoName, name); err != nil {
+	deletedSHA := h.Services.Code.RefHash(r.Context(), refs, plumbing.NewTagReferenceName(name))
+	if err := h.Services.Code.DeleteTag(r.Context(), refs, name); err != nil {
 		slog.Error("operation failed", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
 	h.dispatchRefEvent(r.Context(), repo, claims.Username, "delete", plumbing.NewTagReferenceName(name), deletedSHA)
 
-	result, err := h.Services.Code.ListRefsPeeled(r.Context(), owner, repoName, repo.DefaultBranch)
+	result, err := h.Services.Code.ListRefsPeeled(r.Context(), refs, repo.DefaultBranch)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to list refs")
 		return
@@ -368,7 +384,7 @@ func (h *Handler) DeleteTag(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) dispatchRefEvent(ctx context.Context, repo *model.Repository, sender, event string, ref plumbing.ReferenceName, sha string) {
 	if sha == "" {
-		sha = h.Services.Code.RefHash(ctx, repo.OwnerName, repo.Name, ref)
+		sha = h.Services.Code.RefHash(ctx, service.FullView(repo), ref)
 	}
 	refType := "branch"
 	if ref.IsTag() {

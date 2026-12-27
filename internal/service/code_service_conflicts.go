@@ -55,16 +55,16 @@ type PullConflicts struct {
 }
 
 // The paths classified are the set Mergeability.ConflictPaths counts.
-func (s *CodeService) PullConflicts(ctx context.Context, owner, repoName, base, head string) (PullConflicts, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) PullConflicts(ctx context.Context, v RefView, base, head string) (PullConflicts, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return PullConflicts{}, err
 	}
-	baseCommit, _, err := resolveRef(repo, base)
+	baseCommit, _, err := v.resolve(ctx, repo, base)
 	if err != nil {
 		return PullConflicts{}, err
 	}
-	headCommit, _, err := resolveRef(repo, head)
+	headCommit, _, err := v.resolve(ctx, repo, head)
 	if err != nil {
 		return PullConflicts{}, err
 	}
@@ -268,12 +268,12 @@ var ErrConflictsUnresolvable = errors.New("these conflicts can't be resolved in 
 
 // ResolvePullConflicts merges base into head as one commit on head. It is refused with ErrRefMoved when either tip is
 // no longer the one the resolutions were made against. A refusal moves no ref.
-func (s *CodeService) ResolvePullConflicts(ctx context.Context, owner, repoName, base, head string, baseTip, headTip plumbing.Hash, author GitAuthor, message string, resolutions []ConflictResolution, check RefCheck) (RefUpdate, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) ResolvePullConflicts(ctx context.Context, v RefView, base, head string, baseTip, headTip plumbing.Hash, author GitAuthor, message string, resolutions []ConflictResolution, check RefCheck) (RefUpdate, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	baseCommit, _, err := resolveRef(repo, base)
+	baseCommit, _, err := v.resolve(ctx, repo, base)
 	if err != nil {
 		return RefUpdate{}, err
 	}

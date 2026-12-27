@@ -28,11 +28,11 @@ func TestPullFiles_OnlyWhatChangedSinceTheReview(t *testing.T) {
 	pullID, n := e.seedPull(t, "change", "open")
 	commit := func(branch, path, src string) {
 		t.Helper()
-		if _, err := e.svc.Code.CommitFile(t.Context(), e.owner.name, e.repoName, branch, path, []byte(src), author, "edit "+path); err != nil {
+		if _, err := e.svc.Code.CommitFile(t.Context(), service.FullViewOf(e.owner.name, e.repoName), branch, path, []byte(src), author, "edit "+path); err != nil {
 			t.Fatal(err)
 		}
 		if branch == "feature" {
-			head, _, err := e.svc.Code.ResolveRef(t.Context(), e.owner.name, e.repoName, branch)
+			head, _, err := e.svc.Code.ResolveRef(t.Context(), service.FullViewOf(e.owner.name, e.repoName), branch)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -42,7 +42,7 @@ func TestPullFiles_OnlyWhatChangedSinceTheReview(t *testing.T) {
 	for _, path := range []string{"a.txt", "gone.txt", "keep.txt"} {
 		commit("main", path, numbered(nil))
 	}
-	if err := e.svc.Code.CreateBranch(t.Context(), e.owner.name, e.repoName, "feature", "main"); err != nil {
+	if err := e.svc.Code.CreateBranch(t.Context(), service.FullViewOf(e.owner.name, e.repoName), "feature", "main"); err != nil {
 		t.Fatal(err)
 	}
 	for _, path := range []string{"a.txt", "gone.txt", "keep.txt"} {

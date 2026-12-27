@@ -158,7 +158,7 @@ func TestFilterCommits_MatchesGitLog(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.q, func(t *testing.T) {
-			log, err := f.service().FilterCommits(context.Background(), "o", "r", "main", commitquery.Parse(tt.q), 1, 30)
+			log, err := f.service().FilterCommits(context.Background(), FullViewOf("o", "r"), "main", commitquery.Parse(tt.q), 1, 30)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -174,7 +174,7 @@ func TestFilterCommits_MatchesGitLog(t *testing.T) {
 
 func TestFilterCommits_MergeParents(t *testing.T) {
 	f := historyShapes(t)
-	log, err := f.service().FilterCommits(context.Background(), "o", "r", "main", commitquery.Parse("merges:only"), 1, 30)
+	log, err := f.service().FilterCommits(context.Background(), FullViewOf("o", "r"), "main", commitquery.Parse("merges:only"), 1, 30)
 	if err != nil || len(log.Commits) != 1 {
 		t.Fatalf("FilterCommits = %+v, %v", log, err)
 	}
@@ -182,7 +182,7 @@ func TestFilterCommits_MergeParents(t *testing.T) {
 	if !m.IsMerge() || len(m.Parents) != 2 || f.names[plumbing.NewHash(m.Parents[1])] != "s1" {
 		t.Errorf("merge summary Parents = %v, IsMerge = %v", m.Parents, m.IsMerge())
 	}
-	all, err := f.service().GetCommits(context.Background(), "o", "r", "main", 1, 30)
+	all, err := f.service().GetCommits(context.Background(), FullViewOf("o", "r"), "main", 1, 30)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -239,7 +239,7 @@ func TestFilterCommits_StopsAtTheBudget(t *testing.T) {
 
 func TestFilterCommits_RecentWindowStopsEarly(t *testing.T) {
 	f := lineHistory(t, 2000, at("2026-06-30T12:00:00Z"), always(histRhea), always("commit"))
-	log, err := f.service().FilterCommits(context.Background(), "o", "r", "main", commitquery.Parse("since:2026-06-01"), 1, 50)
+	log, err := f.service().FilterCommits(context.Background(), FullViewOf("o", "r"), "main", commitquery.Parse("since:2026-06-01"), 1, 50)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -262,7 +262,7 @@ func TestFilterCommits_SinceReadsPastRebasedCommits(t *testing.T) {
 		tip = f.commit(fmt.Sprint("rebased", i), histDaisy, at("2025-01-01T00:00:00Z"), committed, "old work", tip)
 	}
 	f.setMain(tip)
-	log, err := f.service().FilterCommits(context.Background(), "o", "r", "main", commitquery.Parse("since:2026-06-01"), 1, 30)
+	log, err := f.service().FilterCommits(context.Background(), FullViewOf("o", "r"), "main", commitquery.Parse("since:2026-06-01"), 1, 30)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -282,7 +282,7 @@ func TestFilterCommits_Paging(t *testing.T) {
 	q := commitquery.Parse("author:daisy")
 	var seen []string
 	for page := 1; ; page++ {
-		log, err := svc.FilterCommits(context.Background(), "o", "r", "main", q, page, 30)
+		log, err := svc.FilterCommits(context.Background(), FullViewOf("o", "r"), "main", q, page, 30)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -330,7 +330,7 @@ func TestFilterCommits_PagingAgainstTheCap(t *testing.T) {
 
 func TestFilterCommits_UnknownRef(t *testing.T) {
 	f := historyShapes(t)
-	if _, err := f.service().FilterCommits(context.Background(), "o", "r", "nope", commitquery.Parse("x"), 1, 30); err == nil {
+	if _, err := f.service().FilterCommits(context.Background(), FullViewOf("o", "r"), "nope", commitquery.Parse("x"), 1, 30); err == nil {
 		t.Error("FilterCommits on an unknown ref: nil error")
 	}
 }
@@ -355,7 +355,7 @@ func TestFilterCommits_AnInvalidQualifierIsOneMoreWord(t *testing.T) {
 	c3 := f.commit("c3", histRhea, at("2026-03-03T10:00:00Z"), at("2026-03-03T10:00:00Z"), "note since:march", c2)
 	f.setMain(c3)
 
-	log, err := f.service().FilterCommits(context.Background(), "o", "r", "main", commitquery.Parse("since:march lockfile"), 1, 30)
+	log, err := f.service().FilterCommits(context.Background(), FullViewOf("o", "r"), "main", commitquery.Parse("since:march lockfile"), 1, 30)
 	if err != nil {
 		t.Fatal(err)
 	}

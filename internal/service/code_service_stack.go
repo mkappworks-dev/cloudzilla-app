@@ -184,16 +184,16 @@ func stackBoundary(repo *gogit.Repository, recorded plumbing.Hash, parent, child
 }
 
 // StackBoundary is stackBoundary for branches, resolving parent and child as refs or hashes.
-func (s *CodeService) StackBoundary(ctx context.Context, owner, repoName, recorded, parent, child string) (plumbing.Hash, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) StackBoundary(ctx context.Context, v RefView, recorded, parent, child string) (plumbing.Hash, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
-	p, _, err := resolveRef(repo, parent)
+	p, _, err := v.resolve(ctx, repo, parent)
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
-	c, _, err := resolveRef(repo, child)
+	c, _, err := v.resolve(ctx, repo, child)
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
@@ -205,16 +205,16 @@ func (s *CodeService) StackBoundary(ctx context.Context, owner, repoName, record
 }
 
 // Contains reports whether branch descends from other; both are refs or hashes.
-func (s *CodeService) Contains(ctx context.Context, owner, repoName, branch, other string) (bool, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) Contains(ctx context.Context, v RefView, branch, other string) (bool, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return false, err
 	}
-	b, _, err := resolveRef(repo, branch)
+	b, _, err := v.resolve(ctx, repo, branch)
 	if err != nil {
 		return false, err
 	}
-	o, _, err := resolveRef(repo, other)
+	o, _, err := v.resolve(ctx, repo, other)
 	if err != nil {
 		return false, err
 	}
@@ -237,12 +237,12 @@ type Restack struct {
 // Its own commits are those above stackBoundary(recorded, parent). Old equals New when it already sits on tip. A
 // conflict is a *ConflictError, a merge commit ErrRebaseMergeCommit, and a branch that left pinned ErrRefMoved; none of
 // them moves the branch. Boundary is set with those errors too.
-func (s *CodeService) RestackBranch(ctx context.Context, owner, repoName, branch string, recorded, parent, tip, pinned plumbing.Hash) (Restack, error) {
-	return s.restackBranch(ctx, owner, repoName, branch, recorded, parent, tip, pinned, nil)
+func (s *CodeService) RestackBranch(ctx context.Context, v RefView, branch string, recorded, parent, tip, pinned plumbing.Hash) (Restack, error) {
+	return s.restackBranch(ctx, v, branch, recorded, parent, tip, pinned, nil)
 }
 
-func (s *CodeService) restackBranch(ctx context.Context, owner, repoName, branch string, recorded, parent, tip, pinned plumbing.Hash, resolver *restackResolver) (Restack, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) restackBranch(ctx context.Context, v RefView, branch string, recorded, parent, tip, pinned plumbing.Hash, resolver *restackResolver) (Restack, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return Restack{}, err
 	}
@@ -307,8 +307,8 @@ func (s *CodeService) restackBranch(ctx context.Context, owner, repoName, branch
 
 // TryRestack reports whether RestackBranch would fail on the commits themselves, with its error, and where the branch's
 // own commits start. It writes to memory only, so a page can ask on every view.
-func (s *CodeService) TryRestack(ctx context.Context, owner, repoName string, recorded, tip, head plumbing.Hash) (plumbing.Hash, error) {
-	repo, err := s.openScratch(ctx, owner, repoName)
+func (s *CodeService) TryRestack(ctx context.Context, v RefView, recorded, tip, head plumbing.Hash) (plumbing.Hash, error) {
+	repo, err := s.openScratch(ctx, v)
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
@@ -333,8 +333,8 @@ func (s *CodeService) TryRestack(ctx context.Context, owner, repoName string, re
 }
 
 // openScratch opens a repository whose writes stay in memory.
-func (s *CodeService) openScratch(ctx context.Context, owner, repoName string) (*gogit.Repository, error) {
-	onDisk, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) openScratch(ctx context.Context, v RefView) (*gogit.Repository, error) {
+	onDisk, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
@@ -398,8 +398,8 @@ var ErrParentRewritten = errors.New("the branch below it was rewritten: restack 
 
 // StackBases returns, for each member, the commit its own changes start from, as MergeStack will use it. A member whose
 // Parent dropped that commit is a *StackMergeError with ErrParentRewritten.
-func (s *CodeService) StackBases(ctx context.Context, owner, repoName string, baseTip plumbing.Hash, members []StackMergeMember) ([]plumbing.Hash, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) StackBases(ctx context.Context, v RefView, baseTip plumbing.Hash, members []StackMergeMember) ([]plumbing.Hash, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
@@ -432,12 +432,12 @@ func (s *CodeService) StackBases(ctx context.Context, owner, repoName string, ba
 
 // MergeStack merges members, Bottom first, into base, each on the result of the one below, and then moves base once
 // from baseTip. Nothing moves when any of them can't merge, or when base or a member's branch moved.
-func (s *CodeService) MergeStack(ctx context.Context, owner, repoName, base string, baseTip plumbing.Hash, strategy string, author GitAuthor, members []StackMergeMember) ([]StackMerged, error) {
-	bases, err := s.StackBases(ctx, owner, repoName, baseTip, members)
+func (s *CodeService) MergeStack(ctx context.Context, v RefView, base string, baseTip plumbing.Hash, strategy string, author GitAuthor, members []StackMergeMember) ([]StackMerged, error) {
+	bases, err := s.StackBases(ctx, v, baseTip, members)
 	if err != nil {
 		return nil, err
 	}
-	repo, err := s.openRepo(ctx, owner, repoName)
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}

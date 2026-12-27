@@ -97,7 +97,9 @@ type RefView struct{ /* unexported */ }
 
 func (s *RefAccessService) View(ctx context.Context, repo *model.Repository, viewerID *int64) (RefView, error)
 func (s *RefAccessService) PublicView(ctx context.Context, repo *model.Repository) (RefView, error)
-func (s *RefAccessService) FullView(repo *model.Repository) RefView
+
+func FullView(repo *model.Repository) RefView
+func FullViewOf(owner, name string) RefView // for a caller that has only the names
 
 func (v RefView) SeesBranch(name string) bool
 func (v RefView) SeesCommit(ctx context.Context, sha plumbing.Hash) (bool, error)
@@ -109,6 +111,8 @@ func (v RefView) SeesPull(p *model.PullRequest) bool
 - `View` doesn't replace `CanRead`; it is asked after it.
 - `PublicView` is what a plain reader sees. Everything that builds something shared uses it: the index, statistics,
   webhooks, mirrors, forks and `uses:` from another repository.
+- A repository opened through a view has its storer wrapped, so every ref read and write leaves hidden branches out. Only a commit
+  named by its SHA needs its own check.
 - `FullView` is for the server acting on refs it has already authorized: merges, restacks, gc, backup. Each use is one
   grep away, and none may feed a response.
 - A failed lookup is an error and the request fails. It never falls back to a wider view.

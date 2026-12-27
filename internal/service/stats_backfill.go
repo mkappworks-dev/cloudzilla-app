@@ -19,7 +19,7 @@ type BackfillReport struct {
 }
 
 func BackfillRepoStats(ctx context.Context, stats *store.ContributorStatsStore, code *CodeService, users *store.UserStore, repo model.Repository, apply bool) (BackfillReport, error) {
-	walked, err := code.WalkAllRefCommits(ctx, repo.OwnerName, repo.Name)
+	walked, err := code.WalkAllRefCommits(ctx, FullView(&repo))
 	if err != nil {
 		return BackfillReport{}, err
 	}

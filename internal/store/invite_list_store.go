@@ -112,6 +112,30 @@ func (s *InviteListStore) ListsOf(ctx context.Context, repoID, userID int64) ([]
 	return ids, rows.Err()
 }
 
+func (s *InviteListStore) PullVisible(ctx context.Context, repoID int64, number int, lists []int64) (bool, error) {
+	var sees bool
+	err := s.db.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM pull_requests WHERE repo_id = $1 AND number = $2 AND `+pullOpenTo("pull_requests", "$3")+`)`,
+		repoID, number, notNil(lists)).Scan(&sees)
+	if err != nil {
+		return false, fmt.Errorf("pull visible: %w", err)
+	}
+	return sees, nil
+}
+
+// pullOpenTo is RefView.SeesPull for the lists in the array placeholder.
+func pullOpenTo(p, lists string) string {
+	return `(` + p + `.head_list_id IS NULL OR ` + p + `.head_list_id = ANY(` + lists + `)) AND (` + p + `.base_list_id IS NULL OR ` + p + `.base_list_id = ANY(` + lists + `))`
+}
+
+// A nil slice is sent as NULL, and = ANY(NULL) is neither true nor false.
+func notNil(ids []int64) []int64 {
+	if ids == nil {
+		return []int64{}
+	}
+	return ids
+}
+
 type PullTips struct {
 	Numbers map[int]bool
 	SHAs    map[string]bool
@@ -121,19 +145,16 @@ type PullTips struct {
 // the SHAs on reviews, which come from the client.
 func (s *InviteListStore) VisiblePullTips(ctx context.Context, repoID int64, lists []int64) (PullTips, error) {
 	tips := PullTips{Numbers: map[int]bool{}, SHAs: map[string]bool{}}
-	if lists == nil {
-		lists = []int64{} // a nil slice is NULL, and = ANY(NULL) is neither true nor false
-	}
 	rows, err := s.db.QueryContext(ctx,
 		`WITH seen AS (
 		     SELECT * FROM pull_requests
-		     WHERE repo_id = $1 AND (head_list_id IS NULL OR head_list_id = ANY($2)) AND (base_list_id IS NULL OR base_list_id = ANY($2))
+		     WHERE repo_id = $1 AND `+pullOpenTo("pull_requests", "$2")+`
 		 )
 		 SELECT seen.number, COALESCE(c.sha, '') FROM seen
 		 CROSS JOIN LATERAL (VALUES (seen.head_sha), (seen.merged_base_sha), (seen.merged_head_sha), (seen.merged_commit_sha), (seen.stack_base_sha)) c (sha)
 		 UNION
 		 SELECT seen.number, h.sha FROM seen JOIN pull_earlier_heads h ON h.pull_id = seen.id`,
-		repoID, lists)
+		repoID, notNil(lists))
 	if err != nil {
 		return tips, fmt.Errorf("visible pull tips: %w", err)
 	}

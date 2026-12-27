@@ -94,7 +94,7 @@ func TestPathFilter_NewBranchComparesWithTheDefaultBranch(t *testing.T) {
 	e.commit(e.repo, "main", map[string]string{ciPath: pathsWorkflow("push", "paths: ['api/**']")})
 	e.commit(e.repo, "main", map[string]string{"api/a.go": "a"})
 	for _, b := range []string{"docs", "api"} {
-		if err := e.svcs.Code.CreateBranch(testCtx, e.repo.OwnerName, e.repo.Name, b, "main"); err != nil {
+		if err := e.svcs.Code.CreateBranch(testCtx, service.FullViewOf(e.repo.OwnerName, e.repo.Name), b, "main"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -138,7 +138,7 @@ func TestPathFilter_PushSkipNeverPassesAnOpenPullRequestsCheck(t *testing.T) {
 	e := newCIEnv(t, nil)
 	e.commit(e.repo, "main", map[string]string{ciPath: "on:\n  push:\n    paths: ['api/**']\n  pull_request:\n    paths: ['api/**']\n" +
 		"jobs:\n  test:\n    runs-on: linux\n    steps:\n      - run: make test\n"})
-	if err := e.svcs.Code.CreateBranch(testCtx, e.repo.OwnerName, e.repo.Name, "api", "main"); err != nil {
+	if err := e.svcs.Code.CreateBranch(testCtx, service.FullViewOf(e.repo.OwnerName, e.repo.Name), "api", "main"); err != nil {
 		t.Fatal(err)
 	}
 	first := e.commit(e.repo, "api", map[string]string{"api/a.go": "a"})
@@ -161,7 +161,7 @@ func TestPathFilter_PullRequestSeesEveryFileItChanges(t *testing.T) {
 	e := newCIEnv(t, nil)
 	e.commit(e.repo, "main", map[string]string{ciPath: pathsWorkflow("pull_request", "paths: ['api/**']")})
 	for _, b := range []string{"api", "docs"} {
-		if err := e.svcs.Code.CreateBranch(testCtx, e.repo.OwnerName, e.repo.Name, b, "main"); err != nil {
+		if err := e.svcs.Code.CreateBranch(testCtx, service.FullViewOf(e.repo.OwnerName, e.repo.Name), b, "main"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -258,7 +258,7 @@ func TestPathFilter_ForkCannotHideAChangedAction(t *testing.T) {
 		t.Fatal(err)
 	}
 	head := e.commit(fork, "main", map[string]string{service.ActionDir + "/x/run.sh": "steal"})
-	same, err := e.svcs.Code.SameWorkflowsAsBranch(testCtx, e.repo, "main", fork, head.String())
+	same, err := e.svcs.Code.SameWorkflowsAsBranch(testCtx, service.FullView(e.repo), "main", service.FullView(fork), head.String())
 	if err != nil || same {
 		t.Errorf("same = %t, %v; want a changed action script to count", same, err)
 	}
@@ -274,7 +274,7 @@ func TestPathFilter_ForkCannotUseAFilterTheBaseBranchDropped(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := e.svcs.Code.CreateBranch(testCtx, fork.OwnerName, fork.Name, "fix-x", "main"); err != nil {
+			if err := e.svcs.Code.CreateBranch(testCtx, service.FullViewOf(fork.OwnerName, fork.Name), "fix-x", "main"); err != nil {
 				t.Fatal(err)
 			}
 			head := e.commit(fork, "fix-x", map[string]string{"docs/a.md": "a"})

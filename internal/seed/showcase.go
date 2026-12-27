@@ -309,7 +309,7 @@ func (c *showcase) seedPulls() error {
 	} {
 		author := c.crew(1 + len(c.pulls))
 		file := "docs/notes/" + p.key + ".md"
-		ref, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, r.OwnerName, r.Name, "main", p.branch, file, []byte(notePage(p.about.title)), author.author, p.title)
+		ref, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, service.FullView(c.r.Repository), "main", p.branch, file, []byte(notePage(p.about.title)), author.author, p.title)
 		if err != nil {
 			return fmt.Errorf("branch %s: %w", p.branch, err)
 		}
@@ -423,7 +423,7 @@ func (c *showcase) seedConflict() error {
 		{head, "500", author},
 	} {
 		page := strings.Replace(notePage("Limits"), "limit is 100", "limit is "+b.limit, 1)
-		if _, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, r.OwnerName, r.Name, "main", b.branch, "docs/notes/limits.md", []byte(page),
+		if _, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, service.FullView(c.r.Repository), "main", b.branch, "docs/notes/limits.md", []byte(page),
 			b.by.author, "docs: set the default limit to "+b.limit); err != nil {
 			return fmt.Errorf("branch %s: %w", b.branch, err)
 		}
@@ -456,7 +456,7 @@ func (c *showcase) seedStacks() error {
 	}
 	heads := map[string]string{}
 	for _, p := range stacked {
-		ref, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, r.OwnerName, r.Name, p.base, prefix+p.key, "docs/notes/"+p.key+".md", []byte(notePage(p.title)), c.owner.author, p.title)
+		ref, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, service.FullView(c.r.Repository), p.base, prefix+p.key, "docs/notes/"+p.key+".md", []byte(notePage(p.title)), c.owner.author, p.title)
 		if err != nil {
 			return fmt.Errorf("branch %s: %w", prefix+p.key, err)
 		}
@@ -468,7 +468,7 @@ func (c *showcase) seedStacks() error {
 		{"api", "errors", "feat" + scope + "describe the errors"},
 		{"reader", "cleanup", "refactor" + scope + "plan the cleanup"},
 	} {
-		ref, err := c.svcs.Code.CommitFile(c.ctx, r.OwnerName, r.Name, prefix+late.key, "docs/notes/"+late.file+".md", []byte(notePage(late.title)), c.owner.author, late.title)
+		ref, err := c.svcs.Code.CommitFile(c.ctx, service.FullView(c.r.Repository), prefix+late.key, "docs/notes/"+late.file+".md", []byte(notePage(late.title)), c.owner.author, late.title)
 		if err != nil {
 			return fmt.Errorf("branch %s: %w", prefix+late.key, err)
 		}
@@ -504,7 +504,7 @@ func (c *showcase) seedStacks() error {
 func (c *showcase) seedUnopenedBranch() error {
 	branch := "chore/" + c.st.area + "-notes"
 	title := "docs: collect notes on " + c.st.area
-	update, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, c.r.OwnerName, c.r.Name, "main", branch, "docs/notes/"+c.st.area+".md",
+	update, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, service.FullView(c.r.Repository), "main", branch, "docs/notes/"+c.st.area+".md",
 		[]byte(notePage("Notes on "+c.st.area)), c.owner.author, title)
 	if err != nil {
 		return fmt.Errorf("branch %s: %w", branch, err)

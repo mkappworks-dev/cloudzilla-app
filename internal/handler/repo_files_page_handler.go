@@ -9,6 +9,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
@@ -26,11 +27,15 @@ func (h *Handler) PageNewFile(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	if !h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID) {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
-	ref, dir := h.Services.Code.SplitRefPath(r.Context(), owner, repoName, routeRefPath(r))
+	ref, dir := h.Services.Code.SplitRefPath(r.Context(), refs, routeRefPath(r))
 	dir = strings.Trim(dir, "/")
 	if ref == "" {
 		ref = repo.DefaultBranch
@@ -50,8 +55,8 @@ func (h *Handler) PageNewFile(w http.ResponseWriter, r *http.Request) {
 		Ref:          ref,
 		Dir:          dir,
 		Path:         path,
-		CommitTarget: h.commitTarget(r, repo, ref, claims.Username),
-		RefExists:    h.refExists(r.Context(), repo, ref),
+		CommitTarget: h.commitTarget(r, refs, repo, ref, claims.Username),
+		RefExists:    h.refExists(r.Context(), refs, repo, ref),
 	}))
 }
 
@@ -67,7 +72,11 @@ func (h *Handler) PageUpload(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	ref, dir := h.Services.Code.SplitRefPath(r.Context(), owner, repoName, routeRefPath(r))
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
+	ref, dir := h.Services.Code.SplitRefPath(r.Context(), refs, routeRefPath(r))
 	dir = strings.Trim(dir, "/")
 	if ref == "" {
 		ref = repo.DefaultBranch
@@ -82,14 +91,14 @@ func (h *Handler) PageUpload(w http.ResponseWriter, r *http.Request) {
 		RepoName:     repoName,
 		Ref:          ref,
 		Folder:       dir,
-		CommitTarget: h.commitTarget(r, repo, ref, claims.Username),
-		RefExists:    h.refExists(r.Context(), repo, ref),
+		CommitTarget: h.commitTarget(r, refs, repo, ref, claims.Username),
+		RefExists:    h.refExists(r.Context(), refs, repo, ref),
 		MaxBodyBytes: MaxUploadBodyBytes,
 	}))
 }
 
-func (h *Handler) refExists(ctx context.Context, repo *model.Repository, ref string) bool {
-	ok, err := h.Services.Code.BranchExists(ctx, repo.OwnerName, repo.Name, ref)
+func (h *Handler) refExists(ctx context.Context, refs service.RefView, repo *model.Repository, ref string) bool {
+	ok, err := h.Services.Code.BranchExists(ctx, refs, ref)
 	if err != nil {
 		slog.Warn("branch lookup failed", "owner", repo.OwnerName, "repo", repo.Name, "ref", ref, "error", err)
 	}
@@ -108,8 +117,12 @@ func (h *Handler) PageEditFile(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	ref, path := h.Services.Code.SplitRefPath(r.Context(), owner, repoName, routeRefPath(r))
-	file, ok := h.branchFile(w, r, owner, repoName, ref, path)
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
+	ref, path := h.Services.Code.SplitRefPath(r.Context(), refs, routeRefPath(r))
+	file, ok := h.branchFile(w, r, refs, ref, path)
 	if !ok {
 		return
 	}
@@ -132,13 +145,13 @@ func (h *Handler) PageEditFile(w http.ResponseWriter, r *http.Request) {
 		NewPath:  path,
 		Content:  string(file.Content),
 
-		CommitTarget: h.commitTarget(r, repo, ref, claims.Username),
+		CommitTarget: h.commitTarget(r, refs, repo, ref, claims.Username),
 		PathRefusal:  h.pathRefusal(r.Context(), repo, path),
 	}))
 }
 
-func (h *Handler) commitTarget(r *http.Request, repo *model.Repository, ref, username string) view.CommitTarget {
-	suggested, err := h.Services.Code.FreeBranchName(r.Context(), repo.OwnerName, repo.Name, patchBranchPrefix(username))
+func (h *Handler) commitTarget(r *http.Request, refs service.RefView, repo *model.Repository, ref, username string) view.CommitTarget {
+	suggested, err := h.Services.Code.FreeBranchName(r.Context(), refs, patchBranchPrefix(username))
 	if err != nil {
 		slog.Warn("suggest patch branch failed", "owner", repo.OwnerName, "repo", repo.Name, "error", err)
 	}

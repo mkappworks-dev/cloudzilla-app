@@ -163,7 +163,7 @@ func (s *PullService) rowConflicts(ctx context.Context, owner, repoName, base, h
 	if s.code == nil {
 		return false
 	}
-	m, err := s.code.Mergeability(ctx, owner, repoName, base, head)
+	m, err := s.code.Mergeability(ctx, FullViewOf(owner, repoName), base, head)
 	return err == nil && m.HasConflicts
 }
 
@@ -330,7 +330,7 @@ func (s *PullService) listRows(ctx context.Context, owner, repoName string, pull
 			row.HasConflicts = s.rowConflicts(ctx, owner, repoName, p.BaseBranch, p.HeadRef())
 		}
 		if s.code != nil {
-			if commit, _, err := s.code.ResolveRef(ctx, owner, repoName, p.HeadRef()); err == nil {
+			if commit, _, err := s.code.ResolveRef(ctx, FullViewOf(owner, repoName), p.HeadRef()); err == nil {
 				row.HeadSHA = commit.Hash.String()
 				if s.commitStatus != nil {
 					if combined, statuses, err := s.commitStatus.GetCombined(ctx, owner, repoName, row.HeadSHA); err == nil {
@@ -396,19 +396,19 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 		if s.code == nil {
 			return nil, errors.New("pull from a fork needs the code service")
 		}
-		if copied, err = s.code.CopyPullHead(ctx, headSrc.OwnerName, headSrc.Name, head, owner, repoName); err != nil {
+		if copied, err = s.code.CopyPullHead(ctx, FullView(headSrc), head, FullViewOf(owner, repoName)); err != nil {
 			return nil, fmt.Errorf("%w: %v", ErrPullHeadBranchMissing, err)
 		}
 	}
 	if requireChanges && s.code != nil {
 		headTip := copied
 		if headSrc == nil {
-			if c, _, err := s.code.ResolveRef(ctx, owner, repoName, head); err == nil {
+			if c, _, err := s.code.ResolveRef(ctx, FullViewOf(owner, repoName), head); err == nil {
 				headTip = c.Hash
 			}
 		}
 		if !headTip.IsZero() {
-			if adds, err := s.code.HeadAddsCommits(ctx, owner, repoName, base, headTip); err == nil && !adds {
+			if adds, err := s.code.HeadAddsCommits(ctx, FullViewOf(owner, repoName), base, headTip); err == nil && !adds {
 				return nil, ErrPullNoChanges
 			}
 		}
@@ -440,7 +440,7 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 		if err != nil {
 			slog.Warn("pr create: refresh head failed; keeping the first copy", "pull_id", pr.ID, "error", err)
 			tip = copied
-			if rerr := s.code.SetPullHeadRef(ctx, owner, repoName, pr.Number, copied); rerr != nil {
+			if rerr := s.code.SetPullHeadRef(ctx, FullViewOf(owner, repoName), pr.Number, copied); rerr != nil {
 				slog.Warn("pr create: set head ref failed", "pull_id", pr.ID, "error", rerr)
 			}
 			if uerr := s.pulls.UpdateHeadSHA(ctx, pr.ID, copied.String()); uerr != nil {
@@ -449,7 +449,7 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 		}
 		pr.HeadSHA = tip.String()
 	} else if s.code != nil {
-		if headCommit, _, resolveErr := s.code.ResolveRef(ctx, owner, repoName, head); resolveErr == nil && headCommit != nil {
+		if headCommit, _, resolveErr := s.code.ResolveRef(ctx, FullViewOf(owner, repoName), head); resolveErr == nil && headCommit != nil {
 			if shaErr := s.pulls.UpdateHeadSHA(ctx, pr.ID, headCommit.Hash.String()); shaErr == nil {
 				pr.HeadSHA = headCommit.Hash.String()
 			} else {
@@ -883,11 +883,11 @@ func (s *PullService) codeOwnersFor(ctx context.Context, repo *model.Repository,
 	if s.code == nil {
 		return nil
 	}
-	rules, _ := s.code.GetCodeOwners(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch)
+	rules, _ := s.code.GetCodeOwners(ctx, FullView(repo), repo.DefaultBranch)
 	if len(rules) == 0 {
 		return nil
 	}
-	diff, err := s.code.GetPullDiff(ctx, repo.OwnerName, repo.Name, base, head)
+	diff, err := s.code.GetPullDiff(ctx, FullView(repo), base, head)
 	if err != nil {
 		slog.Warn("suggest reviewers: pull diff lookup failed", "owner", repo.OwnerName, "repo", repo.Name, "error", err)
 		return nil
@@ -963,11 +963,11 @@ func (s *PullService) refreshForkHead(ctx context.Context, pr *model.PullRequest
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
-	tip, err := s.code.CopyPullHead(ctx, head.OwnerName, head.Name, pr.HeadBranch, base.OwnerName, base.Name)
+	tip, err := s.code.CopyPullHead(ctx, FullView(head), pr.HeadBranch, FullView(base))
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
-	if err := s.code.SetPullHeadRef(ctx, base.OwnerName, base.Name, pr.Number, tip); err != nil {
+	if err := s.code.SetPullHeadRef(ctx, FullView(base), pr.Number, tip); err != nil {
 		return plumbing.ZeroHash, err
 	}
 	if err := s.pulls.UpdateHeadSHA(ctx, pr.ID, tip.String()); err != nil {

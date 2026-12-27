@@ -13,8 +13,6 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
 	"github.com/go-git/go-git/v5/plumbing/object"
-
-	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
 type TreeEntryWithLastCommit struct {
@@ -50,24 +48,22 @@ const (
 	treeCacheMaxKeys = 1024
 )
 
-func (s *CodeService) ListEntriesWithLastCommit(ctx context.Context, r *model.Repository, ref, dir string) ([]TreeEntryWithLastCommit, error) {
+func (s *CodeService) ListEntriesWithLastCommit(ctx context.Context, v RefView, ref, dir string) ([]TreeEntryWithLastCommit, error) {
 	// resolveRef treats "" as HEAD; the literal "HEAD" would be tried as a branch/tag/SHA and fail.
 	if ref == "HEAD" {
 		ref = ""
 	}
-	owner, repoName := r.OwnerName, r.Name
-
-	repo, err := s.openRepo(ctx, owner, repoName)
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
-	commit, _, err := resolveRef(repo, ref)
+	commit, _, err := v.resolve(ctx, repo, ref)
 	if err != nil {
 		return nil, err
 	}
-	key := treeCacheKey{repoID: r.ID, commit: commit.Hash, dir: dir}
-	if v, ok := s.treeCache.Load(key); ok {
-		e := v.(treeCacheEntry)
+	key := treeCacheKey{repoID: v.repo.ID, commit: commit.Hash, dir: dir}
+	if cached, ok := s.treeCache.Load(key); ok {
+		e := cached.(treeCacheEntry)
 		if time.Since(e.cachedAt) < treeCacheTTL {
 			return e.entries, nil
 		}
@@ -92,7 +88,7 @@ func (s *CodeService) ListEntriesWithLastCommit(ctx context.Context, r *model.Re
 			return nil, err
 		}
 		slog.Warn("tree last-commit walk failed",
-			"owner", owner, "repo", repoName, "ref", ref, "dir", dir, "error", err)
+			"owner", v.owner(), "repo", v.name(), "ref", ref, "dir", dir, "error", err)
 	}
 
 	out := make([]TreeEntryWithLastCommit, 0, len(tree.Entries))
@@ -115,7 +111,7 @@ func (s *CodeService) ListEntriesWithLastCommit(ctx context.Context, r *model.Re
 			blob, err := repo.BlobObject(entry.Hash)
 			if err != nil {
 				slog.Warn("tree blob size lookup failed",
-					"owner", owner, "repo", repoName, "ref", ref, "path", e.Path,
+					"owner", v.owner(), "repo", v.name(), "ref", ref, "path", e.Path,
 					"hash", entry.Hash.String(), "error", err)
 			} else {
 				e.Size = blob.Size
@@ -155,15 +151,15 @@ func (s *CodeService) cacheTreeEntries(ctx context.Context, key treeCacheKey, en
 	}
 }
 
-func (s *CodeService) LastCommitForPath(ctx context.Context, owner, repoName, ref, path string) (*object.Commit, error) {
+func (s *CodeService) LastCommitForPath(ctx context.Context, v RefView, ref, path string) (*object.Commit, error) {
 	if ref == "HEAD" {
 		ref = ""
 	}
-	repo, err := s.openRepo(ctx, owner, repoName)
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
-	commit, _, err := resolveRef(repo, ref)
+	commit, _, err := v.resolve(ctx, repo, ref)
 	if err != nil {
 		return nil, err
 	}
