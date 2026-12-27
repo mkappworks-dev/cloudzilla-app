@@ -357,6 +357,7 @@ func TestSCIMUnlink_LeavesAnAccountThatCanBeReset(t *testing.T) {
 	}
 	e.wantColumns(uid, map[string]string{"sso_provider": "", "sso_id": "", "suspended_at": ""})
 	e.want(e.scim(http.MethodGet, "/Users/"+id, ""), http.StatusNotFound)
+	waitForAudit(t, e.db, e.adminID, model.AuditActionAdminSCIMUnlink, 1)
 	if meta := e.audited(model.AuditActionAdminSCIMUnlink); meta["name_id"] != "jo@corp.test.invalid" {
 		t.Errorf("audit = %v", meta)
 	}
