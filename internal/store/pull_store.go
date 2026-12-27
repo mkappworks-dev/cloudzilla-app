@@ -172,7 +172,7 @@ func (s *PullStore) GetByNumber(ctx context.Context, repoID int64, number int) (
 	err := s.db.QueryRowContext(ctx,
 		`SELECT id, repo_id, number, author_id, title, body, state, head_branch, base_branch,
 		        created_at, updated_at, merged_at, closed_at, is_draft, draft_at,
-		        auto_merge_enabled, auto_merge_strategy, head_sha, auto_merge_by,
+		        auto_merge_enabled, auto_merge_strategy, head_sha, auto_merge_by, auto_merge_publish,
 		        merged_base_sha, merged_head_sha, merged_commit_sha, head_repo_id,
 		        COALESCE((SELECT owner_name || '/' || name FROM repositories WHERE id = pull_requests.head_repo_id), head_repo_label),
 		        stack_id, COALESCE(stack_position, 0), stack_base_sha, needs_restack, restack_reason, head_list_id, base_list_id,
@@ -182,7 +182,7 @@ func (s *PullStore) GetByNumber(ctx context.Context, repoID int64, number int) (
 	).Scan(&pr.ID, &pr.RepoID, &pr.Number, &pr.AuthorID, &pr.Title, &pr.Body,
 		&pr.State, &pr.HeadBranch, &pr.BaseBranch,
 		&pr.CreatedAt, &pr.UpdatedAt, &mergedAt, &closedAt,
-		&pr.IsDraft, &draftAt, &pr.AutoMergeEnabled, &autoMergeStrategy, &headSHA, &autoMergeBy,
+		&pr.IsDraft, &draftAt, &pr.AutoMergeEnabled, &autoMergeStrategy, &headSHA, &autoMergeBy, &pr.AutoMergePublish,
 		&mergedBaseSHA, &mergedHeadSHA, &mergedCommitSHA, &headRepo, &headRepoLabel,
 		&stackID, &pr.StackPosition, &pr.StackBaseSHA, &pr.NeedsRestack, &pr.RestackReason, &pr.Lists.Head, &pr.Lists.Base, &pr.AuthorName, &pr.ImportedAuthor, &pr.ImportedAccountID)
 	if err != nil {
@@ -308,7 +308,7 @@ func (s *PullStore) UpdateBody(ctx context.Context, id int64, body string) error
 	return err
 }
 
-func (s *PullStore) SetAutoMerge(ctx context.Context, id int64, enabled bool, strategy string, byUserID *int64) error {
+func (s *PullStore) SetAutoMerge(ctx context.Context, id int64, enabled bool, strategy string, byUserID *int64, publish bool) error {
 	var strat sql.NullString
 	if strategy != "" {
 		strat = sql.NullString{String: strategy, Valid: true}
@@ -321,9 +321,10 @@ func (s *PullStore) SetAutoMerge(ctx context.Context, id int64, enabled bool, st
 		 SET auto_merge_enabled  = $2,
 		     auto_merge_strategy = $3,
 		     auto_merge_by       = $4,
+		     auto_merge_publish  = $2 AND $5,
 		     updated_at          = NOW()
 		 WHERE id = $1`,
-		id, enabled, strat, byUserID,
+		id, enabled, strat, byUserID, publish,
 	)
 	return err
 }
@@ -377,7 +378,7 @@ func (s *PullStore) GetByID(ctx context.Context, id int64) (*model.PullRequest, 
 	err := s.db.QueryRowContext(ctx,
 		`SELECT id, repo_id, number, author_id, title, body, state, head_branch, base_branch,
 		        created_at, updated_at, merged_at, closed_at, is_draft, draft_at,
-		        auto_merge_enabled, auto_merge_strategy, head_sha, auto_merge_by,
+		        auto_merge_enabled, auto_merge_strategy, head_sha, auto_merge_by, auto_merge_publish,
 		        merged_base_sha, merged_head_sha, merged_commit_sha, head_repo_id,
 		        COALESCE((SELECT owner_name || '/' || name FROM repositories WHERE id = pull_requests.head_repo_id), head_repo_label),
 		        stack_id, COALESCE(stack_position, 0), stack_base_sha, needs_restack, restack_reason, head_list_id, base_list_id,
@@ -387,7 +388,7 @@ func (s *PullStore) GetByID(ctx context.Context, id int64) (*model.PullRequest, 
 	).Scan(&pr.ID, &pr.RepoID, &pr.Number, &pr.AuthorID, &pr.Title, &pr.Body,
 		&pr.State, &pr.HeadBranch, &pr.BaseBranch,
 		&pr.CreatedAt, &pr.UpdatedAt, &mergedAt, &closedAt,
-		&pr.IsDraft, &draftAt, &pr.AutoMergeEnabled, &autoMergeStrategy, &headSHA, &autoMergeBy,
+		&pr.IsDraft, &draftAt, &pr.AutoMergeEnabled, &autoMergeStrategy, &headSHA, &autoMergeBy, &pr.AutoMergePublish,
 		&mergedBaseSHA, &mergedHeadSHA, &mergedCommitSHA, &headRepo, &headRepoLabel,
 		&stackID, &pr.StackPosition, &pr.StackBaseSHA, &pr.NeedsRestack, &pr.RestackReason, &pr.Lists.Head, &pr.Lists.Base, &pr.AuthorName, &pr.ImportedAuthor, &pr.ImportedAccountID)
 	if err != nil {

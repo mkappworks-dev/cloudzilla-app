@@ -45,6 +45,8 @@ type PullRequest struct {
 	HeadRepoHidden bool `db:"-" json:"head_repo_hidden,omitempty"`
 	// The user who armed auto-merge, read by GetByID and GetByNumber only.
 	AutoMergeBy *int64 `db:"auto_merge_by" json:"-"`
+	// AutoMergePublish is set when they agreed that the merge shows private commits.
+	AutoMergePublish bool `json:"-"`
 	// The base tip and head tip the merge saw, read by GetByID and GetByNumber only. Both are empty for a PR merged
 	// before they were recorded and not rebuilt since.
 	MergedBaseSHA string `db:"-" json:"-"`

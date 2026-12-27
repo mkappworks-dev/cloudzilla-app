@@ -656,4 +656,6 @@ type PullAudience struct {
 	ListID  int64
 	Names   []string
 	Manages bool
+	// CanReveal is set on a merged or closed pull request.
+	CanReveal bool
 }

@@ -94,7 +94,21 @@ type MergeabilityBoxData struct {
 	AutoMergeEnabled  bool
 	AutoMergeStrategy string
 	AutoMergeByName   string
+	// AutoMergeUnconfirmed means auto-merge waits for somebody to agree to Publish.
+	AutoMergeUnconfirmed bool
+	// Publish is nil when the merge shows nobody anything new.
+	Publish *MergePublish
 }
+
+// MergePublish is what a merge of private commits shows to people who can't see them yet.
+type MergePublish struct {
+	// ToList means the base is a private branch itself, with another list of people.
+	ToList  bool
+	Commits []PublishedCommit
+	More    int
+}
+
+type PublishedCommit struct{ Hash, Subject string }
 
 func (d MergeabilityBoxData) hasRuleBlock(kind BlockerKind) bool {
 	for _, b := range d.RuleBlocks {
@@ -254,16 +268,25 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 						{{ key, label := defaultMergeStrategy(d) }}
 						if key != "" {
 							<button type="button" disabled class="h-9 px-4 text-[13px] font-medium rounded-md border border-dashed border-border-strong bg-muted text-muted-foreground cursor-not-allowed">{ label + mergeLabelSuffix(d) }</button>
-							<button
-								type="button"
-								hx-patch={ d.PatchURL }
-								hx-vals={ autoMergeVals(key) }
-								hx-swap="none"
-								hx-on::after:request={ templ.JSUnsafeFuncCall(mergeAfter(d, true)) }
-								class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent"
-							>
-								Enable auto-merge
-							</button>
+							if d.Publish != nil {
+								<div x-data={ mergeScope(d, key, label) } class="inline-flex">
+									@Button(ButtonOutline, ButtonSizeDefault, templ.Attributes{"type": "button", "class": "text-[13px]", "x-on:click": "begin()"}) {
+										Enable auto-merge
+									}
+									@mergeConfirmDialog(d, true)
+								</div>
+							} else {
+								<button
+									type="button"
+									hx-patch={ d.PatchURL }
+									hx-vals={ autoMergeVals(key) }
+									hx-swap="none"
+									hx-on::after:request={ templ.JSUnsafeFuncCall(mergeAfter(d, true)) }
+									class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent"
+								>
+									Enable auto-merge
+								</button>
+							}
 						}
 					case st == mergeNeedsReview || st == mergeChecksPending || st == mergeRuleBlocked:
 						if !d.HasConflicts {
@@ -700,8 +723,8 @@ templ mergeSplitButton(d MergeabilityBoxData, auto bool) {
 	if mergeStrategyCount(d) == 1 {
 		<div x-data={ mergeScope(d, defKey, defLabel) } class="inline-flex">
 			@mergePrimaryButton(d, auto, defKey, defLabel, false)
-			if !auto {
-				@mergeConfirmDialog(d)
+			if !auto || d.Publish != nil {
+				@mergeConfirmDialog(d, auto)
 			}
 		</div>
 	} else if mergeStrategyCount(d) > 1 {
@@ -743,14 +766,15 @@ templ mergeSplitButton(d MergeabilityBoxData, auto bool) {
 					@mergeStrategyMenuItem("ff", "Fast-forward", "Advance the base branch — no new commit")
 				}
 			</div>
-			if !auto {
-				@mergeConfirmDialog(d)
+			if !auto || d.Publish != nil {
+				@mergeConfirmDialog(d, auto)
 			}
 		</div>
 	}
 }
 
-// Merging opens the confirm dialog; enabling auto-merge patches at once, since that merge's message isn't known yet.
+// Merging opens the confirm dialog. Enabling auto-merge patches at once, since that merge's message isn't known yet,
+// unless the merge publishes.
 templ mergePrimaryButton(d MergeabilityBoxData, auto bool, defKey, defLabel string, split bool) {
 	{{
 	variant, class := ButtonSuccess, "flex-1 text-[13px]"
@@ -765,7 +789,7 @@ templ mergePrimaryButton(d MergeabilityBoxData, auto bool, defKey, defLabel stri
 		}
 	}
 	attrs := templ.Attributes{"type": "button", "class": class}
-	if auto {
+	if auto && d.Publish == nil {
 		attrs["hx-patch"] = d.PatchURL
 		attrs["hx-vals"] = autoMergeVals(defKey)
 		attrs[":hx-vals"] = autoMergeValsExpr
@@ -787,55 +811,125 @@ templ mergePrimaryButton(d MergeabilityBoxData, auto bool, defKey, defLabel stri
 	}
 }
 
-templ mergeConfirmDialog(d MergeabilityBoxData) {
+templ mergePublishNote(d MergeabilityBoxData, auto bool) {
+	<div class="not-first:mt-4 rounded-md border border-warning/40 bg-warning/10 p-3 text-[13px]">
+		<p class="font-medium text-foreground">This publishes private commits</p>
+		<p class="mt-1 text-muted-foreground">
+			if d.Publish.ToList {
+				Everyone who can see <span class="font-mono text-foreground wrap-anywhere">{ mergeBase(d) }</span> will see the changes.
+			} else {
+				Everyone who can read this repository will see the changes on <span class="font-mono text-foreground wrap-anywhere">{ mergeBase(d) }</span>.
+			}
+			if auto {
+				<span x-show="strategy === 'squash'">The commit message will name the private commits:</span>
+			} else {
+				<span x-show="strategy === 'squash'">The message above names the private commits, so check it.</span>
+			}
+			<span x-show="strategy !== 'squash'">They will also see these commits, with their messages and authors:</span>
+		</p>
+		if len(d.Publish.Commits) > 0 {
+			<ul if !auto {
+					x-show="strategy !== 'squash'"
+				} class="mt-2 flex flex-col gap-1 text-[12px]">
+				for _, c := range d.Publish.Commits {
+					<li class="flex min-w-0 gap-2"><span class="font-mono text-muted-foreground">{ c.Hash }</span><span class="truncate">{ c.Subject }</span></li>
+				}
+				if d.Publish.More > 0 {
+					<li class="text-muted-foreground">and { strconv.Itoa(d.Publish.More) } more</li>
+				}
+			</ul>
+		}
+		<p class="mt-2 text-muted-foreground">{ Pluralize(d.Stack.count(), "The pull request itself stays", "The pull requests themselves stay") } private.</p>
+		<label class="mt-3 flex cursor-pointer items-start gap-2">
+			@Checkbox(templ.Attributes{"x-model": "publish", "class": "mt-0.5"})
+			<span>Make these changes visible</span>
+		</label>
+	</div>
+}
+
+templ mergeConfirmDialog(d MergeabilityBoxData, auto bool) {
 	@Dialog("merge-confirm-dialog") {
 		@DialogHeader() {
 			@DialogTitle("merge-confirm-dialog") {
-				Confirm merge
+				if auto {
+					Enable auto-merge
+				} else {
+					Confirm merge
+				}
 			}
 			@DialogDescription() {
-				<span x-text="strategyNote()"></span>
+				if auto {
+					Merges once the requirements are met.
+				} else {
+					<span x-text="strategyNote()"></span>
+				}
 			}
 		}
 		@DialogBody() {
 			if d.Stack.aboveBottom() {
 				<p class="mb-3 text-[13px] text-muted-foreground">
 					Merges { Count(d.Stack.count(), "pull request", "pull requests") }, the bottom of the stack first.
-					<span x-show="strategy === 'merge' || strategy === 'squash'">The message below is for this one; the others get their default message.</span>
+					if !auto {
+						<span x-show="strategy === 'merge' || strategy === 'squash'">The message below is for this one; the others get their default message.</span>
+					}
 				</p>
 			}
-			<div x-show="strategy === 'merge' || strategy === 'squash'" class="grid gap-3">
-				<div class="grid gap-1.5">
-					<label for="merge-title" class="text-[12px] font-medium">Commit title</label>
-					<input id="merge-title" type="text" x-model="title" maxlength="200" class="h-9 w-full rounded-md border border-input bg-field px-3 text-[13px] focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring"/>
-				</div>
-				<div class="grid gap-1.5">
-					<label for="merge-message" class="text-[12px] font-medium">Commit message <span class="font-normal text-muted-foreground">(optional)</span></label>
-					<textarea id="merge-message" x-model="message" rows="4" class="w-full rounded-md border border-input bg-field px-3 py-2 text-[13px] font-mono leading-relaxed resize-none focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring"></textarea>
-				</div>
-			</div>
-			<p x-show="strategy === 'ff'" class="text-[13px] text-muted-foreground">
-				Fast-forward moves <span class="font-mono text-foreground">{ mergeBase(d) }</span> to the head commit. It creates no new commit, so there is no message to edit.
-			</p>
-			<p x-show="strategy === 'rebase'" class="text-[13px] text-muted-foreground">
-				Each commit is replayed onto <span class="font-mono text-foreground">{ mergeBase(d) }</span> with its author and message kept, so there is no message to edit. The commits get new hashes and are signed by the server.
-			</p>
+			if !auto {
+				@mergeMessageFields(d)
+			}
+			if d.Publish != nil {
+				@mergePublishNote(d, auto)
+			}
 		}
 		@DialogFooter() {
 			@DialogClose() {
 				Cancel
 			}
-			@Button(ButtonSuccess, ButtonSizeDefault, templ.Attributes{
-				"type":                 "button",
-				"hx-patch":             d.PatchURL,
-				"hx-vals":              `{"state":"merged"}`,
-				":hx-vals":             "JSON.stringify({ state: 'merged', merge_strategy: strategy, merge_title: title, merge_message: message })",
-				"hx-swap":              "none",
-				"hx-on::after:request": templ.JSUnsafeFuncCall(mergeAfter(d, false)),
-			}) {
-				Confirm merge
-			}
+			@mergeConfirmButton(d, auto)
 		}
+	}
+}
+
+templ mergeMessageFields(d MergeabilityBoxData) {
+	<div x-show="strategy === 'merge' || strategy === 'squash'" class="grid gap-3">
+		<div class="grid gap-1.5">
+			<label for="merge-title" class="text-[12px] font-medium">Commit title</label>
+			<input id="merge-title" type="text" x-model="title" maxlength="200" class="h-9 w-full rounded-md border border-input bg-field px-3 text-[13px] focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring"/>
+		</div>
+		<div class="grid gap-1.5">
+			<label for="merge-message" class="text-[12px] font-medium">Commit message <span class="font-normal text-muted-foreground">(optional)</span></label>
+			<textarea id="merge-message" x-model="message" rows="4" class="w-full rounded-md border border-input bg-field px-3 py-2 text-[13px] font-mono leading-relaxed resize-none focus:outline-hidden focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-ring"></textarea>
+		</div>
+	</div>
+	<p x-show="strategy === 'ff'" class="text-[13px] text-muted-foreground">
+		Fast-forward moves <span class="font-mono text-foreground">{ mergeBase(d) }</span> to the head commit. It creates no new commit, so there is no message to edit.
+	</p>
+	<p x-show="strategy === 'rebase'" class="text-[13px] text-muted-foreground">
+		Each commit is replayed onto <span class="font-mono text-foreground">{ mergeBase(d) }</span> with its author and message kept, so there is no message to edit. The commits get new hashes and are signed by the server.
+	</p>
+}
+
+templ mergeConfirmButton(d MergeabilityBoxData, auto bool) {
+	{{
+	vals, expr, label := `{"state":"merged"}`, "JSON.stringify({ state: 'merged', merge_strategy: strategy, merge_title: title, merge_message: message, publish_private: publish })", "Confirm merge"
+	if auto {
+		key, _ := defaultMergeStrategy(d)
+		vals, expr, label = autoMergeVals(key), autoMergeValsExpr, "Enable auto-merge"
+	}
+	attrs := templ.Attributes{
+		"type":                 "button",
+		"hx-patch":             d.PatchURL,
+		"hx-vals":              vals,
+		":hx-vals":             expr,
+		"hx-swap":              "none",
+		"hx-on::after:request": templ.JSUnsafeFuncCall(mergeAfter(d, auto)),
+	}
+	if d.Publish != nil {
+		attrs[":disabled"] = "!publish"
+	}
+	}}
+	@Button(ButtonSuccess, ButtonSizeDefault, attrs) {
+		{ label }
 	}
 }
 
@@ -1222,12 +1316,15 @@ func autoMergeVals(strategy string) string {
 	return fmt.Sprintf(`{"auto_merge":"enable","auto_merge_strategy":%q}`, strategy)
 }
 
-const autoMergeValsExpr = "JSON.stringify({ auto_merge: 'enable', auto_merge_strategy: strategy })"
+const autoMergeValsExpr = "JSON.stringify({ auto_merge: 'enable', auto_merge_strategy: strategy, publish_private: publish })"
 
 func autoMergeSummary(d MergeabilityBoxData) string {
 	s := "Auto-merge is on: " + strategyName(d.AutoMergeStrategy)
 	if d.AutoMergeByName != "" {
 		s += ", turned on by " + d.AutoMergeByName
+	}
+	if d.AutoMergeUnconfirmed {
+		s += ". It would now publish private commits, so turn it off and on again to agree to that"
 	}
 	return s + "."
 }
@@ -1271,7 +1368,7 @@ func mergeScope(d MergeabilityBoxData, defKey, defLabel string) string {
 		"bodies": map[string]string{"squash": strings.TrimSpace(squashBody)},
 	})
 	// json.Marshal output is a JS object literal; its closing brace takes the methods.
-	return string(scope[:len(scope)-1]) + `, open: false, title: '', message: '', ` +
-		`begin() { this.title = this.defaults[this.strategy] || ''; this.message = this.bodies[this.strategy] || ''; document.getElementById('merge-confirm-dialog').showModal(); }, ` +
+	return string(scope[:len(scope)-1]) + `, open: false, title: '', message: '', publish: false, ` +
+		`begin() { this.publish = false; this.title = this.defaults[this.strategy] || ''; this.message = this.bodies[this.strategy] || ''; document.getElementById('merge-confirm-dialog').showModal(); }, ` +
 		`strategyNote() { return this.strategy === 'ff' ? 'Fast-forward the base branch.' : (this.label + ' into ' + this.base + '.'); } }`
 }

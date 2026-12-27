@@ -618,7 +618,7 @@ func autoMergeGuard(pr *model.PullRequest, strategy string) string {
 	return ""
 }
 
-func (s *PullService) EnableAutoMerge(ctx context.Context, owner, repoName string, number int, userID int64, strategy string) error {
+func (s *PullService) EnableAutoMerge(ctx context.Context, owner, repoName string, number int, userID int64, strategy string, publish bool) error {
 	if jobgrant.For(ctx, userID) != nil {
 		return ErrTokenAutoMerge
 	}
@@ -629,7 +629,7 @@ func (s *PullService) EnableAutoMerge(ctx context.Context, owner, repoName strin
 	if msg := autoMergeGuard(pr, strategy); msg != "" {
 		return fmt.Errorf("%s", msg)
 	}
-	return s.pulls.SetAutoMerge(ctx, pr.ID, true, strategy, &userID)
+	return s.pulls.SetAutoMerge(ctx, pr.ID, true, strategy, &userID, publish)
 }
 
 // userID 0 is the system tidying up an auto-merge whose arming user lost access, which records no timeline event.
@@ -641,7 +641,7 @@ func (s *PullService) DisableAutoMerge(ctx context.Context, owner, repoName stri
 	if pr.State == model.PRStateMerged {
 		return fmt.Errorf("cannot change auto-merge on a merged pull request")
 	}
-	if err := s.pulls.SetAutoMerge(ctx, pr.ID, false, "", nil); err != nil {
+	if err := s.pulls.SetAutoMerge(ctx, pr.ID, false, "", nil, false); err != nil {
 		return err
 	}
 	if pr.AutoMergeEnabled && userID != 0 {
@@ -666,7 +666,7 @@ func (s *PullService) DisarmDisallowedAutoMerge(ctx context.Context, repoID int6
 		if err != nil {
 			return err
 		}
-		if err := s.pulls.SetAutoMerge(ctx, pr.ID, false, "", nil); err != nil {
+		if err := s.pulls.SetAutoMerge(ctx, pr.ID, false, "", nil, false); err != nil {
 			return err
 		}
 		s.pullEvents.RecordBestEffort(ctx, pr, actorID, actorName, model.PullEventAutoMergeDisabled, model.AutoMergeOffMethodDisallowed)

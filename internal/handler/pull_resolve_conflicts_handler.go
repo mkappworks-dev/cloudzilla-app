@@ -106,6 +106,7 @@ func (h *Handler) ResolvePullConflicts(w http.ResponseWriter, r *http.Request) {
 	upd, err := h.Services.Code.ResolvePullConflicts(r.Context(), refs, pr.BaseBranch, pr.HeadBranch, baseTip, headTip, author, req.Message, conflictResolutions(req.Resolutions), h.pushCheck(r, repo, pr.HeadBranch, claims.UserID, service.ByServer, secrets))
 	switch {
 	case service.IsRuleRefusal(err),
+		errors.Is(err, service.ErrWouldPublish),
 		errors.Is(err, service.ErrResolutionMismatch),
 		errors.Is(err, service.ErrConflictsUnresolvable),
 		errors.Is(err, service.ErrRefNotFound):

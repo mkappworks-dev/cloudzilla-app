@@ -45,6 +45,9 @@ func (p *privateRepo) branch(name, from string, who int64) {
 	if _, err := p.svc.Code.CommitFileOnNewBranch(context.Background(), v, from, name, name+".txt", []byte(name+"\n"), author, name); err != nil {
 		p.t.Fatalf("branch %s: %v", name, err)
 	}
+	if !p.svc.InviteList.IsPrivate(context.Background(), p.repo, name) {
+		p.svc.Event.RecordPush(context.Background(), who, "x", &p.repo.ID, p.repo.Name, p.repo.OwnerName, model.PushSummary{Branch: name})
+	}
 }
 
 func (p *privateRepo) openPull(head, base string, who *http.Cookie) int {

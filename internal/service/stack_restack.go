@@ -153,13 +153,15 @@ func (s *StackService) restackOne(ctx context.Context, repo *model.Repository, a
 		return Restack{}, s.refuse(ctx, repo, actor, pr, boundary.String(), reason)
 	}
 
-	res, err := s.code.restackBranch(ctx, FullViewOf(owner, name), pr.HeadBranch, recorded, parent, tip, head, resolver)
+	res, err := s.code.restackBranch(ctx, FullView(repo), pr.HeadBranch, recorded, parent, tip, head, resolver)
 	var conflict *ConflictError
 	switch {
 	case errors.As(err, &conflict):
 		return res, s.refuse(ctx, repo, actor, pr, boundary.String(), "conflict in "+conflict.Paths[0])
 	case errors.Is(err, ErrRebaseMergeCommit):
 		return res, s.refuse(ctx, repo, actor, pr, boundary.String(), "it contains a merge commit")
+	case isPublishRefusal(err):
+		return res, s.refuse(ctx, repo, actor, pr, boundary.String(), "it would show commits of the private branch below it")
 	case errors.Is(err, ErrRefMoved) && bottom && resolver == nil:
 		// Its Parent is gone, so nothing would show it as out of date.
 		return res, s.refuse(ctx, repo, actor, pr, boundary.String(), "its branch was pushed to meanwhile")

@@ -21,7 +21,8 @@ var (
 	ErrNotListManager     = errors.New("only the person who made this list, while they can push, and repository administrators can change it")
 	// One answer for both, so an invite says no more about an account than that.
 	ErrCannotInvite    = errors.New("nobody with that username can read this repository")
-	ErrNotYourBranch   = errors.New("only somebody who pushed to this branch, or a repository administrator, can make it private")
+	ErrNothingToReveal = errors.New("only a private pull request that is merged or closed can be revealed")
+	ErrNotYourBranch   = errors.New("you can make a branch private once you have pushed to it; repository administrators always can")
 	ErrForkPullOpen    = errors.New("a pull request to another repository is open from this branch; close it first")
 	ErrBranchIsPrivate = store.ErrBranchAlreadyPrivate
 )
@@ -305,6 +306,45 @@ func (s *InviteListService) MakeVisible(ctx context.Context, repo *model.Reposit
 	return names, nil
 }
 
+func (s *InviteListService) IsPrivate(ctx context.Context, repo *model.Repository, branch string) bool {
+	live, err := s.refs.lists.LiveBranches(ctx, repo.ID)
+	return err == nil && live[branch] != 0
+}
+
+// Reveal shows a merged or closed pull request, with its whole conversation, to every reader.
+func (s *InviteListService) Reveal(ctx context.Context, repo *model.Repository, actorID int64, pr *model.PullRequest) error {
+	if !pr.Private() || pr.State == model.PRStateOpen {
+		return ErrNothingToReveal
+	}
+	var lists []int64
+	for _, id := range []*int64{pr.Lists.Head, pr.Lists.Base} {
+		if id == nil || slices.Contains(lists, *id) {
+			continue
+		}
+		if _, err := s.managed(ctx, repo, actorID, *id); err != nil {
+			return err
+		}
+		lists = append(lists, *id)
+	}
+	err := s.refs.whileRefsStay(repo.ID, func() error {
+		err := s.refs.lists.Reveal(ctx, pr.ID, *pr.Lists)
+		if errors.Is(err, store.ErrPullListsChanged) {
+			return ErrViewChanged
+		}
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	for _, id := range lists {
+		s.refs.record(ctx, repo, &actorID, model.AuditActionPullReveal, id, map[string]any{"pull_number": pr.Number})
+		if err := s.refs.lists.DeleteUnused(ctx, id); err != nil {
+			slog.Warn("reveal: an unused invite list stays", "repo_id", repo.ID, "error", err)
+		}
+	}
+	return nil
+}
+
 // PrivatePlan is what making a branch private would do.
 type PrivatePlan struct {
 	Branch string
@@ -441,7 +481,7 @@ func (s *InviteListService) sharers(ctx context.Context, repo *model.Repository,
 }
 
 // MayMakePrivate returns the branches that the user may make private: all of them for a manager, else those they pushed
-// to or opened a pull request from.
+// to.
 func (s *InviteListService) MayMakePrivate(ctx context.Context, repo *model.Repository, userID int64, branches []string) (map[string]bool, error) {
 	if !s.repos.CanManage(ctx, repo, userID) {
 		if !s.repos.CanWrite(ctx, repo, userID) {

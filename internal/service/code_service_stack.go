@@ -15,8 +15,6 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/storage/memory"
 	"github.com/go-git/go-git/v5/storage/transactional"
-
-	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
 )
 
 // ConflictError is a merge or replay two sides of which change the same Paths.
@@ -298,7 +296,7 @@ func (s *CodeService) restackBranch(ctx context.Context, v RefView, branch strin
 	if err != nil {
 		return out, err
 	}
-	if err := gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(branch), pinned, next); err != nil {
+	if err := s.moveHead(ctx, v, repo, branch, pinned, next); err != nil {
 		return out, err
 	}
 	out.New, out.SameDiff = next, before == after
@@ -446,7 +444,9 @@ func (s *CodeService) MergeStack(ctx context.Context, v RefView, base string, ba
 		return nil, err
 	}
 	out := make([]StackMerged, len(members))
+	heads := make([]plumbing.Hash, len(members))
 	for i, m := range members {
+		heads[i] = m.Head
 		spec := mergeSpec{strategy: strategy, author: author}
 		if spec.head, err = resolveHead(repo, m.Branch, m.Head); err != nil {
 			return nil, &StackMergeError{Index: i, Err: err}
@@ -469,7 +469,7 @@ func (s *CodeService) MergeStack(ctx context.Context, v RefView, base string, ba
 		}
 		out[i] = StackMerged{Base: bases[i], Head: m.Head, Result: result}
 	}
-	if _, err := moveBase(ctx, repo, base, baseTip, tip.Hash); err != nil {
+	if _, err := s.moveBase(ctx, v, repo, base, heads, baseTip, tip.Hash); err != nil {
 		return nil, err
 	}
 	return out, nil

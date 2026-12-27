@@ -54,11 +54,21 @@ type RefView struct {
 	// What a branch created with this view becomes. newOnList is 0 for a list of its own.
 	newPrivate bool
 	newOnList  int64
+	// Who merges with this view, and whether they agreed that the merge shows private commits.
+	merger    int64
+	publishes bool
 }
 
 // CreatingPrivate is v for creating a branch that is private from the start, on a list of its own or on list.
 func (v RefView) CreatingPrivate(list int64) RefView {
 	v.newPrivate, v.newOnList = true, list
+	return v
+}
+
+// Merging is v for a merge by one person. Without publish, a merge that shows private commits is refused with
+// ErrPublishUnconfirmed.
+func (v RefView) Merging(userID int64, publish bool) RefView {
+	v.merger, v.publishes = userID, publish
 	return v
 }
 

@@ -71,7 +71,8 @@ func (p *privateRepo) readList(id int64, who *http.Cookie) listAnswer {
 func (p *privateRepo) want(rr *httptest.ResponseRecorder, code int, what string) {
 	p.t.Helper()
 	if rr.Code != code {
-		p.t.Errorf("%s: %d %s, want %d", what, rr.Code, rr.Body, code)
+		body := rr.Body.String()
+		p.t.Errorf("%s: %d %s, want %d", what, rr.Code, body[:min(len(body), 300)], code)
 	}
 }
 
@@ -330,7 +331,6 @@ func TestPrivateBranch_MakePrivate(t *testing.T) {
 	p.branch("copy", "fix", p.strangerID)
 	number, above := p.openPull("fix", "main", p.stranger), p.openPull("fix-tests", "fix", readerCookie)
 	testutil.Exec(t, p.db, `INSERT INTO events (actor_id, actor_name, repo_id, repo_name, owner_name, event_type, payload) VALUES
-		($1, 'x', $2, 'src', 'o', 'push', '{"branch":"fix"}'), ($1, 'x', $2, 'src', 'o', 'push', '{"branch":"other"}'),
 		($1, 'x', $2, 'src', 'o', 'pr_opened', jsonb_build_object('number', $3::int))`, p.strangerID, p.repo.ID, number)
 	make := func(name string, who *http.Cookie) *httptest.ResponseRecorder {
 		return p.post(p.api("/branches/make-private"), url.Values{"name": {name}}, who)

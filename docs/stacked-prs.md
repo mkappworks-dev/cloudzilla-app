@@ -134,6 +134,11 @@ armed one above it (`autoMergeAfter`, `mergesHead`). A draft below blocks it wit
 request above another one disarms it, because it was armed for a merge into its own base, and records an
 `auto_merge_disabled` event.
 
+## Private Stacks
+
+The branches of a private Stack share one invite list, so merging between them asks nothing. Merging down into a branch
+more people can see needs one confirmation for all the members it lands ([pr-merge](./pr-merge.md#private-commits)).
+
 ## Permissions
 
 | Action                               | Who                                    | Token scope          |

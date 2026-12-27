@@ -2,7 +2,7 @@
 
 Created: 2026-12-27
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 07
 
 Spec: [../spec.md](../spec.md) (Merging)
@@ -20,7 +20,7 @@ Spec: [../spec.md](../spec.md) (Merging)
 
 ## Acceptance criteria
 
-- [ ] Every merge method is refused without the confirmation, on the web, the API, auto-merge and a Stack
-- [ ] A merge of a visible pull request, and one into a branch on the same list, asks nothing
-- [ ] After a merge the commits are visible as the method implies, and the pull request is not
-- [ ] A pull request opened before the feature merges as before
+- [x] Every merge method is refused without the confirmation, on the web, the API, auto-merge and a Stack
+- [x] A merge of a visible pull request, and one into a branch on the same list, asks nothing
+- [x] After a merge the commits are visible as the method implies, and the pull request is not
+- [x] A pull request opened before the feature merges as before

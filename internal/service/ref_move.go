@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"maps"
+	"slices"
 	"sync"
 
 	gogit "github.com/go-git/go-git/v5"
@@ -26,6 +28,9 @@ var (
 	ErrViewChanged      = errors.New("the repository changed meanwhile; try again")
 	ErrNoPrivateOwner   = errors.New("a private branch needs a person who creates it")
 )
+
+// ErrPublishUnconfirmed goes to somebody who sees the pull request, so it may say that its commits are private.
+var ErrPublishUnconfirmed = errors.New("this merge shows private commits to more people; confirm it with publish_private")
 
 func isPublishRefusal(err error) bool {
 	for _, target := range []error{ErrWouldPublish, ErrTagWouldPublish, ErrOtherInviteList, ErrOnlyNewIsPrivate, ErrDefaultPrivate, ErrNoPrivateOwner, ErrViewChanged, ErrRefNameUnavailable} {
@@ -76,6 +81,53 @@ func (s *RefAccessService) whileRefsStay(repoID int64, f func() error) error {
 	lock.Lock()
 	defer lock.Unlock()
 	return f()
+}
+
+// land runs move, which merges heads into base, unless that shows private commits and v's merger didn't agree to it.
+func (s *RefAccessService) land(ctx context.Context, v RefView, git *gogit.Repository, base string, heads []plumbing.Hash, move func() error) error {
+	if s == nil || v.repoID() == 0 {
+		return move()
+	}
+	return s.whileRefsStay(v.repo.ID, func() error {
+		shown, err := s.shownByMerge(ctx, v.repo, git, base, heads)
+		if err != nil {
+			return err
+		}
+		if len(shown) > 0 && !v.publishes {
+			return ErrPublishUnconfirmed
+		}
+		if err := move(); err != nil {
+			return err
+		}
+		for _, list := range slices.Sorted(maps.Keys(shown)) {
+			s.record(context.WithoutCancel(ctx), v.repo, &v.merger, model.AuditActionPrivateBranchMerge, list, nil)
+		}
+		return nil
+	})
+}
+
+// shownByMerge returns the lists whose commits merging heads into base shows to people who aren't on them.
+func (s *RefAccessService) shownByMerge(ctx context.Context, repo *model.Repository, git *gogit.Repository, base string, heads []plumbing.Hash) (map[int64]bool, error) {
+	strict, err := s.lists.Strict(ctx, repo.ID)
+	if err != nil || !strict {
+		return nil, err
+	}
+	live, err := s.lists.LiveBranches(ctx, repo.ID)
+	if err != nil {
+		return nil, err
+	}
+	shown := map[int64]bool{}
+	for _, head := range heads {
+		held, err := s.privateListsOf(ctx, repo, git, live, head)
+		if err != nil {
+			return nil, err
+		}
+		maps.Copy(shown, held)
+	}
+	if own, ok := live[base]; ok {
+		delete(shown, own)
+	}
+	return shown, nil
 }
 
 func (s *RefAccessService) moveLock(repoID int64) *sync.Mutex {

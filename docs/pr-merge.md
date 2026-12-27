@@ -103,6 +103,25 @@ is logged and the merge still succeeds.
 A pull request in a Stack merges together with every member below it, or not at all: `mergePull` hands it to
 `mergeStack`. See [stacked-prs](./stacked-prs.md).
 
+## Private commits
+
+Merging a [private branch](./git-transport.md#private-branches) into one more people can see makes its commits visible
+there. `CodeService.land` decides that under the repository's ref lock, right before the base moves, by checking which
+invite lists the new commits belong to, so it holds for every method, Stacks and auto-merge. Without the merger's
+consent it returns `ErrPublishUnconfirmed`, and the handler answers `409`.
+
+- **The confirm dialog** adds a note with the commits people will see, and a checkbox that sends `publish_private=true`.
+  Enabling auto-merge opens the same dialog, only when the merge would publish; the answer is stored in
+  `pull_requests.auto_merge_publish`.
+- **What becomes visible:** `ff`, `rebase` and `merge` publish the commits themselves, `squash` only their combined
+  changes and the message.
+- **The pull request stays private** after the merge. A manager of its list can reveal it with
+  `POST .../pulls/{n}/reveal`, once it is merged or closed.
+- **Update branch, conflict resolution and restacks never publish:** they are refused when they would bring private
+  commits onto a branch more people can see.
+
+Publishing merges and reveals are audited as `private_branch.merge` and `pull.reveal`.
+
 ## Merge Flow
 
 1. `PagePullDetail` (the Overview tab) calls `CodeService.Mergeability(ctx, base, head)` →

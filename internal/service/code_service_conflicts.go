@@ -14,8 +14,6 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
 	"github.com/go-git/go-git/v5/plumbing/object"
-
-	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
 )
 
 type ConflictKind string
@@ -321,7 +319,7 @@ func (s *CodeService) ResolvePullConflicts(ctx context.Context, v RefView, base,
 			return RefUpdate{}, err
 		}
 	}
-	if err := gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(head), headCommit.Hash, newHash); err != nil {
+	if err := s.moveHead(ctx, v, repo, head, headCommit.Hash, newHash); err != nil {
 		return RefUpdate{}, err
 	}
 	return RefUpdate{Branch: head, Old: headCommit.Hash, New: newHash}, nil

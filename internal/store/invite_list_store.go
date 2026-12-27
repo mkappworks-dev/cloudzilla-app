@@ -1,6 +1,7 @@
 package store
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -12,7 +13,10 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-var ErrBranchAlreadyPrivate = errors.New("branch is already private")
+var (
+	ErrBranchAlreadyPrivate = errors.New("branch is already private")
+	ErrPullListsChanged     = errors.New("the pull request changed meanwhile; try again")
+)
 
 type InviteListStore struct {
 	db *sql.DB
@@ -53,7 +57,7 @@ func (s *InviteListStore) AddBranch(ctx context.Context, repoID int64, name stri
 		 ), pulls AS (
 		     UPDATE pull_requests pr
 		     SET head_list_id = CASE WHEN head_branch = $2 AND `+headIsHere("pr")+` THEN $3 ELSE head_list_id END,
-		         base_list_id = CASE WHEN base_branch = $2 THEN $3 ELSE base_list_id END
+		         base_list_id = CASE WHEN base_branch = $2 THEN $3 ELSE base_list_id END, auto_merge_publish = FALSE
 		     WHERE repo_id = $1 AND state = 'open' AND (head_branch = $2 OR base_branch = $2)
 		 )
 		 INSERT INTO private_branches (repo_id, name, list_id, created_by) VALUES ($1, $2, $3, $4)`,
@@ -351,7 +355,8 @@ func (s *InviteListStore) HiddenPullTips(ctx context.Context, repoID int64) ([]H
 }
 
 // MakeVisible opens the list's live branches and open pull requests, and returns the branches. Merged and closed pull
-// requests stay hidden until somebody reveals each.
+// requests stay hidden until somebody reveals each. Whoever agreed that auto-merge publishes meant the people who saw the
+// base then, so that answer goes.
 func (s *InviteListStore) MakeVisible(ctx context.Context, listID int64) ([]string, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -367,11 +372,27 @@ func (s *InviteListStore) MakeVisible(ctx context.Context, listID int64) ([]stri
 		return nil, fmt.Errorf("invite list make visible: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx,
-		`UPDATE pull_requests SET head_list_id = NULLIF(head_list_id, $1), base_list_id = NULLIF(base_list_id, $1)
+		`UPDATE pull_requests SET head_list_id = NULLIF(head_list_id, $1), base_list_id = NULLIF(base_list_id, $1), auto_merge_publish = FALSE
 		 WHERE state = 'open' AND $1 IN (head_list_id, base_list_id)`, listID); err != nil {
 		return nil, fmt.Errorf("invite list open pulls: %w", err)
 	}
 	return names, tx.Commit()
+}
+
+// Reveal clears the lists that the caller was checked against. It returns ErrPullListsChanged when the pull request was
+// reopened or got another list meanwhile.
+func (s *InviteListStore) Reveal(ctx context.Context, pullID int64, was model.PullLists) error {
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE pull_requests SET head_list_id = NULL, base_list_id = NULL
+		 WHERE id = $1 AND state <> 'open' AND head_list_id IS NOT DISTINCT FROM $2 AND base_list_id IS NOT DISTINCT FROM $3`,
+		pullID, was.Head, was.Base)
+	if err != nil {
+		return fmt.Errorf("pull request reveal: %w", err)
+	}
+	if n, err := res.RowsAffected(); err != nil || n == 0 {
+		return cmp.Or(err, ErrPullListsChanged)
+	}
+	return nil
 }
 
 func scanNames(rows *sql.Rows) ([]string, error) {
@@ -388,6 +409,13 @@ func scanNames(rows *sql.Rows) ([]string, error) {
 	return names, rows.Err()
 }
 
+// fromOwnBranch holds for a pull request whose author pushed to its branch. Anybody who can write may open one from
+// another person's branch, which must not let them hide that branch. No push by anybody proves nothing: pushes to a
+// private branch aren't recorded.
+func fromOwnBranch(p string) string {
+	return `EXISTS (SELECT 1 FROM events e WHERE e.repo_id = ` + p + `.repo_id AND e.event_type = 'push' AND e.payload->>'branch' = ` + p + `.head_branch AND e.actor_id = ` + p + `.author_id)`
+}
+
 // BranchesAbove follows the open pull requests from this repository that are built on a branch, and returns it first.
 func (s *InviteListStore) BranchesAbove(ctx context.Context, repoID int64, branch, defaultBranch string) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx,
@@ -395,7 +423,7 @@ func (s *InviteListStore) BranchesAbove(ctx context.Context, repoID int64, branc
 		     SELECT $2::text
 		     UNION
 		     SELECT pr.head_branch FROM pull_requests pr JOIN above ON pr.base_branch = above.name
-		     WHERE pr.repo_id = $1 AND pr.state = 'open' AND pr.head_branch <> $3 AND `+headIsHere("pr")+`
+		     WHERE pr.repo_id = $1 AND pr.state = 'open' AND pr.head_branch <> $3 AND `+headIsHere("pr")+` AND `+fromOwnBranch("pr")+`
 		 )
 		 SELECT a.name FROM above a
 		 WHERE NOT EXISTS (SELECT 1 FROM private_branches b WHERE b.repo_id = $1 AND b.name = a.name AND b.deleted_at IS NULL)`,
@@ -419,14 +447,11 @@ func (s *InviteListStore) BranchesAbove(ctx context.Context, repoID int64, branc
 	return names, nil
 }
 
-// PushedBy returns which of the branches the user pushed to, or opened a pull request from.
+// PushedBy returns which of the branches the user pushed to while they were visible.
 func (s *InviteListStore) PushedBy(ctx context.Context, repoID, userID int64, branches []string) (map[string]bool, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT e.payload->>'branch' FROM events e
-		 WHERE e.repo_id = $1 AND e.actor_id = $2 AND e.event_type = 'push' AND e.payload->>'branch' = ANY($3)
-		 UNION
-		 SELECT pr.head_branch FROM pull_requests pr
-		 WHERE pr.repo_id = $1 AND pr.author_id = $2 AND pr.state = 'open' AND pr.head_branch = ANY($3) AND `+headIsHere("pr"),
+		`SELECT DISTINCT e.payload->>'branch' FROM events e
+		 WHERE e.repo_id = $1 AND e.actor_id = $2 AND e.event_type = 'push' AND e.payload->>'branch' = ANY($3)`,
 		repoID, userID, branches)
 	if err != nil {
 		return nil, fmt.Errorf("branches pushed by: %w", err)
@@ -488,7 +513,7 @@ func (s *InviteListStore) MakePrivate(ctx context.Context, repoID, listID, creat
 		`WITH hidden AS (
 		     UPDATE pull_requests pr
 		     SET head_list_id = CASE WHEN state <> 'merged' AND head_branch = ANY($2) AND `+headIsHere("pr")+` THEN $3 ELSE head_list_id END,
-		         base_list_id = CASE WHEN base_branch = ANY($2) THEN $3 ELSE base_list_id END
+		         base_list_id = CASE WHEN base_branch = ANY($2) THEN $3 ELSE base_list_id END, auto_merge_publish = FALSE
 		     WHERE repo_id = $1 AND (base_branch = ANY($2) OR state <> 'merged' AND head_branch = ANY($2) AND `+headIsHere("pr")+`)
 		     RETURNING number, author_id, state
 		 ), events_of_pulls AS (

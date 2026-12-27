@@ -44,6 +44,7 @@ type updatePRRequest struct {
 	IsDraft           *bool   `json:"is_draft"`
 	AutoMerge         string  `json:"auto_merge"` // "enable"; any other non-empty value disables
 	AutoMergeStrategy string  `json:"auto_merge_strategy"`
+	PublishPrivate    bool    `json:"publish_private"`
 }
 
 var autoMergeAuthor = service.GitAuthor{Name: "auto-merge", Email: "auto-merge@localhost"}
@@ -196,7 +197,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var state, prTitle, mergeStrategy, mergeTitle, mergeMessage, isDraftStr, autoMergeAction, autoMergeStrategy string
-	var titlePresent bool
+	var titlePresent, publish bool
 	var req *updatePRRequest
 	if r.Header.Get("HX-Request") == "true" {
 		if err := r.ParseForm(); err != nil {
@@ -212,6 +213,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		isDraftStr = r.FormValue("is_draft")
 		autoMergeAction = r.FormValue("auto_merge")
 		autoMergeStrategy = r.FormValue("auto_merge_strategy")
+		publish = r.FormValue("publish_private") == "true"
 	} else {
 		var decoded updatePRRequest
 		if err := json.NewDecoder(r.Body).Decode(&decoded); err != nil {
@@ -229,6 +231,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		mergeMessage = req.MergeMessage
 		autoMergeAction = req.AutoMerge
 		autoMergeStrategy = req.AutoMergeStrategy
+		publish = req.PublishPrivate
 	}
 	if mergeStrategy == "" {
 		mergeStrategy = "ff"
@@ -242,6 +245,10 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 	// Merging writes the base branch, so pulls:write alone must not do it.
 	if (state == "merged" || autoMergeAction == "enable") && !claims.HasScope(model.ScopeRepoWrite) {
 		middleware.WriteInsufficientScope(w, model.ScopeRepoWrite)
+		return
+	}
+	if publish && claims.FromApp() {
+		writeError(w, http.StatusForbidden, "an app can't agree to publish private commits; merge it on the web or with a personal access token")
 		return
 	}
 	if state == "merged" || autoMergeAction == "enable" {
@@ -340,7 +347,17 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 				writeError(w, http.StatusUnprocessableEntity, "auto-merge can't merge this: "+refusal.Error())
 				return
 			}
-			svcErr = h.Services.Pull.EnableAutoMerge(r.Context(), owner, repoName, number, claims.UserID, autoMergeStrategy)
+			shows, err := h.mergeShowsPrivate(r.Context(), repo, number, &claims.UserID)
+			if err != nil {
+				slog.Error("update pull: look for private commits failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
+				writeError(w, http.StatusInternalServerError, "internal server error")
+				return
+			}
+			if shows && !publish {
+				writeError(w, http.StatusConflict, service.ErrPublishUnconfirmed.Error())
+				return
+			}
+			svcErr = h.Services.Pull.EnableAutoMerge(r.Context(), owner, repoName, number, claims.UserID, autoMergeStrategy, shows)
 		} else {
 			svcErr = h.Services.Pull.DisableAutoMerge(r.Context(), owner, repoName, number, claims.UserID, claims.Username)
 		}
@@ -379,7 +396,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		pr, err := h.mergePull(r.Context(), repo, existingPR, mergeStrategy, commitMessage, actor, nil)
+		pr, err := h.mergePull(r.Context(), repo, existingPR, mergeStrategy, commitMessage, publish, actor, nil)
 		var refusal *mergeRefusal
 		if errors.As(err, &refusal) {
 			writeError(w, refusal.status, refusal.msg)
@@ -521,7 +538,7 @@ func mergeCommitMessage(title, body string) (string, error) {
 }
 
 // Does everything a merge entails, so no merge path can skip a step. author, when nil, is actor's commit identity.
-func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *model.PullRequest, strategy, message string, actor service.CloseActor, author *service.GitAuthor) (*model.PullRequest, error) {
+func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *model.PullRequest, strategy, message string, publish bool, actor service.CloseActor, author *service.GitAuthor) (*model.PullRequest, error) {
 	owner, repoName := repo.OwnerName, repo.Name
 	if sees, err := h.Services.Pull.VisibleTo(ctx, pr, &actor.UserID); err != nil {
 		return nil, err
@@ -532,7 +549,7 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 		return nil, &mergeRefusal{http.StatusUnprocessableEntity, "only an open pull request can be merged"}
 	}
 	if pr.StackID != nil {
-		return h.mergeStack(ctx, repo, pr, strategy, message, actor, author)
+		return h.mergeStack(ctx, repo, pr, strategy, message, publish, actor, author)
 	}
 	auto := author != nil
 	if pr.NeedsRestack {
@@ -625,19 +642,23 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 		return nil, err
 	}
 
+	merging := service.FullView(repo).Merging(actor.UserID, publish)
 	var mergedHash plumbing.Hash
 	switch strategy {
 	case "merge":
-		mergedHash, err = h.Services.Code.ThreeWayMergePullRequest(ctx, service.FullView(repo), pr.BaseBranch, pr.HeadRef(), headHash, *author, message)
+		mergedHash, err = h.Services.Code.ThreeWayMergePullRequest(ctx, merging, pr.BaseBranch, pr.HeadRef(), headHash, *author, message)
 	case "squash":
-		mergedHash, err = h.Services.Code.SquashMergePullRequest(ctx, service.FullView(repo), pr.BaseBranch, pr.HeadRef(), headHash, *author, message)
+		mergedHash, err = h.Services.Code.SquashMergePullRequest(ctx, merging, pr.BaseBranch, pr.HeadRef(), headHash, *author, message)
 	case "rebase":
-		mergedHash, err = h.Services.Code.RebaseMergePullRequest(ctx, service.FullView(repo), pr.BaseBranch, pr.HeadRef(), headHash)
+		mergedHash, err = h.Services.Code.RebaseMergePullRequest(ctx, merging, pr.BaseBranch, pr.HeadRef(), headHash)
 	default:
-		mergedHash, err = h.Services.Code.MergePullRequest(ctx, service.FullView(repo), pr.BaseBranch, pr.HeadRef(), headHash)
+		mergedHash, err = h.Services.Code.MergePullRequest(ctx, merging, pr.BaseBranch, pr.HeadRef(), headHash)
 	}
 	if errors.Is(err, service.ErrRefMoved) {
 		return nil, &mergeRefusal{http.StatusConflict, branchMovedMsg}
+	}
+	if errors.Is(err, service.ErrPublishUnconfirmed) {
+		return nil, &mergeRefusal{http.StatusConflict, err.Error()}
 	}
 	if err != nil {
 		return nil, &mergeRefusal{http.StatusUnprocessableEntity, err.Error()}
@@ -665,6 +686,30 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 		}
 	}
 	return merged, nil
+}
+
+// mergeShowsPrivate asks for the pull request and those below it in its Stack, which merge with it.
+func (h *Handler) mergeShowsPrivate(ctx context.Context, repo *model.Repository, number int, viewer *int64) (bool, error) {
+	pr, err := h.Services.Pull.Get(ctx, repo.OwnerName, repo.Name, number, viewer)
+	if err != nil {
+		return false, err
+	}
+	base, heads := pr.BaseBranch, []string{pr.HeadRef()}
+	if pr.StackID != nil {
+		st, err := h.Services.Stack.ForPull(ctx, repo.ID, pr.Number)
+		if err != nil {
+			return false, err
+		}
+		base = st.Members[0].BaseBranch
+		for _, m := range st.Members[:max(st.Index(pr.ID), 0)] {
+			heads = append(heads, m.HeadBranch)
+		}
+	}
+	shows, err := h.Services.Code.MergeShowsPrivate(ctx, repo, base, heads)
+	if errors.Is(err, service.ErrRefNotFound) {
+		return false, nil
+	}
+	return shows, err
 }
 
 func (h *Handler) mergeRuleRefusal(ctx context.Context, repo *model.Repository, userID int64, m service.Merge) error {
@@ -837,7 +882,7 @@ func (h *Handler) tryAutoMerge(owner, repoName string, pullID int64) {
 
 	actor := service.CloseActor{UserID: user.ID, Username: user.Username}
 	author := autoMergeAuthor
-	if _, err := h.mergePull(ctx, repo, pr, pr.AutoMergeStrategy, "", actor, &author); err != nil {
+	if _, err := h.mergePull(ctx, repo, pr, pr.AutoMergeStrategy, "", pr.AutoMergePublish, actor, &author); err != nil {
 		var refusal *mergeRefusal
 		if !errors.As(err, &refusal) {
 			slog.Error("auto-merge failed", "owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)

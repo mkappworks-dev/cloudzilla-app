@@ -74,6 +74,20 @@ templ audienceSection(data view.PullDetailData) {
 			if data.Pull.State == model.PRStateMerged && data.Pull.Lists.Base == nil {
 				<p>Its commits are on <span class="font-mono wrap-anywhere">{ data.Pull.BaseBranch }</span>, but this page stays private.</p>
 			}
+			if data.Audience.CanReveal {
+				@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+					"type":               "button",
+					"class":              "w-fit",
+					"hx-post":            "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.Pull.Number) + "/reveal",
+					"hx-swap":            "none",
+					"hx-confirm":         "Everyone who can read this repository will see its whole conversation, reviews and commits, including comments people wrote while it was private.",
+					"data-confirm-title": "Reveal this pull request?",
+					"data-confirm-label": "Reveal",
+					"data-toast":         "The pull request is visible",
+				}) {
+					Reveal pull request
+				}
+			}
 		</div>
 	</section>
 }

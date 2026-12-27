@@ -641,6 +641,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(authMW).Post("/", h.CreatePull)
 			r.Group(func(r chi.Router) {
 				r.Use(h.VisiblePull)
+				r.With(authMW, middleware.RefuseOAuthApps).Post("/{number}/reveal", h.RevealPull)
 				r.Get("/{number}", h.GetPull)
 				r.With(authMW).Patch("/{number}", h.UpdatePull)
 				r.Get("/{number}/stack", h.GetPullStack)

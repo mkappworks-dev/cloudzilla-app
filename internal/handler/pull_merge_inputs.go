@@ -306,8 +306,34 @@ func (h *Handler) mergeBox(ctx context.Context, refs service.RefView, repo *mode
 			warn("commit list failed; the squash message won't list them", err)
 		}
 		box.SquashMessage = service.DefaultSquashMessage(pull.Title, pull.Number, commits)
+		box.Publish = h.mergePublish(ctx, refs, repo, pull, box.BaseBranch, userID, warn)
+		box.AutoMergeUnconfirmed = box.Publish != nil && pull.AutoMergeEnabled && !pull.AutoMergePublish
 	}
 	return box
+}
+
+// mergePublish is what the merge asks somebody to agree to, or nil. A lookup that fails asks nothing: the merge itself
+// checks again and refuses.
+func (h *Handler) mergePublish(ctx context.Context, refs service.RefView, repo *model.Repository, pull *model.PullRequest, base string, userID int64, warn func(string, error)) *components.MergePublish {
+	shows, err := h.mergeShowsPrivate(ctx, repo, pull.Number, &userID)
+	if err != nil {
+		warn("looking for private commits failed; the merge will ask", err)
+	}
+	if !shows {
+		return nil
+	}
+	out := &components.MergePublish{ToList: h.Services.InviteList.IsPrivate(ctx, repo, base)}
+	commits, err := h.Services.Code.PullCommitsUnverified(ctx, refs, base, pull.HeadRef())
+	if err != nil {
+		warn("commit list failed; the merge dialog won't list them", err)
+	}
+	const most = 10
+	for _, c := range commits[:min(len(commits), most)] {
+		subject, _, _ := strings.Cut(strings.TrimSpace(c.Message), "\n")
+		out.Commits = append(out.Commits, components.PublishedCommit{Hash: c.Hash, Subject: subject})
+	}
+	out.More = len(commits) - len(out.Commits)
+	return out
 }
 
 func (h *Handler) headStatuses(ctx context.Context, refs service.RefView, owner, repoName string, pull *model.PullRequest) []model.CommitStatus {

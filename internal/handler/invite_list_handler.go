@@ -52,7 +52,7 @@ func (h *Handler) inviteListError(w http.ResponseWriter, r *http.Request, err er
 		writeError(w, http.StatusNotFound, "not found")
 	case errors.Is(err, service.ErrNotListManager), errors.Is(err, service.ErrNotYourBranch), errors.Is(err, service.ErrRepoMirror), errors.Is(err, service.ErrRepoArchived):
 		writeError(w, http.StatusForbidden, err.Error())
-	case errors.Is(err, service.ErrCannotInvite), errors.Is(err, service.ErrForkPullOpen), errors.Is(err, service.ErrBranchIsPrivate), service.IsRuleRefusal(err):
+	case errors.Is(err, service.ErrCannotInvite), errors.Is(err, service.ErrForkPullOpen), errors.Is(err, service.ErrBranchIsPrivate), errors.Is(err, service.ErrNothingToReveal), service.IsRuleRefusal(err):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 	default:
 		slog.Error("invite list", "path", r.URL.Path, "error", err)
@@ -176,6 +176,42 @@ func (h *Handler) MakeListVisible(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string][]string{"branches": append([]string{}, branches...)})
+}
+
+func (h *Handler) RevealPull(w http.ResponseWriter, r *http.Request) {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return
+	}
+	repo, ok := h.readableRepoJSON(w, r, chi.URLParam(r, "owner"), chi.URLParam(r, "repo"))
+	if !ok {
+		return
+	}
+	number, err := strconv.Atoi(chi.URLParam(r, "number"))
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "invalid pull request number")
+		return
+	}
+	pr, err := h.Services.Pull.Get(r.Context(), repo.OwnerName, repo.Name, number, viewerOf(r))
+	if err != nil {
+		writeError(w, http.StatusNotFound, "pull request not found")
+		return
+	}
+	if err := h.Services.InviteList.Reveal(r.Context(), repo, claims.UserID, pr); err != nil {
+		h.inviteListError(w, r, err)
+		return
+	}
+	if r.Header.Get("HX-Request") == "true" {
+		w.Header().Set("HX-Refresh", "true")
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	if pr, err = h.Services.Pull.Get(r.Context(), repo.OwnerName, repo.Name, number, viewerOf(r)); err != nil {
+		h.inviteListError(w, r, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, pr)
 }
 
 func (h *Handler) MakeBranchPrivate(w http.ResponseWriter, r *http.Request) {

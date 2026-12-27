@@ -37,7 +37,7 @@ type stackMember struct {
 
 // mergeStack merges pr and every member below it, Bottom first, or none of them. A custom message is pr's; the others
 // get their default.
-func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *model.PullRequest, strategy, message string, actor service.CloseActor, author *service.GitAuthor) (*model.PullRequest, error) {
+func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *model.PullRequest, strategy, message string, publish bool, actor service.CloseActor, author *service.GitAuthor) (*model.PullRequest, error) {
 	owner, repoName := repo.OwnerName, repo.Name
 	st, err := h.Services.Stack.ForPull(ctx, repo.ID, pr.Number)
 	if err != nil {
@@ -171,10 +171,12 @@ func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *mo
 		}
 	}
 
-	landed, err := h.Services.Code.MergeStack(ctx, service.FullView(repo), base, baseTip, strategy, *author, plan)
+	landed, err := h.Services.Code.MergeStack(ctx, service.FullView(repo).Merging(actor.UserID, publish), base, baseTip, strategy, *author, plan)
 	switch {
 	case errors.Is(err, service.ErrRefMoved):
 		return nil, &mergeRefusal{http.StatusConflict, branchMovedMsg}
+	case errors.Is(err, service.ErrPublishUnconfirmed):
+		return nil, &mergeRefusal{http.StatusConflict, err.Error()}
 	case errors.Is(err, service.ErrTokenMerge):
 		return nil, &mergeRefusal{http.StatusUnprocessableEntity, err.Error()}
 	case errors.As(err, &failed):

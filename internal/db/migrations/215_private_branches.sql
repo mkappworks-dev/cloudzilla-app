@@ -34,6 +34,9 @@ ALTER TABLE pull_requests ADD COLUMN IF NOT EXISTS base_list_id BIGINT REFERENCE
 CREATE INDEX IF NOT EXISTS idx_pull_requests_head_list ON pull_requests (head_list_id) WHERE head_list_id IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_pull_requests_base_list ON pull_requests (base_list_id) WHERE base_list_id IS NOT NULL;
 
+-- Who turned auto-merge on agreed that the merge shows private commits.
+ALTER TABLE pull_requests ADD COLUMN IF NOT EXISTS auto_merge_publish BOOLEAN NOT NULL DEFAULT FALSE;
+
 -- The heads a pull request had before a push replaced them, written by the server only: a review's SHAs come from the
 -- client, so they can't decide which commits a reader may open.
 CREATE TABLE IF NOT EXISTS pull_earlier_heads (
