@@ -460,7 +460,7 @@ func (h *Handler) applyNewIssueMetadata(r *http.Request, owner, repoName string,
 		if convErr != nil {
 			continue
 		}
-		pull, perr := h.Services.Pull.Get(ctx, owner, repoName, pullNumber)
+		pull, perr := h.Services.Pull.Get(ctx, owner, repoName, pullNumber, viewerOf(r))
 		if perr != nil {
 			slog.Warn("new issue: link pull lookup failed", "issue", issue.Number, "pull", pullNumber, "error", perr)
 			failed = append(failed, "linked_pull")

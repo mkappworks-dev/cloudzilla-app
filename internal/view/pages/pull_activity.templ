@@ -202,13 +202,16 @@ templ stackEventEntry(ev model.PullEvent, repoPath string) {
 						{ "This left its stack" }
 					case model.PullEventBaseChanged:
 						@activityActor(ev.ActorName)
-						if d.ParentMerged {
-							{ " merged " }
-						} else {
-							{ " closed " }
+						if d.Parent != 0 {
+							if d.ParentMerged {
+								{ " merged " }
+							} else {
+								{ " closed " }
+							}
+							@eventPull(repoPath, d.Parent)
+							{ " and" }
 						}
-						@eventPull(repoPath, d.Parent)
-						{ " and changed the base from " }
+						{ " changed the base from " }
 						@eventBranch(d.From)
 						{ " to " }
 						@eventBranch(d.To)

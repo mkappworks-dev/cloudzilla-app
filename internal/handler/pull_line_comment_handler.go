@@ -200,7 +200,7 @@ func (h *Handler) GetLineCommentForm(w http.ResponseWriter, r *http.Request) {
 		StartLine:  startLine,
 		Line:       line,
 	}
-	if pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number); err == nil {
+	if pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r)); err == nil {
 		userID := viewerIDOf(r)
 		data.CanReview = view.CanReviewPull(pr, userID, h.Services.Repo.CanWrite(r.Context(), repo, userID))
 		data.PendingCount = h.pendingCount(r.Context(), pr.ID, userID)
@@ -597,7 +597,7 @@ func (h *Handler) renderThread(w http.ResponseWriter, r *http.Request, repo *mod
 	if !ok {
 		return
 	}
-	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	if err != nil {
 		writeError(w, http.StatusNotFound, "pull request not found")
 		return
@@ -648,7 +648,7 @@ func (h *Handler) renderThread(w http.ResponseWriter, r *http.Request, repo *mod
 // Thread IDs are global, so without the pull request check access to one repo would reach threads in any other; without the
 // visibility check, a thread of another user's pending comments would answer.
 func (h *Handler) threadOnURLPull(ctx context.Context, owner, repoName string, number int, id, viewerID int64) (*model.PullRequest, *model.PullReviewThread, bool) {
-	pr, err := h.Services.Pull.Get(ctx, owner, repoName, number)
+	pr, err := h.Services.Pull.Get(ctx, owner, repoName, number, &viewerID)
 	if err != nil {
 		return nil, nil, false
 	}
@@ -767,7 +767,7 @@ func (h *Handler) lineCommentViews(r *http.Request, refs service.RefView, render
 // Comment IDs are global, so without the pull request check access to one repo would reach line comments in any other;
 // without the visibility check, another user's pending comment would answer.
 func (h *Handler) lineCommentOnURLPull(ctx context.Context, owner, repoName string, number int, id, viewerID int64) (*model.PullRequest, *model.PullLineComment, bool) {
-	pr, err := h.Services.Pull.Get(ctx, owner, repoName, number)
+	pr, err := h.Services.Pull.Get(ctx, owner, repoName, number, &viewerID)
 	if err != nil {
 		return nil, nil, false
 	}
@@ -779,7 +779,7 @@ func (h *Handler) lineCommentOnURLPull(ctx context.Context, owner, repoName stri
 }
 
 func (h *Handler) reviewControlsOOB(r *http.Request, repo *model.Repository, owner, repoName string, number int, userID int64) templ.Component {
-	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	if err != nil {
 		return templ.NopComponent
 	}

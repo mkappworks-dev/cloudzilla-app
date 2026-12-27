@@ -69,14 +69,17 @@ func mergeStackRow(box components.MergeabilityBoxData, repoPath string, pull *mo
 	return row
 }
 
-// pullStack is the Stack pull is in, or nil. A lookup that fails renders the page as if there were none.
-func (h *Handler) pullStack(ctx context.Context, pull *model.PullRequest) *model.Stack {
+// pullStack is the Stack pull is in, as the viewer of refs knows it, or nil. A lookup that fails renders the page as if there were none.
+func (h *Handler) pullStack(ctx context.Context, refs service.RefView, pull *model.PullRequest) *model.Stack {
 	if pull.StackID == nil {
 		return nil
 	}
 	st, err := h.Services.Stack.ForPull(ctx, pull.RepoID, pull.Number)
 	if err != nil || st.Index(pull.ID) < 0 {
 		slog.Warn("pull stack lookup failed; rendering without it", "pull_id", pull.ID, "error", err)
+		return nil
+	}
+	if st = service.SeenStack(st, refs); st == nil || st.Index(pull.ID) < 0 {
 		return nil
 	}
 	return st
@@ -93,8 +96,8 @@ func stackChain(owner, repoName string, st *model.Stack, pull *model.PullRequest
 	return c
 }
 
-func (h *Handler) stackPlaces(ctx context.Context, ids []int64) map[int64]components.StackPlace {
-	places, err := h.Services.Stack.Places(ctx, ids)
+func (h *Handler) stackPlaces(ctx context.Context, ids []int64, viewer *int64) map[int64]components.StackPlace {
+	places, err := h.Services.Stack.Places(ctx, ids, viewer)
 	if err != nil {
 		slog.Warn("stack places lookup failed; the list won't mark stacked pull requests", "error", err)
 	}

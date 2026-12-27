@@ -159,7 +159,7 @@ func TestImport_PullRequests(t *testing.T) {
 			code := NewCodeService(f.git)
 			pulls := NewPullService(store.NewPullStore(f.db), store.NewRepoStore(f.db), f.repos).WithCIDeps(code, nil, nil, nil, nil, nil)
 			for _, n := range []int{7, 8, 9, 10, 11} {
-				pr, err := pulls.Get(ctx, f.user, "rocket", n)
+				pr, err := pulls.Get(ctx, f.user, "rocket", n, nil)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -190,7 +190,7 @@ func TestImport_PullRequests(t *testing.T) {
 			if diff, err := code.GetPullDiff(ctx, FullViewOf(f.user, "rocket"), "main", "feature-7"); err != nil || len(diff.Files) != 1 || diff.Files[0].NewPath != "9.txt" {
 				t.Errorf("after a push: %+v, %v", diff, err)
 			}
-			ten, err := pulls.Get(ctx, f.user, "rocket", 10)
+			ten, err := pulls.Get(ctx, f.user, "rocket", 10, nil)
 			if err != nil {
 				t.Fatal(err)
 			}

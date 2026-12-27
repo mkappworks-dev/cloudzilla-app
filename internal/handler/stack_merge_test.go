@@ -104,7 +104,7 @@ func (f *stackFixture) merge(t *testing.T, number int, strategy string) []int {
 
 func (f *stackFixture) pull(t *testing.T, number int) *model.PullRequest {
 	t.Helper()
-	pr, err := f.svc.Pull.Get(context.Background(), f.owner.name, f.name, number)
+	pr, err := f.svc.Pull.Get(context.Background(), f.owner.name, f.name, number, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

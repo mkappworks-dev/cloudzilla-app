@@ -40,6 +40,7 @@ type PullService struct {
 	runs          pullRunStarter
 	notifs        autoMergeNotifier
 	stacks        *StackService
+	access        *RefAccessService
 }
 
 type autoMergeNotifier interface {
@@ -93,6 +94,11 @@ func (s *PullService) startRuns(repo *model.Repository, pr model.PullRequest, ac
 
 func NewPullService(pulls *store.PullStore, repos *store.RepoStore, repoSvc *RepoService) *PullService {
 	return &PullService{pulls: pulls, repos: repos, repoSvc: repoSvc}
+}
+
+func (s *PullService) WithRefAccess(a *RefAccessService) *PullService {
+	s.access = a
+	return s
 }
 
 func (s *PullService) WithPullEvents(e *PullEventService) *PullService {
@@ -356,6 +362,8 @@ var (
 
 	ErrPullHeadNotInTree     = errors.New("the head repository must be in the same fork network as the base")
 	ErrPullHeadBranchMissing = errors.New("the head branch can't be read from the head repository")
+	ErrPullBaseBranchMissing = errors.New("the base branch doesn't exist")
+	ErrPullShowsPrivate      = errors.New("the head branch has commits of a private branch of the base repository")
 	ErrPullNoChanges         = errors.New("the base branch already has everything on the head branch")
 )
 
@@ -391,24 +399,36 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 	if err != nil {
 		return nil, err
 	}
+	// From here on the author's own view decides what exists: a branch hidden from them answers as a missing one.
+	view := FullView(repo)
+	if s.access != nil {
+		if view, err = s.access.View(ctx, repo, &authorID); err != nil {
+			return nil, err
+		}
+	}
+	if err := s.access.checkPullBranches(ctx, repo, view, head, base, headSrc != nil); err != nil {
+		return nil, err
+	}
 	var copied plumbing.Hash
 	if headSrc != nil {
 		if s.code == nil {
 			return nil, errors.New("pull from a fork needs the code service")
 		}
-		if copied, err = s.code.CopyPullHead(ctx, FullView(headSrc), head, FullViewOf(owner, repoName)); err != nil {
+		if copied, err = s.code.CopyPullHead(ctx, headSrc, head, repo); errors.Is(err, ErrPullShowsPrivate) {
+			return nil, err
+		} else if err != nil {
 			return nil, fmt.Errorf("%w: %v", ErrPullHeadBranchMissing, err)
 		}
 	}
 	if requireChanges && s.code != nil {
 		headTip := copied
 		if headSrc == nil {
-			if c, _, err := s.code.ResolveRef(ctx, FullViewOf(owner, repoName), head); err == nil {
+			if c, _, err := s.code.ResolveRef(ctx, view, head); err == nil {
 				headTip = c.Hash
 			}
 		}
 		if !headTip.IsZero() {
-			if adds, err := s.code.HeadAddsCommits(ctx, FullViewOf(owner, repoName), base, headTip); err == nil && !adds {
+			if adds, err := s.code.HeadAddsCommits(ctx, view, base, headTip); err == nil && !adds {
 				return nil, ErrPullNoChanges
 			}
 		}
@@ -428,7 +448,7 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 		pr.HeadRepo = headSrc.OwnerName + "/" + headSrc.Name
 		pr.CrossRepo = true
 	}
-	if err := s.pulls.Create(ctx, pr); err != nil {
+	if err := s.access.whileRefsStay(repo.ID, func() error { return s.pulls.Create(ctx, pr) }); err != nil {
 		return nil, err
 	}
 	autoSubscribe(ctx, s.threads, authorID, repo.ID, model.ThreadKindPull, pr.Number, model.ThreadReasonAuthor)
@@ -440,7 +460,7 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 		if err != nil {
 			slog.Warn("pr create: refresh head failed; keeping the first copy", "pull_id", pr.ID, "error", err)
 			tip = copied
-			if rerr := s.code.SetPullHeadRef(ctx, FullViewOf(owner, repoName), pr.Number, copied); rerr != nil {
+			if rerr := s.code.SetPullHeadRef(ctx, FullView(repo), pr.Number, copied); rerr != nil {
 				slog.Warn("pr create: set head ref failed", "pull_id", pr.ID, "error", rerr)
 			}
 			if uerr := s.pulls.UpdateHeadSHA(ctx, pr.ID, copied.String()); uerr != nil {
@@ -449,7 +469,7 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 		}
 		pr.HeadSHA = tip.String()
 	} else if s.code != nil {
-		if headCommit, _, resolveErr := s.code.ResolveRef(ctx, FullViewOf(owner, repoName), head); resolveErr == nil && headCommit != nil {
+		if headCommit, _, resolveErr := s.code.ResolveRef(ctx, view, head); resolveErr == nil && headCommit != nil {
 			if shaErr := s.pulls.UpdateHeadSHA(ctx, pr.ID, headCommit.Hash.String()); shaErr == nil {
 				pr.HeadSHA = headCommit.Hash.String()
 			} else {
@@ -476,13 +496,25 @@ func (s *PullService) StackBelow(ctx context.Context, repo *model.Repository, au
 	if s.stacks == nil || repo.IsMirror || !s.repoSvc.WouldWrite(ctx, repo, authorID) {
 		return nil, nil
 	}
-	return s.stacks.joinChain(ctx, repo, &model.PullRequest{
+	chain, err := s.stacks.joinChain(ctx, repo, &model.PullRequest{
 		RepoID:     repo.ID,
 		State:      model.PRStateOpen,
 		HeadBranch: head,
 		BaseBranch: base,
 		CrossRepo:  headRepo != "",
 	})
+	if err != nil {
+		return nil, err
+	}
+	seen := chain[:0]
+	for _, m := range chain {
+		if sees, err := s.access.SeesPull(ctx, &m, &authorID); err != nil {
+			return nil, err
+		} else if sees {
+			seen = append(seen, m)
+		}
+	}
+	return seen, nil
 }
 
 // Returns nil when the head is the base.
@@ -537,12 +569,38 @@ func (s *PullService) ListPage(ctx context.Context, owner, repoName, state strin
 	return s.pulls.ListPage(ctx, repo.ID, state, limit, offset)
 }
 
-func (s *PullService) Get(ctx context.Context, owner, repoName string, number int) (*model.PullRequest, error) {
+// Get answers sql.ErrNoRows for a pull request the viewer can't see, as for one that doesn't exist.
+func (s *PullService) Get(ctx context.Context, owner, repoName string, number int, viewerID *int64) (*model.PullRequest, error) {
+	pr, err := s.get(ctx, owner, repoName, number)
+	if err != nil {
+		return nil, err
+	}
+	sees, err := s.VisibleTo(ctx, pr, viewerID)
+	if err != nil {
+		return nil, err
+	}
+	if !sees {
+		return nil, fmt.Errorf("pr get: %w", sql.ErrNoRows)
+	}
+	return pr, nil
+}
+
+// get is for the server's own work on a pull request that its caller has already shown to somebody.
+func (s *PullService) get(ctx context.Context, owner, repoName string, number int) (*model.PullRequest, error) {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
 		return nil, fmt.Errorf("repo not found: %w", err)
 	}
 	return s.pulls.GetByNumber(ctx, repo.ID, number)
+}
+
+// Unopened is the pull request that head and base would make, for asking who would see it.
+func (s *PullService) Unopened(ctx context.Context, v RefView, repo *model.Repository, head, base string, crossRepo bool) (*model.PullRequest, error) {
+	return s.access.unopened(ctx, v, repo, head, base, crossRepo)
+}
+
+func (s *PullService) VisibleTo(ctx context.Context, pr *model.PullRequest, viewerID *int64) (bool, error) {
+	return s.access.SeesPull(ctx, pr, viewerID)
 }
 
 func autoMergeGuard(pr *model.PullRequest, strategy string) string {
@@ -564,7 +622,7 @@ func (s *PullService) EnableAutoMerge(ctx context.Context, owner, repoName strin
 	if jobgrant.For(ctx, userID) != nil {
 		return ErrTokenAutoMerge
 	}
-	pr, err := s.Get(ctx, owner, repoName, number)
+	pr, err := s.get(ctx, owner, repoName, number)
 	if err != nil {
 		return err
 	}
@@ -576,7 +634,7 @@ func (s *PullService) EnableAutoMerge(ctx context.Context, owner, repoName strin
 
 // userID 0 is the system tidying up an auto-merge whose arming user lost access, which records no timeline event.
 func (s *PullService) DisableAutoMerge(ctx context.Context, owner, repoName string, number int, userID int64, username string) error {
-	pr, err := s.Get(ctx, owner, repoName, number)
+	pr, err := s.get(ctx, owner, repoName, number)
 	if err != nil {
 		return err
 	}
@@ -638,7 +696,7 @@ func (s *PullService) GetByID(ctx context.Context, id int64) (*model.PullRequest
 }
 
 func (s *PullService) SetDraft(ctx context.Context, owner, repoName string, number int, isDraft bool) error {
-	pr, err := s.Get(ctx, owner, repoName, number)
+	pr, err := s.get(ctx, owner, repoName, number)
 	if err != nil {
 		return err
 	}
@@ -649,7 +707,7 @@ func (s *PullService) SetDraft(ctx context.Context, owner, repoName string, numb
 }
 
 func (s *PullService) SetState(ctx context.Context, owner, repoName string, number int, state model.PRState, actorID int64) (*model.PullRequest, error) {
-	pr, err := s.Get(ctx, owner, repoName, number)
+	pr, err := s.get(ctx, owner, repoName, number)
 	if err != nil {
 		return nil, err
 	}
@@ -672,7 +730,7 @@ func (s *PullService) SetState(ctx context.Context, owner, repoName string, numb
 		}
 	}
 	// Re-fetch so merged_at/closed_at and updated_at reflect DB values
-	return s.Get(ctx, owner, repoName, number)
+	return s.get(ctx, owner, repoName, number)
 }
 
 // title must be pre-trimmed.
@@ -810,13 +868,14 @@ func (s *PullService) CountsForUser(ctx context.Context, userID int64) (map[stri
 	return s.pulls.CountsForUser(ctx, userID)
 }
 
-func (s *PullService) SuggestReviewers(ctx context.Context, owner, repoName, base, head string, limit int) ([]model.User, error) {
+func (s *PullService) SuggestReviewers(ctx context.Context, v RefView, base, head string, limit int) ([]model.User, error) {
+	owner, repoName := v.owner(), v.name()
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
 		return nil, err
 	}
 
-	if owners := s.codeOwnersFor(ctx, repo, base, head); len(owners) > 0 && s.userStore != nil {
+	if owners := s.codeOwnersFor(ctx, v, repo, base, head); len(owners) > 0 && s.userStore != nil {
 		users, usersErr := s.namedUsers(ctx, owners)
 		if usersErr != nil {
 			slog.Warn("suggest reviewers: resolve CODEOWNERS usernames failed", "owner", owner, "repo", repoName, "error", usersErr)
@@ -879,15 +938,15 @@ func (s *PullService) namedUsers(ctx context.Context, names []string) ([]model.U
 	return users, nil
 }
 
-func (s *PullService) codeOwnersFor(ctx context.Context, repo *model.Repository, base, head string) []string {
+func (s *PullService) codeOwnersFor(ctx context.Context, v RefView, repo *model.Repository, base, head string) []string {
 	if s.code == nil {
 		return nil
 	}
-	rules, _ := s.code.GetCodeOwners(ctx, FullView(repo), repo.DefaultBranch)
+	rules, _ := s.code.GetCodeOwners(ctx, v, repo.DefaultBranch)
 	if len(rules) == 0 {
 		return nil
 	}
-	diff, err := s.code.GetPullDiff(ctx, FullView(repo), base, head)
+	diff, err := s.code.GetPullDiff(ctx, v, base, head)
 	if err != nil {
 		slog.Warn("suggest reviewers: pull diff lookup failed", "owner", repo.OwnerName, "repo", repo.Name, "error", err)
 		return nil
@@ -899,12 +958,12 @@ func (s *PullService) codeOwnersFor(ctx context.Context, repo *model.Repository,
 	return s.code.MatchCodeOwners(ctx, rules, changed)
 }
 
-func (s *PullService) CodeOwnerTeamSlugs(ctx context.Context, owner, repoName, base, head string) ([]string, error) {
-	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
+func (s *PullService) CodeOwnerTeamSlugs(ctx context.Context, v RefView, base, head string) ([]string, error) {
+	repo, err := s.repos.GetByOwnerAndName(ctx, v.owner(), v.name())
 	if err != nil {
 		return nil, err
 	}
-	return TeamSlugsOf(repo, s.codeOwnersFor(ctx, repo, base, head)), nil
+	return TeamSlugsOf(repo, s.codeOwnersFor(ctx, v, repo, base, head)), nil
 }
 
 func TeamSlugsOf(repo *model.Repository, owners []string) []string {
@@ -963,7 +1022,7 @@ func (s *PullService) refreshForkHead(ctx context.Context, pr *model.PullRequest
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
-	tip, err := s.code.CopyPullHead(ctx, FullView(head), pr.HeadBranch, FullView(base))
+	tip, err := s.code.CopyPullHead(ctx, head, pr.HeadBranch, base)
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}

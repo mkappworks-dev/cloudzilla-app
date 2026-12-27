@@ -84,7 +84,7 @@ func (h *Handler) GetPull(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid pull number")
 		return
 	}
-	pr, err := h.Services.Pull.Get(r.Context(), owner, repo, number)
+	pr, err := h.Services.Pull.Get(r.Context(), owner, repo, number, viewerOf(r))
 	if err != nil {
 		writeError(w, http.StatusNotFound, "pull request not found")
 		return
@@ -129,7 +129,8 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, pullNoChangesMessage(req.BaseBranch))
 			return
 		}
-		if errors.Is(err, service.ErrPullHeadNotInTree) || errors.Is(err, service.ErrPullHeadBranchMissing) {
+		if errors.Is(err, service.ErrPullHeadNotInTree) || errors.Is(err, service.ErrPullHeadBranchMissing) ||
+			errors.Is(err, service.ErrPullBaseBranchMissing) || errors.Is(err, service.ErrPullShowsPrivate) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
@@ -290,7 +291,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+		pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 		if err != nil {
 			slog.Error("update pull: reload after draft toggle failed",
 				"owner", owner, "repo", repoName, "pull_number", number, "error", err)
@@ -342,7 +343,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, svcErr.Error())
 			return
 		}
-		pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+		pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 		if err != nil {
 			slog.Error("update pull: reload after auto-merge change failed",
 				"owner", owner, "repo", repoName, "pull_number", number, "error", err)
@@ -358,7 +359,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if state == "merged" {
-		existingPR, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+		existingPR, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 		if err != nil {
 			writeError(w, http.StatusNotFound, "pull request not found")
 			return
@@ -431,7 +432,7 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	if err != nil {
 		writeError(w, http.StatusNotFound, "pull request not found")
 		return
@@ -517,6 +518,11 @@ func mergeCommitMessage(title, body string) (string, error) {
 // Does everything a merge entails, so no merge path can skip a step. author, when nil, is actor's commit identity.
 func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *model.PullRequest, strategy, message string, actor service.CloseActor, author *service.GitAuthor) (*model.PullRequest, error) {
 	owner, repoName := repo.OwnerName, repo.Name
+	if sees, err := h.Services.Pull.VisibleTo(ctx, pr, &actor.UserID); err != nil {
+		return nil, err
+	} else if !sees {
+		return nil, &mergeRefusal{http.StatusNotFound, "pull request not found"}
+	}
 	if pr.State != model.PRStateOpen {
 		return nil, &mergeRefusal{http.StatusUnprocessableEntity, "only an open pull request can be merged"}
 	}
@@ -676,7 +682,7 @@ func mergeSecretRefusal(err error) error {
 }
 
 func (h *Handler) autoMergeRefusal(ctx context.Context, repo *model.Repository, userID int64, number int, strategy string) (refusal, err error) {
-	pr, err := h.Services.Pull.Get(ctx, repo.OwnerName, repo.Name, number)
+	pr, err := h.Services.Pull.Get(ctx, repo.OwnerName, repo.Name, number, &userID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
@@ -807,7 +813,14 @@ func (h *Handler) tryAutoMerge(owner, repoName string, pullID int64) {
 			return
 		}
 		if err == nil && h.Services.Repo.CanWrite(ctx, repo, u.ID) {
-			user = u
+			sees, err := h.Services.Pull.VisibleTo(ctx, pr, &u.ID)
+			if err != nil {
+				slog.Error("auto-merge: reading the invite list failed", "owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
+				return
+			}
+			if sees {
+				user = u
+			}
 		}
 	}
 	if user == nil {
@@ -866,7 +879,7 @@ func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	if err != nil {
 		writeError(w, http.StatusNotFound, "pull request not found")
 		return

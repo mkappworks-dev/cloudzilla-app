@@ -8,9 +8,28 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
+
+// seesComment covers comments on issues and pull requests, whose routes name the comment alone.
+func (h *Handler) seesComment(r *http.Request, repo *model.Repository, id int64) bool {
+	c, err := h.Services.Comment.GetByID(r.Context(), id)
+	if err != nil || c.RepoID != repo.ID {
+		return false
+	}
+	if c.PullID == nil {
+		sees, err := h.Services.Reaction.SeesIssueOfComment(r.Context(), id, viewerOf(r))
+		return err == nil && sees
+	}
+	pull, err := h.Services.Pull.GetByID(r.Context(), *c.PullID)
+	if err != nil {
+		return false
+	}
+	sees, err := h.Services.Pull.VisibleTo(r.Context(), pull, viewerOf(r))
+	return err == nil && sees
+}
 
 func (h *Handler) ListReactions(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
@@ -33,8 +52,7 @@ func (h *Handler) ListReactions(w http.ResponseWriter, r *http.Request) {
 		loggedIn = true
 	}
 
-	belongs, err := h.Services.Reaction.CommentBelongsToRepo(r.Context(), commentID, repo.ID)
-	if err != nil || !belongs {
+	if !h.seesComment(r, repo, commentID) {
 		writeError(w, http.StatusNotFound, "comment not found")
 		return
 	}
@@ -71,8 +89,7 @@ func (h *Handler) ToggleReaction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	belongs, err := h.Services.Reaction.CommentBelongsToRepo(r.Context(), commentID, repo.ID)
-	if err != nil || !belongs {
+	if !h.seesComment(r, repo, commentID) {
 		writeError(w, http.StatusNotFound, "comment not found")
 		return
 	}

@@ -27,3 +27,6 @@ Spec: [../spec.md](../spec.md) (Webhooks, mirrors, forks and feed; Every read pa
 - [ ] A mirror that overwrites neither pushes nor deletes a private branch
 - [ ] A fork's object store holds no hidden object, checked by listing it
 - [ ] A fork of a repository without private branches is made as before
+- [ ] A push over HTTP and SSH to a private branch, its creation and its deletion send no webhook, record no event and
+  reach no mirror: whether a deleted branch was private is decided before its row is marked deleted. A branch already on
+  a mirror that becomes private is removed there or the page says that it stays

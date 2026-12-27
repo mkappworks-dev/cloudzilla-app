@@ -92,7 +92,7 @@ func (h *Handler) threadExists(r *http.Request, kind, owner, repoName string, nu
 	case model.ThreadKindIssue:
 		_, err = h.Services.Issue.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	case model.ThreadKindPull:
-		_, err = h.Services.Pull.Get(r.Context(), owner, repoName, number)
+		_, err = h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	case model.ThreadKindDiscussion:
 		_, err = h.Services.Discussion.Get(r.Context(), owner, repoName, number)
 	}

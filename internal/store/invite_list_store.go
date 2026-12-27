@@ -44,10 +44,16 @@ func (s *InviteListStore) AddMember(ctx context.Context, listID, userID, invited
 
 // AddBranch must run before the ref is written: a row without its ref hides nothing, a ref without its row is public.
 func (s *InviteListStore) AddBranch(ctx context.Context, repoID int64, name string, listID int64, createdBy *int64) error {
-	// One statement, so the repository is strict in the same instant that it has a private branch.
+	// One statement, so the repository is strict in the same instant that it has a private branch. An open pull request
+	// can already name the branch, from before it was deleted or from before it ever existed.
 	_, err := s.db.ExecContext(ctx,
 		`WITH strict AS (
 		     UPDATE repositories SET private_refs_since = NOW() WHERE id = $1 AND private_refs_since IS NULL
+		 ), pulls AS (
+		     UPDATE pull_requests pr
+		     SET head_list_id = CASE WHEN head_branch = $2 AND `+headIsHere("pr")+` THEN $3 ELSE head_list_id END,
+		         base_list_id = CASE WHEN base_branch = $2 THEN $3 ELSE base_list_id END
+		     WHERE repo_id = $1 AND state = 'open' AND (head_branch = $2 OR base_branch = $2)
 		 )
 		 INSERT INTO private_branches (repo_id, name, list_id, created_by) VALUES ($1, $2, $3, $4)`,
 		repoID, name, listID, createdBy)
@@ -78,7 +84,8 @@ func (s *InviteListStore) BranchDeleted(ctx context.Context, repoID int64, name 
 
 func (s *InviteListStore) DeleteUnused(ctx context.Context, listID int64) error {
 	if _, err := s.db.ExecContext(ctx,
-		`DELETE FROM invite_lists l WHERE l.id = $1 AND NOT EXISTS (SELECT 1 FROM private_branches b WHERE b.list_id = l.id)`, listID); err != nil {
+		`DELETE FROM invite_lists l WHERE l.id = $1 AND NOT EXISTS (SELECT 1 FROM private_branches b WHERE b.list_id = l.id)
+		   AND NOT EXISTS (SELECT 1 FROM pull_requests p WHERE l.id IN (p.head_list_id, p.base_list_id))`, listID); err != nil {
 		return fmt.Errorf("invite list delete unused: %w", err)
 	}
 	return nil
@@ -144,6 +151,21 @@ func (s *InviteListStore) PullVisible(ctx context.Context, repoID int64, number 
 		return false, fmt.Errorf("pull visible: %w", err)
 	}
 	return sees, nil
+}
+
+// liveListOf selects the list that a branch name is private to now.
+func liveListOf(repo, branch string) string {
+	return `(SELECT b.list_id FROM private_branches b WHERE b.repo_id = ` + repo + ` AND b.name = ` + branch + ` AND b.deleted_at IS NULL)`
+}
+
+func headIsHere(pr string) string {
+	return `(` + pr + `.head_repo_id = ` + pr + `.repo_id OR (` + pr + `.head_repo_id IS NULL AND ` + pr + `.head_repo_label = ''))`
+}
+
+// followLists puts pr on the lists of the branches it names. One that was hidden stays hidden: only a person reveals it.
+func followLists(head, base string) string {
+	return `head_list_id = COALESCE(CASE WHEN ` + headIsHere("pr") + ` THEN ` + liveListOf("pr.repo_id", head) + ` END, pr.head_list_id),
+		base_list_id = COALESCE(` + liveListOf("pr.repo_id", base) + `, pr.base_list_id)`
 }
 
 // pullOpenTo is RefView.SeesPull for the lists in the array placeholder.

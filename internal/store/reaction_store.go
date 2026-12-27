@@ -44,16 +44,12 @@ func (s *ReactionStore) Toggle(ctx context.Context, userID, commentID int64, emo
 	return false, nil
 }
 
-func (s *ReactionStore) CommentBelongsToRepo(ctx context.Context, commentID, repoID int64) (bool, error) {
-	var exists bool
+func (s *ReactionStore) SeesIssueOfComment(ctx context.Context, commentID int64, viewer *int64) (bool, error) {
+	var sees bool
 	err := s.db.QueryRowContext(ctx,
-		`SELECT EXISTS(SELECT 1 FROM comments WHERE id=$1 AND repo_id=$2 AND deleted_at IS NULL)`,
-		commentID, repoID,
-	).Scan(&exists)
-	if err != nil {
-		return false, fmt.Errorf("comment belongs to repo: %w", err)
-	}
-	return exists, nil
+		`SELECT EXISTS (SELECT 1 FROM comments c JOIN issues i ON i.id = c.issue_id WHERE c.id = $1 AND `+issueVisibleTo("i", "$2")+`)`,
+		commentID, viewerID(viewer)).Scan(&sees)
+	return sees, err
 }
 
 func (s *ReactionStore) ListByComment(ctx context.Context, commentID, callerID int64) ([]model.ReactionSummary, error) {

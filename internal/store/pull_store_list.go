@@ -30,7 +30,7 @@ func (s *PullStore) ListFiltered(ctx context.Context, repoID int64, f ListFilter
 		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, `+authorName("pr", "u")+` AS author_name,
 		        pr.title, pr.body, pr.state, pr.head_branch, pr.base_branch,
 		        pr.created_at, pr.updated_at, pr.merged_at, pr.closed_at, pr.is_draft, pr.draft_at,
-		        pr.auto_merge_enabled, pr.auto_merge_strategy, pr.head_sha
+		        pr.auto_merge_enabled, pr.auto_merge_strategy, pr.head_sha, pr.head_list_id, pr.base_list_id
 		 FROM pull_requests pr
 		 LEFT JOIN users u ON u.id = pr.author_id
 		 WHERE `+cond+`
@@ -52,7 +52,7 @@ func (s *PullStore) ListPage(ctx context.Context, repoID int64, state string, li
 		`SELECT pr.id, pr.repo_id, pr.number, pr.author_id, `+authorName("pr", "u")+` AS author_name,
 		        pr.title, pr.body, pr.state, pr.head_branch, pr.base_branch,
 		        pr.created_at, pr.updated_at, pr.merged_at, pr.closed_at, pr.is_draft, pr.draft_at,
-		        pr.auto_merge_enabled, pr.auto_merge_strategy, pr.head_sha,
+		        pr.auto_merge_enabled, pr.auto_merge_strategy, pr.head_sha, pr.head_list_id, pr.base_list_id,
 		        COUNT(*) OVER ()
 		 FROM pull_requests pr
 		 LEFT JOIN users u ON u.id = pr.author_id

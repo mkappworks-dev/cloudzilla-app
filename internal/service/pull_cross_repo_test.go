@@ -149,7 +149,7 @@ func TestForkPull_ReadsThroughItsHeadRef(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number)
+	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -270,7 +270,7 @@ func TestForkPush_UpdatesTheOpenPull(t *testing.T) {
 
 			next := e.pushToFork(t, "fix-x", force)
 
-			got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number)
+			got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -311,7 +311,7 @@ func TestUpdateHeadSHAByBranch_SkipsAForkPullWithTheSameBranchName(t *testing.T)
 		t.Fatal(err)
 	}
 
-	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number)
+	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -339,7 +339,7 @@ func TestForkPush_CopyFailureKeepsTheOldHead(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a failed copy must not fail the push: %v", err)
 	}
-	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number)
+	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -377,7 +377,7 @@ func TestForkDeleted_ClosesItsOpenPulls(t *testing.T) {
 		t.Fatalf("delete fork: %v", err)
 	}
 
-	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number)
+	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -408,7 +408,7 @@ func TestForkBranchDeleted_ClosesItsOpenPull(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number)
+	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -454,7 +454,7 @@ func TestForkRenamed_PullShowsTheCurrentName(t *testing.T) {
 	pr := openForkPullService(t, e)
 	testutil.Exec(t, e.db, `UPDATE repositories SET name = $2 WHERE id = $1`, e.fork.ID, e.forkRepo+"-renamed")
 
-	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number)
+	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

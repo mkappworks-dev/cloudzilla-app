@@ -255,7 +255,7 @@ func (s *StackService) leave(ctx context.Context, repo *model.Repository, actor 
 		from := child.BaseBranch
 		child.BaseBranch = base
 		s.record(ctx, repo, child, actor, model.PullEventBaseChanged, model.StackEventDetail{
-			Parent: st.Members[n].Number, ParentMerged: merged, From: from, To: base,
+			Parent: namedOn(child, &st.Members[n]), ParentMerged: merged, From: from, To: base,
 		}, map[string]any{"before": from, "after": base})
 	}
 	if dissolved {
@@ -277,7 +277,11 @@ func (s *StackService) leave(ctx context.Context, repo *model.Repository, actor 
 		return nil
 	}
 	if !mayPush {
-		err := s.refuse(ctx, repo, actor, &above[0], above[0].StackBaseSHA, fmt.Sprintf("#%d was closed without permission to push", st.Members[n].Number))
+		closed := "the pull request below it"
+		if number := namedOn(&above[0], &st.Members[n]); number != 0 {
+			closed = fmt.Sprintf("#%d", number)
+		}
+		err := s.refuse(ctx, repo, actor, &above[0], above[0].StackBaseSHA, closed+" was closed without permission to push")
 		var refused *RestackRefusedError
 		if errors.As(err, &refused) {
 			return nil
@@ -354,7 +358,13 @@ func (s *StackService) resolvable(ctx context.Context, repo *model.Repository, u
 			break
 		}
 		if m.NeedsRestack {
-			return none, &RestackRefusedError{Reason: fmt.Sprintf("resolve #%d first, which also needs a restack", m.Number)}
+			name := "a pull request below it"
+			if sees, err := s.access.SeesPull(ctx, &m, &userID); err != nil {
+				return none, err
+			} else if sees {
+				name = fmt.Sprintf("#%d", m.Number)
+			}
+			return none, &RestackRefusedError{Reason: "resolve " + name + " first, which also needs a restack"}
 		}
 	}
 	tip, head := s.branchTip(ctx, repo, pr.BaseBranch), s.branchTip(ctx, repo, pr.HeadBranch)

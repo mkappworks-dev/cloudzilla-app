@@ -127,7 +127,7 @@ func TestSuggestReviewers_FallsBackToContributors(t *testing.T) {
 	pullSvc := service.NewPullService(store.NewPullStore(db), repoStore, repoSvc).
 		WithReviewerDeps(contribStore, userStore)
 
-	out, err := pullSvc.SuggestReviewers(ctx, ownerName, "testrepo_"+suffix, "main", "feature", 3)
+	out, err := pullSvc.SuggestReviewers(ctx, service.FullViewOf(ownerName, "testrepo_"+suffix), "main", "feature", 3)
 	if err != nil {
 		t.Fatalf("SuggestReviewers: %v", err)
 	}
@@ -184,7 +184,7 @@ func TestSuggestReviewers_PrefersCodeOwners(t *testing.T) {
 		WithReviewerDeps(store.NewContributorStatsStore(db), userStore)
 
 	ctx := context.Background()
-	out, err := pullSvc.SuggestReviewers(ctx, ownerName, repoName, "main", featureBranch, 3)
+	out, err := pullSvc.SuggestReviewers(ctx, service.FullViewOf(ownerName, repoName), "main", featureBranch, 3)
 	if err != nil {
 		t.Fatalf("SuggestReviewers: %v", err)
 	}
@@ -228,7 +228,7 @@ func TestCodeOwnerTeamSlugs_NamesTheOrgTeamsOfTheChangedFiles(t *testing.T) {
 		WithCIDeps(codeSvc, nil, nil, nil, nil, nil).
 		WithReviewerDeps(store.NewContributorStatsStore(db), userStore)
 
-	got, err := pullSvc.CodeOwnerTeamSlugs(ctx, orgName, repoName, "main", feature)
+	got, err := pullSvc.CodeOwnerTeamSlugs(ctx, service.FullViewOf(orgName, repoName), "main", feature)
 	if err != nil {
 		t.Fatal(err)
 	}

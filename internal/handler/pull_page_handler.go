@@ -95,7 +95,7 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 	for i, sr := range serviceRows {
 		ids[i] = sr.ID
 	}
-	places := h.stackPlaces(r.Context(), ids)
+	places := h.stackPlaces(r.Context(), ids, viewerOf(r))
 	rows := make([]components.PullTableRowData, 0, len(serviceRows))
 	var avatarNames []string
 	for _, sr := range serviceRows {

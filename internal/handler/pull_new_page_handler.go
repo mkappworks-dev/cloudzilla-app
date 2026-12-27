@@ -59,7 +59,7 @@ func (h *Handler) PageNewPull(w http.ResponseWriter, r *http.Request) {
 	var suggested []model.User
 	// Reviewers are suggested from the files a head changes in the base repository, which a fork's branch isn't in.
 	if head != "" && hc.repo == "" {
-		if suggested, err = h.Services.Pull.SuggestReviewers(r.Context(), owner, repoName, base, head, 5); err != nil {
+		if suggested, err = h.Services.Pull.SuggestReviewers(r.Context(), refs, base, head, 5); err != nil {
 			slog.Warn("new PR: suggest reviewers failed", "owner", owner, "repo", repoName, "error", err)
 		}
 	}
@@ -67,8 +67,10 @@ func (h *Handler) PageNewPull(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		slog.Warn("new PR: list collaborators failed", "owner", owner, "repo", repoName, "error", err)
 	}
+	unopened := h.unopenedPull(r.Context(), refs, repo, head, base, hc.repo != "")
+	collaborators, suggested = h.whoSee(r.Context(), unopened, collaborators), h.usersWhoSee(r.Context(), unopened, suggested)
 
-	teamOpts := h.reviewerTeamOptions(r.Context(), repo, nil, h.suggestedTeamSlugs(r.Context(), repo, base, head, hc.repo))
+	teamOpts := h.reviewerTeamOptions(r.Context(), repo, unopened, nil, h.suggestedTeamSlugs(r.Context(), refs, repo, base, head, hc.repo))
 	r = h.withAvatars(r, append(usernames(suggested), collaboratorUsernames(collaborators)...)...)
 	h.render(w, r, pages.PullNew(view.PullNewData{
 		BasePage:       h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "pull_requests", canManage),
@@ -272,10 +274,12 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 	}
 	var errSuggested []model.User
 	if headBranch != "" && hc.repo == "" {
-		if errSuggested, err = h.Services.Pull.SuggestReviewers(r.Context(), owner, repoName, baseBranch, headBranch, 5); err != nil {
+		if errSuggested, err = h.Services.Pull.SuggestReviewers(r.Context(), refs, baseBranch, headBranch, 5); err != nil {
 			slog.Warn("new PR: suggest reviewers failed", "owner", owner, "repo", repoName, "error", err)
 		}
 	}
+	unopened := h.unopenedPull(r.Context(), refs, repo, headBranch, baseBranch, hc.repo != "")
+	errCollaborators, errSuggested = h.whoSee(r.Context(), unopened, errCollaborators), h.usersWhoSee(r.Context(), unopened, errSuggested)
 	selectedReviewers := make(map[string]bool, len(r.Form["reviewers"]))
 	var reviewerNames, reviewerTeams []string
 	for _, u := range r.Form["reviewers"] {
@@ -286,7 +290,7 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 			reviewerNames = append(reviewerNames, u)
 		}
 	}
-	errTeamOpts := h.reviewerTeamOptions(r.Context(), repo, selectedReviewers, nil)
+	errTeamOpts := h.reviewerTeamOptions(r.Context(), repo, unopened, selectedReviewers, nil)
 
 	renderErr := func(msg string) {
 		r := h.withAvatars(r, append(usernames(errSuggested), collaboratorUsernames(errCollaborators)...)...)
@@ -345,6 +349,14 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 		renderErr(pullNoChangesMessage(baseBranch))
 		return
 	}
+	if errors.Is(err, service.ErrPullHeadBranchMissing) || errors.Is(err, service.ErrPullBaseBranchMissing) {
+		renderErr("Pick a base and head branch that exist.")
+		return
+	}
+	if errors.Is(err, service.ErrPullShowsPrivate) {
+		renderErr(service.ErrPullShowsPrivate.Error())
+		return
+	}
 	if err != nil {
 		renderErr(createFailedMessage(err, "pull request", "owner", owner, "repo", repoName))
 		return
@@ -374,7 +386,10 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 				// A crafted POST must not pull accounts that can't read the repo into the PR.
 				eligible := reviewers[:0]
 				for _, u := range reviewers {
-					if h.Services.Repo.CanRead(r.Context(), repo, &u.ID) {
+					if !h.Services.Repo.CanRead(r.Context(), repo, &u.ID) {
+						continue
+					}
+					if sees, verr := h.Services.Pull.VisibleTo(r.Context(), pr, &u.ID); verr == nil && sees {
 						eligible = append(eligible, u)
 					}
 				}
@@ -390,8 +405,32 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, fmt.Sprintf("/%s/%s/pulls/%d", owner, repoName, pr.Number), http.StatusSeeOther)
 }
 
-func (h *Handler) reviewerTeamOptions(ctx context.Context, repo *model.Repository, selected map[string]bool, suggested []string) []components.ReviewerOption {
-	grants, err := h.Services.PullReview.RequestableTeams(ctx, repo)
+// unopenedPull hides the pull request from everybody but managers when its lists can't be read.
+func (h *Handler) unopenedPull(ctx context.Context, refs service.RefView, repo *model.Repository, head, base string, crossRepo bool) *model.PullRequest {
+	pull, err := h.Services.Pull.Unopened(ctx, refs, repo, head, base, crossRepo)
+	if err != nil {
+		slog.Warn("new PR: reading invite lists failed; its pickers offer nobody", "repo_id", repo.ID, "error", err)
+		nobody := int64(0)
+		return &model.PullRequest{RepoID: repo.ID, Lists: &model.PullLists{Head: &nobody}}
+	}
+	return pull
+}
+
+func (h *Handler) usersWhoSee(ctx context.Context, pull *model.PullRequest, users []model.User) []model.User {
+	if !pull.Lists.Hidden() {
+		return users
+	}
+	seen := make([]model.User, 0, len(users))
+	for _, u := range users {
+		if sees, err := h.Services.Pull.VisibleTo(ctx, pull, &u.ID); err == nil && sees {
+			seen = append(seen, u)
+		}
+	}
+	return seen
+}
+
+func (h *Handler) reviewerTeamOptions(ctx context.Context, repo *model.Repository, pull *model.PullRequest, selected map[string]bool, suggested []string) []components.ReviewerOption {
+	grants, err := h.Services.PullReview.RequestableTeams(ctx, repo, pull)
 	if err != nil {
 		slog.Warn("new PR: list requestable teams failed", "owner", repo.OwnerName, "repo", repo.Name, "error", err)
 		return nil
@@ -407,11 +446,11 @@ func (h *Handler) reviewerTeamOptions(ctx context.Context, repo *model.Repositor
 	return opts
 }
 
-func (h *Handler) suggestedTeamSlugs(ctx context.Context, repo *model.Repository, base, head, headRepo string) []string {
+func (h *Handler) suggestedTeamSlugs(ctx context.Context, refs service.RefView, repo *model.Repository, base, head, headRepo string) []string {
 	if head == "" || headRepo != "" {
 		return nil
 	}
-	slugs, err := h.Services.Pull.CodeOwnerTeamSlugs(ctx, repo.OwnerName, repo.Name, base, head)
+	slugs, err := h.Services.Pull.CodeOwnerTeamSlugs(ctx, refs, base, head)
 	if err != nil {
 		slog.Warn("new PR: suggest reviewer teams failed", "owner", repo.OwnerName, "repo", repo.Name, "error", err)
 	}

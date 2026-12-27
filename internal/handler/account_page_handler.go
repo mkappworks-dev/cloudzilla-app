@@ -274,7 +274,7 @@ func (h *Handler) PageAccountPulls(w http.ResponseWriter, r *http.Request) {
 	nav.Filter.Notices = append(nav.Filter.Notices, notices...)
 	nav.Filter = withPageNotice(nav.Filter, asked, page)
 	rows := accountPullRows(pulls, q.Sort, commentCounts, pullLabels, pullCI, pullReviewers, reviewStates, markers)
-	places := h.stackPlaces(ctx, pullIDs)
+	places := h.stackPlaces(ctx, pullIDs, &claims.UserID)
 	for i, p := range pulls {
 		rows[i].Stack = places[p.ID]
 	}

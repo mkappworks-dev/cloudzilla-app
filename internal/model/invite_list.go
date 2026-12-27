@@ -26,4 +26,5 @@ type PullLists struct {
 	Base *int64
 }
 
-func (l PullLists) Hidden() bool { return l.Head != nil || l.Base != nil }
+// Hidden takes lists that were never read for hidden.
+func (l *PullLists) Hidden() bool { return l == nil || l.Head != nil || l.Base != nil }

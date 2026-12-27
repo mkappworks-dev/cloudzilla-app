@@ -48,6 +48,8 @@ type RefView struct {
 	limits *refLimits
 	// Nil for a deploy key, a signed-out visitor and the server itself.
 	viewer *int64
+	// Set on what View made, whose answer can be out of date. FullView is always everything.
+	asked bool
 }
 
 type refLimits struct {
@@ -65,7 +67,7 @@ func (s *RefAccessService) View(ctx context.Context, repo *model.Repository, vie
 		return RefView{}, err
 	}
 	if !strict || viewerID != nil && s.repos.CanManage(ctx, repo, *viewerID) {
-		return RefView{repo: repo, viewer: viewerID}, nil
+		return RefView{repo: repo, viewer: viewerID, asked: true}, nil
 	}
 	var lists []int64
 	if viewerID != nil && s.repos.CanRead(ctx, repo, viewerID) {
@@ -83,7 +85,7 @@ func (s *RefAccessService) View(ctx context.Context, repo *model.Repository, vie
 			hidden[name] = true
 		}
 	}
-	return RefView{repo: repo, limits: &refLimits{svc: s, lists: lists, hidden: hidden}, viewer: viewerID}, nil
+	return RefView{repo: repo, limits: &refLimits{svc: s, lists: lists, hidden: hidden}, viewer: viewerID, asked: true}, nil
 }
 
 // PublicView is what a reader on no Invite list sees. Anything built once and shown to everyone is built from it.

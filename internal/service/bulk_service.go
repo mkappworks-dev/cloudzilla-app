@@ -204,6 +204,9 @@ func (s *BulkService) applyPull(ctx context.Context, repo *model.Repository, act
 	if err != nil || pr.RepoID != repo.ID {
 		return BulkItemResult{ID: id, Err: errBulkNotInRepo}
 	}
+	if sees, err := s.pulls.VisibleTo(ctx, pr, &actor.UserID); err != nil || !sees {
+		return BulkItemResult{ID: id, Err: errBulkNotInRepo}
+	}
 	out := BulkItemResult{ID: id, Number: pr.Number}
 	owner, name, n := repo.OwnerName, repo.Name, pr.Number
 	switch req.Action {

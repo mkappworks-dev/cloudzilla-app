@@ -47,7 +47,7 @@ func (h *Handler) PagePullCommits(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	if err != nil {
 		h.NotFound(w, r)
 		return
@@ -74,7 +74,7 @@ func (h *Handler) PagePullCommits(w http.ResponseWriter, r *http.Request) {
 	}
 
 	chromeCounts := h.pullChromeCounts(r.Context(), refs, repo, owner, repoName, pull, pullViewer{viewerIDOf(r), canWrite, readAt}, commitsBadge)
-	st := h.pullStack(r.Context(), pull)
+	st := h.pullStack(r.Context(), refs, pull)
 	chromeCounts.Stack = stackChain(owner, repoName, st, pull, "/commits")
 	chromeCounts.Blockers = h.pullBlockers(r.Context(), refs, repo, owner, repoName, pull, st, canWrite, canManage)
 	chromeCounts.CommitsCount = len(commits)
@@ -121,7 +121,7 @@ func (h *Handler) PagePullChecks(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	if err != nil {
 		h.NotFound(w, r)
 		return
@@ -154,7 +154,7 @@ func (h *Handler) PagePullChecks(w http.ResponseWriter, r *http.Request) {
 
 	runs, rows := h.checkRuns(r.Context(), repo, statuses, canWrite, viewerOf(r))
 	chromeCounts := h.pullChromeCounts(r.Context(), refs, repo, owner, repoName, pull, pullViewer{viewerIDOf(r), canWrite, readAt}, checksBadge)
-	st := h.pullStack(r.Context(), pull)
+	st := h.pullStack(r.Context(), refs, pull)
 	chromeCounts.Stack = stackChain(owner, repoName, st, pull, "/checks")
 	chromeCounts.Blockers = h.pullBlockers(r.Context(), refs, repo, owner, repoName, pull, st, canWrite, canManage)
 	chromeCounts.ChecksTotal, chromeCounts.ChecksPassed = checkCounts(statuses)
@@ -203,7 +203,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	if err != nil {
 		h.NotFound(w, r)
 		return
@@ -300,7 +300,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	}
 
 	canManage := viewerID != nil && h.Services.Repo.CanManage(r.Context(), repo, *viewerID)
-	st := h.pullStack(r.Context(), pull)
+	st := h.pullStack(r.Context(), refs, pull)
 	var blockers []components.Blocker
 	conflicts := map[string]bool{}
 	if pull.State == model.PRStateOpen {

@@ -277,7 +277,7 @@ func (h *Handler) setIssuePullLink(w http.ResponseWriter, r *http.Request, link 
 		writeError(w, http.StatusBadRequest, "invalid pull number")
 		return
 	}
-	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, pullNumber)
+	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, pullNumber, viewerOf(r))
 	if err != nil {
 		writeError(w, http.StatusNotFound, "pull request not found")
 		return

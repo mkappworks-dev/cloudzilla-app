@@ -55,7 +55,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		return
 	}
 
-	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	if err != nil {
 		h.NotFound(w, r)
 		return
@@ -140,7 +140,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		}
 	}
 
-	st := h.pullStack(r.Context(), pull)
+	st := h.pullStack(r.Context(), refs, pull)
 	mergeabilityBox := h.mergeBox(r.Context(), refs, repo, pull, st, headStatuses, viewer, canWrite2, canManage2)
 
 	seenParticipant := map[string]bool{}
@@ -181,6 +181,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 	if err != nil {
 		slog.Warn("pull detail: list collaborators failed", "owner", owner, "repo", repoName, "error", err)
 	}
+	collaborators = h.whoSee(r.Context(), pull, collaborators)
 
 	teamRequests, err := h.Services.PullReview.ListTeamRequests(r.Context(), pull.ID)
 	if err != nil {
@@ -188,7 +189,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 	}
 	var requestableTeams []model.TeamRepoGrant
 	if canWrite2 {
-		if requestableTeams, err = h.Services.PullReview.RequestableTeams(r.Context(), repo); err != nil {
+		if requestableTeams, err = h.Services.PullReview.RequestableTeams(r.Context(), repo, pull); err != nil {
 			slog.Warn("pull detail: requestable teams failed", "owner", owner, "repo", repoName, "error", err)
 		}
 	}

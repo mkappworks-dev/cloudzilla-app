@@ -305,7 +305,8 @@ All new and additive (ADR 0016):
 - **An attachment** in a hidden conversation is protected by its unguessable address and repository access, as in a
   private issue today.
 - **A gap in the numbers** of issues, Runs and alerts shows that something is hidden (Q3).
-- **A taken name** shows that a hidden branch has it (D5).
+- **A taken name** shows that a hidden branch has it (D5). So does a visible branch that can't be deleted because a
+  hidden pull request uses it: the refusal says that a pull request does, not which.
 - **Links to old commits** break for non-managers once a repository is strict (Q10).
 - **What someone fetched, they keep.**
 

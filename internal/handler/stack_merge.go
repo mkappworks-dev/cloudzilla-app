@@ -44,6 +44,13 @@ func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *mo
 		return nil, fmt.Errorf("load stack: %w", err)
 	}
 	n := st.Index(pr.ID)
+	for i := range st.Members[:n+1] {
+		if sees, err := h.Services.Pull.VisibleTo(ctx, &st.Members[i], &actor.UserID); err != nil {
+			return nil, err
+		} else if !sees {
+			return nil, &mergeRefusal{http.StatusUnprocessableEntity, "this pull request can't merge before the one it is stacked on"}
+		}
+	}
 	refuse := func(i int, msg string) error {
 		if i < n {
 			msg = fmt.Sprintf("#%d, below this one, can't merge: %s", st.Members[i].Number, msg)

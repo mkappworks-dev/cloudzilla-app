@@ -59,7 +59,16 @@ func (h *Handler) GetPullStack(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid pull number")
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	st, err := h.Services.Stack.ForPull(r.Context(), repo.ID, number)
+	if err == nil {
+		if st = service.SeenStack(st, refs); st == nil {
+			err = service.ErrNotStacked
+		}
+	}
 	switch {
 	case errors.Is(err, service.ErrNotStacked):
 		writeError(w, http.StatusNotFound, err.Error())
@@ -144,7 +153,7 @@ func (h *Handler) RestackPull(w http.ResponseWriter, r *http.Request) {
 	case htmx:
 		w.WriteHeader(http.StatusNoContent)
 	default:
-		pr, err := h.Services.Pull.Get(r.Context(), repo.OwnerName, repo.Name, number)
+		pr, err := h.Services.Pull.Get(r.Context(), repo.OwnerName, repo.Name, number, viewerOf(r))
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "internal server error")
 			return
@@ -157,7 +166,7 @@ func (h *Handler) RestackPull(w http.ResponseWriter, r *http.Request) {
 // the layout's htmx config skips swaps on 4xx.
 func (h *Handler) renderMergeBox(w http.ResponseWriter, r *http.Request, repo *model.Repository, number int, userID int64, cause error) {
 	ctx := r.Context()
-	pull, err := h.Services.Pull.Get(ctx, repo.OwnerName, repo.Name, number)
+	pull, err := h.Services.Pull.Get(ctx, repo.OwnerName, repo.Name, number, viewerOf(r))
 	if err != nil {
 		slog.Error("restack: reload failed", "repo_id", repo.ID, "number", number, "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")
@@ -173,7 +182,7 @@ func (h *Handler) renderMergeBox(w http.ResponseWriter, r *http.Request, repo *m
 	if !ok {
 		return
 	}
-	box := h.mergeBox(ctx, refs, repo, pull, h.pullStack(ctx, pull), h.headStatuses(ctx, refs, repo.OwnerName, repo.Name, pull),
+	box := h.mergeBox(ctx, refs, repo, pull, h.pullStack(ctx, refs, pull), h.headStatuses(ctx, refs, repo.OwnerName, repo.Name, pull),
 		userID, h.Services.Repo.CanWrite(ctx, repo, userID), h.Services.Repo.CanManage(ctx, repo, userID))
 	h.render(w, r, components.MergeabilityBox(box))
 }

@@ -328,21 +328,24 @@ func (s *RepoService) syncForkPulls(ctx context.Context, repo *model.Repository,
 }
 
 func (s *RepoService) syncForkPull(ctx context.Context, head *model.Repository, branch string, pr model.PullRequest) {
-	tip, err := s.code.CopyPullHead(ctx, FullView(head), branch, FullViewOf(pr.RepoOwner, pr.RepoName))
+	base, err := s.repos.GetByOwnerName(ctx, pr.RepoOwner, pr.RepoName)
+	if err != nil {
+		slog.Warn("post-receive: base repository lookup failed", "pull_id", pr.ID, "error", err)
+		return
+	}
+	tip, err := s.code.CopyPullHead(ctx, head, branch, base)
 	if err != nil {
 		slog.Warn("post-receive: copy fork pull head failed", "pull_id", pr.ID, "head_repo_id", head.ID, "branch", branch, "error", err)
 		return
 	}
-	if err := s.code.SetPullHeadRef(ctx, FullViewOf(pr.RepoOwner, pr.RepoName), pr.Number, tip); err != nil {
+	if err := s.code.SetPullHeadRef(ctx, FullView(base), pr.Number, tip); err != nil {
 		slog.Warn("post-receive: move fork pull ref failed", "pull_id", pr.ID, "error", err)
 		return
 	}
 	if err := s.pulls.UpdateHeadSHA(ctx, pr.ID, tip.String()); err != nil {
 		slog.Warn("post-receive: update fork pull head sha failed", "pull_id", pr.ID, "error", err)
 	}
-	if base, err := s.repos.GetByOwnerName(ctx, pr.RepoOwner, pr.RepoName); err == nil {
-		s.quota.Recompute(base)
-	}
+	s.quota.Recompute(base)
 }
 
 func (s *RepoService) CloseForkPullsOfBranch(ctx context.Context, repo *model.Repository, branch string) {

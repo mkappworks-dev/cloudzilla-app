@@ -63,7 +63,7 @@ func (s *seeder) seedDeletedAccounts() error {
 // Rereads the state: r.pulls holds each pull request as it was created.
 func (s *seeder) openPull(r *seedRepo) (*model.PullRequest, error) {
 	for i := len(r.pulls) - 1; i >= 0; i-- {
-		pr, err := s.svcs.Pull.Get(s.ctx, r.OwnerName, r.Name, r.pulls[i].Number)
+		pr, err := s.svcs.Pull.Get(s.ctx, r.OwnerName, r.Name, r.pulls[i].Number, &r.OwnerID)
 		if err != nil {
 			return nil, err
 		}

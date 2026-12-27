@@ -288,6 +288,12 @@ func TestAutoMerge_DisarmsWithoutAWritingArmingUser(t *testing.T) {
 		{"arming user lost write access", func(t *testing.T, db *sql.DB, r closingRepo, pullID int64) {
 			testutil.Exec(t, db, `UPDATE pull_requests SET auto_merge_by = $2 WHERE id = $1`, pullID, r.reporter.id)
 		}},
+		{"arming user lost their invite", func(t *testing.T, db *sql.DB, r closingRepo, pullID int64) {
+			testutil.Exec(t, db, `INSERT INTO permissions (repo_id, user_id, role) VALUES ($1, $2, 'writer')`, r.id, r.reporter.id)
+			testutil.Exec(t, db, `UPDATE repositories SET private_refs_since = NOW() WHERE id = $1`, r.id)
+			testutil.Exec(t, db, `WITH l AS (INSERT INTO invite_lists (repo_id, created_by) VALUES ($1, $2) RETURNING id)
+				UPDATE pull_requests SET auto_merge_by = $3, head_list_id = (SELECT id FROM l) WHERE id = $4`, r.id, r.owner.id, r.reporter.id, pullID)
+		}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

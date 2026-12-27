@@ -359,6 +359,7 @@ func (s *BranchProtectionService) codeOwnerBlocks(ctx context.Context, repo *mod
 		return nil, err
 	}
 	var missing []string
+	uninvited := false
 	for _, set := range sets {
 		ids, err := s.ownerIDs(ctx, repo, set)
 		if err != nil {
@@ -368,6 +369,16 @@ func (s *BranchProtectionService) codeOwnerBlocks(ctx context.Context, repo *mod
 		if len(ids) == 0 || slices.ContainsFunc(approvers, func(id int64) bool { return ids[id] }) {
 			continue
 		}
+		someone := pr.Lists == nil || !pr.Lists.Hidden()
+		for id := range ids {
+			if someone {
+				break
+			}
+			if someone, err = s.rules.code.refAccess.SeesPull(ctx, pr, &id); err != nil {
+				return nil, err
+			}
+		}
+		uninvited = uninvited || !someone
 		for _, o := range set {
 			if !slices.Contains(missing, o) {
 				missing = append(missing, o)
@@ -378,6 +389,9 @@ func (s *BranchProtectionService) codeOwnerBlocks(ctx context.Context, repo *mod
 		return nil, nil
 	}
 	label := "Needs code owner approval: " + joinOwners(missing, 3)
+	if uninvited {
+		label += ". Invite an owner first, because none of them can see this pull request"
+	}
 	return []MergeBlock{{
 		Kind:  MergeBlockCodeOwners,
 		Label: label,

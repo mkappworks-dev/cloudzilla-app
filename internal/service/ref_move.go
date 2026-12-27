@@ -22,11 +22,12 @@ var (
 	ErrOtherInviteList  = errors.New("some of these commits belong to a private branch with another invite list")
 	ErrOnlyNewIsPrivate = errors.New("the private option only works for a new branch; use Make private for an existing one")
 	ErrDefaultPrivate   = errors.New("the default branch can't be private")
+	ErrViewChanged      = errors.New("the repository changed meanwhile; try again")
 	ErrNoPrivateOwner   = errors.New("a private branch needs a person who creates it")
 )
 
 func isPublishRefusal(err error) bool {
-	for _, target := range []error{ErrWouldPublish, ErrTagWouldPublish, ErrOtherInviteList, ErrOnlyNewIsPrivate, ErrDefaultPrivate, ErrNoPrivateOwner, ErrRefNameUnavailable} {
+	for _, target := range []error{ErrWouldPublish, ErrTagWouldPublish, ErrOtherInviteList, ErrOnlyNewIsPrivate, ErrDefaultPrivate, ErrNoPrivateOwner, ErrViewChanged, ErrRefNameUnavailable} {
 		if errors.Is(err, target) {
 			return true
 		}
@@ -65,6 +66,17 @@ func (s *RefAccessService) beginMove(ctx context.Context, v RefView, git *gogit.
 	}}, nil
 }
 
+// whileRefsStay runs f while no branch of the repository becomes private.
+func (s *RefAccessService) whileRefsStay(repoID int64, f func() error) error {
+	if s == nil {
+		return f()
+	}
+	lock := s.moveLock(repoID)
+	lock.Lock()
+	defer lock.Unlock()
+	return f()
+}
+
 func (s *RefAccessService) moveLock(repoID int64) *sync.Mutex {
 	lock, _ := s.moves.LoadOrStore(repoID, &sync.Mutex{})
 	return lock.(*sync.Mutex)
@@ -72,11 +84,15 @@ func (s *RefAccessService) moveLock(repoID int64) *sync.Mutex {
 
 func (s *RefAccessService) decideMove(ctx context.Context, v RefView, git *gogit.Repository, cmd *packp.Command, private bool) (refMove, error) {
 	open := refMove{settle: func(bool) {}}
-	// An earlier ref of the same push may have made a list.
-	if v.limits != nil {
+	// An earlier ref of the same push may have made a list, and so may somebody else since the view was made.
+	if v.asked {
 		fresh, err := s.View(ctx, v.repo, v.viewer)
 		if err != nil {
 			return open, err
+		}
+		// The first private branch came during this request, whose objects were checked as if there were none.
+		if v.limits == nil && fresh.limits != nil && len(fresh.limits.hidden) > 0 {
+			return open, ErrViewChanged
 		}
 		v = fresh
 	}
