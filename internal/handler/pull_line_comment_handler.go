@@ -232,7 +232,7 @@ func (h *Handler) DeleteLineComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	_, existing, ok := h.lineCommentOnURLPull(r.Context(), owner, repoName, number, id, claims.UserID)
+	pr, existing, ok := h.lineCommentOnURLPull(r.Context(), owner, repoName, number, id, claims.UserID)
 	if !ok {
 		writeError(w, http.StatusNotFound, "comment not found")
 		return
@@ -255,13 +255,15 @@ func (h *Handler) DeleteLineComment(w http.ResponseWriter, r *http.Request) {
 			if onConversationTab(r) {
 				toast(w, "success", commentDeleted)
 			}
+			var out templ.Component
 			if existing.IsPending() {
-				// htmx skips the row's own swap when the body holds only partials.
-				w.Header().Set("HX-Reswap", "delete")
-				h.render(w, r, h.reviewControlsOOB(r, repo, owner, repoName, number, claims.UserID))
-				return
+				out = h.reviewControlsOOB(r, repo, owner, repoName, number, claims.UserID)
+			} else {
+				out = h.pullStatusPartial(r, repo, pr, claims.UserID)
 			}
-			w.WriteHeader(http.StatusOK)
+			// htmx skips the row's own swap when the body holds only partials.
+			w.Header().Set("HX-Reswap", "delete")
+			h.render(w, r, out)
 			return
 		}
 		h.renderThread(w, r, repo, owner, repoName, number, existing.ThreadID, claims.UserID, threadRenderOpts{message: commentDeleted, expanded: true, pendingChanged: existing.IsPending()})
@@ -333,7 +335,7 @@ func (h *Handler) UpdateLineComment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
-		h.renderThread(w, r, repo, owner, repoName, number, comment.ThreadID, claims.UserID, threadRenderOpts{message: "Comment saved", expanded: true})
+		h.renderThread(w, r, repo, owner, repoName, number, comment.ThreadID, claims.UserID, threadRenderOpts{message: "Comment saved", expanded: true, edited: true})
 		return
 	}
 	writeJSON(w, http.StatusOK, comment)
@@ -576,7 +578,11 @@ type threadRenderOpts struct {
 	newSlot  bool
 	// pendingChanged re-renders the review button and dialog, since both show the pending count.
 	pendingChanged bool
+	edited         bool
 }
+
+// An edit or a pending comment can't change what blocks the merge, so neither pays for the header's merge inputs.
+func (o threadRenderOpts) changesStatus() bool { return !o.edited && !o.pendingChanged }
 
 func (h *Handler) renderThread(w http.ResponseWriter, r *http.Request, repo *model.Repository, owner, repoName string, number int, threadID, userID int64, opts threadRenderOpts) {
 	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
@@ -596,6 +602,10 @@ func (h *Handler) renderThread(w http.ResponseWriter, r *http.Request, repo *mod
 			inThread = append(inThread, c)
 		}
 	}
+	var status templ.Component = templ.NopComponent
+	if opts.changesStatus() {
+		status = h.pullStatusPartial(r, repo, pr, userID)
+	}
 	if onConversationTab(r) {
 		toast(w, "success", opts.message)
 		who := conversationViewer(r, repo, pr, h.Services.Repo.CanWrite(r.Context(), repo, userID))
@@ -605,7 +615,7 @@ func (h *Handler) renderThread(w http.ResponseWriter, r *http.Request, repo *mod
 			return
 		}
 		cards[0].ConversationCardState = view.ConversationCardState{Open: opts.expanded, Reopened: opts.reopened}
-		h.render(w, h.withAvatars(h.withOfferedNames(r, repo.ID), lineCommentAuthors(inThread)...), fragments.ThreadConversation(cards[0]))
+		h.render(w, h.withAvatars(h.withOfferedNames(r, repo.ID), lineCommentAuthors(inThread)...), templ.Join(fragments.ThreadConversation(cards[0]), status))
 		return
 	}
 	frag := view.NewThreadFragData(owner, repoName, pr, view.RenderedThread{
@@ -613,7 +623,7 @@ func (h *Handler) renderThread(w http.ResponseWriter, r *http.Request, repo *mod
 		Comments:         h.lineCommentViews(r, h.bodyRenderer(r, repo, lineCommentBodies(inThread)...), owner, repoName, pr.HeadRef(), inThread),
 	}, userID, h.Services.Repo.CanWrite(r.Context(), repo, userID)).WithPending(h.pendingCount(r.Context(), pr.ID, userID))
 	frag.Expanded = opts.expanded
-	out := templ.Component(fragments.LineThread(frag))
+	out := templ.Join(fragments.LineThread(frag), status)
 	if opts.newSlot {
 		out = templ.Join(out, fragments.LineCommentSlot(view.ThreadKeyOf(*thread)))
 	}
@@ -769,6 +779,26 @@ func (h *Handler) reviewControlsOOB(r *http.Request, repo *model.Repository, own
 		CanWrite:     h.Services.Repo.CanWrite(r.Context(), repo, userID),
 		PendingCount: h.pendingCount(r.Context(), pr.ID, userID),
 	})
+}
+
+// pullStatusPartial re-renders the header's status, since a branch rule can block the merge on unresolved conversations.
+func (h *Handler) pullStatusPartial(r *http.Request, repo *model.Repository, pr *model.PullRequest, userID int64) templ.Component {
+	if pr.State != model.PRStateOpen {
+		return templ.NopComponent
+	}
+	ctx, owner, repoName := r.Context(), repo.OwnerName, repo.Name
+	head, _, err := h.Services.Code.ResolveRef(ctx, owner, repoName, pr.HeadRef())
+	if err != nil {
+		slog.Warn("pull status: ref resolution failed; the header keeps its old status", "owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
+		return templ.NopComponent
+	}
+	tab := "/files"
+	if onConversationTab(r) {
+		tab = "/conversation"
+	}
+	st := h.pullStack(ctx, pr)
+	blockers := h.pullBlockers(ctx, repo, owner, repoName, pr, st, h.Services.Repo.CanWrite(ctx, repo, userID), h.Services.Repo.CanManage(ctx, repo, userID))
+	return fragments.PullStatusPartial(stackChain(owner, repoName, st, pr, tab), h.ciBadge(ctx, repo, head.Hash.String()), blockers)
 }
 
 func (h *Handler) pendingCount(ctx context.Context, pullID, userID int64) int {

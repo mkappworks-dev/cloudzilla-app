@@ -34,10 +34,27 @@ type PullChromeData struct {
 	Stack *components.StackChain
 }
 
+// Two or more signs take a line of their own under the state badge; a single one sits beside it.
+templ pullStatus(stack *components.StackChain, ci components.CIBadge, blockers []components.Blocker) {
+	<div id="pull-status" class={ templ.KV("contents", !ownLine(stack, ci, blockers)), templ.KV("relative flex w-full flex-wrap items-center gap-x-3 gap-y-2", ownLine(stack, ci, blockers)) }>
+		@components.PullStatus(stack, ci, blockers)
+	</div>
+}
+
+func ownLine(stack *components.StackChain, ci components.CIBadge, blockers []components.Blocker) bool {
+	return components.PullStatusCount(stack, ci, blockers) > 1
+}
+
+// PullStatusPartial is an hx-partial because the Files tab's responses also hold table rows.
+templ PullStatusPartial(stack *components.StackChain, ci components.CIBadge, blockers []components.Blocker) {
+	<hx-partial hx-target="#pull-status" hx-swap="outerHTML">
+		@pullStatus(stack, ci, blockers)
+	</hx-partial>
+}
+
 templ PullChrome(data PullChromeData, children templ.Component) {
 	{{ base := "/" + data.OwnerName + "/" + data.Repo.Name }}
 	{{ pullPath := base + "/pulls/" + strconv.Itoa(data.Pull.Number) }}
-	{{ statusLine := components.PullStatusCount(data.Stack, data.HeadCI, data.Blockers) > 1 }}
 	<div>
 		<section class="mb-4" aria-labelledby="pull-title">
 			<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
@@ -95,15 +112,8 @@ templ PullChrome(data PullChromeData, children templ.Component) {
 					{ " from " }
 					<span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">{ view.PullHeadLabel(data.Pull) }</span>
 				</p>
-				if !statusLine {
-					@components.PullStatus(data.Stack, data.HeadCI, data.Blockers)
-				}
+				@pullStatus(data.Stack, data.HeadCI, data.Blockers)
 			</div>
-			if statusLine {
-				<div class="relative mt-3 flex flex-wrap items-center gap-x-3 gap-y-2" data-pull-status>
-					@components.PullStatus(data.Stack, data.HeadCI, data.Blockers)
-				</div>
-			}
 		</section>
 		<div data-pull-tabs class="group/tabs sticky top-0 z-30 in-data-wide:shadow-[0_0_0_100vmax_var(--color-background)] in-data-wide:[clip-path:inset(0_-100vmax)] -mx-6 mb-4 sm:-mt-2 flex items-center gap-2 max-sm:gap-1.5 bg-background px-6 py-2">
 			<div class="mr-auto min-w-0 rounded-lg border border-border bg-card p-1 max-sm:flex-1 max-sm:p-0.5">
