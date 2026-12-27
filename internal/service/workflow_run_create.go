@@ -348,7 +348,7 @@ func (s *WorkflowRunService) createRun(ctx context.Context, repo *model.Reposito
 		}
 	}
 	// Otherwise a branch that becomes private now would not take this Run with it.
-	err := s.code.refAccess.whileRefsStay(repo.ID, func() error {
+	err := s.code.refAccess.whileNoneTurnsPrivate(repo.ID, func() error {
 		return s.runs.InTx(ctx, func(tx *store.WorkflowRunTx) error {
 			return s.persistRun(ctx, tx, repo, run, res, t.private)
 		})

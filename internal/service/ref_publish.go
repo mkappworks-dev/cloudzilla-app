@@ -16,6 +16,13 @@ import (
 
 // ReleaseSecrets shows every writer the alerts whose commits everybody sees now.
 func (s *RefAccessService) ReleaseSecrets(ctx context.Context, repo *model.Repository) {
+	if s == nil {
+		return
+	}
+	// Every scanned push comes here, and waiting for the lock holds up all that share it.
+	if strict, err := s.lists.Strict(ctx, repo.ID); err == nil && !strict {
+		return
+	}
 	_ = s.whileRefsStay(repo.ID, func() error {
 		s.releaseSecrets(ctx, repo)
 		return nil

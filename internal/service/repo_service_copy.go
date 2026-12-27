@@ -28,7 +28,7 @@ func (s *RepoService) copyGitDir(ctx context.Context, src *model.Repository, dst
 	}
 	// The lock keeps the first private branch from being written into a directory that is being copied, and a private
 	// branch from being deleted between the two reads, after which it would look visible.
-	err = refs.whileRefsStay(src.ID, func() error {
+	err = refs.whileNoneTurnsPrivate(src.ID, func() error {
 		strict := false
 		if refs != nil {
 			if strict, err = refs.lists.Strict(ctx, src.ID); err != nil {

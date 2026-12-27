@@ -72,7 +72,7 @@ func newPrivateRepo(t *testing.T) *privateRepo {
 	if p.list, err = lists.Create(ctx, repo.ID, invitedID); err != nil {
 		t.Fatal(err)
 	}
-	if err := lists.AddBranch(ctx, repo.ID, hiddenBranch, p.list.ID, &invitedID); err != nil {
+	if _, err := lists.AddBranch(ctx, repo.ID, hiddenBranch, p.list.ID, &invitedID); err != nil {
 		t.Fatal(err)
 	}
 	author := service.GitAuthor{Name: "Tester", Email: "tester@example.com"}

@@ -363,14 +363,20 @@ func planPush(local *gogit.Repository, localRefs, remoteRefs map[plumbing.Refere
 	var plan pushPlan
 	for name, hash := range localRefs {
 		theirs, exists := remoteRefs[name]
+		// A branch goes by its hash: under its name go-git would push where it points by then, which may be private. A hash
+		// only works for commits, and a tag can't be private.
+		from := name.String()
+		if name.IsBranch() {
+			from = hash.String()
+		}
 		switch {
 		case !exists:
-			plan.specs = append(plan.specs, gitconfig.RefSpec(name.String()+":"+name.String()))
+			plan.specs = append(plan.specs, gitconfig.RefSpec(from+":"+name.String()))
 		case theirs == hash:
 		case !keep:
-			plan.specs = append(plan.specs, gitconfig.RefSpec("+"+name.String()+":"+name.String()))
+			plan.specs = append(plan.specs, gitconfig.RefSpec("+"+from+":"+name.String()))
 		case !name.IsTag() && remoteIsAncestor(local, theirs, hash):
-			plan.specs = append(plan.specs, gitconfig.RefSpec(name.String()+":"+name.String()))
+			plan.specs = append(plan.specs, gitconfig.RefSpec(from+":"+name.String()))
 		default:
 			plan.diverged = append(plan.diverged, name.Short())
 		}

@@ -16,6 +16,7 @@ import (
 var (
 	ErrBranchAlreadyPrivate = errors.New("branch is already private")
 	ErrPullListsChanged     = errors.New("the pull request changed meanwhile; try again")
+	ErrPullOnAnotherList    = errors.New("a private branch with another invite list has the name of this pull request's branch")
 )
 
 type InviteListStore struct {
@@ -49,37 +50,89 @@ func (s *InviteListStore) AddMember(ctx context.Context, listID, userID, invited
 	return n > 0, err
 }
 
-// AddBranch must run before the ref is written: a row without its ref hides nothing, a ref without its row is public.
-func (s *InviteListStore) AddBranch(ctx context.Context, repoID int64, name string, listID int64, createdBy *int64) error {
-	// One statement, so the repository is strict in the same instant that it has a private branch. An open pull request
-	// can already name the branch, from before it was deleted or from before it ever existed.
-	_, err := s.db.ExecContext(ctx,
-		`WITH strict AS (
-		     UPDATE repositories SET private_refs_since = NOW() WHERE id = $1 AND private_refs_since IS NULL
-		 ), pulls AS (
-		     UPDATE pull_requests pr
-		     SET head_list_id = CASE WHEN head_branch = $2 AND `+headIsHere("pr")+` THEN $3 ELSE head_list_id END,
-		         base_list_id = CASE WHEN base_branch = $2 THEN $3 ELSE base_list_id END, auto_merge_publish_to = NULL
-		     WHERE repo_id = $1 AND state = 'open' AND (head_branch = $2 OR base_branch = $2)
-		 )
-		 INSERT INTO private_branches (repo_id, name, list_id, created_by) VALUES ($1, $2, $3, $4)`,
-		repoID, name, listID, createdBy)
-	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-		return ErrBranchAlreadyPrivate
-	}
-	if err != nil {
-		return fmt.Errorf("private branch add: %w", err)
-	}
-	return nil
+// PullBefore is what AddBranch changed on a pull request.
+type PullBefore struct {
+	ID    int64
+	Lists model.PullLists
 }
 
-// RemoveBranch forgets a branch whose ref was never written. A deleted branch keeps its row: see BranchDeleted.
-func (s *InviteListStore) RemoveBranch(ctx context.Context, repoID int64, name string) error {
-	if _, err := s.db.ExecContext(ctx, `DELETE FROM private_branches WHERE repo_id = $1 AND name = $2 AND deleted_at IS NULL`, repoID, name); err != nil {
+// AddBranch must run before the ref is written: a row without its ref hides nothing, a ref without its row is public.
+// It returns what RemoveBranch needs. A pull request that is on a list already stays there: the name of a deleted branch
+// is free, so whoever takes it must not take its pull requests.
+func (s *InviteListStore) AddBranch(ctx context.Context, repoID int64, name string, listID int64, createdBy *int64) ([]PullBefore, error) {
+	// One statement, so the repository is strict in the same instant that it has a private branch. An open pull request
+	// can already name the branch, from before it was deleted or from before it ever existed.
+	rows, err := s.db.QueryContext(ctx,
+		`WITH strict AS (
+		     UPDATE repositories SET private_refs_since = NOW() WHERE id = $1 AND private_refs_since IS NULL
+		 ), before AS (
+		     SELECT id, head_list_id, base_list_id FROM pull_requests
+		     WHERE repo_id = $1 AND state = 'open' AND (head_branch = $2 OR base_branch = $2) FOR UPDATE
+		 ), pulls AS (
+		     UPDATE pull_requests pr
+		     SET head_list_id = CASE WHEN pr.head_branch = $2 AND `+headIsHere("pr")+` THEN COALESCE(pr.head_list_id, $3) ELSE pr.head_list_id END,
+		         base_list_id = CASE WHEN pr.base_branch = $2 THEN COALESCE(pr.base_list_id, $3) ELSE pr.base_list_id END, auto_merge_publish_to = NULL
+		     FROM before WHERE pr.id = before.id
+		 ), made AS (
+		     INSERT INTO private_branches (repo_id, name, list_id, created_by) VALUES ($1, $2, $3, $4)
+		 )
+		 SELECT id, head_list_id, base_list_id FROM before`,
+		repoID, name, listID, createdBy)
+	var before []PullBefore
+	if err == nil {
+		defer func() { _ = rows.Close() }()
+		for rows.Next() {
+			var p PullBefore
+			if err := rows.Scan(&p.ID, &p.Lists.Head, &p.Lists.Base); err != nil {
+				return nil, fmt.Errorf("private branch add scan: %w", err)
+			}
+			before = append(before, p)
+		}
+		err = rows.Err()
+	}
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+		return nil, ErrBranchAlreadyPrivate
+	}
+	if err != nil {
+		return nil, fmt.Errorf("private branch add: %w", err)
+	}
+	return before, nil
+}
+
+// OpenPullLists returns the lists of the open pull requests from or into the named branches, for the side that names one.
+func (s *InviteListStore) OpenPullLists(ctx context.Context, repoID int64, branches []string) ([]int64, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT pr.head_list_id FROM pull_requests pr
+		 WHERE pr.repo_id = $1 AND pr.state = 'open' AND pr.head_branch = ANY($2) AND pr.head_list_id IS NOT NULL AND `+headIsHere("pr")+`
+		 UNION SELECT base_list_id FROM pull_requests
+		 WHERE repo_id = $1 AND state = 'open' AND base_branch = ANY($2) AND base_list_id IS NOT NULL ORDER BY 1`, repoID, branches)
+	if err != nil {
+		return nil, fmt.Errorf("lists of open pulls: %w", err)
+	}
+	return scanIDs(rows)
+}
+
+// RemoveBranch takes AddBranch back for a branch whose ref was never written, but not the auto-merge consent that it
+// cleared: only a person gives that. A deleted branch keeps its row: see BranchDeleted.
+func (s *InviteListStore) RemoveBranch(ctx context.Context, repoID int64, name string, before []PullBefore) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	var list int64
+	if err := tx.QueryRowContext(ctx, `DELETE FROM private_branches WHERE repo_id = $1 AND name = $2 AND deleted_at IS NULL RETURNING list_id`, repoID, name).Scan(&list); err != nil {
 		return fmt.Errorf("private branch remove: %w", err)
 	}
-	return nil
+	for _, p := range before {
+		if _, err := tx.ExecContext(ctx, `UPDATE pull_requests SET head_list_id = CASE WHEN $2 AND head_list_id = $4 THEN NULL ELSE head_list_id END,
+			base_list_id = CASE WHEN $3 AND base_list_id = $4 THEN NULL ELSE base_list_id END WHERE id = $1`,
+			p.ID, p.Lists.Head == nil, p.Lists.Base == nil, list); err != nil {
+			return fmt.Errorf("private branch remove, pull requests: %w", err)
+		}
+	}
+	return tx.Commit()
 }
 
 func (s *InviteListStore) BranchDeleted(ctx context.Context, repoID int64, name string) error {
@@ -192,11 +245,20 @@ func headIsHere(pr string) string {
 	return `(` + pr + `.head_repo_id = ` + pr + `.repo_id OR (` + pr + `.head_repo_id IS NULL AND ` + pr + `.head_repo_label = ''))`
 }
 
-// followLists puts pr on the lists of the branches it names. One that was hidden stays hidden: only a person reveals it.
+// followLists puts pr on the lists of the branches it names, and leaves the list it had where they are visible: only a
+// person reveals a pull request.
 func followLists(head, base string) string {
 	return `head_list_id = COALESCE(CASE WHEN ` + headIsHere("pr") + ` THEN ` + liveListOf("pr.repo_id", head) + ` END, pr.head_list_id),
 		base_list_id = COALESCE(` + liveListOf("pr.repo_id", base) + `, pr.base_list_id)`
 }
+
+// keepLists is followLists for a pull request whose branches stay the same. The branch may be gone and its name taken by
+// a private branch of other people, so a list it has wins; onAnotherList finds the pull requests that this is about.
+var keepLists = `head_list_id = COALESCE(pr.head_list_id, CASE WHEN ` + headIsHere("pr") + ` THEN ` + liveListOf("pr.repo_id", "pr.head_branch") + ` END),
+		base_list_id = COALESCE(pr.base_list_id, ` + liveListOf("pr.repo_id", "pr.base_branch") + `)`
+
+var onAnotherList = `(` + headIsHere("pr") + ` AND pr.head_list_id <> ` + liveListOf("pr.repo_id", "pr.head_branch") + `
+		OR pr.base_list_id <> ` + liveListOf("pr.repo_id", "pr.base_branch") + `)`
 
 // pullOpenTo is RefView.SeesPull for the lists in the array placeholder.
 func pullOpenTo(p, lists string) string {
@@ -382,18 +444,21 @@ func (s *InviteListStore) ReleaseSecrets(ctx context.Context, repoID int64, comm
 type HiddenTip struct {
 	SHA  string
 	List int64
+	// Whether only the server's note of where a Stack member starts names the commit: nobody on List was shown it.
+	Boundary bool
 }
 
 // HiddenPullTips returns the commits recorded for hidden pull requests. They stay private when the branch is
 // gone.
 func (s *InviteListStore) HiddenPullTips(ctx context.Context, repoID int64) ([]HiddenTip, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT c.sha, c.list FROM pull_requests p
-		 CROSS JOIN LATERAL (VALUES (p.head_sha, p.head_list_id), (p.merged_head_sha, p.head_list_id),
-		     (p.merged_base_sha, p.base_list_id), (p.stack_base_sha, p.base_list_id), (p.merged_commit_sha, p.base_list_id)) c (sha, list)
+		`SELECT c.sha, c.list, c.boundary FROM pull_requests p
+		 CROSS JOIN LATERAL (VALUES (p.head_sha, p.head_list_id, false), (p.merged_head_sha, p.head_list_id, false),
+		     (p.merged_base_sha, p.base_list_id, false), (p.merged_commit_sha, p.base_list_id, false),
+		     (p.stack_base_sha, p.base_list_id, true)) c (sha, list, boundary)
 		 WHERE p.repo_id = $1 AND (p.head_list_id IS NOT NULL OR p.base_list_id IS NOT NULL) AND c.list IS NOT NULL AND COALESCE(c.sha, '') <> ''
 		 UNION
-		 SELECT h.sha, p.head_list_id FROM pull_requests p JOIN pull_earlier_heads h ON h.pull_id = p.id
+		 SELECT h.sha, p.head_list_id, false FROM pull_requests p JOIN pull_earlier_heads h ON h.pull_id = p.id
 		 WHERE p.repo_id = $1 AND p.head_list_id IS NOT NULL`, repoID)
 	if err != nil {
 		return nil, fmt.Errorf("hidden pull tips: %w", err)
@@ -402,7 +467,7 @@ func (s *InviteListStore) HiddenPullTips(ctx context.Context, repoID int64) ([]H
 	var tips []HiddenTip
 	for rows.Next() {
 		var t HiddenTip
-		if err := rows.Scan(&t.SHA, &t.List); err != nil {
+		if err := rows.Scan(&t.SHA, &t.List, &t.Boundary); err != nil {
 			return nil, fmt.Errorf("hidden pull tips scan: %w", err)
 		}
 		tips = append(tips, t)
@@ -573,7 +638,7 @@ func (s *InviteListStore) MakePrivate(ctx context.Context, repoID, listID, creat
 	// A pull request's Run follows the pull request.
 	if _, err := tx.ExecContext(ctx,
 		`UPDATE workflow_runs SET list_id = $3
-		 WHERE repo_id = $1 AND pull_request_id IS NULL AND ref IN (SELECT 'refs/heads/' || n FROM unnest($2::text[]) n)`,
+		 WHERE repo_id = $1 AND pull_request_id IS NULL AND list_id IS NULL AND ref IN (SELECT 'refs/heads/' || n FROM unnest($2::text[]) n)`,
 		repoID, branches, listID); err != nil {
 		return 0, nil, fmt.Errorf("make private, runs: %w", err)
 	}
@@ -593,12 +658,13 @@ func (s *InviteListStore) MakePrivate(ctx context.Context, repoID, listID, creat
 		repoID, notNilNames(commits), listID, branches); err != nil {
 		return 0, nil, fmt.Errorf("make private, secret events: %w", err)
 	}
-	// A merged pull request into a branch still shows commits of it. One merged from it shows what its base shows.
+	// A merged pull request into a branch still shows commits of it. One merged from it shows what its base shows. One that
+	// is on a list was hidden with an earlier branch of the name, and stays with the people of that one.
 	rows, err := tx.QueryContext(ctx,
 		`WITH hidden AS (
 		     UPDATE pull_requests pr
-		     SET head_list_id = CASE WHEN state <> 'merged' AND head_branch = ANY($2) AND `+headIsHere("pr")+` THEN $3 ELSE head_list_id END,
-		         base_list_id = CASE WHEN base_branch = ANY($2) THEN $3 ELSE base_list_id END, auto_merge_publish_to = NULL
+		     SET head_list_id = CASE WHEN state <> 'merged' AND head_branch = ANY($2) AND `+headIsHere("pr")+` THEN COALESCE(head_list_id, $3) ELSE head_list_id END,
+		         base_list_id = CASE WHEN base_branch = ANY($2) THEN COALESCE(base_list_id, $3) ELSE base_list_id END, auto_merge_publish_to = NULL
 		     WHERE repo_id = $1 AND (base_branch = ANY($2) OR state <> 'merged' AND head_branch = ANY($2) AND `+headIsHere("pr")+`)
 		     RETURNING number, author_id, state
 		 ), events_of_pulls AS (

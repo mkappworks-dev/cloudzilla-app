@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -38,7 +39,7 @@ type leakWorld struct {
 	issue, milestone, below    int
 	project, card, column      int64
 	reader                     *http.Cookie
-	marks                      []string
+	marks                      *regexp.Regexp
 }
 
 func newLeakWorld(t *testing.T) *leakWorld {
@@ -104,7 +105,9 @@ func newLeakWorld(t *testing.T) *leakWorld {
 	testutil.Exec(t, p.db, `UPDATE workflow_runs SET number = $2 WHERE id = (SELECT run_id FROM workflow_jobs WHERE id = $1)`, w.job, hiddenRun)
 	testutil.Exec(t, p.db, `UPDATE secret_scan_alerts SET number = $2 WHERE repo_id = $1`, p.repo.ID, hiddenAlert)
 	w.invitedName = p.username(p.invitedID)
-	w.marks = []string{hiddenMarker, w.sha[:7], strconv.Itoa(hiddenPull), strconv.Itoa(hiddenRun), strconv.Itoa(hiddenAlert), hiddenBranch, p.hidden[:7], "leak.env"}
+	// A random SHA can hold the digits of a number, so a number counts only outside hexadecimal.
+	w.marks = regexp.MustCompile(fmt.Sprintf(`%s|(^|[^0-9a-f])(%d|%d|%d)([^0-9a-f]|$)`,
+		strings.Join([]string{hiddenMarker, w.sha[:7], hiddenBranch, p.hidden[:7], `leak\.env`}, "|"), hiddenPull, hiddenRun, hiddenAlert))
 	return w
 }
 
@@ -209,10 +212,8 @@ func (t target) query() string {
 
 func (w *leakWorld) leaks(rr *httptest.ResponseRecorder) string {
 	said := answer(rr, issueText)
-	for _, mark := range w.marks {
-		if at := strings.Index(said, mark); at >= 0 {
-			return clip(said[max(0, at-120):])
-		}
+	if at := w.marks.FindStringIndex(said); at != nil {
+		return clip(said[max(0, at[0]-120):])
 	}
 	return ""
 }

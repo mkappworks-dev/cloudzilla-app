@@ -464,6 +464,16 @@ func (s *InviteListService) PlanPrivate(ctx context.Context, v RefView, repo *mo
 		return nil, err
 	}
 	plan.Elsewhere = elsewhere
+	// Pushes to the branches reach these pull requests, which are from an earlier private branch of the name.
+	named, err := s.refs.lists.OpenPullLists(ctx, repo.ID, names)
+	if err != nil {
+		return nil, err
+	}
+	for _, list := range named {
+		if !slices.Contains(lists, list) {
+			lists = append(lists, list)
+		}
+	}
 	switch len(lists) {
 	case 0:
 	case 1:

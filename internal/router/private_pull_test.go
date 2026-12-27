@@ -213,7 +213,7 @@ func TestPrivatePull_FromAForkShowsNoPrivateCommit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := lists.AddBranch(ctx, fork.ID, "forks-own", l.ID, &p.invitedID); err != nil {
+	if _, err := lists.AddBranch(ctx, fork.ID, "forks-own", l.ID, &p.invitedID); err != nil {
 		t.Fatal(err)
 	}
 	author := service.GitAuthor{Name: "Tester", Email: "tester@example.com"}
@@ -243,7 +243,7 @@ func TestPrivatePull_FollowsItsBranchesLists(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := lists.AddBranch(ctx, p.repo.ID, "other-list", second.ID, &p.strangerID); err != nil {
+	if _, err := lists.AddBranch(ctx, p.repo.ID, "other-list", second.ID, &p.strangerID); err != nil {
 		t.Fatal(err)
 	}
 	p.branch("other-list", "main", p.strangerID)
@@ -268,7 +268,7 @@ func TestPrivatePull_FollowsItsBranchesLists(t *testing.T) {
 	if _, err := p.svc.Code.DeleteBranch(ctx, service.FullView(p.repo), "reused"); err != nil {
 		t.Fatal(err)
 	}
-	if err := lists.AddBranch(ctx, p.repo.ID, "reused", p.list.ID, &p.invitedID); err != nil {
+	if _, err := lists.AddBranch(ctx, p.repo.ID, "reused", p.list.ID, &p.invitedID); err != nil {
 		t.Fatal(err)
 	}
 	if rr := p.get(fmt.Sprintf("%s/pulls/%d", p.path, reused), p.stranger); rr.Code != http.StatusNotFound {
@@ -298,7 +298,7 @@ func TestPrivateStack_AVisibleMemberSaysNothingOfAHiddenChild(t *testing.T) {
 	p := newPrivateRepo(t)
 	ctx := context.Background()
 	p.branch("bottom", "main", p.strangerID)
-	if err := store.NewInviteListStore(p.db).AddBranch(ctx, p.repo.ID, "child", p.list.ID, &p.invitedID); err != nil {
+	if _, err := store.NewInviteListStore(p.db).AddBranch(ctx, p.repo.ID, "child", p.list.ID, &p.invitedID); err != nil {
 		t.Fatal(err)
 	}
 	p.branch("child", "bottom", p.invitedID)
@@ -345,7 +345,7 @@ func TestPrivateStack_AVisibleMemberSaysNothingOfAHiddenChild(t *testing.T) {
 func TestPrivateStack_ClosingAVisibleMemberSaysNothingOfAHiddenChild(t *testing.T) {
 	p := newPrivateRepo(t)
 	p.branch("bottom", "main", p.strangerID)
-	if err := store.NewInviteListStore(p.db).AddBranch(context.Background(), p.repo.ID, "child", p.list.ID, &p.invitedID); err != nil {
+	if _, err := store.NewInviteListStore(p.db).AddBranch(context.Background(), p.repo.ID, "child", p.list.ID, &p.invitedID); err != nil {
 		t.Fatal(err)
 	}
 	p.branch("child", "bottom", p.invitedID)
@@ -371,7 +371,7 @@ func TestPrivateBranch_AMergedPullOfTheSameNameCannotDeleteIt(t *testing.T) {
 		t.Fatalf("delete: %d %s", rr.Code, rr.Body)
 	}
 	absent := p.send(http.MethodDelete, api+"/head-branch", nil, p.stranger)
-	if err := store.NewInviteListStore(p.db).AddBranch(context.Background(), p.repo.ID, "reused", p.list.ID, &p.invitedID); err != nil {
+	if _, err := store.NewInviteListStore(p.db).AddBranch(context.Background(), p.repo.ID, "reused", p.list.ID, &p.invitedID); err != nil {
 		t.Fatal(err)
 	}
 	p.branch("reused", hiddenBranch, p.invitedID)

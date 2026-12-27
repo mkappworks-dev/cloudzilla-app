@@ -269,11 +269,11 @@ func (s *PullService) ListWithCIStatus(ctx context.Context, v RefView, f store.L
 	if err != nil {
 		return nil, 0, fmt.Errorf("review requirements: %w", err)
 	}
-	rows, err := s.listRows(ctx, repo.OwnerName, repo.Name, pulls, required)
+	rows, err := s.listRows(ctx, v, pulls, required)
 	return rows, total, err
 }
 
-func (s *PullService) listRows(ctx context.Context, owner, repoName string, pulls []model.PullRequest, required map[string]store.ReviewRequirement) ([]PullListRow, error) {
+func (s *PullService) listRows(ctx context.Context, v RefView, pulls []model.PullRequest, required map[string]store.ReviewRequirement) ([]PullListRow, error) {
 	var err error
 	pullIDs := make([]int64, len(pulls))
 	for i, p := range pulls {
@@ -333,10 +333,10 @@ func (s *PullService) listRows(ctx context.Context, owner, repoName string, pull
 		}
 		if p.State == model.PRStateOpen {
 			row.UnresolvedThreads = unresolved[p.ID]
-			row.HasConflicts = s.rowConflicts(ctx, owner, repoName, p.BaseBranch, p.HeadRef())
+			row.HasConflicts = s.rowConflicts(ctx, v.owner(), v.name(), p.BaseBranch, p.HeadRef())
 		}
 		if s.code != nil {
-			if commit, _, err := s.code.ResolveRef(ctx, FullViewOf(owner, repoName), p.HeadRef()); err == nil {
+			if commit, _, err := s.code.ResolveRef(ctx, v, p.HeadRef()); err == nil {
 				row.HeadSHA = commit.Hash.String()
 				if s.commitStatus != nil {
 					if combined, statuses, err := s.commitStatus.GetCombined(ctx, FullView(&model.Repository{ID: p.RepoID}), row.HeadSHA); err == nil {
@@ -357,8 +357,10 @@ func (s *PullService) listRows(ctx context.Context, owner, repoName string, pull
 }
 
 var (
-	ErrPullForbidden  = fmt.Errorf("forbidden: cannot open pull requests on this repository")
-	ErrPullIntoMirror = errors.New("pull mirrors are read-only")
+	ErrPullForbidden = fmt.Errorf("forbidden: cannot open pull requests on this repository")
+	// ErrPullOnAnotherList refuses to reopen a pull request whose branch's name other people's private branch has now.
+	ErrPullOnAnotherList = store.ErrPullOnAnotherList
+	ErrPullIntoMirror    = errors.New("pull mirrors are read-only")
 
 	ErrPullHeadNotInTree     = errors.New("the head repository must be in the same fork network as the base")
 	ErrPullHeadBranchMissing = errors.New("the head branch can't be read from the head repository")
@@ -448,7 +450,7 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 		pr.HeadRepo = headSrc.OwnerName + "/" + headSrc.Name
 		pr.CrossRepo = true
 	}
-	if err := s.access.whileRefsStay(repo.ID, func() error { return s.pulls.Create(ctx, pr) }); err != nil {
+	if err := s.access.whileNoneTurnsPrivate(repo.ID, func() error { return s.pulls.Create(ctx, pr) }); err != nil {
 		return nil, err
 	}
 	autoSubscribe(ctx, s.threads, authorID, repo.ID, model.ThreadKindPull, pr.Number, model.ThreadReasonAuthor)
@@ -730,7 +732,7 @@ func (s *PullService) SetState(ctx context.Context, owner, repoName string, numb
 			return nil, err
 		}
 	}
-	if err := s.pulls.UpdateState(ctx, pr.ID, state); err != nil {
+	if err := s.access.whileNoneTurnsPrivate(pr.RepoID, func() error { return s.pulls.UpdateState(ctx, pr.ID, state) }); err != nil {
 		return nil, err
 	}
 	if reopened {

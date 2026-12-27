@@ -88,7 +88,7 @@ func (s *RefAccessService) refuseHiddenCommits(ctx context.Context, repo *model.
 	if err != nil {
 		return err
 	}
-	held, err := s.privateListsOf(ctx, repo, git, live, tip)
+	held, err := s.privateListsOf(ctx, repo, git, live, tip, 0)
 	if err != nil {
 		return fmt.Errorf("private commits: %w", err)
 	}

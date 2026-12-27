@@ -42,7 +42,7 @@ func TestPush_NothingOutsideHearsOfAPrivateBranch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := lists.AddBranch(ctx, repoID, "quiet", l.ID, &meID); err != nil {
+	if _, err := lists.AddBranch(ctx, repoID, "quiet", l.ID, &meID); err != nil {
 		t.Fatal(err)
 	}
 

@@ -244,12 +244,18 @@ func (s *PullStore) UpdateState(ctx context.Context, id int64, state model.PRSta
 		)
 		return err
 	default:
-		_, err := s.db.ExecContext(ctx,
+		res, err := s.db.ExecContext(ctx,
 			// A branch of its name may have become private while it was closed.
-			`UPDATE pull_requests pr SET state = $1, updated_at = $2, `+followLists("pr.head_branch", "pr.base_branch")+` WHERE id = $3`,
+			`UPDATE pull_requests pr SET state = $1, updated_at = $2, `+keepLists+` WHERE id = $3 AND `+onAnotherList+` IS NOT TRUE`,
 			string(state), now, id,
 		)
-		return err
+		if err != nil {
+			return err
+		}
+		if n, err := res.RowsAffected(); err != nil || n > 0 {
+			return err
+		}
+		return ErrPullOnAnotherList
 	}
 }
 

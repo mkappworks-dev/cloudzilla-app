@@ -417,6 +417,10 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 	}
 
 	pr, err := h.Services.Pull.SetState(r.Context(), owner, repoName, number, model.PRState(state), claims.UserID)
+	if errors.Is(err, service.ErrPullOnAnotherList) {
+		writeError(w, http.StatusConflict, err.Error())
+		return
+	}
 	if err != nil {
 		slog.Error("update pull: set state failed",
 			"owner", owner, "repo", repoName, "pull_number", number, "state", state, "error", err)

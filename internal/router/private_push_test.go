@@ -60,6 +60,13 @@ func (c *gitClone) git(args ...string) string {
 	return strings.TrimSpace(out)
 }
 
+func (c *gitClone) refused(args ...string) {
+	c.p.t.Helper()
+	if out, err := c.run(c.dir, args...); err == nil {
+		c.p.t.Errorf("git %v went through:\n%s", args, out)
+	}
+}
+
 func (c *gitClone) commit(branch, from, file string) string {
 	c.p.t.Helper()
 	c.git("checkout", "-q", "-B", branch, from)
@@ -123,7 +130,7 @@ func TestPrivatePush_Table(t *testing.T) {
 
 	// Another list's branch.
 	invited.commit("elsewhere", "origin/main", "elsewhere.txt")
-	if err := store.NewInviteListStore(p.db).AddBranch(context.Background(), p.repo.ID, "elsewhere", other.ID, &p.invitedID); err != nil {
+	if _, err := store.NewInviteListStore(p.db).AddBranch(context.Background(), p.repo.ID, "elsewhere", other.ID, &p.invitedID); err != nil {
 		t.Fatal(err)
 	}
 	invited.git("push", "-q", "origin", "elsewhere")

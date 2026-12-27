@@ -33,7 +33,7 @@ type RefAccessService struct {
 	// By repository ID.
 	trunks   boundedCache[int64, *trunk]
 	nearTips int
-	// *sync.Mutex by repository ID.
+	// *sync.RWMutex by repository ID.
 	moves sync.Map
 }
 
@@ -326,9 +326,11 @@ func (v RefView) heldBy(ctx context.Context, repo *gogit.Repository, commit *obj
 	if slices.Contains(tips, commit.Hash) {
 		return true, nil
 	}
+	tips = slices.Clone(tips)
 	slices.SortFunc(tips, func(a, b plumbing.Hash) int { return bytes.Compare(a[:], b[:]) })
 	digest := sha256.New()
-	for _, t := range slices.Compact(tips) {
+	tips = slices.Compact(tips)
+	for _, t := range tips {
 		digest.Write(t[:])
 	}
 	key := heldKey{repoID: v.repo.ID, tips: [sha256.Size]byte(digest.Sum(nil)), sha: commit.Hash}

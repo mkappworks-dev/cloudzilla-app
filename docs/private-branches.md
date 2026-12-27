@@ -38,7 +38,12 @@ The default branch can't be private, and a pull mirror can't have a private bran
 **Make visible** shows every branch on the list with its open pull requests and their Runs. A merged or closed pull
 request stays hidden until somebody who manages the list chooses **Reveal** on its page.
 
-Deleting a private branch keeps its pull requests hidden, and restoring it makes it private again on the same list.
+Deleting a private branch keeps its pull requests hidden, and restoring it makes it private again on the same list. Its
+name is free, but its pull requests stay with their people:
+
+- While one of them is open, a new private branch of that name joins its list, and only somebody on that list can make
+  one. Others are told `this name isn't available`.
+- A closed one can't be reopened while a private branch with another list has the name.
 
 ## Fetching over HTTPS
 
@@ -58,13 +63,13 @@ Every fetch from that host in the clone then needs a login. `cz repo clone` sets
 A commit is private when a private branch holds it and nothing that everybody sees does. `PushVet.Check` decides before
 the branch rules:
 
-| The pushed ref would hold private commits, and it is | Result                                        |
-| ---------------------------------------------------- | --------------------------------------------- |
-| a private branch on the same list                    | Accepted                                      |
-| a new branch, all private commits from one list      | Accepted, and it becomes private on that list |
-| a new branch, private commits from two lists         | Refused                                       |
-| a visible branch, or one on another list             | Refused: open a pull request                  |
-| a tag                                                | Refused                                       |
+| The pushed ref would hold private commits, and it is                                                                                 | Result                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
+| a private branch on the same list                                                                                                    | Accepted                                      |
+| a new branch, all private commits from one list                                                                                      | Accepted, and it becomes private on that list |
+| a new branch, private commits from two lists, unless exactly one of them has them all or an open pull request of its name says which | Refused                                       |
+| a visible branch, or one on another list                                                                                             | Refused: open a pull request                  |
+| a tag                                                                                                                                | Refused                                       |
 
 - **A name taken by a hidden branch** answers `this name isn't available`, also for `a/b` when `a` is hidden.
 - **Naming what you can't see** is refused. A push that names an object it doesn't contain, and that the pusher can't
@@ -87,6 +92,10 @@ someone who doesn't manage the repository can open a commit only when one of the
 
 Anything else is not found, such as a commit left behind by a force-push. A repository that never had a private branch
 isn't affected.
+
+The first old commit opened by its SHA walks the default branch's history, which takes seconds on 100,000 commits. The
+answer stays in memory and grows with each push, so later ones take under 0.1 s. Fetching and pushing cost the same as
+in any other repository.
 
 ## `RefView`
 

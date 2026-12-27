@@ -74,7 +74,19 @@ func (s *RefAccessService) beginMove(ctx context.Context, v RefView, git *gogit.
 	}}, nil
 }
 
-// whileRefsStay runs f while no branch of the repository becomes private.
+// whileNoneTurnsPrivate runs f while no branch of the repository becomes private or visible. Others may run beside it, so a
+// long copy holds up only somebody who makes a branch private, and who comes after them.
+func (s *RefAccessService) whileNoneTurnsPrivate(repoID int64, f func() error) error {
+	if s == nil {
+		return f()
+	}
+	lock := s.moveLock(repoID)
+	lock.RLock()
+	defer lock.RUnlock()
+	return f()
+}
+
+// whileRefsStay is whileNoneTurnsPrivate for f that changes who sees what, or moves a ref of a strict repository.
 func (s *RefAccessService) whileRefsStay(repoID int64, f func() error) error {
 	if s == nil {
 		return f()
@@ -89,6 +101,18 @@ func (s *RefAccessService) whileRefsStay(repoID int64, f func() error) error {
 func (s *RefAccessService) land(ctx context.Context, v RefView, git *gogit.Repository, base string, heads []plumbing.Hash, move func() error) error {
 	if s == nil || v.repoID() == 0 {
 		return move()
+	}
+	landed := false
+	err := s.whileNoneTurnsPrivate(v.repo.ID, func() error {
+		strict, err := s.lists.Strict(ctx, v.repo.ID)
+		if err != nil || strict {
+			return err
+		}
+		landed = true
+		return move()
+	})
+	if landed || err != nil {
+		return err
 	}
 	return s.whileRefsStay(v.repo.ID, func() error {
 		shown, audience, err := s.shownByMerge(ctx, v.repo, git, base, heads)
@@ -142,13 +166,12 @@ func (s *RefAccessService) shownByMerge(ctx context.Context, repo *model.Reposit
 	}
 	shown = map[int64]bool{}
 	for _, head := range heads {
-		held, err := s.privateListsOf(ctx, repo, git, live, head)
+		held, err := s.privateListsOf(ctx, repo, git, live, head, live[base])
 		if err != nil {
 			return nil, 0, err
 		}
 		maps.Copy(shown, held)
 	}
-	delete(shown, live[base])
 	return shown, live[base], nil
 }
 
@@ -168,9 +191,9 @@ func rawBranchTip(git *gogit.Repository, name plumbing.ReferenceName) (plumbing.
 	return ref.Hash(), nil
 }
 
-func (s *RefAccessService) moveLock(repoID int64) *sync.Mutex {
-	lock, _ := s.moves.LoadOrStore(repoID, &sync.Mutex{})
-	return lock.(*sync.Mutex)
+func (s *RefAccessService) moveLock(repoID int64) *sync.RWMutex {
+	lock, _ := s.moves.LoadOrStore(repoID, &sync.RWMutex{})
+	return lock.(*sync.RWMutex)
 }
 
 func (s *RefAccessService) decideMove(ctx context.Context, v RefView, git *gogit.Repository, cmd *packp.Command, private bool) (refMove, error) {
@@ -215,7 +238,11 @@ func (s *RefAccessService) decideMove(ctx context.Context, v RefView, git *gogit
 		}}, nil
 	}
 
-	held, err := s.privateListsOf(ctx, v.repo, git, live, cmd.New)
+	// own is 0 unless the branch is private already.
+	if !isPrivate {
+		own = 0
+	}
+	held, err := s.privateListsOf(ctx, v.repo, git, live, cmd.New, own)
 	if err != nil {
 		return open, err
 	}
@@ -229,7 +256,6 @@ func (s *RefAccessService) decideMove(ctx context.Context, v RefView, git *gogit
 		return open, nil
 	}
 	if isPrivate {
-		delete(held, own)
 		if len(held) > 0 {
 			return open, ErrOtherInviteList
 		}
@@ -244,7 +270,31 @@ func (s *RefAccessService) decideMove(ctx context.Context, v RefView, git *gogit
 	if err != nil && !errors.Is(err, plumbing.ErrReferenceNotFound) {
 		return open, err
 	}
-	switch exists := err == nil; {
+	exists := err == nil
+	// The name may be that of a deleted branch whose pull requests are still open. The new branch would push to them, so it
+	// belongs to their people.
+	want, named := v.newOnList, int64(0)
+	if !exists && (private || len(held) > 0) {
+		lists, err := s.lists.OpenPullLists(ctx, v.repo.ID, []string{name})
+		if err != nil {
+			return open, err
+		}
+		for _, list := range lists {
+			if v.limits != nil && !v.onList(&list) {
+				return open, ErrRefNameUnavailable
+			}
+			if want != 0 && want != list {
+				return open, ErrOtherInviteList
+			}
+			want, named = list, list
+		}
+	}
+	if !exists && (len(held) > 1 || len(held) == 1 && want != 0) {
+		if held, err = s.narrowed(ctx, v, git, live, cmd.New, held, want); err != nil {
+			return open, err
+		}
+	}
+	switch {
 	case len(held) > 0 && (exists || name == v.repo.DefaultBranch):
 		return open, ErrWouldPublish
 	case len(held) > 1:
@@ -264,6 +314,8 @@ func (s *RefAccessService) decideMove(ctx context.Context, v RefView, git *gogit
 		return open, ErrDefaultPrivate
 	case v.viewer == nil || jobgrant.Present(ctx):
 		return open, ErrNoPrivateOwner
+	case named != 0:
+		return s.addPrivate(ctx, v, name, named, 0, name+" is private: an open pull request of its name is, so the same people see it.")
 	case v.newOnList != 0:
 		if v.limits != nil && !v.onList(&v.newOnList) {
 			return open, ErrOtherInviteList
@@ -285,7 +337,8 @@ func (s *RefAccessService) decideMove(ctx context.Context, v RefView, git *gogit
 
 // newList is the list made for this branch, or 0.
 func (s *RefAccessService) addPrivate(ctx context.Context, v RefView, name string, list, newList int64, notice string) (refMove, error) {
-	if err := s.lists.AddBranch(ctx, v.repo.ID, name, list, v.viewer); err != nil {
+	before, err := s.lists.AddBranch(ctx, v.repo.ID, name, list, v.viewer)
+	if err != nil {
 		return refMove{}, err
 	}
 	later := context.WithoutCancel(ctx)
@@ -294,7 +347,7 @@ func (s *RefAccessService) addPrivate(ctx context.Context, v RefView, name strin
 			s.record(later, v.repo, v.viewer, model.AuditActionPrivateBranchCreate, list, nil)
 			return
 		}
-		err := s.lists.RemoveBranch(later, v.repo.ID, name)
+		err := s.lists.RemoveBranch(later, v.repo.ID, name, before)
 		if err == nil && newList != 0 {
 			err = s.lists.DeleteUnused(later, newList)
 		}
@@ -304,8 +357,33 @@ func (s *RefAccessService) addPrivate(ctx context.Context, v RefView, name strin
 	}}, nil
 }
 
-// privateListsOf returns the lists of the private branches that hold a commit to reaches and the public doesn't see.
-func (s *RefAccessService) privateListsOf(ctx context.Context, repo *model.Repository, git *gogit.Repository, live map[string]int64, to plumbing.Hash) (map[int64]bool, error) {
+// narrowed returns the one list that already shows every private commit of to: a branch that took in another list's
+// commits in a confirmed merge can be built on like any other. Only want will do when it isn't 0. When more than one list
+// would, nothing says whose the new branch is.
+func (s *RefAccessService) narrowed(ctx context.Context, v RefView, git *gogit.Repository, live map[string]int64, to plumbing.Hash, held map[int64]bool, want int64) (map[int64]bool, error) {
+	candidates := slices.Sorted(maps.Keys(held))
+	if want != 0 {
+		candidates = []int64{want}
+	}
+	one := map[int64]bool{}
+	for _, list := range candidates {
+		rest, err := s.privateListsOf(ctx, v.repo, git, live, to, list)
+		if err != nil {
+			return nil, err
+		}
+		if len(rest) == 0 {
+			one[list] = true
+		}
+	}
+	if len(one) != 1 {
+		return nil, ErrOtherInviteList
+	}
+	return one, nil
+}
+
+// privateListsOf returns the lists of the private branches that hold a commit to reaches, unless the public or the people
+// on own see that commit too. own is 0 for nobody.
+func (s *RefAccessService) privateListsOf(ctx context.Context, repo *model.Repository, git *gogit.Repository, live map[string]int64, to plumbing.Hash, own int64) (map[int64]bool, error) {
 	held := map[int64]bool{}
 	old, err := s.lists.HiddenPullTips(ctx, repo.ID)
 	if err != nil || len(live)+len(old) == 0 {
@@ -320,6 +398,8 @@ func (s *RefAccessService) privateListsOf(ctx context.Context, repo *model.Repos
 	type listed struct {
 		tip  plumbing.Hash
 		list int64
+		// Whether the people on list see the commits, and not only the server's note of where a Stack member starts.
+		shown bool
 	}
 	private := make([]listed, 0, len(live)+len(old))
 	for name, list := range live {
@@ -331,14 +411,14 @@ func (s *RefAccessService) privateListsOf(ctx context.Context, repo *model.Repos
 		if err != nil {
 			return nil, err
 		}
-		private = append(private, listed{ref.Hash(), list})
+		private = append(private, listed{ref.Hash(), list, true})
 		tips = append(tips, ref.Hash())
 	}
 	// A deleted branch leaves its commits to the pull requests that were hidden with it.
 	for _, t := range old {
 		h := plumbing.NewHash(t.SHA)
 		if raw.Storer.HasEncodedObject(h) == nil {
-			private = append(private, listed{h, t.List})
+			private = append(private, listed{h, t.List, !t.Boundary})
 			tips = append(tips, h)
 		}
 	}
@@ -354,12 +434,20 @@ func (s *RefAccessService) privateListsOf(ctx context.Context, repo *model.Repos
 	}
 	// The refs say nothing of commits that a visible pull request alone still shows.
 	isPublic := public.commitCheck(ctx, raw)
+	ours := map[plumbing.Hash]bool{}
 	for _, p := range private {
-		if held[p.list] {
+		if p.list == own && p.shown {
+			for h := range added[p.tip] {
+				ours[h] = true
+			}
+		}
+	}
+	for _, p := range private {
+		if p.list == own || held[p.list] {
 			continue
 		}
 		for h := range added[p.tip] {
-			if _, ok := named[to][h]; !ok {
+			if _, ok := named[to][h]; !ok || ours[h] {
 				continue
 			}
 			sees, err := isPublic(h)
