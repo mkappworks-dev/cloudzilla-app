@@ -10,8 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-// ReplaceUser changes only the attributes the body has: Okta's PUT leaves out what it doesn't manage, and reading that as
-// "clear it" would drop the externalId.
 func (s *SCIMService) ReplaceUser(ctx context.Context, id string, body []byte) (*SCIMUserResource, error) {
 	c, err := decodeSCIMUser(body)
 	return s.updateUser(ctx, id, c, err)
@@ -27,7 +25,6 @@ func (s *SCIMService) updateUser(ctx context.Context, id string, c *scimChange, 
 	if err != nil {
 		return nil, err
 	}
-	// First, and in a transaction of its own: a leaver loses access even if the rest of the request is refused.
 	if c.active != nil && !*c.active {
 		if err := s.suspend(ctx, u); err != nil {
 			return nil, err
@@ -43,7 +40,6 @@ func (s *SCIMService) updateUser(ctx context.Context, id string, c *scimChange, 
 	if err := s.applyIdentity(ctx, u, next); err != nil {
 		return nil, err
 	}
-	// Only after the identity, so a refused one can't be let back in.
 	if c.active != nil && *c.active {
 		if err := s.unsuspend(ctx, u); err != nil {
 			return nil, err
@@ -67,7 +63,6 @@ func (s *SCIMService) applyIdentity(ctx context.Context, u *model.SCIMUser, next
 	}
 	old, err := s.store.SetIdentity(ctx, u.UserID, next)
 	switch {
-	// Whoever holds the new identity signs in as the superadmin.
 	case errors.Is(err, store.ErrSCIMSuperadmin):
 		if err := s.store.RecordConflict(ctx, model.SCIMConflict{
 			Kind: model.SCIMConflictIdentity, Reason: model.SCIMReasonSuperadmin, SCIMProfile: next, UserID: &u.UserID,
@@ -114,8 +109,6 @@ var scimRenameReasons = []struct {
 	{ErrUserCreating, model.SCIMReasonRepoCreating}, {ErrOwnerMoveInterrupted, model.SCIMReasonMoveInterrupted},
 }
 
-// applyUsername never fails the request: the identity is saved, and an error would make the identity provider retry a
-// rename that only an admin can settle.
 func (s *SCIMService) applyUsername(ctx context.Context, u *model.SCIMUser, next model.SCIMProfile) error {
 	wanted := scimUsername(next.UserName)
 	if u.GivenUsername == "" || u.Username != u.GivenUsername || wanted == u.Username || u.IsSuperadmin {
@@ -148,7 +141,6 @@ func (s *SCIMService) applyUsername(ctx context.Context, u *model.SCIMUser, next
 
 func (s *SCIMService) applyEmail(ctx context.Context, u *model.SCIMUser, next model.SCIMProfile) error {
 	if next.Email == u.Email {
-		// Also when the request says nothing about email: an identity provider that still wants the refused one sends it again.
 		return s.store.ClearEmailConflict(ctx, u.UserID, u.Email)
 	}
 	conflict := func(reason string) error {

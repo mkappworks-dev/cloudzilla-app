@@ -38,7 +38,6 @@ func inTx(ctx context.Context, db *sql.DB, op string, fn func(*sql.Tx) error) er
 func (s *SCIMStore) CreateToken(ctx context.Context, name, tokenHash string, createdBy int64, expiresAt *time.Time) (*model.SCIMToken, error) {
 	t := &model.SCIMToken{Name: name, ExpiresAt: expiresAt}
 	err := s.inTx(ctx, "scim token create", func(tx *sql.Tx) error {
-		// Counting takes the lock too, so two admins can't each add a second token.
 		if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtext('scim'), hashtext('tokens'))`); err != nil {
 			return fmt.Errorf("scim token create lock: %w", err)
 		}
@@ -81,7 +80,6 @@ func (s *SCIMStore) ListTokens(ctx context.Context) ([]model.SCIMToken, error) {
 	return out, rows.Err()
 }
 
-// DeleteToken returns the deleted token's name.
 func (s *SCIMStore) DeleteToken(ctx context.Context, id int64) (string, error) {
 	var name string
 	if err := s.db.QueryRowContext(ctx, `DELETE FROM scim_tokens WHERE id = $1 RETURNING name`, id).Scan(&name); err != nil {

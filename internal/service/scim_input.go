@@ -14,7 +14,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// SCIMError is a refusal in the protocol's terms: Type is one of RFC 7644's scimType keywords, or empty.
 type SCIMError struct {
 	Status int
 	Type   string
@@ -33,7 +32,6 @@ func scimUniqueness(format string, args ...any) error {
 
 const maxSCIMText = 512
 
-// scimChange holds only what a request sets, so that two requests for one person don't undo each other.
 type scimChange struct {
 	userName, externalID, email       *string
 	display, formatted, given, family *string
@@ -57,7 +55,6 @@ func scimPath(path, urn string) string {
 	return strings.TrimPrefix(strings.ToLower(strings.TrimSpace(path)), urn)
 }
 
-// set ignores attributes Cloudzilla has no use for, password among them.
 func (c *scimChange) set(path string, raw json.RawMessage) error {
 	path = scimPath(path, scimUserURN)
 	if field, ok := scimUserStrings[path]; ok {
@@ -95,7 +92,6 @@ func (c *scimChange) setAll(prefix string, raw json.RawMessage) error {
 		return scimBad("invalidValue", "%s must be an object.", cmp.Or(strings.TrimSuffix(prefix, "."), "The value"))
 	}
 	var first error
-	// Sorted, so a request that names one attribute twice always means the same.
 	for _, k := range slices.Sorted(maps.Keys(attrs)) {
 		if err := c.set(prefix+k, attrs[k]); err != nil && first == nil {
 			first = err
@@ -154,7 +150,6 @@ func (c *scimChange) setEmails(raw json.RawMessage) error {
 	return nil
 }
 
-// scimText also reads the [{"value": …}] that Entra sends for a plain attribute in its older dialect.
 func scimText(name string, raw json.RawMessage) (string, error) {
 	raw = scimUnwrap(raw)
 	if len(raw) == 0 || string(raw) == "null" {
@@ -179,8 +174,6 @@ func scimCleanText(name, s string) (string, error) {
 	return s, nil
 }
 
-// scimBool takes Entra's "True" and "False" as well. Anything else is refused: reading an unknown value as true would
-// keep a leaver's access.
 func scimBool(raw json.RawMessage) (bool, error) {
 	raw = scimUnwrap(raw)
 	var b bool
@@ -232,7 +225,6 @@ func (c *scimChange) apply(p model.SCIMProfile) model.SCIMProfile {
 	if (c.given != nil || c.family != nil) && c.formatted == nil && p.Name.Formatted != "" {
 		p.Name.Formatted = strings.TrimSpace(p.Name.Given + " " + p.Name.Family)
 	}
-	// Okta sends displayName on create and leaves it out of every PUT, so one made of the other parts follows them.
 	if c.display == nil && old.Display != "" {
 		switch old.Display {
 		case old.Formatted:
@@ -244,7 +236,6 @@ func (c *scimChange) apply(p model.SCIMProfile) model.SCIMProfile {
 	return p
 }
 
-// decodeSCIMUser returns what it could read next to an error, as decodeSCIMUserPatch does.
 func decodeSCIMUser(body []byte) (*scimChange, error) {
 	c := &scimChange{}
 	var probe map[string]json.RawMessage

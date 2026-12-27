@@ -111,7 +111,6 @@ func (s *TeamStore) Update(ctx context.Context, orgID, id int64, name, slug, des
 	return nil
 }
 
-// Delete also ends the synced memberships of the organization that only this team held.
 func (s *TeamStore) Delete(ctx context.Context, orgID, id int64) ([]model.MembershipChange, error) {
 	var changes []model.MembershipChange
 	err := inTx(ctx, s.db, "team delete", func(tx *sql.Tx) error {
@@ -179,7 +178,6 @@ func (s *TeamStore) AddMember(ctx context.Context, orgID, teamID, userID int64) 
 	return nil
 }
 
-// RemoveMember refuses a synced member whom a group still gives, as OrgStore.RemoveMember does.
 func (s *TeamStore) RemoveMember(ctx context.Context, orgID, teamID, userID int64) ([]model.MembershipChange, error) {
 	var changes []model.MembershipChange
 	err := inTx(ctx, s.db, "team remove member", func(tx *sql.Tx) error {

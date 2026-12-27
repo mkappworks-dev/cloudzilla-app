@@ -12,7 +12,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// LinkSCIMConflicts takes conflict=<id>:<seen> once per account, and revoke=<id> for those whose keys and tokens go too.
 func (h *Handler) LinkSCIMConflicts(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.confirmedSuperadmin(w, r)
 	if !ok {
@@ -79,7 +78,6 @@ func (h *Handler) RenameSCIMConflict(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	u, c, err := h.Services.SCIM.RenameConflict(r.Context(), id, r.FormValue("seen"), strings.TrimSpace(r.FormValue("username")))
-	// The account is renamed once u is set, whatever failed afterwards.
 	if u != nil {
 		h.auditSCIM(r, claims, model.AuditActionAdminSCIMRename, model.AuditTargetUser, u.ID, u.Username, map[string]any{"from": c.Username, "to": u.Username})
 	}

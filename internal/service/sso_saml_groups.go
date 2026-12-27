@@ -13,7 +13,6 @@ func (s *SSOService) WithGroupSync(g *GroupSyncService) *SSOService {
 	return s
 }
 
-// syncSAMLGroups never blocks the sign-in: the person keeps the memberships they had.
 func (s *SSOService) syncSAMLGroups(ctx context.Context, u *model.User, stmts []samlAttrStmt) {
 	if s.groups == nil {
 		return
@@ -37,8 +36,6 @@ func (s *SSOService) syncSAMLGroups(ctx context.Context, u *model.User, stmts []
 	}
 }
 
-// samlGroups reads a missing attribute as no groups: Keycloak and Okta leave it out for someone in none. known is false
-// when Entra sends the link that replaces the groups of a person in more than 150.
 func samlGroups(stmts []samlAttrStmt, attribute string) (groups []string, known bool) {
 	found, linked := false, false
 	for _, stmt := range stmts {

@@ -86,7 +86,6 @@ func (r *TokenRevoker) ResolveToken(ctx context.Context, repo *model.Repository,
 	return TokenRevoked, nil
 }
 
-// The token goes even though provisioning stops until it is replaced: whoever read it could take over accounts.
 func (r *TokenRevoker) resolveSCIMToken(ctx context.Context, repo *model.Repository, value string) (TokenOutcome, error) {
 	if r.scim == nil {
 		return TokenUnknown, nil

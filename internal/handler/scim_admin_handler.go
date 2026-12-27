@@ -54,7 +54,6 @@ func (h *Handler) SaveSCIMSettings(w http.ResponseWriter, r *http.Request) {
 	redirectAfterSave(w, r, "/admin/sso#scim")
 }
 
-// The response is the only place the token is ever shown.
 func (h *Handler) CreateSCIMToken(w http.ResponseWriter, r *http.Request) {
 	claims, ok := h.confirmedSuperadmin(w, r)
 	if !ok {
@@ -108,7 +107,6 @@ func (h *Handler) DeleteSCIMToken(w http.ResponseWriter, r *http.Request) {
 	redirectAfterSave(w, r, "/admin/sso#scim")
 }
 
-// Synchronous, as for other instance-wide security settings; the change is already made, so a failed write is only logged.
 func (h *Handler) auditSCIM(r *http.Request, c middleware.Claims, action, targetType string, targetID int64, targetName string, meta map[string]any) {
 	if err := h.Services.AuditLog.RecordNow(r.Context(), r, c.UserID, c.Username, action, targetType, targetID, targetName, meta); err != nil {
 		slog.Error("audit scim change", "action", action, "target_id", targetID, "error", err)

@@ -37,7 +37,6 @@ func linkForm(cs ...model.SCIMConflict) url.Values {
 	return f
 }
 
-// inWay seeds an account with a password and Google, and the create that collides with its address.
 func (e *scimEnv) inWay(name string) (uid int64, c model.SCIMConflict) {
 	e.t.Helper()
 	uid, email := testutil.SeedUserWithPassword(e.t, e.db, name, "a-local-password")

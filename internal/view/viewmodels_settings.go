@@ -153,8 +153,7 @@ type SSOSettingsData struct {
 }
 
 type SCIMTokensFragData struct {
-	Tokens []model.SCIMToken
-	// Created is a new token in full, shown this once.
+	Tokens  []model.SCIMToken
 	Created string
 }
 

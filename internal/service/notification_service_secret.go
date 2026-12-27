@@ -90,8 +90,6 @@ func (s *NotificationService) NotifyTokenRevoked(ctx context.Context, ownerID in
 	s.notifySystem(ctx, &repo, n, []int64{ownerID}, 0)
 }
 
-// The email goes to every superadmin and leaves the repository out: a superadmin may not be able to read it, and must
-// still learn that provisioning stopped.
 func (s *NotificationService) NotifySCIMTokenRevoked(ctx context.Context, superadmins []int64, token model.SCIMToken, repo model.Repository) {
 	for _, id := range superadmins {
 		s.create(ctx, &repo, &model.Notification{

@@ -74,7 +74,6 @@ templ scimCard(data view.SSOSettingsData) {
 	}
 }
 
-// The switch only presses the hidden button, so it moves once the change is confirmed and made.
 templ scimSwitch(on, saml bool) {
 	<div class="flex items-center gap-3 max-sm:contents">
 		if !on && !saml {
@@ -244,7 +243,6 @@ func scimCanLink(c model.SCIMConflict) bool {
 	return c.Kind == model.SCIMConflictCreate && c.UserID != nil && c.SSOProvider != "ldap"
 }
 
-// A superadmin's account is linked on its own, so that its warning isn't lost among others.
 func scimCanPick(c model.SCIMConflict) bool { return scimCanLink(c) && !c.IsSuperadmin }
 
 func scimAnyPick(all []model.SCIMConflict) bool {
@@ -324,7 +322,6 @@ templ scimConflictText(c model.SCIMConflict) {
 	}
 }
 
-// Begins with the punctuation that follows the account's name.
 func scimAccountIs(c model.SCIMConflict) string {
 	switch {
 	case c.SSOProvider == "ldap":
@@ -400,7 +397,6 @@ templ scimLinkDialog(all []model.SCIMConflict) {
 			var selected = document.getElementById('scim-link-selected');
 			var picks = Array.from(document.querySelectorAll('[data-scim-pick]'));
 			function note(name, on) { dlg.querySelector('[data-link-note="' + name + '"]').hidden = !on; }
-			// Only what is shown is sent: a disabled field stays out of the form.
 			function enable() {
 				accounts.forEach(function (a) {
 					a.querySelectorAll('input').forEach(function (i) { i.disabled = a.hidden || (i.name === 'revoke' && !revoke.checked); });
@@ -428,7 +424,6 @@ templ scimLinkDialog(all []model.SCIMConflict) {
 			revoke.addEventListener('change', enable);
 			document.querySelectorAll('[data-scim-link]').forEach(function (b) { b.addEventListener('click', function () { open([b.dataset.scimLink]); }); });
 			dlg.querySelector('[data-link-cancel]').addEventListener('click', function () { dlg.close(); });
-			// The error toast would sit behind the backdrop.
 			dlg.addEventListener('htmx:after:request', function (e) { if (e.detail.ctx.response.status >= 400) dlg.close(); });
 			if (selected) {
 				picks.forEach(function (p) { p.addEventListener('change', count); });

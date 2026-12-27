@@ -123,8 +123,6 @@ func (s *SSOStore) GetUserBySSO(ctx context.Context, provider, ssoID string) (*m
 	return u, nil
 }
 
-// GetProvisionedUserByNameID ignores case, as SCIM's userName does, for accounts whose NameID is their userName. Only
-// ASCII case: lower() folds letters such as the Kelvin sign onto someone else's name.
 func (s *SSOStore) GetProvisionedUserByNameID(ctx context.Context, nameID string) (*model.User, error) {
 	u := &model.User{}
 	err := scanUser(s.db.QueryRowContext(ctx,

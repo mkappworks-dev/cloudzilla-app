@@ -35,7 +35,6 @@ func NewTeamService(teams *store.TeamStore, orgs *OrgService) *TeamService {
 	return &TeamService{teams: teams, orgs: orgs}
 }
 
-// WithGroupSync records the organization memberships that end with a team.
 func (s *TeamService) WithGroupSync(g *GroupSyncService) *TeamService {
 	s.sync = g
 	return s

@@ -12,7 +12,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// ErrSSONotProvisioned: SCIM is on, so only the identity provider's provisioning creates accounts.
 var ErrSSONotProvisioned = errors.New("no account has been provisioned for this NameID")
 
 // Deliberately never links by email: any IdP operator could claim a user's account by asserting their address.

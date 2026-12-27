@@ -106,7 +106,6 @@ func (s *GroupSyncStore) CreateSCIMGroup(ctx context.Context, c model.SCIMGroupC
 	return uuid, err
 }
 
-// UpdateSCIMGroup also reconciles everyone in the group's targets, while SCIM is the source of groups.
 func (s *GroupSyncStore) UpdateSCIMGroup(ctx context.Context, uuid string, c model.SCIMGroupChange) ([]model.MembershipChange, error) {
 	return s.changeSCIMGroup(ctx, "scim group update", uuid, func(tx *sql.Tx, id int64) error {
 		if _, err := tx.ExecContext(ctx,
@@ -145,7 +144,6 @@ func (s *GroupSyncStore) changeSCIMGroup(ctx context.Context, op, uuid string, c
 		if err != nil {
 			return err
 		}
-		// Before the change: deleting the group deletes its mappings, which a deletion of the organization locks after it.
 		if err := lockOrgs(ctx, tx, scope.orgs); err != nil {
 			return err
 		}
@@ -158,7 +156,6 @@ func (s *GroupSyncStore) changeSCIMGroup(ctx context.Context, op, uuid string, c
 	return changes, err
 }
 
-// groupScope is everyone in the targets of a group that is locked.
 func groupScope(ctx context.Context, tx *sql.Tx, groupID int64) (syncScope, error) {
 	var scope syncScope
 	rows, err := tx.QueryContext(ctx, `SELECT org_id, team_id FROM group_mappings WHERE group_id = $1`, groupID)

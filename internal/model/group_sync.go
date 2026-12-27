@@ -12,8 +12,7 @@ const (
 )
 
 type GroupSyncSettings struct {
-	Source string
-	// Attribute is the SAML attribute that lists a person's groups.
+	Source    string
 	Attribute string
 }
 
@@ -38,7 +37,6 @@ type GroupMapping struct {
 	TeamSlug string
 }
 
-// Target is the form a mapping is typed in: "org" or "org/team".
 func (m GroupMapping) Target() string {
 	if m.TeamID == nil {
 		return m.OrgName
@@ -46,7 +44,6 @@ func (m GroupMapping) Target() string {
 	return m.OrgName + "/" + m.TeamSlug
 }
 
-// MembershipChange is one row group sync added or removed; without a team it is membership of the organization.
 type MembershipChange struct {
 	Source   string
 	Added    bool
@@ -54,8 +51,7 @@ type MembershipChange struct {
 	Username string
 	OrgName  string
 	TeamName string
-	// Groups that gave it, when it was added.
-	Groups string
+	Groups   string
 }
 
 type SCIMGroupMember struct {
@@ -63,11 +59,9 @@ type SCIMGroupMember struct {
 	UserName string
 }
 
-// SCIMMemberOp adds, removes or replaces members by their SCIM IDs, which are lower-case UUIDs.
 type SCIMMemberOp struct {
 	Op  string
 	IDs []string
-	// All makes a removal take everyone.
 	All bool
 }
 
@@ -77,7 +71,6 @@ const (
 	SCIMMembersReplace = "replace"
 )
 
-// SCIMGroupChange holds only what a request sets; Members apply in order.
 type SCIMGroupChange struct {
 	Name, ExternalID *string
 	Members          []SCIMMemberOp

@@ -15,8 +15,7 @@ const (
 	// ResourceRegistry is /v2/*. /v2/token is core: it is one cheap call per docker command, not per layer.
 	ResourceRegistry = "registry"
 	// ResourceLFS is the Git LFS endpoints: a clone makes one request per large file.
-	ResourceLFS = "lfs"
-	// ResourceSCIM is the identity provider's calls: a first sync makes several per person.
+	ResourceLFS  = "lfs"
 	ResourceSCIM = "scim"
 )
 

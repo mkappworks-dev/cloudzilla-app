@@ -23,11 +23,8 @@ var (
 	ErrGroupValueMissing = errors.New("the mapping needs a group")
 )
 
-// maxGroupName is in bytes: a unique index holds the name, and an index entry has a limit.
 const maxGroupName = 1000
 
-// GroupSyncService gives organization and team membership from groups at the identity provider. Admin methods expect a
-// superadmin whose identity the caller has confirmed.
 type GroupSyncService struct {
 	store *store.GroupSyncStore
 	audit *AuditService
@@ -58,9 +55,8 @@ func (s *GroupSyncService) SaveSettings(ctx context.Context, set model.GroupSync
 type GroupMappingPage struct {
 	model.GroupSyncSettings
 	Mappings []model.GroupMapping
-	// Groups are those received over SCIM, while they are the source.
-	Groups  []model.IDPGroup
-	Targets []string
+	Groups   []model.IDPGroup
+	Targets  []string
 }
 
 func (s *GroupSyncService) Page(ctx context.Context) (*GroupMappingPage, error) {
@@ -89,7 +85,6 @@ func (s *GroupSyncService) Page(ctx context.Context) (*GroupMappingPage, error) 
 	return p, nil
 }
 
-// AddMapping maps group, a value of the SAML attribute or the ID of a SCIM group, to target, "org" or "org/team".
 func (s *GroupSyncService) AddMapping(ctx context.Context, source, group, target string) (*model.GroupMapping, error) {
 	group = strings.TrimSpace(group)
 	if group == "" || len(group) > maxGroupName {
@@ -116,7 +111,6 @@ func (s *GroupSyncService) DeleteMapping(ctx context.Context, id int64) (*model.
 	return m, nil
 }
 
-// SetSAMLGroups makes values the groups a person is in. It does nothing unless groups come from SAML.
 func (s *GroupSyncService) SetSAMLGroups(ctx context.Context, userID int64, values []string) error {
 	changes, err := s.store.SetSAMLGroups(ctx, userID, values)
 	if err != nil {

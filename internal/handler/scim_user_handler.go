@@ -14,7 +14,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// MaxSCIMBodyBytes leaves room for a PUT of a group with tens of thousands of members.
 const MaxSCIMBodyBytes = 5 << 20
 
 func scimFail(w http.ResponseWriter, r *http.Request, err error) {
@@ -26,7 +25,6 @@ func scimFail(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.As(err, &tooBig):
 		WriteSCIMError(w, http.StatusRequestEntityTooLarge, "The request is over 5 MB.")
 	case errors.Is(err, sql.ErrNoRows):
-		// Deleted while the request ran.
 		WriteSCIMError(w, http.StatusNotFound, "It no longer exists.")
 	default:
 		slog.Error("scim request", "method", r.Method, "path", r.URL.Path, "error", err)
@@ -46,7 +44,6 @@ func scimPage(r *http.Request) (service.SCIMPage, error) {
 		if err != nil {
 			return p, &service.SCIMError{Status: http.StatusBadRequest, Type: "invalidValue", Detail: name + " must be a number."}
 		}
-		// RFC 7644, section 3.4.2.4: a negative count means 0.
 		*to = max(n, 0)
 	}
 	return p, nil

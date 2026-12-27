@@ -19,7 +19,6 @@ type groupEnv struct {
 	teams map[string]int64
 }
 
-// newGroupEnv has the organization "acme" with an owner and the teams red and blue, and groups from SAML.
 func newGroupEnv(t *testing.T) *groupEnv {
 	t.Helper()
 	e := &groupEnv{scimEnv: newSCIMEnv(t), teams: map[string]int64{}}
@@ -69,7 +68,6 @@ func (e *groupEnv) signIn(uid int64, groups ...string) {
 	}
 }
 
-// in describes a person's memberships as "role[*] team[*]…", a star marking a synced one.
 func (e *groupEnv) in(uid int64) string {
 	e.t.Helper()
 	var s string

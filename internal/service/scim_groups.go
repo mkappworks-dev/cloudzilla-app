@@ -24,13 +24,12 @@ type scimMemberResource struct {
 }
 
 type SCIMGroupResource struct {
-	Schemas     []string `json:"schemas"`
-	ID          string   `json:"id"`
-	ExternalID  string   `json:"externalId,omitempty"`
-	DisplayName string   `json:"displayName"`
-	// Members is nil when the request left them out, and empty for a group with nobody in it.
-	Members *[]scimMemberResource `json:"members,omitempty"`
-	Meta    SCIMMeta              `json:"meta"`
+	Schemas     []string              `json:"schemas"`
+	ID          string                `json:"id"`
+	ExternalID  string                `json:"externalId,omitempty"`
+	DisplayName string                `json:"displayName"`
+	Members     *[]scimMemberResource `json:"members,omitempty"`
+	Meta        SCIMMeta              `json:"meta"`
 }
 
 var (
@@ -118,7 +117,6 @@ func (s *SCIMService) CreateGroup(ctx context.Context, body []byte) (*SCIMGroupR
 	return s.GetGroup(ctx, id, true)
 }
 
-// ReplaceGroup changes only the attributes the body has, as ReplaceUser does.
 func (s *SCIMService) ReplaceGroup(ctx context.Context, id string, body []byte) (*SCIMGroupResource, error) {
 	c, err := decodeSCIMGroup(body)
 	if err != nil {
@@ -205,7 +203,6 @@ func setSCIMGroupAll(c *model.SCIMGroupChange, op string, raw json.RawMessage) e
 	if json.Unmarshal(raw, &attrs) != nil || attrs == nil {
 		return scimBad("invalidSyntax", "The group must be a JSON object.")
 	}
-	// Sorted, so a request that names one attribute twice always means the same.
 	for _, name := range slices.Sorted(maps.Keys(attrs)) {
 		if err := setSCIMGroup(c, op, name, attrs[name]); err != nil {
 			return err
@@ -214,7 +211,6 @@ func setSCIMGroupAll(c *model.SCIMGroupChange, op string, raw json.RawMessage) e
 	return nil
 }
 
-// setSCIMGroup ignores attributes Cloudzilla has no use for. The id that Okta sends with a rename is one.
 func setSCIMGroup(c *model.SCIMGroupChange, op, path string, raw json.RawMessage) error {
 	switch path = scimPath(path, scimGroupURN); path {
 	case "displayname":
@@ -256,7 +252,6 @@ func removeSCIMGroup(c *model.SCIMGroupChange, path string, raw json.RawMessage)
 	} else if path == "displayname" {
 		return scimBad("mutability", "displayName is required.")
 	} else if path != "members" {
-		// Not ignored: whoever the request meant to take out would keep access.
 		return scimBad("invalidPath", "A member is removed with the path members, or members[value eq \"id\"].")
 	} else if raw = bytes.TrimSpace(raw); len(raw) == 0 || string(raw) == "null" {
 		op.All = true
@@ -267,7 +262,6 @@ func removeSCIMGroup(c *model.SCIMGroupChange, path string, raw json.RawMessage)
 		}
 		op.IDs = ids
 	}
-	// An unknown member is out already.
 	op.IDs = slices.DeleteFunc(op.IDs, func(id string) bool { return !scimUUID.MatchString(id) })
 	c.Members = append(c.Members, op)
 	return nil

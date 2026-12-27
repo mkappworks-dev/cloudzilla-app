@@ -53,13 +53,10 @@ func ssoLinkedNotice(superadmin bool) func(string) (string, string) {
 	}
 }
 
-// Approve returns the account with the identity it had before.
 func (s *SCIMService) Approve(ctx context.Context, conflictID int64, seen string) (*model.SCIMUser, *model.SCIMConflict, error) {
 	return s.store.ApproveIdentity(ctx, conflictID, seen)
 }
 
-// RenameConflict gives the account a username in place of the one SCIM was refused, which newName may be again. SCIM goes
-// on following the identity provider only when it is.
 func (s *SCIMService) RenameConflict(ctx context.Context, conflictID int64, seen, newName string) (*model.User, *model.SCIMConflict, error) {
 	c, err := s.store.GetConflict(ctx, conflictID)
 	if errors.Is(err, sql.ErrNoRows) {

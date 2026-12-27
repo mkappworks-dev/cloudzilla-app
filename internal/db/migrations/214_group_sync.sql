@@ -1,9 +1,6 @@
--- Rows group sync added, and the only ones it may remove. Existing members were added by hand.
 ALTER TABLE org_members  ADD COLUMN IF NOT EXISTS synced BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE team_members ADD COLUMN IF NOT EXISTS synced BOOLEAN NOT NULL DEFAULT FALSE;
 
--- A group at the identity provider. For 'scim' the name is its displayName, which may change; for 'saml' it is the
--- attribute value, kept only while a mapping uses it.
 CREATE TABLE IF NOT EXISTS idp_groups (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     uuid        UUID        NOT NULL UNIQUE DEFAULT gen_random_uuid(),
@@ -24,7 +21,6 @@ CREATE TABLE IF NOT EXISTS idp_group_members (
 );
 CREATE INDEX IF NOT EXISTS idx_idp_group_members_user ON idp_group_members (user_id);
 
--- Without a team it gives membership of the organization alone; a team includes it.
 CREATE TABLE IF NOT EXISTS group_mappings (
     id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     group_id   BIGINT      NOT NULL REFERENCES idp_groups(id) ON DELETE CASCADE,

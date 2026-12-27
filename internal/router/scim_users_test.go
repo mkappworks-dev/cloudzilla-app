@@ -140,7 +140,7 @@ func TestSCIMUsers_Lists(t *testing.T) {
 	for i := range 3 {
 		e.create(fmt.Sprintf("p%d@corp.test.invalid", i), fmt.Sprintf("x%d", i))
 	}
-	for query, want := range map[string][3]float64{ // total, start, page
+	for query, want := range map[string][3]float64{
 		"": {3, 1, 3}, "?startIndex=2&count=1": {3, 2, 1}, "?count=0": {3, 1, 0}, "?startIndex=9": {3, 9, 0}, "?startIndex=-4&count=-1": {3, 1, 0}, "?count=100000": {3, 1, 3},
 	} {
 		out := e.want(e.scim(http.MethodGet, "/Users"+query, ""), http.StatusOK)

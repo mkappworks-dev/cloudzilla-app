@@ -8,7 +8,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// Suspend records active: false and marks the suspension as SCIM's own, unless an admin had suspended the account already.
 func (s *SCIMStore) Suspend(ctx context.Context, userID int64) (bool, error) {
 	var changed bool
 	err := s.inTx(ctx, "scim user suspend", func(tx *sql.Tx) error {
@@ -61,15 +60,10 @@ func setSCIMActive(ctx context.Context, tx *sql.Tx, userID int64, active bool) e
 	return nil
 }
 
-// Unlink ends SAML sign-in and SCIM's hold on the account and returns the NameID it had. passwordHash is stored only when
-// the account has no password. Memberships that groups gave end with leaveGroups, and are returned; otherwise they stay as
-// if added by hand. It is sql.ErrNoRows when the account isn't linked to SAML.
 func (s *SCIMStore) Unlink(ctx context.Context, userID int64, passwordHash string, leaveGroups bool) (string, []model.MembershipChange, error) {
 	var nameID string
 	var left []model.MembershipChange
 	err := s.inTx(ctx, "scim unlink", func(tx *sql.Tx) error {
-		// Before the organizations, as in SetSAMLGroups. FOR UPDATE would block a sync that holds one of them and adds this
-		// person, and the two would deadlock.
 		err := tx.QueryRowContext(ctx,
 			`SELECT sso_id FROM users WHERE id = $1 AND sso_provider = $2 FOR NO KEY UPDATE`, userID, model.SSOProviderSAML).Scan(&nameID)
 		if err != nil {

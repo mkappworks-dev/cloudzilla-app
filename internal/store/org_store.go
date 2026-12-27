@@ -180,8 +180,6 @@ func (s *OrgStore) SetOwner(ctx context.Context, orgID, userID int64) error {
 	return nil
 }
 
-// RemoveMember refuses a synced member, or one in a synced team, whom a group still gives: the next sync would add them
-// back. One left from an earlier source can go.
 func (s *OrgStore) RemoveMember(ctx context.Context, orgID, userID int64) error {
 	return s.changeMember(ctx, orgID, userID, true, refuseSynced,
 		`WITH left_teams AS (

@@ -52,8 +52,7 @@ func (s *AdminUserService) WithSCIM(scim *SCIMService) *AdminUserService {
 
 type AdminUserDetail struct {
 	model.AdminUserRow
-	SCIM *model.SCIMUser
-	// SuspendedBySCIM is false for a suspension an admin made.
+	SCIM            *model.SCIMUser
 	SuspendedBySCIM bool
 	SoleOwnedOrgs   []string
 	FormerNames     []model.FormerName
@@ -134,8 +133,6 @@ func (s *AdminUserService) Unsuspend(ctx context.Context, actorID int64, usernam
 	return u, nil
 }
 
-// Unlink ends SAML sign-in, and SCIM's hold on a provisioned account, and returns the NameID the account had. The
-// person can still get back in with a reset link, from an admin or by email, or with a passkey.
 func (s *AdminUserService) Unlink(ctx context.Context, actorID int64, username string) (*model.User, string, error) {
 	u, err := s.target(ctx, actorID, username)
 	if err != nil {

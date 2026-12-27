@@ -47,7 +47,6 @@ func (s *SCIMStore) ClearCreateConflict(ctx context.Context, p model.SCIMProfile
 	return clearCreateConflicts(ctx, s.db, p)
 }
 
-// clearCreateConflicts goes by address too: without an externalId, a person whose userName changed has a second row.
 func clearCreateConflicts(ctx context.Context, db dbExec, p model.SCIMProfile) error {
 	if _, err := db.ExecContext(ctx,
 		`DELETE FROM scim_conflicts WHERE kind = $1 AND (identity_key = $2 OR external_id = '' AND lower(idp_email) = lower($3))`,
@@ -57,7 +56,6 @@ func clearCreateConflicts(ctx context.Context, db dbExec, p model.SCIMProfile) e
 	return nil
 }
 
-// ClearEmailConflict drops a refused address that the identity provider has taken back. A conflict over email itself stays.
 func (s *SCIMStore) ClearEmailConflict(ctx context.Context, userID int64, email string) error {
 	if _, err := s.db.ExecContext(ctx, `DELETE FROM scim_conflicts WHERE kind = $1 AND identity_key = $2 AND idp_email <> $3`,
 		model.SCIMConflictEmail, scimUserKey(userID), email); err != nil {

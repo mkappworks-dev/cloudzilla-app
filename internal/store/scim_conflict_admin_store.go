@@ -19,8 +19,6 @@ var (
 	ErrSCIMSuperadminAlone    = errors.New("a superadmin's account is linked on its own")
 )
 
-// EmailVerified is about the address the identity provider sent. That the account proved some other address says nothing
-// about whose it is: anyone can register a colleague's username first.
 const scimConflictColumns = `c.id, c.kind, c.reason, c.user_id, c.idp_username, c.external_id, c.idp_email, c.idp_name, c.active,
 	c.wanted_username, c.created_at, c.last_seen_at,
 	COALESCE(u.username, ''), COALESCE(u.email, ''), COALESCE(u.is_superadmin, FALSE), COALESCE(u.sso_provider, ''), COALESCE(u.sso_id, ''), u.created_at,
@@ -44,8 +42,6 @@ func scanSCIMConflict(row rowScanner) (*model.SCIMConflict, error) {
 	return c, nil
 }
 
-// ListConflicts leaves out those that an edit of the account has settled since: the identity provider may not send the
-// value again for weeks.
 func (s *SCIMStore) ListConflicts(ctx context.Context) ([]model.SCIMConflict, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT `+scimConflictColumns+`,
 		(SELECT MAX(a.created_at) FROM audit_log a WHERE a.actor_id = c.user_id AND a.action = $1)`+scimConflictFrom+`
@@ -86,7 +82,6 @@ func (s *SCIMStore) GetConflict(ctx context.Context, id int64) (*model.SCIMConfl
 	return c, nil
 }
 
-// lockSCIMConflict refuses a row that no longer says what the admin saw.
 func lockSCIMConflict(ctx context.Context, tx *sql.Tx, id int64, kind, seen string) (*model.SCIMConflict, error) {
 	c, err := scanSCIMConflict(tx.QueryRowContext(ctx, `SELECT `+scimConflictColumns+scimConflictFrom+`WHERE c.id = $1 FOR UPDATE OF c`, id))
 	if errors.Is(err, sql.ErrNoRows) {
@@ -115,8 +110,7 @@ func (s *SCIMStore) DeleteConflict(ctx context.Context, id int64) error {
 type SCIMLink struct {
 	ConflictID int64
 	Seen       string
-	// Revoke deletes tokens, keys and passkeys, which a stranger who registered the address first may still hold.
-	Revoke bool
+	Revoke     bool
 }
 
 type SCIMLinked struct {
@@ -124,8 +118,6 @@ type SCIMLinked struct {
 	Revoked  *model.RevokedCredentials
 }
 
-// Link hands accounts to the identity provider, all of them or none. An ordinary account loses its password and Google
-// sign-in and takes the address sent; a superadmin keeps all three, as the way in when the identity provider is down.
 func (s *SCIMStore) Link(ctx context.Context, links []SCIMLink) ([]SCIMLinked, error) {
 	links = slices.Clone(links)
 	slices.SortFunc(links, func(a, b SCIMLink) int { return int(a.ConflictID - b.ConflictID) })
@@ -172,7 +164,6 @@ func linkSCIMConflict(ctx context.Context, tx *sql.Tx, l SCIMLink, alone bool) (
 		return nil, fmt.Errorf("scim link lock: %w", err)
 	}
 	switch {
-	// Only the conflict was locked when Seen was checked.
 	case superadmin != c.IsSuperadmin, provider != c.SSOProvider, ssoID != c.SSOID:
 		return nil, ErrSCIMConflictChanged
 	case provider == "ldap":
@@ -198,7 +189,6 @@ func linkSCIMConflict(ctx context.Context, tx *sql.Tx, l SCIMLink, alone bool) (
 		 WHERE id = $1`, userID, model.SSOProviderSAML, nameID); err != nil {
 		return nil, scimWriteError("scim link", err)
 	}
-	// A stranger's address would otherwise go on receiving the account's reset links.
 	if !superadmin && c.AccountEmail != c.Email {
 		if err := moveSCIMEmail(ctx, tx, userID, c.Email); err != nil {
 			return nil, err
@@ -219,7 +209,6 @@ func linkSCIMConflict(ctx context.Context, tx *sql.Tx, l SCIMLink, alone bool) (
 	return out, clearCreateConflicts(ctx, tx, c.SCIMProfile)
 }
 
-// ApproveIdentity gives a superadmin the identity SetIdentity refused, and returns the account with the old one.
 func (s *SCIMStore) ApproveIdentity(ctx context.Context, conflictID int64, seen string) (*model.SCIMUser, *model.SCIMConflict, error) {
 	var u *model.SCIMUser
 	var c *model.SCIMConflict

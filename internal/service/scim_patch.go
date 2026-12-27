@@ -24,8 +24,6 @@ func decodeSCIMPatch(body []byte) (*scimPatch, error) {
 	return &p, nil
 }
 
-// decodeSCIMUserPatch reads every operation even after a bad one, so that a request to suspend is seen whatever else is
-// wrong with it.
 func decodeSCIMUserPatch(body []byte) (*scimChange, error) {
 	c := &scimChange{}
 	p, err := decodeSCIMPatch(body)

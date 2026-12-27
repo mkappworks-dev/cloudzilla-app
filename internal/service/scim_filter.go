@@ -7,8 +7,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-// parseSCIMFilter reads `attr eq "value"` terms joined by `and`, all that Entra and Okta send, for the attributes in
-// allowed: the lower-case name, and the one the store knows it by.
 func parseSCIMFilter(filter, urn string, allowed map[string]string) ([]model.SCIMTerm, error) {
 	rest := strings.TrimSpace(filter)
 	if rest == "" {

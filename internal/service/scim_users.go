@@ -32,8 +32,6 @@ type scimEmailResource struct {
 	Primary bool   `json:"primary"`
 }
 
-// SCIMUserResource says what the identity provider last sent, not what the account has become since: a difference would
-// make it send the value again on every sync.
 type SCIMUserResource struct {
 	Schemas     []string            `json:"schemas"`
 	ID          string              `json:"id"`
@@ -62,7 +60,6 @@ var scimUserFilterFields = map[string]string{
 	"id": model.SCIMFieldID, "username": model.SCIMFieldUserName, "externalid": model.SCIMFieldExternalID, "displayname": model.SCIMFieldDisplayName,
 }
 
-// SCIMPage is a list request; StartIndex counts from 1 and a negative Count means the default.
 type SCIMPage struct {
 	Filter            string
 	StartIndex, Count int
@@ -102,7 +99,6 @@ func (s *SCIMService) getUser(ctx context.Context, id string) (*model.SCIMUser, 
 	return u, err
 }
 
-// ByAccount returns nil for an account that isn't provisioned.
 func (s *SCIMService) ByAccount(ctx context.Context, userID int64) (*model.SCIMUser, error) {
 	u, err := s.store.GetUserByAccount(ctx, userID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -119,7 +115,6 @@ func (s *SCIMService) GetUser(ctx context.Context, id string) (*SCIMUserResource
 	return s.userResource(u), nil
 }
 
-// scimUsername has no numeric fallback for a taken name: two people would swap names depending on who synced first.
 func scimUsername(userName string) string {
 	local, _, _ := strings.Cut(userName, "@")
 	name := strings.Trim(strings.Map(func(r rune) rune {
@@ -153,7 +148,6 @@ func (s *SCIMService) CreateUser(ctx context.Context, body []byte) (*SCIMUserRes
 	}
 	u, err := s.createUser(ctx, p)
 	if errors.Is(err, store.ErrUsernameTaken) || errors.Is(err, store.ErrEmailTaken) || errors.Is(err, store.ErrSCIMIdentityTaken) {
-		// Someone took it after the checks, perhaps this same request sent twice; checking again names the reason.
 		u, err = s.createUser(ctx, p)
 	}
 	switch {
@@ -185,7 +179,6 @@ func (s *SCIMService) createUser(ctx context.Context, p model.SCIMProfile) (*mod
 		if p.Active {
 			return u, nil
 		}
-		// The adoption stands when the last superadmin can't be suspended: the answer then says active: true.
 		var refused *SCIMError
 		if err := s.suspend(ctx, u); err != nil && !errors.As(err, &refused) {
 			return nil, err
@@ -219,7 +212,6 @@ func (s *SCIMService) createUser(ctx context.Context, p model.SCIMProfile) (*mod
 }
 
 func (s *SCIMService) refuseCreate(ctx context.Context, p model.SCIMProfile, username, reason string, owner int64) error {
-	// The account in the way may be this same person's, made by a request that ran alongside.
 	if known, err := s.store.IdentityProvisioned(ctx, p.UserName, p.ExternalID); err != nil {
 		return err
 	} else if known {
@@ -235,8 +227,6 @@ func (s *SCIMService) refuseCreate(ctx context.Context, p model.SCIMProfile, use
 	return scimUniqueness("The email or username belongs to an existing account or can't be used. An administrator can resolve this under Single sign-on.")
 }
 
-// record logs a failed write instead of returning it: the change is already made, and refusing would only make the
-// identity provider repeat it.
 func (s *SCIMService) record(ctx context.Context, action string, u *model.SCIMUser, meta map[string]any) {
 	if meta == nil {
 		meta = map[string]any{}

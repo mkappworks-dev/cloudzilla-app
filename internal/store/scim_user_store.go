@@ -51,7 +51,6 @@ func scimWriteError(op string, err error) error {
 	return fmt.Errorf("%s: %w", op, err)
 }
 
-// The row stays locked until tx ends, so no account can be written with the old field while the setting changes.
 func scimNameID(ctx context.Context, tx *sql.Tx, p model.SCIMProfile) (string, error) {
 	var field string
 	err := tx.QueryRowContext(ctx, `SELECT COALESCE(config->>$1, '') FROM sso_configs WHERE provider = $2 FOR SHARE`,
@@ -81,7 +80,6 @@ func insertSCIMUser(ctx context.Context, tx *sql.Tx, userID int64, p model.SCIMP
 	return id, nil
 }
 
-// CreateUser makes the account and its SCIM record, suspended when the identity provider sent it inactive.
 func (s *SCIMStore) CreateUser(ctx context.Context, username string, p model.SCIMProfile) (*model.SCIMUser, error) {
 	var id string
 	err := s.inTx(ctx, "scim user create", func(tx *sql.Tx) error {
@@ -108,8 +106,6 @@ func (s *SCIMStore) CreateUser(ctx context.Context, username string, p model.SCI
 	return s.GetUser(ctx, id)
 }
 
-// AdoptUser starts managing the account that already signs in with p's NameID, leaving the account as it is. It returns
-// nil when there is none. The record says active until Suspend has really closed the account.
 func (s *SCIMStore) AdoptUser(ctx context.Context, p model.SCIMProfile) (*model.SCIMUser, error) {
 	var id string
 	err := s.inTx(ctx, "scim user adopt", func(tx *sql.Tx) error {
@@ -216,8 +212,6 @@ func (s *SCIMStore) ListUsers(ctx context.Context, q model.SCIMQuery) ([]model.S
 	return out, total, rows.Err()
 }
 
-// EmailOwner finds the account that holds the address, additional ones included; 0 is nobody. An unproven additional
-// address older than a day counts for nothing, as in migration 125.
 func (s *SCIMStore) EmailOwner(ctx context.Context, email string) (int64, error) {
 	return s.ownerID(ctx, "scim email owner",
 		`SELECT id FROM users WHERE lower(email) = lower($1)
@@ -227,7 +221,6 @@ func (s *SCIMStore) EmailOwner(ctx context.Context, email string) (int64, error)
 		 LIMIT 1`, email)
 }
 
-// UsernameOwner finds the account that has the name now; 0 also covers an organization, a held name and a deleted account.
 func (s *SCIMStore) UsernameOwner(ctx context.Context, name string) (int64, error) {
 	return s.ownerID(ctx, "scim username owner", `SELECT id FROM users WHERE lower(username) = lower($1) AND `+notBuiltIn+` LIMIT 1`, name)
 }

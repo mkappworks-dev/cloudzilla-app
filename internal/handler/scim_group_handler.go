@@ -9,7 +9,6 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-// scimWantsMembers is false for the lookups that Entra makes with excludedAttributes=members.
 func scimWantsMembers(r *http.Request) bool {
 	has := func(param string) bool {
 		return slices.ContainsFunc(strings.Split(r.URL.Query().Get(param), ","), func(a string) bool {
@@ -71,7 +70,6 @@ func (h *Handler) SCIMReplaceGroup(w http.ResponseWriter, r *http.Request) {
 	writeSCIM(w, http.StatusOK, g)
 }
 
-// SCIMPatchGroup answers without a body, as Entra expects: the group may have thousands of members.
 func (h *Handler) SCIMPatchGroup(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {

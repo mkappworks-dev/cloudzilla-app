@@ -18,11 +18,9 @@ const (
 
 const (
 	SCIMTokenPrefix = "czs_"
-	// Two, so one can replace the other without a gap.
-	SCIMMaxTokens = 2
+	SCIMMaxTokens   = 2
 )
 
-// The SCIM field that holds the SAML NameID.
 const (
 	SCIMKeyNameIDField   = "nameid_field"
 	SCIMNameIDUserName   = "userName"
@@ -64,7 +62,6 @@ func (n SCIMName) String() string {
 	return ""
 }
 
-// SCIMProfile is a person as the identity provider describes them.
 type SCIMProfile struct {
 	UserName   string
 	ExternalID string
@@ -87,7 +84,6 @@ type SCIMUser struct {
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
 
-	// The account as it is now.
 	UserID       int64
 	Username     string
 	AccountEmail string
@@ -95,7 +91,6 @@ type SCIMUser struct {
 	HasPassword  bool
 }
 
-// SCIMIdentitiesSeen identifies the sign-in identities an admin was shown, as SCIMConflict.Seen does for a conflict.
 func SCIMIdentitiesSeen(users []SCIMUser) string {
 	ids := make([][]string, len(users))
 	for i, u := range users {
@@ -113,7 +108,6 @@ const (
 	SCIMConflictEmail    = "email"
 )
 
-// Why SCIM was refused; the settings page has the words for each.
 const (
 	SCIMReasonEmailTaken       = "email_taken"
 	SCIMReasonUsernameTaken    = "username_taken"
@@ -139,8 +133,8 @@ type SCIMConflict struct {
 	UserID           *int64
 	Username         string
 	AccountEmail     string
-	HasEmail         bool // the account has the address the identity provider sent
-	EmailVerified    bool // and proved it
+	HasEmail         bool
+	EmailVerified    bool
 	IsSuperadmin     bool
 	SSOProvider      string
 	SSOID            string
@@ -148,8 +142,6 @@ type SCIMConflict struct {
 	LastSignIn       *time.Time
 }
 
-// Seen identifies what the row and its account said when an admin looked at them, so that a decision can't land on
-// changed ones.
 func (c SCIMConflict) Seen() string {
 	name, _ := json.Marshal(c.Name)
 	uid := ""
@@ -173,7 +165,6 @@ func SCIMTokenFrom(ctx context.Context) *SCIMToken {
 	return t
 }
 
-// SCIMTerm is one equality of a filter; Field is a name the store maps to a column.
 type SCIMTerm struct{ Field, Value string }
 
 const (
@@ -185,7 +176,6 @@ const (
 )
 
 type SCIMQuery struct {
-	Terms []SCIMTerm
-	// Offset is from 0; a Limit of 0 counts only.
+	Terms         []SCIMTerm
 	Offset, Limit int
 }

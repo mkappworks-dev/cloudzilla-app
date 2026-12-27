@@ -25,13 +25,10 @@ var (
 )
 
 const (
-	maxSCIMTokenName = 100
-	// Writing it on every request would make each read of a sync a write.
+	maxSCIMTokenName    = 100
 	scimTokenTouchEvery = time.Minute
 )
 
-// SCIMService lets the identity provider manage accounts over SCIM 2.0. Admin methods expect a superadmin whose identity
-// the caller has confirmed.
 type SCIMService struct {
 	store   *store.SCIMStore
 	sso     *store.SSOStore
@@ -80,7 +77,6 @@ type SCIMSettings struct {
 	SAMLEnabled bool
 	NameIDField string
 	Tokens      []model.SCIMToken
-	// Superadmins are the provisioned ones, whose sign-in a change of NameIDField moves.
 	Superadmins []model.SCIMUser
 	Accounts    int
 	Conflicts   []model.SCIMConflict
@@ -148,7 +144,6 @@ func (s *SCIMService) SetNameIDField(ctx context.Context, field, seenSuperadmins
 	return s.store.SetNameIDField(ctx, field, seenSuperadmins)
 }
 
-// CreateToken returns the raw token, which is stored only as a hash.
 func (s *SCIMService) CreateToken(ctx context.Context, adminID int64, name string, expiresAt *time.Time) (string, *model.SCIMToken, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || utf8.RuneCountInString(name) > maxSCIMTokenName || (expiresAt != nil && !expiresAt.After(time.Now())) {

@@ -17,7 +17,6 @@ type SCIMVerifier interface {
 	Enabled(ctx context.Context) (bool, error)
 }
 
-// SCIMAuth admits the instance's SCIM token and nothing else: no session, personal token, OAuth token or Workflow token.
 func SCIMAuth(v SCIMVerifier, unauthorized error, refuse func(w http.ResponseWriter, status int, detail string)) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

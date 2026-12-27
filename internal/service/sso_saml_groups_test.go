@@ -18,7 +18,6 @@ import (
 
 const entraGroupsLink = "http://schemas.microsoft.com/claims/groups.link"
 
-// withSAMLGroups maps each group to the team of the same position in the organization "acme".
 func withSAMLGroups(t *testing.T, sso *SSOService, db *sql.DB, groupTeam map[string]string) {
 	t.Helper()
 	ctx := context.Background()

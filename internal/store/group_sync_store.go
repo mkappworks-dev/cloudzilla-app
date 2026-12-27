@@ -42,13 +42,11 @@ func groupSyncSettings(ctx context.Context, db querier, lock string) (model.Grou
 	return out, nil
 }
 
-// groupSource holds the setting until tx ends, so nothing syncs from the old source after a switch.
 func groupSource(ctx context.Context, tx *sql.Tx) (string, error) {
 	s, err := groupSyncSettings(ctx, tx, "FOR SHARE")
 	return s.Source, err
 }
 
-// SaveSettings changes no membership: those already synced follow the new source once it reports.
 func (s *GroupSyncStore) SaveSettings(ctx context.Context, set model.GroupSyncSettings) error {
 	if _, err := s.db.ExecContext(ctx,
 		`INSERT INTO sso_configs (provider, config, enabled, updated_at)
@@ -82,7 +80,6 @@ func (s *GroupSyncStore) ListMappings(ctx context.Context, source string) ([]mod
 	return out, rows.Err()
 }
 
-// AddMapping maps group, a SAML value or the UUID of a SCIM group, to an organization or one of its teams.
 func (s *GroupSyncStore) AddMapping(ctx context.Context, source, group, org, team string) (*model.GroupMapping, []model.MembershipChange, error) {
 	m := &model.GroupMapping{}
 	var changes []model.MembershipChange
@@ -100,7 +97,6 @@ func (s *GroupSyncStore) AddMapping(ctx context.Context, source, group, org, tea
 				return fmt.Errorf("group mapping add group: %w", err)
 			}
 		}
-		// Locked against a change of the group's members, which would otherwise look for mappings before this one exists.
 		err = tx.QueryRowContext(ctx,
 			`SELECT id, uuid, source, name FROM idp_groups
 			  WHERE source = $1 AND CASE WHEN source = 'saml' THEN name = $2 ELSE uuid::text = lower($2) END FOR UPDATE`, source, group,
@@ -122,7 +118,6 @@ func (s *GroupSyncStore) AddMapping(ctx context.Context, source, group, org, tea
 		if err != nil {
 			return fmt.Errorf("group mapping add target: %w", err)
 		}
-		// Before the insert, whose foreign keys lock the organization and team that a deletion of either locks in this order.
 		if err := lockOrgs(ctx, tx, []int64{m.OrgID}); err != nil {
 			return err
 		}
@@ -178,8 +173,6 @@ func (s *GroupSyncStore) DeleteMapping(ctx context.Context, id int64) (*model.Gr
 			return sql.ErrNoRows
 		}
 		if source == model.GroupSourceSAML {
-			// Someone who hasn't signed in since a switch to SAML has no groups yet. While another group still gives the
-			// target, only the people of this one are looked at.
 			var others bool
 			if err := tx.QueryRowContext(ctx,
 				`SELECT EXISTS (SELECT 1 FROM group_mappings m JOIN idp_groups g ON g.id = m.group_id
@@ -209,7 +202,6 @@ func groupMembers(ctx context.Context, tx *sql.Tx, groupID int64) ([]int64, erro
 	return queryIDs(ctx, tx, `SELECT user_id FROM idp_group_members WHERE group_id = $1`, groupID)
 }
 
-// queryIDs never returns nil, which a syncScope reads as everyone.
 func queryIDs(ctx context.Context, tx *sql.Tx, query string, args ...any) ([]int64, error) {
 	rows, err := tx.QueryContext(ctx, query, args...)
 	if err != nil {
@@ -227,11 +219,8 @@ func queryIDs(ctx context.Context, tx *sql.Tx, query string, args ...any) ([]int
 	return ids, rows.Err()
 }
 
-// SetSAMLGroups replaces the person's SAML groups with values and applies them. Only values that a mapping uses are
-// stored. It does nothing unless SAML is the source.
 func (s *GroupSyncStore) SetSAMLGroups(ctx context.Context, userID int64, values []string) ([]model.MembershipChange, error) {
 	if values == nil {
-		// As SQL NULL it would match nothing, and nobody would leave a group.
 		values = []string{}
 	}
 	var changes []model.MembershipChange
@@ -240,7 +229,6 @@ func (s *GroupSyncStore) SetSAMLGroups(ctx context.Context, userID int64, values
 		if err != nil || source != model.GroupSourceSAML {
 			return err
 		}
-		// Two sign-ins at once take turns, so the later assertion is applied whole.
 		if _, err := tx.ExecContext(ctx, `SELECT 1 FROM users WHERE id = $1 FOR NO KEY UPDATE`, userID); err != nil {
 			return fmt.Errorf("saml groups lock: %w", err)
 		}
@@ -249,7 +237,6 @@ func (s *GroupSyncStore) SetSAMLGroups(ctx context.Context, userID int64, values
 			  WHERE g.id = gm.group_id AND g.source = 'saml' AND gm.user_id = $1 AND NOT g.name = ANY($2::text[])`, userID, values); err != nil {
 			return fmt.Errorf("saml groups remove: %w", err)
 		}
-		// The share lock makes a mapping being added wait, or this insert see it.
 		if _, err := tx.ExecContext(ctx,
 			`INSERT INTO idp_group_members (group_id, user_id)
 			 SELECT id, $1 FROM (SELECT id FROM idp_groups WHERE source = 'saml' AND name = ANY($2::text[]) ORDER BY id FOR KEY SHARE) g
@@ -273,14 +260,11 @@ func reconcilePerson(ctx context.Context, tx *sql.Tx, source string, userID int6
 	return reconcile(ctx, tx, source, syncScope{orgs: orgs, whole: orgs, everyTeam: true, people: []int64{userID}})
 }
 
-// syncScope is what one reconcile looks at.
 type syncScope struct {
-	// orgs is every organization touched; whole is those whose own membership is a target, not just a team's.
 	orgs, whole []int64
 	teams       []int64
 	everyTeam   bool
-	// people is nil for everyone in the targets.
-	people []int64
+	people      []int64
 }
 
 func (s *syncScope) add(org int64, team *int64) {
@@ -299,21 +283,16 @@ const (
 	              WHERE g.source = $1 AND m.team_id = tm.team_id AND gm.user_id = tm.user_id)`
 	givenOrg = `EXISTS (SELECT 1 FROM group_mappings m JOIN idp_groups g ON g.id = m.group_id JOIN idp_group_members gm ON gm.group_id = g.id
 	              WHERE g.source = $1 AND m.org_id = om.org_id AND gm.user_id = om.user_id)`
-	// chosenSource stands in for $1 where the setting isn't locked.
 	chosenSource = `(SELECT config->>'group_source' FROM sso_configs WHERE provider = 'groups')`
 
 	inAnyTeam = `EXISTS (SELECT 1 FROM team_members tm JOIN teams t ON t.id = tm.team_id WHERE t.org_id = om.org_id AND tm.user_id = om.user_id)`
 )
 
-// lockedOrgMember and lockedTeamMember are true for a membership that a group gives, one added by hand too: removing it
-// would last only until the next sync.
 var (
 	lockedOrgMember  = strings.ReplaceAll(givenOrg, "$1", chosenSource)
 	lockedTeamMember = strings.ReplaceAll(givenTeam, "$1", chosenSource)
 )
 
-// reconcile makes the synced memberships in scope those that source's groups give, and is the only writer of them. It
-// never touches a row added by hand, an owner or a role.
 func reconcile(ctx context.Context, tx *sql.Tx, source string, scope syncScope) ([]model.MembershipChange, error) {
 	if source == model.GroupSourceOff || len(scope.orgs) == 0 {
 		return nil, nil
@@ -382,7 +361,6 @@ func reconcile(ctx context.Context, tx *sql.Tx, source string, scope syncScope) 
 	return changes, nil
 }
 
-// A synced membership of the organization outlives the group while one of its teams still holds the person.
 const (
 	dropSyncedOrgMembers = `WITH gone AS (
 		   DELETE FROM org_members om
@@ -394,7 +372,6 @@ const (
 		   FROM gone JOIN users u ON u.id = gone.user_id JOIN organizations o ON o.id = gone.org_id ORDER BY u.id, o.id`
 )
 
-// lockOrgs takes the lock of OrgStore.changeMember, in ID order so two syncs can't deadlock.
 func lockOrgs(ctx context.Context, tx *sql.Tx, orgs []int64) error {
 	if _, err := tx.ExecContext(ctx,
 		`SELECT 1 FROM organizations WHERE id = ANY($1::bigint[]) ORDER BY id FOR NO KEY UPDATE`, orgs); err != nil {
@@ -403,8 +380,6 @@ func lockOrgs(ctx context.Context, tx *sql.Tx, orgs []int64) error {
 	return nil
 }
 
-// lockMappedGroups locks the SAML groups mapped to orgID, or to its team when that isn't 0. It comes before the lock of
-// the organization, as in AddMapping, and until tx ends no mapping to them can be added.
 func lockMappedGroups(ctx context.Context, tx *sql.Tx, orgID, teamID int64) ([]int64, error) {
 	return queryIDs(ctx, tx,
 		`SELECT id FROM idp_groups g WHERE source = 'saml'
@@ -412,7 +387,6 @@ func lockMappedGroups(ctx context.Context, tx *sql.Tx, orgID, teamID int64) ([]i
 		  ORDER BY id FOR UPDATE`, orgID, teamID)
 }
 
-// dropUnmappedGroups takes groups that are locked. A SCIM group stays: the identity provider owns it.
 func dropUnmappedGroups(ctx context.Context, tx *sql.Tx, ids []int64) error {
 	if _, err := tx.ExecContext(ctx,
 		`DELETE FROM idp_groups g WHERE id = ANY($1::bigint[]) AND source = 'saml'
@@ -422,13 +396,10 @@ func dropUnmappedGroups(ctx context.Context, tx *sql.Tx, ids []int64) error {
 	return nil
 }
 
-// leftTeam ends the synced membership of an organization for people who were in a team that is gone, or who left it.
 func leftTeam(ctx context.Context, tx *sql.Tx, source string, orgID int64, people []int64) ([]model.MembershipChange, error) {
 	return reconcile(ctx, tx, source, syncScope{orgs: []int64{orgID}, people: people})
 }
 
-// releaseSynced takes a person out of every group. Their synced memberships end when drop is set, and are returned;
-// otherwise they become ones added by hand.
 func releaseSynced(ctx context.Context, tx *sql.Tx, userID int64, drop bool) ([]model.MembershipChange, error) {
 	orgs, err := queryIDs(ctx, tx,
 		`SELECT org_id FROM org_members WHERE user_id = $1 AND synced
@@ -474,7 +445,6 @@ func releaseSynced(ctx context.Context, tx *sql.Tx, userID int64, drop bool) ([]
 	return left, nil
 }
 
-// queryChanges also returns the people it found, never as nil.
 func queryChanges(ctx context.Context, tx *sql.Tx, as model.MembershipChange, query string, args ...any) ([]model.MembershipChange, []int64, error) {
 	rows, err := tx.QueryContext(ctx, query, args...)
 	if err != nil {
@@ -494,7 +464,6 @@ func queryChanges(ctx context.Context, tx *sql.Tx, as model.MembershipChange, qu
 	return changes, people, rows.Err()
 }
 
-// ListTargets is what a mapping can be typed as: "org" and "org/team".
 func (s *GroupSyncStore) ListTargets(ctx context.Context) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT name FROM organizations UNION ALL SELECT o.name || '/' || t.slug FROM teams t JOIN organizations o ON o.id = t.org_id ORDER BY 1`)

@@ -13,7 +13,6 @@ import (
 
 var ErrSCIMSuperadmin = errors.New("a superadmin's identity needs approval")
 
-// lockSCIMUser locks the account before its SCIM record, the order every writer here uses.
 func lockSCIMUser(ctx context.Context, tx *sql.Tx, userID int64) (*model.SCIMUser, error) {
 	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM users WHERE id = $1 FOR UPDATE`, userID); err != nil {
 		return nil, fmt.Errorf("scim user lock: %w", err)
@@ -25,8 +24,6 @@ func lockSCIMUser(ctx context.Context, tx *sql.Tx, userID int64) (*model.SCIMUse
 	return u, nil
 }
 
-// SetIdentity moves the SAML link with userName and externalId, and returns what they were. A superadmin's needs
-// ApproveIdentity, unless only the case of userName differs.
 func (s *SCIMStore) SetIdentity(ctx context.Context, userID int64, p model.SCIMProfile) (model.SCIMProfile, error) {
 	var old model.SCIMProfile
 	err := s.inTx(ctx, "scim user identity", func(tx *sql.Tx) error {
@@ -39,7 +36,6 @@ func (s *SCIMStore) SetIdentity(ctx context.Context, userID int64, p model.SCIMP
 	return old, err
 }
 
-// setSCIMIdentity returns the account as it was.
 func setSCIMIdentity(ctx context.Context, tx *sql.Tx, userID int64, p model.SCIMProfile, approved bool) (*model.SCIMUser, error) {
 	nameID, err := scimNameID(ctx, tx, p)
 	if err != nil {
@@ -66,7 +62,6 @@ func setSCIMIdentity(ctx context.Context, tx *sql.Tx, userID int64, p model.SCIM
 	return u, nil
 }
 
-// asciiLower folds no more than SAML sign-in does (GetProvisionedUserByNameID).
 func asciiLower(s string) string {
 	return strings.Map(func(r rune) rune {
 		if r >= 'A' && r <= 'Z' {
@@ -76,7 +71,6 @@ func asciiLower(s string) string {
 	}, s)
 }
 
-// SetName reports whether the account's own name was written too, which it never is for a superadmin.
 func (s *SCIMStore) SetName(ctx context.Context, userID int64, n model.SCIMName, apply bool) (bool, error) {
 	var applied bool
 	err := s.inTx(ctx, "scim user name", func(tx *sql.Tx) error {
@@ -117,8 +111,6 @@ const (
 	SCIMEmailKeptForSuperadmin
 )
 
-// SetEmail records what the identity provider sent and moves the account's address to it. An account with a password
-// keeps its own, since a reset link goes there. A taken address is ErrEmailTaken and changes nothing.
 func (s *SCIMStore) SetEmail(ctx context.Context, userID int64, email string) (SCIMEmailOutcome, error) {
 	outcome := SCIMEmailApplied
 	err := s.inTx(ctx, "scim user email", func(tx *sql.Tx) error {
@@ -145,7 +137,6 @@ func (s *SCIMStore) SetEmail(ctx context.Context, userID int64, email string) (S
 }
 
 func moveSCIMEmail(ctx context.Context, tx *sql.Tx, userID int64, email string) error {
-	// The person's own additional address becomes the primary one, with its proof; migration 125 refuses it in both places.
 	var verified sql.NullTime
 	err := tx.QueryRowContext(ctx, `DELETE FROM user_emails WHERE user_id = $1 AND lower(email) = lower($2) RETURNING verified_at`,
 		userID, email).Scan(&verified)

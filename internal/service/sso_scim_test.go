@@ -89,7 +89,6 @@ func TestSAMLSignIn_WhileSCIMIsOn(t *testing.T) {
 func TestSCIM_NameIDFieldRelinksEveryoneOrNobody(t *testing.T) {
 	scim, sso, db := newSCIMAndSSO(t)
 	ctx := context.Background()
-	// Each one's externalId is the other's userName, so a one-by-one update would hit the unique index.
 	scimProvision(t, scim, "a@corp.test.invalid", "b@corp.test.invalid")
 	scimProvision(t, scim, "b@corp.test.invalid", "a@corp.test.invalid")
 

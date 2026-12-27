@@ -556,7 +556,6 @@ user: cn=staff,ou=groups,dc=example,dc=test</textarea>
     saml: { name: 'SAML', saved: { required: ['saml_entity_id', 'saml_sso_url', 'saml_acs_url', 'saml_idp_cert'] }, ready: false, enabled: false }
   };
 
-  // No scim or link in the URL is an instance where SAML was never set up.
   var Q = new URLSearchParams(location.search);
   var link = Q.get('link');
   var scim = link ? 'on' : Q.get('scim') || 'none';

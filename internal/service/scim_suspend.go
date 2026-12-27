@@ -34,8 +34,6 @@ func (s *SCIMService) suspend(ctx context.Context, u *model.SCIMUser) error {
 	return nil
 }
 
-// unsuspend leaves a suspension an admin made in place, and still answers active: true, or the identity provider would
-// send it again on every sync.
 func (s *SCIMService) unsuspend(ctx context.Context, u *model.SCIMUser) error {
 	changed, err := s.store.Unsuspend(ctx, u.UserID)
 	if err != nil {
@@ -48,7 +46,6 @@ func (s *SCIMService) unsuspend(ctx context.Context, u *model.SCIMUser) error {
 	return nil
 }
 
-// DeleteUser suspends and unlinks the account; only a superadmin deletes one.
 func (s *SCIMService) DeleteUser(ctx context.Context, id string) error {
 	u, err := s.getUser(ctx, id)
 	if err != nil {
@@ -69,7 +66,6 @@ func (s *SCIMService) DeleteUser(ctx context.Context, id string) error {
 	return nil
 }
 
-// unlink stores a random password, because an account with none can't be given a reset link.
 func (s *SCIMService) unlink(ctx context.Context, userID int64, leaveGroups bool) (string, []model.MembershipChange, error) {
 	secret, err := randomHex(32)
 	if err != nil {
