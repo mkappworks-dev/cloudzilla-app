@@ -69,24 +69,34 @@ func TestPendingComment_OnlyItsAuthorSeesIt(t *testing.T) {
 }
 
 func TestPendingComment_EveryByIDEndpointIs404ForAnotherUser(t *testing.T) {
+	const missingID = 999999999
 	f := newPendingFixture(t)
-	cid, tid := strconv.FormatInt(f.commentID, 10), strconv.FormatInt(f.threadID, 10)
-	for _, tc := range []struct{ name, method, path, body string }{
-		{"edit", http.MethodPatch, "/line_comments/" + cid, `{"body":"hijacked"}`},
-		{"delete", http.MethodDelete, "/line_comments/" + cid, ``},
-		{"apply", http.MethodPost, "/line_comments/" + cid + "/apply", ``},
-		{"batch apply", http.MethodPost, "/suggestions/apply", `{"ids":[` + cid + `]}`},
-		{"reply", http.MethodPost, "/line_comments", `{"thread_id":` + tid + `,"body":"hi"}`},
-		{"resolve", http.MethodPost, "/review_threads/" + tid + "/resolve", ``},
-		{"unresolve", http.MethodPost, "/review_threads/" + tid + "/unresolve", ``},
+	comment := func(suffix string) func(int64) string {
+		return func(id int64) string { return fmt.Sprintf("/line_comments/%d%s", id, suffix) }
+	}
+	thread := func(suffix string) func(int64) string {
+		return func(id int64) string { return fmt.Sprintf("/review_threads/%d%s", id, suffix) }
+	}
+	fixed := func(s string) func(int64) string { return func(int64) string { return s } }
+	for _, tc := range []struct {
+		name, method string
+		id           int64
+		path, body   func(id int64) string
+	}{
+		{"edit", http.MethodPatch, f.commentID, comment(""), fixed(`{"body":"hijacked"}`)},
+		{"delete", http.MethodDelete, f.commentID, comment(""), fixed("")},
+		{"apply", http.MethodPost, f.commentID, comment("/apply"), fixed("")},
+		{"batch apply", http.MethodPost, f.commentID, fixed("/suggestions/apply"), func(id int64) string { return fmt.Sprintf(`{"ids":[%d]}`, id) }},
+		{"reply", http.MethodPost, f.threadID, fixed("/line_comments"), func(id int64) string { return fmt.Sprintf(`{"thread_id":%d,"body":"hi"}`, id) }},
+		{"resolve", http.MethodPost, f.threadID, thread("/resolve"), fixed("")},
+		{"unresolve", http.MethodPost, f.threadID, thread("/unresolve"), fixed("")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			rr := requestAPIBody(f.api, tc.method, f.base+tc.path, f.writer.token, tc.body)
+			rr := requestAPIBody(f.api, tc.method, f.base+tc.path(tc.id), f.writer.token, tc.body(tc.id))
 			if rr.Code != http.StatusNotFound {
 				t.Errorf("want 404, got %d %s", rr.Code, rr.Body.String())
 			}
-			missing := requestAPIBody(f.api, tc.method, f.base+strings.ReplaceAll(strings.ReplaceAll(tc.path, cid, "999999999"), tid, "999999999"), f.writer.token,
-				strings.ReplaceAll(strings.ReplaceAll(tc.body, cid, "999999999"), tid, "999999999"))
+			missing := requestAPIBody(f.api, tc.method, f.base+tc.path(missingID), f.writer.token, tc.body(missingID))
 			if missing.Code != rr.Code {
 				t.Errorf("another user's pending comment answers %d, a missing one %d", rr.Code, missing.Code)
 			}
