@@ -196,12 +196,18 @@ templ AdminUser(data view.AdminUserData) {
 				@components.ConfirmIdentityDialog(data.Confirm)
 			}
 			@adminTabs(data.BasePage, "/admin/users")
-			<div class="flex flex-wrap items-center gap-3">
-				<a href="/admin/users" class="text-sm text-muted-foreground hover:underline">Users</a>
-				<span class="text-muted-foreground" aria-hidden="true">/</span>
-				<h1 class="text-2xl font-semibold tracking-tight">{ u.Username }</h1>
-				@adminRoleBadge(u.IsSuperadmin)
-				@adminStatusBadge(u.Suspended())
+			<div>
+				<div class="mb-3 -ml-2">
+					@components.Breadcrumb([]components.BreadcrumbCrumb{
+						{Label: "Users", Href: "/admin/users"},
+						{Label: u.Username, Current: true},
+					})
+				</div>
+				<div class="flex flex-wrap items-center gap-3">
+					<h1 class="text-2xl font-semibold tracking-tight wrap-anywhere">{ u.Username }</h1>
+					@adminRoleBadge(u.IsSuperadmin)
+					@adminStatusBadge(u.Suspended())
+				</div>
 			</div>
 			@components.Card(nil) {
 				@components.CardHeader() {
@@ -285,6 +291,10 @@ templ AdminUser(data view.AdminUserData) {
 				@adminUserDelete(data)
 			}
 		</div>
+		if !data.Self {
+			@adminUserDialogs(data)
+			@adminDialogScript()
+		}
 	}
 }
 
@@ -307,19 +317,7 @@ templ adminUserActions(data view.AdminUserData) {
 					}
 				} else {
 					@adminActionRow("Suspend", "Signs the account out everywhere and blocks sign-in, tokens, SSH keys and deploy keys on its repositories. Its content stays visible.") {
-						@adminActionForm(u.Username, "suspend", "Account suspended") {
-							<div class="min-w-0">
-								<label for="suspend-reason" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Reason (optional, recorded in the audit log)</label>
-								@components.Input(templ.Attributes{
-									"id":        "suspend-reason",
-									"type":      "text",
-									"name":      "reason",
-									"maxlength": "500",
-									"class":     "w-72",
-								})
-							</div>
-							@adminActionButton(components.ButtonDestructiveOutline, "Suspend", "Suspend @"+u.Username+"?", adminSuspendMessage(u.Username, data.Detail.SoleOwnedOrgs), true)
-						}
+						@adminDialogButton("admin-suspend-user", "Suspend")
 					}
 				}
 				if u.IsSuperadmin {
@@ -481,37 +479,55 @@ templ adminUserDelete(data view.AdminUserData) {
 			}
 		}
 		@components.CardContent() {
-			<form hx-post={ adminUserAction(u.Username, "delete") } hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast("Account deleted")}... } data-confirm-identity="Delete account" x-data={ templ.JSONString(map[string]string{"typed": "", "want": u.Username}) } class="flex flex-wrap items-end justify-end gap-3">
-				<div id="admin-user-delete-error" class="basis-full empty:hidden"></div>
-				<div class="min-w-0">
-					<label for="delete-user-confirm" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Type <span class="font-mono">{ u.Username }</span> to confirm</label>
+			<div class="flex justify-end">
+				@adminDialogButton("admin-delete-user", "Delete account")
+			</div>
+		}
+	}
+}
+
+templ adminDialogButton(dialog, label string) {
+	@components.Button(components.ButtonDestructive, components.ButtonSizeDefault, templ.Attributes{"type": "button", "data-admin-dialog": dialog, "aria-haspopup": "dialog"}) {
+		{ label }
+	}
+}
+
+templ adminUserDialogs(data view.AdminUserData) {
+	{{ u := data.Detail.User }}
+	if !u.Suspended() {
+		@adminDialog("admin-suspend-user") {
+			<form hx-post={ adminUserAction(u.Username, "suspend") } data-confirm-identity="Suspend" hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast("Account suspended")}... } class="p-5 space-y-4">
+				@adminUserDialogHead("admin-suspend-user", "Suspend", u.Username, adminSuspendMessage(u.Username, data.Detail.SoleOwnedOrgs))
+				<div>
+					<label for="suspend-reason" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Reason (optional, recorded in the audit log)</label>
 					@components.Input(templ.Attributes{
-						"id":           "delete-user-confirm",
-						"type":         "text",
-						"name":         "confirm_username",
-						"required":     "required",
-						"autocomplete": "off",
-						"x-model":      "typed",
-						":aria-invalid": "typed.trim() !== '' && typed.trim() !== want ? 'true' : null",
-						"aria-describedby": "delete-user-mismatch",
-						"class":        "w-56",
+						"id":        "suspend-reason",
+						"type":      "text",
+						"name":      "reason",
+						"maxlength": "500",
+						"class":     "w-full",
 					})
-					<p id="delete-user-mismatch" x-show="typed.trim() !== '' && typed.trim() !== want" x-cloak class="mt-1 text-[12px] text-destructive">{ "Doesn't match " + u.Username }</p>
 				</div>
-				@components.Button(components.ButtonDestructive, components.ButtonSizeDefault, templ.Attributes{
-					"type":                "submit",
-					":disabled":           "typed.trim() !== want",
-					"data-confirm-action": "true",
-					"data-confirm-title":  "Delete @" + u.Username + "?",
-					"data-confirm-msg":    "This permanently deletes @" + u.Username + " and its personal repositories. This cannot be undone.",
-					"data-confirm-label":  "Delete account",
-					"data-confirm-danger": "true",
-				}) {
-					Delete account
-				}
+				@components.ConfirmNameFieldAs("suspend-user", "confirm_username", u.Username)
+				@adminDialogButtons("Suspend", true)
 			</form>
 		}
 	}
+	@adminDialog("admin-delete-user") {
+		<form hx-post={ adminUserAction(u.Username, "delete") } data-confirm-identity="Delete account" hx-swap="none" { templ.Attributes{"hx-on::after:request": stashToast("Account deleted")}... } class="p-5 space-y-4">
+			@adminUserDialogHead("admin-delete-user", "Delete", u.Username, "This permanently deletes @"+u.Username+" and its personal repositories. This cannot be undone.")
+			<div id="admin-user-delete-error" class="empty:hidden"></div>
+			@components.ConfirmNameFieldAs("delete-user", "confirm_username", u.Username)
+			@adminDialogButtons("Delete account", true)
+		</form>
+	}
+}
+
+templ adminUserDialogHead(id, verb, username, msg string) {
+	<div>
+		<h2 id={ id + "-title" } class="text-base font-semibold leading-tight wrap-anywhere">{ verb } <span class="font-mono text-[15px]">{ "@" + username }</span>?</h2>
+		<p class="mt-1 text-[13px] text-muted-foreground wrap-anywhere">{ msg }</p>
+	</div>
 }
 
 templ adminUsernameCard(data view.AdminUserData) {
