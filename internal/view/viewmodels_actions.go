@@ -261,6 +261,8 @@ type DeploymentGateView struct {
 	HasReviewers                   bool
 	MayApprove, MayReject, MayPass bool
 	OwnRun                         bool
+	// How many people may review, and how many of them can't see the Run of a private branch.
+	Reviewing, Uninvited int
 }
 
 type DeploymentView struct {

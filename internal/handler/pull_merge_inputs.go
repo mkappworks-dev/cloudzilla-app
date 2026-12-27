@@ -336,12 +336,12 @@ func (h *Handler) mergePublish(ctx context.Context, refs service.RefView, pull *
 	return out
 }
 
-func (h *Handler) headStatuses(ctx context.Context, refs service.RefView, owner, repoName string, pull *model.PullRequest) []model.CommitStatus {
+func (h *Handler) headStatuses(ctx context.Context, refs service.RefView, pull *model.PullRequest) []model.CommitStatus {
 	head, _, err := h.Services.Code.ResolveRef(ctx, refs, pull.HeadRef())
 	if err != nil {
 		return nil
 	}
-	statuses, _ := h.Services.CommitStatus.List(ctx, owner, repoName, head.Hash.String())
+	statuses, _ := h.Services.CommitStatus.List(ctx, refs, head.Hash.String())
 	return statuses
 }
 

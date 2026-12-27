@@ -208,6 +208,13 @@ func notNil(ids []int64) []int64 {
 	return ids
 }
 
+func notNilNames(names []string) []string {
+	if names == nil {
+		return []string{}
+	}
+	return names
+}
+
 type PullTips struct {
 	Numbers map[int]bool
 	SHAs    map[string]bool
@@ -398,6 +405,11 @@ func (s *InviteListStore) MakeVisible(ctx context.Context, listID int64) ([]stri
 		 WHERE state = 'open' AND $1 IN (head_list_id, base_list_id)`, listID); err != nil {
 		return nil, fmt.Errorf("invite list open pulls: %w", err)
 	}
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE workflow_runs SET list_id = NULL WHERE list_id = $1 AND ref IN (SELECT 'refs/heads/' || n FROM unnest($2::text[]) n)`,
+		listID, notNilNames(names)); err != nil {
+		return nil, fmt.Errorf("invite list runs: %w", err)
+	}
 	return names, tx.Commit()
 }
 
@@ -529,6 +541,13 @@ func (s *InviteListStore) MakePrivate(ctx context.Context, repoID, listID, creat
 	}
 	if err != nil {
 		return 0, nil, fmt.Errorf("make private, branches: %w", err)
+	}
+	// A pull request's Run follows the pull request.
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE workflow_runs SET list_id = $3
+		 WHERE repo_id = $1 AND pull_request_id IS NULL AND ref IN (SELECT 'refs/heads/' || n FROM unnest($2::text[]) n)`,
+		repoID, branches, listID); err != nil {
+		return 0, nil, fmt.Errorf("make private, runs: %w", err)
 	}
 	// A merged pull request into a branch still shows commits of it. One merged from it shows what its base shows.
 	rows, err := tx.QueryContext(ctx,

@@ -25,6 +25,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -166,7 +167,7 @@ func TestRunnerAPI_FakeRunnerRunsAJobEndToEnd(t *testing.T) {
 	if run := e.run(t); run.Status != model.CIStatusFailure {
 		t.Errorf("run = %s, want failure", run.Status)
 	}
-	statuses, _ := e.svcs.CommitStatus.List(context.Background(), e.r.owner.name, e.r.name, e.sha)
+	statuses, _ := e.svcs.CommitStatus.List(context.Background(), service.FullView(&model.Repository{ID: e.r.id}), e.sha)
 	got := map[string]model.CommitStatusState{}
 	for _, cs := range statuses {
 		got[cs.Context] = cs.State

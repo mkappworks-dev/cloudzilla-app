@@ -221,6 +221,16 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 			slog.Warn("workflow_run webhook: repo lookup failed", "repo_id", run.RepoID, "error", err)
 			return
 		}
+		if run.Status == model.CIStatusFailure {
+			go notifSvc.NotifyRunFailed(context.Background(), *repo, run)
+		}
+		// The branch can have become private since the Run started.
+		if now, err := stores.WorkflowRun.GetRun(context.Background(), run.ID); err != nil || now.Private() {
+			if err != nil {
+				slog.Warn("workflow_run webhook: run lookup failed", "run_id", run.ID, "error", err)
+			}
+			return
+		}
 		// A pull request Run's ref is refs/pull/N/head, which names no branch; the pull request's head branch does.
 		if run.PullRequestID != nil {
 			if pr, err := stores.Pull.GetByID(context.Background(), *run.PullRequestID); err == nil {
@@ -228,9 +238,6 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 			}
 		}
 		go webhookSvc.Dispatch(repo.ID, "workflow_run", webhookSvc.WorkflowRunPayload(*repo, run, workflowRunSvc.runURL(repo, &run)))
-		if run.Status == model.CIStatusFailure {
-			go notifSvc.NotifyRunFailed(context.Background(), *repo, run)
-		}
 	})
 	repoSvc.WithAfterMove(func(old model.Repository) {
 		cur, err := stores.Repo.GetByID(context.Background(), old.ID)

@@ -208,6 +208,10 @@ func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy boo
 	if !ok {
 		return
 	}
+	seen, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	ctx := r.Context()
 	viewer := viewerOf(r)
 	canWrite := viewer != nil && h.Services.Repo.CanWrite(ctx, repo, *viewer)
@@ -262,7 +266,7 @@ func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy boo
 	}
 
 	if filter.Source == view.SourceStatuses {
-		commits, more, err := h.Services.CommitStatus.ListRecentCommits(ctx, repo.ID, owner, repoName, page, actionsPageSize)
+		commits, more, err := h.Services.CommitStatus.ListRecentCommits(ctx, seen, page, actionsPageSize)
 		if err != nil {
 			slog.Error("PageActions: ListRecentCommits failed", "owner", owner, "repo", repoName, "error", err)
 			h.ServerError(w, r)
@@ -279,7 +283,7 @@ func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy boo
 		return
 	}
 
-	runs, more, err := h.Services.WorkflowRun.ListRunsPage(ctx, repo.ID, model.RunFilter{
+	runs, more, err := h.Services.WorkflowRun.ListRunsPage(ctx, seen, model.RunFilter{
 		WorkflowPath: filter.Workflow, Branch: filter.Branch, Status: model.CIStatus(filter.Status), Event: filter.Event,
 	}, page, actionsPageSize)
 	if err != nil {
@@ -293,13 +297,9 @@ func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy boo
 	if more {
 		data.NextURL = pageURL(page + 1)
 	}
-	if facets, err := h.Services.WorkflowRun.RunFacets(ctx, repo.ID); err == nil {
+	if facets, err := h.Services.WorkflowRun.RunFacets(ctx, seen); err == nil {
 		data.Facets = facets
 		data.HasRuns = len(facets.Workflows) > 0
-	}
-	seen, ok := h.refView(w, r, repo)
-	if !ok {
-		return
 	}
 	h.fillRunRows(ctx, seen, repo, runs, &data)
 	if has, err := h.Services.WorkflowRun.HasEnvironments(ctx, repo.ID); err != nil {
@@ -321,7 +321,7 @@ func (h *Handler) pageActions(w http.ResponseWriter, r *http.Request, legacy boo
 			d.Workflow = path.Base(d.Workflows[0].Path)
 			d.Fields = view.DispatchFields{For: dispatchFieldsFor(d.Workflow, d.Ref), Fields: dispatchFields(d.Workflows[0].Inputs, nil, nil)}
 		}
-		d.Branches, d.Tags = h.Services.WorkflowRun.DispatchRefs(ctx, repo)
+		d.Branches, d.Tags = h.Services.WorkflowRun.DispatchRefs(ctx, seen)
 		data.Dispatch = d
 	}
 	if !data.HasRuns {

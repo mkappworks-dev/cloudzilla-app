@@ -41,6 +41,8 @@ type DeploymentGate struct {
 	MayApprove, MayReject, MayPass bool
 	// Set for a reviewer who can't approve because the Run is their own.
 	OwnRun bool
+	// The people who may review here, and how many of them can't see the Run because its branch is private.
+	Reviewers, Uninvited int
 }
 
 func (s *WorkflowRunService) DeploymentGates(ctx context.Context, repo *model.Repository, run *model.WorkflowRun, jobs []model.WorkflowJob, reviews []model.DeploymentReview, viewer *int64) ([]DeploymentGate, error) {
@@ -66,6 +68,11 @@ func (s *WorkflowRunService) DeploymentGates(ctx context.Context, repo *model.Re
 					return nil, err
 				}
 			}
+			if g.NeedsReview && run.Private() {
+				if g.Reviewers, g.Uninvited, err = s.uninvitedReviewers(ctx, repo, run, env.ID); err != nil {
+					return nil, err
+				}
+			}
 			out = append(out, g)
 		}
 		g := &out[i]
@@ -75,6 +82,23 @@ func (s *WorkflowRunService) DeploymentGates(ctx context.Context, repo *model.Re
 		}
 	}
 	return out, nil
+}
+
+func (s *WorkflowRunService) uninvitedReviewers(ctx context.Context, repo *model.Repository, run *model.WorkflowRun, envID int64) (all, uninvited int, err error) {
+	ids, err := s.envs.envs.ReviewerIDs(ctx, envID)
+	if err != nil {
+		return 0, 0, err
+	}
+	for _, id := range ids {
+		v, err := s.code.refAccess.View(ctx, repo, &id)
+		if err != nil {
+			return 0, 0, err
+		}
+		if !v.SeesRun(run) {
+			uninvited++
+		}
+	}
+	return len(ids), uninvited, nil
 }
 
 func (s *WorkflowRunService) standing(ctx context.Context, repo *model.Repository, run *model.WorkflowRun, g *DeploymentGate, userID int64, manages bool) error {
@@ -119,7 +143,7 @@ func (s *WorkflowRunService) ReviewDeployment(ctx context.Context, repo *model.R
 		}
 	}
 	var decided *model.CIEnvironment
-	err := s.mutateRun(ctx, repo, number, func(tx *store.WorkflowRunTx, run *model.WorkflowRun) error {
+	err := s.mutateRun(ctx, repo, number, userID, func(tx *store.WorkflowRunTx, run *model.WorkflowRun) error {
 		if run.Attempt != in.Attempt {
 			return ErrReviewStale
 		}

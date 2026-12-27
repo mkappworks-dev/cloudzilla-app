@@ -41,7 +41,7 @@ func (h *Handler) PageActionsEnvironments(w http.ResponseWriter, r *http.Request
 		return
 	}
 	ctx := r.Context()
-	states, err := h.Services.WorkflowRun.EnvironmentStates(ctx, repo.ID)
+	states, err := h.Services.WorkflowRun.EnvironmentStates(ctx, refs)
 	if err != nil {
 		slog.Error("PageActionsEnvironments", "repo_id", repo.ID, "error", err)
 		h.ServerError(w, r)
@@ -95,7 +95,7 @@ func (h *Handler) PageActionsEnvironment(w http.ResponseWriter, r *http.Request)
 	if p, err := strconv.Atoi(r.URL.Query().Get("page")); err == nil && p > 0 {
 		page = p
 	}
-	history, err := h.Services.WorkflowRun.EnvironmentHistory(ctx, repo.ID, chi.URLParam(r, "name"), page, deploymentsPageSize)
+	history, err := h.Services.WorkflowRun.EnvironmentHistory(ctx, refs, chi.URLParam(r, "name"), page, deploymentsPageSize)
 	if errors.Is(err, service.ErrEnvironmentNotFound) {
 		h.NotFound(w, r)
 		return

@@ -339,7 +339,7 @@ func (s *PullService) listRows(ctx context.Context, owner, repoName string, pull
 			if commit, _, err := s.code.ResolveRef(ctx, FullViewOf(owner, repoName), p.HeadRef()); err == nil {
 				row.HeadSHA = commit.Hash.String()
 				if s.commitStatus != nil {
-					if combined, statuses, err := s.commitStatus.GetCombined(ctx, owner, repoName, row.HeadSHA); err == nil {
+					if combined, statuses, err := s.commitStatus.GetCombined(ctx, FullView(&model.Repository{ID: p.RepoID}), row.HeadSHA); err == nil {
 						row.CIStatus = string(combined)
 						row.CITotal = len(statuses)
 						for _, st := range statuses {

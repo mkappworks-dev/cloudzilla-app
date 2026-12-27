@@ -417,6 +417,9 @@ A cache from an arm64 runner is a miss on an amd64 one, and so is one saved with
 | Pull request of the same repository | the pull request   | the pull request, its base, the default branch |
 | Fork pull request, approved or not  | nothing            | nothing                                        |
 
+A [private branch](#private-branches)'s caches stay with its invite list: a branch that takes the name later has its
+own.
+
 So a branch cannot put files into a build of the default branch. A cache is not a place for secrets: **every Job of a
 branch or pull request in the repository can read the default branch's caches.** Never list a directory that a login
 writes to, such as `~/.docker`. `secrets.*` and `github.token` fail the parse in a cache, because its key is shown in
@@ -564,6 +567,9 @@ tag in a sibling repository could read its secrets.
 public repositories over HTTPS work, on a public address and without redirects. The server fetches a source once and
 keeps the copy ([storage](./storage.md#outside-actions)); runners get it from the server and need no access to that
 host. While a fetch runs, the Run is `queued` and its page says "Fetching actions".
+
+A [private branch](./git-transport.md#private-branches) of any repository, and a commit only it holds, can't be used,
+not even by a Run of that branch: whoever sees a Run sees what it names.
 
 **Private repositories on this Instance** can be used when all of these hold; otherwise the message is that of a
 repository that does not exist:
@@ -732,6 +738,8 @@ stored as a secret would let a Workflow approve itself
 - When a newer Run of the same Workflow and ref reaches the environment, older ones that still wait there are cancelled
   as "Superseded by run #N". Runs started by hand (`workflow_dispatch`) are left alone, and so is a re-run of an older
   Run, which is how you roll back.
+- On a [private branch](#private-branches), a reviewer who isn't invited is not asked and can't decide. The waiting Run
+  says how many of the reviewers that is.
 - A Job nobody decided on for 30 days is cancelled as "nobody reviewed it".
 - Deleting an environment cancels the Jobs that wait for it or are queued for it.
 - Timers are checked every 15 seconds.
@@ -1012,6 +1020,25 @@ A waiting claim looks for a Job after 1 s, then 2 s, 4 s and every 5 s, so an id
 within 5 s. The route has no write deadline, so the 25 s wait never hits the server's `write_timeout`. The server writes
 a runner's `last_contact_at` at most every 5 s. A claim builds the Job's spec in the same transaction, so a failure
 leaves the Job `queued` for the next poll.
+
+### Private branches
+
+A Run of a [private branch](./git-transport.md#private-branches), and a Run of a private pull request, is shown to those
+who see that branch or pull request. For everybody else its number answers like one that isn't used: the page, the API,
+the log, its search and the artifacts. The Run list, its filters, the environments and their history leave it out.
+
+- **It follows the branch.** Making a branch private hides its earlier Runs, and making it visible shows them. A Run of
+  a pull request follows the pull request, so it stays hidden until somebody reveals a closed one. When the branch was
+  deleted, its Runs stay with the people on its list.
+- **Tokens.** Both of a Job's tokens see what everybody sees, the private branches on its own Run's invite list, and the
+  Run's own commit. A Job of a visible branch can't fetch a private branch, or a commit of it by its SHA.
+- **Commit statuses** are shown for a commit the viewer sees. When a private Run reported one on a commit that is also
+  on a visible branch, others see the status without the link to the Run. In a repository that ever had a private
+  branch, posting a status to a commit you don't see, or one that isn't there, is `404`.
+- **Required checks** work as on any pull request.
+- **Webhooks.** `workflow_run` isn't sent for a private Run.
+- **Packages.** A Package that a private branch's Run publishes is as visible as its Linked Repository, like every other
+  one. Limit the publishing Job with `if: github.ref == 'refs/heads/main'` when that shows too much.
 
 ## Logs and artifacts
 

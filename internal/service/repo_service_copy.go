@@ -19,11 +19,15 @@ const copyPackWindow = 10
 // lfs names the LFS objects that the copied files point to.
 func (s *RepoService) copyGitDir(ctx context.Context, src *model.Repository, dst string, defaultBranchOnly bool) (all bool, lfs []string, err error) {
 	srcPath, _ := repoDirs(s.cfg.ReposRoot, src.OwnerName, src.Name)
+	var from *gogit.Repository
+	var public RefView
+	var names map[plumbing.ReferenceName]plumbing.Hash
 	var refs *RefAccessService
 	if s.code != nil {
 		refs = s.code.refAccess
 	}
-	// The lock keeps the first private branch from being written into a directory that is being copied.
+	// The lock keeps the first private branch from being written into a directory that is being copied, and a private
+	// branch from being deleted between the two reads, after which it would look visible.
 	err = refs.whileRefsStay(src.ID, func() error {
 		strict := false
 		if refs != nil {
@@ -32,7 +36,14 @@ func (s *RepoService) copyGitDir(ctx context.Context, src *model.Repository, dst
 			}
 		}
 		if strict {
-			return nil
+			if from, err = gogit.PlainOpen(srcPath); err != nil {
+				return err
+			}
+			if names, err = mirroredRefs(from); err != nil {
+				return err
+			}
+			public, err = refs.PublicView(ctx, src)
+			return err
 		}
 		all = true
 		if err := copyDir(srcPath, dst); err != nil {
@@ -46,24 +57,11 @@ func (s *RepoService) copyGitDir(ctx context.Context, src *model.Repository, dst
 	if all || err != nil {
 		return all, nil, err
 	}
-	lfs, err = s.copyPublicRefs(ctx, refs, src, srcPath, dst, defaultBranchOnly)
+	lfs, err = copyPublicRefs(public, from, names, dst, defaultBranchOnly)
 	return false, lfs, err
 }
 
-func (s *RepoService) copyPublicRefs(ctx context.Context, access *RefAccessService, src *model.Repository, srcPath, dst string, defaultBranchOnly bool) ([]string, error) {
-	from, err := gogit.PlainOpen(srcPath)
-	if err != nil {
-		return nil, err
-	}
-	// Read before the view, which then knows of every private branch among them.
-	refs, err := mirroredRefs(from)
-	if err != nil {
-		return nil, err
-	}
-	public, err := access.PublicView(ctx, src)
-	if err != nil {
-		return nil, err
-	}
+func copyPublicRefs(public RefView, from *gogit.Repository, refs map[plumbing.ReferenceName]plumbing.Hash, dst string, defaultBranchOnly bool) ([]string, error) {
 	var tips []plumbing.Hash
 	hasDefault, others := false, false
 	for name, h := range refs {
@@ -71,7 +69,7 @@ func (s *RepoService) copyPublicRefs(ctx context.Context, access *RefAccessServi
 		case name.IsBranch() && !public.SeesBranch(name.Short()):
 			delete(refs, name)
 			continue
-		case name.IsBranch() && name.Short() == src.DefaultBranch:
+		case name.IsBranch() && name.Short() == public.repo.DefaultBranch:
 			hasDefault = true
 		case name.IsBranch() && defaultBranchOnly:
 			others = true
@@ -83,7 +81,7 @@ func (s *RepoService) copyPublicRefs(ctx context.Context, access *RefAccessServi
 	if others && !hasDefault {
 		return nil, ErrForkDefaultBranchMissing
 	}
-	if err := initBareRepo(dst, src.DefaultBranch); err != nil {
+	if err := initBareRepo(dst, public.repo.DefaultBranch); err != nil {
 		return nil, err
 	}
 	if len(tips) == 0 {

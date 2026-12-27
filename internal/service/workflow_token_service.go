@@ -51,7 +51,7 @@ func (s *CIRunnerService) VerifyWorkflowToken(ctx context.Context, raw string) (
 	}
 	perms := jobPermissions(job)
 	g := &jobgrant.Grant{
-		JobID: job.ID, RepoID: repo.ID, OwnerName: repo.OwnerName, RepoName: repo.Name, SHA: run.SHA,
+		JobID: job.ID, RepoID: repo.ID, OwnerName: repo.OwnerName, RepoName: repo.Name, SHA: run.SHA, Lists: run.Lists,
 		BotID: bot.ID, BotName: bot.Username, RepoReadable: true, Permissions: perms,
 	}
 	if run.NoSecrets {

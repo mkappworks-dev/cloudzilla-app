@@ -25,7 +25,8 @@ func (h *Handler) fillDeployments(ctx context.Context, d *view.ActionsRunData, r
 	}
 	for _, g := range gates {
 		v := view.DeploymentGateView{Environment: g.Environment.Name, Attempt: run.Attempt, NeedsReview: g.NeedsReview,
-			MayApprove: g.MayApprove, MayReject: g.MayReject, MayPass: g.MayPass, OwnRun: g.OwnRun}
+			MayApprove: g.MayApprove, MayReject: g.MayReject, MayPass: g.MayPass, OwnRun: g.OwnRun,
+			Reviewing: g.Reviewers, Uninvited: g.Uninvited}
 		names := make([]string, len(g.Jobs))
 		for i, j := range g.Jobs {
 			names[i] = j.Name

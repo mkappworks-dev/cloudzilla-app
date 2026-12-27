@@ -338,7 +338,7 @@ func (c *showcase) seedPulls() error {
 			return err
 		}
 		for _, k := range p.checks {
-			if err := c.svcs.CommitStatus.Upsert(c.ctx, r.OwnerName, r.Name, ref.New.String(), &model.CommitStatus{
+			if err := c.svcs.CommitStatus.Upsert(c.ctx, service.FullView(r.Repository), ref.New.String(), &model.CommitStatus{
 				State: k.state, Context: k.context, Description: k.description,
 				TargetURL: "https://ci.example/" + r.Name + "/" + k.context, CreatorID: c.owner.ID,
 			}); err != nil {
@@ -484,7 +484,7 @@ func (c *showcase) seedStacks() error {
 		c.pulls[p.key] = pr
 		c.report.Pulls++
 		c.event(c.owner, r, model.EventPROpened, map[string]any{"number": pr.Number, "title": pr.Title})
-		if err := c.svcs.CommitStatus.Upsert(c.ctx, r.OwnerName, r.Name, heads[p.key], &model.CommitStatus{
+		if err := c.svcs.CommitStatus.Upsert(c.ctx, service.FullView(r.Repository), heads[p.key], &model.CommitStatus{
 			State: model.CommitStatusSuccess, Context: "tests", Description: "128 tests passed",
 			TargetURL: "https://ci.example/" + r.Name + "/tests", CreatorID: c.owner.ID,
 		}); err != nil {

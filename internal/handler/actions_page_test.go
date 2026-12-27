@@ -13,6 +13,7 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/storage"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
@@ -136,7 +137,7 @@ func TestActionsList_CommitStatusesFilterListsExternalCI(t *testing.T) {
 	repo, _ := e.svcs.Repo.GetByID(context.Background(), e.r.id)
 	cs := &model.CommitStatus{RepoID: e.r.id, SHA: e.sha, Context: "buildkite/linux", State: model.CommitStatusSuccess,
 		Description: "Build 7 passed", CreatorID: e.r.owner.id}
-	if err := e.svcs.CommitStatus.Upsert(context.Background(), repo.OwnerName, repo.Name, e.sha, cs); err != nil {
+	if err := e.svcs.CommitStatus.Upsert(context.Background(), service.FullView(repo), e.sha, cs); err != nil {
 		t.Fatal(err)
 	}
 	page := e.get(t, e.base()+"?source=statuses", e.reader.token, http.StatusOK)
@@ -279,7 +280,7 @@ func TestActionsRun_RerunFailedRunsOnlyTheFailedJob(t *testing.T) {
 	if rr := e.req(http.MethodPost, e.base()+"/runs/1/rerun", e.writer.token, url.Values{"failed": {"1"}}); rr.Code != http.StatusSeeOther || strings.Contains(rr.Header().Get("Location"), "err=") {
 		t.Fatalf("rerun = %d %q", rr.Code, rr.Header().Get("Location"))
 	}
-	run, _ := e.svcs.WorkflowRun.GetRun(context.Background(), e.r.id, 1)
+	run, _ := e.svcs.WorkflowRun.GetRun(context.Background(), service.FullView(&model.Repository{ID: e.r.id}), 1)
 	if run.Attempt != 2 {
 		t.Errorf("attempt = %d", run.Attempt)
 	}
@@ -337,7 +338,7 @@ func TestActionsRun_ForkRunWaitsForApprovalAndOnlyAWriterSeesTheButton(t *testin
 	if rr := e.req(http.MethodPost, e.base()+"/runs/1/approve", e.writer.token, nil); strings.Contains(rr.Header().Get("Location"), "err=") {
 		t.Fatalf("approve: %q", rr.Header().Get("Location"))
 	}
-	if run, _ := e.svcs.WorkflowRun.GetRun(context.Background(), e.r.id, 1); run.Status != model.CIStatusQueued || !run.NoSecrets {
+	if run, _ := e.svcs.WorkflowRun.GetRun(context.Background(), service.FullView(&model.Repository{ID: e.r.id}), 1); run.Status != model.CIStatusQueued || !run.NoSecrets {
 		t.Errorf("run after approve = %+v", run)
 	}
 }

@@ -53,6 +53,9 @@ type JobToken struct {
 	// Keeps the caches of a Workflow of another owner apart.
 	CacheNamespace string
 	NoSecrets      bool
+	// The Run's commit and Invite lists.
+	SHA   string
+	Lists []int64
 }
 
 type CIRunnerService struct {
@@ -475,7 +478,7 @@ func (s *CIRunnerService) VerifyJobToken(ctx context.Context, raw string) (*JobT
 	if head := s.forkHeadRepo(ctx, run); head != nil {
 		cloneID = head.ID
 	}
-	return &JobToken{JobID: job.ID, RunID: run.ID, RepoID: run.RepoID, CloneRepoID: cloneID, EnvironmentID: job.EnvironmentID, CacheNamespace: job.CacheNamespace, NoSecrets: run.NoSecrets}, nil
+	return &JobToken{JobID: job.ID, RunID: run.ID, RepoID: run.RepoID, CloneRepoID: cloneID, EnvironmentID: job.EnvironmentID, CacheNamespace: job.CacheNamespace, NoSecrets: run.NoSecrets, SHA: run.SHA, Lists: run.Lists}, nil
 }
 
 func (s *CIRunnerService) Run(ctx context.Context) {

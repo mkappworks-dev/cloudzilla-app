@@ -138,7 +138,7 @@ func (h *Handler) PagePullChecks(w http.ResponseWriter, r *http.Request) {
 	} else {
 		headSHA = headCommit.Hash.String()
 		var serr error
-		statuses, serr = h.Services.CommitStatus.List(r.Context(), owner, repoName, headSHA)
+		statuses, serr = h.Services.CommitStatus.List(r.Context(), refs, headSHA)
 		if serr != nil {
 			slog.Warn("pull checks: status list failed", "owner", owner, "repo", repoName, "pull_number", number, "error", serr)
 			loadErrChecks = true
@@ -152,7 +152,7 @@ func (h *Handler) PagePullChecks(w http.ResponseWriter, r *http.Request) {
 		canWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
 	}
 
-	runs, rows := h.checkRuns(r.Context(), repo, statuses, canWrite, viewerOf(r))
+	runs, rows := h.checkRuns(r.Context(), refs, repo, statuses, canWrite, viewerOf(r))
 	chromeCounts := h.pullChromeCounts(r.Context(), refs, repo, owner, repoName, pull, pullViewer{viewerIDOf(r), canWrite, readAt}, checksBadge)
 	st := h.pullStack(r.Context(), refs, pull)
 	chromeCounts.Stack = stackChain(owner, repoName, st, pull, "/checks")
@@ -450,9 +450,9 @@ func (h *Handler) pullChromeCounts(ctx context.Context, refs service.RefView, re
 		}
 	}
 	if headSHA != "" {
-		c.HeadCI = h.ciBadge(ctx, repo, headSHA)
+		c.HeadCI = h.ciBadge(ctx, refs, repo, headSHA)
 		if own&checksBadge == 0 {
-			if statuses, err := h.Services.CommitStatus.List(ctx, owner, repoName, headSHA); err == nil {
+			if statuses, err := h.Services.CommitStatus.List(ctx, refs, headSHA); err == nil {
 				c.ChecksTotal, c.ChecksPassed = checkCounts(statuses)
 			} else {
 				logFail("status list", err)

@@ -121,7 +121,11 @@ func (h *Handler) ListWorkflowRuns(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "per_page must be between 1 and "+strconv.Itoa(apiRunsMaxPageSize))
 		return
 	}
-	runs, more, err := h.Services.WorkflowRun.ListRunsPage(r.Context(), repo.ID, filter, page, size)
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
+	runs, more, err := h.Services.WorkflowRun.ListRunsPage(r.Context(), refs, filter, page, size)
 	if err != nil {
 		slog.Error("actions api: list runs", "repo_id", repo.ID, "error", err)
 		writeError(w, http.StatusInternalServerError, "internal error")
@@ -188,7 +192,11 @@ func (h *Handler) controlWorkflowRun(w http.ResponseWriter, r *http.Request, fn 
 		writeError(w, http.StatusNotFound, "not found")
 		return
 	}
-	if _, err := h.Services.WorkflowRun.GetRun(r.Context(), repo.ID, number); err != nil {
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
+	if _, err := h.Services.WorkflowRun.GetRun(r.Context(), refs, number); err != nil {
 		writeError(w, http.StatusNotFound, "not found")
 		return
 	}
@@ -196,7 +204,7 @@ func (h *Handler) controlWorkflowRun(w http.ResponseWriter, r *http.Request, fn 
 		apiActionsError(w, err)
 		return
 	}
-	run, err := h.Services.WorkflowRun.GetRun(r.Context(), repo.ID, number)
+	run, err := h.Services.WorkflowRun.GetRun(r.Context(), refs, number)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return

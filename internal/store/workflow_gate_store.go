@@ -88,19 +88,19 @@ func (t *WorkflowRunTx) OlderRunsAtGate(ctx context.Context, run *model.Workflow
 		run.RepoID, run.WorkflowPath, run.Ref, run.PullRequestID, run.Number, run.Event == model.RunEventSchedule, envID)
 }
 
-// The number of a newer Run that has reached the environment and was not refused there, or 0.
-func (t *WorkflowRunTx) NewerRunAtGate(ctx context.Context, run *model.WorkflowRun, envID int64) (int, error) {
-	var n int
-	err := t.q.QueryRowContext(ctx,
-		`SELECT COALESCE(MAX(r.number), 0) FROM workflow_runs r JOIN workflow_jobs j ON j.run_id = r.id
-		  WHERE r.repo_id = $1 AND r.workflow_path = $2 AND r.ref = $3 AND r.pull_request_id IS NOT DISTINCT FROM $4 AND r.number > $5
-		    AND r.event <> 'workflow_dispatch' AND (r.event = 'schedule') = $6
-		    AND j.environment_id = $7 AND j.gate_at IS NOT NULL AND j.status IN ('waiting', 'queued', 'running', 'success')`,
-		run.RepoID, run.WorkflowPath, run.Ref, run.PullRequestID, run.Number, run.Event == model.RunEventSchedule, envID).Scan(&n)
-	if err != nil {
-		return 0, fmt.Errorf("newer run at environment gate: %w", err)
+// The newest later Run that has reached the environment and was not refused there, or nil.
+func (t *WorkflowRunTx) NewerRunAtGate(ctx context.Context, run *model.WorkflowRun, envID int64) (*model.WorkflowRun, error) {
+	runs, err := t.queryRuns(ctx,
+		`WHERE repo_id = $1 AND workflow_path = $2 AND ref = $3 AND pull_request_id IS NOT DISTINCT FROM $4 AND number > $5
+		   AND event <> 'workflow_dispatch' AND (event = 'schedule') = $6
+		   AND EXISTS (SELECT 1 FROM workflow_jobs j WHERE j.run_id = workflow_runs.id AND j.environment_id = $7
+		                 AND j.gate_at IS NOT NULL AND j.status IN ('waiting', 'queued', 'running', 'success'))
+		 ORDER BY number DESC LIMIT 1`,
+		run.RepoID, run.WorkflowPath, run.Ref, run.PullRequestID, run.Number, run.Event == model.RunEventSchedule, envID)
+	if err != nil || len(runs) == 0 {
+		return nil, err
 	}
-	return n, nil
+	return &runs[0], nil
 }
 
 // Queued Jobs too, which have passed the gate and have not started.

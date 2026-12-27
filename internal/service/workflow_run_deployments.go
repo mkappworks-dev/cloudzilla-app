@@ -33,24 +33,25 @@ func (s *WorkflowRunService) HasEnvironments(ctx context.Context, repoID int64) 
 	return len(envs) > 0, err
 }
 
-func (s *WorkflowRunService) EnvironmentStates(ctx context.Context, repoID int64) ([]EnvironmentState, error) {
+func (s *WorkflowRunService) EnvironmentStates(ctx context.Context, v RefView) ([]EnvironmentState, error) {
+	repoID := v.repoID()
 	envs, err := s.envs.List(ctx, repoID)
 	if err != nil || len(envs) == 0 {
 		return nil, err
 	}
-	live, err := s.runs.LiveDeployments(ctx, repoID)
+	live, err := s.runs.LiveDeployments(ctx, repoID, v.pullSight())
 	if err != nil {
 		return nil, err
 	}
-	latest, err := s.runs.LatestDeployments(ctx, repoID)
+	latest, err := s.runs.LatestDeployments(ctx, repoID, v.pullSight())
 	if err != nil {
 		return nil, err
 	}
-	liveByEnv, err := s.deploymentsByEnvironment(ctx, repoID, live)
+	liveByEnv, err := s.deploymentsByEnvironment(ctx, v, live)
 	if err != nil {
 		return nil, err
 	}
-	latestByEnv, err := s.deploymentsByEnvironment(ctx, repoID, latest)
+	latestByEnv, err := s.deploymentsByEnvironment(ctx, v, latest)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +67,8 @@ func (s *WorkflowRunService) EnvironmentStates(ctx context.Context, repoID int64
 }
 
 // EnvironmentHistory also finds an environment that was deleted, as long as something was deployed to it.
-func (s *WorkflowRunService) EnvironmentHistory(ctx context.Context, repoID int64, name string, page, size int) (*EnvironmentHistory, error) {
+func (s *WorkflowRunService) EnvironmentHistory(ctx context.Context, v RefView, name string, page, size int) (*EnvironmentHistory, error) {
+	repoID := v.repoID()
 	h := &EnvironmentHistory{}
 	env, err := s.envs.Get(ctx, repoID, name)
 	switch {
@@ -77,7 +79,7 @@ func (s *WorkflowRunService) EnvironmentHistory(ctx context.Context, repoID int6
 	default:
 		h.Name = env.Name
 	}
-	jobs, more, err := s.runs.ListDeployments(ctx, repoID, name, size, (max(page, 1)-1)*size)
+	jobs, more, err := s.runs.ListDeployments(ctx, repoID, v.pullSight(), name, size, (max(page, 1)-1)*size)
 	if err != nil {
 		return nil, err
 	}
@@ -88,13 +90,13 @@ func (s *WorkflowRunService) EnvironmentHistory(ctx context.Context, repoID int6
 		h.Name = jobs[0].Environment
 	}
 	h.More = more
-	if h.Deployments, err = s.deployments(ctx, repoID, jobs); err != nil {
+	if h.Deployments, err = s.deployments(ctx, v, jobs); err != nil {
 		return nil, err
 	}
 	if h.Deleted {
 		return h, nil
 	}
-	live, err := s.runs.LiveDeployments(ctx, repoID)
+	live, err := s.runs.LiveDeployments(ctx, repoID, v.pullSight())
 	if err != nil {
 		return nil, err
 	}
@@ -106,8 +108,8 @@ func (s *WorkflowRunService) EnvironmentHistory(ctx context.Context, repoID int6
 	return h, nil
 }
 
-func (s *WorkflowRunService) deploymentsByEnvironment(ctx context.Context, repoID int64, jobs []model.WorkflowJob) (map[string]*Deployment, error) {
-	ds, err := s.deployments(ctx, repoID, jobs)
+func (s *WorkflowRunService) deploymentsByEnvironment(ctx context.Context, v RefView, jobs []model.WorkflowJob) (map[string]*Deployment, error) {
+	ds, err := s.deployments(ctx, v, jobs)
 	if err != nil {
 		return nil, err
 	}
@@ -118,7 +120,7 @@ func (s *WorkflowRunService) deploymentsByEnvironment(ctx context.Context, repoI
 	return out, nil
 }
 
-func (s *WorkflowRunService) deployments(ctx context.Context, repoID int64, jobs []model.WorkflowJob) ([]Deployment, error) {
+func (s *WorkflowRunService) deployments(ctx context.Context, v RefView, jobs []model.WorkflowJob) ([]Deployment, error) {
 	if len(jobs) == 0 {
 		return nil, nil
 	}
@@ -126,7 +128,7 @@ func (s *WorkflowRunService) deployments(ctx context.Context, repoID int64, jobs
 	for i, j := range jobs {
 		ids[i] = j.RunID
 	}
-	runs, err := s.runs.ListRunsByIDs(ctx, repoID, ids)
+	runs, err := s.runs.ListRunsByIDs(ctx, v.repoID(), v.pullSight(), ids)
 	if err != nil {
 		return nil, err
 	}
@@ -134,9 +136,12 @@ func (s *WorkflowRunService) deployments(ctx context.Context, repoID int64, jobs
 	for _, r := range runs {
 		byID[r.ID] = r
 	}
-	out := make([]Deployment, len(jobs))
-	for i, j := range jobs {
-		out[i] = Deployment{Job: j, Run: byID[j.RunID]}
+	out := make([]Deployment, 0, len(jobs))
+	for _, j := range jobs {
+		// Missing when it became private since jobs was read.
+		if run, ok := byID[j.RunID]; ok {
+			out = append(out, Deployment{Job: j, Run: run})
+		}
 	}
 	return out, nil
 }

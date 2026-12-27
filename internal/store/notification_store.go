@@ -73,7 +73,7 @@ func subjectVisible(n, u string) string {
 	AND NOT EXISTS (SELECT 1 FROM pull_requests sp WHERE ` + n + `.subject_kind = 'pull' AND sp.repo_id = ` + n + `.repo_id
 		AND sp.number = ` + n + `.subject_id AND NOT ` + pullVisibleTo("sp", u) + `)
 	AND NOT EXISTS (SELECT 1 FROM workflow_runs sr WHERE ` + n + `.type IN ('run_failed', 'deployment_review') AND sr.repo_id = ` + n + `.repo_id
-		AND sr.number = ` + n + `.subject_id AND NOT ` + listsOpenTo("sr.repo_id", u, "sr.list_id") + `)
+		AND sr.number = ` + n + `.subject_id AND NOT ` + runVisibleTo("sr", u) + `)
 	AND (` + n + `.type <> 'branch_invite' OR ` + onInviteList(n+".subject_id", u) + `)`
 }
 

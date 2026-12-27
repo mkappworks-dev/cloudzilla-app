@@ -85,19 +85,19 @@ func gitAuthChallenge(w http.ResponseWriter) {
 // that can fail without revealing the repo (path, token) is checked first, and a
 // caller who can't read the repo gets exactly what a missing repo gets: a 401
 // challenge when anonymous, so git prompts for credentials, otherwise a 404.
-func (h *Handler) gitReadableRepo(w http.ResponseWriter, r *http.Request, owner, repoName string) (*model.Repository, *gitUser, bool) {
+func (h *Handler) gitReadableRepo(w http.ResponseWriter, r *http.Request, owner, repoName string) (*model.Repository, *gitUser, *service.JobToken, bool) {
 	if !validGitName(owner) || !validGitName(repoName) {
 		http.Error(w, "invalid repository path", http.StatusBadRequest)
-		return nil, nil, false
+		return nil, nil, nil, false
 	}
 	if _, password, ok := r.BasicAuth(); ok && strings.HasPrefix(password, service.JobTokenPrefix) {
-		repo, ok := h.gitJobTokenRepo(w, r, owner, repoName, password)
-		return repo, nil, ok
+		repo, job, ok := h.gitJobTokenRepo(w, r, owner, repoName, password)
+		return repo, nil, job, ok
 	}
 	gu, err := h.resolveGitUser(r)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusForbidden)
-		return nil, nil, false
+		return nil, nil, nil, false
 	}
 	var uid *int64
 	if gu != nil {
@@ -105,14 +105,14 @@ func (h *Handler) gitReadableRepo(w http.ResponseWriter, r *http.Request, owner,
 	}
 	repo, err := h.Services.Repo.Get(r.Context(), owner, repoName)
 	if err == nil && h.Services.Repo.CanRead(r.Context(), repo, uid) {
-		return repo, gu, true
+		return repo, gu, nil, true
 	}
 	if err != nil {
 		// Only a caller who can read the target is told the repo moved.
 		if moved, aerr := h.Services.Repo.ResolveAlias(r.Context(), owner, repoName); aerr == nil &&
 			h.Services.Repo.CanRead(r.Context(), moved, uid) {
 			gitMovedRedirect(w, r, moved)
-			return nil, nil, false
+			return nil, nil, nil, false
 		}
 	}
 	if gu == nil {
@@ -120,7 +120,7 @@ func (h *Handler) gitReadableRepo(w http.ResponseWriter, r *http.Request, owner,
 	} else {
 		http.Error(w, "repository not found", http.StatusNotFound)
 	}
-	return nil, nil, false
+	return nil, nil, nil, false
 }
 
 func isUploadPackRequest(r *http.Request) bool {
@@ -136,26 +136,26 @@ func isUploadPackRequest(r *http.Request) bool {
 // gitJobTokenRepo authorises a runner's per-job token: fetch from the one repo its Job runs in, nothing else. The
 // token bypasses user permissions on purpose, since the Job's triggering user may be gone, so every other path
 // (push, another repo) must be refused here. A repo other than the Job's looks missing, as an unreadable one does.
-func (h *Handler) gitJobTokenRepo(w http.ResponseWriter, r *http.Request, owner, repoName, token string) (*model.Repository, bool) {
+func (h *Handler) gitJobTokenRepo(w http.ResponseWriter, r *http.Request, owner, repoName, token string) (*model.Repository, *service.JobToken, bool) {
 	if !isUploadPackRequest(r) {
 		http.Error(w, "a job token can only fetch", http.StatusForbidden)
-		return nil, false
+		return nil, nil, false
 	}
 	jt, err := h.Services.CIRunner.VerifyJobToken(r.Context(), token)
 	if errors.Is(err, service.ErrRunnerUnauthorized) {
 		gitAuthChallenge(w)
-		return nil, false
+		return nil, nil, false
 	}
 	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
-		return nil, false
+		return nil, nil, false
 	}
 	repo, err := h.Services.Repo.Get(r.Context(), owner, repoName)
 	if err != nil || repo.ID != jt.CloneRepoID {
 		http.Error(w, "repository not found", http.StatusNotFound)
-		return nil, false
+		return nil, nil, false
 	}
-	return repo, true
+	return repo, jt, true
 }
 
 // info/refs is a GET, so 301 lets git rebase its remote onto the new URL; the POSTs get 308 so the body is replayed.
@@ -197,12 +197,17 @@ func (h *Handler) gitCanPush(w http.ResponseWriter, r *http.Request, repo *model
 	return false
 }
 
-func (h *Handler) gitRefView(w http.ResponseWriter, r *http.Request, repo *model.Repository, gu *gitUser) (service.RefView, bool) {
-	var viewer *int64
-	if gu != nil {
-		viewer = &gu.ID
+func (h *Handler) gitRefView(w http.ResponseWriter, r *http.Request, repo *model.Repository, gu *gitUser, job *service.JobToken) (service.RefView, bool) {
+	var refs service.RefView
+	var err error
+	switch {
+	case job != nil:
+		refs, err = h.Services.RefAccess.JobView(r.Context(), repo, job)
+	case gu != nil:
+		refs, err = h.Services.RefAccess.View(r.Context(), repo, &gu.ID)
+	default:
+		refs, err = h.Services.RefAccess.PublicView(r.Context(), repo)
 	}
-	refs, err := h.Services.RefAccess.View(r.Context(), repo, viewer)
 	if err != nil {
 		slog.Error("git-http: ref view", "repo_id", repo.ID, "error", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)
@@ -221,14 +226,14 @@ func (h *Handler) GitInfoRefs(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	repo, gu, ok := h.gitReadableRepo(w, r, owner, repoName)
+	repo, gu, job, ok := h.gitReadableRepo(w, r, owner, repoName)
 	if !ok {
 		return
 	}
 	if svc == "git-receive-pack" && !h.gitCanPush(w, r, repo, gu) {
 		return
 	}
-	refs, ok := h.gitRefView(w, r, repo, gu)
+	refs, ok := h.gitRefView(w, r, repo, gu, job)
 	if !ok {
 		return
 	}
@@ -298,11 +303,11 @@ func (h *Handler) GitUploadPack(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := strings.TrimSuffix(chi.URLParam(r, "repo"), ".git")
 
-	repo, gu, ok := h.gitReadableRepo(w, r, owner, repoName)
+	repo, gu, job, ok := h.gitReadableRepo(w, r, owner, repoName)
 	if !ok {
 		return
 	}
-	refs, ok := h.gitRefView(w, r, repo, gu)
+	refs, ok := h.gitRefView(w, r, repo, gu, job)
 	if !ok {
 		return
 	}
@@ -386,11 +391,11 @@ func (h *Handler) GitReceivePack(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := strings.TrimSuffix(chi.URLParam(r, "repo"), ".git")
 
-	repo, gu, ok := h.gitReadableRepo(w, r, owner, repoName)
+	repo, gu, job, ok := h.gitReadableRepo(w, r, owner, repoName)
 	if !ok || !h.gitCanPush(w, r, repo, gu) {
 		return
 	}
-	refs, ok := h.gitRefView(w, r, repo, gu)
+	refs, ok := h.gitRefView(w, r, repo, gu, job)
 	if !ok {
 		return
 	}

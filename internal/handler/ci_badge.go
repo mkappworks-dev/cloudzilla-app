@@ -7,11 +7,12 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-func (h *Handler) ciBadges(ctx context.Context, repo *model.Repository, shas []string) map[string]components.CIBadge {
-	cis, err := h.Services.CommitStatus.CIBySHAs(ctx, repo.ID, shas)
+func (h *Handler) ciBadges(ctx context.Context, refs service.RefView, repo *model.Repository, shas []string) map[string]components.CIBadge {
+	cis, err := h.Services.CommitStatus.CIBySHAs(ctx, refs, shas)
 	if err != nil {
 		slog.Warn("ci badges: status lookup failed", "repo_id", repo.ID, "error", err)
 		return nil
@@ -29,6 +30,6 @@ func (h *Handler) ciBadges(ctx context.Context, repo *model.Repository, shas []s
 	return out
 }
 
-func (h *Handler) ciBadge(ctx context.Context, repo *model.Repository, sha string) components.CIBadge {
-	return h.ciBadges(ctx, repo, []string{sha})[sha]
+func (h *Handler) ciBadge(ctx context.Context, refs service.RefView, repo *model.Repository, sha string) components.CIBadge {
+	return h.ciBadges(ctx, refs, repo, []string{sha})[sha]
 }

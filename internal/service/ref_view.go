@@ -15,6 +15,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
@@ -86,10 +87,20 @@ type refLimits struct {
 	lists []int64
 	// Live private branches that none of lists opens.
 	hidden map[string]bool
+	// The commit of a Job's own Run, which its branch may have left behind. Zero for any other viewer.
+	run plumbing.Hash
 }
 
 // View returns an error rather than a wider view when a lookup fails.
 func (s *RefAccessService) View(ctx context.Context, repo *model.Repository, viewerID *int64) (RefView, error) {
+	if viewerID != nil {
+		if g := jobgrant.For(ctx, *viewerID); g != nil {
+			if !s.repos.CanRead(ctx, repo, viewerID) || g.RepoID != repo.ID {
+				return s.limited(ctx, repo, viewerID, nil, plumbing.ZeroHash)
+			}
+			return s.limited(ctx, repo, viewerID, g.Lists, plumbing.NewHash(g.SHA))
+		}
+	}
 	strict, err := s.lists.Strict(ctx, repo.ID)
 	if err != nil {
 		return RefView{}, err
@@ -103,6 +114,22 @@ func (s *RefAccessService) View(ctx context.Context, repo *model.Repository, vie
 			return RefView{}, err
 		}
 	}
+	return s.limited(ctx, repo, viewerID, lists, plumbing.ZeroHash)
+}
+
+// JobView is what the token that a Job's runner fetches with sees: what everybody does, and the Job's own Run.
+func (s *RefAccessService) JobView(ctx context.Context, repo *model.Repository, t *JobToken) (RefView, error) {
+	return s.limited(ctx, repo, nil, t.Lists, plumbing.NewHash(t.SHA))
+}
+
+func (s *RefAccessService) limited(ctx context.Context, repo *model.Repository, viewerID *int64, lists []int64, run plumbing.Hash) (RefView, error) {
+	strict, err := s.lists.Strict(ctx, repo.ID)
+	if err != nil {
+		return RefView{}, err
+	}
+	if !strict {
+		return RefView{repo: repo, viewer: viewerID, asked: true}, nil
+	}
 	branches, err := s.lists.LiveBranches(ctx, repo.ID)
 	if err != nil {
 		return RefView{}, err
@@ -113,7 +140,7 @@ func (s *RefAccessService) View(ctx context.Context, repo *model.Repository, vie
 			hidden[name] = true
 		}
 	}
-	return RefView{repo: repo, limits: &refLimits{svc: s, lists: lists, hidden: hidden}, viewer: viewerID, asked: true}, nil
+	return RefView{repo: repo, limits: &refLimits{svc: s, lists: lists, hidden: hidden, run: run}, viewer: viewerID, asked: true}, nil
 }
 
 // PublicView is what a reader on no Invite list sees. Anything built once and shown to everyone is built from it.
@@ -182,6 +209,14 @@ func (v RefView) SeesPull(p *model.PullRequest) bool {
 		return true
 	}
 	return p.Lists != nil && v.onList(p.Lists.Head) && v.onList(p.Lists.Base)
+}
+
+// SeesRun answers for the branch or the pull request that the Run is of.
+func (v RefView) SeesRun(r *model.WorkflowRun) bool {
+	if v.repo == nil || r == nil || r.RepoID != v.repo.ID {
+		return false
+	}
+	return v.limits == nil || !slices.ContainsFunc(r.Lists, func(id int64) bool { return !slices.Contains(v.limits.lists, id) })
 }
 
 func (v RefView) onList(id *int64) bool {
@@ -262,6 +297,9 @@ func (v RefView) pullTips(ctx context.Context, repo *gogit.Repository) ([]plumbi
 		return nil, err
 	}
 	var tips []plumbing.Hash
+	if !v.limits.run.IsZero() {
+		tips = append(tips, v.limits.run)
+	}
 	for sha := range pulls.SHAs {
 		tips = append(tips, plumbing.NewHash(sha))
 	}

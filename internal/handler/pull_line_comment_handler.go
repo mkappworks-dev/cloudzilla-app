@@ -815,7 +815,7 @@ func (h *Handler) pullStatusPartial(r *http.Request, repo *model.Repository, pr 
 	}
 	st := h.pullStack(ctx, refs, pr)
 	blockers := h.pullBlockers(ctx, refs, repo, owner, repoName, pr, st, h.Services.Repo.CanWrite(ctx, repo, userID), h.Services.Repo.CanManage(ctx, repo, userID))
-	return fragments.PullStatusPartial(stackChain(owner, repoName, st, pr, tab), h.ciBadge(ctx, repo, head.Hash.String()), blockers)
+	return fragments.PullStatusPartial(stackChain(owner, repoName, st, pr, tab), h.ciBadge(ctx, refs, repo, head.Hash.String()), blockers)
 }
 
 func (h *Handler) pendingCount(ctx context.Context, pullID, userID int64) int {

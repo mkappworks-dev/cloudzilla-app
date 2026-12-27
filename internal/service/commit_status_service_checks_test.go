@@ -2,6 +2,7 @@ package service_test
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
@@ -49,6 +50,10 @@ func newCommitChecksEnv(t *testing.T) *commitChecksEnv {
 	}
 }
 
+func (e *commitChecksEnv) view() service.RefView {
+	return service.FullView(&model.Repository{ID: e.repoID, OwnerName: e.owner, Name: e.repoName})
+}
+
 func (e *commitChecksEnv) protect(t *testing.T, pattern string, contexts ...string) {
 	t.Helper()
 	db := testutil.OpenTestDB(t)
@@ -61,7 +66,7 @@ func (e *commitChecksEnv) protect(t *testing.T, pattern string, contexts ...stri
 func (e *commitChecksEnv) report(t *testing.T, sha, checkCtx string, state model.CommitStatusState) {
 	t.Helper()
 	cs := &model.CommitStatus{Context: checkCtx, State: state, CreatorID: e.userID}
-	if err := e.svc.Upsert(context.Background(), e.owner, e.repoName, sha, cs); err != nil {
+	if err := e.svc.Upsert(context.Background(), e.view(), sha, cs); err != nil {
 		t.Fatalf("Upsert: %v", err)
 	}
 }
@@ -83,7 +88,7 @@ func TestCommitStatusService_Upsert_DefaultsContextAndReplacesByContext(t *testi
 	e.report(t, e.headSHA, "", model.CommitStatusSuccess)
 	e.report(t, e.headSHA, "ci/lint", model.CommitStatusFailure)
 
-	list, err := e.svc.List(ctx, e.owner, e.repoName, e.headSHA)
+	list, err := e.svc.List(ctx, e.view(), e.headSHA)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,23 +107,16 @@ func TestCommitStatusService_Upsert_DefaultsContextAndReplacesByContext(t *testi
 	}
 }
 
-func TestCommitStatusService_UnknownRepo(t *testing.T) {
+func TestCommitStatusService_EmptyView_SeesNothing(t *testing.T) {
 	e := newCommitChecksEnv(t)
 	ctx := context.Background()
 
-	checks := map[string]func() error{
-		"Upsert": func() error {
-			return e.svc.Upsert(ctx, e.owner, "nope", e.headSHA, &model.CommitStatus{State: model.CommitStatusSuccess})
-		},
-		"List":        func() error { _, err := e.svc.List(ctx, e.owner, "nope", e.headSHA); return err },
-		"GetCombined": func() error { _, _, err := e.svc.GetCombined(ctx, e.owner, "nope", e.headSHA); return err },
+	if err := e.svc.Upsert(ctx, service.RefView{}, e.headSHA, &model.CommitStatus{State: model.CommitStatusSuccess}); !errors.Is(err, service.ErrStatusCommit) {
+		t.Errorf("Upsert: %v, want ErrStatusCommit", err)
 	}
-	for name, call := range checks {
-		t.Run(name, func(t *testing.T) {
-			if err := call(); err == nil || !strings.Contains(err.Error(), "repo not found") {
-				t.Fatalf("err = %v, want repo not found", err)
-			}
-		})
+	e.report(t, e.headSHA, "", model.CommitStatusSuccess)
+	if state, list, err := e.svc.GetCombined(ctx, service.RefView{}, e.headSHA); err != nil || state != "" || len(list) != 0 {
+		t.Errorf("GetCombined = %q, %v, %v, want nothing", state, list, err)
 	}
 }
 
@@ -126,7 +124,7 @@ func TestCommitStatusService_GetCombined(t *testing.T) {
 	e := newCommitChecksEnv(t)
 	ctx := context.Background()
 
-	state, statuses, err := e.svc.GetCombined(ctx, e.owner, e.repoName, e.headSHA)
+	state, statuses, err := e.svc.GetCombined(ctx, e.view(), e.headSHA)
 	if err != nil || state != "" || len(statuses) != 0 {
 		t.Fatalf("no statuses: state %q, %d statuses, err %v; want empty", state, len(statuses), err)
 	}
@@ -144,7 +142,7 @@ func TestCommitStatusService_GetCombined(t *testing.T) {
 	}
 	for _, s := range steps {
 		e.report(t, e.headSHA, s.ctx, s.state)
-		got, all, err := e.svc.GetCombined(ctx, e.owner, e.repoName, e.headSHA)
+		got, all, err := e.svc.GetCombined(ctx, e.view(), e.headSHA)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -268,7 +266,7 @@ func TestCommitStatusService_ListRecentCommits_PagingEdges(t *testing.T) {
 	ctx := context.Background()
 	e.report(t, e.headSHA, "ci/build", model.CommitStatusSuccess)
 
-	commits, hasMore, err := e.svc.ListRecentCommits(ctx, e.repoID, e.owner, e.repoName, 0, 10)
+	commits, hasMore, err := e.svc.ListRecentCommits(ctx, e.view(), 0, 10)
 	if err != nil || hasMore || len(commits) != 1 {
 		t.Fatalf("page 0 clamps to 1: %d commits, hasMore %v, err %v", len(commits), hasMore, err)
 	}
@@ -276,11 +274,11 @@ func TestCommitStatusService_ListRecentCommits_PagingEdges(t *testing.T) {
 		t.Errorf("commit = %+v", commits[0])
 	}
 
-	commits, hasMore, err = e.svc.ListRecentCommits(ctx, e.repoID, e.owner, e.repoName, 1<<40, 10)
+	commits, hasMore, err = e.svc.ListRecentCommits(ctx, e.view(), 1<<40, 10)
 	if err != nil || hasMore || len(commits) != 0 {
 		t.Errorf("page that overflows int32 offset: %d commits, hasMore %v, err %v; want none", len(commits), hasMore, err)
 	}
-	commits, _, err = e.svc.ListRecentCommits(ctx, e.repoID, e.owner, e.repoName, 2, 10)
+	commits, _, err = e.svc.ListRecentCommits(ctx, e.view(), 2, 10)
 	if err != nil || len(commits) != 0 {
 		t.Errorf("page 2: %d commits, err %v; want none", len(commits), err)
 	}

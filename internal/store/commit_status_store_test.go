@@ -91,7 +91,7 @@ func TestCommitStatusStore_ListRecentSHAs_IsolatesRepos(t *testing.T) {
 		t.Errorf("ListRecentSHAs = %v, want %v", got, want)
 	}
 
-	statuses, err := f.cs.ListBySHAs(context.Background(), f.repoID, []string{"mine", "theirs"})
+	statuses, err := f.cs.ListBySHAs(context.Background(), f.repoID, store.PullSight{All: true}, []string{"mine", "theirs"})
 	if err != nil {
 		t.Fatalf("ListBySHAs: %v", err)
 	}
@@ -107,7 +107,7 @@ func TestCommitStatusStore_ListBySHAs_OrdersBySHAThenContext(t *testing.T) {
 	f.post(t, f.repoID, "aaa", "build", model.CommitStatusFailure, 1)
 	f.post(t, f.repoID, "ccc", "build", model.CommitStatusSuccess, 1)
 
-	statuses, err := f.cs.ListBySHAs(context.Background(), f.repoID, []string{"aaa", "bbb"})
+	statuses, err := f.cs.ListBySHAs(context.Background(), f.repoID, store.PullSight{All: true}, []string{"aaa", "bbb"})
 	if err != nil {
 		t.Fatalf("ListBySHAs: %v", err)
 	}
@@ -122,7 +122,7 @@ func TestCommitStatusStore_ListBySHAs_OrdersBySHAThenContext(t *testing.T) {
 
 func TestCommitStatusStore_ListBySHAs_EmptyInput(t *testing.T) {
 	f := seedCommitStatusDeps(t)
-	statuses, err := f.cs.ListBySHAs(context.Background(), f.repoID, nil)
+	statuses, err := f.cs.ListBySHAs(context.Background(), f.repoID, store.PullSight{All: true}, nil)
 	if err != nil {
 		t.Fatalf("ListBySHAs: %v", err)
 	}

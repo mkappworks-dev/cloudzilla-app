@@ -93,7 +93,7 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 		concurrency.Go("workflow_run.on_push", func() {
 			ctx, cancel := context.WithTimeout(context.Background(), afterPushTimeout)
 			defer cancel()
-			s.runs.OnPush(ctx, repo, actor.UserID, commands)
+			s.runs.onPush(ctx, repo, actor.UserID, commands, private)
 		})
 	}
 

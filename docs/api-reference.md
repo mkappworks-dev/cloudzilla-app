@@ -1064,11 +1064,11 @@ download runs `CanRead` on every request, so making a repository private stops s
 
 ## Commit Statuses
 
-| Method | Path                                             | Auth     | Description                                                                  |
-| ------ | ------------------------------------------------ | -------- | ---------------------------------------------------------------------------- |
-| POST   | `/api/v1/repos/:owner/:repo/statuses/:sha`       | Required | Create or update a status (`state`, `context`, `target_url`, `description`)  |
-| GET    | `/api/v1/repos/:owner/:repo/statuses/:sha`       | --       | List all statuses for a commit SHA                                           |
-| GET    | `/api/v1/repos/:owner/:repo/commits/:sha/status` | --       | Get combined status (`{state, statuses:[]}`) -- aggregated from all contexts |
+| Method | Path                                             | Auth     | Description                                                                                                                               |
+| ------ | ------------------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/api/v1/repos/:owner/:repo/statuses/:sha`       | Required | Create or update a status (`state`, `context`, `target_url`, `description`); see [private branches](./ci.md#private-branches) for a `404` |
+| GET    | `/api/v1/repos/:owner/:repo/statuses/:sha`       | --       | List all statuses for a commit SHA                                                                                                        |
+| GET    | `/api/v1/repos/:owner/:repo/commits/:sha/status` | --       | Get combined status (`{state, statuses:[]}`) -- aggregated from all contexts                                                              |
 
 Valid `state` values: `pending`, `success`, `failure`, `error`. Combined state uses worst-case: `error` > `failure` >
 `pending` > `success`.

@@ -1,6 +1,7 @@
 package pages
 
 import (
+	"fmt"
 	"strconv"
 	"strings"
 
@@ -127,6 +128,13 @@ func gateText(g view.DeploymentGateView) string {
 		parts = append(parts, "waits for a reviewer's decision.")
 	default:
 		parts = append(parts, "waits for a decision by "+strings.Join(g.Reviewers, ", ")+".")
+	}
+	switch {
+	case g.Uninvited == 0:
+	case g.Uninvited == g.Reviewing:
+		parts = append(parts, "No reviewer is invited to this private branch, so none of them can see this run.")
+	default:
+		parts = append(parts, fmt.Sprintf("%d of %d reviewers can't see this run, because they aren't invited to this private branch.", g.Uninvited, g.Reviewing))
 	}
 	if g.Until != "" {
 		parts = append(parts, "The wait timer runs until "+g.Until+" either way.")

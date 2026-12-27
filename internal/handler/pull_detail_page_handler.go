@@ -85,7 +85,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		callerID = &id
 	}
 
-	headStatuses := h.headStatuses(r.Context(), refs, owner, repoName, pull)
+	headStatuses := h.headStatuses(r.Context(), refs, pull)
 	if headStatuses == nil {
 		headStatuses = []model.CommitStatus{}
 	}

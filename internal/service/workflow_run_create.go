@@ -52,6 +52,8 @@ type runTrigger struct {
 	starters []int64
 	// The branch's previous tip on a push; zero for a new branch.
 	oldSHA plumbing.Hash
+	// The branch was private when it moved.
+	private bool
 	// Set to collect the path-filtered Runs, whose checks the caller then passes, instead of passing them at once.
 	skipped *[]skippedRun
 }
@@ -63,6 +65,17 @@ type skippedRun struct {
 }
 
 func (s *WorkflowRunService) OnPush(ctx context.Context, repo *model.Repository, userID int64, commands []*packp.Command) {
+	private := map[plumbing.ReferenceName]bool{}
+	for _, cmd := range commands {
+		if cmd.Name.IsBranch() {
+			private[cmd.Name] = s.code.refAccess.isPrivate(ctx, repo.ID, cmd.Name.Short())
+		}
+	}
+	s.onPush(ctx, repo, userID, commands, private)
+}
+
+// private names the branches that were private when they moved.
+func (s *WorkflowRunService) onPush(ctx context.Context, repo *model.Repository, userID int64, commands []*packp.Command, private map[plumbing.ReferenceName]bool) {
 	if s.pushDone != nil {
 		defer s.pushDone()
 	}
@@ -78,7 +91,7 @@ func (s *WorkflowRunService) OnPush(ctx context.Context, repo *model.Repository,
 		sha := cmd.New.String()
 		var skipped []skippedRun
 		_, err := s.createRuns(ctx, repo, runTrigger{
-			event: model.RunEventPush, ref: name, sha: sha, userID: userID, source: repo, oldSHA: cmd.Old, skipped: &skipped,
+			event: model.RunEventPush, ref: name, sha: sha, userID: userID, source: repo, oldSHA: cmd.Old, skipped: &skipped, private: private[cmd.Name],
 		})
 		s.logCreate(repo, err)
 		if isBranch {
@@ -163,7 +176,11 @@ func (s *WorkflowRunService) Dispatch(ctx context.Context, repo *model.Repositor
 	if !s.repoSvc.CanWrite(ctx, repo, userID) {
 		return nil, ErrWorkflowForbidden
 	}
-	commit, full, err := s.resolveDispatchRef(ctx, repo, ref)
+	v, err := s.code.refAccess.View(ctx, repo, &userID)
+	if err != nil {
+		return nil, err
+	}
+	commit, full, err := s.resolveDispatchRef(ctx, v, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -173,7 +190,7 @@ func (s *WorkflowRunService) Dispatch(ctx context.Context, repo *model.Repositor
 	}
 	runs, err := s.createRuns(ctx, repo, runTrigger{
 		event: model.RunEventDispatch, ref: full.String(), sha: commit.Hash.String(), userID: userID, source: repo, onlyPath: workflowPath, inputs: inputs,
-		starters: starters,
+		starters: starters, private: full.IsBranch() && s.code.refAccess.isPrivate(ctx, repo.ID, full.Short()),
 	})
 	switch {
 	case err != nil:
@@ -187,11 +204,11 @@ func (s *WorkflowRunService) Dispatch(ctx context.Context, repo *model.Repositor
 	return nil, ErrWorkflowNotFound
 }
 
-func (s *WorkflowRunService) resolveDispatchRef(ctx context.Context, repo *model.Repository, ref string) (*object.Commit, plumbing.ReferenceName, error) {
+func (s *WorkflowRunService) resolveDispatchRef(ctx context.Context, v RefView, ref string) (*object.Commit, plumbing.ReferenceName, error) {
 	if strings.HasPrefix(ref, "refs/") || plumbing.IsHash(ref) {
 		return nil, "", ErrDispatchRef
 	}
-	return s.code.ResolveBranchOrTag(ctx, FullView(repo), ref)
+	return s.code.ResolveBranchOrTag(ctx, v, ref)
 }
 
 func (s *WorkflowRunService) createRuns(ctx context.Context, repo *model.Repository, t runTrigger) ([]*model.WorkflowRun, error) {
@@ -330,8 +347,11 @@ func (s *WorkflowRunService) createRun(ctx context.Context, repo *model.Reposito
 			}
 		}
 	}
-	err := s.runs.InTx(ctx, func(tx *store.WorkflowRunTx) error {
-		return s.persistRun(ctx, tx, repo, run, res)
+	// Otherwise a branch that becomes private now would not take this Run with it.
+	err := s.code.refAccess.whileRefsStay(repo.ID, func() error {
+		return s.runs.InTx(ctx, func(tx *store.WorkflowRunTx) error {
+			return s.persistRun(ctx, tx, repo, run, res, t.private)
+		})
 	})
 	return run, err
 }
@@ -392,7 +412,7 @@ func workflowStem(p string) string {
 	return strings.TrimSuffix(path.Base(p), path.Ext(p))
 }
 
-func (s *WorkflowRunService) persistRun(ctx context.Context, tx *store.WorkflowRunTx, repo *model.Repository, run *model.WorkflowRun, res *resolution) error {
+func (s *WorkflowRunService) persistRun(ctx context.Context, tx *store.WorkflowRunTx, repo *model.Repository, run *model.WorkflowRun, res *resolution, private bool) error {
 	n, err := tx.NextNumber(ctx, repo.ID)
 	if err != nil {
 		return err
@@ -408,7 +428,7 @@ func (s *WorkflowRunService) persistRun(ctx context.Context, tx *store.WorkflowR
 			return errScheduledTooSoon
 		}
 	}
-	if err := tx.InsertRun(ctx, run); err != nil {
+	if err := tx.InsertRun(ctx, run, private); err != nil {
 		return err
 	}
 	if err := tx.ReplaceRunSources(ctx, run.ID, res.sources); err != nil {
@@ -559,7 +579,7 @@ func (s *WorkflowRunService) supersede(ctx context.Context, tx *store.WorkflowRu
 		}
 		older = append(older, q...)
 	}
-	return s.cancelAll(ctx, tx, repo, older, supersededBy(run.Number))
+	return s.cancelAll(ctx, tx, repo, older, supersededBy(run))
 }
 
 func (s *WorkflowRunService) trimQueue(ctx context.Context, tx *store.WorkflowRunTx, repo *model.Repository, run *model.WorkflowRun) error {
@@ -610,7 +630,7 @@ func (s *WorkflowRunService) Rerun(ctx context.Context, repo *model.Repository, 
 	if err != nil {
 		return err
 	}
-	return s.mutateRun(ctx, repo, number, func(tx *store.WorkflowRunTx, run *model.WorkflowRun) error {
+	return s.mutateRun(ctx, repo, number, userID, func(tx *store.WorkflowRunTx, run *model.WorkflowRun) error {
 		if run.NoSecrets && jobgrant.For(ctx, userID) != nil {
 			return ErrWorkflowForbidden
 		}

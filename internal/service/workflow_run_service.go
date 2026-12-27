@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -86,19 +87,26 @@ func NewWorkflowRunService(runs *store.WorkflowRunStore, repos *store.RepoStore,
 	return &WorkflowRunService{runs: runs, repos: repos, users: users, pulls: pulls, repoSvc: repoSvc, code: code, cfg: cfg, baseURL: baseURL, now: time.Now}
 }
 
-func (s *WorkflowRunService) GetRun(ctx context.Context, repoID int64, number int) (*model.WorkflowRun, error) {
-	return s.runs.GetRunByNumber(ctx, repoID, number)
+func (s *WorkflowRunService) GetRun(ctx context.Context, v RefView, number int) (*model.WorkflowRun, error) {
+	run, err := s.runs.GetRunByNumber(ctx, v.repoID(), number)
+	if err != nil {
+		return nil, err
+	}
+	if !v.SeesRun(run) {
+		return nil, sql.ErrNoRows
+	}
+	return run, nil
 }
 
 func (s *WorkflowRunService) ListRuns(ctx context.Context, repoID int64, limit int) ([]model.WorkflowRun, error) {
 	return s.runs.ListRuns(ctx, repoID, limit)
 }
 
-func (s *WorkflowRunService) RunsByIDs(ctx context.Context, repoID int64, ids []int64) ([]model.WorkflowRun, error) {
+func (s *WorkflowRunService) RunsByIDs(ctx context.Context, v RefView, ids []int64) ([]model.WorkflowRun, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	return s.runs.ListRunsByIDs(ctx, repoID, ids)
+	return s.runs.ListRunsByIDs(ctx, v.repoID(), v.pullSight(), ids)
 }
 
 // Each Job at its latest attempt.
@@ -125,7 +133,7 @@ func (s *WorkflowRunService) Approve(ctx context.Context, repo *model.Repository
 	if err := s.requireEligible(ctx, repo); err != nil {
 		return err
 	}
-	return s.mutateRun(ctx, repo, number, func(tx *store.WorkflowRunTx, run *model.WorkflowRun) error {
+	return s.mutateRun(ctx, repo, number, userID, func(tx *store.WorkflowRunTx, run *model.WorkflowRun) error {
 		ok, err := tx.ApproveRun(ctx, run.ID)
 		if err != nil {
 			return err
@@ -156,7 +164,7 @@ func (s *WorkflowRunService) Cancel(ctx context.Context, repo *model.Repository,
 	if !s.repoSvc.CanWrite(ctx, repo, userID) {
 		return ErrWorkflowForbidden
 	}
-	return s.mutateRun(ctx, repo, number, func(tx *store.WorkflowRunTx, run *model.WorkflowRun) error {
+	return s.mutateRun(ctx, repo, number, userID, func(tx *store.WorkflowRunTx, run *model.WorkflowRun) error {
 		if run.Status.Finished() {
 			return ErrRunFinished
 		}
@@ -164,8 +172,12 @@ func (s *WorkflowRunService) Cancel(ctx context.Context, repo *model.Repository,
 	})
 }
 
-func (s *WorkflowRunService) mutateRun(ctx context.Context, repo *model.Repository, number int, fn func(*store.WorkflowRunTx, *model.WorkflowRun) error) error {
-	found, err := s.runs.GetRunByNumber(ctx, repo.ID, number)
+func (s *WorkflowRunService) mutateRun(ctx context.Context, repo *model.Repository, number int, userID int64, fn func(*store.WorkflowRunTx, *model.WorkflowRun) error) error {
+	v, err := s.code.refAccess.View(ctx, repo, &userID)
+	if err != nil {
+		return err
+	}
+	found, err := s.GetRun(ctx, v, number)
 	if err != nil {
 		return err
 	}
@@ -173,6 +185,9 @@ func (s *WorkflowRunService) mutateRun(ctx context.Context, repo *model.Reposito
 		run, err := tx.LockRun(ctx, found.ID)
 		if err != nil {
 			return err
+		}
+		if !v.SeesRun(run) {
+			return sql.ErrNoRows
 		}
 		return fn(tx, run)
 	})

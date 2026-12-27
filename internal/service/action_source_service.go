@@ -145,6 +145,11 @@ func (s *ActionSourceService) findRepo(ctx context.Context, c sourceCaller, owne
 
 func (s *ActionSourceService) resolveSourceRef(ctx context.Context, c sourceCaller, src *model.Repository, u workflow.Uses) (*object.Commit, error) {
 	name := src.OwnerName + "/" + src.Name
+	// Everybody who sees the Run sees what it names, so a private branch isn't a source, even for its own Runs.
+	public, err := s.code.refAccess.PublicView(ctx, src)
+	if err != nil {
+		return nil, err
+	}
 	if u.Pinned() {
 		repo, err := s.code.openRepo(ctx, src.OwnerName, src.Name)
 		if errors.Is(err, gogit.ErrRepositoryNotExists) {
@@ -153,12 +158,12 @@ func (s *ActionSourceService) resolveSourceRef(ctx context.Context, c sourceCall
 		if err != nil {
 			return nil, err
 		}
-		return reachableCommit(ctx, repo, plumbing.NewHash(u.Ref), name)
+		return reachableCommit(ctx, repo, plumbing.NewHash(u.Ref), name, public.SeesBranch)
 	}
 	if !sameOwner(c.repo, src) {
 		return nil, sourceErrorf("%s belongs to another owner, so it needs a full commit SHA (40 characters) in place of %q", name, u.Ref)
 	}
-	commit, _, err := s.code.ResolveBranchOrTag(ctx, FullView(src), u.Ref)
+	commit, _, err := s.code.ResolveBranchOrTag(ctx, public, u.Ref)
 	if errors.Is(err, ErrRefNotFound) || errors.Is(err, gogit.ErrRepositoryNotExists) {
 		return nil, sourceErrorf("%s has no branch or tag %q", name, u.Ref)
 	}
@@ -167,7 +172,7 @@ func (s *ActionSourceService) resolveSourceRef(ctx context.Context, c sourceCall
 
 // The object store also holds the commits of pull requests, which anyone can open: only a branch or a tag vouches for
 // the repository.
-func reachableCommit(ctx context.Context, repo *gogit.Repository, sha plumbing.Hash, name string) (*object.Commit, error) {
+func reachableCommit(ctx context.Context, repo *gogit.Repository, sha plumbing.Hash, name string, counts func(branch string) bool) (*object.Commit, error) {
 	unreachable := sourceErrorf("no branch or tag of %s contains the commit %.7s", name, sha.String())
 	commit, err := repo.CommitObject(sha)
 	if errors.Is(err, plumbing.ErrObjectNotFound) {
@@ -176,7 +181,7 @@ func reachableCommit(ctx context.Context, repo *gogit.Repository, sha plumbing.H
 	if err != nil {
 		return nil, err
 	}
-	tips, err := refTips(repo, func(plumbing.ReferenceName) bool { return true })
+	tips, err := refTips(repo, func(n plumbing.ReferenceName) bool { return !n.IsBranch() || counts(n.Short()) })
 	if err != nil {
 		return nil, err
 	}

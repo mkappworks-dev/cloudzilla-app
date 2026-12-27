@@ -867,7 +867,7 @@ func (h *Handler) PageCommits(w http.ResponseWriter, r *http.Request) {
 		RepoName:  repoName,
 		Log:       log,
 		RefsURL:   "/" + owner + "/" + repoName + "/refs",
-		CI:        h.ciBadges(r.Context(), repo, shas),
+		CI:        h.ciBadges(r.Context(), refs, repo, shas),
 		Filter:    historyFilterData(base, q, log, truncated),
 		Truncated: truncated,
 		Scanned:   scanned,
@@ -903,7 +903,7 @@ func (h *Handler) PageCommit(w http.ResponseWriter, r *http.Request) {
 	}
 	h.Services.Code.HighlightDiffs(r.Context(), refs, commit.Files)
 
-	statuses, _ := h.Services.CommitStatus.List(r.Context(), owner, repoName, sha)
+	statuses, _ := h.Services.CommitStatus.List(r.Context(), refs, sha)
 	if statuses == nil {
 		statuses = []model.CommitStatus{}
 	}
@@ -1094,7 +1094,7 @@ func (h *Handler) treeLatestCommit(r *http.Request, refs service.RefView, repo *
 	if withStatus {
 		// Outside the entries cache so a key added later takes effect on the next view.
 		lc.Signature = h.Services.Code.SignatureForCommit(r.Context(), refs, full)
-		lc.CI = h.ciBadge(r.Context(), repo, full)
+		lc.CI = h.ciBadge(r.Context(), refs, repo, full)
 	}
 	return lc
 }
