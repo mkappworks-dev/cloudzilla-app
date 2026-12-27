@@ -116,6 +116,7 @@ When the server answers `403 insufficient_scope`, `cz` prints the scope from the
 | `cz issue create`, `comment`, `close`    | `issues:write` (or `repo:write`)                                                |
 | `cz pr list`, `view`                     | `repo:read`                                                                     |
 | `cz branch list`, `tag list`             | `repo:read`                                                                     |
+| `cz branch create`, `invite`, `uninvite` | `repo:write`                                                                    |
 | `cz pr checkout`                         | `repo:read`, on the fork too when it is private                                 |
 | `cz pr create`, `close`, `review`        | `pulls:write` (or `repo:write`)                                                 |
 | `cz pr merge`                            | `repo:write`. `pulls:write` can't merge or enable auto-merge                    |
@@ -175,16 +176,19 @@ cz pr list [--state open|closed|merged|all]
 cz pr view 7
 cz pr create -t "Fix links" [-H branch] [--head-repo owner/name] [-B main] [-b text] [--draft]
 cz pr checkout 7 [--branch name]
-cz pr merge 7 [--ff | --merge | --squash | --rebase]
+cz pr merge 7 [--ff | --merge | --squash | --rebase] [--publish]
 cz pr close 7
 cz pr review 7 --approve | --request-changes -b text | --comment -b text
 
 cz stack create feat/api
-cz stack submit [--draft]
+cz stack submit [--draft] [--private]
 cz stack sync
 cz stack view
 
 cz branch list [-R alice/site]
+cz branch create feat/quiet [--from main] [--private]
+cz branch invite feat/quiet bob [more people...]
+cz branch uninvite feat/quiet bob
 cz tag list [-R alice/site]
 ```
 
@@ -230,6 +234,27 @@ cz stack sync                # after a merge, a restack or new commits below
 - On a conflict `sync` stops in the middle of the rebase. Resolve it, run `git rebase --continue`, then `cz stack sync`
   again; `git rebase --abort` goes back.
 - `view` shows each pull request's state, reviews and checks, with the checked-out branch marked.
+
+### Private branches
+
+```bash
+cz branch create feat/quiet --private   # or: cz stack submit --private, or: git push -o private origin feat/quiet
+cz branch invite feat/quiet bob
+cz pr merge 7 --publish
+```
+
+- `branch create` makes the branch on the server, not in the checkout. [Private branches](./private-branches.md) need a
+  server from v0.14.0 on: against an older one, `--private` creates and pushes nothing.
+- `stack submit --private` makes the branches that aren't on `origin` yet private. A branch on top of a private one is
+  private without the flag, so `stack create`, `submit` and `sync` need nothing more after that.
+- `branch invite` prints every branch the person can see now, because branches that build on each other share one Invite
+  list.
+- `branch list`, `pr list`, `pr view` and `stack view` say `private`. The JSON has `"private": true`.
+- A merge that shows private commits to more people stops and asks for `--publish`.
+- **Fetching over HTTPS.** Git asks a public repository for its branches without a login first, and gets no private one.
+  `cz` sends the token with its first request. For your own `git fetch`, `repo clone` sets `http.<host>.proactiveAuth`
+  in the clone when you see a private branch, and `stack submit --private` sets it too. It takes Git 2.46, and with it
+  every fetch in that clone needs a login. If you were invited after cloning, set it yourself, or use SSH.
 
 ### Checking out a pull request
 

@@ -213,9 +213,6 @@ func TestRepoCloneKeepsTokenOutOfArgsAndURL(t *testing.T) {
 	if err := h.run("repo", "clone", "ada/demo", "work", "--", "--depth", "1"); err != nil {
 		t.Fatal(err)
 	}
-	if len(h.reqs) != 0 {
-		t.Errorf("clone made API requests: %v", h.reqs)
-	}
 	joined := strings.Join(h.gitArgs, " ")
 	if strings.Contains(joined, "czp_good") {
 		t.Errorf("token in git args: %s", joined)
