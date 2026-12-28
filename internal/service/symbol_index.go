@@ -447,15 +447,13 @@ func (s *SymbolService) build(ctx context.Context, b *symbolBuild) (err error) {
 	})
 }
 
-// Each file is read once, so go-git's default cache of 96 MiB would only hold what is done with. Without the threshold it
-// would load a file of any size whole, to be skipped.
+// Each file is read once, so go-git's default cache of 96 MiB would only hold what is done with.
 func (s *SymbolService) openForReading(ctx context.Context, repo *model.Repository) (*gogit.Repository, error) {
 	dir, err := s.code.repoPath(ctx, repo.OwnerName, repo.Name)
 	if err != nil {
 		return nil, gogit.ErrRepositoryNotExists
 	}
-	objects := filesystem.NewStorageWithOptions(osfs.New(dir), cache.NewObjectLRU(symbolObjectCache), filesystem.Options{LargeObjectThreshold: symbols.MaxBytes})
-	return gogit.Open(objects, nil)
+	return gogit.Open(filesystem.NewStorage(osfs.New(dir), cache.NewObjectLRU(symbolObjectCache)), nil)
 }
 
 func (s *SymbolService) read(ctx context.Context, repoID int64, repo *gogit.Repository, l *symbolListing, dir string, progress func(total, missing int)) error {
@@ -569,12 +567,16 @@ func (s *SymbolService) read(ctx context.Context, repoID int64, repo *gogit.Repo
 var errSymbolSkip = errors.New("content has no symbols")
 
 func readSymbolBlob(repo *gogit.Repository, hash plumbing.Hash) ([]byte, error) {
-	blob, err := repo.BlobObject(hash)
+	size, err := repo.Storer.EncodedObjectSize(hash)
 	if err != nil {
 		return nil, err
 	}
-	if blob.Size > symbols.MaxBytes {
+	if size > symbols.MaxBytes {
 		return nil, errSymbolSkip
+	}
+	blob, err := repo.BlobObject(hash)
+	if err != nil {
+		return nil, err
 	}
 	r, err := blob.Reader()
 	if err != nil {
