@@ -66,7 +66,6 @@ func (d DiffSymbols) Attrs(f service.FileDiff) templ.Attributes {
 	return a
 }
 
-// SymbolResults is the content of the box.
 type SymbolResults struct {
 	*service.SymbolAnswer
 	Owner, RepoName string
@@ -104,6 +103,9 @@ func (r SymbolResults) place() string {
 	case service.SymbolsReading:
 		return "file"
 	case service.SymbolsFolder:
+		if r.FolderCut {
+			return "part of the folder"
+		}
 		return "folder"
 	}
 	return "repository"

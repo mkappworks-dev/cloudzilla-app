@@ -118,7 +118,11 @@ templ SymbolContent(r SymbolResults) {
 					case service.SymbolFailed:
 						The rest of the repository couldn’t be read.
 				}
-				Showing
+				if r.FolderCut {
+					Showing part of
+				} else {
+					Showing
+				}
 				if r.Folder == "" {
 					the top folder
 				} else {

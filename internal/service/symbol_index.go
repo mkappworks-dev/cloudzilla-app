@@ -1,6 +1,7 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -31,6 +32,7 @@ const (
 	// Most builds end within this, and then the first answer is the whole one.
 	symbolBuildWait  = 400 * time.Millisecond
 	symbolPutBatch   = 200
+	symbolLastPut    = 5 * time.Second
 	symbolTouchBatch = 1000
 	symbolSweepBatch = 5000
 	// Shorter than a day, so a list that says "complete" never outlives rows the daily cleanup removed.
@@ -77,7 +79,6 @@ func (s *SymbolService) WithClock(now func() time.Time) *SymbolService {
 
 func (s *SymbolService) Enabled() bool { return s.cfg.Enabled }
 
-// Reads reports whether names in the file at a path can be looked up.
 func (s *SymbolService) Reads(filePath string) bool {
 	return s.cfg.Enabled && symbols.Language(filePath) != ""
 }
@@ -469,7 +470,7 @@ func (s *SymbolService) read(ctx context.Context, repoID int64, repo *gogit.Repo
 	defer cancel(nil)
 
 	batch := make([]store.SymbolFile, 0, symbolPutBatch)
-	put := func() error {
+	put := func(ctx context.Context) error {
 		if err := s.store.Put(ctx, repoID, batch); err != nil {
 			return err
 		}
@@ -480,15 +481,15 @@ func (s *SymbolService) read(ctx context.Context, repoID int64, repo *gogit.Repo
 	}
 	for file := range parsed {
 		if batch = append(batch, file); len(batch) == symbolPutBatch {
-			if err := put(); err != nil {
+			if err := put(ctx); err != nil {
 				return err
 			}
 		}
 	}
-	if err := context.Cause(ctx); err != nil {
-		return err
-	}
-	return put()
+	// Also when time ran out, so that asking again gets further.
+	late, stop := context.WithTimeout(context.WithoutCancel(ctx), symbolLastPut)
+	defer stop()
+	return cmp.Or(context.Cause(ctx), put(late))
 }
 
 var errSymbolSkip = errors.New("content has no symbols")

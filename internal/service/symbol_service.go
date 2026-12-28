@@ -12,6 +12,7 @@ import (
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/filemode"
 	"github.com/go-git/go-git/v5/plumbing/object"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -37,7 +38,7 @@ const (
 // uses it is meant.
 type SymbolQuery struct {
 	Path string
-	// 1-based, and 0-based in UTF-16 units.
+	// 1-based, and 0-based in UTF-16 units. With a Name, they are for a file that knows it by another spelling.
 	Line, Col int
 	Name      string
 	// MayBuild lets the question start reading the commit's files. A visitor may only do that for some commits.
@@ -92,7 +93,9 @@ type SymbolAnswer struct {
 	Scope           SymbolScope
 	Reason          SymbolReason
 	Folder          string
-	Done, Total     int
+	// FolderCut says that some of the folder's files weren't read.
+	FolderCut   bool
+	Done, Total int
 }
 
 func (a *SymbolAnswer) Reading() bool { return a.Scope == SymbolsReading }
@@ -140,7 +143,7 @@ func (s *SymbolService) Lookup(ctx context.Context, v RefView, sha string, q Sym
 		target = symbols.Target{Name: q.Name}
 	}
 	l := &symbolLookup{
-		svc: s, repo: repo, commit: commit, repoID: v.repoID(), target: target, openPath: q.Path,
+		svc: s, repo: repo, commit: commit, repoID: v.repoID(), target: target, openPath: q.Path, blobs: map[string]plumbing.Hash{},
 		answer: SymbolAnswer{Name: target.Name, Local: target.Local},
 	}
 	if q.Name == "" {
@@ -178,7 +181,8 @@ func (s *SymbolService) target(ctx context.Context, commit *object.Commit, q Sym
 	var found bool
 	if q.Name != "" {
 		t, found, err = symbols.Named(ctx, q.Path, []byte(content), q.Name)
-	} else {
+	}
+	if err == nil && !found && q.Line > 0 {
 		t, found, err = symbols.At(ctx, q.Path, []byte(content), q.Line, q.Col)
 	}
 	if symbols.Skipped(err) {
@@ -195,6 +199,8 @@ type symbolLookup struct {
 	target   symbols.Target
 	openPath string
 	answer   SymbolAnswer
+	// Content by path, for the files that answered.
+	blobs map[string]plumbing.Hash
 
 	definitions []SymbolPlace
 	references  []SymbolPlace
@@ -257,7 +263,6 @@ func (l *symbolLookup) search(ctx context.Context, repo *model.Repository, mayBu
 	return l.searchListing(ctx, listing)
 }
 
-// wait reports whether the build ended with every file stored.
 func (b *symbolBuild) wait(ctx context.Context) bool {
 	timer := time.NewTimer(symbolBuildWait)
 	defer timer.Stop()
@@ -293,10 +298,11 @@ func (l *symbolLookup) searchFolder(ctx context.Context, why SymbolReason) error
 	var files []symbolPath
 	for i := range tree.Entries {
 		e := &tree.Entries[i]
-		if len(files) == symbolFolderFiles {
-			break
-		}
 		if b, ok := symbolEntry(e); ok && len(l.answer.Folder)+1+len(e.Name) <= maxTreePath {
+			if len(files) == symbolFolderFiles {
+				l.answer.FolderCut = true
+				break
+			}
 			files = append(files, symbolPath{path.Join(l.answer.Folder, e.Name), b})
 		}
 	}
@@ -305,8 +311,11 @@ func (l *symbolLookup) searchFolder(ctx context.Context, why SymbolReason) error
 	limited, cancel := context.WithTimeout(ctx, symbolFolderTimeout)
 	defer cancel()
 	err = l.svc.read(limited, l.repoID, l.repo, listing, l.answer.Folder, func(int, int) {})
-	if err != nil && (ctx.Err() != nil || limited.Err() == nil) {
-		return err
+	if err != nil {
+		if ctx.Err() != nil || limited.Err() == nil {
+			return err
+		}
+		l.answer.FolderCut = true
 	}
 	return l.searchListing(ctx, listing)
 }
@@ -401,6 +410,7 @@ func (l *symbolLookup) load(ctx context.Context, files []symbolPath, each func(s
 		return err
 	}
 	for _, f := range files {
+		l.blobs[f.path] = f.Blob
 		packed := data[f.SymbolBlob]
 		if packed.Data == nil {
 			continue
@@ -468,11 +478,7 @@ func (l *symbolLookup) fillLines(ctx context.Context) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		file, err := l.commit.File(p)
-		if err != nil {
-			return err
-		}
-		content, err := file.Contents()
+		content, err := l.content(p)
 		if err != nil {
 			return err
 		}
@@ -487,6 +493,23 @@ func (l *symbolLookup) fillLines(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// content reads by hash where it can: go-git refuses to look up some paths that a commit can hold.
+func (l *symbolLookup) content(p string) (string, error) {
+	hash, ok := l.blobs[p]
+	if !ok {
+		file, err := l.commit.File(p)
+		if err != nil {
+			return "", err
+		}
+		return file.Contents()
+	}
+	blob, err := l.repo.BlobObject(hash)
+	if err != nil {
+		return "", err
+	}
+	return object.NewFile(p, filemode.Regular, blob).Contents()
 }
 
 // cut keeps the name in view on a line of any length, such as one in a minified file.

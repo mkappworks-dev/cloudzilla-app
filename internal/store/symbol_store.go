@@ -1,9 +1,12 @@
 package store
 
 import (
+	"bytes"
+	"cmp"
 	"context"
 	"database/sql"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/symbols"
@@ -77,6 +80,10 @@ func (s *SymbolStore) Put(ctx context.Context, repoID int64, files []SymbolFile)
 	if len(files) == 0 {
 		return nil
 	}
+	// Two requests that store the same files would otherwise lock them in different orders and deadlock.
+	slices.SortFunc(files, func(a, b SymbolFile) int {
+		return cmp.Or(bytes.Compare(a.Blob[:], b.Blob[:]), strings.Compare(a.Language, b.Language))
+	})
 	const columns = 6
 	args := []any{repoID, symbols.Version}
 	values := make([]string, 0, len(files))

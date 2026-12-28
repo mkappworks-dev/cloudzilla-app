@@ -448,3 +448,62 @@ func TestSymbols_OneNameThousandsOfTimes(t *testing.T) {
 		t.Errorf("the function isn't first: %+v", a.Definitions[0])
 	}
 }
+
+func TestSymbols_FolderCut(t *testing.T) {
+	e := newSymbolEnv(t, nil)
+	files := map[string]string{"a.go": "package a\n\nfunc use() { Zoom() }\n", "zoom.go": "package a\n\nfunc Zoom() {}\n"}
+	for i := range 300 {
+		files[fmt.Sprintf("f%03d.go", i)] = fmt.Sprintf("package a\n\nvar v%d int\n", i)
+	}
+	sha := e.commitMany(e.base, files)
+	a, err := e.svc.Lookup(testCtx, e.view(testCtx, &e.owner.id), sha.String(), service.SymbolQuery{Path: "a.go", Line: 3, Col: 13, MayBuild: true})
+	if err != nil || a.Scope != service.SymbolsFolder || !a.FolderCut || len(a.Definitions) != 0 {
+		t.Fatalf("got %+v, %v", a, err)
+	}
+}
+
+func TestSymbols_PathGitLibraryRefuses(t *testing.T) {
+	e := newSymbolEnv(t, nil)
+	sha := e.commitMany(plumbing.ZeroHash, map[string]string{"a.go": "package a\n\nfunc Save() {}\n", "b\tc.go": "package a\n\nvar _ = Save\n"})
+	e.setRef(e.repo, "refs/heads/main", sha)
+	e.run()
+	e.want("a tab in a name", e.lookup(e.view(testCtx, nil), sha, service.SymbolQuery{Path: "a.go", Line: 3, Col: 5}), "a.go:3", "b\tc.go:3")
+}
+
+func TestSymbols_NameSpelledAnotherWay(t *testing.T) {
+	e := newSymbolEnv(t, nil)
+	sha := e.commitMany(plumbing.ZeroHash, map[string]string{"a.php": "<?php\nclass A {\n  public $shared;\n  function f() { return $this->shared; }\n}\n"})
+	e.setRef(e.repo, "refs/heads/main", sha)
+	e.run()
+	a := e.lookup(e.view(testCtx, nil), sha, service.SymbolQuery{Path: "a.php", Name: "$shared", Line: 3, Col: 10})
+	if a.Name != "shared" {
+		t.Errorf("looked up %q", a.Name)
+	}
+	e.want("a PHP property", a, "a.php:3", "a.php:4")
+}
+
+func TestSymbols_StoreInAnyOrder(t *testing.T) {
+	e := newSymbolEnv(t, nil)
+	st := store.NewSymbolStore(e.db)
+	for range 20 {
+		var wg sync.WaitGroup
+		for order := range 2 {
+			files := make([]store.SymbolFile, 200)
+			for i := range files {
+				n := i
+				if order == 1 {
+					n = len(files) - 1 - i
+				}
+				files[i].Language = "go"
+				files[i].Blob[0] = byte(n)
+			}
+			wg.Go(func() {
+				if err := st.Put(testCtx, e.repo.ID, files); err != nil {
+					t.Error(err)
+				}
+			})
+		}
+		wg.Wait()
+		e.exec(`DELETE FROM symbol_files WHERE repo_id = $1`, e.repo.ID)
+	}
+}

@@ -3,9 +3,15 @@
   window.czSymbols = true;
   // The box opens this long after a click, so that a double-click that selects a word never flashes it.
   var HOLD = 200, AGAIN = 700, SUGGESTIONS = 12;
-  var NAME = /[\p{L}_$][\p{L}\p{N}_$]*/gu;
-  // Keywords, comments, strings, numbers and literals, as the highlighter marks them.
-  var NOT_NAMES = /\bhl-(k|c|s|m|l)/;
+  var NAME = /[\p{L}_$][\p{L}\p{N}_$]*/gu, TYPED = /^(@{0,2}|#)[\p{L}_$][\p{L}\p{N}_$]*[?!]?$/u;
+  // Names that hold a sign, as the parser stores them.
+  var SIGNED = [
+    [/\.rb$/i, /@{0,2}[\p{L}_][\p{L}\p{N}_]*(?:[?!](?!=))?/gu],
+    [/\.[cm]?[jt]sx?$/i, /#?[\p{L}_$][\p{L}\p{N}_$]*/gu]
+  ];
+  // Keywords, comments, strings, numbers and literals, as the highlighter marks them. Not the lines of a C preprocessor
+  // (cp) or Ruby's symbols (ss).
+  var NOT_NAMES = /\bhl-(k|c(?!p\b)|s(?!s\b)|m|l)/;
   var current = null;
 
   function box() { return document.getElementById('symbol-box'); }
@@ -28,11 +34,18 @@
 
   // A diff row is [number, code] in a one-sided file, [old, new, code] or [old, new, sign, code] when unified, and
   // [old, code, new, code] when split.
-  function lineIn(row, old) {
-    var cells = row.cells, split = cells.length === 4 && !cells[3].matches('.diff-text');
-    var cell = cells[old || cells.length === 2 ? 0 : split ? 2 : 1];
+  function numberIn(cell) {
+    var badge = cell.querySelector('[data-thread-marker]');
+    if (badge) {
+      cell = cell.cloneNode(true);
+      cell.querySelectorAll('[data-thread-marker]').forEach(function (b) { b.remove(); });
+    }
     var number = /(\d+)\s*$/.exec(cell.textContent);
     return number ? number[1] : '';
+  }
+  function lineIn(row, old) {
+    var cells = row.cells, split = cells.length === 4 && !cells[3].matches('.diff-text');
+    return numberIn(cells[old || cells.length === 2 ? 0 : split ? 2 : 1]);
   }
   function signOf(cell) { return cell.matches('.diff-code') ? cell.textContent[0] : cell.previousElementSibling.textContent.trim() || ' '; }
 
@@ -97,6 +110,16 @@
     line.setAttribute('data-symbol-target', '');
   }
 
+  function namesIn(node, cell) {
+    var mark = node.parentElement.closest('[class*="hl-"]');
+    if (mark && NOT_NAMES.test(mark.className)) return [];
+    var file = cell.closest('[data-symbols]').dataset, path = file.symbolsPath || file.symbolsNewPath || file.symbolsOldPath || '';
+    var signed = SIGNED.find(function (s) { return s[0].test(path); });
+    return Array.from(node.data.matchAll(signed ? signed[1] : NAME)).filter(function (m) {
+      return !mark || !/\bhl-cp\b/.test(mark.className) || !/#\s*$/.test(node.data.slice(0, m.index));
+    });
+  }
+
   function wordAt(x, y) {
     var node, offset, at;
     if (document.caretPositionFromPoint) {
@@ -105,11 +128,9 @@
       if ((at = document.caretRangeFromPoint(x, y))) { node = at.startContainer; offset = at.startOffset; }
     }
     if (!node || node.nodeType !== 3) return null;
-    var cell = cellOf(node.parentElement), mark = node.parentElement.closest('[class*="hl-"]');
-    if (!cell || (mark && NOT_NAMES.test(mark.className))) return null;
-    var m;
-    NAME.lastIndex = 0;
-    while ((m = NAME.exec(node.data))) {
+    var cell = cellOf(node.parentElement);
+    if (!cell) return null;
+    for (var m of namesIn(node, cell)) {
       if (offset < m.index || offset > m.index + m[0].length) continue;
       var range = document.createRange();
       range.setStart(node, m.index);
@@ -121,10 +142,12 @@
     return null;
   }
 
-  function columnOf(word) {
+  // A place inside the name: some languages keep the sign in front of it out of the name.
+  function columnOf(cell, node, offset) {
+    if (/[$@#]/.test(node.data[offset])) offset++;
     var before = document.createRange();
-    before.selectNodeContents(word.cell);
-    before.setEnd(word.range.startContainer, word.range.startOffset);
+    before.selectNodeContents(cell);
+    before.setEnd(node, offset);
     return before.toString().length;
   }
 
@@ -224,20 +247,19 @@
     if (b.querySelector('[data-symbol-again]')) q.again = setTimeout(function () { request(q, true); }, AGAIN);
   }
 
-  // Every name on screen with a cell that has it. A name on both sides of a diff is looked up on the new one.
+  // Every name on screen, with a place that has it. A name on both sides of a diff is looked up on the new one.
   function namesOnScreen() {
     var names = new Map();
     document.querySelectorAll('[data-symbols] :is(td.whitespace-pre, td.diff-text)').forEach(function (cell) {
       if (!cell.offsetParent || cellOf(cell) !== cell) return;
       var place, walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
       while (walk.nextNode()) {
-        var node = walk.currentNode, mark = node.parentElement.closest('[class*="hl-"]');
-        if (mark && NOT_NAMES.test(mark.className)) continue;
-        (node.data.match(NAME) || []).forEach(function (name) {
-          var known = names.get(name);
+        var node = walk.currentNode;
+        namesIn(node, cell).forEach(function (m) {
+          var name = m[0], known = names.get(name);
           if (name.length < 2 || (known && !known.params.old)) return;
           if (place === undefined) place = placeOf(cell);
-          if (place && (!known || !place.params.old)) names.set(name, place);
+          if (place && (!known || !place.params.old)) names.set(name, { url: place.url, skip: place.skip, params: place.params, cell: cell, node: node, offset: m.index });
         });
       }
     });
@@ -278,7 +300,7 @@
       if (shown.length) field.setAttribute('aria-activedescendant', 'symbol-name-' + at); else field.removeAttribute('aria-activedescendant');
     }
     function paint() {
-      var typed = field.value.trim(), q = typed.toLowerCase(), isName = (typed.match(NAME) || [])[0] === typed;
+      var typed = field.value.trim(), q = typed.toLowerCase(), isName = TYPED.test(typed);
       var starts = [], holds = [];
       all.forEach(function (name) {
         var i = name.toLowerCase().indexOf(q);
@@ -301,8 +323,8 @@
     }
     function choose(name) {
       if (!name) return;
-      var place = names.get(name) || elsewhere, params = Object.assign({}, place.params, { name: name });
-      delete params.line;
+      var known = names.get(name), place = known || elsewhere, params = Object.assign({}, place.params, { name: name });
+      if (known && known.node.isConnected) params.col = columnOf(known.cell, known.node, known.offset) - known.skip; else delete params.line;
       current = { url: place.url, params: params, name: name, rect: rect, back: back, held: true, open: true };
       show(current);
       request(current);
@@ -365,7 +387,7 @@
     if (e.button || e.detail > 1 || e.shiftKey || e.altKey || !cellOf(e.target) || !getSelection().isCollapsed) return;
     var word = wordAt(e.clientX, e.clientY), place = word && placeOf(word.cell);
     if (!place) return;
-    place.params.col = columnOf(word) - place.skip;
+    place.params.col = columnOf(word.cell, word.range.startContainer, word.range.startOffset) - place.skip;
     ask({ url: place.url, params: place.params, name: word.name, rect: rectOf(word.range), back: document.activeElement, jump: e.metaKey || e.ctrlKey });
   });
   document.addEventListener('pointerdown', function () { if (current && !current.open) cancel(); });

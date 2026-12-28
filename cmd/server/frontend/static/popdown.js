@@ -99,7 +99,7 @@
   document.addEventListener('close', function (e) {
     var box = e.target, from = openers.get(box);
     if (!from || box.open) return;
-    if (from.hasAttribute('aria-expanded')) from.setAttribute('aria-expanded', 'false');
+    if (from.dataset.popdownOpen === box.id) from.setAttribute('aria-expanded', 'false');
     var a = document.activeElement;
     if (from.isConnected && (!a || a === document.body || box.contains(a))) from.focus({ preventScroll: true });
     box.dispatchEvent(new CustomEvent('popdown:close', { bubbles: true }));
