@@ -233,7 +233,16 @@ func (w *leakWorld) routes(want func(method, pattern string) bool) (out [][2]str
 }
 
 func TestPrivateBranch_NoRouteLeaksIt(t *testing.T) {
-	w := newLeakWorld(t)
+	for _, level := range []model.ContributionLevel{model.ContributionEveryone, model.ContributionWriters} {
+		t.Run("level "+string(level), func(t *testing.T) {
+			w := newLeakWorld(t)
+			testutil.Exec(t, w.db, `INSERT INTO repo_contribution_levels (repo_id, pull_requests, issues, discussions, comments) VALUES ($1, $2, $2, $2, $2)`, w.repo.ID, level)
+			checkNoRouteLeaks(t, w)
+		})
+	}
+}
+
+func checkNoRouteLeaks(t *testing.T, w *leakWorld) {
 	hidden, absent, visible := w.hiddenTarget(), absentTarget(), w.visibleTarget()
 	viewers := []viewerCookie{{"signed out", &http.Cookie{Name: "theme", Value: "dark"}}, {"a reader", w.reader}, {"an uninvited writer", w.privateRepo.stranger}}
 	shown := 0
