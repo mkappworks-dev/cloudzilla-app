@@ -556,7 +556,7 @@ templ releaseCard(data view.RepoData, rel model.Release) {
 				Draft, not yet published
 			} else {
 				Released
-				<time datetime={ timefmt.ISO(releaseDisplayTime(rel)) }>{ timefmt.Relative(releaseDisplayTime(rel)) }</time>
+				<time datetime={ timefmt.ISO(releaseDisplayTime(rel)) } data-local-time="past">{ timefmt.Relative(releaseDisplayTime(rel)) }</time>
 			}
 		</p>
 	</a>

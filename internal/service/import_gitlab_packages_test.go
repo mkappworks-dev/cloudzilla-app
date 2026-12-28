@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -71,6 +72,69 @@ func TestImport_ImagesFromGitLab(t *testing.T) {
 	}
 	if len(reg.seen["registry"]) == 0 || reg.count("sign-in") != 0 {
 		t.Errorf("requests %q", reg.requests)
+	}
+}
+
+// GitLab reads created_at from an image's config, so an index has none and a reproducible build says 1970.
+func TestImport_DatesOfGitLabTagsWithoutAUsableDate(t *testing.T) {
+	const name = "octo/rocket"
+	f := newImportFixtureOn(t, testutil.OpenFreshTestDB(t), localImports)
+	src := fakeProject(t, model.ImportProviderGitLab, false)
+	reg := gitlabImageProject(t, src)
+	src.Set(glImages, []obj{{"id": 1, "path": name, "location": strings.TrimPrefix(reg.registry.URL, "http://") + "/" + name, "created_at": day(1)}})
+	config := func(created string) string {
+		return fmt.Sprintf(`{"architecture":"amd64","os":"linux","created":%q}`, created)
+	}
+	single := func(tag, config string) obj {
+		return reg.put(name, tag, mediaTypeOCIManifest, obj{"config": reg.layer(config), "layers": []obj{reg.layer("base")}})
+	}
+	index := func(configs ...string) func(string) {
+		return func(tag string) {
+			var children []obj
+			for _, c := range configs {
+				children = append(children, single("", c))
+			}
+			reg.put(name, tag, mediaTypeOCIIndex, obj{"manifests": children})
+		}
+	}
+	tomorrow := time.Now().Add(48 * time.Hour).UTC().Format(time.RFC3339)
+	var list []obj
+	for _, tc := range []struct {
+		tag     string
+		put     func(string)
+		created any
+	}{
+		{"attested", index(config("2024-01-07T10:00:00.123456789Z"), `{"architecture":"unknown","os":"unknown","config":{}}`), nil},
+		{"epoch", index(config("1970-01-01T00:00:00Z"), config("1980-01-01T00:00:01Z"), config("0001-01-01T00:00:00Z")), nil},
+		{"future", index(config(tomorrow), config(day(5))), nil},
+		{"junk", index(`{"created":"soon"}`, `{"created":7}`, "not json"), nil},
+		{"newest", index(config(day(8)), config(day(9)), config("1970-01-01T00:00:00Z")), nil},
+		{"single-epoch", func(tag string) { single(tag, config("1970-01-01T00:00:00Z")) }, "1970-01-01T00:00:00.000+00:00"},
+		{"single-refused", func(tag string) { single(tag, config(day(6))) }, http.StatusNotFound},
+	} {
+		tc.put(tc.tag)
+		list = append(list, obj{"name": tc.tag})
+		if code, refused := tc.created.(int); refused {
+			src.Handle(glImages+"/1/tags/"+tc.tag, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(code) }))
+			continue
+		}
+		src.Set(glImages+"/1/tags/"+tc.tag, obj{"name": tc.tag, "created_at": tc.created})
+	}
+	src.Set(glImages+"/1/tags", list)
+
+	repo := f.importAll(t, src, model.ImportProviderGitLab, onlyPackages)
+	wantRows(t, "problems", problemRows(t, f, repo))
+	wantRows(t, "dates", rows(t, f.db, `SELECT name, to_char(created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') FROM package_tags ORDER BY 1`),
+		"attested | 2024-01-07", "epoch | 2024-01-01", "future | 2024-01-05", "junk | 2024-01-01", "newest | 2024-01-09",
+		"single-epoch | 2024-01-01", "single-refused | 2024-01-06")
+	pkgs, err := store.NewPackageStore(f.db).ListByRepo(context.Background(), repo)
+	if err != nil || len(pkgs) != 1 || pkgs[0].LatestVersion != "newest" {
+		t.Errorf("latest: %+v, %v", pkgs, err)
+	}
+	for digest := range reg.layers {
+		if n := reg.count("storage /" + digest); n > 1 {
+			t.Errorf("%s was fetched %d times", digest, n)
+		}
 	}
 }
 
