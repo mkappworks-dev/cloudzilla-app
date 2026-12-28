@@ -198,7 +198,7 @@ func TestSyntaxErrorsStillGiveNames(t *testing.T) {
 }
 
 func TestHostileInput(t *testing.T) {
-	if testing.Short() {
+	if testing.Short() || raceSlowdown > 1 {
 		t.Skip("slow")
 	}
 	fill := func(s string) []byte { return []byte(strings.Repeat(s, MaxBytes/len(s))) }

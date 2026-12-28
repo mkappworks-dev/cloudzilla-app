@@ -18,7 +18,7 @@ const Version = 1
 const (
 	MaxBytes = 512 << 10
 
-	parseTimeout = 500 * time.Millisecond
+	parseTimeout = 500 * time.Millisecond * raceSlowdown
 	parseMemory  = 64 << 20
 	maxNameBytes = 200
 	binarySniff  = 8000
