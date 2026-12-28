@@ -47,7 +47,6 @@ type ContributionLevels struct {
 	Comments     ContributionLevel
 }
 
-// Must match the column defaults of repo_contribution_levels.
 func DefaultContributionLevels() ContributionLevels {
 	return ContributionLevels{
 		PullRequests: ContributionEveryone, Issues: ContributionEveryone,
@@ -59,7 +58,6 @@ func (l ContributionLevels) Valid() bool {
 	return l.PullRequests.Valid() && l.Issues.Valid() && l.Discussions.Valid() && l.Comments.Valid()
 }
 
-// An action it doesn't know gets the strictest level.
 func (l ContributionLevels) Of(a ContributionAction) ContributionLevel {
 	switch a {
 	case ContributePulls:
@@ -88,9 +86,7 @@ type ContributionStanding struct {
 type ApprovedContributor struct {
 	ID int64
 	BranchAllowance
-	// How many people a team has.
-	Members int
-	// Empty when the account that added it is gone.
+	Members   int
 	AddedBy   string
 	CreatedAt time.Time
 }

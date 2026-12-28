@@ -52,8 +52,6 @@ func suggestPerson(u model.User) nameSuggestion {
 	return nameSuggestion{Name: u.Username, Kind: "user", AvatarURL: components.AvatarURL(u.AvatarKey)}
 }
 
-// SuggestNames completes the fields that take a username. orgs=1 adds organizations; owner and repo add the teams of that
-// repository's organization which the caller may see.
 func (h *Handler) SuggestNames(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	ctx := r.Context()

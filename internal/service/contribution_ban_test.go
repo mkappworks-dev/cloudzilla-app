@@ -279,7 +279,6 @@ func TestBan_ABannedReviewerDecidesNothing(t *testing.T) {
 
 func TestBan_ReopeningLeavesTheHeadWhereItWas(t *testing.T) {
 	e := newForkCIEnv(t)
-	// Reopening starts Runs in the background, which deadlock with deleting the repository.
 	t.Cleanup(func() { _ = concurrency.Wait(testCtx) })
 	e.mustBan(e.forker)
 	e.commit(e.fork, "fix-x", map[string]string{"n.txt": "n"})

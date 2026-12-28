@@ -105,7 +105,6 @@ func environmentReviewers(ctx context.Context, q querier, id int64) ([]model.Bra
 }
 
 // ReviewerIDs is every user who may be asked, team members included, whether or not they can still read the repository.
-// ReviewerIDs leaves out whoever a ban keeps from deciding.
 func (s *CIEnvironmentStore) ReviewerIDs(ctx context.Context, id int64) ([]int64, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT user_id FROM (

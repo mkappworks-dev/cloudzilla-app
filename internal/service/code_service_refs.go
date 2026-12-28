@@ -203,7 +203,6 @@ func (s *CodeService) RefHash(ctx context.Context, v RefView, name plumbing.Refe
 	return ref.Hash().String()
 }
 
-// branchGone is false when the repository can't be read.
 func (s *CodeService) branchGone(ctx context.Context, repo *model.Repository, branch string) bool {
 	r, err := s.openView(ctx, FullView(repo))
 	if err != nil {

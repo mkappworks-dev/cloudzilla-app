@@ -57,7 +57,6 @@ func (s *RepoService) TransferRepo(ctx context.Context, repo *model.Repository, 
 	})
 }
 
-// catchingUp moves the pull requests that stood still because of a ban that the transfer lifts.
 func (s *RepoService) catchingUp(ctx context.Context, repoID int64, transfer func() error) error {
 	if s.bans == nil || s.catchUp == nil {
 		return transfer()

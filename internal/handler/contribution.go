@@ -12,7 +12,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
-// refusedContribution answers a JSON or fragment request that a level or a ban refused.
 func refusedContribution(w http.ResponseWriter, err error) bool {
 	msg := service.ContributionRefusal(err)
 	if msg == "" {
@@ -28,7 +27,6 @@ var contributionForms = map[model.ContributionAction]struct{ title, tab, list, l
 	model.ContributeDiscussions: {"New discussion", "discussions", "discussions", "Discussions"},
 }
 
-// refusedForm answers a form's own address with the reason in place of the form.
 func (h *Handler) refusedForm(w http.ResponseWriter, r *http.Request, repo *model.Repository, userID int64, action model.ContributionAction) bool {
 	err := h.Services.Contribution.WouldRefuse(r.Context(), repo, &userID, action)
 	if err == nil {
@@ -50,7 +48,6 @@ func (h *Handler) refusedForm(w http.ResponseWriter, r *http.Request, repo *mode
 	return true
 }
 
-// refusedSubmit asks before the form is checked, so nothing the form names is answered first.
 func (h *Handler) refusedSubmit(w http.ResponseWriter, r *http.Request, repo *model.Repository, userID int64, action model.ContributionAction, renderErr func(msg string)) bool {
 	err := h.Services.Contribution.Check(r.Context(), repo, userID, action)
 	if err == nil {
@@ -65,8 +62,6 @@ func (h *Handler) refusedSubmit(w http.ResponseWriter, r *http.Request, repo *mo
 	return true
 }
 
-// refusedByBan is for what no level covers. Call it once the thing was looked up as this user, so that a hidden one stays
-// not found.
 func (h *Handler) refusedByBan(w http.ResponseWriter, r *http.Request, repo *model.Repository, userID int64) bool {
 	err := h.Services.Contribution.CheckBan(r.Context(), repo, userID)
 	if err == nil || refusedContribution(w, err) {
@@ -78,7 +73,6 @@ func (h *Handler) refusedByBan(w http.ResponseWriter, r *http.Request, repo *mod
 
 var creating = []model.ContributionAction{model.ContributePulls, model.ContributeIssues, model.ContributeDiscussions}
 
-// refusals is what stands in place of the buttons that open something. signInTo is where a visitor comes back to.
 func (h *Handler) refusals(ctx context.Context, repo *model.Repository, viewerID *int64, signInTo string) map[model.ContributionAction]components.ContributionNotice {
 	out := map[model.ContributionAction]components.ContributionNotice{}
 	for _, a := range creating {
@@ -108,7 +102,6 @@ func (h *Handler) commentNoticeFor(ctx context.Context, repo *model.Repository, 
 func contributionNotice(err error, viewerID *int64, signInTo string) components.ContributionNotice {
 	n := components.ContributionNotice{Message: service.ContributionRefusal(err), Banned: errors.Is(err, service.ErrBanned)}
 	if n.Message == "" {
-		// An empty message would mean the viewer may contribute.
 		n.Message = "Couldn't check whether you can contribute. Reload the page to try again."
 		return n
 	}

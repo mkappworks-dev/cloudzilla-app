@@ -1,4 +1,3 @@
--- No row means the defaults: everyone who can read, except that discussions need write access.
 CREATE TABLE IF NOT EXISTS repo_contribution_levels (
     repo_id       BIGINT      PRIMARY KEY REFERENCES repositories(id) ON DELETE CASCADE,
     pull_requests TEXT        NOT NULL DEFAULT 'everyone' CHECK (pull_requests IN ('everyone', 'approved', 'writers')),
@@ -8,7 +7,6 @@ CREATE TABLE IF NOT EXISTS repo_contribution_levels (
     updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Not tied to the levels: the list outlives a day when no level uses it.
 CREATE TABLE IF NOT EXISTS repo_approved_contributors (
     id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     repo_id    BIGINT      NOT NULL REFERENCES repositories(id) ON DELETE CASCADE,

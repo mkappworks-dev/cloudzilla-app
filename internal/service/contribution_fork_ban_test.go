@@ -20,7 +20,6 @@ import (
 func newForkBanEnv(t *testing.T) *forkCIEnv {
 	t.Helper()
 	e := newForkCIEnv(t)
-	// What runs in the background deadlocks with deleting the repository.
 	t.Cleanup(func() { _ = concurrency.Wait(testCtx) })
 	e.waitForRuns(1)
 	return e
@@ -105,7 +104,6 @@ func TestBan_DeletingTheForkClosesNothingUntilTheBanIsLifted(t *testing.T) {
 
 func TestBan_ATransferToTheBannedAuthorCatchesUpTheirPull(t *testing.T) {
 	e := newForkBanEnv(t)
-	// The fork holds the name in the author's namespace.
 	e.exec(`UPDATE repositories SET name = name || '-fork' WHERE id = $1`, e.fork.ID)
 	e.mustBan(e.forker)
 	transfer, err := e.svcs.Repo.TransferRepo(testCtx, e.repo, e.owner.id, e.forker.name)

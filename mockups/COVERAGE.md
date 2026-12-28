@@ -415,7 +415,9 @@ Some controls and forms have no behaviour. In particular:
   place of the comment form in `issue_detail.html`, `discussion_detail.html` and `pr.html#tab=conversation`
   (`contribution.js`). The **+** menu then loses its repository group. `compare.html#viewer=reader`, `#viewer=visitor`
   and `#viewer=banned` do the same there. `pr.html?may=author` tells the team that the author is banned. The settings
-  themselves are `settings.html#contributions` (`repo_settings_contributions.templ`).
+  themselves are `settings.html#contributions` (`repo_settings_contributions.templ`). Banning `daisy`, `rchen` or
+  `priya` there, or adding `mallory` in `settings.html#collaborators`, opens the dialog that asks about the role or the
+  ban.
 - **Mock-only state:** `issues.html?selected=1`, `issues_closed.html?selected=1` and `pulls.html?selected=1` open with
   the first two rows ticked, which shows the bulk selection bar (Close or Reopen, then Label, Assignee and Milestone
   menus; the first row has labels `bug` and `db` and assignee `daisy`, the second only `db`, so the menus show all, some

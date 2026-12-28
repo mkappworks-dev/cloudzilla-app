@@ -403,7 +403,6 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 	if repo.IsMirror {
 		return nil, ErrPullIntoMirror
 	}
-	// Before any branch is looked up, so the refusal says nothing about which branches exist.
 	if err := s.contributions.Check(ctx, repo, authorID, model.ContributePulls); err != nil {
 		return nil, err
 	}

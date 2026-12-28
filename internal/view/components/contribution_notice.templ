@@ -1,16 +1,13 @@
 package components
 
-// ContributionNotice stands where a button or a comment box would be. It is empty for a viewer who may contribute.
 type ContributionNotice struct {
 	Message string
-	// Set for a viewer who isn't signed in.
 	SignInURL string
 	Banned    bool
 }
 
 func (n ContributionNotice) Refused() bool { return n.Message != "" }
 
-// Actor is nobody for a banned viewer, who can't change even their own comments.
 func (n ContributionNotice) Actor(viewerID int64) int64 {
 	if n.Banned {
 		return 0

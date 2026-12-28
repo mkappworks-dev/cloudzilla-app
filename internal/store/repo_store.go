@@ -65,13 +65,10 @@ func teamGrants(r, u, roles string) string {
 	return q + `)`
 }
 
-// notBanned belongs beside every SQL check for more than the reader role, which is all a ban leaves of one.
 func notBanned(repoID, u string) string {
 	return `NOT EXISTS (SELECT 1 FROM repo_bans ban WHERE ban.repo_id = ` + repoID + ` AND ban.user_id = ` + u + `)`
 }
 
-// bansAny holds while one of users, such as "= $2", is banned. An owner's ban does nothing: they may have been banned
-// before they became one. IS NOT TRUE and not NOT, because owner_id is NULL in an organization's repository.
 func bansAny(repoID, users string) string {
 	return `EXISTS (SELECT 1 FROM repo_bans ban JOIN repositories banr ON banr.id = ban.repo_id
 	   WHERE ban.repo_id = ` + repoID + ` AND ban.user_id ` + users + ` AND ` + ownedBy("banr", "ban.user_id") + ` IS NOT TRUE)`
@@ -378,7 +375,6 @@ func (s *RepoStore) GetPermission(ctx context.Context, repoID, userID int64) (st
 	return role, nil
 }
 
-// EffectiveRole is at most reader for a banned account.
 func (s *RepoStore) EffectiveRole(ctx context.Context, repoID, userID int64) (string, error) {
 	return s.role(ctx, `CASE WHEN `+notBanned("$1", "$2")+` THEN role ELSE 'reader' END`, repoID, userID)
 }

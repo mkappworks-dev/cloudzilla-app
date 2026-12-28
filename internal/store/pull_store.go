@@ -843,7 +843,6 @@ func (s *PullStore) ListOpenFromHead(ctx context.Context, headRepoID int64, bran
 	return prs, rows.Err()
 }
 
-// ListOpenFromForks leaves out those whose author is banned from the repository.
 func (s *PullStore) ListOpenFromForks(ctx context.Context, repoID int64) ([]model.PullRequest, error) {
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT p.id, p.repo_id, p.number, p.author_id, p.head_repo_id, p.head_branch, p.head_sha, r.owner_name, r.name
@@ -907,7 +906,6 @@ func (s *PullStore) ListOpenByHeadBranches(ctx context.Context, repoID int64, br
 
 // An empty branch closes for every branch. The reason goes on each timeline as the ghost user: nobody on the base
 // acted.
-// CloseFromHead leaves alone what the author or the actor is banned from.
 func (s *PullStore) CloseFromHead(ctx context.Context, headRepoID int64, branch, reason string, actorID int64) (int, error) {
 	res, err := s.db.ExecContext(ctx,
 		`WITH closed AS (

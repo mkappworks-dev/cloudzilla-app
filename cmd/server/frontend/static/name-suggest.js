@@ -1,15 +1,10 @@
-// Completes usernames, and organizations or teams where the field takes them, in every input and textarea with
-// data-suggest="<URL answering ?q= with [{name, kind, avatar_url}]>". A textarea holds one name per line.
-// Nothing is picked until an arrow key or the pointer does it, so Enter still submits exactly what was typed.
-// Its classes come from markdown_editor.templ, select_menu.templ and avatar.templ, so Tailwind generates them; this file
-// is not scanned.
 (() => {
   const LIST = 'max-h-80 overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm';
   const OPTION = 'flex items-center gap-2 rounded-sm px-2 py-1.5 cursor-pointer aria-selected:bg-accent aria-selected:text-accent-foreground';
   const AVATAR = 'inline-grid place-items-center shrink-0 bg-muted border border-border font-medium text-muted-foreground h-5 w-5 text-[10px] ';
   const KINDS = { org: 'Organization', team: 'Team' };
 
-  let open = null; // { field, list, names, active }
+  let open = null;
   let seq = 0;
   let timer;
 
@@ -101,9 +96,7 @@
       li.addEventListener('click', () => pick(i));
       list.append(li);
     });
-    // Keeps the focus in the field, also when the scrollbar is dragged.
     list.addEventListener('mousedown', e => e.preventDefault());
-    // A modal dialog makes everything outside it inert, and the popover keeps cards from clipping the list.
     (field.closest('dialog') || document.body).append(list);
     list.popover = 'manual';
     list.showPopover();
@@ -168,7 +161,6 @@
       e.preventDefault();
       pick(open.active);
     } else if (e.key === 'Escape') {
-      // Inside a dialog, Esc closes the list and not the dialog.
       e.preventDefault();
       e.stopPropagation();
       close();

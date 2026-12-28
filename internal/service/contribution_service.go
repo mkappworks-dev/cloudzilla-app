@@ -21,7 +21,6 @@ var (
 
 const bannedMessage = "You can't contribute to this repository."
 
-// ContributionRefused's text is shown as it is, on pages and by cz.
 type ContributionRefused struct {
 	Action model.ContributionAction
 	Level  model.ContributionLevel
@@ -43,7 +42,6 @@ func (e *ContributionRefused) Error() string {
 	return who + "comment here."
 }
 
-// ContributionRefusal is the sentence for a person refused by a level or a ban, and "" for any other error.
 func ContributionRefusal(err error) string {
 	var refused *ContributionRefused
 	switch {
@@ -55,7 +53,6 @@ func ContributionRefusal(err error) string {
 	return ""
 }
 
-// ContributionProblem is a change to the Contributions settings that can't be made, in words for the person making it.
 type ContributionProblem string
 
 func (p ContributionProblem) Error() string { return string(p) }
@@ -68,13 +65,12 @@ const (
 )
 
 type ContributionService struct {
-	store *store.ContributionStore
-	repos *RepoService
-	users *store.UserStore
-	teams *store.TeamStore
-	audit *AuditService
-	notif *NotificationService
-	// Moves the pull requests that stopped following their heads during a ban.
+	store   *store.ContributionStore
+	repos   *RepoService
+	users   *store.UserStore
+	teams   *store.TeamStore
+	audit   *AuditService
+	notif   *NotificationService
 	catchUp func(ctx context.Context, repo *model.Repository, userID int64)
 }
 
@@ -98,19 +94,14 @@ func (s *ContributionService) SetLevels(ctx context.Context, repoID int64, l mod
 	return s.store.SaveLevels(ctx, repoID, l)
 }
 
-// Check assumes the caller has checked CanRead.
 func (s *ContributionService) Check(ctx context.Context, repo *model.Repository, userID int64, action model.ContributionAction) error {
 	return s.check(ctx, repo, userID, action, nil, true)
 }
 
-// CheckComment assumes the caller has looked up the subject as this user. No level stops people commenting on what they
-// opened.
 func (s *ContributionService) CheckComment(ctx context.Context, repo *model.Repository, userID int64, on model.CommentSubject) error {
 	return s.check(ctx, repo, userID, model.ContributeComments, &on, true)
 }
 
-// WouldRefuse is Check without recording an admin-mode use, for a page that only shows what the viewer could do. Without
-// a viewer it answers whether signing in is all that is missing.
 func (s *ContributionService) WouldRefuse(ctx context.Context, repo *model.Repository, viewerID *int64, action model.ContributionAction) error {
 	if viewerID == nil {
 		return s.refusesStrangers(ctx, repo, action)
@@ -140,7 +131,6 @@ func (s *ContributionService) refusesStrangers(ctx context.Context, repo *model.
 	return nil
 }
 
-// Banned is for telling the team about an author. Use CheckBan to refuse someone.
 func (s *ContributionService) Banned(ctx context.Context, repoID, userID int64) (bool, error) {
 	if s == nil {
 		return false, nil
@@ -148,12 +138,10 @@ func (s *ContributionService) Banned(ctx context.Context, repoID, userID int64) 
 	return s.store.Banned(ctx, repoID, userID)
 }
 
-// CheckBan is for what no level covers, such as editing an old comment.
 func (s *ContributionService) CheckBan(ctx context.Context, repo *model.Repository, userID int64) error {
 	return s.checkBan(ctx, repo, userID, true)
 }
 
-// WouldBan is CheckBan without recording an admin-mode use.
 func (s *ContributionService) WouldBan(ctx context.Context, repo *model.Repository, userID int64) error {
 	return s.checkBan(ctx, repo, userID, false)
 }
@@ -173,7 +161,6 @@ func (s *ContributionService) checkBan(ctx context.Context, repo *model.Reposito
 	return nil
 }
 
-// WriteRefusal is what someone whose push was refused reads.
 func (s *ContributionService) WriteRefusal(ctx context.Context, repo *model.Repository, userID int64) string {
 	if errors.Is(s.WouldBan(ctx, repo, userID), ErrBanned) {
 		return ContributionRefusal(ErrBanned)
@@ -181,8 +168,6 @@ func (s *ContributionService) WriteRefusal(ctx context.Context, repo *model.Repo
 	return "access denied"
 }
 
-// writes lets nobody banned through but by admin mode, a Workflow token or owning the repository: EffectiveRole is at
-// most reader for them.
 func (s *ContributionService) writes(ctx context.Context, repo *model.Repository, userID int64, record bool) bool {
 	if record {
 		return s.repos.CanWrite(ctx, repo, userID)
@@ -191,7 +176,6 @@ func (s *ContributionService) writes(ctx context.Context, repo *model.Repository
 }
 
 func (s *ContributionService) check(ctx context.Context, repo *model.Repository, userID int64, action model.ContributionAction, on *model.CommentSubject, record bool) error {
-	// Only a service built by hand in a test has none.
 	if s == nil {
 		return nil
 	}
@@ -254,7 +238,6 @@ func (s *ContributionService) Approved(ctx context.Context, repoID int64) ([]mod
 	return s.store.ListApproved(ctx, repoID)
 }
 
-// Approve puts a username or an "org/team" on the approved list.
 func (s *ContributionService) Approve(ctx context.Context, repo *model.Repository, actorID int64, actorName, name string) error {
 	if !s.repos.CanManage(ctx, repo, actorID) {
 		return ErrForbidden
@@ -303,7 +286,6 @@ func (s *ContributionService) RemoveApproved(ctx context.Context, repo *model.Re
 	return nil
 }
 
-// tellApproved leaves out whom the list gave nothing: people with write access, and everybody while no level uses it.
 func (s *ContributionService) tellApproved(ctx context.Context, repo *model.Repository, actorID int64, actorName string, added []model.BranchAllowance) {
 	levels, err := s.store.Levels(ctx, repo.ID)
 	if err != nil {
@@ -320,7 +302,6 @@ func (s *ContributionService) tellApproved(ctx context.Context, repo *model.Repo
 	}
 }
 
-// Ban reports whether the account wasn't banned already. removeRole takes its collaborator role as well.
 func (s *ContributionService) Ban(ctx context.Context, repo *model.Repository, actorID int64, actorName, username string, removeRole bool) (bool, error) {
 	if !s.repos.CanManage(ctx, repo, actorID) {
 		return false, ErrForbidden
@@ -383,7 +364,6 @@ func (s *ContributionService) Unban(ctx context.Context, repo *model.Repository,
 	return nil
 }
 
-// An admin who could ban admins could take the role away, which only the owner may.
 func (s *ContributionService) mayBan(ctx context.Context, repo *model.Repository, actorID, userID int64) error {
 	role, err := s.repos.repos.RoleBeforeBan(ctx, repo.ID, userID)
 	if err != nil {

@@ -81,8 +81,7 @@ type PullChromeCounts struct {
 	SinceReview  *SinceReview
 	PendingCount int
 	Commenting   components.ContributionNotice
-	// HeadPaused is for the team: the pull request stopped following its fork, because its author is banned.
-	HeadPaused bool
+	HeadPaused   bool
 }
 
 type SinceReview struct {

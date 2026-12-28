@@ -266,7 +266,6 @@ func (s *PushService) dispatchSynchronize(ctx context.Context, repo *model.Repos
 	}
 }
 
-// CatchUpForks moves the pull requests from forks that stopped following their heads while userID was banned from base.
 func (s *PushService) CatchUpForks(ctx context.Context, base *model.Repository, userID int64) {
 	pulls, err := s.repos.pulls.ListOpenFromForks(ctx, base.ID)
 	if err != nil {

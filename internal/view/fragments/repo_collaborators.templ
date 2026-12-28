@@ -62,7 +62,6 @@ templ RepoCollaborators(data view.RepoCollaboratorsFragData) {
 					Add
 				}
 			</form>
-			// After the form: Enter presses a form's first submit button, and the dialog holds two of this form's.
 			@addBannedDialog()
 		}
 		<ul class="divide-y divide-border rounded-md border border-border bg-card">
@@ -134,7 +133,6 @@ templ RepoCollaborators(data view.RepoCollaboratorsFragData) {
 	</div>
 }
 
-// Every role change asks for the same confirmation as adding someone, so cancelling or a refusal puts the old role back.
 templ collaboratorRoleForm(data view.RepoCollaboratorsFragData, collab model.Permission) {
 	<form
 		hx-post={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/collaborators" }

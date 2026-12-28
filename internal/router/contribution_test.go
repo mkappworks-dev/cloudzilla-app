@@ -100,7 +100,6 @@ func TestContributions_CreatingIsRefusedOnEveryPath(t *testing.T) {
 					if created != 1 || rr.Code >= 400 {
 						t.Errorf("%s as %s at %s: %d, created %d: %s", tc.name, who.name, level, rr.Code, created, clip(rr.Body.String()))
 					}
-					// One open pull request per branch pair, so the next one needs this out of the way.
 					testutil.Exec(t, p.db, `DELETE FROM pull_requests WHERE repo_id = $1`, p.repo.ID)
 					continue
 				}

@@ -354,7 +354,6 @@ func (s *RepoService) syncForkPulls(ctx context.Context, repo *model.Repository,
 	}
 }
 
-// follows is false when the author of a pull request from a fork, or whoever pushed, is banned from its base.
 func (s *RepoService) follows(ctx context.Context, pr model.PullRequest, pusherID int64) bool {
 	if s.bans == nil {
 		return true
@@ -367,7 +366,6 @@ func (s *RepoService) follows(ctx context.Context, pr model.PullRequest, pusherI
 	return !banned
 }
 
-// Nothing records who made a push that wasn't followed, so it may be of anybody banned from base who can write to fork.
 func (s *RepoService) bannedMayPush(ctx context.Context, base, fork *model.Repository) bool {
 	bans, err := s.bans.ListBans(ctx, base.ID)
 	if err != nil {

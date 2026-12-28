@@ -37,7 +37,6 @@ func (h *Handler) contributionSettings(ctx context.Context, repo *model.Reposito
 	return view.ContributionSettings{Owner: repo.OwnerName, RepoName: repo.Name, Levels: levels, Approved: approved, Bans: bans, Private: repo.Private, InOrg: repo.OrgID != 0}, nil
 }
 
-// changeContributions leaves the manage check to the service, which every change goes through.
 func (h *Handler) changeContributions(w http.ResponseWriter, r *http.Request, errorSlot string, change func(repo *model.Repository, userID int64, username string) error) {
 	owner, repoName := chi.URLParam(r, "owner"), chi.URLParam(r, "repo")
 	claims, ok := middleware.ClaimsFromContext(r.Context())

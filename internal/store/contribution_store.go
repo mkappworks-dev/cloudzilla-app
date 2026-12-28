@@ -97,7 +97,6 @@ func listApprovedContributors(ctx context.Context, q querier, repoID int64) ([]m
 	return out, rows.Err()
 }
 
-// AddApproved is false when the account or team was on the list already, or the account is banned.
 func (s *ContributionStore) AddApproved(ctx context.Context, repoID int64, a model.BranchAllowance, addedBy int64) (bool, error) {
 	return addApprovedContributor(ctx, s.db, repoID, a, addedBy)
 }
@@ -115,7 +114,6 @@ func addApprovedContributor(ctx context.Context, q querier, repoID int64, a mode
 	return n > 0, err
 }
 
-// RemoveApproved returns the name taken off, or "" when there was no such entry.
 func (s *ContributionStore) RemoveApproved(ctx context.Context, repoID, id int64) (string, error) {
 	var name string
 	err := s.db.QueryRowContext(ctx,
@@ -142,7 +140,6 @@ var subjectOpeners = map[model.CommentSubjectKind]string{
 	model.OnReply: `SELECT d.author_id FROM discussion_replies r JOIN discussions d ON d.id = r.discussion_id WHERE r.id = $1`,
 }
 
-// Opened reports whether the user opened the issue, pull request or discussion that on belongs to.
 func (s *ContributionStore) Opened(ctx context.Context, on model.CommentSubject, userID int64) (bool, error) {
 	var opened bool
 	err := s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM (`+subjectOpeners[on.Kind]+`) o(author_id) WHERE o.author_id = $2)`, on.ID, userID).Scan(&opened)
@@ -152,8 +149,6 @@ func (s *ContributionStore) Opened(ctx context.Context, on model.CommentSubject,
 	return opened, nil
 }
 
-// The levels, approved accounts and other bans move with the repository. Team entries go with the teams' grants, and an
-// owner can't be banned.
 func contributionsAfterTransfer(ctx context.Context, q querier, repoID int64) error {
 	if _, err := q.ExecContext(ctx, `DELETE FROM repo_approved_contributors WHERE repo_id = $1 AND team_id IS NOT NULL`, repoID); err != nil {
 		return fmt.Errorf("drop approved teams: %w", err)
@@ -166,7 +161,6 @@ func contributionsAfterTransfer(ctx context.Context, q querier, repoID int64) er
 	return nil
 }
 
-// Banned is false for an owner, whatever the list of bans says.
 func (s *ContributionStore) Banned(ctx context.Context, repoID int64, userIDs ...int64) (bool, error) {
 	var banned bool
 	err := s.db.QueryRowContext(ctx,
@@ -177,9 +171,6 @@ func (s *ContributionStore) Banned(ctx context.Context, repoID int64, userIDs ..
 	return banned, nil
 }
 
-// Ban also takes the account off the approved list. It is false when the account was banned already.
-// Ban reports whether the account wasn't banned already. removeRole takes its collaborator role too, but only with a new
-// ban, and reports the role it had.
 func (s *ContributionStore) Ban(ctx context.Context, repoID, userID, bannedBy int64, removeRole bool) (added bool, removed string, err error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

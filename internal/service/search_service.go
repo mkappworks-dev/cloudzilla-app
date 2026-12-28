@@ -254,7 +254,6 @@ func (s *SearchService) SuggestOrgNames(ctx context.Context, query string, limit
 	return s.search.SuggestOrgs(ctx, query, limit)
 }
 
-// SuggestQuery drops the @ people type before a name, and reports whether what is left is long enough to look up.
 func SuggestQuery(query string) (string, bool) {
 	query = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(query), "@"))
 	n := utf8.RuneCountInString(query)

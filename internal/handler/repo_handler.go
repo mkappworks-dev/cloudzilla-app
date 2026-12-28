@@ -195,7 +195,6 @@ func (h *Handler) AddCollaborator(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if r.Header.Get("HX-Request") == "true" {
-		// The ban list is outside the fragment.
 		if lifted {
 			redirectToRepoSettings(w, r, owner, repoName)
 			return
