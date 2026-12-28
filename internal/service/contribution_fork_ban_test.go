@@ -1,6 +1,7 @@
 package service_test
 
 import (
+	"errors"
 	"os"
 	"slices"
 	"testing"
@@ -160,5 +161,39 @@ func TestBan_ABannedReviewerIsAskedNothing(t *testing.T) {
 	e.must(err)
 	if !slices.Equal(ids, []int64{other.id}) {
 		t.Errorf("reviewers = %v, want %d alone", ids, other.id)
+	}
+}
+
+func TestBan_HoldsInAnOrganizationsRepository(t *testing.T) {
+	e := newForkBanEnv(t)
+	org, err := e.svcs.Org.Create(testCtx, e.owner.id, "org-"+testutil.UniqueSuffix(t), "", "")
+	e.must(err)
+	_, err = e.svcs.Repo.TransferRepo(testCtx, e.repo, e.owner.id, org.Name)
+	e.must(err)
+	e.repo, err = store.NewRepoStore(e.db).GetByID(testCtx, e.repo.ID)
+	e.must(err)
+	var env int64
+	e.must(e.db.QueryRow(`INSERT INTO ci_environments (repo_id, name, require_review) VALUES ($1, 'production', TRUE) RETURNING id`, e.repo.ID).Scan(&env))
+	e.exec(`INSERT INTO ci_environment_reviewers (environment_id, user_id) VALUES ($1, $2)`, env, e.forker.id)
+	e.mustBan(e.forker)
+
+	for _, action := range model.ContributionActions {
+		if err := e.svcs.Contribution.Check(testCtx, e.repo, e.forker.id, action); !errors.Is(err, service.ErrBanned) {
+			t.Errorf("%s: %v", action, err)
+		}
+	}
+	if err := e.svcs.Contribution.CheckBan(testCtx, e.repo, e.forker.id); !errors.Is(err, service.ErrBanned) {
+		t.Errorf("editing: %v", err)
+	}
+	if ids, err := store.NewCIEnvironmentStore(e.db).ReviewerIDs(testCtx, env); err != nil || len(ids) != 0 {
+		t.Errorf("reviewers = %v %v", ids, err)
+	}
+	e.pushed(e.forker, packp.Update)
+	if got := e.stored().HeadSHA; got != e.forkSHA.String() {
+		t.Errorf("the head moved to %s", got)
+	}
+	e.pushed(e.forker, packp.Delete)
+	if got := e.stored().State; got != model.PRStateOpen {
+		t.Errorf("after the deletion the pull request is %s", got)
 	}
 }
