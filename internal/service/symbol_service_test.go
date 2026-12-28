@@ -582,7 +582,7 @@ func TestSymbols_BuildHoldsFewRows(t *testing.T) {
 		t.Skip("slow")
 	}
 	e := newSymbolEnv(t, func(c *config.CodeNavigationConfig) { c.MaxFiles = 1000 })
-	const count, size = 400, 128 << 10
+	const count, size = 60, 128 << 10
 	files := map[string]string{}
 	random := rand.New(rand.NewPCG(1, 1))
 	for i := range count {
@@ -605,7 +605,20 @@ func TestSymbols_BuildHoldsFewRows(t *testing.T) {
 		t.Fatalf("%d rows", n)
 	}
 	t.Logf("%d files of %d KB added %d MB", count, size>>10, peak>>20)
-	if peak > 250<<20 {
+	if peak > 120<<20 {
+		t.Errorf("the heap grew by %d MB", peak>>20)
+	}
+}
+
+func TestSymbols_HugeFileIsNotLoaded(t *testing.T) {
+	e := newSymbolEnv(t, nil)
+	sha := e.commitMany(plumbing.ZeroHash, map[string]string{"a.go": "package a\n\nfunc F() {}\n", "data.js": strings.Repeat("x", 64<<20)})
+	e.setRef(e.repo, "refs/heads/main", sha)
+	e.run()
+	peak := testutil.HeapPeak(func() {
+		e.want("the small file", e.lookup(e.view(testCtx, nil), sha, service.SymbolQuery{Name: "F"}), "a.go:3", "")
+	})
+	if peak > 32<<20 {
 		t.Errorf("the heap grew by %d MB", peak>>20)
 	}
 }

@@ -83,10 +83,11 @@ again. A lookup also limits the paths, folders and depth it reads from a commit.
 - **Two files are parsed at once in the whole server** (`symbols.MaxParses`), on any number of CPUs, and a file over 64
   KiB is parsed alone. Reads, lookups and anything else that calls the package share this. Eight hostile files at once
   add about 200 MB.
-- **A file is only charged for itself.** The parser counts memory that earlier files left in its pools, so a large file
-  starts without them, and a small one that stops at the memory limit is parsed once more without them.
-- **A read holds little of the repository**: an object cache of 8 MiB, and at most 200 files or 1 MiB of names before
-  they are stored.
+- **A file is only charged for itself.** The parser counts memory that other files left in its pools, so a file over 64
+  KiB starts without them, and a smaller one that stops at the memory limit is parsed once more, alone, before it is
+  skipped.
+- **A read holds little of the repository**: an object cache of 8 MiB, no file over 512 KiB, and at most 200 files or 1
+  MiB of names before they are stored.
 - **A minute after the last parse** the parser's pools are emptied and the memory goes back to the system. The grammars
   that were used stay loaded, up to about 80 MB for all of them.
 

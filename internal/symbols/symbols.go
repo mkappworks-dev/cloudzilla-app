@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"path"
+	"runtime"
 	"runtime/debug"
 	"strings"
 	"time"
@@ -220,6 +221,7 @@ var idle = time.AfterFunc(releaseAfter, release)
 // nothing for minutes. The grammars stay: the parser's caches would leak each one that is loaded again.
 func release() {
 	ts.DrainArenaPools()
+	runtime.GC() // a sync.Pool gives its memory up at the second collection, which FreeOSMemory is
 	debug.FreeOSMemory()
 }
 
@@ -233,15 +235,15 @@ func analyse(ctx context.Context, filePath string, src []byte) (a *analysis, err
 	case bytes.IndexByte(src[:min(len(src), binarySniff)], 0) >= 0:
 		return nil, ErrBinary
 	}
-	weight := int64(1)
+	held := int64(1)
 	if len(src) > aloneBytes {
-		weight = MaxParses
+		held = MaxParses
 	}
-	if err := slots.Acquire(ctx, weight); err != nil {
+	if err := slots.Acquire(ctx, held); err != nil {
 		return nil, err
 	}
 	defer func() {
-		slots.Release(weight)
+		slots.Release(held)
 		idle.Reset(releaseAfter)
 	}()
 	defer func() {
@@ -249,7 +251,19 @@ func analyse(ctx context.Context, filePath string, src []byte) (a *analysis, err
 			a, err = nil, fmt.Errorf("%w: panic: %v", ErrGaveUp, r)
 		}
 	}()
-	tree, err := g.parse(src, weight == MaxParses)
+	tree, err := g.parse(src, held == MaxParses)
+	// The parser charges a file for memory that others left in its pools or are using, so only a parse alone says that
+	// the file itself is over the limit.
+	if held < MaxParses && tree != nil && tree.ParseStopReason() == ts.ParseStopMemoryBudget {
+		tree.Release()
+		slots.Release(held)
+		held = 0
+		if err := slots.Acquire(ctx, MaxParses); err != nil {
+			return nil, err
+		}
+		held = MaxParses
+		tree, err = g.parse(src, true)
+	}
 	if tree != nil {
 		defer tree.Release()
 	}

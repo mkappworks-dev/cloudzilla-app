@@ -61,7 +61,9 @@ func TestReleaseEmptiesTheParserPools(t *testing.T) {
 	parse()
 	held := live() - before
 	release()
-	left := live() - before
+	var m runtime.MemStats
+	runtime.ReadMemStats(&m)
+	left := int64(m.HeapAlloc) - before
 	t.Logf("held %d KB, %d KB after release", held>>10, left>>10)
 	if left > held/2 {
 		t.Errorf("release left %d of %d KB", left>>10, held>>10)
@@ -69,14 +71,29 @@ func TestReleaseEmptiesTheParserPools(t *testing.T) {
 }
 
 func TestEarlierFilesDontUseUpTheLimit(t *testing.T) {
-	big := []byte(strings.Repeat("a.b", MaxBytes/3))
-	src := []byte("package a\n\nfunc f() {\n" + strings.Repeat("a.b()\n", 1<<14) + "}\n")
-	for range 3 {
-		if _, err := Parse(context.Background(), "a.go", big); err != nil && !Skipped(err) {
-			t.Fatal(err)
+	if testing.Short() || raceSlowdown > 1 {
+		t.Skip("slow")
+	}
+	calls := func(n int) []byte { return []byte("package a\n\nfunc f() {\n" + strings.Repeat("a.b()\n", n) + "}\n") }
+	largest := 1 << 14
+	for {
+		runtime.GC()
+		runtime.GC()
+		release()
+		if _, err := Parse(context.Background(), "a.go", calls(largest+1<<13)); err != nil {
+			break
 		}
-		if _, err := Parse(context.Background(), "a.go", src); err != nil {
-			t.Fatal(err)
+		largest += 1 << 13
+	}
+	t.Logf("the largest file that fits has %d KB", len(calls(largest))>>10)
+	for _, before := range []int{1 << 14, largest, largest + 1<<13} {
+		for _, n := range []int{1 << 13, 1 << 14, largest} {
+			if _, err := Parse(context.Background(), "a.go", calls(before)); err != nil && before <= largest {
+				t.Fatal(err)
+			}
+			if _, err := Parse(context.Background(), "a.go", calls(n)); err != nil {
+				t.Errorf("%d KB after %d KB: %v", n*6>>10, before*6>>10, err)
+			}
 		}
 	}
 }

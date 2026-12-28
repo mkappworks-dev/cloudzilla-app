@@ -438,7 +438,7 @@ func (s *SymbolService) build(ctx context.Context, b *symbolBuild) (err error) {
 	}()
 	ctx, cancel := context.WithTimeout(ctx, symbolBuildTimeout)
 	defer cancel()
-	repo, err := s.openForBuild(ctx, b.repo)
+	repo, err := s.openForReading(ctx, b.repo)
 	if err != nil {
 		return err
 	}
@@ -447,13 +447,15 @@ func (s *SymbolService) build(ctx context.Context, b *symbolBuild) (err error) {
 	})
 }
 
-// A build reads each file once, so go-git's default cache of 96 MiB would only hold what it is done with.
-func (s *SymbolService) openForBuild(ctx context.Context, repo *model.Repository) (*gogit.Repository, error) {
+// Each file is read once, so go-git's default cache of 96 MiB would only hold what is done with. Without the threshold it
+// would load a file of any size whole, to be skipped.
+func (s *SymbolService) openForReading(ctx context.Context, repo *model.Repository) (*gogit.Repository, error) {
 	dir, err := s.code.repoPath(ctx, repo.OwnerName, repo.Name)
 	if err != nil {
 		return nil, gogit.ErrRepositoryNotExists
 	}
-	return gogit.Open(filesystem.NewStorage(osfs.New(dir), cache.NewObjectLRU(symbolObjectCache)), nil)
+	objects := filesystem.NewStorageWithOptions(osfs.New(dir), cache.NewObjectLRU(symbolObjectCache), filesystem.Options{LargeObjectThreshold: symbols.MaxBytes})
+	return gogit.Open(objects, nil)
 }
 
 func (s *SymbolService) read(ctx context.Context, repoID int64, repo *gogit.Repository, l *symbolListing, dir string, progress func(total, missing int)) error {

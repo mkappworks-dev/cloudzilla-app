@@ -108,19 +108,12 @@ func parsers(l *ts.Language) *ts.ParserPool {
 	return ts.NewParserPool(l, ts.WithParserPoolTimeoutMicros(uint64(parseTimeout.Microseconds())), ts.WithParserPoolMemoryBudgetBytes(parseMemory))
 }
 
-// The parser charges a file for memory that files before it left in its pools, so only a parse that starts without any
-// says that the file itself is over the limit.
 func (g *grammar) parse(src []byte, alone bool) (*ts.Tree, error) {
-	pool := g.pool()
 	if !alone {
-		tree, err := pool.ParseStrict(src)
-		if tree == nil || tree.ParseStopReason() != ts.ParseStopMemoryBudget {
-			return tree, err
-		}
-		tree.Release()
+		return g.pool().ParseStrict(src)
 	}
 	ts.DrainArenaPools()
-	return parsers(pool.Language()).ParseStrict(src)
+	return parsers(g.pool().Language()).ParseStrict(src)
 }
 
 func toEdge(s string) edge {
