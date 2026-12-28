@@ -83,6 +83,8 @@ the reader scrolls the outline marks where they are.
   Raw and Copy; Edit and Delete. They keep their names while there is room and turn into icons with tooltips by the
   header's own width: Find symbol and Outline first, then the rest. Below 640px Blame, Edit and Delete stay in the menu.
   Blame gets a history icon, because it and Edit both drew a pencil.
+- **The Files panel's** expand-all and collapse-all icons become a plus and a minus in a square, 14px like the hide icon
+  beside them. The old 12px chevrons looked disabled. All three buttons stay separate and stay in the panel.
 
 ### Page width (Q11)
 
