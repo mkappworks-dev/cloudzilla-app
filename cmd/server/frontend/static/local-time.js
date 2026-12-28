@@ -18,12 +18,12 @@
   function clock(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()) + (zone ? ' ' + zone : ''); }
   // Mirrors timefmt.DateTime: the tooltip is always the server-comparable instant.
   function utcDateTime(d) { return utcDate(d) + ' ' + pad(d.getUTCHours()) + ':' + pad(d.getUTCMinutes()) + ' UTC'; }
-  function localDateTime(d) { return MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear() + ' ' + clock(d); }
-  // Mirrors timefmt.Date: a calendar day is the UTC one, so a due date doesn't move with the viewer.
+  function localDate(d) { return MONTHS[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear(); }
+  function localDateTime(d) { return localDate(d) + ' ' + clock(d); }
   function utcDate(d) { return MONTHS[d.getUTCMonth()] + ' ' + d.getUTCDate() + ', ' + d.getUTCFullYear(); }
   function count(n, unit) { return n + ' ' + unit + (n === 1 ? '' : 's'); }
 
-  // Mirrors timefmt.Relative.
+  // Mirrors timefmt.Relative, with the date in the viewer's zone.
   function past(d, now) {
     var ms = now - d;
     if (ms < MINUTE) return 'just now';
@@ -31,7 +31,7 @@
     if (ms < DAY) return count(Math.floor(ms / HOUR), 'hour') + ' ago';
     if (ms < 2 * DAY) return 'yesterday';
     if (ms < 7 * DAY) return count(Math.floor(ms / DAY), 'day') + ' ago';
-    return utcDate(d);
+    return localDate(d);
   }
 
   // Mirrors timefmt.Ago.
@@ -67,14 +67,17 @@
       else if (CLOCK.test(text)) el.dataset.localTime = 'clock';
       else if ((m = text.match(PAST))) { el.dataset.localTime = 'past'; el.dataset.localPrefix = m[1]; }
       else if ((m = text.match(FUTURE))) { el.dataset.localTime = 'future'; el.dataset.localPrefix = m[1]; }
+      // A due date looks the same and must not move with the viewer, so the day an instant falls on needs an explicit
+      // data-local-time="date", or "past" where the server renders timefmt.Relative.
       else el.dataset.localTime = 'fixed';
     }
     var now = Date.now();
     switch (el.dataset.localTime) {
       case 'datetime': el.textContent = localDateTime(d); break;
+      case 'date': el.textContent = localDate(d); break;
       case 'clock': el.textContent = clock(d); break;
       case 'ago': el.textContent = ago(d, now); break;
-      case 'past': el.textContent = el.dataset.localPrefix + past(d, now); break;
+      case 'past': el.textContent = (el.dataset.localPrefix || '') + past(d, now); break;
       case 'future': el.textContent = el.dataset.localPrefix + future(d, now); break;
     }
   }

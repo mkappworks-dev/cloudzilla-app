@@ -73,3 +73,31 @@ func TestReleases_PublishIsPrimaryAndNewIsNotADraft(t *testing.T) {
 		t.Error("the new release form is labelled a draft")
 	}
 }
+
+func TestReleases_DatesFollowTheViewersZone(t *testing.T) {
+	published := time.Date(2026, 12, 27, 23, 30, 0, 0, time.UTC)
+	release := model.Release{ID: 1, TagName: "v1.0.0", PublishedAt: &published}
+	repo := emptyRepoData("alice", false)
+	repo.Entries = []service.TreeEntryWithLastCommit{{Name: "README.md", Path: "README.md"}}
+	repo.Releases = []model.Release{release}
+	home := render(t, pages.Repo(repo))
+
+	for name, tc := range map[string]struct {
+		out, mode string
+		want      int
+	}{
+		"list": {render(t, pages.Releases(view.ReleasesData{
+			Owner: "ada", RepoName: "hollow", Releases: []view.ReleaseView{{Release: release}},
+		})), "date", 3},
+		"detail": {render(t, pages.ReleaseDetail(view.ReleaseDetailData{
+			Owner: "ada", RepoName: "hollow", Release: release,
+			Assets: []model.ReleaseAsset{{Name: "a.zip", SHA256: strings.Repeat("0", 64), CreatedAt: published}},
+		})), "date", 2},
+		"repository sidebar": {home[strings.Index(home, `id="releases-heading"`):], "past", 1},
+	} {
+		want := `<time datetime="2026-12-27T23:30:00Z" data-local-time="` + tc.mode + `">`
+		if n := strings.Count(tc.out, want); n != tc.want {
+			t.Errorf("%s: %d of %d dates are marked %s", name, n, tc.want, want)
+		}
+	}
+}

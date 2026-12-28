@@ -50,7 +50,7 @@ templ releaseIndex(releases []view.ReleaseView, class string) {
 						<span class="block text-[11px]">Not published</span>
 					} else {
 						<span class="block text-[11px]">
-							{ timefmt.Date(*r.PublishedAt) }
+							<time datetime={ timefmt.ISO(*r.PublishedAt) } data-local-time="date">{ timefmt.Date(*r.PublishedAt) }</time>
 							if r.TotalDownloads > 0 {
 								{ " · " + components.Thousands(int(r.TotalDownloads)) + " ↓" }
 							}
@@ -130,7 +130,7 @@ templ Releases(data view.ReleasesData) {
 										if release.PublishedAt != nil {
 											<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Published</p>
 											<p class="mt-1 text-[13px] text-muted-foreground">
-												<time datetime={ timefmt.ISO(*release.PublishedAt) }>{ timefmt.Date(*release.PublishedAt) }</time>
+												<time datetime={ timefmt.ISO(*release.PublishedAt) } data-local-time="date">{ timefmt.Date(*release.PublishedAt) }</time>
 											</p>
 										} else {
 											<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Status</p>
