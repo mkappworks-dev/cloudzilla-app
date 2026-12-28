@@ -60,10 +60,13 @@ type FileDiff struct {
 	Hunks    []DiffHunk
 	// NewLines counts the new side's lines, for expanding past the last hunk; commit diffs leave it 0.
 	NewLines int
-	OldBlob  plumbing.Hash
-	NewBlob  plumbing.Hash
-	Since    *FileSince
-	oldText  string
+	// The commits that hold the two sides' text at OldPath and NewPath, empty where none does.
+	OldCommit string
+	NewCommit string
+	OldBlob   plumbing.Hash
+	NewBlob   plumbing.Hash
+	Since     *FileSince
+	oldText   string
 }
 
 func (f FileDiff) DisplayPath() string {
@@ -200,6 +203,10 @@ func (s *CodeService) loadCommit(ctx context.Context, v RefView, sha string) (*C
 
 	var files []FileDiff
 	totalAdded, totalDeleted := 0, 0
+	var parent string
+	if len(parentHashes) > 0 {
+		parent = parentHashes[0]
+	}
 
 	for _, fp := range patch.FilePatches() {
 		from, to := fp.Files()
@@ -220,11 +227,13 @@ func (s *CodeService) loadCommit(ctx context.Context, v RefView, sha string) (*C
 		}
 
 		fd := FileDiff{
-			OldPath:  oldPath,
-			NewPath:  newPath,
-			IsBinary: fp.IsBinary(),
-			IsNew:    isNew,
-			IsDelete: isDelete,
+			OldPath:   oldPath,
+			NewPath:   newPath,
+			IsBinary:  fp.IsBinary(),
+			IsNew:     isNew,
+			IsDelete:  isDelete,
+			OldCommit: parent,
+			NewCommit: commit.Hash.String(),
 		}
 		if from != nil {
 			fd.OldBlob = from.Hash()

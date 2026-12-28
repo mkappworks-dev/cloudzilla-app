@@ -101,6 +101,12 @@ func (h *Handler) PageCompare(w http.ResponseWriter, r *http.Request) {
 		h.renderCompare(w, r, http.StatusNotFound, data)
 		return
 	}
+	if data.Preview != nil {
+		data.Preview.Symbols = h.diffSymbols(owner, repoName, 0)
+		if head.ID != repo.ID && data.Preview.Symbols.On() {
+			data.Preview.Symbols.NewRepo = "/" + head.OwnerName + "/" + head.Name
+		}
+	}
 	if n := data.Refusal(model.ContributePulls); n.Refused() {
 		data.CreateNote, data.CreateSignInURL = n.Message, n.SignInURL
 	} else {

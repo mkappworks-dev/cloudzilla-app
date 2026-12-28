@@ -647,3 +647,15 @@ nav[data-scroll-strip][data-scroll-more~="end"]::after {
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
+
+/* The line of a diff that a result in the symbol box went to. */
+[data-symbol-target] {
+  outline-offset: -2px;
+  animation: cz-symbol-target 2s ease-out;
+}
+@keyframes cz-symbol-target {
+  from,
+  50% {
+    box-shadow: inset 0 0 0 100vmax hsl(var(--primary) / 0.15);
+  }
+}

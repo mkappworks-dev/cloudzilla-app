@@ -565,6 +565,7 @@ type CommitData struct {
 	Commit         *service.CommitDetail
 	AuthorUsername string
 	Statuses       []model.CommitStatus
+	Symbols        components.DiffSymbols
 }
 
 const LargeDiffLines = 400

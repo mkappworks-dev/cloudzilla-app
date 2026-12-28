@@ -219,8 +219,47 @@ func changesAndDiff(t *testing.T, svc *CodeService, reviewed model.ReviewedCommi
 	var got []string
 	for _, f := range diff.Files {
 		got = append(got, sinceSummary(f))
+		linesAreInCommits(t, svc, f)
 	}
 	return got
+}
+
+func linesAreInCommits(t *testing.T, svc *CodeService, f FileDiff) {
+	t.Helper()
+	read := func(sha, path string) []string {
+		if sha == "" {
+			return nil
+		}
+		blob, err := svc.GetBlob(context.Background(), FullViewOf("alice", "since"), sha, path)
+		if err != nil {
+			t.Fatalf("%s at %s: %v", path, sha, err)
+		}
+		var out []string
+		for _, l := range blob.Lines {
+			out = append(out, l.Text)
+		}
+		return out
+	}
+	if f.NewCommit == "" {
+		t.Errorf("%s: no commit for the new side", f.NewPath)
+	}
+	var before, after []string
+	if !f.IsNew && !f.IsBinary {
+		before = read(f.OldCommit, f.OldPath)
+	}
+	if !f.IsDelete && !f.IsBinary {
+		after = read(f.NewCommit, f.NewPath)
+	}
+	for _, h := range f.Hunks {
+		for _, l := range h.Lines {
+			if l.OldNum > 0 && before != nil && (l.OldNum > len(before) || before[l.OldNum-1] != l.Content) {
+				t.Errorf("%s: old line %d is not %q at %s", f.OldPath, l.OldNum, l.Content, f.OldCommit)
+			}
+			if l.NewNum > 0 && after != nil && (l.NewNum > len(after) || after[l.NewNum-1] != l.Content) {
+				t.Errorf("%s: new line %d is not %q at %s", f.NewPath, l.NewNum, l.Content, f.NewCommit)
+			}
+		}
+	}
 }
 
 func TestDiffSince_RewrittenBaseBranch(t *testing.T) {

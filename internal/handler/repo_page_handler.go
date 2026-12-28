@@ -930,6 +930,7 @@ func (h *Handler) PageCommit(w http.ResponseWriter, r *http.Request) {
 		Commit:         commit,
 		AuthorUsername: authorUsername,
 		Statuses:       statuses,
+		Symbols:        h.diffSymbols(owner, repoName, 0),
 	}))
 }
 

@@ -8,6 +8,7 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/symbols"
 )
 
 const (
@@ -30,6 +31,39 @@ func (s SymbolSource) Attrs() templ.Attributes {
 		return nil
 	}
 	return templ.Attributes{"data-symbols": s.URL, "data-symbols-path": s.Path, "data-symbols-ref": s.Ref, "data-symbols-view": s.View}
+}
+
+// DiffSymbols says where the names in a diff are looked up. The two sides differ for a compare with a fork, whose commits
+// the base repository doesn't have. The zero value turns it off.
+type DiffSymbols struct {
+	OldRepo, NewRepo string
+	// Pull is the number of the pull request whose diff this is, if any.
+	Pull int
+}
+
+func SymbolsPath(repoPath, sha string) string { return repoPath + "/symbols/" + sha }
+
+func (d DiffSymbols) On() bool { return d.NewRepo != "" }
+
+func (d DiffSymbols) Attrs(f service.FileDiff) templ.Attributes {
+	if !d.On() {
+		return nil
+	}
+	a := templ.Attributes{}
+	if !f.IsNew && f.OldCommit != "" && symbols.Language(f.OldPath) != "" {
+		a["data-symbols-old"], a["data-symbols-old-path"] = SymbolsPath(d.OldRepo, f.OldCommit), f.OldPath
+	}
+	if !f.IsDelete && f.NewCommit != "" && symbols.Language(f.NewPath) != "" {
+		a["data-symbols-new"], a["data-symbols-new-path"] = SymbolsPath(d.NewRepo, f.NewCommit), f.NewPath
+	}
+	if len(a) == 0 {
+		return nil
+	}
+	a["data-symbols"] = ""
+	if d.Pull > 0 {
+		a["data-symbols-pull"] = strconv.Itoa(d.Pull)
+	}
+	return a
 }
 
 // SymbolResults is the content of the box.

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -8,19 +9,41 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
-
-func symbolsURL(owner, repoName, sha string) string {
-	return "/" + owner + "/" + repoName + "/symbols/" + sha
-}
 
 func (h *Handler) fileSymbols(owner, repoName, sha, ref, filePath, page string) components.SymbolSource {
 	if !h.Services.Symbol.Reads(filePath) {
 		return components.SymbolSource{}
 	}
-	return components.SymbolSource{URL: symbolsURL(owner, repoName, sha), Path: filePath, Ref: ref, View: page}
+	return components.SymbolSource{URL: components.SymbolsPath("/"+owner+"/"+repoName, sha), Path: filePath, Ref: ref, View: page}
+}
+
+func (h *Handler) diffSymbols(owner, repoName string, pull int) components.DiffSymbols {
+	if !h.Services.Symbol.Enabled() {
+		return components.DiffSymbols{}
+	}
+	repo := "/" + owner + "/" + repoName
+	return components.DiffSymbols{OldRepo: repo, NewRepo: repo, Pull: pull}
+}
+
+// visitorMayBuild lets somebody signed out have a commit read only where the number of such commits is bounded.
+func (h *Handler) visitorMayBuild(ctx context.Context, refs service.RefView, repo *model.Repository, sha, pullNumber string) (bool, error) {
+	if ok, err := h.Services.Symbol.VisitorMayBuild(ctx, refs, sha); ok || err != nil {
+		return ok, err
+	}
+	number, err := strconv.Atoi(pullNumber)
+	if err != nil {
+		return false, nil
+	}
+	pull, err := h.Services.Pull.Get(ctx, repo.OwnerName, repo.Name, number, nil)
+	if err != nil || pull.State != model.PRStateOpen {
+		return false, nil
+	}
+	from, to, err := h.Services.Code.PullSides(ctx, refs, pull.BaseBranch, pull.HeadRef())
+	return err == nil && (sha == from || sha == to), nil
 }
 
 // SymbolsFragment answers 204 when there is no name at the place asked for.
@@ -51,7 +74,7 @@ func (h *Handler) SymbolsFragment(w http.ResponseWriter, r *http.Request) {
 	}
 	if !q.MayBuild {
 		var err error
-		if q.MayBuild, err = h.Services.Symbol.VisitorMayBuild(ctx, refs, sha); err != nil {
+		if q.MayBuild, err = h.visitorMayBuild(ctx, refs, repo, sha, params.Get("pull")); err != nil {
 			slog.Error("symbols: visitor check", "repo_id", repo.ID, "error", err)
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return

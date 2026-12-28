@@ -82,6 +82,7 @@ templ Compare(data view.ComparePageData) {
 				</div>
 			}
 		</div>
+		@components.SymbolBox(data.Preview != nil && data.Preview.Symbols.On())
 		<script src={ assets.URL("/static/compare.js") } defer></script>
 	}
 }

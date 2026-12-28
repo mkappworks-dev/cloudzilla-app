@@ -378,6 +378,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		PullChromeCounts: chromeCounts,
 		LoadError:        loadErrFiles,
 		Unavailable:      !rangeKnown,
+		Symbols:          h.diffSymbols(owner, repoName, number),
 	}))
 }
 

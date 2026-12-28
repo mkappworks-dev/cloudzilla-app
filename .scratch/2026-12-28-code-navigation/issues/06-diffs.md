@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 05
 
 Spec: [../spec.md](../spec.md) (The pages)
@@ -14,7 +14,7 @@ Spec: [../spec.md](../spec.md) (The pages)
 
 ## Acceptance criteria
 
-- [ ] A removed line answers from the old commit and an added one from the new
-- [ ] A result in the diff scrolls to it, also in a collapsed or hidden file
-- [ ] An unsent comment survives following any result
-- [ ] Dragging to choose lines and comments on lines work as before
+- [x] A removed line answers from the old commit and an added one from the new
+- [x] A result in the diff scrolls to it, also in a collapsed or hidden file
+- [x] An unsent comment survives following any result
+- [x] Dragging to choose lines and comments on lines work as before

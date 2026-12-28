@@ -2,6 +2,7 @@ package router_test
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -9,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/go-git/go-git/v5/plumbing"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -19,6 +22,7 @@ type symbolPages struct {
 	t      *testing.T
 	h      http.Handler
 	svc    *service.Services
+	db     *sql.DB
 	owner  int64
 	repoID int64
 	base   string
@@ -46,7 +50,7 @@ func newSymbolPages(t *testing.T) *symbolPages {
 		cancel()
 		<-done
 	})
-	return &symbolPages{t: t, h: h, svc: svc, owner: id, repoID: repo.ID, base: "/" + owner + "/" + name, view: service.FullViewOf(owner, name), token: makeJWT(t, id, owner)}
+	return &symbolPages{t: t, h: h, svc: svc, db: db, owner: id, repoID: repo.ID, base: "/" + owner + "/" + name, view: service.FullViewOf(owner, name), token: makeJWT(t, id, owner)}
 }
 
 func (p *symbolPages) commit(branch, file, content string) string {
@@ -142,6 +146,71 @@ func TestSymbols_FileAndBlamePages(t *testing.T) {
 	p.contains("a visitor on a commit nobody read", body, "Only people who are signed in", "the top folder")
 	if code, _ := p.lookup(strings.Repeat("1", 40), p.token, at("b.go", 3, 13)); code != http.StatusNotFound {
 		t.Errorf("a missing commit: %d", code)
+	}
+}
+
+func attr(body, name string) string {
+	_, after, _ := strings.Cut(body, " "+name+`="`)
+	value, _, _ := strings.Cut(after, `"`)
+	return value
+}
+
+func TestSymbols_ForkPullAndCompare(t *testing.T) {
+	p := newSymbolPages(t)
+	ctx := context.Background()
+	p.commit("main", "a.go", "package a\n\nfunc Old() {}\n")
+	base := p.commit("main", "b.go", "package a\n\nfunc use() { Old() }\n")
+	owner, name, _ := strings.Cut(p.base[1:], "/")
+	suffix := testutil.UniqueSuffix(t)
+	forker := testutil.SeedUser(t, p.db, suffix)
+	fork, err := p.svc.Repo.Fork(ctx, owner, name, forker, "testuser_"+suffix, service.ForkOptions{Name: "copy"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	author := service.GitAuthor{Name: "a", Email: "a@test.invalid"}
+	refs := service.FullView(fork)
+	if _, err := p.svc.Code.CommitFileOnNewBranch(ctx, refs, "main", "rename", "a.go", []byte("package a\n\n\nfunc New() {}\n"), author, "m"); err != nil {
+		t.Fatal(err)
+	}
+	head := p.svc.Code.RefHash(ctx, refs, plumbing.NewBranchReferenceName("rename"))
+	// main moves on, so the diff's old side is no branch's tip.
+	p.commit("main", "c.go", "package a\n")
+
+	forkPath := "/" + fork.OwnerName + "/" + fork.Name
+	compare := p.page(p.base + "/compare/main..." + forkPath[1:] + ":rename")
+	if got := attr(compare, "data-symbols-old"); got != p.base+"/symbols/"+base {
+		t.Errorf("compare: old side %q", got)
+	}
+	if got := attr(compare, "data-symbols-new"); got != forkPath+"/symbols/"+head {
+		t.Errorf("compare: new side %q", got)
+	}
+
+	pull, err := p.svc.Pull.CreateFromHead(ctx, owner, name, forkPath[1:], forker, "t", "", "rename", "main", false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := p.page(fmt.Sprintf("%s/pulls/%d/files", p.base, pull.Number))
+	number := fmt.Sprint(pull.Number)
+	if attr(files, "data-symbols-old") != p.base+"/symbols/"+base || attr(files, "data-symbols-new") != p.base+"/symbols/"+head || attr(files, "data-symbols-pull") != number {
+		t.Errorf("Files tab: old %q, new %q", attr(files, "data-symbols-old"), attr(files, "data-symbols-new"))
+	}
+
+	_, body := p.lookup(base, "", at("a.go", 3, 5, "view", "diff", "old", "1"))
+	p.contains("a visitor without the pull request", body, "Only people who are signed in")
+	_, body = p.lookup(base, "", at("a.go", 3, 5, "view", "diff", "old", "1", "pull", number))
+	p.contains("the old side", body, "before this change", base[:7], `data-path="b.go"`, `target="_blank"`)
+	_, body = p.lookup(head, "", at("a.go", 4, 5, "view", "diff", "pull", number, "ref", "main"))
+	link := p.base + "/blob/" + head + "/a.go"
+	p.contains("the new side", body, `href="`+link+`#L4"`)
+	if strings.Contains(body, "before this change") || strings.Contains(body, "Only people") {
+		t.Errorf("the new side: %s", body)
+	}
+	if rr := p.get(link, ""); rr.Code != http.StatusOK {
+		t.Errorf("a result's file: %d", rr.Code)
+	}
+	commit := p.page(p.base + "/commit/" + head)
+	if attr(commit, "data-symbols-old") != p.base+"/symbols/"+base || attr(commit, "data-symbols-new") != p.base+"/symbols/"+head {
+		t.Errorf("commit page: old %q, new %q", attr(commit, "data-symbols-old"), attr(commit, "data-symbols-new"))
 	}
 }
 
