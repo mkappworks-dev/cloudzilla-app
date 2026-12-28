@@ -302,14 +302,18 @@ func (s *PushMirrorService) Sync(ctx context.Context, m *model.PushMirror) (note
 	// The responses are a ref advertisement and a short report, so only those two caps apply.
 	guard := &importGuard{allowLocal: s.cfg.AllowLocalNetworks, maxRefsBytes: importMaxRefsBytes, maxErrorBytes: importMaxErrorBodyBytes}
 	ctx = withImportGuard(ctx, guard)
-	localRefs, err := mirroredRefs(local)
+	var localRefs map[plumbing.ReferenceName]plumbing.Hash
+	var private map[plumbing.ReferenceName]bool
+	// A private branch deleted between the two reads would count as visible.
+	err = s.refs.whileNoneTurnsPrivate(m.RepoID, func() (err error) {
+		if localRefs, err = mirroredRefs(local); err != nil {
+			return err
+		}
+		private, err = s.refs.privateNames(ctx, m.RepoID)
+		return err
+	})
 	if err != nil {
-		return "", err
-	}
-	// After the refs, so it knows of every private branch among them.
-	private, err := s.refs.privateNames(ctx, m.RepoID)
-	if err != nil {
-		return "", fmt.Errorf("push mirror sync: private branches: %w", err)
+		return "", fmt.Errorf("push mirror sync: read refs: %w", err)
 	}
 	for name, live := range private {
 		if live {

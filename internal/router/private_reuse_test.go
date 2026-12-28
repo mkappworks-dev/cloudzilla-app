@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/go-git/go-git/v5/plumbing"
@@ -58,8 +59,18 @@ func TestPrivateReuse_ANewPrivateBranchDoesNotTakeTheOpenPull(t *testing.T) {
 	p.want(p.post(p.api("/branches"), url.Values{"name": {oldPrivate}, "private": {"true"}}, p.stranger), http.StatusUnprocessableEntity, "create")
 	p.stillHidden(number, sha)
 
+	// Others on the list would see new commits, so nobody joins it unasked, an administrator included.
 	invited.commit("again", "origin/main", "again.txt")
-	invited.git("push", "-q", "-o", "private", "origin", "again:"+oldPrivate)
+	if out, err := invited.run(invited.dir, "push", "-o", "private", "origin", "again:"+oldPrivate); err == nil || !strings.Contains(out, service.ErrNameHasPrivatePull.Error()) {
+		t.Errorf("push: %v\n%s", err, out)
+	}
+	rr := p.post(p.api("/branches"), url.Values{"name": {oldPrivate}, "private": {"true"}}, p.owner)
+	p.want(rr, http.StatusUnprocessableEntity, "create by an administrator")
+	if !strings.Contains(rr.Body.String(), service.ErrNameHasPrivatePull.Error()) {
+		t.Errorf("create by an administrator: %s", rr.Body)
+	}
+
+	invited.git("push", "-q", "origin", oldPrivate)
 	if now := p.privateBranches()[oldPrivate]; now != was {
 		t.Errorf("the branch came back on list %d, want %d", now, was)
 	}

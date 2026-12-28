@@ -41,8 +41,9 @@ request stays hidden until somebody who manages the list chooses **Reveal** on i
 Deleting a private branch keeps its pull requests hidden, and restoring it makes it private again on the same list. Its
 name is free, but its pull requests stay with their people:
 
-- While one of them is open, a new private branch of that name joins its list, and only somebody on that list can make
-  one. Others are told `this name isn't available`.
+- While one of them is open, pushing its commits again or **Restore branch** brings the branch back on its list. A new
+  private branch of that name is refused, because the people on the list would see it. Someone who can't see the pull
+  request is told `this name isn't available`.
 - A closed one can't be reopened while a private branch with another list has the name.
 
 ## Fetching over HTTPS

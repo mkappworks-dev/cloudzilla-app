@@ -470,9 +470,15 @@ func (s *InviteListService) PlanPrivate(ctx context.Context, v RefView, repo *mo
 		return nil, err
 	}
 	for _, list := range named {
-		if !slices.Contains(lists, list) {
-			lists = append(lists, list)
+		if slices.Contains(lists, list) {
+			continue
 		}
+		if _, _, err := s.seen(ctx, repo, actorID, list); errors.Is(err, ErrInviteListNotFound) {
+			return nil, ErrOtherInviteList
+		} else if err != nil {
+			return nil, err
+		}
+		return nil, ErrNameHasPrivatePull
 	}
 	switch len(lists) {
 	case 0:

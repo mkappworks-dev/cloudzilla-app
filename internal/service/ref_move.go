@@ -25,15 +25,17 @@ var (
 	ErrOtherInviteList  = errors.New("some of these commits belong to a private branch with another invite list")
 	ErrOnlyNewIsPrivate = errors.New("the private option only works for a new branch; use Make private for an existing one")
 	ErrDefaultPrivate   = errors.New("the default branch can't be private")
-	ErrViewChanged      = errors.New("the repository changed meanwhile; try again")
-	ErrNoPrivateOwner   = errors.New("a private branch needs a person who creates it")
+	// Only for somebody who sees the pull request.
+	ErrNameHasPrivatePull = errors.New("an open private pull request uses this branch name; close it or choose another name")
+	ErrViewChanged        = errors.New("the repository changed meanwhile; try again")
+	ErrNoPrivateOwner     = errors.New("a private branch needs a person who creates it")
 )
 
 // ErrPublishUnconfirmed goes to somebody who sees the pull request, so it may say that its commits are private.
 var ErrPublishUnconfirmed = errors.New("this merge shows private commits to more people; confirm it with publish_private")
 
 func isPublishRefusal(err error) bool {
-	for _, target := range []error{ErrWouldPublish, ErrTagWouldPublish, ErrOtherInviteList, ErrOnlyNewIsPrivate, ErrDefaultPrivate, ErrNoPrivateOwner, ErrViewChanged, ErrRefNameUnavailable} {
+	for _, target := range []error{ErrWouldPublish, ErrTagWouldPublish, ErrOtherInviteList, ErrOnlyNewIsPrivate, ErrDefaultPrivate, ErrNoPrivateOwner, ErrNameHasPrivatePull, ErrViewChanged, ErrRefNameUnavailable} {
 		if errors.Is(err, target) {
 			return true
 		}
@@ -314,8 +316,9 @@ func (s *RefAccessService) decideMove(ctx context.Context, v RefView, git *gogit
 		return open, ErrDefaultPrivate
 	case v.viewer == nil || jobgrant.Present(ctx):
 		return open, ErrNoPrivateOwner
-	case named != 0:
-		return s.addPrivate(ctx, v, name, named, 0, name+" is private: an open pull request of its name is, so the same people see it.")
+	// Its people would see the new commits, and whoever opened the pull request chose them.
+	case named != 0 && v.newOnList == 0:
+		return open, ErrNameHasPrivatePull
 	case v.newOnList != 0:
 		if v.limits != nil && !v.onList(&v.newOnList) {
 			return open, ErrOtherInviteList

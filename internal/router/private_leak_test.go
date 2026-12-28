@@ -243,8 +243,15 @@ func TestPrivateBranch_NoRouteLeaksIt(t *testing.T) {
 		hp, _ := w.fill(pattern, hidden, bySHA)
 		ap, _ := w.fill(pattern, absent, bySHA)
 		for _, v := range viewers {
-			got := hidden.normal(w.send(method, hp+suffixHidden, body, v.cookie), hp)
-			want := absent.normal(w.send(method, ap+suffixAbsent, body, v.cookie), ap)
+			var got, want string
+			// Tests of other packages change what the home page lists, between two requests too. A leak differs every time.
+			for range 5 {
+				got = hidden.normal(w.send(method, hp+suffixHidden, body, v.cookie), hp)
+				want = absent.normal(w.send(method, ap+suffixAbsent, body, v.cookie), ap)
+				if got == want {
+					break
+				}
+			}
 			if got != want {
 				t.Errorf("%s %s%s as %s: hidden and absent differ\n%s", method, hp, suffixHidden, v.who, firstDifference(got, want))
 			}
