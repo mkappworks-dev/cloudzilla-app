@@ -374,6 +374,11 @@ func (h *Handler) PageDiscussionDetail(w http.ResponseWriter, r *http.Request) {
 	canWrite := userID != nil && h.Services.Repo.CanWrite(r.Context(), repo, *userID)
 	canManage := userID != nil && h.Services.Repo.CanManage(r.Context(), repo, *userID)
 
+	var confirm components.ConfirmFactors
+	if canManage {
+		confirm = h.confirmFactors(r, *userID)
+	}
+
 	threadSub, err := h.threadSubscriptionData(r, repo, model.ThreadKindDiscussion, "discussions", discussion.Number)
 	if err != nil {
 		slog.Warn("discussion detail: subscription lookup failed; rendering as not subscribed", "owner", owner, "repo", repoName, "discussion", discussion.Number, "error", err)
@@ -398,6 +403,8 @@ func (h *Handler) PageDiscussionDetail(w http.ResponseWriter, r *http.Request) {
 		OPReactions:        opReactions,
 		BodyHTML:           bodyHTML,
 		CanWrite:           canWrite,
+		CanManage:          canManage,
+		Confirm:            confirm,
 		ThreadSubscription: threadSub,
 	}))
 }

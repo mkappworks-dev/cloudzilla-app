@@ -13,3 +13,14 @@ type DeletedPageData struct {
 	WasHidden         bool
 	CanManage         bool
 }
+
+// DeletionDialogData is for one item. Kind is a ThreadKind* value.
+type DeletionDialogData struct {
+	URL, Kind, Noun string
+	Number          int
+	Title           string
+}
+
+func (d DeletionDialogData) Goes() []string {
+	return []string{"The text, comments, reactions and images", "Its notifications, feed entries and project cards"}
+}

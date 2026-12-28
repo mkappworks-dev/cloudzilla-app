@@ -59,6 +59,7 @@ type IssueDetailData struct {
 	Collaborators      []string
 	CanWrite           bool
 	CanManage          bool
+	Confirm            components.ConfirmFactors
 	ThreadSubscription ThreadSubscriptionData
 }
 

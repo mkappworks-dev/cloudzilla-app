@@ -4,18 +4,32 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
+	"log/slog"
+	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/storage"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
+
+var ErrItemNotFound = errors.New("there is no such item")
 
 type DeletionService struct {
 	deletions *store.DeletionStore
 	repos     *RepoService
+	backend   storage.Backend
 }
 
 func NewDeletionService(deletions *store.DeletionStore, repos *RepoService) *DeletionService {
 	return &DeletionService{deletions: deletions, repos: repos}
+}
+
+// WithBackend must be called before the service handles a request.
+func (s *DeletionService) WithBackend(b storage.Backend) *DeletionService {
+	s.backend = b
+	return s
 }
 
 // HasRecord asks without looking at who may know: only Deleted decides what a viewer is told.
@@ -43,4 +57,74 @@ func (s *DeletionService) Deleted(ctx context.Context, repo *model.Repository, v
 	}
 	d.DeletedBy = ""
 	return d, nil
+}
+
+// Item is an item as its deletion shows it. The caller checks first that the viewer manages the repository, which lets
+// them see every item in it.
+func (s *DeletionService) Item(ctx context.Context, repo *model.Repository, kind string, number int) (*model.DeletableConversation, error) {
+	item, err := s.deletions.Item(ctx, repo.ID, kind, number)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrItemNotFound
+	}
+	return item, err
+}
+
+// Delete removes an item for good. The typed number and the confirmation of identity are the caller's.
+func (s *DeletionService) Delete(ctx context.Context, repo *model.Repository, actorID int64, kind string, number int) (*model.DeletableConversation, error) {
+	if !s.repos.CanManage(ctx, repo, actorID) {
+		return nil, ErrForbidden
+	}
+	// A browser that gives up half-way must not leave the work outside the database to the sweep.
+	ctx = context.WithoutCancel(ctx)
+	item, left, err := s.deletions.Purge(ctx, repo.ID, kind, number, actorID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrItemNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	if !left.Empty() {
+		if err := s.cleanUp(ctx, left); err != nil {
+			slog.Warn("deletion: cleanup failed; the sweep will retry", "repo_id", repo.ID, "kind", kind, "number", number, "error", err)
+		}
+	}
+	return item, nil
+}
+
+func (s *DeletionService) cleanUp(ctx context.Context, left model.DeletionCleanup) error {
+	if len(left.Objects) > 0 && s.backend == nil {
+		return ErrStorageUnconfigured
+	}
+	var failed []error
+	for _, key := range left.Objects {
+		if err := s.backend.Delete(ctx, key); err != nil {
+			failed = append(failed, fmt.Errorf("delete object: %w", err))
+		}
+	}
+	if err := errors.Join(failed...); err != nil {
+		return err
+	}
+	return s.deletions.CleanedUp(ctx, left)
+}
+
+func (s *DeletionService) Run(ctx context.Context) {
+	concurrency.Every(ctx, 10*time.Minute, time.Hour, func(ctx context.Context) {
+		if err := s.Sweep(ctx); err != nil {
+			slog.Error("deletion sweep failed", "error", err)
+		}
+	})
+}
+
+func (s *DeletionService) Sweep(ctx context.Context) error {
+	pending, err := s.deletions.PendingCleanups(ctx)
+	if err != nil {
+		return err
+	}
+	var failed []error
+	for _, left := range pending {
+		if err := s.cleanUp(ctx, left); err != nil {
+			failed = append(failed, fmt.Errorf("repository %d, %s %d: %w", left.RepoID, left.Kind, left.Number, err))
+		}
+	}
+	return errors.Join(failed...)
 }

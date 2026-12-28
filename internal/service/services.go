@@ -127,6 +127,7 @@ type Services struct {
 func (s *Services) WithStorage(b storage.Backend) *Services {
 	s.Avatar.WithBackend(b)
 	s.Attachment.WithBackend(b)
+	s.Deletion.WithBackend(b)
 	s.ReleaseAsset.WithBackend(b)
 	s.Package.WithBackend(b)
 	s.WorkflowLog.WithBackend(b)

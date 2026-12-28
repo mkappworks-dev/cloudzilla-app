@@ -172,6 +172,9 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 								<section aria-label="Notifications">
 									@fragments.ThreadSubscription(data.ThreadSubscription)
 								</section>
+								if data.CanManage {
+									@fragments.DeletionSection(data.Owner, data.RepoName, "discussions", "discussion", data.Discussion.Number)
+								}
 							</div>
 						}
 					</aside>
@@ -254,6 +257,10 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 				</div>
 			</div>
 		</div>
+		if data.CanManage {
+			@fragments.DeletionSlot()
+			@components.ConfirmIdentityDialog(data.Confirm)
+		}
 	}
 }
 

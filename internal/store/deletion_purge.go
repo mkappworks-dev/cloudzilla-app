@@ -1,0 +1,162 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"fmt"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+)
+
+type conversationTable struct {
+	name, hidden string
+	// Every text that can name an uploaded image, for the item with ID $1.
+	texts string
+}
+
+var conversationTables = map[string]conversationTable{
+	model.ThreadKindIssue: {
+		"issues", "t.visibility <> 'public'",
+		`SELECT body FROM issues WHERE id = $1 UNION ALL SELECT body FROM comments WHERE issue_id = $1`,
+	},
+	model.ThreadKindDiscussion: {
+		"discussions", "FALSE",
+		`SELECT body FROM discussions WHERE id = $1 UNION ALL SELECT body FROM discussion_replies WHERE discussion_id = $1`,
+	},
+}
+
+type rowQuerier interface {
+	QueryRowContext(context.Context, string, ...any) *sql.Row
+}
+
+func readConversation(ctx context.Context, q rowQuerier, repoID int64, kind string, number int, lock string) (*model.DeletableConversation, error) {
+	table, ok := conversationTables[kind]
+	if !ok {
+		return nil, fmt.Errorf("unknown kind of item %q", kind)
+	}
+	c := &model.DeletableConversation{RepoID: repoID, Kind: kind, Number: number}
+	err := q.QueryRowContext(ctx,
+		`SELECT t.id, t.title, `+authorName("t", "u")+`, `+table.hidden+`
+		 FROM `+table.name+` t JOIN users u ON u.id = t.author_id
+		 WHERE t.repo_id = $1 AND t.number = $2 `+lock, repoID, number,
+	).Scan(&c.ID, &c.Title, &c.AuthorName, &c.Hidden)
+	if err != nil {
+		return nil, fmt.Errorf("deletable %s: %w", kind, err)
+	}
+	return c, nil
+}
+
+// Item returns sql.ErrNoRows for a number that names nothing.
+func (s *DeletionStore) Item(ctx context.Context, repoID int64, kind string, number int) (*model.DeletableConversation, error) {
+	return readConversation(ctx, s.db, repoID, kind, number, "")
+}
+
+// Purge removes an item and every copy of it in the database, and leaves its record. What foreign keys don't reach is
+// named here one by one: deletion_purge_test.go fails for a table that could name an item and isn't known.
+func (s *DeletionStore) Purge(ctx context.Context, repoID int64, kind string, number int, by int64) (*model.DeletableConversation, model.DeletionCleanup, error) {
+	left := model.DeletionCleanup{RepoID: repoID, Kind: kind, Number: number}
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, left, fmt.Errorf("purge: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	// The lock comes before everything else: see notDeleted.
+	item, err := readConversation(ctx, tx, repoID, kind, number, "FOR UPDATE OF t")
+	if err != nil {
+		return nil, left, err
+	}
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO deleted_conversations (repo_id, kind, number, was_hidden, deleted_by) VALUES ($1, $2, $3, $4, $5)`,
+		repoID, kind, number, item.Hidden, by); err != nil {
+		return nil, left, fmt.Errorf("purge: record: %w", err)
+	}
+
+	table := conversationTables[kind]
+	images, err := purgeStrings(ctx, tx, `SELECT DISTINCT m[1] FROM (`+table.texts+`) x(body), regexp_matches(x.body, '/attachments/([0-9a-f]{32})', 'g') m`, item.ID)
+	if err != nil {
+		return nil, left, fmt.Errorf("purge: images: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM `+table.name+` WHERE id = $1`, item.ID); err != nil {
+		return nil, left, fmt.Errorf("purge: %s: %w", kind, err)
+	}
+	for _, token := range images {
+		keys, err := purgeStrings(ctx, tx, `DELETE FROM attachments a WHERE a.token = $1 AND NOT `+referenced+` RETURNING a.storage_key`, token)
+		if err != nil {
+			return nil, left, fmt.Errorf("purge: attachment: %w", err)
+		}
+		left.Objects = append(left.Objects, keys...)
+	}
+	for _, by := range []string{
+		`notifications WHERE repo_id = $1 AND subject_kind = $2 AND subject_id = $3`,
+		`thread_subscriptions WHERE repo_id = $1 AND kind = $2 AND number = $3`,
+		`saved_threads WHERE repo_id = $1 AND kind = $2 AND number = $3`,
+		`webhook_deliveries WHERE subject_repo_id = $1 AND subject_kind = $2 AND subject_number = $3`,
+		`deletion_requests WHERE repo_id = $1 AND kind = $2 AND number = $3`,
+	} {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM `+by, repoID, kind, number); err != nil {
+			return nil, left, fmt.Errorf("purge: %w", err)
+		}
+	}
+	if !left.Empty() {
+		queued, err := json.Marshal(left)
+		if err != nil {
+			return nil, left, fmt.Errorf("purge: cleanup: %w", err)
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE deleted_conversations SET cleanup = $4 WHERE repo_id = $1 AND kind = $2 AND number = $3`,
+			repoID, kind, number, queued); err != nil {
+			return nil, left, fmt.Errorf("purge: cleanup: %w", err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return nil, left, fmt.Errorf("purge: %w", err)
+	}
+	return item, left, nil
+}
+
+func purgeStrings(ctx context.Context, tx *sql.Tx, query string, args ...any) ([]string, error) {
+	rows, err := tx.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []string
+	for rows.Next() {
+		var v string
+		if err := rows.Scan(&v); err != nil {
+			return nil, err
+		}
+		out = append(out, v)
+	}
+	return out, rows.Err()
+}
+
+func (s *DeletionStore) PendingCleanups(ctx context.Context) ([]model.DeletionCleanup, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT repo_id, kind, number, cleanup FROM deleted_conversations WHERE cleanup IS NOT NULL ORDER BY deleted_at`)
+	if err != nil {
+		return nil, fmt.Errorf("pending cleanups: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []model.DeletionCleanup
+	for rows.Next() {
+		var c model.DeletionCleanup
+		var queued []byte
+		if err := rows.Scan(&c.RepoID, &c.Kind, &c.Number, &queued); err != nil {
+			return nil, fmt.Errorf("pending cleanups: %w", err)
+		}
+		if err := json.Unmarshal(queued, &c); err != nil {
+			return nil, fmt.Errorf("pending cleanups: %w", err)
+		}
+		out = append(out, c)
+	}
+	return out, rows.Err()
+}
+
+func (s *DeletionStore) CleanedUp(ctx context.Context, c model.DeletionCleanup) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE deleted_conversations SET cleanup = NULL WHERE repo_id = $1 AND kind = $2 AND number = $3`, c.RepoID, c.Kind, c.Number)
+	if err != nil {
+		return fmt.Errorf("cleaned up: %w", err)
+	}
+	return nil
+}

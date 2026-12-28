@@ -1,11 +1,14 @@
 package handler
 
 import (
+	"cmp"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
+
+	"github.com/go-chi/chi/v5"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
@@ -49,12 +52,13 @@ func itemOf(path string) (at itemPath, ok bool) {
 }
 
 // DeletedConversations answers for every address of a deleted item before its handler runs, so that a new route can't
-// answer differently. The viewer isn't known this early, so auth runs, and only for a number that has a record.
-func (h *Handler) DeletedConversations(auth func(http.Handler) http.Handler) func(http.Handler) http.Handler {
+// answer differently. The viewer isn't known this early, so auth runs, and only for a number that has a record. An
+// address without a route is left alone: there the refusal of a token would tell that number from one never used.
+func (h *Handler) DeletedConversations(auth func(http.Handler) http.Handler, routes chi.Routes) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			at, ok := itemOf(r.URL.EscapedPath())
-			if !ok {
+			if !ok || !routes.Match(chi.NewRouteContext(), r.Method, cmp.Or(r.URL.RawPath, r.URL.Path)) {
 				next.ServeHTTP(w, r)
 				return
 			}
@@ -96,6 +100,9 @@ func (h *Handler) answerDeleted(w http.ResponseWriter, r *http.Request, at itemP
 	switch {
 	case isAPIRequest(r):
 		writeError(w, http.StatusGone, kind.noun+" was deleted")
+	case r.Header.Get("HX-Request") == "true" && r.Method != http.MethodGet:
+		// As JSON, which the layout shows as a toast.
+		writeError(w, http.StatusGone, "This "+kind.noun+" was deleted")
 	case strings.HasPrefix(r.URL.Path, "/fragments/"):
 		http.Error(w, kind.noun+" was deleted", http.StatusGone)
 	default:

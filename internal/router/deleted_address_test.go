@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
@@ -39,7 +40,9 @@ func TestDeletedAddress_SaysWhatTheViewerMayKnow(t *testing.T) {
 		if body := p.get(page, p.owner).Body.String(); !strings.Contains(body, `by <a href="/`+owner+`"`) {
 			t.Errorf("%s: an administrator isn't told who deleted it", kind)
 		}
-		api := p.get(p.api("/"+list+"/%d", deletedNumber), reader)
+		// A discussion has no JSON route to read it.
+		method := map[bool]string{true: http.MethodPatch, false: http.MethodGet}[kind == model.ThreadKindDiscussion]
+		api := p.send(method, p.api("/"+list+"/%d", deletedNumber), map[string]any{}, reader)
 		if p.want(api, http.StatusGone, kind+" JSON"); !strings.Contains(api.Body.String(), `was deleted"`) {
 			t.Errorf("%s JSON: %s", kind, api.Body)
 		}
@@ -55,7 +58,14 @@ func TestDeletedAddress_HiddenItemIsLikeANumberNeverUsed(t *testing.T) {
 	for kind := range itemLists {
 		w.deletedRecord(kind, true)
 	}
-	viewers := []viewerCookie{{"signed out", nil}, {"a reader", w.reader}, {"a writer", w.privateRepo.stranger}}
+	narrow, _, err := w.svc.AccessToken.Create(context.Background(), w.strangerID, service.NewToken{Name: "narrow", Scopes: []string{"packages:read"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	viewers := []viewerCookie{
+		{"signed out", nil}, {"a reader", w.reader}, {"a writer", w.privateRepo.stranger},
+		{"a token without the scope", &http.Cookie{Name: w.reader.Name, Value: narrow}},
+	}
 	named := func(pattern string) string {
 		for _, list := range itemLists {
 			if strings.Contains(pattern, "/{owner}/{repo}/"+list+"/{number}") {
@@ -87,6 +97,19 @@ func TestDeletedAddress_HiddenItemIsLikeANumberNeverUsed(t *testing.T) {
 		}
 		if rr := w.send(r[0], at(deletedNumber), body, w.owner); rr.Code != http.StatusGone {
 			t.Errorf("%s %s as the owner: status %d, want 410", r[0], r[1], rr.Code)
+		}
+	}
+	for _, list := range itemLists {
+		for _, path := range []string{w.path + "/" + list + "/%d/no-such-page", w.path + "/" + list + "/%d"} {
+			for _, v := range viewers {
+				normal := func(number int) string {
+					rr := w.send(http.MethodDelete, fmt.Sprintf(path, number), nil, v.cookie)
+					return strings.ReplaceAll(answer(rr), fmt.Sprint(number), "NUMBER")
+				}
+				if got, want := normal(deletedNumber), normal(neverNumber); got != want {
+					t.Errorf("DELETE %s as %s: an address without a route tells of a hidden deleted item\n%s", path, v.who, firstDifference(got, want))
+				}
+			}
 		}
 	}
 	if len(seen) != len(itemLists) {

@@ -17,6 +17,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
@@ -262,6 +263,11 @@ func (h *Handler) PageIssueDetail(w http.ResponseWriter, r *http.Request) {
 		slog.Warn("issue detail: events lookup failed; timeline will be incomplete", "owner", owner, "repo", repoName, "issue", issue.Number, "error", err)
 	}
 
+	var confirm components.ConfirmFactors
+	if canManage {
+		confirm = h.confirmFactors(r, *issueCallerID)
+	}
+
 	threadSub, err := h.threadSubscriptionData(r, repo, model.ThreadKindIssue, "issues", issue.Number)
 	if err != nil {
 		slog.Warn("issue detail: subscription lookup failed; rendering as not subscribed", "owner", owner, "repo", repoName, "issue", issue.Number, "error", err)
@@ -290,6 +296,7 @@ func (h *Handler) PageIssueDetail(w http.ResponseWriter, r *http.Request) {
 		Collaborators:      collaboratorNames,
 		CanWrite:           canWrite,
 		CanManage:          canManage,
+		Confirm:            confirm,
 		ThreadSubscription: threadSub,
 	}))
 }

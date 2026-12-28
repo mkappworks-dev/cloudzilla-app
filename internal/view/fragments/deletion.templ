@@ -1,0 +1,83 @@
+package fragments
+
+import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"strconv"
+)
+
+const deletionDialogID = "delete-item-dialog"
+
+// DeletionSlot is where the dialogs load, once for each page. deletion-dialog.js opens what arrives.
+templ DeletionSlot() {
+	<div id="deletion-slot"></div>
+	<script src={ assets.URL("/static/deletion-dialog.js") } defer></script>
+}
+
+templ DeletionSection(owner, repoName, list, noun string, number int) {
+	<section aria-label="Delete">
+		@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
+			"type":      "button",
+			"class":     "js-only w-full gap-1.5",
+			"hx-get":    "/fragments/" + owner + "/" + repoName + "/" + list + "/" + strconv.Itoa(number) + "/delete",
+			"hx-target": "#deletion-slot",
+			"hx-swap":   "innerHTML",
+		}) {
+			<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"></path></svg>
+			Delete { noun }
+		}
+	</section>
+}
+
+templ DeletionDialog(data view.DeletionDialogData) {
+	@components.Dialog(deletionDialogID) {
+		<form hx-post={ data.URL } hx-swap="none" data-validate novalidate data-confirm-identity={ "Delete " + data.Noun } data-toast={ components.Capitalize(data.Noun) + " #" + strconv.Itoa(data.Number) + " deleted" }>
+			@components.DialogHeader() {
+				@components.DialogTitle(deletionDialogID) {
+					<span class="text-destructive">{ "Delete this " + data.Noun + " for good?" }</span>
+				}
+				@components.DialogDescription() {
+					<span class="wrap-anywhere"><strong class="text-foreground">{ data.Title }</strong> <span class="font-mono">#{ strconv.Itoa(data.Number) }</span>. This can't be undone.</span>
+				}
+			}
+			<div class="flex flex-col gap-4 p-5 text-[13px]">
+				<div id="delete-item-error" class="empty:hidden"></div>
+				@deletionPart("What goes") {
+					for _, line := range data.Goes() {
+						<li>{ line }</li>
+					}
+				}
+				@deletionPart("What stays") {
+					<li>Its number. A new { data.Noun } never gets #{ strconv.Itoa(data.Number) }.</li>
+				}
+				@deletionPart("What this can't reach") {
+					<li>Emails and webhook messages already sent</li>
+					<li>Backups, forks and clones</li>
+				}
+				@components.ConfirmNumberField("delete-item", "confirm_number", data.Number)
+			</div>
+			@deletionFooter("Delete " + data.Noun)
+		</form>
+	}
+}
+
+templ deletionPart(title string) {
+	<div>
+		<h3 class="mb-1.5 font-medium text-foreground">{ title }</h3>
+		<ul class="list-disc space-y-1 pl-4 text-muted-foreground marker:text-muted-foreground/60">
+			{ children... }
+		</ul>
+	</div>
+}
+
+templ deletionFooter(submit string) {
+	@components.DialogFooter() {
+		@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "button", "data-deletion-cancel": true}) {
+			Cancel
+		}
+		@components.Button(components.ButtonDestructive, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+			{ submit }
+		}
+	}
+}

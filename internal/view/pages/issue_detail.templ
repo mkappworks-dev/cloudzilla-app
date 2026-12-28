@@ -108,6 +108,7 @@ templ IssueDetail(data view.IssueDetailData) {
 								</section>
 								if data.CanManage {
 									@MaintainerSection(data.Owner, data.RepoName, data.Issue.Number, data.Issue.IsPinned, data.Issue.IsLocked)
+									@fragments.DeletionSection(data.Owner, data.RepoName, "issues", "issue", data.Issue.Number)
 								}
 							</div>
 						}
@@ -200,6 +201,10 @@ templ IssueDetail(data view.IssueDetailData) {
 			</div>
 		</div>
 
+		if data.CanManage {
+			@fragments.DeletionSlot()
+			@components.ConfirmIdentityDialog(data.Confirm)
+		}
 		@components.Dialog("close-issue-dialog") {
 			@components.DialogHeader() {
 				@components.DialogTitle("close-issue-dialog") {

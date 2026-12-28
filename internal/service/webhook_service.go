@@ -388,7 +388,10 @@ func (s *WebhookService) deliver(ctx context.Context, wh model.Webhook, event st
 }
 
 func (s *WebhookService) retry(ctx context.Context, wh model.Webhook, d model.WebhookDelivery) {
-	if _, err := s.webhooks.GetDeliveryByID(ctx, d.ID); errors.Is(err, sql.ErrNoRows) {
+	if _, err := s.webhooks.GetDeliveryByID(ctx, d.ID); err != nil {
+		if !errors.Is(err, sql.ErrNoRows) {
+			slog.Error("webhook: can't tell whether a delivery was erased; not sent", "delivery_id", d.ID, "error", err)
+		}
 		return
 	}
 	attempt := d.AttemptCount + 1
