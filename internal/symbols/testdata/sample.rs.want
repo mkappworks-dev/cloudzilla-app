@@ -1,0 +1,24 @@
+1: std collections HashMap ~Map[import alias]
+3: LIMIT[constant]
+4: NAME[variable]
+6: derive Debug
+7: Order[struct] ~T[type parameter]
+8: price[field]
+9: item[field] ~T
+12: Color[enum] Red[constant] Custom[constant] code[field] Pair[constant]
+14: Priced[trait]
+15: Unit[type]
+16: total[method] ~rate[parameter]
+19: Alias[type] ~Map String
+21: ~T[type parameter] Priced Order ~T
+22: Unit[type]
+23: total[method] ~rate[parameter]
+24: ~sum[variable] price ~rate LIMIT
+25: ~left[variable] ~right[variable]
+26: ~op[variable] ~x[parameter] ~x ~sum
+27: ~i[variable] ~op ~i
+28: Some ~inner[variable] find ~left ~inner
+29: ~sum ~n[variable] ~n ~right ~n helper ~sum
+33: square[macro]
+35: util[module] helper[function] ~v[parameter] square ~v
+37: Raw[struct] bits[field]

@@ -1,0 +1,23 @@
+1: System
+2: ~Alias[import alias] System String
+4: Shop Orders
+6: Rate[type] ~input[parameter]
+8: Serializable
+9: Order[class] ~T[type parameter] Base IOrder
+11: Limit[field]
+12: price[field] count[field]
+13: EventHandler Changed[field]
+14: Total[field]
+16: Order[method] ~price[parameter] price ~price
+18: Sum[method] ~rate[parameter] ~rest[parameter]
+20: ~sum[variable] price ~rate Limit
+21: ~item[variable] items ~sum ~item Value
+22: Func ~op[variable] ~x[parameter] ~x
+23: ~Inner[function] ~y[parameter] ~y
+24: ~Inner ~sum Exception ~err[variable] ~err
+25: ~sum ~narrowed[variable] ~rest ~narrowed
+26: count
+30: IOrder[interface] Sum[method] ~rate[parameter] ~rest[parameter]
+31: Point[struct] X[field]
+32: Color[enum] Red[constant] Green[constant]
+33: Person[class] Name[field]

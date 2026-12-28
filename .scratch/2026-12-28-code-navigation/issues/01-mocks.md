@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: None
 
 Spec: [../spec.md](../spec.md) (The pages)
@@ -17,5 +17,5 @@ Spec: [../spec.md](../spec.md) (The pages)
 
 ## Acceptance criteria
 
-- [ ] The user approved the box and where the Find symbol button sits
-- [ ] Checked in light and dark at 1440, 820 and 390
+- [x] The user approved the box and where the Find symbol button sits
+- [x] Checked in light and dark at 1440, 820 and 390

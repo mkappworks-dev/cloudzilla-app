@@ -1,0 +1,23 @@
+2: Shop Orders
+4: Shop Base ~Root[import alias]
+5: Shop tax
+7: LIMIT[constant]
+8: define
+10: Priced[interface] total[method] ~$rate[parameter]
+12: Logs[trait] log[field]
+14: Color[enum] Red[constant] Fallback[constant]
+16: Order[class] ~Root Priced
+18: Logs
+19: RATE[constant]
+20: price[field] count[field]
+21: shared[field]
+23: __construct[method] ~$name[parameter] name[field] ~$price[parameter]
+24: price ~$price
+27: total[method] ~$rate[parameter]
+29: ~$sum[variable] price ~$rate RATE LIMIT
+30: ~$key[variable] ~$value[variable] ~$sum ~$value
+31: ~$fn[variable] ~$x[parameter] ~$x ~$sum
+32: ~$other[variable] ~$y[parameter] ~$sum ~$y
+33: tax ~$sum Exception ~$err[variable] ~$err
+34: Order shared
+38: build[function] ~$price[parameter] Order Order ~$price ~$price

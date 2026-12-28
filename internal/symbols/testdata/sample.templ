@@ -1,0 +1,35 @@
+package pages
+
+import "example.test/shop"
+
+type CardView struct {
+	Title string
+}
+
+const cardClass = "card"
+
+func cardID(v CardView) string {
+	return v.Title
+}
+
+templ Card(v CardView, open bool) {
+	<div id={ cardID(v) } class={ cardClass }>
+		if open {
+			<p>{ v.Title }</p>
+		}
+		for _, row := range shop.Rows() {
+			@Row(row)
+		}
+		{ children... }
+	</div>
+}
+
+templ (v CardView) Footer() {
+	@Card(v, true) {
+		<span>Card</span>
+	}
+}
+
+css panel() {
+	color: red;
+}

@@ -1,0 +1,15 @@
+1: pages
+5: CardView[struct]
+6: Title[field]
+9: cardClass[constant]
+11: cardID[function] ~v[parameter] CardView
+12: ~v Title
+15: Card[function] ~v[parameter] CardView ~open[parameter]
+16: cardID ~v cardClass
+17: ~open
+18: ~v Title
+20: ~row[variable] shop Rows
+21: Row ~row
+27: ~v[parameter] CardView Footer[function]
+28: Card ~v
+33: panel[function]

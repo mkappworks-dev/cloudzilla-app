@@ -1,0 +1,31 @@
+1: shop
+5: ~str[import alias]
+9: Order[struct]
+10: Price[field] Count[field]
+11: Customer
+12: fmt Stringer
+15: ID[type]
+17: Store[interface] ~T[type parameter]
+18: Find[method] ~id[parameter] ID ~T
+21: limit[constant] floor[constant]
+23: ErrEmpty[variable] fmt Errorf
+25: ~o[parameter] Order Total[method] ~rate[parameter] ~sum[parameter]
+26: ~local[variable] ~o Price ~rate
+27: ~i[variable] ~v[variable]
+28: ~local ~i ~v
+30: ~inner[parameter] ~inner ~local
+31: ~n[variable] ~err[variable] fmt Println ~err
+32: ~n
+34: ~step[constant]
+35: ~other[variable] ~step
+36: ~pair[struct] left[field]
+37: ~pair left ~other
+38: ~t[variable] ~o
+39: Order
+40: ~t
+42: ~local
+45: New[function] ~price[parameter] Order
+46: ~o[variable] Order Price ~price Count limit
+47: ~o Total
+48: ~str ToUpper
+49: ~o

@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: None
 
 Spec: [../spec.md](../spec.md) (Finding names)
@@ -17,7 +17,7 @@ Spec: [../spec.md](../spec.md) (Finding names)
 
 ## Acceptance criteria
 
-- [ ] A fixture per language covers its functions, methods, types, constants and fields
-- [ ] Names in comments and strings are absent
-- [ ] A hostile-input test over every grammar stays within the limits
-- [ ] Only the twelve grammars are linked; the binary's growth is noted for the PR
+- [x] A fixture per language covers its functions, methods, types, constants and fields
+- [x] Names in comments and strings are absent
+- [x] A hostile-input test over every grammar stays within the limits
+- [x] Only the twelve grammars are linked; the binary's growth is noted for the PR

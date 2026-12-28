@@ -1,0 +1,29 @@
+1: os path ~osp[import alias]
+2: shop Cart ~Basket[import alias] tax
+4: LIMIT[variable]
+5: low[variable] high[variable]
+8: Order[class] ~Basket
+11: rate[field]
+13: __init__[method] ~self[parameter] ~price[parameter] ~args[parameter] ~count[parameter] int ~extra[parameter]
+14: ~self price[field] ~price
+15: ~self count[field] ~count
+17: property
+18: total[method] ~self[parameter]
+19: ~amount[variable] ~self price tax ~self count
+20: ~amount
+22: send[method] ~self[parameter]
+25: build[function] ~price[parameter]
+26: LIMIT
+27: ~order[variable] Order ~price count LIMIT
+28: ~index[variable] ~value[variable] enumerate
+29: ~order price ~index ~value
+30: open ~osp join ~handle[variable]
+31: ~handle read
+32: ~squares[variable] ~n ~n ~n[variable] range
+34: ~inner[function] ~x[parameter]
+35: ~x ~order total
+38: ~inner
+39: ValueError ~err[variable]
+40: ~err
+41: ~order total ~y[parameter] ~y
+44: Alias[type] int

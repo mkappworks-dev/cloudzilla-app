@@ -55,6 +55,8 @@ For `GLOSSARY.md`:
   what the parser recovers.
 - Names match exactly and by case, within a family: Go and Templ; JavaScript and TypeScript; C and C++; every other
   language alone. A `.h` file counts as C.
+- A name whose meaning ends inside a function or block (a variable, a parameter, an import alias) stays out of the index.
+  A click on one answers from the open file alone: its definition, and its uses in that scope.
 - Skipped: files over 512 KiB, binary files, LFS pointers, and anything in the language bar's `excludedDirs`.
 - Every parse has a 500 ms limit and a memory budget. A file that passes either is stored as skipped, so it is not tried
   again on each lookup. A panic in the parser is recovered and also counts as skipped.

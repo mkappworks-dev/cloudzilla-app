@@ -1,0 +1,21 @@
+1: shop
+3: java util List
+4: shop Rates TAX
+6: Service
+7: Sample[class] ~T[type parameter] Base Runnable
+8: LIMIT[field]
+9: price[field] count[field]
+11: Sample[method] ~price[parameter]
+12: price ~price
+15: Override
+16: total[method] ~rate[parameter] String ~names[variable] IOException
+17: ~sum[variable] price ~rate LIMIT
+18: String ~name[variable] ~names ~sum ~name length
+19: Runnable ~task[variable] run
+20: java util function IntUnaryOperator ~op[variable] ~x[parameter] ~x
+21: helper ~sum IOException ~err[variable] ~err
+22: Sample count
+25: Color[enum] RED[constant] GREEN[constant]
+27: Finder[interface] List String find[method] String ~key[parameter]
+29: Point[class] x[field] y[field]
+31: Service[interface] String value[method]
