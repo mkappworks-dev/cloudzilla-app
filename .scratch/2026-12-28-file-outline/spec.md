@@ -12,7 +12,7 @@ Roadmap stream 40. Docs to read first: [code-navigation](../../docs/code-navigat
 | ------------------- | ------------------------------ | ------------------------------------------------------------ |
 | `feat/file-outline` | `.worktrees/feat+file-outline` | `feat(code): outline of the open file's functions and types` |
 
-**(Q1)** to **(Q11)** refer to the decisions at the end.
+**(Q1)** to **(Q12)** refer to the decisions at the end.
 
 ## Problem Statement
 
@@ -140,3 +140,4 @@ Answered by the user on 2026-12-28.
 | Q9  | Shortcut          | `o`                                                                          |
 | Q10 | Switched off      | Markdown keeps its outline                                                   |
 | Q11 | Expand the code   | A button for the whole window width, remembered (added later the same day)   |
+| Q12 | Header buttons    | Three groups, with names while they fit                                      |
