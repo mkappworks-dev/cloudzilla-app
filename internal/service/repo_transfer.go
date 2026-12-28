@@ -5,12 +5,14 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
+	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/adminmode"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
@@ -48,9 +50,45 @@ func (s *RepoService) TransferRepo(ctx context.Context, repo *model.Repository, 
 	if newOwnerID != 0 && newOwnerID != requestingUserID {
 		return s.offerTransfer(ctx, repo, requestingUserID, newOwnerID)
 	}
-	return nil, s.moveRepo(ctx, repo, newOwnerName, repo.Name, func(move func() error) error {
-		return s.repos.UpdateOwner(ctx, repo.ID, repo.OwnerName, repo.Name, newOwnerID, newOrgID, newOwnerName, move)
+	return nil, s.catchingUp(ctx, repo.ID, func() error {
+		return s.moveRepo(ctx, repo, newOwnerName, repo.Name, func(move func() error) error {
+			return s.repos.UpdateOwner(ctx, repo.ID, repo.OwnerName, repo.Name, newOwnerID, newOrgID, newOwnerName, move)
+		})
 	})
+}
+
+// catchingUp moves the pull requests that stood still because of a ban that the transfer lifts.
+func (s *RepoService) catchingUp(ctx context.Context, repoID int64, transfer func() error) error {
+	if s.bans == nil || s.catchUp == nil {
+		return transfer()
+	}
+	before, err := s.bans.ListBans(ctx, repoID)
+	if err != nil {
+		return err
+	}
+	if err := transfer(); err != nil || len(before) == 0 {
+		return err
+	}
+	concurrency.Go("transfer.catch_up", func() {
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), afterPushTimeout)
+		defer cancel()
+		after, err := s.bans.ListBans(ctx, repoID)
+		if err != nil {
+			slog.Error("transfer: list bans failed", "repo_id", repoID, "error", err)
+			return
+		}
+		repo, err := s.repos.GetByID(ctx, repoID)
+		if err != nil {
+			slog.Error("transfer: load repository failed", "repo_id", repoID, "error", err)
+			return
+		}
+		for _, b := range before {
+			if !slices.ContainsFunc(after, func(a model.RepoBan) bool { return a.UserID == b.UserID }) {
+				s.catchUp(ctx, repo, b.UserID)
+			}
+		}
+	})
+	return nil
 }
 
 func (s *RepoService) transferTarget(ctx context.Context, requesterID int64, name string) (userID, orgID int64, err error) {
@@ -107,8 +145,10 @@ func (s *RepoService) AcceptTransfer(ctx context.Context, id, userID int64, offe
 	if err := s.quota.CheckNewRepo(ctx, QuotaOwner{UserID: userID}); err != nil {
 		return nil, err
 	}
-	err = s.moveRepo(ctx, repo, recipient.Username, repo.Name, func(move func() error) error {
-		return s.transfers.Accept(ctx, t.ID, userID, repo.OwnerName, repo.Name, recipient.Username, move)
+	err = s.catchingUp(ctx, repo.ID, func() error {
+		return s.moveRepo(ctx, repo, recipient.Username, repo.Name, func(move func() error) error {
+			return s.transfers.Accept(ctx, t.ID, userID, repo.OwnerName, repo.Name, recipient.Username, move)
+		})
 	})
 	if err != nil {
 		return nil, err

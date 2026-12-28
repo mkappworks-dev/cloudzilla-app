@@ -285,7 +285,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	milestoneSvc := NewMilestoneService(stores.Milestone, stores.Repo)
 	stateEffects := NewStateEffects(webhookSvc, notifSvc, eventSvc, pullEventSvc)
 	pushSvc := NewPushService(repoSvc, code, webhookSvc, eventSvc, issueCloser, index, depSvc).WithSecretScan(pushScanSvc).WithWorkflowRuns(workflowRunSvc).WithPushMirrors(pushMirrorSvc).WithStacks(stackSvc)
-	contributionSvc.catchUp = pushSvc.CatchUpForks
+	contributionSvc.catchUp, repoSvc.catchUp = pushSvc.CatchUpForks, pushSvc.CatchUpForks
 	stackSvc.WithTimeline(pullEventSvc, webhookSvc, stores.User).WithRestack(code, branchProtectionSvc, stores.PullReview, pushSvc)
 	stateEffects.WithStacks(stackSvc)
 	commentSvc := NewCommentService(stores.Comment, stores.Mention, stores.Issue, stores.Pull, userSvc, notifSvc).WithThreadSubscriptions(threadSubSvc).WithTeamMentions(teamSvc).WithContributions(contributionSvc)

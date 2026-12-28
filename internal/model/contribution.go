@@ -13,7 +13,6 @@ const (
 
 var ContributionActions = []ContributionAction{ContributePulls, ContributeIssues, ContributeDiscussions, ContributeComments}
 
-// CommentSubject is what a comment or a reaction goes on.
 type CommentSubject struct {
 	Kind CommentSubjectKind
 	ID   int64
@@ -80,7 +79,6 @@ func (l ContributionLevels) UsesApproved() bool {
 		l.Discussions == ContributionApproved || l.Comments == ContributionApproved
 }
 
-// ContributionStanding is what a repository's Contributions settings say about one account.
 type ContributionStanding struct {
 	Levels   ContributionLevels
 	Approved bool

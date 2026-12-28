@@ -53,7 +53,7 @@ func (s *ContributionStore) Standing(ctx context.Context, repoID, userID int64) 
 		`SELECT l.pull_requests, l.issues, l.discussions, l.comments,
 		   EXISTS (SELECT 1 FROM repo_approved_contributors a WHERE a.repo_id = $1
 		     AND (a.user_id = $2 OR a.team_id IN (SELECT team_id FROM team_members WHERE user_id = $2))),
-		   EXISTS (SELECT 1 FROM repo_bans b WHERE b.repo_id = $1 AND b.user_id = $2)
+		   `+bansAny("$1", "= $2")+`
 		 FROM (SELECT 1) one LEFT JOIN repo_contribution_levels l ON l.repo_id = $1`, repoID, userID,
 	).Scan(&pulls, &issues, &discussions, &comments, &st.Approved, &st.Banned)
 	if err != nil {
@@ -166,10 +166,11 @@ func contributionsAfterTransfer(ctx context.Context, q querier, repoID int64) er
 	return nil
 }
 
+// Banned is false for an owner, whatever the list of bans says.
 func (s *ContributionStore) Banned(ctx context.Context, repoID int64, userIDs ...int64) (bool, error) {
 	var banned bool
 	err := s.db.QueryRowContext(ctx,
-		`SELECT EXISTS (SELECT 1 FROM repo_bans WHERE repo_id = $1 AND user_id = ANY($2))`, repoID, userIDs).Scan(&banned)
+		`SELECT `+bansAny("$1", "= ANY($2)"), repoID, userIDs).Scan(&banned)
 	if err != nil {
 		return false, fmt.Errorf("repo ban check: %w", err)
 	}

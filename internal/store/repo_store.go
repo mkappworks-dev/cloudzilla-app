@@ -70,6 +70,13 @@ func notBanned(repoID, u string) string {
 	return `NOT EXISTS (SELECT 1 FROM repo_bans ban WHERE ban.repo_id = ` + repoID + ` AND ban.user_id = ` + u + `)`
 }
 
+// bansAny holds while one of users, such as "= $2", is banned. An owner's ban does nothing: they may have been banned
+// before they became one.
+func bansAny(repoID, users string) string {
+	return `EXISTS (SELECT 1 FROM repo_bans ban JOIN repositories banr ON banr.id = ban.repo_id
+	   WHERE ban.repo_id = ` + repoID + ` AND ban.user_id ` + users + ` AND NOT ` + ownedBy("banr", "ban.user_id") + `)`
+}
+
 // No user, owner or permission row holds 0, so readableBy and issueVisibleTo need no anonymous form.
 func viewerID(u *int64) int64 {
 	if u == nil {

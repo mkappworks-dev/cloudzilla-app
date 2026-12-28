@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"log/slog"
 	"slices"
 	"time"
@@ -273,6 +275,10 @@ func (s *PushService) CatchUpForks(ctx context.Context, base *model.Repository, 
 	}
 	for _, listed := range pulls {
 		fork, err := s.repos.repos.GetByID(ctx, *listed.HeadRepoID)
+		if errors.Is(err, sql.ErrNoRows) {
+			s.repos.closeFromDeletedHead(ctx, *listed.HeadRepoID, userID)
+			continue
+		}
 		if err != nil {
 			slog.Warn("ban lifted: load fork failed", "pull_id", listed.ID, "error", err)
 			continue
@@ -281,6 +287,10 @@ func (s *PushService) CatchUpForks(ctx context.Context, base *model.Repository, 
 			continue
 		}
 		if s.repos.bannedMayPush(ctx, base, fork) {
+			continue
+		}
+		if s.code.branchGone(ctx, fork, listed.HeadBranch) {
+			s.repos.CloseForkPullsOfBranch(ctx, fork, listed.HeadBranch, userID)
 			continue
 		}
 		tip := s.code.RefHash(ctx, FullView(fork), plumbing.NewBranchReferenceName(listed.HeadBranch))

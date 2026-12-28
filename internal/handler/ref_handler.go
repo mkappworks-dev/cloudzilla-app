@@ -291,7 +291,7 @@ func (h *Handler) DeleteBranch(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusInternalServerError, "internal server error")
 			return
 		}
-		h.Services.Repo.CloseForkPullsOfBranch(r.Context(), repo, name)
+		h.Services.Repo.CloseForkPullsOfBranch(r.Context(), repo, name, claims.UserID)
 		if !wasPrivate {
 			h.dispatchRefEvent(r.Context(), repo, claims.Username, "delete", plumbing.NewBranchReferenceName(name), deletedSHA)
 		}

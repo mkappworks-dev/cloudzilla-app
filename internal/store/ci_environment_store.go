@@ -105,11 +105,14 @@ func environmentReviewers(ctx context.Context, q querier, id int64) ([]model.Bra
 }
 
 // ReviewerIDs is every user who may be asked, team members included, whether or not they can still read the repository.
+// ReviewerIDs leaves out whoever a ban keeps from deciding.
 func (s *CIEnvironmentStore) ReviewerIDs(ctx context.Context, id int64) ([]int64, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT user_id FROM ci_environment_reviewers WHERE environment_id = $1 AND user_id IS NOT NULL
+		`SELECT user_id FROM (
+		 SELECT user_id FROM ci_environment_reviewers WHERE environment_id = $1 AND user_id IS NOT NULL
 		 UNION SELECT m.user_id FROM ci_environment_reviewers v JOIN teams t ON t.id = v.team_id JOIN team_members m ON m.team_id = t.id
-		        WHERE v.environment_id = $1 AND `+teamOfRepoOwner, id)
+		        WHERE v.environment_id = $1 AND `+teamOfRepoOwner+`) reviewers
+		 WHERE NOT `+bansAny("(SELECT repo_id FROM ci_environments WHERE id = $1)", "= reviewers.user_id"), id)
 	if err != nil {
 		return nil, fmt.Errorf("list environment reviewer ids: %w", err)
 	}

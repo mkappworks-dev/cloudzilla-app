@@ -1069,6 +1069,15 @@ func (s *PullService) refreshClosedForkHead(ctx context.Context, pr *model.PullR
 	} else if banned {
 		return nil
 	}
+	if s.contributions != nil {
+		base, err := s.repos.GetByID(ctx, pr.RepoID)
+		if err != nil {
+			return err
+		}
+		if s.repoSvc.bannedMayPush(ctx, base, head) {
+			return nil
+		}
+	}
 	if _, err := s.refreshForkHead(ctx, pr, head); err != nil {
 		return fmt.Errorf("%w: %v", ErrPullHeadGone, err)
 	}

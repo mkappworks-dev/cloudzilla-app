@@ -848,7 +848,7 @@ func (s *PullStore) ListOpenFromForks(ctx context.Context, repoID int64) ([]mode
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT p.id, p.repo_id, p.number, p.author_id, p.head_repo_id, p.head_branch, p.head_sha, r.owner_name, r.name
 		 FROM pull_requests p JOIN repositories r ON r.id = p.repo_id
-		 WHERE p.repo_id = $1 AND p.head_repo_id <> $1 AND p.state = 'open' AND `+notBanned("p.repo_id", "p.author_id")+` ORDER BY p.id`, repoID)
+		 WHERE p.repo_id = $1 AND p.head_repo_id <> $1 AND p.state = 'open' AND NOT `+bansAny("p.repo_id", "= p.author_id")+` ORDER BY p.id`, repoID)
 	if err != nil {
 		return nil, fmt.Errorf("list open pulls from forks: %w", err)
 	}
@@ -907,16 +907,18 @@ func (s *PullStore) ListOpenByHeadBranches(ctx context.Context, repoID int64, br
 
 // An empty branch closes for every branch. The reason goes on each timeline as the ghost user: nobody on the base
 // acted.
-func (s *PullStore) CloseFromHead(ctx context.Context, headRepoID int64, branch, reason string) (int, error) {
+// CloseFromHead leaves alone what the author or the actor is banned from.
+func (s *PullStore) CloseFromHead(ctx context.Context, headRepoID int64, branch, reason string, actorID int64) (int, error) {
 	res, err := s.db.ExecContext(ctx,
 		`WITH closed AS (
 		     UPDATE pull_requests SET state = 'closed', closed_at = NOW(), updated_at = NOW()
 		     WHERE head_repo_id = $1 AND repo_id <> $1 AND state = 'open' AND ($2 = '' OR head_branch = $2)
+		       AND NOT `+bansAny("pull_requests.repo_id", "IN (pull_requests.author_id, $4)")+`
 		     RETURNING id
 		 )
 		 INSERT INTO pull_events (pull_id, actor_id, actor_name, event_type, detail)
 		 SELECT id, ghost_user_id(), 'Cloudzilla', 'closed', $3 FROM closed`,
-		headRepoID, branch, reason,
+		headRepoID, branch, reason, actorID,
 	)
 	if err != nil {
 		return 0, fmt.Errorf("close pulls from head: %w", err)

@@ -86,6 +86,7 @@ type RepoService struct {
 	workflowLogs       *WorkflowLogService
 	afterMove          func(old model.Repository)
 	bans               *store.ContributionStore
+	catchUp            func(ctx context.Context, base *model.Repository, userID int64)
 	cfg                config.GitConfig
 }
 
