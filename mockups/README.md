@@ -29,6 +29,7 @@ extension: `/pr`, `/blob`, `/settings`.
   `?path=` and swaps the page without a reload.
 - `symbol-box.js` draws the box of a clicked name on `blob.html`, `blame.html`, `commit.html`, `compare.html` and
   `pr_files.html`, and the Find symbol field. `?symbols=<state>` opens it in one state.
+- `outline.js` draws the outline of `blob.html` from the sample's own lines. `?outline=<state>` opens it in one state.
 - `contact-box.js` draws the recovery contact box of the forgot-password, dead-link and invitation pages.
 - `pull-header.js` draws the Stack and Blocked buttons of the pull request pages.
 - `private-branches.js` draws the Private marks, the Invite list dialog and the dialogs that make a branch private or
