@@ -54,6 +54,8 @@ the reader scrolls the outline marks where they are.
 - Nothing is parsed for the page itself. The outline is a second request, sent only when it is open, and the parse is not
   stored: it took 0.7 ms for the median file of this repository, 3.5 ms at the 95th percentile and 22 ms at most.
 - The parser's limits for hostile files apply unchanged.
+- It parses through `analyse`, so it shares the one limit on parses at once with index builds and lookups. It adds no
+  second limit beside it, and doesn't depend on a cache of parsed names.
 - `GET /{owner}/{repo}/outline/{sha}?path=` answers with an HTML fragment. It takes a `RefView` and asks `EnabledFor`
   first; a hidden commit, a missing one, a missing file and a switched-off repository all answer `404`.
 - It has a limit of its own, 120 a minute per person, by address when signed out, so that opening files doesn't use up
