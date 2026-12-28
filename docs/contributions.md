@@ -58,6 +58,8 @@ A ban stops one account from changing anything in one repository until somebody 
   moves nobody's pull request. Deleting the fork or its branch closes none of these. People with write access see a note
   on the author's pull requests. Lifting the ban, or a transfer that ends it, catches everything up.
 - A ban on somebody who later becomes an owner has no effect.
+- **A banned collaborator stays in the collaborator list**, marked Banned, and the role works again when the ban is
+  lifted. In a private repository the role is also what lets them read.
 - The person gets no notification and no reason. The ban is in the audit log.
 
 ## Where the check is

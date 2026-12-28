@@ -177,3 +177,23 @@ func TestBan_TheTeamIsToldThePullRequestStoppedFollowing(t *testing.T) {
 		t.Error("the note is shown to people without write access")
 	}
 }
+
+func TestCollaborators_ABannedOneStaysMarkedAndKeepsTheRole(t *testing.T) {
+	p := newPrivateRepo(t)
+	id, _, _ := p.user("w", model.RoleWriter)
+	const note = "Can only read until the ban is lifted."
+	settings := func() string { return p.get(p.path+"/settings", p.owner).Body.String() }
+
+	if strings.Contains(settings(), note) {
+		t.Fatal("marked before the ban")
+	}
+	if rr := p.post(p.path+"/settings/contributions/bans", url.Values{"username": {p.username(id)}}, p.owner); rr.Code != http.StatusSeeOther {
+		t.Fatalf("ban: %d %s", rr.Code, rr.Body)
+	}
+	if n := strings.Count(settings(), note); n != 1 {
+		t.Errorf("%d collaborators marked as banned, want 1", n)
+	}
+	if n := p.scan(`SELECT COUNT(*) FROM permissions WHERE repo_id = $1 AND user_id = $2 AND role = 'writer'`, p.repo.ID, id); n != 1 {
+		t.Error("the ban took the role")
+	}
+}

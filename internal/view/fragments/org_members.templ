@@ -169,14 +169,9 @@ templ OrgInviteMemberDialog(orgName string, confirm components.ConfirmFactors, l
 							required
 							autocomplete="off"
 							placeholder="@handle"
-							list="invite-username-options"
-							hx-get={ "/orgs/" + orgName + "/member-candidates" }
-							hx-trigger="input changed delay:200ms"
-							hx-target="#invite-username-options"
-							hx-swap="innerHTML"
+							data-suggest={ "/orgs/" + orgName + "/member-candidates" }
 							class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"
 						/>
-						<datalist id="invite-username-options"></datalist>
 						<p class="mt-1 text-xs text-muted-foreground">Type two or more letters to see matching people.</p>
 					</div>
 					<div>
@@ -217,11 +212,5 @@ templ OrgInviteMemberDialog(orgName string, confirm components.ConfirmFactors, l
 				<button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Add member</button>
 			}
 		</form>
-	}
-}
-
-templ UsernameOptions(names []string) {
-	for _, n := range names {
-		<option value={ n }></option>
 	}
 }

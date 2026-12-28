@@ -193,6 +193,7 @@ templ AdminSettings(data view.AdminSettingsData) {
 							<label for="verify-username" class="block text-xs font-medium text-muted-foreground">Username</label>
 							@components.Input(templ.Attributes{
 								"id":           "verify-username",
+								"data-suggest": components.SuggestPeople,
 								"type":         "text",
 								"name":         "username",
 								"placeholder":  "username",

@@ -423,6 +423,7 @@ templ orgTransferDialog(orgName string) {
 						<label for="transfer-new-owner" class="block text-[12px] font-medium text-muted-foreground mb-1.5">New owner username</label>
 						<input
 							id="transfer-new-owner"
+							data-suggest={ components.SuggestPeople }
 							name="new_owner"
 							type="text"
 							required

@@ -158,6 +158,10 @@ func removeButtonFor(userID int64) string {
 	return "/collaborators?user_id=" + strconv.FormatInt(userID, 10) + `"`
 }
 
+func roleSelectFor(userID int64) string {
+	return `id="collab-role-` + strconv.FormatInt(userID, 10) + `"`
+}
+
 // Keyed by where the list shows: the fragment an HTMX add swaps in, which makes writer a writer, and the settings page.
 func (e collabEnv) renderCollaborators(t *testing.T, viewer, writer signedInUser) map[string]string {
 	t.Helper()
@@ -191,7 +195,11 @@ func TestCollaborators_AdminSeesNoOwnerOnlyControls(t *testing.T) {
 			if strings.Contains(body, removeButtonFor(env.admin.id)) {
 				t.Error("admin is offered removing an admin")
 			}
+			if strings.Contains(body, roleSelectFor(env.admin.id)) {
+				t.Error("admin is offered changing an admin's role")
+			}
 			assertContains(t, body, removeButtonFor(writer.id))
+			assertContains(t, body, roleSelectFor(writer.id))
 		})
 	}
 }

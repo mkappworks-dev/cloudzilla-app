@@ -183,7 +183,7 @@
     var forms = u.orgs.map(function (org, i) {
       return '<form class="flex flex-wrap items-end justify-between gap-3" data-org-form="' + esc(org) + '"><div class="min-w-0">' +
         '<label for="org-owner-' + i + '" class="block text-[12px] font-medium text-muted-foreground mb-1.5">New owner of <span class="font-mono">' + esc(org) + '</span></label>' +
-        '<input id="org-owner-' + i + '" type="text" name="username" required autocomplete="off" placeholder="Username" class="' + CLS.input + ' w-56" /></div>' +
+        '<input id="org-owner-' + i + '" data-suggest="/search/people" type="text" name="username" required autocomplete="off" placeholder="Username" class="' + CLS.input + ' w-56" /></div>' +
         '<button type="submit" class="' + CLS.out + '">Add owner</button></form>';
     }).join('');
     return '<div class="' + CLS.card + '"><div class="' + CLS.ch + '"><h2 class="text-base font-semibold tracking-tight">Add an organization owner</h2>' +

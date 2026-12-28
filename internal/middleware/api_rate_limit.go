@@ -208,7 +208,7 @@ func classifyRequest(r *http.Request) (string, bool) {
 	if exemptPaths[path] || strings.HasPrefix(path, "/static/") || strings.HasPrefix(path, "/avatars/") || strings.HasPrefix(path, runnerAPIPrefix) {
 		return "", false
 	}
-	if path == "/search" || path == "/search/code" || path == "/search/suggest" || path == "/search/palette" || path == "/search/palette/files" {
+	if path == "/search" || path == "/search/code" || path == "/search/suggest" || path == "/search/people" || path == "/search/palette" || path == "/search/palette/files" {
 		return ResourceSearch, true
 	}
 	if strings.HasPrefix(path, scimAPIPrefix) {

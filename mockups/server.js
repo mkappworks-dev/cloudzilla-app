@@ -32,6 +32,14 @@ const POPOVER_ROUTE = "/assets/popover-fit.js";
 const POPOVER_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "popover-fit.js");
 const TOOLBAR_ROUTE = "/assets/markdown-toolbar.js";
 const TOOLBAR_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "markdown-toolbar.js");
+const SUGGEST_ROUTE = "/assets/name-suggest.js";
+const SUGGEST_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "name-suggest.js");
+const NAMES = [
+  ["user", "ada-silva"], ["user", "adrian-kowal"], ["user", "aiko-tanaka"], ["user", "daisy"], ["user", "mallory"],
+  ["user", "mariam"], ["user", "mkappworks"], ["user", "priya"], ["user", "rchen"],
+  ["org", "acme-corp"], ["org", "openforge"], ["org", "stitch-labs"],
+  ["team", "cloudzilla/docs"], ["team", "cloudzilla/platform"],
+];
 const CACHE_DIR = path.join(ROOT, ".cache");
 const CSS_OUT = path.join(CACHE_DIR, "tailwind.css");
 
@@ -82,6 +90,17 @@ function buildCSS() {
   fs.utimesSync(CSS_OUT, started, started);
 }
 
+// Answers as the app's GET /search/people does.
+function people(params) {
+  const q = (params.get("q") || "").trim().replace(/^@/, "").toLowerCase();
+  return NAMES.filter(
+    ([kind, name]) =>
+      q.length > 1 &&
+      (kind === "user" || (kind === "org" && params.has("orgs")) || (kind === "team" && params.has("repo"))) &&
+      name.split("/").concat(name).some((part) => part.startsWith(q)),
+  ).map(([kind, name]) => ({ name, kind }));
+}
+
 function resolveFile(urlPath) {
   const rel = decodeURIComponent(urlPath).replace(/^\/+/, "");
   const abs = path.resolve(ROOT, rel || "index.html");
@@ -95,7 +114,11 @@ function resolveFile(urlPath) {
 
 http
   .createServer((req, res) => {
-    const { pathname } = new URL(req.url, "http://localhost");
+    const { pathname, searchParams } = new URL(req.url, "http://localhost");
+    if (pathname === "/search/people") {
+      res.writeHead(200, { "content-type": TYPES[".json"] }).end(JSON.stringify(people(searchParams)));
+      return;
+    }
     try {
       let file;
       if (pathname === CSS_ROUTE) {
@@ -123,6 +146,8 @@ http
         file = LINE_RANGES_FILE;
       } else if (pathname === POPOVER_ROUTE) {
         file = POPOVER_FILE;
+      } else if (pathname === SUGGEST_ROUTE) {
+        file = SUGGEST_FILE;
       } else if (pathname === TOOLBAR_ROUTE) {
         file = TOOLBAR_FILE;
       } else {

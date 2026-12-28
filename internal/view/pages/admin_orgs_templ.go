@@ -905,7 +905,7 @@ func adminOrgOwnerForm(here string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = components.Input(templ.Attributes{"id": "admin-org-owner-name", "type": "text", "name": "username", "required": true, "autocomplete": "off", "spellcheck": "false"}).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = components.Input(templ.Attributes{"id": "admin-org-owner-name", "type": "text", "data-suggest": components.SuggestPeople, "name": "username", "required": true, "autocomplete": "off", "spellcheck": "false"}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

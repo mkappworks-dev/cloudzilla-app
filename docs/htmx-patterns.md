@@ -223,6 +223,14 @@ follows the box across a pull request's five tabs.
 
 A list that filters, acts per row and selects many follows [list-pattern](./list-pattern.md).
 
+## Username Fields
+
+A field that takes a username carries `data-suggest`, and `static/name-suggest.js` shows matching names under it as
+people type. The value is one of `components.SuggestPeople`, `SuggestOwners` (organizations too) and
+`SuggestContributors(owner, repo)` (the teams of the repository's organization too), all answered by
+`GET /search/people`. An input is filled whole; a textarea holds one name per line and only the current line is filled.
+No name is preselected, so Enter submits what was typed until an arrow key picks one.
+
 ## Boxes Under a Button
 
 `components.Popdown(id, width)` is a dialog that `popdown.js` opens under the button carrying

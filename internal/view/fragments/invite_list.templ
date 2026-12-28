@@ -73,6 +73,7 @@ templ InviteList(data view.InviteListData) {
 							@components.Input(templ.Attributes{
 								"id":               "invite-username",
 								"name":             "username",
+								"data-suggest":     components.SuggestPeople,
 								"placeholder":      "Username",
 								"required":         "required",
 								"pattern":          `.*\S.*`,

@@ -1106,7 +1106,8 @@
 
 // The app's scroll-strip.js (a sideways tab strip shows its current tab, and fades and marks its edges), meta-sep.js
 // (no line starts or ends on a "·"), popover-fit.js (a filter menu opens on the side that keeps it on-screen),
-// copy.js (a copy control confirms only what the browser copied) and diff-wrap.js (where a wrapped diff line breaks).
+// copy.js (a copy control confirms only what the browser copied), diff-wrap.js (where a wrapped diff line breaks) and
+// name-suggest.js (a username field suggests names as you type; server.js answers it).
 (function () {
   var s = document.createElement('script');
   s.src = '/assets/scroll-strip.js';
@@ -1123,6 +1124,9 @@
   var d = document.createElement('script');
   d.src = '/assets/diff-wrap.js';
   document.head.appendChild(d);
+  var n = document.createElement('script');
+  n.src = '/assets/name-suggest.js';
+  document.head.appendChild(n);
 })();
 
 // list-filter.js folds a filter bar's menus into one Filters button on a phone, as components.ListFilterBar does.

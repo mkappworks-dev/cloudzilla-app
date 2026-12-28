@@ -91,7 +91,7 @@ templ pushRulesSection(owner, repoName string, rules model.PushRules) {
 				</div>
 				<div class="flex flex-col gap-1.5">
 					<label for="pr-allowlist" class="block text-xs font-medium">Who can change protected paths</label>
-					<textarea id="pr-allowlist" aria-describedby={ pushRuleDescription("allowlist", "pr-allowlist") } name="allowlist" rows="2" placeholder={ "Nobody. Or list usernames and " + owner + "/team-name, one per line." } class={ pushRuleTextarea }>{ fragments.AllowanceLines(rules.Allowances) }</textarea>
+					<textarea id="pr-allowlist" data-suggest={ components.SuggestContributors(owner, repoName) } aria-describedby={ pushRuleDescription("allowlist", "pr-allowlist") } name="allowlist" rows="2" placeholder={ "Nobody. Or list usernames and " + owner + "/team-name, one per line." } class={ pushRuleTextarea }>{ fragments.AllowanceLines(rules.Allowances) }</textarea>
 					<p id="pr-allowlist-help" class="text-xs text-muted-foreground">Everyone else can propose a change from a fork. Someone listed here has to merge it.</p>
 					@pushRuleError("allowlist")
 				</div>

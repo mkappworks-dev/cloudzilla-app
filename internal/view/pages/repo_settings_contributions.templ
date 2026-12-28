@@ -44,7 +44,7 @@ templ contributionsSection(data view.ContributionSettings) {
 			</div>
 			<form hx-post={ contributionsURL(data) + "/approved" } hx-swap="none" data-toast="Contributor added" class="flex flex-col gap-2">
 				<div id="contribution-approved-form-error" class="empty:hidden"></div>
-				@contributionNameRow("contribution-approve", "name", "Username or team", "e.g. ada-silva or cloudzilla/docs") {
+				@contributionNameRow("contribution-approve", "name", "Username or team", "e.g. ada-silva or cloudzilla/docs", components.SuggestContributors(data.Owner, data.RepoName)) {
 					@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "class": "max-sm:self-start"}) {
 						Add
 					}
@@ -65,7 +65,7 @@ templ contributionsSection(data view.ContributionSettings) {
 			</div>
 			<form hx-post={ contributionsURL(data) + "/bans" } hx-swap="none" data-toast="Account banned" class="flex flex-col gap-2">
 				<div id="contribution-bans-form-error" class="empty:hidden"></div>
-				@contributionNameRow("contribution-ban", "username", "Username", "e.g. mallory") {
+				@contributionNameRow("contribution-ban", "username", "Username", "e.g. mallory", components.SuggestPeople) {
 					@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "class": "max-sm:self-start"}) {
 						Ban
 					}
@@ -101,11 +101,11 @@ templ contributionLevel(action model.ContributionAction, label, help string, lev
 	</div>
 }
 
-templ contributionNameRow(id, name, label, placeholder string) {
+templ contributionNameRow(id, name, label, placeholder, suggest string) {
 	<div class="flex flex-col gap-2 sm:flex-row sm:items-end">
 		<div class="min-w-0 flex-1 space-y-1.5">
 			<label for={ id } class="block text-xs font-medium text-muted-foreground">{ label }</label>
-			@components.Input(templ.Attributes{"id": id, "type": "text", "name": name, "placeholder": placeholder, "required": true, "autocomplete": "off"})
+			@components.Input(templ.Attributes{"id": id, "type": "text", "name": name, "placeholder": placeholder, "required": true, "autocomplete": "off", "data-suggest": suggest})
 		</div>
 		{ children... }
 	</div>

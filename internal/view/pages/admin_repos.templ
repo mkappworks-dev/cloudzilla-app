@@ -269,7 +269,7 @@ templ adminTransferRepoForm(here string) {
 			<div id="transfer-repo-form-error" class="empty:hidden"></div>
 			<div class="space-y-1.5">
 				<label for="admin-new-owner" class="block text-xs font-medium text-muted-foreground">New owner</label>
-				@components.Input(templ.Attributes{"id": "admin-new-owner", "type": "text", "name": "new_owner", "required": true, "autocomplete": "off", "spellcheck": "false", "placeholder": "User or organization name"})
+				@components.Input(templ.Attributes{"id": "admin-new-owner", "type": "text", "data-suggest": components.SuggestOwners, "name": "new_owner", "required": true, "autocomplete": "off", "spellcheck": "false", "placeholder": "User or organization name"})
 			</div>
 			@adminDialogButtons("Transfer", false)
 		</form>

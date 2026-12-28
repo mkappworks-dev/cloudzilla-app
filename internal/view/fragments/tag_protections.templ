@@ -149,7 +149,7 @@ templ tagRuleDialog(data view.TagProtectionsFragData, rule *model.TagProtection)
 					<legend class="block text-xs font-medium mb-2">Who can create matching tags</legend>
 					@tagRuleChoice("restrict_creation", "false", "restrict", !rule.RestrictCreation, "Anyone with write access")
 					@tagRuleChoice("restrict_creation", "true", "restrict", rule.RestrictCreation, "Only these people and teams")
-					@tagRulePeople("create_allowlist", "Who can create matching tags", "restrict === 'true'", data.Owner, rule.CreateAllowances)
+					@tagRulePeople("create_allowlist", "Who can create matching tags", "restrict === 'true'", data.Owner, data.RepoName, rule.CreateAllowances)
 				</fieldset>
 				<label x-show="restrict === 'true'" class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
 					<input type="hidden" name="allow_workflows" value="false"/>
@@ -163,7 +163,7 @@ templ tagRuleDialog(data view.TagProtectionsFragData, rule *model.TagProtection)
 					<legend class="block text-xs font-medium mb-2">Who can move or delete matching tags</legend>
 					@tagRuleChoice("allow_move", "false", "move", len(rule.MoveAllowances) == 0, "Nobody")
 					@tagRuleChoice("allow_move", "true", "move", len(rule.MoveAllowances) > 0, "Only these people and teams")
-					@tagRulePeople("move_allowlist", "Who can move or delete matching tags", "move === 'true'", data.Owner, rule.MoveAllowances)
+					@tagRulePeople("move_allowlist", "Who can move or delete matching tags", "move === 'true'", data.Owner, data.RepoName, rule.MoveAllowances)
 				</fieldset>
 				<label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
 					<input type="hidden" name="allow_admin_bypass" value="false"/>
@@ -197,6 +197,6 @@ templ tagRuleChoice(name, value, model string, checked bool, label string) {
 	</label>
 }
 
-templ tagRulePeople(name, label, shown, owner string, list []model.BranchAllowance) {
-	<textarea name={ name } rows="2" x-show={ shown } aria-label={ label } placeholder={ "Usernames and " + owner + "/team-name, one per line" } class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed">{ AllowanceLines(list) }</textarea>
+templ tagRulePeople(name, label, shown, owner, repoName string, list []model.BranchAllowance) {
+	<textarea name={ name } data-suggest={ components.SuggestContributors(owner, repoName) } rows="2" x-show={ shown } aria-label={ label } placeholder={ "Usernames and " + owner + "/team-name, one per line" } class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed">{ AllowanceLines(list) }</textarea>
 }

@@ -991,6 +991,7 @@ func AdminSettings(data view.AdminSettingsData) templ.Component {
 						}
 						templ_7745c5c3_Err = components.Input(templ.Attributes{
 							"id":           "verify-username",
+							"data-suggest": components.SuggestPeople,
 							"type":         "text",
 							"name":         "username",
 							"placeholder":  "username",

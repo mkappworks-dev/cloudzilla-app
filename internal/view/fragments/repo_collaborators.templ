@@ -35,6 +35,7 @@ templ RepoCollaborators(data view.RepoCollaboratorsFragData) {
 						"type":        "text",
 						"name":        "username",
 						"placeholder": "e.g. ada-silva",
+						"data-suggest": components.SuggestPeople,
 						"required":    "required",
 					})
 				</div>
@@ -69,28 +70,43 @@ templ RepoCollaborators(data view.RepoCollaboratorsFragData) {
 				</div>
 			</li>
 			for _, collab := range data.Collabs {
-				<li class="px-4 py-3 flex items-center gap-3">
+				{{ editable := data.CanManage && (data.IsOwner || collab.Role != model.RoleAdmin) }}
+				<li class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
 					<span class="inline-grid place-items-center h-7 w-7 rounded-full bg-muted border border-border text-xs font-medium" aria-hidden="true">
 						{ collabInitial(collab.Username) }
 					</span>
-					<div class="min-w-0 flex-1">
-						<p class="text-sm font-medium text-foreground">{ collab.Username }</p>
-						<p class="text-xs text-muted-foreground capitalize">{ string(collab.Role) }</p>
-					</div>
-					if data.CanManage && (data.IsOwner || collab.Role != model.RoleAdmin) {
-						@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
-							"hx-delete":           "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/collaborators?user_id=" + strconv.FormatInt(collab.UserID, 10),
-							"hx-target":           "#repo-collaborators",
-							"hx-swap":             "outerHTML",
-							"hx-confirm":          collab.Username + " will lose access to " + data.RepoName + ". You can add them back later.",
-							"data-confirm-title":  "Remove " + collab.Username + " from this repository?",
-							"data-confirm-label":  "Remove",
-							"data-confirm-danger": "true",
-							"data-toast":          "Collaborator removed",
-							"type":                "button",
-						}) {
-							Remove
+					<div class="min-w-0 flex-1 basis-40">
+						<div class="flex items-center gap-2">
+							<p class="truncate text-sm font-medium text-foreground">{ collab.Username }</p>
+							if data.Banned[collab.UserID] {
+								@components.Badge(components.BadgeDestructive) {
+									Banned
+								}
+							}
+						</div>
+						if data.Banned[collab.UserID] {
+							<p class="text-xs text-muted-foreground">Can only read until the ban is lifted.</p>
+						} else if !editable {
+							<p class="text-xs text-muted-foreground capitalize">{ string(collab.Role) }</p>
 						}
+					</div>
+					if editable {
+						<div class="ml-auto flex items-center gap-2">
+							@collaboratorRoleForm(data, collab)
+							@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
+								"hx-delete":           "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/collaborators?user_id=" + strconv.FormatInt(collab.UserID, 10),
+								"hx-target":           "#repo-collaborators",
+								"hx-swap":             "outerHTML",
+								"hx-confirm":          collab.Username + " will lose access to " + data.RepoName + ". You can add them back later.",
+								"data-confirm-title":  "Remove " + collab.Username + " from this repository?",
+								"data-confirm-label":  "Remove",
+								"data-confirm-danger": "true",
+								"data-toast":          "Collaborator removed",
+								"type":                "button",
+							}) {
+								Remove
+							}
+						</div>
 					}
 				</li>
 			}
@@ -110,4 +126,33 @@ templ RepoCollaborators(data view.RepoCollaboratorsFragData) {
 			}
 		</ul>
 	</div>
+}
+
+// Every role change asks for the same confirmation as adding someone, so cancelling or a refusal puts the old role back.
+templ collaboratorRoleForm(data view.RepoCollaboratorsFragData, collab model.Permission) {
+	<form
+		hx-post={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/collaborators" }
+		hx-target="#repo-collaborators"
+		hx-swap="outerHTML"
+		data-toast="Role changed"
+		data-confirm-identity="Change role"
+		data-confirm-reset
+		hx-on:change="this.requestSubmit()"
+		hx-on::after:request="if(event.target===this&&ctx.response.status>=400&&!ctx.hx.retarget)this.reset()"
+	>
+		<input type="hidden" name="username" value={ collab.Username }/>
+		@components.Select(templ.Attributes{
+			"id":         "collab-role-" + strconv.FormatInt(collab.UserID, 10),
+			"name":       "role",
+			"aria-label": "Role of " + collab.Username,
+			"class":      "h-8 text-[12px]",
+			"wrapper":    "w-[110px]",
+		}) {
+			<option value="reader" selected?={ collab.Role == model.RoleReader }>Reader</option>
+			<option value="writer" selected?={ collab.Role == model.RoleWriter }>Writer</option>
+			if data.IsOwner {
+				<option value="admin" selected?={ collab.Role == model.RoleAdmin }>Admin</option>
+			}
+		}
+	</form>
 }
