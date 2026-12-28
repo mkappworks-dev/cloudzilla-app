@@ -660,9 +660,3 @@ nav[data-scroll-strip][data-scroll-more~="end"]::after {
 :is(tr[id^="L"]:target, tr:has(a[id^="L"]:target), [data-symbol-target]) > td {
   box-shadow: inset 0 0 0 100vmax hsl(var(--code-target) / 0.2);
 }
-:is(tr[id^="L"]:target, [data-symbol-target]) > td:first-child,
-tr > td:has(> a[id^="L"]:target) {
-  box-shadow:
-    inset 3px 0 0 hsl(var(--warning)),
-    inset 0 0 0 100vmax hsl(var(--code-target) / 0.2);
-}

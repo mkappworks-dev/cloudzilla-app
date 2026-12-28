@@ -27,9 +27,8 @@ carry no markup and the pages don't grow.
 
 - **Click** opens the box. **Cmd-click or Ctrl-click** goes to the first definition, and opens the box when there is
   none. Selecting text opens nothing.
-- **A result marks where it leads**: the line keeps a tint and a bar at its start, and the name in it is highlighted.
-  The line comes from the address, so it is marked after a reload and in a shared link too. The name is passed through
-  `localStorage`, once.
+- **A result marks where it leads**: the line keeps a tint, and the name in it is highlighted. The line comes from the
+  address, so it is marked after a reload and in a shared link too. The name is passed through `localStorage`, once.
 - **`s`** or **Find symbol** opens a field that suggests the names on screen. Any other name can be looked for in the
   whole repository.
 - **In a diff**, a removed line asks about the old commit and every other line about the new one (`FileDiff.OldCommit`
