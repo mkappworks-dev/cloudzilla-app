@@ -12,6 +12,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
@@ -506,4 +507,72 @@ func TestSymbols_StoreInAnyOrder(t *testing.T) {
 		wg.Wait()
 		e.exec(`DELETE FROM symbol_files WHERE repo_id = $1`, e.repo.ID)
 	}
+}
+
+func TestSymbols_RepositoryTurnsItOffAndOn(t *testing.T) {
+	e := newSymbolEnv(t, nil)
+	sha := e.commitMany(plumbing.ZeroHash, map[string]string{"a.go": "package a\n\nfunc F() {}\n", "b.go": "package a\n\nfunc G() { F() }\n"})
+	e.setRef(e.repo, "refs/heads/main", sha)
+	e.run()
+	repos := e.svcs.Repo.WithSymbols(e.svc)
+	v, q := e.view(testCtx, nil), service.SymbolQuery{Name: "F"}
+	e.want("on", e.lookup(v, sha, q), "a.go:3", "b.go:3")
+
+	features := model.FeatureSettings{Issues: true, Discussions: true, Projects: true, Wiki: true}
+	if err := repos.UpdateFeatureToggles(testCtx, e.repo.ID, e.repo.OwnerID, features); err != nil {
+		t.Fatal(err)
+	}
+	for range 200 {
+		if e.rows() == 0 {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if n := e.rows(); n != 0 {
+		t.Fatalf("%d rows left after turning it off", n)
+	}
+	features.CodeNavigation = true
+	if err := repos.UpdateFeatureToggles(testCtx, e.repo.ID, e.repo.OwnerID, features); err != nil {
+		t.Fatal(err)
+	}
+	for range 200 {
+		if a := e.lookup(v, sha, q); definitions(a) != "" {
+			e.want("on again", a, "a.go:3", "b.go:3")
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Error("nothing is found after turning it on again")
+}
+
+func TestSymbols_CleanupRemovesWhatWasTurnedOff(t *testing.T) {
+	e := newSymbolEnv(t, nil)
+	sha := e.commitMany(plumbing.ZeroHash, map[string]string{"a.go": "package a\n\nfunc F() {}\n"})
+	e.setRef(e.repo, "refs/heads/main", sha)
+	e.run()
+	e.lookup(e.view(testCtx, nil), sha, service.SymbolQuery{Name: "F"})
+	testutil.Exec(t, e.db, `UPDATE repositories SET allow_code_navigation = FALSE WHERE id = $1`, e.repo.ID)
+	if _, err := e.svc.Cleanup(testCtx); err != nil {
+		t.Fatal(err)
+	}
+	if n := e.rows(); n != 0 {
+		t.Errorf("%d rows left", n)
+	}
+}
+
+func TestSymbols_StopEndsWaitingReads(t *testing.T) {
+	e := newSymbolEnv(t, nil)
+	sha := e.commitMany(plumbing.ZeroHash, map[string]string{"a.go": "package a\n\nfunc F() {}\n"})
+	e.setRef(e.repo, "refs/heads/main", sha)
+	v, q := e.view(testCtx, nil), service.SymbolQuery{Name: "F", MayBuild: true}
+	if a, err := e.svc.Lookup(testCtx, v, sha.String(), q); err != nil || a.Scope != service.SymbolsReading {
+		t.Fatalf("got %+v, %v", a, err)
+	}
+	e.svc.Stop(0)
+	e.run()
+	time.Sleep(200 * time.Millisecond)
+	if n := e.rows(); n != 0 {
+		t.Errorf("a stopped read stored %d rows", n)
+	}
+	e.want("asked again", e.lookup(v, sha, q), "a.go:3", "")
 }

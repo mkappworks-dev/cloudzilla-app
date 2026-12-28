@@ -79,6 +79,7 @@ type RepoService struct {
 	transfers          *store.RepoTransferStore
 	aliases            *store.RepoAliasStore
 	mirrors            *store.MirrorStore
+	symbols            *SymbolService
 	quota              *QuotaService
 	attachments        *AttachmentService
 	releaseAssets      *ReleaseAssetService
@@ -142,6 +143,11 @@ func (s *RepoService) WithLanguageService(lang *LanguageService) *RepoService {
 
 func (s *RepoService) WithAliasStore(a *store.RepoAliasStore) *RepoService {
 	s.aliases = a
+	return s
+}
+
+func (s *RepoService) WithSymbols(symbols *SymbolService) *RepoService {
+	s.symbols = symbols
 	return s
 }
 

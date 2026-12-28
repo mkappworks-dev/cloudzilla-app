@@ -165,6 +165,8 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	languageSvc := NewLanguageService(code, repoSvc)
 	repoSvc.WithLanguageService(languageSvc)
 	siteSettingSvc := NewSiteSettingService(stores.SiteSetting, stores.User)
+	symbolSvc := NewSymbolService(code, stores.Symbol, cfg.CodeNavigation).WithSiteSettings(siteSettingSvc)
+	repoSvc.WithSymbols(symbolSvc)
 	emailSvc := NewEmailService(cfg.SMTP).WithLinks(cfg.Server.BaseURL, cfg.Auth.JWTSecret)
 	emailVerificationSvc := NewEmailVerificationService(stores.EmailVerification, stores.User, emailSvc, cfg.Server.BaseURL)
 	userSvc := NewUserService(stores.User, cfg.Auth).WithRepoService(repoSvc).WithNoreplyHostFrom(cfg.Server.BaseURL).WithAccounts(cfg.Accounts, cfg.Git.ReposRoot).
@@ -332,7 +334,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		PullRead:           NewPullReadService(stores.PullRead, stores.Pull, stores.Repo),
 		PullLineComment:    NewPullLineCommentService(stores.PullLineComment, stores.PullReviewThread, stores.Pull, stores.Repo, code).WithWriteAccess(repoSvc).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc).WithContributions(contributionSvc),
 		PullEvent:          pullEventSvc,
-		Symbol:             NewSymbolService(code, stores.Symbol, cfg.CodeNavigation),
+		Symbol:             symbolSvc,
 		Stack:              stackSvc,
 		Search:             NewSearchService(stores.Search),
 		AccessToken:        accessTokenSvc,

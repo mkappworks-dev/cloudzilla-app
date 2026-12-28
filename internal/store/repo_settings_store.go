@@ -53,8 +53,8 @@ func loadRepoSettings(ctx context.Context, q querier, repoID int64) (*RepoSettin
 	var out RepoSettings
 	f := &out.Features
 	err := q.QueryRowContext(ctx,
-		`SELECT allow_issues, allow_discussions, allow_projects, allow_wiki FROM repositories WHERE id = $1`, repoID,
-	).Scan(&f.Issues, &f.Discussions, &f.Projects, &f.Wiki)
+		`SELECT allow_issues, allow_discussions, allow_projects, allow_wiki, allow_code_navigation FROM repositories WHERE id = $1`, repoID,
+	).Scan(&f.Issues, &f.Discussions, &f.Projects, &f.Wiki, &f.CodeNavigation)
 	if err != nil {
 		return nil, fmt.Errorf("repo settings features: %w", err)
 	}

@@ -109,14 +109,15 @@ func TestAdminPages_ConfirmInTheIdentityDialog(t *testing.T) {
 func TestAdminSettings_FlagsAreSwitches(t *testing.T) {
 	var sb strings.Builder
 	data := view.AdminSettingsData{
-		Settings: []model.SiteSetting{{Key: "allow_login", Value: "true"}, {Key: "allow_registration", Value: "false"}},
+		Settings:             []model.SiteSetting{{Key: "allow_login", Value: "true"}, {Key: "allow_registration", Value: "false"}, {Key: "code_navigation", Value: "true"}},
+		CodeNavigationLocked: true,
 	}
 	if err := pages.AdminSettings(data).Render(context.Background(), &sb); err != nil {
 		t.Fatalf("render: %v", err)
 	}
 	out := sb.String()
 
-	for key, on := range map[string]bool{"allow_login": true, "allow_registration": false} {
+	for key, on := range map[string]bool{"allow_login": true, "allow_registration": false, "code_navigation": false} {
 		sw := regexp.MustCompile(`<input[^>]*id="setting-` + key + `"[^>]*>`).FindString(out)
 		if !strings.Contains(sw, `role="switch"`) {
 			t.Errorf("%s is not a switch: %q", key, sw)

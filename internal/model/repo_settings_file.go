@@ -24,10 +24,11 @@ type ContributionFileSettings struct {
 }
 
 type FeatureSettings struct {
-	Issues      bool `json:"issues"`
-	Discussions bool `json:"discussions"`
-	Projects    bool `json:"projects"`
-	Wiki        bool `json:"wiki"`
+	Issues         bool `json:"issues"`
+	Discussions    bool `json:"discussions"`
+	Projects       bool `json:"projects"`
+	Wiki           bool `json:"wiki"`
+	CodeNavigation bool `json:"code_navigation"`
 }
 
 type PullRequestSettings struct {

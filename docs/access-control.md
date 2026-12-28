@@ -869,6 +869,7 @@ re-queries the DB.
 | -------------------- | ------- | --------------------------------------------------------------------------------------------- |
 | `allow_registration` | `true`  | Blocks new account creation (form & OAuth). Invite tokens bypass this.                        |
 | `allow_login`        | `true`  | Blocks non-superadmin, non-invited logins, by passkey too. "Sign in" link hidden from navbar. |
+| `code_navigation`    | `true`  | Turns [code navigation](./code-navigation.md#turning-it-off) off in every repository.         |
 
 Terms of service text (`terms_content`) is saved with `POST /api/v1/admin/terms` and served at `/terms`.
 

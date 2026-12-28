@@ -140,6 +140,22 @@ templ settingsToggle(name, label, desc string, on bool) {
 	</label>
 }
 
+// A disabled switch isn't submitted, so a hidden input keeps the stored value when the form is saved.
+templ settingsToggleLocked(name, label, reason string, stored bool) {
+	<label class="flex items-start justify-between gap-4 py-3 border-b border-border last:border-b-0">
+		if stored {
+			<input type="hidden" name={ name } value="on"/>
+		}
+		<span class="min-w-0">
+			<span class="block text-sm font-medium text-foreground">{ label }</span>
+			<span class="block text-xs text-muted-foreground mt-0.5">{ reason }</span>
+		</span>
+		<span class="mt-0.5">
+			@components.Switch(templ.Attributes{"disabled": true})
+		</span>
+	</label>
+}
+
 templ RepoSettings(data view.RepoSettingsData) {
 	@layout.Base(data.BasePage, data.Owner+"/"+data.RepoName+" — Settings") {
 		<div class="space-y-6">
@@ -242,6 +258,11 @@ templ RepoSettings(data view.RepoSettingsData) {
 									@settingsToggle("allow_discussions", "Discussions", "Enable the Discussions tab for Q&A and announcements.", data.Repo.AllowDiscussions)
 									@settingsToggle("allow_projects", "Projects", "Enable project boards for planning work.", data.Repo.AllowProjects)
 									@settingsToggle("allow_wiki", "Wiki", "Enable the wiki for long-form documentation.", data.Repo.AllowWiki)
+									if data.CodeNavigation {
+										@settingsToggle("allow_code_navigation", "Code navigation", "Click a name in the code to see where it is defined and used. Turning it off deletes the stored names.", data.Repo.AllowCodeNavigation)
+									} else {
+										@settingsToggleLocked("allow_code_navigation", "Code navigation", "Turned off for this instance.", data.Repo.AllowCodeNavigation)
+									}
 									<div class="flex justify-end pt-4">
 										@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 											Save changes

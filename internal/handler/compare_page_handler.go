@@ -102,7 +102,9 @@ func (h *Handler) PageCompare(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if data.Preview != nil {
-		data.Preview.Symbols = h.diffSymbols(owner, repoName, 0)
+		if head.ID == repo.ID || h.Services.Symbol.EnabledFor(r.Context(), head) {
+			data.Preview.Symbols = h.diffSymbols(r.Context(), repo, 0)
+		}
 		if head.ID != repo.ID && data.Preview.Symbols.On() {
 			data.Preview.Symbols.NewRepo = "/" + head.OwnerName + "/" + head.Name
 		}

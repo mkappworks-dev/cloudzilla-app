@@ -124,6 +124,10 @@ For `GLOSSARY.md`:
 `code_navigation.enabled` (true), `max_files` (50000), `concurrent_builds` (2), `keep_days` (30). When it is off, the
 pages have no trace of it and the routes answer 404.
 
+Two more switches, both on by default: one for the instance in Admin settings, and one per repository beside Issues and
+Wiki, which is also in the settings file. It works where all three are on. Turning a repository's off deletes its names.
+There is none for organizations, which have no feature switches yet.
+
 ## Testing Decisions
 
 - Parser: a fixture per language with its expected definitions and references, and a hostile-input test over every

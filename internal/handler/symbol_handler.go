@@ -11,22 +11,23 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/symbols"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
-func (h *Handler) fileSymbols(owner, repoName, sha, ref, filePath, page string) components.SymbolSource {
-	if !h.Services.Symbol.Reads(filePath) {
+func (h *Handler) fileSymbols(ctx context.Context, repo *model.Repository, sha, ref, filePath, page string) components.SymbolSource {
+	if symbols.Language(filePath) == "" || !h.Services.Symbol.EnabledFor(ctx, repo) {
 		return components.SymbolSource{}
 	}
-	return components.SymbolSource{URL: components.SymbolsPath("/"+owner+"/"+repoName, sha), Path: filePath, Ref: ref, View: page}
+	return components.SymbolSource{URL: components.SymbolsPath("/"+repo.OwnerName+"/"+repo.Name, sha), Path: filePath, Ref: ref, View: page}
 }
 
-func (h *Handler) diffSymbols(owner, repoName string, pull int) components.DiffSymbols {
-	if !h.Services.Symbol.Enabled() {
+func (h *Handler) diffSymbols(ctx context.Context, repo *model.Repository, pull int) components.DiffSymbols {
+	if !h.Services.Symbol.EnabledFor(ctx, repo) {
 		return components.DiffSymbols{}
 	}
-	repo := "/" + owner + "/" + repoName
-	return components.DiffSymbols{OldRepo: repo, NewRepo: repo, Pull: pull}
+	base := "/" + repo.OwnerName + "/" + repo.Name
+	return components.DiffSymbols{OldRepo: base, NewRepo: base, Pull: pull}
 }
 
 // visitorMayBuild lets somebody signed out have a commit read only where the number of such commits is bounded.
@@ -48,13 +49,13 @@ func (h *Handler) visitorMayBuild(ctx context.Context, refs service.RefView, rep
 
 // SymbolsFragment answers 204 when there is no name at the place asked for.
 func (h *Handler) SymbolsFragment(w http.ResponseWriter, r *http.Request) {
-	if !h.Services.Symbol.Enabled() {
-		h.NotFound(w, r)
-		return
-	}
 	owner, repoName, sha := chi.URLParam(r, "owner"), chi.URLParam(r, "repo"), chi.URLParam(r, "sha")
 	repo, ok := h.readableRepoPage(w, r, owner, repoName)
 	if !ok {
+		return
+	}
+	if !h.Services.Symbol.EnabledFor(r.Context(), repo) {
+		h.NotFound(w, r)
 		return
 	}
 	refs, ok := h.refView(w, r, repo)

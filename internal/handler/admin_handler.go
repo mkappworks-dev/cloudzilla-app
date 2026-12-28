@@ -32,13 +32,16 @@ func (h *Handler) UpdateSiteSetting(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "failed to update setting", http.StatusInternalServerError)
 		return
 	}
+	if key == service.CodeNavigationKey && !h.Services.Symbol.Enabled(r.Context()) {
+		h.Services.Symbol.Stop(0)
+	}
 
 	if r.Header.Get("HX-Request") == "true" {
 		settings, _ := h.Services.SiteSetting.GetAll(r.Context())
 		if settings == nil {
 			settings = []model.SiteSetting{}
 		}
-		h.render(w, r, fragments.AdminSettings(view.AdminSettingsFragData{Settings: settings}))
+		h.render(w, r, fragments.AdminSettings(view.AdminSettingsFragData{Settings: settings, CodeNavigationLocked: !h.Services.Symbol.Configured()}))
 		return
 	}
 

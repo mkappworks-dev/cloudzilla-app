@@ -182,3 +182,15 @@ func (s *SymbolStore) DeleteUnused(ctx context.Context, keepDays, limit int) (in
 	}
 	return res.RowsAffected()
 }
+
+// DeleteTurnedOff removes up to limit rows of repositories that turned code navigation off: of one, or of all for 0.
+func (s *SymbolStore) DeleteTurnedOff(ctx context.Context, repoID int64, limit int) (int64, error) {
+	res, err := s.db.ExecContext(ctx,
+		`DELETE FROM symbol_files WHERE (repo_id, blob, language) IN (
+		     SELECT f.repo_id, f.blob, f.language FROM symbol_files f JOIN repositories r ON r.id = f.repo_id
+		     WHERE NOT r.allow_code_navigation AND ($1 = 0 OR r.id = $1) LIMIT $2 FOR UPDATE OF f SKIP LOCKED)`, repoID, limit)
+	if err != nil {
+		return 0, fmt.Errorf("delete turned off symbol files: %w", err)
+	}
+	return res.RowsAffected()
+}

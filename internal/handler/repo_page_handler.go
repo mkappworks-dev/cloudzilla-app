@@ -327,6 +327,7 @@ func (h *Handler) PageRepoSettings(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, pages.RepoSettings(view.RepoSettingsData{
 		BasePage:          h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "settings", canManage),
 		Repo:              *repo,
+		CodeNavigation:    h.Services.Symbol.Enabled(r.Context()),
 		Owner:             owner,
 		RepoName:          repoName,
 		Webhooks:          webhooks,
@@ -414,10 +415,13 @@ func (h *Handler) UpdateRepoFeatures(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := h.Services.Repo.UpdateFeatureToggles(r.Context(), repo.ID, claims.UserID,
-		r.FormValue("allow_issues") == "on",
-		r.FormValue("allow_discussions") == "on",
-		r.FormValue("allow_projects") == "on",
-		r.FormValue("allow_wiki") == "on"); err != nil {
+		model.FeatureSettings{
+			Issues:         r.FormValue("allow_issues") == "on",
+			Discussions:    r.FormValue("allow_discussions") == "on",
+			Projects:       r.FormValue("allow_projects") == "on",
+			Wiki:           r.FormValue("allow_wiki") == "on",
+			CodeNavigation: r.FormValue("allow_code_navigation") == "on",
+		}); err != nil {
 		if errors.Is(err, service.ErrForbidden) {
 			settingsError(w, r, http.StatusForbidden, "you do not have permission to change these settings")
 			return
@@ -778,7 +782,7 @@ func (h *Handler) PageBlob(w http.ResponseWriter, r *http.Request) {
 		LatestCommit:  latestCommit,
 		MarkdownHTML:  markdownHTML,
 		Plain:         r.URL.Query().Get("plain") == "1",
-		Symbols:       h.fileSymbols(owner, repoName, result.Commit, result.Ref, result.Path, components.SymbolsOnBlob),
+		Symbols:       h.fileSymbols(r.Context(), repo, result.Commit, result.Ref, result.Path, components.SymbolsOnBlob),
 	}))
 }
 
@@ -930,7 +934,7 @@ func (h *Handler) PageCommit(w http.ResponseWriter, r *http.Request) {
 		Commit:         commit,
 		AuthorUsername: authorUsername,
 		Statuses:       statuses,
-		Symbols:        h.diffSymbols(owner, repoName, 0),
+		Symbols:        h.diffSymbols(r.Context(), repo, 0),
 	}))
 }
 
@@ -986,7 +990,7 @@ func (h *Handler) PageBlame(w http.ResponseWriter, r *http.Request) {
 		BlobURL:      result.BlobURL,
 		Contributors: len(authors),
 		CanManage:    canManage,
-		Symbols:      h.fileSymbols(owner, repoName, result.Commit, result.Ref, result.Path, components.SymbolsOnBlame),
+		Symbols:      h.fileSymbols(r.Context(), repo, result.Commit, result.Ref, result.Path, components.SymbolsOnBlame),
 	}))
 }
 

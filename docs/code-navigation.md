@@ -81,7 +81,19 @@ stored as skipped and not tried again. A lookup also limits the paths, folders a
 - **Unused rows** go after `code_navigation.keep_days` days without a lookup, in a daily cleanup. It runs when code
   navigation is off too.
 - **Backups** leave the rows out ([deployment](./deployment.md#backup-and-restore)).
-- **Turned off** (`code_navigation.enabled: false`), the pages show nothing of it and the route answers `404`.
+
+## Turning it off
+
+It is on when all three are on. When it is off, the pages show nothing of it and the route answers `404`.
+
+| Switch                                     | Who changes it                       | When turned off                                                             |
+| ------------------------------------------ | ------------------------------------ | --------------------------------------------------------------------------- |
+| `code_navigation.enabled` in configuration | Whoever runs the server, restarts it | Off everywhere. The two switches below are locked                           |
+| Admin settings → Instance settings         | Superadmins                          | Off everywhere, and reads that are running stop. Stored names expire        |
+| Repository settings → Access               | Whoever manages the repository       | Off in this repository. Its reads stop and its names are deleted (`Forget`) |
+
+`SymbolService.Lookup` doesn't check the switches: a caller asks `EnabledFor` first. Comparing with a fork needs it on
+in both repositories.
 
 ## Not supported
 

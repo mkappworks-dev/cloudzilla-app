@@ -290,6 +290,7 @@ type RepoSettingsData struct {
 	Repo              model.Repository
 	PullSettings      model.PullSettings
 	Contributions     ContributionSettings
+	CodeNavigation    bool
 	Owner             string
 	RepoName          string
 	Webhooks          []model.Webhook

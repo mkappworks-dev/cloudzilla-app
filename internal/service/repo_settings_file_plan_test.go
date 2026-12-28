@@ -99,7 +99,7 @@ func TestSettingsPlan_StatesInEverySection(t *testing.T) {
 	p := e.plan(t, everySection, false)
 
 	wantItem(t, p, "features", "Wiki", model.SettingsChangeChanged, "On → off")
-	wantItem(t, p, "features", "Issues, discussions, projects", model.SettingsChangeUnchanged)
+	wantItem(t, p, "features", "Issues, discussions, projects, code navigation", model.SettingsChangeUnchanged)
 	wantItem(t, p, "pull_requests", "Merge methods", model.SettingsChangeChanged, "Squash: on → off")
 	wantItem(t, p, "pull_requests", "Delete head branch after merge", model.SettingsChangeUnchanged)
 	wantItem(t, p, "labels", "bug", model.SettingsChangeChanged, "Color: #d73a4a → #ff0000")

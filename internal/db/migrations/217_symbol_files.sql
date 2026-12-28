@@ -19,3 +19,7 @@ ALTER TABLE symbol_files ALTER COLUMN data SET STORAGE EXTERNAL;
 
 CREATE INDEX IF NOT EXISTS idx_symbol_files_defines ON symbol_files USING GIN (defines);
 CREATE INDEX IF NOT EXISTS idx_symbol_files_uses ON symbol_files USING GIN (uses);
+
+ALTER TABLE repositories ADD COLUMN IF NOT EXISTS allow_code_navigation BOOLEAN NOT NULL DEFAULT TRUE;
+
+INSERT INTO site_settings (key, value) VALUES ('code_navigation', 'true') ON CONFLICT DO NOTHING;

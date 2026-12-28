@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"path"
 	"runtime"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -30,11 +31,12 @@ const (
 	symbolBuildTimeout = 15 * time.Minute
 	symbolRetryAfter   = 30 * time.Second
 	// Most builds end within this, and then the first answer is the whole one.
-	symbolBuildWait  = 400 * time.Millisecond
-	symbolPutBatch   = 200
-	symbolLastPut    = 5 * time.Second
-	symbolTouchBatch = 1000
-	symbolSweepBatch = 5000
+	symbolBuildWait     = 400 * time.Millisecond
+	symbolPutBatch      = 200
+	symbolLastPut       = 5 * time.Second
+	symbolTouchBatch    = 1000
+	symbolSweepBatch    = 5000
+	symbolForgetTimeout = 10 * time.Minute
 	// Shorter than a day, so a list that says "complete" never outlives rows the daily cleanup removed.
 	symbolListingTTL   = 10 * time.Minute
 	symbolListedBytes  = 64 << 20
@@ -51,6 +53,7 @@ type SymbolService struct {
 	code  *CodeService
 	store *store.SymbolStore
 	cfg   config.CodeNavigationConfig
+	site  *SiteSettingService
 	now   func() time.Time
 
 	listings symbolListings
@@ -77,10 +80,20 @@ func (s *SymbolService) WithClock(now func() time.Time) *SymbolService {
 	return s
 }
 
-func (s *SymbolService) Enabled() bool { return s.cfg.Enabled }
+func (s *SymbolService) WithSiteSettings(site *SiteSettingService) *SymbolService {
+	s.site = site
+	return s
+}
 
-func (s *SymbolService) Reads(filePath string) bool {
-	return s.cfg.Enabled && symbols.Language(filePath) != ""
+// Configured is the server's configuration, which the instance setting can't turn back on.
+func (s *SymbolService) Configured() bool { return s.cfg.Enabled }
+
+func (s *SymbolService) Enabled(ctx context.Context) bool {
+	return s.cfg.Enabled && (s.site == nil || s.site.CodeNavigation(ctx))
+}
+
+func (s *SymbolService) EnabledFor(ctx context.Context, repo *model.Repository) bool {
+	return repo.AllowCodeNavigation && s.Enabled(ctx)
 }
 
 type symbolCommit struct {
@@ -142,6 +155,16 @@ func (c *symbolListings) drop(k symbolCommit) {
 	if l := c.entries[k]; l != nil {
 		c.bytes -= l.bytes
 		delete(c.entries, k)
+	}
+}
+
+func (c *symbolListings) dropRepo(repoID int64) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for k := range c.entries {
+		if k.repoID == repoID {
+			c.drop(k)
+		}
 	}
 }
 
@@ -275,6 +298,8 @@ type symbolBuild struct {
 	total int
 	done  atomic.Int64
 	ended chan struct{}
+	// Set while the build runs.
+	cancel context.CancelFunc
 }
 
 // start queues a build and reports whether there was room. A build that is waiting or running already is that build.
@@ -314,8 +339,12 @@ func (s *SymbolService) Run(ctx context.Context) {
 	defer wg.Wait()
 	for range s.cfg.ConcurrentBuilds {
 		wg.Go(func() {
-			for b := s.next(ctx); b != nil; b = s.next(ctx) {
-				s.finish(ctx, b, s.build(ctx, b))
+			for {
+				buildCtx, b := s.next(ctx)
+				if b == nil {
+					return
+				}
+				s.finish(buildCtx, b, s.build(buildCtx, b))
 			}
 		})
 	}
@@ -329,7 +358,7 @@ func (s *SymbolService) Run(ctx context.Context) {
 }
 
 // next waits for a build whose repository has none running, and returns nil when ctx ends.
-func (s *SymbolService) next(ctx context.Context) *symbolBuild {
+func (s *SymbolService) next(ctx context.Context) (context.Context, *symbolBuild) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for ctx.Err() == nil {
@@ -337,12 +366,64 @@ func (s *SymbolService) next(ctx context.Context) *symbolBuild {
 			if !s.running[b.key.repoID] {
 				s.waiting = append(s.waiting[:i:i], s.waiting[i+1:]...)
 				s.running[b.key.repoID] = true
-				return b
+				ctx, b.cancel = context.WithCancel(ctx)
+				return ctx, b
 			}
 		}
 		s.wake.Wait()
 	}
-	return nil
+	return ctx, nil
+}
+
+// Stop ends the builds of one repository, or of all for 0, and returns those that were running.
+func (s *SymbolService) Stop(repoID int64) []*symbolBuild {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.waiting = slices.DeleteFunc(s.waiting, func(b *symbolBuild) bool {
+		if repoID != 0 && b.key.repoID != repoID {
+			return false
+		}
+		delete(s.builds, b.key)
+		close(b.ended)
+		return true
+	})
+	var running []*symbolBuild
+	for _, b := range s.builds {
+		if repoID == 0 || b.key.repoID == repoID {
+			b.cancel()
+			running = append(running, b)
+		}
+	}
+	return running
+}
+
+// Forget removes the names of a repository that turned code navigation off, in the background because there can be
+// 50,000 files. What it misses goes with the next Cleanup.
+func (s *SymbolService) Forget(repoID int64) {
+	running := s.Stop(repoID)
+	concurrency.Go("symbols.forget", func() {
+		for _, b := range running {
+			<-b.ended
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), symbolForgetTimeout)
+		defer cancel()
+		_, err := sweepSymbols(func() (int64, error) { return s.store.DeleteTurnedOff(ctx, repoID, symbolSweepBatch) })
+		if err != nil {
+			slog.Error("symbol index: forget failed", "repo_id", repoID, "error", err)
+		}
+		// Last: a listing says that its names are stored, which would hide the loss if the repository is turned on again.
+		s.listings.dropRepo(repoID)
+	})
+}
+
+func sweepSymbols(batch func() (int64, error)) (total int64, err error) {
+	for {
+		n, err := batch()
+		total += n
+		if err != nil || n < symbolSweepBatch {
+			return total, err
+		}
+	}
 }
 
 func (s *SymbolService) finish(ctx context.Context, b *symbolBuild, err error) {
@@ -352,6 +433,7 @@ func (s *SymbolService) finish(ctx context.Context, b *symbolBuild, err error) {
 		s.failed.put(b.key, s.now())
 		slog.Warn("symbol index: build failed", "repo_id", b.key.repoID, "commit", b.key.sha, "error", err)
 	}
+	b.cancel()
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	close(b.ended)
@@ -517,23 +599,23 @@ func readSymbolBlob(repo *gogit.Repository, hash plumbing.Hash) ([]byte, error) 
 	return content, nil
 }
 
-// Cleanup removes what no lookup needed for keep_days.
+// Cleanup removes what no lookup needed for keep_days, and what Forget left.
 func (s *SymbolService) Cleanup(ctx context.Context) (int64, error) {
-	var total int64
-	for {
+	unused, err := sweepSymbols(func() (int64, error) {
 		// Not Lock: while that waits, no lookup could start.
 		for !s.touching.TryLock() {
 			select {
 			case <-ctx.Done():
-				return total, ctx.Err()
+				return 0, ctx.Err()
 			case <-time.After(50 * time.Millisecond):
 			}
 		}
-		n, err := s.store.DeleteUnused(ctx, s.cfg.KeepDays, symbolSweepBatch)
-		s.touching.Unlock()
-		total += n
-		if err != nil || n < symbolSweepBatch {
-			return total, err
-		}
+		defer s.touching.Unlock()
+		return s.store.DeleteUnused(ctx, s.cfg.KeepDays, symbolSweepBatch)
+	})
+	if err != nil {
+		return unused, err
 	}
+	off, err := sweepSymbols(func() (int64, error) { return s.store.DeleteTurnedOff(ctx, 0, symbolSweepBatch) })
+	return unused + off, err
 }

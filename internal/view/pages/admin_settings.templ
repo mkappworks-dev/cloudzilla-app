@@ -55,7 +55,7 @@ templ AdminSettings(data view.AdminSettingsData) {
 					}
 				}
 				@components.CardContent() {
-					@fragments.AdminSettings(view.AdminSettingsFragData{Settings: data.Settings})
+					@fragments.AdminSettings(view.AdminSettingsFragData{Settings: data.Settings, CodeNavigationLocked: data.CodeNavigationLocked})
 				}
 			}
 			@components.Card(templ.Attributes{"id": "invitations", "class": "scroll-mt-6"}) {

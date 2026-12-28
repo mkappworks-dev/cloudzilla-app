@@ -168,13 +168,13 @@ func (s *RepoStore) GetByOwnerName(ctx context.Context, ownerName, name string) 
 	err := s.db.QueryRowContext(ctx,
 		`SELECT id, owner_id, owner_name, org_id, name, description, website, license, private, default_branch, created_at, updated_at,
 		        is_fork, fork_of_id, fork_count, is_archived, archived_at, is_template,
-		        allow_issues, allow_discussions, allow_projects, allow_wiki, created_by,
+		        allow_issues, allow_discussions, allow_projects, allow_wiki, allow_code_navigation, created_by,
 		        EXISTS (SELECT 1 FROM repo_mirrors rm WHERE rm.repo_id = repositories.id)
 		 FROM repositories WHERE owner_name = $1 AND name = $2 AND deleted_at IS NULL`,
 		ownerName, name,
 	).Scan(&r.ID, zeroIfNull{&r.OwnerID}, &r.OwnerName, &orgID, &r.Name, &r.Description, &r.Website, &r.License, &r.Private, &r.DefaultBranch, &r.CreatedAt, &r.UpdatedAt,
 		&r.IsFork, &forkOfID, &r.ForkCount, &r.IsArchived, &archivedAt, &r.IsTemplate,
-		&r.AllowIssues, &r.AllowDiscussions, &r.AllowProjects, &r.AllowWiki, zeroIfNull{&r.CreatedBy}, &r.IsMirror)
+		&r.AllowIssues, &r.AllowDiscussions, &r.AllowProjects, &r.AllowWiki, &r.AllowCodeNavigation, zeroIfNull{&r.CreatedBy}, &r.IsMirror)
 	if err != nil {
 		return nil, fmt.Errorf("repo get by owner name: %w", err)
 	}
@@ -453,14 +453,14 @@ func (s *RepoStore) UpdateGeneral(ctx context.Context, repoID int64, description
 	return nil
 }
 
-func (s *RepoStore) UpdateFeatureToggles(ctx context.Context, repoID int64, issues, discussions, projects, wiki bool) error {
-	return updateFeatureToggles(ctx, s.db, repoID, model.FeatureSettings{Issues: issues, Discussions: discussions, Projects: projects, Wiki: wiki})
+func (s *RepoStore) UpdateFeatureToggles(ctx context.Context, repoID int64, f model.FeatureSettings) error {
+	return updateFeatureToggles(ctx, s.db, repoID, f)
 }
 
 func updateFeatureToggles(ctx context.Context, q querier, repoID int64, f model.FeatureSettings) error {
 	_, err := q.ExecContext(ctx,
-		`UPDATE repositories SET allow_issues = $1, allow_discussions = $2, allow_projects = $3, allow_wiki = $4, updated_at = $5 WHERE id = $6`,
-		f.Issues, f.Discussions, f.Projects, f.Wiki, time.Now().UTC(), repoID,
+		`UPDATE repositories SET allow_issues = $1, allow_discussions = $2, allow_projects = $3, allow_wiki = $4, allow_code_navigation = $5, updated_at = $6 WHERE id = $7`,
+		f.Issues, f.Discussions, f.Projects, f.Wiki, f.CodeNavigation, time.Now().UTC(), repoID,
 	)
 	if err != nil {
 		return fmt.Errorf("update repo feature toggles: %w", err)
@@ -769,13 +769,13 @@ func (s *RepoStore) GetByID(ctx context.Context, id int64) (*model.Repository, e
 	err := s.db.QueryRowContext(ctx,
 		`SELECT id, owner_id, owner_name, org_id, name, description, website, license, private, default_branch, created_at, updated_at,
 		        is_fork, fork_of_id, fork_count, is_archived, archived_at, is_template,
-		        allow_issues, allow_discussions, allow_projects, allow_wiki, primary_language, created_by,
+		        allow_issues, allow_discussions, allow_projects, allow_wiki, allow_code_navigation, primary_language, created_by,
 		        EXISTS (SELECT 1 FROM repo_mirrors rm WHERE rm.repo_id = repositories.id)
 		 FROM repositories WHERE id = $1 AND deleted_at IS NULL`,
 		id,
 	).Scan(&r.ID, zeroIfNull{&r.OwnerID}, &r.OwnerName, &orgID, &r.Name, &r.Description, &r.Website, &r.License, &r.Private, &r.DefaultBranch, &r.CreatedAt, &r.UpdatedAt,
 		&r.IsFork, &forkOfID, &r.ForkCount, &r.IsArchived, &archivedAt, &r.IsTemplate,
-		&r.AllowIssues, &r.AllowDiscussions, &r.AllowProjects, &r.AllowWiki, &primaryLang, zeroIfNull{&r.CreatedBy}, &r.IsMirror)
+		&r.AllowIssues, &r.AllowDiscussions, &r.AllowProjects, &r.AllowWiki, &r.AllowCodeNavigation, &primaryLang, zeroIfNull{&r.CreatedBy}, &r.IsMirror)
 	if err != nil {
 		return nil, fmt.Errorf("repo get by id: %w", err)
 	}

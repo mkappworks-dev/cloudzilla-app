@@ -220,35 +220,64 @@ func TestSymbols_ForkPullAndCompare(t *testing.T) {
 }
 
 func TestSymbols_TurnedOff(t *testing.T) {
-	h, svc, db := newTestRouter(t)
-	for _, on := range []bool{true, false} {
-		p := newSymbolPages(t)
-		if !on {
-			p = symbolPagesOn(t, h, svc, db)
-		}
-		p.commit("main", "a.go", "package a\n\nfunc F() {}\n")
-		refs := p.view
-		author := service.GitAuthor{Name: "a", Email: "a@test.invalid"}
-		if _, err := p.svc.Code.CommitFileOnNewBranch(context.Background(), refs, "main", "topic", "a.go", []byte("package a\n\nfunc G() {}\n"), author, "m"); err != nil {
-			t.Fatal(err)
-		}
-		sha := p.svc.Code.RefHash(context.Background(), refs, plumbing.NewBranchReferenceName("topic"))
-		owner, name, _ := strings.Cut(p.base[1:], "/")
-		pull, err := p.svc.Pull.Create(context.Background(), owner, name, p.owner, "t", "", "topic", "main", false, nil)
-		if err != nil {
-			t.Fatal(err)
-		}
-		for _, path := range []string{"/blob/main/a.go", "/blame/main/a.go", "/commit/" + sha, "/compare/main...topic", fmt.Sprintf("/pulls/%d/files", pull.Number)} {
-			body := p.page(p.base + path)
-			for _, trace := range []string{` data-symbols`, `id="symbol-box"`, `/static/symbols.js`, `<button type="button" data-symbol-find`} {
-				if strings.Contains(body, trace) != on {
-					t.Errorf("on=%v: %s: %q is there: %v", on, path, trace, !on)
+	configuredOff, offServices, offDB := newTestRouter(t)
+	for _, c := range []struct {
+		name                       string
+		configured, instance, repo bool
+	}{
+		{"on", true, true, true},
+		{"configuration", false, true, true},
+		{"instance", true, false, true},
+		{"repository", true, true, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			on := c.name == "on"
+			p := newSymbolPages(t)
+			if !c.configured {
+				p = symbolPagesOn(t, configuredOff, offServices, offDB)
+			}
+			if !c.instance {
+				if err := p.svc.SiteSetting.Set(context.Background(), service.CodeNavigationKey, "false"); err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() {
+					testutil.Exec(t, p.db, `UPDATE site_settings SET value = 'true' WHERE key = 'code_navigation'`)
+				})
+			}
+			testutil.Exec(t, p.db, `UPDATE repositories SET allow_code_navigation = $1 WHERE id = $2`, c.repo, p.repoID)
+			p.commit("main", "a.go", "package a\n\nfunc F() {}\n")
+			refs := p.view
+			author := service.GitAuthor{Name: "a", Email: "a@test.invalid"}
+			if _, err := p.svc.Code.CommitFileOnNewBranch(context.Background(), refs, "main", "topic", "a.go", []byte("package a\n\nfunc G() {}\n"), author, "m"); err != nil {
+				t.Fatal(err)
+			}
+			sha := p.svc.Code.RefHash(context.Background(), refs, plumbing.NewBranchReferenceName("topic"))
+			owner, name, _ := strings.Cut(p.base[1:], "/")
+			pull, err := p.svc.Pull.Create(context.Background(), owner, name, p.owner, "t", "", "topic", "main", false, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, path := range []string{"/blob/main/a.go", "/blame/main/a.go", "/commit/" + sha, "/compare/main...topic", fmt.Sprintf("/pulls/%d/files", pull.Number)} {
+				body := p.page(p.base + path)
+				for _, trace := range []string{` data-symbols`, `id="symbol-box"`, `/static/symbols.js`, `<button type="button" data-symbol-find`} {
+					if strings.Contains(body, trace) != on {
+						t.Errorf("%s: %q is there: %v", path, trace, !on)
+					}
 				}
 			}
-		}
-		if code, _ := p.lookup(sha, p.token, at("a.go", 3, 5)); (code == http.StatusOK) != on || !on && code != http.StatusNotFound {
-			t.Errorf("on=%v: lookup answered %d", on, code)
-		}
+			if code, _ := p.lookup(sha, p.token, at("a.go", 3, 5)); (code == http.StatusOK) != on || !on && code != http.StatusNotFound {
+				t.Errorf("lookup answered %d", code)
+			}
+
+			settings := p.page(p.base + "/settings")
+			locked := !c.configured || !c.instance
+			if got := strings.Contains(settings, "Turned off for this instance."); got != locked {
+				t.Errorf("the repository's switch is locked: %v, want %v", got, locked)
+			}
+			if locked && !strings.Contains(settings, `<input type="hidden" name="allow_code_navigation" value="on">`) {
+				t.Error("saving the other features would turn off a locked one")
+			}
+		})
 	}
 }
 
