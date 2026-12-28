@@ -168,7 +168,7 @@ templ Blob(data view.BlobData) {
 									<caption class="sr-only">Contents of { data.Path }</caption>
 									<tbody>
 										for _, line := range data.Lines {
-											<tr id={ "L" + strconv.Itoa(line.Num) } class="target:bg-accent/30 hover:bg-muted/50">
+											<tr id={ "L" + strconv.Itoa(line.Num) } class="hover:bg-muted/50">
 												<td class="select-none text-muted-foreground pr-4 pl-4 py-0 text-right w-12 align-top border-r border-border">
 													<a href={ templ.SafeURL("#L" + strconv.Itoa(line.Num)) } class="hover:text-foreground">{ strconv.Itoa(line.Num) }</a>
 												</td>

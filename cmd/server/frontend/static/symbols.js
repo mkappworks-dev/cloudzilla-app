@@ -81,7 +81,7 @@
       if (!path) return;
       var shown = (files[path] = files[path] || shownLines(q.url, path))[row.dataset.line];
       if (!shown) return;
-      targets.set(row, shown);
+      targets.set(row, { line: shown, url: q.url });
       row.removeAttribute('target');
       row.querySelector('[data-symbol-here]').hidden = false;
       row.querySelector('[data-symbol-away]').remove();
@@ -89,16 +89,60 @@
   }
   var targets = new WeakMap();
 
-  function goTo(line) {
+  var ARRIVAL = 'cz:symbol-arrival', ARRIVES_WITHIN = 60000;
+
+  function bare(name) { return name.replace(/^[@#$]+|[?!]$/g, ''); }
+
+  function markName(row, name, url) {
+    if (!window.Highlight) return;
+    CSS.highlights.delete('cz-symbol-target');
+    if (!row || !name) return;
+    var ranges = [];
+    Array.from(row.cells).forEach(function (cell) {
+      if (cellOf(cell) !== cell) return;
+      var place = url && placeOf(cell);
+      if (url && (!place || place.url !== url)) return;
+      var walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) {
+        namesIn(walk.currentNode, cell).forEach(function (m) {
+          if (bare(m[0]) !== bare(name)) return;
+          var range = document.createRange();
+          range.setStart(walk.currentNode, m.index);
+          range.setEnd(walk.currentNode, m.index + m[0].length);
+          ranges.push(range);
+        });
+      }
+    });
+    if (ranges.length) CSS.highlights.set('cz-symbol-target', new Highlight(...ranges));
+  }
+
+  function leaveFor(row, name) {
+    var to = new URL(row.getAttribute('href'), location.href);
+    try { localStorage.setItem(ARRIVAL, JSON.stringify({ at: to.pathname + to.hash, name: name, when: Date.now() })); } catch (e) {}
+    if (to.pathname === location.pathname && to.hash === location.hash) setTimeout(arrive);
+  }
+
+  function arrive() {
+    var arrival = null;
+    try { arrival = JSON.parse(localStorage.getItem(ARRIVAL)); } catch (e) {}
+    if (!arrival || arrival.at !== location.pathname + location.hash || Date.now() - arrival.when > ARRIVES_WITHIN) { markName(null); return; }
+    try { localStorage.removeItem(ARRIVAL); } catch (e) {}
+    var line = document.getElementById(location.hash.slice(1));
+    markName(line && line.closest('tr'), arrival.name);
+  }
+  arrive();
+  addEventListener('hashchange', arrive);
+
+  function goTo(line, name, url) {
     var file = line.closest('[data-symbols]');
     if (window.czPullFiles && file.matches('.diff-file[data-path]')) czPullFiles.reveal(file);
     else if (file.tagName === 'DETAILS') file.open = true;
     line.tabIndex = -1;
     line.focus({ preventScroll: true });
     line.scrollIntoView({ block: 'center' });
-    line.removeAttribute('data-symbol-target');
-    void line.offsetWidth;
+    document.querySelectorAll('[data-symbol-target]').forEach(function (row) { row.removeAttribute('data-symbol-target'); });
     line.setAttribute('data-symbol-target', '');
+    markName(line, name, url);
   }
 
   function namesIn(node, cell) {
@@ -206,8 +250,8 @@
         var first = parsed.content.querySelector('[data-definition]');
         q.jump = false;
         var line = first && first.dataset.path && shownLines(q.url, first.dataset.path)[first.dataset.line];
-        if (line) targets.set(first, line);
-        if (first && follow(first, true)) {
+        if (line) targets.set(first, { line: line, url: q.url });
+        if (first && follow(first, nameIn(parsed.content), true)) {
           if (q.open) czPopdown.close(b); else cancel();
           return;
         }
@@ -334,12 +378,15 @@
     field.focus({ preventScroll: true });
   }
 
-  function follow(row, byScript) {
-    var line = targets.get(row);
-    if (line && line.isConnected) {
-      goTo(line);
+  function nameIn(root) { return root.querySelector('[data-symbol-name]').textContent; }
+
+  function follow(row, name, byScript) {
+    var target = targets.get(row);
+    if (target && target.line.isConnected) {
+      goTo(target.line, name, target.url);
       return true;
     }
+    leaveFor(row, name);
     if (row.target === '_blank') {
       if (!byScript) return true;
       var tab = window.open(row.href);
@@ -363,10 +410,11 @@
         return;
       }
       var row = e.target.closest('[data-row]');
-      if (!row || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      if (!row) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey) { leaveFor(row, nameIn(b)); return; }
       if (targets.get(row)) e.preventDefault();
       czPopdown.close(b);
-      follow(row);
+      follow(row, nameIn(b));
       return;
     }
     if (e.button || e.detail > 1 || e.shiftKey || e.altKey || !cellOf(e.target) || !getSelection().isCollapsed) return;

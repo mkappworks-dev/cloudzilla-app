@@ -77,6 +77,7 @@ Mocks show the happy path. These real states are not drawn:
   opens the symbol box, and `s` or Find symbol the name field.
   `?symbols=results|several|definition|loading|reading|large|busy|none|error|find` opens one state. A few names have
   real sample results (`PageBlob`, `New`, `Get`, `RequireScope`, `Scopes`); every other name shows one sample use.
+  Opening a result marks its line and the name in it.
 - **PR states.** `pr.html` opens on the middle pull request of a Stack. Its Mock state button changes the state, the
   viewer, the merge box and the rest, shows only the options that apply, and stays open so they can be combined;
   `pr_files.html` has one too. The same states open through hashes, which the button keeps in the address:

@@ -117,6 +117,7 @@ For `GLOSSARY.md`:
 - **On a file or blame page** a result opens the file at the commit or branch being read, in the same tab.
 - **A compare with a fork's branch** asks the fork's own route for the fork's side, with the fork's own read check,
   because its commits aren't in the base repository.
+- **Where a result leads:** the line stays marked and the name in it is highlighted, on files, blame and diffs.
 - Without JavaScript the pages are as they were.
 
 ### Settings

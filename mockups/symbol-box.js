@@ -206,13 +206,29 @@
   }
 
   var css = document.createElement('style');
-  css.textContent = '::highlight(cz-symbol){text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}';
+  css.textContent = '::highlight(cz-symbol){text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}::highlight(cz-symbol-target){background-color:hsl(var(--code-target)/var(--code-target-name))}';
   document.head.appendChild(css);
   function underline(hit, td) {
     if (!window.Highlight) return;
     if (hit) CSS.highlights.set('cz-symbol', new Highlight(hit.range)); else CSS.highlights.delete('cz-symbol');
     if (td) td.style.cursor = hit ? 'pointer' : '';
   }
+  var went = sessionStorage.getItem('mock-symbol');
+  function arrive() {
+    var line = location.hash && document.getElementById(location.hash.slice(1)), row = line && line.closest('tr'), ranges = [], t;
+    if (!window.Highlight || !row || !went) return;
+    row.querySelectorAll(CODE).forEach(function (td) {
+      var walk = document.createTreeWalker(td, NodeFilter.SHOW_TEXT);
+      while ((t = walk.nextNode())) {
+        var i = t.data.search(new RegExp('\\b' + went + '\\b')), r = document.createRange();
+        if (i < 0) continue;
+        r.setStart(t, i); r.setEnd(t, i + went.length); ranges.push(r);
+      }
+    });
+    CSS.highlights.set('cz-symbol-target', new Highlight(...ranges));
+  }
+  addEventListener('load', arrive);
+  addEventListener('hashchange', arrive);
   document.addEventListener('pointermove', function (e) {
     if (e.pointerType !== 'mouse' || box.contains(e.target)) return;
     var td = e.target.closest && e.target.closest(CODE);
@@ -221,7 +237,7 @@
   document.addEventListener('click', function (e) {
     if (e.target.closest('[data-symbol-close]') || (e.target === box && small.matches)) { box.close(); return; }
     if (e.target.closest('[data-symbol-find]')) { var b = e.target.closest('[data-symbol-find]'); anchor = function () { return b.getBoundingClientRect(); }; find(); return; }
-    if (box.contains(e.target)) { if (e.target.closest('[data-row]')) box.close(); return; }
+    if (box.contains(e.target)) { if (e.target.closest('[data-row]')) { went = box.querySelector('h2').textContent; sessionStorage.setItem('mock-symbol', went); box.close(); setTimeout(arrive); } return; }
     if (!e.target.closest(CODE) || !getSelection().isCollapsed) return;
     var hit = at(e.clientX, e.clientY);
     if (!hit) return;
