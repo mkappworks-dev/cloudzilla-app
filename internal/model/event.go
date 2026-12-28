@@ -34,6 +34,7 @@ type Event struct {
 	RepoID    *int64    `db:"repo_id"    json:"repo_id,omitempty"`
 	RepoName  string    `db:"repo_name"  json:"repo_name"`
 	OwnerName string    `db:"owner_name" json:"owner_name"`
+	CommentID *int64    `db:"comment_id" json:"comment_id,omitempty"`
 	EventType string    `db:"event_type" json:"event_type"`
 	Payload   []byte    `db:"payload"    json:"payload"`
 	CreatedAt time.Time `db:"created_at" json:"created_at"`

@@ -103,17 +103,17 @@ func TestEventService_Record_SwallowsStoreErrors(t *testing.T) {
 func TestEventService_RepoActivity(t *testing.T) {
 	w := newEventWorld(t)
 	ctx := context.Background()
-	w.record(model.EventIssueOpened, w.alice, w.aliceName, w.pubID, w.pubName)
+	w.record(model.EventFork, w.alice, w.aliceName, w.pubID, w.pubName)
 	w.record(model.EventStar, w.bob, w.bobName, w.pubID, w.pubName)
-	w.record(model.EventIssueOpened, w.alice, w.aliceName, w.privID, w.privName)
+	w.record(model.EventFork, w.alice, w.aliceName, w.privID, w.privName)
 
 	t.Run("lists a public repo's events newest first", func(t *testing.T) {
 		events, err := w.svc.RepoActivity(ctx, w.aliceName, w.pubName, 1, 30)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got := eventTypes(events); len(got) != 2 || got[0] != model.EventStar || got[1] != model.EventIssueOpened {
-			t.Errorf("types = %v; want [star issue_opened]", got)
+		if got := eventTypes(events); len(got) != 2 || got[0] != model.EventStar || got[1] != model.EventFork {
+			t.Errorf("types = %v; want [star fork]", got)
 		}
 	})
 
@@ -132,7 +132,7 @@ func TestEventService_RepoActivity(t *testing.T) {
 
 	t.Run("pages, and falls back to page 1 and 30 rows for out-of-range values", func(t *testing.T) {
 		second, err := w.svc.RepoActivity(ctx, w.aliceName, w.pubName, 2, 1)
-		if err != nil || len(second) != 1 || second[0].EventType != model.EventIssueOpened {
+		if err != nil || len(second) != 1 || second[0].EventType != model.EventFork {
 			t.Errorf("page 2 of 1 = %v, %v; want the older event", eventTypes(second), err)
 		}
 		for _, c := range []struct{ page, size int }{{0, 0}, {-3, 101}} {
@@ -147,8 +147,8 @@ func TestEventService_RepoActivity(t *testing.T) {
 func TestEventService_UserActivity(t *testing.T) {
 	w := newEventWorld(t)
 	ctx := context.Background()
-	w.record(model.EventIssueOpened, w.alice, w.aliceName, w.pubID, w.pubName)
-	w.record(model.EventIssueOpened, w.alice, w.aliceName, w.privID, w.privName)
+	w.record(model.EventFork, w.alice, w.aliceName, w.pubID, w.pubName)
+	w.record(model.EventFork, w.alice, w.aliceName, w.privID, w.privName)
 	w.record(model.EventStar, w.bob, w.bobName, w.pubID, w.pubName)
 
 	t.Run("lists the user's public events only", func(t *testing.T) {
@@ -175,8 +175,8 @@ func TestEventService_UserActivity(t *testing.T) {
 func TestEventService_Feed(t *testing.T) {
 	w := newEventWorld(t)
 	ctx := context.Background()
-	w.record(model.EventIssueOpened, w.alice, w.aliceName, w.pubID, w.pubName)
-	w.record(model.EventIssueOpened, w.alice, w.aliceName, w.privID, w.privName)
+	w.record(model.EventFork, w.alice, w.aliceName, w.pubID, w.pubName)
+	w.record(model.EventFork, w.alice, w.aliceName, w.privID, w.privName)
 	w.record(model.EventStar, w.bob, w.bobName, w.pubID, w.pubName)
 	testutil.Exec(t, w.db, `INSERT INTO watches (user_id, repo_id) VALUES ($1, $2)`, w.bob, w.pubID)
 
@@ -238,8 +238,8 @@ func TestEventService_Feed(t *testing.T) {
 
 func TestEventService_FeedCounts(t *testing.T) {
 	w := newEventWorld(t)
-	w.record(model.EventIssueOpened, w.alice, w.aliceName, w.pubID, w.pubName)
-	w.record(model.EventIssueOpened, w.alice, w.aliceName, w.privID, w.privName)
+	w.record(model.EventFork, w.alice, w.aliceName, w.pubID, w.pubName)
+	w.record(model.EventFork, w.alice, w.aliceName, w.privID, w.privName)
 	w.record(model.EventStar, w.bob, w.bobName, w.pubID, w.pubName)
 	testutil.Exec(t, w.db, `INSERT INTO watches (user_id, repo_id) VALUES ($1, $2)`, w.bob, w.pubID)
 
