@@ -1,6 +1,7 @@
 (function () {
   var AUTHOR = ['Author', ['Local account', ''], ['Outside author', 'author=outside'], ['Offered to you', 'author=offered'], ['Claimed by you', 'author=claimed']];
   var status = function (label, state) { return [label, 'id=1&state=' + state]; };
+  var SYMBOLS = [['Symbol box', ['Closed', ''], ['Results', 'symbols=results'], ['Several definitions', 'symbols=several'], ['On the definition', 'symbols=definition'], ['Looking up', 'symbols=loading'], ['Still reading', 'symbols=reading'], ['Too large', 'symbols=large'], ['Server busy', 'symbols=busy'], ['Nothing found', 'symbols=none'], ['Error', 'symbols=error'], ['Find symbol', 'symbols=find']]];
   var REFUSED = [['Allowed', ''], ['Not approved', 'may=approved'], ['Signed out', 'may=anon'], ['Banned', 'may=banned']];
   var OPENING = ['Opening one'].concat(REFUSED), COMMENTING = ['Commenting'].concat(REFUSED);
   var PAGES = {
@@ -13,6 +14,8 @@
     'issue_detail.html': [AUTHOR, COMMENTING],
     'discussion_detail.html': [AUTHOR, COMMENTING],
     'pr.html': [AUTHOR, COMMENTING.concat([['Author banned', 'may=author']])],
+    'blob.html': SYMBOLS,
+    'blame.html': SYMBOLS,
     'refs.html': [['Private branches, viewing as', ['Creator', ''], ['Administrator', 'as=admin'], ['Invited', 'as=invited']]],
     'login.html': [['Passkeys', ['Offered', ''], ['Refused', 'passkey=failed'], ['LDAP account', 'passkey=sso'], ['Wrong address', 'passkey=host']]],
     'totp_verify.html': [['Account', ['No passkey', ''], ['Has a passkey', 'passkey=1'], ['Has a passkey, locked', 'passkey=1&locked=1']]],
@@ -33,7 +36,7 @@
     'my_repositories.html': [['Imports', ['None', ''], ['Running', 'imports=running'], ['Finished, not opened yet', 'imports=ended'], ['Several', 'imports=mixed']]],
     'repo.html': [['Import banner', ['None', ''], ['Running', 'import=running'], ['Paused', 'import=paused'], ['Running, as a reader', 'import=reader'], ['Finished', 'import=done']]]
   };
-  var page = location.pathname.split('/').pop(), here = location.search.replace(/^\?/, '');
+  var page = location.pathname.split('/').pop().replace(/\.html$/, '') + '.html', here = location.search.replace(/^\?/, '');
   var bar = document.createElement('div');
   bar.setAttribute('aria-label', 'Mock state');
   bar.className = 'flex flex-col gap-3 text-[12px] text-muted-foreground';
