@@ -79,8 +79,10 @@ the reader scrolls the outline marks where they are.
   match stay visible.
 - **Keyboard:** `o` opens the outline and moves the focus into it, and closes it again. Arrow keys, Home and End move,
   Enter goes to the line, Escape returns to the code. It obeys the shortcut setting and is listed in the `?` dialog.
-- The file header has one more button, so at small widths its labels turn into icons by the header's own width: Find
-  symbol and Outline first, then Blame, Raw, Edit and Delete.
+- **The file header's buttons** are joined in three groups by what they do: Find symbol, Outline and page width; Blame,
+  Raw and Copy; Edit and Delete. They keep their names while there is room and turn into icons with tooltips by the
+  header's own width: Find symbol and Outline first, then the rest. Below 640px Blame, Edit and Delete stay in the menu.
+  Blame gets a history icon, because it and Edit both drew a pencil.
 
 ### Page width (Q11)
 
