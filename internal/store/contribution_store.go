@@ -127,3 +127,22 @@ func (s *ContributionStore) RemoveApproved(ctx context.Context, repoID, id int64
 	}
 	return name, nil
 }
+
+var subjectOpeners = map[model.CommentSubjectKind]string{
+	model.OnIssue:      `SELECT author_id FROM issues WHERE id = $1`,
+	model.OnPull:       `SELECT author_id FROM pull_requests WHERE id = $1`,
+	model.OnDiscussion: `SELECT author_id FROM discussions WHERE id = $1`,
+	model.OnComment: `SELECT COALESCE(i.author_id, p.author_id) FROM comments c
+		LEFT JOIN issues i ON i.id = c.issue_id LEFT JOIN pull_requests p ON p.id = c.pull_id WHERE c.id = $1`,
+	model.OnReply: `SELECT d.author_id FROM discussion_replies r JOIN discussions d ON d.id = r.discussion_id WHERE r.id = $1`,
+}
+
+// Opened reports whether the user opened the issue, pull request or discussion that on belongs to.
+func (s *ContributionStore) Opened(ctx context.Context, on model.CommentSubject, userID int64) (bool, error) {
+	var opened bool
+	err := s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM (`+subjectOpeners[on.Kind]+`) o(author_id) WHERE o.author_id = $2)`, on.ID, userID).Scan(&opened)
+	if err != nil {
+		return false, fmt.Errorf("contribution opener: %w", err)
+	}
+	return opened, nil
+}

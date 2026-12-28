@@ -78,7 +78,7 @@ func (s *IssueService) Create(ctx context.Context, owner, repoName string, autho
 	if !s.repoSvc.CanRead(ctx, repo, &authorID) {
 		return nil, fmt.Errorf("forbidden: cannot create issues on this repository")
 	}
-	if err := s.contributions.Check(ctx, repo, authorID, model.ContributeIssues, false); err != nil {
+	if err := s.contributions.Check(ctx, repo, authorID, model.ContributeIssues); err != nil {
 		return nil, err
 	}
 	if visibility == "private" && !s.repoSvc.CanWrite(ctx, repo, authorID) {

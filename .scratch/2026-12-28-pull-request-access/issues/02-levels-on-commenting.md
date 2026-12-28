@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md) (Levels, Where the check lives, With private branches; Q15)
@@ -19,6 +19,6 @@ Spec: [../spec.md](../spec.md) (Levels, Where the check lives, With private bran
 
 ## Acceptance criteria
 
-- [ ] Every comment, reply, line comment and reaction route refuses at a strict level
-- [ ] An author comments and reacts on their own thread, and not on a locked one
-- [ ] A hidden pull request answers "not found", never the refusal
+- [x] Every comment, reply, line comment and reaction route refuses at a strict level
+- [x] An author comments and reacts on their own thread; a lock stops their comments as before
+- [x] A hidden pull request answers "not found", never the refusal

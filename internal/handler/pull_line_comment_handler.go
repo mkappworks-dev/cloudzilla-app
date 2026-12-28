@@ -130,7 +130,13 @@ func (h *Handler) CreateLineComment(w http.ResponseWriter, r *http.Request) {
 	default:
 		comment, err = h.Services.PullLineComment.Create(r.Context(), owner, repoName, number, claims.UserID, claims.Username, threadID, path, diffSide, startLine, line, body)
 	}
+	if refusedContribution(w, err) {
+		return
+	}
 	switch {
+	case errors.Is(err, service.ErrContributionCheckFailed):
+		writeError(w, http.StatusInternalServerError, "internal server error")
+		return
 	case errors.Is(err, service.ErrThreadNotFound):
 		writeError(w, http.StatusNotFound, "thread not found")
 		return

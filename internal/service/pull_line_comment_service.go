@@ -19,6 +19,8 @@ type PullLineCommentService struct {
 	access   repoWriteChecker
 	subs     threadAutoSubscriber
 	notifs   *NotificationService
+
+	contributions *ContributionService
 }
 
 type repoWriteChecker interface {
@@ -32,6 +34,11 @@ func (s *PullLineCommentService) WithWriteAccess(a repoWriteChecker) *PullLineCo
 
 func (s *PullLineCommentService) WithThreadSubscriptions(t threadAutoSubscriber) *PullLineCommentService {
 	s.subs = t
+	return s
+}
+
+func (s *PullLineCommentService) WithContributions(c *ContributionService) *PullLineCommentService {
+	s.contributions = c
 	return s
 }
 
@@ -103,6 +110,9 @@ func (s *PullLineCommentService) create(ctx context.Context, owner, repoName str
 	pr, err := s.pulls.GetByNumber(ctx, repo.ID, pullNumber)
 	if err != nil {
 		return nil, fmt.Errorf("pull request not found: %w", err)
+	}
+	if err := s.contributions.CheckComment(ctx, repo, authorID, model.CommentSubject{Kind: model.OnPull, ID: pr.ID}); err != nil {
+		return nil, err
 	}
 	if pr.State != model.PRStateOpen {
 		return nil, ErrPullNotOpen

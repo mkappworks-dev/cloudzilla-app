@@ -187,3 +187,139 @@ func TestContributions_AnApprovedContributorCannotReopen(t *testing.T) {
 		t.Error("the page offers to reopen")
 	}
 }
+
+func TestContributions_CommentingIsRefusedOnEveryPath(t *testing.T) {
+	p := newPrivateRepo(t)
+	ctx := context.Background()
+	testutil.Exec(t, p.db, `UPDATE repositories SET allow_discussions = true WHERE id = $1`, p.repo.ID)
+	p.branch("work", "main", p.strangerID)
+	_, outsider := p.outsider("x")
+	approvedID, approved := p.outsider("a")
+	p.approve(approvedID)
+	openerID, opener := p.outsider("o")
+	owner, name := p.repo.OwnerName, p.repo.Name
+
+	pull := p.openPull("work", "main", opener)
+	issue, err := p.svc.Issue.Create(ctx, owner, name, openerID, "Theirs", "", "public")
+	if err != nil {
+		t.Fatal(err)
+	}
+	categories, err := p.svc.Discussion.ListCategories(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.levels(model.ContributionEveryone)
+	discussion, err := p.svc.Discussion.Create(ctx, owner, name, openerID, "x", categories[0].ID, "Theirs", "b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	onIssue, err := p.svc.Comment.CreateForIssue(ctx, *p.repo, issue.ID, issue.Number, p.invitedID, "x", "first")
+	if err != nil {
+		t.Fatal(err)
+	}
+	onPull, err := p.svc.Comment.CreateForPull(ctx, *p.repo, p.pull(pull).ID, pull, p.invitedID, "x", "first")
+	if err != nil {
+		t.Fatal(err)
+	}
+	reply, err := p.svc.Discussion.CreateReply(ctx, *discussion, p.invitedID, "x", "first", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	line := p.send(http.MethodPost, p.api("/pulls/%d/line_comments", pull), map[string]any{"path": "work.txt", "line": 1, "body": "first"}, p.invited)
+	var thread struct {
+		ThreadID int64 `json:"thread_id"`
+	}
+	if err := json.Unmarshal(line.Body.Bytes(), &thread); err != nil || thread.ThreadID == 0 {
+		t.Fatalf("line comment: %d %s", line.Code, line.Body)
+	}
+
+	body := map[string]any{"body": "hello"}
+	heart := url.Values{"emoji": {"heart"}}
+	routes := map[string]func(who *http.Cookie) *httptest.ResponseRecorder{
+		"issue comment": func(who *http.Cookie) *httptest.ResponseRecorder {
+			return p.send(http.MethodPost, p.api("/issues/%d/comments", issue.Number), body, who)
+		},
+		"pull request comment": func(who *http.Cookie) *httptest.ResponseRecorder {
+			return p.send(http.MethodPost, p.api("/pulls/%d/comments", pull), body, who)
+		},
+		"pull request reply": func(who *http.Cookie) *httptest.ResponseRecorder {
+			return p.send(http.MethodPost, p.api("/pulls/%d/comments", pull), map[string]any{"body": "hello", "parent_id": onPull.ID}, who)
+		},
+		"line comment": func(who *http.Cookie) *httptest.ResponseRecorder {
+			return p.send(http.MethodPost, p.api("/pulls/%d/line_comments", pull), map[string]any{"path": "work.txt", "line": 1, "body": "hello"}, who)
+		},
+		"line comment reply": func(who *http.Cookie) *httptest.ResponseRecorder {
+			return p.send(http.MethodPost, p.api("/pulls/%d/line_comments", pull), map[string]any{"thread_id": thread.ThreadID, "body": "hello"}, who)
+		},
+		"discussion reply": func(who *http.Cookie) *httptest.ResponseRecorder {
+			return p.send(http.MethodPost, p.api("/discussions/%d/replies", discussion.Number), body, who)
+		},
+		"reaction on an issue comment": func(who *http.Cookie) *httptest.ResponseRecorder {
+			return p.post(p.api("/comments/%d/reactions", onIssue.ID), heart, who)
+		},
+		"reaction on a pull request comment": func(who *http.Cookie) *httptest.ResponseRecorder {
+			return p.post(p.api("/comments/%d/reactions", onPull.ID), heart, who)
+		},
+		"reaction on a discussion": func(who *http.Cookie) *httptest.ResponseRecorder {
+			return p.post(p.api("/discussions/%d/reactions", discussion.Number), heart, who)
+		},
+		"reaction on a reply": func(who *http.Cookie) *httptest.ResponseRecorder {
+			return p.post(p.api("/discussions/%d/replies/%d/reactions", discussion.Number, reply.ID), heart, who)
+		},
+	}
+	everywhere := map[model.ContributionLevel]bool{model.ContributionEveryone: true, model.ContributionApproved: true, model.ContributionWriters: true}
+	for route, send := range routes {
+		for _, who := range []struct {
+			name   string
+			cookie *http.Cookie
+			passes map[model.ContributionLevel]bool
+		}{
+			{"an outsider", outsider, map[model.ContributionLevel]bool{model.ContributionEveryone: true}},
+			{"an approved contributor", approved, map[model.ContributionLevel]bool{model.ContributionEveryone: true, model.ContributionApproved: true}},
+			{"a writer", p.stranger, everywhere},
+			{"the one who opened it", opener, everywhere},
+		} {
+			for level := range everywhere {
+				p.levels(level)
+				rr := send(who.cookie)
+				if passed := rr.Code < 400; passed != who.passes[level] || !passed && (rr.Code != http.StatusForbidden || !strings.HasSuffix(apiMessage(rr), " can comment here.")) {
+					t.Errorf("%s as %s at %s: %d %s", route, who.name, level, rr.Code, clip(rr.Body.String()))
+				}
+			}
+		}
+	}
+
+	testutil.Exec(t, p.db, `UPDATE issues SET is_locked = true WHERE id = $1`, issue.ID)
+	testutil.Exec(t, p.db, `UPDATE discussions SET is_locked = true WHERE id = $1`, discussion.ID)
+	for _, route := range []string{"issue comment", "discussion reply"} {
+		if rr := routes[route](opener); rr.Code != http.StatusForbidden {
+			t.Errorf("%s by the one who opened it, locked: %d", route, rr.Code)
+		}
+	}
+}
+
+func TestContributions_AHiddenPullRequestIsNotFoundAndNeverRefused(t *testing.T) {
+	p := newPrivateRepo(t)
+	number := p.openPull(hiddenBranch, "main", p.invited)
+	first, err := p.svc.Comment.CreateForPull(context.Background(), *p.repo, p.pull(number).ID, number, p.invitedID, "x", "first")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, outsider := p.outsider("x")
+	approvedID, approved := p.outsider("a")
+	p.approve(approvedID)
+	for _, level := range []model.ContributionLevel{model.ContributionApproved, model.ContributionWriters} {
+		p.levels(level)
+		for _, who := range []*http.Cookie{outsider, approved, p.stranger} {
+			for route, rr := range map[string]*httptest.ResponseRecorder{
+				"comment":      p.send(http.MethodPost, p.api("/pulls/%d/comments", number), map[string]any{"body": "b"}, who),
+				"line comment": p.send(http.MethodPost, p.api("/pulls/%d/line_comments", number), map[string]any{"path": "a", "line": 1, "body": "b"}, who),
+				"reaction":     p.post(p.api("/comments/%d/reactions", first.ID), url.Values{"emoji": {"heart"}}, who),
+			} {
+				if rr.Code != http.StatusNotFound {
+					t.Errorf("%s at %s: %d %s", route, level, rr.Code, rr.Body)
+				}
+			}
+		}
+	}
+}

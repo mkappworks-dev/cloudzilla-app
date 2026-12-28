@@ -123,6 +123,9 @@ func (h *Handler) CreateIssueComment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	comment, err := h.Services.Comment.CreateForIssue(r.Context(), *repo, issue.ID, issue.Number, claims.UserID, claims.Username, body)
+	if refusedContribution(w, err) {
+		return
+	}
 	if err != nil {
 		slog.Error("create issue comment: store create failed",
 			"owner", owner, "repo", repoName, "issue_number", issueNumber, "error", err)
@@ -229,6 +232,9 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 	}
 	if errors.Is(err, service.ErrCommentNotFound) {
 		writeError(w, http.StatusNotFound, "comment not found")
+		return
+	}
+	if refusedContribution(w, err) {
 		return
 	}
 	if err != nil {

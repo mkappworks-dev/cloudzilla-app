@@ -71,49 +71,64 @@ func (s *ContributionService) SetLevels(ctx context.Context, repoID int64, l mod
 	return s.store.SaveLevels(ctx, repoID, l)
 }
 
-// Check assumes the caller has checked CanRead. own is for commenting on what the user opened, which no level stops.
-func (s *ContributionService) Check(ctx context.Context, repo *model.Repository, userID int64, action model.ContributionAction, own bool) error {
-	return s.check(ctx, repo, userID, action, own, s.canWrite)
+// Check assumes the caller has checked CanRead.
+func (s *ContributionService) Check(ctx context.Context, repo *model.Repository, userID int64, action model.ContributionAction) error {
+	return s.check(ctx, repo, userID, action, nil, true)
+}
+
+// CheckComment assumes the caller has looked up the subject as this user. No level stops people commenting on what they
+// opened.
+func (s *ContributionService) CheckComment(ctx context.Context, repo *model.Repository, userID int64, on model.CommentSubject) error {
+	return s.check(ctx, repo, userID, model.ContributeComments, &on, true)
 }
 
 // WouldRefuse is Check without recording an admin-mode use, for a page that only shows what the viewer could do.
-func (s *ContributionService) WouldRefuse(ctx context.Context, repo *model.Repository, userID int64, action model.ContributionAction, own bool) error {
-	return s.check(ctx, repo, userID, action, own, s.wouldWrite)
+func (s *ContributionService) WouldRefuse(ctx context.Context, repo *model.Repository, userID int64, action model.ContributionAction) error {
+	return s.check(ctx, repo, userID, action, nil, false)
 }
 
-type writeCheck func(ctx context.Context, repo *model.Repository, userID int64) bool
-
-func (s *ContributionService) canWrite(ctx context.Context, repo *model.Repository, userID int64) bool {
-	return s.repos.CanWrite(ctx, repo, userID)
+func (s *ContributionService) WouldRefuseComment(ctx context.Context, repo *model.Repository, userID int64, on model.CommentSubject) error {
+	return s.check(ctx, repo, userID, model.ContributeComments, &on, false)
 }
 
-func (s *ContributionService) wouldWrite(ctx context.Context, repo *model.Repository, userID int64) bool {
-	return s.repos.WouldWrite(ctx, repo, userID)
-}
-
-func (s *ContributionService) check(ctx context.Context, repo *model.Repository, userID int64, action model.ContributionAction, own bool, writes writeCheck) error {
+func (s *ContributionService) check(ctx context.Context, repo *model.Repository, userID int64, action model.ContributionAction, on *model.CommentSubject, record bool) error {
 	// Only a service built by hand in a test has none.
 	if s == nil {
 		return nil
 	}
-	st, err := s.store.Standing(ctx, repo.ID, userID)
-	if err != nil {
+	writes := func() bool {
+		if record {
+			return s.repos.CanWrite(ctx, repo, userID)
+		}
+		return s.repos.WouldWrite(ctx, repo, userID)
+	}
+	failed := func(err error) error {
 		slog.Error("contribution check failed; refusing", "repo_id", repo.ID, "user_id", userID, "action", action, "error", err)
 		return ErrContributionCheckFailed
 	}
+	st, err := s.store.Standing(ctx, repo.ID, userID)
+	if err != nil {
+		return failed(err)
+	}
 	if st.Banned {
 		// A ban takes the write role away, so only admin mode or a Workflow token gets through here.
-		if writes(ctx, repo, userID) {
+		if writes() {
 			return nil
 		}
 		return ErrBanned
 	}
 	level := st.Levels.Of(action)
-	switch {
-	case level == model.ContributionEveryone,
-		own && action == model.ContributeComments,
-		level == model.ContributionApproved && st.Approved,
-		writes(ctx, repo, userID):
+	if level == model.ContributionEveryone || level == model.ContributionApproved && st.Approved {
+		return nil
+	}
+	if on != nil {
+		if opened, err := s.store.Opened(ctx, *on, userID); err != nil {
+			return failed(err)
+		} else if opened {
+			return nil
+		}
+	}
+	if writes() {
 		return nil
 	}
 	return &ContributionRefused{Action: action, Level: level}

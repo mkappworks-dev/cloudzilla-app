@@ -126,6 +126,9 @@ func (h *Handler) CreateReply(w http.ResponseWriter, r *http.Request) {
 	}
 
 	reply, err := h.Services.Discussion.CreateReply(r.Context(), *discussion, claims.UserID, claims.Username, replyBody, parentID)
+	if refusedContribution(w, err) {
+		return
+	}
 	if err != nil {
 		code, msg := discussionWriteStatus(err)
 		if code == http.StatusInternalServerError {

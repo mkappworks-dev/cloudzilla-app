@@ -72,6 +72,14 @@ func TestContributionCheck_EachLevelLetsThroughItsPeople(t *testing.T) {
 		{"Workflow token that may write", func() context.Context { return jobgrant.With(testCtx, grant, jobgrant.AccessWrite) }, bot, want{true, true, true}},
 		{"Workflow token that only reads", func() context.Context { return jobgrant.With(testCtx, grant, jobgrant.AccessRead) }, bot, want{true, false, false}},
 	}
+	issue := func(number int, author int64) (id int64) {
+		e.must(e.db.QueryRow(`INSERT INTO issues (repo_id, number, author_id, title, body) VALUES ($1, $2, $3, 't', '') RETURNING id`, e.repo.ID, number, author).Scan(&id))
+		return id
+	}
+	other, own := issue(1, e.user().id), map[int64]int64{}
+	for i, p := range people {
+		own[p.who.id] = issue(i+2, p.who.id)
+	}
 	actions := []model.ContributionAction{model.ContributePulls, model.ContributeIssues, model.ContributeDiscussions, model.ContributeComments}
 	for _, level := range []model.ContributionLevel{model.ContributionEveryone, model.ContributionApproved, model.ContributionWriters} {
 		e.setLevels(allLevels(level))
@@ -84,17 +92,17 @@ func TestContributionCheck_EachLevelLetsThroughItsPeople(t *testing.T) {
 				model.ContributionEveryone: p.want.everyone, model.ContributionApproved: p.want.approved, model.ContributionWriters: p.want.writers,
 			}[level]
 			for _, action := range actions {
-				err := e.svcs.Contribution.Check(ctx, e.repo, p.who.id, action, false)
+				err := e.svcs.Contribution.Check(ctx, e.repo, p.who.id, action)
 				var refused *service.ContributionRefused
 				if passes && err != nil || !passes && (!errors.As(err, &refused) || refused.Level != level || refused.Action != action) {
 					t.Errorf("%s, %s at %s: %v, want pass = %v", p.name, action, level, err, passes)
 				}
 			}
-			if err := e.svcs.Contribution.Check(ctx, e.repo, p.who.id, model.ContributeComments, true); err != nil {
+			if err := e.svcs.Contribution.CheckComment(ctx, e.repo, p.who.id, model.CommentSubject{Kind: model.OnIssue, ID: own[p.who.id]}); err != nil {
 				t.Errorf("%s commenting on their own at %s: %v", p.name, level, err)
 			}
-			if err := e.svcs.Contribution.Check(ctx, e.repo, p.who.id, model.ContributePulls, true); (err == nil) != passes {
-				t.Errorf("%s: own must only count for comments: %v", p.name, err)
+			if err := e.svcs.Contribution.CheckComment(ctx, e.repo, p.who.id, model.CommentSubject{Kind: model.OnIssue, ID: other}); (err == nil) != passes {
+				t.Errorf("%s commenting on another's at %s: %v", p.name, level, err)
 			}
 		}
 	}
@@ -106,7 +114,7 @@ func TestContributionCheck_DefaultsAreWhatTheCodeDidBefore(t *testing.T) {
 	for action, passes := range map[model.ContributionAction]bool{
 		model.ContributePulls: true, model.ContributeIssues: true, model.ContributeDiscussions: false, model.ContributeComments: true,
 	} {
-		if err := e.svcs.Contribution.Check(testCtx, e.repo, stranger.id, action, false); (err == nil) != passes {
+		if err := e.svcs.Contribution.Check(testCtx, e.repo, stranger.id, action); (err == nil) != passes {
 			t.Errorf("%s: %v", action, err)
 		}
 	}
@@ -125,15 +133,15 @@ func TestContributionCheck_AdminModeIsRecordedOnlyWhenItWasNeeded(t *testing.T) 
 	}
 
 	ctx, st := fresh()
-	if err := e.svcs.Contribution.WouldRefuse(ctx, e.repo, admin, model.ContributePulls, false); err != nil || st.Used() {
+	if err := e.svcs.Contribution.WouldRefuse(ctx, e.repo, admin, model.ContributePulls); err != nil || st.Used() {
 		t.Errorf("showing the button: %v, used = %v", err, st.Used())
 	}
-	if err := e.svcs.Contribution.Check(ctx, e.repo, admin, model.ContributePulls, false); err != nil || !st.Used() {
+	if err := e.svcs.Contribution.Check(ctx, e.repo, admin, model.ContributePulls); err != nil || !st.Used() {
 		t.Errorf("opening: %v, used = %v", err, st.Used())
 	}
 	e.approve(model.BranchAllowance{UserID: &admin})
 	ctx, st = fresh()
-	if err := e.svcs.Contribution.Check(ctx, e.repo, admin, model.ContributePulls, false); err != nil || st.Used() {
+	if err := e.svcs.Contribution.Check(ctx, e.repo, admin, model.ContributePulls); err != nil || st.Used() {
 		t.Errorf("an approved superadmin needs no override: %v, used = %v", err, st.Used())
 	}
 }
@@ -142,7 +150,7 @@ func TestContributionCheck_AFailedLookupRefuses(t *testing.T) {
 	e := newCIEnv(t, nil)
 	ctx, cancel := context.WithCancel(testCtx)
 	cancel()
-	if err := e.svcs.Contribution.Check(ctx, e.repo, e.owner.id, model.ContributePulls, false); !errors.Is(err, service.ErrContributionCheckFailed) {
+	if err := e.svcs.Contribution.Check(ctx, e.repo, e.owner.id, model.ContributePulls); !errors.Is(err, service.ErrContributionCheckFailed) {
 		t.Errorf("err = %v", err)
 	}
 }

@@ -44,7 +44,7 @@ func (s *seeder) discuss(r *seedRepo, max int, create func(p *person, body strin
 		}
 		s.report.Comments++
 		err = s.react(s.reactors(r, s.rng.IntN(3)), func(uid int64, emoji string) (bool, error) {
-			return s.svcs.Reaction.Toggle(s.ctx, uid, c.ID, emoji)
+			return s.svcs.Reaction.Toggle(s.ctx, r.Repository, uid, c.ID, emoji)
 		})
 		if err != nil {
 			return err
@@ -348,7 +348,7 @@ func (s *seeder) seedDiscussions() error {
 				replies = append(replies, reply)
 				s.svcs.Notification.NotifyDiscussionReply(s.ctx, *r.Repository, *d, p.ID, p.Username)
 				err = s.react(s.reactors(r, s.rng.IntN(3)), func(uid int64, emoji string) (bool, error) {
-					return s.svcs.Reaction.ToggleReply(s.ctx, uid, reply.ID, emoji)
+					return s.svcs.Reaction.ToggleReply(s.ctx, r.Repository, uid, reply.ID, emoji)
 				})
 				if err != nil {
 					return err
@@ -360,7 +360,7 @@ func (s *seeder) seedDiscussions() error {
 				}
 			}
 			err = s.react(s.reactors(r, s.rng.IntN(5)), func(uid int64, emoji string) (bool, error) {
-				return s.svcs.Reaction.ToggleDiscussion(s.ctx, uid, d.ID, emoji)
+				return s.svcs.Reaction.ToggleDiscussion(s.ctx, r.Repository, uid, d.ID, emoji)
 			})
 			if err != nil {
 				return err

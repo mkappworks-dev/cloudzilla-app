@@ -11,6 +11,22 @@ const (
 	ContributeComments    ContributionAction = "comments"
 )
 
+// CommentSubject is what a comment or a reaction goes on.
+type CommentSubject struct {
+	Kind CommentSubjectKind
+	ID   int64
+}
+
+type CommentSubjectKind int
+
+const (
+	OnIssue CommentSubjectKind = iota
+	OnPull
+	OnDiscussion
+	OnComment
+	OnReply
+)
+
 type ContributionLevel string
 
 const (

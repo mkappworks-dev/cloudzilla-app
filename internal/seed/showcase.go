@@ -218,7 +218,7 @@ func (c *showcase) seedIssues() error {
 			}
 			c.report.Comments++
 			if err := c.react(c.reactors(r, 1+c.rng.IntN(3)), func(uid int64, emoji string) (bool, error) {
-				return c.svcs.Reaction.Toggle(c.ctx, uid, comment.ID, emoji)
+				return c.svcs.Reaction.Toggle(c.ctx, r.Repository, uid, comment.ID, emoji)
 			}); err != nil {
 				return err
 			}
@@ -655,7 +655,7 @@ func (c *showcase) seedDiscussions() error {
 			}
 		}
 		if err := c.react(c.reactors(r, 1+c.rng.IntN(4)), func(uid int64, emoji string) (bool, error) {
-			return c.svcs.Reaction.ToggleDiscussion(c.ctx, uid, created.ID, emoji)
+			return c.svcs.Reaction.ToggleDiscussion(c.ctx, r.Repository, uid, created.ID, emoji)
 		}); err != nil {
 			return err
 		}
@@ -672,7 +672,7 @@ func (c *showcase) seedDiscussions() error {
 			}
 			posted = append(posted, made.ID)
 			if err := c.react(c.reactors(r, c.rng.IntN(3)), func(uid int64, emoji string) (bool, error) {
-				return c.svcs.Reaction.ToggleReply(c.ctx, uid, made.ID, emoji)
+				return c.svcs.Reaction.ToggleReply(c.ctx, r.Repository, uid, made.ID, emoji)
 			}); err != nil {
 				return err
 			}

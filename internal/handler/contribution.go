@@ -27,7 +27,7 @@ var contributionForms = map[model.ContributionAction]struct{ title, tab, list, l
 
 // refusedForm answers a form's own address with the reason in place of the form.
 func (h *Handler) refusedForm(w http.ResponseWriter, r *http.Request, repo *model.Repository, userID int64, action model.ContributionAction) bool {
-	err := h.Services.Contribution.WouldRefuse(r.Context(), repo, userID, action, false)
+	err := h.Services.Contribution.WouldRefuse(r.Context(), repo, userID, action)
 	if err == nil {
 		return false
 	}
@@ -49,7 +49,7 @@ func (h *Handler) refusedForm(w http.ResponseWriter, r *http.Request, repo *mode
 
 // refusedSubmit asks before the form is checked, so nothing the form names is answered first.
 func (h *Handler) refusedSubmit(w http.ResponseWriter, r *http.Request, repo *model.Repository, userID int64, action model.ContributionAction, renderErr func(msg string)) bool {
-	err := h.Services.Contribution.Check(r.Context(), repo, userID, action, false)
+	err := h.Services.Contribution.Check(r.Context(), repo, userID, action)
 	if err == nil {
 		return false
 	}

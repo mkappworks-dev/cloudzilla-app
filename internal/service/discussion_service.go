@@ -95,7 +95,7 @@ func (s *DiscussionService) Create(ctx context.Context, owner, repoName string, 
 	if err != nil {
 		return nil, fmt.Errorf("repo not found: %w", err)
 	}
-	if err := s.contributions.Check(ctx, repo, authorID, model.ContributeDiscussions, false); err != nil {
+	if err := s.contributions.Check(ctx, repo, authorID, model.ContributeDiscussions); err != nil {
 		return nil, err
 	}
 	d := &model.Discussion{
@@ -127,6 +127,13 @@ var ErrNestedAnswer = errors.New("only a top-level reply can be the answer")
 func (s *DiscussionService) CreateReply(ctx context.Context, d model.Discussion, authorID int64, authorName, body string, parentID *int64) (*model.DiscussionReply, error) {
 	if body == "" {
 		return nil, ErrReplyBodyRequired
+	}
+	repo, err := s.repos.GetByID(ctx, d.RepoID)
+	if err != nil {
+		return nil, fmt.Errorf("repo not found: %w", err)
+	}
+	if err := s.contributions.CheckComment(ctx, repo, authorID, model.CommentSubject{Kind: model.OnDiscussion, ID: d.ID}); err != nil {
+		return nil, err
 	}
 	r := &model.DiscussionReply{
 		DiscussionID: d.ID,

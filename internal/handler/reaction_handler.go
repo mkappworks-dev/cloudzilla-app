@@ -100,7 +100,10 @@ func (h *Handler) ToggleReaction(w http.ResponseWriter, r *http.Request) {
 	}
 	emoji := r.FormValue("emoji")
 
-	if _, err := h.Services.Reaction.Toggle(r.Context(), claims.UserID, commentID, emoji); err != nil {
+	if _, err := h.Services.Reaction.Toggle(r.Context(), repo, claims.UserID, commentID, emoji); err != nil {
+		if refusedContribution(w, err) {
+			return
+		}
 		if strings.HasPrefix(err.Error(), "unsupported emoji") {
 			writeError(w, http.StatusBadRequest, err.Error())
 		} else {
@@ -137,7 +140,8 @@ func (h *Handler) ToggleDiscussionReaction(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	if _, ok := h.readableRepoJSON(w, r, owner, repoName); !ok {
+	repo, ok := h.readableRepoJSON(w, r, owner, repoName)
+	if !ok {
 		return
 	}
 	discussion, err := h.Services.Discussion.Get(r.Context(), owner, repoName, number)
@@ -150,7 +154,10 @@ func (h *Handler) ToggleDiscussionReaction(w http.ResponseWriter, r *http.Reques
 		writeError(w, http.StatusBadRequest, "invalid form")
 		return
 	}
-	if _, err := h.Services.Reaction.ToggleDiscussion(r.Context(), claims.UserID, discussion.ID, r.FormValue("emoji")); err != nil {
+	if _, err := h.Services.Reaction.ToggleDiscussion(r.Context(), repo, claims.UserID, discussion.ID, r.FormValue("emoji")); err != nil {
+		if refusedContribution(w, err) {
+			return
+		}
 		if strings.HasPrefix(err.Error(), "unsupported emoji") {
 			writeError(w, http.StatusBadRequest, err.Error())
 		} else {
@@ -186,7 +193,8 @@ func (h *Handler) ToggleDiscussionReplyReaction(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	if _, ok := h.readableRepoJSON(w, r, owner, repoName); !ok {
+	repo, ok := h.readableRepoJSON(w, r, owner, repoName)
+	if !ok {
 		return
 	}
 	discussion, err := h.Services.Discussion.Get(r.Context(), owner, repoName, number)
@@ -216,7 +224,10 @@ func (h *Handler) ToggleDiscussionReplyReaction(w http.ResponseWriter, r *http.R
 		writeError(w, http.StatusBadRequest, "invalid form")
 		return
 	}
-	if _, err := h.Services.Reaction.ToggleReply(r.Context(), claims.UserID, replyID, r.FormValue("emoji")); err != nil {
+	if _, err := h.Services.Reaction.ToggleReply(r.Context(), repo, claims.UserID, replyID, r.FormValue("emoji")); err != nil {
+		if refusedContribution(w, err) {
+			return
+		}
 		if strings.HasPrefix(err.Error(), "unsupported emoji") {
 			writeError(w, http.StatusBadRequest, err.Error())
 		} else {
