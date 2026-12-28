@@ -75,6 +75,7 @@ internal/
   ssh/  gittransport/  gitref/  gitgc/   # git over SSH and HTTP, ref updates, pruning
   ci/                                    # workflow/, runnerapi/, runner/ (cz-runner's engine), logmask/
   storage/  backup/  avatar/  attachment/
+  symbols/                               # names in source files, for code navigation
   markdown/  highlight/  codeurl/  textmerge/  listquery/
   secretscan/  secretbox/  metrics/  adminmode/  concurrency/
   assets/  devreload/                    # content-hashed asset serving; dev-only browser reload

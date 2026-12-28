@@ -231,6 +231,7 @@ What a backup doesn't cover:
   become unreadable.
 - **An S3 bucket.** With `storage.backend: s3` the bucket isn't copied; the manifest records its name, and `restore`
   prints a warning. Use bucket versioning or replication.
+- **The names for [code navigation](./code-navigation.md).** They are read from Git again when somebody looks one up.
 
 #### Hot backup
 

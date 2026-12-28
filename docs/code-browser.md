@@ -9,6 +9,7 @@
 | Blob                    | `/{owner}/{repo}/blob/{ref}/{path...}`         |
 | Blame                   | `/{owner}/{repo}/blame/{ref}/{path...}`        |
 | Raw file                | `/{owner}/{repo}/raw/{ref}/{path...}`          |
+| Where a name is defined | `/{owner}/{repo}/symbols/{sha}`                |
 | Commit log              | `/{owner}/{repo}/commits/{ref}`                |
 | Commit log (file scope) | `/{owner}/{repo}/commits/{ref}/{path...}`      |
 | Single commit diff      | `/{owner}/{repo}/commit/{sha}`                 |
@@ -30,6 +31,9 @@ A ref may contain `/` (`feature/x`), so chi's one-segment `{ref}` can't tell whe
 boundary wins, and otherwise the first segment is the ref. The new-file and upload POSTs and the archive route take the
 whole tail as the ref. Raw goes through `SplitRefPath` too, so `/raw/feature/x/README.md` serves `README.md` on
 `feature/x`.
+
+A click on a name in a file, blame, commit or comparison shows where it is defined and used: see
+[code-navigation](./code-navigation.md).
 
 Git allows `#`, `?`, `%` and `'` in refs and file names, so every link and redirect to a ref or path is built with
 `internal/codeurl`: `codeurl.Path(owner, repo, kind, ref, path)` escapes each `/`-separated segment of the ref and path

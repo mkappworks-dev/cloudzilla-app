@@ -125,6 +125,10 @@ always override config file values.
 | `release.max_assets`                   | `20`                                         | `CZ_RELEASE_MAX_ASSETS`                   | Most assets one release may hold                                                                                                                                      |
 | `security.secret_key`                  | `""`                                         | `CZ_SECURITY_SECRET_KEY`                  | Key that encrypts stored credentials, such as mirror tokens, and the instance commit-signing key. At least 32 bytes; see [Secret key](#secret-key)                    |
 | `metrics.listen_addr`                  | `""`                                         | `CZ_METRICS_LISTEN_ADDR`                  | Address of a second listener that serves only `GET /metrics`, e.g. `127.0.0.1:9090`. Empty turns it off. See [Metrics](./deployment.md#metrics)                       |
+| `code_navigation.enabled`              | `true`                                       | `CZ_CODE_NAVIGATION_ENABLED`              | Go to definition and find references; see [code-navigation](./code-navigation.md). When off, the pages show nothing of it                                             |
+| `code_navigation.max_files`            | `50000`                                      | `CZ_CODE_NAVIGATION_MAX_FILES`            | A commit with more files than this in the supported languages is searched only in the open file and its folder                                                        |
+| `code_navigation.concurrent_builds`    | `2`                                          | `CZ_CODE_NAVIGATION_CONCURRENT_BUILDS`    | Commits read at once. Each can take several hundred MB of memory in a large repository                                                                                |
+| `code_navigation.keep_days`            | `30`                                         | `CZ_CODE_NAVIGATION_KEEP_DAYS`            | Days that the names of a file are kept after the last lookup that needed them                                                                                         |
 | `retention.webhook_deliveries`         | `720h` (30 days)                             | `CZ_RETENTION_WEBHOOK_DELIVERIES`         | How long webhook deliveries, payload included, are kept (`0` keeps them forever); see [Retention](#retention)                                                         |
 | `retention.read_notifications`         | `2160h` (90 days)                            | `CZ_RETENTION_READ_NOTIFICATIONS`         | How long read notifications are kept, counted from when they were created (`0` keeps them forever)                                                                    |
 | `accounts.username_hold`               | `2160h` (90 days)                            | `CZ_ACCOUNTS_USERNAME_HOLD`               | How long nobody else can take a username after its account was renamed (`0` = not held); see [username-rename](./username-rename.md#the-hold)                         |
@@ -666,7 +670,8 @@ Copy the local storage root to the S3 bucket configured in `storage.s3.*`. Steps
 
 ### `cz-admin backup`
 
-Write the database, repositories, local storage root and SSH host key to one tar archive (mode 0600).
+Write the database, repositories, local storage root and SSH host key to one tar archive (mode 0600). The rows of
+`symbol_files` are left out, because the server reads them from Git again.
 
 ```bash
 cz-admin backup --output /backups/cloudzilla.tar
