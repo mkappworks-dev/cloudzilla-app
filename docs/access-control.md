@@ -782,6 +782,14 @@ counts, a pull request's linked issues, and the repo's Issues tab count use: a p
 and to the users `CanWrite` lets in (the repo's owners and effective `writer` or `admin`, direct or by team). Search
 skips soft-deleted repos.
 
+The activity feed, its counts and the public profile share `eventShown` (`internal/store/event_store.go`): an event
+about a private issue or pull request shows only to the people `issueVisibleTo` or `pullVisibleTo` admits, and never on
+a profile, whoever looks at it. Events of a repo the viewer can't read, their own included, and of a soft-deleted one
+are hidden until that changes. Titles are the current ones of the issue or pull request. `events` stores no comment
+text: `events.comment_id` names the comment and the text is read from it, so an edit shows at once and a deleted
+comment's event is gone. `events.issue_id` and `events.comment_id` cascade when the issue or comment row is deleted. Any
+new query that lists or counts events needs `eventShown`, and one that returns the payload needs `eventCols`.
+
 These four answer for a whole repository. Which of its branches, commits, pull requests and Runs a reader sees is a
 second question, asked with a `RefView` after `CanRead`: see [private branches](./private-branches.md#refview).
 

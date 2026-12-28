@@ -60,14 +60,14 @@ func TestEventStore_FeedExcludesUnreadablePrivateRepos(t *testing.T) {
 		); err != nil {
 			t.Fatalf("assign issue: %v", err)
 		}
-		payload, err := json.Marshal(map[string]any{"number": issueNo, "kind": "issue", "body": "secret comment"})
+		payload, err := json.Marshal(map[string]any{"number": issueNo, "title": "secret title"})
 		if err != nil {
 			t.Fatalf("marshal payload: %v", err)
 		}
 		rid := repoID
 		if err := es.Record(ctx, &model.Event{
 			ActorID: bobID, ActorName: "bob", RepoID: &rid, RepoName: repoName, OwnerName: "bob",
-			EventType: model.EventComment, Payload: payload,
+			EventType: model.EventIssueOpened, Payload: payload,
 		}); err != nil {
 			t.Fatalf("record event: %v", err)
 		}
