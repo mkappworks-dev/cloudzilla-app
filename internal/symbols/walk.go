@@ -11,20 +11,17 @@ import (
 )
 
 const (
-	// Nesting past these is not code anyone wrote; without a bound each name would cost its whole depth.
 	maxScopeDepth = 100
 	maxPattern    = 24
 	checkEvery    = 1 << 12
 )
 
 type scope struct {
-	kind   scopeKind
-	parent *scope
-	depth  int
-	locals map[string]Kind
-	// Names the code says belong to an outer scope, such as Python's `global x`.
-	outer map[string]bool
-	// Members seen once already, such as `self.x`.
+	kind    scopeKind
+	parent  *scope
+	depth   int
+	locals  map[string]Kind
+	outer   map[string]bool
 	members map[string]bool
 }
 
@@ -92,7 +89,6 @@ func (w *walker) enter(n *ts.Node, field string) bool {
 	typ := n.Type(w.lang)
 	kind := w.g.scopes[typ]
 	if kind == blockScope && len(w.path) > 0 {
-		// The braces of a function are the same scope as its parameters.
 		if k := w.g.scopes[w.path[len(w.path)-1].typ]; k == funcScope || k == closureScope || k == openScope {
 			kind = 0
 		}
@@ -118,7 +114,6 @@ func (w *walker) leave() {
 	w.path = w.path[:last]
 }
 
-// up is the frame i levels above the current node, or an empty one.
 func (w *walker) up(i int) frame {
 	if i = len(w.path) - 1 - i; i < 0 {
 		return frame{}
@@ -126,7 +121,6 @@ func (w *walker) up(i int) frame {
 	return w.path[i]
 }
 
-// edgeAt is the parent and field through which the node i levels up is reached.
 func (w *walker) edgeAt(i int) edge {
 	return edge{w.up(i + 1).typ, w.up(i).field}
 }
@@ -217,7 +211,6 @@ func (w *walker) define(o *occurrence) {
 	if kind == Alias {
 		owner = w.file
 	} else if node := w.up(at); node.opens && kind != Variable && kind != Parameter && kind != TypeParam && at > 0 {
-		// The name of a function belongs outside it, its parameters inside.
 		owner = w.scopeAbove(at)
 	}
 	if kind != TypeParam {
@@ -239,7 +232,6 @@ func (w *walker) define(o *occurrence) {
 		}
 	}
 	if kind == Parameter && (owner.kind == fileScope || owner.kind == classScope) {
-		// A prototype's parameter has no body it could be used in.
 		o.kind, o.owner = kind, &scope{}
 		return
 	}
@@ -305,7 +297,6 @@ type passed struct {
 	function, qualified bool
 }
 
-// rule finds what the pattern around the current name defines, and how many levels up it was found.
 func (w *walker) rule() (rule, int, passed) {
 	var seen passed
 	for i := 0; i < maxPattern; i++ {
@@ -321,7 +312,6 @@ func (w *walker) rule() (rule, int, passed) {
 		case functionPart:
 			seen.function = true
 		case groupPart:
-			// `int (*f)(int)` is a variable: the group comes before the function part.
 			for j := i + 1; j < maxPattern && w.g.via[w.edgeAt(j)] == functionPart; j++ {
 				i = j
 			}
@@ -358,7 +348,6 @@ func startsUpper(s string) bool {
 	return unicode.IsUpper(r)
 }
 
-// resolve runs after the walk because a scope's names are only complete once it has been read to its end.
 func (a *analysis) resolve() {
 	for i := range a.names {
 		o := &a.names[i]

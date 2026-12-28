@@ -4,7 +4,6 @@ import (
 	"strings"
 
 	ts "github.com/odvcencio/gotreesitter"
-	// One package per grammar: the library's `grammars` package links every grammar it has, GPL ones included.
 	"github.com/odvcencio/gotreesitter/grammars/c_sharp"
 	"github.com/odvcencio/gotreesitter/grammars/java"
 	"github.com/odvcencio/gotreesitter/grammars/php"
@@ -40,9 +39,8 @@ func golangGrammar(load func() *ts.Language) *grammar {
 			definition{TypeParam, 0, "type_parameter_declaration.name"},
 			definition{Alias, 0, "import_spec.name"},
 		),
-		via:     byEdge(map[string]part{"expression_list.": plainPart}),
-		members: edges("selector_expression.field qualified_type.name"),
-		// `Order{Price: 1}` names a field; a map's key looks the same, and fields are far more common.
+		via:      byEdge(map[string]part{"expression_list.": plainPart}),
+		members:  edges("selector_expression.field qualified_type.name"),
 		memberOf: map[edge]edge{toEdge("literal_element."): toEdge("keyed_element.key")},
 		calls:    edges("call_expression.function"),
 		builtins: set("any bool byte comparable complex64 complex128 error float32 float64 int int8 int16 int32 int64 rune string uint uint8 uint16 uint32 uint64 uintptr"),
@@ -110,7 +108,6 @@ func scriptGrammar(load func() *ts.Language) *grammar {
 		hoists:    set("variable_declaration"),
 		functions: set("arrow_function function_expression generator_function"),
 		rename: func(w *walker, o *occurrence) bool {
-			// <div> is an element of the page, <Panel> a name in the code.
 			return !strings.HasPrefix(w.up(1).typ, "jsx_") || w.up(0).typ != "identifier" || startsUpper(o.text)
 		},
 		extra: func(w *walker, o *occurrence) rule {
@@ -358,7 +355,6 @@ func rubyGrammar() *grammar {
 	}
 }
 
-// isAttribute reports whether the current symbol is an argument of attr_reader and its kin, which define methods.
 func (w *walker) isAttribute() bool {
 	if w.up(2).typ != "call" {
 		return false
@@ -421,7 +417,6 @@ func phpGrammar() *grammar {
 	}
 }
 
-// promoted records a constructor parameter that is also a property: the body uses it with its dollar sign.
 func (w *walker) promoted(o occurrence) {
 	if w.scope.locals == nil {
 		w.scope.locals = map[string]Kind{}

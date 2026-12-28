@@ -84,7 +84,6 @@ func (s *CodeService) GetPullDiff(ctx context.Context, v RefView, base, head str
 	return diffCommits(repo, baseCommit, headCommit)
 }
 
-// PullSides are the commits that GetPullDiff compares.
 func (s *CodeService) PullSides(ctx context.Context, v RefView, base, head string) (from, to string, err error) {
 	repo, err := s.openView(ctx, v)
 	if err != nil {

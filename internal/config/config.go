@@ -76,11 +76,10 @@ func (c AccountsConfig) validate() error {
 }
 
 type CodeNavigationConfig struct {
-	Enabled bool `mapstructure:"enabled"`
-	// A commit with more source files than this is searched in one folder only.
-	MaxFiles         int `mapstructure:"max_files"`
-	ConcurrentBuilds int `mapstructure:"concurrent_builds"`
-	KeepDays         int `mapstructure:"keep_days"`
+	Enabled          bool `mapstructure:"enabled"`
+	MaxFiles         int  `mapstructure:"max_files"`
+	ConcurrentBuilds int  `mapstructure:"concurrent_builds"`
+	KeepDays         int  `mapstructure:"keep_days"`
 }
 
 func (c CodeNavigationConfig) validate() error {

@@ -25,8 +25,6 @@
     panel.scrollTop = scrolled;
   }
 
-  // Never over the spot itself, which is the word being read: the box scrolls instead. The side doesn't depend on the
-  // content, because that arrives after the box opens.
   function placeAtSpot() {
     var r = spot();
     var below = innerHeight - r.bottom - 14, over = r.top - 14;
@@ -59,7 +57,6 @@
     panel.dispatchEvent(new CustomEvent('popdown:open', { bubbles: true }));
   }
 
-  // at returns the rectangle to open beside, and back gets the focus when the box closes.
   function openAt(box, at, back) {
     if (opened()) close();
     panel = box;

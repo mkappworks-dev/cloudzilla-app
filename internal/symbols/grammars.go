@@ -27,7 +27,6 @@ var extensions = map[string]string{
 	".php": "php",
 }
 
-// edge is a place in a syntax tree: a parent's type and the field a child sits in, written "parent.field" below.
 type edge struct {
 	parent, field string
 }
@@ -36,7 +35,6 @@ type leafKind int
 
 const (
 	plainName leafKind = iota + 1
-	// memberName is reached through another value, so it never means a local variable.
 	memberName
 	typeName
 )
@@ -46,28 +44,22 @@ type scopeKind int
 const (
 	fileScope scopeKind = iota + 1
 	funcScope
-	// closureScope assigns to the variables around it, as a Ruby block does.
 	closureScope
 	classScope
 	blockScope
-	// genericScope holds type parameters only.
 	genericScope
-	// openScope hides nothing: what its block defines is visible from outside.
 	openScope
 )
 
 type need int
 
 const (
-	// once: only the first assignment in a scope defines the name.
 	once need = 1 << iota
 	hasBody
 	maybeFunction
 	onlyFunction
 	goType
-	// lowerCase: a pattern such as Rust's `MAX => …` uses a constant.
 	lowerCase
-	// component: a record's parameter is a field too.
 	component
 )
 
@@ -93,7 +85,6 @@ type grammar struct {
 	leafKinds map[string]Kind
 	scopes    map[string]scopeKind
 	defs      map[edge]rule
-	// via edges lead from a name up through a pattern or declarator to the edge that has the rule.
 	via       map[edge]part
 	members   map[edge]bool
 	memberOf  map[edge]edge

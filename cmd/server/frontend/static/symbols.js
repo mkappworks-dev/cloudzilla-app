@@ -1,22 +1,17 @@
 (function () {
   if (window.czSymbols) return;
   window.czSymbols = true;
-  // The box opens this long after a click, so that a double-click that selects a word never flashes it.
   var HOLD = 200, AGAIN = 700, SUGGESTIONS = 12;
   var NAME = /[\p{L}_$][\p{L}\p{N}_$]*/gu, TYPED = /^(@{0,2}|#)[\p{L}_$][\p{L}\p{N}_$]*[?!]?$/u;
-  // Names that hold a sign, as the parser stores them.
   var SIGNED = [
     [/\.rb$/i, /@{0,2}[\p{L}_][\p{L}\p{N}_]*(?:[?!](?!=))?/gu],
     [/\.[cm]?[jt]sx?$/i, /#?[\p{L}_$][\p{L}\p{N}_$]*/gu]
   ];
-  // Keywords, comments, strings, numbers and literals, as the highlighter marks them. Not the lines of a C preprocessor
-  // (cp) or Ruby's symbols (ss).
   var NOT_NAMES = /\bhl-(k|c(?!p\b)|s(?!s\b)|m|l)/;
   var current = null;
 
   function box() { return document.getElementById('symbol-box'); }
   function rows() { return Array.from(box().querySelectorAll('[data-row]')); }
-  // A code cell inside another cell is a suggestion or a quote in a comment.
   function cellOf(el) {
     var cell = el && el.closest && el.closest('[data-symbols] :is(td.whitespace-pre, td.diff-text)');
     return cell && !cell.parentElement.closest('td') ? cell : null;
@@ -32,8 +27,6 @@
     };
   }
 
-  // A diff row is [number, code] in a one-sided file, [old, new, code] or [old, new, sign, code] when unified, and
-  // [old, code, new, code] when split.
   function numberIn(cell) {
     var badge = cell.querySelector('[data-thread-marker]');
     if (badge) {
@@ -58,7 +51,6 @@
     return { url: url, params: params };
   }
 
-  // An unchanged line is looked up on the new side, also in the split view's left column.
   function placeInDiff(cell, file) {
     var old = signOf(cell) === '-', place = sideOf(file, old), line = place && lineIn(cell.parentElement, old);
     if (!line) return null;
@@ -67,7 +59,6 @@
     return place;
   }
 
-  // The rows of this page's diff that show lines of one file at the commit that url reads.
   function shownLines(url, path) {
     var lines = {}, root = document.getElementById('diff-root'), hidden = root && (root.dataset.view === 'split' ? '.diff-unified' : '.diff-split');
     document.querySelectorAll('[data-symbols=""]').forEach(function (file) {
@@ -136,13 +127,11 @@
       range.setStart(node, m.index);
       range.setEnd(node, m.index + m[0].length);
       var r = range.getBoundingClientRect();
-      // The caret nearest to an empty part of the line is one at a word's end.
       return x < r.left - 1 || x > r.right + 1 ? null : { name: m[0], range: range, cell: cell };
     }
     return null;
   }
 
-  // A place inside the name: some languages keep the sign in front of it out of the name.
   function columnOf(cell, node, offset) {
     if (/[$@#]/.test(node.data[offset])) offset++;
     var before = document.createRange();
@@ -247,7 +236,6 @@
     if (b.querySelector('[data-symbol-again]')) q.again = setTimeout(function () { request(q, true); }, AGAIN);
   }
 
-  // Every name on screen, with a place that has it. A name on both sides of a diff is looked up on the new one.
   function namesOnScreen() {
     var names = new Map();
     document.querySelectorAll('[data-symbols] :is(td.whitespace-pre, td.diff-text)').forEach(function (cell) {
@@ -266,7 +254,6 @@
     return names;
   }
 
-  // Where a name that is not on screen is looked up.
   function anyPlace(names) {
     var first = Array.from(names.values()).find(function (place) { return !place.params.old; });
     var file = document.querySelector('[data-symbols-new]') || document.querySelector('[data-symbols]');
@@ -275,7 +262,6 @@
     return d.symbols ? { url: d.symbols, params: { path: d.symbolsPath, ref: d.symbolsRef, view: d.symbolsView } } : sideOf(d, !d.symbolsNew);
   }
 
-  // Kept inside the window, because "s" also works when the button is scrolled away.
   function rectOfButton(button) {
     return function () {
       var r = button.getBoundingClientRect(), top = Math.max(0, Math.min(r.top, innerHeight - r.height));
@@ -348,7 +334,6 @@
     field.focus({ preventScroll: true });
   }
 
-  // Returns false when the browser blocked the new tab, so that the box can offer the link instead.
   function follow(row, byScript) {
     var line = targets.get(row);
     if (line && line.isConnected) {

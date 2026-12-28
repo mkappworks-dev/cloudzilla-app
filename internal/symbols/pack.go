@@ -13,14 +13,11 @@ import (
 	"strings"
 )
 
-// Packed is a File as it is stored: keys to find it by, and its places compressed.
 type Packed struct {
 	Defines, Uses []int64
 	Data          []byte
 }
 
-// Key stands for a name in the index, which holds numbers because they are smaller. Two names can share one, so a
-// match is checked with Find. The repository is part of it so that a name costs nothing for other repositories' use.
 func Key(repoID int64, family, name string) int64 {
 	h := fnv.New64a()
 	_, _ = h.Write(binary.AppendVarint(nil, repoID))
@@ -30,7 +27,6 @@ func Key(repoID int64, family, name string) int64 {
 	return int64(h.Sum64())
 }
 
-// Stored by index: append only, or raise Version.
 var kinds = []Kind{"", Function, Method, Class, Struct, Interface, Trait, Enum, Type, Constant, Variable, Field, Macro, Module, Declaration}
 
 var errCorrupt = errors.New("corrupt symbol data")
@@ -94,7 +90,6 @@ func Pack(repoID int64, family string, f *File) Packed {
 	return p
 }
 
-// Find returns the first limit definitions and the first limit references of one name.
 func (p *Packed) Find(name string, limit int) (File, error) {
 	var f File
 	z := flate.NewReader(bytes.NewReader(p.Data))

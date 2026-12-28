@@ -16,7 +16,6 @@ import (
 
 var update = flag.Bool("update", false, "rewrite the .want files")
 
-// describe prints one line per source line. A leading ~ marks a name that means something in this file only.
 func describe(a *analysis) string {
 	var b strings.Builder
 	line := 0
@@ -47,7 +46,6 @@ func TestLanguages(t *testing.T) {
 		if strings.HasSuffix(file, ".want") {
 			continue
 		}
-		// `templ generate` would write Go code next to a fixture that has its own extension.
 		name := strings.TrimSuffix(file, ".txt")
 		seen[Language(name)] = true
 		t.Run(filepath.Base(file), func(t *testing.T) {
@@ -217,7 +215,6 @@ func TestHostileInput(t *testing.T) {
 		"dots":      fill("a.b"),
 		"invalid":   fill("\xff\xfe("),
 	}
-	// Generous next to the 500 ms limits because CI machines are slow and the race detector slower.
 	const limit = 10 * time.Second
 	for language := range grammars {
 		ext := ""

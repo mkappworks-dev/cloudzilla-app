@@ -214,7 +214,6 @@ func TestSymbols_ProgressCountsThisCommitOnly(t *testing.T) {
 	e.setRef(e.repo, "refs/heads/main", base)
 	e.setRef(e.repo, "refs/heads/secret", hidden)
 	q := service.SymbolQuery{Path: "a.go", Line: 3, Col: 5, MayBuild: true}
-	// Nothing runs the builds here, so both stay queued.
 	if _, err := e.svc.Lookup(testCtx, e.view(testCtx, &e.creator.id), hidden.String(), q); err != nil {
 		t.Fatal(err)
 	}
@@ -340,7 +339,6 @@ func TestSymbols_FailedBuildRecovers(t *testing.T) {
 	for {
 		a, err := e.svc.Lookup(testCtx, v, sha.String(), q)
 		if err != nil {
-			// The folder is read by the request itself, and storing it is refused too.
 			break
 		}
 		if a.Scope == service.SymbolsComplete || time.Now().After(deadline) {

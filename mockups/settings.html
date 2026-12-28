@@ -1800,7 +1800,6 @@ vendor/**</textarea>
       });
     });
   });
-  // Mock-only: ?navigation=locked shows code navigation turned off for the instance.
   if (/[?&]navigation=locked\b/.test(location.search)) {
     var navigation = document.querySelector('[name="allow_code_navigation"]');
     navigation.checked = false;

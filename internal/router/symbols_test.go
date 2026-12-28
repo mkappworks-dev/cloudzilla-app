@@ -178,7 +178,6 @@ func TestSymbols_ForkPullAndCompare(t *testing.T) {
 		t.Fatal(err)
 	}
 	head := p.svc.Code.RefHash(ctx, refs, plumbing.NewBranchReferenceName("rename"))
-	// main moves on, so the diff's old side is no branch's tip.
 	p.commit("main", "c.go", "package a\n")
 
 	forkPath := "/" + fork.OwnerName + "/" + fork.Name

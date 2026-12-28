@@ -48,7 +48,6 @@ func WriteCommitBy(t *testing.T, st storer.EncodedObjectStorer, sig object.Signa
 	return writeObject(t, st, &object.Commit{Author: sig, Committer: sig, Message: msg, TreeHash: tree, ParentHashes: parents})
 }
 
-// WriteTreeBomb commits depth trees that each hold the next one twice, which makes 2^depth paths of the one file.
 func WriteTreeBomb(t *testing.T, st storer.EncodedObjectStorer, name, content string, depth int) plumbing.Hash {
 	t.Helper()
 	blob := st.NewEncodedObject()

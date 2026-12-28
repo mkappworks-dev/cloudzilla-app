@@ -65,7 +65,6 @@ const (
 	requestHighlightTime  = time.Second
 )
 
-// symbolLimits gives the box's repeated question, while a commit is read, a budget of its own.
 func symbolLimits(onLimited http.HandlerFunc) func(http.Handler) http.Handler {
 	first := middleware.PersonRateLimit(symbolLookupsPerMinute, time.Minute, onLimited)
 	again := middleware.PersonRateLimit(symbolRepeatsPerMinute, time.Minute, onLimited)

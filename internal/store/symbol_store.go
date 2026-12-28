@@ -12,12 +12,10 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/symbols"
 )
 
-// SymbolStore answers by file content only. Which commit holds a content, and who may see it, is the caller's to check.
 type SymbolStore struct{ db *sql.DB }
 
 func NewSymbolStore(db *sql.DB) *SymbolStore { return &SymbolStore{db: db} }
 
-// SymbolBlob is a file's content read as one language: a header can be both C and C++.
 type SymbolBlob struct {
 	Blob     [20]byte
 	Language string
@@ -80,7 +78,6 @@ func (s *SymbolStore) Put(ctx context.Context, repoID int64, files []SymbolFile)
 	if len(files) == 0 {
 		return nil
 	}
-	// Two requests that store the same files would otherwise lock them in different orders and deadlock.
 	slices.SortFunc(files, func(a, b SymbolFile) int {
 		return cmp.Or(bytes.Compare(a.Blob[:], b.Blob[:]), strings.Compare(a.Language, b.Language))
 	})
@@ -104,8 +101,6 @@ func (s *SymbolStore) Put(ctx context.Context, repoID int64, files []SymbolFile)
 	return nil
 }
 
-// Touch keeps rows from DeleteUnused. It leaves alone those touched in the last fresh days.
-// It never waits for a row, or it could deadlock with the deletion of the repository.
 func (s *SymbolStore) Touch(ctx context.Context, repoID int64, blobs []SymbolBlob, fresh int) error {
 	hashes, languages := blobColumns(blobs)
 	_, err := s.db.ExecContext(ctx,
@@ -171,7 +166,6 @@ func (s *SymbolStore) Data(ctx context.Context, repoID int64, blobs []SymbolBlob
 	return out, rows.Err()
 }
 
-// DeleteUnused removes up to limit rows and returns how many it removed.
 func (s *SymbolStore) DeleteUnused(ctx context.Context, keepDays, limit int) (int64, error) {
 	res, err := s.db.ExecContext(ctx,
 		`DELETE FROM symbol_files WHERE (repo_id, blob, language) IN (
@@ -183,7 +177,6 @@ func (s *SymbolStore) DeleteUnused(ctx context.Context, keepDays, limit int) (in
 	return res.RowsAffected()
 }
 
-// DeleteTurnedOff removes up to limit rows of repositories that turned code navigation off: of one, or of all for 0.
 func (s *SymbolStore) DeleteTurnedOff(ctx context.Context, repoID int64, limit int) (int64, error) {
 	res, err := s.db.ExecContext(ctx,
 		`DELETE FROM symbol_files WHERE (repo_id, blob, language) IN (

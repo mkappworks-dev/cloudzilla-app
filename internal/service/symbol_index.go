@@ -27,28 +27,23 @@ import (
 )
 
 const (
-	symbolWaitingMax   = 20
-	symbolBuildTimeout = 15 * time.Minute
-	symbolRetryAfter   = 30 * time.Second
-	// Most builds end within this, and then the first answer is the whole one.
+	symbolWaitingMax    = 20
+	symbolBuildTimeout  = 15 * time.Minute
+	symbolRetryAfter    = 30 * time.Second
 	symbolBuildWait     = 400 * time.Millisecond
 	symbolPutBatch      = 200
 	symbolLastPut       = 5 * time.Second
 	symbolTouchBatch    = 1000
 	symbolSweepBatch    = 5000
 	symbolForgetTimeout = 10 * time.Minute
-	// Shorter than a day, so a list that says "complete" never outlives rows the daily cleanup removed.
-	symbolListingTTL   = 10 * time.Minute
-	symbolListedBytes  = 64 << 20
-	symbolPathBytes    = 64 << 20
-	symbolTreeEntries  = 2_000_000
-	symbolTreeDepthMax = 200
-	// About what a listed file takes besides its path.
-	symbolFileBytes = 150
+	symbolListingTTL    = 10 * time.Minute
+	symbolListedBytes   = 64 << 20
+	symbolPathBytes     = 64 << 20
+	symbolTreeEntries   = 2_000_000
+	symbolTreeDepthMax  = 200
+	symbolFileBytes     = 150
 )
 
-// SymbolService finds where a name is defined and used at a commit. What it stores says nothing about who may see it,
-// so every answer starts from a commit the RefView opens and keeps to the files in that commit.
 type SymbolService struct {
 	code  *CodeService
 	store *store.SymbolStore
@@ -63,7 +58,6 @@ type SymbolService struct {
 	wake    *sync.Cond
 	builds  map[symbolCommit]*symbolBuild
 	waiting []*symbolBuild
-	// Repositories with a build that is running.
 	running map[int64]bool
 	failed  boundedCache[symbolCommit, time.Time]
 }
@@ -85,7 +79,6 @@ func (s *SymbolService) WithSiteSettings(site *SiteSettingService) *SymbolServic
 	return s
 }
 
-// Configured is the server's configuration, which the instance setting can't turn back on.
 func (s *SymbolService) Configured() bool { return s.cfg.Enabled }
 
 func (s *SymbolService) Enabled(ctx context.Context) bool {
@@ -106,7 +99,6 @@ type symbolPath struct {
 	store.SymbolBlob
 }
 
-// symbolListing is the files of one commit, or of one folder in it, that have symbols.
 type symbolListing struct {
 	files    []symbolPath
 	bytes    int
@@ -133,7 +125,6 @@ func (l *symbolListing) blobs() []store.SymbolBlob {
 	return out
 }
 
-// symbolListings is a cache bounded by the memory it holds, as one listing can be 50,000 times another.
 type symbolListings struct {
 	mu      sync.Mutex
 	entries map[symbolCommit]*symbolListing
@@ -203,8 +194,6 @@ func (s *SymbolService) listing(ctx context.Context, repoID int64, repo *gogit.R
 	return l, nil
 }
 
-// touch marks rows as used, in the background because a large repository can take 20 seconds. Cleanup waits for it, so
-// call it before relying on the rows.
 func (s *SymbolService) touch(ctx context.Context, repoID int64, blobs []store.SymbolBlob) {
 	s.touching.RLock()
 	concurrency.Go("symbols.touch", func() {
@@ -234,8 +223,6 @@ func symbolEntry(e *object.TreeEntry) (store.SymbolBlob, bool) {
 	return store.SymbolBlob{Blob: e.Hash, Language: language}, true
 }
 
-// listSymbolFiles gives up at limit files. It also counts what it reads, because a few trees that hold each other's
-// folders many times over can describe more paths, and longer ones, than any server could walk.
 func listSymbolFiles(ctx context.Context, repo *gogit.Repository, commit *object.Commit, limit int) (files []symbolPath, tooLarge bool, err error) {
 	type folder struct {
 		path  string
@@ -293,16 +280,13 @@ type symbolBuild struct {
 	key     symbolCommit
 	repo    *model.Repository
 	listing *symbolListing
-	// The folder read first.
-	dir   string
-	total int
-	done  atomic.Int64
-	ended chan struct{}
-	// Set while the build runs.
-	cancel context.CancelFunc
+	dir     string
+	total   int
+	done    atomic.Int64
+	ended   chan struct{}
+	cancel  context.CancelFunc
 }
 
-// start queues a build and reports whether there was room. A build that is waiting or running already is that build.
 func (s *SymbolService) start(repo *model.Repository, sha plumbing.Hash, l *symbolListing, dir string, missing int) (*symbolBuild, bool) {
 	key := symbolCommit{repo.ID, sha}
 	s.mu.Lock()
@@ -327,7 +311,6 @@ func (s *SymbolService) building(key symbolCommit) *symbolBuild {
 	return s.builds[key]
 }
 
-// Run builds and cleans up until ctx ends.
 func (s *SymbolService) Run(ctx context.Context) {
 	stop := context.AfterFunc(ctx, func() {
 		s.mu.Lock()
@@ -357,7 +340,6 @@ func (s *SymbolService) Run(ctx context.Context) {
 	})
 }
 
-// next waits for a build whose repository has none running, and returns nil when ctx ends.
 func (s *SymbolService) next(ctx context.Context) (context.Context, *symbolBuild) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -375,7 +357,6 @@ func (s *SymbolService) next(ctx context.Context) (context.Context, *symbolBuild
 	return ctx, nil
 }
 
-// Stop ends the builds of one repository, or of all for 0, and returns those that were running.
 func (s *SymbolService) Stop(repoID int64) []*symbolBuild {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -397,8 +378,6 @@ func (s *SymbolService) Stop(repoID int64) []*symbolBuild {
 	return running
 }
 
-// Forget removes the names of a repository that turned code navigation off, in the background because there can be
-// 50,000 files. What it misses goes with the next Cleanup.
 func (s *SymbolService) Forget(repoID int64) {
 	running := s.Stop(repoID)
 	concurrency.Go("symbols.forget", func() {
@@ -411,7 +390,6 @@ func (s *SymbolService) Forget(repoID int64) {
 		if err != nil {
 			slog.Error("symbol index: forget failed", "repo_id", repoID, "error", err)
 		}
-		// Last: a listing says that its names are stored, which would hide the loss if the repository is turned on again.
 		s.listings.dropRepo(repoID)
 	})
 }
@@ -455,7 +433,6 @@ func (s *SymbolService) build(ctx context.Context, b *symbolBuild) (err error) {
 	}()
 	ctx, cancel := context.WithTimeout(ctx, symbolBuildTimeout)
 	defer cancel()
-	// The server's own read: what it stores is shown only to a view that opens the commit.
 	repo, err := s.code.openRepo(ctx, b.repo.OwnerName, b.repo.Name)
 	if err != nil {
 		return err
@@ -465,7 +442,6 @@ func (s *SymbolService) build(ctx context.Context, b *symbolBuild) (err error) {
 	})
 }
 
-// read stores the names of every file in l that isn't stored yet, those in dir first.
 func (s *SymbolService) read(ctx context.Context, repoID int64, repo *gogit.Repository, l *symbolListing, dir string, progress func(total, missing int)) error {
 	missing, err := s.store.Missing(ctx, repoID, l.blobs())
 	if err != nil {
@@ -497,7 +473,6 @@ func (s *SymbolService) read(ctx context.Context, repoID int64, repo *gogit.Repo
 	var readers, parsers sync.WaitGroup
 	readers.Go(func() {
 		defer close(sources)
-		// A damaged pack can make go-git panic, and here that would end the process.
 		defer func() {
 			if r := recover(); r != nil {
 				cancel(fmt.Errorf("read panic: %v", r))
@@ -568,7 +543,6 @@ func (s *SymbolService) read(ctx context.Context, repoID int64, repo *gogit.Repo
 			}
 		}
 	}
-	// Also when time ran out, so that asking again gets further.
 	late, stop := context.WithTimeout(context.WithoutCancel(ctx), symbolLastPut)
 	defer stop()
 	return cmp.Or(context.Cause(ctx), put(late))
@@ -599,10 +573,8 @@ func readSymbolBlob(repo *gogit.Repository, hash plumbing.Hash) ([]byte, error) 
 	return content, nil
 }
 
-// Cleanup removes what no lookup needed for keep_days, and what Forget left.
 func (s *SymbolService) Cleanup(ctx context.Context) (int64, error) {
 	unused, err := sweepSymbols(func() (int64, error) {
-		// Not Lock: while that waits, no lookup could start.
 		for !s.touching.TryLock() {
 			select {
 			case <-ctx.Done():

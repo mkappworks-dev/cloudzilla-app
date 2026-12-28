@@ -24,35 +24,26 @@ const (
 	SymbolDefinitionsMax = 20
 	SymbolReferencesMax  = 200
 
-	// Files read for their definitions' kinds before the best are kept.
-	symbolCandidateFiles = 200
-	symbolFolderFiles    = 300
-	symbolFolderTimeout  = 3 * time.Second
-	symbolLineBefore     = 60
-	symbolLineMax        = 240
-	// One generated file can define a name thousands of times. The best are chosen from this many of them.
+	symbolCandidateFiles  = 200
+	symbolFolderFiles     = 300
+	symbolFolderTimeout   = 3 * time.Second
+	symbolLineBefore      = 60
+	symbolLineMax         = 240
 	symbolFileDefinitions = 1000
 )
 
-// SymbolQuery asks for the name at a place in a file, or for Name. With both a Path and a Name, the name as that file
-// uses it is meant.
 type SymbolQuery struct {
-	Path string
-	// 1-based, and 0-based in UTF-16 units. With a Name, they are for a file that knows it by another spelling.
+	Path      string
 	Line, Col int
 	Name      string
-	// MayBuild lets the question start reading the commit's files. A visitor may only do that for some commits.
-	MayBuild bool
+	MayBuild  bool
 }
 
 type SymbolScope int
 
 const (
-	// SymbolsComplete covers every file of the commit, or all of the names's own scope.
 	SymbolsComplete SymbolScope = iota
-	// SymbolsReading has the open file's places only; asking again gives the rest.
 	SymbolsReading
-	// SymbolsFolder has the open file's folder only, for Reason.
 	SymbolsFolder
 )
 
@@ -66,9 +57,8 @@ const (
 )
 
 type SymbolPlace struct {
-	Path string
-	Line int
-	// The part of the line that is shown, cut around the name.
+	Path                 string
+	Line                 int
 	Before, Match, After string
 	Kind                 symbols.Kind
 	col                  int
@@ -80,11 +70,8 @@ type SymbolFilePlaces struct {
 }
 
 type SymbolAnswer struct {
-	// Name is empty when there is no name at the place asked for.
-	Name string
-	// Here is the place asked for, and has no Line for a query by name.
-	Here symbols.Position
-	// Local is set for a name that means something in one file only.
+	Name            string
+	Here            symbols.Position
 	Local           bool
 	Definitions     []SymbolPlace
 	MoreDefinitions bool
@@ -93,9 +80,8 @@ type SymbolAnswer struct {
 	Scope           SymbolScope
 	Reason          SymbolReason
 	Folder          string
-	// FolderCut says that some of the folder's files weren't read.
-	FolderCut   bool
-	Done, Total int
+	FolderCut       bool
+	Done, Total     int
 }
 
 func (a *SymbolAnswer) Reading() bool { return a.Scope == SymbolsReading }
@@ -108,8 +94,6 @@ func (a *SymbolAnswer) ReferenceCount() int {
 	return n
 }
 
-// Lookup answers for the files of one commit that v opens. A commit it doesn't open is ErrRefNotFound, as is one that
-// isn't there.
 func (s *SymbolService) Lookup(ctx context.Context, v RefView, sha string, q SymbolQuery) (*SymbolAnswer, error) {
 	hash := plumbing.NewHash(sha)
 	repo, err := s.code.openView(ctx, v)
@@ -199,8 +183,7 @@ type symbolLookup struct {
 	target   symbols.Target
 	openPath string
 	answer   SymbolAnswer
-	// Content by path, for the files that answered.
-	blobs map[string]plumbing.Hash
+	blobs    map[string]plumbing.Hash
 
 	definitions []SymbolPlace
 	references  []SymbolPlace
@@ -281,7 +264,6 @@ func folderOf(filePath string) string {
 	return ""
 }
 
-// searchFolder reads what it needs itself, within limits, instead of waiting for a build.
 func (l *symbolLookup) searchFolder(ctx context.Context, why SymbolReason) error {
 	l.answer.Scope, l.answer.Reason, l.answer.Folder = SymbolsFolder, why, folderOf(l.openPath)
 	tree, err := l.commit.Tree()
@@ -338,7 +320,6 @@ func (l *symbolLookup) searchListing(ctx context.Context, listing *symbolListing
 	if err != nil {
 		return err
 	}
-	// Each file has at least one reference, so more files than this can't be shown.
 	files, more = l.nearest(listing, using, SymbolReferencesMax+1)
 	l.answer.MoreReferences = more
 	const batch = 50
@@ -366,9 +347,6 @@ func (l *symbolLookup) keys() []int64 {
 	return keys
 }
 
-// nearest is where the content found is in this commit, closest to the open file first. Content that isn't in the
-// commit is dropped here, which is what keeps another branch's names out of the answer. The open file is left out,
-// because its places are known already.
 func (l *symbolLookup) nearest(listing *symbolListing, found []store.SymbolBlob, limit int) (files []symbolPath, more bool) {
 	for _, b := range found {
 		for _, p := range listing.paths[b] {
@@ -495,7 +473,6 @@ func (l *symbolLookup) fillLines(ctx context.Context) error {
 	return nil
 }
 
-// content reads by hash where it can: go-git refuses to look up some paths that a commit can hold.
 func (l *symbolLookup) content(p string) (string, error) {
 	hash, ok := l.blobs[p]
 	if !ok {
@@ -512,7 +489,6 @@ func (l *symbolLookup) content(p string) (string, error) {
 	return object.NewFile(p, filemode.Regular, blob).Contents()
 }
 
-// cut keeps the name in view on a line of any length, such as one in a minified file.
 func (p *SymbolPlace) cut(line string, width int) {
 	line = strings.TrimSuffix(line, "\r")
 	start := min(p.col, len(line))
@@ -534,8 +510,6 @@ func (p *SymbolPlace) cut(line string, width int) {
 	p.Before, p.Match, p.After = before, line[start:end], strings.TrimRight(after, " \t")
 }
 
-// VisitorMayBuild says whether sha is the tip of a branch or tag that v shows. Anyone may have such a commit read;
-// older ones would let a visitor fill the queue with the whole history.
 func (s *SymbolService) VisitorMayBuild(ctx context.Context, v RefView, sha string) (bool, error) {
 	repo, err := s.code.openView(ctx, v)
 	if err != nil {

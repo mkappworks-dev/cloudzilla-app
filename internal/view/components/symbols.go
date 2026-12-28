@@ -17,11 +17,9 @@ const (
 	SymbolsInDiff  = "diff"
 )
 
-// SymbolSource is where the names in one shown file are looked up. The zero value is a file with none to look up.
 type SymbolSource struct {
 	URL  string
 	Path string
-	// Ref is what links in the answer keep, such as the branch being read. In a diff they go to the commit itself.
 	Ref  string
 	View string
 }
@@ -33,12 +31,9 @@ func (s SymbolSource) Attrs() templ.Attributes {
 	return templ.Attributes{"data-symbols": s.URL, "data-symbols-path": s.Path, "data-symbols-ref": s.Ref, "data-symbols-view": s.View}
 }
 
-// DiffSymbols says where the names in a diff are looked up. The two sides differ for a compare with a fork, whose commits
-// the base repository doesn't have. The zero value turns it off.
 type DiffSymbols struct {
 	OldRepo, NewRepo string
-	// Pull is the number of the pull request whose diff this is, if any.
-	Pull int
+	Pull             int
 }
 
 func SymbolsPath(repoPath, sha string) string { return repoPath + "/symbols/" + sha }
@@ -70,11 +65,10 @@ type SymbolResults struct {
 	*service.SymbolAnswer
 	Owner, RepoName string
 	Commit          string
-	// Ref is a branch or tag that is still at Commit, or Commit.
-	Ref  string
-	Path string
-	View string
-	Old  bool
+	Ref             string
+	Path            string
+	View            string
+	Old             bool
 }
 
 func (r SymbolResults) Title() string {

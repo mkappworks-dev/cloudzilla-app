@@ -140,7 +140,6 @@ templ settingsToggle(name, label, desc string, on bool) {
 	</label>
 }
 
-// A disabled switch isn't submitted, so a hidden input keeps the stored value when the form is saved.
 templ settingsToggleLocked(name, label, reason string, stored bool) {
 	<label class="flex items-start justify-between gap-4 py-3 border-b border-border last:border-b-0">
 		if stored {

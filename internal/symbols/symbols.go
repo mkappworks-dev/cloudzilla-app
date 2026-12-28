@@ -1,4 +1,3 @@
-// Package symbols finds the names a source file defines and uses, by parsing it.
 package symbols
 
 import (
@@ -14,7 +13,6 @@ import (
 	"unicode/utf8"
 )
 
-// Version must go up with every change to what a file yields, so stored results are built again.
 const Version = 1
 
 const (
@@ -64,7 +62,6 @@ func (k Kind) IsType() bool {
 	return false
 }
 
-// Use is what the code around a name says it must be.
 type Use int
 
 const (
@@ -83,7 +80,6 @@ func (u Use) Matches(k Kind) bool {
 	return false
 }
 
-// Position has a 1-based line and a 0-based column in bytes.
 type Position struct {
 	Line, Col int
 }
@@ -99,13 +95,11 @@ type Reference struct {
 	Position
 }
 
-// File is what other files can see of one: names that mean something only inside a function are left out.
 type File struct {
 	Definitions []Definition
 	References  []Reference
 }
 
-// Target is a name in a file, with every place in that file that means the same. Local says no other file can see it.
 type Target struct {
 	Name string
 	Use  Use
@@ -121,17 +115,14 @@ var (
 	ErrGaveUp      = errors.New("parser gave up on the file")
 )
 
-// Skipped reports whether err says something lasting about the content, unlike a cancelled context.
 func Skipped(err error) bool {
 	return errors.Is(err, ErrUnsupported) || errors.Is(err, ErrTooLarge) || errors.Is(err, ErrBinary) || errors.Is(err, ErrGaveUp)
 }
 
-// Language names the grammar for a path, or "".
 func Language(filePath string) string {
 	return extensions[strings.ToLower(path.Ext(filePath))]
 }
 
-// Family is the group of languages that can use each other's names, or "".
 func Family(filePath string) string {
 	if g := grammars[Language(filePath)]; g != nil {
 		return g.family
@@ -147,7 +138,6 @@ func Parse(ctx context.Context, filePath string, src []byte) (*File, error) {
 	return a.shared(), nil
 }
 
-// At finds the name at a 1-based line and a 0-based column in UTF-16 units, which is what a browser counts in.
 func At(ctx context.Context, filePath string, src []byte, line, col int) (Target, bool, error) {
 	a, err := analyse(ctx, filePath, src)
 	if err != nil {
@@ -166,7 +156,6 @@ func At(ctx context.Context, filePath string, src []byte, line, col int) (Target
 	return Target{}, false, nil
 }
 
-// Named finds a name wherever the file uses it, taking a place other files can see over a local one.
 func Named(ctx context.Context, filePath string, src []byte, name string) (Target, bool, error) {
 	a, err := analyse(ctx, filePath, src)
 	if err != nil {

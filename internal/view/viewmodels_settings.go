@@ -83,8 +83,7 @@ type NotificationsData struct {
 
 type AdminSettingsData struct {
 	BasePage
-	Settings []model.SiteSetting
-	// The server's configuration turned code navigation off, so its switch can't turn it on.
+	Settings             []model.SiteSetting
 	CodeNavigationLocked bool
 	Invitations          []model.Invitation
 	Terms                string

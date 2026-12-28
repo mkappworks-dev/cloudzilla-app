@@ -1,5 +1,3 @@
--- The names in a repository's source files, by file content. Rebuilt from Git whenever they are missing, so
--- cz-admin backup leaves the rows out.
 CREATE TABLE IF NOT EXISTS symbol_files (
     repo_id  BIGINT  NOT NULL REFERENCES repositories(id) ON DELETE CASCADE,
     blob     BYTEA   NOT NULL,
@@ -7,12 +5,10 @@ CREATE TABLE IF NOT EXISTS symbol_files (
     version  INTEGER NOT NULL,
     used_on  DATE    NOT NULL DEFAULT CURRENT_DATE,
     skipped  BOOLEAN NOT NULL DEFAULT FALSE,
-    -- Hashes of repository and name: GIN has no second column, and the names themselves take several times the space.
     defines  BIGINT[] NOT NULL DEFAULT '{}',
     uses     BIGINT[] NOT NULL DEFAULT '{}',
     data     BYTEA   NOT NULL DEFAULT '',
     PRIMARY KEY (repo_id, blob, language)
-    -- Room on each page lets used_on change without touching the indexes.
 ) WITH (fillfactor = 90);
 
 ALTER TABLE symbol_files ALTER COLUMN data SET STORAGE EXTERNAL;

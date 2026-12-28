@@ -8,7 +8,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// SymbolBox is filled by symbols.js, which asks the server for its content.
 templ SymbolBox(enabled bool) {
 	if enabled {
 		<dialog
@@ -73,7 +72,6 @@ templ symbolClose() {
 	</button>
 }
 
-// FindSymbolButton is what the "s" key presses, so a page with the box needs one.
 templ FindSymbolButton(enabled bool, class string) {
 	if enabled {
 		<button type="button" data-symbol-find aria-haspopup="dialog" title="Find symbol (s)" class={ "js-only inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-input bg-card px-3 text-foreground transition-colors hover:bg-accent", class }>

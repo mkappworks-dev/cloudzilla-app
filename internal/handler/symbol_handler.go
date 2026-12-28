@@ -30,7 +30,6 @@ func (h *Handler) diffSymbols(ctx context.Context, repo *model.Repository, pull 
 	return components.DiffSymbols{OldRepo: base, NewRepo: base, Pull: pull}
 }
 
-// visitorMayBuild lets somebody signed out have a commit read only where the number of such commits is bounded.
 func (h *Handler) visitorMayBuild(ctx context.Context, refs service.RefView, repo *model.Repository, sha, pullNumber string) (bool, error) {
 	if ok, err := h.Services.Symbol.VisitorMayBuild(ctx, refs, sha); ok || err != nil {
 		return ok, err
@@ -47,7 +46,6 @@ func (h *Handler) visitorMayBuild(ctx context.Context, refs service.RefView, rep
 	return err == nil && (sha == from || sha == to), nil
 }
 
-// SymbolsFragment answers 204 when there is no name at the place asked for.
 func (h *Handler) SymbolsFragment(w http.ResponseWriter, r *http.Request) {
 	owner, repoName, sha := chi.URLParam(r, "owner"), chi.URLParam(r, "repo"), chi.URLParam(r, "sha")
 	repo, ok := h.readableRepoPage(w, r, owner, repoName)
@@ -100,7 +98,6 @@ func (h *Handler) SymbolsFragment(w http.ResponseWriter, r *http.Request) {
 		SymbolAnswer: answer, Owner: repo.OwnerName, RepoName: repo.Name, Commit: sha, Ref: sha, Path: q.Path,
 		View: params.Get("view"), Old: params.Has("old"),
 	}
-	// A branch that moved since the page was opened has other lines, so then the links keep to the commit.
 	if ref := params.Get("ref"); ref != "" && !results.InDiff() {
 		if commit, display, err := h.Services.Code.ResolveRef(ctx, refs, ref); err == nil && commit.Hash.String() == sha {
 			results.Ref = display

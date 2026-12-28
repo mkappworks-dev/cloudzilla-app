@@ -59,8 +59,7 @@ type FileDiff struct {
 	Deleted  int
 	Hunks    []DiffHunk
 	// NewLines counts the new side's lines, for expanding past the last hunk; commit diffs leave it 0.
-	NewLines int
-	// The commits that hold the two sides' text at OldPath and NewPath, empty where none does.
+	NewLines  int
 	OldCommit string
 	NewCommit string
 	OldBlob   plumbing.Hash

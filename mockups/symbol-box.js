@@ -1,5 +1,3 @@
-// The box of a clicked name on the code pages: blob, blame, commit and pr_files. ?symbols=<state> opens it in one state;
-// a click, Cmd/Ctrl-click, "s" and "Find symbol" work on the page itself.
 (function () {
   var page = location.pathname.split('/').pop().replace('.html', '');
   var diff = page === 'pr_files' || page === 'commit' || page === 'compare';
@@ -160,7 +158,6 @@
     if (small.matches || !anchor) return;
     var r = anchor(), h = box.offsetHeight, below = innerHeight - r.bottom - 14, over = r.top - 14;
     var above = below < Math.min(h, 280) && over > below;
-    // Never over the name itself: the box scrolls instead.
     box.style.maxHeight = Math.min(480, Math.max(above ? over : below, 160)) + 'px';
     h = box.offsetHeight;
     box.style.top = Math.max(8, above ? r.top - 6 - h : r.bottom + 6) + 'px';
@@ -178,7 +175,6 @@
     var span = node.parentElement && node.parentElement.closest('[class*="hl-"]');
     return !span || !/\bhl-(k|c|s|m|l)/.test(span.className);
   }
-  // Names work only in the languages the parser reads, so not in Markdown or SQL.
   function supported(el) {
     var file = el.closest('.diff-file, details, article');
     var head = file && file.querySelector('.diff-file-header');
