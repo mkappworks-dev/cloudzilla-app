@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: needs-info
+Status: ready-for-agent
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md) (Levels, Where the check lives, With private branches; Q15)

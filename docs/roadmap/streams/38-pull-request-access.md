@@ -2,7 +2,7 @@
 
 | Field      | Value                                                                       |
 | ---------- | --------------------------------------------------------------------------- |
-| Status     | `needs-triage`                                                              |
+| Status     | `ready-for-agent`                                                           |
 | Blocked by | 13                                                                          |
 | Release    | v0.14.0                                                                     |
 | Effort     | L                                                                           |

@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: needs-info
+Status: ready-for-agent
 Blocked by: 01, 02
 
 Spec: [../spec.md](../spec.md) (Bans; Q11 to Q14)
