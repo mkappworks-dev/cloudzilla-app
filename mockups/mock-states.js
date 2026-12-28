@@ -1,8 +1,18 @@
 (function () {
   var AUTHOR = ['Author', ['Local account', ''], ['Outside author', 'author=outside'], ['Offered to you', 'author=offered'], ['Claimed by you', 'author=claimed']];
   var status = function (label, state) { return [label, 'id=1&state=' + state]; };
+  var REFUSED = [['Allowed', ''], ['Not approved', 'may=approved'], ['Signed out', 'may=anon'], ['Banned', 'may=banned']];
+  var OPENING = ['Opening one'].concat(REFUSED), COMMENTING = ['Commenting'].concat(REFUSED);
   var PAGES = {
-    'pulls.html': [AUTHOR, ['Opening pull requests', ['Allowed', ''], ['Not approved', 'may=approved'], ['Signed out', 'may=anon'], ['Banned', 'may=banned']]],
+    'pulls.html': [AUTHOR, OPENING],
+    'pull_new.html': [OPENING],
+    'issues.html': [AUTHOR, OPENING],
+    'issue_new.html': [OPENING],
+    'discussions.html': [AUTHOR, OPENING],
+    'discussion_new.html': [OPENING],
+    'issue_detail.html': [AUTHOR, COMMENTING],
+    'discussion_detail.html': [AUTHOR, COMMENTING],
+    'pr.html': [AUTHOR, COMMENTING.concat([['Author banned', 'may=author']])],
     'refs.html': [['Private branches, viewing as', ['Creator', ''], ['Administrator', 'as=admin'], ['Invited', 'as=invited']]],
     'login.html': [['Passkeys', ['Offered', ''], ['Refused', 'passkey=failed'], ['LDAP account', 'passkey=sso'], ['Wrong address', 'passkey=host']]],
     'totp_verify.html': [['Account', ['No passkey', ''], ['Has a passkey', 'passkey=1'], ['Has a passkey, locked', 'passkey=1&locked=1']]],

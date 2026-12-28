@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 02, 03
 
 Spec: [../spec.md](../spec.md) (Approved contributors, What people see, Audit)
@@ -23,7 +23,7 @@ Spec: [../spec.md](../spec.md) (Approved contributors, What people see, Audit)
 
 ## Acceptance criteria
 
-- [ ] Only people with manage access reach the section, and no token does
-- [ ] Adding an account notifies it once, and not when it can already write or no level uses the list
-- [ ] A form sent after the level changed keeps its text
-- [ ] Pages and mocks match in light and dark at 1440, 820 and 390
+- [x] Only people with manage access reach the section, and no token does
+- [x] Adding an account notifies it once, and not when it can already write or no level uses the list
+- [x] A form sent after the level changed keeps its text
+- [x] Pages and mocks match in light and dark at 1440, 820 and 390

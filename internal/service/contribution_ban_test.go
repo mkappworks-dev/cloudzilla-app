@@ -255,6 +255,8 @@ func TestBan_AForkStopsMovingItsPullRequestUntilTheBanIsLifted(t *testing.T) {
 
 	e.mustBan(friend)
 	stays("a push by a banned friend", func() { last = push(friend) })
+	e.mustBan(e.forker)
+	stays("one of two bans lifted", func() { e.must(e.svcs.Contribution.Unban(testCtx, e.repo, e.owner.id, e.owner.name, e.forker.id)) })
 	runs, hooks = len(e.runs()), deliveries()
 	if err := e.svcs.Contribution.Unban(testCtx, e.repo, e.owner.id, e.owner.name, friend.id); err != nil {
 		t.Fatal(err)
@@ -271,5 +273,20 @@ func TestBan_ABannedReviewerDecidesNothing(t *testing.T) {
 	err := e.svcs.WorkflowRun.ReviewDeployment(testCtx, e.repo, run.Number, reviewer.id, service.DeploymentDecisionInput{Environment: "production", Attempt: 1, Decision: model.DeploymentApproved})
 	if !errors.Is(err, service.ErrBanned) {
 		t.Errorf("a banned reviewer: %v", err)
+	}
+}
+
+func TestBan_ReopeningLeavesTheHeadWhereItWas(t *testing.T) {
+	e := newForkCIEnv(t)
+	e.mustBan(e.forker)
+	e.commit(e.fork, "fix-x", map[string]string{"n.txt": "n"})
+	for _, state := range []model.PRState{model.PRStateClosed, model.PRStateOpen} {
+		pr, err := e.svcs.Pull.SetState(testCtx, e.repo.OwnerName, e.repo.Name, e.pull.Number, state, e.owner.id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if pr.HeadSHA != e.forkSHA.String() {
+			t.Errorf("%s: the head moved to %s", state, pr.HeadSHA)
+		}
 	}
 }

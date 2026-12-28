@@ -416,9 +416,16 @@ const (
 // contradict the body (or its error banner) and nothing is loaded twice.
 func (h *Handler) pullChromeCounts(ctx context.Context, refs service.RefView, repo *model.Repository, owner, repoName string, pull *model.PullRequest, who pullViewer, own pullBadge) view.PullChromeCounts {
 	c := view.PullChromeCounts{ReadAt: who.ReadAt, PendingCount: h.pendingCount(ctx, pull.ID, who.ID)}
+	c.Commenting = h.commentNoticeFor(ctx, repo, who.ID, model.CommentSubject{Kind: model.OnPull, ID: pull.ID}, fmt.Sprintf("/%s/%s/pulls/%d", owner, repoName, pull.Number))
 	logFail := func(what string, err error) {
 		slog.Warn("pull chrome counts: "+what+" failed; tab badge may be wrong",
 			"owner", owner, "repo", repoName, "pull_number", pull.Number, "error", err)
+	}
+	if who.CanWrite && pull.CrossRepo && pull.State == model.PRStateOpen {
+		var err error
+		if c.HeadPaused, err = h.Services.Contribution.Banned(ctx, repo.ID, pull.AuthorID); err != nil {
+			logFail("author's ban", err)
+		}
 	}
 	if pull.State == model.PRStateMerged {
 		if events, err := h.Services.PullEvent.ListByPull(ctx, pull.ID); err == nil {

@@ -77,6 +77,7 @@ git checkout <span data-branch>daisy/oauth-scopes</span></pre><div class="absolu
         <a data-when="ci=failure" href="actions_run.html?state=failed" class="inline-flex shrink-0 items-center gap-1.5 rounded-sm text-[13px] text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Failed — latest run"><span aria-hidden="true" data-status="failure" data-size="15"></span>CI failed</a>
         <a data-when="ci=running" href="actions_run.html?state=running" class="inline-flex shrink-0 items-center gap-1.5 rounded-sm text-[13px] text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring" title="Running — latest run"><span aria-hidden="true" data-status="running" data-size="15"></span>CI running</a>
       </div>
+      <p data-banned-author hidden class="mt-3 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-[13px] text-foreground">New pushes don't reach this pull request, because its author is banned.</p>
     </section>
     <div class="sticky top-0 z-30 -mx-6 mb-4 sm:-mt-2 flex items-center gap-2 max-sm:gap-1.5 bg-background px-6 py-2">
     <div class="mr-auto min-w-0 rounded-lg border border-border bg-card p-1 max-sm:flex-1 max-sm:p-0.5">
@@ -1690,6 +1691,7 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
           </details></li>
         </ul>
       </section>
+      <div data-comment-box hidden></div>
       </div>
     </div>
 <dialog id="close-pull-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="close-pull-dialog-title">
@@ -2836,6 +2838,7 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
 })();
 </script>
 <script src="imported-author.js"></script>
+<script src="contribution.js"></script>
 <script src="saved-replies.js"></script>
 </body>
 </html>

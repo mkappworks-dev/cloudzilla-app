@@ -3,6 +3,7 @@ package pages
 import (
 	"strconv"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
@@ -17,11 +18,15 @@ templ Pulls(data view.PullsData) {
 					<h1 id="pulls-title" class="text-2xl font-semibold tracking-tight">Pull requests</h1>
 				</div>
 				if !data.Repo.IsMirror {
-					@components.LinkButton("/"+data.Owner+"/"+data.RepoName+"/pulls/new", components.ButtonDefault, components.ButtonSizeDefault, nil) {
-						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false">
-							<path d="M12 5v14M5 12h14"></path>
-						</svg>
-						New pull request
+					if n := data.Refusal(model.ContributePulls); n.Refused() {
+						@components.ContributionLine(n)
+					} else {
+						@components.LinkButton("/"+data.Owner+"/"+data.RepoName+"/pulls/new", components.ButtonDefault, components.ButtonSizeDefault, nil) {
+							<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false">
+								<path d="M12 5v14M5 12h14"></path>
+							</svg>
+							New pull request
+						}
 					}
 				}
 			</section>

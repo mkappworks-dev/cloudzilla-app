@@ -63,6 +63,7 @@ func (p ContributionProblem) Error() string { return string(p) }
 const (
 	ErrBanSelf  = ContributionProblem("You can't ban yourself.")
 	ErrBanOwner = ContributionProblem("An owner of this repository can't be banned.")
+	errNoName   = ContributionProblem("Enter a username or a team.")
 	ErrBanAdmin = ContributionProblem("Only the repository's owner can ban an administrator, or lift that ban.")
 )
 
@@ -70,13 +71,15 @@ type ContributionService struct {
 	store *store.ContributionStore
 	repos *RepoService
 	users *store.UserStore
+	teams *store.TeamStore
 	audit *AuditService
+	notif *NotificationService
 	// Moves the pull requests that stopped following their heads during a ban.
 	catchUp func(ctx context.Context, repo *model.Repository, userID int64)
 }
 
-func (s *ContributionService) WithPeople(users *store.UserStore, audit *AuditService) *ContributionService {
-	s.users, s.audit = users, audit
+func (s *ContributionService) WithPeople(users *store.UserStore, teams *store.TeamStore, audit *AuditService, notif *NotificationService) *ContributionService {
+	s.users, s.teams, s.audit, s.notif = users, teams, audit, notif
 	return s
 }
 
@@ -106,13 +109,43 @@ func (s *ContributionService) CheckComment(ctx context.Context, repo *model.Repo
 	return s.check(ctx, repo, userID, model.ContributeComments, &on, true)
 }
 
-// WouldRefuse is Check without recording an admin-mode use, for a page that only shows what the viewer could do.
-func (s *ContributionService) WouldRefuse(ctx context.Context, repo *model.Repository, userID int64, action model.ContributionAction) error {
-	return s.check(ctx, repo, userID, action, nil, false)
+// WouldRefuse is Check without recording an admin-mode use, for a page that only shows what the viewer could do. Without
+// a viewer it answers whether signing in is all that is missing.
+func (s *ContributionService) WouldRefuse(ctx context.Context, repo *model.Repository, viewerID *int64, action model.ContributionAction) error {
+	if viewerID == nil {
+		return s.refusesStrangers(ctx, repo, action)
+	}
+	return s.check(ctx, repo, *viewerID, action, nil, false)
 }
 
-func (s *ContributionService) WouldRefuseComment(ctx context.Context, repo *model.Repository, userID int64, on model.CommentSubject) error {
-	return s.check(ctx, repo, userID, model.ContributeComments, &on, false)
+func (s *ContributionService) WouldRefuseComment(ctx context.Context, repo *model.Repository, viewerID *int64, on model.CommentSubject) error {
+	if viewerID == nil {
+		return s.refusesStrangers(ctx, repo, model.ContributeComments)
+	}
+	return s.check(ctx, repo, *viewerID, model.ContributeComments, &on, false)
+}
+
+func (s *ContributionService) refusesStrangers(ctx context.Context, repo *model.Repository, action model.ContributionAction) error {
+	if s == nil {
+		return nil
+	}
+	levels, err := s.store.Levels(ctx, repo.ID)
+	if err != nil {
+		slog.Error("contribution levels unavailable; refusing", "repo_id", repo.ID, "error", err)
+		return ErrContributionCheckFailed
+	}
+	if level := levels.Of(action); level != model.ContributionEveryone {
+		return &ContributionRefused{Action: action, Level: level}
+	}
+	return nil
+}
+
+// Banned is for telling the team about an author. Use CheckBan to refuse someone.
+func (s *ContributionService) Banned(ctx context.Context, repoID, userID int64) (bool, error) {
+	if s == nil {
+		return false, nil
+	}
+	return s.store.Banned(ctx, repoID, userID)
 }
 
 // CheckBan is for what no level covers, such as editing an old comment.
@@ -193,12 +226,109 @@ func (s *ContributionService) check(ctx context.Context, repo *model.Repository,
 	return &ContributionRefused{Action: action, Level: level}
 }
 
+func (s *ContributionService) UpdateLevels(ctx context.Context, repo *model.Repository, actorID int64, actorName string, l model.ContributionLevels) error {
+	if !s.repos.CanManage(ctx, repo, actorID) {
+		return ErrForbidden
+	}
+	old, err := s.store.Levels(ctx, repo.ID)
+	if err != nil {
+		return err
+	}
+	if old == l {
+		return nil
+	}
+	if err := s.SetLevels(ctx, repo.ID, l); err != nil {
+		return err
+	}
+	meta := map[string]any{}
+	for _, a := range model.ContributionActions {
+		if from, to := old.Of(a), l.Of(a); from != to {
+			meta[string(a)] = map[string]string{"old": string(from), "new": string(to)}
+		}
+	}
+	s.record(ctx, repo, actorID, actorName, model.AuditActionContributionsUpdate, meta)
+	return nil
+}
+
+func (s *ContributionService) Approved(ctx context.Context, repoID int64) ([]model.ApprovedContributor, error) {
+	return s.store.ListApproved(ctx, repoID)
+}
+
+// Approve puts a username or an "org/team" on the approved list.
+func (s *ContributionService) Approve(ctx context.Context, repo *model.Repository, actorID int64, actorName, name string) error {
+	if !s.repos.CanManage(ctx, repo, actorID) {
+		return ErrForbidden
+	}
+	found, unknown, err := lookupAllowances(ctx, s.users, s.teams, repo, []string{name})
+	switch {
+	case err != nil:
+		return err
+	case len(unknown) > 0:
+		return ContributionProblem(unknown[0].sentence())
+	case len(found) == 0:
+		return errNoName
+	}
+	a := found[0]
+	if a.UserID != nil && !s.repos.CanRead(ctx, repo, a.UserID) {
+		return ContributionProblem(unknownAllowee{name: a.Name, unreadable: true}.sentence())
+	}
+	added, err := s.store.AddApproved(ctx, repo.ID, a, actorID)
+	if err != nil {
+		return err
+	}
+	if !added {
+		if a.UserID != nil {
+			if banned, err := s.store.Banned(ctx, repo.ID, *a.UserID); err != nil {
+				return err
+			} else if banned {
+				return ContributionProblem(a.Name + " is banned from this repository. Lift the ban first.")
+			}
+		}
+		return ContributionProblem(a.Name + " is on the list already.")
+	}
+	s.record(ctx, repo, actorID, actorName, model.AuditActionContributionsUpdate, map[string]any{"added": []string{a.Name}})
+	s.tellApproved(ctx, repo, actorID, actorName, []model.BranchAllowance{a})
+	return nil
+}
+
+func (s *ContributionService) RemoveApproved(ctx context.Context, repo *model.Repository, actorID int64, actorName string, id int64) error {
+	if !s.repos.CanManage(ctx, repo, actorID) {
+		return ErrForbidden
+	}
+	name, err := s.store.RemoveApproved(ctx, repo.ID, id)
+	if err != nil || name == "" {
+		return err
+	}
+	s.record(ctx, repo, actorID, actorName, model.AuditActionContributionsUpdate, map[string]any{"removed": []string{name}})
+	return nil
+}
+
+// tellApproved leaves out whom the list gave nothing: people with write access, and everybody while no level uses it.
+func (s *ContributionService) tellApproved(ctx context.Context, repo *model.Repository, actorID int64, actorName string, added []model.BranchAllowance) {
+	levels, err := s.store.Levels(ctx, repo.ID)
+	if err != nil {
+		slog.Error("approved contributors not told", "repo_id", repo.ID, "error", err)
+		return
+	}
+	if !levels.UsesApproved() {
+		return
+	}
+	for _, a := range added {
+		if a.UserID != nil && !s.repos.writesOrdinarily(ctx, repo, *a.UserID) {
+			s.notif.NotifyContributorApproved(ctx, *repo, actorID, actorName, *a.UserID)
+		}
+	}
+}
+
 // Ban reports whether the account wasn't banned already.
 func (s *ContributionService) Ban(ctx context.Context, repo *model.Repository, actorID int64, actorName, username string) (bool, error) {
 	if !s.repos.CanManage(ctx, repo, actorID) {
 		return false, ErrForbidden
 	}
 	username = strings.TrimPrefix(strings.TrimSpace(username), "@")
+	if username == "" {
+		return false, ContributionProblem("Enter a username.")
+	}
 	user, err := s.users.GetByUsername(ctx, username)
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, ContributionProblem(unknownAllowee{name: username}.sentence())

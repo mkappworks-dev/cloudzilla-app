@@ -280,6 +280,9 @@ func (s *PushService) CatchUpForks(ctx context.Context, base *model.Repository, 
 		if listed.AuthorID != userID && !s.repos.writesOrdinarily(ctx, fork, userID) {
 			continue
 		}
+		if s.repos.bannedMayPush(ctx, base, fork) {
+			continue
+		}
 		tip := s.code.RefHash(ctx, FullView(fork), plumbing.NewBranchReferenceName(listed.HeadBranch))
 		if tip == "" || tip == listed.HeadSHA {
 			continue

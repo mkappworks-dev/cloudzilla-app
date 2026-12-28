@@ -6,6 +6,7 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 )
 
 func createLabels(groups []CreateGroup) map[string][]string {
@@ -43,6 +44,14 @@ func TestCreateMenu_PlainPageHasOnlyTheAlwaysGroup(t *testing.T) {
 }
 
 func TestCreateMenu_Repo(t *testing.T) {
+	no := components.ContributionNotice{Message: "No."}
+	refused := func(actions ...model.ContributionAction) map[model.ContributionAction]components.ContributionNotice {
+		out := map[model.ContributionAction]components.ContributionNotice{}
+		for _, a := range actions {
+			out[a] = no
+		}
+		return out
+	}
 	all := RepoSubnavInfo{AllowIssues: true, AllowDiscussions: true, AllowWiki: true, CanWrite: true, DefaultBranch: "main"}
 	for _, tc := range []struct {
 		name string
@@ -50,7 +59,8 @@ func TestCreateMenu_Repo(t *testing.T) {
 		want []string
 	}{
 		{"writer", all, []string{"New issue", "New pull request", "New discussion", "New file", "New release", "New milestone", "New wiki page"}},
-		{"reader", RepoSubnavInfo{AllowIssues: true, AllowDiscussions: true, AllowWiki: true, DefaultBranch: "main"}, []string{"New issue", "New pull request"}},
+		{"reader", RepoSubnavInfo{AllowIssues: true, AllowDiscussions: true, AllowWiki: true, DefaultBranch: "main", Refused: refused(model.ContributeDiscussions)}, []string{"New issue", "New pull request"}},
+		{"banned reader", RepoSubnavInfo{AllowIssues: true, AllowDiscussions: true, DefaultBranch: "main", Refused: refused(model.ContributionActions...)}, nil},
 		{"mirror", RepoSubnavInfo{AllowIssues: true, AllowDiscussions: true, AllowWiki: true, CanWrite: true, DefaultBranch: "main", IsMirror: true, ContentReadOnly: true},
 			[]string{"New issue", "New discussion", "New milestone", "New wiki page"}},
 		{"archived", RepoSubnavInfo{AllowIssues: true, AllowDiscussions: true, AllowWiki: true, CanWrite: true, DefaultBranch: "main", ContentReadOnly: true},

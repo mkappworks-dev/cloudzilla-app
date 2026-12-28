@@ -24,10 +24,13 @@ type ConversationViewer struct {
 	PullNumber int
 	PullOpen   bool
 	ThreadResolvers
-	Username string
+	Username    string
+	CantComment bool
 }
 
 func (v ConversationViewer) SignedIn() bool { return v.ViewerID != 0 }
+
+func (v ConversationViewer) CanComment() bool { return v.SignedIn() && !v.CantComment }
 
 func (v ConversationViewer) Wrote(authorID int64) bool { return v.SignedIn() && authorID == v.ViewerID }
 
@@ -204,7 +207,7 @@ type ReactionFragData struct {
 	RepoName  string
 	CommentID int64
 	Reactions []model.ReactionSummary
-	LoggedIn  bool
+	CanReact  bool
 }
 
 type SavedRepliesFragData struct {

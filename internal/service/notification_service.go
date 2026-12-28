@@ -512,6 +512,21 @@ func (s *NotificationService) NotifyBranchInvite(ctx context.Context, repo model
 	})
 }
 
+func (s *NotificationService) NotifyContributorApproved(ctx context.Context, repo model.Repository, actorID int64, actorName string, approvedID int64) {
+	s.notifyAddressed(ctx, &repo, &model.Notification{
+		UserID:       approvedID,
+		ActorID:      actorID,
+		ActorName:    actorName,
+		Type:         model.NotifContributorApproved,
+		RepoID:       repo.ID,
+		RepoName:     repo.Name,
+		OwnerName:    repo.OwnerName,
+		SubjectID:    repo.ID,
+		SubjectURL:   "/" + repo.OwnerName + "/" + repo.Name,
+		SubjectTitle: repo.OwnerName + "/" + repo.Name,
+	})
+}
+
 // It names a person, not a repository or a thread, so it skips the read check and can't be unsubscribed from.
 func (s *NotificationService) NotifyFollowed(ctx context.Context, followeeID, followerID int64, followerName string) {
 	if followeeID == followerID {

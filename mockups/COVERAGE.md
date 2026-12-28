@@ -409,6 +409,13 @@ Some controls and forms have no behaviour. In particular:
   state's Clear filters); `project_board.html#q=label:ui` filters the board in the browser (also `assignee:`,
   `no:assignee`, `type:`); `#q=label:bug+label:bgu` adds a label no card has, listed ticked at the top of the Label
   menu.
+- **Mock-only state (spec `2026-12-28-pull-request-access`):** `?may=approved`, `?may=anon` and `?may=banned` draw a
+  page for someone the Contributions settings refuse: the line in place of the button in `pulls.html`, `issues.html` and
+  `discussions.html`, the refused form in `pull_new.html`, `issue_new.html` and `discussion_new.html`, and the box in
+  place of the comment form in `issue_detail.html`, `discussion_detail.html` and `pr.html#tab=conversation`
+  (`contribution.js`). The **+** menu then loses its repository group. `compare.html#viewer=reader`, `#viewer=visitor`
+  and `#viewer=banned` do the same there. `pr.html?may=author` tells the team that the author is banned. The settings
+  themselves are `settings.html#contributions` (`repo_settings_contributions.templ`).
 - **Mock-only state:** `issues.html?selected=1`, `issues_closed.html?selected=1` and `pulls.html?selected=1` open with
   the first two rows ticked, which shows the bulk selection bar (Close or Reopen, then Label, Assignee and Milestone
   menus; the first row has labels `bug` and `db` and assignee `daisy`, the second only `db`, so the menus show all, some

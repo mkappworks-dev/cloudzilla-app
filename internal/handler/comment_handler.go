@@ -279,7 +279,7 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 			toastWithLink(w, "Comment added", "View", commentURL)
 		}
 		h.render(w, h.withAvatars(r, comment.AuthorName), fragments.Conversation(view.PullConversation{
-			ConversationViewer: conversationViewer(r, repo, pull, h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)),
+			ConversationViewer: h.conversationViewer(r, repo, pull, h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)),
 			First:              view.RenderedComment{Comment: *comment, BodyHTML: h.bodyRenderer(r, repo, comment.Body)(comment.Body, comment.ImportedAuthor)},
 		}))
 		return
@@ -381,13 +381,14 @@ const (
 	movedToUnresolved = "Moved to Unresolved"
 )
 
-func conversationViewer(r *http.Request, repo *model.Repository, pull *model.PullRequest, canWrite bool) view.ConversationViewer {
+func (h *Handler) conversationViewer(r *http.Request, repo *model.Repository, pull *model.PullRequest, canWrite bool) view.ConversationViewer {
 	who := view.ConversationViewer{
 		Owner: repo.OwnerName, RepoName: repo.Name, PullNumber: pull.Number, PullOpen: pull.State == model.PRStateOpen,
 		ThreadResolvers: view.ThreadResolvers{PullAuthorID: pull.AuthorID, CanWrite: canWrite},
 	}
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
-		who.ViewerID, who.Username = claims.UserID, claims.Username
+		n := h.commentNotice(r, repo, model.CommentSubject{Kind: model.OnPull, ID: pull.ID})
+		who.ViewerID, who.Username, who.CantComment = n.Actor(claims.UserID), claims.Username, n.Refused()
 	}
 	return who
 }
@@ -404,7 +405,7 @@ func (h *Handler) renderPullConversation(w http.ResponseWriter, r *http.Request,
 	for i, c := range comments {
 		rendered[i] = view.RenderedComment{Comment: c, BodyHTML: render(c.Body, c.ImportedAuthor)}
 	}
-	conversation := view.PullConversations(rendered, conversationViewer(r, repo, pull, h.Services.Repo.CanWrite(r.Context(), repo, viewerIDOf(r))))[0]
+	conversation := view.PullConversations(rendered, h.conversationViewer(r, repo, pull, h.Services.Repo.CanWrite(r.Context(), repo, viewerIDOf(r))))[0]
 	conversation.ConversationCardState = state
 	h.render(w, h.withAvatars(h.withOfferedNames(r, repo.ID), commentAuthors(rendered)...), fragments.Conversation(conversation))
 }

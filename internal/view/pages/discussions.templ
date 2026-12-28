@@ -25,7 +25,9 @@ templ Discussions(data view.DiscussionsData) {
 				<div class="min-w-0">
 					<h1 id="disc-title" class="text-2xl font-semibold tracking-tight">Discussions</h1>
 				</div>
-				if data.CanWrite {
+				if n := data.Refusal(model.ContributeDiscussions); n.Refused() {
+					@components.ContributionLine(n)
+				} else {
 					@components.LinkButton("/"+data.Owner+"/"+data.RepoName+"/discussions/new", components.ButtonDefault, components.ButtonSizeDefault, nil) {
 						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false">
 							<path d="M12 5v14M5 12h14"></path>
@@ -162,7 +164,7 @@ templ discussionsEmpty(data view.DiscussionsData) {
 	switch {
 		case data.StateFilter != "open":
 			@components.EmptyStateAction("No "+data.StateFilter+" discussions.", "Discussions land here once they are "+data.StateFilter+".", data.StateURLs["open"], "View open discussions")
-		case data.CanWrite:
+		case data.CurrentUser != nil && !data.Refusal(model.ContributeDiscussions).Refused():
 			@components.EmptyStateAction("No open discussions.", "Start one to ask a question, share an idea or gather feedback before it becomes an issue.", "/"+data.Owner+"/"+data.RepoName+"/discussions/new", "New discussion")
 		default:
 			@components.EmptyStateAction("No open discussions.", "Discussions are where this project's questions and ideas live. Check back later.", "", "")

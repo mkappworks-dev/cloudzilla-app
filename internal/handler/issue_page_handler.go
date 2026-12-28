@@ -272,6 +272,7 @@ func (h *Handler) PageIssueDetail(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, pages.IssueDetail(view.IssueDetailData{
 		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "issues", canManage).
 			WithVisit("issue", issue.Title, fmt.Sprintf("/%s/%s/issues/%d", owner, repoName, issue.Number), issue.Number),
+		Commenting:         h.commentNotice(r, repo, model.CommentSubject{Kind: model.OnIssue, ID: issue.ID}),
 		Repo:               *repo,
 		Issue:              *issue,
 		Comments:           rendered,

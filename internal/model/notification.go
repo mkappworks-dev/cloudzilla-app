@@ -5,28 +5,29 @@ import "time"
 type NotificationType string
 
 const (
-	NotifIssueComment      NotificationType = "issue_comment"
-	NotifPRComment         NotificationType = "pr_comment"
-	NotifIssueClosed       NotificationType = "issue_closed"
-	NotifIssueReopened     NotificationType = "issue_reopened"
-	NotifPRMerged          NotificationType = "pr_merged"
-	NotifPRClosed          NotificationType = "pr_closed"
-	NotifPROpened          NotificationType = "pr_opened"
-	NotifPRReview          NotificationType = "pr_review"
-	NotifMention           NotificationType = "mention"
-	NotifDiscussionReply   NotificationType = "discussion_reply"
-	NotifRepoTransfer      NotificationType = "repo_transfer"
-	NotifSecretAlert       NotificationType = "secret_alert"
-	NotifSecretAllowed     NotificationType = "secret_allowed"
-	NotifTokenRevoked      NotificationType = "token_revoked"
-	NotifReviewRequested   NotificationType = "review_requested"
-	NotifAssigned          NotificationType = "assigned"
-	NotifRunFailed         NotificationType = "run_failed"
-	NotifMirrorFailed      NotificationType = "mirror_failed"
-	NotifAutoMergeDisabled NotificationType = "auto_merge_disabled"
-	NotifFollowed          NotificationType = "followed"
-	NotifDeploymentReview  NotificationType = "deployment_review"
-	NotifBranchInvite      NotificationType = "branch_invite"
+	NotifIssueComment        NotificationType = "issue_comment"
+	NotifPRComment           NotificationType = "pr_comment"
+	NotifIssueClosed         NotificationType = "issue_closed"
+	NotifIssueReopened       NotificationType = "issue_reopened"
+	NotifPRMerged            NotificationType = "pr_merged"
+	NotifPRClosed            NotificationType = "pr_closed"
+	NotifPROpened            NotificationType = "pr_opened"
+	NotifPRReview            NotificationType = "pr_review"
+	NotifMention             NotificationType = "mention"
+	NotifDiscussionReply     NotificationType = "discussion_reply"
+	NotifRepoTransfer        NotificationType = "repo_transfer"
+	NotifSecretAlert         NotificationType = "secret_alert"
+	NotifSecretAllowed       NotificationType = "secret_allowed"
+	NotifTokenRevoked        NotificationType = "token_revoked"
+	NotifReviewRequested     NotificationType = "review_requested"
+	NotifAssigned            NotificationType = "assigned"
+	NotifRunFailed           NotificationType = "run_failed"
+	NotifMirrorFailed        NotificationType = "mirror_failed"
+	NotifAutoMergeDisabled   NotificationType = "auto_merge_disabled"
+	NotifFollowed            NotificationType = "followed"
+	NotifDeploymentReview    NotificationType = "deployment_review"
+	NotifBranchInvite        NotificationType = "branch_invite"
+	NotifContributorApproved NotificationType = "contributor_approved"
 )
 
 // Must list every NotificationType and stay in step with the notifications_type_check constraint.
@@ -53,6 +54,7 @@ var AllNotificationTypes = []NotificationType{
 	NotifFollowed,
 	NotifDeploymentReview,
 	NotifBranchInvite,
+	NotifContributorApproved,
 }
 
 type Notification struct {

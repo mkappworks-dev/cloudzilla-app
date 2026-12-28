@@ -168,7 +168,7 @@ func (w *leakWorld) fill(pattern string, t target, bySHA bool) (path string, nam
 		{"tag", "{tagName}"}: "v1", {"download", "{tag}"}: "v1", {"environments", "{name}"}: "production", {"environments", "{env}"}: "production", {"objects", "{oid}"}: strings.Repeat("0", 64),
 	}
 	// Rows of these say nothing of a branch, and one that isn't there will do.
-	others := "discussions replies hooks keys labels releases assets protections tag-protections push-mirrors artifacts caches runners reviews line_comments " +
+	others := "approved bans discussions replies hooks keys labels releases assets protections tag-protections push-mirrors artifacts caches runners reviews line_comments " +
 		"container generic {name} {version} {tag} download secrets locks settings gists raw import imports Groups ResourceTypes Schemas Users orgs teams topic invite complete reset unsubscribe static avatars v2 attachments"
 	var out []string
 	before := ""

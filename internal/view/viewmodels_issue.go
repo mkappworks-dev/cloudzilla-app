@@ -41,6 +41,7 @@ type IssuesData struct {
 
 type IssueDetailData struct {
 	BasePage
+	Commenting         components.ContributionNotice
 	Repo               model.Repository
 	Issue              model.Issue
 	Comments           []RenderedComment

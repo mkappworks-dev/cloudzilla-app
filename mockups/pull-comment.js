@@ -25,6 +25,8 @@
   var form = document.getElementById('comment-form');
   var input = document.getElementById('pr-comment-body');
   var button = document.querySelector('[data-comment-open]');
+  // The mock's other scripts use the panel, so a viewer who may not comment only loses the button.
+  if (['approved', 'anon', 'banned'].indexOf(new URLSearchParams(location.search).get('may')) >= 0) button.style.display = 'none';
 
   function posted() { return JSON.parse(sessionStorage.getItem(POSTED)) || []; }
   function label() {

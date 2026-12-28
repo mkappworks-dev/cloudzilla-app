@@ -70,7 +70,8 @@ func (s *ContributionStore) Standing(ctx context.Context, repoID, userID int64) 
 
 func (s *ContributionStore) ListApproved(ctx context.Context, repoID int64) ([]model.ApprovedContributor, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT a.id, COALESCE(by.username, ''), a.created_at, a.user_id, u.username, a.team_id, o.name, t.slug
+		`SELECT a.id, COALESCE(by.username, ''), a.created_at,
+		        (SELECT COUNT(*) FROM team_members m WHERE m.team_id = a.team_id), a.user_id, u.username, a.team_id, o.name, t.slug
 		 FROM repo_approved_contributors a
 		 LEFT JOIN users u ON u.id = a.user_id
 		 LEFT JOIN teams t ON t.id = a.team_id
@@ -84,7 +85,7 @@ func (s *ContributionStore) ListApproved(ctx context.Context, repoID int64) ([]m
 	var out []model.ApprovedContributor
 	for rows.Next() {
 		var c model.ApprovedContributor
-		if c.BranchAllowance, err = scanAllowance(rows, &c.ID, &c.AddedBy, &c.CreatedAt); err != nil {
+		if c.BranchAllowance, err = scanAllowance(rows, &c.ID, &c.AddedBy, &c.CreatedAt, &c.Members); err != nil {
 			return nil, err
 		}
 		out = append(out, c)

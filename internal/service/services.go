@@ -202,7 +202,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	pullEventSvc := NewPullEventService(stores.PullEvent)
 	stackSvc := NewStackService(stores.Stack, stores.Pull).WithRefAccess(refAccessSvc)
 	repoSvc.WithBans(stores.Contribution)
-	contributionSvc := NewContributionService(stores.Contribution, repoSvc).WithPeople(stores.User, auditSvc)
+	contributionSvc := NewContributionService(stores.Contribution, repoSvc).WithPeople(stores.User, stores.Team, auditSvc, notifSvc)
 	pullSvc := NewPullService(stores.Pull, stores.Repo, repoSvc).WithAutoMergeNotifier(notifSvc).WithReviewThreads(stores.PullReviewThread).WithCIDeps(
 		code, commitStatusSvc, stores.PullReview, stores.Label, stores.Assignee, stores.Comment,
 	).WithReviewerDeps(stores.ContributorStats, stores.User).WithMentionStore(stores.Mention).WithIssueStore(stores.Issue).WithBranchProtections(stores.BranchProtection).WithThreadSubscriptions(threadSubSvc).WithPullEvents(pullEventSvc).WithStacks(stackSvc).WithRefAccess(refAccessSvc).WithContributions(contributionSvc)

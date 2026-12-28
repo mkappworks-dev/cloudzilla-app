@@ -45,12 +45,7 @@ func (h *Handler) ListReactions(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	loggedIn := false
-	var callerID int64
-	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
-		callerID = claims.UserID
-		loggedIn = true
-	}
+	callerID := viewerIDOf(r)
 
 	if !h.seesComment(r, repo, commentID) {
 		writeError(w, http.StatusNotFound, "comment not found")
@@ -66,7 +61,7 @@ func (h *Handler) ListReactions(w http.ResponseWriter, r *http.Request) {
 		RepoName:  repoName,
 		CommentID: commentID,
 		Reactions: reactions,
-		LoggedIn:  loggedIn,
+		CanReact:  callerID != 0 && !h.commentNotice(r, repo, model.CommentSubject{Kind: model.OnComment, ID: commentID}).Refused(),
 	}))
 }
 
@@ -122,7 +117,7 @@ func (h *Handler) ToggleReaction(w http.ResponseWriter, r *http.Request) {
 		RepoName:  repoName,
 		CommentID: commentID,
 		Reactions: reactions,
-		LoggedIn:  true,
+		CanReact:  true,
 	}))
 }
 

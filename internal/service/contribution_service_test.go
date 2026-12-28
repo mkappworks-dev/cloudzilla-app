@@ -133,7 +133,7 @@ func TestContributionCheck_AdminModeIsRecordedOnlyWhenItWasNeeded(t *testing.T) 
 	}
 
 	ctx, st := fresh()
-	if err := e.svcs.Contribution.WouldRefuse(ctx, e.repo, admin, model.ContributePulls); err != nil || st.Used() {
+	if err := e.svcs.Contribution.WouldRefuse(ctx, e.repo, &admin, model.ContributePulls); err != nil || st.Used() {
 		t.Errorf("showing the button: %v, used = %v", err, st.Used())
 	}
 	if err := e.svcs.Contribution.Check(ctx, e.repo, admin, model.ContributePulls); err != nil || !st.Used() {

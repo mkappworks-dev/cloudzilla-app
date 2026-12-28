@@ -128,7 +128,9 @@ templ IssueDetail(data view.IssueDetailData) {
 					</ol>
 
 					if !data.Issue.IsLocked || data.CanManage {
-						if data.BasePage.CurrentUser != nil {
+						if data.Commenting.Refused() {
+							@components.ContributionBox(data.Commenting)
+						} else if data.BasePage.CurrentUser != nil {
 							@issueEditingBar(data.Issue.State == "open")
 							<div class="group-has-[#issue-edit-form]/issue:hidden">
 							@components.CommentEditor(templ.Attributes{

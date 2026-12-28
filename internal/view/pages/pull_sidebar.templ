@@ -113,6 +113,9 @@ templ needsALook(data view.PullDetailData, conversation bool) {
 				<path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path>
 			}
 			{{ title, note := lookComments(data.ConversationCounts, data.Pull.State == model.PRStateOpen) }}
+			if data.ConversationCounts.Total == 0 && data.Commenting.Refused() {
+				{{ note = "" }}
+			}
 			@lookText(title, note)
 		</a>
 		if row, ok := ownReviewRow(data); ok {

@@ -25,11 +25,15 @@ templ Issues(data view.IssuesData) {
 				<div class="min-w-0">
 					<h1 id="issues-title" class="text-2xl font-semibold tracking-tight">Issues</h1>
 				</div>
-				@components.LinkButton("/"+data.Owner+"/"+data.RepoName+"/issues/new", components.ButtonDefault, components.ButtonSizeDefault, nil) {
-					<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false">
-						<path d="M12 5v14M5 12h14"></path>
-					</svg>
-					New issue
+				if n := data.Refusal(model.ContributeIssues); n.Refused() {
+					@components.ContributionLine(n)
+				} else {
+					@components.LinkButton("/"+data.Owner+"/"+data.RepoName+"/issues/new", components.ButtonDefault, components.ButtonSizeDefault, nil) {
+						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true" focusable="false">
+							<path d="M12 5v14M5 12h14"></path>
+						</svg>
+						New issue
+					}
 				}
 			</section>
 

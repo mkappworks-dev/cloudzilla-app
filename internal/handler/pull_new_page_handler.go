@@ -303,6 +303,7 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 			Repo:           *repo,
 			Owner:          owner,
 			RepoName:       repoName,
+			Title:          title,
 			TemplateBody:   body,
 			Branches:       branches,
 			BranchesFailed: listErr != nil,

@@ -22,7 +22,9 @@ templ pullConversationBody(data view.PullDetailData) {
 		@pullSidebar(data, true)
 		<div class="min-w-0 flex flex-col gap-6 lg:col-start-1 lg:row-start-1">
 			@pullConversations(data)
-			if data.BasePage.CurrentUser != nil {
+			if data.Commenting.Refused() {
+				@components.ContributionBox(data.Commenting)
+			} else if data.BasePage.CurrentUser != nil {
 				<noscript>
 					@plainCommentForm(apiBase + "/comments")
 				</noscript>

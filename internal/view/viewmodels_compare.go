@@ -26,5 +26,7 @@ type ComparePageData struct {
 	NotInNetwork string
 	CreateURL    string
 	CreateNote   string
-	SwapURL      string
+	// Set beside a note that signing in may answer.
+	CreateSignInURL string
+	SwapURL         string
 }

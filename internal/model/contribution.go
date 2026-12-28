@@ -11,6 +11,8 @@ const (
 	ContributeComments    ContributionAction = "comments"
 )
 
+var ContributionActions = []ContributionAction{ContributePulls, ContributeIssues, ContributeDiscussions, ContributeComments}
+
 // CommentSubject is what a comment or a reaction goes on.
 type CommentSubject struct {
 	Kind CommentSubjectKind
@@ -88,6 +90,8 @@ type ContributionStanding struct {
 type ApprovedContributor struct {
 	ID int64
 	BranchAllowance
+	// How many people a team has.
+	Members int
 	// Empty when the account that added it is gone.
 	AddedBy   string
 	CreatedAt time.Time

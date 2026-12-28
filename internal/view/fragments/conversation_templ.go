@@ -922,7 +922,7 @@ func Conversation(c view.PullConversation) templ.Component {
 				ConversationViewer: c.ConversationViewer,
 				CardID:             c.DOMID(),
 				ReplyID:            replyID,
-				CanReply:           c.SignedIn(),
+				CanReply:           c.CanComment(),
 				CanResolve:         c.CanResolve(c.First.AuthorID),
 				Resolved:           c.Resolved(),
 				ResolveURL:         c.APIBase() + "/comments/" + strconv.FormatInt(c.First.ID, 10) + "/" + resolveVerb(c.Resolved()),
@@ -1314,7 +1314,7 @@ func conversationComment(c view.PullConversation, m view.RenderedComment, first 
 func conversationCommentActions(c view.PullConversation, m view.RenderedComment, first bool, replyID string) commentActionsData {
 	id := strconv.FormatInt(m.ID, 10)
 	a := commentActionsData{Link: "#comment-" + id}
-	if c.SignedIn() {
+	if c.CanComment() {
 		a.ReplyID, a.Quote = replyID, m.Body
 	}
 	if c.Wrote(m.AuthorID) {

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -364,6 +365,16 @@ func (s *RepoService) follows(ctx context.Context, pr model.PullRequest, pusherI
 		return false
 	}
 	return !banned
+}
+
+// Nothing records who made a push that wasn't followed, so it may be of anybody banned from base who can write to fork.
+func (s *RepoService) bannedMayPush(ctx context.Context, base, fork *model.Repository) bool {
+	bans, err := s.bans.ListBans(ctx, base.ID)
+	if err != nil {
+		slog.Error("fork pull request not moved: ban list failed", "repo_id", base.ID, "error", err)
+		return true
+	}
+	return slices.ContainsFunc(bans, func(b model.RepoBan) bool { return s.writesOrdinarily(ctx, fork, b.UserID) })
 }
 
 func (s *RepoService) syncForkPull(ctx context.Context, head *model.Repository, branch string, pr model.PullRequest) {

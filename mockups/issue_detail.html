@@ -433,7 +433,7 @@ Two things would help:
           <p class="text-[13px] text-muted-foreground flex-1">Finish editing to comment.</p>
           <button type="button" disabled class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium h-9 px-3 text-[13px] border border-transparent bg-muted text-muted-foreground pointer-events-none">Close issue</button>
         </div>
-        <section id="comment-composer" aria-label="Add a comment">
+        <section data-comment-box id="comment-composer" aria-label="Add a comment">
           <form class="rounded-md border border-input bg-field overflow-hidden" onsubmit="return false">
             <header class="px-3 py-2 border-b border-border flex items-center gap-2">
               <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" aria-hidden="true">M</span>
@@ -678,6 +678,7 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
 })();
 </script>
 <script src="imported-author.js"></script>
+<script src="contribution.js"></script>
 <script src="saved-replies.js"></script>
 </body>
 </html>

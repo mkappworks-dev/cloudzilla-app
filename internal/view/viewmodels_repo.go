@@ -289,6 +289,7 @@ type RepoSettingsData struct {
 	BasePage
 	Repo              model.Repository
 	PullSettings      model.PullSettings
+	Contributions     ContributionSettings
 	Owner             string
 	RepoName          string
 	Webhooks          []model.Webhook
@@ -311,6 +312,14 @@ type RepoSettingsData struct {
 	CI                *CISettings
 	CICaches          *CICaches
 	Confirm           components.ConfirmFactors
+}
+
+type ContributionSettings struct {
+	Owner    string
+	RepoName string
+	Levels   model.ContributionLevels
+	Approved []model.ApprovedContributor
+	Bans     []model.RepoBan
 }
 
 type RepoTransfersData struct {

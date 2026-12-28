@@ -31,6 +31,8 @@ templ PullChecks(data view.PullChecksData) {
 			HeadCI:        data.HeadCI,
 			Blockers:      data.Blockers,
 			Stack:         data.Stack,
+			Commenting:    data.Commenting,
+			HeadPaused:    data.HeadPaused,
 		}, pullChecksBody(data))
 	}
 }
