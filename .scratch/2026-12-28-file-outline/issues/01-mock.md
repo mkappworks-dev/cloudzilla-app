@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-human
+Status: done
 Blocked by: None
 
 Spec: [../spec.md](../spec.md) (The page)
@@ -14,5 +14,5 @@ Spec: [../spec.md](../spec.md) (The page)
 
 ## Acceptance criteria
 
-- [ ] The user approved the layout
+- [x] The user approved the layout
 - [x] Checked in light and dark at 1440, 1280, 820 and 390
