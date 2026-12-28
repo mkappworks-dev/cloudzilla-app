@@ -23,6 +23,8 @@ type DiscussionService struct {
 	discussions *store.DiscussionStore
 	repos       *store.RepoStore
 	threads     threadAutoSubscriber
+
+	contributions *ContributionService
 }
 
 func NewDiscussionService(discussions *store.DiscussionStore, repos *store.RepoStore) *DiscussionService {
@@ -31,6 +33,11 @@ func NewDiscussionService(discussions *store.DiscussionStore, repos *store.RepoS
 
 func (s *DiscussionService) WithThreadSubscriptions(t threadAutoSubscriber) *DiscussionService {
 	s.threads = t
+	return s
+}
+
+func (s *DiscussionService) WithContributions(c *ContributionService) *DiscussionService {
+	s.contributions = c
 	return s
 }
 
@@ -87,6 +94,9 @@ func (s *DiscussionService) Create(ctx context.Context, owner, repoName string, 
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
 	if err != nil {
 		return nil, fmt.Errorf("repo not found: %w", err)
+	}
+	if err := s.contributions.Check(ctx, repo, authorID, model.ContributeDiscussions, false); err != nil {
+		return nil, err
 	}
 	d := &model.Discussion{
 		RepoID:     repo.ID,

@@ -123,6 +123,9 @@ func (h *Handler) CreateIssue(w http.ResponseWriter, r *http.Request) {
 		vis = "public"
 	}
 	issue, err := h.Services.Issue.Create(r.Context(), owner, repoName, claims.UserID, req.Title, req.Body, vis)
+	if refusedContribution(w, err) {
+		return
+	}
 	switch {
 	case errors.Is(err, service.ErrTitleRequired):
 		writeError(w, http.StatusUnprocessableEntity, "title is required")

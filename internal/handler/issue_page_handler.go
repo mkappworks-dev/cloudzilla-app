@@ -315,6 +315,10 @@ func (h *Handler) PageNewIssue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if h.refusedForm(w, r, repo, claims.UserID, model.ContributeIssues) {
+		return
+	}
+
 	templates, _ := h.Services.Code.GetIssueTemplates(r.Context(), refs, repo.DefaultBranch)
 	cfg := h.issueTemplateConfig(r.Context(), refs, repo, templates)
 
@@ -533,6 +537,9 @@ func (h *Handler) PageNewIssueSubmit(w http.ResponseWriter, r *http.Request) {
 		h.render(w, h.withAvatars(r, data.Collaborators...), pages.IssueNew(data))
 	}
 
+	if h.refusedSubmit(w, r, repo, claims.UserID, model.ContributeIssues, func(msg string) { renderErr(msg, "") }) {
+		return
+	}
 	if title == "" {
 		renderErr("", "Title is required.")
 		return

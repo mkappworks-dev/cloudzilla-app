@@ -1,0 +1,28 @@
+package pages
+
+import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
+)
+
+templ ContributionRefused(data view.ContributionRefusedData) {
+	@layout.Base(data.BasePage, data.Title+" · "+data.Owner+"/"+data.RepoName) {
+		<div class="space-y-6">
+			<section aria-labelledby="refused-title">
+				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
+					<a href={ templ.SafeURL("/" + data.Owner + "/" + data.RepoName) } class="hover:underline">{ data.RepoName }</a>
+					<span aria-hidden="true">·</span>
+					<a href={ templ.SafeURL(data.ListURL) } class="hover:underline">{ data.ListLabel }</a>
+				</p>
+				<h1 id="refused-title" class="text-2xl font-semibold tracking-tight">{ data.Title }</h1>
+			</section>
+			<div class="bg-card border border-border rounded-lg p-8 text-center flex flex-col items-center gap-4">
+				<p class="text-foreground font-medium">{ data.Message }</p>
+				@components.LinkButton(data.ListURL, components.ButtonOutline, components.ButtonSizeSM, nil) {
+					Back to { data.ListLabel }
+				}
+			</div>
+		</div>
+	}
+}

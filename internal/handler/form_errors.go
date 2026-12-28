@@ -25,6 +25,9 @@ func pullNoChangesMessage(base string) string {
 // Errors the user can act on get their own message; anything else is logged and replaced, because store and driver errors
 // carry constraint names and SQLSTATEs.
 func createFailedMessage(err error, what string, logAttrs ...any) string {
+	if msg := service.ContributionRefusal(err); msg != "" {
+		return msg
+	}
 	switch {
 	case errors.Is(err, service.ErrTitleTooLong):
 		return titleTooLongMessage()

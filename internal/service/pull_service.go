@@ -41,6 +41,7 @@ type PullService struct {
 	notifs        autoMergeNotifier
 	stacks        *StackService
 	access        *RefAccessService
+	contributions *ContributionService
 }
 
 type autoMergeNotifier interface {
@@ -94,6 +95,11 @@ func (s *PullService) startRuns(repo *model.Repository, pr model.PullRequest, ac
 
 func NewPullService(pulls *store.PullStore, repos *store.RepoStore, repoSvc *RepoService) *PullService {
 	return &PullService{pulls: pulls, repos: repos, repoSvc: repoSvc}
+}
+
+func (s *PullService) WithContributions(c *ContributionService) *PullService {
+	s.contributions = c
+	return s
 }
 
 func (s *PullService) WithRefAccess(a *RefAccessService) *PullService {
@@ -396,6 +402,10 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 	}
 	if repo.IsMirror {
 		return nil, ErrPullIntoMirror
+	}
+	// Before any branch is looked up, so the refusal says nothing about which branches exist.
+	if err := s.contributions.Check(ctx, repo, authorID, model.ContributePulls, false); err != nil {
+		return nil, err
 	}
 	headSrc, err := s.resolveHeadRepo(ctx, repo, headRepo, authorID, targets)
 	if err != nil {

@@ -59,6 +59,7 @@ type Services struct {
 	DeployKey          *DeployKeyService
 	BranchProtection   *BranchProtectionService
 	TagProtection      *TagProtectionService
+	Contribution       *ContributionService
 	PushRule           *PushRuleService
 	RepoSettingsFile   *RepoSettingsFileService
 	Reaction           *ReactionService
@@ -200,9 +201,10 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	orgSvc.WithAvatars(avatarSvc)
 	pullEventSvc := NewPullEventService(stores.PullEvent)
 	stackSvc := NewStackService(stores.Stack, stores.Pull).WithRefAccess(refAccessSvc)
+	contributionSvc := NewContributionService(stores.Contribution, repoSvc)
 	pullSvc := NewPullService(stores.Pull, stores.Repo, repoSvc).WithAutoMergeNotifier(notifSvc).WithReviewThreads(stores.PullReviewThread).WithCIDeps(
 		code, commitStatusSvc, stores.PullReview, stores.Label, stores.Assignee, stores.Comment,
-	).WithReviewerDeps(stores.ContributorStats, stores.User).WithMentionStore(stores.Mention).WithIssueStore(stores.Issue).WithBranchProtections(stores.BranchProtection).WithThreadSubscriptions(threadSubSvc).WithPullEvents(pullEventSvc).WithStacks(stackSvc).WithRefAccess(refAccessSvc)
+	).WithReviewerDeps(stores.ContributorStats, stores.User).WithMentionStore(stores.Mention).WithIssueStore(stores.Issue).WithBranchProtections(stores.BranchProtection).WithThreadSubscriptions(threadSubSvc).WithPullEvents(pullEventSvc).WithStacks(stackSvc).WithRefAccess(refAccessSvc).WithContributions(contributionSvc)
 	ciSecretSvc := NewCISecretService(stores.CISecret, secrets, repoSvc)
 	ciCacheSvc := NewCICacheService(stores.CICache, stores.WorkflowRun, stores.Repo, stores.Pull, cfg.CI)
 	workflowLogSvc := NewWorkflowLogService(stores.WorkflowLog, cfg.CI).WithSecrets(ciSecretSvc).WithCaches(ciCacheSvc)
@@ -256,7 +258,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	ssoSvc.WithAudit(auditSvc).WithGroupSync(groupSyncSvc)
 	issueCloser := NewIssueCloser(stores.Issue, stores.IssueEvent, stores.Repo, repoSvc, webhookSvc, notifSvc, eventSvc)
 	passwordResetSvc := NewPasswordResetService(stores.PasswordReset, stores.User, reauthSvc, emailSvc, cfg.Server.BaseURL).WithPasskeys(passkeySvc)
-	issueSvc := NewIssueService(stores.Issue, stores.Repo, stores.Pull, repoSvc).WithMentionStore(stores.Mention).WithEventStore(stores.IssueEvent).WithThreadSubscriptions(threadSubSvc)
+	issueSvc := NewIssueService(stores.Issue, stores.Repo, stores.Pull, repoSvc).WithMentionStore(stores.Mention).WithEventStore(stores.IssueEvent).WithThreadSubscriptions(threadSubSvc).WithContributions(contributionSvc)
 	ciEnvironmentSvc := NewCIEnvironmentService(stores.CIEnvironment, stores.User, stores.Team, ciSecretSvc, repoSvc, auditSvc).WithRuns(workflowRunSvc)
 	workflowRunSvc.WithEnvironments(ciEnvironmentSvc, func(repo model.Repository, run model.WorkflowRun, env model.CIEnvironment, users []int64) {
 		notifSvc.NotifyDeploymentReview(context.Background(), repo, run, env.Name, users)
@@ -334,6 +336,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		DeployKey:          NewDeployKeyService(stores.DeployKey, stores.SSHKey),
 		BranchProtection:   branchProtectionSvc,
 		TagProtection:      tagProtectionSvc,
+		Contribution:       contributionSvc,
 		PushRule:           pushRuleSvc,
 		RepoSettingsFile:   NewRepoSettingsFileService(stores.RepoSettings, stores.User, stores.Team, repoSvc).WithEffects(workflowRunSvc, pullSvc, auditSvc),
 		Reaction:           NewReactionService(stores.Reaction),
@@ -359,7 +362,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		Watch:              NewWatchService(stores.Watch, stores.Repo),
 		ThreadSubscription: threadSubSvc,
 		Event:              eventSvc,
-		Discussion:         NewDiscussionService(stores.Discussion, stores.Repo).WithThreadSubscriptions(threadSubSvc),
+		Discussion:         NewDiscussionService(stores.Discussion, stores.Repo).WithThreadSubscriptions(threadSubSvc).WithContributions(contributionSvc),
 		Gist:               NewGistService(stores.Gist),
 		Topic:              NewTopicService(stores.Topic),
 		Index:              index,

@@ -306,7 +306,13 @@ func (s *seeder) seedDiscussions() error {
 	if err != nil || len(categories) == 0 {
 		return fmt.Errorf("no discussion categories (err %v)", err)
 	}
+	// Visitors start most of them, which the default level keeps to people with write access.
+	open := model.DefaultContributionLevels()
+	open.Discussions = model.ContributionEveryone
 	for _, r := range s.repos {
+		if err := s.svcs.Contribution.SetLevels(s.ctx, r.ID, open); err != nil {
+			return err
+		}
 		if !chance(s.rng, 0.25+r.weight*0.5) {
 			continue
 		}

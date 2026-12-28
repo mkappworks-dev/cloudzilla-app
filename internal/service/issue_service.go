@@ -26,6 +26,8 @@ type IssueService struct {
 	mentions *store.MentionStore
 	events   *store.IssueEventStore
 	threads  threadAutoSubscriber
+
+	contributions *ContributionService
 }
 
 func NewIssueService(issues *store.IssueStore, repos *store.RepoStore, pulls *store.PullStore, repoSvc *RepoService) *IssueService {
@@ -34,6 +36,11 @@ func NewIssueService(issues *store.IssueStore, repos *store.RepoStore, pulls *st
 
 func (s *IssueService) WithThreadSubscriptions(t threadAutoSubscriber) *IssueService {
 	s.threads = t
+	return s
+}
+
+func (s *IssueService) WithContributions(c *ContributionService) *IssueService {
+	s.contributions = c
 	return s
 }
 
@@ -70,6 +77,9 @@ func (s *IssueService) Create(ctx context.Context, owner, repoName string, autho
 	}
 	if !s.repoSvc.CanRead(ctx, repo, &authorID) {
 		return nil, fmt.Errorf("forbidden: cannot create issues on this repository")
+	}
+	if err := s.contributions.Check(ctx, repo, authorID, model.ContributeIssues, false); err != nil {
+		return nil, err
 	}
 	if visibility == "private" && !s.repoSvc.CanWrite(ctx, repo, authorID) {
 		return nil, ErrPrivateIssueForbidden

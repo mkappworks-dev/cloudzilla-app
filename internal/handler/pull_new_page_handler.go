@@ -37,6 +37,10 @@ func (h *Handler) PageNewPull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if h.refusedForm(w, r, repo, claims.UserID, model.ContributePulls) {
+		return
+	}
+
 	templateBody, _ := h.Services.Code.GetPRTemplate(r.Context(), refs, repo.DefaultBranch)
 	branches, listErr := h.tryListBranches(r.Context(), refs, owner, repoName, repo.DefaultBranch)
 
@@ -319,6 +323,9 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 		}))
 	}
 
+	if h.refusedSubmit(w, r, repo, claims.UserID, model.ContributePulls, renderErr) {
+		return
+	}
 	if title == "" {
 		renderErr("Title is required")
 		return
