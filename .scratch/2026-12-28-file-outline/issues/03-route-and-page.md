@@ -3,15 +3,15 @@
 Created: 2026-12-28
 Category: enhancement
 Status: ready-for-agent
-Blocked by: 02
+Blocked by: 02, 04
 
 Spec: [../spec.md](../spec.md) (Reading a file, The page, Switches)
 
 ## What to build
 
 - `GET /{owner}/{repo}/outline/{sha}` with its limit, and the fragment with every state.
-- The button, column, box and sheet on the file page, the cookie, the script, `o` and its line in the `?` dialog, and
-  the file header's labels that turn into icons.
+- The button, column, box and sheet on the file page, the cookie, the script and `o` with its line in the `?`
+  dialog.
 - Headings of Markdown files.
 
 ## Acceptance criteria
