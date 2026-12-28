@@ -153,7 +153,7 @@ It fails for a route parameter it doesn't know, so a new kind of address needs a
 | Project boards                                                               | `pullVisibleTo`; a hidden card is blank, like a private issue's                                                             |
 | Code search, languages, dependencies                                         | The default branch only                                                                                                     |
 | Pulse, contributors, heatmap                                                 | Counted when a commit is published                                                                                          |
-| Activity feed, public profile                                                | No event is recorded                                                                                                        |
+| Activity feed, public profile                                                | No event is recorded, and `eventShown` hides those stored before the branch became private                                  |
 | Notifications, email, digest                                                 | Checked when sent and on every read ([notifications](./notifications.md))                                                   |
 | Webhooks, push mirrors                                                       | Nothing is sent ([webhooks](./webhooks.md), [repo-mirrors](./repo-mirrors.md))                                              |
 | Forks and template copies                                                    | Built from what everybody sees                                                                                              |
