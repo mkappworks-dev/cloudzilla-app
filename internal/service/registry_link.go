@@ -103,24 +103,28 @@ func (s *RegistryService) readSourceLabel(ctx context.Context, packageID int64, 
 	if size > maxConfigBytes {
 		return "", linkRefusal(ownerName, "the image config is larger than 1 MiB, so its label can't be read")
 	}
-	rc, err := s.backend.Get(ctx, blobKey(doc.Config.Digest))
-	if err != nil {
-		return "", fmt.Errorf("read image config: %w", err)
-	}
-	defer func() { _ = rc.Close() }()
-	raw, err := io.ReadAll(io.LimitReader(rc, maxConfigBytes+1))
-	if err != nil {
-		return "", fmt.Errorf("read image config: %w", err)
-	}
 	var cfg struct {
 		Config struct {
 			Labels map[string]string `json:"Labels"`
 		} `json:"config"`
 	}
-	if len(raw) > maxConfigBytes || json.Unmarshal(raw, &cfg) != nil {
-		return "", nil
+	if ok, err := s.readConfig(ctx, doc.Config.Digest, &cfg); err != nil || !ok {
+		return "", err
 	}
 	return cfg.Config.Labels[sourceLabel], nil
+}
+
+func (s *RegistryService) readConfig(ctx context.Context, digest string, into any) (ok bool, err error) {
+	rc, err := s.backend.Get(ctx, blobKey(digest))
+	if err != nil {
+		return false, fmt.Errorf("read image config: %w", err)
+	}
+	defer func() { _ = rc.Close() }()
+	raw, err := io.ReadAll(io.LimitReader(rc, maxConfigBytes+1))
+	if err != nil {
+		return false, fmt.Errorf("read image config: %w", err)
+	}
+	return len(raw) <= maxConfigBytes && json.Unmarshal(raw, into) == nil, nil
 }
 
 func (s *RegistryService) parseSourceLabel(label string) (owner, repo string, ok bool) {

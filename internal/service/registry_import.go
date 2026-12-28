@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/storage"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
@@ -100,6 +101,33 @@ func (s *RegistryService) repoRoom(ctx context.Context, repoID, packageID, addin
 		err = &repoLimitError{most}
 	}
 	return err
+}
+
+// Docker's first release was in March 2013. Reproducible builds write 1970 or 1980 instead of the real time.
+var firstImages = time.Date(2013, 3, 1, 0, 0, 0, 0, time.UTC)
+
+func believableBuild(t, now time.Time) bool {
+	const clockSkew = 24 * time.Hour
+	return !t.Before(firstImages) && t.Before(now.Add(clockSkew))
+}
+
+// An index names no time of its own, and it can't be older than the newest image in it.
+func (s *RegistryService) newestBuild(ctx context.Context, configs []string) (time.Time, error) {
+	var newest time.Time
+	for _, digest := range configs {
+		var cfg struct {
+			Created time.Time `json:"created"`
+		}
+		ok, err := s.readConfig(ctx, digest, &cfg)
+		// AddImage reports a layer that a sweep took meanwhile, and the import then brings it again.
+		if err != nil && !errors.Is(err, storage.ErrNotFound) {
+			return time.Time{}, err
+		}
+		if ok && believableBuild(cfg.Created, s.now()) && cfg.Created.After(newest) {
+			newest = cfg.Created
+		}
+	}
+	return newest, nil
 }
 
 func (s *RegistryService) importLayer(ctx context.Context, repo *model.Repository, packageID int64, digest string, size int64, fetch func(*os.File) error) error {

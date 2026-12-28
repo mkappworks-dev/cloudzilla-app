@@ -319,16 +319,28 @@ func (c *packageCopier) bring(ctx context.Context, it model.ImportItem, tag sour
 		return layerProblem(err)
 	}
 	if tag.created.IsZero() {
-		var err error
-		if tag.created, err = c.src.tagDate(ctx, c.img, tag.name); err != nil {
+		created, err := c.src.tagDate(ctx, c.img, tag.name)
+		if err != nil {
 			return err
 		}
+		if believableBuild(created, r.s.now()) {
+			tag.created = created
+		}
 	}
-	image := store.ImportedImage{PackageID: c.packageID, SourceKey: c.img.key, Tag: tag.name, Created: earlier(tag.created, r.s.now()), Manifests: tree.manifests}
+	image := store.ImportedImage{PackageID: c.packageID, SourceKey: c.img.key, Tag: tag.name, Manifests: tree.manifests}
 	for range importSweptTries {
 		if err := c.layers(ctx, tree.layers); err != nil {
 			return err
 		}
+		created := tag.created
+		if created.IsZero() {
+			built, err := r.s.registry.newestBuild(ctx, tree.configs)
+			if err != nil {
+				return err
+			}
+			created = *orTime(&built, c.img.created)
+		}
+		image.Created = earlier(created, r.s.now())
 		err := r.s.items.AddImage(ctx, r.repo.ID, it, image)
 		var missing *store.MissingLayersError
 		switch {
@@ -349,6 +361,7 @@ type imageTree struct {
 	bytes     int
 	manifests []store.ManifestRecord
 	layers    map[string]int64
+	configs   []string
 }
 
 var (
@@ -392,6 +405,9 @@ func (c *packageCopier) walk(ctx context.Context, tree *imageTree, ref string, s
 			}
 		}
 	} else {
+		if len(doc.Config.URLs) == 0 && !slices.Contains(tree.configs, doc.Config.Digest) {
+			tree.configs = append(tree.configs, doc.Config.Digest)
+		}
 		for _, d := range append([]descriptor{*doc.Config}, doc.Layers...) {
 			if len(d.URLs) > 0 {
 				continue

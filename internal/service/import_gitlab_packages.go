@@ -64,15 +64,16 @@ func (g *gitlabSource) imageTags(ctx context.Context, img sourceImage, _ string)
 	return out, "", err
 }
 
+// GitLab reads this date from the image's config, so it has none for an index.
 func (g *gitlabSource) tagDate(ctx context.Context, img sourceImage, tag string) (time.Time, error) {
 	var detail struct {
-		CreatedAt *time.Time `json:"created_at"`
+		CreatedAt time.Time `json:"created_at"`
 	}
 	_, err := g.get(ctx, g.endpoint(g.path(fmt.Sprintf("%s/%d/tags/%s", gitlabImages, img.id, url.PathEscape(tag))), nil), &detail)
 	if err != nil && !sourceRefused(err) {
 		return time.Time{}, err
 	}
-	return *orTime(detail.CreatedAt, img.created), nil
+	return detail.CreatedAt, nil
 }
 
 func (g *gitlabSource) imageRegistry(ctx context.Context, img sourceImage) (registryAccess, error) {

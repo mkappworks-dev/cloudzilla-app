@@ -63,6 +63,11 @@ account offered a pull request's [Outside author](#outside-authors).
 - **Names.** `ghcr.io/acme/worker` becomes `{host}/ada/worker`, and GitLab's `group/app/worker` becomes
   `ada/app/worker`. When the first part is the source repository's name, it becomes the name of the Repository here. A
   name that is in use, or belongs to another Repository of the owner, is reported and nothing is renamed to make it fit.
+- **Image dates.** The tag with the newest date shows as the latest. From GitHub, that is the date of the version.
+  GitLab names the build date of a single-platform image and none for a multi-platform one, which gets the newest build
+  date in the configs of its images. A build date before 2013 or in the future is ignored, because reproducible builds
+  write 1970 or 1980. A tag left without a date gets the one of GitLab's image repository. A retry doesn't change the
+  date of a tag that is already here.
 - **Generic packages** of GitLab keep name, version, file names and dates, and are checked against the SHA-256 that
   GitLab names. Of several files with one name in a version, the newest arrives. Names here allow no `+` or `~`.
 - **Which.** From GitHub, the packages of the repository's owner that are linked to the repository. One that isn't
