@@ -52,6 +52,7 @@ type SymbolService struct {
 	now   func() time.Time
 
 	listings symbolListings
+	touching sync.RWMutex
 
 	mu      sync.Mutex
 	wake    *sync.Cond
@@ -173,14 +174,24 @@ func (s *SymbolService) listing(ctx context.Context, repoID int64, repo *gogit.R
 	l.tooLarge, l.loadedAt = tooLarge, s.now()
 	s.listings.put(key, l)
 	if !tooLarge {
-		concurrency.Go("symbols.touch", func() { s.touch(context.WithoutCancel(ctx), repoID, l.blobs()) })
+		s.touch(ctx, repoID, l.blobs())
 	}
 	return l, nil
 }
 
+// touch marks rows as used, in the background because a large repository can take 20 seconds. Cleanup waits for it, so
+// call it before relying on the rows.
 func (s *SymbolService) touch(ctx context.Context, repoID int64, blobs []store.SymbolBlob) {
-	ctx, cancel := context.WithTimeout(ctx, time.Minute)
-	defer cancel()
+	s.touching.RLock()
+	concurrency.Go("symbols.touch", func() {
+		defer s.touching.RUnlock()
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
+		defer cancel()
+		s.markUsed(ctx, repoID, blobs)
+	})
+}
+
+func (s *SymbolService) markUsed(ctx context.Context, repoID int64, blobs []store.SymbolBlob) {
 	for len(blobs) > 0 {
 		n := min(len(blobs), symbolTouchBatch)
 		if err := s.store.Touch(ctx, repoID, blobs[:n], s.cfg.KeepDays/4); err != nil {
@@ -509,7 +520,16 @@ func readSymbolBlob(repo *gogit.Repository, hash plumbing.Hash) ([]byte, error) 
 func (s *SymbolService) Cleanup(ctx context.Context) (int64, error) {
 	var total int64
 	for {
+		// Not Lock: while that waits, no lookup could start.
+		for !s.touching.TryLock() {
+			select {
+			case <-ctx.Done():
+				return total, ctx.Err()
+			case <-time.After(50 * time.Millisecond):
+			}
+		}
 		n, err := s.store.DeleteUnused(ctx, s.cfg.KeepDays, symbolSweepBatch)
+		s.touching.Unlock()
 		total += n
 		if err != nil || n < symbolSweepBatch {
 			return total, err

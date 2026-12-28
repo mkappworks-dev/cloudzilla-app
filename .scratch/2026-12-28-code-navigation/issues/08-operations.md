@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 
 Spec: [../spec.md](../spec.md) (Settings; The index)
@@ -13,6 +13,6 @@ Spec: [../spec.md](../spec.md) (Settings; The index)
 
 ## Acceptance criteria
 
-- [ ] Off means no trace on the pages and 404 on the routes
-- [ ] Cleanup never removes data that a running lookup needs
-- [ ] A restored instance works and builds again
+- [x] Off means no trace on the pages and 404 on the routes
+- [x] Cleanup never removes data that a running lookup needs
+- [x] A restored instance works and builds again

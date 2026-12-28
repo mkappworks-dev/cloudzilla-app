@@ -301,6 +301,7 @@ func (l *symbolLookup) searchFolder(ctx context.Context, why SymbolReason) error
 		}
 	}
 	listing := newSymbolListing(files)
+	l.svc.touch(ctx, l.repoID, listing.blobs())
 	limited, cancel := context.WithTimeout(ctx, symbolFolderTimeout)
 	defer cancel()
 	err = l.svc.read(limited, l.repoID, l.repo, listing, l.answer.Folder, func(int, int) {})

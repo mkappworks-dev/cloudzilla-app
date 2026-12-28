@@ -396,20 +396,12 @@ func TestSymbols_Cleanup(t *testing.T) {
 	now = now.Add(time.Hour)
 	e.want("read again", e.lookup(v, sha, q), "a.go:3", "b.go:3")
 
-	e.exec(`UPDATE symbol_files SET used_on = CURRENT_DATE - 20 WHERE repo_id = $1`, e.repo.ID)
+	e.exec(`UPDATE symbol_files SET used_on = CURRENT_DATE - 31 WHERE repo_id = $1`, e.repo.ID)
 	now = now.Add(time.Hour)
 	e.lookup(v, sha, q)
-	fresh := 0
-	for range 100 {
-		if err := e.db.QueryRow(`SELECT count(*) FROM symbol_files WHERE repo_id = $1 AND used_on = CURRENT_DATE`, e.repo.ID).Scan(&fresh); err != nil {
-			t.Fatal(err)
-		}
-		if fresh == 2 {
-			return
-		}
-		time.Sleep(20 * time.Millisecond)
+	if _, err := e.svc.Cleanup(testCtx); err != nil || e.rows() != 2 {
+		t.Errorf("%d files left after a lookup, %v", e.rows(), err)
 	}
-	t.Errorf("a lookup kept %d of 2 files", fresh)
 }
 
 func TestSymbols_FoldersInsideEachOther(t *testing.T) {

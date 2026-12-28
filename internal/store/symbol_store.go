@@ -98,12 +98,17 @@ func (s *SymbolStore) Put(ctx context.Context, repoID int64, files []SymbolFile)
 }
 
 // Touch keeps rows from DeleteUnused. It leaves alone those touched in the last fresh days.
+// It never waits for a row, or it could deadlock with the deletion of the repository.
 func (s *SymbolStore) Touch(ctx context.Context, repoID int64, blobs []SymbolBlob, fresh int) error {
 	hashes, languages := blobColumns(blobs)
 	_, err := s.db.ExecContext(ctx,
-		`UPDATE symbol_files f SET used_on = CURRENT_DATE
-		 FROM unnest($2::bytea[], $3::text[]) AS want(blob, language)
-		 WHERE f.repo_id = $1 AND f.blob = want.blob AND f.language = want.language AND f.used_on < CURRENT_DATE - $4::int`,
+		`WITH stale AS (
+		     SELECT f.blob, f.language FROM symbol_files f
+		     JOIN unnest($2::bytea[], $3::text[]) AS want(blob, language) ON f.blob = want.blob AND f.language = want.language
+		     WHERE f.repo_id = $1 AND f.used_on < CURRENT_DATE - $4::int
+		     FOR NO KEY UPDATE OF f SKIP LOCKED)
+		 UPDATE symbol_files f SET used_on = CURRENT_DATE FROM stale
+		 WHERE f.repo_id = $1 AND f.blob = stale.blob AND f.language = stale.language`,
 		repoID, hashes, languages, fresh)
 	if err != nil {
 		return fmt.Errorf("touch symbol files: %w", err)

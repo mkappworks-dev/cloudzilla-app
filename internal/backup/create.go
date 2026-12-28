@@ -195,7 +195,9 @@ func dumpDatabase(ctx context.Context, tool string, connEnv []string, dir string
 		return nil, err
 	}
 	var stderr bytes.Buffer
-	cmd := exec.CommandContext(ctx, tool, "--format=custom", "--no-owner", "--no-privileges")
+	cmd := exec.CommandContext(ctx, tool, "--format=custom", "--no-owner", "--no-privileges",
+		// Large, and rebuilt from Git when somebody looks a name up.
+		"--exclude-table-data=*.symbol_files")
 	cmd.Env = append(os.Environ(), connEnv...)
 	cmd.Stdout = spool
 	cmd.Stderr = &stderr

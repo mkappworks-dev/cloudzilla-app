@@ -33,6 +33,11 @@ type symbolPages struct {
 func newSymbolPages(t *testing.T) *symbolPages {
 	t.Helper()
 	h, svc, db := newVerificationRouter(t, config.SMTPConfig{})
+	return symbolPagesOn(t, h, svc, db)
+}
+
+func symbolPagesOn(t *testing.T, h http.Handler, svc *service.Services, db *sql.DB) *symbolPages {
+	t.Helper()
 	suffix := testutil.UniqueSuffix(t)
 	id := testutil.SeedUser(t, db, suffix)
 	owner, name := "testuser_"+suffix, "sym_"+suffix
@@ -211,6 +216,39 @@ func TestSymbols_ForkPullAndCompare(t *testing.T) {
 	commit := p.page(p.base + "/commit/" + head)
 	if attr(commit, "data-symbols-old") != p.base+"/symbols/"+base || attr(commit, "data-symbols-new") != p.base+"/symbols/"+head {
 		t.Errorf("commit page: old %q, new %q", attr(commit, "data-symbols-old"), attr(commit, "data-symbols-new"))
+	}
+}
+
+func TestSymbols_TurnedOff(t *testing.T) {
+	h, svc, db := newTestRouter(t)
+	for _, on := range []bool{true, false} {
+		p := newSymbolPages(t)
+		if !on {
+			p = symbolPagesOn(t, h, svc, db)
+		}
+		p.commit("main", "a.go", "package a\n\nfunc F() {}\n")
+		refs := p.view
+		author := service.GitAuthor{Name: "a", Email: "a@test.invalid"}
+		if _, err := p.svc.Code.CommitFileOnNewBranch(context.Background(), refs, "main", "topic", "a.go", []byte("package a\n\nfunc G() {}\n"), author, "m"); err != nil {
+			t.Fatal(err)
+		}
+		sha := p.svc.Code.RefHash(context.Background(), refs, plumbing.NewBranchReferenceName("topic"))
+		owner, name, _ := strings.Cut(p.base[1:], "/")
+		pull, err := p.svc.Pull.Create(context.Background(), owner, name, p.owner, "t", "", "topic", "main", false, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, path := range []string{"/blob/main/a.go", "/blame/main/a.go", "/commit/" + sha, "/compare/main...topic", fmt.Sprintf("/pulls/%d/files", pull.Number)} {
+			body := p.page(p.base + path)
+			for _, trace := range []string{` data-symbols`, `id="symbol-box"`, `/static/symbols.js`, `<button type="button" data-symbol-find`} {
+				if strings.Contains(body, trace) != on {
+					t.Errorf("on=%v: %s: %q is there: %v", on, path, trace, !on)
+				}
+			}
+		}
+		if code, _ := p.lookup(sha, p.token, at("a.go", 3, 5)); (code == http.StatusOK) != on || !on && code != http.StatusNotFound {
+			t.Errorf("on=%v: lookup answered %d", on, code)
+		}
 	}
 }
 
