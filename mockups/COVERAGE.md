@@ -77,6 +77,7 @@ Mocks show the happy path. These real states are not drawn:
   opens the symbol box, and `s` or Find symbol the name field.
   `?symbols=results|several|definition|loading|reading|large|busy|none|error|find` opens one state. A few names have
   real sample results (`PageBlob`, `New`, `Get`, `RequireScope`, `Scopes`); every other name shows one sample use.
+- **Page width.** From 1500px a button in the header of `blob.html` lets the page use the whole window. `?wide=1`.
 - **File outline.** `blob.html` lists the open file's names, or a Markdown file's headings, from Outline or `o`: a
   column from 1280px, a box from 1024px and a sheet below. `code_service.go` has the long sample.
   `?outline=open|filter|loading|partly|cut|none|large|skipped|error` opens one state. Opening a result marks its line

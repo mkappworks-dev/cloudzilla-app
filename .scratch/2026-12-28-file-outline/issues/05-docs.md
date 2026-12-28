@@ -1,9 +1,9 @@
-# 04: Docs and roadmap
+# 05: Docs and roadmap
 
 Created: 2026-12-28
 Category: enhancement
 Status: ready-for-agent
-Blocked by: 03
+Blocked by: 03, 04
 
 Spec: [../spec.md](../spec.md)
 

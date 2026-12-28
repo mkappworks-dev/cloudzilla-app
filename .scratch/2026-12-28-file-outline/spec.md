@@ -12,7 +12,7 @@ Roadmap stream 40. Docs to read first: [code-navigation](../../docs/code-navigat
 | ------------------- | ------------------------------ | ------------------------------------------------------------ |
 | `feat/file-outline` | `.worktrees/feat+file-outline` | `feat(code): outline of the open file's functions and types` |
 
-**(Q1)** to **(Q10)** refer to the decisions at the end.
+**(Q1)** to **(Q11)** refer to the decisions at the end.
 
 ## Problem Statement
 
@@ -82,6 +82,14 @@ the reader scrolls the outline marks where they are.
 - The file header has one more button, so at small widths its labels turn into icons by the header's own width: Find
   symbol and Outline first, then Blame, Raw, Edit and Delete.
 
+### Page width (Q11)
+
+- The page stops at 1400px. From a 1500px window up, a button in the file's header lets the file page use the whole
+  window, with the site header, Files and the outline moving to the edges with it. Pressing it again goes back.
+- The choice is kept in the cookie `cz_wide` for every file page, and the server renders the width from it. Below 1500px
+  the button is hidden and the choice has no effect. Without JavaScript there is no button.
+- No other page changes, and there is no shortcut.
+
 ### What it says when there is no list
 
 | When                               | Text                                                                       |
@@ -129,3 +137,4 @@ Answered by the user on 2026-12-28.
 | Q8  | Click and scroll  | A click changes the address; scrolling moves the mark only                   |
 | Q9  | Shortcut          | `o`                                                                          |
 | Q10 | Switched off      | Markdown keeps its outline                                                   |
+| Q11 | Expand the code   | A button for the whole window width, remembered (added later the same day)   |

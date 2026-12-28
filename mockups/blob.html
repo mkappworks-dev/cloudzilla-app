@@ -128,6 +128,9 @@
               <button type="button" data-copy data-code-only aria-label="Copy file contents" title="Copy" class="js-only inline-flex items-center justify-center h-7 w-7 rounded-md border border-input bg-card hover:bg-muted text-muted-foreground">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>
               </button>
+              <button type="button" data-wide-toggle aria-pressed="false" aria-label="Use the full window width" title="Use the full window width" class="js-only hidden min-[1500px]:inline-flex items-center justify-center h-7 w-7 rounded-md border border-input bg-card hover:bg-muted aria-pressed:bg-accent aria-pressed:text-foreground text-muted-foreground">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5v14M21 5v14M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3"></path></svg>
+              </button>
               <a href="edit_file.html" data-code-only class="max-sm:hidden inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px] @max-[44rem]:w-8 @max-[44rem]:px-0" title="Edit">
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                 <span class="@max-[44rem]:sr-only">Edit</span>
@@ -399,6 +402,7 @@
 <script src="code-nav.js"></script>
 <script src="symbol-box.js"></script>
 <script src="outline.js"></script>
+<script src="wide-page.js"></script>
 <script data-code-page>
   var state = new URLSearchParams(location.search).get('state');
   var filePath = document.querySelector('main').dataset.path;

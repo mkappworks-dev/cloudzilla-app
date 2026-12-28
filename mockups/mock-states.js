@@ -16,7 +16,7 @@
     'issue_detail.html': [AUTHOR, COMMENTING],
     'discussion_detail.html': [AUTHOR, COMMENTING],
     'pr.html': [AUTHOR, COMMENTING.concat([['Author banned', 'may=author']])],
-    'blob.html': SYMBOLS.concat([OUTLINE]),
+    'blob.html': SYMBOLS.concat([OUTLINE, ['Page width', ['Full window', LONG + 'open&wide=1']]]),
     'blame.html': SYMBOLS,
     'compare.html': SYMBOLS,
     'refs.html': [['Private branches, viewing as', ['Creator', ''], ['Administrator', 'as=admin'], ['Invited', 'as=invited']]],

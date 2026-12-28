@@ -334,6 +334,7 @@
         s.remove();
       });
       if (window.czOutline) window.czOutline();
+      if (window.czWide) window.czWide();
       window.czFillStatusIcons();
       window.czFillSignatures();
       if (scroller) scroller.scrollTop = top;
