@@ -140,7 +140,8 @@ func (t target) normal(rr *httptest.ResponseRecorder, path string) string {
 	path, _, _ = strings.Cut(path, "?")
 	out := answer(rr, issueText, path, url.QueryEscape(path), t.branch, t.sha, t.sha[:7], t.marker)
 	for _, n := range []int{t.pull, t.run, t.alert} {
-		out = strings.ReplaceAll(out, strconv.Itoa(n), "NUMBER")
+		// A timestamp's microseconds can hold the same digits.
+		out = regexp.MustCompile(`(^|[^0-9])`+strconv.Itoa(n)+`($|[^0-9])`).ReplaceAllString(out, "${1}NUMBER${2}")
 	}
 	return out
 }

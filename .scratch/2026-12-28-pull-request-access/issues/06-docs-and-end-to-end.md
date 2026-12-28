@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 02, 03, 04, 05
 
 Spec: [../spec.md](../spec.md) (whole spec)
@@ -21,9 +21,9 @@ Spec: [../spec.md](../spec.md) (whole spec)
 ## Acceptance criteria
 
 - [x] A run with the real `cz` and `git` against a throwaway server and a scratch database, its output noted here
-- [ ] `TestPrivateBranch_NoRouteLeaksIt` passes with every level strict
-- [ ] `golangci-lint`, unit and integration tests and `npm run fmt:check` pass
-- [ ] `/code-review` and `/security-review` findings fixed or reported
+- [x] `TestPrivateBranch_NoRouteLeaksIt` passes with every level strict
+- [x] `golangci-lint`, unit and integration tests and `npm run fmt:check` pass
+- [x] `/code-review` and `/security-review` findings fixed or reported
 
 ## End to end, 2026-12-28
 
