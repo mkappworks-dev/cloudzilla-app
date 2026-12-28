@@ -60,6 +60,16 @@ merged.
 **Needs restack** — a Child the server could not Restack (a conflict or a protected branch), waiting for someone to
 resolve the conflict or Restack it locally.
 
+**Contribution level** — who can do one of four things in a Repository (open Pull requests, open issues, start
+discussions, comment and react): everyone who can read it, people with write access and Approved contributors, or people
+with write access.
+
+**Approved contributor** — a User or Team that passes a Contribution level set to "approved". Not a Collaborator: it
+gives no Repository role. Not on an "allow list" or "invited", which is for Private branches.
+
+**Ban** — stops one User from changing anything in one Repository, until it is lifted. They can still read it. Not
+"block", and not a suspended account, which is instance-wide.
+
 **Private branch** — a branch that only its Invite list and the Repository's administrators can see. The opposite is a
 visible branch: "public" is for Repositories.
 

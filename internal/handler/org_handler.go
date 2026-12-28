@@ -233,7 +233,7 @@ func (h *Handler) OrgMemberCandidates(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Ask for more than we show: members are dropped after the lookup.
-	users, err := h.Services.Search.SuggestUsernames(r.Context(), r.FormValue("username"), memberCandidateLimit+len(members))
+	users, err := h.Services.Search.SuggestUsernames(r.Context(), r.URL.Query().Get("q"), memberCandidateLimit+len(members))
 	if err != nil {
 		slog.Warn("org member candidates", "org", org.Name, "error", err)
 	}
@@ -241,14 +241,14 @@ func (h *Handler) OrgMemberCandidates(w http.ResponseWriter, r *http.Request) {
 	for _, m := range members {
 		inOrg[m.UserID] = true
 	}
-	names := make([]string, 0, memberCandidateLimit)
+	names := make([]nameSuggestion, 0, memberCandidateLimit)
 	for _, u := range users {
 		if !inOrg[u.ID] && len(names) < memberCandidateLimit {
-			names = append(names, u.Username)
+			names = append(names, suggestPerson(u))
 		}
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
-	h.render(w, r, fragments.UsernameOptions(names))
+	writeJSON(w, http.StatusOK, names)
 }
 
 func (h *Handler) renderOrgMemberList(w http.ResponseWriter, r *http.Request, org *model.Organization, viewerID int64, canManage bool) {

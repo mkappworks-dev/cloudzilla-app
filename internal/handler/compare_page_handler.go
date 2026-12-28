@@ -101,7 +101,11 @@ func (h *Handler) PageCompare(w http.ResponseWriter, r *http.Request) {
 		h.renderCompare(w, r, http.StatusNotFound, data)
 		return
 	}
-	data.CreateURL, data.CreateNote = h.compareCreate(r, repo, head, viewer, base, headBranch)
+	if n := data.Refusal(model.ContributePulls); n.Refused() {
+		data.CreateNote, data.CreateSignInURL = n.Message, n.SignInURL
+	} else {
+		data.CreateURL, data.CreateNote = h.compareCreate(r, repo, head, viewer, base, headBranch)
+	}
 	if head.ID != repo.ID {
 		data.SwapURL = "/" + head.OwnerName + "/" + head.Name + "/compare/" + escapeRefPath(headBranch) + "..." + owner + "/" + repoName + ":" + escapeRefPath(base)
 	} else {

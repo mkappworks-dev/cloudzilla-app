@@ -16,6 +16,7 @@ import (
 	"github.com/gliderlabs/ssh"
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
@@ -357,5 +358,42 @@ func TestSuspendedOwner_KeysRefused(t *testing.T) {
 		if got := runSSH(t, addr, key, clone, "0000"); got.status != 0 {
 			t.Errorf("%s after unsuspension: got %+v", name, got)
 		}
+	}
+}
+
+func TestBannedWriter_ReadsAndCantPush(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	ctx := context.Background()
+	reposRoot := t.TempDir()
+	cfg := &config.Config{Git: config.GitConfig{ReposRoot: reposRoot, SSHHostKey: filepath.Join(t.TempDir(), "host_key")}}
+	svcs := service.New(store.New(db), cfg)
+	addr := serve(t, New(cfg.Git, svcs))
+
+	sfx := testutil.UniqueSuffix(t)
+	ownerID, writerID := testutil.SeedUser(t, db, sfx), testutil.SeedUser(t, db, "w_"+sfx)
+	owner, repo := "testuser_"+sfx, "testrepo_"+sfx
+	repoID := testutil.SeedRepo(t, db, ownerID, owner, sfx)
+	if _, err := gogit.PlainInit(filepath.Join(reposRoot, owner, repo+".git"), true); err != nil {
+		t.Fatal(err)
+	}
+	if err := store.NewRepoStore(db).AddPermission(ctx, repoID, writerID, "writer"); err != nil {
+		t.Fatal(err)
+	}
+	key := newKey(t)
+	if _, err := svcs.SSHKey.AddKey(ctx, writerID, "k", string(gossh.MarshalAuthorizedKey(key.PublicKey()))); err != nil {
+		t.Fatal(err)
+	}
+	path := " '/" + owner + "/" + repo + ".git'"
+	if got := runSSH(t, addr, key, "git-receive-pack"+path, "0000"); got.status != 0 {
+		t.Fatalf("push before the ban: %+v", got)
+	}
+	if _, err := svcs.Contribution.Ban(ctx, &model.Repository{ID: repoID, OwnerID: ownerID, OwnerName: owner, Name: repo}, ownerID, owner, "testuser_w_"+sfx, false); err != nil {
+		t.Fatal(err)
+	}
+	if got := runSSH(t, addr, key, "git-receive-pack"+path, "0000"); got != (sshResult{stderr: "You can't contribute to this repository.\n", status: 1}) {
+		t.Errorf("push: %+v", got)
+	}
+	if got := runSSH(t, addr, key, "git-upload-pack"+path, "0000"); got.status != 0 {
+		t.Errorf("clone: %+v", got)
 	}
 }

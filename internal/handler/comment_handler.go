@@ -123,6 +123,9 @@ func (h *Handler) CreateIssueComment(w http.ResponseWriter, r *http.Request) {
 	}
 
 	comment, err := h.Services.Comment.CreateForIssue(r.Context(), *repo, issue.ID, issue.Number, claims.UserID, claims.Username, body)
+	if refusedContribution(w, err) {
+		return
+	}
 	if err != nil {
 		slog.Error("create issue comment: store create failed",
 			"owner", owner, "repo", repoName, "issue_number", issueNumber, "error", err)
@@ -231,6 +234,9 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "comment not found")
 		return
 	}
+	if refusedContribution(w, err) {
+		return
+	}
 	if err != nil {
 		slog.Error("create pull comment: store create failed",
 			"owner", owner, "repo", repoName, "pull_number", pullNumber, "error", err)
@@ -273,7 +279,7 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 			toastWithLink(w, "Comment added", "View", commentURL)
 		}
 		h.render(w, h.withAvatars(r, comment.AuthorName), fragments.Conversation(view.PullConversation{
-			ConversationViewer: conversationViewer(r, repo, pull, h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)),
+			ConversationViewer: h.conversationViewer(r, repo, pull, h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)),
 			First:              view.RenderedComment{Comment: *comment, BodyHTML: h.bodyRenderer(r, repo, comment.Body)(comment.Body, comment.ImportedAuthor)},
 		}))
 		return
@@ -290,6 +296,9 @@ func (h *Handler) resolvableConversation(w http.ResponseWriter, r *http.Request,
 	if err != nil {
 		slog.Error("load conversation failed", "owner", repo.OwnerName, "repo", repo.Name, "comment_id", id, "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")
+		return nil, false
+	}
+	if h.refusedByBan(w, r, repo, userID) {
 		return nil, false
 	}
 	if !h.mayResolve(r.Context(), repo, pull, first.AuthorID, userID) {
@@ -372,13 +381,14 @@ const (
 	movedToUnresolved = "Moved to Unresolved"
 )
 
-func conversationViewer(r *http.Request, repo *model.Repository, pull *model.PullRequest, canWrite bool) view.ConversationViewer {
+func (h *Handler) conversationViewer(r *http.Request, repo *model.Repository, pull *model.PullRequest, canWrite bool) view.ConversationViewer {
 	who := view.ConversationViewer{
 		Owner: repo.OwnerName, RepoName: repo.Name, PullNumber: pull.Number, PullOpen: pull.State == model.PRStateOpen,
 		ThreadResolvers: view.ThreadResolvers{PullAuthorID: pull.AuthorID, CanWrite: canWrite},
 	}
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
-		who.ViewerID, who.Username = claims.UserID, claims.Username
+		n := h.commentNotice(r, repo, model.CommentSubject{Kind: model.OnPull, ID: pull.ID})
+		who.ViewerID, who.Username, who.CantComment = n.Actor(claims.UserID), claims.Username, n.Refused()
 	}
 	return who
 }
@@ -395,7 +405,7 @@ func (h *Handler) renderPullConversation(w http.ResponseWriter, r *http.Request,
 	for i, c := range comments {
 		rendered[i] = view.RenderedComment{Comment: c, BodyHTML: render(c.Body, c.ImportedAuthor)}
 	}
-	conversation := view.PullConversations(rendered, conversationViewer(r, repo, pull, h.Services.Repo.CanWrite(r.Context(), repo, viewerIDOf(r))))[0]
+	conversation := view.PullConversations(rendered, h.conversationViewer(r, repo, pull, h.Services.Repo.CanWrite(r.Context(), repo, viewerIDOf(r))))[0]
 	conversation.ConversationCardState = state
 	h.render(w, h.withAvatars(h.withOfferedNames(r, repo.ID), commentAuthors(rendered)...), fragments.Conversation(conversation))
 }
@@ -442,6 +452,9 @@ func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
 
 	_, pull, ok := h.commentOnURL(w, r, repo, id, claims.UserID)
 	if !ok {
+		return
+	}
+	if h.refusedByBan(w, r, repo, claims.UserID) {
 		return
 	}
 
@@ -491,6 +504,9 @@ func (h *Handler) DeleteComment(w http.ResponseWriter, r *http.Request) {
 
 	existing, pull, ok := h.commentOnURL(w, r, repo, id, claims.UserID)
 	if !ok {
+		return
+	}
+	if h.refusedByBan(w, r, repo, claims.UserID) {
 		return
 	}
 

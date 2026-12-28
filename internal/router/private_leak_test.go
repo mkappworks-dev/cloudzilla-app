@@ -20,14 +20,14 @@ import (
 )
 
 const (
-	hiddenPull, absentPull   = 4040, 4141
-	hiddenRun, absentRun     = 5050, 5151
-	hiddenAlert, absentAlert = 6060, 6161
+	hiddenPull, absentPull   = 2040404040, 2041414141
+	hiddenRun, absentRun     = 2050505050, 2051515151
+	hiddenAlert, absentAlert = 2060606060, 2061616161
 	// Commits, titles, texts and files all carry a branch's name, so these are what a leak shows.
 	leakBranch  = "zqhiddenzq-work"
 	absentOther = "zqabsentzq-work"
 	// Everybody reads this in the visible issue. Only a link would say that the number is a pull request.
-	issueText = "see #4040"
+	issueText = "see #2040404040"
 )
 
 // leakWorld is a repository in which everything that can point at a private branch does.
@@ -40,6 +40,7 @@ type leakWorld struct {
 	project, card, column      int64
 	reader                     *http.Cookie
 	marks                      *regexp.Regexp
+	signs                      []string
 }
 
 func newLeakWorld(t *testing.T) *leakWorld {
@@ -106,6 +107,7 @@ func newLeakWorld(t *testing.T) *leakWorld {
 	testutil.Exec(t, p.db, `UPDATE secret_scan_alerts SET number = $2 WHERE repo_id = $1`, p.repo.ID, hiddenAlert)
 	w.invitedName = p.username(p.invitedID)
 	// A random SHA can hold the digits of a number, so a number counts only outside hexadecimal.
+	w.signs = []string{hiddenMarker, w.sha[:7], hiddenBranch, p.hidden[:7], "leak.env", strconv.Itoa(hiddenPull), strconv.Itoa(hiddenRun), strconv.Itoa(hiddenAlert)}
 	w.marks = regexp.MustCompile(fmt.Sprintf(`%s|(^|[^0-9a-f])(%d|%d|%d)([^0-9a-f]|$)`,
 		strings.Join([]string{hiddenMarker, w.sha[:7], hiddenBranch, p.hidden[:7], `leak\.env`}, "|"), hiddenPull, hiddenRun, hiddenAlert))
 	return w
@@ -140,7 +142,9 @@ func (t target) normal(rr *httptest.ResponseRecorder, path string) string {
 	path, _, _ = strings.Cut(path, "?")
 	out := answer(rr, issueText, path, url.QueryEscape(path), t.branch, t.sha, t.sha[:7], t.marker)
 	for _, n := range []int{t.pull, t.run, t.alert} {
-		out = strings.ReplaceAll(out, strconv.Itoa(n), "NUMBER")
+		if digits := strconv.Itoa(n); strings.Contains(out, digits) {
+			out = regexp.MustCompile(`(^|[^0-9])`+digits+`($|[^0-9])`).ReplaceAllString(out, "${1}NUMBER${2}")
+		}
 	}
 	return out
 }
@@ -168,7 +172,7 @@ func (w *leakWorld) fill(pattern string, t target, bySHA bool) (path string, nam
 		{"tag", "{tagName}"}: "v1", {"download", "{tag}"}: "v1", {"environments", "{name}"}: "production", {"environments", "{env}"}: "production", {"objects", "{oid}"}: strings.Repeat("0", 64),
 	}
 	// Rows of these say nothing of a branch, and one that isn't there will do.
-	others := "discussions replies hooks keys labels releases assets protections tag-protections push-mirrors artifacts caches runners reviews line_comments " +
+	others := "approved bans discussions replies hooks keys labels releases assets protections tag-protections push-mirrors artifacts caches runners reviews line_comments " +
 		"container generic {name} {version} {tag} download secrets locks settings gists raw import imports Groups ResourceTypes Schemas Users orgs teams topic invite complete reset unsubscribe static avatars v2 attachments"
 	var out []string
 	before := ""
@@ -212,6 +216,9 @@ func (t target) query() string {
 
 func (w *leakWorld) leaks(rr *httptest.ResponseRecorder) string {
 	said := answer(rr, issueText)
+	if !slices.ContainsFunc(w.signs, func(sign string) bool { return strings.Contains(said, sign) }) {
+		return ""
+	}
 	if at := w.marks.FindStringIndex(said); at != nil {
 		return clip(said[max(0, at[0]-120):])
 	}
@@ -233,7 +240,18 @@ func (w *leakWorld) routes(want func(method, pattern string) bool) (out [][2]str
 }
 
 func TestPrivateBranch_NoRouteLeaksIt(t *testing.T) {
-	w := newLeakWorld(t)
+	for _, level := range []model.ContributionLevel{model.ContributionEveryone, model.ContributionWriters} {
+		t.Run("level "+string(level), func(t *testing.T) {
+			w := newLeakWorld(t)
+			testutil.Exec(t, w.db, `INSERT INTO repo_contribution_levels (repo_id, pull_requests, issues, discussions, comments) VALUES ($1, $2, $2, $2, $2)`, w.repo.ID, level)
+			checkNoRouteLeaks(t, w, func(pattern string) bool {
+				return level == model.ContributionEveryone || strings.Contains(pattern, "{owner}/{repo}")
+			})
+		})
+	}
+}
+
+func checkNoRouteLeaks(t *testing.T, w *leakWorld, covers func(pattern string) bool) {
 	hidden, absent, visible := w.hiddenTarget(), absentTarget(), w.visibleTarget()
 	viewers := []viewerCookie{{"signed out", &http.Cookie{Name: "theme", Value: "dark"}}, {"a reader", w.reader}, {"an uninvited writer", w.privateRepo.stranger}}
 	shown := 0
@@ -267,7 +285,7 @@ func TestPrivateBranch_NoRouteLeaksIt(t *testing.T) {
 		}
 	}
 
-	for _, r := range w.routes(func(method, _ string) bool { return method == http.MethodGet }) {
+	for _, r := range w.routes(func(method, pattern string) bool { return method == http.MethodGet && covers(pattern) }) {
 		pattern := r[1]
 		_, named := w.fill(pattern, hidden, false)
 		if named {

@@ -272,6 +272,7 @@ func (h *Handler) PageIssueDetail(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, pages.IssueDetail(view.IssueDetailData{
 		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "issues", canManage).
 			WithVisit("issue", issue.Title, fmt.Sprintf("/%s/%s/issues/%d", owner, repoName, issue.Number), issue.Number),
+		Commenting:         h.commentNotice(r, repo, model.CommentSubject{Kind: model.OnIssue, ID: issue.ID}),
 		Repo:               *repo,
 		Issue:              *issue,
 		Comments:           rendered,
@@ -312,6 +313,10 @@ func (h *Handler) PageNewIssue(w http.ResponseWriter, r *http.Request) {
 	}
 	if !repo.AllowIssues {
 		h.NotFound(w, r)
+		return
+	}
+
+	if h.refusedForm(w, r, repo, claims.UserID, model.ContributeIssues) {
 		return
 	}
 
@@ -533,6 +538,9 @@ func (h *Handler) PageNewIssueSubmit(w http.ResponseWriter, r *http.Request) {
 		h.render(w, h.withAvatars(r, data.Collaborators...), pages.IssueNew(data))
 	}
 
+	if h.refusedSubmit(w, r, repo, claims.UserID, model.ContributeIssues, func(msg string) { renderErr(msg, "") }) {
+		return
+	}
 	if title == "" {
 		renderErr("", "Title is required.")
 		return

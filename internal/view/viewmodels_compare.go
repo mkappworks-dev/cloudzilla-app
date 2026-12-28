@@ -23,8 +23,9 @@ type ComparePageData struct {
 	// Unavailable is the one answer for a head the viewer can't read, a head that doesn't exist and a missing branch.
 	Unavailable bool
 	// NotInNetwork is the readable repository ("owner/name") that is not a fork of this one, empty otherwise.
-	NotInNetwork string
-	CreateURL    string
-	CreateNote   string
-	SwapURL      string
+	NotInNetwork    string
+	CreateURL       string
+	CreateNote      string
+	CreateSignInURL string
+	SwapURL         string
 }

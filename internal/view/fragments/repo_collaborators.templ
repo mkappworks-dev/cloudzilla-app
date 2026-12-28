@@ -20,6 +20,9 @@ templ RepoCollaborators(data view.RepoCollaboratorsFragData) {
 	<div id="repo-collaborators" class="space-y-2">
 		if data.CanManage {
 			<form
+				id="collab-add-form"
+				data-ban-dialog="add-banned-dialog"
+				data-ban-rows="data-banned"
 				hx-post={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/collaborators" }
 				hx-target="#repo-collaborators"
 				hx-swap="outerHTML"
@@ -27,6 +30,7 @@ templ RepoCollaborators(data view.RepoCollaboratorsFragData) {
 				data-confirm-identity="Add collaborator"
 				class="flex flex-wrap items-end gap-3 mb-4"
 			>
+				<input type="hidden" name="lift_ban"/>
 				<div id="collab-form-error" class="basis-full empty:hidden"></div>
 				<div class="flex-1 space-y-1.5">
 					<label for="collab-username" class="block text-xs font-medium text-muted-foreground">Username</label>
@@ -35,6 +39,7 @@ templ RepoCollaborators(data view.RepoCollaboratorsFragData) {
 						"type":        "text",
 						"name":        "username",
 						"placeholder": "e.g. ada-silva",
+						"data-suggest": components.SuggestPeople,
 						"required":    "required",
 					})
 				</div>
@@ -57,6 +62,7 @@ templ RepoCollaborators(data view.RepoCollaboratorsFragData) {
 					Add
 				}
 			</form>
+			@addBannedDialog()
 		}
 		<ul class="divide-y divide-border rounded-md border border-border bg-card">
 			<li class="px-4 py-3 flex items-center gap-3">
@@ -69,28 +75,43 @@ templ RepoCollaborators(data view.RepoCollaboratorsFragData) {
 				</div>
 			</li>
 			for _, collab := range data.Collabs {
-				<li class="px-4 py-3 flex items-center gap-3">
+				{{ editable := data.CanManage && (data.IsOwner || collab.Role != model.RoleAdmin) }}
+				<li data-collaborator={ collab.Username } data-role={ string(collab.Role) } class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
 					<span class="inline-grid place-items-center h-7 w-7 rounded-full bg-muted border border-border text-xs font-medium" aria-hidden="true">
 						{ collabInitial(collab.Username) }
 					</span>
-					<div class="min-w-0 flex-1">
-						<p class="text-sm font-medium text-foreground">{ collab.Username }</p>
-						<p class="text-xs text-muted-foreground capitalize">{ string(collab.Role) }</p>
-					</div>
-					if data.CanManage && (data.IsOwner || collab.Role != model.RoleAdmin) {
-						@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
-							"hx-delete":           "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/collaborators?user_id=" + strconv.FormatInt(collab.UserID, 10),
-							"hx-target":           "#repo-collaborators",
-							"hx-swap":             "outerHTML",
-							"hx-confirm":          collab.Username + " will lose access to " + data.RepoName + ". You can add them back later.",
-							"data-confirm-title":  "Remove " + collab.Username + " from this repository?",
-							"data-confirm-label":  "Remove",
-							"data-confirm-danger": "true",
-							"data-toast":          "Collaborator removed",
-							"type":                "button",
-						}) {
-							Remove
+					<div class="min-w-0 flex-1 basis-40">
+						<div class="flex items-center gap-2">
+							<p class="truncate text-sm font-medium text-foreground">{ collab.Username }</p>
+							if data.Banned[collab.UserID] {
+								@components.Badge(components.BadgeDestructive) {
+									Banned
+								}
+							}
+						</div>
+						if data.Banned[collab.UserID] {
+							<p class="text-xs text-muted-foreground">Can only read until the ban is lifted.</p>
+						} else if !editable {
+							<p class="text-xs text-muted-foreground capitalize">{ string(collab.Role) }</p>
 						}
+					</div>
+					if editable {
+						<div class="ml-auto flex items-center gap-2">
+							@collaboratorRoleForm(data, collab)
+							@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
+								"hx-delete":           "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/collaborators?user_id=" + strconv.FormatInt(collab.UserID, 10),
+								"hx-target":           "#repo-collaborators",
+								"hx-swap":             "outerHTML",
+								"hx-confirm":          collab.Username + " will lose access to " + data.RepoName + ". You can add them back later.",
+								"data-confirm-title":  "Remove " + collab.Username + " from this repository?",
+								"data-confirm-label":  "Remove",
+								"data-confirm-danger": "true",
+								"data-toast":          "Collaborator removed",
+								"type":                "button",
+							}) {
+								Remove
+							}
+						</div>
 					}
 				</li>
 			}
@@ -110,4 +131,56 @@ templ RepoCollaborators(data view.RepoCollaboratorsFragData) {
 			}
 		</ul>
 	</div>
+}
+
+templ collaboratorRoleForm(data view.RepoCollaboratorsFragData, collab model.Permission) {
+	<form
+		hx-post={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/collaborators" }
+		hx-target="#repo-collaborators"
+		hx-swap="outerHTML"
+		data-toast="Role changed"
+		data-confirm-identity="Change role"
+		data-confirm-reset
+		hx-on:change="this.requestSubmit()"
+		hx-on::after:request="if(event.target===this&&ctx.response.status>=400&&!ctx.hx.retarget)this.reset()"
+	>
+		<input type="hidden" name="username" value={ collab.Username }/>
+		@components.Select(templ.Attributes{
+			"id":         "collab-role-" + strconv.FormatInt(collab.UserID, 10),
+			"name":       "role",
+			"aria-label": "Role of " + collab.Username,
+			"class":      "h-8 text-[12px]",
+			"wrapper":    "w-[110px]",
+		}) {
+			<option value="reader" selected?={ collab.Role == model.RoleReader }>Reader</option>
+			<option value="writer" selected?={ collab.Role == model.RoleWriter }>Writer</option>
+			if data.IsOwner {
+				<option value="admin" selected?={ collab.Role == model.RoleAdmin }>Admin</option>
+			}
+		}
+	</form>
+}
+
+templ addBannedDialog() {
+	@components.Dialog("add-banned-dialog") {
+		@components.DialogHeader() {
+			@components.DialogTitle("add-banned-dialog") {
+				Lift the ban on <span data-ban-name class="wrap-anywhere"></span> too?
+			}
+			@components.DialogDescription() {
+				They are banned here. While the ban stands they can only read, whatever role you give them.
+			}
+		}
+		<div class="flex flex-wrap items-center justify-end gap-2 p-5">
+			@components.DialogClose() {
+				Cancel
+			}
+			@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "form": "collab-add-form"}) {
+				Add and keep the ban
+			}
+			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "form": "collab-add-form", "data-lift-ban": "1", "autofocus": true}) {
+				Lift the ban and add
+			}
+		</div>
+	}
 }

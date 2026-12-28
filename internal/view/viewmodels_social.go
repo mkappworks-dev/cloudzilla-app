@@ -89,6 +89,7 @@ type DiscussionsData struct {
 
 type DiscussionDetailData struct {
 	BasePage
+	Commenting         components.ContributionNotice
 	Repo               model.Repository
 	Owner              string
 	RepoName           string

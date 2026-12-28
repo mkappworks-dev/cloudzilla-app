@@ -382,6 +382,7 @@ func (h *Handler) PageDiscussionDetail(w http.ResponseWriter, r *http.Request) {
 	replyTo, _ := strconv.ParseInt(r.URL.Query().Get("reply_to"), 10, 64)
 	h.render(w, h.withAvatars(h.withOfferedNames(r, repo.ID), participants...), pages.DiscussionDetail(view.DiscussionDetailData{
 		BasePage:           h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "discussions", canManage),
+		Commenting:         h.commentNotice(r, repo, model.CommentSubject{Kind: model.OnDiscussion, ID: discussion.ID}),
 		Repo:               *repo,
 		Owner:              owner,
 		RepoName:           repoName,
@@ -459,8 +460,7 @@ func (h *Handler) PageNewDiscussion(w http.ResponseWriter, r *http.Request) {
 		h.NotFound(w, r)
 		return
 	}
-	if !h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID) {
-		http.Error(w, "forbidden", http.StatusForbidden)
+	if h.refusedForm(w, r, repo, claims.UserID, model.ContributeDiscussions) {
 		return
 	}
 
@@ -502,11 +502,6 @@ func (h *Handler) PageNewDiscussionSubmit(w http.ResponseWriter, r *http.Request
 		h.NotFound(w, r)
 		return
 	}
-	if !h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID) {
-		http.Error(w, "forbidden", http.StatusForbidden)
-		return
-	}
-
 	if err := r.ParseForm(); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid form")
 		return
@@ -542,6 +537,9 @@ func (h *Handler) PageNewDiscussionSubmit(w http.ResponseWriter, r *http.Request
 		}))
 	}
 
+	if h.refusedSubmit(w, r, repo, claims.UserID, model.ContributeDiscussions, renderErr) {
+		return
+	}
 	if title == "" {
 		renderErr("Title is required")
 		return

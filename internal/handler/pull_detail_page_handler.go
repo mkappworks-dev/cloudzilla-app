@@ -117,8 +117,8 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		conversations view.ConversationList
 		pullEvents    []model.PullEvent
 	)
-	who := conversationViewer(r, repo, pull, canWrite2)
-	threads, lineComments, err := h.threadsWithComments(r, repo, pull, who.ViewerID)
+	who := h.conversationViewer(r, repo, pull, canWrite2)
+	threads, lineComments, err := h.threadsWithComments(r, repo, pull, viewer)
 	if err != nil {
 		slog.Warn("pull detail: review threads failed; the page renders without the conversations on code",
 			"owner", owner, "repo", repoName, "pull_number", number, "error", err)

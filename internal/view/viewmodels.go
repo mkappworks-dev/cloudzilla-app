@@ -133,6 +133,14 @@ type RepoSubnavInfo struct {
 	AllowDiscussions bool
 	AllowProjects    bool
 	AllowWiki        bool
+	Refused          map[model.ContributionAction]components.ContributionNotice
+}
+
+func (b BasePage) Refusal(a model.ContributionAction) components.ContributionNotice {
+	if b.RepoSubnav == nil {
+		return components.ContributionNotice{}
+	}
+	return b.RepoSubnav.Refused[a]
 }
 
 // SwitcherRenderCap bounds the HTML an owner with thousands of repositories adds

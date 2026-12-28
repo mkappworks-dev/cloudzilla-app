@@ -28,6 +28,8 @@ type CommentService struct {
 	notifs   *NotificationService
 	threads  threadAutoSubscriber
 	teams    *TeamService
+
+	contributions *ContributionService
 }
 
 func NewCommentService(
@@ -48,6 +50,11 @@ func NewCommentService(
 	}
 }
 
+func (s *CommentService) WithContributions(c *ContributionService) *CommentService {
+	s.contributions = c
+	return s
+}
+
 func (s *CommentService) WithTeamMentions(teams *TeamService) *CommentService {
 	s.teams = teams
 	return s
@@ -59,6 +66,9 @@ func (s *CommentService) WithThreadSubscriptions(t threadAutoSubscriber) *Commen
 }
 
 func (s *CommentService) CreateForIssue(ctx context.Context, repo model.Repository, issueID int64, issueNumber int, authorID int64, authorName, body string) (*model.Comment, error) {
+	if err := s.contributions.CheckComment(ctx, &repo, authorID, model.CommentSubject{Kind: model.OnIssue, ID: issueID}); err != nil {
+		return nil, err
+	}
 	c := &model.Comment{
 		RepoID:     repo.ID,
 		IssueID:    &issueID,
@@ -91,6 +101,9 @@ func (s *CommentService) ReplyForPull(ctx context.Context, repo model.Repository
 }
 
 func (s *CommentService) createForPull(ctx context.Context, repo model.Repository, pullID int64, pullNumber int, parentID *int64, resolve bool, authorID int64, authorName, body string) (*model.Comment, error) {
+	if err := s.contributions.CheckComment(ctx, &repo, authorID, model.CommentSubject{Kind: model.OnPull, ID: pullID}); err != nil {
+		return nil, err
+	}
 	c := &model.Comment{
 		RepoID:     repo.ID,
 		PullID:     &pullID,

@@ -22,6 +22,7 @@ func settingsNavItems(d view.RepoSettingsData) []components.SettingsSidebarItem 
 		{Label: "Access", Href: "#access", Key: "access"},
 		{Label: "Pull requests", Href: "#pull-requests", Key: "pull-requests"},
 		{Label: "Collaborators", Href: "#collaborators", Key: "collaborators"},
+		{Label: "Contributions", Href: "#contributions", Key: "contributions"},
 		{Label: "Deploy keys", Href: "#deploy-keys", Key: "deploy-keys"},
 		{Label: "Labels", Href: "#labels", Key: "labels"},
 		{Label: "Branch protection", Href: "#branches", Key: "branches"},
@@ -53,7 +54,7 @@ func settingsNavItems(d view.RepoSettingsData) []components.SettingsSidebarItem 
 }
 
 templ visibilitySection(owner, repoName string, private bool) {
-	<div id="visibility" class="scroll-mt-16 lg:scroll-mt-6"></div>
+	<div id="visibility" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 	@components.Card(templ.Attributes{"class": "border-destructive/40"}) {
 		@components.CardHeader() {
 			<h2 class="text-base font-semibold tracking-tight text-destructive">Change repository visibility</h2>
@@ -274,7 +275,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 							}
 						}
 					</section>
-					<div id="collaborators" class="scroll-mt-16 lg:scroll-mt-6"></div>
+					<div id="collaborators" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 					@components.Card(nil) {
 						@components.CardHeader() {
 							<h2 class="text-base font-semibold tracking-tight">Collaborators</h2>
@@ -291,10 +292,13 @@ templ RepoSettings(data view.RepoSettingsData) {
 								TeamGrants: data.TeamGrants,
 								CanManage: data.CanManage,
 								IsOwner:   data.IsOwner,
+								Banned:    view.BannedIDs(data.Contributions.Bans),
 							})
 						}
 					}
-					<div id="deploy-keys" class="scroll-mt-16 lg:scroll-mt-6"></div>
+					<div id="contributions" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
+					@contributionsSection(data.Contributions)
+					<div id="deploy-keys" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 					@components.Card(nil) {
 						@components.CardHeader() {
 							<div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
@@ -368,7 +372,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 							}
 						}
 					}
-					<div id="labels" class="scroll-mt-16 lg:scroll-mt-6"></div>
+					<div id="labels" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 					@components.Card(nil) {
 						@components.CardHeader() {
 							<div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
@@ -439,7 +443,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 							}
 						}
 					}
-					<div id="branches" class="scroll-mt-16 lg:scroll-mt-6"></div>
+					<div id="branches" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 					@components.Card(nil) {
 						@components.CardHeader() {
 							<div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
@@ -553,6 +557,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 										@components.Textarea(templ.Attributes{
 											"id":          "bp-push-allowlist",
 											"name":        "push_allowlist",
+											"data-suggest": components.SuggestContributors(data.Owner, data.RepoName),
 											"rows":        "2",
 											"placeholder": "Everyone with write access. Or list usernames and " + data.Owner + "/team-name, one per line.",
 										})
@@ -562,6 +567,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 										@components.Textarea(templ.Attributes{
 											"id":          "bp-merge-allowlist",
 											"name":        "merge_allowlist",
+											"data-suggest": components.SuggestContributors(data.Owner, data.RepoName),
 											"rows":        "2",
 											"placeholder": "Everyone with write access. Or list usernames and " + data.Owner + "/team-name, one per line.",
 										})
@@ -585,11 +591,11 @@ templ RepoSettings(data view.RepoSettingsData) {
 							}
 						}
 					}
-					<div id="tags" class="scroll-mt-16 lg:scroll-mt-6"></div>
+					<div id="tags" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 					@tagProtectionSection(view.TagProtectionsFragData{Owner: data.Owner, RepoName: data.RepoName, Rules: data.TagProtections})
-					<div id="push-rules" class="scroll-mt-16 lg:scroll-mt-6"></div>
+					<div id="push-rules" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 					@pushRulesSection(data.Owner, data.RepoName, data.PushRules)
-					<div id="webhooks" class="scroll-mt-16 lg:scroll-mt-6"></div>
+					<div id="webhooks" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 					@components.Dialog("webhook-dialog") {
 						@components.DialogHeader() {
 							@components.DialogTitle("webhook-dialog") {
@@ -677,26 +683,26 @@ templ RepoSettings(data view.RepoSettingsData) {
 						</div>
 					}
 					if data.CI != nil {
-						<div id="ci" class="scroll-mt-16 lg:scroll-mt-6"></div>
+						<div id="ci" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 						@ciToggleCard(*data.CI)
-						<div id="secrets" class="scroll-mt-16 lg:scroll-mt-6"></div>
+						<div id="secrets" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 						@fragments.CISecretsCard(*data.CI)
 						@ciSecretDialog(data.CI.Base)
-						<div id="environments" class="scroll-mt-16 lg:scroll-mt-6"></div>
+						<div id="environments" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 						@ciEnvironmentsCard(*data.CI)
 						@ciEnvironmentDialog(data.CI.Base)
 						if data.CICaches != nil {
-							<div id="caches" class="scroll-mt-16 lg:scroll-mt-6"></div>
+							<div id="caches" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 							@fragments.CICachesCard(*data.CICaches)
 						}
 						if data.Runners != nil {
-							<div id="runners" class="scroll-mt-16 lg:scroll-mt-6"></div>
+							<div id="runners" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 							@fragments.RunnersCard(*data.Runners)
 							@runnerDialog(view.RunnerDialogData{Base: data.Runners.Base, Title: "New runner"})
 						}
 					}
 					if data.IsOwner {
-						<div id="template" class="scroll-mt-16 lg:scroll-mt-6"></div>
+						<div id="template" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 						@components.Card(nil) {
 							@components.CardHeader() {
 								<h2 class="text-base font-semibold tracking-tight">Template repository</h2>
@@ -731,7 +737,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 						@visibilitySection(data.Owner, data.RepoName, data.Repo.Private)
 					}
 					if data.IsOwner {
-						<div id="archive" class="scroll-mt-16 lg:scroll-mt-6"></div>
+						<div id="archive" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 						@components.Card(templ.Attributes{"class": "border-destructive/40"}) {
 							@components.CardHeader() {
 								if data.Repo.IsArchived {
@@ -771,7 +777,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 						if !data.Repo.IsArchived {
 							@archiveDialog(data.Owner, data.RepoName)
 						}
-						<div id="transfer" class="scroll-mt-16 lg:scroll-mt-6"></div>
+						<div id="transfer" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 						@components.Card(templ.Attributes{"class": "border-destructive/40"}) {
 							@components.CardHeader() {
 								<h2 class="text-base font-semibold tracking-tight text-destructive">Transfer ownership</h2>
@@ -811,6 +817,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 												"id":          "transfer-new-owner",
 												"type":        "text",
 												"name":        "new_owner",
+												"data-suggest": components.SuggestOwners,
 												"placeholder": "User or organization name",
 												"required":    "required",
 												"class":       "flex-1",
@@ -830,7 +837,7 @@ templ RepoSettings(data view.RepoSettingsData) {
 								}
 							}
 						}
-						<div id="delete" class="scroll-mt-16 lg:scroll-mt-6"></div>
+						<div id="delete" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 						@components.Card(templ.Attributes{"class": "border-destructive/40"}) {
 							@components.CardHeader() {
 								<h2 class="text-base font-semibold tracking-tight text-destructive">Delete this repository</h2>
@@ -1028,7 +1035,7 @@ templ settingsFileCard(d view.SettingsImportData) {
 		<div class="p-5 flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
 			<div class="min-w-0">
 				<h2 class="text-base font-semibold tracking-tight">Settings file</h2>
-				<p class="mt-1.5 text-[12px] text-muted-foreground">Copy features, pull request options, labels, branch, tag, push and environment rules between repositories as one JSON file.</p>
+				<p class="mt-1.5 text-[12px] text-muted-foreground">Copy features, pull request options, labels, contributions, and branch, tag, push and environment rules between repositories as one JSON file.</p>
 				<p class="mt-1 text-[12px] text-muted-foreground">Secrets, deploy keys, webhooks, runners and collaborators are never in the file.</p>
 			</div>
 			<div class="flex shrink-0 flex-wrap gap-2">

@@ -23,6 +23,8 @@ type DiscussionService struct {
 	discussions *store.DiscussionStore
 	repos       *store.RepoStore
 	threads     threadAutoSubscriber
+
+	contributions *ContributionService
 }
 
 func NewDiscussionService(discussions *store.DiscussionStore, repos *store.RepoStore) *DiscussionService {
@@ -31,6 +33,11 @@ func NewDiscussionService(discussions *store.DiscussionStore, repos *store.RepoS
 
 func (s *DiscussionService) WithThreadSubscriptions(t threadAutoSubscriber) *DiscussionService {
 	s.threads = t
+	return s
+}
+
+func (s *DiscussionService) WithContributions(c *ContributionService) *DiscussionService {
+	s.contributions = c
 	return s
 }
 
@@ -88,6 +95,9 @@ func (s *DiscussionService) Create(ctx context.Context, owner, repoName string, 
 	if err != nil {
 		return nil, fmt.Errorf("repo not found: %w", err)
 	}
+	if err := s.contributions.Check(ctx, repo, authorID, model.ContributeDiscussions); err != nil {
+		return nil, err
+	}
 	d := &model.Discussion{
 		RepoID:     repo.ID,
 		CategoryID: categoryID,
@@ -117,6 +127,13 @@ var ErrNestedAnswer = errors.New("only a top-level reply can be the answer")
 func (s *DiscussionService) CreateReply(ctx context.Context, d model.Discussion, authorID int64, authorName, body string, parentID *int64) (*model.DiscussionReply, error) {
 	if body == "" {
 		return nil, ErrReplyBodyRequired
+	}
+	repo, err := s.repos.GetByID(ctx, d.RepoID)
+	if err != nil {
+		return nil, fmt.Errorf("repo not found: %w", err)
+	}
+	if err := s.contributions.CheckComment(ctx, repo, authorID, model.CommentSubject{Kind: model.OnDiscussion, ID: d.ID}); err != nil {
+		return nil, err
 	}
 	r := &model.DiscussionReply{
 		DiscussionID: d.ID,

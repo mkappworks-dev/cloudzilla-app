@@ -59,6 +59,7 @@ type Stores struct {
 	BranchProtection   *BranchProtectionStore
 	TagProtection      *TagProtectionStore
 	PushRule           *PushRuleStore
+	Contribution       *ContributionStore
 	RepoSettings       *RepoSettingsStore
 	Reaction           *ReactionStore
 	AuditLog           *AuditLogStore
@@ -158,6 +159,7 @@ func New(database *sql.DB) *Stores {
 		BranchProtection:   NewBranchProtectionStore(database),
 		TagProtection:      NewTagProtectionStore(database),
 		PushRule:           NewPushRuleStore(database),
+		Contribution:       NewContributionStore(database),
 		RepoSettings:       NewRepoSettingsStore(database),
 		Reaction:           NewReactionStore(database),
 		AuditLog:           NewAuditLogStore(database),

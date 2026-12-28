@@ -130,7 +130,13 @@ func (h *Handler) CreateLineComment(w http.ResponseWriter, r *http.Request) {
 	default:
 		comment, err = h.Services.PullLineComment.Create(r.Context(), owner, repoName, number, claims.UserID, claims.Username, threadID, path, diffSide, startLine, line, body)
 	}
+	if refusedContribution(w, err) {
+		return
+	}
 	switch {
+	case errors.Is(err, service.ErrContributionCheckFailed):
+		writeError(w, http.StatusInternalServerError, "internal server error")
+		return
 	case errors.Is(err, service.ErrThreadNotFound):
 		writeError(w, http.StatusNotFound, "thread not found")
 		return
@@ -202,6 +208,10 @@ func (h *Handler) GetLineCommentForm(w http.ResponseWriter, r *http.Request) {
 	}
 	if pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r)); err == nil {
 		userID := viewerIDOf(r)
+		if n := h.commentNotice(r, repo, model.CommentSubject{Kind: model.OnPull, ID: pr.ID}); n.Refused() {
+			writeError(w, http.StatusForbidden, n.Message)
+			return
+		}
 		data.CanReview = view.CanReviewPull(pr, userID, h.Services.Repo.CanWrite(r.Context(), repo, userID))
 		data.PendingCount = h.pendingCount(r.Context(), pr.ID, userID)
 	}
@@ -235,6 +245,9 @@ func (h *Handler) DeleteLineComment(w http.ResponseWriter, r *http.Request) {
 	pr, existing, ok := h.lineCommentOnURLPull(r.Context(), owner, repoName, number, id, claims.UserID)
 	if !ok {
 		writeError(w, http.StatusNotFound, "comment not found")
+		return
+	}
+	if h.refusedByBan(w, r, repo, claims.UserID) {
 		return
 	}
 	// A writer's right to delete others' comments covers published ones only; a pending comment was 404 above unless it is theirs.
@@ -324,6 +337,9 @@ func (h *Handler) UpdateLineComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if h.refusedByBan(w, r, repo, claims.UserID) {
+		return
+	}
 	comment, err := h.Services.PullLineComment.Update(r.Context(), id, claims.UserID, body)
 	if err != nil {
 		if err.Error() == "forbidden" {
@@ -620,7 +636,7 @@ func (h *Handler) renderThread(w http.ResponseWriter, r *http.Request, repo *mod
 	}
 	if onConversationTab(r) {
 		toast(w, "success", opts.message)
-		who := conversationViewer(r, repo, pr, h.Services.Repo.CanWrite(r.Context(), repo, userID))
+		who := h.conversationViewer(r, repo, pr, h.Services.Repo.CanWrite(r.Context(), repo, userID))
 		cards := h.renderThreadConversations(r, refs, repo, pr, []model.PullReviewThread{*thread}, inThread, who)
 		if len(cards) == 0 {
 			w.WriteHeader(http.StatusOK)
@@ -630,10 +646,11 @@ func (h *Handler) renderThread(w http.ResponseWriter, r *http.Request, repo *mod
 		h.render(w, h.withAvatars(h.withOfferedNames(r, repo.ID), lineCommentAuthors(inThread)...), templ.Join(fragments.ThreadConversation(cards[0]), status))
 		return
 	}
+	notice := h.commentNotice(r, repo, model.CommentSubject{Kind: model.OnPull, ID: pr.ID})
 	frag := view.NewThreadFragData(owner, repoName, pr, view.RenderedThread{
 		PullReviewThread: *thread,
 		Comments:         h.lineCommentViews(r, refs, h.bodyRenderer(r, repo, lineCommentBodies(inThread)...), owner, repoName, pr.HeadRef(), inThread),
-	}, userID, h.Services.Repo.CanWrite(r.Context(), repo, userID)).WithPending(h.pendingCount(r.Context(), pr.ID, userID))
+	}, notice.Actor(userID), h.Services.Repo.CanWrite(r.Context(), repo, userID)).WithCommenting(notice).WithPending(h.pendingCount(r.Context(), pr.ID, userID))
 	frag.Expanded = opts.expanded
 	out := templ.Join(fragments.LineThread(frag), status)
 	if opts.newSlot {
@@ -696,6 +713,9 @@ func (h *Handler) setThreadResolved(w http.ResponseWriter, r *http.Request, reso
 	pr, thread, ok := h.threadOnURLPull(r.Context(), owner, repoName, number, id, claims.UserID)
 	if !ok {
 		writeError(w, http.StatusNotFound, "thread not found")
+		return
+	}
+	if h.refusedByBan(w, r, repo, claims.UserID) {
 		return
 	}
 	if !h.mayResolve(r.Context(), repo, pr, thread.StartedByID, claims.UserID) {

@@ -69,6 +69,7 @@
             <a href="#access" data-label="Access" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Access</a>
             <a href="#pull-requests" data-label="Pull requests" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Pull requests</a>
             <a href="#collaborators" data-label="Collaborators" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Collaborators</a>
+            <a href="#contributions" data-label="Contributions" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Contributions</a>
             <a href="#deploy-keys" data-label="Deploy keys" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Deploy keys</a>
             <a href="#labels" data-label="Labels" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Labels</a>
             <a href="#branches" data-label="Branch protection" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Branch protection</a>
@@ -92,6 +93,7 @@
         <a href="#access" data-label="Access" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Access</a>
         <a href="#pull-requests" data-label="Pull requests" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Pull requests</a>
         <a href="#collaborators" data-label="Collaborators" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Collaborators</a>
+        <a href="#contributions" data-label="Contributions" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Contributions</a>
         <a href="#deploy-keys" data-label="Deploy keys" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Deploy keys</a>
         <a href="#labels" data-label="Labels" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Labels</a>
         <a href="#branches" data-label="Branch protection" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Branch protection</a>
@@ -165,7 +167,7 @@
   <div class="p-5 flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
     <div class="min-w-0">
       <h2 class="text-base font-semibold tracking-tight">Settings file</h2>
-      <p class="mt-1.5 text-[12px] text-muted-foreground">Copy features, pull request options, labels, branch, tag, push and environment rules between repositories as one JSON file.</p>
+      <p class="mt-1.5 text-[12px] text-muted-foreground">Copy features, pull request options, labels, contributions, and branch, tag, push and environment rules between repositories as one JSON file.</p>
       <p class="mt-1 text-[12px] text-muted-foreground">Secrets, deploy keys, webhooks, runners and collaborators are never in the file.</p>
     </div>
     <div class="flex shrink-0 flex-wrap gap-2">
@@ -295,7 +297,7 @@
   </div>
 </div>
       </section>
-<div id="collaborators" class="scroll-mt-16 lg:scroll-mt-6"></div>
+<div id="collaborators" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-base font-semibold tracking-tight">Collaborators</h2>
@@ -303,10 +305,11 @@
   </div>
   <div class="p-5">
     <div id="repo-collaborators" class="space-y-2">
-      <form class="flex flex-wrap items-end gap-3 mb-4" data-confirm-identity="Add collaborator" onsubmit="return false">
+      <form id="collab-add-form" class="flex flex-wrap items-end gap-3 mb-4" data-settings-form="Collaborator added" data-confirm-identity="Add collaborator" data-ban-dialog="add-banned-dialog" data-ban-rows="data-banned" onsubmit="return false">
+        <input type="hidden" name="lift_ban">
         <div class="flex-1 space-y-1.5">
           <label for="collab-username" class="block text-xs font-medium text-muted-foreground">Username</label>
-          <input id="collab-username" type="text" name="username" placeholder="e.g. ada-silva" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed flex-1" />
+          <input id="collab-username" data-suggest="/search/people" type="text" name="username" placeholder="e.g. ada-silva" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed flex-1" />
         </div>
         <div class="space-y-1.5">
           <label for="collab-role" class="block text-xs font-medium text-muted-foreground">Role</label>
@@ -318,6 +321,7 @@
         </div>
         <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add</button>
       </form>
+      <dialog id="add-banned-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="add-banned-dialog-title"><div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border"><h2 id="add-banned-dialog-title" class="text-base font-semibold leading-tight">Lift the ban on <span data-ban-name="" class="wrap-anywhere"></span> too?</h2><p class="text-[13px] text-muted-foreground leading-snug">They are banned here. While the ban stands they can only read, whatever role you give them.</p></div><div class="flex flex-wrap items-center justify-end gap-2 p-5"><form method="dialog" class="contents"><button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent h-9 px-4 text-sm" type="submit">Cancel</button></form><button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent h-9 px-4 text-sm" form="collab-add-form" type="submit">Add and keep the ban</button><button autofocus="" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm" data-lift-ban="1" form="collab-add-form" type="submit">Lift the ban and add</button></div></dialog>
       <ul class="divide-y divide-border rounded-md border border-border bg-card">
         <li class="px-4 py-3 flex items-center gap-3">
           <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="mkappworks">M</span>
@@ -327,29 +331,54 @@
           </div>
           
         </li>
-        <li class="px-4 py-3 flex items-center gap-3">
+        <li data-collaborator="daisy" data-role="admin" class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
           <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="daisy">D</span>
-          <div class="min-w-0 flex-1">
-            <p class="text-sm font-medium text-foreground">daisy</p>
-            <p class="text-xs text-muted-foreground capitalize">admin</p>
+          <div class="min-w-0 flex-1 basis-40">
+            <div class="flex items-center gap-2"><p class="truncate text-sm font-medium text-foreground">daisy</p></div>
           </div>
-          <button type="button" data-remove="li" data-confirm-title="Remove daisy from this repository?" data-confirm="daisy will lose access to cloudzilla. You can add them back later." data-confirm-label="Remove" data-confirm-danger data-toast="Collaborator removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button>
+          <div class="ml-auto flex items-center gap-2">
+            <form data-settings-form="Role changed" data-confirm-identity="Change role" data-confirm-reset onsubmit="return false">
+              <div class="relative w-[110px]"><select data-select-menu id="collab-role-daisy" name="role" aria-label="Role of daisy" onchange="this.form.requestSubmit()" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="reader">Reader</option><option value="writer">Writer</option><option value="admin" selected>Admin</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+            </form>
+            <button type="button" data-remove="li" data-confirm-title="Remove daisy from this repository?" data-confirm="daisy will lose access to cloudzilla. You can add them back later." data-confirm-label="Remove" data-confirm-danger data-toast="Collaborator removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button>
+          </div>
         </li>
-        <li class="px-4 py-3 flex items-center gap-3">
+        <li data-collaborator="rchen" data-role="writer" class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
           <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="rchen">R</span>
-          <div class="min-w-0 flex-1">
-            <p class="text-sm font-medium text-foreground">rchen</p>
-            <p class="text-xs text-muted-foreground capitalize">writer</p>
+          <div class="min-w-0 flex-1 basis-40">
+            <div class="flex items-center gap-2"><p class="truncate text-sm font-medium text-foreground">rchen</p></div>
           </div>
-          <button type="button" data-remove="li" data-confirm-title="Remove rchen from this repository?" data-confirm="rchen will lose access to cloudzilla. You can add them back later." data-confirm-label="Remove" data-confirm-danger data-toast="Collaborator removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button>
+          <div class="ml-auto flex items-center gap-2">
+            <form data-settings-form="Role changed" data-confirm-identity="Change role" data-confirm-reset onsubmit="return false">
+              <div class="relative w-[110px]"><select data-select-menu id="collab-role-rchen" name="role" aria-label="Role of rchen" onchange="this.form.requestSubmit()" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="reader">Reader</option><option value="writer" selected>Writer</option><option value="admin">Admin</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+            </form>
+            <button type="button" data-remove="li" data-confirm-title="Remove rchen from this repository?" data-confirm="rchen will lose access to cloudzilla. You can add them back later." data-confirm-label="Remove" data-confirm-danger data-toast="Collaborator removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button>
+          </div>
         </li>
-        <li class="px-4 py-3 flex items-center gap-3">
+        <li data-collaborator="priya" data-role="reader" class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
           <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="priya">P</span>
-          <div class="min-w-0 flex-1">
-            <p class="text-sm font-medium text-foreground">priya</p>
-            <p class="text-xs text-muted-foreground capitalize">reader</p>
+          <div class="min-w-0 flex-1 basis-40">
+            <div class="flex items-center gap-2"><p class="truncate text-sm font-medium text-foreground">priya</p></div>
           </div>
-          <button type="button" data-remove="li" data-confirm-title="Remove priya from this repository?" data-confirm="priya will lose access to cloudzilla. You can add them back later." data-confirm-label="Remove" data-confirm-danger data-toast="Collaborator removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button>
+          <div class="ml-auto flex items-center gap-2">
+            <form data-settings-form="Role changed" data-confirm-identity="Change role" data-confirm-reset onsubmit="return false">
+              <div class="relative w-[110px]"><select data-select-menu id="collab-role-priya" name="role" aria-label="Role of priya" onchange="this.form.requestSubmit()" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="reader" selected>Reader</option><option value="writer">Writer</option><option value="admin">Admin</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+            </form>
+            <button type="button" data-remove="li" data-confirm-title="Remove priya from this repository?" data-confirm="priya will lose access to cloudzilla. You can add them back later." data-confirm-label="Remove" data-confirm-danger data-toast="Collaborator removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button>
+          </div>
+        </li>
+        <li data-collaborator="mallory" data-role="writer" class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="mallory">M</span>
+          <div class="min-w-0 flex-1 basis-40">
+            <div class="flex items-center gap-2"><p class="truncate text-sm font-medium text-foreground">mallory</p><span class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border font-medium h-[22px] px-2 text-xs bg-destructive/15 text-destructive border-destructive/30">Banned</span></div>
+            <p class="text-xs text-muted-foreground">Can only read until the ban is lifted.</p>
+          </div>
+          <div class="ml-auto flex items-center gap-2">
+            <form data-settings-form="Role changed" data-confirm-identity="Change role" data-confirm-reset onsubmit="return false">
+              <div class="relative w-[110px]"><select data-select-menu id="collab-role-mallory" name="role" aria-label="Role of mallory" onchange="this.form.requestSubmit()" class="appearance-none flex w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-8 text-[12px]"><option value="reader">Reader</option><option value="writer" selected>Writer</option><option value="admin">Admin</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+            </form>
+            <button type="button" data-remove="li" data-confirm-title="Remove mallory from this repository?" data-confirm="mallory will lose access to cloudzilla. You can add them back later." data-confirm-label="Remove" data-confirm-danger data-toast="Collaborator removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button>
+          </div>
         </li>
         <li class="px-4 py-3 flex items-center gap-3">
           <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="Platform">P</span>
@@ -369,7 +398,87 @@
     </div>
   </div>
 </div>
-<div id="deploy-keys" class="scroll-mt-16 lg:scroll-mt-6"></div>
+<div id="contributions" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
+<div class="rounded-lg border border-border bg-card text-card-foreground">
+  <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
+    <h2 class="text-base font-semibold tracking-tight">Contributions</h2>
+    <p class="text-[12px] text-muted-foreground">Choose who can open and comment. Pushing always needs write access. Authors can always comment on what they opened.</p>
+  </div>
+  <form data-settings-form="Contribution levels saved" onsubmit="return false" class="p-5 border-b border-border">
+    <div>
+      <div class="flex flex-col gap-2 border-b border-border py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div class="min-w-0">
+          <label for="ct-pull_requests" class="block text-sm font-medium text-foreground">Open pull requests</label>
+          <p id="ct-pull_requests-help" class="mt-0.5 text-xs text-muted-foreground">From a fork or a branch. Workflows can still open them.</p>
+        </div>
+        <div class="relative w-full shrink-0 sm:w-[300px]"><select data-select-menu id="ct-pull_requests" name="pull_requests" aria-describedby="ct-pull_requests-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs"><option value="everyone">Everyone who can read</option><option value="approved" selected>Write access and approved contributors</option><option value="writers">Write access only</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+      </div>
+      <div class="flex flex-col gap-2 border-b border-border py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div class="min-w-0">
+          <label for="ct-issues" class="block text-sm font-medium text-foreground">Open issues</label>
+          <p id="ct-issues-help" class="mt-0.5 text-xs text-muted-foreground">A private issue always needs write access.</p>
+        </div>
+        <div class="relative w-full shrink-0 sm:w-[300px]"><select data-select-menu id="ct-issues" name="issues" aria-describedby="ct-issues-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs"><option value="everyone" selected>Everyone who can read</option><option value="approved">Write access and approved contributors</option><option value="writers">Write access only</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+      </div>
+      <div class="flex flex-col gap-2 border-b border-border py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div class="min-w-0">
+          <label for="ct-discussions" class="block text-sm font-medium text-foreground">Start discussions</label>
+          <p id="ct-discussions-help" class="mt-0.5 text-xs text-muted-foreground">Replying counts as commenting.</p>
+        </div>
+        <div class="relative w-full shrink-0 sm:w-[300px]"><select data-select-menu id="ct-discussions" name="discussions" aria-describedby="ct-discussions-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs"><option value="everyone">Everyone who can read</option><option value="approved">Write access and approved contributors</option><option value="writers" selected>Write access only</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+      </div>
+      <div class="flex flex-col gap-2 border-b border-border py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div class="min-w-0">
+          <label for="ct-comments" class="block text-sm font-medium text-foreground">Comment and react</label>
+          <p id="ct-comments-help" class="mt-0.5 text-xs text-muted-foreground">On issues, pull requests and discussions.</p>
+        </div>
+        <div class="relative w-full shrink-0 sm:w-[300px]"><select data-select-menu id="ct-comments" name="comments" aria-describedby="ct-comments-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs"><option value="everyone" selected>Everyone who can read</option><option value="approved">Write access and approved contributors</option><option value="writers">Write access only</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+      </div>
+    </div>
+    <div class="flex justify-end pt-4"><button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button></div>
+  </form>
+  <div class="p-5 border-b border-border flex flex-col gap-4">
+    <div>
+      <h3 class="text-sm font-medium">Approved contributors</h3>
+      <p class="mt-0.5 text-xs text-muted-foreground">They pass where a level above includes them. They get no push access. Only administrators see this list.</p>
+    </div>
+      <form onsubmit="return false" class="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <div class="min-w-0 flex-1 space-y-1.5"><label for="ct-approve" class="block text-xs font-medium text-muted-foreground">Username or team</label><input id="ct-approve" data-suggest="/search/people?owner=cloudzilla&amp;repo=cloudzilla" type="text" placeholder="e.g. ada-silva or cloudzilla/docs" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed" /></div>
+        <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm max-sm:self-start">Add</button>
+      </form>
+    <ul class="divide-y divide-border rounded-md border border-border bg-card">
+        <li class="px-4 py-3 flex items-center gap-3">
+          <span class="inline-grid place-items-center h-7 w-7 shrink-0 rounded-full bg-muted border border-border text-xs font-medium" aria-hidden="true">A</span>
+          <div class="min-w-0 flex-1"><p class="truncate text-sm font-medium text-foreground">ada-silva</p><p class="text-xs text-muted-foreground">Added by mkappworks on Dec 20, 2026</p></div>
+          <button type="button" data-remove="li" data-confirm-title="Remove ada-silva from approved contributors?" data-confirm="Their open pull requests stay open, and they can keep updating them." data-confirm-label="Remove" data-toast="Contributor removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Remove</button>
+        </li>
+        <li class="px-4 py-3 flex items-center gap-3">
+          <span class="inline-grid place-items-center h-7 w-7 shrink-0 rounded-full bg-muted border border-border text-xs font-medium" aria-hidden="true">C</span>
+          <div class="min-w-0 flex-1"><p class="truncate text-sm font-medium text-foreground">cloudzilla/docs</p><p class="text-xs text-muted-foreground">Team, 4 people</p></div>
+          <button type="button" data-remove="li" data-confirm-title="Remove the team cloudzilla/docs?" data-confirm="Its members lose what the list allowed them. Their open pull requests stay open." data-confirm-label="Remove" data-toast="Team removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Remove</button>
+        </li>
+    </ul>
+  </div>
+  <div class="p-5 flex flex-col gap-4">
+    <div>
+      <h3 class="text-sm font-medium">Banned people</h3>
+      <p class="mt-0.5 text-xs text-muted-foreground">They can still read, clone and fork, but can't open, comment, react or push here, whatever their role. They aren't notified.</p>
+    </div>
+      <form id="contribution-ban-form" data-settings-form="Account banned" data-ban-dialog="ban-collaborator-dialog" data-ban-rows="data-collaborator" onsubmit="return false" class="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <div class="min-w-0 flex-1 space-y-1.5"><label for="ct-ban" class="block text-xs font-medium text-muted-foreground">Username</label><input id="ct-ban" name="username" required data-suggest="/search/people" type="text" placeholder="e.g. mallory" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed" /></div>
+        <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive max-sm:self-start">Ban</button>
+      </form>
+    <ul class="divide-y divide-border rounded-md border border-border bg-card">
+        <li data-banned="mallory" class="px-4 py-3 flex items-center gap-3">
+          <span class="inline-grid place-items-center h-7 w-7 shrink-0 rounded-full bg-muted border border-border text-xs font-medium" aria-hidden="true">M</span>
+          <div class="min-w-0 flex-1"><p class="truncate text-sm font-medium text-foreground">mallory</p><p class="text-xs text-muted-foreground">Banned by mkappworks on Dec 27, 2026</p></div>
+          <button type="button" data-remove="li" data-confirm-title="Lift the ban on mallory?" data-confirm="They can contribute again as the levels above allow. Their open pull requests catch up with their branches." data-confirm-label="Lift ban" data-toast="Ban lifted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Lift ban</button>
+        </li>
+    </ul>
+    <dialog id="ban-collaborator-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="ban-collaborator-dialog-title"><div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border"><h2 id="ban-collaborator-dialog-title" class="text-base font-semibold leading-tight">Ban <span data-ban-name="" class="wrap-anywhere"></span>?</h2><p class="text-[13px] text-muted-foreground leading-snug">They are <span data-ban-role=""></span> here. A ban stops them from changing anything, whatever their role.</p></div><div class="p-5 text-sm"><label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" name="remove_collaborator" value="1" form="contribution-ban-form" aria-describedby="ban-collaborator-hint" class="mt-0.5 rounded-sm border-input accent-foreground"> Also remove them from collaborators</label><p id="ban-collaborator-hint" class="mt-1 pl-[21px] text-xs text-muted-foreground">If you leave them in the list, their role works again when the ban is lifted. </p></div><div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border"><form method="dialog" class="contents"><button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent h-9 px-4 text-sm" type="submit">Cancel</button></form><button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-9 px-4 text-sm" form="contribution-ban-form" type="submit">Ban</button></div></dialog>
+  </div>
+</div>
+<div id="deploy-keys" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
@@ -412,7 +521,7 @@
     </div>
   </div>
 </div>
-<div id="labels" class="scroll-mt-16 lg:scroll-mt-6"></div>
+<div id="labels" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
@@ -460,7 +569,7 @@
     </div>
   </div>
 </div>
-<div id="branches" class="scroll-mt-16 lg:scroll-mt-6"></div>
+<div id="branches" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
@@ -500,7 +609,7 @@
     </div>
   </div>
 </div>
-<div id="tags" class="scroll-mt-16 lg:scroll-mt-6"></div>
+<div id="tags" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
@@ -542,7 +651,7 @@
     </div>
   </div>
 </div>
-<div id="push-rules" class="scroll-mt-16 lg:scroll-mt-6"></div>
+<div id="push-rules" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-base font-semibold tracking-tight">Push rules</h2>
@@ -563,7 +672,7 @@ deploy/production/**</textarea>
       </div>
       <div class="space-y-1.5">
         <label for="pr-allowlist" class="block text-xs font-medium">Who can change protected paths</label>
-        <textarea id="pr-allowlist" name="allowlist" rows="2" placeholder="Nobody. Or list usernames and cloudzilla/team-name, one per line." aria-describedby="pr-allowlist-help" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed">cloudzilla/platform</textarea>
+        <textarea id="pr-allowlist" data-suggest="/search/people?owner=cloudzilla&amp;repo=cloudzilla" name="allowlist" rows="2" placeholder="Nobody. Or list usernames and cloudzilla/team-name, one per line." aria-describedby="pr-allowlist-help" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed">cloudzilla/platform</textarea>
         <p id="pr-allowlist-help" class="text-xs text-muted-foreground">Everyone else can propose a change from a fork. Someone listed here has to merge it.</p>
       </div>
       <div class="space-y-1.5">
@@ -584,7 +693,7 @@ deploy/production/**</textarea>
     </div>
   </form>
 </div>
-<div id="webhooks" class="scroll-mt-16 lg:scroll-mt-6"></div>
+<div id="webhooks" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
@@ -665,7 +774,7 @@ deploy/production/**</textarea>
     </div>
   </div>
 </div>
-<div id="push-mirrors" class="scroll-mt-16 lg:scroll-mt-6"></div>
+<div id="push-mirrors" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
@@ -875,7 +984,7 @@ vendor/**</textarea>
           </form>
       </section>
 </div>
-<div id="runners" class="scroll-mt-16 lg:scroll-mt-6"></div>
+<div id="runners" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 <div id="runners-card">
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
@@ -906,7 +1015,7 @@ vendor/**</textarea>
   </div>
 </div>
 </div>
-<div id="template" class="scroll-mt-16 lg:scroll-mt-6"></div>
+<div id="template" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-base font-semibold tracking-tight">Template repository</h2>
@@ -921,7 +1030,7 @@ vendor/**</textarea>
     </div>
   </div>
 </div>
-<div id="visibility" class="scroll-mt-16 lg:scroll-mt-6"></div>
+<div id="visibility" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground border-destructive/40">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-base font-semibold tracking-tight text-destructive">Change repository visibility</h2>
@@ -934,7 +1043,7 @@ vendor/**</textarea>
     </div>
   </div>
 </div>
-<div id="archive" class="scroll-mt-16 lg:scroll-mt-6"></div>
+<div id="archive" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground border-destructive/40">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 id="archive-title" class="text-base font-semibold tracking-tight text-destructive">Archive this repository</h2>
@@ -946,7 +1055,7 @@ vendor/**</textarea>
     </div>
   </div>
 </div>
-<div id="transfer" class="scroll-mt-16 lg:scroll-mt-6"></div>
+<div id="transfer" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground border-destructive/40">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-base font-semibold tracking-tight text-destructive">Transfer ownership</h2>
@@ -956,13 +1065,13 @@ vendor/**</textarea>
     <form data-confirm-identity="Transfer" onsubmit="return false">
       <div class="flex flex-wrap items-end gap-3">
         <label for="transfer-new-owner" class="sr-only">New owner: user or organization name</label>
-        <input id="transfer-new-owner" type="text" name="new_owner" placeholder="User or organization name" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed flex-1" />
+        <input id="transfer-new-owner" data-suggest="/search/people?orgs=1" type="text" name="new_owner" placeholder="User or organization name" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed flex-1" />
         <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-9 px-4 text-sm">Transfer</button>
       </div>
     </form>
   </div>
 </div>
-<div id="delete" class="scroll-mt-16 lg:scroll-mt-6"></div>
+<div id="delete" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
 <div class="rounded-lg border border-border bg-card text-card-foreground border-destructive/40">
   <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
     <h2 class="text-base font-semibold tracking-tight text-destructive">Delete this repository</h2>
@@ -1044,7 +1153,7 @@ vendor/**</textarea>
         <legend class="block text-xs font-medium mb-2">Who can create matching tags</legend>
         <label class="flex items-center gap-2 text-sm text-foreground cursor-pointer"><input type="radio" name="restrict_creation" value="false" checked class="border-input accent-foreground" /> Anyone with write access</label>
         <label class="flex items-center gap-2 text-sm text-foreground cursor-pointer"><input type="radio" name="restrict_creation" value="true" class="border-input accent-foreground" /> Only these people and teams</label>
-        <textarea name="create_allowlist" rows="2" hidden aria-label="Who can create matching tags" placeholder="Usernames and cloudzilla/team-name, one per line" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed [&[hidden]]:hidden"></textarea>
+        <textarea name="create_allowlist" data-suggest="/search/people?owner=cloudzilla&amp;repo=cloudzilla" rows="2" hidden aria-label="Who can create matching tags" placeholder="Usernames and cloudzilla/team-name, one per line" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed [&[hidden]]:hidden"></textarea>
       </fieldset>
       <label class="flex [&[hidden]]:hidden items-start gap-2 text-sm text-foreground cursor-pointer">
         <input type="checkbox" name="allow_workflows" value="true" class="mt-0.5 rounded-sm border-input accent-foreground" />
@@ -1057,7 +1166,7 @@ vendor/**</textarea>
         <legend class="block text-xs font-medium mb-2">Who can move or delete matching tags</legend>
         <label class="flex items-center gap-2 text-sm text-foreground cursor-pointer"><input type="radio" name="allow_move" value="false" checked class="border-input accent-foreground" /> Nobody</label>
         <label class="flex items-center gap-2 text-sm text-foreground cursor-pointer"><input type="radio" name="allow_move" value="true" class="border-input accent-foreground" /> Only these people and teams</label>
-        <textarea name="move_allowlist" rows="2" hidden aria-label="Who can move or delete matching tags" placeholder="Usernames and cloudzilla/team-name, one per line" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed [&[hidden]]:hidden"></textarea>
+        <textarea name="move_allowlist" data-suggest="/search/people?owner=cloudzilla&amp;repo=cloudzilla" rows="2" hidden aria-label="Who can move or delete matching tags" placeholder="Usernames and cloudzilla/team-name, one per line" class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed [&[hidden]]:hidden"></textarea>
       </fieldset>
       <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
         <input type="checkbox" name="allow_admin_bypass" value="true" class="mt-0.5 rounded-sm border-input accent-foreground" />
@@ -1133,11 +1242,11 @@ vendor/**</textarea>
       </label>
       <div class="space-y-1.5">
         <label for="bp-push-allowlist" class="block text-xs font-medium">Who can push</label>
-        <textarea id="bp-push-allowlist" name="push_allowlist" rows="2" placeholder="Everyone with write access. Or list usernames and cloudzilla/team-name, one per line." class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed"></textarea>
+        <textarea id="bp-push-allowlist" data-suggest="/search/people?owner=cloudzilla&amp;repo=cloudzilla" name="push_allowlist" rows="2" placeholder="Everyone with write access. Or list usernames and cloudzilla/team-name, one per line." class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed"></textarea>
       </div>
       <div class="space-y-1.5">
         <label for="bp-merge-allowlist" class="block text-xs font-medium">Who can merge</label>
-        <textarea id="bp-merge-allowlist" name="merge_allowlist" rows="2" placeholder="Everyone with write access. Or list usernames and cloudzilla/team-name, one per line." class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed"></textarea>
+        <textarea id="bp-merge-allowlist" data-suggest="/search/people?owner=cloudzilla&amp;repo=cloudzilla" name="merge_allowlist" rows="2" placeholder="Everyone with write access. Or list usernames and cloudzilla/team-name, one per line." class="flex min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground disabled:cursor-not-allowed"></textarea>
       </div>
       <label class="flex items-start gap-2 text-sm text-foreground cursor-pointer">
         <input type="checkbox" name="allow_admin_bypass" value="true" class="mt-0.5 rounded-sm border-input accent-foreground" />
@@ -1798,6 +1907,7 @@ vendor/**</textarea>
 <script src="identity-dialog.js"></script>
 <script src="settings-json.js"></script>
 <script src="/assets/settings-sections.js" defer></script>
+<script src="/assets/ban-dialogs.js"></script>
 <script>
 document.addEventListener('input', function (e) {
   var t = e.target;

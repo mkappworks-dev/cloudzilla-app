@@ -349,7 +349,8 @@ Instance with `ci.enabled` off create none. Nothing runs a Job until a Runner cl
 request, by `head_repo_id` and branch): it copies the new commit into each base's object store, moves
 `refs/pull/<n>/head` and updates `head_sha`; a delete closes them. A copy that fails is logged and leaves the pull
 request on its old head. `refs/pull/*` is hidden from every ref advertisement (`gittransport.HidePullRefs`, HTTP and
-SSH, upload and receive) and a push that names one is refused (`ErrPullRefPush`): the server writes those refs.
+SSH, upload and receive) and a push that names one is refused (`ErrPullRefPush`): the server writes those refs. Pull
+requests whose author is [banned](./contributions.md#bans) from the base are skipped until the ban is lifted.
 
 A commit made in the browser reaches the same method through `AfterWebCommit`, with one create or update command built
 from the `RefUpdate` the commit returned, so it fires everything a push of that commit would. Pull mirrors and the
@@ -452,7 +453,8 @@ key binding by `repo.ID`), so a refusal for an alias is the same as for the live
 webhooks, activity and the receive-pack log line all use the real repo's id, owner and name.
 
 A user who can't read a repo, and a deploy key for another repo that isn't public, get `repository not found`, the same
-as for a missing repo. `access denied` goes only to a reader who may not push, and
+as for a missing repo. `access denied` goes only to a reader who may not push,
+`You can't contribute to this repository.` to one who is [banned](./contributions.md#bans), and
 `deploy key not authorized for this repository` only for a public repo.
 
 When git needs nothing — `ls-remote`, a fetch or push that's already up to date, a clone of an empty repository — it
@@ -479,6 +481,7 @@ All git operations (HTTP and SSH) respect the same permission rules.
   - User is the repository owner
   - User has a permission record with role `writer` or `admin`
   - A read-write deploy key with matching fingerprint exists for this repo
+- A [ban](./contributions.md#bans) refuses anyone but an owner, whatever their role; it doesn't touch deploy keys
 
 **Deploy keys belong to one repo.** The SSH handshake authenticates a deploy key before the command names a repository,
 so the key is bound to its repo then, and the command is checked against that binding. `DeployKeyService.Add` therefore

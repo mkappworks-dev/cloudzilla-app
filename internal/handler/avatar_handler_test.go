@@ -463,6 +463,11 @@ func TestAvatar_RendersOnActivitySurfaces(t *testing.T) {
 	if err != nil || len(categories) == 0 {
 		t.Fatalf("categories: %v", err)
 	}
+	levels := model.DefaultContributionLevels()
+	levels.Discussions = model.ContributionEveryone
+	if err := e.svc.Contribution.SetLevels(ctx, repo.ID, levels); err != nil {
+		t.Fatal(err)
+	}
 	discussion, err := e.svc.Discussion.Create(ctx, author.name, repo.Name, commenter.id, commenter.name, categories[0].ID, "Question", "body")
 	if err != nil {
 		t.Fatalf("discussion: %v", err)

@@ -34,6 +34,8 @@ type RepoSettingsFileService struct {
 	runs     *WorkflowRunService
 	pulls    *PullService
 	audit    *AuditService
+
+	contributions *ContributionService
 }
 
 func NewRepoSettingsFileService(settings *store.RepoSettingsStore, users *store.UserStore, teams *store.TeamStore, repos *RepoService) *RepoSettingsFileService {
@@ -42,6 +44,11 @@ func NewRepoSettingsFileService(settings *store.RepoSettingsStore, users *store.
 
 func (s *RepoSettingsFileService) WithEffects(runs *WorkflowRunService, pulls *PullService, audit *AuditService) *RepoSettingsFileService {
 	s.runs, s.pulls, s.audit = runs, pulls, audit
+	return s
+}
+
+func (s *RepoSettingsFileService) WithContributions(c *ContributionService) *RepoSettingsFileService {
+	s.contributions = c
 	return s
 }
 
@@ -98,6 +105,7 @@ func (s *RepoSettingsFileService) Import(ctx context.Context, repo *model.Reposi
 	if p.plan.Changes+p.plan.Removals == 0 {
 		return &p.plan, nil
 	}
+	p.changes.ApprovedBy = userID
 	var held []int64
 	for _, list := range [][]model.CIEnvironment{p.changes.ChangedEnvironments, p.changes.RemovedEnvironments} {
 		for _, e := range list {
@@ -125,6 +133,9 @@ func (s *RepoSettingsFileService) Import(ctx context.Context, repo *model.Reposi
 		if err := s.pulls.DisarmDisallowedAutoMerge(ctx, repo.ID, *p.changes.PullRequests, userID, username); err != nil {
 			slog.Error("settings import: disarm auto-merge", "repo_id", repo.ID, "error", err)
 		}
+	}
+	if len(p.changes.NewApproved) > 0 {
+		s.contributions.tellApproved(ctx, repo, userID, username, p.changes.NewApproved)
 	}
 	if err := s.audit.RecordAs(ctx, userID, username, model.AuditActionRepoSettingsImport, model.AuditTargetRepo, repo.ID,
 		repo.OwnerName+"/"+repo.Name, settingsImportMetadata(&p.plan)); err != nil {
@@ -160,10 +171,12 @@ func settingsImportMetadata(p *model.SettingsPlan) map[string]any {
 
 func exportSettings(stored *store.RepoSettings) model.RepoSettingsFile {
 	pulls, pushRules := model.PullRequestSettings(stored.PullRequests), pushRuleSettings(stored.PushRules)
+	contributions := contributionSettings(stored.Contributions)
 	f := model.RepoSettingsFile{
 		Version: model.RepoSettingsFileVersion, Features: &stored.Features, PullRequests: &pulls,
 		Labels: []model.LabelSettings{}, BranchRules: []model.BranchRuleSettings{},
 		TagRules: []model.TagRuleSettings{}, PushRules: &pushRules, Environments: []model.EnvironmentSettings{},
+		Contributions: &contributions,
 	}
 	for i := range stored.Labels {
 		f.Labels = append(f.Labels, labelSettings(&stored.Labels[i]))

@@ -353,6 +353,10 @@ func formatNotifEmail(n *model.Notification, base string) (subject, body string)
 		subject = fmt.Sprintf("[%s/%s] %s invited you to the private branch %s", n.OwnerName, n.RepoName, n.ActorName, n.SubjectTitle)
 		body = fmt.Sprintf("<p><strong>%s</strong> invited you to the private branch <a href=\"%s\">%s</a> in %s/%s. Its pull requests and the branches built on it are open to you too.</p>",
 			actor, n.SubjectURL, html.EscapeString(n.SubjectTitle), owner, repo)
+	case model.NotifContributorApproved:
+		subject = fmt.Sprintf("[%s/%s] %s approved you as a contributor", n.OwnerName, n.RepoName, n.ActorName)
+		body = fmt.Sprintf("<p><strong>%s</strong> approved you as a contributor to <a href=\"%s\">%s/%s</a>. You can contribute where the repository asks for approval. Pushing to it still needs write access.</p>",
+			actor, n.SubjectURL, owner, repo)
 	case model.NotifFollowed:
 		subject = fmt.Sprintf("%s started following you", n.ActorName)
 		body = fmt.Sprintf("<p><a href=\"%s\"><strong>%s</strong></a> started following you.</p>", n.SubjectURL, actor)

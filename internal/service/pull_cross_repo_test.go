@@ -250,7 +250,7 @@ func (e *forkPullEnv) pushToFork(t *testing.T, branch string, force bool) plumbi
 	repos := service.NewRepoService(store.NewRepoStore(e.db), store.NewUserStore(e.db), store.NewOrgStore(e.db),
 		nil, e.code, czconfig.GitConfig{ReposRoot: e.root}).WithPullStore(store.NewPullStore(e.db))
 	cmd := &packp.Command{Name: ref, Old: old.Hash(), New: next}
-	if err := repos.OnPostReceive(context.Background(), e.fork, forkGit, []*packp.Command{cmd}); err != nil {
+	if err := repos.OnPostReceive(context.Background(), e.fork, forkGit, e.forkerID, []*packp.Command{cmd}); err != nil {
 		t.Fatalf("post-receive: %v", err)
 	}
 	return next
@@ -334,7 +334,7 @@ func TestForkPush_CopyFailureKeepsTheOldHead(t *testing.T) {
 	repos := service.NewRepoService(store.NewRepoStore(e.db), store.NewUserStore(e.db), store.NewOrgStore(e.db),
 		nil, e.code, czconfig.GitConfig{ReposRoot: e.root}).WithPullStore(store.NewPullStore(e.db))
 
-	err = repos.OnPostReceive(ctx, e.fork, nil, []*packp.Command{{Name: plumbing.NewBranchReferenceName("fix-x"), New: e.mainHash}})
+	err = repos.OnPostReceive(ctx, e.fork, nil, e.forkerID, []*packp.Command{{Name: plumbing.NewBranchReferenceName("fix-x"), New: e.mainHash}})
 
 	if err != nil {
 		t.Fatalf("a failed copy must not fail the push: %v", err)
@@ -404,7 +404,7 @@ func TestForkBranchDeleted_ClosesItsOpenPull(t *testing.T) {
 		nil, e.code, czconfig.GitConfig{ReposRoot: e.root}).WithPullStore(store.NewPullStore(e.db))
 	cmd := &packp.Command{Name: plumbing.NewBranchReferenceName("fix-x"), Old: e.forkSHA, New: plumbing.ZeroHash}
 
-	if err := repos.OnPostReceive(ctx, e.fork, nil, []*packp.Command{cmd}); err != nil {
+	if err := repos.OnPostReceive(ctx, e.fork, nil, e.forkerID, []*packp.Command{cmd}); err != nil {
 		t.Fatal(err)
 	}
 

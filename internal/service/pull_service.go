@@ -41,6 +41,7 @@ type PullService struct {
 	notifs        autoMergeNotifier
 	stacks        *StackService
 	access        *RefAccessService
+	contributions *ContributionService
 }
 
 type autoMergeNotifier interface {
@@ -94,6 +95,11 @@ func (s *PullService) startRuns(repo *model.Repository, pr model.PullRequest, ac
 
 func NewPullService(pulls *store.PullStore, repos *store.RepoStore, repoSvc *RepoService) *PullService {
 	return &PullService{pulls: pulls, repos: repos, repoSvc: repoSvc}
+}
+
+func (s *PullService) WithContributions(c *ContributionService) *PullService {
+	s.contributions = c
+	return s
 }
 
 func (s *PullService) WithRefAccess(a *RefAccessService) *PullService {
@@ -396,6 +402,9 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 	}
 	if repo.IsMirror {
 		return nil, ErrPullIntoMirror
+	}
+	if err := s.contributions.Check(ctx, repo, authorID, model.ContributePulls); err != nil {
+		return nil, err
 	}
 	headSrc, err := s.resolveHeadRepo(ctx, repo, headRepo, authorID, targets)
 	if err != nil {
@@ -1053,6 +1062,20 @@ func (s *PullService) refreshClosedForkHead(ctx context.Context, pr *model.PullR
 	head, err := s.repos.GetByID(ctx, *pr.HeadRepoID)
 	if err != nil {
 		return ErrPullHeadGone
+	}
+	if banned, err := s.contributions.Banned(ctx, pr.RepoID, pr.AuthorID); err != nil {
+		return err
+	} else if banned {
+		return nil
+	}
+	if s.contributions != nil {
+		base, err := s.repos.GetByID(ctx, pr.RepoID)
+		if err != nil {
+			return err
+		}
+		if s.repoSvc.bannedMayPush(ctx, base, head) {
+			return nil
+		}
 	}
 	if _, err := s.refreshForkHead(ctx, pr, head); err != nil {
 		return fmt.Errorf("%w: %v", ErrPullHeadGone, err)

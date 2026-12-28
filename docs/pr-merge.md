@@ -171,7 +171,8 @@ following `fork_of_id` from each reaches the same root. `pull_requests.head_repo
 (migration 141; NULL once it is hard-deleted) and `head_repo_label` snapshots its `owner/name`.
 
 - **Opening.** `PullService.CreateFromHead` needs `CanRead` on the base and `CanWrite` on the head repository, and the
-  head branch must exist there. A repository outside the network is `422`, a head the author can't write is `403`.
+  head branch must exist there. A repository outside the network is `422`, a head the author can't write is `403`. The
+  base can limit who opens one ([contributions](./contributions.md)).
 - **The head is copied into the base.** `CodeService.CopyPullHead` copies the head commit and every object the base
   lacks into the base's object store (pure go-git, `revlist` against the base's branch tips), and `refs/pull/<n>/head`
   in the base points at it. `PullRequest.HeadRef()` is that ref for a fork pull request and the branch name for any
@@ -184,7 +185,8 @@ following `fork_of_id` from each reaches the same root. `pull_requests.head_repo
   answer `422` for a fork pull request, and the merge box shows a note instead of the button.
 - **Pushes to the fork** copy the new commit into each base and move the ref and `head_sha`
   ([git-transport](./git-transport.md#after-a-push)). A push to a base branch that shares a fork pull request's head
-  branch name leaves it alone.
+  branch name leaves it alone. Nothing moves while the author or the pusher is banned from the base
+  ([bans](./contributions.md#bans)).
 - **The head goes away.** Soft-deleting the head repository, or deleting its branch, closes the open pull request with a
   `closed` timeline event ("head repository was deleted", "head branch was deleted") attributed to the ghost user. A
   hard delete (purge) sets `head_repo_id` to NULL and closes nothing: the pull request stays open and still merges,

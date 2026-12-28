@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -128,9 +129,9 @@ type postReceiveCommit struct {
 }
 
 // Returns an aggregate error only when every walk fails, so a stuck repo doesn't go silent.
-func (s *RepoService) OnPostReceive(ctx context.Context, repo *model.Repository, gitRepo *gogit.Repository, commands []*packp.Command) error {
+func (s *RepoService) OnPostReceive(ctx context.Context, repo *model.Repository, gitRepo *gogit.Repository, pusherID int64, commands []*packp.Command) error {
 	s.quota.Recompute(repo)
-	s.syncForkPulls(ctx, repo, commands)
+	s.syncForkPulls(ctx, repo, pusherID, commands)
 	if s.contributorStats == nil || gitRepo == nil || repo == nil {
 		return nil
 	}
@@ -327,7 +328,7 @@ func commitSubject(message string) string {
 }
 
 // A failure leaves that PR on its old head, which is still a consistent one.
-func (s *RepoService) syncForkPulls(ctx context.Context, repo *model.Repository, commands []*packp.Command) {
+func (s *RepoService) syncForkPulls(ctx context.Context, repo *model.Repository, pusherID int64, commands []*packp.Command) {
 	if s.pulls == nil || s.code == nil || repo == nil {
 		return
 	}
@@ -337,7 +338,7 @@ func (s *RepoService) syncForkPulls(ctx context.Context, repo *model.Repository,
 		}
 		branch := strings.TrimPrefix(cmd.Name.String(), "refs/heads/")
 		if cmd.Action() == packp.Delete {
-			s.CloseForkPullsOfBranch(ctx, repo, branch)
+			s.CloseForkPullsOfBranch(ctx, repo, branch, pusherID)
 			continue
 		}
 		prs, err := s.pulls.ListOpenFromHead(ctx, repo.ID, branch)
@@ -346,9 +347,56 @@ func (s *RepoService) syncForkPulls(ctx context.Context, repo *model.Repository,
 			continue
 		}
 		for _, pr := range prs {
-			s.syncForkPull(ctx, repo, branch, pr)
+			if s.follows(ctx, pr, pusherID) {
+				s.syncForkPull(ctx, repo, branch, pr)
+			}
 		}
 	}
+}
+
+func (s *RepoService) follows(ctx context.Context, pr model.PullRequest, pusherID int64) bool {
+	if s.bans == nil {
+		return true
+	}
+	banned, err := s.bans.Banned(ctx, pr.RepoID, pr.AuthorID, pusherID)
+	if err != nil {
+		slog.Error("fork pull request not moved: ban check failed", "pull_id", pr.ID, "error", err)
+		return false
+	}
+	if banned {
+		return false
+	}
+	isPerson, err := s.users.IsPerson(ctx, pusherID)
+	if err != nil {
+		slog.Error("fork pull request not moved: pusher lookup failed", "pull_id", pr.ID, "error", err)
+		return false
+	}
+	return isPerson || !s.bannedMayPushTo(ctx, pr)
+}
+
+func (s *RepoService) bannedMayPushTo(ctx context.Context, pr model.PullRequest) bool {
+	base, err := s.repos.GetByID(ctx, pr.RepoID)
+	if err != nil {
+		slog.Error("fork pull request not moved: base lookup failed", "pull_id", pr.ID, "error", err)
+		return true
+	}
+	fork, err := s.repos.GetByID(ctx, *pr.HeadRepoID)
+	if err != nil {
+		slog.Error("fork pull request not moved: fork lookup failed", "pull_id", pr.ID, "error", err)
+		return true
+	}
+	return s.bannedMayPush(ctx, base, fork)
+}
+
+func (s *RepoService) bannedMayPush(ctx context.Context, base, fork *model.Repository) bool {
+	bans, err := s.bans.ListBans(ctx, base.ID)
+	if err != nil {
+		slog.Error("fork pull request not moved: ban list failed", "repo_id", base.ID, "error", err)
+		return true
+	}
+	return slices.ContainsFunc(bans, func(b model.RepoBan) bool {
+		return !s.ownsOrdinarily(ctx, base, b.UserID) && s.writesOrdinarily(ctx, fork, b.UserID)
+	})
 }
 
 func (s *RepoService) syncForkPull(ctx context.Context, head *model.Repository, branch string, pr model.PullRequest) {
@@ -372,11 +420,22 @@ func (s *RepoService) syncForkPull(ctx context.Context, head *model.Repository, 
 	s.quota.Recompute(base)
 }
 
-func (s *RepoService) CloseForkPullsOfBranch(ctx context.Context, repo *model.Repository, branch string) {
+func (s *RepoService) CloseForkPullsOfBranch(ctx context.Context, repo *model.Repository, branch string, actorID int64) {
 	if s.pulls == nil || repo == nil {
 		return
 	}
-	if _, err := s.pulls.CloseFromHead(ctx, repo.ID, branch, "head branch was deleted"); err != nil {
+	prs, err := s.pulls.ListOpenFromHead(ctx, repo.ID, branch)
+	if err != nil {
+		slog.Warn("list fork pull requests of a deleted branch failed", "repo_id", repo.ID, "branch", branch, "error", err)
+		return
+	}
+	keep := []int64{}
+	for _, pr := range prs {
+		if !s.follows(ctx, pr, actorID) {
+			keep = append(keep, pr.ID)
+		}
+	}
+	if _, err := s.pulls.CloseFromHead(ctx, repo.ID, branch, "head branch was deleted", actorID, keep); err != nil {
 		slog.Warn("close fork pull requests of a deleted branch failed", "repo_id", repo.ID, "branch", branch, "error", err)
 	}
 }

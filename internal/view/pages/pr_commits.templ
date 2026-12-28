@@ -34,6 +34,8 @@ templ PullCommits(data view.PullCommitsData) {
 			HeadCI:        data.HeadCI,
 			Blockers:      data.Blockers,
 			Stack:         data.Stack,
+			Commenting:    data.Commenting,
+			HeadPaused:    data.HeadPaused,
 		}, pullCommitsBody(data))
 	}
 }

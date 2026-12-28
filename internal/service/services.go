@@ -59,6 +59,7 @@ type Services struct {
 	DeployKey          *DeployKeyService
 	BranchProtection   *BranchProtectionService
 	TagProtection      *TagProtectionService
+	Contribution       *ContributionService
 	PushRule           *PushRuleService
 	RepoSettingsFile   *RepoSettingsFileService
 	Reaction           *ReactionService
@@ -200,9 +201,11 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	orgSvc.WithAvatars(avatarSvc)
 	pullEventSvc := NewPullEventService(stores.PullEvent)
 	stackSvc := NewStackService(stores.Stack, stores.Pull).WithRefAccess(refAccessSvc)
+	repoSvc.WithBans(stores.Contribution)
+	contributionSvc := NewContributionService(stores.Contribution, repoSvc).WithPeople(stores.User, stores.Team, auditSvc, notifSvc)
 	pullSvc := NewPullService(stores.Pull, stores.Repo, repoSvc).WithAutoMergeNotifier(notifSvc).WithReviewThreads(stores.PullReviewThread).WithCIDeps(
 		code, commitStatusSvc, stores.PullReview, stores.Label, stores.Assignee, stores.Comment,
-	).WithReviewerDeps(stores.ContributorStats, stores.User).WithMentionStore(stores.Mention).WithIssueStore(stores.Issue).WithBranchProtections(stores.BranchProtection).WithThreadSubscriptions(threadSubSvc).WithPullEvents(pullEventSvc).WithStacks(stackSvc).WithRefAccess(refAccessSvc)
+	).WithReviewerDeps(stores.ContributorStats, stores.User).WithMentionStore(stores.Mention).WithIssueStore(stores.Issue).WithBranchProtections(stores.BranchProtection).WithThreadSubscriptions(threadSubSvc).WithPullEvents(pullEventSvc).WithStacks(stackSvc).WithRefAccess(refAccessSvc).WithContributions(contributionSvc)
 	ciSecretSvc := NewCISecretService(stores.CISecret, secrets, repoSvc)
 	ciCacheSvc := NewCICacheService(stores.CICache, stores.WorkflowRun, stores.Repo, stores.Pull, cfg.CI)
 	workflowLogSvc := NewWorkflowLogService(stores.WorkflowLog, cfg.CI).WithSecrets(ciSecretSvc).WithCaches(ciCacheSvc)
@@ -211,7 +214,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	workflowLogSvc.WithActionSources(actionSourceSvc)
 	userSvc.WithWorkflowLogs(workflowLogSvc)
 	orgSvc.WithWorkflowLogs(workflowLogSvc)
-	workflowRunSvc := NewWorkflowRunService(stores.WorkflowRun, stores.Repo, stores.User, stores.Pull, repoSvc, code, cfg.CI, cfg.Server.BaseURL).WithSchedules(stores.WorkflowSchedule).WithSecrets(ciSecretSvc).WithSources(actionSourceSvc)
+	workflowRunSvc := NewWorkflowRunService(stores.WorkflowRun, stores.Repo, stores.User, stores.Pull, repoSvc, code, cfg.CI, cfg.Server.BaseURL).WithSchedules(stores.WorkflowSchedule).WithSecrets(ciSecretSvc).WithSources(actionSourceSvc).WithContributions(contributionSvc)
 	repoSvc.WithDefaultBranchMoved(workflowRunSvc.SyncSchedules)
 	mirrorSvc.WithDefaultBranchMoved(workflowRunSvc.SyncSchedules)
 	pullSvc.WithRuns(workflowRunSvc)
@@ -256,7 +259,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	ssoSvc.WithAudit(auditSvc).WithGroupSync(groupSyncSvc)
 	issueCloser := NewIssueCloser(stores.Issue, stores.IssueEvent, stores.Repo, repoSvc, webhookSvc, notifSvc, eventSvc)
 	passwordResetSvc := NewPasswordResetService(stores.PasswordReset, stores.User, reauthSvc, emailSvc, cfg.Server.BaseURL).WithPasskeys(passkeySvc)
-	issueSvc := NewIssueService(stores.Issue, stores.Repo, stores.Pull, repoSvc).WithMentionStore(stores.Mention).WithEventStore(stores.IssueEvent).WithThreadSubscriptions(threadSubSvc)
+	issueSvc := NewIssueService(stores.Issue, stores.Repo, stores.Pull, repoSvc).WithMentionStore(stores.Mention).WithEventStore(stores.IssueEvent).WithThreadSubscriptions(threadSubSvc).WithContributions(contributionSvc)
 	ciEnvironmentSvc := NewCIEnvironmentService(stores.CIEnvironment, stores.User, stores.Team, ciSecretSvc, repoSvc, auditSvc).WithRuns(workflowRunSvc)
 	workflowRunSvc.WithEnvironments(ciEnvironmentSvc, func(repo model.Repository, run model.WorkflowRun, env model.CIEnvironment, users []int64) {
 		notifSvc.NotifyDeploymentReview(context.Background(), repo, run, env.Name, users)
@@ -282,9 +285,10 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	milestoneSvc := NewMilestoneService(stores.Milestone, stores.Repo)
 	stateEffects := NewStateEffects(webhookSvc, notifSvc, eventSvc, pullEventSvc)
 	pushSvc := NewPushService(repoSvc, code, webhookSvc, eventSvc, issueCloser, index, depSvc).WithSecretScan(pushScanSvc).WithWorkflowRuns(workflowRunSvc).WithPushMirrors(pushMirrorSvc).WithStacks(stackSvc)
+	contributionSvc.catchUp, repoSvc.catchUp = pushSvc.CatchUpForks, pushSvc.CatchUpForks
 	stackSvc.WithTimeline(pullEventSvc, webhookSvc, stores.User).WithRestack(code, branchProtectionSvc, stores.PullReview, pushSvc)
 	stateEffects.WithStacks(stackSvc)
-	commentSvc := NewCommentService(stores.Comment, stores.Mention, stores.Issue, stores.Pull, userSvc, notifSvc).WithThreadSubscriptions(threadSubSvc).WithTeamMentions(teamSvc)
+	commentSvc := NewCommentService(stores.Comment, stores.Mention, stores.Issue, stores.Pull, userSvc, notifSvc).WithThreadSubscriptions(threadSubSvc).WithTeamMentions(teamSvc).WithContributions(contributionSvc)
 	scimSvc := NewSCIMService(stores.SCIM, stores.SSO, stores.User, userSvc, auditSvc, cfg.Server.BaseURL).WithSecurityNotices(emailSvc).WithGroups(groupSyncSvc)
 	return &Services{
 		User:               userSvc,
@@ -325,7 +329,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		PullReview:         NewPullReviewService(stores.PullReview, stores.Pull, stores.Repo, stores.BranchProtection).WithTeams(stores.Team).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc, webhookSvc).WithComments(commentSvc).WithCode(code).WithRefAccess(refAccessSvc),
 		PullFileView:       NewPullFileViewService(stores.PullFileView, stores.Pull, stores.Repo),
 		PullRead:           NewPullReadService(stores.PullRead, stores.Pull, stores.Repo),
-		PullLineComment:    NewPullLineCommentService(stores.PullLineComment, stores.PullReviewThread, stores.Pull, stores.Repo, code).WithWriteAccess(repoSvc).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc),
+		PullLineComment:    NewPullLineCommentService(stores.PullLineComment, stores.PullReviewThread, stores.Pull, stores.Repo, code).WithWriteAccess(repoSvc).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc).WithContributions(contributionSvc),
 		PullEvent:          pullEventSvc,
 		Stack:              stackSvc,
 		Search:             NewSearchService(stores.Search),
@@ -334,9 +338,10 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		DeployKey:          NewDeployKeyService(stores.DeployKey, stores.SSHKey),
 		BranchProtection:   branchProtectionSvc,
 		TagProtection:      tagProtectionSvc,
+		Contribution:       contributionSvc,
 		PushRule:           pushRuleSvc,
-		RepoSettingsFile:   NewRepoSettingsFileService(stores.RepoSettings, stores.User, stores.Team, repoSvc).WithEffects(workflowRunSvc, pullSvc, auditSvc),
-		Reaction:           NewReactionService(stores.Reaction),
+		RepoSettingsFile:   NewRepoSettingsFileService(stores.RepoSettings, stores.User, stores.Team, repoSvc).WithEffects(workflowRunSvc, pullSvc, auditSvc).WithContributions(contributionSvc),
+		Reaction:           NewReactionService(stores.Reaction).WithContributions(contributionSvc),
 		TOTP:               totpSvc,
 		Passkey:            passkeySvc,
 		OAuthLink:          NewOAuthLinkService(stores.User, stores.OAuthState, totpSvc, emailSvc),
@@ -359,7 +364,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		Watch:              NewWatchService(stores.Watch, stores.Repo),
 		ThreadSubscription: threadSubSvc,
 		Event:              eventSvc,
-		Discussion:         NewDiscussionService(stores.Discussion, stores.Repo).WithThreadSubscriptions(threadSubSvc),
+		Discussion:         NewDiscussionService(stores.Discussion, stores.Repo).WithThreadSubscriptions(threadSubSvc).WithContributions(contributionSvc),
 		Gist:               NewGistService(stores.Gist),
 		Topic:              NewTopicService(stores.Topic),
 		Index:              index,

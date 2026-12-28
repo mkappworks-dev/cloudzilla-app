@@ -289,6 +289,7 @@ type RepoSettingsData struct {
 	BasePage
 	Repo              model.Repository
 	PullSettings      model.PullSettings
+	Contributions     ContributionSettings
 	Owner             string
 	RepoName          string
 	Webhooks          []model.Webhook
@@ -311,6 +312,16 @@ type RepoSettingsData struct {
 	CI                *CISettings
 	CICaches          *CICaches
 	Confirm           components.ConfirmFactors
+}
+
+type ContributionSettings struct {
+	Owner    string
+	RepoName string
+	Levels   model.ContributionLevels
+	Approved []model.ApprovedContributor
+	Bans     []model.RepoBan
+	Private  bool
+	InOrg    bool
 }
 
 type RepoTransfersData struct {
@@ -568,6 +579,15 @@ type RepoCollaboratorsFragData struct {
 	TeamGrants []model.TeamRepoGrant
 	CanManage  bool
 	IsOwner    bool
+	Banned     map[int64]bool
+}
+
+func BannedIDs(bans []model.RepoBan) map[int64]bool {
+	ids := make(map[int64]bool, len(bans))
+	for _, b := range bans {
+		ids[b.UserID] = true
+	}
+	return ids
 }
 
 type RepoLabelsFragData struct {

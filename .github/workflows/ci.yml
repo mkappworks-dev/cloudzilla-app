@@ -192,7 +192,7 @@ jobs:
       # backup and seed are too slow for every push and need pg_dump 18; run them
       # locally with `make test-integration` (see docs/testing.md).
       - name: Run tests with database
-        run: go test $(go list ./... | grep -v -e /internal/backup -e /internal/seed)
+        run: go test -timeout 20m $(go list ./... | grep -v -e /internal/backup -e /internal/seed)
 
   build:
     name: Build

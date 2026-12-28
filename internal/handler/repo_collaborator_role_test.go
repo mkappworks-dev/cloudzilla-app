@@ -158,6 +158,10 @@ func removeButtonFor(userID int64) string {
 	return "/collaborators?user_id=" + strconv.FormatInt(userID, 10) + `"`
 }
 
+func roleSelectFor(userID int64) string {
+	return `id="collab-role-` + strconv.FormatInt(userID, 10) + `"`
+}
+
 // Keyed by where the list shows: the fragment an HTMX add swaps in, which makes writer a writer, and the settings page.
 func (e collabEnv) renderCollaborators(t *testing.T, viewer, writer signedInUser) map[string]string {
 	t.Helper()
@@ -191,7 +195,11 @@ func TestCollaborators_AdminSeesNoOwnerOnlyControls(t *testing.T) {
 			if strings.Contains(body, removeButtonFor(env.admin.id)) {
 				t.Error("admin is offered removing an admin")
 			}
+			if strings.Contains(body, roleSelectFor(env.admin.id)) {
+				t.Error("admin is offered changing an admin's role")
+			}
 			assertContains(t, body, removeButtonFor(writer.id))
+			assertContains(t, body, roleSelectFor(writer.id))
 		})
 	}
 }
@@ -204,6 +212,37 @@ func TestCollaborators_OwnerSeesOwnerOnlyControls(t *testing.T) {
 		t.Run(view, func(t *testing.T) {
 			assertContains(t, body, adminRoleOption)
 			assertContains(t, body, removeButtonFor(env.admin.id))
+		})
+	}
+}
+
+func TestAddCollaborator_LiftsTheBanOnlyWhenAsked(t *testing.T) {
+	env := newCollabEnv(t)
+	for lift, left := range map[string]int{"": 1, "1": 0} {
+		t.Run("lift_ban="+lift, func(t *testing.T) {
+			user := seedSignedInUser(t, env.db)
+			testutil.Exec(t, env.db, `INSERT INTO repo_bans (repo_id, user_id) VALUES ($1, $2)`, env.repo.id, user.id)
+			add := func(password string) int {
+				return postForm(t, env.router, env.repo.owner.token, "/api/v1/repos"+env.repo.path+"/collaborators", url.Values{
+					"username": {user.name}, "role": {"writer"}, "password": {password}, "lift_ban": {lift},
+				}).Code
+			}
+			bans := func() (n int) {
+				t.Helper()
+				if err := env.db.QueryRow(`SELECT COUNT(*) FROM repo_bans WHERE repo_id = $1 AND user_id = $2`, env.repo.id, user.id).Scan(&n); err != nil {
+					t.Fatal(err)
+				}
+				return n
+			}
+			if code := add("wrong"); code != http.StatusForbidden || bans() != 1 {
+				t.Fatalf("unconfirmed: %d with %d bans", code, bans())
+			}
+			if code := add(collabPassword); code != http.StatusCreated || env.roleOf(t, user.id) != "writer" {
+				t.Fatalf("add: %d, role %q", code, env.roleOf(t, user.id))
+			}
+			if got := bans(); got != left {
+				t.Errorf("%d bans left, want %d", got, left)
+			}
 		})
 	}
 }

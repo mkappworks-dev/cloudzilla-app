@@ -89,7 +89,7 @@
 
   var mount = document.getElementById('cz-header');
   var ds = mount ? mount.dataset : {};
-  var anon = mount && mount.hasAttribute('data-anon');
+  var anon = mount && (mount.hasAttribute('data-anon') || /[?&]may=anon(&|$)/.test(location.search));
   // The app's <noscript> stand-ins are inert when a script inserts them, so ?nojs=1 shows them as plain markup and
   // applies the app's noscript stylesheet.
   var nojs = /[?&]nojs=1(&|$)/.test(location.search);
@@ -97,6 +97,9 @@
   function noscript(html) { return nojs ? html : '<noscript>' + html + '</noscript>'; }
   var adminMode = !anon && ((mount && mount.hasAttribute('data-admin-mode')) || /[?&]admin_mode=1(&|$)/.test(location.search));
   var repoTab = ds.repoTab || '';
+  // ?may= draws the page for someone who can't write and whom the Contributions settings refuse.
+  var may = new URLSearchParams(location.search).get('may');
+  var refused = may === 'approved' || may === 'banned';
   // As attachmentsURL in layout.templ: editors on repository pages take images, the wiki's do not.
   if (repoTab && repoTab !== 'wiki' && !anon) document.body.setAttribute('data-attachments-url', '');
   var accountTab = ds.accountTab || '';
@@ -197,7 +200,7 @@
 
 
   var CREATE_GROUPS = [];
-  if (!anon && repoTab) {
+  if (!anon && repoTab && !refused) {
     CREATE_GROUPS.push(['This repository', [
       ['issue_new.html', 'New issue', 'issues'], ['pull_new.html', 'New pull request', 'pull_requests'],
       ['discussion_new.html', 'New discussion', 'discussions'], ['new_file.html', 'New file', 'code'],
@@ -1103,7 +1106,8 @@
 
 // The app's scroll-strip.js (a sideways tab strip shows its current tab, and fades and marks its edges), meta-sep.js
 // (no line starts or ends on a "·"), popover-fit.js (a filter menu opens on the side that keeps it on-screen),
-// copy.js (a copy control confirms only what the browser copied) and diff-wrap.js (where a wrapped diff line breaks).
+// copy.js (a copy control confirms only what the browser copied), diff-wrap.js (where a wrapped diff line breaks) and
+// name-suggest.js (a username field suggests names as you type; server.js answers it).
 (function () {
   var s = document.createElement('script');
   s.src = '/assets/scroll-strip.js';
@@ -1120,6 +1124,9 @@
   var d = document.createElement('script');
   d.src = '/assets/diff-wrap.js';
   document.head.appendChild(d);
+  var n = document.createElement('script');
+  n.src = '/assets/name-suggest.js';
+  document.head.appendChild(n);
 })();
 
 // list-filter.js folds a filter bar's menus into one Filters button on a phone, as components.ListFilterBar does.

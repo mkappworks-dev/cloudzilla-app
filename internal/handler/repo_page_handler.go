@@ -317,6 +317,13 @@ func (h *Handler) PageRepoSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	contributions, err := h.contributionSettings(r.Context(), repo)
+	if err != nil {
+		slog.Error("settings: load contributions failed", "owner", owner, "repo", repoName, "error", err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
+
 	h.render(w, r, pages.RepoSettings(view.RepoSettingsData{
 		BasePage:          h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "settings", canManage),
 		Repo:              *repo,
@@ -343,6 +350,7 @@ func (h *Handler) PageRepoSettings(w http.ResponseWriter, r *http.Request) {
 		CICaches:          h.settingsCICaches(r.Context(), repo),
 		Confirm:           h.confirmFactors(r, claims.UserID),
 		PullSettings:      pullSettings,
+		Contributions:     contributions,
 	}))
 }
 

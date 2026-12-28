@@ -88,6 +88,12 @@ func (s *RepoSettingsFileService) plan(ctx context.Context, repo *model.Reposito
 			return nil, err
 		}
 	}
+	if f.contributions != nil {
+		touched.Contributions = stored.Contributions
+		if err := p.contributions(ctx, f.contributions); err != nil {
+			return nil, err
+		}
+	}
 	for _, sec := range p.plan.Sections {
 		p.plan.Changes += sec.Count(model.SettingsChangeNew) + sec.Count(model.SettingsChangeChanged)
 		p.plan.Removals += sec.Count(model.SettingsChangeRemoved)

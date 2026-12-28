@@ -816,8 +816,7 @@
       <div class="flex flex-col gap-4">
         <div>
           <label for="invite-username" class="block text-[12px] font-medium text-muted-foreground mb-1.5">Username</label>
-          <input id="invite-username" name="username" type="text" required autocomplete="off" placeholder="@handle" list="invite-username-options" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring" />
-          <datalist id="invite-username-options"><option value="ada-silva"></option><option value="adrian-kowal"></option><option value="aiko-tanaka"></option></datalist>
+          <input id="invite-username" name="username" type="text" required autocomplete="off" placeholder="@handle" data-suggest="/search/people" class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring" />
           <p class="mt-1 text-xs text-muted-foreground">Type two or more letters to see matching people.</p>
         </div>
         <div>

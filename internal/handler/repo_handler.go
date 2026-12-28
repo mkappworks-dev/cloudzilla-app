@@ -7,7 +7,9 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
@@ -167,6 +169,7 @@ func (h *Handler) AddCollaborator(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	isNew := !h.isCollaborator(r.Context(), repo.ID, username)
 	if err := h.Services.Repo.AddCollaborator(r.Context(), repo, claims.UserID, username, role); err != nil {
 		status := http.StatusBadRequest
 		if errors.Is(err, service.ErrAdminRoleOwnerOnly) {
@@ -176,15 +179,46 @@ func (h *Handler) AddCollaborator(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	repoID := repo.ID
-	go h.Services.Event.Record(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventMemberAdded, map[string]any{"username": username})
+	if isNew {
+		repoID := repo.ID
+		go h.Services.Event.Record(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventMemberAdded, map[string]any{"username": username})
+	}
+
+	lifted := false
+	if r.FormValue("lift_ban") == "1" {
+		if err := h.liftBanOf(r.Context(), repo, claims, username); err != nil {
+			slog.Error("collaborator added but ban not lifted", "repo_id", repo.ID, "username", username, "error", err)
+			toast(w, "error", "They are a collaborator now, but the ban wasn't lifted. Lift it under Contributions.")
+		} else {
+			lifted = true
+		}
+	}
 
 	if r.Header.Get("HX-Request") == "true" {
+		if lifted {
+			redirectToRepoSettings(w, r, owner, repoName)
+			return
+		}
 		h.renderRepoCollaborators(w, r, owner, repoName, repo, claims.UserID)
 		return
 	}
 
 	writeJSON(w, http.StatusCreated, map[string]string{"status": "ok"})
+}
+
+func (h *Handler) liftBanOf(ctx context.Context, repo *model.Repository, claims middleware.Claims, username string) error {
+	user, err := h.Services.User.GetByUsername(ctx, username)
+	if err != nil {
+		return err
+	}
+	return h.Services.Contribution.Unban(ctx, repo, claims.UserID, claims.Username, user.ID)
+}
+
+func (h *Handler) isCollaborator(ctx context.Context, repoID int64, username string) bool {
+	collabs, err := h.Services.Repo.ListCollaborators(ctx, repoID)
+	return err == nil && slices.ContainsFunc(collabs, func(p model.Permission) bool {
+		return strings.EqualFold(p.Username, username)
+	})
 }
 
 func (h *Handler) TransferRepo(w http.ResponseWriter, r *http.Request) {
@@ -321,6 +355,10 @@ func (h *Handler) renderRepoCollaborators(w http.ResponseWriter, r *http.Request
 	if collabs == nil {
 		collabs = []model.Permission{}
 	}
+	bans, err := h.Services.Contribution.Bans(r.Context(), repo.ID)
+	if err != nil {
+		slog.Error("collaborators: list bans failed", "repo_id", repo.ID, "error", err)
+	}
 	h.render(w, r, fragments.RepoCollaborators(view.RepoCollaboratorsFragData{
 		Owner:      owner,
 		RepoName:   repoName,
@@ -329,6 +367,7 @@ func (h *Handler) renderRepoCollaborators(w http.ResponseWriter, r *http.Request
 		TeamGrants: h.teamGrantsOf(r.Context(), repo),
 		CanManage:  true,
 		IsOwner:    h.Services.Repo.IsOwner(r.Context(), repo, viewerID),
+		Banned:     view.BannedIDs(bans),
 	}))
 }
 

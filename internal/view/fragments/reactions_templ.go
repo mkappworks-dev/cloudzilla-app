@@ -39,7 +39,7 @@ func Reactions(data view.ReactionFragData) templ.Component {
 			"/api/v1/repos/"+data.Owner+"/"+data.RepoName+"/comments/"+strconv.FormatInt(data.CommentID, 10)+"/reactions",
 			"reactions-"+strconv.FormatInt(data.CommentID, 10),
 			data.Reactions,
-			data.LoggedIn,
+			data.CanReact,
 		).Render(ctx, templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
@@ -48,7 +48,7 @@ func Reactions(data view.ReactionFragData) templ.Component {
 	})
 }
 
-func ReactionBar(endpoint, domID string, reactions []model.ReactionSummary, loggedIn bool) templ.Component {
+func ReactionBar(endpoint, domID string, reactions []model.ReactionSummary, canReact bool) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
 		if templ_7745c5c3_CtxErr := ctx.Err(); templ_7745c5c3_CtxErr != nil {
@@ -202,7 +202,7 @@ func ReactionBar(endpoint, domID string, reactions []model.ReactionSummary, logg
 				return templ_7745c5c3_Err
 			}
 		}
-		if loggedIn {
+		if canReact {
 			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<details class=\"relative\"><summary title=\"Add reaction\" class=\"list-none inline-flex items-center justify-center gap-1 h-7 px-2.5 rounded-full border border-input bg-card text-foreground/70 hover:border-primary/40 hover:text-foreground hover:bg-accent cursor-pointer text-xs transition-colors\"><svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.25\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 5v14M5 12h14\"></path></svg>React</summary><div class=\"absolute z-10 left-0 top-8 bg-popover border border-border rounded-lg shadow-md p-2 flex gap-1 flex-wrap\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err

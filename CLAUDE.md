@@ -109,6 +109,8 @@ Read the matching doc before working in an area:
 - [package-registry](./docs/package-registry.md) — `/v2` OCI registry and generic files, `packages:*` tokens, GC
 - [ci](./docs/ci.md) — Workflows, Runs, `cz-runner`, services, outputs, caches, the Workflow token and `permissions`,
   secrets, environments, fork approval, `ci.*` limits
+- [contributions](./docs/contributions.md) — who can open pull requests, issues and discussions and comment, approved
+  contributors, bans; every new create path calls `ContributionService`
 - [organizations](./docs/organizations.md) — `OrgService`; `/{owner}` resolves user first, then org
 - [webhooks](./docs/webhooks.md) — events, HMAC signing, fire-and-forget `Dispatch`
 - [notifications](./docs/notifications.md) — types; skipped when `actorID == authorID`

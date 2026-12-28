@@ -104,9 +104,9 @@ an HTMX request with the People list filtered the same way.
 
 An owner also gets **Add member**, a dialog (`fragments.OrgInviteMemberDialog`): a username and a role, Member or Owner,
 where Owner asks for the confirmation, and an optional team the new member joins in the same request (`team`, a slug).
-The username field suggests people not yet in the org as you type, from `GET /orgs/{org}/member-candidates?username=`
-(owner only; `<option>` rows for the field's `<datalist>`). A change on the People tab also sends the tab's count out of
-band (`fragments.OrgPeopleTotal`).
+The username field suggests people not yet in the org as you type, from `GET /orgs/{org}/member-candidates?q=` (owner
+only; the JSON of `GET /search/people`). A change on the People tab also sends the tab's count out of band
+(`fragments.OrgPeopleTotal`).
 
 A superadmin's invitation from `/admin/users` can name an organization and a role in it, which the new account joins
 when it signs up (see [access-control](./access-control.md#invitation-system)). Org owners invite only existing users,

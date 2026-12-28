@@ -275,7 +275,7 @@ func (s *MirrorService) afterSync(ctx context.Context, repo *model.Repository, l
 		}
 		s.webhooks.Dispatch(repo.ID, "push", s.webhooks.PushPayload(*repo, "", PushRefOf(local, cmd)))
 	}
-	if err := s.repos.OnPostReceive(ctx, repo, local, cmds); err != nil {
+	if err := s.repos.OnPostReceive(ctx, repo, local, 0, cmds); err != nil {
 		slog.Error("mirror sync: post-receive failed", "repo_id", repo.ID, "error", err)
 	}
 	if s.scans != nil {

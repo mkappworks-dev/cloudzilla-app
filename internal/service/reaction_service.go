@@ -15,16 +15,27 @@ var allowedEmojis = map[string]bool{
 
 func validEmoji(emoji string) bool { return allowedEmojis[emoji] }
 
-type ReactionService struct{ store *store.ReactionStore }
+type ReactionService struct {
+	store         *store.ReactionStore
+	contributions *ContributionService
+}
 
 func NewReactionService(s *store.ReactionStore) *ReactionService {
 	return &ReactionService{store: s}
 }
 
+func (s *ReactionService) WithContributions(c *ContributionService) *ReactionService {
+	s.contributions = c
+	return s
+}
+
 // Returns true if the reaction was added, false if removed.
-func (s *ReactionService) Toggle(ctx context.Context, userID, commentID int64, emoji string) (bool, error) {
+func (s *ReactionService) Toggle(ctx context.Context, repo *model.Repository, userID, commentID int64, emoji string) (bool, error) {
 	if !validEmoji(emoji) {
 		return false, fmt.Errorf("unsupported emoji: %s", emoji)
+	}
+	if err := s.contributions.CheckComment(ctx, repo, userID, model.CommentSubject{Kind: model.OnComment, ID: commentID}); err != nil {
+		return false, err
 	}
 	return s.store.Toggle(ctx, userID, commentID, emoji)
 }
@@ -41,9 +52,12 @@ func (s *ReactionService) List(ctx context.Context, commentID, callerID int64) (
 	return reactions, err
 }
 
-func (s *ReactionService) ToggleDiscussion(ctx context.Context, userID, discussionID int64, emoji string) (bool, error) {
+func (s *ReactionService) ToggleDiscussion(ctx context.Context, repo *model.Repository, userID, discussionID int64, emoji string) (bool, error) {
 	if !validEmoji(emoji) {
 		return false, fmt.Errorf("unsupported emoji: %s", emoji)
+	}
+	if err := s.contributions.CheckComment(ctx, repo, userID, model.CommentSubject{Kind: model.OnDiscussion, ID: discussionID}); err != nil {
+		return false, err
 	}
 	return s.store.ToggleDiscussion(ctx, userID, discussionID, emoji)
 }
@@ -56,9 +70,12 @@ func (s *ReactionService) ListByDiscussion(ctx context.Context, discussionID, ca
 	return reactions, err
 }
 
-func (s *ReactionService) ToggleReply(ctx context.Context, userID, replyID int64, emoji string) (bool, error) {
+func (s *ReactionService) ToggleReply(ctx context.Context, repo *model.Repository, userID, replyID int64, emoji string) (bool, error) {
 	if !validEmoji(emoji) {
 		return false, fmt.Errorf("unsupported emoji: %s", emoji)
+	}
+	if err := s.contributions.CheckComment(ctx, repo, userID, model.CommentSubject{Kind: model.OnReply, ID: replyID}); err != nil {
+		return false, err
 	}
 	return s.store.ToggleReply(ctx, userID, replyID, emoji)
 }

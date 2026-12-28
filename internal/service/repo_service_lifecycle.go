@@ -50,12 +50,17 @@ func (s *RepoService) Delete(ctx context.Context, repoID, userID int64) error {
 		revertDirs(moved)
 		return err
 	}
-	if s.pulls != nil {
-		if _, err := s.pulls.CloseFromHead(ctx, repoID, "", "head repository was deleted"); err != nil {
-			slog.Warn("repo delete: closing pull requests from this head failed", "repo_id", repoID, "error", err)
-		}
-	}
+	s.closeFromDeletedHead(ctx, repoID, userID)
 	return nil
+}
+
+func (s *RepoService) closeFromDeletedHead(ctx context.Context, repoID, actorID int64) {
+	if s.pulls == nil {
+		return
+	}
+	if _, err := s.pulls.CloseFromHead(ctx, repoID, "", "head repository was deleted", actorID, []int64{}); err != nil {
+		slog.Warn("repo delete: closing pull requests from this head failed", "repo_id", repoID, "error", err)
+	}
 }
 
 func (s *RepoService) Restore(ctx context.Context, repoID, requesterID int64, isSuperadmin bool) error {

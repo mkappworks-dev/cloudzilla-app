@@ -109,7 +109,7 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 							}
 						</div>
 						<footer class="px-4 py-2 border-t border-border">
-							@fragments.ReactionBar("/api/v1/repos/"+data.Owner+"/"+data.RepoName+"/discussions/"+strconv.Itoa(data.Discussion.Number)+"/reactions", "reactions-discussion-"+strconv.Itoa(data.Discussion.Number), data.OPReactions, data.BasePage.CurrentUser != nil)
+							@fragments.ReactionBar("/api/v1/repos/"+data.Owner+"/"+data.RepoName+"/discussions/"+strconv.Itoa(data.Discussion.Number)+"/reactions", "reactions-discussion-"+strconv.Itoa(data.Discussion.Number), data.OPReactions, discussionCanReact(data))
 						</footer>
 					</article>
 					if data.CanWrite {
@@ -183,7 +183,7 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 					</h2>
 					<div id="discussion-timeline" class="flex flex-col gap-5">
 						for _, thread := range data.Threads {
-							@discussionThread(data.Owner, data.RepoName, data.Discussion.Number, thread, data.CanWrite, data.BasePage.CurrentUser != nil, data.Category.AcceptsAnswers(), data.Discussion.IsAnswered, discussionCanReply(data), data.ReplyTo)
+							@discussionThread(data.Owner, data.RepoName, data.Discussion.Number, thread, data.CanWrite, discussionCanReact(data), data.Category.AcceptsAnswers(), data.Discussion.IsAnswered, discussionCanReply(data), data.ReplyTo)
 						}
 					</div>
 					<script>
@@ -197,7 +197,9 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 							window.addEventListener('hashchange', openTarget);
 						})();
 					</script>
-					if data.BasePage.CurrentUser != nil {
+					if data.Commenting.Refused() && !data.Discussion.IsLocked {
+						@components.ContributionBox(data.Commenting)
+					} else if data.BasePage.CurrentUser != nil {
 						if !data.Discussion.IsLocked {
 							@components.CommentEditor(templ.Attributes{
 								"method":               "post",
@@ -274,7 +276,11 @@ templ discussionReplyCount(elemID string, n int, oob bool) {
 }
 
 func discussionCanReply(data view.DiscussionDetailData) bool {
-	return data.BasePage.CurrentUser != nil && !data.Discussion.IsLocked
+	return discussionCanReact(data) && !data.Discussion.IsLocked
+}
+
+func discussionCanReact(data view.DiscussionDetailData) bool {
+	return data.BasePage.CurrentUser != nil && !data.Commenting.Refused()
 }
 
 func discussionReplyTarget(thread view.DiscussionThread, replyTo int64) *view.RenderedDiscussionReply {
@@ -293,13 +299,13 @@ func discussionReplyTarget(thread view.DiscussionThread, replyTo int64) *view.Re
 }
 
 // replyTo, from ?reply_to=, server-renders the form open for that reply, so Reply works without Alpine.
-templ discussionThread(owner, repoName string, number int, thread view.DiscussionThread, canWrite, signedIn, answerable, answered, canReply bool, replyTo int64) {
+templ discussionThread(owner, repoName string, number int, thread view.DiscussionThread, canWrite, canReact, answerable, answered, canReply bool, replyTo int64) {
 	{{ rootID := strconv.FormatInt(thread.Root.ID, 10) }}
 	{{ repliesURL := "/api/v1/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) + "/replies" }}
 	{{ target := discussionReplyTarget(thread, replyTo) }}
 	{{ parent := discussionReplyParent(thread, target) }}
 	<div id={ "thread-" + rootID } data-thread class="flex flex-col gap-3" x-data={ "{ replying: " + strconv.FormatBool(target != nil) + ", shown: true, parentName: " + components.JSLiteral(model.PersonName(parent.AuthorName)) + ", parentID: " + strconv.FormatInt(parent.ID, 10) + " }" } x-on:keydown.escape="replying = false">
-		@discussionReply(owner, repoName, number, thread.Root, canWrite, signedIn, answerable, answered, canReply)
+		@discussionReply(owner, repoName, number, thread.Root, canWrite, canReact, answerable, answered, canReply)
 		if len(thread.Replies) > 0 {
 			<details open class="ml-5 border-l-2 border-border pl-4" x-ref="details" x-on:toggle="shown = $el.open">
 				{{ n := components.Count(len(thread.Replies), "reply", "replies") }}
@@ -309,7 +315,7 @@ templ discussionThread(owner, repoName string, number int, thread view.Discussio
 				</summary>
 				<div class="flex flex-col gap-3" data-thread-replies>
 					for _, reply := range thread.Replies {
-						@discussionReply(owner, repoName, number, reply, canWrite, signedIn, answerable, answered, canReply)
+						@discussionReply(owner, repoName, number, reply, canWrite, canReact, answerable, answered, canReply)
 					}
 					if canReply {
 						@discussionThreadForm(owner, repoName, number, repliesURL, rootID, target, parent)
@@ -379,7 +385,7 @@ func discussionReplyHref(reply view.RenderedDiscussionReply) string {
 	return "?reply_to=" + strconv.FormatInt(reply.ID, 10) + "#reply-box-" + strconv.FormatInt(root, 10)
 }
 
-templ discussionReply(owner, repoName string, number int, reply view.RenderedDiscussionReply, canWrite, signedIn, answerable, answered, canReply bool) {
+templ discussionReply(owner, repoName string, number int, reply view.RenderedDiscussionReply, canWrite, canReact, answerable, answered, canReply bool) {
 	{{ patchURL := "/api/v1/repos/" + owner + "/" + repoName + "/discussions/" + strconv.Itoa(number) }}
 	{{ topLevel := !reply.ParentID.Valid }}
 	<article
@@ -400,7 +406,7 @@ templ discussionReply(owner, repoName string, number int, reply view.RenderedDis
 			@templ.Raw(reply.BodyHTML)
 		</div>
 		<footer class="px-4 py-2 border-t border-border flex flex-wrap items-center gap-2">
-			@fragments.ReactionBar(patchURL+"/replies/"+strconv.FormatInt(reply.ID, 10)+"/reactions", "reactions-reply-"+strconv.FormatInt(reply.ID, 10), reply.Reactions, signedIn)
+			@fragments.ReactionBar(patchURL+"/replies/"+strconv.FormatInt(reply.ID, 10)+"/reactions", "reactions-reply-"+strconv.FormatInt(reply.ID, 10), reply.Reactions, canReact)
 			if canReply || reply.IsAnswer || canWrite && topLevel && answerable {
 				<div class="ml-auto flex flex-wrap items-center justify-end gap-2 whitespace-nowrap">
 					if canReply {
@@ -453,8 +459,8 @@ templ discussionReply(owner, repoName string, number int, reply view.RenderedDis
 	</article>
 }
 
-templ DiscussionReplyCreated(owner, repoName string, number int, thread view.DiscussionThread, replyCount int, canWrite, signedIn, answerable, answered bool) {
-	@discussionThread(owner, repoName, number, thread, canWrite, signedIn, answerable, answered, signedIn, 0)
+templ DiscussionReplyCreated(owner, repoName string, number int, thread view.DiscussionThread, replyCount int, canWrite, canReact, answerable, answered bool) {
+	@discussionThread(owner, repoName, number, thread, canWrite, canReact, answerable, answered, canReact, 0)
 	@discussionReplyCount("discussion-reply-count-meta", replyCount, true)
 	@discussionReplyCount("discussion-reply-count-heading", replyCount, true)
 }

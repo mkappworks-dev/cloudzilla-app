@@ -181,7 +181,8 @@ It fails for a route parameter it doesn't know, so a new kind of address needs a
 
 ## Not supported
 
-- Inviting a team, or an account that can't read the repository
+- Inviting a team, or an account that can't read the repository. An
+  [approved contributor](./contributions.md#approved-contributors) isn't invited to anything
 - Write access by invite, or a list with more than one level
 - Private tags and releases, and private branches in a wiki
 - Sending private branches to webhooks or push mirrors

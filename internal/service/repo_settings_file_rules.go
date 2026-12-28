@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
 // ruleOrder follows which rule is matched first while a section's rules are planned one by one.
@@ -250,6 +251,93 @@ func pushRuleSettings(r *model.PushRules) model.PushRuleSettings {
 		MaxFileBytes: r.MaxFileBytes, ProtectedPaths: append([]string{}, r.ProtectedPaths...), Allowlist: allowanceNames(r.Allowances),
 		CommitMessagePattern: r.CommitMessagePattern, AllowAdminBypass: r.AllowAdminBypass,
 	}
+}
+
+func (p *settingsPlanner) contributions(ctx context.Context, node *jsonNode) error {
+	stored := p.stored.Contributions
+	old := contributionSettings(stored)
+	want := old
+	if err := node.into(&want, "contributions"); err != nil {
+		return err
+	}
+	levels := model.ContributionLevels{PullRequests: want.PullRequests, Issues: want.Issues, Discussions: want.Discussions, Comments: want.Comments}
+	sec := model.SettingsPlanSection{Key: "contributions", Title: "Contributions"}
+	field := func(name, from, to string) *model.SettingsPlanItem {
+		item := model.SettingsPlanItem{Name: name, Change: model.SettingsChangeUnchanged}
+		if from != to {
+			item.Change, item.Details = model.SettingsChangeChanged, []string{from + " → " + to}
+		}
+		sec.Items = append(sec.Items, item)
+		return &sec.Items[len(sec.Items)-1]
+	}
+	for _, a := range []struct {
+		action model.ContributionAction
+		name   string
+	}{
+		{model.ContributePulls, "Open pull requests"}, {model.ContributeIssues, "Open issues"},
+		{model.ContributeDiscussions, "Start discussions"}, {model.ContributeComments, "Comment and react"},
+	} {
+		level := levels.Of(a.action)
+		if !level.Valid() {
+			return node.at(string(a.action)).errf("contributions.%s must be everyone, approved or writers", a.action)
+		}
+		field(a.name, contributionLevelText(stored.Levels.Of(a.action)), contributionLevelText(level))
+	}
+	if levels != stored.Levels {
+		p.changes.ContributionLevels = &levels
+	}
+
+	approved, unknown := stored.Approved, []unknownAllowee(nil)
+	if node.has("approved_contributors") {
+		found, missing, err := p.resolve(ctx, want.ApprovedContributors, stored.Approved)
+		if err != nil {
+			return err
+		}
+		approved, unknown = nil, missing
+		for _, a := range found {
+			if !hasAllowance(stored.Approved, a.Name) {
+				if a.UserID != nil && slices.Contains(stored.Banned, *a.UserID) {
+					unknown = append(unknown, unknownAllowee{name: a.Name, banned: true})
+					continue
+				}
+				if a.UserID != nil && !p.svc.repos.CanRead(ctx, p.repo, a.UserID) {
+					unknown = append(unknown, unknownAllowee{name: a.Name, unreadable: true})
+					continue
+				}
+				p.changes.NewApproved = append(p.changes.NewApproved, a)
+			}
+			approved = append(approved, a)
+		}
+		for _, a := range stored.Approved {
+			if !hasAllowance(approved, a.Name) {
+				p.changes.RemovedApproved = append(p.changes.RemovedApproved, a)
+			}
+		}
+	}
+	list := field("Approved contributors", settingText(settingAccess{true, old.ApprovedContributors}), settingText(settingAccess{true, allowanceNames(approved)}))
+	list.Warnings = leftOut(unknown, "list", "saved")
+	if len(unknown) > 0 && len(approved) == 0 && levels.UsesApproved() {
+		list.Warnings = append(list.Warnings, "Nobody is on the list, so what approved contributors can do needs write access.")
+	}
+	p.plan.Sections = append(p.plan.Sections, sec)
+	return nil
+}
+
+func contributionSettings(c store.RepoContributionSettings) model.ContributionFileSettings {
+	return model.ContributionFileSettings{
+		PullRequests: c.Levels.PullRequests, Issues: c.Levels.Issues, Discussions: c.Levels.Discussions, Comments: c.Levels.Comments,
+		ApprovedContributors: allowanceNames(c.Approved),
+	}
+}
+
+func contributionLevelText(l model.ContributionLevel) string {
+	switch l {
+	case model.ContributionEveryone:
+		return "everyone who can read"
+	case model.ContributionApproved:
+		return "write access and approved contributors"
+	}
+	return "write access only"
 }
 
 // Exact, so two sizes that differ never read the same.

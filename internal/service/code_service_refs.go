@@ -203,6 +203,15 @@ func (s *CodeService) RefHash(ctx context.Context, v RefView, name plumbing.Refe
 	return ref.Hash().String()
 }
 
+func (s *CodeService) branchGone(ctx context.Context, repo *model.Repository, branch string) bool {
+	r, err := s.openView(ctx, FullView(repo))
+	if err != nil {
+		return false
+	}
+	_, err = r.Reference(plumbing.NewBranchReferenceName(branch), true)
+	return errors.Is(err, plumbing.ErrReferenceNotFound)
+}
+
 // DeleteBranch also says whether the branch was private, which nothing can tell afterwards.
 func (s *CodeService) DeleteBranch(ctx context.Context, v RefView, name string) (wasPrivate bool, err error) {
 	repo, err := s.openView(ctx, v)

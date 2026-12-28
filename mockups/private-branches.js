@@ -46,7 +46,7 @@
     inviteForm: function (id) {
       if (!api.manages()) return '';
       return '<form data-invite="' + id + '" class="flex items-end gap-2"><div class="min-w-0 flex-1"><label for="invite-name-' + id + '" class="mb-1.5 block text-[12px] font-medium text-muted-foreground">Invite someone</label>' +
-        '<input id="invite-name-' + id + '" name="name" required autocomplete="off" spellcheck="false" placeholder="Username" aria-describedby="invite-hint-' + id + '" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs placeholder:text-muted-foreground" /></div>' +
+        '<input id="invite-name-' + id + '" data-suggest="/search/people" name="name" required autocomplete="off" spellcheck="false" placeholder="Username" aria-describedby="invite-hint-' + id + '" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs placeholder:text-muted-foreground" /></div>' +
         '<button type="submit" class="' + BTN + 'bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Invite</button></form>' +
         '<p id="invite-hint-' + id + '" class="mt-1.5 text-xs text-muted-foreground">They must be able to read this repository. An invite lets them see ' + (LISTS[id].branches.length > 1 ? 'every branch above' : 'the branch') + '; pushing still needs write access.</p>';
     },

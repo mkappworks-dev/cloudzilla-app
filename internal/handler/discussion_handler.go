@@ -34,11 +34,6 @@ func (h *Handler) CreateDiscussion(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")
 		return
 	}
-	if !h.Services.Repo.CanWrite(r.Context(), authRepo, claims.UserID) {
-		writeError(w, http.StatusForbidden, "forbidden")
-		return
-	}
-
 	var body struct {
 		CategoryID int64  `json:"category_id"`
 		Title      string `json:"title"`
@@ -50,6 +45,13 @@ func (h *Handler) CreateDiscussion(w http.ResponseWriter, r *http.Request) {
 	}
 
 	d, err := h.Services.Discussion.Create(r.Context(), owner, repoName, claims.UserID, claims.Username, body.CategoryID, body.Title, body.Body)
+	if refusedContribution(w, err) {
+		return
+	}
+	if errors.Is(err, service.ErrContributionCheckFailed) {
+		writeError(w, http.StatusInternalServerError, "internal server error")
+		return
+	}
 	if err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
 		return
@@ -124,6 +126,9 @@ func (h *Handler) CreateReply(w http.ResponseWriter, r *http.Request) {
 	}
 
 	reply, err := h.Services.Discussion.CreateReply(r.Context(), *discussion, claims.UserID, claims.Username, replyBody, parentID)
+	if refusedContribution(w, err) {
+		return
+	}
 	if err != nil {
 		code, msg := discussionWriteStatus(err)
 		if code == http.StatusInternalServerError {

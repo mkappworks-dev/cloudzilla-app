@@ -56,10 +56,11 @@ func repoCreateItems(r *RepoSubnavInfo) []CreateItem {
 			items = append(items, CreateItem{Label: label, Href: base + path, Icon: icon})
 		}
 	}
-	add(r.AllowIssues, "New issue", "/issues/new", "issues")
+	may := func(a model.ContributionAction) bool { return !r.Refused[a].Refused() }
+	add(r.AllowIssues && may(model.ContributeIssues), "New issue", "/issues/new", "issues")
 	// PullService.CreateFromHead refuses a pull into a mirror.
-	add(!r.IsMirror, "New pull request", "/pulls/new", "pull_requests")
-	add(r.CanWrite && r.AllowDiscussions, "New discussion", "/discussions/new", "discussions")
+	add(!r.IsMirror && may(model.ContributePulls), "New pull request", "/pulls/new", "pull_requests")
+	add(r.AllowDiscussions && may(model.ContributeDiscussions), "New discussion", "/discussions/new", "discussions")
 	add(r.CanWrite && !r.ContentReadOnly && r.DefaultBranch != "", "New file",
 		"/new/"+(&url.URL{Path: r.DefaultBranch}).EscapedPath(), "code")
 	add(r.CanWrite && !r.ContentReadOnly, "New release", "/releases/new", "releases")

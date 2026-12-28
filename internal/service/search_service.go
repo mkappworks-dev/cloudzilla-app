@@ -239,11 +239,25 @@ func (s *SearchService) Suggest(ctx context.Context, query string, requestingUse
 }
 
 func (s *SearchService) SuggestUsernames(ctx context.Context, query string, limit int) ([]model.User, error) {
-	query = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(query), "@"))
-	if utf8.RuneCountInString(query) < SuggestMinQuery || utf8.RuneCountInString(query) > suggestMaxQuery {
+	query, ok := SuggestQuery(query)
+	if !ok {
 		return nil, nil
 	}
 	return s.search.SuggestUsers(ctx, query, limit)
+}
+
+func (s *SearchService) SuggestOrgNames(ctx context.Context, query string, limit int) ([]model.Organization, error) {
+	query, ok := SuggestQuery(query)
+	if !ok {
+		return nil, nil
+	}
+	return s.search.SuggestOrgs(ctx, query, limit)
+}
+
+func SuggestQuery(query string) (string, bool) {
+	query = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(query), "@"))
+	n := utf8.RuneCountInString(query)
+	return query, n >= SuggestMinQuery && n <= suggestMaxQuery
 }
 
 const (

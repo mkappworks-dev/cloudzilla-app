@@ -123,6 +123,9 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 	}
 	pr, err := h.Services.Pull.CreateFromHead(r.Context(), owner, repoName, req.HeadRepo, claims.UserID, req.Title, req.Body, req.HeadBranch, req.BaseBranch, req.IsDraft, claims.Targets)
 	if err != nil {
+		if refusedContribution(w, err) {
+			return
+		}
 		if errors.Is(err, service.ErrPullForbidden) {
 			writeError(w, http.StatusForbidden, "forbidden")
 			return

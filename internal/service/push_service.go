@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"log/slog"
 	"slices"
 	"time"
@@ -100,13 +102,13 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 	concurrency.Go("repo.on_post_receive", func() {
 		ctx, cancel := context.WithTimeout(context.Background(), afterPushTimeout)
 		defer cancel()
-		if err := s.repos.OnPostReceive(ctx, repo, gitRepo, commands); err != nil {
+		if err := s.repos.OnPostReceive(ctx, repo, gitRepo, actor.UserID, commands); err != nil {
 			slog.Error("post-receive: commit stats ingest failed",
 				"repo_id", repo.ID, "owner", repo.OwnerName, "repo", repo.Name, "error", err)
 		}
 		s.syncStacks(ctx, repo, commands)
 		// After OnPostReceive, so a fork PR's base already holds the new head when its hooks hear of it.
-		s.dispatchSynchronize(ctx, repo, commands)
+		s.dispatchSynchronize(ctx, repo, actor.UserID, commands)
 	})
 
 	concurrency.Go("index.index_repo", func() {
@@ -244,7 +246,7 @@ func (s *PushService) DispatchPrivateMerge(ctx context.Context, repo *model.Repo
 	s.dispatchRefWebhooks(*repo, gitRepo, pusher, []*packp.Command{{Name: plumbing.NewBranchReferenceName(base), Old: from, New: to}})
 }
 
-func (s *PushService) dispatchSynchronize(ctx context.Context, repo *model.Repository, commands []*packp.Command) {
+func (s *PushService) dispatchSynchronize(ctx context.Context, repo *model.Repository, pusherID int64, commands []*packp.Command) {
 	for _, cmd := range commands {
 		if !cmd.Name.IsBranch() || cmd.Action() == packp.Delete {
 			continue
@@ -255,8 +257,53 @@ func (s *PushService) dispatchSynchronize(ctx context.Context, repo *model.Repos
 			continue
 		}
 		for _, p := range pulls {
+			if p.Pull.CrossRepo && !s.repos.follows(ctx, p.Pull, pusherID) {
+				continue
+			}
 			p.Pull.HeadSHA = cmd.New.String()
 			s.webhook.DispatchPull(p.Base.ID, p.Pull.ID, "pull_request", s.webhook.SynchronizePayload(p.Base, p.Pull, cmd.Old.String(), cmd.New.String()))
+		}
+	}
+}
+
+func (s *PushService) CatchUpForks(ctx context.Context, base *model.Repository, userID int64) {
+	pulls, err := s.repos.pulls.ListOpenFromForks(ctx, base.ID)
+	if err != nil {
+		slog.Error("ban lifted: list pull requests failed", "repo_id", base.ID, "error", err)
+		return
+	}
+	for _, listed := range pulls {
+		fork, err := s.repos.repos.GetByID(ctx, *listed.HeadRepoID)
+		if errors.Is(err, sql.ErrNoRows) {
+			s.repos.closeFromDeletedHead(ctx, *listed.HeadRepoID, userID)
+			continue
+		}
+		if err != nil {
+			slog.Warn("ban lifted: load fork failed", "pull_id", listed.ID, "error", err)
+			continue
+		}
+		if listed.AuthorID != userID && !s.repos.writesOrdinarily(ctx, fork, userID) {
+			continue
+		}
+		if s.repos.bannedMayPush(ctx, base, fork) {
+			continue
+		}
+		if s.code.branchGone(ctx, fork, listed.HeadBranch) {
+			s.repos.CloseForkPullsOfBranch(ctx, fork, listed.HeadBranch, userID)
+			continue
+		}
+		tip := s.code.RefHash(ctx, FullView(fork), plumbing.NewBranchReferenceName(listed.HeadBranch))
+		if tip == "" || tip == listed.HeadSHA {
+			continue
+		}
+		s.repos.syncForkPull(ctx, fork, listed.HeadBranch, listed)
+		pr, err := s.repos.pulls.GetByID(ctx, listed.ID)
+		if err != nil || pr.HeadSHA == listed.HeadSHA {
+			continue
+		}
+		s.webhook.DispatchPull(base.ID, pr.ID, "pull_request", s.webhook.SynchronizePayload(*base, *pr, listed.HeadSHA, pr.HeadSHA))
+		if s.runs != nil {
+			s.runs.OnPullRequest(ctx, base, fork, pr, "synchronize", userID)
 		}
 	}
 }

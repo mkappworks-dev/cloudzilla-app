@@ -95,6 +95,7 @@ func (h *Handler) withRepoSubnav(ctx context.Context, base BasePage, repo *model
 		AllowProjects:    repo.AllowProjects,
 		AllowWiki:        repo.AllowWiki,
 		Counts:           h.repoSubnavCounts(ctx, repo, viewerID),
+		Refused:          h.refusals(ctx, repo, viewerID, base.Path),
 	}
 	if canWrite {
 		refs, err := h.Services.RefAccess.View(ctx, repo, viewerID)

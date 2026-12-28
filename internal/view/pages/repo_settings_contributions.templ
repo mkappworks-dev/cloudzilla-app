@@ -1,0 +1,226 @@
+package pages
+
+import (
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+)
+
+func contributionsURL(d view.ContributionSettings) string {
+	return "/" + d.Owner + "/" + d.RepoName + "/settings/contributions"
+}
+
+templ contributionsSection(data view.ContributionSettings) {
+	@components.Card(nil) {
+		@components.CardHeader() {
+			<h2 class="text-base font-semibold tracking-tight">Contributions</h2>
+			@components.CardDescription() {
+				Choose who can open and comment. Pushing always needs write access. Authors can always comment on what they opened.
+			}
+		}
+		<form hx-post={ contributionsURL(data) } hx-swap="none" data-toast="Contribution levels saved" class="p-5 border-b border-border">
+			<div id="contribution-levels-form-error" class="mb-3 empty:hidden"></div>
+			<div>
+				@contributionLevel(model.ContributePulls, "Open pull requests", "From a fork or a branch. Workflows can still open them.", data.Levels)
+				@contributionLevel(model.ContributeIssues, "Open issues", "A private issue always needs write access.", data.Levels)
+				@contributionLevel(model.ContributeDiscussions, "Start discussions", "Replying counts as commenting.", data.Levels)
+				@contributionLevel(model.ContributeComments, "Comment and react", "On issues, pull requests and discussions.", data.Levels)
+			</div>
+			<div class="flex justify-end pt-4">
+				@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+					Save changes
+				}
+			</div>
+		</form>
+		<div class="p-5 border-b border-border flex flex-col gap-4">
+			<div>
+				<h3 class="text-sm font-medium">Approved contributors</h3>
+				<p class="mt-0.5 text-xs text-muted-foreground">They pass where a level above includes them. They get no push access. Only administrators see this list.</p>
+			</div>
+			<form hx-post={ contributionsURL(data) + "/approved" } hx-swap="none" data-toast="Contributor added" class="flex flex-col gap-2">
+				<div id="contribution-approved-form-error" class="empty:hidden"></div>
+				@contributionNameRow("contribution-approve", "name", "Username or team", "e.g. ada-silva or cloudzilla/docs", components.SuggestContributors(data.Owner, data.RepoName)) {
+					@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "class": "max-sm:self-start"}) {
+						Add
+					}
+				}
+			</form>
+			if len(data.Approved) > 0 {
+				<ul class="divide-y divide-border rounded-md border border-border bg-card">
+					for _, c := range data.Approved {
+						@contributorRow(approvedRow(data, c))
+					}
+				</ul>
+			}
+		</div>
+		<div class="p-5 flex flex-col gap-4">
+			<div>
+				<h3 class="text-sm font-medium">Banned people</h3>
+				<p class="mt-0.5 text-xs text-muted-foreground">They can still read, clone and fork, but can't open, comment, react or push here, whatever their role. They aren't notified.</p>
+			</div>
+			<form id="contribution-ban-form" hx-post={ contributionsURL(data) + "/bans" } hx-swap="none" data-toast="Account banned" data-ban-dialog="ban-collaborator-dialog" data-ban-rows="data-collaborator" class="flex flex-col gap-2">
+				<div id="contribution-bans-form-error" class="empty:hidden"></div>
+				@contributionNameRow("contribution-ban", "username", "Username", "e.g. mallory", components.SuggestPeople) {
+					@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "class": "max-sm:self-start"}) {
+						Ban
+					}
+				}
+			</form>
+			if len(data.Bans) > 0 {
+				<ul class="divide-y divide-border rounded-md border border-border bg-card">
+					for _, b := range data.Bans {
+						@contributorRow(banRow(data, b))
+					}
+				</ul>
+			}
+			@banCollaboratorDialog(data)
+		</div>
+	}
+}
+
+templ banCollaboratorDialog(data view.ContributionSettings) {
+	@components.Dialog("ban-collaborator-dialog") {
+		@components.DialogHeader() {
+			@components.DialogTitle("ban-collaborator-dialog") {
+				Ban <span data-ban-name class="wrap-anywhere"></span>?
+			}
+			@components.DialogDescription() {
+				They are <span data-ban-role></span> here. A ban stops them from changing anything, whatever their role.
+			}
+		}
+		@components.DialogBody() {
+			<label class="flex items-start gap-2 cursor-pointer">
+				<input type="checkbox" name="remove_collaborator" value="1" form="contribution-ban-form" aria-describedby="ban-collaborator-hint" class="mt-0.5 rounded-sm border-input accent-foreground"/>
+				Also remove them from collaborators
+			</label>
+			<p id="ban-collaborator-hint" class="mt-1 pl-[21px] text-xs text-muted-foreground">
+				If you leave them in the list, their role works again when the ban is lifted.
+				if data.Private && data.InOrg {
+					If you remove them, they can't read this private repository unless a team gives them access.
+				} else if data.Private {
+					If you remove them, they can't read this private repository.
+				}
+			</p>
+		}
+		@components.DialogFooter() {
+			@components.DialogClose() {
+				Cancel
+			}
+			@components.Button(components.ButtonDestructive, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "form": "contribution-ban-form"}) {
+				Ban
+			}
+		}
+	}
+}
+
+templ contributionLevel(action model.ContributionAction, label, help string, levels model.ContributionLevels) {
+	<div class="flex flex-col gap-2 border-b border-border py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+		<div class="min-w-0">
+			<label for={ "contribution-" + string(action) } class="block text-sm font-medium text-foreground">{ label }</label>
+			<p id={ "contribution-" + string(action) + "-help" } class="mt-0.5 text-xs text-muted-foreground">{ help }</p>
+		</div>
+		@components.Select(templ.Attributes{
+			"id":               "contribution-" + string(action),
+			"name":             string(action),
+			"aria-describedby": "contribution-" + string(action) + "-help",
+			"wrapper":          "w-full shrink-0 sm:w-[300px]",
+		}) {
+			<option value="everyone" selected?={ levels.Of(action) == model.ContributionEveryone }>Everyone who can read</option>
+			<option value="approved" selected?={ levels.Of(action) == model.ContributionApproved }>Write access and approved contributors</option>
+			<option value="writers" selected?={ levels.Of(action) == model.ContributionWriters }>Write access only</option>
+		}
+	</div>
+}
+
+templ contributionNameRow(id, name, label, placeholder, suggest string) {
+	<div class="flex flex-col gap-2 sm:flex-row sm:items-end">
+		<div class="min-w-0 flex-1 space-y-1.5">
+			<label for={ id } class="block text-xs font-medium text-muted-foreground">{ label }</label>
+			@components.Input(templ.Attributes{"id": id, "type": "text", "name": name, "placeholder": placeholder, "required": true, "autocomplete": "off", "data-suggest": suggest})
+		</div>
+		{ children... }
+	</div>
+}
+
+type contributorRowData struct {
+	Banned                       string
+	Name, Detail                 string
+	Button, URL                  string
+	ConfirmTitle, Confirm, Toast string
+}
+
+func approvedRow(d view.ContributionSettings, c model.ApprovedContributor) contributorRowData {
+	row := contributorRowData{
+		Name: c.Name, Detail: byOn("Added", c.AddedBy, c.CreatedAt),
+		Button: "Remove", URL: contributionsURL(d) + "/approved/" + strconv.FormatInt(c.ID, 10) + "/delete",
+		ConfirmTitle: "Remove " + c.Name + " from approved contributors?",
+		Confirm:      "Their open pull requests stay open, and they can keep updating them.",
+		Toast:        "Contributor removed",
+	}
+	if c.TeamID != nil {
+		people := " people"
+		if c.Members == 1 {
+			people = " person"
+		}
+		row.Detail = "Team, " + strconv.Itoa(c.Members) + people
+		row.ConfirmTitle = "Remove the team " + c.Name + "?"
+		row.Confirm = "Its members lose what the list allowed them. Their open pull requests stay open."
+		row.Toast = "Team removed"
+	}
+	return row
+}
+
+func banRow(d view.ContributionSettings, b model.RepoBan) contributorRowData {
+	return contributorRowData{
+		Banned: b.Username, Name: b.Username, Detail: byOn("Banned", b.BannedBy, b.CreatedAt),
+		Button: "Lift ban", URL: contributionsURL(d) + "/bans/" + strconv.FormatInt(b.UserID, 10) + "/delete",
+		ConfirmTitle: "Lift the ban on " + b.Username + "?",
+		Confirm:      "They can contribute again as the levels above allow. Their open pull requests catch up with their branches.",
+		Toast:        "Ban lifted",
+	}
+}
+
+func byOn(verb, who string, at time.Time) string {
+	if who != "" {
+		verb += " by " + who
+	}
+	return verb + " on " + timefmt.Date(at)
+}
+
+func initialOf(name string) string {
+	if name == "" {
+		return "?"
+	}
+	return strings.ToUpper(name[:1])
+}
+
+templ contributorRow(row contributorRowData) {
+	<li
+		if row.Banned != "" {
+			data-banned={ row.Banned }
+		}
+		class="px-4 py-3 flex items-center gap-3"
+	>
+		<span class="inline-grid place-items-center h-7 w-7 shrink-0 rounded-full bg-muted border border-border text-xs font-medium" aria-hidden="true">{ initialOf(row.Name) }</span>
+		<div class="min-w-0 flex-1">
+			<p class="truncate text-sm font-medium text-foreground">{ row.Name }</p>
+			<p class="text-xs text-muted-foreground">{ row.Detail }</p>
+		</div>
+		@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+			"type":               "button",
+			"hx-post":            row.URL,
+			"hx-swap":            "none",
+			"hx-confirm":         row.Confirm,
+			"data-confirm-title": row.ConfirmTitle,
+			"data-confirm-label": row.Button,
+			"data-toast":         row.Toast,
+		}) {
+			{ row.Button }
+		}
+	</li>
+}

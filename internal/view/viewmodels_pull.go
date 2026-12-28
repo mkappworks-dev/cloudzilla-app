@@ -80,6 +80,8 @@ type PullChromeCounts struct {
 	Stack        *components.StackChain
 	SinceReview  *SinceReview
 	PendingCount int
+	Commenting   components.ContributionNotice
+	HeadPaused   bool
 }
 
 type SinceReview struct {
@@ -235,6 +237,7 @@ type PullNewData struct {
 	Repo         model.Repository
 	Owner        string
 	RepoName     string
+	Title        string
 	TemplateBody string
 	Branches     []service.BranchInfo
 	// BranchesFailed tells a listing that failed from a repository without branches; Branches is empty for both.
@@ -380,6 +383,11 @@ type ThreadFragData struct {
 	PendingCount   int
 }
 
+func (d ThreadFragData) WithCommenting(n components.ContributionNotice) ThreadFragData {
+	d.CanReply = d.CanReply && !n.Refused()
+	return d
+}
+
 func (d ThreadFragData) WithPending(n int) ThreadFragData {
 	d.PendingCount = n
 	return d
@@ -483,7 +491,7 @@ func (t ThreadConversation) Lines() string { return LinesLabel(t.StartLine, t.Li
 
 func (t ThreadConversation) MayResolve() bool { return t.CanResolve(t.StartedByID) }
 
-func (t ThreadConversation) MayReply() bool { return t.SignedIn() && t.PullOpen }
+func (t ThreadConversation) MayReply() bool { return t.CanComment() && t.PullOpen }
 
 type ThreadResolvers struct {
 	ViewerID     int64

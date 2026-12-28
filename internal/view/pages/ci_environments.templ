@@ -178,7 +178,7 @@ templ CIEnvironment(d view.CIEnvironmentData) {
 								<div x-show="review" class="flex flex-col gap-4">
 									<div class="space-y-1.5">
 										<label for="env-reviewers" class="block text-xs font-medium">Reviewers</label>
-										<textarea id="env-reviewers" name="reviewers" rows="3" spellcheck="false" aria-describedby="env-reviewers-help" class={ environmentTextarea }>{ environmentReviewers(e) }</textarea>
+										<textarea id="env-reviewers" name="reviewers" data-suggest={ components.SuggestContributors(d.Repo.OwnerName, d.Repo.Name) } rows="3" spellcheck="false" aria-describedby="env-reviewers-help" class={ environmentTextarea }>{ environmentReviewers(e) }</textarea>
 										<p id="env-reviewers-help" class="text-[12px] text-muted-foreground">
 											if d.Repo.OrgID != 0 {
 												Up to 6 usernames or teams (<span class="font-mono">{ d.Repo.OwnerName + "/team-name" }</span>), one per line. Read access is enough to review.
