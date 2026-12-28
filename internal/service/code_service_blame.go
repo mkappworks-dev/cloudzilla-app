@@ -36,12 +36,12 @@ type BlameResult struct {
 	BlobURL     string
 }
 
-func (s *CodeService) GetBlame(ctx context.Context, owner, repoName, ref, path string) (*BlameResult, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) GetBlame(ctx context.Context, v RefView, ref, path string) (*BlameResult, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
-	commit, resolvedRef, err := resolveRef(repo, ref)
+	commit, resolvedRef, err := v.resolve(ctx, repo, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -87,8 +87,8 @@ func (s *CodeService) GetBlame(ctx context.Context, owner, repoName, ref, path s
 		Ref:         resolvedRef,
 		Path:        path,
 		Lines:       lines,
-		Breadcrumbs: buildBreadcrumbs(owner, repoName, resolvedRef, path, true),
-		BlobURL:     codeurl.Path(owner, repoName, "blob", resolvedRef, path),
+		Breadcrumbs: buildBreadcrumbs(v.owner(), v.name(), resolvedRef, path, true),
+		BlobURL:     codeurl.Path(v.owner(), v.name(), "blob", resolvedRef, path),
 	}, nil
 }
 

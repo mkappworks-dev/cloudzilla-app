@@ -37,7 +37,12 @@ func (h *Handler) deletePullHead(ctx context.Context, repo *model.Repository, pr
 	case name == repo.DefaultBranch || name == pr.BaseBranch:
 		return &mergeRefusal{http.StatusUnprocessableEntity, "cannot delete the default or base branch"}
 	}
-	tip := plumbing.NewHash(h.Services.Code.RefHash(ctx, repo.OwnerName, repo.Name, plumbing.NewBranchReferenceName(name)))
+	// The actor's view, because the name may since have gone to a private branch that they can't see.
+	refs, err := h.Services.RefAccess.View(ctx, repo, &actor.UserID)
+	if err != nil {
+		return fmt.Errorf("ref view: %w", err)
+	}
+	tip := plumbing.NewHash(h.Services.Code.RefHash(ctx, refs, plumbing.NewBranchReferenceName(name)))
 	if tip.IsZero() {
 		return &mergeRefusal{http.StatusUnprocessableEntity, "the head branch no longer exists"}
 	}
@@ -61,14 +66,17 @@ func (h *Handler) deletePullHead(ctx context.Context, repo *model.Repository, pr
 	if stacked {
 		return &mergeRefusal{http.StatusUnprocessableEntity, stackedBaseMessage}
 	}
-	if err := h.Services.Code.DeleteBranchAt(ctx, repo.OwnerName, repo.Name, name, at); err != nil {
+	wasPrivate, err := h.Services.Code.DeleteBranchAt(ctx, refs, name, at)
+	if err != nil {
 		if errors.Is(err, service.ErrRefMoved) {
 			return &mergeRefusal{http.StatusConflict, branchMovedMsg}
 		}
 		return err
 	}
 	h.recordPullEvent(ctx, repo.OwnerName, repo.Name, pr, actor.UserID, actor.Username, model.PullEventHeadDeleted, name)
-	h.dispatchRefEvent(ctx, repo, actor.Username, "delete", plumbing.NewBranchReferenceName(name), at.String())
+	if !wasPrivate {
+		h.dispatchRefEvent(ctx, repo, actor.Username, "delete", plumbing.NewBranchReferenceName(name), at.String())
+	}
 	return nil
 }
 
@@ -88,7 +96,7 @@ func (h *Handler) pullHeadRequest(w http.ResponseWriter, r *http.Request) (*mode
 	if !ok {
 		return nil, nil, service.CloseActor{}, false
 	}
-	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	if err != nil {
 		writeError(w, http.StatusNotFound, "pull request not found")
 		return nil, nil, service.CloseActor{}, false
@@ -135,6 +143,10 @@ func (h *Handler) RestorePullHeadBranch(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	name := pr.HeadBranch
 	switch {
 	case pr.CrossRepo:
@@ -144,7 +156,7 @@ func (h *Handler) RestorePullHeadBranch(w http.ResponseWriter, r *http.Request) 
 		writeError(w, http.StatusUnprocessableEntity, "the commit this pull request merged was not recorded")
 		return
 	}
-	at, err := h.Services.BranchProtection.CheckCreate(r.Context(), repo, actor.UserID, name, pr.MergedHeadSHA)
+	at, err := h.Services.BranchProtection.CheckCreate(r.Context(), refs, repo, actor.UserID, name, pr.MergedHeadSHA)
 	if err != nil {
 		writeHeadBranchError(w, headBranchRefusal(err), "check branch protection failed")
 		return
@@ -159,7 +171,10 @@ func (h *Handler) RestorePullHeadBranch(w http.ResponseWriter, r *http.Request) 
 	if plumbing.IsHash(name) || strings.HasPrefix(name, "refs/") {
 		checks = append(checks, h.pushRuleCheck(r.Context(), repo, name, actor.UserID, service.ByPerson), secrets.Check)
 	}
-	if err := h.Services.Code.CreateBranchAt(r.Context(), repo.OwnerName, repo.Name, name, at, checks...); err != nil {
+	if pr.Lists != nil && pr.Lists.Head != nil {
+		refs = refs.CreatingPrivate(*pr.Lists.Head)
+	}
+	if err := h.Services.Code.CreateBranchAt(r.Context(), refs, name, at, checks...); err != nil {
 		writeError(w, createRefStatus(err), err.Error())
 		return
 	}

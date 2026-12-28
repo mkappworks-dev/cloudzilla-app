@@ -482,9 +482,10 @@ something. Every account gets three saved replies. The superadmin always owns tw
 the seed makes under eight.
 
 The superadmin's first repository is a busy one, with over 20 branches, over 10 tags and up to 12 contributors, so its
-lists page or cut. The superadmin also gets a fork with a pull request open upstream, on top of `--repos`, and gists
-that share a description, have none, or are private. One gist by somebody else has stars, comments and a fork. Two
-repositories are offered to the superadmin, who also joins two teams in each of their organizations.
+lists page or cut. The first public repository with two contributors has a [private branch](./private-branches.md) with
+a pull request and one person invited. The superadmin also gets a fork with a pull request open upstream, on top of
+`--repos`, and gists that share a description, have none, or are private. One gist by somebody else has stars, comments
+and a fork. Two repositories are offered to the superadmin, who also joins two teams in each of their organizations.
 
 Last, the command spreads the times of activity, review requests, assignments, mentions, open issues, open pull requests
 and repository updates over the two weeks before the run, so lists grouped by time have something in every group.
@@ -651,7 +652,7 @@ count, sync time and source. See [dependency-advisories](./dependency-advisories
 ### `cz-admin stats backfill`
 
 Recompute contributor and heatmap stats from git history for one repository (`--repo`) or all of them (`--all`). It is a
-dry run unless `--apply` is given.
+dry run unless `--apply` is given. Commits that are only on [private branches](./private-branches.md) are not counted.
 
 ```bash
 cz-admin stats backfill --all

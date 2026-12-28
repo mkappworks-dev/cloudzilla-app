@@ -7,6 +7,8 @@ import (
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/revlist"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
 // PullHeadRef is the ref in the base repository that holds a cross-repository pull request's head commit.
@@ -15,12 +17,21 @@ func PullHeadRef(number int) plumbing.ReferenceName {
 }
 
 // CopyPullHead writes no ref: the PR number is not known until the row exists.
-func (s *CodeService) CopyPullHead(ctx context.Context, headOwner, headName, headBranch, baseOwner, baseName string) (plumbing.Hash, error) {
-	head, err := s.openRepo(ctx, headOwner, headName)
+//
+// It reads the head repository as everybody does: a pull request in base can't be hidden by an Invite list of its fork.
+func (s *CodeService) CopyPullHead(ctx context.Context, headRepo *model.Repository, headBranch string, baseRepo *model.Repository) (plumbing.Hash, error) {
+	headView := FullView(headRepo)
+	if s.refAccess != nil {
+		var err error
+		if headView, err = s.refAccess.PublicView(ctx, headRepo); err != nil {
+			return plumbing.ZeroHash, err
+		}
+	}
+	head, err := s.openView(ctx, headView)
 	if err != nil {
 		return plumbing.ZeroHash, fmt.Errorf("open head repository: %w", err)
 	}
-	base, err := s.openRepo(ctx, baseOwner, baseName)
+	base, err := s.openView(ctx, FullView(baseRepo))
 	if err != nil {
 		return plumbing.ZeroHash, fmt.Errorf("open base repository: %w", err)
 	}
@@ -30,6 +41,9 @@ func (s *CodeService) CopyPullHead(ctx context.Context, headOwner, headName, hea
 	}
 	tip := tipRef.Hash()
 	if err := copyObjects(head, base, tip); err != nil {
+		return plumbing.ZeroHash, err
+	}
+	if err := s.refAccess.refuseHiddenCommits(ctx, baseRepo, base, tip); err != nil {
 		return plumbing.ZeroHash, err
 	}
 	return tip, nil
@@ -68,8 +82,8 @@ func copyObjects(src, dst *gogit.Repository, tip plumbing.Hash) error {
 	return nil
 }
 
-func (s *CodeService) SetPullHeadRef(ctx context.Context, owner, repoName string, number int, commit plumbing.Hash) error {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) SetPullHeadRef(ctx context.Context, v RefView, number int, commit plumbing.Hash) error {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return err
 	}

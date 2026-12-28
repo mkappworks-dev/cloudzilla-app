@@ -29,6 +29,8 @@ extension: `/pr`, `/blob`, `/settings`.
   `?path=` and swaps the page without a reload.
 - `contact-box.js` draws the recovery contact box of the forgot-password, dead-link and invitation pages.
 - `pull-header.js` draws the Stack and Blocked buttons of the pull request pages.
+- `private-branches.js` draws the Private marks, the Invite list dialog and the dialogs that make a branch private or
+  visible. `?as=admin|invited` changes who looks at it.
 - `pull-comment.js` draws their "Add comment" button and the box it opens. Load it after `markdown-editor.js`.
 - `pull-review.js` draws "Review changes" on every pull request page, and the review box where a page has none. Load it
   after `pull-comment.js`.

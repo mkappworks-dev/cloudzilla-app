@@ -72,7 +72,7 @@ func prListCmd(a *app) *cobra.Command {
 			tw := tabwriter.NewWriter(a.stdout, 0, 4, 2, ' ', 0)
 			_, _ = fmt.Fprintln(tw, "NUMBER\tTITLE\tBRANCH\tSTATE\tAUTHOR")
 			for _, p := range pulls {
-				_, _ = fmt.Fprintf(tw, "#%d\t%s\t%s\t%s\t%s\n", p.Number, shorten(p.Title, 60), p.HeadBranch+" → "+p.BaseBranch, prState(p), p.AuthorName)
+				_, _ = fmt.Fprintf(tw, "#%d\t%s\t%s\t%s\t%s\n", p.Number, shorten(p.Title, 60), p.HeadBranch+" → "+p.BaseBranch, prStateAndSight(p, ", "), p.AuthorName)
 			}
 			return tw.Flush()
 		},
@@ -87,6 +87,13 @@ func prState(p cli.Pull) string {
 		return "draft"
 	}
 	return p.State
+}
+
+func prStateAndSight(p cli.Pull, separator string) string {
+	if p.Private {
+		return prState(p) + separator + "private"
+	}
+	return prState(p)
 }
 
 func prViewCmd(a *app) *cobra.Command {
@@ -152,7 +159,7 @@ func rawComments(cs []cli.LineComment) []json.RawMessage {
 func (a *app) printPull(host string, repo cli.Repo, p cli.Pull, reviews []cli.Review, comments []cli.LineComment) error {
 	w := a.stdout
 	_, _ = fmt.Fprintf(w, "#%d %s\n", p.Number, p.Title)
-	_, _ = fmt.Fprintf(w, "%s · %s wants to merge %s into %s\n", prState(p), p.AuthorName, p.HeadBranch, p.BaseBranch)
+	_, _ = fmt.Fprintf(w, "%s · %s wants to merge %s into %s\n", prStateAndSight(p, " · "), p.AuthorName, p.HeadBranch, p.BaseBranch)
 	_, _ = fmt.Fprintln(w, prWebURL(host, repo, p.Number))
 	if body := strings.TrimSpace(p.Body); body != "" {
 		_, _ = fmt.Fprintf(w, "\n%s\n", body)
@@ -270,8 +277,7 @@ func (a *app) currentBranch() (string, error) {
 
 // The server creates a pull request for any branch name, even one that doesn't exist, so the check has to happen here.
 func (a *app) requirePushed(ctx context.Context, creds cli.Credentials, repo cli.Repo, head string) error {
-	// The first four args are the credential-helper config cloneArgs builds; they keep the token out of argv.
-	args := append(cloneArgs(creds.Host, repo, nil, nil)[:4:4], "ls-remote", "--exit-code", "--heads", creds.Host+"/"+repo.String()+".git", head)
+	args := append(gitAuth(creds.Host), "ls-remote", "--exit-code", "--heads", creds.Host+"/"+repo.String()+".git", head)
 	env := []string{cloneTokenEnv + "=" + creds.Token, "GIT_TERMINAL_PROMPT=0"}
 	err := a.lsRemote(ctx, env, args)
 	var exit interface{ ExitCode() int }
@@ -296,7 +302,7 @@ func (a *app) lsRemote(ctx context.Context, env, args []string) error {
 
 func prMergeCmd(a *app) *cobra.Command {
 	var flag string
-	var ff, merge, squash, rebase bool
+	var ff, merge, squash, rebase, publish bool
 	cmd := &cobra.Command{
 		Use:   "merge <number>",
 		Short: "Merge a pull request (needs a token with repo:write)",
@@ -323,7 +329,10 @@ func prMergeCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			pull, err := c.MergePull(cmd.Context(), target, n, strategy)
+			pull, err := c.MergePull(cmd.Context(), target, n, strategy, publish)
+			if errors.Is(err, cli.ErrPublishUnconfirmed) {
+				return fmt.Errorf("merging #%d shows its private commits to everyone who can read the branch it merges into; add --publish to confirm", n)
+			}
 			if err != nil {
 				return err
 			}
@@ -344,6 +353,7 @@ func prMergeCmd(a *app) *cobra.Command {
 	f.BoolVar(&merge, "merge", false, "create a merge commit")
 	f.BoolVar(&squash, "squash", false, "squash the commits into one")
 	f.BoolVar(&rebase, "rebase", false, "replay the commits onto the base branch")
+	f.BoolVar(&publish, "publish", false, "confirm that a merge out of a private branch shows its commits to more people")
 	cmd.MarkFlagsMutuallyExclusive("ff", "merge", "squash", "rebase")
 	return cmd
 }

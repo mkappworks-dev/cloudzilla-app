@@ -111,6 +111,9 @@ func (d *ruleDeps) bypass(ctx context.Context, repoID, userID int64, auditAction
 		name = names[userID]
 	}
 	meta["refused"] = refusal.Error()
+	if d.code != nil {
+		d.code.refAccess.unnamed(ctx, repo, meta, refusal)
+	}
 	if err := d.audit.RecordAs(ctx, userID, name, auditAction, model.AuditTargetRepo, repo.ID, repo.OwnerName+"/"+repo.Name, meta); err != nil {
 		slog.Error("rule bypass not audited", "action", auditAction, "repo_id", repo.ID, "user_id", userID, "error", err)
 	}
@@ -218,7 +221,7 @@ func (s *BranchProtectionService) signedBlocks(ctx context.Context, repo *model.
 		return append(blocks, unknownHead(MergeBlockSigned)), nil
 	}
 	// The pinned commit, not the live ref: a push after this check must not bring commits that were never checked.
-	commits, err := s.rules.code.pullCommitObjects(ctx, repo.OwnerName, repo.Name, cmp.Or(pr.OwnBase, pr.BaseBranch), headSHA)
+	commits, err := s.rules.code.pullCommitObjects(ctx, FullView(repo), cmp.Or(pr.OwnBase, pr.BaseBranch), headSHA)
 	if err != nil {
 		return nil, fmt.Errorf("merge rules: read pull request commits: %w", err)
 	}
@@ -329,14 +332,14 @@ func pushedCommits(gitRepo *gogit.Repository, cmd *packp.Command) ([]*object.Com
 }
 
 func (s *BranchProtectionService) codeOwnerBlocks(ctx context.Context, repo *model.Repository, rule *model.BranchProtection, pr *model.PullRequest, headSHA string) ([]MergeBlock, error) {
-	owners, err := s.rules.code.GetCodeOwners(ctx, repo.OwnerName, repo.Name, pr.BaseBranch)
+	owners, err := s.rules.code.GetCodeOwners(ctx, FullView(repo), pr.BaseBranch)
 	if err != nil || len(owners) == 0 {
 		return nil, err
 	}
 	if headSHA == "" {
 		return []MergeBlock{unknownHead(MergeBlockCodeOwners)}, nil
 	}
-	diff, err := s.rules.code.GetPullDiff(ctx, repo.OwnerName, repo.Name, cmp.Or(pr.OwnBase, pr.BaseBranch), headSHA)
+	diff, err := s.rules.code.GetPullDiff(ctx, FullView(repo), cmp.Or(pr.OwnBase, pr.BaseBranch), headSHA)
 	if err != nil {
 		return nil, fmt.Errorf("merge rules: diff pull request: %w", err)
 	}
@@ -359,6 +362,7 @@ func (s *BranchProtectionService) codeOwnerBlocks(ctx context.Context, repo *mod
 		return nil, err
 	}
 	var missing []string
+	uninvited := false
 	for _, set := range sets {
 		ids, err := s.ownerIDs(ctx, repo, set)
 		if err != nil {
@@ -368,6 +372,16 @@ func (s *BranchProtectionService) codeOwnerBlocks(ctx context.Context, repo *mod
 		if len(ids) == 0 || slices.ContainsFunc(approvers, func(id int64) bool { return ids[id] }) {
 			continue
 		}
+		someone := pr.Lists == nil || !pr.Lists.Hidden()
+		for id := range ids {
+			if someone {
+				break
+			}
+			if someone, err = s.rules.code.refAccess.SeesPull(ctx, pr, &id); err != nil {
+				return nil, err
+			}
+		}
+		uninvited = uninvited || !someone
 		for _, o := range set {
 			if !slices.Contains(missing, o) {
 				missing = append(missing, o)
@@ -378,6 +392,9 @@ func (s *BranchProtectionService) codeOwnerBlocks(ctx context.Context, repo *mod
 		return nil, nil
 	}
 	label := "Needs code owner approval: " + joinOwners(missing, 3)
+	if uninvited {
+		label += ". Invite an owner first, because none of them can see this pull request"
+	}
 	return []MergeBlock{{
 		Kind:  MergeBlockCodeOwners,
 		Label: label,
@@ -397,17 +414,21 @@ func unknownHead(kind MergeBlockKind) MergeBlock {
 // no rule would let be pushed can't be made either. It returns the commit it judged, which the caller must create the
 // branch at: re-resolving fromRef could land on a commit pushed after the check. A fromRef that doesn't resolve passes
 // with a zero hash, and the create itself fails.
-func (s *BranchProtectionService) CheckCreate(ctx context.Context, repo *model.Repository, userID int64, branch, fromRef string) (plumbing.Hash, error) {
+func (s *BranchProtectionService) CheckCreate(ctx context.Context, v RefView, repo *model.Repository, userID int64, branch, fromRef string) (plumbing.Hash, error) {
 	if s.rules == nil {
 		return plumbing.ZeroHash, s.CheckWebCommit(ctx, repo.ID, userID, branch)
 	}
-	gitRepo, err := s.rules.code.openRepo(ctx, repo.OwnerName, repo.Name)
+	seen, err := s.rules.code.openView(ctx, v)
 	if err != nil {
 		return plumbing.ZeroHash, nil
 	}
-	commit, _, err := resolveRef(gitRepo, fromRef)
+	commit, _, err := v.resolve(ctx, seen, fromRef)
 	if err != nil {
 		return plumbing.ZeroHash, nil
+	}
+	gitRepo, err := unfiltered(seen)
+	if err != nil {
+		return plumbing.ZeroHash, err
 	}
 	cmd := &packp.Command{Name: plumbing.NewBranchReferenceName(branch), New: commit.Hash}
 	return commit.Hash, s.CheckPushCommand(ctx, repo.ID, userID, gitRepo, cmd)

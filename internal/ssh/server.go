@@ -20,7 +20,6 @@ import (
 	"github.com/gliderlabs/ssh"
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
-	"github.com/go-git/go-git/v5/plumbing/protocol/packp/capability"
 	"github.com/go-git/go-git/v5/plumbing/transport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
@@ -277,7 +276,17 @@ func (s *Server) sessionHandler(session ssh.Session) {
 		_, _ = fmt.Fprintf(session.Stderr(), "warning: repository moved to %s/%s; update your remote\n", owner, repoName)
 	}
 
-	vet := s.services.PushVet.Begin(ctx, repo, gitRepo, pusherID)
+	var viewer *int64
+	if pusherID != 0 {
+		viewer = &pusherID
+	}
+	refs, err := s.services.RefAccess.View(ctx, repo, viewer)
+	if err != nil {
+		slog.Error("ssh: ref view", "repo_id", repo.ID, "error", err)
+		exitWithError(session, "internal error\n")
+		return
+	}
+	vet := s.services.PushVet.Begin(ctx, repo, gitRepo, pusherID, refs)
 	commands, err := s.execGitService(session, gitCmd, repo, gitRepo, vet, owner, repoName, pusherName)
 	if err != nil {
 		exitWithError(session, "error: %v\n", err)
@@ -285,7 +294,7 @@ func (s *Server) sessionHandler(session ssh.Session) {
 	}
 
 	if gitCmd == "git-receive-pack" {
-		s.services.Push.AfterPush(repo, gitRepo, service.CloseActor{UserID: pusherID, Username: pusherName}, commands, vet.Scan())
+		s.services.Push.AfterPush(repo, gitRepo, service.CloseActor{UserID: pusherID, Username: pusherName}, commands, vet.Scan(), vet.PrivateRefs())
 	}
 
 	_ = session.Exit(0)
@@ -323,7 +332,7 @@ func (s *Server) execGitService(session ssh.Session, svc string, repo *model.Rep
 		return nil, fmt.Errorf("create endpoint: %w", err)
 	}
 
-	srv := gittransport.NewServer(gitRepo.Storer, vet.Check)
+	srv := vet.Server()
 
 	if svc == "git-upload-pack" {
 		sess, err := srv.NewUploadPackSession(ep, nil)
@@ -403,6 +412,11 @@ func (s *Server) execGitService(session ssh.Session, svc string, repo *model.Rep
 			return nil, fmt.Errorf("decode receive-pack request: %w", err)
 		}
 
+		options, err := gittransport.ReadPushOptions(req)
+		if err != nil {
+			return nil, fmt.Errorf("read push options: %w", err)
+		}
+		vet.Options(options)
 		vet.Expect(req.Commands)
 		quotaRefusal, err := s.services.Quota.CapPush(session.Context(), repo, req.Commands, limiter)
 		if err != nil {
@@ -433,10 +447,8 @@ func (s *Server) execGitService(session ssh.Session, svc string, repo *model.Rep
 			"duration_ms", time.Since(start).Milliseconds(),
 		)
 
-		if status != nil && req.Capabilities.Supports(capability.ReportStatus) {
-			if err := status.Encode(session); err != nil {
-				return nil, fmt.Errorf("encode receive-pack status: %w", err)
-			}
+		if err := gittransport.WriteStatus(session, req.Capabilities, status, vet.Messages()); err != nil {
+			return nil, fmt.Errorf("encode receive-pack status: %w", err)
 		}
 
 		return gittransport.AppliedCommands(status, req.Commands), nil

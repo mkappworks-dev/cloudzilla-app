@@ -6,8 +6,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/go-git/go-git/v5/plumbing"
-
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
@@ -102,7 +100,7 @@ func (s *WorkflowRunService) markChanged(ctx context.Context, repo *model.Reposi
 		}
 		paths = append(paths, p)
 	}
-	changed, err := s.code.changedSince(ctx, repo, pr.BaseBranch, caller.commits, run.SHA, paths)
+	changed, err := s.code.changedSince(ctx, FullView(repo), pr.BaseBranch, FullView(caller.commits), run.SHA, paths)
 	if err != nil {
 		return err
 	}
@@ -114,8 +112,8 @@ func (s *WorkflowRunService) markChanged(ctx context.Context, repo *model.Reposi
 }
 
 // changedSince compares files and whole directories of a commit with a branch. An empty path is not compared.
-func (s *CodeService) changedSince(ctx context.Context, base *model.Repository, branch string, source *model.Repository, sha string, paths []string) ([]bool, error) {
-	was, err := s.openRepo(ctx, base.OwnerName, base.Name)
+func (s *CodeService) changedSince(ctx context.Context, base RefView, branch string, source RefView, sha string, paths []string) ([]bool, error) {
+	was, err := s.openView(ctx, base)
 	if err != nil {
 		return nil, err
 	}
@@ -123,11 +121,11 @@ func (s *CodeService) changedSince(ctx context.Context, base *model.Repository, 
 	if err != nil {
 		return nil, err
 	}
-	now, err := s.openRepo(ctx, source.OwnerName, source.Name)
+	now, err := s.openView(ctx, source)
 	if err != nil {
 		return nil, err
 	}
-	commit, err := now.CommitObject(plumbing.NewHash(sha))
+	commit, err := source.commitAt(ctx, now, sha)
 	if err != nil {
 		return nil, err
 	}

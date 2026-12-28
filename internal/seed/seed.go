@@ -46,6 +46,8 @@ type seeder struct {
 	people []*person
 	orgs   []*org
 	repos  []*seedRepo
+
+	hasPrivateBranch bool
 }
 
 func Run(ctx context.Context, svcs *service.Services, reposRoot string, opts Options) (Report, error) {

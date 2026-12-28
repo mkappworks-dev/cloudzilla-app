@@ -50,10 +50,10 @@ func newSecurityFixture(t *testing.T, private bool) securityFixture {
 	}
 	svc := service.New(store.New(db), cfg)
 	content := "REGION=eu\nAWS_ACCESS_KEY_ID=" + securityTestKey + "\nBUCKET=b\n"
-	if _, err := svc.Code.CommitFile(context.Background(), repo.owner.name, repo.name, "main", "config/deploy.env", []byte(content), raceAuthor, "Add deploy.env"); err != nil {
+	if _, err := svc.Code.CommitFile(context.Background(), service.FullViewOf(repo.owner.name, repo.name), "main", "config/deploy.env", []byte(content), raceAuthor, "Add deploy.env"); err != nil {
 		t.Fatalf("commit: %v", err)
 	}
-	head, _, err := svc.Code.ResolveRef(context.Background(), repo.owner.name, repo.name, "main")
+	head, _, err := svc.Code.ResolveRef(context.Background(), service.FullViewOf(repo.owner.name, repo.name), "main")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +136,7 @@ func awaitAudit(t *testing.T, db *sql.DB, action string, targetID int64) {
 
 func eventKinds(t *testing.T, f securityFixture, alertID int64) []string {
 	t.Helper()
-	evs, err := f.svc.SecretAlert.Events(context.Background(), alertID)
+	evs, err := f.svc.SecretAlert.Events(context.Background(), service.FullViewOf("", ""), alertID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,7 +180,7 @@ func TestSecurity_ReaderAndAnonymousGetTheMissingRepo404(t *testing.T) {
 				}
 			}
 		}
-		reloaded, err := f.svc.SecretAlert.Get(context.Background(), f.repo.id, alert.Number)
+		reloaded, err := f.svc.SecretAlert.Get(context.Background(), service.FullView(&model.Repository{ID: f.repo.id}), alert.Number)
 		if err != nil || reloaded.State != model.SecretAlertOpen {
 			t.Errorf("a refused POST changed the alert: %+v, %v", reloaded, err)
 		}
@@ -280,7 +280,7 @@ func TestSecurity_CloseReopenAllowChangeStateAndWriteAuditAndEvents(t *testing.T
 	if rr.Code != http.StatusSeeOther || rr.Header().Get("Location") != f.alertPath(a) {
 		t.Fatalf("close: %d %q", rr.Code, rr.Header().Get("Location"))
 	}
-	got, _ := f.svc.SecretAlert.Get(context.Background(), f.repo.id, a.Number)
+	got, _ := f.svc.SecretAlert.Get(context.Background(), service.FullView(&model.Repository{ID: f.repo.id}), a.Number)
 	if got.State != model.SecretAlertClosed || got.Resolution != model.SecretResolutionRevoked {
 		t.Errorf("after close: %+v", got)
 	}
@@ -297,7 +297,7 @@ func TestSecurity_CloseReopenAllowChangeStateAndWriteAuditAndEvents(t *testing.T
 		t.Fatalf("reopen: %d", rr.Code)
 	}
 	awaitAudit(t, f.db, "secret_scan.reopen", a.ID)
-	got, _ = f.svc.SecretAlert.Get(context.Background(), f.repo.id, a.Number)
+	got, _ = f.svc.SecretAlert.Get(context.Background(), service.FullView(&model.Repository{ID: f.repo.id}), a.Number)
 	if got.State != model.SecretAlertOpen || got.Resolution != "" {
 		t.Errorf("after reopen: %+v", got)
 	}
@@ -307,7 +307,7 @@ func TestSecurity_CloseReopenAllowChangeStateAndWriteAuditAndEvents(t *testing.T
 		t.Fatalf("allow: %d %s", rr.Code, rr.Body.String())
 	}
 	awaitAudit(t, f.db, "secret_scan.allow", blocked.ID)
-	got, _ = f.svc.SecretAlert.Get(context.Background(), f.repo.id, blocked.Number)
+	got, _ = f.svc.SecretAlert.Get(context.Background(), service.FullView(&model.Repository{ID: f.repo.id}), blocked.Number)
 	if got.State != model.SecretAlertClosed || got.Resolution != model.SecretResolutionUsedInTests {
 		t.Errorf("after allow: %+v", got)
 	}
@@ -350,7 +350,7 @@ func TestSecurity_AllowRefusedForCloudzillaToken(t *testing.T) {
 	if rr.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("allow on a token: %d, want 422", rr.Code)
 	}
-	got, _ := f.svc.SecretAlert.Get(context.Background(), f.repo.id, a.Number)
+	got, _ := f.svc.SecretAlert.Get(context.Background(), service.FullView(&model.Repository{ID: f.repo.id}), a.Number)
 	if got.State != model.SecretAlertOpen {
 		t.Errorf("alert left open state: %+v", got)
 	}

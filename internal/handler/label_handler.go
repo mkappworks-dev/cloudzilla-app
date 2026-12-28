@@ -338,7 +338,7 @@ func (h *Handler) recordPullLabelEvent(r *http.Request, owner, repoName string, 
 	if !ok {
 		return
 	}
-	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	if err != nil {
 		slog.Warn("record pull label event: pull lookup failed; timeline entry skipped",
 			"owner", owner, "repo", repoName, "pull_number", number, "error", err)
@@ -509,7 +509,7 @@ func (h *Handler) renderDiscussionLabelFragment(w http.ResponseWriter, r *http.R
 }
 
 func (h *Handler) renderPullLabelFragment(w http.ResponseWriter, r *http.Request, owner, repoName string, pullNumber int) {
-	pull, perr := h.Services.Pull.Get(r.Context(), owner, repoName, pullNumber)
+	pull, perr := h.Services.Pull.Get(r.Context(), owner, repoName, pullNumber, viewerOf(r))
 	if perr != nil {
 		slog.Warn("pull label fragment: pull lookup failed", "owner", owner, "repo", repoName, "pull", pullNumber, "error", perr)
 	}

@@ -49,6 +49,7 @@ func statsBackfillCmd() *cobra.Command {
 
 			stores := store.New(database)
 			code := service.NewCodeService(cfg.Git)
+			refs := service.NewRefAccessService(stores.InviteList, nil, code)
 			ctx := context.Background()
 
 			var repos []model.Repository
@@ -75,7 +76,7 @@ func statsBackfillCmd() *cobra.Command {
 			}
 			var failures int
 			for _, r := range repos {
-				report, err := service.BackfillRepoStats(ctx, stores.ContributorStats, code, stores.User, r, apply)
+				report, err := service.BackfillRepoStats(ctx, stores.ContributorStats, refs, stores.User, r, apply)
 				if errors.Is(err, gogit.ErrRepositoryNotExists) {
 					fmt.Printf("%-40s skipped (no git repository on disk)\n", r.OwnerName+"/"+r.Name)
 					continue

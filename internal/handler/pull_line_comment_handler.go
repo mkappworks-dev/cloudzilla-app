@@ -200,7 +200,7 @@ func (h *Handler) GetLineCommentForm(w http.ResponseWriter, r *http.Request) {
 		StartLine:  startLine,
 		Line:       line,
 	}
-	if pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number); err == nil {
+	if pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r)); err == nil {
 		userID := viewerIDOf(r)
 		data.CanReview = view.CanReviewPull(pr, userID, h.Services.Repo.CanWrite(r.Context(), repo, userID))
 		data.PendingCount = h.pendingCount(r.Context(), pr.ID, userID)
@@ -354,6 +354,10 @@ func (h *Handler) ApplySuggestion(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	number, err := strconv.Atoi(chi.URLParam(r, "number"))
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "invalid pull number")
@@ -407,7 +411,7 @@ func (h *Handler) ApplySuggestion(w http.ResponseWriter, r *http.Request) {
 	}
 	secrets := h.branchSecretScan(r.Context(), repo, pr.HeadBranch, claims.UserID)
 	upd, err := h.Services.Code.ApplySuggestion(
-		r.Context(), owner, repoName, pr.HeadBranch,
+		r.Context(), refs, pr.HeadBranch,
 		service.SuggestionEdit{Path: comment.Path, StartLine: comment.StartLine, Line: comment.Line, Replacement: comment.SuggestionBody},
 		author, h.pushCheck(r, repo, pr.HeadBranch, claims.UserID, service.ByServer, secrets),
 	)
@@ -464,6 +468,10 @@ func (h *Handler) ApplySuggestionBatch(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
 	repo, ok := h.contentWritableRepoJSON(w, r, owner, repoName, claims.UserID)
+	if !ok {
+		return
+	}
+	refs, ok := h.refView(w, r, repo)
 	if !ok {
 		return
 	}
@@ -543,7 +551,7 @@ func (h *Handler) ApplySuggestionBatch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	secrets := h.branchSecretScan(r.Context(), repo, pr.HeadBranch, claims.UserID)
-	upd, err := h.Services.Code.ApplySuggestions(r.Context(), owner, repoName, pr.HeadBranch, edits, author, h.pushCheck(r, repo, pr.HeadBranch, claims.UserID, service.ByServer, secrets))
+	upd, err := h.Services.Code.ApplySuggestions(r.Context(), refs, pr.HeadBranch, edits, author, h.pushCheck(r, repo, pr.HeadBranch, claims.UserID, service.ByServer, secrets))
 	if err != nil {
 		switch {
 		case service.IsRuleRefusal(err):
@@ -585,7 +593,11 @@ type threadRenderOpts struct {
 func (o threadRenderOpts) changesStatus() bool { return !o.edited && !o.pendingChanged }
 
 func (h *Handler) renderThread(w http.ResponseWriter, r *http.Request, repo *model.Repository, owner, repoName string, number int, threadID, userID int64, opts threadRenderOpts) {
-	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
+	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	if err != nil {
 		writeError(w, http.StatusNotFound, "pull request not found")
 		return
@@ -609,7 +621,7 @@ func (h *Handler) renderThread(w http.ResponseWriter, r *http.Request, repo *mod
 	if onConversationTab(r) {
 		toast(w, "success", opts.message)
 		who := conversationViewer(r, repo, pr, h.Services.Repo.CanWrite(r.Context(), repo, userID))
-		cards := h.renderThreadConversations(r, repo, pr, []model.PullReviewThread{*thread}, inThread, who)
+		cards := h.renderThreadConversations(r, refs, repo, pr, []model.PullReviewThread{*thread}, inThread, who)
 		if len(cards) == 0 {
 			w.WriteHeader(http.StatusOK)
 			return
@@ -620,7 +632,7 @@ func (h *Handler) renderThread(w http.ResponseWriter, r *http.Request, repo *mod
 	}
 	frag := view.NewThreadFragData(owner, repoName, pr, view.RenderedThread{
 		PullReviewThread: *thread,
-		Comments:         h.lineCommentViews(r, h.bodyRenderer(r, repo, lineCommentBodies(inThread)...), owner, repoName, pr.HeadRef(), inThread),
+		Comments:         h.lineCommentViews(r, refs, h.bodyRenderer(r, repo, lineCommentBodies(inThread)...), owner, repoName, pr.HeadRef(), inThread),
 	}, userID, h.Services.Repo.CanWrite(r.Context(), repo, userID)).WithPending(h.pendingCount(r.Context(), pr.ID, userID))
 	frag.Expanded = opts.expanded
 	out := templ.Join(fragments.LineThread(frag), status)
@@ -636,7 +648,7 @@ func (h *Handler) renderThread(w http.ResponseWriter, r *http.Request, repo *mod
 // Thread IDs are global, so without the pull request check access to one repo would reach threads in any other; without the
 // visibility check, a thread of another user's pending comments would answer.
 func (h *Handler) threadOnURLPull(ctx context.Context, owner, repoName string, number int, id, viewerID int64) (*model.PullRequest, *model.PullReviewThread, bool) {
-	pr, err := h.Services.Pull.Get(ctx, owner, repoName, number)
+	pr, err := h.Services.Pull.Get(ctx, owner, repoName, number, &viewerID)
 	if err != nil {
 		return nil, nil, false
 	}
@@ -730,7 +742,7 @@ func lineCommentBodies(comments []model.PullLineComment) []string {
 	return out
 }
 
-func (h *Handler) lineCommentViews(r *http.Request, renderBody bodyRender, owner, repoName, headBranch string, comments []model.PullLineComment) []RenderedLineComment {
+func (h *Handler) lineCommentViews(r *http.Request, refs service.RefView, renderBody bodyRender, owner, repoName, headBranch string, comments []model.PullLineComment) []RenderedLineComment {
 	files := map[string][]string{}
 	views := make([]RenderedLineComment, 0, len(comments))
 	for _, c := range comments {
@@ -738,7 +750,7 @@ func (h *Handler) lineCommentViews(r *http.Request, renderBody bodyRender, owner
 		if c.IsSuggestion && c.AppliedAt == nil && c.DiffSide == "right" {
 			lines, read := files[c.Path]
 			if !read {
-				if raw, err := h.Services.Code.GetRawBlob(r.Context(), owner, repoName, headBranch, c.Path); err == nil {
+				if raw, err := h.Services.Code.GetRawBlob(r.Context(), refs, headBranch, c.Path); err == nil {
 					lines = strings.Split(string(raw), "\n")
 				}
 				files[c.Path] = lines
@@ -755,7 +767,7 @@ func (h *Handler) lineCommentViews(r *http.Request, renderBody bodyRender, owner
 // Comment IDs are global, so without the pull request check access to one repo would reach line comments in any other;
 // without the visibility check, another user's pending comment would answer.
 func (h *Handler) lineCommentOnURLPull(ctx context.Context, owner, repoName string, number int, id, viewerID int64) (*model.PullRequest, *model.PullLineComment, bool) {
-	pr, err := h.Services.Pull.Get(ctx, owner, repoName, number)
+	pr, err := h.Services.Pull.Get(ctx, owner, repoName, number, &viewerID)
 	if err != nil {
 		return nil, nil, false
 	}
@@ -767,7 +779,7 @@ func (h *Handler) lineCommentOnURLPull(ctx context.Context, owner, repoName stri
 }
 
 func (h *Handler) reviewControlsOOB(r *http.Request, repo *model.Repository, owner, repoName string, number int, userID int64) templ.Component {
-	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	if err != nil {
 		return templ.NopComponent
 	}
@@ -787,7 +799,12 @@ func (h *Handler) pullStatusPartial(r *http.Request, repo *model.Repository, pr 
 		return templ.NopComponent
 	}
 	ctx, owner, repoName := r.Context(), repo.OwnerName, repo.Name
-	head, _, err := h.Services.Code.ResolveRef(ctx, owner, repoName, pr.HeadRef())
+	refs, err := h.Services.RefAccess.View(ctx, repo, &userID)
+	if err != nil {
+		slog.Warn("pull status: view failed; the header keeps its old status", "owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
+		return templ.NopComponent
+	}
+	head, _, err := h.Services.Code.ResolveRef(ctx, refs, pr.HeadRef())
 	if err != nil {
 		slog.Warn("pull status: ref resolution failed; the header keeps its old status", "owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
 		return templ.NopComponent
@@ -796,9 +813,9 @@ func (h *Handler) pullStatusPartial(r *http.Request, repo *model.Repository, pr 
 	if onConversationTab(r) {
 		tab = "/conversation"
 	}
-	st := h.pullStack(ctx, pr)
-	blockers := h.pullBlockers(ctx, repo, owner, repoName, pr, st, h.Services.Repo.CanWrite(ctx, repo, userID), h.Services.Repo.CanManage(ctx, repo, userID))
-	return fragments.PullStatusPartial(stackChain(owner, repoName, st, pr, tab), h.ciBadge(ctx, repo, head.Hash.String()), blockers)
+	st := h.pullStack(ctx, refs, pr)
+	blockers := h.pullBlockers(ctx, refs, repo, owner, repoName, pr, st, h.Services.Repo.CanWrite(ctx, repo, userID), h.Services.Repo.CanManage(ctx, repo, userID))
+	return fragments.PullStatusPartial(stackChain(owner, repoName, st, pr, tab), h.ciBadge(ctx, refs, repo, head.Hash.String()), blockers)
 }
 
 func (h *Handler) pendingCount(ctx context.Context, pullID, userID int64) int {

@@ -17,7 +17,7 @@ templ pushMirrorsSection(s view.PushMirrorSettings) {
 					<div class="min-w-0">
 						<h2 class="text-base font-semibold tracking-tight">Push mirrors</h2>
 						@components.CardDescription() {
-							Copy this repository's branches and tags to another server, such as a backup or a GitHub copy.
+							Copy this repository's branches and tags to another server, such as a backup or a GitHub copy. Private branches are never copied.
 						}
 					</div>
 					if !s.Disabled && !s.AtLimit() {

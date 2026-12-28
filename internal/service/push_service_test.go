@@ -88,7 +88,7 @@ const pushEvents = `SELECT count(*) FROM events WHERE repo_id = $1 AND event_typ
 
 func TestAfterWebCommit_RunsWhatAPushRuns(t *testing.T) {
 	f := newPushFixture(t)
-	upd, err := f.svcs.Code.CommitFile(context.Background(), f.repo.OwnerName, f.repo.Name, "main", "go.mod", []byte("module x\n"), f.author, "Add go.mod")
+	upd, err := f.svcs.Code.CommitFile(context.Background(), service.FullViewOf(f.repo.OwnerName, f.repo.Name), "main", "go.mod", []byte("module x\n"), f.author, "Add go.mod")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +104,7 @@ func TestAfterWebCommit_RunsWhatAPushRuns(t *testing.T) {
 
 func TestAfterWebCommit_NoActorSkipsActivity(t *testing.T) {
 	f := newPushFixture(t)
-	upd, err := f.svcs.Code.CommitFile(context.Background(), f.repo.OwnerName, f.repo.Name, "main", "a.txt", []byte("a\n"), f.author, "Add a")
+	upd, err := f.svcs.Code.CommitFile(context.Background(), service.FullViewOf(f.repo.OwnerName, f.repo.Name), "main", "a.txt", []byte("a\n"), f.author, "Add a")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,14 +120,14 @@ func TestAfterWebCommit_NoActorSkipsActivity(t *testing.T) {
 
 func TestAfterWebCommit_UpdatesAnOpenPullRequestsHead(t *testing.T) {
 	f := newPushFixture(t)
-	if _, err := f.svcs.Code.CommitFile(context.Background(), f.repo.OwnerName, f.repo.Name, "main", "a.txt", []byte("a\n"), f.author, "Add a"); err != nil {
+	if _, err := f.svcs.Code.CommitFile(context.Background(), service.FullViewOf(f.repo.OwnerName, f.repo.Name), "main", "a.txt", []byte("a\n"), f.author, "Add a"); err != nil {
 		t.Fatal(err)
 	}
 	pull := &model.PullRequest{RepoID: f.repo.ID, AuthorID: f.actor.UserID, Title: "p", HeadBranch: "topic", BaseBranch: "main", State: model.PRStateOpen}
 	if err := store.NewPullStore(f.db).Create(context.Background(), pull); err != nil {
 		t.Fatal(err)
 	}
-	upd, err := f.svcs.Code.CommitFile(context.Background(), f.repo.OwnerName, f.repo.Name, "topic", "b.txt", []byte("b\n"), f.author, "Add b")
+	upd, err := f.svcs.Code.CommitFile(context.Background(), service.FullViewOf(f.repo.OwnerName, f.repo.Name), "topic", "b.txt", []byte("b\n"), f.author, "Add b")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +145,7 @@ func TestAfterWebCommit_UpdatesAnOpenPullRequestsHead(t *testing.T) {
 
 func TestAfterWebCommit_ClosesIssuesNamedByTheCommit(t *testing.T) {
 	f := newPushFixture(t)
-	if _, err := f.svcs.Code.CommitFile(context.Background(), f.repo.OwnerName, f.repo.Name, "main", "a.txt", []byte("a\n"), f.author, "Add a"); err != nil {
+	if _, err := f.svcs.Code.CommitFile(context.Background(), service.FullViewOf(f.repo.OwnerName, f.repo.Name), "main", "a.txt", []byte("a\n"), f.author, "Add a"); err != nil {
 		t.Fatal(err)
 	}
 	var issueID int64
@@ -155,7 +155,7 @@ func TestAfterWebCommit_ClosesIssuesNamedByTheCommit(t *testing.T) {
 	).Scan(&issueID); err != nil {
 		t.Fatal(err)
 	}
-	upd, err := f.svcs.Code.CommitFile(context.Background(), f.repo.OwnerName, f.repo.Name, "main", "b.txt", []byte("b\n"), f.author, "Fixes #1")
+	upd, err := f.svcs.Code.CommitFile(context.Background(), service.FullViewOf(f.repo.OwnerName, f.repo.Name), "main", "b.txt", []byte("b\n"), f.author, "Fixes #1")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -426,7 +426,7 @@ func (y *stackSync) update(ctx context.Context, branch string) error {
 	}
 	// Until the push succeeds the mark stays, or the next run would take the rebased commits for unpushed work.
 	if tip = y.tip(ctx, localRef(branch)); remote != "" && tip != remote {
-		if err := y.push(ctx, branch); err != nil {
+		if err := y.push(ctx, branch, false); err != nil {
 			return err
 		}
 		y.report(stackEvent{Action: "pushed", Branch: branch, Number: link.pull}, "Pushed %s", branch)

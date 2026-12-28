@@ -68,6 +68,7 @@ type CodeService struct {
 	lineSlots     chan struct{}
 	signatures    *SignatureService
 	commits       serverCommitter
+	refAccess     *RefAccessService
 }
 
 func (s *CodeService) WithServerCommits(ctx context.Context, c serverCommitter) *CodeService {
@@ -114,41 +115,61 @@ func openRepoAt(path string, err error) (*gogit.Repository, error) {
 }
 
 // displayRef is what to build URLs with: the branch or tag name, the full SHA, or HEAD's branch.
-func (s *CodeService) ResolveRef(ctx context.Context, owner, repoName, ref string) (commit *object.Commit, displayRef string, err error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) ResolveRef(ctx context.Context, v RefView, ref string) (commit *object.Commit, displayRef string, err error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, "", err
 	}
-	return resolveRef(repo, ref)
+	return v.resolve(ctx, repo, ref)
 }
 
+// resolveRef is RefView.resolve for a view of everything.
 func resolveRef(repo *gogit.Repository, ref string) (*object.Commit, string, error) {
+	return FullViewOf("", "").resolve(context.Background(), repo, ref)
+}
+
+// resolve gives a ref or SHA the viewer can't see the same error as one that isn't there.
+func (v RefView) resolve(ctx context.Context, repo *gogit.Repository, ref string) (*object.Commit, string, error) {
+	notFound := fmt.Errorf("%w: %s", ErrRefNotFound, ref)
+	at := func(name plumbing.ReferenceName) (*object.Commit, error) {
+		r, err := repo.Reference(name, true)
+		if err != nil {
+			return nil, err
+		}
+		return repo.CommitObject(peelTag(repo, r.Hash()))
+	}
+	// Only a lookup that failed for another reason than the ref or its commit not being there is worth reporting.
+	missing := func(err error) bool {
+		return errors.Is(err, plumbing.ErrReferenceNotFound) || errors.Is(err, plumbing.ErrObjectNotFound) || v.limits == nil
+	}
 	if strings.HasPrefix(ref, "refs/pull/") {
 		// A pull request's head ref is a full name: branch and tag lookups below would prefix it.
-		pullRef, err := repo.Reference(plumbing.ReferenceName(ref), true)
-		if err != nil {
-			return nil, "", fmt.Errorf("%w: %s", ErrRefNotFound, ref)
+		commit, err := at(plumbing.ReferenceName(ref))
+		if err == nil {
+			return commit, ref, nil
 		}
-		commit, err := repo.CommitObject(pullRef.Hash())
-		if err != nil {
-			return nil, "", fmt.Errorf("%w: %s", ErrRefNotFound, ref)
+		if !missing(err) {
+			return nil, "", err
 		}
-		return commit, ref, nil
+		return nil, "", notFound
 	}
 	if ref != "" {
-		if branchRef, err := repo.Reference(plumbing.NewBranchReferenceName(ref), true); err == nil {
-			if commit, err := repo.CommitObject(branchRef.Hash()); err == nil {
+		for _, name := range []plumbing.ReferenceName{plumbing.NewBranchReferenceName(ref), plumbing.NewTagReferenceName(ref)} {
+			commit, err := at(name)
+			if err == nil {
 				return commit, ref, nil
 			}
-		}
-		if tagRef, err := repo.Reference(plumbing.NewTagReferenceName(ref), true); err == nil {
-			if commit, err := repo.CommitObject(peelTag(repo, tagRef.Hash())); err == nil {
-				return commit, ref, nil
+			if !missing(err) {
+				return nil, "", err
 			}
 		}
 		if plumbing.IsHash(ref) {
-			if commit, err := repo.CommitObject(plumbing.NewHash(ref)); err == nil {
+			commit, err := v.commitAt(ctx, repo, ref)
+			if err == nil {
 				return commit, commit.Hash.String(), nil
+			}
+			if !missing(err) {
+				return nil, "", err
 			}
 		}
 		if _, headErr := repo.Head(); headErr != nil {
@@ -157,7 +178,7 @@ func resolveRef(repo *gogit.Repository, ref string) (*object.Commit, string, err
 			}
 			return nil, "", fmt.Errorf("resolve HEAD: %w", headErr)
 		}
-		return nil, "", fmt.Errorf("%w: %s", ErrRefNotFound, ref)
+		return nil, "", notFound
 	}
 
 	head, err := repo.Head()
@@ -166,6 +187,9 @@ func resolveRef(repo *gogit.Repository, ref string) (*object.Commit, string, err
 			return nil, "", ErrEmptyRepo
 		}
 		return nil, "", fmt.Errorf("resolve HEAD: %w", err)
+	}
+	if !v.SeesBranch(head.Name().Short()) {
+		return nil, "", notFound
 	}
 	commit, err := repo.CommitObject(head.Hash())
 	if err != nil {

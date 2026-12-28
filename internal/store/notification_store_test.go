@@ -228,11 +228,18 @@ func TestNotificationStore_MarkAllRead_ZeroCount(t *testing.T) {
 func TestNotificationStore_Create_AcceptsEveryType(t *testing.T) {
 	ns, userID, actorID, repoID, owner, repo := seedNotifDeps(t)
 	ctx := context.Background()
+	list, err := store.NewInviteListStore(testutil.OpenTestDB(t)).Create(ctx, repoID, userID)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	for i, typ := range model.AllNotificationTypes {
 		n := makeNotif(userID, actorID, repoID, owner, repo)
 		n.Type = typ
 		n.SubjectID = int64(i + 1)
+		if typ == model.NotifBranchInvite {
+			n.SubjectID = list.ID
+		}
 		if err := ns.Create(ctx, n); err != nil {
 			t.Errorf("Create %s: %v", typ, err)
 		}

@@ -198,7 +198,11 @@ func (h *Handler) renderMilestoneDetail(w http.ResponseWriter, r *http.Request, 
 		page = 1
 	}
 
-	pullOpen, pullClosed, err := h.Services.Milestone.PullCounts(r.Context(), m.ID)
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
+	pullOpen, pullClosed, err := h.Services.Milestone.PullCounts(r.Context(), refs, m.ID)
 	if err != nil {
 		slog.Warn("milestone detail: pull counts failed", "milestone", m.ID, "error", err)
 	}
@@ -231,7 +235,7 @@ func (h *Handler) renderMilestoneDetail(w http.ResponseWriter, r *http.Request, 
 	var issues []model.Issue
 	var pulls []model.PullRequest
 	if tab == "pulls" {
-		if pulls, err = h.Services.Milestone.ListPulls(r.Context(), m.ID, state, page, milestoneItemsPerPage); err != nil {
+		if pulls, err = h.Services.Milestone.ListPulls(r.Context(), refs, m.ID, state, page, milestoneItemsPerPage); err != nil {
 			slog.Warn("milestone detail: pulls list failed", "milestone", m.ID, "error", err)
 		}
 	} else {
@@ -665,7 +669,7 @@ func (h *Handler) SetPullMilestone(w http.ResponseWriter, r *http.Request) {
 		milestoneID = &id
 	}
 
-	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, pullNumber)
+	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, pullNumber, viewerOf(r))
 	if err != nil {
 		writeError(w, http.StatusNotFound, "pull request not found")
 		return

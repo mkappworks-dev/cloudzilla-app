@@ -32,7 +32,11 @@ func (h *Handler) PagePullResolveConflicts(w http.ResponseWriter, r *http.Reques
 	if !ok {
 		return
 	}
-	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
+	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	if err != nil {
 		h.NotFound(w, r)
 		return
@@ -43,10 +47,10 @@ func (h *Handler) PagePullResolveConflicts(w http.ResponseWriter, r *http.Reques
 		return
 	}
 	if pull.NeedsRestack {
-		h.pageResolveRestack(w, r, repo, pull, claims.UserID)
+		h.pageResolveRestack(w, r, refs, repo, pull, claims.UserID)
 		return
 	}
-	conflicts, err := h.Services.Code.PullConflicts(r.Context(), owner, repoName, pull.BaseBranch, pull.HeadRef())
+	conflicts, err := h.Services.Code.PullConflicts(r.Context(), refs, pull.BaseBranch, pull.HeadRef())
 	if err != nil {
 		slog.Warn("resolve page: reading the conflicts failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
 		http.Redirect(w, r, pullURL, http.StatusSeeOther)

@@ -66,10 +66,15 @@ func reasonClause(reason string) string {
 	return ""
 }
 
-// Create-time checks are not enough, since a role can be lost and an issue made private later.
+// Create-time checks are not enough, since a role or an invite can be lost and an issue or a branch made private later.
 func subjectVisible(n, u string) string {
 	return `NOT EXISTS (SELECT 1 FROM issues si WHERE ` + n + `.subject_kind = 'issue' AND si.repo_id = ` + n + `.repo_id
-		AND si.number = ` + n + `.subject_id AND NOT ` + issueVisibleTo("si", u) + `)`
+		AND si.number = ` + n + `.subject_id AND NOT ` + issueVisibleTo("si", u) + `)
+	AND NOT EXISTS (SELECT 1 FROM pull_requests sp WHERE ` + n + `.subject_kind = 'pull' AND sp.repo_id = ` + n + `.repo_id
+		AND sp.number = ` + n + `.subject_id AND NOT ` + pullVisibleTo("sp", u) + `)
+	AND NOT EXISTS (SELECT 1 FROM workflow_runs sr WHERE ` + n + `.type IN ('run_failed', 'deployment_review') AND sr.repo_id = ` + n + `.repo_id
+		AND sr.number = ` + n + `.subject_id AND NOT ` + runVisibleTo("sr", u) + `)
+	AND (` + n + `.type <> 'branch_invite' OR ` + onInviteList(n+".subject_id", u) + `)`
 }
 
 // A transfer still offered to the user stays visible, since they can't read its repository until they accept.
@@ -448,11 +453,12 @@ func (s *NotificationStore) Repos(ctx context.Context, userID int64, limit int) 
 	return out, rows.Err()
 }
 
-func (s *NotificationStore) IssueHiddenFrom(ctx context.Context, repoID, number, userID int64) (bool, error) {
-	var hidden bool
+// SubjectVisible is subjectVisible for a notification that isn't stored yet.
+func (s *NotificationStore) SubjectVisible(ctx context.Context, n *model.Notification) (bool, error) {
+	var sees bool
 	err := s.db.QueryRowContext(ctx,
-		`SELECT EXISTS (SELECT 1 FROM issues i WHERE i.repo_id = $1 AND i.number = $2 AND NOT `+issueVisibleTo("i", "$3")+`)`,
-		repoID, number, userID,
-	).Scan(&hidden)
-	return hidden, err
+		`SELECT `+subjectVisible("n", "$1")+` FROM (SELECT $2::bigint AS repo_id, $3::text AS type, $4::text AS subject_kind, $5::bigint AS subject_id) n`,
+		n.UserID, n.RepoID, string(n.Type), n.SubjectKind, n.SubjectID,
+	).Scan(&sees)
+	return sees, err
 }

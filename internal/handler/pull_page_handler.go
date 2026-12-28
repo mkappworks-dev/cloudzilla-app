@@ -28,6 +28,10 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 	if redirectListForm(w, r, "/"+url.PathEscape(owner)+"/"+url.PathEscape(repoName)+"/pulls") {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 
 	var callerID *int64
 	canManage, canTriage := false, false
@@ -63,17 +67,17 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 
 	page := listPage(r)
 	asked := page
-	serviceRows, total, err := h.Services.Pull.ListWithCIStatus(r.Context(), owner, repoName, listStoreFilter(listViewer(r), q, stateFilter, page))
+	serviceRows, total, err := h.Services.Pull.ListWithCIStatus(r.Context(), refs, listStoreFilter(listViewer(r), q, stateFilter, page))
 	if err == nil && len(serviceRows) == 0 && total > 0 && page > 1 {
 		page = listTotalPages(total)
-		serviceRows, total, err = h.Services.Pull.ListWithCIStatus(r.Context(), owner, repoName, listStoreFilter(listViewer(r), q, stateFilter, page))
+		serviceRows, total, err = h.Services.Pull.ListWithCIStatus(r.Context(), refs, listStoreFilter(listViewer(r), q, stateFilter, page))
 	}
 	if err != nil {
 		slog.Error("pulls: list failed", "owner", owner, "repo", repoName, "error", err)
 		h.ServerError(w, r)
 		return
 	}
-	counts, countErr := h.Services.Pull.CountByState(r.Context(), owner, repoName)
+	counts, countErr := h.Services.Pull.CountByState(r.Context(), refs)
 	if countErr != nil {
 		slog.Warn("pulls: tab counts failed; showing 0", "owner", owner, "repo", repoName, "error", countErr)
 	}
@@ -82,7 +86,7 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 		tabs, err := filteredTabCounts([]string{"open", "merged", "closed"}, stateFilter, total, func(s string) (int, error) {
 			f := listStoreFilter(listViewer(r), q, s, 1)
 			f.Limit = 1
-			_, n, err := h.Services.Pull.ListWithCIStatus(r.Context(), owner, repoName, f)
+			_, n, err := h.Services.Pull.ListWithCIStatus(r.Context(), refs, f)
 			return n, err
 		})
 		if err != nil {
@@ -95,7 +99,7 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 	for i, sr := range serviceRows {
 		ids[i] = sr.ID
 	}
-	places := h.stackPlaces(r.Context(), ids)
+	places := h.stackPlaces(r.Context(), ids, viewerOf(r))
 	rows := make([]components.PullTableRowData, 0, len(serviceRows))
 	var avatarNames []string
 	for _, sr := range serviceRows {
@@ -123,6 +127,7 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 			Title:        sr.Title,
 			Author:       sr.AuthorName,
 			State:        rowState,
+			Private:      sr.Private(),
 			CIStatus:     sr.CIStatus,
 			CIPassing:    sr.CIPassing,
 			CITotal:      sr.CITotal,

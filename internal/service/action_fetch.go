@@ -182,7 +182,7 @@ func (s *ActionSourceService) clone(ctx context.Context, dir string, o workflow.
 		}
 		return repo, commit, err
 	}
-	commit, err := reachableCommit(ctx, repo, plumbing.NewHash(o.SHA), o.Name())
+	commit, err := reachableCommit(ctx, repo, plumbing.NewHash(o.SHA), o.Name(), func(string) bool { return true })
 	return repo, commit, err
 }
 

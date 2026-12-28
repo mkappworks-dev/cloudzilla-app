@@ -82,7 +82,7 @@ func (r *pushRepo) advertise(t *testing.T, vet func(*packp.Command) error) trans
 	if err != nil {
 		t.Fatalf("endpoint: %v", err)
 	}
-	sess, err := gittransport.NewServer(r.repo.Storer, vet).NewReceivePackSession(ep, nil)
+	sess, err := gittransport.NewServer(r.repo.Storer, gittransport.Hooks{Vet: vet}).NewReceivePackSession(ep, nil)
 	if err != nil {
 		t.Fatalf("open session: %v", err)
 	}

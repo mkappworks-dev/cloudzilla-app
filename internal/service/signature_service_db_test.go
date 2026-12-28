@@ -207,21 +207,21 @@ func TestCodeService_CommitReadsCarryASignatureResult(t *testing.T) {
 	}
 	svc.WithSignatures(context.Background(), f.service())
 
-	log, err := svc.GetCommits(context.Background(), "rhea", "signed", "main", 1, 30)
+	log, err := svc.GetCommits(context.Background(), FullViewOf("rhea", "signed"), "main", 1, 30)
 	if err != nil || len(log.Commits) != 1 {
 		t.Fatalf("GetCommits: %v (%v)", log, err)
 	}
 	if got := log.Commits[0].Signature; got.Status != SignatureVerified || got.SignerUsername != "rhea" {
 		t.Errorf("GetCommits signature = %+v, want verified by rhea", got)
 	}
-	detail, err := svc.GetVerifiedCommit(context.Background(), "rhea", "signed", head.String())
+	detail, err := svc.GetVerifiedCommit(context.Background(), FullViewOf("rhea", "signed"), head.String())
 	if err != nil {
 		t.Fatal(err)
 	}
 	if detail.Signature.Status != SignatureVerified || detail.Signature.Kind != SignatureKindSSH {
 		t.Errorf("GetCommit signature = %+v, want verified ssh", detail.Signature)
 	}
-	pr, err := svc.PullCommits(context.Background(), "rhea", "signed", "base", "main")
+	pr, err := svc.PullCommits(context.Background(), FullViewOf("rhea", "signed"), "base", "main")
 	if err != nil || len(pr) != 1 {
 		t.Fatalf("PullCommits: %v (%v)", pr, err)
 	}
@@ -241,14 +241,14 @@ func TestCodeService_FailedLookupLeavesTheCommitUnverifiedNotTheReadFailed(t *te
 	f := &failingKeys{}
 	svc.WithSignatures(context.Background(), NewSignatureService(f, f, f))
 
-	log, err := svc.GetCommits(context.Background(), "rhea", "signed", "main", 1, 30)
+	log, err := svc.GetCommits(context.Background(), FullViewOf("rhea", "signed"), "main", 1, 30)
 	if err != nil {
 		t.Fatalf("GetCommits: %v", err)
 	}
 	if got := log.Commits[0].Signature; got.Status != SignatureUnverified || got.Reason != ReasonUnavailable {
 		t.Errorf("signature = %+v, want unverified/unavailable", got)
 	}
-	detail, err := svc.GetVerifiedCommit(context.Background(), "rhea", "signed", head.String())
+	detail, err := svc.GetVerifiedCommit(context.Background(), FullViewOf("rhea", "signed"), head.String())
 	if err != nil || detail.Signature.Status != SignatureUnverified {
 		t.Errorf("GetCommit: %+v (%v)", detail.Signature, err)
 	}
@@ -256,7 +256,7 @@ func TestCodeService_FailedLookupLeavesTheCommitUnverifiedNotTheReadFailed(t *te
 
 func TestCodeService_WithoutSignaturesLeavesTheResultEmpty(t *testing.T) {
 	svc, _ := signedRepo(t, "ssh-ed25519")
-	log, err := svc.GetCommits(context.Background(), "rhea", "signed", "main", 1, 30)
+	log, err := svc.GetCommits(context.Background(), FullViewOf("rhea", "signed"), "main", 1, 30)
 	if err != nil || log.Commits[0].Signature != (SignatureResult{}) {
 		t.Errorf("signature = %+v (%v), want the zero value", log.Commits[0].Signature, err)
 	}
@@ -267,7 +267,7 @@ func TestCodeService_PullCommitsUnverifiedSkipsKeyLookups(t *testing.T) {
 	f := &fakeKeyStore{}
 	svc.WithSignatures(context.Background(), f.service())
 
-	commits, err := svc.PullCommitsUnverified(context.Background(), "rhea", "signed", "base", "main")
+	commits, err := svc.PullCommitsUnverified(context.Background(), FullViewOf("rhea", "signed"), "base", "main")
 	if err != nil || len(commits) != 1 {
 		t.Fatalf("PullCommitsUnverified: %v (%v)", commits, err)
 	}
@@ -277,7 +277,7 @@ func TestCodeService_PullCommitsUnverifiedSkipsKeyLookups(t *testing.T) {
 	if commits[0].Signature != (SignatureResult{}) {
 		t.Errorf("signature = %+v, want the zero value", commits[0].Signature)
 	}
-	if _, err := svc.PullCommits(context.Background(), "rhea", "signed", "base", "main"); err != nil || f.calls.ssh == 0 {
+	if _, err := svc.PullCommits(context.Background(), FullViewOf("rhea", "signed"), "base", "main"); err != nil || f.calls.ssh == 0 {
 		t.Errorf("PullCommits did not verify: %+v (%v)", f.calls, err)
 	}
 }

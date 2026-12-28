@@ -27,6 +27,7 @@ type Pull struct {
 	// HeadRepo is "owner/name" of the fork holding the head branch, empty when it is in the pull request's repository.
 	HeadRepo       string `json:"head_repo"`
 	HeadRepoHidden bool   `json:"head_repo_hidden"`
+	Private        bool   `json:"private"`
 	// MergedPulls is set on a merge of a stacked pull request: every number it merged, lowest first.
 	MergedPulls []int `json:"merged_pulls"`
 
@@ -216,10 +217,20 @@ func (c *Client) CreatePull(ctx context.Context, r Repo, p CreatePull) (Pull, er
 	return decodePull(resp.Body)
 }
 
+// ErrPublishUnconfirmed is a merge that would show private commits to more people.
+var ErrPublishUnconfirmed = errors.New("the merge shows private commits to more people")
+
 // The server's 403 for a pulls:write token only names the scope, so say why it is needed.
-func (c *Client) MergePull(ctx context.Context, r Repo, number int, strategy string) (Pull, error) {
-	p, err := c.patchPull(ctx, r, number, map[string]any{"state": "merged", "merge_strategy": strategy})
+func (c *Client) MergePull(ctx context.Context, r Repo, number int, strategy string, publish bool) (Pull, error) {
+	fields := map[string]any{"state": "merged", "merge_strategy": strategy}
+	if publish {
+		fields["publish_private"] = true
+	}
+	p, err := c.patchPull(ctx, r, number, fields)
 	var e *Error
+	if errors.As(err, &e) && e.Status == http.StatusConflict && strings.Contains(e.Msg, "publish_private") {
+		return Pull{}, ErrPublishUnconfirmed
+	}
 	if errors.As(err, &e) && e.Status == http.StatusForbidden && strings.Contains(e.Msg, `"repo:write"`) {
 		return Pull{}, &Error{Status: e.Status, Msg: `forbidden: merging needs a token with the repo:write scope; pulls:write is not enough`}
 	}

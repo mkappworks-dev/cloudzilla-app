@@ -72,7 +72,7 @@ func (s *PullLineCommentService) CheckApplicable(ctx context.Context, owner, rep
 	if t.OutdatedAt != nil {
 		return ErrThreadOutdated
 	}
-	blob, err := s.code.PullAnchorBlob(ctx, owner, repoName, pr, t.Path, "right")
+	blob, err := s.code.PullAnchorBlob(ctx, FullViewOf(owner, repoName), pr, t.Path, "right")
 	if err != nil {
 		return err
 	}
@@ -139,11 +139,11 @@ func (s *PullLineCommentService) reanchorThread(ctx context.Context, owner, repo
 
 // A blob that can't be read counts as the line being lost.
 func followLine(ctx context.Context, code *CodeService, owner, repoName, anchorBlob, curBlob string, first, line int) (int, bool) {
-	anchored, err := code.BlobText(ctx, owner, repoName, anchorBlob)
+	anchored, err := code.BlobText(ctx, FullViewOf(owner, repoName), anchorBlob)
 	if err != nil {
 		return 0, false
 	}
-	current, err := code.BlobText(ctx, owner, repoName, curBlob)
+	current, err := code.BlobText(ctx, FullViewOf(owner, repoName), curBlob)
 	if err != nil {
 		return 0, false
 	}

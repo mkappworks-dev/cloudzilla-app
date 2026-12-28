@@ -224,7 +224,7 @@ func (s *ProjectService) CreateCard(ctx context.Context, projectID, columnID, us
 	if err != nil || colProject.ID != projectID {
 		return nil, ErrProjectNotFound
 	}
-	if err := s.validateDetails(ctx, repo, d, true, nil); err != nil {
+	if err := s.validateDetails(ctx, repo, userID, d, true, nil); err != nil {
 		return nil, err
 	}
 	card := &model.ProjectCard{
@@ -245,11 +245,11 @@ func (s *ProjectService) CreateCard(ctx context.Context, projectID, columnID, us
 }
 
 // An assignee in current may stay even after losing repo access, so the card modal can save around a stale one.
-func (s *ProjectService) validateDetails(ctx context.Context, repo *model.Repository, d model.CardDetails, linkOnlyOK bool, current []model.CardUser) error {
+func (s *ProjectService) validateDetails(ctx context.Context, repo *model.Repository, userID int64, d model.CardDetails, linkOnlyOK bool, current []model.CardUser) error {
 	if err := checkCardShape(d, linkOnlyOK); err != nil {
 		return err
 	}
-	if err := s.checkLink(ctx, repo, d.IssueID, d.PullID); err != nil {
+	if err := s.checkLink(ctx, repo, userID, d.IssueID, d.PullID); err != nil {
 		return err
 	}
 	if len(d.AssigneeIDs) > 0 {
@@ -286,8 +286,8 @@ func checkCardShape(d model.CardDetails, linkOnlyOK bool) error {
 	return nil
 }
 
-func (s *ProjectService) checkLink(ctx context.Context, repo *model.Repository, issueID, pullID *int64) error {
-	inRepo, err := s.projects.CardTargetsInRepo(ctx, repo.ID, issueID, pullID)
+func (s *ProjectService) checkLink(ctx context.Context, repo *model.Repository, userID int64, issueID, pullID *int64) error {
+	inRepo, err := s.projects.CardTargetsInRepo(ctx, repo.ID, userID, issueID, pullID)
 	if err != nil {
 		return err
 	}
@@ -336,6 +336,21 @@ func checkAssignees(ids []int64, allowed map[int64]bool, current []model.CardUse
 	return nil
 }
 
+// cardFor refuses a plain card of a pull request that the user can't see: the board shows them an empty card.
+func (s *ProjectService) cardFor(ctx context.Context, cardID, projectID, userID int64) (*model.ProjectCard, error) {
+	card, err := s.projects.GetCardInProject(ctx, cardID, projectID, userID)
+	if errors.Is(err, store.ErrCardNotInProject) {
+		return nil, ErrProjectNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	if card.PullHidden && card.Title == "" {
+		return nil, ErrForbidden
+	}
+	return card, nil
+}
+
 func (s *ProjectService) MoveCard(ctx context.Context, projectID, cardID, newColumnID int64, newPosition int, userID int64) error {
 	repo, err := s.repoForProject(ctx, projectID)
 	if err != nil {
@@ -347,6 +362,9 @@ func (s *ProjectService) MoveCard(ctx context.Context, projectID, cardID, newCol
 	colProject, err := s.projects.GetProjectByColumnID(ctx, newColumnID)
 	if err != nil || colProject.ID != projectID {
 		return ErrProjectNotFound
+	}
+	if _, err := s.cardFor(ctx, cardID, projectID, userID); err != nil {
+		return err
 	}
 	if newPosition < 0 {
 		return fmt.Errorf("%w: %d", ErrInvalidPosition, newPosition)
@@ -371,6 +389,9 @@ func (s *ProjectService) DeleteCard(ctx context.Context, projectID, cardID, user
 	if !s.repos.CanWrite(ctx, repo, userID) {
 		return ErrForbidden
 	}
+	if _, err := s.cardFor(ctx, cardID, projectID, userID); err != nil {
+		return err
+	}
 	if err := s.projects.DeleteCard(ctx, cardID, projectID); err != nil {
 		if errors.Is(err, store.ErrCardNotInProject) {
 			return ErrProjectNotFound
@@ -388,10 +409,7 @@ func (s *ProjectService) UpdateCardDetails(ctx context.Context, projectID, cardI
 	if !s.repos.CanWrite(ctx, repo, userID) {
 		return ErrForbidden
 	}
-	card, err := s.projects.GetCardInProject(ctx, cardID, projectID)
-	if errors.Is(err, store.ErrCardNotInProject) {
-		return ErrProjectNotFound
-	}
+	card, err := s.cardFor(ctx, cardID, projectID, userID)
 	if err != nil {
 		return err
 	}
@@ -400,9 +418,10 @@ func (s *ProjectService) UpdateCardDetails(ctx context.Context, projectID, cardI
 	if err != nil {
 		return err
 	}
-	if err := s.validateDetails(ctx, repo, d, card.Title == "", assigned[cardID]); err != nil {
+	if err := s.validateDetails(ctx, repo, userID, d, card.Title == "", assigned[cardID]); err != nil {
 		return err
 	}
+	keepHiddenLink(card, card.PullID, &d)
 	if err := s.projects.SetCardDetails(ctx, cardID, projectID, d); err != nil {
 		if errors.Is(err, store.ErrCardNotInProject) {
 			return ErrProjectNotFound
@@ -413,6 +432,13 @@ func (s *ProjectService) UpdateCardDetails(ctx context.Context, projectID, cardI
 		log.Printf("TouchProject(%d): %v", projectID, err)
 	}
 	return nil
+}
+
+// keepHiddenLink saves the link of a titled card from an editor who was never shown it and so sends the card without it.
+func keepHiddenLink(card *model.ProjectCard, pullID *int64, d *model.CardDetails) {
+	if card.PullHidden && d.IssueID == nil && d.PullID == nil {
+		d.PullID = pullID
+	}
 }
 
 type CardFieldsView struct {
@@ -430,12 +456,16 @@ func (s *ProjectService) UpdateCardFields(ctx context.Context, projectID, cardID
 	if !s.repos.CanWrite(ctx, repo, userID) {
 		return nil, ErrForbidden
 	}
+	before, err := s.cardFor(ctx, cardID, projectID, userID)
+	if err != nil {
+		return nil, err
+	}
 	// Everything validation reads from other tables is read here, before the row lock: a save
 	// that held the lock while waiting for a second pool connection could starve the pool.
 	// Only the links and labels the patch sets are checked; stored ones passed when saved.
 	var linkErr, labelErr error
 	if p.IssueID.Set || p.PullID.Set {
-		if linkErr = s.checkLink(ctx, repo, p.IssueID.Value, p.PullID.Value); linkErr != nil && !errors.Is(linkErr, ErrCardTargetNotFound) {
+		if linkErr = s.checkLink(ctx, repo, userID, p.IssueID.Value, p.PullID.Value); linkErr != nil && !errors.Is(linkErr, ErrCardTargetNotFound) {
 			return nil, linkErr
 		}
 	}
@@ -465,6 +495,7 @@ func (s *ProjectService) UpdateCardFields(ctx context.Context, projectID, cardID
 				return next, err
 			}
 		}
+		keepHiddenLink(before, cur.PullID, &next)
 		return next, labelErr
 	})
 	if errors.Is(err, store.ErrCardNotInProject) {
@@ -477,12 +508,12 @@ func (s *ProjectService) UpdateCardFields(ctx context.Context, projectID, cardID
 		log.Printf("TouchProject(%d): %v", projectID, err)
 	}
 
-	card, err := s.projects.GetCardInProject(ctx, cardID, projectID)
-	if errors.Is(err, store.ErrCardNotInProject) {
-		return nil, ErrProjectNotFound
-	}
+	card, err := s.cardFor(ctx, cardID, projectID, userID)
 	if err != nil {
 		return nil, err
+	}
+	if card.PullHidden {
+		card.PullID = nil
 	}
 	assignees, err := s.projects.CardAssignees(ctx, []int64{cardID})
 	if err != nil {
@@ -521,7 +552,7 @@ func (s *ProjectService) SearchCardTargets(ctx context.Context, projectID, userI
 	if number < 0 || number > math.MaxInt32 {
 		number = 0
 	}
-	return s.projects.SearchCardTargets(ctx, repo.ID, query, number, cardTargetLimit)
+	return s.projects.SearchCardTargets(ctx, repo.ID, userID, query, number, cardTargetLimit)
 }
 
 func (s *ProjectService) ListColumnsWithCards(ctx context.Context, projectID int64, viewerID *int64) ([]ColumnWithCards, error) {
@@ -549,7 +580,7 @@ type ColumnWithCards struct {
 }
 
 // The Link fields describe the link even when a custom title makes Kind "note". Kind "hidden" is a plain card for a
-// private issue the viewer can't see: every other field is empty.
+// private issue or pull request the viewer can't see: every other field is empty.
 type KanbanCardView struct {
 	ID              int64
 	Title           string
@@ -646,7 +677,7 @@ func (s *ProjectService) ListColumnsWithCardsExpanded(ctx context.Context, proje
 	for _, col := range cols {
 		for _, c := range col.Cards {
 			cardIDs = append(cardIDs, c.ID)
-			if c.Title != "" || c.IssueHidden {
+			if c.Title != "" || c.IssueHidden || c.PullHidden {
 				continue
 			}
 			if c.IssueID != nil {
@@ -695,8 +726,8 @@ func (s *ProjectService) ListColumnsWithCardsExpanded(ctx context.Context, proje
 				Position:     c.Position,
 				RepoFullName: fullName,
 			}
-			// A plain card stands for its issue, so its own fields may describe the hidden issue too.
-			if c.IssueHidden && c.Title == "" {
+			// A plain card stands for what it links, so its own fields may describe the hidden link too.
+			if (c.IssueHidden || c.PullHidden) && c.Title == "" {
 				cv.Kind = "hidden"
 				cards[j] = cv
 				continue
@@ -713,7 +744,7 @@ func (s *ProjectService) ListColumnsWithCardsExpanded(ctx context.Context, proje
 				cv.LinkKind, cv.LinkNumber, cv.LinkState, cv.LinkCloseReason = "issue", c.IssueNumber, c.IssueState, c.IssueCloseReason
 				cv.LinkID, cv.LinkTitle = *c.IssueID, c.IssueTitle
 				cv.Kind, cv.Title, cv.Number, cv.State = "issue", c.IssueTitle, c.IssueNumber, c.IssueState
-			case c.PullID != nil:
+			case c.PullID != nil && !c.PullHidden:
 				cv.LinkKind, cv.LinkNumber, cv.LinkState = "pull", c.PullNumber, c.PullState
 				cv.LinkID, cv.LinkTitle = *c.PullID, c.PullTitle
 				cv.Kind, cv.Title, cv.Number, cv.State = "pull", c.PullTitle, c.PullNumber, c.PullState

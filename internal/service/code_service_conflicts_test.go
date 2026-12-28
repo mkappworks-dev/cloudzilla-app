@@ -66,7 +66,7 @@ func TestPullConflicts_ClassifiesEveryKind(t *testing.T) {
 	t.Parallel()
 	svc, _, _, mainTip, featureTip := conflictFixture(t)
 
-	got, err := svc.PullConflicts(context.Background(), "alice", "cf", "main", "feature")
+	got, err := svc.PullConflicts(context.Background(), FullViewOf("alice", "cf"), "main", "feature")
 	if err != nil {
 		t.Fatalf("PullConflicts: %v", err)
 	}
@@ -77,7 +77,7 @@ func TestPullConflicts_ClassifiesEveryKind(t *testing.T) {
 		t.Errorf("Unresolvable = %+v, want none", got.Unresolvable)
 	}
 
-	m, err := svc.Mergeability(context.Background(), "alice", "cf", "main", "feature")
+	m, err := svc.Mergeability(context.Background(), FullViewOf("alice", "cf"), "main", "feature")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +128,7 @@ func TestPullConflicts_WritesNothing(t *testing.T) {
 	t.Parallel()
 	svc, _, _, _, _ := conflictFixture(t)
 	before := countFiles(t, svc.cfg.ReposRoot)
-	if _, err := svc.PullConflicts(context.Background(), "alice", "cf", "main", "feature"); err != nil {
+	if _, err := svc.PullConflicts(context.Background(), FullViewOf("alice", "cf"), "main", "feature"); err != nil {
 		t.Fatal(err)
 	}
 	if after := countFiles(t, svc.cfg.ReposRoot); after != before {
@@ -171,7 +171,7 @@ func TestPullConflicts_Unresolvable(t *testing.T) {
 			mb := commitTree(t, repo, tt.mb)
 			setRef(t, repo.Storer, "refs/heads/main", commitTree(t, repo, tt.bs, mb))
 			setRef(t, repo.Storer, "refs/heads/feature", commitTree(t, repo, tt.head, mb))
-			got, err := svc.PullConflicts(context.Background(), "alice", "u", "main", "feature")
+			got, err := svc.PullConflicts(context.Background(), FullViewOf("alice", "u"), "main", "feature")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -197,7 +197,7 @@ func TestPullConflicts_MoreThan50FilesIsUnresolvable(t *testing.T) {
 	m := commitTree(t, repo, mb)
 	setRef(t, repo.Storer, "refs/heads/main", commitTree(t, repo, base, m))
 	setRef(t, repo.Storer, "refs/heads/feature", commitTree(t, repo, head, m))
-	got, err := svc.PullConflicts(context.Background(), "alice", "many", "main", "feature")
+	got, err := svc.PullConflicts(context.Background(), FullViewOf("alice", "many"), "main", "feature")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -217,7 +217,7 @@ func TestPullConflicts_LargeBinaryIsAChoiceNotUnresolvable(t *testing.T) {
 	mb := commitTree(t, repo, map[string]*fixtureFile{"big.bin": reg(big('a'))})
 	setRef(t, repo.Storer, "refs/heads/main", commitTree(t, repo, map[string]*fixtureFile{"big.bin": reg(big('b'))}, mb))
 	setRef(t, repo.Storer, "refs/heads/feature", commitTree(t, repo, map[string]*fixtureFile{"big.bin": reg(big('h'))}, mb))
-	got, err := svc.PullConflicts(context.Background(), "alice", "bin", "main", "feature")
+	got, err := svc.PullConflicts(context.Background(), FullViewOf("alice", "bin"), "main", "feature")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -236,7 +236,7 @@ func TestPullConflicts_OversizedMergeBaseIsUnresolvable(t *testing.T) {
 	mb := commitTree(t, repo, map[string]*fixtureFile{"t.txt": reg(strings.Repeat("a\n", 600_000))})
 	setRef(t, repo.Storer, "refs/heads/main", commitTree(t, repo, map[string]*fixtureFile{"t.txt": reg("b\n")}, mb))
 	setRef(t, repo.Storer, "refs/heads/feature", commitTree(t, repo, map[string]*fixtureFile{"t.txt": reg("h\n")}, mb))
-	got, err := svc.PullConflicts(context.Background(), "alice", "mbbig", "main", "feature")
+	got, err := svc.PullConflicts(context.Background(), FullViewOf("alice", "mbbig"), "main", "feature")
 	if err != nil {
 		t.Fatal(err)
 	}

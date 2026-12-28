@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"html"
@@ -9,9 +10,12 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/a-h/templ"
+	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/adminmode"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
@@ -181,6 +185,74 @@ func viewerOf(r *http.Request) *int64 {
 		return &claims.UserID
 	}
 	return nil
+}
+
+// refView answers 500 when the lookup fails: showing less would read as "this doesn't exist".
+func (h *Handler) refView(w http.ResponseWriter, r *http.Request, repo *model.Repository) (service.RefView, bool) {
+	refs, err := h.Services.RefAccess.View(r.Context(), repo, viewerOf(r))
+	if err != nil {
+		slog.Error("ref view", "repo_id", repo.ID, "path", r.URL.Path, "error", err)
+		if strings.HasPrefix(r.URL.Path, "/api/v1/") || r.Header.Get("HX-Request") == "true" {
+			writeError(w, http.StatusInternalServerError, "internal error")
+		} else {
+			http.Error(w, "internal error", http.StatusInternalServerError)
+		}
+		return service.RefView{}, false
+	}
+	return refs, true
+}
+
+// embeddedRefs is refView for a page that shows a little of another repository and leaves it out when the lookup fails.
+func (h *Handler) embeddedRefs(ctx context.Context, repo *model.Repository, viewerID *int64) service.RefView {
+	refs, err := h.Services.RefAccess.View(ctx, repo, viewerID)
+	if err != nil {
+		slog.Error("ref view", "repo_id", repo.ID, "error", err)
+	}
+	return refs
+}
+
+// VisiblePull guards every route with a pull request number, so an unused number and a hidden one get the same answer from
+// the same place. It leaves a repository that the viewer can't read, and a malformed number, to the route.
+func (h *Handler) VisiblePull(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		number, err := strconv.Atoi(chi.URLParam(r, "number"))
+		if err != nil {
+			next.ServeHTTP(w, r)
+			return
+		}
+		repo, err := h.Services.Repo.Get(r.Context(), chi.URLParam(r, "owner"), chi.URLParam(r, "repo"))
+		if err != nil || !h.Services.Repo.CanRead(r.Context(), repo, viewerOf(r)) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		switch _, err := h.Services.Pull.Get(r.Context(), repo.OwnerName, repo.Name, number, viewerOf(r)); {
+		case err == nil:
+			next.ServeHTTP(w, r)
+		case !errors.Is(err, sql.ErrNoRows):
+			slog.Error("pull lookup failed", "repo_id", repo.ID, "pull_number", number, "error", err)
+			h.ServerError(w, r)
+		case isAPIRequest(r):
+			writeError(w, http.StatusNotFound, "pull request not found")
+		default:
+			h.NotFound(w, r)
+		}
+	})
+}
+
+// whoSee leaves out the people pull can't be shown to, so a picker never offers them.
+func (h *Handler) whoSee(ctx context.Context, pull *model.PullRequest, people []model.Permission) []model.Permission {
+	if !pull.Lists.Hidden() {
+		return people
+	}
+	seen := make([]model.Permission, 0, len(people))
+	for _, p := range people {
+		if sees, err := h.Services.Pull.VisibleTo(ctx, pull, &p.UserID); err != nil {
+			slog.Warn("picker: reading the invite list failed; the person is left out", "pull_id", pull.ID, "error", err)
+		} else if sees {
+			seen = append(seen, p)
+		}
+	}
+	return seen
 }
 
 // Must run before anything that would answer an existing repo differently.

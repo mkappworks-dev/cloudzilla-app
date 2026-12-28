@@ -24,6 +24,9 @@ templ pullSidebar(data view.PullDetailData, conversation bool) {
 				@components.StackSection(data.Stack)
 			}
 			<aside class={ components.SidebarColumnClass } aria-label="Pull request metadata" x-data="{ open: null }" x-on:keydown.escape.window="open = null">
+				if data.Audience != nil {
+					@audienceSection(data)
+				}
 				@reviewersSection(data)
 				<div class={ components.SidebarGroupedCardClass }>
 					if !conversation {
@@ -33,9 +36,60 @@ templ pullSidebar(data view.PullDetailData, conversation bool) {
 				</div>
 				@pullSidebarButtons(data, conversation)
 			</aside>
+			if data.Audience != nil {
+				@fragments.InviteListDialogs()
+			}
 			<script src={ assets.URL("/static/sidebar-folds.js") }></script>
 		}
 	</div>
+}
+
+templ audienceSection(data view.PullDetailData) {
+	<section aria-labelledby="visible-heading" class={ components.SidebarCardClass }>
+		<div class="flex items-center justify-between border-b border-border px-3 py-2">
+			<h3 id="visible-heading" class="text-[12px] font-medium text-foreground">Visible to</h3>
+			@fragments.InviteListButton(data.Owner, data.RepoName, data.Audience.ListID, "rounded-sm text-[12px] text-muted-foreground hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring") {
+				if data.Audience.Manages {
+					Manage
+				} else {
+					Show
+				}
+			}
+		</div>
+		<div class="flex flex-col gap-2 px-3 py-2.5 text-[12px] text-muted-foreground">
+			<p class="wrap-anywhere">
+				for i, name := range data.Audience.Names {
+					if i < len(data.Audience.Names)-1 {
+						<span class="text-foreground">{ name + "," }</span>
+					} else {
+						<span class="text-foreground">{ name }</span>
+					}
+				}
+				if len(data.Audience.Names) > 0 {
+					<span>and repository administrators.</span>
+				} else {
+					Repository administrators.
+				}
+			</p>
+			if data.Pull.State == model.PRStateMerged && data.Pull.Lists.Base == nil {
+				<p>Its commits are on <span class="font-mono wrap-anywhere">{ data.Pull.BaseBranch }</span>, but this page stays private.</p>
+			}
+			if data.Audience.CanReveal {
+				@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+					"type":               "button",
+					"class":              "w-fit",
+					"hx-post":            "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.Pull.Number) + "/reveal",
+					"hx-swap":            "none",
+					"hx-confirm":         "Everyone who can read this repository will see its whole conversation, reviews and commits, including comments people wrote while it was private.",
+					"data-confirm-title": "Reveal this pull request?",
+					"data-confirm-label": "Reveal",
+					"data-toast":         "The pull request is visible",
+				}) {
+					Reveal pull request
+				}
+			}
+		</div>
+	</section>
 }
 
 func pullSidebarSummary(data view.PullDetailData, conversation bool) string {

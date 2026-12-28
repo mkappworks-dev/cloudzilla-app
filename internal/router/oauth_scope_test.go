@@ -79,8 +79,12 @@ func TestOAuthTokenScopes_ThroughRouter(t *testing.T) {
 	userID := testutil.SeedUser(t, db, suffix)
 	username := "testuser_" + suffix
 	email := username + "@test.invalid"
-	testutil.SeedRepo(t, db, userID, username, suffix)
+	repoID := testutil.SeedRepo(t, db, userID, username, suffix)
 	repoPath := "/api/v1/repos/" + username + "/testrepo_" + suffix
+	pr := &model.PullRequest{RepoID: repoID, AuthorID: userID, Title: "x", State: model.PRStateOpen, HeadBranch: "x", BaseBranch: "main"}
+	if err := store.NewPullStore(db).Create(context.Background(), pr); err != nil {
+		t.Fatal(err)
+	}
 
 	readTok := grantOAuthToken(t, svc, userID, model.ScopeRepoRead)
 	issuesTok := grantOAuthToken(t, svc, userID, model.ScopeIssuesWrite)
@@ -103,8 +107,8 @@ func TestOAuthTokenScopes_ThroughRouter(t *testing.T) {
 		// A malformed body gets past the scope gate and is rejected by the handler.
 		{"create issue with issues:write", issuesTok, "POST", repoPath + "/issues", "{", http.StatusBadRequest},
 		{"create release with issues:write", issuesTok, "POST", repoPath + "/releases", "{", http.StatusForbidden},
-		{"merge PR with pulls:write", pullsTok, "PATCH", repoPath + "/pulls/999", `{"state":"merged"}`, http.StatusForbidden},
-		{"enable auto-merge with pulls:write", pullsTok, "PATCH", repoPath + "/pulls/999", `{"auto_merge":"enable"}`, http.StatusForbidden},
+		{"merge PR with pulls:write", pullsTok, "PATCH", repoPath + "/pulls/1", `{"state":"merged"}`, http.StatusForbidden},
+		{"enable auto-merge with pulls:write", pullsTok, "PATCH", repoPath + "/pulls/1", `{"auto_merge":"enable"}`, http.StatusForbidden},
 		// Past the scope checks, the missing pull request is reported.
 		{"merge PR with repo:write", writeTok, "PATCH", repoPath + "/pulls/999", `{"state":"merged"}`, http.StatusNotFound},
 		{"apply suggestion with pulls:write", pullsTok, "POST", repoPath + "/pulls/1/line_comments/1/apply", "", http.StatusForbidden},

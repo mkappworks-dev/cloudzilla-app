@@ -56,7 +56,7 @@ func newStackFixtureOn(t *testing.T, db *sql.DB) *stackFixture {
 	f.commit(t, "main", "main.txt", "main\n")
 	for i, b := range []string{"a", "b", "c"} {
 		from := []string{"main", "a", "b"}[i]
-		if err := f.code.CreateBranch(context.Background(), f.owner.name, f.name, b, from); err != nil {
+		if err := f.code.CreateBranch(context.Background(), service.FullViewOf(f.owner.name, f.name), b, from); err != nil {
 			t.Fatal(err)
 		}
 		f.commit(t, b, b+".txt", b+"\n")
@@ -68,7 +68,7 @@ func newStackFixtureOn(t *testing.T, db *sql.DB) *stackFixture {
 func (f *stackFixture) commit(t *testing.T, branch, path, content string) {
 	t.Helper()
 	author := service.GitAuthor{Name: "Ada", Email: "ada@example.com"}
-	if _, err := f.code.CommitFile(context.Background(), f.owner.name, f.name, branch, path, []byte(content), author, branch+" "+path); err != nil {
+	if _, err := f.code.CommitFile(context.Background(), service.FullViewOf(f.owner.name, f.name), branch, path, []byte(content), author, branch+" "+path); err != nil {
 		t.Fatalf("commit %s on %s: %v", path, branch, err)
 	}
 }
@@ -104,7 +104,7 @@ func (f *stackFixture) merge(t *testing.T, number int, strategy string) []int {
 
 func (f *stackFixture) pull(t *testing.T, number int) *model.PullRequest {
 	t.Helper()
-	pr, err := f.svc.Pull.Get(context.Background(), f.owner.name, f.name, number)
+	pr, err := f.svc.Pull.Get(context.Background(), f.owner.name, f.name, number, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +119,7 @@ func (f *stackFixture) restack(number int) (int, string) {
 // log is the subjects of the commits head has over base, newest first.
 func (f *stackFixture) log(t *testing.T, base, head string) []string {
 	t.Helper()
-	commits, err := f.code.PullCommitsUnverified(context.Background(), f.owner.name, f.name, base, head)
+	commits, err := f.code.PullCommitsUnverified(context.Background(), service.FullViewOf(f.owner.name, f.name), base, head)
 	if err != nil {
 		t.Fatalf("log %s..%s: %v", base, head, err)
 	}
@@ -132,7 +132,7 @@ func (f *stackFixture) log(t *testing.T, base, head string) []string {
 
 func (f *stackFixture) files(t *testing.T, base, head string) []string {
 	t.Helper()
-	d, err := f.code.GetPullDiff(context.Background(), f.owner.name, f.name, base, head)
+	d, err := f.code.GetPullDiff(context.Background(), service.FullViewOf(f.owner.name, f.name), base, head)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -304,7 +304,7 @@ func TestMergeStack_KeepsParentCommitsAStaleChildLacks(t *testing.T) {
 	f := newStackFixture(t)
 	f.commit(t, "a", "a.txt", "newer\n")
 	f.merge(t, 2, "squash")
-	got, err := f.code.GetBlob(context.Background(), f.owner.name, f.name, "main", "a.txt")
+	got, err := f.code.GetBlob(context.Background(), service.FullViewOf(f.owner.name, f.name), "main", "a.txt")
 	if err != nil || !strings.Contains(fmt.Sprint(*got), "newer") {
 		t.Errorf("a.txt on main = %+v, %v; want the Parent's newer content", got, err)
 	}
@@ -316,7 +316,7 @@ func TestMergeStack_ClosesIssuesOfEveryMember(t *testing.T) {
 	if issue.Code != http.StatusCreated {
 		t.Fatalf("issue: %d %s", issue.Code, issue.Body)
 	}
-	if _, err := f.code.CommitFile(context.Background(), f.owner.name, f.name, "b", "b2.txt", []byte("x\n"),
+	if _, err := f.code.CommitFile(context.Background(), service.FullViewOf(f.owner.name, f.name), "b", "b2.txt", []byte("x\n"),
 		service.GitAuthor{Name: "Ada", Email: "ada@example.com"}, "Closes #1"); err != nil {
 		t.Fatal(err)
 	}
@@ -396,7 +396,7 @@ func TestRestack_RefusalsMarkNeedsRestackAndMoveNothing(t *testing.T) {
 		"conflict": {func(t *testing.T, f *stackFixture) { f.commit(t, "a", "b.txt", "clash\n") }, "conflict in b.txt"},
 		"merge commit": {func(t *testing.T, f *stackFixture) {
 			f.commit(t, "main", "m.txt", "m\n")
-			if _, err := f.code.UpdatePullBranch(context.Background(), f.owner.name, f.name, "main", "b",
+			if _, err := f.code.UpdatePullBranch(context.Background(), service.FullViewOf(f.owner.name, f.name), "main", "b",
 				branchHash(t, f.git, "b"), service.GitAuthor{Name: "Ada", Email: "ada@example.com"}, nil); err != nil {
 				t.Fatal(err)
 			}
@@ -618,7 +618,7 @@ func TestRestackBranch_LeavesABranchPushedMeanwhile(t *testing.T) {
 	f.commit(t, "a", "a2.txt", "a2\n")
 	f.commit(t, "b", "pushed.txt", "x\n")
 	pushed, parent := branchHash(t, f.git, "b"), branchHash(t, f.git, "a")
-	_, err := f.code.RestackBranch(context.Background(), f.owner.name, f.name, "b", recorded, parent, parent, read)
+	_, err := f.code.RestackBranch(context.Background(), service.FullViewOf(f.owner.name, f.name), "b", recorded, parent, parent, read)
 	if !errors.Is(err, service.ErrRefMoved) {
 		t.Errorf("err = %v, want ErrRefMoved", err)
 	}
@@ -634,7 +634,7 @@ func TestStackEvents_DispatchWebhooks(t *testing.T) {
 	if _, err := f.svc.Webhook.Create(ctx, f.id, c.srv.URL, "", "pull_request"); err != nil {
 		t.Fatal(err)
 	}
-	if err := f.code.CreateBranch(ctx, f.owner.name, f.name, "d", "c"); err != nil {
+	if err := f.code.CreateBranch(ctx, service.FullViewOf(f.owner.name, f.name), "d", "c"); err != nil {
 		t.Fatal(err)
 	}
 	f.commit(t, "d", "d.txt", "d\n")
@@ -724,7 +724,7 @@ func TestStacking_KeepsNeedsRestack(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := newStackFixture(t)
-			if err := f.code.CreateBranch(context.Background(), f.owner.name, f.name, "d", "b"); err != nil {
+			if err := f.code.CreateBranch(context.Background(), service.FullViewOf(f.owner.name, f.name), "d", "b"); err != nil {
 				t.Fatal(err)
 			}
 			f.commit(t, "d", "d.txt", "d\n")

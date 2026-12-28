@@ -190,7 +190,7 @@ func TestPullLabels_AddRemoveRecordTimeline(t *testing.T) {
 	wantStatus(t, e.do(t, metaReq{method: "POST", target: target, token: e.outsider.token}), http.StatusForbidden)
 	wantStatus(t, e.do(t, metaReq{method: "POST", target: e.path("/pulls/x/labels/%d", id), token: e.owner.token}), http.StatusBadRequest)
 	wantStatus(t, e.do(t, metaReq{method: "POST", target: e.path("/pulls/1/labels/x"), token: e.owner.token}), http.StatusBadRequest)
-	wantStatus(t, e.do(t, metaReq{method: "POST", target: e.path("/pulls/9/labels/%d", id), token: e.owner.token}), http.StatusInternalServerError)
+	wantStatus(t, e.do(t, metaReq{method: "POST", target: e.path("/pulls/9/labels/%d", id), token: e.owner.token}), http.StatusNotFound)
 	wantStatus(t, e.do(t, metaReq{method: "POST", target: e.path("/pulls/1/labels/999999999"), token: e.owner.token}), http.StatusInternalServerError)
 	if events() != 0 {
 		t.Fatal("refused requests recorded events")
@@ -208,7 +208,7 @@ func TestPullLabels_AddRemoveRecordTimeline(t *testing.T) {
 	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: target, token: e.outsider.token}), http.StatusForbidden)
 	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: e.path("/pulls/x/labels/%d", id), token: e.owner.token}), http.StatusBadRequest)
 	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: e.path("/pulls/1/labels/x"), token: e.owner.token}), http.StatusBadRequest)
-	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: e.path("/pulls/9/labels/%d", id), token: e.owner.token}), http.StatusInternalServerError)
+	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: e.path("/pulls/9/labels/%d", id), token: e.owner.token}), http.StatusNotFound)
 	rr := e.do(t, metaReq{method: "DELETE", target: target, token: e.owner.token, htmx: true})
 	wantStatus(t, rr, http.StatusOK)
 	if n := e.count(t, `SELECT COUNT(*) FROM pull_labels WHERE pull_id = $1`, e.pullID); n != 0 {

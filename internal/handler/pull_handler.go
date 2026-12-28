@@ -44,6 +44,7 @@ type updatePRRequest struct {
 	IsDraft           *bool   `json:"is_draft"`
 	AutoMerge         string  `json:"auto_merge"` // "enable"; any other non-empty value disables
 	AutoMergeStrategy string  `json:"auto_merge_strategy"`
+	PublishPrivate    bool    `json:"publish_private"`
 }
 
 var autoMergeAuthor = service.GitAuthor{Name: "auto-merge", Email: "auto-merge@localhost"}
@@ -51,7 +52,12 @@ var autoMergeAuthor = service.GitAuthor{Name: "auto-merge", Email: "auto-merge@l
 func (h *Handler) ListPulls(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repo := chi.URLParam(r, "repo")
-	if _, ok := h.readableRepoJSON(w, r, owner, repo); !ok {
+	found, ok := h.readableRepoJSON(w, r, owner, repo)
+	if !ok {
+		return
+	}
+	refs, ok := h.refView(w, r, found)
+	if !ok {
 		return
 	}
 	state, ok := listStateParam(w, r, "open", "closed", "merged")
@@ -63,7 +69,7 @@ func (h *Handler) ListPulls(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, msg)
 		return
 	}
-	prs, total, err := h.Services.Pull.ListPage(r.Context(), owner, repo, state, paging.perPage, paging.offset())
+	prs, total, err := h.Services.Pull.ListPage(r.Context(), refs, state, paging.perPage, paging.offset())
 	if err != nil {
 		slog.Error("list pulls failed", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")
@@ -84,7 +90,7 @@ func (h *Handler) GetPull(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid pull number")
 		return
 	}
-	pr, err := h.Services.Pull.Get(r.Context(), owner, repo, number)
+	pr, err := h.Services.Pull.Get(r.Context(), owner, repo, number, viewerOf(r))
 	if err != nil {
 		writeError(w, http.StatusNotFound, "pull request not found")
 		return
@@ -102,6 +108,10 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
 	repo, ok := h.readableRepoJSON(w, r, owner, repoName)
+	if !ok {
+		return
+	}
+	refs, ok := h.refView(w, r, repo)
 	if !ok {
 		return
 	}
@@ -125,7 +135,8 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, pullNoChangesMessage(req.BaseBranch))
 			return
 		}
-		if errors.Is(err, service.ErrPullHeadNotInTree) || errors.Is(err, service.ErrPullHeadBranchMissing) {
+		if errors.Is(err, service.ErrPullHeadNotInTree) || errors.Is(err, service.ErrPullHeadBranchMissing) ||
+			errors.Is(err, service.ErrPullBaseBranchMissing) || errors.Is(err, service.ErrPullShowsPrivate) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
@@ -135,12 +146,12 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.Services.Webhook.Dispatch(repo.ID, "pull_request", h.Services.Webhook.PullPayload("opened", *repo, *pr))
+	h.Services.Webhook.DispatchPull(repo.ID, pr.ID, "pull_request", h.Services.Webhook.PullPayload("opened", *repo, *pr))
 	repoID := repo.ID
 	go h.Services.Event.Record(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventPROpened, map[string]any{"number": pr.Number, "title": pr.Title})
 
 	go func(owner, repoName string, pr *model.PullRequest, defaultBranch string) {
-		diff, err := h.Services.Code.GetPullDiff(r.Context(), owner, repoName, pr.BaseBranch, pr.HeadRef())
+		diff, err := h.Services.Code.GetPullDiff(r.Context(), refs, pr.BaseBranch, pr.HeadRef())
 		if err != nil {
 			return
 		}
@@ -148,7 +159,7 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 		for _, f := range diff.Files {
 			changedFiles = append(changedFiles, f.NewPath)
 		}
-		rules, err := h.Services.Code.GetCodeOwners(r.Context(), owner, repoName, defaultBranch)
+		rules, err := h.Services.Code.GetCodeOwners(r.Context(), refs, defaultBranch)
 		if err != nil || len(rules) == 0 {
 			return
 		}
@@ -186,7 +197,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var state, prTitle, mergeStrategy, mergeTitle, mergeMessage, isDraftStr, autoMergeAction, autoMergeStrategy string
-	var titlePresent bool
+	var titlePresent, publish bool
 	var req *updatePRRequest
 	if r.Header.Get("HX-Request") == "true" {
 		if err := r.ParseForm(); err != nil {
@@ -202,6 +213,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		isDraftStr = r.FormValue("is_draft")
 		autoMergeAction = r.FormValue("auto_merge")
 		autoMergeStrategy = r.FormValue("auto_merge_strategy")
+		publish = r.FormValue("publish_private") == "true"
 	} else {
 		var decoded updatePRRequest
 		if err := json.NewDecoder(r.Body).Decode(&decoded); err != nil {
@@ -219,6 +231,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		mergeMessage = req.MergeMessage
 		autoMergeAction = req.AutoMerge
 		autoMergeStrategy = req.AutoMergeStrategy
+		publish = req.PublishPrivate
 	}
 	if mergeStrategy == "" {
 		mergeStrategy = "ff"
@@ -232,6 +245,10 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 	// Merging writes the base branch, so pulls:write alone must not do it.
 	if (state == "merged" || autoMergeAction == "enable") && !claims.HasScope(model.ScopeRepoWrite) {
 		middleware.WriteInsufficientScope(w, model.ScopeRepoWrite)
+		return
+	}
+	if publish && claims.FromApp() {
+		writeError(w, http.StatusForbidden, "an app can't agree to publish private commits; merge it on the web or with a personal access token")
 		return
 	}
 	if state == "merged" || autoMergeAction == "enable" {
@@ -286,7 +303,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+		pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 		if err != nil {
 			slog.Error("update pull: reload after draft toggle failed",
 				"owner", owner, "repo", repoName, "pull_number", number, "error", err)
@@ -330,7 +347,17 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 				writeError(w, http.StatusUnprocessableEntity, "auto-merge can't merge this: "+refusal.Error())
 				return
 			}
-			svcErr = h.Services.Pull.EnableAutoMerge(r.Context(), owner, repoName, number, claims.UserID, autoMergeStrategy)
+			showsTo, err := h.mergeShowsTo(r.Context(), repo, number, &claims.UserID)
+			if err != nil {
+				slog.Error("update pull: look for private commits failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
+				writeError(w, http.StatusInternalServerError, "internal server error")
+				return
+			}
+			if showsTo != nil && !publish {
+				writeError(w, http.StatusConflict, service.ErrPublishUnconfirmed.Error())
+				return
+			}
+			svcErr = h.Services.Pull.EnableAutoMerge(r.Context(), owner, repoName, number, claims.UserID, autoMergeStrategy, showsTo)
 		} else {
 			svcErr = h.Services.Pull.DisableAutoMerge(r.Context(), owner, repoName, number, claims.UserID, claims.Username)
 		}
@@ -338,7 +365,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, svcErr.Error())
 			return
 		}
-		pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+		pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 		if err != nil {
 			slog.Error("update pull: reload after auto-merge change failed",
 				"owner", owner, "repo", repoName, "pull_number", number, "error", err)
@@ -354,7 +381,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if state == "merged" {
-		existingPR, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+		existingPR, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 		if err != nil {
 			writeError(w, http.StatusNotFound, "pull request not found")
 			return
@@ -369,7 +396,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
-		pr, err := h.mergePull(r.Context(), repo, existingPR, mergeStrategy, commitMessage, actor, nil)
+		pr, err := h.mergePull(r.Context(), repo, existingPR, mergeStrategy, commitMessage, service.PublishAnswer(publish), actor, nil)
 		var refusal *mergeRefusal
 		if errors.As(err, &refusal) {
 			writeError(w, refusal.status, refusal.msg)
@@ -390,6 +417,10 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 	}
 
 	pr, err := h.Services.Pull.SetState(r.Context(), owner, repoName, number, model.PRState(state), claims.UserID)
+	if errors.Is(err, service.ErrPullOnAnotherList) {
+		writeError(w, http.StatusConflict, err.Error())
+		return
+	}
 	if err != nil {
 		slog.Error("update pull: set state failed",
 			"owner", owner, "repo", repoName, "pull_number", number, "state", state, "error", err)
@@ -423,7 +454,11 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
+	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	if err != nil {
 		writeError(w, http.StatusNotFound, "pull request not found")
 		return
@@ -444,7 +479,7 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, needsRestackUpdateMessage)
 		return
 	}
-	headCommit, _, err := h.Services.Code.ResolveRef(r.Context(), owner, repoName, pr.HeadBranch)
+	headCommit, _, err := h.Services.Code.ResolveRef(r.Context(), refs, pr.HeadBranch)
 	if err != nil {
 		writeError(w, http.StatusUnprocessableEntity, "the head branch no longer exists")
 		return
@@ -455,7 +490,7 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	secrets := h.branchSecretScan(r.Context(), repo, pr.HeadBranch, claims.UserID)
-	upd, err := h.Services.Code.UpdatePullBranch(r.Context(), owner, repoName, pr.BaseBranch, pr.HeadBranch, headCommit.Hash, author, h.pushCheck(r, repo, pr.HeadBranch, claims.UserID, service.ByServer, secrets))
+	upd, err := h.Services.Code.UpdatePullBranch(r.Context(), refs, pr.BaseBranch, pr.HeadBranch, headCommit.Hash, author, h.pushCheck(r, repo, pr.HeadBranch, claims.UserID, service.ByServer, secrets))
 	switch {
 	case service.IsRuleRefusal(err):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
@@ -507,13 +542,18 @@ func mergeCommitMessage(title, body string) (string, error) {
 }
 
 // Does everything a merge entails, so no merge path can skip a step. author, when nil, is actor's commit identity.
-func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *model.PullRequest, strategy, message string, actor service.CloseActor, author *service.GitAuthor) (*model.PullRequest, error) {
+func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *model.PullRequest, strategy, message string, publish service.PublishConsent, actor service.CloseActor, author *service.GitAuthor) (*model.PullRequest, error) {
 	owner, repoName := repo.OwnerName, repo.Name
+	if sees, err := h.Services.Pull.VisibleTo(ctx, pr, &actor.UserID); err != nil {
+		return nil, err
+	} else if !sees {
+		return nil, &mergeRefusal{http.StatusNotFound, "pull request not found"}
+	}
 	if pr.State != model.PRStateOpen {
 		return nil, &mergeRefusal{http.StatusUnprocessableEntity, "only an open pull request can be merged"}
 	}
 	if pr.StackID != nil {
-		return h.mergeStack(ctx, repo, pr, strategy, message, actor, author)
+		return h.mergeStack(ctx, repo, pr, strategy, message, publish, actor, author)
 	}
 	auto := author != nil
 	if pr.NeedsRestack {
@@ -534,7 +574,7 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 	}
 	var headHash plumbing.Hash
 	var headSHA string
-	if headCommit, _, err := h.Services.Code.ResolveRef(ctx, owner, repoName, pr.HeadRef()); err == nil {
+	if headCommit, _, err := h.Services.Code.ResolveRef(ctx, service.FullView(repo), pr.HeadRef()); err == nil {
 		headHash = headCommit.Hash
 		headSHA = headHash.String()
 	}
@@ -550,7 +590,7 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 	}
 	var commitRefs []service.ClosingRef
 	if pr.BaseBranch == repo.DefaultBranch && !headHash.IsZero() {
-		refs, err := h.Services.Code.ClosingRefsInMerge(ctx, owner, repoName, pr.BaseBranch, headHash)
+		refs, err := h.Services.Code.ClosingRefsInMerge(ctx, service.FullView(repo), pr.BaseBranch, headHash)
 		if err != nil {
 			slog.Warn("merge pull: reading closing references failed; commit messages won't close issues",
 				"owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
@@ -559,13 +599,13 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 	}
 
 	var baseSHA string
-	if baseCommit, _, err := h.Services.Code.ResolveRef(ctx, owner, repoName, pr.BaseBranch); err == nil {
+	if baseCommit, _, err := h.Services.Code.ResolveRef(ctx, service.FullView(repo), pr.BaseBranch); err == nil {
 		baseSHA = baseCommit.Hash.String()
 	}
 
 	// Counted before the merge: afterwards a fast-forward or merge commit leaves nothing between base and head.
 	mergedCommits := ""
-	commits, err := h.Services.Code.PullCommitsUnverified(ctx, owner, repoName, pr.BaseBranch, pr.HeadRef())
+	commits, err := h.Services.Code.PullCommitsUnverified(ctx, service.FullView(repo), pr.BaseBranch, pr.HeadRef())
 	if err == nil {
 		mergedCommits = strconv.Itoa(len(commits))
 	}
@@ -606,19 +646,23 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 		return nil, err
 	}
 
+	merging := service.FullView(repo).Merging(actor.UserID, publish)
 	var mergedHash plumbing.Hash
 	switch strategy {
 	case "merge":
-		mergedHash, err = h.Services.Code.ThreeWayMergePullRequest(ctx, owner, repoName, pr.BaseBranch, pr.HeadRef(), headHash, *author, message)
+		mergedHash, err = h.Services.Code.ThreeWayMergePullRequest(ctx, merging, pr.BaseBranch, pr.HeadRef(), headHash, *author, message)
 	case "squash":
-		mergedHash, err = h.Services.Code.SquashMergePullRequest(ctx, owner, repoName, pr.BaseBranch, pr.HeadRef(), headHash, *author, message)
+		mergedHash, err = h.Services.Code.SquashMergePullRequest(ctx, merging, pr.BaseBranch, pr.HeadRef(), headHash, *author, message)
 	case "rebase":
-		mergedHash, err = h.Services.Code.RebaseMergePullRequest(ctx, owner, repoName, pr.BaseBranch, pr.HeadRef(), headHash)
+		mergedHash, err = h.Services.Code.RebaseMergePullRequest(ctx, merging, pr.BaseBranch, pr.HeadRef(), headHash)
 	default:
-		mergedHash, err = h.Services.Code.MergePullRequest(ctx, owner, repoName, pr.BaseBranch, pr.HeadRef(), headHash)
+		mergedHash, err = h.Services.Code.MergePullRequest(ctx, merging, pr.BaseBranch, pr.HeadRef(), headHash)
 	}
 	if errors.Is(err, service.ErrRefMoved) {
 		return nil, &mergeRefusal{http.StatusConflict, branchMovedMsg}
+	}
+	if errors.Is(err, service.ErrPublishUnconfirmed) {
+		return nil, &mergeRefusal{http.StatusConflict, err.Error()}
 	}
 	if err != nil {
 		return nil, &mergeRefusal{http.StatusUnprocessableEntity, err.Error()}
@@ -638,6 +682,9 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 		return nil, err
 	}
 	h.runPushWorkflows(bg, repo, actor.UserID, pr.BaseBranch, baseSHA)
+	if merged.Private() {
+		h.Services.Push.DispatchPrivateMerge(bg, repo, actor.Username, pr.BaseBranch, plumbing.NewHash(baseSHA), mergedHash)
+	}
 	h.Services.PushMirror.OnRefsChangedAsync(repo.ID)
 	if settings.DeleteBranchOnMerge && !pr.CrossRepo && !headHash.IsZero() {
 		if err := h.deletePullHead(bg, repo, pr, actor, headHash); err != nil {
@@ -646,6 +693,31 @@ func (h *Handler) mergePull(ctx context.Context, repo *model.Repository, pr *mod
 		}
 	}
 	return merged, nil
+}
+
+// mergeShowsTo returns the invite list that the merge shows private commits to, 0 for everybody, or nil when it shows
+// none. It asks for the pull request and those below it in its Stack, which merge with it.
+func (h *Handler) mergeShowsTo(ctx context.Context, repo *model.Repository, number int, viewer *int64) (*int64, error) {
+	pr, err := h.Services.Pull.Get(ctx, repo.OwnerName, repo.Name, number, viewer)
+	if err != nil {
+		return nil, err
+	}
+	base, heads := pr.BaseBranch, []string{pr.HeadRef()}
+	if pr.StackID != nil {
+		st, err := h.Services.Stack.ForPull(ctx, repo.ID, pr.Number)
+		if err != nil {
+			return nil, err
+		}
+		base = st.Members[0].BaseBranch
+		for _, m := range st.Members[:max(st.Index(pr.ID), 0)] {
+			heads = append(heads, m.HeadBranch)
+		}
+	}
+	to, err := h.Services.Code.MergeShowsTo(ctx, repo, base, heads)
+	if errors.Is(err, service.ErrRefNotFound) {
+		return nil, nil
+	}
+	return to, err
 }
 
 func (h *Handler) mergeRuleRefusal(ctx context.Context, repo *model.Repository, userID int64, m service.Merge) error {
@@ -668,14 +740,14 @@ func mergeSecretRefusal(err error) error {
 }
 
 func (h *Handler) autoMergeRefusal(ctx context.Context, repo *model.Repository, userID int64, number int, strategy string) (refusal, err error) {
-	pr, err := h.Services.Pull.Get(ctx, repo.OwnerName, repo.Name, number)
+	pr, err := h.Services.Pull.Get(ctx, repo.OwnerName, repo.Name, number, &userID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	head, _, err := h.Services.Code.ResolveRef(ctx, repo.OwnerName, repo.Name, pr.HeadRef())
+	head, _, err := h.Services.Code.ResolveRef(ctx, service.FullView(repo), pr.HeadRef())
 	if err != nil {
 		return nil, nil
 	}
@@ -722,7 +794,7 @@ func (h *Handler) finishMerge(ctx context.Context, repo *model.Repository, actor
 			"owner", owner, "repo", repoName, "pull_number", merged.Number, "error", err)
 	}
 	h.recordPullEvent(ctx, owner, repoName, merged, actor.UserID, actor.Username, model.PullEventMerged, l.commits)
-	go h.Services.Webhook.Dispatch(repo.ID, "pull_request", h.Services.Webhook.PullPayload("merged", *repo, *merged))
+	go h.Services.Webhook.DispatchPull(repo.ID, merged.ID, "pull_request", h.Services.Webhook.PullPayload("merged", *repo, *merged))
 	bg := context.WithoutCancel(ctx)
 	go h.Services.Notification.NotifyPRStateChange(bg, *repo, *merged, actor.UserID, actor.Username)
 	repoID := repo.ID
@@ -750,7 +822,7 @@ func (h *Handler) mergedLFS(ctx context.Context, repo *model.Repository, pr *mod
 	if !pr.CrossRepo || pr.HeadRepoID == nil {
 		return nil, nil
 	}
-	pointers, err := h.Services.Code.LFSPointers(ctx, repo.OwnerName, repo.Name, pr.BaseBranch, head)
+	pointers, err := h.Services.Code.LFSPointers(ctx, service.FullView(repo), pr.BaseBranch, head)
 	if err != nil {
 		return nil, fmt.Errorf("find lfs pointers: %w", err)
 	}
@@ -764,7 +836,7 @@ func (h *Handler) mergedLFS(ctx context.Context, repo *model.Repository, pr *mod
 // A merge moves the branch without a git push, so its `on: push` Runs are created here; the other AfterPush side effects
 // stay out because the merge path already runs its own webhooks and events.
 func (h *Handler) runPushWorkflows(ctx context.Context, repo *model.Repository, userID int64, branch, oldSHA string) {
-	tip, _, err := h.Services.Code.ResolveRef(ctx, repo.OwnerName, repo.Name, branch)
+	tip, _, err := h.Services.Code.ResolveRef(ctx, service.FullView(repo), branch)
 	if err != nil {
 		slog.Warn("merge pull: resolve new tip for workflow runs failed", "repo_id", repo.ID, "branch", branch, "error", err)
 		return
@@ -799,7 +871,14 @@ func (h *Handler) tryAutoMerge(owner, repoName string, pullID int64) {
 			return
 		}
 		if err == nil && h.Services.Repo.CanWrite(ctx, repo, u.ID) {
-			user = u
+			sees, err := h.Services.Pull.VisibleTo(ctx, pr, &u.ID)
+			if err != nil {
+				slog.Error("auto-merge: reading the invite list failed", "owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
+				return
+			}
+			if sees {
+				user = u
+			}
 		}
 	}
 	if user == nil {
@@ -811,7 +890,7 @@ func (h *Handler) tryAutoMerge(owner, repoName string, pullID int64) {
 
 	actor := service.CloseActor{UserID: user.ID, Username: user.Username}
 	author := autoMergeAuthor
-	if _, err := h.mergePull(ctx, repo, pr, pr.AutoMergeStrategy, "", actor, &author); err != nil {
+	if _, err := h.mergePull(ctx, repo, pr, pr.AutoMergeStrategy, "", h.Services.Pull.AutoMergeConsent(pr.ID), actor, &author); err != nil {
 		var refusal *mergeRefusal
 		if !errors.As(err, &refusal) {
 			slog.Error("auto-merge failed", "owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
@@ -833,7 +912,12 @@ const maxExpandGap = 100_000
 func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
-	if _, ok := h.readableRepoJSON(w, r, owner, repoName); !ok {
+	repo, ok := h.readableRepoJSON(w, r, owner, repoName)
+	if !ok {
+		return
+	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
 		return
 	}
 	number, err := strconv.Atoi(chi.URLParam(r, "number"))
@@ -853,7 +937,7 @@ func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	if err != nil {
 		writeError(w, http.StatusNotFound, "pull request not found")
 		return
@@ -868,7 +952,7 @@ func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request)
 	at := q.Get("at")
 	if at != "" {
 		base, _, _ := pullDiffRefs(pull)
-		commits, err := h.Services.Code.PullCommitsUnverified(r.Context(), owner, repoName, base, head)
+		commits, err := h.Services.Code.PullCommitsUnverified(r.Context(), refs, base, head)
 		if err != nil || !slices.ContainsFunc(commits, func(c service.CommitSummary) bool { return c.FullHash == at }) {
 			writeError(w, http.StatusNotFound, "commit not found in this pull request")
 			return
@@ -893,7 +977,7 @@ func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request)
 	}
 	clicked := e.FocusKey(dir)
 	shown, rest := e.Gap.Split(dir)
-	lines, err := h.Services.Code.ContextLines(r.Context(), owner, repoName, head, path, blob, shown.From, shown.To, delta)
+	lines, err := h.Services.Code.ContextLines(r.Context(), refs, head, path, blob, shown.From, shown.To, delta)
 	switch {
 	case errors.Is(err, service.ErrDiffStale):
 		writeError(w, http.StatusConflict, "This file changed since the page loaded. Reload to see the latest diff.")

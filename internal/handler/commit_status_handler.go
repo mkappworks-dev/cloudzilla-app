@@ -3,6 +3,7 @@ package handler
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -10,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
 type createStatusRequest struct {
@@ -30,7 +32,12 @@ func (h *Handler) CreateStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, ok := h.writableRepoJSON(w, r, owner, repoName, claims.UserID); !ok {
+	repo, ok := h.writableRepoJSON(w, r, owner, repoName, claims.UserID)
+	if !ok {
+		return
+	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
 		return
 	}
 
@@ -63,7 +70,12 @@ func (h *Handler) CreateStatus(w http.ResponseWriter, r *http.Request) {
 		CreatorID:   claims.UserID,
 	}
 
-	if err := h.Services.CommitStatus.Upsert(r.Context(), owner, repoName, sha, cs); err != nil {
+	err := h.Services.CommitStatus.Upsert(r.Context(), refs, sha, cs)
+	if errors.Is(err, service.ErrStatusCommit) {
+		writeError(w, http.StatusNotFound, err.Error())
+		return
+	}
+	if err != nil {
 		slog.Error("operation failed", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
@@ -93,11 +105,16 @@ func (h *Handler) ListStatuses(w http.ResponseWriter, r *http.Request) {
 	repoName := chi.URLParam(r, "repo")
 	sha := chi.URLParam(r, "sha")
 
-	if _, ok := h.readableRepoJSON(w, r, owner, repoName); !ok {
+	repo, ok := h.readableRepoJSON(w, r, owner, repoName)
+	if !ok {
+		return
+	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
 		return
 	}
 
-	statuses, err := h.Services.CommitStatus.List(r.Context(), owner, repoName, sha)
+	statuses, err := h.Services.CommitStatus.List(r.Context(), refs, sha)
 	if err != nil {
 		writeError(w, http.StatusNotFound, "not found")
 		return
@@ -113,11 +130,16 @@ func (h *Handler) GetCombinedStatus(w http.ResponseWriter, r *http.Request) {
 	repoName := chi.URLParam(r, "repo")
 	sha := chi.URLParam(r, "sha")
 
-	if _, ok := h.readableRepoJSON(w, r, owner, repoName); !ok {
+	repo, ok := h.readableRepoJSON(w, r, owner, repoName)
+	if !ok {
+		return
+	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
 		return
 	}
 
-	combined, statuses, err := h.Services.CommitStatus.GetCombined(r.Context(), owner, repoName, sha)
+	combined, statuses, err := h.Services.CommitStatus.GetCombined(r.Context(), refs, sha)
 	if err != nil {
 		writeError(w, http.StatusNotFound, "not found")
 		return

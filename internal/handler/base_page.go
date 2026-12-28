@@ -97,7 +97,12 @@ func (h *Handler) withRepoSubnav(ctx context.Context, base BasePage, repo *model
 		Counts:           h.repoSubnavCounts(ctx, repo, viewerID),
 	}
 	if canWrite {
-		if n, err := h.Services.SecretAlert.OpenCount(ctx, repo.ID); err == nil {
+		refs, err := h.Services.RefAccess.View(ctx, repo, viewerID)
+		n := 0
+		if err == nil {
+			n, err = h.Services.SecretAlert.OpenCount(ctx, refs)
+		}
+		if err == nil {
 			base.RepoSubnav.Counts["security"] = n
 		} else {
 			slog.Warn("repo subnav counts: security query failed; hiding count", "repo_id", repo.ID, "error", err)
@@ -122,7 +127,9 @@ func (h *Handler) repoSubnavCounts(ctx context.Context, repo *model.Repository, 
 		slog.Warn("repo subnav counts: tab query failed; hiding count",
 			"tab", tab, "repo_id", repo.ID, "error", err)
 	}
-	if n, err := h.Services.Pull.CountOpen(ctx, repo.ID); err == nil {
+	if refs, err := h.Services.RefAccess.View(ctx, repo, viewerID); err != nil {
+		logFail("pull_requests", err)
+	} else if n, err := h.Services.Pull.CountOpen(ctx, refs); err == nil {
 		counts["pull_requests"] = n
 	} else {
 		logFail("pull_requests", err)

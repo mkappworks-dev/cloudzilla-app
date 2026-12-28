@@ -55,14 +55,6 @@ func (s *CommitStatusStore) ListBySHA(ctx context.Context, repoID int64, sha str
 	return statuses, rows.Err()
 }
 
-func (s *CommitStatusStore) GetCombined(ctx context.Context, repoID int64, sha string) (model.CommitStatusState, error) {
-	statuses, err := s.ListBySHA(ctx, repoID, sha)
-	if err != nil {
-		return "", err
-	}
-	return CombineStates(statuses), nil
-}
-
 func CombineStates(statuses []model.CommitStatus) model.CommitStatusState {
 	if len(statuses) == 0 {
 		return ""
@@ -105,22 +97,18 @@ func (s *CommitStatusStore) ListRecentSHAs(ctx context.Context, repoID int64, li
 	return shas, rows.Err()
 }
 
-func (s *CommitStatusStore) ListBySHAs(ctx context.Context, repoID int64, shas []string) ([]model.CommitStatus, error) {
+// ListBySHAs leaves out which Run a status is of, and the link to it, when sight doesn't see that Run.
+func (s *CommitStatusStore) ListBySHAs(ctx context.Context, repoID int64, sight PullSight, shas []string) ([]model.CommitStatus, error) {
 	if len(shas) == 0 {
 		return nil, nil
 	}
-	placeholders := make([]string, len(shas))
-	args := make([]any, 0, len(shas)+1)
-	args = append(args, repoID)
-	for i, sha := range shas {
-		placeholders[i] = fmt.Sprintf("$%d", i+2)
-		args = append(args, sha)
-	}
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, repo_id, sha, context, state, target_url, description, creator_id, run_id, created_at, updated_at
-		 FROM commit_statuses WHERE repo_id = $1 AND sha IN (`+strings.Join(placeholders, ",")+`)
-		 ORDER BY sha, context`,
-		args...,
+		`SELECT cs.id, cs.repo_id, cs.sha, cs.context, cs.state, CASE WHEN cs.run_id IS NULL OR r.id IS NOT NULL THEN cs.target_url ELSE '' END,
+		        cs.description, cs.creator_id, r.id, cs.created_at, cs.updated_at
+		 FROM commit_statuses cs LEFT JOIN workflow_runs r ON r.id = cs.run_id AND `+runSeenBy("r", "$3")+`
+		 WHERE cs.repo_id = $1 AND cs.sha = ANY($2)
+		 ORDER BY cs.sha, cs.context`,
+		repoID, shas, sight.arg(),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("commit status list by shas: %w", err)
@@ -144,22 +132,15 @@ type CIStatusRow struct {
 	RunNumber *int
 }
 
-func (s *CommitStatusStore) ListCIBySHAs(ctx context.Context, repoID int64, shas []string) ([]CIStatusRow, error) {
+func (s *CommitStatusStore) ListCIBySHAs(ctx context.Context, repoID int64, sight PullSight, shas []string) ([]CIStatusRow, error) {
 	if len(shas) == 0 {
 		return nil, nil
 	}
-	placeholders := make([]string, len(shas))
-	args := make([]any, 0, len(shas)+1)
-	args = append(args, repoID)
-	for i, sha := range shas {
-		placeholders[i] = fmt.Sprintf("$%d", i+2)
-		args = append(args, sha)
-	}
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT cs.sha, cs.state, cs.run_id, r.number
-		 FROM commit_statuses cs LEFT JOIN workflow_runs r ON r.id = cs.run_id
-		 WHERE cs.repo_id = $1 AND cs.sha IN (`+strings.Join(placeholders, ",")+`)`,
-		args...,
+		`SELECT cs.sha, cs.state, r.id, r.number
+		 FROM commit_statuses cs LEFT JOIN workflow_runs r ON r.id = cs.run_id AND `+runSeenBy("r", "$3")+`
+		 WHERE cs.repo_id = $1 AND cs.sha = ANY($2)`,
+		repoID, shas, sight.arg(),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("commit status ci by shas: %w", err)

@@ -227,7 +227,7 @@ func (s *seeder) seedFork() error {
 		}
 		s.report.Repos++
 		const branch, title = "docs/upgrade-notes", "docs: explain how to upgrade"
-		if _, err := s.svcs.Code.CommitFileOnNewBranch(s.ctx, fork.OwnerName, fork.Name, "main", branch, "docs/upgrade.md",
+		if _, err := s.svcs.Code.CommitFileOnNewBranch(s.ctx, service.FullView(fork), "main", branch, "docs/upgrade.md",
 			[]byte(notePage("Upgrade")), admin.author, title); err != nil {
 			return fmt.Errorf("branch %s: %w", branch, err)
 		}

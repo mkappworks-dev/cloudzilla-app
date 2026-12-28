@@ -82,6 +82,14 @@ const (
 	AuditActionImportedNameClaim   = "repo.import.claim"
 	AuditActionImportedNameUndo    = "repo.import.unclaim"
 	AuditActionPullReviewDismiss   = "pull.review.dismiss"
+
+	AuditActionPrivateBranchCreate      = "private_branch.create"
+	AuditActionPrivateBranchInvite      = "private_branch.invite"
+	AuditActionPrivateBranchUninvite    = "private_branch.uninvite"
+	AuditActionPrivateBranchMakePrivate = "private_branch.make_private"
+	AuditActionPrivateBranchMakeVisible = "private_branch.make_visible"
+	AuditActionPrivateBranchMerge       = "private_branch.merge"
+	AuditActionPullReveal               = "pull.reveal"
 	// The target is the repository; the metadata names the branch, the rule and what was refused.
 	AuditActionBranchProtectionBypass = "branch_protection.bypass"
 	AuditActionTagProtectionCreate    = "tag_protection.create"

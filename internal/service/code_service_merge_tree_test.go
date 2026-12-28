@@ -22,11 +22,11 @@ func TestPullReads_WriteNoObjects(t *testing.T) {
 		read func(r *tipTestRepo) error
 	}{
 		{"diff", func(r *tipTestRepo) error {
-			_, err := r.svc.GetPullDiff(context.Background(), r.owner, r.name, "main", "feature")
+			_, err := r.svc.GetPullDiff(context.Background(), FullViewOf(r.owner, r.name), "main", "feature")
 			return err
 		}},
 		{"mergeability", func(r *tipTestRepo) error {
-			_, err := r.svc.Mergeability(context.Background(), r.owner, r.name, "main", "feature")
+			_, err := r.svc.Mergeability(context.Background(), FullViewOf(r.owner, r.name), "main", "feature")
 			return err
 		}},
 	}
@@ -50,10 +50,10 @@ var pullMerges = []struct {
 	merge func(t *testing.T, r *tipTestRepo) (plumbing.Hash, error)
 }{
 	{"three-way", func(t *testing.T, r *tipTestRepo) (plumbing.Hash, error) {
-		return r.svc.ThreeWayMergePullRequest(context.Background(), r.owner, r.name, "main", "feature", branchTip(t, r.repo, "feature"), tipTestAuthor, "")
+		return r.svc.ThreeWayMergePullRequest(context.Background(), FullViewOf(r.owner, r.name), "main", "feature", branchTip(t, r.repo, "feature"), tipTestAuthor, "")
 	}},
 	{"squash", func(t *testing.T, r *tipTestRepo) (plumbing.Hash, error) {
-		return r.svc.SquashMergePullRequest(context.Background(), r.owner, r.name, "main", "feature", branchTip(t, r.repo, "feature"), tipTestAuthor, "")
+		return r.svc.SquashMergePullRequest(context.Background(), FullViewOf(r.owner, r.name), "main", "feature", branchTip(t, r.repo, "feature"), tipTestAuthor, "")
 	}},
 }
 
@@ -171,7 +171,7 @@ func TestPullMerges_RefuseConflictingEdits(t *testing.T) {
 			t.Run(c.name+"/"+tt.name, func(t *testing.T) {
 				r := newTipTestRepo(t)
 				tip := c.edit(t, r)
-				if m, err := r.svc.Mergeability(context.Background(), r.owner, r.name, "main", "feature"); err != nil || !m.HasConflicts {
+				if m, err := r.svc.Mergeability(context.Background(), FullViewOf(r.owner, r.name), "main", "feature"); err != nil || !m.HasConflicts {
 					t.Errorf("Mergeability = %+v, %v; want conflicts", m, err)
 				}
 				if _, err := tt.merge(t, r); err == nil || !strings.Contains(err.Error(), "conflicting changes") {
@@ -188,7 +188,7 @@ func TestPullMerges_RefuseConflictingEdits(t *testing.T) {
 func TestApplySuggestion_KeepsSubmodules(t *testing.T) {
 	r := newTipTestRepo(t)
 	r.commitEntry(t, "feature", "deps/feature-lib", filemode.Submodule, featureLib)
-	if _, err := r.svc.ApplySuggestion(context.Background(), r.owner, r.name, "feature", SuggestionEdit{Path: "f.txt", Line: 1, Replacement: "uno"}, tipTestAuthor, nil); err != nil {
+	if _, err := r.svc.ApplySuggestion(context.Background(), FullViewOf(r.owner, r.name), "feature", SuggestionEdit{Path: "f.txt", Line: 1, Replacement: "uno"}, tipTestAuthor, nil); err != nil {
 		t.Fatalf("ApplySuggestion: %v", err)
 	}
 	r.expectEntries(t, "feature", map[string]mergeFile{
@@ -290,12 +290,12 @@ func (r *tipTestRepo) put(t *testing.T, encode func(plumbing.EncodedObject) erro
 
 func TestMergePullRequest_ReturnsTheFastForwardedTip(t *testing.T) {
 	r := newTipTestRepo(t)
-	if err := r.svc.CreateBranch(context.Background(), r.owner, r.name, "behind", "feature"); err != nil {
+	if err := r.svc.CreateBranch(context.Background(), FullViewOf(r.owner, r.name), "behind", "feature"); err != nil {
 		t.Fatal(err)
 	}
 	tip := r.commit(t, "feature", "ff.txt", "ff\n")
 
-	got, err := r.svc.MergePullRequest(context.Background(), r.owner, r.name, "behind", "feature", tip)
+	got, err := r.svc.MergePullRequest(context.Background(), FullViewOf(r.owner, r.name), "behind", "feature", tip)
 	if err != nil {
 		t.Fatal(err)
 	}

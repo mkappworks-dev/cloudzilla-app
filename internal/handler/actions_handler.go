@@ -102,7 +102,11 @@ func (h *Handler) runControl(w http.ResponseWriter, r *http.Request, fn func(rep
 		http.NotFound(w, r)
 		return
 	}
-	if _, err := h.Services.WorkflowRun.GetRun(r.Context(), repo.ID, number); err != nil {
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
+	if _, err := h.Services.WorkflowRun.GetRun(r.Context(), refs, number); err != nil {
 		http.NotFound(w, r)
 		return
 	}
@@ -155,7 +159,11 @@ func (h *Handler) DispatchWorkflow(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	workflowPath := service.WorkflowDir + "/" + file
-	declared, inputsErr := h.Services.WorkflowRun.DispatchInputs(r.Context(), repo, workflowPath, ref)
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
+	declared, inputsErr := h.Services.WorkflowRun.DispatchInputs(r.Context(), refs, workflowPath, ref)
 	if r.PostForm.Get("inputs_for") != form.fields.For {
 		if len(declared) > 0 {
 			form.fields.Notice = "Check the inputs of " + file + " at " + ref + ", then run it."
@@ -231,7 +239,11 @@ func (h *Handler) DispatchWorkflowFields(w http.ResponseWriter, r *http.Request)
 	}
 	file, ref := r.URL.Query().Get("workflow"), r.URL.Query().Get("ref")
 	d := view.DispatchFields{For: dispatchFieldsFor(file, ref)}
-	declared, err := h.Services.WorkflowRun.DispatchInputs(r.Context(), repo, service.WorkflowDir+"/"+file, ref)
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
+	declared, err := h.Services.WorkflowRun.DispatchInputs(r.Context(), refs, service.WorkflowDir+"/"+file, ref)
 	switch {
 	case err == nil:
 		d.Fields = dispatchFields(declared, nil, nil)
@@ -266,7 +278,11 @@ func (h *Handler) ReviewDeployment(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if _, err := h.Services.WorkflowRun.GetRun(r.Context(), repo.ID, number); err != nil {
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
+	if _, err := h.Services.WorkflowRun.GetRun(r.Context(), refs, number); err != nil {
 		http.NotFound(w, r)
 		return
 	}

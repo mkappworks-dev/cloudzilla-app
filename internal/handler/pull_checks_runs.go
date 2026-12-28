@@ -9,12 +9,13 @@ import (
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-func (h *Handler) checkRuns(ctx context.Context, repo *model.Repository, statuses []model.CommitStatus, canWrite bool, viewer *int64) ([]view.CheckRun, []components.CheckRow) {
+func (h *Handler) checkRuns(ctx context.Context, refs service.RefView, repo *model.Repository, statuses []model.CommitStatus, canWrite bool, viewer *int64) ([]view.CheckRun, []components.CheckRow) {
 	flat := func() []components.CheckRow {
 		rows := make([]components.CheckRow, 0, len(statuses))
 		for _, s := range statuses {
@@ -31,7 +32,7 @@ func (h *Handler) checkRuns(ctx context.Context, repo *model.Repository, statuse
 			ids = append(ids, *s.RunID)
 		}
 	}
-	runs, err := h.Services.WorkflowRun.RunsByIDs(ctx, repo.ID, ids)
+	runs, err := h.Services.WorkflowRun.RunsByIDs(ctx, refs, ids)
 	if err != nil {
 		slog.Warn("pull checks: run lookup failed", "repo_id", repo.ID, "error", err)
 		return nil, flat()

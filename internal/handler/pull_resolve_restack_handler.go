@@ -31,7 +31,7 @@ type resolveRestackRequest struct {
 	Apply bool `json:"apply"`
 }
 
-func (h *Handler) pageResolveRestack(w http.ResponseWriter, r *http.Request, repo *model.Repository, pull *model.PullRequest, userID int64) {
+func (h *Handler) pageResolveRestack(w http.ResponseWriter, r *http.Request, refs service.RefView, repo *model.Repository, pull *model.PullRequest, userID int64) {
 	ctx := r.Context()
 	preview, err := h.Services.Stack.PreviewResolve(ctx, repo, userID, pull, nil)
 	settled := false
@@ -48,7 +48,7 @@ func (h *Handler) pageResolveRestack(w http.ResponseWriter, r *http.Request, rep
 	}
 	step := resolveStep(preview)
 	restack := &view.ResolveRestack{FromTip: preview.Pins.From.String(), Step: step, Approvers: h.approversOf(ctx, repo, pull, preview.Pins.Head.String())}
-	if st := h.pullStack(ctx, pull); st != nil {
+	if st := h.pullStack(ctx, refs, pull); st != nil {
 		i := st.Index(pull.ID)
 		if i > 0 {
 			restack.Parent = st.Members[i-1].Number
@@ -152,7 +152,7 @@ func (h *Handler) ResolveRestack(w http.ResponseWriter, r *http.Request) {
 	for _, c := range req.Commits {
 		answers.Commits = append(answers.Commits, service.CommitAnswers{Commit: plumbing.NewHash(c.SHA), Resolutions: conflictResolutions(c.Resolutions)})
 	}
-	pull, err := h.Services.Pull.Get(ctx, owner, repoName, number)
+	pull, err := h.Services.Pull.Get(ctx, owner, repoName, number, viewerOf(r))
 	if err != nil {
 		writeError(w, http.StatusNotFound, "pull request not found")
 		return

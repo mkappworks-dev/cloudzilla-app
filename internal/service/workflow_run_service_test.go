@@ -105,7 +105,7 @@ func (e *ciEnv) commit(repo *model.Repository, branch string, files map[string]s
 	e.t.Helper()
 	var tip plumbing.Hash
 	for p, content := range files {
-		upd, err := e.svcs.Code.CommitFile(context.Background(), repo.OwnerName, repo.Name, branch, p, []byte(content),
+		upd, err := e.svcs.Code.CommitFile(context.Background(), service.FullViewOf(repo.OwnerName, repo.Name), branch, p, []byte(content),
 			service.GitAuthor{Name: "T", Email: "t@test.invalid"}, "add "+p)
 		if err != nil {
 			e.t.Fatalf("commit %s: %v", p, err)
@@ -141,7 +141,7 @@ func (e *ciEnv) onlyRun() model.WorkflowRun {
 
 func (e *ciEnv) run(number int) model.WorkflowRun {
 	e.t.Helper()
-	r, err := e.svcs.WorkflowRun.GetRun(context.Background(), e.repo.ID, number)
+	r, err := e.svcs.WorkflowRun.GetRun(context.Background(), service.FullView(e.repo), number)
 	if err != nil {
 		e.t.Fatalf("get run %d: %v", number, err)
 	}
@@ -185,7 +185,7 @@ func (e *ciEnv) finish(run model.WorkflowRun, name string, result model.CIStatus
 
 func (e *ciEnv) status(sha, context string) (model.CommitStatus, bool) {
 	e.t.Helper()
-	all, err := e.svcs.CommitStatus.List(testCtx, e.repo.OwnerName, e.repo.Name, sha)
+	all, err := e.svcs.CommitStatus.List(testCtx, service.FullView(e.repo), sha)
 	if err != nil {
 		e.t.Fatalf("list statuses: %v", err)
 	}

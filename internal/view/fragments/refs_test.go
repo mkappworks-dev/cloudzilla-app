@@ -20,16 +20,16 @@ func renderBranches(t *testing.T, data view.BranchesFragData) string {
 	return buf.String()
 }
 
-func TestBranchesList_DefaultBranchKeepsTheDeleteColumn(t *testing.T) {
+func TestBranchesList_DefaultBranchKeepsTheMenuColumn(t *testing.T) {
 	out := renderBranches(t, view.BranchesFragData{
 		Owner: "alice", RepoName: "app", CanWrite: true,
 		Rows: []service.BranchRow{{Name: "main", IsDefault: true}, {Name: "dev"}},
 	})
-	if got := strings.Count(out, `w-8 shrink-0" aria-hidden="true"`); got != 1 {
+	if got := strings.Count(out, `w-[54px] shrink-0" aria-hidden="true"`); got != 1 {
 		t.Errorf("want one placeholder for the default branch, got %d", got)
 	}
-	if got := strings.Count(out, `aria-label="Delete branch dev"`); got != 2 || strings.Contains(out, "Delete branch main") {
-		t.Errorf("want an icon and a phone menu item on the other branch only, got %d", got)
+	if got := strings.Count(out, `aria-label="Delete branch dev"`); got != 1 || strings.Contains(out, "Delete branch main") {
+		t.Errorf("want one menu item on the other branch only, got %d", got)
 	}
 }
 

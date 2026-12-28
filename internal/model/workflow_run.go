@@ -72,7 +72,11 @@ type WorkflowRun struct {
 	FinishedAt *time.Time     `db:"finished_at"`
 	// Set while the Run has no Jobs because its sources are still being fetched.
 	FetchingSince *time.Time `db:"fetching_since"`
+	// Only somebody on all of these Invite lists sees the Run: its branch's, or its pull request's.
+	Lists []int64
 }
+
+func (r *WorkflowRun) Private() bool { return len(r.Lists) > 0 }
 
 // RunSource is a file that a uses: value of the Run stands for.
 type RunSource struct {

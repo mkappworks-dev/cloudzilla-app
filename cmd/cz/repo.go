@@ -184,7 +184,7 @@ func repoCloneCmd(a *app) *cobra.Command {
 		Short: "Clone a repository with git, authenticating with your token",
 		Args:  cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			creds, _, err := a.login()
+			creds, c, err := a.login()
 			if err != nil {
 				return err
 			}
@@ -202,6 +202,11 @@ func repoCloneCmd(a *app) *cobra.Command {
 			if len(dest) > 1 {
 				return fmt.Errorf("unexpected argument %q", dest[1])
 			}
+			// Git asks a public repository for its branches without the token first, and gets no private one. Kept in the clone
+			// only for someone who sees private branches: with it, git wants a login for every fetch.
+			if lists, err := c.InviteLists(cmd.Context(), repo); err == nil && len(lists) > 0 {
+				extra = append([]string{"-c", proactiveAuth(creds.Host)}, extra...)
+			}
 			gitArgs := cloneArgs(creds.Host, repo, dest, extra)
 			env := []string{cloneTokenEnv + "=" + creds.Token, "GIT_TERMINAL_PROMPT=0"}
 			return a.git(cmd.Context(), env, gitArgs...)
@@ -214,12 +219,19 @@ const cloneTokenEnv = "CZ_GIT_TOKEN"
 // The helper reads the token from the child's environment, so argv and the URL never carry it, and -c ahead of the
 // subcommand keeps it out of the clone's .git/config.
 func cloneArgs(host string, repo cli.Repo, dest, extra []string) []string {
-	helper := `!f() { test "$1" = get && printf 'username=cz\npassword=%s\n' "$` + cloneTokenEnv + `"; }; f`
-	key := "credential." + host + ".helper"
-	args := []string{"-c", key + "=", "-c", key + "=" + helper, "clone"}
+	args := append(gitAuth(host), "clone")
 	args = append(args, extra...)
 	args = append(args, host+"/"+repo.String()+".git")
 	return append(args, dest...)
+}
+
+// proactiveAuth is the setting that sends the login with the first request. Git before 2.46 ignores it.
+func proactiveAuth(host string) string { return "http." + host + "/.proactiveAuth=basic" }
+
+func gitAuth(host string) []string {
+	helper := `!f() { test "$1" = get && printf 'username=cz\npassword=%s\n' "$` + cloneTokenEnv + `"; }; f`
+	key := "credential." + host + ".helper"
+	return []string{"-c", key + "=", "-c", key + "=" + helper, "-c", proactiveAuth(host)}
 }
 
 func (a *app) git(ctx context.Context, env []string, args ...string) error {

@@ -596,7 +596,7 @@ deploy/production/**</textarea>
     </div>
   </div>
   <div class="p-5">
-    <p class="mb-3 text-xs text-muted-foreground">An organization webhook also fires for this repository.</p>
+    <p class="mb-3 text-xs text-muted-foreground">An organization webhook also fires for this repository. Private branches and their pull requests are never sent.</p>
     <div id="webhooks-list" class="space-y-2">
         <div>
           <div class="rounded-md border border-border p-4 flex justify-between items-start bg-card">
@@ -671,7 +671,7 @@ deploy/production/**</textarea>
     <div class="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
       <div class="min-w-0">
         <h2 class="text-base font-semibold tracking-tight">Push mirrors</h2>
-        <p class="text-[12px] text-muted-foreground">Copy this repository's branches and tags to another server, such as a backup or a GitHub copy.</p>
+        <p class="text-[12px] text-muted-foreground">Copy this repository's branches and tags to another server, such as a backup or a GitHub copy. Private branches are never copied.</p>
       </div>
       <button type="button" onclick="document.getElementById('push-mirror-add-dialog').showModal()" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Add push mirror</button>
     </div>

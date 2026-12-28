@@ -10,8 +10,8 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/revlist"
 )
 
-func (s *CodeService) LFSPointers(ctx context.Context, owner, repoName, branch string, head plumbing.Hash) ([]LFSObject, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) LFSPointers(ctx context.Context, v RefView, branch string, head plumbing.Hash) ([]LFSObject, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}

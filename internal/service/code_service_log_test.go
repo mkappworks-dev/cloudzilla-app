@@ -93,7 +93,7 @@ func TestCodeService_LogSince_StopsAtCutoff(t *testing.T) {
 	svc := newTestRepoWithCommits(t, "alice", "demo", []time.Time{tm10, tm5, tm1})
 
 	cutoff := now.AddDate(0, 0, -3)
-	commits, err := svc.LogSince(context.Background(), "alice", "demo", "", cutoff)
+	commits, err := svc.LogSince(context.Background(), FullViewOf("alice", "demo"), "", cutoff)
 	if err != nil {
 		t.Fatalf("LogSince: %v", err)
 	}
@@ -115,7 +115,7 @@ func TestCodeService_LogSince_EmptyRefDefaultsHead(t *testing.T) {
 	svc := newTestRepoWithCommits(t, "bob", "demo", []time.Time{tm2, tm1})
 
 	cutoff := now.AddDate(0, 0, -30)
-	commits, err := svc.LogSince(context.Background(), "bob", "demo", "", cutoff)
+	commits, err := svc.LogSince(context.Background(), FullViewOf("bob", "demo"), "", cutoff)
 	if err != nil {
 		t.Fatalf("LogSince: %v", err)
 	}
@@ -127,7 +127,7 @@ func TestCodeService_LogSince_EmptyRefDefaultsHead(t *testing.T) {
 func TestCodeService_LogSince_MissingRepo(t *testing.T) {
 	t.Parallel()
 	svc := NewCodeService(czconfig.GitConfig{ReposRoot: t.TempDir()})
-	_, err := svc.LogSince(context.Background(), "nobody", "ghost", "", time.Now())
+	_, err := svc.LogSince(context.Background(), FullViewOf("nobody", "ghost"), "", time.Now())
 	if err == nil {
 		t.Fatal("expected error opening missing repo")
 	}

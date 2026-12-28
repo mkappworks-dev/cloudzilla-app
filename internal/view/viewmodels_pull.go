@@ -160,6 +160,8 @@ type PullDetailData struct {
 	HeadBranchAction   string
 	Activity           []ActivityItem
 	Conversations      ConversationList
+	// Nil for a visible pull request.
+	Audience *PullAudience
 }
 
 type PullCommitsData struct {

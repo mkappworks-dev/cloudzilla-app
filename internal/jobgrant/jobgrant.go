@@ -84,11 +84,13 @@ func (p Permissions) String() string {
 }
 
 type Grant struct {
-	JobID        int64
-	RepoID       int64
-	OwnerName    string
-	RepoName     string
-	SHA          string
+	JobID     int64
+	RepoID    int64
+	OwnerName string
+	RepoName  string
+	SHA       string
+	// The Invite lists of the Job's Run.
+	Lists        []int64
 	BotID        int64
 	BotName      string
 	RepoReadable bool

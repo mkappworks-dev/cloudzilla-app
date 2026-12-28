@@ -36,7 +36,7 @@ func newTipTestRepo(t *testing.T) *tipTestRepo {
 	r.repo = repo
 
 	r.commit(t, "main", "a.txt", "a\n")
-	if err := r.svc.CreateBranch(context.Background(), r.owner, r.name, "feature", "main"); err != nil {
+	if err := r.svc.CreateBranch(context.Background(), FullViewOf(r.owner, r.name), "feature", "main"); err != nil {
 		t.Fatalf("create feature: %v", err)
 	}
 	r.featureTip = r.commit(t, "feature", "f.txt", "one\ntwo\n")
@@ -48,7 +48,7 @@ func newTipTestRepo(t *testing.T) *tipTestRepo {
 
 func (r *tipTestRepo) commit(t *testing.T, branch, path, content string) plumbing.Hash {
 	t.Helper()
-	if _, err := r.svc.CommitFile(context.Background(), r.owner, r.name, branch, path, []byte(content), tipTestAuthor, "Add "+path); err != nil {
+	if _, err := r.svc.CommitFile(context.Background(), FullViewOf(r.owner, r.name), branch, path, []byte(content), tipTestAuthor, "Add "+path); err != nil {
 		t.Fatalf("commit %s on %s: %v", path, branch, err)
 	}
 	return branchTip(t, r.repo, branch)
@@ -86,19 +86,19 @@ func TestWebCommits_PushLandsMidCommit(t *testing.T) {
 		commit func(r *tipTestRepo) error
 	}{
 		{"apply suggestion", "feature", func(r *tipTestRepo) error {
-			_, err := r.svc.ApplySuggestion(context.Background(), r.owner, r.name, "feature", SuggestionEdit{Path: "f.txt", Line: 1, Replacement: "uno"}, tipTestAuthor, nil)
+			_, err := r.svc.ApplySuggestion(context.Background(), FullViewOf(r.owner, r.name), "feature", SuggestionEdit{Path: "f.txt", Line: 1, Replacement: "uno"}, tipTestAuthor, nil)
 			return err
 		}},
 		{"commit file", "main", func(r *tipTestRepo) error {
-			_, err := r.svc.CommitFile(context.Background(), r.owner, r.name, "main", "web.txt", []byte("web\n"), tipTestAuthor, "Add web.txt")
+			_, err := r.svc.CommitFile(context.Background(), FullViewOf(r.owner, r.name), "main", "web.txt", []byte("web\n"), tipTestAuthor, "Add web.txt")
 			return err
 		}},
 		{"three-way merge", "main", func(r *tipTestRepo) error {
-			_, err := r.svc.ThreeWayMergePullRequest(context.Background(), r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, "")
+			_, err := r.svc.ThreeWayMergePullRequest(context.Background(), FullViewOf(r.owner, r.name), "main", "feature", r.featureTip, tipTestAuthor, "")
 			return err
 		}},
 		{"squash merge", "main", func(r *tipTestRepo) error {
-			_, err := r.svc.SquashMergePullRequest(context.Background(), r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, "")
+			_, err := r.svc.SquashMergePullRequest(context.Background(), FullViewOf(r.owner, r.name), "main", "feature", r.featureTip, tipTestAuthor, "")
 			return err
 		}},
 	}
@@ -130,15 +130,15 @@ func TestPullMerges_HeadMovedSinceCheck(t *testing.T) {
 		merge func(r *tipTestRepo, checked plumbing.Hash) error
 	}{
 		{"fast-forward", func(r *tipTestRepo, checked plumbing.Hash) error {
-			_, err := r.svc.MergePullRequest(context.Background(), r.owner, r.name, "main", "feature", checked)
+			_, err := r.svc.MergePullRequest(context.Background(), FullViewOf(r.owner, r.name), "main", "feature", checked)
 			return err
 		}},
 		{"three-way", func(r *tipTestRepo, checked plumbing.Hash) error {
-			_, err := r.svc.ThreeWayMergePullRequest(context.Background(), r.owner, r.name, "main", "feature", checked, tipTestAuthor, "")
+			_, err := r.svc.ThreeWayMergePullRequest(context.Background(), FullViewOf(r.owner, r.name), "main", "feature", checked, tipTestAuthor, "")
 			return err
 		}},
 		{"squash", func(r *tipTestRepo, checked plumbing.Hash) error {
-			_, err := r.svc.SquashMergePullRequest(context.Background(), r.owner, r.name, "main", "feature", checked, tipTestAuthor, "")
+			_, err := r.svc.SquashMergePullRequest(context.Background(), FullViewOf(r.owner, r.name), "main", "feature", checked, tipTestAuthor, "")
 			return err
 		}},
 	}

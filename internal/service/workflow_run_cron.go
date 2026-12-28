@@ -55,7 +55,7 @@ func (s *WorkflowRunService) SyncSchedules(ctx context.Context, repoID int64) {
 		if err != nil || !ok {
 			return nil, err
 		}
-		files, err := s.code.WorkflowFilesAt(ctx, repo.OwnerName, repo.Name, sha)
+		files, err := s.code.WorkflowFilesAt(ctx, FullView(&repo), sha)
 		if err != nil {
 			return nil, err
 		}
@@ -82,10 +82,10 @@ func (s *WorkflowRunService) SyncSchedules(ctx context.Context, repoID int64) {
 
 // ResolveRef alone would fall back to a tag of the same name.
 func (s *WorkflowRunService) defaultTip(ctx context.Context, repo *model.Repository) (string, bool, error) {
-	if !s.code.HasBranch(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch) {
+	if !s.code.HasBranch(ctx, FullView(repo), repo.DefaultBranch) {
 		return "", false, nil
 	}
-	commit, _, err := s.code.ResolveRef(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch)
+	commit, _, err := s.code.ResolveRef(ctx, FullView(repo), repo.DefaultBranch)
 	if err != nil {
 		return "", false, err
 	}

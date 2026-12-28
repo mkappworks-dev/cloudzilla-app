@@ -528,9 +528,9 @@ Open routes:
 - `/api/v1/repos` (list, create), `POST /api/v1/repos/from-template`, `/api/v1/repos/{owner}/{repo}` (read only —
   `PATCH` changes settings).
 - Content sub-resources of `/api/v1/repos/{owner}/{repo}`: `issues`, `pulls`, `labels`, `milestones`, `releases`,
-  `statuses`, `commits`, `contents`, `compare`, `branches` (not `branches/protections`), `tags`, `comments`,
-  `stargazers`, `star`, `watch`, `fork`, `projects`, `wiki`, `discussions`, `actions`. A few of these `GET`s return HTML
-  fragments (e.g. the watch button, issue title/body sections) carrying the same data as the JSON.
+  `statuses`, `commits`, `contents`, `compare`, `branches` (not `branches/protections`), `invite-lists`, `tags`,
+  `comments`, `stargazers`, `star`, `watch`, `fork`, `projects`, `wiki`, `discussions`, `actions`. A few of these `GET`s
+  return HTML fragments (e.g. the watch button, issue title/body sections) carrying the same data as the JSON.
 - `GET /api/v1/orgs/{org}`, `GET /api/v1/orgs/{org}/members`, `GET /api/v1/orgs/{org}/teams/**`,
   `POST /api/v1/orgs/{org}/repos`.
 - `GET /api/v1/admin/audit-log`, for `audit:read` only.
@@ -684,6 +684,9 @@ them (see [Organizations](./organizations.md#repository-grants)).
 changing the rules needs manage, and the instance's a superadmin, both in a browser session, never with a token; readers
 and anonymous visitors get the missing-repository `404`. See [secret-scanning](./secret-scanning.md#who-sees-what).
 
+**Private branches** ([private-branches](./private-branches.md)): readers and writers see one only when they are
+invited; everyone with manage sees them all. Writers create them, and a list's creator manages it while they can write.
+
 **CI** ([ci](./ci.md)): reading Runs, logs and artifacts needs read (a private repository answers a non-reader with the
 missing-repository `404`); dispatching, cancelling, re-running and approving a fork Run need write. Everyone, a Workflow
 token included, dispatches a branch or a tag only: a commit or `refs/pull/<n>/head` may hold a fork's code, which a
@@ -772,6 +775,9 @@ also applies `issueVisibleTo` (`internal/store/issue_store.go`), the private-iss
 milestone issue lists and counts, a pull request's linked issues, and the repo's Issues tab count use: a private issue
 shows only to its author and to the users `CanWrite` lets in (the repo's owners and effective `writer` or `admin`,
 direct or by team). Search skips soft-deleted repos.
+
+These four answer for a whole repository. Which of its branches, commits, pull requests and Runs a reader sees is a
+second question, asked with a `RefView` after `CanRead`: see [private branches](./private-branches.md#refview).
 
 ### Two-Layer Enforcement Pattern
 
@@ -1300,6 +1306,10 @@ to a personal access token with **`audit:read`**.
   once.
 - **Actors without an ID.** What the identity provider did has the actor name `scim` or `saml` and a `null` actor ID,
   which tells it from an account of that name.
+- **Private branches.** Every superadmin and every collector reads the log, so an entry about a
+  [private branch](./private-branches.md) says `(private branch)` where the name would be, and names the kind of a
+  bypassed rule without the commit or path that broke it. So does an entry about a branch that doesn't exist yet, in a
+  repository that has had private branches.
 - **Reading forward.** An entry gets its ID before it commits, so one can appear below an ID a collector has read past.
   With `after`, the answer stops short of anything recorded in the last 5 seconds.
 

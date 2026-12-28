@@ -22,7 +22,7 @@ func (s *RepoService) TopContributors(ctx context.Context, owner, name, ref stri
 	if s.code == nil {
 		return nil, nil
 	}
-	all, err := s.code.GetContributors(ctx, owner, name, ref)
+	all, err := s.code.GetContributors(ctx, FullViewOf(owner, name), ref)
 	if err != nil {
 		return nil, err
 	}
@@ -36,14 +36,14 @@ func (s *RepoService) TopContributors(ctx context.Context, owner, name, ref stri
 }
 
 func (s *RepoService) Contributors(ctx context.Context, owner, name, ref string, since time.Time, lineBudget time.Duration) (out []ContributorWithTimeline, linesComplete bool, err error) {
-	stats, err := s.code.GetContributors(ctx, owner, name, ref)
+	stats, err := s.code.GetContributors(ctx, FullViewOf(owner, name), ref)
 	if errors.Is(err, ErrEmptyRepo) {
 		return nil, true, nil
 	}
 	if err != nil {
 		return nil, false, err
 	}
-	lines, linesComplete, err := s.code.linesByEmail(ctx, owner, name, ref, lineBudget)
+	lines, linesComplete, err := s.code.linesByEmail(ctx, FullViewOf(owner, name), ref, lineBudget)
 	if err != nil {
 		return nil, false, err
 	}
@@ -134,6 +134,42 @@ func (s *RepoService) OnPostReceive(ctx context.Context, repo *model.Repository,
 	if s.contributorStats == nil || gitRepo == nil || repo == nil {
 		return nil
 	}
+	counted, err := s.countPushed(ctx, repo, gitRepo, commands)
+	if err != nil || !counted {
+		return err
+	}
+
+	if s.pulls != nil {
+		for _, cmd := range commands {
+			if cmd == nil || !strings.HasPrefix(cmd.Name.String(), "refs/heads/") || cmd.Action() == packp.Delete {
+				continue
+			}
+			branch := strings.TrimPrefix(cmd.Name.String(), "refs/heads/")
+			if err := s.pulls.UpdateHeadSHAByBranch(ctx, repo.ID, branch, cmd.New.String()); err != nil {
+				slog.Warn("post-receive: update PR head sha failed",
+					"repo_id", repo.ID, "branch", branch, "error", err)
+			}
+		}
+	}
+
+	if s.language != nil && repo.OwnerName != "" && repo.DefaultBranch != "" {
+		top, err := s.language.TopLanguageFor(ctx, repo, repo.DefaultBranch)
+		if err != nil {
+			slog.Warn("post-receive: language composition failed", "repo_id", repo.ID, "error", err)
+		} else if err := s.repos.UpdatePrimaryLanguage(ctx, repo.ID, top); err != nil {
+			slog.Error("post-receive: update primary language failed", "repo_id", repo.ID, "error", err)
+		}
+	}
+
+	return nil
+}
+
+// countPushed adds the pushed commits to the statistics, which everybody sees, so those of a private branch wait until
+// something publishes them. It reports false when the commands brought no commit.
+func (s *RepoService) countPushed(ctx context.Context, repo *model.Repository, gitRepo *gogit.Repository, commands []*packp.Command) (bool, error) {
+	if s.contributorStats == nil {
+		return false, nil
+	}
 	seen := make(map[plumbing.Hash]struct{})
 	var commits []postReceiveCommit
 	var walkAttempts, walkFailures int
@@ -167,14 +203,24 @@ func (s *RepoService) OnPostReceive(ctx context.Context, repo *model.Repository,
 		}
 	}
 	if walkAttempts > 0 && walkFailures == walkAttempts {
-		return fmt.Errorf("commit stats: all %d branch walks failed (repo_id=%d)", walkAttempts, repo.ID)
+		return false, fmt.Errorf("commit stats: all %d branch walks failed (repo_id=%d)", walkAttempts, repo.ID)
 	}
-	if len(commits) == 0 {
-		return nil
-	}
-
-	if s.contributorStats != nil && s.code != nil && repo.OwnerName != "" {
+	if s.code != nil && repo.OwnerName != "" {
+		public := FullView(repo)
+		if s.code.refAccess != nil {
+			var err error
+			if public, err = s.code.refAccess.PublicView(ctx, repo); err != nil {
+				slog.Error("post-receive: private branches unavailable; counting no commits", "repo_id", repo.ID, "error", err)
+			}
+		}
+		isPublic := public.commitCheck(ctx, gitRepo)
 		for _, c := range commits {
+			if ok, err := isPublic(plumbing.NewHash(c.SHA)); err != nil || !ok {
+				if err != nil {
+					slog.Warn("post-receive: commit not counted", "repo_id", repo.ID, "sha", c.SHA, "error", err)
+				}
+				continue
+			}
 			user, err := userByAuthorEmail(ctx, s.users, c.AuthorEmail)
 			if errors.Is(err, sql.ErrNoRows) {
 				continue
@@ -187,7 +233,7 @@ func (s *RepoService) OnPostReceive(ctx context.Context, repo *model.Repository,
 			if user == nil {
 				continue
 			}
-			detail, err := s.code.GetCommit(ctx, repo.OwnerName, repo.Name, c.SHA)
+			detail, err := s.code.GetCommit(ctx, FullView(repo), c.SHA)
 			if err != nil {
 				slog.Warn("post-receive: load commit detail for contributor stats failed",
 					"repo_id", repo.ID, "sha", c.SHA, "error", err)
@@ -201,29 +247,7 @@ func (s *RepoService) OnPostReceive(ctx context.Context, repo *model.Repository,
 		}
 	}
 
-	if s.pulls != nil {
-		for _, cmd := range commands {
-			if cmd == nil || !strings.HasPrefix(cmd.Name.String(), "refs/heads/") || cmd.Action() == packp.Delete {
-				continue
-			}
-			branch := strings.TrimPrefix(cmd.Name.String(), "refs/heads/")
-			if err := s.pulls.UpdateHeadSHAByBranch(ctx, repo.ID, branch, cmd.New.String()); err != nil {
-				slog.Warn("post-receive: update PR head sha failed",
-					"repo_id", repo.ID, "branch", branch, "error", err)
-			}
-		}
-	}
-
-	if s.language != nil && repo.OwnerName != "" && repo.DefaultBranch != "" {
-		top, err := s.language.TopLanguageFor(ctx, repo, repo.DefaultBranch)
-		if err != nil {
-			slog.Warn("post-receive: language composition failed", "repo_id", repo.ID, "error", err)
-		} else if err := s.repos.UpdatePrimaryLanguage(ctx, repo.ID, top); err != nil {
-			slog.Error("post-receive: update primary language failed", "repo_id", repo.ID, "error", err)
-		}
-	}
-
-	return nil
+	return len(commits) > 0, nil
 }
 
 const (
@@ -328,21 +352,24 @@ func (s *RepoService) syncForkPulls(ctx context.Context, repo *model.Repository,
 }
 
 func (s *RepoService) syncForkPull(ctx context.Context, head *model.Repository, branch string, pr model.PullRequest) {
-	tip, err := s.code.CopyPullHead(ctx, head.OwnerName, head.Name, branch, pr.RepoOwner, pr.RepoName)
+	base, err := s.repos.GetByOwnerName(ctx, pr.RepoOwner, pr.RepoName)
+	if err != nil {
+		slog.Warn("post-receive: base repository lookup failed", "pull_id", pr.ID, "error", err)
+		return
+	}
+	tip, err := s.code.CopyPullHead(ctx, head, branch, base)
 	if err != nil {
 		slog.Warn("post-receive: copy fork pull head failed", "pull_id", pr.ID, "head_repo_id", head.ID, "branch", branch, "error", err)
 		return
 	}
-	if err := s.code.SetPullHeadRef(ctx, pr.RepoOwner, pr.RepoName, pr.Number, tip); err != nil {
+	if err := s.code.SetPullHeadRef(ctx, FullView(base), pr.Number, tip); err != nil {
 		slog.Warn("post-receive: move fork pull ref failed", "pull_id", pr.ID, "error", err)
 		return
 	}
 	if err := s.pulls.UpdateHeadSHA(ctx, pr.ID, tip.String()); err != nil {
 		slog.Warn("post-receive: update fork pull head sha failed", "pull_id", pr.ID, "error", err)
 	}
-	if base, err := s.repos.GetByOwnerName(ctx, pr.RepoOwner, pr.RepoName); err == nil {
-		s.quota.Recompute(base)
-	}
+	s.quota.Recompute(base)
 }
 
 func (s *RepoService) CloseForkPullsOfBranch(ctx context.Context, repo *model.Repository, branch string) {
@@ -354,12 +381,13 @@ func (s *RepoService) CloseForkPullsOfBranch(ctx context.Context, repo *model.Re
 	}
 }
 
+// OpenPullsByHead leaves out a pull request that an Invite list hides from the viewer, without counting it as Hidden.
 func (s *RepoService) OpenPullsByHead(ctx context.Context, repo *model.Repository, branches []string, viewerID *int64) (map[string]HeadPulls, error) {
 	out := map[string]HeadPulls{}
 	if s.pulls == nil {
 		return out, nil
 	}
-	byBranch, err := s.pulls.ListOpenByHeadBranches(ctx, repo.ID, branches)
+	byBranch, err := s.pulls.ListOpenByHeadBranches(ctx, repo.ID, branches, viewerID)
 	if err != nil {
 		return nil, err
 	}

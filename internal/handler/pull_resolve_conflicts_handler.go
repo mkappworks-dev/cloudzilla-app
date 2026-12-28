@@ -56,6 +56,10 @@ func (h *Handler) ResolvePullConflicts(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	var req resolveConflictsRequest
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxResolveBodyBytes)).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
@@ -70,7 +74,7 @@ func (h *Handler) ResolvePullConflicts(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "message is too long")
 		return
 	}
-	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	pr, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	if err != nil {
 		writeError(w, http.StatusNotFound, "pull request not found")
 		return
@@ -99,9 +103,10 @@ func (h *Handler) ResolvePullConflicts(w http.ResponseWriter, r *http.Request) {
 	}
 
 	secrets := h.branchSecretScan(r.Context(), repo, pr.HeadBranch, claims.UserID)
-	upd, err := h.Services.Code.ResolvePullConflicts(r.Context(), owner, repoName, pr.BaseBranch, pr.HeadBranch, baseTip, headTip, author, req.Message, conflictResolutions(req.Resolutions), h.pushCheck(r, repo, pr.HeadBranch, claims.UserID, service.ByServer, secrets))
+	upd, err := h.Services.Code.ResolvePullConflicts(r.Context(), refs, pr.BaseBranch, pr.HeadBranch, baseTip, headTip, author, req.Message, conflictResolutions(req.Resolutions), h.pushCheck(r, repo, pr.HeadBranch, claims.UserID, service.ByServer, secrets))
 	switch {
 	case service.IsRuleRefusal(err),
+		errors.Is(err, service.ErrWouldPublish),
 		errors.Is(err, service.ErrResolutionMismatch),
 		errors.Is(err, service.ErrConflictsUnresolvable),
 		errors.Is(err, service.ErrRefNotFound):

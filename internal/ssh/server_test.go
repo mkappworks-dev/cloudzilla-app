@@ -42,6 +42,12 @@ func serve(t *testing.T, s *Server) string {
 
 func newKey(t *testing.T) gossh.Signer {
 	t.Helper()
+	_, signer := newPrivateKey(t)
+	return signer
+}
+
+func newPrivateKey(t *testing.T) (ed25519.PrivateKey, gossh.Signer) {
+	t.Helper()
 	_, priv, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
 		t.Fatalf("generate key: %v", err)
@@ -50,7 +56,7 @@ func newKey(t *testing.T) gossh.Signer {
 	if err != nil {
 		t.Fatalf("signer: %v", err)
 	}
-	return signer
+	return priv, signer
 }
 
 // Keeps stdin open until the server ends the session, as git's ssh transport does. An empty command requests a shell.

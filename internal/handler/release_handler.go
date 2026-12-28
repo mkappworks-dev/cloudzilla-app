@@ -367,7 +367,12 @@ func (h *Handler) CreateRelease(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if _, ok := h.contentWritableRepoJSON(w, r, owner, repoName, claims.UserID); !ok {
+	repo, ok := h.contentWritableRepoJSON(w, r, owner, repoName, claims.UserID)
+	if !ok {
+		return
+	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
 		return
 	}
 
@@ -395,7 +400,7 @@ func (h *Handler) CreateRelease(w http.ResponseWriter, r *http.Request) {
 		isPrerelease, isDraft = req.IsPrerelease, req.IsDraft
 	}
 
-	release, err := h.Services.Release.Create(r.Context(), owner, repoName, tagName, target, name, body, isPrerelease, isDraft, claims.UserID)
+	release, err := h.Services.Release.Create(r.Context(), refs, owner, repoName, tagName, target, name, body, isPrerelease, isDraft, claims.UserID)
 	if err != nil {
 		msg := releaseCreateErrorMessage(err, tagName)
 		if msg != "" && r.Header.Get("HX-Request") != "true" {

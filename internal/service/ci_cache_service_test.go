@@ -178,6 +178,37 @@ func TestCICache_Scopes(t *testing.T) {
 	}
 }
 
+func TestCICache_PrivateBranchKeepsItsCaches(t *testing.T) {
+	e := newCacheEnv(t, nil)
+	private := func(id int64) *service.JobToken {
+		tok := e.push("quiet")
+		if _, err := e.db.Exec(`UPDATE workflow_runs SET list_id = $1 WHERE id = $2`, id, tok.RunID); err != nil {
+			t.Fatal(err)
+		}
+		return tok
+	}
+	var list int64
+	if err := e.db.QueryRow(`INSERT INTO invite_lists (repo_id, created_by) VALUES ($1, $2) RETURNING id`, e.repo.ID, e.owner.id).Scan(&list); err != nil {
+		t.Fatal(err)
+	}
+	e.save(e.push("main"), "main", "m")
+	e.save(private(list), "deps", "secret")
+
+	if got := e.restore(private(list), cacheV1, "deps"); got != "secret" {
+		t.Errorf("the branch's next run restored %q, want its own cache", got)
+	}
+	if got := e.restore(private(list), cacheV1, "main"); got != "m" {
+		t.Errorf("the private branch restored %q from the default branch, want m", got)
+	}
+	if got := e.restore(e.push("quiet"), cacheV1, "deps"); got != "" {
+		t.Errorf("a visible branch of the same name restored %q", got)
+	}
+	pr := e.pull("feature", "quiet")
+	if got := e.restore(e.tokenFor("pull_request", "refs/pull/1/head", &pr.ID), cacheV1, "deps"); got != "" {
+		t.Errorf("a pull request into a visible branch of the same name restored %q", got)
+	}
+}
+
 func TestCICache_KeyOrder(t *testing.T) {
 	e := newCacheEnv(t, nil)
 	tok := e.push("main")

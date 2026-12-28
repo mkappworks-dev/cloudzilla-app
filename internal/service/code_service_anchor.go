@@ -20,18 +20,18 @@ const maxAnchorBlobBytes = 2 << 20
 
 // PullAnchorBlob returns the blob of path that line numbers on side refer to: the head's for "right", the merge
 // base's for "left". It is empty when the file isn't on that side.
-func (s *CodeService) PullAnchorBlob(ctx context.Context, owner, repoName string, pr *model.PullRequest, path, side string) (string, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) PullAnchorBlob(ctx context.Context, v RefView, pr *model.PullRequest, path, side string) (string, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return "", err
 	}
-	head, _, err := resolveRef(repo, pr.HeadRef())
+	head, _, err := v.resolve(ctx, repo, pr.HeadRef())
 	if err != nil {
 		return "", err
 	}
 	from := head
 	if side == "left" {
-		base, _, err := resolveRef(repo, pr.BaseBranch)
+		base, _, err := v.resolve(ctx, repo, pr.BaseBranch)
 		if err != nil {
 			return "", err
 		}
@@ -49,12 +49,12 @@ func (s *CodeService) PullAnchorBlob(ctx context.Context, owner, repoName string
 	return f.Hash.String(), nil
 }
 
-func (s *CodeService) CommitFileBlob(ctx context.Context, owner, repoName, sha, path string) (string, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) CommitFileBlob(ctx context.Context, v RefView, sha, path string) (string, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil || !plumbing.IsHash(sha) {
 		return "", err
 	}
-	commit, err := repo.CommitObject(plumbing.NewHash(sha))
+	commit, err := v.commitAt(ctx, repo, sha)
 	if errors.Is(err, plumbing.ErrObjectNotFound) {
 		return "", nil
 	}
@@ -71,8 +71,8 @@ func (s *CodeService) CommitFileBlob(ctx context.Context, owner, repoName, sha, 
 	return f.Hash.String(), nil
 }
 
-func (s *CodeService) BlobText(ctx context.Context, owner, repoName, sha string) (string, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) BlobText(ctx context.Context, v RefView, sha string) (string, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return "", err
 	}
@@ -103,7 +103,7 @@ const (
 	maxSnippetLines     = 12
 )
 
-func (s *CodeService) ThreadSnippets(ctx context.Context, owner, repoName string, pr *model.PullRequest, threads []model.PullReviewThread) map[int64][]SnippetLine {
+func (s *CodeService) ThreadSnippets(ctx context.Context, v RefView, pr *model.PullRequest, threads []model.PullReviewThread) map[int64][]SnippetLine {
 	type file struct {
 		lines []string
 		html  []template.HTML
@@ -114,12 +114,12 @@ func (s *CodeService) ThreadSnippets(ctx context.Context, owner, repoName string
 	for _, t := range threads {
 		blobSHA := t.AnchorBlob
 		if blobSHA == "" {
-			blobSHA, _ = s.PullAnchorBlob(ctx, owner, repoName, pr, t.Path, t.DiffSide)
+			blobSHA, _ = s.PullAnchorBlob(ctx, v, pr, t.Path, t.DiffSide)
 		}
 		key := blobSHA + ":" + t.Path
 		f, read := files[key]
 		if !read {
-			if text, err := s.BlobText(ctx, owner, repoName, blobSHA); err == nil {
+			if text, err := s.BlobText(ctx, v, blobSHA); err == nil {
 				f.lines = splitLines(text)
 				if len(text) <= highlight.MaxBytes {
 					f.html = highlight.LinesWithin(budget, t.Path, text)

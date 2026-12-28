@@ -16,14 +16,14 @@ func TestReleaseService_Create_DraftHasNoPublishedAt(t *testing.T) {
 	svc, owner, repo, authorID := newReleaseSvc(t)
 	ctx := context.Background()
 
-	draft, err := svc.Create(ctx, owner, repo, "v1.0.0", "", "One", "notes", false, true, authorID)
+	draft, err := svc.Create(ctx, service.FullViewOf(owner, repo), owner, repo, "v1.0.0", "", "One", "notes", false, true, authorID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !draft.IsDraft || draft.PublishedAt != nil {
 		t.Errorf("draft = %+v, want IsDraft and nil PublishedAt", draft)
 	}
-	pub, err := svc.Create(ctx, owner, repo, "v1.1.0", "", "Two", "", false, false, authorID)
+	pub, err := svc.Create(ctx, service.FullViewOf(owner, repo), owner, repo, "v1.1.0", "", "Two", "", false, false, authorID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +34,7 @@ func TestReleaseService_Create_DraftHasNoPublishedAt(t *testing.T) {
 
 func TestReleaseService_Create_ExistingTagKeepsItsCommit(t *testing.T) {
 	svc, owner, repo, authorID := newReleaseSvc(t, "v0.9.0")
-	r, err := svc.Create(context.Background(), owner, repo, "v0.9.0", "does-not-exist", "Pre-tagged", "", false, false, authorID)
+	r, err := svc.Create(context.Background(), service.FullViewOf(owner, repo), owner, repo, "v0.9.0", "does-not-exist", "Pre-tagged", "", false, false, authorID)
 	if err != nil {
 		t.Fatalf("a tag that already exists must not need a valid target: %v", err)
 	}
@@ -45,7 +45,7 @@ func TestReleaseService_Create_ExistingTagKeepsItsCommit(t *testing.T) {
 
 func TestReleaseService_Create_UnknownRepo(t *testing.T) {
 	svc, owner, _, authorID := newReleaseSvc(t)
-	_, err := svc.Create(context.Background(), owner, "nope", "v1", "", "", "", false, false, authorID)
+	_, err := svc.Create(context.Background(), service.FullViewOf(owner, "nope"), owner, "nope", "v1", "", "", "", false, false, authorID)
 	if err == nil || !strings.Contains(err.Error(), "repo not found") {
 		t.Fatalf("err = %v, want repo not found", err)
 	}
@@ -104,7 +104,7 @@ func TestReleaseService_UnknownReleaseID(t *testing.T) {
 func TestReleaseService_GetByTag_And_GetByID_ScopedToRepo(t *testing.T) {
 	svc, owner, repo, authorID := newReleaseSvc(t)
 	ctx := context.Background()
-	r, err := svc.Create(ctx, owner, repo, "v1", "", "n", "", false, false, authorID)
+	r, err := svc.Create(ctx, service.FullViewOf(owner, repo), owner, repo, "v1", "", "n", "", false, false, authorID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,13 +130,13 @@ func TestReleaseService_GetLatest_SkipsDraftsAndPrereleases(t *testing.T) {
 	if _, err := svc.GetLatest(ctx, owner, repo); !errors.Is(err, sql.ErrNoRows) {
 		t.Fatalf("no releases: err = %v, want sql.ErrNoRows", err)
 	}
-	if _, err := svc.Create(ctx, owner, repo, "v1", "", "", "", false, false, authorID); err != nil {
+	if _, err := svc.Create(ctx, service.FullViewOf(owner, repo), owner, repo, "v1", "", "", "", false, false, authorID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.Create(ctx, owner, repo, "v2-draft", "", "", "", false, true, authorID); err != nil {
+	if _, err := svc.Create(ctx, service.FullViewOf(owner, repo), owner, repo, "v2-draft", "", "", "", false, true, authorID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.Create(ctx, owner, repo, "v3-rc1", "", "", "", true, false, authorID); err != nil {
+	if _, err := svc.Create(ctx, service.FullViewOf(owner, repo), owner, repo, "v3-rc1", "", "", "", true, false, authorID); err != nil {
 		t.Fatal(err)
 	}
 	got, err := svc.GetLatest(ctx, owner, repo)
@@ -151,7 +151,7 @@ func TestReleaseService_GetLatest_SkipsDraftsAndPrereleases(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.Create(ctx, owner, repo, "v4", "", "", "", false, false, authorID); err != nil {
+	if _, err := svc.Create(ctx, service.FullViewOf(owner, repo), owner, repo, "v4", "", "", "", false, false, authorID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := svc.Publish(ctx, owner, repo, older.ID); err != nil {
@@ -169,11 +169,11 @@ func TestReleaseService_GetLatest_SkipsDraftsAndPrereleases(t *testing.T) {
 func TestReleaseService_CountPublished(t *testing.T) {
 	svc, owner, repo, authorID := newReleaseSvc(t)
 	ctx := context.Background()
-	rel, err := svc.Create(ctx, owner, repo, "v1", "", "", "", false, false, authorID)
+	rel, err := svc.Create(ctx, service.FullViewOf(owner, repo), owner, repo, "v1", "", "", "", false, false, authorID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.Create(ctx, owner, repo, "v2", "", "", "", false, true, authorID); err != nil {
+	if _, err := svc.Create(ctx, service.FullViewOf(owner, repo), owner, repo, "v2", "", "", "", false, true, authorID); err != nil {
 		t.Fatal(err)
 	}
 	n, err := svc.CountPublished(ctx, rel.RepoID)
@@ -187,15 +187,15 @@ func TestReleaseService_ListByRepo_OrdersByPublishedThenCreated(t *testing.T) {
 	ctx := context.Background()
 	db := testutil.OpenTestDB(t)
 
-	old, err := svc.Create(ctx, owner, repo, "old", "", "", "", false, false, authorID)
+	old, err := svc.Create(ctx, service.FullViewOf(owner, repo), owner, repo, "old", "", "", "", false, false, authorID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	mid, err := svc.Create(ctx, owner, repo, "mid", "", "", "", false, false, authorID)
+	mid, err := svc.Create(ctx, service.FullViewOf(owner, repo), owner, repo, "mid", "", "", "", false, false, authorID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	draft, err := svc.Create(ctx, owner, repo, "draft", "", "", "", false, true, authorID)
+	draft, err := svc.Create(ctx, service.FullViewOf(owner, repo), owner, repo, "draft", "", "", "", false, true, authorID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -220,11 +220,11 @@ func TestReleaseService_ListByRepo_OrdersByPublishedThenCreated(t *testing.T) {
 func TestReleaseService_Update(t *testing.T) {
 	svc, owner, repo, authorID := newReleaseSvc(t)
 	ctx := context.Background()
-	draft, err := svc.Create(ctx, owner, repo, "v1", "", "n", "b", false, true, authorID)
+	draft, err := svc.Create(ctx, service.FullViewOf(owner, repo), owner, repo, "v1", "", "n", "b", false, true, authorID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	other, err := svc.Create(ctx, owner, repo, "v2", "", "n", "b", false, false, authorID)
+	other, err := svc.Create(ctx, service.FullViewOf(owner, repo), owner, repo, "v2", "", "n", "b", false, false, authorID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -255,7 +255,7 @@ func TestReleaseService_Update(t *testing.T) {
 func TestReleaseService_Publish(t *testing.T) {
 	svc, owner, repo, authorID := newReleaseSvc(t)
 	ctx := context.Background()
-	draft, err := svc.Create(ctx, owner, repo, "v1", "", "", "", false, true, authorID)
+	draft, err := svc.Create(ctx, service.FullViewOf(owner, repo), owner, repo, "v1", "", "", "", false, true, authorID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -279,7 +279,7 @@ func TestReleaseService_Publish(t *testing.T) {
 func TestReleaseService_FieldEdits(t *testing.T) {
 	svc, owner, repo, authorID := newReleaseSvc(t)
 	ctx := context.Background()
-	r, err := svc.Create(ctx, owner, repo, "v1", "", "old", "old body", false, false, authorID)
+	r, err := svc.Create(ctx, service.FullViewOf(owner, repo), owner, repo, "v1", "", "old", "old body", false, false, authorID)
 	if err != nil {
 		t.Fatal(err)
 	}

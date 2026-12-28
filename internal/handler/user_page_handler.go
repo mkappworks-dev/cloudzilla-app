@@ -76,8 +76,8 @@ func (h *Handler) PageUser(w http.ResponseWriter, r *http.Request) {
 		if repo.Name == user.Username && !repo.Private {
 			hasProfileRepo = true
 			profileRepoDefaultBranch = repo.DefaultBranch
-			profileReadme = h.Services.Code.GetProfileReadme(r.Context(), user.Username, user.Username, repo.DefaultBranch)
-			if raw, err := h.Services.Code.GetProfileReadmeRaw(r.Context(), user.Username, user.Username, repo.DefaultBranch); err == nil {
+			profileReadme = h.Services.Code.GetProfileReadme(r.Context(), h.embeddedRefs(r.Context(), &repo, viewerID), repo.DefaultBranch)
+			if raw, err := h.Services.Code.GetProfileReadmeRaw(r.Context(), h.embeddedRefs(r.Context(), &repo, viewerID), repo.DefaultBranch); err == nil {
 				profileReadmeRaw = raw
 			} else {
 				slog.Warn("user profile: failed to load raw README", "username", username, "error", err)
@@ -586,7 +586,7 @@ func (h *Handler) pageOrgProfile(w http.ResponseWriter, r *http.Request, org *mo
 	var profileReadme template.HTML
 	for _, repo := range repos {
 		if !showAllRepos && !showAllPeople && !showPackages && !showTeams && repo.Name == org.Name && !repo.Private {
-			profileReadme = h.Services.Code.GetProfileReadme(r.Context(), org.Name, org.Name, repo.DefaultBranch)
+			profileReadme = h.Services.Code.GetProfileReadme(r.Context(), h.embeddedRefs(r.Context(), &repo, viewerID), repo.DefaultBranch)
 			break
 		}
 	}
@@ -755,7 +755,7 @@ func (h *Handler) PageOrganizations(w http.ResponseWriter, r *http.Request) {
 			Teams:       teamsByOrg[m.Org.ID],
 		})
 	}
-	openPRs, err := h.Services.Pull.CountOpenByRepoIDs(r.Context(), shownIDs)
+	openPRs, err := h.Services.Pull.CountOpenByRepoIDs(r.Context(), shownIDs, &claims.UserID)
 	if err != nil {
 		slog.Warn("organizations: failed to count open pull requests", "error", err)
 	}

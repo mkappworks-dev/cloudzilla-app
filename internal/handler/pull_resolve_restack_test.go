@@ -375,7 +375,7 @@ func TestResolveRestack_ModifyDelete(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := f.code.DeleteFile(t.Context(), f.owner.name, f.name, "a", "a.txt", blob.Hash.String(), raceAuthor, "drop a.txt"); err != nil {
+	if _, _, err := f.code.DeleteFile(t.Context(), service.FullViewOf(f.owner.name, f.name), "a", "a.txt", blob.Hash.String(), raceAuthor, "drop a.txt"); err != nil {
 		t.Fatal(err)
 	}
 	req := f.flagged(t)

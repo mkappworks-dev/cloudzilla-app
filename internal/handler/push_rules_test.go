@@ -15,6 +15,7 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -244,7 +245,7 @@ func TestPushRules_ARefusedPushFilesNoSecretAlert(t *testing.T) {
 	if got := refs[topicRef]; !strings.HasPrefix(got, "commit message: ") {
 		t.Errorf("status = %q", got)
 	}
-	if alerts, _, err := e.svcs.SecretAlert.List(t.Context(), e.r.id, "", "", 1); err != nil || len(alerts) != 0 {
+	if alerts, _, err := e.svcs.SecretAlert.List(t.Context(), service.FullView(&model.Repository{ID: e.r.id}), "", "", 1); err != nil || len(alerts) != 0 {
 		t.Errorf("alerts = %v, %v", alerts, err)
 	}
 }

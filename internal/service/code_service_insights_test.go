@@ -75,7 +75,7 @@ func TestCodeService_GetContributors_ResolvesDefaultBranch(t *testing.T) {
 	t.Parallel()
 	svc := newTestRepoStaleHEAD(t, "ada", "proj")
 
-	got, err := svc.GetContributors(context.Background(), "ada", "proj", "main")
+	got, err := svc.GetContributors(context.Background(), FullViewOf("ada", "proj"), "main")
 	if err != nil {
 		t.Fatalf("GetContributors: %v", err)
 	}

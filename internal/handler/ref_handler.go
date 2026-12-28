@@ -34,30 +34,40 @@ func refuseRefForm(w http.ResponseWriter, r *http.Request, slot string, status i
 	writeError(w, status, msg)
 }
 
-func (h *Handler) branchList(r *http.Request, owner, repoName string, repo *model.Repository, canWrite bool) (view.BranchesFragData, error) {
+func (h *Handler) branchList(r *http.Request, refs service.RefView, owner, repoName string, repo *model.Repository, canWrite bool) (view.BranchesFragData, error) {
 	q := strings.TrimSpace(r.FormValue("q"))
 	sort := ""
 	if r.FormValue("sort") == service.BranchSortName {
 		sort = service.BranchSortName
 	}
 	page, _ := strconv.Atoi(r.FormValue("page"))
-	p, err := h.Services.Code.ListBranchPage(r.Context(), owner, repoName, repo.DefaultBranch, q, sort, page, refPageSize)
+	p, err := h.Services.Code.ListBranchPage(r.Context(), refs, repo.DefaultBranch, q, sort, page, refPageSize)
+	if err != nil {
+		return view.BranchesFragData{}, err
+	}
+	private, err := h.Services.InviteList.OfBranches(r.Context(), refs, repo)
 	if err != nil {
 		return view.BranchesFragData{}, err
 	}
 	var headPulls map[string]service.HeadPulls
-	if canWrite {
+	var mayHide map[string]bool
+	if viewer := viewerOf(r); canWrite && viewer != nil {
 		names := make([]string, len(p.Rows))
 		for i, row := range p.Rows {
 			names[i] = row.Name
 		}
-		headPulls, err = h.Services.Repo.OpenPullsByHead(r.Context(), repo, names, viewerOf(r))
+		headPulls, err = h.Services.Repo.OpenPullsByHead(r.Context(), repo, names, viewer)
 		if err != nil {
+			return view.BranchesFragData{}, err
+		}
+		if mayHide, err = h.Services.InviteList.MayMakePrivate(r.Context(), repo, *viewer, names); err != nil {
 			return view.BranchesFragData{}, err
 		}
 	}
 	return view.BranchesFragData{
 		HeadPulls:     headPulls,
+		Private:       private,
+		MayHide:       mayHide,
 		Owner:         owner,
 		RepoName:      repoName,
 		Rows:          p.Rows,
@@ -140,6 +150,10 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 
 	name := r.FormValue("name")
 	from := r.FormValue("from")
@@ -150,7 +164,19 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 	if from == "" {
 		from = repo.DefaultBranch
 	}
-	at, err := h.Services.BranchProtection.CheckCreate(r.Context(), repo, claims.UserID, name, from)
+	private := false
+	if v := r.FormValue("private"); v != "" {
+		var err error
+		if private, err = strconv.ParseBool(v); err != nil {
+			writeError(w, http.StatusBadRequest, "private must be true or false")
+			return
+		}
+	}
+	ctx := r.Context()
+	if private {
+		ctx = service.WithPrivateRef(ctx)
+	}
+	at, err := h.Services.BranchProtection.CheckCreate(ctx, refs, repo, claims.UserID, name, from)
 	if err != nil {
 		if service.IsRuleRefusal(err) {
 			refuseRefForm(w, r, newBranchErrorSlot, http.StatusUnprocessableEntity, err.Error())
@@ -161,14 +187,18 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	rules := h.pushRuleCheck(r.Context(), repo, name, claims.UserID, service.ByPerson)
+	rules := h.pushRuleCheck(ctx, repo, name, claims.UserID, service.ByPerson)
 	secrets := h.branchSecretScan(r.Context(), repo, name, claims.UserID)
+	creating := refs
+	if private {
+		creating = refs.CreatingPrivate(0)
+	}
 	create := func() error {
-		return h.Services.Code.CreateBranch(r.Context(), owner, repoName, name, from, rules, secrets.Check)
+		return h.Services.Code.CreateBranch(r.Context(), creating, name, from, rules, secrets.Check)
 	}
 	if !at.IsZero() {
 		create = func() error {
-			return h.Services.Code.CreateBranchAt(r.Context(), owner, repoName, name, at, rules, secrets.Check)
+			return h.Services.Code.CreateBranchAt(r.Context(), creating, name, at, rules, secrets.Check)
 		}
 	}
 	if err := create(); err != nil {
@@ -178,16 +208,26 @@ func (h *Handler) CreateBranch(w http.ResponseWriter, r *http.Request) {
 	secrets.Moved()
 	h.dispatchRefEvent(r.Context(), repo, claims.Username, "create", plumbing.NewBranchReferenceName(name), "")
 
+	// A branch made from private commits is private without being asked.
+	lists, err := h.Services.RefAccess.ListsByBranch(r.Context(), refs)
+	if err != nil {
+		slog.Error("create branch: its invite list", "repo_id", repo.ID, "error", err)
+	}
 	if r.Header.Get("HX-Request") == "true" {
-		list, err := h.branchList(r, owner, repoName, repo, true)
+		list, err := h.branchList(r, refs, owner, repoName, repo, true)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to list refs")
 			return
 		}
+		list.OpenList = lists[name]
 		h.render(w, r, fragments.BranchesListWithCount(list))
 		return
 	}
-	writeJSON(w, http.StatusCreated, map[string]string{"name": name})
+	created := map[string]any{"name": name, "private": lists[name] != 0}
+	if id := lists[name]; id != 0 {
+		created["invite_list_id"] = id
+	}
+	writeJSON(w, http.StatusCreated, created)
 }
 
 func (h *Handler) DeleteBranch(w http.ResponseWriter, r *http.Request) {
@@ -201,6 +241,10 @@ func (h *Handler) DeleteBranch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	repo, ok := h.contentWritableRepoJSON(w, r, owner, repoName, claims.UserID)
+	if !ok {
+		return
+	}
+	refs, ok := h.refView(w, r, repo)
 	if !ok {
 		return
 	}
@@ -228,27 +272,33 @@ func (h *Handler) DeleteBranch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	deletedSHA := h.Services.Code.RefHash(r.Context(), owner, repoName, plumbing.NewBranchReferenceName(name))
-	stacked, err := h.Services.Stack.IsMemberBase(r.Context(), repo.ID, name)
-	if err != nil {
-		slog.Error("delete branch: checking stacks failed", "repo_id", repo.ID, "branch", name, "error", err)
-		writeError(w, http.StatusInternalServerError, "internal server error")
-		return
+	deletedSHA := h.Services.Code.RefHash(r.Context(), refs, plumbing.NewBranchReferenceName(name))
+	// Deleting a branch that isn't there succeeds, and a hidden one has to look like that.
+	if deletedSHA != "" {
+		stacked, err := h.Services.Stack.IsMemberBase(r.Context(), repo.ID, name)
+		if err != nil {
+			slog.Error("delete branch: checking stacks failed", "repo_id", repo.ID, "branch", name, "error", err)
+			writeError(w, http.StatusInternalServerError, "internal server error")
+			return
+		}
+		if stacked {
+			writeError(w, http.StatusUnprocessableEntity, stackedBaseMessage)
+			return
+		}
+		wasPrivate, err := h.Services.Code.DeleteBranch(r.Context(), refs, name)
+		if err != nil {
+			slog.Error("operation failed", "error", err)
+			writeError(w, http.StatusInternalServerError, "internal server error")
+			return
+		}
+		h.Services.Repo.CloseForkPullsOfBranch(r.Context(), repo, name)
+		if !wasPrivate {
+			h.dispatchRefEvent(r.Context(), repo, claims.Username, "delete", plumbing.NewBranchReferenceName(name), deletedSHA)
+		}
 	}
-	if stacked {
-		writeError(w, http.StatusUnprocessableEntity, stackedBaseMessage)
-		return
-	}
-	if err := h.Services.Code.DeleteBranch(r.Context(), owner, repoName, name); err != nil {
-		slog.Error("operation failed", "error", err)
-		writeError(w, http.StatusInternalServerError, "internal server error")
-		return
-	}
-	h.Services.Repo.CloseForkPullsOfBranch(r.Context(), repo, name)
-	h.dispatchRefEvent(r.Context(), repo, claims.Username, "delete", plumbing.NewBranchReferenceName(name), deletedSHA)
 
 	if r.Header.Get("HX-Request") == "true" {
-		list, err := h.branchList(r, owner, repoName, repo, true)
+		list, err := h.branchList(r, refs, owner, repoName, repo, true)
 		if err != nil {
 			writeError(w, http.StatusInternalServerError, "failed to list refs")
 			return
@@ -270,6 +320,10 @@ func (h *Handler) CreateTag(w http.ResponseWriter, r *http.Request) {
 	}
 
 	repo, ok := h.contentWritableRepoJSON(w, r, owner, repoName, claims.UserID)
+	if !ok {
+		return
+	}
+	refs, ok := h.refView(w, r, repo)
 	if !ok {
 		return
 	}
@@ -295,14 +349,14 @@ func (h *Handler) CreateTag(w http.ResponseWriter, r *http.Request) {
 	}
 	rules := h.Services.PushRule.RefCheck(r.Context(), repo, claims.UserID, plumbing.NewTagReferenceName(name), service.ByPerson)
 	secrets := h.Services.PushScan.ForRef(r.Context(), repo, claims.UserID, plumbing.NewTagReferenceName(name))
-	if err := h.Services.Code.CreateTagAs(r.Context(), owner, repoName, name, from, claims.UserID, rules, secrets.Check); err != nil {
+	if err := h.Services.Code.CreateTagAs(r.Context(), refs, name, from, claims.UserID, rules, secrets.Check); err != nil {
 		refuseRefForm(w, r, newTagErrorSlot, createRefStatus(err), err.Error())
 		return
 	}
 	secrets.Moved()
 	h.dispatchRefEvent(r.Context(), repo, claims.Username, "create", plumbing.NewTagReferenceName(name), "")
 
-	result, err := h.Services.Code.ListRefsPeeled(r.Context(), owner, repoName, repo.DefaultBranch)
+	result, err := h.Services.Code.ListRefsPeeled(r.Context(), refs, repo.DefaultBranch)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to list refs")
 		return
@@ -329,6 +383,10 @@ func (h *Handler) DeleteTag(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 
 	name := r.URL.Query().Get("name")
 	if name == "" {
@@ -345,15 +403,15 @@ func (h *Handler) DeleteTag(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
-	deletedSHA := h.Services.Code.RefHash(r.Context(), owner, repoName, plumbing.NewTagReferenceName(name))
-	if err := h.Services.Code.DeleteTag(r.Context(), owner, repoName, name); err != nil {
+	deletedSHA := h.Services.Code.RefHash(r.Context(), refs, plumbing.NewTagReferenceName(name))
+	if err := h.Services.Code.DeleteTag(r.Context(), refs, name); err != nil {
 		slog.Error("operation failed", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
 	h.dispatchRefEvent(r.Context(), repo, claims.Username, "delete", plumbing.NewTagReferenceName(name), deletedSHA)
 
-	result, err := h.Services.Code.ListRefsPeeled(r.Context(), owner, repoName, repo.DefaultBranch)
+	result, err := h.Services.Code.ListRefsPeeled(r.Context(), refs, repo.DefaultBranch)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "failed to list refs")
 		return
@@ -366,9 +424,13 @@ func (h *Handler) DeleteTag(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"deleted": name})
 }
 
+// The caller must not announce the delete of a branch that was private: only the delete itself can tell.
 func (h *Handler) dispatchRefEvent(ctx context.Context, repo *model.Repository, sender, event string, ref plumbing.ReferenceName, sha string) {
+	if ref.IsBranch() && event != "delete" && h.Services.InviteList.IsPrivate(ctx, repo, ref.Short()) {
+		return
+	}
 	if sha == "" {
-		sha = h.Services.Code.RefHash(ctx, repo.OwnerName, repo.Name, ref)
+		sha = h.Services.Code.RefHash(ctx, service.FullView(repo), ref)
 	}
 	refType := "branch"
 	if ref.IsTag() {

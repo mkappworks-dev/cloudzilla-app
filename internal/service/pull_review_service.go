@@ -43,6 +43,7 @@ type PullReviewService struct {
 	teams       *store.TeamStore
 	comments    *CommentService
 	code        *CodeService
+	access      *RefAccessService
 }
 
 func NewPullReviewService(reviews *store.PullReviewStore, pulls *store.PullStore, repos *store.RepoStore, protections *store.BranchProtectionStore) *PullReviewService {
@@ -66,6 +67,11 @@ func (s *PullReviewService) WithComments(c *CommentService) *PullReviewService {
 
 func (s *PullReviewService) WithCode(c *CodeService) *PullReviewService {
 	s.code = c
+	return s
+}
+
+func (s *PullReviewService) WithRefAccess(a *RefAccessService) *PullReviewService {
+	s.access = a
 	return s
 }
 
@@ -115,7 +121,7 @@ func (s *PullReviewService) SubmitReview(ctx context.Context, owner, repoName st
 		CommitSHA:  cmp.Or(seenSHA, pr.HeadSHA),
 	}
 	if s.code != nil && r.CommitSHA != "" {
-		if r.ReviewedBaseSHA, err = s.code.PullBaseSHA(ctx, owner, repoName, pr.BaseBranch, r.CommitSHA); err != nil {
+		if r.ReviewedBaseSHA, err = s.code.PullBaseSHA(ctx, FullViewOf(owner, repoName), pr.BaseBranch, r.CommitSHA); err != nil {
 			slog.Warn("submit review: base of the reviewed commit not recorded", "pull_id", pr.ID, "error", err)
 		}
 	}
@@ -134,7 +140,7 @@ func (s *PullReviewService) SubmitReview(ctx context.Context, owner, repoName st
 		s.comments.processMentions(ctx, *repo, summary, pr.Number, reviewerID, reviewerName)
 	}
 	if s.webhooks != nil {
-		s.webhooks.Dispatch(repo.ID, "pull_request_review", s.webhooks.ReviewPayload(*repo, *pr, *r, state, published))
+		s.webhooks.DispatchPull(repo.ID, pr.ID, "pull_request_review", s.webhooks.ReviewPayload(*repo, *pr, *r, state, published))
 	}
 	return r, nil
 }
@@ -236,6 +242,13 @@ func (s *PullReviewService) RequestReviewers(ctx context.Context, owner, repoNam
 		return fmt.Errorf("pull request not found: %w", err)
 	}
 	for _, u := range reviewers {
+		if sees, err := s.access.SeesPull(ctx, pr, &u.ID); err != nil {
+			return err
+		} else if !sees {
+			return ErrPullNotInvited
+		}
+	}
+	for _, u := range reviewers {
 		added, err := s.reviews.RequestReview(ctx, pr.ID, repo.ID, u.ID, u.Username)
 		if err != nil {
 			return fmt.Errorf("request review for user %d: %w", u.ID, err)
@@ -256,7 +269,7 @@ func (s *PullReviewService) RequestReviewers(ctx context.Context, owner, repoNam
 
 func (s *PullReviewService) dispatchReviewRequest(action string, repo *model.Repository, pr *model.PullRequest, reviewer *model.User, team *model.Team) {
 	if s.webhooks != nil {
-		s.webhooks.Dispatch(repo.ID, "pull_request", s.webhooks.ReviewRequestPayload(action, *repo, *pr, reviewer, team))
+		s.webhooks.DispatchPull(repo.ID, pr.ID, "pull_request", s.webhooks.ReviewRequestPayload(action, *repo, *pr, reviewer, team))
 	}
 }
 
@@ -354,14 +367,23 @@ func (s *PullReviewService) RequestTeams(ctx context.Context, owner, repoName st
 		return fmt.Errorf("pull request not found: %w", err)
 	}
 	grants := make([]*model.TeamRepoGrant, 0, len(slugs))
+	members := make([][]model.TeamMember, 0, len(slugs))
 	for _, slug := range slugs {
 		g, err := s.requestableTeam(ctx, repo, slug)
 		if err != nil {
 			return err
 		}
+		seen, err := s.membersWhoSee(ctx, pr, g.TeamID)
+		if err != nil {
+			return err
+		}
+		if pr.Lists.Hidden() && len(seen) == 0 {
+			return ErrPullNotInvited
+		}
 		grants = append(grants, g)
+		members = append(members, seen)
 	}
-	for _, g := range grants {
+	for i, g := range grants {
 		added, err := s.reviews.RequestTeam(ctx, pr.ID, g.TeamID, actorID)
 		if err != nil {
 			return err
@@ -370,11 +392,7 @@ func (s *PullReviewService) RequestTeams(ctx context.Context, owner, repoName st
 			continue
 		}
 		s.dispatchReviewRequest("review_requested", repo, pr, nil, &model.Team{ID: g.TeamID, Slug: g.TeamSlug, Name: g.TeamName})
-		members, err := s.teams.ListMembers(ctx, g.TeamID)
-		if err != nil {
-			return fmt.Errorf("list team members: %w", err)
-		}
-		for _, m := range members {
+		for _, m := range members[i] {
 			if pr.IsAuthor(m.UserID) {
 				continue
 			}
@@ -387,6 +405,24 @@ func (s *PullReviewService) RequestTeams(ctx context.Context, owner, repoName st
 	return nil
 }
 
+func (s *PullReviewService) membersWhoSee(ctx context.Context, pr *model.PullRequest, teamID int64) ([]model.TeamMember, error) {
+	members, err := s.teams.ListMembers(ctx, teamID)
+	if err != nil {
+		return nil, fmt.Errorf("list team members: %w", err)
+	}
+	seen := members[:0]
+	for _, m := range members {
+		sees, err := s.access.SeesPull(ctx, pr, &m.UserID)
+		if err != nil {
+			return nil, err
+		}
+		if sees {
+			seen = append(seen, m)
+		}
+	}
+	return seen, nil
+}
+
 // A team that can't review the repository is skipped: a CODEOWNERS line must not fail the pull request.
 func (s *PullReviewService) RequestOwnerTeams(ctx context.Context, owner, repoName string, pullNumber int, actorID int64, actorName string, owners []string) {
 	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
@@ -395,7 +431,7 @@ func (s *PullReviewService) RequestOwnerTeams(ctx context.Context, owner, repoNa
 	}
 	for _, slug := range TeamSlugsOf(repo, owners) {
 		err := s.RequestTeams(ctx, owner, repoName, pullNumber, actorID, actorName, []string{slug})
-		if err != nil && !errors.Is(err, ErrTeamNotRequestable) {
+		if err != nil && !errors.Is(err, ErrTeamNotRequestable) && !errors.Is(err, ErrPullNotInvited) {
 			slog.Warn("request CODEOWNERS team failed", "owner", owner, "repo", repoName, "team", slug, "error", err)
 		}
 	}
@@ -428,7 +464,8 @@ func (s *PullReviewService) ListTeamRequests(ctx context.Context, pullID int64) 
 	return s.reviews.ListTeamRequests(ctx, pullID)
 }
 
-func (s *PullReviewService) RequestableTeams(ctx context.Context, repo *model.Repository) ([]model.TeamRepoGrant, error) {
+// RequestableTeams are those with a member who sees pr.
+func (s *PullReviewService) RequestableTeams(ctx context.Context, repo *model.Repository, pr *model.PullRequest) ([]model.TeamRepoGrant, error) {
 	if s.teams == nil || repo.OrgID == 0 {
 		return nil, nil
 	}
@@ -436,7 +473,21 @@ func (s *PullReviewService) RequestableTeams(ctx context.Context, repo *model.Re
 	if err != nil {
 		return nil, err
 	}
-	return slices.DeleteFunc(grants, func(g model.TeamRepoGrant) bool {
+	grants = slices.DeleteFunc(grants, func(g model.TeamRepoGrant) bool {
 		return g.Role != model.RoleWriter && g.Role != model.RoleAdmin
-	}), nil
+	})
+	if !pr.Lists.Hidden() {
+		return grants, nil
+	}
+	invited := grants[:0]
+	for _, g := range grants {
+		seen, err := s.membersWhoSee(ctx, pr, g.TeamID)
+		if err != nil {
+			return nil, err
+		}
+		if len(seen) > 0 {
+			invited = append(invited, g)
+		}
+	}
+	return invited, nil
 }

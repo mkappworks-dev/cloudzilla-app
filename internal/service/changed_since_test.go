@@ -60,15 +60,15 @@ func TestChangedSince(t *testing.T) {
 	}
 	since := func(reviewed string) ([]string, bool) {
 		t.Helper()
-		head, _, err := svc.ResolveRef(ctx, "alice", "since", "feature")
+		head, _, err := svc.ResolveRef(ctx, FullViewOf("alice", "since"), "feature")
 		if err != nil {
 			t.Fatal(err)
 		}
-		stats, err := svc.PullDiffStats(ctx, "alice", "since", "main", "feature")
+		stats, err := svc.PullDiffStats(ctx, FullViewOf("alice", "since"), "main", "feature")
 		if err != nil {
 			t.Fatal(err)
 		}
-		changes, known, err := svc.ChangedSince(ctx, "alice", "since", model.ReviewedCommit{SHA: reviewed}, "main", head.Hash.String(), stats.Files)
+		changes, known, err := svc.ChangedSince(ctx, FullViewOf("alice", "since"), model.ReviewedCommit{SHA: reviewed}, "main", head.Hash.String(), stats.Files)
 		if err != nil {
 			t.Fatal(err)
 		}

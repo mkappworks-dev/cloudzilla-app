@@ -41,7 +41,7 @@ func TestCommitStatusService_ListRecentCommits(t *testing.T) {
 
 	svc := service.NewCommitStatusService(csStore, store.NewRepoStore(db), nil, nil, codeSvc)
 
-	commits, hasMore, err := svc.ListRecentCommits(ctx, repoID, ownerName, repoName, 1, 2)
+	commits, hasMore, err := svc.ListRecentCommits(ctx, service.FullView(&model.Repository{ID: repoID, OwnerName: ownerName, Name: repoName}), 1, 2)
 	if err != nil {
 		t.Fatalf("ListRecentCommits: %v", err)
 	}
@@ -58,7 +58,7 @@ func TestCommitStatusService_ListRecentCommits(t *testing.T) {
 		t.Errorf("unknown SHA subject = %q, want empty", commits[1].Subject)
 	}
 
-	commits, hasMore, err = svc.ListRecentCommits(ctx, repoID, ownerName, repoName, 2, 2)
+	commits, hasMore, err = svc.ListRecentCommits(ctx, service.FullView(&model.Repository{ID: repoID, OwnerName: ownerName, Name: repoName}), 2, 2)
 	if err != nil {
 		t.Fatalf("ListRecentCommits page 2: %v", err)
 	}

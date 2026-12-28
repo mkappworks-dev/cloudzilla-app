@@ -109,7 +109,7 @@ func TestCodeService_GetCommitActivityAndFrequency(t *testing.T) {
 		insightsCommit{now.Add(-1 * day), "Ada", "ada@example.com", 4},
 	)
 
-	activity, err := svc.GetCommitActivity(context.Background(), "ada", "proj")
+	activity, err := svc.GetCommitActivity(context.Background(), FullViewOf("ada", "proj"))
 	if err != nil {
 		t.Fatalf("GetCommitActivity: %v", err)
 	}
@@ -137,7 +137,7 @@ func TestCodeService_GetCommitActivityAndFrequency(t *testing.T) {
 		t.Errorf("per-week totals wrong: %v", byWeek)
 	}
 
-	freq, err := svc.GetCodeFrequency(context.Background(), "ada", "proj")
+	freq, err := svc.GetCodeFrequency(context.Background(), FullViewOf("ada", "proj"))
 	if err != nil {
 		t.Fatalf("GetCodeFrequency: %v", err)
 	}
@@ -166,26 +166,26 @@ func TestCodeService_Insights_EmptyAndMissingRepo(t *testing.T) {
 	t.Parallel()
 	svc := newInsightsRepo(t, "ada", "empty")
 
-	if _, err := svc.GetCommitActivity(context.Background(), "ada", "empty"); !errors.Is(err, ErrEmptyRepo) {
+	if _, err := svc.GetCommitActivity(context.Background(), FullViewOf("ada", "empty")); !errors.Is(err, ErrEmptyRepo) {
 		t.Errorf("GetCommitActivity empty: err = %v, want ErrEmptyRepo", err)
 	}
-	if _, err := svc.GetCodeFrequency(context.Background(), "ada", "empty"); !errors.Is(err, ErrEmptyRepo) {
+	if _, err := svc.GetCodeFrequency(context.Background(), FullViewOf("ada", "empty")); !errors.Is(err, ErrEmptyRepo) {
 		t.Errorf("GetCodeFrequency empty: err = %v, want ErrEmptyRepo", err)
 	}
-	if _, err := svc.GetContributors(context.Background(), "ada", "empty", "main"); err == nil {
+	if _, err := svc.GetContributors(context.Background(), FullViewOf("ada", "empty"), "main"); err == nil {
 		t.Error("GetContributors on an empty repo must fail to resolve the ref")
 	}
 
-	if _, err := svc.GetCommitActivity(context.Background(), "ada", "missing"); !errors.Is(err, gogit.ErrRepositoryNotExists) {
+	if _, err := svc.GetCommitActivity(context.Background(), FullViewOf("ada", "missing")); !errors.Is(err, gogit.ErrRepositoryNotExists) {
 		t.Errorf("GetCommitActivity missing: err = %v, want ErrRepositoryNotExists", err)
 	}
-	if _, err := svc.GetCodeFrequency(context.Background(), "ada", "missing"); !errors.Is(err, gogit.ErrRepositoryNotExists) {
+	if _, err := svc.GetCodeFrequency(context.Background(), FullViewOf("ada", "missing")); !errors.Is(err, gogit.ErrRepositoryNotExists) {
 		t.Errorf("GetCodeFrequency missing: err = %v, want ErrRepositoryNotExists", err)
 	}
-	if _, err := svc.GetContributors(context.Background(), "ada", "missing", "main"); !errors.Is(err, gogit.ErrRepositoryNotExists) {
+	if _, err := svc.GetContributors(context.Background(), FullViewOf("ada", "missing"), "main"); !errors.Is(err, gogit.ErrRepositoryNotExists) {
 		t.Errorf("GetContributors missing: err = %v, want ErrRepositoryNotExists", err)
 	}
-	if _, err := svc.GetCommitActivity(context.Background(), "../escape", "x"); err == nil {
+	if _, err := svc.GetCommitActivity(context.Background(), FullViewOf("../escape", "x")); err == nil {
 		t.Error("an unsafe owner must not open a repository")
 	}
 }
@@ -201,7 +201,7 @@ func TestCodeService_GetContributors_AggregatesByEmailAndSorts(t *testing.T) {
 		insightsCommit{now.Add(-2 * h), "Ada", "ada@example.com", 7},
 	)
 
-	got, err := svc.GetContributors(context.Background(), "ada", "proj", "master")
+	got, err := svc.GetContributors(context.Background(), FullViewOf("ada", "proj"), "master")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,7 +212,7 @@ func TestCodeService_GetContributors_AggregatesByEmailAndSorts(t *testing.T) {
 	if ada.Email != "ada@example.com" || ada.Commits != 3 || bob.Email != "bob@example.com" || bob.Commits != 1 {
 		t.Fatalf("order/commits wrong: %+v", got)
 	}
-	if _, err := svc.GetContributors(context.Background(), "ada", "proj", "no-such-branch"); err == nil {
+	if _, err := svc.GetContributors(context.Background(), FullViewOf("ada", "proj"), "no-such-branch"); err == nil {
 		t.Error("unknown ref must be an error")
 	}
 }
@@ -228,7 +228,7 @@ func TestCodeService_CommitsPerDayAndWeek_CountEveryAuthorBehindAMergeOfOldWork(
 		insightsCommit{now, "Bob", "bob@example.com", 4},
 	)
 
-	days, err := svc.CommitsPerDay(context.Background(), "ada", "proj", "master", 90)
+	days, err := svc.CommitsPerDay(context.Background(), FullViewOf("ada", "proj"), "master", 90)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -236,7 +236,7 @@ func TestCodeService_CommitsPerDayAndWeek_CountEveryAuthorBehindAMergeOfOldWork(
 	if len(days) != 90 || days[today] != 2 || days[today.Add(-2*day)] != 1 || days[today.Add(-1*day)] != 0 {
 		t.Errorf("days = %d, today = %d, two days ago = %d", len(days), days[today], days[today.Add(-2*day)])
 	}
-	weeks, err := svc.CommitsPerWeek(context.Background(), "ada", "proj", "master", 12)
+	weeks, err := svc.CommitsPerWeek(context.Background(), FullViewOf("ada", "proj"), "master", 12)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -247,7 +247,7 @@ func TestCodeService_CommitsPerDayAndWeek_CountEveryAuthorBehindAMergeOfOldWork(
 	if len(weeks) != 12 || total != 3 || weeks[11] < 2 {
 		t.Errorf("weeks = %v, want 3 commits, at least 2 of them in the last week", weeks)
 	}
-	if n, err := svc.CommitCount(context.Background(), "ada", "proj", "master"); err != nil || n != 4 {
+	if n, err := svc.CommitCount(context.Background(), FullViewOf("ada", "proj"), "master"); err != nil || n != 4 {
 		t.Errorf("commit count = %d, %v, want 4", n, err)
 	}
 }
@@ -332,7 +332,7 @@ func TestCodeService_History_DoesNotRetryATooLongWalk(t *testing.T) {
 		t.Fatal(err)
 	}
 	svc.histories.put(head.Hash, repoHistory{tooLong: true})
-	if _, err := svc.CommitCount(context.Background(), "ada", "proj", "master"); !errors.Is(err, errHistoryTooLong) {
+	if _, err := svc.CommitCount(context.Background(), FullViewOf("ada", "proj"), "master"); !errors.Is(err, errHistoryTooLong) {
 		t.Errorf("err = %v, want errHistoryTooLong", err)
 	}
 }

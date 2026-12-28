@@ -27,6 +27,7 @@ templ Tree(data view.TreeData) {
 				AddDir:     data.Path,
 				CloneHTTP:  data.CloneHTTP,
 				CloneSSH:   data.CloneSSH,
+				CloneHidesPrivate: data.CloneHidesPrivate,
 				ZipRef:     data.AddRef,
 			}) {
 				@components.CodePath(codePathCrumbs(data.Breadcrumbs))

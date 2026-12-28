@@ -43,12 +43,12 @@ func ParseClosingRefs(text string) []ClosingRef {
 }
 
 // Call it before the merge: a fast-forward leaves nothing between the two afterwards.
-func (s *CodeService) ClosingRefsInMerge(ctx context.Context, owner, repoName, base string, headHash plumbing.Hash) ([]ClosingRef, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) ClosingRefsInMerge(ctx context.Context, v RefView, base string, headHash plumbing.Hash) ([]ClosingRef, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
-	baseCommit, _, err := resolveRef(repo, base)
+	baseCommit, _, err := v.resolve(ctx, repo, base)
 	if err != nil {
 		return nil, err
 	}

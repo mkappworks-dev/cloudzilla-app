@@ -349,6 +349,10 @@ func formatNotifEmail(n *model.Notification, base string) (subject, body string)
 		subject = fmt.Sprintf("[%s/%s] Mirror sync is failing", n.OwnerName, n.RepoName)
 		body = fmt.Sprintf("<p>The mirror %s/%s stopped syncing: %s</p><p>It retries with backoff. <a href=\"%s\">Check the mirror settings</a>.</p>",
 			owner, repo, html.EscapeString(n.SubjectTitle), n.SubjectURL)
+	case model.NotifBranchInvite:
+		subject = fmt.Sprintf("[%s/%s] %s invited you to the private branch %s", n.OwnerName, n.RepoName, n.ActorName, n.SubjectTitle)
+		body = fmt.Sprintf("<p><strong>%s</strong> invited you to the private branch <a href=\"%s\">%s</a> in %s/%s. Its pull requests and the branches built on it are open to you too.</p>",
+			actor, n.SubjectURL, html.EscapeString(n.SubjectTitle), owner, repo)
 	case model.NotifFollowed:
 		subject = fmt.Sprintf("%s started following you", n.ActorName)
 		body = fmt.Sprintf("<p><a href=\"%s\"><strong>%s</strong></a> started following you.</p>", n.SubjectURL, actor)

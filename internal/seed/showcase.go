@@ -94,7 +94,7 @@ func (s *seeder) seedShowcase() error {
 			labels: map[string]int64{}, milestones: map[string]*model.Milestone{},
 			issues: map[string]*model.Issue{}, pulls: map[string]*model.PullRequest{},
 		}
-		for _, step := range []func() error{c.details, c.seedMilestones, c.seedIssues, c.seedPrivateIssue, c.seedPulls, c.seedConflict, c.seedStacks, c.seedUnopenedBranch, c.seedBoard, c.seedDiscussions, c.seedWiki} {
+		for _, step := range []func() error{c.details, c.seedMilestones, c.seedIssues, c.seedPrivateIssue, c.seedPulls, c.seedConflict, c.seedStacks, c.seedPrivateBranch, c.seedUnopenedBranch, c.seedBoard, c.seedDiscussions, c.seedWiki} {
 			if err := step(); err != nil {
 				return fmt.Errorf("%s/%s: %w", r.OwnerName, r.Name, err)
 			}
@@ -309,7 +309,7 @@ func (c *showcase) seedPulls() error {
 	} {
 		author := c.crew(1 + len(c.pulls))
 		file := "docs/notes/" + p.key + ".md"
-		ref, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, r.OwnerName, r.Name, "main", p.branch, file, []byte(notePage(p.about.title)), author.author, p.title)
+		ref, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, service.FullView(c.r.Repository), "main", p.branch, file, []byte(notePage(p.about.title)), author.author, p.title)
 		if err != nil {
 			return fmt.Errorf("branch %s: %w", p.branch, err)
 		}
@@ -338,7 +338,7 @@ func (c *showcase) seedPulls() error {
 			return err
 		}
 		for _, k := range p.checks {
-			if err := c.svcs.CommitStatus.Upsert(c.ctx, r.OwnerName, r.Name, ref.New.String(), &model.CommitStatus{
+			if err := c.svcs.CommitStatus.Upsert(c.ctx, service.FullView(r.Repository), ref.New.String(), &model.CommitStatus{
 				State: k.state, Context: k.context, Description: k.description,
 				TargetURL: "https://ci.example/" + r.Name + "/" + k.context, CreatorID: c.owner.ID,
 			}); err != nil {
@@ -423,7 +423,7 @@ func (c *showcase) seedConflict() error {
 		{head, "500", author},
 	} {
 		page := strings.Replace(notePage("Limits"), "limit is 100", "limit is "+b.limit, 1)
-		if _, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, r.OwnerName, r.Name, "main", b.branch, "docs/notes/limits.md", []byte(page),
+		if _, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, service.FullView(c.r.Repository), "main", b.branch, "docs/notes/limits.md", []byte(page),
 			b.by.author, "docs: set the default limit to "+b.limit); err != nil {
 			return fmt.Errorf("branch %s: %w", b.branch, err)
 		}
@@ -456,7 +456,7 @@ func (c *showcase) seedStacks() error {
 	}
 	heads := map[string]string{}
 	for _, p := range stacked {
-		ref, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, r.OwnerName, r.Name, p.base, prefix+p.key, "docs/notes/"+p.key+".md", []byte(notePage(p.title)), c.owner.author, p.title)
+		ref, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, service.FullView(c.r.Repository), p.base, prefix+p.key, "docs/notes/"+p.key+".md", []byte(notePage(p.title)), c.owner.author, p.title)
 		if err != nil {
 			return fmt.Errorf("branch %s: %w", prefix+p.key, err)
 		}
@@ -468,7 +468,7 @@ func (c *showcase) seedStacks() error {
 		{"api", "errors", "feat" + scope + "describe the errors"},
 		{"reader", "cleanup", "refactor" + scope + "plan the cleanup"},
 	} {
-		ref, err := c.svcs.Code.CommitFile(c.ctx, r.OwnerName, r.Name, prefix+late.key, "docs/notes/"+late.file+".md", []byte(notePage(late.title)), c.owner.author, late.title)
+		ref, err := c.svcs.Code.CommitFile(c.ctx, service.FullView(c.r.Repository), prefix+late.key, "docs/notes/"+late.file+".md", []byte(notePage(late.title)), c.owner.author, late.title)
 		if err != nil {
 			return fmt.Errorf("branch %s: %w", prefix+late.key, err)
 		}
@@ -484,7 +484,7 @@ func (c *showcase) seedStacks() error {
 		c.pulls[p.key] = pr
 		c.report.Pulls++
 		c.event(c.owner, r, model.EventPROpened, map[string]any{"number": pr.Number, "title": pr.Title})
-		if err := c.svcs.CommitStatus.Upsert(c.ctx, r.OwnerName, r.Name, heads[p.key], &model.CommitStatus{
+		if err := c.svcs.CommitStatus.Upsert(c.ctx, service.FullView(r.Repository), heads[p.key], &model.CommitStatus{
 			State: model.CommitStatusSuccess, Context: "tests", Description: "128 tests passed",
 			TargetURL: "https://ci.example/" + r.Name + "/tests", CreatorID: c.owner.ID,
 		}); err != nil {
@@ -499,12 +499,44 @@ func (c *showcase) seedStacks() error {
 	return nil
 }
 
+// In one repository only: its first private branch closes a repository's unreachable commits to its readers for good.
+func (c *showcase) seedPrivateBranch() error {
+	r := c.r
+	if c.hasPrivateBranch || r.Private || len(r.contributors) < 2 {
+		return nil
+	}
+	c.hasPrivateBranch = true
+	invited := c.crew(1)
+	if invited.ID == c.owner.ID {
+		invited = c.crew(0)
+	}
+	const branch, title = "security/session-expiry", "fix: end a session when its password changes"
+	view, err := c.svcs.RefAccess.View(c.ctx, r.Repository, &c.owner.ID)
+	if err != nil {
+		return err
+	}
+	if _, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, view.CreatingPrivate(0), "main", branch, "docs/notes/session-expiry.md",
+		[]byte(notePage("Sessions end with the password")), c.owner.author, title); err != nil {
+		return fmt.Errorf("branch %s: %w", branch, err)
+	}
+	c.report.Commits++
+	pr, err := c.svcs.Pull.Create(c.ctx, r.OwnerName, r.Name, c.owner.ID, title, "Private until the release with the fix is out.", branch, "main", false, nil)
+	if err != nil {
+		return err
+	}
+	c.report.Pulls++
+	if pr.Lists == nil || pr.Lists.Head == nil {
+		return fmt.Errorf("pull request #%d of %s is visible to everyone", pr.Number, branch)
+	}
+	return c.svcs.InviteList.Invite(c.ctx, r.Repository, c.owner.ID, *pr.Lists.Head, invited.Username)
+}
+
 // Work nobody has opened a pull request for, which the new pull request page suggests. That page takes the newest
 // branch and breaks ties by name, so this runs after the other branches and sorts before them.
 func (c *showcase) seedUnopenedBranch() error {
 	branch := "chore/" + c.st.area + "-notes"
 	title := "docs: collect notes on " + c.st.area
-	update, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, c.r.OwnerName, c.r.Name, "main", branch, "docs/notes/"+c.st.area+".md",
+	update, err := c.svcs.Code.CommitFileOnNewBranch(c.ctx, service.FullView(c.r.Repository), "main", branch, "docs/notes/"+c.st.area+".md",
 		[]byte(notePage("Notes on "+c.st.area)), c.owner.author, title)
 	if err != nil {
 		return fmt.Errorf("branch %s: %w", branch, err)

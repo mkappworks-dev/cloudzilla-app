@@ -13,10 +13,10 @@ import (
 
 func TestSplitRefPath(t *testing.T) {
 	r := newTipTestRepo(t)
-	if err := r.svc.CreateBranch(context.Background(), r.owner, r.name, "fix/render-cache", "main"); err != nil {
+	if err := r.svc.CreateBranch(context.Background(), FullViewOf(r.owner, r.name), "fix/render-cache", "main"); err != nil {
 		t.Fatalf("create fix/render-cache: %v", err)
 	}
-	if err := r.svc.CreateTag(context.Background(), r.owner, r.name, "v1/rc", "main"); err != nil {
+	if err := r.svc.CreateTag(context.Background(), FullViewOf(r.owner, r.name), "v1/rc", "main"); err != nil {
 		t.Fatalf("create v1/rc: %v", err)
 	}
 
@@ -33,7 +33,7 @@ func TestSplitRefPath(t *testing.T) {
 	}
 	check := func(t *testing.T) {
 		for _, tt := range tests {
-			ref, path := r.svc.SplitRefPath(context.Background(), r.owner, r.name, tt.in)
+			ref, path := r.svc.SplitRefPath(context.Background(), FullViewOf(r.owner, r.name), tt.in)
 			if ref != tt.ref || path != tt.path {
 				t.Errorf("SplitRefPath(%q) = %q, %q; want %q, %q", tt.in, ref, path, tt.ref, tt.path)
 			}
@@ -55,7 +55,7 @@ func newTagTestRepo(t *testing.T) *tipTestRepo {
 	if err := r.repo.Storer.SetReference(plumbing.NewSymbolicReference(plumbing.HEAD, plumbing.NewBranchReferenceName("main"))); err != nil {
 		t.Fatalf("point HEAD at main: %v", err)
 	}
-	if err := r.svc.CreateTag(context.Background(), r.owner, r.name, "v1-light", "main"); err != nil {
+	if err := r.svc.CreateTag(context.Background(), FullViewOf(r.owner, r.name), "v1-light", "main"); err != nil {
 		t.Fatalf("create lightweight tag: %v", err)
 	}
 	annotated := annotateTag(t, r.repo, "v1-annotated", r.mainTip)
@@ -79,7 +79,7 @@ func TestTagRefs_ResolveToTaggedCommit(t *testing.T) {
 	r := newTagTestRepo(t)
 	for _, tag := range []string{"v1-light", "v1-annotated", "v1-nested"} {
 		t.Run(tag, func(t *testing.T) {
-			commit, displayRef, err := r.svc.ResolveRef(context.Background(), r.owner, r.name, tag)
+			commit, displayRef, err := r.svc.ResolveRef(context.Background(), FullViewOf(r.owner, r.name), tag)
 			if err != nil {
 				t.Fatalf("ResolveRef: %v", err)
 			}
@@ -87,7 +87,7 @@ func TestTagRefs_ResolveToTaggedCommit(t *testing.T) {
 				t.Errorf("ResolveRef = %s, %q; want %s, %q", commit.Hash, displayRef, r.mainTip, tag)
 			}
 
-			tree, err := r.svc.GetTree(context.Background(), r.owner, r.name, tag, "")
+			tree, err := r.svc.GetTree(context.Background(), FullViewOf(r.owner, r.name), tag, "")
 			if err != nil {
 				t.Fatalf("GetTree: %v", err)
 			}
@@ -95,7 +95,7 @@ func TestTagRefs_ResolveToTaggedCommit(t *testing.T) {
 				t.Errorf("GetTree entries = %v, want a.txt and m.txt", tree.Entries)
 			}
 
-			blob, err := r.svc.GetBlob(context.Background(), r.owner, r.name, tag, "m.txt")
+			blob, err := r.svc.GetBlob(context.Background(), FullViewOf(r.owner, r.name), tag, "m.txt")
 			if err != nil {
 				t.Fatalf("GetBlob: %v", err)
 			}
@@ -121,7 +121,7 @@ func TestTagRefs_TagOfNonCommitIsNotFound(t *testing.T) {
 
 	for _, tag := range []string{"tree-tag", "blob-tag", "nested-blob-tag"} {
 		t.Run(tag, func(t *testing.T) {
-			if _, _, err := r.svc.ResolveRef(context.Background(), r.owner, r.name, tag); !errors.Is(err, ErrRefNotFound) {
+			if _, _, err := r.svc.ResolveRef(context.Background(), FullViewOf(r.owner, r.name), tag); !errors.Is(err, ErrRefNotFound) {
 				t.Errorf("ResolveRef err = %v, want ErrRefNotFound", err)
 			}
 		})
@@ -130,7 +130,7 @@ func TestTagRefs_TagOfNonCommitIsNotFound(t *testing.T) {
 
 func TestListRefsPeeled_TagHashIsTaggedCommit(t *testing.T) {
 	r := newTagTestRepo(t)
-	refs, err := r.svc.ListRefsPeeled(context.Background(), r.owner, r.name, "main")
+	refs, err := r.svc.ListRefsPeeled(context.Background(), FullViewOf(r.owner, r.name), "main")
 	if err != nil {
 		t.Fatalf("ListRefsPeeled: %v", err)
 	}
@@ -147,15 +147,15 @@ func TestListRefsPeeled_TagHashIsTaggedCommit(t *testing.T) {
 
 func TestResolveRef_ANameIsNeverReadAsTheCommitItStartsWith(t *testing.T) {
 	r := newTipTestRepo(t)
-	commit, _, err := r.svc.ResolveRef(context.Background(), r.owner, r.name, "main")
+	commit, _, err := r.svc.ResolveRef(context.Background(), FullViewOf(r.owner, r.name), "main")
 	if err != nil {
 		t.Fatal(err)
 	}
 	sha := commit.Hash.String()
-	if got, _, err := r.svc.ResolveRef(context.Background(), r.owner, r.name, sha); err != nil || got.Hash != commit.Hash {
+	if got, _, err := r.svc.ResolveRef(context.Background(), FullViewOf(r.owner, r.name), sha); err != nil || got.Hash != commit.Hash {
 		t.Errorf("full SHA = %v, %v", got, err)
 	}
-	if got, _, err := r.svc.ResolveRef(context.Background(), r.owner, r.name, sha+"-x"); err == nil {
+	if got, _, err := r.svc.ResolveRef(context.Background(), FullViewOf(r.owner, r.name), sha+"-x"); err == nil {
 		t.Errorf("a name that starts with a SHA resolved to %s", got.Hash)
 	}
 }

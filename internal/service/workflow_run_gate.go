@@ -22,7 +22,13 @@ const (
 	reviewExpiry   = 30 * 24 * time.Hour
 )
 
-func supersededBy(number int) string { return fmt.Sprintf("Superseded by run #%d", number) }
+// supersededBy doesn't name a private Run: the older one can be visible.
+func supersededBy(run *model.WorkflowRun) string {
+	if run.Private() {
+		return "Superseded by a newer run"
+	}
+	return fmt.Sprintf("Superseded by run #%d", run.Number)
+}
 
 // gate decides about a Job whose needs and if have passed. It reads the rules every time, so tightening an environment
 // covers the Jobs that already wait.
@@ -81,7 +87,7 @@ func (s *WorkflowRunService) gate(ctx context.Context, tx *store.WorkflowRunTx, 
 		if err != nil {
 			return "", "", false, err
 		}
-		if newer != 0 {
+		if newer != nil {
 			return model.CIStatusCancelled, supersededBy(newer), true, nil
 		}
 	}
@@ -199,7 +205,7 @@ func (s *WorkflowRunService) supersedeAtGate(ctx context.Context, tx *store.Work
 		if err != nil {
 			return err
 		}
-		if err := s.cancelAtGate(ctx, tx, locked, repo, supersededBy(run.Number), func(j *model.WorkflowJob) bool {
+		if err := s.cancelAtGate(ctx, tx, locked, repo, supersededBy(run), func(j *model.WorkflowJob) bool {
 			return j.AtGate() && j.EnvironmentID != nil && *j.EnvironmentID == envID
 		}); err != nil {
 			return err

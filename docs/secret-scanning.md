@@ -262,6 +262,13 @@ Everything on the Security tab (list, alert page, rules in effect, close, reopen
 org owner, a `writer` or `admin` collaborator, or a team with write. Snippets are masked for all of them. A reader or an
 anonymous visitor gets the missing-repository `404` and sees no tab or count.
 
+An alert found only on [private branches](./private-branches.md) is shown to the people on their Invite lists and to
+repository admins. Anyone else with write access gets the `404` of an unused number, and the lists, counts and the
+issues page leave the alert out. Each location and event keeps the Invite list of the ref it was found on. When a merge,
+**Make visible** or a revealed pull request publishes the commit, the list is cleared and every writer sees the alert,
+but its events still don't name the private branch. A commit merged into a branch of another Invite list keeps its alert
+on the first list until it is published.
+
 The actions are plain form `POST`s that redirect (`303`) to the alert page, not HTMX swaps:
 `POST …/security/secrets/{n}/close` (`resolution`), `…/reopen`, `…/allow` (`resolution`). Routes are in
 `internal/router/router.go`; handlers in `security_handler.go` and `security_page_handler.go`.

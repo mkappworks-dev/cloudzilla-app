@@ -268,7 +268,7 @@ func (h *Handler) UnlinkIssuePull(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) setIssuePullLink(w http.ResponseWriter, r *http.Request, link bool) {
-	owner, repoName, issueNumber, _, userID, ok := h.issueWriteContext(w, r)
+	owner, repoName, issueNumber, repo, userID, ok := h.issueWriteContext(w, r)
 	if !ok {
 		return
 	}
@@ -277,7 +277,7 @@ func (h *Handler) setIssuePullLink(w http.ResponseWriter, r *http.Request, link 
 		writeError(w, http.StatusBadRequest, "invalid pull number")
 		return
 	}
-	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, pullNumber)
+	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, pullNumber, viewerOf(r))
 	if err != nil {
 		writeError(w, http.StatusNotFound, "pull request not found")
 		return
@@ -305,18 +305,19 @@ func (h *Handler) setIssuePullLink(w http.ResponseWriter, r *http.Request, link 
 		} else {
 			toast(w, "success", "Pull request unlinked")
 		}
-		h.renderIssueLinkedPullsFragment(w, r, owner, repoName, issueNumber, userID, true)
+		h.renderIssueLinkedPullsFragment(w, r, repo, issueNumber, userID, true)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
-func (h *Handler) renderIssueLinkedPullsFragment(w http.ResponseWriter, r *http.Request, owner, repoName string, issueNumber int, viewerID int64, canWrite bool) {
+func (h *Handler) renderIssueLinkedPullsFragment(w http.ResponseWriter, r *http.Request, repo *model.Repository, issueNumber int, viewerID int64, canWrite bool) {
+	owner, repoName := repo.OwnerName, repo.Name
 	linked, err := h.Services.Issue.LinkedPRs(r.Context(), owner, repoName, issueNumber, &viewerID)
 	if err != nil {
 		slog.Warn("issue linked pulls fragment: linked list failed", "owner", owner, "repo", repoName, "error", err)
 	}
-	all, err := h.Services.Pull.List(r.Context(), owner, repoName)
+	all, err := h.Services.Pull.List(r.Context(), h.embeddedRefs(r.Context(), repo, &viewerID))
 	if err != nil {
 		slog.Warn("issue linked pulls fragment: repo PR list failed", "owner", owner, "repo", repoName, "error", err)
 	}

@@ -19,23 +19,24 @@ import (
 )
 
 // Answers the missing-repo 404 to anyone who cannot write, so the tab does not reveal itself.
-func (h *Handler) securityRepo(w http.ResponseWriter, r *http.Request) (*model.Repository, int64, bool) {
+func (h *Handler) securityRepo(w http.ResponseWriter, r *http.Request) (*model.Repository, service.RefView, int64, bool) {
 	repo, err := h.Services.Repo.Get(r.Context(), chi.URLParam(r, "owner"), chi.URLParam(r, "repo"))
 	viewer := viewerOf(r)
 	if err != nil || viewer == nil || !h.Services.Repo.CanWrite(r.Context(), repo, *viewer) {
 		h.NotFound(w, r)
-		return nil, 0, false
+		return nil, service.RefView{}, 0, false
 	}
-	return repo, *viewer, true
+	refs, ok := h.refView(w, r, repo)
+	return repo, refs, *viewer, ok
 }
 
-func (h *Handler) securityAlert(w http.ResponseWriter, r *http.Request, repo *model.Repository) (*model.SecretScanAlert, bool) {
+func (h *Handler) securityAlert(w http.ResponseWriter, r *http.Request, repo *model.Repository, refs service.RefView) (*model.SecretScanAlert, bool) {
 	number, err := strconv.Atoi(chi.URLParam(r, "number"))
 	if err != nil {
 		h.NotFound(w, r)
 		return nil, false
 	}
-	alert, err := h.Services.SecretAlert.Get(r.Context(), repo.ID, number)
+	alert, err := h.Services.SecretAlert.Get(r.Context(), refs, number)
 	if errors.Is(err, service.ErrSecretAlertNotFound) {
 		h.NotFound(w, r)
 		return nil, false
@@ -49,7 +50,7 @@ func (h *Handler) securityAlert(w http.ResponseWriter, r *http.Request, repo *mo
 }
 
 func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
-	repo, _, ok := h.securityRepo(w, r)
+	repo, refs, _, ok := h.securityRepo(w, r)
 	if !ok {
 		return
 	}
@@ -69,7 +70,7 @@ func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 		page = p
 	}
 
-	alerts, total, err := h.Services.SecretAlert.List(ctx, repo.ID, state, typeID, page)
+	alerts, total, err := h.Services.SecretAlert.List(ctx, refs, state, typeID, page)
 	if err != nil {
 		slog.Error("security: list alerts failed", "repo_id", repo.ID, "error", err)
 		h.ServerError(w, r)
@@ -80,7 +81,7 @@ func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 		if st == state {
 			continue
 		}
-		_, counts[st], err = h.Services.SecretAlert.List(ctx, repo.ID, st, typeID, 1)
+		_, counts[st], err = h.Services.SecretAlert.List(ctx, refs, st, typeID, 1)
 		if err != nil {
 			slog.Error("security: count alerts failed", "repo_id", repo.ID, "error", err)
 			h.ServerError(w, r)
@@ -113,7 +114,7 @@ func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 
 	names := newUsernameCache(h.Services.User)
 	for _, a := range alerts {
-		data.Rows = append(data.Rows, h.securityRow(ctx, repo, a, names))
+		data.Rows = append(data.Rows, h.securityRow(ctx, repo, refs, a, names))
 	}
 	if page > 1 {
 		data.PrevURL = securityListURL(base, state, typeID, page-1)
@@ -169,7 +170,7 @@ func (h *Handler) canManageRepo(r *http.Request, repo *model.Repository) bool {
 	return viewer != nil && h.Services.Repo.CanManage(r.Context(), repo, *viewer)
 }
 
-func (h *Handler) securityRow(ctx context.Context, repo *model.Repository, a model.SecretScanAlert, names *usernameCache) view.SecretAlertRow {
+func (h *Handler) securityRow(ctx context.Context, repo *model.Repository, refs service.RefView, a model.SecretScanAlert, names *usernameCache) view.SecretAlertRow {
 	row := view.SecretAlertRow{
 		Number:      a.Number,
 		URL:         "/" + repo.OwnerName + "/" + repo.Name + "/security/secrets/" + strconv.Itoa(a.Number),
@@ -193,7 +194,7 @@ func (h *Handler) securityRow(ctx context.Context, repo *model.Repository, a mod
 			row.ClosedBy = names.get(ctx, *a.ResolvedBy)
 		}
 	}
-	locs, err := h.Services.SecretAlert.Locations(ctx, a.ID)
+	locs, err := h.Services.SecretAlert.Locations(ctx, refs, a.ID)
 	if err != nil {
 		slog.Warn("security: load locations failed", "alert_id", a.ID, "error", err)
 	}
@@ -204,7 +205,7 @@ func (h *Handler) securityRow(ctx context.Context, repo *model.Repository, a mod
 			row.CommitURL = "/" + repo.OwnerName + "/" + repo.Name + "/commit/" + loc.CommitSHA
 		}
 	}
-	if evs, err := h.Services.SecretAlert.Events(ctx, a.ID); err == nil {
+	if evs, err := h.Services.SecretAlert.Events(ctx, refs, a.ID); err == nil {
 		if ev := firstSighting(evs); ev != nil && ev.ActorID != nil {
 			row.Pusher = names.get(ctx, *ev.ActorID)
 		}
@@ -237,11 +238,11 @@ func firstSighting(evs []model.SecretScanEvent) *model.SecretScanEvent {
 }
 
 func (h *Handler) PageSecurityAlert(w http.ResponseWriter, r *http.Request) {
-	repo, _, ok := h.securityRepo(w, r)
+	repo, refs, _, ok := h.securityRepo(w, r)
 	if !ok {
 		return
 	}
-	alert, ok := h.securityAlert(w, r, repo)
+	alert, ok := h.securityAlert(w, r, repo, refs)
 	if !ok {
 		return
 	}
@@ -249,13 +250,13 @@ func (h *Handler) PageSecurityAlert(w http.ResponseWriter, r *http.Request) {
 	base := "/" + repo.OwnerName + "/" + repo.Name
 	names := newUsernameCache(h.Services.User)
 
-	locs, err := h.Services.SecretAlert.Locations(ctx, alert.ID)
+	locs, err := h.Services.SecretAlert.Locations(ctx, refs, alert.ID)
 	if err != nil {
 		slog.Error("security: load locations failed", "alert_id", alert.ID, "error", err)
 		h.ServerError(w, r)
 		return
 	}
-	events, err := h.Services.SecretAlert.Events(ctx, alert.ID)
+	events, err := h.Services.SecretAlert.Events(ctx, refs, alert.ID)
 	if err != nil {
 		slog.Error("security: load events failed", "alert_id", alert.ID, "error", err)
 		h.ServerError(w, r)
@@ -316,7 +317,7 @@ func (h *Handler) PageSecurityAlert(w http.ResponseWriter, r *http.Request) {
 		if data.OnDefaultBranch || !hasCommit(l.CommitSHA) {
 			continue
 		}
-		if on, err := h.Services.Code.CommitOnBranch(ctx, repo.OwnerName, repo.Name, l.CommitSHA, repo.DefaultBranch); err == nil && on {
+		if on, err := h.Services.Code.CommitOnBranch(ctx, refs, l.CommitSHA, repo.DefaultBranch); err == nil && on {
 			data.OnDefaultBranch = true
 			data.DefaultCommit = view.ShortSHA(l.CommitSHA)
 			data.DefaultCommitURL = base + "/commit/" + l.CommitSHA
@@ -328,7 +329,7 @@ func (h *Handler) PageSecurityAlert(w http.ResponseWriter, r *http.Request) {
 	} else if loc != nil {
 		data.CommitShort = view.ShortSHA(loc.CommitSHA)
 		data.CommitURL = base + "/commit/" + loc.CommitSHA
-		data.Snippet = h.securitySnippet(ctx, repo, alert, *loc)
+		data.Snippet = h.securitySnippet(ctx, refs, repo, alert, *loc)
 	} else {
 		data.Snippet.Gone = true
 	}
@@ -336,7 +337,7 @@ func (h *Handler) PageSecurityAlert(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, pages.SecurityAlert(data))
 }
 
-func (h *Handler) securitySnippet(ctx context.Context, repo *model.Repository, alert *model.SecretScanAlert, loc model.SecretScanLocation) view.SecretSnippetView {
+func (h *Handler) securitySnippet(ctx context.Context, refs service.RefView, repo *model.Repository, alert *model.SecretScanAlert, loc model.SecretScanLocation) view.SecretSnippetView {
 	out := view.SecretSnippetView{
 		Path:        loc.FilePath,
 		CommitShort: view.ShortSHA(loc.CommitSHA),
@@ -347,7 +348,7 @@ func (h *Handler) securitySnippet(ctx context.Context, repo *model.Repository, a
 		slog.Error("security: load rules failed", "repo_id", repo.ID, "error", err)
 		rules = secretscan.Default()
 	}
-	snip, err := h.Services.Code.SecretSnippet(ctx, repo.OwnerName, repo.Name, rules, alert, loc)
+	snip, err := h.Services.Code.SecretSnippet(ctx, refs, rules, alert, loc)
 	if err != nil {
 		if !errors.Is(err, service.ErrCommitGone) {
 			slog.Warn("security: read snippet failed", "alert_id", alert.ID, "error", err)

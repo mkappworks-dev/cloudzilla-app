@@ -29,8 +29,8 @@ func (s *ReactionService) Toggle(ctx context.Context, userID, commentID int64, e
 	return s.store.Toggle(ctx, userID, commentID, emoji)
 }
 
-func (s *ReactionService) CommentBelongsToRepo(ctx context.Context, commentID, repoID int64) (bool, error) {
-	return s.store.CommentBelongsToRepo(ctx, commentID, repoID)
+func (s *ReactionService) SeesIssueOfComment(ctx context.Context, commentID int64, viewerID *int64) (bool, error) {
+	return s.store.SeesIssueOfComment(ctx, commentID, viewerID)
 }
 
 func (s *ReactionService) List(ctx context.Context, commentID, callerID int64) ([]model.ReactionSummary, error) {

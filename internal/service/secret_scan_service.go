@@ -38,6 +38,7 @@ type SecretScanService struct {
 	notifier SecretScanNotifier
 	tokens   SecretTokenResolver
 	rules    SecretRuleSource
+	refs     *RefAccessService
 	git      config.GitConfig
 	cfg      config.SecretScanningConfig
 	wake     chan struct{}
@@ -64,6 +65,11 @@ func (s *SecretScanService) WithTokenResolver(r SecretTokenResolver) *SecretScan
 
 func (s *SecretScanService) WithRules(r SecretRuleSource) *SecretScanService {
 	s.rules = r
+	return s
+}
+
+func (s *SecretScanService) WithRefAccess(refs *RefAccessService) *SecretScanService {
+	s.refs = refs
 	return s
 }
 
@@ -98,6 +104,10 @@ func (s *SecretScanService) ScanRepo(ctx context.Context, repo *model.Repository
 		return nil, false, fmt.Errorf("secret scan: open repo: %w", err)
 	}
 	w, err := s.scanHistory(ctx, repo, local.Storer)
+	if s.refs != nil {
+		// The walk may have met a commit on a private branch before it met it on a visible one.
+		s.refs.ReleaseSecrets(ctx, repo)
+	}
 	return w.opened, w.incomplete, err
 }
 

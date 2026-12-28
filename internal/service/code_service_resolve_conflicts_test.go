@@ -52,7 +52,7 @@ func TestResolvePullConflicts_WritesMergeCommitOnHead(t *testing.T) {
 	t.Parallel()
 	svc, repo, _, mainTip, featureTip := conflictFixture(t)
 
-	upd, err := svc.ResolvePullConflicts(context.Background(), "alice", "cf", "main", "feature", mainTip, featureTip, resolver, "", fixtureResolutions(), nil)
+	upd, err := svc.ResolvePullConflicts(context.Background(), FullViewOf("alice", "cf"), "main", "feature", mainTip, featureTip, resolver, "", fixtureResolutions(), nil)
 	if err != nil {
 		t.Fatalf("ResolvePullConflicts: %v", err)
 	}
@@ -83,7 +83,7 @@ func TestResolvePullConflicts_WritesMergeCommitOnHead(t *testing.T) {
 		t.Errorf("gone.md should be deleted")
 	}
 
-	m, err := svc.Mergeability(context.Background(), "alice", "cf", "main", "feature")
+	m, err := svc.Mergeability(context.Background(), FullViewOf("alice", "cf"), "main", "feature")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,7 +102,7 @@ func TestResolvePullConflicts_CarriesOverNonConflictingHeadChanges(t *testing.T)
 	setRef(t, repo.Storer, "refs/heads/feature", head)
 	mainTip, _ := repo.ResolveRevision("main")
 
-	upd, err := svc.ResolvePullConflicts(context.Background(), "alice", "cf", "main", "feature", *mainTip, head, resolver, "Merge it", fixtureResolutions(), nil)
+	upd, err := svc.ResolvePullConflicts(context.Background(), FullViewOf("alice", "cf"), "main", "feature", *mainTip, head, resolver, "Merge it", fixtureResolutions(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,27 +123,27 @@ func TestResolvePullConflicts_Refusals(t *testing.T) {
 		svc, repo, _, mainTip, featureTip := conflictFixture(t)
 		moved := commitTree(t, repo, map[string]*fixtureFile{"x": reg("1\n")}, featureTip)
 		setRef(t, repo.Storer, "refs/heads/feature", moved)
-		_, err := svc.ResolvePullConflicts(ctx, "alice", "cf", "main", "feature", mainTip, featureTip, resolver, "", fixtureResolutions(), nil)
+		_, err := svc.ResolvePullConflicts(ctx, FullViewOf("alice", "cf"), "main", "feature", mainTip, featureTip, resolver, "", fixtureResolutions(), nil)
 		assertRefusedAndUnmoved(t, repo, err, ErrRefMoved, "refs/heads/feature", moved)
 	})
 	t.Run("moved base", func(t *testing.T) {
 		t.Parallel()
 		svc, repo, _, mainTip, featureTip := conflictFixture(t)
 		setRef(t, repo.Storer, "refs/heads/main", commitTree(t, repo, map[string]*fixtureFile{"x": reg("1\n")}, mainTip))
-		_, err := svc.ResolvePullConflicts(ctx, "alice", "cf", "main", "feature", mainTip, featureTip, resolver, "", fixtureResolutions(), nil)
+		_, err := svc.ResolvePullConflicts(ctx, FullViewOf("alice", "cf"), "main", "feature", mainTip, featureTip, resolver, "", fixtureResolutions(), nil)
 		assertRefusedAndUnmoved(t, repo, err, ErrRefMoved, "refs/heads/feature", featureTip)
 	})
 	t.Run("missing path", func(t *testing.T) {
 		t.Parallel()
 		svc, repo, _, mainTip, featureTip := conflictFixture(t)
-		_, err := svc.ResolvePullConflicts(ctx, "alice", "cf", "main", "feature", mainTip, featureTip, resolver, "", fixtureResolutions()[1:], nil)
+		_, err := svc.ResolvePullConflicts(ctx, FullViewOf("alice", "cf"), "main", "feature", mainTip, featureTip, resolver, "", fixtureResolutions()[1:], nil)
 		assertRefusedAndUnmoved(t, repo, err, ErrResolutionMismatch, "refs/heads/feature", featureTip)
 	})
 	t.Run("extra path", func(t *testing.T) {
 		t.Parallel()
 		svc, repo, _, mainTip, featureTip := conflictFixture(t)
 		res := append(fixtureResolutions(), ConflictResolution{Path: "keep.txt", Choice: ChoiceBase})
-		_, err := svc.ResolvePullConflicts(ctx, "alice", "cf", "main", "feature", mainTip, featureTip, resolver, "", res, nil)
+		_, err := svc.ResolvePullConflicts(ctx, FullViewOf("alice", "cf"), "main", "feature", mainTip, featureTip, resolver, "", res, nil)
 		assertRefusedAndUnmoved(t, repo, err, ErrResolutionMismatch, "refs/heads/feature", featureTip)
 	})
 	t.Run("content on a binary file", func(t *testing.T) {
@@ -151,7 +151,7 @@ func TestResolvePullConflicts_Refusals(t *testing.T) {
 		svc, repo, _, mainTip, featureTip := conflictFixture(t)
 		res := fixtureResolutions()
 		res[3] = ConflictResolution{Path: "img.png", Choice: ChoiceContent, Content: "x"}
-		_, err := svc.ResolvePullConflicts(ctx, "alice", "cf", "main", "feature", mainTip, featureTip, resolver, "", res, nil)
+		_, err := svc.ResolvePullConflicts(ctx, FullViewOf("alice", "cf"), "main", "feature", mainTip, featureTip, resolver, "", res, nil)
 		assertRefusedAndUnmoved(t, repo, err, ErrResolutionMismatch, "refs/heads/feature", featureTip)
 	})
 	t.Run("content over 1 MiB", func(t *testing.T) {
@@ -159,7 +159,7 @@ func TestResolvePullConflicts_Refusals(t *testing.T) {
 		svc, repo, _, mainTip, featureTip := conflictFixture(t)
 		res := fixtureResolutions()
 		res[0].Content = string(make([]byte, 1<<20+1))
-		_, err := svc.ResolvePullConflicts(ctx, "alice", "cf", "main", "feature", mainTip, featureTip, resolver, "", res, nil)
+		_, err := svc.ResolvePullConflicts(ctx, FullViewOf("alice", "cf"), "main", "feature", mainTip, featureTip, resolver, "", res, nil)
 		assertRefusedAndUnmoved(t, repo, err, ErrResolutionMismatch, "refs/heads/feature", featureTip)
 	})
 	t.Run("check refuses", func(t *testing.T) {
@@ -167,7 +167,7 @@ func TestResolvePullConflicts_Refusals(t *testing.T) {
 		svc, repo, _, mainTip, featureTip := conflictFixture(t)
 		boom := errors.New("protected")
 		check := func(*gogit.Repository, plumbing.Hash, plumbing.Hash) error { return boom }
-		_, err := svc.ResolvePullConflicts(ctx, "alice", "cf", "main", "feature", mainTip, featureTip, resolver, "", fixtureResolutions(), check)
+		_, err := svc.ResolvePullConflicts(ctx, FullViewOf("alice", "cf"), "main", "feature", mainTip, featureTip, resolver, "", fixtureResolutions(), check)
 		assertRefusedAndUnmoved(t, repo, err, boom, "refs/heads/feature", featureTip)
 	})
 }

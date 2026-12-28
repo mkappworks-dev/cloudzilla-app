@@ -16,6 +16,7 @@ type AssigneeService struct {
 	users     *store.UserStore
 	threads   threadAutoSubscriber
 	notifs    *NotificationService
+	access    *RefAccessService
 }
 
 func NewAssigneeService(assignees *store.AssigneeStore, repos *store.RepoStore, issues *store.IssueStore, pulls *store.PullStore, users *store.UserStore) *AssigneeService {
@@ -24,6 +25,11 @@ func NewAssigneeService(assignees *store.AssigneeStore, repos *store.RepoStore, 
 
 func (s *AssigneeService) WithThreadSubscriptions(t threadAutoSubscriber) *AssigneeService {
 	s.threads = t
+	return s
+}
+
+func (s *AssigneeService) WithRefAccess(a *RefAccessService) *AssigneeService {
+	s.access = a
 	return s
 }
 
@@ -98,6 +104,11 @@ func (s *AssigneeService) AddToPull(ctx context.Context, owner, repoName string,
 	user, err := s.users.GetByUsername(ctx, username)
 	if err != nil {
 		return fmt.Errorf("user not found: %w", err)
+	}
+	if sees, err := s.access.SeesPull(ctx, pull, &user.ID); err != nil {
+		return err
+	} else if !sees {
+		return ErrPullNotInvited
 	}
 	added, err := s.assignees.AddToPull(ctx, pull.ID, user.ID)
 	if err != nil {

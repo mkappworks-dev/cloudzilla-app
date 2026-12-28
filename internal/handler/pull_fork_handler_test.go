@@ -56,13 +56,14 @@ func openForkPull(t *testing.T) forkPullFixture {
 	repoSvc := service.NewRepoService(store.NewRepoStore(db), store.NewUserStore(db), store.NewOrgStore(db), nil, nil, cfg.Git)
 	code := service.NewCodeService(cfg.Git)
 	svc := &service.Services{
-		Project: service.NewProjectService(store.NewProjectStore(db), repoSvc),
-		User:    userSvc,
-		Repo:    repoSvc,
-		Pull:    service.NewPullService(store.NewPullStore(db), store.NewRepoStore(db), repoSvc).WithCIDeps(code, nil, nil, nil, nil, nil),
-		Webhook: service.NewWebhookService(store.NewWebhookStore(db), config.WebhookConfig{}),
-		Event:   service.NewEventService(store.NewEventStore(db), store.NewUserStore(db), store.NewRepoStore(db)),
-		Code:    code,
+		Project:   service.NewProjectService(store.NewProjectStore(db), repoSvc),
+		User:      userSvc,
+		Repo:      repoSvc,
+		RefAccess: service.NewRefAccessService(store.NewInviteListStore(db), repoSvc, code),
+		Pull:      service.NewPullService(store.NewPullStore(db), store.NewRepoStore(db), repoSvc).WithCIDeps(code, nil, nil, nil, nil, nil),
+		Webhook:   service.NewWebhookService(store.NewWebhookStore(db), config.WebhookConfig{}),
+		Event:     service.NewEventService(store.NewEventStore(db), store.NewUserStore(db), store.NewRepoStore(db)),
+		Code:      code,
 		Assignee: service.NewAssigneeService(store.NewAssigneeStore(db), store.NewRepoStore(db), store.NewIssueStore(db),
 			store.NewPullStore(db), store.NewUserStore(db)),
 		AuditLog:    service.NewAuditService(store.NewAuditLogStore(db)),

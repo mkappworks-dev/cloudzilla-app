@@ -127,6 +127,9 @@ func TestRun_SeedsEveryShapeTheUIRenders(t *testing.T) {
 		{"stack of three", `SELECT count(*) FROM (SELECT stack_id FROM pull_requests WHERE stack_id IS NOT NULL GROUP BY stack_id HAVING count(*) = 3) st`},
 		{"pull that needs a restack", `SELECT count(*) FROM pull_requests WHERE needs_restack AND restack_reason <> ''`},
 		{"pull in a milestone", `SELECT count(*) FROM pull_requests WHERE milestone_id IS NOT NULL`},
+		{"private branch someone is invited to, with an open pull request", `SELECT count(*) FROM private_branches b
+			JOIN pull_requests p ON p.repo_id = b.repo_id AND p.head_branch = b.name AND p.head_list_id = b.list_id AND p.state = 'open'
+			JOIN invite_list_members m ON m.list_id = b.list_id WHERE b.deleted_at IS NULL`},
 		{"release published", `SELECT count(*) FROM releases WHERE NOT is_draft AND NOT is_prerelease`},
 		{"release prerelease", `SELECT count(*) FROM releases WHERE NOT is_draft AND is_prerelease`},
 		{"release draft", `SELECT count(*) FROM releases WHERE is_draft`},
@@ -167,7 +170,7 @@ func TestRun_SeedsEveryShapeTheUIRenders(t *testing.T) {
 	if err := db.QueryRow(`SELECT owner_name, name FROM repositories ORDER BY id LIMIT 1`).Scan(&owner, &name); err != nil {
 		t.Fatal(err)
 	}
-	if p, err := svcs.Code.ListBranchPage(context.Background(), owner, name, "main", "", "", 2, 20); err != nil || len(p.Rows) == 0 {
+	if p, err := svcs.Code.ListBranchPage(context.Background(), service.FullViewOf(owner, name), "main", "", "", 2, 20); err != nil || len(p.Rows) == 0 {
 		t.Errorf("%s/%s has no second page of branches (err %v)", owner, name, err)
 	}
 
@@ -247,10 +250,10 @@ func TestRun_FillsEveryRepository(t *testing.T) {
 			WHERE r.owner_name = $1 AND r.name = $2 AND p.base_branch = 'release/next'`, owner, name).Scan(&base, &head); err != nil {
 			t.Fatalf("%s/%s pull request into a release branch: %v", owner, name, err)
 		}
-		if m, err := svcs.Code.Mergeability(ctx, owner, name, base, head); err != nil || !m.HasConflicts {
+		if m, err := svcs.Code.Mergeability(ctx, service.FullViewOf(owner, name), base, head); err != nil || !m.HasConflicts {
 			t.Errorf("%s/%s %s into %s = %+v (err %v), want a conflict", owner, name, head, base, m, err)
 		}
-		if ahead, err := svcs.Code.NewestBranchAhead(ctx, owner, name, "", "", "main"); err != nil || !strings.HasPrefix(ahead, "chore/") {
+		if ahead, err := svcs.Code.NewestBranchAhead(ctx, service.FullViewOf(owner, name), service.FullViewOf("", ""), "main"); err != nil || !strings.HasPrefix(ahead, "chore/") {
 			t.Errorf("%s/%s newest branch ahead = %q (err %v), want the one without a pull request", owner, name, ahead, err)
 		}
 	}

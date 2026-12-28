@@ -102,7 +102,7 @@ func TestPullReviewers_RequestAndWithdraw(t *testing.T) {
 	wantStatus(t, e.do(t, metaReq{method: "POST", target: e.path("/pulls/x/reviewers"), token: e.owner.token, form: form(e.writer.name)}), http.StatusBadRequest)
 	wantStatus(t, e.do(t, metaReq{method: "POST", target: target, token: e.owner.token, form: form("")}), http.StatusBadRequest)
 	wantStatus(t, e.do(t, metaReq{method: "POST", target: target, token: e.owner.token, form: form("ghost_nobody")}), http.StatusBadRequest)
-	wantStatus(t, e.do(t, metaReq{method: "POST", target: e.path("/pulls/9/reviewers"), token: e.owner.token, form: form(e.writer.name)}), http.StatusInternalServerError)
+	wantStatus(t, e.do(t, metaReq{method: "POST", target: e.path("/pulls/9/reviewers"), token: e.owner.token, form: form(e.writer.name)}), http.StatusNotFound)
 	if pending() != 0 {
 		t.Fatal("refused requests requested a review")
 	}
@@ -121,7 +121,7 @@ func TestPullReviewers_RequestAndWithdraw(t *testing.T) {
 	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: target, token: e.owner.token}), http.StatusBadRequest)
 	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: e.path("/pulls/x/reviewers?username=a"), token: e.owner.token}), http.StatusBadRequest)
 	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: target + "?username=ghost_nobody", token: e.owner.token}), http.StatusBadRequest)
-	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: e.path("/pulls/9/reviewers?username=%s", e.writer.name), token: e.owner.token}), http.StatusInternalServerError)
+	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: e.path("/pulls/9/reviewers?username=%s", e.writer.name), token: e.owner.token}), http.StatusNotFound)
 	wantStatus(t, e.do(t, metaReq{method: "DELETE", target: target + "?username=" + e.writer.name, token: e.owner.token}), http.StatusNoContent)
 	if pending() != 1 {
 		t.Fatalf("reviews = %d, want 1 left", pending())

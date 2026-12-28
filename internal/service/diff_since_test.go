@@ -197,19 +197,19 @@ func TestDiffSince(t *testing.T) {
 func changesAndDiff(t *testing.T, svc *CodeService, reviewed model.ReviewedCommit, head plumbing.Hash) []string {
 	t.Helper()
 	ctx := context.Background()
-	whole, err := svc.GetPullDiff(ctx, "alice", "since", "main", "feature")
+	whole, err := svc.GetPullDiff(ctx, FullViewOf("alice", "since"), "main", "feature")
 	if err != nil {
 		t.Fatal(err)
 	}
-	stats, err := svc.PullDiffStats(ctx, "alice", "since", "main", "feature")
+	stats, err := svc.PullDiffStats(ctx, FullViewOf("alice", "since"), "main", "feature")
 	if err != nil {
 		t.Fatal(err)
 	}
-	changed, known, err := svc.ChangedSince(ctx, "alice", "since", reviewed, "main", head.String(), stats.Files)
+	changed, known, err := svc.ChangedSince(ctx, FullViewOf("alice", "since"), reviewed, "main", head.String(), stats.Files)
 	if err != nil || !known {
 		t.Fatalf("ChangedSince: known %v, %v", known, err)
 	}
-	diff, err := svc.DiffSince(ctx, "alice", "since", reviewed, "main", head.String(), whole.Files, changed)
+	diff, err := svc.DiffSince(ctx, FullViewOf("alice", "since"), reviewed, "main", head.String(), whole.Files, changed)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -238,7 +238,7 @@ func TestDiffSince_RewrittenBaseBranch(t *testing.T) {
 	reviewed := commitFiles(t, st, map[string]string{"r": "r\n", "p": "p\n", "f": "f\n"}, below)
 	setRef(t, st, "refs/heads/main", below)
 	svc := NewCodeService(config.GitConfig{ReposRoot: root})
-	recorded, err := svc.PullBaseSHA(context.Background(), "alice", "since", "main", reviewed.String())
+	recorded, err := svc.PullBaseSHA(context.Background(), FullViewOf("alice", "since"), "main", reviewed.String())
 	if err != nil || recorded != below.String() {
 		t.Fatalf("PullBaseSHA = %q, %v; want %s", recorded, err, below)
 	}

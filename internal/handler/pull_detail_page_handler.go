@@ -13,6 +13,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
@@ -49,8 +50,12 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		h.NotFound(w, r)
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 
-	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	if err != nil {
 		h.NotFound(w, r)
 		return
@@ -80,7 +85,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		callerID = &id
 	}
 
-	headStatuses := h.headStatuses(r.Context(), owner, repoName, pull)
+	headStatuses := h.headStatuses(r.Context(), refs, pull)
 	if headStatuses == nil {
 		headStatuses = []model.CommitStatus{}
 	}
@@ -124,7 +129,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 			comments[i].BodyHTML = render(comments[i].Body, comments[i].ImportedAuthor)
 		}
 		conversations.General = view.PullConversations(comments, who)
-		conversations.Code = h.renderThreadConversations(r, repo, pull, threads, lineComments, who)
+		conversations.Code = h.renderThreadConversations(r, refs, repo, pull, threads, lineComments, who)
 		conversations.MarkNew(h.conversationReads(r.Context(), pull.ID, viewer))
 	} else {
 		bodyHTML = h.bodyRenderer(r, repo, pull.Body)(pull.Body, pull.ImportedAuthor)
@@ -135,8 +140,8 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		}
 	}
 
-	st := h.pullStack(r.Context(), pull)
-	mergeabilityBox := h.mergeBox(r.Context(), repo, pull, st, headStatuses, viewer, canWrite2, canManage2)
+	st := h.pullStack(r.Context(), refs, pull)
+	mergeabilityBox := h.mergeBox(r.Context(), refs, repo, pull, st, headStatuses, viewer, canWrite2, canManage2)
 
 	seenParticipant := map[string]bool{}
 	participants := make([]string, 0, len(comments)+len(reviews)+1)
@@ -176,6 +181,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 	if err != nil {
 		slog.Warn("pull detail: list collaborators failed", "owner", owner, "repo", repoName, "error", err)
 	}
+	collaborators = h.whoSee(r.Context(), pull, collaborators)
 
 	teamRequests, err := h.Services.PullReview.ListTeamRequests(r.Context(), pull.ID)
 	if err != nil {
@@ -183,14 +189,14 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 	}
 	var requestableTeams []model.TeamRepoGrant
 	if canWrite2 {
-		if requestableTeams, err = h.Services.PullReview.RequestableTeams(r.Context(), repo); err != nil {
+		if requestableTeams, err = h.Services.PullReview.RequestableTeams(r.Context(), repo, pull); err != nil {
 			slog.Warn("pull detail: requestable teams failed", "owner", owner, "repo", repoName, "error", err)
 		}
 	}
 
 	var headBranchAction string
 	if canWrite2 && callerID != nil {
-		headBranchAction = h.headBranchAction(r.Context(), repo, pull, *callerID)
+		headBranchAction = h.headBranchAction(r.Context(), refs, repo, pull, *callerID)
 	}
 
 	own, tab := checksBadge, ""
@@ -198,7 +204,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		own |= convBadge
 		tab = "/conversation"
 	}
-	chromeCounts := h.pullChromeCounts(r.Context(), repo, owner, repoName, pull, pullViewer{viewer, canWrite2, readAt}, own)
+	chromeCounts := h.pullChromeCounts(r.Context(), refs, repo, owner, repoName, pull, pullViewer{viewer, canWrite2, readAt}, own)
 	if conversation {
 		chromeCounts.ConversationCounts = conversations.Counts()
 	}
@@ -207,6 +213,12 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 	chromeCounts.Stack = stackChain(owner, repoName, st, pull, tab)
 
 	r = h.withAvatars(h.withOfferedNames(r, repo.ID), slices.Concat(participants, commentAuthors(comments), threadAuthors(conversations.Code), collaboratorUsernames(collaborators), usernames(pullAssignees))...)
+	audience, err := h.pullAudience(r.Context(), repo, pull, viewerID)
+	if err != nil {
+		slog.Error("pull: who can see it", "repo_id", repo.ID, "number", pull.Number, "error", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
 	data := view.PullDetailData{
 		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "pull_requests", canManage2).
 			WithVisit("pull", pull.Title, fmt.Sprintf("/%s/%s/pulls/%d", owner, repoName, pull.Number), pull.Number),
@@ -237,6 +249,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		Mergeability:       mergeabilityBox,
 		HeadBranchAction:   headBranchAction,
 		Conversations:      conversations,
+		Audience:           audience,
 	}
 	if conversation {
 		h.render(w, r, pages.PullConversation(data))
@@ -249,6 +262,30 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 	h.render(w, r, pages.PullDetail(data))
 }
 
+func (h *Handler) pullAudience(ctx context.Context, repo *model.Repository, pull *model.PullRequest, viewer *int64) (*view.PullAudience, error) {
+	if !pull.Private() || viewer == nil {
+		return nil, nil
+	}
+	var out *view.PullAudience
+	for _, id := range []*int64{pull.Lists.Head, pull.Lists.Base} {
+		if id == nil || out != nil && out.ListID == *id {
+			continue
+		}
+		list, err := h.Services.InviteList.Get(ctx, repo, *viewer, *id)
+		if err != nil {
+			return nil, err
+		}
+		if out == nil {
+			out = &view.PullAudience{ListID: list.ID, Names: list.Awake(), Manages: list.Manages, CanReveal: list.Manages && pull.State != model.PRStateOpen}
+			continue
+		}
+		out.CanReveal = out.CanReveal && list.Manages
+		awake := list.Awake()
+		out.Names = slices.DeleteFunc(out.Names, func(name string) bool { return !slices.Contains(awake, name) })
+	}
+	return out, nil
+}
+
 func (h *Handler) threadsWithComments(r *http.Request, repo *model.Repository, pull *model.PullRequest, viewerID int64) ([]model.PullReviewThread, []model.PullLineComment, error) {
 	threads, err := h.Services.PullLineComment.ListThreads(r.Context(), pull.ID, viewerID)
 	if err != nil {
@@ -258,12 +295,12 @@ func (h *Handler) threadsWithComments(r *http.Request, repo *model.Repository, p
 	return threads, comments, err
 }
 
-func (h *Handler) renderThreadConversations(r *http.Request, repo *model.Repository, pull *model.PullRequest, threads []model.PullReviewThread, comments []model.PullLineComment, who view.ConversationViewer) []view.ThreadConversation {
+func (h *Handler) renderThreadConversations(r *http.Request, refs service.RefView, repo *model.Repository, pull *model.PullRequest, threads []model.PullReviewThread, comments []model.PullLineComment, who view.ConversationViewer) []view.ThreadConversation {
 	renderBody := h.bodyRenderer(r, repo, lineCommentBodies(comments)...)
 	out := view.ThreadConversations(threads, comments, func(cs []model.PullLineComment) []view.RenderedLineComment {
-		return h.lineCommentViews(r, renderBody, repo.OwnerName, repo.Name, pull.HeadRef(), cs)
+		return h.lineCommentViews(r, refs, renderBody, repo.OwnerName, repo.Name, pull.HeadRef(), cs)
 	}, who)
-	snippets := h.Services.Code.ThreadSnippets(r.Context(), repo.OwnerName, repo.Name, pull, threads)
+	snippets := h.Services.Code.ThreadSnippets(r.Context(), refs, pull, threads)
 	for i := range out {
 		out[i].SetSnippet(snippets[out[i].ID])
 	}
@@ -280,12 +317,12 @@ func threadAuthors(conversations []view.ThreadConversation) []string {
 	return out
 }
 
-func (h *Handler) headBranchAction(ctx context.Context, repo *model.Repository, pull *model.PullRequest, userID int64) string {
+func (h *Handler) headBranchAction(ctx context.Context, refs service.RefView, repo *model.Repository, pull *model.PullRequest, userID int64) string {
 	if pull.State != model.PRStateMerged || pull.CrossRepo || repo.ContentReadOnly() {
 		return ""
 	}
 	name := pull.HeadBranch
-	if h.Services.Code.RefHash(ctx, repo.OwnerName, repo.Name, plumbing.NewBranchReferenceName(name)) == "" {
+	if h.Services.Code.RefHash(ctx, refs, plumbing.NewBranchReferenceName(name)) == "" {
 		if pull.MergedHeadSHA != "" {
 			return "restore"
 		}

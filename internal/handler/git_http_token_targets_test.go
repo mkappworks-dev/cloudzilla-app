@@ -36,7 +36,7 @@ func TestGitHTTP_TokenTargets(t *testing.T) {
 		t.Fatal(err)
 	}
 	code := service.NewCodeService(config.GitConfig{ReposRoot: reposRoot})
-	if _, err := code.CommitFile(context.Background(), owner.name, outsideName, "main", "a.txt", []byte("a\n"), raceAuthor, "Add a"); err != nil {
+	if _, err := code.CommitFile(context.Background(), service.FullViewOf(owner.name, outsideName), "main", "a.txt", []byte("a\n"), raceAuthor, "Add a"); err != nil {
 		t.Fatal(err)
 	}
 

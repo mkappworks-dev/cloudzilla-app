@@ -174,6 +174,7 @@ type PullTableRowData struct {
 	Title        string
 	Author       string
 	State        string
+	Private      bool
 	CIStatus     string
 	CIPassing    int
 	CITotal      int
@@ -243,6 +244,9 @@ templ PullTableRow(d PullTableRowData) {
 			<div class="min-w-0">
 				<div class="flex flex-wrap items-center gap-2">
 					<a href={ href } class={ RowTitleLink }>@Highlight(d.Title, d.Query)</a>
+					if d.Private {
+						@PrivateIcon()
+					}
 					@stackChip(d.Stack, href)
 					for _, l := range d.LabelChips {
 						@LabelChip(l.Name, l.Color)
@@ -385,7 +389,7 @@ templ IssueTableRow(d IssueTableRowData) {
 					<a href={ href } class={ RowTitleLink }>@Highlight(d.Title, d.Query)</a>
 					if d.Private {
 						<span class="text-muted-foreground" title="Private" role="img" aria-label="Private">
-							@lockIcon("11")
+							@LockIcon("11")
 						</span>
 					}
 					for _, l := range d.Labels {
@@ -446,8 +450,14 @@ func milestoneTitle(name string, due *time.Time) string {
 	return name + ", " + timefmt.Due(*due)
 }
 
-templ lockIcon(size string) {
+templ LockIcon(size string) {
 	<svg class="shrink-0" width={ size } height={ size } viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>
+}
+
+templ PrivateIcon() {
+	<span class="inline-flex text-muted-foreground" title="Private" role="img" aria-label="Private">
+		<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>
+	</span>
 }
 
 // RepoVisibilityIcon marks a private repository with a lock and a public one with a book.

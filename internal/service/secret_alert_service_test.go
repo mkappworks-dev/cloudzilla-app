@@ -31,7 +31,7 @@ func where(sha string) model.SecretSighting {
 
 func eventKinds(t *testing.T, svc *SecretAlertService, alertID int64) []string {
 	t.Helper()
-	events, err := svc.Events(context.Background(), alertID)
+	events, err := svc.Events(context.Background(), FullViewOf("", ""), alertID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ func TestSecretAlertService_RecordHashesAndMasksTheValue(t *testing.T) {
 	if a.SecretHash != secretscan.Hash(repo, f.Value) || a.SecretHint != secretscan.Mask(f.Value) {
 		t.Errorf("alert hash/hint = %q/%q, want the scanner's", a.SecretHash, a.SecretHint)
 	}
-	locs, _ := svc.Locations(ctx, a.ID)
+	locs, _ := svc.Locations(ctx, FullViewOf("", ""), a.ID)
 	if len(locs) != 1 || locs[0].LineNumber != 7 {
 		t.Errorf("locations = %+v, want the finding's line", locs)
 	}
@@ -101,7 +101,7 @@ func TestSecretAlertService_CloseReopenAllowTransitions(t *testing.T) {
 	if err := svc.Allow(ctx, a.ID, owner, model.SecretResolutionUsedInTests); err != nil {
 		t.Fatal(err)
 	}
-	got, _ := svc.Get(ctx, repo, a.Number)
+	got, _ := svc.Get(ctx, FullView(&model.Repository{ID: repo}), a.Number)
 	if got.State != model.SecretAlertClosed || got.Resolution != model.SecretResolutionUsedInTests {
 		t.Errorf("allowed alert = %+v", got)
 	}
@@ -124,7 +124,7 @@ func TestSecretAlertService_AllowRefusals(t *testing.T) {
 	if err := svc.Allow(ctx, other.ID, owner, model.SecretResolutionRevoked); !errors.Is(err, ErrSecretAllowRefused) {
 		t.Errorf("Allow as revoked: %v, want ErrSecretAllowRefused", err)
 	}
-	if got, _ := svc.Get(ctx, repo, token.Number); got.State != model.SecretAlertOpen {
+	if got, _ := svc.Get(ctx, FullView(&model.Repository{ID: repo}), token.Number); got.State != model.SecretAlertOpen {
 		t.Error("a refused Allow closed the token alert")
 	}
 }
@@ -137,7 +137,7 @@ func TestSecretAlertService_AutoRevokeClosesWithoutAUser(t *testing.T) {
 	if err := svc.AutoRevoke(ctx, a.ID); err != nil {
 		t.Fatal(err)
 	}
-	got, _ := svc.Get(ctx, repo, a.Number)
+	got, _ := svc.Get(ctx, FullView(&model.Repository{ID: repo}), a.Number)
 	if got.State != model.SecretAlertClosed || got.Resolution != model.SecretResolutionRevoked || !got.AutoRevoked || got.ResolvedBy != nil {
 		t.Errorf("auto-revoked alert = %+v", got)
 	}
@@ -152,13 +152,13 @@ func TestSecretAlertService_OpenCountIgnoresBlockedOnlyAlerts(t *testing.T) {
 	_, _, _ = svc.Record(ctx, repo, finding("github_token", "ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"), where("c1"), model.SecretEventBlocked)
 	_, _, _ = svc.Record(ctx, repo, finding("github_token", "ghp_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"), where("c2"), model.SecretEventFound)
 
-	if n, err := svc.OpenCount(ctx, repo); err != nil || n != 1 {
+	if n, err := svc.OpenCount(ctx, FullView(&model.Repository{ID: repo})); err != nil || n != 1 {
 		t.Fatalf("OpenCount = %d, %v; want 1", n, err)
 	}
 	if err := svc.MarkReached(ctx, repo, []string{"c1"}); err != nil {
 		t.Fatal(err)
 	}
-	if n, _ := svc.OpenCount(ctx, repo); n != 2 {
+	if n, _ := svc.OpenCount(ctx, FullView(&model.Repository{ID: repo})); n != 2 {
 		t.Errorf("OpenCount after MarkReached = %d, want 2", n)
 	}
 }
@@ -176,10 +176,10 @@ func TestSecretAlertService_SweepBlockedKeepsReachedAndRecentAlerts(t *testing.T
 	if n, err := svc.SweepBlocked(ctx, time.Now().Add(time.Hour)); err != nil || n != 1 {
 		t.Fatalf("sweep = %d, %v; want 1", n, err)
 	}
-	if _, err := svc.Get(ctx, repo, blocked.Number); !errors.Is(err, ErrSecretAlertNotFound) {
+	if _, err := svc.Get(ctx, FullView(&model.Repository{ID: repo}), blocked.Number); !errors.Is(err, ErrSecretAlertNotFound) {
 		t.Errorf("blocked alert after the sweep: %v, want not found", err)
 	}
-	if n, _ := svc.OpenCount(ctx, repo); n != 1 {
+	if n, _ := svc.OpenCount(ctx, FullView(&model.Repository{ID: repo})); n != 1 {
 		t.Errorf("OpenCount after the sweep = %d, want the reached alert", n)
 	}
 }

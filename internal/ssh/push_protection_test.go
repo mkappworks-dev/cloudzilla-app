@@ -107,7 +107,7 @@ func (e *sshPushEnv) wantRefusal(number string) string {
 
 func (e *sshPushEnv) alerts(t *testing.T) []model.SecretScanAlert {
 	t.Helper()
-	got, _, err := e.svcs.SecretAlert.List(context.Background(), e.repoID, "", "", 1)
+	got, _, err := e.svcs.SecretAlert.List(context.Background(), service.FullView(&model.Repository{ID: e.repoID}), "", "", 1)
 	if err != nil {
 		t.Fatalf("list alerts: %v", err)
 	}
@@ -164,7 +164,7 @@ func TestPushProtection_SSH_ClosedAlertPassesOnRetry(t *testing.T) {
 	}
 	deadline := time.Now().Add(5 * time.Second)
 	for {
-		locs, _ := e.svcs.SecretAlert.Locations(context.Background(), e.alerts(t)[0].ID)
+		locs, _ := e.svcs.SecretAlert.Locations(context.Background(), service.FullViewOf("", ""), e.alerts(t)[0].ID)
 		if len(locs) == 1 && locs[0].ReachedRef {
 			break
 		}

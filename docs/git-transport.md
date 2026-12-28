@@ -333,6 +333,9 @@ in commits that fast-forward the default branch, `OnPostReceive` (contributor st
 language), the code-search re-index, the dependency parse and workflow Runs. An actor with no `Username` (a deploy key)
 records no activity and closes no issues.
 
+A commit that is only on a private branch isn't in the contributor stats. It is counted once, when a merge or **Make
+visible** publishes it.
+
 `WorkflowRunService.OnPush` creates the Runs: for each branch or tag the push created or moved (a delete creates none)
 it reads `.cloudzilla/workflows/` at the new commit, parses each file, keeps the workflows whose `on.push` filters match
 the ref, and writes the Run, its Jobs and Steps and one `ci/<job id>` pending commit status per Job in one transaction.
@@ -463,7 +466,8 @@ All git operations (HTTP and SSH) respect the same permission rules.
 
 **Read Access** (`git clone`, `git fetch`, `git pull`):
 
-- Public repositories: Always allowed (no auth required)
+- Public repositories: Always allowed (no auth required), except their [private branches](./private-branches.md): an
+  invited person has to [log in first](./private-branches.md#fetching-over-https)
 - Private repositories: Requires authentication + one of:
   - User is the repository owner
   - User has a permission record with any role (`reader`, `writer`, or `admin`)

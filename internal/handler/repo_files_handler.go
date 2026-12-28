@@ -131,8 +131,12 @@ func (h *Handler) DownloadArchive(w http.ResponseWriter, r *http.Request) {
 		h.NotFound(w, r)
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 
-	if _, _, err := h.Services.Code.ResolveRef(r.Context(), owner, repoName, ref); err != nil {
+	if _, _, err := h.Services.Code.ResolveRef(r.Context(), refs, ref); err != nil {
 		if errors.Is(err, service.ErrRefNotFound) || errors.Is(err, service.ErrEmptyRepo) {
 			h.NotFound(w, r)
 			return
@@ -146,7 +150,7 @@ func (h *Handler) DownloadArchive(w http.ResponseWriter, r *http.Request) {
 	label := strings.ReplaceAll(ref, "/", "-")
 	w.Header().Set("Content-Type", "application/zip")
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", repoName+"-"+label+".zip"))
-	if err := h.Services.Code.ArchiveZip(r.Context(), owner, repoName, ref, w); err != nil {
+	if err := h.Services.Code.ArchiveZip(r.Context(), refs, ref, w); err != nil {
 		// Once the stream has started the status is committed, so a mid-stream
 		// failure can only be logged and surface client-side as a truncated zip.
 		slog.Error("archive zip failed", "owner", owner, "repo", repoName, "ref", ref, "error", err)
@@ -186,15 +190,18 @@ func isImagePath(path string) bool {
 func (h *Handler) RawFile(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
-	ref, path := h.Services.Code.SplitRefPath(r.Context(), owner, repoName, routeRefPath(r))
-
 	repo, err := h.Services.Repo.Get(r.Context(), owner, repoName)
 	if err != nil || !h.Services.Repo.CanRead(r.Context(), repo, viewerOf(r)) {
 		h.NotFound(w, r)
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
+	ref, path := h.Services.Code.SplitRefPath(r.Context(), refs, routeRefPath(r))
 
-	blob, err := h.Services.Code.OpenRawBlob(r.Context(), owner, repoName, ref, path, maxRawBlobBytes)
+	blob, err := h.Services.Code.OpenRawBlob(r.Context(), refs, ref, path, maxRawBlobBytes)
 	if errors.Is(err, service.ErrBlobTooLarge) {
 		http.Error(w, fmt.Sprintf("files over %d MB can't be viewed raw; clone the repository to get this one", maxRawBlobBytes>>20), http.StatusForbidden)
 		return
@@ -241,6 +248,10 @@ func (h *Handler) SubmitNewFile(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	if ref == "" {
 		ref = repo.DefaultBranch
 	}
@@ -266,7 +277,7 @@ func (h *Handler) SubmitNewFile(w http.ResponseWriter, r *http.Request) {
 		Message:  r.FormValue("message"),
 
 		CommitTarget: h.submittedTarget(r, repo, ref),
-		RefExists:    h.refExists(r.Context(), repo, ref),
+		RefExists:    h.refExists(r.Context(), refs, repo, ref),
 	}
 	toBranch := data.Target == "branch" && data.RefExists
 	refuse := func(status int, msg string) {
@@ -318,13 +329,13 @@ func (h *Handler) SubmitNewFile(w http.ResponseWriter, r *http.Request) {
 
 	var upd service.RefUpdate
 	if toBranch {
-		if data.NewBranch, data.BranchError = h.newBranchName(r.Context(), repo, claims.Username, data.CommitTarget); data.BranchError != "" {
+		if data.NewBranch, data.BranchError = h.newBranchName(r.Context(), refs, repo, claims.Username, data.CommitTarget); data.BranchError != "" {
 			refuse(http.StatusUnprocessableEntity, "")
 			return
 		}
-		upd, err = h.Services.Code.CommitFileOnNewBranch(r.Context(), owner, repoName, ref, data.NewBranch, path, content, author, message, h.pushRuleCheck(r.Context(), repo, data.NewBranch, claims.UserID, service.ByPerson))
+		upd, err = h.Services.Code.CommitFileOnNewBranch(r.Context(), refs, ref, data.NewBranch, path, content, author, message, h.pushRuleCheck(r.Context(), repo, data.NewBranch, claims.UserID, service.ByPerson))
 	} else {
-		upd, err = h.Services.Code.CommitFile(r.Context(), owner, repoName, ref, path, content, author, message, h.pushRuleCheck(r.Context(), repo, ref, claims.UserID, service.ByPerson))
+		upd, err = h.Services.Code.CommitFile(r.Context(), refs, ref, path, content, author, message, h.pushRuleCheck(r.Context(), repo, ref, claims.UserID, service.ByPerson))
 	}
 	if err != nil {
 		switch {
@@ -436,12 +447,12 @@ func editRefusal(f *service.BranchFile) string {
 }
 
 // A nil file with ok set means the path holds no file now.
-func (h *Handler) branchFile(w http.ResponseWriter, r *http.Request, owner, repoName, ref, path string) (file *service.BranchFile, ok bool) {
+func (h *Handler) branchFile(w http.ResponseWriter, r *http.Request, refs service.RefView, ref, path string) (file *service.BranchFile, ok bool) {
 	if path == "" {
 		h.NotFound(w, r)
 		return nil, false
 	}
-	f, err := h.Services.Code.GetBranchFile(r.Context(), owner, repoName, ref, path, maxEditFileBytes)
+	f, err := h.Services.Code.GetBranchFile(r.Context(), refs, ref, path, maxEditFileBytes)
 	switch {
 	case err == nil:
 		return f, true
@@ -450,7 +461,7 @@ func (h *Handler) branchFile(w http.ResponseWriter, r *http.Request, owner, repo
 	case errors.Is(err, service.ErrRefNotFound) || errors.Is(err, service.ErrEmptyRepo):
 		h.NotFound(w, r)
 	default:
-		slog.Error("edit file: read failed", "owner", owner, "repo", repoName, "ref", ref, "path", path, "error", err)
+		slog.Error("edit file: read failed", "path", r.URL.Path, "ref", ref, "file", path, "error", err)
 		http.Error(w, "failed to read file", http.StatusInternalServerError)
 	}
 	return nil, false
@@ -468,7 +479,11 @@ func (h *Handler) SubmitEditFile(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	ref, path := h.Services.Code.SplitRefPath(r.Context(), owner, repoName, routeRefPath(r))
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
+	ref, path := h.Services.Code.SplitRefPath(r.Context(), refs, routeRefPath(r))
 	if r.ContentLength > MaxEditFileBodyBytes {
 		http.Error(w, editFileTooLargeMsg, http.StatusRequestEntityTooLarge)
 		return
@@ -482,7 +497,7 @@ func (h *Handler) SubmitEditFile(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid form", http.StatusBadRequest)
 		return
 	}
-	file, ok := h.branchFile(w, r, owner, repoName, ref, path)
+	file, ok := h.branchFile(w, r, refs, ref, path)
 	if !ok {
 		return
 	}
@@ -516,7 +531,7 @@ func (h *Handler) SubmitEditFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	conflict := func() {
-		current, ok := h.branchFile(w, r, owner, repoName, ref, path)
+		current, ok := h.branchFile(w, r, refs, ref, path)
 		if !ok {
 			return
 		}
@@ -524,7 +539,7 @@ func (h *Handler) SubmitEditFile(w http.ResponseWriter, r *http.Request) {
 		if current == nil {
 			msg = "This file was deleted or moved on " + ref + " after you opened it, so your changes weren't committed."
 		}
-		rec := h.recoverEdit(r.Context(), owner, repoName, ref, path, data.BlobSHA, data.Content, current)
+		rec := h.recoverEdit(r.Context(), refs, ref, path, data.BlobSHA, data.Content, current)
 		data.Content, data.Notice, data.Upstream = rec.Content, rec.Notice, rec.Upstream
 		data.UpstreamSHA = data.BlobSHA
 		if current != nil {
@@ -543,7 +558,7 @@ func (h *Handler) SubmitEditFile(w http.ResponseWriter, r *http.Request) {
 		data.ContentError = markerError(ref)
 		data.UpstreamSHA = r.FormValue("upstream_sha")
 		if data.UpstreamSHA != "" {
-			data.Upstream = h.upstreamDiff(r.Context(), owner, repoName, path, data.UpstreamSHA, file)
+			data.Upstream = h.upstreamDiff(r.Context(), refs, ref, path, data.UpstreamSHA, file)
 		}
 		refuse(http.StatusUnprocessableEntity, "")
 		return
@@ -596,13 +611,13 @@ func (h *Handler) SubmitEditFile(w http.ResponseWriter, r *http.Request) {
 
 	var upd service.RefUpdate
 	if toBranch {
-		if data.NewBranch, data.BranchError = h.newBranchName(r.Context(), repo, claims.Username, data.CommitTarget); data.BranchError != "" {
+		if data.NewBranch, data.BranchError = h.newBranchName(r.Context(), refs, repo, claims.Username, data.CommitTarget); data.BranchError != "" {
 			refuse(http.StatusUnprocessableEntity, "")
 			return
 		}
-		upd, err = h.Services.Code.EditFileOnNewBranch(r.Context(), owner, repoName, ref, data.NewBranch, path, newPath, data.BlobSHA, []byte(content), author, message, h.pushRuleCheck(r.Context(), repo, data.NewBranch, claims.UserID, service.ByPerson))
+		upd, err = h.Services.Code.EditFileOnNewBranch(r.Context(), refs, ref, data.NewBranch, path, newPath, data.BlobSHA, []byte(content), author, message, h.pushRuleCheck(r.Context(), repo, data.NewBranch, claims.UserID, service.ByPerson))
 	} else {
-		upd, err = h.Services.Code.EditFile(r.Context(), owner, repoName, ref, path, newPath, data.BlobSHA, []byte(content), author, message, h.pushRuleCheck(r.Context(), repo, ref, claims.UserID, service.ByPerson))
+		upd, err = h.Services.Code.EditFile(r.Context(), refs, ref, path, newPath, data.BlobSHA, []byte(content), author, message, h.pushRuleCheck(r.Context(), repo, ref, claims.UserID, service.ByPerson))
 	}
 	switch {
 	case err == nil:
@@ -707,7 +722,7 @@ func (h *Handler) pathRefusal(ctx context.Context, repo *model.Repository, path 
 	return refusal.Error()
 }
 
-func (h *Handler) newBranchName(ctx context.Context, repo *model.Repository, username string, data view.CommitTarget) (name, problem string) {
+func (h *Handler) newBranchName(ctx context.Context, refs service.RefView, repo *model.Repository, username string, data view.CommitTarget) (name, problem string) {
 	name = data.NewBranch
 	if name == "" {
 		return name, "Enter a name for the new branch."
@@ -715,13 +730,16 @@ func (h *Handler) newBranchName(ctx context.Context, repo *model.Repository, use
 	if err := gitref.ValidateBranchName(name); err != nil {
 		return name, err.Error()
 	}
-	exists, err := h.Services.Code.BranchExists(ctx, repo.OwnerName, repo.Name, name)
+	exists, err := h.Services.Code.BranchExists(ctx, refs, name)
+	if errors.Is(err, service.ErrRefNameUnavailable) {
+		return name, "This name isn't available. Pick another name."
+	}
 	if err != nil {
 		slog.Error("web commit: branch lookup failed", "owner", repo.OwnerName, "repo", repo.Name, "branch", name, "error", err)
 		return name, "Couldn't check whether that branch exists."
 	}
 	if exists && name == data.SuggestedBranch {
-		if name, err = h.Services.Code.FreeBranchName(ctx, repo.OwnerName, repo.Name, patchBranchPrefix(username)); err != nil {
+		if name, err = h.Services.Code.FreeBranchName(ctx, refs, patchBranchPrefix(username)); err != nil {
 			slog.Error("web commit: branch name failed", "owner", repo.OwnerName, "repo", repo.Name, "error", err)
 			return data.NewBranch, "Couldn't pick a free branch name."
 		}
@@ -745,10 +763,15 @@ func (h *Handler) EditPreview(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
-	if _, ok := h.contentWritableRepoJSON(w, r, owner, repoName, claims.UserID); !ok {
+	repo, ok := h.contentWritableRepoJSON(w, r, owner, repoName, claims.UserID)
+	if !ok {
 		return
 	}
-	ref, path := h.Services.Code.SplitRefPath(r.Context(), owner, repoName, routeRefPath(r))
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
+	ref, path := h.Services.Code.SplitRefPath(r.Context(), refs, routeRefPath(r))
 	if path == "" {
 		writeError(w, http.StatusNotFound, "file not found")
 		return
@@ -766,7 +789,7 @@ func (h *Handler) EditPreview(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid form")
 		return
 	}
-	file, err := h.Services.Code.GetBranchFile(r.Context(), owner, repoName, ref, path, maxEditFileBytes)
+	file, err := h.Services.Code.GetBranchFile(r.Context(), refs, ref, path, maxEditFileBytes)
 	switch {
 	case err == nil:
 	case errors.Is(err, object.ErrFileNotFound):
@@ -816,7 +839,11 @@ func (h *Handler) NewFilePreview(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	ref, _ := h.Services.Code.SplitRefPath(r.Context(), owner, repoName, routeRefPath(r))
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
+	ref, _ := h.Services.Code.SplitRefPath(r.Context(), refs, routeRefPath(r))
 	if ref == "" {
 		ref = repo.DefaultBranch
 	}
@@ -848,7 +875,7 @@ func (h *Handler) NewFilePreview(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusRequestEntityTooLarge, newFilePreviewTooLargeMsg)
 		return
 	}
-	switch _, err := h.Services.Code.GetBranchFile(r.Context(), owner, repoName, ref, path, maxEditFileBytes); {
+	switch _, err := h.Services.Code.GetBranchFile(r.Context(), refs, ref, path, maxEditFileBytes); {
 	case err == nil:
 		writeError(w, http.StatusConflict, path+" already exists on "+ref+". Pick another path, or edit that file.")
 		return
@@ -880,7 +907,11 @@ func (h *Handler) DeleteFile(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	ref, path := h.Services.Code.SplitRefPath(r.Context(), owner, repoName, routeRefPath(r))
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
+	ref, path := h.Services.Code.SplitRefPath(r.Context(), refs, routeRefPath(r))
 	if path == "" {
 		writeError(w, http.StatusNotFound, "file not found")
 		return
@@ -903,7 +934,7 @@ func (h *Handler) DeleteFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	dir, upd, err := h.Services.Code.DeleteFile(r.Context(), owner, repoName, ref, path, r.FormValue("blob_sha"), author, message, h.pushRuleCheck(r.Context(), repo, ref, claims.UserID, service.ByPerson))
+	dir, upd, err := h.Services.Code.DeleteFile(r.Context(), refs, ref, path, r.FormValue("blob_sha"), author, message, h.pushRuleCheck(r.Context(), repo, ref, claims.UserID, service.ByPerson))
 	switch {
 	case err == nil:
 		h.Services.Push.AfterWebCommit(r.Context(), repo, webCommitActor(claims), upd)

@@ -94,7 +94,7 @@ func newReleaseSvc(t *testing.T, tags ...string) (*service.ReleaseService, strin
 func TestReleaseService_Create_AssignsID(t *testing.T) {
 	svc, owner, repo, authorID := newReleaseSvc(t, "v1.0.0")
 
-	r, err := svc.Create(context.Background(), owner, repo, "v1.0.0", "main", "Release 1.0", "First release", false, false, authorID)
+	r, err := svc.Create(context.Background(), service.FullViewOf(owner, repo), owner, repo, "v1.0.0", "main", "Release 1.0", "First release", false, false, authorID)
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -109,7 +109,7 @@ func TestReleaseService_Create_AssignsID(t *testing.T) {
 func TestReleaseService_ListByRepo_ReturnsRelease(t *testing.T) {
 	svc, owner, repo, authorID := newReleaseSvc(t, "v2.0.0")
 
-	if _, err := svc.Create(context.Background(), owner, repo, "v2.0.0", "main", "Release 2.0", "", false, false, authorID); err != nil {
+	if _, err := svc.Create(context.Background(), service.FullViewOf(owner, repo), owner, repo, "v2.0.0", "main", "Release 2.0", "", false, false, authorID); err != nil {
 		t.Fatalf("Create: %v", err)
 	}
 
@@ -125,7 +125,7 @@ func TestReleaseService_ListByRepo_ReturnsRelease(t *testing.T) {
 func TestReleaseService_GetByTag_ReturnsCorrectRelease(t *testing.T) {
 	svc, owner, repo, authorID := newReleaseSvc(t, "v3.0.0")
 
-	r, err := svc.Create(context.Background(), owner, repo, "v3.0.0", "main", "Release 3.0", "", false, false, authorID)
+	r, err := svc.Create(context.Background(), service.FullViewOf(owner, repo), owner, repo, "v3.0.0", "main", "Release 3.0", "", false, false, authorID)
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -142,7 +142,7 @@ func TestReleaseService_GetByTag_ReturnsCorrectRelease(t *testing.T) {
 func TestReleaseService_Delete_RemovesRelease(t *testing.T) {
 	svc, owner, repo, authorID := newReleaseSvc(t, "v4.0.0")
 
-	r, err := svc.Create(context.Background(), owner, repo, "v4.0.0", "main", "Release 4.0", "", false, false, authorID)
+	r, err := svc.Create(context.Background(), service.FullViewOf(owner, repo), owner, repo, "v4.0.0", "main", "Release 4.0", "", false, false, authorID)
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -160,7 +160,7 @@ func TestReleaseService_Delete_RemovesRelease(t *testing.T) {
 func TestReleaseService_Create_Prerelease(t *testing.T) {
 	svc, owner, repo, authorID := newReleaseSvc(t, "v1.0.0-rc1")
 
-	r, err := svc.Create(context.Background(), owner, repo, "v1.0.0-rc1", "main", "Release Candidate", "", true, false, authorID)
+	r, err := svc.Create(context.Background(), service.FullViewOf(owner, repo), owner, repo, "v1.0.0-rc1", "main", "Release Candidate", "", true, false, authorID)
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -172,7 +172,7 @@ func TestReleaseService_Create_Prerelease(t *testing.T) {
 func TestReleaseService_Create_CreatesTagOnTargetBranch(t *testing.T) {
 	svc, owner, repo, authorID := newReleaseSvc(t)
 
-	r, err := svc.Create(context.Background(), owner, repo, "v5.0.0", "main", "Release 5.0", "", false, false, authorID)
+	r, err := svc.Create(context.Background(), service.FullViewOf(owner, repo), owner, repo, "v5.0.0", "main", "Release 5.0", "", false, false, authorID)
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
@@ -192,7 +192,7 @@ func TestReleaseService_Create_CreatesTagOnTargetBranch(t *testing.T) {
 func TestReleaseService_Create_FailsWhenTargetBranchMissing(t *testing.T) {
 	svc, owner, repo, authorID := newReleaseSvc(t)
 
-	_, err := svc.Create(context.Background(), owner, repo, "v6.0.0", "no-such-branch", "Release 6.0", "", false, false, authorID)
+	_, err := svc.Create(context.Background(), service.FullViewOf(owner, repo), owner, repo, "v6.0.0", "no-such-branch", "Release 6.0", "", false, false, authorID)
 	if err == nil {
 		t.Error("Create must fail when the target branch does not exist")
 	}
@@ -201,11 +201,11 @@ func TestReleaseService_Create_FailsWhenTargetBranchMissing(t *testing.T) {
 func TestReleaseService_Create_DuplicateTagReturnsSentinel(t *testing.T) {
 	svc, owner, repo, authorID := newReleaseSvc(t, "v7.0.0")
 
-	if _, err := svc.Create(context.Background(), owner, repo, "v7.0.0", "main", "Release 7.0", "", false, false, authorID); err != nil {
+	if _, err := svc.Create(context.Background(), service.FullViewOf(owner, repo), owner, repo, "v7.0.0", "main", "Release 7.0", "", false, false, authorID); err != nil {
 		t.Fatalf("first Create: %v", err)
 	}
 
-	_, err := svc.Create(context.Background(), owner, repo, "v7.0.0", "main", "Release 7.0 again", "", false, false, authorID)
+	_, err := svc.Create(context.Background(), service.FullViewOf(owner, repo), owner, repo, "v7.0.0", "main", "Release 7.0 again", "", false, false, authorID)
 	if !errors.Is(err, service.ErrReleaseTagInUse) {
 		t.Errorf("want ErrReleaseTagInUse, got %v", err)
 	}
@@ -226,7 +226,7 @@ func TestReleaseService_Create_RejectsInvalidTagName(t *testing.T) {
 		"",
 	}
 	for _, tag := range cases {
-		_, err := svc.Create(context.Background(), owner, repo, tag, "main", "x", "", false, false, authorID)
+		_, err := svc.Create(context.Background(), service.FullViewOf(owner, repo), owner, repo, tag, "main", "x", "", false, false, authorID)
 		if !errors.Is(err, service.ErrInvalidTagName) {
 			t.Errorf("Create(tag=%q): want ErrInvalidTagName, got %v", tag, err)
 		}
@@ -236,7 +236,7 @@ func TestReleaseService_Create_RejectsInvalidTagName(t *testing.T) {
 func TestReleaseService_Update_RejectsInvalidTagName(t *testing.T) {
 	svc, owner, repo, authorID := newReleaseSvc(t, "v8.0.0")
 
-	r, err := svc.Create(context.Background(), owner, repo, "v8.0.0", "main", "Release 8.0", "", false, false, authorID)
+	r, err := svc.Create(context.Background(), service.FullViewOf(owner, repo), owner, repo, "v8.0.0", "main", "Release 8.0", "", false, false, authorID)
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}

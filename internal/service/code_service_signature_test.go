@@ -40,7 +40,7 @@ func TestCodeService_GetCommitSkipsVerification(t *testing.T) {
 	f := &fakeKeyStore{}
 	svc.WithSignatures(context.Background(), f.service())
 
-	detail, err := svc.GetCommit(context.Background(), "rhea", "signed", head.String())
+	detail, err := svc.GetCommit(context.Background(), FullViewOf("rhea", "signed"), head.String())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,10 +93,10 @@ func TestCodeService_SignatureForCommit(t *testing.T) {
 	f := &fakeKeyStore{}
 	svc.WithSignatures(context.Background(), f.service())
 
-	if got := svc.SignatureForCommit(context.Background(), "rhea", "signed", head.String()); got.Status == "" {
+	if got := svc.SignatureForCommit(context.Background(), FullViewOf("rhea", "signed"), head.String()); got.Status == "" {
 		t.Errorf("signed commit has no verdict: %+v", got)
 	}
-	if got := svc.SignatureForCommit(context.Background(), "rhea", "signed", "0000000000000000000000000000000000000000"); got != (SignatureResult{}) {
+	if got := svc.SignatureForCommit(context.Background(), FullViewOf("rhea", "signed"), "0000000000000000000000000000000000000000"); got != (SignatureResult{}) {
 		t.Errorf("missing commit verdict = %+v", got)
 	}
 }

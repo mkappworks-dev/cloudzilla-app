@@ -143,7 +143,7 @@ func TestImport_Reviews(t *testing.T) {
 				t.Fatal(err)
 			}
 			lines := NewPullLineCommentService(store.NewPullLineCommentStore(f.db), store.NewPullReviewThreadStore(f.db), pulls, store.NewRepoStore(f.db), code)
-			diff, err := code.GetPullDiff(ctx, f.user, "rocket", "main", "feature-7")
+			diff, err := code.GetPullDiff(ctx, FullViewOf(f.user, "rocket"), "main", "feature-7")
 			if err != nil {
 				t.Fatal(err)
 			}

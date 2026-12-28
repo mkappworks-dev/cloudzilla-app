@@ -19,10 +19,10 @@ func TestPagePullDetail_ForkSuggestionQuotesTheForksLine(t *testing.T) {
 	f := forkWithBranch(t, db, api, reposRoot)
 	openForkPullViaAPI(t, api, f)
 	code := service.NewCodeService(config.GitConfig{ReposRoot: reposRoot})
-	if err := code.CreateBranch(context.Background(), f.owner.name, f.name, "fix-x", "main"); err != nil {
+	if err := code.CreateBranch(context.Background(), service.FullViewOf(f.owner.name, f.name), "fix-x", "main"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := code.CommitFile(context.Background(), f.owner.name, f.name, "fix-x", "x.txt", []byte("base branch line\n"), raceAuthor, "Add x here"); err != nil {
+	if _, err := code.CommitFile(context.Background(), service.FullViewOf(f.owner.name, f.name), "fix-x", "x.txt", []byte("base branch line\n"), raceAuthor, "Add x here"); err != nil {
 		t.Fatal(err)
 	}
 	var pullID int64

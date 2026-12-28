@@ -38,15 +38,15 @@ func (s fallbackStorer) EncodedObject(t plumbing.ObjectType, h plumbing.Hash) (p
 
 // openForCompare opens the base repository. For a fork head it also returns the head branch's tip, with the base's
 // store widened to read the fork's objects where they are: a comparison must not copy them into the base.
-func (s *CodeService) openForCompare(ctx context.Context, owner, repoName, headOwner, headName, headBranch string) (*gogit.Repository, plumbing.Hash, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) openForCompare(ctx context.Context, v, headView RefView, headBranch string) (*gogit.Repository, plumbing.Hash, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, plumbing.ZeroHash, err
 	}
-	if headOwner == "" {
+	if headView.owner() == "" {
 		return repo, plumbing.ZeroHash, nil
 	}
-	headRepo, err := s.openRepo(ctx, headOwner, headName)
+	headRepo, err := s.openView(ctx, headView)
 	if err != nil {
 		return nil, plumbing.ZeroHash, fmt.Errorf("open head repository: %w", err)
 	}
@@ -61,11 +61,11 @@ func (s *CodeService) openForCompare(ctx context.Context, owner, repoName, headO
 	return widened, ref.Hash(), nil
 }
 
-func compareHead(repo *gogit.Repository, headBranch string, headHash plumbing.Hash) (*object.Commit, error) {
+func compareHead(ctx context.Context, v RefView, repo *gogit.Repository, headBranch string, headHash plumbing.Hash) (*object.Commit, error) {
 	if !headHash.IsZero() {
 		return repo.CommitObject(headHash)
 	}
-	c, _, err := resolveRef(repo, headBranch)
+	c, _, err := v.resolve(ctx, repo, headBranch)
 	return c, err
 }
 
@@ -73,14 +73,14 @@ const maxAheadCandidates = 20
 
 // A branch sharing no history with base, such as an orphan gh-pages, never counts. Pushes aren't timed per branch, so
 // the tip's commit time stands in for the push.
-func (s *CodeService) NewestBranchAhead(ctx context.Context, owner, repoName, headOwner, headName, base string) (string, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) NewestBranchAhead(ctx context.Context, v, headView RefView, base string) (string, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return "", err
 	}
 	headRepo := repo
-	if headOwner != "" {
-		if headRepo, err = s.openRepo(ctx, headOwner, headName); err != nil {
+	if headView.owner() != "" {
+		if headRepo, err = s.openView(ctx, headView); err != nil {
 			return "", fmt.Errorf("open head repository: %w", err)
 		}
 		if repo, err = gogit.Open(fallbackStorer{repo.Storer, headRepo.Storer}, nil); err != nil {
@@ -147,17 +147,17 @@ func branchHeadCommit(repo *gogit.Repository, branch string) (*object.Commit, er
 	return repo.CommitObject(ref.Hash())
 }
 
-// headOwner and headName are empty unless the head is a fork.
-func (s *CodeService) Compare(ctx context.Context, owner, repoName, headOwner, headName, base, headBranch string) (*Comparison, error) {
-	repo, headHash, err := s.openForCompare(ctx, owner, repoName, headOwner, headName, headBranch)
+// headView names no repository unless the head is a fork.
+func (s *CodeService) Compare(ctx context.Context, v, headView RefView, base, headBranch string) (*Comparison, error) {
+	repo, headHash, err := s.openForCompare(ctx, v, headView, headBranch)
 	if err != nil {
 		return nil, err
 	}
-	baseCommit, _, err := resolveRef(repo, base)
+	baseCommit, _, err := v.resolve(ctx, repo, base)
 	if err != nil {
 		return nil, err
 	}
-	headCommit, err := compareHead(repo, headBranch, headHash)
+	headCommit, err := compareHead(ctx, v, repo, headBranch, headHash)
 	if err != nil {
 		return nil, err
 	}

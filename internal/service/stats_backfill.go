@@ -18,8 +18,12 @@ type BackfillReport struct {
 	Applied              bool
 }
 
-func BackfillRepoStats(ctx context.Context, stats *store.ContributorStatsStore, code *CodeService, users *store.UserStore, repo model.Repository, apply bool) (BackfillReport, error) {
-	walked, err := code.WalkAllRefCommits(ctx, repo.OwnerName, repo.Name)
+func BackfillRepoStats(ctx context.Context, stats *store.ContributorStatsStore, refs *RefAccessService, users *store.UserStore, repo model.Repository, apply bool) (BackfillReport, error) {
+	public, err := refs.PublicView(ctx, &repo)
+	if err != nil {
+		return BackfillReport{}, err
+	}
+	walked, err := refs.code.WalkAllRefCommits(ctx, public)
 	if err != nil {
 		return BackfillReport{}, err
 	}

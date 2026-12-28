@@ -23,9 +23,9 @@ func (s *WorkflowRunService) changedPaths(ctx context.Context, repo *model.Repos
 	var c pathDiff
 	var err error
 	if t.pull != nil {
-		c.paths, c.truncated, err = s.code.PullChangedPaths(ctx, repo, t.source, t.pull.BaseBranch, t.sha)
+		c.paths, c.truncated, err = s.code.PullChangedPaths(ctx, FullView(repo), FullView(t.source), t.pull.BaseBranch, t.sha)
 	} else {
-		c.paths, c.truncated, err = s.code.PushChangedPaths(ctx, repo, t.oldSHA, t.sha)
+		c.paths, c.truncated, err = s.code.PushChangedPaths(ctx, FullView(repo), t.oldSHA, t.sha)
 	}
 	if err != nil {
 		slog.Warn("workflow runs: changed paths unknown, so path filters match", "repo_id", repo.ID, "sha", t.sha, "error", err)
@@ -34,7 +34,7 @@ func (s *WorkflowRunService) changedPaths(ctx context.Context, repo *model.Repos
 	// Otherwise a fork could pass its required checks without an approval, through a filter it adds or one the base
 	// branch has since dropped.
 	if t.fork {
-		same, err := s.code.SameWorkflowsAsBranch(ctx, repo, t.pull.BaseBranch, t.source, t.sha)
+		same, err := s.code.SameWorkflowsAsBranch(ctx, FullView(repo), t.pull.BaseBranch, FullView(t.source), t.sha)
 		if err != nil {
 			slog.Warn("workflow runs: base workflows unreadable, so path filters match", "repo_id", repo.ID, "sha", t.sha, "error", err)
 		}

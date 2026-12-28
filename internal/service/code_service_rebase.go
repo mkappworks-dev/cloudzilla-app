@@ -11,6 +11,6 @@ var ErrRebaseMergeCommit = errors.New("cannot rebase: the pull request contains 
 
 // Authors and messages are kept; the committer is the instance, which signs each commit. A conflict in any commit, or a
 // merge commit in the range, writes no ref.
-func (s *CodeService) RebaseMergePullRequest(ctx context.Context, owner, repoName, base, head string, headHash plumbing.Hash) (plumbing.Hash, error) {
-	return s.mergeInto(ctx, owner, repoName, base, head, headHash, mergeSpec{strategy: "rebase"})
+func (s *CodeService) RebaseMergePullRequest(ctx context.Context, v RefView, base, head string, headHash plumbing.Hash) (plumbing.Hash, error) {
+	return s.mergeInto(ctx, v, base, head, headHash, mergeSpec{strategy: "rebase"})
 }

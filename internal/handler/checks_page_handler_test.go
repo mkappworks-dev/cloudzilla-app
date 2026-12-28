@@ -29,10 +29,10 @@ func seedChecksFixture(t *testing.T, private bool) checksFixture {
 		t.Fatalf("init bare repo: %v", err)
 	}
 	code := service.NewCodeService(config.GitConfig{ReposRoot: reposRoot})
-	if _, err := code.CommitFile(context.Background(), repo.owner.name, repo.name, "main", "a.txt", []byte("x\n"), raceAuthor, "Add a.txt"); err != nil {
+	if _, err := code.CommitFile(context.Background(), service.FullViewOf(repo.owner.name, repo.name), "main", "a.txt", []byte("x\n"), raceAuthor, "Add a.txt"); err != nil {
 		t.Fatalf("commit a.txt: %v", err)
 	}
-	head, _, err := code.ResolveRef(context.Background(), repo.owner.name, repo.name, "main")
+	head, _, err := code.ResolveRef(context.Background(), service.FullViewOf(repo.owner.name, repo.name), "main")
 	if err != nil {
 		t.Fatalf("resolve main: %v", err)
 	}

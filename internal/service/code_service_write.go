@@ -12,7 +12,7 @@ import (
 
 var ErrProfileRepoMissing = errors.New("profile repo does not exist")
 
-func (s *CodeService) SaveProfileReadme(ctx context.Context, owner, repoName, defaultBranch, content string, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
+func (s *CodeService) SaveProfileReadme(ctx context.Context, v RefView, defaultBranch, content string, author GitAuthor, message string, checks ...RefCheck) (RefUpdate, error) {
 	if strings.TrimSpace(defaultBranch) == "" {
 		defaultBranch = "main"
 	}
@@ -20,7 +20,7 @@ func (s *CodeService) SaveProfileReadme(ctx context.Context, owner, repoName, de
 		message = "Update profile README"
 	}
 
-	repo, err := s.openRepo(ctx, owner, repoName)
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		if errors.Is(err, gogit.ErrRepositoryNotExists) {
 			return RefUpdate{}, ErrProfileRepoMissing

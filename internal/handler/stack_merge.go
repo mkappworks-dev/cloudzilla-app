@@ -37,13 +37,20 @@ type stackMember struct {
 
 // mergeStack merges pr and every member below it, Bottom first, or none of them. A custom message is pr's; the others
 // get their default.
-func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *model.PullRequest, strategy, message string, actor service.CloseActor, author *service.GitAuthor) (*model.PullRequest, error) {
+func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *model.PullRequest, strategy, message string, publish service.PublishConsent, actor service.CloseActor, author *service.GitAuthor) (*model.PullRequest, error) {
 	owner, repoName := repo.OwnerName, repo.Name
 	st, err := h.Services.Stack.ForPull(ctx, repo.ID, pr.Number)
 	if err != nil {
 		return nil, fmt.Errorf("load stack: %w", err)
 	}
 	n := st.Index(pr.ID)
+	for i := range st.Members[:n+1] {
+		if sees, err := h.Services.Pull.VisibleTo(ctx, &st.Members[i], &actor.UserID); err != nil {
+			return nil, err
+		} else if !sees {
+			return nil, &mergeRefusal{http.StatusUnprocessableEntity, "this pull request can't merge before the one it is stacked on"}
+		}
+	}
 	refuse := func(i int, msg string) error {
 		if i < n {
 			msg = fmt.Sprintf("#%d, below this one, can't merge: %s", st.Members[i].Number, msg)
@@ -59,7 +66,7 @@ func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *mo
 		return nil, &mergeRefusal{http.StatusUnprocessableEntity, "this repository does not allow " + strategyDescription(strategy)}
 	}
 	base := st.Members[0].BaseBranch
-	baseCommit, _, err := h.Services.Code.ResolveRef(ctx, owner, repoName, base)
+	baseCommit, _, err := h.Services.Code.ResolveRef(ctx, service.FullView(repo), base)
 	if err != nil {
 		return nil, &mergeRefusal{http.StatusUnprocessableEntity, "the base branch no longer exists"}
 	}
@@ -69,7 +76,7 @@ func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *mo
 	plan := make([]service.StackMergeMember, n+1)
 	for i := range members {
 		m := st.Members[i]
-		headCommit, _, err := h.Services.Code.ResolveRef(ctx, owner, repoName, m.HeadBranch)
+		headCommit, _, err := h.Services.Code.ResolveRef(ctx, service.FullView(repo), m.HeadBranch)
 		if err != nil {
 			return nil, refuse(i, "its branch no longer exists")
 		}
@@ -77,7 +84,7 @@ func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *mo
 		m.BaseBranch = base
 		members[i] = stackMember{pr: m, head: headCommit.Hash}
 	}
-	bases, err := h.Services.Code.StackBases(ctx, owner, repoName, baseTip, plan)
+	bases, err := h.Services.Code.StackBases(ctx, service.FullView(repo), baseTip, plan)
 	var failed *service.StackMergeError
 	if errors.As(err, &failed) {
 		return nil, refuse(failed.Index, failed.Error())
@@ -109,7 +116,7 @@ func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *mo
 	for i := range members {
 		m := &members[i]
 		from, head := bases[i].String(), m.head.String()
-		if m.commits, err = h.Services.Code.PullCommitsUnverified(ctx, owner, repoName, from, head); err != nil {
+		if m.commits, err = h.Services.Code.PullCommitsUnverified(ctx, service.FullView(repo), from, head); err != nil {
 			return nil, fmt.Errorf("read #%d's commits: %w", m.pr.Number, err)
 		}
 		if i == n {
@@ -121,7 +128,7 @@ func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *mo
 		if base != repo.DefaultBranch {
 			continue
 		}
-		if m.refs, err = h.Services.Code.ClosingRefsInMerge(ctx, owner, repoName, from, m.head); err != nil {
+		if m.refs, err = h.Services.Code.ClosingRefsInMerge(ctx, service.FullView(repo), from, m.head); err != nil {
 			slog.Warn("merge stack: reading closing references failed; commit messages won't close issues",
 				"owner", owner, "repo", repoName, "pull_number", m.pr.Number, "error", err)
 		}
@@ -164,10 +171,12 @@ func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *mo
 		}
 	}
 
-	landed, err := h.Services.Code.MergeStack(ctx, owner, repoName, base, baseTip, strategy, *author, plan)
+	landed, err := h.Services.Code.MergeStack(ctx, service.FullView(repo).Merging(actor.UserID, publish), base, baseTip, strategy, *author, plan)
 	switch {
 	case errors.Is(err, service.ErrRefMoved):
 		return nil, &mergeRefusal{http.StatusConflict, branchMovedMsg}
+	case errors.Is(err, service.ErrPublishUnconfirmed):
+		return nil, &mergeRefusal{http.StatusConflict, err.Error()}
 	case errors.Is(err, service.ErrTokenMerge):
 		return nil, &mergeRefusal{http.StatusUnprocessableEntity, err.Error()}
 	case errors.As(err, &failed):
@@ -203,6 +212,9 @@ func (h *Handler) mergeStack(ctx context.Context, repo *model.Repository, pr *mo
 			"owner", owner, "repo", repoName, "pull_number", pr.Number, "error", err)
 	}
 	h.runPushWorkflows(bg, repo, actor.UserID, base, baseTip.String())
+	if slices.ContainsFunc(merged, func(m *model.PullRequest) bool { return m.Private() }) {
+		h.Services.Push.DispatchPrivateMerge(bg, repo, actor.Username, base, baseTip, tip)
+	}
 	h.Services.PushMirror.OnRefsChangedAsync(repo.ID)
 	if settings.DeleteBranchOnMerge {
 		// After Landed: until then the pull request above is still based on the last of these branches.
@@ -244,7 +256,7 @@ func (h *Handler) stackMemberRefusal(ctx context.Context, repo *model.Repository
 // mergesHead reports whether merging pr would merge the commit sha: its own head, or that of a member below it.
 func (h *Handler) mergesHead(ctx context.Context, owner, repoName string, pr *model.PullRequest, sha string) bool {
 	isHead := func(ref string) bool {
-		c, _, err := h.Services.Code.ResolveRef(ctx, owner, repoName, ref)
+		c, _, err := h.Services.Code.ResolveRef(ctx, service.FullViewOf(owner, repoName), ref)
 		return err == nil && c.Hash.String() == sha
 	}
 	if isHead(pr.HeadRef()) {

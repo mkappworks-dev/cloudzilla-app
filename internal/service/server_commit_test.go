@@ -47,60 +47,60 @@ func wikiTip(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
 
 var serverCommitSites = []serverCommitSite{
 	{"three-way merge", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		if _, err := r.svc.ThreeWayMergePullRequest(context.Background(), r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, ""); err != nil {
+		if _, err := r.svc.ThreeWayMergePullRequest(context.Background(), FullViewOf(r.owner, r.name), "main", "feature", r.featureTip, tipTestAuthor, ""); err != nil {
 			t.Fatal(err)
 		}
 		return r.gitDir, branchTip(t, r.repo, "main")
 	}},
 	{"update branch", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		upd, err := r.svc.UpdatePullBranch(context.Background(), r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, nil)
+		upd, err := r.svc.UpdatePullBranch(context.Background(), FullViewOf(r.owner, r.name), "main", "feature", r.featureTip, tipTestAuthor, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return r.gitDir, upd.New
 	}},
 	{"squash merge", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		if _, err := r.svc.SquashMergePullRequest(context.Background(), r.owner, r.name, "main", "feature", r.featureTip, tipTestAuthor, ""); err != nil {
+		if _, err := r.svc.SquashMergePullRequest(context.Background(), FullViewOf(r.owner, r.name), "main", "feature", r.featureTip, tipTestAuthor, ""); err != nil {
 			t.Fatal(err)
 		}
 		return r.gitDir, branchTip(t, r.repo, "main")
 	}},
 	{"rebase merge", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		if _, err := r.svc.RebaseMergePullRequest(context.Background(), r.owner, r.name, "main", "feature", r.featureTip); err != nil {
+		if _, err := r.svc.RebaseMergePullRequest(context.Background(), FullViewOf(r.owner, r.name), "main", "feature", r.featureTip); err != nil {
 			t.Fatal(err)
 		}
 		return r.gitDir, branchTip(t, r.repo, "main")
 	}},
 	{"apply suggestions", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		upd, err := r.svc.ApplySuggestions(context.Background(), r.owner, r.name, "feature", []SuggestionEdit{{Path: "f.txt", Line: 1, Replacement: "uno"}}, tipTestAuthor, nil)
+		upd, err := r.svc.ApplySuggestions(context.Background(), FullViewOf(r.owner, r.name), "feature", []SuggestionEdit{{Path: "f.txt", Line: 1, Replacement: "uno"}}, tipTestAuthor, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return r.gitDir, upd.New
 	}},
 	{"commit file", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		upd, err := r.svc.CommitFile(context.Background(), r.owner, r.name, "main", "web.txt", []byte("web\n"), tipTestAuthor, "Add web.txt")
+		upd, err := r.svc.CommitFile(context.Background(), FullViewOf(r.owner, r.name), "main", "web.txt", []byte("web\n"), tipTestAuthor, "Add web.txt")
 		if err != nil {
 			t.Fatal(err)
 		}
 		return r.gitDir, upd.New
 	}},
 	{"edit file", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		upd, err := r.svc.EditFile(context.Background(), r.owner, r.name, "main", "a.txt", "a.txt", blobOf(t, r, "main", "a.txt"), []byte("edited\n"), tipTestAuthor, "Edit a.txt")
+		upd, err := r.svc.EditFile(context.Background(), FullViewOf(r.owner, r.name), "main", "a.txt", "a.txt", blobOf(t, r, "main", "a.txt"), []byte("edited\n"), tipTestAuthor, "Edit a.txt")
 		if err != nil {
 			t.Fatal(err)
 		}
 		return r.gitDir, upd.New
 	}},
 	{"edit file on a new branch", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		upd, err := r.svc.EditFileOnNewBranch(context.Background(), r.owner, r.name, "main", "patch-1", "a.txt", "a.txt", blobOf(t, r, "main", "a.txt"), []byte("edited\n"), tipTestAuthor, "Edit a.txt")
+		upd, err := r.svc.EditFileOnNewBranch(context.Background(), FullViewOf(r.owner, r.name), "main", "patch-1", "a.txt", "a.txt", blobOf(t, r, "main", "a.txt"), []byte("edited\n"), tipTestAuthor, "Edit a.txt")
 		if err != nil {
 			t.Fatal(err)
 		}
 		return r.gitDir, upd.New
 	}},
 	{"delete file", func(t *testing.T, r *tipTestRepo) (string, plumbing.Hash) {
-		_, upd, err := r.svc.DeleteFile(context.Background(), r.owner, r.name, "main", "a.txt", blobOf(t, r, "main", "a.txt"), tipTestAuthor, "Delete a.txt")
+		_, upd, err := r.svc.DeleteFile(context.Background(), FullViewOf(r.owner, r.name), "main", "a.txt", blobOf(t, r, "main", "a.txt"), tipTestAuthor, "Delete a.txt")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -282,7 +282,7 @@ func TestRestackBranch_SignsOnlyCopiesOfVerifiedCommits(t *testing.T) {
 			r.svc.WithServerCommits(ctx, newServerCommitter(stack.signer, serverCommitBaseURL)).WithSignatures(ctx, stack.sigs)
 			head := tc.own(r)
 			main := branchTip(t, r.repo, "main")
-			res, err := r.svc.RestackBranch(ctx, r.owner, r.name, "feature", plumbing.ZeroHash, main, main, head)
+			res, err := r.svc.RestackBranch(ctx, FullViewOf(r.owner, r.name), "feature", plumbing.ZeroHash, main, main, head)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -323,7 +323,7 @@ func TestRestackResolver_SignsAnAnsweredCommitOnlyWhenTheOriginalWasVerified(t *
 			if err != nil {
 				t.Fatal(err)
 			}
-			res, err := r.svc.restackBranch(ctx, r.owner, r.name, "feature", from, base, base, head, resolver)
+			res, err := r.svc.restackBranch(ctx, FullViewOf(r.owner, r.name), "feature", from, base, base, head, resolver)
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -31,7 +31,7 @@ func (e *actionsEnv) startDeployment(t *testing.T, r model.CIEnvironmentRules, r
 	}
 	const deploy = "name: Deploy\non: workflow_dispatch\njobs:\n  ship:\n    runs-on: linux\n    environment: production\n    steps:\n      - run: make deploy\n"
 	path := service.WorkflowDir + "/deploy.yml"
-	if _, err := e.svcs.Code.CommitFile(ctx, e.r.owner.name, e.r.name, "main", path, []byte(deploy), raceAuthor, "Add deploy"); err != nil {
+	if _, err := e.svcs.Code.CommitFile(ctx, service.FullViewOf(e.r.owner.name, e.r.name), "main", path, []byte(deploy), raceAuthor, "Add deploy"); err != nil {
 		t.Fatal(err)
 	}
 	run, err := e.svcs.WorkflowRun.Dispatch(ctx, e.repo(t), e.writer.id, path, "main", nil)
@@ -115,7 +115,7 @@ func TestDeployments_AnAdministratorBypasses(t *testing.T) {
 func TestDispatchForm_AnEnvironmentInput(t *testing.T) {
 	e := newActionsEnv(t)
 	const wf = "on:\n  workflow_dispatch:\n    inputs:\n      to: {type: environment, required: true}\njobs:\n  ship:\n    runs-on: linux\n    steps:\n      - run: x\n"
-	if _, err := e.svcs.Code.CommitFile(context.Background(), e.r.owner.name, e.r.name, "main", service.WorkflowDir+"/to.yml", []byte(wf), raceAuthor, "Add to"); err != nil {
+	if _, err := e.svcs.Code.CommitFile(context.Background(), service.FullViewOf(e.r.owner.name, e.r.name), "main", service.WorkflowDir+"/to.yml", []byte(wf), raceAuthor, "Add to"); err != nil {
 		t.Fatal(err)
 	}
 	mustContain(t, e.get(t, e.base(), e.writer.token, http.StatusOK), "This repository has no environments yet")

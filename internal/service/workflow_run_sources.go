@@ -122,7 +122,7 @@ func (s *WorkflowRunService) mayFetch(ctx context.Context, run *model.WorkflowRu
 	if err != nil {
 		return false, err
 	}
-	return s.code.SameWorkflowsAsBranch(ctx, repo, pr.BaseBranch, caller.commits, run.SHA)
+	return s.code.SameWorkflowsAsBranch(ctx, FullView(repo), pr.BaseBranch, FullView(caller.commits), run.SHA)
 }
 
 func (s *WorkflowRunService) startFetch(ctx context.Context, tx *store.WorkflowRunTx, run *model.WorkflowRun) error {

@@ -40,6 +40,10 @@ func (h *Handler) SubmitUpload(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	if ref == "" {
 		ref = repo.DefaultBranch
 	}
@@ -62,7 +66,7 @@ func (h *Handler) SubmitUpload(w http.ResponseWriter, r *http.Request) {
 		Message:  form.values.Get("message"),
 
 		CommitTarget: h.targetFromForm(r.Context(), repo, ref, form.values.Get),
-		RefExists:    h.refExists(r.Context(), repo, ref),
+		RefExists:    h.refExists(r.Context(), refs, repo, ref),
 		MaxBodyBytes: MaxUploadBodyBytes,
 	}
 	data.Chosen, data.ChosenPartial = form.chosen(stop != nil)
@@ -130,13 +134,13 @@ func (h *Handler) SubmitUpload(w http.ResponseWriter, r *http.Request) {
 
 	var upd service.RefUpdate
 	if toBranch {
-		if data.NewBranch, data.BranchError = h.newBranchName(r.Context(), repo, claims.Username, data.CommitTarget); data.BranchError != "" {
+		if data.NewBranch, data.BranchError = h.newBranchName(r.Context(), refs, repo, claims.Username, data.CommitTarget); data.BranchError != "" {
 			refuse(http.StatusUnprocessableEntity, "")
 			return
 		}
-		upd, err = h.Services.Code.CommitFilesOnNewBranch(r.Context(), owner, repoName, ref, data.NewBranch, files, author, message, h.pushRuleCheck(r.Context(), repo, data.NewBranch, claims.UserID, service.ByPerson))
+		upd, err = h.Services.Code.CommitFilesOnNewBranch(r.Context(), refs, ref, data.NewBranch, files, author, message, h.pushRuleCheck(r.Context(), repo, data.NewBranch, claims.UserID, service.ByPerson))
 	} else {
-		upd, err = h.Services.Code.CommitFiles(r.Context(), owner, repoName, ref, files, author, message, h.pushRuleCheck(r.Context(), repo, ref, claims.UserID, service.ByPerson))
+		upd, err = h.Services.Code.CommitFiles(r.Context(), refs, ref, files, author, message, h.pushRuleCheck(r.Context(), repo, ref, claims.UserID, service.ByPerson))
 	}
 	if err != nil {
 		switch {
@@ -184,6 +188,10 @@ func (h *Handler) UploadCheck(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	var in struct {
 		Paths []string `json:"paths"`
 	}
@@ -191,7 +199,7 @@ func (h *Handler) UploadCheck(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid list of paths"})
 		return
 	}
-	replaced, err := h.Services.Code.ReplacedFiles(r.Context(), owner, repoName, cmp.Or(routeRefPath(r), repo.DefaultBranch), in.Paths)
+	replaced, err := h.Services.Code.ReplacedFiles(r.Context(), refs, cmp.Or(routeRefPath(r), repo.DefaultBranch), in.Paths)
 	if err != nil {
 		slog.Error("upload check failed", "owner", owner, "repo", repoName, "error", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to check the branch"})

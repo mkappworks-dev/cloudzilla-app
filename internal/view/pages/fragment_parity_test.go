@@ -106,7 +106,7 @@ func TestListFragments_MatchThePageMarkup(t *testing.T) {
 			name: "branches", id: "branches-list",
 			page:        pages.Refs(refs),
 			frag:        fragments.BranchesList(refs.BranchList),
-			wantDeletes: 2,
+			wantDeletes: 1,
 		},
 		{
 			name: "tags", id: "tags-list",

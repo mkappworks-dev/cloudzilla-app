@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
 func (f *stackFixture) page(t *testing.T, path string) string {
@@ -68,7 +69,7 @@ func TestPullPages_ShowTheStack(t *testing.T) {
 	}
 	wantOn(t, "list", f.page(t, "/pulls"), "Stack: #1 ← #2 ← #3", "1/3", "2/3", "3/3")
 
-	if err := f.code.CreateBranch(t.Context(), f.owner.name, f.name, "lone", "main"); err != nil {
+	if err := f.code.CreateBranch(t.Context(), service.FullViewOf(f.owner.name, f.name), "lone", "main"); err != nil {
 		t.Fatal(err)
 	}
 	f.commit(t, "lone", "lone.txt", "x\n")
@@ -137,7 +138,7 @@ func TestRestackButton_SwapsTheMergeBox(t *testing.T) {
 func TestNeedsRestack_OffersARetryOnlyWhenItCouldWork(t *testing.T) {
 	f := newStackFixture(t)
 	old := branchHash(t, f.git, "a").String()
-	if err := f.code.CreateBranch(context.Background(), f.owner.name, f.name, "a-old", "a"); err != nil {
+	if err := f.code.CreateBranch(context.Background(), service.FullViewOf(f.owner.name, f.name), "a-old", "a"); err != nil {
 		t.Fatal(err)
 	}
 	f.commit(t, "a", "b.txt", "clash\n")

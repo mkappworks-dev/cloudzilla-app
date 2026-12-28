@@ -45,16 +45,16 @@ type sinceTrees struct {
 	reviewed, reviewedBase, base, head *object.Tree
 }
 
-func (s *CodeService) PullBaseSHA(ctx context.Context, owner, repoName, base, head string) (string, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) PullBaseSHA(ctx context.Context, v RefView, base, head string) (string, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return "", err
 	}
-	baseCommit, _, err := resolveRef(repo, base)
+	baseCommit, _, err := v.resolve(ctx, repo, base)
 	if err != nil {
 		return "", err
 	}
-	headCommit, err := repo.CommitObject(plumbing.NewHash(head))
+	headCommit, err := v.commitAt(ctx, repo, head)
 	if err != nil {
 		return "", err
 	}
@@ -65,14 +65,14 @@ func (s *CodeService) PullBaseSHA(ctx context.Context, owner, repoName, base, he
 	return from.Hash.String(), nil
 }
 
-func (s *CodeService) ChangedSince(ctx context.Context, owner, repoName string, reviewed model.ReviewedCommit, base, head string, files []DiffPaths) (changed []ReviewChange, known bool, err error) {
+func (s *CodeService) ChangedSince(ctx context.Context, v RefView, reviewed model.ReviewedCommit, base, head string, files []DiffPaths) (changed []ReviewChange, known bool, err error) {
 	if reviewed.SHA == "" {
 		return nil, false, nil
 	}
 	if reviewed.SHA == head {
 		return nil, true, nil
 	}
-	t, known, err := s.sinceTrees(ctx, owner, repoName, reviewed, base, head)
+	t, known, err := s.sinceTrees(ctx, v, reviewed, base, head)
 	if err != nil || !known {
 		return nil, false, err
 	}
@@ -80,8 +80,8 @@ func (s *CodeService) ChangedSince(ctx context.Context, owner, repoName string, 
 	return changed, err == nil, err
 }
 
-func (s *CodeService) DiffSince(ctx context.Context, owner, repoName string, reviewed model.ReviewedCommit, base, head string, whole []FileDiff, changed []ReviewChange) (*PRDiffResult, error) {
-	t, known, err := s.sinceTrees(ctx, owner, repoName, reviewed, base, head)
+func (s *CodeService) DiffSince(ctx context.Context, v RefView, reviewed model.ReviewedCommit, base, head string, whole []FileDiff, changed []ReviewChange) (*PRDiffResult, error) {
+	t, known, err := s.sinceTrees(ctx, v, reviewed, base, head)
 	if err != nil {
 		return nil, err
 	}
@@ -105,20 +105,20 @@ func (s *CodeService) DiffSince(ctx context.Context, owner, repoName string, rev
 	return out, nil
 }
 
-func (s *CodeService) sinceTrees(ctx context.Context, owner, repoName string, reviewed model.ReviewedCommit, base, head string) (t sinceTrees, known bool, err error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) sinceTrees(ctx context.Context, v RefView, reviewed model.ReviewedCommit, base, head string) (t sinceTrees, known bool, err error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return t, false, err
 	}
-	reviewedCommit, err := repo.CommitObject(plumbing.NewHash(reviewed.SHA))
+	reviewedCommit, err := v.commitAt(ctx, repo, reviewed.SHA)
 	if err != nil {
 		return t, false, nil
 	}
-	headCommit, err := repo.CommitObject(plumbing.NewHash(head))
+	headCommit, err := v.commitAt(ctx, repo, head)
 	if err != nil {
 		return t, false, err
 	}
-	baseCommit, _, err := resolveRef(repo, base)
+	baseCommit, _, err := v.resolve(ctx, repo, base)
 	if err != nil {
 		return t, false, err
 	}
@@ -126,7 +126,7 @@ func (s *CodeService) sinceTrees(ctx context.Context, owner, repoName string, re
 	if err != nil {
 		return t, false, err
 	}
-	reviewedFrom, err := repo.CommitObject(plumbing.NewHash(reviewed.BaseSHA))
+	reviewedFrom, err := v.commitAt(ctx, repo, reviewed.BaseSHA)
 	if err != nil {
 		if reviewedFrom, err = pullBaseCommit(repo, baseCommit, reviewedCommit); err != nil {
 			return t, false, err

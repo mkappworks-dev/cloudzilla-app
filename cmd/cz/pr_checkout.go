@@ -48,7 +48,7 @@ func prCheckoutCmd(a *app) *cobra.Command {
 			if err := co.locate(cmd.Context(), c, target); err != nil {
 				return err
 			}
-			g.authenticate(creds, co.head)
+			g.authenticate(creds)
 			// A hooks path inside the work tree can hold a fork's hooks, which must not run with the token around.
 			g.auth = append(g.auth, "-c", "core.hooksPath="+os.DevNull)
 			res, err := co.run(cmd.Context())

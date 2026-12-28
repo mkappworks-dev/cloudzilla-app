@@ -205,7 +205,7 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, pullNumber)
+	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, pullNumber, viewerOf(r))
 	if err != nil {
 		writeError(w, http.StatusNotFound, "pull request not found")
 		return
@@ -241,7 +241,7 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 	concurrency.Go("notify.pr_comment", func() {
 		h.Services.Notification.NotifyPRComment(context.WithoutCancel(r.Context()), *repo, *pull, claims.UserID, claims.Username)
 	})
-	go h.Services.Webhook.Dispatch(repo.ID, "issue_comment", h.Services.Webhook.CommentPayload("created", *repo, *comment, nil, pull))
+	go h.Services.Webhook.DispatchPull(repo.ID, pull.ID, "issue_comment", h.Services.Webhook.CommentPayload("created", *repo, *comment, nil, pull))
 
 	repoID := repo.ID
 	concurrency.Go("event.record.pr_comment", func() {
@@ -327,7 +327,7 @@ func (h *Handler) setConversationResolved(w http.ResponseWriter, r *http.Request
 		writeError(w, http.StatusBadRequest, "invalid comment id")
 		return
 	}
-	pull, err := h.Services.Pull.Get(r.Context(), repo.OwnerName, repo.Name, number)
+	pull, err := h.Services.Pull.Get(r.Context(), repo.OwnerName, repo.Name, number, viewerOf(r))
 	if err != nil {
 		writeError(w, http.StatusNotFound, "pull request not found")
 		return
@@ -545,7 +545,7 @@ func (h *Handler) commentOnURL(w http.ResponseWriter, r *http.Request, repo *mod
 		return notFound()
 	}
 	if strings.Contains(chi.RouteContext(r.Context()).RoutePattern(), "/pulls/") {
-		pull, err := h.Services.Pull.Get(r.Context(), repo.OwnerName, repo.Name, number)
+		pull, err := h.Services.Pull.Get(r.Context(), repo.OwnerName, repo.Name, number, viewerOf(r))
 		if err != nil || c.PullID == nil || *c.PullID != pull.ID {
 			return notFound()
 		}

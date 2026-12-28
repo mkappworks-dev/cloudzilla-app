@@ -76,6 +76,14 @@ func (s *CICacheService) maxBytes() int64 {
 	return min(s.cfg.MaxCacheBytes, s.cfg.MaxCacheBytesPerRepo)
 }
 
+// privateScope keeps the caches of a private branch from a visible one that takes its name later.
+func privateScope(ref string, list *int64) string {
+	if list == nil {
+		return ref
+	}
+	return fmt.Sprintf("%s (invite list %d)", ref, *list)
+}
+
 func (s *CICacheService) scopes(ctx context.Context, tok *JobToken) (string, []string, error) {
 	if !s.Enabled() {
 		return "", nil, ErrCacheOff
@@ -96,6 +104,9 @@ func (s *CICacheService) scopes(ctx context.Context, tok *JobToken) (string, []s
 	}
 	def := "refs/heads/" + repo.DefaultBranch
 	save := run.Ref
+	if len(run.Lists) > 0 && run.PullRequestID == nil {
+		save = privateScope(save, &run.Lists[0])
+	}
 	var also []string
 	if run.PullRequestID != nil {
 		pr, err := s.pulls.GetByID(ctx, *run.PullRequestID)
@@ -103,7 +114,7 @@ func (s *CICacheService) scopes(ctx context.Context, tok *JobToken) (string, []s
 			return "", nil, err
 		}
 		save = fmt.Sprintf("refs/pull/%d/head", pr.Number)
-		also = append(also, "refs/heads/"+pr.BaseBranch)
+		also = append(also, privateScope("refs/heads/"+pr.BaseBranch, pr.Lists.Base))
 	}
 	restore := []string{save}
 	for _, sc := range append(also, def) {

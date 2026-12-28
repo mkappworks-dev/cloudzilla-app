@@ -20,6 +20,8 @@ type StackAppend struct {
 	BaseSHA string
 }
 
+var retarget = `UPDATE pull_requests pr SET base_branch = $2, ` + followLists("pr.head_branch", "$2") + ` WHERE id = $1`
+
 type StackStore struct {
 	db *sql.DB
 }
@@ -36,17 +38,17 @@ func (s *StackStore) Get(ctx context.Context, id int64) (*model.Stack, error) {
 	}
 	rows, err := s.db.QueryContext(ctx,
 		`SELECT id, repo_id, number, author_id, title, state, is_draft, head_branch, base_branch,
-		        COALESCE(head_sha, ''), stack_position, stack_base_sha, needs_restack, restack_reason
+		        COALESCE(head_sha, ''), stack_position, stack_base_sha, needs_restack, restack_reason, head_list_id, base_list_id
 		 FROM pull_requests WHERE stack_id = $1 ORDER BY stack_position`, id)
 	if err != nil {
 		return nil, fmt.Errorf("stack members: %w", err)
 	}
 	defer rows.Close()
 	for rows.Next() {
-		pr := model.PullRequest{StackID: &st.ID}
+		pr := model.PullRequest{StackID: &st.ID, Lists: &model.PullLists{}}
 		if err := rows.Scan(&pr.ID, &pr.RepoID, &pr.Number, &pr.AuthorID, &pr.Title, &pr.State, &pr.IsDraft,
 			&pr.HeadBranch, &pr.BaseBranch, &pr.HeadSHA, &pr.StackPosition, &pr.StackBaseSHA,
-			&pr.NeedsRestack, &pr.RestackReason); err != nil {
+			&pr.NeedsRestack, &pr.RestackReason, &pr.Lists.Head, &pr.Lists.Base); err != nil {
 			return nil, fmt.Errorf("stack member scan: %w", err)
 		}
 		st.Members = append(st.Members, pr)
@@ -164,7 +166,7 @@ func (s *StackStore) Leave(ctx context.Context, stackID int64, ids []int64, chil
 		return false, fmt.Errorf("stack leave: %w", err)
 	}
 	if childID != 0 {
-		if _, err := tx.ExecContext(ctx, `UPDATE pull_requests SET base_branch = $2 WHERE id = $1`, childID, newBase); err != nil {
+		if _, err := tx.ExecContext(ctx, retarget, childID, newBase); err != nil {
 			return false, fmt.Errorf("stack retarget: %w", err)
 		}
 	}
@@ -193,7 +195,7 @@ func (s *StackStore) Leave(ctx context.Context, stackID int64, ids []int64, chil
 
 // SetBase records the branch a member landed on, which for one above the Bottom was never its own base.
 func (s *StackStore) SetBase(ctx context.Context, pullID int64, base string) error {
-	_, err := s.db.ExecContext(ctx, `UPDATE pull_requests SET base_branch = $2 WHERE id = $1`, pullID, base)
+	_, err := s.db.ExecContext(ctx, retarget, pullID, base)
 	return err
 }
 
@@ -211,19 +213,20 @@ func (s *StackStore) SetNeedsRestack(ctx context.Context, pullID int64, baseSHA,
 	return err
 }
 
-// Places returns the place of each pull request in ids that is in a Stack.
-func (s *StackStore) Places(ctx context.Context, ids []int64) (map[int64]model.StackPlace, error) {
+// Places returns the place of each pull request in ids that is in a Stack, counting only the members viewer sees.
+func (s *StackStore) Places(ctx context.Context, ids []int64, viewer *int64) (map[int64]model.StackPlace, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	args := make([]any, len(ids))
+	args := []any{viewerID(viewer)}
 	params := make([]string, len(ids))
 	for i, id := range ids {
-		args[i], params[i] = id, "$"+strconv.Itoa(i+1)
+		args = append(args, id)
+		params[i] = "$" + strconv.Itoa(i+2)
 	}
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, stack_id, number FROM pull_requests
-		 WHERE stack_id IN (SELECT stack_id FROM pull_requests WHERE id IN (`+strings.Join(params, ",")+`))
+		`SELECT id, stack_id, number FROM pull_requests p
+		 WHERE stack_id IN (SELECT stack_id FROM pull_requests WHERE id IN (`+strings.Join(params, ",")+`)) AND `+pullVisibleTo("p", "$1")+`
 		 ORDER BY stack_id, stack_position`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("stack places: %w", err)
@@ -243,7 +246,10 @@ func (s *StackStore) Places(ctx context.Context, ids []int64) (map[int64]model.S
 		out[id] = model.StackPlace{Position: len(numbers[stack])}
 	}
 	for id, p := range out {
-		p.Numbers = numbers[stackOf[id]]
+		if p.Numbers = numbers[stackOf[id]]; len(p.Numbers) < 2 {
+			delete(out, id)
+			continue
+		}
 		out[id] = p
 	}
 	return out, rows.Err()

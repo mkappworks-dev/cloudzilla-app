@@ -9,6 +9,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
@@ -169,7 +170,7 @@ func TestPushProtection_RevokedTokenSeenAgain_AppendsLocation(t *testing.T) {
 	if len(e.locations(t, a.ID)) <= before {
 		t.Error("the second location was not appended")
 	}
-	evs, err := e.svcs.SecretAlert.Events(context.Background(), a.ID)
+	evs, err := e.svcs.SecretAlert.Events(context.Background(), service.FullViewOf("", ""), a.ID)
 	if err != nil {
 		t.Fatal(err)
 	}

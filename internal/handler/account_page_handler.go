@@ -149,7 +149,7 @@ func (h *Handler) PageAccountRepos(w http.ResponseWriter, r *http.Request) {
 		repoIDs[i] = repo.ID
 	}
 
-	openPRs, err := h.Services.Pull.CountOpenByRepoIDs(ctx, repoIDs)
+	openPRs, err := h.Services.Pull.CountOpenByRepoIDs(ctx, repoIDs, &claims.UserID)
 	if err != nil {
 		slog.Warn("repos: failed to load open pull request counts; showing 0", "error", err)
 	}
@@ -274,7 +274,7 @@ func (h *Handler) PageAccountPulls(w http.ResponseWriter, r *http.Request) {
 	nav.Filter.Notices = append(nav.Filter.Notices, notices...)
 	nav.Filter = withPageNotice(nav.Filter, asked, page)
 	rows := accountPullRows(pulls, q.Sort, commentCounts, pullLabels, pullCI, pullReviewers, reviewStates, markers)
-	places := h.stackPlaces(ctx, pullIDs)
+	places := h.stackPlaces(ctx, pullIDs, &claims.UserID)
 	for i, p := range pulls {
 		rows[i].Stack = places[p.ID]
 	}
@@ -516,6 +516,7 @@ func accountPullRows(pulls []store.PullListItem, sort string, comments map[int64
 			Title:        pr.Title,
 			Author:       pr.AuthorName,
 			State:        state,
+			Private:      pr.Private,
 			CommentCount: comments[pr.ID],
 			Conflicts:    markers[pr.ID].HasConflicts,
 			Unresolved:   markers[pr.ID].UnresolvedThreads,

@@ -37,7 +37,7 @@ func (s *CommitStatsService) BackfillRecentCommits(ctx context.Context, repos []
 		if ref == "" {
 			ref = "HEAD"
 		}
-		commits, err := code.LogSince(ctx, r.OwnerName, r.Name, ref, cutoff)
+		commits, err := code.LogSince(ctx, FullView(&r), ref, cutoff)
 		if err != nil {
 			failed++
 			slog.Warn("backfill: log failed", "repo_id", r.ID, "owner", r.OwnerName, "name", r.Name, "error", err)

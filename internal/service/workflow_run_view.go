@@ -17,12 +17,12 @@ type DispatchWorkflow struct {
 }
 
 // page is 1-based; the bool reports whether another follows.
-func (s *WorkflowRunService) ListRunsPage(ctx context.Context, repoID int64, f model.RunFilter, page, size int) ([]model.WorkflowRun, bool, error) {
-	return s.runs.ListRunsFiltered(ctx, repoID, f, size, (max(page, 1)-1)*size)
+func (s *WorkflowRunService) ListRunsPage(ctx context.Context, v RefView, f model.RunFilter, page, size int) ([]model.WorkflowRun, bool, error) {
+	return s.runs.ListRunsFiltered(ctx, v.repoID(), v.pullSight(), f, size, (max(page, 1)-1)*size)
 }
 
-func (s *WorkflowRunService) RunFacets(ctx context.Context, repoID int64) (model.RunFacets, error) {
-	return s.runs.RunFacets(ctx, repoID)
+func (s *WorkflowRunService) RunFacets(ctx context.Context, v RefView) (model.RunFacets, error) {
+	return s.runs.RunFacets(ctx, v.repoID(), v.pullSight())
 }
 
 func (s *WorkflowRunService) RepoCIEnabled(ctx context.Context, repoID int64) (bool, error) {
@@ -45,11 +45,11 @@ func (s *WorkflowRunService) ActionsVisible(ctx context.Context, repoID int64) b
 }
 
 func (s *WorkflowRunService) DispatchableWorkflows(ctx context.Context, repo *model.Repository) []DispatchWorkflow {
-	commit, _, err := s.code.ResolveRef(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch)
+	commit, _, err := s.code.ResolveRef(ctx, FullView(repo), repo.DefaultBranch)
 	if err != nil {
 		return nil
 	}
-	files, err := s.code.WorkflowFilesAt(ctx, repo.OwnerName, repo.Name, commit.Hash.String())
+	files, err := s.code.WorkflowFilesAt(ctx, FullView(repo), commit.Hash.String())
 	if err != nil {
 		slog.Warn("dispatch: reading workflow files failed", "repo_id", repo.ID, "error", err)
 		return nil
@@ -90,12 +90,12 @@ func (s *WorkflowRunService) withEnvironmentOptions(ctx context.Context, repoID 
 }
 
 // A file that does not parse has no inputs and no error: dispatching it creates the Run that shows what is wrong.
-func (s *WorkflowRunService) DispatchInputs(ctx context.Context, repo *model.Repository, workflowPath, ref string) ([]workflow.Input, error) {
-	commit, _, err := s.resolveDispatchRef(ctx, repo, ref)
+func (s *WorkflowRunService) DispatchInputs(ctx context.Context, v RefView, workflowPath, ref string) ([]workflow.Input, error) {
+	commit, _, err := s.resolveDispatchRef(ctx, v, ref)
 	if err != nil {
 		return nil, err
 	}
-	files, err := s.code.WorkflowFilesAt(ctx, repo.OwnerName, repo.Name, commit.Hash.String())
+	files, err := s.code.WorkflowFilesAt(ctx, v, commit.Hash.String())
 	if err != nil {
 		return nil, err
 	}
@@ -110,22 +110,22 @@ func (s *WorkflowRunService) DispatchInputs(ctx context.Context, repo *model.Rep
 		case !wf.On.Dispatch:
 			return nil, ErrWorkflowNoDispatch
 		}
-		return s.withEnvironmentOptions(ctx, repo.ID, wf.On.DispatchInputs)
+		return s.withEnvironmentOptions(ctx, v.repoID(), wf.On.DispatchInputs)
 	}
 	return nil, ErrWorkflowNotFound
 }
 
 func (s *WorkflowRunService) HasWorkflowFiles(ctx context.Context, repo *model.Repository) bool {
-	commit, _, err := s.code.ResolveRef(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch)
+	commit, _, err := s.code.ResolveRef(ctx, FullView(repo), repo.DefaultBranch)
 	if err != nil {
 		return false
 	}
-	files, err := s.code.WorkflowFilesAt(ctx, repo.OwnerName, repo.Name, commit.Hash.String())
+	files, err := s.code.WorkflowFilesAt(ctx, FullView(repo), commit.Hash.String())
 	return err == nil && len(files) > 0
 }
 
-func (s *WorkflowRunService) DispatchRefs(ctx context.Context, repo *model.Repository) (branches, tags []string) {
-	refs, err := s.code.ListRefs(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch)
+func (s *WorkflowRunService) DispatchRefs(ctx context.Context, v RefView) (branches, tags []string) {
+	refs, err := s.code.ListRefs(ctx, v, v.repo.DefaultBranch)
 	if err != nil {
 		return nil, nil
 	}

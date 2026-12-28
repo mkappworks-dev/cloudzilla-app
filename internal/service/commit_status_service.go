@@ -3,12 +3,21 @@ package service
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"time"
 
+	gogit "github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing"
+
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
+)
+
+const (
+	recentScanBatch = 200
+	recentScanMax   = 2000
 )
 
 type CommitStatusService struct {
@@ -24,12 +33,20 @@ func NewCommitStatusService(statuses *store.CommitStatusStore, repos *store.Repo
 	return &CommitStatusService{statuses: statuses, repos: repos, pulls: pulls, protections: protections, code: code}
 }
 
-func (s *CommitStatusService) Upsert(ctx context.Context, owner, repoName, sha string, cs *model.CommitStatus) error {
-	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
-	if err != nil {
-		return fmt.Errorf("repo not found: %w", err)
+var ErrStatusCommit = errors.New("commit not found")
+
+func (s *CommitStatusService) seesCommit(ctx context.Context, v RefView, sha string) (bool, error) {
+	if v.limits != nil && !plumbing.IsHash(sha) {
+		return false, nil
 	}
-	cs.RepoID = repo.ID
+	return v.SeesCommit(ctx, plumbing.NewHash(sha))
+}
+
+func (s *CommitStatusService) Upsert(ctx context.Context, v RefView, sha string, cs *model.CommitStatus) error {
+	if sees, err := s.seesCommit(ctx, v, sha); err != nil || !sees {
+		return cmp.Or(err, ErrStatusCommit)
+	}
+	cs.RepoID = v.repoID()
 	cs.SHA = sha
 	if cs.Context == "" {
 		cs.Context = "default"
@@ -37,28 +54,20 @@ func (s *CommitStatusService) Upsert(ctx context.Context, owner, repoName, sha s
 	return s.statuses.Upsert(ctx, cs)
 }
 
-func (s *CommitStatusService) List(ctx context.Context, owner, repoName, sha string) ([]model.CommitStatus, error) {
-	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
-	if err != nil {
-		return nil, fmt.Errorf("repo not found: %w", err)
+// List answers for a commit that v doesn't see as for one that has no status.
+func (s *CommitStatusService) List(ctx context.Context, v RefView, sha string) ([]model.CommitStatus, error) {
+	if sees, err := s.seesCommit(ctx, v, sha); err != nil || !sees {
+		return nil, err
 	}
-	return s.statuses.ListBySHA(ctx, repo.ID, sha)
+	return s.statuses.ListBySHAs(ctx, v.repoID(), v.pullSight(), []string{sha})
 }
 
-func (s *CommitStatusService) GetCombined(ctx context.Context, owner, repoName, sha string) (model.CommitStatusState, []model.CommitStatus, error) {
-	repo, err := s.repos.GetByOwnerAndName(ctx, owner, repoName)
-	if err != nil {
-		return "", nil, fmt.Errorf("repo not found: %w", err)
-	}
-	statuses, err := s.statuses.ListBySHA(ctx, repo.ID, sha)
+func (s *CommitStatusService) GetCombined(ctx context.Context, v RefView, sha string) (model.CommitStatusState, []model.CommitStatus, error) {
+	statuses, err := s.List(ctx, v, sha)
 	if err != nil {
 		return "", nil, err
 	}
-	combined, err := s.statuses.GetCombined(ctx, repo.ID, sha)
-	if err != nil {
-		return "", nil, err
-	}
-	return combined, statuses, nil
+	return store.CombineStates(statuses), statuses, nil
 }
 
 type CommitChecks struct {
@@ -70,14 +79,14 @@ type CommitChecks struct {
 	Statuses  []model.CommitStatus
 }
 
-func (s *CommitStatusService) ListRecentCommits(ctx context.Context, repoID int64, owner, repoName string, page, pageSize int) ([]CommitChecks, bool, error) {
+func (s *CommitStatusService) ListRecentCommits(ctx context.Context, v RefView, page, pageSize int) ([]CommitChecks, bool, error) {
 	if page < 1 {
 		page = 1
 	}
 	if page-1 > math.MaxInt32/pageSize {
 		return nil, false, nil
 	}
-	shas, err := s.statuses.ListRecentSHAs(ctx, repoID, pageSize+1, (page-1)*pageSize)
+	shas, err := s.recentSHAs(ctx, v, pageSize+1, (page-1)*pageSize)
 	if err != nil {
 		return nil, false, err
 	}
@@ -85,7 +94,7 @@ func (s *CommitStatusService) ListRecentCommits(ctx context.Context, repoID int6
 	if hasMore {
 		shas = shas[:pageSize]
 	}
-	statuses, err := s.statuses.ListBySHAs(ctx, repoID, shas)
+	statuses, err := s.statuses.ListBySHAs(ctx, v.repoID(), v.pullSight(), shas)
 	if err != nil {
 		return nil, false, err
 	}
@@ -95,7 +104,7 @@ func (s *CommitStatusService) ListRecentCommits(ctx context.Context, repoID int6
 	}
 	var subjects map[string]string
 	if s.code != nil {
-		subjects = s.code.CommitSubjects(ctx, owner, repoName, shas)
+		subjects = s.code.CommitSubjects(ctx, v, shas)
 	}
 
 	commits := make([]CommitChecks, 0, len(shas))
@@ -115,14 +124,56 @@ func (s *CommitStatusService) ListRecentCommits(ctx context.Context, repoID int6
 	return commits, hasMore, nil
 }
 
+// recentSHAs has to look at each commit when v sees only some, so there it stops at the newest recentScanMax.
+func (s *CommitStatusService) recentSHAs(ctx context.Context, v RefView, limit, offset int) ([]string, error) {
+	if v.limits == nil {
+		return s.statuses.ListRecentSHAs(ctx, v.repoID(), limit, offset)
+	}
+	repo, err := s.code.openRepo(ctx, v.owner(), v.name())
+	if errors.Is(err, gogit.ErrRepositoryNotExists) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	sees := v.commitCheck(ctx, repo)
+	var out []string
+	for at := 0; at < recentScanMax; at += recentScanBatch {
+		batch, err := s.statuses.ListRecentSHAs(ctx, v.repoID(), recentScanBatch, at)
+		if err != nil {
+			return nil, err
+		}
+		for _, sha := range batch {
+			seen, err := sees(plumbing.NewHash(sha))
+			if err != nil {
+				return nil, err
+			}
+			if !seen {
+				continue
+			}
+			if offset > 0 {
+				offset--
+				continue
+			}
+			if out = append(out, sha); len(out) == limit {
+				return out, nil
+			}
+		}
+		if len(batch) < recentScanBatch {
+			break
+		}
+	}
+	return out, nil
+}
+
 // RunNumber is the newest Run that reported on the commit, 0 when only outside systems did.
 type CommitCI struct {
 	State     model.CommitStatusState
 	RunNumber int
 }
 
-func (s *CommitStatusService) CIBySHAs(ctx context.Context, repoID int64, shas []string) (map[string]CommitCI, error) {
-	rows, err := s.statuses.ListCIBySHAs(ctx, repoID, shas)
+func (s *CommitStatusService) CIBySHAs(ctx context.Context, v RefView, shas []string) (map[string]CommitCI, error) {
+	rows, err := s.statuses.ListCIBySHAs(ctx, v.repoID(), v.pullSight(), shas)
 	if err != nil {
 		return nil, err
 	}
@@ -207,7 +258,7 @@ func (s *CommitStatusService) RequiredCheckCounts(ctx context.Context, pullID in
 	// Prefer the cached head SHA (kept fresh on push); resolve the ref only as a fallback.
 	headSHA := pr.HeadSHA
 	if headSHA == "" {
-		headCommit, _, err := s.code.ResolveRef(ctx, repo.OwnerName, repo.Name, pr.HeadRef())
+		headCommit, _, err := s.code.ResolveRef(ctx, FullView(repo), pr.HeadRef())
 		if err != nil {
 			return len(requiredContexts), 0, 0, fmt.Errorf("resolve head ref %q: %w", pr.HeadRef(), err)
 		}

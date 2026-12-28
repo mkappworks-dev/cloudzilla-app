@@ -29,7 +29,7 @@ func newAnchorFixture(t *testing.T, db *sql.DB) anchorFixture {
 		t.Fatal(err)
 	}
 	f.commit("main", "base.txt", "l1\nl2\nl3\n")
-	if err := f.code.CreateBranch(context.Background(), f.owner, f.repo, "feature", "main"); err != nil {
+	if err := f.code.CreateBranch(context.Background(), service.FullViewOf(f.owner, f.repo), "feature", "main"); err != nil {
 		t.Fatal(err)
 	}
 	f.pr = &model.PullRequest{ID: f.pullID, Number: 1, State: model.PRStateOpen, HeadBranch: "feature", BaseBranch: "main"}
@@ -42,14 +42,14 @@ func (f anchorFixture) gitDir() string {
 
 func (f anchorFixture) commit(branch, path, content string) {
 	f.t.Helper()
-	if _, err := f.code.CommitFile(context.Background(), f.owner, f.repo, branch, path, []byte(content), anchorAuthor, "Edit "+path); err != nil {
+	if _, err := f.code.CommitFile(context.Background(), service.FullViewOf(f.owner, f.repo), branch, path, []byte(content), anchorAuthor, "Edit "+path); err != nil {
 		f.t.Fatalf("commit %s on %s: %v", path, branch, err)
 	}
 }
 
 func (f anchorFixture) reload() model.PullReviewThread {
 	f.t.Helper()
-	diff, err := f.code.GetPullDiff(context.Background(), f.owner, f.repo, "main", "feature")
+	diff, err := f.code.GetPullDiff(context.Background(), service.FullViewOf(f.owner, f.repo), "main", "feature")
 	if err != nil {
 		f.t.Fatal(err)
 	}
@@ -126,7 +126,7 @@ func TestReanchor_ALeftThreadFollowsTheMergeBaseWhenBaseMovesAndTheBranchIsRebas
 
 	// Rebase feature onto the moved main: a force push that changes the merge base.
 	f.commit("main", "base.txt", "l0\nl1\nl2\nl3\n")
-	if err := f.code.CreateBranch(context.Background(), f.owner, f.repo, "rebased", "main"); err != nil {
+	if err := f.code.CreateBranch(context.Background(), service.FullViewOf(f.owner, f.repo), "rebased", "main"); err != nil {
 		t.Fatal(err)
 	}
 	f.commit("rebased", "base.txt", "l0\nl1\nl2\nl3\nl4\n")
@@ -198,7 +198,7 @@ func TestThreadSnippets_AnOutdatedThreadKeepsTheCodeItWasWrittenAbout(t *testing
 
 	unreadable := model.PullReviewThread{ID: 999, Path: "f.txt", Line: 1, AnchorBlob: "0123456789012345678901234567890123456789"}
 	unanchored := model.PullReviewThread{ID: 998, Path: "f.txt", DiffSide: "right", Line: 1}
-	got := f.code.ThreadSnippets(context.Background(), f.owner, f.repo, f.pr, []model.PullReviewThread{thread, unreadable, unanchored})
+	got := f.code.ThreadSnippets(context.Background(), service.FullViewOf(f.owner, f.repo), f.pr, []model.PullReviewThread{thread, unreadable, unanchored})
 	var text string
 	for _, l := range got[thread.ID] {
 		text += l.Text
@@ -219,7 +219,7 @@ func TestReanchor_ARangeKeepsItsLengthWhenItMoves(t *testing.T) {
 	if thread.StartLine != 3 || thread.Line != 4 || thread.OutdatedAt != nil {
 		t.Errorf("thread = lines %d-%d, outdated %v; want 3-4, current", thread.StartLine, thread.Line, thread.OutdatedAt)
 	}
-	got := f.code.ThreadSnippets(context.Background(), f.owner, f.repo, f.pr, []model.PullReviewThread{thread})[thread.ID]
+	got := f.code.ThreadSnippets(context.Background(), service.FullViewOf(f.owner, f.repo), f.pr, []model.PullReviewThread{thread})[thread.ID]
 	if len(got) != 2 || got[0].Num != 3 || got[1].Text != "three" {
 		t.Errorf("snippet = %+v, want lines 3 and 4 alone", got)
 	}

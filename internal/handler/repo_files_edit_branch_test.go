@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
 func (r editRepo) branchExists(branch string) bool {
@@ -68,7 +69,7 @@ func TestEditFile_PullRequestFormHonoursTheRedirectQuery(t *testing.T) {
 func TestEditFile_PrefilledBranchNameGetsACounter(t *testing.T) {
 	r := seedEditRepo(t)
 	name := r.owner.name + "-patch-1"
-	if err := r.code.CreateBranch(context.Background(), r.owner.name, r.name, name, "main"); err != nil {
+	if err := r.code.CreateBranch(context.Background(), service.FullViewOf(r.owner.name, r.name), name, "main"); err != nil {
 		t.Fatal(err)
 	}
 	code, loc, body := r.postBranchEdit(t, url.Values{"new_branch": {name}, "suggested_branch": {name}})

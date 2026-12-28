@@ -27,6 +27,7 @@ watch, with optional email delivery (see [Email](#email)).
 | `mirror_failed`       | A mirror you manage fails to sync after its last sync succeeded                                        |
 | `auto_merge_disabled` | Someone's merge-method settings change turned off the auto-merge you armed on a PR                     |
 | `followed`            | Someone starts following you; links to their profile                                                   |
+| `branch_invite`       | Someone puts you on the invite list of a private branch; links to the branch                           |
 | `pr_opened`           | (type reserved; not currently auto-fired)                                                              |
 
 The three secret types go through `NotifySecretAlert`, `NotifySecretAllowed` and `NotifyTokenRevoked`
@@ -45,10 +46,11 @@ review a PR's author may leave on their own PR; the author cannot approve or req
 can the account offered the name of its [Outside author](./repo-import.md#outside-authors). Every notification,
 watchers' copies included, is created only if its recipient can read the repo at that moment (`RepoService.CanRead`), so
 watching a repo or having opened the issue, PR or discussion stops counting once the user is removed as a collaborator,
-removed from the org or demoted from org owner. An issue's notifications also skip anyone who can't see the issue when
-it is private (`NotificationStore.IssueHiddenFrom`), since a row carries its title. `CommentService` records an
-@-mention under the same two rules. The exception is `repo_transfer`: its recipient can't read a private repo until they
-accept it. See [below](#rows-hidden-after-access-is-lost) for access lost later.
+removed from the org or demoted from org owner. A row carries its subject's title, so it also skips anyone who can't see
+a private issue, a pull request of a [private branch](./private-branches.md) or a Run of one
+(`NotificationStore.SubjectVisible`). `CommentService` records an @-mention under the same rules. The exception is
+`repo_transfer`: its recipient can't read a private repo until they accept it. See
+[below](#rows-hidden-after-access-is-lost) for access lost later.
 
 `review_requested` and `assigned` go through `NotifyReviewRequested` and `NotifyAssigned`, called by
 `PullReviewService.RequestReviewers` and `AssigneeService.AddToIssue` / `AddToPull` (both wired with
@@ -67,6 +69,10 @@ a mirror that keeps failing through its backoff sends one notification until a s
 sync error. Neither names a thread, so their inbox rows can't be unsubscribed from. Superadmins see every mirror's
 failure streak at `/admin/mirrors` ([repo-mirrors](./repo-mirrors.md)).
 
+`branch_invite` goes through `NotifyBranchInvite`, called by `InviteListService` for each person who is added to a list,
+by an invite or because they had pushed to a branch that becomes private. Inviting somebody again sends nothing. Its
+subject is the list, and the row names the first branch on it.
+
 `deployment_review` goes through `NotifyDeploymentReview` in the same file, once per environment and attempt of a Run.
 It skips reviewers who started the Run where the environment stops them from approving it.
 
@@ -80,12 +86,13 @@ unsubscribe link.
 
 ### Rows hidden after access is lost
 
-Both rules apply again on every read, so losing access to a private repo, or an issue made private later, hides the
-older rows. Hiding deletes nothing: the rows come back as they were if the access does, unless the retention sweep took
-old read ones first. In `notification_store.go`, `subjectVisible` is the private-issue rule, `repoVisible` the
-repository rule (`readableBy`), and `inboxVisible` joins them. The inbox list, its counts, the header badge, the
-Repository menu and "Select all" use `inboxVisible`, and the mark-read, save and unsubscribe actions skip hidden rows,
-so "Mark all as read" leaves them unread. Any new query that reads a user's notifications needs it too.
+Both rules apply again on every read, so losing access to a private repo or an invite to a private branch, or an issue
+or a branch made private later, hides the older rows. Hiding deletes nothing: the rows come back as they were if the
+access does, unless the retention sweep took old read ones first. In `notification_store.go`, `subjectVisible` is the
+rule for private issues and for pull requests, Runs and invites of private branches, `repoVisible` the repository rule
+(`readableBy`), and `inboxVisible` joins them. The inbox list, its counts, the header badge, the Repository menu and
+"Select all" use `inboxVisible`, and the mark-read, save and unsubscribe actions skip hidden rows, so "Mark all as read"
+leaves them unread. Any new query that reads a user's notifications needs it too.
 
 These rows stay without read access:
 

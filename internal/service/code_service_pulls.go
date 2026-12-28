@@ -4,8 +4,8 @@ import "context"
 import "github.com/go-git/go-git/v5/plumbing/object"
 
 // Newest first, with signature verdicts.
-func (s *CodeService) PullCommits(ctx context.Context, owner, repoName, base, head string) ([]CommitSummary, error) {
-	commits, err := s.pullCommitObjects(ctx, owner, repoName, base, head)
+func (s *CodeService) PullCommits(ctx context.Context, v RefView, base, head string) ([]CommitSummary, error) {
+	commits, err := s.pullCommitObjects(ctx, v, base, head)
 	if err != nil {
 		return nil, err
 	}
@@ -14,8 +14,8 @@ func (s *CodeService) PullCommits(ctx context.Context, owner, repoName, base, he
 
 // PullCommitsUnverified is PullCommits without verdicts, for callers that only count: a badge must not pay for key
 // lookups.
-func (s *CodeService) PullCommitsUnverified(ctx context.Context, owner, repoName, base, head string) ([]CommitSummary, error) {
-	commits, err := s.pullCommitObjects(ctx, owner, repoName, base, head)
+func (s *CodeService) PullCommitsUnverified(ctx context.Context, v RefView, base, head string) ([]CommitSummary, error) {
+	commits, err := s.pullCommitObjects(ctx, v, base, head)
 	if err != nil {
 		return nil, err
 	}
@@ -26,16 +26,16 @@ func (s *CodeService) PullCommitsUnverified(ctx context.Context, owner, repoName
 	return out, nil
 }
 
-func (s *CodeService) pullCommitObjects(ctx context.Context, owner, repoName, base, head string) ([]*object.Commit, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) pullCommitObjects(ctx context.Context, v RefView, base, head string) ([]*object.Commit, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
-	baseCommit, _, err := resolveRef(repo, base)
+	baseCommit, _, err := v.resolve(ctx, repo, base)
 	if err != nil {
 		return nil, err
 	}
-	headCommit, _, err := resolveRef(repo, head)
+	headCommit, _, err := v.resolve(ctx, repo, head)
 	if err != nil {
 		return nil, err
 	}
@@ -47,16 +47,16 @@ const maxMergeScan = 20000
 // ReconstructMergedRange rebuilds the base and head tips a merged PR saw, for a PR merged before they were recorded.
 // It needs the head branch still at the tip that merged, so squash merges and moved or deleted branches are not
 // recoverable. commits is the count the merge recorded, 0 when none was.
-func (s *CodeService) ReconstructMergedRange(ctx context.Context, owner, repoName, base, head string, commits int) (baseSHA, headSHA string, ok bool) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) ReconstructMergedRange(ctx context.Context, v RefView, base, head string, commits int) (baseSHA, headSHA string, ok bool) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return "", "", false
 	}
-	baseTip, _, err := resolveRef(repo, base)
+	baseTip, _, err := v.resolve(ctx, repo, base)
 	if err != nil {
 		return "", "", false
 	}
-	headTip, _, err := resolveRef(repo, head)
+	headTip, _, err := v.resolve(ctx, repo, head)
 	if err != nil {
 		return "", "", false
 	}

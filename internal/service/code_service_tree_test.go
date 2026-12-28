@@ -131,7 +131,7 @@ func TestListEntriesWithLastCommit(t *testing.T) {
 		},
 	})
 
-	entries, err := svc.ListEntriesWithLastCommit(context.Background(), testRepo(1, "alice"), "", "")
+	entries, err := svc.ListEntriesWithLastCommit(context.Background(), FullView(testRepo(1, "alice")), "", "")
 	if err != nil {
 		t.Fatalf("ListEntriesWithLastCommit: %v", err)
 	}
@@ -175,7 +175,7 @@ func TestListEntriesWithLastCommit(t *testing.T) {
 		t.Errorf("src LastCommit.Message = %q, want %q", src.LastCommit.Message, "add src files")
 	}
 
-	subEntries, err := svc.ListEntriesWithLastCommit(context.Background(), testRepo(1, "alice"), "", "src")
+	subEntries, err := svc.ListEntriesWithLastCommit(context.Background(), FullView(testRepo(1, "alice")), "", "src")
 	if err != nil {
 		t.Fatalf("ListEntriesWithLastCommit(src): %v", err)
 	}
@@ -204,14 +204,14 @@ func TestListEntriesWithLastCommit_CachedPerCommit(t *testing.T) {
 	})
 	repo := testRepo(1, "bob")
 
-	first, err := svc.ListEntriesWithLastCommit(context.Background(), repo, "", "")
+	first, err := svc.ListEntriesWithLastCommit(context.Background(), FullView(repo), "", "")
 	if err != nil {
 		t.Fatalf("first call: %v", err)
 	}
 	if len(first) != 1 {
 		t.Fatalf("expected 1 entry, got %d", len(first))
 	}
-	second, err := svc.ListEntriesWithLastCommit(context.Background(), repo, "", "")
+	second, err := svc.ListEntriesWithLastCommit(context.Background(), FullView(repo), "", "")
 	if err != nil {
 		t.Fatalf("second call: %v", err)
 	}
@@ -248,7 +248,7 @@ func TestListEntriesWithLastCommit_CachedPerCommit(t *testing.T) {
 		t.Fatalf("push b: %v", err)
 	}
 
-	third, err := svc.ListEntriesWithLastCommit(context.Background(), repo, "", "")
+	third, err := svc.ListEntriesWithLastCommit(context.Background(), FullView(repo), "", "")
 	if err != nil {
 		t.Fatalf("third call: %v", err)
 	}
@@ -265,7 +265,7 @@ func TestListEntriesWithLastCommit_NewRepoUnderTheNameMisses(t *testing.T) {
 	svc := newTestRepoWithFileCommits(t, "victim", "demo", []commitSpec{
 		{when: now.Add(-time.Hour), msg: "private plans", files: map[string]string{"plans.txt": "secret\n"}},
 	})
-	if _, err := svc.ListEntriesWithLastCommit(context.Background(), testRepo(1, "victim"), "", ""); err != nil {
+	if _, err := svc.ListEntriesWithLastCommit(context.Background(), FullView(testRepo(1, "victim")), "", ""); err != nil {
 		t.Fatalf("list the old repo: %v", err)
 	}
 
@@ -280,7 +280,7 @@ func TestListEntriesWithLastCommit_NewRepoUnderTheNameMisses(t *testing.T) {
 		{when: now, msg: "public", files: map[string]string{"public.txt": "hello\n"}},
 	})
 
-	got, err := svc.ListEntriesWithLastCommit(context.Background(), testRepo(2, "victim"), "", "")
+	got, err := svc.ListEntriesWithLastCommit(context.Background(), FullView(testRepo(2, "victim")), "", "")
 	if err != nil {
 		t.Fatalf("list the new repo: %v", err)
 	}
@@ -300,7 +300,7 @@ func TestListEntriesWithLastCommit_HEADLiteral(t *testing.T) {
 		},
 	})
 
-	entries, err := svc.ListEntriesWithLastCommit(context.Background(), testRepo(1, "carol"), "HEAD", "")
+	entries, err := svc.ListEntriesWithLastCommit(context.Background(), FullView(testRepo(1, "carol")), "HEAD", "")
 	if err != nil {
 		t.Fatalf("ListEntriesWithLastCommit(HEAD): %v", err)
 	}

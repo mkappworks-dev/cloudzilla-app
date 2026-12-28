@@ -142,7 +142,7 @@ func (s *PullLineCommentService) create(ctx context.Context, owner, repoName str
 		}
 		c.Path, c.DiffSide, c.StartLine, c.Line = path, diffSide, startLine, line
 		// A missing anchor is filled in when the Files tab next loads, without moving the thread.
-		if blob, err := s.code.PullAnchorBlob(ctx, owner, repoName, pr, path, diffSide); err == nil {
+		if blob, err := s.code.PullAnchorBlob(ctx, FullViewOf(owner, repoName), pr, path, diffSide); err == nil {
 			c.AnchorBlob = blob
 		}
 	}

@@ -60,6 +60,9 @@ templ Refs(data view.RefsData) {
 		} else if data.CanWrite {
 			@newBranchDialog(data)
 		}
+		if !data.ShowTags {
+			@fragments.InviteListDialogs()
+		}
 	}
 }
 
@@ -111,6 +114,15 @@ templ newBranchDialog(data view.RefsData) {
 							}
 						}
 					</div>
+					<label class="flex cursor-pointer items-start justify-between gap-4">
+						<span class="min-w-0">
+							<span class="block text-sm font-medium text-foreground">Private</span>
+							<span id="new-branch-private-hint" class="mt-0.5 block text-xs text-muted-foreground">
+								Only you, the people you invite and repository administrators see it. You can invite people next. From git, use <span class="font-mono text-foreground">git push -o private</span>.
+							</span>
+						</span>
+						@components.Switch(templ.Attributes{"name": "private", "value": "true", "aria-describedby": "new-branch-private-hint"})
+					</label>
 				</div>
 			}
 			@components.DialogFooter() {

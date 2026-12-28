@@ -11,6 +11,7 @@ type Stores struct {
 	RepoAlias          *RepoAliasStore
 	Issue              *IssueStore
 	Pull               *PullStore
+	InviteList         *InviteListStore
 	Comment            *CommentStore
 	SSHKey             *SSHKeyStore
 	Passkey            *PasskeyStore
@@ -109,6 +110,7 @@ func New(database *sql.DB) *Stores {
 		RepoAlias:          NewRepoAliasStore(database),
 		Issue:              NewIssueStore(database),
 		Pull:               NewPullStore(database),
+		InviteList:         NewInviteListStore(database),
 		Comment:            NewCommentStore(database),
 		SSHKey:             NewSSHKeyStore(database),
 		Passkey:            NewPasskeyStore(database),

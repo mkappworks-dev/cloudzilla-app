@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -9,6 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
@@ -138,6 +140,10 @@ func (h *Handler) AddPullAssignee(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.Services.Assignee.AddToPull(r.Context(), owner, repoName, number, username, claims.UserID, claims.Username); err != nil {
+		if errors.Is(err, service.ErrPullNotInvited) {
+			writeError(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
 		slog.Error("add pull assignee: store add failed",
 			"owner", owner, "repo", repoName, "pull_number", number, "username", username, "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")
@@ -199,7 +205,7 @@ func (h *Handler) recordPullAssigneeEvent(r *http.Request, owner, repoName strin
 	if !ok {
 		return
 	}
-	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	if err != nil {
 		slog.Warn("record pull assignee event: pull lookup failed; timeline entry skipped",
 			"owner", owner, "repo", repoName, "pull_number", number, "error", err)
@@ -236,7 +242,7 @@ func (h *Handler) renderIssueAssigneeFragment(w http.ResponseWriter, r *http.Req
 }
 
 func (h *Handler) renderPullAssigneeFragment(w http.ResponseWriter, r *http.Request, owner, repoName string, pullNumber int) {
-	pull, _ := h.Services.Pull.Get(r.Context(), owner, repoName, pullNumber)
+	pull, _ := h.Services.Pull.Get(r.Context(), owner, repoName, pullNumber, viewerOf(r))
 	var assignees []model.User
 	if pull != nil {
 		assignees, _ = h.Services.Assignee.GetForPull(r.Context(), pull.ID)
@@ -251,6 +257,9 @@ func (h *Handler) renderPullAssigneeFragment(w http.ResponseWriter, r *http.Requ
 			canWrite = h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
 		}
 		collaborators, _ = h.Services.Repo.ListAssignable(r.Context(), repo)
+		if pull != nil {
+			collaborators = h.whoSee(r.Context(), pull, collaborators)
+		}
 	}
 	h.render(w, h.withAvatars(r, append(usernames(assignees), collaboratorUsernames(collaborators)...)...), fragments.PullAssignees(view.PullAssigneeSidebarData{
 		Owner: owner, RepoName: repoName, PullNumber: pullNumber,

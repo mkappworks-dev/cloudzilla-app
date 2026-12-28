@@ -36,6 +36,7 @@ func newPullHandler(db *sql.DB) *handler.Handler {
 		Project:      service.NewProjectService(store.NewProjectStore(db), repoSvc),
 		User:         userSvc,
 		Repo:         repoSvc,
+		RefAccess:    service.NewRefAccessService(store.NewInviteListStore(db), repoSvc, nil),
 		Pull:         service.NewPullService(store.NewPullStore(db), store.NewRepoStore(db), repoSvc),
 		Webhook:      service.NewWebhookService(store.NewWebhookStore(db), config.WebhookConfig{}),
 		Event:        service.NewEventService(store.NewEventStore(db), store.NewUserStore(db), store.NewRepoStore(db)),

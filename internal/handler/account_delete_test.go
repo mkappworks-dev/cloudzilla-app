@@ -115,7 +115,7 @@ func TestDeleteAccount_FreedNameDoesNotExposeOldRepos(t *testing.T) {
 	if createRR.Code != http.StatusCreated {
 		t.Fatalf("create repo under the freed name: want 201, got %d: %s", createRR.Code, createRR.Body.String())
 	}
-	if _, _, err := env.svc.Code.ResolveRef(ctx, alice, "secret", ""); !errors.Is(err, service.ErrEmptyRepo) {
+	if _, _, err := env.svc.Code.ResolveRef(ctx, service.FullViewOf(alice, "secret"), ""); !errors.Is(err, service.ErrEmptyRepo) {
 		t.Errorf("new repo under the freed name is not empty: %v", err)
 	}
 }

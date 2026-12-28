@@ -136,16 +136,37 @@ func (q workflowQ) SetSharesSources(ctx context.Context, repoID int64, on bool) 
 
 const runColumns = `id, repo_id, number, workflow_path, workflow_name, workflow_content, event, ref, sha, pull_request_id,
 	attempt, status, no_secrets, concurrency_group, cancel_in_progress, trigger_user_id, cancelled_by, error,
-	created_at, started_at, finished_at, inputs, starters, fetching_since`
+	created_at, started_at, finished_at, inputs, starters, fetching_since, ` + runLists
+
+const runLists = `(SELECT COALESCE(jsonb_agg(DISTINCT l.id), '[]') FROM (
+	    SELECT workflow_runs.list_id
+	    UNION ALL
+	    SELECT unnest(ARRAY[lp.head_list_id, lp.base_list_id]) FROM pull_requests lp WHERE lp.id = workflow_runs.pull_request_id
+	) l (id) WHERE l.id IS NOT NULL)`
+
+// runSeenBy is RefView.SeesRun for the PullSight.arg in placeholder n.
+func runSeenBy(r, n string) string {
+	return `(` + n + `::bigint[] IS NULL OR ((` + r + `.list_id IS NULL OR ` + r + `.list_id = ANY(` + n + `::bigint[]))
+		AND NOT EXISTS (SELECT 1 FROM pull_requests hp WHERE hp.id = ` + r + `.pull_request_id AND NOT ` + seenBy("hp", n) + `)))`
+}
+
+// runVisibleTo is runSeenBy for a user of any repository.
+func runVisibleTo(r, u string) string {
+	return `(` + listsOpenTo(r+".repo_id", u, r+".list_id") + `
+		AND NOT EXISTS (SELECT 1 FROM pull_requests hp WHERE hp.id = ` + r + `.pull_request_id AND NOT ` + pullVisibleTo("hp", u) + `))`
+}
 
 func scanRun(sc interface{ Scan(...any) error }) (*model.WorkflowRun, error) {
 	var r model.WorkflowRun
-	var inputs, starters []byte
+	var inputs, starters, lists []byte
 	err := sc.Scan(&r.ID, &r.RepoID, &r.Number, &r.WorkflowPath, &r.WorkflowName, &r.WorkflowContent, &r.Event, &r.Ref,
 		&r.SHA, &r.PullRequestID, &r.Attempt, &r.Status, &r.NoSecrets, &r.ConcurrencyGrp, &r.CancelInProg,
-		&r.TriggerUserID, &r.CancelledBy, &r.Error, &r.CreatedAt, &r.StartedAt, &r.FinishedAt, &inputs, &starters, &r.FetchingSince)
+		&r.TriggerUserID, &r.CancelledBy, &r.Error, &r.CreatedAt, &r.StartedAt, &r.FinishedAt, &inputs, &starters, &r.FetchingSince, &lists)
 	if err == nil {
 		err = json.Unmarshal(starters, &r.Starters)
+	}
+	if err == nil {
+		err = json.Unmarshal(lists, &r.Lists)
 	}
 	if err == nil && inputs != nil {
 		err = json.Unmarshal(inputs, &r.Inputs)
@@ -190,9 +211,9 @@ func (q workflowQ) ListRuns(ctx context.Context, repoID int64, limit int) ([]mod
 	return q.queryRuns(ctx, `WHERE repo_id = $1 ORDER BY number DESC LIMIT $2`, repoID, limit)
 }
 
-func (q workflowQ) ListRunsFiltered(ctx context.Context, repoID int64, f model.RunFilter, limit, offset int) ([]model.WorkflowRun, bool, error) {
-	where := `WHERE repo_id = $1`
-	args := []any{repoID}
+func (q workflowQ) ListRunsFiltered(ctx context.Context, repoID int64, sight PullSight, f model.RunFilter, limit, offset int) ([]model.WorkflowRun, bool, error) {
+	where := `WHERE repo_id = $1 AND ` + runSeenBy("workflow_runs", "$2")
+	args := []any{repoID, sight.arg()}
 	add := func(cond string, v any) {
 		args = append(args, v)
 		where += fmt.Sprintf(" AND "+cond, len(args))
@@ -226,10 +247,10 @@ func (q workflowQ) ListRunsFiltered(ctx context.Context, repoID int64, f model.R
 	return runs, more, nil
 }
 
-func (q workflowQ) RunFacets(ctx context.Context, repoID int64) (model.RunFacets, error) {
+func (q workflowQ) RunFacets(ctx context.Context, repoID int64, sight PullSight) (model.RunFacets, error) {
 	var out model.RunFacets
 	rows, err := q.q.QueryContext(ctx, `SELECT DISTINCT ON (workflow_path) workflow_path, workflow_name FROM workflow_runs
-		WHERE repo_id = $1 ORDER BY workflow_path, number DESC`, repoID)
+		WHERE repo_id = $1 AND `+runSeenBy("workflow_runs", "$2")+` ORDER BY workflow_path, number DESC`, repoID, sight.arg())
 	if err != nil {
 		return out, fmt.Errorf("run facets: %w", err)
 	}
@@ -246,7 +267,7 @@ func (q workflowQ) RunFacets(ctx context.Context, repoID int64) (model.RunFacets
 		return out, fmt.Errorf("run facets: %w", err)
 	}
 	_ = rows.Close()
-	rows, err = q.q.QueryContext(ctx, `SELECT DISTINCT ref FROM workflow_runs WHERE repo_id = $1 ORDER BY ref`, repoID)
+	rows, err = q.q.QueryContext(ctx, `SELECT DISTINCT ref FROM workflow_runs WHERE repo_id = $1 AND `+runSeenBy("workflow_runs", "$2")+` ORDER BY ref`, repoID, sight.arg())
 	if err != nil {
 		return out, fmt.Errorf("run facets: %w", err)
 	}
@@ -275,8 +296,8 @@ func (q workflowQ) ListRunsBySHA(ctx context.Context, repoID int64, sha string) 
 	return q.queryRuns(ctx, `WHERE repo_id = $1 AND sha = $2 ORDER BY number`, repoID, sha)
 }
 
-func (q workflowQ) ListRunsByIDs(ctx context.Context, repoID int64, ids []int64) ([]model.WorkflowRun, error) {
-	return q.queryRuns(ctx, `WHERE repo_id = $1 AND id = ANY($2) ORDER BY number DESC`, repoID, ids)
+func (q workflowQ) ListRunsByIDs(ctx context.Context, repoID int64, sight PullSight, ids []int64) ([]model.WorkflowRun, error) {
+	return q.queryRuns(ctx, `WHERE repo_id = $1 AND id = ANY($2) AND `+runSeenBy("workflow_runs", "$3")+` ORDER BY number DESC`, repoID, ids, sight.arg())
 }
 
 func (q workflowQ) OpenRunsInGroup(ctx context.Context, repoID int64, group string, except int64) ([]model.WorkflowRun, error) {
@@ -299,7 +320,8 @@ func (q workflowQ) QueuedRuns(ctx context.Context, repoID int64) ([]model.Workfl
 	return q.queryRuns(ctx, `WHERE repo_id = $1 AND status = 'queued' ORDER BY id`, repoID)
 }
 
-func (q workflowQ) InsertRun(ctx context.Context, r *model.WorkflowRun) error {
+// InsertRun fills r.Lists. wasPrivate says that the branch was private when it moved, for one that is deleted by now.
+func (q workflowQ) InsertRun(ctx context.Context, r *model.WorkflowRun, wasPrivate bool) error {
 	var inputs []byte
 	if len(r.Inputs) > 0 {
 		var err error
@@ -311,16 +333,24 @@ func (q workflowQ) InsertRun(ctx context.Context, r *model.WorkflowRun) error {
 	if err != nil {
 		return fmt.Errorf("encode workflow run starters: %w", err)
 	}
+	var lists []byte
 	err = q.q.QueryRowContext(ctx,
 		`INSERT INTO workflow_runs (repo_id, number, workflow_path, workflow_name, workflow_content, event, ref, sha,
 		     pull_request_id, attempt, status, no_secrets, concurrency_group, cancel_in_progress, trigger_user_id, error,
-		     inputs, starters, finished_at)
+		     inputs, starters, finished_at, list_id)
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18,
-		     CASE WHEN $11 IN ('success', 'failure', 'cancelled') THEN NOW() END)
-		 RETURNING id, created_at, finished_at`,
+		     CASE WHEN $11 IN ('success', 'failure', 'cancelled') THEN NOW() END,
+		     CASE WHEN $9::bigint IS NULL THEN (
+		         SELECT b.list_id FROM private_branches b
+		         WHERE b.repo_id = $1 AND 'refs/heads/' || b.name = $7 AND (b.deleted_at IS NULL OR $19)
+		         ORDER BY b.deleted_at DESC NULLS FIRST LIMIT 1) END)
+		 RETURNING id, created_at, finished_at, `+runLists,
 		r.RepoID, r.Number, r.WorkflowPath, r.WorkflowName, r.WorkflowContent, r.Event, r.Ref, r.SHA, r.PullRequestID,
-		r.Attempt, r.Status, r.NoSecrets, r.ConcurrencyGrp, r.CancelInProg, r.TriggerUserID, r.Error, inputs, starters,
-	).Scan(&r.ID, &r.CreatedAt, &r.FinishedAt)
+		r.Attempt, r.Status, r.NoSecrets, r.ConcurrencyGrp, r.CancelInProg, r.TriggerUserID, r.Error, inputs, starters, wasPrivate,
+	).Scan(&r.ID, &r.CreatedAt, &r.FinishedAt, &lists)
+	if err == nil {
+		err = json.Unmarshal(lists, &r.Lists)
+	}
 	if err != nil {
 		return fmt.Errorf("insert workflow run: %w", err)
 	}

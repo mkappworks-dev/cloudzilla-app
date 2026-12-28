@@ -22,7 +22,7 @@ func (e *ciEnv) waitRun(number int, what string, ok func(model.WorkflowRun) bool
 	e.t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
 	for {
-		run, err := e.svcs.WorkflowRun.GetRun(testCtx, e.repo.ID, number)
+		run, err := e.svcs.WorkflowRun.GetRun(testCtx, service.FullView(e.repo), number)
 		if err == nil && ok(*run) {
 			return *run
 		}
@@ -228,7 +228,7 @@ func TestRunSources_AForkFetchesNothingBeforeApproval(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := o.svcs.Code.CreateBranch(testCtx, fork.OwnerName, fork.Name, "fix", "main"); err != nil {
+			if err := o.svcs.Code.CreateBranch(testCtx, service.FullViewOf(fork.OwnerName, fork.Name), "fix", "main"); err != nil {
 				t.Fatal(err)
 			}
 			files := map[string]string{"b.txt": "b"}

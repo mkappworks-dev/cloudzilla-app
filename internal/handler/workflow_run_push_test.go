@@ -97,7 +97,7 @@ func TestGitPush_WithWorkflowCreatesRunJobsAndPendingStatuses(t *testing.T) {
 	if len(jobs) != 2 || jobs[0].Name != "test" || jobs[0].Status != model.CIStatusQueued || jobs[1].Status != model.CIStatusWaiting {
 		t.Errorf("jobs = %+v", jobs)
 	}
-	statuses, err := e.svcs.CommitStatus.List(context.Background(), e.r.owner.name, e.r.name, sha.String())
+	statuses, err := e.svcs.CommitStatus.List(context.Background(), service.FullView(&model.Repository{ID: e.r.id}), sha.String())
 	if err != nil || len(statuses) != 2 {
 		t.Fatalf("statuses = %+v (%v)", statuses, err)
 	}
@@ -135,7 +135,7 @@ func TestGitPush_WorkflowWithYAMLErrorCreatesFailedRun(t *testing.T) {
 	if len(runs) != 1 || runs[0].Status != model.CIStatusFailure || runs[0].Error == "" {
 		t.Fatalf("runs = %+v", runs)
 	}
-	statuses, _ := e.svcs.CommitStatus.List(context.Background(), e.r.owner.name, e.r.name, sha.String())
+	statuses, _ := e.svcs.CommitStatus.List(context.Background(), service.FullView(&model.Repository{ID: e.r.id}), sha.String())
 	if len(statuses) != 1 || statuses[0].Context != "ci/ci" || statuses[0].State != model.CommitStatusFailure {
 		t.Errorf("statuses = %+v", statuses)
 	}
@@ -146,7 +146,7 @@ func TestMergePull_CreatesPushRunForTheNewBaseTip(t *testing.T) {
 		t.Run(strategy, func(t *testing.T) {
 			e := newCIPushEnv(t)
 			code := service.NewCodeService(config.GitConfig{ReposRoot: e.r.gitDir[:len(e.r.gitDir)-len(e.r.owner.name+"/"+e.r.name+".git")-1]})
-			if _, err := code.CommitFile(context.Background(), e.r.owner.name, e.r.name, "feature", ".cloudzilla/workflows/ci.yml", []byte(pushedWorkflow), raceAuthor, "add ci"); err != nil {
+			if _, err := code.CommitFile(context.Background(), service.FullViewOf(e.r.owner.name, e.r.name), "feature", ".cloudzilla/workflows/ci.yml", []byte(pushedWorkflow), raceAuthor, "add ci"); err != nil {
 				t.Fatalf("commit workflow: %v", err)
 			}
 			seedOpenPull(t, e.db, e.r.seededRepo)

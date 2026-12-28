@@ -2,6 +2,7 @@
   var AUTHOR = ['Author', ['Local account', ''], ['Outside author', 'author=outside'], ['Offered to you', 'author=offered'], ['Claimed by you', 'author=claimed']];
   var status = function (label, state) { return [label, 'id=1&state=' + state]; };
   var PAGES = {
+    'refs.html': [['Private branches, viewing as', ['Creator', ''], ['Administrator', 'as=admin'], ['Invited', 'as=invited']]],
     'login.html': [['Passkeys', ['Offered', ''], ['Refused', 'passkey=failed'], ['LDAP account', 'passkey=sso'], ['Wrong address', 'passkey=host']]],
     'totp_verify.html': [['Account', ['No passkey', ''], ['Has a passkey', 'passkey=1'], ['Has a passkey, locked', 'passkey=1&locked=1']]],
     'account_settings.html': [['Passkeys', ['Two', ''], ['None', 'passkeys=none'], ['Prompt closed', 'passkeys=continue'], ['Limit reached', 'passkeys=full'], ['Hostname changed', 'passkeys=moved'], ['LDAP account', 'passkeys=ldap'], ['Wrong address', 'passkeys=host'], ['Unavailable', 'passkeys=off']]],

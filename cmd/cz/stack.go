@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"maps"
@@ -109,7 +110,7 @@ func (a *app) stackSession(ctx context.Context) (*stackSession, error) {
 	if err != nil {
 		return nil, err
 	}
-	g.authenticate(creds, repo)
+	g.authenticate(creds)
 	s := &stackSession{checkout: g, app: a, client: c, host: creds.Host, repo: repo}
 	if s.current, err = g.currentBranch(ctx); err != nil {
 		return nil, err
@@ -196,7 +197,7 @@ func (s *stackSession) built(ctx context.Context, parent string, inStack bool) (
 }
 
 func stackSubmitCmd(a *app) *cobra.Command {
-	var draft bool
+	var draft, private bool
 	cmd := &cobra.Command{
 		Use:   "submit",
 		Short: "Push the stack and open its missing pull requests (needs a token with repo:write)",
@@ -207,17 +208,18 @@ func stackSubmitCmd(a *app) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if err := s.submit(ctx, draft); err != nil {
+			if err := s.submit(ctx, draft, private); err != nil {
 				return err
 			}
 			return s.finish("Everything is already submitted")
 		},
 	}
 	cmd.Flags().BoolVarP(&draft, "draft", "d", false, "open new pull requests as drafts")
+	cmd.Flags().BoolVar(&private, "private", false, "make the branches that aren't on origin yet private, so only people you invite see them and their pull requests")
 	return cmd
 }
 
-func (s *stackSession) submit(ctx context.Context, draft bool) error {
+func (s *stackSession) submit(ctx context.Context, draft, private bool) error {
 	chain, _, err := stackChain(s.links, s.current)
 	if err != nil {
 		return err
@@ -241,10 +243,17 @@ func (s *stackSession) submit(ctx context.Context, draft bool) error {
 		}
 	}
 
+	isNew := func(b string) bool { return s.tip(ctx, originRef(b)) == "" }
+	if private && !slices.ContainsFunc(chain, isNew) {
+		return errors.New("every branch of the stack is on origin already; use Make private on the lowest one's page instead")
+	}
+
 	numbers := make([]int, 0, len(chain))
 	for _, branch := range chain {
 		if tip := s.tip(ctx, localRef(branch)); tip != "" && tip != s.tip(ctx, originRef(branch)) {
-			if err := s.push(ctx, branch); err != nil {
+			if err := s.push(ctx, branch, private); errors.Is(err, cli.ErrNoPrivateBranches) {
+				return err
+			} else if err != nil {
 				return fmt.Errorf("%w\nif origin has commits this branch doesn't, run `cz stack sync`", err)
 			}
 			s.report(stackEvent{Action: "pushed", Branch: branch}, "Pushed %s", branch)
@@ -266,7 +275,23 @@ func (s *stackSession) submit(ctx context.Context, draft bool) error {
 			}
 		}
 	}
+	if private {
+		if err := s.keepProactiveAuth(ctx); err != nil {
+			return err
+		}
+	}
 	return s.linkPulls(ctx, numbers)
+}
+
+// keepProactiveAuth lets a plain git fetch over HTTPS get the private branches of a public repository.
+func (s *stackSession) keepProactiveAuth(ctx context.Context) error {
+	origin, err := s.git(ctx, "remote", "get-url", "origin")
+	if err != nil || !strings.HasPrefix(origin, s.host+"/") {
+		return err
+	}
+	key, value, _ := strings.Cut(proactiveAuth(s.host), "=")
+	_, err = s.git(ctx, "config", "--local", key, value)
+	return err
 }
 
 // firstSubject titles a new pull request after the first commit of branch's own.
@@ -348,6 +373,7 @@ type stackRow struct {
 	Checks        string `json:"checks,omitempty"`
 	RestackReason string `json:"restack_reason,omitempty"`
 	Current       bool   `json:"current"`
+	Private       bool   `json:"private,omitempty"`
 }
 
 func (s *stackSession) rows(ctx context.Context) ([]stackRow, string, error) {
@@ -364,12 +390,12 @@ func (s *stackSession) rows(ctx context.Context) ([]stackRow, string, error) {
 				if p, err = s.client.GetPull(ctx, s.repo, n); err != nil {
 					return nil, "", err
 				}
-				row.Number, row.Title, row.State = p.Number, p.Title, prState(p)
+				row.Number, row.Title, row.State, row.Private = p.Number, p.Title, prState(p), p.Private
 			}
 			rows = append(rows, row)
 			continue
 		}
-		row.Number, row.Title, row.State = p.Number, p.Title, prState(p)
+		row.Number, row.Title, row.State, row.Private = p.Number, p.Title, prState(p), p.Private
 		for _, m := range s.stack.Members {
 			if m.Number == p.Number && m.NeedsRestack {
 				row.State, row.RestackReason = "needs restack", m.RestackReason
@@ -434,6 +460,9 @@ func printStack(w io.Writer, base string, rows []stackRow) error {
 			state += ": " + r.RestackReason
 		}
 		parts := []string{state}
+		if r.Private {
+			parts = append(parts, "private")
+		}
 		if r.Reviews != "" {
 			parts = append(parts, r.Reviews)
 		}

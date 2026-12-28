@@ -102,9 +102,13 @@ func (h *Handler) PaletteFiles(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 
 	out := paletteFiles{Ref: repo.DefaultBranch, Files: []string{}}
-	files, truncated, err := h.Services.Code.ListAllFilesTruncated(r.Context(), repo.OwnerName, repo.Name, repo.DefaultBranch)
+	files, truncated, err := h.Services.Code.ListAllFilesTruncated(r.Context(), refs, repo.DefaultBranch)
 	switch {
 	case err == nil:
 		out.Files, out.Truncated = files, truncated

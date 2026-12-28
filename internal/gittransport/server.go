@@ -24,14 +24,24 @@ var (
 	ErrUnpackFailed    = errors.New("failed to store pushed objects")
 )
 
+// Hooks are all optional.
+type Hooks struct {
+	Vet func(*packp.Command) error
+	// Settled hears of each command Vet accepted, once its ref moved or failed to.
+	Settled func(cmd *packp.Command, moved bool)
+	// SeesCommit limits a client to the commits it accepts and to what the storer's refs reach. The storer then has to
+	// leave out the refs this client can't see.
+	SeesCommit func(plumbing.Hash) (bool, error)
+}
+
 // NewServer is go-git's git server over s, serving every endpoint. Its
 // receive-pack stores packs through WrapForReceive, then applies a ref update
 // only if s holds everything its new value reaches (a commit, for a branch),
-// vet (when non-nil) accepts it, and the ref still holds the old value the
-// client pushed from. A refused ref is reported in the status with its reason,
-// and the rest of the push still applies.
-func NewServer(s storer.Storer, vet func(*packp.Command) error) transport.Transport {
-	return casServer{Transport: server.NewServer(loader{HidePullRefs(s)}), s: s, vet: vet}
+// Vet accepts it, and the ref still holds the old value the client pushed from.
+// A refused ref is reported in the status with its reason, and the rest of the
+// push still applies.
+func NewServer(s storer.Storer, hooks Hooks) transport.Transport {
+	return casServer{Transport: server.NewServer(loader{HidePullRefs(s)}), s: s, hooks: hooks}
 }
 
 type loader struct{ s storer.Storer }
@@ -40,13 +50,24 @@ func (l loader) Load(*transport.Endpoint) (storer.Storer, error) { return l.s, n
 
 type casServer struct {
 	transport.Transport
-	s   storer.Storer
-	vet func(*packp.Command) error
+	s     storer.Storer
+	hooks Hooks
+}
+
+func (c casServer) NewUploadPackSession(ep *transport.Endpoint, auth transport.AuthMethod) (transport.UploadPackSession, error) {
+	sess, err := c.Transport.NewUploadPackSession(ep, auth)
+	if err != nil || c.hooks.SeesCommit == nil {
+		return sess, err
+	}
+	return limitedUpload{UploadPackSession: sess, seen: newVisibility(c.s, c.hooks.SeesCommit)}, nil
 }
 
 func (c casServer) NewReceivePackSession(ep *transport.Endpoint, auth transport.AuthMethod) (transport.ReceivePackSession, error) {
 	s := WrapForReceive(c.s)
-	st := &casStorer{Storer: s, vet: c.vet, conn: newConnectivity(s)}
+	st := &casStorer{Storer: s, hooks: c.hooks, conn: newConnectivity(s)}
+	if c.hooks.SeesCommit != nil {
+		st.conn.limit = newVisibility(s, c.hooks.SeesCommit)
+	}
 	sess, err := server.NewServer(loader{HidePullRefs(st)}).NewReceivePackSession(ep, auth)
 	if err != nil {
 		return nil, err
@@ -59,6 +80,29 @@ type casSession struct {
 	st *casStorer
 }
 
+func (c casSession) AdvertisedReferences() (*packp.AdvRefs, error) {
+	return c.AdvertisedReferencesContext(context.Background())
+}
+
+func (c casSession) AdvertisedReferencesContext(ctx context.Context) (*packp.AdvRefs, error) {
+	ar, err := c.ReceivePackSession.AdvertisedReferencesContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	// A copy, because go-git keeps the list to check a request against, and it knows neither capability.
+	caps := capability.NewList()
+	if err := caps.Decode([]byte(ar.Capabilities.String())); err != nil {
+		return nil, err
+	}
+	for _, extra := range ownCapabilities {
+		if err := caps.Set(extra); err != nil {
+			return nil, err
+		}
+	}
+	ar.Capabilities = caps
+	return ar, nil
+}
+
 // ReceivePack always returns the report status, so callers can tell which refs
 // applied; they send it only if req asks for report-status.
 func (c casSession) ReceivePack(ctx context.Context, req *packp.ReferenceUpdateRequest) (*packp.ReportStatus, error) {
@@ -69,6 +113,12 @@ func (c casSession) ReceivePack(ctx context.Context, req *packp.ReferenceUpdateR
 	if deleteOnly(req.Commands) && req.Packfile != nil {
 		_ = req.Packfile.Close()
 		req.Packfile = nil
+	}
+	for _, own := range ownCapabilities {
+		if req.Capabilities.Supports(own) {
+			req.Capabilities.Delete(own)
+			defer func() { _ = req.Capabilities.Set(own) }()
+		}
 	}
 	if !req.Capabilities.Supports(capability.ReportStatus) {
 		_ = req.Capabilities.Set(capability.ReportStatus)
@@ -124,9 +174,9 @@ func deleteOnly(cmds []*packp.Command) bool {
 // can read the pushed objects.
 type casStorer struct {
 	storer.Storer
-	vet  func(*packp.Command) error
-	old  map[plumbing.ReferenceName]plumbing.Hash
-	conn *connectivity
+	hooks Hooks
+	old   map[plumbing.ReferenceName]plumbing.Hash
+	conn  *connectivity
 }
 
 func (c *casStorer) expect(cmds []*packp.Command) {
@@ -142,7 +192,23 @@ func (c *casStorer) SetEncodedObject(obj plumbing.EncodedObject) (plumbing.Hash,
 	if err == nil && obj.Type() == plumbing.CommitObject {
 		c.conn.pushed[h] = struct{}{}
 	}
+	if err == nil && c.conn.limit != nil {
+		c.conn.limit.found[h] = struct{}{}
+	}
 	return h, err
+}
+
+// go-git's pack parser reads a thin pack's delta bases through here. A base the client can't see would hand over its
+// content: a delta that copies all of it makes an object the client named and can fetch.
+func (c *casStorer) EncodedObject(t plumbing.ObjectType, h plumbing.Hash) (plumbing.EncodedObject, error) {
+	obj, err := c.Storer.EncodedObject(t, h)
+	if err != nil || c.conn.limit == nil {
+		return obj, err
+	}
+	if err := c.conn.limit.require(obj); err != nil {
+		return nil, err
+	}
+	return obj, nil
 }
 
 func (c *casStorer) SetReference(ref *plumbing.Reference) error {
@@ -165,12 +231,15 @@ func (c *casStorer) move(name plumbing.ReferenceName, to plumbing.Hash) error {
 		}
 	}
 	cmd := &packp.Command{Name: name, Old: c.old[name], New: to}
-	if c.vet != nil {
-		if err := c.vet(cmd); err != nil {
+	if c.hooks.Vet != nil {
+		if err := c.hooks.Vet(cmd); err != nil {
 			return err
 		}
 	}
 	err := gitref.Move(c.Storer, name, cmd.Old, cmd.New)
+	if c.hooks.Settled != nil {
+		c.hooks.Settled(cmd, err == nil)
+	}
 	switch {
 	case err == nil:
 		return nil

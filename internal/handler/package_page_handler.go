@@ -124,7 +124,7 @@ func (h *Handler) packageDetailPage(w http.ResponseWriter, r *http.Request, typ,
 		}
 	}
 
-	html, readmeName := h.Services.Code.RepoReadme(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch)
+	html, readmeName := h.Services.Code.RepoReadme(ctx, h.embeddedRefs(ctx, repo, viewer), repo.DefaultBranch)
 	data.ReadmeHTML, data.ReadmeName = string(html), readmeName
 	if data.Used, data.Limit, err = h.Services.Package.Storage(ctx, &sum.Package); err != nil {
 		slog.Warn("package page: storage lookup failed; hiding it", "package_id", sum.ID, "error", err)

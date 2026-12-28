@@ -653,9 +653,12 @@ templ RepoSettings(data view.RepoSettingsData) {
 							</div>
 						}
 						@components.CardContent() {
-							if data.OrgWebhooks {
-								<p class="mb-3 text-xs text-muted-foreground">An organization webhook also fires for this repository.</p>
-							}
+							<p class="mb-3 text-xs text-muted-foreground">
+								if data.OrgWebhooks {
+									An organization webhook also fires for this repository.
+								}
+								Private branches and their pull requests are never sent.
+							</p>
 							@fragments.WebhooksList(view.WebhooksFragData{
 								Owner:     data.Owner,
 								RepoName:  data.RepoName,

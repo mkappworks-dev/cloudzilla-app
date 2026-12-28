@@ -40,10 +40,16 @@ type StackService struct {
 	push        *PushService
 	events      *PullEventService
 	webhooks    *WebhookService
+	access      *RefAccessService
 }
 
 func NewStackService(stacks *store.StackStore, pulls *store.PullStore) *StackService {
 	return &StackService{stacks: stacks, pulls: pulls}
+}
+
+func (s *StackService) WithRefAccess(a *RefAccessService) *StackService {
+	s.access = a
+	return s
 }
 
 // WithTimeline makes each change to a Stack append to the pull request's timeline and dispatch its webhook.
@@ -67,11 +73,15 @@ func (s *StackService) record(ctx context.Context, repo *model.Repository, pr *m
 	s.events.RecordBestEffort(ctx, pr, actor.UserID, actor.Username, event, detail.Encode())
 	payload := s.webhooks.PullPayload(event, *repo, *pr)
 	maps.Copy(payload, extra)
-	concurrency.Go("webhook.dispatch.stack", func() { s.webhooks.Dispatch(repo.ID, "pull_request", payload) })
+	concurrency.Go("webhook.dispatch.stack", func() { s.webhooks.DispatchPull(repo.ID, pr.ID, "pull_request", payload) })
 }
 
-func (s *StackService) recordStacked(ctx context.Context, repo *model.Repository, pr *model.PullRequest, actor CloseActor, parent int) {
-	s.record(ctx, repo, pr, actor, model.PullEventStacked, model.StackEventDetail{Parent: parent}, map[string]any{"stacked_on": parent})
+func (s *StackService) recordStacked(ctx context.Context, repo *model.Repository, pr *model.PullRequest, actor CloseActor, parent *model.PullRequest) {
+	number := namedOn(pr, parent)
+	if number == 0 {
+		return
+	}
+	s.record(ctx, repo, pr, actor, model.PullEventStacked, model.StackEventDetail{Parent: number}, map[string]any{"stacked_on": number})
 }
 
 // ForPull returns the Stack that pull request number is in, or ErrNotStacked.
@@ -86,9 +96,38 @@ func (s *StackService) ForPull(ctx context.Context, repoID int64, number int) (*
 	return s.stacks.Get(ctx, *pr.StackID)
 }
 
-// Places returns the place of each pull request in ids that is in a Stack.
-func (s *StackService) Places(ctx context.Context, ids []int64) (map[int64]model.StackPlace, error) {
-	return s.stacks.Places(ctx, ids)
+// Places returns the place of each pull request in ids that is in a Stack, counting only the members viewer sees.
+func (s *StackService) Places(ctx context.Context, ids []int64, viewer *int64) (map[int64]model.StackPlace, error) {
+	return s.stacks.Places(ctx, ids, viewer)
+}
+
+// SeenStack is st as v's viewer may know it: without the members they can't see, or nil when that leaves no Stack.
+func SeenStack(st *model.Stack, v RefView) *model.Stack {
+	seen := *st
+	seen.Members = make([]model.PullRequest, 0, len(st.Members))
+	for i := range st.Members {
+		if v.SeesPull(&st.Members[i]) {
+			seen.Members = append(seen.Members, st.Members[i])
+		}
+	}
+	if len(seen.Members) < 2 {
+		return nil
+	}
+	return &seen
+}
+
+// namedOn is parent's number for an entry on child's timeline, or 0 when child has a reader who can't see parent.
+func namedOn(child, parent *model.PullRequest) int {
+	if parent.Lists == nil || child.Lists == nil {
+		return 0
+	}
+	for _, list := range []*int64{parent.Lists.Head, parent.Lists.Base} {
+		covers := func(l *int64) bool { return l != nil && *l == *list }
+		if list != nil && !covers(child.Lists.Head) && !covers(child.Lists.Base) {
+			return 0
+		}
+	}
+	return parent.Number
 }
 
 // Join puts a new pull request on top of the chain joinChain finds, and stays out, without an error, when it finds none.
@@ -117,7 +156,7 @@ func (s *StackService) Join(ctx context.Context, repo *model.Repository, authorI
 			actor.Username = names[authorID]
 		}
 	}
-	s.recordStacked(ctx, repo, pr, actor, parent.Number)
+	s.recordStacked(ctx, repo, pr, actor, parent)
 	return nil
 }
 
@@ -175,7 +214,7 @@ func (s *StackService) boundary(ctx context.Context, repo *model.Repository, par
 	if s.code == nil {
 		return parent.HeadSHA
 	}
-	h, err := s.code.StackBoundary(ctx, repo.OwnerName, repo.Name, child.StackBaseSHA, parent.HeadBranch, child.HeadBranch)
+	h, err := s.code.StackBoundary(ctx, FullView(repo), child.StackBaseSHA, parent.HeadBranch, child.HeadBranch)
 	if err != nil {
 		slog.Warn("stack: reading where a branch starts failed; using its parent's recorded head",
 			"pull_id", child.ID, "parent_id", parent.ID, "error", err)
@@ -198,7 +237,11 @@ func (s *StackService) Submit(ctx context.Context, repo *model.Repository, actor
 		}
 		seen[n] = true
 		pr, err := s.pulls.GetByNumber(ctx, repo.ID, n)
-		if errors.Is(err, sql.ErrNoRows) {
+		sees := false
+		if err == nil {
+			sees, err = s.access.SeesPull(ctx, pr, &actor.UserID)
+		}
+		if err == nil && !sees || errors.Is(err, sql.ErrNoRows) {
 			return nil, false, &StackChainError{n, "was not found"}
 		}
 		if err != nil {
@@ -217,6 +260,13 @@ func (s *StackService) Submit(ctx context.Context, repo *model.Repository, actor
 			return nil, false, err
 		}
 		stacked = len(current.Members)
+		for i := range current.Members {
+			if sees, err := s.access.SeesPull(ctx, &current.Members[i], &actor.UserID); err != nil {
+				return nil, false, err
+			} else if !sees {
+				return nil, false, &StackChainError{chain[0].Number, "is in a stack that you can't change"}
+			}
+		}
 		for i, m := range current.Members {
 			if i >= len(chain) {
 				return nil, false, &StackChainError{m.Number, "is in this stack but not in the list"}
@@ -260,7 +310,7 @@ func (s *StackService) Submit(ctx context.Context, repo *model.Repository, actor
 
 func (s *StackService) recordAdded(ctx context.Context, repo *model.Repository, actor CloseActor, chain []model.PullRequest, from int) {
 	for i := max(from, 1); i < len(chain); i++ {
-		s.recordStacked(ctx, repo, &chain[i], actor, chain[i-1].Number)
+		s.recordStacked(ctx, repo, &chain[i], actor, &chain[i-1])
 		if chain[i].AutoMergeEnabled && s.events != nil {
 			s.events.RecordBestEffort(ctx, &chain[i], actor.UserID, actor.Username, model.PullEventAutoMergeDisabled, model.AutoMergeOffStacked)
 		}

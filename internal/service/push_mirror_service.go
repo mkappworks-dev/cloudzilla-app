@@ -49,6 +49,7 @@ type PushMirrorService struct {
 	secrets   *secretbox.Box
 	git       config.GitConfig
 	cfg       config.MirrorConfig
+	refs      *RefAccessService
 	wake      chan struct{}
 
 	stopCtx  context.Context
@@ -62,6 +63,11 @@ func NewPushMirrorService(mirrors *store.PushMirrorStore, repoStore *store.RepoS
 	stopCtx, stop := context.WithCancel(context.Background())
 	return &PushMirrorService{mirrors: mirrors, repoStore: repoStore, secrets: secrets, git: git, cfg: cfg,
 		wake: make(chan struct{}, 1), stopCtx: stopCtx, stop: stop}
+}
+
+func (s *PushMirrorService) WithPrivateRefs(r *RefAccessService) *PushMirrorService {
+	s.refs = r
+	return s
 }
 
 func (s *PushMirrorService) Enabled() bool { return s.cfg.Enabled }
@@ -296,9 +302,23 @@ func (s *PushMirrorService) Sync(ctx context.Context, m *model.PushMirror) (note
 	// The responses are a ref advertisement and a short report, so only those two caps apply.
 	guard := &importGuard{allowLocal: s.cfg.AllowLocalNetworks, maxRefsBytes: importMaxRefsBytes, maxErrorBytes: importMaxErrorBodyBytes}
 	ctx = withImportGuard(ctx, guard)
-	localRefs, err := mirroredRefs(local)
+	var localRefs map[plumbing.ReferenceName]plumbing.Hash
+	var private map[plumbing.ReferenceName]bool
+	// A private branch deleted between the two reads would count as visible.
+	err = s.refs.whileNoneTurnsPrivate(m.RepoID, func() (err error) {
+		if localRefs, err = mirroredRefs(local); err != nil {
+			return err
+		}
+		private, err = s.refs.privateNames(ctx, m.RepoID)
+		return err
+	})
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("push mirror sync: read refs: %w", err)
+	}
+	for name, live := range private {
+		if live {
+			delete(localRefs, name)
+		}
 	}
 	// With prune, pushing from a repo with no branches or tags would empty the remote.
 	if len(localRefs) == 0 {
@@ -314,6 +334,12 @@ func (s *PushMirrorService) Sync(ctx context.Context, m *model.PushMirror) (note
 	for _, r := range advertised {
 		if r.Type() == plumbing.HashReference && (r.Name().IsBranch() || r.Name().IsTag()) {
 			remoteRefs[r.Name()] = r.Hash()
+		}
+	}
+	// A copy from before the branch became private stays: deleting it would tell the remote about the branch.
+	for name := range private {
+		if _, visible := localRefs[name]; !visible {
+			delete(remoteRefs, name)
 		}
 	}
 	plan := planPush(local, localRefs, remoteRefs, m.KeepDivergentRefs)
@@ -341,14 +367,20 @@ func planPush(local *gogit.Repository, localRefs, remoteRefs map[plumbing.Refere
 	var plan pushPlan
 	for name, hash := range localRefs {
 		theirs, exists := remoteRefs[name]
+		// A branch goes by its hash: under its name go-git would push where it points by then, which may be private. A hash
+		// only works for commits, and a tag can't be private.
+		from := name.String()
+		if name.IsBranch() {
+			from = hash.String()
+		}
 		switch {
 		case !exists:
-			plan.specs = append(plan.specs, gitconfig.RefSpec(name.String()+":"+name.String()))
+			plan.specs = append(plan.specs, gitconfig.RefSpec(from+":"+name.String()))
 		case theirs == hash:
 		case !keep:
-			plan.specs = append(plan.specs, gitconfig.RefSpec("+"+name.String()+":"+name.String()))
+			plan.specs = append(plan.specs, gitconfig.RefSpec("+"+from+":"+name.String()))
 		case !name.IsTag() && remoteIsAncestor(local, theirs, hash):
-			plan.specs = append(plan.specs, gitconfig.RefSpec(name.String()+":"+name.String()))
+			plan.specs = append(plan.specs, gitconfig.RefSpec(from+":"+name.String()))
 		default:
 			plan.diverged = append(plan.diverged, name.Short())
 		}

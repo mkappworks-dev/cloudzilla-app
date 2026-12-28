@@ -167,7 +167,7 @@ func TestPullStore_ListFiltered(t *testing.T) {
 	s := store.NewPullStore(f.db)
 	numbers := func(fl store.ListFilter) ([]int, int) {
 		t.Helper()
-		got, total, err := s.ListFiltered(ctx, f.repoID, fl)
+		got, total, err := s.ListFiltered(ctx, f.repoID, store.PullSight{All: true}, fl)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -214,15 +214,15 @@ func TestPullStore_ListFiltered(t *testing.T) {
 	})
 
 	t.Run("count by state", func(t *testing.T) {
-		c, err := s.CountByState(ctx, f.repoID)
+		c, err := s.CountByState(ctx, f.repoID, store.PullSight{All: true})
 		if err != nil || c != (store.PullStateCounts{Open: 2, Merged: 1, Closed: 1}) {
 			t.Errorf("counts = %+v err=%v", c, err)
 		}
 	})
 
 	t.Run("CountOpen matches the Open tab, drafts included", func(t *testing.T) {
-		c, err := s.CountByState(ctx, f.repoID)
-		n, err2 := s.CountOpen(ctx, f.repoID)
+		c, err := s.CountByState(ctx, f.repoID, store.PullSight{All: true})
+		n, err2 := s.CountOpen(ctx, f.repoID, store.PullSight{All: true})
 		if err != nil || err2 != nil || n != c.Open {
 			t.Errorf("CountOpen = %d (err %v), Open tab = %d (err %v)", n, err2, c.Open, err)
 		}
@@ -245,7 +245,7 @@ func TestPullStore_CountOpen_CountsDraftsNotClosedOrMerged(t *testing.T) {
 			f.repoID, i+1, f.aliceID, st.state, st.draft)
 	}
 
-	n, err := store.NewPullStore(f.db).CountOpen(ctx, f.repoID)
+	n, err := store.NewPullStore(f.db).CountOpen(ctx, f.repoID, store.PullSight{All: true})
 	if err != nil || n != 3 {
 		t.Errorf("CountOpen = %d, err %v; want 3 (two open, one draft, two merged, two closed)", n, err)
 	}
@@ -288,7 +288,7 @@ func TestPullStore_ReviewFilterAndStates(t *testing.T) {
 	required := map[string]store.ReviewRequirement{"release": {Count: 2}}
 	byReview := func(state string) []int {
 		t.Helper()
-		got, total, err := s.ListFiltered(ctx, f.repoID, store.ListFilter{Review: state, ReviewRequired: required, Sort: "oldest"})
+		got, total, err := s.ListFiltered(ctx, f.repoID, store.PullSight{All: true}, store.ListFilter{Review: state, ReviewRequired: required, Sort: "oldest"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -320,7 +320,7 @@ func TestPullStore_ReviewFilterAndStates(t *testing.T) {
 		t.Errorf("ReviewStates = %v, want %v", states, want)
 	}
 
-	got, _, _ := s.ListFiltered(ctx, f.repoID, store.ListFilter{Review: "approved", Sort: "oldest"})
+	got, _, _ := s.ListFiltered(ctx, f.repoID, store.PullSight{All: true}, store.ListFilter{Review: "approved", Sort: "oldest"})
 	var nums []int
 	for _, p := range got {
 		nums = append(nums, p.Number)
@@ -330,7 +330,7 @@ func TestPullStore_ReviewFilterAndStates(t *testing.T) {
 	}
 
 	f.exec(t, ctx, `UPDATE pull_requests SET state = 'merged' WHERE repo_id = $1 AND number = 1`, f.repoID)
-	if got, _, _ := s.ListFiltered(ctx, f.repoID, store.ListFilter{Review: "approved", State: "merged"}); len(got) != 0 {
+	if got, _, _ := s.ListFiltered(ctx, f.repoID, store.PullSight{All: true}, store.ListFilter{Review: "approved", State: "merged"}); len(got) != 0 {
 		t.Errorf("review filter must not match a merged PR, got %d", len(got))
 	}
 

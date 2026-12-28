@@ -42,8 +42,8 @@ type tipCommit struct {
 	when, committed                  time.Time
 }
 
-func (s *CodeService) ListBranchPage(ctx context.Context, owner, repoName, defaultBranch, query, sort string, page, pageSize int) (*BranchPage, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) ListBranchPage(ctx context.Context, v RefView, defaultBranch, query, sort string, page, pageSize int) (*BranchPage, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
@@ -127,7 +127,7 @@ func (s *CodeService) ListBranchPage(ctx context.Context, owner, repoName, defau
 		case errors.Is(d.Err, ErrNoCommonAncestor):
 			row.NoSharedHistory = true
 		case d.Err != nil:
-			slog.Warn("branch divergence", "owner", owner, "repo", repoName, "branch", row.Name, "error", d.Err)
+			slog.Warn("branch divergence", "owner", v.owner(), "repo", v.name(), "branch", row.Name, "error", d.Err)
 		default:
 			row.Ahead, row.Behind, row.Capped, row.HasCounts = d.Ahead, d.Behind, d.Capped, true
 		}

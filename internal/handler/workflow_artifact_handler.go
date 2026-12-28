@@ -30,7 +30,12 @@ func (h *Handler) readableRun(r *http.Request) (repo *model.Repository, run *mod
 	if err != nil {
 		return nil, nil, true, false
 	}
-	run, err = h.Services.WorkflowRun.GetRun(r.Context(), repo.ID, number)
+	refs, err := h.Services.RefAccess.View(r.Context(), repo, viewerOf(r))
+	if err != nil {
+		slog.Error("ref view", "repo_id", repo.ID, "path", r.URL.Path, "error", err)
+		return nil, nil, true, false
+	}
+	run, err = h.Services.WorkflowRun.GetRun(r.Context(), refs, number)
 	if err != nil {
 		return nil, nil, true, false
 	}

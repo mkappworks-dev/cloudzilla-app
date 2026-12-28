@@ -21,6 +21,10 @@ func (h *Handler) PagePulse(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	userID := viewerOf(r)
 
 	// Totals start where the weekly charts do, so each card's figures cover its chart's dates.
@@ -35,16 +39,16 @@ func (h *Handler) PagePulse(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		slog.Warn("pulse: count issues closed failed", "repo_id", repo.ID, "error", err)
 	}
-	pullsOpened, err := h.Services.Pull.CountCreatedSince(r.Context(), repo.ID, since)
+	pullsOpened, err := h.Services.Pull.CountCreatedSince(r.Context(), refs, since)
 	if err != nil {
 		slog.Warn("pulse: count pulls created failed", "repo_id", repo.ID, "error", err)
 	}
-	pullsMerged, err := h.Services.Pull.CountMergedSince(r.Context(), repo.ID, since)
+	pullsMerged, err := h.Services.Pull.CountMergedSince(r.Context(), refs, since)
 	if err != nil {
 		slog.Warn("pulse: count pulls merged failed", "repo_id", repo.ID, "error", err)
 	}
 
-	commitsWeekly, err := h.Services.Code.CommitsPerWeek(r.Context(), owner, repoName, repo.DefaultBranch, pulseWeeks)
+	commitsWeekly, err := h.Services.Code.CommitsPerWeek(r.Context(), refs, repo.DefaultBranch, pulseWeeks)
 	if err != nil {
 		slog.Warn("pulse: weekly commits failed", "repo_id", repo.ID, "error", err)
 	}
@@ -52,7 +56,7 @@ func (h *Handler) PagePulse(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		slog.Warn("pulse: weekly issues failed", "repo_id", repo.ID, "error", err)
 	}
-	pullsWeekly, err := h.Services.Pull.WeeklyCreated(r.Context(), repo.ID, pulseWeeks)
+	pullsWeekly, err := h.Services.Pull.WeeklyCreated(r.Context(), refs, pulseWeeks)
 	if err != nil {
 		slog.Warn("pulse: weekly pulls failed", "repo_id", repo.ID, "error", err)
 	}

@@ -199,7 +199,7 @@ func TestPullStore_SetAutoMerge(t *testing.T) {
 	ctx := context.Background()
 	pr := f.create(t, "auto", "a", model.PRStateOpen)
 
-	if err := f.ps.SetAutoMerge(ctx, pr.ID, true, "squash", &f.otherID); err != nil {
+	if err := f.ps.SetAutoMerge(ctx, pr.ID, true, "squash", &f.otherID, nil); err != nil {
 		t.Fatalf("arm: %v", err)
 	}
 	armed, _ := f.ps.GetByNumber(ctx, f.repoID, pr.Number)
@@ -207,7 +207,7 @@ func TestPullStore_SetAutoMerge(t *testing.T) {
 		t.Errorf("armed = %+v", armed)
 	}
 
-	if err := f.ps.SetAutoMerge(ctx, pr.ID, false, "", &f.otherID); err != nil {
+	if err := f.ps.SetAutoMerge(ctx, pr.ID, false, "", &f.otherID, nil); err != nil {
 		t.Fatalf("disarm: %v", err)
 	}
 	disarmed, _ := f.ps.GetByID(ctx, pr.ID)
@@ -231,7 +231,7 @@ func TestPullStore_Lists(t *testing.T) {
 	}
 
 	t.Run("List returns every state newest first with author name", func(t *testing.T) {
-		got, err := f.ps.List(ctx, f.repoID)
+		got, err := f.ps.List(ctx, f.repoID, store.PullSight{All: true})
 		if err != nil {
 			t.Fatalf("List: %v", err)
 		}
@@ -244,7 +244,7 @@ func TestPullStore_Lists(t *testing.T) {
 	})
 
 	t.Run("List unknown repo is empty", func(t *testing.T) {
-		got, err := f.ps.List(ctx, f.repoID+1_000_000)
+		got, err := f.ps.List(ctx, f.repoID+1_000_000, store.PullSight{All: true})
 		if err != nil || got == nil || len(got) != 0 {
 			t.Errorf("got %v, %v; want empty non-nil", got, err)
 		}
@@ -306,24 +306,24 @@ func TestPullStore_Counts(t *testing.T) {
 
 	since := time.Now().Add(-7 * 24 * time.Hour)
 
-	if n, err := f.ps.CountCreatedSince(ctx, f.repoID, since); err != nil || n != 3 {
+	if n, err := f.ps.CountCreatedSince(ctx, f.repoID, store.PullSight{All: true}, since); err != nil || n != 3 {
 		t.Errorf("CountCreatedSince = %d, %v; want 3 (old one excluded)", n, err)
 	}
-	if n, err := f.ps.CountMergedSince(ctx, f.repoID, since); err != nil || n != 1 {
+	if n, err := f.ps.CountMergedSince(ctx, f.repoID, store.PullSight{All: true}, since); err != nil || n != 1 {
 		t.Errorf("CountMergedSince = %d, %v; want 1", n, err)
 	}
-	if n, err := f.ps.CountMergedSince(ctx, f.repoID, time.Now().Add(time.Hour)); err != nil || n != 0 {
+	if n, err := f.ps.CountMergedSince(ctx, f.repoID, store.PullSight{All: true}, time.Now().Add(time.Hour)); err != nil || n != 0 {
 		t.Errorf("CountMergedSince future = %d, %v; want 0", n, err)
 	}
-	if n, err := f.ps.CountOpen(ctx, f.repoID); err != nil || n != 2 {
+	if n, err := f.ps.CountOpen(ctx, f.repoID, store.PullSight{All: true}); err != nil || n != 2 {
 		t.Errorf("CountOpen = %d, %v; want 2", n, err)
 	}
 
 	t.Run("CountOpenByRepoIDs", func(t *testing.T) {
-		if got, err := f.ps.CountOpenByRepoIDs(ctx, nil); err != nil || got == nil || len(got) != 0 {
+		if got, err := f.ps.CountOpenByRepoIDs(ctx, nil, nil); err != nil || got == nil || len(got) != 0 {
 			t.Errorf("empty = %v, %v; want empty non-nil", got, err)
 		}
-		got, err := f.ps.CountOpenByRepoIDs(ctx, []int64{f.repoID, repo2, emptyRepo})
+		got, err := f.ps.CountOpenByRepoIDs(ctx, []int64{f.repoID, repo2, emptyRepo}, nil)
 		if err != nil {
 			t.Fatalf("CountOpenByRepoIDs: %v", err)
 		}
@@ -354,7 +354,7 @@ func TestPullStore_WeeklyCreated(t *testing.T) {
 	f.create(t, "new2", "n2", model.PRStateOpen)
 	testutil.Exec(t, f.db, `UPDATE pull_requests SET created_at = NOW() - interval '21 days' WHERE id = $1`, old.ID)
 
-	got, err := f.ps.WeeklyCreated(ctx, f.repoID, 6)
+	got, err := f.ps.WeeklyCreated(ctx, f.repoID, store.PullSight{All: true}, 6)
 	if err != nil {
 		t.Fatalf("WeeklyCreated: %v", err)
 	}
@@ -369,7 +369,7 @@ func TestPullStore_WeeklyCreated(t *testing.T) {
 		t.Errorf("buckets = %v; want total 3 with 2 in the current week", got)
 	}
 	for in, want := range map[int]int{0: 1, 999: 104} {
-		b, err := f.ps.WeeklyCreated(ctx, f.repoID, in)
+		b, err := f.ps.WeeklyCreated(ctx, f.repoID, store.PullSight{All: true}, in)
 		if err != nil || len(b) != want {
 			t.Errorf("WeeklyCreated(%d) len = %d, %v; want %d", in, len(b), err, want)
 		}

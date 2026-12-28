@@ -72,6 +72,10 @@ func (h *Handler) AddPullReviewer(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.Services.PullReview.RequestReviewers(r.Context(), owner, repoName, number, claims.UserID, claims.Username, []model.User{user}); err != nil {
+		if errors.Is(err, service.ErrPullNotInvited) {
+			writeError(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
 		slog.Error("add pull reviewer: request review failed",
 			"owner", owner, "repo", repoName, "pull_number", number, "username", username, "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")
@@ -145,7 +149,7 @@ func (h *Handler) RemovePullReviewer(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) writeTeamReviewError(w http.ResponseWriter, op, owner, repoName string, number int, team string, err error) {
-	if errors.Is(err, service.ErrTeamNotRequestable) {
+	if errors.Is(err, service.ErrTeamNotRequestable) || errors.Is(err, service.ErrPullNotInvited) {
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}

@@ -84,6 +84,8 @@ Read the matching doc before working in an area:
 - [git-transport](./docs/git-transport.md) — HTTP/SSH git, SSH key auth, `CanRead`/`CanWrite`/`CanManage`/`IsOwner`
 - [access-control](./docs/access-control.md) — roles, setup, invites, login and Google OAuth, the IP allowlist
 - [sso](./docs/sso.md) — LDAP and SAML sign-in, SCIM provisioning, account linking, group mapping, `/admin/sso`
+- [private-branches](./docs/private-branches.md) — Invite lists, `RefView` (every Git, pull request or Run read takes
+  one), strict commits, every read path
 - [repo-rules](./docs/repo-rules.md) — tag protection and push rules, which server-side path each covers, refusals
 - [git-lfs](./docs/git-lfs.md) — Batch API, per-repo links, LFS quotas and sweep
 - [wiki](./docs/wiki.md) — `<repo>.wiki.git`, slugs and `.order`, permissions, quota

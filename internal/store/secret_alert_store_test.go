@@ -43,8 +43,8 @@ func TestSecretAlertStore_RecordDedupesOnHashAndAppendsLocations(t *testing.T) {
 		t.Fatalf("other hash = %+v, %v, %v; want alert #2", c, created, err)
 	}
 
-	locs, _ := s.Locations(ctx, a.ID)
-	events, _ := s.Events(ctx, a.ID)
+	locs, _ := s.Locations(ctx, a.ID, store.PullSight{All: true})
+	events, _ := s.Events(ctx, a.ID, store.PullSight{All: true})
 	if len(locs) != 2 || len(events) != 2 {
 		t.Errorf("alert #1 has %d locations and %d events, want 2 and 2", len(locs), len(events))
 	}
@@ -52,7 +52,7 @@ func TestSecretAlertStore_RecordDedupesOnHashAndAppendsLocations(t *testing.T) {
 	if _, _, err := s.Record(ctx, repo, "aws_access_key_id", "h1", "AKIA1234", model.SecretEventFound, sighting("c1", 3)); err != nil {
 		t.Fatal(err)
 	}
-	if locs, _ := s.Locations(ctx, a.ID); len(locs) != 2 {
+	if locs, _ := s.Locations(ctx, a.ID, store.PullSight{All: true}); len(locs) != 2 {
 		t.Errorf("repeating a location left %d, want 2", len(locs))
 	}
 }
@@ -74,8 +74,8 @@ func TestSecretAlertStore_AppendLocationAddsNoEventAndSkipsUnknownHashes(t *test
 		t.Fatal(err)
 	}
 
-	locs, _ := s.Locations(ctx, a.ID)
-	events, _ := s.Events(ctx, a.ID)
+	locs, _ := s.Locations(ctx, a.ID, store.PullSight{All: true})
+	events, _ := s.Events(ctx, a.ID, store.PullSight{All: true})
 	if len(locs) != 2 || len(events) != 1 {
 		t.Errorf("alert has %d locations and %d events, want 2 and 1", len(locs), len(events))
 	}
@@ -92,17 +92,17 @@ func TestSecretAlertStore_BlockedLocationIsPromotedWhenARefReachesIt(t *testing.
 	if err != nil || !a.Blocked {
 		t.Fatalf("blocked Record = %+v, %v; want Blocked", a, err)
 	}
-	if n, _ := s.OpenCount(ctx, repo); n != 0 {
+	if n, _ := s.OpenCount(ctx, repo, store.PullSight{All: true}); n != 0 {
 		t.Errorf("OpenCount = %d with only a blocked alert, want 0", n)
 	}
 	if err := s.MarkReached(ctx, repo, []string{"other", "c1"}); err != nil {
 		t.Fatal(err)
 	}
-	got, _ := s.Get(ctx, repo, a.Number)
+	got, _ := s.Get(ctx, repo, a.Number, store.PullSight{All: true})
 	if got.Blocked {
 		t.Error("alert still Blocked after MarkReached")
 	}
-	if n, _ := s.OpenCount(ctx, repo); n != 1 {
+	if n, _ := s.OpenCount(ctx, repo, store.PullSight{All: true}); n != 1 {
 		t.Errorf("OpenCount = %d after MarkReached, want 1", n)
 	}
 }
@@ -186,7 +186,7 @@ func TestSecretAlertStore_CascadesAndNullsUsers(t *testing.T) {
 	if err != nil || got.ResolvedBy != nil {
 		t.Fatalf("after deleting the resolver: %+v, %v; want resolved_by NULL", got, err)
 	}
-	events, _ := s.Events(ctx, a.ID)
+	events, _ := s.Events(ctx, a.ID, store.PullSight{All: true})
 	for _, e := range events {
 		if e.ActorID != nil {
 			t.Errorf("event %s kept actor %d after the user was deleted", e.Kind, *e.ActorID)
@@ -237,7 +237,7 @@ func TestSecretAlertStore_ConcurrentRecordNumbersAndDedupes(t *testing.T) {
 			t.Errorf("hash %d created %d alerts, want 1", h, createdBy[h])
 		}
 	}
-	alerts, total, err := s.List(ctx, repo, "", "", 1, 50)
+	alerts, total, err := s.List(ctx, repo, store.PullSight{All: true}, "", "", 1, 50)
 	if err != nil || total != distinct {
 		t.Fatalf("List = %d alerts (%v), want %d", total, err, distinct)
 	}
@@ -262,16 +262,16 @@ func TestSecretAlertStore_ListFiltersAndPages(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, total, _ := s.List(ctx, repo, "open", "", 1, 25); total != 2 {
+	if _, total, _ := s.List(ctx, repo, store.PullSight{All: true}, "open", "", 1, 25); total != 2 {
 		t.Errorf("open total = %d, want 2", total)
 	}
-	if got, total, _ := s.List(ctx, repo, "closed", "", 1, 25); total != 1 || !got[0].AutoRevoked || got[0].ResolvedBy != nil {
+	if got, total, _ := s.List(ctx, repo, store.PullSight{All: true}, "closed", "", 1, 25); total != 1 || !got[0].AutoRevoked || got[0].ResolvedBy != nil {
 		t.Errorf("closed = %+v, want the one auto-revoked alert with no resolver", got)
 	}
-	if _, total, _ := s.List(ctx, repo, "", "github_token", 1, 25); total != 2 {
+	if _, total, _ := s.List(ctx, repo, store.PullSight{All: true}, "", "github_token", 1, 25); total != 2 {
 		t.Errorf("github_token total = %d, want 2", total)
 	}
-	page2, total, _ := s.List(ctx, repo, "", "", 2, 2)
+	page2, total, _ := s.List(ctx, repo, store.PullSight{All: true}, "", "", 2, 2)
 	if total != 3 || len(page2) != 1 || page2[0].Number != 1 {
 		t.Errorf("page 2 = %+v of %d, want alert #1 only", page2, total)
 	}

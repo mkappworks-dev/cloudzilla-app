@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
@@ -34,7 +35,7 @@ func (s *NotificationService) WithThreadSubscriptions(t *ThreadSubscriptionServi
 // Read access is checked here, not when the user watched or authored the subject: a watch or an authorship outlives a
 // revoked collaborator role or org ownership.
 func (s *NotificationService) create(ctx context.Context, repo *model.Repository, n *model.Notification) bool {
-	if !s.canSeeSubject(ctx, repo, n.UserID, n.SubjectKind, n.SubjectID) {
+	if !s.canSeeSubject(ctx, repo, n) {
 		return false
 	}
 	if err := s.notifs.Create(ctx, n); errors.Is(err, store.ErrNoInbox) {
@@ -46,20 +47,16 @@ func (s *NotificationService) create(ctx context.Context, repo *model.Repository
 	return true
 }
 
-// A row carries the issue's title, so a private issue needs its own check.
-func (s *NotificationService) canSeeSubject(ctx context.Context, repo *model.Repository, userID int64, kind string, number int64) bool {
-	if !s.repos.CanRead(ctx, repo, &userID) {
+// A row carries its subject's title, so a private issue, pull request or Run needs its own check.
+func (s *NotificationService) canSeeSubject(ctx context.Context, repo *model.Repository, n *model.Notification) bool {
+	if !s.repos.CanRead(ctx, repo, &n.UserID) {
 		return false
 	}
-	if kind != model.ThreadKindIssue {
-		return true
-	}
-	hidden, err := s.notifs.IssueHiddenFrom(ctx, repo.ID, number, userID)
+	sees, err := s.notifs.SubjectVisible(ctx, n)
 	if err != nil {
-		slog.Error("failed to check issue visibility", "user_id", userID, "repo_id", repo.ID, "number", number, "error", err)
-		return false
+		slog.Error("failed to check subject visibility", "user_id", n.UserID, "repo_id", repo.ID, "type", n.Type, "subject_id", n.SubjectID, "error", err)
 	}
-	return !hidden
+	return err == nil && sees
 }
 
 // Email goes only to the author and to users with a subscribed row, so a bare watcher gets the in-app copy and the digest.
@@ -497,6 +494,21 @@ func (s *NotificationService) NotifyAssigned(ctx context.Context, repo model.Rep
 		SubjectURL:   fmt.Sprintf("/%s/%s/%s/%d", repo.OwnerName, repo.Name, segment, number),
 		SubjectTitle: title,
 		SubjectKind:  kind,
+	})
+}
+
+func (s *NotificationService) NotifyBranchInvite(ctx context.Context, repo model.Repository, listID int64, branch string, actorID int64, actorName string, invitedID int64) {
+	s.notifyAddressed(ctx, &repo, &model.Notification{
+		UserID:       invitedID,
+		ActorID:      actorID,
+		ActorName:    actorName,
+		Type:         model.NotifBranchInvite,
+		RepoID:       repo.ID,
+		RepoName:     repo.Name,
+		OwnerName:    repo.OwnerName,
+		SubjectID:    listID,
+		SubjectURL:   fmt.Sprintf("/%s/%s/tree/%s", repo.OwnerName, repo.Name, codeurl.Escape(branch)),
+		SubjectTitle: branch,
 	})
 }
 

@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
 var DefaultLabels = []struct{ Name, Color, Description string }{
@@ -369,7 +370,7 @@ func (s *seeder) seedReleases() error {
 			notes := "## What's changed\n\n- " + strings.Join(t.Notes, "\n- ") + "\n"
 			pre := i == len(r.history.Tags)-1 && strings.HasPrefix(t.Name, "v0.") && chance(s.rng, 0.3)
 			author := r.owners[0]
-			rel, err := s.svcs.Release.Create(s.ctx, r.OwnerName, r.Name, t.Name, "", t.Name, notes, pre, false, author.ID)
+			rel, err := s.svcs.Release.Create(s.ctx, service.FullView(r.Repository), r.OwnerName, r.Name, t.Name, "", t.Name, notes, pre, false, author.ID)
 			if err != nil {
 				return fmt.Errorf("%s/%s %s: %w", r.OwnerName, r.Name, t.Name, err)
 			}
@@ -398,7 +399,7 @@ func (s *seeder) seedUpcomingReleases(r *seedRepo) error {
 		{"v9.0.0-rc.1", "Release candidate for the next major version.", false},
 		{"v9.0.0", "Draft notes for the next major version.", true},
 	} {
-		if _, err := s.svcs.Release.Create(s.ctx, r.OwnerName, r.Name, u.tag, "", u.tag, u.notes, !u.draft, u.draft, author.ID); err != nil {
+		if _, err := s.svcs.Release.Create(s.ctx, service.FullView(r.Repository), r.OwnerName, r.Name, u.tag, "", u.tag, u.notes, !u.draft, u.draft, author.ID); err != nil {
 			return fmt.Errorf("%s/%s %s: %w", r.OwnerName, r.Name, u.tag, err)
 		}
 		s.report.Releases++

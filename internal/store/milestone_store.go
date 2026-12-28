@@ -294,7 +294,7 @@ func (s *MilestoneStore) ListIssuesPaged(ctx context.Context, milestoneID int64,
 	return scanIssueRows(rows)
 }
 
-func (s *MilestoneStore) ListPullsPaged(ctx context.Context, milestoneID int64, state string, page, pageSize int) ([]model.PullRequest, error) {
+func (s *MilestoneStore) ListPullsPaged(ctx context.Context, milestoneID int64, sight PullSight, state string, page, pageSize int) ([]model.PullRequest, error) {
 	offset := (page - 1) * pageSize
 	stateClause := `pr.state = 'open'`
 	if state == "closed" {
@@ -304,13 +304,13 @@ func (s *MilestoneStore) ListPullsPaged(ctx context.Context, milestoneID int64, 
 		SELECT pr.id, pr.repo_id, pr.number, pr.author_id, `+authorName("pr", "u")+` AS author_name,
 		       pr.title, pr.body, pr.state, pr.head_branch, pr.base_branch,
 		       pr.created_at, pr.updated_at, pr.merged_at, pr.closed_at, pr.is_draft, pr.draft_at,
-		       pr.auto_merge_enabled, pr.auto_merge_strategy, pr.head_sha
+		       pr.auto_merge_enabled, pr.auto_merge_strategy, pr.head_sha, pr.head_list_id, pr.base_list_id
 		FROM pull_requests pr
 		LEFT JOIN users u ON u.id = pr.author_id
-		WHERE pr.milestone_id = $1 AND %s
+		WHERE pr.milestone_id = $1 AND %s AND %s
 		ORDER BY pr.number DESC
-		LIMIT $2 OFFSET $3`, stateClause),
-		milestoneID, pageSize, offset,
+		LIMIT $3 OFFSET $4`, stateClause, seenBy("pr", "$2")),
+		milestoneID, sight.arg(), pageSize, offset,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("milestone pulls paged: %w", err)
@@ -319,13 +319,13 @@ func (s *MilestoneStore) ListPullsPaged(ctx context.Context, milestoneID int64, 
 	return scanPullRows(rows)
 }
 
-func (s *MilestoneStore) PullCounts(ctx context.Context, milestoneID int64) (open, closed int, err error) {
+func (s *MilestoneStore) PullCounts(ctx context.Context, milestoneID int64, sight PullSight) (open, closed int, err error) {
 	err = s.db.QueryRowContext(ctx, `
 		SELECT
 		  COUNT(*) FILTER (WHERE state = 'open'),
 		  COUNT(*) FILTER (WHERE state IN ('closed', 'merged'))
-		FROM pull_requests WHERE milestone_id = $1`,
-		milestoneID,
+		FROM pull_requests p WHERE milestone_id = $1 AND `+seenBy("p", "$2"),
+		milestoneID, sight.arg(),
 	).Scan(&open, &closed)
 	if err != nil {
 		return 0, 0, fmt.Errorf("milestone pull counts: %w", err)

@@ -5,8 +5,6 @@ import (
 	"errors"
 	"strings"
 
-	"github.com/go-git/go-git/v5/plumbing"
-
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/secretscan"
 )
@@ -33,12 +31,12 @@ type SecretSnippet struct{ Lines []SecretSnippetLine }
 
 // SecretSnippet reads the alert's location from the commit and masks the secret: the full value never leaves this
 // function. The lines after a private key header are dropped because they are the key.
-func (s *CodeService) SecretSnippet(ctx context.Context, owner, repoName string, rules *secretscan.Ruleset, alert *model.SecretScanAlert, loc model.SecretScanLocation) (*SecretSnippet, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) SecretSnippet(ctx context.Context, v RefView, rules *secretscan.Ruleset, alert *model.SecretScanAlert, loc model.SecretScanLocation) (*SecretSnippet, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
-	commit, err := repo.CommitObject(plumbing.NewHash(loc.CommitSHA))
+	commit, err := v.commitAt(ctx, repo, loc.CommitSHA)
 	if err != nil {
 		return nil, ErrCommitGone
 	}
@@ -101,8 +99,8 @@ func maskedSpan(alert *model.SecretScanAlert) string {
 	return string(hint[:4]) + snippetMask + string(hint[4:])
 }
 
-func (s *CodeService) CommitOnBranch(ctx context.Context, owner, repoName, sha, branch string) (bool, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) CommitOnBranch(ctx context.Context, v RefView, sha, branch string) (bool, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return false, err
 	}
@@ -110,7 +108,7 @@ func (s *CodeService) CommitOnBranch(ctx context.Context, owner, repoName, sha, 
 	if err != nil {
 		return false, nil
 	}
-	c, err := repo.CommitObject(plumbing.NewHash(sha))
+	c, err := v.commitAt(ctx, repo, sha)
 	if err != nil {
 		return false, nil
 	}

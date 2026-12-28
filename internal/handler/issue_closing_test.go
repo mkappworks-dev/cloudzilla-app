@@ -29,13 +29,13 @@ func seedClosingRepo(t *testing.T, db *sql.DB, reposRoot, commitMsg string) clos
 	t.Helper()
 	r := closingRepo{raceRepo: seedRaceRepo(t, db, reposRoot), reporter: seedSignedInUser(t, db)}
 	code := service.NewCodeService(config.GitConfig{ReposRoot: reposRoot})
-	if err := code.CreateBranch(context.Background(), r.owner.name, r.name, "topic", "main"); err != nil {
+	if err := code.CreateBranch(context.Background(), service.FullViewOf(r.owner.name, r.name), "topic", "main"); err != nil {
 		t.Fatalf("create topic: %v", err)
 	}
 	if commitMsg == "" {
 		commitMsg = "Add c.txt"
 	}
-	if _, err := code.CommitFile(context.Background(), r.owner.name, r.name, "topic", "c.txt", []byte("c\n"), raceAuthor, commitMsg); err != nil {
+	if _, err := code.CommitFile(context.Background(), service.FullViewOf(r.owner.name, r.name), "topic", "c.txt", []byte("c\n"), raceAuthor, commitMsg); err != nil {
 		t.Fatalf("commit on topic: %v", err)
 	}
 	r.topicTip = branchHash(t, r.git, "topic")
@@ -162,7 +162,7 @@ func TestMergePull_IntoOtherBranch_ClosesNothing(t *testing.T) {
 	api := newAPIRouterAt(t, db, reposRoot)
 	r := seedClosingRepo(t, db, reposRoot, "Closes #2")
 	code := service.NewCodeService(config.GitConfig{ReposRoot: reposRoot})
-	if err := code.CreateBranch(context.Background(), r.owner.name, r.name, "release", "main"); err != nil {
+	if err := code.CreateBranch(context.Background(), service.FullViewOf(r.owner.name, r.name), "release", "main"); err != nil {
 		t.Fatalf("create release: %v", err)
 	}
 	linked := seedRepoIssue(t, db, r.id, r.reporter.id, 1)
@@ -287,6 +287,12 @@ func TestAutoMerge_DisarmsWithoutAWritingArmingUser(t *testing.T) {
 		}},
 		{"arming user lost write access", func(t *testing.T, db *sql.DB, r closingRepo, pullID int64) {
 			testutil.Exec(t, db, `UPDATE pull_requests SET auto_merge_by = $2 WHERE id = $1`, pullID, r.reporter.id)
+		}},
+		{"arming user lost their invite", func(t *testing.T, db *sql.DB, r closingRepo, pullID int64) {
+			testutil.Exec(t, db, `INSERT INTO permissions (repo_id, user_id, role) VALUES ($1, $2, 'writer')`, r.id, r.reporter.id)
+			testutil.Exec(t, db, `UPDATE repositories SET private_refs_since = NOW() WHERE id = $1`, r.id)
+			testutil.Exec(t, db, `WITH l AS (INSERT INTO invite_lists (repo_id, created_by) VALUES ($1, $2) RETURNING id)
+				UPDATE pull_requests SET auto_merge_by = $3, head_list_id = (SELECT id FROM l) WHERE id = $4`, r.id, r.owner.id, r.reporter.id, pullID)
 		}},
 	}
 	for _, tc := range tests {

@@ -50,12 +50,12 @@ type BlobResult struct {
 	LFS          *LFSObject
 }
 
-func (s *CodeService) GetTree(ctx context.Context, owner, repoName, ref, path string) (*TreeResult, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) GetTree(ctx context.Context, v RefView, ref, path string) (*TreeResult, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
-	commit, resolvedRef, err := resolveRef(repo, ref)
+	commit, resolvedRef, err := v.resolve(ctx, repo, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -86,9 +86,9 @@ func (s *CodeService) GetTree(ctx context.Context, owner, repoName, ref, path st
 		}
 		var url string
 		if isDir {
-			url = codeurl.Path(owner, repoName, "tree", resolvedRef, entryPath)
+			url = codeurl.Path(v.owner(), v.name(), "tree", resolvedRef, entryPath)
 		} else {
-			url = codeurl.Path(owner, repoName, "blob", resolvedRef, entryPath)
+			url = codeurl.Path(v.owner(), v.name(), "blob", resolvedRef, entryPath)
 		}
 		e := TreeEntry{Name: entry.Name, IsDir: isDir, URL: url}
 		if isDir {
@@ -106,16 +106,16 @@ func (s *CodeService) GetTree(ctx context.Context, owner, repoName, ref, path st
 		Entries:     entries,
 		Ref:         resolvedRef,
 		Path:        path,
-		Breadcrumbs: buildBreadcrumbs(owner, repoName, resolvedRef, path, false),
+		Breadcrumbs: buildBreadcrumbs(v.owner(), v.name(), resolvedRef, path, false),
 	}, nil
 }
 
-func (s *CodeService) GetBlob(ctx context.Context, owner, repoName, ref, path string) (*BlobResult, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) GetBlob(ctx context.Context, v RefView, ref, path string) (*BlobResult, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
-	commit, resolvedRef, err := resolveRef(repo, ref)
+	commit, resolvedRef, err := v.resolve(ctx, repo, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -138,8 +138,8 @@ func (s *CodeService) GetBlob(ctx context.Context, owner, repoName, ref, path st
 		SHA:         file.Hash.String(),
 		IsSymlink:   file.Mode == filemode.Symlink,
 		IsBranch:    isBranchAt(repo, resolvedRef, commit.Hash),
-		Breadcrumbs: buildBreadcrumbs(owner, repoName, resolvedRef, path, true),
-		BlameURL:    codeurl.Path(owner, repoName, "blame", resolvedRef, path),
+		Breadcrumbs: buildBreadcrumbs(v.owner(), v.name(), resolvedRef, path, true),
+		BlameURL:    codeurl.Path(v.owner(), v.name(), "blame", resolvedRef, path),
 	}
 
 	if !isBinary {
@@ -179,16 +179,16 @@ func isBranchAt(repo *gogit.Repository, ref string, tip plumbing.Hash) bool {
 
 var ErrBlobTooLarge = errors.New("blob exceeds size limit")
 
-func (s *CodeService) GetRawBlob(ctx context.Context, owner, repoName, ref, path string) ([]byte, error) {
-	return s.GetRawBlobBounded(ctx, owner, repoName, ref, path, 0)
+func (s *CodeService) GetRawBlob(ctx context.Context, v RefView, ref, path string) ([]byte, error) {
+	return s.GetRawBlobBounded(ctx, v, ref, path, 0)
 }
 
-func (s *CodeService) GetRawBlobBounded(ctx context.Context, owner, repoName, ref, path string, maxBytes int64) ([]byte, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) GetRawBlobBounded(ctx context.Context, v RefView, ref, path string, maxBytes int64) ([]byte, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
-	commit, _, err := resolveRef(repo, ref)
+	commit, _, err := v.resolve(ctx, repo, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -220,12 +220,12 @@ type RawBlob struct {
 	IsBinary bool
 }
 
-func (s *CodeService) OpenRawBlob(ctx context.Context, owner, repoName, ref, path string, maxBytes int64) (*RawBlob, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) OpenRawBlob(ctx context.Context, v RefView, ref, path string, maxBytes int64) (*RawBlob, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
-	commit, _, err := resolveRef(repo, ref)
+	commit, _, err := v.resolve(ctx, repo, ref)
 	if err != nil {
 		return nil, err
 	}
@@ -254,29 +254,29 @@ func (s *CodeService) OpenRawBlob(ctx context.Context, owner, repoName, ref, pat
 
 var readmeNames = []string{"README.md", "readme.md", "Readme.md"}
 
-func (s *CodeService) RepoReadme(ctx context.Context, ownerName, repoName, defaultBranch string) (template.HTML, string) {
-	base := "/" + ownerName + "/" + repoName
+func (s *CodeService) RepoReadme(ctx context.Context, v RefView, defaultBranch string) (template.HTML, string) {
+	base := "/" + v.owner() + "/" + v.name()
 	links := markdown.RepoLinks{Blob: base + "/blob/" + defaultBranch, Raw: base + "/raw/" + defaultBranch}
 	for _, name := range readmeNames {
-		raw, err := s.GetRawBlob(ctx, ownerName, repoName, defaultBranch, name)
+		raw, err := s.GetRawBlob(ctx, v, defaultBranch, name)
 		if err == nil {
 			return template.HTML(markdown.RenderRepoFile(ctx, string(raw), links)), name
 		}
 		if errors.Is(err, object.ErrFileNotFound) || errors.Is(err, ErrEmptyRepo) {
 			continue
 		}
-		slog.Warn("repo: README lookup failed", "owner", ownerName, "repo", repoName, "candidate", name, "error", err)
+		slog.Warn("repo: README lookup failed", "owner", v.owner(), "repo", v.name(), "candidate", name, "error", err)
 	}
 	return "", ""
 }
 
-func (s *CodeService) GetProfileReadme(ctx context.Context, ownerName, repoName, defaultBranch string) template.HTML {
-	raw, err := s.GetRawBlob(ctx, ownerName, repoName, defaultBranch, "README.md")
+func (s *CodeService) GetProfileReadme(ctx context.Context, v RefView, defaultBranch string) template.HTML {
+	raw, err := s.GetRawBlob(ctx, v, defaultBranch, "README.md")
 	if err != nil {
 		if !errors.Is(err, ErrEmptyRepo) && !errors.Is(err, object.ErrFileNotFound) {
 			slog.Warn("profile readme: unexpected error reading README.md",
-				"owner", ownerName,
-				"repo", repoName,
+				"owner", v.owner(),
+				"repo", v.name(),
 				"branch", defaultBranch,
 				"error", err,
 			)
@@ -286,8 +286,8 @@ func (s *CodeService) GetProfileReadme(ctx context.Context, ownerName, repoName,
 	return template.HTML(markdown.RenderCtx(ctx, string(raw)))
 }
 
-func (s *CodeService) GetProfileReadmeRaw(ctx context.Context, ownerName, repoName, defaultBranch string) (string, error) {
-	raw, err := s.GetRawBlob(ctx, ownerName, repoName, defaultBranch, "README.md")
+func (s *CodeService) GetProfileReadmeRaw(ctx context.Context, v RefView, defaultBranch string) (string, error) {
+	raw, err := s.GetRawBlob(ctx, v, defaultBranch, "README.md")
 	if err != nil {
 		if errors.Is(err, ErrEmptyRepo) || errors.Is(err, object.ErrFileNotFound) || errors.Is(err, gogit.ErrRepositoryNotExists) {
 			return "", nil

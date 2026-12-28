@@ -149,27 +149,27 @@ func TestForkPull_ReadsThroughItsHeadRef(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number)
+	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	head := got.HeadRef()
 
-	mg, err := e.code.Mergeability(ctx, e.upOwner, e.upRepo, "main", head)
+	mg, err := e.code.Mergeability(ctx, service.FullViewOf(e.upOwner, e.upRepo), "main", head)
 	if err != nil {
 		t.Fatalf("mergeability: %v", err)
 	}
 	if mg.Ahead != 1 || mg.Behind != 0 || mg.HasConflicts {
 		t.Errorf("mergeability = ahead %d, behind %d, conflicts %v; want 1, 0, false", mg.Ahead, mg.Behind, mg.HasConflicts)
 	}
-	commits, err := e.code.PullCommits(ctx, e.upOwner, e.upRepo, "main", head)
+	commits, err := e.code.PullCommits(ctx, service.FullViewOf(e.upOwner, e.upRepo), "main", head)
 	if err != nil {
 		t.Fatalf("commits: %v", err)
 	}
 	if len(commits) != 1 || commits[0].Message != "fork change" {
 		t.Errorf("commits = %+v, want the one fork commit", commits)
 	}
-	if _, err := e.code.GetPullDiff(ctx, e.upOwner, e.upRepo, "main", head); err != nil {
+	if _, err := e.code.GetPullDiff(ctx, service.FullViewOf(e.upOwner, e.upRepo), "main", head); err != nil {
 		t.Errorf("diff: %v", err)
 	}
 }
@@ -216,7 +216,7 @@ func TestForkPull_BehindWhenBaseMovesOn(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	mg, err := e.code.Mergeability(ctx, e.upOwner, e.upRepo, "main", "refs/pull/"+itoa(pr.Number)+"/head")
+	mg, err := e.code.Mergeability(ctx, service.FullViewOf(e.upOwner, e.upRepo), "main", "refs/pull/"+itoa(pr.Number)+"/head")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -270,7 +270,7 @@ func TestForkPush_UpdatesTheOpenPull(t *testing.T) {
 
 			next := e.pushToFork(t, "fix-x", force)
 
-			got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number)
+			got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number, nil)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -311,7 +311,7 @@ func TestUpdateHeadSHAByBranch_SkipsAForkPullWithTheSameBranchName(t *testing.T)
 		t.Fatal(err)
 	}
 
-	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number)
+	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -339,7 +339,7 @@ func TestForkPush_CopyFailureKeepsTheOldHead(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a failed copy must not fail the push: %v", err)
 	}
-	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number)
+	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -377,7 +377,7 @@ func TestForkDeleted_ClosesItsOpenPulls(t *testing.T) {
 		t.Fatalf("delete fork: %v", err)
 	}
 
-	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number)
+	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -408,7 +408,7 @@ func TestForkBranchDeleted_ClosesItsOpenPull(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number)
+	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -454,7 +454,7 @@ func TestForkRenamed_PullShowsTheCurrentName(t *testing.T) {
 	pr := openForkPullService(t, e)
 	testutil.Exec(t, e.db, `UPDATE repositories SET name = $2 WHERE id = $1`, e.fork.ID, e.forkRepo+"-renamed")
 
-	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number)
+	got, err := e.pulls.Get(ctx, e.upOwner, e.upRepo, pr.Number, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

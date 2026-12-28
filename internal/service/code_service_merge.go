@@ -18,6 +18,7 @@ import (
 	gogitdiff "github.com/go-git/go-git/v5/plumbing/format/diff"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
 var ErrNoCommonAncestor = errors.New("no common ancestor")
@@ -66,16 +67,16 @@ func pullBaseCommit(repo *gogit.Repository, base, head *object.Commit) (*object.
 	return mb, err
 }
 
-func (s *CodeService) GetPullDiff(ctx context.Context, owner, repoName, base, head string) (*PRDiffResult, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) GetPullDiff(ctx context.Context, v RefView, base, head string) (*PRDiffResult, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
-	baseCommit, _, err := resolveRef(repo, base)
+	baseCommit, _, err := v.resolve(ctx, repo, base)
 	if err != nil {
 		return nil, err
 	}
-	headCommit, _, err := resolveRef(repo, head)
+	headCommit, _, err := v.resolve(ctx, repo, head)
 	if err != nil {
 		return nil, err
 	}
@@ -149,16 +150,16 @@ func diffCommits(repo *gogit.Repository, baseCommit, headCommit *object.Commit) 
 	}, nil
 }
 
-func (s *CodeService) PullDiffStats(ctx context.Context, owner, repoName, base, head string) (DiffStats, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) PullDiffStats(ctx context.Context, v RefView, base, head string) (DiffStats, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return DiffStats{}, err
 	}
-	baseCommit, _, err := resolveRef(repo, base)
+	baseCommit, _, err := v.resolve(ctx, repo, base)
 	if err != nil {
 		return DiffStats{}, err
 	}
-	headCommit, _, err := resolveRef(repo, head)
+	headCommit, _, err := v.resolve(ctx, repo, head)
 	if err != nil {
 		return DiffStats{}, err
 	}
@@ -216,23 +217,52 @@ func resolveHead(repo *gogit.Repository, head string, want plumbing.Hash) (*obje
 	return headCommit, nil
 }
 
-func moveBase(ctx context.Context, repo *gogit.Repository, base string, old, new plumbing.Hash) (plumbing.Hash, error) {
+func (s *CodeService) moveBase(ctx context.Context, v RefView, repo *gogit.Repository, base string, heads []plumbing.Hash, old, new plumbing.Hash) (plumbing.Hash, error) {
 	if err := checkWorkflowFileMerge(ctx, repo, old, new); err != nil {
 		return plumbing.ZeroHash, err
 	}
-	if err := gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(base), old, new); err != nil {
+	err := s.refAccess.land(ctx, v, repo, base, heads, func() error {
+		return gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(base), old, new)
+	})
+	if err != nil {
 		return plumbing.ZeroHash, err
 	}
 	return new, nil
 }
 
+// MergeShowsTo returns the invite list that merging heads, branches or refs, into base shows private commits to: 0 for
+// everybody, nil when it shows none.
+func (s *CodeService) MergeShowsTo(ctx context.Context, repo *model.Repository, base string, heads []string) (*int64, error) {
+	if s.refAccess == nil {
+		return nil, nil
+	}
+	v := FullView(repo)
+	git, err := s.openView(ctx, v)
+	if err != nil {
+		return nil, err
+	}
+	tips := make([]plumbing.Hash, len(heads))
+	for i, head := range heads {
+		c, _, err := v.resolve(ctx, git, head)
+		if err != nil {
+			return nil, err
+		}
+		tips[i] = c.Hash
+	}
+	shown, audience, err := s.refAccess.shownByMerge(ctx, repo, git, base, tips)
+	if err != nil || len(shown) == 0 {
+		return nil, err
+	}
+	return &audience, nil
+}
+
 // mergeInto merges head, at headHash, into base and returns the commit base now points at.
-func (s *CodeService) mergeInto(ctx context.Context, owner, repoName, base, head string, headHash plumbing.Hash, m mergeSpec) (plumbing.Hash, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) mergeInto(ctx context.Context, v RefView, base, head string, headHash plumbing.Hash, m mergeSpec) (plumbing.Hash, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
-	baseCommit, _, err := resolveRef(repo, base)
+	baseCommit, _, err := v.resolve(ctx, repo, base)
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
@@ -243,12 +273,12 @@ func (s *CodeService) mergeInto(ctx context.Context, owner, repoName, base, head
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
-	return moveBase(ctx, repo, base, baseCommit.Hash, h)
+	return s.moveBase(ctx, v, repo, base, []plumbing.Hash{m.head.Hash}, baseCommit.Hash, h)
 }
 
 // MergePullRequest fast-forwards base to head, at headHash, and returns the commit base now points at.
-func (s *CodeService) MergePullRequest(ctx context.Context, owner, repoName, base, head string, headHash plumbing.Hash) (plumbing.Hash, error) {
-	return s.mergeInto(ctx, owner, repoName, base, head, headHash, mergeSpec{strategy: "ff"})
+func (s *CodeService) MergePullRequest(ctx context.Context, v RefView, base, head string, headHash plumbing.Hash) (plumbing.Hash, error) {
+	return s.mergeInto(ctx, v, base, head, headHash, mergeSpec{strategy: "ff"})
 }
 
 // Not tree.Files(): it skips submodules, which buildTree would then drop.
@@ -451,8 +481,8 @@ func DefaultSquashMessage(title string, number int, commits []CommitSummary) str
 }
 
 // Returns head's tip, with no merge commit, when base fast-forwards. An empty message gets the default one.
-func (s *CodeService) ThreeWayMergePullRequest(ctx context.Context, owner, repoName, base, head string, headHash plumbing.Hash, author GitAuthor, message string) (plumbing.Hash, error) {
-	return s.mergeInto(ctx, owner, repoName, base, head, headHash, mergeSpec{
+func (s *CodeService) ThreeWayMergePullRequest(ctx context.Context, v RefView, base, head string, headHash plumbing.Hash, author GitAuthor, message string) (plumbing.Hash, error) {
+	return s.mergeInto(ctx, v, base, head, headHash, mergeSpec{
 		strategy: "merge", author: author, message: cmp.Or(strings.TrimSpace(message), DefaultMergeMessage(head, base)),
 	})
 }
@@ -475,12 +505,12 @@ func runChecks(repo *gogit.Repository, old, new plumbing.Hash, checks []RefCheck
 	return nil
 }
 
-func (s *CodeService) UpdatePullBranch(ctx context.Context, owner, repoName, base, head string, headHash plumbing.Hash, author GitAuthor, check RefCheck) (RefUpdate, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) UpdatePullBranch(ctx context.Context, v RefView, base, head string, headHash plumbing.Hash, author GitAuthor, check RefCheck) (RefUpdate, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	baseCommit, _, err := resolveRef(repo, base)
+	baseCommit, _, err := v.resolve(ctx, repo, base)
 	if err != nil {
 		return RefUpdate{}, err
 	}
@@ -530,14 +560,20 @@ func (s *CodeService) UpdatePullBranch(ctx context.Context, owner, repoName, bas
 			return RefUpdate{}, err
 		}
 	}
-	if err := gitref.Move(repo.Storer, plumbing.NewBranchReferenceName(head), headCommit.Hash, newHash); err != nil {
+	if err := s.moveHead(ctx, v, repo, head, headCommit.Hash, newHash); err != nil {
 		return RefUpdate{}, err
 	}
 	return RefUpdate{Branch: head, Old: headCommit.Hash, New: newHash}, nil
 }
 
-func (s *CodeService) SquashMergePullRequest(ctx context.Context, owner, repoName, base, head string, headHash plumbing.Hash, author GitAuthor, message string) (plumbing.Hash, error) {
-	return s.mergeInto(ctx, owner, repoName, base, head, headHash, mergeSpec{
+// moveHead moves a pull request's branch to a commit that holds its base's, unless that shows a private base's commits.
+func (s *CodeService) moveHead(ctx context.Context, v RefView, repo *gogit.Repository, branch string, old, new plumbing.Hash) error {
+	ref := plumbing.NewBranchReferenceName(branch)
+	return s.moveRef(ctx, v, repo, ref, new, func() error { return gitref.Move(repo.Storer, ref, old, new) })
+}
+
+func (s *CodeService) SquashMergePullRequest(ctx context.Context, v RefView, base, head string, headHash plumbing.Hash, author GitAuthor, message string) (plumbing.Hash, error) {
+	return s.mergeInto(ctx, v, base, head, headHash, mergeSpec{
 		strategy: "squash", author: author, message: cmp.Or(strings.TrimSpace(message), "Squash merge branch '"+head+"' into '"+base+"'"),
 	})
 }
@@ -560,21 +596,21 @@ var ErrSuggestionLFS = errors.New("a Git LFS file can't be edited in the browser
 
 var ErrSuggestionConflict = errors.New("suggestions conflict")
 
-func (s *CodeService) ApplySuggestion(ctx context.Context, owner, repoName, branch string, edit SuggestionEdit, author GitAuthor, check RefCheck) (RefUpdate, error) {
-	return s.ApplySuggestions(ctx, owner, repoName, branch, []SuggestionEdit{edit}, author, check)
+func (s *CodeService) ApplySuggestion(ctx context.Context, v RefView, branch string, edit SuggestionEdit, author GitAuthor, check RefCheck) (RefUpdate, error) {
+	return s.ApplySuggestions(ctx, v, branch, []SuggestionEdit{edit}, author, check)
 }
 
 // Edits to a file are applied from the bottom up, so a replacement that changes the line count doesn't shift the lines
 // the next edit points at.
-func (s *CodeService) ApplySuggestions(ctx context.Context, owner, repoName, branch string, edits []SuggestionEdit, author GitAuthor, check RefCheck) (RefUpdate, error) {
+func (s *CodeService) ApplySuggestions(ctx context.Context, v RefView, branch string, edits []SuggestionEdit, author GitAuthor, check RefCheck) (RefUpdate, error) {
 	if len(edits) == 0 {
 		return RefUpdate{}, errors.New("no suggestions to apply")
 	}
-	repo, err := s.openRepo(ctx, owner, repoName)
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	headCommit, _, err := resolveRef(repo, branch)
+	headCommit, _, err := v.resolve(ctx, repo, branch)
 	if err != nil {
 		return RefUpdate{}, err
 	}

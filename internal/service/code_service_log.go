@@ -16,8 +16,8 @@ type LogSinceCommit struct {
 	Time        time.Time
 }
 
-func (s *CodeService) LogSince(ctx context.Context, owner, repoName, ref string, cutoff time.Time) ([]LogSinceCommit, error) {
-	repo, err := s.openRepo(ctx, owner, repoName)
+func (s *CodeService) LogSince(ctx context.Context, v RefView, ref string, cutoff time.Time) ([]LogSinceCommit, error) {
+	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
 	}
@@ -25,7 +25,7 @@ func (s *CodeService) LogSince(ctx context.Context, owner, repoName, ref string,
 	if ref == "HEAD" {
 		ref = ""
 	}
-	head, _, err := resolveRef(repo, ref)
+	head, _, err := v.resolve(ctx, repo, ref)
 	if err != nil {
 		return nil, err
 	}

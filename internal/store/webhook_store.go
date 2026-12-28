@@ -262,3 +262,12 @@ func (s *WebhookStore) DeleteDeliveriesBefore(ctx context.Context, cutoff time.T
 	}
 	return res.RowsAffected()
 }
+
+func (s *WebhookStore) PullIsPrivate(ctx context.Context, pullID int64) (bool, error) {
+	var private bool
+	err := s.db.QueryRowContext(ctx, `SELECT head_list_id IS NOT NULL OR base_list_id IS NOT NULL FROM pull_requests WHERE id = $1`, pullID).Scan(&private)
+	if err != nil {
+		return false, fmt.Errorf("pull is private: %w", err)
+	}
+	return private, nil
+}

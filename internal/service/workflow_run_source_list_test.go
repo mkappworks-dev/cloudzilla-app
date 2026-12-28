@@ -22,7 +22,7 @@ func TestSourcesFor_MarksWhatAForkChanges(t *testing.T) {
 	forker := e.user()
 	fork, err := e.svcs.Repo.Fork(testCtx, e.repo.OwnerName, e.repo.Name, forker.id, forker.name, service.ForkOptions{})
 	e.must(err)
-	e.must(e.svcs.Code.CreateBranch(testCtx, fork.OwnerName, fork.Name, "fix", "main"))
+	e.must(e.svcs.Code.CreateBranch(testCtx, service.FullViewOf(fork.OwnerName, fork.Name), "fix", "main"))
 	e.commit(fork, "fix", map[string]string{".cloudzilla/actions/scripted/x.sh": "echo 2"})
 	_, err = e.svcs.Pull.CreateFromHead(testCtx, e.repo.OwnerName, e.repo.Name, fork.OwnerName+"/"+fork.Name, forker.id, "Fix", "", "fix", "main", false, nil)
 	e.must(err)

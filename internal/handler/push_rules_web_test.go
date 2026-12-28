@@ -311,7 +311,7 @@ func TestPushRules_MergeFromAFork(t *testing.T) {
 func TestPushRules_SquashFromAForkJudgesTheNetChange(t *testing.T) {
 	f := openForkedPull(t)
 	for path, content := range map[string]string{"secret.lock": "x\n"} {
-		if _, err := f.code.CommitFile(t.Context(), f.forker.name, f.forkName, "fix-x", path, []byte(content), raceAuthor, "Add lock"); err != nil {
+		if _, err := f.code.CommitFile(t.Context(), service.FullViewOf(f.forker.name, f.forkName), "fix-x", path, []byte(content), raceAuthor, "Add lock"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -327,7 +327,7 @@ func TestPushRules_SquashFromAForkJudgesTheNetChange(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := f.code.DeleteFile(t.Context(), f.forker.name, f.forkName, "fix-x", "secret.lock", file.Hash.String(), raceAuthor, "Remove lock"); err != nil {
+	if _, _, err := f.code.DeleteFile(t.Context(), service.FullViewOf(f.forker.name, f.forkName), "fix-x", "secret.lock", file.Hash.String(), raceAuthor, "Remove lock"); err != nil {
 		t.Fatal(err)
 	}
 	rr := requestAPIBody(f.api, http.MethodPatch, "/api/v1/repos"+f.path+"/pulls/1", f.owner.token, `{"state":"closed"}`)
@@ -560,7 +560,7 @@ func TestPushRules_RestoringAHeadThatWasNoBranch(t *testing.T) {
 			}
 			rr = requestAPIBody(f.api, http.MethodPost, "/api/v1/repos"+f.path+"/pulls/2/head-branch", f.owner.token, "")
 			assertRefused(t, "restoring it", rr.Code, rr.Body.String(), "commit message: ")
-			if f.code.HasBranch(t.Context(), f.owner.name, f.name, head) {
+			if f.code.HasBranch(t.Context(), service.FullViewOf(f.owner.name, f.name), head) {
 				t.Error("the refused branch exists")
 			}
 		})

@@ -35,7 +35,8 @@ var (
 // points at yet.
 type pushRepo struct {
 	db                        *sql.DB
-	id                        int64
+	svcs                      *service.Services
+	id, ownerID               int64
 	addr, path                string
 	key                       gossh.Signer
 	reposRoot, gitDir         string
@@ -55,11 +56,13 @@ func seedPushRepoWithQuota(t *testing.T, quota config.QuotaConfig) pushRepo {
 	r := pushRepo{db: db, reposRoot: t.TempDir(), key: newKey(t)}
 	cfg := &config.Config{Git: config.GitConfig{ReposRoot: r.reposRoot, SSHHostKey: filepath.Join(t.TempDir(), "host_key")}, Quota: quota}
 	svcs := service.New(store.New(db), cfg)
+	r.svcs = svcs
 	r.addr = serve(t, New(cfg.Git, svcs))
 
 	sfx := testutil.UniqueSuffix(t)
 	owner, name := "testuser_"+sfx, "testrepo_"+sfx
 	ownerID := testutil.SeedUser(t, db, sfx)
+	r.ownerID = ownerID
 	r.id = testutil.SeedRepo(t, db, ownerID, owner, sfx)
 	r.path = "/" + owner + "/" + name + ".git"
 	if _, err := svcs.SSHKey.AddKey(context.Background(), ownerID, "k", string(gossh.MarshalAuthorizedKey(r.key.PublicKey()))); err != nil {

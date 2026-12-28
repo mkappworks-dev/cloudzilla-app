@@ -42,27 +42,28 @@ var repoAdminResources = map[string]bool{
 // Everything else there administers the repo (hooks, collaborators, keys,
 // topics, transfer, delete, …) and stays closed to scoped tokens.
 var repoContentResources = map[string]bool{
-	"issues":      true,
-	"pulls":       true,
-	"stacks":      true,
-	"labels":      true,
-	"milestones":  true,
-	"releases":    true,
-	"statuses":    true,
-	"commits":     true,
-	"contents":    true,
-	"compare":     true,
-	"branches":    true,
-	"tags":        true,
-	"comments":    true,
-	"stargazers":  true,
-	"star":        true,
-	"watch":       true,
-	"fork":        true,
-	"projects":    true,
-	"wiki":        true,
-	"discussions": true,
-	"actions":     true,
+	"issues":       true,
+	"pulls":        true,
+	"stacks":       true,
+	"labels":       true,
+	"milestones":   true,
+	"releases":     true,
+	"statuses":     true,
+	"commits":      true,
+	"contents":     true,
+	"compare":      true,
+	"branches":     true,
+	"invite-lists": true,
+	"tags":         true,
+	"comments":     true,
+	"stargazers":   true,
+	"star":         true,
+	"watch":        true,
+	"fork":         true,
+	"projects":     true,
+	"wiki":         true,
+	"discussions":  true,
+	"actions":      true,
 }
 
 // pathSegments splits the path chi routes on, so an encoded "%2F" cannot shift
@@ -185,9 +186,9 @@ func repoAPIScopes(rest []string, read bool) []string {
 		return issueScopes
 	case sub[0] == "pulls" && len(sub) == 5 && sub[2] == "line_comments" && sub[4] == "apply":
 		return writeScopes // applying a suggestion commits to the head branch
-	case sub[0] == "pulls" && len(sub) == 3 && (sub[2] == "update-branch" || sub[2] == "resolve-conflicts" || sub[2] == "restack"),
+	case sub[0] == "pulls" && len(sub) == 3 && (sub[2] == "update-branch" || sub[2] == "resolve-conflicts" || sub[2] == "restack" || sub[2] == "reveal"),
 		sub[0] == "pulls" && len(sub) == 4 && sub[2] == "restack" && sub[3] == "resolve":
-		return writeScopes // writes the head branch
+		return writeScopes // writes the head branch, or publishes
 	case sub[0] == "pulls" || sub[0] == "stacks":
 		return pullScopes
 	}
@@ -229,6 +230,20 @@ func gitTransportScopes(r *http.Request, seg []string) []string {
 
 func AllowsRepoWrite(c Claims) bool {
 	return !c.Scoped || slices.ContainsFunc(writeScopes, c.HasScope)
+}
+
+// FromApp reports whether an OAuth app or a Workflow acts here for the person.
+func (c Claims) FromApp() bool { return c.Scoped && !c.PAT }
+
+// RefuseOAuthApps closes a route that a personal access token with the same scopes may use.
+func RefuseOAuthApps(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if c, ok := ClaimsFromContext(r.Context()); ok && c.FromApp() {
+			WriteInsufficientScope(w, "")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func ScopeAllows(c Claims, r *http.Request) bool {

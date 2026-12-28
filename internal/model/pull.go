@@ -45,12 +45,16 @@ type PullRequest struct {
 	HeadRepoHidden bool `db:"-" json:"head_repo_hidden,omitempty"`
 	// The user who armed auto-merge, read by GetByID and GetByNumber only.
 	AutoMergeBy *int64 `db:"auto_merge_by" json:"-"`
+	// AutoMergePublishTo is the invite list they agreed to show private commits to, 0 for everybody, nil for nobody.
+	AutoMergePublishTo *int64 `json:"-"`
 	// The base tip and head tip the merge saw, read by GetByID and GetByNumber only. Both are empty for a PR merged
 	// before they were recorded and not rebuilt since.
 	MergedBaseSHA string `db:"-" json:"-"`
 	MergedHeadSHA string `db:"-" json:"-"`
 	// Base's tip right after the merge, empty for a PR merged before it was recorded.
 	MergedCommitSHA string `db:"-" json:"-"`
+	// Nil when the query that filled this row didn't read them, which RefView.SeesPull takes for hidden.
+	Lists *PullLists `db:"-" json:"private,omitempty"`
 	// The Stack fields are read by GetByID and GetByNumber only, and written by StackService only.
 	StackID       *int64 `db:"stack_id" json:"-"`
 	StackPosition int    `db:"stack_position" json:"-"`
@@ -72,6 +76,9 @@ type PullRequest struct {
 	ImportedAuthor    string `db:"-" json:"imported_author,omitempty"`
 	ImportedAccountID int64  `db:"-" json:"-"`
 }
+
+// Private reports whether an Invite list is known to hide the pull request.
+func (p *PullRequest) Private() bool { return p.Lists != nil && p.Lists.Hidden() }
 
 func (p *PullRequest) IsAuthor(userID int64) bool {
 	return slices.Contains(p.Authors(), userID)

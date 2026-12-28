@@ -244,7 +244,7 @@ func (h *Handler) PageIssueDetail(w http.ResponseWriter, r *http.Request) {
 		linkedPRs = []model.PullRequest{}
 	}
 
-	repoPulls, err := h.Services.Pull.List(r.Context(), owner, repoName)
+	repoPulls, err := h.Services.Pull.List(r.Context(), h.embeddedRefs(r.Context(), repo, issueCallerID))
 	if err != nil {
 		slog.Warn("issue detail: repo PR list failed", "owner", owner, "repo", repoName, "error", err)
 	}
@@ -306,13 +306,17 @@ func (h *Handler) PageNewIssue(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	if !repo.AllowIssues {
 		h.NotFound(w, r)
 		return
 	}
 
-	templates, _ := h.Services.Code.GetIssueTemplates(r.Context(), owner, repoName, repo.DefaultBranch)
-	cfg := h.issueTemplateConfig(r.Context(), repo, templates)
+	templates, _ := h.Services.Code.GetIssueTemplates(r.Context(), refs, repo.DefaultBranch)
+	cfg := h.issueTemplateConfig(r.Context(), refs, repo, templates)
 
 	slug := r.URL.Query().Get("template")
 	blank := r.URL.Query().Get("blank") == "1"
@@ -362,8 +366,8 @@ func knownTemplateSlug(templates []service.IssueTemplate, slug string) string {
 }
 
 // Blank issues stay on without templates, so a config cannot leave the form unreachable.
-func (h *Handler) issueTemplateConfig(ctx context.Context, repo *model.Repository, templates []service.IssueTemplate) service.IssueTemplateConfig {
-	cfg := h.Services.Code.GetIssueTemplateConfig(ctx, repo.OwnerName, repo.Name, repo.DefaultBranch)
+func (h *Handler) issueTemplateConfig(ctx context.Context, refs service.RefView, repo *model.Repository, templates []service.IssueTemplate) service.IssueTemplateConfig {
+	cfg := h.Services.Code.GetIssueTemplateConfig(ctx, refs, repo.DefaultBranch)
 	if len(templates) == 0 {
 		cfg.BlankIssuesEnabled = true
 	}
@@ -406,7 +410,7 @@ func (h *Handler) loadIssueSidebarOptions(r *http.Request, data *view.IssueNewDa
 	} else {
 		slog.Warn("new issue: list milestones failed", "owner", owner, "repo", repoName, "error", err)
 	}
-	if pulls, err := h.Services.Pull.List(ctx, owner, repoName); err == nil {
+	if pulls, err := h.Services.Pull.List(ctx, h.embeddedRefs(ctx, repo, viewerOf(r))); err == nil {
 		data.RepoPulls = pullsToLinkedPulls(owner, repoName, pulls)
 	} else {
 		slog.Warn("new issue: list pulls failed", "owner", owner, "repo", repoName, "error", err)
@@ -456,7 +460,7 @@ func (h *Handler) applyNewIssueMetadata(r *http.Request, owner, repoName string,
 		if convErr != nil {
 			continue
 		}
-		pull, perr := h.Services.Pull.Get(ctx, owner, repoName, pullNumber)
+		pull, perr := h.Services.Pull.Get(ctx, owner, repoName, pullNumber, viewerOf(r))
 		if perr != nil {
 			slog.Warn("new issue: link pull lookup failed", "issue", issue.Number, "pull", pullNumber, "error", perr)
 			failed = append(failed, "linked_pull")
@@ -494,6 +498,10 @@ func (h *Handler) PageNewIssueSubmit(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	refs, ok := h.refView(w, r, repo)
+	if !ok {
+		return
+	}
 	if !repo.AllowIssues {
 		h.NotFound(w, r)
 		return
@@ -501,7 +509,7 @@ func (h *Handler) PageNewIssueSubmit(w http.ResponseWriter, r *http.Request) {
 
 	canManage := h.Services.Repo.CanManage(r.Context(), repo, claims.UserID)
 	canWrite := h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID)
-	templates, _ := h.Services.Code.GetIssueTemplates(r.Context(), owner, repoName, repo.DefaultBranch)
+	templates, _ := h.Services.Code.GetIssueTemplates(r.Context(), refs, repo.DefaultBranch)
 	renderErr := func(msg, titleErr string) {
 		data := view.IssueNewData{
 			BasePage:       h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "issues", canManage),
@@ -509,7 +517,7 @@ func (h *Handler) PageNewIssueSubmit(w http.ResponseWriter, r *http.Request) {
 			Owner:          owner,
 			RepoName:       repoName,
 			Templates:      templates,
-			TemplateConfig: h.issueTemplateConfig(r.Context(), repo, templates),
+			TemplateConfig: h.issueTemplateConfig(r.Context(), refs, repo, templates),
 			Selected:       body,
 			ShowForm:       true,
 			CanWrite:       canWrite,

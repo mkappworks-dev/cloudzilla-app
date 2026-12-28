@@ -219,11 +219,20 @@ func (g *checkout) saveLink(ctx context.Context, branch string, l stackLink) err
 // push sends branch to origin. The first push sets the upstream. A later one may rewrite the branch, but only when the
 // local branch has already held what origin has: a bare lease would pass after any fetch and undo a server restack.
 // --force-if-includes would check that too, but it refuses a branch that was only just checked out.
-func (g *checkout) push(ctx context.Context, branch string) error {
+func (g *checkout) push(ctx context.Context, branch string, private bool) error {
 	refspec := localRef(branch) + ":" + localRef(branch)
 	remote := g.tip(ctx, originRef(branch))
 	if remote == "" {
-		return g.remoteGit(ctx, "push", "--quiet", "--set-upstream", "origin", refspec)
+		args := []string{"push", "--quiet", "--set-upstream"}
+		if private {
+			args = append(args, "--push-option=private")
+		}
+		err := g.remoteGit(ctx, append(args, "origin", refspec)...)
+		var ge *gitError
+		if private && errors.As(err, &ge) && strings.Contains(ge.stderr, "does not support push options") {
+			return cli.ErrNoPrivateBranches
+		}
+		return err
 	}
 	held, err := g.git(ctx, "reflog", "show", "--format=%H", localRef(branch), "--")
 	if err != nil {
@@ -238,8 +247,8 @@ func (g *checkout) push(ctx context.Context, branch string) error {
 	return g.remoteGit(ctx, "push", "--quiet", "--force-with-lease="+branch+":"+remote, "origin", refspec)
 }
 
-func (g *checkout) authenticate(creds cli.Credentials, repo cli.Repo) {
-	g.auth = cloneArgs(creds.Host, repo, nil, nil)[:4:4]
+func (g *checkout) authenticate(creds cli.Credentials) {
+	g.auth = gitAuth(creds.Host)
 	g.env = []string{cloneTokenEnv + "=" + creds.Token, "GIT_TERMINAL_PROMPT=0"}
 }
 

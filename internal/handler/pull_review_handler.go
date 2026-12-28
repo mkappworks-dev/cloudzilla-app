@@ -83,7 +83,7 @@ func (h *Handler) SubmitReview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	pr, _ := h.Services.Pull.Get(r.Context(), owner, repoName, number)
+	pr, _ := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	if repo != nil && pr != nil {
 		go h.autoMergeAfter(owner, repoName, pr.ID)
 	}
