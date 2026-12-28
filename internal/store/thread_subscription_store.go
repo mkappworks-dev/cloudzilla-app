@@ -18,7 +18,7 @@ func NewThreadSubscriptionStore(db *sql.DB) *ThreadSubscriptionStore {
 func (s *ThreadSubscriptionStore) Upsert(ctx context.Context, userID, repoID int64, kind string, number int64, state, reason string) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO thread_subscriptions (user_id, repo_id, kind, number, state, reason)
-         VALUES ($1, $2, $3, $4, $5, $6)
+         SELECT $1::bigint, $2::bigint, $3::text, $4::bigint, $5, $6 WHERE `+notDeleted("$2::bigint", "$3::text", "$4::bigint")+`
          ON CONFLICT (user_id, repo_id, kind, number)
          DO UPDATE SET state = EXCLUDED.state, reason = EXCLUDED.reason, updated_at = NOW()`,
 		userID, repoID, kind, number, state, reason,
@@ -33,7 +33,7 @@ func (s *ThreadSubscriptionStore) Upsert(ctx context.Context, userID, repoID int
 func (s *ThreadSubscriptionStore) InsertIfAbsent(ctx context.Context, userID, repoID int64, kind string, number int64, state, reason string) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO thread_subscriptions (user_id, repo_id, kind, number, state, reason)
-         VALUES ($1, $2, $3, $4, $5, $6)
+         SELECT $1::bigint, $2::bigint, $3::text, $4::bigint, $5, $6 WHERE `+notDeleted("$2::bigint", "$3::text", "$4::bigint")+`
          ON CONFLICT (user_id, repo_id, kind, number) DO NOTHING`,
 		userID, repoID, kind, number, state, reason,
 	)

@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: the feed fix (`fix/activity-feed-leaks`) merged
 
 Spec: [../spec.md](../spec.md)
@@ -18,6 +18,6 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] The highest number is not reused, for each kind
-- [ ] A hidden item answers byte for byte like a number never used
-- [ ] An administrator sees who deleted it; a reader sees the date
+- [x] The highest number is not reused, for each kind
+- [x] A hidden item answers byte for byte like a number never used
+- [x] An administrator sees who deleted it; a reader sees the date

@@ -45,12 +45,16 @@ type WebhookService struct {
 	queueMax int
 }
 
-const webhookQueueMax = 1000
+const (
+	webhookQueueMax = 1000
+	actionDeleted   = "deleted"
+)
 
 type queuedDelivery struct {
 	hook    model.Webhook
 	event   string
 	payload []byte
+	subject model.WebhookSubject
 }
 
 func NewWebhookService(webhooks *store.WebhookStore, cfg config.WebhookConfig) *WebhookService {
@@ -191,8 +195,9 @@ func (s *WebhookService) Dispatch(repoID int64, event string, payload any) {
 		}
 		return
 	}
+	subject := webhookSubject(repoID, payload)
 	for _, wh := range hooks {
-		s.enqueue(ctx, wh, event, payloadBytes)
+		s.enqueue(ctx, wh, event, payloadBytes, subject)
 	}
 }
 
@@ -261,17 +266,17 @@ func (s *WebhookService) DispatchPull(repoID, pullID int64, event string, payloa
 
 // Sends first attempts to one webhook one at a time, in Dispatch order, so a receiver sees opened before the
 // review_requested that the same request caused. A slow receiver delays only its own later deliveries.
-func (s *WebhookService) enqueue(ctx context.Context, wh model.Webhook, event string, payload []byte) {
+func (s *WebhookService) enqueue(ctx context.Context, wh model.Webhook, event string, payload []byte, subject model.WebhookSubject) {
 	s.queueMu.Lock()
 	if s.queues == nil {
 		s.queues = map[int64][]queuedDelivery{}
 	}
 	if len(s.queues[wh.ID]) >= s.queueMax {
 		s.queueMu.Unlock()
-		s.deferToRetry(ctx, wh, event, payload)
+		s.deferToRetry(ctx, wh, event, payload, subject)
 		return
 	}
-	s.queues[wh.ID] = append(s.queues[wh.ID], queuedDelivery{wh, event, payload})
+	s.queues[wh.ID] = append(s.queues[wh.ID], queuedDelivery{wh, event, payload, subject})
 	if len(s.queues[wh.ID]) == 1 {
 		go s.drain(ctx, wh.ID)
 	}
@@ -279,10 +284,13 @@ func (s *WebhookService) enqueue(ctx context.Context, wh model.Webhook, event st
 }
 
 // Recorded as due now, so the backlog lives in the database rather than in goroutines.
-func (s *WebhookService) deferToRetry(ctx context.Context, wh model.Webhook, event string, payload []byte) {
-	d := &model.WebhookDelivery{WebhookID: wh.ID, Event: event, Payload: string(payload), Error: "delivery queue full; sent by the retry worker"}
+func (s *WebhookService) deferToRetry(ctx context.Context, wh model.Webhook, event string, payload []byte, subject model.WebhookSubject) {
+	d := &model.WebhookDelivery{WebhookID: wh.ID, Event: event, Payload: string(payload), Subject: subject, Error: "delivery queue full; sent by the retry worker"}
 	if err := s.webhooks.LogDelivery(ctx, d); err != nil {
 		slog.Warn("webhook: failed to record a deferred delivery", "webhook_id", wh.ID, "error", err)
+		return
+	}
+	if d.ID == 0 {
 		return
 	}
 	now := time.Now()
@@ -310,8 +318,8 @@ func (s *WebhookService) drain(ctx context.Context, hookID int64) {
 		next := s.queues[hookID][0]
 		s.queueMu.Unlock()
 
-		if hook, ok := s.stillActive(ctx, next.hook); ok {
-			s.deliver(ctx, hook, next.event, next.payload)
+		if hook, ok := s.stillActive(ctx, next.hook); ok && s.subjectLives(ctx, next.subject) {
+			s.deliver(ctx, hook, next.event, next.payload, next.subject)
 		}
 
 		s.queueMu.Lock()
@@ -326,18 +334,50 @@ func (s *WebhookService) drain(ctx context.Context, hookID int64) {
 	}
 }
 
-func (s *WebhookService) deliver(ctx context.Context, wh model.Webhook, event string, payload []byte) {
+// A failed read withholds the delivery: what is deleted must not leave the server any more.
+func (s *WebhookService) subjectLives(ctx context.Context, subject model.WebhookSubject) bool {
+	lives, err := s.webhooks.SubjectLives(ctx, subject)
+	if err != nil {
+		slog.Error("webhook: can't tell whether an item was deleted; not sent", "repo_id", subject.RepoID, "kind", subject.Kind, "number", subject.Number, "error", err)
+	}
+	return lives
+}
+
+// webhookSubject names the item or the Run a payload is about. The one that says an item was deleted has none: it outlives it.
+func webhookSubject(repoID int64, payload any) model.WebhookSubject {
+	p, _ := payload.(map[string]any)
+	if p["action"] == actionDeleted {
+		return model.WebhookSubject{}
+	}
+	for key, kind := range map[string]string{"issue": model.ThreadKindIssue, "pull_request": model.ThreadKindPull} {
+		if item, ok := p[key].(map[string]any); ok {
+			number, _ := item["number"].(int)
+			return model.WebhookSubject{RepoID: repoID, Kind: kind, Number: int64(number)}
+		}
+	}
+	if run, ok := p["workflow_run"].(map[string]any); ok {
+		id, _ := run["id"].(int64)
+		return model.WebhookSubject{RepoID: repoID, Kind: model.WebhookSubjectRun, Number: id}
+	}
+	return model.WebhookSubject{}
+}
+
+func (s *WebhookService) deliver(ctx context.Context, wh model.Webhook, event string, payload []byte, subject model.WebhookSubject) {
 	code, err := s.send(ctx, wh, event, payload)
 	recordWebhookDelivery("first", code, err)
 	d := &model.WebhookDelivery{
 		WebhookID:    wh.ID,
 		Event:        event,
 		Payload:      string(payload),
+		Subject:      subject,
 		ResponseCode: code,
 		Error:        deliveryError(err),
 	}
 	if logErr := s.webhooks.LogDelivery(ctx, d); logErr != nil {
 		slog.Warn("webhook: failed to log delivery", "webhook_id", wh.ID, "error", logErr)
+		return
+	}
+	if d.ID == 0 {
 		return
 	}
 	if next := nextWebhookRetry(1, code, err); next != nil {
@@ -348,6 +388,9 @@ func (s *WebhookService) deliver(ctx context.Context, wh model.Webhook, event st
 }
 
 func (s *WebhookService) retry(ctx context.Context, wh model.Webhook, d model.WebhookDelivery) {
+	if _, err := s.webhooks.GetDeliveryByID(ctx, d.ID); errors.Is(err, sql.ErrNoRows) {
+		return
+	}
 	attempt := d.AttemptCount + 1
 	code, err := s.send(ctx, wh, d.Event, []byte(d.Payload))
 	recordWebhookDelivery("retry", code, err)
@@ -622,7 +665,7 @@ func (s *WebhookService) Ping(wh model.Webhook, key string, scope map[string]any
 	if err != nil {
 		return
 	}
-	s.deliver(context.Background(), wh, "ping", payload)
+	s.deliver(context.Background(), wh, "ping", payload, model.WebhookSubject{})
 }
 
 func RepoPingScope(repo model.Repository) map[string]any { return repositoryPayload(repo) }

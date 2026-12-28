@@ -99,6 +99,7 @@ type Services struct {
 	Language           *LanguageService
 	Import             *ImportService
 	ImportedAuthor     *ImportedAuthorService
+	Deletion           *DeletionService
 	IssueCloser        *IssueCloser
 	Health             *HealthService
 	Avatar             *AvatarService
@@ -380,6 +381,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		Attention:          attentionSvc,
 		Language:           languageSvc,
 		ImportedAuthor:     NewImportedAuthorService(stores.ImportedAuthor),
+		Deletion:           NewDeletionService(stores.Deletion, repoSvc),
 		Import:             NewImportService(repoSvc, stores.Import, cfg.Git, cfg.Import).WithSecrets(secrets).WithMirrors(mirrorSvc).WithSecretScans(secretScanSvc).WithLFS(lfsSvc).WithRecords(stores.ImportItem, stores.ImportedAuthor, attachmentSvc).WithReleaseAssets(releaseAssetSvc).WithRegistry(registrySvc),
 		IssueCloser:        issueCloser,
 		Health:             NewHealthService(stores.Health, cfg.Git.ReposRoot),

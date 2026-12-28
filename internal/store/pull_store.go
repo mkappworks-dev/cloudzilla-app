@@ -109,7 +109,7 @@ func (s *PullStore) Create(ctx context.Context, pr *model.PullRequest) error {
 	var num int
 	err := s.db.QueryRowContext(ctx,
 		`SELECT GREATEST((SELECT COALESCE(MAX(number), 0) FROM pull_requests WHERE repo_id = $1),
-		                 (SELECT number_floor FROM repositories WHERE id = $1)) + 1`,
+		                 (SELECT number_floor FROM repositories WHERE id = $1), `+lastDeleted("$1", model.ThreadKindPull)+`) + 1`,
 		pr.RepoID,
 	).Scan(&num)
 	if err != nil {

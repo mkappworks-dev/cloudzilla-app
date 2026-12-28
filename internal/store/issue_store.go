@@ -25,7 +25,7 @@ func (s *IssueStore) Create(ctx context.Context, issue *model.Issue) error {
 	var num int
 	err := s.db.QueryRowContext(ctx,
 		`SELECT GREATEST((SELECT COALESCE(MAX(number), 0) FROM issues WHERE repo_id = $1),
-		                 (SELECT number_floor FROM repositories WHERE id = $1)) + 1`,
+		                 (SELECT number_floor FROM repositories WHERE id = $1), `+lastDeleted("$1", model.ThreadKindIssue)+`) + 1`,
 		issue.RepoID,
 	).Scan(&num)
 	if err != nil {

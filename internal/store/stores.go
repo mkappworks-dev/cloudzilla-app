@@ -102,6 +102,7 @@ type Stores struct {
 	Import             *ImportStore
 	ImportItem         *ImportItemStore
 	ImportedAuthor     *ImportedAuthorStore
+	Deletion           *DeletionStore
 }
 
 func New(database *sql.DB) *Stores {
@@ -203,5 +204,6 @@ func New(database *sql.DB) *Stores {
 		Import:             NewImportStore(database),
 		ImportItem:         NewImportItemStore(database),
 		ImportedAuthor:     NewImportedAuthorStore(database),
+		Deletion:           NewDeletionStore(database),
 	}
 }
