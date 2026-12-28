@@ -41,6 +41,10 @@ A stored delivery is checked again before a retry or a redelivery (`refuseStored
 have become private since. A waiting retry is dropped, and a redelivery gets a 422. The delivery stays in the log until
 [retention](#delivery) removes it.
 
+That check covers the issue and the pull request only. A stored `push`, `create`, `delete` or `workflow_run` delivery is
+not checked against a branch made private later, nor a comment's delivery against the comment being deleted, and a first
+delivery waiting in the queue is not checked again.
+
 Nothing is sent for a [private branch](./private-branches.md) or its pull requests, to organization webhooks either.
 Making the branch visible sends `create` for it, and merging a private pull request into a visible branch sends one
 `push` for that branch.
