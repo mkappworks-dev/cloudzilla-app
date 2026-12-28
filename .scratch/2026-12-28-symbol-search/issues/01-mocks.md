@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: none
 
 Spec: [../spec.md](../spec.md)
@@ -14,6 +14,6 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] Each state of the field has a link
-- [ ] Checked in light and dark at 1440, 820 and 390
-- [ ] Approved by the user
+- [x] Each state of the field has a link
+- [x] Checked in light and dark at 1440, 820 and 390
+- [x] Approved by the user

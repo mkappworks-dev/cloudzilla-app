@@ -13,6 +13,13 @@ Spec: [../spec.md](../spec.md)
 - Matching and order in `internal/symbols`, and the store's query. Compare matching in Postgres with matching in Go on
   50,000 Linux files and keep the numbers here.
 
+From `fix/code-navigation-memory`, to check again once it has merged:
+
+- `symbols.Version` becomes 2 there, so it becomes 3 here.
+- One budget of two parses for the whole server. `analyse` takes from it, so never call `analyse` or `Parse` while
+  holding a slot.
+- Builds batch by `Packed.Size()`. The names column counts in that size.
+
 ## Acceptance criteria
 
 - [ ] The table test covers every rule under What matches

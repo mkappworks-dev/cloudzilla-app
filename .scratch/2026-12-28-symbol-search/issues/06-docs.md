@@ -11,8 +11,9 @@ Spec: [../spec.md](../spec.md)
 
 - `docs/code-navigation.md`, `api-reference.md`, `private-branches.md`, `GLOSSARY.md` if a term is new.
 - `docs/roadmap/streams/41-symbol-search.md`: criteria ticked, Status `done`.
-- The large-repository numbers for the PR, with what an upgrade costs: `symbols.Version` goes up, so each repository is
-  read again on its first lookup. Measure time and memory for that.
+- The large-repository numbers for the PR, measured again after the memory fix, which parses two files at once where the
+  spec's times used three. Include time and memory of a first read. Code navigation first ships in v0.14.0, so only a
+  server that ran `main` before has rows to read again.
 
 ## Acceptance criteria
 
