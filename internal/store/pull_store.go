@@ -906,17 +906,18 @@ func (s *PullStore) ListOpenByHeadBranches(ctx context.Context, repoID int64, br
 
 // An empty branch closes for every branch. The reason goes on each timeline as the ghost user: nobody on the base
 // acted.
-func (s *PullStore) CloseFromHead(ctx context.Context, headRepoID int64, branch, reason string, actorID int64) (int, error) {
+func (s *PullStore) CloseFromHead(ctx context.Context, headRepoID int64, branch, reason string, actorID int64, keep []int64) (int, error) {
 	res, err := s.db.ExecContext(ctx,
 		`WITH closed AS (
 		     UPDATE pull_requests SET state = 'closed', closed_at = NOW(), updated_at = NOW()
 		     WHERE head_repo_id = $1 AND repo_id <> $1 AND state = 'open' AND ($2 = '' OR head_branch = $2)
 		       AND NOT `+bansAny("pull_requests.repo_id", "IN (pull_requests.author_id, $4)")+`
+		       AND pull_requests.id <> ALL($5)
 		     RETURNING id
 		 )
 		 INSERT INTO pull_events (pull_id, actor_id, actor_name, event_type, detail)
 		 SELECT id, ghost_user_id(), 'Cloudzilla', 'closed', $3 FROM closed`,
-		headRepoID, branch, reason, actorID,
+		headRepoID, branch, reason, actorID, keep,
 	)
 	if err != nil {
 		return 0, fmt.Errorf("close pulls from head: %w", err)

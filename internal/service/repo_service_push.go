@@ -363,7 +363,29 @@ func (s *RepoService) follows(ctx context.Context, pr model.PullRequest, pusherI
 		slog.Error("fork pull request not moved: ban check failed", "pull_id", pr.ID, "error", err)
 		return false
 	}
-	return !banned
+	if banned {
+		return false
+	}
+	isPerson, err := s.users.IsPerson(ctx, pusherID)
+	if err != nil {
+		slog.Error("fork pull request not moved: pusher lookup failed", "pull_id", pr.ID, "error", err)
+		return false
+	}
+	return isPerson || !s.bannedMayPushTo(ctx, pr)
+}
+
+func (s *RepoService) bannedMayPushTo(ctx context.Context, pr model.PullRequest) bool {
+	base, err := s.repos.GetByID(ctx, pr.RepoID)
+	if err != nil {
+		slog.Error("fork pull request not moved: base lookup failed", "pull_id", pr.ID, "error", err)
+		return true
+	}
+	fork, err := s.repos.GetByID(ctx, *pr.HeadRepoID)
+	if err != nil {
+		slog.Error("fork pull request not moved: fork lookup failed", "pull_id", pr.ID, "error", err)
+		return true
+	}
+	return s.bannedMayPush(ctx, base, fork)
 }
 
 func (s *RepoService) bannedMayPush(ctx context.Context, base, fork *model.Repository) bool {
@@ -402,7 +424,18 @@ func (s *RepoService) CloseForkPullsOfBranch(ctx context.Context, repo *model.Re
 	if s.pulls == nil || repo == nil {
 		return
 	}
-	if _, err := s.pulls.CloseFromHead(ctx, repo.ID, branch, "head branch was deleted", actorID); err != nil {
+	prs, err := s.pulls.ListOpenFromHead(ctx, repo.ID, branch)
+	if err != nil {
+		slog.Warn("list fork pull requests of a deleted branch failed", "repo_id", repo.ID, "branch", branch, "error", err)
+		return
+	}
+	keep := []int64{}
+	for _, pr := range prs {
+		if !s.follows(ctx, pr, actorID) {
+			keep = append(keep, pr.ID)
+		}
+	}
+	if _, err := s.pulls.CloseFromHead(ctx, repo.ID, branch, "head branch was deleted", actorID, keep); err != nil {
 		slog.Warn("close fork pull requests of a deleted branch failed", "repo_id", repo.ID, "branch", branch, "error", err)
 	}
 }

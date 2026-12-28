@@ -89,6 +89,40 @@ func TestBan_DeletingTheForksBranchClosesNothingUntilTheBanIsLifted(t *testing.T
 	}
 }
 
+func TestBan_APushWithoutAPersonMovesNothingABannedFriendCouldHavePushed(t *testing.T) {
+	for _, name := range []string{"deploy key", "workflow"} {
+		t.Run(name, func(t *testing.T) {
+			e := newForkBanEnv(t)
+			var by ciUser
+			if name == "workflow" {
+				bot, err := store.NewUserStore(e.db).ActionsBot(testCtx)
+				e.must(err)
+				by = ciUser{id: bot.ID, name: bot.Username}
+			}
+			e.mustBan(e.user())
+			before := e.pushed(by, packp.Update)
+			if got := e.stored().HeadSHA; got != before {
+				t.Fatalf("a ban on somebody without access to the fork holds the head at %s, want %s", got, before)
+			}
+
+			friend := e.role(e.fork, model.RoleWriter)
+			e.mustBan(friend)
+			e.pushed(by, packp.Update)
+			if got := e.stored().HeadSHA; got != before {
+				t.Errorf("the head moved to %s", got)
+			}
+			e.pushed(by, packp.Delete)
+			if got := e.stored().State; got != model.PRStateOpen {
+				t.Errorf("after the deletion the pull request is %s", got)
+			}
+			e.unban(friend)
+			if got := e.stored().State; got != model.PRStateClosed {
+				t.Errorf("after the ban the pull request is %s", got)
+			}
+		})
+	}
+}
+
 func TestBan_DeletingTheForkClosesNothingUntilTheBanIsLifted(t *testing.T) {
 	e := newForkBanEnv(t)
 	e.mustBan(e.forker)

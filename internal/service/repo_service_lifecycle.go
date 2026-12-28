@@ -58,7 +58,7 @@ func (s *RepoService) closeFromDeletedHead(ctx context.Context, repoID, actorID 
 	if s.pulls == nil {
 		return
 	}
-	if _, err := s.pulls.CloseFromHead(ctx, repoID, "", "head repository was deleted", actorID); err != nil {
+	if _, err := s.pulls.CloseFromHead(ctx, repoID, "", "head repository was deleted", actorID, []int64{}); err != nil {
 		slog.Warn("repo delete: closing pull requests from this head failed", "repo_id", repoID, "error", err)
 	}
 }

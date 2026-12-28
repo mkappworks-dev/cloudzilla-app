@@ -55,8 +55,9 @@ A ban stops one account from changing anything in one repository until somebody 
 - A ban takes the account off the approved list, and beats a team on it.
 - **Their open pull requests from forks stay open and stop following the fork.** Nothing pushed to the fork reaches
   them, also when somebody else pushed it, and reopening one leaves its head where it was. A push by a banned person
-  moves nobody's pull request. Deleting the fork or its branch closes none of these. People with write access see a note
-  on the author's pull requests. Lifting the ban, or a transfer that ends it, catches everything up.
+  moves nobody's pull request, and neither does a push by a deploy key or a workflow while a banned person can push to
+  the fork. Deleting the fork or its branch closes none of these. People with write access see a note on the author's
+  pull requests. Lifting the ban, or a transfer that ends it, catches everything up.
 - A ban on somebody who later becomes an owner has no effect.
 - **Banning a collaborator asks whether to remove them too** (`remove_collaborator=1`), in the same transaction; the
   audit row then names the `removed_role`. By default the role stays, the list marks them Banned, and the role works

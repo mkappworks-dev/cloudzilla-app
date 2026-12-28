@@ -82,6 +82,15 @@ func (s *UserStore) ActionsBot(ctx context.Context) (*model.User, error) {
 	return u, nil
 }
 
+func (s *UserStore) IsPerson(ctx context.Context, id int64) (bool, error) {
+	var ok bool
+	err := s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE id = $1 AND `+notBuiltIn+`)`, id).Scan(&ok)
+	if err != nil {
+		return false, fmt.Errorf("is person: %w", err)
+	}
+	return ok, nil
+}
+
 func (s *UserStore) GetByUsername(ctx context.Context, username string) (*model.User, error) {
 	u, err := s.queryUser(ctx, `WHERE username = $1 AND `+notBuiltIn, username)
 	if err != nil {
