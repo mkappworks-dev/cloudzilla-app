@@ -3,6 +3,8 @@ package handler
 import (
 	"cmp"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"log/slog"
 	"maps"
@@ -449,11 +451,27 @@ func (h *Handler) PageActionsRun(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
+	jobs, err := h.Services.WorkflowRun.ListJobs(ctx, run.ID)
+	if err != nil {
+		slog.Error("PageActionsRun: list jobs failed", "run", run.ID, "error", err)
+		h.ServerError(w, r)
+		return
+	}
+	selected := h.earlierJob(ctx, run, jobs, r.URL.Query().Get("job"))
+	earlier := selected != nil
+	if !earlier {
+		selected = selectJob(model.RunnableJobs(jobs), r.URL.Query().Get("job"))
+	}
+	runURL := actionsBase(repo) + "/runs/" + strconv.Itoa(run.Number)
+	seen, poll := newRunSeen(run, jobs, selected, h.panelState(ctx, repo, run, selected)), r.URL.Query().Has("seen")
+	if poll && r.URL.Query().Get("seen") == seen.String() {
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
 	viewer := viewerOf(r)
 	canWrite := viewer != nil && h.Services.Repo.CanWrite(ctx, repo, *viewer)
 	canManage := viewer != nil && h.Services.Repo.CanManage(ctx, repo, *viewer)
 	base := actionsBase(repo)
-	runURL := base + "/runs/" + strconv.Itoa(run.Number)
 	refs := h.Services.WorkflowRun.LoadRunRefs(ctx, []model.WorkflowRun{*run})
 	subjects := h.Services.Code.CommitSubjects(ctx, repo.OwnerName, repo.Name, []string{run.SHA})
 
@@ -495,16 +513,13 @@ func (h *Handler) PageActionsRun(w http.ResponseWriter, r *http.Request) {
 	sources := h.runSources(ctx, repo, run, viewer)
 	d.Sources, d.WorkflowChanged = sourceRows(repo, run, sources), sources.WorkflowChanged
 	d.SourcesUnknown = sources.Incomplete
-	if run.FetchingSince != nil {
+	switch {
+	case run.FetchingSince != nil:
 		d.FetchingURL = runURL + "?fetching=1"
+	case !run.Status.Finished():
+		d.PollURL = seen.url(runURL)
 	}
 
-	jobs, err := h.Services.WorkflowRun.ListJobs(ctx, run.ID)
-	if err != nil {
-		slog.Error("PageActionsRun: list jobs failed", "run", run.ID, "error", err)
-		h.ServerError(w, r)
-		return
-	}
 	d.Status = runDisplay(run, jobs)
 	if d.StatusLabel == "" {
 		d.StatusLabel = components.RunStatusLabel(d.Status)
@@ -517,11 +532,6 @@ func (h *Handler) PageActionsRun(w http.ResponseWriter, r *http.Request) {
 	d.RerunFailedLabel = rerunFailedLabel(jobs)
 	d.RerunFailed = d.RerunFailedLabel != ""
 	d.On = ""
-	selected := h.earlierJob(ctx, run, jobs, r.URL.Query().Get("job"))
-	earlier := selected != nil
-	if !earlier {
-		selected = selectJob(model.RunnableJobs(jobs), r.URL.Query().Get("job"))
-	}
 	d.Stages = jobGraph(run, jobs, runURL, selected)
 	if selected != nil {
 		d.Selected, d.Runner = h.jobDetail(ctx, repo, run, selected, jobs, runURL)
@@ -544,7 +554,75 @@ func (h *Handler) PageActionsRun(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
+	if poll {
+		h.render(w, r, pages.ActionsRunUpdate(d, !seen.samePanel(r.URL.Query().Get("seen"))))
+		return
+	}
 	h.render(w, r, pages.ActionsRun(d))
+}
+
+// panelLog stands for every Job past the start of its first Step: its tail keeps the panel up to date.
+const panelLog = "log"
+
+func (h *Handler) panelState(ctx context.Context, repo *model.Repository, run *model.WorkflowRun, job *model.WorkflowJob) string {
+	switch {
+	case job == nil:
+		return ""
+	case job.Status == model.CIStatusQueued:
+		online, _ := h.onlineRunners(ctx, repo.ID)
+		label, tooOld := noRunner(*job, online)
+		return fmt.Sprintf("queued %q %t", label, tooOld)
+	case job.Status == model.CIStatusWaiting || job.StartedAt == nil:
+		return jobDisplay(run, job) + " " + job.Message
+	case job.Status == model.CIStatusRunning:
+		// The tail fills the Steps on the page but opens none, so the panel has to come again once one is running.
+		steps, err := h.Services.WorkflowRun.ListSteps(ctx, job.ID)
+		if err == nil && !slices.ContainsFunc(steps, func(st model.WorkflowStep) bool { return st.StartedAt != nil }) {
+			return "starting"
+		}
+	}
+	return panelLog
+}
+
+// runSeen is what a Run page shows of the Run, apart from times. A poll sends it back to learn whether that changed.
+type runSeen struct {
+	job        int64
+	run, panel string
+}
+
+func newRunSeen(run *model.WorkflowRun, jobs []model.WorkflowJob, selected *model.WorkflowJob, panel string) runSeen {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s %d %t %q", run.Status, run.Attempt, run.FetchingSince != nil, run.Error)
+	for _, j := range jobs {
+		fmt.Fprintf(&b, "\n%d %s %q %q", j.ID, j.Status, j.Message, j.EnvironmentURL)
+	}
+	s := runSeen{run: shortDigest(b.String())}
+	if selected != nil {
+		s.job = selected.ID
+	}
+	s.panel = shortDigest(fmt.Sprintf("%d %s", s.job, panel))
+	return s
+}
+
+func shortDigest(s string) string {
+	sum := sha256.Sum256([]byte(s))
+	return hex.EncodeToString(sum[:8])
+}
+
+func (s runSeen) String() string { return s.run + "." + s.panel }
+
+func (s runSeen) samePanel(sent string) bool {
+	_, panel, _ := strings.Cut(sent, ".")
+	return panel == s.panel
+}
+
+// It names the Job, so that a refresh stays on the one the reader looks at.
+func (s runSeen) url(runURL string) string {
+	u := runURL + "?seen=" + s.String()
+	if s.job != 0 {
+		u += "&job=" + strconv.FormatInt(s.job, 10)
+	}
+	return u
 }
 
 func humanSize(n int64) string {

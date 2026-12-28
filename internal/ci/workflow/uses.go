@@ -6,6 +6,8 @@ import (
 	"path"
 	"regexp"
 	"strings"
+
+	"go.yaml.in/yaml/v3"
 )
 
 const (
@@ -144,6 +146,47 @@ func (u Uses) check(wantWorkflow bool) error {
 		}
 	case u.Local && !outside && !strings.HasPrefix(u.Path, actionDir):
 		return fmt.Errorf("uses %q: an action of the same repository must be in %s<name>", u.Written, actionDir)
+	}
+	return nil
+}
+
+// WrittenUses lists the uses: values of a workflow or an action as the file has them, or nothing when it can't be read.
+func WrittenUses(content []byte) []string {
+	doc, errs := (&decoder{}).readDocument(content, "file")
+	if len(errs) > 0 {
+		return nil
+	}
+	var out []string
+	add := func(n *yaml.Node) {
+		if v := valueOf(n, "uses"); v != nil && v.Kind == yaml.ScalarNode {
+			out = append(out, v.Value)
+		}
+	}
+	steps := func(n *yaml.Node) {
+		if list := valueOf(n, "steps"); list != nil && list.Kind == yaml.SequenceNode {
+			for _, s := range list.Content {
+				add(s)
+			}
+		}
+	}
+	steps(valueOf(doc, "runs"))
+	if jobs := valueOf(doc, "jobs"); jobs != nil && jobs.Kind == yaml.MappingNode {
+		for i := 1; i < len(jobs.Content); i += 2 {
+			add(jobs.Content[i])
+			steps(jobs.Content[i])
+		}
+	}
+	return out
+}
+
+func valueOf(n *yaml.Node, key string) *yaml.Node {
+	if n = deref(n); n == nil || n.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(n.Content); i += 2 {
+		if n.Content[i].Value == key {
+			return deref(n.Content[i+1])
+		}
 	}
 	return nil
 }

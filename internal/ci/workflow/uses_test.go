@@ -325,3 +325,20 @@ func TestUses_AWorkflowWithoutItIsUnchanged(t *testing.T) {
 		t.Errorf("%v, %d calls", errs, r.calls)
 	}
 }
+
+func TestWrittenUses(t *testing.T) {
+	for name, tc := range map[string]struct {
+		content string
+		want    []string
+	}{
+		"workflow": {"on: push\njobs:\n  call: {uses: ./w.yml}\n  a:\n    env: {uses: no}\n    steps: [{run: 'uses: no'}, {uses: o/r@v1}] # uses: no\n", []string{"./w.yml", "o/r@v1"}},
+		"action":   {composite("name: x\n", "    - &s {uses: ./a}\n    - *s\n"), []string{"./a", "./a"}},
+		"invalid":  {"jobs: [", nil},
+		"scalars":  {"jobs: {a: 1, b: {steps: 2}, c: {uses: [x]}}\nruns: 3\n", nil},
+		"empty":    {"", nil},
+	} {
+		if got := WrittenUses([]byte(tc.content)); !reflect.DeepEqual(got, tc.want) {
+			t.Errorf("%s: %q, want %q", name, got, tc.want)
+		}
+	}
+}

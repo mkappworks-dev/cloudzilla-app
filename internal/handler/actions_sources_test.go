@@ -52,7 +52,7 @@ func TestActionsRun_SourceOfAPrivateRepositoryHasNoLink(t *testing.T) {
 		t.Fatal(err)
 	}
 	testutil.Exec(t, e.db, `INSERT INTO workflow_run_sources (run_id, parent, written, host, owner, repo, sha, ref, file, content, same_owner, repo_id)
-		SELECT id, '', 'old-name/tools@v1', '', 'secret-owner', 'secret-name', $2, 'v1', 'action.yml', '', TRUE, $3 FROM workflow_runs WHERE repo_id = $1 AND number = 2`,
+		SELECT id, '', 'old-name/tools@v1', '', 'secret-owner', 'secret-name', $2, 'v1', 'action.yml', 'runs: {steps: [{uses: ./nested}]}', TRUE, $3 FROM workflow_runs WHERE repo_id = $1 AND number = 2`,
 		e.r.id, e.sha, hidden)
 	testutil.Exec(t, e.db, `INSERT INTO workflow_run_sources (run_id, parent, written, host, owner, repo, sha, ref, file, content, same_owner)
 		SELECT id, 'secret-owner/secret-name@' || $2, './nested', '', 'secret-owner', 'secret-name', $2, '', 'nested/action.yml', '', TRUE FROM workflow_runs WHERE repo_id = $1 AND number = 2`,
@@ -106,4 +106,26 @@ func TestActionsRun_ApprovalListsWhatRuns(t *testing.T) {
 	page := e.get(t, run, e.writer.token, http.StatusOK)
 	mustContain(t, page, "It also runs", `aria-label="Actions and workflows to read"`, "./.cloudzilla/actions/tools</a>")
 	mustNotContain(t, page, `id="sources-heading"`)
+}
+
+func TestActionsRun_ANestedActionIsUsedByTheWorkflowThatNamesIt(t *testing.T) {
+	e, run := newUsesEnv(t)
+	testutil.Exec(t, e.db, `INSERT INTO workflow_run_sources (run_id, parent, written, host, owner, repo, sha, ref, file, content, same_owner)
+		SELECT r.id, s.parent, s.written, '', 'acme', 'ci', $2, '', s.file, s.content::bytea, TRUE FROM workflow_runs r, (VALUES
+			(1, '', 'acme/ci/w.yml@v1', 'w.yml', 'jobs: {a: {steps: [{uses: ./nested}, {uses: acme/ci/full@v1}]}}'),
+			(2, 'acme/ci@' || $2, './nested', 'nested/action.yml', ''),
+			(3, 'acme/ci@' || $2, 'acme/ci/full@v1', 'full/action.yml', '')) AS s (n, parent, written, file, content)
+		WHERE r.repo_id = $1 AND r.number = 2 ORDER BY s.n`, e.r.id, e.sha)
+	const used = `used by <span class="font-mono">`
+	check := func(view string) {
+		t.Helper()
+		page := e.get(t, run, e.writer.token, http.StatusOK)
+		mustContain(t, page, view)
+		if all, right := strings.Count(page, used), strings.Count(page, used+"acme/ci/w.yml@v1<"); all != 2 || right != 2 {
+			t.Errorf("%s: %d of %d rows name the workflow, want 2 of 2", view, right, all)
+		}
+	}
+	check(`id="sources-heading"`)
+	testutil.Exec(t, e.db, `UPDATE workflow_runs SET status = 'waiting', no_secrets = TRUE WHERE repo_id = $1 AND number = 2`, e.r.id)
+	check("It also runs")
 }

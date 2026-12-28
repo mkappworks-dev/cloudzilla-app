@@ -1,6 +1,8 @@
 package service_test
 
 import (
+	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -34,5 +36,41 @@ func TestSourcesFor_MarksWhatAForkChanges(t *testing.T) {
 	e.setPrivate(tools, true)
 	if list, err = e.svcs.WorkflowRun.SourcesFor(testCtx, e.repo, &run, &forker.id); err != nil || list.Sources[2].Repo != nil || list.Sources[2].Written == "" {
 		t.Errorf("a private source for someone who can't read it: %+v, %v", list, err)
+	}
+}
+
+func TestSourcesFor_NamesTheFileThatUsesANestedSource(t *testing.T) {
+	e := newCIEnv(t, nil)
+	tools := e.ownedRepo(e.owner)
+	at := tools.OwnerName + "/" + tools.Name + "/"
+	const actions, workflows = ".cloudzilla/actions/", ".cloudzilla/workflows/"
+	called := func(uses ...string) string {
+		return strings.Replace(usesWorkflow(uses...), "push", "workflow_call", 1)
+	}
+	e.commit(tools, "main", map[string]string{
+		actions + "setup/action.yml":  "runs:\n  using: composite\n  steps:\n    - uses: ./" + actions + "deep\n",
+		actions + "deep/action.yml":   echoAction,
+		actions + "report/action.yml": echoAction,
+		workflows + "checks.yml":      called("./"+actions+"setup", at+actions+"report@main"),
+		workflows + "release.yml":     called("./" + actions + "setup"),
+	})
+	checks, release := at+workflows+"checks.yml@main", at+workflows+"release.yml@main"
+	e.pushBranch("main", e.commit(e.repo, "main", map[string]string{ciPath: "on: push\njobs:\n  checks:\n    uses: " + checks + "\n  release:\n    uses: " + release + "\n"}), e.owner.id)
+
+	run := e.waitRun(1, "settled", settled)
+	list, err := e.svcs.WorkflowRun.SourcesFor(testCtx, e.repo, &run, &e.owner.id)
+	e.must(err)
+	got := map[string]string{}
+	for _, s := range list.Sources {
+		got[s.Written] = s.From
+	}
+	want := map[string]string{
+		checks: "", release: "",
+		"./" + actions + "setup":     checks + ", " + release,
+		at + actions + "report@main": checks,
+		"./" + actions + "deep":      "./" + actions + "setup",
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("used by = %v, want %v, run %s %q", got, want, run.Status, run.Error)
 	}
 }

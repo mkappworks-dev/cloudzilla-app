@@ -53,12 +53,13 @@ func TestDeployments_AReviewerDecidesOnTheRunPage(t *testing.T) {
 	e := newActionsEnv(t)
 	run := e.startDeployment(t, model.CIEnvironmentRules{RequireReview: true, AllowAdminBypass: true}, e.reader.name)
 
-	mustContain(t, e.get(t, run, e.reader.token, http.StatusOK), "Review the deployment to production", "Approve and deploy", `value="reject"`, "Waiting for review")
+	mustContain(t, e.get(t, run, e.reader.token, http.StatusOK), "Review the deployment to production", "Approve and deploy", `value="reject"`, "Waiting for review",
+		`data-dialog="gate:production"`, `<dialog id="gate:production"`)
 	writer := e.get(t, run, e.writer.token, http.StatusOK)
 	mustContain(t, writer, "waits for a decision by "+e.reader.name)
-	mustNotContain(t, writer, "Approve and deploy", `value="bypass"`, "Approve and run")
+	mustNotContain(t, writer, "Approve and deploy", `value="bypass"`, "Approve and run", "data-dialog=")
 	owner := e.get(t, run, e.r.owner.token, http.StatusOK)
-	mustContain(t, owner, "Deploy without review", `value="bypass"`)
+	mustContain(t, owner, "Deploy without review", `value="bypass"`, `data-dialog="bypass-dialog:production"`, `<section id="gate:production"`)
 	mustNotContain(t, owner, "Approve and deploy")
 	anonymous := e.get(t, run, "", http.StatusOK)
 	mustContain(t, anonymous, "waits for a reviewer&#39;s decision")

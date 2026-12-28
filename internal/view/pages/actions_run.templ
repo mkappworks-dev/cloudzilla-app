@@ -32,175 +32,31 @@ func runBadgeVariant(status string) components.BadgeVariant {
 templ ActionsRun(d view.ActionsRunData) {
 	@layout.Base(d.BasePage, d.WorkflowName+" #"+strconv.Itoa(d.Number)+" · Actions · "+d.Owner+"/"+d.RepoName) {
 		<div class="flex flex-col gap-6">
-			<section aria-labelledby="run-title">
-				<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
-					<a href={ templ.SafeURL("/" + d.Owner + "/" + d.RepoName) } class="hover:underline">{ d.RepoName }</a>
-					<span aria-hidden="true">›</span>
-					<a href={ templ.SafeURL(d.ListURL) } class="hover:underline">Actions</a>
-					<span aria-hidden="true">›</span>
-					<a href={ templ.SafeURL(d.ListURL + "?workflow=" + d.WorkflowPath) } class="hover:underline">{ d.WorkflowName }</a>
-					<span aria-hidden="true">›</span>
-					<span aria-current="page">#{ strconv.Itoa(d.Number) }</span>
-				</p>
-				<div class="flex flex-wrap items-start justify-between gap-3">
-					<div class="flex flex-wrap items-center gap-2 min-w-0">
-						<h1 id="run-title" class="text-2xl font-semibold tracking-tight min-w-0">{ d.Title }</h1>
-						@components.Badge(runBadgeVariant(d.Status)) {
-							{ d.StatusLabel }
-						}
-					</div>
-					@runControls(d)
-				</div>
-				<p class="mt-2 text-[13px] text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1">
-					<span class="font-medium text-foreground">{ d.WorkflowName }</span>
-					<a href={ templ.SafeURL(d.WorkflowURL) } class="font-mono hover:text-foreground hover:underline">{ d.WorkflowPath }</a>
-					<span aria-hidden="true">·</span>
-					if d.PullNumber > 0 {
-						<span>Pull request <a href={ templ.SafeURL(d.PullURL) } class="hover:text-foreground hover:underline">#{ strconv.Itoa(d.PullNumber) }</a> by { d.PullBy }</span>
-					} else {
-						<span>{ d.Trigger }</span>
-					}
-					<span aria-hidden="true">·</span>
-					<span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">{ d.Ref }</span>
-					<a href={ templ.SafeURL(d.SHAURL) } class="font-mono hover:text-foreground hover:underline">{ d.SHA }</a>
-					<span aria-hidden="true">·</span>
-					<span>{ d.Timing }</span>
-				</p>
+			<section id="run-head" aria-labelledby="run-title">
+				@runHead(d)
 			</section>
 			if d.Flash != "" {
 				<div role="alert" class="relative w-full rounded-md border p-4 border-destructive/40 bg-destructive/10 text-destructive text-sm">{ d.Flash }</div>
 			}
 			<div class="grid lg:grid-cols-[260px_1fr] gap-6 items-start">
-				<aside class="order-last lg:order-first min-w-0 lg:sticky lg:top-4" aria-label="Run">
-					<dl class={ components.SidebarGroupedCardClass, "text-[13px]" }>
-						<div class={ components.SidebarSectionClass }>
-							<dt class={ components.SidebarHeadingClass, "mb-1" }>Runner</dt>
-							if d.Runner == "" {
-								<dd class="font-mono">Not assigned</dd>
-							} else {
-								<dd class="font-mono">{ d.Runner }</dd>
-							}
-						</div>
-						<div class={ components.SidebarSectionClass }>
-							<dt class={ components.SidebarHeadingClass, "mb-1" }>Attempt</dt>
-							<dd>{ strconv.Itoa(d.Attempt) }</dd>
-						</div>
-						if len(d.Inputs) > 0 {
-							<div class={ components.SidebarSectionClass }>
-								<dt class={ components.SidebarHeadingClass, "mb-1" }>Inputs</dt>
-								<dd class="flex flex-col gap-1.5">
-									for _, in := range d.Inputs {
-										<div>
-											<span class="block font-mono text-[12px] text-muted-foreground break-all">{ in.Name }</span>
-											if in.Value == "" {
-												<span class="text-muted-foreground">No value</span>
-											} else {
-												<span class="block max-h-40 overflow-y-auto font-mono whitespace-pre-wrap break-all">{ in.Value }</span>
-											}
-										</div>
-									}
-								</dd>
-							</div>
-						}
-						if len(d.Deployments) > 0 {
-							<div class={ components.SidebarSectionClass }>
-								<dt class={ components.SidebarHeadingClass, "mb-1" }>Deploys to</dt>
-								<dd class="flex flex-col gap-2">
-									for _, dep := range d.Deployments {
-										@deploymentSummary(dep)
-									}
-								</dd>
-							</div>
-						}
-						<div class={ components.SidebarSectionClass }>
-							<dt class={ components.SidebarHeadingClass, "mb-1" }>Reported as</dt>
-							if d.Selected != nil && d.Selected.StatusContext != "" {
-								<dd>Commit status <span class="font-mono break-all">{ d.Selected.StatusContext }</span> on <a href={ templ.SafeURL(d.SHAURL) } class="font-mono hover:underline">{ d.SHA }</a></dd>
-							} else {
-								<dd>A commit status per job on <a href={ templ.SafeURL(d.SHAURL) } class="font-mono hover:underline">{ d.SHA }</a></dd>
-							}
-						</div>
-					</dl>
+				<aside id="run-side" class="order-last lg:order-first min-w-0 lg:sticky lg:top-4" aria-label="Run">
+					@runSide(d)
 				</aside>
 				<div class="flex flex-col gap-6 min-w-0">
-					if d.CanApprove {
-						<div role="alert" class="relative w-full rounded-md border p-4 border-warning/40 bg-warning/10 text-card-foreground">
-							<div class="flex flex-wrap items-start justify-between gap-4">
-								<div class="min-w-0">
-									<h5 class="mb-1 font-medium leading-none tracking-tight text-warning">Approval required</h5>
-									<p class="text-sm leading-relaxed">This run is from a fork. It gets no secrets and a read-only token.</p>
-									<p class="text-[13px] text-muted-foreground mt-2">Read the workflow before approving: <a href={ templ.SafeURL(d.WorkflowURL) } class="font-mono text-foreground underline underline-offset-2">{ d.SHA }:{ d.WorkflowPath }</a>. A new push to the pull request needs approval again.</p>
-									@approvalSources(d.Sources, d.WorkflowChanged, d.SourcesUnknown)
-								</div>
-								<form method="post" action={ templ.SafeURL(d.ApproveURL) } class="shrink-0">
-									@components.CSRFField()
-									<button type="submit" class={ actionsBtnPrimary + " h-8 px-3 text-[13px]" }>Approve and run</button>
-								</form>
-							</div>
-						</div>
-					} else if d.AwaitsApproval {
-						<div role="status" class="relative w-full rounded-md border p-4 border-warning/40 bg-warning/10 text-card-foreground">
-							<h5 class="mb-1 font-medium leading-none tracking-tight text-warning">Approval required</h5>
-							<p class="text-sm leading-relaxed">This run is from a fork. A writer has to approve it before it runs; it gets no secrets and a read-only token.</p>
-						</div>
-					}
-					for i, g := range d.Gates {
-						@deploymentGate(d, i, g)
-					}
-					if d.CancelledNote != "" {
-						<div role="alert" class="relative w-full rounded-md border p-4 border-border bg-card text-card-foreground">
-							<h5 class="mb-1 font-medium leading-none tracking-tight">{ d.CancelledNote }</h5>
-							<div class="text-sm [&_p]:leading-relaxed opacity-90"><p>Running jobs were stopped and their logs so far are kept. Jobs that hadn't started are skipped.</p></div>
-						</div>
-					}
-					if d.FetchingURL != "" {
-						<div role="status" class="relative w-full rounded-md border p-4 border-border bg-card text-card-foreground">
-							<h2 class="mb-1 text-sm font-medium leading-none tracking-tight">Fetching actions</h2>
-							<p class="text-sm leading-relaxed text-muted-foreground">The jobs are added once the server has the actions and workflows that this run uses from other hosts.</p>
-							<div hidden hx-get={ d.FetchingURL } hx-trigger="every 2s" hx-swap="none"></div>
-						</div>
-					}
-					if len(d.Stages) > 0 {
-						<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="graph-heading">
-							<header class="px-4 py-3 border-b border-border bg-muted/30 flex items-center gap-2">
-								<h2 id="graph-heading" class="text-[13px] font-medium">Jobs</h2>
-							</header>
-							<div class="p-4 overflow-x-auto">
-								// Below lg the stages stack: side by side a long job name would truncate to a few letters.
-								<ol class="flex flex-col lg:flex-row lg:items-center gap-1.5 w-full lg:gap-3" aria-label="Job graph">
-									for i, stage := range d.Stages {
-										<li class="flex flex-col gap-2 lg:flex-1 min-w-0 lg:min-w-44 lg:max-w-lg">
-											for _, j := range stage {
-												if len(j.Called) > 0 {
-													@calledJobs(j)
-												} else {
-													@graphJob(j)
-												}
-											}
-										</li>
-										if i < len(d.Stages)-1 {
-											<li aria-hidden="true" class="shrink-0 self-center text-muted-foreground"><svg class="size-3 sm:size-4 max-lg:rotate-90" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></li>
-										}
-									}
-								</ol>
-							</div>
-						</section>
-					}
-					if d.Selected != nil {
-						@runJob(d)
-					}
-					if d.ParseError {
-						@runParseError(d)
-					}
-					if len(d.Sources) > 0 && !d.CanApprove {
-						@runSourcesCard(d.Sources)
-					}
-					if len(d.Artifacts) > 0 {
-						@runArtifacts(d)
-					}
-					if d.Selected != nil && d.Selected.TailURL != "" {
-						<div id="job-tail" hidden hx-get={ d.Selected.TailURL } hx-trigger="every 2s" hx-swap="outerHTML"></div>
-					}
+					// ActionsRunUpdate refreshes these by id, so they stay on the page when they are empty.
+					<div id="run-notices" class="contents">
+						@runNotices(d)
+					</div>
+					<div id="run-graph" class="contents">
+						@runGraph(d)
+					</div>
+					<div id="run-job" class="contents">
+						@runJobPanel(d)
+					</div>
+					<div id="run-results" class="contents">
+						@runResults(d)
+					</div>
+					@runPoll(d.PollURL)
 				</div>
 			</div>
 		</div>
@@ -221,6 +77,223 @@ templ ActionsRun(d view.ActionsRunData) {
 	}
 }
 
+templ runHead(d view.ActionsRunData) {
+	<p class="font-mono text-xs text-muted-foreground uppercase tracking-wider mb-2">
+		<a href={ templ.SafeURL("/" + d.Owner + "/" + d.RepoName) } class="hover:underline">{ d.RepoName }</a>
+		<span aria-hidden="true">›</span>
+		<a href={ templ.SafeURL(d.ListURL) } class="hover:underline">Actions</a>
+		<span aria-hidden="true">›</span>
+		<a href={ templ.SafeURL(d.ListURL + "?workflow=" + d.WorkflowPath) } class="hover:underline">{ d.WorkflowName }</a>
+		<span aria-hidden="true">›</span>
+		<span aria-current="page">#{ strconv.Itoa(d.Number) }</span>
+	</p>
+	<div class="flex flex-wrap items-start justify-between gap-3">
+		<div class="flex flex-wrap items-center gap-2 min-w-0">
+			<h1 id="run-title" class="text-2xl font-semibold tracking-tight min-w-0">{ d.Title }</h1>
+			@components.Badge(runBadgeVariant(d.Status)) {
+				{ d.StatusLabel }
+			}
+		</div>
+		@runControls(d)
+	</div>
+	<p class="mt-2 text-[13px] text-muted-foreground flex flex-wrap items-center gap-x-1.5 gap-y-1">
+		<span class="font-medium text-foreground">{ d.WorkflowName }</span>
+		<a href={ templ.SafeURL(d.WorkflowURL) } class="font-mono hover:text-foreground hover:underline">{ d.WorkflowPath }</a>
+		<span aria-hidden="true">·</span>
+		if d.PullNumber > 0 {
+			<span>Pull request <a href={ templ.SafeURL(d.PullURL) } class="hover:text-foreground hover:underline">#{ strconv.Itoa(d.PullNumber) }</a> by { d.PullBy }</span>
+		} else {
+			<span>{ d.Trigger }</span>
+		}
+		<span aria-hidden="true">·</span>
+		<span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-[12px]">{ d.Ref }</span>
+		<a href={ templ.SafeURL(d.SHAURL) } class="font-mono hover:text-foreground hover:underline">{ d.SHA }</a>
+		<span aria-hidden="true">·</span>
+		<span>{ d.Timing }</span>
+	</p>
+}
+
+templ runSide(d view.ActionsRunData) {
+	<dl class={ components.SidebarGroupedCardClass, "text-[13px]" }>
+		<div class={ components.SidebarSectionClass }>
+			<dt class={ components.SidebarHeadingClass, "mb-1" }>Runner</dt>
+			if d.Runner == "" {
+				<dd class="font-mono">Not assigned</dd>
+			} else {
+				<dd class="font-mono">{ d.Runner }</dd>
+			}
+		</div>
+		<div class={ components.SidebarSectionClass }>
+			<dt class={ components.SidebarHeadingClass, "mb-1" }>Attempt</dt>
+			<dd>{ strconv.Itoa(d.Attempt) }</dd>
+		</div>
+		if len(d.Inputs) > 0 {
+			<div class={ components.SidebarSectionClass }>
+				<dt class={ components.SidebarHeadingClass, "mb-1" }>Inputs</dt>
+				<dd class="flex flex-col gap-1.5">
+					for _, in := range d.Inputs {
+						<div>
+							<span class="block font-mono text-[12px] text-muted-foreground break-all">{ in.Name }</span>
+							if in.Value == "" {
+								<span class="text-muted-foreground">No value</span>
+							} else {
+								<span class="block max-h-40 overflow-y-auto font-mono whitespace-pre-wrap break-all">{ in.Value }</span>
+							}
+						</div>
+					}
+				</dd>
+			</div>
+		}
+		if len(d.Deployments) > 0 {
+			<div class={ components.SidebarSectionClass }>
+				<dt class={ components.SidebarHeadingClass, "mb-1" }>Deploys to</dt>
+				<dd class="flex flex-col gap-2">
+					for _, dep := range d.Deployments {
+						@deploymentSummary(dep)
+					}
+				</dd>
+			</div>
+		}
+		<div class={ components.SidebarSectionClass }>
+			<dt class={ components.SidebarHeadingClass, "mb-1" }>Reported as</dt>
+			if d.Selected != nil && d.Selected.StatusContext != "" {
+				<dd>Commit status <span class="font-mono break-all">{ d.Selected.StatusContext }</span> on <a href={ templ.SafeURL(d.SHAURL) } class="font-mono hover:underline">{ d.SHA }</a></dd>
+			} else {
+				<dd>A commit status per job on <a href={ templ.SafeURL(d.SHAURL) } class="font-mono hover:underline">{ d.SHA }</a></dd>
+			}
+		</div>
+	</dl>
+}
+
+templ runNotices(d view.ActionsRunData) {
+	if d.CanApprove {
+		<dialog id="approve-run-dialog" aria-labelledby="approve-run-title" class={ runReviewDialog }>
+			<form method="post" action={ templ.SafeURL(d.ApproveURL) } class="p-5">
+				@components.CSRFField()
+				<h2 id="approve-run-title" class="text-base font-semibold tracking-tight mb-1">Approval required</h2>
+				<p class="text-sm leading-relaxed">This run is from a fork. It gets no secrets and a read-only token.</p>
+				<p class="text-[13px] text-muted-foreground mt-2">Read the workflow before approving: <a href={ templ.SafeURL(d.WorkflowURL) } class="font-mono text-foreground underline underline-offset-2 break-all">{ d.SHA }:{ d.WorkflowPath }</a>. A new push to the pull request needs approval again.</p>
+				@approvalSources(d.Sources, d.WorkflowChanged, d.SourcesUnknown)
+				<div class="mt-5 flex justify-end gap-2">
+					<button type="button" onclick="this.closest('dialog').close()" class={ runBtnOutline }>Close</button>
+					<button type="submit" class={ actionsBtnPrimary + " h-8 px-3 text-[13px]" }>Approve and run</button>
+				</div>
+			</form>
+		</dialog>
+	} else if d.AwaitsApproval {
+		<div role="status" class="relative w-full rounded-md border p-4 border-warning/40 bg-warning/10 text-card-foreground">
+			<h5 class="mb-1 font-medium leading-none tracking-tight text-warning">Approval required</h5>
+			<p class="text-sm leading-relaxed">This run is from a fork. A writer has to approve it before it runs; it gets no secrets and a read-only token.</p>
+		</div>
+	}
+	for _, g := range d.Gates {
+		@deploymentGate(d, g)
+	}
+	if d.CancelledNote != "" {
+		<div role="alert" class="relative w-full rounded-md border p-4 border-border bg-card text-card-foreground">
+			<h5 class="mb-1 font-medium leading-none tracking-tight">{ d.CancelledNote }</h5>
+			<div class="text-sm [&_p]:leading-relaxed opacity-90"><p>Running jobs were stopped and their logs so far are kept. Jobs that hadn't started are skipped.</p></div>
+		</div>
+	}
+	if d.FetchingURL != "" {
+		<div role="status" class="relative w-full rounded-md border p-4 border-border bg-card text-card-foreground">
+			<h2 class="mb-1 text-sm font-medium leading-none tracking-tight">Fetching actions</h2>
+			<p class="text-sm leading-relaxed text-muted-foreground">The jobs are added once the server has the actions and workflows that this run uses from other hosts.</p>
+			<div hidden hx-get={ d.FetchingURL } hx-trigger="every 2s" hx-swap="none"></div>
+		</div>
+	}
+}
+
+templ runGraph(d view.ActionsRunData) {
+	if len(d.Stages) > 0 {
+		<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="graph-heading">
+			<header class="px-4 py-3 border-b border-border bg-muted/30 flex items-center gap-2">
+				<h2 id="graph-heading" class="text-[13px] font-medium">Jobs</h2>
+			</header>
+			<div class="p-4 overflow-x-auto">
+				// Below lg the stages stack: side by side a long job name would truncate to a few letters.
+				<ol class="flex flex-col lg:flex-row lg:items-center gap-1.5 w-full lg:gap-3" aria-label="Job graph">
+					for i, stage := range d.Stages {
+						<li class="flex flex-col gap-2 lg:flex-1 min-w-0 lg:min-w-44 lg:max-w-lg">
+							for _, j := range stage {
+								if len(j.Called) > 0 {
+									@calledJobs(j)
+								} else {
+									@graphJob(j)
+								}
+							}
+						</li>
+						if i < len(d.Stages)-1 {
+							<li aria-hidden="true" class="shrink-0 self-center text-muted-foreground"><svg class="size-3 sm:size-4 max-lg:rotate-90" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></li>
+						}
+					}
+				</ol>
+			</div>
+		</section>
+	}
+}
+
+templ runJobPanel(d view.ActionsRunData) {
+	if d.Selected != nil {
+		@runJob(d)
+		if d.Selected.TailURL != "" {
+			<div id="job-tail" hidden hx-get={ d.Selected.TailURL } hx-trigger="every 2s" hx-swap="outerHTML"></div>
+		}
+	}
+}
+
+templ runResults(d view.ActionsRunData) {
+	if d.ParseError {
+		@runParseError(d)
+	}
+	if len(d.Sources) > 0 && !d.CanApprove {
+		@runSourcesCard(d.Sources)
+	}
+	if len(d.Artifacts) > 0 {
+		@runArtifacts(d)
+	}
+}
+
+// Its errors stay silent: a page can wait for days, and each failed poll would add a toast. When an update removes the
+// focused control, the title takes the focus, since the control in its place could be another environment's Approve.
+templ runPoll(url string) {
+	if url != "" {
+		<div id="run-poll" hidden hx-get={ url } hx-trigger="every 2s" hx-swap="outerHTML" data-focus-after="#run-title" hx-on::error="event.stopPropagation()" hx-on::response:error="event.stopPropagation()"></div>
+	} else {
+		<div id="run-poll" hidden></div>
+	}
+}
+
+// ActionsRunUpdate morphs what the page shows of the Run, which keeps a comment that is being typed. The Job's panel is
+// replaced only when panelChanged: once it has a log, the reader's place in it stays and the tail does the rest.
+templ ActionsRunUpdate(d view.ActionsRunData, panelChanged bool) {
+	@runPoll(d.PollURL)
+	<div id="run-head" hx-swap-oob="innerMorph">
+		@runHead(d)
+	</div>
+	<div id="run-side" hx-swap-oob="innerMorph">
+		@runSide(d)
+	</div>
+	<div id="run-notices" hx-swap-oob="innerMorph">
+		@runNotices(d)
+	</div>
+	<div id="run-graph" hx-swap-oob="innerMorph">
+		@runGraph(d)
+	</div>
+	if panelChanged {
+		<div id="run-job" hx-swap-oob="innerHTML">
+			@runJobPanel(d)
+		</div>
+	} else if d.Selected != nil {
+		<div id="job-head" hx-swap-oob="innerMorph">
+			@runJobHead(d.Selected)
+		</div>
+	}
+	<div id="run-results" hx-swap-oob="innerMorph">
+		@runResults(d)
+	</div>
+}
+
 func jobGraphClass(on bool) string {
 	base := "flex items-center gap-1.5 min-h-8 py-1 w-full px-2 sm:gap-2 sm:px-2.5 rounded-md border border-border text-[12px] sm:text-[12.5px] "
 	if on {
@@ -230,7 +303,13 @@ func jobGraphClass(on bool) string {
 }
 
 templ runControls(d view.ActionsRunData) {
-	<div class="flex items-center gap-1.5 shrink-0">
+	<div class="flex flex-wrap items-center gap-1.5">
+		if d.CanApprove {
+			<button type="button" id="approve-run-open" data-dialog="approve-run-dialog" onclick="document.getElementById(this.dataset.dialog).showModal()" class={ actionsBtnPrimary + " h-8 px-3 text-[13px]" }>Review and approve</button>
+		}
+		for _, g := range d.Gates {
+			@gateControl(d, g)
+		}
 		if d.CanCancel {
 			<button type="button" onclick="document.getElementById('cancel-run-dialog').showModal()" class={ runBtnDanger }>
 				<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="1"></rect></svg>
@@ -285,27 +364,8 @@ templ runControls(d view.ActionsRunData) {
 templ runJob(d view.ActionsRunData) {
 	{{ j := d.Selected }}
 	<section id="job" class="group/job rounded-md border border-border bg-card divide-y divide-border overflow-clip max-sm:has-[#log-bar_[aria-expanded=true]]:overflow-visible" aria-labelledby="job-title">
-		<header class="px-4 py-3 bg-muted/30 rounded-t-md flex flex-wrap items-center gap-3">
-			<div class="flex min-w-0 flex-1 basis-56 items-start gap-3">
-				<span class="mt-0.5 flex shrink-0">
-					@components.RunStatusIconSized(j.Status, 16)
-				</span>
-				<div class="min-w-0">
-					<h2 id="job-title" class="text-[13.5px] font-medium font-mono break-all">{ j.Name }</h2>
-					<p class="text-[12px] text-muted-foreground mt-0.5">{ j.Subtitle }</p>
-				</div>
-			</div>
-			if j.Live {
-				<span class="inline-flex items-center gap-1.5 text-[12px] text-warning"><span class="h-2 w-2 rounded-full bg-warning motion-safe:animate-pulse" aria-hidden="true"></span>Live</span>
-			}
-			if len(j.Steps) > 0 {
-				<div class="ml-auto flex items-center gap-1.5">
-					<a href={ templ.SafeURL(j.DownloadURL) } class={ runDownloadButton }>
-						<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-						Download log
-					</a>
-				</div>
-			}
+		<header id="job-head" class="px-4 py-3 bg-muted/30 rounded-t-md flex flex-wrap items-center gap-3">
+			@runJobHead(j)
 		</header>
 		if len(j.Steps) > 0 {
 			<div id="log-bar" class="sticky top-0 z-20 flex flex-wrap items-center gap-1.5 px-4 py-2 bg-card/95 backdrop-blur">
@@ -413,6 +473,29 @@ templ runJob(d view.ActionsRunData) {
 		</button>
 	</template>
 	<span id="line-copy-status" role="status" class="sr-only"></span>
+}
+
+templ runJobHead(j *view.JobDetail) {
+	<div class="flex min-w-0 flex-1 basis-56 items-start gap-3">
+		<span class="mt-0.5 flex shrink-0">
+			@components.RunStatusIconSized(j.Status, 16)
+		</span>
+		<div class="min-w-0">
+			<h2 id="job-title" class="text-[13.5px] font-medium font-mono break-all">{ j.Name }</h2>
+			<p class="text-[12px] text-muted-foreground mt-0.5">{ j.Subtitle }</p>
+		</div>
+	</div>
+	if j.Live {
+		<span class="inline-flex items-center gap-1.5 text-[12px] text-warning"><span class="h-2 w-2 rounded-full bg-warning motion-safe:animate-pulse" aria-hidden="true"></span>Live</span>
+	}
+	if len(j.Steps) > 0 {
+		<div class="ml-auto flex items-center gap-1.5">
+			<a href={ templ.SafeURL(j.DownloadURL) } class={ runDownloadButton }>
+				<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+				Download log
+			</a>
+		</div>
+	}
 }
 
 templ RunLogBody(j *view.JobDetail) {

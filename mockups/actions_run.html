@@ -58,7 +58,10 @@
           <h1 id="run-title" class="text-2xl font-semibold tracking-tight min-w-0" data-f="title">fix: retry webhook deliveries with backoff</h1>
           <span data-f="badge"></span>
         </div>
-        <div class="flex items-center gap-1.5 shrink-0">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-when="waiting" data-f="approval" data-open="approve-run-dialog" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Review and approve</button>
+          <button type="button" data-when="review" data-open="gate-dialog" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Review deployment</button>
+          <button type="button" data-when="wait-timer" data-bypass-open class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent h-8 px-3 text-[13px]">Deploy without waiting</button>
           <button type="button" data-when="fetching queued running waiting no-runner old-runner review review-other wait-timer" data-cancel-open class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="6" y="6" width="12" height="12" rx="1"></rect></svg>
             Cancel run
@@ -151,77 +154,19 @@
 
       <div class="flex flex-col gap-6 min-w-0">
 
-        <div data-when="waiting" data-f="approval" role="alert" class="relative w-full rounded-md border p-4 border-warning/40 bg-warning/10 text-card-foreground">
-          <div class="flex flex-wrap items-start justify-between gap-4">
-            <div class="min-w-0">
-              <h5 class="mb-1 font-medium leading-none tracking-tight text-warning">Approval required</h5>
-              <p class="text-sm leading-relaxed">This run is from a fork. It gets no secrets and a read-only token.</p>
-              <p class="text-[13px] text-muted-foreground mt-2">Read the workflow before approving: <a href="#" class="font-mono text-foreground break-all underline underline-offset-2">sam/cloudzilla@3fa91c2:.cloudzilla/workflows/ci.yml</a>. A new push to the pull request needs approval again.</p>
-              <p class="text-[13px] mt-2">This pull request changes the workflow file.</p>
-              <div class="mt-3">
-                <p class="text-[13px] font-medium mb-1.5">It also runs</p>
-                <ul class="flex flex-col gap-2 text-[13px]" aria-label="Actions and workflows to read">
-                  <li class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <a href="blob.html" class="font-mono break-all text-foreground underline underline-offset-2">./.cloudzilla/actions/setup-go</a>
-                    <span class="font-mono text-[12px] text-muted-foreground">3fa91c2</span>
-                    <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Changed here</span>
-                  </li>
-                  <li class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <a href="blob.html" class="font-mono break-all text-foreground underline underline-offset-2">mkappworks/ci/lint@v2</a>
-                    <span class="font-mono text-[12px] text-muted-foreground">81d3e0b</span>
-                  </li>
-                  <li class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <span class="font-mono break-all">https://git.example.com/acme/scan@4b1f0c2d9a7e63585a10cf2be8d4719603ec5fa1</span>
-                    <span class="font-mono text-[12px] text-muted-foreground">4b1f0c2</span>
-                    <span class="text-[12px] text-muted-foreground">not fetched</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-            <button type="button" data-approve class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px] shrink-0">Approve and run</button>
-          </div>
-        </div>
-
         <div data-when="waiting" data-f="approved" hidden role="status" class="relative w-full rounded-md border p-4 border-border bg-card text-card-foreground">
           <h5 class="mb-1 font-medium leading-none tracking-tight">Approved by malith</h5>
           <p class="text-sm leading-relaxed text-muted-foreground">This run has no secrets and a read-only token.</p>
         </div>
 
-        <section data-when="review" aria-labelledby="gate-review" class="relative w-full rounded-md border p-4 border-warning/40 bg-warning/10 text-card-foreground">
-          <h2 id="gate-review" class="mb-1 font-medium leading-tight tracking-tight text-warning">Review the deployment to production</h2>
-          <p class="text-sm leading-relaxed"><span class="font-mono break-all">migrate</span> waits for your decision. It counts for every job of this run that deploys to production. The wait timer runs until Dec 25, 2026 14:30 UTC either way.</p>
-          <p class="text-[13px] text-muted-foreground mt-2">Read the workflow before you decide: <a href="#" class="font-mono text-foreground underline underline-offset-2 break-all">51d07be:.cloudzilla/workflows/deploy.yml</a>. A re-run asks again.</p>
-          <div class="mt-3">
-            <p class="text-[13px] font-medium mb-1.5">It also runs</p>
-                <ul class="flex flex-col gap-2 text-[13px]" aria-label="Actions and workflows of the deployment to production">
-                  <li class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                    <a href="blob.html" class="font-mono break-all text-foreground underline underline-offset-2">mkappworks/ci/migrate@81d3e0b5f2c94a6d7710be3ac85f42e96d0b1c77</a>
-                    <span class="font-mono text-[12px] text-muted-foreground">81d3e0b</span>
-                  </li>
-                </ul>
-          </div>
-          <div class="mt-3 flex flex-col gap-3">
-            <div>
-              <label for="gate-comment" class="mb-1.5 block text-[13px] font-medium">Comment <span class="font-normal text-muted-foreground">(optional)</span></label>
-              <textarea id="gate-comment" rows="2" maxlength="1000" class="flex w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground min-h-[60px]"></textarea>
-            </div>
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" data-gate="approve" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Approve and deploy</button>
-              <button type="button" data-gate="reject" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Reject</button>
-              <span class="sm:ml-auto"><button type="button" data-bypass-open class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent h-8 px-3 text-[13px]">Deploy without review</button></span>
-            </div>
-          </div>
-        </section>
-
         <section data-when="review-other" aria-labelledby="gate-other" class="relative w-full rounded-md border p-4 border-warning/40 bg-warning/10 text-card-foreground">
-          <h2 id="gate-other" class="mb-1 font-medium leading-tight tracking-tight text-warning">Review the deployment to production</h2>
+          <h2 id="gate-other" class="mb-1 font-medium leading-tight tracking-tight text-warning">The deployment to production waits for review</h2>
           <p class="text-sm leading-relaxed"><span class="font-mono break-all">migrate</span> waits for a decision by daisy, mkappworks/release-managers. The wait timer runs until Dec 25, 2026 14:30 UTC either way.</p>
         </section>
 
         <section data-when="wait-timer" aria-labelledby="gate-timer" class="relative w-full rounded-md border p-4 border-warning/40 bg-warning/10 text-card-foreground">
           <h2 id="gate-timer" class="mb-1 font-medium leading-tight tracking-tight text-warning">The deployment to production waits for its timer</h2>
           <p class="text-sm leading-relaxed"><span class="font-mono break-all">migrate</span> was approved by daisy and starts at Dec 25, 2026 14:30 UTC.</p>
-          <div class="mt-3"><button type="button" data-bypass-open class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent h-8 px-3 text-[13px]">Deploy without waiting</button></div>
         </section>
 
         <div data-when="cancelled" role="alert" class="relative w-full rounded-md border p-4 border-border bg-card text-card-foreground">
@@ -377,6 +322,63 @@
     </div>
   </div>
 </main>
+
+<dialog id="approve-run-dialog" aria-labelledby="approve-run-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[560px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-4rem)] overflow-y-auto mt-[12vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
+  <div class="p-5">
+    <h2 id="approve-run-title" class="text-base font-semibold tracking-tight mb-1">Approval required</h2>
+    <p class="text-sm leading-relaxed">This run is from a fork. It gets no secrets and a read-only token.</p>
+    <p class="text-[13px] text-muted-foreground mt-2">Read the workflow before approving: <a href="#" class="font-mono text-foreground break-all underline underline-offset-2">sam/cloudzilla@3fa91c2:.cloudzilla/workflows/ci.yml</a>. A new push to the pull request needs approval again.</p>
+    <p class="text-[13px] mt-2">This pull request changes the workflow file.</p>
+    <div class="mt-3">
+      <p class="text-[13px] font-medium mb-1.5">It also runs</p>
+      <ul class="flex flex-col gap-2 text-[13px]" aria-label="Actions and workflows to read">
+        <li class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <a href="blob.html" class="font-mono break-all text-foreground underline underline-offset-2">./.cloudzilla/actions/setup-go</a>
+          <span class="font-mono text-[12px] text-muted-foreground">3fa91c2</span>
+          <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-warning/15 text-warning border-warning/30">Changed here</span>
+        </li>
+        <li class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <a href="blob.html" class="font-mono break-all text-foreground underline underline-offset-2">mkappworks/ci/lint@v2</a>
+          <span class="font-mono text-[12px] text-muted-foreground">81d3e0b</span>
+        </li>
+        <li class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span class="font-mono break-all">https://git.example.com/acme/scan@4b1f0c2d9a7e63585a10cf2be8d4719603ec5fa1</span>
+          <span class="font-mono text-[12px] text-muted-foreground">4b1f0c2</span>
+          <span class="text-[12px] text-muted-foreground">not fetched</span>
+        </li>
+      </ul>
+    </div>
+    <div class="mt-5 flex justify-end gap-2">
+      <button type="button" data-dialog-close class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent h-8 px-3 text-[13px]">Close</button>
+      <button type="button" data-approve class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Approve and run</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="gate-dialog" aria-labelledby="gate-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[560px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-4rem)] overflow-y-auto mt-[12vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
+  <div class="p-5">
+    <h2 id="gate-title" class="text-base font-semibold tracking-tight mb-1">Review the deployment to production</h2>
+    <p class="text-sm leading-relaxed"><span class="font-mono break-all">migrate</span> waits for your decision. It counts for every job of this run that deploys to production. The wait timer runs until Dec 25, 2026 14:30 UTC either way.</p>
+    <p class="text-[13px] text-muted-foreground mt-2">Read the workflow before you decide: <a href="#" class="font-mono text-foreground underline underline-offset-2 break-all">51d07be:.cloudzilla/workflows/deploy.yml</a>. A re-run asks again.</p>
+    <div class="mt-3">
+      <p class="text-[13px] font-medium mb-1.5">It also runs</p>
+          <ul class="flex flex-col gap-2 text-[13px]" aria-label="Actions and workflows of the deployment to production">
+            <li class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              <a href="blob.html" class="font-mono break-all text-foreground underline underline-offset-2">mkappworks/ci/migrate@81d3e0b5f2c94a6d7710be3ac85f42e96d0b1c77</a>
+              <span class="font-mono text-[12px] text-muted-foreground">81d3e0b</span>
+            </li>
+          </ul>
+    </div>
+    <label for="gate-comment" class="mt-4 mb-1.5 block text-[13px] font-medium">Comment <span class="font-normal text-muted-foreground">(optional)</span></label>
+    <textarea id="gate-comment" rows="2" maxlength="1000" class="flex w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs placeholder:text-muted-foreground min-h-[60px]"></textarea>
+    <div class="mt-5 flex flex-wrap items-center justify-end gap-2">
+      <span class="mr-auto"><button type="button" data-bypass-open class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent h-8 px-3 text-[13px]">Deploy without review</button></span>
+      <button type="button" data-dialog-close class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent h-8 px-3 text-[13px]">Close</button>
+      <button type="button" data-gate="reject" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive h-8 px-3 text-[13px]">Reject</button>
+      <button type="button" data-gate="approve" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-8 px-3 text-[13px]">Approve and deploy</button>
+    </div>
+  </div>
+</dialog>
 
 <dialog id="bypass-dialog" aria-labelledby="bypass-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[440px] max-w-[calc(100vw-2rem)] mt-[24vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
   <div class="p-5">
@@ -875,6 +877,10 @@
     }
     var m = e.target.closest('[data-mock-state]');
     if (m) { show(m.dataset.mockState); return; }
+    var opener = e.target.closest('[data-open]');
+    if (opener) { document.getElementById(opener.dataset.open).showModal(); return; }
+    var inDialog = e.target.closest('dialog');
+    if (inDialog && e.target.closest('[data-dialog-close], [data-approve], [data-gate], [data-bypass-open]')) inDialog.close();
     if (e.target.closest('[data-approve]')) {
       approved = true;
       RUNS.waiting.run = 'queued'; RUNS.waiting.label = 'Queued';
