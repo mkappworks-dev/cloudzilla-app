@@ -1,0 +1,25 @@
+SEPARATOR = "="
+
+
+class EmptyInput(ValueError):
+    pass
+
+
+def clean(items):
+    cleaned = [item.strip() for item in items if item.strip()]
+    if not cleaned:
+        raise EmptyInput("nothing to read")
+    return cleaned
+
+
+def unique(items):
+    return list(dict.fromkeys(items))
+
+
+def limit(items, count):
+    return items[:count] if count > 0 else items
+
+
+def pair(line):
+    key, _, value = line.partition(SEPARATOR)
+    return key.strip(), value.strip()

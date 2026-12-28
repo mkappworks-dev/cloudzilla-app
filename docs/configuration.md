@@ -485,6 +485,11 @@ plus a prerelease and a draft. The random issues keep some empty fields, so filt
 something. Every account gets three saved replies. The superadmin always owns two private repositories, or fewer when
 the seed makes under eight.
 
+Every repository holds a small program in its main language, and in a second one if it has two: Go, Python, TypeScript,
+JavaScript, Rust or Ruby. It has an entry point, a service, a store, printers and a test, and the files that the history
+adds call functions in it and in each other, so [code navigation](./code-navigation.md) has places to go to in every
+file. The programs are in `internal/seed/programs/`.
+
 The superadmin's first repository is a busy one, with over 20 branches, over 10 tags and up to 12 contributors, so its
 lists page or cut. The first public repository with two contributors has a [private branch](./private-branches.md) with
 a pull request and one person invited. The superadmin also gets a fork with a pull request open upstream, on top of

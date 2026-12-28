@@ -163,13 +163,14 @@ func (w *gitWriter) setRef(name plumbing.ReferenceName, h plumbing.Hash) error {
 }
 
 type repoState struct {
-	files map[string]*srcFile
+	module string
+	files  map[string]*srcFile
 }
 
 func (s *repoState) clone() *repoState {
-	c := &repoState{files: make(map[string]*srcFile, len(s.files))}
+	c := &repoState{module: s.module, files: make(map[string]*srcFile, len(s.files))}
 	for p, f := range s.files {
-		c.files[p] = &srcFile{header: f.header, blocks: slices.Clone(f.blocks)}
+		c.files[p] = &srcFile{header: f.header, blocks: slices.Clone(f.blocks), lang: f.lang}
 	}
 	return c
 }
@@ -179,18 +180,112 @@ func (s *repoState) snapshot() map[string]string {
 	for p, f := range s.files {
 		out[p] = f.render()
 	}
+	for _, lang := range languages {
+		if _, ok := out[lang.index]; !ok {
+			continue
+		}
+		for _, p := range s.sourceFiles(lang) {
+			out[lang.index] += strings.ReplaceAll(lang.indexLine, "{file}", stem(p))
+		}
+	}
 	return out
 }
 
 func (s *repoState) sourceFiles(lang *language) []string {
 	var out []string
-	for p := range s.files {
-		if strings.HasSuffix(p, lang.Ext) {
+	for p, f := range s.files {
+		if f.lang == lang {
 			out = append(out, p)
 		}
 	}
 	slices.Sort(out)
 	return out
+}
+
+func (s *repoState) ident(rng *rand.Rand, lang *language) identifier {
+	id := ident(rng)
+	for range 50 {
+		if p, _ := s.defines(lang, lang.name(id)); p == "" {
+			break
+		}
+		id = ident(rng)
+	}
+	return id
+}
+
+func (s *repoState) defines(lang *language, name string) (string, *block) {
+	for _, p := range s.sourceFiles(lang) {
+		for i := range s.files[p].blocks {
+			if b := &s.files[p].blocks[i]; b.name == name {
+				return p, b
+			}
+		}
+	}
+	return "", nil
+}
+
+func (s *repoState) used(lang *language, name string) bool {
+	for _, p := range s.sourceFiles(lang) {
+		if s.files[p].uses(name) {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *repoState) reaches(lang *language, from, to string) bool {
+	seen := map[string]bool{}
+	var visit func(p string) bool
+	visit = func(p string) bool {
+		if p == to {
+			return true
+		}
+		if seen[p] {
+			return false
+		}
+		seen[p] = true
+		for _, b := range s.files[p].blocks {
+			if b.uses == "" {
+				continue
+			}
+			if next, _ := s.defines(lang, b.uses); visit(next) {
+				return true
+			}
+		}
+		return false
+	}
+	return visit(from)
+}
+
+func (s *repoState) callee(rng *rand.Rand, lang *language, p string) (string, *block) {
+	type choice struct {
+		path string
+		b    *block
+	}
+	var unused, all []choice
+	for _, other := range s.sourceFiles(lang) {
+		if s.reaches(lang, other, p) {
+			continue
+		}
+		for i := range s.files[other].blocks {
+			b := &s.files[other].blocks[i]
+			if f := s.files[p]; !b.step || f != nil && f.uses(b.name) {
+				continue
+			}
+			all = append(all, choice{other, b})
+			if !s.used(lang, b.name) {
+				unused = append(unused, choice{other, b})
+			}
+		}
+	}
+	if len(unused) > 0 {
+		all = unused
+	}
+	if len(all) == 0 {
+		return "", nil
+	}
+	c := pick(rng, all)
+	return c.path, c.b
 }
 
 func (s *repoState) appendBlock(rng *rand.Rand, lang *language, id identifier, newFile bool) (string, hunk) {
@@ -201,14 +296,15 @@ func (s *repoState) appendBlock(rng *rand.Rand, lang *language, id identifier, n
 	}
 	f, ok := s.files[p]
 	if !ok {
-		f = &srcFile{header: lang.header}
+		f = &srcFile{header: strings.ReplaceAll(lang.header, "{{module}}", s.module), lang: lang}
 		s.files[p] = f
 	}
 	before := lineCount(f.render())
-	block := lang.block(rng, id)
-	f.blocks = append(f.blocks, block)
+	fromPath, from := s.callee(rng, lang, p)
+	b := lang.block(rng, id, from, fromPath)
+	f.blocks = append(f.blocks, b)
 
-	h := hunk{Path: p, Start: before + 1, Lines: strings.Split(strings.TrimSuffix(block, "\n"), "\n")}
+	h := hunk{Path: p, Start: before + 1, Lines: strings.Split(strings.TrimSuffix(b.text, "\n"), "\n")}
 	if !ok {
 		h.Start = 1
 		h.Lines = strings.Split(strings.TrimSuffix(f.render(), "\n"), "\n")
@@ -234,36 +330,41 @@ func (s *repoState) mutateMain(rng *rand.Rand, langs []*language) string {
 	case r < 0.15:
 		readme := s.files["README.md"]
 		id := ident(rng)
-		readme.blocks = append(readme.blocks, fmt.Sprintf("\n## %s\n\nUse `%s` to %s.\n", capitalize(id.phrase()), id.camel(), id.phrase()))
+		readme.blocks = append(readme.blocks, block{text: fmt.Sprintf("\n## %s\n\nUse `%s` to %s.\n", capitalize(id.phrase()), id.camel(), id.phrase())})
 		return pick(rng, []string{"Update README", "Document " + id.phrase(), "docs: explain " + id.noun + " handling"})
 	case r < 0.30:
 		for _, p := range s.sourceFiles(lang) {
-			if f := s.files[p]; len(f.blocks) > 1 {
+			if f := s.files[p]; len(f.blocks) > 1 && !s.used(lang, f.blocks[len(f.blocks)-1].name) {
 				f.blocks = f.blocks[:len(f.blocks)-1]
 				return "Remove dead code from " + path.Base(p)
 			}
 		}
 	case r < 0.45:
-		msg, _ := s.appendBlock(rng, lang, ident(rng), true)
+		msg, _ := s.appendBlock(rng, lang, s.ident(rng, lang), true)
 		return msg
 	}
-	msg, _ := s.appendBlock(rng, lang, ident(rng), false)
+	msg, _ := s.appendBlock(rng, lang, s.ident(rng, lang), false)
 	return msg
 }
 
 func initialState(rng *rand.Rand, spec historySpec) *repoState {
 	lang := spec.Langs[0]
-	s := &repoState{files: map[string]*srcFile{
+	s := &repoState{module: spec.Module, files: map[string]*srcFile{
 		"README.md":  {header: "# " + spec.Name + "\n\n" + spec.Description + "\n"},
 		".gitignore": {header: lang.Gitignore},
 	}}
 	if mp, content := lang.manifest(spec.Module, rng); mp != "" {
 		s.files[mp] = &srcFile{header: content}
 	}
+	for _, l := range spec.Langs {
+		for path, content := range l.program(spec.Module) {
+			s.files[path] = &srcFile{header: content}
+		}
+	}
 	for path, content := range spec.Files {
 		s.files[path] = &srcFile{header: content}
 	}
-	s.appendBlock(rng, lang, ident(rng), true)
+	s.appendBlock(rng, lang, s.ident(rng, lang), true)
 	return s
 }
 
@@ -338,7 +439,7 @@ func buildHistory(dir string, rng *rand.Rand, spec historySpec) (historyResult, 
 		tip := baseHash
 		fr := featureResult{featureSpec: f}
 		for c := range max(f.Commits, 1) {
-			id := ident(rng)
+			id := st.ident(rng, spec.Langs[0])
 			msg, h := st.appendBlock(rng, spec.Langs[0], id, c == 0 && chance(rng, 0.6))
 			if c == 0 {
 				fr.Title = featureTitle(rng, id)

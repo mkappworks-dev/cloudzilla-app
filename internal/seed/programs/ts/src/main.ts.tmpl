@@ -1,0 +1,12 @@
+import { JSONPrinter, PlainPrinter } from "./output.ts";
+import { Service } from "./service.ts";
+import { Store } from "./store.ts";
+
+function main(args: string[]): void {
+  const printer = args.includes("--json") ? new JSONPrinter() : new PlainPrinter();
+  const service = new Service(new Store(), printer);
+  service.addLines(["port = 8080", "host = localhost"]);
+  console.log(service.show());
+}
+
+main(process.argv.slice(2));

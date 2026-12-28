@@ -453,7 +453,7 @@ func (s *seeder) seedGists() error {
 				continue
 			}
 			names[name] = true
-			files = append(files, model.GistFile{Filename: name, Content: lang.header + lang.block(s.rng, id)})
+			files = append(files, model.GistFile{Filename: name, Content: strings.ReplaceAll(lang.header, "{{module}}", "example.test/snippets") + lang.block(s.rng, id, nil, "").text})
 		}
 		desc := fill(s.rng, pick(s.rng, gistDescriptions))
 		if _, err := s.svcs.Gist.Create(s.ctx, p.ID, p.Username, desc, chance(s.rng, 0.8), files); err != nil {

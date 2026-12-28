@@ -1,0 +1,34 @@
+"use strict";
+
+const DEFAULT_LIMIT = 10;
+
+class NotFound extends Error {}
+
+class Entry {
+  constructor(key, value) {
+    this.key = key;
+    this.value = value;
+  }
+}
+
+class Store {
+  constructor() {
+    this.entries = new Map();
+  }
+
+  save(entry) {
+    this.entries.set(entry.key, entry);
+  }
+
+  find(key) {
+    const entry = this.entries.get(key);
+    if (!entry) throw new NotFound(key);
+    return entry;
+  }
+
+  list(count = DEFAULT_LIMIT) {
+    return [...this.entries.values()].sort((a, b) => a.key.localeCompare(b.key)).slice(0, count);
+  }
+}
+
+module.exports = { DEFAULT_LIMIT, Entry, NotFound, Store };

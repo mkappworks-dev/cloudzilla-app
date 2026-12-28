@@ -1,0 +1,17 @@
+import type { Entry } from "./store.ts";
+
+export interface Printer {
+  print(entries: Entry[]): string;
+}
+
+export class PlainPrinter implements Printer {
+  print(entries: Entry[]): string {
+    return entries.map((entry) => `${entry.key}: ${entry.value}`).join("\n");
+  }
+}
+
+export class JSONPrinter implements Printer {
+  print(entries: Entry[]): string {
+    return JSON.stringify(entries);
+  }
+}

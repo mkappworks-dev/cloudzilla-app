@@ -1,0 +1,18 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { Service } from "../src/service.ts";
+import { NotFound } from "../src/store.ts";
+import { EmptyInput } from "../src/text.ts";
+
+test("shows what was added", () => {
+  const service = new Service();
+  assert.equal(service.addLines(["b = 2", " ", "a = 1"]), 2);
+  assert.equal(service.find("a").value, "1");
+  assert.equal(service.show(), "a: 1\nb: 2");
+});
+
+test("refuses blanks and unknown keys", () => {
+  assert.throws(() => new Service().addLines([" "]), EmptyInput);
+  assert.throws(() => new Service().find("c"), NotFound);
+});

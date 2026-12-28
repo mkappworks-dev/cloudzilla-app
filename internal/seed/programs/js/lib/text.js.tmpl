@@ -1,0 +1,26 @@
+"use strict";
+
+const SEPARATOR = "=";
+
+class EmptyInput extends Error {}
+
+function clean(items) {
+  const cleaned = items.map((item) => String(item).trim()).filter(Boolean);
+  if (cleaned.length === 0) throw new EmptyInput("nothing to read");
+  return cleaned;
+}
+
+function unique(items) {
+  return [...new Set(items)];
+}
+
+function limit(items, count) {
+  return count > 0 ? items.slice(0, count) : items;
+}
+
+function pair(line) {
+  const [key, ...rest] = line.split(SEPARATOR);
+  return [key.trim(), rest.join(SEPARATOR).trim()];
+}
+
+module.exports = { EmptyInput, clean, unique, limit, pair };

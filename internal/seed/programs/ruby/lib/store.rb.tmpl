@@ -1,0 +1,32 @@
+# frozen_string_literal: true
+
+DEFAULT_LIMIT = 10
+
+class NotFound < StandardError; end
+
+class Entry
+  attr_reader :key, :value
+
+  def initialize(key, value)
+    @key = key
+    @value = value
+  end
+end
+
+class Store
+  def initialize
+    @entries = {}
+  end
+
+  def save(entry)
+    @entries[entry.key] = entry
+  end
+
+  def find(key)
+    @entries.fetch(key) { raise NotFound, key }
+  end
+
+  def list(count = DEFAULT_LIMIT)
+    @entries.values.sort_by(&:key).first(count)
+  end
+end

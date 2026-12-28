@@ -1,0 +1,9 @@
+# frozen_string_literal: true
+
+require_relative "../lib/output"
+require_relative "../lib/service"
+
+printer = ARGV.include?("--json") ? JSONPrinter.new : PlainPrinter.new
+service = Service.new(printer: printer)
+service.add_lines(["port = 8080", "host = localhost"])
+puts service.show

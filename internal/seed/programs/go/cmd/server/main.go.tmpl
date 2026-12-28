@@ -1,0 +1,28 @@
+package main
+
+import (
+	"fmt"
+	"os"
+
+	"{{module}}/internal/app"
+	"{{module}}/internal/output"
+	"{{module}}/internal/store"
+)
+
+func main() {
+	service := app.New(store.Open(), output.Plain{Out: os.Stdout})
+	if len(os.Args) > 1 && os.Args[1] == "--json" {
+		service = app.New(store.Open(), output.JSON{Out: os.Stdout})
+	}
+	if err := run(service); err != nil {
+		fmt.Fprintln(os.Stderr, "{{name}}:", err)
+		os.Exit(1)
+	}
+}
+
+func run(service *app.Service) error {
+	if _, err := service.AddLines([]string{"port = 8080", "host = localhost"}); err != nil {
+		return err
+	}
+	return service.Show(store.DefaultLimit)
+}

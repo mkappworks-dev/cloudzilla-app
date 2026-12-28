@@ -1,0 +1,46 @@
+package text
+
+import (
+	"errors"
+	"slices"
+	"strings"
+)
+
+const Separator = "="
+
+var ErrEmpty = errors.New("nothing to read")
+
+func Clean(items []string) ([]string, error) {
+	out := make([]string, 0, len(items))
+	for _, item := range items {
+		if item = strings.TrimSpace(item); item != "" {
+			out = append(out, item)
+		}
+	}
+	if len(out) == 0 {
+		return nil, ErrEmpty
+	}
+	return out, nil
+}
+
+func Unique(items []string) []string {
+	var out []string
+	for _, item := range items {
+		if !slices.Contains(out, item) {
+			out = append(out, item)
+		}
+	}
+	return out
+}
+
+func Limit(items []string, limit int) []string {
+	if limit <= 0 || limit > len(items) {
+		return items
+	}
+	return items[:limit]
+}
+
+func Pair(line string) (key, value string) {
+	key, value, _ = strings.Cut(line, Separator)
+	return strings.TrimSpace(key), strings.TrimSpace(value)
+}

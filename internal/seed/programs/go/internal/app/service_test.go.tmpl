@@ -1,0 +1,31 @@
+package app
+
+import (
+	"errors"
+	"strings"
+	"testing"
+
+	"{{module}}/internal/output"
+	"{{module}}/internal/store"
+	"{{module}}/internal/text"
+)
+
+func TestService(t *testing.T) {
+	var out strings.Builder
+	service := New(store.Open(), output.Plain{Out: &out})
+	if _, err := service.AddLines([]string{" "}); !errors.Is(err, text.ErrEmpty) {
+		t.Errorf("AddLines of blanks = %v, want %v", err, text.ErrEmpty)
+	}
+	if n, err := service.AddLines([]string{"b = 2", "a = 1"}); n != 2 || err != nil {
+		t.Fatalf("AddLines = %d, %v", n, err)
+	}
+	if entry, err := service.Find("a"); err != nil || entry.Value != "1" {
+		t.Errorf("Find = %v, %v", entry, err)
+	}
+	if _, err := service.Find("c"); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("Find of a missing key = %v, want %v", err, store.ErrNotFound)
+	}
+	if err := service.Show(store.DefaultLimit); err != nil || out.String() != "a: 1\nb: 2\n" {
+		t.Errorf("Show wrote %q, %v", out.String(), err)
+	}
+}

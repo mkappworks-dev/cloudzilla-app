@@ -1,0 +1,31 @@
+"use strict";
+
+const { PlainPrinter } = require("./output.js");
+const { DEFAULT_LIMIT, Entry, Store } = require("./store.js");
+const { clean, pair } = require("./text.js");
+
+class Service {
+  constructor(store = new Store(), printer = new PlainPrinter()) {
+    this.store = store;
+    this.printer = printer;
+  }
+
+  addLines(lines) {
+    const cleaned = clean(lines);
+    for (const line of cleaned) {
+      const [key, value] = pair(line);
+      this.store.save(new Entry(key, value));
+    }
+    return cleaned.length;
+  }
+
+  find(key) {
+    return this.store.find(key);
+  }
+
+  show(count = DEFAULT_LIMIT) {
+    return this.printer.print(this.store.list(count));
+  }
+}
+
+module.exports = { Service };

@@ -1,0 +1,15 @@
+# frozen_string_literal: true
+
+require "json"
+
+class PlainPrinter
+  def render(entries)
+    entries.map { |entry| "#{entry.key}: #{entry.value}" }.join("\n")
+  end
+end
+
+class JSONPrinter
+  def render(entries)
+    JSON.generate(entries.map { |entry| { key: entry.key, value: entry.value } })
+  end
+end

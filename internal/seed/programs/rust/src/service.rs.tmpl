@@ -1,0 +1,31 @@
+use crate::output::Printer;
+use crate::store::{Entry, Store, StoreError};
+use crate::text::{clean, pair};
+
+pub struct Service {
+    store: Store,
+    printer: Box<dyn Printer>,
+}
+
+impl Service {
+    pub fn new(store: Store, printer: Box<dyn Printer>) -> Self {
+        Service { store, printer }
+    }
+
+    pub fn add_lines(&mut self, lines: &[String]) -> usize {
+        let cleaned = clean(lines);
+        for line in &cleaned {
+            let (key, value) = pair(line);
+            self.store.save(Entry { key, value });
+        }
+        cleaned.len()
+    }
+
+    pub fn find(&self, key: &str) -> Result<&Entry, StoreError> {
+        self.store.find(key)
+    }
+
+    pub fn show(&self, count: usize) -> String {
+        self.printer.print(&self.store.list(count))
+    }
+}

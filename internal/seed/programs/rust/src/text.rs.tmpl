@@ -1,0 +1,28 @@
+pub const SEPARATOR: char = '=';
+
+pub fn clean(items: &[String]) -> Vec<String> {
+    items
+        .iter()
+        .map(|item| item.trim().to_string())
+        .filter(|item| !item.is_empty())
+        .collect()
+}
+
+pub fn unique(items: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for item in items {
+        if !out.contains(&item) {
+            out.push(item);
+        }
+    }
+    out
+}
+
+pub fn limit(items: Vec<String>, count: usize) -> Vec<String> {
+    items.into_iter().take(count).collect()
+}
+
+pub fn pair(line: &str) -> (String, String) {
+    let (key, value) = line.split_once(SEPARATOR).unwrap_or((line, ""));
+    (key.trim().to_string(), value.trim().to_string())
+}

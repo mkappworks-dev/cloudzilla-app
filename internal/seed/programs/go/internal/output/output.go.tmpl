@@ -1,0 +1,30 @@
+package output
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+
+	"{{module}}/internal/store"
+)
+
+type Printer interface {
+	Print(entries []store.Entry) error
+}
+
+type Plain struct{ Out io.Writer }
+
+func (p Plain) Print(entries []store.Entry) error {
+	for _, entry := range entries {
+		if _, err := fmt.Fprintf(p.Out, "%s: %s\n", entry.Key, entry.Value); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+type JSON struct{ Out io.Writer }
+
+func (j JSON) Print(entries []store.Entry) error {
+	return json.NewEncoder(j.Out).Encode(entries)
+}

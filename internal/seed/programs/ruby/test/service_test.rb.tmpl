@@ -1,0 +1,18 @@
+# frozen_string_literal: true
+
+require "minitest/autorun"
+require_relative "../lib/service"
+
+class ServiceTest < Minitest::Test
+  def test_shows_what_was_added
+    service = Service.new
+    assert_equal 2, service.add_lines(["b = 2", " ", "a = 1"])
+    assert_equal "1", service.find("a").value
+    assert_equal "a: 1\nb: 2", service.show
+  end
+
+  def test_refuses_blanks_and_unknown_keys
+    assert_raises(EmptyInput) { Service.new.add_lines([" "]) }
+    assert_raises(NotFound) { Service.new.find("c") }
+  end
+end

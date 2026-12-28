@@ -1,0 +1,22 @@
+export const SEPARATOR = "=";
+
+export class EmptyInput extends Error {}
+
+export function clean(items: string[]): string[] {
+  const cleaned = items.map((item) => item.trim()).filter((item) => item.length > 0);
+  if (cleaned.length === 0) throw new EmptyInput("nothing to read");
+  return cleaned;
+}
+
+export function unique(items: string[]): string[] {
+  return [...new Set(items)];
+}
+
+export function limit(items: string[], count: number): string[] {
+  return count > 0 ? items.slice(0, count) : items;
+}
+
+export function pair(line: string): [key: string, value: string] {
+  const [key, ...rest] = line.split(SEPARATOR);
+  return [key.trim(), rest.join(SEPARATOR).trim()];
+}

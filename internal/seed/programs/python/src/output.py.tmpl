@@ -1,0 +1,12 @@
+import json
+from dataclasses import asdict
+
+
+class PlainPrinter:
+    def print(self, entries):
+        return "\n".join(f"{entry.key}: {entry.value}" for entry in entries)
+
+
+class JSONPrinter:
+    def print(self, entries):
+        return json.dumps([asdict(entry) for entry in entries])

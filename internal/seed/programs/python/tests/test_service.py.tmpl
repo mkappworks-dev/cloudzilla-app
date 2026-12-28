@@ -1,0 +1,19 @@
+import unittest
+
+from src.service import Service
+from src.store import NotFound
+from src.text import EmptyInput
+
+
+class ServiceTest(unittest.TestCase):
+    def test_shows_what_was_added(self):
+        service = Service()
+        self.assertEqual(service.add_lines(["b = 2", " ", "a = 1"]), 2)
+        self.assertEqual(service.find("a").value, "1")
+        self.assertEqual(service.show(), "a: 1\nb: 2")
+
+    def test_refuses_blanks_and_unknown_keys(self):
+        with self.assertRaises(EmptyInput):
+            Service().add_lines([" "])
+        with self.assertRaises(NotFound):
+            Service().find("c")

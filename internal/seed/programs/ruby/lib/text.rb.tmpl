@@ -1,0 +1,25 @@
+# frozen_string_literal: true
+
+SEPARATOR = "="
+
+class EmptyInput < StandardError; end
+
+def clean(items)
+  cleaned = items.map(&:strip).reject(&:empty?)
+  raise EmptyInput, "nothing to read" if cleaned.empty?
+
+  cleaned
+end
+
+def unique(items)
+  items.uniq
+end
+
+def limit(items, count)
+  count.positive? ? items.first(count) : items
+end
+
+def pair(line)
+  key, value = line.split(SEPARATOR, 2)
+  [key.strip, value.to_s.strip]
+end

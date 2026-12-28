@@ -1,0 +1,15 @@
+use {{crate}}::output::{CsvPrinter, PlainPrinter, Printer};
+use {{crate}}::service::Service;
+use {{crate}}::store::{Store, DEFAULT_LIMIT};
+
+fn main() {
+    let csv = std::env::args().any(|arg| arg == "--csv");
+    let printer: Box<dyn Printer> = if csv {
+        Box::new(CsvPrinter)
+    } else {
+        Box::new(PlainPrinter)
+    };
+    let mut service = Service::new(Store::default(), printer);
+    service.add_lines(&["port = 8080".to_string(), "host = localhost".to_string()]);
+    println!("{}", service.show(DEFAULT_LIMIT));
+}

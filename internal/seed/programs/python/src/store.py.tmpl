@@ -1,0 +1,29 @@
+from dataclasses import dataclass
+
+DEFAULT_LIMIT = 10
+
+
+class NotFound(KeyError):
+    pass
+
+
+@dataclass
+class Entry:
+    key: str
+    value: str
+
+
+class Store:
+    def __init__(self):
+        self.entries = {}
+
+    def save(self, entry):
+        self.entries[entry.key] = entry
+
+    def find(self, key):
+        if key not in self.entries:
+            raise NotFound(key)
+        return self.entries[key]
+
+    def list(self, count=DEFAULT_LIMIT):
+        return [self.entries[key] for key in sorted(self.entries)][:count]
