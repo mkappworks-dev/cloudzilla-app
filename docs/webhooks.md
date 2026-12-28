@@ -35,9 +35,11 @@ There is no event for secret scanning: alerts reach admins as [notifications](./
 Nothing is sent for a private issue: not when it is opened, closed or reopened, and not for its comments, to
 organization webhooks either. Up to v0.13.0 these were sent like any other. `refuseHiddenIssue` reads the `issue` object
 of the payload in `Dispatch`, in the retry worker and on manual redelivery, so a new event about an issue is covered as
-long as it carries that object. An issue that no longer exists counts as private, and a failed lookup sends nothing. A
-waiting retry is dropped, a redelivery gets a 422, and deliveries stored before stay in the log until
-[retention](#delivery) removes them.
+long as it carries that object. An issue that no longer exists counts as private, and a failed lookup sends nothing.
+
+A stored delivery is checked again before a retry or a redelivery (`refuseStored`), for its pull request too, which may
+have become private since. A waiting retry is dropped, and a redelivery gets a 422. The delivery stays in the log until
+[retention](#delivery) removes it.
 
 Nothing is sent for a [private branch](./private-branches.md) or its pull requests, to organization webhooks either.
 Making the branch visible sends `create` for it, and merging a private pull request into a visible branch sends one

@@ -57,25 +57,33 @@ func TestWebhooks_PrivateIssueIsNeverSent(t *testing.T) {
 	}
 }
 
-func TestWebhooks_StoredDeliveryOfAPrivateIssueIsNotSentAgain(t *testing.T) {
+func TestWebhooks_StoredDeliveryOfSomethingPrivateIsNotSentAgain(t *testing.T) {
 	e := newGitMetaEnv(t)
 	hook := e.seedHook(t, "issues")
 	issueID, _ := e.seedIssue(t, "hush", "open")
 	testutil.Exec(t, e.db, `UPDATE issues SET visibility = 'private' WHERE id = $1`, issueID)
-	stored := func(id int64) int64 {
+	pullID, _ := e.seedPull(t, "hush", "open")
+	testutil.Exec(t, e.db, `WITH l AS (INSERT INTO invite_lists (repo_id) VALUES ($1) RETURNING id)
+		UPDATE pull_requests SET head_list_id = l.id FROM l WHERE pull_requests.id = $2`, e.repoID, pullID)
+	stored := func(subject string) int64 {
 		t.Helper()
 		var d int64
 		if err := e.db.QueryRow(`INSERT INTO webhook_deliveries (webhook_id, event, payload, response_code) VALUES ($1, 'issues', $2, 200) RETURNING id`,
-			hook, fmt.Sprintf(`{"action":"opened","issue":{"id":%d,"title":"hush"}}`, id)).Scan(&d); err != nil {
+			hook, fmt.Sprintf(`{"action":"opened",%s}`, subject)).Scan(&d); err != nil {
 			t.Fatal(err)
 		}
 		return d
 	}
-	for name, id := range map[string]int64{"a private issue": issueID, "an issue that is gone": 1 << 60} {
-		d := stored(id)
+	for name, subject := range map[string]string{
+		"a private issue":             fmt.Sprintf(`"issue":{"id":%d}`, issueID),
+		"an issue that is gone":       `"issue":{"id":999999999}`,
+		"a private pull request":      fmt.Sprintf(`"pull_request":{"id":%d}`, pullID),
+		"a pull request that is gone": `"pull_request":{"id":999999999}`,
+	} {
+		d := stored(subject)
 		rr := e.do(t, metaReq{method: "POST", target: e.path("/hooks/%d/redeliver?delivery_id=%d", hook, d), token: e.owner.token})
 		wantStatus(t, rr, http.StatusUnprocessableEntity)
-		if !strings.Contains(rr.Body.String(), "private issue") {
+		if !strings.Contains(rr.Body.String(), "private or deleted") {
 			t.Errorf("%s: body = %s", name, rr.Body)
 		}
 		if n := e.count(t, `SELECT attempt_count FROM webhook_deliveries WHERE id = $1`, d); n != 1 {

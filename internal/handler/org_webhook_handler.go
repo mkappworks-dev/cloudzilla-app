@@ -206,7 +206,7 @@ func (h *Handler) RedeliverOrgWebhook(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusForbidden, "forbidden")
 		case errors.Is(err, sql.ErrNoRows):
 			writeError(w, http.StatusNotFound, "delivery not found")
-		case errors.Is(err, service.ErrHiddenIssueDelivery):
+		case errors.Is(err, service.ErrHiddenDelivery):
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		default:
 			writeError(w, http.StatusInternalServerError, "internal error")
