@@ -2,10 +2,10 @@
 // a click, Cmd/Ctrl-click, "s" and "Find symbol" work on the page itself.
 (function () {
   var page = location.pathname.split('/').pop().replace('.html', '');
-  var diff = page === 'pr_files' || page === 'commit';
+  var diff = page === 'pr_files' || page === 'commit' || page === 'compare';
   var small = matchMedia('(max-width: 1023.98px)');
   var state = new URLSearchParams(location.search).get('symbols');
-  var CODE = page === 'pr_files' ? 'td.diff-code' : page === 'commit' ? 'td.diff-text' : '.hl td.whitespace-pre';
+  var CODE = page === 'pr_files' ? 'td.diff-code' : page === 'commit' ? 'td.diff-text' : page === 'compare' ? 'details td.whitespace-pre' : '.hl td.whitespace-pre';
   var RING = 'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 
   var KNOWN = {
@@ -35,7 +35,7 @@
     GetByOwnerAndName: { kind: 'method', defs: [['internal/store/repo_store.go', 97, 'func (s *RepoStore) GetByOwnerAndName(ctx context.Context, owner, name string) (*model.Repository, error) {']], refs: [
       ['internal/service/repo_service.go', [[18, 'repo, err := s.stores.Repos.GetByOwnerAndName(ctx, owner, name)', 1]]]] }
   };
-  var DEFAULT = { blob: 'PageBlob', blame: 'New', commit: 'GetByOwnerAndName', pr_files: 'Scopes' }[page];
+  var DEFAULT = { blob: 'PageBlob', blame: 'New', commit: 'GetByOwnerAndName', pr_files: 'Scopes', compare: 'Scope' }[page];
   var STATE_NAME = { several: 'Get', large: 'Get', definition: 'New', none: 'NewRouter', find: '' };
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -127,13 +127,14 @@
     var field = box.querySelector('input'), ul = box.querySelector('ul'), at = 0;
     function paint() {
       var q = field.value.trim().toLowerCase();
-      var hits = all.filter(function (w) { return w.toLowerCase().indexOf(q) >= 0; }).slice(0, 12);
-      if (q && !hits.length) hits = [field.value.trim()];
+      var hits = all.filter(function (w) { return w.toLowerCase().indexOf(q) === 0; }).concat(all.filter(function (w) { return w.toLowerCase().indexOf(q) > 0; })).slice(0, 12);
+      if (/^[A-Za-z_$][\w$]*$/.test(field.value.trim()) && all.indexOf(field.value.trim()) < 0) hits.push(field.value.trim());
       at = Math.min(at, hits.length - 1);
       ul.innerHTML = hits.map(function (w, i) {
-        var extra = all.indexOf(w) < 0 ? '<span class="font-sans text-muted-foreground">Look in the whole repository</span>' : '<span class="font-sans text-xs text-muted-foreground">' + ((KNOWN[w] || {}).kind || '') + '</span>';
+        var extra = all.indexOf(w) < 0 ? '<span class="font-sans text-muted-foreground">Look in the whole repository</span>' : '';
         return '<li role="option" data-name="' + esc(w) + '" aria-selected="' + (i === at) + '" class="flex cursor-pointer items-center justify-between gap-3 px-4 py-1.5 max-lg:py-2.5 font-mono text-[12.5px] hover:bg-accent aria-selected:bg-accent">' + esc(w) + extra + '</li>';
       }).join('');
+      if (box.open) place();
     }
     field.addEventListener('input', function () { at = 0; paint(); });
     field.addEventListener('keydown', function (e) {

@@ -16,6 +16,7 @@
     'pr.html': [AUTHOR, COMMENTING.concat([['Author banned', 'may=author']])],
     'blob.html': SYMBOLS,
     'blame.html': SYMBOLS,
+    'compare.html': SYMBOLS,
     'refs.html': [['Private branches, viewing as', ['Creator', ''], ['Administrator', 'as=admin'], ['Invited', 'as=invited']]],
     'login.html': [['Passkeys', ['Offered', ''], ['Refused', 'passkey=failed'], ['LDAP account', 'passkey=sso'], ['Wrong address', 'passkey=host']]],
     'totp_verify.html': [['Account', ['No passkey', ''], ['Has a passkey', 'passkey=1'], ['Has a passkey, locked', 'passkey=1&locked=1']]],

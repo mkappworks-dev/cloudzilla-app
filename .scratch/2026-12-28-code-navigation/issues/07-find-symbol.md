@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 06
 
 Spec: [../spec.md](../spec.md) (The pages)
@@ -13,6 +13,6 @@ Spec: [../spec.md](../spec.md) (The pages)
 
 ## Acceptance criteria
 
-- [ ] Works with a screen reader and by keyboard alone
-- [ ] Obeys the shortcut setting and is in the `?` dialog
-- [ ] `s` does nothing while typing or in a dialog
+- [x] Works with a screen reader and by keyboard alone
+- [x] Obeys the shortcut setting and is in the `?` dialog
+- [x] `s` does nothing while typing or in a dialog

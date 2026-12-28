@@ -27,8 +27,8 @@ extension: `/pr`, `/blob`, `/settings`.
   adds "Show N more" or a "+N" chip.
 - `code-nav.js` makes `repo.html`, `tree.html`, `blob.html` and `blame.html` browsable: it lists the files, reads
   `?path=` and swaps the page without a reload.
-- `symbol-box.js` draws the box of a clicked name on `blob.html`, `blame.html`, `commit.html` and `pr_files.html`, and
-  the Find symbol field. `?symbols=<state>` opens it in one state.
+- `symbol-box.js` draws the box of a clicked name on `blob.html`, `blame.html`, `commit.html`, `compare.html` and
+  `pr_files.html`, and the Find symbol field. `?symbols=<state>` opens it in one state.
 - `contact-box.js` draws the recovery contact box of the forgot-password, dead-link and invitation pages.
 - `pull-header.js` draws the Stack and Blocked buttons of the pull request pages.
 - `private-branches.js` draws the Private marks, the Invite list dialog and the dialogs that make a branch private or

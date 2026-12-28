@@ -35,6 +35,23 @@ templ SymbolBox(enabled bool) {
 			@symbolHeader("", "")
 			<p role="status" class="px-4 py-8 text-center text-[12.5px] text-muted-foreground">This can’t be looked up. It isn’t a name in the code.</p>
 		</template>
+		<template id="symbol-find">
+			<header class="sticky top-0 z-10 flex min-h-11 items-center gap-2 border-b border-border bg-card pl-4 pr-2">
+				<h2 id="symbol-box-title" class="sr-only">Find symbol</h2>
+				<svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+				<input type="text" maxlength="200" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="symbol-names" aria-label="Find symbol" placeholder="Function, type or other name…" class="h-11 min-w-0 flex-1 bg-transparent font-mono text-[13px] max-lg:text-base placeholder:font-sans placeholder:text-muted-foreground focus:outline-hidden"/>
+				@symbolClose()
+			</header>
+			<h3 data-symbol-found class="px-4 pt-3 pb-1 text-xs font-medium text-muted-foreground"><span data-symbol-in-file>In this file</span><span data-symbol-in-diff>In the files on screen</span></h3>
+			<ul id="symbol-names" role="listbox" aria-label="Names" class="pb-2"></ul>
+			<p role="status" class="px-4 pb-4 text-[12.5px] text-muted-foreground empty:hidden"></p>
+		</template>
+		<template id="symbol-option">
+			<li role="option" class="flex cursor-pointer items-center justify-between gap-3 px-4 py-1.5 max-lg:py-2.5 font-mono text-[12.5px] hover:bg-accent aria-selected:bg-accent">
+				<span data-symbol-name class="min-w-0 truncate"></span>
+				<span data-symbol-anywhere hidden class="shrink-0 font-sans text-muted-foreground">Look in the whole repository</span>
+			</li>
+		</template>
 		<script src={ assets.URL("/static/popdown.js") } defer></script>
 		<script src={ assets.URL("/static/symbols.js") } defer></script>
 	}
@@ -46,10 +63,24 @@ templ symbolHeader(name, kind string) {
 		if kind != "" {
 			<span class="shrink-0 text-[12px] text-muted-foreground">{ kind }</span>
 		}
-		<button type="button" data-popdown-close aria-label="Close" class="ml-auto grid size-8 max-lg:size-10 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>
-		</button>
+		@symbolClose()
 	</header>
+}
+
+templ symbolClose() {
+	<button type="button" data-popdown-close aria-label="Close" class="ml-auto grid size-8 max-lg:size-10 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+		<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+	</button>
+}
+
+// FindSymbolButton is what the "s" key presses, so a page with the box needs one.
+templ FindSymbolButton(enabled bool, class string) {
+	if enabled {
+		<button type="button" data-symbol-find aria-haspopup="dialog" title="Find symbol (s)" class={ "js-only inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-input bg-card px-3 text-foreground transition-colors hover:bg-accent", class }>
+			<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2 3 1 0 2 1.5 2 3v2c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2 3-1 0-2 1.5-2 3v2c0 2-1 3-3 3"></path></svg>
+			<span data-label>Find symbol</span>
+		</button>
+	}
 }
 
 templ symbolSpinner() {

@@ -51,6 +51,7 @@ templ prToolbar(data view.PullFilesData) {
 						<span class="font-mono text-xs text-muted-foreground" x-text="$store.suggestionBatch.ids.length"></span>
 					</button>
 				}
+				@components.FindSymbolButton(data.Symbols.On(), "text-[12.5px] max-sm:w-8 max-sm:px-0 max-sm:[&_[data-label]]:sr-only max-sm:-order-1")
 				@prViewMenu()
 			</div>
 		</section>

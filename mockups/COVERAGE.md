@@ -73,10 +73,10 @@ Mocks show the happy path. These real states are not drawn:
   Reveal. `pulls.html` and `actions.html` have one private row each, `notifications.html` an invite, and `settings.html`
   the notes on webhooks and push mirrors. Not drawn: making a branch private that a mirror already copied, and a merge
   that waits for a code owner who isn't invited.
-- **Code navigation.** A click on a name in `blob.html`, `blame.html`, `commit.html` and `pr_files.html` opens the symbol
-  box, and `s` or Find symbol the name field. `?symbols=results|several|definition|loading|reading|large|busy|none|error|find`
-  opens one state. A few names have real sample results (`PageBlob`, `New`, `Get`, `RequireScope`, `Scopes`); every other
-  name shows one sample use. `compare.html` has no code rows, so the box isn't drawn there.
+- **Code navigation.** A click on a name in `blob.html`, `blame.html`, `commit.html`, `compare.html` and `pr_files.html`
+  opens the symbol box, and `s` or Find symbol the name field.
+  `?symbols=results|several|definition|loading|reading|large|busy|none|error|find` opens one state. A few names have real sample results (`PageBlob`, `New`, `Get`, `RequireScope`, `Scopes`); every other
+  name shows one sample use.
 - **PR states.** `pr.html` opens on the middle pull request of a Stack. Its Mock state button changes the state, the
   viewer, the merge box and the rest, shows only the options that apply, and stays open so they can be combined;
   `pr_files.html` has one too. The same states open through hashes, which the button keeps in the address:

@@ -43,6 +43,7 @@ templ Blob(data view.BlobData) {
 								if blobHasPreview(data) {
 									@blobViewSwitch(data)
 								}
+								@components.FindSymbolButton(data.Symbols.URL != "", "font-medium text-[13px] max-lg:w-8 max-lg:px-0 max-sm:h-7 max-sm:w-7 max-lg:[&_[data-label]]:sr-only")
 								if !data.IsBinary && data.LFSOID == "" {
 									@components.LinkButton(data.BlameURL, components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"class": "max-sm:hidden"}) {
 										<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">

@@ -2,7 +2,7 @@
   if (window.czSymbols) return;
   window.czSymbols = true;
   // The box opens this long after a click, so that a double-click that selects a word never flashes it.
-  var HOLD = 200, AGAIN = 700;
+  var HOLD = 200, AGAIN = 700, SUGGESTIONS = 12;
   var NAME = /[\p{L}_$][\p{L}\p{N}_$]*/gu;
   // Keywords, comments, strings, numbers and literals, as the highlighter marks them.
   var NOT_NAMES = /\bhl-(k|c|s|m|l)/;
@@ -36,14 +36,22 @@
   }
   function signOf(cell) { return cell.matches('.diff-code') ? cell.textContent[0] : cell.previousElementSibling.textContent.trim() || ' '; }
 
-  // An unchanged line is looked up on the new side, also in the split view's left column.
-  function placeInDiff(cell, file) {
-    var old = signOf(cell) === '-', url = old ? file.symbolsOld : file.symbolsNew;
+  function sideOf(file, old) {
+    var url = old ? file.symbolsOld : file.symbolsNew;
     if (!url) return null;
-    var params = { path: old ? file.symbolsOldPath : file.symbolsNewPath, line: lineIn(cell.parentElement, old), view: 'diff' };
+    var params = { path: old ? file.symbolsOldPath : file.symbolsNewPath, view: 'diff' };
     if (old) params.old = '1';
     if (file.symbolsPull) params.pull = file.symbolsPull;
-    return params.line && { url: url, skip: cell.matches('.diff-code') ? 1 : 0, params: params };
+    return { url: url, params: params };
+  }
+
+  // An unchanged line is looked up on the new side, also in the split view's left column.
+  function placeInDiff(cell, file) {
+    var old = signOf(cell) === '-', place = sideOf(file, old), line = place && lineIn(cell.parentElement, old);
+    if (!line) return null;
+    place.params.line = line;
+    place.skip = cell.matches('.diff-code') ? 1 : 0;
+    return place;
   }
 
   // The rows of this page's diff that show lines of one file at the commit that url reads.
@@ -216,6 +224,108 @@
     if (b.querySelector('[data-symbol-again]')) q.again = setTimeout(function () { request(q, true); }, AGAIN);
   }
 
+  // Every name on screen with a cell that has it. A name on both sides of a diff is looked up on the new one.
+  function namesOnScreen() {
+    var names = new Map();
+    document.querySelectorAll('[data-symbols] :is(td.whitespace-pre, td.diff-text)').forEach(function (cell) {
+      if (!cell.offsetParent || cellOf(cell) !== cell) return;
+      var place, walk = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) {
+        var node = walk.currentNode, mark = node.parentElement.closest('[class*="hl-"]');
+        if (mark && NOT_NAMES.test(mark.className)) continue;
+        (node.data.match(NAME) || []).forEach(function (name) {
+          var known = names.get(name);
+          if (name.length < 2 || (known && !known.params.old)) return;
+          if (place === undefined) place = placeOf(cell);
+          if (place && (!known || !place.params.old)) names.set(name, place);
+        });
+      }
+    });
+    return names;
+  }
+
+  // Where a name that is not on screen is looked up.
+  function anyPlace(names) {
+    var first = Array.from(names.values()).find(function (place) { return !place.params.old; });
+    var file = document.querySelector('[data-symbols-new]') || document.querySelector('[data-symbols]');
+    if (first || !file) return first;
+    var d = file.dataset;
+    return d.symbols ? { url: d.symbols, params: { path: d.symbolsPath, ref: d.symbolsRef, view: d.symbolsView } } : sideOf(d, !d.symbolsNew);
+  }
+
+  // Kept inside the window, because "s" also works when the button is scrolled away.
+  function rectOfButton(button) {
+    return function () {
+      var r = button.getBoundingClientRect(), top = Math.max(0, Math.min(r.top, innerHeight - r.height));
+      return { left: r.left, right: r.right, top: top, bottom: top + r.height };
+    };
+  }
+
+  function find(button) {
+    var b = box(), names = namesOnScreen(), elsewhere = anyPlace(names);
+    if (!b || !elsewhere) return;
+    cancel();
+    var all = Array.from(names.keys()).sort(function (x, y) { return x.localeCompare(y); }), shown = [], at = 0;
+    b.replaceChildren(document.getElementById('symbol-find').content.cloneNode(true));
+    b.querySelector(elsewhere.params.view === 'diff' ? '[data-symbol-in-file]' : '[data-symbol-in-diff]').remove();
+    var field = b.querySelector('input'), list = b.querySelector('ul'), heading = b.querySelector('[data-symbol-found]'), status = b.querySelector('[role=status]');
+    var rect = rectOfButton(button), focused = document.activeElement;
+    var back = focused && focused !== document.body && !b.contains(focused) ? focused : button;
+
+    function select(i) {
+      at = i;
+      Array.from(list.children).forEach(function (li, n) { li.setAttribute('aria-selected', n === at); });
+      if (shown.length) field.setAttribute('aria-activedescendant', 'symbol-name-' + at); else field.removeAttribute('aria-activedescendant');
+    }
+    function paint() {
+      var typed = field.value.trim(), q = typed.toLowerCase(), isName = (typed.match(NAME) || [])[0] === typed;
+      var starts = [], holds = [];
+      all.forEach(function (name) {
+        var i = name.toLowerCase().indexOf(q);
+        if (i >= 0) (i ? holds : starts).push(name);
+      });
+      shown = starts.concat(holds).slice(0, SUGGESTIONS);
+      heading.hidden = !shown.length;
+      if (isName && !names.has(typed)) shown.push(typed);
+      list.replaceChildren.apply(list, shown.map(function (name, i) {
+        var li = document.getElementById('symbol-option').content.cloneNode(true).firstElementChild;
+        li.id = 'symbol-name-' + i;
+        li.querySelector('[data-symbol-name]').textContent = name;
+        li.querySelector('[data-symbol-anywhere]').hidden = names.has(name);
+        return li;
+      }));
+      field.setAttribute('aria-expanded', !!shown.length);
+      status.textContent = shown.length ? '' : typed ? 'That isn’t a name.' : 'Type a name to look for it.';
+      select(names.has(typed) ? shown.indexOf(typed) : 0);
+      if (b.open) czPopdown.place();
+    }
+    function choose(name) {
+      if (!name) return;
+      var place = names.get(name) || elsewhere, params = Object.assign({}, place.params, { name: name });
+      delete params.line;
+      current = { url: place.url, params: params, name: name, rect: rect, back: back, held: true, open: true };
+      show(current);
+      request(current);
+    }
+    field.addEventListener('input', paint);
+    field.addEventListener('keydown', function (e) {
+      if (e.isComposing) return;
+      if (e.key === 'Enter') { e.preventDefault(); choose(shown[at]); return; }
+      var step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (!step || !shown.length) return;
+      e.preventDefault();
+      select((at + step + shown.length) % shown.length);
+      list.children[at].scrollIntoView({ block: 'nearest' });
+    });
+    list.addEventListener('click', function (e) {
+      var li = e.target.closest('[role=option]');
+      if (li) choose(shown[Array.prototype.indexOf.call(list.children, li)]);
+    });
+    paint();
+    czPopdown.open(b, rect, back);
+    field.focus({ preventScroll: true });
+  }
+
   // Returns false when the browser blocked the new tab, so that the box can offer the link instead.
   function follow(row, byScript) {
     var line = targets.get(row);
@@ -236,6 +346,8 @@
   document.addEventListener('click', function (e) {
     var b = box();
     if (!b) return;
+    var button = e.target.closest('[data-symbol-find]');
+    if (button) { find(button); return; }
     if (b.contains(e.target)) {
       if (e.target.closest('[data-symbol-retry]') && current) {
         current.answer = null;

@@ -29,6 +29,7 @@ templ Blame(data view.BlameData) {
 					</svg>
 					View file
 				}
+				@components.FindSymbolButton(data.Symbols.URL != "", "font-medium text-[13px] max-sm:w-8 max-sm:px-0 max-sm:[&_[data-label]]:sr-only")
 			</div>
 
 			<section class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="blame-heading">
