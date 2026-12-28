@@ -81,6 +81,7 @@ type Stores struct {
 	Gist               *GistStore
 	Topic              *TopicStore
 	CodeSearch         *CodeSearchStore
+	Symbol             *SymbolStore
 	Explore            *ExploreStore
 	Dependency         *DependencyStore
 	Advisory           *AdvisoryStore
@@ -181,6 +182,7 @@ func New(database *sql.DB) *Stores {
 		Gist:               NewGistStore(database),
 		Topic:              NewTopicStore(database),
 		CodeSearch:         NewCodeSearchStore(database),
+		Symbol:             NewSymbolStore(database),
 		Explore:            NewExploreStore(database),
 		Dependency:         NewDependencyStore(database),
 		Advisory:           NewAdvisoryStore(database),

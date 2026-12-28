@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -84,7 +85,7 @@ func TestLanguages(t *testing.T) {
 	}
 }
 
-func places(f *File) string {
+func places(f File) string {
 	var out []string
 	for _, d := range f.Definitions {
 		out = append(out, fmt.Sprintf("%s@%d:%d", d.Kind, d.Line, d.Col))
@@ -115,18 +116,19 @@ type T struct{ id int } // id
 		name      string
 		line, col int
 		want      string
-		local     string
+		local     bool
+		places    string
 	}{
-		{"parameter from inside a closure", 6, 16, "id", "parameter@3:11 4:6 6:18 10:15"},
-		{"outer variable leaves out the one that hides it", 9, 5, "x", "variable@4:1 9:5"},
-		{"inner variable", 7, 6, "x", "variable@6:2 7:6"},
-		{"field with a local's name", 14, 15, "id", ""},
-		{"called name", 9, 1, "use", ""},
-		{"end of a name is outside it", 9, 4, "", ""},
-		{"comment", 14, 27, "", ""},
-		{"past the end of a line", 4, 90, "", ""},
-		{"past the end of the file", 400, 0, "", ""},
-		{"line zero", 0, 0, "", ""},
+		{"parameter from inside a closure", 6, 16, "id", true, "parameter@3:11 4:6 6:18 10:15"},
+		{"outer variable leaves out the one that hides it", 9, 5, "x", true, "variable@4:1 9:5"},
+		{"inner variable", 7, 6, "x", true, "variable@6:2 7:6"},
+		{"field with a local's name", 14, 15, "id", false, "field@14:15"},
+		{"called name", 9, 1, "use", false, "7:2 9:1 10:11"},
+		{"end of a name is outside it", 9, 4, "", false, ""},
+		{"comment", 14, 27, "", false, ""},
+		{"past the end of a line", 4, 90, "", false, ""},
+		{"past the end of the file", 400, 0, "", false, ""},
+		{"line zero", 0, 0, "", false, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			got, ok, err := At(context.Background(), "p.go", []byte(src), tc.line, tc.col)
@@ -136,12 +138,11 @@ type T struct{ id int } // id
 			if ok != (tc.want != "") || got.Name != tc.want {
 				t.Fatalf("got %q, %v", got.Name, ok)
 			}
-			local := ""
-			if got.Local != nil {
-				local = places(got.Local)
+			if got.Local != tc.local {
+				t.Errorf("local: got %v", got.Local)
 			}
-			if local != tc.local {
-				t.Errorf("local: got %q, want %q", local, tc.local)
+			if p := places(got.Places); p != tc.places {
+				t.Errorf("places: got %q, want %q", p, tc.places)
 			}
 		})
 	}
@@ -150,11 +151,11 @@ type T struct{ id int } // id
 func TestNamedPrefersWhatOthersSee(t *testing.T) {
 	src := []byte("package p\n\nfunc a(Save int) { _ = Save }\n\nfunc b() { x.Save() }\n")
 	got, ok, err := Named(context.Background(), "p.go", src, "Save")
-	if err != nil || !ok || got.Local != nil || got.Line != 5 {
+	if err != nil || !ok || got.Local || got.Line != 5 {
 		t.Fatalf("got %+v, %v, %v", got, ok, err)
 	}
 	got, ok, err = Named(context.Background(), "p.go", src, "x")
-	if err != nil || !ok || got.Local != nil {
+	if err != nil || !ok || got.Local {
 		t.Fatalf("got %+v, %v, %v", got, ok, err)
 	}
 	if _, ok, _ = Named(context.Background(), "p.go", src, "save"); ok {
@@ -241,5 +242,54 @@ func TestHostileInput(t *testing.T) {
 	t.Logf("heap from the system: %d MB", m.HeapSys>>20)
 	if m.HeapSys > 2<<30 {
 		t.Errorf("heap grew to %d MB", m.HeapSys>>20)
+	}
+}
+
+func TestPack(t *testing.T) {
+	src, err := os.ReadFile("testdata/sample.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := Parse(context.Background(), "sample.go", src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := Pack(1, "go", f)
+	names := map[string]*File{}
+	of := func(name string) *File {
+		if names[name] == nil {
+			names[name] = &File{}
+		}
+		return names[name]
+	}
+	for _, d := range f.Definitions {
+		of(d.Name).Definitions = append(of(d.Name).Definitions, d)
+	}
+	for _, r := range f.References {
+		of(r.Name).References = append(of(r.Name).References, r)
+	}
+	for name, want := range names {
+		got, err := p.Find(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if places(got) != places(*want) {
+			t.Errorf("%s: got %s, want %s", name, places(got), places(*want))
+		}
+		if slices.Contains(p.Defines, Key(1, "go", name)) != (len(want.Definitions) > 0) || slices.Contains(p.Uses, Key(1, "go", name)) != (len(want.References) > 0) {
+			t.Errorf("%s: keys don't match", name)
+		}
+	}
+	if got, err := p.Find("Absent"); err != nil || places(got) != "" {
+		t.Errorf("got %+v, %v", got, err)
+	}
+	if _, err := (&Packed{Data: p.Data[:len(p.Data)/2]}).Find("Total"); err == nil {
+		t.Error("read half a row without an error")
+	}
+	if Key(1, "go", "Total") == Key(1, "java", "Total") {
+		t.Error("families share a key")
+	}
+	if Key(1, "go", "Total") == Key(2, "go", "Total") {
+		t.Error("repositories share a key")
 	}
 }

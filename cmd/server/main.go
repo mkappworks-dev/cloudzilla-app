@@ -169,6 +169,8 @@ func main() {
 	concurrency.Go("registry.pull_counts", func() { services.Registry.RunPullCounts(workerCtx) })
 	concurrency.Go("account_export.run", func() { services.Export.Run(workerCtx) })
 	concurrency.Go("ldap.sync", func() { services.SSO.RunLDAPSync(workerCtx) })
+	// Outside a code_navigation.enabled check: turning it off must not stop old rows from expiring.
+	concurrency.Go("symbols.run", func() { services.Symbol.Run(workerCtx) })
 	concurrency.Go("retention.sweep", func() { services.Retention.Run(workerCtx) })
 
 	// Soon after start as well as daily: an install redeployed every day would never reach a 24-hour tick.

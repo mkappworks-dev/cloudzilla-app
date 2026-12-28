@@ -403,14 +403,10 @@ func (f *File) add(o *occurrence) {
 
 func (a *analysis) target(i int) Target {
 	at := &a.names[i]
-	t := Target{Name: at.text, Use: at.use, Position: at.Position}
-	if at.owner == nil {
-		return t
-	}
-	t.Local = &File{}
+	t := Target{Name: at.text, Use: at.use, Position: at.Position, Local: at.owner != nil}
 	for j := range a.names {
 		if o := &a.names[j]; o.owner == at.owner && o.text == at.text {
-			t.Local.add(o)
+			t.Places.add(o)
 		}
 	}
 	return t

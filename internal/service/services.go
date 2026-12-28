@@ -21,6 +21,7 @@ type Services struct {
 	SSHKey             *SSHKeyService
 	SigningKey         *SigningKeyService
 	Code               *CodeService
+	Symbol             *SymbolService
 	RefAccess          *RefAccessService
 	InviteList         *InviteListService
 	Org                *OrgService
@@ -331,6 +332,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		PullRead:           NewPullReadService(stores.PullRead, stores.Pull, stores.Repo),
 		PullLineComment:    NewPullLineCommentService(stores.PullLineComment, stores.PullReviewThread, stores.Pull, stores.Repo, code).WithWriteAccess(repoSvc).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc).WithContributions(contributionSvc),
 		PullEvent:          pullEventSvc,
+		Symbol:             NewSymbolService(code, stores.Symbol, cfg.CodeNavigation),
 		Stack:              stackSvc,
 		Search:             NewSearchService(stores.Search),
 		AccessToken:        accessTokenSvc,

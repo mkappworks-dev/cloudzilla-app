@@ -105,12 +105,13 @@ type File struct {
 	References  []Reference
 }
 
-// Target is the name at a position. Local is set when its meaning ends with the file, and then holds every place.
+// Target is a name in a file, with every place in that file that means the same. Local says no other file can see it.
 type Target struct {
 	Name string
 	Use  Use
 	Position
-	Local *File
+	Local  bool
+	Places File
 }
 
 var (
