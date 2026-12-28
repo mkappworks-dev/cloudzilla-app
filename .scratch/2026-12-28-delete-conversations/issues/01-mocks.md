@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: none
 
 Spec: [../spec.md](../spec.md)
@@ -22,5 +22,5 @@ The dialogs, pages and settings, in `mockups/` only, shown to the user before an
 
 ## Acceptance criteria
 
-- [ ] Checked in light and dark at 1440, 820 and 390
-- [ ] The user has approved them in the thread
+- [x] Checked in light and dark at 1440, 820 and 390
+- [x] The user has approved them in the thread
