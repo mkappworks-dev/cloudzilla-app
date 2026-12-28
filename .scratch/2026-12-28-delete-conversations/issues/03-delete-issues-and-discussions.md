@@ -9,7 +9,7 @@ Spec: [../spec.md](../spec.md)
 
 ## What to build
 
-- `DeletionService`: checks, the purge, `cleanup` and its sweep, audit entries, the `deleted` webhook action.
+- `DeletionService`: checks, the purge, `cleanup` and its sweep, audit entries, the `deleted` webhook action (none for a private issue).
 - The dialog and its route, with the typed number and "Confirm it's you".
 - Late feed entries, notifications and deliveries are refused.
 

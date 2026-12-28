@@ -166,7 +166,10 @@ restore.
 ### Webhooks (Q16)
 
 - `issues` and `pull_request` get the action `deleted`, with `id` and `number` of the item and the repository, and no
-  title, state or branch. A pull request on a private branch sends nothing, as for its other events.
+  title, state or branch. A pull request on a private branch and a private issue send nothing, as for
+  their other events. `fix/private-issue-webhooks` adds the check for issues in the service layer: the `deleted` dispatch
+  goes through it, and whichever of the two merges second joins them. That fix may also erase stored deliveries about
+  private issues; the backfill below copes with rows that are gone.
 - Discussions have no webhook events, so they send nothing.
 - `webhook_deliveries` gets `subject_kind` and `subject_number`, filled from the stored payloads by the migration, so
   that the purge finds them without searching text.
