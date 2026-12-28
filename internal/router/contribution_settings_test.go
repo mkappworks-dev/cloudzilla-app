@@ -197,3 +197,31 @@ func TestCollaborators_ABannedOneStaysMarkedAndKeepsTheRole(t *testing.T) {
 		t.Error("the ban took the role")
 	}
 }
+
+func TestBan_CanTakeTheCollaboratorRoleToo(t *testing.T) {
+	p := newPrivateRepo(t)
+	id, _, _ := p.user("w", model.RoleWriter)
+	ban := url.Values{"username": {p.username(id)}, "remove_collaborator": {"1"}}
+	if rr := p.post(p.path+"/settings/contributions/bans", ban, p.owner); rr.Code != http.StatusSeeOther {
+		t.Fatalf("ban: %d %s", rr.Code, rr.Body)
+	}
+	if n := p.scan(`SELECT COUNT(*) FROM permissions WHERE repo_id = $1 AND user_id = $2`, p.repo.ID, id); n != 0 {
+		t.Error("the role stayed")
+	}
+	if n := p.scan(`SELECT COUNT(*) FROM repo_bans WHERE repo_id = $1 AND user_id = $2`, p.repo.ID, id); n != 1 {
+		t.Error("no ban")
+	}
+	if n := p.scan(`SELECT COUNT(*) FROM audit_log WHERE action = 'contributions.ban' AND target_id = $1 AND metadata->>'removed_role' = 'writer'`, p.repo.ID); n != 1 {
+		t.Error("the audit log doesn't name the removed role")
+	}
+}
+
+func TestBan_AnAdministratorCannotTakeAnotherOnesRoleWithIt(t *testing.T) {
+	p := newPrivateRepo(t)
+	id, _, _ := p.user("b", model.RoleAdmin)
+	_, _, admin := p.user("a", model.RoleAdmin)
+	p.post(p.path+"/settings/contributions/bans", url.Values{"username": {p.username(id)}, "remove_collaborator": {"1"}}, admin)
+	if n := p.scan(`SELECT COUNT(*) FROM permissions WHERE repo_id = $1 AND user_id = $2 AND role = 'admin'`, p.repo.ID, id); n != 1 {
+		t.Error("an administrator removed another one")
+	}
+}

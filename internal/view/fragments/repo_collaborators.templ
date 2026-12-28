@@ -20,6 +20,9 @@ templ RepoCollaborators(data view.RepoCollaboratorsFragData) {
 	<div id="repo-collaborators" class="space-y-2">
 		if data.CanManage {
 			<form
+				id="collab-add-form"
+				data-ban-dialog="add-banned-dialog"
+				data-ban-rows="data-banned"
 				hx-post={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/collaborators" }
 				hx-target="#repo-collaborators"
 				hx-swap="outerHTML"
@@ -27,6 +30,7 @@ templ RepoCollaborators(data view.RepoCollaboratorsFragData) {
 				data-confirm-identity="Add collaborator"
 				class="flex flex-wrap items-end gap-3 mb-4"
 			>
+				<input type="hidden" name="lift_ban"/>
 				<div id="collab-form-error" class="basis-full empty:hidden"></div>
 				<div class="flex-1 space-y-1.5">
 					<label for="collab-username" class="block text-xs font-medium text-muted-foreground">Username</label>
@@ -58,6 +62,8 @@ templ RepoCollaborators(data view.RepoCollaboratorsFragData) {
 					Add
 				}
 			</form>
+			// After the form: Enter presses a form's first submit button, and the dialog holds two of this form's.
+			@addBannedDialog()
 		}
 		<ul class="divide-y divide-border rounded-md border border-border bg-card">
 			<li class="px-4 py-3 flex items-center gap-3">
@@ -71,7 +77,7 @@ templ RepoCollaborators(data view.RepoCollaboratorsFragData) {
 			</li>
 			for _, collab := range data.Collabs {
 				{{ editable := data.CanManage && (data.IsOwner || collab.Role != model.RoleAdmin) }}
-				<li class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+				<li data-collaborator={ collab.Username } data-role={ string(collab.Role) } class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
 					<span class="inline-grid place-items-center h-7 w-7 rounded-full bg-muted border border-border text-xs font-medium" aria-hidden="true">
 						{ collabInitial(collab.Username) }
 					</span>
@@ -155,4 +161,28 @@ templ collaboratorRoleForm(data view.RepoCollaboratorsFragData, collab model.Per
 			}
 		}
 	</form>
+}
+
+templ addBannedDialog() {
+	@components.Dialog("add-banned-dialog") {
+		@components.DialogHeader() {
+			@components.DialogTitle("add-banned-dialog") {
+				Lift the ban on <span data-ban-name class="wrap-anywhere"></span> too?
+			}
+			@components.DialogDescription() {
+				They are banned here. While the ban stands they can only read, whatever role you give them.
+			}
+		}
+		<div class="flex flex-wrap items-center justify-end gap-2 p-5">
+			@components.DialogClose() {
+				Cancel
+			}
+			@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "form": "collab-add-form"}) {
+				Add and keep the ban
+			}
+			@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "form": "collab-add-form", "data-lift-ban": "1", "autofocus": true}) {
+				Lift the ban and add
+			}
+		</div>
+	}
 }

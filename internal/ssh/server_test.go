@@ -387,7 +387,7 @@ func TestBannedWriter_ReadsAndCantPush(t *testing.T) {
 	if got := runSSH(t, addr, key, "git-receive-pack"+path, "0000"); got.status != 0 {
 		t.Fatalf("push before the ban: %+v", got)
 	}
-	if _, err := svcs.Contribution.Ban(ctx, &model.Repository{ID: repoID, OwnerID: ownerID, OwnerName: owner, Name: repo}, ownerID, owner, "testuser_w_"+sfx); err != nil {
+	if _, err := svcs.Contribution.Ban(ctx, &model.Repository{ID: repoID, OwnerID: ownerID, OwnerName: owner, Name: repo}, ownerID, owner, "testuser_w_"+sfx, false); err != nil {
 		t.Fatal(err)
 	}
 	if got := runSSH(t, addr, key, "git-receive-pack"+path, "0000"); got != (sshResult{stderr: "You can't contribute to this repository.\n", status: 1}) {

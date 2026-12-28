@@ -184,12 +184,35 @@ func (h *Handler) AddCollaborator(w http.ResponseWriter, r *http.Request) {
 		go h.Services.Event.Record(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventMemberAdded, map[string]any{"username": username})
 	}
 
+	lifted := false
+	if r.FormValue("lift_ban") == "1" {
+		if err := h.liftBanOf(r.Context(), repo, claims, username); err != nil {
+			slog.Error("collaborator added but ban not lifted", "repo_id", repo.ID, "username", username, "error", err)
+			toast(w, "error", "They are a collaborator now, but the ban wasn't lifted. Lift it under Contributions.")
+		} else {
+			lifted = true
+		}
+	}
+
 	if r.Header.Get("HX-Request") == "true" {
+		// The ban list is outside the fragment.
+		if lifted {
+			redirectToRepoSettings(w, r, owner, repoName)
+			return
+		}
 		h.renderRepoCollaborators(w, r, owner, repoName, repo, claims.UserID)
 		return
 	}
 
 	writeJSON(w, http.StatusCreated, map[string]string{"status": "ok"})
+}
+
+func (h *Handler) liftBanOf(ctx context.Context, repo *model.Repository, claims middleware.Claims, username string) error {
+	user, err := h.Services.User.GetByUsername(ctx, username)
+	if err != nil {
+		return err
+	}
+	return h.Services.Contribution.Unban(ctx, repo, claims.UserID, claims.Username, user.ID)
 }
 
 func (h *Handler) isCollaborator(ctx context.Context, repoID int64, username string) bool {

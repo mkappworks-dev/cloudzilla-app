@@ -305,7 +305,8 @@
   </div>
   <div class="p-5">
     <div id="repo-collaborators" class="space-y-2">
-      <form class="flex flex-wrap items-end gap-3 mb-4" data-confirm-identity="Add collaborator" onsubmit="return false">
+      <form id="collab-add-form" class="flex flex-wrap items-end gap-3 mb-4" data-settings-form="Collaborator added" data-confirm-identity="Add collaborator" data-ban-dialog="add-banned-dialog" data-ban-rows="data-banned" onsubmit="return false">
+        <input type="hidden" name="lift_ban">
         <div class="flex-1 space-y-1.5">
           <label for="collab-username" class="block text-xs font-medium text-muted-foreground">Username</label>
           <input id="collab-username" data-suggest="/search/people" type="text" name="username" placeholder="e.g. ada-silva" required class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed flex-1" />
@@ -320,6 +321,7 @@
         </div>
         <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Add</button>
       </form>
+      <dialog id="add-banned-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="add-banned-dialog-title"><div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border"><h2 id="add-banned-dialog-title" class="text-base font-semibold leading-tight">Lift the ban on <span data-ban-name="" class="wrap-anywhere"></span> too?</h2><p class="text-[13px] text-muted-foreground leading-snug">They are banned here. While the ban stands they can only read, whatever role you give them.</p></div><div class="flex flex-wrap items-center justify-end gap-2 p-5"><form method="dialog" class="contents"><button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent h-9 px-4 text-sm" type="submit">Cancel</button></form><button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent h-9 px-4 text-sm" form="collab-add-form" type="submit">Add and keep the ban</button><button autofocus="" class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm" data-lift-ban="1" form="collab-add-form" type="submit">Lift the ban and add</button></div></dialog>
       <ul class="divide-y divide-border rounded-md border border-border bg-card">
         <li class="px-4 py-3 flex items-center gap-3">
           <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="mkappworks">M</span>
@@ -329,7 +331,7 @@
           </div>
           
         </li>
-        <li class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <li data-collaborator="daisy" data-role="admin" class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
           <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="daisy">D</span>
           <div class="min-w-0 flex-1 basis-40">
             <div class="flex items-center gap-2"><p class="truncate text-sm font-medium text-foreground">daisy</p></div>
@@ -341,7 +343,7 @@
             <button type="button" data-remove="li" data-confirm-title="Remove daisy from this repository?" data-confirm="daisy will lose access to cloudzilla. You can add them back later." data-confirm-label="Remove" data-confirm-danger data-toast="Collaborator removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button>
           </div>
         </li>
-        <li class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <li data-collaborator="rchen" data-role="writer" class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
           <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="rchen">R</span>
           <div class="min-w-0 flex-1 basis-40">
             <div class="flex items-center gap-2"><p class="truncate text-sm font-medium text-foreground">rchen</p></div>
@@ -353,7 +355,7 @@
             <button type="button" data-remove="li" data-confirm-title="Remove rchen from this repository?" data-confirm="rchen will lose access to cloudzilla. You can add them back later." data-confirm-label="Remove" data-confirm-danger data-toast="Collaborator removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button>
           </div>
         </li>
-        <li class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <li data-collaborator="priya" data-role="reader" class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
           <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="priya">P</span>
           <div class="min-w-0 flex-1 basis-40">
             <div class="flex items-center gap-2"><p class="truncate text-sm font-medium text-foreground">priya</p></div>
@@ -365,7 +367,7 @@
             <button type="button" data-remove="li" data-confirm-title="Remove priya from this repository?" data-confirm="priya will lose access to cloudzilla. You can add them back later." data-confirm-label="Remove" data-confirm-danger data-toast="Collaborator removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-8 px-3 text-[13px] border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive">Remove</button>
           </div>
         </li>
-        <li class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <li data-collaborator="mallory" data-role="writer" class="px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
           <span class="inline-grid place-items-center shrink-0 rounded-full bg-muted border border-border font-medium text-muted-foreground h-7 w-7 text-xs" role="img" aria-label="mallory">M</span>
           <div class="min-w-0 flex-1 basis-40">
             <div class="flex items-center gap-2"><p class="truncate text-sm font-medium text-foreground">mallory</p><span class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border font-medium h-[22px] px-2 text-xs bg-destructive/15 text-destructive border-destructive/30">Banned</span></div>
@@ -462,17 +464,18 @@
       <h3 class="text-sm font-medium">Banned people</h3>
       <p class="mt-0.5 text-xs text-muted-foreground">They can still read, clone and fork, but can't open, comment, react or push here, whatever their role. They aren't notified.</p>
     </div>
-      <form onsubmit="return false" class="flex flex-col gap-2 sm:flex-row sm:items-end">
-        <div class="min-w-0 flex-1 space-y-1.5"><label for="ct-ban" class="block text-xs font-medium text-muted-foreground">Username</label><input id="ct-ban" data-suggest="/search/people" type="text" placeholder="e.g. mallory" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed" /></div>
+      <form id="contribution-ban-form" data-settings-form="Account banned" data-ban-dialog="ban-collaborator-dialog" data-ban-rows="data-collaborator" onsubmit="return false" class="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <div class="min-w-0 flex-1 space-y-1.5"><label for="ct-ban" class="block text-xs font-medium text-muted-foreground">Username</label><input id="ct-ban" name="username" required data-suggest="/search/people" type="text" placeholder="e.g. mallory" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed" /></div>
         <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive max-sm:self-start">Ban</button>
       </form>
     <ul class="divide-y divide-border rounded-md border border-border bg-card">
-        <li class="px-4 py-3 flex items-center gap-3">
+        <li data-banned="mallory" class="px-4 py-3 flex items-center gap-3">
           <span class="inline-grid place-items-center h-7 w-7 shrink-0 rounded-full bg-muted border border-border text-xs font-medium" aria-hidden="true">M</span>
           <div class="min-w-0 flex-1"><p class="truncate text-sm font-medium text-foreground">mallory</p><p class="text-xs text-muted-foreground">Banned by mkappworks on Dec 27, 2026</p></div>
           <button type="button" data-remove="li" data-confirm-title="Lift the ban on mallory?" data-confirm="They can contribute again as the levels above allow. Their open pull requests catch up with their branches." data-confirm-label="Lift ban" data-toast="Ban lifted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Lift ban</button>
         </li>
     </ul>
+    <dialog id="ban-collaborator-dialog" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[480px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[28vh] mb-auto translate-y-[min(0px,calc(100dvh-28vh-1rem-100%))] backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in" aria-labelledby="ban-collaborator-dialog-title"><div class="sticky top-0 z-10 bg-popover flex flex-col gap-1 p-5 border-b border-border"><h2 id="ban-collaborator-dialog-title" class="text-base font-semibold leading-tight">Ban <span data-ban-name="" class="wrap-anywhere"></span>?</h2><p class="text-[13px] text-muted-foreground leading-snug">They are <span data-ban-role=""></span> here. A ban stops them from changing anything, whatever their role.</p></div><div class="p-5 text-sm"><label class="flex items-start gap-2 cursor-pointer"><input type="checkbox" name="remove_collaborator" value="1" form="contribution-ban-form" aria-describedby="ban-collaborator-hint" class="mt-0.5 rounded-sm border-input accent-foreground"> Also remove them from collaborators</label><p id="ban-collaborator-hint" class="mt-1 pl-[21px] text-xs text-muted-foreground">If you leave them in the list, their role works again when the ban is lifted. </p></div><div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border"><form method="dialog" class="contents"><button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent h-9 px-4 text-sm" type="submit">Cancel</button></form><button class="inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-destructive-fill text-destructive-fill-foreground hover:bg-destructive-fill/90 h-9 px-4 text-sm" form="contribution-ban-form" type="submit">Ban</button></div></dialog>
   </div>
 </div>
 <div id="deploy-keys" class="mb-0 scroll-mt-16 lg:scroll-mt-6"></div>
@@ -1904,6 +1907,7 @@ vendor/**</textarea>
 <script src="identity-dialog.js"></script>
 <script src="settings-json.js"></script>
 <script src="/assets/settings-sections.js" defer></script>
+<script src="/assets/ban-dialogs.js"></script>
 <script>
 document.addEventListener('input', function (e) {
   var t = e.target;

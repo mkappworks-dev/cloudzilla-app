@@ -34,7 +34,7 @@ func (h *Handler) contributionSettings(ctx context.Context, repo *model.Reposito
 	if err != nil {
 		return view.ContributionSettings{}, err
 	}
-	return view.ContributionSettings{Owner: repo.OwnerName, RepoName: repo.Name, Levels: levels, Approved: approved, Bans: bans}, nil
+	return view.ContributionSettings{Owner: repo.OwnerName, RepoName: repo.Name, Levels: levels, Approved: approved, Bans: bans, Private: repo.Private, InOrg: repo.OrgID != 0}, nil
 }
 
 // changeContributions leaves the manage check to the service, which every change goes through.
@@ -105,7 +105,7 @@ func (h *Handler) RemoveApprovedContributor(w http.ResponseWriter, r *http.Reque
 
 func (h *Handler) BanContributor(w http.ResponseWriter, r *http.Request) {
 	h.changeContributions(w, r, contributionBansFormError, func(repo *model.Repository, userID int64, username string) error {
-		added, err := h.Services.Contribution.Ban(r.Context(), repo, userID, username, r.PostFormValue("username"))
+		added, err := h.Services.Contribution.Ban(r.Context(), repo, userID, username, r.PostFormValue("username"), r.PostFormValue("remove_collaborator") == "1")
 		if err == nil && !added {
 			return service.ContributionProblem("They are banned already.")
 		}

@@ -320,6 +320,8 @@ type ContributionSettings struct {
 	Levels   model.ContributionLevels
 	Approved []model.ApprovedContributor
 	Bans     []model.RepoBan
+	Private  bool
+	InOrg    bool
 }
 
 type RepoTransfersData struct {

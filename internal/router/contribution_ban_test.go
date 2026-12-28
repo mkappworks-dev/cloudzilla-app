@@ -19,7 +19,7 @@ const banned = "You can't contribute to this repository."
 
 func (p *privateRepo) ban(id int64) {
 	p.t.Helper()
-	if _, err := store.NewContributionStore(p.db).Ban(context.Background(), p.repo.ID, id, p.invitedID); err != nil {
+	if _, _, err := store.NewContributionStore(p.db).Ban(context.Background(), p.repo.ID, id, p.invitedID, false); err != nil {
 		p.t.Fatal(err)
 	}
 }
@@ -165,7 +165,7 @@ func TestBan_StopsLFSUploads(t *testing.T) {
 	if code, _ := e.batch(t, "pub", basic(e.readerPAT), "upload", oid, len(content)); code != http.StatusOK {
 		t.Fatalf("a writer's upload: %d", code)
 	}
-	if _, err := store.NewContributionStore(e.db).Ban(context.Background(), e.pub.ID, e.readerID, e.ownerID); err != nil {
+	if _, _, err := store.NewContributionStore(e.db).Ban(context.Background(), e.pub.ID, e.readerID, e.ownerID, false); err != nil {
 		t.Fatal(err)
 	}
 	if code, _ := e.batch(t, "pub", basic(e.readerPAT), "upload", oid, len(content)); code != http.StatusForbidden {
@@ -187,7 +187,7 @@ func TestBan_StopsPackagePushes(t *testing.T) {
 	if got := granted(e.pubImage) + ", " + granted(e.newImage); !strings.Contains(got, "push") {
 		t.Fatalf("a writer is granted %q", got)
 	}
-	if _, err := store.NewContributionStore(e.db).Ban(context.Background(), e.pubRepoID, e.strangerID, e.ownerID); err != nil {
+	if _, _, err := store.NewContributionStore(e.db).Ban(context.Background(), e.pubRepoID, e.strangerID, e.ownerID, false); err != nil {
 		t.Fatal(err)
 	}
 	if got := granted(e.pubImage); got != "pull" {

@@ -178,25 +178,33 @@ func (s *ContributionStore) Banned(ctx context.Context, repoID int64, userIDs ..
 }
 
 // Ban also takes the account off the approved list. It is false when the account was banned already.
-func (s *ContributionStore) Ban(ctx context.Context, repoID, userID, bannedBy int64) (bool, error) {
+// Ban reports whether the account wasn't banned already. removeRole takes its collaborator role too, but only with a new
+// ban, and reports the role it had.
+func (s *ContributionStore) Ban(ctx context.Context, repoID, userID, bannedBy int64, removeRole bool) (added bool, removed string, err error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return false, fmt.Errorf("repo ban: %w", err)
+		return false, "", fmt.Errorf("repo ban: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
 	res, err := tx.ExecContext(ctx,
 		`INSERT INTO repo_bans (repo_id, user_id, banned_by) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, repoID, userID, bannedBy)
 	if err != nil {
-		return false, fmt.Errorf("repo ban: %w", err)
+		return false, "", fmt.Errorf("repo ban: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM repo_approved_contributors WHERE repo_id = $1 AND user_id = $2`, repoID, userID); err != nil {
-		return false, fmt.Errorf("repo ban: %w", err)
+		return false, "", fmt.Errorf("repo ban: %w", err)
 	}
 	n, err := res.RowsAffected()
 	if err != nil {
-		return false, err
+		return false, "", err
 	}
-	return n > 0, tx.Commit()
+	if n > 0 && removeRole {
+		err := tx.QueryRowContext(ctx, `DELETE FROM permissions WHERE repo_id = $1 AND user_id = $2 RETURNING role`, repoID, userID).Scan(&removed)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return false, "", fmt.Errorf("repo ban: %w", err)
+		}
+	}
+	return n > 0, removed, tx.Commit()
 }
 
 func (s *ContributionStore) Unban(ctx context.Context, repoID, userID int64) (bool, error) {

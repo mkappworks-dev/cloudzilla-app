@@ -17,7 +17,7 @@ import (
 )
 
 func (e *ciEnv) ban(repo *model.Repository, by, who ciUser) error {
-	_, err := e.svcs.Contribution.Ban(testCtx, repo, by.id, by.name, who.name)
+	_, err := e.svcs.Contribution.Ban(testCtx, repo, by.id, by.name, who.name, false)
 	return err
 }
 
@@ -151,7 +151,7 @@ func TestBan_TakesTheApprovalAwayAndIsAudited(t *testing.T) {
 	if approved, err := store.NewContributionStore(e.db).ListApproved(testCtx, e.repo.ID); err != nil || len(approved) != 0 {
 		t.Errorf("still approved: %v %v", approved, err)
 	}
-	if added, err := e.svcs.Contribution.Ban(testCtx, e.repo, e.owner.id, e.owner.name, "@"+u.name); err != nil || added {
+	if added, err := e.svcs.Contribution.Ban(testCtx, e.repo, e.owner.id, e.owner.name, "@"+u.name, false); err != nil || added {
 		t.Errorf("a second ban: %v %v", added, err)
 	}
 	bans, err := e.svcs.Contribution.Bans(testCtx, e.repo.ID)

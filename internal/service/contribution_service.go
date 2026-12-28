@@ -320,8 +320,8 @@ func (s *ContributionService) tellApproved(ctx context.Context, repo *model.Repo
 	}
 }
 
-// Ban reports whether the account wasn't banned already.
-func (s *ContributionService) Ban(ctx context.Context, repo *model.Repository, actorID int64, actorName, username string) (bool, error) {
+// Ban reports whether the account wasn't banned already. removeRole takes its collaborator role as well.
+func (s *ContributionService) Ban(ctx context.Context, repo *model.Repository, actorID int64, actorName, username string, removeRole bool) (bool, error) {
 	if !s.repos.CanManage(ctx, repo, actorID) {
 		return false, ErrForbidden
 	}
@@ -345,11 +345,15 @@ func (s *ContributionService) Ban(ctx context.Context, repo *model.Repository, a
 	if err := s.mayBan(ctx, repo, actorID, user.ID); err != nil {
 		return false, err
 	}
-	added, err := s.store.Ban(ctx, repo.ID, user.ID, actorID)
+	added, removed, err := s.store.Ban(ctx, repo.ID, user.ID, actorID, removeRole)
 	if err != nil || !added {
 		return false, err
 	}
-	s.record(ctx, repo, actorID, actorName, model.AuditActionContributionsBan, map[string]any{"username": user.Username})
+	meta := map[string]any{"username": user.Username}
+	if removed != "" {
+		meta["removed_role"] = removed
+	}
+	s.record(ctx, repo, actorID, actorName, model.AuditActionContributionsBan, meta)
 	return true, nil
 }
 

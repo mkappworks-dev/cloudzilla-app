@@ -63,7 +63,7 @@ templ contributionsSection(data view.ContributionSettings) {
 				<h3 class="text-sm font-medium">Banned people</h3>
 				<p class="mt-0.5 text-xs text-muted-foreground">They can still read, clone and fork, but can't open, comment, react or push here, whatever their role. They aren't notified.</p>
 			</div>
-			<form hx-post={ contributionsURL(data) + "/bans" } hx-swap="none" data-toast="Account banned" class="flex flex-col gap-2">
+			<form id="contribution-ban-form" hx-post={ contributionsURL(data) + "/bans" } hx-swap="none" data-toast="Account banned" data-ban-dialog="ban-collaborator-dialog" data-ban-rows="data-collaborator" class="flex flex-col gap-2">
 				<div id="contribution-bans-form-error" class="empty:hidden"></div>
 				@contributionNameRow("contribution-ban", "username", "Username", "e.g. mallory", components.SuggestPeople) {
 					@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "class": "max-sm:self-start"}) {
@@ -78,7 +78,43 @@ templ contributionsSection(data view.ContributionSettings) {
 					}
 				</ul>
 			}
+			@banCollaboratorDialog(data)
 		</div>
+	}
+}
+
+templ banCollaboratorDialog(data view.ContributionSettings) {
+	@components.Dialog("ban-collaborator-dialog") {
+		@components.DialogHeader() {
+			@components.DialogTitle("ban-collaborator-dialog") {
+				Ban <span data-ban-name class="wrap-anywhere"></span>?
+			}
+			@components.DialogDescription() {
+				They are <span data-ban-role></span> here. A ban stops them from changing anything, whatever their role.
+			}
+		}
+		@components.DialogBody() {
+			<label class="flex items-start gap-2 cursor-pointer">
+				<input type="checkbox" name="remove_collaborator" value="1" form="contribution-ban-form" aria-describedby="ban-collaborator-hint" class="mt-0.5 rounded-sm border-input accent-foreground"/>
+				Also remove them from collaborators
+			</label>
+			<p id="ban-collaborator-hint" class="mt-1 pl-[21px] text-xs text-muted-foreground">
+				If you leave them in the list, their role works again when the ban is lifted.
+				if data.Private && data.InOrg {
+					If you remove them, they can't read this private repository unless a team gives them access.
+				} else if data.Private {
+					If you remove them, they can't read this private repository.
+				}
+			</p>
+		}
+		@components.DialogFooter() {
+			@components.DialogClose() {
+				Cancel
+			}
+			@components.Button(components.ButtonDestructive, components.ButtonSizeDefault, templ.Attributes{"type": "submit", "form": "contribution-ban-form"}) {
+				Ban
+			}
+		}
 	}
 }
 
@@ -112,6 +148,7 @@ templ contributionNameRow(id, name, label, placeholder, suggest string) {
 }
 
 type contributorRowData struct {
+	Banned                       string
 	Name, Detail                 string
 	Button, URL                  string
 	ConfirmTitle, Confirm, Toast string
@@ -140,7 +177,7 @@ func approvedRow(d view.ContributionSettings, c model.ApprovedContributor) contr
 
 func banRow(d view.ContributionSettings, b model.RepoBan) contributorRowData {
 	return contributorRowData{
-		Name: b.Username, Detail: byOn("Banned", b.BannedBy, b.CreatedAt),
+		Banned: b.Username, Name: b.Username, Detail: byOn("Banned", b.BannedBy, b.CreatedAt),
 		Button: "Lift ban", URL: contributionsURL(d) + "/bans/" + strconv.FormatInt(b.UserID, 10) + "/delete",
 		ConfirmTitle: "Lift the ban on " + b.Username + "?",
 		Confirm:      "They can contribute again as the levels above allow. Their open pull requests catch up with their branches.",
@@ -163,7 +200,12 @@ func initialOf(name string) string {
 }
 
 templ contributorRow(row contributorRowData) {
-	<li class="px-4 py-3 flex items-center gap-3">
+	<li
+		if row.Banned != "" {
+			data-banned={ row.Banned }
+		}
+		class="px-4 py-3 flex items-center gap-3"
+	>
 		<span class="inline-grid place-items-center h-7 w-7 shrink-0 rounded-full bg-muted border border-border text-xs font-medium" aria-hidden="true">{ initialOf(row.Name) }</span>
 		<div class="min-w-0 flex-1">
 			<p class="truncate text-sm font-medium text-foreground">{ row.Name }</p>

@@ -34,6 +34,8 @@ const TOOLBAR_ROUTE = "/assets/markdown-toolbar.js";
 const TOOLBAR_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "markdown-toolbar.js");
 const SUGGEST_ROUTE = "/assets/name-suggest.js";
 const SUGGEST_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "name-suggest.js");
+const BAN_ROUTE = "/assets/ban-dialogs.js";
+const BAN_FILE = path.join(ROOT, "..", "cmd", "server", "frontend", "static", "ban-dialogs.js");
 const NAMES = [
   ["user", "ada-silva"], ["user", "adrian-kowal"], ["user", "aiko-tanaka"], ["user", "daisy"], ["user", "mallory"],
   ["user", "mariam"], ["user", "mkappworks"], ["user", "priya"], ["user", "rchen"],
@@ -148,6 +150,8 @@ http
         file = POPOVER_FILE;
       } else if (pathname === SUGGEST_ROUTE) {
         file = SUGGEST_FILE;
+      } else if (pathname === BAN_ROUTE) {
+        file = BAN_FILE;
       } else if (pathname === TOOLBAR_ROUTE) {
         file = TOOLBAR_FILE;
       } else {
