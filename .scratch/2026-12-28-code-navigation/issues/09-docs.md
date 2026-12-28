@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04, 05, 06, 07, 08
 
 Spec: [../spec.md](../spec.md) (all)
@@ -16,6 +16,6 @@ Spec: [../spec.md](../spec.md) (all)
 
 ## Acceptance criteria
 
-- [ ] The docs say which languages work and what isn't supported
-- [ ] Build and lookup times on a large repository are in the PR
-- [ ] Unit and integration tests, lint and format pass; `/code-review` and `/security-review` findings are fixed
+- [x] The docs say which languages work and what isn't supported
+- [x] Build and lookup times on a large repository are in the PR
+- [x] Unit and integration tests, lint and format pass; `/code-review` and `/security-review` findings are fixed
