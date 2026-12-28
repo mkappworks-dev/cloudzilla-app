@@ -81,6 +81,7 @@
     else if (state === 'none' || !rows.length) body = empty('Nothing to list. This file defines no functions, types or other names.');
     else if (state === 'large') body = empty('This file is too large for an outline. The limit is 512 KB.');
     else if (state === 'skipped') body = empty('This file couldn’t be read for an outline.');
+    else if (state === 'busy') body = empty('The server is busy. <button type="button" class="font-medium text-foreground underline underline-offset-2">Try again</button>');
     else if (state === 'error') body = '<p role="alert" class="m-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">That didn’t reach the server. <button type="button" class="font-medium underline underline-offset-2">Try again</button></p>';
     else {
       if (rows.filter(function (r) { return !r.owner; }).length > FILTER_ABOVE) {

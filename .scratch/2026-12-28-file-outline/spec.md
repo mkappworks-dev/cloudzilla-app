@@ -54,12 +54,16 @@ the reader scrolls the outline marks where they are.
 - Nothing is parsed for the page itself. The outline is a second request, sent only when it is open, and the parse is not
   stored: it took 0.7 ms for the median file of this repository, 3.5 ms at the 95th percentile and 22 ms at most.
 - The parser's limits for hostile files apply unchanged.
-- It parses through `analyse`, so it shares the one limit on parses at once with index builds and lookups. It adds no
-  second limit beside it, and doesn't depend on a cache of parsed names.
+- It parses through `analyse`, so it shares the server's one budget of parses with index builds and lookups, and doesn't
+  depend on a cache of parsed names. It never asks for a parse while holding a slot of that budget, which would deadlock.
+- One outline is parsed or queued for that budget at a time on the whole server, so a lookup has at most one outline
+  ahead of it. Up to 8 more wait their turn before it, and any after that are told the server is busy. A slow 512 KiB
+  file can take the whole budget for about a second, so a rate limit alone would let one person hold up every lookup.
+- Waiting ends with the request, so a reader who leaves the page gives up the place.
 - `GET /{owner}/{repo}/outline/{sha}?path=` answers with an HTML fragment. It takes a `RefView` and asks `EnabledFor`
   first; a hidden commit, a missing one, a missing file and a switched-off repository all answer `404`.
-- It has a limit of its own, 120 a minute per person, by address when signed out, so that opening files doesn't use up
-  the symbol lookups.
+- It has a limit of its own, 60 a minute per person, by address when signed out, so that opening files doesn't use up the
+  symbol lookups.
 - A file's content never changes at a commit, but who may see it does, so the answer isn't cached by shared caches.
 
 ### The page (Q1, Q2, Q7, Q8, Q9)
@@ -104,6 +108,7 @@ the reader scrolls the outline marks where they are.
 | The parser gave up                 | This file couldn’t be read for an outline.                                 |
 | The parser skipped a part          | The list, under "Part of this file couldn’t be read, so names may be missing." |
 | Over 1,000 entries                 | The list, under "Showing the first 1,000 names."                           |
+| Eight outlines wait already        | The server is busy. Try again                                              |
 | The request failed                 | The reason, and Try again                                                  |
 
 ### Switches (Q10)

@@ -80,8 +80,8 @@ Mocks show the happy path. These real states are not drawn:
 - **Page width.** From 1500px a button in the header of `blob.html` lets the page use the whole window. `?wide=1`.
 - **File outline.** `blob.html` lists the open file's names, or a Markdown file's headings, from Outline or `o`: a
   column from 1280px, a box from 1024px and a sheet below. `code_service.go` has the long sample.
-  `?outline=open|filter|loading|partly|cut|none|large|skipped|error` opens one state. Opening a result marks its line
-  and the name in it.
+  `?outline=open|filter|loading|partly|cut|none|large|skipped|busy|error` opens one state. Opening a result marks its
+  line and the name in it.
 - **PR states.** `pr.html` opens on the middle pull request of a Stack. Its Mock state button changes the state, the
   viewer, the merge box and the rest, shows only the options that apply, and stays open so they can be combined;
   `pr_files.html` has one too. The same states open through hashes, which the button keeps in the address:

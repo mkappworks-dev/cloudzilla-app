@@ -3,7 +3,7 @@
   var status = function (label, state) { return [label, 'id=1&state=' + state]; };
   var SYMBOLS = [['Symbol box', ['Closed', ''], ['Results', 'symbols=results'], ['Several definitions', 'symbols=several'], ['On the definition', 'symbols=definition'], ['Looking up', 'symbols=loading'], ['Still reading', 'symbols=reading'], ['Too large', 'symbols=large'], ['Server busy', 'symbols=busy'], ['Nothing found', 'symbols=none'], ['Error', 'symbols=error'], ['Find symbol', 'symbols=find']]];
   var LONG = 'path=internal/service/code_service.go&outline=';
-  var OUTLINE = ['Outline', ['Open', LONG + 'open'], ['Filtered', LONG + 'filter'], ['Markdown', 'state=markdown&outline=open'], ['Loading', LONG + 'loading'], ['Partly read', LONG + 'partly'], ['Cut short', LONG + 'cut'], ['No names', LONG + 'none'], ['Too large', LONG + 'large'], ['Not readable', LONG + 'skipped'], ['Error', LONG + 'error']];
+  var OUTLINE = ['Outline', ['Open', LONG + 'open'], ['Filtered', LONG + 'filter'], ['Markdown', 'state=markdown&outline=open'], ['Loading', LONG + 'loading'], ['Partly read', LONG + 'partly'], ['Cut short', LONG + 'cut'], ['No names', LONG + 'none'], ['Too large', LONG + 'large'], ['Not readable', LONG + 'skipped'], ['Server busy', LONG + 'busy'], ['Error', LONG + 'error']];
   var REFUSED = [['Allowed', ''], ['Not approved', 'may=approved'], ['Signed out', 'may=anon'], ['Banned', 'may=banned']];
   var OPENING = ['Opening one'].concat(REFUSED), COMMENTING = ['Commenting'].concat(REFUSED);
   var PAGES = {
