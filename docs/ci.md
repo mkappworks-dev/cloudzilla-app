@@ -326,7 +326,8 @@ name left out is `none`. **Without the key the token has `contents: read` and `p
 
 Merging, updating a branch and anything else that moves a branch through a pull request needs `contents: write` and
 `pull-requests: write`. GitHub's other names (`checks`, `id-token`, `deployments` and so on) fail the parse as not
-supported. A fork pull request's Run never gets more than `read`, whatever its Workflow says.
+supported. A fork pull request's Run never gets more than `read`, whatever its Workflow says. A repository's
+[contribution levels](./contributions.md#levels) don't stop a token that may write.
 
 The set is worked out when the Run is created, kept with the Job, and worked out again for a re-run. The Job's log opens
 with it, under **Set up job**. The runner masks the token in the log, and the server masks anything of its shape again.
@@ -1002,7 +1003,8 @@ makes a new Run that waits again, so approving version 1 never covers version 2.
 [actions and called Workflows](#actions) of the Run and marks those the pull request changes. Nothing is fetched from
 another host before the approval, unless the fork's `.cloudzilla/workflows/` and `.cloudzilla/actions/` are the same as
 the base branch's. An approved fork Run gets no secrets, and its [Workflow token](#the-workflow-token) only reads the
-base repository, for as long as the pull request's author can read it too. A reader never sees **Approve**.
+base repository, for as long as the pull request's author can read it too. A reader never sees **Approve**, and being an
+[approved contributor](./contributions.md#approved-contributors) spares nobody the approval.
 
 A fork pull request is a [cross-repository pull request](./pr-merge.md#pull-requests-from-a-fork): its Run belongs to
 the base repository, but the commit lives in the head repository, so the Job's clone URL and its per-job token point at

@@ -1,0 +1,121 @@
+# Who can contribute
+
+**Settings → Contributions** sets who can open pull requests, open issues, start discussions and comment, keeps one list
+of approved contributors, and bans people from the repository. `ContributionService` holds the rules. None of it is
+about pushing, which always needs write access ([access-control](./access-control.md#repository-roles)).
+
+## Levels
+
+| Level      | Who passes                                           |
+| ---------- | ---------------------------------------------------- |
+| `everyone` | Every signed-in account that can read the repository |
+| `approved` | People with write access and approved contributors   |
+| `writers`  | People with write access                             |
+
+| Action             | Covers                                                                   | Default    |
+| ------------------ | ------------------------------------------------------------------------ | ---------- |
+| Open pull requests | From a fork or from a branch                                             | `everyone` |
+| Open issues        | A private issue needs write access at every level                        | `everyone` |
+| Start discussions  | Replies count as comments                                                | `writers`  |
+| Comment and react  | Issues, pull requests, line comments, discussion replies, every reaction | `everyone` |
+
+- A level only adds a condition to `CanRead`. Features that are off, mirrors, archived repositories and locks answer as
+  they do without it.
+- **Authors can always comment and react on what they opened**, unless it is locked or they are banned.
+- **The Workflow token passes every level** for what its [`permissions`](./ci.md#the-workflow-token) let it write. A
+  fork's Run has a token that only reads, so it opens nothing.
+- [Admin mode](./access-control.md#admin-mode) passes every level and every ban, and is audited.
+- Personal access tokens, OAuth apps and `cz` act as their user. Deploy keys can't open anything.
+
+## Approved contributors
+
+The list holds accounts and, in an organization's repository, that organization's teams. It gives no role: no push, no
+private branch, no private issue, and a fork's Runs still wait for approval.
+
+- An account must be able to read the repository when it is added. If it loses that access, its entry has no effect
+  until the access is back.
+- An addition works at once. The account is [notified](./notifications.md) (`contributor_approved`) when a level uses
+  the list and it can't write already. A team notifies nobody.
+- The list stays while no level uses it.
+- Administrators alone see and change the list and the bans. A refused person learns the level, never a name.
+
+## Bans
+
+A ban stops one account from changing anything in one repository until somebody lifts it.
+
+- **It caps the role at `reader`.** `RepoStore.EffectiveRole` and its SQL forms do that, so everything that asks
+  `CanWrite` or `CanManage` refuses a banned collaborator or team member: pushes, branches, tags, merges, reviews,
+  releases, the wiki and packages.
+- **It refuses what needs only read access**: the four actions, on their own threads too, editing and deleting their own
+  comments, resolving conversations, uploading attachments and deciding on deployments.
+- Reading, cloning, forking, starring and watching stay. To end reading in a private repository, remove the role as
+  well.
+- The owner, the owners of the organization and yourself can't be banned. Only the repository's owner can ban an `admin`
+  or lift that ban.
+- A ban takes the account off the approved list, and beats a team on it.
+- **Their open pull requests from forks stay open and stop following the fork.** Nothing pushed to the fork reaches
+  them, also when somebody else pushed it, and reopening one leaves its head where it was. People with write access see
+  a note. Lifting the ban catches the heads up.
+- The person gets no notification and no reason. The ban is in the audit log.
+
+## Where the check is
+
+`Check` and `CheckComment` return nil, `ErrBanned` or a `*ContributionRefused`. Services call them after `CanRead` and
+before they look up a branch, so a refusal says nothing about a [private branch](./private-branches.md). A failed lookup
+refuses and is logged. Pages ask `WouldRefuse` and `WouldRefuseComment`, which record no admin-mode use.
+
+| Path                                                                                           | Check                                   |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------- |
+| `PullService.create`: the form, the API, `cz pr create`, `cz stack submit`                     | Open pull requests                      |
+| Reopening, retitling and editing a pull request, marking it ready                              | `CanWrite`, so a ban refuses it         |
+| `IssueService.Create`: the form, the API, a project card made an issue                         | Open issues                             |
+| `DiscussionService.Create`: the form, the API                                                  | Start discussions                       |
+| `CommentService`, `PullLineCommentService`, `DiscussionService.CreateReply`, `ReactionService` | Comment and react                       |
+| Editing or deleting a comment, resolving, attachments, deployment decisions                    | `CheckBan`                              |
+| Imports, seeding, claiming an imported name                                                    | None: they record what already happened |
+
+A new way to create one of these must call the same check.
+
+## What refused people see
+
+The button, the form or the comment box is replaced by a sentence, such as "Only people with write access and approved
+contributors can open pull requests here." Signed-out visitors get it with a **Sign in** link where the level isn't
+`everyone`. Someone banned reads "You can't contribute to this repository.", also from `git push`. The API answers `403`
+with the sentence as `error`, and `cz` prints it.
+
+## What happens to the settings
+
+| Event                                                    | Levels   | Approved list           | Bans                                                                |
+| -------------------------------------------------------- | -------- | ----------------------- | ------------------------------------------------------------------- |
+| Transfer                                                 | Stay     | Accounts stay, teams go | Stay, except on the new owner or the owners of the new organization |
+| Rename, archive, deletion and restore, visibility change | Stay     | Stays                   | Stay                                                                |
+| Fork, copy of a template                                 | Defaults | Empty                   | None                                                                |
+| Username rename                                          |          | Follows the account     | Follows the account                                                 |
+| Account deleted                                          |          | Its entry goes          | Its ban goes                                                        |
+| Team deleted                                             |          | Its entry goes          |                                                                     |
+| [Settings file](./settings-file.md)                      | Carried  | Carried                 | Left out                                                            |
+
+An approved list that loses its last name stays closed.
+
+Every change is audited: `contributions.update` with the old and new levels or the names added and removed,
+`contributions.ban` and `contributions.unban`. An import writes `repo.settings.import`.
+
+## Managing it
+
+These are page routes that need `CanManage` and a browser session; there is no JSON API.
+
+| Route                                                                   | What it does                            |
+| ----------------------------------------------------------------------- | --------------------------------------- |
+| `POST /{owner}/{repo}/settings/contributions`                           | Saves the four levels                   |
+| `POST /{owner}/{repo}/settings/contributions/approved` (`/{id}/delete`) | Adds or removes an approved contributor |
+| `POST /{owner}/{repo}/settings/contributions/bans` (`/{id}/delete`)     | Bans an account or lifts its ban        |
+
+Tables (migration 216): `repo_contribution_levels`, with no row meaning the defaults, `repo_approved_contributors` and
+`repo_bans`.
+
+## Not supported
+
+- Bans across an account, an organization or the instance, and bans that end by themselves
+- Banning from a comment's menu
+- Asking to be approved
+- Limits on how often somebody can open or comment

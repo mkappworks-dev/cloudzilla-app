@@ -208,6 +208,8 @@ cz tag list [-R alice/site]
   merges the ones below it too, and the output names each one.
 - `pr close` refuses a pull request that is no longer open.
 - `pr review --request-changes` and `--comment` need a body.
+- A repository can limit who opens issues and pull requests and who comments ([contributions](./contributions.md)). `cz`
+  prints the server's sentence and exits non-zero.
 
 ### Stacks
 
