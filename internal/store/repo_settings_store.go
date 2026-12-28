@@ -30,6 +30,14 @@ type RepoSettings struct {
 	TagRules     []*model.TagProtection
 	PushRules    *model.PushRules
 	Environments []model.CIEnvironment
+
+	Contributions RepoContributionSettings
+}
+
+type RepoContributionSettings struct {
+	Levels   model.ContributionLevels
+	Approved []model.BranchAllowance
+	Banned   []int64
 }
 
 func (s *RepoSettingsStore) Load(ctx context.Context, repoID int64) (*RepoSettings, error) {
@@ -68,7 +76,35 @@ func loadRepoSettings(ctx context.Context, q querier, repoID int64) (*RepoSettin
 	if out.Environments, err = listEnvironments(ctx, q, repoID); err != nil {
 		return nil, err
 	}
+	if out.Contributions, err = loadContributionSettings(ctx, q, repoID); err != nil {
+		return nil, err
+	}
 	return &out, nil
+}
+
+func loadContributionSettings(ctx context.Context, q querier, repoID int64) (RepoContributionSettings, error) {
+	var (
+		out RepoContributionSettings
+		err error
+	)
+	if out.Levels, err = getContributionLevels(ctx, q, repoID); err != nil {
+		return out, err
+	}
+	approved, err := listApprovedContributors(ctx, q, repoID)
+	if err != nil {
+		return out, err
+	}
+	for _, c := range approved {
+		out.Approved = append(out.Approved, c.BranchAllowance)
+	}
+	bans, err := listRepoBans(ctx, q, repoID)
+	if err != nil {
+		return out, err
+	}
+	for _, b := range bans {
+		out.Banned = append(out.Banned, b.UserID)
+	}
+	return out, nil
 }
 
 type RepoSettingsChanges struct {
@@ -92,6 +128,11 @@ type RepoSettingsChanges struct {
 	NewEnvironments     []model.CIEnvironment
 	ChangedEnvironments []model.CIEnvironment
 	RemovedEnvironments []model.CIEnvironment
+
+	ContributionLevels *model.ContributionLevels
+	NewApproved        []model.BranchAllowance
+	RemovedApproved    []model.BranchAllowance
+	ApprovedBy         int64
 }
 
 var ErrRepoSettingsChanged = errors.New("repository settings changed")
@@ -151,8 +192,35 @@ func (s *RepoSettingsStore) apply(ctx context.Context, repoID int64, planned *Re
 	if err := applyEnvironments(ctx, tx, c); err != nil {
 		return err
 	}
+	if err := applyContributions(ctx, tx, repoID, c); err != nil {
+		return err
+	}
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("repo settings apply: %w", err)
+	}
+	return nil
+}
+
+func applyContributions(ctx context.Context, q querier, repoID int64, c RepoSettingsChanges) error {
+	if c.ContributionLevels != nil {
+		if err := saveContributionLevels(ctx, q, repoID, *c.ContributionLevels); err != nil {
+			return err
+		}
+	}
+	for _, a := range c.RemovedApproved {
+		if _, err := q.ExecContext(ctx,
+			`DELETE FROM repo_approved_contributors WHERE repo_id = $1 AND (user_id = $2 OR team_id = $3)`, repoID, a.UserID, a.TeamID); err != nil {
+			return fmt.Errorf("approved contributor remove: %w", err)
+		}
+	}
+	for _, a := range c.NewApproved {
+		added, err := addApprovedContributor(ctx, q, repoID, a, c.ApprovedBy)
+		if err != nil {
+			return err
+		}
+		if !added {
+			return ErrRepoSettingsChanged
+		}
 	}
 	return nil
 }

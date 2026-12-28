@@ -46,6 +46,8 @@ func (e *actionsEnv) seedSettings(t *testing.T) {
 	if rr := e.req(http.MethodPost, base, e.r.owner.token, form); rr.Code >= 400 || rr.Header().Get("HX-Retarget") != "" {
 		t.Fatalf("environment = %d: %s", rr.Code, rr.Body.String())
 	}
+	testutil.Exec(t, e.db, `INSERT INTO repo_contribution_levels (repo_id, pull_requests, comments) VALUES ($1, 'approved', 'writers')`, e.r.id)
+	testutil.Exec(t, e.db, `INSERT INTO repo_approved_contributors (repo_id, user_id) VALUES ($1, $2)`, e.r.id, e.writer.id)
 }
 
 func TestExportSettings_WritesEveryFieldInAStableOrder(t *testing.T) {
@@ -81,6 +83,8 @@ func TestExportSettings_WritesEveryFieldInAStableOrder(t *testing.T) {
 			Allowlist: []string{e.writer.name}, CommitMessagePattern: "^fix: "},
 		Environments: []model.EnvironmentSettings{{Name: "Production", WaitMinutes: 10, RequireReview: true, Reviewers: []string{e.writer.name},
 			BlockSelfApproval: true, RestrictRefs: true, BranchPatterns: []string{"release/*", "!release/old"}, TagPatterns: []string{"v*"}}},
+		Contributions: &model.ContributionFileSettings{PullRequests: "approved", Issues: "everyone", Discussions: "writers", Comments: "writers",
+			ApprovedContributors: []string{e.writer.name}},
 	}
 	if !reflect.DeepEqual(f, want) {
 		t.Errorf("export = %s", body)
@@ -106,7 +110,7 @@ func TestExportSettings_WritesEveryFieldInAStableOrder(t *testing.T) {
 
 func TestExportSettings_OfAnEmptyRepositoryHasEmptyLists(t *testing.T) {
 	e := newActionsEnv(t)
-	mustContain(t, e.exportSettings(t, e.r.path), `"labels": []`, `"branch_rules": []`, `"tag_rules": []`, `"protected_paths": []`, `"environments": []`)
+	mustContain(t, e.exportSettings(t, e.r.path), `"labels": []`, `"branch_rules": []`, `"tag_rules": []`, `"protected_paths": []`, `"environments": []`, `"approved_contributors": []`)
 }
 
 func TestExportSettings_LeavesOutWhatIsNotASetting(t *testing.T) {
@@ -126,6 +130,7 @@ func TestExportSettings_LeavesOutWhatIsNotASetting(t *testing.T) {
 	testutil.Exec(t, e.db, `INSERT INTO push_mirrors (repo_id, remote_url, auth_username, interval_seconds, next_sync_at) VALUES ($1, 'https://leakmarker.example/x.git', $2, 3600, NOW() + INTERVAL '1 day')`, e.r.id, marker)
 	testutil.Exec(t, e.db, `INSERT INTO ci_runners (scope, repo_id, name, token_hash) VALUES ('repository', $1, $2, $3)`, e.r.id, marker, testutil.UniqueSuffix(t))
 	testutil.Exec(t, e.db, `INSERT INTO permissions (user_id, repo_id, role) VALUES ($1, $2, 'reader')`, e.reader.id, e.r.id)
+	testutil.Exec(t, e.db, `INSERT INTO repo_bans (repo_id, user_id) VALUES ($1, $2)`, e.r.id, e.reader.id)
 
 	body := e.exportSettings(t, e.r.path)
 	mustNotContain(t, strings.ToLower(body), marker, e.reader.name, "default_branch", "visibility", "private", "template", "archived", `"id"`, "created_at")

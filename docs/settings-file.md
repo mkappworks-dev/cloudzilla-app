@@ -1,7 +1,8 @@
 # Settings file
 
-A repository's features, pull request options, labels, branch, tag, push and environment rules as one JSON file. An
-administrator exports it from one repository, reviews or edits it, and imports it into the same or another one.
+A repository's features, pull request options, labels, branch, tag, push and environment rules, and who can contribute,
+as one JSON file. An administrator exports it from one repository, reviews or edits it, and imports it into the same or
+another one.
 
 - **Settings → General → Settings file** exports and imports everything the file can hold: `<repo>-settings.json`.
 - **Settings → Branch protection** handles the branch rules alone: `<repo>-branch-rules.json`. Import there also takes a
@@ -70,7 +71,14 @@ Import shows every change first, and then applies all of them or none.
       "branch_patterns": ["main"],
       "tag_patterns": []
     }
-  ]
+  ],
+  "contributions": {
+    "pull_requests": "approved",
+    "issues": "everyone",
+    "discussions": "writers",
+    "comments": "everyone",
+    "approved_contributors": ["ada", "acme/docs"]
+  }
 }
 ```
 
@@ -86,25 +94,29 @@ sections it should touch:
   somebody: the rule is then restricted. `false` beside a list with names is refused.
 - **`max_file_bytes`** is in bytes, up to 2 GB, and 0 is no limit. An empty `commit_message_pattern` takes any message.
 
-`tag_rules` and `push_rules` are described in [repo-rules](./repo-rules.md). A Cloudzilla older than these sections
-refuses a file that has them.
+- **`contributions`** takes `everyone`, `approved` or `writers` for each action. `approved_contributors` replaces the
+  stored list.
+
+`tag_rules` and `push_rules` are described in [repo-rules](./repo-rules.md), and `contributions` in
+[contributions](./contributions.md). A Cloudzilla older than these sections refuses a file that has them.
 
 An unknown field, a name or pattern given twice, text after the JSON and any `version` other than 1 are refused, so a
 misspelled field can't pass unnoticed. The error names the line and the field. Values go through the same checks as the
 forms.
 
-The file never holds secrets or their names, deploy keys, webhooks, mirrors, runners, collaborators, the repository's
-name, description, homepage, visibility or default branch, nor whether it is a template or archived.
+The file never holds bans, secrets or their names, deploy keys, webhooks, mirrors, runners, collaborators, the
+repository's name, description, homepage, visibility or default branch, nor whether it is a template or archived.
 
 ## What matches what
 
-| Section        | Matched by               | A change keeps                                  |
-| -------------- | ------------------------ | ----------------------------------------------- |
-| `labels`       | Name, including its case | The label on its issues, pulls and discussions  |
-| `branch_rules` | Pattern, exactly         | The rule's place in the order                   |
-| `tag_rules`    | Pattern, exactly         | The rule's place in the order                   |
-| `push_rules`   | One per repository       | Nothing else hangs off them                     |
-| `environments` | Name, ignoring case      | Its stored name, its secrets and deploy history |
+| Section         | Matched by               | A change keeps                                  |
+| --------------- | ------------------------ | ----------------------------------------------- |
+| `labels`        | Name, including its case | The label on its issues, pulls and discussions  |
+| `branch_rules`  | Pattern, exactly         | The rule's place in the order                   |
+| `tag_rules`     | Pattern, exactly         | The rule's place in the order                   |
+| `push_rules`    | One per repository       | Nothing else hangs off them                     |
+| `environments`  | Name, ignoring case      | Its stored name, its secrets and deploy history |
+| `contributions` | One per repository       | The bans                                        |
 
 **Order matters for branch and tag rules.** The first rule that matches applies, and the order is the one they were
 created in. The export keeps it. An import adds new rules after the existing ones and never reorders those. It warns
@@ -118,7 +130,8 @@ loses its secrets.
 ## People and teams
 
 Names are usernames or `organization/team`. A user who doesn't exist here, a team of another organization, and a
-reviewer who can't read the repository are left out with a warning that names them. The import still works.
+reviewer or approved contributor who can't read the repository are left out with a warning that names them. So is an
+approved contributor who is banned here. The import still works.
 
 **Leaving somebody out never opens anything.** A list that loses its last name stays closed to everyone but an
 administrator with the bypass, and the preview says so. The branch rule form is different: saving an empty list there
@@ -134,6 +147,7 @@ changed in between, nothing is applied and the new list is shown. The write is o
 
 - Runs held at a changed or removed environment are checked again;
 - auto-merge is turned off on pull requests armed with a merge method that is no longer allowed;
+- people new on the approved list are notified, as they are when added in Settings;
 - the audit log gets one `repo.settings.import` event with the counts per section and the names of removed items, not
   the file's content.
 

@@ -69,7 +69,11 @@ func (s *ContributionStore) Standing(ctx context.Context, repoID, userID int64) 
 }
 
 func (s *ContributionStore) ListApproved(ctx context.Context, repoID int64) ([]model.ApprovedContributor, error) {
-	rows, err := s.db.QueryContext(ctx,
+	return listApprovedContributors(ctx, s.db, repoID)
+}
+
+func listApprovedContributors(ctx context.Context, q querier, repoID int64) ([]model.ApprovedContributor, error) {
+	rows, err := q.QueryContext(ctx,
 		`SELECT a.id, COALESCE(by.username, ''), a.created_at,
 		        (SELECT COUNT(*) FROM team_members m WHERE m.team_id = a.team_id), a.user_id, u.username, a.team_id, o.name, t.slug
 		 FROM repo_approved_contributors a
@@ -148,6 +152,20 @@ func (s *ContributionStore) Opened(ctx context.Context, on model.CommentSubject,
 	return opened, nil
 }
 
+// The levels, approved accounts and other bans move with the repository. Team entries go with the teams' grants, and an
+// owner can't be banned.
+func contributionsAfterTransfer(ctx context.Context, q querier, repoID int64) error {
+	if _, err := q.ExecContext(ctx, `DELETE FROM repo_approved_contributors WHERE repo_id = $1 AND team_id IS NOT NULL`, repoID); err != nil {
+		return fmt.Errorf("drop approved teams: %w", err)
+	}
+	if _, err := q.ExecContext(ctx,
+		`DELETE FROM repo_bans b USING repositories r WHERE b.repo_id = $1 AND r.id = $1 AND (b.user_id = r.owner_id
+		   OR b.user_id IN (SELECT user_id FROM org_members WHERE org_id = r.org_id AND role = 'owner'))`, repoID); err != nil {
+		return fmt.Errorf("lift the new owner's ban: %w", err)
+	}
+	return nil
+}
+
 func (s *ContributionStore) Banned(ctx context.Context, repoID int64, userIDs ...int64) (bool, error) {
 	var banned bool
 	err := s.db.QueryRowContext(ctx,
@@ -190,7 +208,11 @@ func (s *ContributionStore) Unban(ctx context.Context, repoID, userID int64) (bo
 }
 
 func (s *ContributionStore) ListBans(ctx context.Context, repoID int64) ([]model.RepoBan, error) {
-	rows, err := s.db.QueryContext(ctx,
+	return listRepoBans(ctx, s.db, repoID)
+}
+
+func listRepoBans(ctx context.Context, q querier, repoID int64) ([]model.RepoBan, error) {
+	rows, err := q.QueryContext(ctx,
 		`SELECT b.user_id, u.username, COALESCE(by.username, ''), b.created_at
 		 FROM repo_bans b JOIN users u ON u.id = b.user_id LEFT JOIN users by ON by.id = b.banned_by
 		 WHERE b.repo_id = $1 ORDER BY b.created_at, b.user_id`, repoID)

@@ -47,10 +47,17 @@
           ['Admins bypass', 'Unchanged', []],
         ]],
         ['Environments', [['production', 'New', ['1 reviewer: ada', 'Wait 10 minutes', 'Branches: main']], ['staging', 'Not in file', [], '', 'Its 2 secrets are deleted. Deployments waiting for it are cancelled.']]],
+        ['Contributions', [
+          ['Open pull requests', 'Changed', ['everyone who can read → write access and approved contributors']],
+          ['Open issues', 'Unchanged', []],
+          ['Start discussions', 'Unchanged', []],
+          ['Comment and react', 'Unchanged', []],
+          ['Approved contributors', 'Changed', ['nobody → ada-silva'], 'There is no user bea here. The list is saved without that user.'],
+        ]],
       ],
-      apply: 'Apply 13 changes',
-      replace: 'Apply 13, remove 3',
-      done: '13 settings imported',
+      apply: 'Apply 15 changes',
+      replace: 'Apply 15, remove 3',
+      done: '15 settings imported',
     },
   };
 
@@ -208,6 +215,7 @@
         tag_rules: [{ pattern: 'v*', restrict_creation: true, create_allowlist: ['cloudzilla/release-managers'], allow_workflows: true, move_allowlist: [], allow_admin_bypass: false }],
         push_rules: { max_file_bytes: 52428800, protected_paths: ['.cloudzilla/**'], allowlist: ['cloudzilla/platform'], commit_message_pattern: '', allow_admin_bypass: false },
         environments: [{ name: 'production', wait_minutes: 10, require_review: true, reviewers: ['ada'], block_self_approval: true, allow_admin_bypass: false, restrict_refs: true, branch_patterns: ['main'], tag_patterns: [] }],
+        contributions: { pull_requests: 'approved', issues: 'everyone', discussions: 'writers', comments: 'everyone', approved_contributors: ['ada'] },
       });
     }
   });

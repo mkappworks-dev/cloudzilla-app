@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01, 03
 
 Spec: [../spec.md](../spec.md) (Settings file, Lifecycle)
@@ -19,8 +19,8 @@ Spec: [../spec.md](../spec.md) (Settings file, Lifecycle)
 
 ## Acceptance criteria
 
-- [ ] A repository's own export imports with nothing to change
-- [ ] Unknown, unreadable and banned names are left out with a warning
-- [ ] The export holds no bans
-- [ ] A transfer, a username rename, an account deletion and a team deletion do what the spec says
-- [ ] A fork and a template copy start with the defaults
+- [x] A repository's own export imports with nothing to change
+- [x] Unknown, unreadable and banned names are left out with a warning
+- [x] The export holds no bans
+- [x] A transfer, a username rename, an account deletion and a team deletion do what the spec says
+- [x] A fork and a template copy start with the defaults

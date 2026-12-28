@@ -542,6 +542,9 @@ func (s *RepoStore) UpdateOwner(ctx context.Context, repoID int64, oldOwnerName,
 	if _, err := tx.ExecContext(ctx, `DELETE FROM team_repos WHERE repo_id = $1`, repoID); err != nil {
 		return fmt.Errorf("drop team grants: %w", err)
 	}
+	if err := contributionsAfterTransfer(ctx, tx, repoID); err != nil {
+		return err
+	}
 	if err := repathRepo(ctx, tx, repoID, oldOwnerName, repoName, newOwnerName, repoName); err != nil {
 		return err
 	}

@@ -11,6 +11,16 @@ type RepoSettingsFile struct {
 	TagRules     []TagRuleSettings     `json:"tag_rules,omitzero"`
 	PushRules    *PushRuleSettings     `json:"push_rules,omitempty"`
 	Environments []EnvironmentSettings `json:"environments,omitzero"`
+
+	Contributions *ContributionFileSettings `json:"contributions,omitempty"`
+}
+
+type ContributionFileSettings struct {
+	PullRequests         ContributionLevel `json:"pull_requests"`
+	Issues               ContributionLevel `json:"issues"`
+	Discussions          ContributionLevel `json:"discussions"`
+	Comments             ContributionLevel `json:"comments"`
+	ApprovedContributors []string          `json:"approved_contributors"`
 }
 
 type FeatureSettings struct {

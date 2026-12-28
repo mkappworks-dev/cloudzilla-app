@@ -340,7 +340,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		TagProtection:      tagProtectionSvc,
 		Contribution:       contributionSvc,
 		PushRule:           pushRuleSvc,
-		RepoSettingsFile:   NewRepoSettingsFileService(stores.RepoSettings, stores.User, stores.Team, repoSvc).WithEffects(workflowRunSvc, pullSvc, auditSvc),
+		RepoSettingsFile:   NewRepoSettingsFileService(stores.RepoSettings, stores.User, stores.Team, repoSvc).WithEffects(workflowRunSvc, pullSvc, auditSvc).WithContributions(contributionSvc),
 		Reaction:           NewReactionService(stores.Reaction).WithContributions(contributionSvc),
 		TOTP:               totpSvc,
 		Passkey:            passkeySvc,

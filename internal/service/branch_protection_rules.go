@@ -536,10 +536,13 @@ type unknownAllowee struct {
 	team       bool
 	foreign    bool
 	unreadable bool
+	banned     bool
 }
 
 func (u unknownAllowee) sentence() string {
 	switch {
+	case u.banned:
+		return u.name + " is banned from this repository."
 	case u.unreadable:
 		return u.name + " can't read this repository."
 	case u.foreign:

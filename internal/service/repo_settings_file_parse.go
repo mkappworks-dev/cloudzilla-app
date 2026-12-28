@@ -88,6 +88,8 @@ type settingsFile struct {
 	tagRules     *settingsFileSection
 	pushRules    *jsonNode
 	environments *settingsFileSection
+
+	contributions *jsonNode
 }
 
 func parseSettingsFile(data []byte) (*settingsFile, error) {
@@ -142,6 +144,9 @@ func parseSettingsFile(data []byte) (*settingsFile, error) {
 		case "environments":
 			f.environments, err = parseSection(node, key, "name", "environments", MaxCIEnvironments,
 				func(e *model.EnvironmentSettings) string { return strings.ToLower(e.Name) })
+		case "contributions":
+			f.contributions = node
+			err = node.into(new(model.ContributionFileSettings), key)
 		default:
 			err = node.errf("%s is not a setting this file can hold", quoteSetting(key))
 		}

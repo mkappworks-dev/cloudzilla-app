@@ -9,6 +9,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/adminmode"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -278,6 +279,8 @@ func TestBan_ABannedReviewerDecidesNothing(t *testing.T) {
 
 func TestBan_ReopeningLeavesTheHeadWhereItWas(t *testing.T) {
 	e := newForkCIEnv(t)
+	// Reopening starts Runs in the background, which deadlock with deleting the repository.
+	t.Cleanup(func() { _ = concurrency.Wait(testCtx) })
 	e.mustBan(e.forker)
 	e.commit(e.fork, "fix-x", map[string]string{"n.txt": "n"})
 	for _, state := range []model.PRState{model.PRStateClosed, model.PRStateOpen} {

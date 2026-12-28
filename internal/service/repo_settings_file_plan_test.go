@@ -90,7 +90,8 @@ const everySection = `{"version": 1,
 	"branch_rules": [{"pattern": "main", "require_review_count": 2}, {"pattern": "release/*"}],
 	"tag_rules": [{"pattern": "v*", "allow_admin_bypass": true}, {"pattern": "rc-*", "create_allowlist": []}],
 	"push_rules": {"max_file_bytes": 3145728, "protected_paths": ["deploy/**"]},
-	"environments": [{"name": "PRODUCTION", "wait_minutes": 10}, {"name": "preview"}]}`
+	"environments": [{"name": "PRODUCTION", "wait_minutes": 10}, {"name": "preview"}],
+	"contributions": {"issues": "approved"}}`
 
 func TestSettingsPlan_StatesInEverySection(t *testing.T) {
 	e := newSettingsPlanEnv(t)
@@ -116,11 +117,12 @@ func TestSettingsPlan_StatesInEverySection(t *testing.T) {
 	wantItem(t, p, "environments", "Production", model.SettingsChangeChanged, "Wait minutes: 5 → 10")
 	wantItem(t, p, "environments", "preview", model.SettingsChangeNew, "Branches: main")
 	wantItem(t, p, "environments", "staging", model.SettingsChangeNotInFile)
-	if p.Changes != 12 || p.Removals != 0 {
+	wantItem(t, p, "contributions", "Open issues", model.SettingsChangeChanged, "everyone who can read → write access and approved contributors")
+	if p.Changes != 13 || p.Removals != 0 {
 		t.Errorf("changes = %d, removals = %d", p.Changes, p.Removals)
 	}
 
-	if p = e.plan(t, everySection, true); p.Changes != 12 || p.Removals != 4 {
+	if p = e.plan(t, everySection, true); p.Changes != 13 || p.Removals != 4 {
 		t.Errorf("with removal: changes = %d, removals = %d", p.Changes, p.Removals)
 	}
 	wantItem(t, p, "branch_rules", "v1", model.SettingsChangeRemoved)
@@ -353,6 +355,7 @@ func TestSettingsPlan_RefusesWhatTheFormsRefuse(t *testing.T) {
 		"{\"version\": 1, \"push_rules\": {\n\"max_file_bytes\": 2147483649}}":                                      "Line 2: push_rules.max_file_bytes: The largest file size",
 		`{"version": 1, "push_rules": {"protected_paths": ["/deploy"]}}`:                                            "push_rules.protected_paths: /deploy",
 		`{"version": 1, "push_rules": {"commit_message_pattern": "("}}`:                                             "push_rules.commit_message_pattern",
+		"{\"version\": 1, \"contributions\": {\n\"issues\": \"nobody\"}}":                                           "Line 2: contributions.issues must be everyone, approved or writers",
 		`{"version": 1, "environments": [{"name": "-x"}]}`:                                                          "environments[0].name",
 		`{"version": 1, "environments": [{"name": "x", "wait_minutes": 99999}]}`:                                    "environments[0].wait_minutes: The wait timer",
 		`{"version": 1, "environments": [{"name": "x", "branch_patterns": []}]}`:                                    "environments[0]: Name at least one branch",
