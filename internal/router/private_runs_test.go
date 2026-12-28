@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/runnerapi"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -350,6 +351,9 @@ func TestPrivateRun_ANotificationGoesWithThePull(t *testing.T) {
 	r.pushQuiet()
 	number, _ := r.runOf("refs/heads/" + quietBranch)
 	pull := r.pull(r.openPull(quietBranch, "main", r.privateRepo.invited))
+	if err := concurrency.Wait(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	inbox := store.NewNotificationStore(r.db)
 	for _, user := range []int64{r.strangerID, r.invitedID} {
 		testutil.Exec(t, r.db, `DELETE FROM notifications WHERE user_id = $1`, user)

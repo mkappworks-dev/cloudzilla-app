@@ -20,14 +20,14 @@ import (
 )
 
 const (
-	hiddenPull, absentPull   = 4040, 4141
-	hiddenRun, absentRun     = 5050, 5151
-	hiddenAlert, absentAlert = 6060, 6161
+	hiddenPull, absentPull   = 2040404040, 2041414141
+	hiddenRun, absentRun     = 2050505050, 2051515151
+	hiddenAlert, absentAlert = 2060606060, 2061616161
 	// Commits, titles, texts and files all carry a branch's name, so these are what a leak shows.
 	leakBranch  = "zqhiddenzq-work"
 	absentOther = "zqabsentzq-work"
 	// Everybody reads this in the visible issue. Only a link would say that the number is a pull request.
-	issueText = "see #4040"
+	issueText = "see #2040404040"
 )
 
 // leakWorld is a repository in which everything that can point at a private branch does.
