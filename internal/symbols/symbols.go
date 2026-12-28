@@ -6,14 +6,17 @@ import (
 	"errors"
 	"fmt"
 	"path"
-	"runtime"
+	"runtime/debug"
 	"strings"
 	"time"
 	"unicode/utf16"
 	"unicode/utf8"
+
+	ts "github.com/odvcencio/gotreesitter"
+	"golang.org/x/sync/semaphore"
 )
 
-const Version = 1
+const Version = 2
 
 const (
 	MaxBytes = 512 << 10
@@ -22,6 +25,13 @@ const (
 	parseMemory  = 64 << 20
 	maxNameBytes = 200
 	binarySniff  = 8000
+
+	// Not a share of the CPUs: what parsing can take must not grow with the machine.
+	MaxParses  = 2
+	aloneBytes = 64 << 10
+
+	// The parser empties its own page pool only after up to a minute without a parse.
+	releaseAfter = 65 * time.Second
 )
 
 type Kind string
@@ -202,7 +212,16 @@ func byteColumn(src []byte, line, col int) (int, bool) {
 	return at, true
 }
 
-var slots = make(chan struct{}, max(2, runtime.GOMAXPROCS(0)/2))
+var slots = semaphore.NewWeighted(MaxParses)
+
+var idle = time.AfterFunc(releaseAfter, release)
+
+// The parser keeps up to 512 MB of arenas in a global the garbage collector can't empty, and an idle server collects
+// nothing for minutes. The grammars stay: the parser's caches would leak each one that is loaded again.
+func release() {
+	ts.DrainArenaPools()
+	debug.FreeOSMemory()
+}
 
 func analyse(ctx context.Context, filePath string, src []byte) (a *analysis, err error) {
 	g := grammars[Language(filePath)]
@@ -214,18 +233,23 @@ func analyse(ctx context.Context, filePath string, src []byte) (a *analysis, err
 	case bytes.IndexByte(src[:min(len(src), binarySniff)], 0) >= 0:
 		return nil, ErrBinary
 	}
-	select {
-	case slots <- struct{}{}:
-		defer func() { <-slots }()
-	case <-ctx.Done():
-		return nil, ctx.Err()
+	weight := int64(1)
+	if len(src) > aloneBytes {
+		weight = MaxParses
 	}
+	if err := slots.Acquire(ctx, weight); err != nil {
+		return nil, err
+	}
+	defer func() {
+		slots.Release(weight)
+		idle.Reset(releaseAfter)
+	}()
 	defer func() {
 		if r := recover(); r != nil {
 			a, err = nil, fmt.Errorf("%w: panic: %v", ErrGaveUp, r)
 		}
 	}()
-	tree, err := g.pool().ParseStrict(src)
+	tree, err := g.parse(src, weight == MaxParses)
 	if tree != nil {
 		defer tree.Release()
 	}

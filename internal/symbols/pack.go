@@ -18,6 +18,8 @@ type Packed struct {
 	Data          []byte
 }
 
+func (p *Packed) Size() int { return len(p.Data) + 8*(len(p.Defines)+len(p.Uses)) }
+
 func Key(repoID int64, family, name string) int64 {
 	h := fnv.New64a()
 	_, _ = h.Write(binary.AppendVarint(nil, repoID))

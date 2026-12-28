@@ -14,10 +14,13 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/go-git/go-billy/v5/osfs"
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/cache"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
 	"github.com/go-git/go-git/v5/plumbing/object"
+	"github.com/go-git/go-git/v5/storage/filesystem"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
@@ -32,6 +35,8 @@ const (
 	symbolRetryAfter    = 30 * time.Second
 	symbolBuildWait     = 400 * time.Millisecond
 	symbolPutBatch      = 200
+	symbolPutBytes      = 1 << 20 // the driver needs about 20 times this while it writes
+	symbolObjectCache   = 8 << 20
 	symbolLastPut       = 5 * time.Second
 	symbolTouchBatch    = 1000
 	symbolSweepBatch    = 5000
@@ -433,13 +438,22 @@ func (s *SymbolService) build(ctx context.Context, b *symbolBuild) (err error) {
 	}()
 	ctx, cancel := context.WithTimeout(ctx, symbolBuildTimeout)
 	defer cancel()
-	repo, err := s.code.openRepo(ctx, b.repo.OwnerName, b.repo.Name)
+	repo, err := s.openForBuild(ctx, b.repo)
 	if err != nil {
 		return err
 	}
 	return s.read(ctx, b.key.repoID, repo, b.listing, b.dir, func(total, missing int) {
 		b.done.Store(int64(total - missing))
 	})
+}
+
+// A build reads each file once, so go-git's default cache of 96 MiB would only hold what it is done with.
+func (s *SymbolService) openForBuild(ctx context.Context, repo *model.Repository) (*gogit.Repository, error) {
+	dir, err := s.code.repoPath(ctx, repo.OwnerName, repo.Name)
+	if err != nil {
+		return nil, gogit.ErrRepositoryNotExists
+	}
+	return gogit.Open(filesystem.NewStorage(osfs.New(dir), cache.NewObjectLRU(symbolObjectCache)), nil)
 }
 
 func (s *SymbolService) read(ctx context.Context, repoID int64, repo *gogit.Repository, l *symbolListing, dir string, progress func(total, missing int)) error {
@@ -469,7 +483,7 @@ func (s *SymbolService) read(ctx context.Context, repoID int64, repo *gogit.Repo
 		content []byte
 		skip    bool
 	}
-	sources, parsed := make(chan source, 8), make(chan store.SymbolFile, symbolPutBatch)
+	sources, parsed := make(chan source, symbols.MaxParses), make(chan store.SymbolFile, symbols.MaxParses)
 	var readers, parsers sync.WaitGroup
 	readers.Go(func() {
 		defer close(sources)
@@ -495,7 +509,7 @@ func (s *SymbolService) read(ctx context.Context, repoID int64, repo *gogit.Repo
 			}
 		}
 	})
-	for range max(1, runtime.GOMAXPROCS(0)/4) {
+	for range min(symbols.MaxParses, max(1, runtime.GOMAXPROCS(0)/4)) {
 		parsers.Go(func() {
 			for src := range sources {
 				file := store.SymbolFile{SymbolBlob: src.SymbolBlob, Skipped: src.skip}
@@ -526,18 +540,20 @@ func (s *SymbolService) read(ctx context.Context, repoID int64, repo *gogit.Repo
 	defer readers.Wait()
 	defer cancel(nil)
 
-	batch := make([]store.SymbolFile, 0, symbolPutBatch)
+	batch, batchBytes := make([]store.SymbolFile, 0, symbolPutBatch), 0
 	put := func(ctx context.Context) error {
 		if err := s.store.Put(ctx, repoID, batch); err != nil {
 			return err
 		}
 		left -= len(batch)
 		progress(total, left)
-		batch = batch[:0]
+		clear(batch)
+		batch, batchBytes = batch[:0], 0
 		return nil
 	}
 	for file := range parsed {
-		if batch = append(batch, file); len(batch) == symbolPutBatch {
+		batch, batchBytes = append(batch, file), batchBytes+file.Size()
+		if len(batch) == symbolPutBatch || batchBytes >= symbolPutBytes {
 			if err := put(ctx); err != nil {
 				return err
 			}
