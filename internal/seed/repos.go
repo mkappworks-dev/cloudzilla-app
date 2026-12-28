@@ -200,7 +200,7 @@ func (s *seeder) postReceive(r *seedRepo, dir string) error {
 	for _, f := range r.history.Features {
 		cmds = append(cmds, &packp.Command{Name: plumbing.NewBranchReferenceName(f.Branch), New: f.Tip})
 	}
-	if err := s.svcs.Repo.OnPostReceive(s.ctx, r.Repository, gitRepo, cmds); err != nil {
+	if err := s.svcs.Repo.OnPostReceive(s.ctx, r.Repository, gitRepo, 0, cmds); err != nil {
 		return err
 	}
 	pusher := r.owners[0]

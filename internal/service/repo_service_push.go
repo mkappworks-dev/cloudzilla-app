@@ -128,9 +128,9 @@ type postReceiveCommit struct {
 }
 
 // Returns an aggregate error only when every walk fails, so a stuck repo doesn't go silent.
-func (s *RepoService) OnPostReceive(ctx context.Context, repo *model.Repository, gitRepo *gogit.Repository, commands []*packp.Command) error {
+func (s *RepoService) OnPostReceive(ctx context.Context, repo *model.Repository, gitRepo *gogit.Repository, pusherID int64, commands []*packp.Command) error {
 	s.quota.Recompute(repo)
-	s.syncForkPulls(ctx, repo, commands)
+	s.syncForkPulls(ctx, repo, pusherID, commands)
 	if s.contributorStats == nil || gitRepo == nil || repo == nil {
 		return nil
 	}
@@ -327,7 +327,7 @@ func commitSubject(message string) string {
 }
 
 // A failure leaves that PR on its old head, which is still a consistent one.
-func (s *RepoService) syncForkPulls(ctx context.Context, repo *model.Repository, commands []*packp.Command) {
+func (s *RepoService) syncForkPulls(ctx context.Context, repo *model.Repository, pusherID int64, commands []*packp.Command) {
 	if s.pulls == nil || s.code == nil || repo == nil {
 		return
 	}
@@ -346,9 +346,24 @@ func (s *RepoService) syncForkPulls(ctx context.Context, repo *model.Repository,
 			continue
 		}
 		for _, pr := range prs {
-			s.syncForkPull(ctx, repo, branch, pr)
+			if s.follows(ctx, pr, pusherID) {
+				s.syncForkPull(ctx, repo, branch, pr)
+			}
 		}
 	}
+}
+
+// follows is false when the author of a pull request from a fork, or whoever pushed, is banned from its base.
+func (s *RepoService) follows(ctx context.Context, pr model.PullRequest, pusherID int64) bool {
+	if s.bans == nil {
+		return true
+	}
+	banned, err := s.bans.Banned(ctx, pr.RepoID, pr.AuthorID, pusherID)
+	if err != nil {
+		slog.Error("fork pull request not moved: ban check failed", "pull_id", pr.ID, "error", err)
+		return false
+	}
+	return !banned
 }
 
 func (s *RepoService) syncForkPull(ctx context.Context, head *model.Repository, branch string, pr model.PullRequest) {

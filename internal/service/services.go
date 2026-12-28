@@ -201,7 +201,8 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	orgSvc.WithAvatars(avatarSvc)
 	pullEventSvc := NewPullEventService(stores.PullEvent)
 	stackSvc := NewStackService(stores.Stack, stores.Pull).WithRefAccess(refAccessSvc)
-	contributionSvc := NewContributionService(stores.Contribution, repoSvc)
+	repoSvc.WithBans(stores.Contribution)
+	contributionSvc := NewContributionService(stores.Contribution, repoSvc).WithPeople(stores.User, auditSvc)
 	pullSvc := NewPullService(stores.Pull, stores.Repo, repoSvc).WithAutoMergeNotifier(notifSvc).WithReviewThreads(stores.PullReviewThread).WithCIDeps(
 		code, commitStatusSvc, stores.PullReview, stores.Label, stores.Assignee, stores.Comment,
 	).WithReviewerDeps(stores.ContributorStats, stores.User).WithMentionStore(stores.Mention).WithIssueStore(stores.Issue).WithBranchProtections(stores.BranchProtection).WithThreadSubscriptions(threadSubSvc).WithPullEvents(pullEventSvc).WithStacks(stackSvc).WithRefAccess(refAccessSvc).WithContributions(contributionSvc)
@@ -213,7 +214,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	workflowLogSvc.WithActionSources(actionSourceSvc)
 	userSvc.WithWorkflowLogs(workflowLogSvc)
 	orgSvc.WithWorkflowLogs(workflowLogSvc)
-	workflowRunSvc := NewWorkflowRunService(stores.WorkflowRun, stores.Repo, stores.User, stores.Pull, repoSvc, code, cfg.CI, cfg.Server.BaseURL).WithSchedules(stores.WorkflowSchedule).WithSecrets(ciSecretSvc).WithSources(actionSourceSvc)
+	workflowRunSvc := NewWorkflowRunService(stores.WorkflowRun, stores.Repo, stores.User, stores.Pull, repoSvc, code, cfg.CI, cfg.Server.BaseURL).WithSchedules(stores.WorkflowSchedule).WithSecrets(ciSecretSvc).WithSources(actionSourceSvc).WithContributions(contributionSvc)
 	repoSvc.WithDefaultBranchMoved(workflowRunSvc.SyncSchedules)
 	mirrorSvc.WithDefaultBranchMoved(workflowRunSvc.SyncSchedules)
 	pullSvc.WithRuns(workflowRunSvc)
@@ -284,6 +285,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	milestoneSvc := NewMilestoneService(stores.Milestone, stores.Repo)
 	stateEffects := NewStateEffects(webhookSvc, notifSvc, eventSvc, pullEventSvc)
 	pushSvc := NewPushService(repoSvc, code, webhookSvc, eventSvc, issueCloser, index, depSvc).WithSecretScan(pushScanSvc).WithWorkflowRuns(workflowRunSvc).WithPushMirrors(pushMirrorSvc).WithStacks(stackSvc)
+	contributionSvc.catchUp = pushSvc.CatchUpForks
 	stackSvc.WithTimeline(pullEventSvc, webhookSvc, stores.User).WithRestack(code, branchProtectionSvc, stores.PullReview, pushSvc)
 	stateEffects.WithStacks(stackSvc)
 	commentSvc := NewCommentService(stores.Comment, stores.Mention, stores.Issue, stores.Pull, userSvc, notifSvc).WithThreadSubscriptions(threadSubSvc).WithTeamMentions(teamSvc).WithContributions(contributionSvc)

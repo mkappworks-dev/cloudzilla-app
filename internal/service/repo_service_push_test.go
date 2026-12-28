@@ -240,7 +240,7 @@ func TestRepoService_OnPostReceive_IngestsOnlyThePushedCommits(t *testing.T) {
 			h := newPushHistory(t, filepath.Join(root, owner, repo.Name+".git"), owner+"@test.invalid", time.Minute)
 			p := shape.build(h, h.line(3))
 
-			if err := repoSvc.OnPostReceive(ctx, repo, h.repo, p.commands()); err != nil {
+			if err := repoSvc.OnPostReceive(ctx, repo, h.repo, 0, p.commands()); err != nil {
 				t.Fatalf("OnPostReceive: %v", err)
 			}
 

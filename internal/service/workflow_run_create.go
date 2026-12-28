@@ -125,6 +125,9 @@ func (s *WorkflowRunService) onForkBranchMoved(ctx context.Context, fork *model.
 		return
 	}
 	for _, p := range forkPulls {
+		if !s.repoSvc.follows(ctx, p, userID) {
+			continue
+		}
 		pr, err := s.pulls.GetByID(ctx, p.ID)
 		if err != nil {
 			slog.Warn("workflow runs: load fork pull request failed", "pull_id", p.ID, "error", err)

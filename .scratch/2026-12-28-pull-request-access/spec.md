@@ -101,8 +101,9 @@ Repository settings get a section, **Contributions**, with three parts:
 
 ### Where the check lives
 
-`ContributionService.Check(ctx, repo, userID, action, own)` returns nil, `ErrBanned` or a `*ContributionRefused` with
-the action and level. Services call it, not handlers:
+`ContributionService.Check(ctx, repo, userID, action)` and `CheckComment` return nil, `ErrBanned` or a
+`*ContributionRefused` with the action and level. Services call them, not handlers. The ban-only checks sit in the
+handlers, beside the check that the comment is the caller's own:
 
 | Path                                                                    | Check                                                        |
 | ----------------------------------------------------------------------- | ------------------------------------------------------------ |

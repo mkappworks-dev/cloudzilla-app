@@ -249,7 +249,7 @@ func (s *Server) sessionHandler(session ssh.Session) {
 		pusherID = user.ID
 
 		if gitCmd == "git-receive-pack" && !s.services.Repo.CanWrite(ctx, repo, user.ID) {
-			exitWithError(session, "access denied\n")
+			exitWithError(session, "%s\n", s.services.Contribution.WriteRefusal(ctx, repo, user.ID))
 			return
 		}
 	}

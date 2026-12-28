@@ -23,7 +23,8 @@ const AttachmentBodyBytes = attachment.MaxBytes + 64<<10
 
 var attachmentNameRe = regexp.MustCompile(`^([0-9a-f]{32})\.(png|jpg|gif|webp)$`)
 
-// Anyone who can read the repo may attach, which is also who may comment on it.
+// Anyone who can read the repo may attach unless banned: an image does nothing until it is in a comment or a form, which
+// ask for their own level.
 func (h *Handler) UploadAttachment(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -32,6 +33,9 @@ func (h *Handler) UploadAttachment(w http.ResponseWriter, r *http.Request) {
 	}
 	repo, ok := h.readableRepoJSON(w, r, chi.URLParam(r, "owner"), chi.URLParam(r, "repo"))
 	if !ok {
+		return
+	}
+	if h.refusedByBan(w, r, repo, claims.UserID) {
 		return
 	}
 	file, header, err := attachmentFile(r)

@@ -146,3 +146,64 @@ func (s *ContributionStore) Opened(ctx context.Context, on model.CommentSubject,
 	}
 	return opened, nil
 }
+
+func (s *ContributionStore) Banned(ctx context.Context, repoID int64, userIDs ...int64) (bool, error) {
+	var banned bool
+	err := s.db.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM repo_bans WHERE repo_id = $1 AND user_id = ANY($2))`, repoID, userIDs).Scan(&banned)
+	if err != nil {
+		return false, fmt.Errorf("repo ban check: %w", err)
+	}
+	return banned, nil
+}
+
+// Ban also takes the account off the approved list. It is false when the account was banned already.
+func (s *ContributionStore) Ban(ctx context.Context, repoID, userID, bannedBy int64) (bool, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return false, fmt.Errorf("repo ban: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	res, err := tx.ExecContext(ctx,
+		`INSERT INTO repo_bans (repo_id, user_id, banned_by) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, repoID, userID, bannedBy)
+	if err != nil {
+		return false, fmt.Errorf("repo ban: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM repo_approved_contributors WHERE repo_id = $1 AND user_id = $2`, repoID, userID); err != nil {
+		return false, fmt.Errorf("repo ban: %w", err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+	return n > 0, tx.Commit()
+}
+
+func (s *ContributionStore) Unban(ctx context.Context, repoID, userID int64) (bool, error) {
+	res, err := s.db.ExecContext(ctx, `DELETE FROM repo_bans WHERE repo_id = $1 AND user_id = $2`, repoID, userID)
+	if err != nil {
+		return false, fmt.Errorf("repo unban: %w", err)
+	}
+	n, err := res.RowsAffected()
+	return n > 0, err
+}
+
+func (s *ContributionStore) ListBans(ctx context.Context, repoID int64) ([]model.RepoBan, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT b.user_id, u.username, COALESCE(by.username, ''), b.created_at
+		 FROM repo_bans b JOIN users u ON u.id = b.user_id LEFT JOIN users by ON by.id = b.banned_by
+		 WHERE b.repo_id = $1 ORDER BY b.created_at, b.user_id`, repoID)
+	if err != nil {
+		return nil, fmt.Errorf("repo bans list: %w", err)
+	}
+	defer rows.Close()
+	var out []model.RepoBan
+	for rows.Next() {
+		var b model.RepoBan
+		if err := rows.Scan(&b.UserID, &b.Username, &b.BannedBy, &b.CreatedAt); err != nil {
+			return nil, err
+		}
+		out = append(out, b)
+	}
+	return out, rows.Err()
+}

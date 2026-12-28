@@ -52,6 +52,12 @@ type WorkflowRunService struct {
 	envs     *CIEnvironmentService
 	// Called after the commit with the users to ask.
 	onReviewNeeded func(model.Repository, model.WorkflowRun, model.CIEnvironment, []int64)
+	contributions  *ContributionService
+}
+
+func (s *WorkflowRunService) WithContributions(c *ContributionService) *WorkflowRunService {
+	s.contributions = c
+	return s
 }
 
 func (s *WorkflowRunService) WithCompleted(fn func(model.WorkflowRun)) *WorkflowRunService {

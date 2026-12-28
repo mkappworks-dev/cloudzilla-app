@@ -79,7 +79,7 @@ func listsOpenTo(repo, u string, lists ...string) string {
 	}
 	return `((` + strings.Join(none, ` AND `) + `)` +
 		` OR EXISTS (SELECT 1 FROM repositories vr WHERE vr.id = ` + repo + ` AND (` + ownedBy("vr", u) +
-		` OR EXISTS (SELECT 1 FROM permissions vperm WHERE vperm.repo_id = vr.id AND vperm.user_id = ` + u + ` AND vperm.role = 'admin')` +
+		` OR EXISTS (SELECT 1 FROM permissions vperm WHERE vperm.repo_id = vr.id AND vperm.user_id = ` + u + ` AND vperm.role = 'admin' AND ` + notBanned("vr.id", u) + `)` +
 		` OR ` + teamGrants("vr", u, `'admin'`) +
 		` OR (` + readableBy("vr", u) + ` AND ` + strings.Join(on, ` AND `) + `))))`
 }
@@ -823,7 +823,7 @@ func (s *PullStore) GetManyByIDs(ctx context.Context, ids []int64) ([]model.Pull
 
 func (s *PullStore) ListOpenFromHead(ctx context.Context, headRepoID int64, branch string) ([]model.PullRequest, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT p.id, p.number, r.owner_name, r.name
+		`SELECT p.id, p.repo_id, p.number, p.author_id, r.owner_name, r.name
 		 FROM pull_requests p JOIN repositories r ON r.id = p.repo_id
 		 WHERE p.head_repo_id = $1 AND p.repo_id <> $1 AND p.head_branch = $2 AND p.state = 'open'`,
 		headRepoID, branch,
@@ -835,9 +835,32 @@ func (s *PullStore) ListOpenFromHead(ctx context.Context, headRepoID int64, bran
 	var prs []model.PullRequest
 	for rows.Next() {
 		pr := model.PullRequest{HeadBranch: branch, HeadRepoID: &headRepoID, CrossRepo: true}
-		if err := rows.Scan(&pr.ID, &pr.Number, &pr.RepoOwner, &pr.RepoName); err != nil {
+		if err := rows.Scan(&pr.ID, &pr.RepoID, &pr.Number, &pr.AuthorID, &pr.RepoOwner, &pr.RepoName); err != nil {
 			return nil, fmt.Errorf("scan pull from head: %w", err)
 		}
+		prs = append(prs, pr)
+	}
+	return prs, rows.Err()
+}
+
+// ListOpenFromForks leaves out those whose author is banned from the repository.
+func (s *PullStore) ListOpenFromForks(ctx context.Context, repoID int64) ([]model.PullRequest, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT p.id, p.repo_id, p.number, p.author_id, p.head_repo_id, p.head_branch, p.head_sha, r.owner_name, r.name
+		 FROM pull_requests p JOIN repositories r ON r.id = p.repo_id
+		 WHERE p.repo_id = $1 AND p.head_repo_id <> $1 AND p.state = 'open' AND `+notBanned("p.repo_id", "p.author_id")+` ORDER BY p.id`, repoID)
+	if err != nil {
+		return nil, fmt.Errorf("list open pulls from forks: %w", err)
+	}
+	defer rows.Close()
+	var prs []model.PullRequest
+	for rows.Next() {
+		pr := model.PullRequest{CrossRepo: true}
+		var sha sql.NullString
+		if err := rows.Scan(&pr.ID, &pr.RepoID, &pr.Number, &pr.AuthorID, &pr.HeadRepoID, &pr.HeadBranch, &sha, &pr.RepoOwner, &pr.RepoName); err != nil {
+			return nil, fmt.Errorf("scan pull from fork: %w", err)
+		}
+		pr.HeadSHA = sha.String
 		prs = append(prs, pr)
 	}
 	return prs, rows.Err()

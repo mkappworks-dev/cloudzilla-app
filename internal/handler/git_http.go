@@ -186,7 +186,7 @@ func (h *Handler) gitCanPush(w http.ResponseWriter, r *http.Request, repo *model
 	case gu == nil:
 		gitAuthChallenge(w)
 	case !h.Services.Repo.CanWrite(r.Context(), repo, gu.ID):
-		http.Error(w, "access denied", http.StatusForbidden)
+		http.Error(w, h.Services.Contribution.WriteRefusal(r.Context(), repo, gu.ID), http.StatusForbidden)
 	default:
 		if err := service.CheckContentWritable(repo); err != nil {
 			http.Error(w, service.PushRefusal(err), http.StatusForbidden)

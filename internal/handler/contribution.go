@@ -61,3 +61,14 @@ func (h *Handler) refusedSubmit(w http.ResponseWriter, r *http.Request, repo *mo
 	h.ServerError(w, r)
 	return true
 }
+
+// refusedByBan is for what no level covers. Call it once the thing was looked up as this user, so that a hidden one stays
+// not found.
+func (h *Handler) refusedByBan(w http.ResponseWriter, r *http.Request, repo *model.Repository, userID int64) bool {
+	err := h.Services.Contribution.CheckBan(r.Context(), repo, userID)
+	if err == nil || refusedContribution(w, err) {
+		return err != nil
+	}
+	writeError(w, http.StatusInternalServerError, "internal server error")
+	return true
+}

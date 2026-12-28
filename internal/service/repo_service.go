@@ -85,7 +85,13 @@ type RepoService struct {
 	packages           *PackageService
 	workflowLogs       *WorkflowLogService
 	afterMove          func(old model.Repository)
+	bans               *store.ContributionStore
 	cfg                config.GitConfig
+}
+
+func (s *RepoService) WithBans(bans *store.ContributionStore) *RepoService {
+	s.bans = bans
+	return s
 }
 
 // f runs in the background with the repository as it was before each rename or transfer.

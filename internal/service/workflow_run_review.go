@@ -105,6 +105,11 @@ func (s *WorkflowRunService) standing(ctx context.Context, repo *model.Repositor
 	if jobgrant.Present(ctx) || !s.repoSvc.CanRead(ctx, repo, &userID) {
 		return nil
 	}
+	if err := s.contributions.WouldBan(ctx, repo, userID); errors.Is(err, ErrBanned) {
+		return nil
+	} else if err != nil {
+		return err
+	}
 	g.MayPass = g.Environment.AllowAdminBypass && manages
 	if !g.NeedsReview {
 		return nil
@@ -132,6 +137,9 @@ type DeploymentDecisionInput struct {
 func (s *WorkflowRunService) ReviewDeployment(ctx context.Context, repo *model.Repository, number int, userID int64, in DeploymentDecisionInput) error {
 	if jobgrant.Present(ctx) || !s.repoSvc.CanRead(ctx, repo, &userID) {
 		return ErrReviewForbidden
+	}
+	if err := s.contributions.CheckBan(ctx, repo, userID); err != nil {
+		return err
 	}
 	in.Comment = strings.TrimSpace(in.Comment)
 	if utf8.RuneCountInString(in.Comment) > MaxReviewComment {

@@ -298,6 +298,9 @@ func (h *Handler) resolvableConversation(w http.ResponseWriter, r *http.Request,
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return nil, false
 	}
+	if h.refusedByBan(w, r, repo, userID) {
+		return nil, false
+	}
 	if !h.mayResolve(r.Context(), repo, pull, first.AuthorID, userID) {
 		writeError(w, http.StatusForbidden, "forbidden")
 		return nil, false
@@ -450,6 +453,9 @@ func (h *Handler) UpdateComment(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if h.refusedByBan(w, r, repo, claims.UserID) {
+		return
+	}
 
 	comment, err := h.Services.Comment.Update(r.Context(), id, claims.UserID, body)
 	if err != nil {
@@ -497,6 +503,9 @@ func (h *Handler) DeleteComment(w http.ResponseWriter, r *http.Request) {
 
 	existing, pull, ok := h.commentOnURL(w, r, repo, id, claims.UserID)
 	if !ok {
+		return
+	}
+	if h.refusedByBan(w, r, repo, claims.UserID) {
 		return
 	}
 

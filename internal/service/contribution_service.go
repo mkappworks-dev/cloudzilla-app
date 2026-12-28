@@ -2,9 +2,13 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"log/slog"
+	"strconv"
+	"strings"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
@@ -51,9 +55,29 @@ func ContributionRefusal(err error) string {
 	return ""
 }
 
+// ContributionProblem is a change to the Contributions settings that can't be made, in words for the person making it.
+type ContributionProblem string
+
+func (p ContributionProblem) Error() string { return string(p) }
+
+const (
+	ErrBanSelf  = ContributionProblem("You can't ban yourself.")
+	ErrBanOwner = ContributionProblem("An owner of this repository can't be banned.")
+	ErrBanAdmin = ContributionProblem("Only the repository's owner can ban an administrator, or lift that ban.")
+)
+
 type ContributionService struct {
 	store *store.ContributionStore
 	repos *RepoService
+	users *store.UserStore
+	audit *AuditService
+	// Moves the pull requests that stopped following their heads during a ban.
+	catchUp func(ctx context.Context, repo *model.Repository, userID int64)
+}
+
+func (s *ContributionService) WithPeople(users *store.UserStore, audit *AuditService) *ContributionService {
+	s.users, s.audit = users, audit
+	return s
 }
 
 func NewContributionService(st *store.ContributionStore, repos *RepoService) *ContributionService {
@@ -91,16 +115,52 @@ func (s *ContributionService) WouldRefuseComment(ctx context.Context, repo *mode
 	return s.check(ctx, repo, userID, model.ContributeComments, &on, false)
 }
 
+// CheckBan is for what no level covers, such as editing an old comment.
+func (s *ContributionService) CheckBan(ctx context.Context, repo *model.Repository, userID int64) error {
+	return s.checkBan(ctx, repo, userID, true)
+}
+
+// WouldBan is CheckBan without recording an admin-mode use.
+func (s *ContributionService) WouldBan(ctx context.Context, repo *model.Repository, userID int64) error {
+	return s.checkBan(ctx, repo, userID, false)
+}
+
+func (s *ContributionService) checkBan(ctx context.Context, repo *model.Repository, userID int64, record bool) error {
+	if s == nil {
+		return nil
+	}
+	banned, err := s.store.Banned(ctx, repo.ID, userID)
+	if err != nil {
+		slog.Error("ban check failed; refusing", "repo_id", repo.ID, "user_id", userID, "error", err)
+		return ErrContributionCheckFailed
+	}
+	if banned && !s.writes(ctx, repo, userID, record) {
+		return ErrBanned
+	}
+	return nil
+}
+
+// WriteRefusal is what someone whose push was refused reads.
+func (s *ContributionService) WriteRefusal(ctx context.Context, repo *model.Repository, userID int64) string {
+	if errors.Is(s.WouldBan(ctx, repo, userID), ErrBanned) {
+		return ContributionRefusal(ErrBanned)
+	}
+	return "access denied"
+}
+
+// writes lets nobody banned through but by admin mode, a Workflow token or owning the repository: EffectiveRole is at
+// most reader for them.
+func (s *ContributionService) writes(ctx context.Context, repo *model.Repository, userID int64, record bool) bool {
+	if record {
+		return s.repos.CanWrite(ctx, repo, userID)
+	}
+	return s.repos.WouldWrite(ctx, repo, userID)
+}
+
 func (s *ContributionService) check(ctx context.Context, repo *model.Repository, userID int64, action model.ContributionAction, on *model.CommentSubject, record bool) error {
 	// Only a service built by hand in a test has none.
 	if s == nil {
 		return nil
-	}
-	writes := func() bool {
-		if record {
-			return s.repos.CanWrite(ctx, repo, userID)
-		}
-		return s.repos.WouldWrite(ctx, repo, userID)
 	}
 	failed := func(err error) error {
 		slog.Error("contribution check failed; refusing", "repo_id", repo.ID, "user_id", userID, "action", action, "error", err)
@@ -111,8 +171,7 @@ func (s *ContributionService) check(ctx context.Context, repo *model.Repository,
 		return failed(err)
 	}
 	if st.Banned {
-		// A ban takes the write role away, so only admin mode or a Workflow token gets through here.
-		if writes() {
+		if s.writes(ctx, repo, userID, record) {
 			return nil
 		}
 		return ErrBanned
@@ -128,8 +187,86 @@ func (s *ContributionService) check(ctx context.Context, repo *model.Repository,
 			return nil
 		}
 	}
-	if writes() {
+	if s.writes(ctx, repo, userID, record) {
 		return nil
 	}
 	return &ContributionRefused{Action: action, Level: level}
+}
+
+// Ban reports whether the account wasn't banned already.
+func (s *ContributionService) Ban(ctx context.Context, repo *model.Repository, actorID int64, actorName, username string) (bool, error) {
+	if !s.repos.CanManage(ctx, repo, actorID) {
+		return false, ErrForbidden
+	}
+	username = strings.TrimPrefix(strings.TrimSpace(username), "@")
+	user, err := s.users.GetByUsername(ctx, username)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, ContributionProblem(unknownAllowee{name: username}.sentence())
+	}
+	if err != nil {
+		return false, err
+	}
+	switch {
+	case user.ID == actorID:
+		return false, ErrBanSelf
+	case s.repos.ownsOrdinarily(ctx, repo, user.ID):
+		return false, ErrBanOwner
+	}
+	if err := s.mayBan(ctx, repo, actorID, user.ID); err != nil {
+		return false, err
+	}
+	added, err := s.store.Ban(ctx, repo.ID, user.ID, actorID)
+	if err != nil || !added {
+		return false, err
+	}
+	s.record(ctx, repo, actorID, actorName, model.AuditActionContributionsBan, map[string]any{"username": user.Username})
+	return true, nil
+}
+
+func (s *ContributionService) Unban(ctx context.Context, repo *model.Repository, actorID int64, actorName string, userID int64) error {
+	if !s.repos.CanManage(ctx, repo, actorID) {
+		return ErrForbidden
+	}
+	if err := s.mayBan(ctx, repo, actorID, userID); err != nil {
+		return err
+	}
+	lifted, err := s.store.Unban(ctx, repo.ID, userID)
+	if err != nil || !lifted {
+		return err
+	}
+	name := strconv.FormatInt(userID, 10)
+	if names, err := s.users.UsernamesByIDs(ctx, []int64{userID}); err == nil && names[userID] != "" {
+		name = names[userID]
+	}
+	s.record(ctx, repo, actorID, actorName, model.AuditActionContributionsUnban, map[string]any{"username": name})
+	if s.catchUp != nil {
+		concurrency.Go("contributions.catch_up", func() {
+			ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), afterPushTimeout)
+			defer cancel()
+			s.catchUp(ctx, repo, userID)
+		})
+	}
+	return nil
+}
+
+// An admin who could ban admins could take the role away, which only the owner may.
+func (s *ContributionService) mayBan(ctx context.Context, repo *model.Repository, actorID, userID int64) error {
+	role, err := s.repos.repos.RoleBeforeBan(ctx, repo.ID, userID)
+	if err != nil {
+		return err
+	}
+	if role == string(model.RoleAdmin) && !s.repos.IsOwner(ctx, repo, actorID) {
+		return ErrBanAdmin
+	}
+	return nil
+}
+
+func (s *ContributionService) Bans(ctx context.Context, repoID int64) ([]model.RepoBan, error) {
+	return s.store.ListBans(ctx, repoID)
+}
+
+func (s *ContributionService) record(ctx context.Context, repo *model.Repository, actorID int64, actorName, action string, meta map[string]any) {
+	if err := s.audit.RecordAs(ctx, actorID, actorName, action, model.AuditTargetRepo, repo.ID, repo.OwnerName+"/"+repo.Name, meta); err != nil {
+		slog.Error("contributions change not audited", "repo_id", repo.ID, "user_id", actorID, "action", action, "error", err)
+	}
 }

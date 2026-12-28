@@ -810,7 +810,7 @@ func (s *ImportService) creditCommits(repo *model.Repository) {
 			})
 		}
 		if err == nil {
-			err = s.repo.OnPostReceive(ctx, repo, gitRepo, pushed)
+			err = s.repo.OnPostReceive(ctx, repo, gitRepo, 0, pushed)
 		}
 		if err != nil {
 			slog.Error("import: credit commits failed", "repo_id", repo.ID, "error", err)

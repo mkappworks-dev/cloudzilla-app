@@ -60,9 +60,14 @@ func teamGrants(r, u, roles string) string {
 	q := `EXISTS (SELECT 1 FROM team_repos tr JOIN team_members tm ON tm.team_id = tr.team_id` +
 		` WHERE tr.repo_id = ` + r + `.id AND tm.user_id = ` + u
 	if roles != "" {
-		q += ` AND tr.role IN (` + roles + `)`
+		q += ` AND tr.role IN (` + roles + `) AND ` + notBanned(r+`.id`, u)
 	}
 	return q + `)`
+}
+
+// notBanned belongs beside every SQL check for more than the reader role, which is all a ban leaves of one.
+func notBanned(repoID, u string) string {
+	return `NOT EXISTS (SELECT 1 FROM repo_bans ban WHERE ban.repo_id = ` + repoID + ` AND ban.user_id = ` + u + `)`
 }
 
 // No user, owner or permission row holds 0, so readableBy and issueVisibleTo need no anonymous form.
@@ -366,10 +371,19 @@ func (s *RepoStore) GetPermission(ctx context.Context, repoID, userID int64) (st
 	return role, nil
 }
 
+// EffectiveRole is at most reader for a banned account.
 func (s *RepoStore) EffectiveRole(ctx context.Context, repoID, userID int64) (string, error) {
+	return s.role(ctx, `CASE WHEN `+notBanned("$1", "$2")+` THEN role ELSE 'reader' END`, repoID, userID)
+}
+
+func (s *RepoStore) RoleBeforeBan(ctx context.Context, repoID, userID int64) (string, error) {
+	return s.role(ctx, `role`, repoID, userID)
+}
+
+func (s *RepoStore) role(ctx context.Context, column string, repoID, userID int64) (string, error) {
 	var role sql.NullString
 	err := s.db.QueryRowContext(ctx,
-		`SELECT role FROM (
+		`SELECT `+column+` FROM (
 		   SELECT role FROM permissions WHERE repo_id = $1 AND user_id = $2
 		   UNION ALL
 		   SELECT tr.role FROM team_repos tr JOIN team_members tm ON tm.team_id = tr.team_id
@@ -397,10 +411,10 @@ func (s *RepoStore) ListManagerIDs(ctx context.Context, repo *model.Repository) 
 		`SELECT DISTINCT user_id FROM (
 		   `+owners+`
 		   UNION ALL
-		   SELECT user_id FROM permissions WHERE repo_id = $1 AND role = 'admin'
+		   SELECT p.user_id FROM permissions p WHERE p.repo_id = $1 AND p.role = 'admin' AND `+notBanned("$1", "p.user_id")+`
 		   UNION ALL
 		   SELECT tm.user_id FROM team_repos tr JOIN team_members tm ON tm.team_id = tr.team_id
-		    WHERE tr.repo_id = $1 AND tr.role = 'admin'
+		    WHERE tr.repo_id = $1 AND tr.role = 'admin' AND `+notBanned("$1", "tm.user_id")+`
 		 ) m(user_id) ORDER BY user_id`, repo.ID)
 	if err != nil {
 		return nil, fmt.Errorf("repo list managers: %w", err)
@@ -652,7 +666,7 @@ func (s *RepoStore) ListPermissionsWithUsername(ctx context.Context, repoID int6
 
 func (s *RepoStore) ListPermissionsByUser(ctx context.Context, userID int64) ([]model.Permission, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT DISTINCT ON (repo_id) repo_id, user_id, role FROM (
+		`SELECT DISTINCT ON (repo_id) repo_id, user_id, CASE WHEN `+notBanned("roles.repo_id", "$1")+` THEN role ELSE 'reader' END FROM (
 		   SELECT repo_id, user_id, role FROM permissions WHERE user_id = $1
 		   UNION ALL
 		   SELECT tr.repo_id, tm.user_id, tr.role FROM team_repos tr JOIN team_members tm ON tm.team_id = tr.team_id
@@ -1250,10 +1264,10 @@ func (s *RepoStore) ListAssignable(ctx context.Context, repoID, orgID int64) ([]
 		`SELECT repo_id, user_id, role, username, created_at FROM (
 		   SELECT DISTINCT ON (a.user_id) $1::bigint AS repo_id, a.user_id, a.role, u.username, a.created_at
 		   FROM (
-		     SELECT user_id, role, created_at FROM permissions WHERE repo_id = $1
+		     SELECT p.user_id, p.role, p.created_at FROM permissions p WHERE p.repo_id = $1 AND `+notBanned("$1", "p.user_id")+`
 		     UNION ALL
 		     SELECT tm.user_id, tr.role, tr.created_at FROM team_repos tr JOIN team_members tm ON tm.team_id = tr.team_id
-		      WHERE tr.repo_id = $1 AND tr.role IN ('writer', 'admin')
+		      WHERE tr.repo_id = $1 AND tr.role IN ('writer', 'admin') AND `+notBanned("$1", "tm.user_id")+`
 		     UNION ALL
 		     SELECT user_id, 'admin', created_at FROM org_members WHERE org_id = $2 AND role = 'owner'
 		   ) a JOIN users u ON u.id = a.user_id

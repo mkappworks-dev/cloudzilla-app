@@ -474,7 +474,7 @@ func TestRepoService_OnPostReceive_PrimaryLanguageFromPushedTree(t *testing.T) {
 	}
 
 	cmds := []*packp.Command{{Name: branch, Old: before.Hash(), New: after.Hash()}}
-	if err := repoSvc.OnPostReceive(ctx, repo, gitRepo, cmds); err != nil {
+	if err := repoSvc.OnPostReceive(ctx, repo, gitRepo, 0, cmds); err != nil {
 		t.Fatalf("OnPostReceive: %v", err)
 	}
 

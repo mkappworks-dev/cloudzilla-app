@@ -33,6 +33,7 @@ var actionsErrors = map[string]string{
 	"failed":           "That did not work. Try again.",
 	"bad_dispatch":     "Choose a workflow and a branch or tag.",
 	"review_forbidden": "You can't decide about that environment.",
+	"review_banned":    "You can't contribute to this repository.",
 	"review_own":       "You started this run, so somebody else has to approve it.",
 	"review_stale":     "The run was started again while this page was open. Look at the new attempt before you decide.",
 	"review_done":      "Nothing waits for that decision any more.",
@@ -306,6 +307,8 @@ func reviewCode(err error) string {
 	switch {
 	case errors.Is(err, service.ErrReviewForbidden):
 		return "review_forbidden"
+	case errors.Is(err, service.ErrBanned):
+		return "review_banned"
 	case errors.Is(err, service.ErrReviewOwnRun):
 		return "review_own"
 	case errors.Is(err, service.ErrReviewStale):

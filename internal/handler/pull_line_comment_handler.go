@@ -243,6 +243,9 @@ func (h *Handler) DeleteLineComment(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "comment not found")
 		return
 	}
+	if h.refusedByBan(w, r, repo, claims.UserID) {
+		return
+	}
 	// A writer's right to delete others' comments covers published ones only; a pending comment was 404 above unless it is theirs.
 	if existing.AuthorID != claims.UserID && !h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID) {
 		writeError(w, http.StatusForbidden, "forbidden")
@@ -330,6 +333,9 @@ func (h *Handler) UpdateLineComment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if h.refusedByBan(w, r, repo, claims.UserID) {
+		return
+	}
 	comment, err := h.Services.PullLineComment.Update(r.Context(), id, claims.UserID, body)
 	if err != nil {
 		if err.Error() == "forbidden" {
@@ -702,6 +708,9 @@ func (h *Handler) setThreadResolved(w http.ResponseWriter, r *http.Request, reso
 	pr, thread, ok := h.threadOnURLPull(r.Context(), owner, repoName, number, id, claims.UserID)
 	if !ok {
 		writeError(w, http.StatusNotFound, "thread not found")
+		return
+	}
+	if h.refusedByBan(w, r, repo, claims.UserID) {
 		return
 	}
 	if !h.mayResolve(r.Context(), repo, pr, thread.StartedByID, claims.UserID) {
