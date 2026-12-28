@@ -106,8 +106,8 @@ read. The repository's front page and its folders have the field too.
 
 ## Out of Scope
 
-- The main search across repositories. It needs every repository read in the background; it gets a roadmap page of its
-  own under Later.
+- The main search across repositories. It needs every repository read in the background, and is stream
+  [42](../../docs/roadmap/streams/42-main-symbol-search.md), under Later.
 - A JSON API and `cz` commands
 - More languages
 - Suggesting names that are only used

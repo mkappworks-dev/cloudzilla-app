@@ -10,8 +10,7 @@ Spec: [../spec.md](../spec.md)
 ## What to build
 
 - `docs/code-navigation.md`, `api-reference.md`, `private-branches.md`, `GLOSSARY.md` if a term is new.
-- `docs/roadmap/streams/41-symbol-search.md` with its row, and a page under Later for the main search with what the
-  grilling found.
+- `docs/roadmap/streams/41-symbol-search.md`: criteria ticked, Status `done`.
 - The large-repository numbers for the PR.
 
 ## Acceptance criteria
