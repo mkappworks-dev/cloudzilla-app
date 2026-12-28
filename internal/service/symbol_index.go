@@ -35,9 +35,12 @@ const (
 	symbolSweepBatch = 5000
 	// Shorter than a day, so a list that says "complete" never outlives rows the daily cleanup removed.
 	symbolListingTTL   = 10 * time.Minute
-	symbolListedFiles  = 200_000
+	symbolListedBytes  = 64 << 20
+	symbolPathBytes    = 64 << 20
 	symbolTreeEntries  = 2_000_000
 	symbolTreeDepthMax = 200
+	// About what a listed file takes besides its path.
+	symbolFileBytes = 150
 )
 
 // SymbolService finds where a name is defined and used at a commit. What it stores says nothing about who may see it,
@@ -86,6 +89,7 @@ type symbolPath struct {
 // symbolListing is the files of one commit, or of one folder in it, that have symbols.
 type symbolListing struct {
 	files    []symbolPath
+	bytes    int
 	paths    map[store.SymbolBlob][]string
 	tooLarge bool
 	loadedAt time.Time
@@ -93,8 +97,9 @@ type symbolListing struct {
 }
 
 func newSymbolListing(files []symbolPath) *symbolListing {
-	l := &symbolListing{files: files, paths: make(map[store.SymbolBlob][]string, len(files))}
+	l := &symbolListing{files: files, paths: make(map[store.SymbolBlob][]string, len(files)), bytes: symbolFileBytes}
 	for _, f := range files {
+		l.bytes += len(f.path) + symbolFileBytes
 		l.paths[f.SymbolBlob] = append(l.paths[f.SymbolBlob], f.path)
 	}
 	return l
@@ -108,11 +113,11 @@ func (l *symbolListing) blobs() []store.SymbolBlob {
 	return out
 }
 
-// symbolListings is a cache bounded by the files it holds, as one listing can be 50,000 times another.
+// symbolListings is a cache bounded by the memory it holds, as one listing can be 50,000 times another.
 type symbolListings struct {
 	mu      sync.Mutex
 	entries map[symbolCommit]*symbolListing
-	files   int
+	bytes   int
 }
 
 func (c *symbolListings) get(k symbolCommit, now time.Time) *symbolListing {
@@ -128,7 +133,7 @@ func (c *symbolListings) get(k symbolCommit, now time.Time) *symbolListing {
 
 func (c *symbolListings) drop(k symbolCommit) {
 	if l := c.entries[k]; l != nil {
-		c.files -= len(l.files) + 1
+		c.bytes -= l.bytes
 		delete(c.entries, k)
 	}
 }
@@ -141,13 +146,13 @@ func (c *symbolListings) put(k symbolCommit, l *symbolListing) {
 	}
 	c.drop(k)
 	for old := range c.entries {
-		if c.files+len(l.files) < symbolListedFiles {
+		if c.bytes+l.bytes < symbolListedBytes {
 			break
 		}
 		c.drop(old)
 	}
 	c.entries[k] = l
-	c.files += len(l.files) + 1
+	c.bytes += l.bytes
 }
 
 func (s *SymbolService) listing(ctx context.Context, repoID int64, repo *gogit.Repository, commit *object.Commit) (*symbolListing, error) {
@@ -181,23 +186,31 @@ func (s *SymbolService) touch(ctx context.Context, repoID int64, blobs []store.S
 	}
 }
 
-func symbolEntry(dir string, e *object.TreeEntry) (symbolPath, bool) {
+func symbolEntry(e *object.TreeEntry) (store.SymbolBlob, bool) {
 	language := symbols.Language(e.Name)
 	if language == "" || e.Mode != filemode.Regular && e.Mode != filemode.Executable && e.Mode != filemode.Deprecated {
-		return symbolPath{}, false
+		return store.SymbolBlob{}, false
 	}
-	return symbolPath{path.Join(dir, e.Name), store.SymbolBlob{Blob: e.Hash, Language: language}}, true
+	return store.SymbolBlob{Blob: e.Hash, Language: language}, true
 }
 
-// listSymbolFiles gives up at max files. It also counts what it reads, because a few trees that hold each other's
-// folders many times over can describe more paths than any server could walk.
+// listSymbolFiles gives up at limit files. It also counts what it reads, because a few trees that hold each other's
+// folders many times over can describe more paths, and longer ones, than any server could walk.
 func listSymbolFiles(ctx context.Context, repo *gogit.Repository, commit *object.Commit, limit int) (files []symbolPath, tooLarge bool, err error) {
 	type folder struct {
 		path  string
 		hash  plumbing.Hash
 		depth int
 	}
-	entries := 0
+	entries, pathBytes := 0, 0
+	join := func(dir, name string) (string, bool) {
+		if len(dir)+1+len(name) > maxTreePath {
+			return "", false
+		}
+		p := path.Join(dir, name)
+		pathBytes += len(p)
+		return p, pathBytes <= symbolPathBytes
+	}
 	for todo := []folder{{hash: commit.TreeHash}}; len(todo) > 0; {
 		if err := ctx.Err(); err != nil {
 			return nil, false, err
@@ -214,16 +227,22 @@ func listSymbolFiles(ctx context.Context, repo *gogit.Repository, commit *object
 		for i := range tree.Entries {
 			e := &tree.Entries[i]
 			if e.Mode == filemode.Dir {
-				if !excludedDirs[e.Name] && dir.depth < symbolTreeDepthMax {
-					todo = append(todo, folder{path.Join(dir.path, e.Name), e.Hash, dir.depth + 1})
+				if excludedDirs[e.Name] {
+					continue
 				}
-				continue
-			}
-			if f, ok := symbolEntry(dir.path, e); ok {
-				if len(files) == limit {
+				p, ok := join(dir.path, e.Name)
+				if !ok || dir.depth == symbolTreeDepthMax {
 					return nil, true, nil
 				}
-				files = append(files, f)
+				todo = append(todo, folder{p, e.Hash, dir.depth + 1})
+				continue
+			}
+			if b, ok := symbolEntry(e); ok {
+				p, ok := join(dir.path, e.Name)
+				if !ok || len(files) == limit {
+					return nil, true, nil
+				}
+				files = append(files, symbolPath{p, b})
 			}
 		}
 	}

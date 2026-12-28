@@ -269,7 +269,7 @@ func TestPack(t *testing.T) {
 		of(r.Name).References = append(of(r.Name).References, r)
 	}
 	for name, want := range names {
-		got, err := p.Find(name)
+		got, err := p.Find(name, 1000)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -280,10 +280,10 @@ func TestPack(t *testing.T) {
 			t.Errorf("%s: keys don't match", name)
 		}
 	}
-	if got, err := p.Find("Absent"); err != nil || places(got) != "" {
+	if got, err := p.Find("Absent", 1000); err != nil || places(got) != "" {
 		t.Errorf("got %+v, %v", got, err)
 	}
-	if _, err := (&Packed{Data: p.Data[:len(p.Data)/2]}).Find("Total"); err == nil {
+	if _, err := (&Packed{Data: p.Data[:len(p.Data)/2]}).Find("Total", 1000); err == nil {
 		t.Error("read half a row without an error")
 	}
 	if Key(1, "go", "Total") == Key(1, "java", "Total") {

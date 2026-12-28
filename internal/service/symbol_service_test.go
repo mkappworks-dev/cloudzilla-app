@@ -426,3 +426,33 @@ func TestSymbols_FoldersInsideEachOther(t *testing.T) {
 		t.Errorf("took %v", took)
 	}
 }
+
+func TestSymbols_LongPaths(t *testing.T) {
+	e := newSymbolEnv(t, nil)
+	long := strings.Repeat("d", 200) + "/"
+	sha := e.commitMany(plumbing.ZeroHash, map[string]string{strings.Repeat(long, 21) + "a.go": "package a\n", "b.go": "package a\n\nfunc F() {}\n"})
+	e.setRef(e.repo, "refs/heads/main", sha)
+	a, err := e.svc.Lookup(testCtx, e.view(testCtx, nil), sha.String(), service.SymbolQuery{Name: "F", MayBuild: true})
+	if err != nil || a.Reason != service.SymbolTooLarge {
+		t.Fatalf("got %+v, %v", a, err)
+	}
+	e.want("the folder", a, "b.go:3", "")
+}
+
+func TestSymbols_OneNameThousandsOfTimes(t *testing.T) {
+	e := newSymbolEnv(t, nil)
+	files := map[string]string{"0/a.go": "package a\n\nfunc use() { N() }\n", "z.go": "package z\n\nfunc N() {}\n"}
+	for i := range 4 {
+		files[fmt.Sprintf("m%d.go", i)] = "package a\n" + strings.Repeat("var N int\n", 1500) + strings.Repeat("var _ = N\n", 3000)
+	}
+	sha := e.commitMany(plumbing.ZeroHash, files)
+	e.setRef(e.repo, "refs/heads/main", sha)
+	e.run()
+	a := e.lookup(e.view(testCtx, nil), sha, service.SymbolQuery{Path: "0/a.go", Line: 3, Col: 13})
+	if len(a.Definitions) != service.SymbolDefinitionsMax || !a.MoreDefinitions || a.ReferenceCount() != service.SymbolReferencesMax || !a.MoreReferences {
+		t.Errorf("got %d definitions, %d references", len(a.Definitions), a.ReferenceCount())
+	}
+	if a.Definitions[0].Path != "z.go" {
+		t.Errorf("the function isn't first: %+v", a.Definitions[0])
+	}
+}

@@ -29,6 +29,8 @@ const (
 	symbolFolderTimeout  = 3 * time.Second
 	symbolLineBefore     = 60
 	symbolLineMax        = 240
+	// One generated file can define a name thousands of times. The best are chosen from this many of them.
+	symbolFileDefinitions = 1000
 )
 
 // SymbolQuery asks for the name at a place in a file, or for Name. With both a Path and a Name, the name as that file
@@ -197,10 +199,17 @@ type symbolLookup struct {
 }
 
 func (l *symbolLookup) add(filePath string, f symbols.File) {
-	for _, d := range f.Definitions {
+	for _, d := range f.Definitions[:min(len(f.Definitions), symbolFileDefinitions)] {
 		l.definitions = append(l.definitions, SymbolPlace{Path: filePath, Line: d.Line, Kind: d.Kind, col: d.Col})
 	}
+	if len(l.definitions) > 2*symbolFileDefinitions {
+		l.sortDefinitions()
+		l.definitions = l.definitions[:SymbolDefinitionsMax+1]
+	}
 	for _, r := range f.References {
+		if len(l.references) > SymbolReferencesMax {
+			break
+		}
 		l.references = append(l.references, SymbolPlace{Path: filePath, Line: r.Line, col: r.Col})
 	}
 }
@@ -281,8 +290,12 @@ func (l *symbolLookup) searchFolder(ctx context.Context, why SymbolReason) error
 	}
 	var files []symbolPath
 	for i := range tree.Entries {
-		if f, ok := symbolEntry(l.answer.Folder, &tree.Entries[i]); ok && len(files) < symbolFolderFiles {
-			files = append(files, f)
+		e := &tree.Entries[i]
+		if len(files) == symbolFolderFiles {
+			break
+		}
+		if b, ok := symbolEntry(e); ok && len(l.answer.Folder)+1+len(e.Name) <= maxTreePath {
+			files = append(files, symbolPath{path.Join(l.answer.Folder, e.Name), b})
 		}
 	}
 	listing := newSymbolListing(files)
@@ -389,7 +402,7 @@ func (l *symbolLookup) load(ctx context.Context, files []symbolPath, each func(s
 		if packed.Data == nil {
 			continue
 		}
-		places, err := packed.Find(l.target.Name)
+		places, err := packed.Find(l.target.Name, symbolFileDefinitions)
 		if err != nil {
 			return err
 		}
@@ -398,8 +411,7 @@ func (l *symbolLookup) load(ctx context.Context, files []symbolPath, each func(s
 	return nil
 }
 
-func (l *symbolLookup) finish(ctx context.Context) (*SymbolAnswer, error) {
-	a := &l.answer
+func (l *symbolLookup) sortDefinitions() {
 	rank := func(p SymbolPlace) int {
 		switch {
 		case l.target.Use.Matches(p.Kind):
@@ -414,6 +426,11 @@ func (l *symbolLookup) finish(ctx context.Context) (*SymbolAnswer, error) {
 	slices.SortStableFunc(l.definitions, func(x, y SymbolPlace) int {
 		return cmp.Or(cmp.Compare(rank(x), rank(y)), l.byDistance(x.Path, y.Path), cmp.Compare(x.Line, y.Line), cmp.Compare(x.col, y.col))
 	})
+}
+
+func (l *symbolLookup) finish(ctx context.Context) (*SymbolAnswer, error) {
+	a := &l.answer
+	l.sortDefinitions()
 	if len(l.definitions) > SymbolDefinitionsMax {
 		l.definitions, a.MoreDefinitions = l.definitions[:SymbolDefinitionsMax], true
 	}

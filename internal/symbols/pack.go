@@ -94,8 +94,8 @@ func Pack(repoID int64, family string, f *File) Packed {
 	return p
 }
 
-// Find returns the places of one name.
-func (p *Packed) Find(name string) (File, error) {
+// Find returns the first limit definitions and the first limit references of one name.
+func (p *Packed) Find(name string, limit int) (File, error) {
 	var f File
 	z := flate.NewReader(bytes.NewReader(p.Data))
 	defer func() { _ = z.Close() }()
@@ -128,11 +128,11 @@ func (p *Packed) Find(name string) (File, error) {
 		if _, err := io.ReadFull(r, places); err != nil {
 			return f, fmt.Errorf("%w: places: %v", errCorrupt, err)
 		}
-		return unpack(name, places)
+		return unpack(name, places, limit)
 	}
 }
 
-func unpack(name string, b []byte) (File, error) {
+func unpack(name string, b []byte, limit int) (File, error) {
 	var f File
 	bad := false
 	next := func() int {
@@ -149,10 +149,13 @@ func unpack(name string, b []byte) (File, error) {
 		if kind >= len(kinds) {
 			return f, errCorrupt
 		}
-		f.Definitions = append(f.Definitions, Definition{Name: name, Kind: kinds[kind], Position: Position{Line: next(), Col: next()}})
+		at := Position{Line: next(), Col: next()}
+		if len(f.Definitions) < limit {
+			f.Definitions = append(f.Definitions, Definition{Name: name, Kind: kinds[kind], Position: at})
+		}
 	}
 	line := 0
-	for len(b) > 0 {
+	for len(b) > 0 && len(f.References) < limit {
 		line += next()
 		f.References = append(f.References, Reference{Name: name, Position: Position{Line: line, Col: next()}})
 	}
