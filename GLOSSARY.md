@@ -45,6 +45,12 @@ revoke `admin`.
 **Pull request** — a request to merge a head branch into a base branch, merged by fast-forward, merge commit, squash or
 rebase.
 
+**Symbol** — a name in source code that stands for something defined, such as a function, type or variable. "Name" in
+the interface.
+
+**Definition** — a place that introduces a Symbol. **Reference** — a place that uses it. Both are matched by spelling,
+so a Symbol can have several Definitions.
+
 **Stack** — an ordered chain of open Pull requests in one Repository, each based on the head branch of the one below it.
 A chain, never a tree.
 

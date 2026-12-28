@@ -52,6 +52,7 @@ type Config struct {
 	Retention      RetentionConfig      `mapstructure:"retention"`
 	Advisories     AdvisoriesConfig     `mapstructure:"advisories"`
 	Accounts       AccountsConfig       `mapstructure:"accounts"`
+	CodeNavigation CodeNavigationConfig `mapstructure:"code_navigation"`
 }
 
 var DefaultRegistryURLs = map[string]string{
@@ -70,6 +71,25 @@ type AccountsConfig struct {
 func (c AccountsConfig) validate() error {
 	if c.UsernameHold < 0 {
 		return fmt.Errorf("accounts.username_hold can't be negative (0 frees a former username at once), got %s", c.UsernameHold)
+	}
+	return nil
+}
+
+type CodeNavigationConfig struct {
+	Enabled          bool `mapstructure:"enabled"`
+	MaxFiles         int  `mapstructure:"max_files"`
+	ConcurrentBuilds int  `mapstructure:"concurrent_builds"`
+	KeepDays         int  `mapstructure:"keep_days"`
+}
+
+func (c CodeNavigationConfig) validate() error {
+	for _, f := range []struct {
+		key   string
+		value int
+	}{{"max_files", c.MaxFiles}, {"concurrent_builds", c.ConcurrentBuilds}, {"keep_days", c.KeepDays}} {
+		if f.value < 1 {
+			return fmt.Errorf("code_navigation.%s must be at least 1, got %d (code_navigation.enabled turns it off)", f.key, f.value)
+		}
 	}
 	return nil
 }
@@ -612,6 +632,10 @@ func Load(cfgFile string) (*Config, error) {
 	v.SetDefault("release.max_assets", 20)
 	v.SetDefault("metrics.listen_addr", "")
 	v.SetDefault("accounts.username_hold", 90*24*time.Hour)
+	v.SetDefault("code_navigation.enabled", true)
+	v.SetDefault("code_navigation.max_files", 50000)
+	v.SetDefault("code_navigation.concurrent_builds", 2)
+	v.SetDefault("code_navigation.keep_days", 30)
 	v.SetDefault("retention.webhook_deliveries", 30*24*time.Hour)
 	v.SetDefault("retention.read_notifications", 90*24*time.Hour)
 	v.SetDefault("advisories.stale_after", 30*24*time.Hour)
@@ -713,6 +737,9 @@ func Load(cfgFile string) (*Config, error) {
 		return nil, err
 	}
 	if err := cfg.Accounts.validate(); err != nil {
+		return nil, err
+	}
+	if err := cfg.CodeNavigation.validate(); err != nil {
 		return nil, err
 	}
 	return &cfg, nil

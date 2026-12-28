@@ -1,0 +1,30 @@
+import { PlainPrinter, type Printer } from "./output.ts";
+import { DEFAULT_LIMIT, Store, type Entry } from "./store.ts";
+import { clean, pair } from "./text.ts";
+
+export class Service {
+  private store: Store;
+  private printer: Printer;
+
+  constructor(store: Store = new Store(), printer: Printer = new PlainPrinter()) {
+    this.store = store;
+    this.printer = printer;
+  }
+
+  addLines(lines: string[]): number {
+    const cleaned = clean(lines);
+    for (const line of cleaned) {
+      const [key, value] = pair(line);
+      this.store.save({ key, value });
+    }
+    return cleaned.length;
+  }
+
+  find(key: string): Entry {
+    return this.store.find(key);
+  }
+
+  show(count: number = DEFAULT_LIMIT): string {
+    return this.printer.print(this.store.list(count));
+  }
+}

@@ -1,0 +1,20 @@
+1: require
+3: Shop[module]
+4: LIMIT[constant]
+6: Order[class] Base
+7: attr_reader price[field] count[field]
+8: RATE[constant]
+10: initialize[method] ~price[parameter] ~count[parameter] ~rest[parameter] ~key[parameter] ~block[parameter]
+11: @price[field] ~price
+12: @count[field] ~count
+15: build[method] ~price[parameter]
+16: new ~price
+19: total[method]
+20: ~sum[variable] @price LIMIT
+21: each ~item[parameter] ~extra[parameter] ~sum ~item
+23: helper ~sum
+24: ArgumentError ~err[variable]
+25: raise ~err
+27: ~sum
+30: amount[method] total
+34: Shop Order build total

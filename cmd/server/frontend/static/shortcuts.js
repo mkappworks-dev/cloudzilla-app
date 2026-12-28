@@ -61,6 +61,12 @@
     return false;
   }
 
+  function findSymbol() {
+    var button = Array.prototype.find.call(document.querySelectorAll('[data-symbol-find]'), function (b) { return b.offsetParent; });
+    if (button) button.click();
+    return !!button;
+  }
+
   document.addEventListener('keydown', function (e) {
     if (off() || e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
     if (typing(e.target) || document.querySelector('dialog[open]')) return;
@@ -77,6 +83,8 @@
       handled = true;
     } else if (e.key === 't') {
       handled = findFile();
+    } else if (e.key === 's') {
+      handled = findSymbol();
     } else if (e.key === 'x' && !document.getElementById('notifications-view')) {
       handled = toggleRow();
     } else if ((e.key === 'j' || e.key === 'k') && !document.getElementById('notifications-view')) {

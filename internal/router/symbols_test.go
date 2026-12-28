@@ -1,0 +1,301 @@
+package router_test
+
+import (
+	"context"
+	"database/sql"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/go-git/go-git/v5/plumbing"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
+)
+
+type symbolPages struct {
+	t      *testing.T
+	h      http.Handler
+	svc    *service.Services
+	db     *sql.DB
+	owner  int64
+	repoID int64
+	base   string
+	view   service.RefView
+	token  string
+}
+
+func newSymbolPages(t *testing.T) *symbolPages {
+	t.Helper()
+	h, svc, db := newVerificationRouter(t, config.SMTPConfig{})
+	return symbolPagesOn(t, h, svc, db)
+}
+
+func symbolPagesOn(t *testing.T, h http.Handler, svc *service.Services, db *sql.DB) *symbolPages {
+	t.Helper()
+	suffix := testutil.UniqueSuffix(t)
+	id := testutil.SeedUser(t, db, suffix)
+	owner, name := "testuser_"+suffix, "sym_"+suffix
+	repo, err := svc.Repo.Create(context.Background(), id, owner, name, "", false, service.RepoInitOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		svc.Symbol.Run(ctx)
+	}()
+	t.Cleanup(func() {
+		cancel()
+		<-done
+	})
+	return &symbolPages{t: t, h: h, svc: svc, db: db, owner: id, repoID: repo.ID, base: "/" + owner + "/" + name, view: service.FullViewOf(owner, name), token: makeJWT(t, id, owner)}
+}
+
+func (p *symbolPages) commit(branch, file, content string) string {
+	p.t.Helper()
+	author := service.GitAuthor{Name: "a", Email: "a@test.invalid"}
+	if _, err := p.svc.Code.CommitFile(context.Background(), p.view, branch, file, []byte(content), author, "m"); err != nil {
+		p.t.Fatal(err)
+	}
+	commit, _, err := p.svc.Code.ResolveRef(context.Background(), p.view, branch)
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	return commit.Hash.String()
+}
+
+func (p *symbolPages) get(path, token string) *httptest.ResponseRecorder {
+	return serve(p.h, browserRequest(http.MethodGet, path, token, nil))
+}
+
+func (p *symbolPages) page(path string) string {
+	p.t.Helper()
+	rr := p.get(path, p.token)
+	if rr.Code != http.StatusOK {
+		p.t.Fatalf("GET %s: %d", path, rr.Code)
+	}
+	return rr.Body.String()
+}
+
+func (p *symbolPages) lookup(sha, token string, params url.Values) (int, string) {
+	p.t.Helper()
+	for range 100 {
+		rr := p.get(p.base+"/symbols/"+sha+"?"+params.Encode(), token)
+		if !strings.Contains(rr.Body.String(), "data-symbol-again") {
+			return rr.Code, rr.Body.String()
+		}
+		params.Set("again", "1")
+		time.Sleep(20 * time.Millisecond)
+	}
+	p.t.Fatal("still reading")
+	return 0, ""
+}
+
+func at(path string, line, col int, more ...string) url.Values {
+	v := url.Values{"path": {path}, "line": {fmt.Sprint(line)}, "col": {fmt.Sprint(col)}}
+	for i := 0; i < len(more); i += 2 {
+		v.Set(more[i], more[i+1])
+	}
+	return v
+}
+
+func (p *symbolPages) contains(what, body string, wants ...string) {
+	p.t.Helper()
+	for _, want := range wants {
+		if !strings.Contains(body, want) {
+			p.t.Errorf("%s: no %q in\n%s", what, want, body)
+		}
+	}
+}
+
+func TestSymbols_FileAndBlamePages(t *testing.T) {
+	p := newSymbolPages(t)
+	p.commit("main", "a.go", "package a\n\nfunc Run() {}\n")
+	p.commit("main", "README.md", "# Run\n")
+	sha := p.commit("main", "b.go", "package a\n\nfunc use() { Run() }\n")
+	source := `data-symbols="` + p.base + "/symbols/" + sha + `"`
+	for _, page := range []string{"blob", "blame"} {
+		p.contains(page, p.page(p.base+"/"+page+"/main/b.go"), source, `data-symbols-path="b.go"`, `data-symbols-ref="main"`, `data-symbols-view="`+page+`"`, `id="symbol-box"`, "/static/symbols.js")
+		if body := p.page(p.base + "/" + page + "/main/README.md"); strings.Contains(body, "data-symbols") || strings.Contains(body, "symbols.js") {
+			t.Errorf("%s: a file with no names has the box", page)
+		}
+	}
+
+	code, body := p.lookup(sha, p.token, at("b.go", 3, 13, "ref", "main", "view", "blame"))
+	if code != http.StatusOK {
+		t.Fatalf("got %d", code)
+	}
+	p.contains("lookup", body, `href="`+p.base+`/blob/main/a.go#L3"`, `href="`+p.base+`/blame/main/b.go#L3"`, ">function<")
+	if code, body := p.lookup(sha, p.token, at("b.go", 3, 1)); code != http.StatusNoContent {
+		t.Errorf("a keyword: %d %s", code, body)
+	}
+	if code, _ := p.lookup(sha, p.token, url.Values{"path": {"b.go"}}); code != http.StatusBadRequest {
+		t.Errorf("no place: %d", code)
+	}
+	_, body = p.lookup(sha, "", url.Values{"name": {"<Nope>"}})
+	p.contains("nothing found", body, "&lt;Nope&gt;", "No definition or reference", "/search/code?q=%3CNope%3E&amp;repo=")
+
+	p.commit("main", "a.go", "package a\n\n\nfunc Run() {}\n")
+	_, body = p.lookup(sha, p.token, at("b.go", 3, 13, "ref", "main"))
+	p.contains("after the branch moved", body, `href="`+p.base+"/blob/"+sha+`/a.go#L3"`)
+	unread := p.commit("main", "c.go", "package a\n\nfunc C() { Run() }\n")
+	p.commit("main", "c.go", "package a\n")
+	_, body = p.lookup(unread, "", at("c.go", 3, 11))
+	p.contains("a visitor on a commit nobody read", body, "Only people who are signed in", "the top folder")
+	if code, _ := p.lookup(strings.Repeat("1", 40), p.token, at("b.go", 3, 13)); code != http.StatusNotFound {
+		t.Errorf("a missing commit: %d", code)
+	}
+}
+
+func attr(body, name string) string {
+	_, after, _ := strings.Cut(body, " "+name+`="`)
+	value, _, _ := strings.Cut(after, `"`)
+	return value
+}
+
+func TestSymbols_ForkPullAndCompare(t *testing.T) {
+	p := newSymbolPages(t)
+	ctx := context.Background()
+	p.commit("main", "a.go", "package a\n\nfunc Old() {}\n")
+	base := p.commit("main", "b.go", "package a\n\nfunc use() { Old() }\n")
+	owner, name, _ := strings.Cut(p.base[1:], "/")
+	suffix := testutil.UniqueSuffix(t)
+	forker := testutil.SeedUser(t, p.db, suffix)
+	fork, err := p.svc.Repo.Fork(ctx, owner, name, forker, "testuser_"+suffix, service.ForkOptions{Name: "copy"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	author := service.GitAuthor{Name: "a", Email: "a@test.invalid"}
+	refs := service.FullView(fork)
+	if _, err := p.svc.Code.CommitFileOnNewBranch(ctx, refs, "main", "rename", "a.go", []byte("package a\n\n\nfunc New() {}\n"), author, "m"); err != nil {
+		t.Fatal(err)
+	}
+	head := p.svc.Code.RefHash(ctx, refs, plumbing.NewBranchReferenceName("rename"))
+	p.commit("main", "c.go", "package a\n")
+
+	forkPath := "/" + fork.OwnerName + "/" + fork.Name
+	compare := p.page(p.base + "/compare/main..." + forkPath[1:] + ":rename")
+	if got := attr(compare, "data-symbols-old"); got != p.base+"/symbols/"+base {
+		t.Errorf("compare: old side %q", got)
+	}
+	if got := attr(compare, "data-symbols-new"); got != forkPath+"/symbols/"+head {
+		t.Errorf("compare: new side %q", got)
+	}
+
+	pull, err := p.svc.Pull.CreateFromHead(ctx, owner, name, forkPath[1:], forker, "t", "", "rename", "main", false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files := p.page(fmt.Sprintf("%s/pulls/%d/files", p.base, pull.Number))
+	number := fmt.Sprint(pull.Number)
+	if attr(files, "data-symbols-old") != p.base+"/symbols/"+base || attr(files, "data-symbols-new") != p.base+"/symbols/"+head || attr(files, "data-symbols-pull") != number {
+		t.Errorf("Files tab: old %q, new %q", attr(files, "data-symbols-old"), attr(files, "data-symbols-new"))
+	}
+
+	_, body := p.lookup(base, "", at("a.go", 3, 5, "view", "diff", "old", "1"))
+	p.contains("a visitor without the pull request", body, "Only people who are signed in")
+	_, body = p.lookup(base, "", at("a.go", 3, 5, "view", "diff", "old", "1", "pull", number))
+	p.contains("the old side", body, "before this change", base[:7], `data-path="b.go"`, `target="_blank"`)
+	_, body = p.lookup(head, "", at("a.go", 4, 5, "view", "diff", "pull", number, "ref", "main"))
+	link := p.base + "/blob/" + head + "/a.go"
+	p.contains("the new side", body, `href="`+link+`#L4"`)
+	if strings.Contains(body, "before this change") || strings.Contains(body, "Only people") {
+		t.Errorf("the new side: %s", body)
+	}
+	if rr := p.get(link, ""); rr.Code != http.StatusOK {
+		t.Errorf("a result's file: %d", rr.Code)
+	}
+	commit := p.page(p.base + "/commit/" + head)
+	if attr(commit, "data-symbols-old") != p.base+"/symbols/"+base || attr(commit, "data-symbols-new") != p.base+"/symbols/"+head {
+		t.Errorf("commit page: old %q, new %q", attr(commit, "data-symbols-old"), attr(commit, "data-symbols-new"))
+	}
+}
+
+func TestSymbols_TurnedOff(t *testing.T) {
+	configuredOff, offServices, offDB := newTestRouter(t)
+	for _, c := range []struct {
+		name                       string
+		configured, instance, repo bool
+	}{
+		{"on", true, true, true},
+		{"configuration", false, true, true},
+		{"instance", true, false, true},
+		{"repository", true, true, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			on := c.name == "on"
+			p := newSymbolPages(t)
+			if !c.configured {
+				p = symbolPagesOn(t, configuredOff, offServices, offDB)
+			}
+			if !c.instance {
+				if err := p.svc.SiteSetting.Set(context.Background(), service.CodeNavigationKey, "false"); err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() {
+					testutil.Exec(t, p.db, `UPDATE site_settings SET value = 'true' WHERE key = 'code_navigation'`)
+				})
+			}
+			testutil.Exec(t, p.db, `UPDATE repositories SET allow_code_navigation = $1 WHERE id = $2`, c.repo, p.repoID)
+			p.commit("main", "a.go", "package a\n\nfunc F() {}\n")
+			refs := p.view
+			author := service.GitAuthor{Name: "a", Email: "a@test.invalid"}
+			if _, err := p.svc.Code.CommitFileOnNewBranch(context.Background(), refs, "main", "topic", "a.go", []byte("package a\n\nfunc G() {}\n"), author, "m"); err != nil {
+				t.Fatal(err)
+			}
+			sha := p.svc.Code.RefHash(context.Background(), refs, plumbing.NewBranchReferenceName("topic"))
+			owner, name, _ := strings.Cut(p.base[1:], "/")
+			pull, err := p.svc.Pull.Create(context.Background(), owner, name, p.owner, "t", "", "topic", "main", false, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, path := range []string{"/blob/main/a.go", "/blame/main/a.go", "/commit/" + sha, "/compare/main...topic", fmt.Sprintf("/pulls/%d/files", pull.Number)} {
+				body := p.page(p.base + path)
+				for _, trace := range []string{` data-symbols`, `id="symbol-box"`, `/static/symbols.js`, `<button type="button" data-symbol-find`} {
+					if strings.Contains(body, trace) != on {
+						t.Errorf("%s: %q is there: %v", path, trace, !on)
+					}
+				}
+			}
+			if code, _ := p.lookup(sha, p.token, at("a.go", 3, 5)); (code == http.StatusOK) != on || !on && code != http.StatusNotFound {
+				t.Errorf("lookup answered %d", code)
+			}
+
+			settings := p.page(p.base + "/settings")
+			locked := !c.configured || !c.instance
+			if got := strings.Contains(settings, "Turned off for this instance."); got != locked {
+				t.Errorf("the repository's switch is locked: %v, want %v", got, locked)
+			}
+			if locked && !strings.Contains(settings, `<input type="hidden" name="allow_code_navigation" value="on">`) {
+				t.Error("saving the other features would turn off a locked one")
+			}
+		})
+	}
+}
+
+func TestSymbols_RateLimit(t *testing.T) {
+	p := newSymbolPages(t)
+	sha := p.commit("main", "a.go", "package a\n\nfunc F(n int) { _ = n }\n")
+	path := p.base + "/symbols/" + sha + "?" + at("a.go", 3, 7).Encode()
+	for i := range 60 {
+		if rr := p.get(path, p.token); rr.Code != http.StatusOK {
+			t.Fatalf("lookup %d: %d", i, rr.Code)
+		}
+	}
+	if rr := p.get(path, p.token); rr.Code != http.StatusTooManyRequests || rr.Header().Get("Retry-After") == "" {
+		t.Errorf("lookup 61: %d", rr.Code)
+	}
+	if rr := p.get(path+"&again=1", p.token); rr.Code != http.StatusOK {
+		t.Errorf("asking again: %d", rr.Code)
+	}
+	if rr := p.get(path, ""); rr.Code != http.StatusOK {
+		t.Errorf("somebody else: %d", rr.Code)
+	}
+}

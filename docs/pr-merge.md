@@ -788,6 +788,11 @@ After an "up" click the row left over carries `detached=1` and drops the hunk he
 on screen. When a click leaves a gap small enough that one "all" button replaces the up/down pair, `fdir` carries the
 clicked direction so the button keeps that direction's `data-focus-key` and `focus-restore.js` still lands on it.
 
+## Looking names up
+
+A click on a name in the Files tab shows where it is defined and used, on the side of the diff that has the line:
+[code-navigation](./code-navigation.md). It also works in lines an expander added.
+
 ## Suggestions
 
 A `suggestion` fence in a line comment renders as a diff of the line, or the whole range, it replaces. Writers see Apply

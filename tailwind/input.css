@@ -175,6 +175,8 @@
     --heat-2: 0.85;
     --heat-3: 0.93;
 
+    --code-target: 48 96% 53%;
+    --code-target-name: 0.55;
     --warning: 38 92% 25%;
     --warning-foreground: 0 0% 98%;
 
@@ -236,6 +238,7 @@
       --heat-2: 0.7;
       --heat-3: 0.85;
 
+      --code-target-name: 0.3;
       --warning: 48 96% 60%;
       --warning-foreground: 0 0% 0%;
 
@@ -639,4 +642,21 @@ nav[data-scroll-strip][data-scroll-more~="end"]::after {
   margin-inline-start: calc(-1.25rem - var(--cz-strip-gap, 0px));
   -webkit-mask: var(--cz-strip-next) right 0.125rem center / 1rem 1rem no-repeat;
   mask: var(--cz-strip-next) right 0.125rem center / 1rem 1rem no-repeat;
+}
+
+::highlight(cz-symbol) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+::highlight(cz-symbol-target) {
+  background-color: hsl(var(--code-target) / var(--code-target-name));
+}
+
+[data-symbol-target] {
+  outline-offset: -2px;
+}
+:is(tr[id^="L"]:target, tr:has(a[id^="L"]:target), [data-symbol-target]) > td {
+  box-shadow: inset 0 0 0 100vmax hsl(var(--code-target) / 0.2);
 }

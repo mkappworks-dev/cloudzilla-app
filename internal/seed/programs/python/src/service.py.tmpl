@@ -1,0 +1,22 @@
+from src.output import PlainPrinter
+from src.store import DEFAULT_LIMIT, Entry, Store
+from src.text import clean, pair
+
+
+class Service:
+    def __init__(self, store=None, printer=None):
+        self.store = store or Store()
+        self.printer = printer or PlainPrinter()
+
+    def add_lines(self, lines):
+        cleaned = clean(lines)
+        for line in cleaned:
+            key, value = pair(line)
+            self.store.save(Entry(key, value))
+        return len(cleaned)
+
+    def find(self, key):
+        return self.store.find(key)
+
+    def show(self, count=DEFAULT_LIMIT):
+        return self.printer.print(self.store.list(count))

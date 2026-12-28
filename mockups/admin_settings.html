@@ -88,6 +88,12 @@
             <span class="relative inline-flex h-5 w-9 shrink-0 items-center"><input type="checkbox" role="switch" id="setting-allow_login" data-setting="allow_login" checked class="peer sr-only" /><span aria-hidden="true" class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success peer-focus-visible:outline-solid peer-focus-visible:outline-2 peer-focus-visible:outline-ring peer-focus-visible:outline-offset-2 peer-disabled:opacity-50 peer-disabled:cursor-not-allowed"></span><span aria-hidden="true" class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4 peer-disabled:opacity-50"></span></span>
           </label>
         </form>
+        <form onsubmit="return false" class="flex items-center justify-between py-3 border-b border-border last:border-0">
+          <label class="flex flex-1 items-center justify-between gap-4 cursor-pointer">
+            <span class="min-w-0"><span class="block text-sm font-medium text-foreground">Code navigation</span><span class="mt-0.5 block text-xs font-normal text-muted-foreground">Click a name in the code to see where it is defined and used. When off, it is off in every repository.</span></span>
+            <span class="relative inline-flex h-5 w-9 shrink-0 items-center"><input type="checkbox" role="switch" id="setting-code_navigation" data-setting="code_navigation" checked class="peer sr-only" /><span aria-hidden="true" class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success peer-focus-visible:outline-solid peer-focus-visible:outline-2 peer-focus-visible:outline-ring peer-focus-visible:outline-offset-2 peer-disabled:opacity-50 peer-disabled:cursor-not-allowed"></span><span aria-hidden="true" class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4 peer-disabled:opacity-50"></span></span>
+          </label>
+        </form>
     </div>
   </div>
 </div>
@@ -397,6 +403,13 @@ You are responsible for activity under your account and for keeping your credent
 </script>
 <script>
 // Mock only: ?state=nocontact draws an instance with email off and no recovery contact.
+if (new URLSearchParams(location.search).get('navigation') === 'locked') {
+  var navigation = document.getElementById('setting-code_navigation');
+  navigation.checked = false;
+  navigation.disabled = true;
+  navigation.closest('label').classList.remove('cursor-pointer');
+  navigation.closest('label').querySelector('.text-xs').textContent = "Turned off in the server's configuration (code_navigation.enabled).";
+}
 if (new URLSearchParams(location.search).get('state') === 'nocontact') {
   document.getElementById('recovery-gap').hidden = false;
   document.getElementById('recovery-contact-input').value = '';

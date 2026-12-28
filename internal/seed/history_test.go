@@ -1,7 +1,9 @@
 package seed
 
 import (
+	"context"
 	"math/rand/v2"
+	"path"
 	"strings"
 	"testing"
 	"time"
@@ -11,6 +13,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/object"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/symbols"
 )
 
 var (
@@ -213,6 +216,75 @@ func TestBranchNamer_StaysOutOfTheShowcaseNames(t *testing.T) {
 					}
 				}
 			}
+		}
+	}
+}
+
+func TestBuildHistory_EveryFileUsesOrDefinesNamesOfAnother(t *testing.T) {
+	for i, lang := range languages {
+		t.Run(lang.Name, func(t *testing.T) {
+			spec := testSpec()
+			spec.Langs, spec.MainCommits = []*language{lang, languages[(i+1)%len(languages)]}, 40
+			repo, res := build(t, spec, 6)
+			tips := []plumbing.Hash{res.MainTip}
+			for _, f := range res.Features {
+				tips = append(tips, f.Tip)
+			}
+			for _, tip := range tips {
+				checkLinked(t, repo, tip)
+			}
+		})
+	}
+}
+
+func checkLinked(t *testing.T, repo *gogit.Repository, tip plumbing.Hash) {
+	t.Helper()
+	commit, err := repo.CommitObject(tip)
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := commit.Files()
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed := map[string]*symbols.File{}
+	definedIn := map[string][]string{}
+	err = files.ForEach(func(f *object.File) error {
+		if symbols.Language(f.Name) == "" || f.Size == 0 {
+			return nil
+		}
+		src, err := f.Contents()
+		if err != nil {
+			return err
+		}
+		sym, err := symbols.Parse(context.Background(), f.Name, []byte(src))
+		if err != nil {
+			t.Errorf("%s: %v", f.Name, err)
+			return nil
+		}
+		parsed[f.Name] = sym
+		for _, d := range sym.Definitions {
+			key := symbols.Family(f.Name) + " " + d.Name
+			definedIn[key] = append(definedIn[key], f.Name)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	linked := map[string]bool{}
+	for p, sym := range parsed {
+		for _, r := range sym.References {
+			for _, other := range definedIn[symbols.Family(p)+" "+r.Name] {
+				if other != p {
+					linked[p], linked[other] = true, true
+				}
+			}
+		}
+	}
+	for p := range parsed {
+		if !linked[p] && path.Base(p) != "lib.rs" {
+			t.Errorf("%s shares no name with another file", p)
 		}
 	}
 }

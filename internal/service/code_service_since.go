@@ -43,6 +43,7 @@ func (f FileDiff) ShowsPullLines() bool {
 type sinceTrees struct {
 	repo                               *gogit.Repository
 	reviewed, reviewedBase, base, head *object.Tree
+	reviewedSHA, baseSHA, headSHA      string
 }
 
 func (s *CodeService) PullBaseSHA(ctx context.Context, v RefView, base, head string) (string, error) {
@@ -133,6 +134,7 @@ func (s *CodeService) sinceTrees(ctx context.Context, v RefView, reviewed model.
 		}
 	}
 	t.repo = repo
+	t.reviewedSHA, t.baseSHA, t.headSHA = reviewedCommit.Hash.String(), from.Hash.String(), headCommit.Hash.String()
 	for _, x := range []struct {
 		tree   **object.Tree
 		commit *object.Commit
@@ -334,7 +336,14 @@ func (t sinceTrees) diffFile(c ReviewChange, whole FileDiff) (FileDiff, error) {
 	f := FileDiff{
 		OldPath: c.ReviewedAs, NewPath: c.Path, Since: since,
 		IsNew: before == mergeFile{}, IsDelete: sides.head == mergeFile{},
-		OldBlob: before.hash, NewBlob: sides.head.hash,
+		OldBlob: before.hash, NewBlob: sides.head.hash, NewCommit: t.headSHA,
+	}
+	switch {
+	case merged != nil:
+	case before == sides.reviewed:
+		f.OldCommit = t.reviewedSHA
+	case before == sides.base && basePath == c.ReviewedAs:
+		f.OldCommit = t.baseSHA
 	}
 	if f.IsNew {
 		f.OldPath = c.Path

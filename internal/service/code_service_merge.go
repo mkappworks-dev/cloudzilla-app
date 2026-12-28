@@ -84,11 +84,36 @@ func (s *CodeService) GetPullDiff(ctx context.Context, v RefView, base, head str
 	return diffCommits(repo, baseCommit, headCommit)
 }
 
+func (s *CodeService) PullSides(ctx context.Context, v RefView, base, head string) (from, to string, err error) {
+	repo, err := s.openView(ctx, v)
+	if err != nil {
+		return "", "", err
+	}
+	baseCommit, _, err := v.resolve(ctx, repo, base)
+	if err != nil {
+		return "", "", err
+	}
+	headCommit, _, err := v.resolve(ctx, repo, head)
+	if err != nil {
+		return "", "", err
+	}
+	fromCommit, err := pullBaseCommit(repo, baseCommit, headCommit)
+	if err != nil {
+		return "", "", err
+	}
+	return fromCommit.Hash.String(), headCommit.Hash.String(), nil
+}
+
 func diffCommits(repo *gogit.Repository, baseCommit, headCommit *object.Commit) (*PRDiffResult, error) {
-	patch, err := pullPatch(repo, baseCommit, headCommit)
+	from, err := pullBaseCommit(repo, baseCommit, headCommit)
 	if err != nil {
 		return nil, err
 	}
+	patch, err := from.Patch(headCommit)
+	if err != nil {
+		return nil, err
+	}
+	oldCommit, newCommit := from.Hash.String(), headCommit.Hash.String()
 
 	var files []FileDiff
 	totalAdded, totalDeleted := 0, 0
@@ -112,11 +137,13 @@ func diffCommits(repo *gogit.Repository, baseCommit, headCommit *object.Commit) 
 		}
 
 		fd := FileDiff{
-			OldPath:  oldPath,
-			NewPath:  newPath,
-			IsBinary: fp.IsBinary(),
-			IsNew:    isNew,
-			IsDelete: isDelete,
+			OldPath:   oldPath,
+			NewPath:   newPath,
+			IsBinary:  fp.IsBinary(),
+			IsNew:     isNew,
+			IsDelete:  isDelete,
+			OldCommit: oldCommit,
+			NewCommit: newCommit,
 		}
 		if from != nil {
 			fd.OldBlob = from.Hash()

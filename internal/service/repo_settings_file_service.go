@@ -129,6 +129,9 @@ func (s *RepoSettingsFileService) Import(ctx context.Context, repo *model.Reposi
 	ctx = context.WithoutCancel(ctx)
 	slices.Sort(held)
 	s.runs.afterEnvironmentChange(ctx, slices.Compact(held))
+	if p.changes.Features != nil {
+		s.repos.featuresChanged(repo.ID, *p.changes.Features)
+	}
 	if p.changes.PullRequests != nil {
 		if err := s.pulls.DisarmDisallowedAutoMerge(ctx, repo.ID, *p.changes.PullRequests, userID, username); err != nil {
 			slog.Error("settings import: disarm auto-merge", "repo_id", repo.ID, "error", err)

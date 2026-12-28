@@ -1,0 +1,35 @@
+use std::collections::BTreeMap;
+
+pub const DEFAULT_LIMIT: usize = 10;
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Entry {
+    pub key: String,
+    pub value: String,
+}
+
+#[derive(Debug, PartialEq)]
+pub enum StoreError {
+    NotFound(String),
+}
+
+#[derive(Default)]
+pub struct Store {
+    entries: BTreeMap<String, Entry>,
+}
+
+impl Store {
+    pub fn save(&mut self, entry: Entry) {
+        self.entries.insert(entry.key.clone(), entry);
+    }
+
+    pub fn find(&self, key: &str) -> Result<&Entry, StoreError> {
+        self.entries
+            .get(key)
+            .ok_or_else(|| StoreError::NotFound(key.to_string()))
+    }
+
+    pub fn list(&self, count: usize) -> Vec<Entry> {
+        self.entries.values().take(count).cloned().collect()
+    }
+}

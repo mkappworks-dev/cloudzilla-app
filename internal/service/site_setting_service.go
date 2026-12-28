@@ -77,6 +77,12 @@ func (s *SiteSettingService) AllowRegistration(ctx context.Context) bool {
 	return s.getBool(ctx, "allow_registration", true)
 }
 
+const CodeNavigationKey = "code_navigation"
+
+func (s *SiteSettingService) CodeNavigation(ctx context.Context) bool {
+	return s.getBool(ctx, CodeNavigationKey, true)
+}
+
 // Holds Markdown, not a toggle, so GetAll hides it from the feature-flag list.
 const termsKey = "terms_content"
 

@@ -1,0 +1,16 @@
+use {{crate}}::output::PlainPrinter;
+use {{crate}}::service::Service;
+use {{crate}}::store::{Store, StoreError, DEFAULT_LIMIT};
+
+#[test]
+fn shows_what_was_added() {
+    let mut service = Service::new(Store::default(), Box::new(PlainPrinter));
+    let lines = ["b = 2".to_string(), " ".to_string(), "a = 1".to_string()];
+    assert_eq!(service.add_lines(&lines), 2);
+    assert_eq!(service.find("a").unwrap().value, "1");
+    assert_eq!(service.show(DEFAULT_LIMIT), "a: 1\nb: 2");
+    assert_eq!(
+        service.find("c"),
+        Err(StoreError::NotFound("c".to_string()))
+    );
+}

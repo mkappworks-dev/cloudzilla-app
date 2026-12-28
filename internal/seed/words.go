@@ -152,7 +152,7 @@ func issueBody(rng *rand.Rand, lang *language) string {
 	}
 	b.WriteString("\n**Expected:** it works.\n**Actual:** it doesn't.\n")
 	if chance(rng, 0.5) {
-		fmt.Fprintf(&b, "\n```%s\n%s```\n", lang.Fence, lang.block(rng, ident(rng)))
+		fmt.Fprintf(&b, "\n```%s\n%s```\n", lang.Fence, lang.block(rng, ident(rng), nil, "").text)
 	}
 	return b.String()
 }

@@ -196,6 +196,7 @@ func refsOf(t *testing.T, dir string) map[string]string {
 func TestBackupRestore_RoundTrip(t *testing.T) {
 	requirePgTools(t)
 	in := seededInstance(t)
+	testutil.Exec(t, in.db, `INSERT INTO symbol_files (repo_id, blob, language, version) SELECT id, '\x00', 'go', 1 FROM repositories`)
 	archive := in.backup(t)
 
 	if info, err := os.Stat(archive); err != nil || info.Mode().Perm() != 0o600 {
@@ -209,6 +210,10 @@ func TestBackupRestore_RoundTrip(t *testing.T) {
 	}
 
 	want, got := tableCounts(t, in.db), tableCounts(t, tg.db)
+	if _, there := got["symbol_files"]; !there || want["symbol_files"] == 0 {
+		t.Error("symbol_files wasn't tested")
+	}
+	want["symbol_files"] = 0
 	if len(want) < 20 {
 		t.Fatalf("only %d tables compared; the schema did not load", len(want))
 	}

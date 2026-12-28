@@ -239,3 +239,7 @@ bottom sheet. The side is picked on opening and kept while the page scrolls. Esc
 `[data-popdown-close]` and the button close it and keep what was typed. It fires `popdown:open` and `popdown:close`. A
 failed request from inside the box shows its error in `components.PopdownError`, because the sheet's backdrop would
 cover a toast.
+
+A script can open a box beside something that isn't a button: `czPopdown.open(box, rect, back)`, where `rect()` returns
+the place and `back` gets the focus afterwards. The box never covers that place. `czPopdown.place()` follows a change of
+content, and `czPopdown.close(box)` closes it. The symbol box of [code navigation](./code-navigation.md) works this way.

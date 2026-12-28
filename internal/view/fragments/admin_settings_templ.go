@@ -37,6 +37,7 @@ func AdminSettings(data view.AdminSettingsFragData) templ.Component {
 		}
 		if len(data.Settings) > 0 {
 			for _, setting := range data.Settings {
+				locked := setting.Key == codeNavigationSetting && data.CodeNavigationLocked
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 2, "<form hx-post=\"/api/v1/admin/settings\" hx-target=\"#admin-settings-list\" hx-swap=\"outerHTML\" hx-on::after:request=\"if(event.target===this&&ctx.response.status>=400){this.reset();}\" data-toast=\"Setting updated\" data-confirm-identity=\"")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
@@ -44,7 +45,7 @@ func AdminSettings(data view.AdminSettingsFragData) templ.Component {
 				var templ_7745c5c3_Var2 string
 				templ_7745c5c3_Var2, templ_7745c5c3_Err = templruntime.NewAttributeExpression(settingToggleLabel(setting.Value)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/admin_settings.templ`, Line: 18, Col: 62}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/admin_settings.templ`, Line: 19, Col: 62}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var2)
 				if templ_7745c5c3_Err != nil {
@@ -57,7 +58,7 @@ func AdminSettings(data view.AdminSettingsFragData) templ.Component {
 				var templ_7745c5c3_Var3 string
 				templ_7745c5c3_Var3, templ_7745c5c3_Err = templruntime.NewAttributeExpression(setting.Key).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/admin_settings.templ`, Line: 22, Col: 56}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/admin_settings.templ`, Line: 23, Col: 56}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var3)
 				if templ_7745c5c3_Err != nil {
@@ -70,7 +71,7 @@ func AdminSettings(data view.AdminSettingsFragData) templ.Component {
 				var templ_7745c5c3_Var4 string
 				templ_7745c5c3_Var4, templ_7745c5c3_Err = templruntime.NewAttributeExpression(settingNextValue(setting.Value)).Resolve(ctx)
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/admin_settings.templ`, Line: 23, Col: 78}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/admin_settings.templ`, Line: 24, Col: 78}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var4)
 				if templ_7745c5c3_Err != nil {
@@ -83,7 +84,7 @@ func AdminSettings(data view.AdminSettingsFragData) templ.Component {
 				var templ_7745c5c3_Var5 string
 				templ_7745c5c3_Var5, templ_7745c5c3_Err = templ.JoinStringErrs(settingLabel(setting.Key))
 				if templ_7745c5c3_Err != nil {
-					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/admin_settings.templ`, Line: 26, Col: 90}
+					return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/admin_settings.templ`, Line: 27, Col: 90}
 				}
 				_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var5))
 				if templ_7745c5c3_Err != nil {
@@ -93,7 +94,7 @@ func AdminSettings(data view.AdminSettingsFragData) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				if hint := settingHint(setting.Key); hint != "" {
+				if hint := settingHint(setting.Key, locked); hint != "" {
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 7, "<span class=\"mt-0.5 block text-xs font-normal text-muted-foreground\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
@@ -101,7 +102,7 @@ func AdminSettings(data view.AdminSettingsFragData) templ.Component {
 					var templ_7745c5c3_Var6 string
 					templ_7745c5c3_Var6, templ_7745c5c3_Err = templ.JoinStringErrs(hint)
 					if templ_7745c5c3_Err != nil {
-						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/admin_settings.templ`, Line: 28, Col: 83}
+						return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/fragments/admin_settings.templ`, Line: 29, Col: 83}
 					}
 					_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var6))
 					if templ_7745c5c3_Err != nil {
@@ -118,7 +119,8 @@ func AdminSettings(data view.AdminSettingsFragData) templ.Component {
 				}
 				templ_7745c5c3_Err = components.Switch(templ.Attributes{
 					"id":       "setting-" + setting.Key,
-					"checked":  setting.Value == "true",
+					"checked":  setting.Value == "true" && !locked,
+					"disabled": locked,
 					"onchange": templ.JSUnsafeFuncCall("this.form.requestSubmit()"),
 				}).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
@@ -150,22 +152,31 @@ func settingNextValue(current string) string {
 	return "true"
 }
 
+const codeNavigationSetting = "code_navigation"
+
 func settingLabel(key string) string {
 	switch key {
 	case "allow_registration":
 		return "Allow sign-ups"
 	case "allow_login":
 		return "Allow sign-in"
+	case codeNavigationSetting:
+		return "Code navigation"
 	}
 	return key
 }
 
-func settingHint(key string) string {
+func settingHint(key string, locked bool) string {
+	if locked {
+		return "Turned off in the server's configuration (code_navigation.enabled)."
+	}
 	switch key {
 	case "allow_registration":
 		return "When off, only people with an invitation can create an account."
 	case "allow_login":
 		return "When off, only superadmins and accounts created from an invitation can still sign in. You can't lock yourself out."
+	case codeNavigationSetting:
+		return "Click a name in the code to see where it is defined and used. When off, it is off in every repository."
 	}
 	return ""
 }

@@ -139,32 +139,33 @@ It fails for a route parameter it doesn't know, so a new kind of address needs a
 
 ## Every read path
 
-| Path                                                                         | What covers it                                                                                    |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Clone and fetch, HTTP and SSH                                                | The view's storer: advertised refs, wants and haves                                               |
-| Tree, blob, raw, blame, history, archive, commit, `.patch`, `.diff`, compare | `RefView`                                                                                         |
-| Branches page, pickers, `/api/v1` branches, commits, contents                | `RefView`                                                                                         |
-| Edit conflict                                                                | The blob must be in the branch's own history                                                      |
-| Pull request page, tabs, fragments, API, reactions                           | Lookup by number or comment, with the viewer                                                      |
-| Stacks                                                                       | Members the viewer doesn't see are left out                                                       |
-| `#N` links, linked issues, issue timeline                                    | `pullVisibleTo`; a hidden number stays plain text                                                 |
-| Milestones, search, suggestions, home, attention, open counts                | `pullVisibleTo`                                                                                   |
-| Project boards                                                               | `pullVisibleTo`; a hidden card is blank, like a private issue's                                   |
-| Code search, languages, dependencies                                         | The default branch only                                                                           |
-| Pulse, contributors, heatmap                                                 | Counted when a commit is published                                                                |
-| Activity feed, public profile                                                | No event is recorded                                                                              |
-| Notifications, email, digest                                                 | Checked when sent and on every read ([notifications](./notifications.md))                         |
-| Webhooks, push mirrors                                                       | Nothing is sent ([webhooks](./webhooks.md), [repo-mirrors](./repo-mirrors.md))                    |
-| Forks and template copies                                                    | Built from what everybody sees                                                                    |
-| Runs, logs, artifacts, statuses, caches, deployments                         | [ci](./ci.md#private-branches)                                                                    |
-| `uses:` from another repository                                              | `PublicView`                                                                                      |
-| Secret alerts                                                                | Locations on a list the writer sees ([secret-scanning](./secret-scanning.md))                     |
-| Audit log                                                                    | Says `(private branch)` instead of the name ([access-control](./access-control.md#audit-log-api)) |
-| Account export                                                               | Only what the person can still see                                                                |
-| Releases and tags                                                            | They can't hold private commits                                                                   |
-| Settings, branch rules, settings file                                        | Managers only, who see everything                                                                 |
-| Backup, `cz-admin gc`                                                        | Everything, for the operator                                                                      |
-| Wiki, gists, discussions                                                     | No branches                                                                                       |
+| Path                                                                         | What covers it                                                                                                              |
+| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Clone and fetch, HTTP and SSH                                                | The view's storer: advertised refs, wants and haves                                                                         |
+| Tree, blob, raw, blame, history, archive, commit, `.patch`, `.diff`, compare | `RefView`                                                                                                                   |
+| Code navigation                                                              | `RefView` on each lookup; results outside the commit are dropped ([code-navigation](./code-navigation.md#private-branches)) |
+| Branches page, pickers, `/api/v1` branches, commits, contents                | `RefView`                                                                                                                   |
+| Edit conflict                                                                | The blob must be in the branch's own history                                                                                |
+| Pull request page, tabs, fragments, API, reactions                           | Lookup by number or comment, with the viewer                                                                                |
+| Stacks                                                                       | Members the viewer doesn't see are left out                                                                                 |
+| `#N` links, linked issues, issue timeline                                    | `pullVisibleTo`; a hidden number stays plain text                                                                           |
+| Milestones, search, suggestions, home, attention, open counts                | `pullVisibleTo`                                                                                                             |
+| Project boards                                                               | `pullVisibleTo`; a hidden card is blank, like a private issue's                                                             |
+| Code search, languages, dependencies                                         | The default branch only                                                                                                     |
+| Pulse, contributors, heatmap                                                 | Counted when a commit is published                                                                                          |
+| Activity feed, public profile                                                | No event is recorded                                                                                                        |
+| Notifications, email, digest                                                 | Checked when sent and on every read ([notifications](./notifications.md))                                                   |
+| Webhooks, push mirrors                                                       | Nothing is sent ([webhooks](./webhooks.md), [repo-mirrors](./repo-mirrors.md))                                              |
+| Forks and template copies                                                    | Built from what everybody sees                                                                                              |
+| Runs, logs, artifacts, statuses, caches, deployments                         | [ci](./ci.md#private-branches)                                                                                              |
+| `uses:` from another repository                                              | `PublicView`                                                                                                                |
+| Secret alerts                                                                | Locations on a list the writer sees ([secret-scanning](./secret-scanning.md))                                               |
+| Audit log                                                                    | Says `(private branch)` instead of the name ([access-control](./access-control.md#audit-log-api))                           |
+| Account export                                                               | Only what the person can still see                                                                                          |
+| Releases and tags                                                            | They can't hold private commits                                                                                             |
+| Settings, branch rules, settings file                                        | Managers only, who see everything                                                                                           |
+| Backup, `cz-admin gc`                                                        | Everything, for the operator                                                                                                |
+| Wiki, gists, discussions                                                     | No branches                                                                                                                 |
 
 ## What it doesn't hide
 

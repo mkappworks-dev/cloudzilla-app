@@ -131,6 +131,7 @@ func (p *settingsPlanner) features(node *jsonNode) error {
 	}{
 		{"Issues", old.Issues, want.Issues}, {"Discussions", old.Discussions, want.Discussions},
 		{"Projects", old.Projects, want.Projects}, {"Wiki", old.Wiki, want.Wiki},
+		{"Code navigation", old.CodeNavigation, want.CodeNavigation},
 	} {
 		if f.from == f.to {
 			same = append(same, f.name)

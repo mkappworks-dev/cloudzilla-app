@@ -10,6 +10,7 @@ import (
 	"github.com/go-git/go-billy/v5/osfs"
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/filemode"
 	"github.com/go-git/go-git/v5/plumbing/format/packfile"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/storer"
@@ -45,6 +46,29 @@ func WriteCommitBy(t *testing.T, st storer.EncodedObjectStorer, sig object.Signa
 	t.Helper()
 	tree := writeObject(t, st, &object.Tree{})
 	return writeObject(t, st, &object.Commit{Author: sig, Committer: sig, Message: msg, TreeHash: tree, ParentHashes: parents})
+}
+
+func WriteTreeBomb(t *testing.T, st storer.EncodedObjectStorer, name, content string, depth int) plumbing.Hash {
+	t.Helper()
+	blob := st.NewEncodedObject()
+	blob.SetType(plumbing.BlobObject)
+	w, err := blob.Writer()
+	if err != nil {
+		t.Fatalf("blob writer: %v", err)
+	}
+	if _, err := io.WriteString(w, content); err != nil {
+		t.Fatalf("write blob: %v", err)
+	}
+	h, err := st.SetEncodedObject(blob)
+	if err != nil {
+		t.Fatalf("store blob: %v", err)
+	}
+	tree := writeObject(t, st, &object.Tree{Entries: []object.TreeEntry{{Name: name, Mode: filemode.Regular, Hash: h}}})
+	for range depth {
+		tree = writeObject(t, st, &object.Tree{Entries: []object.TreeEntry{{Name: "l", Mode: filemode.Dir, Hash: tree}, {Name: "r", Mode: filemode.Dir, Hash: tree}}})
+	}
+	sig := object.Signature{Name: "Tester", Email: "tester@example.com", When: time.Unix(0, 0).UTC()}
+	return writeObject(t, st, &object.Commit{Author: sig, Committer: sig, Message: "bomb", TreeHash: tree})
 }
 
 func PackAll(t *testing.T, st storer.EncodedObjectStorer) []byte {

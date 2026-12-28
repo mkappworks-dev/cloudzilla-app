@@ -1,0 +1,21 @@
+2: LIMIT[macro]
+3: SQUARE[macro] ~x[parameter]
+5: id_t2[type]
+6: order[struct]
+7: price[field]
+8: name[field] tag[field]
+9: callback[field] ~code[parameter]
+10: Order[type]
+12: color[enum] RED[constant] GREEN[constant]
+13: value[struct] number[field]
+15: counter[variable] cursor[variable]
+16: table[variable] LIMIT
+17: total[declaration] Order ~order[parameter] ~rate[parameter]
+19: label[function] Order ~order[parameter]
+21: ~order name
+24: total[function] Order ~order[parameter] ~rate[parameter]
+26: ~sum[variable] ~order price ~rate ~ptr[variable] ~sum
+27: order ~copy[variable] ~order
+28: ~i[variable] ~i LIMIT ~i ~sum ~i
+29: ~sum
+31: ~sum SQUARE counter ~copy price ~ptr

@@ -1,0 +1,29 @@
+use crate::store::Entry;
+
+pub trait Printer {
+    fn print(&self, entries: &[Entry]) -> String;
+}
+
+pub struct PlainPrinter;
+
+impl Printer for PlainPrinter {
+    fn print(&self, entries: &[Entry]) -> String {
+        let lines: Vec<String> = entries
+            .iter()
+            .map(|entry| format!("{}: {}", entry.key, entry.value))
+            .collect();
+        lines.join("\n")
+    }
+}
+
+pub struct CsvPrinter;
+
+impl Printer for CsvPrinter {
+    fn print(&self, entries: &[Entry]) -> String {
+        let lines: Vec<String> = entries
+            .iter()
+            .map(|entry| format!("{},{}", entry.key, entry.value))
+            .collect();
+        lines.join("\n")
+    }
+}

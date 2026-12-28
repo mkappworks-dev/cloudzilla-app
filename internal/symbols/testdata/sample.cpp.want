@@ -1,0 +1,23 @@
+2: shop
+4: Id[type]
+6: ~T[type parameter]
+7: Order[class] Base
+9: Order[method] ~price[parameter] price_ ~price
+10: Order
+11: total[declaration] ~rate[parameter]
+12: limit[field]
+13: ~T item[method] item_
+14: Order ~other[parameter]
+16: price_[field]
+17: ~T item_[field]
+20: Color[enum] Red[constant] Green[constant]
+22: Point[struct] x[field] y[field]
+24: kLimit[variable]
+26: ~T[type parameter]
+27: Order ~T total[method] ~rate[parameter]
+29: ~sum[variable] price_ ~rate kLimit
+30: ~entry[variable] entries ~sum ~entry
+31: ~op[variable] ~sum ~x[parameter] ~x ~sum
+32: ~op Error ~err[parameter]
+33: shop helper ~sum
+36: helper[function] ~value[parameter] ~value

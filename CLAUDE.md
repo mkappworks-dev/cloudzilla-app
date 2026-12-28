@@ -94,6 +94,8 @@ Read the matching doc before working in an area:
 - [configuration](./docs/configuration.md) — config keys, `CZ_*` env vars, `cz-admin` commands
 - [deployment](./docs/deployment.md) — Docker, bootstrap, backup and restore
 - [code-browser](./docs/code-browser.md) — `CodeService`, ref resolution, `ErrEmptyRepo` → 404
+- [code-navigation](./docs/code-navigation.md) — go to definition and references: parser, `symbol_files`, languages,
+  limits
 - [pr-merge](./docs/pr-merge.md) — `ff`/`merge`/`squash`, conflict detection
 - [stacked-prs](./docs/stacked-prs.md) — Stacks: joining, restack engine, merging through a member, `cz stack`
 - [repo-import](./docs/repo-import.md) — import jobs, issues/PRs/wiki/releases/discussions/packages from GitHub and

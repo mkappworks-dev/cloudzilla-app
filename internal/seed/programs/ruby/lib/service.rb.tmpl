@@ -1,0 +1,29 @@
+# frozen_string_literal: true
+
+require_relative "output"
+require_relative "store"
+require_relative "text"
+
+class Service
+  def initialize(store: Store.new, printer: PlainPrinter.new)
+    @store = store
+    @printer = printer
+  end
+
+  def add_lines(lines)
+    cleaned = clean(lines)
+    cleaned.each do |line|
+      key, value = pair(line)
+      @store.save(Entry.new(key, value))
+    end
+    cleaned.size
+  end
+
+  def find(key)
+    @store.find(key)
+  end
+
+  def show(count = DEFAULT_LIMIT)
+    @printer.render(@store.list(count))
+  end
+end

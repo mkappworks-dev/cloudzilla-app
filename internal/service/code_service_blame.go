@@ -29,6 +29,7 @@ type BlameLine struct {
 }
 
 type BlameResult struct {
+	Commit      string
 	Ref         string
 	Path        string
 	Lines       []BlameLine
@@ -84,6 +85,7 @@ func (s *CodeService) GetBlame(ctx context.Context, v RefView, ref, path string)
 	}
 
 	return &BlameResult{
+		Commit:      commit.Hash.String(),
 		Ref:         resolvedRef,
 		Path:        path,
 		Lines:       lines,

@@ -1,0 +1,14 @@
+"use strict";
+
+const { JSONPrinter, PlainPrinter } = require("../lib/output.js");
+const { Service } = require("../lib/service.js");
+const { Store } = require("../lib/store.js");
+
+function main(args) {
+  const printer = args.includes("--json") ? new JSONPrinter() : new PlainPrinter();
+  const service = new Service(new Store(), printer);
+  service.addLines(["port = 8080", "host = localhost"]);
+  console.log(service.show());
+}
+
+main(process.argv.slice(2));

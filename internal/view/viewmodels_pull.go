@@ -230,6 +230,7 @@ type PullFilesData struct {
 	Conflicts       map[string]bool
 	LoadError       bool
 	Unavailable     bool
+	Symbols         components.DiffSymbols
 }
 
 type PullNewData struct {
@@ -453,7 +454,8 @@ type PullCompareData struct {
 	MissingBase bool
 	Comparison  *service.Comparison
 	// Stack is the one a new pull request would join, with itself on top. The Compare page leaves it nil: it opens nothing.
-	Stack *components.StackChain
+	Stack   *components.StackChain
+	Symbols components.DiffSymbols
 }
 
 const BranchListingMessage = "The branches couldn't be loaded."

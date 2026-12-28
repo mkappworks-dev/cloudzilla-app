@@ -147,7 +147,7 @@ func requireBranchUnlessEmpty(bare *gogit.Repository, branchRef plumbing.Referen
 	return fmt.Errorf("%w: %q is not a branch in this repository", ErrInvalidDefaultBranch, branchRef.Short())
 }
 
-func (s *RepoService) UpdateFeatureToggles(ctx context.Context, repoID, userID int64, issues, discussions, projects, wiki bool) error {
+func (s *RepoService) UpdateFeatureToggles(ctx context.Context, repoID, userID int64, f model.FeatureSettings) error {
 	repo, err := s.repos.GetByID(ctx, repoID)
 	if err != nil {
 		return fmt.Errorf("repo not found: %w", err)
@@ -155,7 +155,17 @@ func (s *RepoService) UpdateFeatureToggles(ctx context.Context, repoID, userID i
 	if !s.CanManage(ctx, repo, userID) {
 		return fmt.Errorf("manage permission required: %w", ErrForbidden)
 	}
-	return s.repos.UpdateFeatureToggles(ctx, repoID, issues, discussions, projects, wiki)
+	if err := s.repos.UpdateFeatureToggles(ctx, repoID, f); err != nil {
+		return err
+	}
+	s.featuresChanged(repoID, f)
+	return nil
+}
+
+func (s *RepoService) featuresChanged(repoID int64, f model.FeatureSettings) {
+	if s.symbols != nil && !f.CodeNavigation {
+		s.symbols.Forget(repoID)
+	}
 }
 
 var ErrNoMergeMethod = errors.New("at least one merge method must stay enabled")

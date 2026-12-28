@@ -1,0 +1,15 @@
+"use strict";
+
+class PlainPrinter {
+  print(entries) {
+    return entries.map((entry) => `${entry.key}: ${entry.value}`).join("\n");
+  }
+}
+
+class JSONPrinter {
+  print(entries) {
+    return JSON.stringify(entries);
+  }
+}
+
+module.exports = { PlainPrinter, JSONPrinter };

@@ -1,0 +1,27 @@
+1: React useState ~state[import alias]
+2: ~api[import alias]
+4: LIMIT[variable]
+5: first[variable] second renamed[variable] ~api
+7: Cart[class] React Component
+8: size[field]
+9: #secret[field]
+10: constructor[method] ~items[parameter]
+12: items[field] ~items
+14: total[method] ~rate[parameter]
+15: ~sum[variable] items length ~rate
+16: ~sum #secret
+20: build[function] ~name[parameter] ~rest[parameter]
+21: ~cart[variable] Cart ~rest
+22: ~inner[function] ~x[parameter] ~x LIMIT
+23: ~helper[function] ~y[parameter] ~inner ~y
+24: ~cart total ~helper ~err[variable] ~err
+25: ~item[variable] ~rest ~cart items push ~item
+26: ~name
+29: render[function] ~props[parameter] Panel title ~props title Panel
+31: tools[variable]
+32: open[method] build
+33: close[method]
+34: LIMIT
+37: walk[function]
+38: Cart prototype extra[method]
+39: module exports helper2[method] ~z[parameter] ~z

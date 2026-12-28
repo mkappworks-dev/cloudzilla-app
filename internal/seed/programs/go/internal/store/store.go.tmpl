@@ -1,0 +1,50 @@
+package store
+
+import (
+	"errors"
+	"sort"
+	"sync"
+)
+
+const DefaultLimit = 10
+
+var ErrNotFound = errors.New("no such entry")
+
+type Entry struct {
+	Key   string `json:"key"`
+	Value string `json:"value"`
+}
+
+type Store struct {
+	mu      sync.RWMutex
+	entries map[string]Entry
+}
+
+func Open() *Store { return &Store{entries: map[string]Entry{}} }
+
+func (s *Store) Save(entry Entry) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.entries[entry.Key] = entry
+}
+
+func (s *Store) Find(key string) (Entry, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	entry, ok := s.entries[key]
+	if !ok {
+		return Entry{}, ErrNotFound
+	}
+	return entry, nil
+}
+
+func (s *Store) List(limit int) []Entry {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	out := make([]Entry, 0, len(s.entries))
+	for _, entry := range s.entries {
+		out = append(out, entry)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Key < out[j].Key })
+	return out[:min(limit, len(out))]
+}

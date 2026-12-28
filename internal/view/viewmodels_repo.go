@@ -290,6 +290,7 @@ type RepoSettingsData struct {
 	Repo              model.Repository
 	PullSettings      model.PullSettings
 	Contributions     ContributionSettings
+	CodeNavigation    bool
 	Owner             string
 	RepoName          string
 	Webhooks          []model.Webhook
@@ -521,6 +522,7 @@ type BlobData struct {
 	LatestCommit  TreeLatestCommit
 	MarkdownHTML  string
 	Plain         bool
+	Symbols       components.SymbolSource
 }
 
 type BlameData struct {
@@ -538,6 +540,7 @@ type BlameData struct {
 	BlobURL      string
 	Contributors int
 	CanManage    bool
+	Symbols      components.SymbolSource
 }
 
 type CommitsData struct {
@@ -563,6 +566,7 @@ type CommitData struct {
 	Commit         *service.CommitDetail
 	AuthorUsername string
 	Statuses       []model.CommitStatus
+	Symbols        components.DiffSymbols
 }
 
 const LargeDiffLines = 400

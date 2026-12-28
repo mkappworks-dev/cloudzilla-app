@@ -7,9 +7,9 @@ import (
 
 // A <details> whose summary is the header, so collapsing works without JavaScript. Both layouts are rendered and
 // #diff-root[data-view] shows one; a collapsed file renders them too, so expanding it needs no request.
-templ CommitFileDiff(f service.FileDiff, id string, collapsed bool) {
+templ CommitFileDiff(f service.FileDiff, id string, collapsed bool, names components.DiffSymbols) {
 	<div class="relative group/card">
-		<details id={ id } open?={ !collapsed } class="diff-file group/file rounded-md border border-border bg-card overflow-hidden scroll-mt-4">
+		<details id={ id } open?={ !collapsed } class="diff-file group/file rounded-md border border-border bg-card overflow-hidden scroll-mt-4" { names.Attrs(f)... }>
 			<summary class="diff-file-header flex cursor-pointer list-none items-center gap-2 bg-muted/40 px-3 py-2 text-[12.5px] select-none min-h-11 group-has-[[data-viewed]:not([hidden])]/card:pr-26 [&::-webkit-details-marker]:hidden group-open/file:border-b group-open/file:border-border">
 				<svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform -rotate-90 group-open/file:rotate-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
 				<span class="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-2">

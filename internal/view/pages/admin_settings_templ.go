@@ -326,7 +326,7 @@ func AdminSettings(data view.AdminSettingsData) templ.Component {
 							}()
 						}
 						ctx = templ.InitializeContext(ctx)
-						templ_7745c5c3_Err = fragments.AdminSettings(view.AdminSettingsFragData{Settings: data.Settings}).Render(ctx, templ_7745c5c3_Buffer)
+						templ_7745c5c3_Err = fragments.AdminSettings(view.AdminSettingsFragData{Settings: data.Settings, CodeNavigationLocked: data.CodeNavigationLocked}).Render(ctx, templ_7745c5c3_Buffer)
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
 						}

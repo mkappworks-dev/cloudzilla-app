@@ -192,6 +192,7 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
           Commit suggestions
           <span class="font-mono text-xs text-muted-foreground">1</span>
         </button>
+        <button type="button" data-symbol-find title="Find symbol (s)" class="js-only max-sm:-order-1 h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent inline-flex items-center gap-1.5 max-sm:w-8 max-sm:justify-center max-sm:px-0"><span class="text-muted-foreground max-sm:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2 3 1 0 2 1.5 2 3v2c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2 3-1 0-2 1.5-2 3v2c0 2-1 3-3 3"></path></svg></span><span class="max-sm:sr-only">Find symbol</span></button>
         <div class="relative max-sm:-order-1" data-menu>
           <button type="button" data-menu-trigger aria-haspopup="menu" aria-expanded="false" class="h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent inline-flex items-center gap-1.5"><svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"></path><circle cx="15" cy="7" r="2.5"></circle><circle cx="9" cy="17" r="2.5"></circle></svg>View<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></button>
           <div role="menu" aria-label="View" hidden class="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 z-50 min-w-[13rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-[13px]">
@@ -2046,5 +2047,6 @@ Suggested change
     });
   })();
 </script>
+<script src="symbol-box.js"></script>
 </body>
 </html>

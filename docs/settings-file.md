@@ -15,7 +15,7 @@ Import shows every change first, and then applies all of them or none.
 ```json
 {
   "version": 1,
-  "features": { "issues": true, "discussions": true, "projects": true, "wiki": true },
+  "features": { "issues": true, "discussions": true, "projects": true, "wiki": true, "code_navigation": true },
   "pull_requests": {
     "allow_fast_forward": true,
     "allow_merge_commit": true,

@@ -1,0 +1,20 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { test } = require("node:test");
+
+const { Service } = require("../lib/service.js");
+const { NotFound } = require("../lib/store.js");
+const { EmptyInput } = require("../lib/text.js");
+
+test("shows what was added", () => {
+  const service = new Service();
+  assert.equal(service.addLines(["b = 2", " ", "a = 1"]), 2);
+  assert.equal(service.find("a").value, "1");
+  assert.equal(service.show(), "a: 1\nb: 2");
+});
+
+test("refuses blanks and unknown keys", () => {
+  assert.throws(() => new Service().addLines([" "]), EmptyInput);
+  assert.throws(() => new Service().find("c"), NotFound);
+});

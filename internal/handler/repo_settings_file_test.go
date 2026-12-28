@@ -66,7 +66,7 @@ func TestExportSettings_WritesEveryFieldInAStableOrder(t *testing.T) {
 	}
 	want := model.RepoSettingsFile{
 		Version:      1,
-		Features:     &model.FeatureSettings{Issues: true, Discussions: true, Projects: true},
+		Features:     &model.FeatureSettings{Issues: true, Discussions: true, Projects: true, CodeNavigation: true},
 		PullRequests: &model.PullRequestSettings{AllowFastForward: true, AllowSquashMerge: true, AllowRebaseMerge: true, DeleteBranchOnMerge: true},
 		Labels:       []model.LabelSettings{{Name: "Bug", Color: "#d73a4a", Description: "A <b>bug</b>"}, {Name: "bug", Color: "#fff"}, {Name: "zeta", Color: "#ABCDEF"}},
 		BranchRules: []model.BranchRuleSettings{

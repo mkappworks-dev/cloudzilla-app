@@ -1,0 +1,21 @@
+1: Base Shape
+3: Item[interface] ~T[type parameter] Shape
+4: id[field]
+5: label[field]
+6: rename[method] ~next[parameter]
+9: Pair[type] Item Item
+11: Color[enum] Red[constant] Green[constant]
+13: Util[module]
+14: pad[function] ~s[parameter] ~s
+17: Repo[class] ~T[type parameter] Base Item ~T
+18: cache[field] Map ~T Map
+19: constructor[method] ~id[parameter] ~name[parameter] ~name
+20: load[method] ~key[parameter] ~T
+21: size[method] cache size
+22: find[method] ~key[parameter] ~T
+23: ~hit[variable] cache get ~key
+24: ~hit
+28: external[declaration] ~a[parameter]
+29: color[variable] Color Color Red
+30: over[declaration] ~a[parameter]
+31: over[function] ~a[parameter] external ~a Util pad ~a

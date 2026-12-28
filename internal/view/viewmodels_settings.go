@@ -83,13 +83,14 @@ type NotificationsData struct {
 
 type AdminSettingsData struct {
 	BasePage
-	Settings        []model.SiteSetting
-	Invitations     []model.Invitation
-	Terms           string
-	RecoveryContact string
-	RecoveryGap     bool
-	Confirm         components.ConfirmFactors
-	SigningKey      AdminSigningKeyFragData
+	Settings             []model.SiteSetting
+	CodeNavigationLocked bool
+	Invitations          []model.Invitation
+	Terms                string
+	RecoveryContact      string
+	RecoveryGap          bool
+	Confirm              components.ConfirmFactors
+	SigningKey           AdminSigningKeyFragData
 	// BadBaseURL is server.base_url when passkeys are off because of it, and empty otherwise.
 	BadBaseURL string
 	// PasskeysElsewhere counts passkeys made for other hostnames than PasskeyHost.
@@ -114,7 +115,8 @@ type TermsData struct {
 }
 
 type AdminSettingsFragData struct {
-	Settings []model.SiteSetting
+	Settings             []model.SiteSetting
+	CodeNavigationLocked bool
 }
 
 type AdminInvitationsFragData struct {

@@ -379,6 +379,6 @@
     watchScroll();
   }
 
-  window.czPullFiles = { start: start };
+  window.czPullFiles = { start: start, reveal: reveal };
   start();
 })();

@@ -1,0 +1,6 @@
+1: Props[type] title[field] onOpen[field]
+3: Panel[function] ~title[parameter] ~onOpen[parameter] Props
+4: ~label[variable] ~title
+5: Button label onClick Button
+8: Button[function] ~props[parameter] label[field] onClick[field]
+9: ~props label

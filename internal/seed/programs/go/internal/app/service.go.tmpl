@@ -1,0 +1,34 @@
+package app
+
+import (
+	"fmt"
+
+	"{{module}}/internal/output"
+	"{{module}}/internal/store"
+	"{{module}}/internal/text"
+)
+
+type Service struct {
+	store   *store.Store
+	printer output.Printer
+}
+
+func New(entries *store.Store, printer output.Printer) *Service {
+	return &Service{store: entries, printer: printer}
+}
+
+func (s *Service) AddLines(lines []string) (int, error) {
+	cleaned, err := text.Clean(lines)
+	if err != nil {
+		return 0, fmt.Errorf("add lines: %w", err)
+	}
+	for _, line := range cleaned {
+		key, value := text.Pair(line)
+		s.store.Save(store.Entry{Key: key, Value: value})
+	}
+	return len(cleaned), nil
+}
+
+func (s *Service) Find(key string) (store.Entry, error) { return s.store.Find(key) }
+
+func (s *Service) Show(limit int) error { return s.printer.Print(s.store.List(limit)) }

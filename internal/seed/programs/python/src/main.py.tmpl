@@ -1,0 +1,15 @@
+import sys
+
+from src.output import JSONPrinter, PlainPrinter
+from src.service import Service
+
+
+def main(args):
+    printer = JSONPrinter() if "--json" in args else PlainPrinter()
+    service = Service(printer=printer)
+    service.add_lines(["port = 8080", "host = localhost"])
+    print(service.show())
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

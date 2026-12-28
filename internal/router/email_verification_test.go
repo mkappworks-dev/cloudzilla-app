@@ -40,6 +40,7 @@ func newRouterWithCI(t *testing.T, smtp config.SMTPConfig, ci config.CIConfig) (
 
 		Accounts:       config.AccountsConfig{UsernameHold: time.Hour},
 		SecretScanning: config.SecretScanningConfig{BackfillMaxBlobs: 100},
+		CodeNavigation: config.CodeNavigationConfig{Enabled: true, MaxFiles: 1000, ConcurrentBuilds: 1, KeepDays: 30},
 	}
 	svc := service.New(store.New(db), cfg)
 	h, err := router.New(svc, cfg, fstest.MapFS{})

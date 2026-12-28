@@ -9,6 +9,7 @@ templ AdminSettings(data view.AdminSettingsFragData) {
 	<div id="admin-settings-list" class="space-y-3">
 		if len(data.Settings) > 0 {
 			for _, setting := range data.Settings {
+				{{ locked := setting.Key == codeNavigationSetting && data.CodeNavigationLocked }}
 				<form
 					hx-post="/api/v1/admin/settings"
 					hx-target="#admin-settings-list"
@@ -24,13 +25,14 @@ templ AdminSettings(data view.AdminSettingsFragData) {
 					<label class="flex flex-1 items-center justify-between gap-4 cursor-pointer">
 						<span class="min-w-0">
 							<span class="block text-sm font-medium text-foreground">{ settingLabel(setting.Key) }</span>
-							if hint := settingHint(setting.Key); hint != "" {
+							if hint := settingHint(setting.Key, locked); hint != "" {
 								<span class="mt-0.5 block text-xs font-normal text-muted-foreground">{ hint }</span>
 							}
 						</span>
 						@components.Switch(templ.Attributes{
 							"id":       "setting-" + setting.Key,
-							"checked":  setting.Value == "true",
+							"checked":  setting.Value == "true" && !locked,
+							"disabled": locked,
 							"onchange": templ.JSUnsafeFuncCall("this.form.requestSubmit()"),
 						})
 					</label>
@@ -49,22 +51,31 @@ func settingNextValue(current string) string {
 	return "true"
 }
 
+const codeNavigationSetting = "code_navigation"
+
 func settingLabel(key string) string {
 	switch key {
 	case "allow_registration":
 		return "Allow sign-ups"
 	case "allow_login":
 		return "Allow sign-in"
+	case codeNavigationSetting:
+		return "Code navigation"
 	}
 	return key
 }
 
-func settingHint(key string) string {
+func settingHint(key string, locked bool) string {
+	if locked {
+		return "Turned off in the server's configuration (code_navigation.enabled)."
+	}
 	switch key {
 	case "allow_registration":
 		return "When off, only people with an invitation can create an account."
 	case "allow_login":
 		return "When off, only superadmins and accounts created from an invitation can still sign in. You can't lock yourself out."
+	case codeNavigationSetting:
+		return "Click a name in the code to see where it is defined and used. When off, it is off in every repository."
 	}
 	return ""
 }

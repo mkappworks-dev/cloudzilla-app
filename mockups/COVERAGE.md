@@ -73,6 +73,11 @@ Mocks show the happy path. These real states are not drawn:
   Reveal. `pulls.html` and `actions.html` have one private row each, `notifications.html` an invite, and `settings.html`
   the notes on webhooks and push mirrors. Not drawn: making a branch private that a mirror already copied, and a merge
   that waits for a code owner who isn't invited.
+- **Code navigation.** A click on a name in `blob.html`, `blame.html`, `commit.html`, `compare.html` and `pr_files.html`
+  opens the symbol box, and `s` or Find symbol the name field.
+  `?symbols=results|several|definition|loading|reading|large|busy|none|error|find` opens one state. A few names have
+  real sample results (`PageBlob`, `New`, `Get`, `RequireScope`, `Scopes`); every other name shows one sample use.
+  Opening a result marks its line and the name in it.
 - **PR states.** `pr.html` opens on the middle pull request of a Stack. Its Mock state button changes the state, the
   viewer, the merge box and the rest, shows only the options that apply, and stays open so they can be combined;
   `pr_files.html` has one too. The same states open through hashes, which the button keeps in the address:
@@ -380,6 +385,9 @@ Some controls and forms have no behaviour. In particular:
   mirror: up to date, failing with an error, and succeeded with a "2 refs diverged" note. The Add dialog and each row's
   Edit dialog open, but saving does nothing. The card's disabled state (`mirror.enabled` off: a notice, no Add or Sync
   now) and the 10-mirror cap line have no mock.
+- **Mock-only state:** `settings.html?navigation=locked` shows the Code navigation switch of a repository while the
+  instance has it off, and `admin_settings.html?navigation=locked` the instance's switch while the server's
+  configuration has it off.
 - **Mock-only state:** `settings.html?state=tag-rule` opens the dialog that edits a tag rule. Every Edit there shows the
   same rule.
 - **Mock-only state:** `settings.html?json=branches-choose` opens the import dialog of Branch protection, and
