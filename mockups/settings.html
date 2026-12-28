@@ -69,6 +69,7 @@
             <a href="#access" data-label="Access" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Access</a>
             <a href="#pull-requests" data-label="Pull requests" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Pull requests</a>
             <a href="#collaborators" data-label="Collaborators" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Collaborators</a>
+            <a href="#contributions" data-label="Contributions" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Contributions</a>
             <a href="#deploy-keys" data-label="Deploy keys" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Deploy keys</a>
             <a href="#labels" data-label="Labels" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Labels</a>
             <a href="#branches" data-label="Branch protection" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Branch protection</a>
@@ -92,6 +93,7 @@
         <a href="#access" data-label="Access" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Access</a>
         <a href="#pull-requests" data-label="Pull requests" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Pull requests</a>
         <a href="#collaborators" data-label="Collaborators" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Collaborators</a>
+        <a href="#contributions" data-label="Contributions" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Contributions</a>
         <a href="#deploy-keys" data-label="Deploy keys" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Deploy keys</a>
         <a href="#labels" data-label="Labels" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Labels</a>
         <a href="#branches" data-label="Branch protection" class="shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">Branch protection</a>
@@ -367,6 +369,85 @@
         </li>
       </ul>
     </div>
+  </div>
+</div>
+<div id="contributions" class="scroll-mt-16 lg:scroll-mt-6"></div>
+<div class="rounded-lg border border-border bg-card text-card-foreground">
+  <div class="flex flex-col space-y-1.5 p-5 border-b border-border">
+    <h2 class="text-base font-semibold tracking-tight">Contributions</h2>
+    <p class="text-[12px] text-muted-foreground">Choose who can open and comment. Pushing always needs write access. Authors can always comment on what they opened.</p>
+  </div>
+  <form data-settings-form="Contribution levels saved" onsubmit="return false" class="p-5 border-b border-border">
+    <div>
+      <div class="flex flex-col gap-2 border-b border-border py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div class="min-w-0">
+          <label for="ct-pull_requests" class="block text-sm font-medium text-foreground">Open pull requests</label>
+          <p id="ct-pull_requests-help" class="mt-0.5 text-xs text-muted-foreground">From a fork or a branch. Workflows can still open them.</p>
+        </div>
+        <div class="relative w-full shrink-0 sm:w-[300px]"><select data-select-menu id="ct-pull_requests" name="pull_requests" aria-describedby="ct-pull_requests-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs"><option value="everyone">Everyone who can read</option><option value="approved" selected>Write access and approved contributors</option><option value="writers">Write access only</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+      </div>
+      <div class="flex flex-col gap-2 border-b border-border py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div class="min-w-0">
+          <label for="ct-issues" class="block text-sm font-medium text-foreground">Open issues</label>
+          <p id="ct-issues-help" class="mt-0.5 text-xs text-muted-foreground">A private issue always needs write access.</p>
+        </div>
+        <div class="relative w-full shrink-0 sm:w-[300px]"><select data-select-menu id="ct-issues" name="issues" aria-describedby="ct-issues-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs"><option value="everyone" selected>Everyone who can read</option><option value="approved">Write access and approved contributors</option><option value="writers">Write access only</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+      </div>
+      <div class="flex flex-col gap-2 border-b border-border py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div class="min-w-0">
+          <label for="ct-discussions" class="block text-sm font-medium text-foreground">Start discussions</label>
+          <p id="ct-discussions-help" class="mt-0.5 text-xs text-muted-foreground">Replying counts as commenting.</p>
+        </div>
+        <div class="relative w-full shrink-0 sm:w-[300px]"><select data-select-menu id="ct-discussions" name="discussions" aria-describedby="ct-discussions-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs"><option value="everyone">Everyone who can read</option><option value="approved">Write access and approved contributors</option><option value="writers" selected>Write access only</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+      </div>
+      <div class="flex flex-col gap-2 border-b border-border py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div class="min-w-0">
+          <label for="ct-comments" class="block text-sm font-medium text-foreground">Comment and react</label>
+          <p id="ct-comments-help" class="mt-0.5 text-xs text-muted-foreground">On issues, pull requests and discussions.</p>
+        </div>
+        <div class="relative w-full shrink-0 sm:w-[300px]"><select data-select-menu id="ct-comments" name="comments" aria-describedby="ct-comments-help" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs"><option value="everyone" selected>Everyone who can read</option><option value="approved">Write access and approved contributors</option><option value="writers">Write access only</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+      </div>
+    </div>
+    <div class="flex justify-end pt-4"><button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Save changes</button></div>
+  </form>
+  <div class="p-5 border-b border-border flex flex-col gap-4">
+    <div>
+      <h3 class="text-sm font-medium">Approved contributors</h3>
+      <p class="mt-0.5 text-xs text-muted-foreground">They pass where a level above includes them. They get no push access. Only administrators see this list.</p>
+    </div>
+      <form onsubmit="return false" class="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <div class="min-w-0 flex-1 space-y-1.5"><label for="ct-approve" class="block text-xs font-medium text-muted-foreground">Username or team</label><input id="ct-approve" type="text" placeholder="e.g. ada-silva or cloudzilla/docs" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed" /></div>
+        <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm max-sm:self-start">Add</button>
+      </form>
+    <ul class="divide-y divide-border rounded-md border border-border bg-card">
+        <li class="px-4 py-3 flex items-center gap-3">
+          <span class="inline-grid place-items-center h-7 w-7 shrink-0 rounded-full bg-muted border border-border text-xs font-medium" aria-hidden="true">A</span>
+          <div class="min-w-0 flex-1"><p class="truncate text-sm font-medium text-foreground">ada-silva</p><p class="text-xs text-muted-foreground">Added by mkappworks on Dec 20, 2026</p></div>
+          <button type="button" data-remove="li" data-confirm-title="Remove ada-silva from approved contributors?" data-confirm="Their open pull requests stay open, and they can keep updating them." data-confirm-label="Remove" data-toast="Contributor removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Remove</button>
+        </li>
+        <li class="px-4 py-3 flex items-center gap-3">
+          <span class="inline-grid place-items-center h-7 w-7 shrink-0 rounded-full bg-muted border border-border text-xs font-medium" aria-hidden="true">C</span>
+          <div class="min-w-0 flex-1"><p class="truncate text-sm font-medium text-foreground">cloudzilla/docs</p><p class="text-xs text-muted-foreground">Team, 4 people</p></div>
+          <button type="button" data-remove="li" data-confirm-title="Remove the team cloudzilla/docs?" data-confirm="Its members lose what the list allowed them. Their open pull requests stay open." data-confirm-label="Remove" data-toast="Team removed" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Remove</button>
+        </li>
+    </ul>
+  </div>
+  <div class="p-5 flex flex-col gap-4">
+    <div>
+      <h3 class="text-sm font-medium">Banned people</h3>
+      <p class="mt-0.5 text-xs text-muted-foreground">They can still read, clone and fork, but can't open, comment, react or push here, whatever their role. They aren't notified.</p>
+    </div>
+      <form onsubmit="return false" class="flex flex-col gap-2 sm:flex-row sm:items-end">
+        <div class="min-w-0 flex-1 space-y-1.5"><label for="ct-ban" class="block text-xs font-medium text-muted-foreground">Username</label><input id="ct-ban" type="text" placeholder="e.g. mallory" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs transition-colors placeholder:text-muted-foreground disabled:cursor-not-allowed" /></div>
+        <button type="submit" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground h-9 px-4 text-sm border border-destructive/40 bg-card text-destructive hover:bg-destructive/10 hover:border-destructive max-sm:self-start">Ban</button>
+      </form>
+    <ul class="divide-y divide-border rounded-md border border-border bg-card">
+        <li class="px-4 py-3 flex items-center gap-3">
+          <span class="inline-grid place-items-center h-7 w-7 shrink-0 rounded-full bg-muted border border-border text-xs font-medium" aria-hidden="true">M</span>
+          <div class="min-w-0 flex-1"><p class="truncate text-sm font-medium text-foreground">mallory</p><p class="text-xs text-muted-foreground">Banned by mkappworks on Dec 27, 2026</p></div>
+          <button type="button" data-remove="li" data-confirm-title="Lift the ban on mallory?" data-confirm="They can contribute again as the levels above allow. Their open pull requests catch up with their branches." data-confirm-label="Lift ban" data-toast="Ban lifted" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-8 px-3 text-[13px]">Lift ban</button>
+        </li>
+    </ul>
   </div>
 </div>
 <div id="deploy-keys" class="scroll-mt-16 lg:scroll-mt-6"></div>
