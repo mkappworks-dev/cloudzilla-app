@@ -42,6 +42,11 @@ const (
 
 const logSearchPerMinute = 60
 
+const (
+	symbolLookupsPerMinute = 60
+	symbolRepeatsPerMinute = 120
+)
+
 // Device login codes are unauthenticated, so the per-IP budget caps how many an address can mint.
 const (
 	deviceCodeLimit  = 20
@@ -59,6 +64,22 @@ const (
 	requestHighlightBytes = 1 << 20
 	requestHighlightTime  = time.Second
 )
+
+// symbolLimits gives the box's repeated question, while a commit is read, a budget of its own.
+func symbolLimits(onLimited http.HandlerFunc) func(http.Handler) http.Handler {
+	first := middleware.PersonRateLimit(symbolLookupsPerMinute, time.Minute, onLimited)
+	again := middleware.PersonRateLimit(symbolRepeatsPerMinute, time.Minute, onLimited)
+	return func(next http.Handler) http.Handler {
+		firstTime, repeated := first(next), again(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Query().Has("again") {
+				repeated.ServeHTTP(w, r)
+			} else {
+				firstTime.ServeHTTP(w, r)
+			}
+		})
+	}
+}
 
 func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.Handler, error) {
 	trustedProxies, err := middleware.ParseTrustedProxies(cfg.Server.TrustedProxies)
@@ -391,6 +412,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Get("/{owner}/{repo}/tree/{ref}/*", h.PageTree)
 	r.With(optAuthMW).Get("/{owner}/{repo}/blob/{ref}/*", h.PageBlob)
 	r.With(optAuthMW).Get("/{owner}/{repo}/blame/{ref}/*", h.PageBlame)
+	r.With(optAuthMW, symbolLimits(h.RateLimited)).Get("/{owner}/{repo}/symbols/{sha}", h.SymbolsFragment)
 	r.With(optAuthMW).Get("/{owner}/{repo}/raw/{ref}/*", h.RawFile)
 	r.With(authMW).Get("/{owner}/{repo}/new/{ref}", h.PageNewFile)
 	r.With(authMW).Get("/{owner}/{repo}/new/{ref}/*", h.PageNewFile)

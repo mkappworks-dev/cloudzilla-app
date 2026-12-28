@@ -778,6 +778,7 @@ func (h *Handler) PageBlob(w http.ResponseWriter, r *http.Request) {
 		LatestCommit:  latestCommit,
 		MarkdownHTML:  markdownHTML,
 		Plain:         r.URL.Query().Get("plain") == "1",
+		Symbols:       h.fileSymbols(owner, repoName, result.Commit, result.Ref, result.Path, components.SymbolsOnBlob),
 	}))
 }
 
@@ -984,6 +985,7 @@ func (h *Handler) PageBlame(w http.ResponseWriter, r *http.Request) {
 		BlobURL:      result.BlobURL,
 		Contributors: len(authors),
 		CanManage:    canManage,
+		Symbols:      h.fileSymbols(owner, repoName, result.Commit, result.Ref, result.Path, components.SymbolsOnBlame),
 	}))
 }
 

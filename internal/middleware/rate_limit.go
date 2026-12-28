@@ -72,6 +72,22 @@ func (l *UserLimiter) Middleware(onLimited http.HandlerFunc) func(http.Handler) 
 	}
 }
 
+// PersonRateLimit counts an account wherever it is used from, and everyone who is signed out by address. It must run after
+// the auth middleware.
+func PersonRateLimit(limit int, window time.Duration, onLimited http.HandlerFunc) func(http.Handler) http.Handler {
+	users, addresses := NewUserLimiter(limit, window).Middleware(onLimited), RateLimit(limit, window)
+	return func(next http.Handler) http.Handler {
+		signedIn, signedOut := users(next), addresses(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if _, ok := ClaimsFromContext(r.Context()); ok {
+				signedIn.ServeHTTP(w, r)
+			} else {
+				signedOut.ServeHTTP(w, r)
+			}
+		})
+	}
+}
+
 func setRetryAfter(w http.ResponseWriter, wait time.Duration) {
 	w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(wait.Seconds()))))
 }

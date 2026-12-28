@@ -1,0 +1,220 @@
+package components
+
+import (
+	"net/url"
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+)
+
+// SymbolBox is filled by symbols.js, which asks the server for its content.
+templ SymbolBox(enabled bool) {
+	if enabled {
+		<dialog
+			id="symbol-box"
+			aria-labelledby="symbol-box-title"
+			tabindex="-1"
+			class="fixed inset-auto z-[86] m-0 max-w-none overflow-y-auto overscroll-contain rounded-xl border border-border-strong bg-card p-0 text-foreground shadow-2xl focus:outline-hidden backdrop:bg-black/50 transition-[opacity,translate] duration-150 starting:open:opacity-0 starting:open:-translate-y-1 motion-reduce:transition-none lg:w-[36rem] max-lg:inset-x-0 max-lg:bottom-0 max-lg:mx-auto max-lg:w-full max-lg:max-w-[40rem] max-lg:max-h-[75dvh] max-lg:rounded-b-none max-lg:border-b-0 max-lg:duration-200 max-lg:starting:open:opacity-100 max-lg:starting:open:translate-y-full"
+		></dialog>
+		<template id="symbol-loading">
+			@symbolHeader("", "")
+			<p role="status" class="flex items-center justify-center gap-2 px-4 py-8 text-[12.5px] text-muted-foreground">
+				@symbolSpinner()
+				Looking up…
+			</p>
+		</template>
+		<template id="symbol-error">
+			@symbolHeader("", "")
+			<p role="alert" class="m-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+				<span data-symbol-message></span>
+				@symbolRetry()
+			</p>
+		</template>
+		<template id="symbol-no-name">
+			@symbolHeader("", "")
+			<p role="status" class="px-4 py-8 text-center text-[12.5px] text-muted-foreground">This can’t be looked up. It isn’t a name in the code.</p>
+		</template>
+		<script src={ assets.URL("/static/popdown.js") } defer></script>
+		<script src={ assets.URL("/static/symbols.js") } defer></script>
+	}
+}
+
+templ symbolHeader(name, kind string) {
+	<header class="sticky top-0 z-10 flex min-h-11 items-center gap-2 border-b border-border bg-card pl-4 pr-2">
+		<h2 id="symbol-box-title" class="min-w-0 truncate font-mono text-[13px] font-semibold" data-symbol-name>{ name }</h2>
+		if kind != "" {
+			<span class="shrink-0 text-[12px] text-muted-foreground">{ kind }</span>
+		}
+		<button type="button" data-popdown-close aria-label="Close" class="ml-auto grid size-8 max-lg:size-10 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+			<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+		</button>
+	</header>
+}
+
+templ symbolSpinner() {
+	<svg class="shrink-0 animate-spin motion-reduce:animate-none" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 11-6.2-8.6"></path></svg>
+}
+
+templ symbolRetry() {
+	<button type="button" data-symbol-retry class="font-medium underline underline-offset-2">Try again</button>
+}
+
+templ SymbolContent(r SymbolResults) {
+	@symbolHeader(r.Name, r.Title())
+	if r.Old {
+		@symbolNote() {
+			Showing the code before this change, at <span class="font-mono">{ r.shortCommit() }</span>.
+		}
+	}
+	switch r.Scope {
+		case service.SymbolsReading:
+			<p role="status" data-symbol-again class="flex items-start gap-2 border-b border-border bg-muted/40 px-4 py-2 text-[12.5px] text-muted-foreground">
+				<span class="mt-[3px]">
+					@symbolSpinner()
+				</span>
+				<span>Reading the rest of the repository… <span aria-hidden="true"><span class="tabular-nums">{ Thousands(r.Done) } of { Thousands(r.Total) }</span> files</span></span>
+			</p>
+		case service.SymbolsFolder:
+			@symbolNote() {
+				switch r.Reason {
+					case service.SymbolTooLarge:
+						This repository is too large to search in full.
+					case service.SymbolBusy:
+						The server is reading other repositories.
+					case service.SymbolVisitor:
+						Only people who are signed in can search all of this commit.
+					case service.SymbolFailed:
+						The rest of the repository couldn’t be read.
+				}
+				Showing
+				if r.Folder == "" {
+					the top folder
+				} else {
+					<span class="font-mono break-all">{ r.Folder }</span>
+				}
+				only.
+				if r.Reason == service.SymbolBusy || r.Reason == service.SymbolFailed {
+					@symbolRetry()
+				}
+			}
+	}
+	if r.Nothing() {
+		<p class="px-4 py-8 text-center text-[12.5px] text-muted-foreground">
+			No definition or reference in this repository.
+			<br/>
+			It may come from a dependency.
+			@symbolSearchLink(r)
+		</p>
+	} else {
+		@symbolHeading(symbolPlural(len(r.Definitions)), len(r.Definitions), r.MoreDefinitions, len(r.Definitions) > 1)
+		if len(r.Definitions) == 0 {
+			<p class="px-4 pb-2 text-[12.5px] text-muted-foreground">
+				if r.Scope == service.SymbolsComplete {
+					Not defined in this repository. It may come from a dependency.
+				} else {
+					Not in this { r.place() }.
+				}
+			</p>
+		} else {
+			<ul>
+				for _, d := range r.Definitions {
+					<li>
+						<a { symbolRowAttrs(r, d)... } data-definition class="block px-4 py-1.5 hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+							<span class="flex items-center gap-2 min-w-0">
+								@symbolPath(d.Path)
+								<span class="shrink-0 -ml-2 font-mono text-[12px] text-muted-foreground">:{ strconv.Itoa(d.Line) }</span>
+								@symbolWhere(r)
+							</span>
+							@symbolCode(d, "mt-0.5 block")
+						</a>
+					</li>
+				}
+			</ul>
+		}
+		<div class="mt-2 border-t border-border">
+			@symbolHeading("References", r.ReferenceCount(), r.MoreReferences, true)
+			if len(r.References) == 0 {
+				<p class="px-4 pb-3 text-[12.5px] text-muted-foreground">None in this { r.place() }.</p>
+			} else {
+				<ul class="pb-2">
+					for _, f := range r.References {
+						<li class="pt-1 pb-1.5">
+							<div class="flex items-center gap-2 px-4 py-0.5 min-w-0">
+								@symbolPath(f.Path)
+							</div>
+							<ul>
+								for _, p := range f.Places {
+									<li>
+										<a { symbolRowAttrs(r, p)... } class="flex items-center gap-3 px-4 py-[3px] max-lg:py-2 hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+											<span class="w-9 shrink-0 text-right font-mono text-[12px] text-muted-foreground">{ strconv.Itoa(p.Line) }</span>
+											@symbolCode(p, "min-w-0")
+											@symbolWhere(r)
+										</a>
+									</li>
+								}
+							</ul>
+						</li>
+					}
+				</ul>
+			}
+		</div>
+		if r.MoreReferences {
+			<p class="border-t border-border px-4 py-2 text-[12px] text-muted-foreground">
+				Showing the first { strconv.Itoa(r.ReferenceCount()) }.
+				@symbolSearchLink(r)
+			</p>
+		}
+	}
+}
+
+templ symbolNote() {
+	<p role="status" class="border-b border-border bg-muted/40 px-4 py-2 text-[12.5px] text-muted-foreground [&_button]:text-foreground">
+		{ children... }
+	</p>
+}
+
+templ symbolHeading(text string, count int, more, showCount bool) {
+	<h3 class="px-4 pt-3 pb-1 text-xs font-medium text-muted-foreground">
+		{ text }
+		if showCount {
+			<span class="font-mono">{ countOrMore(count, more) }</span>
+		}
+	</h3>
+}
+
+templ symbolPath(filePath string) {
+	{{ dir, name := splitDir(filePath) }}
+	<span class="truncate font-mono text-[12px] [direction:rtl]"><bdi><span class="text-muted-foreground">{ dir }</span><span class="text-foreground">{ name }</span></bdi></span>
+}
+
+templ symbolCode(p service.SymbolPlace, class string) {
+	<code class={ "truncate font-mono text-[12px] text-foreground/85", class }>{ p.Before }<mark class="rounded-xs bg-primary/20 text-foreground">{ p.Match }</mark>{ p.After }</code>
+}
+
+templ symbolWhere(r SymbolResults) {
+	if r.InDiff() {
+		<span data-symbol-here hidden class="ml-auto shrink-0 rounded-full border border-border px-1.5 text-xs text-muted-foreground">In this diff</span>
+		<svg data-symbol-away class="ml-auto shrink-0 text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Opens in a new tab"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"></path></svg>
+	}
+}
+
+templ symbolSearchLink(r SymbolResults) {
+	<a href={ templ.SafeURL("/search/code?" + url.Values{"q": {r.Name}, "repo": {r.Owner + "/" + r.RepoName}}.Encode()) } class="font-medium text-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">Search the default branch</a>.
+}
+
+func symbolRowAttrs(r SymbolResults, p service.SymbolPlace) templ.Attributes {
+	a := templ.Attributes{"href": string(r.Href(p.Path, p.Line)), "data-row": true}
+	if r.InDiff() {
+		a["data-path"], a["data-line"] = p.Path, strconv.Itoa(p.Line)
+		a["target"], a["rel"] = "_blank", "noopener"
+	}
+	return a
+}
+
+func symbolPlural(n int) string {
+	if n > 1 {
+		return "Definitions"
+	}
+	return "Definition"
+}

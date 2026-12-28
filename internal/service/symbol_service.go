@@ -95,6 +95,8 @@ type SymbolAnswer struct {
 	Done, Total     int
 }
 
+func (a *SymbolAnswer) Reading() bool { return a.Scope == SymbolsReading }
+
 func (a *SymbolAnswer) ReferenceCount() int {
 	n := 0
 	for _, f := range a.References {

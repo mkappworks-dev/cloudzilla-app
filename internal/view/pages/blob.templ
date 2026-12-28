@@ -154,6 +154,7 @@ templ Blob(data view.BlobData) {
 							<div
 								class={ "hl overflow-x-auto bg-card", templ.KV("hidden", blobHasPreview(data) && !data.Plain) }
 								x-ref="code"
+								{ data.Symbols.Attrs()... }
 								if blobHasPreview(data) {
 									id="blob-pane-code"
 									role="tabpanel"
@@ -182,6 +183,7 @@ templ Blob(data view.BlobData) {
 			}
 		</div>
 
+		@components.SymbolBox(data.Symbols.URL != "")
 		if data.CanDelete {
 			@components.Dialog("blob-delete-dialog") {
 				<form hx-post={ data.DeleteURL } hx-on::response:error="this.closest('dialog').close()" data-toast="File deleted">

@@ -1,9 +1,9 @@
 (function () {
   if (window.czPopdown) return;
-  window.czPopdown = true;
-  var MIN = 280, EDGE = 8;
+  window.czPopdown = { open: openAt, close: function (box) { if (opened() && panel === box) close(); }, place: function () { if (opened()) place(); } };
+  var MIN = 280, EDGE = 8, CODE_MAX = 480;
   var small = matchMedia('(max-width: 1023.98px)');
-  var panel = null, button = null, above = false, sheet = false;
+  var panel = null, button = null, spot = null, above = false, sheet = false;
   var openers = new WeakMap();
 
   function opened() { return !!panel && panel.isConnected && panel.open; }
@@ -11,7 +11,9 @@
   function place(keepSide) {
     var scrolled = panel.scrollTop;
     panel.style.cssText = '';
-    if (sheet || !button.isConnected) return;
+    if (sheet) return;
+    if (spot) { placeAtSpot(); panel.scrollTop = scrolled; return; }
+    if (!button.isConnected) return;
     var r = button.getBoundingClientRect();
     var height = panel.offsetHeight, below = innerHeight - r.bottom - 2 * EDGE, over = r.top - 2 * EDGE;
     if (!keepSide) above = below < Math.min(height, MIN) && over > below;
@@ -23,10 +25,21 @@
     panel.scrollTop = scrolled;
   }
 
+  // Never over the spot itself, which is the word being read: the box scrolls instead. The side doesn't depend on the
+  // content, because that arrives after the box opens.
+  function placeAtSpot() {
+    var r = spot();
+    var below = innerHeight - r.bottom - 14, over = r.top - 14;
+    above = below < MIN && over > below;
+    panel.style.maxHeight = Math.min(CODE_MAX, Math.max(above ? over : below, 160)) + 'px';
+    panel.style.top = Math.max(EDGE, above ? r.top - 6 - panel.offsetHeight : r.bottom + 6) + 'px';
+    panel.style.left = Math.max(EDGE, Math.min(r.left, innerWidth - panel.offsetWidth - EDGE)) + 'px';
+  }
+
   function show() {
     sheet = small.matches;
     if (sheet) panel.showModal(); else panel.show();
-    button.setAttribute('aria-expanded', 'true');
+    if (!spot) button.setAttribute('aria-expanded', 'true');
     place();
   }
 
@@ -36,6 +49,7 @@
     if (opened()) close();
     panel = next;
     button = from;
+    spot = null;
     openers.set(panel, from);
     show();
     var write = panel.querySelector('[data-md-tab="write"]');
@@ -43,6 +57,16 @@
     var field = panel.querySelector('textarea');
     if (field) field.focus({ preventScroll: true });
     panel.dispatchEvent(new CustomEvent('popdown:open', { bubbles: true }));
+  }
+
+  // at returns the rectangle to open beside, and back gets the focus when the box closes.
+  function openAt(box, at, back) {
+    if (opened()) close();
+    panel = box;
+    button = back;
+    spot = at;
+    openers.set(panel, back);
+    show();
   }
 
   function close() { panel.close(); }
@@ -75,7 +99,7 @@
   document.addEventListener('close', function (e) {
     var box = e.target, from = openers.get(box);
     if (!from || box.open) return;
-    from.setAttribute('aria-expanded', 'false');
+    if (from.hasAttribute('aria-expanded')) from.setAttribute('aria-expanded', 'false');
     var a = document.activeElement;
     if (from.isConnected && (!a || a === document.body || box.contains(a))) from.focus({ preventScroll: true });
     box.dispatchEvent(new CustomEvent('popdown:close', { bubbles: true }));

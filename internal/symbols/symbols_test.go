@@ -47,13 +47,15 @@ func TestLanguages(t *testing.T) {
 		if strings.HasSuffix(file, ".want") {
 			continue
 		}
-		seen[Language(file)] = true
+		// `templ generate` would write Go code next to a fixture that has its own extension.
+		name := strings.TrimSuffix(file, ".txt")
+		seen[Language(name)] = true
 		t.Run(filepath.Base(file), func(t *testing.T) {
 			src, err := os.ReadFile(file)
 			if err != nil {
 				t.Fatal(err)
 			}
-			a, err := analyse(context.Background(), file, src)
+			a, err := analyse(context.Background(), name, src)
 			if err != nil {
 				t.Fatal(err)
 			}

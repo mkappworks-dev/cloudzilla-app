@@ -41,7 +41,7 @@ templ Blame(data view.BlameData) {
 					<h3 class="text-[13px] font-medium min-w-0 truncate">Blame</h3>
 					<span class="text-[12px] text-muted-foreground ml-auto shrink-0">{ components.Count(len(data.Lines), "line", "lines") } · { components.Count(data.Contributors, "contributor", "contributors") }</span>
 				</header>
-				<div data-scroll-strip class="hl overflow-x-auto @container">
+				<div data-scroll-strip class="hl overflow-x-auto @container" { data.Symbols.Attrs()... }>
 					<table class="w-full font-mono text-[12.5px] leading-[1.6]">
 						<caption class="sr-only">Per-line blame annotations for { data.Path }</caption>
 						<colgroup>
@@ -82,6 +82,7 @@ templ Blame(data view.BlameData) {
 				A vertical bar marks consecutive lines from the same commit — only the first row in each run shows the commit metadata.
 			</p>
 		</div>
+		@components.SymbolBox(data.Symbols.URL != "")
 	}
 }
 

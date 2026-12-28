@@ -521,6 +521,7 @@ type BlobData struct {
 	LatestCommit  TreeLatestCommit
 	MarkdownHTML  string
 	Plain         bool
+	Symbols       components.SymbolSource
 }
 
 type BlameData struct {
@@ -538,6 +539,7 @@ type BlameData struct {
 	BlobURL      string
 	Contributors int
 	CanManage    bool
+	Symbols      components.SymbolSource
 }
 
 type CommitsData struct {

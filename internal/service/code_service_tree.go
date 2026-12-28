@@ -36,6 +36,7 @@ type TreeResult struct {
 }
 
 type BlobResult struct {
+	Commit       string
 	Ref          string
 	Path         string
 	Lines        []CodeLine
@@ -131,6 +132,7 @@ func (s *CodeService) GetBlob(ctx context.Context, v RefView, ref, path string) 
 	}
 
 	result := &BlobResult{
+		Commit:      commit.Hash.String(),
 		Ref:         resolvedRef,
 		Path:        path,
 		IsBinary:    isBinary,

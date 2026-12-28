@@ -640,3 +640,10 @@ nav[data-scroll-strip][data-scroll-more~="end"]::after {
   -webkit-mask: var(--cz-strip-next) right 0.125rem center / 1rem 1rem no-repeat;
   mask: var(--cz-strip-next) right 0.125rem center / 1rem 1rem no-repeat;
 }
+
+/* The name under the pointer, which symbols.js marks without adding elements to the code. */
+::highlight(cz-symbol) {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}

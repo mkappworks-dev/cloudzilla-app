@@ -76,6 +76,11 @@ func (s *SymbolService) WithClock(now func() time.Time) *SymbolService {
 
 func (s *SymbolService) Enabled() bool { return s.cfg.Enabled }
 
+// Reads reports whether names in the file at a path can be looked up.
+func (s *SymbolService) Reads(filePath string) bool {
+	return s.cfg.Enabled && symbols.Language(filePath) != ""
+}
+
 type symbolCommit struct {
 	repoID int64
 	sha    plumbing.Hash
