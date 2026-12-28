@@ -60,12 +60,22 @@ func TestWebhooks_PrivateIssueIsNeverSent(t *testing.T) {
 func TestWebhooks_StoredDeliveryOfSomethingPrivateIsNotSentAgain(t *testing.T) {
 	e := newGitMetaEnv(t)
 	hook := e.seedHook(t, "issues")
+	org := "org" + testutil.UniqueSuffix(t)
+	var orgID, orgHook int64
+	if err := e.db.QueryRow(`INSERT INTO organizations (name, display_name) VALUES ($1, 'o') RETURNING id`, org).Scan(&orgID); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { testutil.Exec(t, e.db, `DELETE FROM organizations WHERE id = $1`, orgID) })
+	testutil.Exec(t, e.db, `INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'owner')`, orgID, e.owner.id)
+	if err := e.db.QueryRow(`INSERT INTO webhooks (org_id, url, events) VALUES ($1, 'http://127.0.0.1:1/hook', 'issues') RETURNING id`, orgID).Scan(&orgHook); err != nil {
+		t.Fatal(err)
+	}
 	issueID, _ := e.seedIssue(t, "hush", "open")
 	testutil.Exec(t, e.db, `UPDATE issues SET visibility = 'private' WHERE id = $1`, issueID)
 	pullID, _ := e.seedPull(t, "hush", "open")
 	testutil.Exec(t, e.db, `WITH l AS (INSERT INTO invite_lists (repo_id) VALUES ($1) RETURNING id)
 		UPDATE pull_requests SET head_list_id = l.id FROM l WHERE pull_requests.id = $2`, e.repoID, pullID)
-	stored := func(subject string) int64 {
+	stored := func(hook int64, subject string) int64 {
 		t.Helper()
 		var d int64
 		if err := e.db.QueryRow(`INSERT INTO webhook_deliveries (webhook_id, event, payload, response_code) VALUES ($1, 'issues', $2, 200) RETURNING id`,
@@ -80,7 +90,11 @@ func TestWebhooks_StoredDeliveryOfSomethingPrivateIsNotSentAgain(t *testing.T) {
 		"a private pull request":      fmt.Sprintf(`"pull_request":{"id":%d}`, pullID),
 		"a pull request that is gone": `"pull_request":{"id":999999999}`,
 	} {
-		d := stored(subject)
+		orgRR := e.do(t, metaReq{method: "POST", token: e.owner.token,
+			target: fmt.Sprintf("/api/v1/orgs/%s/hooks/%d/redeliver?delivery_id=%d", org, orgHook, stored(orgHook, subject))})
+		wantStatus(t, orgRR, http.StatusUnprocessableEntity)
+
+		d := stored(hook, subject)
 		rr := e.do(t, metaReq{method: "POST", target: e.path("/hooks/%d/redeliver?delivery_id=%d", hook, d), token: e.owner.token})
 		wantStatus(t, rr, http.StatusUnprocessableEntity)
 		if !strings.Contains(rr.Body.String(), "private or deleted") {
