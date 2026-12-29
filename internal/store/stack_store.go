@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -56,6 +57,27 @@ func (s *StackStore) Get(ctx context.Context, id int64) (*model.Stack, error) {
 	return st, rows.Err()
 }
 
+// lockAboveStack takes the locks that come before the Stack in DECISION(lock-order), for the pull requests that match.
+func lockAboveStack(ctx context.Context, tx *sql.Tx, pulls string, args ...any) error {
+	for _, lock := range []string{
+		`SELECT 1 FROM users WHERE id IN (SELECT unnest(ARRAY[author_id, auto_merge_by]) FROM pull_requests WHERE ` + pulls + `) ORDER BY id FOR KEY SHARE`,
+		`SELECT 1 FROM repositories WHERE id IN (SELECT repo_id FROM pull_requests WHERE ` + pulls + `) ORDER BY id FOR KEY SHARE`,
+	} {
+		if _, err := tx.ExecContext(ctx, lock, args...); err != nil {
+			return fmt.Errorf("stack locks: %w", err)
+		}
+	}
+	return nil
+}
+
+func pullIDs(prs []StackAppend) []int64 {
+	ids := make([]int64, len(prs))
+	for i, p := range prs {
+		ids[i] = p.PullID
+	}
+	return ids
+}
+
 // Create makes a new Stack of prs, Bottom first.
 func (s *StackStore) Create(ctx context.Context, repoID int64, prs []StackAppend) (int64, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -63,6 +85,9 @@ func (s *StackStore) Create(ctx context.Context, repoID int64, prs []StackAppend
 		return 0, fmt.Errorf("stack create: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
+	if err := lockAboveStack(ctx, tx, `id = ANY($1)`, pullIDs(prs)); err != nil {
+		return 0, err
+	}
 	var id int64
 	if err := tx.QueryRowContext(ctx, `INSERT INTO pull_stacks (repo_id) VALUES ($1) RETURNING id`, repoID).Scan(&id); err != nil {
 		return 0, fmt.Errorf("stack create: %w", err)
@@ -83,6 +108,9 @@ func (s *StackStore) Append(ctx context.Context, stackID, topID int64, prs []Sta
 		return fmt.Errorf("stack append: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
+	if err := lockAboveStack(ctx, tx, `id = ANY($1)`, pullIDs(prs)); err != nil {
+		return err
+	}
 	var locked int64
 	if err := tx.QueryRowContext(ctx, `SELECT id FROM pull_stacks WHERE id = $1 FOR UPDATE`, stackID).Scan(&locked); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -146,6 +174,9 @@ func (s *StackStore) Leave(ctx context.Context, stackID int64, ids []int64, chil
 		return false, fmt.Errorf("stack leave: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
+	if err := lockAboveStack(ctx, tx, `stack_id = $1 OR id = $2`, stackID, childID); err != nil {
+		return false, err
+	}
 	var locked int64
 	if err := tx.QueryRowContext(ctx, `SELECT id FROM pull_stacks WHERE id = $1 FOR UPDATE`, stackID).Scan(&locked); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -153,44 +184,51 @@ func (s *StackStore) Leave(ctx context.Context, stackID int64, ids []int64, chil
 		}
 		return false, fmt.Errorf("stack leave: %w", err)
 	}
-	args := []any{stackID}
-	params := make([]string, len(ids))
-	for i, id := range ids {
-		args = append(args, id)
-		params[i] = "$" + strconv.Itoa(i+2)
+	rows, err := tx.QueryContext(ctx, `SELECT id FROM pull_requests WHERE stack_id = $1 ORDER BY stack_position`, stackID)
+	if err != nil {
+		return false, fmt.Errorf("stack leave: %w", err)
 	}
+	staying, err := scanIDs(rows)
+	if err != nil {
+		return false, fmt.Errorf("stack leave: %w", err)
+	}
+	staying = slices.DeleteFunc(staying, func(id int64) bool { return slices.Contains(ids, id) })
+	// Each row is updated once: a second update in the transaction checks all its foreign keys again, and those locks,
+	// such as the milestone's, would come after the pull request's.
 	if _, err := tx.ExecContext(ctx,
 		`UPDATE pull_requests
 		 SET stack_id = NULL, stack_position = NULL, stack_base_sha = '', needs_restack = FALSE, restack_reason = ''
-		 WHERE stack_id = $1 AND id IN (`+strings.Join(params, ",")+`)`, args...); err != nil {
+		 WHERE stack_id = $1 AND id = ANY($2)`, stackID, ids); err != nil {
 		return false, fmt.Errorf("stack leave: %w", err)
 	}
-	if childID != 0 {
+	for i, id := range staying {
+		place, args := `stack_position = $2`, []any{id, i + 1}
+		if len(staying) == 1 {
+			place, args = `stack_id = NULL, stack_position = NULL`, args[:1]
+		}
+		if id == childID {
+			args = append(args, newBase)
+			base := "$" + strconv.Itoa(len(args))
+			place += `, base_branch = ` + base + `, ` + followLists("pr.head_branch", base)
+		}
+		if _, err := tx.ExecContext(ctx, `UPDATE pull_requests pr SET `+place+` WHERE id = $1`, args...); err != nil {
+			return false, fmt.Errorf("stack member: %w", err)
+		}
+	}
+	if childID != 0 && !slices.Contains(staying, childID) {
 		if _, err := tx.ExecContext(ctx, retarget, childID, newBase); err != nil {
 			return false, fmt.Errorf("stack retarget: %w", err)
 		}
 	}
-	var left int
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM pull_requests WHERE stack_id = $1`, stackID).Scan(&left); err != nil {
-		return false, fmt.Errorf("stack leave: %w", err)
-	}
-	if left < 2 {
-		if _, err := tx.ExecContext(ctx, `UPDATE pull_requests SET stack_id = NULL, stack_position = NULL WHERE stack_id = $1`, stackID); err != nil {
-			return false, fmt.Errorf("stack dissolve: %w", err)
-		}
+	if len(staying) < 2 {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM pull_stacks WHERE id = $1`, stackID); err != nil {
 			return false, fmt.Errorf("stack dissolve: %w", err)
 		}
-	} else if _, err := tx.ExecContext(ctx,
-		`UPDATE pull_requests p SET stack_position = r.n
-		 FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY stack_position) AS n FROM pull_requests WHERE stack_id = $1) r
-		 WHERE p.id = r.id`, stackID); err != nil {
-		return false, fmt.Errorf("stack renumber: %w", err)
 	}
 	if err := tx.Commit(); err != nil {
 		return false, fmt.Errorf("stack leave: %w", err)
 	}
-	return left == 1, nil
+	return len(staying) == 1, nil
 }
 
 // SetBase records the branch a member landed on, which for one above the Bottom was never its own base.
