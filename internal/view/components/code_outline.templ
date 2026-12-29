@@ -1,0 +1,162 @@
+package components
+
+import (
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/symbols"
+)
+
+const outlineRow = "flex items-center gap-1.5 py-[3px] max-lg:py-2 pr-3 text-[12px]"
+const outlineLink = outlineRow + " text-foreground/85 hover:bg-accent aria-[current]:bg-accent aria-[current]:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+
+templ OutlineButton(o OutlineSource, class string) {
+	<button type="button" data-outline-open data-outline-url={ o.URL } aria-expanded={ boolStr(o.Open) } title="Outline (o)" class={ GroupedNamed, "js-only aria-expanded:bg-accent", class }>
+		<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h16M9 12h11M9 18h11M4 12h.01M4 18h.01"></path></svg>
+		<span data-label>Outline</span>
+	</button>
+}
+
+templ OutlineColumn(o OutlineSource) {
+	if o.Shown {
+		<aside data-outline-column aria-label="Outline" hidden?={ !o.Open } class="js-only max-xl:hidden sticky top-4 flex max-h-[calc(100vh-5rem)] w-[260px] shrink-0 flex-col overflow-hidden rounded-md border border-border bg-card">
+			<header class="flex shrink-0 items-center gap-2 border-b border-border bg-muted/40 px-3 py-2">
+				<h2 class="text-[12px] font-medium">Outline</h2>
+				<button type="button" data-outline-hide title="Hide outline" aria-label="Hide outline" class="ml-auto grid size-6 place-items-center rounded-sm text-muted-foreground hover:bg-muted">
+					<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+						<rect width="18" height="18" x="3" y="3" rx="2"></rect>
+						<path d="M15 3v18"></path>
+						<path d="m8 9 3 3-3 3"></path>
+					</svg>
+				</button>
+			</header>
+			<div data-outline-body class="flex min-h-0 flex-1 flex-col">
+				@outlineLoading()
+			</div>
+		</aside>
+	}
+}
+
+templ OutlineBox(o OutlineSource) {
+	if o.Shown {
+		<dialog
+			id="outline-box"
+			aria-labelledby="outline-box-title"
+			class="fixed inset-auto z-[86] m-0 max-w-none flex-col overflow-hidden rounded-xl border border-border-strong bg-card p-0 text-foreground shadow-2xl backdrop:bg-black/50 open:flex transition-[opacity,translate] duration-150 starting:open:opacity-0 starting:open:-translate-y-1 motion-reduce:transition-none lg:w-[22rem] max-lg:inset-x-0 max-lg:bottom-0 max-lg:mx-auto max-lg:w-full max-lg:max-w-[40rem] max-lg:max-h-[75dvh] max-lg:rounded-b-none max-lg:border-b-0 max-lg:duration-200 max-lg:starting:open:opacity-100 max-lg:starting:open:translate-y-full"
+		>
+			<header class="flex min-h-11 shrink-0 items-center gap-2 border-b border-border pl-4 pr-2">
+				<h2 id="outline-box-title" class="text-[13px] font-semibold">Outline</h2>
+				@symbolClose()
+			</header>
+			<div data-outline-body class="flex min-h-0 flex-1 flex-col"></div>
+		</dialog>
+		<template id="outline-loading">
+			@outlineLoading()
+		</template>
+		<template id="outline-busy">
+			@outlineMessage() {
+				The server is busy. 
+				@outlineRetry("text-foreground")
+			}
+		</template>
+		<template id="outline-error">
+			<p role="alert" class="m-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+				<span data-outline-message></span>
+				{ " " }
+				@outlineRetry("")
+			</p>
+		</template>
+		<template id="outline-filter">
+			<div class="shrink-0 border-b border-border px-2 py-1.5">
+				<input data-outline-filter type="search" autocomplete="off" spellcheck="false" placeholder="Filter outline…" aria-label="Filter outline" class="h-7 max-lg:h-9 w-full rounded-xs border border-input bg-field px-2 text-[12px] max-lg:text-base placeholder:text-muted-foreground focus:border-ring focus:outline-hidden"/>
+			</div>
+		</template>
+		<template id="outline-no-match">
+			<p data-outline-no-match hidden role="status" class="px-4 py-6 text-center text-[12.5px] text-muted-foreground">No name matches.</p>
+		</template>
+		if o.URL == "" {
+			<template id="outline-headings">
+				@outlineList() {
+				}
+			</template>
+			<template id="outline-heading">
+				<li><a data-outline-row class={ outlineLink }><span data-outline-name class="truncate"></span></a></li>
+			</template>
+		}
+		<script src={ assets.URL("/static/popdown.js") } defer></script>
+		<script src={ assets.URL("/static/code-outline.js") } defer></script>
+	}
+}
+
+templ Outline(o *symbols.Outline) {
+	if len(o.Entries) == 0 {
+		@outlineMessage() {
+			Nothing to list. This file defines no functions, types or other names.
+		}
+	}
+	if o.Partly {
+		@outlineWarning("Part of this file couldn’t be read, so names may be missing.")
+	}
+	if o.Cut {
+		@outlineWarning("Showing the first 1,000 names.")
+	}
+	if len(o.Entries) > 0 {
+		@outlineList() {
+			for _, e := range o.Entries {
+				if e.Kind == "" {
+					<li data-depth={ strconv.Itoa(e.Depth) } class="pt-1">
+						<span title={ e.Name } style={ outlineIndent(e.Depth) } class={ outlineRow, "text-muted-foreground" }>
+							<span class="size-4 shrink-0" aria-hidden="true"></span>
+							<span class="truncate font-mono">{ e.Name }</span>
+						</span>
+					</li>
+				} else {
+					<li data-depth={ strconv.Itoa(e.Depth) }>
+						<a href={ templ.SafeURL("#L" + strconv.Itoa(e.Line)) } data-outline-row title={ e.Name + " · " + string(e.Kind) } style={ outlineIndent(e.Depth) } class={ outlineLink }>
+							<span class={ "grid size-4 shrink-0 place-items-center font-mono text-[11px]", outlineColour(e.Kind) } aria-hidden="true">{ outlineLetter(e.Kind) }</span>
+							<span data-outline-name class="truncate font-mono">{ e.Name }</span>
+							<span class="sr-only">, { string(e.Kind) }</span>
+						</a>
+					</li>
+				}
+			}
+		}
+	}
+}
+
+templ OutlineMissing(why OutlineNote) {
+	@outlineMessage() {
+		if why == OutlineTooLarge {
+			This file is too large for an outline. The limit is 512 KB.
+		} else {
+			This file couldn’t be read for an outline.
+		}
+	}
+}
+
+templ outlineList() {
+	<ul class="relative min-h-0 flex-1 overflow-y-auto py-1 in-[dialog]:overscroll-contain">
+		{ children... }
+	</ul>
+}
+
+templ outlineMessage() {
+	<p role="status" class="px-4 py-8 text-center text-[12.5px] text-muted-foreground">
+		{ children... }
+	</p>
+}
+
+templ outlineWarning(text string) {
+	<p role="status" class="shrink-0 border-b border-border bg-muted/40 px-3 py-2 text-[12px] text-muted-foreground">{ text }</p>
+}
+
+templ outlineLoading() {
+	<p role="status" class="flex items-center justify-center gap-2 px-4 py-8 text-[12.5px] text-muted-foreground transition-opacity delay-200 duration-100 starting:opacity-0">
+		@symbolSpinner()
+		Reading the file…
+	</p>
+}
+
+templ outlineRetry(class string) {
+	<button type="button" data-outline-retry class={ "font-medium underline underline-offset-2", class }>Try again</button>
+}

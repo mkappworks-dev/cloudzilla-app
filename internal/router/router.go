@@ -15,28 +15,22 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-// Per client IP, so /register can't be used to probe many emails for existing accounts.
 const (
 	accountCreationLimit  = 10
 	accountCreationWindow = 15 * time.Minute
 )
 
-// Each password reset route gets its own budget per client IP, on top of the
-// per-account email cooldown and the per-user limit on wrong two-factor codes.
 const (
 	passwordResetLimit  = 10
 	passwordResetWindow = 15 * time.Minute
 )
 
 const (
-	// Room for a person retrying a mistyped password; too few to guess passwords or probe emails at scale.
-	loginAttemptLimit = 30
-	// Short enough that a locked-out person can soon retry; caps a guesser at 120 tries an hour.
+	loginAttemptLimit  = 30
 	loginAttemptWindow = 15 * time.Minute
 )
 
 const (
-	// Two requests per sign-in, so the same number of tries as loginAttemptLimit.
 	passkeyRequestLimit  = 60
 	passkeyRequestWindow = 15 * time.Minute
 )
@@ -46,21 +40,19 @@ const logSearchPerMinute = 60
 const (
 	symbolLookupsPerMinute = 60
 	symbolRepeatsPerMinute = 120
+	outlinesPerMinute      = 60
 )
 
-// Device login codes are unauthenticated, so the per-IP budget caps how many an address can mint.
 const (
 	deviceCodeLimit  = 20
 	deviceCodeWindow = time.Hour
 )
 
-// Typing codes is the only way to find a pending device login, so each user gets a small budget of tries.
 const (
 	deviceEntryLimit  = 50
 	deviceEntryWindow = time.Hour
 )
 
-// Markdown highlighting caps a page's bodies together, on top of each body's own cap.
 const (
 	requestHighlightBytes = 1 << 20
 	requestHighlightTime  = time.Second
@@ -91,17 +83,13 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 
 	r.Use(middleware.Metrics)
 	r.Use(chiMiddleware.RequestID)
-	// One instance, so the page and API search routes draw on the same per-client budget.
 	logSearchLimit := middleware.RateLimit(logSearchPerMinute, time.Minute)
-	// One instance, so asking for a challenge and answering it draw on the same per-client budget.
 	passkeyLimit := middleware.RateLimit(passkeyRequestLimit, passkeyRequestWindow)
 	r.Use(middleware.SecurityHeaders(cfg.Server.IsHTTPS()))
 	r.Use(middleware.ClientIP(trustedProxies))
 	r.Use(h.Recoverer)
 	r.Use(middleware.Logger)
-	// Ahead of rate limiting and the setup redirect, so a refused address spends no budget and learns nothing.
 	r.Use(middleware.IPAllowlist(services.IPGate))
-	// After the logs above, which show the path as sent and so who still calls the old ones.
 	r.Use(middleware.APIAlias)
 	r.Use(middleware.CORS(cfg.Server.BaseURL))
 	if rl := cfg.RateLimit; rl.Enabled {
@@ -127,8 +115,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			OnLimited:  h.RateLimited,
 		}))
 	}
-	// CSRF parses forms ahead of routing, so the cap is global and sized for the largest form, New file's contents. The
-	// Upload files form is a streamed upload (middleware.IsStreamedUpload) under its route's own cap.
 	r.Use(middleware.MaxFormBodySize(handler.MaxNewFileBodyBytes))
 	r.Use(middleware.CSRF(cfg.Auth.CookieSecure))
 	r.Use(middleware.RequireSetup(services.SiteSetting))
@@ -139,10 +125,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	workflowTokens := middleware.WithWorkflowTokens(services.CIRunner)
 	authMW := middleware.Auth(cfg.Auth.JWTSecret, cfg.Auth.CookieName, services.AccessToken, services.OAuthApp, h.Unauthorized, sessions, workflowTokens, adminMode)
 	optAuthMW := middleware.OptionalAuth(cfg.Auth.JWTSecret, cfg.Auth.CookieName, services.AccessToken, services.OAuthApp, sessions, workflowTokens, adminMode)
-	// Git transport never honours admin mode: it is for the web UI only.
 	gitAuthMW := middleware.OptionalAuth(cfg.Auth.JWTSecret, cfg.Auth.CookieName, services.AccessToken, services.OAuthApp, sessions, workflowTokens)
 	apiBodyLimit := middleware.MaxBodySize(1 << 20)
-	// optAuthMW runs again on a 404 only, to learn who is asking before an old repo path redirects.
 	r.Use(middleware.RepoAlias(services.Repo, optAuthMW))
 	r.Use(middleware.UserAlias(services.User))
 	r.Use(h.DeletedConversations(optAuthMW, r))
@@ -240,7 +224,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Post("/notifications/unsubscribe/{token}", h.Unsubscribe)
 	r.With(authMW).Get("/activity", h.PageActivity)
 
-	// Old URLs of moved pages; 301s keep bookmarks and links working.
 	r.With(authMW).Get("/new", handler.MovedPermanently("/repos/new", ""))
 	r.With(authMW).Get("/settings/organizations", handler.MovedPermanently("/organizations", ""))
 	r.With(authMW).Get("/settings/security", handler.MovedPermanently("/settings", "security"))
@@ -249,7 +232,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Get("/settings/tokens", handler.MovedPermanently("/settings", "tokens"))
 	r.With(authMW).Get("/settings/replies", handler.MovedPermanently("/settings", "saved-replies"))
 	r.With(authMW).Get("/settings/oauth-apps", handler.MovedPermanently("/settings", "oauth-apps"))
-	// Like the pages they replace, these shadow repos named "gists" or "stars".
 	r.Get("/{owner}/gists", handler.MovedToProfileTab("gists"))
 	r.Get("/{owner}/stars", handler.MovedToProfileTab("stars"))
 
@@ -302,7 +284,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Get("/orgs/{org}/settings", h.PageOrgSettings)
 	r.With(authMW).Get("/orgs/{org}/teams/{slug}", h.PageOrgTeam)
 	r.With(authMW).Get("/orgs/{org}/member-candidates", h.OrgMemberCandidates)
-	// Outside /api/v1/orgs, whose 1 MB body limit is smaller than an avatar.
 	r.With(authMW, middleware.MaxBodySize(handler.AvatarBodyBytes)).Post("/orgs/{org}/settings/avatar", h.UploadOrgAvatar)
 	r.With(authMW).Post("/orgs/{org}/settings/avatar/delete", h.RemoveOrgAvatar)
 	r.With(authMW).Post("/orgs/{org}/settings/secrets", h.SaveOrgCISecret)
@@ -382,7 +363,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Get("/{owner}/{repo}/actions/runs/{number}/artifacts/{id}", h.DownloadWorkflowArtifact)
 	r.With(optAuthMW).Head("/{owner}/{repo}/actions/runs/{number}/artifacts/{id}", h.DownloadWorkflowArtifact)
 	r.With(optAuthMW).Get("/{owner}/{repo}/actions/runs/{number}/jobs/{jobID}/log", h.DownloadWorkflowJobLog)
-	// A search reads every chunk of a log of up to 20 MiB, so it has a budget of its own.
 	r.With(optAuthMW, logSearchLimit).Get("/{owner}/{repo}/actions/runs/{number}/jobs/{jobID}/log-search", h.PageActionsJobLogSearch)
 	r.With(optAuthMW).Get("/{owner}/{repo}/stargazers", h.PageStargazers)
 	r.With(optAuthMW).Get("/{owner}/{repo}/milestones", h.PageMilestones)
@@ -428,6 +408,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Get("/{owner}/{repo}/blob/{ref}/*", h.PageBlob)
 	r.With(optAuthMW).Get("/{owner}/{repo}/blame/{ref}/*", h.PageBlame)
 	r.With(optAuthMW, symbolLimits(h.RateLimited)).Get("/{owner}/{repo}/symbols/{sha}", h.SymbolsFragment)
+	r.With(optAuthMW, middleware.PersonRateLimit(outlinesPerMinute, time.Minute, h.RateLimited)).Get("/{owner}/{repo}/outline/{sha}", h.OutlineFragment)
 	r.With(optAuthMW).Get("/{owner}/{repo}/raw/{ref}/*", h.RawFile)
 	r.With(authMW).Get("/{owner}/{repo}/new/{ref}", h.PageNewFile)
 	r.With(authMW).Get("/{owner}/{repo}/new/{ref}/*", h.PageNewFile)
@@ -471,7 +452,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Post("/{owner}/{repo}/discussions/new", h.PageNewDiscussionSubmit)
 	r.With(optAuthMW).Get("/{owner}/{repo}/discussions/{number}", h.PageDiscussionDetail)
 	r.With(optAuthMW).Get("/{owner}/{repo}/checks", h.PageChecks)
-	// optAuthMW, not authMW: a signed-out visitor must get the missing-repo 404, not a login redirect.
 	r.With(optAuthMW).Get("/{owner}/{repo}/security/rules", h.PageSecretRules)
 	r.With(authMW).Post("/{owner}/{repo}/settings/secret-scanning/modes", h.SaveRepoSecretModes)
 	r.With(authMW).Post("/{owner}/{repo}/settings/secret-scanning/paths", h.SaveRepoSecretPaths)
@@ -485,7 +465,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Post("/{owner}/{repo}/security/secrets/{number}/allow", h.AllowSecretAlert)
 
 	r.Get("/auth/google", h.GoogleOAuthBegin)
-	// Link mode needs the session; login mode ignores it.
 	r.With(optAuthMW).Get("/auth/google/callback", h.GoogleOAuthCallback)
 
 	r.With(middleware.RateLimit(loginAttemptLimit, loginAttemptWindow)).Post("/auth/ldap", h.LDAPLogin)
@@ -555,17 +534,14 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		})
 	})
 
-	// Not under /api/v1/repos: GET /api/v1/repos/import/{id} would shadow /api/v1/repos/{owner}/{repo} for a user named "import".
 	r.With(authMW, apiBodyLimit).Post("/api/v1/imports", h.StartImport)
 	r.With(authMW).Get("/api/v1/imports/{id}", h.GetImportJob)
 	r.With(authMW, apiBodyLimit).Post("/api/v1/imports/{id}/cancel", h.CancelImportJob)
 	r.With(authMW, apiBodyLimit).Post("/api/v1/imports/{id}/retry", h.RetryImportJob)
 
-	// Outside /api/v1/repos, whose group applies the 1 MB JSON cap.
 	r.With(authMW, middleware.MaxBodySize(cfg.Release.MaxAssetBytes+handler.ReleaseAssetBodyOverhead)).
 		Post("/api/v1/repos/{owner}/{repo}/releases/{id}/assets", h.UploadReleaseAsset)
 
-	// Outside /api/v1/repos for the same reason; a Basic PAT is read by the handler, not by auth.
 	r.With(optAuthMW, middleware.MaxBodySize(cfg.Packages.MaxFileBytes+handler.GenericUploadBodyOverhead)).
 		Put("/api/v1/repos/{owner}/{repo}/packages/generic/{name}/{version}/{filename}", h.UploadGenericFile)
 
@@ -856,7 +832,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		})
 	})
 
-	// Outside the group below, whose superadminMW refuses every token: the handler has its own check.
 	r.With(authMW).Get("/api/v1/admin/audit-log", h.ListAuditLogAPI)
 	r.Route("/api/v1/admin", func(r chi.Router) {
 		r.Use(authMW, superadminMW, apiBodyLimit)
@@ -995,12 +970,10 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Post("/api/v1/user/totp/enable", h.EnableTOTP)
 	r.With(authMW).Post("/api/v1/user/totp/disable", h.DisableTOTP)
 
-	// No auth: these read the cz_totp_pending cookie.
 	r.Get("/auth/2fa", h.PageTOTPVerify)
 	r.Post("/auth/2fa/verify", h.VerifyTOTP)
 	r.With(middleware.NoStore, apiBodyLimit, passkeyLimit).Post("/api/v1/auth/passkey/2fa-options", h.PasskeySecondFactorOptions)
 
-	// Runner protocol: polled by cz-runner over outbound HTTPS, authenticated by its own tokens.
 	if cfg.CI.Enabled {
 		r.Route("/api/runner", func(r chi.Router) {
 			r.Use(middleware.NoStore)
@@ -1009,8 +982,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			r.With(apiBodyLimit).Post("/jobs/{id}/heartbeat", h.RunnerHeartbeat)
 			r.With(apiBodyLimit).Post("/jobs/{id}/steps/{position}", h.RunnerStep)
 			r.With(apiBodyLimit).Post("/jobs/{id}/finish", h.RunnerFinish)
-			// The log body is read under its own cap; the artifact body is an archive, capped past the limit so the
-			// service can refuse it by name.
 			r.Post("/jobs/{id}/log", h.RunnerPostLog)
 			r.With(middleware.MaxBodySize(cfg.CI.MaxArtifactBytes+handler.ReleaseAssetBodyOverhead)).
 				Post("/jobs/{id}/artifacts", h.RunnerUploadArtifact)
@@ -1047,7 +1018,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		})
 	})
 
-	// Cookies are dropped so a session can never act here: git and LFS routes skip CSRF.
 	noCookieGitMW := func(next http.HandlerFunc) http.Handler {
 		authed := gitAuthMW(next)
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1055,7 +1025,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			authed.ServeHTTP(w, r)
 		})
 	}
-	// Patterns must match middleware.isGitEndpoint, the CSRF exemption.
 	r.Handle("GET /{owner}/{repo}/info/refs", noCookieGitMW(h.GitInfoRefs))
 	r.Handle("POST /{owner}/{repo}/git-upload-pack", noCookieGitMW(h.GitUploadPack))
 	r.Handle("POST /{owner}/{repo}/git-receive-pack", noCookieGitMW(h.GitReceivePack))
@@ -1063,11 +1032,9 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.Handle("POST /{owner}/{repo}/info/lfs/objects/batch", noCookieGitMW(h.LFSBatch))
 	r.Handle("GET /{owner}/{repo}/lfs/objects/{oid}", noCookieGitMW(h.LFSDownload))
 	r.Handle("PUT /{owner}/{repo}/lfs/objects/{oid}", noCookieGitMW(h.LFSUpload))
-	// git-lfs reads 404 here as "this server has no locking" and pushes normally.
 	r.HandleFunc("/{owner}/{repo}/info/lfs/locks", h.LFSNotFound)
 	r.HandleFunc("/{owner}/{repo}/info/lfs/locks/*", h.LFSNotFound)
 
-	// /v2 is not in RequireSetup's allow-list: before setup it redirects to /setup, as git transport does.
 	if cfg.Registry.Enabled {
 		registryMW := middleware.RegistryAuth(services.Registry, services.Registry.Realm(), services.Registry.Service())
 		r.Get("/v2/token", h.RegistryToken)
@@ -1078,7 +1045,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.HandleFunc("/v2/*", h.RegistryDisabled)
 	}
 
-	// Explicit prefixes, so chi's radix tree prefers these over the parameterized /{owner}/{repo} routes.
 	staticFS, _ := fs.Sub(frontend, "frontend")
 	staticAssets, err := assets.New(staticFS)
 	if err != nil {
@@ -1089,7 +1055,6 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.Handle("/htmx.min.js", staticAssets)
 	r.Handle("/alpine.min.js", staticAssets)
 
-	// Some browsers and bots request /favicon.ico even when <link rel="icon"> is declared.
 	faviconBytes, _ := fs.ReadFile(staticFS, "static/favicon.svg")
 	r.Get("/favicon.ico", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "image/svg+xml")
@@ -1108,10 +1073,8 @@ const (
 	ReadyzPath  = "/readyz"
 )
 
-// ProbePaths are answered outside chi, so the route walk can't see them to check they're reserved.
 func ProbePaths() []string { return []string{HealthzPath, ReadyzPath} }
 
-// Answers probes ahead of all middleware: no log line, cookie, setup redirect, auth or rate limit.
 type probeMux struct {
 	*chi.Mux
 	probes map[string]http.HandlerFunc

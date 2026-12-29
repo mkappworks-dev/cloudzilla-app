@@ -21,6 +21,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/filemode"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/storage/filesystem"
+	"golang.org/x/sync/semaphore"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
@@ -35,7 +36,7 @@ const (
 	symbolRetryAfter    = 30 * time.Second
 	symbolBuildWait     = 400 * time.Millisecond
 	symbolPutBatch      = 200
-	symbolPutBytes      = 1 << 20 // the driver needs about 20 times this while it writes
+	symbolPutBytes      = 1 << 20
 	symbolObjectCache   = 8 << 20
 	symbolLastPut       = 5 * time.Second
 	symbolTouchBatch    = 1000
@@ -58,6 +59,7 @@ type SymbolService struct {
 
 	listings symbolListings
 	touching sync.RWMutex
+	outlines outlineTurns
 
 	mu      sync.Mutex
 	wake    *sync.Cond
@@ -68,7 +70,7 @@ type SymbolService struct {
 }
 
 func NewSymbolService(code *CodeService, st *store.SymbolStore, cfg config.CodeNavigationConfig) *SymbolService {
-	s := &SymbolService{code: code, store: st, cfg: cfg, now: time.Now, builds: map[symbolCommit]*symbolBuild{}, running: map[int64]bool{}}
+	s := &SymbolService{code: code, store: st, cfg: cfg, now: time.Now, builds: map[symbolCommit]*symbolBuild{}, running: map[int64]bool{}, outlines: outlineTurns{turn: semaphore.NewWeighted(1)}}
 	s.wake = sync.NewCond(&s.mu)
 	s.failed.max = 1000
 	return s
@@ -399,7 +401,6 @@ func (s *SymbolService) Forget(repoID int64) {
 	})
 }
 
-// Reread makes the next lookup see which names are stored, after some were removed.
 func (s *SymbolService) Reread(repoID int64) { s.listings.dropRepo(repoID) }
 
 func sweepSymbols(batch func() (int64, error)) (total int64, err error) {
@@ -450,7 +451,6 @@ func (s *SymbolService) build(ctx context.Context, b *symbolBuild) (err error) {
 	})
 }
 
-// Each file is read once, so go-git's default cache of 96 MiB would only hold what is done with.
 func (s *SymbolService) openForReading(ctx context.Context, repo *model.Repository) (*gogit.Repository, error) {
 	dir, err := s.code.repoPath(ctx, repo.OwnerName, repo.Name)
 	if err != nil {

@@ -33,7 +33,6 @@ type RenderedThread struct {
 	New      int
 }
 
-// A thread holding only the viewer's pending comments isn't open for anyone else yet, so it isn't counted.
 func CountUnresolved(threads []model.PullReviewThread, comments []model.PullLineComment) (map[string]int, int) {
 	published := map[int64]bool{}
 	for _, c := range comments {
@@ -66,7 +65,6 @@ type BasePage struct {
 	UnreadNotifCount  int
 	AllowLogin        bool
 	AllowRegistration bool
-	// Path is the request path, set only when signed out.
 	Path              string
 	UserOrgs          []OrgEntry
 	RepoSubnav        *RepoSubnavInfo
@@ -77,27 +75,23 @@ type BasePage struct {
 	OwnerContext      string
 	OwnerIsOrg        bool
 	CIEnabled         bool
-	// SetupPending hides site-wide links: until setup completes, every route but /setup redirects back to it.
-	SetupPending bool
-	// CodeLight and CodeDark are the viewer's code themes; read them through CodeThemeLight/CodeThemeDark.
-	CodeLight    string
-	CodeDark     string
-	ShortcutsOff bool
-	AvatarKey    string
-	AdminMode    *AdminModeInfo
-	// Visit is the issue or pull request on screen, for the palette's recents; a repository page records itself.
-	Visit *PaletteVisit
+	SetupPending      bool
+	CodeLight         string
+	CodeDark          string
+	ShortcutsOff      bool
+	AvatarKey         string
+	AdminMode         *AdminModeInfo
+	Visit             *PaletteVisit
+	Wide              bool
 }
 
 type AdminModeInfo struct {
 	ExpiresAt time.Time
 }
 
-// Both are UTC because the server doesn't know the viewer's zone; local-time.js converts the clock.
 func (i AdminModeInfo) ISO() string   { return timefmt.ISO(i.ExpiresAt) }
 func (i AdminModeInfo) Clock() string { return timefmt.Clock(i.ExpiresAt) }
 
-// CodeThemeLight falls back to the default for pages built without basePage(), such as setup and error pages.
 func (b BasePage) CodeThemeLight() string {
 	if b.CodeLight == "" {
 		return highlight.DefaultLight
@@ -143,8 +137,6 @@ func (b BasePage) Refusal(a model.ContributionAction) components.ContributionNot
 	return b.RepoSubnav.Refused[a]
 }
 
-// SwitcherRenderCap bounds the HTML an owner with thousands of repositories adds
-// to every page; past it only the "View all" link reaches the rest.
 const SwitcherRenderCap = 500
 
 type RepoRef struct {
@@ -153,15 +145,15 @@ type RepoRef struct {
 }
 
 type AccountSubnavInfo struct {
-	Active   string // "overview" | "repositories" | "stars" | "gists" | "pulls" | "issues" | "attention" | "activity" | "organizations" | "settings"
+	Active   string
 	Username string
 	Counts   map[string]int
 }
 
 type OrgSubnavInfo struct {
-	Active    string // "overview" | "repositories" | "packages" | "people" | "teams" | "settings"
+	Active    string
 	OrgName   string
-	IsMember  bool // gates People and Teams; true for a superadmin in admin mode too
+	IsMember  bool
 	CanManage bool
 
 	Repos    int
@@ -170,12 +162,11 @@ type OrgSubnavInfo struct {
 	Teams    int
 }
 
-// ProfileHeader is the header and tabs shared by /{user} and /settings.
 type ProfileHeader struct {
 	User          model.User
 	IsOwnProfile  bool
 	ShowSuspended bool
-	Active        string // a UserData.Tab, or "settings"
+	Active        string
 	ReposTotal    int
 	PackagesTotal int
 	StarsTotal    int
@@ -184,19 +175,17 @@ type ProfileHeader struct {
 }
 
 type ExploreSubnavInfo struct {
-	Active string // "repositories" | "gists"
+	Active string
 }
 
 type HomeData struct {
 	BasePage
 	LoadWarnings []string
 
-	// Signed out.
 	PublicRepos []model.Repository
 	TotalPublic int
 	OpenPRs     map[int64]int
 
-	// Signed in.
 	Work         []HomeWorkTab
 	Branches     []HomeBranch
 	Recent       []model.Repository
@@ -257,8 +246,7 @@ type ActivityData struct {
 	HasMore     bool
 	PrevURL     string
 	NextURL     string
-	// TotalPages is 0 when the feed's size isn't known, and the pager then shows the page alone.
-	TotalPages int
+	TotalPages  int
 }
 
 type AccountReposData struct {
@@ -273,7 +261,7 @@ type AccountReposData struct {
 	OpenPRs    map[int64]int
 	Topics     map[int64][]model.Topic
 	UserID     int64
-	Total      int // before filtering
+	Total      int
 	Page       int
 	TotalPages int
 
@@ -285,7 +273,7 @@ type AccountListTab struct {
 	Label    string
 	URL      string
 	Active   bool
-	CountKey string // "<scope>:<state>"
+	CountKey string
 }
 
 type AccountListNav struct {
@@ -297,7 +285,7 @@ type AccountListNav struct {
 	ClosedURL   string
 	MergedURL   string
 	ActiveScope string
-	Counts      map[string]int // keyed "<scope>:<state>"
+	Counts      map[string]int
 	ClearURL    string
 	Page        int
 	TotalPages  int
@@ -321,9 +309,8 @@ type AccountIssuesData struct {
 
 type AccountStarsData struct {
 	BasePage
-	Filter model.StarFilter
-	Stars  model.StarPage
-	// Every language among the user's stars, whatever the filter.
+	Filter     model.StarFilter
+	Stars      model.StarPage
 	Languages  []string
 	StarCounts map[int64]int
 }

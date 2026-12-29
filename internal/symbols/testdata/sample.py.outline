@@ -1,0 +1,10 @@
+LIMIT [variable] 4
+low [variable] 5
+high [variable] 5
+Order [class] 8
+  __init__ [method] 13
+  total [method] 18
+  send [method] 22
+build [function] 25
+  inner [function] 34
+Alias [type] 44

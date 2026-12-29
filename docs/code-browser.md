@@ -10,6 +10,7 @@
 | Blame                   | `/{owner}/{repo}/blame/{ref}/{path...}`        |
 | Raw file                | `/{owner}/{repo}/raw/{ref}/{path...}`          |
 | Where a name is defined | `/{owner}/{repo}/symbols/{sha}`                |
+| Outline of a file       | `/{owner}/{repo}/outline/{sha}?path=`          |
 | Commit log              | `/{owner}/{repo}/commits/{ref}`                |
 | Commit log (file scope) | `/{owner}/{repo}/commits/{ref}/{path...}`      |
 | Single commit diff      | `/{owner}/{repo}/commit/{sha}`                 |
@@ -32,8 +33,8 @@ boundary wins, and otherwise the first segment is the ref. The new-file and uplo
 whole tail as the ref. Raw goes through `SplitRefPath` too, so `/raw/feature/x/README.md` serves `README.md` on
 `feature/x`.
 
-A click on a name in a file, blame, commit or comparison shows where it is defined and used: see
-[code-navigation](./code-navigation.md).
+A click on a name in a file, blame, commit or comparison shows where it is defined and used, and the file page has an
+outline: see [code-navigation](./code-navigation.md).
 
 Git allows `#`, `?`, `%` and `'` in refs and file names, so every link and redirect to a ref or path is built with
 `internal/codeurl`: `codeurl.Path(owner, repo, kind, ref, path)` escapes each `/`-separated segment of the ref and path
@@ -54,6 +55,11 @@ render them open. A folder rendered closed loads its children once from `/fragme
 The filter shows each loaded item whose name matches along with the folders above it, deriving that from the DOM without
 touching `open` or the cookie. The sidebar is open on both page kinds until the viewer hides it; `cz_tree_hidden` then
 keeps it hidden on both.
+
+Pages stop at 1400px. From a 1500px window up, a button in the file's header lets the file page use the whole window.
+`static/page-width.js` keeps the choice in the cookie `cz_wide`, and the server renders it as `data-wide-page` on
+`<html>`, on file pages only. The header's buttons lose their names by the header's own width (`@container`), not the
+window's, because Files and the outline take some of it.
 
 ---
 

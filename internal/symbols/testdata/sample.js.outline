@@ -1,0 +1,16 @@
+LIMIT [variable] 4
+first [variable] 5
+renamed [variable] 5
+Cart [class] 7
+  constructor [method] 10
+  total [method] 14
+build [function] 20
+  inner [function] 22
+  helper [function] 23
+render [function] 29
+tools [variable] 31
+  open [method] 32
+  close [method] 33
+walk [function] 37
+extra [method] 38
+helper2 [method] 39
