@@ -20,6 +20,7 @@ type RepoData struct {
 	CloneSSH  string
 	// CloneHidesPrivate is set when an ordinary HTTPS clone leaves out private branches that the viewer sees.
 	CloneHidesPrivate bool
+	Symbols           components.SymbolSource
 	CanWrite          bool
 	CanManage         bool
 	ReadmeHTML        string
@@ -482,6 +483,7 @@ type TreeData struct {
 	// CloneHidesPrivate is set when an ordinary HTTPS clone leaves out private branches that the viewer sees.
 	CloneHidesPrivate bool
 	AllFiles          []string
+	Symbols           components.SymbolSource
 }
 
 type TreeLatestCommit struct {

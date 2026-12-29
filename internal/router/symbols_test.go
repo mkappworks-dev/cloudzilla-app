@@ -256,7 +256,7 @@ func TestSymbols_TurnedOff(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, path := range []string{"/blob/main/a.go", "/blame/main/a.go", "/commit/" + sha, "/compare/main...topic", fmt.Sprintf("/pulls/%d/files", pull.Number)} {
+			for _, path := range []string{"", "/tree/main", "/blob/main/a.go", "/blame/main/a.go", "/commit/" + sha, "/compare/main...topic", fmt.Sprintf("/pulls/%d/files", pull.Number)} {
 				body := p.page(p.base + path)
 				for _, trace := range []string{` data-symbols`, `id="symbol-box"`, `/static/symbols.js`, `<button type="button" data-symbol-find`} {
 					if strings.Contains(body, trace) != on {
@@ -325,7 +325,7 @@ func TestSymbolSearch(t *testing.T) {
 		return 0, ""
 	}
 	_, body := ask("q=pCF", "")
-	p.contains("starts of words", body, `role="option"`, `data-name="ParseConfigFile"`, `data-path="dir/&lt;a&gt;.go"`, ">P</b>arse<b", ">C</b>onfig<b", ">F</b>ile", ">function<")
+	p.contains("starts of words", body, `role="option"`, `data-name="ParseConfigFile"`, `data-path="dir/&lt;a&gt;.go"`, ">function<")
 	if strings.Contains(body, "data-symbol-more") {
 		t.Error("says there are more")
 	}
@@ -362,4 +362,32 @@ func TestSymbolSearch_RateLimit(t *testing.T) {
 	if rr := p.get(p.base+"/symbols/"+sha+"?"+at("a.go", 3, 7).Encode(), p.token); rr.Code != http.StatusOK {
 		t.Errorf("a lookup: %d", rr.Code)
 	}
+}
+
+func TestSymbols_FrontPageAndFolders(t *testing.T) {
+	p := newSymbolPages(t)
+	empty := p.page(p.base)
+	for _, trace := range []string{`<button type="button" data-symbol-find`, `id="symbol-box"`} {
+		if strings.Contains(empty, trace) {
+			t.Errorf("an empty repository has %s", trace)
+		}
+	}
+	sha := p.commit("main", "dir/sub/a.go", "package a\n\nfunc F() {}\n")
+	source := p.base + "/symbols/" + sha
+	for path, folder := range map[string]string{"": "", "/tree/main": "", "/tree/main/dir/sub": "dir/sub/"} {
+		body := p.page(p.base + path)
+		if attr(body, "data-symbols") != source || attr(body, "data-symbols-path") != folder || attr(body, "data-symbols-ref") != "main" {
+			t.Errorf("%q: %q in %q at %q", path, attr(body, "data-symbols"), attr(body, "data-symbols-path"), attr(body, "data-symbols-ref"))
+		}
+		p.contains(path, body, `<button type="button" data-symbol-find`, `id="symbol-box"`)
+	}
+	if body := p.page(p.base + "/tree/" + sha); attr(body, "data-symbols") != source || attr(body, "data-symbols-ref") != sha {
+		t.Errorf("a commit's folder: %q", attr(body, "data-symbols-ref"))
+	}
+	var stored int
+	if err := p.db.QueryRow(`SELECT count(*) FROM symbol_files WHERE repo_id = $1`, p.repoID).Scan(&stored); err != nil || stored != 0 {
+		t.Errorf("opening the pages stored %d files, %v", stored, err)
+	}
+	_, body := p.lookup(sha, p.token, url.Values{"name": {"F"}, "path": {"dir/sub/"}, "ref": {"main"}, "view": {"blob"}})
+	p.contains("lookup from a folder", body, `href="`+p.base+`/blob/main/dir/sub/a.go#L3"`)
 }

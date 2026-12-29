@@ -22,6 +22,20 @@ func (h *Handler) fileSymbols(ctx context.Context, repo *model.Repository, sha, 
 	return components.SymbolSource{URL: components.SymbolsPath("/"+repo.OwnerName+"/"+repo.Name, sha), Path: filePath, Ref: ref, View: page}
 }
 
+func (h *Handler) folderSymbols(ctx context.Context, refs service.RefView, repo *model.Repository, ref, dir string) components.SymbolSource {
+	if !h.Services.Symbol.EnabledFor(ctx, repo) {
+		return components.SymbolSource{}
+	}
+	commit, _, err := h.Services.Code.ResolveRef(ctx, refs, ref)
+	if err != nil {
+		return components.SymbolSource{}
+	}
+	if dir != "" {
+		dir += "/"
+	}
+	return components.SymbolSource{URL: components.SymbolsPath("/"+repo.OwnerName+"/"+repo.Name, commit.Hash.String()), Path: dir, Ref: ref, View: components.SymbolsOnBlob}
+}
+
 func (h *Handler) diffSymbols(ctx context.Context, repo *model.Repository, pull int) components.DiffSymbols {
 	if !h.Services.Symbol.EnabledFor(ctx, repo) {
 		return components.DiffSymbols{}

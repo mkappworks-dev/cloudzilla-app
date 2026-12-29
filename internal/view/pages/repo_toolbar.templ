@@ -23,6 +23,7 @@ type RepoToolbarProps struct {
 	// CloneHidesPrivate explains how to get private branches over HTTPS.
 	CloneHidesPrivate bool
 	ZipRef          string
+	Symbols         components.SymbolSource
 }
 
 func proactiveAuthCommand(cloneURL string) string {
@@ -68,6 +69,12 @@ templ RepoToolbar(p RepoToolbarProps) {
 				/>
 				<kbd class="font-mono absolute right-2 top-1.5 text-xs px-1.5 py-0.5 bg-muted border border-border rounded-sm text-muted-foreground" aria-hidden="true">T</kbd>
 			</div>
+
+			if p.Symbols.URL != "" {
+				<div class="contents" { p.Symbols.Attrs()... }>
+					@components.FindSymbolButton(true, "text-[13px] max-lg:w-8 max-lg:px-0 max-lg:[&_[data-label]]:sr-only")
+				</div>
+			}
 
 			if p.CanAddFile {
 				<div class="relative" x-data="{ open: false }" x-on:keydown.escape.window="open = false">

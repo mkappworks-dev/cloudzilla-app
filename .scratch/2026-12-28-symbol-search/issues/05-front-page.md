@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04
 
 Spec: [../spec.md](../spec.md)
@@ -13,6 +13,6 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] The pages read nothing until somebody types
-- [ ] No button in an empty repository or when code navigation is off
-- [ ] A result opens at the branch in the address
+- [x] The pages read nothing until somebody types
+- [x] No button in an empty repository or when code navigation is off
+- [x] A result opens at the branch in the address

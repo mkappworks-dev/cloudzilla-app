@@ -29,6 +29,7 @@ templ Tree(data view.TreeData) {
 				CloneSSH:   data.CloneSSH,
 				CloneHidesPrivate: data.CloneHidesPrivate,
 				ZipRef:     data.AddRef,
+				Symbols:    data.Symbols,
 			}) {
 				@components.CodePath(codePathCrumbs(data.Breadcrumbs))
 			}
@@ -121,5 +122,6 @@ templ Tree(data view.TreeData) {
 			</div>
 			@FileFinderResults(data.Owner, data.RepoName, data.Ref, data.AllFiles)
 		</div>
+		@components.SymbolBox(data.Symbols.URL != "")
 	}
 }
