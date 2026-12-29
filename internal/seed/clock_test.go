@@ -109,7 +109,6 @@ func TestSeedRepos_ClockMovesOnlyTheDates(t *testing.T) {
 		return out, s.report
 	}
 
-	// Two evening times and a Saturday, which drew different amounts from the shared stream when it also fed the dates.
 	want, wantReport := world(time.Date(2026, 12, 29, 19, 5, 0, 0, time.UTC))
 	for _, now := range []time.Time{
 		time.Date(2026, 12, 29, 20, 5, 30, 0, time.UTC),

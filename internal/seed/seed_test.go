@@ -342,7 +342,6 @@ func TestRun_SameSeedBuildsTheSameWorld(t *testing.T) {
 		}
 		return out
 	}
-	// A Thursday noon and a Saturday evening.
 	a, b := world(testNow), world(testNow.Add(55*time.Hour))
 	for name := range fingerprints {
 		if len(a[name]) == 0 {
