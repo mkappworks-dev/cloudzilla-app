@@ -1,0 +1,14 @@
+package components
+
+const groupedButton = "inline-flex items-center justify-center bg-card font-medium transition-colors focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+
+const (
+	GroupedNamed = groupedButton + " h-8 gap-1.5 px-3 text-[13px] hover:bg-accent max-sm:h-7"
+	GroupedIcon  = groupedButton + " size-8 text-muted-foreground hover:bg-accent max-sm:size-7"
+)
+
+templ ButtonGroup(label string, attrs templ.Attributes) {
+	<div role="group" aria-label={ label } { withClass(attrs, "inline-flex shrink-0 items-center gap-px overflow-hidden rounded-md border border-input bg-input")... }>
+		{ children... }
+	</div>
+}

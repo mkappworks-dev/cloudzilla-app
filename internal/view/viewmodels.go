@@ -87,6 +87,8 @@ type BasePage struct {
 	AdminMode    *AdminModeInfo
 	// Visit is the issue or pull request on screen, for the palette's recents; a repository page records itself.
 	Visit *PaletteVisit
+	// Wide lets the page use the whole window from 1500px up.
+	Wide bool
 }
 
 type AdminModeInfo struct {

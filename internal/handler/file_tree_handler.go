@@ -15,8 +15,9 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
-// Must match static/file_tree.js, which writes the cookies.
+// Must match static/file_tree.js and page-width.js, which write the cookies.
 const (
+	wideCookie         = "cz_wide"
 	treeOpenCookie     = "cz_tree_open"
 	maxOpenTreeFolders = 50
 	treeHiddenCookie   = "cz_tree_hidden"
@@ -34,6 +35,11 @@ func treeHidden(r *http.Request, defaultHidden bool) bool {
 		return false
 	}
 	return defaultHidden
+}
+
+func cookieOn(r *http.Request, name string) bool {
+	c, err := r.Cookie(name)
+	return err == nil && c.Value == "1"
 }
 
 func openTreeFolders(r *http.Request) map[string]bool {

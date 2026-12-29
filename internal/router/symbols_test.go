@@ -299,3 +299,31 @@ func TestSymbols_RateLimit(t *testing.T) {
 		t.Errorf("somebody else: %d", rr.Code)
 	}
 }
+
+func TestFilePage_WidthFromTheCookie(t *testing.T) {
+	p := newSymbolPages(t)
+	p.commit("main", "a.go", "package a\n")
+	for _, tc := range []struct {
+		path, cookie string
+		wide         bool
+	}{
+		{"/blob/main/a.go", "", false},
+		{"/blob/main/a.go", "0", false},
+		{"/blob/main/a.go", "1", true},
+		{"/blame/main/a.go", "1", false},
+		{"/tree/main", "1", false},
+	} {
+		req := browserRequest(http.MethodGet, p.base+tc.path, p.token, nil)
+		if tc.cookie != "" {
+			req.AddCookie(&http.Cookie{Name: "cz_wide", Value: tc.cookie})
+		}
+		body := serve(p.h, req).Body.String()
+		tag, _, _ := strings.Cut(body[strings.Index(body, "<html"):], ">")
+		if got := strings.Contains(tag, "data-wide"); got != tc.wide {
+			t.Errorf("%s with %q: wide is %v", tc.path, tc.cookie, got)
+		}
+		if tc.wide != strings.Contains(body, `data-wide-toggle aria-pressed="true"`) {
+			t.Errorf("%s with %q: the button says otherwise", tc.path, tc.cookie)
+		}
+	}
+}

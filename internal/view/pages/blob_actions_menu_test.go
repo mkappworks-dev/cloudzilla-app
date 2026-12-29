@@ -30,8 +30,8 @@ func TestBlob_PhoneMenuCarriesTheActionsHiddenBelowSm(t *testing.T) {
 		t.Error("menu wrapper not sm:hidden")
 	}
 	toolbar := out[strings.Index(out, `id="blob-heading"`):strings.Index(out, `aria-label="More actions"`)]
-	if n := strings.Count(toolbar, "max-sm:hidden"); n != 3 {
-		t.Errorf("want Blame, Edit and Delete max-sm:hidden in the toolbar, got %d", n)
+	if n := strings.Count(toolbar, "max-sm:hidden"); n != 2 {
+		t.Errorf("want Blame and the group of Edit and Delete max-sm:hidden in the toolbar, got %d", n)
 	}
 	if !strings.Contains(out, `aria-controls="file-tree"`) {
 		t.Error("blob header missing the Files toggle")

@@ -4,6 +4,7 @@ import (
 	"path"
 	"strconv"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
@@ -30,7 +31,7 @@ templ Blob(data view.BlobData) {
 
 				<div class="min-w-0">
 					<section class="rounded-md border border-border bg-card overflow-hidden max-sm:overflow-visible" aria-labelledby="blob-heading" x-data={ blobState(data) }>
-						<header class="px-4 py-2 border-b border-border bg-muted/50 flex items-center gap-3 max-sm:flex-wrap max-sm:gap-x-2 max-sm:rounded-t-[5px]">
+						<header class="@container px-4 py-2 border-b border-border bg-muted/50 flex items-center gap-3 max-sm:flex-wrap max-sm:gap-x-2 max-sm:rounded-t-[5px]">
 							@components.FileTreeShowButton(data.SidebarHidden)
 							@components.FileTreeMobileToggle()
 							<svg class="text-muted-foreground shrink-0 max-lg:hidden" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
@@ -38,68 +39,15 @@ templ Blob(data view.BlobData) {
 								<polyline points="14 2 14 8 20 8"></polyline>
 							</svg>
 							<h2 id="blob-heading" class="sr-only">Contents of { data.Path }</h2>
-							<span class="text-[12px] leading-tight text-muted-foreground max-sm:basis-20 max-sm:grow">{ blobSummary(data) }</span>
-							<div class="ml-auto flex items-center gap-1.5 shrink-0">
+							<span class="text-[12px] leading-tight whitespace-nowrap text-muted-foreground max-sm:basis-20 max-sm:grow">{ blobSummary(data) }</span>
+							<div class="ml-auto flex items-center gap-2.5 max-sm:gap-1.5 shrink-0">
 								if blobHasPreview(data) {
 									@blobViewSwitch(data)
 								}
-								@components.FindSymbolButton(data.Symbols.URL != "", "font-medium text-[13px] max-lg:w-8 max-lg:px-0 max-sm:h-7 max-sm:w-7 max-lg:[&_[data-label]]:sr-only")
-								if !data.IsBinary && data.LFSOID == "" {
-									@components.LinkButton(data.BlameURL, components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"class": "max-sm:hidden"}) {
-										<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
-											<path d="M12 20h9"></path>
-											<path d="M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4z"></path>
-										</svg>
-										Blame
-									}
-								}
-								@components.LinkButton(data.RawURL, components.ButtonOutline, components.ButtonSizeSM, nil) {
-									<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
-										<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path>
-										<path d="M7 10l5 5 5-5"></path>
-										<path d="M12 15V3"></path>
-									</svg>
-									Raw
-								}
-								if !data.IsBinary && data.LFSOID == "" {
-									<button
-										type="button"
-										aria-label="Copy file contents"
-										title="Copy"
-										@click="copy()"
-										class="js-only inline-flex items-center justify-center h-7 w-7 rounded-md border border-input bg-card hover:bg-accent text-muted-foreground"
-									>
-										<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
-											<rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-											<path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
-										</svg>
-									</button>
-								}
-								if data.CanEdit {
-									@components.LinkButton(data.EditURL, components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{"class": "max-sm:hidden"}) {
-										<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
-											<path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path>
-											<path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path>
-										</svg>
-										Edit
-									}
-								}
-								if data.CanDelete {
-									<span class="ml-1 pl-2.5 border-l border-border inline-flex max-sm:hidden">
-										@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
-											"type":          "button",
-											"aria-haspopup": "dialog",
-											"onclick":       templ.JSUnsafeFuncCall("document.getElementById('blob-delete-dialog').showModal()"),
-										}) {
-											<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
-												<polyline points="3 6 5 6 21 6"></polyline>
-												<path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"></path>
-												<path d="M10 11v6"></path>
-												<path d="M14 11v6"></path>
-											</svg>
-											Delete
-										}
-									</span>
+								@blobFindAndLayout(data)
+								@blobFileButtons(data)
+								if data.CanEdit || data.CanDelete {
+									@blobChangeButtons(data)
 								}
 								if blobHasMenu(data) {
 									@blobActionsMenu(data)
@@ -220,6 +168,86 @@ templ Blob(data view.BlobData) {
 					}
 				</form>
 			}
+		}
+	}
+}
+
+const (
+	firstToShrink = "@max-[47rem]:w-8 @max-[47rem]:px-0 @max-[47rem]:[&_[data-label]]:sr-only max-sm:w-7"
+	lastToShrink  = "@max-[44rem]:w-8 @max-[44rem]:px-0 @max-[44rem]:[&_[data-label]]:sr-only max-sm:w-7"
+)
+
+// Below 1500px the width button is hidden, so a group of nothing else goes with it.
+func blobFindClass(data view.BlobData) string {
+	if data.Symbols.URL == "" {
+		return "js-only max-[1499.98px]:hidden"
+	}
+	return "js-only"
+}
+
+templ blobFindAndLayout(data view.BlobData) {
+	@components.ButtonGroup("Find and layout", templ.Attributes{"class": blobFindClass(data)}) {
+		if data.Symbols.URL != "" {
+			@components.FindSymbolGrouped(firstToShrink)
+		}
+		<button type="button" data-wide-toggle aria-pressed={ boolAttr(data.Wide) } aria-label="Use the full window width" title="Use the full window width" class={ components.GroupedIcon, "max-[1499.98px]:hidden aria-pressed:bg-accent aria-pressed:text-foreground" }>
+			<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5v14M21 5v14M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3"></path></svg>
+		</button>
+	}
+	<script src={ assets.URL("/static/page-width.js") } defer></script>
+}
+
+templ blobFileButtons(data view.BlobData) {
+	@components.ButtonGroup("File", nil) {
+		if !data.IsBinary && data.LFSOID == "" {
+			<a href={ templ.SafeURL(data.BlameURL) } title="Blame" class={ components.GroupedNamed, "max-sm:hidden", lastToShrink }>
+				<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
+					<path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8"></path>
+					<path d="M3 3v5h5M12 7v5l4 2"></path>
+				</svg>
+				<span data-label>Blame</span>
+			</a>
+		}
+		<a href={ templ.SafeURL(data.RawURL) } title="Raw" class={ components.GroupedNamed, lastToShrink }>
+			<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
+				<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path>
+				<path d="M7 10l5 5 5-5"></path>
+				<path d="M12 15V3"></path>
+			</svg>
+			<span data-label>Raw</span>
+		</a>
+		if !data.IsBinary && data.LFSOID == "" {
+			<button type="button" aria-label="Copy file contents" title="Copy" @click="copy()" class={ components.GroupedIcon, "js-only" }>
+				<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
+					<rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+					<path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path>
+				</svg>
+			</button>
+		}
+	}
+}
+
+templ blobChangeButtons(data view.BlobData) {
+	@components.ButtonGroup("Change", templ.Attributes{"class": "max-sm:hidden"}) {
+		if data.CanEdit {
+			<a href={ templ.SafeURL(data.EditURL) } title="Edit" class={ components.GroupedNamed, lastToShrink }>
+				<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
+					<path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path>
+					<path d="M18.5 2.5a2.121 2.121 0 113 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+				</svg>
+				<span data-label>Edit</span>
+			</a>
+		}
+		if data.CanDelete {
+			<button type="button" title="Delete" aria-haspopup="dialog" onclick="document.getElementById('blob-delete-dialog').showModal()" class={ components.GroupedNamed, "text-destructive hover:bg-destructive/10!", lastToShrink }>
+				<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false">
+					<polyline points="3 6 5 6 21 6"></polyline>
+					<path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"></path>
+					<path d="M10 11v6"></path>
+					<path d="M14 11v6"></path>
+				</svg>
+				<span data-label>Delete</span>
+			</button>
 		}
 	}
 }

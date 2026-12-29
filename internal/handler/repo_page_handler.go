@@ -753,8 +753,10 @@ func (h *Handler) PageBlob(w http.ResponseWriter, r *http.Request) {
 		(result.IsBinary || lfsOID != "" || (isSVG && result.LFS == nil))
 
 	branches, tags := h.pickerRefs(r.Context(), refs, owner, repoName, repo.DefaultBranch)
+	base := h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage)
+	base.Wide = cookieOn(r, wideCookie)
 	h.render(w, r, pages.Blob(view.BlobData{
-		BasePage:      h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage),
+		BasePage:      base,
 		Repo:          *repo,
 		Owner:         owner,
 		RepoName:      repoName,

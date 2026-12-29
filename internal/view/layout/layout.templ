@@ -27,7 +27,7 @@ var externalLink = templ.Attributes{"target": "_blank", "rel": "noopener"}
 
 templ Base(base view.BasePage, title string) {
 	<!DOCTYPE html>
-	<html lang="en" data-code-light={ base.CodeThemeLight() } data-code-dark={ base.CodeThemeDark() } if base.ShortcutsOff { data-shortcuts="off" }>
+	<html lang="en" data-code-light={ base.CodeThemeLight() } data-code-dark={ base.CodeThemeDark() } if base.ShortcutsOff { data-shortcuts="off" } data-wide?={ base.Wide }>
 		<head>
 			<meta charset="UTF-8"/>
 			<meta name="viewport" content="width=device-width, initial-scale=1.0"/>

@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: None
 
 Spec: [../spec.md](../spec.md) (The page, Page width)
@@ -15,6 +15,6 @@ Spec: [../spec.md](../spec.md) (The page, Page width)
 ## Acceptance criteria
 
 - [x] The user approved the mocks of all three
-- [ ] The page doesn't jump on load in either width
-- [ ] Other pages keep 1400px with the cookie set
-- [ ] Checked in light and dark at 1920, 1440, 820 and 390
+- [x] The page doesn't jump on load in either width
+- [x] Other pages keep 1400px with the cookie set
+- [x] Checked in light and dark at 1920, 1440, 820 and 390
