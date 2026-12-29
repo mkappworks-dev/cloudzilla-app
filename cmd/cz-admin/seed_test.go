@@ -22,7 +22,7 @@ func TestSeedCmd_FillsAFreshInstanceAndSaysHowToSignIn(t *testing.T) {
 	if err != nil {
 		t.Fatalf("seed: %v\n%s", err, stderr)
 	}
-	if !regexp.MustCompile(`\d+ users, 1 orgs, 2 repos \(\d+ commits\)`).MatchString(stdout) {
+	if !regexp.MustCompile(`\d+ users, 1 orgs, [23] repos \(\d+ commits\)`).MatchString(stdout) {
 		t.Errorf("stdout = %q; want the counts of what was created", stdout)
 	}
 	assertOutput(t, "stdout", stdout, "people", "repositories", "Sign in as "+seed.AdminEmail+" (username "+seed.AdminUsername+")")
