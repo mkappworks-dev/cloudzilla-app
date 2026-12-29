@@ -42,8 +42,8 @@ templ SymbolBox(enabled bool) {
 				@symbolClose()
 			</header>
 			<div data-symbol-notes></div>
-			<div id="symbol-names" role="listbox" aria-label="Names"></div>
 			<p role="status" data-symbol-status class="px-4 py-6 text-center text-[12.5px] text-muted-foreground empty:hidden"></p>
+			<div id="symbol-names" role="listbox" aria-label="Names"></div>
 		</template>
 		<template id="symbol-group">
 			<div role="group" class="pb-2 [[role=group]+&]:border-t [[role=group]+&]:border-border">
@@ -232,12 +232,12 @@ templ SymbolNames(r *service.SymbolNames) {
 	<div data-symbol-found data-symbol-folder?={ r.Scope == service.SymbolsFolder } data-symbol-more?={ r.More }>
 		for _, n := range r.Names {
 			{{ dir, file := splitDir(n.File) }}
-			<div role="option" data-name={ n.Name } data-path={ n.File } class="flex cursor-pointer items-baseline gap-3 px-4 py-1.5 max-lg:py-2.5 hover:bg-accent aria-selected:bg-accent">
+			<div role="option" data-name={ n.Name } data-path={ n.File } data-kind={ string(n.Kind) } data-family={ n.Family } class="flex cursor-pointer items-baseline gap-3 px-4 py-1.5 max-lg:py-2.5 hover:bg-accent aria-selected:bg-accent">
 				<span data-symbol-name class="min-w-0 truncate font-mono text-[12.5px] text-foreground/85">{ n.Name }</span>
 				<span class="shrink-0 text-[12px] text-muted-foreground">{ string(n.Kind) }</span>
 				<span class="ml-auto min-w-0 max-w-[55%] truncate text-right font-mono text-[12px] text-muted-foreground">
 					if n.Count > 1 {
-						<span class="font-sans">{ countOrMore(n.Count, n.AtLeast) } definitions</span>
+						<span class="font-sans" title={ n.File }>{ countOrMore(n.Count, n.AtLeast) } definitions</span>
 					} else {
 						<span class="max-sm:hidden">{ dir }</span>{ file }
 					}

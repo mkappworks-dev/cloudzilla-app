@@ -91,13 +91,17 @@ type Search struct {
 	text    []byte
 	letters []byte
 	folded  []byte
-	found   map[string]*Found
+	found   map[foundKey]*Found
 	strong  int
 	worst   *Found
 }
 
+// Two languages that don't share names have a row each, as choosing one looks in its own language only.
+type foundKey struct{ name, family string }
+
 type Found struct {
 	Name     string
+	Family   string
 	Kind     Kind
 	File     string
 	Count    int
@@ -115,7 +119,7 @@ func NewSearch(text string, limit int) (*Search, bool) {
 			return nil, false
 		}
 	}
-	s := &Search{limit: limit, text: fold(nil, []byte(text)), found: map[string]*Found{}}
+	s := &Search{limit: limit, text: fold(nil, []byte(text)), found: map[foundKey]*Found{}}
 	for _, b := range s.text {
 		if !joins(rune(b)) {
 			s.letters = append(s.letters, b)
@@ -226,6 +230,7 @@ func (s *Search) words(name, folded []byte) bool {
 
 // Add takes the names of one file's content, which the commit may hold several times.
 func (s *Search) Add(names []byte, file string, distance, copies int) {
+	family := Family(file)
 	s.folded = fold(s.folded, names)
 	folded := s.folded
 	for at := 0; at < len(names); {
@@ -241,30 +246,30 @@ func (s *Search) Add(names []byte, file string, distance, copies int) {
 		if end < at {
 			return
 		}
-		s.addLine(names[at:end], folded[at:end], file, distance, copies)
+		s.addLine(names[at:end], folded[at:end], Found{Family: family, File: file, Count: copies, distance: distance})
 		at = end + 1
 	}
 }
 
-func (s *Search) addLine(line, folded []byte, file string, distance, copies int) {
+func (s *Search) addLine(line, folded []byte, f Found) {
 	if len(line) < 2 || int(line[0]) < kindByte || int(line[0]) >= kindByte+len(kinds) {
 		return
 	}
-	kind, count := kinds[line[0]-kindByte], 1
 	name, repeated, _ := bytes.Cut(line[1:], []byte{nameRepeated})
 	folded = folded[1 : 1+len(name)]
-	r := s.find(name, folded)
-	if r == noMatch {
+	f.rank = s.find(name, folded)
+	if f.rank == noMatch {
 		if s.strong > s.limit || !s.words(name, folded) {
 			return
 		}
-		r = wordStarts
+		f.rank = wordStarts
 	}
 	if len(repeated) > 0 {
-		count, _ = strconv.Atoi(string(repeated))
+		times, _ := strconv.Atoi(string(repeated))
+		f.Count *= times
 	}
-	f := Found{Kind: kind, File: file, Count: count * copies, rank: r, distance: distance}
-	if old := s.found[string(name)]; old != nil {
+	f.Kind = kinds[line[0]-kindByte]
+	if old := s.found[foundKey{string(name), f.Family}]; old != nil {
 		f.Count += old.Count
 		if f.Name, f.AtLeast = old.Name, old.AtLeast; !f.before(old) {
 			f.Kind, f.File, f.distance = old.Kind, old.File, old.distance
@@ -276,14 +281,14 @@ func (s *Search) addLine(line, folded []byte, file string, distance, copies int)
 	if f.AtLeast = s.worst != nil; f.AtLeast && !f.before(s.worst) {
 		return
 	}
-	s.found[f.Name] = &f
-	if r < wordStarts {
+	s.found[foundKey{f.Name, f.Family}] = &f
+	if f.rank < wordStarts {
 		s.strong++
 	}
 	if len(s.found) > searchHolds {
 		all := s.sorted()
 		for _, drop := range all[searchKeep:] {
-			delete(s.found, drop.Name)
+			delete(s.found, foundKey{drop.Name, drop.Family})
 		}
 		last := *all[searchKeep-1]
 		s.worst, s.strong = &last, 0

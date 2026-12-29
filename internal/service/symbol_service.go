@@ -36,7 +36,9 @@ type SymbolQuery struct {
 	Path      string
 	Line, Col int
 	Name      string
-	MayBuild  bool
+	// Kind puts the open file's definition of this kind first.
+	Kind     symbols.Kind
+	MayBuild bool
 }
 
 type SymbolScope int
@@ -135,8 +137,11 @@ func (s *SymbolService) Lookup(ctx context.Context, v RefView, sha string, q Sym
 		}
 		target = symbols.Target{Name: q.Name}
 	}
+	if q.Kind != "" {
+		target.Use = symbols.AnyUse
+	}
 	l := &symbolLookup{
-		svc: s, repo: repo, commit: commit, repoID: v.repoID(), target: target, openPath: q.Path, blobs: map[string]plumbing.Hash{},
+		svc: s, kind: q.Kind, repo: repo, commit: commit, repoID: v.repoID(), target: target, openPath: q.Path, blobs: map[string]plumbing.Hash{},
 		answer: SymbolAnswer{Name: target.Name, Local: target.Local},
 	}
 	if q.Name == "" {
@@ -198,6 +203,7 @@ type symbolLookup struct {
 	repoID   int64
 	target   symbols.Target
 	openPath string
+	kind     symbols.Kind
 	answer   SymbolAnswer
 	blobs    map[string]plumbing.Hash
 
@@ -423,6 +429,8 @@ func (l *symbolLookup) load(ctx context.Context, files []symbolPath, each func(s
 func (l *symbolLookup) sortDefinitions() {
 	rank := func(p SymbolPlace) int {
 		switch {
+		case l.kind != "" && p.Kind == l.kind && p.Path == l.openPath:
+			return -1
 		case l.target.Use.Matches(p.Kind):
 			return 0
 		case l.target.Use == symbols.AnyUse && p.Kind != symbols.Declaration:

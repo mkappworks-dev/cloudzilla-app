@@ -121,7 +121,7 @@ func (h *Handler) SymbolsFragment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx, params := r.Context(), r.URL.Query()
-	q := service.SymbolQuery{Path: params.Get("path"), Name: params.Get("name")}
+	q := service.SymbolQuery{Path: params.Get("path"), Name: params.Get("name"), Kind: symbols.Kind(params.Get("kind"))}
 	if q.Name == "" || params.Has("line") {
 		var lineErr, colErr error
 		q.Line, lineErr = strconv.Atoi(params.Get("line"))

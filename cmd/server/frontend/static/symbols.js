@@ -373,7 +373,7 @@
 
   // Calls back with each answer to the last text only.
   function searcher(place, answered) {
-    var timer = 0, abort = null;
+    var timer = 0, abort = null, last = null;
     function stop() {
       clearTimeout(timer);
       if (abort) abort.abort();
@@ -392,6 +392,7 @@
         if (abort !== own) return;
         var parsed = document.createElement('template'), answer = { text: text, options: [], note: null };
         if (res.error) {
+          if (last && last.text === text) answer = Object.assign({}, last);
           answer.failed = true;
           answer.note = part('symbol-find-note');
           answer.note.querySelector('[data-symbol-message]').textContent = res.error;
@@ -407,6 +408,7 @@
           }
         }
         if (parsed.content.querySelector('[data-symbol-again]')) timer = setTimeout(function () { ask(text, true); }, SEARCH_AGAIN);
+        last = answer;
         answered(answer);
       });
     }
@@ -450,6 +452,7 @@
       list.append(g);
       return g;
     }
+    function keyOf(option) { return option.dataset.name + ' ' + (option.dataset.family || ''); }
     function nameOption(name, parts) {
       var option = part('symbol-option');
       option.dataset.name = name;
@@ -469,7 +472,7 @@
       // Until the answer to this text comes, the last one's names that still match stay.
       var repo = !asks || !answer ? [] : answer.options.filter(function (option) {
         var name = option.dataset.name, m = match(name, typed);
-        if (here.has(name) || !m && !current) return false;
+        if (!m && !current || here.has(name) && name !== typed) return false;
         writeName(option, name, m ? m.parts : []);
         return true;
       });
@@ -484,17 +487,17 @@
         more.textContent = 'There are more. Type more of the name.';
         inRepo.append(more);
       }
-      var found = shown.length, stay = shown.findIndex(function (option) { return option.dataset.name === (picked || typed); });
-      if (TYPED.test(typed) && typed.length > 1 && !shown.some(function (option) { return option.dataset.name === typed; })) {
+      var found = shown.length, stay = shown.findIndex(function (option) { return picked ? keyOf(option) === picked : option.dataset.name === typed; });
+      if (TYPED.test(typed) && !shown.some(function (option) { return option.dataset.name === typed; })) {
         var exact = nameOption(typed, []);
         exact.append(part('symbol-exact'));
         group('', [exact]);
-        if (picked === typed) stay = found;
+        if (picked === keyOf(exact)) stay = found;
       }
-      if (current && answer.note) { if (notes.firstElementChild !== answer.note) notes.replaceChildren(answer.note); } else notes.replaceChildren();
+      var note = asks && answer && answer.note;
+      if (!note) notes.replaceChildren(); else if (notes.firstElementChild !== note) notes.replaceChildren(note);
       status.textContent = found ? '' : !typed || typed.length < 2 && (TYPED.test(typed) || /[\p{N}]/u.test(typed)) ? 'Type two letters or more of a name.' : !asks ? 'That isn’t a name.'
         : !current ? 'Searching…' : answer.failed || answer.note && answer.note.hasAttribute('data-symbol-again') ? '' : 'No definition ' + (answer.folder ? 'in this folder ' : '') + 'has “' + typed + '” in its name.';
-      list.before(status);
       field.setAttribute('aria-expanded', !!shown.length);
       select(Math.max(0, stay));
       if (b.open) czPopdown.place();
@@ -504,7 +507,7 @@
       stopSearch();
       var name = option.dataset.name, path = option.dataset.path, known = path ? null : names.get(name), place = known || elsewhere, params = Object.assign({}, place.params, { name: name });
       if (known && known.node.isConnected) params.col = columnOf(known.cell, known.node, known.offset) - known.skip; else delete params.line;
-      if (path) params.path = path;
+      if (path) { params.path = path; params.kind = option.dataset.kind; }
       current = { url: place.url, params: params, name: name, rect: rect, back: back, held: true, open: true, jump: jump, surely: !!path };
       show(current);
       request(current);
@@ -522,7 +525,7 @@
       if (!step || !shown.length) return;
       e.preventDefault();
       select((at + step + shown.length) % shown.length);
-      picked = shown[at].dataset.name;
+      picked = keyOf(shown[at]);
       shown[at].scrollIntoView({ block: 'nearest' });
     });
     list.addEventListener('click', function (e) { choose(e.target.closest('[role=option]'), e.metaKey || e.ctrlKey); });

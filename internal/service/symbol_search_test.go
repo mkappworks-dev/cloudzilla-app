@@ -56,7 +56,7 @@ func TestSymbolSearch_AcrossCommitsAndLanguages(t *testing.T) {
 		t.Errorf("old commit: %s", got)
 	}
 	n := e.search(v, sha, "load", "c/copy.go")
-	if got := namesOf(n); got != "load:function:c/copy.go:3 loadNew:function:a.go:1 loadPage:function:web/x.js:1 loadField:field:web/y.go:1" || n.More || n.Scope != service.SymbolsComplete {
+	if got := namesOf(n); got != "load:function:c/copy.go:2 load:method:web/x.js:1 loadNew:function:a.go:1 loadPage:function:web/x.js:1 loadField:field:web/y.go:1" || n.More || n.Scope != service.SymbolsComplete {
 		t.Errorf("new commit: %s, %+v", got, n)
 	}
 	if got := namesOf(e.search(v, sha, "lN", "")); got != "loadNew:function:a.go:1" {
@@ -159,4 +159,23 @@ func TestSymbolSearch_StopsInTheDatabase(t *testing.T) {
 		time.Sleep(20 * time.Millisecond)
 	}
 	t.Error("the query still runs")
+}
+
+func TestSymbolSearch_ChoosingARowOpensItsDefinition(t *testing.T) {
+	e := newSymbolEnv(t, nil)
+	sha := e.commitMany(plumbing.ZeroHash, map[string]string{
+		"a.go": "package a\n\ntype T struct{ load func() }\n\nfunc load() {}\n",
+		"b.go": "package a\n\nvar _ = Conf(1)\n\ntype Conf int\n",
+		"c.go": "package a\n\nfunc (T) Conf() {}\n",
+	})
+	e.setRef(e.repo, "refs/heads/main", sha)
+	e.run()
+	v := e.view(testCtx, nil)
+	for text, want := range map[string]string{"load": "a.go:5", "conf": "b.go:5"} {
+		row := e.search(v, sha, text, "").Names[0]
+		a := e.lookup(v, sha, service.SymbolQuery{Name: row.Name, Path: row.File, Kind: row.Kind})
+		if got, _, _ := strings.Cut(definitions(a), " "); got != want {
+			t.Errorf("%s %s leads to %s, want %s", row.Kind, row.Name, got, want)
+		}
+	}
 }

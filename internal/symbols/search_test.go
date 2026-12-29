@@ -83,7 +83,7 @@ func TestSearchOrder(t *testing.T) {
 	s.Add(packed("loadZebra:field"), "nearest.go", 0, 1)
 	s.Add(packed("loadZebra", "loadZebra", "loadNear"), "near.go", 1, 2)
 	found, more := s.Results()
-	if got := fmt.Sprintf("%v %v", found, more); got != "[{loadNear function near.go 2 false 1 1} {loadZebra function near.go 6 false 1 1} {loadAll function far.go 1 false 1 2}] false" {
+	if got := fmt.Sprintf("%v %v", found, more); got != "[{loadNear go function near.go 2 false 1 1} {loadZebra go function near.go 6 false 1 1} {loadAll go function far.go 1 false 1 2}] false" {
 		t.Errorf("got %s", got)
 	}
 }
