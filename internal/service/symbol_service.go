@@ -177,7 +177,7 @@ func symbolFile(repo *gogit.Repository, commit *object.Commit, filePath string) 
 	if _, ok := symbolEntry(entry); !ok {
 		return plumbing.ZeroHash, symbols.ErrUnsupported
 	}
-	size, err := repo.Storer.EncodedObjectSize(entry.Hash)
+	size, err := objectSize(repo, entry.Hash)
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}

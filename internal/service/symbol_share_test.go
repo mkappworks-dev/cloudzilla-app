@@ -84,4 +84,6 @@ func TestSymbolShares_ParsingTime(t *testing.T) {
 	}
 }
 
-func (s *SymbolService) UseUpParsing(person string) { s.shares.spend(person, symbolParseShare, s.now()) }
+func (s *SymbolService) UseUpParsing(person string) {
+	s.shares.spend(person, symbolParseShare, s.now())
+}

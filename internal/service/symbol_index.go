@@ -582,7 +582,7 @@ func (s *SymbolService) read(ctx context.Context, repoID int64, repo *gogit.Repo
 var errSymbolSkip = errors.New("content has no symbols")
 
 func readSymbolBlob(repo *gogit.Repository, hash plumbing.Hash) ([]byte, error) {
-	size, err := repo.Storer.EncodedObjectSize(hash)
+	size, err := objectSize(repo, hash)
 	if err != nil {
 		return nil, err
 	}
