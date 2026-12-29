@@ -106,8 +106,6 @@ type Found struct {
 	distance int
 }
 
-type Span struct{ Start, End int }
-
 func NewSearch(text string, limit int) (*Search, bool) {
 	if len(text) > SearchMaxBytes || !utf8.ValidString(text) || utf8.RuneCountInString(text) < SearchMinRunes {
 		return nil, false
@@ -168,32 +166,30 @@ func startsWord(name []byte, i int) bool {
 	return !unicode.IsUpper(before) || unicode.IsLower(after)
 }
 
-func (s *Search) find(name, folded []byte) (rank, int) {
-	first := bytes.Index(folded, s.text)
+func (s *Search) find(name, folded []byte) rank {
+	at := bytes.Index(folded, s.text)
 	switch {
-	case first < 0:
-		return noMatch, 0
-	case first == 0 && len(folded) == len(s.text):
-		return wholeName, 0
-	case first == 0:
-		return nameStart, 0
+	case at < 0:
+		return noMatch
+	case at == 0 && len(folded) == len(s.text):
+		return wholeName
+	case at == 0:
+		return nameStart
 	}
-	for at := first; ; {
+	for {
 		if startsWord(name, at) {
-			return wordStart, at
+			return wordStart
 		}
 		next := bytes.Index(folded[at+1:], s.text)
 		if next < 0 {
-			return anyPart, first
+			return anyPart
 		}
 		at += 1 + next
 	}
 }
 
-type wordStep struct{ from, at int }
-
 // words marks each length of the text that the words so far can spell, so its cost has a limit whatever the name is.
-func (s *Search) words(name, folded []byte, steps *[SearchMaxBytes + 1]wordStep) bool {
+func (s *Search) words(name, folded []byte) bool {
 	left := s.letters
 	for _, b := range folded {
 		if len(left) > 0 && b == left[0] {
@@ -216,13 +212,8 @@ func (s *Search) words(name, folded []byte, steps *[SearchMaxBytes + 1]wordStep)
 				continue
 			}
 			for k := 0; start+k < end && from+k < len(s.letters) && folded[start+k] == s.letters[from+k]; k++ {
-				if to := from + k + 1; !spelled[to] {
-					spelled[to] = true
-					longest = max(longest, to)
-					if steps != nil {
-						steps[to] = wordStep{from, start}
-					}
-				}
+				spelled[from+k+1] = true
+				longest = max(longest, from+k+1)
 			}
 		}
 		if spelled[len(s.letters)] {
@@ -262,9 +253,9 @@ func (s *Search) addLine(line, folded []byte, file string, distance, copies int)
 	kind, count := kinds[line[0]-kindByte], 1
 	name, repeated, _ := bytes.Cut(line[1:], []byte{nameRepeated})
 	folded = folded[1 : 1+len(name)]
-	r, _ := s.find(name, folded)
+	r := s.find(name, folded)
 	if r == noMatch {
-		if s.strong > s.limit || !s.words(name, folded, nil) {
+		if s.strong > s.limit || !s.words(name, folded) {
 			return
 		}
 		r = wordStarts
@@ -326,22 +317,4 @@ func (s *Search) Results() (names []Found, more bool) {
 		names = append(names, *f)
 	}
 	return names, len(all) > s.limit || s.worst != nil
-}
-
-// Matched gives the parts of a found name that the text matched.
-func (s *Search) Matched(name string) []Span {
-	folded := fold(nil, []byte(name))
-	if r, at := s.find([]byte(name), folded); r != noMatch {
-		return []Span{{at, at + len(s.text)}}
-	}
-	var steps [SearchMaxBytes + 1]wordStep
-	if !s.words([]byte(name), folded, &steps) {
-		return nil
-	}
-	var out []Span
-	for to := len(s.letters); to > 0; to = steps[to].from {
-		out = append(out, Span{steps[to].at, steps[to].at + to - steps[to].from})
-	}
-	slices.Reverse(out)
-	return out
 }

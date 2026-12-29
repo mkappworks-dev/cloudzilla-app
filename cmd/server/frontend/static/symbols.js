@@ -1,8 +1,8 @@
 (function () {
   if (window.czSymbols) return;
   window.czSymbols = true;
-  var HOLD = 200, AGAIN = 700, SUGGESTIONS = 12;
-  var NAME = /[\p{L}_$][\p{L}\p{N}_$]*/gu, TYPED = /^(@{0,2}|#)[\p{L}_$][\p{L}\p{N}_$]*[?!]?$/u;
+  var HOLD = 200, AGAIN = 700, SUGGESTIONS = 12, SUGGESTIONS_WITH_MORE = 5, TYPING = 150, SEARCH_AGAIN = 1000;
+  var NAME = /[\p{L}_$][\p{L}\p{N}_$]*/gu, TYPED = /^(@{0,2}|#)[\p{L}_$][\p{L}\p{N}_$]*[?!]?$/u, PART = /^[\p{L}\p{M}\p{N}_$@#?!]{2,200}$/u;
   var SIGNED = [
     [/\.rb$/i, /@{0,2}[\p{L}_][\p{L}\p{N}_]*(?:[?!](?!=))?/gu],
     [/\.[cm]?[jt]sx?$/i, /#?[\p{L}_$][\p{L}\p{N}_$]*/gu]
@@ -246,8 +246,8 @@
     if (q.jump && answer && answer.html) {
       var parsed = document.createElement('template');
       parsed.innerHTML = answer.html;
-      if (!parsed.content.querySelector('[data-symbol-again]')) {
-        var first = parsed.content.querySelector('[data-definition]');
+      var first = parsed.content.querySelector('[data-definition]');
+      if (q.surely && first || !parsed.content.querySelector('[data-symbol-again]')) {
         q.jump = false;
         var line = first && first.dataset.path && shownLines(q.url, first.dataset.path)[first.dataset.line];
         if (line) targets.set(first, { line: line, url: q.url });
@@ -313,65 +313,225 @@
     };
   }
 
+  // The same rules as internal/symbols/search.go.
+  var JOINS = /[_$@#]/, UPPER = /\p{Lu}/u, LOWER = /\p{Ll}/u, DIGIT = /\p{Nd}/u;
+  function fold(text) { return text.replace(/\p{Lu}/gu, function (c) { var low = c.toLowerCase(); return low.length === c.length ? low : c; }); }
+  function startsWord(name, i) {
+    if (!i) return true;
+    var c = name[i], before = name[i - 1];
+    if (JOINS.test(c)) return false;
+    if (JOINS.test(before)) return true;
+    if (DIGIT.test(c)) return !DIGIT.test(before);
+    return UPPER.test(c) && (!UPPER.test(before) || LOWER.test(name[i + 1] || ''));
+  }
+  function matchWords(name, folded, letters) {
+    if (!letters) return null;
+    var next = 0, steps = [{}], start, end, from, k;
+    for (k = 0; k < folded.length; k++) if (folded[k] === letters[next]) next++;
+    if (next < letters.length) return null;
+    for (start = 0; start < name.length; start = end) {
+      for (end = start + 1; end < name.length && !startsWord(name, end);) end++;
+      for (from = steps.length - 1; from >= 0; from--) {
+        if (!steps[from]) continue;
+        for (k = 0; start + k < end && from + k < letters.length && folded[start + k] === letters[from + k]; k++) {
+          steps[from + k + 1] = steps[from + k + 1] || { from: from, at: start };
+        }
+      }
+      if (steps[letters.length]) {
+        var parts = [];
+        for (var to = letters.length; to; to = steps[to].from) parts.unshift([steps[to].at, steps[to].at + to - steps[to].from]);
+        return parts;
+      }
+    }
+    return null;
+  }
+  function match(name, typed) {
+    if (!typed) return { rank: 0, parts: [] };
+    var folded = fold(name), text = fold(typed), first = folded.indexOf(text);
+    if (first < 0) {
+      var words = typed.length > 1 && matchWords(name, folded, text.replace(/[_$@#]/g, ''));
+      return words && { rank: 4, parts: words };
+    }
+    for (var at = first; at > 0 && !startsWord(name, at);) at = folded.indexOf(text, at + 1);
+    return { rank: folded === text ? 0 : !first ? 1 : at > 0 ? 2 : 3, parts: [[at > 0 ? at : first, (at > 0 ? at : first) + text.length]] };
+  }
+
+  function part(id) { return document.getElementById(id).content.cloneNode(true).firstElementChild; }
+  function writeName(option, name, parts) {
+    var at = 0, slot = option.querySelector('[data-symbol-name]');
+    slot.textContent = '';
+    parts.forEach(function (p) {
+      var mark = part('symbol-mark');
+      mark.textContent = name.slice(p[0], p[1]);
+      slot.append(name.slice(at, p[0]), mark);
+      at = p[1];
+    });
+    slot.append(name.slice(at));
+  }
+
+  var stopSearch = function () {};
+
+  // Calls back with each answer to the last text only.
+  function searcher(place, answered) {
+    var timer = 0, abort = null;
+    function stop() {
+      clearTimeout(timer);
+      if (abort) abort.abort();
+      abort = null;
+    }
+    function ask(text, again) {
+      var own = abort = new AbortController(), params = new URLSearchParams({ q: text, path: place.params.path });
+      if (place.params.pull) params.set('pull', place.params.pull);
+      if (again) params.set('again', '1');
+      fetch(place.url + '/search?' + params, { signal: own.signal }).then(function (res) {
+        if (res.ok) return res.text().then(function (html) { return { html: html }; });
+        if (res.status === 429) return { error: 'That was a lot of searches. Wait a minute first.' };
+        if (res.status === 404) return { error: 'This commit isn’t available any more.' };
+        return { error: 'The rest of the repository couldn’t be searched.', retry: true };
+      }).catch(function () { return { error: 'The rest of the repository couldn’t be searched.', retry: true }; }).then(function (res) {
+        if (abort !== own) return;
+        var parsed = document.createElement('template'), answer = { text: text, options: [], note: null };
+        if (res.error) {
+          answer.failed = true;
+          answer.note = part('symbol-find-note');
+          answer.note.querySelector('[data-symbol-message]').textContent = res.error;
+          if (!res.retry) answer.note.querySelector('[data-symbol-retry]').remove();
+        } else {
+          parsed.innerHTML = res.html;
+          var found = parsed.content.querySelector('[data-symbol-found]');
+          answer.note = parsed.content.querySelector('[role=status]');
+          if (found) {
+            answer.options = Array.from(found.children);
+            answer.more = found.hasAttribute('data-symbol-more');
+            answer.folder = found.hasAttribute('data-symbol-folder');
+          }
+        }
+        if (parsed.content.querySelector('[data-symbol-again]')) timer = setTimeout(function () { ask(text, true); }, SEARCH_AGAIN);
+        answered(answer);
+      });
+    }
+    return {
+      stop: stop,
+      ask: function (text, wait) {
+        stop();
+        timer = setTimeout(function () { ask(text); }, wait);
+      }
+    };
+  }
+
   function find(button) {
     var b = box(), names = namesOnScreen(), elsewhere = anyPlace(names);
     if (!b || !elsewhere) return;
     cancel();
-    var all = Array.from(names.keys()).sort(function (x, y) { return x.localeCompare(y); }), shown = [], at = 0;
+    stopSearch();
+    var all = Array.from(names.keys()).sort(function (x, y) { return x.localeCompare(y); }), shown = [], at = 0, picked = null, answer = null;
     b.replaceChildren(document.getElementById('symbol-find').content.cloneNode(true));
-    b.querySelector(elsewhere.params.view === 'diff' ? '[data-symbol-in-file]' : '[data-symbol-in-diff]').remove();
-    var field = b.querySelector('input'), list = b.querySelector('ul'), heading = b.querySelector('[data-symbol-found]'), status = b.querySelector('[role=status]');
+    var field = b.querySelector('input'), list = b.querySelector('#symbol-names'), notes = b.querySelector('[data-symbol-notes]'), status = b.querySelector('[data-symbol-status]');
     var rect = rectOfButton(button), focused = document.activeElement;
     var back = focused && focused !== document.body && !b.contains(focused) ? focused : button;
+    var search = searcher(elsewhere, function (a) { answer = a; paint(); });
+    stopSearch = search.stop;
 
     function select(i) {
       at = i;
-      Array.from(list.children).forEach(function (li, n) { li.setAttribute('aria-selected', n === at); });
-      if (shown.length) field.setAttribute('aria-activedescendant', 'symbol-name-' + at); else field.removeAttribute('aria-activedescendant');
+      shown.forEach(function (option, n) { option.setAttribute('aria-selected', n === at); });
+      if (shown.length) field.setAttribute('aria-activedescendant', shown[at].id); else field.removeAttribute('aria-activedescendant');
+    }
+    function group(title, options) {
+      if (!options.length) return;
+      var g = part('symbol-group');
+      g.setAttribute('aria-label', title || 'Exact name');
+      if (title) g.firstElementChild.textContent = title; else { g.firstElementChild.remove(); g.classList.add('pt-1'); }
+      options.forEach(function (option) {
+        option.id = 'symbol-name-' + shown.length;
+        shown.push(option);
+        g.append(option);
+      });
+      list.append(g);
+      return g;
+    }
+    function nameOption(name, parts) {
+      var option = part('symbol-option');
+      option.dataset.name = name;
+      writeName(option, name, parts);
+      return option;
     }
     function paint() {
-      var typed = field.value.trim(), q = typed.toLowerCase(), isName = TYPED.test(typed);
-      var starts = [], holds = [];
+      var typed = field.value.trim(), asks = PART.test(typed), current = asks && answer && answer.text === typed;
+      var onScreen = [], here = new Set();
       all.forEach(function (name) {
-        var i = name.toLowerCase().indexOf(q);
-        if (i >= 0) (i ? holds : starts).push(name);
+        var m = match(name, typed);
+        if (m) onScreen.push({ name: name, m: m });
       });
-      shown = starts.concat(holds).slice(0, SUGGESTIONS);
-      heading.hidden = !shown.length;
-      if (isName && !names.has(typed)) shown.push(typed);
-      list.replaceChildren.apply(list, shown.map(function (name, i) {
-        var li = document.getElementById('symbol-option').content.cloneNode(true).firstElementChild;
-        li.id = 'symbol-name-' + i;
-        li.querySelector('[data-symbol-name]').textContent = name;
-        li.querySelector('[data-symbol-anywhere]').hidden = names.has(name);
-        return li;
-      }));
+      onScreen.sort(function (x, y) { return x.m.rank - y.m.rank; });
+      onScreen = onScreen.slice(0, asks ? SUGGESTIONS_WITH_MORE : SUGGESTIONS);
+      onScreen.forEach(function (o) { here.add(o.name); });
+      // Until the answer to this text comes, the last one's names that still match stay.
+      var repo = !asks || !answer ? [] : answer.options.filter(function (option) {
+        var name = option.dataset.name, m = match(name, typed);
+        if (here.has(name) || !m && !current) return false;
+        writeName(option, name, m ? m.parts : []);
+        return true;
+      });
+
+      list.replaceChildren();
+      shown = [];
+      group(elsewhere.params.view === 'diff' ? 'In the files on screen' : 'In this file', onScreen.map(function (o) { return nameOption(o.name, o.m.parts); }));
+      var inRepo = group(answer && answer.folder ? 'In this folder' : 'In this repository', repo);
+      if (inRepo && current && answer.more) {
+        var more = document.createElement('p');
+        more.className = 'px-4 pt-1 text-[12px] text-muted-foreground';
+        more.textContent = 'There are more. Type more of the name.';
+        inRepo.append(more);
+      }
+      var found = shown.length, stay = shown.findIndex(function (option) { return option.dataset.name === (picked || typed); });
+      if (TYPED.test(typed) && typed.length > 1 && !shown.some(function (option) { return option.dataset.name === typed; })) {
+        var exact = nameOption(typed, []);
+        exact.append(part('symbol-exact'));
+        group('', [exact]);
+        if (picked === typed) stay = found;
+      }
+      if (current && answer.note) { if (notes.firstElementChild !== answer.note) notes.replaceChildren(answer.note); } else notes.replaceChildren();
+      status.textContent = found ? '' : !typed || typed.length < 2 && (TYPED.test(typed) || /[\p{N}]/u.test(typed)) ? 'Type two letters or more of a name.' : !asks ? 'That isn’t a name.'
+        : !current ? 'Searching…' : answer.failed || answer.note && answer.note.hasAttribute('data-symbol-again') ? '' : 'No definition ' + (answer.folder ? 'in this folder ' : '') + 'has “' + typed + '” in its name.';
+      list.before(status);
       field.setAttribute('aria-expanded', !!shown.length);
-      status.textContent = shown.length ? '' : typed ? 'That isn’t a name.' : 'Type a name to look for it.';
-      select(names.has(typed) ? shown.indexOf(typed) : 0);
+      select(Math.max(0, stay));
       if (b.open) czPopdown.place();
     }
-    function choose(name) {
-      if (!name) return;
-      var known = names.get(name), place = known || elsewhere, params = Object.assign({}, place.params, { name: name });
+    function choose(option, jump) {
+      if (!option) return;
+      stopSearch();
+      var name = option.dataset.name, path = option.dataset.path, known = path ? null : names.get(name), place = known || elsewhere, params = Object.assign({}, place.params, { name: name });
       if (known && known.node.isConnected) params.col = columnOf(known.cell, known.node, known.offset) - known.skip; else delete params.line;
-      current = { url: place.url, params: params, name: name, rect: rect, back: back, held: true, open: true };
+      if (path) params.path = path;
+      current = { url: place.url, params: params, name: name, rect: rect, back: back, held: true, open: true, jump: jump, surely: !!path };
       show(current);
       request(current);
     }
-    field.addEventListener('input', paint);
+    field.addEventListener('input', function () {
+      var typed = field.value.trim();
+      picked = null;
+      if (PART.test(typed)) search.ask(typed, TYPING); else search.stop();
+      paint();
+    });
     field.addEventListener('keydown', function (e) {
       if (e.isComposing) return;
-      if (e.key === 'Enter') { e.preventDefault(); choose(shown[at]); return; }
+      if (e.key === 'Enter') { e.preventDefault(); choose(shown[at], e.metaKey || e.ctrlKey); return; }
       var step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
       if (!step || !shown.length) return;
       e.preventDefault();
       select((at + step + shown.length) % shown.length);
-      list.children[at].scrollIntoView({ block: 'nearest' });
+      picked = shown[at].dataset.name;
+      shown[at].scrollIntoView({ block: 'nearest' });
     });
-    list.addEventListener('click', function (e) {
-      var li = e.target.closest('[role=option]');
-      if (li) choose(shown[Array.prototype.indexOf.call(list.children, li)]);
+    list.addEventListener('click', function (e) { choose(e.target.closest('[role=option]'), e.metaKey || e.ctrlKey); });
+    notes.addEventListener('click', function (e) {
+      if (!e.target.closest('[data-symbol-retry]')) return;
+      answer = null;
+      search.ask(field.value.trim(), 0);
+      paint();
+      field.focus({ preventScroll: true });
     });
     paint();
     czPopdown.open(b, rect, back);
@@ -424,7 +584,11 @@
     ask({ url: place.url, params: place.params, name: word.name, rect: rectOf(word.range), back: document.activeElement, jump: e.metaKey || e.ctrlKey });
   });
   document.addEventListener('pointerdown', function () { if (current && !current.open) cancel(); });
-  document.addEventListener('popdown:close', function (e) { if (e.target === box() && current && current.open) cancel(); });
+  document.addEventListener('popdown:close', function (e) {
+    if (e.target !== box()) return;
+    stopSearch();
+    if (current && current.open) cancel();
+  });
 
   document.addEventListener('keydown', function (e) {
     var b = box();

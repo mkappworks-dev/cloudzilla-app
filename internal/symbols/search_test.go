@@ -35,48 +35,36 @@ func searched(t *testing.T, text string, names ...string) string {
 }
 
 func TestSearchMatches(t *testing.T) {
-	for _, c := range []struct{ text, name, marked string }{
-		{"parseconf", "parseConfigFile", "[parseConf]igFile"},
-		{"configfile", "parseConfigFile", "parse[ConfigFile]"},
-		{"pCF", "parseConfigFile", "[p]arse[C]onfig[F]ile"},
-		{"parFile", "parseConfigFile", "[par]seConfig[File]"},
-		{"CF", "parseConfigFile", "parse[C]onfig[F]ile"},
-		{"mu_lo", "mutex_lock", "[mu]tex_[lo]ck"},
-		{"mulo", "mutex_lock", "[mu]tex_[lo]ck"},
-		{"parse_conf", "parseConfig", "[parse][Conf]ig"},
-		{"hs", "HTTPServer", "[H]TTP[S]erver"},
-		{"re2", "ResNet2", "[Re]sNet[2]"},
-		{"sp", "$scopeParent", "$[s]cope[P]arent"},
-		{"@na", "@name", "[@na]me"},
-		{"na", "a_named_banana", "a_[na]med_banana"},
-		{"save!", "save!", "[save!]"},
-		{"__", "__init__", "[__]init__"},
-		{"grösse", "maxGRÖSSE", "max[GRÖSSE]"},
-		{"дч", "ДатаЧисло", "[Д]ата[Ч]исло"},
-		{"aab", "a_ab_aB", "[a]_[ab]_aB"},
-		{"rse", "parseConfig", "pa[rse]Config"},
-		{"FC", "parseConfigFile", ""},
-		{"arCo", "parseConfig", ""},
-		{"pX", "parseConfig", ""},
-		{"_$", "a_b$c", ""},
+	for _, c := range []struct {
+		text, name string
+		want       bool
+	}{
+		{"parseconf", "parseConfigFile", true},
+		{"configfile", "parseConfigFile", true},
+		{"pCF", "parseConfigFile", true},
+		{"parFile", "parseConfigFile", true},
+		{"CF", "parseConfigFile", true},
+		{"mu_lo", "mutex_lock", true},
+		{"mulo", "mutex_lock", true},
+		{"parse_conf", "parseConfig", true},
+		{"hs", "HTTPServer", true},
+		{"re2", "ResNet2", true},
+		{"sp", "$scopeParent", true},
+		{"@na", "@name", true},
+		{"na", "a_named_banana", true},
+		{"save!", "save!", true},
+		{"__", "__init__", true},
+		{"grösse", "maxGRÖSSE", true},
+		{"дч", "ДатаЧисло", true},
+		{"aab", "a_ab_aB", true},
+		{"rse", "parseConfig", true},
+		{"FC", "parseConfigFile", false},
+		{"arCo", "parseConfig", false},
+		{"pX", "parseConfig", false},
+		{"_$", "a_b$c", false},
 	} {
-		got := searched(t, c.text, c.name)
-		if (got != "") != (c.marked != "") {
-			t.Errorf("%q in %q: found %q", c.text, c.name, got)
-			continue
-		}
-		s, _ := NewSearch(c.text, 1)
-		var marked strings.Builder
-		at := 0
-		for _, m := range s.Matched(c.name) {
-			fmt.Fprintf(&marked, "%s[%s]", c.name[at:m.Start], c.name[m.Start:m.End])
-			at = m.End
-		}
-		if c.marked != "" {
-			marked.WriteString(c.name[at:])
-		}
-		if marked.String() != c.marked {
-			t.Errorf("%q in %q: marked %q, want %q", c.text, c.name, marked.String(), c.marked)
+		if got := searched(t, c.text, c.name) != ""; got != c.want {
+			t.Errorf("%q in %q: %v", c.text, c.name, got)
 		}
 	}
 }

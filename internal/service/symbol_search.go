@@ -26,19 +26,9 @@ type SymbolSearchQuery struct {
 	MayBuild bool
 }
 
-type SymbolNamePart struct {
-	Text    string
-	Matched bool
-}
-
-type SymbolName struct {
-	symbols.Found
-	Parts []SymbolNamePart
-}
-
 type SymbolNames struct {
 	SymbolReach
-	Names []SymbolName
+	Names []symbols.Found
 	More  bool
 }
 
@@ -60,11 +50,7 @@ func (s *SymbolService) Search(ctx context.Context, v RefView, sha string, q Sym
 		return nil, err
 	}
 	out := &SymbolNames{SymbolReach: reach}
-	var found []symbols.Found
-	found, out.More = search.Results()
-	for _, f := range found {
-		out.Names = append(out.Names, SymbolName{Found: f, Parts: nameParts(f.Name, search.Matched(f.Name))})
-	}
+	out.Names, out.More = search.Results()
 	return out, nil
 }
 
@@ -100,20 +86,4 @@ func (s *SymbolService) searchNames(ctx context.Context, repoID int64, search *s
 		return cmp.Or(ctx.Err(), ErrSymbolSearchSlow)
 	}
 	return err
-}
-
-func nameParts(name string, matched []symbols.Span) (parts []SymbolNamePart) {
-	at := 0
-	add := func(to int, matched bool) {
-		if to > at {
-			parts = append(parts, SymbolNamePart{name[at:to], matched})
-		}
-		at = to
-	}
-	for _, m := range matched {
-		add(m.Start, false)
-		add(m.End, true)
-	}
-	add(len(name), false)
-	return parts
 }

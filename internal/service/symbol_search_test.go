@@ -59,8 +59,8 @@ func TestSymbolSearch_AcrossCommitsAndLanguages(t *testing.T) {
 	if got := namesOf(n); got != "load:function:c/copy.go:3 loadNew:function:a.go:1 loadPage:function:web/x.js:1 loadField:field:web/y.go:1" || n.More || n.Scope != service.SymbolsComplete {
 		t.Errorf("new commit: %s, %+v", got, n)
 	}
-	if p := e.search(v, sha, "lN", "").Names; len(p) != 1 || fmt.Sprint(p[0].Parts) != "[{l true} {oad false} {N true} {ew false}]" {
-		t.Errorf("starts of words: %+v", p)
+	if got := namesOf(e.search(v, sha, "lN", "")); got != "loadNew:function:a.go:1" {
+		t.Errorf("starts of words: %s", got)
 	}
 	for _, text := range []string{"", "l", "%%", "l_%", ".*", "lo.d", `\w\w`, "load)", strings.Repeat("l", 201)} {
 		if n := e.search(v, sha, text, ""); n != nil {

@@ -38,18 +38,30 @@ templ SymbolBox(enabled bool) {
 			<header class="sticky top-0 z-10 flex min-h-11 items-center gap-2 border-b border-border bg-card pl-4 pr-2">
 				<h2 id="symbol-box-title" class="sr-only">Find symbol</h2>
 				<svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
-				<input type="text" maxlength="200" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="symbol-names" aria-label="Find symbol" placeholder="Function, type or other name…" class="h-11 min-w-0 flex-1 bg-transparent font-mono text-[13px] max-lg:text-base placeholder:font-sans placeholder:text-muted-foreground focus:outline-hidden"/>
+				<input type="text" maxlength="200" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="symbol-names" aria-label="Find symbol" placeholder="Part of a function, type or other name…" class="h-11 min-w-0 flex-1 bg-transparent font-mono text-[13px] max-lg:text-base placeholder:font-sans placeholder:text-muted-foreground focus:outline-hidden"/>
 				@symbolClose()
 			</header>
-			<h3 data-symbol-found class="px-4 pt-3 pb-1 text-xs font-medium text-muted-foreground"><span data-symbol-in-file>In this file</span><span data-symbol-in-diff>In the files on screen</span></h3>
-			<ul id="symbol-names" role="listbox" aria-label="Names" class="pb-2"></ul>
-			<p role="status" class="px-4 pb-4 text-[12.5px] text-muted-foreground empty:hidden"></p>
+			<div data-symbol-notes></div>
+			<div id="symbol-names" role="listbox" aria-label="Names"></div>
+			<p role="status" data-symbol-status class="px-4 py-6 text-center text-[12.5px] text-muted-foreground empty:hidden"></p>
+		</template>
+		<template id="symbol-group">
+			<div role="group" class="pb-2 [[role=group]+&]:border-t [[role=group]+&]:border-border">
+				<h3 class="px-4 pt-3 pb-1 text-xs font-medium text-muted-foreground" role="presentation"></h3>
+			</div>
 		</template>
 		<template id="symbol-option">
-			<li role="option" class="flex cursor-pointer items-center justify-between gap-3 px-4 py-1.5 max-lg:py-2.5 font-mono text-[12.5px] hover:bg-accent aria-selected:bg-accent">
-				<span data-symbol-name class="min-w-0 truncate"></span>
-				<span data-symbol-anywhere hidden class="shrink-0 font-sans text-muted-foreground">Look in the whole repository</span>
-			</li>
+			<div role="option" class="flex cursor-pointer items-baseline gap-3 px-4 py-1.5 max-lg:py-2.5 hover:bg-accent aria-selected:bg-accent">
+				<span data-symbol-name class="min-w-0 truncate font-mono text-[12.5px] text-foreground/85"></span>
+			</div>
+		</template>
+		<template id="symbol-exact"><span class="ml-auto shrink-0 text-[12px] text-muted-foreground">Look up this exact name</span></template>
+		<template id="symbol-mark"><b class="font-semibold text-foreground underline decoration-primary decoration-2 underline-offset-[3px]"></b></template>
+		<template id="symbol-find-note">
+			@symbolNote() {
+				<span data-symbol-message></span>
+				@symbolRetry()
+			}
 		</template>
 		<script src={ assets.URL("/static/popdown.js") } defer></script>
 		<script src={ assets.URL("/static/symbols.js") } defer></script>
@@ -217,32 +229,22 @@ templ SymbolNames(r *service.SymbolNames) {
 		case service.SymbolsFolder:
 			@symbolFolderNote(r.SymbolReach)
 	}
-	<ul data-symbol-names data-symbol-folder?={ r.Scope == service.SymbolsFolder } data-symbol-more?={ r.More }>
+	<div data-symbol-found data-symbol-folder?={ r.Scope == service.SymbolsFolder } data-symbol-more?={ r.More }>
 		for _, n := range r.Names {
 			{{ dir, file := splitDir(n.File) }}
-			<li role="option" data-name={ n.Name } data-path={ n.File } class="cursor-pointer px-4 py-1.5 max-lg:py-2.5 hover:bg-accent aria-selected:bg-accent">
-				<span class="flex items-baseline gap-3 min-w-0">
-					<span class="min-w-0 truncate font-mono text-[12.5px] text-foreground/85">
-						for _, p := range n.Parts {
-							if p.Matched {
-								<b class="font-semibold text-foreground underline decoration-primary decoration-2 underline-offset-[3px]">{ p.Text }</b>
-							} else {
-								{ p.Text }
-							}
-						}
-					</span>
-					<span class="shrink-0 text-[12px] text-muted-foreground">{ string(n.Kind) }</span>
-					<span class="ml-auto min-w-0 max-w-[55%] truncate text-right font-mono text-[12px] text-muted-foreground">
-						if n.Count > 1 {
-							<span class="font-sans">{ countOrMore(n.Count, n.AtLeast) } definitions</span>
-						} else {
-							<span class="max-sm:hidden">{ dir }</span>{ file }
-						}
-					</span>
+			<div role="option" data-name={ n.Name } data-path={ n.File } class="flex cursor-pointer items-baseline gap-3 px-4 py-1.5 max-lg:py-2.5 hover:bg-accent aria-selected:bg-accent">
+				<span data-symbol-name class="min-w-0 truncate font-mono text-[12.5px] text-foreground/85">{ n.Name }</span>
+				<span class="shrink-0 text-[12px] text-muted-foreground">{ string(n.Kind) }</span>
+				<span class="ml-auto min-w-0 max-w-[55%] truncate text-right font-mono text-[12px] text-muted-foreground">
+					if n.Count > 1 {
+						<span class="font-sans">{ countOrMore(n.Count, n.AtLeast) } definitions</span>
+					} else {
+						<span class="max-sm:hidden">{ dir }</span>{ file }
+					}
 				</span>
-			</li>
+			</div>
 		}
-	</ul>
+	</div>
 }
 
 templ symbolNote() {

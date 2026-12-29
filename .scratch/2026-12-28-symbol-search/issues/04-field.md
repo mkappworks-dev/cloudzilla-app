@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 
 Spec: [../spec.md](../spec.md)
@@ -17,6 +17,6 @@ where that stream puts it.
 
 ## Acceptance criteria
 
-- [ ] Works on a file, blame, a commit, a comparison (with a fork too) and a pull request's files
-- [ ] An answer to an older text is never shown
-- [ ] Works by keyboard alone and with a screen reader
+- [x] Works on a file, blame, a commit, a comparison (with a fork too) and a pull request's files
+- [x] An answer to an older text is never shown
+- [x] Works by keyboard alone and with a screen reader
