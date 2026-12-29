@@ -535,6 +535,20 @@ type SMTPConfig struct {
 	TLS      bool   `mapstructure:"tls"`
 }
 
+const smtpsPort = 465
+
+// A server on port 465 expects TLS from the first byte; on any other port STARTTLS turns it on.
+func (c SMTPConfig) ImplicitTLS() bool {
+	return c.TLS && c.Port == smtpsPort
+}
+
+func (c SMTPConfig) Problem() string {
+	if c.Host != "" && c.Port == smtpsPort && !c.TLS {
+		return "smtp.port 465 needs smtp.tls: true"
+	}
+	return ""
+}
+
 func Load(cfgFile string) (*Config, error) {
 	v := viper.New()
 

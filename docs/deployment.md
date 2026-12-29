@@ -424,6 +424,10 @@ Both paths take a Postgres advisory lock for the run, so several instances start
 migration and its `schema_migrations` row commit in one transaction, so a crash mid-run leaves neither behind and the
 next run retries it. A starting instance doesn't listen until its run ends, so a long migration holds it back.
 
+Since 0.14.0, `smtp.tls: true` requires an encrypted connection to the mail server. If yours can't encrypt, the instance
+stops sending email, including password reset links, until you fix the mail server or set `smtp.tls` to `false`. See
+[Email](./configuration.md#email-smtp).
+
 `healthz` and `readyz` are reserved owner names, because `/healthz` and `/readyz` are the health-check endpoints. An
 existing user or organization with either name keeps its repositories at `/{owner}/{repo}`, but its profile page at
 `/{owner}` is shadowed. Find them with:
