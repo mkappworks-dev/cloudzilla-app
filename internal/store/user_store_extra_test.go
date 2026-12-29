@@ -1275,6 +1275,7 @@ func TestUserStore_ClosedDBErrors(t *testing.T) {
 	checks["SetTOTPEnabled on"] = s.SetTOTPEnabled(ctx, 1, true, "s")
 	checks["SetTOTPEnabled off"] = s.SetTOTPEnabled(ctx, 1, false, "")
 	checks["SetBackupCodes"] = s.SetBackupCodes(ctx, 1, nil)
+	_, checks["SpendBackupCode"] = s.SpendBackupCode(ctx, 1, "h")
 	_, checks["UpdateProfile"] = s.UpdateProfile(ctx, 1, "", "x", "", "", "")
 	checks["DeleteByID"] = s.DeleteByID(ctx, 1)
 	_, checks["IsSoleOrgOwner"] = s.IsSoleOrgOwner(ctx, 1)

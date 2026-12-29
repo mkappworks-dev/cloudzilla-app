@@ -103,3 +103,19 @@ func (s *UserStore) SetBackupCodes(ctx context.Context, userID int64, codeHashes
 	}
 	return nil
 }
+
+// One statement on purpose: a code counts as used only when this call removed its hash.
+func (s *UserStore) SpendBackupCode(ctx context.Context, userID int64, codeHash string) (bool, error) {
+	res, err := s.db.ExecContext(ctx,
+		`UPDATE users SET totp_backup_codes = array_remove(totp_backup_codes, $2::text), updated_at = NOW()
+		 WHERE id = $1 AND $2::text = ANY(totp_backup_codes)`,
+		userID, codeHash)
+	if err != nil {
+		return false, fmt.Errorf("user spend backup code: %w", err)
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("user spend backup code rows: %w", err)
+	}
+	return n == 1, nil
+}
