@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"math"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -177,28 +178,27 @@ func (s *TOTPService) GenerateBackupCodes() (rawCodes, hashes []string, err erro
 	return rawCodes, hashes, nil
 }
 
+var errInvalidBackupCode = errors.New("invalid backup code")
+
 func (s *TOTPService) VerifyBackupCode(ctx context.Context, userID int64, code string) error {
 	u, err := s.store.GetByIDWithTOTP(ctx, userID)
 	if err != nil {
 		return fmt.Errorf("get user: %w", err)
 	}
-	matchIdx := -1
-	for i, hash := range u.TOTPBackupCodes {
-		if bcrypt.CompareHashAndPassword([]byte(hash), []byte(code)) == nil {
-			matchIdx = i
-			break
-		}
+	matched := slices.IndexFunc(u.TOTPBackupCodes, func(hash string) bool {
+		return bcrypt.CompareHashAndPassword([]byte(hash), []byte(code)) == nil
+	})
+	if matched < 0 {
+		return errInvalidBackupCode
 	}
-	if matchIdx < 0 {
-		return fmt.Errorf("invalid backup code")
+	spent, err := s.store.SpendBackupCode(ctx, userID, u.TOTPBackupCodes[matched])
+	if err != nil {
+		return err
 	}
-	remaining := make([]string, 0, len(u.TOTPBackupCodes)-1)
-	for i, h := range u.TOTPBackupCodes {
-		if i != matchIdx {
-			remaining = append(remaining, h)
-		}
+	if !spent {
+		return errInvalidBackupCode
 	}
-	return s.store.SetBackupCodes(ctx, userID, remaining)
+	return nil
 }
 
 // ErrTOTPEnabled refuses a new secret while 2FA is on: it would break the authenticator that is in use.
