@@ -331,7 +331,7 @@ func TestFilePage_WidthFromTheCookie(t *testing.T) {
 		}
 		body := serve(p.h, req).Body.String()
 		tag, _, _ := strings.Cut(body[strings.Index(body, "<html"):], ">")
-		if got := strings.Contains(tag, "data-wide"); got != tc.wide {
+		if got := strings.Contains(tag, "data-wide-page"); got != tc.wide {
 			t.Errorf("%s with %q: wide is %v", tc.path, tc.cookie, got)
 		}
 		if tc.wide != strings.Contains(body, `data-wide-toggle aria-pressed="true"`) {

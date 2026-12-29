@@ -390,7 +390,7 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
   #diff-root[data-view] .diff-split { display: none; }
   #diff-root[data-view] .diff-unified { display: block; }
 }
-@media (width >= 1500px) { html[data-wide] .max-w-\[1400px\] { max-width: none; } }
+@media (width >= 1500px) { html[data-wide-page] .max-w-\[1400px\] { max-width: none; } }
 .split-scroll { container-type: inline-size; }
 #diff-root:not(.wrap-lines) .split-track { width: calc(100% + max(0px, var(--split-cols, 0) * 1ch + 5.25rem - 50cqw)); }
 .split-track > table { position: sticky; left: 0; width: 100cqw; }
