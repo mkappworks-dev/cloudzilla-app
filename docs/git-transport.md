@@ -333,6 +333,10 @@ in commits that fast-forward the default branch, `OnPostReceive` (contributor st
 language), the code-search re-index, the dependency parse and workflow Runs. An actor with no `Username` (a deploy key)
 records no activity and closes no issues.
 
+go-git's `Repository` isn't safe for concurrent use, so every job but the secret scan opens its own. The scan keeps the
+repository its commits were read from, which can be the caller's `gitRepo`. `AfterPush` reads `gitRepo` for the webhook
+payloads before the scan starts, and the caller must not use it afterwards.
+
 A commit that is only on a private branch isn't in the contributor stats. It is counted once, when a merge or **Make
 visible** publishes it.
 
