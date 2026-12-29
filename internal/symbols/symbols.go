@@ -17,7 +17,7 @@ import (
 	"golang.org/x/sync/semaphore"
 )
 
-const Version = 2
+const Version = 3
 
 const (
 	MaxBytes = 512 << 10

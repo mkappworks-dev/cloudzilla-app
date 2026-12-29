@@ -40,7 +40,8 @@ read. The repository's front page and its folders have the field too.
   looked up, as today.
 - **Any part**, ignoring case: `parseconf` and `configfile` find `parseConfigFile`.
 - **Starts of words**, in order, ignoring case: `pCF` and `parFile` find `parseConfigFile`, `mu_lo` finds `mutex_lock`.
-  A word starts at an upper-case letter after a lower-case one, after `_` or `$`, and at a digit after a letter.
+  A word starts at an upper-case letter after a lower-case one, at the last upper-case letter before a lower-case one
+  (`hs` finds `HTTPServer`), after `_` or `$`, and at a digit after a letter.
 - **Order:** the exact name; names that start with the text; a part that begins at a word; any other part; starts of
   words. Within each: functions and types before constants and variables, fields and declarations last; then the open
   file's folder; then the shorter name; then the alphabet.
@@ -71,8 +72,8 @@ read. The repository's front page and its folders have the field too.
 - Migration 220. `symbols.Version` goes up, so rows without names count as missing and are read again.
 - No Postgres extension and no new index: a search reads the names of one repository. Ticket 02 measures the exact query
   and keeps the numbers.
-- Names are data in every query, never a pattern: `%`, `_` and regular expression characters are escaped or not used. A
-  search has a time limit of its own and gives up with the error state. At most four run at once on the server.
+- The text never reaches the database: a search reads the repository's names and matches them in Go (ticket 02). A search
+  has a time limit of its own and gives up with the error state. At most four run at once on the server.
 - The parser already leaves out names over 200 bytes. A file's stored names are cut at 256 KiB.
 
 ### Private branches

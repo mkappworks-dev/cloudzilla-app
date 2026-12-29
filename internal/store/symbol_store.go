@@ -81,19 +81,20 @@ func (s *SymbolStore) Put(ctx context.Context, repoID int64, files []SymbolFile)
 	slices.SortFunc(files, func(a, b SymbolFile) int {
 		return cmp.Or(bytes.Compare(a.Blob[:], b.Blob[:]), strings.Compare(a.Language, b.Language))
 	})
-	const columns = 6
+	const columns = 7
 	args := []any{repoID, symbols.Version}
 	values := make([]string, 0, len(files))
 	for i := range files {
 		f := &files[i]
 		n := 3 + i*columns
-		values = append(values, fmt.Sprintf("($1, $2, $%d, $%d, $%d, $%d, $%d, $%d)", n, n+1, n+2, n+3, n+4, n+5))
-		args = append(args, f.Blob[:], f.Language, f.Skipped, notNil(f.Defines), notNil(f.Uses), append([]byte{}, f.Data...))
+		values = append(values, fmt.Sprintf("($1, $2, $%d, $%d, $%d, $%d, $%d, $%d, $%d)", n, n+1, n+2, n+3, n+4, n+5, n+6))
+		args = append(args, f.Blob[:], f.Language, f.Skipped, notNil(f.Defines), notNil(f.Uses),
+			append([]byte{}, f.Names...), append([]byte{}, f.Data...))
 	}
 	_, err := s.db.ExecContext(ctx,
-		`INSERT INTO symbol_files (repo_id, version, blob, language, skipped, defines, uses, data) VALUES `+strings.Join(values, ", ")+`
+		`INSERT INTO symbol_files (repo_id, version, blob, language, skipped, defines, uses, names, data) VALUES `+strings.Join(values, ", ")+`
 		 ON CONFLICT (repo_id, blob, language) DO UPDATE SET version = EXCLUDED.version, used_on = CURRENT_DATE,
-		     skipped = EXCLUDED.skipped, defines = EXCLUDED.defines, uses = EXCLUDED.uses, data = EXCLUDED.data
+		     skipped = EXCLUDED.skipped, defines = EXCLUDED.defines, uses = EXCLUDED.uses, names = EXCLUDED.names, data = EXCLUDED.data
 		 WHERE symbol_files.version <> EXCLUDED.version`, args...)
 	if err != nil {
 		return fmt.Errorf("put symbol files: %w", err)
@@ -164,6 +165,25 @@ func (s *SymbolStore) Data(ctx context.Context, repoID int64, blobs []SymbolBlob
 		out[b] = symbols.Packed{Data: data}
 	}
 	return out, rows.Err()
+}
+
+func (s *SymbolStore) EachNames(ctx context.Context, repoID int64, each func(SymbolBlob, []byte)) error {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT blob, language, names FROM symbol_files WHERE repo_id = $1 AND version = $2 AND names <> ''`, repoID, symbols.Version)
+	if err != nil {
+		return fmt.Errorf("symbol names: %w", err)
+	}
+	defer rows.Close()
+	var hash, names sql.RawBytes
+	for rows.Next() {
+		var b SymbolBlob
+		if err := rows.Scan(&hash, &b.Language, &names); err != nil {
+			return fmt.Errorf("symbol names: %w", err)
+		}
+		copy(b.Blob[:], hash)
+		each(b, names)
+	}
+	return rows.Err()
 }
 
 func (s *SymbolStore) DeleteUnused(ctx context.Context, keepDays, limit int) (int64, error) {

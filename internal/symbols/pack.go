@@ -15,10 +15,11 @@ import (
 
 type Packed struct {
 	Defines, Uses []int64
+	Names         []byte
 	Data          []byte
 }
 
-func (p *Packed) Size() int { return len(p.Data) + 8*(len(p.Defines)+len(p.Uses)) }
+func (p *Packed) Size() int { return len(p.Data) + len(p.Names) + 8*(len(p.Defines)+len(p.Uses)) }
 
 func Key(repoID int64, family, name string) int64 {
 	h := fnv.New64a()
@@ -55,7 +56,7 @@ func Pack(repoID int64, family string, f *File) Packed {
 	}
 	slices.Sort(names)
 
-	var p Packed
+	p := Packed{Names: packNames(f)}
 	var raw []byte
 	for _, name := range names {
 		n := byName[name]
