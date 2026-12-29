@@ -2,7 +2,7 @@
 
 | Field      | Value                                                          |
 | ---------- | -------------------------------------------------------------- |
-| Status     | `ready-for-agent`                                              |
+| Status     | `done`                                                         |
 | Blocked by | [14](./14-code-navigation.md)                                  |
 | Release    | v0.14.0                                                        |
 | Effort     | M                                                              |
@@ -31,7 +31,7 @@ Part of the [roadmap](../README.md). Read its "How to use" and "Parallel work" s
 
 ## Acceptance criteria
 
-- [ ] A spec at `.scratch/<date>-symbol-search/spec.md` with its tickets, its open questions answered
-- [ ] Every ticket of that spec `done`, in one PR from the branch above
-- [ ] Docs, mocks and the affected `Not supported` / `Not implemented` sections updated in the same PR
-- [ ] Status set to `done` in this file
+- [x] A spec at `.scratch/<date>-symbol-search/spec.md` with its tickets, its open questions answered
+- [x] Every ticket of that spec `done`, in one PR from the branch above
+- [x] Docs, mocks and the affected `Not supported` / `Not implemented` sections updated in the same PR
+- [x] Status set to `done` in this file

@@ -45,7 +45,8 @@ read. The repository's front page and its folders have the field too.
 - **Order:** the exact name; names that start with the text; a part that begins at a word; any other part; starts of
   words. Within each: functions and types before constants and variables, fields and declarations last; then the open
   file's folder; then the shorter name; then the alphabet.
-- One row for each name, with its kind and file. A name defined in several places says how many.
+- One row for each name and group of languages that share names, with its kind and file. A name defined in several places
+  says how many.
 - Every language is searched, also from a file in another one.
 
 ### Asking (Q2, Q7, Q9)
@@ -84,7 +85,8 @@ read. The repository's front page and its folders have the field too.
 
 ### The pages (Q5, Q6, Q8)
 
-- The field's list has two groups: names on screen, as today, and **In this repository**. A name on screen isn't repeated.
+- The field's list has two groups: names on screen, as today, and **In this repository**. A name on screen isn't repeated until
+  it is typed in full: the one on screen can be a local variable.
 - On a diff the repository's side is the new commit, or the old one where there is no new side. For a comparison with a
   fork, that is the fork's own route.
 - **Enter** or a click opens the symbol box for the name. **Cmd-Enter**, **Ctrl-Enter** and the same clicks go to the first

@@ -1,7 +1,7 @@
 # Code navigation
 
-Click a name in code to see where it is defined and used, at the commit on screen. Decision and alternatives:
-[ADR 0021](./adr/0021-code-navigation-matches-names-from-a-parser.md).
+Click a name in code to see where it is defined and used, or type part of a name to find it, at the commit on screen.
+Decision and alternatives: [ADR 0021](./adr/0021-code-navigation-matches-names-from-a-parser.md).
 
 ## What it answers
 
@@ -29,8 +29,8 @@ carry no markup and the pages don't grow.
   none. Selecting text opens nothing.
 - **A result marks where it leads**: the line keeps a tint, and the name in it is highlighted. The line comes from the
   address, so it is marked after a reload and in a shared link too. The name is passed through `localStorage`, once.
-- **`s`** or **Find symbol** opens a field that suggests the names on screen. Any other name can be looked for in the
-  whole repository.
+- **`s`** or **Find symbol** opens a field that [searches by part of a name](#searching-by-part-of-a-name). The
+  repository's front page and its folders have it too.
 - **In a diff**, a removed line asks about the old commit and every other line about the new one (`FileDiff.OldCommit`
   and `NewCommit`). A result on a line of this diff scrolls there and opens a collapsed file. Any other opens in a new
   tab, so an unsent comment stays.
@@ -42,17 +42,42 @@ carry no markup and the pages don't grow.
 a `name`; `204` means there is no name there. A person gets 60 lookups a minute. Asking again while the commit is read
 has its own limit of 120.
 
+## Searching by part of a name
+
+The field shows matching names on screen first, then up to 20 names that the commit's files define. A name that is on
+screen isn't repeated until it is typed in full, because the one on screen can be a local variable. **Enter** opens the
+box for a name. **Cmd-Enter, Ctrl-Enter** and the same clicks go to its first definition.
+
+- **What matches**: any part of a name (`configfile` finds `parseConfigFile`), or the starts of its words in order
+  (`pCF`, `parFile`; `mu_lo` finds `mutex_lock`). Upper and lower case are the same. A letter whose lower case has
+  another length in UTF-8, such as `İ`, matches only itself.
+- **Order**: the whole name, its start, the start of a word, any other part, the starts of words. Within each, functions
+  and types come before constants and variables, and fields and declarations are last; then the open folder and shorter
+  names.
+- **Every language is searched**, and a name has one row for each group in the table above. Choosing it looks the name
+  up from the file in that row, so the language and the first definition are right, also while the commit is being read.
+- **Names that are only used** aren't suggested. Typed in full, any name can still be looked up.
+
+`GET /{owner}/{repo}/symbols/{sha}/search` answers with the rows. It takes `q`, 2 to 200 bytes of letters, digits and
+`_$@#?!`, and `path`, the open file or a folder with `/` at its end. `204` means that `q` can't be part of a name. The
+limits are 120 searches a minute, four at once on the server and 5 seconds each, after which the answer is `503`.
+
+A search reads the stored names of the whole repository and matches them in Go (`symbols.Search`), so nothing that
+somebody types reaches the database. On 13,600 files of Kubernetes it takes about 40 ms, and on 66,000 files of Linux
+about half a second. `symbols.js` has the same rules, for the names on screen and to mark the letters that matched:
+change them together.
+
 ## Reading a commit
 
-Nothing is read on a push. The first lookup at a commit lists its files, and stores in `symbol_files` the names of each
-file that isn't there yet. A row belongs to a file's content, not to a commit, so the next commit only reads what
-changed.
+Nothing is read on a push. The first lookup or search at a commit lists its files, and stores in `symbol_files` the
+names of each file that isn't there yet. A row belongs to a file's content, not to a commit, so the next commit only
+reads what changed.
 
-A build that takes longer than 400 ms goes on in the background. The box answers from the open file and asks again until
-the rest is there. `code_navigation.concurrent_builds` commits are read at once, one per repository, and 20 more can
-wait.
+A build that takes longer than 400 ms goes on in the background. The box answers from the open file, and a search from
+the files read so far. Both ask again until the rest is there. `code_navigation.concurrent_builds` commits are read at
+once, one per repository, and 20 more can wait.
 
-The box says so when it covers only the open file and its folder:
+The box and the field say so when they cover only the open file and its folder:
 
 | Reason                | When                                                                                                        |
 | --------------------- | ----------------------------------------------------------------------------------------------------------- |
@@ -66,17 +91,18 @@ missing.
 
 ## Private branches
 
-`symbol_files` says nothing about who may see a file. `SymbolService.Lookup` takes a
-[`RefView`](./private-branches.md#refview), asks it on every request whether the commit is visible, and drops each
-result whose content isn't in that commit. The number of files left to read counts that commit's files only. So a name
-on a hidden branch never shows elsewhere, and a branch that becomes private or visible after it was read needs no new
-index.
+`symbol_files` says nothing about who may see a file. `SymbolService.Lookup` and `Search` take a
+[`RefView`](./private-branches.md#refview), ask it on every request whether the commit is visible, and drop each result
+whose content isn't in that commit. A search drops it before it counts or ranks anything. The number of files left to
+read counts that commit's files only. So a name on a hidden branch never shows elsewhere, and a branch that becomes
+private or visible after it was read needs no new index.
 
 ## Untrusted files
 
 Only `internal/symbols` uses the parser. It runs in this process, so each file has limits: 512 KiB of source, 500 ms and
 64 MiB of parser memory. A file over a limit, or one that makes the parser panic, is stored as skipped and not tried
-again. A lookup also limits the paths, folders and depth it reads from a commit.
+again. A file's list of defined names ends at 256 KiB. A lookup also limits the paths, folders and depth it reads from a
+commit.
 
 ## Memory
 
@@ -88,6 +114,7 @@ again. A lookup also limits the paths, folders and depth it reads from a commit.
   skipped.
 - **A read holds little of the repository**: an object cache of 8 MiB, and at most 200 files or 1 MiB of names before
   they are stored.
+- **A search keeps 4,096 names at most**, and reads the stored ones a row at a time.
 - **A minute after the last parse** the parser's pools are emptied and the memory goes back to the system. The grammars
   that were used stay loaded, up to about 80 MB for all of them.
 
@@ -107,13 +134,13 @@ It is on when all three are on. When it is off, the pages show nothing of it and
 | Admin settings → Instance settings         | Superadmins                          | Off everywhere, and reads that are running stop. Stored names expire        |
 | Repository settings → Access               | Whoever manages the repository       | Off in this repository. Its reads stop and its names are deleted (`Forget`) |
 
-`SymbolService.Lookup` doesn't check the switches: a caller asks `EnabledFor` first. Comparing with a fork needs it on
-in both repositories.
+`SymbolService.Lookup` and `Search` don't check the switches: a caller asks `EnabledFor` first. Comparing with a fork
+needs it on in both repositories.
 
 ## Not supported
 
 - Types: which of two methods with the same name a call reaches, or what an interface's method is implemented by
 - SCIP or LSIF indexes from CI
-- Going into a dependency or another repository
+- Going into a dependency or another repository, and searching several repositories for a name
 - Kotlin, Swift, Shell, SQL, HTML and CSS, and code inside comments, Markdown, gists, wikis and the editor
 - An outline of a file, documentation on hover, a JSON API and `cz` commands

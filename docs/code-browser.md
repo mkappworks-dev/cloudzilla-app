@@ -10,6 +10,7 @@
 | Blame                   | `/{owner}/{repo}/blame/{ref}/{path...}`        |
 | Raw file                | `/{owner}/{repo}/raw/{ref}/{path...}`          |
 | Where a name is defined | `/{owner}/{repo}/symbols/{sha}`                |
+| Names by a part of them | `/{owner}/{repo}/symbols/{sha}/search`         |
 | Commit log              | `/{owner}/{repo}/commits/{ref}`                |
 | Commit log (file scope) | `/{owner}/{repo}/commits/{ref}/{path...}`      |
 | Single commit diff      | `/{owner}/{repo}/commit/{sha}`                 |

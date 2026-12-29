@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 05
 
 Spec: [../spec.md](../spec.md)
@@ -17,5 +17,5 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] `npm run fmt:check` passes
-- [ ] The live check covers light and dark at 1440, 820 and 390
+- [x] `npm run fmt:check` passes
+- [x] The live check covers light and dark at 1440, 820 and 390

@@ -198,7 +198,7 @@
         var cut = h.r[2].lastIndexOf('/') + 1;
         return option(h.r[0], h.m.at, '<span class="shrink-0 text-[12px] text-muted-foreground">' + h.r[1] + '</span><span class="ml-auto min-w-0 max-w-[55%] truncate text-right font-mono text-[12px] text-muted-foreground">' +
           (h.r[3] ? '<span class="font-sans">' + h.r[3] + ' definitions</span>' : '<span class="max-sm:hidden">' + esc(h.r[2].slice(0, cut)) + '</span>' + esc(h.r[2].slice(cut))) + '</span>');
-      }).join(''));
+      }).join('') + (st === 'find-results' ? '<li role="none" class="px-4 pt-1 text-[12px] text-muted-foreground">There are more. Type more of the name.</li>' : ''));
       if (asks && !known) html += (html ? '<div class="border-t border-border pt-1 pb-2">' : '') + (html ? '' : st === 'find-error' || st === 'find-limited' ? '' : status('No definition ' + (folder ? 'in this folder ' : '') + 'has “' + esc(typed) + '” in its name.')) +
         '<ul role="group" aria-label="Exact name">' + option(typed, [], '<span class="ml-auto shrink-0 text-[12px] text-muted-foreground">Look up this exact name</span>') + '</ul>' + (html ? '</div>' : '');
       if (!html) html = status(typed && !/^[\w$]+$/.test(typed) ? 'That isn’t a name.' : 'Type two letters or more of a name.');
