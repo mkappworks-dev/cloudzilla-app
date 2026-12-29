@@ -12,8 +12,7 @@ import (
 
 type conversationTable struct {
 	name, hidden string
-	// Every text that can name an uploaded image, for the item with ID $1.
-	texts string
+	texts        string
 }
 
 var conversationTables = map[string]conversationTable{
@@ -53,12 +52,10 @@ func readConversation(ctx context.Context, q rowQuerier, repoID int64, kind stri
 	return c, nil
 }
 
-// Item returns sql.ErrNoRows for a number that names nothing.
 func (s *DeletionStore) Item(ctx context.Context, repoID int64, kind string, number int) (*model.DeletableConversation, error) {
 	return readConversation(ctx, s.db, repoID, kind, number, "")
 }
 
-// Items returns those of ids that are in the repository, members of a Stack from the top down.
 func (s *DeletionStore) Items(ctx context.Context, repoID int64, kind string, ids []int64) ([]model.DeletableConversation, error) {
 	table, ok := conversationTables[kind]
 	if !ok {
@@ -87,8 +84,6 @@ func (s *DeletionStore) Items(ctx context.Context, repoID int64, kind string, id
 	return items, rows.Err()
 }
 
-// PullsLeft tells how many of ids are merged, and which pull requests are stacked right on one of them without being
-// among them.
 func (s *DeletionStore) PullsLeft(ctx context.Context, repoID int64, ids []int64) (merged int, above []int, err error) {
 	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM pull_requests WHERE repo_id = $1 AND id = ANY($2) AND state = 'merged'`, repoID, ids).Scan(&merged); err != nil {
 		return 0, nil, fmt.Errorf("merged pull requests: %w", err)
@@ -110,8 +105,6 @@ func (s *DeletionStore) PullsLeft(ctx context.Context, repoID int64, ids []int64
 	return merged, above, rows.Err()
 }
 
-// Purge removes an item and every copy of it in the database, and leaves its record. What foreign keys don't reach is
-// named here one by one: deletion_purge_test.go fails for a table that could name an item and isn't known.
 func (s *DeletionStore) Purge(ctx context.Context, repoID int64, kind string, number int, by int64) (*model.DeletableConversation, model.DeletionCleanup, error) {
 	left := model.DeletionCleanup{RepoID: repoID, Kind: kind, Number: number}
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -120,7 +113,9 @@ func (s *DeletionStore) Purge(ctx context.Context, repoID int64, kind string, nu
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	// Both locks come before everything else, in this order: see notDeleted.
+	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM users WHERE id = $1 FOR KEY SHARE`, by); err != nil {
+		return nil, left, fmt.Errorf("purge: administrator: %w", err)
+	}
 	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM repositories WHERE id = $1 FOR KEY SHARE`, repoID); err != nil {
 		return nil, left, fmt.Errorf("purge: repository: %w", err)
 	}
