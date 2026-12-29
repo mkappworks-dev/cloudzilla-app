@@ -791,7 +791,7 @@ func ProfileActivityRow(a ActivityRowData) templ.Component {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var39 string
-			templ_7745c5c3_Var39, templ_7745c5c3_Err = templ.JoinStringErrs(capitalize(activityVerb(a.Kind)))
+			templ_7745c5c3_Var39, templ_7745c5c3_Err = templ.JoinStringErrs(Capitalize(activityVerb(a.Kind)))
 			if templ_7745c5c3_Err != nil {
 				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/components/activity_row.templ`, Line: 173, Col: 75}
 			}
@@ -1173,7 +1173,7 @@ func activityDetail(a ActivityRowData) templ.Component {
 	})
 }
 
-func capitalize(s string) string {
+func Capitalize(s string) string {
 	return strings.ToUpper(s[:1]) + s[1:]
 }
 

@@ -62,6 +62,14 @@ func TestImportContributions_ReplacesTheListAndTellsOnlyWhoIsNew(t *testing.T) {
 	if got := e.approvedNames(); got != before {
 		t.Errorf("a file without the list changed it to %s", got)
 	}
+	if levels, err := e.svcs.Contribution.Levels(testCtx, e.repo.ID); err != nil || !levels.DeletionRequests {
+		t.Errorf("a file without deletion_requests changed it: %v", err)
+	}
+	p = e.importContributions(`{"deletion_requests": false}`)
+	wantItem(t, p, "contributions", "Delete what they opened", model.SettingsChangeChanged, "authors can ask an administrator → administrators only")
+	if levels, err := e.svcs.Contribution.Levels(testCtx, e.repo.ID); err != nil || levels.DeletionRequests {
+		t.Errorf("deletion_requests wasn't imported: %v", err)
+	}
 }
 
 func TestImportContributions_LeavesOutWhoCantBeApproved(t *testing.T) {

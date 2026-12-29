@@ -6,8 +6,10 @@ import (
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
@@ -30,6 +32,10 @@ templ contributionsSection(data view.ContributionSettings) {
 				@contributionLevel(model.ContributeIssues, "Open issues", "A private issue always needs write access.", data.Levels)
 				@contributionLevel(model.ContributeDiscussions, "Start discussions", "Replying counts as commenting.", data.Levels)
 				@contributionLevel(model.ContributeComments, "Comment and react", "On issues, pull requests and discussions.", data.Levels)
+				@contributionRow("deletion_requests", "Delete what they opened", "Issues, pull requests and discussions. Only administrators can delete.") {
+					<option value="on" selected?={ data.Levels.DeletionRequests }>Authors can ask an administrator</option>
+					<option value="off" selected?={ !data.Levels.DeletionRequests }>Administrators only</option>
+				}
 			</div>
 			<div class="flex justify-end pt-4">
 				@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
@@ -37,6 +43,9 @@ templ contributionsSection(data view.ContributionSettings) {
 				}
 			</div>
 		</form>
+		if data.Waiting > 0 {
+			@deletionRequests(data)
+		}
 		<div class="p-5 border-b border-border flex flex-col gap-4">
 			<div>
 				<h3 class="text-sm font-medium">Approved contributors</h3>
@@ -118,21 +127,63 @@ templ banCollaboratorDialog(data view.ContributionSettings) {
 	}
 }
 
+templ deletionRequests(data view.ContributionSettings) {
+	<div id="deletion-requests" class="p-5 border-b border-border flex flex-col gap-4 scroll-mt-16 lg:scroll-mt-6">
+		<div>
+			<h3 class="text-sm font-medium">
+				Deletion requests
+				<span class="ml-1 inline-flex items-center h-[18px] px-1.5 rounded-full text-xs font-medium bg-foreground/8 text-foreground/75">{ strconv.Itoa(data.Waiting) }</span>
+			</h3>
+			<p class="mt-0.5 text-xs text-muted-foreground">
+				Nothing is deleted until an administrator does it. The author is told what you decide.
+				if data.Waiting > len(data.Requests) {
+					{ "The oldest " + strconv.Itoa(len(data.Requests)) + " are listed." }
+				}
+			</p>
+		</div>
+		<ul class="divide-y divide-border rounded-md border border-border bg-card">
+			for _, q := range data.Requests {
+				{{ url := service.ItemURL(data.Owner, data.RepoName, q.Kind, q.Number) }}
+				<li class="px-4 py-3 flex flex-wrap items-start gap-x-4 gap-y-3">
+					<div class="min-w-0 flex-1 basis-72">
+						<p class="text-sm wrap-anywhere">
+							<a href={ templ.SafeURL(url) } class="font-medium text-foreground hover:underline">{ q.Title }</a>
+							{ " " }
+							<span class="font-mono text-xs text-muted-foreground">{ "#" + strconv.Itoa(q.Number) }</span>
+						</p>
+						<p class="mt-0.5 text-xs text-muted-foreground">{ components.Capitalize(service.ItemNoun(q.Kind)) + " · " + q.RequesterName + " asked on " + timefmt.Date(q.CreatedAt) }</p>
+						if q.Reason != "" {
+							<p class="mt-1.5 whitespace-pre-line text-[13px] text-foreground wrap-anywhere">{ "“" + q.Reason + "”" }</p>
+						}
+					</div>
+					@fragments.DeletionDecision(url, view.DeletionFromSettings, "Delete")
+				</li>
+			}
+		</ul>
+	</div>
+}
+
 templ contributionLevel(action model.ContributionAction, label, help string, levels model.ContributionLevels) {
+	@contributionRow(string(action), label, help) {
+		<option value="everyone" selected?={ levels.Of(action) == model.ContributionEveryone }>Everyone who can read</option>
+		<option value="approved" selected?={ levels.Of(action) == model.ContributionApproved }>Write access and approved contributors</option>
+		<option value="writers" selected?={ levels.Of(action) == model.ContributionWriters }>Write access only</option>
+	}
+}
+
+templ contributionRow(name, label, help string) {
 	<div class="flex flex-col gap-2 border-b border-border py-3 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
 		<div class="min-w-0">
-			<label for={ "contribution-" + string(action) } class="block text-sm font-medium text-foreground">{ label }</label>
-			<p id={ "contribution-" + string(action) + "-help" } class="mt-0.5 text-xs text-muted-foreground">{ help }</p>
+			<label for={ "contribution-" + name } class="block text-sm font-medium text-foreground">{ label }</label>
+			<p id={ "contribution-" + name + "-help" } class="mt-0.5 text-xs text-muted-foreground">{ help }</p>
 		</div>
 		@components.Select(templ.Attributes{
-			"id":               "contribution-" + string(action),
-			"name":             string(action),
-			"aria-describedby": "contribution-" + string(action) + "-help",
+			"id":               "contribution-" + name,
+			"name":             name,
+			"aria-describedby": "contribution-" + name + "-help",
 			"wrapper":          "w-full shrink-0 sm:w-[300px]",
 		}) {
-			<option value="everyone" selected?={ levels.Of(action) == model.ContributionEveryone }>Everyone who can read</option>
-			<option value="approved" selected?={ levels.Of(action) == model.ContributionApproved }>Write access and approved contributors</option>
-			<option value="writers" selected?={ levels.Of(action) == model.ContributionWriters }>Write access only</option>
+			{ children... }
 		}
 	</div>
 }

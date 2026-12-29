@@ -52,6 +52,8 @@ extension: `/pr`, `/blob`, `/settings`.
 - `imported-author.js` turns the author into someone from the source of an import, `?author=outside|offered|claimed`, on
   `issues.html`, `issue_detail.html`, `pulls.html`, `pr.html`, `discussions.html`, `discussion_detail.html`,
   `releases.html` and `release_detail.html`.
+- `deletion.js` draws Delete, Request deletion and their dialogs on `issue_detail.html`, `pr.html`,
+  `discussion_detail.html`, the issue and pull request lists and `settings.html`.
 - `mock-states.js`, loaded before `shell.js`, adds the import states or the author states to the page's Mock state
   button.
 - `list-filter.js`, loaded by `shell.js`, gives every filter bar (`#list-filter-search` and its menus) the phone layout

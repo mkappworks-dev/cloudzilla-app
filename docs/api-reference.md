@@ -568,6 +568,12 @@ An issue's JSON carries `close_reason` while it is closed: the `reason` the clos
 (a closing keyword, a bulk close, a `PATCH` without `reason`). Reopening removes the field. The
 [`issues` webhook](./webhooks.md) carries it too.
 
+### Deleted items
+
+An issue, pull request or discussion can be [deleted](./deleting.md) in the browser, not through the API. Every route
+that names it then answers `410` with `{"error":"issue was deleted"}`, or with `pull request` or `discussion`. If it was
+private, only administrators get the `410`, and everybody else the `404` of a number never used.
+
 ### Who can contribute
 
 A repository can limit who opens issues and pull requests, starts discussions, and comments or reacts, and can ban an
@@ -1245,19 +1251,19 @@ A private gist answers 404 to everyone but its owner.
 | PATCH  | `/api/v1/repos/:owner/:repo/hooks/:id`            | CanManage | Update webhook settings                                                                                                                                                                                    |
 | DELETE | `/api/v1/repos/:owner/:repo/hooks/:id`            | CanManage | Delete webhook                                                                                                                                                                                             |
 | GET    | `/api/v1/repos/:owner/:repo/hooks/:id/deliveries` | CanManage | List delivery history                                                                                                                                                                                      |
-| POST   | `/api/v1/repos/:owner/:repo/hooks/:id/redeliver`  | CanManage | Redeliver a webhook event; 422 when its issue or pull request is private or deleted                                                                                                                        |
+| POST   | `/api/v1/repos/:owner/:repo/hooks/:id/redeliver`  | CanManage | Redeliver a webhook event; 422 when its issue or pull request is private, 404 once it is deleted                                                                                                           |
 
 An organization's webhooks live under `/api/v1/orgs/:org/hooks`, owner only. A scoped token needs `repo:admin` (list
 included, since the response carries payload URLs) and, like the repository routes, a target that covers the org:
 
-| Method | Path                                     | Auth  | Description                                                                              |
-| ------ | ---------------------------------------- | ----- | ---------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/orgs/:org/hooks/`               | Owner | List the organization's webhooks                                                         |
-| POST   | `/api/v1/orgs/:org/hooks/`               | Owner | Create one, with the same fields and confirmation as a repository webhook; 400 for a URL |
-| PATCH  | `/api/v1/orgs/:org/hooks/:id`            | Owner | Update the event filter                                                                  |
-| DELETE | `/api/v1/orgs/:org/hooks/:id`            | Owner | Delete webhook                                                                           |
-| GET    | `/api/v1/orgs/:org/hooks/:id/deliveries` | Owner | List delivery history                                                                    |
-| POST   | `/api/v1/orgs/:org/hooks/:id/redeliver`  | Owner | Redeliver a webhook event; 422 when its issue or pull request is private or deleted      |
+| Method | Path                                     | Auth  | Description                                                                                      |
+| ------ | ---------------------------------------- | ----- | ------------------------------------------------------------------------------------------------ |
+| GET    | `/api/v1/orgs/:org/hooks/`               | Owner | List the organization's webhooks                                                                 |
+| POST   | `/api/v1/orgs/:org/hooks/`               | Owner | Create one, with the same fields and confirmation as a repository webhook; 400 for a URL         |
+| PATCH  | `/api/v1/orgs/:org/hooks/:id`            | Owner | Update the event filter                                                                          |
+| DELETE | `/api/v1/orgs/:org/hooks/:id`            | Owner | Delete webhook                                                                                   |
+| GET    | `/api/v1/orgs/:org/hooks/:id/deliveries` | Owner | List delivery history                                                                            |
+| POST   | `/api/v1/orgs/:org/hooks/:id/redeliver`  | Owner | Redeliver a webhook event; 422 when its issue or pull request is private, 404 once it is deleted |
 
 A member or a repository `admin` gets 403. Webhooks fire on `push`, `issues`, `pull_request` and (when selected)
 `workflow_run`, `release` and `pull_request_review` events. Requests are signed with `X-Hub-Signature-256` when a secret

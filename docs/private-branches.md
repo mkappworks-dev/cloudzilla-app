@@ -91,8 +91,9 @@ someone who doesn't manage the repository can open a commit only when one of the
 - a branch they see, or a tag;
 - a pull request they see: its head now, `refs/pull/N/head`, and the base and heads recorded for it.
 
-Anything else is not found, such as a commit left behind by a force-push. A repository that never had a private branch
-isn't affected.
+Anything else is not found, such as a commit left behind by a force-push. The first pull request
+[deleted](./deleting.md#pull-requests) starts the same rule, by `repositories.strict_commits_since`: a column of its
+own, because `private_refs_since` also decides what the audit log masks. A repository that had neither isn't affected.
 
 The first old commit opened by its SHA walks the default branch's history, which takes seconds on 100,000 commits. The
 answer stays in memory and grows with each push, so later ones take under 0.1 s. Fetching and pushing cost the same as

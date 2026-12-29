@@ -85,6 +85,9 @@
       } catch (e) {}
     });
   });
+  // The list holds titles, and a deleted item's must not live on in it.
+  var gone = document.querySelector('[data-palette-forget]');
+  if (gone) writeRecents(readRecents().filter(function (r) { return r.href !== gone.dataset.paletteForget; }));
   recordVisit();
   document.addEventListener('htmx:after:swap', recordVisit);
 

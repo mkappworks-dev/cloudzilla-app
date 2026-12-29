@@ -29,6 +29,9 @@ watch, with optional email delivery (see [Email](#email)).
 | `followed`             | Someone starts following you; links to their profile                                                   |
 | `branch_invite`        | Someone puts you on the invite list of a private branch; links to the branch                           |
 | `contributor_approved` | Someone puts you on a repository's approved list, you can't write there and a level uses the list      |
+| `deletion_requested`   | An author asks for their issue, PR or discussion to be deleted in a repo you manage                    |
+| `deletion_approved`    | An administrator deleted what you asked them to delete                                                 |
+| `deletion_declined`    | An administrator declined your request                                                                 |
 | `pr_opened`            | (type reserved; not currently auto-fired)                                                              |
 
 The three secret types go through `NotifySecretAlert`, `NotifySecretAllowed` and `NotifyTokenRevoked`
@@ -55,6 +58,10 @@ a private issue, a pull request of a [private branch](./private-branches.md) or 
 
 `contributor_approved` goes through `NotifyContributorApproved`, for accounts newly added in Settings or by a settings
 file ([contributions](./contributions.md#approved-contributors)).
+
+The three deletion types ([deleting](./deleting.md#requests)) carry the kind and the number, never the title, the reason
+or the answer. The two that go to the author don't say who decided, and set no `subject_kind`, because the deletion
+takes every notification that names the item with it.
 
 `review_requested` and `assigned` go through `NotifyReviewRequested` and `NotifyAssigned`, called by
 `PullReviewService.RequestReviewers` and `AssigneeService.AddToIssue` / `AddToPull` (both wired with

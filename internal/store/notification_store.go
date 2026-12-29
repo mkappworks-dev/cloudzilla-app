@@ -96,13 +96,13 @@ type NotificationStore struct{ db *sql.DB }
 
 func NewNotificationStore(db *sql.DB) *NotificationStore { return &NotificationStore{db: db} }
 
-var ErrNoInbox = errors.New("the actions bot gets no notifications")
+var ErrNoInbox = errors.New("nobody to notify, or the item was deleted")
 
 func (s *NotificationStore) Create(ctx context.Context, n *model.Notification) error {
 	err := s.db.QueryRowContext(ctx,
 		`INSERT INTO notifications (user_id, actor_id, actor_name, type, repo_id, repo_name, owner_name, subject_id, subject_url, subject_title, subject_kind)
 		 SELECT $1::bigint, $2::bigint, $3, $4, NULLIF($5::bigint, 0), $6, $7, $8::bigint, $9, $10, NULLIF($11, '')
-		 WHERE $1::bigint <> actions_bot_user_id() RETURNING id`,
+		 WHERE $1::bigint <> actions_bot_user_id() AND `+notDeleted("$5::bigint", "$11::text", "$8::bigint")+` RETURNING id`,
 		n.UserID, n.ActorID, n.ActorName, string(n.Type), n.RepoID, n.RepoName, n.OwnerName, n.SubjectID, n.SubjectURL, n.SubjectTitle, n.SubjectKind,
 	).Scan(&n.ID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -320,6 +320,7 @@ func (s *NotificationStore) SaveThreads(ctx context.Context, userID int64, ids [
 		`INSERT INTO saved_threads (user_id, repo_id, kind, number)
 		 SELECT DISTINCT user_id, repo_id, subject_kind, subject_id FROM notifications n
 		 WHERE user_id = $1 AND subject_kind IS NOT NULL AND id IN (`+ph+`) AND `+inboxVisible("n", "$1")+`
+		   AND `+notDeleted("n.repo_id", "n.subject_kind", "n.subject_id")+`
 		 ON CONFLICT DO NOTHING`,
 		append([]any{userID}, args...)...)
 	if err != nil {

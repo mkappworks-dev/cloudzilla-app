@@ -32,8 +32,8 @@ func (s *RefAccessService) nameable(ctx context.Context, repo *model.Repository,
 	if s == nil {
 		return true
 	}
-	strict, err := s.lists.Strict(ctx, repo.ID)
-	if err != nil || !strict {
+	private, err := s.lists.HadPrivateBranch(ctx, repo.ID)
+	if err != nil || !private {
 		return err == nil
 	}
 	if s.isPrivate(ctx, repo.ID, branch) {

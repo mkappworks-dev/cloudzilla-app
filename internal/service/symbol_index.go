@@ -401,6 +401,9 @@ func (s *SymbolService) Forget(repoID int64) {
 	})
 }
 
+// Reread makes the next lookup see which names are stored, after some were removed.
+func (s *SymbolService) Reread(repoID int64) { s.listings.dropRepo(repoID) }
+
 func sweepSymbols(batch func() (int64, error)) (total int64, err error) {
 	for {
 		n, err := batch()

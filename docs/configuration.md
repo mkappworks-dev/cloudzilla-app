@@ -617,7 +617,9 @@ Each change is recorded in the audit log (`admin.ip_allowlist.add` or `.disable`
 
 ### `cz-admin gc`
 
-Prune loose objects that no ref reaches and that are older than the grace period.
+Prune loose objects that no ref reaches and that are older than the grace period. That includes the commits only a
+[deleted pull request](./deleting.md#pull-requests) held. Objects in a pack, such as those of an import, are never
+pruned.
 
 ```bash
 cz-admin gc --dry-run

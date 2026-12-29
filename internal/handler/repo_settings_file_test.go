@@ -83,7 +83,7 @@ func TestExportSettings_WritesEveryFieldInAStableOrder(t *testing.T) {
 			Allowlist: []string{e.writer.name}, CommitMessagePattern: "^fix: "},
 		Environments: []model.EnvironmentSettings{{Name: "Production", WaitMinutes: 10, RequireReview: true, Reviewers: []string{e.writer.name},
 			BlockSelfApproval: true, RestrictRefs: true, BranchPatterns: []string{"release/*", "!release/old"}, TagPatterns: []string{"v*"}}},
-		Contributions: &model.ContributionFileSettings{PullRequests: "approved", Issues: "everyone", Discussions: "writers", Comments: "writers",
+		Contributions: &model.ContributionFileSettings{PullRequests: "approved", Issues: "everyone", Discussions: "writers", Comments: "writers", DeletionRequests: true,
 			ApprovedContributors: []string{e.writer.name}},
 	}
 	if !reflect.DeepEqual(f, want) {
