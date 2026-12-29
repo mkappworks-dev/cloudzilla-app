@@ -13,8 +13,7 @@ const (
 	OutlineUnreadable
 )
 
-// OutlineSource describes the outline of the open file. A Markdown file has no URL: the browser reads its headings from
-// the page.
+// A Markdown file has no URL: the browser reads its headings from the page.
 type OutlineSource struct {
 	Shown bool
 	URL   string

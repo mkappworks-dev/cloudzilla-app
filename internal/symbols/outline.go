@@ -31,7 +31,7 @@ func OutlineOf(ctx context.Context, filePath string, src []byte) (*Outline, erro
 }
 
 // A variable or constant holds what its value defines. A loop's variable doesn't hold the loop's body.
-var valued = set("variable_declarator var_spec const_spec assignment enum_constant")
+var valued = set("variable_declarator var_spec const_spec assignment assignment_expression enum_constant")
 
 type span struct {
 	start, end uint32

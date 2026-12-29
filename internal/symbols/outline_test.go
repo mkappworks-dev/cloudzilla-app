@@ -74,6 +74,10 @@ next [function] 2`},
 		{"loop variable doesn't hold the loop", "a.py", "for x in y:\n    def f(): pass\n", `
 x [variable] 1
 f [function] 2`},
+		{"class in a variable", "a.php", "<?php\n$a = new class { function m() {} };\nfunction g() {}", `
+$a [variable] 2
+  m [method] 2
+g [function] 3`},
 		{"methods apart from their type", "a.go", `package a
 
 type A struct{}

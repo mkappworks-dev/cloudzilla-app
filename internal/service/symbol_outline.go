@@ -6,6 +6,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/go-git/go-git/v5/plumbing/object"
 	"golang.org/x/sync/semaphore"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/symbols"
@@ -44,14 +45,23 @@ func (s *SymbolService) Outline(ctx context.Context, v RefView, sha, filePath st
 	if err != nil {
 		return nil, err
 	}
-	file, err := commit.File(filePath)
+	tree, err := commit.Tree()
 	if err != nil {
 		return nil, err
 	}
-	if symbols.Language(filePath) == "" {
+	entry, err := tree.FindEntry(filePath)
+	if err != nil {
+		return nil, object.ErrFileNotFound
+	}
+	if _, ok := symbolEntry(entry); !ok {
 		return nil, symbols.ErrUnsupported
 	}
-	if file.Size > symbols.MaxBytes {
+	// commit.File would read all of a file, however large, to say its size.
+	size, err := repo.Storer.EncodedObjectSize(entry.Hash)
+	if err != nil {
+		return nil, err
+	}
+	if size > symbols.MaxBytes {
 		return nil, symbols.ErrTooLarge
 	}
 
@@ -63,7 +73,7 @@ func (s *SymbolService) Outline(ctx context.Context, v RefView, sha, filePath st
 			return nil, err
 		}
 		defer done()
-		content, err := readSymbolBlob(repo, file.Hash)
+		content, err := readSymbolBlob(repo, entry.Hash)
 		if errors.Is(err, errSymbolSkip) {
 			return nil, symbols.ErrUnsupported
 		}

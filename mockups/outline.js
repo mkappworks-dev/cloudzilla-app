@@ -87,7 +87,7 @@
       if (rows.filter(function (r) { return !r.owner; }).length > FILTER_ABOVE) {
         body = '<div class="px-2 py-1.5 border-b border-border shrink-0"><input data-outline-filter type="search" placeholder="Filter outline…" aria-label="Filter outline" class="w-full h-7 max-lg:h-9 px-2 text-[12px] max-lg:text-base bg-field border border-input rounded-xs placeholder:text-muted-foreground focus:outline-hidden focus:border-ring"/></div>' + body;
       }
-      body += '<ul class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain py-1">' + rows.map(item).join('') + '</ul>' +
+      body += '<ul class="relative min-h-0 flex-1 overflow-y-auto py-1 in-[dialog]:overscroll-contain">' + rows.map(item).join('') + '</ul>' +
         '<p data-outline-empty hidden role="status" class="px-4 py-6 text-center text-[12.5px] text-muted-foreground">No name matches.</p>';
     }
     host.innerHTML = '<header class="' + (inBox ? 'min-h-11 pl-4 pr-2' : 'px-3 py-2 bg-muted/40') + ' border-b border-border flex items-center gap-2 shrink-0">' +

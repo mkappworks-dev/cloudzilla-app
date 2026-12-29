@@ -755,7 +755,7 @@ func (h *Handler) PageBlob(w http.ResponseWriter, r *http.Request) {
 	branches, tags := h.pickerRefs(r.Context(), refs, owner, repoName, repo.DefaultBranch)
 	symbolSource := h.fileSymbols(r.Context(), repo, result.Commit, result.Ref, result.Path, components.SymbolsOnBlob)
 	var outline components.OutlineSource
-	if !result.IsBinary && result.LFS == nil {
+	if !result.IsBinary && !result.IsSymlink && result.LFS == nil {
 		outline = fileOutline(r, symbolSource, repo, result.Commit, markdownHTML)
 	}
 	base := h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "code", canManage)

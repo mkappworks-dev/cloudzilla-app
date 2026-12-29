@@ -2,22 +2,27 @@
   var button = document.querySelector('[data-outline-open]'), column = document.querySelector('[data-outline-column]'), box = document.getElementById('outline-box');
   if (!button || !column || !box) return;
   var wide = matchMedia('(min-width: 1280px)');
-  var FILTER_ABOVE = 20, READING_LINE = 90;
+  var FILTER_ABOVE = 20, READING_LINE = 90, SETTLES_WITHIN = 200;
   var url = button.dataset.outlineUrl;
-  var host = null, answer = null, asked = null, links = [], targets = [], current = null, jumped = null;
+  var host = null, answer = null, asked = null, links = [], targets = [], current = null, jumped = null, landed = 0, settles = 0;
 
   function template(id) { return document.getElementById(id).content.cloneNode(true); }
   function preview() { return document.getElementById('blob-pane-preview'); }
+
+  function nameOf(heading) {
+    var picture = heading.querySelector('img[alt]');
+    return heading.textContent.trim() || (picture ? picture.alt.trim() : '');
+  }
 
   function headings() {
     var found = Array.from(preview().querySelectorAll('h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]'));
     var top = Math.min.apply(null, found.map(function (h) { return +h.tagName[1]; }));
     var list = template('outline-headings');
-    list.querySelector('ul').replaceChildren.apply(list.querySelector('ul'), found.map(function (h) {
+    list.querySelector('ul').replaceChildren.apply(list.querySelector('ul'), found.filter(nameOf).map(function (h) {
       var li = template('outline-heading').firstElementChild, link = li.querySelector('a'), depth = h.tagName[1] - top;
       li.dataset.depth = depth;
       link.setAttribute('href', '#' + h.id);
-      link.title = link.querySelector('[data-outline-name]').textContent = h.textContent.trim();
+      link.title = link.querySelector('[data-outline-name]').textContent = nameOf(h);
       link.style.paddingLeft = 10 + depth * 14 + 'px';
       return li;
     }));
@@ -26,7 +31,7 @@
 
   function load() {
     if (asked) return;
-    asked = new AbortController();
+    var mine = asked = new AbortController();
     paint(template('outline-loading'));
     fetch(url, { signal: asked.signal }).then(function (res) {
       if (res.ok) return res.text().then(function (html) { answer = html; });
@@ -37,8 +42,8 @@
     }).catch(function (e) {
       if (e.name !== 'AbortError') return failure('That didn’t reach the server.');
     }).then(function (problem) {
+      if (asked !== mine) return;
       asked = null;
-      if (!host) return;
       if (answer !== null) fill(); else if (problem) paint(problem);
     });
   }
@@ -104,6 +109,7 @@
     current = next;
     if (!next) return;
     next.setAttribute('aria-current', 'location');
+    if (!next.offsetParent) return;
     var list = next.closest('ul'), top = next.offsetTop, bottom = top + next.offsetHeight;
     if (top < list.scrollTop) list.scrollTop = top - 40;
     else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight + 40;
@@ -114,8 +120,15 @@
     if (jumped === null || !links[jumped] || links[jumped].getAttribute('href') !== location.hash) {
       jumped = links.findIndex(function (a) { return a.getAttribute('href') === location.hash; });
       if (jumped < 0) jumped = null;
+      else settle();
     }
     mark();
+  }
+
+  function settle() { landed = scrollY; settles = performance.now() + SETTLES_WITHIN; }
+  function scrolled() {
+    if (performance.now() < settles) landed = scrollY;
+    else if (Math.abs(scrollY - landed) > 2) jumped = null;
   }
 
   function enter() {
@@ -171,6 +184,7 @@
       jumped = at;
       location.hash = id;
       target.scrollIntoView({ block: url ? 'center' : 'start' });
+      settle();
       // A new address takes the focus away.
       if (host === column) link.focus({ preventScroll: true });
       mark();
@@ -217,16 +231,11 @@
     if (to < 0 && above) above.focus(); else shown[Math.max(0, Math.min(shown.length - 1, to))].focus();
   });
 
-  ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach(function (type) {
-    addEventListener(type, function (e) {
-      if (!host || !host.contains(e.target)) jumped = null;
-    }, { passive: true });
-  });
   var queued = false;
   addEventListener('scroll', function () {
     if (queued || !host) return;
     queued = true;
-    requestAnimationFrame(function () { queued = false; mark(); });
+    requestAnimationFrame(function () { queued = false; scrolled(); mark(); });
   }, { passive: true });
   addEventListener('hashchange', arrived);
   wide.addEventListener('change', fit);
