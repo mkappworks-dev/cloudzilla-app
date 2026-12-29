@@ -3,6 +3,7 @@ package service_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"sync/atomic"
@@ -152,6 +153,56 @@ func TestWebhookRetryPending_AllowLocalNetworks(t *testing.T) {
 	}
 	if f.hits.Load() != 1 {
 		t.Errorf("server hits = %d, want 1", f.hits.Load())
+	}
+}
+
+// Stays in this package: RetryPending takes every test's due rows, and packages run at the same time on one database.
+func TestWebhookRetryPending_DropsWhatIsPrivateOrGone(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	f := newWebhookFixture(t, http.StatusOK)
+	authorID := testutil.SeedUser(t, db, "a"+testutil.UniqueSuffix(t))
+	id := func(query string, args ...any) (id int64) {
+		t.Helper()
+		if err := db.QueryRow(query, args...).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	issueID := id(`INSERT INTO issues (repo_id, number, author_id, title, visibility) VALUES ($1, 1, $2, 'hush', 'private') RETURNING id`, f.repoID, authorID)
+	listID := id(`INSERT INTO invite_lists (repo_id) VALUES ($1) RETURNING id`, f.repoID)
+	pullID := id(`INSERT INTO pull_requests (repo_id, number, author_id, title, head_branch, head_list_id) VALUES ($1, 2, $2, 'hush', 'hush', $3) RETURNING id`,
+		f.repoID, authorID, listID)
+	t.Cleanup(func() {
+		testutil.Exec(t, db, `DELETE FROM pull_requests WHERE id = $1`, pullID)
+		testutil.Exec(t, db, `DELETE FROM issues WHERE id = $1`, issueID)
+	})
+	waiting := map[string]int64{}
+	for name, payload := range map[string]string{
+		"a private issue":             fmt.Sprintf(`{"issue":{"id":%d}}`, issueID),
+		"an issue that is gone":       `{"issue":{"id":999999999}}`,
+		"a private pull request":      fmt.Sprintf(`{"pull_request":{"id":%d}}`, pullID),
+		"a pull request that is gone": `{"pull_request":{"id":999999999}}`,
+	} {
+		d := f.pendingDelivery(t)
+		testutil.Exec(t, db, `UPDATE webhook_deliveries SET payload = $2 WHERE id = $1`, d.ID, payload)
+		waiting[name] = d.ID
+	}
+
+	svc := service.NewWebhookService(f.store, config.WebhookConfig{AllowLocalNetworks: true})
+	if err := svc.RetryPending(context.Background()); err != nil {
+		t.Fatalf("RetryPending: %v", err)
+	}
+	for name, deliveryID := range waiting {
+		got, err := f.store.GetDeliveryByID(context.Background(), deliveryID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.AttemptCount != 1 || got.NextRetryAt != nil {
+			t.Errorf("%s: attempt %d, next retry %v; want it dropped after the first attempt", name, got.AttemptCount, got.NextRetryAt)
+		}
+	}
+	if n := f.hits.Load(); n != 0 {
+		t.Errorf("%d deliveries sent, want 0", n)
 	}
 }
 

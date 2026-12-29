@@ -137,7 +137,7 @@ func (s *seeder) seedIssue(r *seedRepo) error {
 			return nil, err
 		}
 		s.svcs.Notification.NotifyIssueComment(s.ctx, *r.Repository, *issue, p.ID, p.Username)
-		s.event(p, r, model.EventComment, map[string]any{"number": issue.Number, "kind": "issue", "body": body})
+		s.svcs.Event.RecordComment(s.ctx, r.Name, r.OwnerName, issue.Number, c)
 		return c, nil
 	})
 	if err != nil {
@@ -268,7 +268,7 @@ func (s *seeder) seedPull(r *seedRepo, f featureResult) error {
 			return nil, err
 		}
 		s.svcs.Notification.NotifyPRComment(s.ctx, *r.Repository, *pr, p.ID, p.Username)
-		s.event(p, r, model.EventComment, map[string]any{"number": pr.Number, "kind": "pull", "body": body})
+		s.svcs.Event.RecordComment(s.ctx, r.Name, r.OwnerName, pr.Number, c)
 		return c, nil
 	})
 	if err != nil {

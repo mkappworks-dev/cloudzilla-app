@@ -32,6 +32,19 @@ them for every repository the organization owns.
 There is no event for secret scanning: alerts reach admins as [notifications](./notifications.md), not webhooks (see
 [secret-scanning](./secret-scanning.md#notifications-and-audit)).
 
+Nothing is sent for a private issue: not when it is opened, closed or reopened, and not for its comments, to
+organization webhooks either. Up to v0.13.0 these were sent like any other. `refuseHiddenIssue` reads the `issue` object
+of the payload in `Dispatch`, in the retry worker and on manual redelivery, so a new event about an issue is covered as
+long as it carries that object. An issue that no longer exists counts as private, and a failed lookup sends nothing.
+
+A stored delivery is checked again before a retry or a redelivery (`refuseStored`), for its pull request too, which may
+have become private since. A waiting retry is dropped, and a redelivery gets a 422. The delivery stays in the log until
+[retention](#delivery) removes it.
+
+That check covers the issue and the pull request only. A stored `push`, `create`, `delete` or `workflow_run` delivery is
+not checked against a branch made private later, nor a comment's delivery against the comment being deleted, and a first
+delivery waiting in the queue is not checked again.
+
 Nothing is sent for a [private branch](./private-branches.md) or its pull requests, to organization webhooks either.
 Making the branch visible sends `create` for it, and merging a private pull request into a visible branch sends one
 `push` for that branch.
@@ -351,14 +364,14 @@ reach an organization hook: each checks `repo_id`.
 
 All webhook endpoints are under `/api/v1/repos/{owner}/{repo}/hooks`:
 
-| Method | Path                                                 | Auth      | Description                                                       |
-| ------ | ---------------------------------------------------- | --------- | ----------------------------------------------------------------- |
-| GET    | `/api/v1/repos/{owner}/{repo}/hooks/`                | CanManage | List webhooks for repo                                            |
-| POST   | `/api/v1/repos/{owner}/{repo}/hooks/`                | CanManage | Create webhook (`url`, `secret`, `events`); 400 for a refused URL |
-| PATCH  | `/api/v1/repos/{owner}/{repo}/hooks/{id}`            | CanManage | Update the event filter                                           |
-| DELETE | `/api/v1/repos/{owner}/{repo}/hooks/{id}`            | CanManage | Delete webhook                                                    |
-| GET    | `/api/v1/repos/{owner}/{repo}/hooks/{id}/deliveries` | CanManage | List delivery history                                             |
-| POST   | `/api/v1/repos/{owner}/{repo}/hooks/{id}/redeliver`  | CanManage | Redeliver the delivery named by `?delivery_id=`                   |
+| Method | Path                                                 | Auth      | Description                                                                                               |
+| ------ | ---------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/repos/{owner}/{repo}/hooks/`                | CanManage | List webhooks for repo                                                                                    |
+| POST   | `/api/v1/repos/{owner}/{repo}/hooks/`                | CanManage | Create webhook (`url`, `secret`, `events`); 400 for a refused URL                                         |
+| PATCH  | `/api/v1/repos/{owner}/{repo}/hooks/{id}`            | CanManage | Update the event filter                                                                                   |
+| DELETE | `/api/v1/repos/{owner}/{repo}/hooks/{id}`            | CanManage | Delete webhook                                                                                            |
+| GET    | `/api/v1/repos/{owner}/{repo}/hooks/{id}/deliveries` | CanManage | List delivery history                                                                                     |
+| POST   | `/api/v1/repos/{owner}/{repo}/hooks/{id}/redeliver`  | CanManage | Redeliver the delivery named by `?delivery_id=`; 422 when its issue or pull request is private or deleted |
 
 An organization's hooks are under `/api/v1/orgs/{org}/hooks` with the same verbs (list, create, `PATCH` events, delete,
 `/{id}/deliveries`, `/{id}/redeliver`), owner only; a token needs `repo:admin`. Creating one needs the same confirmation

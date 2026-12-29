@@ -101,9 +101,19 @@ type grammar struct {
 }
 
 func pool(load func() *ts.Language) func() *ts.ParserPool {
-	return sync.OnceValue(func() *ts.ParserPool {
-		return ts.NewParserPool(load(), ts.WithParserPoolTimeoutMicros(uint64(parseTimeout.Microseconds())), ts.WithParserPoolMemoryBudgetBytes(parseMemory))
-	})
+	return sync.OnceValue(func() *ts.ParserPool { return parsers(load()) })
+}
+
+func parsers(l *ts.Language) *ts.ParserPool {
+	return ts.NewParserPool(l, ts.WithParserPoolTimeoutMicros(uint64(parseTimeout.Microseconds())), ts.WithParserPoolMemoryBudgetBytes(parseMemory))
+}
+
+func (g *grammar) parse(src []byte, alone bool) (*ts.Tree, error) {
+	if !alone {
+		return g.pool().ParseStrict(src)
+	}
+	ts.DrainArenaPools()
+	return parsers(g.pool().Language()).ParseStrict(src)
 }
 
 func toEdge(s string) edge {

@@ -196,8 +196,8 @@ func TestEventStore_FeedIncludesInvolvedIssueOnUnwatchedRepo(t *testing.T) {
 	f := newEventFixture(t)
 	ctx := context.Background()
 	testutil.Exec(t, f.db,
-		`INSERT INTO issues (repo_id, number, author_id, title, body, state, visibility) VALUES ($1, 7, $2, 't', '', 'open', 'public')`,
-		f.bobPub, f.aliceID)
+		`INSERT INTO issues (repo_id, number, author_id, title, body, state, visibility) VALUES ($1, 7, $2, 't', '', 'open', 'public'), ($1, 8, $3, 't', '', 'open', 'public')`,
+		f.bobPub, f.aliceID, f.bobID)
 	involved := f.recordWithPayload(t, f.bobID, f.bobPub, model.EventIssueOpened, `{"number":7}`)
 	f.recordWithPayload(t, f.bobID, f.bobPub, model.EventIssueOpened, `{"number":8}`)
 
@@ -214,4 +214,19 @@ func (f eventFixture) recordWithPayload(t *testing.T, actor, repo int64, typ, pa
 		t.Fatalf("Record: %v", err)
 	}
 	return e.ID
+}
+
+func TestEventStore_RecordDropsAnEventWhoseSubjectIsGone(t *testing.T) {
+	f := newEventFixture(t)
+	gone := int64(1) << 60
+	for name, e := range map[string]*model.Event{
+		"issue":           {EventType: model.EventIssueOpened, Payload: []byte(`{"number":99}`)},
+		"issue's comment": {EventType: model.EventComment, Payload: []byte(`{"number":99,"kind":"issue"}`), CommentID: &gone},
+		"pull's comment":  {EventType: model.EventComment, Payload: []byte(`{"number":99,"kind":"pull"}`), CommentID: &gone},
+	} {
+		e.ActorID, e.RepoID = f.aliceID, &f.alicePub
+		if err := f.es.Record(context.Background(), e); err != nil || e.ID != 0 {
+			t.Errorf("%s: Record = %v, ID %d; want nothing recorded", name, err, e.ID)
+		}
+	}
 }

@@ -217,7 +217,7 @@ func (l *symbolLookup) search(ctx context.Context, repo *model.Repository, mayBu
 		return err
 	}
 	if listing.tooLarge {
-		return l.searchFolder(ctx, SymbolTooLarge)
+		return l.searchFolder(ctx, repo, SymbolTooLarge)
 	}
 	build := s.building(key)
 	if build == nil && !listing.complete.Load() {
@@ -228,13 +228,13 @@ func (l *symbolLookup) search(ctx context.Context, repo *model.Repository, mayBu
 		case len(missing) == 0:
 			listing.complete.Store(true)
 		case !mayBuild:
-			return l.searchFolder(ctx, SymbolVisitor)
+			return l.searchFolder(ctx, repo, SymbolVisitor)
 		case s.justFailed(key):
-			return l.searchFolder(ctx, SymbolFailed)
+			return l.searchFolder(ctx, repo, SymbolFailed)
 		default:
 			var room bool
 			if build, room = s.start(repo, l.commit.Hash, listing, folderOf(l.openPath), len(missing)); !room {
-				return l.searchFolder(ctx, SymbolBusy)
+				return l.searchFolder(ctx, repo, SymbolBusy)
 			}
 		}
 	}
@@ -264,7 +264,7 @@ func folderOf(filePath string) string {
 	return ""
 }
 
-func (l *symbolLookup) searchFolder(ctx context.Context, why SymbolReason) error {
+func (l *symbolLookup) searchFolder(ctx context.Context, repo *model.Repository, why SymbolReason) error {
 	l.answer.Scope, l.answer.Reason, l.answer.Folder = SymbolsFolder, why, folderOf(l.openPath)
 	tree, err := l.commit.Tree()
 	if err != nil {
@@ -292,7 +292,11 @@ func (l *symbolLookup) searchFolder(ctx context.Context, why SymbolReason) error
 	l.svc.touch(ctx, l.repoID, listing.blobs())
 	limited, cancel := context.WithTimeout(ctx, symbolFolderTimeout)
 	defer cancel()
-	err = l.svc.read(limited, l.repoID, l.repo, listing, l.answer.Folder, func(int, int) {})
+	objects, err := l.svc.openForReading(ctx, repo)
+	if err != nil {
+		return err
+	}
+	err = l.svc.read(limited, l.repoID, objects, listing, l.answer.Folder, func(int, int) {})
 	if err != nil {
 		if ctx.Err() != nil || limited.Err() == nil {
 			return err

@@ -271,3 +271,13 @@ func (s *WebhookStore) PullIsPrivate(ctx context.Context, pullID int64) (bool, e
 	}
 	return private, nil
 }
+
+// An issue that no longer exists is not public.
+func (s *WebhookStore) IssueIsPublic(ctx context.Context, issueID int64) (bool, error) {
+	var public bool
+	err := s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM issues WHERE id = $1 AND visibility = 'public')`, issueID).Scan(&public)
+	if err != nil {
+		return false, fmt.Errorf("issue is public: %w", err)
+	}
+	return public, nil
+}
