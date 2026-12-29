@@ -26,6 +26,7 @@ type DeletionService struct {
 	refs      *RefAccessService
 	symbols   *SymbolService
 
+	webhooks      *WebhookService
 	contributions *ContributionService
 	notif         *NotificationService
 }
@@ -42,6 +43,11 @@ func (s *DeletionService) WithBackend(b storage.Backend) *DeletionService {
 
 func (s *DeletionService) WithPulls(code *CodeService, pulls *store.PullStore, stacks *StackService, refs *RefAccessService, symbols *SymbolService) *DeletionService {
 	s.code, s.pulls, s.stacks, s.refs, s.symbols = code, pulls, stacks, refs, symbols
+	return s
+}
+
+func (s *DeletionService) WithWebhooks(webhooks *WebhookService) *DeletionService {
+	s.webhooks = webhooks
 	return s
 }
 
@@ -116,6 +122,7 @@ func (s *DeletionService) Delete(ctx context.Context, repo *model.Repository, ac
 	if err != nil {
 		return nil, err
 	}
+	go s.webhooks.DispatchDeleted(*repo, *item)
 	if item.AskedBy != 0 {
 		s.notif.NotifyDeletionDecided(ctx, *repo, model.NotifDeletionApproved, kind, number, item.Hidden, item.AskedBy, actor.UserID)
 	}

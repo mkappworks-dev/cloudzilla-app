@@ -206,6 +206,76 @@ func TestWebhookRetryPending_DropsWhatIsPrivateOrGone(t *testing.T) {
 	}
 }
 
+func TestWebhookDeleted_IsSentOnlyForWhatWasVisible(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	f := newWebhookFixture(t, http.StatusOK)
+	testutil.Exec(t, db, `INSERT INTO deleted_conversations (repo_id, kind, number, was_hidden)
+		VALUES ($1, 'issue', 1, FALSE), ($1, 'issue', 2, TRUE), ($1, 'pull', 3, FALSE), ($1, 'pull', 4, TRUE)`, f.repoID)
+	ctx := context.Background()
+	svc := service.NewWebhookService(f.store, config.WebhookConfig{AllowLocalNetworks: true})
+	hook, err := svc.Create(ctx, f.repoID, f.url, "", "issues,pull_request")
+	if err != nil {
+		t.Fatal(err)
+	}
+	type gone struct {
+		kind    string
+		number  int
+		visible bool
+	}
+	items := []gone{
+		{model.ThreadKindIssue, 1, true}, {model.ThreadKindIssue, 2, false}, {model.ThreadKindIssue, 5, false},
+		{model.ThreadKindPull, 3, true}, {model.ThreadKindPull, 4, false}, {model.ThreadKindPull, 1, false},
+	}
+
+	for _, g := range items {
+		svc.DispatchDeleted(model.Repository{ID: f.repoID}, model.DeletableConversation{ID: 999999999, Kind: g.kind, Number: g.number})
+	}
+	deadline := time.Now().Add(5 * time.Second)
+	for f.hits.Load() < 2 && time.Now().Before(deadline) {
+		time.Sleep(10 * time.Millisecond)
+	}
+	time.Sleep(100 * time.Millisecond)
+	if n := f.hits.Load(); n != 2 {
+		t.Fatalf("first attempts sent = %d, want 2", n)
+	}
+
+	stored := map[gone]int64{}
+	for _, g := range items {
+		key := map[string]string{model.ThreadKindIssue: "issue", model.ThreadKindPull: "pull_request"}[g.kind]
+		d := &model.WebhookDelivery{WebhookID: hook.ID, Event: "issues", ResponseCode: 500,
+			Payload: fmt.Sprintf(`{"action":"deleted",%q:{"id":999999999,"number":%d},"repository":{"id":%d}}`, key, g.number, f.repoID)}
+		if err := f.store.LogDelivery(ctx, d); err != nil {
+			t.Fatal(err)
+		}
+		due := time.Now().Add(-time.Minute)
+		if err := f.store.UpdateDeliveryRetry(ctx, d.ID, &due, 1, 500, ""); err != nil {
+			t.Fatal(err)
+		}
+		stored[g] = d.ID
+	}
+	if err := svc.RetryPending(ctx); err != nil {
+		t.Fatal(err)
+	}
+	for g, id := range stored {
+		d, err := f.store.GetDeliveryByID(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if sent := d.AttemptCount == 2 && d.ResponseCode == http.StatusOK; sent != g.visible || d.NextRetryAt != nil {
+			t.Errorf("%+v: retry sent = %v, next %v", g, sent, d.NextRetryAt)
+		}
+		if err := svc.RedeliverByID(ctx, id, f.repoID); g.visible != (err == nil) || !g.visible && !errors.Is(err, service.ErrHiddenDelivery) {
+			t.Errorf("%+v: redelivery = %v", g, err)
+		}
+		if g.visible {
+			f.waitForAttempt(t, id, 3)
+		}
+	}
+	if n := f.hits.Load(); n != 6 {
+		t.Errorf("deliveries sent = %d, want 6", n)
+	}
+}
+
 func TestWebhookDispatch_RecordsARedirectAndRetriesIt(t *testing.T) {
 	f := newWebhookFixture(t, http.StatusFound)
 	svc := service.NewWebhookService(f.store, config.WebhookConfig{AllowLocalNetworks: true})

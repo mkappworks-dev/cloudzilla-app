@@ -29,6 +29,9 @@ name an item and that it doesn't know, so a new table has to be added there. Wha
 request has answered (feed, notifications, webhooks) checks for the row in the same statement (`notDeleted`). Both lock
 the repository before the item, as deleting a repository does.
 
+Webhooks get [`deleted`](./webhooks.md#deleted-issues-and-pull-requests) with the number of the issue or pull request,
+unless it was private.
+
 ## What stays
 
 - **The number.** The next item never gets it.

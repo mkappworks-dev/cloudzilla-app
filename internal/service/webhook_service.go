@@ -204,16 +204,49 @@ func (s *WebhookService) Dispatch(repoID int64, event string, payload any) {
 var ErrHiddenDelivery = errors.New("this delivery is about a private or deleted issue or pull request, and is not sent")
 
 type payloadSubject struct {
-	ID int64 `json:"id"`
+	ID     int64 `json:"id"`
+	Number int   `json:"number"`
+}
+
+type payloadAbout struct {
+	Action     string          `json:"action"`
+	Issue      *payloadSubject `json:"issue"`
+	Pull       *payloadSubject `json:"pull_request"`
+	Repository payloadSubject  `json:"repository"`
+}
+
+func readAbout(payload []byte) (about payloadAbout, err error) {
+	if err := json.Unmarshal(payload, &about); err != nil {
+		return about, fmt.Errorf("read webhook payload: %w", err)
+	}
+	return about, nil
+}
+
+func (a payloadAbout) tellsOfDeletion() bool {
+	return a.Action == actionDeleted && (a.Issue != nil || a.Pull != nil)
+}
+
+// refuseDeletion asks the record, since the item itself is gone. Without a record nothing says that it was visible.
+func (s *WebhookService) refuseDeletion(ctx context.Context, a payloadAbout) error {
+	kind, item := model.ThreadKindIssue, a.Issue
+	if item == nil {
+		kind, item = model.ThreadKindPull, a.Pull
+	}
+	visible, err := s.webhooks.WasDeletedVisible(ctx, a.Repository.ID, kind, item.Number)
+	if err == nil && !visible {
+		return ErrHiddenDelivery
+	}
+	return err
 }
 
 // refuseHiddenIssue reads the issue from the payload itself, so that no event about one can skip the check.
 func (s *WebhookService) refuseHiddenIssue(ctx context.Context, payload []byte) error {
-	var about struct {
-		Issue *payloadSubject `json:"issue"`
+	about, err := readAbout(payload)
+	if err != nil {
+		return err
 	}
-	if err := json.Unmarshal(payload, &about); err != nil {
-		return fmt.Errorf("read webhook payload: %w", err)
+	if about.tellsOfDeletion() {
+		return s.refuseDeletion(ctx, about)
 	}
 	if about.Issue == nil {
 		return nil
@@ -233,13 +266,11 @@ func (s *WebhookService) refuseStored(ctx context.Context, payload string) error
 	if err := s.refuseHiddenIssue(ctx, []byte(payload)); err != nil {
 		return err
 	}
-	var about struct {
-		Pull *payloadSubject `json:"pull_request"`
+	about, err := readAbout([]byte(payload))
+	if err != nil {
+		return err
 	}
-	if err := json.Unmarshal([]byte(payload), &about); err != nil {
-		return fmt.Errorf("read webhook payload: %w", err)
-	}
-	if about.Pull == nil {
+	if about.Pull == nil || about.tellsOfDeletion() {
 		return nil
 	}
 	private, err := s.webhooks.PullIsPrivate(ctx, about.Pull.ID)
@@ -707,6 +738,24 @@ func (s *WebhookService) IssuePayload(action string, repo model.Repository, issu
 		"issue":      payload,
 		"repository": repositoryPayload(repo),
 	}
+}
+
+// DispatchDeleted must come after the deletion is committed: the check in Dispatch looks for its record.
+func (s *WebhookService) DispatchDeleted(repo model.Repository, item model.DeletableConversation) {
+	var event, key string
+	switch item.Kind {
+	case model.ThreadKindIssue:
+		event, key = "issues", "issue"
+	case model.ThreadKindPull:
+		event, key = "pull_request", "pull_request"
+	default:
+		return
+	}
+	s.Dispatch(repo.ID, event, map[string]any{
+		"action":     actionDeleted,
+		key:          map[string]any{"id": item.ID, "number": item.Number},
+		"repository": repositoryPayload(repo),
+	})
 }
 
 func (s *WebhookService) PullPayload(action string, repo model.Repository, pr model.PullRequest) map[string]any {

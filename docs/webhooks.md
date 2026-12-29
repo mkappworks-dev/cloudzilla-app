@@ -9,10 +9,11 @@ them for every repository the organization owns.
   the browser (new file, edit, rename, delete, profile README, applied suggestion). See [below](#push)
 - `issues` — fired on issue create, close, reopen, including closes by a closing keyword in a merged PR or a pushed
   commit (see [pr-merge](./pr-merge.md#closing-issues)), which fire on the issue's repo. A closed issue's `issue` has
-  `close_reason`, `completed` or `not_planned`
+  `close_reason`, `completed` or `not_planned`. Deleting one sends `deleted` (see
+  [below](#deleted-issues-and-pull-requests))
 - `pull_request` — fired on PR create, close, merge, `synchronize` when a push moves its head branch (see
-  [below](#pull_request-synchronize)), the stack actions (see [below](#pull_request-stack-actions)), and
-  `review_requested` or `review_request_removed` (see
+  [below](#pull_request-synchronize)), delete (see [below](#deleted-issues-and-pull-requests)), the stack actions (see
+  [below](#pull_request-stack-actions)), and `review_requested` or `review_request_removed` (see
   [below](#pull_request-review_requested-and-review_request_removed)). The payload's `pull_request` has `head_branch`,
   `base_branch` and `head_sha`, and `head_repo` (`id`, `full_name`, `fork: true`) when the head branch is in another
   repository. A fork pull request fires the base repository's hooks only; a push to the fork fires the fork's own `push`
@@ -32,10 +33,12 @@ them for every repository the organization owns.
 There is no event for secret scanning: alerts reach admins as [notifications](./notifications.md), not webhooks (see
 [secret-scanning](./secret-scanning.md#notifications-and-audit)).
 
-Nothing is sent for a private issue: not when it is opened, closed or reopened, and not for its comments, to
+Nothing is sent for a private issue: not when it is opened, closed, reopened or deleted, and not for its comments, to
 organization webhooks either. Up to v0.13.0 these were sent like any other. `refuseHiddenIssue` reads the `issue` object
 of the payload in `Dispatch`, in the retry worker and on manual redelivery, so a new event about an issue is covered as
 long as it carries that object. An issue that no longer exists counts as private, and a failed lookup sends nothing.
+Only [`deleted`](#deleted-issues-and-pull-requests) is about an item that is gone: for it the check asks
+`deleted_conversations` whether everybody who reads the repository could see the item.
 
 A stored delivery is checked again before a retry or a redelivery (`refuseStored`), for its pull request too, which may
 have become private since. A waiting retry is dropped, and a redelivery gets a 422. The delivery stays in the log until
@@ -177,6 +180,26 @@ arrive with their review in `pull_request_review`, and editing or deleting a com
   "repository": { "id": 12, "full_name": "alice/app", "…": "…" }
 }
 ```
+
+## Deleted issues and pull requests
+
+[Deleting](./deleting.md) an issue sends `issues`, and deleting a pull request sends `pull_request`, with
+`action: "deleted"`. The item has its `id` and `number` only, and no title, state or branch:
+
+```json
+{
+  "action": "deleted",
+  "issue": { "id": 40, "number": 7 },
+  "repository": { "id": 12, "full_name": "alice/app", "…": "…" }
+}
+```
+
+A pull request has `pull_request` in place of `issue`. It is sent once the deletion is committed, so a receiver can
+remove its own copy. Several items deleted at once send one delivery each. Nothing is sent for a private issue, a pull
+request on a private branch or a discussion.
+
+The stored deliveries about a deleted item are erased with it, waiting retries included, so they can't be sent again.
+The `deleted` one stays, and is retried and redelivered like any other.
 
 ## create and delete
 
@@ -398,6 +421,7 @@ Default events when `events` is omitted: `push,issues,pull_request`. A `PATCH` a
 - `PushPayload(repo, pusher, PushRef)` → `map[string]any`; `PushRefOf(gitRepo, cmd)` builds the `PushRef`
 - `RefPayload`, `CommentPayload`, `SynchronizePayload`, `RepositoryPayload` → `map[string]any`
 - `Ping(hook, key, scope)` — delivers `ping` to one hook; the create handlers call it
+- `DispatchDeleted(repo, item)` — sends `deleted` for an issue or a pull request, after the deletion is committed
 - `IssuePayload(action, repo, issue)` → `map[string]any`
 - `PullPayload(action, repo, pr)` → `map[string]any`
 - `WorkflowRunPayload(repo, run, runURL)` → `map[string]any`; sent by the callback `WorkflowRunService.WithCompleted`

@@ -382,7 +382,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		Attention:          attentionSvc,
 		Language:           languageSvc,
 		ImportedAuthor:     NewImportedAuthorService(stores.ImportedAuthor),
-		Deletion:           NewDeletionService(stores.Deletion, repoSvc).WithPulls(code, stores.Pull, stackSvc, refAccessSvc, symbolSvc).WithRequests(contributionSvc, notifSvc),
+		Deletion:           NewDeletionService(stores.Deletion, repoSvc).WithPulls(code, stores.Pull, stackSvc, refAccessSvc, symbolSvc).WithWebhooks(webhookSvc).WithRequests(contributionSvc, notifSvc),
 		Import:             NewImportService(repoSvc, stores.Import, cfg.Git, cfg.Import).WithSecrets(secrets).WithMirrors(mirrorSvc).WithSecretScans(secretScanSvc).WithLFS(lfsSvc).WithRecords(stores.ImportItem, stores.ImportedAuthor, attachmentSvc).WithReleaseAssets(releaseAssetSvc).WithRegistry(registrySvc),
 		IssueCloser:        issueCloser,
 		Health:             NewHealthService(stores.Health, cfg.Git.ReposRoot),
