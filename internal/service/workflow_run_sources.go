@@ -168,7 +168,7 @@ func (s *WorkflowRunService) finishFetch(ctx context.Context, runID int64, attem
 }
 
 func (s *WorkflowRunService) settleFetch(ctx context.Context, runID int64, attempt int, repo *model.Repository, res *resolution) error {
-	return s.runs.InTx(ctx, func(tx *store.WorkflowRunTx) error {
+	return s.runs.InTx(ctx, func(ctx context.Context, tx *store.WorkflowRunTx) error {
 		run, err := tx.LockRun(ctx, runID)
 		if err != nil || run.Attempt != attempt || run.FetchingSince == nil {
 			return err

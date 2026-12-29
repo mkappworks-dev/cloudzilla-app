@@ -15,9 +15,9 @@ var ErrOrgNameTaken = errors.New("name already taken")
 
 var ErrLastOrgOwner = errors.New("organization would have no owner")
 
-type OrgStore struct{ db *sql.DB }
+type OrgStore struct{ db txConn }
 
-func NewOrgStore(db *sql.DB) *OrgStore { return &OrgStore{db: db} }
+func NewOrgStore(db *sql.DB) *OrgStore { return &OrgStore{db: txConn{db}} }
 
 func (s *OrgStore) Create(ctx context.Context, o *model.Organization) error {
 	err := s.db.QueryRowContext(ctx,
@@ -369,7 +369,7 @@ var ErrOrgChanged = errors.New("organization changed since it was read")
 // The org row lock serializes two renames of one org; the owner-name trigger fails the update for a user's name and drops
 // any alias at newName.
 func (s *OrgStore) Rename(ctx context.Context, id int64, oldName, newName string, dirs OwnerDirs) error {
-	err := moveOwner(ctx, s.db, oldName, newName, dirs, func(tx *sql.Tx) error { return renameOrg(ctx, tx, id, oldName, newName) })
+	err := moveOwner(ctx, s.db.DB, oldName, newName, dirs, func(tx *sql.Tx) error { return renameOrg(ctx, tx, id, oldName, newName) })
 	if errors.Is(err, errOwnerMoveTargetTaken) {
 		return ErrOrgNameTaken
 	}

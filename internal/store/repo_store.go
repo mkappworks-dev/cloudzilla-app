@@ -83,11 +83,11 @@ func viewerID(u *int64) int64 {
 }
 
 type RepoStore struct {
-	db *sql.DB
+	db txConn
 }
 
 func NewRepoStore(database *sql.DB) *RepoStore {
-	return &RepoStore{db: database}
+	return &RepoStore{db: txConn{database}}
 }
 
 func (s *RepoStore) Create(ctx context.Context, r *model.Repository) error {
