@@ -124,7 +124,13 @@ func TestWebhookDispatch_OrgHookReceivesEveryOrgRepo(t *testing.T) {
 	}
 
 	f.svc.Dispatch(f.repoA.ID, "push", f.svc.PushPayload(f.repoA, "alice", service.PushRef{Ref: "refs/heads/main", After: "abc"}))
-	f.svc.Dispatch(f.repoB.ID, "issues", f.svc.IssuePayload("opened", f.repoB, model.Issue{Number: 1, Title: "t"}))
+	issue := model.Issue{Number: 1, Title: "t"}
+	if err := f.db.QueryRow(`INSERT INTO issues (repo_id, number, author_id, title) VALUES ($1, 1, $2, 't') RETURNING id`,
+		f.repoB.ID, testutil.SeedUser(t, f.db, "i"+testutil.UniqueSuffix(t))).Scan(&issue.ID); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { testutil.Exec(t, f.db, `DELETE FROM issues WHERE id = $1`, issue.ID) })
+	f.svc.Dispatch(f.repoB.ID, "issues", f.svc.IssuePayload("opened", f.repoB, issue))
 	f.svc.Dispatch(f.repoB.ID, "pull_request", f.svc.PullPayload("opened", f.repoB, model.PullRequest{Number: 2}))
 	f.svc.Dispatch(f.other.ID, "push", f.svc.PushPayload(f.other, "bob", service.PushRef{Ref: "refs/heads/main", After: "def"}))
 	f.svc.Dispatch(f.repoA.ID, "release", map[string]any{})
