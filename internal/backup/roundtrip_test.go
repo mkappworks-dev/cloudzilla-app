@@ -317,7 +317,8 @@ func mapsEqual(a, b map[string]string) bool {
 func TestRestore_ReportsRowsAndDirectoriesThatDisagree(t *testing.T) {
 	requirePgTools(t)
 	in := seededInstance(t)
-	dirs := gitDirs(t, in.reposRoot)
+	// A wiki has no row of its own to delete.
+	dirs := slices.DeleteFunc(gitDirs(t, in.reposRoot), func(d string) bool { return strings.HasSuffix(d, ".wiki.git") })
 	if len(dirs) < 2 {
 		t.Fatal("seed made fewer than two repositories")
 	}
