@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"crypto/tls"
+	"crypto/x509"
 	"fmt"
 	"html"
 	"mime"
@@ -20,8 +21,11 @@ import (
 type EmailService struct {
 	cfg     config.SMTPConfig
 	timeout time.Duration
-	baseURL string
-	unsub   unsubscribeKeys
+	// Tests set these two: port 465 can't be bound, and nil means the system's certificate authorities.
+	implicitTLS bool
+	rootCAs     *x509.CertPool
+	baseURL     string
+	unsub       unsubscribeKeys
 	// Tests swap send and deliver to observe what is sent.
 	send    func(to, subject, htmlBody string) error
 	deliver func(Email) error
@@ -33,7 +37,7 @@ type Email struct {
 }
 
 func NewEmailService(cfg config.SMTPConfig) *EmailService {
-	s := &EmailService{cfg: cfg, timeout: 30 * time.Second}
+	s := &EmailService{cfg: cfg, timeout: 30 * time.Second, implicitTLS: cfg.ImplicitTLS()}
 	s.send = s.Send
 	s.deliver = s.Deliver
 	return s
@@ -56,7 +60,7 @@ func headerValue(v string) string {
 	return strings.NewReplacer("\r", " ", "\n", " ").Replace(v)
 }
 
-// Deliver does what smtp.SendMail does, but under one deadline: anonymous
+// Deliver does what smtp.SendMail does, but under one deadline from connecting to QUIT: anonymous
 // visitors can trigger mail, and a stalled server would otherwise pin a
 // goroutine forever.
 func (s *EmailService) Deliver(m Email) error {
@@ -72,26 +76,12 @@ func (s *EmailService) Deliver(m Email) error {
 	}
 	msg := hdr.String() + "MIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\n\r\n" + m.HTML
 
-	conn, err := net.DialTimeout("tcp", net.JoinHostPort(s.cfg.Host, strconv.Itoa(s.cfg.Port)), s.timeout)
+	c, err := s.connect()
 	if err != nil {
-		return err
-	}
-	if err := conn.SetDeadline(time.Now().Add(s.timeout)); err != nil {
-		_ = conn.Close()
-		return err
-	}
-	c, err := smtp.NewClient(conn, s.cfg.Host)
-	if err != nil {
-		_ = conn.Close()
 		return err
 	}
 	defer func() { _ = c.Close() }()
 
-	if ok, _ := c.Extension("STARTTLS"); ok {
-		if err := c.StartTLS(&tls.Config{ServerName: s.cfg.Host}); err != nil {
-			return err
-		}
-	}
 	if ok, _ := c.Extension("AUTH"); ok {
 		if err := c.Auth(smtp.PlainAuth("", s.cfg.Username, s.cfg.Password, s.cfg.Host)); err != nil {
 			return err
@@ -114,6 +104,57 @@ func (s *EmailService) Deliver(m Email) error {
 		return err
 	}
 	return c.Quit()
+}
+
+// connect returns a client ready for the login. With smtp.tls on, its connection is always encrypted.
+func (s *EmailService) connect() (*smtp.Client, error) {
+	addr := net.JoinHostPort(s.cfg.Host, strconv.Itoa(s.cfg.Port))
+	deadline := time.Now().Add(s.timeout)
+	conn, err := (&net.Dialer{Deadline: deadline}).Dial("tcp", addr)
+	if err != nil {
+		return nil, err
+	}
+	c, err := s.newClient(conn, addr, deadline)
+	if err != nil {
+		_ = conn.Close()
+		return nil, err
+	}
+	return c, nil
+}
+
+func (s *EmailService) newClient(conn net.Conn, addr string, deadline time.Time) (*smtp.Client, error) {
+	if err := conn.SetDeadline(deadline); err != nil {
+		return nil, err
+	}
+	tlsConfig := &tls.Config{ServerName: s.cfg.Host, RootCAs: s.rootCAs, MinVersion: tls.VersionTLS12}
+	if s.implicitTLS {
+		tlsConn := tls.Client(conn, tlsConfig)
+		if err := tlsConn.Handshake(); err != nil {
+			return nil, fmt.Errorf("smtp.tls is on, but the TLS handshake with %s failed: %w", addr, err)
+		}
+		return smtp.NewClient(tlsConn, s.cfg.Host)
+	}
+	c, err := smtp.NewClient(conn, s.cfg.Host)
+	if err != nil {
+		return nil, err
+	}
+	// Extension hides a failed greeting, which would read as a server without STARTTLS.
+	if err := c.Hello("localhost"); err != nil {
+		return nil, err
+	}
+	offered, _ := c.Extension("STARTTLS")
+	switch {
+	case offered:
+		if err := c.StartTLS(tlsConfig); err != nil {
+			if s.cfg.TLS {
+				return nil, fmt.Errorf("smtp.tls is on, but STARTTLS with %s failed: %w", addr, err)
+			}
+			return nil, err
+		}
+	case s.cfg.TLS:
+		return nil, fmt.Errorf("smtp.tls is on, but %s does not offer STARTTLS, so no email was sent", addr)
+	}
+	return c, nil
 }
 
 func (s *EmailService) SendNotification(ctx context.Context, user *model.User, notif *model.Notification) error {
