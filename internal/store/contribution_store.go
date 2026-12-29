@@ -9,9 +9,9 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-type ContributionStore struct{ db *sql.DB }
+type ContributionStore struct{ db txConn }
 
-func NewContributionStore(db *sql.DB) *ContributionStore { return &ContributionStore{db: db} }
+func NewContributionStore(db *sql.DB) *ContributionStore { return &ContributionStore{db: txConn{db}} }
 
 func (s *ContributionStore) Levels(ctx context.Context, repoID int64) (model.ContributionLevels, error) {
 	return getContributionLevels(ctx, s.db, repoID)

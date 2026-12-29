@@ -14,11 +14,11 @@ type dbExec interface {
 }
 
 type RepoAliasStore struct {
-	db *sql.DB
+	db txConn
 }
 
 func NewRepoAliasStore(database *sql.DB) *RepoAliasStore {
-	return &RepoAliasStore{db: database}
+	return &RepoAliasStore{db: txConn{database}}
 }
 
 func (s *RepoAliasStore) Resolve(ctx context.Context, ownerName, name string) (*model.Repository, error) {
@@ -58,7 +58,7 @@ func (s *RepoAliasStore) Resolve(ctx context.Context, ownerName, name string) (*
 	if err != nil {
 		return nil, fmt.Errorf("repo alias resolve: %w", err)
 	}
-	return NewRepoStore(s.db).GetByID(ctx, repoID)
+	return NewRepoStore(s.db.DB).GetByID(ctx, repoID)
 }
 
 func (s *RepoAliasStore) Add(ctx context.Context, repoID int64, ownerName, name string) error {

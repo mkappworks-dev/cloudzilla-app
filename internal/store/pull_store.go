@@ -29,11 +29,11 @@ type PullListItem struct {
 }
 
 type PullStore struct {
-	db *sql.DB
+	db txConn
 }
 
 func NewPullStore(database *sql.DB) *PullStore {
-	return &PullStore{db: database}
+	return &PullStore{db: txConn{database}}
 }
 
 func headRepoID(pr *model.PullRequest) int64 {

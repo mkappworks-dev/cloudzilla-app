@@ -20,11 +20,11 @@ var (
 )
 
 type InviteListStore struct {
-	db *sql.DB
+	db txConn
 }
 
 func NewInviteListStore(database *sql.DB) *InviteListStore {
-	return &InviteListStore{db: database}
+	return &InviteListStore{db: txConn{database}}
 }
 
 func (s *InviteListStore) Create(ctx context.Context, repoID, createdBy int64) (*model.InviteList, error) {

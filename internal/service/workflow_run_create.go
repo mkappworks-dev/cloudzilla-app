@@ -352,7 +352,7 @@ func (s *WorkflowRunService) createRun(ctx context.Context, repo *model.Reposito
 	}
 	// Otherwise a branch that becomes private now would not take this Run with it.
 	err := s.code.refAccess.whileNoneTurnsPrivate(repo.ID, func() error {
-		return s.runs.InTx(ctx, func(tx *store.WorkflowRunTx) error {
+		return s.runs.InTx(ctx, func(ctx context.Context, tx *store.WorkflowRunTx) error {
 			return s.persistRun(ctx, tx, repo, run, res, t.private)
 		})
 	})
@@ -387,7 +387,7 @@ func (s *WorkflowRunService) passSkippedChecks(ctx context.Context, repo *model.
 	if err != nil {
 		return err
 	}
-	return s.runs.InTx(ctx, func(tx *store.WorkflowRunTx) error {
+	return s.runs.InTx(ctx, func(ctx context.Context, tx *store.WorkflowRunTx) error {
 		for _, j := range wf.Jobs {
 			if j.Call != nil {
 				continue
@@ -633,7 +633,7 @@ func (s *WorkflowRunService) Rerun(ctx context.Context, repo *model.Repository, 
 	if err != nil {
 		return err
 	}
-	return s.mutateRun(ctx, repo, number, userID, func(tx *store.WorkflowRunTx, run *model.WorkflowRun) error {
+	return s.mutateRun(ctx, repo, number, userID, func(ctx context.Context, tx *store.WorkflowRunTx, run *model.WorkflowRun) error {
 		if run.NoSecrets && jobgrant.For(ctx, userID) != nil {
 			return ErrWorkflowForbidden
 		}

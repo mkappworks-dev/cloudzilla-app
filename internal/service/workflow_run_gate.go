@@ -251,7 +251,7 @@ func (s *WorkflowRunService) recheckGates(ctx context.Context, runIDs []int64) e
 }
 
 func (s *WorkflowRunService) recheckGate(ctx context.Context, runID int64) error {
-	return s.runs.InTx(ctx, func(tx *store.WorkflowRunTx) error {
+	return s.runs.InTx(ctx, func(ctx context.Context, tx *store.WorkflowRunTx) error {
 		run, err := tx.TryLockRun(ctx, runID)
 		if err != nil || run == nil {
 			return err

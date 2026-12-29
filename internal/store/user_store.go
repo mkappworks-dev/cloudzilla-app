@@ -28,11 +28,11 @@ const (
 )
 
 type UserStore struct {
-	db *sql.DB
+	db txConn
 }
 
 func NewUserStore(database *sql.DB) *UserStore {
-	return &UserStore{db: database}
+	return &UserStore{db: txConn{database}}
 }
 
 // Every full model.User load goes through userColumns and scanUser, so a new users column is added to both.

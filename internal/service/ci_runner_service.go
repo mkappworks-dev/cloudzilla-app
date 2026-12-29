@@ -230,7 +230,7 @@ func (s *CIRunnerService) Claim(ctx context.Context, runner *model.CIRunner, req
 	var spec *runnerapi.JobSpec
 	claim := model.JobClaim{Labels: labels, Protocol: req.Protocol, RunnerID: &runner.ID, RepoID: runner.RepoID, OrgID: runner.OrgID}
 	var refused *model.WorkflowJob
-	prepare := func(job *model.WorkflowJob) (err error) {
+	prepare := func(ctx context.Context, job *model.WorkflowJob) (err error) {
 		refused = job
 		if spec, err = s.jobSpec(ctx, job, raw, workflowToken); err == nil && workflowToken != "" {
 			spec.WorkflowToken, spec.Permissions = workflowToken, jobPermissions(job)

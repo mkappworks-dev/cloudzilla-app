@@ -10,9 +10,11 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-type CIActionSourceStore struct{ db *sql.DB }
+type CIActionSourceStore struct{ db txConn }
 
-func NewCIActionSourceStore(db *sql.DB) *CIActionSourceStore { return &CIActionSourceStore{db: db} }
+func NewCIActionSourceStore(db *sql.DB) *CIActionSourceStore {
+	return &CIActionSourceStore{db: txConn{db}}
+}
 
 // Use marks the copy as used and returns it, or nil when there is none.
 func (s *CIActionSourceStore) Use(ctx context.Context, host, path, sha string) (*model.CIActionSource, error) {
