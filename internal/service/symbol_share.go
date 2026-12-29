@@ -15,6 +15,7 @@ const (
 	symbolShareWindow = time.Minute
 	// Everybody together has symbols.MaxParses minutes in a window, so this is a quarter.
 	symbolParseShare = symbolShareWindow * symbols.MaxParses / 4
+	symbolTurnWait   = 5 * time.Second
 	symbolTurnRetry  = 5 * time.Second
 )
 
@@ -30,6 +31,7 @@ type symbolWork int
 
 const (
 	symbolLookups symbolWork = iota
+	symbolFolders
 	symbolOutlines
 	symbolNameSearches
 )
@@ -84,12 +86,17 @@ func (s *symbolShares) turn(ctx context.Context, work symbolWork, person string)
 			delete(s.turns, key)
 		}
 	}
+	timer := time.NewTimer(symbolTurnWait)
+	defer timer.Stop()
 	select {
 	case t.taken <- struct{}{}:
 		return func() {
 			<-t.taken
 			leave()
 		}, nil
+	case <-timer.C:
+		leave()
+		return nil, &SymbolLimitError{symbolTurnRetry}
 	case <-ctx.Done():
 		leave()
 		return nil, ctx.Err()

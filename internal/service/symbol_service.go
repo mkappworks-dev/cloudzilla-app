@@ -342,7 +342,7 @@ func (s *SymbolService) coverFolder(ctx context.Context, repo *model.Repository,
 	if err != nil || len(missing) == 0 {
 		return reach, listing, err
 	}
-	metered, done, err := s.parseTurn(ctx, symbolLookups, person)
+	metered, done, err := s.parseTurn(ctx, symbolFolders, person)
 	if err != nil {
 		return reach, nil, err
 	}

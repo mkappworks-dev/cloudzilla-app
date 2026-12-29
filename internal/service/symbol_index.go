@@ -363,17 +363,38 @@ func (s *SymbolService) next(ctx context.Context) (context.Context, *symbolBuild
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for ctx.Err() == nil {
-		for i, b := range s.waiting {
-			if !s.running[b.key.repoID] {
-				s.waiting = append(s.waiting[:i:i], s.waiting[i+1:]...)
-				s.running[b.key.repoID] = true
-				ctx, b.cancel = context.WithCancel(ctx)
-				return ctx, b
-			}
+		if i := s.nextWaiting(); i >= 0 {
+			b := s.waiting[i]
+			s.waiting = append(s.waiting[:i:i], s.waiting[i+1:]...)
+			s.running[b.key.repoID] = true
+			ctx, b.cancel = context.WithCancel(ctx)
+			return ctx, b
 		}
 		s.wake.Wait()
 	}
 	return ctx, nil
+}
+
+func (s *SymbolService) nextWaiting() int {
+	busy := map[string]bool{}
+	for _, b := range s.builds {
+		if b.cancel != nil {
+			busy[b.person] = true
+		}
+	}
+	first := -1
+	for i, b := range s.waiting {
+		if s.running[b.key.repoID] {
+			continue
+		}
+		if !busy[b.person] {
+			return i
+		}
+		if first < 0 {
+			first = i
+		}
+	}
+	return first
 }
 
 func (s *SymbolService) Stop(repoID int64) []*symbolBuild {

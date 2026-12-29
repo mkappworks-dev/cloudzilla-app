@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -51,6 +52,7 @@ func TestSymbolShares_Turns(t *testing.T) {
 	wantLimit(t, "one more than may wait", err, symbolTurnRetry)
 	take(context.Background(), symbolLookups, "b")()
 	take(context.Background(), symbolOutlines, "a")()
+	take(context.Background(), symbolFolders, "a")()
 
 	leave()
 	for range symbolOwnWaiting {
@@ -61,6 +63,43 @@ func TestSymbolShares_Turns(t *testing.T) {
 	first()
 	if len(s.turns) != 0 {
 		t.Errorf("%d turns are kept after everybody left", len(s.turns))
+	}
+}
+
+func TestSymbolShares_WaitingEnds(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		s := newSymbolShares()
+		done, err := s.turn(t.Context(), symbolLookups, "a")
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = s.turn(t.Context(), symbolLookups, "a")
+		wantLimit(t, "a turn that doesn't come", err, symbolTurnRetry)
+		done()
+		if len(s.turns) != 0 {
+			t.Error("a turn is kept")
+		}
+	})
+}
+
+func TestSymbolBuilds_PersonWithNothingRunningGoesFirst(t *testing.T) {
+	build := func(repo int64, person string) *symbolBuild {
+		return &symbolBuild{key: symbolCommit{repoID: repo}, person: person}
+	}
+	running := build(1, "a")
+	running.cancel = func() {}
+	s := &SymbolService{running: map[int64]bool{1: true}, builds: map[symbolCommit]*symbolBuild{running.key: running}}
+	s.waiting = []*symbolBuild{build(1, "b"), build(2, "a"), build(3, "a"), build(4, "b")}
+	if i := s.nextWaiting(); i != 3 {
+		t.Errorf("got %d, want the other person's", i)
+	}
+	s.waiting = s.waiting[:3]
+	if i := s.nextWaiting(); i != 1 {
+		t.Errorf("got %d, want the first whose repository is free", i)
+	}
+	s.waiting = s.waiting[:1]
+	if i := s.nextWaiting(); i != -1 {
+		t.Errorf("got %d, want none", i)
 	}
 }
 

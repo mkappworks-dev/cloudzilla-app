@@ -95,7 +95,8 @@ reads what changed.
 
 A build that takes longer than 400 ms goes on in the background. The box answers from the open file, and a search from
 the files read so far. Both ask again until the rest is there. `code_navigation.concurrent_builds` commits are read at
-once, one per repository, and 20 more can wait. One person has five of them at most, running and waiting.
+once, one per repository, and 20 more can wait. One person has five of them at most, running and waiting, and somebody
+with none running goes first.
 
 The box and the field say so when they cover only the open file and its folder:
 
@@ -144,12 +145,13 @@ commit.
 A person is an account, or for somebody signed out an IPv4 address or an IPv6 /64, as for the limits on requests. The
 limits are kept in memory, so each instance has its own (`symbolShares`).
 
-- **One request of a kind at a time**: a lookup, an outline and a search each. The next ones wait for it before they
-  enter a queue that everybody shares, and ten can wait. So however many requests one person sends, anybody else waits
-  for two or three of that person's parses at most.
+- **One request of a kind at a time**: a lookup, the reading of a folder, an outline and a search each. The next ones
+  wait for it before they enter a queue that everybody shares. Ten can wait, for 5 seconds each. So however many
+  requests one person sends, they add four parses to that queue at most.
 - **A quarter of the parsing time**: 30 seconds a minute, out of the 60 that each of the two parses has. A file that is
-  parsed alone counts twice. Waiting is free, and so is reading a commit in the background, which has its limit of five.
-  A search only parses when it reads a folder.
+  parsed alone counts twice. Waiting is free. A search only parses when it reads a folder.
+- **Reading commits in the background** isn't part of that time. One person has five commits at most, and somebody with
+  none being read goes first.
 
 Over a limit the answer is `429` with `Retry-After`, and the page says that the limit for one person is reached. A click
 takes 0.4 to 0.9 ms of parsing at the median and 23 to 37 ms for the slowest file in a hundred, so 60 a minute stay far

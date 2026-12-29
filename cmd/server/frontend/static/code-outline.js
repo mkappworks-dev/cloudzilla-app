@@ -36,7 +36,7 @@
     fetch(url, { signal: asked.signal }).then(function (res) {
       if (res.ok) return res.text().then(function (html) { answer = html; });
       if (res.status === 503) return template('outline-busy');
-      if (res.status === 429) return failure('You’ve reached the limit for one person. Wait a minute first.');
+      if (res.status === 429) return failure('You’ve reached the limit for one person. Wait ' + (res.headers.get('Retry-After') > 10 ? 'a minute' : 'a moment') + ' first.');
       if (res.status === 404) return failure('This file isn’t available any more.');
       return failure('That didn’t work (HTTP ' + res.status + ').');
     }).catch(function (e) {

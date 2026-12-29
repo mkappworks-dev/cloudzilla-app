@@ -311,9 +311,11 @@ func TestMetered(t *testing.T) {
 		t.Fatal(err)
 	}
 	const wait = 100 * time.Millisecond
+	start := time.Now()
 	time.AfterFunc(wait, func() { slots.Release(MaxParses) })
-	took := parse(10)
-	if len(spent) != 1 || spent[0] <= 0 || spent[0] > took-wait/2 {
+	parse(10)
+	took := time.Since(start)
+	if len(spent) != 1 || spent[0] <= 0 || spent[0] > took-wait {
 		t.Errorf("spent %v of %v, most of it waiting", spent, took)
 	}
 	took = parse(aloneBytes)
