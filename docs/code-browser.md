@@ -162,9 +162,10 @@ counts matches, and every page scans from the tip. The scan stops at the first o
 The last two set `Truncated`. The page then says "Searched the latest 10,000 commits" (the real count) instead of
 showing an unexplained short or empty list.
 
-`since:` ends the walk after a run of `rangeWalkSlop` commits whose committer date is before it. A rebased run authored
-long ago comes before newer work, so stopping on author dates would end too early. On a 100k-commit history, the
-benchmark put the capped scan at ~0.3-0.6 s and ~136 MB, the same as `GetCommits` at that depth.
+`since:` ends the walk after a run of `rangeWalkSlop` commits whose committer date is before it. The walk can reach a
+rebased run, authored long ago, before it reaches newer work. Stopping on author dates would therefore end too early. On
+a 100k-commit history, the benchmark put the capped scan at ~0.3-0.6 s and ~136 MB, the same as `GetCommits` at that
+depth.
 
 A row with two or more parents shows a `Merge` badge (tooltip "Merged <short second parent>") and "merged <second
 parent>" in its meta line, with or without a filter. `/commits/{ref}/{path...}` still ignores the path, filtered or not.
@@ -479,13 +480,13 @@ script on the Branches tab sends `/refs#tags` there.
 | DELETE | `/api/v1/repos/{owner}/{repo}/tags?name=…`     | Delete tag                                 |
 
 `CreateBranch`, `CreateTag` and `CommitFile` (when it creates a branch) refuse a name `git check-ref-format` rejects,
-with `gitref.ErrInvalidName`. The create endpoints answer 422. Such a name has one of these:
+with `gitref.ErrInvalidName`. The create endpoints answer 422. Examples of what makes a name invalid:
 
 - `..`, a space, any of `~^:?*[\`, or `@{`
 - a part that starts with `.` or ends in `.lock`
 - a trailing `.`
-- for branches, a leading `-`, or the name `HEAD` go-git alone would store them, and a git client could then fail to
-  clone or fetch. Releases create their tag through `CreateTag`, so the same check backs them.
+- for branches, a leading `-`, or the name `HEAD` go-git alone would store such a name, and a git client could then fail
+  to clone or fetch. Releases create their tag through `CreateTag`, so the same check backs them.
 
 HTMX responses swap `BranchesList` into `#branches-list` or `TagsList` into `#tags-list`, and update that tab's count
 out of band.

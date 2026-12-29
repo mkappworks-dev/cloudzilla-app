@@ -160,8 +160,8 @@ The merge box offers the strategies `CodeService.Mergeability` allows. A click s
 
 HTMX callers get `204`.
 
-A conflict or a missing branch is `422`. It is `409`, and the PR stays open, when a push moved the base branch during
-the merge. The same holds when a push moved the head branch since its statuses were checked (see below).
+A conflict or a missing branch is `422`. The answer is `409`, and the PR stays open, in two cases: a push moved the base
+branch during the merge, or a push moved the head branch since its statuses were checked (see below).
 
 **HTMX responses:** `UpdatePull` (merge, close, reopen, draft toggle, auto-merge) and `SubmitReview` answer an HTMX
 request with `204 No Content`. The page's `hx-on::after:request` stores a toast in `sessionStorage` and reloads. The
@@ -300,8 +300,8 @@ Once auto-merge is armed (`boxStateOf`), the header depends on what the pull req
 
 - **It only has to wait:** every viewer sees a neutral header that says "Will merge after 1 more approval". It also
   names the strategy and who turned auto-merge on.
-- **It needs a person first** (conflicts, a restack, requested changes, failing checks): it keeps its own header and
-  says so in the footer. The same holds when the armed strategy no longer fits.
+- **It needs a person first** (conflicts, a restack, requested changes, failing checks): it keeps its own header, and
+  the footer says that auto-merge is on. The same holds when the armed strategy no longer fits.
 
 **Colours.** Merging is the only green button. Ready for review is the solid black or white one on a clean draft and
 outlined while the draft has something to fix. A merged pull request is purple, an Outdated thread grey, and a file that
@@ -451,10 +451,10 @@ With `allow_admin_bypass` on, a repository admin skips all of these and the revi
 recorded as in [git-transport](./git-transport.md#concurrent-ref-updates): only once the ordinary check has refused, and
 in the audit log as `branch_protection.bypass`.
 
-**Push rules** ([repo-rules](./repo-rules.md)): `mergePull` checks these too, a fork's commits against whoever merges,
-and every squash title. The box shows the refusal as a blocker when no method on offer would pass. Unlike the checks
-above, the rules judge auto-merge as nobody here, since its head can change after someone turned it on. `mergePull`
-leaves a refused one open. Turning auto-merge on for a pull request it couldn't merge answers `422`.
+**Push rules** ([repo-rules](./repo-rules.md)): `mergePull` checks these too. It checks a fork's commits against whoever
+merges, and it checks every squash title. The box shows the refusal as a blocker when no method on offer would pass.
+Unlike the checks above, the rules judge auto-merge as nobody here, since its head can change after someone turned it
+on. `mergePull` leaves a refused one open. Turning auto-merge on for a pull request it couldn't merge answers `422`.
 
 **Push protection** scans the commits no branch or tag holds, after the push rules, and refuses a merge that adds a
 blocked secret. See [secret-scanning](./secret-scanning.md#branches-and-tags-the-server-moves).
@@ -497,7 +497,7 @@ identically.
 | `mode`          | the sides differ in file mode                         | one side's mode and content |
 
 `PullConflicts.Unresolvable` reports a conflict the page can't express, with its path and cause, and the merge box keeps
-the command steps. These are:
+the command steps. The page can't express these conflicts:
 
 - a file against a directory
 - a symlink or submodule
@@ -583,8 +583,8 @@ Each write is conditional on the `anchor_blob` it read, so a slower request can'
 even if a later push restores the line. The server doesn't re-anchor threads on merged and closed pull requests.
 
 An Outdated thread, and one whose line is in no hunk, renders collapsed above its file's first hunk. The Outdated one
-has an "Outdated" pill. A thread on a file no longer in the diff renders above the first file. Readers can still reply
-to all of these and resolve them.
+has an "Outdated" pill. A thread on a file no longer in the diff renders above the first file. All of these threads
+still take replies and can still be resolved.
 
 Applying a suggestion, alone or in a batch, answers `409` in two cases: its thread is Outdated, or its `anchor_blob` is
 not the head's current blob for the path. Reloading the Files tab re-anchors it.

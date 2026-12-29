@@ -28,7 +28,7 @@ A superadmin sets LDAP and SAML up at `/admin/sso` ([settings and the on/off swi
 
 - LDAP group mapping, periodic role sync and the test-connection check
 - [SCIM](./sso.md#scim), which lets the identity provider create and suspend accounts
-- [mapping its groups to teams](./sso.md#mapping-groups-to-organizations-and-teams)
+- [mapping the identity provider's groups to teams](./sso.md#mapping-groups-to-organizations-and-teams)
 
 Usernames and organization names follow one rule and share one case-insensitive namespace. See [Usernames](#usernames).
 
@@ -248,9 +248,10 @@ Any of these accounts can add a passkey and confirm with that from then on.
 
 Codes, emailed or from a sign-in, are six digits and work once. The server stores them only as a bcrypt hash
 (`users.reauth_code_*`), and wrong guesses count against the same failure limit. A stolen session can't read the mailbox
-or sign in as the owner at the provider. An account has none of these when the instance turned off its sign-in provider
-and has no email. The server then refuses it (`reauth_unavailable`) rather than letting it through. Google linking by
-email also excludes accounts without a password (see [Google OAuth Sign-in](#google-oauth-sign-in)).
+or sign in as the owner at the provider. An account can be left with none of these, because the instance turned off its
+sign-in provider and has no email. The server refuses such an account (`reauth_unavailable`) rather than letting it
+through. Google linking by email also excludes accounts without a password (see
+[Google OAuth Sign-in](#google-oauth-sign-in)).
 
 **Personal access tokens** are held to the scopes they were created with ([scopes](#token-scopes)). Only a token created
 with **`repo:admin`** reaches the routes for administering repositories and organizations: collaborators, deploy keys,
@@ -384,8 +385,8 @@ that interrupts the flow can return to the confirm page. The code is never in a 
   ([Confirming sensitive actions](#confirming-sensitive-actions)) and shares its limit. A wrong confirmation gets `403`,
   and five failures in 15 minutes get `429`. Denying needs none.
 - The user can remove scopes, never add them. The server drops submitted scopes outside the request, so it ignores a
-  forged `repo:admin`. It refuses `repo:admin` at code request too. At least one must remain, otherwise `400`. That
-  check runs before the confirmation, so it doesn't spend an attempt.
+  forged `repo:admin`. It refuses `repo:admin` at code request too. At least one scope must remain, otherwise the answer
+  is `400`. That check runs before the confirmation, so it doesn't spend an attempt.
 - A failed confirmation re-renders the page with only the submitted scopes ticked.
 - A grant answered between the lookup and the decision gets `410`. A grant already answered before the POST clears the
   cookie and redirects `303` to `/login/device`. `GET /login/device/approve` (where a provider sign-in lands after a
@@ -423,11 +424,11 @@ Account settings → Security → **Change password** posts to `POST /settings/p
    simultaneous changes with the same old password, only one succeeds.
 
 Every session ends ([Ending sessions](#ending-sessions)) and the current browser gets a fresh cookie. Someone else who
-knew the old password is therefore signed out. The handler writes `user.password.change` to the audit log, and mails the
-account a notice.
+knew the old password is therefore signed out. The handler writes `user.password.change` to the audit log.
+`UserService.ChangePassword` mails the account a notice.
 
-Accounts without a password (created by Google, LDAP or SAML sign-up) can't set one here. Nothing could confirm it, so a
-stolen session could add a password sign-in.
+Accounts without a password (created by Google, LDAP or SAML sign-up) can't set one here. Nothing could confirm the
+change. If the page allowed it, a stolen session could add a password sign-in.
 
 ### Resetting a forgotten password
 
@@ -487,16 +488,16 @@ form naming the account. `POST` does this in order:
 3. In one transaction, with the user row locked first, it re-checks the link, marks it used, sets the hash and bumps
    `session_version`. For an emailed link only, it also sets `email_verified_at` if it was unset. Only the mailbox's
    owner could open an emailed link, but a link handed over by an admin proves nothing about the address. A failed check
-   leaves the link usable, but a valid backup code is used up as soon as it is checked. Both respond with
-   `Referrer-Policy: no-referrer` and `Cache-Control: no-store`. An expired link answers 410 and any other unusable
-   one 400. Success redirects to `/login?reset=done`, signs nobody in, writes `user.password.reset` (`issued_by`) to the
-   audit log, and mails the account a notice. Sign-in still asks 2FA accounts for a code. Passkeys, personal access
-   tokens, SSH keys and OAuth app grants keep working, and the notice says so and links to them.
+   leaves the link usable, but a valid backup code is used up as soon as it is checked. Both the `GET` and the `POST`
+   respond with `Referrer-Policy: no-referrer` and `Cache-Control: no-store`. An expired link answers 410 and any other
+   unusable one 400. Success redirects to `/login?reset=done`, signs nobody in, writes `user.password.reset`
+   (`issued_by`) to the audit log, and mails the account a notice. Sign-in still asks 2FA accounts for a code. Passkeys,
+   personal access tokens, SSH keys and OAuth app grants keep working, and the notice says so and links to them.
 
 **Issued by an admin.** A superadmin can issue a link from `/admin/users/{username}` (see
-[Managing accounts](#managing-accounts)), with or without SMTP. The page shows the admin the link once and never emails
-it, since the action is for users whose mail doesn't reach them. With SMTP on, the account is emailed a notice that an
-administrator issued one, without the link. Refusals and the audit entry are under
+[Managing accounts](#managing-accounts)), with or without SMTP. The server shows the admin the link once and never
+emails it, since the action is for users whose mail doesn't reach them. With SMTP on, the account is emailed a notice
+that an administrator issued one, without the link. Refusals and the audit entry are under
 [Managing accounts](#managing-accounts). A 2FA account still needs its code to use the link.
 
 **From the CLI.** `cz-admin password-reset-link <username>` prints a 24-hour link to pass on by hand
@@ -519,8 +520,8 @@ existed read as version 0.
 
 Account settings → Sessions → **Sign out other sessions** (`POST /settings/sessions/revoke`) bumps the version, sets a
 fresh cookie for the current browser, and writes `user.sessions.revoke` to the audit log. Changing or resetting the
-password bumps it too. Passkeys, personal access tokens, SSH keys and OAuth app grants are not sessions. The user
-revokes them in their own sections.
+password bumps it too. Passkeys, personal access tokens, SSH keys and OAuth app grants are not sessions. Each is revoked
+in its own section.
 
 ### JWT Claims
 
@@ -553,9 +554,9 @@ Request → Metrics → RequestID → SecurityHeaders → ClientIP → Recoverer
 - **IPAllowlist**: Refuses addresses outside the [IP allowlist](#ip-allowlist) with a one-line `403`, before rate
   limiting and the setup redirect.
 - **MaxFormBodySize**: Caps urlencoded and multipart bodies, the ones net/http's form parsing reads, at 26 MB
-  (`handler.MaxNewFileBodyBytes`, sized for the New file upload). It has to be global, because CSRF parses the form
-  before routing and auth. Any `Authorization: Bearer` header makes CSRF skip that parse. Handlers that no auth
-  middleware guards, such as `POST /login`, then do it. Git transport and JSON bodies pass through whole.
+  (`handler.MaxNewFileBodyBytes`, sized for the New file upload). It has to be global for two reasons. CSRF parses the
+  form before routing and auth. Any `Authorization: Bearer` header also makes CSRF skip that parse, which leaves it to
+  handlers that no auth middleware guards, such as `POST /login`. Git transport and JSON bodies pass through whole.
 - **CSRF**: Double-submit cookie pattern.
   - **Skips** git transport, Bearer-auth, `/v2/*` (the registry's own token), `/api/runner/*`, `POST /oauth/token`
     (client-secret auth), `POST /api/v1/auth/device/code` and `/token`, `POST /auth/saml/callback` (the signed assertion
@@ -1102,7 +1103,7 @@ An expired or invalid link's page depends on the visitor:
 and email changes. It is checked under a lock on the user row and an advisory lock on the address, so concurrent
 requests can't both pass. Spent and revoked rows stay until the user's next link replaces them. A deleted user's rows
 keep counting for the address (`user_id` is set to `NULL`). Changing the address repeatedly, recreating the account, or
-moving the address to another account therefore never causes another email to it. A new link revokes older ones. When an
+moving the address to another account therefore doesn't get around the limit. A new link revokes older ones. When an
 email change happens within the minute, no link goes out. Settings shows that none is pending, and the user resends
 after the minute.
 
@@ -1206,9 +1207,9 @@ and not be a reserved route segment. The reserved segments, compared case-insens
 top-level route segment is missing from the list. `v2` is the container registry's prefix. Startup logs a warning naming
 an existing account called `v2`, which is unreachable at its old URL.
 
-Setup, registration, signup, invites and `POST /api/v1/orgs` reject anything else. Google OAuth derives the username
-from the display name by dropping other characters. It falls back to the email's local part, then `user`. LDAP/SAML
-replace other characters with `_`, falling back to `sso_user`.
+Setup, registration, signup, invites and `POST /api/v1/orgs` reject a name that breaks this rule. Google OAuth derives
+the username from the display name by dropping other characters. It falls back to the email's local part, then `user`.
+LDAP/SAML replace other characters with `_`, falling back to `sso_user`.
 
 Users and organizations share one namespace (`/{owner}` and `<repos_root>/<owner>/`), compared case-insensitively.
 Nobody can register `Acme` while org `acme` exists. Every user and organization insert checks this in the same statement
@@ -1568,8 +1569,9 @@ endpoints with the access each needs. Neither shows these:
 - `readableRepoJSON` answers a repo the caller can't read with the missing repo's 404 (see
   [Private Repos Look Missing](#private-repos-look-missing)), and every repository API endpoint checks it before the
   caller's role.
-- Draft releases need `CanWrite` on top of read access. The release lists and the repository page leave them out. Every
-  route naming one (tag page, JSON, `title`, `body`, asset download) answers as for a missing release.
+- Draft releases need `CanWrite` on top of read access. For a caller without it, the release lists and the repository
+  page leave them out, and every route naming one (tag page, JSON, `title`, `body`, asset download) answers as for a
+  missing release.
 - Project endpoints below `/projects/{id}` first resolve the project through `projectIDInRepo` (readable repo that owns
   the project, else 404). The service then checks `CanWrite`, or `CanManage` to delete the project.
 - Git over HTTP runs `noCookieGitMW`: a session cookie never authorizes it, and admin mode doesn't apply. A

@@ -96,7 +96,7 @@ can sign in as any user. The server refuses to start in two cases:
 
 - The secret is shorter than 32 bytes.
 - The secret is a value published in this repository: the dev default, the old compose file's `change-me-in-production`,
-  or one of the docs' examples. Generate one and keep it in `.env` beside `docker-compose.yml`, which Compose reads
+  or one of the docs' examples. Generate a secret and keep it in `.env` beside `docker-compose.yml`, which Compose reads
   automatically:
 
 ```bash
@@ -303,10 +303,10 @@ scrape_configs:
 - the database (`pg_dump --format=custom`)
 - every repository under `git.repos_root`
 - when `storage.backend` is `local`, the local storage root (avatars, attachments, release assets)
-- the SSH host key Both run `pg_dump` / `pg_restore` from `PATH`; the Docker image includes `postgresql18-client`. On a
-  binary install, add your OS's client package. Its major version must be at least the server's. When the client is
-  missing or older, `backup` fails and names the version needed. `--pg-dump` and `--pg-restore` point at a specific
-  binary.
+- the SSH host key Both commands run `pg_dump` / `pg_restore` from `PATH`. The Docker image includes
+  `postgresql18-client`. On a binary install, add your OS's client package. Its major version must be at least the
+  server's. When the client is missing or older, `backup` fails and names the version needed. `--pg-dump` and
+  `--pg-restore` point at a specific binary.
 
 **The archive holds password hashes, webhook and TOTP secrets, every private repository and the SSH host key's private
 half.** Store it encrypted and with mode 0600. The command creates the file with that mode.
@@ -418,12 +418,13 @@ Every response carries these headers:
 - `X-Content-Type-Options: nosniff`
 - `Referrer-Policy: strict-origin-when-cross-origin`
 
-A proxy that adds its own copies of these headers should drop them or match these values.
-
 When `server.base_url` is `https`, responses also send `Strict-Transport-Security: max-age=31536000`, and cookies get
-`Secure` (`auth.cookie_secure: auto`). Set `base_url` to the public https URL even when the proxy talks plain http to
-Cloudzilla. Its hostname also decides where [passkeys](./configuration.md#passkeys-and-the-base-url) work, so changing
-it later stops the existing ones from working.
+`Secure` (`auth.cookie_secure: auto`). A proxy that adds its own copies of any of these headers,
+`Strict-Transport-Security` included, should drop them or match these values.
+
+Set `base_url` to the public https URL even when the proxy talks plain http to Cloudzilla. Its hostname also decides
+where [passkeys](./configuration.md#passkeys-and-the-base-url) work, so changing it later stops the existing ones from
+working.
 
 ### Several instances
 
@@ -466,7 +467,7 @@ never checks a stored name, so older names may fail the rule:
 - An owner whose name fails `service.ValidateName` can't create, fork or receive repositories.
 - If the name also isn't a single safe path segment, the web, the API, SSH and Git smart-HTTP refuse that owner's
   repositories. Such a name contains `/`, `\`, `*`, `?`, `[` or `]`, or equals `.` or `..`. List every name that fails
-  the rule with:
+  the owner-name rule with:
 
 ```sql
 SELECT id, username FROM users WHERE username !~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,38}$';
@@ -482,8 +483,9 @@ it may already collide. Two kinds of owner share one directory under `git.repos_
 other:
 
 - a user and an organization with the same name
-- on a case-insensitive filesystem (the default on macOS and Windows), owners whose names differ only by case List them
-  with:
+- on a case-insensitive filesystem (the default on macOS and Windows), owners whose names differ only by case
+
+List them with:
 
 ```sql
 -- a user and an organization with the same name, ignoring case
