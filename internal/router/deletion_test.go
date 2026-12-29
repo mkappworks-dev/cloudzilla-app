@@ -42,7 +42,12 @@ type deletionWorld struct {
 
 func newDeletionWorld(t *testing.T) *deletionWorld {
 	t.Helper()
-	p := newPrivateRepo(t)
+	return deletionWorldIn(newPrivateRepo(t))
+}
+
+func deletionWorldIn(p *privateRepo) *deletionWorld {
+	t := p.t
+	t.Helper()
 	local, err := storage.NewLocal(t.TempDir())
 	if err != nil {
 		t.Fatal(err)

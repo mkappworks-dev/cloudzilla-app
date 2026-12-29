@@ -568,6 +568,12 @@ An issue's JSON carries `close_reason` while it is closed: the `reason` the clos
 (a closing keyword, a bulk close, a `PATCH` without `reason`). Reopening removes the field. The
 [`issues` webhook](./webhooks.md) carries it too.
 
+### Deleted items
+
+An issue, pull request or discussion can be [deleted](./deleting.md) in the browser, not through the API. Every route
+that names it then answers `410` with `{"error":"issue was deleted"}`, or with `pull request` or `discussion`. If it was
+private, only administrators get the `410`, and everybody else the `404` of a number never used.
+
 ### Who can contribute
 
 A repository can limit who opens issues and pull requests, starts discussions, and comments or reacts, and can ban an

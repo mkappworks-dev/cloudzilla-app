@@ -229,6 +229,8 @@ What a backup doesn't cover:
 - **Configuration.** Keep `config.yaml` and your `CZ_*` variables yourself. Restore with the same `auth.jwt_secret`, or
   everyone is signed out. Restore with the same `security.secret_key`, or stored credentials such as mirror tokens
   become unreadable.
+- **Later deletions.** Restoring brings back every issue, pull request and discussion [deleted](./deleting.md) since the
+  backup. Delete them again.
 - **An S3 bucket.** With `storage.backend: s3` the bucket isn't copied; the manifest records its name, and `restore`
   prints a warning. Use bucket versioning or replication.
 - **The names for [code navigation](./code-navigation.md).** They are read from Git again when somebody looks one up.
