@@ -27,11 +27,13 @@
 
 ### Code
 
-- **Git hosting** over HTTP and SSH, with branches, private branches, tags, Git LFS, and a code browser with blame,
-  history, diffs, go to definition and find references
-- **Repositories**: import from another host, with issues, pull requests, wiki, releases and packages from GitHub and
-  GitLab and discussions from GitHub, pull and push mirrors with scheduled sync, templates, archiving, soft delete, a
-  dependency graph, and editing, renaming and deleting files in the browser
+- **Git hosting** over HTTP and SSH, with branches, private branches, tags and Git LFS
+- **Code browser** with blame, history, diffs, go to definition and find references
+- **Repositories**: templates, archiving, soft delete, a dependency graph, and editing, renaming and deleting files in
+  the browser
+- **Import** from another host, with issues, pull requests, wiki, releases and packages from GitHub and GitLab, and
+  discussions from GitHub
+- **Mirrors**: pull and push mirrors with scheduled sync
 - **Pull requests**: fast-forward, merge, squash and rebase, drafts, auto-merge, conflict detection, and
   [stacks](./docs/stacked-prs.md) that merge together and restack themselves
 - **Code review**: approve or request changes, inline comments, one-click suggestions, CODEOWNERS auto-assign
@@ -79,9 +81,9 @@ make docker-run
 docker compose exec cloudzilla /app/cz-admin migrate
 ```
 
-Open <http://localhost:8080>; the first visit redirects to `/setup` to create the superadmin. Data persists in the
-`cloudzilla_data` and `postgres_data` volumes. `make docker-down` stops and removes the containers. Production setup:
-[deployment](./docs/deployment.md).
+Open <http://localhost:8080>. The first visit redirects to `/setup`, where you create the superadmin. Data persists in
+the `cloudzilla_data` and `postgres_data` volumes. `make docker-down` stops and removes the containers. For a production
+setup, see [deployment](./docs/deployment.md).
 
 ### Local development
 
@@ -95,9 +97,9 @@ make migrate
 make dev                                    # http://localhost:8080, reloads on save
 ```
 
-The first visit redirects to `/setup`. For a populated instance instead, run `make seed` on the fresh database after
-`make migrate` ([`cz-admin seed`](./docs/configuration.md#cz-admin-seed)). Every make target and the dev loop are in
-[CONTRIBUTING](./CONTRIBUTING.md#development-setup).
+The first visit redirects to `/setup`. For an instance filled with test data, run `make seed` on the fresh database
+after `make migrate`. See [`cz-admin seed`](./docs/configuration.md#cz-admin-seed).
+[CONTRIBUTING](./CONTRIBUTING.md#development-setup) describes every make target and the dev loop.
 
 ## Documentation
 
