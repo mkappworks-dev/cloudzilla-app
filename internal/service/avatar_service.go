@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/avatar"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/storage"
@@ -17,6 +18,8 @@ var (
 	ErrNotOrgOwner         = errors.New("only org owners can change the organization's picture")
 	ErrStorageUnconfigured = errors.New("avatar storage is not configured")
 )
+
+const avatarCleanupTimeout = 10 * time.Second
 
 // Keys carry the content hash, so an object never changes once written.
 type AvatarService struct {
@@ -63,10 +66,11 @@ func (s *AvatarService) RemoveOrgAvatar(ctx context.Context, orgID, actorID int6
 
 type swapFunc func(ctx context.Context, id int64, key string) (string, error)
 
+func avatarOwner(kind string, id int64) string { return fmt.Sprintf("%s:%d", kind, id) }
+
 // set writes the object before the row points at it, so a reader never sees a
-// key without its object. On a failed swap the new object is removed. The
-// owner lock keeps a concurrent remove or replace from deleting an object that
-// this call has just pointed the row at again: keys repeat for the same image.
+// key without its object. The owner lock keeps a concurrent change from
+// deleting that object in between: keys repeat for the same image.
 func (s *AvatarService) set(ctx context.Context, kind string, id int64, r io.Reader, swap swapFunc) (string, error) {
 	if s.backend == nil {
 		return "", ErrStorageUnconfigured
@@ -76,35 +80,61 @@ func (s *AvatarService) set(ctx context.Context, kind string, id int64, r io.Rea
 		return "", err
 	}
 	key := fmt.Sprintf("avatars/%s/%d/%s.%s", kind, id, img.SHA256, img.Ext)
-	err = s.avatars.WithOwnerLock(ctx, fmt.Sprintf("%s:%d", kind, id), func() error {
+	var stored bool
+	var old string
+	err = s.avatars.WithOwnerLock(ctx, avatarOwner(kind, id), func(ctx context.Context) error {
 		if err := s.backend.Put(ctx, key, bytes.NewReader(img.Data), int64(len(img.Data))); err != nil {
 			return err
 		}
-		old, err := swap(ctx, id, key)
-		if err != nil {
-			s.DeleteObject(ctx, key)
-			return err
-		}
-		if old != key {
-			s.DeleteObject(ctx, old)
-		}
-		return nil
+		stored = true
+		var err error
+		old, err = swap(ctx, id, key)
+		return err
 	})
 	if err != nil {
+		if stored {
+			s.deleteUnused(ctx, kind, id, key)
+		}
 		return "", err
+	}
+	if old != key {
+		s.deleteUnused(ctx, kind, id, old)
 	}
 	return key, nil
 }
 
 func (s *AvatarService) remove(ctx context.Context, kind string, id int64, swap swapFunc) error {
-	return s.avatars.WithOwnerLock(ctx, fmt.Sprintf("%s:%d", kind, id), func() error {
-		old, err := swap(ctx, id, "")
-		if err != nil {
+	var old string
+	err := s.avatars.WithOwnerLock(ctx, avatarOwner(kind, id), func(ctx context.Context) error {
+		var err error
+		old, err = swap(ctx, id, "")
+		return err
+	})
+	if err != nil {
+		return err
+	}
+	s.deleteUnused(ctx, kind, id, old)
+	return nil
+}
+
+// deleteUnused runs after the row change has ended, because a delete before a commit that fails would break the avatar.
+// The lock is free in between, so it checks again that no upload of the same image has pointed the row back at key.
+func (s *AvatarService) deleteUnused(ctx context.Context, kind string, id int64, key string) {
+	if key == "" || s.backend == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), avatarCleanupTimeout)
+	defer cancel()
+	err := s.avatars.WithOwnerLock(ctx, avatarOwner(kind, id), func(ctx context.Context) error {
+		inUse, err := s.avatars.KeyInUse(ctx, kind, id, key)
+		if err != nil || inUse {
 			return err
 		}
-		s.DeleteObject(ctx, old)
-		return nil
+		return s.backend.Delete(ctx, key)
 	})
+	if err != nil {
+		slog.Warn("avatar: delete object failed; leaving an orphan", "key", key, "error", err)
+	}
 }
 
 // KeyInUse reports whether a user or org still points at key, so a request
