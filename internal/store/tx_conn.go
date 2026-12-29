@@ -17,10 +17,8 @@ func withTx(ctx context.Context, tx *sql.Tx) (context.Context, *openTx) {
 	return context.WithValue(ctx, txKey{}, o), o
 }
 
-// txConn runs a statement on the transaction that InTx put in ctx, or else on the pool. A second connection taken while
-// a transaction is open stalls the server for good once every connection of the pool is held by such a transaction.
-//
-// BeginTx always takes a connection of its own, so nothing called inside InTx may use it.
+// txConn keeps a transaction on one connection: if each open one waits for a second, the pool runs dry and all stall.
+// BeginTx still takes a connection of its own, so nothing called inside InTx may use it.
 type txConn struct{ *sql.DB }
 
 func (c txConn) on(ctx context.Context) workflowDB {

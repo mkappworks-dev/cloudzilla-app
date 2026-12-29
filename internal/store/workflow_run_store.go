@@ -36,7 +36,7 @@ type WorkflowRunTx struct {
 
 func (t *WorkflowRunTx) AfterCommit(fn func()) { t.afterCommit = append(t.afterCommit, fn) }
 
-// fn must use the context it is given: on it, the stores that hold a txConn read and write inside this transaction.
+// fn must use its own ctx, which puts every store with a txConn on this transaction.
 func (s *WorkflowRunStore) InTx(ctx context.Context, fn func(ctx context.Context, tx *WorkflowRunTx) error) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {

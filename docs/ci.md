@@ -1004,8 +1004,7 @@ waiting Run.
 A waiting claim looks for a Job after 1 s, then 2 s, 4 s and every 5 s, so an idle runner is cheap and a new Job starts
 within 5 s. The route has no write deadline, so the 25 s wait never hits the server's `write_timeout`. The server writes
 a runner's `last_contact_at` at most every 5 s. A claim builds the Job's spec in the same transaction, so a failure
-leaves the Job `queued` for the next poll. Everything a claim reads goes through that transaction, so a claim takes one
-database connection and more runners than `database.max_open_conns` only wait for their turn.
+leaves the Job `queued` for the next poll.
 
 ### Private branches
 
