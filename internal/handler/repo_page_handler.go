@@ -304,7 +304,8 @@ func (h *Handler) PageRepoSettings(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Not admin collaborators: only the repo owner or an org owner may transfer or delete.
+	// DECISION: only the repo owner or an org owner may transfer or delete, not admin collaborators. Remove only if admin
+	// collaborators get those rights.
 	isOwner := h.Services.Repo.IsOwner(r.Context(), repo, claims.UserID)
 	var pendingTransfer *model.RepoTransfer
 	if isOwner {
@@ -500,7 +501,8 @@ func (h *Handler) UpdateRepoVisibility(w http.ResponseWriter, r *http.Request) {
 	if !confirmRepoName(w, r, repo.Name, visibilityFormError) {
 		return
 	}
-	// Making a private repository public gives its code to everyone, for good.
+	// DECISION: going public asks for an extra confirmation, because it gives the code to everyone, for good. Remove only if
+	// a repository can no longer be made public.
 	if repo.Private && !private {
 		if !h.confirmGrant(w, r, claims.UserID, confirmationFrom(r), visibilityFormError) {
 			return
@@ -1055,8 +1057,8 @@ func (h *Handler) PageNewRepo(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	initReadme := q.Get("init_readme") == "1" || q.Get("init_readme") == "true"
 
-	// ?owner= is honored only when it matches the viewer or an org they own, so a crafted link can't trick users into
-	// creating a repo under the wrong namespace.
+	// DECISION: ?owner= is honored only when it matches the viewer or an org they own, so a crafted link can't trick users
+	// into creating a repo under the wrong namespace. Remove only together with ?owner=.
 	var defaultOwner string
 	var ownerOrg *model.Organization
 	if reqOwner := q.Get("owner"); reqOwner != "" {

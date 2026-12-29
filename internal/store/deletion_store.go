@@ -38,15 +38,17 @@ func (s *DeletionStore) Has(ctx context.Context, owner, repo, kind string, numbe
 	return has, nil
 }
 
-// Numbering counts deleted items too, so that a number is never given out again.
+// DECISION (ADR 0022): numbering counts deleted items too, so that a number is never given out again. Remove only if
+// numbers may be reused.
 func lastDeleted(repo, kind string) string {
 	return `(SELECT COALESCE(MAX(number), 0) FROM deleted_conversations WHERE repo_id = ` + repo + ` AND kind = '` + kind + `')`
 }
 
 // The locks make a writer that runs during a deletion wait for the outcome: the snapshot of its statement alone would
 // still show the item. Of two reads, only the locking one sees that.
-// They are taken in the order users, repository, item, as deleting an account or a repository does; any other order can
-// deadlock. users are the accounts that the statement writes about.
+// users are the accounts that the statement writes about.
+// DECISION: locks are taken in the order users, repository, item, as deleting an account or a repository does; any other
+// order can deadlock. Change it only together with every other place that locks two of these.
 func notDeleted(repo, kind, number string, users ...string) string {
 	first := ""
 	if len(users) > 0 {

@@ -76,6 +76,18 @@ hidden constraint, an invariant, a workaround, a surprise. One line by default.
 - Task, ticket, PR and history context goes in the commit message.
 - When a change makes a comment wrong or moves the code it describes, fix or delete the comment in the same change.
 
+### `DECISION:` comments
+
+A comment that starts with `DECISION:`, or `DECISION (ADR 0022):` when an ADR has the details, protects something whose
+loss could cause a bug, a security hole or lost data. It says what must stay true and when it can go:
+`// DECISION: Git routes drop cookies, because they skip the CSRF check. Remove only if they stop skipping it.`
+
+- Never remove or change one in a cleanup, even when asked to "remove all comments". It goes only with the code or
+  feature it protects, or when the user reverses the decision. Moving it unchanged is fine.
+- When one goes or changes, the PR description needs a line `Decision removed: <what>. <why>`, or the
+  `Decision comments` check fails.
+- Mark sparingly. Unmarked comments can be removed freely.
+
 ## Subsystem docs
 
 Read the matching doc before working in an area:
