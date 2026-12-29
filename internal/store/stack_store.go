@@ -70,6 +70,11 @@ func lockAboveStack(ctx context.Context, tx *sql.Tx, pulls string, args ...any) 
 	return nil
 }
 
+// lockMembers is stronger than pullsByID: a place in a Stack is a unique key, which Postgres locks FOR UPDATE to change.
+func lockMembers(ctx context.Context, tx *sql.Tx, pulls string, args ...any) error {
+	return lockRows(ctx, tx, "UPDATE", "pull_requests", pulls, args...)
+}
+
 func pullIDs(prs []StackAppend) []int64 {
 	ids := make([]int64, len(prs))
 	for i, p := range prs {
@@ -91,6 +96,9 @@ func (s *StackStore) Create(ctx context.Context, repoID int64, prs []StackAppend
 	var id int64
 	if err := tx.QueryRowContext(ctx, `INSERT INTO pull_stacks (repo_id) VALUES ($1) RETURNING id`, repoID).Scan(&id); err != nil {
 		return 0, fmt.Errorf("stack create: %w", err)
+	}
+	if err := lockMembers(ctx, tx, `id = ANY($1)`, pullIDs(prs)); err != nil {
+		return 0, err
 	}
 	if err := appendMembers(ctx, tx, id, 0, prs); err != nil {
 		return 0, err
@@ -128,6 +136,9 @@ func (s *StackStore) Append(ctx context.Context, stackID, topID int64, prs []Sta
 	}
 	if top != topID {
 		return ErrStackChanged
+	}
+	if err := lockMembers(ctx, tx, `id = ANY($1)`, pullIDs(prs)); err != nil {
+		return err
 	}
 	if err := appendMembers(ctx, tx, stackID, position, prs); err != nil {
 		return err
@@ -183,6 +194,9 @@ func (s *StackStore) Leave(ctx context.Context, stackID int64, ids []int64, chil
 			return false, ErrStackChanged
 		}
 		return false, fmt.Errorf("stack leave: %w", err)
+	}
+	if err := lockMembers(ctx, tx, `stack_id = $1 OR id = $2`, stackID, childID); err != nil {
+		return false, err
 	}
 	rows, err := tx.QueryContext(ctx, `SELECT id FROM pull_requests WHERE stack_id = $1 ORDER BY stack_position`, stackID)
 	if err != nil {
