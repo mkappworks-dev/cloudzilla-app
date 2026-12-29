@@ -58,6 +58,58 @@ func (s *DeletionStore) Item(ctx context.Context, repoID int64, kind string, num
 	return readConversation(ctx, s.db, repoID, kind, number, "")
 }
 
+// Items returns those of ids that are in the repository, members of a Stack from the top down.
+func (s *DeletionStore) Items(ctx context.Context, repoID int64, kind string, ids []int64) ([]model.DeletableConversation, error) {
+	table, ok := conversationTables[kind]
+	if !ok {
+		return nil, fmt.Errorf("unknown kind of item %q", kind)
+	}
+	order := "t.number DESC"
+	if kind == model.ThreadKindPull {
+		order = "t.stack_id DESC NULLS LAST, t.stack_position DESC, t.number DESC"
+	}
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT t.id, t.number, t.title, t.author_id, `+authorName("t", "u")+`, `+table.hidden+`
+		 FROM `+table.name+` t JOIN users u ON u.id = t.author_id
+		 WHERE t.repo_id = $1 AND t.id = ANY($2) ORDER BY `+order, repoID, ids)
+	if err != nil {
+		return nil, fmt.Errorf("deletable %ss: %w", kind, err)
+	}
+	defer func() { _ = rows.Close() }()
+	var items []model.DeletableConversation
+	for rows.Next() {
+		c := model.DeletableConversation{RepoID: repoID, Kind: kind}
+		if err := rows.Scan(&c.ID, &c.Number, &c.Title, &c.AuthorID, &c.AuthorName, &c.Hidden); err != nil {
+			return nil, fmt.Errorf("deletable %ss: %w", kind, err)
+		}
+		items = append(items, c)
+	}
+	return items, rows.Err()
+}
+
+// PullsLeft tells how many of ids are merged, and which pull requests are stacked right on one of them without being
+// among them.
+func (s *DeletionStore) PullsLeft(ctx context.Context, repoID int64, ids []int64) (merged int, above []int, err error) {
+	if err := s.db.QueryRowContext(ctx, `SELECT COUNT(*) FROM pull_requests WHERE repo_id = $1 AND id = ANY($2) AND state = 'merged'`, repoID, ids).Scan(&merged); err != nil {
+		return 0, nil, fmt.Errorf("merged pull requests: %w", err)
+	}
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT up.number FROM pull_requests up JOIN pull_requests t ON t.stack_id = up.stack_id AND t.stack_position = up.stack_position - 1
+		 WHERE t.repo_id = $1 AND t.id = ANY($2) AND NOT up.id = ANY($2) ORDER BY up.number`, repoID, ids)
+	if err != nil {
+		return 0, nil, fmt.Errorf("pull requests above: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var n int
+		if err := rows.Scan(&n); err != nil {
+			return 0, nil, fmt.Errorf("pull requests above: %w", err)
+		}
+		above = append(above, n)
+	}
+	return merged, above, rows.Err()
+}
+
 // Purge removes an item and every copy of it in the database, and leaves its record. What foreign keys don't reach is
 // named here one by one: deletion_purge_test.go fails for a table that could name an item and isn't known.
 func (s *DeletionStore) Purge(ctx context.Context, repoID int64, kind string, number int, by int64) (*model.DeletableConversation, model.DeletionCleanup, error) {

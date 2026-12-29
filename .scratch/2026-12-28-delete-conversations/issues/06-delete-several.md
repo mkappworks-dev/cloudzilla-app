@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04
 
 Spec: [../spec.md](../spec.md)
@@ -17,5 +17,5 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] 100 at most; a failure leaves the others deleted and is named
-- [ ] A whole Stack can be deleted at once
+- [x] 100 at most; a failure leaves the others deleted and is named
+- [x] A whole Stack can be deleted at once

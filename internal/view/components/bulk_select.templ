@@ -26,6 +26,7 @@ type BulkSelectData struct {
 	Labels      []BulkOption
 	Milestones  []BulkOption
 	People      []string
+	DeleteURL   string // The dialog, for people who may delete; it loads into the page's DeletionSlot.
 }
 
 // The assignee menu always has a filter box, whatever its option count.
@@ -167,6 +168,16 @@ templ BulkSelectHead(d BulkSelectData, columns string) {
 					@bulkMilestoneItem(d, o.Value, o.Label)
 				}
 			}
+		}
+		if d.DeleteURL != "" {
+			<button
+				type="button"
+				class="h-7 px-2.5 text-[12px] font-medium border border-destructive/40 rounded-md bg-card text-destructive hover:bg-destructive/10 hover:border-destructive inline-flex items-center"
+				hx-get={ d.DeleteURL }
+				hx-include="[data-bulk-select] input[name=return], [data-bulk-select] input[name=ids]:checked"
+				hx-target="#deletion-slot"
+				hx-swap="innerHTML"
+			>Delete</button>
 		}
 	</div>
 }

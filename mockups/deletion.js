@@ -3,7 +3,8 @@
  * Mock only: ?deletion=waiting (an administrator sees a request), author, asked, declined (as the author) and reader (also
  * the author where the setting is "Administrators only"); &dialog=delete|request|decline opens that dialog;
  * &pull=stacked|merged picks what the dialog of a pull request warns about; &typed=wrong shows the mismatch.
- * On the lists, ?selected=1&dialog=delete opens the dialog for several. */
+ * On the lists, ?selected=1&dialog=delete opens the dialog for several; &pull=stacked|merged adds its warning, and
+ * &failed=1 shows what is told when one of them couldn't be deleted. */
 (function () {
   var q = new URLSearchParams(location.search), state = q.get('deletion') || 'admin', pull = q.get('pull') || 'open';
   var page = location.pathname.split('/').pop().replace(/\.html$/, '');
@@ -88,6 +89,12 @@
     d.querySelector('form').addEventListener('submit', function () { d.close(); d.dispatchEvent(new Event('declined')); window.czToast('Request declined'); });
     return d;
   }
+  function failures(picked, rows, noun) {
+    var n = picked.length - 1, d = dialog('delete-several-dialog', '1 ' + noun + ' couldn’t be deleted', n + ' ' + noun + (n === 1 ? '' : 's') + ' deleted. Select the rest again to retry; the server’s log says what went wrong.',
+      '<ul class="divide-y divide-border rounded-md border border-border" aria-label="Not deleted">' + rows.slice(0, rows.indexOf('</li>') + 5) + '</ul>', '');
+    d.querySelector('[data-close]').textContent = 'Close';
+    d.showModal();
+  }
   function open(id) { return function () { document.getElementById(id).showModal(); }; }
 
   var it = ITEMS[page];
@@ -134,8 +141,13 @@
       var n = picked.length, what = n + ' ' + noun + (n === 1 ? '' : 's');
       var goes = noun === 'issue' ? ['Their text, comments, reactions and images', 'Their notifications, feed entries and project cards'] : ['Their text, comments, reviews and images', 'Their workflow runs, with logs and artifacts', 'Their notifications, feed entries and project cards'];
       var stays = (noun === 'issue' ? [] : ['Their branches, and merged commits']).concat('Their numbers. New ' + noun + 's never get them.');
+      var warn = '';
+      if (noun !== 'issue' && pull === 'stacked') warn = '#342 is stacked on this selection. It moves down and is rebased without these commits.';
+      if (noun !== 'issue' && pull === 'merged') warn = '1 of these is merged. Its reviews and discussion are the record of why the code changed, and they go too.';
+      if (warn) warn = '<p class="rounded-md border border-warning/30 bg-warning/10 p-3 text-foreground">' + warn + '</p>';
+      if (q.get('failed') === '1') return failures(picked, rows, noun);
       var d = dialog('delete-several-dialog', 'Delete ' + what + ' for good?', 'This can’t be undone.',
-        '<ul class="max-h-48 divide-y divide-border overflow-y-auto rounded-md border border-border" tabindex="0" aria-label="Selected ' + noun + 's">' + rows + '</ul>' + part('What goes', goes) + part('What stays', stays) + UNREACHED + typed('delete-several-count', '', n), submit('Delete ' + what, DANGER), true);
+        '<ul class="max-h-48 divide-y divide-border overflow-y-auto rounded-md border border-border" tabindex="0" aria-label="Selected ' + noun + 's">' + rows + '</ul>' + warn + part('What goes', goes) + part('What stays', stays) + UNREACHED + typed('delete-several-count', '', n), submit('Delete ' + what, DANGER), true);
       confirmed(d, n, 'Delete ' + what, function () { picked.forEach(function (c) { c.closest('li').remove(); }); window.czToast(what.charAt(0).toUpperCase() + what.slice(1) + ' deleted'); });
       d.showModal();
       d.querySelector('input').focus();

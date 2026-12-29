@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -119,13 +120,8 @@ func (h *Handler) DeleteConversation(kind string) http.HandlerFunc {
 		if !ok {
 			return
 		}
-		if typed := strings.TrimPrefix(strings.TrimSpace(r.FormValue("confirm_number")), "#"); typed != strconv.Itoa(item.Number) {
-			msg := fmt.Sprintf("Type %d to confirm.", item.Number)
-			if r.Header.Get("HX-Request") == "true" {
-				renderFormRefusal(w, r, http.StatusUnprocessableEntity, deletionFormError, msg)
-			} else {
-				writeError(w, http.StatusUnprocessableEntity, msg)
-			}
+		if !typedNumber(r.FormValue("confirm_number"), item.Number) {
+			refuseTypedNumber(w, r, item.Number)
 			return
 		}
 		if !h.confirmAction(w, r, claims.UserID, confirmationFrom(r), deletionFormError) {
@@ -142,7 +138,20 @@ func (h *Handler) DeleteConversation(kind string) http.HandlerFunc {
 	}
 }
 
-// auditItem leaves the number and the author of a hidden item out: people who couldn't see it may read the log.
+func typedNumber(typed string, want int) bool {
+	return strings.TrimPrefix(strings.TrimSpace(typed), "#") == strconv.Itoa(want)
+}
+
+func refuseTypedNumber(w http.ResponseWriter, r *http.Request, want int) {
+	msg := fmt.Sprintf("Type %d to confirm.", want)
+	if r.Header.Get("HX-Request") == "true" {
+		renderFormRefusal(w, r, http.StatusUnprocessableEntity, deletionFormError, msg)
+	} else {
+		writeError(w, http.StatusUnprocessableEntity, msg)
+	}
+}
+
+// auditItem writes the entry even when the browser has gone. It leaves the number and the author of a hidden item out: people who couldn't see it may read the log.
 func (h *Handler) auditItem(r *http.Request, claims middleware.Claims, repo *model.Repository, item *model.DeletableConversation, action string) {
 	fullName := repo.OwnerName + "/" + repo.Name
 	id, name := item.ID, fmt.Sprintf("%s#%d", fullName, item.Number)
@@ -153,7 +162,7 @@ func (h *Handler) auditItem(r *http.Request, claims middleware.Claims, repo *mod
 	if item.Hidden {
 		id, name, meta = 0, fullName, map[string]any{"repo": fullName, "number": "(private " + itemKinds[item.Kind].noun + ")"}
 	}
-	if err := h.Services.AuditLog.RecordNow(r.Context(), r, claims.UserID, claims.Username, action, deletionAudits[item.Kind].target, id, name, meta); err != nil {
+	if err := h.Services.AuditLog.RecordNow(context.WithoutCancel(r.Context()), r, claims.UserID, claims.Username, action, deletionAudits[item.Kind].target, id, name, meta); err != nil {
 		slog.Error("audit log write failed", "action", action, "repo_id", repo.ID, "error", err)
 	}
 }

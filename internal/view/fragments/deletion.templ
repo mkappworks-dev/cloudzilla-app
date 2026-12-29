@@ -12,6 +12,7 @@ const (
 	deletionDialogID        = "delete-item-dialog"
 	askForDeletionDialogID  = "request-deletion-dialog"
 	declineDeletionDialogID = "decline-deletion-dialog"
+	bulkDeletionDialogID    = "delete-several-dialog"
 )
 
 // DeletionSlot is where the dialogs load, once for each page. deletion-dialog.js opens what arrives.
@@ -202,14 +203,97 @@ templ DeletionDialog(data view.DeletionDialogData) {
 					}
 					<li>Its number. A new { data.Noun } never gets #{ strconv.Itoa(data.Number) }.</li>
 				}
-				@deletionPart("What this can't reach") {
-					<li>Emails and webhook messages already sent</li>
-					<li>Backups, forks and clones</li>
-				}
+				@deletionUnreached()
 				@components.ConfirmNumberField("delete-item", "confirm_number", data.Number)
 			</div>
 			@deletionFooter(components.ButtonDestructive, "Delete "+data.Noun)
 		</form>
+	}
+}
+
+templ BulkDeletionDialog(data view.BulkDeletionData) {
+	{{ what := data.Count(len(data.Items)) }}
+	@components.Dialog(bulkDeletionDialogID) {
+		<form hx-post={ data.URL } hx-swap="none" data-validate novalidate data-confirm-identity={ "Delete " + what } data-toast={ what + " deleted" }>
+			<input type="hidden" name="return" value={ data.Return }/>
+			for _, item := range data.Items {
+				<input type="hidden" name="ids" value={ strconv.FormatInt(item.ID, 10) }/>
+			}
+			@components.DialogHeader() {
+				@components.DialogTitle(bulkDeletionDialogID) {
+					<span class="text-destructive">{ "Delete " + what + " for good?" }</span>
+				}
+				@components.DialogDescription() {
+					This can't be undone.
+				}
+			}
+			<div class="flex flex-col gap-4 p-5 text-[13px]">
+				<div id="delete-item-error" class="empty:hidden"></div>
+				@bulkDeletionItems(data, "Selected "+data.Noun+"s")
+				if above := data.StackedOn(); above != "" {
+					<p class="rounded-md border border-warning/30 bg-warning/10 p-3 text-foreground wrap-anywhere">{ above }</p>
+				}
+				if merged := data.MergedAmong(); merged != "" {
+					<p class="rounded-md border border-warning/30 bg-warning/10 p-3 text-foreground">{ merged }</p>
+				}
+				@deletionPart("What goes") {
+					for _, line := range data.Goes() {
+						<li>{ line }</li>
+					}
+				}
+				@deletionPart("What stays") {
+					if data.Pulls != nil {
+						<li>Their branches, and merged commits</li>
+					}
+					<li>Their numbers. New { data.Noun }s never get them.</li>
+				}
+				@deletionUnreached()
+				@components.ConfirmNumberField("delete-item", "confirm_count", len(data.Items))
+			</div>
+			@deletionFooter(components.ButtonDestructive, "Delete "+what)
+		</form>
+	}
+}
+
+// BulkDeletionFailures replaces the dialog when some items are still there.
+templ BulkDeletionFailures(data view.BulkDeletionData) {
+	@components.Dialog(bulkDeletionDialogID) {
+		<div data-reload-on-close>
+			@components.DialogHeader() {
+				@components.DialogTitle(bulkDeletionDialogID) {
+					{ data.Count(len(data.Items)) + " couldn't be deleted" }
+				}
+				@components.DialogDescription() {
+					{ data.Count(data.Deleted) + " deleted. Select the rest again to retry; the server's log says what went wrong." }
+				}
+			}
+			<div class="p-5 text-[13px]">
+				@bulkDeletionItems(data, "Not deleted")
+			</div>
+			@components.DialogFooter() {
+				@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "button", "data-deletion-cancel": true, "data-first-focus": true}) {
+					Close
+				}
+			}
+		</div>
+	}
+}
+
+templ bulkDeletionItems(data view.BulkDeletionData, label string) {
+	<ul class="max-h-48 divide-y divide-border overflow-y-auto rounded-md border border-border" tabindex="0" aria-label={ label }>
+		for _, item := range data.Items {
+			<li class="flex gap-2 px-3 py-2">
+				<span class="shrink-0 font-mono text-muted-foreground">#{ strconv.Itoa(item.Number) }</span>
+				<span class="min-w-0 wrap-anywhere">{ item.Title }</span>
+			</li>
+		}
+	</ul>
+}
+
+templ deletionUnreached() {
+	@deletionPart("What this can't reach") {
+		<li>Emails and webhook messages already sent</li>
+		<li>Backups, forks and clones</li>
 	}
 }
 

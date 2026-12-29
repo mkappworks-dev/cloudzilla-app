@@ -198,7 +198,7 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 				// A swap that replaces the form with its list leaves sourceElement pointing at the new markup.
 				if (!waitingForError || (ctx.sourceElement !== waitingForError && waitingForError.isConnected)) return;
 				setDisabled();
-				if (ctx.hx && ctx.hx.retarget) return;
+				if (ctx.hx && ctx.hx.retarget && waitingForError.isConnected) return;
 				finish();
 			});
 			document.addEventListener('htmx:after:swap', function (e) {

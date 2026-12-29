@@ -6,6 +6,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 )
 
@@ -106,6 +107,10 @@ templ Issues(data view.IssuesData) {
 			</div>
 
 		</div>
+		if data.Bulk != nil && data.Bulk.DeleteURL != "" {
+			@fragments.DeletionSlot()
+			@components.ConfirmIdentityDialog(data.Confirm)
+		}
 	}
 }
 

@@ -48,6 +48,25 @@ func (s *DeletionService) PullDetails(ctx context.Context, repo *model.Repositor
 	return d, nil
 }
 
+// PullsDeletion is PullDeletion for several.
+type PullsDeletion struct {
+	Merged   int
+	Above    []int
+	ReadOnly bool
+}
+
+func (s *DeletionService) PullsDetails(ctx context.Context, repo *model.Repository, items []model.DeletableConversation) (*PullsDeletion, error) {
+	ids := make([]int64, len(items))
+	for i, item := range items {
+		ids[i] = item.ID
+	}
+	merged, above, err := s.deletions.PullsLeft(ctx, repo.ID, ids)
+	if err != nil {
+		return nil, err
+	}
+	return &PullsDeletion{Merged: merged, Above: above, ReadOnly: CheckContentWritable(repo) != nil}, nil
+}
+
 func (s *DeletionService) purgePull(ctx context.Context, repo *model.Repository, actor CloseActor, number int) (item *model.DeletableConversation, left model.DeletionCleanup, err error) {
 	pr, err := s.pulls.GetByNumber(ctx, repo.ID, number)
 	if err != nil {

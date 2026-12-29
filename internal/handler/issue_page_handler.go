@@ -143,6 +143,13 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 		filter.Placeholder = closedIssuePlaceholder
 	}
 
+	bulk := bulkSelect(canTriage, r, base+"/bulk", "issues", map[string]string{"open": "close", "closed": "reopen"}[state], allLabels, allMilestones, people)
+	var confirm components.ConfirmFactors
+	if bulk != nil && canManage {
+		bulk.DeleteURL = "/fragments" + base + "/delete"
+		confirm = h.confirmFactors(r, *callerID)
+	}
+
 	h.render(w, h.withAvatars(r, authors...), pages.Issues(view.IssuesData{
 		BasePage:       h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "issues", canManage),
 		Repo:           *repo,
@@ -167,7 +174,8 @@ func (h *Handler) PageIssues(w http.ResponseWriter, r *http.Request) {
 		RepoEmpty:      repoEmpty,
 		OpenCount:      openCount,
 		ClosedCount:    closedCount,
-		Bulk:           bulkSelect(canTriage, r, base+"/bulk", "issues", map[string]string{"open": "close", "closed": "reopen"}[state], allLabels, allMilestones, people),
+		Bulk:           bulk,
+		Confirm:        confirm,
 	}))
 }
 

@@ -158,6 +158,11 @@ The handler answers an HTMX request by running the list page against `return`, s
 buttons swap only `#bulk-view` with `hx-select`. A plain POST redirects to `return`, or to the bare list when `return`
 isn't that repo's list.
 
+**Delete** in the bar is for people who can manage the repository, and doesn't go through `BulkService`: that endpoint
+takes tokens and only needs write access. The button loads a dialog into `#deletion-slot` from
+`/fragments/{owner}/{repo}/issues/delete` (or `pulls`), which posts to `/{owner}/{repo}/issues/delete`. The answer names
+the items that failed in a dialog of its own; see [deleting](./deleting.md).
+
 ## Templ Components
 
 Pages and fragments are Templ components compiled into the binary; there is no startup template parsing. A page renders

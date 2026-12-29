@@ -395,6 +395,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Post("/{owner}/{repo}/issues/new", h.PageNewIssueSubmit)
 	r.With(authMW).Post("/{owner}/{repo}/issues/bulk", h.BulkIssues)
 	r.With(authMW).Post("/{owner}/{repo}/pulls/bulk", h.BulkPulls)
+	r.With(authMW).Post("/{owner}/{repo}/issues/delete", h.DeleteSeveral(model.ThreadKindIssue))
+	r.With(authMW).Post("/{owner}/{repo}/pulls/delete", h.DeleteSeveral(model.ThreadKindPull))
 	r.With(authMW).Post("/{owner}/{repo}/issues/{number}/delete", h.DeleteConversation(model.ThreadKindIssue))
 	r.With(authMW).Post("/{owner}/{repo}/issues/{number}/deletion-request", h.AskForDeletion(model.ThreadKindIssue))
 	r.With(authMW).Post("/{owner}/{repo}/issues/{number}/deletion-request/withdraw", h.WithdrawDeletionRequest(model.ThreadKindIssue))
@@ -911,6 +913,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.Route("/fragments", func(r chi.Router) {
 		r.Use(optAuthMW)
 		r.Get("/{owner}/{repo}/issues/{number}/comments", h.IssueCommentsFragment)
+		r.Get("/{owner}/{repo}/issues/delete", h.BulkDeletionDialog(model.ThreadKindIssue))
+		r.Get("/{owner}/{repo}/pulls/delete", h.BulkDeletionDialog(model.ThreadKindPull))
 		r.Get("/{owner}/{repo}/issues/{number}/delete", h.DeletionDialog(model.ThreadKindIssue))
 		r.Get("/{owner}/{repo}/issues/{number}/deletion-request", h.AskForDeletionDialog(model.ThreadKindIssue))
 		r.Get("/{owner}/{repo}/issues/{number}/deletion-request/decline", h.DeclineDeletionDialog(model.ThreadKindIssue))

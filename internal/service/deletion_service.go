@@ -81,6 +81,19 @@ func (s *DeletionService) Item(ctx context.Context, repo *model.Repository, kind
 	return item, err
 }
 
+// Selection returns the items to delete, in the order to delete them in: a Stack goes from the top down, so that nothing is
+// restacked onto a branch whose pull request goes next. Items that are gone or in another repository are left out. The
+// caller checks first that the viewer manages the repository.
+func (s *DeletionService) Selection(ctx context.Context, repo *model.Repository, kind string, ids []int64) ([]model.DeletableConversation, error) {
+	switch ids = dedupeIDs(ids); {
+	case len(ids) == 0:
+		return nil, ErrBulkNoItems
+	case len(ids) > MaxBulkItems:
+		return nil, ErrBulkTooMany
+	}
+	return s.deletions.Items(ctx, repo.ID, kind, ids)
+}
+
 // Delete removes an item for good. The typed number and the confirmation of identity are the caller's.
 func (s *DeletionService) Delete(ctx context.Context, repo *model.Repository, actor CloseActor, kind string, number int) (*model.DeletableConversation, error) {
 	if !s.repos.CanManage(ctx, repo, actor.UserID) {
