@@ -1,7 +1,8 @@
 (function () {
   var AUTHOR = ['Author', ['Local account', ''], ['Outside author', 'author=outside'], ['Offered to you', 'author=offered'], ['Claimed by you', 'author=claimed']];
   var status = function (label, state) { return [label, 'id=1&state=' + state]; };
-  var SYMBOLS = [['Symbol box', ['Closed', ''], ['Results', 'symbols=results'], ['Several definitions', 'symbols=several'], ['On the definition', 'symbols=definition'], ['Looking up', 'symbols=loading'], ['Still reading', 'symbols=reading'], ['Too large', 'symbols=large'], ['Server busy', 'symbols=busy'], ['Nothing found', 'symbols=none'], ['Error', 'symbols=error'], ['Find symbol', 'symbols=find']]];
+  var FINDING = ['Find symbol', ['Closed', ''], ['Empty', 'symbols=find'], ['Part of a name', 'symbols=find-results'], ['Starts of words', 'symbols=find-words'], ['Still reading', 'symbols=find-reading'], ['Too large', 'symbols=find-large'], ['Server busy', 'symbols=find-busy'], ['Nothing found', 'symbols=find-none'], ['Too many searches', 'symbols=find-limited'], ['Error', 'symbols=find-error']];
+  var SYMBOLS = [['Symbol box', ['Closed', ''], ['Results', 'symbols=results'], ['Several definitions', 'symbols=several'], ['On the definition', 'symbols=definition'], ['Looking up', 'symbols=loading'], ['Still reading', 'symbols=reading'], ['Too large', 'symbols=large'], ['Server busy', 'symbols=busy'], ['Nothing found', 'symbols=none'], ['Error', 'symbols=error']], FINDING];
   var LONG = 'path=internal/service/code_service.go&outline=';
   var OUTLINE = ['Outline', ['Open', LONG + 'open'], ['Filtered', LONG + 'filter'], ['Markdown', 'state=markdown&outline=open'], ['Loading', LONG + 'loading'], ['Partly read', LONG + 'partly'], ['Cut short', LONG + 'cut'], ['No names', LONG + 'none'], ['Too large', LONG + 'large'], ['Not readable', LONG + 'skipped'], ['Server busy', LONG + 'busy'], ['Error', LONG + 'error']];
   var REFUSED = [['Allowed', ''], ['Not approved', 'may=approved'], ['Signed out', 'may=anon'], ['Banned', 'may=banned']];
@@ -42,7 +43,8 @@
       ['Code only', ['Plays through', 'id=1'], status('Done, LFS warning', 'warning')]
     ],
     'my_repositories.html': [['Imports', ['None', ''], ['Running', 'imports=running'], ['Finished, not opened yet', 'imports=ended'], ['Several', 'imports=mixed']]],
-    'repo.html': [['Import banner', ['None', ''], ['Running', 'import=running'], ['Paused', 'import=paused'], ['Running, as a reader', 'import=reader'], ['Finished', 'import=done']]]
+    'repo.html': [['Import banner', ['None', ''], ['Running', 'import=running'], ['Paused', 'import=paused'], ['Running, as a reader', 'import=reader'], ['Finished', 'import=done']], FINDING],
+    'tree.html': [FINDING]
   };
   var page = location.pathname.split('/').pop().replace(/\.html$/, '') + '.html', here = location.search.replace(/^\?/, '');
   var bar = document.createElement('div');

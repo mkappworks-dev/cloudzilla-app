@@ -26,7 +26,6 @@ func (w *deletionWorld) deletePull(number int) {
 	w.want(w.delete("pulls", number, strconv.Itoa(number), "password1", w.owner), http.StatusSeeOther, "delete")
 }
 
-// neverPrivate makes the repository one that had no private branch, where every stored commit opens by its address.
 func (w *deletionWorld) neverPrivate() {
 	w.t.Helper()
 	testutil.Exec(w.t, w.db, `DELETE FROM private_branches WHERE repo_id = $1`, w.repo.ID)
@@ -135,6 +134,7 @@ func TestDeletePull_LeavesNothingOfIt(t *testing.T) {
 	}
 
 	w.want(w.get(page(lost), w.stranger), http.StatusNotFound, "the commit nothing else holds")
+	w.want(w.get(w.path+"/symbols/"+lost+"/search?q=lost", w.stranger), http.StatusNotFound, "a search of the names in it")
 	w.want(w.get(page(lost), w.owner), http.StatusOK, "that commit for the owner")
 	w.want(w.get(page(kept), w.stranger), http.StatusOK, "the commit on a branch")
 	if w.scan(`SELECT COUNT(*) FROM symbol_files WHERE repo_id = $1 AND blob = $2`, w.repo.ID, blob("package lost\n")) != 0 ||

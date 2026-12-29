@@ -22,6 +22,20 @@ func (h *Handler) fileSymbols(ctx context.Context, repo *model.Repository, sha, 
 	return components.SymbolSource{URL: components.SymbolsPath("/"+repo.OwnerName+"/"+repo.Name, sha), Path: filePath, Ref: ref, View: page}
 }
 
+func (h *Handler) folderSymbols(ctx context.Context, refs service.RefView, repo *model.Repository, ref, dir string) components.SymbolSource {
+	if !h.Services.Symbol.EnabledFor(ctx, repo) {
+		return components.SymbolSource{}
+	}
+	commit, _, err := h.Services.Code.ResolveRef(ctx, refs, ref)
+	if err != nil {
+		return components.SymbolSource{}
+	}
+	if dir != "" {
+		dir += "/"
+	}
+	return components.SymbolSource{URL: components.SymbolsPath("/"+repo.OwnerName+"/"+repo.Name, commit.Hash.String()), Path: dir, Ref: ref, View: components.SymbolsOnBlob}
+}
+
 func (h *Handler) diffSymbols(ctx context.Context, repo *model.Repository, pull int) components.DiffSymbols {
 	if !h.Services.Symbol.EnabledFor(ctx, repo) {
 		return components.DiffSymbols{}
@@ -46,22 +60,68 @@ func (h *Handler) visitorMayBuild(ctx context.Context, refs service.RefView, rep
 	return err == nil && (sha == from || sha == to), nil
 }
 
-func (h *Handler) SymbolsFragment(w http.ResponseWriter, r *http.Request) {
-	owner, repoName, sha := chi.URLParam(r, "owner"), chi.URLParam(r, "repo"), chi.URLParam(r, "sha")
-	repo, ok := h.readableRepoPage(w, r, owner, repoName)
+func (h *Handler) symbolRepo(w http.ResponseWriter, r *http.Request) (*model.Repository, service.RefView, bool) {
+	repo, ok := h.readableRepoPage(w, r, chi.URLParam(r, "owner"), chi.URLParam(r, "repo"))
 	if !ok {
-		return
+		return nil, service.RefView{}, false
 	}
 	if !h.Services.Symbol.EnabledFor(r.Context(), repo) {
 		h.NotFound(w, r)
-		return
+		return nil, service.RefView{}, false
 	}
 	refs, ok := h.refView(w, r, repo)
+	return repo, refs, ok
+}
+
+func (h *Handler) mayBuildSymbols(w http.ResponseWriter, r *http.Request, refs service.RefView, repo *model.Repository, sha string) (may, ok bool) {
+	if viewerOf(r) != nil {
+		return true, true
+	}
+	may, err := h.visitorMayBuild(r.Context(), refs, repo, sha, r.URL.Query().Get("pull"))
+	if err != nil {
+		slog.Error("symbols: visitor check", "repo_id", repo.ID, "error", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return false, false
+	}
+	return may, true
+}
+
+func (h *Handler) SymbolSearchFragment(w http.ResponseWriter, r *http.Request) {
+	sha := chi.URLParam(r, "sha")
+	repo, refs, ok := h.symbolRepo(w, r)
+	if !ok {
+		return
+	}
+	mayBuild, ok := h.mayBuildSymbols(w, r, refs, repo, sha)
 	if !ok {
 		return
 	}
 	ctx, params := r.Context(), r.URL.Query()
-	q := service.SymbolQuery{Path: params.Get("path"), Name: params.Get("name"), MayBuild: viewerOf(r) != nil}
+	names, err := h.Services.Symbol.Search(ctx, refs, sha, service.SymbolSearchQuery{Text: params.Get("q"), Path: params.Get("path"), MayBuild: mayBuild})
+	switch {
+	case errors.Is(err, service.ErrRefNotFound):
+		h.NotFound(w, r)
+	case ctx.Err() != nil:
+	case errors.Is(err, service.ErrSymbolSearchSlow):
+		http.Error(w, err.Error(), http.StatusServiceUnavailable)
+	case err != nil:
+		slog.Error("symbols: search", "repo_id", repo.ID, "commit", sha, "error", err)
+		http.Error(w, "internal error", http.StatusInternalServerError)
+	case names == nil:
+		w.WriteHeader(http.StatusNoContent)
+	default:
+		h.render(w, r, components.SymbolNames(names))
+	}
+}
+
+func (h *Handler) SymbolsFragment(w http.ResponseWriter, r *http.Request) {
+	sha := chi.URLParam(r, "sha")
+	repo, refs, ok := h.symbolRepo(w, r)
+	if !ok {
+		return
+	}
+	ctx, params := r.Context(), r.URL.Query()
+	q := service.SymbolQuery{Path: params.Get("path"), Name: params.Get("name"), Kind: symbols.Kind(params.Get("kind"))}
 	if q.Name == "" || params.Has("line") {
 		var lineErr, colErr error
 		q.Line, lineErr = strconv.Atoi(params.Get("line"))
@@ -71,13 +131,8 @@ func (h *Handler) SymbolsFragment(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if !q.MayBuild {
-		var err error
-		if q.MayBuild, err = h.visitorMayBuild(ctx, refs, repo, sha, params.Get("pull")); err != nil {
-			slog.Error("symbols: visitor check", "repo_id", repo.ID, "error", err)
-			http.Error(w, "internal error", http.StatusInternalServerError)
-			return
-		}
+	if q.MayBuild, ok = h.mayBuildSymbols(w, r, refs, repo, sha); !ok {
+		return
 	}
 	answer, err := h.Services.Symbol.Lookup(ctx, refs, sha, q)
 	switch {

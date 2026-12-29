@@ -11,6 +11,7 @@
 | Raw file                | `/{owner}/{repo}/raw/{ref}/{path...}`          |
 | Where a name is defined | `/{owner}/{repo}/symbols/{sha}`                |
 | Outline of a file       | `/{owner}/{repo}/outline/{sha}?path=`          |
+| Names by a part of them | `/{owner}/{repo}/symbols/{sha}/search`         |
 | Commit log              | `/{owner}/{repo}/commits/{ref}`                |
 | Commit log (file scope) | `/{owner}/{repo}/commits/{ref}/{path...}`      |
 | Single commit diff      | `/{owner}/{repo}/commit/{sha}`                 |

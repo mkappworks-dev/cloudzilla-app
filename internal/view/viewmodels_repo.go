@@ -19,6 +19,7 @@ type RepoData struct {
 	CloneHTTP         string
 	CloneSSH          string
 	CloneHidesPrivate bool
+	Symbols           components.SymbolSource
 	CanWrite          bool
 	CanManage         bool
 	ReadmeHTML        string
@@ -462,6 +463,7 @@ type TreeData struct {
 	CloneSSH          string
 	CloneHidesPrivate bool
 	AllFiles          []string
+	Symbols           components.SymbolSource
 }
 
 type TreeLatestCommit struct {

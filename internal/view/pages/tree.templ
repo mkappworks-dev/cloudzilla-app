@@ -29,6 +29,7 @@ templ Tree(data view.TreeData) {
 				CloneSSH:   data.CloneSSH,
 				CloneHidesPrivate: data.CloneHidesPrivate,
 				ZipRef:     data.AddRef,
+				Symbols:    data.Symbols,
 			}) {
 				@components.CodePath(codePathCrumbs(data.Breadcrumbs))
 			}
@@ -57,7 +58,6 @@ templ Tree(data view.TreeData) {
 							@components.FileTreeMobileToggle()
 						</div>
 					}
-					// On a phone the open tree lists this directory too, so it replaces the table rather than stacking above it.
 					<div :class="mobileOpen ? 'max-md:hidden' : ''">
 					if len(data.Entries) > 0 {
 						@components.Table(nil) {
@@ -121,5 +121,6 @@ templ Tree(data view.TreeData) {
 			</div>
 			@FileFinderResults(data.Owner, data.RepoName, data.Ref, data.AllFiles)
 		</div>
+		@components.SymbolBox(data.Symbols.URL != "")
 	}
 }

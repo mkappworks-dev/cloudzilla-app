@@ -115,34 +115,115 @@
     box.innerHTML = top('<h2 id="symbol-box-title" class="min-w-0 truncate font-mono text-[13px] font-semibold">' + esc(name) + '</h2>', st === 'none' || st === 'loading' || st === 'error' ? '' : s.kind) + body;
     open(st === 'none' || st === 'loading' || st === 'error' ? '[data-symbol-close]' : '[data-row]');
   }
-  function find() {
-    var seen = {};
-    words(function (w) { seen[w] = 1; });
+  var REPO = [
+    ['ParseConfig', 'function', 'internal/config/config.go'], ['parseConfigFile', 'function', 'internal/config/file.go'], ['ParseTrustedProxies', 'function', 'internal/middleware/client_ip.go'],
+    ['parsePullNumber', 'function', 'internal/handler/pull_handler.go'], ['ParseLFSPointer', 'function', 'internal/service/lfs_pointer.go'], ['parsePage', 'function', 'internal/handler/helpers.go', 3],
+    ['ConfigFile', 'type', 'internal/config/file.go'], ['configPath', 'variable', 'cmd/server/main.go'], ['ParseMode', 'field', 'internal/config/config.go'],
+    ['PageBlob', 'method', 'internal/handler/code_page_handler.go'], ['PageBlame', 'method', 'internal/handler/code_page_handler.go'], ['PageTree', 'method', 'internal/handler/code_page_handler.go'],
+    ['Get', 'method', 'internal/service/pull_service.go', 4], ['GetByOwnerAndName', 'method', 'internal/store/repo_store.go'], ['RequireScope', 'function', 'internal/middleware/auth.go'],
+    ['New', 'function', 'internal/router/router.go'], ['NewSymbolService', 'function', 'internal/service/symbol_service.go'], ['PullRequest', 'struct', 'internal/model/pull_request.go'],
+    ['Scopes', 'field', 'internal/model/access_token.go'], ['pageRoutes', 'function', 'internal/router/pages.go'], ['homePage', 'function', 'internal/router/pages.go'],
+    ['pageTitle', 'function', 'internal/view/pages/helpers.go'], ['pagerURL', 'function', 'internal/view/pages/helpers.go', 2]
+  ];
+  var FOLDER = { blob: 'internal/router', blame: 'internal/router', tree: 'internal/view/pages', repo: '' }[page];
+  if (FOLDER === undefined) FOLDER = 'internal/handler';
+  var IN_FOLDER = FOLDER ? 'Showing <span class="font-mono">' + FOLDER + '</span> only.' : 'Showing the top folder only.';
+  var FIND = { 'find-results': 'pars', 'find-words': 'pCF', 'find-reading': 'pars', 'find-large': 'page', 'find-busy': 'page', 'find-none': 'zebra', 'find-limited': 'pars', 'find-error': 'pars' };
+
+  function match(name, q) {
+    if (!q) return { rank: 0, at: [] };
+    var low = name.toLowerCase(), i = low.indexOf(q.toLowerCase()), at = [], k, parts;
+    if (i >= 0) {
+      for (k = i; k < i + q.length; k++) at.push(k);
+      return { rank: low === q.toLowerCase() ? 0 : i === 0 ? 1 : 2, at: at };
+    }
+    parts = name.match(/[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+/g) || [];
+    var starts = [], from = 0;
+    parts.forEach(function (w) { var s = name.indexOf(w, from); starts.push([s, w.toLowerCase()]); from = s + w.length; });
+    var rest = q.toLowerCase().replace(/_/g, '');
+    function walk(n, left, hit) {
+      if (!left) return hit;
+      for (; n < starts.length; n++) for (var len = Math.min(left.length, starts[n][1].length); len > 0; len--) {
+        if (starts[n][1].slice(0, len) !== left.slice(0, len)) continue;
+        var own = []; for (var c = 0; c < len; c++) own.push(starts[n][0] + c);
+        var found = walk(n + 1, left.slice(len), hit.concat(own));
+        if (found) return found;
+      }
+      return null;
+    }
+    at = walk(0, rest, []);
+    return at && { rank: 3, at: at };
+  }
+  function lit(name, at) {
+    return name.split('').map(function (c, i) { return at.indexOf(i) >= 0 ? '<b class="font-semibold text-foreground underline decoration-primary decoration-2 underline-offset-[3px]">' + esc(c) + '</b>' : esc(c); }).join('');
+  }
+  function ranked(list, q) {
+    return list.map(function (r) { return { r: r, m: match(r[0], q) }; }).filter(function (h) { return h.m; }).sort(function (a, b) { return a.m.rank - b.m.rank; });
+  }
+
+  function find(st) {
+    var seen = {}, code = page !== 'repo' && page !== 'tree';
+    if (code) words(function (w) { seen[w] = 1; });
     var all = Object.keys(seen).sort(function (a, b) { return a.toLowerCase() < b.toLowerCase() ? -1 : 1; });
     box.innerHTML = top('<h2 id="symbol-box-title" class="sr-only">Find symbol</h2><svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>' +
-      '<input id="symbol-field" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="symbol-names" aria-label="Find symbol" placeholder="Function, type or other name…" class="h-11 min-w-0 flex-1 bg-transparent font-mono text-[13px] max-lg:text-base placeholder:font-sans placeholder:text-muted-foreground focus:outline-hidden"/>') +
-      '<h3 class="px-4 pt-3 pb-1 text-xs font-medium text-muted-foreground">' + (diff ? 'In the files on screen' : 'In this file') + '</h3><ul id="symbol-names" role="listbox" aria-label="Names" class="pb-2"></ul>';
-    var field = box.querySelector('input'), ul = box.querySelector('ul'), at = 0;
+      '<input id="symbol-field" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="symbol-names" aria-label="Find symbol" placeholder="Part of a function, type or other name…" class="h-11 min-w-0 flex-1 bg-transparent font-mono text-[13px] max-lg:text-base placeholder:font-sans placeholder:text-muted-foreground focus:outline-hidden"/>') +
+      '<div data-find-note></div><div id="symbol-names" role="listbox" aria-label="Names"></div>';
+    var field = box.querySelector('input'), list = box.querySelector('#symbol-names'), noteAt = box.querySelector('[data-find-note]'), at = 0;
+    function options() { return Array.prototype.slice.call(list.querySelectorAll('[role=option]')); }
+    function select(i) {
+      var o = options();
+      at = Math.max(0, Math.min(i, o.length - 1));
+      o.forEach(function (li, n) { li.setAttribute('aria-selected', n === at); });
+    }
+    function option(name, hit, extra) {
+      return '<li role="option" data-name="' + esc(name) + '" aria-selected="false" class="cursor-pointer px-4 py-1.5 max-lg:py-2.5 hover:bg-accent aria-selected:bg-accent">' +
+        '<span class="flex items-baseline gap-3 min-w-0"><span class="min-w-0 truncate font-mono text-[12.5px] text-foreground/85">' + lit(name, hit) + '</span>' + extra + '</span></li>';
+    }
+    function group(title, rows) { return '<h3 class="px-4 pt-3 pb-1 text-xs font-medium text-muted-foreground">' + title + '</h3><ul role="group" aria-label="' + title + '" class="pb-2">' + rows + '</ul>'; }
+    function status(html) { return '<p role="status" class="px-4 py-6 text-center text-[12.5px] text-muted-foreground">' + html + '</p>'; }
     function paint() {
-      var q = field.value.trim().toLowerCase();
-      var hits = all.filter(function (w) { return w.toLowerCase().indexOf(q) === 0; }).concat(all.filter(function (w) { return w.toLowerCase().indexOf(q) > 0; })).slice(0, 12);
-      if (/^[A-Za-z_$][\w$]*$/.test(field.value.trim()) && all.indexOf(field.value.trim()) < 0) hits.push(field.value.trim());
-      at = Math.min(at, hits.length - 1);
-      ul.innerHTML = hits.map(function (w, i) {
-        var extra = all.indexOf(w) < 0 ? '<span class="font-sans text-muted-foreground">Look in the whole repository</span>' : '';
-        return '<li role="option" data-name="' + esc(w) + '" aria-selected="' + (i === at) + '" class="flex cursor-pointer items-center justify-between gap-3 px-4 py-1.5 max-lg:py-2.5 font-mono text-[12.5px] hover:bg-accent aria-selected:bg-accent">' + esc(w) + extra + '</li>';
-      }).join('');
+      var typed = field.value.trim(), asks = typed.length >= 2 && /^[\w$]+$/.test(typed), folder = st === 'find-large' || st === 'find-busy';
+      var here = ranked(all.map(function (n) { return [n]; }), typed).slice(0, asks ? 5 : 12), html = '', repo = [];
+      if (asks && st !== 'find-error' && st !== 'find-limited') repo = ranked(REPO, typed).filter(function (h) { return !here.some(function (x) { return x.r[0] === h.r[0]; }) && (!folder || h.r[2].slice(0, h.r[2].lastIndexOf('/')) === FOLDER); });
+      if (st === 'find-reading') repo = repo.slice(0, 3);
+      var known = here.concat(repo).some(function (h) { return h.r[0] === typed; });
+      noteAt.innerHTML = !asks ? '' : st === 'find-reading' ? note('Reading the repository… <span class="tabular-nums">1,204 of 2,814</span> files. More names may follow.', SPIN)
+        : st === 'find-large' ? note('This repository is too large to search in full. ' + IN_FOLDER + '')
+        : st === 'find-busy' ? note('The server is reading other repositories. ' + IN_FOLDER + ' <button type="button" class="font-medium text-foreground underline underline-offset-2">Try again</button>')
+        : st === 'find-limited' ? note('That was a lot of searches. Wait a minute first.')
+        : st === 'find-error' ? note('The rest of the repository couldn’t be searched. <button type="button" class="font-medium text-foreground underline underline-offset-2">Try again</button>') : '';
+      if (here.length) html += group(diff ? 'In the files on screen' : 'In this file', here.map(function (h) { return option(h.r[0], h.m.at, ''); }).join(''));
+      if (repo.length) html += group(folder ? 'In this folder' : 'In this repository', repo.slice(0, 20).map(function (h) {
+        var cut = h.r[2].lastIndexOf('/') + 1;
+        return option(h.r[0], h.m.at, '<span class="shrink-0 text-[12px] text-muted-foreground">' + h.r[1] + '</span><span class="ml-auto min-w-0 max-w-[55%] truncate text-right font-mono text-[12px] text-muted-foreground">' +
+          (h.r[3] ? '<span class="font-sans">' + h.r[3] + ' definitions</span>' : '<span class="max-sm:hidden">' + esc(h.r[2].slice(0, cut)) + '</span>' + esc(h.r[2].slice(cut))) + '</span>');
+      }).join('') + (st === 'find-results' ? '<li role="none" class="px-4 pt-1 text-[12px] text-muted-foreground">There are more. Type more of the name.</li>' : ''));
+      if (asks && !known) html += (html ? '<div class="border-t border-border pt-1 pb-2">' : '') + (html ? '' : st === 'find-error' || st === 'find-limited' ? '' : status('No definition ' + (folder ? 'in this folder ' : '') + 'has “' + esc(typed) + '” in its name.')) +
+        '<ul role="group" aria-label="Exact name">' + option(typed, [], '<span class="ml-auto shrink-0 text-[12px] text-muted-foreground">Look up this exact name</span>') + '</ul>' + (html ? '</div>' : '');
+      if (!html) html = status(typed && !/^[\w$]+$/.test(typed) ? 'That isn’t a name.' : 'Type two letters or more of a name.');
+      list.innerHTML = html;
+      select(at);
       if (box.open) place();
+    }
+    function choose(li, jump) {
+      if (!li) return;
+      var name = li.dataset.name, r = REPO.find(function (x) { return x[0] === name; });
+      if (!KNOWN[name] && r) KNOWN[name] = { kind: r[1], defs: [[r[2], 12, r[1] === 'function' ? 'func ' + name + '(' : name]], refs: [[r[2], [[40, 'Every other name in this mock has this one sample use of ' + name + '.']]]] };
+      var k = KNOWN[name];
+      if (jump && k && k.defs[0]) { location.href = href(k.defs[0][0], k.defs[0][1], k.defs[0][3]); return; }
+      show(name);
     }
     field.addEventListener('input', function () { at = 0; paint(); });
     field.addEventListener('keydown', function (e) {
-      var n = ul.children.length;
-      if (e.key === 'ArrowDown') at = (at + 1) % n; else if (e.key === 'ArrowUp') at = (at + n - 1) % n;
-      else if (e.key === 'Enter') { e.preventDefault(); show(ul.children[at].dataset.name); return; } else return;
-      e.preventDefault(); e.stopPropagation(); paint();
-      ul.children[at].scrollIntoView({ block: 'nearest' });
+      var o = options(), n = o.length;
+      if (e.key === 'Enter') { e.preventDefault(); choose(o[at], e.metaKey || e.ctrlKey); return; }
+      if (!n || e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+      e.preventDefault(); e.stopPropagation();
+      select((at + (e.key === 'ArrowDown' ? 1 : n - 1)) % n);
+      o[at].scrollIntoView({ block: 'nearest' });
     });
-    ul.addEventListener('click', function (e) { var li = e.target.closest('[data-name]'); if (li) { e.stopPropagation(); show(li.dataset.name); } });
+    list.addEventListener('click', function (e) { var li = e.target.closest('[data-name]'); if (li) { e.stopPropagation(); choose(li, e.metaKey || e.ctrlKey); } });
+    field.value = FIND[st] || '';
     paint();
     open('input');
   }
@@ -265,7 +346,13 @@
   addEventListener('scroll', function () { if (box.open) place(); }, { passive: true });
 
   if (state !== null) addEventListener('load', function () {
-    if (state === 'find') { document.querySelector('[data-symbol-find]').click(); return; }
+    if (state === 'find' || FIND[state]) {
+      var button = Array.prototype.find.call(document.querySelectorAll('[data-symbol-find]'), function (x) { return x.offsetParent; });
+      anchor = function () { return button.getBoundingClientRect(); };
+      find(state);
+      return;
+    }
+    if (page === 'repo' || page === 'tree') return;
     var name = STATE_NAME[state] || DEFAULT;
     var second = page === 'pr_files' && document.querySelector('#diff-files-list a[href="#diff-2"]');
     if (second) second.click();

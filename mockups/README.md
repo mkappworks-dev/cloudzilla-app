@@ -28,7 +28,8 @@ extension: `/pr`, `/blob`, `/settings`.
 - `code-nav.js` makes `repo.html`, `tree.html`, `blob.html` and `blame.html` browsable: it lists the files, reads
   `?path=` and swaps the page without a reload.
 - `symbol-box.js` draws the box of a clicked name on `blob.html`, `blame.html`, `commit.html`, `compare.html` and
-  `pr_files.html`, and the Find symbol field. `?symbols=<state>` opens it in one state.
+  `pr_files.html`, and the Find symbol field, which `repo.html` and `tree.html` have too. `?symbols=<state>` opens
+  either in one state.
 - `outline.js` draws the outline of `blob.html` from the sample's own lines. `?outline=<state>` opens it in one state.
 - `wide-page.js` lets `blob.html` use the whole window from 1500px, `?wide=1`.
 - `contact-box.js` draws the recovery contact box of the forgot-password, dead-link and invitation pages.

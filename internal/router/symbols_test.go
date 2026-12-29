@@ -257,7 +257,7 @@ func TestSymbols_TurnedOff(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, path := range []string{"/blob/main/a.go", "/blame/main/a.go", "/commit/" + sha, "/compare/main...topic", fmt.Sprintf("/pulls/%d/files", pull.Number)} {
+			for _, path := range []string{"", "/tree/main", "/blob/main/a.go", "/blame/main/a.go", "/commit/" + sha, "/compare/main...topic", fmt.Sprintf("/pulls/%d/files", pull.Number)} {
 				body := p.page(p.base + path)
 				for _, trace := range []string{` data-symbols`, `id="symbol-box"`, `/static/symbols.js`, `<button type="button" data-symbol-find`} {
 					if strings.Contains(body, trace) != on {
@@ -278,6 +278,9 @@ func TestSymbols_TurnedOff(t *testing.T) {
 			p.contains("a Markdown file", p.page(p.base+"/blob/main/README.md"), `data-outline-url=""`, `id="outline-headings"`)
 			if code, _ := p.lookup(sha, p.token, at("a.go", 3, 5)); (code == http.StatusOK) != on || !on && code != http.StatusNotFound {
 				t.Errorf("lookup answered %d", code)
+			}
+			if code := p.get(p.base+"/symbols/"+sha+"/search?q=ff", p.token).Code; (code == http.StatusOK) != on || !on && code != http.StatusNotFound {
+				t.Errorf("search answered %d", code)
 			}
 
 			settings := p.page(p.base + "/settings")
@@ -310,6 +313,95 @@ func TestSymbols_RateLimit(t *testing.T) {
 	if rr := p.get(path, ""); rr.Code != http.StatusOK {
 		t.Errorf("somebody else: %d", rr.Code)
 	}
+}
+
+func TestSymbolSearch(t *testing.T) {
+	p := newSymbolPages(t)
+	files := "package a\n\nfunc ParseConfigFile() {}\n\ntype T struct{ parse int }\n"
+	for i := range 25 {
+		files += fmt.Sprintf("\nfunc pageNumber%d() {}\n", i)
+	}
+	sha := p.commit("main", "dir/<a>.go", files)
+	search := p.base + "/symbols/" + sha + "/search?"
+	ask := func(query, token string) (int, string) {
+		t.Helper()
+		for range 100 {
+			rr := p.get(search+query, token)
+			if !strings.Contains(rr.Body.String(), "data-symbol-again") {
+				return rr.Code, rr.Body.String()
+			}
+			query += "&again=1"
+			time.Sleep(20 * time.Millisecond)
+		}
+		t.Fatal("still reading")
+		return 0, ""
+	}
+	_, body := ask("q=pCF", "")
+	p.contains("starts of words", body, `role="option"`, `data-name="ParseConfigFile"`, `data-path="dir/&lt;a&gt;.go"`, ">function<")
+	if strings.Contains(body, "data-symbol-more") {
+		t.Error("says there are more")
+	}
+	_, body = ask("q=page", p.token)
+	p.contains("many", body, "data-symbol-more")
+	if n := strings.Count(body, `role="option"`); n != service.SymbolNamesMax {
+		t.Errorf("%d names", n)
+	}
+	for _, query := range []string{"", "q=p", "q=%25%25", "q=" + strings.Repeat("a", 201)} {
+		if code, _ := ask(query, p.token); code != http.StatusNoContent {
+			t.Errorf("%q: %d", query, code)
+		}
+	}
+	if rr := p.get(p.base+"/symbols/"+strings.Repeat("1", 40)+"/search?q=page", p.token); rr.Code != http.StatusNotFound {
+		t.Errorf("a missing commit: %d", rr.Code)
+	}
+}
+
+func TestSymbolSearch_RateLimit(t *testing.T) {
+	p := newSymbolPages(t)
+	sha := p.commit("main", "a.go", "package a\n\nfunc F(n int) { _ = n }\n")
+	path := p.base + "/symbols/" + sha + "/search?q=zz"
+	for i := range 120 {
+		if rr := p.get(path, p.token); rr.Code != http.StatusOK {
+			t.Fatalf("search %d: %d", i, rr.Code)
+		}
+	}
+	if rr := p.get(path, p.token); rr.Code != http.StatusTooManyRequests {
+		t.Errorf("search 121: %d", rr.Code)
+	}
+	if rr := p.get(path+"&again=1", p.token); rr.Code != http.StatusOK {
+		t.Errorf("asking again: %d", rr.Code)
+	}
+	if rr := p.get(p.base+"/symbols/"+sha+"?"+at("a.go", 3, 7).Encode(), p.token); rr.Code != http.StatusOK {
+		t.Errorf("a lookup: %d", rr.Code)
+	}
+}
+
+func TestSymbols_FrontPageAndFolders(t *testing.T) {
+	p := newSymbolPages(t)
+	empty := p.page(p.base)
+	for _, trace := range []string{`<button type="button" data-symbol-find`, `id="symbol-box"`} {
+		if strings.Contains(empty, trace) {
+			t.Errorf("an empty repository has %s", trace)
+		}
+	}
+	sha := p.commit("main", "dir/sub/a.go", "package a\n\nfunc F() {}\n")
+	source := p.base + "/symbols/" + sha
+	for path, folder := range map[string]string{"": "", "/tree/main": "", "/tree/main/dir/sub": "dir/sub/"} {
+		body := p.page(p.base + path)
+		if attr(body, "data-symbols") != source || attr(body, "data-symbols-path") != folder || attr(body, "data-symbols-ref") != "main" {
+			t.Errorf("%q: %q in %q at %q", path, attr(body, "data-symbols"), attr(body, "data-symbols-path"), attr(body, "data-symbols-ref"))
+		}
+		p.contains(path, body, `<button type="button" data-symbol-find`, `id="symbol-box"`)
+	}
+	if body := p.page(p.base + "/tree/" + sha); attr(body, "data-symbols") != source || attr(body, "data-symbols-ref") != sha {
+		t.Errorf("a commit's folder: %q", attr(body, "data-symbols-ref"))
+	}
+	var stored int
+	if err := p.db.QueryRow(`SELECT count(*) FROM symbol_files WHERE repo_id = $1`, p.repoID).Scan(&stored); err != nil || stored != 0 {
+		t.Errorf("opening the pages stored %d files, %v", stored, err)
+	}
+	_, body := p.lookup(sha, p.token, url.Values{"name": {"F"}, "path": {"dir/sub/"}, "ref": {"main"}, "view": {"blob"}})
+	p.contains("lookup from a folder", body, `href="`+p.base+`/blob/main/dir/sub/a.go#L3"`)
 }
 
 func TestFilePage_WidthFromTheCookie(t *testing.T) {

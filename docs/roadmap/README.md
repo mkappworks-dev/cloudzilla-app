@@ -126,6 +126,7 @@ repository's secrets, so it needs its own security review before anyone decides 
 |                 |                                      | [38](./streams/38-pull-request-access.md)      | `feat/pull-request-access`      | Who can open pull requests and issues, discuss and comment; approved contributors; bans | 13         |
 |                 |                                      | [39](./streams/39-delete-conversations.md)     | `feat/delete-conversations`     | Delete issues, pull requests and discussions for good; authors can ask                  | 38         |
 |                 |                                      | [40](./streams/40-file-outline.md)             | `feat/file-outline`             | Outline of the open file, full window width                                             | 14         |
+|                 |                                      | [41](./streams/41-symbol-search.md)            | `feat/symbol-search`            | Find functions and types in a repository by part of their name                          | 14         |
 | v0.15.0         | Code and merging                     | [15](./streams/15-commit-actions.md)           | `feat/commit-actions`           | Cherry-pick and revert                                                                  | —          |
 |                 |                                      | [16](./streams/16-git-metadata.md)             | `feat/git-metadata`             | Git notes, `.gitattributes` / linguist                                                  | —          |
 |                 |                                      | [17](./streams/17-merge-queue.md)              | `feat/merge-queue`              | Merge queue                                                                             | 01         |
@@ -148,6 +149,7 @@ repository's secrets, so it needs its own security review before anyone decides 
 | Later           | Large builds                         | [34](./streams/34-reply-by-email.md)           | `feat/reply-by-email`           | Reply by email                                                                          | —          |
 |                 |                                      | [35](./streams/35-i18n.md)                     | `feat/i18n`                     | Translated UI                                                                           | —          |
 |                 |                                      | [36](./streams/36-federation.md)               | `feat/federation`               | ForgeFed federation                                                                     | —          |
+|                 |                                      | [42](./streams/42-main-symbol-search.md)       | `feat/main-symbol-search`       | Symbols in the main search, across repositories                                         | 41         |
 | 1.0 (triggered) | Stabilise                            | [37](./streams/37-v1-stabilise.md)             | `tech/v1-stabilise`             | Upgrade tests, security pass, login step-up, API freeze, `Release-As: 1.0.0`            | —          |
 
 ## Order

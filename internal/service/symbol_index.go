@@ -59,6 +59,7 @@ type SymbolService struct {
 
 	listings symbolListings
 	touching sync.RWMutex
+	searches chan struct{}
 	outlines outlineTurns
 
 	mu      sync.Mutex
@@ -70,7 +71,7 @@ type SymbolService struct {
 }
 
 func NewSymbolService(code *CodeService, st *store.SymbolStore, cfg config.CodeNavigationConfig) *SymbolService {
-	s := &SymbolService{code: code, store: st, cfg: cfg, now: time.Now, builds: map[symbolCommit]*symbolBuild{}, running: map[int64]bool{}, outlines: outlineTurns{turn: semaphore.NewWeighted(1)}}
+	s := &SymbolService{code: code, store: st, cfg: cfg, now: time.Now, builds: map[symbolCommit]*symbolBuild{}, running: map[int64]bool{}, searches: make(chan struct{}, symbolSearches), outlines: outlineTurns{turn: semaphore.NewWeighted(1)}}
 	s.wake = sync.NewCond(&s.mu)
 	s.failed.max = 1000
 	return s
