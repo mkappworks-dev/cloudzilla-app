@@ -19,9 +19,23 @@ type DeletedPageData struct {
 	CanManage         bool
 }
 
+const DeletionFromSettings = "settings"
+
+type DeletionStanding struct {
+	service.DeletionStanding
+	Noun string
+	URL  string
+	// Own is for the author, who doesn't manage the repository.
+	Own bool
+}
+
+// OpensDialog says whether the page needs the slot that dialogs load into.
+func (d DeletionStanding) OpensDialog() bool { return d.CanDelete || d.CanAsk }
+
 // DeletionDialogData is for one item. Kind is a ThreadKind* value.
 type DeletionDialogData struct {
 	URL, Kind, Noun string
+	From            string // DeletionFromSettings, or empty for a dialog on the page of the item.
 	Number          int
 	Title           string
 	// Branch and Pull are for a pull request.

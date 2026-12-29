@@ -27,9 +27,8 @@ var deletionAudits = map[string]deletionAudit{
 	model.ThreadKindDiscussion: {model.AuditActionDiscussionDelete, model.AuditTargetDiscussion},
 }
 
-// deletingRepo lets in a browser session of somebody who manages the repository. It refuses before it looks at the
-// number, so the refusal says nothing about which numbers exist.
-func (h *Handler) deletingRepo(w http.ResponseWriter, r *http.Request) (*model.Repository, middleware.Claims, bool) {
+// browserRepo lets in a browser session of somebody who can read the repository. No token deletes or asks for it.
+func (h *Handler) browserRepo(w http.ResponseWriter, r *http.Request) (*model.Repository, middleware.Claims, bool) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
 		writeError(w, http.StatusUnauthorized, "unauthorized")
@@ -41,6 +40,16 @@ func (h *Handler) deletingRepo(w http.ResponseWriter, r *http.Request) (*model.R
 	}
 	if claims.Scoped || !middleware.CameByCookie(r, h.Cfg.Auth.CookieName) {
 		writeError(w, http.StatusForbidden, "deleting is only possible in the browser")
+		return nil, claims, false
+	}
+	return repo, claims, true
+}
+
+// deletingRepo is browserRepo for somebody who manages the repository. It refuses before it looks at the number, so the
+// refusal says nothing about which numbers exist.
+func (h *Handler) deletingRepo(w http.ResponseWriter, r *http.Request) (*model.Repository, middleware.Claims, bool) {
+	repo, claims, ok := h.browserRepo(w, r)
+	if !ok {
 		return nil, claims, false
 	}
 	if !h.Services.Repo.CanManage(r.Context(), repo, claims.UserID) {
@@ -80,7 +89,7 @@ func (h *Handler) DeletionDialog(kind string) http.HandlerFunc {
 			return
 		}
 		data := view.DeletionDialogData{
-			URL:  fmt.Sprintf("/%s/%s/%s/%d/delete", repo.OwnerName, repo.Name, itemKinds[kind].list, item.Number),
+			URL: itemURL(repo, kind, item.Number) + "/delete", From: r.URL.Query().Get("from"),
 			Kind: kind, Noun: itemKinds[kind].noun, Number: item.Number, Title: item.Title,
 		}
 		if kind == model.ThreadKindPull {
@@ -128,14 +137,14 @@ func (h *Handler) DeleteConversation(kind string) http.HandlerFunc {
 			writeError(w, http.StatusInternalServerError, "failed to delete the "+itemKinds[kind].noun)
 			return
 		}
-		h.auditDeletion(r, claims, repo, deleted)
-		redirectAfterSave(w, r, "/"+repo.OwnerName+"/"+repo.Name+"/"+itemKinds[kind].list)
+		h.auditItem(r, claims, repo, deleted, deletionAudits[kind].action)
+		redirectAfterSave(w, r, afterDeletionForm(r, repo, "/"+repo.OwnerName+"/"+repo.Name+"/"+itemKinds[kind].list))
 	}
 }
 
-// auditDeletion leaves the number and the author of a hidden item out: people who couldn't see it may read the log.
-func (h *Handler) auditDeletion(r *http.Request, claims middleware.Claims, repo *model.Repository, item *model.DeletableConversation) {
-	as, fullName := deletionAudits[item.Kind], repo.OwnerName+"/"+repo.Name
+// auditItem leaves the number and the author of a hidden item out: people who couldn't see it may read the log.
+func (h *Handler) auditItem(r *http.Request, claims middleware.Claims, repo *model.Repository, item *model.DeletableConversation, action string) {
+	fullName := repo.OwnerName + "/" + repo.Name
 	id, name := item.ID, fmt.Sprintf("%s#%d", fullName, item.Number)
 	meta := map[string]any{"repo": fullName, "number": item.Number, "author": item.AuthorName}
 	if item.Pull != nil && item.Pull.Merged {
@@ -144,7 +153,7 @@ func (h *Handler) auditDeletion(r *http.Request, claims middleware.Claims, repo 
 	if item.Hidden {
 		id, name, meta = 0, fullName, map[string]any{"repo": fullName, "number": "(private " + itemKinds[item.Kind].noun + ")"}
 	}
-	if err := h.Services.AuditLog.RecordNow(r.Context(), r, claims.UserID, claims.Username, as.action, as.target, id, name, meta); err != nil {
-		slog.Error("audit log write failed", "action", as.action, "repo_id", repo.ID, "error", err)
+	if err := h.Services.AuditLog.RecordNow(r.Context(), r, claims.UserID, claims.Username, action, deletionAudits[item.Kind].target, id, name, meta); err != nil {
+		slog.Error("audit log write failed", "action", action, "repo_id", repo.ID, "error", err)
 	}
 }

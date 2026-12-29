@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04
 
 Spec: [../spec.md](../spec.md)
@@ -18,7 +18,7 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] Banned people and non-authors are refused
-- [ ] A declined author cannot ask again; one who withdrew can
-- [ ] Only the author and administrators see that a request waits
-- [ ] Messages carry no title and no reason
+- [x] Banned people and non-authors are refused
+- [x] A declined author cannot ask again; one who withdrew can
+- [x] Only the author and administrators see that a request waits
+- [x] Messages carry no title and no reason

@@ -18,10 +18,36 @@ type DeletableConversation struct {
 	Kind       string // A ThreadKind* value.
 	Number     int
 	Title      string
+	AuthorID   int64
 	AuthorName string
 	Hidden     bool
+	// AskedBy is whose request was waiting when the item was deleted, or 0.
+	AskedBy int64
 	// Pull is what the audit log keeps of a pull request, and nil until it is deleted.
 	Pull *DeletedPull
+}
+
+type DeletionRequestState string
+
+const (
+	DeletionWaiting  DeletionRequestState = "waiting"
+	DeletionDeclined DeletionRequestState = "declined"
+)
+
+const MaxDeletionTextLen = 500
+
+// DeletionRequest is an author's wish to have an item deleted. There is one for each item at most.
+type DeletionRequest struct {
+	RepoID        int64
+	Kind          string // A ThreadKind* value.
+	Number        int
+	RequestedBy   int64
+	RequesterName string
+	Reason        string
+	State         DeletionRequestState
+	Answer        string
+	CreatedAt     time.Time
+	Title         string // Set in the list of a repository only.
 }
 
 type DeletedPull struct {

@@ -244,4 +244,8 @@ const (
 	AuditActionIssueDelete      = "issue.delete"
 	AuditActionPullDelete       = "pull.delete"
 	AuditActionDiscussionDelete = "discussion.delete"
+
+	AuditActionDeletionRequest  = "deletion.request"
+	AuditActionDeletionWithdraw = "deletion.withdraw"
+	AuditActionDeletionDecline  = "deletion.decline"
 )

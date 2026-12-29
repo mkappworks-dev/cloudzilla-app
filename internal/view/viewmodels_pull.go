@@ -166,6 +166,7 @@ type PullDetailData struct {
 	Audience  *PullAudience
 	CanManage bool
 	Confirm   components.ConfirmFactors
+	Deletion  DeletionStanding
 }
 
 type PullCommitsData struct {

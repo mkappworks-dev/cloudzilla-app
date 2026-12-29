@@ -152,8 +152,8 @@ restore.
 - **Withdraw** removes the row, and the author may ask again.
 - Turning the setting off stops new requests. Waiting ones can still be decided or withdrawn.
 - Notifications: `deletion_requested` to everyone who can manage, except the author; `deletion_approved` and
-  `deletion_declined` to the author. They name the repository and the number, never the title or the reason. A deletion
-  nobody asked for notifies nobody.
+  `deletion_declined` to the author. They name the repository and the number, never the title or the reason. The author
+  isn't told which administrator decided, as on the page of a deleted item. A deletion nobody asked for notifies nobody.
 - Settings → Contributions lists the waiting requests, with a count, and links to each item.
 
 ### Several at once (Q12)

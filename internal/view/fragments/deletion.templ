@@ -2,12 +2,17 @@ package fragments
 
 import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"strconv"
 )
 
-const deletionDialogID = "delete-item-dialog"
+const (
+	deletionDialogID        = "delete-item-dialog"
+	askForDeletionDialogID  = "request-deletion-dialog"
+	declineDeletionDialogID = "decline-deletion-dialog"
+)
 
 // DeletionSlot is where the dialogs load, once for each page. deletion-dialog.js opens what arrives.
 templ DeletionSlot() {
@@ -15,24 +20,150 @@ templ DeletionSlot() {
 	<script src={ assets.URL("/static/deletion-dialog.js") } defer></script>
 }
 
-templ DeletionSection(owner, repoName, list, noun string, number int) {
+func openDeletionDialog(class, url string) templ.Attributes {
+	return templ.Attributes{"type": "button", "class": "js-only " + class, "hx-get": "/fragments" + url, "hx-target": "#deletion-slot", "hx-swap": "innerHTML"}
+}
+
+templ DeletionSection(d view.DeletionStanding) {
+	if d.CanDelete {
+		@deletionButton(d)
+	} else if d.CanAsk {
+		<section aria-label="Delete">
+			@components.Button(components.ButtonOutline, components.ButtonSizeSM, openDeletionDialog("w-full", d.URL+"/deletion-request")) {
+				Request deletion
+			}
+		</section>
+	}
+}
+
+templ deletionButton(d view.DeletionStanding) {
 	<section aria-label="Delete">
-		@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, templ.Attributes{
-			"type":      "button",
-			"class":     "js-only w-full gap-1.5",
-			"hx-get":    "/fragments/" + owner + "/" + repoName + "/" + list + "/" + strconv.Itoa(number) + "/delete",
-			"hx-target": "#deletion-slot",
-			"hx-swap":   "innerHTML",
-		}) {
+		@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, openDeletionDialog("w-full gap-1.5", d.URL+"/delete")) {
 			<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"></path></svg>
-			Delete { noun }
+			Delete { d.Noun }
 		}
 	</section>
+}
+
+// DeletionNotice tells of a request: Standing gives one only to the author and to administrators.
+templ DeletionNotice(d view.DeletionStanding) {
+	if d.Request != nil {
+		<section aria-label="Deletion request" class="mb-5 flex flex-wrap items-start gap-x-4 gap-y-3 rounded-md border border-border bg-muted/40 p-4 text-[13px]">
+			<div class="flex min-w-0 flex-1 basis-72 gap-2.5">
+				<span class="text-muted-foreground">
+					<svg class="mt-0.5 shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+				</span>
+				<div class="min-w-0">
+					if !d.Own {
+						@deletionNoticeText(d.Request.RequesterName+" asked to delete this "+d.Noun, d.Request.Reason, "Only administrators and "+d.Request.RequesterName+" see this.")
+					} else if d.Request.State == model.DeletionDeclined {
+						@deletionNoticeText("An administrator declined your request to delete this "+d.Noun, d.Request.Answer, "You can't ask again for this one.")
+					} else {
+						@deletionNoticeText("You asked to delete this "+d.Noun, "", "Waiting for an administrator. Until then it stays visible. If it holds something private, edit it out now.")
+					}
+				</div>
+			</div>
+			if !d.Own {
+				@DeletionDecision(d.URL, "", "Delete "+d.Noun)
+			} else if d.Request.State == model.DeletionWaiting {
+				@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
+					"type": "button", "class": "js-only", "hx-post": d.URL + "/deletion-request/withdraw", "hx-swap": "none", "data-toast": "Request withdrawn",
+				}) {
+					Withdraw request
+				}
+			}
+		</section>
+	}
+}
+
+templ deletionNoticeText(title, quote, note string) {
+	<p class="font-medium text-foreground wrap-anywhere">{ title }</p>
+	if quote != "" {
+		<p class="mt-1 whitespace-pre-line wrap-anywhere text-foreground">{ "“" + quote + "”" }</p>
+	}
+	<p class="mt-1 text-[12px] text-muted-foreground wrap-anywhere">{ note }</p>
+}
+
+templ DeletionDecision(url, from, label string) {
+	{{ query := "" }}
+	if from != "" {
+		{{ query = "?from=" + from }}
+	}
+	<div class="flex shrink-0 flex-wrap gap-2">
+		@components.Button(components.ButtonOutline, components.ButtonSizeSM, openDeletionDialog("", url+"/deletion-request/decline"+query)) {
+			Decline
+		}
+		@components.Button(components.ButtonDestructiveOutline, components.ButtonSizeSM, openDeletionDialog("", url+"/delete"+query)) {
+			{ label }
+		}
+	</div>
+}
+
+templ AskForDeletionDialog(url, noun string) {
+	@components.Dialog(askForDeletionDialogID) {
+		<form hx-post={ url + "/deletion-request" } hx-swap="none" data-toast="Deletion requested">
+			@components.DialogHeader() {
+				@components.DialogTitle(askForDeletionDialogID) {
+					Request deletion
+				}
+				@components.DialogDescription() {
+					{ "An administrator decides. Until then this " + noun + " stays visible to everyone who can see it now." }
+				}
+			}
+			<div class="flex flex-col gap-4 p-5 text-[13px]">
+				<div id="deletion-request-error" class="empty:hidden"></div>
+				<p class="rounded-md border border-warning/30 bg-warning/10 p-3 text-foreground">If it holds something private, edit it out of the title and text now, and delete your comments.</p>
+				@deletionTextField("request-reason", "reason", "Reason (optional)", "Only administrators see it. You can ask once for each "+noun+".")
+			</div>
+			@deletionFooter(components.ButtonDefault, "Request deletion")
+		</form>
+	}
+}
+
+templ DeclineDeletionDialog(url string, number int, name, from string) {
+	@components.Dialog(declineDeletionDialogID) {
+		<form hx-post={ url + "/deletion-request/decline" } hx-swap="none" data-toast="Request declined">
+			<input type="hidden" name="from" value={ from }/>
+			@components.DialogHeader() {
+				@components.DialogTitle(declineDeletionDialogID) {
+					Decline this request?
+				}
+				@components.DialogDescription() {
+					<span class="wrap-anywhere">{ name + " can't ask again for #" + strconv.Itoa(number) + ". You can still delete it later." }</span>
+				}
+			}
+			<div class="flex flex-col gap-4 p-5 text-[13px]">
+				<div id="deletion-request-error" class="empty:hidden"></div>
+				@deletionTextField("decline-answer", "answer", "Answer to "+name+" (optional)", "")
+			</div>
+			@deletionFooter(components.ButtonDefault, "Decline request")
+		</form>
+	}
+}
+
+templ deletionTextField(id, name, label, help string) {
+	<div>
+		<label for={ id } class="mb-1.5 block text-[12px] font-medium text-muted-foreground wrap-anywhere">{ label }</label>
+		<textarea
+			id={ id }
+			name={ name }
+			rows="3"
+			maxlength={ strconv.Itoa(model.MaxDeletionTextLen) }
+			if help != "" {
+				aria-describedby={ id + "-help" }
+			}
+			class="min-h-[80px] w-full rounded-md border border-input bg-field px-3 py-2 text-[13px] text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-hidden"
+		></textarea>
+		if help != "" {
+			<p id={ id + "-help" } class="mt-1 text-[12px] text-muted-foreground">{ help }</p>
+		}
+	</div>
 }
 
 templ DeletionDialog(data view.DeletionDialogData) {
 	@components.Dialog(deletionDialogID) {
 		<form hx-post={ data.URL } hx-swap="none" data-validate novalidate data-confirm-identity={ "Delete " + data.Noun } data-toast={ components.Capitalize(data.Noun) + " #" + strconv.Itoa(data.Number) + " deleted" }>
+			<input type="hidden" name="from" value={ data.From }/>
 			@components.DialogHeader() {
 				@components.DialogTitle(deletionDialogID) {
 					<span class="text-destructive">{ "Delete this " + data.Noun + " for good?" }</span>
@@ -77,7 +208,7 @@ templ DeletionDialog(data view.DeletionDialogData) {
 				}
 				@components.ConfirmNumberField("delete-item", "confirm_number", data.Number)
 			</div>
-			@deletionFooter("Delete " + data.Noun)
+			@deletionFooter(components.ButtonDestructive, "Delete "+data.Noun)
 		</form>
 	}
 }
@@ -91,12 +222,12 @@ templ deletionPart(title string) {
 	</div>
 }
 
-templ deletionFooter(submit string) {
+templ deletionFooter(look components.ButtonVariant, submit string) {
 	@components.DialogFooter() {
 		@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "button", "data-deletion-cancel": true}) {
 			Cancel
 		}
-		@components.Button(components.ButtonDestructive, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+		@components.Button(look, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
 			{ submit }
 		}
 	}

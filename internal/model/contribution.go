@@ -45,12 +45,15 @@ type ContributionLevels struct {
 	Issues       ContributionLevel
 	Discussions  ContributionLevel
 	Comments     ContributionLevel
+	// DeletionRequests lets authors ask an administrator to delete what they opened.
+	DeletionRequests bool
 }
 
 func DefaultContributionLevels() ContributionLevels {
 	return ContributionLevels{
 		PullRequests: ContributionEveryone, Issues: ContributionEveryone,
 		Discussions: ContributionWriters, Comments: ContributionEveryone,
+		DeletionRequests: true,
 	}
 }
 

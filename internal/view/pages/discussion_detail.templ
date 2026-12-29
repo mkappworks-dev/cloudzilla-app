@@ -76,6 +76,7 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 					}
 				</div>
 			</section>
+			@fragments.DeletionNotice(data.Deletion)
 			<div class="grid grid-cols-1 gap-y-4 lg:grid-cols-[1fr_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-5">
 				<div class="space-y-5 min-w-0 lg:col-start-1 lg:row-start-1">
 					if data.Discussion.IsAnswered {
@@ -172,9 +173,7 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 								<section aria-label="Notifications">
 									@fragments.ThreadSubscription(data.ThreadSubscription)
 								</section>
-								if data.CanManage {
-									@fragments.DeletionSection(data.Owner, data.RepoName, "discussions", "discussion", data.Discussion.Number)
-								}
+								@fragments.DeletionSection(data.Deletion)
 							</div>
 						}
 					</aside>
@@ -257,8 +256,10 @@ templ DiscussionDetail(data view.DiscussionDetailData) {
 				</div>
 			</div>
 		</div>
-		if data.CanManage {
+		if data.Deletion.OpensDialog() {
 			@fragments.DeletionSlot()
+		}
+		if data.CanManage {
 			@components.ConfirmIdentityDialog(data.Confirm)
 		}
 	}

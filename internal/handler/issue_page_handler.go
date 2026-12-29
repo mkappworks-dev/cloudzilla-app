@@ -297,6 +297,7 @@ func (h *Handler) PageIssueDetail(w http.ResponseWriter, r *http.Request) {
 		CanWrite:           canWrite,
 		CanManage:          canManage,
 		Confirm:            confirm,
+		Deletion:           h.deletionStanding(r, repo, canManage, model.ThreadKindIssue, issue.Number, issue.AuthorID),
 		ThreadSubscription: threadSub,
 	}))
 }

@@ -34,7 +34,11 @@ func (h *Handler) contributionSettings(ctx context.Context, repo *model.Reposito
 	if err != nil {
 		return view.ContributionSettings{}, err
 	}
-	return view.ContributionSettings{Owner: repo.OwnerName, RepoName: repo.Name, Levels: levels, Approved: approved, Bans: bans, Private: repo.Private, InOrg: repo.OrgID != 0}, nil
+	requests, waiting, err := h.Services.Deletion.WaitingRequests(ctx, repo)
+	if err != nil {
+		return view.ContributionSettings{}, err
+	}
+	return view.ContributionSettings{Requests: requests, Waiting: waiting, Owner: repo.OwnerName, RepoName: repo.Name, Levels: levels, Approved: approved, Bans: bans, Private: repo.Private, InOrg: repo.OrgID != 0}, nil
 }
 
 func (h *Handler) changeContributions(w http.ResponseWriter, r *http.Request, errorSlot string, change func(repo *model.Repository, userID int64, username string) error) {
@@ -74,9 +78,14 @@ func (h *Handler) UpdateContributionLevels(w http.ResponseWriter, r *http.Reques
 		level := func(a model.ContributionAction) model.ContributionLevel {
 			return model.ContributionLevel(r.PostFormValue(string(a)))
 		}
+		asks := r.PostFormValue("deletion_requests")
+		if asks != "on" && asks != "off" {
+			return service.ContributionProblem("Choose who can do each of these.")
+		}
 		err := h.Services.Contribution.UpdateLevels(r.Context(), repo, userID, username, model.ContributionLevels{
 			PullRequests: level(model.ContributePulls), Issues: level(model.ContributeIssues),
 			Discussions: level(model.ContributeDiscussions), Comments: level(model.ContributeComments),
+			DeletionRequests: asks == "on",
 		})
 		if errors.Is(err, service.ErrInvalidContributionLevel) {
 			return service.ContributionProblem("Choose who can do each of these.")

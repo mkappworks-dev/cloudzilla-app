@@ -20,8 +20,8 @@ func (s *ContributionStore) Levels(ctx context.Context, repoID int64) (model.Con
 func getContributionLevels(ctx context.Context, q querier, repoID int64) (model.ContributionLevels, error) {
 	var l model.ContributionLevels
 	err := q.QueryRowContext(ctx,
-		`SELECT pull_requests, issues, discussions, comments FROM repo_contribution_levels WHERE repo_id = $1`, repoID,
-	).Scan(&l.PullRequests, &l.Issues, &l.Discussions, &l.Comments)
+		`SELECT pull_requests, issues, discussions, comments, deletion_requests FROM repo_contribution_levels WHERE repo_id = $1`, repoID,
+	).Scan(&l.PullRequests, &l.Issues, &l.Discussions, &l.Comments, &l.DeletionRequests)
 	if errors.Is(err, sql.ErrNoRows) {
 		return model.DefaultContributionLevels(), nil
 	}
@@ -37,10 +37,10 @@ func (s *ContributionStore) SaveLevels(ctx context.Context, repoID int64, l mode
 
 func saveContributionLevels(ctx context.Context, q querier, repoID int64, l model.ContributionLevels) error {
 	if _, err := q.ExecContext(ctx,
-		`INSERT INTO repo_contribution_levels (repo_id, pull_requests, issues, discussions, comments) VALUES ($1, $2, $3, $4, $5)
+		`INSERT INTO repo_contribution_levels (repo_id, pull_requests, issues, discussions, comments, deletion_requests) VALUES ($1, $2, $3, $4, $5, $6)
 		 ON CONFLICT (repo_id) DO UPDATE SET pull_requests = EXCLUDED.pull_requests, issues = EXCLUDED.issues,
-		   discussions = EXCLUDED.discussions, comments = EXCLUDED.comments, updated_at = NOW()`,
-		repoID, l.PullRequests, l.Issues, l.Discussions, l.Comments); err != nil {
+		   discussions = EXCLUDED.discussions, comments = EXCLUDED.comments, deletion_requests = EXCLUDED.deletion_requests, updated_at = NOW()`,
+		repoID, l.PullRequests, l.Issues, l.Discussions, l.Comments, l.DeletionRequests); err != nil {
 		return fmt.Errorf("contribution levels save: %w", err)
 	}
 	return nil
@@ -49,13 +49,14 @@ func saveContributionLevels(ctx context.Context, q querier, repoID int64, l mode
 func (s *ContributionStore) Standing(ctx context.Context, repoID, userID int64) (model.ContributionStanding, error) {
 	st := model.ContributionStanding{Levels: model.DefaultContributionLevels()}
 	var pulls, issues, discussions, comments sql.NullString
+	var deletions sql.NullBool
 	err := s.db.QueryRowContext(ctx,
-		`SELECT l.pull_requests, l.issues, l.discussions, l.comments,
+		`SELECT l.pull_requests, l.issues, l.discussions, l.comments, l.deletion_requests,
 		   EXISTS (SELECT 1 FROM repo_approved_contributors a WHERE a.repo_id = $1
 		     AND (a.user_id = $2 OR a.team_id IN (SELECT team_id FROM team_members WHERE user_id = $2))),
 		   `+bansAny("$1", "= $2")+`
 		 FROM (SELECT 1) one LEFT JOIN repo_contribution_levels l ON l.repo_id = $1`, repoID, userID,
-	).Scan(&pulls, &issues, &discussions, &comments, &st.Approved, &st.Banned)
+	).Scan(&pulls, &issues, &discussions, &comments, &deletions, &st.Approved, &st.Banned)
 	if err != nil {
 		return model.ContributionStanding{}, fmt.Errorf("contribution standing: %w", err)
 	}
@@ -63,6 +64,7 @@ func (s *ContributionStore) Standing(ctx context.Context, repoID, userID int64) 
 		st.Levels = model.ContributionLevels{
 			PullRequests: model.ContributionLevel(pulls.String), Issues: model.ContributionLevel(issues.String),
 			Discussions: model.ContributionLevel(discussions.String), Comments: model.ContributionLevel(comments.String),
+			DeletionRequests: deletions.Bool,
 		}
 	}
 	return st, nil

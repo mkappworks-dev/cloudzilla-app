@@ -20,6 +20,7 @@ type ContributionFileSettings struct {
 	Issues               ContributionLevel `json:"issues"`
 	Discussions          ContributionLevel `json:"discussions"`
 	Comments             ContributionLevel `json:"comments"`
+	DeletionRequests     bool              `json:"deletion_requests"`
 	ApprovedContributors []string          `json:"approved_contributors"`
 }
 

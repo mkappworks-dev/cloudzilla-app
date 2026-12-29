@@ -260,7 +260,7 @@ func (p *settingsPlanner) contributions(ctx context.Context, node *jsonNode) err
 	if err := node.into(&want, "contributions"); err != nil {
 		return err
 	}
-	levels := model.ContributionLevels{PullRequests: want.PullRequests, Issues: want.Issues, Discussions: want.Discussions, Comments: want.Comments}
+	levels := model.ContributionLevels{PullRequests: want.PullRequests, Issues: want.Issues, Discussions: want.Discussions, Comments: want.Comments, DeletionRequests: want.DeletionRequests}
 	sec := model.SettingsPlanSection{Key: "contributions", Title: "Contributions"}
 	field := func(name, from, to string) *model.SettingsPlanItem {
 		item := model.SettingsPlanItem{Name: name, Change: model.SettingsChangeUnchanged}
@@ -283,6 +283,7 @@ func (p *settingsPlanner) contributions(ctx context.Context, node *jsonNode) err
 		}
 		field(a.name, contributionLevelText(stored.Levels.Of(a.action)), contributionLevelText(level))
 	}
+	field("Delete what they opened", deletionRequestsText(old.DeletionRequests), deletionRequestsText(want.DeletionRequests))
 	if levels != stored.Levels {
 		p.changes.ContributionLevels = &levels
 	}
@@ -326,6 +327,7 @@ func (p *settingsPlanner) contributions(ctx context.Context, node *jsonNode) err
 func contributionSettings(c store.RepoContributionSettings) model.ContributionFileSettings {
 	return model.ContributionFileSettings{
 		PullRequests: c.Levels.PullRequests, Issues: c.Levels.Issues, Discussions: c.Levels.Discussions, Comments: c.Levels.Comments,
+		DeletionRequests:     c.Levels.DeletionRequests,
 		ApprovedContributors: allowanceNames(c.Approved),
 	}
 }
@@ -349,4 +351,11 @@ func fileLimitText(n int64) string {
 		return strconv.FormatInt(n>>20, 10) + " MB"
 	}
 	return strconv.FormatInt(n, 10) + " bytes"
+}
+
+func deletionRequestsText(authorsAsk bool) string {
+	if authorsAsk {
+		return "authors can ask an administrator"
+	}
+	return "administrators only"
 }

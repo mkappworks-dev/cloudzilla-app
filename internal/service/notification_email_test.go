@@ -114,7 +114,7 @@ func TestSendNotification_WithoutAThreadUnsubscribesFromAllEmail(t *testing.T) {
 }
 
 func TestFormatNotifEmail_NewTypesHaveTheirOwnText(t *testing.T) {
-	for _, typ := range []model.NotificationType{model.NotifReviewRequested, model.NotifAssigned, model.NotifRunFailed, model.NotifMirrorFailed} {
+	for _, typ := range []model.NotificationType{model.NotifReviewRequested, model.NotifAssigned, model.NotifRunFailed, model.NotifMirrorFailed, model.NotifDeletionRequested, model.NotifDeletionApproved, model.NotifDeletionDeclined} {
 		subject, body := formatNotifEmail(&model.Notification{Type: typ, ActorName: "bob", OwnerName: "o", RepoName: "r", SubjectURL: "/x"}, "")
 		if strings.Contains(subject, "New notification") || strings.Contains(body, "You have a new notification") {
 			t.Errorf("%s fell back to the generic text", typ)

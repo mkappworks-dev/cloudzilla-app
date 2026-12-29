@@ -321,6 +321,8 @@ type ContributionSettings struct {
 	Levels   model.ContributionLevels
 	Approved []model.ApprovedContributor
 	Bans     []model.RepoBan
+	Requests []model.DeletionRequest
+	Waiting  int // Of these, Requests holds the oldest.
 	Private  bool
 	InOrg    bool
 }

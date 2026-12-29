@@ -24,6 +24,9 @@ type DeletionService struct {
 	pulls     *store.PullStore
 	stacks    *StackService
 	refs      *RefAccessService
+
+	contributions *ContributionService
+	notif         *NotificationService
 }
 
 func NewDeletionService(deletions *store.DeletionStore, repos *RepoService) *DeletionService {
@@ -98,6 +101,9 @@ func (s *DeletionService) Delete(ctx context.Context, repo *model.Repository, ac
 	}
 	if err != nil {
 		return nil, err
+	}
+	if item.AskedBy != 0 {
+		s.notif.NotifyDeletionDecided(ctx, *repo, model.NotifDeletionApproved, kind, number, item.Hidden, item.AskedBy, actor.UserID)
 	}
 	if !left.Empty() {
 		if err := s.cleanUp(ctx, left); err != nil {

@@ -60,6 +60,7 @@ type IssueDetailData struct {
 	CanWrite           bool
 	CanManage          bool
 	Confirm            components.ConfirmFactors
+	Deletion           DeletionStanding
 	ThreadSubscription ThreadSubscriptionData
 }
 

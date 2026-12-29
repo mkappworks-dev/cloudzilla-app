@@ -257,6 +257,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		Audience:           audience,
 		CanManage:          canManage2,
 		Confirm:            confirm,
+		Deletion:           h.deletionStanding(r, repo, canManage2, model.ThreadKindPull, pull.Number, pull.AuthorID),
 	}
 	if conversation {
 		h.render(w, r, pages.PullConversation(data))

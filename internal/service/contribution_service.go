@@ -230,6 +230,9 @@ func (s *ContributionService) UpdateLevels(ctx context.Context, repo *model.Repo
 			meta[string(a)] = map[string]string{"old": string(from), "new": string(to)}
 		}
 	}
+	if old.DeletionRequests != l.DeletionRequests {
+		meta["deletion_requests"] = map[string]bool{"old": old.DeletionRequests, "new": l.DeletionRequests}
+	}
 	s.record(ctx, repo, actorID, actorName, model.AuditActionContributionsUpdate, meta)
 	return nil
 }

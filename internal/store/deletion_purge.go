@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -42,10 +43,10 @@ func readConversation(ctx context.Context, q rowQuerier, repoID int64, kind stri
 	}
 	c := &model.DeletableConversation{RepoID: repoID, Kind: kind, Number: number}
 	err := q.QueryRowContext(ctx,
-		`SELECT t.id, t.title, `+authorName("t", "u")+`, `+table.hidden+`
+		`SELECT t.id, t.title, t.author_id, `+authorName("t", "u")+`, `+table.hidden+`
 		 FROM `+table.name+` t JOIN users u ON u.id = t.author_id
 		 WHERE t.repo_id = $1 AND t.number = $2 `+lock, repoID, number,
-	).Scan(&c.ID, &c.Title, &c.AuthorName, &c.Hidden)
+	).Scan(&c.ID, &c.Title, &c.AuthorID, &c.AuthorName, &c.Hidden)
 	if err != nil {
 		return nil, fmt.Errorf("deletable %s: %w", kind, err)
 	}
@@ -106,11 +107,16 @@ func (s *DeletionStore) Purge(ctx context.Context, repoID int64, kind string, nu
 		`thread_subscriptions WHERE repo_id = $1 AND kind = $2 AND number = $3`,
 		`saved_threads WHERE repo_id = $1 AND kind = $2 AND number = $3`,
 		`webhook_deliveries WHERE subject_repo_id = $1 AND subject_kind = $2 AND subject_number = $3`,
-		`deletion_requests WHERE repo_id = $1 AND kind = $2 AND number = $3`,
 	} {
 		if _, err := tx.ExecContext(ctx, `DELETE FROM `+by, repoID, kind, number); err != nil {
 			return nil, left, fmt.Errorf("purge: %w", err)
 		}
+	}
+	err = tx.QueryRowContext(ctx,
+		`WITH gone AS (DELETE FROM deletion_requests WHERE repo_id = $1 AND kind = $2 AND number = $3 RETURNING requested_by, state)
+		 SELECT requested_by FROM gone WHERE state = 'waiting'`, repoID, kind, number).Scan(&item.AskedBy)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, left, fmt.Errorf("purge: request: %w", err)
 	}
 	if !left.Empty() {
 		queued, err := json.Marshal(left)
