@@ -537,13 +537,11 @@ type SMTPConfig struct {
 
 const smtpsPort = 465
 
-// A server on port 465 expects TLS from the first byte; on any other port the connection starts plain and STARTTLS
-// encrypts it.
+// A server on port 465 expects TLS from the first byte; on any other port STARTTLS turns it on.
 func (c SMTPConfig) ImplicitTLS() bool {
 	return c.TLS && c.Port == smtpsPort
 }
 
-// Problem says why these settings can't send email, or is empty.
 func (c SMTPConfig) Problem() string {
 	if c.Host != "" && c.Port == smtpsPort && !c.TLS {
 		return "smtp.port 465 needs smtp.tls: true"

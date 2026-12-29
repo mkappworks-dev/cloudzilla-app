@@ -56,21 +56,17 @@ func newTestCert(t *testing.T, host string) (tls.Certificate, *x509.CertPool) {
 }
 
 type tlsMailServer struct {
-	tls           *tls.Config
-	implicit      bool
-	offerSTARTTLS bool
-	// Answer to STARTTLS; "" means 220 and a real handshake.
-	starttlsReply string
-	// After a 220 to STARTTLS, answer the handshake with bytes that aren't TLS.
+	tls             *tls.Config
+	implicit        bool
+	offerSTARTTLS   bool
+	starttlsReply   string
 	brokenHandshake bool
-	// Stop answering at this command; "CONNECT" stalls before the greeting, "HANDSHAKE" before TLS.
-	stallAt string
-	delay   time.Duration
+	stallAt         string
+	delay           time.Duration
 
 	port int
 	stop chan struct{}
 	mu   sync.Mutex
-	// Each command, with "tls:" before the ones that arrived encrypted.
 	cmds []string
 	wire bytes.Buffer
 }
@@ -227,13 +223,13 @@ func (s *tlsMailServer) mailService(requireTLS bool, roots *x509.CertPool) *Emai
 	return svc
 }
 
-// The deliveries below assert on what the server saw, so the server must have read everything the client sent.
 func (s *tlsMailServer) deliver(t *testing.T, svc *EmailService) error {
 	t.Helper()
 	done := make(chan error, 1)
 	go func() { done <- svc.Send("user@test.invalid", "subject", "private-body") }()
 	select {
 	case err := <-done:
+		// Lets the server read, and so record, anything sent just before the connection closed.
 		time.Sleep(50 * time.Millisecond)
 		return err
 	case <-time.After(8 * time.Second):

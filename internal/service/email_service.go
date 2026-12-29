@@ -21,7 +21,7 @@ import (
 type EmailService struct {
 	cfg     config.SMTPConfig
 	timeout time.Duration
-	// Tests set these two: port 465 can't be bound, and nil means the system's certificate authorities.
+	// Fields only so tests can set them: port 465 can't be bound there. Nil rootCAs means the system's.
 	implicitTLS bool
 	rootCAs     *x509.CertPool
 	baseURL     string
@@ -60,7 +60,7 @@ func headerValue(v string) string {
 	return strings.NewReplacer("\r", " ", "\n", " ").Replace(v)
 }
 
-// Deliver does what smtp.SendMail does, but under one deadline from connecting to QUIT: anonymous
+// Deliver does what smtp.SendMail does, but under one deadline: anonymous
 // visitors can trigger mail, and a stalled server would otherwise pin a
 // goroutine forever.
 func (s *EmailService) Deliver(m Email) error {
@@ -106,7 +106,6 @@ func (s *EmailService) Deliver(m Email) error {
 	return c.Quit()
 }
 
-// connect returns a client ready for the login. With smtp.tls on, its connection is always encrypted.
 func (s *EmailService) connect() (*smtp.Client, error) {
 	addr := net.JoinHostPort(s.cfg.Host, strconv.Itoa(s.cfg.Port))
 	deadline := time.Now().Add(s.timeout)
