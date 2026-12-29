@@ -40,7 +40,7 @@ carry no markup and the pages don't grow.
 
 `GET /{owner}/{repo}/symbols/{sha}` answers with the box's content. It takes `path`, `line` and `col` (UTF-16 units), or
 a `name`; `204` means there is no name there. A person gets 60 lookups a minute. Asking again while the commit is read
-has its own limit of 120.
+has its own limit of 120. [What one person can use](#what-one-person-can-use) has the limits on parsing.
 
 ## Searching by part of a name
 
@@ -95,7 +95,8 @@ reads what changed.
 
 A build that takes longer than 400 ms goes on in the background. The box answers from the open file, and a search from
 the files read so far. Both ask again until the rest is there. `code_navigation.concurrent_builds` commits are read at
-once, one per repository, and 20 more can wait.
+once, one per repository, and 20 more can wait. One person has five of them at most, running and waiting, and somebody
+with none running goes first.
 
 The box and the field say so when they cover only the open file and its folder:
 
@@ -103,6 +104,7 @@ The box and the field say so when they cover only the open file and its folder:
 | --------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Too large             | The commit has more than `code_navigation.max_files` files in these languages                               |
 | Server is busy        | 20 commits are waiting already                                                                              |
+| Your other commits    | Five commits that the same person asked about aren't read yet                                               |
 | Signed in people only | Nobody is signed in, and the commit isn't a visible branch's or tag's tip or a side of an open pull request |
 | Couldn't be read      | The build failed. It is tried again after 30 seconds                                                        |
 
@@ -137,6 +139,26 @@ commit.
 - **A search keeps 4,096 names at most**, and reads the stored ones a row at a time.
 - **A minute after the last parse** the parser's pools are emptied and the memory goes back to the system. The grammars
   that were used stay loaded, up to about 80 MB for all of them.
+
+## What one person can use
+
+A person is an account, or for somebody signed out an IPv4 address or an IPv6 /64, as for the limits on requests. The
+limits are kept in memory, so each instance has its own (`symbolShares`).
+
+- **One request of a kind at a time**: a lookup, the reading of a folder, an outline and a search each. The next ones
+  wait for it before they enter a queue that everybody shares. Ten can wait, for 5 seconds each. So however many
+  requests one person sends, they add four parses to that queue at most.
+- **A quarter of the parsing time**: 30 seconds a minute, out of the 60 that each of the two parses has. A file that is
+  parsed alone counts twice. Waiting is free. A search only parses when it reads a folder.
+- **Reading commits in the background** isn't part of that time. One person has five commits at most, and somebody with
+  none being read goes first.
+
+Over a limit the answer is `429` with `Retry-After`, and the page says that the limit for one person is reached. A click
+takes 0.4 to 0.9 ms of parsing at the median and 23 to 37 ms for the slowest file in a hundred, so 60 a minute stay far
+below it.
+
+**The open file is parsed on every click, and nothing is cached.** Of a click on a stored file, which takes 14 to 70 ms,
+parsing is 1 ms in a small file and 10 to 19 ms in one of 58 to 146 KB. A cache would save that and nothing else.
 
 ## Upkeep
 

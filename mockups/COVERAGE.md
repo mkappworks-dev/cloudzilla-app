@@ -75,8 +75,8 @@ Mocks show the happy path. These real states are not drawn:
   a mirror already copied, and a merge that waits for a code owner who isn't invited.
 - **Code navigation.** A click on a name in `blob.html`, `blame.html`, `commit.html`, `compare.html` and `pr_files.html`
   opens the symbol box, and `s` or Find symbol the name field.
-  `?symbols=results|several|definition|loading|reading|large|busy|none|error` opens one state of the box. The field also
-  suggests names from the repository, and `repo.html` and `tree.html` have it too:
+  `?symbols=results|several|definition|loading|reading|large|busy|own-busy|none|limited|error` opens one state of the
+  box. The field also suggests names from the repository, and `repo.html` and `tree.html` have it too:
   `?symbols=find|find-results|find-words|find-reading|find-large|find-busy|find-none|find-limited|find-error`. Its
   repository is a fixed list of about twenty names, so typing `pars`, `pCF`, `conf` or `get` finds something. A few
   names have real sample results (`PageBlob`, `New`, `Get`, `RequireScope`, `Scopes`); every other name shows one sample
@@ -84,7 +84,7 @@ Mocks show the happy path. These real states are not drawn:
 - **Page width.** From 1500px a button in the header of `blob.html` lets the page use the whole window. `?wide=1`.
 - **File outline.** `blob.html` lists the open file's names, or a Markdown file's headings, from Outline or `o`: a
   column from 1280px, a box from 1024px and a sheet below. `code_service.go` has the long sample.
-  `?outline=open|filter|loading|partly|cut|none|large|skipped|busy|error` opens one state.
+  `?outline=open|filter|loading|partly|cut|none|large|skipped|busy|limited|error` opens one state.
 - **Pull request states.** `pr.html` opens on the middle pull request of a Stack. Its Mock state button changes the
   state, the viewer, the merge box and the rest, and keeps the choice in the address, so hashes combine with `&`;
   `pr_files.html` has one too.

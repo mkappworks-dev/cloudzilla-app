@@ -197,7 +197,7 @@ func TestSymbolSearch_BesideOutlines(t *testing.T) {
 	for i := range each {
 		go func() {
 			for n := range 20 {
-				if _, err := e.svc.Outline(ctx, v, sha.String(), fmt.Sprintf("d/f%d.go", i*20+n)); err != nil {
+				if _, err := e.svc.Outline(ctx, v, sha.String(), fmt.Sprintf("d/f%d.go", i*20+n), ""); err != nil {
 					failed <- fmt.Errorf("outline: %w", err)
 					return
 				}

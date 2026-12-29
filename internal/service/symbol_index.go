@@ -61,6 +61,7 @@ type SymbolService struct {
 	touching sync.RWMutex
 	searches chan struct{}
 	outlines outlineTurns
+	shares   symbolShares
 
 	mu      sync.Mutex
 	wake    *sync.Cond
@@ -71,7 +72,7 @@ type SymbolService struct {
 }
 
 func NewSymbolService(code *CodeService, st *store.SymbolStore, cfg config.CodeNavigationConfig) *SymbolService {
-	s := &SymbolService{code: code, store: st, cfg: cfg, now: time.Now, builds: map[symbolCommit]*symbolBuild{}, running: map[int64]bool{}, searches: make(chan struct{}, symbolSearches), outlines: outlineTurns{turn: semaphore.NewWeighted(1)}}
+	s := &SymbolService{code: code, store: st, cfg: cfg, now: time.Now, builds: map[symbolCommit]*symbolBuild{}, running: map[int64]bool{}, searches: make(chan struct{}, symbolSearches), outlines: outlineTurns{turn: semaphore.NewWeighted(1)}, shares: newSymbolShares()}
 	s.wake = sync.NewCond(&s.mu)
 	s.failed.max = 1000
 	return s
@@ -286,6 +287,7 @@ func listSymbolFiles(ctx context.Context, repo *gogit.Repository, commit *object
 
 type symbolBuild struct {
 	key     symbolCommit
+	person  string
 	repo    *model.Repository
 	listing *symbolListing
 	dir     string
@@ -295,22 +297,31 @@ type symbolBuild struct {
 	cancel  context.CancelFunc
 }
 
-func (s *SymbolService) start(repo *model.Repository, sha plumbing.Hash, l *symbolListing, dir string, missing int) (*symbolBuild, bool) {
+func (s *SymbolService) start(repo *model.Repository, sha plumbing.Hash, l *symbolListing, dir string, missing int, person string) (*symbolBuild, SymbolReason) {
 	key := symbolCommit{repo.ID, sha}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if b := s.builds[key]; b != nil {
-		return b, true
+		return b, 0
+	}
+	own := 0
+	for _, b := range s.builds {
+		if b.person == person {
+			own++
+		}
+	}
+	if own >= symbolOwnBuilds {
+		return nil, SymbolOwnBusy
 	}
 	if len(s.waiting) >= symbolWaitingMax {
-		return nil, false
+		return nil, SymbolBusy
 	}
-	b := &symbolBuild{key: key, repo: repo, listing: l, dir: dir, total: len(l.paths), ended: make(chan struct{})}
+	b := &symbolBuild{key: key, person: person, repo: repo, listing: l, dir: dir, total: len(l.paths), ended: make(chan struct{})}
 	b.done.Store(int64(b.total - missing))
 	s.builds[key] = b
 	s.waiting = append(s.waiting, b)
 	s.wake.Signal()
-	return b, true
+	return b, 0
 }
 
 func (s *SymbolService) building(key symbolCommit) *symbolBuild {
@@ -352,17 +363,38 @@ func (s *SymbolService) next(ctx context.Context) (context.Context, *symbolBuild
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for ctx.Err() == nil {
-		for i, b := range s.waiting {
-			if !s.running[b.key.repoID] {
-				s.waiting = append(s.waiting[:i:i], s.waiting[i+1:]...)
-				s.running[b.key.repoID] = true
-				ctx, b.cancel = context.WithCancel(ctx)
-				return ctx, b
-			}
+		if i := s.nextWaiting(); i >= 0 {
+			b := s.waiting[i]
+			s.waiting = append(s.waiting[:i:i], s.waiting[i+1:]...)
+			s.running[b.key.repoID] = true
+			ctx, b.cancel = context.WithCancel(ctx)
+			return ctx, b
 		}
 		s.wake.Wait()
 	}
 	return ctx, nil
+}
+
+func (s *SymbolService) nextWaiting() int {
+	busy := map[string]bool{}
+	for _, b := range s.builds {
+		if b.cancel != nil {
+			busy[b.person] = true
+		}
+	}
+	first := -1
+	for i, b := range s.waiting {
+		if s.running[b.key.repoID] {
+			continue
+		}
+		if !busy[b.person] {
+			return i
+		}
+		if first < 0 {
+			first = i
+		}
+	}
+	return first
 }
 
 func (s *SymbolService) Stop(repoID int64) []*symbolBuild {
@@ -573,7 +605,7 @@ func (s *SymbolService) read(ctx context.Context, repoID int64, repo *gogit.Repo
 var errSymbolSkip = errors.New("content has no symbols")
 
 func readSymbolBlob(repo *gogit.Repository, hash plumbing.Hash) ([]byte, error) {
-	size, err := repo.Storer.EncodedObjectSize(hash)
+	size, err := objectSize(repo, hash)
 	if err != nil {
 		return nil, err
 	}

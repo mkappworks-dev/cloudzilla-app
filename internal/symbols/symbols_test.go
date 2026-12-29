@@ -295,3 +295,34 @@ func TestPack(t *testing.T) {
 		t.Error("repositories share a key")
 	}
 }
+
+func TestMetered(t *testing.T) {
+	var spent []time.Duration
+	ctx := Metered(context.Background(), func(d time.Duration) { spent = append(spent, d) })
+	parse := func(size int) (took time.Duration) {
+		t.Helper()
+		start := time.Now()
+		if _, err := Parse(ctx, "a.go", []byte("package a\n//"+strings.Repeat("x", size))); err != nil {
+			t.Fatal(err)
+		}
+		return time.Since(start)
+	}
+	if err := slots.Acquire(ctx, MaxParses); err != nil {
+		t.Fatal(err)
+	}
+	const wait = 100 * time.Millisecond
+	start := time.Now()
+	time.AfterFunc(wait, func() { slots.Release(MaxParses) })
+	parse(10)
+	took := time.Since(start)
+	if len(spent) != 1 || spent[0] <= 0 || spent[0] > took-wait {
+		t.Errorf("spent %v of %v, most of it waiting", spent, took)
+	}
+	took = parse(aloneBytes)
+	if len(spent) != 2 || spent[1] <= 0 || spent[1] > MaxParses*took {
+		t.Errorf("a file parsed alone spent %v in %v", spent, took)
+	}
+	if _, err := Parse(ctx, "a.txt", nil); err == nil || len(spent) != 2 {
+		t.Errorf("a file that isn't parsed: %v, %v", err, spent)
+	}
+}
