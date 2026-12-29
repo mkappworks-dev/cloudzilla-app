@@ -22,21 +22,39 @@ func NewEventService(events *store.EventStore, users *store.UserStore, repos *st
 }
 
 func (s *EventService) Record(ctx context.Context, actorID int64, actorName string, repoID *int64, repoName, ownerName, eventType string, payload map[string]any) {
-	raw, err := json.Marshal(payload)
-	if err != nil {
-		raw = []byte("{}")
-	}
-	e := &model.Event{
+	s.record(ctx, &model.Event{
 		ActorID:   actorID,
 		ActorName: actorName,
 		RepoID:    repoID,
 		RepoName:  repoName,
 		OwnerName: ownerName,
 		EventType: eventType,
-		Payload:   raw,
+	}, payload)
+}
+
+func (s *EventService) RecordComment(ctx context.Context, repoName, ownerName string, number int, c *model.Comment) {
+	kind := "issue"
+	if c.PullID != nil {
+		kind = "pull"
+	}
+	s.record(ctx, &model.Event{
+		ActorID:   c.AuthorID,
+		ActorName: c.AuthorName,
+		RepoID:    &c.RepoID,
+		RepoName:  repoName,
+		OwnerName: ownerName,
+		EventType: model.EventComment,
+		CommentID: &c.ID,
+	}, map[string]any{"number": number, "kind": kind})
+}
+
+func (s *EventService) record(ctx context.Context, e *model.Event, payload map[string]any) {
+	var err error
+	if e.Payload, err = json.Marshal(payload); err != nil {
+		e.Payload = []byte("{}")
 	}
 	if err := s.events.Record(ctx, e); err != nil {
-		slog.Warn("event record failed", "event_type", eventType, "actor_id", actorID, "error", err)
+		slog.Warn("event record failed", "event_type", e.EventType, "actor_id", e.ActorID, "error", err)
 	}
 }
 

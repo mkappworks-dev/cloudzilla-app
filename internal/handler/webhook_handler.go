@@ -350,6 +350,10 @@ func (h *Handler) RedeliverWebhook(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusNotFound, "delivery not found")
 			return
 		}
+		if errors.Is(err, service.ErrHiddenDelivery) {
+			writeError(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
 		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}

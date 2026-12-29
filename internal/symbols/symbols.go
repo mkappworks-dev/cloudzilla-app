@@ -7,13 +7,17 @@ import (
 	"fmt"
 	"path"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"time"
 	"unicode/utf16"
 	"unicode/utf8"
+
+	ts "github.com/odvcencio/gotreesitter"
+	"golang.org/x/sync/semaphore"
 )
 
-const Version = 1
+const Version = 2
 
 const (
 	MaxBytes = 512 << 10
@@ -22,6 +26,13 @@ const (
 	parseMemory  = 64 << 20
 	maxNameBytes = 200
 	binarySniff  = 8000
+
+	// Not a share of the CPUs: what parsing can take must not grow with the machine.
+	MaxParses  = 2
+	aloneBytes = 64 << 10
+
+	// The parser empties its own page pool only after up to a minute without a parse.
+	releaseAfter = 65 * time.Second
 )
 
 type Kind string
@@ -202,7 +213,17 @@ func byteColumn(src []byte, line, col int) (int, bool) {
 	return at, true
 }
 
-var slots = make(chan struct{}, max(2, runtime.GOMAXPROCS(0)/2))
+var slots = semaphore.NewWeighted(MaxParses)
+
+var idle = time.AfterFunc(releaseAfter, release)
+
+// The parser keeps up to 512 MB of arenas in a global the garbage collector can't empty, and an idle server collects
+// nothing for minutes. The grammars stay: the parser's caches would leak each one that is loaded again.
+func release() {
+	ts.DrainArenaPools()
+	runtime.GC() // a sync.Pool gives its memory up at the second collection, which FreeOSMemory is
+	debug.FreeOSMemory()
+}
 
 func analyse(ctx context.Context, filePath string, src []byte) (a *analysis, err error) {
 	g := grammars[Language(filePath)]
@@ -214,18 +235,35 @@ func analyse(ctx context.Context, filePath string, src []byte) (a *analysis, err
 	case bytes.IndexByte(src[:min(len(src), binarySniff)], 0) >= 0:
 		return nil, ErrBinary
 	}
-	select {
-	case slots <- struct{}{}:
-		defer func() { <-slots }()
-	case <-ctx.Done():
-		return nil, ctx.Err()
+	held := int64(1)
+	if len(src) > aloneBytes {
+		held = MaxParses
 	}
+	if err := slots.Acquire(ctx, held); err != nil {
+		return nil, err
+	}
+	defer func() {
+		slots.Release(held)
+		idle.Reset(releaseAfter)
+	}()
 	defer func() {
 		if r := recover(); r != nil {
 			a, err = nil, fmt.Errorf("%w: panic: %v", ErrGaveUp, r)
 		}
 	}()
-	tree, err := g.pool().ParseStrict(src)
+	tree, err := g.parse(src, held == MaxParses)
+	// The parser charges a file for memory that others left in its pools or are using, so only a parse alone says that
+	// the file itself is over the limit.
+	if held < MaxParses && tree != nil && tree.ParseStopReason() == ts.ParseStopMemoryBudget {
+		tree.Release()
+		slots.Release(held)
+		held = 0
+		if err := slots.Acquire(ctx, MaxParses); err != nil {
+			return nil, err
+		}
+		held = MaxParses
+		tree, err = g.parse(src, true)
+	}
 	if tree != nil {
 		defer tree.Release()
 	}

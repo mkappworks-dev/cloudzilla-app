@@ -75,8 +75,21 @@ index.
 ## Untrusted files
 
 Only `internal/symbols` uses the parser. It runs in this process, so each file has limits: 512 KiB of source, 500 ms and
-64 MiB of parser memory, and half the CPUs parse at once. A file over a limit, or one that makes the parser panic, is
-stored as skipped and not tried again. A lookup also limits the paths, folders and depth it reads from a commit.
+64 MiB of parser memory. A file over a limit, or one that makes the parser panic, is stored as skipped and not tried
+again. A lookup also limits the paths, folders and depth it reads from a commit.
+
+## Memory
+
+- **Two files are parsed at once in the whole server** (`symbols.MaxParses`), on any number of CPUs, and a file over 64
+  KiB is parsed alone. Reads, lookups and anything else that calls the package share this. Eight hostile files at once
+  add about 200 MB.
+- **A file is only charged for itself.** The parser counts memory that other files left in its pools, so a file over 64
+  KiB starts without them, and a smaller one that stops at the memory limit is parsed once more, alone, before it is
+  skipped.
+- **A read holds little of the repository**: an object cache of 8 MiB, and at most 200 files or 1 MiB of names before
+  they are stored.
+- **A minute after the last parse** the parser's pools are emptied and the memory goes back to the system. The grammars
+  that were used stay loaded, up to about 80 MB for all of them.
 
 ## Upkeep
 

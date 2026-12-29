@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
@@ -15,45 +16,51 @@ type EventStore struct{ db *sql.DB }
 
 func NewEventStore(db *sql.DB) *EventStore { return &EventStore{db: db} }
 
-// pullOf returns the number of the pull request that an event is about, or nil.
-func pullOf(e *model.Event) *int {
+// subjectOf returns the number of the issue or of the pull request that an event is about, or nil for both.
+func subjectOf(e *model.Event) (issue, pull *int) {
 	var about struct {
 		Number *int
 		Kind   string
 	}
 	if json.Unmarshal(e.Payload, &about) != nil {
-		return nil
+		return nil, nil
 	}
 	switch e.EventType {
+	case model.EventIssueOpened, model.EventIssueClosed:
+		return about.Number, nil
 	case model.EventPROpened, model.EventPRMerged, model.EventPRClosed:
-		return about.Number
+		return nil, about.Number
 	case model.EventComment:
 		if about.Kind == "pull" {
-			return about.Number
+			return nil, about.Number
 		}
+		return about.Number, nil
 	}
-	return nil
+	return nil, nil
 }
 
-// Record drops an event about a private pull request and leaves e.ID at 0: the feed has one text for all its readers.
+// Record drops an event about a private pull request, or about an issue or comment deleted since, and leaves e.ID at 0.
 func (s *EventStore) Record(ctx context.Context, e *model.Event) error {
-	var repoID *int64
-	if e.RepoID != nil {
-		repoID = e.RepoID
-	}
 	payload := e.Payload
 	if len(payload) == 0 {
 		payload = []byte("{}")
 	}
+	issue, pull := subjectOf(e)
 	err := s.db.QueryRowContext(ctx,
-		`INSERT INTO events (actor_id, actor_name, repo_id, repo_name, owner_name, event_type, payload)
-		 SELECT $1::bigint, $2, $3::bigint, $4, $5, $6, $7::jsonb
+		`INSERT INTO events (actor_id, actor_name, repo_id, repo_name, owner_name, event_type, payload, issue_id, comment_id)
+		 SELECT $1::bigint, $2, $3::bigint, $4, $5, $6, $7::jsonb,
+		        (SELECT i.id FROM issues i WHERE i.repo_id = $3::bigint AND i.number = $9::int), $10::bigint
 		 WHERE NOT EXISTS (SELECT 1 FROM pull_requests p WHERE p.repo_id = $3::bigint AND p.number = $8::int
 		                     AND (p.head_list_id IS NOT NULL OR p.base_list_id IS NOT NULL))
+		   AND ($9::int IS NULL OR EXISTS (SELECT 1 FROM issues i WHERE i.repo_id = $3::bigint AND i.number = $9::int))
 		 RETURNING id`,
-		e.ActorID, e.ActorName, repoID, e.RepoName, e.OwnerName, e.EventType, payload, pullOf(e),
+		e.ActorID, e.ActorName, e.RepoID, e.RepoName, e.OwnerName, e.EventType, payload, pull, issue, e.CommentID,
 	).Scan(&e.ID)
 	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	var pgErr *pgconn.PgError
+	if errors.As(err, &pgErr) && (pgErr.ConstraintName == "events_comment_id_fkey" || pgErr.ConstraintName == "events_issue_id_fkey") {
 		return nil
 	}
 	if err != nil {
@@ -62,8 +69,40 @@ func (s *EventStore) Record(ctx context.Context, e *model.Event) error {
 	return nil
 }
 
+// Comment text and titles are read from their source, so that an edit reaches the feed. Comment text isn't stored at all.
+const eventCols = `e.id, e.actor_id, e.actor_name, e.repo_id, e.repo_name, e.owner_name, e.event_type, e.comment_id,
+	CASE WHEN e.event_type IN ('issue_opened', 'issue_closed')
+	     THEN e.payload || COALESCE((SELECT jsonb_build_object('title', ti.title) FROM issues ti WHERE ti.id = e.issue_id), '{}')
+	     WHEN e.event_type IN ('pr_opened', 'pr_merged', 'pr_closed')
+	     THEN e.payload || COALESCE((SELECT jsonb_build_object('title', tp.title) FROM pull_requests tp
+	         WHERE tp.repo_id = e.repo_id AND tp.number = (e.payload->>'number')::int), '{}')
+	     WHEN e.comment_id IS NULL THEN e.payload
+	     ELSE e.payload || jsonb_build_object('body', (
+	         SELECT CASE WHEN char_length(t.body) > 280 THEN left(t.body, 280) || '…' ELSE t.body END
+	         FROM (SELECT btrim(ec.body, E' \t\r\n') AS body FROM comments ec WHERE ec.id = e.comment_id) t))
+	END, e.created_at`
+
+// eventShown is the rule every list and count of events shares: the user ID in placeholder u may read the repository of
+// event e and see its issue or pull request, and neither the repository nor the comment is deleted. An event whose issue,
+// pull request or comment is unknown stays hidden.
+func eventShown(e, u string) string {
+	return `((` + e + `.repo_id IS NULL
+		     OR EXISTS (SELECT 1 FROM repositories er WHERE er.id = ` + e + `.repo_id AND er.deleted_at IS NULL AND ` + readableBy("er", u) + `))
+		AND CASE
+		    WHEN ` + e + `.event_type IN ('issue_opened', 'issue_closed') THEN
+		        EXISTS (SELECT 1 FROM issues ei WHERE ei.id = ` + e + `.issue_id AND ` + issueVisibleTo("ei", u) + `)
+		    WHEN ` + e + `.event_type IN ('pr_opened', 'pr_merged', 'pr_closed') THEN
+		        EXISTS (SELECT 1 FROM pull_requests ep WHERE ep.repo_id = ` + e + `.repo_id
+		                  AND ep.number = (` + e + `.payload->>'number')::int AND ` + pullVisibleTo("ep", u) + `)
+		    WHEN ` + e + `.event_type = 'comment' THEN
+		        EXISTS (SELECT 1 FROM comments ec WHERE ec.id = ` + e + `.comment_id AND ec.deleted_at IS NULL
+		                  AND (EXISTS (SELECT 1 FROM issues ei WHERE ei.id = ec.issue_id AND ` + issueVisibleTo("ei", u) + `)
+		                       OR EXISTS (SELECT 1 FROM pull_requests ep WHERE ep.id = ec.pull_id AND ` + pullVisibleTo("ep", u) + `)))
+		    ELSE TRUE END)`
+}
+
 // issueInvolvementEvents and pullInvolvementEvents restrict results to repositories the user can read, so the
-// personalised feed never surfaces private-repo activity, including raw comment-body snippets, to users without access.
+// personalised feed never surfaces private-repo activity to users without access.
 // ListForFeed and FeedCounts share these fragments so their predicates cannot drift apart.
 var issueInvolvementEvents = `
     SELECT ie.id FROM events ie
@@ -92,9 +131,9 @@ var pullInvolvementEvents = `
 
 func (s *EventStore) ListForFeed(ctx context.Context, userID int64, limit, offset int) ([]model.Event, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT e.id, e.actor_id, e.actor_name, e.repo_id, e.repo_name, e.owner_name, e.event_type, e.payload, e.created_at
+		`SELECT `+eventCols+`
 		 FROM events e
-		 WHERE e.repo_id IN (
+		 WHERE `+eventShown("e", "$1")+` AND (e.repo_id IN (
 		     SELECT w.repo_id FROM watches w
 		     JOIN repositories wr ON wr.id = w.repo_id
 		     WHERE w.user_id = $1 AND w.level != 'ignoring'
@@ -103,7 +142,7 @@ func (s *EventStore) ListForFeed(ctx context.Context, userID int64, limit, offse
 		     SELECT r.id FROM repositories r WHERE `+ownedBy("r", "$1")+`
 		 )
 		 OR e.id IN (`+issueInvolvementEvents+`)
-		 OR e.id IN (`+pullInvolvementEvents+`)
+		 OR e.id IN (`+pullInvolvementEvents+`))
 		 ORDER BY e.created_at DESC
 		 LIMIT $2 OFFSET $3`,
 		userID, limit, offset,
@@ -121,9 +160,9 @@ func (s *EventStore) ListByRepo(ctx context.Context, repoID int64, page, pageSiz
 		offset = 0
 	}
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, actor_id, actor_name, repo_id, repo_name, owner_name, event_type, payload, created_at
-		 FROM events WHERE repo_id = $1
-		 ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
+		`SELECT `+eventCols+`
+		 FROM events e WHERE e.repo_id = $1 AND `+eventShown("e", "0")+`
+		 ORDER BY e.created_at DESC LIMIT $2 OFFSET $3`,
 		repoID, pageSize, offset,
 	)
 	if err != nil {
@@ -170,18 +209,18 @@ func (s *EventStore) ListUnproposedPushes(ctx context.Context, userID int64, sin
 	return out, rows.Err()
 }
 
-// Private-repo events are excluded so this is safe to call from public profile pages.
+// Events of private repos, issues and pull requests are excluded so this is safe to call from public profile pages.
 func (s *EventStore) ListByActor(ctx context.Context, actorID int64, page, pageSize int) ([]model.Event, error) {
 	offset := (page - 1) * pageSize
 	if offset < 0 {
 		offset = 0
 	}
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT e.id, e.actor_id, e.actor_name, e.repo_id, e.repo_name, e.owner_name, e.event_type, e.payload, e.created_at
+		`SELECT `+eventCols+`
 		 FROM events e
 		 LEFT JOIN repositories r ON r.id = e.repo_id
 		 WHERE e.actor_id = $1
-		   AND (r.id IS NULL OR r.private = false)
+		   AND (r.id IS NULL OR r.private = false) AND `+eventShown("e", "0")+`
 		 ORDER BY e.created_at DESC LIMIT $2 OFFSET $3`,
 		actorID, pageSize, offset,
 	)
@@ -194,9 +233,9 @@ func (s *EventStore) ListByActor(ctx context.Context, actorID int64, page, pageS
 
 func (s *EventStore) ListWatching(ctx context.Context, userID int64, limit, offset int) ([]model.Event, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT e.id, e.actor_id, e.actor_name, e.repo_id, e.repo_name, e.owner_name, e.event_type, e.payload, e.created_at
+		`SELECT `+eventCols+`
 		 FROM events e
-		 WHERE e.repo_id IN (
+		 WHERE `+eventShown("e", "$1")+` AND e.repo_id IN (
 		     SELECT w.repo_id FROM watches w
 		     JOIN repositories wr ON wr.id = w.repo_id
 		     WHERE w.user_id = $1 AND w.level != 'ignoring'
@@ -215,9 +254,9 @@ func (s *EventStore) ListWatching(ctx context.Context, userID int64, limit, offs
 
 func (s *EventStore) ListOwnActivity(ctx context.Context, userID int64, limit, offset int) ([]model.Event, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, actor_id, actor_name, repo_id, repo_name, owner_name, event_type, payload, created_at
-		 FROM events WHERE actor_id = $1
-		 ORDER BY created_at DESC LIMIT $2 OFFSET $3`,
+		`SELECT `+eventCols+`
+		 FROM events e WHERE e.actor_id = $1 AND `+eventShown("e", "$1")+`
+		 ORDER BY e.created_at DESC LIMIT $2 OFFSET $3`,
 		userID, limit, offset,
 	)
 	if err != nil {
@@ -233,7 +272,7 @@ func (s *EventStore) FeedCounts(ctx context.Context, userID int64) (map[string]i
 	err := s.db.QueryRowContext(ctx,
 		`SELECT
 		   (SELECT COUNT(*) FROM events e
-		    WHERE e.repo_id IN (
+		    WHERE `+eventShown("e", "$1")+` AND (e.repo_id IN (
 		        SELECT w.repo_id FROM watches w
 		        JOIN repositories wr ON wr.id = w.repo_id
 		        WHERE w.user_id = $1 AND w.level != 'ignoring'
@@ -242,10 +281,10 @@ func (s *EventStore) FeedCounts(ctx context.Context, userID int64) (map[string]i
 		        SELECT r.id FROM repositories r WHERE `+ownedBy("r", "$1")+`
 		    )
 		    OR e.id IN (`+issueInvolvementEvents+`)
-		    OR e.id IN (`+pullInvolvementEvents+`)),
-		   (SELECT COUNT(*) FROM events WHERE actor_id = $1),
+		    OR e.id IN (`+pullInvolvementEvents+`))),
+		   (SELECT COUNT(*) FROM events e WHERE e.actor_id = $1 AND `+eventShown("e", "$1")+`),
 		   (SELECT COUNT(*) FROM events e
-		    WHERE e.repo_id IN (
+		    WHERE `+eventShown("e", "$1")+` AND e.repo_id IN (
 		        SELECT w.repo_id FROM watches w
 		        JOIN repositories wr ON wr.id = w.repo_id
 		        WHERE w.user_id = $1 AND w.level != 'ignoring'
@@ -264,7 +303,7 @@ func scanEvents(rows *sql.Rows) ([]model.Event, error) {
 	for rows.Next() {
 		var e model.Event
 		var repoID sql.NullInt64
-		if err := rows.Scan(&e.ID, &e.ActorID, &e.ActorName, &repoID, &e.RepoName, &e.OwnerName, &e.EventType, &e.Payload, &e.CreatedAt); err != nil {
+		if err := rows.Scan(&e.ID, &e.ActorID, &e.ActorName, &repoID, &e.RepoName, &e.OwnerName, &e.EventType, &e.CommentID, &e.Payload, &e.CreatedAt); err != nil {
 			return nil, err
 		}
 		if repoID.Valid {

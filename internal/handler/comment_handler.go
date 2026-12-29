@@ -28,15 +28,6 @@ type createPullCommentRequest struct {
 	Resolve  bool  `json:"resolve"`
 }
 
-func commentEventBody(body string) string {
-	const max = 280
-	r := []rune(strings.TrimSpace(body))
-	if len(r) <= max {
-		return string(r)
-	}
-	return string(r[:max]) + "…"
-}
-
 func (h *Handler) ListIssueComments(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -138,13 +129,8 @@ func (h *Handler) CreateIssueComment(w http.ResponseWriter, r *http.Request) {
 	})
 	go h.Services.Webhook.Dispatch(repo.ID, "issue_comment", h.Services.Webhook.CommentPayload("created", *repo, *comment, issue, nil))
 
-	repoID := repo.ID
 	concurrency.Go("event.record.issue_comment", func() {
-		h.Services.Event.Record(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventComment, map[string]any{
-			"number": issue.Number,
-			"kind":   "issue",
-			"body":   commentEventBody(body),
-		})
+		h.Services.Event.RecordComment(context.Background(), repoName, owner, issue.Number, comment)
 	})
 
 	if formPost {
@@ -249,13 +235,8 @@ func (h *Handler) CreatePullComment(w http.ResponseWriter, r *http.Request) {
 	})
 	go h.Services.Webhook.DispatchPull(repo.ID, pull.ID, "issue_comment", h.Services.Webhook.CommentPayload("created", *repo, *comment, nil, pull))
 
-	repoID := repo.ID
 	concurrency.Go("event.record.pr_comment", func() {
-		h.Services.Event.Record(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventComment, map[string]any{
-			"number": pull.Number,
-			"kind":   "pull",
-			"body":   commentEventBody(body),
-		})
+		h.Services.Event.RecordComment(context.Background(), repoName, owner, pull.Number, comment)
 	})
 
 	commentURL := "/" + owner + "/" + repoName + "/pulls/" + strconv.Itoa(pull.Number) + "/conversation#comment-" + strconv.FormatInt(comment.ID, 10)
