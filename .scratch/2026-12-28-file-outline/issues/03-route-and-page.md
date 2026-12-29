@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02, 04
 
 Spec: [../spec.md](../spec.md) (Reading a file, The page, Switches)
@@ -16,9 +16,9 @@ Spec: [../spec.md](../spec.md) (Reading a file, The page, Switches)
 
 ## Acceptance criteria
 
-- [ ] `404` for a hidden commit, a missing one and each of the three switches; the parameters are in `fill`
-- [ ] A lookup waits for one outline at most, however many are asked for; a cancelled request gives up its place
-- [ ] A Markdown file keeps its outline with code navigation off
-- [ ] The file page sends no outline request while the outline is closed
-- [ ] Works by keyboard alone, and the page is unchanged without JavaScript
-- [ ] Checked in light and dark at 1440, 1280, 820 and 390
+- [x] `404` for a hidden commit, a missing one and each of the three switches; the parameters are in `fill`
+- [x] A lookup waits for one outline at most, however many are asked for; a cancelled request gives up its place
+- [x] A Markdown file keeps its outline with code navigation off
+- [x] The file page sends no outline request while the outline is closed
+- [x] Works by keyboard alone, and the page is unchanged without JavaScript
+- [x] Checked in light and dark at 1440, 1280, 820 and 390

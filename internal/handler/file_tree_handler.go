@@ -15,9 +15,10 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
-// Must match static/file_tree.js and page-width.js, which write the cookies.
+// Must match static/file_tree.js, page-width.js and code-outline.js, which write the cookies.
 const (
 	wideCookie         = "cz_wide"
+	outlineCookie      = "cz_outline"
 	treeOpenCookie     = "cz_tree_open"
 	maxOpenTreeFolders = 50
 	treeHiddenCookie   = "cz_tree_hidden"

@@ -45,6 +45,7 @@ const logSearchPerMinute = 60
 const (
 	symbolLookupsPerMinute = 60
 	symbolRepeatsPerMinute = 120
+	outlinesPerMinute      = 60
 )
 
 // Device login codes are unauthenticated, so the per-IP budget caps how many an address can mint.
@@ -412,6 +413,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Get("/{owner}/{repo}/blob/{ref}/*", h.PageBlob)
 	r.With(optAuthMW).Get("/{owner}/{repo}/blame/{ref}/*", h.PageBlame)
 	r.With(optAuthMW, symbolLimits(h.RateLimited)).Get("/{owner}/{repo}/symbols/{sha}", h.SymbolsFragment)
+	r.With(optAuthMW, middleware.PersonRateLimit(outlinesPerMinute, time.Minute, h.RateLimited)).Get("/{owner}/{repo}/outline/{sha}", h.OutlineFragment)
 	r.With(optAuthMW).Get("/{owner}/{repo}/raw/{ref}/*", h.RawFile)
 	r.With(authMW).Get("/{owner}/{repo}/new/{ref}", h.PageNewFile)
 	r.With(authMW).Get("/{owner}/{repo}/new/{ref}/*", h.PageNewFile)

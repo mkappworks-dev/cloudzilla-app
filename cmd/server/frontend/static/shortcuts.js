@@ -67,6 +67,12 @@
     return !!button;
   }
 
+  function toggleOutline() {
+    var button = document.querySelector('[data-outline-open]');
+    if (button) button.click();
+    return !!button;
+  }
+
   document.addEventListener('keydown', function (e) {
     if (off() || e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
     if (typing(e.target) || document.querySelector('dialog[open]')) return;
@@ -85,6 +91,8 @@
       handled = findFile();
     } else if (e.key === 's') {
       handled = findSymbol();
+    } else if (e.key === 'o') {
+      handled = toggleOutline();
     } else if (e.key === 'x' && !document.getElementById('notifications-view')) {
       handled = toggleRow();
     } else if ((e.key === 'j' || e.key === 'k') && !document.getElementById('notifications-view')) {

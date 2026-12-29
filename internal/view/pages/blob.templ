@@ -29,8 +29,8 @@ templ Blob(data view.BlobData) {
 
 			@components.FileTreeLayout("/"+data.Owner+"/"+data.RepoName, data.Sidebar, data.SidebarHidden, data.ExpandAllURL) {
 
-				<div class="min-w-0">
-					<section class="rounded-md border border-border bg-card overflow-hidden max-sm:overflow-visible" aria-labelledby="blob-heading" x-data={ blobState(data) }>
+				<div class="min-w-0 xl:flex xl:items-start xl:gap-4">
+					<section class="min-w-0 flex-1 rounded-md border border-border bg-card overflow-hidden max-sm:overflow-visible" aria-labelledby="blob-heading" x-data={ blobState(data) }>
 						<header class="@container px-4 py-2 border-b border-border bg-muted/50 flex items-center gap-3 max-sm:flex-wrap max-sm:gap-x-2 max-sm:rounded-t-[5px]">
 							@components.FileTreeShowButton(data.SidebarHidden)
 							@components.FileTreeMobileToggle()
@@ -128,11 +128,13 @@ templ Blob(data view.BlobData) {
 							</div>
 						}
 					</section>
+					@components.OutlineColumn(data.Outline)
 				</div>
 			}
 		</div>
 
 		@components.SymbolBox(data.Symbols.URL != "")
+		@components.OutlineBox(data.Outline)
 		if data.CanDelete {
 			@components.Dialog("blob-delete-dialog") {
 				<form hx-post={ data.DeleteURL } hx-on::response:error="this.closest('dialog').close()" data-toast="File deleted">
@@ -179,7 +181,7 @@ const (
 
 // Below 1500px the width button is hidden, so a group of nothing else goes with it.
 func blobFindClass(data view.BlobData) string {
-	if data.Symbols.URL == "" {
+	if data.Symbols.URL == "" && !data.Outline.Shown {
 		return "js-only max-[1499.98px]:hidden"
 	}
 	return "js-only"
@@ -189,6 +191,9 @@ templ blobFindAndLayout(data view.BlobData) {
 	@components.ButtonGroup("Find and layout", templ.Attributes{"class": blobFindClass(data)}) {
 		if data.Symbols.URL != "" {
 			@components.FindSymbolGrouped(firstToShrink)
+		}
+		if data.Outline.Shown {
+			@components.OutlineButton(data.Outline, firstToShrink)
 		}
 		<button type="button" data-wide-toggle aria-pressed={ boolAttr(data.Wide) } aria-label="Use the full window width" title="Use the full window width" class={ components.GroupedIcon, "max-[1499.98px]:hidden aria-pressed:bg-accent aria-pressed:text-foreground" }>
 			<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 5v14M21 5v14M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3"></path></svg>
