@@ -60,9 +60,12 @@ func (s *PushService) WithSecretScan(scan *PushScanService) *PushService {
 }
 
 // commands must be only the refs that applied. An actor with no Username (a deploy key) records no activity and closes
-// no issues. private names the branches whose moves no webhook, mirror or feed may hear of.
+// no issues. private names the branches whose moves no webhook, mirror or feed may hear of. The caller must not use
+// gitRepo afterwards: scan may read it in the background, and go-git isn't safe for concurrent use.
 func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repository, actor CloseActor, commands []*packp.Command, scan *PushScan, private map[plumbing.ReferenceName]bool) {
 	announced := slices.DeleteFunc(slices.Clone(commands), func(c *packp.Command) bool { return c == nil || private[c.Name] })
+	// Before the scan starts, since both read gitRepo.
+	s.dispatchRefWebhooks(*repo, gitRepo, actor.Username, announced)
 	if scan != nil {
 		concurrency.Go("secret_scan.post_receive", func() {
 			ctx, cancel := context.WithTimeout(context.Background(), afterPushTimeout)
@@ -71,7 +74,6 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 		})
 	}
 
-	s.dispatchRefWebhooks(*repo, gitRepo, actor.Username, announced)
 	if s.pushes != nil && len(announced) > 0 {
 		s.pushes.OnRefsChangedAsync(repo.ID)
 	}
@@ -80,14 +82,16 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 		repoID := repo.ID
 		repoName, ownerName := repo.Name, repo.OwnerName
 		concurrency.Go("event.record.push", func() {
-			for _, ps := range s.repos.PushSummaries(gitRepo, announced) {
+			for _, ps := range s.repos.PushSummaries(s.openForJob(context.Background(), repo, "event.record.push"), announced) {
 				s.events.RecordPush(context.Background(), actor.UserID, actor.Username, &repoID, repoName, ownerName, ps)
 			}
 		})
 		concurrency.Go("issue_closer.close_for_push", func() {
 			ctx, cancel := context.WithTimeout(context.Background(), afterPushTimeout)
 			defer cancel()
-			s.closer.CloseForPush(ctx, actor, repo, gitRepo, commands)
+			if own := s.openForJob(ctx, repo, "issue_closer.close_for_push"); own != nil {
+				s.closer.CloseForPush(ctx, actor, repo, own, commands)
+			}
 		})
 	}
 
@@ -102,7 +106,8 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 	concurrency.Go("repo.on_post_receive", func() {
 		ctx, cancel := context.WithTimeout(context.Background(), afterPushTimeout)
 		defer cancel()
-		if err := s.repos.OnPostReceive(ctx, repo, gitRepo, actor.UserID, commands); err != nil {
+		own := s.openForJob(ctx, repo, "repo.on_post_receive")
+		if err := s.repos.OnPostReceive(ctx, repo, own, actor.UserID, commands); err != nil {
 			slog.Error("post-receive: commit stats ingest failed",
 				"repo_id", repo.ID, "owner", repo.OwnerName, "repo", repo.Name, "error", err)
 		}
@@ -128,6 +133,16 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 				"repo_id", repo.ID, "owner", repo.OwnerName, "repo", repo.Name, "error", err)
 		}
 	})
+}
+
+func (s *PushService) openForJob(ctx context.Context, repo *model.Repository, job string) *gogit.Repository {
+	gitRepo, err := s.code.openRepo(ctx, repo.OwnerName, repo.Name)
+	if err != nil {
+		slog.Error("after push: open repo failed",
+			"job", job, "repo_id", repo.ID, "owner", repo.OwnerName, "repo", repo.Name, "error", err)
+		return nil
+	}
+	return gitRepo
 }
 
 func (s *PushService) syncStacks(ctx context.Context, repo *model.Repository, commands []*packp.Command) {
