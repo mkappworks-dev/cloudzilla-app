@@ -3,7 +3,7 @@
 | Field      | Value                                                     |
 | ---------- | --------------------------------------------------------- |
 | Status     | `ready-for-agent`                                         |
-| Blocked by | [02](./02-ci-job-model.md)                                |
+| Blocked by | 02, done (#483)                                           |
 | Release    | v0.17.0                                                   |
 | Effort     | M                                                         |
 | Branch     | `feat/code-scanning`                                      |

@@ -24,9 +24,7 @@ DELETE /api/v1/user/keys/{id}
 
 ### Storage
 
-- Public keys stored in `ssh_keys` table with MD5 fingerprints
-- Fingerprints used for fast public key lookups during SSH handshakes
-- Users can have multiple keys with different titles
+Public keys are stored in `ssh_keys` and looked up by MD5 fingerprint during the handshake.
 
 ### One fingerprint, one identity
 
@@ -136,8 +134,8 @@ the repo is restored. Renames, transfers, delete and restore are covered in [rep
 # Clone a public repo
 git clone http://localhost:8080/admin/my-project.git
 
-# Clone a private repo (with basic auth)
-git clone http://user:password@localhost:8080/admin/private-repo.git
+# Clone a private repo: the password is a personal access token, and an account password counts as signed out
+git clone http://admin:czp_yourtoken@localhost:8080/admin/private-repo.git
 
 # Push requires write access
 git push origin main
@@ -307,31 +305,22 @@ Tags and other refs may point at any object.
 
 Both transports build their `vet` hook with `PushVetService.Begin`, so the checks cannot drift between them.
 `PushVet.Check` runs branch protection, tag rules, push rules ([repo-rules](./repo-rules.md)) and the LFS pointer check,
-then `PushScan.Check`: on the first ref it walks the commits the push adds (`gittransport.AddedCommits`, not
-`forEachPushedCommit`), scans the blobs each changed against its parents once, and refuses a ref reaching a secret whose
-rule is set to `block` with
-`secret detected: <type> in <path>:<line>[ and N more]; if it is not a live secret, a writer can allow it at <base_url>/<owner>/<repo>/security/secrets/<n>`.
-Other failures read `internal error checking for secrets`. A value with a closed alert is skipped. The
-`secret_scanning.push_timeout`, `max_blobs` and a scanner error let the push through and log
-`push-protection: scan incomplete`; with `secret_scanning.push_protection` off the walk still runs and nothing blocks.
-`PushScan.PostReceive`, started by `AfterPush`, scans what the push did not finish, records `found` events (`incomplete`
-when the budget ran out), notifies repo admins of new alerts and marks every applied commit as reached. A
-`cloudzilla_token` finding is a finding only when `CloudzillaTokenResolver` says it is live (`TokenRevoker` deletes it);
-without one it is dropped. Refs the server moves without a push run the same scan; see
-[secret-scanning](./secret-scanning.md#branches-and-tags-the-server-moves).
+then `PushScan.Check`, which refuses a ref that reaches a blocked secret. Refs the server moves without a push run the
+same checks.
 
-Rules and their settings, alert model, allow semantics and the accepted costs are in
+What the scan covers, its budget, the refusal text, alerts and the accepted costs are in
 [secret-scanning](./secret-scanning.md).
 
 ---
 
 ## After a push
 
-Both transports hand the refs that applied to `PushService.AfterPush(repo, gitRepo, actor, commands, scan)`, which
-starts each of these in the background: the `push` webhook per updated branch, a push activity event, closing keywords
-in commits that fast-forward the default branch, `OnPostReceive` (contributor stats, open PRs' head SHA, primary
-language), the code-search re-index, the dependency parse and workflow Runs. An actor with no `Username` (a deploy key)
-records no activity and closes no issues.
+Both transports hand the refs that applied to `PushService.AfterPush(repo, gitRepo, actor, commands, scan, private)`,
+which starts each of these in the background: the `push`, `create`, `delete` and `pull_request` webhooks, a push
+activity event, closing keywords in commits that fast-forward the default branch, `OnPostReceive` (contributor stats,
+open PRs' head SHA, primary language), push mirrors, Stack sync, the code-search re-index, the dependency parse and
+workflow Runs. `private` names the branches whose moves no webhook, mirror or feed may hear of. An actor with no
+`Username` (a deploy key) records no activity and closes no issues.
 
 go-git's `Repository` isn't safe for concurrent use, so every job but the secret scan opens its own. The scan keeps the
 repository its commits were read from, which can be the caller's `gitRepo`. `AfterPush` reads `gitRepo` for the webhook
@@ -340,14 +329,8 @@ payloads before the scan starts, and the caller must not use it afterwards.
 A commit that is only on a private branch isn't in the contributor stats. It is counted once, when a merge or **Make
 visible** publishes it.
 
-`WorkflowRunService.OnPush` creates the Runs: for each branch or tag the push created or moved (a delete creates none)
-it reads `.cloudzilla/workflows/` at the new commit, parses each file, keeps the workflows whose `on.push` filters match
-the ref, and writes the Run, its Jobs and Steps and one `ci/<job id>` pending commit status per Job in one transaction.
-The same push also makes a `pull_request` Run for each open pull request whose head branch moved, in this repository or,
-for a fork pushed to, in the repository each pull request targets (a waiting Run). A file that does not parse makes a
-failed Run with no Jobs and one failing `ci/<file name>` status. A deploy-key push has no user, so its statuses are
-attributed to the repository owner. A repository with CI switched off, an archived one, a soft-deleted one and an
-Instance with `ci.enabled` off create none. Nothing runs a Job until a Runner claims it, so the Jobs stay `queued`.
+`WorkflowRunService.OnPush` creates the workflow Runs: see [ci](./ci.md). A deploy-key push has no user, so its commit
+statuses are attributed to the repository owner.
 
 `OnPostReceive` also follows a push to a head branch into the open pull requests of other repositories (a fork pull
 request, by `head_repo_id` and branch): it copies the new commit into each base's object store, moves
@@ -433,16 +416,11 @@ git pull
 
 ### How SSH Auth Works
 
-1. Client initiates SSH connection to port 2222
-2. Server presents host public key
-3. Client sends user's SSH public key
-4. Server computes MD5 fingerprint and looks up matching SSH key in database
-5. If found, extracts user ID from key owner
-6. User is authenticated and context is populated; with no user key, a matching deploy key is bound instead, to its one
-   repo (see [Repository Permission Rules](#repository-permission-rules))
-7. `git-upload-pack` or `git-receive-pack` command is dispatched with user context; a path that misses is tried as a
-   former name of a repo the key can see (see [Errors](#errors))
-8. Repository permissions are checked (read for upload-pack, write for receive-pack)
+The server looks the key's MD5 fingerprint up among user keys, then among deploy keys, which are bound to their one repo
+(see [Repository Permission Rules](#repository-permission-rules)). A path that misses is tried as a former name of a
+repo the key can see (see [Errors](#errors)).
+
+Fetching then needs read access and pushing needs write access.
 
 ### Errors
 
@@ -468,23 +446,13 @@ exits with status 0. Over HTTP git posts the same flush-pkt to test its credenti
 
 ## Repository Permission Rules
 
-All git operations (HTTP and SSH) respect the same permission rules.
+HTTP and SSH ask the same `CanRead` and `CanWrite` as the web, so owners, organization owners, roles and team grants all
+count: see [access-control](./access-control.md#authorization-checks-in-code). On top of that:
 
-**Read Access** (`git clone`, `git fetch`, `git pull`):
+- A public repository needs no sign-in to fetch, except its [private branches](./private-branches.md): an invited person
+  has to [log in first](./private-branches.md#fetching-over-https)
+- A deploy key reads its one repository, and writes only when it is read-write
 
-- Public repositories: Always allowed (no auth required), except their [private branches](./private-branches.md): an
-  invited person has to [log in first](./private-branches.md#fetching-over-https)
-- Private repositories: Requires authentication + one of:
-  - User is the repository owner
-  - User has a permission record with any role (`reader`, `writer`, or `admin`)
-  - A deploy key with matching fingerprint exists for this repo
-
-**Write Access** (`git push`):
-
-- Requires authentication + one of:
-  - User is the repository owner
-  - User has a permission record with role `writer` or `admin`
-  - A read-write deploy key with matching fingerprint exists for this repo
 - A [ban](./contributions.md#bans) refuses anyone but an owner, whatever their role; it doesn't touch deploy keys
 
 **Deploy keys belong to one repo.** The SSH handshake authenticates a deploy key before the command names a repository,
@@ -510,16 +478,3 @@ repos their own keys; nothing removes them automatically.
 
 Admin mode (see [access-control](./access-control.md#admin-mode)) never applies to git: the smart-HTTP routes use an
 auth middleware without it and SSH never sets it, so a superadmin clones and pushes with their ordinary rights.
-
-**Service API:**
-
-- `RepoService.CanRead(ctx, repo, userID)` — checks public/private + permissions
-- `RepoService.CanWrite(ctx, repo, userID)` — owner, org owner, or `writer`/`admin` role
-- `RepoService.CanManage(ctx, repo, userID)` — owner, org owner, or `admin` collaborator (settings, collabs, branch
-  protection)
-- `RepoService.IsOwner(ctx, repo, userID)` — a personal repo's owner or an owner of an org repo's org, never an org
-  repo's creator as such (transfer, delete, archive)
-- `RepoService.TransferRepo(ctx, repo, requestingUserID, newOwnerName)` — moves the git and wiki dirs on disk, updates
-  `owner_id`/`org_id`/`owner_name`; the new owner is an org the requester owns or the requester. For any other user it
-  returns a pending `*model.RepoTransfer` and moves nothing until `AcceptTransfer`
-- Bare repository created with `go-git.PlainInit()`, fully compatible with git CLI

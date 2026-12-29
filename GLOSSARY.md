@@ -293,8 +293,8 @@ it. An Artifact is a result; a Cache is not.
 and dead when the Job ends. It acts as the user `cloudzilla-actions`. The runner has its own token, the per-job token,
 which no Step sees.
 
-**Runner** — a `cz-runner` process that claims Jobs and runs them. Registered at the Instance, for one Organization or
-for one Repository.
+**Runner** — a `cz-runner` process that claims Jobs and runs them. Registered for the Instance, one Organization or one
+Repository.
 
 **Artifact** — a named file archive a Job uploads when it finishes.
 

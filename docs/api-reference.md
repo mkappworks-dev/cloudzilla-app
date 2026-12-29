@@ -83,6 +83,7 @@ quota set, none of this applies.
 | GET    | `/auth/saml`            | --   | Initiate SAML SSO flow (redirects to IdP)                                                                                                                                                                                                                                                                                                                                                                            |
 | POST   | `/auth/saml/callback`   | --   | SAML assertion consumer service (ACS) callback                                                                                                                                                                                                                                                                                                                                                                       |
 | GET    | `/auth/saml/metadata`   | --   | SAML SP metadata XML                                                                                                                                                                                                                                                                                                                                                                                                 |
+| GET    | `/auth/saml/return`     | --   | Where a finished SAML sign-in returns to ([SSO](./sso.md))                                                                                                                                                                                                                                                                                                                                                           |
 
 When the `oauth_link_state` cookie matches `state`, `/auth/google/callback` finishes
 [connecting Google](#connected-accounts) to the signed-in account instead: it never signs in, and redirects to
@@ -122,17 +123,9 @@ A failure on our side is `500 {"error":"server_error"}`; the cause is logged.
 
 #### Browser pages
 
-These routes are HTML pages for people to use in a browser, not API. They need a session (a PAT or OAuth token gets
-`403`) and, on `POST`, the CSRF token. The flow, the cookie and the threat model are in
+`/login/device` and the pages after it are HTML for people to use in a browser, not API: they need a session (a PAT or
+OAuth token gets `403`) and, on `POST`, the CSRF token. The flow, the statuses, the cookie and the threat model are in
 [access control](./access-control.md#device-login).
-
-| Method | Path                    | Auth             | Description                                                                                                                                                                                                                                                                      |
-| ------ | ----------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/login/device`         | Optional session | Code entry; signed-out users are redirected to `/login?next=/login/device`; a `user_code` query parameter is ignored                                                                                                                                                             |
-| POST   | `/login/device`         | Session          | `user_code`; `303` to `/login/device/confirm` with the `cz_device_code` cookie, or `400` with one generic message; 50 requests per hour per user, `429` beyond                                                                                                                   |
-| GET    | `/login/device/confirm` | Session          | Shows the code, device, both IPs and scopes; needs the cookie, otherwise `303` to `/login/device`; `410` with the entry page when the cookie is valid but the request was answered or expired                                                                                    |
-| GET    | `/login/device/approve` | Session          | `303` to `/login/device/confirm`; where a Google/SAML sign-in returns after a failed approval                                                                                                                                                                                    |
-| POST   | `/login/device/approve` | Session          | `action=approve\|deny`, `scope` repeated, and `password`, `code` or `email_code`; `403` and `429` as for `POST /oauth/authorize`; `400` when no valid scope remains; `410` (entry page, "expired or already answered") if the grant was answered or expired, including meanwhile |
 
 ## Confirmed actions
 
@@ -269,9 +262,12 @@ both. Session-only. A key belongs to one account instance-wide. How commits are 
 Raw token format: `czp_<32-byte hex>`. Use as `Authorization: Bearer czp_<token>`, or as the HTTP Basic password for
 git. Only the SHA-256 hash is stored; the raw value cannot be recovered after creation.
 
-Scopes are those of [OAuth apps](#oauth-apps), with the same meaning and the same open routes. Creating a token without
-a scope, or with an unknown one, gets `400`. A PAT never reaches account, admin or repo-administration endpoints; a
-request outside its scopes gets `403 {"error":"insufficient_scope"}`, or a plain-text `403` from git over HTTP Basic.
+The `repo:read`, `repo:write`, `issues:write` and `pulls:write` scopes mean what they do for [OAuth apps](#oauth-apps);
+`packages:*`, `repo:admin` and `audit:read` exist for PATs only (`packages:*` for device logins too). What each opens is
+in [access-control](./access-control.md#token-scopes). Creating a token without a scope, or with an unknown one, gets
+`400`. A PAT never reaches account endpoints; repository and organization administration needs `repo:admin`, and of the
+admin endpoints only the audit log is open, to `audit:read`. A request outside its scopes gets
+`403 {"error":"insufficient_scope"}`, or a plain-text `403` from git over HTTP Basic.
 
 ## Commit Email Privacy
 
@@ -372,13 +368,7 @@ create and returns 422 `invalid repository name: ...` for one it rejects.
 or `license`: that is 422. It answers 200 `{"id", "owner", "name", "full_name"}`. Statuses: 422 for an invalid name, a
 name ending in `.wiki`, or the name the repo already has; 409 when the name is taken (a `<name>.wiki` repo, or a
 directory left on disk, counts) or while a mirror sync is running; 403 for a reader or writer; the missing-repo 404 for
-a repo the caller cannot read. The `<name>.git` and `<name>.wiki.git` directories and the row move together, and nothing
-changes if the move fails. Afterwards the old path is an alias to the repo (renaming back drops it), the repo's events
-and notifications show the new name (`events.payload` keeps the text it was recorded with), and `repo.rename` is audited
-with `from` and `to`. The repo `id` is unchanged, so webhooks, forks, pull requests, a mirror and the wiki carry over;
-webhook payloads sent afterwards carry the new `repository.name`, with the same `repository.id`. A pending transfer
-stays, and accepting it after a rename is refused until the recipient reviews the transfer again. Redirects from the old
-path are described under [Former repository paths](#former-repository-paths); the rules are in
+a repo the caller cannot read. What moves with the name, and the redirect from the old path, are in
 [repo-rename](./repo-rename.md).
 
 A transfer into an organization you own, or into your own account (an org repo you own), happens at once: the response
@@ -396,14 +386,9 @@ once.
 ### Former repository paths
 
 A path that used to belong to a repository (see `repo_aliases`) redirects to the repository's current path, for the web
-site and `/api/v1/repos/{owner}/{repo}/...` alike. The rest of the path and the query string are kept, and owner and
-repository names match case-insensitively. `GET` and `HEAD` get `301`; any other method gets `308`, so a client that
-follows it resends the method and body. An HTMX `GET` gets `204` with `HX-Redirect`. A live repository at the path
-always wins, and git transport paths are not handled here.
-
-A caller who cannot read the target, a path with no alias, and a target in the trash all get the missing-repository
-reply, byte for byte. The redirect is decided only after the normal handler has answered `404`, so a live path costs no
-extra query.
+site and `/api/v1/repos/{owner}/{repo}/...` alike. `GET` and `HEAD` get `301`; any other method gets `308`, so a client
+that follows it resends the method and body. An HTMX `GET` gets `204` with `HX-Redirect`. A caller who cannot read the
+target gets the missing-repository reply. See [repo-rename](./repo-rename.md#redirects).
 
 ## Git LFS
 
@@ -476,7 +461,6 @@ A mirror that doesn't exist is 404. Invalid values are 422: a URL that isn't `ht
 (unless `mirror.allow_local_networks`), a token without a username, an interval outside `mirror.min_interval` to 30
 days, or an 11th mirror. POST is 409 while `mirror.enabled` is off. `last_error` holds the failure message while
 `consecutive_failures` is above 0, and otherwise the note a keep-diverged sync leaves (`2 refs diverged: main, v1`).
-Scoped tokens need `repo:admin`.
 
 ## Repository Transfers
 
@@ -547,22 +531,23 @@ different message, when the caller's username predates the owner-name rule and i
 
 ## Issues
 
-| Method | Path                                                                 | Auth     | Description                                                                                                   |
-| ------ | -------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/repos/:owner/:repo/issues/`                                 | --       | List issues, newest first ([list parameters](#list-parameters))                                               |
-| POST   | `/api/v1/repos/:owner/:repo/issues/`                                 | Required | Create an issue (see [who can](#who-can-contribute))                                                          |
-| GET    | `/api/v1/repos/:owner/:repo/issues/:number`                          | --       | Get issue details                                                                                             |
-| PATCH  | `/api/v1/repos/:owner/:repo/issues/:number`                          | CanWrite | Update issue (open/close); a close takes an optional `reason`, `completed` or `not_planned` (see below)       |
-| POST   | `/api/v1/repos/:owner/:repo/issues/:number/state`                    | CanWrite | The composer's Close and Reopen without JavaScript: form `state` and `reason`, answers `303` to `#event-<id>` |
-| PATCH  | `/api/v1/repos/:owner/:repo/issues/:number/pin`                      | CanWrite | Pin or unpin an issue                                                                                         |
-| PATCH  | `/api/v1/repos/:owner/:repo/issues/:number/lock`                     | CanWrite | Lock or unlock an issue                                                                                       |
-| GET    | `/api/v1/repos/:owner/:repo/issues/:number/comments`                 | --       | List comments                                                                                                 |
-| POST   | `/api/v1/repos/:owner/:repo/issues/:number/comments`                 | Required | Add a comment (JSON `body`; HTMX sends a form field; a plain form post answers `303` to `#comment-<id>`)      |
-| PATCH  | `/api/v1/repos/:owner/:repo/issues/:number/comments/:id`             | Required | Edit a comment body (author only)                                                                             |
-| DELETE | `/api/v1/repos/:owner/:repo/issues/:number/comments/:id`             | Required | Delete a comment (author or repo writer)                                                                      |
-| POST   | `/api/v1/repos/:owner/:repo/issues/:number/priority`                 | CanWrite | Set `priority` (`P0`, `P1`, `P2`, `P3`; empty or `none` clears it); 400 for anything else                     |
-| POST   | `/api/v1/repos/:owner/:repo/issues/:number/linked-pulls/:pullNumber` | CanWrite | Link a pull request to the issue; 404 when either does not exist                                              |
-| DELETE | `/api/v1/repos/:owner/:repo/issues/:number/linked-pulls/:pullNumber` | CanWrite | Unlink it                                                                                                     |
+| Method | Path                                                                 | Auth      | Description                                                                                                   |
+| ------ | -------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/repos/:owner/:repo/issues/`                                 | --        | List issues, newest first ([list parameters](#list-parameters))                                               |
+| POST   | `/api/v1/repos/:owner/:repo/issues/`                                 | Required  | Create an issue (see [who can](#who-can-contribute))                                                          |
+| GET    | `/api/v1/repos/:owner/:repo/issues/:number`                          | --        | Get issue details                                                                                             |
+| PATCH  | `/api/v1/repos/:owner/:repo/issues/:number`                          | CanWrite  | Update issue (open/close); a close takes an optional `reason`, `completed` or `not_planned` (see below)       |
+| PATCH  | `/api/v1/repos/:owner/:repo/issues/:number/edit`                     | CanWrite  | Save the title and the body together (form `title`, `body`); neither changes when the title is refused        |
+| POST   | `/api/v1/repos/:owner/:repo/issues/:number/state`                    | CanWrite  | The composer's Close and Reopen without JavaScript: form `state` and `reason`, answers `303` to `#event-<id>` |
+| PATCH  | `/api/v1/repos/:owner/:repo/issues/:number/pin`                      | CanManage | Pin or unpin an issue                                                                                         |
+| PATCH  | `/api/v1/repos/:owner/:repo/issues/:number/lock`                     | CanManage | Lock or unlock an issue                                                                                       |
+| GET    | `/api/v1/repos/:owner/:repo/issues/:number/comments`                 | --        | List comments                                                                                                 |
+| POST   | `/api/v1/repos/:owner/:repo/issues/:number/comments`                 | Required  | Add a comment (JSON `body`; HTMX sends a form field; a plain form post answers `303` to `#comment-<id>`)      |
+| PATCH  | `/api/v1/repos/:owner/:repo/issues/:number/comments/:id`             | Required  | Edit a comment body (author only)                                                                             |
+| DELETE | `/api/v1/repos/:owner/:repo/issues/:number/comments/:id`             | Required  | Delete a comment (author or repo writer)                                                                      |
+| POST   | `/api/v1/repos/:owner/:repo/issues/:number/priority`                 | CanWrite  | Set `priority` (`P0`, `P1`, `P2`, `P3`; empty or `none` clears it); 400 for anything else                     |
+| POST   | `/api/v1/repos/:owner/:repo/issues/:number/linked-pulls/:pullNumber` | CanWrite  | Link a pull request to the issue; 404 when either does not exist                                              |
+| DELETE | `/api/v1/repos/:owner/:repo/issues/:number/linked-pulls/:pullNumber` | CanWrite  | Unlink it                                                                                                     |
 
 An issue's JSON carries `close_reason` while it is closed: the `reason` the close gave, or `completed` when it gave none
 (a closing keyword, a bulk close, a `PATCH` without `reason`). Reopening removes the field. The
@@ -760,7 +745,7 @@ the conflicts, a secret is found, or no commit would be left.
 | POST   | `/api/v1/repos/:owner/:repo/pulls/:number/resolve-conflicts`         | CanWrite  | Merge the base branch into the head branch as one commit that settles every conflict. Body `{base_sha, head_sha, message, resolutions: [{path, choice: head\|base\|delete\|content, content}]}`, one resolution per conflicting path (`content` only for a text file, up to 1 MiB; `delete` only when one side deleted it). `409` when either tip moved since the page read it, `422` for a fork pull request, a closed one, a path set that is not the conflict set, or a conflict the browser cannot express; 200 `{head_sha}`, 204 for HTMX. Allowed on a draft. Needs `repo:write` on a token                                                                                                                                                                                                                       |
 | DELETE | `/api/v1/repos/:owner/:repo/pulls/:number/head-branch`               | CanWrite  | Delete the head branch of a merged pull request whose head is in the same repository; `422` for a protected, default or base branch, or one another open pull request uses; `409` if it moved meanwhile; 204 for HTMX                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | POST   | `/api/v1/repos/:owner/:repo/pulls/:number/head-branch`               | CanWrite  | Recreate that branch at the commit the pull request merged (`201`); `422` when the commit was not recorded; 204 for HTMX                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| POST   | `/api/v1/repos/:owner/:repo/pulls/:number/reviews`                   | Required  | Submit or update a review (`state` of `approved`, `changes_requested` or `commented`, `body`, required unless approving, and `head_sha`, the head commit the reviewer saw, defaulting to the current head; see [stale approvals](./pr-merge.md)); upserts per reviewer, but a `commented` review never replaces the reviewer's standing verdict (its non-empty `body` only becomes a comment); a non-empty `body` is also added to the conversation as a comment with `review_id` and `review_state`; it also publishes the caller's pending line comments, and then a `commented` review needs no `body`; a closed or merged pull request takes only `commented`; the PR author may only submit `commented`; `state=changes_requested` blocks all merge buttons until the reviewer changes it or deletes their account |
+| POST   | `/api/v1/repos/:owner/:repo/pulls/:number/reviews`                   | CanWrite  | Submit or update a review (`state` of `approved`, `changes_requested` or `commented`, `body`, required unless approving, and `head_sha`, the head commit the reviewer saw, defaulting to the current head; see [stale approvals](./pr-merge.md)); upserts per reviewer, but a `commented` review never replaces the reviewer's standing verdict (its non-empty `body` only becomes a comment); a non-empty `body` is also added to the conversation as a comment with `review_id` and `review_state`; it also publishes the caller's pending line comments, and then a `commented` review needs no `body`; a closed or merged pull request takes only `commented`; the PR author may only submit `commented`; `state=changes_requested` blocks all merge buttons until the reviewer changes it or deletes their account |
 
 Valid `state` values: `approved`, `changes_requested`, `commented`, `requested`, `dismissed`. A `requested` entry is a
 review request that has not been answered yet; it was `pending` before migration 148.
@@ -963,10 +948,10 @@ until someone turns auto-merge off and on again.
 
 ## Topics
 
-| Method | Path                                | Auth     | Description                          |
-| ------ | ----------------------------------- | -------- | ------------------------------------ |
-| PUT    | `/api/v1/repos/:owner/:repo/topics` | CanWrite | Set repository topics (replaces all) |
-| GET    | `/api/v1/repos/:owner/:repo/topics` | Optional | Get topics fragment (HTMX-aware)     |
+| Method | Path                                | Auth      | Description                          |
+| ------ | ----------------------------------- | --------- | ------------------------------------ |
+| PUT    | `/api/v1/repos/:owner/:repo/topics` | CanManage | Set repository topics (replaces all) |
+| GET    | `/api/v1/repos/:owner/:repo/topics` | Optional  | Get topics fragment (HTMX-aware)     |
 
 ## Releases
 
@@ -1079,7 +1064,7 @@ download runs `CanRead` on every request, so making a repository private stops s
 
 | Method | Path                                             | Auth     | Description                                                                                                                               |
 | ------ | ------------------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | `/api/v1/repos/:owner/:repo/statuses/:sha`       | Required | Create or update a status (`state`, `context`, `target_url`, `description`); see [private branches](./ci.md#private-branches) for a `404` |
+| POST   | `/api/v1/repos/:owner/:repo/statuses/:sha`       | CanWrite | Create or update a status (`state`, `context`, `target_url`, `description`); see [private branches](./ci.md#private-branches) for a `404` |
 | GET    | `/api/v1/repos/:owner/:repo/statuses/:sha`       | --       | List all statuses for a commit SHA                                                                                                        |
 | GET    | `/api/v1/repos/:owner/:repo/commits/:sha/status` | --       | Get combined status (`{state, statuses:[]}`) -- aggregated from all contexts                                                              |
 
@@ -1184,11 +1169,11 @@ another project is 404. The response is the card as `convert` returns it (with `
 
 ## Wiki
 
-| Method | Path                                    | Auth     | Description                                                 |
-| ------ | --------------------------------------- | -------- | ----------------------------------------------------------- |
-| POST   | `/api/v1/repos/:owner/:repo/wiki/:slug` | Required | Create or update a wiki page                                |
-| DELETE | `/api/v1/repos/:owner/:repo/wiki/:slug` | Required | Delete a wiki page                                          |
-| POST   | `/api/v1/repos/:owner/:repo/wiki/order` | Required | Set the sidebar order (`order`: comma-separated slugs); 200 |
+| Method | Path                                    | Auth      | Description                                                 |
+| ------ | --------------------------------------- | --------- | ----------------------------------------------------------- |
+| POST   | `/api/v1/repos/:owner/:repo/wiki/:slug` | CanWrite  | Create or update a wiki page                                |
+| DELETE | `/api/v1/repos/:owner/:repo/wiki/:slug` | CanManage | Delete a wiki page                                          |
+| POST   | `/api/v1/repos/:owner/:repo/wiki/order` | CanWrite  | Set the sidebar order (`order`: comma-separated slugs); 200 |
 
 Slugs, access rules and conflicts are in [wiki](./wiki.md). Wiki pages are stored as files in a bare git repository
 (`<repo>.wiki.git`) that moves with the repository when it is deleted, restored, purged or transferred. Page content is
@@ -1201,8 +1186,8 @@ pages return 404 and the directory stays with `<repo>.wiki`.
 | ------ | ---------------------------------------------------------------------- | -------- | ---------------------------------------------------------------------------------------- |
 | POST   | `/api/v1/repos/:owner/:repo/discussions`                               | Required | Create a discussion (see [who can](#who-can-contribute))                                 |
 | POST   | `/api/v1/repos/:owner/:repo/discussions/:number/replies`               | Required | Reply to a discussion; `parent_id` threads it (see below)                                |
-| PATCH  | `/api/v1/repos/:owner/:repo/discussions/:number`                       | Required | Mark a reply as the accepted answer, replacing any other; `answer_id: null` clears it    |
-| DELETE | `/api/v1/repos/:owner/:repo/discussions/:number/replies/:id`           | Required | Delete a reply                                                                           |
+| PATCH  | `/api/v1/repos/:owner/:repo/discussions/:number`                       | CanWrite | Mark a reply as the accepted answer, replacing any other; `answer_id: null` clears it    |
+| DELETE | `/api/v1/repos/:owner/:repo/discussions/:number/replies/:id`           | CanWrite | Delete a reply                                                                           |
 | POST   | `/api/v1/repos/:owner/:repo/discussions/:number/labels/:labelID`       | CanWrite | Add a label to a discussion                                                              |
 | DELETE | `/api/v1/repos/:owner/:repo/discussions/:number/labels/:labelID`       | CanWrite | Remove it                                                                                |
 | POST   | `/api/v1/repos/:owner/:repo/discussions/:number/reactions`             | Required | Toggle a reaction (`emoji`); answers the reaction bar HTML, 400 for an unsupported emoji |
@@ -1265,15 +1250,14 @@ included, since the response carries payload URLs) and, like the repository rout
 | GET    | `/api/v1/orgs/:org/hooks/:id/deliveries` | Owner | List delivery history                                                                            |
 | POST   | `/api/v1/orgs/:org/hooks/:id/redeliver`  | Owner | Redeliver a webhook event; 422 when its issue or pull request is private, 404 once it is deleted |
 
-A member or a repository `admin` gets 403. Webhooks fire on `push`, `issues`, `pull_request` and (when selected)
-`workflow_run`, `release` and `pull_request_review` events. Requests are signed with `X-Hub-Signature-256` when a secret
-is configured (GitHub-compatible HMAC-SHA256).
+A member or a repository `admin` gets 403. The events, their payloads and the signature are in
+[webhooks](./webhooks.md).
 
 ## Repository Collaborators
 
 | Method | Path                                                 | Auth      | Description                                                                                                                                                                                                                                                                                                           |
 | ------ | ---------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/repos/:owner/:repo/collaborators`           | Optional  | List collaborators with usernames                                                                                                                                                                                                                                                                                     |
+| GET    | `/api/v1/repos/:owner/:repo/collaborators`           | CanManage | List collaborators with usernames                                                                                                                                                                                                                                                                                     |
 | POST   | `/api/v1/repos/:owner/:repo/collaborators`           | CanManage | Add collaborator or change their role (`username`, `role` of `reader`, `writer` or `admin`, else 400, plus `password` and, with 2FA, `code`; `lift_ban=1` also lifts a [ban](./contributions.md#bans); 403 on a wrong confirmation or when a non-owner grants `admin` or changes an admin's role, 429 when throttled) |
 | DELETE | `/api/v1/repos/:owner/:repo/collaborators?user_id=N` | CanManage | Remove collaborator by user ID (403 when a non-owner removes an admin)                                                                                                                                                                                                                                                |
 
@@ -1309,14 +1293,14 @@ With `HX-Request: true`, upload errors come back as a message for the form's err
 | POST   | `/api/v1/orgs/`                                   | Required | Create organization (`name`, `display_name`, `description`); 422 when `name` is invalid or taken                                                                                                                   |
 | GET    | `/api/v1/orgs/:org`                               | --       | Get organization by name, including `website`, `location`, `contact_email`, `default_repo_visibility`, `default_branch_name`                                                                                       |
 | GET    | `/api/v1/orgs/:org/members`                       | Required | List organization members; members only                                                                                                                                                                            |
-| POST   | `/api/v1/orgs/:org/members`                       | Required | Add member (`username`, `role`); owner only; adding an owner also needs `password` and, with 2FA, `code`                                                                                                           |
+| POST   | `/api/v1/orgs/:org/members`                       | Required | Add member (`username`, `role`, optional `team` slug); owner only; adding an owner also needs `password` and, with 2FA, `code`                                                                                     |
 | DELETE | `/api/v1/orgs/:org/members/:username`             | Required | Remove member; owner only, except a member may remove themselves; last owner blocked; 409 while a [group at the identity provider](./sso.md#mapping-groups-to-organizations-and-teams) gives the membership        |
 | POST   | `/api/v1/orgs/:org/members/:username/role`        | Required | Change a member's role (`role` form field: `owner` or `member`); owner only; promoting to `owner` also needs `password` and, with 2FA, `code`; demoting the last owner is rejected                                 |
 | POST   | `/api/v1/orgs/:org/repos`                         | Required | Create a repository under the organization (same body as `POST /api/v1/repos/`); owner only                                                                                                                        |
 | POST   | `/api/v1/orgs/:org/transfer`                      | Required | Transfer org ownership (`new_owner`, optional `confirm_name`, plus `password` and, with 2FA, `code`; 403 on a wrong confirmation, 429 when throttled); owner only; demotes self to member; redirects to `/:org`    |
 | POST   | `/api/v1/orgs/:org/profile`                       | Required | Update profile (`display_name`, `description`, `website`, `location`, `contact_email` form fields); owner only                                                                                                     |
 | POST   | `/api/v1/orgs/:org/repo-defaults`                 | Required | Update repo defaults (`default_repo_visibility`, `default_branch_name` form fields); owner only                                                                                                                    |
-| GET    | `/api/v1/orgs/:org/teams`                         | Required | List teams with `member_count`; any member of the organization, 404 to others                                                                                                                                      |
+| GET    | `/api/v1/orgs/:org/teams`                         | Required | List teams with `member_count`; any member of the organization, 404 to others. Team lists need `repo:read` on a scoped token, changes `repo:admin`                                                                 |
 | POST   | `/api/v1/orgs/:org/teams`                         | Required | Create a team (`name`, `description` form fields); owner only; 422 for a taken slug or a name with no letter or digit                                                                                              |
 | POST   | `/api/v1/orgs/:org/teams/:slug`                   | Required | Rename a team or change its description; owner only; the slug follows the name                                                                                                                                     |
 | DELETE | `/api/v1/orgs/:org/teams/:slug`                   | Required | Delete a team; owner only                                                                                                                                                                                          |
@@ -1356,14 +1340,16 @@ segment.
 
 ## Notifications
 
-| Method | Path                                 | Auth     | Description                                                                                                           |
-| ------ | ------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/notifications/unread-count` | Required | Returns `{"count": N}`, the inbox's Unread: threads, not rows                                                         |
-| PATCH  | `/api/v1/notifications/:id`          | Required | Mark a single notification as read                                                                                    |
-| POST   | `/api/v1/notifications/read-all`     | Required | Mark all notifications as read                                                                                        |
-| POST   | `/api/v1/notifications/done`         | Required | Mark the notifications in repeated form field `ids` as read                                                           |
-| POST   | `/api/v1/notifications/unread`       | Required | Mark the notifications in `ids` as unread                                                                             |
-| POST   | `/api/v1/notifications/unsubscribe`  | Required | Mute the thread behind each notification in `ids` and mark its unread notifications read; the repo watch is unchanged |
+| Method | Path                                 | Auth     | Description                                                                                                                                                    |
+| ------ | ------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/notifications/unread-count` | Required | Returns `{"count": N}`, the inbox's Unread: threads, not rows                                                                                                  |
+| PATCH  | `/api/v1/notifications/:id`          | Required | Mark a single notification as read                                                                                                                             |
+| POST   | `/api/v1/notifications/read-all`     | Required | Mark all notifications as read                                                                                                                                 |
+| POST   | `/api/v1/notifications/done`         | Required | Mark the notifications in repeated form field `ids` as read (at most 100; other users' ids are ignored). `all=1` acts on every row matching the filter instead |
+| POST   | `/api/v1/notifications/unread`       | Required | Mark the notifications in `ids` as unread                                                                                                                      |
+| POST   | `/api/v1/notifications/save`         | Required | Save the thread behind each notification in `ids` ([saved threads](./notifications.md#saved-threads))                                                          |
+| POST   | `/api/v1/notifications/unsave`       | Required | Remove the saved mark from those threads                                                                                                                       |
+| POST   | `/api/v1/notifications/unsubscribe`  | Required | Mute the thread behind each notification in `ids` and mark its unread notifications read; the repo watch is unchanged                                          |
 
 ## Saved Replies
 
@@ -1427,12 +1413,12 @@ else. Every response, success or error, carries `Cache-Control: no-store` (RFC 6
 `packages:read` and `packages:write` exist for personal access tokens and device logins only; OAuth apps can't request
 them. `packages:read` admits reads under `/api/v1/repos/:owner/:repo/packages` and the generic download path,
 `packages:write` the same reads and the writes, and no `repo:*` scope admits either. The same two scopes decide what
-`GET /v2/token` issues for `docker login`; see [access-control](./access-control.md#container-registry-v2).
+`GET /v2/token` issues for `docker login`; see [package-registry](./package-registry.md#tokens-scopes-and-docker-login).
 
 A request outside the token's scopes gets `403 {"error":"insufficient_scope"}` with a
 `WWW-Authenticate: Bearer error="insufficient_scope", scope="..."` header naming the scope to request. Only listed
-routes are open to OAuth tokens and PATs; account and admin endpoints (except the [audit log](#audit-log) for a PAT with
-`audit:read`), repo-administration endpoints and HTML pages never are. Route list:
+routes are open to OAuth tokens and PATs; account endpoints and HTML pages never are, administration opens only to a PAT
+with `repo:admin`, and the [audit log](#audit-log) only to one with `audit:read`. Route list:
 [access-control](./access-control.md#token-scopes).
 
 ## Instance Admin (superadmin only)
@@ -1443,6 +1429,7 @@ routes are open to OAuth tokens and PATs; account and admin endpoints (except th
 | POST   | `/api/v1/admin/settings`                            | Superadmin                 | Toggle a setting (`key`, `value`, plus `password` and, with 2FA, `code`; HTMX-aware)                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | POST   | `/api/v1/admin/signing-key/rotate`                  | Superadmin                 | Retire the instance commit-signing key and generate a new one (`password` and, with 2FA, `code`; 409 without `security.secret_key`; audit-logged). HTMX: `HX-Refresh`, form: 303 to `/admin/settings#commit-signing`. See [signed-commits](./signed-commits.md#rotation)                                                                                                                                                                                                                                  |
 | POST   | `/api/v1/admin/terms`                               | Superadmin                 | Save the Markdown behind `/terms` (`terms`; an empty value restores the default text; 400 when too long; `password` and, with 2FA, `code`)                                                                                                                                                                                                                                                                                                                                                                |
+| POST   | `/api/v1/admin/recovery-contact`                    | Superadmin                 | Save the contact the password recovery page offers (`contact`: an email address or http(s) URL, else 400; `password` and, with 2FA, `code`). HTMX: 204, form: 303 to `/admin/settings`                                                                                                                                                                                                                                                                                                                    |
 | POST   | `/api/v1/admin/invitations`                         | Superadmin                 | Create invitation (`email`, optional `org` and `org_role` (`member` or `owner`) for an organization the account joins, plus `password` and, with 2FA, `code`; HTMX-aware). 409 for an address an account already has, 400 for a malformed one or another role, 422 for an unknown org. With `from=users` and HTMX (the `/admin/users` Invite dialog) it answers 200 with the `/invite/{token}` link and the pending count, or the form with an inline error                                               |
 | DELETE | `/api/v1/admin/invitations/:id`                     | Superadmin                 | Delete an invitation (HTMX-aware)                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | GET    | `/admin/users`                                      | Superadmin                 | Account list (`q` part of a username or email, `role` = `superadmin`/`user`, `status` = `active`/`suspended`, `twofactor` = `on`/`off`, `sort`, `dir`, `page`; 50 per page)                                                                                                                                                                                                                                                                                                                               |
@@ -1457,7 +1444,7 @@ routes are open to OAuth tokens and PATs; account and admin endpoints (except th
 | POST   | `/api/v1/admin/users/:username/demote`              | Superadmin                 | Remove superadmin; 409 if it would leave no active superadmin                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | POST   | `/api/v1/admin/users/:username/reset-2fa`           | Superadmin                 | Turn the account's 2FA off and mail it a notice                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | POST   | `/api/v1/admin/users/:username/remove-passkeys`     | Superadmin                 | Remove all of the account's passkeys and mail it a notice                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| POST   | `/api/v1/admin/users/:username/revoke-credentials`  | Superadmin                 | Delete the account's passkeys, PATs, SSH keys and OAuth app authorizations, end its sessions, and mail it a notice                                                                                                                                                                                                                                                                                                                                                                                        |
+| POST   | `/api/v1/admin/users/:username/revoke-credentials`  | Superadmin                 | Delete the account's passkeys, PATs, SSH keys, GPG and SSH signing keys and OAuth app authorizations, end its sessions, and mail it a notice                                                                                                                                                                                                                                                                                                                                                              |
 | POST   | `/api/v1/admin/users/:username/password-reset-link` | Superadmin                 | Issue a 24-hour single-use password reset link, replacing any earlier one, and mail the account a notice without it. 200 with `{"link", "expires_at"}`, or for HTMX the shown-once panel; `Cache-Control: no-store`. 409 for a suspended or passwordless account                                                                                                                                                                                                                                          |
 | POST   | `/api/v1/admin/users/:username/unlink`              | Superadmin                 | [Unlink](./sso.md#needs-attention) from SAML and SCIM and end the sessions; the owner can sign in again with a reset link or a passkey                                                                                                                                                                                                                                                                                                                                                                    |
 | POST   | `/api/v1/admin/users/:username/delete`              | Superadmin                 | Delete the account (`confirm_username` must equal it; 400 otherwise). 409 for a sole organization owner or the last active superadmin. HTMX: `HX-Redirect` to `/admin/users`                                                                                                                                                                                                                                                                                                                              |

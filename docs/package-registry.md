@@ -8,10 +8,10 @@ work. The code is `RegistryService` (the wire protocol), `RegistryGCService` (th
 files, lists, deletion, re-linking, quota), behind `registry_handler.go`, `package_handler.go` and
 `package_page_handler.go`.
 
-Related pages: [access-control](./access-control.md#container-registry-v2) (routes, scopes, status codes),
-[storage](./storage.md#registry-blobs) (object layout, orphans), [api-reference](./api-reference.md#packages) (the JSON
-and generic-file API), [configuration](./configuration.md) (every key and `CZ_*` variable), [cli](./cli.md#packages)
-(minting a token with `cz`), [ci](./ci.md#publishing-a-generic-package-from-a-job) (the secrets recipe) and
+Related pages: [access-control](./access-control.md#token-scopes) (token scopes), [storage](./storage.md#registry-blobs)
+(object layout, orphans), [api-reference](./api-reference.md#packages) (the JSON and generic-file API),
+[configuration](./configuration.md) (every key and `CZ_*` variable), [cli](./cli.md#packages) (minting a token with
+`cz`), [ci](./ci.md#publishing-a-generic-package-from-a-job) (the secrets recipe) and
 [organizations](./organizations.md) and [username-rename](./username-rename.md) (rename aliases).
 
 ## Path and linking
@@ -28,7 +28,8 @@ a valid image path (one ending in `-`, for example) gets `400` `NAME_INVALID` na
 Docker uploads layers before the manifest, so the first upload to a new name creates a **pending package**: no
 Repository, visible to nobody else, usable only by its creator, at most `registry.max_pending_per_user` per user, and
 gone `registry.upload_ttl` after creation whatever happens. A new name needs `CanWrite` on at least one Repository of
-the path owner.
+the path owner, and the token then grants `pull`, `push` and `delete` on it (a writer may drop a blob uploaded before a
+manifest linked the name).
 
 The first manifest push **links** the package to a Repository, in this order:
 
@@ -37,8 +38,9 @@ The first manifest push **links** the package to a Repository, in this order:
    can't read that Repository gets the same refusal as step 3, so a private Repository's name neither leaks nor falls
    through to the label.
 2. Otherwise the image config's `org.opencontainers.image.source` label names a Repository of the path owner
-   (`owner/repo` or a URL on `server.base_url`; a `.git` suffix, a trailing `/` and the host's case are ignored, another
-   host is ignored). The caller needs `CanManage` there. The config is read only for this, capped at 1 MiB.
+   (`owner/repo` or a URL on `server.base_url`; a `.git` suffix, a trailing `/`, a path below the Repository and the
+   host's case are ignored, another host is ignored). The caller needs `CanManage` there. The config is read only for
+   this, capped at 1 MiB.
 3. Otherwise the push is refused with a message naming both routes, which Docker prints as `error from registry: …`.
 
 A name-matched push never reads the label, so a label cannot claim an image that matches a Repository. Later pushes need
@@ -72,23 +74,37 @@ files** ([the recipe](./ci.md#publishing-a-generic-package-from-a-job)), but `/v
 no Docker daemon. For images a workflow uses a `packages:write` PAT held in `secrets.*` with `crane` or `skopeo`. Podman
 uses the same `/v2/` protocol and is documented, not tested.
 
+## Manifests and tags
+
+A manifest push stores the exact bytes (up to 4 MiB; OCI and Docker v2, image and index). Every blob and child it names
+must be linked to the package, or it is `MANIFEST_BLOB_UNKNOWN`. Deleting by tag removes only the tag; deleting by
+digest removes the manifest and its tags, and is refused while an index names it. Deleting a blob removes the package's
+link and is refused while a manifest names it; the object stays for the sweep. All three need `CanWrite` and the token's
+`delete` action. A manifest is `404` `MANIFEST_UNKNOWN` when an `Accept` header excludes its type. `GET …/tags/list`
+lists every tag in byte order, with `n`, `last` and a `Link: …; rel="next"` header.
+
+`/v2` is not in `RequireSetup`'s allow-list: before setup it redirects to `/setup`, as git transport does. Every
+response carries `Docker-Distribution-API-Version: registry/2.0`.
+
 ## Status codes
 
-| Where       | Case                                                                       | Answer                                                        |
-| ----------- | -------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| `/v2/token` | A wrong or missing PAT for a non-public scope, or an account password      | `401` with `WWW-Authenticate: Basic realm="registry"`         |
-| `/v2/token` | A valid PAT without `packages:*`, a key-bound PAT, a suspended user        | `403` `DENIED` naming the reason                              |
-| `/v2/token` | Valid credentials, no access to the requested name                         | `200` with that name missing from the access list             |
-| `/v2/*`     | No token, an expired or tampered one                                       | `401` with `Bearer realm,service,error="invalid_token"`       |
-| `/v2/*`     | An access list without the action the request needs                        | `401` with `scope` and `error="insufficient_scope"`           |
-| `/v2/*`     | The token grants the action but the name is unknown, pending or unreadable | `404` `NAME_UNKNOWN` (a referrers `GET` answers `200`, empty) |
-| `/v2/*`     | Quota reached                                                              | `403` `DENIED` naming usage and quota                         |
-| `/v2/*`     | A blob still named by a manifest, an index child                           | `409` `DENIED`                                                |
-| `/v2/*`     | A refused link                                                             | `403` `DENIED` naming both ways to link                       |
-| `/v2/*`     | Too many open sessions, bytes in flight or pending packages                | `429` `TOOMANYREQUESTS`                                       |
-| `/v2/*`     | A blob over `registry.max_blob_bytes`; a manifest over 4 MiB               | `413` `SIZE_INVALID`                                          |
-| `/v2/*`     | A digest that is not `sha256:<64 hex>` (sha512 is not supported)           | `400` `DIGEST_INVALID`                                        |
-| Generic     | A Basic PAT without the scope                                              | `403`; unreadable or missing is `404`                         |
+| Where       | Case                                                                       | Answer                                                                          |
+| ----------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `/v2/token` | A wrong or missing PAT for a non-public scope, or an account password      | `401` with `WWW-Authenticate: Basic realm="registry"`                           |
+| `/v2/token` | A valid PAT without `packages:*`, a key-bound PAT, a suspended user        | `403` `DENIED` naming the reason                                                |
+| `/v2/token` | Valid credentials, no access to the requested name                         | `200` with that name missing from the access list                               |
+| `/v2/token` | No credentials                                                             | `200` with `pull` on public Repositories' images only; any other scope is `401` |
+| `/v2/*`     | An invalid name                                                            | `400` `NAME_INVALID`                                                            |
+| `/v2/*`     | No token, an expired or tampered one                                       | `401` with `Bearer realm,service,error="invalid_token"`                         |
+| `/v2/*`     | An access list without the action the request needs                        | `401` with `scope` and `error="insufficient_scope"`                             |
+| `/v2/*`     | The token grants the action but the name is unknown, pending or unreadable | `404` `NAME_UNKNOWN` (a referrers `GET` answers `200`, empty)                   |
+| `/v2/*`     | Quota reached                                                              | `403` `DENIED` naming usage and quota                                           |
+| `/v2/*`     | A blob still named by a manifest, an index child                           | `409` `DENIED`                                                                  |
+| `/v2/*`     | A refused link                                                             | `403` `DENIED` naming both ways to link                                         |
+| `/v2/*`     | Too many open sessions, bytes in flight or pending packages                | `429` `TOOMANYREQUESTS`                                                         |
+| `/v2/*`     | A blob over `registry.max_blob_bytes`; a manifest over 4 MiB               | `413` `SIZE_INVALID`                                                            |
+| `/v2/*`     | A digest that is not `sha256:<64 hex>` (sha512 is not supported)           | `400` `DIGEST_INVALID`                                                          |
+| Generic     | A Basic PAT without the scope                                              | `403`; unreadable or missing is `404`                                           |
 
 A token with an empty access list sees `401` for every name, public or private, existing or not, so private names do not
 leak, and a reader who tries to push sees the same "unauthorized" Docker shows for a wrong token. What Docker prints:

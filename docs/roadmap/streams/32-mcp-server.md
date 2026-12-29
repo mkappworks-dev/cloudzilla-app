@@ -3,7 +3,7 @@
 | Field      | Value                                                                     |
 | ---------- | ------------------------------------------------------------------------- |
 | Status     | `ready-for-agent`                                                         |
-| Blocked by | [05](./05-api-versioning.md), [13](./13-private-refs.md)                  |
+| Blocked by | 05, done (#489), 13, done (#520)                                          |
 | Release    | v0.20.0                                                                   |
 | Effort     | M                                                                         |
 | Branch     | `feat/mcp-server`                                                         |

@@ -71,8 +71,8 @@ Mocks show the happy path. These real states are not drawn:
 - **Private branches.** `refs.html` has the New branch switch, the Invite list (a sleeping invite included), Make
   private and Make visible; `pr.html#vis=private` the badge, "Visible to", the publishing merge and, with `&pr=merged`,
   Reveal. `pulls.html` and `actions.html` have one private row each, `notifications.html` an invite, and `settings.html`
-  the notes on webhooks and push mirrors. Not drawn: making a branch private that a mirror already copied, and a merge
-  that waits for a code owner who isn't invited.
+  the notes on webhooks and push mirrors. `?as=admin|invited` changes who looks. Not drawn: making a branch private that
+  a mirror already copied, and a merge that waits for a code owner who isn't invited.
 - **Code navigation.** A click on a name in `blob.html`, `blame.html`, `commit.html`, `compare.html` and `pr_files.html`
   opens the symbol box, and `s` or Find symbol the name field.
   `?symbols=results|several|definition|loading|reading|large|busy|none|error` opens one state of the box. The field also
@@ -85,236 +85,54 @@ Mocks show the happy path. These real states are not drawn:
 - **File outline.** `blob.html` lists the open file's names, or a Markdown file's headings, from Outline or `o`: a
   column from 1280px, a box from 1024px and a sheet below. `code_service.go` has the long sample.
   `?outline=open|filter|loading|partly|cut|none|large|skipped|busy|error` opens one state.
-- **PR states.** `pr.html` opens on the middle pull request of a Stack. Its Mock state button changes the state, the
-  viewer, the merge box and the rest, shows only the options that apply, and stays open so they can be combined;
-  `pr_files.html` has one too. The same states open through hashes, which the button keeps in the address:
-  `#pr=open|draft|merged|closed`,
-  `#merge=ready|needs|rules|checks-pending|failing|changes|conflicts|auto|stack|stack-blocked|stack-behind|stack-restack`,
-  `#viewer=reviewer|author|readonly`, `#ci=success|failure|running|none` (the CI label under the title, and the merge
-  box's row of checks that are not required; `none` says no checks are configured), `#branch=delete|restore` (on a
-  merged pull request, the state card that offers Delete branch or, once it is deleted, Restore branch with its timeline
-  entry; every merged card links the merge commit, readers and fork heads see the text and link only, and `#pr=closed`
-  ends with a card that offers Reopen to a writer), `#manage=yes` (a repo admin or owner, who gets Dismiss review on a
-  blocking request for changes), `#head=fork|hidden` (a pull request from another repository's branch, named
-  `owner/name:branch` or, for a private fork the viewer can't read, "a fork"; it drops the check-out menu and swaps
-  Update branch for a note; join with `&`). `#merge=conflicts` lists 3 of 13 conflicting files, and
-  `#pr=draft&merge=conflicts` keeps the same resolve steps. `rules` is a merge held by branch protection rules beyond
-  reviews and checks (open conversations, an unverified commit, a missing code owner approval), each its own row and
-  entry in the header. The `conflicts` box carries the command-line steps in three numbered steps: merge, fix, then a
-  `git add` naming every conflicting file, `ready` offers Update branch, and `viewer=readonly` on `ready` reads "Ready,
-  waiting for a maintainer". A dismissed review's timeline entry ("Dismissed by …: reason") has no mock.
-  `pr_files.html#merged=unavailable` is a merged PR whose diff was never recorded ("Diff unavailable after merge."); the
-  Commits tab says the same for its commits and has no mock.
-- **Review threads.** `pr_files.html` draws an open thread (a comment with a suggestion, a reply, Reply and Resolve) and
-  a resolved one collapsed to a line with Show. Resolve, Unresolve, Show, Reply, Reply and resolve, deleting a comment
-  and starting a thread with "+" all work and keep the file list's unresolved count and the summary's "N unresolved" in
-  step. Each comment has a "⋯" menu (Edit for the author's own comments, Quote reply, Copy link, Delete comment… behind
-  a confirm dialog), and the "+" shows on hover, focus or a tap on the line number in every row, deleted ones included.
-  Dragging from "+" or a line number, or Shift-clicking a second "+", comments on several lines through the app's
-  `static/diff-line-ranges.js`. Switching to Split moves the threads and open forms into the split table with the app's
-  `static/diff-threads.js`. An Outdated thread (its line was changed or removed) renders collapsed above its file's
-  first hunk with an "Outdated" pill and its line, in `docs/api-reference.md`; Show expands it, and it isn't counted in
-  the demo's unresolved total. A thread whose line is in no hunk looks the same without the pill, and one on a file no
-  longer in the diff sits above the first file.
-- **Overview and Conversation tabs.** Every pull request mock has five tabs, and `pr.html` draws the first two:
-  `#tab=overview` (the default) and `#tab=conversation`. Overview runs the description, the merge box (or, on a merged
-  or closed pull request, its state card), then Activity: one line per event, newest first, folded to six with "Show N
-  older". A comment, a review and a resolved conversation are lines that link to their card in Conversation.
-  Conversation holds two groups, Unresolved and Resolved, with one sort menu; its sidebar keeps only what needs a look,
-  Reviewers, participants and Unsubscribe. Commits, Checks and Files changed have no sidebar: the tab counts say what is
-  new, and the diff needs the width. `#desc=long` folds a long description behind "Show full description".
-- **What needs a look.** The sidebar opens with a card of links, which stays out of the folded Details below `lg`. From
-  `lg` up it stays in view while the rest of the page scrolls. Its first row says how many comments are new to the
-  viewer and counts what is unresolved; it leads to Conversation, and there it opens the new ones. Its second is about
-  the reviewer's own review: `#review=changed` (the default) says "1 changed file" and leads to it, `current` says the
-  review is up to date, `none` that there is none yet; Review changes sits under it, and submitting the dialog moves it
-  to `current`. `#pending=yes` adds the pending comments and turns the button into Finish review. A read-only viewer
-  never sees the review rows, and an author only the pending one. While it is `changed`, the Files changed tab shows "1
-  changed" on every pull request page, and `pr_files.html` (same `#review`) offers those files as a filter. The row
-  links to `pr_files.html#show=changed`, which shows only what is new in them.
-- **Pull request details.** Every section is a card on the page background, so its outlined buttons stand out. Below the
-  first come Reviewers, then one card divided into groups, each value under its name (Assignees, Labels, Milestone,
-  Linked issues, Participants), then the Unsubscribe and Convert to draft buttons. Long lists fold: four reviewers
-  (changes requested first, then waiting, then approved), three assignees, five labels, three linked issues and six
-  participants show, the rest behind "Show N more" or a "+N" chip, and a single extra one is never folded. A stacked
-  pull request has a Stack card between the first card and Reviewers, which always shows this pull request and its
-  neighbours, highlights this one, and folds the rest. `#size=many` fills every list, with `&merge=stack` for a Stack of
-  nine.
-- **Conflict steps.** With conflicts the merge box lists the files and folds the git commands behind "Resolve on your
-  machine". They start open for `#head=fork|hidden` and `#viewer=readonly`, which have no Resolve conflicts button.
-- **Met requirements.** Every merge box folds the rows that pass into one "N requirements met" line ("All N" when
-  nothing blocks), and keeps blockers and notes in view.
-- **What holds the merge back.** The merge box header says what has to happen next and the rows give the detail. A row
-  links to where it is fixed: the required checks row to Checks, with each failing or running check named under it,
-  unresolved conversations to the first one, an unverified commit to that commit. "Enable auto-merge" is outlined, since
-  only merging is green. Once it is on (`#merge=auto`) the header names what it waits for and who turned it on.
-  Conflicts list three files, the rest behind "Show 10 more files". On a phone the footer buttons stack at full width.
-- **Unresolved conversations.** The Unresolved group of the Conversation tab lists every general comment and review
-  summary, then conversations on code; each one stays there until someone resolves it. Files changed is the home of a
-  conversation on code, so it is a row here too. Every card starts collapsed to its name or file and line, its tags
-  (Suggested change, Outdated, Changes requested, Reopened), and two lines of its first comment, with the number of
-  replies and the date of the last one at the right (at the bottom on phones); no replies shows no count. It opens in
-  place, where the count and date give way to the comments; only following a link to a card opens it for you. "Expand
-  all" opens every one. An open code card names the file and line, links to it with View in files, which a collapsed row
-  leaves out, and holds the code in its own bordered box with the commented line in blue; the comments follow on the
-  card along a thread line, a suggested change in a box of its own. Comment text wraps at about 100 characters however
-  wide the card is. Resolving moves a card to Resolved, folded to its opening words and who resolved it, and adds a line
-  to Activity.
-- **New comments.** Comments by others since the viewer last opened a conversation count as new: the row gets an "N new"
-  tag and shows the newest comment's words, and it sorts to the top of Unresolved. Opening the row clears the tag but
-  doesn't move it, and marks the new comments inside until they have been on screen for three seconds. "Show new" opens
-  only those rows, and the Conversation tab counts what is left on every pull request page. What counts as new follows
-  `#viewer`.
-- **Comment replies.** Every comment has a Reply bar, one level deep. Only conversations on code count towards the merge
-  box and its branch protection row. Every comment and reply has a "⋯" menu: Edit on your own, Quote reply, Copy link,
-  and Delete comment… for `#viewer=reviewer|author`. Reply, Quote reply and Edit open the full comment box (Write,
-  Preview, toolbar), and Reply and resolve does both at once. Deleting a comment that has replies leaves "This comment
-  was deleted." above them; deleting the only one removes its card, and the dialog says so. A review summary takes
-  replies and can be resolved like any comment, but can't be deleted.
-- **Finding comments on the code.** The side panel of `pr_files.html` has two tabs. Files marks a file with a comment
-  icon and count, dark while a conversation is unresolved, grey once none is, and a folded folder in the tree view adds
-  up its files. Comments lists every conversation by file with its line, state, opening words and replies, and a click
-  jumps to it. "N unresolved", next to Review changes, is a button that goes to the next open one; with two or more,
-  arrows beside it step both ways and it reads "2 of 5 unresolved" ("2 of 5" on phones). `pr_files.html#unresolved=5`
-  has five, the default two. Conversations stay between the lines, at a readable width; a round marker beside the line
-  number, holding the comment count, folds one away or brings it back, and "Fold comments" (in View on phones) does it
-  for all of them. A folded one leaves a button in place of its line number, solid with an icon and its comment count,
-  or outlined with a tick once resolved, which opens it as a card over the diff, so the code never moves: beside its
-  line from `lg` up, a bottom sheet below. Escape, a click elsewhere or resolving it closes the card and keeps a reply
-  draft; "Show in diff" puts it back between the lines. With comments folded, the Comments tab and the arrows open the
-  card too. The page opens in Split, Single file and list view, with Previous and Next file under the diff; below `md`
-  it shows the unified diff.
-- **File list.** The side panel starts level with the diff controls and holds the viewed count, the added and removed
-  totals and the files, so no summary line sits above the diff. The list, the default, gives each file two lines: a mark
-  for added, modified, deleted or renamed, the name, and its comments; then its folder and line counts. File names are
-  medium weight and dark; folders are small grey monospace ending in "/", with a filled folder icon and guide lines in
-  the tree, and a line between files in the list. A viewed file is dimmed with a tick, one changed since it was viewed
-  has a blue dot, a conflict a red triangle. The tree drops the line counts and puts a folder holding a single folder on
-  one row. "N changed since your review" narrows the list, the diff and Previous and Next to those files; it is the only
-  sign of them, for one file or hundreds. Past ten files there is a "Find a file" box: `pr_files.html#files=many` has
-  128, of which only the first four have a diff. Below `xl` the diff options fold into View.
-- **Only what is new.** "N changed since your review" opens `pr_files.html#show=changed`: those files alone, each with
-  only the lines that changed since the review. Under it, "Whole files" (`#show=files`) shows their full diffs and "Show
-  all" goes back to every file. Below `lg` a line above the diff says so too, since the panel is folded. The panel's
-  counts cover the files listed. Removed lines take no comments. `&since=all` draws every case: a file whose changes
-  from `main` are left out, one that shows its whole diff because both sides changed the same lines, one only `main`
-  changed, and one that is no longer in the pull request.
-- **Which changes show.** The menu above the diff of `pr_files.html` offers all changes, those since your review, only
-  one commit (`#from=5d2e8c1&to=3b1f7da`) and any range (`#to=3b1f7da` is everything up to a commit). A range that stops
-  before the latest commit takes no comments and no Viewed marks. The panel's "since your review" filter is hidden in a
-  range, and a range wins over `show` in the address. `#from=5d2e8c1&to=9c8e2a4&since=all` has a file `main` also
-  changed and one the commits undid. `#to=0000000` is a commit a force push removed.
-- **How the diff looks.** One View menu holds the layout, full width, one file at a time, wrapping, whitespace and
-  folded comments. Full width (`#wide=on`, from 1400px) widens the panel and the code, not the header or the toolbar.
-- **Issue numbers in text.** A `#N` that exists in the repository is a link in `pr.html` (description),
-  `issue_detail.html` and `discussion_detail.html` (a comment, a reply) and `pr_files.html` (a line comment). On the
-  real pages a number with nothing behind it stays plain text.
-- **Stacks.** `pr.html#merge=stack` is the middle of a three-member Stack: the Stack section first in the sidebar and a
-  merge box of two labelled sections, Stack (the numbered rail of the pull requests the merge lands, this one
-  highlighted, a muted "stays open" line for the one above) and "Requirements for #341", then "Squash and merge 2"; the
-  timeline entries sit under History. `stack-blocked` has a failing check on the one below, `stack-behind` is out of
-  date with a Restack button, and `stack-restack` is a restack the server couldn't do, on a pull request whose Stack was
-  dissolved. `pulls.html` and `my_pulls.html` draw the "2/3" chip on #341. The Try again button, shown once the conflict
-  is gone, leaving a Stack, a rewritten branch below, and a member above the Bottom that conflicts with the base have no
-  mock.
-- **Switching inside a Stack.** On `pr.html`, choosing another pull request in the Stack card, the header's Stack menu
-  or the merge box replaces the page's content without a page load. The row shows a spinner while it loads, the tab
-  stays, the page goes to the top with focus on the title, and Back returns. An unsent comment waits on the pull request
-  it was typed on. `&pull=340|341|342` opens a member directly (#340 and #341 are open, #342 is a draft; up to 348 with
-  `&size=many`). Members other than #341 have a short description, no comments, #341's people and labels, and a merge
-  box that doesn't list the Stack. The Stack menus on the Files, Commits and Checks mocks load `pr.html` instead.
-- **Resolving a restack conflict.** `pr.html#merge=stack-restack` offers Resolve conflicts; `&restack=local` is a
-  conflict the page can't handle, and `#merge=checks-pending&restack=done` shows the timeline entry afterwards.
-  `pr_conflicts.html#mode=restack` is the editor, one commit at a time: `&step=1|2|review`, `&onto=stack` (above the
-  Bottom, where the base is the branch below), `&plan=empty` (a commit left with no changes) and `&plan=auto` (nothing
-  to choose), both with `step=review`, `&state=stale` and `&step=2&state=blocked` (a later commit the page can't
-  handle). Continue, Back and Restack branch work. A pull request whose one below also needs a restack has no mock.
-- **Ready with notes.** The `#merge=ready` box is behind the base and has unresolved threads, so its header is neutral
-  (`bg-muted/40`, title `text-foreground`) while the icon and Merge stay green; the title names the threads and leaves
-  the divergence to its row beside Update branch, and that row calls the update optional, except above a conflict, where
-  it says that resolving updates the branch. Below `sm` Update branch and Dismiss review sit under their row's text; a
-  Ready box with nothing to note stays green and has no mock.
-- **Stack and Blocked in the header.** `pull-header.js` draws both as small buttons on a status line under "wants to
-  merge": Stack, the CI status, then Blocked. A lone status joins the line above instead; the mocks draw this for CI
-  only (`pr.html#merge=ready`), not for a Stack or a blocker without CI. The header keeps its height on every tab.
-  "Stack 2 of 3" opens the list of pull requests, on Overview too, where the sidebar also has the Stack card. One
-  blocker is named on the button, which links to the merge box or Checks; several read "Blocked: Conflicts with main
-  +2", naming one that must be fixed before one that only waits, and open the full list. It is red when something must
-  be fixed and plain when only waiting, and a draft with nothing else wrong has none. `#blocked=many` on Commits, Checks
-  or Files changed draws several. `pr.html` follows its box, and Commits and Files changed repeat the state last seen
-  there; opened first, they show three blockers, and Checks always does.
-- **Pull request tabs.** Filled tabs in a box as wide as the tabs. Below `xl` their icons and the added and removed line
-  counts go. Below `sm` only the names stay, with "Files" for "Files changed", and the "new" and "changed" badges become
-  dots, so all five fit a 390px phone beside the comment button. On anything narrower the row scrolls. The tabs and the
-  comment button stick to the top of the screen while the page scrolls.
-- **Repository menu on phones.** Below `sm` one button naming the current section replaces the row of repository
-  sections on every repository page. It opens a bottom sheet listing all of them with their icons and counts. Without
-  scripts the row stays, and scrolls sideways.
-- **Add comment.** A button at the end of the tab row, an icon below `xl`, opens the pull request's only new-comment box
-  from every tab. From `lg` up the box pops up under the button, or above it when there is no room below; on anything
-  smaller it is a bottom sheet. A click outside, Escape or the button closes it and keeps the draft, and the button then
-  says "Finish comment" (a dot below `xl`). A comment posted from another tab raises the Conversation count and shows
-  "Comment added" with a View link that opens it; on Conversation the page scrolls to it. Mock only: the four pages
-  share posted comments and drafts until "Reset" or the browser tab closes.
-- **Outdated and changed marks.** Outdated is grey, because the comment is only old. "Changed since you viewed" and its
-  dot in the file tree are blue, like the "1 changed" tag.
-- **Review changes.** The box opens under the button that was clicked, on Overview and Files changed, and scrolls inside
-  when there is little room below; it goes above the button only when that has more. Below `lg` it is a bottom sheet. A
-  click outside, Escape, Cancel or the button closes it and keeps what was typed. `popdown.js` places this box and the
-  Add comment one.
-- **Pending review.** Both new-comment and reply forms offer "Start a review" and "Add single comment"
-  (`viewer=readonly` sees "Comment" and "Reply"); the first marks the comment "Pending", and the "Review changes" button
-  reads "Finish review" with a count, in `pr_files.html` and, through `#pending=yes`, `pr.html` (open, draft, merged or
-  closed). The dialog turns into "Finish your review" with a summary optional for Comment and "Discard pending review…"
-  behind a confirm; on a merged pull request only Comment is enabled. The summary hint is a grey note for Comment alone:
-  Approve shows none, Request changes shows it only after an empty submit, and that submit turns it red.
-  `pr_files.html#pending=3` opens that state with a count and no comments drawn. Another user's view of a pending
-  comment is "nothing", so it has no mock.
-- **Viewed files.** `pr_files.html` draws the signed-in viewer's marks: each file header has a "Viewed" checkbox after
-  "View file →", the file list a "N / M viewed" count, a progress bar, a tick on viewed files and a dot on files changed
-  since the viewer ticked them. Of the mock's files, `0042_access_token_scopes.sql` loads viewed and collapsed, and
-  `token_store.go` loads changed and expanded with the "Changed since you viewed" pill (a bare warning dot under 640px)
-  and an unticked box. Ticking collapses the file and unticking expands it, both keeping the count, bar and list marks
-  in step; following a link to a thread inside a collapsed file expands it. The signed-out view shows none of it and has
-  no mock.
-- **Conflicting files.** On an open pull request with conflicts, `pr_files.html` marks each path both branches changed
-  (`auth.go` in the mock, with `#blocked=many` or after `pr.html#merge=conflicts`): a red warning triangle in the file
-  list and tree, and a red "Conflict" pill after the path in its file header. A merged or closed pull request, or one
-  without conflicts, has no marks.
-- **Expanding hunks.** In both layouts of `pr_files.html`, hidden unchanged lines sit behind one expander row per gap in
-  place of the hunk header. A gap of 20 or fewer lines has one button reading "6 hidden lines" beside its chevron. A
-  longer gap has chevron buttons in the line-number gutter ("Show 20 more lines below", "Show 20 more lines above" as
-  aria-labels and tooltips), then a "Show all N lines" button, then the hunk header, all on one line; the row after a
-  file's last hunk has no up chevron and the row before the first hunk has no down chevron. A partial click leaves the
-  rest of the gap as one row. After an "above" click the row left over drops the hunk header, which would name a start
-  line now on screen. The mock fills the revealed rows with placeholder text; the app reads them from the pull request's
-  head and answers a moved branch with a toast asking to reload. Below `sm` the hunk header wraps instead of truncating,
-  onto a line of its own when it doesn't fit beside the buttons.
-- **Files on phones.** Below `sm` `pr_files.html` shows one gutter, the new line numbers (a deleted line's is blank, its
-  − and tint carry it), the file list's folded box gives way to a Files button in the toolbar, and Hide whitespace, Wrap
-  lines and Single file sit in a View menu as checkboxes kept in step with the wider screens' buttons. Thread cards span
-  the diff at every width, and below `sm` they and the suggestion in them lose their borders and side padding, the date
-  sits under the author, and Resolve conversation takes its own row under Reply. Wrapped diff lines here and in
-  `commit.html` hang under their code, never under the sign, and break after punctuation before splitting a word; Wrap
-  lines off scrolls sideways. `pr_files.html#thread-1` is a linked thread, which opens and names its file and line.
-- **New pull request.** In `pull_new.html` the base side (repository, branch) and the head side sit in two columns from
-  `xl` and stack in one below it; the repositories show only where there is a fork to choose, and long names wrap in the
-  pickers. In `compare.html` the pickers stack full width below `sm`. The page opens on the newest branch with commits
-  the base lacks; `#nohead` is the page when there is none. `pull_new.html#empty` is the head that adds nothing to the
-  base ("… already has everything on this branch"), and `#missing` a stale link to a head branch the repository doesn't
-  have: the select lists it as "chore/apply-session (missing)" and is marked invalid, the error under it names the
-  branch ("There's no branch … in this repository. Choose another head branch."), and Create pull request and Save as
-  draft are off. `#missingbase` is the same for a base branch, with the error under Base and focus on it. `#listfail` is
-  a branch listing that failed: the summary says "The branches couldn't be loaded." beside a Retry button (the mock's
-  Retry clears the failure), which takes focus, and the same two buttons are off, rather than claiming a branch is
-  missing. Each message appears once: the buttons carry only the action that fixes it ("Choose another base branch",
-  "Retry loading the branches"), and the merge badge and counts show only for a comparison that loaded. `#norepo` is a
-  repository with no branches: a card with a "See push instructions" link in place of the form. `#loadfail` is the same
-  card with "Try again", for a listing that failed before the form was drawn. The introduction asks for two branches
-  only when there are branches to choose. Choosing `daisy/scope-badges` as the base adds a Stack card to the sidebar,
-  with the new pull request on top of #342, and "Stack 4 of 4" to the Details line on a narrow screen. It goes away for
-  another base (`daisy/oauth-scopes` too, because #341 already has a Child), for a head that is in that Stack, and for
-  the fork as head repository.
+- **Pull request states.** `pr.html` opens on the middle pull request of a Stack. Its Mock state button changes the
+  state, the viewer, the merge box and the rest, and keeps the choice in the address, so hashes combine with `&`;
+  `pr_files.html` has one too.
+
+  | Hash                                                                                        | Draws                                                                                                                     |
+  | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+  | `#pr=open\|draft\|merged\|closed`                                                           | The state; closed ends with a card that offers Reopen to a writer                                                         |
+  | `#merge=ready\|needs\|rules\|checks-pending\|failing\|changes\|conflicts\|auto\|push-rules` | The merge box. `rules` is held by rules beyond reviews and checks, `push-rules` a fork's pull request a push rule refuses |
+  | `#merge=stack\|stack-blocked\|stack-behind\|stack-restack`                                  | A Stack: ready, a failing check below, out of date, a restack the server couldn't do                                      |
+  | `#merge=stack-restack&restack=local`, `#merge=checks-pending&restack=done`                  | A conflict the page can't handle; the timeline entry after a restack                                                      |
+  | `#viewer=reviewer\|author\|readonly`, `#manage=yes`                                         | Who looks; `manage` is a repo admin or owner, who gets Dismiss review                                                     |
+  | `#ci=success\|failure\|running\|none`                                                       | The CI label under the title and the row of checks that aren't required                                                   |
+  | `#branch=delete\|restore`                                                                   | On a merged pull request, the card that offers Delete or Restore branch                                                   |
+  | `#head=fork\|hidden`                                                                        | A head in another repository, or in a private fork the viewer can't read                                                  |
+  | `#tab=overview\|conversation`, `#desc=long`, `#size=many`                                   | The tab; a long description; every sidebar list filled (with `&merge=stack`, a Stack of nine)                             |
+  | `#review=changed\|current\|none`, `#pending=yes`                                            | The viewer's own review; pending comments                                                                                 |
+  | `#pull=340\|341\|342`                                                                       | A member of the Stack, up to 348 with `&size=many`                                                                        |
+
+  Not drawn: a dismissed review's timeline entry, the Commits tab of a merged pull request whose diff was never
+  recorded, a Ready box with nothing to note, leaving a Stack, a rewritten branch below, a member above the Bottom that
+  conflicts with the base, and the Try again button shown once a restack conflict is gone.
+
+- **Files changed.** `pr_files.html` works on its sample threads: reply, resolve, delete, start a thread and tick Viewed
+  all keep the counts in step. An Outdated thread sits in `docs/api-reference.md`.
+
+  | Hash                                           | Draws                                                                                         |
+  | ---------------------------------------------- | --------------------------------------------------------------------------------------------- |
+  | `#show=changed`, `#show=files`                 | Only what is new since the viewer's review, or those files whole                              |
+  | `#show=changed&since=all`                      | Every case of it: a file left out, one shown whole, one only `main` changed, one that is gone |
+  | `#from=5d2e8c1&to=3b1f7da`, `#to=3b1f7da`      | One commit, and everything up to one. `#to=0000000` is a commit a force push removed          |
+  | `#from=5d2e8c1&to=9c8e2a4&since=all`           | A range with a file `main` also changed and one the commits undid                             |
+  | `#files=many`, `#unresolved=5`, `#pending=3`   | 128 files (four with a diff), five open threads, a pending review (count only)                |
+  | `#blocked=many`                                | Several blockers and the Conflict marks; also on Commits and Checks                           |
+  | `#wide=on`, `#thread-1`, `#merged=unavailable` | Full width, a linked thread, a merged diff that was never recorded                            |
+
+  Not drawn: the signed-out view. Expanded hunks hold placeholder text.
+
+- **Mock only on pull request pages.** The four pages share posted comments and drafts until "Reset" or the browser tab
+  closes. Commits and Files changed repeat the state last seen on `pr.html`; opened first, they show three blockers. The
+  Stack menus on Files, Commits and Checks load `pr.html`, where the app stays on the tab. Members other than #341 have
+  a short description and no comments.
+- **Resolving a conflict.** `pr_conflicts.html#mode=restack` is the restack editor: `&step=1|2|review`, `&onto=stack`
+  (the base is the branch below), `&plan=empty` and `&plan=auto` with `step=review`, `&state=stale` and
+  `&step=2&state=blocked`. A pull request whose one below also needs a restack has no mock.
+- **New pull request.** `pull_new.html#nohead` is the page when no branch has commits the base lacks, `#empty` a head
+  that adds nothing, `#missing` and `#missingbase` stale links to a deleted branch, `#listfail` and `#loadfail` a branch
+  listing that failed (inside and in place of the form), and `#norepo` a repository with no branches. Choosing
+  `daisy/scope-badges` as the base adds the Stack card.
 - **Other states.** Archived and mirror repo banners; binary file in `blob`; a Markdown file (`?state=markdown`) and an
   image (`?state=image`, `?state=svg`, `?state=lfs-image`) in `blob`; hidden-issue project card; form validation errors
   (`Alert` destructive) on every create page but `new_file.html` (submit a blank, `.git` or slash-ended path, or open
@@ -354,14 +172,7 @@ Mocks show the happy path. These real states are not drawn:
   password but `wrong` confirms; `wrong` shows the refusal inside the dialog, and `?identity_error=1` opens it that way
   (`?identity_locked=1` opens it locked). Not drawn: the provider and emailed-code factors, and the password change,
   OAuth consent and device approval pages, which keep their fields inline.
-- **Admin.** The identity-confirm dialog (password, two-factor and provider factors), the SSO success and error banners,
-  and users and audit-log pages beyond the first. The mock uses the generic confirm dialog instead.
-
-## Differences found in the real app
-
-Seen while porting, not fixed:
-
-- A closed discussion has no UI: no banner, no Reopen, no "closed this" event. Only the locked state exists.
+- **Admin.** The SSO success and error banners, and users and audit-log pages beyond the first.
 
 ## Controls that are mocked or not wired
 
@@ -416,30 +227,28 @@ Some controls and forms have no behaviour. In particular:
   states (it names them: "Also here: 1 draft, 2 merged, 1 closed"). `milestones.html?empty=open` and `?empty=closed`
   draw each tab's empty message (`#closed` opens the Closed tab). `repo_transfers.html` ends with its empty state once
   every offer is accepted or declined.
-- **Mock-only state (spec `2026-12-15-list-filtering-and-triage`):** `my_pulls.html#q=is:ready+ci:passing` applies a
-  search on load (Status and Checks menus, branch and review state on rows; `is:ready` reads "Ready for review" in its
-  chip and a heading that says blocked rows can't merge yet, with no Open badge per row);
-  `notifications.html#q=is:saved` or `#q=reason:review_requested` applies one to the inbox (search bar, Reason and
-  Repository menus, Save star and Saved view; `#q=zzzz` is a search with no hits: "0/14" tab counts and the empty
-  state's Clear filters); `project_board.html#q=label:ui` filters the board in the browser (also `assignee:`,
-  `no:assignee`, `type:`); `#q=label:bug+label:bgu` adds a label no card has, listed ticked at the top of the Label
-  menu.
-- **Mock-only state (spec `2026-12-28-pull-request-access`):** `?may=approved`, `?may=anon` and `?may=banned` draw a
-  page for someone the Contributions settings refuse: the line in place of the button in `pulls.html`, `issues.html` and
-  `discussions.html`, the refused form in `pull_new.html`, `issue_new.html` and `discussion_new.html`, and the box in
-  place of the comment form in `issue_detail.html`, `discussion_detail.html` and `pr.html#tab=conversation`
-  (`contribution.js`). The **+** menu then loses its repository group. `compare.html#viewer=reader`, `#viewer=visitor`
-  and `#viewer=banned` do the same there. `pr.html?may=author` tells the team that the author is banned. The settings
-  themselves are `settings.html#contributions` (`repo_settings_contributions.templ`). Banning `daisy`, `rchen` or
-  `priya` there, or adding `mallory` in `settings.html#collaborators`, opens the dialog that asks about the role or the
-  ban.
-- **Mock-only state (spec `2026-12-28-delete-conversations`):** `?deletion=author`, `asked`, `declined`, `waiting` or
-  `reader` on `issue_detail.html`, `pr.html` and `discussion_detail.html` picks who looks and where a request stands (an
-  administrator by default), `&dialog=delete`, `request` or `decline` opens the dialog, `&typed=wrong` shows a wrong
-  number, and `pr.html?dialog=delete&pull=stacked` or `merged` its warnings (`deletion.js`).
-  `issues.html?selected=1&dialog=delete` and the same on `pulls.html` open the dialog for several. `deleted.html` is the
-  page left at the old address: `?as=admin` or `?as=private` for an administrator, `?kind=pull%20request` or
-  `?kind=discussion`. The setting and the waiting requests are in `settings.html#contributions`.
+- **Mock-only state:** `my_pulls.html#q=is:ready+ci:passing` applies a search on load (Status and Checks menus, branch
+  and review state on rows; `is:ready` reads "Ready for review" in its chip and a heading that says blocked rows can't
+  merge yet, with no Open badge per row); `notifications.html#q=is:saved` or `#q=reason:review_requested` applies one to
+  the inbox (search bar, Reason and Repository menus, Save star and Saved view; `#q=zzzz` is a search with no hits:
+  "0/14" tab counts and the empty state's Clear filters); `project_board.html#q=label:ui` filters the board in the
+  browser (also `assignee:`, `no:assignee`, `type:`); `#q=label:bug+label:bgu` adds a label no card has, listed ticked
+  at the top of the Label menu.
+- **Mock-only state:** `?may=approved`, `?may=anon` and `?may=banned` draw a page for someone the Contributions settings
+  refuse: the line in place of the button in `pulls.html`, `issues.html` and `discussions.html`, the refused form in
+  `pull_new.html`, `issue_new.html` and `discussion_new.html`, and the box in place of the comment form in
+  `issue_detail.html`, `discussion_detail.html` and `pr.html#tab=conversation` (`contribution.js`). The **+** menu then
+  loses its repository group. `compare.html#viewer=reader`, `#viewer=visitor` and `#viewer=banned` do the same there.
+  `pr.html?may=author` tells the team that the author is banned. The settings themselves are
+  `settings.html#contributions` (`repo_settings_contributions.templ`). Banning `daisy`, `rchen` or `priya` there, or
+  adding `mallory` in `settings.html#collaborators`, opens the dialog that asks about the role or the ban.
+- **Mock-only state:** `?deletion=author`, `asked`, `declined`, `waiting` or `reader` on `issue_detail.html`, `pr.html`
+  and `discussion_detail.html` picks who looks and where a request stands (an administrator by default),
+  `&dialog=delete`, `request` or `decline` opens the dialog, `&typed=wrong` shows a wrong number, and
+  `pr.html?dialog=delete&pull=stacked` or `merged` its warnings (`deletion.js`). `issues.html?selected=1&dialog=delete`
+  and the same on `pulls.html` open the dialog for several. `deleted.html` is the page left at the old address:
+  `?as=admin` or `?as=private` for an administrator, `?kind=pull%20request` or `?kind=discussion`. The setting and the
+  waiting requests are in `settings.html#contributions`.
 - **Mock-only state:** `issues.html?selected=1`, `issues_closed.html?selected=1` and `pulls.html?selected=1` open with
   the first two rows ticked, which shows the bulk selection bar (Close or Reopen, then Label, Assignee and Milestone
   menus, and Delete; the first row has labels `bug` and `db` and assignee `daisy`, the second only `db`, so the menus
@@ -577,7 +386,7 @@ Some controls and forms have no behaviour. In particular:
 - **Team grants:** the Repositories section of the opened team in `org_profile.html` changes and removes rows in the
   page only. The Collaborators card in `settings.html` shows two read-only "via team" rows, which the real page lists
   only for an organization repository.
-- **Links to a page with no mock:** `org_profile.html` "Repositories" tab, and any link to a page in the table above.
+- **Links to a page with no mock:** any link to a page in the table above.
 - **Auth states:** the sign-in error banner, the email-first signup flow, expired and invalid reset or verify links, and
   the Sign-in page with Forgot password? absent (it is always shown now).
 

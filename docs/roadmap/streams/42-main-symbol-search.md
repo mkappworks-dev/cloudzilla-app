@@ -3,7 +3,7 @@
 | Field      | Value                                                        |
 | ---------- | ------------------------------------------------------------ |
 | Status     | `needs-triage`                                               |
-| Blocked by | [41](./41-symbol-search.md)                                  |
+| Blocked by | 41, done (#529)                                              |
 | Release    | Later                                                        |
 | Effort     | M                                                            |
 | Branch     | `feat/main-symbol-search`                                    |

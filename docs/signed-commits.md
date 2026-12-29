@@ -1,8 +1,9 @@
 # Signed commits
 
-Cloudzilla reads the signature on a commit and badges it. It never enforces anything: an unsigned or unverified commit
-pushes and merges like any other. There are two sources of signed commits: a person signing with a GPG or SSH key
-registered on their account, and the server signing the commits it writes itself with an instance key
+Cloudzilla reads the signature on a commit and badges it. An unsigned or unverified commit pushes and merges like any
+other, unless a [branch rule](./pr-merge.md) sets `require_signed_commits`: then a push or merge that brings one is
+refused. There are two sources of signed commits: a person signing with a GPG or SSH key registered on their account,
+and the server signing the commits it writes itself with an instance key
 ([ADR 0002](./adr/0002-instance-signs-server-made-commits.md)).
 
 ## Statuses
@@ -196,31 +197,3 @@ edit. Setting the key and restarting is enough: the signing key is then generate
 Losing or changing `security.secret_key` makes the stored private key unreadable (the admin page shows "sealed under a
 different key"). New server-made commits stay unsigned, with a log warning, until an admin rotates the key. The old
 public key stays trusted, so the commits it signed stay Verified.
-
-## What the end-to-end run saw
-
-Checked with native git against a throwaway server (`security.secret_key` set), a repository created with a README and a
-branch of commits pushed over HTTP, then squash-merged.
-
-| Commit                                                                | Status                  | Reason               |
-| --------------------------------------------------------------------- | ----------------------- | -------------------- |
-| GPG, committer email is a UID of the key and verified                 | `verified`              | --                   |
-| SSH, verified email                                                   | `verified`              | --                   |
-| SSH, committer `rhea@contractor.dev` (not on the account)             | `partially_verified`    | `email_not_verified` |
-| GPG, committer is the account's noreply address, not a UID of the key | `partially_verified`    | `email_not_on_key`   |
-| SSH, key registered nowhere                                           | `unverified`            | `no_key`             |
-| GPG, key expiring in a day, committer date three days ahead           | `unverified`            | `key_expired`        |
-| Plain commit                                                          | `unsigned`              | --                   |
-| Repository's initial commit                                           | `verified` (Cloudzilla) | --                   |
-| Web squash merge                                                      | `verified` (Cloudzilla) | --                   |
-
-`git verify-commit` with the instance key in `allowed_signers` accepts the squash-merge commit. A hardware-key SSH
-signature made with `no-touch-required` could not be produced on the test machine (no security key); the unit tests in
-`internal/service` cover it with a fixture.
-
-## Related
-
-- [access-control](./access-control.md): signing key endpoints are session-only with a step-up; `revoke-credentials`
-- [git-transport](./git-transport.md): signing keys are not authentication keys
-- [api-reference](./api-reference.md#signing-keys): the endpoints
-- [configuration](./configuration.md#secret-key): `security.secret_key`

@@ -5,34 +5,34 @@ watch, with optional email delivery (see [Email](#email)).
 
 ## Notification Types
 
-| Type                   | Triggered when                                                                                         |
-| ---------------------- | ------------------------------------------------------------------------------------------------------ |
-| `issue_comment`        | Someone comments on an issue you opened                                                                |
-| `pr_comment`           | Someone comments or replies on a PR you opened, on its Conversation or in a review thread              |
-| `issue_closed`         | Someone closes an issue you opened, by hand or with a closing keyword in a merged PR or pushed commit  |
-| `issue_reopened`       | Someone reopens an issue you opened                                                                    |
-| `pr_merged`            | Someone merges a PR you opened                                                                         |
-| `pr_closed`            | Someone closes a PR you opened                                                                         |
-| `pr_review`            | Someone submits a review on a PR you opened; one per submit, whatever its comments                     |
-| `mention`              | Someone @-mentions you, or a team you're on, in a comment                                              |
-| `discussion_reply`     | Someone replies to a discussion you started                                                            |
-| `repo_transfer`        | Someone wants to transfer a repository to you; links to `/repos/transfers`                             |
-| `secret_alert`         | A secret scan recorded findings in a repo you manage; a backfill is one digest per repo                |
-| `secret_allowed`       | Another manager allowed a flagged secret to be pushed                                                  |
-| `token_revoked`        | The instance auto-revoked your access token after it appeared in a repo                                |
-| `review_requested`     | Someone requests your review on a PR, or your team's, from the sidebar or the new-PR form              |
-| `assigned`             | Someone assigns you to an issue or PR, including CODEOWNERS auto-assignment on API-created PRs         |
-| `run_failed`           | A CI Run you triggered fails, or one fails in a repo you watch with `notify_run_failures` on           |
-| `deployment_review`    | A deployment waits for your decision, as a reviewer of its environment or a member of a reviewing team |
-| `mirror_failed`        | A mirror you manage fails to sync after its last sync succeeded                                        |
-| `auto_merge_disabled`  | Someone's merge-method settings change turned off the auto-merge you armed on a PR                     |
-| `followed`             | Someone starts following you; links to their profile                                                   |
-| `branch_invite`        | Someone puts you on the invite list of a private branch; links to the branch                           |
-| `contributor_approved` | Someone puts you on a repository's approved list, you can't write there and a level uses the list      |
-| `deletion_requested`   | An author asks for their issue, PR or discussion to be deleted in a repo you manage                    |
-| `deletion_approved`    | An administrator deleted what you asked them to delete                                                 |
-| `deletion_declined`    | An administrator declined your request                                                                 |
-| `pr_opened`            | (type reserved; not currently auto-fired)                                                              |
+| Type                   | Triggered when                                                                                                            |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `issue_comment`        | Someone comments on an issue you opened                                                                                   |
+| `pr_comment`           | Someone comments or replies on a PR you opened, on its Conversation or in a review thread                                 |
+| `issue_closed`         | Someone closes an issue you opened, by hand or with a closing keyword in a merged PR or pushed commit                     |
+| `issue_reopened`       | Someone reopens an issue you opened                                                                                       |
+| `pr_merged`            | Someone merges a PR you opened                                                                                            |
+| `pr_closed`            | Someone closes a PR you opened                                                                                            |
+| `pr_review`            | Someone submits a review on a PR you opened; one per submit, whatever its comments                                        |
+| `mention`              | Someone @-mentions you, or a team you're on, in a comment                                                                 |
+| `discussion_reply`     | Someone replies to a discussion you started                                                                               |
+| `repo_transfer`        | Someone wants to transfer a repository to you; links to `/repos/transfers`                                                |
+| `secret_alert`         | A secret scan recorded findings in a repo you manage; a backfill is one digest per repo                                   |
+| `secret_allowed`       | Another manager allowed a flagged secret to be pushed                                                                     |
+| `token_revoked`        | The instance auto-revoked your access token after it appeared in a repo; every active superadmin gets it for a SCIM token |
+| `review_requested`     | Someone requests your review on a PR, or your team's, from the sidebar or the new-PR form                                 |
+| `assigned`             | Someone assigns you to an issue or PR, including CODEOWNERS auto-assignment on API-created PRs                            |
+| `run_failed`           | A CI Run you triggered fails, or one fails in a repo you watch with `notify_run_failures` on                              |
+| `deployment_review`    | A deployment waits for your decision, as a reviewer of its environment or a member of a reviewing team                    |
+| `mirror_failed`        | A mirror you manage fails to sync after its last sync succeeded                                                           |
+| `auto_merge_disabled`  | Someone's merge-method settings change turned off the auto-merge you armed on a PR                                        |
+| `followed`             | Someone starts following you; links to their profile                                                                      |
+| `branch_invite`        | Someone puts you on the invite list of a private branch; links to the branch                                              |
+| `contributor_approved` | Someone puts you on a repository's approved list, you can't write there and a level uses the list                         |
+| `deletion_requested`   | An author asks for their issue, PR or discussion to be deleted in a repo you manage                                       |
+| `deletion_approved`    | An administrator deleted what you asked them to delete                                                                    |
+| `deletion_declined`    | An administrator declined your request                                                                                    |
+| `pr_opened`            | (type reserved; not currently auto-fired)                                                                                 |
 
 The three secret types go through `NotifySecretAlert`, `NotifySecretAllowed` and `NotifyTokenRevoked`
 (`notification_service_secret.go`). Managers come from `RepoService.ListManagers`: the owner (an org's owners for an org
@@ -168,10 +168,9 @@ repo. The control never touches the repo watch, which is only changed from the r
 ## Thread kind
 
 `notifications.subject_kind` is `issue`, `pull` or `discussion`: the kind of thread `subject_id` numbers, since the
-number alone doesn't say. Every `Notify*` call sets it except `NotifyRepoTransfer`, `NotifyFollowed`, `NotifyRunFailed`
-and `NotifyMirrorFailed`, which leave it NULL. Migration 115 backfilled older rows from `type`, and mentions from the
-section of `subject_url`; a mention whose URL names no section stays NULL. `model.Notification.SubjectKind` is empty for
-NULL.
+number alone doesn't say. Only rows about a thread have it; every other type leaves it NULL. Migration 115 backfilled
+older rows from `type`, and mentions from the section of `subject_url`; a mention whose URL names no section stays NULL.
+`model.Notification.SubjectKind` is empty for NULL.
 
 ## Email
 
@@ -225,9 +224,8 @@ carry no session: the CSRF middleware skips that path, and a bad token renders t
 
 ## Unread Count in Navbar
 
-`basePage()` calls `NotificationService.CountUnread` on every page render and passes the count as
-`BasePage.UnreadNotifCount`. Templates show a badge next to the Notifications link. It counts threads with an unread
-notification, the number the inbox shows as Unread, not unread rows.
+The badge next to the Notifications link counts threads with an unread notification, the number the inbox shows as
+Unread, not unread rows.
 
 ## Pages & API
 
@@ -236,17 +234,10 @@ notification, the number the inbox shows as Unread, not unread rows.
 | GET `/notifications/unsubscribe/{token}`  | Optional      | Confirm muting the token's thread, or turning off notification email ([Email](#headers-footer-and-unsubscribe))                                                                                                  |
 | POST `/notifications/unsubscribe/{token}` | None, no CSRF | Apply the token; mail providers POST here for one-click unsubscribe                                                                                                                                              |
 | GET `/notifications`                      | Required      | Inbox, 25 thread groups per page: `?filter=inbox\|unread\|read\|saved`, `?reason=mention\|review_requested\|assigned\|subscribed`, `?repo=owner/name`, `?q=` (search text), `?page=N` (clamped to the last page) |
-| PATCH `/api/v1/notifications/{id}`        | Required      | Mark single notification as read (HTMX-aware)                                                                                                                                                                    |
-| POST `/api/v1/notifications/read-all`     | Required      | Mark all notifications as read (HTMX-aware)                                                                                                                                                                      |
-| GET `/api/v1/notifications/unread-count`  | Required      | Returns `{"count": N}` JSON                                                                                                                                                                                      |
-| POST `/api/v1/notifications/done`         | Required      | Mark the notifications in repeated form field `ids` as read (at most 100; other users' ids are ignored)                                                                                                          |
-| POST `/api/v1/notifications/unread`       | Required      | Mark the notifications in `ids` unread (same limits)                                                                                                                                                             |
-| POST `/api/v1/notifications/save`         | Required      | Save the thread behind each notification in `ids` (same limits); a saved thread's notifications survive the retention sweep                                                                                      |
-| POST `/api/v1/notifications/unsave`       | Required      | Remove the saved mark from those threads                                                                                                                                                                         |
-| POST `/api/v1/notifications/unsubscribe`  | Required      | Mute the thread behind each notification in `ids` and mark that thread's unread notifications read (other users' ids are ignored)                                                                                |
 
-The mark-read and bulk endpoints take the same `?filter`, `?reason`, `?repo`, `?q` and `?page`, and their HTMX responses
-swap `pages.NotificationsInbox` into `#notifications-view`, so the view stays on the caller's page.
+The mark-read and bulk endpoints ([API reference](./api-reference.md#notifications)) take the same `?filter`, `?reason`,
+`?repo`, `?q` and `?page`, and their HTMX responses swap `pages.NotificationsInbox` into `#notifications-view`, so the
+view stays on the caller's page.
 
 Each row has a checkbox, the actor's avatar and, on hover or focus, Mark as read (Mark as unread on a read row) and
 Unsubscribe buttons; ticking rows swaps the list header for a bulk bar. Unsubscribe mutes the notification's thread
@@ -282,40 +273,7 @@ mark unread, `x` to select, and `?` for the shortcut list. A row shows `subject_
 text beside it; an untitled mention shows its kind and number instead, and repo transfers and other rows created before
 migration 112 show only the action text.
 
-## NotificationService (`internal/service/notification_service.go`)
-
-- `ListPage(ctx, userID, f store.NotifFilter, page)` → `(NotificationPage, error)` — one page plus the
-  inbox/unread/read/saved counts the sidebar shows and the Repository menu's choices
-- `List(ctx, userID)` → `([]Notification, error)` — newest 50
-- `ListUnreadForDigest(ctx, u, mode)` → `([]Notification, error)`
-- `MarkDone(ctx, userID, ids)` → `error` — mark read; ids that aren't the user's are ignored
-- `MarkUnread(ctx, userID, ids)` → `error` — ids that aren't the user's are ignored
-- `MatchingIDs(ctx, userID, f store.NotifFilter)` → `([]int64, error)` — newest id of every inbox row, all pages
-- `MuteThreads(ctx, userID, ids)` → `error` — see [Pages & API](#pages--api); needs `WithThreadSubscriptions`
-- `CountUnread(ctx, userID)` → `(int, error)` — threads with an unread notification, the inbox's Unread count
-- `MarkRead(ctx, id, userID)` → `error`
-- `MarkAllRead(ctx, userID)` → `error`
-- `NotifyIssueComment(ctx, repo, issue, actorID, actorName)` — call from `CreateIssueComment` handler
-- `NotifyPRComment(ctx, repo, pr, actorID, actorName)` — call from `CreatePullComment` handler and from
-  `PullLineCommentService.Create`: a published single line comment or thread reply reaches the same recipients as a
-  conversation comment. A pending comment notifies no one; its review's `pr_review` covers it
-- `NotifyIssueStateChange(ctx, repo, issue, actorID, actorName)` — call from `UpdateIssue` handler; `IssueCloser` calls
-  it for each issue a closing keyword closes, with the merger or pusher as actor
-- `NotifyPRStateChange(ctx, repo, pr, actorID, actorName)` — call from `UpdatePull` handler
-- `NotifyPRReview(ctx, repo, pr, actorID, actorName)` — sent by `PullReviewService.SubmitReview` (wired with
-  `WithNotifications`), once per submit however many pending comments it publishes
-- `NotifyDiscussionReply(ctx, repo, discussion, actorID, actorName)` — call from `CreateReply` handler; author and
-  subscribers only
-- `WithThreadSubscriptions(svc)` — builder; without it no thread rows are consulted
-- `NotifyMention(ctx, repo, actorID, actorName, mentionedUserID, kind, subjectNumber, subjectURL, subjectTitle)` —
-  called by `CommentService` for each readable @-mention in a new issue/PR comment, and for each readable member of a
-  mentioned `@org/team` (see [organizations](./organizations.md#teams)); `kind` is `model.ThreadKindIssue` or
-  `ThreadKindPull`
-- `NotifyFollowed(ctx, followeeID, followerID, followerName)` — sent by `FollowService.Follow` when a follow row is
-  inserted; no repository, no thread
-- `NotifyRepoTransfer(ctx, transfer)` — call from `TransferRepo` handler when the transfer awaits its recipient;
-  `SubjectID` is the transfer ID. It skips the `CanRead` check, since the recipient can't read a private repo until they
-  accept
+## Sending
 
 Handlers run the `Notify*` calls in a goroutine with `context.WithoutCancel(r.Context())`: net/http cancels the request
 context as soon as the handler returns, which would abort the inserts and the email.
