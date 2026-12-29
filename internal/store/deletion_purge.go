@@ -24,6 +24,11 @@ var conversationTables = map[string]conversationTable{
 		"discussions", "FALSE",
 		`SELECT body FROM discussions WHERE id = $1 UNION ALL SELECT body FROM discussion_replies WHERE discussion_id = $1`,
 	},
+	model.ThreadKindPull: {
+		"pull_requests", "(t.head_list_id IS NOT NULL OR t.base_list_id IS NOT NULL)",
+		`SELECT body FROM pull_requests WHERE id = $1 UNION ALL SELECT body FROM comments WHERE pull_id = $1
+		 UNION ALL SELECT body FROM pull_reviews WHERE pull_id = $1 UNION ALL SELECT body FROM pull_line_comments WHERE pull_id = $1`,
+	},
 }
 
 type rowQuerier interface {
@@ -62,7 +67,10 @@ func (s *DeletionStore) Purge(ctx context.Context, repoID int64, kind string, nu
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	// The lock comes before everything else: see notDeleted.
+	// Both locks come before everything else, in this order: see notDeleted.
+	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM repositories WHERE id = $1 FOR KEY SHARE`, repoID); err != nil {
+		return nil, left, fmt.Errorf("purge: repository: %w", err)
+	}
 	item, err := readConversation(ctx, tx, repoID, kind, number, "FOR UPDATE OF t")
 	if err != nil {
 		return nil, left, err
@@ -78,11 +86,16 @@ func (s *DeletionStore) Purge(ctx context.Context, repoID int64, kind string, nu
 	if err != nil {
 		return nil, left, fmt.Errorf("purge: images: %w", err)
 	}
+	if kind == model.ThreadKindPull {
+		if err := purgePull(ctx, tx, item, &left); err != nil {
+			return nil, left, fmt.Errorf("purge: %w", err)
+		}
+	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM `+table.name+` WHERE id = $1`, item.ID); err != nil {
 		return nil, left, fmt.Errorf("purge: %s: %w", kind, err)
 	}
 	for _, token := range images {
-		keys, err := purgeStrings(ctx, tx, `DELETE FROM attachments a WHERE a.token = $1 AND NOT `+referenced+` RETURNING a.storage_key`, token)
+		keys, err := purgeStrings(ctx, tx, `DELETE FROM attachments a WHERE a.token = $1 AND a.repo_id = $2 AND NOT `+referenced+` RETURNING a.storage_key`, token, repoID)
 		if err != nil {
 			return nil, left, fmt.Errorf("purge: attachment: %w", err)
 		}

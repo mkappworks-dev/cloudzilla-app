@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 
 Spec: [../spec.md](../spec.md)
@@ -19,6 +19,6 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] Bottom, middle and top of a Stack
-- [ ] A Run in progress is cancelled, and its runner stops
-- [ ] A commit only the pull request held no longer opens by its address; one on a branch does
+- [x] Bottom, middle and top of a Stack
+- [x] A Run in progress is cancelled, and its runner stops
+- [x] A commit only the pull request held no longer opens by its address; one on a branch does

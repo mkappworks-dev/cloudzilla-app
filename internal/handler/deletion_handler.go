@@ -23,6 +23,7 @@ type deletionAudit struct{ action, target string }
 
 var deletionAudits = map[string]deletionAudit{
 	model.ThreadKindIssue:      {model.AuditActionIssueDelete, model.AuditTargetIssue},
+	model.ThreadKindPull:       {model.AuditActionPullDelete, model.AuditTargetPull},
 	model.ThreadKindDiscussion: {model.AuditActionDiscussionDelete, model.AuditTargetDiscussion},
 }
 
@@ -78,10 +79,24 @@ func (h *Handler) DeletionDialog(kind string) http.HandlerFunc {
 		if !ok {
 			return
 		}
-		h.render(w, r, fragments.DeletionDialog(view.DeletionDialogData{
+		data := view.DeletionDialogData{
 			URL:  fmt.Sprintf("/%s/%s/%s/%d/delete", repo.OwnerName, repo.Name, itemKinds[kind].list, item.Number),
 			Kind: kind, Noun: itemKinds[kind].noun, Number: item.Number, Title: item.Title,
-		}))
+		}
+		if kind == model.ThreadKindPull {
+			pr, err := h.Services.Pull.Get(r.Context(), repo.OwnerName, repo.Name, item.Number, viewerOf(r))
+			if err == nil {
+				h.hidePullHead(r, pr)
+				data.Branch = view.PullHeadLabel(pr)
+				data.Pull, err = h.Services.Deletion.PullDetails(r.Context(), repo, pr)
+			}
+			if err != nil {
+				slog.Error("deletion: pull request lookup failed", "repo_id", repo.ID, "number", item.Number, "error", err)
+				writeError(w, http.StatusInternalServerError, "failed to load the pull request")
+				return
+			}
+		}
+		h.render(w, r, fragments.DeletionDialog(data))
 	}
 }
 
@@ -107,7 +122,7 @@ func (h *Handler) DeleteConversation(kind string) http.HandlerFunc {
 		if !h.confirmAction(w, r, claims.UserID, confirmationFrom(r), deletionFormError) {
 			return
 		}
-		deleted, err := h.Services.Deletion.Delete(r.Context(), repo, claims.UserID, kind, item.Number)
+		deleted, err := h.Services.Deletion.Delete(r.Context(), repo, webCommitActor(claims), kind, item.Number)
 		if err != nil {
 			slog.Error("deletion failed", "repo_id", repo.ID, "kind", kind, "number", item.Number, "error", err)
 			writeError(w, http.StatusInternalServerError, "failed to delete the "+itemKinds[kind].noun)
@@ -123,6 +138,9 @@ func (h *Handler) auditDeletion(r *http.Request, claims middleware.Claims, repo 
 	as, fullName := deletionAudits[item.Kind], repo.OwnerName+"/"+repo.Name
 	id, name := item.ID, fmt.Sprintf("%s#%d", fullName, item.Number)
 	meta := map[string]any{"repo": fullName, "number": item.Number, "author": item.AuthorName}
+	if item.Pull != nil && item.Pull.Merged {
+		meta["merge_commit"], meta["approved_by"] = item.Pull.MergeCommit, item.Pull.Approvers
+	}
 	if item.Hidden {
 		id, name, meta = 0, fullName, map[string]any{"repo": fullName, "number": "(private " + itemKinds[item.Kind].noun + ")"}
 	}

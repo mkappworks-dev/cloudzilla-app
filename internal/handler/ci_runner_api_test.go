@@ -506,3 +506,14 @@ func TestRunnerAuth_TouchesLastContactAtAtMostEveryFewSeconds(t *testing.T) {
 		t.Errorf("last_contact_at moved from %v to %v within the throttle window", first, got)
 	}
 }
+
+func TestRunnerAPI_HeartbeatTellsRunnerToStopWhenTheRunIsDeleted(t *testing.T) {
+	e := newRunnerEnv(t)
+	token := e.registerRunner(t, nil)
+	spec := e.claim(t, token)
+	testutil.Exec(t, testutil.OpenTestDB(t), `DELETE FROM workflow_runs WHERE id = $1`, e.run(t).ID)
+	rr := e.call(t, http.MethodPost, jobPath(spec.JobID, "heartbeat"), token, nil)
+	if wantCode(t, rr, http.StatusOK); decodeBody[runnerapi.HeartbeatResponse](t, rr).Continue {
+		t.Error("a deleted job should not continue")
+	}
+}

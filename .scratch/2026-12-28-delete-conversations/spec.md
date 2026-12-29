@@ -86,8 +86,8 @@ restore.
 | `webhook_deliveries`                                                                                                       | Deleted, those waiting for a retry included; what is queued in memory is dropped          |
 | `workflow_runs` of a pull request, with jobs, steps, logs, artifacts, reviews and sources                                  | Deleted (Q6); deliveries of the `workflow_run` event about them too                       |
 | `ci_caches` with the scope `refs/pull/<n>/head`                                                                            | Deleted                                                                                   |
-| `commit_statuses`                                                                                                          | Stay; `run_id` becomes null, so there is no link                                          |
-| `secret_scan_locations`, `secret_scan_events`                                                                              | Those of commits that nothing else holds go. The alert stays, and holds a hash and a hint |
+| `commit_statuses`                                                                                                          | Stay without a link; a pending one becomes "Cancelled"                                          |
+| `secret_scan_locations`, `secret_scan_events`                                                                              | Those of commits that nothing else holds lose the file, line, ref and commit. The alert stays, and holds a hash and a hint |
 | `symbol_files`                                                                                                             | Rows of files that only the blocked commits hold go; they contain names from the code. So do the rows of any table stream 41 (symbol search) adds, by whichever of the two merges second |
 | `attachments` and their objects                                                                                            | Deleted at once, unless other text in the instance names the token                        |
 | `import_items`                                                                                                             | Stay, so that a retry doesn't bring the item back; no text in them                        |
@@ -108,8 +108,8 @@ restore.
 
 - Any state. Deleting takes the merge lock of the repository, so that it can't interleave with a merge.
 - A Stack member leaves as when it is closed (`StackService.leave`), before the row goes.
-- Unfinished Runs are cancelled before they are deleted, and a runner that reports on one gets the answer for a Run that
-  doesn't exist.
+- Unfinished Runs are deleted like the others. A runner that works on one is told to stop at its next heartbeat, and
+  whatever else it reports gets the answer for a Job it doesn't hold.
 - No branch is deleted. Commits on a branch or a tag stay readable.
 - **Blocked commits.** `repositories.strict_commits_since` is set by the first pull request deleted, and
   `InviteListStore.Strict` answers true for it as for `private_refs_since`: for everyone who doesn't manage the

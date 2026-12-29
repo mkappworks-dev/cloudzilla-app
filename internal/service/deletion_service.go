@@ -20,6 +20,10 @@ type DeletionService struct {
 	deletions *store.DeletionStore
 	repos     *RepoService
 	backend   storage.Backend
+	code      *CodeService
+	pulls     *store.PullStore
+	stacks    *StackService
+	refs      *RefAccessService
 }
 
 func NewDeletionService(deletions *store.DeletionStore, repos *RepoService) *DeletionService {
@@ -29,6 +33,11 @@ func NewDeletionService(deletions *store.DeletionStore, repos *RepoService) *Del
 // WithBackend must be called before the service handles a request.
 func (s *DeletionService) WithBackend(b storage.Backend) *DeletionService {
 	s.backend = b
+	return s
+}
+
+func (s *DeletionService) WithPulls(code *CodeService, pulls *store.PullStore, stacks *StackService, refs *RefAccessService) *DeletionService {
+	s.code, s.pulls, s.stacks, s.refs = code, pulls, stacks, refs
 	return s
 }
 
@@ -70,13 +79,20 @@ func (s *DeletionService) Item(ctx context.Context, repo *model.Repository, kind
 }
 
 // Delete removes an item for good. The typed number and the confirmation of identity are the caller's.
-func (s *DeletionService) Delete(ctx context.Context, repo *model.Repository, actorID int64, kind string, number int) (*model.DeletableConversation, error) {
-	if !s.repos.CanManage(ctx, repo, actorID) {
+func (s *DeletionService) Delete(ctx context.Context, repo *model.Repository, actor CloseActor, kind string, number int) (*model.DeletableConversation, error) {
+	if !s.repos.CanManage(ctx, repo, actor.UserID) {
 		return nil, ErrForbidden
 	}
 	// A browser that gives up half-way must not leave the work outside the database to the sweep.
 	ctx = context.WithoutCancel(ctx)
-	item, left, err := s.deletions.Purge(ctx, repo.ID, kind, number, actorID)
+	var item *model.DeletableConversation
+	var left model.DeletionCleanup
+	var err error
+	if kind == model.ThreadKindPull {
+		item, left, err = s.purgePull(ctx, repo, actor, number)
+	} else {
+		item, left, err = s.deletions.Purge(ctx, repo.ID, kind, number, actor.UserID)
+	}
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrItemNotFound
 	}
@@ -103,6 +119,11 @@ func (s *DeletionService) cleanUp(ctx context.Context, left model.DeletionCleanu
 	}
 	if err := errors.Join(failed...); err != nil {
 		return err
+	}
+	if left.Kind == model.ThreadKindPull {
+		if err := s.cleanUpPull(ctx, left); err != nil {
+			return err
+		}
 	}
 	return s.deletions.CleanedUp(ctx, left)
 }

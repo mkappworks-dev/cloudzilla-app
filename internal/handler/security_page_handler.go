@@ -199,8 +199,8 @@ func (h *Handler) securityRow(ctx context.Context, repo *model.Repository, refs 
 		slog.Warn("security: load locations failed", "alert_id", a.ID, "error", err)
 	}
 	if loc := primaryLocation(locs); loc != nil {
-		row.Location = loc.FilePath + ":" + strconv.Itoa(loc.LineNumber)
-		if hasCommit(loc.CommitSHA) {
+		row.Location = locationText(loc)
+		if loc.FilePath != "" && hasCommit(loc.CommitSHA) {
 			row.CommitShort = view.ShortSHA(loc.CommitSHA)
 			row.CommitURL = "/" + repo.OwnerName + "/" + repo.Name + "/commit/" + loc.CommitSHA
 		}
@@ -216,16 +216,33 @@ func (h *Handler) securityRow(ctx context.Context, repo *model.Repository, refs 
 // A refused web edit has the all-zero SHA, which names no commit.
 func hasCommit(sha string) bool { return sha != "" && sha != plumbing.ZeroHash.String() }
 
+// locationText names no file for a commit that went with a deleted pull request.
+func locationText(l *model.SecretScanLocation) string {
+	if l.FilePath == "" {
+		return "in a deleted pull request"
+	}
+	return l.FilePath + ":" + strconv.Itoa(l.LineNumber)
+}
+
 func primaryLocation(locs []model.SecretScanLocation) *model.SecretScanLocation {
+	var best *model.SecretScanLocation
+	rank := func(l *model.SecretScanLocation) int {
+		switch {
+		case l == nil:
+			return 0
+		case l.FilePath == "":
+			return 1
+		case !l.ReachedRef:
+			return 2
+		}
+		return 3
+	}
 	for i := range locs {
-		if locs[i].ReachedRef {
-			return &locs[i]
+		if rank(&locs[i]) > rank(best) {
+			best = &locs[i]
 		}
 	}
-	if len(locs) > 0 {
-		return &locs[0]
-	}
-	return nil
+	return best
 }
 
 func firstSighting(evs []model.SecretScanEvent) *model.SecretScanEvent {
@@ -308,7 +325,11 @@ func (h *Handler) PageSecurityAlert(w http.ResponseWriter, r *http.Request) {
 	data.Events = view.FoldBlockedEvents(data.Events)
 
 	for _, l := range locs {
-		lv := view.SecretLocationView{Text: l.FilePath + ":" + strconv.Itoa(l.LineNumber)}
+		lv := view.SecretLocationView{Text: locationText(&l)}
+		if l.FilePath == "" {
+			data.Locations = append(data.Locations, lv)
+			continue
+		}
 		if hasCommit(l.CommitSHA) {
 			lv.CommitShort = view.ShortSHA(l.CommitSHA)
 			lv.CommitURL = base + "/commit/" + l.CommitSHA
@@ -324,7 +345,9 @@ func (h *Handler) PageSecurityAlert(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	if loc := primaryLocation(locs); loc != nil && !hasCommit(loc.CommitSHA) {
+	if loc := primaryLocation(locs); loc != nil && loc.FilePath == "" {
+		data.Snippet = view.SecretSnippetView{Path: "In a deleted pull request", Gone: true}
+	} else if loc != nil && !hasCommit(loc.CommitSHA) {
 		data.Snippet = view.SecretSnippetView{Path: loc.FilePath, NoCommit: true}
 	} else if loc != nil {
 		data.CommitShort = view.ShortSHA(loc.CommitSHA)

@@ -163,7 +163,9 @@ type PullDetailData struct {
 	Activity           []ActivityItem
 	Conversations      ConversationList
 	// Nil for a visible pull request.
-	Audience *PullAudience
+	Audience  *PullAudience
+	CanManage bool
+	Confirm   components.ConfirmFactors
 }
 
 type PullCommitsData struct {

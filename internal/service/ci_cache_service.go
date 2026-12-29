@@ -244,7 +244,7 @@ func (s *CICacheService) Save(ctx context.Context, tok *JobToken, key, version s
 	if err := s.backend.Put(ctx, c.StorageKey, tmp, n); err != nil {
 		return nil, false, fmt.Errorf("store cache: %w", err)
 	}
-	evicted, err := s.caches.Insert(ctx, c, s.cfg.MaxCacheBytesPerRepo)
+	evicted, err := s.caches.Insert(ctx, c, tok.RunID, s.cfg.MaxCacheBytesPerRepo)
 	if err != nil {
 		s.deleteObjects(ctx, []string{c.StorageKey})
 		if errors.Is(err, store.ErrCacheExists) {

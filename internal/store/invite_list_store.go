@@ -154,14 +154,23 @@ func (s *InviteListStore) DeleteUnused(ctx context.Context, listID int64) error 
 	return nil
 }
 
-// Strict reports whether the repository ever had a private branch.
+// Strict reports whether a commit that nothing visible holds is hidden: the repository had a private branch, or a pull
+// request of it was deleted.
 func (s *InviteListStore) Strict(ctx context.Context, repoID int64) (bool, error) {
-	var strict bool
-	err := s.db.QueryRowContext(ctx, `SELECT private_refs_since IS NOT NULL FROM repositories WHERE id = $1`, repoID).Scan(&strict)
+	return s.since(ctx, repoID, `COALESCE(private_refs_since, strict_commits_since)`)
+}
+
+func (s *InviteListStore) HadPrivateBranch(ctx context.Context, repoID int64) (bool, error) {
+	return s.since(ctx, repoID, `private_refs_since`)
+}
+
+func (s *InviteListStore) since(ctx context.Context, repoID int64, column string) (bool, error) {
+	var set bool
+	err := s.db.QueryRowContext(ctx, `SELECT `+column+` IS NOT NULL FROM repositories WHERE id = $1`, repoID).Scan(&set)
 	if err != nil {
 		return false, fmt.Errorf("private refs state: %w", err)
 	}
-	return strict, nil
+	return set, nil
 }
 
 func (s *InviteListStore) LiveBranches(ctx context.Context, repoID int64) (map[string]int64, error) {

@@ -43,12 +43,32 @@ templ DeletionDialog(data view.DeletionDialogData) {
 			}
 			<div class="flex flex-col gap-4 p-5 text-[13px]">
 				<div id="delete-item-error" class="empty:hidden"></div>
+				if data.Pull != nil && data.Pull.Above != 0 {
+					<p class="rounded-md border border-warning/30 bg-warning/10 p-3 text-foreground wrap-anywhere">
+						#{ strconv.Itoa(data.Pull.Above) } is stacked on this pull request. It moves to <span class="font-mono">{ data.Pull.Base }</span>
+						if data.Pull.ReadOnly {
+							and has to be rebased later, because the repository is read-only.
+						} else {
+							and is rebased without these commits.
+						}
+					</p>
+				}
+				if data.Pull != nil && data.Pull.Merged {
+					<p class="rounded-md border border-warning/30 bg-warning/10 p-3 text-foreground">This pull request is merged. Its reviews and discussion are the record of why the code changed, and they go too.</p>
+				}
 				@deletionPart("What goes") {
 					for _, line := range data.Goes() {
 						<li>{ line }</li>
 					}
 				}
 				@deletionPart("What stays") {
+					if data.Pull != nil && data.Pull.Merged {
+						<li>Its commits on <span class="wrap-anywhere font-mono text-foreground">{ data.Pull.Base }</span></li>
+						<li>The merge commit and who approved it, in the audit log</li>
+					}
+					if data.Pull != nil && data.Pull.HeadExists {
+						<li>The branch <span class="wrap-anywhere font-mono text-foreground">{ data.Branch }</span></li>
+					}
 					<li>Its number. A new { data.Noun } never gets #{ strconv.Itoa(data.Number) }.</li>
 				}
 				@deletionPart("What this can't reach") {

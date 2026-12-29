@@ -242,5 +242,6 @@ const (
 	AuditTargetDiscussion = "discussion"
 
 	AuditActionIssueDelete      = "issue.delete"
+	AuditActionPullDelete       = "pull.delete"
 	AuditActionDiscussionDelete = "discussion.delete"
 )

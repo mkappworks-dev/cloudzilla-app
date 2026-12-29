@@ -136,9 +136,11 @@ func TestDeleteIssue_LeavesNothingOfItsText(t *testing.T) {
 	ctx, marker := context.Background(), goneMarker+testutil.UniqueSuffix(t)
 	marker = strings.ReplaceAll(marker, "_", "")
 	w.listen()
-	own, shared, quoted := w.image(), w.image(), w.image()
+	own, shared, quoted, elsewhere := w.image(), w.image(), w.image(), w.image()
+	other := testutil.SeedRepo(t, w.db, w.strangerID, w.username(w.strangerID), testutil.UniqueSuffix(t))
+	testutil.Exec(t, w.db, `UPDATE attachments SET repo_id = $1 WHERE token = $2`, other, elsewhere.Token)
 	w.issue("keeps an image", shared.URL(), "public")
-	issue := w.issue(marker, marker+" "+own.URL()+" "+shared.URL(), "public")
+	issue := w.issue(marker, marker+" "+own.URL()+" "+shared.URL()+" "+elsewhere.URL(), "public")
 	testutil.Exec(t, w.db, `UPDATE issues SET search_vector = to_tsvector('english', title || ' ' || body) WHERE id = $1`, issue.ID)
 	at := fmt.Sprintf("/issues/%d", issue.Number)
 	w.want(w.post(w.api("%s/comments", at), url.Values{"body": {marker + " " + quoted.URL()}}, w.invited), http.StatusSeeOther, "comment")
@@ -183,6 +185,9 @@ func TestDeleteIssue_LeavesNothingOfItsText(t *testing.T) {
 	}
 	if w.stored(own) || w.stored(quoted) || !w.stored(shared) {
 		t.Errorf("images: own %v, in a comment %v, shared %v; want only the shared one", w.stored(own), w.stored(quoted), w.stored(shared))
+	}
+	if !w.stored(elsewhere) {
+		t.Error("an image of another repository that nothing there names yet is gone")
 	}
 	if n := w.scan(`SELECT COUNT(*) FROM audit_log WHERE action = 'issue.delete' AND target_name = $1 AND metadata->>'author' = $2`, w.repo.OwnerName+"/"+w.repo.Name+"#"+number, w.username(w.strangerID)); n != 1 {
 		t.Errorf("%d audit entries", n)

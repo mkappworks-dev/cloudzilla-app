@@ -63,6 +63,7 @@ var AuditActions = []AuditChoice{
 	{AuditActionImportedNameUndo, "Gave back an imported name"},
 	{AuditActionPullReviewDismiss, "Dismissed a review"},
 	{AuditActionIssueDelete, "Deleted an issue"},
+	{AuditActionPullDelete, "Deleted a pull request"},
 	{AuditActionDiscussionDelete, "Deleted a discussion"},
 	{AuditActionPrivateBranchCreate, "Created a private branch"},
 	{AuditActionPrivateBranchInvite, "Invited someone to a private branch"},
