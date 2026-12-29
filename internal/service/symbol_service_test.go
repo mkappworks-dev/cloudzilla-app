@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/rand/v2"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"testing"
@@ -49,7 +51,7 @@ func (e *symbolEnv) run() {
 func (e *symbolEnv) lookup(v service.RefView, sha plumbing.Hash, q service.SymbolQuery) *service.SymbolAnswer {
 	e.t.Helper()
 	q.MayBuild = true
-	for range 200 {
+	for range 1500 {
 		a, err := e.svc.Lookup(testCtx, v, sha.String(), q)
 		if err != nil {
 			e.t.Fatal(err)
@@ -573,4 +575,50 @@ func TestSymbols_StopEndsWaitingReads(t *testing.T) {
 		t.Errorf("a stopped read stored %d rows", n)
 	}
 	e.want("asked again", e.lookup(v, sha, q), "a.go:3", "")
+}
+
+func TestSymbols_BuildHoldsFewRows(t *testing.T) {
+	if testing.Short() {
+		t.Skip("slow")
+	}
+	e := newSymbolEnv(t, func(c *config.CodeNavigationConfig) { c.MaxFiles = 1000 })
+	const count, size = 60, 128 << 10
+	files := map[string]string{}
+	random := rand.New(rand.NewPCG(1, 1))
+	for i := range count {
+		var b strings.Builder
+		b.WriteString("package a\n\nfunc f() {\n")
+		for b.Len() < size {
+			fmt.Fprintf(&b, "A%x()\n", random.Uint32())
+		}
+		files[fmt.Sprintf("f%d.go", i)] = b.String() + "}\n"
+	}
+	sha := e.commitMany(plumbing.ZeroHash, files)
+	clear(files)
+	e.setRef(e.repo, "refs/heads/main", sha)
+	defer debug.SetGCPercent(debug.SetGCPercent(20))
+	e.run()
+	peak := testutil.HeapPeak(func() {
+		e.lookup(e.view(testCtx, nil), sha, service.SymbolQuery{Name: "f"})
+	})
+	if n := e.rows(); n != count {
+		t.Fatalf("%d rows", n)
+	}
+	t.Logf("%d files of %d KB added %d MB", count, size>>10, peak>>20)
+	if peak > 120<<20 {
+		t.Errorf("the heap grew by %d MB", peak>>20)
+	}
+}
+
+func TestSymbols_HugeFileIsNotLoaded(t *testing.T) {
+	e := newSymbolEnv(t, nil)
+	sha := e.commitMany(plumbing.ZeroHash, map[string]string{"a.go": "package a\n\nfunc F() {}\n", "data.js": strings.Repeat("x", 64<<20)})
+	e.setRef(e.repo, "refs/heads/main", sha)
+	e.run()
+	peak := testutil.HeapPeak(func() {
+		e.want("the small file", e.lookup(e.view(testCtx, nil), sha, service.SymbolQuery{Name: "F"}), "a.go:3", "")
+	})
+	if peak > 32<<20 {
+		t.Errorf("the heap grew by %d MB", peak>>20)
+	}
 }
