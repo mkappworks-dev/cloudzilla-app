@@ -179,7 +179,6 @@ const (
 	lastToShrink  = "@max-[44rem]:w-8 @max-[44rem]:px-0 @max-[44rem]:[&_[data-label]]:sr-only max-sm:w-7!"
 )
 
-// Below 1500px the width button is hidden, so a group of nothing else goes with it.
 func blobFindClass(data view.BlobData) string {
 	if data.Symbols.URL == "" && !data.Outline.Shown {
 		return "js-only max-[1499.98px]:hidden"
@@ -295,8 +294,6 @@ func blobHasMenu(data view.BlobData) bool {
 	return (!data.IsBinary && data.LFSOID == "") || data.CanEdit || data.CanDelete
 }
 
-// Holds the toolbar actions that don't fit below sm; the card drops overflow-hidden there so the menu isn't clipped by a
-// short file.
 templ blobActionsMenu(data view.BlobData) {
 	<div class="sm:hidden">
 		@components.DropdownMenu() {

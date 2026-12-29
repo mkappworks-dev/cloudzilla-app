@@ -8,7 +8,6 @@ import (
 
 const OutlineMax = 1000
 
-// An Entry without a Kind is the name of a type whose methods follow but that isn't itself defined right above them.
 type Entry struct {
 	Name  string
 	Kind  Kind
@@ -30,7 +29,6 @@ func OutlineOf(ctx context.Context, filePath string, src []byte) (*Outline, erro
 	return a.outline(), nil
 }
 
-// A variable or constant holds what its value defines. A loop's variable doesn't hold the loop's body.
 var valued = set("variable_declarator var_spec const_spec assignment assignment_expression enum_constant")
 
 type span struct {
@@ -123,7 +121,7 @@ func (a *analysis) outline() *Outline {
 		depth int
 	}
 	var inside []container
-	var last []int // the latest entry at each depth, under the current parent
+	var last []int
 	add := func(e Entry) bool {
 		if len(out.Entries) == OutlineMax {
 			out.Cut = true
@@ -146,7 +144,7 @@ func (a *analysis) outline() *Outline {
 			above = out.Entries[last[d.Depth]]
 		}
 		if d.Kind == Type && above.Name == d.Name && above.Kind.IsType() && above.Kind != Type {
-			continue // typedef struct Node { … } Node
+			continue
 		}
 		if d.owner != "" {
 			if above.Name != d.owner || above.Kind != "" && !above.Kind.IsType() {

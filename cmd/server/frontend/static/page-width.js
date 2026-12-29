@@ -1,4 +1,3 @@
-// The server renders the choice from the cookie (internal/handler/file_tree_handler.go).
 document.addEventListener('click', function (e) {
   var button = e.target.closest('[data-wide-toggle]');
   if (!button) return;

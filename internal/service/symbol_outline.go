@@ -14,12 +14,11 @@ import (
 
 const (
 	outlineWaitingMax = 8
-	outlineTimeout    = 10 * time.Second // the server gives up on a response after 15
+	outlineTimeout    = 10 * time.Second
 )
 
 var ErrOutlineBusy = errors.New("too many outlines are waiting")
 
-// Outlines take turns before the parser's own slots, so a lookup waits for one of them at most.
 type outlineTurns struct {
 	turn  *semaphore.Weighted
 	asked atomic.Int32
@@ -56,7 +55,6 @@ func (s *SymbolService) Outline(ctx context.Context, v RefView, sha, filePath st
 	if _, ok := symbolEntry(entry); !ok {
 		return nil, symbols.ErrUnsupported
 	}
-	// commit.File would read all of a file, however large, to say its size.
 	size, err := repo.Storer.EncodedObjectSize(entry.Hash)
 	if err != nil {
 		return nil, err

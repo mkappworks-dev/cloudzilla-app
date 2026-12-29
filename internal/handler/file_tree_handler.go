@@ -15,7 +15,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
-// Must match static/file_tree.js, page-width.js and code-outline.js, which write the cookies.
 const (
 	wideCookie         = "cz_wide"
 	outlineCookie      = "cz_outline"
@@ -124,14 +123,12 @@ func (h *Handler) buildSidebarLevel(ctx context.Context, refs service.RefView, o
 	return nodes
 }
 
-// expandAllBudget bounds Expand all, which costs one tree read per folder.
 var expandAllBudget = 300
 
 func expandAllURL(owner, repoName, ref, activePath string) string {
 	return "/fragments" + codeurl.Path(owner, repoName, "tree", ref, "") + "/?expand=all&active=" + url.QueryEscape(activePath)
 }
 
-// Breadth-first, so a budget that runs out leaves the deepest folders closed (and lazy).
 func (h *Handler) expandAllLevel(ctx context.Context, refs service.RefView, owner, repoName, ref, dirPath string, entries []service.TreeEntry, activePath string) []components.TreeNode {
 	nodes := h.buildSidebarLevel(ctx, refs, owner, repoName, ref, dirPath, entries, nil, nil)
 	var queue []*components.TreeNode

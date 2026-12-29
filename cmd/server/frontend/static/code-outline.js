@@ -90,7 +90,6 @@
     host.querySelector('[data-outline-no-match]').hidden = any;
   }
 
-  // The names are in the order of the file, so their places only go up.
   function lastAbove(line) {
     var from = 0, to = targets.length;
     while (from < to) {
@@ -115,7 +114,6 @@
     else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight + 40;
   }
 
-  // The line in the address stays marked until the reader scrolls: a jump puts it in the middle, not at the top.
   function arrived() {
     if (jumped === null || !links[jumped] || links[jumped].getAttribute('href') !== location.hash) {
       jumped = links.findIndex(function (a) { return a.getAttribute('href') === location.hash; });
@@ -160,7 +158,6 @@
   }
   function remember(open) { document.cookie = 'cz_outline=' + open + '; path=/; SameSite=Lax'; }
 
-  // Below 1280px the button opens the box, which popdown.js does for a button with this attribute.
   function fit() {
     if (box.open) czPopdown.close(box);
     leave();
@@ -185,12 +182,10 @@
       location.hash = id;
       target.scrollIntoView({ block: url ? 'center' : 'start' });
       settle();
-      // A new address takes the focus away.
       if (host === column) link.focus({ preventScroll: true });
       mark();
     });
   }
-  // Alpine shows the preview a few frames after the click on its tab.
   function whenShown(target, then, frames) {
     if (target.offsetParent || frames > 30) then();
     else requestAnimationFrame(function () { whenShown(target, then, (frames || 0) + 1); });
@@ -208,7 +203,6 @@
   });
   document.addEventListener('input', function (e) { if (host && e.target.matches('[data-outline-filter]')) filter(e.target.value); });
   box.addEventListener('popdown:open', function () { host = box; fill(); enter(); });
-  // Crossing 1024px closes the box and opens it again before this arrives.
   box.addEventListener('popdown:close', function () { if (host === box && !box.open) leave(); });
 
   document.addEventListener('keydown', function (e) {

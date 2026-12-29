@@ -11,12 +11,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
-// htmxConfig keeps htmx 2's handling: handlers answer errors with JSON for the
-// error toast, so 4xx and 5xx responses must not swap, and long requests such as
-// a merge get no client-side timeout.
 const htmxConfig = `{"noSwap":[204,304,"4xx","5xx"],"defaultTimeout":0}`
 
-// An instance serves no docs of its own, so help links go to the upstream repo.
 const (
 	docsURL      = "https://github.com/mkappworks-dev/cloudzilla-app/tree/main/docs"
 	apiDocsURL   = "https://github.com/mkappworks-dev/cloudzilla-app/blob/main/docs/api-reference.md"
@@ -39,19 +35,14 @@ templ Base(base view.BasePage, title string) {
 			<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet"/>
 			<link rel="stylesheet" href={ assets.URL("/static/main.css") }/>
 			<link rel="stylesheet" href={ assets.URL("/static/code-themes.css") }/>
-			// A control that only works with scripts hides without them, beside its <noscript> stand-in if it has one.
 			<noscript><style>.js-only { display: none !important; }</style></noscript>
 			<script>
-				// Theme bootstrap: applied before paint so there's no flash of wrong theme. Without it <html> has no theme
-				// class and the stylesheet follows prefers-color-scheme.
 				(function() {
 					var saved = null;
 					try { saved = localStorage.getItem('cz-theme'); } catch (e) {}
 					var systemLight = window.matchMedia('(prefers-color-scheme: light)').matches;
 					document.documentElement.classList.add(saved === 'light' || (!saved && systemLight) ? 'light' : 'dark');
 				})();
-				// error doesn't bubble, so capture it: an avatar whose object is gone
-				// hides itself and leaves the initials beneath it showing.
 				document.addEventListener('error', function(e) {
 					if (e.target instanceof HTMLImageElement && e.target.hasAttribute('data-avatar')) e.target.hidden = true;
 				}, true);
@@ -68,7 +59,6 @@ templ Base(base view.BasePage, title string) {
 
 					if base.CurrentUser != nil {
 						{{ workspaceName := workspaceContextName(base) }}
-						// Phones can't fit both switchers; the repo crumb wins and the workspace is a tap away on its page.
 						<div class={ templ.KV("contents", base.RepoSubnav == nil), templ.KV("hidden sm:contents", base.RepoSubnav != nil) }>
 							<svg class="text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true" focusable="false"><path d="M16 4L8 20"/></svg>
 
@@ -77,7 +67,6 @@ templ Base(base view.BasePage, title string) {
 									"class": "flex items-center gap-2 -ml-1 px-2 h-7 min-w-0 rounded-md hover:bg-accent text-sm font-medium",
 								}) {
 									@workspaceChip(workspaceName, workspaceAvatarKey(base, workspaceName), workspaceIsOrg(base, workspaceName))
-									// An aria-label would not contain the chip's initial, which axe counts as visible text.
 									<span class="sr-only">Switch account or organization, current: </span>
 									<span class="font-medium whitespace-nowrap truncate max-w-28 lg:max-w-64">{ workspaceName }</span>
 									<svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"/></svg>
@@ -232,7 +221,6 @@ templ Base(base view.BasePage, title string) {
 											@createIcon("compass")
 											{ "Explore" }
 										}
-										// Phones hide the + menu, so its items move here.
 										if groups := base.CreateMenu(); len(groups) > 0 {
 											<div class="sm:hidden">
 												@components.DropdownMenuSeparator()
@@ -280,7 +268,6 @@ templ Base(base view.BasePage, title string) {
 									}
 								}
 							</div>
-							// The menu above needs Alpine to open, so without scripts Sign out sits beside it.
 							<noscript>
 								<form method="POST" action="/api/v1/auth/logout" class="ml-1">
 									@components.CSRFField()
@@ -352,13 +339,11 @@ templ Base(base view.BasePage, title string) {
 			<script>
 				(function() {
 					var token = (document.cookie.match(/csrf_token=([^;]+)/) || [])[1] || '';
-					// htmx 4 passes an attribute down to descendants only when it is marked :inherited.
 					document.body.setAttribute('hx-headers:inherited', JSON.stringify({'X-CSRF-Token': token}));
 					function injectCSRF(form) {
 						if (form.method && form.method.toUpperCase() !== 'GET' && !form.querySelector('input[name="csrf_token"]')) {
 							var input = document.createElement('input');
 							input.type = 'hidden'; input.name = 'csrf_token'; input.value = token;
-							// First child: as the last one it would take the space-y/divide-y gap below the form's last row.
 							form.prepend(input);
 						}
 					}
@@ -567,7 +552,6 @@ templ Base(base view.BasePage, title string) {
 			<script src={ assets.URL("/static/markdown-suggest.js") } defer></script>
 			<script src={ assets.URL("/static/name-suggest.js") } defer></script>
 			<script src={ assets.URL("/static/ban-dialogs.js") } defer></script>
-			<!-- Before Alpine: it registers its component on alpine:init. -->
 			<script src={ assets.URL("/static/select-menu.js") } defer></script>
 			<script src={ assets.URL("/static/select-enhance.js") } defer></script>
 			<script src={ assets.URL("/static/topnav-search.js") } defer></script>
@@ -577,7 +561,6 @@ templ Base(base view.BasePage, title string) {
 			<script src={ assets.URL("/static/passkeys.js") } defer></script>
 			<script src={ assets.URL("/alpine.min.js") } defer></script>
 			<script data-mermaid-src={ assets.URL("/static/mermaid.min.js") }>
-				// Mermaid is megabytes of JS, so only a page holding a diagram loads it.
 				(function() {
 					var src = document.currentScript.dataset.mermaidSrc;
 					var loaded;
@@ -589,7 +572,6 @@ templ Base(base view.BasePage, title string) {
 								script.onload = resolve;
 								document.head.appendChild(script);
 							}).then(function() {
-								// Mermaid 12 defaults to the neo look, ELK layout and wider, earlier-wrapping nodes; pin 11's rendering.
 								mermaid.initialize({
 									startOnLoad: false,
 									theme: 'default',
@@ -597,7 +579,6 @@ templ Base(base view.BasePage, title string) {
 									layout: 'dagre',
 									flowchart: { wrappingWidth: 200, minNodeWidth: 0 },
 									state: { wrappingWidth: 200, minNodeWidth: 0 },
-									// A site-wide layout would replace these diagrams' own layout engines.
 									mindmap: { layout: 'cose-bilkent' },
 									swimlane: { layout: 'swimlane' },
 								});
@@ -628,7 +609,6 @@ func capRender[T any](items []T) []T {
 	return items
 }
 
-// switcher-filter.js reveals the hidden entries when the filter matches.
 func switcherItemAttrs(name string, index int) templ.Attributes {
 	class := "whitespace-nowrap"
 	if index >= switcherLimit {
@@ -656,8 +636,6 @@ func switcherAllAttrs(total int, noun, short, base string) templ.Attributes {
 	return attrs
 }
 
-// "" when the page's markdown editors can't upload: signed out, outside a repo, or on the wiki, whose pages live in git
-// where the attachment sweep can't see what they reference.
 func attachmentsURL(base view.BasePage) string {
 	if base.CurrentUser == nil || base.RepoSubnav == nil || base.RepoSubnav.Active == "wiki" {
 		return ""
@@ -837,8 +815,6 @@ func upperASCII(s string) string {
 	return string(out)
 }
 
-// unreadBadgeText caps the bell's badge. notificationsAriaLabel uses the same capped text, since an accessible name
-// must contain the visible label (WCAG 2.5.3).
 func unreadBadgeText(count int) string {
 	if count > 99 {
 		return "99+"
