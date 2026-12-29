@@ -33,6 +33,7 @@ type RenderedThread struct {
 	New      int
 }
 
+// A thread holding only the viewer's pending comments isn't open for anyone else yet, so it isn't counted.
 func CountUnresolved(threads []model.PullReviewThread, comments []model.PullLineComment) (map[string]int, int) {
 	published := map[int64]bool{}
 	for _, c := range comments {
@@ -65,6 +66,7 @@ type BasePage struct {
 	UnreadNotifCount  int
 	AllowLogin        bool
 	AllowRegistration bool
+	// Set only when signed out.
 	Path              string
 	UserOrgs          []OrgEntry
 	RepoSubnav        *RepoSubnavInfo
@@ -75,23 +77,28 @@ type BasePage struct {
 	OwnerContext      string
 	OwnerIsOrg        bool
 	CIEnabled         bool
-	SetupPending      bool
-	CodeLight         string
-	CodeDark          string
-	ShortcutsOff      bool
-	AvatarKey         string
-	AdminMode         *AdminModeInfo
-	Visit             *PaletteVisit
-	Wide              bool
+	// Hides site-wide links: until setup completes, every route but /setup redirects back to it.
+	SetupPending bool
+	// Read these through CodeThemeLight and CodeThemeDark.
+	CodeLight    string
+	CodeDark     string
+	ShortcutsOff bool
+	AvatarKey    string
+	AdminMode    *AdminModeInfo
+	// The issue or pull request on screen, for the palette's recents; a repository page records itself.
+	Visit *PaletteVisit
+	Wide  bool
 }
 
 type AdminModeInfo struct {
 	ExpiresAt time.Time
 }
 
+// Both are UTC because the server doesn't know the viewer's zone; local-time.js converts the clock.
 func (i AdminModeInfo) ISO() string   { return timefmt.ISO(i.ExpiresAt) }
 func (i AdminModeInfo) Clock() string { return timefmt.Clock(i.ExpiresAt) }
 
+// CodeThemeLight falls back to the default for pages built without basePage(), such as setup and error pages.
 func (b BasePage) CodeThemeLight() string {
 	if b.CodeLight == "" {
 		return highlight.DefaultLight
@@ -137,6 +144,7 @@ func (b BasePage) Refusal(a model.ContributionAction) components.ContributionNot
 	return b.RepoSubnav.Refused[a]
 }
 
+// Bounds the HTML an owner with thousands of repositories adds to every page; "View all" reaches the rest.
 const SwitcherRenderCap = 500
 
 type RepoRef struct {
@@ -153,7 +161,7 @@ type AccountSubnavInfo struct {
 type OrgSubnavInfo struct {
 	Active    string
 	OrgName   string
-	IsMember  bool
+	IsMember  bool // gates People and Teams; true for a superadmin in admin mode too
 	CanManage bool
 
 	Repos    int
@@ -246,7 +254,8 @@ type ActivityData struct {
 	HasMore     bool
 	PrevURL     string
 	NextURL     string
-	TotalPages  int
+	// TotalPages is 0 when the feed's size isn't known, and the pager then shows the page alone.
+	TotalPages int
 }
 
 type AccountReposData struct {
@@ -261,7 +270,7 @@ type AccountReposData struct {
 	OpenPRs    map[int64]int
 	Topics     map[int64][]model.Topic
 	UserID     int64
-	Total      int
+	Total      int // before filtering
 	Page       int
 	TotalPages int
 
@@ -273,7 +282,7 @@ type AccountListTab struct {
 	Label    string
 	URL      string
 	Active   bool
-	CountKey string
+	CountKey string // "<scope>:<state>"
 }
 
 type AccountListNav struct {
@@ -285,7 +294,7 @@ type AccountListNav struct {
 	ClosedURL   string
 	MergedURL   string
 	ActiveScope string
-	Counts      map[string]int
+	Counts      map[string]int // keyed "<scope>:<state>"
 	ClearURL    string
 	Page        int
 	TotalPages  int
@@ -309,8 +318,9 @@ type AccountIssuesData struct {
 
 type AccountStarsData struct {
 	BasePage
-	Filter     model.StarFilter
-	Stars      model.StarPage
+	Filter model.StarFilter
+	Stars  model.StarPage
+	// Every language among the user's stars, whatever the filter.
 	Languages  []string
 	StarCounts map[int64]int
 }

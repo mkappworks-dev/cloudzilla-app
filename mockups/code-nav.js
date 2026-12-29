@@ -1,3 +1,5 @@
+// ?path= says which folder tree.html, or which file blob.html and blame.html, shows. Contents other than router.go and
+// access-control.md are short samples. Between those three pages a click swaps <main> and keeps the file tree.
 (function () {
   var page, path, layout, aside, treeHidden = false, mobileOpen = false, visit = 0, sources = {};
   var HOME = { tree: 'internal/view/pages', blob: 'internal/router/router.go', blame: 'internal/router/router.go' };
@@ -152,6 +154,7 @@
     aside.classList.toggle('md:hidden', treeHidden);
     layout.classList.toggle('md:grid-cols-[260px_1fr]', !treeHidden);
     layout.classList.toggle('grid-cols-1', treeHidden);
+    // tree.templ: on a phone the open tree replaces the listing it repeats.
     var listing = document.querySelector('[data-tree-listing]');
     if (listing) listing.classList.toggle('max-md:hidden', mobileOpen);
     layout.querySelectorAll('[data-tree-show]').forEach(function (b) { b.hidden = !treeHidden; });

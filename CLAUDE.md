@@ -76,6 +76,20 @@ hidden constraint, an invariant, a workaround, a surprise. One line by default.
 - Task, ticket, PR and history context goes in the commit message.
 - When a change makes a comment wrong or moves the code it describes, fix or delete the comment in the same change.
 
+### `DECISION(name):` comments
+
+A comment that starts with `DECISION(name):` protects something whose loss could cause a bug, a security hole or lost
+data. It says what must stay true and when it can go:
+`// DECISION(csrf): Git routes drop cookies, because they skip the CSRF check. Remove only if they stop skipping it.`
+
+The name is short, unique and has no spaces; when an ADR has the details, it is the ADR: `DECISION(ADR-0022):`. This is
+Go's note form, used in every file type. `git grep 'DECISION('` lists them all.
+
+- Never remove or change one in a cleanup, even when asked to "remove all comments". It goes only with the code or
+  feature it protects, or when the user reverses the decision. Moving it unchanged is fine.
+- When one goes or changes, say so in the PR description: `Decision removed: <name>. <why>`.
+- Mark sparingly. Unmarked comments can be removed freely.
+
 ## Subsystem docs
 
 Read the matching doc before working in an area:

@@ -12,7 +12,8 @@ import (
 
 type conversationTable struct {
 	name, hidden string
-	texts        string
+	// Every text that can name an uploaded image, for the item with ID $1. An image named only elsewhere is left behind.
+	texts string
 }
 
 var conversationTables = map[string]conversationTable{
@@ -105,6 +106,8 @@ func (s *DeletionStore) PullsLeft(ctx context.Context, repoID int64, ids []int64
 	return merged, above, rows.Err()
 }
 
+// What foreign keys don't reach is named here one by one: deletion_purge_test.go fails for a table that could name an
+// item and isn't known.
 func (s *DeletionStore) Purge(ctx context.Context, repoID int64, kind string, number int, by int64) (*model.DeletableConversation, model.DeletionCleanup, error) {
 	left := model.DeletionCleanup{RepoID: repoID, Kind: kind, Number: number}
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -113,6 +116,7 @@ func (s *DeletionStore) Purge(ctx context.Context, repoID int64, kind string, nu
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	// Users, repository, item, before everything else: the lock order of notDeleted.
 	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM users WHERE id = $1 FOR KEY SHARE`, by); err != nil {
 		return nil, left, fmt.Errorf("purge: administrator: %w", err)
 	}

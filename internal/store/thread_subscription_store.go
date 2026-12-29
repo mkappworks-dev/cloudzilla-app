@@ -29,6 +29,7 @@ func (s *ThreadSubscriptionStore) Upsert(ctx context.Context, userID, repoID int
 	return nil
 }
 
+// Never replaces an existing row, so it can't undo a mute.
 func (s *ThreadSubscriptionStore) InsertIfAbsent(ctx context.Context, userID, repoID int64, kind string, number int64, state, reason string) error {
 	_, err := s.db.ExecContext(ctx,
 		`INSERT INTO thread_subscriptions (user_id, repo_id, kind, number, state, reason)

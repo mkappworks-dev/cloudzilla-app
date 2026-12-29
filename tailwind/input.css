@@ -1,8 +1,11 @@
+/* Explicit sources keep the build independent of the working directory and leave out docs, vendored JS and Go code. */
 @import "tailwindcss" source(none);
 @source "../internal/view/**/*.templ";
 
 @plugin "@tailwindcss/typography";
 
+/* The head script sets `dark` or `light` on <html> before paint; without JavaScript it has neither, and the system
+   theme decides. */
 @custom-variant dark {
   &:is(.dark, .dark *) {
     @slot;
@@ -13,8 +16,10 @@
     }
   }
 }
+/* Touch screens: hover-revealed controls must be visible without a hover. */
 @custom-variant touch (@media (hover: none));
 
+/* `inline` makes utilities read the tokens where they are used, so a `.dark` ancestor switches them. */
 @theme inline {
   --color-border: hsl(var(--border));
   --color-border-strong: hsl(var(--border-strong));
@@ -59,6 +64,8 @@
   --font-sans: Geist, ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
   --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
 
+  /* Absolute line heights, as in v3: v4's unitless ratios would hand a
+     smaller text-[Npx] child a shorter inherited line height. */
   --text-xs--line-height: 1rem;
   --text-sm--line-height: 1.25rem;
   --text-base--line-height: 1.5rem;
@@ -69,6 +76,7 @@
   --text-4xl--line-height: 2.5rem;
 }
 
+/* Inline code renders without Typography's backticks. */
 @utility prose {
   code::before,
   code::after {
@@ -76,6 +84,7 @@
   }
 }
 
+/* v3 preflight defaults that v4 dropped; markup written for v3 relies on them. */
 @layer base {
   *,
   ::after,
@@ -85,6 +94,8 @@
     border-color: var(--color-gray-200, currentcolor);
   }
 
+  /* A hint, not a value: muted-foreground clears 4.5:1 (gray-400 was about 2.5:1), and the sans face keeps a
+     monospaced field's example from reading as entered text. */
   input::placeholder,
   textarea::placeholder {
     color: hsl(var(--muted-foreground));
@@ -96,6 +107,8 @@
     cursor: pointer;
   }
 
+  /* Browser defaults v3's preflight kept and v4's universal reset zeroes:
+     modals center through dialog's auto margin. */
   dialog {
     margin: auto;
   }
@@ -105,12 +118,15 @@
     padding: 1px;
   }
 
+  /* v4's transition utilities also animate outline-color, so without this
+     the focus ring fades in from the text color. */
   * {
     outline-color: hsl(var(--ring));
   }
 }
 
 @layer base {
+  /* Colours are bare "H S% L%" with an optional "/ A", since `@theme inline` wraps it in hsl(). */
   :root {
     --background: 240 9% 96.5%;
     --foreground: 240 10% 3.9%;
@@ -128,7 +144,7 @@
     --secondary-foreground: 240 5.9% 10%;
 
     --muted: 240 5% 92%;
-    --muted-foreground: 240 3.8% 36%;
+    --muted-foreground: 240 3.8% 36%; /* darkened from shadcn default to pass WCAG AA */
 
     --accent: 240 5% 91%;
     --accent-foreground: 240 5.9% 10%;
@@ -136,6 +152,7 @@
     --destructive: 0 70% 41%;
     --destructive-foreground: 0 0% 98%;
 
+    /* Solid button fills. Light reuses the text tokens; dark needs its own because they are tuned as text on near-black. */
     --destructive-fill: 0 70% 41%;
     --destructive-fill-foreground: 0 0% 98%;
 
@@ -143,10 +160,16 @@
     --success-foreground: 0 0% 98%;
     --success-fill: 142 71% 26%;
     --success-fill-foreground: 0 0% 98%;
+    /* Changed rows in diffs. Brighter than --success, which turns grey when this thin on white. Translucent, so the code
+     * theme's background shows through.
+     * DECISION(diff-tints): internal/highlight/contrast.go holds the same values, or code on changed rows gets hard to
+     * read. Change both, then run make generate-code-themes. Remove only if contrast.go stops holding them. */
     --diff-add: 142 76% 45% / 0.12;
     --diff-del: 0 90% 60% / 0.09;
 
+    /* The muted fill is invisible on the card; this reaches about 1.6:1 against it. */
     --heat-0: 240 5.9% 80%;
+    /* Level 1 must reach 3:1 against the card (WCAG 1.4.11), which leaves little room above it. */
     --heat-1: 0.75;
     --heat-2: 0.85;
     --heat-3: 0.93;
@@ -162,20 +185,22 @@
     --input: 240 5.9% 80%;
     --field-edge: 240 4% 52%;
     --field: 0 0% 100%;
-    --ring: 240 5.9% 10%;
-    --switch: 212.4 100% 47.6%;
+    --ring: 240 5.9% 10%; /* the primary: focus rings and native controls follow the brand, not the OS blue */
+    --switch: 212.4 100% 47.6%; /* Vercel Geist's toggle blue, #0070F3, in both themes, so .dark leaves it alone */
 
     --scrim: 240 10% 4% / 0.5;
 
     --radius: 0.375rem;
   }
 
+  /* Dark theme: the `dark` variant, so it also follows the system theme without JavaScript. */
   :root {
     @variant dark {
-      color-scheme: dark;
+      color-scheme: dark; /* native checkboxes, radios and date pickers otherwise stay light */
       --background: 0 0% 0%;
       --foreground: 0 0% 93%;
 
+      /* Each surface sits one step above the one it lies on (background, card, popover; muted and secondary nest inside a card). */
       --card: 0 0% 7%;
       --card-foreground: 0 0% 93%;
 
@@ -206,6 +231,7 @@
       --diff-add: 142 71% 45% / 0.22;
       --diff-del: 0 80% 55% / 0.26;
 
+      /* Level 1 reaches 3:1 against an empty (muted) cell. */
       --heat-0: var(--muted);
       --heat-1: 0.55;
       --heat-2: 0.7;
@@ -215,13 +241,14 @@
       --warning: 48 96% 60%;
       --warning-foreground: 0 0% 0%;
 
-      --border: 0 0% 100% / 0.14;
+      --border: 0 0% 100% / 0.14; /* dividers and board columns still read one step above the card */
       --border-strong: 0 0% 100% / 0.22;
       --card-edge: 0 0% 100% / 0.2;
       --input: 0 0% 100% / 0.35;
       --field-edge: 0 0% 100% / 0.38;
-      --field: 0 0% 100% / 0.04;
+      --field: 0 0% 100% / 0.04; /* form controls: a step above whatever surface holds them */
       --ring: 0 0% 98%;
+      /* Grey, not black: a black scrim is invisible over the black page, so a dialog would separate by its border alone. */
       --scrim: 0 0% 38% / 0.55;
     }
   }
@@ -231,6 +258,8 @@
     accent-color: hsl(var(--ring));
   }
 
+  /* Drawn, not native: under color-scheme dark Chromium fills an unchecked radio with solid grey, so it reads as chosen.
+   * Colours are !important so this base rule beats the faint border-input and accent-* utilities callers still carry. */
   input:is([type="radio"], [type="checkbox"]) {
     --control-on: hsl(var(--ring));
     appearance: none;
@@ -299,13 +328,16 @@
   input:focus-visible, textarea:focus-visible, select:focus-visible, [contenteditable]:focus-visible {
     outline-offset: 0;
   }
+  /* A focused invalid field keeps its red: the usual ring over a red border reads as focused, not invalid. */
   [aria-invalid="true"]:is(:focus, :focus-visible) {
     outline-color: hsl(var(--destructive));
     --tw-ring-color: hsl(var(--destructive)) !important;
   }
+  /* An error restates the hint's rule, so the hint steps aside. */
   [data-field]:has([data-field-error]) [data-field-hint] {
     display: none;
   }
+  /* Segmented groups (Star | count, Unified | Split) clip an outside ring to one edge. */
   :where(.overflow-hidden) > :focus-visible {
     outline-offset: -2px;
   }
@@ -331,12 +363,14 @@
 [x-cloak] { display: none !important; }
 html:has([data-pull-tabs]) { scroll-padding-top: 4rem; }
 
+/* Unlayered so they beat the bg-field and border-input utilities: a disabled or read-only field must not look editable. */
 :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="submit"], [type="button"], [type="file"], [type="hidden"]), select, textarea):is(:disabled, [readonly]) {
   background-color: hsl(var(--muted));
   border-style: dashed;
   color: hsl(var(--muted-foreground));
 }
 
+/* Replaced by the Alpine clear button next to each search input. */
 input[type="search"]::-webkit-search-cancel-button { appearance: none; display: none; }
 
 #diff-root[data-view="unified"] .diff-split,
@@ -349,6 +383,7 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
 #diff-root td:has(> [data-thread-marker][data-folded]) { color: transparent; }
 #diff-root tr:has([data-thread-marker]) .line-comment-button { z-index: 20; }
 #diff-root td:has(> [data-float]) { padding: 0; border: 0; }
+/* Split halves are too narrow to read on a phone, so it gets the unified diff whatever the toggle says. */
 @media (width < 48rem) {
   #diff-root[data-view] .diff-split { display: none; }
   #diff-root[data-view] .diff-unified { display: block; }
@@ -358,16 +393,23 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
 #diff-root:not(.wrap-lines) .split-track { width: calc(100% + max(0px, var(--split-cols, 0) * 1ch + 5.25rem - 50cqw)); }
 .split-track > table { position: sticky; left: 0; width: 100cqw; }
 #diff-root:not(.wrap-lines) .split-track > table > tbody > tr > .diff-code { text-indent: calc(-1 * var(--split-x, 0px)); }
+/* Diff lines that wrap: rows after the first hang two columns past where the code starts, so nothing but a sign sits
+ * under a sign. .diff-code holds the sign and the code; .diff-text only the code, with the sign in the cell before it.
+ * diff-wrap.js adds the .diff-join after the sign and indentation, and the break points inside long tokens. */
 .wrap-lines .diff-code { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: calc(0.75rem + 3ch); text-indent: -3ch; }
 @media (width < 40rem) {
   .diff-text { white-space: pre-wrap; overflow-wrap: anywhere; padding-left: calc(0.5rem + 2ch); text-indent: -2ch; }
 }
 .diff-join::after { content: "\2060"; }
 .diff-indent { white-space: pre; }
+/* A truncated span still adds its full text to the table's min-content width, which would stop wrapped lines fitting.
+ * Phones don't truncate: a header too long for the row wraps onto a line of its own. */
 @media (width >= 40rem) {
   #diff-root.wrap-lines .diff-expander-header { flex: 1 1 0; width: 0; }
 }
 
+/* Here rather than inlined as utilities on every <li>: the connector needs a `:last-child::before` rule to suppress
+ * its trailing end. */
 .cz-timeline { position: relative; }
 .cz-timeline > li { position: relative; padding-left: 44px; padding-top: 4px; }
 .cz-timeline > li::before {
@@ -383,6 +425,9 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
   border: 2px solid hsl(var(--background));
 }
 
+/* Dark theme shim: maps the legacy Tailwind gray/blue/red scale to tokens for pages that still use it.
+ * Specificity: `.dark .bg-white` (0,2,0) beats `.bg-white` (0,1,0), so light mode keeps its original colors.
+ * DELETE this block once the page-by-page port is complete. */
 .dark .bg-white,
 .dark .bg-gray-50         { background-color: hsl(var(--card)); }
 .dark .bg-gray-100        { background-color: hsl(var(--muted)); }
@@ -405,6 +450,8 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
 .dark .hover\:bg-gray-200:hover  { background-color: hsl(var(--accent)); }
 .dark .hover\:text-gray-700:hover { color: hsl(var(--foreground)); }
 
+/* Markdown mentions are built in Go, so a `.mention` rule stands in for a utility the scanner can't see;
+   it sets both themes' colour itself, since prose's link colour would otherwise win in light. */
 .mention { color: hsl(221 83% 53%); text-decoration: none; }
 .mention:hover { text-decoration: underline; }
 .mention { @variant dark { color: hsl(222 100% 71%); } }
@@ -468,10 +515,12 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
 #diff-root tr.line-picked > td:first-child { box-shadow: inset 3px 0 var(--color-blue-500); }
 #diff-root.picking-lines { user-select: none; cursor: ns-resize; }
 
+/* A utility, not a class list, because a large pull request draws one per changed line. */
 @utility line-comment-button {
   @apply opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 touch:opacity-100 touch-none absolute left-0.5 top-1/2 -translate-y-1/2 h-4 w-4 before:absolute before:-inset-1 before:content-[''] inline-grid place-items-center rounded-xs bg-primary text-primary-foreground text-xs leading-none;
 }
 
+/* Shadow along the bottom edge while a list has more below; the local cover hides it once scrolled to the end. */
 @utility scroll-shadow-b {
   background:
     linear-gradient(to bottom, transparent, hsl(var(--popover)) 70%) bottom / 100% 32px no-repeat local,
@@ -506,6 +555,8 @@ input[type="search"]::-webkit-search-cancel-button { appearance: none; display: 
   .cz-toast-in { animation: none; }
 }
 
+/* Busy control while its htmx request runs (static/htmx-busy.js). The spinner takes the place of a leading icon, so
+ * icon buttons keep their size. The base layer's reduced-motion rule stops the spin. */
 @keyframes cz-spin {
   to { transform: rotate(360deg); }
 }
@@ -525,6 +576,8 @@ button[aria-busy="true"]::before {
 }
 button[aria-busy="true"]:not(.flex, .inline-flex, .grid, .inline-grid)::before { margin-inline-end: 0.375em; }
 
+/* A sideways-scrolling tab strip or table fades the edge it can still scroll toward; static/scroll-strip.js sets the attribute.
+   The start fade is narrow because the script starts a strip on a whole tab, whose first letters it must not hide. */
 [data-scroll-strip][data-scroll-more="end"] {
   mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
 }
@@ -534,6 +587,10 @@ button[aria-busy="true"]:not(.flex, .inline-flex, .grid, .inline-grid)::before {
 [data-scroll-strip][data-scroll-more="start end"] {
   mask-image: linear-gradient(to right, transparent, #000 1.5rem, #000 calc(100% - 2.5rem), transparent);
 }
+/* A fade alone read as a cut word, so a tab strip also shows a chevron at each edge it can scroll toward. A chevron is
+   a sticky pseudo-element in the muted colour; a mask layer of the same chevron at the same spot lets it through a fade
+   that ends before it. Sticky boxes stop at the strip's padding and the flex gap still applies to them, so
+   static/scroll-strip.js passes both in (--cz-strip-pad-*, --cz-strip-gap) and the chevrons add no width. */
 nav[data-scroll-strip] {
   --cz-strip-next: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='9 5 16 12 9 19'/%3E%3C/svg%3E");
   --cz-strip-prev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='15 5 8 12 15 19'/%3E%3C/svg%3E");

@@ -1,3 +1,4 @@
+// <html data-shortcuts="off"> (the user's setting) turns these off; Ctrl/⌘ chords such as the palette's stay on.
 (function () {
   var CHORD_MS = 1500;
   var pendingG = 0;
@@ -33,6 +34,7 @@
     if (!list) return false;
     var links = Array.prototype.map.call(list.children, function (li) { return li.querySelector('a[href]'); }).filter(Boolean);
     if (!links.length) return false;
+    // Focus can sit on a row's checkbox or people list, not only on its link.
     var i = links.findIndex(function (a) { return a.closest('[data-shortcut-list] > *').contains(document.activeElement); });
     var next = i < 0 ? (delta > 0 ? 0 : links.length - 1) : Math.max(0, Math.min(links.length - 1, i + delta));
     links[next].focus();
@@ -40,6 +42,7 @@
     return true;
   }
 
+  // czBulkSelect counts the ticks through the change event.
   function toggleRow() {
     var li = document.activeElement && document.activeElement.closest('[data-shortcut-list] > li');
     var box = li && li.querySelector('input[name=ids]');
