@@ -9,18 +9,26 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/go-git/go-billy/v5/osfs"
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/cache"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
+	"github.com/go-git/go-git/v5/plumbing/format/objfile"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/storage"
+	"github.com/go-git/go-git/v5/storage/filesystem"
+	"github.com/go-git/go-git/v5/storage/filesystem/dotgit"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/secretscan"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
-const backfillDetail = "history scan"
+const (
+	backfillDetail  = "history scan"
+	scanObjectCache = 8 << 20
+)
 
 // Without one, cloudzilla_token findings are dropped: a czp_ lookalike that matches no stored hash is not a secret.
 type SecretTokenResolver interface {
@@ -99,16 +107,56 @@ func (s *SecretScanService) ScanRepo(ctx context.Context, repo *model.Repository
 	if err != nil {
 		return nil, false, err
 	}
-	local, err := gogit.PlainOpen(dir)
+	st, err := openForScan(dir, s.cfg.MaxBlobBytes)
 	if err != nil {
 		return nil, false, fmt.Errorf("secret scan: open repo: %w", err)
 	}
-	w, err := s.scanHistory(ctx, repo, local.Storer)
+	w, err := s.scanHistory(ctx, repo, st)
 	if s.refs != nil {
 		// The walk may have met a commit on a private branch before it met it on a visible one.
 		s.refs.ReleaseSecrets(ctx, repo)
 	}
 	return w.opened, w.incomplete, err
+}
+
+// Below go-git's default of 96 MiB on purpose: a few large files that change often are then slower to read.
+func openForScan(dir string, maxBlobBytes int) (storage.Storer, error) {
+	fs := osfs.New(dir)
+	repo, err := gogit.Open(filesystem.NewStorage(fs, cache.NewObjectLRU(scanObjectCache)), nil)
+	if err != nil {
+		return nil, err
+	}
+	return &scanStorer{Storer: repo.Storer, dir: dotgit.New(fs), maxBlobBytes: int64(maxBlobBytes)}, nil
+}
+
+type scanStorer struct {
+	storage.Storer
+	dir          *dotgit.DotGit
+	maxBlobBytes int64
+}
+
+// go-git loads a loose file whole before its size can be checked. Its LargeObjectThreshold avoids that, but makes some
+// packed files very slow to read.
+func (s *scanStorer) EncodedObject(t plumbing.ObjectType, h plumbing.Hash) (plumbing.EncodedObject, error) {
+	if s.looseBlobTooLarge(h) {
+		return nil, plumbing.ErrObjectNotFound
+	}
+	return s.Storer.EncodedObject(t, h)
+}
+
+func (s *scanStorer) looseBlobTooLarge(h plumbing.Hash) bool {
+	f, err := s.dir.Object(h)
+	if err != nil {
+		return false
+	}
+	defer func() { _ = f.Close() }()
+	r, err := objfile.NewReader(f)
+	if err != nil {
+		return false
+	}
+	defer func() { _ = r.Close() }()
+	t, size, err := r.Header()
+	return err == nil && t == plumbing.BlobObject && size > s.maxBlobBytes
 }
 
 func (s *SecretScanService) scanHistory(ctx context.Context, repo *model.Repository, st storage.Storer) (*historyWalk, error) {

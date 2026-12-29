@@ -7,7 +7,6 @@ import (
 	"io"
 	"log/slog"
 
-	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/storage"
@@ -66,11 +65,11 @@ func (s *SecretScanService) recheckRepo(ctx context.Context, repoID int64) (clos
 	if err != nil {
 		return 0, err
 	}
-	local, err := gogit.PlainOpen(dir)
+	st, err := openForScan(dir, s.cfg.MaxBlobBytes)
 	if err != nil {
 		return 0, fmt.Errorf("open repo: %w", err)
 	}
-	return s.recheckAlerts(ctx, repoID, local.Storer, alerts)
+	return s.recheckAlerts(ctx, repoID, st, alerts)
 }
 
 func (s *SecretScanService) recheckAlerts(ctx context.Context, repoID int64, st storage.Storer, alerts []model.SecretScanAlert) (closed int, err error) {

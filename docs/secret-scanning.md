@@ -257,6 +257,12 @@ duplicated (a known location is skipped), so the cost is time. A repository too 
 incomplete, with the same prefix of history each time; `secret_scanning.backfill_timeout` and
 `secret_scanning.backfill_max_blobs` are the keys that bound a run, so raise them for a large repository.
 
+**One repository at a time.** A server process runs one history scan or re-check at once, with an object cache of 8 MiB.
+A small cache costs time: a repository where a few large files change in most commits takes longer to read. A loose file
+over `max_blob_bytes` is skipped without loading it; a packed one is loaded only when a smaller version is stored as a
+difference from it. What still grows with the repository is the pack index and the lists of commits, directories and
+files already seen.
+
 ## Who sees what
 
 Everything on the Security tab (list, alert page, rules in effect, close, reopen, allow) needs `CanWrite`: the owner, an
