@@ -52,7 +52,7 @@ func (s *DiscussionStore) NextNumber(ctx context.Context, repoID int64) (int, er
 	var next int
 	err := s.db.QueryRowContext(ctx,
 		`SELECT GREATEST(COALESCE((SELECT MAX(number) FROM discussions WHERE repo_id = $1), 0),
-		                 COALESCE((SELECT number_floor FROM repositories WHERE id = $1), 0)) + 1`, repoID,
+		                 COALESCE((SELECT number_floor FROM repositories WHERE id = $1), 0), `+lastDeleted("$1", model.ThreadKindDiscussion)+`) + 1`, repoID,
 	).Scan(&next)
 	if err != nil {
 		return 0, fmt.Errorf("discussion next number: %w", err)

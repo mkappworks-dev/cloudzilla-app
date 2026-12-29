@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
@@ -69,7 +70,7 @@ func TestRetryPending_SkipsADisabledHook(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc.deferToRetry(context.Background(), *wh, "push", []byte(`{}`))
+	svc.deferToRetry(context.Background(), *wh, "push", []byte(`{}`), model.WebhookSubject{})
 	testutil.Exec(t, db, `UPDATE webhooks SET active = FALSE WHERE id = $1`, wh.ID)
 
 	if err := svc.RetryPending(context.Background()); err != nil {

@@ -41,6 +41,12 @@ templ pullSidebar(data view.PullDetailData, conversation bool) {
 			}
 			<script src={ assets.URL("/static/sidebar-folds.js") }></script>
 		}
+		if data.Deletion.OpensDialog() {
+			@fragments.DeletionSlot()
+		}
+		if data.CanManage {
+			@components.ConfirmIdentityDialog(data.Confirm)
+		}
 	</div>
 }
 
@@ -277,6 +283,7 @@ templ pullSidebarButtons(data view.PullDetailData, conversation bool) {
 					<p class="mt-1.5 text-xs text-muted-foreground">Blocks merging and auto-merge until it's marked ready again.</p>
 				</section>
 			}
+			@fragments.DeletionSection(data.Deletion)
 		</div>
 	}
 }

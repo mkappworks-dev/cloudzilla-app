@@ -5,16 +5,21 @@
   var SYMBOLS = [['Symbol box', ['Closed', ''], ['Results', 'symbols=results'], ['Several definitions', 'symbols=several'], ['On the definition', 'symbols=definition'], ['Looking up', 'symbols=loading'], ['Still reading', 'symbols=reading'], ['Too large', 'symbols=large'], ['Server busy', 'symbols=busy'], ['Nothing found', 'symbols=none'], ['Error', 'symbols=error']], FINDING];
   var REFUSED = [['Allowed', ''], ['Not approved', 'may=approved'], ['Signed out', 'may=anon'], ['Banned', 'may=banned']];
   var OPENING = ['Opening one'].concat(REFUSED), COMMENTING = ['Commenting'].concat(REFUSED);
+  var ASKING = [['Administrator', ''], ['Administrator, request waiting', 'deletion=waiting'], ['Author', 'deletion=author'], ['Author, asked', 'deletion=asked'], ['Author, declined', 'deletion=declined'], ['Reader', 'deletion=reader']];
+  var DELETING = ['Deleting'].concat(ASKING, [['Delete dialog', 'dialog=delete'], ['Request dialog', 'deletion=author&dialog=request'], ['Decline dialog', 'deletion=waiting&dialog=decline']]);
+  var SEVERAL = ['Deleting', ['None selected', ''], ['Two selected', 'selected=1'], ['Dialog', 'selected=1&dialog=delete']];
   var PAGES = {
-    'pulls.html': [AUTHOR, OPENING],
+    'pulls.html': [AUTHOR, OPENING, SEVERAL],
     'pull_new.html': [OPENING],
-    'issues.html': [AUTHOR, OPENING],
+    'issues.html': [AUTHOR, OPENING, SEVERAL],
+    'issues_closed.html': [SEVERAL],
     'issue_new.html': [OPENING],
     'discussions.html': [AUTHOR, OPENING],
     'discussion_new.html': [OPENING],
-    'issue_detail.html': [AUTHOR, COMMENTING],
-    'discussion_detail.html': [AUTHOR, COMMENTING],
-    'pr.html': [AUTHOR, COMMENTING.concat([['Author banned', 'may=author']])],
+    'issue_detail.html': [AUTHOR, COMMENTING, DELETING],
+    'discussion_detail.html': [AUTHOR, COMMENTING, DELETING],
+    'pr.html': [AUTHOR, COMMENTING.concat([['Author banned', 'may=author']]), DELETING.concat([['Delete dialog, stacked', 'dialog=delete&pull=stacked'], ['Delete dialog, merged', 'dialog=delete&pull=merged']])],
+    'deleted.html': [['Viewing as', ['Reader', ''], ['Administrator', 'as=admin'], ['Administrator, it was private', 'as=private']], ['Pull request', ['Reader', 'kind=pull request'], ['Administrator', 'as=admin&kind=pull request']]],
     'blob.html': SYMBOLS,
     'blame.html': SYMBOLS,
     'compare.html': SYMBOLS,

@@ -28,6 +28,9 @@ const (
 	NotifDeploymentReview    NotificationType = "deployment_review"
 	NotifBranchInvite        NotificationType = "branch_invite"
 	NotifContributorApproved NotificationType = "contributor_approved"
+	NotifDeletionRequested   NotificationType = "deletion_requested"
+	NotifDeletionApproved    NotificationType = "deletion_approved"
+	NotifDeletionDeclined    NotificationType = "deletion_declined"
 )
 
 // Must list every NotificationType and stay in step with the notifications_type_check constraint.
@@ -55,6 +58,9 @@ var AllNotificationTypes = []NotificationType{
 	NotifDeploymentReview,
 	NotifBranchInvite,
 	NotifContributorApproved,
+	NotifDeletionRequested,
+	NotifDeletionApproved,
+	NotifDeletionDeclined,
 }
 
 type Notification struct {

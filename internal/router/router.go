@@ -11,6 +11,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/handler"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
@@ -145,6 +146,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	// optAuthMW runs again on a 404 only, to learn who is asking before an old repo path redirects.
 	r.Use(middleware.RepoAlias(services.Repo, optAuthMW))
 	r.Use(middleware.UserAlias(services.User))
+	r.Use(h.DeletedConversations(optAuthMW, r))
 
 	superadminMW := middleware.RequireSuperadmin(h.Forbidden)
 
@@ -394,6 +396,20 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Post("/{owner}/{repo}/issues/new", h.PageNewIssueSubmit)
 	r.With(authMW).Post("/{owner}/{repo}/issues/bulk", h.BulkIssues)
 	r.With(authMW).Post("/{owner}/{repo}/pulls/bulk", h.BulkPulls)
+	r.With(authMW).Post("/{owner}/{repo}/issues/delete", h.DeleteSeveral(model.ThreadKindIssue))
+	r.With(authMW).Post("/{owner}/{repo}/pulls/delete", h.DeleteSeveral(model.ThreadKindPull))
+	r.With(authMW).Post("/{owner}/{repo}/issues/{number}/delete", h.DeleteConversation(model.ThreadKindIssue))
+	r.With(authMW).Post("/{owner}/{repo}/issues/{number}/deletion-request", h.AskForDeletion(model.ThreadKindIssue))
+	r.With(authMW).Post("/{owner}/{repo}/issues/{number}/deletion-request/withdraw", h.WithdrawDeletionRequest(model.ThreadKindIssue))
+	r.With(authMW).Post("/{owner}/{repo}/issues/{number}/deletion-request/decline", h.DeclineDeletionRequest(model.ThreadKindIssue))
+	r.With(authMW).Post("/{owner}/{repo}/pulls/{number}/delete", h.DeleteConversation(model.ThreadKindPull))
+	r.With(authMW).Post("/{owner}/{repo}/pulls/{number}/deletion-request", h.AskForDeletion(model.ThreadKindPull))
+	r.With(authMW).Post("/{owner}/{repo}/pulls/{number}/deletion-request/withdraw", h.WithdrawDeletionRequest(model.ThreadKindPull))
+	r.With(authMW).Post("/{owner}/{repo}/pulls/{number}/deletion-request/decline", h.DeclineDeletionRequest(model.ThreadKindPull))
+	r.With(authMW).Post("/{owner}/{repo}/discussions/{number}/delete", h.DeleteConversation(model.ThreadKindDiscussion))
+	r.With(authMW).Post("/{owner}/{repo}/discussions/{number}/deletion-request", h.AskForDeletion(model.ThreadKindDiscussion))
+	r.With(authMW).Post("/{owner}/{repo}/discussions/{number}/deletion-request/withdraw", h.WithdrawDeletionRequest(model.ThreadKindDiscussion))
+	r.With(authMW).Post("/{owner}/{repo}/discussions/{number}/deletion-request/decline", h.DeclineDeletionRequest(model.ThreadKindDiscussion))
 	r.With(optAuthMW).Get("/{owner}/{repo}/issues/{number}", h.PageIssueDetail)
 	r.With(optAuthMW).Get("/{owner}/{repo}/pulls", h.PagePulls)
 	r.With(authMW).Get("/{owner}/{repo}/pulls/new", h.PageNewPull)
@@ -899,6 +915,17 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.Route("/fragments", func(r chi.Router) {
 		r.Use(optAuthMW)
 		r.Get("/{owner}/{repo}/issues/{number}/comments", h.IssueCommentsFragment)
+		r.Get("/{owner}/{repo}/issues/delete", h.BulkDeletionDialog(model.ThreadKindIssue))
+		r.Get("/{owner}/{repo}/pulls/delete", h.BulkDeletionDialog(model.ThreadKindPull))
+		r.Get("/{owner}/{repo}/issues/{number}/delete", h.DeletionDialog(model.ThreadKindIssue))
+		r.Get("/{owner}/{repo}/issues/{number}/deletion-request", h.AskForDeletionDialog(model.ThreadKindIssue))
+		r.Get("/{owner}/{repo}/issues/{number}/deletion-request/decline", h.DeclineDeletionDialog(model.ThreadKindIssue))
+		r.Get("/{owner}/{repo}/pulls/{number}/delete", h.DeletionDialog(model.ThreadKindPull))
+		r.Get("/{owner}/{repo}/pulls/{number}/deletion-request", h.AskForDeletionDialog(model.ThreadKindPull))
+		r.Get("/{owner}/{repo}/pulls/{number}/deletion-request/decline", h.DeclineDeletionDialog(model.ThreadKindPull))
+		r.Get("/{owner}/{repo}/discussions/{number}/delete", h.DeletionDialog(model.ThreadKindDiscussion))
+		r.Get("/{owner}/{repo}/discussions/{number}/deletion-request", h.AskForDeletionDialog(model.ThreadKindDiscussion))
+		r.Get("/{owner}/{repo}/discussions/{number}/deletion-request/decline", h.DeclineDeletionDialog(model.ThreadKindDiscussion))
 		r.Get("/{owner}/{repo}/tree/{ref}/*", h.FileTreeChildrenFragment)
 		r.With(h.VisiblePull).Get("/{owner}/{repo}/pulls/{number}/expand", h.PullDiffExpandFragment)
 	})

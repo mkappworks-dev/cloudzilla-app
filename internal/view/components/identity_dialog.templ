@@ -90,6 +90,9 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 		(function () {
 			var dlg = document.getElementById('cz-identity-dialog');
 			if (!dlg || typeof dlg.showModal !== 'function') return;
+			// A swap of #main-content brings a new dialog and runs this again: the listeners of the old one must go.
+			if (window.czIdentityListeners) window.czIdentityListeners.abort();
+			var listeners = window.czIdentityListeners = new AbortController();
 			var box = dlg.querySelector('form');
 			var okBtn = dlg.querySelector('[data-identity-ok]');
 			var lockBox = dlg.querySelector('[data-identity-locked]');
@@ -146,7 +149,7 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 				setDisabled();
 				dlg.returnValue = '';
 				dlg.showModal();
-			}, true);
+			}, { capture: true, signal: listeners.signal });
 
 			dlg.querySelector('[data-identity-cancel]').addEventListener('click', function () { dlg.close(); });
 
@@ -198,9 +201,9 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 				// A swap that replaces the form with its list leaves sourceElement pointing at the new markup.
 				if (!waitingForError || (ctx.sourceElement !== waitingForError && waitingForError.isConnected)) return;
 				setDisabled();
-				if (ctx.hx && ctx.hx.retarget) return;
+				if (ctx.hx && ctx.hx.retarget && waitingForError.isConnected) return;
 				finish();
-			});
+			}, { signal: listeners.signal });
 			document.addEventListener('htmx:after:swap', function (e) {
 				var ctx = e.detail.ctx;
 				if (!waitingForError || ctx.sourceElement !== waitingForError || !(ctx.hx && ctx.hx.retarget)) return;
@@ -230,7 +233,7 @@ templ ConfirmIdentityDialog(f ConfirmFactors) {
 					field.focus();
 					if (field.select) field.select();
 				}
-			});
+			}, { signal: listeners.signal });
 
 			function finish() {
 				var target = pending;

@@ -170,7 +170,7 @@ templ ProfileActivityRow(a ActivityRowData) {
 				if a.Kind == "push" {
 					<span class="text-muted-foreground">{ "Pushed " }</span><span>{ Count(a.CommitTotal, "commit", "commits") }</span><span class="text-muted-foreground">{ " to " }</span><span class="font-mono text-muted-foreground">{ a.Branch }</span>
 				} else {
-					<span class="text-muted-foreground">{ capitalize(activityVerb(a.Kind)) }</span>
+					<span class="text-muted-foreground">{ Capitalize(activityVerb(a.Kind)) }</span>
 					if a.Ref != "" {
 						<span class="text-muted-foreground">{ " " }</span><a href={ templ.SafeURL(a.RefURL) } class="font-medium hover:underline text-foreground">{ a.Ref }</a>
 					}
@@ -222,7 +222,7 @@ templ activityDetail(a ActivityRowData) {
 	}
 }
 
-func capitalize(s string) string {
+func Capitalize(s string) string {
 	return strings.ToUpper(s[:1]) + s[1:]
 }
 

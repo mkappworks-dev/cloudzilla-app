@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
@@ -39,7 +40,7 @@ func subjectOf(e *model.Event) (issue, pull *int) {
 	return nil, nil
 }
 
-// Record drops an event about a private pull request, or about an issue or comment deleted since, and leaves e.ID at 0.
+// Record drops an event about a private pull request, or about an item or comment deleted since, and leaves e.ID at 0.
 func (s *EventStore) Record(ctx context.Context, e *model.Event) error {
 	payload := e.Payload
 	if len(payload) == 0 {
@@ -47,12 +48,14 @@ func (s *EventStore) Record(ctx context.Context, e *model.Event) error {
 	}
 	issue, pull := subjectOf(e)
 	err := s.db.QueryRowContext(ctx,
-		`INSERT INTO events (actor_id, actor_name, repo_id, repo_name, owner_name, event_type, payload, issue_id, comment_id)
+		`INSERT INTO events (actor_id, actor_name, repo_id, repo_name, owner_name, event_type, payload, issue_id, comment_id, pull_id)
 		 SELECT $1::bigint, $2, $3::bigint, $4, $5, $6, $7::jsonb,
-		        (SELECT i.id FROM issues i WHERE i.repo_id = $3::bigint AND i.number = $9::int), $10::bigint
+		        (SELECT i.id FROM issues i WHERE i.repo_id = $3::bigint AND i.number = $9::int), $10::bigint,
+		        (SELECT p.id FROM pull_requests p WHERE p.repo_id = $3::bigint AND p.number = $8::int)
 		 WHERE NOT EXISTS (SELECT 1 FROM pull_requests p WHERE p.repo_id = $3::bigint AND p.number = $8::int
 		                     AND (p.head_list_id IS NOT NULL OR p.base_list_id IS NOT NULL))
 		   AND ($9::int IS NULL OR EXISTS (SELECT 1 FROM issues i WHERE i.repo_id = $3::bigint AND i.number = $9::int))
+		   AND ($8::int IS NULL OR EXISTS (SELECT 1 FROM pull_requests p WHERE p.repo_id = $3::bigint AND p.number = $8::int))
 		 RETURNING id`,
 		e.ActorID, e.ActorName, e.RepoID, e.RepoName, e.OwnerName, e.EventType, payload, pull, issue, e.CommentID,
 	).Scan(&e.ID)
@@ -60,7 +63,7 @@ func (s *EventStore) Record(ctx context.Context, e *model.Event) error {
 		return nil
 	}
 	var pgErr *pgconn.PgError
-	if errors.As(err, &pgErr) && (pgErr.ConstraintName == "events_comment_id_fkey" || pgErr.ConstraintName == "events_issue_id_fkey") {
+	if errors.As(err, &pgErr) && slices.Contains([]string{"events_comment_id_fkey", "events_issue_id_fkey", "events_pull_id_fkey"}, pgErr.ConstraintName) {
 		return nil
 	}
 	if err != nil {
@@ -74,8 +77,7 @@ const eventCols = `e.id, e.actor_id, e.actor_name, e.repo_id, e.repo_name, e.own
 	CASE WHEN e.event_type IN ('issue_opened', 'issue_closed')
 	     THEN e.payload || COALESCE((SELECT jsonb_build_object('title', ti.title) FROM issues ti WHERE ti.id = e.issue_id), '{}')
 	     WHEN e.event_type IN ('pr_opened', 'pr_merged', 'pr_closed')
-	     THEN e.payload || COALESCE((SELECT jsonb_build_object('title', tp.title) FROM pull_requests tp
-	         WHERE tp.repo_id = e.repo_id AND tp.number = (e.payload->>'number')::int), '{}')
+	     THEN e.payload || COALESCE((SELECT jsonb_build_object('title', tp.title) FROM pull_requests tp WHERE tp.id = e.pull_id), '{}')
 	     WHEN e.comment_id IS NULL THEN e.payload
 	     ELSE e.payload || jsonb_build_object('body', (
 	         SELECT CASE WHEN char_length(t.body) > 280 THEN left(t.body, 280) || '…' ELSE t.body END
@@ -92,8 +94,7 @@ func eventShown(e, u string) string {
 		    WHEN ` + e + `.event_type IN ('issue_opened', 'issue_closed') THEN
 		        EXISTS (SELECT 1 FROM issues ei WHERE ei.id = ` + e + `.issue_id AND ` + issueVisibleTo("ei", u) + `)
 		    WHEN ` + e + `.event_type IN ('pr_opened', 'pr_merged', 'pr_closed') THEN
-		        EXISTS (SELECT 1 FROM pull_requests ep WHERE ep.repo_id = ` + e + `.repo_id
-		                  AND ep.number = (` + e + `.payload->>'number')::int AND ` + pullVisibleTo("ep", u) + `)
+		        EXISTS (SELECT 1 FROM pull_requests ep WHERE ep.id = ` + e + `.pull_id AND ` + pullVisibleTo("ep", u) + `)
 		    WHEN ` + e + `.event_type = 'comment' THEN
 		        EXISTS (SELECT 1 FROM comments ec WHERE ec.id = ` + e + `.comment_id AND ec.deleted_at IS NULL
 		                  AND (EXISTS (SELECT 1 FROM issues ei WHERE ei.id = ec.issue_id AND ` + issueVisibleTo("ei", u) + `)

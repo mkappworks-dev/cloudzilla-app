@@ -181,6 +181,13 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 	}
 	filter.Menus = slices.Insert(filter.Menus, len(filter.Menus)-1, pullStatusMenu(q))
 
+	bulk := bulkSelect(canTriage, r, base+"/bulk", "pull requests", map[string]string{"open": "close", "ready": "close", "draft": "close", "closed": "reopen"}[stateFilter], allLabels, allMilestones, people)
+	var confirm components.ConfirmFactors
+	if bulk != nil && canManage {
+		bulk.DeleteURL = "/fragments" + base + "/delete"
+		confirm = h.confirmFactors(r, *callerID)
+	}
+
 	h.render(w, h.withAvatars(r, avatarNames...), pages.Pulls(view.PullsData{
 		BasePage:    h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "pull_requests", canManage),
 		Repo:        *repo,
@@ -201,7 +208,8 @@ func (h *Handler) PagePulls(w http.ResponseWriter, r *http.Request) {
 		MergedCount: counts.Merged,
 		ClosedCount: counts.Closed,
 		Rows:        rows,
-		Bulk:        bulkSelect(canTriage, r, base+"/bulk", "pull requests", map[string]string{"open": "close", "ready": "close", "draft": "close", "closed": "reopen"}[stateFilter], allLabels, allMilestones, people),
+		Bulk:        bulk,
+		Confirm:     confirm,
 	}))
 }
 

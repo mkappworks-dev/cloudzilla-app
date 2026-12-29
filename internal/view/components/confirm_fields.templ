@@ -2,6 +2,7 @@ package components
 
 import (
 	"regexp"
+	"strconv"
 	"time"
 )
 
@@ -205,5 +206,27 @@ templ ConfirmNameFieldAs(idPrefix, field, name string) {
 			class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring"
 		/>
 		<p id={ idPrefix + "-confirm-name-mismatch" } x-show="typed.trim() !== '' && typed !== want" x-cloak class="mt-1 text-[12px] text-destructive">{ "Doesn't match " + name }</p>
+	</div>
+}
+
+// ConfirmNumberField asks for a number: an item's own, with or without its "#", or how many are about to be deleted.
+templ ConfirmNumberField(idPrefix, field string, number int) {
+	{{ want, id := strconv.Itoa(number), idPrefix+"-confirm-number" }}
+	<div>
+		<label for={ id } class="block text-[12px] font-medium text-muted-foreground mb-1.5">
+			Type <span class="font-mono text-foreground">{ want }</span> to confirm
+			<span class="text-destructive" aria-hidden="true">*</span>
+		</label>
+		<input
+			id={ id }
+			name={ field }
+			type="text"
+			inputmode="numeric"
+			required
+			pattern={ `\s*#?` + want + `\s*` }
+			data-pattern-message={ "Doesn't match " + want }
+			autocomplete="off"
+			class="w-full bg-field border border-input rounded-md px-3 py-2 text-[13px] font-mono text-foreground focus:outline-hidden focus:border-ring aria-invalid:border-destructive"
+		/>
 	</div>
 }

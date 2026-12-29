@@ -105,6 +105,9 @@ type DiscussionDetailData struct {
 	OPReactions        []model.ReactionSummary
 	BodyHTML           string
 	CanWrite           bool
+	CanManage          bool
+	Confirm            components.ConfirmFactors
+	Deletion           DeletionStanding
 	ThreadSubscription ThreadSubscriptionData
 }
 

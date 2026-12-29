@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
@@ -111,16 +112,47 @@ func (s *WebhookStore) Update(ctx context.Context, wh *model.Webhook) error {
 	return err
 }
 
+// LogDelivery drops a delivery about an item deleted since, and leaves d.ID at 0.
 func (s *WebhookStore) LogDelivery(ctx context.Context, d *model.WebhookDelivery) error {
 	err := s.db.QueryRowContext(ctx,
-		`INSERT INTO webhook_deliveries (webhook_id, event, payload, response_code, response_body, error)
-		 VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-		d.WebhookID, d.Event, d.Payload, d.ResponseCode, d.ResponseBody, d.Error,
+		`INSERT INTO webhook_deliveries (webhook_id, event, payload, response_code, response_body, error, subject_repo_id, subject_kind, subject_number)
+		 SELECT $1::bigint, $2, $3, $4::int, $5, $6, $7::bigint, $8::text, $9::bigint
+		 WHERE $8::text IS NULL OR `+subjectLives+` RETURNING id`,
+		append([]any{d.WebhookID, d.Event, d.Payload, d.ResponseCode, d.ResponseBody, d.Error}, subjectArgs(d.Subject)...)...,
 	).Scan(&d.ID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
 	if err != nil {
 		return fmt.Errorf("webhook log delivery: %w", err)
 	}
 	return nil
+}
+
+var subjectLives = `(` + notDeleted("$7::bigint", "$8::text", "$9::bigint") + `
+	AND ($8::text <> '` + model.WebhookSubjectRun + `' OR EXISTS (SELECT 1 FROM workflow_runs WHERE id = $9::bigint FOR KEY SHARE)))`
+
+func subjectArgs(s model.WebhookSubject) []any {
+	if s.Kind == "" {
+		return []any{nil, nil, nil}
+	}
+	return []any{s.RepoID, s.Kind, s.Number}
+}
+
+// SubjectLives reports whether a waiting delivery may still be sent.
+func (s *WebhookStore) SubjectLives(ctx context.Context, subject model.WebhookSubject) (bool, error) {
+	if subject.Kind == "" {
+		return true, nil
+	}
+	var lives bool
+	err := s.db.QueryRowContext(ctx,
+		`SELECT NOT EXISTS (SELECT 1 FROM deleted_conversations WHERE repo_id = $1 AND kind = $2 AND number = $3)
+		    AND ($2 <> '`+model.WebhookSubjectRun+`' OR EXISTS (SELECT 1 FROM workflow_runs WHERE id = $3))`,
+		subject.RepoID, subject.Kind, subject.Number).Scan(&lives)
+	if err != nil {
+		return false, fmt.Errorf("webhook subject lives: %w", err)
+	}
+	return lives, nil
 }
 
 func (s *WebhookStore) ListDeliveries(ctx context.Context, webhookID int64) ([]model.WebhookDelivery, error) {
@@ -270,6 +302,17 @@ func (s *WebhookStore) PullIsPrivate(ctx context.Context, pullID int64) (bool, e
 		return false, fmt.Errorf("pull is private: %w", err)
 	}
 	return private, nil
+}
+
+func (s *WebhookStore) WasDeletedVisible(ctx context.Context, repoID int64, kind string, number int) (bool, error) {
+	var visible bool
+	err := s.db.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM deleted_conversations WHERE repo_id = $1 AND kind = $2 AND number = $3 AND NOT was_hidden)`,
+		repoID, kind, number).Scan(&visible)
+	if err != nil {
+		return false, fmt.Errorf("was deleted visible: %w", err)
+	}
+	return visible, nil
 }
 
 // An issue that no longer exists is not public.

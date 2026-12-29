@@ -1,0 +1,43 @@
+package pages
+
+import (
+	"strconv"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
+)
+
+func deletedTitle(data view.DeletedPageData) string {
+	return components.Capitalize(data.Noun) + " #" + strconv.Itoa(data.Number) + " was deleted"
+}
+
+templ Deleted(data view.DeletedPageData) {
+	@layout.Base(data.BasePage, deletedTitle(data)+" · "+data.Owner+"/"+data.RepoName) {
+		<div class="max-w-md mx-auto mt-20 max-sm:mt-8 rounded-md border border-border bg-card p-10 max-sm:p-6 text-center" data-palette-forget={ data.ListURL + "/" + strconv.Itoa(data.Number) }>
+			<svg class="mx-auto text-muted-foreground" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"></path></svg>
+			<h1 class="mt-4 text-xl font-semibold tracking-tight">{ deletedTitle(data) }</h1>
+			<p class="mt-2 text-[13px] text-muted-foreground">
+				Deleted on <time datetime={ timefmt.ISO(data.DeletedAt) } data-local-time="date">{ timefmt.Date(data.DeletedAt) }</time>
+				if data.DeletedBy != "" {
+					by <a href={ templ.SafeURL("/" + data.DeletedBy) } class="text-foreground hover:underline">{ data.DeletedBy }</a>
+				}
+			</p>
+			if data.CanManage {
+				<p class="mt-3 text-[12px] text-muted-foreground">
+					if data.WasHidden {
+						It was private. To everyone but administrators, this address looks as if nothing was ever here.
+					} else {
+						Only administrators see who deleted it.
+					}
+				</p>
+			}
+			<p class="mt-5">
+				@components.LinkButton(data.ListURL, components.ButtonOutline, components.ButtonSizeDefault, nil) {
+					Go to { data.ListName }
+				}
+			</p>
+		</div>
+	}
+}

@@ -25,4 +25,16 @@ type WebhookDelivery struct {
 	DeliveredAt  time.Time  `db:"delivered_at"   json:"delivered_at"`
 	AttemptCount int        `db:"attempt_count"  json:"attempt_count"`
 	NextRetryAt  *time.Time `db:"next_retry_at"  json:"next_retry_at,omitempty"`
+
+	Subject WebhookSubject `json:"-"`
+}
+
+const WebhookSubjectRun = "run"
+
+// WebhookSubject is the item or Run a delivery is about. Kind is a ThreadKind* value or WebhookSubjectRun, whose Number is
+// the Run's ID, or empty for a delivery about anything else.
+type WebhookSubject struct {
+	RepoID int64
+	Kind   string
+	Number int64
 }

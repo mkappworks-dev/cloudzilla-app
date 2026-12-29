@@ -236,3 +236,16 @@ const (
 	AuditActionLDAPRoleDemote  = "sso.ldap.demote"
 	AuditActionLDAPSyncAbandon = "sso.ldap.sync_abandon"
 )
+
+const (
+	AuditTargetIssue      = "issue"
+	AuditTargetDiscussion = "discussion"
+
+	AuditActionIssueDelete      = "issue.delete"
+	AuditActionPullDelete       = "pull.delete"
+	AuditActionDiscussionDelete = "discussion.delete"
+
+	AuditActionDeletionRequest  = "deletion.request"
+	AuditActionDeletionWithdraw = "deletion.withdraw"
+	AuditActionDeletionDecline  = "deletion.decline"
+)

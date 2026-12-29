@@ -36,7 +36,8 @@ type PullsData struct {
 	ClosedCount int
 	Rows        []components.PullTableRowData
 
-	Bulk *components.BulkSelectData
+	Bulk    *components.BulkSelectData
+	Confirm components.ConfirmFactors // For Bulk.DeleteURL.
 }
 
 // owner is "" for an item from a query that doesn't name its repo, which is then the page's own.
@@ -163,7 +164,10 @@ type PullDetailData struct {
 	Activity           []ActivityItem
 	Conversations      ConversationList
 	// Nil for a visible pull request.
-	Audience *PullAudience
+	Audience  *PullAudience
+	CanManage bool
+	Confirm   components.ConfirmFactors
+	Deletion  DeletionStanding
 }
 
 type PullCommitsData struct {

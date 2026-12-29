@@ -36,7 +36,8 @@ type IssuesData struct {
 	OpenCount   int
 	ClosedCount int
 
-	Bulk *components.BulkSelectData
+	Bulk    *components.BulkSelectData
+	Confirm components.ConfirmFactors // For Bulk.DeleteURL.
 }
 
 type IssueDetailData struct {
@@ -59,6 +60,8 @@ type IssueDetailData struct {
 	Collaborators      []string
 	CanWrite           bool
 	CanManage          bool
+	Confirm            components.ConfirmFactors
+	Deletion           DeletionStanding
 	ThreadSubscription ThreadSubscriptionData
 }
 
