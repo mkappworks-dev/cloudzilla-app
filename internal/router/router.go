@@ -43,8 +43,9 @@ const (
 const logSearchPerMinute = 60
 
 const (
-	symbolLookupsPerMinute = 60
-	symbolRepeatsPerMinute = 120
+	symbolLookupsPerMinute  = 60
+	symbolSearchesPerMinute = 120
+	symbolRepeatsPerMinute  = 120
 )
 
 // Device login codes are unauthenticated, so the per-IP budget caps how many an address can mint.
@@ -65,8 +66,8 @@ const (
 	requestHighlightTime  = time.Second
 )
 
-func symbolLimits(onLimited http.HandlerFunc) func(http.Handler) http.Handler {
-	first := middleware.PersonRateLimit(symbolLookupsPerMinute, time.Minute, onLimited)
+func symbolLimits(perMinute int, onLimited http.HandlerFunc) func(http.Handler) http.Handler {
+	first := middleware.PersonRateLimit(perMinute, time.Minute, onLimited)
 	again := middleware.PersonRateLimit(symbolRepeatsPerMinute, time.Minute, onLimited)
 	return func(next http.Handler) http.Handler {
 		firstTime, repeated := first(next), again(next)
@@ -411,7 +412,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Get("/{owner}/{repo}/tree/{ref}/*", h.PageTree)
 	r.With(optAuthMW).Get("/{owner}/{repo}/blob/{ref}/*", h.PageBlob)
 	r.With(optAuthMW).Get("/{owner}/{repo}/blame/{ref}/*", h.PageBlame)
-	r.With(optAuthMW, symbolLimits(h.RateLimited)).Get("/{owner}/{repo}/symbols/{sha}", h.SymbolsFragment)
+	r.With(optAuthMW, symbolLimits(symbolLookupsPerMinute, h.RateLimited)).Get("/{owner}/{repo}/symbols/{sha}", h.SymbolsFragment)
+	r.With(optAuthMW, symbolLimits(symbolSearchesPerMinute, h.RateLimited)).Get("/{owner}/{repo}/symbols/{sha}/search", h.SymbolSearchFragment)
 	r.With(optAuthMW).Get("/{owner}/{repo}/raw/{ref}/*", h.RawFile)
 	r.With(authMW).Get("/{owner}/{repo}/new/{ref}", h.PageNewFile)
 	r.With(authMW).Get("/{owner}/{repo}/new/{ref}/*", h.PageNewFile)

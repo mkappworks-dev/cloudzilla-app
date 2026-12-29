@@ -267,6 +267,9 @@ func TestSymbols_TurnedOff(t *testing.T) {
 			if code, _ := p.lookup(sha, p.token, at("a.go", 3, 5)); (code == http.StatusOK) != on || !on && code != http.StatusNotFound {
 				t.Errorf("lookup answered %d", code)
 			}
+			if code := p.get(p.base+"/symbols/"+sha+"/search?q=ff", p.token).Code; (code == http.StatusOK) != on || !on && code != http.StatusNotFound {
+				t.Errorf("search answered %d", code)
+			}
 
 			settings := p.page(p.base + "/settings")
 			locked := !c.configured || !c.instance
@@ -297,5 +300,66 @@ func TestSymbols_RateLimit(t *testing.T) {
 	}
 	if rr := p.get(path, ""); rr.Code != http.StatusOK {
 		t.Errorf("somebody else: %d", rr.Code)
+	}
+}
+
+func TestSymbolSearch(t *testing.T) {
+	p := newSymbolPages(t)
+	files := "package a\n\nfunc ParseConfigFile() {}\n\ntype T struct{ parse int }\n"
+	for i := range 25 {
+		files += fmt.Sprintf("\nfunc pageNumber%d() {}\n", i)
+	}
+	sha := p.commit("main", "dir/<a>.go", files)
+	search := p.base + "/symbols/" + sha + "/search?"
+	ask := func(query, token string) (int, string) {
+		t.Helper()
+		for range 100 {
+			rr := p.get(search+query, token)
+			if !strings.Contains(rr.Body.String(), "data-symbol-again") {
+				return rr.Code, rr.Body.String()
+			}
+			query += "&again=1"
+			time.Sleep(20 * time.Millisecond)
+		}
+		t.Fatal("still reading")
+		return 0, ""
+	}
+	_, body := ask("q=pCF", "")
+	p.contains("starts of words", body, `role="option"`, `data-name="ParseConfigFile"`, `data-path="dir/&lt;a&gt;.go"`, ">P</b>arse<b", ">C</b>onfig<b", ">F</b>ile", ">function<")
+	if strings.Contains(body, "data-symbol-more") {
+		t.Error("says there are more")
+	}
+	_, body = ask("q=page", p.token)
+	p.contains("many", body, "data-symbol-more")
+	if n := strings.Count(body, `role="option"`); n != service.SymbolNamesMax {
+		t.Errorf("%d names", n)
+	}
+	for _, query := range []string{"", "q=p", "q=%25%25", "q=" + strings.Repeat("a", 201)} {
+		if code, _ := ask(query, p.token); code != http.StatusNoContent {
+			t.Errorf("%q: %d", query, code)
+		}
+	}
+	if rr := p.get(p.base+"/symbols/"+strings.Repeat("1", 40)+"/search?q=page", p.token); rr.Code != http.StatusNotFound {
+		t.Errorf("a missing commit: %d", rr.Code)
+	}
+}
+
+func TestSymbolSearch_RateLimit(t *testing.T) {
+	p := newSymbolPages(t)
+	sha := p.commit("main", "a.go", "package a\n\nfunc F(n int) { _ = n }\n")
+	path := p.base + "/symbols/" + sha + "/search?q=zz"
+	for i := range 120 {
+		if rr := p.get(path, p.token); rr.Code != http.StatusOK {
+			t.Fatalf("search %d: %d", i, rr.Code)
+		}
+	}
+	if rr := p.get(path, p.token); rr.Code != http.StatusTooManyRequests {
+		t.Errorf("search 121: %d", rr.Code)
+	}
+	if rr := p.get(path+"&again=1", p.token); rr.Code != http.StatusOK {
+		t.Errorf("asking again: %d", rr.Code)
+	}
+	if rr := p.get(p.base+"/symbols/"+sha+"?"+at("a.go", 3, 7).Encode(), p.token); rr.Code != http.StatusOK {
+		t.Errorf("a lookup: %d", rr.Code)
 	}
 }

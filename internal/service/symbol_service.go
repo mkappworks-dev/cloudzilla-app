@@ -69,7 +69,19 @@ type SymbolFilePlaces struct {
 	Places []SymbolPlace
 }
 
+// SymbolReach says how much of the commit an answer covers.
+type SymbolReach struct {
+	Scope       SymbolScope
+	Reason      SymbolReason
+	Folder      string
+	FolderCut   bool
+	Done, Total int
+}
+
+func (r *SymbolReach) Reading() bool { return r.Scope == SymbolsReading }
+
 type SymbolAnswer struct {
+	SymbolReach
 	Name            string
 	Here            symbols.Position
 	Local           bool
@@ -77,14 +89,7 @@ type SymbolAnswer struct {
 	MoreDefinitions bool
 	References      []SymbolFilePlaces
 	MoreReferences  bool
-	Scope           SymbolScope
-	Reason          SymbolReason
-	Folder          string
-	FolderCut       bool
-	Done, Total     int
 }
-
-func (a *SymbolAnswer) Reading() bool { return a.Scope == SymbolsReading }
 
 func (a *SymbolAnswer) ReferenceCount() int {
 	n := 0
@@ -94,28 +99,32 @@ func (a *SymbolAnswer) ReferenceCount() int {
 	return n
 }
 
-func (s *SymbolService) Lookup(ctx context.Context, v RefView, sha string, q SymbolQuery) (*SymbolAnswer, error) {
+func (s *SymbolService) seenCommit(ctx context.Context, v RefView, sha string) (*gogit.Repository, *object.Commit, error) {
 	hash := plumbing.NewHash(sha)
 	repo, err := s.code.openView(ctx, v)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if !plumbing.IsHash(sha) {
-		return nil, ErrRefNotFound
+		return nil, nil, ErrRefNotFound
 	}
 	if sees, err := v.SeesCommit(ctx, hash); err != nil {
-		return nil, err
+		return nil, nil, err
 	} else if !sees {
-		return nil, ErrRefNotFound
+		return nil, nil, ErrRefNotFound
 	}
 	commit, err := repo.CommitObject(hash)
 	if errors.Is(err, plumbing.ErrObjectNotFound) {
-		return nil, ErrRefNotFound
+		return nil, nil, ErrRefNotFound
 	}
+	return repo, commit, err
+}
+
+func (s *SymbolService) Lookup(ctx context.Context, v RefView, sha string, q SymbolQuery) (*SymbolAnswer, error) {
+	repo, commit, err := s.seenCommit(ctx, v, sha)
 	if err != nil {
 		return nil, err
 	}
-
 	target, found, err := s.target(ctx, commit, q)
 	if err != nil {
 		return nil, err
@@ -137,7 +146,14 @@ func (s *SymbolService) Lookup(ctx context.Context, v RefView, sha string, q Sym
 		l.openFile()
 		return l.finish(ctx)
 	}
-	if err := l.search(ctx, v.repo, q.MayBuild); err != nil {
+	reach, listing, err := s.cover(ctx, v, repo, commit, q.Path, q.MayBuild)
+	if err != nil {
+		return nil, err
+	}
+	l.answer.SymbolReach = reach
+	if reach.Reading() {
+		l.openFile()
+	} else if err := l.searchListing(ctx, listing); err != nil {
 		return nil, err
 	}
 	return l.finish(ctx)
@@ -209,41 +225,39 @@ func (l *symbolLookup) openFile() {
 	l.add(l.openPath, l.target.Places)
 }
 
-func (l *symbolLookup) search(ctx context.Context, repo *model.Repository, mayBuild bool) error {
-	s := l.svc
-	key := symbolCommit{l.repoID, l.commit.Hash}
-	listing, err := s.listing(ctx, l.repoID, l.repo, l.commit)
+// cover gives the files an answer can speak for, and starts reading the commit when nothing has yet.
+func (s *SymbolService) cover(ctx context.Context, v RefView, repo *gogit.Repository, commit *object.Commit, openPath string, mayBuild bool) (SymbolReach, *symbolListing, error) {
+	key := symbolCommit{v.repoID(), commit.Hash}
+	listing, err := s.listing(ctx, key.repoID, repo, commit)
 	if err != nil {
-		return err
+		return SymbolReach{}, nil, err
 	}
 	if listing.tooLarge {
-		return l.searchFolder(ctx, repo, SymbolTooLarge)
+		return s.coverFolder(ctx, v.repo, commit, openPath, SymbolTooLarge)
 	}
 	build := s.building(key)
 	if build == nil && !listing.complete.Load() {
-		missing, err := s.store.Missing(ctx, l.repoID, listing.blobs())
+		missing, err := s.store.Missing(ctx, key.repoID, listing.blobs())
 		switch {
 		case err != nil:
-			return err
+			return SymbolReach{}, nil, err
 		case len(missing) == 0:
 			listing.complete.Store(true)
 		case !mayBuild:
-			return l.searchFolder(ctx, repo, SymbolVisitor)
+			return s.coverFolder(ctx, v.repo, commit, openPath, SymbolVisitor)
 		case s.justFailed(key):
-			return l.searchFolder(ctx, repo, SymbolFailed)
+			return s.coverFolder(ctx, v.repo, commit, openPath, SymbolFailed)
 		default:
 			var room bool
-			if build, room = s.start(repo, l.commit.Hash, listing, folderOf(l.openPath), len(missing)); !room {
-				return l.searchFolder(ctx, repo, SymbolBusy)
+			if build, room = s.start(v.repo, commit.Hash, listing, folderOf(openPath), len(missing)); !room {
+				return s.coverFolder(ctx, v.repo, commit, openPath, SymbolBusy)
 			}
 		}
 	}
 	if build != nil && !build.wait(ctx) {
-		l.answer.Scope, l.answer.Total, l.answer.Done = SymbolsReading, build.total, int(build.done.Load())
-		l.openFile()
-		return nil
+		return SymbolReach{Scope: SymbolsReading, Total: build.total, Done: int(build.done.Load())}, listing, nil
 	}
-	return l.searchListing(ctx, listing)
+	return SymbolReach{}, listing, nil
 }
 
 func (b *symbolBuild) wait(ctx context.Context) bool {
@@ -264,46 +278,46 @@ func folderOf(filePath string) string {
 	return ""
 }
 
-func (l *symbolLookup) searchFolder(ctx context.Context, repo *model.Repository, why SymbolReason) error {
-	l.answer.Scope, l.answer.Reason, l.answer.Folder = SymbolsFolder, why, folderOf(l.openPath)
-	tree, err := l.commit.Tree()
+func (s *SymbolService) coverFolder(ctx context.Context, repo *model.Repository, commit *object.Commit, openPath string, why SymbolReason) (SymbolReach, *symbolListing, error) {
+	reach := SymbolReach{Scope: SymbolsFolder, Reason: why, Folder: folderOf(openPath)}
+	tree, err := commit.Tree()
 	if err != nil {
-		return err
+		return reach, nil, err
 	}
-	if l.answer.Folder != "" {
-		if tree, err = tree.Tree(l.answer.Folder); errors.Is(err, object.ErrDirectoryNotFound) {
-			return nil
+	if reach.Folder != "" {
+		if tree, err = tree.Tree(reach.Folder); errors.Is(err, object.ErrDirectoryNotFound) {
+			return reach, newSymbolListing(nil), nil
 		} else if err != nil {
-			return err
+			return reach, nil, err
 		}
 	}
 	var files []symbolPath
 	for i := range tree.Entries {
 		e := &tree.Entries[i]
-		if b, ok := symbolEntry(e); ok && len(l.answer.Folder)+1+len(e.Name) <= maxTreePath {
+		if b, ok := symbolEntry(e); ok && len(reach.Folder)+1+len(e.Name) <= maxTreePath {
 			if len(files) == symbolFolderFiles {
-				l.answer.FolderCut = true
+				reach.FolderCut = true
 				break
 			}
-			files = append(files, symbolPath{path.Join(l.answer.Folder, e.Name), b})
+			files = append(files, symbolPath{path.Join(reach.Folder, e.Name), b})
 		}
 	}
 	listing := newSymbolListing(files)
-	l.svc.touch(ctx, l.repoID, listing.blobs())
+	s.touch(ctx, repo.ID, listing.blobs())
 	limited, cancel := context.WithTimeout(ctx, symbolFolderTimeout)
 	defer cancel()
-	objects, err := l.svc.openForReading(ctx, repo)
+	objects, err := s.openForReading(ctx, repo)
 	if err != nil {
-		return err
+		return reach, nil, err
 	}
-	err = l.svc.read(limited, l.repoID, objects, listing, l.answer.Folder, func(int, int) {})
+	err = s.read(limited, repo.ID, objects, listing, reach.Folder, func(int, int) {})
 	if err != nil {
 		if ctx.Err() != nil || limited.Err() == nil {
-			return err
+			return reach, nil, err
 		}
-		l.answer.FolderCut = true
+		reach.FolderCut = true
 	}
-	return l.searchListing(ctx, listing)
+	return reach, listing, nil
 }
 
 func (l *symbolLookup) searchListing(ctx context.Context, listing *symbolListing) error {

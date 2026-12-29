@@ -105,32 +105,7 @@ templ SymbolContent(r SymbolResults) {
 				<span>Reading the rest of the repository… <span aria-hidden="true"><span class="tabular-nums">{ Thousands(r.Done) } of { Thousands(r.Total) }</span> files</span></span>
 			</p>
 		case service.SymbolsFolder:
-			@symbolNote() {
-				switch r.Reason {
-					case service.SymbolTooLarge:
-						This repository is too large to search in full.
-					case service.SymbolBusy:
-						The server is reading other repositories.
-					case service.SymbolVisitor:
-						Only people who are signed in can search all of this commit.
-					case service.SymbolFailed:
-						The rest of the repository couldn’t be read.
-				}
-				if r.FolderCut {
-					Showing part of
-				} else {
-					Showing
-				}
-				if r.Folder == "" {
-					the top folder
-				} else {
-					<span class="font-mono break-all">{ r.Folder }</span>
-				}
-				only.
-				if r.Reason == service.SymbolBusy || r.Reason == service.SymbolFailed {
-					@symbolRetry()
-				}
-			}
+			@symbolFolderNote(r.SymbolReach)
 	}
 	if r.Nothing() {
 		<p class="px-4 py-8 text-center text-[12.5px] text-muted-foreground">
@@ -199,6 +174,75 @@ templ SymbolContent(r SymbolResults) {
 			</p>
 		}
 	}
+}
+
+templ symbolFolderNote(r service.SymbolReach) {
+	@symbolNote() {
+		switch r.Reason {
+			case service.SymbolTooLarge:
+				This repository is too large to search in full.
+			case service.SymbolBusy:
+				The server is reading other repositories.
+			case service.SymbolVisitor:
+				Only people who are signed in can search all of this commit.
+			case service.SymbolFailed:
+				The rest of the repository couldn’t be read.
+		}
+		if r.FolderCut {
+			Showing part of
+		} else {
+			Showing
+		}
+		if r.Folder == "" {
+			the top folder
+		} else {
+			<span class="font-mono break-all">{ r.Folder }</span>
+		}
+		only.
+		if r.Reason == service.SymbolBusy || r.Reason == service.SymbolFailed {
+			@symbolRetry()
+		}
+	}
+}
+
+templ SymbolNames(r *service.SymbolNames) {
+	switch r.Scope {
+		case service.SymbolsReading:
+			<p role="status" data-symbol-again class="flex items-start gap-2 border-b border-border bg-muted/40 px-4 py-2 text-[12.5px] text-muted-foreground">
+				<span class="mt-[3px]">
+					@symbolSpinner()
+				</span>
+				<span>Reading the repository… <span aria-hidden="true"><span class="tabular-nums">{ Thousands(r.Done) } of { Thousands(r.Total) }</span> files.</span> More names may follow.</span>
+			</p>
+		case service.SymbolsFolder:
+			@symbolFolderNote(r.SymbolReach)
+	}
+	<ul data-symbol-names data-symbol-folder?={ r.Scope == service.SymbolsFolder } data-symbol-more?={ r.More }>
+		for _, n := range r.Names {
+			{{ dir, file := splitDir(n.File) }}
+			<li role="option" data-name={ n.Name } data-path={ n.File } class="cursor-pointer px-4 py-1.5 max-lg:py-2.5 hover:bg-accent aria-selected:bg-accent">
+				<span class="flex items-baseline gap-3 min-w-0">
+					<span class="min-w-0 truncate font-mono text-[12.5px] text-foreground/85">
+						for _, p := range n.Parts {
+							if p.Matched {
+								<b class="font-semibold text-foreground underline decoration-primary decoration-2 underline-offset-[3px]">{ p.Text }</b>
+							} else {
+								{ p.Text }
+							}
+						}
+					</span>
+					<span class="shrink-0 text-[12px] text-muted-foreground">{ string(n.Kind) }</span>
+					<span class="ml-auto min-w-0 max-w-[55%] truncate text-right font-mono text-[12px] text-muted-foreground">
+						if n.Count > 1 {
+							<span class="font-sans">{ countOrMore(n.Count, n.AtLeast) } definitions</span>
+						} else {
+							<span class="max-sm:hidden">{ dir }</span>{ file }
+						}
+					</span>
+				</span>
+			</li>
+		}
+	</ul>
 }
 
 templ symbolNote() {
