@@ -23,11 +23,6 @@ runs golangci-lint a second time with `--build-tags dev`, Build runs `go build -
 `go test -tags dev ./internal/assets/`. Plain `go vet ./...` is not the check: it flags unkeyed struct literals in
 generated templ code, which golangci-lint skips as generated. See [dev-loop](./dev-loop.md).
 
-**Decision comments** (`.github/workflows/decisions.yml`) runs `tools/decisions` on a pull request. It fails when a
-`DECISION:` comment was removed or its text changed, unless the description has a line
-`Decision removed: <what>. <why>`; moving or rewrapping one passes. Markdown and generated `_templ.go` files don't
-count. Run it on your commits with `go run ./tools/decisions origin/main`.
-
 ## Secret scanning tests
 
 The push-protection tests push real packs, built by `internal/testutil/pushclient.go`, through both transports and

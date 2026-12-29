@@ -84,8 +84,7 @@ loss could cause a bug, a security hole or lost data. It says what must stay tru
 
 - Never remove or change one in a cleanup, even when asked to "remove all comments". It goes only with the code or
   feature it protects, or when the user reverses the decision. Moving it unchanged is fine.
-- When one goes or changes, the PR description needs a line `Decision removed: <what>. <why>`, or the
-  `Decision comments` check fails.
+- When one goes or changes, say so in the PR description: `Decision removed: <what>. <why>`.
 - Mark sparingly. Unmarked comments can be removed freely.
 
 ## Subsystem docs
