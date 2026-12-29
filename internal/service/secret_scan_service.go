@@ -117,7 +117,7 @@ func (s *SecretScanService) ScanRepo(ctx context.Context, repo *model.Repository
 	return w.opened, w.incomplete, err
 }
 
-// Below go-git's default of 96 MiB on purpose: a few large files that change often are then slower to read.
+// Far below go-git's default of 96 MiB: memory matters more here than reading speed.
 func openForScan(dir string, maxBlobBytes int) (storage.Storer, error) {
 	repo, err := gogit.Open(filesystem.NewStorage(osfs.New(dir), cache.NewObjectLRU(scanObjectCache)), nil)
 	if err != nil {
@@ -132,8 +132,7 @@ type scanStorer struct {
 	maxBlobBytes int64
 }
 
-// go-git loads a loose file whole before its size can be checked. Its LargeObjectThreshold avoids that, but makes some
-// packed files very slow to read.
+// Not go-git's LargeObjectThreshold, which also avoids loading a huge loose file but makes some packed ones very slow.
 func (s *scanStorer) EncodedObject(t plumbing.ObjectType, h plumbing.Hash) (plumbing.EncodedObject, error) {
 	if t == plumbing.BlobObject {
 		if size, err := objectSize(s.repo, h); err == nil && size > s.maxBlobBytes {
