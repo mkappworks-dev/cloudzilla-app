@@ -884,6 +884,9 @@ func (s *RepoStore) Delete(ctx context.Context, repoID int64, ownerName string, 
 		return fmt.Errorf("soft delete repo: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM users WHERE id = $1 FOR KEY SHARE`, deletedByID); err != nil {
+		return fmt.Errorf("soft delete repo: %w", err)
+	}
 	res, err := tx.ExecContext(ctx,
 		`UPDATE repositories SET deleted_at = $3, deleted_by = $2, updated_at = NOW()
 		 WHERE id = $1 AND owner_name = $4 AND deleted_at IS NULL`,

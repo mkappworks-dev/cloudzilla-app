@@ -120,7 +120,11 @@ func (s *DeletionStore) Purge(ctx context.Context, repoID int64, kind string, nu
 	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM users WHERE id = $1 FOR KEY SHARE`, by); err != nil {
 		return nil, left, fmt.Errorf("purge: administrator: %w", err)
 	}
-	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM repositories WHERE id = $1 FOR KEY SHARE`, repoID); err != nil {
+	repositoryLock := "KEY SHARE"
+	if kind == model.ThreadKindPull {
+		repositoryLock = "NO KEY UPDATE" // purgePull updates the repository
+	}
+	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM repositories WHERE id = $1 FOR `+repositoryLock, repoID); err != nil {
 		return nil, left, fmt.Errorf("purge: repository: %w", err)
 	}
 	item, err := readConversation(ctx, tx, repoID, kind, number, "FOR UPDATE OF t")
