@@ -2127,8 +2127,8 @@ func switcherAllAttrs(total int, noun, short, base string) templ.Attributes {
 }
 
 // "" when the page's markdown editors can't upload.
-// DECISION: the wiki takes no uploads, because its pages live in git, where the attachment sweep can't see what they
-// reference and would delete it. Remove only if the sweep reads wikis.
+// DECISION(wiki-uploads): the wiki takes no uploads, because its pages live in git, where the attachment sweep can't
+// see what they reference and would delete it. Remove only if the sweep reads wikis.
 func attachmentsURL(base view.BasePage) string {
 	if base.CurrentUser == nil || base.RepoSubnav == nil || base.RepoSubnav.Active == "wiki" {
 		return ""

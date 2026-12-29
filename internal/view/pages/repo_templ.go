@@ -4111,8 +4111,9 @@ func emptyRepoCommands(ref, title string) templ.Component {
 
 var shellPlain = regexp.MustCompile(`^[A-Za-z0-9._/@+=:,-]+$`)
 
-// DECISION: a value in a command that the reader will paste into a shell is quoted: git allows ;, $, | and backticks in
-// branch names, and a writer picks the default branch that other writers copy. Remove only together with those commands.
+// DECISION(shell-quoting): a value in a command that the reader will paste into a shell is quoted: git allows ;, $, |
+// and backticks in branch names, and a writer picks the default branch that other writers copy. Remove only together
+// with those commands.
 func shellArg(s string) string {
 	if shellPlain.MatchString(s) {
 		return s

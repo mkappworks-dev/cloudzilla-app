@@ -100,8 +100,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.Use(middleware.ClientIP(trustedProxies))
 	r.Use(h.Recoverer)
 	r.Use(middleware.Logger)
-	// DECISION: ahead of rate limiting and the setup redirect, so a refused address spends no budget and learns nothing.
-	// Remove only together with the IP allowlist.
+	// DECISION(ip-allowlist-first): ahead of rate limiting and the setup redirect, so a refused address spends no budget
+	// and learns nothing. Remove only together with the IP allowlist.
 	r.Use(middleware.IPAllowlist(services.IPGate))
 	// After the logs above, which show the path as sent and so who still calls the old ones.
 	r.Use(middleware.APIAlias)
@@ -141,8 +141,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	workflowTokens := middleware.WithWorkflowTokens(services.CIRunner)
 	authMW := middleware.Auth(cfg.Auth.JWTSecret, cfg.Auth.CookieName, services.AccessToken, services.OAuthApp, h.Unauthorized, sessions, workflowTokens, adminMode)
 	optAuthMW := middleware.OptionalAuth(cfg.Auth.JWTSecret, cfg.Auth.CookieName, services.AccessToken, services.OAuthApp, sessions, workflowTokens, adminMode)
-	// DECISION: Git transport never honours admin mode, which is for the web UI only. Remove only if admin mode is meant to
-	// reach Git.
+	// DECISION(git-no-admin-mode): Git transport never honours admin mode, which is for the web UI only. Remove only if
+	// admin mode is meant to reach Git.
 	gitAuthMW := middleware.OptionalAuth(cfg.Auth.JWTSecret, cfg.Auth.CookieName, services.AccessToken, services.OAuthApp, sessions, workflowTokens)
 	apiBodyLimit := middleware.MaxBodySize(1 << 20)
 	// optAuthMW runs again on a 404 only, to learn who is asking before an old repo path redirects.
@@ -1051,8 +1051,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		})
 	})
 
-	// DECISION: Git and LFS routes drop cookies, so that a session can never act here, because they skip the CSRF check.
-	// Remove only if they stop skipping it.
+	// DECISION(csrf): Git and LFS routes drop cookies, so that a session can never act here, because they skip the CSRF
+	// check. Remove only if they stop skipping it.
 	noCookieGitMW := func(next http.HandlerFunc) http.Handler {
 		authed := gitAuthMW(next)
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1060,8 +1060,8 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 			authed.ServeHTTP(w, r)
 		})
 	}
-	// DECISION: these patterns and the CSRF exemptions, isGitEndpoint and isLFSPath in internal/middleware, must match.
-	// Remove only together with the exemptions.
+	// DECISION(git-route-patterns): these patterns and the CSRF exemptions, isGitEndpoint and isLFSPath in
+	// internal/middleware, must match. Remove only together with the exemptions.
 	r.Handle("GET /{owner}/{repo}/info/refs", noCookieGitMW(h.GitInfoRefs))
 	r.Handle("POST /{owner}/{repo}/git-upload-pack", noCookieGitMW(h.GitUploadPack))
 	r.Handle("POST /{owner}/{repo}/git-receive-pack", noCookieGitMW(h.GitReceivePack))

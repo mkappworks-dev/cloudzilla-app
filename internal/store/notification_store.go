@@ -21,8 +21,8 @@ const (
 	NotifFilterSaved  = "saved"
 )
 
-// DECISION: always a fixed SQL fragment, never one built from input, which would allow SQL injection. Remove only if the
-// queries that use it stop concatenating it.
+// DECISION(filter-sql): always a fixed SQL fragment, never one built from input, which would allow SQL injection.
+// Remove only if the queries that use it stop concatenating it.
 func filterClause(filter string) string {
 	switch filter {
 	case NotifFilterUnread:
@@ -44,8 +44,8 @@ const (
 
 // Mention is a property of the notification; the others are the user's standing on the thread now, not when the
 // notification was sent.
-// DECISION: always a fixed SQL fragment, never one built from input, which would allow SQL injection. Remove only if the
-// queries that use it stop concatenating it.
+// DECISION(reason-sql): always a fixed SQL fragment, never one built from input, which would allow SQL injection.
+// Remove only if the queries that use it stop concatenating it.
 func reasonClause(reason string) string {
 	switch reason {
 	case NotifReasonMention:
@@ -69,8 +69,9 @@ func reasonClause(reason string) string {
 	return ""
 }
 
-// DECISION: checked on every read, not only when a notification is created, since a role or an invite can be lost and an
-// issue or a branch made private later. Remove only if losing access deletes the notifications.
+// DECISION(notification-access): checked on every read, not only when a notification is created, since a role or an
+// invite can be lost and an issue or a branch made private later. Remove only if losing access deletes the
+// notifications.
 func subjectVisible(n, u string) string {
 	return `NOT EXISTS (SELECT 1 FROM issues si WHERE ` + n + `.subject_kind = 'issue' AND si.repo_id = ` + n + `.repo_id
 		AND si.number = ` + n + `.subject_id AND NOT ` + issueVisibleTo("si", u) + `)
