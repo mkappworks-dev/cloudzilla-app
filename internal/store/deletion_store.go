@@ -13,7 +13,6 @@ type DeletionStore struct{ db *sql.DB }
 
 func NewDeletionStore(db *sql.DB) *DeletionStore { return &DeletionStore{db: db} }
 
-// Get returns sql.ErrNoRows for an item that wasn't deleted.
 func (s *DeletionStore) Get(ctx context.Context, repoID int64, kind string, number int) (*model.DeletedConversation, error) {
 	d := &model.DeletedConversation{RepoID: repoID, Kind: kind, Number: number}
 	err := s.db.QueryRowContext(ctx,
@@ -39,15 +38,10 @@ func (s *DeletionStore) Has(ctx context.Context, owner, repo, kind string, numbe
 	return has, nil
 }
 
-// lastDeleted is the highest number of a kind that was deleted, so that numbering never gives it out again.
 func lastDeleted(repo, kind string) string {
 	return `(SELECT COALESCE(MAX(number), 0) FROM deleted_conversations WHERE repo_id = ` + repo + ` AND kind = '` + kind + `')`
 }
 
-// notDeleted is false for an item that was deleted. Its lock makes a writer that runs during a deletion wait for the
-// outcome: the snapshot of its statement alone would still show the item. Of two reads, only the locking one sees that.
-// The locks are taken in the order that deleting an account and deleting a repository take them, since any other is a
-// deadlock: users, the repository, the item. So users has to name everyone the new row refers to.
 func notDeleted(repo, kind, number string, users ...string) string {
 	first := ""
 	if len(users) > 0 {
