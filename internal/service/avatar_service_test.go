@@ -53,6 +53,15 @@ func pngOf(t *testing.T, c color.Color) []byte {
 	return buf.Bytes()
 }
 
+func avatarKeyOf(t *testing.T, userID int64, data []byte) string {
+	t.Helper()
+	img, err := avatar.Process(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return fmt.Sprintf("avatars/user/%d/%s.%s", userID, img.SHA256, img.Ext)
+}
+
 func (e avatarEnv) exists(t *testing.T, key string) bool {
 	t.Helper()
 	ok, err := e.backend.Exists(context.Background(), key)
@@ -126,15 +135,11 @@ func TestAvatarService_RejectsBadImageWithoutWriting(t *testing.T) {
 func TestAvatarService_FailedSwapDeletesNewObject(t *testing.T) {
 	env := newAvatarEnv(t)
 	data := pngOf(t, color.NRGBA{9, 9, 9, 255})
-	img, err := avatar.Process(bytes.NewReader(data))
-	if err != nil {
-		t.Fatal(err)
-	}
 	const missingUser = int64(1) << 60
 	if _, err := env.svcs.Avatar.SetUserAvatar(context.Background(), missingUser, bytes.NewReader(data)); err == nil {
 		t.Fatal("SetUserAvatar for a missing user succeeded")
 	}
-	if key := fmt.Sprintf("avatars/user/%d/%s.%s", missingUser, img.SHA256, img.Ext); env.exists(t, key) {
+	if env.exists(t, avatarKeyOf(t, missingUser, data)) {
 		t.Error("the new object outlived the failed key update")
 	}
 }
