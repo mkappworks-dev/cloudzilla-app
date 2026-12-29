@@ -11,15 +11,6 @@ attachments, release assets, CI logs and artifacts, account exports, registry bl
 | `local` (default) | Files under `storage.local.root` (`./storage`; `/data/storage` in the Docker image)                          |
 | `s3`              | An S3 bucket on AWS, or on any S3-compatible server such as Cloudflare R2, Backblaze B2, Garage or versitygw |
 
-```go
-type Backend interface {
-    Put(ctx context.Context, key string, r io.Reader, size int64) error
-    Get(ctx context.Context, key string) (io.ReadCloser, error)   // ErrNotFound when missing
-    Delete(ctx context.Context, key string) error                 // nil when missing
-    Exists(ctx context.Context, key string) (bool, error)
-}
-```
-
 ### Keys
 
 - Keys are `[a-z0-9._-]` segments joined by `/`, with no empty, `.` or `..` segment. `storage.ValidKey` checks this, and
@@ -123,6 +114,7 @@ ci/logs/repo/<repo id>/job/<job id>/<seq>-<token>.log
 ci/artifacts/repo/<repo id>/run/<run id>/<token>.zip
 ci/cache/repo/<repo id>/<token>.tar.gz
 ci/actions/<sha256 of host/org/repo>/<commit>.tar.gz
+packages/generic/repo/<repo id>/<token>.bin
 registry/<64 hex digits of the blob's sha256>
 lfs/<64 hex digits of the object's sha256>
 ```
@@ -308,33 +300,16 @@ it, so everything under `ci/actions/` is safe to delete.
 
 ## Registry blobs
 
-The registry as a whole is described in [package-registry](./package-registry.md); this section is the object layout.
+Container image layers and configs live under `registry/`, one object per digest, shared by every package. Which package
+may read a blob is decided by `package_blobs` link rows, never by the object existing: knowing a digest grants nothing.
 
-Container image layers and configs live under `registry/`, one object per digest, shared by every package. The key is
-the hex digest only, so it always passes the key check. Which package may read a blob is decided by `package_blobs` link
-rows, never by the object existing: knowing a digest grants nothing.
-
-- Uploads spool to a temp file under `os.TempDir()/cloudzilla-registry-spool`, then the object is put with its exact
-  size (S3 needs it). `main.go` empties that directory at startup and drops every `package_upload_sessions` row, so a
-  restart loses in-flight uploads: the client starts again. The spool needs room for the user's in-flight bytes
-  (`registry.max_inflight_bytes_per_user`, 10 GiB by default).
-- The sha256 is computed when the upload is committed, by reading the spool file once more, because chunks arrive in
-  separate requests.
+- Uploads spool to local disk and are put with their exact size, which S3 needs. The spool needs room for the in-flight
+  bytes of every uploading user (`registry.max_inflight_bytes_per_user`, 10 GiB each by default).
 - `Backend` has no ranged read, so a blob `Range` request reads and discards the bytes before the range.
-- A link is written under `FOR SHARE` on the `registry_blobs` row. If the row is missing the object is put first and the
-  row inserted, so a sweep that deleted the row cannot leave a link without an object.
-- An object whose `registry_blobs` row is gone is an orphan and safe to delete.
-- Deleting a tag, manifest or whole package, purging a repository and deleting an account only remove rows: links go by
-  cascade, objects are never deleted inline. `RegistryGCService.Sweep` runs hourly (`registry.sweep` in `main.go`, also
-  when `registry.enabled` is false) in four steps over batches of 500: it drops expired pending packages and upload
-  sessions with their spool files and links no manifest of the package names that are older than `registry.gc_grace`;
-  stamps `unlinked_at` on blobs with no link; then, per blob stamped more than a grace ago, locks the row
-  `FOR UPDATE SKIP LOCKED`, re-checks that no link exists, deletes the object and then the row in one transaction. A
-  blob of an aborted push is therefore deleted after two graces. A failed object delete rolls that blob back and the
-  next run retries it.
-- Download counts (`package_manifests.pull_count`, `package_tags.pull_count`) are kept in memory, one per manifest `GET`
-  by tag or digest (not `HEAD`, not blobs), flushed every minute and after the HTTP server stops at shutdown; a crash
-  loses the unflushed batch.
+- An object whose `registry_blobs` row is gone is an orphan and safe to delete. Objects are never deleted inline, only
+  by the sweep.
+
+The sweep, linking and pull counts are described in [package-registry](./package-registry.md).
 
 ## Git LFS objects
 
@@ -348,16 +323,17 @@ Settings → Danger zone → _Export your data_ (`POST /settings/export`) queues
 is in `internal/handler/export_handler.go`, the service in `internal/service/export_service.go`, the rows in
 `account_exports` (`requested` → `running` → `ready` or `failed`).
 
-- **Contents:** JSON files `profile.json` (with additional email addresses), `ssh_keys.json` (public keys only),
-  `issues.json`, `comments.json`, `pull_requests.json`, `pull_reviews.json`, `pull_line_comments.json`, `gists.json`
-  (with their files), `stars.json`, `follows.json` (the users the user follows), `watches.json` and
-  `imported_names.json` (the [imported names](./repo-import.md#outside-authors) the user has claimed). Each file's
-  columns are listed in `internal/store/export_data_store.go`, so a new column on a source table never reaches an export
-  until it is added there. Repository and wiki git data, tokens, passkeys, password hashes and TOTP secrets are never
-  included; a test greps the zip for them. Issues, comments, pull requests and reviews in a repository in the trash are
-  left out; stars and watches are listed only for repositories the user can still read. Pull requests that are private,
-  with their comments and reviews, are left out unless the user can still see them. What the user has read is left out,
-  because it isn't something they wrote: `pull_file_views`, `pull_visits` and `pull_conversation_reads`.
+- **Contents:** JSON files `profile.json` (with additional email addresses), `ssh_keys.json`, `gpg_keys.json` and
+  `ssh_signing_keys.json` (public parts only), `issues.json`, `comments.json`, `pull_requests.json`,
+  `pull_reviews.json`, `pull_line_comments.json`, `gists.json` (with their files), `stars.json`, `follows.json` (the
+  users the user follows), `watches.json` and `imported_names.json` (the
+  [imported names](./repo-import.md#outside-authors) the user has claimed). Each file's columns are listed in
+  `internal/store/export_data_store.go`, so a new column on a source table never reaches an export until it is added
+  there. Repository and wiki git data, tokens, passkeys, password hashes and TOTP secrets are never included; a test
+  greps the zip for them. Issues, comments, pull requests and reviews in a repository in the trash are left out; stars
+  and watches are listed only for repositories the user can still read. Pull requests that are private, with their
+  comments and reviews, are left out unless the user can still see them. What the user has read is left out, because it
+  isn't something they wrote: `pull_file_views`, `pull_visits` and `pull_conversation_reads`.
 - **Limits:** one export in flight per user (a partial unique index) and one request a day. A failed export doesn't
   count, so the user can ask again at once. A new request deletes the user's earlier exports.
 - **Worker:** `ExportService.Run` (`account_export.run` in `main.go`) claims queued rows with `FOR UPDATE SKIP LOCKED`,

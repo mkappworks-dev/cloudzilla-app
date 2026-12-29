@@ -93,9 +93,8 @@ One transaction updates the row, adds the alias, drops any alias at the new path
 
 ## Webhooks
 
-Deliveries after a rename carry the current `repository.name`; `repository.id` never changes, so a receiver should key
-on it. Only release payloads carry a `full_name` (`owner/name`). There is no `renamed` event yet. See
-[webhooks](./webhooks.md).
+A rename sends a `repository` event with the action `renamed`, and later deliveries carry the new name. `repository.id`
+never changes, so a receiver should key on it. See [webhooks](./webhooks.md).
 
 A former username or organization name also leads to its owner's repositories, renamed ones included: see
 [username-rename](./username-rename.md#what-redirects) and [organizations](./organizations.md#rename).
@@ -119,10 +118,3 @@ mv <new>.wiki.git <old>.wiki.git   # only if it exists
 then repeat the rename. For a crashed transfer the directory sits under `<new owner>/` instead; move it back under
 `<old owner>/`. To finish the rename instead, update `repositories.name`, add the `repo_aliases` row and rewrite the
 `events` and `notifications` names by hand; moving the directories back is the safer repair.
-
-## Tests
-
-`internal/service/repo_rename_test.go`, `repo_alias_test.go` and `repo_transfer_alias_test.go` cover the service rules
-against a real database; `internal/router/repo_alias_redirect_test.go` the web and API statuses; `TestGitHTTP_Alias_*`
-in `internal/handler/git_http_access_test.go` and `TestSessionHandler_Alias` in `internal/ssh/server_test.go` the git
-transports. [testing](./testing.md) explains which of them CI runs.

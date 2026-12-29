@@ -386,50 +386,10 @@ reach an organization hook: each checks `repo_id`.
 
 ## API Endpoints
 
-All webhook endpoints are under `/api/v1/repos/{owner}/{repo}/hooks`:
+The endpoints are in the [API reference](./api-reference.md#webhooks).
 
-| Method | Path                                                 | Auth      | Description                                                                                                            |
-| ------ | ---------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/repos/{owner}/{repo}/hooks/`                | CanManage | List webhooks for repo                                                                                                 |
-| POST   | `/api/v1/repos/{owner}/{repo}/hooks/`                | CanManage | Create webhook (`url`, `secret`, `events`); 400 for a refused URL                                                      |
-| PATCH  | `/api/v1/repos/{owner}/{repo}/hooks/{id}`            | CanManage | Update the event filter                                                                                                |
-| DELETE | `/api/v1/repos/{owner}/{repo}/hooks/{id}`            | CanManage | Delete webhook                                                                                                         |
-| GET    | `/api/v1/repos/{owner}/{repo}/hooks/{id}/deliveries` | CanManage | List delivery history                                                                                                  |
-| POST   | `/api/v1/repos/{owner}/{repo}/hooks/{id}/redeliver`  | CanManage | Redeliver the delivery named by `?delivery_id=`; 422 when its issue or pull request is private, 404 once it is deleted |
-
-An organization's hooks are under `/api/v1/orgs/{org}/hooks` with the same verbs (list, create, `PATCH` events, delete,
-`/{id}/deliveries`, `/{id}/redeliver`), owner only; a token needs `repo:admin`. Creating one needs the same confirmation
-as a repository webhook.
-
-HTMX requests for create/delete swap `fragment-webhooks-list` into `#webhooks-list`.
+HTMX requests for create/delete swap `fragments.WebhooksList` into `#webhooks-list`.
 
 Default events when `events` is omitted: `push,issues,pull_request`. A `PATCH` accepts `push`, `issues`, `pull_request`,
 `issue_comment`, `create`, `delete`, `repository`, `workflow_run`, `release` and `pull_request_review`
 (`service.WebhookEvents`).
-
-## WebhookService (`internal/service/webhook_service.go`)
-
-- `Create(ctx, repoID, url, secret, events)` → `(*Webhook, error)`; a refused URL is a `*WebhookURLError` whose `Reason`
-  is safe to show
-- `ListByRepo(ctx, repoID)` → `([]Webhook, error)`
-- `Delete(ctx, id, repoID)` → `error`
-- `ListDeliveries(ctx, webhookID, repoID)` → `([]WebhookDelivery, error)`
-- `CreateForOrg(ctx, orgID, url, secret, events)`, `ListByOrg`, `CountByOrg`, `DeleteForOrg(ctx, id, orgID)`,
-  `ListDeliveriesForOrg`, `RedeliverForOrg`, `UpdateEventsForOrg` — the organization counterparts; the URL guard and
-  `*WebhookURLError` are the same
-- `Dispatch(repoID, event, payload)` — fire-and-forget; call as `go s.Webhook.Dispatch(...)`; also reaches the hooks of
-  the repository's organization
-- `PushPayload(repo, pusher, PushRef)` → `map[string]any`; `PushRefOf(gitRepo, cmd)` builds the `PushRef`
-- `RefPayload`, `CommentPayload`, `SynchronizePayload`, `RepositoryPayload` → `map[string]any`
-- `Ping(hook, key, scope)` — delivers `ping` to one hook; the create handlers call it
-- `DispatchDeleted(repo, item)` — sends `deleted` for an issue or a pull request, after the deletion is committed
-- `IssuePayload(action, repo, issue)` → `map[string]any`
-- `PullPayload(action, repo, pr)` → `map[string]any`
-- `WorkflowRunPayload(repo, run, runURL)` → `map[string]any`; sent by the callback `WorkflowRunService.WithCompleted`
-
-## Repo Settings Page
-
-`/{owner}/{repo}/settings` (write access required) — shows a **Collaborators** section, a **Webhooks** section, and (for
-repo owners, and org owners on org repos) a **Transfer ownership** danger zone. The collaborators section is only
-editable by the repo owner or an org owner (`CanManage`). Collaborators with `admin` role can see the settings page
-(write access) but cannot modify collaborators or transfer.

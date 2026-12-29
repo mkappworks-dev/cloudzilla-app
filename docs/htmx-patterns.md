@@ -1,40 +1,8 @@
-# HTMX Patterns & Template Parsing
+# HTMX patterns
 
-## HTMX Pattern (Example: Close Issue)
-
-Fragment (`internal/view/fragments/issue_detail.templ`):
-
-```templ
-templ IssueDetail(data view.IssueDetailFragData) {
-	<div id="issue-detail" ...>
-		if data.Issue.State == "open" {
-			<button
-				hx-patch={ "/api/v1/repos/" + data.Owner + "/" + data.Repo + "/issues/" + strconv.Itoa(data.Issue.Number) }
-				hx-vals={ `{"state":"closed"}` }
-				hx-target="#issue-detail"
-				hx-swap="outerHTML"
-			>
-				Close issue
-			</button>
-		}
-	</div>
-}
-```
-
-Handler:
-
-```go
-func (h *Handler) UpdateIssue(w http.ResponseWriter, r *http.Request) {
-    // ... fetch and update issue ...
-    if r.Header.Get("HX-Request") == "true" {
-        h.render(w, r, fragments.IssueDetail(view.IssueDetailFragData{...}))
-        return
-    }
-    writeJSON(w, http.StatusOK, issue)
-}
-```
-
-HTMX flow: button click → PATCH → handler renders the fragment → HTMX replaces `#issue-detail` outerHTML
+The usual shape: a control sends `hx-patch` or `hx-post` to the endpoint, the handler sees `HX-Request: true` and
+renders the fragment (`h.render(w, r, fragments.X(data))`) instead of JSON, and the element swaps itself with
+`hx-swap="outerHTML"`.
 
 ## Request Parameters
 
@@ -163,13 +131,9 @@ takes tokens and only needs write access. The button loads a dialog into `#delet
 `/fragments/{owner}/{repo}/issues/delete` (or `pulls`), which posts to `/{owner}/{repo}/issues/delete`. The answer names
 the items that failed in a dialog of its own; see [deleting](./deleting.md).
 
-## Templ Components
+## Conditional classes
 
-Pages and fragments are Templ components compiled into the binary; there is no startup template parsing. A page renders
-with `h.render(w, r, pages.X(data))`, a fragment with `h.render(w, r, fragments.X(data))`. Components compose directly,
-so a page may embed a fragment with `@fragments.X(data)`.
-
-Conditional classes use `templ.KV`: `class={ "px-3", templ.KV("text-success", ok) }`.
+Use `templ.KV`: `class={ "px-3", templ.KV("text-success", ok) }`.
 
 ## Focus After a Swap
 

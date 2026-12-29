@@ -3,7 +3,7 @@
 | Field      | Value                                             |
 | ---------- | ------------------------------------------------- |
 | Status     | `needs-triage`                                    |
-| Blocked by | [14](./14-code-navigation.md)                     |
+| Blocked by | 14, done (#522)                                   |
 | Release    | v0.19.0                                           |
 | Effort     | L                                                 |
 | Branch     | `feat/web-ide`                                    |

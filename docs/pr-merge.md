@@ -19,12 +19,12 @@ SHAs and its Commits and Files tabs say "unavailable after merge" instead of "No
 
 ## Available Strategies
 
-| Strategy        | Button                 | When shown                           | What it does                                            |
-| --------------- | ---------------------- | ------------------------------------ | ------------------------------------------------------- |
-| Fast-forward    | "Merge (fast-forward)" | Head is a direct descendant of base  | Advances base branch ref — no new commit                |
-| Three-way merge | "Create merge commit"  | FF or clean three-way merge possible | Creates a commit with two parents (base + head)         |
-| Squash merge    | "Squash and merge"     | FF or clean three-way merge possible | Collapses head commits into a single new commit on base |
-| Rebase merge    | "Rebase and merge"     | FF or clean three-way merge possible | Replays each head commit onto base, keeping authors     |
+| Strategy        | Button                | When shown                           | What it does                                            |
+| --------------- | --------------------- | ------------------------------------ | ------------------------------------------------------- |
+| Fast-forward    | "Fast-forward"        | Head is a direct descendant of base  | Advances base branch ref — no new commit                |
+| Three-way merge | "Create merge commit" | FF or clean three-way merge possible | Creates a commit with two parents (base + head)         |
+| Squash merge    | "Squash and merge"    | FF or clean three-way merge possible | Collapses head commits into a single new commit on base |
+| Rebase merge    | "Rebase and merge"    | FF or clean three-way merge possible | Replays each head commit onto base, keeping authors     |
 
 **Rebase merge** (`CodeService.RebaseMergePullRequest`) lists the commits head has over base with `commitRange`, oldest
 first, and replays each onto base's tip with the same in-memory three-way merge as above (`mergeTreesNoConflict`, with
@@ -125,18 +125,13 @@ Publishing merges and reveals are audited as `private_branch.merge` and `pull.re
 
 ## Merge Flow
 
-1. `PagePullDetail` (the Overview tab) calls `CodeService.Mergeability(ctx, base, head)` →
-   `Mergeability{Ahead, Behind, HasConflicts}` and derives the merge box's `CanFastForward`, `CanThreeWayMerge` and
-   `CanSquash` flags from it
-2. The merge box offers only the strategies those flags allow
-3. On button click → HTMX `PATCH /api/v1/repos/{owner}/{repo}/pulls/{number}` with `state=merged` and
-   `merge_strategy=ff|merge|squash|rebase`
-4. `UpdatePull` calls `h.mergePull`, which runs the checks and dispatches to `MergePullRequest`,
-   `ThreeWayMergePullRequest`, `SquashMergePullRequest`, or `RebaseMergePullRequest`
-5. On success → `PullService.SetState(merged)`, the `merged` timeline event, the `pull_request` webhook, the
-   notification and activity event, then [closing issues](#closing-issues) → HTMX callers get `204 No Content`
-6. On failure (conflict, missing branch, etc.) → 422 → the layout shows an error toast. If a push moved the base branch
-   mid-merge, or the head branch since its statuses were checked → 409 and the PR stays open (see below)
+The merge box offers the strategies `CodeService.Mergeability` allows. A click sends
+`PATCH /api/v1/repos/{owner}/{repo}/pulls/{number}` with `state=merged` and `merge_strategy=ff|merge|squash|rebase`, and
+`Handler.mergePull` runs the checks and the merge, then the `merged` timeline event, the `pull_request` webhook, the
+notification, the activity event and [closing issues](#closing-issues). HTMX callers get `204`.
+
+A conflict or a missing branch is `422`. A push that moved the base branch mid-merge, or the head branch since its
+statuses were checked, is `409`, and the PR stays open (see below).
 
 **HTMX responses:** `UpdatePull` (merge, close, reopen, draft toggle, auto-merge) and `SubmitReview` answer an HTMX
 request with `204 No Content`. The page's `hx-on::after:request` stashes a toast in `sessionStorage` and reloads, so
@@ -227,32 +222,7 @@ The handler first runs `BranchProtection.CheckWebCommit` for the branch (a fast-
 check, and the content-writable check, then `PushService.AfterWebCommit`, so webhooks, pull request head updates and CI
 fire as for any web commit. Only the default branch is synced.
 
-## CodeService Methods
-
-- `GetPullDiff(ctx, owner, repo, base, head)` → `*PRDiffResult`
-- `PullDiffStats(ctx, owner, repo, base, head)` → `(DiffStats, error)` (`GetPullDiff`'s file and line totals without the
-  hunks; feeds the Files badge on the other PR tabs)
-- `Mergeability(ctx, owner, repo, base, head)` → `(Mergeability, error)`
-- `PullCommits(ctx, owner, repo, base, head)` → `([]CommitSummary, error)` (the commits head has and base doesn't,
-  newest first)
-- `MergePullRequest(ctx, owner, repo, base, head, headHash)` → `error` (fast-forward only)
-- `ThreeWayMergePullRequest(ctx, owner, repo, base, head, headHash, author GitAuthor, message)` → `error`
-- `SquashMergePullRequest(ctx, owner, repo, base, head, headHash, author GitAuthor, message)` → `error`
-- `RebaseMergePullRequest(ctx, owner, repo, base, head, headHash)` → `error` (`ErrRebaseMergeCommit`)
-- `DeleteBranchAt(ctx, owner, repo, name, at)` → `error` (removes the branch only while it still points at `at`)
-- `ForkDivergence(ctx, forkOwner, forkName, forkBranch, parentOwner, parentName, parentBranch)` →
-  `(ForkDivergence, error)`
-- `SyncFork(ctx, ...same..., author GitAuthor)` → `(RefUpdate, error)` (`ErrForkUpToDate`, `ErrForkSyncConflict`)
-- `checkFastForward(repo, baseCommit, headCommit)` → `bool` (private; `isAncestor`, as `git merge-base --is-ancestor`)
-- `findMergeBase(repo, a, b)` → `(*object.Commit, error)` (private; best common ancestor, as `git merge-base`)
-- `mergeTreesNoConflict(repo, mergeBase, base, head)` → `(plumbing.Hash, bool, error)` (private)
-- `mergeFiles(mergeBase, base, head)` → `(map[string]mergeFile, bool, error)` (private; `mergeTreesNoConflict` without
-  the tree writes, used by `Mergeability`)
-- `flattenTree(tree)` → `(map[string]mergeFile, error)` (private; every entry but directories, so symlinks and
-  submodules survive a rebuild)
-- `changedPaths(from, to)` → `map[string]bool` (private; paths added, deleted, or changed in content or mode)
-- `buildTree(repo, files)` → `(plumbing.Hash, error)` (private; recursively encodes tree objects)
-- `hasPathUnderFile(files)` → `bool` (private; whether a path lies below another, such as `lib/x` below `lib`)
+### Commit author
 
 `UpdatePull` gets the `GitAuthor` from `UserService.CommitAuthor`, which honours the merger's keep-email-private setting
 (see [api-reference](./api-reference.md#commit-email-privacy)).
@@ -292,32 +262,13 @@ there are no required reviews or checks, so the box goes from Ready straight to 
 outlined while the draft has something to fix. A merged pull request is purple, an Outdated thread grey, and a file that
 changed since you viewed it blue.
 
-**Phone footer.** Below 640px every footer button is full width, in one column. The auto-merge button hides its strategy
-there, but keeps it in its accessible name.
-
-**Header text.** The line under the title says what is still needed and the rows give the detail. `stillNeeded` lists
-every missing approval, check and branch requirement and the Stack member that blocks, so "It can merge after …" never
-promises too early. The armed header leaves out the merge list, which is about the person viewing.
-
 **Ready title.** A green box says "Ready to merge" alone only when nothing is left to note. Behind the base branch, or
 with unresolved threads no rule blocks on, it names what remains: "Ready to merge, 2 behind the base branch". That box
 keeps its green icon and Merge button, since nothing blocks, but its header turns neutral so the remainder doesn't read
 as fine print under a success colour.
 
-**Requirements.** The rows that pass fold into one "N requirements met" line ("All N" when nothing blocks); blockers and
-notes stay in view. A lone passing row shows as itself. In a [Stack](./stacked-prs.md#merge-box) the rows sit under a
-"Requirements for #N" label.
-
-**Links.** A row links to where it is fixed, when one page fixes it: required checks to Checks, unresolved conversations
-to the first one, an unverified commit to that commit, several to the Commits tab. Missing approvals, code owner
-approval and the merge list stay plain text.
-
-**Check rows.** Required checks get one row ("4 of 6 required checks passed") that names up to five of those holding the
-merge back, failing ones first (`MergeabilityBoxData.HeldChecks`, loaded only for the box itself). One that has no
-status on the head commit says "Not reported yet". Checks that ran on the head commit without being required get their
-own, linked to the Checks tab and ending "Not required to merge" (`MergeabilityBoxData.OtherChecks`), so a box is never
-silent about CI that ran. With neither, the box says no checks are configured. The behind row calls updating the branch
-optional, except with conflicts, where resolving them updates it.
+**Check rows.** Checks that ran without being required get a row of their own (`MergeabilityBoxData.OtherChecks`), so a
+box is never silent about CI that ran.
 
 **Status line.** Every PR tab shows one line under "wants to merge" (`components.PullStatus`): the Stack button, the CI
 status, then **Blocked**, so the header is the same height on all of them. When only one of the three is there, it joins
@@ -599,8 +550,7 @@ first row after an answer, so its wording must match `lookComments`.
 
 The Stack, Reviewers (changes requested, waiting, approved, then the rest), the metadata groups and the buttons follow
 as cards; Conversation keeps only the people and Unsubscribe. The label, assignee, milestone and subscription fragments
-are shared with issues and discussions, which have no cards, so they pick their classes by kind. `sidebar-folds.js`
-folds long lists and the far ends of a Stack, and folds again after a swap; without JavaScript every row shows.
+are shared with issues and discussions, which have no cards, so they pick their classes by kind.
 
 ### Changed since your review
 
@@ -719,9 +669,9 @@ Every read takes the viewer: `PullLineCommentStore.ListByPull` and `GetByID`, `P
 visible comment. Anonymous viewers (user ID zero) see published comments only. The by-id endpoints (edit, delete, apply,
 batch apply, reply through `thread_id`, resolve, unresolve) go through `lineCommentOnURLPull` and `threadOnURLPull`, so
 another user's pending comment, or a thread of only such comments, answers `404` exactly as a missing one does. The one
-exception is `ThreadStore.ListAllByPull`, which `Reanchor` uses to keep every thread's anchor current and never returns
-to a response. A pending comment can be edited and deleted by its author only; applying its suggestion and resolving a
-thread of pending comments answer `422`.
+exception is `PullReviewThreadStore.ListAllByPull`, which `Reanchor` uses to keep every thread's anchor current and
+never returns to a response. A pending comment can be edited and deleted by its author only; applying its suggestion and
+resolving a thread of pending comments answer `422`.
 
 `POST …/reviews` publishes the caller's pending comments with the verdict in one transaction (`PullReviewStore.Submit`):
 the review is upserted, each comment takes its ID and loses `pending_review_id`, `created_at` becomes the publish time,
@@ -852,18 +802,6 @@ notifications and the `issue_closed` activity event, as a manual close does.
 acme/api#34", "closed this in `a1b2c3d`", and manual closes and reopens, which `UpdateIssue` records. The PR or commit
 is left out for viewers who can't read the repo it came from.
 
-## PRDiffResult Type
-
-```go
-type PRDiffResult struct {
-    Files        []FileDiff
-    TotalAdded   int
-    TotalDeleted int
-}
-```
-
----
-
 ## Draft Pull Requests
 
 A draft PR signals that the work is still in progress and is not yet ready for merge or review.
@@ -876,65 +814,11 @@ without touching `state`.
 
 `draft_at` records when the PR was first marked as a draft. It is never cleared when converting to ready.
 
-### PR List Filtering
+A draft hides the merge strategies and the Review changes button; its merge box offers "Ready for review". On the pulls
+list `open` includes drafts, `draft` shows only them and `ready` leaves them out ([list-pattern](./list-pattern.md)).
 
-The pulls list page (`/{owner}/{repo}/pulls`) filters by `?state=` query param:
-
-| `?state=` | Shows                                      |
-| --------- | ------------------------------------------ |
-| `open`    | Open PRs with `is_draft = false` (default) |
-| `draft`   | Open PRs with `is_draft = true`            |
-| `closed`  | Closed PRs                                 |
-| `merged`  | Merged PRs                                 |
-
-### PR Detail Page
-
-Overview runs the description, the merge box, then [Activity](#activity), newest first.
-
-When `is_draft = true`:
-
-- A grey "Draft" badge appears next to the PR title
-- A yellow banner is shown: "This pull request is still a work in progress."
-- All merge strategy buttons are hidden
-- The "Review changes" button and dialog are hidden
-- The muted "Draft" merge box offers "Ready for review" (calls `PATCH` with `{"is_draft":"false"}`); the banner only
-  explains
-- The "Close pull request" button stays in the merge box, the one place that closes a PR
-
-An open, non-draft PR gets "Convert to draft" at the bottom of the Overview sidebar, for writers.
-
-### API
-
-**Mark PR as draft / convert to ready:**
-
-```
-PATCH /api/v1/repos/{owner}/{repo}/pulls/{number}
-Content-Type: application/json
-
-{"is_draft": true}   # mark as draft
-{"is_draft": false}  # convert to ready for review
-```
-
-The `is_draft` and `state` fields are mutually exclusive in one request — handle them in separate calls.
-
-**Merge block:**
-
-Attempting `PATCH` with `state=merged` on a draft PR returns:
-
-```
-HTTP 422 Unprocessable Entity
-cannot merge a draft pull request
-```
-
-Convert to ready first, then merge.
-
-### Implementation
-
-- Schema: `is_draft BOOLEAN NOT NULL DEFAULT FALSE`, `draft_at TIMESTAMPTZ` (migration 029)
-- Store: `PullStore.SetDraft(ctx, id, isDraft)` — SQL uses `CASE WHEN $1 = TRUE THEN NOW() ELSE draft_at END` to
-  preserve `draft_at` on convert-to-ready
-- Service: `PullService.SetDraft(ctx, owner, repo, number, isDraft)` — guards against closed/merged PRs
-- Handler: `UpdatePull` checks `is_draft` field before `state`; draft merge block runs before `CanMerge`
+`PATCH …/pulls/{number}` with `{"is_draft": true}` or `false` converts it. `is_draft` and `state` can't be sent in one
+request, and `state=merged` on a draft is `422` `cannot merge a draft pull request`.
 
 ## Comparing before a pull request exists
 

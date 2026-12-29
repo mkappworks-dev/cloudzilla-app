@@ -120,7 +120,7 @@ you pass `--build-arg VERSION=<tag>`. Release images carry their tag.
 
 ```bash
 make docker-run
-docker exec -it cloudzilla-cloudzilla-1 /app/cz-admin migrate
+docker compose exec cloudzilla /app/cz-admin migrate
 ```
 
 Or set `CZ_DATABASE_AUTO_MIGRATE=true` and the server migrates at start; see [Upgrading](#upgrading).
@@ -129,6 +129,85 @@ Then open `http://localhost:8080` — the first request redirects to `/setup` wh
 the web wizard.
 
 The SSH host key is auto-generated into the named volume on first boot — no manual `ssh-keygen` step needed.
+
+## Binary and systemd
+
+### Copy to server
+
+Build with `make build` ([Building](#building)), then copy the two server binaries:
+
+```bash
+scp dist/cloudzilla dist/cz-admin user@yourserver:/usr/local/bin/
+```
+
+### Create directories and config
+
+```bash
+sudo mkdir -p /etc/cloudzilla
+sudo mkdir -p /var/lib/cloudzilla/git-repos /var/lib/cloudzilla/storage
+```
+
+Write `/etc/cloudzilla/config.yaml` (see [the sample](./configuration.md#production-config)).
+
+### Generate the SSH host key
+
+```bash
+ssh-keygen -t ed25519 -f /etc/cloudzilla/ssh_host_key -N ""
+```
+
+This key is stable -- clients store its fingerprint in `~/.ssh/known_hosts`. Replacing it later causes
+`WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED` errors.
+
+### Run migrations
+
+```bash
+cz-admin migrate --config /etc/cloudzilla/config.yaml
+```
+
+### Create the superadmin account
+
+Open `http://yourdomain.com` -- you will be redirected to `/setup` to create the superadmin account via the web wizard.
+
+### Run as a systemd service
+
+`/etc/systemd/system/cloudzilla.service`:
+
+```ini
+[Unit]
+Description=Cloudzilla Git Forge
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/cloudzilla --config /etc/cloudzilla/config.yaml
+Restart=on-failure
+User=cloudzilla
+WorkingDirectory=/var/lib/cloudzilla
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo useradd --system --no-create-home cloudzilla
+sudo chown -R cloudzilla:cloudzilla /var/lib/cloudzilla /etc/cloudzilla
+sudo systemctl daemon-reload
+sudo systemctl enable --now cloudzilla
+```
+
+### Reverse proxy
+
+Run Nginx or Caddy in front of Cloudzilla on port 443. Example Caddy config:
+
+```
+yourdomain.com {
+    reverse_proxy localhost:8080
+}
+```
+
+See [Behind a reverse proxy](#behind-a-reverse-proxy) for `server.trusted_proxies`. SSH git traffic (port 2222) bypasses
+the reverse proxy -- open that port directly in your firewall if needed.
+
+## Operations
 
 ### Health checks
 
@@ -303,8 +382,9 @@ right to left and stops at a hop written as `ip:port` or `[v6]`, so those client
 setting, audit-log IPs and the per-IP rate limits see only the proxy's address, so every client shares one budget. The
 limits are 10 attempts per 15 minutes on account creation (`/register`, `/register/complete/{token}` and
 `/invite/{token}`) and 30 per 15 minutes on password login (`/login`, `/api/v1/auth/login` and `/auth/ldap`); each route
-has its own budget. Passkey sign-in shares 60 requests over its four routes, two per sign-in, and an IPv6 client is
-counted per /64.
+has its own budget. The password reset pages have their own limits
+([access-control](./access-control.md#resetting-a-forgotten-password)). Passkey sign-in shares 60 requests over its four
+routes, two per sign-in, and an IPv6 client is counted per /64.
 
 The global [rate limits](./configuration.md#rate-limits) count anonymous requests per client IP the same way, so a
 missing `server.trusted_proxies` puts every anonymous visitor behind the proxy into one budget. When a request carries
@@ -356,8 +436,8 @@ SELECT id, name FROM organizations WHERE lower(name) IN ('healthz', 'readyz');
 Migration `082_users_email_case_insensitive` refuses to run while two accounts have emails that differ only by case. Its
 error names their user IDs; change or merge those accounts, then run `cz-admin migrate` again.
 
-The owner-name rule (see [access-control](./access-control.md)) is checked only when a user or organization is created,
-so names from before it may fail it. An owner whose name fails `service.ValidateName` can't create, fork or receive
+The owner-name rule (see [access-control](./access-control.md)) is checked when a name is created or changed, never on a
+stored one, so older names may fail it. An owner whose name fails `service.ValidateName` can't create, fork or receive
 repositories, and one whose name isn't a single safe path segment (containing `/`, `\`, `*`, `?`, `[` or `]`, or equal
 to `.` or `..`) has its repositories refused on the web, the API, SSH and Git smart-HTTP. List every name that fails the
 rule with:
@@ -367,10 +447,11 @@ SELECT id, username FROM users WHERE username !~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,38
 SELECT id, name FROM organizations WHERE name !~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,38}$';
 ```
 
-Rename them in the database, update `repositories.owner_name` to match, and move the owner's directory under
-`git.repos_root`.
+A superadmin renames such a user from `/admin/users/{username}`, and an owner renames an organization in its settings;
+both move the directory and leave a redirect ([username-rename](./username-rename.md),
+[organizations](./organizations.md#rename)).
 
-The shared, case-insensitive owner namespace is also checked only on create, so owners from before it may already
+The shared, case-insensitive owner namespace isn't checked on stored names either, so owners from before it may already
 collide. A user and an organization with the same name share one directory under `git.repos_root`, and so do owners
 whose names differ only by case on a case-insensitive filesystem (the default on macOS and Windows), so their
 repositories alias each other. List them with:
@@ -387,6 +468,7 @@ SELECT lower(name) AS name, array_agg(id ORDER BY id) AS org_ids
 FROM organizations GROUP BY lower(name) HAVING count(*) > 1;
 ```
 
-Rename all but one owner in each row in the database, updating `repositories.owner_name` to match. The old directory
-also holds the other owner's repositories, so move only the renamed owner's repository directories (`<name>.git`,
-`<name>.wiki.git` and their `.deleted.` copies) into its new one.
+Don't use the rename pages here: a rename moves the whole directory, the other owner's repositories included. Rename all
+but one owner in each row in the database, updating `repositories.owner_name` to match. The old directory also holds the
+other owner's repositories, so move only the renamed owner's repository directories (`<name>.git`, `<name>.wiki.git` and
+their `.deleted.` copies) into its new one.

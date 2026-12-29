@@ -154,18 +154,18 @@ stored credential unreadable;** they then have to be entered again.
 
 ### Environment Variable Mapping
 
-All config keys can be overridden via environment variables using the `CZ_` prefix. Dots become underscores:
-`auth.jwt_secret` becomes `CZ_AUTH_JWT_SECRET`. Viper handles the mapping automatically.
+Every key can be set through the environment: `CZ_` plus the key in capitals, with dots as underscores
+(`auth.jwt_secret` is `CZ_AUTH_JWT_SECRET`).
 
 ### Rate limits
 
 Each request counts against one resource's budget for its subject, per `rate_limit.window`:
 
-- **Resources.** `git` is `…/info/refs`, `…/git-upload-pack` and `…/git-receive-pack`: a clone, fetch or push is two
-  requests. `archive` is `GET /{owner}/{repo}/archive/…` and a commit's `.patch` or `.diff` download. `search` is
-  `/search`, `/search/code`, `/search/suggest`, `/search/people`, `/search/palette` and `/search/palette/files`. `core`
-  is everything else. Static assets (`/static/*`, `/htmx.min.js`, `/alpine.min.js`, `/favicon.ico`) and avatars
-  (`/avatars/*`) aren't counted.
+- **Resources.** `core`, `git`, `archive`, `search`, `registry`, `lfs` and `scim`; which requests count against each is
+  in the [API reference](./api-reference.md#rate-limits). A clone, fetch or push is two `git` requests. Static assets
+  (`/static/*`, `/htmx.min.js`, `/alpine.min.js`, `/favicon.ico`), avatars (`/avatars/*`) and `/api/runner/*` aren't
+  counted.
+
 - **Subjects.** A signed-in user has two buckets, each with the full `authenticated` budget: `web` for browser sessions,
   and `token` shared by all of their personal access tokens and OAuth-app tokens. Anything else, including a credential
   that doesn't verify and a token bound to a signing key (whose signature only the route can check), counts against the
@@ -297,7 +297,7 @@ storage:
     root: /var/lib/cloudzilla/storage
 
 security:
-  secret_key: "replace-with-at-least-32-random-bytes"
+  secret_key: "<openssl rand -hex 32>"
 
 metrics:
   listen_addr: "127.0.0.1:9090"
@@ -313,17 +313,7 @@ smtp:
 
 ---
 
-## Docker Configuration
-
-Override any setting via environment variables in `docker-compose.yml`:
-
-```yaml
-environment:
-  CZ_AUTH_JWT_SECRET: "<openssl rand -hex 32>"
-  CZ_SERVER_BASE_URL: "https://git.example.com" # https: cookies get Secure and responses send HSTS
-```
-
-### Email (SMTP)
+## Email (SMTP)
 
 Email notifications and email verification are disabled when `CZ_SMTP_HOST` is empty (the default). To enable:
 
@@ -344,7 +334,7 @@ Without SMTP, addresses stay unverified, which keeps Google sign-in from linking
 superadmin can mark an address verified from `/admin/settings`. See
 [Email Verification](./access-control.md#email-verification).
 
-### Passkeys and the base URL
+## Passkeys and the base URL
 
 A [passkey](./access-control.md#passkeys) works only at the hostname it was made for, which is the one in
 `server.base_url`. Passkeys are on when that URL is https with a full hostname such as `git.example.com`, or is on
@@ -354,101 +344,6 @@ and logs a warning at startup. There is no setting of its own.
 Changing the hostname stops every existing passkey from working, but locks nobody out: passwords, Google, LDAP, SAML and
 2FA codes don't depend on it. `/admin/settings` says how many passkeys are affected. Their owners add new ones; going
 back to the old hostname brings the old ones back. Changing only the port or the path keeps them.
-
-### Persistent Data (Docker volumes)
-
-| What             | Volume            | Container Path                                             |
-| ---------------- | ----------------- | ---------------------------------------------------------- |
-| PostgreSQL data  | `postgres_data`   | (managed by PostgreSQL container)                          |
-| Git repositories | `cloudzilla_data` | `/data/git-repos/`                                         |
-| Uploaded files   | `cloudzilla_data` | `/data/storage/` (avatars; see [storage](./storage.md))    |
-| SSH host key     | `cloudzilla_data` | `/data/cloudzilla_host_key` (auto-generated on first boot) |
-
----
-
-## Production Deployment (Binary / systemd)
-
-### 1. Build the binary
-
-```bash
-make build
-```
-
-Produces `dist/cloudzilla` (HTTP server), `dist/cz-admin` (the operator tool, which reads this config and the database),
-`dist/cz` (the separate remote client for developers; see [cli](./cli.md)) and `dist/cz-runner` (the CI runner; see
-[ci](./ci.md#runners)). No Node.js required -- the binary embeds all templates and compiled CSS.
-
-### 2. Copy to server
-
-```bash
-scp dist/cloudzilla dist/cz-admin user@yourserver:/usr/local/bin/
-```
-
-### 3. Create directories and config
-
-```bash
-sudo mkdir -p /etc/cloudzilla
-sudo mkdir -p /var/lib/cloudzilla/git-repos /var/lib/cloudzilla/storage
-```
-
-Write `/etc/cloudzilla/config.yaml` (see Production Config above).
-
-### 4. Generate the SSH host key
-
-```bash
-ssh-keygen -t ed25519 -f /etc/cloudzilla/ssh_host_key -N ""
-```
-
-This key is stable -- clients store its fingerprint in `~/.ssh/known_hosts`. Replacing it later causes
-`WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED` errors.
-
-### 5. Run migrations
-
-```bash
-cz-admin migrate --config /etc/cloudzilla/config.yaml
-```
-
-### 6. Create the superadmin account
-
-Open `http://yourdomain.com` -- you will be redirected to `/setup` to create the superadmin account via the web wizard.
-
-### 7. Run as a systemd service
-
-`/etc/systemd/system/cloudzilla.service`:
-
-```ini
-[Unit]
-Description=Cloudzilla Git Forge
-After=network.target
-
-[Service]
-ExecStart=/usr/local/bin/cloudzilla --config /etc/cloudzilla/config.yaml
-Restart=on-failure
-User=cloudzilla
-WorkingDirectory=/var/lib/cloudzilla
-
-[Install]
-WantedBy=multi-user.target
-```
-
-```bash
-sudo useradd --system --no-create-home cloudzilla
-sudo chown -R cloudzilla:cloudzilla /var/lib/cloudzilla /etc/cloudzilla
-sudo systemctl daemon-reload
-sudo systemctl enable --now cloudzilla
-```
-
-### 8. Reverse proxy (recommended)
-
-Run Nginx or Caddy in front of Cloudzilla on port 443. Example Caddy config:
-
-```
-yourdomain.com {
-    reverse_proxy localhost:8080
-}
-```
-
-SSH git traffic (port 2222) bypasses the reverse proxy -- open that port directly in your firewall if needed.
 
 ---
 
@@ -475,38 +370,12 @@ Fill a fresh instance with test data for manual testing: a superadmin (`siteadmi
 organizations and 150 repositories with a year of backdated git history, plus issues, milestones, pull requests,
 reviews, project boards with cards of every kind (one board closed), discussions, releases, stars and gists.
 
-Besides that random activity, every repository gets one connected set of work with every field filled in: a website and
-license, dated, overdue and closed milestones, issues with a priority, assignees, labels and comments (one pinned, one
-locked, one private with an assignee), a reviewed pull request with open and resolved threads, a draft and a closed one
-with commit statuses, one that conflicts with its base, two [Stacks](./stacked-prs.md) (one of three that is ready to
-merge up to its out-of-date draft, one of two whose upper pull request needs a restack), a pushed branch without a pull
-request, a board, a discussion in each category (one answered, one locked), an ordered wiki, and a release with files
-plus a prerelease and a draft. The random issues keep some empty fields, so filters such as `no:milestone` still find
-something. Every account gets three saved replies. The superadmin always owns two private repositories, or fewer when
-the seed makes under eight.
-
-Every repository holds a small program in its main language, and in a second one if it has two: Go, Python, TypeScript,
-JavaScript, Rust or Ruby. It has an entry point, a service, a store, printers and a test, and the files that the history
-adds call functions in it and in each other, so [code navigation](./code-navigation.md) has places to go to in every
-file. The programs are in `internal/seed/programs/`.
-
-The superadmin's first repository is a busy one, with over 20 branches, over 10 tags and up to 12 contributors, so its
-lists page or cut. The first public repository with two contributors has a [private branch](./private-branches.md) with
-a pull request and one person invited. The superadmin also gets a fork with a pull request open upstream, on top of
-`--repos`, and gists that share a description, have none, or are private. One gist by somebody else has stars, comments
-and a fork. Two repositories are offered to the superadmin, who also joins two teams in each of their organizations.
-
-Last, the command spreads the times of activity, review requests, assignments, mentions, open issues, open pull requests
-and repository updates over the two weeks before the run, so lists grouped by time have something in every group.
-
-Two accounts review a pull request and reply to a discussion in that first repository and are then deleted, so the pages
-that name people also show the ghost. The audit log gets sign-ins, repository creations, renames and administrator
-actions, with IPv4 and IPv6 addresses and one entry from the command line. They all carry the time of the seed.
-
-Every repository the superadmin owns, apart from the fork, carries `.cloudzilla/workflows/ci.yml`, and the one with the
-most unmerged pull requests gets finished workflow runs (passed, failed and cancelled on `main`, one on each unmerged
-pull request branch, with logs and `ci/` commit statuses), played by a repository runner named `seed-runner`; with
-`ci.enabled` off there are none. Logs go to the configured `storage` backend. The default size takes about a minute.
+Every repository also gets one connected set of work with every field filled in, a small program with a year of history
+([code navigation](./code-navigation.md) has places to go to in every file), and saved states such as a conflicting pull
+request, two [Stacks](./stacked-prs.md), a locked issue and a draft release. The superadmin's first repository is a busy
+one, whose lists page or cut; the first public repository with two contributors has a
+[private branch](./private-branches.md). Finished workflow runs are included while `ci.enabled` is on. The random issues
+keep some empty fields, so filters such as `no:milestone` still find something. The default size takes about a minute.
 
 In development, seed the dev instance right after migrating it:
 

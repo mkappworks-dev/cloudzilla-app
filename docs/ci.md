@@ -30,26 +30,13 @@ A Run is `waiting` (a fork pull request awaiting approval, or a deployment held 
 accepts built-in and external CI alike. A skipped Job reports `success`, a cancelled one `error`, so a required check
 never passes by being cancelled. Two Workflows that use the same Job id on one commit share a `ci/<job id>` status.
 
-**Where results show.** The Actions tab lists Runs, with filters for workflow, branch, status and trigger. Before the
-first Run there is nothing to filter, so the filters stay hidden: a repository with no workflow file on its default
-branch also hides **Run workflow** and offers a writer **Add a workflow** (Add a file at `.cloudzilla/workflows/ci.yml`,
-through that page's `?filename=` parameter) beside a copyable example, and one with a workflow file says **No runs
-yet**. A Run page shows the Job graph and the Steps, streams a running Job's log every 2 seconds, and has line anchors
-(`#L<n>`), a timestamps toggle, log search and downloads for the log and the artifacts. Until the Run finishes, the page
-asks every 2 seconds whether it changed and updates in place, so a queued or waiting Job starts, and an approval shows,
-without a reload; an open dialog and a comment being typed stay. A writer can cancel a Run, re-run all of it or only its
-failed and cancelled Jobs, run a Workflow by hand, and approve a waiting fork Run. Whoever can approve a fork Run or
-review a deployment has a button for it in the page header, which opens a dialog with the sources to read and the
-decision; everyone else sees a notice of what the Run waits for. The default re-run button names the statuses it covers
-("Re-run failed and cancelled jobs"), and a Job panel with no log names that button. Long Job names wrap with the full
-name in a tooltip. Below `sm` a Run row keeps its duration and age on the line under the title, and Job chips keep their
-durations. Line numbers count across the whole Job, so an open Step that starts after line 1 says which lines sit in
-earlier Steps, and a line that starts with `FAIL` or `ERROR` or reports a non-zero exit status is marked as a failure.
-The pull request **Checks** tab groups each Run's Jobs under it, with **View run**, and keeps statuses that external CI
-posted in an **Other statuses** card. The pull request header states the head commit's combined state in words under the
-title ("CI passed"). The commit list and the file tree's last-commit row show the combined state of the commit as an
-icon that links to its latest Run (or to the commit when only external CI reported). `/{owner}/{repo}/checks` still
-resolves: it redirects to the Actions tab, where **Commit statuses** lists what external CI posted.
+**Where results show.** The Actions tab lists Runs, with filters for workflow, branch, status and trigger. A Run page
+shows the Job graph, the Steps and a running Job's log, and updates every 2 seconds until the Run finishes; an open
+dialog and a comment being typed stay. A writer can cancel a Run, re-run all of it or only its failed and cancelled
+Jobs, run a Workflow by hand, and approve a waiting fork Run. The pull request **Checks** tab groups each Run's Jobs and
+keeps statuses that external CI posted in an **Other statuses** card. The pull request header, the commit list and the
+file tree's last-commit row show a commit's combined state. `/{owner}/{repo}/checks` still resolves: it redirects to the
+Actions tab, where **Commit statuses** lists what external CI posted.
 
 **Switches.** `ci.enabled` (default on) hides the tab, the routes (including `/admin/runners` and its Admin nav tab) and
 the schedulers when off, and creates no Runs. Settings, CI/CD has a per-repository toggle that stops new Runs and keeps
@@ -1012,11 +999,7 @@ the fork (the token fetches that one repository, never the base). If the fork is
 clone falls back to the base, which holds a copy of the commit. A push to the fork's head branch creates the next
 waiting Run.
 
-### The per-job token
-
-Each claimed Job gets a token that is read-only, bound to one repository and one Job, valid for a git clone over HTTP
-and for that Job's logs, artifacts and caches, and dead the moment the Job leaves `running`. It is not passed into
-Steps. Details are under [Runner protocol](#runner-protocol).
+### Claim polling
 
 A waiting claim looks for a Job after 1 s, then 2 s, 4 s and every 5 s, so an idle runner is cheap and a new Job starts
 within 5 s. The route has no write deadline, so the 25 s wait never hits the server's `write_timeout`. The server writes
@@ -1074,39 +1057,26 @@ the runner copies each path out of the Job's container, rewrites it as a zip (di
 symlink would point out of the archive when unpacked) and uploads it. A path that does not exist, or an upload the
 server refuses, fails the Job with a message naming the artifact. The archive is downloaded as `<name>.zip`.
 
-**The Job page.** It opens on the first 5,000 lines of the log and says "Showing lines 1–5,000 of 41,230" when there are
-more. Load earlier lines and Load later lines add 1,000 at a time (never more than 5,000 on the page), and a link to a
-line past the window (`#L9204`) loads the window around it. A Step whose lines are outside the window says so and offers
-to load them. The sticky log bar holds:
+**The Job page** opens on the first 5,000 lines of the log and loads earlier or later lines 1,000 at a time, never more
+than 5,000 on the page. A link to a line past the window (`#L9204`) loads the window around it; Shift+click selects a
+range (`#L10-L25`).
 
-- **Search** over the whole log, on the server (`logs/search`; the Job page's own copy is
-  `/{owner}/{repo}/actions/runs/{number}/jobs/{id}/log-search`; the two share a limit of 60 requests a minute per
-  client). A finished Job's answer may be cached by the browser for a minute; a running Job's never is. It matches the
-  text the page shows: colour codes are ignored and a line rewritten with `\r` counts only its last state. Next and
-  previous load the window around a match that is not on the page. The count reads `n of m`, with `+` when the 1,000
-  match cap stopped the scan. The current match is a solid mark with a bar on its row; the other hits keep a light mark.
-  Below `sm` the search, count and Previous/Next share the first row; Match case, Jump to failure and a **View** menu
-  holding Expand all, Collapse all and Timestamps share the second.
-- **Jump to failure** on a failed Job: the first line the page marks as an error in the Job's first failed Step, or that
-  Step's last line when none is marked, however far into the log it is. That line's number is marked in red whether or
-  not the reader jumped to it.
-- **Expand all** and **Collapse all** for the Steps.
-- **Timestamps**, a time on every line. It is the time the server received the chunk holding the line, so the lines of
-  one chunk (about a second of output) share a time. A Job whose chunks have expired shows none.
-
-A line number selects its line, and Shift+click extends a range; the address becomes `#L10-L25` and a "Copy link" button
-appears on the range. Colour covers SGR foreground and background, bold, dim, italic and underline, and 256-colour and
-24-bit colours are mapped to the nearest of the theme's colours; every other escape sequence is dropped.
+- **Search** covers the whole log, on the server (`logs/search`; the page's own copy is
+  `/{owner}/{repo}/actions/runs/{number}/jobs/{id}/log-search`, and the two share a limit of 60 requests a minute per
+  client). It matches the text the page shows: colour codes are ignored and a line rewritten with `\r` counts only its
+  last state. The scan stops at 1,000 matches. The browser may cache a finished Job's answer for a minute, never a
+  running Job's.
+- **Jump to failure** goes to the first line the page marks as an error in the Job's first failed Step, or that Step's
+  last line when none is marked.
+- **Timestamps** show when the server received the chunk holding the line, so the lines of one chunk (about a second of
+  output) share a time. A Job whose chunks have expired shows none.
+- **Colour** covers SGR foreground and background, bold, dim, italic and underline; 256-colour and 24-bit colours map to
+  the nearest of the theme's. Every other escape sequence is dropped.
 
 ## Limits and retention
 
-| Key                        | Default | Meaning                                                           |
-| -------------------------- | ------- | ----------------------------------------------------------------- |
-| `ci.max_log_bytes`         | 20 MiB  | Log per Job; the rest is dropped after a truncation line          |
-| `ci.max_artifact_bytes`    | 100 MiB | One artifact's zip; larger is refused with `413` naming the limit |
-| `ci.max_artifacts_per_run` | 10      | Artifacts per Run attempt; the next is refused with `422`         |
-| `ci.log_retention`         | `720h`  | Age after which a log chunk is deleted                            |
-| `ci.artifact_retention`    | `720h`  | Age after which an artifact is deleted; it stops downloading then |
+The `ci.*` keys and their defaults are in [configuration](./configuration.md). An artifact over `ci.max_artifact_bytes`
+is refused with `413`, and one past `ci.max_artifacts_per_run`, counted per Run attempt, with `422`.
 
 An hourly worker deletes expired chunks and artifacts. The Run, its Jobs and Steps, and commit statuses stay; a Job
 whose chunks have expired reads as an empty log. Storage layout, deletion order and orphans are in

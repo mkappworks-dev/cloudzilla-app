@@ -39,9 +39,9 @@ supplies `os.DirFS("cmd/server")` in place of the embedded FS, so **`make dev` m
 
 The dev implementation differs only where staleness would otherwise leak:
 
-- Hashes are cached against mtime and size, not held forever. The layout resolves eight assets per render and one is a
-  5.3 MB bundle, so hashing every one on every render cost 2.5ms against 0.012ms now. The trade is recorded at
-  `devEntry`: a filesystem with one-second timestamps could miss a same-size edit inside one tick.
+- Hashes are cached against mtime and size, not held forever. The layout resolves several assets per render and one is a
+  5.3 MB bundle, too much to hash every time. The trade is recorded at `devEntry`: a filesystem with one-second
+  timestamps could miss a same-size edit inside one tick.
 - Responses are `no-cache` with an `ETag`, so an unchanged file answers 304. `no-store` would be simpler but re-sends
   the whole tree on every refresh, and every save causes a refresh.
 - Nothing is gzipped. The release path memoizes the compressed body per file in a `sync.Once`, which would serve one
