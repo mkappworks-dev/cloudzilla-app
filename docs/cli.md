@@ -383,8 +383,8 @@ cz api POST /api/v1/repos/alice/site/issues --input issue.json
 
 ## What cz can't do
 
-- Admin routes (`/api/v1/admin/*`), account routes (`/api/v1/user/*` such as SSH keys, tokens and 2FA), notifications,
-  gists and OAuth apps are closed to tokens whatever their scopes.
+- Admin routes (`/api/v1/admin/*`, except the audit log for an `audit:read` token), account routes (`/api/v1/user/*`
+  such as SSH keys, tokens and 2FA), notifications, gists and OAuth apps are closed to tokens whatever their scopes.
 - `repo:admin` tokens (collaborators, deploy keys, webhooks, transfer, delete) need every request signed with an SSH
   key. `cz` doesn't sign requests.
 - Approve a fork's Run or a deployment: that takes a signed-in session ([Runs](#runs)).

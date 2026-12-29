@@ -3,7 +3,7 @@
 | Field      | Value                         |
 | ---------- | ----------------------------- |
 | Status     | `ready-for-agent`             |
-| Blocked by | [01](./01-ci-triggers.md)     |
+| Blocked by | 01, done (#481)               |
 | Release    | v0.15.0                       |
 | Effort     | L                             |
 | Branch     | `feat/merge-queue`            |

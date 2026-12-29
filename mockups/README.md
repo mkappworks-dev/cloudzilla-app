@@ -20,45 +20,18 @@ extension: `/pr`, `/blob`, `/settings`.
 - `shell.js` renders the header, repo or account subnav, footer and theme toggle that `layout.templ` renders, and wires
   the dropdowns. Mount it with `<div id="cz-header" data-repo-tab="issues"></div>`; the options are in the file's header
   comment.
-- `shell.js` also loads the app's `static/select-enhance.js` (served by `server.js` at `/assets/select-enhance.js`), so
-  a `<select data-select-menu>` opens the same listbox as `components.Select` in the app. It loads `scroll-strip.js`,
-  `meta-sep.js`, `copy.js` and `popover-fit.js` the same way.
-- `profile.html` and the discussion pages load the app's `static/sidebar-folds.js`, which cuts a `data-fold` list and
-  adds "Show N more" or a "+N" chip.
-- `code-nav.js` makes `repo.html`, `tree.html`, `blob.html` and `blame.html` browsable: it lists the files, reads
-  `?path=` and swaps the page without a reload.
-- `symbol-box.js` draws the box of a clicked name on `blob.html`, `blame.html`, `commit.html`, `compare.html` and
-  `pr_files.html`, and the Find symbol field, which `repo.html` and `tree.html` have too. `?symbols=<state>` opens
-  either in one state.
-- `outline.js` draws the outline of `blob.html` from the sample's own lines. `?outline=<state>` opens it in one state.
-- `wide-page.js` lets `blob.html` use the whole window from 1500px, `?wide=1`.
-- `contact-box.js` draws the recovery contact box of the forgot-password, dead-link and invitation pages.
-- `pull-header.js` draws the Stack and Blocked buttons of the pull request pages.
-- `private-branches.js` draws the Private marks, the Invite list dialog and the dialogs that make a branch private or
-  visible. `?as=admin|invited` changes who looks at it.
-- `pull-comment.js` draws their "Add comment" button and the box it opens. Load it after `markdown-editor.js`.
-- `pull-review.js` draws "Review changes" on every pull request page, and the review box where a page has none. Load it
-  after `pull-comment.js`.
-- `pull-files.js` draws the file list and tree of `pr_files.html` and filters them.
-- `pull-since.js` draws its diff since the last review, `#show=changed`. Load it before `pull-files.js`.
-- `pull-compare.js` draws its commit ranges, `#from=<sha>&to=<sha>`, and their menu. Load it between those two.
-- `pull-threads.js` adds the extra unresolved conversations of `pr_files.html`, `#unresolved=N`.
-- `avatar-stack.js` draws `components.AvatarStack`: call `czAvatarStack(names, noun, showNoun)` in a page built by
-  script, or write `<span data-avatar-stack="Reviewer" data-names="yuki,ada"></span>` in a static row.
-- `markdown-editor.js` and `comment-editor.js` stand in for the real editor components; `saved-replies.js` opens the
-  saved-replies menu in every editor toolbar, with sample replies.
-- `markdown-toolbar.js` draws the formatting tools of every editor, including the pages that write their editor inline
-  (an empty `<div data-md-toolbar></div>`), and loads the app's `static/markdown-toolbar.js` for the More menu.
-- `repo-import.js` draws the import form's switches and every state of its status page.
-- `imported-author.js` turns the author into someone from the source of an import, `?author=outside|offered|claimed`, on
-  `issues.html`, `issue_detail.html`, `pulls.html`, `pr.html`, `discussions.html`, `discussion_detail.html`,
-  `releases.html` and `release_detail.html`.
-- `deletion.js` draws Delete, Request deletion and their dialogs on `issue_detail.html`, `pr.html`,
-  `discussion_detail.html`, the issue and pull request lists and `settings.html`.
-- `mock-states.js`, loaded before `shell.js`, adds the import states or the author states to the page's Mock state
-  button.
+- `shell.js` also loads the app's own scripts from `static/` where one works unchanged, such as `select-enhance.js`, so
+  a `<select data-select-menu>` opens the same listbox as `components.Select`.
+- `mock-states.js`, loaded before `shell.js`, adds states to a page's Mock state button. States are also reachable by
+  `?…=` or `#…=`; [`COVERAGE.md`](./COVERAGE.md) lists them.
+- Every other script draws one component, named after it, on the pages that load it.
+- **Load order.** `pull-comment.js` goes after `markdown-editor.js`, `pull-review.js` after `pull-comment.js`, and
+  `pull-since.js`, `pull-compare.js` and `pull-files.js` in that order.
 - `list-filter.js`, loaded by `shell.js`, gives every filter bar (`#list-filter-search` and its menus) the phone layout
-  of `components.ListFilterBar`: the menus but Sort fold into one Filters disclosure. Mocks write the desktop row.
+  of `components.ListFilterBar`. Write the desktop row in the mock.
+- For avatars, call `czAvatarStack(names, noun, showNoun)` in a page built by script, or write
+  `<span data-avatar-stack="Reviewer" data-names="yuki,ada"></span>` in a static row. For formatting tools, write an
+  empty `<div data-md-toolbar></div>`.
 
 ## Keeping a mock honest
 

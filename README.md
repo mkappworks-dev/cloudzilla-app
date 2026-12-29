@@ -27,7 +27,8 @@
 
 ### Code
 
-- **Git hosting** over HTTP and SSH, with branches, tags, Git LFS, and a code browser with blame, history and diffs
+- **Git hosting** over HTTP and SSH, with branches, private branches, tags, Git LFS, and a code browser with blame,
+  history, diffs, go to definition and find references
 - **Repositories**: import from another host, with issues, pull requests, wiki, releases and packages from GitHub and
   GitLab and discussions from GitHub, pull and push mirrors with scheduled sync, templates, archiving, soft delete, a
   dependency graph, and editing, renaming and deleting files in the browser
@@ -43,7 +44,7 @@
 - **Projects**: Kanban boards, milestones with progress, activity feeds
 - **Community**: wikis, discussions, gists, profile READMEs, topics, stars, forks, reactions, @mentions, saved replies,
   explore and trending
-- **Organizations** with owner and member roles
+- **Organizations** with owner and member roles, and teams with their own repository access
 - **Notifications** in the app and by email, with watching and subscriptions
 
 ### Automation
@@ -56,7 +57,8 @@
 ### Security and access
 
 - **Permissions** at instance, organization and repository level, branch protection, deploy keys, access tokens
-- **Sign-in**: passwords with TOTP 2FA, passkeys, Google, LDAP and SAML with group-to-role mapping, invitations
+- **Sign-in**: passwords with TOTP 2FA, passkeys, Google, LDAP and SAML with group-to-role mapping, SCIM provisioning,
+  invitations
 - **Protection**: signed-commit verification and instance-signed server commits, secret scanning with push protection,
   an IP allowlist, an audit log
 
@@ -74,7 +76,7 @@
 echo "CZ_AUTH_JWT_SECRET=$(openssl rand -hex 32)" >> .env   # the server refuses to start without one
 make docker-build
 make docker-run
-docker exec -it cloudzilla-app-cloudzilla-1 /app/cz-admin migrate
+docker compose exec cloudzilla /app/cz-admin migrate
 ```
 
 Open <http://localhost:8080>; the first visit redirects to `/setup` to create the superadmin. Data persists in the

@@ -303,40 +303,14 @@ is no `secret_scanning_alert` [webhook](./webhooks.md) event.
 - **A closed alert silences the value** for the repository; reopen it to block again. `rule_changed` does not.
 - **A real key in a test file reaches history** before anyone sees its alert, since test paths default to `alert`.
 
-## What an end-to-end run showed
+## Cases that surprise
 
-Native git against a throwaway server, with a token over HTTP and an ed25519 key over SSH. Refusal lines are exactly as
-in the box above.
-
-| Case                                                 | Outcome                                                                                          |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| AWS key on a new branch, HTTP and SSH                | refused, same line, alert `#1`; the second push added a location only                            |
-| fast-forward on top of a clean branch                | refused, new alert                                                                               |
-| lightweight tag, annotated tag (SSH)                 | refused, pointing at the alert of the commit                                                     |
-| private key                                          | refused: `private_key in id_rsa:1`                                                               |
-| two refs, one commit, one push                       | both refused, one alert                                                                          |
-| live `czp_` token                                    | refused with "(the token was revoked)"; token row deleted; alert closed `revoked`                |
-| unknown `czp_` value                                 | accepted, no alert                                                                               |
-| expired `czp_` token                                 | accepted; alert opened closed `revoked`, no "Auto-revoked" badge                                 |
-| Allow as `used_in_tests`, then push again            | accepted, over HTTP and SSH                                                                      |
-| Allow on a live-token alert, or `resolution=revoked` | `422`                                                                                            |
-| reopen, push the already-pushed commit to a new name | accepted (nothing added)                                                                         |
-| reopen, push a new commit with the same key          | refused                                                                                          |
-| web editor, new file and edit with a key             | `422` with the line; no commit; clean file `303`                                                 |
-| history backfill of a repository                     | AWS key, private key on another branch and a live token found; token deleted                     |
-| `push_protection: false`                             | key accepted over both transports, alert after the push; live token still deleted after the push |
-
-Rule settings, each case pushed over HTTP and over SSH with the same result. `<url>` is the alert's page.
-
-| Case                                      | Outcome                                                                                                            |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| AWS rule at `block`                       | `(secret detected: aws_access_key_id in config.env:1; if it is not a live secret, a writer can allow it at <url>)` |
-| AWS rule at `alert`                       | accepted, alert after the push                                                                                     |
-| AWS rule `off`                            | accepted, no alert; the re-check closed the repository's open AWS alerts                                           |
-| AWS rule back at its default              | the history scan reopened the alerts whose value a ref reaches                                                     |
-| AWS key in `pkg/a_test.go`                | accepted, alert after the push                                                                                     |
-| same, with the rule required at `block`   | `(secret detected: aws_access_key_id in pkg/a_test.go:1; if it is not a live secret, …)`                           |
-| repository sets a required rule to `off`  | `422`                                                                                                              |
-| custom rule saved as `block` before a try | `422`; after a try, saved                                                                                          |
-| custom rule `Acme live key` at `block`    | `(secret detected: Acme live key in app.conf:1; if it is not a live secret, a writer can allow it at <url>)`       |
-| settings changed with an access token     | `403`                                                                                                              |
+- An unknown `czp_` value is accepted with no alert. An expired `czp_` token is accepted too, and its alert opens closed
+  as `revoked`, without the "Auto-revoked" badge.
+- After an alert is reopened, pushing the already-pushed commit under a new name is accepted, because nothing is added.
+  A new commit with the same value is refused.
+- Allowing a live-token alert, or closing one with `resolution=revoked`, is `422`.
+- Setting a rule to `off` closes the repository's open alerts of that type. Setting it back runs the history scan, which
+  reopens the alerts whose value a ref still reaches.
+- A repository that sets a required rule to `off` gets `422`, and so does a custom rule saved at `block` before a try.
+- Settings can't be changed with an access token (`403`).

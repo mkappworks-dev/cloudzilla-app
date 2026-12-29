@@ -11,11 +11,11 @@ filters" (`components.ListFilterBar`, built by `listFilterData` in `internal/han
 - The state is one `q` string plus `page`. `internal/listquery` is the only place these lists' `q` is parsed or written:
   `Parse`, `String` (canonical, so equal filters give equal URLs), `With`, `Without`, `Has`. A token that is not a
   qualifier with a valid value stays free text, and `Unrecognized` explains the near-misses.
-- Qualifiers: `is:` (`open closed answered draft merged ready saved`), `close:` (`completed not_planned`, issues only;
-  it implies `is:closed`), `category:` (a discussion category by name; an unknown name is searched as text), `author:`,
-  `assignee:`, `label:`, `milestone:`, `no:`, `review:`, `ci:`, `reviewer:`, `mentions:`, `repo:`, `reason:`, `sort:`. A
-  list honours the ones that make sense for it and strips the rest with a notice (`foreignQualifiers` for another kind
-  of list's `is:answered`, `category:` and `close:`; `accountListQuery`).
+- Qualifiers: `is:` (`open closed answered draft merged ready saved unread read`), `close:` (`completed not_planned`,
+  issues only; it implies `is:closed`), `category:` (a discussion category by name; an unknown name is searched as
+  text), `author:`, `assignee:`, `label:`, `milestone:`, `no:`, `review:`, `ci:`, `reviewer:`, `mentions:`, `repo:`,
+  `reason:`, `sort:`. A list honours the ones that make sense for it and strips the rest with a notice
+  (`foreignQualifiers` for another kind of list's `is:answered`, `category:` and `close:`; `accountListQuery`).
 - Every control is a plain GET (a form or a link), so a filtered list works without JavaScript and every view has one
   shareable address. The menus' forms send `f` (the query minus what the control sets) and `v`; `redirectListForm` turns
   them into the canonical `?q=`.
@@ -27,9 +27,7 @@ filters" (`components.ListFilterBar`, built by `listFilterData` in `internal/han
   a chip.
 - The placeholder is `Search, e.g. <qualifier>` (`Search, e.g. close:not_planned`), at most about 31 characters: at
   768px the field shares its row with all the menus and has about 200px of text. Name the one or two qualifiers worth
-  discovering on that list; the full list lives here, not in the hint. A standing mock carries the same string. The
-  commit history's field takes its own row on a phone (about 296px of text), so its hint names two:
-  `Search, e.g. author:daisy since:2026-05-01`.
+  discovering on that list; the full list lives here, not in the hint. A standing mock carries the same string.
 - Filtering and paging run in SQL (`store.ListFilter`). A repository's issue and pull request tabs count under the
   filters (`filteredTabCounts`, one count query per other tab while a filter is set); the account lists' and the
   discussions' tab counts stay unfiltered.

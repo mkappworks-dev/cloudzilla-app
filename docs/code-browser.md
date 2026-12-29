@@ -50,7 +50,7 @@ release links `url.PathEscape` the whole tag, and `PageReleaseDetail` decodes it
 buttons `url.QueryEscape` the name they send.
 
 A tree URL whose path is a file redirects (302) to its blob URL. Tree and blob pages share the file tree sidebar
-(`components.FileTreeSidebar`), built by `buildSidebarTree` from the requested ref and path. Folders the viewer opens
+(`components.FileTreeLayout`), built by `buildSidebarTree` from the requested ref and path. Folders the viewer opens
 stay open: `static/file_tree.js` keeps them in the per-repo session cookie `cz_tree_open`, which the server reads to
 render them open. A folder rendered closed loads its children once from `/fragments/{owner}/{repo}/tree/{ref}/{path}`.
 The filter shows each loaded item whose name matches along with the folders above it, deriving that from the DOM without
@@ -66,63 +66,29 @@ window's, because Files and the outline take some of it.
 
 ## CodeService (`internal/service/code_service.go`)
 
-`CodeService` has **no store dependency** — it reads git data directly from bare repos on disk via go-git. It is wired
-in `services.New()` and receives `config.GitConfig` (for `ReposRoot`).
+`CodeService` reads git data directly from bare repos on disk via go-git. It holds no store itself, but has the
+signature, server-commit and ref-access services.
 
 Every method that reads a code repository takes a `RefView` (`v`): what one viewer may see of it. A hidden branch, a
 missing one and a hidden SHA are all `ErrRefNotFound`. See [private branches](./private-branches.md#refview).
 
-### Key Methods
+### Last commit of an entry
 
-- `ResolveRef(ctx, v, ref)` → `(*object.Commit, ref, error)` — the returned ref is the branch or tag name, the full SHA,
-  or HEAD's branch
-- `GetTree(ctx, v, ref, path)` → `*TreeResult`
-- `ListEntriesWithLastCommit(ctx, repo, ref, dir)` → `[]TreeEntryWithLastCommit` — each entry with the last commit that
-  touched it; cached for 60s per repo ID, resolved commit and dir, so a new commit, or a new repo that takes a deleted
-  or transferred repo's name, is always listed fresh. "Last commit" is what `git log -1 -- <path>` names, and
-  `LastCommitForPath` (the blob and tree headers) agrees with it: the newest commit whose entry for the path differs
-  from its parents', skipping any commit that matches a parent and following that parent alone. go-git's `PathFilter`
-  log is not used, since it names the commit after a merge for paths that commit left alone. A listing resolves all its
-  entries in one walk (`lastCommitsInDir`): a parent whose directory hash matches takes every pending entry without a
-  tree read, and only a differing directory is compared entry by entry, so a wide directory costs one pass over the
-  history, not one per untouched entry
-- `GetBlob(ctx, v, ref, path)` → `*BlobResult`
-- `OpenRawBlob(ctx, v, ref, path, maxBytes)` → `*RawBlob` — the file open for streaming, with `Size` and `IsBinary`;
-  `ErrBlobTooLarge` past `maxBytes`. The caller closes it
-- `GetBlame(ctx, v, ref, path)` → `*BlameResult`
-- `GetCommits(ctx, v, ref, page, pageSize)` → `*CommitLog`
-- `FilterCommits(ctx, v, ref, q, page, pageSize)` → `*FilteredCommitLog` — the commits a history query matches; see
-  [Commit history](#commit-history)
-- `GetCommit(ctx, v, sha)` → `*CommitDetail`
-- `WriteCommitPatch(ctx, v, sha, format, w)` — the commit as a `.patch` or `.diff`; see
-  [Commit patches](#commit-patches)
-- `HighlightDiffs(ctx, v, files)` — fills `DiffLine.HTML` in place; see [Syntax highlighting](#syntax-highlighting)
-- `ListRefs(ctx, v, defaultBranch)` → `*RefsResult` — an annotated tag's `Hash` is its tag object's
-- `ListRefsPeeled(ctx, v, defaultBranch)` → `*RefsResult` — tags' `Hash` peeled to the tagged commit and `When` set
-  (tagger date, else commit date), newest first, at two object reads per tag; for the refs page, which shows both and
-  links a tag to its published release. Its branch delete dialog names and links the open pull requests that use the
-  branch as head (`RepoService.OpenPullsByHead`): those in the repository stay open, those in other repositories close.
-  One in a repository the viewer cannot read is counted, never named
-- `ListBranchPage(ctx, v, defaultBranch, query, sort, page, pageSize)` → `*BranchPage` — one page of `BranchRow`s with
-  each tip's last commit and its divergence from the default branch; see [Branches](#branches)
-- `SplitRefPath(ctx, v, refPath)` → `(ref, path)`
-- `CommitFile(ctx, v, branch, path, content, author, message)` → `(RefUpdate, error)` — Add a file's typed contents as
-  one commit; `CommitFiles(ctx, v, branch, files, author, message)` → `(RefUpdate, error)` — Upload files' batch as one
-  commit. Each has an `…OnNewBranch` variant; see [Editing and Deleting Files](#editing-and-deleting-files)
-- `GetBranchFile(ctx, v, branch, path, maxContent)` → `*BranchFile` — the file on a branch's tip (any other ref is
-  `ErrRefNotFound`) with its SHA and mode, and its content when it's text within `maxContent`
-- `EditFile(ctx, v, branch, oldPath, newPath, baseSHA, content, author, message)` → `(RefUpdate, error)`;
-  `DeleteFile(ctx, v, branch, path, baseSHA, author, message)` → `(remainingDir, RefUpdate, error)` — see
-  [Editing and Deleting Files](#editing-and-deleting-files)
-- `ContextLines(ctx, v, ref, path, blob, from, to, delta)` → `[]DiffLine` — unchanged lines a pull request's diff hides,
-  highlighted and numbered on both sides, for the Files tab's expander rows; `ErrDiffStale` when the file at `ref` is no
-  longer `blob`
-- `DiffContent(ctx, oldPath, newPath, oldContent, newContent)` → `FileDiff` — a diff of two byte slices in the shape
-  commit and pull request pages render; it reads no repository and highlights nothing
-- `CreateBranch(ctx, v, name, fromRef)` → `error`
-- `DeleteBranch(ctx, v, name)` → `(wasPrivate, error)`
-- `CreateTag(ctx, v, name, fromRef)` → `error`
-- `DeleteTag(ctx, v, name)` → `error`
+`ListEntriesWithLastCommit` caches for 60s per repo ID, resolved commit and dir, so a new commit, or a new repo that
+takes a deleted or transferred repo's name, is always listed fresh. "Last commit" is what `git log -1 -- <path>` names,
+and `LastCommitForPath` (the blob and tree headers) agrees with it: the newest commit whose entry for the path differs
+from its parents', skipping any commit that matches a parent and following that parent alone. go-git's `PathFilter` log
+is not used, since it names the commit after a merge for paths that commit left alone. A listing resolves all its
+entries in one walk (`lastCommitsInDir`): a parent whose directory hash matches takes every pending entry without a tree
+read, and only a differing directory is compared entry by entry, so a wide directory costs one pass over the history,
+not one per untouched entry.
+
+### Tags and limits
+
+`ListRefs` gives an annotated tag the hash of its tag object; `ListRefsPeeled` peels it to the tagged commit at two
+object reads per tag, for the refs page, which shows both. That page's branch delete dialog names the open pull requests
+that use the branch as head; one in a repository the viewer cannot read is counted, never named. `OpenRawBlob` answers
+`ErrBlobTooLarge` past its limit, and `ContextLines` `ErrDiffStale` when the file is no longer the blob the diff showed.
 
 ### ResolveRef Priority
 
@@ -139,27 +105,12 @@ JSON read API (`APICommits`, `APIContents`, `APICompare` in `code_service_api.go
 A raw SHA must be the full 40 characters; an abbreviated one doesn't resolve. The `Ref` on result types is therefore the
 full SHA, and every URL is built from it. Only displayed text shortens it, through `components.RefLabel`.
 
-### Result Types
-
-- `TreeResult` — `Entries []TreeEntry` (dirs first, then files, both sorted), `Ref`, `Path`, `Breadcrumbs`
-- `BlobResult` — `Lines []CodeLine`, `IsBinary bool`, `SHA`, `IsSymlink`, `IsBranch` (the ref named a branch),
-  `BlameURL`, breadcrumbs
-- `BlameResult` — `Lines []BlameLine` (`Author` is the email, `AuthorName` the name) with `ShowMeta bool` (true when
-  commit run changes; that line also carries the commit's `Subject` and `Signature`, read once per commit), `BlobURL`,
-  breadcrumbs. From `lg` the attribution column names each run's SHA, subject, author and date; between `sm` and `lg` it
-  leaves the subject to the SHA's tooltip. Below `sm` the page hides the column and its legend, and opens each run with
-  a full-width row naming the author, relative date, SHA and subject
+### Commit authors
 
 The commit and blame pages show a commit's author as the account username, linked to the profile, with the address in a
 tooltip. `UserService.ResolveCommitAuthors` maps addresses to usernames through the same lookup a push uses (noreply
 address first, then a verified account email); an address that matches no account shows the git name, unlinked. A blob
 and its blame count the same lines: the newline ending the last line doesn't start another.
-
-- `CommitLog` — `Commits []CommitSummary`, `Ref`, `Page`, `PrevPage`, `NextPage`, `HasMore`; a `CommitSummary` carries
-  its `Parents` (full hashes), and `IsMerge()` is two or more
-- `FilteredCommitLog` — `CommitLog` plus `Scanned` and `Truncated`
-- `CommitDetail` — full commit with `Files []FileDiff` (hunks with add/del/ctx lines), `TotalAdded`, `TotalDeleted`
-- `RefsResult` — `Branches []BranchInfo` (`Name`, `Hash`, `IsDefault`), `Tags []TagInfo` (`Name`, `Hash`)
 
 ---
 
@@ -388,13 +339,9 @@ open and `file-outline.js` closes, so without JavaScript a phone shows it expand
 to a changed file"; with JavaScript the closed outline sticks to the top of the viewport (`data-js` on the `<nav>` gates
 the sticky classes, so an open outline without the script never covers the diffs), names the current file once the
 reader is in the diffs, scrolls its open list inside `60dvh`, and closes when an entry is chosen. The script sets
-`scroll-padding-top` on the root below `lg` so a jump lands below the stuck outline. An entry has a status mark (`+`
-added, `●` modified, `−` deleted, `→` renamed, each with a screen-reader label), the path (a rename reads `old → new`,
-truncated from the left with the full path in `title`), `+n −n` or "binary", and a link to `#diff-<index>`, the id
-`fragments.FileDiff` gives each card on the commit page and the PR Files tab gives each section. A mode-only change has
-no flag of its own on `FileDiff` and reads as a modification with `+0 −0`. The script marks the entry of the diff
-nearest the top `aria-current="location"`. Above 20 files a filter field (Alpine, hidden without JavaScript) narrows the
-entries by path. An empty commit renders no outline and no column.
+`scroll-padding-top` on the root below `lg` so a jump lands below the stuck outline. Entries link to `#diff-<index>`,
+the id `fragments.FileDiff` gives each card on the commit page and the PR Files tab gives each section. A mode-only
+change has no flag of its own on `FileDiff` and reads as a modification with `+0 −0`.
 
 ### File cards
 

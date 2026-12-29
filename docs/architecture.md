@@ -51,13 +51,13 @@ Handlers never call stores directly. The rules for adding a feature across the l
 
 ## Binaries
 
-| Command               | Role                                                                    |
-| --------------------- | ----------------------------------------------------------------------- |
-| `cmd/server`          | The forge: HTTP, SSH, background jobs, embedded frontend                |
-| `cmd/cz-admin`        | Operator CLI: migrate, seed, backup and restore, gc, storage moves      |
-| `cmd/cz`              | Remote client for repositories, issues and pull requests                |
-| `cmd/cz-runner`       | Claims CI jobs from the server and runs each step in a Docker container |
-| `cmd/gen-code-themes` | Generates the code-highlighting stylesheet the server embeds            |
+| Command               | Role                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------ |
+| `cmd/server`          | The forge: HTTP, SSH, background jobs, embedded frontend                                   |
+| `cmd/cz-admin`        | Operator CLI: migrate, seed, backup and restore, gc, storage moves                         |
+| `cmd/cz`              | Remote client: repositories, issues, pull requests, Stacks, Runs, releases, registry login |
+| `cmd/cz-runner`       | Claims CI jobs from the server and runs each step in a Docker container                    |
+| `cmd/gen-code-themes` | Generates the code-highlighting stylesheet the server embeds                               |
 
 ## Project structure
 
@@ -73,10 +73,11 @@ internal/
   db/                                    # connection and embedded migrations
   config/                                # viper config and CZ_* env vars
   ssh/  gittransport/  gitref/  gitgc/   # git over SSH and HTTP, ref updates, pruning
-  ci/                                    # workflow/, runnerapi/, runner/ (cz-runner's engine), logmask/
+      ci/  jobgrant/                          # workflow/, runnerapi/, runner/ (cz-runner's engine), logmask/; job tokens
+  cli/                                   # the cz client's commands
   storage/  backup/  avatar/  attachment/
   symbols/                               # names in source files, for code navigation
-  markdown/  highlight/  codeurl/  textmerge/  listquery/
+  markdown/  highlight/  codeurl/  textmerge/  listquery/  commitquery/  glob/
   secretscan/  secretbox/  metrics/  adminmode/  concurrency/
   assets/  devreload/                    # content-hashed asset serving; dev-only browser reload
   seed/  testutil/

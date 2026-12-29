@@ -93,20 +93,8 @@ What each kind of change costs:
 | a `.templ` file                     | regenerate, rebuild, restart, refresh (~2-5s) |
 | a `.go` file                        | rebuild, restart, refresh (~1-4s)             |
 
-Two dev-only pieces make that work, both behind the `dev` build tag and absent from a release binary:
-
-- `cmd/server/embed_dev.go` reads `cmd/server/frontend` from disk rather than the embedded copy, which is what lets a
-  CSS change skip the rebuild. `make build` embeds as always. Because the path is relative, **`make dev` must run from
-  the repo root**.
-- `internal/devreload` serves an event stream at `/_dev/reload` and injects a small client into the layout. The page
-  refreshes when the stream **reconnects and reports a different server instance** — so a refresh cannot arrive before
-  the new server is listening, and cannot loop, since reconnecting to the same instance does nothing. Asset edits are
-  pushed down the same stream by a watcher on `cmd/server/frontend`. A hidden tab holds no stream and catches up when
-  you return to it.
-
-**A compile error leaves the last good server running** and prints the error with its file and line. Fix it and the next
-build restarts the server. (That is `stop_on_error = false` in `.air.toml`; with air's default the site goes down on a
-typo.)
+Run it from the repo root. A compile error leaves the last good server running and prints the error with its file and
+line. How it works: [`docs/dev-loop.md`](docs/dev-loop.md).
 
 ### Make targets
 
@@ -173,8 +161,7 @@ Then work through the chain:
 - Write the PR body with the plugin's `pr` skill and the repo template.
 - Commit spec and ticket files with the branch that writes them, and set `Status: done` in the same commit that finishes
   a ticket.
-- Roles and file conventions: [`docs/agents/triage-labels.md`](docs/agents/triage-labels.md) and
-  [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md).
+- Triage roles and file conventions: [`docs/agents/issue-tracker.md`](docs/agents/issue-tracker.md).
 - Glossary and ADR rules for agents: [`docs/agents/domain.md`](docs/agents/domain.md).
 
 ## Commit Conventions
