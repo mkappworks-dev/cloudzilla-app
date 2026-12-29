@@ -99,29 +99,8 @@ func (a *SymbolAnswer) ReferenceCount() int {
 	return n
 }
 
-func (s *SymbolService) seenCommit(ctx context.Context, v RefView, sha string) (*gogit.Repository, *object.Commit, error) {
-	hash := plumbing.NewHash(sha)
-	repo, err := s.code.openView(ctx, v)
-	if err != nil {
-		return nil, nil, err
-	}
-	if !plumbing.IsHash(sha) {
-		return nil, nil, ErrRefNotFound
-	}
-	if sees, err := v.SeesCommit(ctx, hash); err != nil {
-		return nil, nil, err
-	} else if !sees {
-		return nil, nil, ErrRefNotFound
-	}
-	commit, err := repo.CommitObject(hash)
-	if errors.Is(err, plumbing.ErrObjectNotFound) {
-		return nil, nil, ErrRefNotFound
-	}
-	return repo, commit, err
-}
-
 func (s *SymbolService) Lookup(ctx context.Context, v RefView, sha string, q SymbolQuery) (*SymbolAnswer, error) {
-	repo, commit, err := s.seenCommit(ctx, v, sha)
+	repo, commit, err := s.commit(ctx, v, sha)
 	if err != nil {
 		return nil, err
 	}
@@ -160,6 +139,27 @@ func (s *SymbolService) Lookup(ctx context.Context, v RefView, sha string, q Sym
 		return nil, err
 	}
 	return l.finish(ctx)
+}
+
+func (s *SymbolService) commit(ctx context.Context, v RefView, sha string) (*gogit.Repository, *object.Commit, error) {
+	hash := plumbing.NewHash(sha)
+	repo, err := s.code.openView(ctx, v)
+	if err != nil {
+		return nil, nil, err
+	}
+	if !plumbing.IsHash(sha) {
+		return nil, nil, ErrRefNotFound
+	}
+	if sees, err := v.SeesCommit(ctx, hash); err != nil {
+		return nil, nil, err
+	} else if !sees {
+		return nil, nil, ErrRefNotFound
+	}
+	commit, err := repo.CommitObject(hash)
+	if errors.Is(err, plumbing.ErrObjectNotFound) {
+		return nil, nil, ErrRefNotFound
+	}
+	return repo, commit, err
 }
 
 func (s *SymbolService) target(ctx context.Context, commit *object.Commit, q SymbolQuery) (symbols.Target, bool, error) {

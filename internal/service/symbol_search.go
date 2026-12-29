@@ -33,7 +33,7 @@ type SymbolNames struct {
 }
 
 func (s *SymbolService) Search(ctx context.Context, v RefView, sha string, q SymbolSearchQuery) (*SymbolNames, error) {
-	repo, commit, err := s.seenCommit(ctx, v, sha)
+	repo, commit, err := s.commit(ctx, v, sha)
 	if err != nil {
 		return nil, err
 	}

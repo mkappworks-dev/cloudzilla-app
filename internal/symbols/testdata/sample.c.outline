@@ -1,0 +1,15 @@
+LIMIT [macro] 2
+SQUARE [macro] 3
+id_t2 [type] 5
+order [struct] 6
+Order [type] 10
+color [enum] 12
+  RED [constant] 12
+  GREEN [constant] 12
+value [struct] 13
+counter [variable] 15
+cursor [variable] 15
+table [variable] 16
+total [declaration] 17
+label [function] 19
+total [function] 24

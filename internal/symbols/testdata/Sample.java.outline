@@ -1,0 +1,11 @@
+Sample [class] 7
+  Sample [method] 11
+  total [method] 16
+  Color [enum] 25
+    RED [constant] 25
+    GREEN [constant] 25
+  Finder [interface] 27
+    find [method] 27
+  Point [class] 29
+  Service [interface] 31
+    value [method] 31

@@ -15,6 +15,7 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/symbols"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -264,6 +265,17 @@ func TestSymbols_TurnedOff(t *testing.T) {
 					}
 				}
 			}
+			page := p.page(p.base + "/blob/main/a.go")
+			for _, trace := range []string{"data-outline-url", `id="outline-box"`, "/static/code-outline.js"} {
+				if strings.Contains(page, trace) != on {
+					t.Errorf("file page: %q is there: %v", trace, !on)
+				}
+			}
+			if rr := p.get(p.base+"/outline/"+sha+"?path=a.go", p.token); (rr.Code == http.StatusOK) != on || !on && rr.Code != http.StatusNotFound {
+				t.Errorf("outline answered %d", rr.Code)
+			}
+			p.commit("main", "README.md", "# Title\n\n## Part\n")
+			p.contains("a Markdown file", p.page(p.base+"/blob/main/README.md"), `data-outline-url=""`, `id="outline-headings"`)
 			if code, _ := p.lookup(sha, p.token, at("a.go", 3, 5)); (code == http.StatusOK) != on || !on && code != http.StatusNotFound {
 				t.Errorf("lookup answered %d", code)
 			}
@@ -390,4 +402,110 @@ func TestSymbols_FrontPageAndFolders(t *testing.T) {
 	}
 	_, body := p.lookup(sha, p.token, url.Values{"name": {"F"}, "path": {"dir/sub/"}, "ref": {"main"}, "view": {"blob"}})
 	p.contains("lookup from a folder", body, `href="`+p.base+`/blob/main/dir/sub/a.go#L3"`)
+}
+
+func TestFilePage_WidthFromTheCookie(t *testing.T) {
+	p := newSymbolPages(t)
+	p.commit("main", "a.go", "package a\n")
+	for _, tc := range []struct {
+		path, cookie string
+		wide         bool
+	}{
+		{"/blob/main/a.go", "", false},
+		{"/blob/main/a.go", "0", false},
+		{"/blob/main/a.go", "1", true},
+		{"/blame/main/a.go", "1", false},
+		{"/tree/main", "1", false},
+	} {
+		req := browserRequest(http.MethodGet, p.base+tc.path, p.token, nil)
+		if tc.cookie != "" {
+			req.AddCookie(&http.Cookie{Name: "cz_wide", Value: tc.cookie})
+		}
+		body := serve(p.h, req).Body.String()
+		tag, _, _ := strings.Cut(body[strings.Index(body, "<html"):], ">")
+		if got := strings.Contains(tag, "data-wide-page"); got != tc.wide {
+			t.Errorf("%s with %q: wide is %v", tc.path, tc.cookie, got)
+		}
+		if tc.wide != strings.Contains(body, `data-wide-toggle aria-pressed="true"`) {
+			t.Errorf("%s with %q: the button says otherwise", tc.path, tc.cookie)
+		}
+	}
+}
+
+func TestOutline_PageAndRoute(t *testing.T) {
+	p := newSymbolPages(t)
+	p.commit("main", "empty.go", "package a\n")
+	p.commit("main", "plain.md", "Only text, with <h1 id=\"x\">raw</h1>.\n")
+	p.commit("main", "large.go", "package a\n//"+strings.Repeat("x", symbols.MaxBytes))
+	p.commit("main", "binary.go", "package a\x00\n")
+	p.commit("main", "cut.go", "package a\n"+strings.Repeat("func f() {}\n", symbols.OutlineMax+1))
+	p.commit("main", "broken.go", "package a\n\nfunc Good() {}\n\nfunc Bad( {\n")
+	sha := p.commit("main", "a.go", "package a\n\ntype T struct{ field int }\n\nfunc (T) Run() {}\n\nfunc (Other) Stop() {}\n")
+	route := p.base + "/outline/" + sha + "?path="
+
+	for _, tc := range []struct {
+		cookie string
+		open   bool
+	}{{"", false}, {"0", false}, {"1", true}} {
+		req := browserRequest(http.MethodGet, p.base+"/blob/main/a.go", p.token, nil)
+		if tc.cookie != "" {
+			req.AddCookie(&http.Cookie{Name: "cz_outline", Value: tc.cookie})
+		}
+		body := serve(p.h, req).Body.String()
+		p.contains("file page", body, `data-outline-url="`+route+`a.go" aria-expanded="`+fmt.Sprint(tc.open)+`"`)
+		if hidden := strings.Contains(body, `<aside data-outline-column aria-label="Outline" hidden`); hidden == tc.open {
+			t.Errorf("cookie %q: hidden is %v", tc.cookie, hidden)
+		}
+	}
+	for _, page := range []string{"/blob/main/plain.md", "/blob/main/binary.go", "/blame/main/a.go"} {
+		if strings.Contains(p.page(p.base+page), "data-outline-url") {
+			t.Errorf("%s has an outline", page)
+		}
+	}
+
+	rr := p.get(route+"a.go", "")
+	if rr.Code != http.StatusOK || rr.Header().Get("Cache-Control") != "private, no-store" {
+		t.Errorf("got %d, %q", rr.Code, rr.Header().Get("Cache-Control"))
+	}
+	body := rr.Body.String()
+	p.contains("a file", body, `href="#L3"`, `title="Run · method"`, `<span title="Other"`, `href="#L7"`)
+	if strings.Contains(body, "field") {
+		t.Error("a field is listed")
+	}
+	for path, want := range map[string]string{
+		"empty.go":  "Nothing to list.",
+		"large.go":  "The limit is 512 KB.",
+		"binary.go": "couldn’t be read for an outline",
+		"cut.go":    "Showing the first 1,000 names.",
+		"broken.go": "names may be missing",
+	} {
+		p.contains(path, p.page(route+path), want)
+	}
+	for name, path := range map[string]string{
+		"missing file":   route + "b.go",
+		"no path":        route,
+		"missing commit": p.base + "/outline/" + strings.Repeat("1", 40) + "?path=a.go",
+		"a branch":       p.base + "/outline/main?path=a.go",
+	} {
+		if rr := p.get(path, p.token); rr.Code != http.StatusNotFound {
+			t.Errorf("%s: %d", name, rr.Code)
+		}
+	}
+}
+
+func TestOutline_RateLimitOfItsOwn(t *testing.T) {
+	p := newSymbolPages(t)
+	sha := p.commit("main", "a.go", "package a\n\nfunc F() {}\n")
+	path := p.base + "/outline/" + sha + "?path=a.go"
+	for i := range 60 {
+		if rr := p.get(path, p.token); rr.Code != http.StatusOK {
+			t.Fatalf("outline %d: %d", i, rr.Code)
+		}
+	}
+	if rr := p.get(path, p.token); rr.Code != http.StatusTooManyRequests {
+		t.Errorf("outline 61: %d", rr.Code)
+	}
+	if code, _ := p.lookup(sha, p.token, at("a.go", 3, 5)); code != http.StatusOK {
+		t.Errorf("a lookup afterwards: %d", code)
+	}
 }

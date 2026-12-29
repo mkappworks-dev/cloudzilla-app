@@ -1,6 +1,3 @@
-// Makes the code pages browsable: ?path= says which folder tree.html, or which file blob.html and blame.html, shows.
-// Contents other than router.go and access-control.md are short samples. Between those three pages a click swaps <main>
-// and keeps the file tree, so nothing reloads.
 (function () {
   var page, path, layout, aside, treeHidden = false, mobileOpen = false, visit = 0, sources = {};
   var HOME = { tree: 'internal/view/pages', blob: 'internal/router/router.go', blame: 'internal/router/router.go' };
@@ -83,7 +80,41 @@
     }).join('');
   }
 
+  var CODE_SERVICE = [
+    'package service', '', 'import (', '\t"context"', '\t"errors"', '\t"io"', ')', '',
+    'const (', '\tmaxBlobBytes = 1 << 20', '\tmaxTreeDepth = 64', ')', '',
+    'var ErrEmptyRepo = errors.New("repository is empty")', '',
+    'type CodeLine struct {', '\tNum  int', '\tText string', '\tHTML string', '}', '',
+    'type BlobResult struct {', '\tPath     string', '\tLines    []CodeLine', '\tSize     int64', '\tIsBinary bool', '}', '',
+    'func (b *BlobResult) Truncated() bool {', '\treturn b.Size > maxBlobBytes', '}', '',
+    'func (b *BlobResult) LineCount() int {', '\treturn len(b.Lines)', '}', '',
+    'func (s *CodeService) GetBlob(ctx context.Context, v RefView, ref, path string) (*BlobResult, error) {',
+    '\trepo, err := s.openView(ctx, v)', '\tif err != nil {', '\t\treturn nil, err', '\t}',
+    '\tcommit, err := s.resolve(ctx, repo, ref)', '\tif err != nil {', '\t\treturn nil, err', '\t}',
+    '\treturn s.readBlob(ctx, commit, path)', '}', '',
+    'func (s *CodeService) GetTree(ctx context.Context, v RefView, ref, dir string) ([]TreeEntry, error) {',
+    '\trepo, err := s.openView(ctx, v)', '\tif err != nil {', '\t\treturn nil, err', '\t}',
+    '\tw := &treeWalk{repo: repo, limit: maxTreeDepth}', '\treturn w.entries(ctx, dir)', '}', '',
+    'func (s *CodeService) resolve(ctx context.Context, repo *Repository, ref string) (*Commit, error) {',
+    '\tif repo.Empty() {', '\t\treturn nil, ErrEmptyRepo', '\t}', '\treturn repo.Commit(ctx, ref)', '}', '',
+    'type treeWalk struct {', '\trepo  *Repository', '\tlimit int', '\tseen  map[string]bool', '}', '',
+    'func (w *treeWalk) entries(ctx context.Context, dir string) ([]TreeEntry, error) {',
+    '\tvar visit func(dir string, depth int) error', '\tvar found []TreeEntry',
+    '\tvisit = func(dir string, depth int) error {', '\t\tif depth > w.limit || w.seen[dir] {', '\t\t\treturn nil', '\t\t}',
+    '\t\tw.seen[dir] = true', '\t\tfound = append(found, w.list(dir)...)', '\t\treturn ctx.Err()', '\t}',
+    '\treturn found, visit(dir, 0)', '}', '',
+    'func (w *treeWalk) list(dir string) []TreeEntry {', '\treturn w.repo.Entries(dir)', '}', '',
+    'func (w *treeWalk) reset() {', '\tw.seen = map[string]bool{}', '}', '',
+    'func (s *CodeService) readBlob(ctx context.Context, c *Commit, path string) (*BlobResult, error) {',
+    '\tr, err := c.Open(path)', '\tif err != nil {', '\t\treturn nil, err', '\t}', '\tdefer r.Close()',
+    '\tdata, err := io.ReadAll(io.LimitReader(r, maxBlobBytes+1))', '\tif err != nil {', '\t\treturn nil, err', '\t}',
+    '\treturn &BlobResult{Path: path, Lines: splitLines(data), Size: r.Size()}, ctx.Err()', '}', '',
+    'type lineScanner interface {', '\tNext() bool', '\tLine() CodeLine', '}', '',
+    'func splitLines(data []byte) []CodeLine {', '\tvar lines []CodeLine', '\tfor s := newScanner(data); s.Next(); {', '\t\tlines = append(lines, s.Line())', '\t}', '\treturn lines', '}', '',
+    'func looksBinary(data []byte) bool {', '\tfor _, b := range data[:min(len(data), 8000)] {', '\t\tif b == 0 {', '\t\t\treturn true', '\t\t}', '\t}', '\treturn false', '}',
+  ].join('\n');
   function sample(p) {
+    if (p === 'internal/service/code_service.go') return CODE_SERVICE;
     var name = base(p), ext = name.split('.').pop(), dir = p.split('/').slice(-2)[0], stem = name.replace(/\.[^.]+$/, '');
     var fn = stem.split(/[_-]/).map(function (w) { return w.charAt(0).toUpperCase() + w.slice(1); }).join('');
     if (name === 'go.mod') return 'module github.com/mkappworks-dev/cloudzilla-app\n\ngo 1.26\n\nrequire (\n\tgithub.com/a-h/templ v0.3.960\n\tgithub.com/go-chi/chi/v5 v5.2.3\n\tgithub.com/jmoiron/sqlx v1.4.0\n)';
@@ -105,7 +136,7 @@
     if (/^\s*(\/\/|#\s)/.test(line)) return '<span class="hl-c">' + esc(line) + '</span>';
     return line.split(/("[^"]*")/).map(function (part, i) {
       return i % 2 ? '<span class="hl-s">' + esc(part) + '</span>'
-        : esc(part).replace(/\b(package|import|func|return|if|templ|module|require)\b(?![-=])/g, '<span class="hl-k">$1</span>');
+        : esc(part).replace(/\b(package|import|func|return|if|for|range|defer|type|struct|interface|const|var|templ|module|require)\b(?![-=])/g, '<span class="hl-k">$1</span>');
     }).join('') || ' ';
   }
 
@@ -121,7 +152,6 @@
     aside.classList.toggle('md:hidden', treeHidden);
     layout.classList.toggle('md:grid-cols-[260px_1fr]', !treeHidden);
     layout.classList.toggle('grid-cols-1', treeHidden);
-    // tree.templ: on a phone the open tree replaces the listing it repeats.
     var listing = document.querySelector('[data-tree-listing]');
     if (listing) listing.classList.toggle('max-md:hidden', mobileOpen);
     layout.querySelectorAll('[data-tree-show]').forEach(function (b) { b.hidden = !treeHidden; });
@@ -229,6 +259,13 @@
       document.getElementById(page + '-heading').textContent = (page === 'blob' ? 'Contents of ' : 'Blame for ') + path;
       var table = document.querySelector('main .hl table');
       table.caption.textContent = document.getElementById(page + '-heading').textContent;
+      for (var last = table.tBodies[0].lastElementChild, i = table.tBodies[0].rows.length + 1; page === 'blob' && i <= lines.length; i++) {
+        var more = last.cloneNode(true), link = more.querySelector('a');
+        more.id = 'L' + i;
+        link.setAttribute('href', '#L' + i);
+        link.textContent = i;
+        table.tBodies[0].append(more);
+      }
       Array.prototype.slice.call(table.tBodies[0].rows).forEach(function (tr) {
         if (n >= lines.length) { tr.remove(); return; }
         if (tr.querySelector('a[href^="#L"]')) tr.lastElementChild.innerHTML = paint(lines[n++]);
@@ -292,6 +329,8 @@
         document.body.append(s);
         s.remove();
       });
+      if (window.czOutline) window.czOutline();
+      if (window.czWide) window.czWide();
       window.czFillStatusIcons();
       window.czFillSignatures();
       if (scroller) scroller.scrollTop = top;

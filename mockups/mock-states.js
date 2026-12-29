@@ -3,6 +3,8 @@
   var status = function (label, state) { return [label, 'id=1&state=' + state]; };
   var FINDING = ['Find symbol', ['Closed', ''], ['Empty', 'symbols=find'], ['Part of a name', 'symbols=find-results'], ['Starts of words', 'symbols=find-words'], ['Still reading', 'symbols=find-reading'], ['Too large', 'symbols=find-large'], ['Server busy', 'symbols=find-busy'], ['Nothing found', 'symbols=find-none'], ['Too many searches', 'symbols=find-limited'], ['Error', 'symbols=find-error']];
   var SYMBOLS = [['Symbol box', ['Closed', ''], ['Results', 'symbols=results'], ['Several definitions', 'symbols=several'], ['On the definition', 'symbols=definition'], ['Looking up', 'symbols=loading'], ['Still reading', 'symbols=reading'], ['Too large', 'symbols=large'], ['Server busy', 'symbols=busy'], ['Nothing found', 'symbols=none'], ['Error', 'symbols=error']], FINDING];
+  var LONG = 'path=internal/service/code_service.go&outline=';
+  var OUTLINE = ['Outline', ['Open', LONG + 'open'], ['Filtered', LONG + 'filter'], ['Markdown', 'state=markdown&outline=open'], ['Loading', LONG + 'loading'], ['Partly read', LONG + 'partly'], ['Cut short', LONG + 'cut'], ['No names', LONG + 'none'], ['Too large', LONG + 'large'], ['Not readable', LONG + 'skipped'], ['Server busy', LONG + 'busy'], ['Error', LONG + 'error']];
   var REFUSED = [['Allowed', ''], ['Not approved', 'may=approved'], ['Signed out', 'may=anon'], ['Banned', 'may=banned']];
   var OPENING = ['Opening one'].concat(REFUSED), COMMENTING = ['Commenting'].concat(REFUSED);
   var ASKING = [['Administrator', ''], ['Administrator, request waiting', 'deletion=waiting'], ['Author', 'deletion=author'], ['Author, asked', 'deletion=asked'], ['Author, declined', 'deletion=declined'], ['Reader', 'deletion=reader']];
@@ -20,7 +22,7 @@
     'discussion_detail.html': [AUTHOR, COMMENTING, DELETING],
     'pr.html': [AUTHOR, COMMENTING.concat([['Author banned', 'may=author']]), DELETING.concat([['Delete dialog, stacked', 'dialog=delete&pull=stacked'], ['Delete dialog, merged', 'dialog=delete&pull=merged']])],
     'deleted.html': [['Viewing as', ['Reader', ''], ['Administrator', 'as=admin'], ['Administrator, it was private', 'as=private']], ['Pull request', ['Reader', 'kind=pull request'], ['Administrator', 'as=admin&kind=pull request']]],
-    'blob.html': SYMBOLS,
+    'blob.html': SYMBOLS.concat([OUTLINE, ['Page width', ['Full window', LONG + 'open&wide=1']]]),
     'blame.html': SYMBOLS,
     'compare.html': SYMBOLS,
     'refs.html': [['Private branches, viewing as', ['Creator', ''], ['Administrator', 'as=admin'], ['Invited', 'as=invited']]],

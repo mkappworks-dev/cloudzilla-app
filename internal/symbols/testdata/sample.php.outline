@@ -1,0 +1,12 @@
+LIMIT [constant] 7
+Priced [interface] 10
+  total [method] 10
+Logs [trait] 12
+Color [enum] 14
+  Red [constant] 14
+  Fallback [constant] 14
+Order [class] 16
+  RATE [constant] 19
+  __construct [method] 23
+  total [method] 27
+build [function] 38

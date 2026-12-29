@@ -81,6 +81,10 @@ Mocks show the happy path. These real states are not drawn:
   repository is a fixed list of about twenty names, so typing `pars`, `pCF`, `conf` or `get` finds something. A few
   names have real sample results (`PageBlob`, `New`, `Get`, `RequireScope`, `Scopes`); every other name shows one sample
   use. Opening a result marks its line and the name in it.
+- **Page width.** From 1500px a button in the header of `blob.html` lets the page use the whole window. `?wide=1`.
+- **File outline.** `blob.html` lists the open file's names, or a Markdown file's headings, from Outline or `o`: a
+  column from 1280px, a box from 1024px and a sheet below. `code_service.go` has the long sample.
+  `?outline=open|filter|loading|partly|cut|none|large|skipped|busy|error` opens one state.
 - **PR states.** `pr.html` opens on the middle pull request of a Stack. Its Mock state button changes the state, the
   viewer, the merge box and the rest, shows only the options that apply, and stays open so they can be combined;
   `pr_files.html` has one too. The same states open through hashes, which the button keeps in the address:

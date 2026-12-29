@@ -87,10 +87,21 @@ templ symbolClose() {
 templ FindSymbolButton(enabled bool, class string) {
 	if enabled {
 		<button type="button" data-symbol-find aria-haspopup="dialog" title="Find symbol (s)" class={ "js-only inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-input bg-card px-3 text-foreground transition-colors hover:bg-accent", class }>
-			<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2 3 1 0 2 1.5 2 3v2c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2 3-1 0-2 1.5-2 3v2c0 2-1 3-3 3"></path></svg>
+			@symbolIcon()
 			<span data-label>Find symbol</span>
 		</button>
 	}
+}
+
+templ FindSymbolGrouped(class string) {
+	<button type="button" data-symbol-find aria-haspopup="dialog" title="Find symbol (s)" class={ GroupedNamed, "js-only", class }>
+		@symbolIcon()
+		<span data-label>Find symbol</span>
+	</button>
+}
+
+templ symbolIcon() {
+	<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2 3 1 0 2 1.5 2 3v2c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2 3-1 0-2 1.5-2 3v2c0 2-1 3-3 3"></path></svg>
 }
 
 templ symbolSpinner() {

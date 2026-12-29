@@ -1,0 +1,18 @@
+LIMIT [constant] 3
+NAME [variable] 4
+Order [struct] 7
+Color [enum] 12
+  Red [constant] 12
+  Custom [constant] 12
+  Pair [constant] 12
+Priced [trait] 14
+  Unit [type] 15
+  total [method] 16
+Alias [type] 19
+Order
+  Unit [type] 22
+  total [method] 23
+square [macro] 33
+util [module] 35
+  helper [function] 35
+Raw [struct] 37

@@ -43,7 +43,7 @@ func TestLanguages(t *testing.T) {
 	}
 	seen := map[string]bool{}
 	for _, file := range files {
-		if strings.HasSuffix(file, ".want") {
+		if strings.HasSuffix(file, ".want") || strings.HasSuffix(file, ".outline") {
 			continue
 		}
 		name := strings.TrimSuffix(file, ".txt")
@@ -214,6 +214,9 @@ func TestHostileInput(t *testing.T) {
 		"lambdas":   fill("x=>{x;"),
 		"dots":      fill("a.b"),
 		"invalid":   fill("\xff\xfe("),
+		"list":      []byte("enum E {" + strings.Repeat("A,", MaxBytes/2-10) + "}"),
+		"variables": []byte("int " + strings.Repeat("a,", MaxBytes/2-10) + "a;"),
+		"nested":    []byte(strings.Repeat("class A{void f(){", MaxBytes/17)),
 	}
 	const limit = 10 * time.Second
 	for language := range grammars {
@@ -225,7 +228,7 @@ func TestHostileInput(t *testing.T) {
 		}
 		for name, src := range inputs {
 			start := time.Now()
-			_, err := Parse(context.Background(), "a"+ext, src)
+			_, err := OutlineOf(context.Background(), "a"+ext, src)
 			if took := time.Since(start); took > limit {
 				t.Errorf("%s in %s took %v", name, language, took)
 			} else if took > 1200*time.Millisecond {

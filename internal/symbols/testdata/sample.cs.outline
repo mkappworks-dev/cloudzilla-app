@@ -1,0 +1,12 @@
+Rate [type] 6
+Order [class] 9
+  Order [method] 16
+  Sum [method] 18
+    Inner [function] 23
+IOrder [interface] 30
+  Sum [method] 30
+Point [struct] 31
+Color [enum] 32
+  Red [constant] 32
+  Green [constant] 32
+Person [class] 33

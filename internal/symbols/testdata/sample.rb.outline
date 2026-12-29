@@ -1,0 +1,8 @@
+Shop [module] 3
+  LIMIT [constant] 4
+  Order [class] 6
+    RATE [constant] 8
+    initialize [method] 10
+    build [method] 15
+    total [method] 19
+    amount [method] 30

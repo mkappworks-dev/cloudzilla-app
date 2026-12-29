@@ -507,6 +507,7 @@ type BlobData struct {
 	MarkdownHTML  string
 	Plain         bool
 	Symbols       components.SymbolSource
+	Outline       components.OutlineSource
 }
 
 type BlameData struct {

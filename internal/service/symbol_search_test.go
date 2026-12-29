@@ -179,3 +179,52 @@ func TestSymbolSearch_ChoosingARowOpensItsDefinition(t *testing.T) {
 		}
 	}
 }
+
+func TestSymbolSearch_BesideOutlines(t *testing.T) {
+	e := newSymbolEnv(t, func(c *config.CodeNavigationConfig) { c.MaxFiles = 1000 })
+	files := map[string]string{}
+	for i := range 300 {
+		files[fmt.Sprintf("d/f%d.go", i)] = fmt.Sprintf("package d\n\nfunc loadPart%d() {}\n", i)
+	}
+	sha := e.commitMany(plumbing.ZeroHash, files)
+	e.setRef(e.repo, "refs/heads/main", sha)
+	e.run()
+	ctx, cancel := context.WithTimeout(testCtx, 30*time.Second)
+	defer cancel()
+	v := e.view(ctx, nil)
+	const each = 4
+	failed := make(chan error, 2*each)
+	for i := range each {
+		go func() {
+			for n := range 20 {
+				if _, err := e.svc.Outline(ctx, v, sha.String(), fmt.Sprintf("d/f%d.go", i*20+n)); err != nil {
+					failed <- fmt.Errorf("outline: %w", err)
+					return
+				}
+			}
+			failed <- nil
+		}()
+		go func() {
+			for {
+				n, err := e.svc.Search(ctx, v, sha.String(), service.SymbolSearchQuery{Text: "loadPart299", MayBuild: true})
+				if err != nil {
+					failed <- fmt.Errorf("search: %w", err)
+					return
+				}
+				if !n.Reading() {
+					if len(n.Names) != 1 {
+						failed <- fmt.Errorf("search found %q in %+v", namesOf(n), n.SymbolReach)
+						return
+					}
+					failed <- nil
+					return
+				}
+			}
+		}()
+	}
+	for range 2 * each {
+		if err := <-failed; err != nil {
+			t.Error(err)
+		}
+	}
+}

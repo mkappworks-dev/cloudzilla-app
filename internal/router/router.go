@@ -41,6 +41,7 @@ const (
 	symbolLookupsPerMinute  = 60
 	symbolSearchesPerMinute = 120
 	symbolRepeatsPerMinute  = 120
+	outlinesPerMinute       = 60
 )
 
 const (
@@ -409,6 +410,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(optAuthMW).Get("/{owner}/{repo}/blame/{ref}/*", h.PageBlame)
 	r.With(optAuthMW, symbolLimits(symbolLookupsPerMinute, h.RateLimited)).Get("/{owner}/{repo}/symbols/{sha}", h.SymbolsFragment)
 	r.With(optAuthMW, symbolLimits(symbolSearchesPerMinute, h.RateLimited)).Get("/{owner}/{repo}/symbols/{sha}/search", h.SymbolSearchFragment)
+	r.With(optAuthMW, middleware.PersonRateLimit(outlinesPerMinute, time.Minute, h.RateLimited)).Get("/{owner}/{repo}/outline/{sha}", h.OutlineFragment)
 	r.With(optAuthMW).Get("/{owner}/{repo}/raw/{ref}/*", h.RawFile)
 	r.With(authMW).Get("/{owner}/{repo}/new/{ref}", h.PageNewFile)
 	r.With(authMW).Get("/{owner}/{repo}/new/{ref}/*", h.PageNewFile)
