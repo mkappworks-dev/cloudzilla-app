@@ -59,11 +59,7 @@ func (h *Handler) bulk(w http.ResponseWriter, r *http.Request, kind service.Bulk
 		Action:   service.BulkAction(r.PostForm.Get("action")),
 		Username: r.PostForm.Get("username"),
 	}
-	for _, v := range r.PostForm["ids"] {
-		if id, err := strconv.ParseInt(v, 10, 64); err == nil {
-			req.IDs = append(req.IDs, id)
-		}
-	}
+	req.IDs = formIDs(r.PostForm)
 	if s := r.PostForm.Get("label_id"); s != "" {
 		id, err := strconv.ParseInt(s, 10, 64)
 		if err != nil {
@@ -117,6 +113,16 @@ func (h *Handler) bulk(w http.ResponseWriter, r *http.Request, kind service.Bulk
 	get.Header = get.Header.Clone()
 	get.Header.Del("Content-Type")
 	page(w, get)
+}
+
+func formIDs(form url.Values) []int64 {
+	var ids []int64
+	for _, v := range form["ids"] {
+		if id, err := strconv.ParseInt(v, 10, 64); err == nil {
+			ids = append(ids, id)
+		}
+	}
+	return ids
 }
 
 func bulkReturnURL(raw, listPath string) string {

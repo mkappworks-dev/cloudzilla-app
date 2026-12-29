@@ -54,6 +54,7 @@ templ pullDetailBody(data view.PullDetailData) {
 	<script data-conversation={ conversationURL }>
 		if (/^#(comment|thread)-\d+$/.test(location.hash)) location.replace(document.currentScript.dataset.conversation + location.hash);
 	</script>
+	@fragments.DeletionNotice(data.Deletion)
 	<div class="grid grid-cols-1 gap-y-4 lg:grid-cols-[1fr_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-6">
 		<div class="min-w-0 lg:col-start-1 lg:row-start-1">
 			<article id="pr-description" x-data x-on:hashchange.window="$dispatch('follow-hash')" class="rounded-md border border-border bg-card overflow-hidden" aria-label="Pull request description">

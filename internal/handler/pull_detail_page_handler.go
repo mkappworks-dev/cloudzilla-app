@@ -15,6 +15,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
 
@@ -219,6 +220,10 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
+	var confirm components.ConfirmFactors
+	if canManage2 {
+		confirm = h.confirmFactors(r, *callerID)
+	}
 	data := view.PullDetailData{
 		BasePage: h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "pull_requests", canManage2).
 			WithVisit("pull", pull.Title, fmt.Sprintf("/%s/%s/pulls/%d", owner, repoName, pull.Number), pull.Number),
@@ -250,6 +255,9 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		HeadBranchAction:   headBranchAction,
 		Conversations:      conversations,
 		Audience:           audience,
+		CanManage:          canManage2,
+		Confirm:            confirm,
+		Deletion:           h.deletionStanding(r, repo, canManage2, model.ThreadKindPull, pull.Number, pull.AuthorID),
 	}
 	if conversation {
 		h.render(w, r, pages.PullConversation(data))

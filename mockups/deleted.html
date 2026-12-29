@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Issue #214 was deleted · mkappworks/cloudzilla</title>
+<link rel="stylesheet" href="/assets/tailwind.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Geist:wght@400;500;600&display=swap" rel="stylesheet" />
+</head>
+<body class="min-h-screen flex flex-col antialiased font-sans">
+<a href="#main-content" class="skip-link">Skip to main content</a>
+
+<div id="cz-header" data-repo-tab="issues"></div>
+
+<main id="main-content" tabindex="-1" class="max-w-[1400px] mx-auto px-6 pt-6 pb-20 flex-1 w-full">
+<div class="max-w-md mx-auto mt-20 max-sm:mt-8 rounded-md border border-border bg-card p-10 max-sm:p-6 text-center">
+  <svg class="mx-auto text-muted-foreground" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"></path></svg>
+  <h1 class="mt-4 text-xl font-semibold tracking-tight"><span data-kind>Issue</span> <span data-number>#214</span> was deleted</h1>
+  <p class="mt-2 text-[13px] text-muted-foreground">Deleted on <time datetime="2026-12-28T10:12:00Z">Dec 28, 2026</time><span data-admin hidden> by <a href="profile.html" class="text-foreground hover:underline">mkappworks</a></span>.</p>
+  <p data-admin hidden class="mt-3 text-[12px] text-muted-foreground">Only administrators see who deleted it.</p>
+  <p data-hidden-item hidden class="mt-3 text-[12px] text-muted-foreground">It was private. To everyone but administrators, this address looks as if nothing was ever here.</p>
+  <p class="mt-5"><a data-list href="issues.html" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors h-9 px-4 text-sm border border-input bg-card hover:bg-accent hover:text-accent-foreground">Go to issues</a></p>
+</div>
+</main>
+
+<div id="cz-footer"></div>
+<script>
+  var q = new URLSearchParams(location.search), as = q.get('as');
+  var kind = { 'pull request': ['Pull request', '#341', 'pulls.html', 'Go to pull requests', 'pulls'], discussion: ['Discussion', '#42', 'discussions.html', 'Go to discussions', 'discussions'] }[q.get('kind')];
+  if (kind) {
+    document.querySelector('[data-kind]').textContent = kind[0];
+    document.querySelector('[data-number]').textContent = kind[1];
+    document.querySelector('[data-list]').textContent = kind[3];
+    document.querySelector('[data-list]').href = kind[2];
+    document.getElementById('cz-header').dataset.repoTab = kind[4];
+    document.title = kind[0] + ' ' + kind[1] + ' was deleted · mkappworks/cloudzilla';
+  }
+  if (as) document.querySelectorAll('[data-admin]').forEach(function (el) { el.hidden = false; });
+  if (as === 'private') {
+    document.querySelector('p[data-admin]').hidden = true;
+    document.querySelector('[data-hidden-item]').hidden = false;
+  }
+</script>
+<script src="mock-states.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>

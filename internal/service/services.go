@@ -99,6 +99,7 @@ type Services struct {
 	Language           *LanguageService
 	Import             *ImportService
 	ImportedAuthor     *ImportedAuthorService
+	Deletion           *DeletionService
 	IssueCloser        *IssueCloser
 	Health             *HealthService
 	Avatar             *AvatarService
@@ -126,6 +127,7 @@ type Services struct {
 func (s *Services) WithStorage(b storage.Backend) *Services {
 	s.Avatar.WithBackend(b)
 	s.Attachment.WithBackend(b)
+	s.Deletion.WithBackend(b)
 	s.ReleaseAsset.WithBackend(b)
 	s.Package.WithBackend(b)
 	s.WorkflowLog.WithBackend(b)
@@ -380,6 +382,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		Attention:          attentionSvc,
 		Language:           languageSvc,
 		ImportedAuthor:     NewImportedAuthorService(stores.ImportedAuthor),
+		Deletion:           NewDeletionService(stores.Deletion, repoSvc).WithPulls(code, stores.Pull, stackSvc, refAccessSvc, symbolSvc).WithWebhooks(webhookSvc).WithRequests(contributionSvc, notifSvc),
 		Import:             NewImportService(repoSvc, stores.Import, cfg.Git, cfg.Import).WithSecrets(secrets).WithMirrors(mirrorSvc).WithSecretScans(secretScanSvc).WithLFS(lfsSvc).WithRecords(stores.ImportItem, stores.ImportedAuthor, attachmentSvc).WithReleaseAssets(releaseAssetSvc).WithRegistry(registrySvc),
 		IssueCloser:        issueCloser,
 		Health:             NewHealthService(stores.Health, cfg.Git.ReposRoot),

@@ -212,12 +212,29 @@ func (s *StackService) Landed(ctx context.Context, repo *model.Repository, actor
 	for i := range ids {
 		ids[i] = st.Members[i].ID
 	}
-	return s.leave(ctx, repo, actor, st, ids, n, base, head, tip, true, true)
+	return s.leave(ctx, repo, actor, st, ids, n, base, head, tip, true, "")
 }
 
 // Closed takes a closed pull request out of its Stack. Its Child moves to its base and is restacked without its commits,
 // unless actor, whom mayPush describes, may not write branches: closing takes less than that.
 func (s *StackService) Closed(ctx context.Context, repo *model.Repository, actor CloseActor, mayPush bool, pr *model.PullRequest) error {
+	refusal := ""
+	if !mayPush {
+		refusal = "was closed without permission to push"
+	}
+	return s.takeOut(ctx, repo, actor, pr, refusal)
+}
+
+// Deleting is Closed for a pull request that is about to be deleted, which a read-only repository allows.
+func (s *StackService) Deleting(ctx context.Context, repo *model.Repository, actor CloseActor, pr *model.PullRequest) error {
+	refusal := ""
+	if CheckContentWritable(repo) != nil {
+		refusal = "was deleted while the repository was read-only"
+	}
+	return s.takeOut(ctx, repo, actor, pr, refusal)
+}
+
+func (s *StackService) takeOut(ctx context.Context, repo *model.Repository, actor CloseActor, pr *model.PullRequest, refusal string) error {
 	if pr.StackID == nil {
 		return nil
 	}
@@ -233,7 +250,7 @@ func (s *StackService) Closed(ctx context.Context, repo *model.Repository, actor
 	if s.code != nil {
 		head, tip = s.branchTip(ctx, repo, pr.HeadBranch), s.branchTip(ctx, repo, pr.BaseBranch)
 	}
-	if err := s.leave(ctx, repo, actor, st, []int64{pr.ID}, i, pr.BaseBranch, head, tip, false, mayPush); err != nil {
+	if err := s.leave(ctx, repo, actor, st, []int64{pr.ID}, i, pr.BaseBranch, head, tip, false, refusal); err != nil {
 		return err
 	}
 	s.record(ctx, repo, pr, actor, model.PullEventUnstacked, model.StackEventDetail{}, nil)
@@ -241,8 +258,8 @@ func (s *StackService) Closed(ctx context.Context, repo *model.Repository, actor
 }
 
 // leave removes ids, the last of which is member n, and moves member n+1 onto base. head is where member n's branch
-// is, tip where base is.
-func (s *StackService) leave(ctx context.Context, repo *model.Repository, actor CloseActor, st *model.Stack, ids []int64, n int, base string, head, tip plumbing.Hash, merged, mayPush bool) error {
+// is, tip where base is. A refusal says why the member above may not be rewritten, and is empty when it may.
+func (s *StackService) leave(ctx context.Context, repo *model.Repository, actor CloseActor, st *model.Stack, ids []int64, n int, base string, head, tip plumbing.Hash, merged bool, refusal string) error {
 	above := st.Members[n+1:]
 	var childID int64
 	if len(above) > 0 {
@@ -278,12 +295,12 @@ func (s *StackService) leave(ctx context.Context, repo *model.Repository, actor 
 			"repo_id", repo.ID, "pull_id", above[0].ID, "base", base)
 		return nil
 	}
-	if !mayPush {
+	if refusal != "" {
 		closed := "the pull request below it"
 		if number := namedOn(&above[0], &st.Members[n]); number != 0 {
 			closed = fmt.Sprintf("#%d", number)
 		}
-		err := s.refuse(ctx, repo, actor, &above[0], above[0].StackBaseSHA, closed+" was closed without permission to push")
+		err := s.refuse(ctx, repo, actor, &above[0], above[0].StackBaseSHA, closed+" "+refusal)
 		var refused *RestackRefusedError
 		if errors.As(err, &refused) {
 			return nil

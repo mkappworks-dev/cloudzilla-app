@@ -19,6 +19,9 @@ about pushing, which always needs write access ([access-control](./access-contro
 | Start discussions  | Replies count as comments                                                | `writers`  |
 | Comment and react  | Issues, pull requests, line comments, discussion replies, every reaction | `everyone` |
 
+**Delete what they opened** says whether authors may ask an administrator to delete their issues, pull requests and
+discussions. It is on by default. See [deleting](./deleting.md#requests).
+
 - A level only adds a condition to `CanRead`. Features that are off, mirrors, archived repositories and locks answer as
   they do without it.
 - **Authors can always comment and react on what they opened**, unless it is locked or they are banned.
@@ -47,7 +50,7 @@ A ban stops one account from changing anything in one repository until somebody 
   `CanWrite` or `CanManage` refuses a banned collaborator or team member: pushes, branches, tags, merges, reviews,
   releases, the wiki and packages.
 - **It refuses what needs only read access**: the four actions, on their own threads too, editing and deleting their own
-  comments, resolving conversations, uploading attachments and deciding on deployments.
+  comments, resolving conversations, uploading attachments, asking for a deletion and deciding on deployments.
 - Reading, cloning, forking, starring and watching stay. To end reading in a private repository, remove the role as
   well.
 - The owner, the owners of the organization and yourself can't be banned. Only the repository's owner can ban an `admin`

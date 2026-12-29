@@ -126,7 +126,8 @@ same ref into one "rejected N pushes" line.
 
 An alert's snippet is read from the stored commit at display time and masked server-side for everyone; there is no
 reveal. If the commit is gone (a force push and `cz-admin gc`) the page says "commit no longer available" and the alert
-and hint remain.
+and hint remain. A location in a commit that only a [deleted pull request](./deleting.md) held says "in a deleted pull
+request", without its file, line or commit.
 
 ### Allow means close
 

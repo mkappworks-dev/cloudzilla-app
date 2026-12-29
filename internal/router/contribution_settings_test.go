@@ -20,7 +20,7 @@ func TestContributionSettings_OnlyAdministratorsAndNoToken(t *testing.T) {
 	name := p.username(outsiderID)
 	at := p.path + "/settings/contributions"
 	forms := map[string]url.Values{
-		at:                        {"pull_requests": {"approved"}, "issues": {"writers"}, "discussions": {"writers"}, "comments": {"everyone"}},
+		at:                        {"pull_requests": {"approved"}, "issues": {"writers"}, "discussions": {"writers"}, "comments": {"everyone"}, "deletion_requests": {"off"}},
 		at + "/approved":          {"name": {name}},
 		at + "/bans":              {"username": {name}},
 		at + "/approved/1/delete": {},
@@ -54,7 +54,7 @@ func TestContributionSettings_OnlyAdministratorsAndNoToken(t *testing.T) {
 		}
 	}
 	page := p.get(p.path+"/settings", admin).Body.String()
-	for _, want := range []string{`<option value="approved" selected>`, name, "Added by testuser_a", at + "/approved/"} {
+	for _, want := range []string{`<option value="approved" selected>`, `<option value="off" selected>`, name, "Added by testuser_a", at + "/approved/"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the settings page lacks %q", want)
 		}

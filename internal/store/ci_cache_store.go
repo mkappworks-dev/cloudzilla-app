@@ -53,13 +53,17 @@ func (s *CICacheStore) Touch(ctx context.Context, id int64) error {
 	return err
 }
 
-func (s *CICacheStore) Insert(ctx context.Context, c *model.CICache, repoCap int64) ([]string, error) {
+// Insert returns sql.ErrNoRows when runID, the Run that saves it, was deleted meanwhile.
+func (s *CICacheStore) Insert(ctx context.Context, c *model.CICache, runID, repoCap int64) ([]string, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, fmt.Errorf("ci cache begin: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	if err := tx.QueryRowContext(ctx, `SELECT id FROM workflow_runs WHERE id = $1 FOR KEY SHARE`, runID).Scan(&runID); err != nil {
+		return nil, fmt.Errorf("ci cache run: %w", err)
+	}
 	if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtext('ci_caches'), ($1 % 2147483647)::int)`, c.RepoID); err != nil {
 		return nil, fmt.Errorf("ci cache lock: %w", err)
 	}

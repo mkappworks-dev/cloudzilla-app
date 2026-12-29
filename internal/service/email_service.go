@@ -357,6 +357,17 @@ func formatNotifEmail(n *model.Notification, base string) (subject, body string)
 		subject = fmt.Sprintf("[%s/%s] %s approved you as a contributor", n.OwnerName, n.RepoName, n.ActorName)
 		body = fmt.Sprintf("<p><strong>%s</strong> approved you as a contributor to <a href=\"%s\">%s/%s</a>. You can contribute where the repository asks for approval. Pushing to it still needs write access.</p>",
 			actor, n.SubjectURL, owner, repo)
+	case model.NotifDeletionRequested:
+		subject = fmt.Sprintf("[%s/%s] %s asks to delete %s", n.OwnerName, n.RepoName, n.ActorName, n.SubjectTitle)
+		body = fmt.Sprintf("<p><strong>%s</strong> asks to delete <a href=\"%s\">%s</a> in %s/%s. Nothing is deleted until an administrator does it.</p>",
+			actor, n.SubjectURL, n.SubjectTitle, owner, repo)
+	case model.NotifDeletionApproved:
+		subject = fmt.Sprintf("[%s/%s] Deleted: %s", n.OwnerName, n.RepoName, n.SubjectTitle)
+		body = fmt.Sprintf("<p>An administrator of %s/%s deleted %s, as you asked.</p>", owner, repo, n.SubjectTitle)
+	case model.NotifDeletionDeclined:
+		subject = fmt.Sprintf("[%s/%s] Not deleted: %s", n.OwnerName, n.RepoName, n.SubjectTitle)
+		body = fmt.Sprintf("<p>An administrator of %s/%s declined your request to delete <a href=\"%s\">%s</a>.</p>",
+			owner, repo, n.SubjectURL, n.SubjectTitle)
 	case model.NotifFollowed:
 		subject = fmt.Sprintf("%s started following you", n.ActorName)
 		body = fmt.Sprintf("<p><a href=\"%s\"><strong>%s</strong></a> started following you.</p>", n.SubjectURL, actor)

@@ -44,6 +44,7 @@ templ IssueDetail(data view.IssueDetailData) {
 				</div>
 			</section>
 
+			@fragments.DeletionNotice(data.Deletion)
 			<div class="group/issue grid grid-cols-1 gap-y-4 lg:grid-cols-[1fr_280px] lg:grid-rows-[auto_1fr] lg:gap-x-8 lg:gap-y-5">
 
 				<div class="min-w-0 lg:col-start-1 lg:row-start-1">
@@ -109,6 +110,7 @@ templ IssueDetail(data view.IssueDetailData) {
 								if data.CanManage {
 									@MaintainerSection(data.Owner, data.RepoName, data.Issue.Number, data.Issue.IsPinned, data.Issue.IsLocked)
 								}
+								@fragments.DeletionSection(data.Deletion)
 							</div>
 						}
 					</aside>
@@ -200,6 +202,12 @@ templ IssueDetail(data view.IssueDetailData) {
 			</div>
 		</div>
 
+		if data.Deletion.OpensDialog() {
+			@fragments.DeletionSlot()
+		}
+		if data.CanManage {
+			@components.ConfirmIdentityDialog(data.Confirm)
+		}
 		@components.Dialog("close-issue-dialog") {
 			@components.DialogHeader() {
 				@components.DialogTitle("close-issue-dialog") {

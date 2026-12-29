@@ -77,6 +77,7 @@ Import shows every change first, and then applies all of them or none.
     "issues": "everyone",
     "discussions": "writers",
     "comments": "everyone",
+    "deletion_requests": true,
     "approved_contributors": ["ada", "acme/docs"]
   }
 }
@@ -95,7 +96,7 @@ sections it should touch:
 - **`max_file_bytes`** is in bytes, up to 2 GB, and 0 is no limit. An empty `commit_message_pattern` takes any message.
 
 - **`contributions`** takes `everyone`, `approved` or `writers` for each action. `approved_contributors` replaces the
-  stored list.
+  stored list. `deletion_requests` says whether authors may [ask for a deletion](./deleting.md#requests).
 
 `tag_rules` and `push_rules` are described in [repo-rules](./repo-rules.md), and `contributions` in
 [contributions](./contributions.md). A Cloudzilla older than these sections refuses a file that has them.

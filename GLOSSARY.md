@@ -76,6 +76,12 @@ gives no Repository role. Not on an "allow list" or "invited", which is for Priv
 **Ban** — stops one User from changing anything in one Repository, until it is lifted. They can still read it. Not
 "block", and not a suspended account, which is instance-wide.
 
+**Delete (an issue, pull request or discussion)** — to remove it for good, with everything written on it. Only its
+number is kept, and never used again. Not "close", which leaves it readable.
+
+**Deletion request** — an author's request that an administrator delete their issue, pull request or discussion. It is
+waiting until it is approved, declined or withdrawn.
+
 **Private branch** — a branch that only its Invite list and the Repository's administrators can see. The opposite is a
 visible branch: "public" is for Repositories.
 

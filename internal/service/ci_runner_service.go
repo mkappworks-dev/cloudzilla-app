@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -369,8 +370,12 @@ func (s *CIRunnerService) held(ctx context.Context, runner *model.CIRunner, jobI
 	return job, nil
 }
 
-// The bool is whether the runner should carry on.
+// The bool is whether the runner should carry on. It shouldn't with a Job that was deleted, and only this answer stops it:
+// an error it takes for a missed beat.
 func (s *CIRunnerService) Heartbeat(ctx context.Context, runner *model.CIRunner, jobID int64) (bool, error) {
+	if _, err := s.runs.GetJob(ctx, jobID); errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
 	if _, err := s.held(ctx, runner, jobID); err != nil {
 		return false, err
 	}

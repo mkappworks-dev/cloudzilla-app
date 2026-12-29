@@ -426,11 +426,18 @@ Some controls and forms have no behaviour. In particular:
   themselves are `settings.html#contributions` (`repo_settings_contributions.templ`). Banning `daisy`, `rchen` or
   `priya` there, or adding `mallory` in `settings.html#collaborators`, opens the dialog that asks about the role or the
   ban.
+- **Mock-only state (spec `2026-12-28-delete-conversations`):** `?deletion=author`, `asked`, `declined`, `waiting` or
+  `reader` on `issue_detail.html`, `pr.html` and `discussion_detail.html` picks who looks and where a request stands (an
+  administrator by default), `&dialog=delete`, `request` or `decline` opens the dialog, `&typed=wrong` shows a wrong
+  number, and `pr.html?dialog=delete&pull=stacked` or `merged` its warnings (`deletion.js`).
+  `issues.html?selected=1&dialog=delete` and the same on `pulls.html` open the dialog for several. `deleted.html` is the
+  page left at the old address: `?as=admin` or `?as=private` for an administrator, `?kind=pull%20request` or
+  `?kind=discussion`. The setting and the waiting requests are in `settings.html#contributions`.
 - **Mock-only state:** `issues.html?selected=1`, `issues_closed.html?selected=1` and `pulls.html?selected=1` open with
   the first two rows ticked, which shows the bulk selection bar (Close or Reopen, then Label, Assignee and Milestone
-  menus; the first row has labels `bug` and `db` and assignee `daisy`, the second only `db`, so the menus show all, some
-  and none). In the real app the checkboxes and the bar are drawn only for a viewer who can write to the repository. A
-  menu item in the mock only flips its tick; nothing is saved.
+  menus, and Delete; the first row has labels `bug` and `db` and assignee `daisy`, the second only `db`, so the menus
+  show all, some and none). In the real app the checkboxes and the bar are drawn only for a viewer who can write to the
+  repository. A menu item in the mock only flips its tick; nothing is saved.
 - **Mock-only state:** `audit_log.html` filters its sample rows in the page. Pick an action that no sample row has, or a
   day range outside them, to see the filtered empty state with "Clear filters". The date fields open the browser's
   native picker where the app has the calendar field, and the sample has 11 rows, not 126.

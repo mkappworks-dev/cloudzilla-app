@@ -127,6 +127,8 @@ Closing a member takes it out. The one above moves to its base and is restacked 
 triage or a `pulls:write` token; without write access as well, nothing is rewritten and the one above is marked Needs
 restack. A Stack left with one member is dissolved. Reopening doesn't rejoin.
 
+[Deleting](./deleting.md#pull-requests) a member takes it out the same way.
+
 ## Auto-merge
 
 Armed on a member, it merges everything up to it once all of them can merge. A check or review on any member tries every
