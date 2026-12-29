@@ -331,7 +331,7 @@ func (s *CodeService) APIContents(ctx context.Context, v RefView, ref, path stri
 	}
 	path = strings.Trim(path, "/")
 	if path == "" {
-		d, err := apiDir(root, "", resolved, root.Hash.String())
+		d, err := apiDir(repo.Storer, root, "", resolved, root.Hash.String())
 		return nil, d, err
 	}
 	if hasDotSegment(path) {
@@ -348,7 +348,7 @@ func (s *CodeService) APIContents(ctx context.Context, v RefView, ref, path stri
 		if err != nil {
 			return nil, nil, err
 		}
-		d, err := apiDir(tree, path, resolved, entry.Hash.String())
+		d, err := apiDir(repo.Storer, tree, path, resolved, entry.Hash.String())
 		return nil, d, err
 	case filemode.Submodule:
 		return &APIFile{Type: "submodule", Name: name, Path: path, Ref: resolved, SHA: entry.Hash.String()}, nil, nil
@@ -388,7 +388,7 @@ func hasDotSegment(path string) bool {
 	return false
 }
 
-func apiDir(tree *object.Tree, path, ref, sha string) (*APIDir, error) {
+func apiDir(st storer.EncodedObjectStorer, tree *object.Tree, path, ref, sha string) (*APIDir, error) {
 	d := &APIDir{Type: "dir", Name: path[strings.LastIndex(path, "/")+1:], Path: path, Ref: ref, SHA: sha, Entries: []APIContentEntry{}}
 	for _, e := range tree.Entries {
 		ce := APIContentEntry{Name: e.Name, Path: joinPath(path, e.Name), SHA: e.Hash.String()}
@@ -402,7 +402,7 @@ func apiDir(tree *object.Tree, path, ref, sha string) (*APIDir, error) {
 			if e.Mode == filemode.Symlink {
 				ce.Type = "symlink"
 			}
-			size, err := tree.Size(e.Name)
+			size, err := objectSize(st, e.Hash)
 			if err != nil {
 				return nil, err
 			}

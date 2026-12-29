@@ -157,7 +157,7 @@ func (c *lfsPushCheck) pointerBlob(h plumbing.Hash) *LFSObject {
 		return obj
 	}
 	c.blobs[h] = nil
-	size, err := c.store.EncodedObjectSize(h)
+	size, err := objectSize(c.store, h)
 	if err != nil || size >= LFSPointerMaxBytes {
 		return nil
 	}

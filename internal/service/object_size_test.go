@@ -2,7 +2,6 @@ package service_test
 
 import (
 	"fmt"
-	"os"
 	"runtime/debug"
 	"testing"
 
@@ -10,17 +9,10 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
 func TestSymbols_CloseLooseObjects(t *testing.T) {
-	open := func() int {
-		t.Helper()
-		files, err := os.ReadDir("/dev/fd")
-		if err != nil {
-			t.Skip("no list of open files here")
-		}
-		return len(files)
-	}
 	const count = 100
 	files := map[string]string{}
 	for i := range count {
@@ -34,13 +26,13 @@ func TestSymbols_CloseLooseObjects(t *testing.T) {
 
 	// A collection would close the files that were forgotten.
 	defer debug.SetGCPercent(debug.SetGCPercent(-1))
-	before := open()
+	before := testutil.OpenFiles(t)
 	check := func(what string) {
 		t.Helper()
-		if n := open() - before; n > count/4 {
+		if n := testutil.OpenFiles(t) - before; n > count/4 {
 			t.Errorf("%s left %d files open", what, n)
 		}
-		before = open()
+		before = testutil.OpenFiles(t)
 	}
 	e.want("a read", e.lookup(v, sha, service.SymbolQuery{Name: "F7"}), "f7.go:3", "")
 	check("a read")
