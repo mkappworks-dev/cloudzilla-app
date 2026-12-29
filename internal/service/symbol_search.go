@@ -24,6 +24,7 @@ type SymbolSearchQuery struct {
 	Text     string
 	Path     string
 	MayBuild bool
+	Person   string
 }
 
 type SymbolNames struct {
@@ -41,11 +42,11 @@ func (s *SymbolService) Search(ctx context.Context, v RefView, sha string, q Sym
 	if !ok {
 		return nil, nil
 	}
-	reach, listing, err := s.cover(ctx, v, repo, commit, q.Path, q.MayBuild)
+	reach, listing, err := s.cover(ctx, v, repo, commit, q.Path, q.MayBuild, q.Person)
 	if err != nil {
 		return nil, err
 	}
-	if err := s.searchNames(ctx, v.repoID(), search, listing, folderOf(q.Path)); err != nil {
+	if err := s.searchNames(ctx, v.repoID(), search, listing, folderOf(q.Path), q.Person); err != nil {
 		return nil, err
 	}
 	out := &SymbolNames{SymbolReach: reach}
@@ -53,9 +54,17 @@ func (s *SymbolService) Search(ctx context.Context, v RefView, sha string, q Sym
 	return out, nil
 }
 
-func (s *SymbolService) searchNames(ctx context.Context, repoID int64, search *symbols.Search, listing *symbolListing, folder string) error {
+func (s *SymbolService) searchNames(ctx context.Context, repoID int64, search *symbols.Search, listing *symbolListing, folder, person string) error {
 	limited, cancel := context.WithTimeout(ctx, symbolSearchTimeout)
 	defer cancel()
+	done, err := s.shares.turn(limited, symbolNameSearches, person)
+	if err != nil {
+		if limited.Err() != nil {
+			return cmp.Or(ctx.Err(), ErrSymbolSearchSlow)
+		}
+		return err
+	}
+	defer done()
 	select {
 	case s.searches <- struct{}{}:
 		defer func() { <-s.searches }()
@@ -68,7 +77,7 @@ func (s *SymbolService) searchNames(ctx context.Context, repoID int64, search *s
 		}
 		return 1
 	}
-	err := s.store.EachNames(limited, repoID, func(b store.SymbolBlob, names []byte) {
+	err = s.store.EachNames(limited, repoID, func(b store.SymbolBlob, names []byte) {
 		paths := listing.paths[b]
 		if len(paths) == 0 {
 			return

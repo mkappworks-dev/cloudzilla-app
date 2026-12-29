@@ -61,6 +61,7 @@ type SymbolService struct {
 	touching sync.RWMutex
 	searches chan struct{}
 	outlines outlineTurns
+	shares   symbolShares
 
 	mu      sync.Mutex
 	wake    *sync.Cond
@@ -71,7 +72,7 @@ type SymbolService struct {
 }
 
 func NewSymbolService(code *CodeService, st *store.SymbolStore, cfg config.CodeNavigationConfig) *SymbolService {
-	s := &SymbolService{code: code, store: st, cfg: cfg, now: time.Now, builds: map[symbolCommit]*symbolBuild{}, running: map[int64]bool{}, searches: make(chan struct{}, symbolSearches), outlines: outlineTurns{turn: semaphore.NewWeighted(1)}}
+	s := &SymbolService{code: code, store: st, cfg: cfg, now: time.Now, builds: map[symbolCommit]*symbolBuild{}, running: map[int64]bool{}, searches: make(chan struct{}, symbolSearches), outlines: outlineTurns{turn: semaphore.NewWeighted(1)}, shares: newSymbolShares()}
 	s.wake = sync.NewCond(&s.mu)
 	s.failed.max = 1000
 	return s
@@ -286,6 +287,7 @@ func listSymbolFiles(ctx context.Context, repo *gogit.Repository, commit *object
 
 type symbolBuild struct {
 	key     symbolCommit
+	person  string
 	repo    *model.Repository
 	listing *symbolListing
 	dir     string
@@ -295,22 +297,31 @@ type symbolBuild struct {
 	cancel  context.CancelFunc
 }
 
-func (s *SymbolService) start(repo *model.Repository, sha plumbing.Hash, l *symbolListing, dir string, missing int) (*symbolBuild, bool) {
+func (s *SymbolService) start(repo *model.Repository, sha plumbing.Hash, l *symbolListing, dir string, missing int, person string) (*symbolBuild, SymbolReason) {
 	key := symbolCommit{repo.ID, sha}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if b := s.builds[key]; b != nil {
-		return b, true
+		return b, 0
+	}
+	own := 0
+	for _, b := range s.builds {
+		if b.person == person {
+			own++
+		}
+	}
+	if own >= symbolOwnBuilds {
+		return nil, SymbolOwnBusy
 	}
 	if len(s.waiting) >= symbolWaitingMax {
-		return nil, false
+		return nil, SymbolBusy
 	}
-	b := &symbolBuild{key: key, repo: repo, listing: l, dir: dir, total: len(l.paths), ended: make(chan struct{})}
+	b := &symbolBuild{key: key, person: person, repo: repo, listing: l, dir: dir, total: len(l.paths), ended: make(chan struct{})}
 	b.done.Store(int64(b.total - missing))
 	s.builds[key] = b
 	s.waiting = append(s.waiting, b)
 	s.wake.Signal()
-	return b, true
+	return b, 0
 }
 
 func (s *SymbolService) building(key symbolCommit) *symbolBuild {

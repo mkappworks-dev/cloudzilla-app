@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"math"
 	"net/http"
 	"strconv"
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/symbols"
@@ -86,6 +88,16 @@ func (h *Handler) mayBuildSymbols(w http.ResponseWriter, r *http.Request, refs s
 	return may, true
 }
 
+func (h *Handler) symbolLimited(w http.ResponseWriter, r *http.Request, err error) bool {
+	var limit *service.SymbolLimitError
+	if !errors.As(err, &limit) {
+		return false
+	}
+	w.Header().Set("Retry-After", strconv.Itoa(int(math.Ceil(limit.RetryAfter.Seconds()))))
+	h.RateLimited(w, r)
+	return true
+}
+
 func (h *Handler) SymbolSearchFragment(w http.ResponseWriter, r *http.Request) {
 	sha := chi.URLParam(r, "sha")
 	repo, refs, ok := h.symbolRepo(w, r)
@@ -97,11 +109,11 @@ func (h *Handler) SymbolSearchFragment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx, params := r.Context(), r.URL.Query()
-	names, err := h.Services.Symbol.Search(ctx, refs, sha, service.SymbolSearchQuery{Text: params.Get("q"), Path: params.Get("path"), MayBuild: mayBuild})
+	names, err := h.Services.Symbol.Search(ctx, refs, sha, service.SymbolSearchQuery{Text: params.Get("q"), Path: params.Get("path"), MayBuild: mayBuild, Person: middleware.PersonKey(r)})
 	switch {
 	case errors.Is(err, service.ErrRefNotFound):
 		h.NotFound(w, r)
-	case ctx.Err() != nil:
+	case ctx.Err() != nil, h.symbolLimited(w, r, err):
 	case errors.Is(err, service.ErrSymbolSearchSlow):
 		http.Error(w, err.Error(), http.StatusServiceUnavailable)
 	case err != nil:
@@ -121,7 +133,7 @@ func (h *Handler) SymbolsFragment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx, params := r.Context(), r.URL.Query()
-	q := service.SymbolQuery{Path: params.Get("path"), Name: params.Get("name"), Kind: symbols.Kind(params.Get("kind"))}
+	q := service.SymbolQuery{Path: params.Get("path"), Name: params.Get("name"), Kind: symbols.Kind(params.Get("kind")), Person: middleware.PersonKey(r)}
 	if q.Name == "" || params.Has("line") {
 		var lineErr, colErr error
 		q.Line, lineErr = strconv.Atoi(params.Get("line"))
@@ -139,7 +151,7 @@ func (h *Handler) SymbolsFragment(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, service.ErrRefNotFound):
 		h.NotFound(w, r)
 		return
-	case ctx.Err() != nil:
+	case ctx.Err() != nil, h.symbolLimited(w, r, err):
 		return
 	case err != nil:
 		slog.Error("symbols: lookup", "repo_id", repo.ID, "commit", sha, "path", q.Path, "error", err)

@@ -61,7 +61,7 @@ func (l *UserLimiter) Middleware(onLimited http.HandlerFunc) func(http.Handler) 
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if claims, ok := ClaimsFromContext(r.Context()); ok {
-				if _, reset, allowed := l.counter.take("user:"+strconv.FormatInt(claims.UserID, 10), l.limit); !allowed {
+				if _, reset, allowed := l.counter.take(userKey(claims), l.limit); !allowed {
 					setRetryAfter(w, reset.Sub(l.counter.now()))
 					onLimited(w, r)
 					return
@@ -70,6 +70,16 @@ func (l *UserLimiter) Middleware(onLimited http.HandlerFunc) func(http.Handler) 
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+func userKey(claims Claims) string { return "user:" + strconv.FormatInt(claims.UserID, 10) }
+
+// PersonKey names the account, or the address of somebody signed out, that a per-person limit counts.
+func PersonKey(r *http.Request) string {
+	if claims, ok := ClaimsFromContext(r.Context()); ok {
+		return userKey(claims)
+	}
+	return "ip:" + rateLimitKey(r)
 }
 
 func PersonRateLimit(limit int, window time.Duration, onLimited http.HandlerFunc) func(http.Handler) http.Handler {

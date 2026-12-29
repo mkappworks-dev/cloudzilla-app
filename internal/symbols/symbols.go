@@ -22,8 +22,6 @@ const Version = 3
 const (
 	MaxBytes = 512 << 10
 
-	parseTimeout = 500 * time.Millisecond * raceSlowdown
-	parseMemory  = 64 << 20
 	maxNameBytes = 200
 	binarySniff  = 8000
 
@@ -31,6 +29,11 @@ const (
 	aloneBytes = 64 << 10
 
 	releaseAfter = 65 * time.Second
+)
+
+var (
+	parseTimeout       = 500 * time.Millisecond * raceSlowdown
+	parseMemory  int64 = 64 << 20
 )
 
 type Kind string
@@ -221,6 +224,14 @@ func release() {
 	debug.FreeOSMemory()
 }
 
+type meterKey struct{}
+
+// Metered reports the parsing time of ctx's calls as slot time: a second that takes every slot counts MaxParses times.
+// Waiting for a slot isn't counted. spent can be called from several goroutines at once.
+func Metered(ctx context.Context, spent func(time.Duration)) context.Context {
+	return context.WithValue(ctx, meterKey{}, spent)
+}
+
 func analyse(ctx context.Context, filePath string, src []byte) (a *analysis, err error) {
 	g := grammars[Language(filePath)]
 	switch {
@@ -238,8 +249,15 @@ func analyse(ctx context.Context, filePath string, src []byte) (a *analysis, err
 	if err := slots.Acquire(ctx, held); err != nil {
 		return nil, err
 	}
-	defer func() {
+	since := time.Now()
+	giveBack := func() {
+		if spent, ok := ctx.Value(meterKey{}).(func(time.Duration)); ok {
+			spent(time.Since(since) * time.Duration(held))
+		}
 		slots.Release(held)
+	}
+	defer func() {
+		giveBack()
 		idle.Reset(releaseAfter)
 	}()
 	defer func() {
@@ -250,12 +268,12 @@ func analyse(ctx context.Context, filePath string, src []byte) (a *analysis, err
 	tree, err := g.parse(src, held == MaxParses)
 	if held < MaxParses && tree != nil && tree.ParseStopReason() == ts.ParseStopMemoryBudget {
 		tree.Release()
-		slots.Release(held)
+		giveBack()
 		held = 0
 		if err := slots.Acquire(ctx, MaxParses); err != nil {
 			return nil, err
 		}
-		held = MaxParses
+		held, since = MaxParses, time.Now()
 		tree, err = g.parse(src, true)
 	}
 	if tree != nil {

@@ -278,11 +278,31 @@ func TestSymbols_FolderOnly(t *testing.T) {
 		tip := sha
 		for i := range 20 {
 			tip = e.commitMany(tip, map[string]string{"n.go": fmt.Sprintf("package n\n\nvar N%d int\n", i)})
-			if _, err := e.svc.Lookup(testCtx, e.view(testCtx, &e.owner.id), tip.String(), service.SymbolQuery{Name: "N", MayBuild: true}); err != nil {
+			if _, err := e.svc.Lookup(testCtx, e.view(testCtx, &e.owner.id), tip.String(), service.SymbolQuery{Name: "N", MayBuild: true, Person: fmt.Sprint(i / 5)}); err != nil {
 				t.Fatal(err)
 			}
 		}
 		folder(e, e.view(testCtx, nil), sha, q, service.SymbolBusy)
+	})
+	t.Run("five commits of one person are waiting", func(t *testing.T) {
+		e, sha := setup(t, nil)
+		tip := sha
+		for i := range 5 {
+			tip = e.commitMany(tip, map[string]string{"n.go": fmt.Sprintf("package n\n\nvar N%d int\n", i)})
+			if _, err := e.svc.Lookup(testCtx, e.view(testCtx, &e.owner.id), tip.String(), service.SymbolQuery{Name: "N", MayBuild: true, Person: "a"}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		q.Person = "a"
+		folder(e, e.view(testCtx, &e.owner.id), sha, q, service.SymbolOwnBusy)
+		a, err := e.svc.Lookup(testCtx, e.view(testCtx, &e.owner.id), tip.String(), service.SymbolQuery{Name: "N", MayBuild: true, Person: "a"})
+		if err != nil || a.Scope != service.SymbolsReading {
+			t.Errorf("a commit that is waiting already: %+v, %v", a, err)
+		}
+		q.Person = "b"
+		if a, err := e.svc.Lookup(testCtx, e.view(testCtx, nil), sha.String(), q); err != nil || a.Scope != service.SymbolsReading {
+			t.Errorf("somebody else: %+v, %v", a, err)
+		}
 	})
 }
 
@@ -617,8 +637,48 @@ func TestSymbols_HugeFileIsNotLoaded(t *testing.T) {
 	e.run()
 	peak := testutil.HeapPeak(func() {
 		e.want("the small file", e.lookup(e.view(testCtx, nil), sha, service.SymbolQuery{Name: "F"}), "a.go:3", "")
+		if _, err := e.svc.Lookup(testCtx, e.view(testCtx, nil), sha.String(), service.SymbolQuery{Path: "data.js", Line: 1, Col: 1}); err != nil {
+			t.Error(err)
+		}
 	})
 	if peak > 32<<20 {
 		t.Errorf("the heap grew by %d MB", peak>>20)
 	}
+}
+
+func TestSymbols_ParsingShareIsUsedUp(t *testing.T) {
+	e := newSymbolEnv(t, func(c *config.CodeNavigationConfig) { c.MaxFiles = 2 })
+	small := e.commitMany(plumbing.ZeroHash, map[string]string{"a.go": "package a\n\nfunc F() {}\n"})
+	large := e.commitMany(small, map[string]string{"b.go": "package a\n", "c.go": "package a\n"})
+	hidden := e.commitMany(small, map[string]string{"a.go": "package a\n\nfunc Secret() {}\n"})
+	e.setRef(e.repo, "refs/heads/main", large)
+	e.setRef(e.repo, "refs/heads/secret", hidden)
+	e.run()
+	now := time.Now()
+	e.svc.WithClock(func() time.Time { return now })
+	v := e.view(testCtx, nil)
+	q := service.SymbolQuery{Path: "a.go", Line: 3, Col: 5, MayBuild: true, Person: "a"}
+	e.want("before", e.lookup(v, small, q), "a.go:3", "")
+
+	e.svc.UseUpParsing("a")
+	var limit *service.SymbolLimitError
+	if _, err := e.svc.Lookup(testCtx, v, small.String(), q); !errors.As(err, &limit) || limit.RetryAfter <= 0 {
+		t.Errorf("lookup: %v", err)
+	}
+	if _, err := e.svc.Outline(testCtx, v, small.String(), "a.go", "a"); !errors.As(err, &limit) {
+		t.Errorf("outline: %v", err)
+	}
+	if _, err := e.svc.Search(testCtx, v, large.String(), service.SymbolSearchQuery{Text: "ff", Person: "a"}); !errors.As(err, &limit) {
+		t.Errorf("a search that reads a folder: %v", err)
+	}
+	if _, err := e.svc.Search(testCtx, v, small.String(), service.SymbolSearchQuery{Text: "ff", Person: "a"}); err != nil {
+		t.Errorf("a search of stored names: %v", err)
+	}
+	if _, err := e.svc.Lookup(testCtx, v, hidden.String(), q); !errors.Is(err, service.ErrRefNotFound) {
+		t.Errorf("a hidden commit: %v", err)
+	}
+	q.Person = "b"
+	e.want("somebody else", e.lookup(v, small, q), "a.go:3", "")
+	q.Person, now = "a", now.Add(time.Minute)
+	e.want("a minute later", e.lookup(v, small, q), "a.go:3", "")
 }

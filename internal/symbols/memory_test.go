@@ -7,6 +7,9 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
+
+	ts "github.com/odvcencio/gotreesitter"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
@@ -74,26 +77,49 @@ func TestEarlierFilesDontUseUpTheLimit(t *testing.T) {
 	if testing.Short() || raceSlowdown > 1 {
 		t.Skip("slow")
 	}
+	golang := grammars["go"]
+	pool, timeout, memory := golang.pool, parseTimeout, parseMemory
+	t.Cleanup(func() { golang.pool, parseTimeout, parseMemory = pool, timeout, memory })
+	parseTimeout = 5 * time.Minute
+
 	calls := func(n int) []byte { return []byte("package a\n\nfunc f() {\n" + strings.Repeat("a.b()\n", n) + "}\n") }
-	largest := 1 << 14
-	for {
-		runtime.GC()
-		runtime.GC()
-		release()
-		if _, err := Parse(context.Background(), "a.go", calls(largest+1<<13)); err != nil {
-			break
-		}
-		largest += 1 << 13
-	}
-	t.Logf("the largest file that fits has %d KB", len(calls(largest))>>10)
-	for _, before := range []int{1 << 14, largest, largest + 1<<13} {
-		for _, n := range []int{1 << 13, 1 << 14, largest} {
-			if _, err := Parse(context.Background(), "a.go", calls(before)); err != nil && before <= largest {
-				t.Fatal(err)
+	for _, tc := range []struct {
+		name  string
+		limit int64
+		step  int
+	}{
+		{"files parsed alone", memory, 1 << 13},
+		{"small files, parsed a second time", memory / 8, 1 << 10},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			parseMemory = tc.limit
+			limited := parsers(pool().Language())
+			golang.pool = func() *ts.ParserPool { return limited }
+			largest := 2 * tc.step
+			for {
+				runtime.GC()
+				runtime.GC()
+				release()
+				if _, err := Parse(context.Background(), "a.go", calls(largest+tc.step)); err != nil {
+					break
+				}
+				largest += tc.step
 			}
-			if _, err := Parse(context.Background(), "a.go", calls(n)); err != nil {
-				t.Errorf("%d KB after %d KB: %v", n*6>>10, before*6>>10, err)
+			size := len(calls(largest))
+			t.Logf("the largest file that fits has %d KB", size>>10)
+			if alone := size > aloneBytes; alone != (tc.limit == memory) {
+				t.Fatalf("parsed alone: %v", alone)
 			}
-		}
+			for _, before := range []int{2 * tc.step, largest, largest + tc.step} {
+				for _, n := range []int{tc.step, 2 * tc.step, largest} {
+					if _, err := Parse(context.Background(), "a.go", calls(before)); err != nil && before <= largest {
+						t.Fatal(err)
+					}
+					if _, err := Parse(context.Background(), "a.go", calls(n)); err != nil {
+						t.Errorf("%d KB after %d KB: %v", n*6>>10, before*6>>10, err)
+					}
+				}
+			}
+		})
 	}
 }

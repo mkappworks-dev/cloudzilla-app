@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-git/go-git/v5/plumbing/object"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/symbols"
@@ -46,7 +47,7 @@ func (h *Handler) OutlineFragment(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
 	sha, path := chi.URLParam(r, "sha"), r.URL.Query().Get("path")
-	outline, err := h.Services.Symbol.Outline(ctx, refs, sha, path)
+	outline, err := h.Services.Symbol.Outline(ctx, refs, sha, path, middleware.PersonKey(r))
 	switch {
 	case err == nil:
 		h.render(w, r, components.Outline(outline))
@@ -56,7 +57,7 @@ func (h *Handler) OutlineFragment(w http.ResponseWriter, r *http.Request) {
 		h.render(w, r, components.OutlineMissing(components.OutlineTooLarge))
 	case symbols.Skipped(err):
 		h.render(w, r, components.OutlineMissing(components.OutlineUnreadable))
-	case ctx.Err() != nil:
+	case ctx.Err() != nil, h.symbolLimited(w, r, err):
 	case errors.Is(err, service.ErrOutlineBusy):
 		w.Header().Set("Retry-After", "5")
 		http.Error(w, "too many outlines are waiting", http.StatusServiceUnavailable)

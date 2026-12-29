@@ -94,7 +94,7 @@
   function show(name, st, old) {
     var s = KNOWN[name] || { kind: '', defs: [], refs: [[currentPath(), [[lineOf(name), 'Every other name in this mock has this one sample use of ' + name + '.']]]] };
     var defs = s.defs, list = s.refs, count = 0, body = '';
-    var folder = st === 'large' || st === 'busy';
+    var folder = st === 'large' || st === 'busy' || st === 'own-busy', failed = st === 'error' || st === 'limited';
     if (st === 'reading') { defs = []; list = list.slice(0, 1); }
     if (folder) { defs = defs.filter(function (d) { return /^internal\/router\//.test(d[0]); }); list = list.slice(0, 1); }
     list.forEach(function (f) { count += f[1].length; });
@@ -102,18 +102,19 @@
     if (st === 'reading') body += note('Reading the rest of the repository… <span class="tabular-nums">1,204 of 2,814</span> files', SPIN);
     if (st === 'large') body += note('This repository is too large to search in full. Showing <span class="font-mono">internal/router</span> only.');
     if (st === 'busy') body += note('The server is reading other repositories. Showing <span class="font-mono">internal/router</span> only. <button type="button" class="font-medium text-foreground underline underline-offset-2">Try again</button>');
+    if (st === 'own-busy') body += note('The server is still reading other commits that you opened. Showing <span class="font-mono">internal/router</span> only. <button type="button" class="font-medium text-foreground underline underline-offset-2">Try again</button>');
     if (st === 'loading') body = '<p role="status" class="flex items-center justify-center gap-2 px-4 py-8 text-[12.5px] text-muted-foreground">' + SPIN + 'Looking up…</p>';
-    else if (st === 'error') body = '<p role="alert" class="m-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">That didn’t reach the server. <button type="button" class="font-medium underline underline-offset-2">Try again</button></p>';
+    else if (failed) body = '<p role="alert" class="m-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">' + (st === 'limited' ? 'You’ve reached the limit for one person. Wait a minute first.' : 'That didn’t reach the server.') + ' <button type="button" class="font-medium underline underline-offset-2">Try again</button></p>';
     else if (st === 'none') body = empty('No definition or reference in this repository.<br>It may come from a dependency. ' + SEARCH + '.');
     else {
       body += heading(defs.length > 1 ? 'Definitions' : 'Definition', defs.length > 1 ? defs.length : '');
       body += defs.length ? '<ul>' + defs.map(function (d) { return def(d, name); }).join('') + '</ul>'
         : '<p class="px-4 pb-2 text-[12.5px] text-muted-foreground">' + (st === 'reading' ? 'Not in this file.' : folder ? 'Not in this folder.' : 'Not defined in this repository. It may come from a dependency.') + '</p>';
-      body += '<div class="mt-2 border-t border-border">' + heading('References', s.more && st !== 'reading' && st !== 'large' && st !== 'busy' ? s.more + '+' : count) + '<ul class="pb-2">' + refs(list, name) + '</ul></div>';
-      if (s.more && st !== 'reading' && st !== 'large' && st !== 'busy') body += '<p class="border-t border-border px-4 py-2 text-[12px] text-muted-foreground">Showing the first ' + s.more + '. ' + SEARCH + '.</p>';
+      body += '<div class="mt-2 border-t border-border">' + heading('References', s.more && st !== 'reading' && !folder ? s.more + '+' : count) + '<ul class="pb-2">' + refs(list, name) + '</ul></div>';
+      if (s.more && st !== 'reading' && !folder) body += '<p class="border-t border-border px-4 py-2 text-[12px] text-muted-foreground">Showing the first ' + s.more + '. ' + SEARCH + '.</p>';
     }
-    box.innerHTML = top('<h2 id="symbol-box-title" class="min-w-0 truncate font-mono text-[13px] font-semibold">' + esc(name) + '</h2>', st === 'none' || st === 'loading' || st === 'error' ? '' : s.kind) + body;
-    open(st === 'none' || st === 'loading' || st === 'error' ? '[data-symbol-close]' : '[data-row]');
+    box.innerHTML = top('<h2 id="symbol-box-title" class="min-w-0 truncate font-mono text-[13px] font-semibold">' + esc(name) + '</h2>', st === 'none' || st === 'loading' || failed ? '' : s.kind) + body;
+    open(st === 'none' || st === 'loading' || failed ? '[data-symbol-close]' : '[data-row]');
   }
   var REPO = [
     ['ParseConfig', 'function', 'internal/config/config.go'], ['parseConfigFile', 'function', 'internal/config/file.go'], ['ParseTrustedProxies', 'function', 'internal/middleware/client_ip.go'],
@@ -190,7 +191,7 @@
       noteAt.innerHTML = !asks ? '' : st === 'find-reading' ? note('Reading the repository… <span class="tabular-nums">1,204 of 2,814</span> files. More names may follow.', SPIN)
         : st === 'find-large' ? note('This repository is too large to search in full. ' + IN_FOLDER + '')
         : st === 'find-busy' ? note('The server is reading other repositories. ' + IN_FOLDER + ' <button type="button" class="font-medium text-foreground underline underline-offset-2">Try again</button>')
-        : st === 'find-limited' ? note('That was a lot of searches. Wait a minute first.')
+        : st === 'find-limited' ? note('You’ve reached the limit for one person. Wait a minute first.')
         : st === 'find-error' ? note('The rest of the repository couldn’t be searched. <button type="button" class="font-medium text-foreground underline underline-offset-2">Try again</button>') : '';
       if (here.length) html += group(diff ? 'In the files on screen' : 'In this file', here.map(function (h) { return option(h.r[0], h.m.at, ''); }).join(''));
       if (repo.length) html += group(folder ? 'In this folder' : 'In this repository', repo.slice(0, 20).map(function (h) {
