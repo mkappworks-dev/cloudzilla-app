@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03, 04
 
 Spec: [../spec.md](../spec.md)
@@ -15,5 +15,5 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] `npm run fmt:check` passes
-- [ ] The outline's cost on a large file is noted for the PR
+- [x] `npm run fmt:check` passes
+- [x] The outline's cost on a large file is noted for the PR

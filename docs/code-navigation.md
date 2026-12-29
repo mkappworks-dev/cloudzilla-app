@@ -42,6 +42,26 @@ carry no markup and the pages don't grow.
 a `name`; `204` means there is no name there. A person gets 60 lookups a minute. Asking again while the commit is read
 has its own limit of 120.
 
+## Outline of a file
+
+The file page lists what the open file defines, in the order of the file. Fields, parameters, import aliases and
+variables inside functions are left out. Definitions inside a type are indented under it. A method that stands outside
+its type, as in Go, Rust and C++, goes under the type's name, which is repeated as plain text where the type isn't right
+above.
+
+- **`o`** or **Outline** opens and closes it: a column from 1280px, a box under the button from 1024px, a sheet below
+  that. The cookie `cz_outline` keeps the column's state, and the server renders the column from it.
+- **A click** goes to the line and puts it in the address. Scrolling only moves the mark in the list.
+- **A Markdown file** lists its headings. `static/code-outline.js` reads them from the rendered page, so this works with
+  code navigation off too.
+
+`GET /{owner}/{repo}/outline/{sha}?path=` answers with the list, and the page asks for it only while the outline is
+open. The file is parsed each time and nothing is stored (`symbols.OutlineOf`): a file of this repository takes 1 ms at
+the median and about 20 ms at most. An answer stops at 1,000 names. A person gets 60 outlines a minute.
+
+Outlines take turns before they ask for a parse, so a lookup waits for one of them at most. Eight more can wait. After
+that, or after 10 seconds, the answer is `503` and the outline says that the server is busy.
+
 ## Reading a commit
 
 Nothing is read on a push. The first lookup at a commit lists its files, and stores in `symbol_files` the names of each
@@ -66,11 +86,11 @@ missing.
 
 ## Private branches
 
-`symbol_files` says nothing about who may see a file. `SymbolService.Lookup` takes a
-[`RefView`](./private-branches.md#refview), asks it on every request whether the commit is visible, and drops each
-result whose content isn't in that commit. The number of files left to read counts that commit's files only. So a name
-on a hidden branch never shows elsewhere, and a branch that becomes private or visible after it was read needs no new
-index.
+`Outline` asks its `RefView` whether the commit is visible before it reads the file. `symbol_files` says nothing about
+who may see a file. `SymbolService.Lookup` takes a [`RefView`](./private-branches.md#refview), asks it on every request
+whether the commit is visible, and drops each result whose content isn't in that commit. The number of files left to
+read counts that commit's files only. So a name on a hidden branch never shows elsewhere, and a branch that becomes
+private or visible after it was read needs no new index.
 
 ## Untrusted files
 
@@ -107,8 +127,8 @@ It is on when all three are on. When it is off, the pages show nothing of it and
 | Admin settings → Instance settings         | Superadmins                          | Off everywhere, and reads that are running stop. Stored names expire        |
 | Repository settings → Access               | Whoever manages the repository       | Off in this repository. Its reads stop and its names are deleted (`Forget`) |
 
-`SymbolService.Lookup` doesn't check the switches: a caller asks `EnabledFor` first. Comparing with a fork needs it on
-in both repositories.
+`SymbolService.Lookup` and `Outline` don't check the switches: a caller asks `EnabledFor` first. Comparing with a fork
+needs it on in both repositories.
 
 ## Not supported
 
@@ -116,4 +136,4 @@ in both repositories.
 - SCIP or LSIF indexes from CI
 - Going into a dependency or another repository
 - Kotlin, Swift, Shell, SQL, HTML and CSS, and code inside comments, Markdown, gists, wikis and the editor
-- An outline of a file, documentation on hover, a JSON API and `cz` commands
+- Documentation on hover, a JSON API and `cz` commands

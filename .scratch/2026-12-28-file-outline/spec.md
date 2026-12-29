@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Roadmap stream 40. Docs to read first: [code-navigation](../../docs/code-navigation.md),
 [code-browser](../../docs/code-browser.md), [private-branches](../../docs/private-branches.md),
