@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Roadmap stream [39](../../docs/roadmap/streams/39-delete-conversations.md). Written against `11063959`. Docs to read
 first: [access-control](../../docs/access-control.md), [private-branches](../../docs/private-branches.md),

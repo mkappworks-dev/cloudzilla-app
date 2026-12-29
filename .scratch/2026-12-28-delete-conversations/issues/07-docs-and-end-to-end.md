@@ -2,7 +2,7 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 05, 06
 
 Spec: [../spec.md](../spec.md)
@@ -20,6 +20,6 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] The marker is found nowhere
-- [ ] Real pages checked in light and dark at 1440, 820 and 390
-- [ ] Lint, race, integration and format checks pass
+- [x] The marker is found nowhere
+- [x] Real pages checked in light and dark at 1440, 820 and 390
+- [x] Lint, race, integration and format checks pass
