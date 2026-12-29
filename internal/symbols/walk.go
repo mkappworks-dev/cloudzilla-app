@@ -37,8 +37,10 @@ type occurrence struct {
 }
 
 type analysis struct {
-	names []occurrence
-	file  *scope
+	names    []occurrence
+	outlined []outlined
+	file     *scope
+	partly   bool
 }
 
 type frame struct {
@@ -59,7 +61,7 @@ type walker struct {
 
 func walk(ctx context.Context, g *grammar, tree *ts.Tree, src []byte) (*analysis, error) {
 	file := &scope{kind: fileScope}
-	w := &walker{analysis: &analysis{file: file}, g: g, lang: tree.Language(), src: src, scope: file}
+	w := &walker{analysis: &analysis{file: file, partly: tree.RootNode().HasError()}, g: g, lang: tree.Language(), src: src, scope: file}
 	cur := ts.NewTreeCursorFromTree(tree)
 	deadline := time.Now().Add(parseTimeout)
 	for n := 0; ; n++ {
@@ -153,6 +155,9 @@ func (w *walker) name(n *ts.Node, leaf leafKind) {
 		w.scope.outer[o.text] = true
 	} else {
 		w.define(&o)
+		if listed(&o) {
+			w.list(&o, n.StartByte())
+		}
 	}
 	w.names = append(w.names, o)
 }

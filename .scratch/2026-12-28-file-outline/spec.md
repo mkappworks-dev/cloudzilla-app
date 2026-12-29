@@ -59,7 +59,8 @@ the reader scrolls the outline marks where they are.
 - One outline is parsed or queued for that budget at a time on the whole server, so a lookup has at most one outline
   ahead of it. Up to 8 more wait their turn before it, and any after that are told the server is busy. A slow 512 KiB
   file can take the whole budget for about a second, so a rate limit alone would let one person hold up every lookup.
-- Waiting ends with the request, so a reader who leaves the page gives up the place.
+- Waiting ends with the request, so a reader who leaves the page gives up the place. It ends after 10 seconds too, with
+  the same message, because the server gives up on a response after 15.
 - `GET /{owner}/{repo}/outline/{sha}?path=` answers with an HTML fragment. It takes a `RefView` and asks `EnabledFor`
   first; a hidden commit, a missing one, a missing file and a switched-off repository all answer `404`.
 - It has a limit of its own, 60 a minute per person, by address when signed out, so that opening files doesn't use up the

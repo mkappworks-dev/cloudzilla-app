@@ -2,8 +2,8 @@
 
 Created: 2026-12-28
 Category: enhancement
-Status: ready-for-agent
-Blocked by: 01, and the merge of `fix/code-navigation-memory`
+Status: done
+Blocked by: 01
 
 Spec: [../spec.md](../spec.md) (What it lists, Reading a file)
 
@@ -15,7 +15,7 @@ Spec: [../spec.md](../spec.md) (What it lists, Reading a file)
 
 ## Acceptance criteria
 
-- [ ] A fixture per language covers nesting, methods outside their type and left-out kinds
-- [ ] A script wrapped in an unnamed function lists its functions
-- [ ] The stored index is byte for byte what it was, and `symbols.Version` is unchanged
-- [ ] The hostile inputs stay within the limits
+- [x] A fixture per language covers nesting, methods outside their type and left-out kinds
+- [x] A script wrapped in an unnamed function lists its functions
+- [x] The stored index is byte for byte what it was, and `symbols.Version` is unchanged
+- [x] The hostile inputs stay within the limits

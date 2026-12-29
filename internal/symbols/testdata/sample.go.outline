@@ -1,0 +1,11 @@
+Order [struct] 9
+ID [type] 15
+Store [interface] 17
+  Find [method] 18
+limit [constant] 21
+floor [constant] 21
+ErrEmpty [variable] 23
+Order
+  Total [method] 25
+    pair [struct] 36
+New [function] 45
