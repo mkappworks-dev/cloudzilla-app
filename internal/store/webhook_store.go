@@ -304,7 +304,6 @@ func (s *WebhookStore) PullIsPrivate(ctx context.Context, pullID int64) (bool, e
 	return private, nil
 }
 
-// WasDeletedVisible reports whether an item was deleted that everybody who reads the repository could see.
 func (s *WebhookStore) WasDeletedVisible(ctx context.Context, repoID int64, kind string, number int) (bool, error) {
 	var visible bool
 	err := s.db.QueryRowContext(ctx,

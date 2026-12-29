@@ -191,7 +191,7 @@ func (s *WebhookService) Dispatch(repoID int64, event string, payload any) {
 	}
 	if err := s.refuseHiddenIssue(ctx, payloadBytes); err != nil {
 		if !errors.Is(err, ErrHiddenDelivery) {
-			slog.Error("webhook: can't tell whether an issue is private; not sent", "repo_id", repoID, "event", event, "error", err)
+			slog.Error("webhook: can't tell whether an issue or pull request is hidden; not sent", "repo_id", repoID, "event", event, "error", err)
 		}
 		return
 	}
