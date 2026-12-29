@@ -1,4 +1,22 @@
+/* App shell for the mockups, mirroring internal/view/layout/layout.templ.
+ *
+ *   <div id="cz-header" data-repo-tab="issues"></div>      repo pages (code pull_requests issues milestones actions
+ *                                                          discussions projects wiki releases settings)
+ *   <div id="cz-header" data-account-tab="repositories">   signed-in account pages (overview repositories gists
+ *                                                          pulls issues attention activity settings)
+ *   <div id="cz-header"></div>                             no subnav
+ *   <div id="cz-header" data-anon></div>                   signed-out header
+ *   data-owner="acme-corp" data-repo="x"                   workspace and repo shown in the switchers; the signed-in
+ *                                                          user stays mkappworks
+ *   data-admin-mode (or ?admin_mode=1 in the URL)          the "Acting as instance admin" banner under the header
+ *   <div id="cz-footer"></div>                             optional; renders the layout footer
+ *   ?outsider=ada in the URL                               a page of an owner the signed-in user has no role with
+ *   ?nojs=1 in the URL                                     the page as it renders without scripts: .js-only controls
+ *                                                          hide and the <noscript> stand-ins show
+ *
+ * The markup is a fixed template. The owner can come from the URL, so it is stripped to name characters. */
 (function () {
+  // An instance serves no docs of its own, so layout.templ links to the upstream repo; so do the mocks.
   var REPO_URL = 'https://github.com/mkappworks-dev/cloudzilla-app/';
   var DOCS_URL = REPO_URL + 'tree/main/docs';
   var API_URL = REPO_URL + 'blob/main/docs/api-reference.md';
@@ -48,6 +66,7 @@
   var PANEL = 'hidden absolute top-full mt-1.5 z-50 min-w-[12rem] rounded-md border border-border bg-popover ' +
     'text-popover-foreground shadow-md p-1 text-sm';
 
+  // Shape tells the two kinds of owner apart: people are round, organizations square.
   function chip(name) {
     return '<span class="relative inline-grid place-items-center h-5 w-5 shrink-0 overflow-hidden ' + (ORGS[name] || MEMBER_ORGS.indexOf(name) >= 0 ? 'rounded-sm ' : 'rounded-full ') +
       'bg-accent border border-border text-xs font-medium" aria-hidden="true">' + name.charAt(0).toUpperCase() + '</span>';
@@ -70,13 +89,16 @@
   var mount = document.getElementById('cz-header');
   var ds = mount ? mount.dataset : {};
   var anon = mount && (mount.hasAttribute('data-anon') || /[?&]may=anon(&|$)/.test(location.search));
+  // The app's <noscript> stand-ins are inert when a script inserts them, so ?nojs=1 shows them as plain markup.
   var nojs = /[?&]nojs=1(&|$)/.test(location.search);
   if (nojs) document.head.insertAdjacentHTML('beforeend', '<style>.js-only { display: none !important; }</style>');
   function noscript(html) { return nojs ? html : '<noscript>' + html + '</noscript>'; }
   var adminMode = !anon && ((mount && mount.hasAttribute('data-admin-mode')) || /[?&]admin_mode=1(&|$)/.test(location.search));
   var repoTab = ds.repoTab || '';
+  // ?may= draws the page for someone who can't write and whom the Contributions settings refuse.
   var may = new URLSearchParams(location.search).get('may');
   var refused = may === 'approved' || may === 'banned';
+  // As attachmentsURL in layout.templ: editors on repository pages take images, the wiki's do not.
   if (repoTab && repoTab !== 'wiki' && !anon) document.body.setAttribute('data-attachments-url', '');
   var accountTab = ds.accountTab || '';
   var exploreTab = ds.exploreTab || '';
@@ -89,6 +111,7 @@
   var viewing = owner !== me && MEMBER_ORGS.indexOf(owner) < 0;
   var ownerPage = ORGS[owner] ? 'org_profile.html' : viewing ? 'profile.html?state=other' : 'profile.html';
 
+  // Mirrors switcherLimit in layout.templ: past it the list gets a filter field and the rest render hidden.
   var SWITCHER_LIMIT = 8;
   function switcher(noun, placeholder, rows, allHref, allLabel, carryQuery) {
     var filter = rows.length > SWITCHER_LIMIT;
@@ -140,6 +163,7 @@
         .map(function (r) { return ['repo.html', '<span class="truncate max-w-64">' + r + '</span>', r]; }),
         ownerPage + (viewing ? '&' : '?') + 'tab=repositories', 'All repositories', true)) +
       '<span class="hidden sm:inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border font-medium h-[22px] px-2 text-xs ' +
+      // Mock only: ?repo=private shows the header of a private repository.
       (new URLSearchParams(location.search).get('repo') === 'private'
         ? 'border-foreground/25 text-foreground"><svg class="shrink-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Private</span>'
         : 'border-foreground/25 text-foreground">Public</span>');
@@ -155,10 +179,12 @@
     '<kbd class="h-5 min-w-5 px-1 grid place-items-center text-xs font-sans leading-none border border-border rounded">' + (apple ? '⌘' : 'Ctrl') + '</kbd>' +
     '<kbd class="h-5 min-w-5 px-1 grid place-items-center text-xs font-sans leading-none border border-border rounded">K</kbd></span></button>';
 
+  // Below md the field above is hidden, so phones get this icon instead; both open the same palette.
   var searchIcon =
     '<button type="button" data-palette-open aria-label="Search or jump to" aria-keyshortcuts="' + (apple ? 'Meta+K' : 'Control+K') + ' /" ' +
     'class="js-only md:hidden h-7 w-7 grid place-items-center rounded-md text-muted-foreground hover:text-foreground hover:bg-accent">' +
     '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>' +
+    // Without scripts the palette can't open, so both openers give way to a link to the search page.
     noscript('<a href="search.html" class="h-7 px-1.5 sm:px-2.5 shrink-0 inline-flex items-center gap-1.5 rounded-md text-[13px] text-muted-foreground hover:text-foreground hover:bg-accent">' +
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><span class="max-sm:sr-only">Search</span></a>');
 
@@ -214,6 +240,7 @@
     link('profile.html', svg('user', 13, ' class="text-muted-foreground"') + 'Your profile') +
     link('profile.html?tab=stars', svg('star', 13, ' class="text-muted-foreground"') + 'Your stars') +
     '<a href="explore.html" role="menuitem" class="lg:hidden ' + ITEM + '">' + svg('compass', 13, ' class="text-muted-foreground"') + 'Explore</a>' +
+    // Phones hide the + menu, so its items move here.
     '<div class="sm:hidden">' + DIVIDER + (CREATE_GROUPS.length && !CREATE_GROUPS[0][0] ? label('Create new') : '') + createItems() + '</div>' + DIVIDER +
     link('account_settings.html', svg('settings', 13, ' class="text-muted-foreground"') + 'Settings') +
     (adminMode ? '' : link('admin_mode.html', svg('lock', 13, ' class="text-muted-foreground"') + 'Enter admin mode')) +
@@ -357,6 +384,8 @@
     'after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 hover:after:bg-border-strong aria-[current=page]:after:bg-foreground';
   var BADGE = '<span class="inline-flex items-center h-[22px] px-2 rounded-full border text-xs font-medium border-foreground/25 text-foreground">';
   var OWNER_BTN = 'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md font-medium transition-colors h-8 px-3 text-[13px] ';
+  // Pages write it inline, since their scripts reach into it: document.write(czOwnerHead('org', 'teams')). counts replaces
+  // a tab's count.
   window.czOwnerHead = function (kind, active, counts) {
     var org = kind === 'org';
     var name = org
@@ -377,9 +406,11 @@
           (n ? '<span class="text-xs font-normal tabular-nums text-muted-foreground">' + n + '</span>' : '') + '</a>';
       }).join('') + '</nav></div>';
   };
+  // Most pages load this script above their footer mount, which doesn't exist yet.
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountFooter);
   else mountFooter();
 
+  // The real fragment (search_suggestions.templ) has no issue or code rows either.
   var SUGGEST = {
     repo: [
       ['mkappworks/cloudzilla', 'Self-hosted git forge', 'repo.html', false],
@@ -407,6 +438,7 @@
     return w[0] ? (w.length > 1 ? w[0][0] + w[w.length - 1][0] : w[0][0]).toUpperCase() : '?';
   }
 
+  // Pages with their own search box (search.html) attach the same behaviour: czAttachSuggest(input, panel).
   function attachSuggest(input, panel) {
     var active = -1;
     function isOpen() { return !panel.classList.contains('hidden'); }
@@ -466,6 +498,7 @@
       if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
       else if (e.key === 'Enter') {
+        // Nothing highlighted: Enter submits the form.
         if (isOpen() && active >= 0) { e.preventDefault(); options()[active].click(); }
       } else if (e.key === 'Escape' && isOpen()) { e.preventDefault(); setOpen(false); }
     });
@@ -476,12 +509,15 @@
     document.addEventListener('click', function (e) {
       if (isOpen() && !input.contains(e.target) && !panel.contains(e.target)) setOpen(false);
     });
+    // The topnav and the results page each have a box; only one list shows at a time.
     document.addEventListener('cz-suggest-opened', function (e) { if (e.detail !== panel) setOpen(false); });
     return { close: function () { panel.innerHTML = ''; setOpen(false); } };
   }
   window.czAttachSuggest = attachSuggest;
 
+  // Theme: same storage key and class polarity as the layout's bootstrap (dark by default, `light` opts out).
   var root = document.documentElement;
+  // highlight.DefaultLight and DefaultDark: code-themes.css keys its .hl colours off these attributes.
   if (!root.dataset.codeLight) root.dataset.codeLight = 'github';
   if (!root.dataset.codeDark) root.dataset.codeDark = 'github-dark';
   var toggle = document.getElementById('theme-toggle');
@@ -491,7 +527,7 @@
       root.classList.remove('dark');
       root.classList.add('light');
     }
-  } catch (e) { }
+  } catch (e) { /* storage blocked */ }
   function syncPictures(light) {
     document.querySelectorAll('.prose picture > source[media]').forEach(function (source) {
       source.dataset.media = source.dataset.media || source.media;
@@ -521,12 +557,14 @@
       var light = !root.classList.contains('light');
       root.classList.toggle('light', light);
       root.classList.toggle('dark', !light);
-      try { localStorage.setItem('cz-theme', light ? 'light' : 'dark'); } catch (e) { }
+      try { localStorage.setItem('cz-theme', light ? 'light' : 'dark'); } catch (e) { /* storage blocked */ }
       syncToggle();
     });
   }
   syncToggle();
 
+  // Dropdowns: `<div data-dropdown><button/><div role="menu" class="hidden"/></div>`, one open at a time; click
+  // outside or Escape closes. Pages with their own menu script mark the trigger `data-dropdown-btn`; those are left alone.
   function managed(d) {
     return !d.querySelector('[data-dropdown-btn]') && d.querySelector(':scope > [role=menu]');
   }
@@ -571,6 +609,7 @@
   document.addEventListener('input', function (e) {
     if (e.target.matches && e.target.matches('[data-switcher-filter]')) applyFilter(e.target);
   });
+  // Capture phase: Escape in a non-empty field clears it before the document-level Escape closes the menu.
   document.addEventListener('keydown', function (e) {
     var panel = e.target.closest && e.target.closest('[data-shell-menu] > [role=menu]');
     if (!panel || !panel.querySelector('[data-switcher-filter]')) return;
@@ -615,6 +654,8 @@
     }, 2000);
   }
 
+  // Anything left unwired says so instead of failing silently: a `#` link or a button that changed nothing on the
+  // page gets a toast. Editor toolbars and copy buttons act on text or the clipboard, which isn't a DOM change.
   function toast(text) {
     var t = document.createElement('div');
     t.setAttribute('role', 'status');
@@ -625,6 +666,7 @@
     setTimeout(function () { t.remove(); }, 2600);
   }
   window.czToast = toast;
+  // components.ToastContainer: copy.js reports a refused copy through the toast event.
   document.addEventListener('toast', function (e) {
     var d = e.detail, t = document.createElement('div');
     t.className = 'fixed top-5 left-1/2 w-max max-w-[calc(100vw-2rem)] -translate-x-1/2 z-[100] flex items-center gap-2 rounded-lg border border-border-strong bg-popover px-3.5 py-2.5 text-[13px] text-popover-foreground shadow-lg';
@@ -639,6 +681,8 @@
     document.body.appendChild(t);
     if (d.duration !== 0) setTimeout(function () { t.remove(); }, 8000);
   });
+  // The click listener below runs in the capture phase: a target's own handler would otherwise change the page, and
+  // the observer would count it, before the baseline is taken.
   var changes = 0;
   new MutationObserver(function (l) { changes += l.length; }).observe(document.body, {
     subtree: true, attributes: true, childList: true, characterData: true,
@@ -655,6 +699,7 @@
     }, 60);
   }, true);
 
+  // ⌘K palette: sample data stands in for /search/palette and /search/palette/files; the modes, scope and keys are the spec's.
   (function () {
     var KIND_ICON = { repo: 'code', issue: 'issues', pr: 'pull_requests', user: 'user', org: 'org', file: 'code', recent: 'clock' };
     var PAL = {
@@ -685,8 +730,10 @@
         'cmd/server/frontend/static/topnav-search.js', 'docs/storage.md', 'README.md']
         .map(function (f) { return ['file', f, 'blob.html?path=' + f, '']; }),
     };
+    // Navigation only: creating lives in the + menu.
     var commands = [];
     if (repoTab) {
+      // Tab on these rows enters the matching prefix mode inside the repository.
       var TAB_MODE = { issues: '#', pull_requests: '#', code: '/' };
       REPO_TABS.forEach(function (t) { commands.push(['cmd', t[1], t[2], owner + '/' + repo, t[0], TAB_MODE[t[0]] || '']); });
     }
@@ -703,7 +750,7 @@
     else if (owner !== me) scopes = ['', owner];
     var level = scopes.length - 1;
     var active = 0;
-    var LIST_PAD = 8;
+    var LIST_PAD = 8; // the list's p-2
 
     var dlg = parse(
       '<dialog aria-label="Command palette" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 ' +
@@ -759,6 +806,7 @@
       }
       return g;
     }
+    // Shortens the list to end on a whole row, so the footer never cuts one in half.
     function fitRows() {
       list.style.maxHeight = '';
       if (list.scrollHeight <= list.clientHeight) return;
@@ -776,10 +824,12 @@
       return end;
     }
 
+    // Moving up aligns the list's top edge, which can leave a cut row at the bottom one.
     function settleRows() {
       if (active === 0) list.scrollTop = 0;
       else list.scrollTop -= list.scrollTop + list.clientHeight - LIST_PAD - lastRowEnd(list.scrollTop);
     }
+    // On hover the rows stay where they are, under the pointer.
     function render(hover) {
       chipEl.textContent = scopes[level];
       chipEl.classList.toggle('hidden', !level);
@@ -787,6 +837,8 @@
       var gs = groups();
       var q = input.value.replace(/^[>#@/]/, '').trim();
       var searchRow = q !== '' && input.value[0] !== '/' && input.value[0] !== '>';
+      // active < 0 means no arrow key since the last edit: highlight an exact name match, else the first row, which is
+      // the typed text itself whenever there is one, so Enter searches for it.
       if (active < 0) {
         var i = searchRow ? 1 : 0, exact = -1, ql = q.toLowerCase();
         gs.forEach(function (g) {
@@ -851,6 +903,7 @@
         e.preventDefault();
         level--; active = -1; render();
       } else if (e.key === 'Tab') {
+        // Tab searches inside the highlighted row; on a row with nothing inside it must not move focus out of the field.
         e.preventDefault();
         var opt = options()[active];
         if (!opt) return;
@@ -882,6 +935,7 @@
       e.preventDefault();
       if (dlg.open) dlg.close(); else openPalette('');
     });
+    // Reset on open, not on close: Chrome can deliver `close` after a quick reopen and wipe the new query.
     function openPalette(q) {
       scopes = repoTab ? ['', owner, owner + '/' + repo] : owner !== me ? ['', owner] : [''];
       level = scopes.length - 1;
@@ -969,6 +1023,7 @@
   scrim.addEventListener('click', function () { set(false); });
   sheet.querySelector('[data-mock-sheet-close]').addEventListener('click', function () { set(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pill.getAttribute('aria-expanded') === 'true') set(false); });
+  // Picking a state closes the sheet so the change is visible; the page's own handler runs first.
   body.addEventListener('click', function (e) {
     if (!e.target.closest('button')) return;
     setTimeout(function () { label(); if (!keepOpen) set(false); }, 0);
@@ -981,6 +1036,7 @@
   else setTimeout(label, 0);
 })();
 
+// Mirrors layout/shortcuts.templ and static/shortcuts.js.
 (function () {
   var DIALOG = "<dialog id=\"shortcuts-dialog\" aria-labelledby=\"shortcuts-dialog-title\" class=\"rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[640px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto mt-[12vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs open:animate-in\"><div class=\"sticky top-0 z-10 bg-popover flex items-center justify-between gap-4 px-5 py-4 border-b border-border\"><h2 id=\"shortcuts-dialog-title\" class=\"text-base font-semibold leading-tight\">Keyboard shortcuts</h2><form method=\"dialog\" class=\"contents\"><button type=\"submit\" aria-label=\"Close\" class=\"h-7 w-7 grid place-items-center rounded-md text-muted-foreground hover:text-foreground hover:bg-accent\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M18 6L6 18M6 6l12 12\"></path></svg></button></form></div><div class=\"px-5 py-4 grid gap-x-8 gap-y-5 sm:grid-cols-2\"><section aria-label=\"Site-wide\"><h3 class=\"mb-2 font-mono text-xs uppercase tracking-wider text-muted-foreground\">Site-wide</h3><dl class=\"flex flex-col gap-1.5\"><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Search or jump to</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd data-shortcut-mod class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">Ctrl</kbd> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">K</kbd><span class=\"px-0.5 text-xs text-muted-foreground\">or</span> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">/</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Go to issues</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">g</kbd><span class=\"text-xs text-muted-foreground\">then</span> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">i</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Go to pull requests</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">g</kbd><span class=\"text-xs text-muted-foreground\">then</span> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">p</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Go to notifications</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">g</kbd><span class=\"text-xs text-muted-foreground\">then</span> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">n</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Switch light and dark</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd data-shortcut-mod class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">Ctrl</kbd> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">Shift</kbd> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">L</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Show keyboard shortcuts</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">?</kbd></dd></div></dl></section><section data-shortcut-when=\"[data-shortcut-list]\" aria-label=\"Issue and pull request lists\"><h3 class=\"mb-2 font-mono text-xs uppercase tracking-wider text-muted-foreground\">Issue and pull request lists</h3><dl class=\"flex flex-col gap-1.5\"><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Next item</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">j</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Previous item</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">k</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Open the item</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">Enter</kbd></dd></div></dl></section><section data-shortcut-when=\"#file-finder, [data-shortcut-find]\" aria-label=\"Code\"><h3 class=\"mb-2 font-mono text-xs uppercase tracking-wider text-muted-foreground\">Code</h3><dl class=\"flex flex-col gap-1.5\"><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Find a file</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">t</kbd></dd></div></dl></section><section data-shortcut-when=\"[data-symbol-find]\" aria-label=\"Names in code\"><h3 class=\"mb-2 font-mono text-xs uppercase tracking-wider text-muted-foreground\">Names in code</h3><dl class=\"flex flex-col gap-1.5\"><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Find symbol</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">s</kbd></dd></div></dl></section><section data-shortcut-when=\"[data-outline-open]:not([hidden])\" aria-label=\"Outline\"><h3 class=\"mb-2 font-mono text-xs uppercase tracking-wider text-muted-foreground\">Outline</h3><dl class=\"flex flex-col gap-1.5\"><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Open or close the outline</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">o</kbd></dd></div></dl></section><section data-shortcut-when=\"#notifications-view\" aria-label=\"Notifications\"><h3 class=\"mb-2 font-mono text-xs uppercase tracking-wider text-muted-foreground\">Notifications</h3><dl class=\"flex flex-col gap-1.5\"><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Next notification</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">j</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Previous notification</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">k</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Open the thread</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">Enter</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Select or deselect</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">x</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Mark as read</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">e</kbd></dd></div><div class=\"flex items-center justify-between gap-4\"><dt class=\"text-[13px]\">Mark as unread</dt><dd class=\"flex shrink-0 items-center gap-1\"> <kbd class=\"font-mono text-[12px] min-w-6 px-1.5 py-0.5 inline-grid place-items-center bg-muted border border-border rounded-sm\">u</kbd></dd></div></dl></section></div><p class=\"px-5 py-3 border-t border-border text-[12px] text-muted-foreground\">Single-key shortcuts don't fire while you type in a field. <a href=\"account_settings.html#keyboard\" class=\"underline underline-offset-2 hover:text-foreground\">Turn them off</a> in your settings.</p></dialog>";
   var GO = { i: 'issues.html', p: 'pulls.html', n: 'notifications.html' };
@@ -1026,12 +1082,14 @@
   });
 })();
 
+// Every page loads this file, so it brings the app's own scripts too.
 (function () {
   var s = document.createElement('script');
   s.src = '/assets/select-enhance.js';
   document.head.appendChild(s);
 })();
 
+// name-suggest.js is answered by server.js.
 (function () {
   var s = document.createElement('script');
   s.src = '/assets/scroll-strip.js';

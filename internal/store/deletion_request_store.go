@@ -20,6 +20,7 @@ func scanDeletionRequest(row interface{ Scan(...any) error }, more ...any) (*mod
 	return q, nil
 }
 
+// Returns nil without an error for an item nobody asked about.
 func (s *DeletionStore) Request(ctx context.Context, repoID int64, kind string, number int) (*model.DeletionRequest, error) {
 	q, err := scanDeletionRequest(s.db.QueryRowContext(ctx,
 		`SELECT `+deletionRequestCols+` FROM deletion_requests q JOIN users u ON u.id = q.requested_by
@@ -30,6 +31,7 @@ func (s *DeletionStore) Request(ctx context.Context, repoID int64, kind string, 
 	return q, err
 }
 
+// Reports false for an item that was asked about before, or was deleted meanwhile.
 func (s *DeletionStore) AddRequest(ctx context.Context, q *model.DeletionRequest) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`INSERT INTO deletion_requests (repo_id, kind, number, requested_by, reason)

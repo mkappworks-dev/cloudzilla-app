@@ -39,6 +39,7 @@ func (h *Handler) cloneURLs(r *http.Request, owner, repoName string) (httpURL, s
 		fmt.Sprintf("ssh://git@%s:%d/%s/%s.git", host, h.Cfg.Git.SSHPort, owner, repoName)
 }
 
+// Git asks a public repository for its refs without credentials first, and that answer leaves private branches out.
 func (h *Handler) cloneHidesPrivate(ctx context.Context, refs service.RefView, repo *model.Repository) bool {
 	if repo.Private {
 		return false
@@ -303,6 +304,7 @@ func (h *Handler) PageRepoSettings(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// Not admin collaborators: only the repo owner or an org owner may transfer or delete.
 	isOwner := h.Services.Repo.IsOwner(r.Context(), repo, claims.UserID)
 	var pendingTransfer *model.RepoTransfer
 	if isOwner {
@@ -498,6 +500,7 @@ func (h *Handler) UpdateRepoVisibility(w http.ResponseWriter, r *http.Request) {
 	if !confirmRepoName(w, r, repo.Name, visibilityFormError) {
 		return
 	}
+	// Making a private repository public gives its code to everyone, for good.
 	if repo.Private && !private {
 		if !h.confirmGrant(w, r, claims.UserID, confirmationFrom(r), visibilityFormError) {
 			return
@@ -515,6 +518,7 @@ func (h *Handler) UpdateRepoVisibility(w http.ResponseWriter, r *http.Request) {
 	redirectToRepoSettings(w, r, owner, repoName)
 }
 
+// Reloads the page so that the repo nav shows the features just turned on or off.
 func redirectToRepoSettings(w http.ResponseWriter, r *http.Request, owner, repoName string) {
 	redirectAfterSave(w, r, "/"+owner+"/"+repoName+"/settings")
 }
@@ -537,6 +541,7 @@ func (h *Handler) pageRefs(w http.ResponseWriter, r *http.Request, showTags bool
 	if !ok {
 		return
 	}
+	// Tags shared the Branches page until they got their own tab, so old links carry their search as tq.
 	if tq := r.URL.Query().Get("tq"); tq != "" && !showTags {
 		http.Redirect(w, r, "/"+repo.OwnerName+"/"+repo.Name+"/refs/tags?"+url.Values{"q": {tq}}.Encode(), http.StatusFound)
 		return
@@ -589,8 +594,10 @@ func (h *Handler) PageTree(w http.ResponseWriter, r *http.Request) {
 	userID := viewerOf(r)
 
 	ref, path := h.Services.Code.SplitRefPath(r.Context(), refs, routeRefPath(r))
+	// GetTree's Entries go unused: they are read again below with each one's last commit.
 	result, treeErr := h.Services.Code.GetTree(r.Context(), refs, ref, path)
 
+	// A file path fails GetTree. 302, not 301: a later push can make it a directory.
 	if treeErr != nil && !errors.Is(treeErr, service.ErrEmptyRepo) && path != "" {
 		if _, blobErr := h.Services.Code.GetBlob(r.Context(), refs, ref, path); blobErr == nil {
 			http.Redirect(w, r, codeurl.Path(owner, repoName, "blob", ref, path), http.StatusFound)
@@ -627,6 +634,7 @@ func (h *Handler) PageTree(w http.ResponseWriter, r *http.Request) {
 	canManage := userID != nil && h.Services.Repo.CanManage(r.Context(), repo, *userID)
 	branches, tags := h.pickerRefs(r.Context(), refs, owner, repoName, repo.DefaultBranch)
 
+	// A tag or SHA can't take a commit, so Add file falls back to the default branch there.
 	addRef := repo.DefaultBranch
 	for _, b := range branches {
 		if b.Name == result.Ref {
@@ -1003,6 +1011,7 @@ func (h *Handler) commitAuthorUsernames(ctx context.Context, emails ...string) m
 	return usernames
 }
 
+// A ref like feature/x spans both params of a "{ref}/*" route.
 func routeRefPath(r *http.Request) string {
 	refPath := chi.URLParam(r, "ref")
 	if rest := chi.URLParam(r, "*"); rest != "" {
@@ -1011,6 +1020,7 @@ func routeRefPath(r *http.Request) string {
 	return unescapeRouted(r, refPath)
 }
 
+// chi routes on RawPath when it's set, so only then are its params still escaped.
 func unescapeRouted(r *http.Request, param string) string {
 	if r.URL.RawPath == "" {
 		return param
@@ -1045,6 +1055,8 @@ func (h *Handler) PageNewRepo(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	initReadme := q.Get("init_readme") == "1" || q.Get("init_readme") == "true"
 
+	// ?owner= is honored only when it matches the viewer or an org they own, so a crafted link can't trick users into
+	// creating a repo under the wrong namespace.
 	var defaultOwner string
 	var ownerOrg *model.Organization
 	if reqOwner := q.Get("owner"); reqOwner != "" {
@@ -1082,6 +1094,8 @@ func (h *Handler) PageNewRepo(w http.ResponseWriter, r *http.Request) {
 	}))
 }
 
+// Returns ref's commit at the root, else the last commit touching dir. Taking the newest entry instead picks arbitrarily
+// among commits made in the same second.
 func (h *Handler) treeLatestCommit(r *http.Request, refs service.RefView, repo *model.Repository, ref, dir string, withStatus bool) view.TreeLatestCommit {
 	owner, repoName := repo.OwnerName, repo.Name
 	c, err := h.Services.Code.LastCommitForPath(r.Context(), refs, ref, dir)
@@ -1101,6 +1115,7 @@ func (h *Handler) treeLatestCommit(r *http.Request, refs service.RefView, repo *
 		Timestamp: c.Author.When,
 	}
 	if withStatus {
+		// Outside the entries cache so a key added later takes effect on the next view.
 		lc.Signature = h.Services.Code.SignatureForCommit(r.Context(), refs, full)
 		lc.CI = h.ciBadge(r.Context(), refs, repo, full)
 	}

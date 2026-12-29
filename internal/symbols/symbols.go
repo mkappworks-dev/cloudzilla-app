@@ -27,9 +27,11 @@ const (
 	maxNameBytes = 200
 	binarySniff  = 8000
 
+	// Not a share of the CPUs: what parsing can take must not grow with the machine.
 	MaxParses  = 2
 	aloneBytes = 64 << 10
 
+	// The parser empties its own page pool only after up to a minute without a parse.
 	releaseAfter = 65 * time.Second
 )
 
@@ -215,9 +217,11 @@ var slots = semaphore.NewWeighted(MaxParses)
 
 var idle = time.AfterFunc(releaseAfter, release)
 
+// The parser keeps up to 512 MB of arenas in a global the garbage collector can't empty, and an idle server collects
+// nothing for minutes. The grammars stay: the parser's caches would leak each one that is loaded again.
 func release() {
 	ts.DrainArenaPools()
-	runtime.GC()
+	runtime.GC() // a sync.Pool gives its memory up at the second collection, which FreeOSMemory is
 	debug.FreeOSMemory()
 }
 
@@ -248,6 +252,8 @@ func analyse(ctx context.Context, filePath string, src []byte) (a *analysis, err
 		}
 	}()
 	tree, err := g.parse(src, held == MaxParses)
+	// The parser charges a file for memory that others left in its pools or are using, so only a parse alone says that
+	// the file itself is over the limit.
 	if held < MaxParses && tree != nil && tree.ParseStopReason() == ts.ParseStopMemoryBudget {
 		tree.Release()
 		slots.Release(held)
