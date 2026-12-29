@@ -14,11 +14,9 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/cache"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
-	"github.com/go-git/go-git/v5/plumbing/format/objfile"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/storage"
 	"github.com/go-git/go-git/v5/storage/filesystem"
-	"github.com/go-git/go-git/v5/storage/filesystem/dotgit"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/secretscan"
@@ -121,42 +119,28 @@ func (s *SecretScanService) ScanRepo(ctx context.Context, repo *model.Repository
 
 // Below go-git's default of 96 MiB on purpose: a few large files that change often are then slower to read.
 func openForScan(dir string, maxBlobBytes int) (storage.Storer, error) {
-	fs := osfs.New(dir)
-	repo, err := gogit.Open(filesystem.NewStorage(fs, cache.NewObjectLRU(scanObjectCache)), nil)
+	repo, err := gogit.Open(filesystem.NewStorage(osfs.New(dir), cache.NewObjectLRU(scanObjectCache)), nil)
 	if err != nil {
 		return nil, err
 	}
-	return &scanStorer{Storer: repo.Storer, dir: dotgit.New(fs), maxBlobBytes: int64(maxBlobBytes)}, nil
+	return &scanStorer{Storer: repo.Storer, repo: repo, maxBlobBytes: int64(maxBlobBytes)}, nil
 }
 
 type scanStorer struct {
 	storage.Storer
-	dir          *dotgit.DotGit
+	repo         *gogit.Repository
 	maxBlobBytes int64
 }
 
 // go-git loads a loose file whole before its size can be checked. Its LargeObjectThreshold avoids that, but makes some
 // packed files very slow to read.
 func (s *scanStorer) EncodedObject(t plumbing.ObjectType, h plumbing.Hash) (plumbing.EncodedObject, error) {
-	if s.looseBlobTooLarge(h) {
-		return nil, plumbing.ErrObjectNotFound
+	if t == plumbing.BlobObject {
+		if size, err := objectSize(s.repo, h); err == nil && size > s.maxBlobBytes {
+			return nil, plumbing.ErrObjectNotFound
+		}
 	}
 	return s.Storer.EncodedObject(t, h)
-}
-
-func (s *scanStorer) looseBlobTooLarge(h plumbing.Hash) bool {
-	f, err := s.dir.Object(h)
-	if err != nil {
-		return false
-	}
-	defer func() { _ = f.Close() }()
-	r, err := objfile.NewReader(f)
-	if err != nil {
-		return false
-	}
-	defer func() { _ = r.Close() }()
-	t, size, err := r.Header()
-	return err == nil && t == plumbing.BlobObject && size > s.maxBlobBytes
 }
 
 func (s *SecretScanService) scanHistory(ctx context.Context, repo *model.Repository, st storage.Storer) (*historyWalk, error) {
