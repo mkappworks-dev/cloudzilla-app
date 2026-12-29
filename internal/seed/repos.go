@@ -3,6 +3,7 @@ package seed
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -65,6 +66,8 @@ func (s *seeder) seedRepos() error {
 	taken := map[string]bool{}
 	for i := range s.opts.Repos {
 		adminPrivate := i >= s.opts.Repos-adminPrivateRepos(s.opts.Repos)
+		// Chance alone can leave seedFork without a public repository that the superadmin has no part in.
+		forkable := i == 1 && !adminPrivate && len(s.people) > 1
 		r := &seedRepo{weight: math.Pow(s.rng.Float64(), 3)}
 		if i == 0 {
 			r.busy, r.weight = true, 1
@@ -75,18 +78,20 @@ func (s *seeder) seedRepos() error {
 		}
 		topic := pick(s.rng, purposeTopics)
 		desc := fmt.Sprintf(pick(s.rng, repoPurposes), pick(s.rng, repoNouns), topic)
-		private := adminPrivate || !r.busy && chance(s.rng, 0.2)
+		private := adminPrivate || !r.busy && !forkable && chance(s.rng, 0.2)
 
 		var pool []*person
 		var err error
-		if !adminPrivate && !r.busy && len(s.orgs) > 0 && chance(s.rng, 0.35) {
+		if !adminPrivate && !r.busy && !forkable && len(s.orgs) > 0 && chance(s.rng, 0.35) {
 			o := pick(s.rng, s.orgs)
 			name := s.repoName(o.Name, taken)
 			r.Repository, err = s.svcs.Org.CreateRepo(s.ctx, o.ID, o.owners[0].ID, name, desc, private, service.RepoInitOptions{})
 			r.owners, pool = o.owners, o.members
 		} else {
 			p := s.people[0]
-			if !adminPrivate && !r.busy {
+			if forkable {
+				p = pick(s.rng, s.people[1:])
+			} else if !adminPrivate && !r.busy {
 				p = s.person()
 			}
 			name := s.repoName(p.Username, taken)
@@ -102,7 +107,11 @@ func (s *seeder) seedRepos() error {
 		if r.busy {
 			writers = busyWriters
 		}
-		for _, p := range s.sample(pool, writers, r.owners...) {
+		notWriters := slices.Clone(r.owners)
+		if forkable {
+			notWriters = append(notWriters, s.people[0])
+		}
+		for _, p := range s.sample(pool, writers, notWriters...) {
 			if err := s.svcs.Repo.AddCollaborator(s.ctx, r.Repository, r.owners[0].ID, p.Username, string(model.RoleWriter)); err != nil {
 				return fmt.Errorf("collaborator on %s: %w", r.Name, err)
 			}
