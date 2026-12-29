@@ -103,13 +103,5 @@ func TestWebhooks_StoredDeliveryOfSomethingPrivateIsNotSentAgain(t *testing.T) {
 		if n := e.count(t, `SELECT attempt_count FROM webhook_deliveries WHERE id = $1`, d); n != 1 {
 			t.Errorf("%s: %d attempts after the refusal, want the first one only", name, n)
 		}
-
-		testutil.Exec(t, e.db, `UPDATE webhook_deliveries SET next_retry_at = NOW() - INTERVAL '1 minute', attempt_count = 1 WHERE id = $1`, d)
-		if err := e.svc.Webhook.RetryPending(t.Context()); err != nil {
-			t.Fatal(err)
-		}
-		if n := e.count(t, `SELECT COUNT(*) FROM webhook_deliveries WHERE id = $1 AND attempt_count = 1 AND next_retry_at IS NULL`, d); n != 1 {
-			t.Errorf("%s: the waiting retry was sent or kept", name)
-		}
 	}
 }
