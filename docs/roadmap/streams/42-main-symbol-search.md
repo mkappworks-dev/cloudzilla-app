@@ -21,7 +21,7 @@ Part of the [roadmap](../README.md). Read its "How to use" and "Parallel work" s
 
 - `docs/code-navigation.md`
 - `docs/private-branches.md`
-- The spec of 41, `.scratch/2026-12-28-symbol-search/spec.md`
+- The spec of 41, in git history: `git show 2416c40b:.scratch/2026-12-28-symbol-search/spec.md`
 
 ## Watch for
 
