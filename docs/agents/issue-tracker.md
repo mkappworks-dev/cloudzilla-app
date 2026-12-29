@@ -15,7 +15,7 @@ PRs as a request surface: **off.**
 - Tickets may name files and functions, unlike the `to-tickets` skill's advice. Update a path when you move the code it
   names
 - Near the top of each spec and ticket: `Created:` (`YYYY-MM-DD`), `Category:` (`bug` or `enhancement`, set by triage)
-  and `Status:` (a role string from `triage-labels.md`, or `done`)
+  and `Status:` (a [triage role](#triage-roles), or `done`)
 - Comments and conversation history append to the bottom of the file under a `## Comments` heading, each starting with
   its author and date
 - Commit these files with the branch that writes them: every branch has its own worktree, so an uncommitted ticket is
@@ -29,6 +29,22 @@ PRs as a request surface: **off.**
 - **Done**: when a ticket's work is complete, tick its acceptance criteria and set `Status: done` in the same commit. A
   ticket is unblocked when everything in its `Blocked by` is `done`
 - **Close**: set `Status: wontfix` and append the reason as a comment
+- **Remove**: a folder whose spec and tickets are all `done` or `wontfix` can be deleted; git history keeps it. First
+  move anything still true and not written elsewhere into `docs/`
+
+## Triage roles
+
+The skills' role names are used unchanged as `Status:` values:
+
+| Role              | Meaning                                  |
+| ----------------- | ---------------------------------------- |
+| `needs-triage`    | Maintainer needs to evaluate this issue  |
+| `needs-info`      | Waiting on reporter for more information |
+| `ready-for-agent` | Fully specified, ready for an AFK agent  |
+| `ready-for-human` | Requires human implementation            |
+| `wontfix`         | Will not be actioned                     |
+
+`/implement` takes only `ready-for-agent` tickets whose `Blocked by` tickets are all `done`.
 
 ## When a skill says "publish to the issue tracker"
 
