@@ -120,7 +120,10 @@ func (s *DeletionStore) Purge(ctx context.Context, repoID int64, kind string, nu
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	// Both locks come before everything else, in this order: see notDeleted.
+	// These locks come before everything else, in this order: see notDeleted.
+	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM users WHERE id = $1 FOR KEY SHARE`, by); err != nil {
+		return nil, left, fmt.Errorf("purge: administrator: %w", err)
+	}
 	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM repositories WHERE id = $1 FOR KEY SHARE`, repoID); err != nil {
 		return nil, left, fmt.Errorf("purge: repository: %w", err)
 	}

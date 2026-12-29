@@ -35,7 +35,7 @@ func (s *DeletionStore) Request(ctx context.Context, repoID int64, kind string, 
 func (s *DeletionStore) AddRequest(ctx context.Context, q *model.DeletionRequest) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
 		`INSERT INTO deletion_requests (repo_id, kind, number, requested_by, reason)
-		 SELECT $1::bigint, $2::text, $3::int, $4::bigint, $5 WHERE `+notDeleted("$1::bigint", "$2::text", "$3::int")+`
+		 SELECT $1::bigint, $2::text, $3::int, $4::bigint, $5 WHERE `+notDeleted("$1::bigint", "$2::text", "$3::int", "$4::bigint")+`
 		 ON CONFLICT DO NOTHING`, q.RepoID, q.Kind, q.Number, q.RequestedBy, q.Reason)
 	if err != nil {
 		return false, fmt.Errorf("deletion request add: %w", err)

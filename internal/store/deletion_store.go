@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
@@ -45,13 +46,19 @@ func lastDeleted(repo, kind string) string {
 
 // notDeleted is false for an item that was deleted. Its lock makes a writer that runs during a deletion wait for the
 // outcome: the snapshot of its statement alone would still show the item. Of two reads, only the locking one sees that.
-// The repository is locked before the item, as deleting a repository does. The other order is a deadlock.
-func notDeleted(repo, kind, number string) string {
+// The locks are taken in the order that deleting an account and deleting a repository take them, since any other is a
+// deadlock: users, the repository, the item. So users has to name everyone the new row refers to.
+func notDeleted(repo, kind, number string, users ...string) string {
+	first := ""
+	if len(users) > 0 {
+		first = `WHEN (SELECT COUNT(*) FROM (SELECT 1 FROM users WHERE id IN (` + strings.Join(users, ", ") + `) FOR KEY SHARE) held) = 0 THEN TRUE
+		`
+	}
 	alive := func(k, table string) string {
 		from := `SELECT 1 FROM ` + table + ` WHERE repo_id = ` + repo + ` AND number = ` + number
 		return `WHEN '` + k + `' THEN (NOT EXISTS (` + from + `) OR EXISTS (` + from + ` FOR KEY SHARE))`
 	}
-	return `(CASE WHEN NOT EXISTS (SELECT 1 FROM repositories WHERE id = ` + repo + ` FOR KEY SHARE) THEN TRUE
+	return `(CASE ` + first + `WHEN NOT EXISTS (SELECT 1 FROM repositories WHERE id = ` + repo + ` FOR KEY SHARE) THEN TRUE
 		WHEN EXISTS (SELECT 1 FROM deleted_conversations gone
 			WHERE gone.repo_id = ` + repo + ` AND gone.kind = ` + kind + ` AND gone.number = ` + number + `) THEN FALSE
 		ELSE CASE ` + kind + ` ` + alive(model.ThreadKindIssue, "issues") + ` ` + alive(model.ThreadKindPull, "pull_requests") + ` ` + alive(model.ThreadKindDiscussion, "discussions") + ` ELSE TRUE END END)`
