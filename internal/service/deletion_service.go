@@ -24,6 +24,7 @@ type DeletionService struct {
 	pulls     *store.PullStore
 	stacks    *StackService
 	refs      *RefAccessService
+	symbols   *SymbolService
 
 	contributions *ContributionService
 	notif         *NotificationService
@@ -39,8 +40,8 @@ func (s *DeletionService) WithBackend(b storage.Backend) *DeletionService {
 	return s
 }
 
-func (s *DeletionService) WithPulls(code *CodeService, pulls *store.PullStore, stacks *StackService, refs *RefAccessService) *DeletionService {
-	s.code, s.pulls, s.stacks, s.refs = code, pulls, stacks, refs
+func (s *DeletionService) WithPulls(code *CodeService, pulls *store.PullStore, stacks *StackService, refs *RefAccessService, symbols *SymbolService) *DeletionService {
+	s.code, s.pulls, s.stacks, s.refs, s.symbols = code, pulls, stacks, refs, symbols
 	return s
 }
 
@@ -81,8 +82,8 @@ func (s *DeletionService) Item(ctx context.Context, repo *model.Repository, kind
 	return item, err
 }
 
-// Selection returns the items to delete, in the order to delete them in: a Stack goes from the top down, so that nothing is
-// restacked onto a branch whose pull request goes next. Items that are gone or in another repository are left out. The
+// Selection returns the items to delete, in the order to delete them in: from the top of a Stack down, so that a whole
+// one goes without a branch being rewritten. Items that are gone or in another repository are left out. The
 // caller checks first that the viewer manages the repository.
 func (s *DeletionService) Selection(ctx context.Context, repo *model.Repository, kind string, ids []int64) ([]model.DeletableConversation, error) {
 	switch ids = dedupeIDs(ids); {

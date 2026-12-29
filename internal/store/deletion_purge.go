@@ -204,7 +204,9 @@ func purgeStrings(ctx context.Context, tx *sql.Tx, query string, args ...any) ([
 }
 
 func (s *DeletionStore) PendingCleanups(ctx context.Context) ([]model.DeletionCleanup, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT repo_id, kind, number, cleanup FROM deleted_conversations WHERE cleanup IS NOT NULL ORDER BY deleted_at`)
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT d.repo_id, d.kind, d.number, d.cleanup FROM deleted_conversations d JOIN repositories r ON r.id = d.repo_id
+		 WHERE d.cleanup IS NOT NULL AND r.deleted_at IS NULL ORDER BY d.deleted_at`)
 	if err != nil {
 		return nil, fmt.Errorf("pending cleanups: %w", err)
 	}

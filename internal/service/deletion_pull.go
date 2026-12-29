@@ -9,6 +9,7 @@ import (
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/filemode"
 	"github.com/go-git/go-git/v5/plumbing/object"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
@@ -48,7 +49,6 @@ func (s *DeletionService) PullDetails(ctx context.Context, repo *model.Repositor
 	return d, nil
 }
 
-// PullsDeletion is PullDeletion for several.
 type PullsDeletion struct {
 	Merged   int
 	Above    []int
@@ -118,12 +118,13 @@ func (s *DeletionService) cleanUpPull(ctx context.Context, left model.DeletionCl
 		if err := s.deletions.ForgetCommits(ctx, repo.ID, commits, blobs); err != nil {
 			return err
 		}
+		s.symbols.Reread(repo.ID)
 	}
 	return git.Storer.RemoveReference(name)
 }
 
 // unheld returns the commits tips reach that no branch, tag or pull request holds, whoever may see it, and the files they
-// brought.
+// brought that no branch or tag has now: a squash leaves the same files on its base.
 func (s *RefAccessService) unheld(ctx context.Context, repo *model.Repository, git *gogit.Repository, tips []plumbing.Hash) (commits []string, blobs [][]byte, err error) {
 	added, unread, err := gittransport.AddedCommits(git.Storer, tips)
 	if err != nil {
@@ -137,7 +138,7 @@ func (s *RefAccessService) unheld(ctx context.Context, repo *model.Repository, g
 		return nil, nil, err
 	}
 	held := RefView{repo: repo, limits: &refLimits{svc: s, lists: lists}}.commitCheck(ctx, git)
-	seen := map[plumbing.Hash]bool{}
+	lost := map[plumbing.Hash]bool{}
 	for _, c := range added {
 		if ok, err := held(c.Hash); err != nil {
 			return nil, nil, err
@@ -150,13 +151,62 @@ func (s *RefAccessService) unheld(ctx context.Context, repo *model.Repository, g
 			return nil, nil, fmt.Errorf("files of %s: %w", c.Hash, err)
 		}
 		for _, f := range files {
-			if !seen[f] {
-				seen[f] = true
-				blobs = append(blobs, f[:])
-			}
+			lost[f] = true
 		}
 	}
+	if len(lost) == 0 {
+		return commits, nil, nil
+	}
+	if err := keepCurrentFiles(ctx, git, lost); err != nil {
+		return nil, nil, fmt.Errorf("files on branches and tags: %w", err)
+	}
+	for f := range lost {
+		blobs = append(blobs, f[:])
+	}
 	return commits, blobs, nil
+}
+
+func keepCurrentFiles(ctx context.Context, git *gogit.Repository, lost map[plumbing.Hash]bool) error {
+	refs, err := git.References()
+	if err != nil {
+		return err
+	}
+	defer refs.Close()
+	seen := map[plumbing.Hash]bool{}
+	return refs.ForEach(func(ref *plumbing.Reference) error {
+		if ref.Type() != plumbing.HashReference || !ref.Name().IsBranch() && !ref.Name().IsTag() {
+			return nil
+		}
+		tip, ok := peelToCommit(git.Storer, ref.Hash())
+		if !ok {
+			// A tag may name something that isn't a commit.
+			return nil
+		}
+		c, err := git.CommitObject(tip)
+		if err != nil {
+			return err
+		}
+		return dropFilesIn(ctx, git, c.TreeHash, seen, lost)
+	})
+}
+
+func dropFilesIn(ctx context.Context, git *gogit.Repository, tree plumbing.Hash, seen, lost map[plumbing.Hash]bool) error {
+	if seen[tree] || len(lost) == 0 {
+		return ctx.Err()
+	}
+	seen[tree] = true
+	t, err := git.TreeObject(tree)
+	if err != nil {
+		return err
+	}
+	for _, e := range t.Entries {
+		if e.Mode != filemode.Dir {
+			delete(lost, e.Hash)
+		} else if err := dropFilesIn(ctx, git, e.Hash, seen, lost); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func filesBrought(ctx context.Context, c *object.Commit) ([]plumbing.Hash, error) {

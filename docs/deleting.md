@@ -60,7 +60,7 @@ The item's routes under `/api/v1` answer `410` with `{"error":"issue was deleted
 
 - **Stacks.** A member leaves [as when it is closed](./stacked-prs.md#closing): the one above moves to its base and is
   restacked. In a read-only repository it is marked Needs restack instead. Several members go from the top down, so
-  nothing is restacked onto a branch whose pull request goes next.
+  a whole Stack goes without a branch being rewritten.
 - **Commits.** From the first deleted pull request on, a commit that no branch, tag or pull request holds is not found
   for anyone who doesn't manage the repository (`repositories.strict_commits_since`,
   [strict commits](./private-branches.md#strict-commits)).

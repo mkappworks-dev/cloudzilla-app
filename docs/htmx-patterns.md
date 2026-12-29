@@ -201,7 +201,8 @@ A script on a page whose `#main-content` can be swapped runs again each time, so
   listener, as `x-on:hashchange.window` on a review thread's row does. Alpine removes it with the element, because
   `#main-content` itself has an `x-data`;
 - or binds once for the document behind a flag, and looks its elements up when the listener runs, as `diff-threads.js`
-  and `pull-files.js` do.
+  and `pull-files.js` do;
+- or aborts the listeners of its last run, as `identity_dialog.templ` does with an `AbortController`.
 
 A swapped-in page also misses `load`, `DOMContentLoaded` and `alpine:init`. Watch sizes with a `ResizeObserver`, and
 register a store at once when `window.Alpine` exists.

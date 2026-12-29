@@ -127,7 +127,13 @@ func (h *Handler) DeleteConversation(kind string) http.HandlerFunc {
 		if !h.confirmAction(w, r, claims.UserID, confirmationFrom(r), deletionFormError) {
 			return
 		}
+		liftDeadlines(w)
 		deleted, err := h.Services.Deletion.Delete(r.Context(), repo, webCommitActor(claims), kind, item.Number)
+		if errors.Is(err, service.ErrItemNotFound) {
+			// Another administrator was faster.
+			writeError(w, http.StatusGone, itemKinds[kind].noun+" was deleted")
+			return
+		}
 		if err != nil {
 			slog.Error("deletion failed", "repo_id", repo.ID, "kind", kind, "number", item.Number, "error", err)
 			writeError(w, http.StatusInternalServerError, "failed to delete the "+itemKinds[kind].noun)

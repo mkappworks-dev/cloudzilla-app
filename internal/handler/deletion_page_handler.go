@@ -31,7 +31,10 @@ type itemPath struct {
 }
 
 func itemOf(path string) (at itemPath, ok bool) {
-	rest := strings.TrimPrefix(strings.TrimPrefix(strings.TrimPrefix(path, "/api/v1/repos"), "/fragments"), "/")
+	rest, ok := strings.CutPrefix(path, "/api/v1/repos/")
+	if !ok {
+		rest = strings.TrimPrefix(strings.TrimPrefix(path, "/fragments/"), "/")
+	}
 	segs := strings.SplitN(rest, "/", 5)
 	if len(segs) < 4 {
 		return at, false

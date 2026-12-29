@@ -183,6 +183,20 @@ func TestDeletePull_MergedKeepsItsCommitsAndWhoApproved(t *testing.T) {
 	}
 }
 
+func TestDeletePull_SquashedKeepsTheNamesOfFilesOnItsBase(t *testing.T) {
+	w := newDeletionWorld(t)
+	w.branch("topic", "main", w.strangerID)
+	number := w.openPull("topic", "main", w.stranger)
+	w.want(w.merge(number, "squash", false, w.stranger), http.StatusOK, "merge")
+	w.deleteBranch("topic")
+	blob := plumbing.ComputeHash(plumbing.BlobObject, []byte("topic\n"))
+	testutil.Exec(t, w.db, `INSERT INTO symbol_files (repo_id, blob, language, version, data) VALUES ($1, $2, 'go', 1, 'names')`, w.repo.ID, blob[:])
+	w.deletePull(number)
+	if w.scan(`SELECT COUNT(*) FROM symbol_files WHERE repo_id = $1`, w.repo.ID) != 1 {
+		t.Error("the names in a file that main has are gone")
+	}
+}
+
 func TestDeletePull_LeavesItsStackAsWhenClosed(t *testing.T) {
 	for name, tc := range map[string]struct {
 		gone    int

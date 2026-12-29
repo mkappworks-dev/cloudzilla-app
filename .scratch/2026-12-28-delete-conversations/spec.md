@@ -161,7 +161,7 @@ restore.
 - **Delete** in the selection bar of the issue and pull request lists, for people who can manage. Up to 100, as for the
   other actions. The dialog lists every title, and asks to type how many.
 - Items are deleted one by one, each in its own transaction. The result names the ones that failed.
-- Stack members are taken from the top down, so that nothing is restacked onto a branch whose pull request goes next.
+- Stack members are taken from the top down, so that a whole Stack goes without a branch being rewritten.
 
 ### Webhooks (Q16)
 
