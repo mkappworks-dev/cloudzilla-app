@@ -4,6 +4,9 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
+	"path/filepath"
+	"runtime/debug"
 	"sort"
 	"strings"
 	"sync"
@@ -481,5 +484,34 @@ func TestScans_SettingsThatDoNotLoad(t *testing.T) {
 	history := (&SecretScanService{cfg: defaultScanCfg}).WithRules(failingRules{})
 	if _, err := history.scanHistory(context.Background(), &model.Repository{}, st); err == nil {
 		t.Error("the history scan finished without the repository's rules")
+	}
+}
+
+func TestScanRepo_HoldsLittleOfTheRepository(t *testing.T) {
+	root := t.TempDir()
+	repo := &model.Repository{OwnerName: "o", Name: "r"}
+	git, err := gogit.PlainInit(filepath.Join(root, "o", "r.git"), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg := config.SecretScanningConfig{BackfillTimeout: time.Minute, BackfillMaxBlobs: 1000, MaxBlobBytes: 1 << 20}
+	// The leading NUL makes the scanner skip the content, which keeps the test fast.
+	files := map[string]string{"huge": "\x00" + strings.Repeat("x", 64<<20)}
+	for i := range 80 {
+		files[fmt.Sprintf("f%d", i)] = "\x00" + strings.Repeat(string(rune('a'+i%26)), 1<<20-100+i)
+	}
+	setRef(t, git.Storer, "refs/heads/main", commitFiles(t, git.Storer, files))
+	clear(files)
+	svc := NewSecretScanService(nil, nil, nil, nil, config.GitConfig{ReposRoot: root}, cfg)
+
+	defer debug.SetGCPercent(debug.SetGCPercent(20))
+	peak := testutil.HeapPeak(func() {
+		if _, incomplete, err := svc.ScanRepo(context.Background(), repo); err != nil || incomplete {
+			t.Errorf("err=%v incomplete=%v", err, incomplete)
+		}
+	})
+	t.Logf("the heap grew by %d MB", peak>>20)
+	if peak > 40<<20 {
+		t.Errorf("the heap grew by %d MB", peak>>20)
 	}
 }

@@ -257,6 +257,9 @@ duplicated (a known location is skipped), so the cost is time. A repository too 
 incomplete, with the same prefix of history each time; `secret_scanning.backfill_timeout` and
 `secret_scanning.backfill_max_blobs` are the keys that bound a run, so raise them for a large repository.
 
+**One repository at a time.** A server process runs one history scan or re-check at once, so their memory does not add
+up. It still grows with the size of the repository's history.
+
 ## Who sees what
 
 Everything on the Security tab (list, alert page, rules in effect, close, reopen, allow) needs `CanWrite`: the owner, an
