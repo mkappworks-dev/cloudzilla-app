@@ -201,6 +201,23 @@ Keep the subject line under 72 characters. Add a body for additional context whe
 7. **Respond to feedback** -- Address review comments promptly. Push additional commits rather than force-pushing, so
    reviewers can see incremental changes.
 
+## Writing Documentation
+
+Write the Markdown docs in plain English, so that people who read English as a second language can follow them.
+
+1. **Put one fact in each sentence.** Use 25 words at most, and 20 in an instruction.
+2. **Use the active voice.** Say who acts: "the server refuses the push", not "the push is refused".
+3. **Use one term for one thing.** Take it from [`GLOSSARY.md`](GLOSSARY.md), and don't vary it for style.
+4. **Write steps as a numbered list.** Start each step with a verb.
+5. **Put the condition first.** Write "If the client is missing, install it", not "Install it if the client is missing".
+6. **Use literal words.** Leave out idioms and figures of speech.
+
+**Accuracy wins over every rule here.** Split a long sentence, but never drop a fact, a condition or an exception to
+make it shorter. Keep a sentence long, or in the passive voice, when the other form would be less exact.
+
+Table cells can be fragments. These files are exempt: `CHANGELOG.md` (generated), `.github/CLA.md` (legal text) and
+accepted ADRs (records of past decisions).
+
 ## Questions
 
 If you have questions about contributing, open a [discussion](../../discussions) or reach out in an existing issue
