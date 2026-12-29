@@ -13,11 +13,11 @@ scope for this effort.
 
 Evidence: [audit.md](./audit.md) (drift, mock-only features, bugs). Feature mocks:
 
-- [`../2026-11-06-pr-review-flow/`](../2026-11-06-pr-review-flow/) — review dialog, merge box states, drafts, suggestions
-- [`../2026-11-06-issue-pr-list-filters/`](../2026-11-06-issue-pr-list-filters/) — qualifiers, filter menus, pagination
-- [`../2026-11-06-ci-pipelines/`](../2026-11-06-ci-pipelines/) — runs list, run detail + log viewer, PR checks
-- [`../2026-11-06-package-registry/`](../2026-11-06-package-registry/) — container + generic packages
-- [`../2026-11-06-security-signing-secrets/`](../2026-11-06-security-signing-secrets/) — signed commits, secret scanning
+- `../2026-11-06-pr-review-flow/` — review dialog, merge box states, drafts, suggestions
+- `../2026-11-06-issue-pr-list-filters/` — qualifiers, filter menus, pagination
+- `../2026-11-06-ci-pipelines/` — runs list, run detail + log viewer, PR checks
+- `../2026-11-06-package-registry/` — container + generic packages
+- `../2026-11-06-security-signing-secrets/` — signed commits, secret scanning
 
 Each mock folder has a `README.md` with the routes it assumes, backend gaps and open questions. Compiled CSS and
 screenshots are gitignored. To view a mock, build its CSS, serve the repo root and open the page:
@@ -462,7 +462,7 @@ sort value, see above).
 their own PRs.
 
 2026-11-12 (maintainer): ticket 21 is `wontfix`; mocks stay design-first and hand-written. See
-[`../2026-11-12-mockups-design-first/spec.md`](../2026-11-12-mockups-design-first/spec.md).
+`../2026-11-12-mockups-design-first/spec.md`.
 
 2026-12-11 (wave 3 re-score, ticket 22): real app, desktop, 1440 light and dark, at origin/main 09a7a92e (tickets 15–19,
 27, 34 and the wave 2 polish merged), seeded throwaway server. Same brief as wave 2, extended to the states shipped

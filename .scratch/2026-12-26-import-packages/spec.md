@@ -4,8 +4,8 @@ Created: 2026-12-26
 Category: enhancement
 Status: ready-for-agent
 
-Follows [import-metadata](../2026-12-25-import-metadata/spec.md) and
-[import-discussions](../2026-12-26-import-discussions/spec.md). Their rules for the job, address guard, side effects,
+Follows import-metadata and
+import-discussions. Their rules for the job, address guard, side effects,
 limits, report and retry apply unchanged; this spec lists only what differs. Docs:
 [repo-import](../../docs/repo-import.md), [package-registry](../../docs/package-registry.md).
 

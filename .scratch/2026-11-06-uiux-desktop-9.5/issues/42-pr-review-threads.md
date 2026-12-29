@@ -5,7 +5,7 @@ Category: enhancement
 Status: done
 Blocked by: —
 
-Spec: [../../2026-12-11-pr-review-threads/spec.md](../../2026-12-11-pr-review-threads/spec.md). The work is tickets 01–09
+Spec: ../../2026-12-11-pr-review-threads/spec.md. The work is tickets 01–09
 there, in one PR on this ticket's branch. Set this ticket to `done` when they are.
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |

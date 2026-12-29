@@ -5,7 +5,7 @@ Category: bug
 Status: done
 
 From the last comment on ticket 02 of
-[mobile-search-and-nojs-forms](../../2026-12-18-mobile-search-and-nojs-forms/issues/02-csrf-field-without-javascript.md)
+mobile-search-and-nojs-forms
 (#417): three controls still need JavaScript.
 
 ## Problem

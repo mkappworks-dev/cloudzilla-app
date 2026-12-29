@@ -4,7 +4,7 @@ Created: 2026-12-28
 Category: enhancement
 Status: ready-for-agent
 
-Roadmap stream [38](../../docs/roadmap/streams/38-pull-request-access.md). Written against `7d814e1c`, with private
+Roadmap stream 38. Written against `7d814e1c`, with private
 branches merged. Docs to read first: [access-control](../../docs/access-control.md),
 [private-branches](../../docs/private-branches.md), [settings-file](../../docs/settings-file.md),
 [notifications](../../docs/notifications.md).

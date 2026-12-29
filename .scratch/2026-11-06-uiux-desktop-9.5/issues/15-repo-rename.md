@@ -35,7 +35,7 @@ Per its spec.
 
 2026-11-06 (triage): ready-for-human; needs a spec first.
 
-2026-11-12 (spec session): spec written at [`.scratch/2026-11-12-repo-rename/spec.md`](../../2026-11-12-repo-rename/spec.md).
+2026-11-12 (spec session): spec written at `.scratch/2026-11-12-repo-rename/spec.md`.
 The build tickets (01–07) live there, not here; this ticket is done when they are, and ticket 07 marks it `done`.
 Status stays `ready-for-human` until then. Org name change stays with ticket 34.
 

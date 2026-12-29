@@ -3,7 +3,7 @@
 Created: 2026-12-11
 Category: enhancement
 Status: done
-Spec: [2026-12-11-navigation-consistency](../../2026-12-11-navigation-consistency/spec.md)
+Spec: 2026-12-11-navigation-consistency
 Blocked by: —
 
 | Branch | Worktree | PR title | Wave | Effort | Score gain |
@@ -50,5 +50,5 @@ Throwaway server at 1440×900 in light and dark, per the harness in [spec.md](..
 
 2026-12-11 (wave 3 re-score): opened by ticket 22; ready-for-human: needs `/grill-with-docs` and `/to-spec` first.
 
-2026-12-11 (grill): specced in [2026-12-11-navigation-consistency](../../2026-12-11-navigation-consistency/spec.md),
+2026-12-11 (grill): specced in 2026-12-11-navigation-consistency,
 tickets 01–07; this ticket is done when they are.

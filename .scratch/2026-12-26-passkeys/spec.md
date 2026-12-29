@@ -4,7 +4,7 @@ Created: 2026-12-26
 Category: enhancement
 Status: ready-for-agent
 
-Stream [08](../../docs/roadmap/streams/08-passkeys.md). Docs to read first:
+Stream 08. Docs to read first:
 [access-control](../../docs/access-control.md#two-factor-authentication), [sso](../../docs/sso.md),
 [configuration](../../docs/configuration.md).
 

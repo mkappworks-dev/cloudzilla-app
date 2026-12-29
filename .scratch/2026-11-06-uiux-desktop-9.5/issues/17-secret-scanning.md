@@ -26,7 +26,7 @@ Roadmap phase 17.3 is planned and has no UI.
 
 ## Acceptance criteria
 
-- [x] Spec and tickets exist: [spec-secret-scanning.md](../../2026-11-06-security-signing-secrets/spec-secret-scanning.md), tickets 09–17 in that folder
+- [x] Spec and tickets exist: spec-secret-scanning.md, tickets 09–17 in that folder
 - [x] All its tickets done
 - [x] ROADMAP status updated
 

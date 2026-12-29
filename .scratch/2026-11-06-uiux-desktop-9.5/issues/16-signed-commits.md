@@ -26,7 +26,7 @@ Roadmap phase 17.2 is planned and has no UI.
 
 ## Acceptance criteria
 
-- [x] Spec and tickets exist: [`../2026-11-06-security-signing-secrets/spec.md`](../../2026-11-06-security-signing-secrets/spec.md), tickets 01–08 in its `issues/`
+- [x] Spec and tickets exist: `../2026-11-06-security-signing-secrets/spec.md`, tickets 01–08 in its `issues/`
 - [x] All its tickets done
 - [x] ROADMAP status updated
 

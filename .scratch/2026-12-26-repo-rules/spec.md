@@ -4,7 +4,7 @@ Created: 2026-12-26
 Category: enhancement
 Status: ready-for-agent
 
-Roadmap stream [10](../../docs/roadmap/streams/10-repo-rules.md). Docs to read first:
+Roadmap stream 10. Docs to read first:
 [git-transport](../../docs/git-transport.md#concurrent-ref-updates), [pr-merge](../../docs/pr-merge.md),
 [git-lfs](../../docs/git-lfs.md), [settings-file](../../docs/settings-file.md).
 

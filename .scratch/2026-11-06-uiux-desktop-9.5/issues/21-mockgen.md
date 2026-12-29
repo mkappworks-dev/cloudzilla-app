@@ -37,4 +37,4 @@ Diff generated HTML against the live server's render for the same fixtures.
 
 2026-11-06 (triage): ready-for-human; design needs grilling before an agent can build it.
 
-2026-11-12 (maintainer): wontfix. Mocks stay design-first and hand-written; the generator (#284) was reverted. See [`../../2026-11-12-mockups-design-first/spec.md`](../../2026-11-12-mockups-design-first/spec.md). Hand-mock drift is ticket 08 there.
+2026-11-12 (maintainer): wontfix. Mocks stay design-first and hand-written; the generator (#284) was reverted. See `../../2026-11-12-mockups-design-first/spec.md`. Hand-mock drift is ticket 08 there.
