@@ -13,12 +13,11 @@ import (
 
 type RepoData struct {
 	BasePage
-	Repo      model.Repository
-	Owner     string
-	RepoName  string
-	CloneHTTP string
-	CloneSSH  string
-	// CloneHidesPrivate is set when an ordinary HTTPS clone leaves out private branches that the viewer sees.
+	Repo              model.Repository
+	Owner             string
+	RepoName          string
+	CloneHTTP         string
+	CloneSSH          string
 	CloneHidesPrivate bool
 	Symbols           components.SymbolSource
 	CanWrite          bool
@@ -100,16 +99,14 @@ type NewFileData struct {
 
 type UploadFilesData struct {
 	BasePage
-	Owner    string
-	RepoName string
-	Ref      string
-	Folder   string
-	Message  string
-	Error    string
-	Problems []UploadProblem
-	// Chosen names the files a refused submit carried: a file input can't be refilled, so the page asks for them again.
-	Chosen []string
-	// ChosenPartial is set when the read stopped before the last file and no file_path fields named them all.
+	Owner         string
+	RepoName      string
+	Ref           string
+	Folder        string
+	Message       string
+	Error         string
+	Problems      []UploadProblem
+	Chosen        []string
 	ChosenPartial bool
 	CommitTarget
 	RefExists    bool
@@ -121,14 +118,12 @@ type UploadProblem struct {
 }
 
 type CommitTarget struct {
-	Target        string
-	DirectRefusal string
-	// The server may renumber SuggestedBranch when it is taken by submit time.
+	Target          string
+	DirectRefusal   string
 	NewBranch       string
 	SuggestedBranch string
 	BranchError     string
-	// MessagePattern is the repository's push rule for commit messages, empty without one.
-	MessagePattern string
+	MessagePattern  string
 }
 
 type EditFileData struct {
@@ -146,11 +141,8 @@ type EditFileData struct {
 	ContentError string
 	Notice       string
 	Upstream     *service.FileDiff
-	// UpstreamSHA is the blob the user first opened, so a refusal after a
-	// conflict can show the same upstream diff again.
-	UpstreamSHA string
+	UpstreamSHA  string
 	CommitTarget
-	// PathRefusal is why no branch takes a change to this file.
 	PathRefusal string
 }
 
@@ -263,9 +255,8 @@ type CISettings struct {
 	ActionsURL             string
 	Inherited              []model.CISecret
 	OrgName                string
-	// Set where the secrets are an environment's.
-	Environment  string
-	Environments []model.CIEnvironment
+	Environment            string
+	Environments           []model.CIEnvironment
 }
 
 type CIEnvironmentData struct {
@@ -273,8 +264,7 @@ type CIEnvironmentData struct {
 	Repo        model.Repository
 	Environment model.CIEnvironment
 	Secrets     CISettings
-	// Where the Settings page has the environments card.
-	Back string
+	Back        string
 }
 
 type CICaches struct {
@@ -295,7 +285,7 @@ type RepoSettingsData struct {
 	Owner             string
 	RepoName          string
 	Webhooks          []model.Webhook
-	OrgWebhooks       bool // the owning organization has webhooks, which also fire here; never their URLs or secrets
+	OrgWebhooks       bool
 	Collabs           []model.Permission
 	TeamGrants        []model.TeamRepoGrant
 	Labels            []model.Label
@@ -323,7 +313,7 @@ type ContributionSettings struct {
 	Approved []model.ApprovedContributor
 	Bans     []model.RepoBan
 	Requests []model.DeletionRequest
-	Waiting  int // Of these, Requests holds the oldest.
+	Waiting  int
 	Private  bool
 	InOrg    bool
 }
@@ -352,7 +342,6 @@ type TagProtectionsFragData struct {
 	Rules    []*model.TagProtection
 }
 
-// TagRuleDialogID takes 0 for the dialog that adds a rule.
 func TagRuleDialogID(ruleID int64) string {
 	if ruleID == 0 {
 		return "tag-rule-new"
@@ -360,7 +349,6 @@ func TagRuleDialogID(ruleID int64) string {
 	return "tag-rule-" + strconv.FormatInt(ruleID, 10)
 }
 
-// PushRuleErrorID takes a field name as service.PushRuleProblem gives it.
 func PushRuleErrorID(field string) string {
 	return "push-rules-" + strings.ReplaceAll(field, "_", "-") + "-error"
 }
@@ -375,7 +363,7 @@ type DeployKeysFragData struct {
 
 type WebhooksFragData struct {
 	Owner     string
-	RepoName  string // empty for an organization's list, where Owner is the organization
+	RepoName  string
 	RepoID    int64
 	Webhooks  []model.Webhook
 	CanManage bool
@@ -399,7 +387,7 @@ func hooksPath(owner, repoName string) string {
 
 type WebhookDeliveriesFragData struct {
 	Owner      string
-	RepoName   string // empty for an organization webhook
+	RepoName   string
 	WebhookID  int64
 	Deliveries []model.WebhookDelivery
 	CanManage  bool
@@ -409,12 +397,10 @@ func (d WebhookDeliveriesFragData) HooksPath() string { return hooksPath(d.Owner
 
 type RefsData struct {
 	BasePage
-	Repo     model.Repository
-	Owner    string
-	RepoName string
-	// ShowTags picks the tab; only that tab's list is filled in.
-	ShowTags bool
-	// NewBranchSources and NewBranchTags are every ref, whatever the shown list is filtered to.
+	Repo             model.Repository
+	Owner            string
+	RepoName         string
+	ShowTags         bool
 	NewBranchSources []service.BranchInfo
 	NewBranchTags    []service.TagInfo
 	BranchList       BranchesFragData
@@ -434,53 +420,47 @@ type BranchesFragData struct {
 	CanWrite      bool
 	DefaultBranch string
 	HeadPulls     map[string]service.HeadPulls
-	// Private holds the private branches that the viewer sees; MayHide the branches they may make private.
-	Private map[string]service.PrivateBranchInfo
-	MayHide map[string]bool
-	// OpenList opens the dialog of this Invite list once the rows are in the page.
-	OpenList int64
-	// AllCount counts every branch; Total counts those matching Query.
-	AllCount int
+	Private       map[string]service.PrivateBranchInfo
+	MayHide       map[string]bool
+	OpenList      int64
+	AllCount      int
 }
 
 type TagsFragData struct {
-	Owner    string
-	RepoName string
-	Tags     []service.TagInfo
-	CanWrite bool
-	// Undeletable are the tags whose rule refuses the viewer's delete.
+	Owner       string
+	RepoName    string
+	Tags        []service.TagInfo
+	CanWrite    bool
 	Undeletable map[string]bool
 	Releases    map[string]string
-	// AllCount counts every tag; Total counts those matching Query.
-	AllCount int
-	Total    int
-	Page     int
-	PageSize int
-	Query    string
+	AllCount    int
+	Total       int
+	Page        int
+	PageSize    int
+	Query       string
 }
 
 type TreeData struct {
 	BasePage
-	Repo          model.Repository
-	Owner         string
-	RepoName      string
-	Ref           string
-	Path          string
-	Breadcrumbs   []service.BreadcrumbPart
-	Entries       []service.TreeEntryWithLastCommit
-	RefsURL       string
-	Branches      []service.BranchInfo
-	Tags          []service.TagInfo
-	CanManage     bool
-	Sidebar       []components.TreeNode
-	SidebarHidden bool
-	ExpandAllURL  string
-	LatestCommit  TreeLatestCommit
-	CanAddFile    bool
-	AddRef        string
-	CloneHTTP     string
-	CloneSSH      string
-	// CloneHidesPrivate is set when an ordinary HTTPS clone leaves out private branches that the viewer sees.
+	Repo              model.Repository
+	Owner             string
+	RepoName          string
+	Ref               string
+	Path              string
+	Breadcrumbs       []service.BreadcrumbPart
+	Entries           []service.TreeEntryWithLastCommit
+	RefsURL           string
+	Branches          []service.BranchInfo
+	Tags              []service.TagInfo
+	CanManage         bool
+	Sidebar           []components.TreeNode
+	SidebarHidden     bool
+	ExpandAllURL      string
+	LatestCommit      TreeLatestCommit
+	CanAddFile        bool
+	AddRef            string
+	CloneHTTP         string
+	CloneSSH          string
 	CloneHidesPrivate bool
 	AllFiles          []string
 	Symbols           components.SymbolSource
@@ -510,7 +490,7 @@ type BlobData struct {
 	Lines         []service.CodeLine
 	IsBinary      bool
 	IsImage       bool
-	Size          int64 // the LFS object's size when LFSOID is set
+	Size          int64
 	LFSOID        string
 	BlameURL      string
 	RawURL        string
@@ -540,7 +520,7 @@ type BlameData struct {
 	Branches     []service.BranchInfo
 	Tags         []service.TagInfo
 	Lines        []service.BlameLine
-	Usernames    map[string]string // author email -> account username
+	Usernames    map[string]string
 	BlobURL      string
 	Contributors int
 	CanManage    bool
@@ -549,12 +529,11 @@ type BlameData struct {
 
 type CommitsData struct {
 	BasePage
-	Repo     model.Repository
-	Owner    string
-	RepoName string
-	Log      *service.CommitLog
-	RefsURL  string
-	// CI is keyed by full commit SHA.
+	Repo             model.Repository
+	Owner            string
+	RepoName         string
+	Log              *service.CommitLog
+	RefsURL          string
 	CI               map[string]components.CIBadge
 	Filter           components.HistoryFilterData
 	PrevURL, NextURL string
@@ -670,8 +649,7 @@ type RepoImportStatusData struct {
 type InviteListData struct {
 	Owner, RepoName string
 	List            service.InviteListDetail
-	// Changed reloads the page behind the dialog when it closes.
-	Changed bool
+	Changed         bool
 }
 
 type MakePrivateData struct {
@@ -679,11 +657,9 @@ type MakePrivateData struct {
 	Plan            service.PrivatePlan
 }
 
-// PullAudience is who sees a private pull request, beside the repository's administrators.
 type PullAudience struct {
-	ListID  int64
-	Names   []string
-	Manages bool
-	// CanReveal is set on a merged or closed pull request.
+	ListID    int64
+	Names     []string
+	Manages   bool
 	CanReveal bool
 }

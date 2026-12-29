@@ -313,7 +313,6 @@
     };
   }
 
-  // The same rules as internal/symbols/search.go.
   var JOINS = /[_$@#]/, UPPER = /\p{Lu}/u, LOWER = /\p{Ll}/u, DIGIT = /\p{Nd}/u;
   function fold(text) { return text.replace(/\p{Lu}/gu, function (c) { var low = c.toLowerCase(); return low.length === c.length ? low : c; }); }
   function startsWord(name, i) {
@@ -371,7 +370,6 @@
 
   var stopSearch = function () {};
 
-  // Calls back with each answer to the last text only.
   function searcher(place, answered) {
     var timer = 0, abort = null, last = null;
     function stop() {
@@ -469,7 +467,6 @@
       onScreen.sort(function (x, y) { return x.m.rank - y.m.rank; });
       onScreen = onScreen.slice(0, asks ? SUGGESTIONS_WITH_MORE : SUGGESTIONS);
       onScreen.forEach(function (o) { here.add(o.name); });
-      // Until the answer to this text comes, the last one's names that still match stay.
       var repo = !asks || !answer ? [] : answer.options.filter(function (option) {
         var name = option.dataset.name, m = match(name, typed);
         if (!m && !current || here.has(name) && name !== typed) return false;

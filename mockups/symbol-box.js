@@ -115,7 +115,6 @@
     box.innerHTML = top('<h2 id="symbol-box-title" class="min-w-0 truncate font-mono text-[13px] font-semibold">' + esc(name) + '</h2>', st === 'none' || st === 'loading' || st === 'error' ? '' : s.kind) + body;
     open(st === 'none' || st === 'loading' || st === 'error' ? '[data-symbol-close]' : '[data-row]');
   }
-  // [name, kind, file, places], as the server would order equal matches: functions and types first, fields last.
   var REPO = [
     ['ParseConfig', 'function', 'internal/config/config.go'], ['parseConfigFile', 'function', 'internal/config/file.go'], ['ParseTrustedProxies', 'function', 'internal/middleware/client_ip.go'],
     ['parsePullNumber', 'function', 'internal/handler/pull_handler.go'], ['ParseLFSPointer', 'function', 'internal/service/lfs_pointer.go'], ['parsePage', 'function', 'internal/handler/helpers.go', 3],

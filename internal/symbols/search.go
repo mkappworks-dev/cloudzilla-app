@@ -15,7 +15,7 @@ const (
 	SearchMaxBytes = maxNameBytes
 
 	namesMax     = 256 << 10
-	kindByte     = 0x10 // below every character of a name, so typed text can't match it
+	kindByte     = 0x10
 	searchKeep   = 1024
 	searchHolds  = 4 * searchKeep
 	nameEnd      = '\n'
@@ -85,7 +85,6 @@ const (
 	noMatch
 )
 
-// Search collects the names that match a text. It keeps a few thousand at most, whatever it is given.
 type Search struct {
 	limit   int
 	text    []byte
@@ -96,7 +95,6 @@ type Search struct {
 	worst   *Found
 }
 
-// Two languages that don't share names have a row each, as choosing one looks in its own language only.
 type foundKey struct{ name, family string }
 
 type Found struct {
@@ -130,7 +128,6 @@ func NewSearch(text string, limit int) (*Search, bool) {
 
 func joins(r rune) bool { return r == '_' || r == '$' || r == '@' || r == '#' }
 
-// A letter whose lower case has another length stays as it is, so a place in the folded text is one in the original.
 func fold(dst, src []byte) []byte {
 	dst = append(dst[:0], src...)
 	for i := 0; i < len(dst); {
@@ -192,7 +189,6 @@ func (s *Search) find(name, folded []byte) rank {
 	}
 }
 
-// words marks each length of the text that the words so far can spell, so its cost has a limit whatever the name is.
 func (s *Search) words(name, folded []byte) bool {
 	left := s.letters
 	for _, b := range folded {
@@ -228,7 +224,6 @@ func (s *Search) words(name, folded []byte) bool {
 	return false
 }
 
-// Add takes the names of one file's content, which the commit may hold several times.
 func (s *Search) Add(names []byte, file string, distance, copies int) {
 	family := Family(file)
 	s.folded = fold(s.folded, names)

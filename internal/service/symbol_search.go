@@ -32,7 +32,6 @@ type SymbolNames struct {
 	More  bool
 }
 
-// Search gives nil for a text that can't be part of a name.
 func (s *SymbolService) Search(ctx context.Context, v RefView, sha string, q SymbolSearchQuery) (*SymbolNames, error) {
 	repo, commit, err := s.seenCommit(ctx, v, sha)
 	if err != nil {

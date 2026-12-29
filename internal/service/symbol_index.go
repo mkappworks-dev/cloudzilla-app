@@ -35,7 +35,7 @@ const (
 	symbolRetryAfter    = 30 * time.Second
 	symbolBuildWait     = 400 * time.Millisecond
 	symbolPutBatch      = 200
-	symbolPutBytes      = 1 << 20 // the driver needs about 20 times this while it writes
+	symbolPutBytes      = 1 << 20
 	symbolObjectCache   = 8 << 20
 	symbolLastPut       = 5 * time.Second
 	symbolTouchBatch    = 1000
@@ -400,7 +400,6 @@ func (s *SymbolService) Forget(repoID int64) {
 	})
 }
 
-// Reread makes the next lookup see which names are stored, after some were removed.
 func (s *SymbolService) Reread(repoID int64) { s.listings.dropRepo(repoID) }
 
 func sweepSymbols(batch func() (int64, error)) (total int64, err error) {
@@ -451,7 +450,6 @@ func (s *SymbolService) build(ctx context.Context, b *symbolBuild) (err error) {
 	})
 }
 
-// Each file is read once, so go-git's default cache of 96 MiB would only hold what is done with.
 func (s *SymbolService) openForReading(ctx context.Context, repo *model.Repository) (*gogit.Repository, error) {
 	dir, err := s.code.repoPath(ctx, repo.OwnerName, repo.Name)
 	if err != nil {

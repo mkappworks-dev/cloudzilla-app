@@ -36,9 +36,8 @@ type SymbolQuery struct {
 	Path      string
 	Line, Col int
 	Name      string
-	// Kind puts the open file's definition of this kind first.
-	Kind     symbols.Kind
-	MayBuild bool
+	Kind      symbols.Kind
+	MayBuild  bool
 }
 
 type SymbolScope int
@@ -71,7 +70,6 @@ type SymbolFilePlaces struct {
 	Places []SymbolPlace
 }
 
-// SymbolReach says how much of the commit an answer covers.
 type SymbolReach struct {
 	Scope       SymbolScope
 	Reason      SymbolReason
@@ -231,7 +229,6 @@ func (l *symbolLookup) openFile() {
 	l.add(l.openPath, l.target.Places)
 }
 
-// cover gives the files an answer can speak for, and starts reading the commit when nothing has yet.
 func (s *SymbolService) cover(ctx context.Context, v RefView, repo *gogit.Repository, commit *object.Commit, openPath string, mayBuild bool) (SymbolReach, *symbolListing, error) {
 	key := symbolCommit{v.repoID(), commit.Hash}
 	listing, err := s.listing(ctx, key.repoID, repo, commit)
