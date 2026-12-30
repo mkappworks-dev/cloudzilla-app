@@ -103,14 +103,14 @@ func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 		ClosedCount:   counts[model.SecretAlertClosed],
 	}
 
-	scanState, scanIncomplete, err := h.Services.SecretScan.ScanState(ctx, repo.ID)
+	scan, err := h.Services.SecretScan.HistoryScan(ctx, repo.ID)
 	if err != nil {
 		slog.Error("security: read history scan state failed", "repo_id", repo.ID, "error", err)
 		h.ServerError(w, r)
 		return
 	}
-	data.HistoryScanning = scanState != "done"
-	data.HistoryIncomplete = scanState == "done" && scanIncomplete
+	data.HistoryScanning = scan.State != "done"
+	data.HistoryIncomplete = scan.State == "done" && scan.Incomplete
 
 	names := newUsernameCache(h.Services.User)
 	for _, a := range alerts {

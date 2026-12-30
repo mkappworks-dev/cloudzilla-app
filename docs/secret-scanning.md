@@ -240,25 +240,49 @@ push. OAuth-app tokens have no prefix and are not scanned for.
 ## Backfill
 
 `SecretScanService.RunBackfill`, started in `cmd/server/main.go`, polls every 30 s, claims one `repo_secret_scans` row
-that is `pending`, `failed` for an hour, or has an expired lease, and walks every ref's history, reading each distinct
-blob once, within `secret_scanning.backfill_timeout` (5m) and `backfill_max_blobs` (200,000); past either it finishes as
-incomplete. It never blocks and its alerts carry the detail `history scan`. Migration 135 queues every existing
-repository; a trigger queues new ones; mirror syncs and imports call `MarkPending` when they finish. The same loop runs
-the blocked-alert sweep. Admins get one `secret_alert` digest per repository. The Security page shows "Scanning existing
-history…" while a repository is not `done`.
+that is `pending`, `failed` for an hour, or unfinished with no lease, and scans the history of every ref. It never
+blocks and its alerts carry the detail `history scan`. Migration 135 queues every existing repository; a trigger queues
+new ones; mirror syncs and imports call `MarkPending` when they finish; [**Scan again**](#scan-again) queues one by
+hand. The same loop runs the blocked-alert sweep.
 
-The history walk skips blobs over `secret_scanning.max_blob_bytes`, like the push path. A `czp_` finding is settled as
+The history scan skips blobs over `secret_scanning.max_blob_bytes`, like the push path. A `czp_` finding is settled as
 on the push path: a live token is deleted and its alert closes as auto-revoked, an expired one files a closed `revoked`
 alert, and an unknown one is dropped.
 
-**A scan does not resume.** It is lease-based, but a scan that is interrupted (a restart, a lost lease) or stops at its
-budget starts again from the first ref the next time; nothing records how far it got. Alerts already filed are not
-duplicated (a known location is skipped), so the cost is time. A repository too large for one run finishes as
-incomplete, with the same prefix of history each time; `secret_scanning.backfill_timeout` and
-`secret_scanning.backfill_max_blobs` are the keys that bound a run, so raise them for a large repository.
+**What it reads.** The commits go by committer date and then hash, oldest first. Of each it reads what differs from its
+parents, so an alert's location is the commit that brought the secret in. A parent that cannot be read counts as absent,
+and the commit is then read in full.
+
+**A scan goes on where it stopped.** One run lasts at most `secret_scanning.backfill_timeout` (5m, after listing the
+commits) and `backfill_max_blobs` files (200,000). A run that reaches a limit, or is interrupted, leaves its place in
+`scan_position`: the commit and the entry in its tree. It is saved every 10 s, so a crash costs little. Every run gets
+past at least one entry, however small the limits are. The repository served longest ago goes next, so others get their
+turn between two runs of a large one. Admins get one `secret_alert` digest for each run that opened alerts.
+
+**Refs may move in between.** Each run lists the commits anew, and their order does not depend on the refs. A commit
+that is no longer on any ref is left out. A new one that sorts before the place reached is not read by this scan: a push
+or a [ref move](#branches-and-tags-the-server-moves) scans it, or queues a history scan where it cannot finish.
+
+**A scan queued during another** starts after that one is complete (`rescan`), and covers the whole history again.
+Starting over at once would keep a large mirror that syncs often from ever being scanned to its end.
+
+**What is left out.** A path over 4,096 bytes, the rest of a commit after 10 million directories, and a place where the
+scan failed three times. The scan then finishes as incomplete, and the Security page says so. A failed scan is tried
+again after an hour, from the place that failed.
 
 **One repository at a time.** A server process runs one history scan or re-check at once, so their memory does not add
-up. It still grows with the size of the repository's history.
+up. It still grows with the size of the repository's history. With several servers, each claim has a number, and one
+whose lease ran out can no longer write.
+
+Migration 222 queues every repository whose scan had finished as incomplete, from before scans went on. They take turns
+like any other, so on a large instance this can go on for hours, on one core per server.
+
+### Scan again
+
+The button on the Security page queues a full history scan. It needs `CanManage` and a browser session, like a change to
+the rules, which queues the same scan: one can keep the instance's only scan worker busy for a long time and notifies
+the admins. While a scan is queued or running the button is off and the request does nothing. After a failure it does
+not wait for the hour to pass.
 
 ## Who sees what
 
@@ -288,8 +312,9 @@ notifies no one; `secret_allowed` goes to them when a writer allows a value, ski
 to the token's owner. Messages carry the type and alert number, never the hint. See [notifications](./notifications.md).
 Audit actions: `secret_scan.close`, `secret_scan.reopen`, `secret_scan.allow`, `token.auto_revoke`; metadata holds the
 repository and secret type, never the value or its hint. Settings changes are `secret_scan.mode`, `secret_scan.paths`,
-`secret_scan.rule_create`, `secret_scan.rule_update` and `secret_scan.rule_delete`, with the old and new values. There
-is no `secret_scanning_alert` [webhook](./webhooks.md) event.
+`secret_scan.rule_create`, `secret_scan.rule_update` and `secret_scan.rule_delete`, with the old and new values.
+`secret_scan.scan_again` is written only when the button queued a scan. There is no `secret_scanning_alert`
+[webhook](./webhooks.md) event.
 
 ## Accepted costs
 

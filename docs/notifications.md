@@ -17,7 +17,7 @@ watch, with optional email delivery (see [Email](#email)).
 | `mention`              | Someone @-mentions you, or a team you're on, in a comment                                                                 |
 | `discussion_reply`     | Someone replies to a discussion you started                                                                               |
 | `repo_transfer`        | Someone wants to transfer a repository to you; links to `/repos/transfers`                                                |
-| `secret_alert`         | A secret scan recorded findings in a repo you manage; a backfill is one digest per repo                                   |
+| `secret_alert`         | A secret scan recorded findings in a repo you manage; a history scan sends one digest per run                             |
 | `secret_allowed`       | Another manager allowed a flagged secret to be pushed                                                                     |
 | `token_revoked`        | The instance auto-revoked your access token after it appeared in a repo; every active superadmin gets it for a SCIM token |
 | `review_requested`     | Someone requests your review on a PR, or your team's, from the sidebar or the new-PR form                                 |
