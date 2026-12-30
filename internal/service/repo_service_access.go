@@ -1,6 +1,7 @@
 package service
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -12,14 +13,22 @@ import (
 )
 
 func (s *RepoService) isOrgOwner(ctx context.Context, orgID, userID int64) bool {
+	owner, err := s.checkOrgOwner(ctx, orgID, userID)
+	return err == nil && owner
+}
+
+func (s *RepoService) checkOrgOwner(ctx context.Context, orgID, userID int64) (bool, error) {
 	if orgID == 0 {
-		return false
+		return false, nil
 	}
 	m, err := s.orgs.GetMember(ctx, orgID, userID)
-	if err != nil {
-		return false
+	if isNoRows(err) {
+		return false, nil
 	}
-	return m.Role == model.OrgRoleOwner
+	if err != nil {
+		return false, err
+	}
+	return m.Role == model.OrgRoleOwner, nil
 }
 
 func (s *RepoService) CanRead(ctx context.Context, repo *model.Repository, userID *int64) bool {
@@ -44,11 +53,24 @@ func (s *RepoService) CanRead(ctx context.Context, repo *model.Repository, userI
 
 // ReadsOrdinarily leaves out admin mode and a Workflow token, for a check about a user who is not the one acting.
 func (s *RepoService) ReadsOrdinarily(ctx context.Context, repo *model.Repository, userID int64) bool {
-	if !repo.Private || s.ownsOrdinarily(ctx, repo, userID) {
-		return true
+	reads, err := s.checkReadsOrdinarily(ctx, repo, userID)
+	return err == nil && reads
+}
+
+// checkReadsOrdinarily is ReadsOrdinarily for a caller that must tell "no access" from "couldn't check".
+func (s *RepoService) checkReadsOrdinarily(ctx context.Context, repo *model.Repository, userID int64) (bool, error) {
+	if !repo.Private {
+		return true, nil
+	}
+	owns, ownsErr := s.checkOwnsOrdinarily(ctx, repo, userID)
+	if owns {
+		return true, nil
 	}
 	role, err := s.repos.EffectiveRole(ctx, repo.ID, userID)
-	return err == nil && role != ""
+	if err == nil && role != "" {
+		return true, nil
+	}
+	return false, cmp.Or(ownsErr, err)
 }
 
 func (s *RepoService) CanWrite(ctx context.Context, repo *model.Repository, userID int64) bool {
@@ -105,10 +127,15 @@ func (s *RepoService) IsOwner(ctx context.Context, repo *model.Repository, userI
 // ownsOrdinarily is IsOwner without admin mode, so the checks built on it ask
 // for the override only after every ordinary grant has failed.
 func (s *RepoService) ownsOrdinarily(ctx context.Context, repo *model.Repository, userID int64) bool {
+	owns, err := s.checkOwnsOrdinarily(ctx, repo, userID)
+	return err == nil && owns
+}
+
+func (s *RepoService) checkOwnsOrdinarily(ctx context.Context, repo *model.Repository, userID int64) (bool, error) {
 	if repo.OrgID != 0 {
-		return s.isOrgOwner(ctx, repo.OrgID, userID)
+		return s.checkOrgOwner(ctx, repo.OrgID, userID)
 	}
-	return repo.OwnerID == userID
+	return repo.OwnerID == userID, nil
 }
 
 func (s *RepoService) ListPermissionsByUser(ctx context.Context, userID int64) ([]model.Permission, error) {
