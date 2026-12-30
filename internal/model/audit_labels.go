@@ -100,6 +100,7 @@ var AuditActions = []AuditChoice{
 	{AuditActionSecretScanRuleCreate, "Added a secret scanning rule"},
 	{AuditActionSecretScanRuleUpdate, "Edited a secret scanning rule"},
 	{AuditActionSecretScanRuleDelete, "Deleted a secret scanning rule"},
+	{AuditActionSecretScanAgain, "Started a secret scan of the history"},
 	{AuditActionOrgProfileUpdate, "Updated an organization profile"},
 	{AuditActionOrgDefaultsUpdate, "Updated organization defaults"},
 	{AuditActionOrgRename, "Renamed an organization"},

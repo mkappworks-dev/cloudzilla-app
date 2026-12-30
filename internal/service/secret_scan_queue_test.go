@@ -17,8 +17,8 @@ func TestMirrorSync_QueuesSecretScan(t *testing.T) {
 	if err := e.svc.Mirror.Sync(ctx, m); err != nil {
 		t.Fatalf("Sync: %v", err)
 	}
-	if state, _, _ := e.svc.SecretScan.ScanState(ctx, e.repoID); state != "pending" {
-		t.Errorf("scan state after a sync that moved refs = %q, want pending", state)
+	if scan, _ := e.svc.SecretScan.HistoryScan(ctx, e.repoID); scan.State != "pending" {
+		t.Errorf("scan state after a sync that moved refs = %q, want pending", scan.State)
 	}
 }
 
@@ -36,7 +36,7 @@ func TestImport_QueuesSecretScan(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if state, _, _ := svc.SecretScan.ScanState(ctx, repo.ID); state != "pending" {
-		t.Errorf("scan state after an import = %q, want pending", state)
+	if scan, _ := svc.SecretScan.HistoryScan(ctx, repo.ID); scan.State != "pending" {
+		t.Errorf("scan state after an import = %q, want pending", scan.State)
 	}
 }

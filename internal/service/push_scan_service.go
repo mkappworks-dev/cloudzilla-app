@@ -98,7 +98,8 @@ func NewPushScanService(alerts *SecretAlertService, cfg config.SecretScanningCon
 
 // defaultSecretScanning backs the limits a hand-built Config leaves at zero; config.Load always sets them.
 func defaultSecretScanning() config.SecretScanningConfig {
-	return config.SecretScanningConfig{MaxBlobBytes: 1 << 20, PushTimeout: 10 * time.Second, MaxBlobs: 5000}
+	return config.SecretScanningConfig{MaxBlobBytes: 1 << 20, PushTimeout: 10 * time.Second, MaxBlobs: 5000,
+		BackfillTimeout: 5 * time.Minute, BackfillMaxBlobs: 200_000}
 }
 
 func (s *PushScanService) WithNotifier(n SecretAlertNotifier) *PushScanService {

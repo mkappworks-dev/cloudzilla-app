@@ -40,7 +40,7 @@ func (s *SecretScanService) recheckClaimed(parent context.Context, c store.Secre
 	}
 	if err != nil {
 		slog.Error("secret re-check failed", "repo_id", c.RepoID, "error", err)
-		if err := s.scans.PostponeRecheck(record, c.RepoID, failedRecheckRetry); err != nil {
+		if err := s.scans.PostponeRecheck(record, c, failedRecheckRetry); err != nil {
 			slog.Error("secret re-check: record failure failed", "repo_id", c.RepoID, "error", err)
 		}
 		return false

@@ -30,10 +30,15 @@ func (s *SecretScanService) RunBackfill(ctx context.Context) {
 	}
 }
 
+// A claim can cover a re-check and a scan, each with the timeout.
+func (s *SecretScanService) lease() time.Duration {
+	return 2*s.cfg.BackfillTimeout + backfillLeaseSlack
+}
+
 func (s *SecretScanService) drain(ctx context.Context) {
-	for ctx.Err() == nil {
-		// A claim can cover a re-check and a scan, each with the timeout.
-		claim, ok, err := s.scans.Claim(ctx, 2*s.cfg.BackfillTimeout+backfillLeaseSlack)
+	// Back to RunBackfill now and then, so that a scan of many runs does not hold up the sweep.
+	for start := time.Now(); ctx.Err() == nil && time.Since(start) < backfillPollInterval; {
+		claim, ok, err := s.scans.Claim(ctx, s.lease())
 		if err != nil {
 			slog.Error("secret scan: claim failed", "error", err)
 			return

@@ -221,6 +221,7 @@ const (
 	AuditActionSecretScanRuleCreate = "secret_scan.rule_create"
 	AuditActionSecretScanRuleUpdate = "secret_scan.rule_update"
 	AuditActionSecretScanRuleDelete = "secret_scan.rule_delete"
+	AuditActionSecretScanAgain      = "secret_scan.scan_again"
 	AuditActionTokenAutoRevoke      = "token.auto_revoke"
 )
 

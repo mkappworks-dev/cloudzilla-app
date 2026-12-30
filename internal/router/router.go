@@ -482,6 +482,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Post("/{owner}/{repo}/settings/secret-scanning/rules", h.SaveRepoSecretRule)
 	r.With(authMW).Post("/{owner}/{repo}/settings/secret-scanning/rules/try", h.TryRepoSecretRule)
 	r.With(authMW).Post("/{owner}/{repo}/settings/secret-scanning/rules/delete", h.DeleteRepoSecretRule)
+	r.With(authMW).Post("/{owner}/{repo}/security/scan", h.ScanSecretsAgain)
 	r.With(optAuthMW).Get("/{owner}/{repo}/security/secrets", h.PageSecurityAlerts)
 	r.With(optAuthMW).Get("/{owner}/{repo}/security/secrets/{number}", h.PageSecurityAlert)
 	r.With(optAuthMW).Post("/{owner}/{repo}/security/secrets/{number}/close", h.CloseSecretAlert)

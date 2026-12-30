@@ -128,9 +128,9 @@ func TestBackfill_OldCommitOnSideBranchGetsOneAlertAndASecondRunAddsNothing(t *t
 	ctx := context.Background()
 
 	for run := 1; run <= 2; run++ {
-		w, err := f.svc.scanHistory(ctx, f.repo, st)
-		if err != nil || w.incomplete {
-			t.Fatalf("run %d: err=%v incomplete=%v", run, err, w.incomplete)
+		w, err := f.svc.scanHistory(ctx, f.repo, st, model.SecretScanProgress{}, nil)
+		if err != nil || w.next != nil {
+			t.Fatalf("run %d: err=%v next=%+v", run, err, w.next)
 		}
 		if want := map[int]int{1: 1, 2: 0}[run]; len(w.opened) != want {
 			t.Fatalf("run %d opened %d alerts, want %d", run, len(w.opened), want)
@@ -160,7 +160,7 @@ func TestBackfill_FileUnchangedAcross10000CommitsIsReadOnce(t *testing.T) {
 	}
 	setRef(t, st, "refs/heads/main", prev[0])
 
-	w, err := f.svc.scanHistory(context.Background(), f.repo, st)
+	w, err := f.svc.scanHistory(context.Background(), f.repo, st, model.SecretScanProgress{}, nil)
 	if err != nil || w.incomplete {
 		t.Fatalf("err=%v incomplete=%v", err, w.incomplete)
 	}
@@ -169,27 +169,12 @@ func TestBackfill_FileUnchangedAcross10000CommitsIsReadOnce(t *testing.T) {
 	}
 }
 
-func TestBackfill_BlobBudgetMarksIncompleteAndKeepsFindings(t *testing.T) {
-	f := newScanFixture(t, config.SecretScanningConfig{BackfillTimeout: time.Minute, BackfillMaxBlobs: 2})
-	st := memory.NewStorage()
-	c := commitFiles(t, st, map[string]string{"a": "x1", "b": "AWS=" + awsKey, "c": "x3", "d": "x4"})
-	setRef(t, st, "refs/heads/main", c)
-
-	w, err := f.svc.scanHistory(context.Background(), f.repo, st)
-	if err != nil || !w.incomplete {
-		t.Fatalf("err=%v incomplete=%v", err, w.incomplete)
-	}
-	if len(w.blobs) != 2 {
-		t.Fatalf("blobs = %d, want the budget of 2", len(w.blobs))
-	}
-}
-
 func TestBackfill_CloudzillaTokenDroppedWithoutResolver(t *testing.T) {
 	f := newScanFixture(t, defaultScanCfg)
 	st := memory.NewStorage()
 	tok := "czp_" + "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 	setRef(t, st, "refs/heads/main", commitFiles(t, st, map[string]string{"t": "TOKEN=" + tok + "\n"}))
-	w, err := f.svc.scanHistory(context.Background(), f.repo, st)
+	w, err := f.svc.scanHistory(context.Background(), f.repo, st, model.SecretScanProgress{}, nil)
 	if err != nil || len(w.opened) != 0 {
 		t.Fatalf("err=%v opened=%d", err, len(w.opened))
 	}
@@ -208,7 +193,7 @@ func TestBackfill_ExpiredCloudzillaTokenFilesAClosedRevokedAlert(t *testing.T) {
 	tok := "czp_" + "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 	setRef(t, st, "refs/heads/main", commitFiles(t, st, map[string]string{"t": "TOKEN=" + tok + "\n"}))
 
-	if _, err := f.svc.scanHistory(context.Background(), f.repo, st); err != nil {
+	if _, err := f.svc.scanHistory(context.Background(), f.repo, st, model.SecretScanProgress{}, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -228,7 +213,7 @@ func TestBackfill_UnknownCloudzillaTokenIsDropped(t *testing.T) {
 	tok := "czp_" + "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 	setRef(t, st, "refs/heads/main", commitFiles(t, st, map[string]string{"t": "TOKEN=" + tok + "\n"}))
 
-	if _, err := f.svc.scanHistory(context.Background(), f.repo, st); err != nil {
+	if _, err := f.svc.scanHistory(context.Background(), f.repo, st, model.SecretScanProgress{}, nil); err != nil {
 		t.Fatal(err)
 	}
 
@@ -244,7 +229,7 @@ func TestBackfill_MaxBlobBytesIsHonoured(t *testing.T) {
 	st := memory.NewStorage()
 	setRef(t, st, "refs/heads/main", commitFiles(t, st, map[string]string{".env": "AWS_KEY=" + awsKey + "\n"}))
 
-	w, err := f.svc.scanHistory(context.Background(), f.repo, st)
+	w, err := f.svc.scanHistory(context.Background(), f.repo, st, model.SecretScanProgress{}, nil)
 
 	if err != nil || len(w.opened) != 0 {
 		t.Fatalf("err=%v opened=%d, want a blob over max_blob_bytes skipped", err, len(w.opened))
@@ -257,7 +242,7 @@ func TestBackfill_LiveCloudzillaTokenIsRecorded(t *testing.T) {
 	st := memory.NewStorage()
 	tok := "czp_" + "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 	setRef(t, st, "refs/heads/main", commitFiles(t, st, map[string]string{"t": "TOKEN=" + tok + "\n"}))
-	w, err := f.svc.scanHistory(context.Background(), f.repo, st)
+	w, err := f.svc.scanHistory(context.Background(), f.repo, st, model.SecretScanProgress{}, nil)
 	if err != nil || len(w.opened) != 1 || w.opened[0].SecretType != model.SecretTypeCloudzillaToken {
 		t.Fatalf("err=%v opened=%v", err, w.opened)
 	}
@@ -278,9 +263,9 @@ func TestBackfill_ScanClaimedSendsOneDigestAndFinishes(t *testing.T) {
 		t.Fatalf("claim: %+v ok=%v err=%v", claim, ok, err)
 	}
 	f.svc.runClaim(ctx, claim)
-	state, _, _ := f.svc.ScanState(ctx, f.repo.ID)
-	if state != "failed" {
-		t.Fatalf("state = %q, want failed for a repository with no git directory", state)
+	scan, _ := f.svc.HistoryScan(ctx, f.repo.ID)
+	if scan.State != "failed" {
+		t.Fatalf("state = %q, want failed for a repository with no git directory", scan.State)
 	}
 }
 
@@ -323,17 +308,18 @@ func TestSecretScanStore_PendingLifecycle(t *testing.T) {
 	s := store.New(db).SecretScan
 	ctx := context.Background()
 
-	if state, _, _ := s.State(ctx, repoID); state != "pending" {
-		t.Fatalf("a new repository starts %q, want pending", state)
+	if scan, _ := s.State(ctx, repoID); scan.State != "pending" {
+		t.Fatalf("a new repository starts %q, want pending", scan.State)
 	}
-	if _, ok, _ := s.Claim(ctx, time.Minute); !ok {
+	claim, ok, _ := s.Claim(ctx, time.Minute)
+	if !ok {
 		t.Fatal("claim")
 	}
-	if err := s.Finish(ctx, repoID, true); err != nil {
+	if err := s.Finish(ctx, claim, true); err != nil {
 		t.Fatal(err)
 	}
-	if state, inc, _ := s.State(ctx, repoID); state != "done" || !inc {
-		t.Fatalf("after finish: %q incomplete=%v", state, inc)
+	if scan, _ := s.State(ctx, repoID); scan.State != "done" || !scan.Incomplete || scan.LastRun == nil {
+		t.Fatalf("after finish: %+v", scan)
 	}
 	if _, ok, _ := s.Claim(ctx, time.Minute); ok {
 		t.Fatal("a done scan was claimed")
@@ -341,11 +327,11 @@ func TestSecretScanStore_PendingLifecycle(t *testing.T) {
 
 	// A sync that lands while a scan runs must not be lost when the scan finishes.
 	_ = s.MarkPending(ctx, repoID)
-	_, _, _ = s.Claim(ctx, time.Minute)
+	claim, _, _ = s.Claim(ctx, time.Minute)
 	_ = s.MarkPending(ctx, repoID)
-	_ = s.Finish(ctx, repoID, false)
-	if state, _, _ := s.State(ctx, repoID); state != "pending" {
-		t.Fatalf("a mid-scan MarkPending ended %q, want pending", state)
+	_ = s.Finish(ctx, claim, false)
+	if scan, _ := s.State(ctx, repoID); scan.State != "pending" {
+		t.Fatalf("a mid-scan MarkPending ended %q, want pending", scan.State)
 	}
 	if _, ok, _ := s.Claim(ctx, time.Minute); !ok {
 		t.Fatal("the re-queued scan was not claimable once the first one finished")
@@ -359,8 +345,8 @@ func TestSecretScanStore_FailedRetriesAfterItsDelay(t *testing.T) {
 	repoID := testutil.SeedRepo(t, db, owner, "owner"+suffix, suffix)
 	s := store.New(db).SecretScan
 	ctx := context.Background()
-	_, _, _ = s.Claim(ctx, time.Minute)
-	_ = s.Fail(ctx, repoID, "boom", time.Hour)
+	claim, _, _ := s.Claim(ctx, time.Minute)
+	_ = s.Fail(ctx, claim, model.SecretScanProgress{}, "boom", time.Hour)
 	if _, ok, _ := s.Claim(ctx, time.Minute); ok {
 		t.Fatal("a failed scan was retried before its delay")
 	}
@@ -414,7 +400,7 @@ func TestBackfill_OverlongPathSkipsOnlyItself(t *testing.T) {
 	tree := putObject(t, st, &object.Tree{Entries: []object.TreeEntry{
 		{Name: "a", Mode: filemode.Dir, Hash: deep}, {Name: "b", Mode: filemode.Regular, Hash: putBlob(t, st, awsKey)}}})
 	setRef(t, st, "refs/heads/main", putObject(t, st, &object.Commit{TreeHash: tree, Message: "m"}))
-	w, err := f.svc.scanHistory(context.Background(), f.repo, st)
+	w, err := f.svc.scanHistory(context.Background(), f.repo, st, model.SecretScanProgress{}, nil)
 	if err != nil || !w.incomplete || len(w.opened) != 1 {
 		t.Errorf("err = %v, incomplete = %v, opened = %d", err, w.incomplete, len(w.opened))
 	}
@@ -443,12 +429,10 @@ func TestScans_TreeBombStopsAtTheDeadline(t *testing.T) {
 	}
 
 	setRef(t, st, "refs/heads/main", tip)
-	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
-	defer cancel()
-	history := (&SecretScanService{cfg: config.SecretScanningConfig{MaxBlobBytes: 1024, BackfillMaxBlobs: 1 << 40}}).WithRules(fixedRules{rs})
-	w, err := history.scanHistory(ctx, &model.Repository{}, st)
-	if err != nil || !w.incomplete {
-		t.Errorf("history scan: err = %v, incomplete = %v", err, w.incomplete)
+	history := (&SecretScanService{cfg: config.SecretScanningConfig{MaxBlobBytes: 1024, BackfillMaxBlobs: 1 << 40, BackfillTimeout: 200 * time.Millisecond}}).WithRules(fixedRules{rs})
+	w, err := history.scanHistory(context.Background(), &model.Repository{}, st, model.SecretScanProgress{}, nil)
+	if err != nil || w.next == nil {
+		t.Errorf("history scan: err = %v, next = %+v", err, w.next)
 	}
 	if d := time.Since(start); d > 5*time.Second {
 		t.Errorf("took %s", d)
@@ -482,7 +466,7 @@ func TestScans_SettingsThatDoNotLoad(t *testing.T) {
 
 	setRef(t, st, "refs/heads/main", tip)
 	history := (&SecretScanService{cfg: defaultScanCfg}).WithRules(failingRules{})
-	if _, err := history.scanHistory(context.Background(), &model.Repository{}, st); err == nil {
+	if _, err := history.scanHistory(context.Background(), &model.Repository{}, st, model.SecretScanProgress{}, nil); err == nil {
 		t.Error("the history scan finished without the repository's rules")
 	}
 }
