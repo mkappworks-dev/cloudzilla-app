@@ -65,6 +65,12 @@ prompt on.
 [confirmations](#confirming-sensitive-actions). After five wrong codes or backup codes in 15 minutes, the page refuses
 even the right code for the rest of the window, so a stolen password can't guess its way past 2FA.
 
+Each code is accepted once per account, across sign-in, confirmations and password reset. `users.totp_last_step`
+(migration 221) holds the 30-second step of the last accepted code, and only a later step is accepted, so someone who
+has just signed in with a code confirms a sensitive action with the next one. A wrong password doesn't use up the code;
+a request that fails after its factors were accepted does. Entering an accepted code again is refused like a wrong one
+but doesn't count toward the limit.
+
 Turning TOTP on needs the password as well as a code from the new authenticator: a code enrolled from a stolen session
 would lock the owner out at their next sign-in. Turning it off needs the password and a current code. A passkey does
 instead of the password, and of the code when turning it off. Both mail the account a notice.

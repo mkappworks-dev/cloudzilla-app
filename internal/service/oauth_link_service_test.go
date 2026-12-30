@@ -310,7 +310,7 @@ func TestOAuthLink_Unlink_RequiresPasswordAndTOTP(t *testing.T) {
 	if got := linkedGoogleID(t, db, userID); got != "" {
 		t.Errorf("link still %q after Unlink", got)
 	}
-	if _, err := svc.Unlink(ctx, userID, "google", linkTestPassword, testutil.TOTPCode(t, testutil.TestTOTPSecret)); !errors.Is(err, service.ErrOAuthNotLinked) {
+	if _, err := svc.Unlink(ctx, userID, "google", linkTestPassword, testutil.NextTOTPCode(t, testutil.TestTOTPSecret)); !errors.Is(err, service.ErrOAuthNotLinked) {
 		t.Errorf("second Unlink: err = %v, want ErrOAuthNotLinked", err)
 	}
 }

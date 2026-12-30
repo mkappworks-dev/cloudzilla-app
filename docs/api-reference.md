@@ -132,9 +132,10 @@ OAuth token gets `403`) and, on `POST`, the CSRF token. The flow, the statuses, 
 Actions that give lasting access take the account's `password`, plus `code` (the TOTP code) when 2FA is on, as form
 fields or in the JSON body. An account with neither sends its directory password (LDAP), the code a fresh sign-in left
 in the `cz_reauth` cookie (`POST /settings/reauth/{provider}`), or `email_code` from `POST /settings/confirm-code`. A
-wrong confirmation gets 403, and five wrong ones in 15 minutes get 429. A personal access token created with
-`repo:admin` skips it for repository and organization administration, never for changes to the account. The full list is
-in [access control](./access-control.md#confirming-sensitive-actions).
+wrong confirmation gets 403, and five wrong ones in 15 minutes get 429. Each TOTP code is accepted once, so a script
+that confirms several actions waits for the next code each time. A personal access token created with `repo:admin` skips
+it for repository and organization administration, never for changes to the account. The full list is in
+[access control](./access-control.md#confirming-sensitive-actions).
 
 ## Signed requests
 

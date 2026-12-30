@@ -752,23 +752,33 @@ func TestUserStore_TOTP(t *testing.T) {
 	if err != nil || u.TOTPSecret.String != "SECRET" || u.TOTPEnabled {
 		t.Fatalf("after SetTOTPSecret: %+v, %v", u, err)
 	}
-	if err := s.SetTOTPEnabled(ctx, userID, true, "SECRET2"); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.SetBackupCodes(ctx, userID, []string{"a", "b"}); err != nil {
+	if err := s.EnableTOTP(ctx, userID, "SECRET2", 7, []string{"a", "b"}); err != nil {
 		t.Fatal(err)
 	}
 	u, err = s.GetByIDWithTOTP(ctx, userID)
-	if err != nil || !u.TOTPEnabled || u.TOTPSecret.String != "SECRET2" || !slices.Equal(u.TOTPBackupCodes, []string{"a", "b"}) {
+	if err != nil || !u.TOTPEnabled || u.TOTPSecret.String != "SECRET2" || u.TOTPLastStep != 7 || !slices.Equal(u.TOTPBackupCodes, []string{"a", "b"}) {
 		t.Fatalf("after enable: %+v, %v", u, err)
 	}
 
-	if err := s.SetTOTPEnabled(ctx, userID, false, "ignored"); err != nil {
+	if err := s.EnableTOTP(ctx, userID, "SECRET3", 9, []string{"c"}); !errors.Is(err, store.ErrTOTPEnabled) {
+		t.Errorf("EnableTOTP while on = %v, want ErrTOTPEnabled", err)
+	}
+	for _, tt := range []struct {
+		secret string
+		step   int64
+		want   bool
+	}{{"SECRET2", 7, false}, {"SECRET", 8, false}, {"SECRET2", 8, true}, {"SECRET2", 8, false}} {
+		if got, err := s.SpendTOTPStep(ctx, userID, tt.secret, tt.step); err != nil || got != tt.want {
+			t.Errorf("SpendTOTPStep(%q, %d) = %v, %v; want %v", tt.secret, tt.step, got, err, tt.want)
+		}
+	}
+
+	if err := s.DisableTOTP(ctx, userID); err != nil {
 		t.Fatal(err)
 	}
 	u, err = s.GetByIDWithTOTP(ctx, userID)
-	if err != nil || u.TOTPEnabled || u.TOTPSecret.Valid || len(u.TOTPBackupCodes) != 0 {
-		t.Errorf("disable must clear the secret and backup codes: %+v, %v", u, err)
+	if err != nil || u.TOTPEnabled || u.TOTPSecret.Valid || u.TOTPLastStep != 0 || len(u.TOTPBackupCodes) != 0 {
+		t.Errorf("disable must clear the secret, step and backup codes: %+v, %v", u, err)
 	}
 
 	if _, err := s.GetByIDWithTOTP(ctx, -1); !errors.Is(err, sql.ErrNoRows) {
@@ -1272,10 +1282,11 @@ func TestUserStore_ClosedDBErrors(t *testing.T) {
 	checks["LinkSSO"] = s.LinkSSO(ctx, 1, "p", "i")
 	_, checks["GetByEmailWithTOTP"] = s.GetByEmailWithTOTP(ctx, "x")
 	checks["SetTOTPSecret"] = s.SetTOTPSecret(ctx, 1, "s")
-	checks["SetTOTPEnabled on"] = s.SetTOTPEnabled(ctx, 1, true, "s")
-	checks["SetTOTPEnabled off"] = s.SetTOTPEnabled(ctx, 1, false, "")
+	checks["EnableTOTP"] = s.EnableTOTP(ctx, 1, "s", 1, nil)
+	checks["DisableTOTP"] = s.DisableTOTP(ctx, 1)
 	checks["SetBackupCodes"] = s.SetBackupCodes(ctx, 1, nil)
 	_, checks["SpendBackupCode"] = s.SpendBackupCode(ctx, 1, "h")
+	_, checks["SpendTOTPStep"] = s.SpendTOTPStep(ctx, 1, "s", 1)
 	_, checks["UpdateProfile"] = s.UpdateProfile(ctx, 1, "", "x", "", "", "")
 	checks["DeleteByID"] = s.DeleteByID(ctx, 1)
 	_, checks["IsSoleOrgOwner"] = s.IsSoleOrgOwner(ctx, 1)

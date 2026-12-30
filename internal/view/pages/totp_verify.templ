@@ -82,5 +82,11 @@ templ TOTPVerify(data view.TOTPVerifyPageData) {
 				<a href={ templ.SafeURL(view.WithNext("/login", data.Next)) } class="text-muted-foreground hover:text-foreground hover:underline">← Back to sign in</a>
 			</p>
 		</div>
+		<script>
+			// A double click has to send one request, since the browser shows only the last answer.
+			document.querySelectorAll('form[action="/auth/2fa/verify"]').forEach(form => {
+				form.addEventListener('submit', () => window.CzBusy.mark([...form.elements].filter(el => el.type === 'submit')));
+			});
+		</script>
 	}
 }

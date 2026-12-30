@@ -441,8 +441,8 @@ func TestTOTPService_MailsANoticeWhen2FAChanges(t *testing.T) {
 	if notice := box.NextTo(t, email); !strings.Contains(notice.Data, "turned on") {
 		t.Errorf("enable notice: %.300s", notice.Data)
 	}
-	if err := svc.TOTP.Disable(ctx, userID, testutil.TOTPCode(t, secret)); err != nil {
-		t.Fatalf("Disable: %v", err)
+	if err := svc.TOTP.TurnOff(ctx, userID); err != nil {
+		t.Fatalf("TurnOff: %v", err)
 	}
 	if notice := box.NextTo(t, email); !strings.Contains(notice.Data, "turned off") {
 		t.Errorf("disable notice: %.300s", notice.Data)
