@@ -100,7 +100,7 @@ func imageIn(repo *gogit.Repository, commit *object.Commit, name string) io.Read
 	if err != nil || !entry.Mode.IsFile() {
 		return nil
 	}
-	if size, err := repo.Storer.EncodedObjectSize(entry.Hash); err != nil || size > attachment.MaxBytes {
+	if size, err := objectSize(repo.Storer, entry.Hash); err != nil || size > attachment.MaxBytes {
 		return nil
 	}
 	file, err := tree.TreeEntryFile(entry)
