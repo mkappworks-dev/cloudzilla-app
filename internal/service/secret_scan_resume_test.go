@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -239,11 +240,55 @@ func TestHistoryScan_MergeOnlyContentAndMissingParents(t *testing.T) {
 	right := commitAt(t, st, 3, map[string]string{"a": "y", "r": testKey(1)})
 	merge := commitAt(t, st, 1, map[string]string{"a": testKey(2), "l": "l", "r": testKey(1)}, left, right)
 	setRef(t, st, "refs/heads/main", merge)
-	if _, err := f.svc.scanHistory(context.Background(), f.repo, st, model.SecretScanProgress{}, nil); err != nil {
+	w, err := f.svc.scanHistory(context.Background(), f.repo, st, model.SecretScanProgress{}, nil)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if !f.hasAlert(t, testKey(1)) || !f.hasAlert(t, testKey(2)) {
-		t.Error("a secret is missing")
+	if w.incomplete || !f.hasAlert(t, testKey(1)) || !f.hasAlert(t, testKey(2)) {
+		t.Errorf("incomplete = %v, or a secret is missing", w.incomplete)
+	}
+}
+
+func TestHistoryScan_WhatCannotBeReadMakesItIncomplete(t *testing.T) {
+	commit := func(t *testing.T, st storage.Storer, tree plumbing.Hash) plumbing.Hash {
+		sig := object.Signature{Name: "T", Email: "t@example.com", When: time.Unix(1, 0).UTC()}
+		return putObject(t, st, &object.Commit{Author: sig, Committer: sig, Message: "c", TreeHash: tree})
+	}
+	tagOf := func(t *testing.T, st storage.Storer, target plumbing.Hash, kind plumbing.ObjectType) plumbing.Hash {
+		return putObject(t, st, &object.Tag{Name: "v", Message: "v", Target: target, TargetType: kind})
+	}
+	missing := plumbing.NewHash("1234567890123456789012345678901234567890")
+	for name, tc := range map[string]struct {
+		tip        func(t *testing.T, st storage.Storer) plumbing.Hash
+		incomplete bool
+	}{
+		"blob": {func(t *testing.T, st storage.Storer) plumbing.Hash {
+			return commit(t, st, putObject(t, st, &object.Tree{Entries: []object.TreeEntry{{Name: "a", Mode: filemode.Regular, Hash: missing}}}))
+		}, true},
+		"tree": {func(t *testing.T, st storage.Storer) plumbing.Hash { return commit(t, st, missing) }, true},
+		"tip":  {func(*testing.T, storage.Storer) plumbing.Hash { return missing }, true},
+		"tag target": {func(t *testing.T, st storage.Storer) plumbing.Hash {
+			return tagOf(t, st, missing, plumbing.CommitObject)
+		}, true},
+		"empty tree": {func(t *testing.T, st storage.Storer) plumbing.Hash { return commit(t, st, emptyTree) }, false},
+		"tag of a blob": {func(t *testing.T, st storage.Storer) plumbing.Hash {
+			return tagOf(t, st, putBlob(t, st, "x"), plumbing.BlobObject)
+		}, false},
+		"large blob": {func(t *testing.T, st storage.Storer) plumbing.Hash {
+			return commitAt(t, st, 1, map[string]string{"a": strings.Repeat("x", defaultScanCfg.MaxBlobBytes+1)})
+		}, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newScanFixture(t, defaultScanCfg)
+			st := onDisk(t, f)
+			setRef(t, st, "refs/heads/a", tc.tip(t, st))
+			nested := tagOf(t, st, tagOf(t, st, commitAt(t, st, 2, map[string]string{"k": testKey(1)}), plumbing.CommitObject), plumbing.TagObject)
+			setRef(t, st, "refs/tags/b", nested)
+			f.svc.runClaim(context.Background(), f.claim(t))
+			if s := f.state(t); s.State != "done" || s.Incomplete != tc.incomplete || !f.hasAlert(t, testKey(1)) {
+				t.Errorf("state = %+v, want incomplete %v and the readable key found", s, tc.incomplete)
+			}
+		})
 	}
 }
 

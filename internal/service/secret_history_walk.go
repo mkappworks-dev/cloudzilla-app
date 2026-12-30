@@ -38,6 +38,9 @@ var (
 	errScanBudget    = errors.New("secret scan budget reached")
 	errCommitTooBig  = errors.New("commit has too many directories to scan")
 	errScanPanicking = errors.New("secret scan panicked")
+	errBlobTooBig    = errors.New("blob is over the size limit")
+
+	emptyTree = plumbing.ComputeHash(plumbing.TreeObject, nil)
 )
 
 // historyWalk is one run of a history scan. It takes the commits by committer date and then hash, an order that does not
@@ -170,7 +173,8 @@ func (w *historyWalk) mark() {
 	}
 }
 
-// list fills commits with what is still to do. A commit or parent that cannot be read is left out.
+// list fills commits with what is still to do. A missing parent is where a shallow history ends, so it leaves the scan
+// complete.
 func (w *historyWalk) list(ctx context.Context) error {
 	iter, err := w.st.IterReferences()
 	if err != nil {
@@ -204,7 +208,10 @@ func (w *historyWalk) list(ctx context.Context) error {
 	seen := map[plumbing.Hash]struct{}{}
 	var stack []plumbing.Hash
 	for i, name := range w.refs {
-		tip, ok := commitAtRef(w.st, tips[name])
+		tip, ok, err := commitAtRef(w.st, tips[name])
+		if err != nil {
+			w.incomplete = true
+		}
 		if !ok {
 			continue
 		}
@@ -221,6 +228,9 @@ func (w *historyWalk) list(ctx context.Context) error {
 			}
 			c, err := object.GetCommit(w.st, h)
 			if err != nil {
+				if !errors.Is(err, plumbing.ErrObjectNotFound) {
+					w.incomplete = true
+				}
 				continue
 			}
 			seen[h] = struct{}{}
@@ -240,20 +250,25 @@ func (w *historyWalk) list(ctx context.Context) error {
 	return ctx.Err()
 }
 
-// commitAtRef follows an annotated tag. A ref may also point at a tree or a blob, which carry no history.
-func commitAtRef(st storage.Storer, h plumbing.Hash) (plumbing.Hash, bool) {
-	if _, err := object.GetCommit(st, h); err == nil {
-		return h, true
+// commitAtRef follows annotated tags. A ref may also point at a tree or a blob, which carry no history.
+func commitAtRef(st storage.Storer, h plumbing.Hash) (plumbing.Hash, bool, error) {
+	for {
+		_, err := object.GetCommit(st, h)
+		if err == nil {
+			return h, true, nil
+		}
+		if !errors.Is(err, plumbing.ErrObjectNotFound) {
+			return h, false, err
+		}
+		tag, err := object.GetTag(st, h)
+		if errors.Is(err, plumbing.ErrObjectNotFound) {
+			return h, false, st.HasEncodedObject(h)
+		}
+		if err != nil {
+			return h, false, err
+		}
+		h = tag.Target
 	}
-	tag, err := object.GetTag(st, h)
-	if err != nil {
-		return h, false
-	}
-	c, err := tag.Commit()
-	if err != nil {
-		return h, false
-	}
-	return c.Hash, true
 }
 
 // step runs before everything that takes time. Each run gets past at least one entry, however small its limits are.
@@ -283,6 +298,7 @@ func (w *historyWalk) keep(ctx context.Context) error {
 func (w *historyWalk) walkCommit(ctx context.Context, h plumbing.Hash, resume []int) error {
 	c, err := object.GetCommit(w.st, h)
 	if err != nil {
+		w.incomplete = true
 		return nil
 	}
 	var bases []plumbing.Hash
@@ -317,6 +333,8 @@ func (w *historyWalk) walkTree(ctx context.Context, h plumbing.Hash, bases []plu
 	w.setWalked(h, bases, prefix)
 	tree, err := object.GetTree(w.st, h)
 	if err != nil {
+		// Git knows the empty tree without storing it.
+		w.incomplete = w.incomplete || h != emptyTree
 		return nil
 	}
 	baseTrees := w.baseTrees(bases)
@@ -461,16 +479,22 @@ func (w *historyWalk) scanBlob(ctx context.Context, h plumbing.Hash, path string
 	}
 	w.blobs[scannedAt{h, path, w.at.scope}] = struct{}{}
 	blob, err := object.GetBlob(w.st, h)
-	if err != nil || blob.Size > int64(w.svc.cfg.MaxBlobBytes) {
+	if errors.Is(err, errBlobTooBig) || err == nil && blob.Size > int64(w.svc.cfg.MaxBlobBytes) {
+		return nil
+	}
+	if err != nil {
+		w.incomplete = true
 		return nil
 	}
 	rd, err := blob.Reader()
 	if err != nil {
+		w.incomplete = true
 		return nil
 	}
 	content, err := io.ReadAll(rd)
 	_ = rd.Close()
 	if err != nil {
+		w.incomplete = true
 		return nil
 	}
 	for _, f := range w.rules.Scan(path, content, w.svc.cfg.MaxBlobBytes) {

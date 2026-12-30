@@ -155,7 +155,7 @@ type scanStorer struct {
 func (s *scanStorer) EncodedObject(t plumbing.ObjectType, h plumbing.Hash) (plumbing.EncodedObject, error) {
 	if t == plumbing.BlobObject {
 		if size, err := objectSize(s.Storer, h); err == nil && size > s.maxBlobBytes {
-			return nil, plumbing.ErrObjectNotFound
+			return nil, errBlobTooBig
 		}
 	}
 	return s.Storer.EncodedObject(t, h)
