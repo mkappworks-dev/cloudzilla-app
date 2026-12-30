@@ -445,7 +445,7 @@ func TestTOTP_TurningItOnOrOffNeedsThePassword(t *testing.T) {
 		t.Fatalf("confirmed enable: redirected to %q, enabled = %v", loc, enabled())
 	}
 
-	disable := url.Values{"code": {testutil.TOTPCode(t, testutil.TestTOTPSecret)}}
+	disable := url.Values{"code": {testutil.NextTOTPCode(t, testutil.TestTOTPSecret)}}
 	if loc := post("/api/v1/user/totp/disable", disable); !strings.Contains(loc, "profile_error=reauth_failed") || !enabled() {
 		t.Fatalf("disable without the password: redirected to %q, enabled = %v", loc, enabled())
 	}

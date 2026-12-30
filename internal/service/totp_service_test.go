@@ -48,29 +48,29 @@ func TestTOTPCode_InvalidSecret(t *testing.T) {
 }
 
 func TestTOTPService_Verify_ValidCode(t *testing.T) {
-	svc := &TOTPService{}
+	svc := NewTOTPService(nil)
 	secret := "JBSWY3DPEHPK3PXP"
 	code, err := totpCode(secret, time.Now().Unix()/30)
 	if err != nil {
 		t.Fatalf("totpCode: %v", err)
 	}
-	if !svc.Verify(secret, code) {
+	if svc.Verify(secret, code) == 0 {
 		t.Error("Verify should accept current TOTP code")
 	}
 }
 
 func TestTOTPService_Verify_WrongCode(t *testing.T) {
-	svc := &TOTPService{}
-	if svc.Verify("JBSWY3DPEHPK3PXP", "000000") {
+	svc := NewTOTPService(nil)
+	if svc.Verify("JBSWY3DPEHPK3PXP", "000000") != 0 {
 		t.Log("skipping: 000000 happened to be a valid code")
 	}
-	if svc.Verify("JBSWY3DPEHPK3PXP", "999999") && svc.Verify("JBSWY3DPEHPK3PXP", "000000") {
+	if svc.Verify("JBSWY3DPEHPK3PXP", "999999") != 0 && svc.Verify("JBSWY3DPEHPK3PXP", "000000") != 0 {
 		t.Error("Verify should reject wrong codes (extremely unlikely both are valid)")
 	}
 }
 
 func TestTOTPService_Verify_AdjacentWindows(t *testing.T) {
-	svc := &TOTPService{}
+	svc := NewTOTPService(nil)
 	secret := "JBSWY3DPEHPK3PXP"
 	t0 := time.Now().Unix() / 30
 	for _, delta := range []int64{-1, 0, 1} {
@@ -78,16 +78,16 @@ func TestTOTPService_Verify_AdjacentWindows(t *testing.T) {
 		if err != nil {
 			t.Fatalf("totpCode delta=%d: %v", delta, err)
 		}
-		if !svc.Verify(secret, code) {
-			t.Errorf("Verify should accept code for window T%+d", delta)
+		if got := svc.Verify(secret, code); got != t0+delta {
+			t.Errorf("Verify(T%+d) = step %d, want %d", delta, got, t0+delta)
 		}
 	}
 }
 
 func TestTOTPService_Verify_InvalidSecret(t *testing.T) {
-	svc := &TOTPService{}
-	if svc.Verify("!!!invalid!!!", "123456") {
-		t.Error("Verify with invalid secret should return false")
+	svc := NewTOTPService(nil)
+	if svc.Verify("!!!invalid!!!", "123456") != 0 {
+		t.Error("Verify with invalid secret should match no step")
 	}
 }
 
@@ -114,7 +114,7 @@ func TestBuildOTPAuthURL_ContainsRequiredComponents(t *testing.T) {
 }
 
 func TestTOTPService_Generate_ReturnsNonEmptyValues(t *testing.T) {
-	svc := &TOTPService{}
+	svc := NewTOTPService(nil)
 	secret, otpURL, err := svc.Generate("bob", "Cloudzilla")
 	if err != nil {
 		t.Fatalf("Generate: %v", err)
@@ -128,7 +128,7 @@ func TestTOTPService_Generate_ReturnsNonEmptyValues(t *testing.T) {
 }
 
 func TestTOTPService_Generate_UniqueSecrets(t *testing.T) {
-	svc := &TOTPService{}
+	svc := NewTOTPService(nil)
 	s1, _, _ := svc.Generate("alice", "Cloudzilla")
 	s2, _, _ := svc.Generate("alice", "Cloudzilla")
 	if s1 == s2 {
@@ -137,7 +137,7 @@ func TestTOTPService_Generate_UniqueSecrets(t *testing.T) {
 }
 
 func TestTOTPService_GenerateBackupCodes(t *testing.T) {
-	svc := &TOTPService{}
+	svc := NewTOTPService(nil)
 	raw, hashes, err := svc.GenerateBackupCodes()
 	if err != nil {
 		t.Fatalf("GenerateBackupCodes: %v", err)

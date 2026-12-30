@@ -218,7 +218,7 @@ func TOTPVerify(data view.TOTPVerifyPageData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "\" class=\"text-muted-foreground hover:text-foreground hover:underline\">← Back to sign in</a></p></div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "\" class=\"text-muted-foreground hover:text-foreground hover:underline\">← Back to sign in</a></p></div><script>\n\t\t\t// A double click has to send one request, since the browser shows only the last answer.\n\t\t\tdocument.querySelectorAll('form[action=\"/auth/2fa/verify\"]').forEach(form => {\n\t\t\t\tform.addEventListener('submit', () => window.CzBusy.mark([...form.elements].filter(el => el.type === 'submit')));\n\t\t\t});\n\t\t</script>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

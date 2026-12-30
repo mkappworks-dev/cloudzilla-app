@@ -89,19 +89,19 @@ func (h *Handler) DisableTOTP(w http.ResponseWriter, r *http.Request) {
 		refuseSettingsForm(w, r, totpDisableFormError, "security", "totp_missing_code")
 		return
 	}
-	if _, err := h.Services.Reauth.Confirm(r.Context(), claims.UserID, confirmationFrom(r)); err != nil {
+	u, err := h.Services.Reauth.Confirm(r.Context(), claims.UserID, confirmationFrom(r))
+	if err != nil {
 		redirectReauthRefusal(w, r, claims.UserID, err, totpDisableFormError, "security")
 		return
 	}
-
-	if passkey != "" {
-		if err := h.Services.TOTP.TurnOff(r.Context(), claims.UserID); err != nil {
-			slog.Error("turn off two-factor", "user_id", claims.UserID, "error", err)
-			refuseSettingsForm(w, r, totpDisableFormError, "security", "reauth_error")
-			return
-		}
-	} else if err := h.Services.TOTP.Disable(r.Context(), claims.UserID, code); err != nil {
+	// Confirm checks the code only for an account that has 2FA on.
+	if passkey == "" && !u.TOTPEnabled {
 		refuseSettingsForm(w, r, totpDisableFormError, "security", "totp_invalid_code")
+		return
+	}
+	if err := h.Services.TOTP.TurnOff(r.Context(), claims.UserID); err != nil {
+		slog.Error("turn off two-factor", "user_id", claims.UserID, "error", err)
+		refuseSettingsForm(w, r, totpDisableFormError, "security", "reauth_error")
 		return
 	}
 	redirectAfterSave(w, r, "/settings#security")

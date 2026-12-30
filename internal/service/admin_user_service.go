@@ -210,7 +210,7 @@ func (s *AdminUserService) SendTOTPResetNotice(ctx context.Context, userID int64
 }
 
 func (s *AdminUserService) resetTOTP(ctx context.Context, u *model.User) error {
-	if err := s.users.SetTOTPEnabled(ctx, u.ID, false, ""); err != nil {
+	if err := s.users.DisableTOTP(ctx, u.ID); err != nil {
 		return fmt.Errorf("admin reset totp: %w", err)
 	}
 	return nil
