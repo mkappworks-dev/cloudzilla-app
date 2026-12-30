@@ -115,6 +115,12 @@ func (s *UserStore) DeleteWithOwnedRepos(ctx context.Context, userID int64, live
 	if _, err := tx.ExecContext(ctx, `DELETE FROM repositories WHERE owner_id=$1`, userID); err != nil {
 		return "", fmt.Errorf("user delete repos: %w", err)
 	}
+	if err := lockRows(ctx, tx, "NO KEY UPDATE", "pull_requests", `author_id = $1 OR auto_merge_by = $1`, userID); err != nil {
+		return "", fmt.Errorf("user delete: %w", err)
+	}
+	if err := lockRows(ctx, tx, "NO KEY UPDATE", "issues", `author_id = $1`, userID); err != nil {
+		return "", fmt.Errorf("user delete: %w", err)
+	}
 	// Review requests are addressed to the user, and the ghost can never answer one.
 	if _, err := tx.ExecContext(ctx, `DELETE FROM pull_reviews WHERE author_id=$1 AND state='requested'`, userID); err != nil {
 		return "", fmt.Errorf("user delete review requests: %w", err)
