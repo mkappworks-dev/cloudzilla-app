@@ -26,6 +26,7 @@ type User struct {
 	IsInvited          bool           `db:"is_invited"       json:"-"`
 	TOTPSecret         sql.NullString `db:"totp_secret"      json:"-"`
 	TOTPEnabled        bool           `db:"totp_enabled"     json:"-"`
+	TOTPLastStep       int64          `db:"totp_last_step"   json:"-"`
 	TOTPBackupCodes    []string       `db:"-"                json:"-"`
 	CreatedAt          time.Time      `db:"created_at"          json:"created_at"`
 	UpdatedAt          time.Time      `db:"updated_at"          json:"updated_at"`

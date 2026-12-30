@@ -197,7 +197,7 @@ func TestTOTPRoutes_EnableThenDisable(t *testing.T) {
 	if got := profileError(t, missing); got != "totp_missing_code" {
 		t.Errorf("missing code: profile_error = %q", got)
 	}
-	good := testutil.TOTPCode(t, secret)
+	good := testutil.NextTOTPCode(t, secret)
 	wrongPassword := e.post("/api/v1/user/totp/disable", e.session, url.Values{"code": {good}, "password": {"nope"}}, false)
 	if got := profileError(t, wrongPassword); got != "reauth_failed" {
 		t.Errorf("wrong password: profile_error = %q", got)
