@@ -137,7 +137,7 @@ func (c *PushRuleCheck) judge(ctx context.Context, rules *compiledPushRules, tip
 }
 
 func (c *PushRuleCheck) peel(h plumbing.Hash) (plumbing.EncodedObject, error) {
-	for range 16 {
+	for range maxTagDepth {
 		obj, err := c.git.Storer.EncodedObject(plumbing.AnyObject, h)
 		if err != nil {
 			return nil, err

@@ -270,6 +270,13 @@ func TestHistoryScan_WhatCannotBeReadMakesItIncomplete(t *testing.T) {
 		"tag target": {func(t *testing.T, st storage.Storer) plumbing.Hash {
 			return tagOf(t, st, missing, plumbing.CommitObject)
 		}, true},
+		"tags nested too deep": {func(t *testing.T, st storage.Storer) plumbing.Hash {
+			h := tagOf(t, st, commit(t, st, emptyTree), plumbing.CommitObject)
+			for range maxTagDepth {
+				h = tagOf(t, st, h, plumbing.TagObject)
+			}
+			return h
+		}, true},
 		"empty tree": {func(t *testing.T, st storage.Storer) plumbing.Hash { return commit(t, st, emptyTree) }, false},
 		"tag of a blob": {func(t *testing.T, st storage.Storer) plumbing.Hash {
 			return tagOf(t, st, putBlob(t, st, "x"), plumbing.BlobObject)

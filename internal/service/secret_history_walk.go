@@ -32,6 +32,7 @@ const (
 	scanSaveInterval = 10 * time.Second
 	listedPerSave    = 1000
 	maxBases         = 2
+	maxTagDepth      = 16
 )
 
 var (
@@ -208,6 +209,9 @@ func (w *historyWalk) list(ctx context.Context) error {
 	seen := map[plumbing.Hash]struct{}{}
 	var stack []plumbing.Hash
 	for i, name := range w.refs {
+		if err := w.keep(ctx); err != nil {
+			return err
+		}
 		tip, ok, err := commitAtRef(w.st, tips[name])
 		if err != nil {
 			w.incomplete = true
@@ -252,7 +256,7 @@ func (w *historyWalk) list(ctx context.Context) error {
 
 // commitAtRef follows annotated tags. A ref may also point at a tree or a blob, which carry no history.
 func commitAtRef(st storage.Storer, h plumbing.Hash) (plumbing.Hash, bool, error) {
-	for {
+	for range maxTagDepth {
 		_, err := object.GetCommit(st, h)
 		if err == nil {
 			return h, true, nil
@@ -269,6 +273,7 @@ func commitAtRef(st storage.Storer, h plumbing.Hash) (plumbing.Hash, bool, error
 		}
 		h = tag.Target
 	}
+	return h, false, errors.New("tags nested too deep")
 }
 
 // step runs before everything that takes time. Each run gets past at least one entry, however small its limits are.
