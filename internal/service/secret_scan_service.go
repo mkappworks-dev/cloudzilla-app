@@ -123,19 +123,18 @@ func openForScan(dir string, maxBlobBytes int) (storage.Storer, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &scanStorer{Storer: repo.Storer, repo: repo, maxBlobBytes: int64(maxBlobBytes)}, nil
+	return &scanStorer{Storer: repo.Storer, maxBlobBytes: int64(maxBlobBytes)}, nil
 }
 
 type scanStorer struct {
 	storage.Storer
-	repo         *gogit.Repository
 	maxBlobBytes int64
 }
 
 // Not go-git's LargeObjectThreshold, which also avoids loading a huge loose file but makes some packed ones very slow.
 func (s *scanStorer) EncodedObject(t plumbing.ObjectType, h plumbing.Hash) (plumbing.EncodedObject, error) {
 	if t == plumbing.BlobObject {
-		if size, err := objectSize(s.repo, h); err == nil && size > s.maxBlobBytes {
+		if size, err := objectSize(s.Storer, h); err == nil && size > s.maxBlobBytes {
 			return nil, plumbing.ErrObjectNotFound
 		}
 	}

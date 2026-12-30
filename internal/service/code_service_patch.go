@@ -97,7 +97,7 @@ func changedBlobBytes(repo *gogit.Repository, changes object.Changes, limit int6
 			if e.Name == "" || !e.TreeEntry.Mode.IsFile() {
 				continue
 			}
-			size, err := repo.Storer.EncodedObjectSize(e.TreeEntry.Hash)
+			size, err := objectSize(repo.Storer, e.TreeEntry.Hash)
 			if err != nil {
 				return 0, err
 			}

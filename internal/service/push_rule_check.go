@@ -433,7 +433,7 @@ func (w *commitWalk) sizeOf(h plumbing.Hash) (int64, error) {
 	if size, ok := w.blobSize[h]; ok {
 		return size, nil
 	}
-	size, err := w.git.Storer.EncodedObjectSize(h)
+	size, err := objectSize(w.git.Storer, h)
 	if err == nil {
 		w.blobSize[h] = size
 	}
