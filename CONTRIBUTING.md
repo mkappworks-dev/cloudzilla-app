@@ -203,7 +203,8 @@ Keep the subject line under 72 characters. Add a body for additional context whe
 
 ## Writing Documentation
 
-Write the Markdown docs in plain English, so that people who read English as a second language can follow them.
+Write the Markdown docs and pull request descriptions in plain English, so that people who read English as a second
+language can follow them.
 
 1. **Put one fact in each sentence.** Use 25 words at most, and 20 in an instruction.
 2. **Use the active voice.** Say who acts: "the server refuses the push", not "the push is refused".

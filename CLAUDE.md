@@ -119,7 +119,8 @@ refuses git in any other worktree. Start a new session for each new worktree, or
   `feat(releases): asset download counts and latest-release redirect`.
 - Body: write it with the plugin's `pr` skill and
   [`.github/pull_request_template.md`](./.github/pull_request_template.md), ticking only the checklist items that apply
-  and striking through the rest (`- [ ] ~~item~~`) so a reviewer can tell "not applicable" from "forgot".
+  and striking through the rest (`- [ ] ~~item~~`) so a reviewer can tell "not applicable" from "forgot". Its text
+  follows [Writing docs](#writing-docs).
 
 ## Agent skills
 
