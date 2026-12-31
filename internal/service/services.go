@@ -215,7 +215,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	ciCacheSvc := NewCICacheService(stores.CICache, stores.WorkflowRun, stores.Repo, stores.Pull, cfg.CI)
 	workflowLogSvc := NewWorkflowLogService(stores.WorkflowLog, cfg.CI).WithSecrets(ciSecretSvc).WithCaches(ciCacheSvc)
 	repoSvc.WithWorkflowLogs(workflowLogSvc)
-	actionSourceSvc := NewActionSourceService(stores.WorkflowRun, stores.CIActionSource, stores.Repo, stores.User, repoSvc, code, auditSvc, cfg.CI, cfg.Server.BaseURL)
+	actionSourceSvc := NewActionSourceService(stores.WorkflowRun, stores.CIActionSource, stores.Repo, stores.User, repoSvc, code, auditSvc, cfg.CI, cfg.Server.BaseURL).WithMaxObjectBytes(cfg.Git.MaxObjectBytes)
 	workflowLogSvc.WithActionSources(actionSourceSvc)
 	userSvc.WithWorkflowLogs(workflowLogSvc)
 	orgSvc.WithWorkflowLogs(workflowLogSvc)
@@ -397,7 +397,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		SecretRule:         secretRuleSvc,
 		SecretScan:         secretScanSvc,
 		PushScan:           pushScanSvc,
-		PushVet:            NewPushVetService(branchProtectionSvc, pushScanSvc).WithLFS(stores.LFS, cfg.LFS).WithPrivateRefs(refAccessSvc).WithTagRules(tagProtectionSvc).WithPushRules(pushRuleSvc),
+		PushVet:            NewPushVetService(branchProtectionSvc, pushScanSvc).WithPackLimits(packLimits(cfg.Git)).WithLFS(stores.LFS, cfg.LFS).WithPrivateRefs(refAccessSvc).WithTagRules(tagProtectionSvc).WithPushRules(pushRuleSvc),
 		Mirror:             mirrorSvc,
 		PushMirror:         pushMirrorSvc,
 		Quota:              quotaSvc,

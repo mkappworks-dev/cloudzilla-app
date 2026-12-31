@@ -58,15 +58,15 @@ func gcCmd() *cobra.Command {
 					failures++
 					continue
 				}
+				totalReclaimed += res.Reclaimed
 				if res.Skipped {
 					skipped++
-					fmt.Printf("%s: skipped (no refs)\n", res.Repo)
+					fmt.Printf("%s: skipped (no refs) reclaimed=%s\n", res.Repo, formatBytes(res.Reclaimed))
 					continue
 				}
 				fmt.Printf("%s: scanned=%d pruned=%d kept=%d reclaimed=%s\n",
 					res.Repo, res.Scanned, res.Pruned, res.Kept, formatBytes(res.Reclaimed))
 				totalPruned += res.Pruned
-				totalReclaimed += res.Reclaimed
 				if sizes != nil && res.Pruned > 0 {
 					if err := refreshRepoSize(cmd.Context(), sizes, p); err != nil {
 						fmt.Fprintf(os.Stderr, "gc %s: update size: %v\n", p, err)

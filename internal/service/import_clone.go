@@ -13,6 +13,8 @@ import (
 	gitconfig "github.com/go-git/go-git/v5/config"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/transport"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 )
 
 func defaultImportBranch(refs []*plumbing.Reference) (string, error) {
@@ -43,20 +45,21 @@ func defaultImportBranch(refs []*plumbing.Reference) (string, error) {
 	return names[0], nil
 }
 
-func cloneForImport(ctx context.Context, dir, src string, auth transport.AuthMethod, progress io.Writer, more ...gitconfig.RefSpec) (string, error) {
+func cloneForImport(ctx context.Context, dir, src string, auth transport.AuthMethod, limits gittransport.PackLimits, progress io.Writer, more ...gitconfig.RefSpec) (string, error) {
 	repo, err := gogit.PlainInit(dir, true)
 	if err != nil {
 		return "", fmt.Errorf("init bare repo: %w", err)
 	}
-	remote, err := repo.CreateRemote(&gitconfig.RemoteConfig{
+	limited, err := gittransport.LimitPacks(ctx, repo.Storer, limits)
+	if err != nil {
+		return "", err
+	}
+	remote := gogit.NewRemote(limited, &gitconfig.RemoteConfig{
 		Name: "origin",
 		URLs: []string{src},
 		// Not a mirror's +refs/*:refs/*, which would also copy GitHub's refs/pull/*.
 		Fetch: append([]gitconfig.RefSpec{"+refs/heads/*:refs/heads/*", "+refs/tags/*:refs/tags/*"}, more...),
 	})
-	if err != nil {
-		return "", fmt.Errorf("add remote: %w", err)
-	}
 	refs, err := remote.ListContext(ctx, &gogit.ListOptions{Auth: auth})
 	if errors.Is(err, transport.ErrEmptyRemoteRepository) {
 		return "", ErrImportEmptySource
@@ -75,9 +78,6 @@ func cloneForImport(ctx context.Context, dir, src string, auth transport.AuthMet
 	head := plumbing.NewSymbolicReference(plumbing.HEAD, plumbing.NewBranchReferenceName(branch))
 	if err := repo.Storer.SetReference(head); err != nil {
 		return "", fmt.Errorf("set HEAD: %w", err)
-	}
-	if err := repo.DeleteRemote("origin"); err != nil {
-		return "", fmt.Errorf("remove remote: %w", err)
 	}
 	return branch, nil
 }

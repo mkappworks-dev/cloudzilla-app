@@ -640,6 +640,21 @@ func TestLoad_ImportPackageBytes(t *testing.T) {
 	}
 }
 
+func TestLoad_GitObjectBytes(t *testing.T) {
+	cfg, err := config.Load("")
+	if err != nil || cfg.Git.MaxObjectBytes != 100<<20 {
+		t.Fatalf("default %d, %v", cfg.Git.MaxObjectBytes, err)
+	}
+	t.Setenv("CZ_GIT_MAX_OBJECT_BYTES", "0")
+	if cfg, err = config.Load(""); err != nil || cfg.Git.MaxObjectBytes != 0 {
+		t.Errorf("env: %d, %v", cfg.Git.MaxObjectBytes, err)
+	}
+	t.Setenv("CZ_GIT_MAX_OBJECT_BYTES", "-1")
+	if _, err := config.Load(""); err == nil {
+		t.Error("want an error for a negative limit")
+	}
+}
+
 func TestLoad_AdvisoriesDefaultsAndEnv(t *testing.T) {
 	cfg, err := config.Load("")
 	if err != nil {

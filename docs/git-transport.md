@@ -150,15 +150,9 @@ Large files travel outside these endpoints: see [git-lfs](./git-lfs.md).
 Native `git push` produces _thin packs_ by default — packs whose objects may be encoded as deltas against base objects
 already on the server. The server is expected to "fix" the thin pack by appending the missing bases.
 
-Cloudzilla's transport is pure-Go and uses `go-git`'s `server.ReceivePack`. go-git's filesystem-backed storer takes a
-fast path inside `packfile.UpdateObjectStorage` that runs the pack parser **without** access to the storage, so
-REF_DELTAs whose base is only on disk (not in the pack) cannot be resolved. The receive fails with
-`reference delta not found` and a 500 is returned to the client.
-
-To work around this without giving up the "no git binary required" invariant, both transports serve receive-pack through
-`gittransport.NewServer`, which routes the storer through `gittransport.WrapForReceive`. The wrapper hides the storer's
-`PackfileWriter` method via interface-embedding, which forces `UpdateObjectStorage` onto its slower
-`NewParserWithStorage` branch. That parser _can_ see the storage, so external delta bases are resolved correctly.
+Both transports serve receive-pack through `gittransport.NewServer`. It takes the pack in itself and hands go-git only
+the ref updates. If a delta's base is not in the pack, the server reads the base from the repository. It does so only
+when the pusher may see that base.
 
 **Trade-off:** received objects land loose under `objects/xx/yyy…` rather than packed. Native git treats this as
 routine; reclaim unreferenced loose objects with `cz-admin gc` (see [Maintenance](#maintenance)).
@@ -168,15 +162,39 @@ HTTP, `ssh: receive-pack complete` over SSH — with `pack_bytes`, `duration_ms`
 "Complete" means the pack was ingested without a transport error; `refs_failed > 0` flags a push where some ref updates
 were rejected.
 
-**Size limit:** the post-decompression pack size is capped by `git.max_pack_bytes` (default 2 GiB; `0` disables).
-Enforcing it after gzip inflation bounds both an oversized pack and a decompression bomb. An over-limit push is rejected
-— HTTP `413`, SSH error — rather than parsed in full. With a [storage quota](./configuration.md#quotas) set, the cap for
-one push is also lowered to the space the owner has left, once the ref commands are read; a push that only deletes refs
-is never capped.
+**Pack size:** `git.max_pack_bytes` (default 2 GiB; `0` disables) caps a pushed pack. The server counts the pack as Git
+builds it, after it undoes the HTTP request's own gzip. The objects inside are still compressed. The server stops
+reading a push over the limit and answers HTTP `413` or an SSH error.
 
-**Fetches** (pull mirrors) don't need the wrapper. go-git's client strips `thin-pack` from what it asks for, so the
-packs it fetches are self-contained and keep the fast path. `TestMirrorSync_GoGitNeverRequestsThinPacks` fails if that
-changes.
+With a [storage quota](./configuration.md#quotas) set, the cap for one push is also lowered to the space the owner has
+left. This happens once the server has read the ref commands. A push that only deletes refs is never capped.
+
+**Object size:** `git.max_object_bytes` (default 100 MiB; `0` disables) caps what one object unpacks to. An object is a
+file, a directory, a commit or a tag. The limit holds for pushes, imports with their wikis, pull mirrors and fetched CI
+actions. While it is on, the server also limits each pack as a whole:
+
+- The objects of one pack may unpack to 64 times the object limit or 1000 times the pack's size, whichever is more.
+- One pack may hold about 6.7 million objects. A larger `git.max_pack_bytes` raises this number. The history of the
+  Linux kernel needs that.
+
+If a push is over a limit, the server stores nothing and Git prints the reason:
+
+```
+error: remote unpack failed: a file is larger than this server's limit of 100 MiB; remove it from the commits or use Git LFS
+```
+
+The file has to leave every commit in the push. A later commit that deletes it is not enough. See
+[git-lfs](./git-lfs.md) for files over the limit.
+
+The server doesn't check objects it already stores, so a repository keeps its larger files. A push can send a file as a
+change to a stored version that is over the limit. The server refuses that push and advises `git push --no-thin`, which
+sends the file whole.
+
+Give the server process several times the object limit in memory. Add about 130 MB for every million objects in the
+packs it takes in at once.
+
+**Fetches** go through `gittransport.LimitPacks` and stay packed. go-git's client strips `thin-pack` from what it asks
+for, so the packs it fetches are self-contained. `TestMirrorSync_GoGitNeverRequestsThinPacks` fails if that changes.
 
 ---
 
@@ -389,7 +407,8 @@ cz-admin gc --grace 336h       # change the age threshold (default 14 days)
 
 A loose object is removed only when it is unreachable from every ref **and** older than `--grace`. The grace period
 avoids racing a push that has written objects but not yet updated its ref. Packed objects are never touched. Safe to run
-on a schedule (e.g. cron).
+on a schedule (e.g. cron). The command also removes `tmp_pack_*` files older than `--grace`, which a stopped server
+leaves behind.
 
 When the database is reachable, a real (non `--dry-run`) run also re-measures each repository it pruned, so
 [storage quotas](./configuration.md#quotas) see the space it freed. If it can't connect, it says so and the sizes stay

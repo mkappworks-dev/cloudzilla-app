@@ -12,6 +12,8 @@ import (
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/revlist"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 )
 
 type Options struct {
@@ -45,6 +47,16 @@ func Prune(repoPath string, opts Options) (Result, error) {
 	if err != nil {
 		return res, fmt.Errorf("collect refs: %w", err)
 	}
+	objectsDir, err := locateObjectsDir(repoPath)
+	if err != nil {
+		return res, err
+	}
+	cutoff := time.Now().Add(-opts.Grace)
+	if objectsDir != "" {
+		if res.Reclaimed, err = pruneUnfinishedPacks(filepath.Dir(objectsDir), cutoff, opts.DryRun); err != nil {
+			return res, err
+		}
+	}
 	if len(roots) == 0 {
 		res.Skipped = true
 		return res, nil
@@ -59,14 +71,9 @@ func Prune(repoPath string, opts Options) (Result, error) {
 		keep[h] = struct{}{}
 	}
 
-	objectsDir, err := locateObjectsDir(repoPath)
-	if err != nil {
-		return res, err
-	}
 	if objectsDir == "" {
 		return res, nil
 	}
-	cutoff := time.Now().Add(-opts.Grace)
 
 	fanout, err := os.ReadDir(objectsDir)
 	if err != nil {
@@ -111,6 +118,37 @@ func Prune(repoPath string, opts Options) (Result, error) {
 		}
 	}
 	return res, nil
+}
+
+func pruneUnfinishedPacks(gitDir string, cutoff time.Time, dryRun bool) (reclaimed int64, err error) {
+	dir := filepath.Join(gitDir, "objects", "pack")
+	entries, err := os.ReadDir(dir)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return reclaimed, fmt.Errorf("read %s: %w", dir, err)
+	}
+	for _, e := range entries {
+		path := filepath.Join(dir, e.Name())
+		if !e.Type().IsRegular() || !gittransport.IsUnfinishedPack(gitDir, path) {
+			continue
+		}
+		info, err := e.Info()
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return reclaimed, fmt.Errorf("stat %s: %w", path, err)
+		}
+		if info.ModTime().After(cutoff) {
+			continue
+		}
+		if !dryRun {
+			if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+				return reclaimed, fmt.Errorf("remove %s: %w", path, err)
+			}
+		}
+		reclaimed += info.Size()
+	}
+	return reclaimed, nil
 }
 
 // Symbolic refs (HEAD) are skipped: their targets are refs in their own right.

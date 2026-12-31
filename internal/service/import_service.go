@@ -25,6 +25,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/transport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/metrics"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/secretbox"
@@ -134,6 +135,7 @@ type ImportService struct {
 	secrets      *secretbox.Box
 	root         string
 	maxPackBytes int64
+	packLimits   gittransport.PackLimits
 	cfg          config.ImportConfig
 	slots        chan struct{}
 	now          func() time.Time
@@ -157,6 +159,7 @@ func NewImportService(repo *RepoService, imports *store.ImportStore, git config.
 		imports:      imports,
 		root:         git.ReposRoot,
 		maxPackBytes: git.MaxPackBytes,
+		packLimits:   packLimits(git),
 		cfg:          cfg,
 		slots:        make(chan struct{}, importConcurrency),
 		now:          time.Now,
@@ -741,7 +744,7 @@ func (s *ImportService) cloneAndPublish(ctx context.Context, dir string, run *im
 	if job.Pulls {
 		more = append(more, pullRefSpec(job.Provider))
 	}
-	branch, err := cloneImport(ctx, dir, job.SourceURL, importAuth(job.AuthUsername, run.token.reveal()), run.progress, more...)
+	branch, err := cloneImport(ctx, dir, job.SourceURL, importAuth(job.AuthUsername, run.token.reveal()), s.packLimits, run.progress, more...)
 	if err != nil {
 		return err
 	}
@@ -908,12 +911,15 @@ func (s *ImportService) queueSecretScan(ctx context.Context, repo *model.Reposit
 func (s *ImportService) failureMessage(ctx context.Context, job model.Import, guard *importGuard, err error) string {
 	var blocked *PrivateNetworkError
 	var tooLarge *importSizeError
+	var limit *gittransport.PackLimitError
 	stopped := guard.failure()
 	switch {
 	case errors.As(stopped, &blocked):
 		return blocked.Host + " resolves to a private network address. An administrator can allow this with import.allow_local_networks."
 	case errors.As(stopped, &tooLarge):
 		return tooLarge.message()
+	case errors.As(err, &limit):
+		return packLimitMessage(limit)
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
 		return "The import took longer than " + formatImportTimeout(s.cfg.Timeout) + " and was stopped."
 	case errors.Is(err, transport.ErrAuthenticationRequired), errors.Is(err, transport.ErrAuthorizationFailed),

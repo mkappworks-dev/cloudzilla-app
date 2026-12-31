@@ -44,6 +44,7 @@ type ActionSourceService struct {
 	// Only a test changes these: a source is always https and never on a private network.
 	scheme     string
 	allowLocal bool
+	maxObject  int64
 }
 
 func NewActionSourceService(runs *store.WorkflowRunStore, copies *store.CIActionSourceStore, repos *store.RepoStore, users *store.UserStore, repoSvc *RepoService, code *CodeService,
@@ -58,6 +59,11 @@ func NewActionSourceService(runs *store.WorkflowRunStore, copies *store.CIAction
 	}
 	return &ActionSourceService{runs: runs, copies: copies, repos: repos, users: users, repoSvc: repoSvc, code: code, audit: audit, cfg: cfg,
 		ownHost: own, scheme: "https", fetches: make(chan struct{}, maxActionFetches)}
+}
+
+func (s *ActionSourceService) WithMaxObjectBytes(n int64) *ActionSourceService {
+	s.maxObject = n
+	return s
 }
 
 func (s *ActionSourceService) WithBackend(b storage.Backend) *ActionSourceService {

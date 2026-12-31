@@ -37,10 +37,15 @@ func newAPIRouterAt(t *testing.T, db *sql.DB, reposRoot string) http.Handler {
 
 func newAPIRouterWithQuota(t *testing.T, db *sql.DB, reposRoot string, quota config.QuotaConfig) http.Handler {
 	t.Helper()
+	return newAPIRouterWithGit(t, db, config.GitConfig{ReposRoot: reposRoot}, quota)
+}
+
+func newAPIRouterWithGit(t *testing.T, db *sql.DB, git config.GitConfig, quota config.QuotaConfig) http.Handler {
+	t.Helper()
 	cfg := &config.Config{
 		Server: config.ServerConfig{BaseURL: "http://localhost:8080"},
 		Auth:   config.AuthConfig{JWTSecret: testJWTSecret, JWTExpiry: 24 * time.Hour, CookieName: testCookieName},
-		Git:    config.GitConfig{ReposRoot: reposRoot},
+		Git:    git,
 		Quota:  quota,
 
 		Accounts: config.AccountsConfig{UsernameHold: time.Hour},
