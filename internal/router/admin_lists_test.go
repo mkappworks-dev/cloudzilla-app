@@ -132,6 +132,7 @@ func TestAdminRepoActions_ReturnToTheList(t *testing.T) {
 }
 
 func TestAdminRepoRestore_RestoresTheChosenOne(t *testing.T) {
+	testutil.Parallel(t)
 	e := newAdminListEnv(t)
 	// Only an organization's repositories can share a name once deleted.
 	org := e.org(t)
@@ -148,7 +149,7 @@ func TestAdminRepoRestore_RestoresTheChosenOne(t *testing.T) {
 	}
 	first := deleted()
 	// The trash directory is named after the second it was deleted in.
-	time.Sleep(1100 * time.Millisecond)
+	time.Sleep(time.Until(time.Now().Truncate(time.Second).Add(time.Second)))
 	second := deleted()
 
 	out := e.page(t, "/admin/repositories?state=deleted&q="+org.Name)

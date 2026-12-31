@@ -397,6 +397,7 @@ func TestGroupSync_UnlinkKeepsAndDeleteDrops(t *testing.T) {
 }
 
 func TestGroupSync_UnlinkAgainstASync(t *testing.T) {
+	testutil.Parallel(t)
 	e := newGroupEnv(t)
 	e.mapGroup("eng", "acme/red")
 	jo := testutil.SeedUser(t, e.db, "jo")

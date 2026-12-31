@@ -36,6 +36,7 @@ func (w *lateWriter) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 
 // Every response starts after the server's 1 s deadlines, so it arrives only if the handler lifted them.
 func TestGitHTTP_OutlivesServerDeadlines(t *testing.T) {
+	testutil.Parallel(t)
 	db := testutil.OpenTestDB(t)
 	reposRoot := t.TempDir()
 	h := newAPIRouterAt(t, db, reposRoot)

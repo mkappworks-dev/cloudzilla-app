@@ -260,6 +260,7 @@ func TestMerge_AFolderThatIsMissingIsAnError(t *testing.T) {
 
 // A merge reads only what both sides changed, so its result is compared with one made from every file.
 func TestMerge_IsTheMergeOfAllFiles(t *testing.T) {
+	t.Parallel()
 	_, git := newDiskRepo(t)
 	conflicted, clean := 0, 0
 	for seed := range uint64(400) {

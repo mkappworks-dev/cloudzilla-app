@@ -208,6 +208,7 @@ func TestPrivateRun_FollowsItsBranch(t *testing.T) {
 }
 
 func TestPrivateRun_TokensOfJobs(t *testing.T) {
+	testutil.Parallel(t)
 	r := newPrivateRuns(t, map[string]string{"ci.yml": runsWorkflow})
 	srv := httptest.NewServer(r.h)
 	t.Cleanup(srv.Close)

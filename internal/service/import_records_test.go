@@ -254,6 +254,7 @@ func importedState(t *testing.T, f *importFixture, repo int64) []string {
 }
 
 func TestImport_AStopAnywhereLeavesNoGapAndNoDuplicate(t *testing.T) {
+	t.Parallel()
 	pulls := func(provider string) func(*testing.T) *testutil.FakeSource {
 		return func(t *testing.T) *testutil.FakeSource {
 			src := newPullProject(t, provider)

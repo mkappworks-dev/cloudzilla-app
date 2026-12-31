@@ -17,6 +17,10 @@ So no CI job runs the real round trips. They are the four in `internal/backup/ro
 `TestBackupThenRestore_WithTheRealPostgresTools` in `cmd/cz-admin`. Run them locally before each release. Also run them
 when you change backup, restore or the schema that they dump.
 
+Lint, Test, Integration and Build skip the pull request of a release, because it changes only the changelog and the
+version. The push to `main` before it tested the same code. GitHub counts a skipped job as passed. Before you merge a
+release, check that the last CI run on `main` passed.
+
 The `cz-admin` `backup`, `restore` and `seed` command tests do run in Integration. They use stand-in `pg_dump` and
 `pg_restore` scripts, a scratch database and a three-user seed, and add about 8 s.
 
@@ -54,8 +58,12 @@ needs the `CREATEDB` attribute.
 
 - In a test, connect with `testutil.OpenTestDB`. It turns JIT off, as the server does.
 - If a test needs a DSN, call `testutil.DSN`. Never use `TEST_DATABASE_DSN` directly.
-- All tests in a package share one clone. If a test needs a database that no other test changes, call
-  `testutil.OpenFreshTestDB`.
+- To run a slow test beside other tests, call `testutil.Parallel` first. The test then has its own database. Don't call
+  it in a test that changes something of the whole process, such as the default logger, or that measures memory. Don't
+  call it in a short test, because the clone takes longer than the test.
+- All other tests in a package share one clone, and they share its connections. A setting that a test makes on a
+  connection stays for the next test. Use `SET LOCAL` in a transaction instead of `SET`. If a test needs a database that
+  no other test changes, call `testutil.OpenFreshTestDB`.
 - Some work, such as sending a webhook, continues after the request ends. Before you check its result, call
   `testutil.WaitForBackground`. Don't use `time.Sleep`.
 

@@ -55,6 +55,7 @@ func postEmpty(h http.Handler, path, remoteAddr, forwardedFor string) int {
 // One client throughout, so each route passing its own limit also shows the
 // routes don't share a budget.
 func TestRouter_RateLimitsAccountAndLoginRoutes(t *testing.T) {
+	testutil.Parallel(t)
 	h := newProxiedRouter(t)
 	const client = "192.0.2.1:1234"
 

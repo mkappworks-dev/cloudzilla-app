@@ -300,14 +300,14 @@ func TestAccessGrants_NeedTheAccountsPassword(t *testing.T) {
 		}},
 		{"webhook from the dialog", func(t *testing.T, a account) (func(string) *httptest.ResponseRecorder, func() int) {
 			repoID, base := newRepo(t, a)
-			return dialog(a, base+"/hooks", url.Values{"url": {"https://93.184.216.34/hook"}}),
+			return dialog(a, base+"/hooks", url.Values{"url": {"https://hook.invalid/hook"}}),
 				func() int { return countRows(t, db, `SELECT COUNT(*) FROM webhooks WHERE repo_id = $1`, repoID) }
 		}},
 		{"webhook from the API", func(t *testing.T, a account) (func(string) *httptest.ResponseRecorder, func() int) {
 			repoID, base := newRepo(t, a)
 			return func(password string) *httptest.ResponseRecorder {
 					req := browserRequest(http.MethodPost, base+"/hooks", a.session, nil)
-					req.Body = httpBody(`{"url":"https://93.184.216.34/hook","password":` + jsonString(password) + `}`)
+					req.Body = httpBody(`{"url":"https://hook.invalid/hook","password":` + jsonString(password) + `}`)
 					req.Header.Set("Content-Type", "application/json")
 					return serve(h, req)
 				},

@@ -77,6 +77,7 @@ func TestPrivateReuse_ANewPrivateBranchDoesNotTakeTheOpenPull(t *testing.T) {
 }
 
 func TestPrivateReuse_MakePrivateDoesNotTakeThePulls(t *testing.T) {
+	testutil.Parallel(t)
 	for _, state := range []string{"open", "closed"} {
 		t.Run(state, func(t *testing.T) {
 			p, _, stranger, number, sha := deletedPrivate(t)

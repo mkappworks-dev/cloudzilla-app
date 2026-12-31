@@ -12,15 +12,19 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jackc/pgx/v5/stdlib"
 	"golang.org/x/crypto/bcrypt"
 )
 
-// The database of this test process. Never read TEST_DATABASE_DSN itself: it names one that every package shares.
+// The database of this test process, or of t alone after Parallel. Never read TEST_DATABASE_DSN itself: it names one that every package shares.
 func DSN(t *testing.T) string {
 	t.Helper()
 	if os.Getenv("TEST_DATABASE_DSN") == "" {
 		t.Skip("TEST_DATABASE_DSN not set; skipping integration test")
+	}
+	if dsn, ok := parallelDSN(t); ok {
+		return dsn
 	}
 	dsn, err := packageDatabase()
 	if err != nil {
@@ -36,18 +40,44 @@ func open(dsn string) (*sql.DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	return stdlib.OpenDB(*cfg, stdlib.OptionAfterConnect(func(ctx context.Context, conn *pgx.Conn) error {
-		_, err := conn.Exec(ctx, `SET jit = off`)
-		return err
-	})), nil
+	return stdlib.OpenDB(*cfg, stdlib.OptionAfterConnect(turnJITOff)), nil
 }
+
+func turnJITOff(ctx context.Context, conn *pgx.Conn) error {
+	_, err := conn.Exec(ctx, `SET jit = off`)
+	return err
+}
+
+// A new connection makes Postgres load the catalog and plan each query again, which took half the time of a short test. So
+// the tests of a process take turns with the same connections. Each test still has its own sql.DB, which it can close.
+var connections = sync.OnceValues(func() (*pgxpool.Pool, error) {
+	dsn, err := packageDatabase()
+	if err != nil {
+		return nil, err
+	}
+	cfg, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		return nil, err
+	}
+	cfg.AfterConnect = turnJITOff
+	// More than one test needs at once. Postgres allows 100 for all processes, so a connection goes soon after a peak.
+	cfg.MaxConns = 40
+	cfg.MaxConnIdleTime, cfg.HealthCheckPeriod = 2*time.Second, time.Second
+	return pgxpool.NewWithConfig(context.Background(), cfg)
+})
 
 func OpenTestDB(t *testing.T) *sql.DB {
 	t.Helper()
-	db, err := open(DSN(t))
+	dsn := DSN(t)
+	if _, ok := parallelDSN(t); ok {
+		return openFresh(t, dsn)
+	}
+	pool, err := connections()
 	if err != nil {
 		t.Fatalf("open test db: %v", err)
 	}
+	db := stdlib.OpenDBFromPool(pool)
+	db.SetMaxIdleConns(4)
 	if err := db.Ping(); err != nil {
 		t.Fatalf("ping test db: %v", err)
 	}
@@ -55,12 +85,42 @@ func OpenTestDB(t *testing.T) *sql.DB {
 	return db
 }
 
+var parallelDatabases sync.Map // name of a test -> DSN
+
+// Parallel runs t beside the other tests that call it. OpenTestDB then gives t and its subtests a database of their own, so
+// what those tests count or list stays the same. The clone takes longer than a short test, so use it for slow ones only.
+func Parallel(t *testing.T) {
+	t.Helper()
+	t.Parallel()
+	parallelDatabases.Store(t.Name(), freshDatabase(t))
+	t.Cleanup(func() { parallelDatabases.Delete(t.Name()) })
+}
+
+func parallelDSN(t *testing.T) (string, bool) {
+	for name := t.Name(); ; {
+		if dsn, ok := parallelDatabases.Load(name); ok {
+			return dsn.(string), true
+		}
+		parent := strings.LastIndexByte(name, '/')
+		if parent < 0 {
+			return "", false
+		}
+		name = name[:parent]
+	}
+}
+
 func OpenFreshTestDB(t *testing.T) *sql.DB {
 	t.Helper()
-	fresh, err := open(freshDatabase(t))
+	return openFresh(t, freshDatabase(t))
+}
+
+func openFresh(t *testing.T, dsn string) *sql.DB {
+	t.Helper()
+	fresh, err := open(dsn)
 	if err != nil {
 		t.Fatalf("open fresh test db: %v", err)
 	}
+	fresh.SetMaxIdleConns(4)
 	t.Cleanup(func() { fresh.Close() })
 	if err := fresh.Ping(); err != nil {
 		t.Fatalf("ping fresh test db: %v", err)

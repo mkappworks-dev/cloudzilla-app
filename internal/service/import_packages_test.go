@@ -175,6 +175,7 @@ func TestImport_ImagesFromGitHub(t *testing.T) {
 }
 
 func TestImport_ABrokenImageIsAProblemOfItsTag(t *testing.T) {
+	t.Parallel()
 	f := newImportFixtureOn(t, testutil.OpenFreshTestDB(t), localImports)
 	p := newImageProject(t, f, fakeProject(t, model.ImportProviderGitHub, false))
 	var foreign atomic.Int64

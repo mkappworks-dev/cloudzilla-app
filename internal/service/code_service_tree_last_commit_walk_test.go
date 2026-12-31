@@ -132,6 +132,7 @@ func randomTreeHistory(t *testing.T, rng *rand.Rand, n int) (*gogit.Repository, 
 }
 
 func TestLastCommitsInDir_MatchesPerEntryWalk(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
 	for seed := int64(1); seed <= 150; seed++ {
 		rng := rand.New(rand.NewSource(seed))

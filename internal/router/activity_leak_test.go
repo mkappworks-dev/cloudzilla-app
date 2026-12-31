@@ -112,6 +112,7 @@ func TestActivity_AssigneeWithoutWriteAccessDoesNotSeeAPrivateIssue(t *testing.T
 }
 
 func TestActivity_CommentFollowsItsEditsAndGoesWhenDeleted(t *testing.T) {
+	testutil.Parallel(t)
 	for _, kind := range []string{"issues", "pulls"} {
 		for _, replied := range []bool{false, true} {
 			if kind == "issues" && replied {

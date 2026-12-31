@@ -107,6 +107,7 @@ func answer(rr *httptest.ResponseRecorder, asked ...string) string {
 }
 
 func TestPrivateBranch_ReadsAnswerAsIfItDidNotExist(t *testing.T) {
+	testutil.Parallel(t)
 	p := newPrivateRepo(t)
 	api := "/api/v1/repos" + p.path
 	file := "/" + hiddenMarker + ".txt"

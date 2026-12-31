@@ -226,6 +226,7 @@ func TestAuditLogAPI_PagesWithoutGapsWhileEntriesArrive(t *testing.T) {
 }
 
 func TestAuditLogAPI_PollingForwardReadsEachEntryOnce(t *testing.T) {
+	testutil.Parallel(t)
 	e := newAdminListEnv(t)
 	action := "test." + testutil.UniqueSuffix(t)
 	for i := range 5 {

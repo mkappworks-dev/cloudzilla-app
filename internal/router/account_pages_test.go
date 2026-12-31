@@ -77,6 +77,7 @@ func TestAccountRepos_FilterSortAndPaging(t *testing.T) {
 }
 
 func TestAccountIssuesPullsAttention_FilterVariants(t *testing.T) {
+	testutil.Parallel(t)
 	e := newTransferEnv(t)
 	me := e.account(t)
 	ctx := context.Background()

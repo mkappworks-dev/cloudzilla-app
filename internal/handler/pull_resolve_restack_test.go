@@ -235,6 +235,8 @@ func TestResolveRestack_EditsThatDontOverlap(t *testing.T) {
 	if code, body := f.restack(2); code != http.StatusOK {
 		t.Fatalf("restack: %d %s", code, body)
 	}
+	// The push of the restack looks at the stack again, and a branch that has moved by then changes the pins.
+	testutil.WaitForBackground(t)
 	f.commit(t, "b", "shared.txt", strings.Replace(lines, "1", "one", 1))
 	f.commit(t, "a", "shared.txt", strings.Replace(lines, "9", "nine", 1))
 	req := f.flagged(t)
