@@ -186,14 +186,16 @@ Description=Cloudzilla Git Forge
 After=network.target
 
 [Service]
-ExecStart=/usr/local/bin/cloudzilla --config /etc/cloudzilla/config.yaml
+ExecStart=/usr/local/bin/cloudzilla
 Restart=on-failure
 User=cloudzilla
-WorkingDirectory=/var/lib/cloudzilla
+WorkingDirectory=/etc/cloudzilla
 
 [Install]
 WantedBy=multi-user.target
 ```
+
+The server takes no `--config` flag. It reads `config.yaml` from its working directory.
 
 ```bash
 sudo useradd --system --no-create-home cloudzilla
@@ -445,15 +447,35 @@ that are still running before it closes the database.
 
 ### Upgrading
 
-Each release may add migrations. Run `cz-admin migrate` with the new binary before or after starting it. Or set
-`database.auto_migrate` (`CZ_DATABASE_AUTO_MIGRATE=true`), and every server start applies pending migrations before it
-serves. A failed migration stops the server with the error in its log.
+Each release may add migrations. Apply them before the new version serves, while no server of the old version runs:
 
-Both paths take a Postgres advisory lock for the run, so each migration is applied once. This holds when several
+1. Make a [backup](#backup-and-restore).
+2. Stop every server.
+3. Run `cz-admin migrate` with the new binary.
+4. Start the new servers.
+
+With `database.auto_migrate` (`CZ_DATABASE_AUTO_MIGRATE=true`) you can skip step 3. Every server start then applies
+pending migrations before it serves. A failed migration stops the server with the error in its log.
+
+A new server on a database without its migrations answers `503` on `/readyz`, and sign-in and repository pages fail.
+
+Both ways take a Postgres advisory lock for the run, so each migration is applied once. This holds when several
 instances start at once, or when an operator runs `cz-admin migrate` while a server starts. The others wait, then find
 nothing pending. Each migration and its `schema_migrations` row commit in one transaction. A crash during a run leaves
 neither behind, and the next run retries the migration. A starting instance doesn't listen until its run ends, so a long
 migration holds it back.
+
+**To 0.14.0:**
+
+- Migrations `218_event_subjects` and `219_deleted_conversations` go through the stored activity and webhook deliveries.
+  On a database with 1,000,000 comments, the first took over two minutes and the second 9 seconds. The time grows with
+  the number of comments.
+- Secret scans of long histories that stopped at a limit run again, in the background. They can take hours and open new
+  alerts. See [Backfill](./secret-scanning.md#backfill).
+- One file in a push, an import, a pull mirror's sync or a fetched CI action may be 100 MiB at most, unpacked. Files
+  already stored stay. Raise the limit with `git.max_object_bytes`, or use [Git LFS](./git-lfs.md) for larger files.
+- Behind PgBouncer in transaction mode, turn JIT off for the database role
+  ([PostgreSQL volume](#postgresql-volume-postgres_data)).
 
 Since 0.14.0, `smtp.tls: true` requires an encrypted connection to the mail server. If yours can't encrypt, the instance
 stops sending email, including password reset links, until you fix the mail server or set `smtp.tls` to `false`. See
