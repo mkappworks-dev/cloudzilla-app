@@ -98,10 +98,11 @@ func TestObjectSizes_CloseLooseObjects(t *testing.T) {
 			return err
 		},
 		"LFS push check": func(t *testing.T, r repoCase) error {
-			if got := newLFSPushCheck(nil, &model.Repository{}, r.repo.Storer, 0).pointersOf(r.commit); len(got) != count {
+			got, err := newLFSPushCheck(nil, &model.Repository{}, r.repo.Storer, 0).pointersOf(t.Context(), r.commit)
+			if len(got) != count {
 				t.Errorf("found %d pointers, want %d", len(got), count)
 			}
-			return nil
+			return err
 		},
 		"push rules": func(t *testing.T, r repoCase) error {
 			for limit, refused := range map[int64]bool{1999: true, 2000: false} {
