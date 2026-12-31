@@ -88,9 +88,11 @@ sections it should touch:
 
 - **A missing section** is left alone.
 - **A field missing from an item that exists** keeps its value.
-- **A field missing from a new item** takes the form's default: a branch rule blocks force pushes and ignores approvals
-  of older commits, a tag rule lets writers create the tags and nobody move or delete them, a label is `#e5e5e5`, and an
-  environment allows only the default branch.
+- **A field missing from a new item** takes the form's default:
+  - A branch rule blocks force pushes and ignores approvals of older commits.
+  - A tag rule lets writers create the tags and nobody move or delete them.
+  - A label is `#e5e5e5`.
+  - An environment allows only the default branch.
 - **`restrict_pushes`, `restrict_merges` and `restrict_creation`** may be left out when the list next to them names
   somebody: the rule is then restricted. `false` beside a list with names is refused.
 - **`max_file_bytes`** is in bytes, up to 2 GB, and 0 is no limit. An empty `commit_message_pattern` takes any message.
@@ -101,12 +103,17 @@ sections it should touch:
 `tag_rules` and `push_rules` are described in [repo-rules](./repo-rules.md), and `contributions` in
 [contributions](./contributions.md). A Cloudzilla older than these sections refuses a file that has them.
 
-An unknown field, a name or pattern given twice, text after the JSON and any `version` other than 1 are refused, so a
+An unknown field, a name or pattern given twice, text after the JSON and any `version` other than 1 are refused. So a
 misspelled field can't pass unnoticed. The error names the line and the field. Values go through the same checks as the
 forms.
 
-The file never holds bans, secrets or their names, deploy keys, webhooks, mirrors, runners, collaborators, the
-repository's name, description, homepage, visibility or default branch, nor whether it is a template or archived.
+The file never holds:
+
+- bans;
+- secrets or their names;
+- deploy keys, webhooks, mirrors, runners or collaborators;
+- the repository's name, description, homepage, visibility or default branch;
+- whether it is a template or archived.
 
 ## What matches what
 
@@ -125,13 +132,13 @@ when an earlier rule already covers everything a new one names, and when the fil
 other order.
 
 Items that are not in the file stay, unless "Remove … that are not in the file" is ticked. That covers only the sections
-the file has, and the preview says what each removal costs: a label comes off everything that has it, and an environment
+the file has. The preview says what each removal costs: a label comes off everything that has it, and an environment
 loses its secrets.
 
 ## People and teams
 
-Names are usernames or `organization/team`. A user who doesn't exist here, a team of another organization, and a
-reviewer or approved contributor who can't read the repository are left out with a warning that names them. So is an
+Names are usernames or `organization/team`. These are left out, with a warning that names them: a user who doesn't exist
+here, a team of another organization, and a reviewer or approved contributor who can't read the repository. So is an
 approved contributor who is banned here. The import still works.
 
 **Leaving somebody out never opens anything.** A list that loses its last name stays closed to everyone but an

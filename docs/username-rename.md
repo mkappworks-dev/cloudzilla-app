@@ -33,7 +33,7 @@ until it is done. After a crash that mark runs out within an hour.
 
 `user_aliases(user_id, name, held_until, redirects)` (migration 210) has one row per former name.
 
-- For `accounts.username_hold` (90 days) nobody else can register, be given or rename to the name: `ownerNameTakenCond`
+- For `accounts.username_hold` (90 days) nobody else can register, be given or rename to the name. `ownerNameTakenCond`
   counts it as taken, and the owner-name triggers refuse it whatever the insert path. The account itself can take it
   back at any time.
 - After the hold the name keeps redirecting until somebody takes it. Taking it deletes the user alias and the repository
@@ -75,8 +75,8 @@ owner is still found.
 - **Pending transfers** are refused until the recipient reviews them again.
 
 A repository created, imported or transferred into the account during a rename fails with `ErrUserRenamed` instead of
-storing the old name: the write takes a lock on the `users` row and checks the name. Transferring, renaming, deleting
-and restoring a repository move its directory inside the transaction, after the rows are locked, so an owner rename
+storing the old name. The write takes a lock on the `users` row and checks the name. Transferring, renaming, deleting
+and restoring a repository move its directory inside the transaction, after the rows are locked. So an owner rename
 comes wholly before or after them.
 
 ## Directory moves
@@ -87,9 +87,9 @@ it. A row found at startup therefore means the rename never committed, and `Repo
 directory back before the server serves anything. It leaves the directory alone when somebody holds the new name. An
 advisory lock keeps the repair of a starting instance off a rename that is still running.
 
-If the repair can't move a directory back, for example because a repository of the same name exists on both sides, it
-logs `put back owner directory` and keeps the row. Move the directory by hand and restart. While the row is there, the
-new name reads as taken.
+Sometimes the repair can't move a directory back, for example because a repository of the same name exists on both
+sides. Then it logs `put back owner directory` and keeps the row. Move the directory by hand and restart. While the row
+is there, the new name reads as taken.
 
 ## Not supported
 

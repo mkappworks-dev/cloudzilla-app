@@ -8,8 +8,8 @@ collaborators, deploy keys, webhooks, mirrors, forks and the wiki all carry over
 ## Who may rename
 
 `RepoService.RenameRepo` needs `CanManage`: the owner, an org owner, or an `admin` collaborator. Transfer stays
-`IsOwner`. The request also passes `confirmGrant`, the same step-up as a transfer (password, plus the 2FA code when
-enabled; a `repo:admin` token skips it, a plain token can't rename).
+`IsOwner`. The request also passes `confirmGrant`, the same step-up as a transfer: password, plus the 2FA code when
+enabled. A `repo:admin` token skips it; a plain token can't rename.
 
 | Surface  | Request                                                                                                                               |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
@@ -34,7 +34,7 @@ is audited as `repo.rename` with `from` and `to`. `cz` has no rename command and
 "Held" is `RepoStore.NameHeld`: case-insensitive, soft-deleted personal repos included, and a repo named `<name>.wiki`
 counts because its git dir would be this repo's wiki. A case-only rename (`Core` to `core`) is allowed and writes no
 alias. Archived repos and mirrors can be renamed: no refs or commits change. A repository import has no row until it
-publishes, so there is nothing to rename mid-import. The sync check is a point-in-time read; a sync that claims the
+publishes, so there is nothing to rename mid-import. The sync check is a point-in-time read. A sync that claims the
 lease just after it fails on its stale directory, as does a push that loses the race (`ref changed`).
 
 ## Alias rules
@@ -69,7 +69,7 @@ what a missing repo gets, so an alias never confirms a private repo.
 | SSH `git-upload-pack`/`git-receive-pack`             | served from the real repo, stderr notice | `repository not found` |
 
 The web and API redirect is the `RepoAlias` middleware (`internal/middleware/repo_alias.go`). It lets the request run,
-holds back a `404`, and only then asks `ResolveAlias`, so a live path pays nothing; git transport paths are left to
+holds back a `404`, and only then asks `ResolveAlias`, so a live path pays nothing. Git transport paths are left to
 their own handlers. Git HTTP resolves in `gitReadableRepo`, SSH in the session handler; see
 [git-transport](./git-transport.md#renamed-repositories).
 
@@ -82,14 +82,14 @@ audited, logged and dispatched under the repo's real id and name.
 
 A transfer writes an alias for the old `owner/name`, and so does the rename of a transferred repo. A transfer to another
 user, a superadmin's offer from [`/admin/repositories`](./access-control.md#repositories-and-organizations) included,
-writes it when they accept. A rename while a transfer is pending is allowed: the offer shows the old `owner/name`, so
+writes it when they accept. A rename while a transfer is pending is allowed. The offer shows the old `owner/name`, so
 accepting is refused with `409` (`ErrTransferChanged`) until the recipient reviews it again.
 
 ## Stored names
 
-One transaction updates the row, adds the alias, drops any alias at the new path, and rewrites the names kept as text:
-`events.owner_name`/`repo_name`, `notifications.owner_name`/`repo_name` and the `subject_url` prefix. Not rewritten:
-`events.payload`, emails already sent, and markdown in issues, pull requests, wikis and READMEs.
+One transaction updates the row, adds the alias, drops any alias at the new path, and rewrites the names kept as text.
+Those are `events.owner_name`/`repo_name`, `notifications.owner_name`/`repo_name` and the `subject_url` prefix. Not
+rewritten: `events.payload`, emails already sent, and markdown in issues, pull requests, wikis and READMEs.
 
 ## Webhooks
 
@@ -103,8 +103,8 @@ A former username or organization name also leads to its owner's repositories, r
 
 `moveRepo` renames `<name>.git` and `<name>.wiki.git`, then runs the database transaction, and renames the directories
 back if it fails. That is the same shape as a transfer. The window between the directory move and the commit is
-accepted, with no journal (an [owner rename](./username-rename.md#directory-moves) has one): a crash there leaves the
-directories at the new name while the row still has the old one, and the repository answers as broken until fixed.
+accepted, with no journal (an [owner rename](./username-rename.md#directory-moves) has one). A crash there leaves the
+directories at the new name while the row still has the old one. The repository answers as broken until fixed.
 
 To recover, stop the server (or accept that the repo is unavailable meanwhile) and move the directories back under
 `git.repos_root`:
@@ -116,5 +116,5 @@ mv <new>.wiki.git <old>.wiki.git   # only if it exists
 ```
 
 then repeat the rename. For a crashed transfer the directory sits under `<new owner>/` instead; move it back under
-`<old owner>/`. To finish the rename instead, update `repositories.name`, add the `repo_aliases` row and rewrite the
-`events` and `notifications` names by hand; moving the directories back is the safer repair.
+`<old owner>/`. Moving the directories back is the safer repair. To finish the rename instead, update
+`repositories.name`, add the `repo_aliases` row and rewrite the `events` and `notifications` names by hand.
