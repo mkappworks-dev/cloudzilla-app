@@ -75,8 +75,8 @@ Mocks show the happy path. These real states are not drawn:
   a mirror already copied, and a merge that waits for a code owner who isn't invited.
 - **Code navigation.** A click on a name in `blob.html`, `blame.html`, `commit.html`, `compare.html` and `pr_files.html`
   opens the symbol box, and `s` or Find symbol the name field.
-  `?symbols=results|several|definition|loading|reading|large|busy|own-busy|none|limited|error` opens one state of the
-  box. The field also suggests names from the repository, and `repo.html` and `tree.html` have it too:
+  `?symbols=results|several|definition|loading|reading|large|busy|own-busy|none|file-large|limited|error` opens one
+  state of the box. The field also suggests names from the repository, and `repo.html` and `tree.html` have it too:
   `?symbols=find|find-results|find-words|find-reading|find-large|find-busy|find-none|find-limited|find-error`. Its
   repository is a fixed list of about twenty names, so typing `pars`, `pCF`, `conf` or `get` finds something. A few
   names have real sample results (`PageBlob`, `New`, `Get`, `RequireScope`, `Scopes`); every other name shows one sample

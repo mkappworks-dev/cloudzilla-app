@@ -153,6 +153,9 @@ func (h *Handler) SymbolsFragment(w http.ResponseWriter, r *http.Request) {
 		return
 	case ctx.Err() != nil, h.symbolLimited(w, r, err):
 		return
+	case errors.Is(err, symbols.ErrTooLarge):
+		http.Error(w, err.Error(), http.StatusRequestEntityTooLarge)
+		return
 	case err != nil:
 		slog.Error("symbols: lookup", "repo_id", repo.ID, "commit", sha, "path", q.Path, "error", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)

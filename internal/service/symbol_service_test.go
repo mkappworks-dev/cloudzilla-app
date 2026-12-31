@@ -17,6 +17,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/symbols"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -637,8 +638,8 @@ func TestSymbols_HugeFileIsNotLoaded(t *testing.T) {
 	e.run()
 	peak := testutil.HeapPeak(func() {
 		e.want("the small file", e.lookup(e.view(testCtx, nil), sha, service.SymbolQuery{Name: "F"}), "a.go:3", "")
-		if _, err := e.svc.Lookup(testCtx, e.view(testCtx, nil), sha.String(), service.SymbolQuery{Path: "data.js", Line: 1, Col: 1}); err != nil {
-			t.Error(err)
+		if _, err := e.svc.Lookup(testCtx, e.view(testCtx, nil), sha.String(), service.SymbolQuery{Path: "data.js", Line: 1, Col: 1}); !errors.Is(err, symbols.ErrTooLarge) {
+			t.Errorf("err = %v, want ErrTooLarge", err)
 		}
 	})
 	if peak > 32<<20 {
