@@ -73,7 +73,8 @@ A ban stops one account from changing anything in one repository until somebody 
 
 `Check` and `CheckComment` return nil, `ErrBanned` or a `*ContributionRefused`. Services call them after `CanRead` and
 before they look up a branch, so a refusal says nothing about a [private branch](./private-branches.md). A failed lookup
-refuses and is logged. Pages ask `WouldRefuse` and `WouldRefuseComment`, which record no admin-mode use.
+refuses and is logged. Pages ask `WouldRefuse` and `WouldRefuseComment`, which record no admin-mode use. The home page
+asks `MayOpenPulls` for all its pushed branches at once, and its query must answer as `WouldRefuse` does.
 
 | Path                                                                                           | Check                                   |
 | ---------------------------------------------------------------------------------------------- | --------------------------------------- |

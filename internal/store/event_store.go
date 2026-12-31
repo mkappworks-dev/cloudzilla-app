@@ -174,6 +174,7 @@ func (s *EventStore) ListByRepo(ctx context.Context, repoID int64, page, pageSiz
 }
 
 type PushedBranch struct {
+	RepoID                                     int64
 	OwnerName, RepoName, DefaultBranch, Branch string
 	PushedAt                                   time.Time
 }
@@ -182,7 +183,7 @@ type PushedBranch struct {
 // has as its head. A branch may no longer exist: only the repository on disk knows.
 func (s *EventStore) ListUnproposedPushes(ctx context.Context, userID int64, since time.Time, limit int) ([]PushedBranch, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT r.owner_name, r.name, r.default_branch, e.payload->>'branch' AS branch, MAX(e.created_at) AS pushed_at
+		`SELECT r.id, r.owner_name, r.name, r.default_branch, e.payload->>'branch' AS branch, MAX(e.created_at) AS pushed_at
 		 FROM events e
 		 JOIN repositories r ON r.id = e.repo_id
 		 WHERE e.actor_id = $1 AND e.event_type = 'push' AND e.created_at >= $2
@@ -202,7 +203,7 @@ func (s *EventStore) ListUnproposedPushes(ctx context.Context, userID int64, sin
 	var out []PushedBranch
 	for rows.Next() {
 		var b PushedBranch
-		if err := rows.Scan(&b.OwnerName, &b.RepoName, &b.DefaultBranch, &b.Branch, &b.PushedAt); err != nil {
+		if err := rows.Scan(&b.RepoID, &b.OwnerName, &b.RepoName, &b.DefaultBranch, &b.Branch, &b.PushedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, b)

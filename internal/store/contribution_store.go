@@ -70,6 +70,31 @@ func (s *ContributionStore) Standing(ctx context.Context, repoID, userID int64) 
 	return st, nil
 }
 
+// Must match ContributionService.WouldRefuse for pull requests, outside admin mode.
+func (s *ContributionStore) MayOpenPulls(ctx context.Context, userID int64, repoIDs []int64) ([]int64, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT r.id FROM repositories r LEFT JOIN repo_contribution_levels l ON l.repo_id = r.id
+		 WHERE r.id = ANY($2) AND (`+ownedBy("r", "$1")+` OR `+notBanned("r.id", "$1")+` AND (
+		   COALESCE(l.pull_requests, 'everyone') = 'everyone'
+		   OR l.pull_requests = 'approved' AND EXISTS (SELECT 1 FROM repo_approved_contributors a WHERE a.repo_id = r.id
+		     AND (a.user_id = $1 OR a.team_id IN (SELECT team_id FROM team_members WHERE user_id = $1)))
+		   OR EXISTS (SELECT 1 FROM permissions p WHERE p.repo_id = r.id AND p.user_id = $1 AND p.role IN ('writer', 'admin'))
+		   OR `+teamGrants("r", "$1", "'writer', 'admin'")+`))`, userID, repoIDs)
+	if err != nil {
+		return nil, fmt.Errorf("contribution may open pulls: %w", err)
+	}
+	defer rows.Close()
+	var out []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
+
 func (s *ContributionStore) ListApproved(ctx context.Context, repoID int64) ([]model.ApprovedContributor, error) {
 	return listApprovedContributors(ctx, s.db, repoID)
 }

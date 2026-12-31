@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/adminmode"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -107,6 +108,14 @@ func (s *ContributionService) WouldRefuse(ctx context.Context, repo *model.Repos
 		return s.refusesStrangers(ctx, repo, action)
 	}
 	return s.check(ctx, repo, *viewerID, action, nil, false)
+}
+
+// MayOpenPulls answers WouldRefuse for many repositories in one query.
+func (s *ContributionService) MayOpenPulls(ctx context.Context, userID int64, repoIDs []int64) ([]int64, error) {
+	if s == nil || adminmode.Active(ctx, userID) {
+		return repoIDs, nil
+	}
+	return s.store.MayOpenPulls(ctx, userID, repoIDs)
 }
 
 func (s *ContributionService) WouldRefuseComment(ctx context.Context, repo *model.Repository, viewerID *int64, on model.CommentSubject) error {
