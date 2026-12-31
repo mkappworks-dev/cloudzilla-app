@@ -70,7 +70,7 @@ func TestRetryPending_SkipsADisabledHook(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	svc.deferToRetry(context.Background(), *wh, "push", []byte(`{}`), model.WebhookSubject{})
+	svc.deferToRetry(context.Background(), *wh, "push", []byte(`{}`), model.WebhookSubject{}, time.Now())
 	testutil.Exec(t, db, `UPDATE webhooks SET active = FALSE WHERE id = $1`, wh.ID)
 
 	if err := svc.RetryPending(context.Background()); err != nil {

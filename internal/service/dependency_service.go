@@ -43,6 +43,10 @@ func (s *DependencyService) ParseAndStore(ctx context.Context, repo *model.Repos
 		{"Gemfile", parseGemfile, "rubygems"},
 	}
 
+	// Builds between v0.13.0 and v0.14.0 could make a private branch the default one.
+	if s.code.refAccess.isPrivate(ctx, repo.ID, repo.DefaultBranch) {
+		return s.dep.Replace(ctx, repo.ID, nil, nil)
+	}
 	commit, _, err := s.code.ResolveRef(ctx, FullView(repo), repo.DefaultBranch)
 	switch {
 	case errors.Is(err, ErrEmptyRepo), errors.Is(err, ErrRefNotFound):

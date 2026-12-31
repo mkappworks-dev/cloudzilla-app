@@ -146,11 +146,18 @@ func (v *PushVet) Check(cmd *packp.Command) error {
 		}
 		return err
 	}
+	v.move = refMove{}
+	// The ref hasn't moved yet, so a panic in the scan can undo the move.
+	accepted := false
+	defer func() {
+		if !accepted {
+			move.settle(false)
+		}
+	}()
 	if err := v.scan.Check(v.ctx, cmd); err != nil {
-		move.settle(false)
 		return err
 	}
-	v.move = move
+	v.move, accepted = move, true
 	return nil
 }
 
@@ -171,6 +178,9 @@ func (v *PushVet) Settled(cmd *packp.Command, moved bool) {
 	}
 }
 
+// Abandoned ends what Check began when nothing says whether the ref moved.
+func (v *PushVet) Abandoned(*packp.Command) { v.move.release() }
+
 func (v *PushVet) Options(options []string) {
 	for _, o := range options {
 		if o == "private" {
@@ -189,7 +199,7 @@ func (v *PushVet) Messages() []string { return v.messages }
 
 func (v *PushVet) Server() transport.Transport {
 	st, sees := v.view.Transport(v.ctx, v.gitRepo)
-	return gittransport.NewServer(st, gittransport.Hooks{Vet: v.Check, Settled: v.Settled, SeesCommit: sees})
+	return gittransport.NewServer(st, gittransport.Hooks{Vet: v.Check, Settled: v.Settled, Abandoned: v.Abandoned, SeesCommit: sees})
 }
 
 func (v *PushVet) Scan() *PushScan { return v.scan }

@@ -25,6 +25,8 @@ var (
 	ErrOtherInviteList  = errors.New("some of these commits belong to a private branch with another invite list")
 	ErrOnlyNewIsPrivate = errors.New("the private option only works for a new branch; use Make private for an existing one")
 	ErrDefaultPrivate   = errors.New("the default branch can't be private")
+	ErrBranchHasRule    = errors.New("only a repository administrator can make this branch private: a branch rule covers it or a branch built on it")
+	ErrOthersBuildOnIt  = errors.New("only a repository administrator can make this branch private: somebody else's branch or pull request uses it")
 	// Only for somebody who sees the pull request.
 	ErrNameHasPrivatePull = errors.New("an open private pull request uses this branch name; close it or choose another name")
 	ErrViewChanged        = errors.New("the repository changed meanwhile; try again")
@@ -35,7 +37,7 @@ var (
 var ErrPublishUnconfirmed = errors.New("this merge shows private commits to more people; confirm it with publish_private")
 
 func isPublishRefusal(err error) bool {
-	for _, target := range []error{ErrWouldPublish, ErrTagWouldPublish, ErrOtherInviteList, ErrOnlyNewIsPrivate, ErrDefaultPrivate, ErrNoPrivateOwner, ErrNameHasPrivatePull, ErrViewChanged, ErrRefNameUnavailable} {
+	for _, target := range []error{ErrWouldPublish, ErrTagWouldPublish, ErrOtherInviteList, ErrOnlyNewIsPrivate, ErrDefaultPrivate, ErrBranchHasRule, ErrOthersBuildOnIt, ErrNoPrivateOwner, ErrNameHasPrivatePull, ErrViewChanged, ErrRefNameUnavailable} {
 		if errors.Is(err, target) {
 			return true
 		}
@@ -49,6 +51,15 @@ type refMove struct {
 	// Whether the branch is private, or was until this delete.
 	private bool
 	settle  func(moved bool)
+	unlock  func()
+}
+
+// release lets go of the lock without settling, for a panic: whether the ref moved isn't known then, and undoing the row
+// of a branch that was written would show it to everybody. It does nothing after settle.
+func (m refMove) release() {
+	if m.unlock != nil {
+		m.unlock()
+	}
 }
 
 // beginMove decides what a ref update does to private commits, and writes the row that hides a new branch before its
@@ -65,13 +76,19 @@ func (s *RefAccessService) beginMove(ctx context.Context, v RefView, git *gogit.
 	}
 	lock := s.moveLock(v.repo.ID)
 	lock.Lock()
+	unlock, decided := sync.OnceFunc(lock.Unlock), false
+	defer func() {
+		if !decided {
+			unlock()
+		}
+	}()
 	m, err := s.decideMove(ctx, v, git, cmd, private)
 	if err != nil {
-		lock.Unlock()
 		return refMove{}, err
 	}
-	return refMove{notice: m.notice, private: m.private, settle: func(moved bool) {
-		defer lock.Unlock()
+	decided = true
+	return refMove{notice: m.notice, private: m.private, unlock: unlock, settle: func(moved bool) {
+		defer unlock()
 		m.settle(moved)
 	}}, nil
 }
@@ -290,6 +307,20 @@ func (s *RefAccessService) decideMove(ctx context.Context, v RefView, git *gogit
 			}
 			want, named = list, list
 		}
+		if private {
+			// The caller's copy may be from before the default branch changed.
+			now, err := s.repos.repos.GetByID(ctx, v.repo.ID)
+			if err != nil {
+				return open, err
+			}
+			if name == now.DefaultBranch {
+				return open, ErrDefaultPrivate
+			}
+		}
+		// The name of a deleted branch on its own list was private before.
+		if err := s.refuseNewPrivate(ctx, v, name, want == 0); err != nil {
+			return open, err
+		}
 	}
 	if !exists && (len(held) > 1 || len(held) == 1 && want != 0) {
 		if held, err = s.narrowed(ctx, v, git, live, cmd.New, held, want); err != nil {
@@ -336,6 +367,56 @@ func (s *RefAccessService) decideMove(ctx context.Context, v RefView, git *gogit
 		}
 	}
 	return m, err
+}
+
+// refuseNewPrivate holds a new branch to the rule for making one private, for somebody who can't manage the repository.
+func (s *RefAccessService) refuseNewPrivate(ctx context.Context, v RefView, name string, newName bool) error {
+	var user int64
+	if v.viewer != nil {
+		user = *v.viewer
+	}
+	if user != 0 && s.repos.CanManage(ctx, v.repo, user) {
+		return nil
+	}
+	if newName {
+		if err := s.refuseRuled(ctx, v.repo.ID, []string{name}); err != nil {
+			return err
+		}
+	}
+	others, err := s.lists.HidesOthersPulls(ctx, v.repo.ID, user, []string{name}, true)
+	if err == nil && others {
+		return ErrOthersBuildOnIt
+	}
+	return err
+}
+
+func (s *RefAccessService) refuseRuled(ctx context.Context, repoID int64, branches []string) error {
+	ruled, err := s.rules.ProtectedAmong(ctx, repoID, branches)
+	if err != nil {
+		return err
+	}
+	for _, name := range branches {
+		if ruled[name] {
+			return ErrBranchHasRule
+		}
+	}
+	return nil
+}
+
+// branchMoved only logs a failure: without its row the branch counts as somebody else's.
+func (s *RefAccessService) branchMoved(ctx context.Context, repoID, userID int64, name string, from, to plumbing.Hash) {
+	if s == nil || repoID == 0 {
+		return
+	}
+	sha := func(h plumbing.Hash) string {
+		if h.IsZero() {
+			return ""
+		}
+		return h.String()
+	}
+	if err := s.lists.BranchMoved(context.WithoutCancel(ctx), repoID, userID, name, sha(from), sha(to)); err != nil {
+		slog.Error("branch pusher not recorded", "repo_id", repoID, "error", err)
+	}
 }
 
 // newList is the list made for this branch, or 0.
@@ -477,8 +558,12 @@ func (s *CodeService) moveRefTold(ctx context.Context, v RefView, repo *gogit.Re
 	if err != nil {
 		return false, err
 	}
+	defer m.release()
 	err = move()
 	m.settle(err == nil)
+	if err == nil && to.IsZero() && name.IsBranch() {
+		s.refAccess.branchMoved(ctx, v.repoID(), 0, name.Short(), plumbing.ZeroHash, to)
+	}
 	return m.private, err
 }
 

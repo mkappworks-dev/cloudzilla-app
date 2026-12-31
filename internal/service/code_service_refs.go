@@ -166,12 +166,20 @@ func (s *CodeService) CreateBranchAt(ctx context.Context, v RefView, name string
 
 // createRef runs the checks once a private branch has its row, so that what they record is on its Invite list.
 func (s *CodeService) createRef(ctx context.Context, v RefView, repo *gogit.Repository, name plumbing.ReferenceName, to plumbing.Hash, checks []RefCheck) error {
-	return s.moveRef(ctx, v, repo, name, to, func() error {
+	err := s.moveRef(ctx, v, repo, name, to, func() error {
 		if err := runChecks(repo, plumbing.ZeroHash, to, checks); err != nil {
 			return err
 		}
 		return repo.Storer.SetReference(plumbing.NewHashReference(name, to))
 	})
+	if err == nil && name.IsBranch() {
+		var creator int64
+		if v.viewer != nil {
+			creator = *v.viewer
+		}
+		s.refAccess.branchMoved(ctx, v.repoID(), creator, name.Short(), plumbing.ZeroHash, to)
+	}
+	return err
 }
 
 func (s *CodeService) ResolveBranchOrTag(ctx context.Context, v RefView, short string) (*object.Commit, plumbing.ReferenceName, error) {
