@@ -13,7 +13,6 @@ import (
 func TestDeadlock_TheTransactionThatPostgresEndsRunsAgain(t *testing.T) {
 	t.Parallel()
 	const lockPull, lockRepo = `SELECT 1 FROM pull_requests WHERE id = $1 FOR UPDATE`, `SELECT 1 FROM repositories WHERE id = $1 FOR UPDATE`
-	moves := 0
 	offer := func(t *testing.T, f *pullsFixture) int64 {
 		return f.id(t, `INSERT INTO repo_transfers (repo_id, requester_id, recipient_id, expires_at) VALUES ($1, $2, $3, NOW() + INTERVAL '1 day') RETURNING id`,
 			f.repo, f.owner, f.actor)
@@ -74,6 +73,12 @@ func TestDeadlock_TheTransactionThatPostgresEndsRunsAgain(t *testing.T) {
 		{"accepting a transfer", func(t *testing.T, f *pullsFixture) (string, int64, string, int64, func(context.Context) error) {
 			owner, name, recipient := names(t, f)
 			id := offer(t, f)
+			moves := 0
+			t.Cleanup(func() {
+				if moves != 1 {
+					t.Errorf("the directories moved %d times", moves)
+				}
+			})
 			return `SELECT 1 FROM repo_transfers WHERE id = $1 FOR UPDATE`, id, lockRepo, f.repo, func(ctx context.Context) error {
 				return store.NewRepoTransferStore(f.db).Accept(ctx, id, f.actor, owner, name, recipient, func() error { moves++; return nil })
 			}
@@ -103,8 +108,5 @@ func TestDeadlock_TheTransactionThatPostgresEndsRunsAgain(t *testing.T) {
 				t.Errorf("done %d times", n)
 			}
 		})
-	}
-	if moves != 1 {
-		t.Errorf("the directories moved %d times", moves)
 	}
 }
