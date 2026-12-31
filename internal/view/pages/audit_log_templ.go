@@ -426,7 +426,7 @@ func AuditLog(data view.AuditLogData) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					if details := auditDetails(e.Metadata); len(details) > 0 {
+					if details := auditDetails(e.Action, e.Metadata); len(details) > 0 {
 						templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 38, "<div class=\"text-xs\">")
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
@@ -521,7 +521,7 @@ func AuditLog(data view.AuditLogData) templ.Component {
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					if details := auditDetails(e.Metadata); len(details) > 0 {
+					if details := auditDetails(e.Action, e.Metadata); len(details) > 0 {
 						templ_7745c5c3_Err = auditDetailList(details).Render(ctx, templ_7745c5c3_Buffer)
 						if templ_7745c5c3_Err != nil {
 							return templ_7745c5c3_Err
