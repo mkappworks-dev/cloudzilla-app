@@ -1,10 +1,12 @@
 # Signed commits
 
 Cloudzilla reads the signature on a commit and badges it. An unsigned or unverified commit pushes and merges like any
-other, unless a [branch rule](./pr-merge.md) sets `require_signed_commits`: then a push or merge that brings one is
-refused. There are two sources of signed commits: a person signing with a GPG or SSH key registered on their account,
-and the server signing the commits it writes itself with an instance key
-([ADR 0002](./adr/0002-instance-signs-server-made-commits.md)).
+other, unless a [branch rule](./pr-merge.md) sets `require_signed_commits`. Then a push or merge that brings one is
+refused. There are two sources of signed commits:
+
+- A person signs with a GPG or SSH key registered on their account.
+- The server signs the commits it writes itself with an instance key
+  ([ADR 0002](./adr/0002-instance-signs-server-made-commits.md)).
 
 ## Statuses
 
@@ -46,48 +48,54 @@ does not apply: its committer is the instance, not an account.
 ### The email rule
 
 A valid signature from an account's key is `verified` only when the committer email is one of that account's verified
-emails: the primary address if verified, the verified additional emails (`user_emails`), and the noreply address
-`<id>+<username>@users.noreply.<host>` (only the id is compared, so one minted under an earlier username or base URL
-also counts). For a GPG key the email must also be a UID email of the key. A UID email that is not verified on the
-account is listed under Settings as "not on your account" and does not count. An SSH key carries no emails, so only the
-account check applies.
+emails:
+
+- the primary address if verified;
+- the verified additional emails (`user_emails`);
+- the noreply address `<id>+<username>@users.noreply.<host>` (only the id is compared, so one minted under an earlier
+  username or base URL also counts).
+
+For a GPG key the email must also be a UID email of the key. A UID email that is not verified on the account is listed
+under Settings as "not on your account" and does not count. An SSH key carries no emails, so only the account check
+applies.
 
 The committer email is read, not the author email, because that is the one git matches against the signer.
 
 ### Keys, expiry and removal
 
-- A GPG signature is matched by its issuer key ID (the issuer subpacket, else the tail of the issuer fingerprint) to a
-  stored primary key or to a subkey with the signing flag. The signature itself is checked with the stored armored key.
+- A GPG signature is matched by its issuer key ID to a stored primary key or to a subkey with the signing flag. The
+  issuer key ID is the issuer subpacket, else the tail of the issuer fingerprint. The signature itself is checked with
+  the stored armored key.
 - An SSH signature is matched by the SHA256 fingerprint of the public key inside the SSHSIG blob (namespace `git`) and
   verified with the stored key. The hardware-key touch flag is not required, because `ssh-keygen -Y sign` can be told to
-  skip it, so a `no-touch-required` signature verifies.
+  skip it. So a `no-touch-required` signature verifies.
 - Expiry is judged at the commit's committer date, not at the time of viewing: a commit signed before its key expired
   stays Verified. A subkey is also bounded by its own expiry, removal and revocation.
-- **Remove and Revoke.** Removing a key (Settings, or `DELETE`) keeps its row with `removed_at` set: it still verifies
+- **Remove and Revoke.** Removing a key (Settings, or `DELETE`) keeps its row with `removed_at` set. It still verifies
   commits whose committer date is before that moment, and later ones are `unverified` (`key_removed`). Use it when you
   stop using a key. Revoking a key marks it compromised: every commit by it, past and future, is `unverified`
   (`key_revoked`). Revoking is final and works on active and removed keys. Both keep the fingerprint registered to the
   account, so nobody else can claim it. A removed key can be restored (password step-up); a revoked one cannot. Only a
   deleted row (account deletion, `revoke-credentials`) gives `no_key`.
 - **Updating a GPG key.** Posting an armored block whose fingerprint you already own refreshes the stored key, subkeys,
-  UID emails and expiry in place, so a new expiry or a revocation certificate needs no delete and re-add. An expired or
+  UID emails and expiry in place. So a new expiry or a revocation certificate needs no delete and re-add. An expired or
   revoked block is accepted for your own key. A revocation never un-happens: an update cannot clear `revoked_at`, nor a
   subkey's. Posting the block of a removed key restores it unless the block itself revokes it.
-- **Revocation reasons.** The reason code in an uploaded OpenPGP revocation decides: _superseded_ or _retired_ is a
-  removal dated at the revocation signature (earlier commits stay Verified); _compromised_, _no reason_ or anything else
+- **Revocation reasons.** The reason code in an uploaded OpenPGP revocation decides. _Superseded_ or _retired_ is a
+  removal dated at the revocation signature (earlier commits stay Verified). _Compromised_, _no reason_ or anything else
   is a revocation. The same split applies to each subkey. A new key whose block is already revoked is still refused.
-  Cloudzilla never fetches keys from a keyserver, so a revocation published elsewhere only counts once you upload it or
+  Cloudzilla never fetches keys from a keyserver. A revocation published elsewhere only counts once you upload it or
   press Revoke.
 - **Accepted cost.** The committer date is set by the committer, so "signed before expiry" and "signed before removal"
-  can be forged: whoever holds an expired or removed key can back-date a commit and it will read Verified. Closing this
+  can be forged. Whoever holds an expired or removed key can back-date a commit and it will read Verified. Closing this
   needs a trusted timestamp, which a signed commit does not have. We accept it; a key that may be in someone else's
   hands is what Revoke is for.
 
 ## Signing keys
 
 Signing keys are separate from SSH authentication keys. `ssh_keys`, its MD5 fingerprint lookup on every handshake and
-the deploy-key uniqueness rule are untouched, and the same SSH public key may be registered as both: a signing key is
-never a way to push, and an auth key never makes a commit Verified. See
+the deploy-key uniqueness rule are untouched. The same SSH public key may be registered as both. A signing key is never
+a way to push, and an auth key never makes a commit Verified. See
 [git-transport](./git-transport.md#ssh-key-management).
 
 Migration `130_create_signing_keys.sql`, plus `132_signing_key_removal.sql` (`removed_at` on all three key tables,
@@ -102,41 +110,44 @@ Migration `130_create_signing_keys.sql`, plus `132_signing_key_removal.sql` (`re
 
 Rules, enforced by `SigningKeyService` and the handlers in `internal/handler/signing_key_handler.go`:
 
-- A key belongs to one account instance-wide: a fingerprint (or a subkey ID) registered to another account is a `409`
+- A key belongs to one account instance-wide. A fingerprint (or a subkey ID) registered to another account is a `409`
   ("registered to another account", naming no owner), and so is one you revoked. Posting a key you already own updates
   it (GPG) or returns it (SSH); only a lost race between two adds says "already on your account".
-- Adding needs the same step-up as `POST /api/v1/user/keys` (password, plus a TOTP or email code where the account has
-  them) and is audit-logged (`user.gpg_key.add|update|delete|revoke|restore` and the `user.ssh_signing_key.*` twins).
+- Adding needs the same step-up as `POST /api/v1/user/keys`: password, plus a TOTP or email code where the account has
+  them. It is audit-logged (`user.gpg_key.add|update|delete|revoke|restore` and the `user.ssh_signing_key.*` twins).
   Remove and Revoke need no step-up; Restore does, because it re-arms a key.
 - The endpoints are session-only: a personal access token cannot add, change or remove a signing key. See
   [access-control](./access-control.md#token-scopes).
-- A GPG key that is private or garbage is refused; a new key that is already expired, already revoked or has no
-  signing-capable key is too (an update of your own key accepts an expired or revoked block).
+- A GPG key that is private or garbage is refused. So is a new key that is already expired, already revoked or has no
+  signing-capable key. (An update of your own key accepts an expired or revoked block.)
 - Account deletion cascades the account's signing keys, so their commits fall to `unverified`. The admin action
-  `revoke-credentials` deletes them too, and the [data export](./api-reference.md) includes their public parts and their
+  `revoke-credentials` deletes them too. The [data export](./api-reference.md) includes their public parts and their
   `removed_at` and `revoked_at` (`ssh_signing_keys.json`).
 
 Routes are listed in [api-reference](./api-reference.md#signing-keys): `GET/POST/DELETE /api/v1/user/gpg_keys` and
 `/api/v1/user/ssh_signing_keys`, with HTMX variants for the Settings page. The UI is **Settings → Signing keys**
-(`/settings#signing-keys`): the GPG list with each UID email marked "Verified email" or "not on your account", the SSH
-list (tagged when the same key is also an auth key), and an add dialog that switches between the two.
+(`/settings#signing-keys`). It has:
+
+- the GPG list, with each UID email marked "Verified email" or "not on your account";
+- the SSH list, tagged when the same key is also an auth key;
+- an add dialog that switches between the two.
 
 ### Key squatting
 
 Registering a key needs no proof that you hold the private key, so someone can register a victim's public key first. The
 victim cannot add it, and without a rule their commits would read Partially verified with the squatter named. The
-`other_user` reason closes that: when the committer email is verified on a different account than the key's owner, the
+`other_user` reason closes that. When the committer email is verified on a different account than the key's owner, the
 commit is `unverified`, with no signer and no key label shown. The check is one batched email-owner query per page, run
 only when a commit failed the email rule.
 
 - **Accepted gap.** If the committer email is verified on no account at all, `other_user` cannot tell a squat from a
-  real owner who has not verified that address, so the commit stays `partially_verified` and names the key's owner. The
+  real owner who has not verified that address. So the commit stays `partially_verified` and names the key's owner. The
   popover says the email is unverified on that account.
 - **Declined.** Proof of possession on add (a signed server challenge), the same key on several accounts, and an admin
   reassign feature. Revisit proof of possession if squatting is seen in the wild.
 - **Runbook.** Find the holder with a SQL lookup of the fingerprint in `gpg_keys`, `gpg_subkeys` or `ssh_signing_keys`.
   Run `revoke-credentials` on that account, which frees the key but also deletes its PATs, SSH keys and OAuth
-  authorizations, or delete the account when it is not a real user. The owner can then add the key.
+  authorizations. When it is not a real user, you can delete the account instead. The owner can then add the key.
 
 ## Where the badge shows
 
@@ -147,15 +158,19 @@ no webhook field. The popover shows the signer, key kind, key label, fingerprint
 
 ## Instance signing
 
-Merges, squashes, rebase merges, fork syncs, branch updates, suggestion commits, web file edits and deletes, wiki saves
-and a repository's initial commit are written by the server. Each of them (`serverCommitter.store` in
-`internal/service/server_commit.go`) keeps the acting user as **author** and sets the **committer** to
-`Cloudzilla <noreply@<host>>`, where host comes from `server.base_url`, then signs the commit with the instance key.
+The server writes these commits: merges, squashes, rebase merges, fork syncs, branch updates, suggestion commits, web
+file edits and deletes, wiki saves and a repository's initial commit. For each of them, `serverCommitter.store` in
+`internal/service/server_commit.go`:
+
+1. keeps the acting user as **author**;
+2. sets the **committer** to `Cloudzilla <noreply@<host>>`, where host comes from `server.base_url`;
+3. signs the commit with the instance key.
+
 Contributor stats, "authored by" lines and notifications read the author, so credit is unchanged. Older server-made
 commits, whose committer is the user, are not rewritten or backfilled and stay unsigned.
 
 A restack is the exception: it copies people's commits, so it keeps each author and signs a copy only when the original
-was verified. That holds for a copy whose conflict somebody answered in the browser, which also names them in a
+was verified. That holds for a copy whose conflict somebody answered in the browser. Such a copy also names them in a
 `Co-authored-by` trailer when they are not the author. See [stacked-prs](./stacked-prs.md).
 
 The key is Ed25519, signed as SSHSIG with namespace `git` (`InstanceSigner`, `internal/service/instance_signer.go`). Its
@@ -166,10 +181,10 @@ generated the first time something needs to sign, not at startup, and a concurre
 ### Rotation
 
 **Admin → Settings → Commit signing** (`/admin/settings#commit-signing`) shows the active key's fingerprint and public
-key and a **Rotate key** button (`POST /api/v1/admin/signing-key/rotate`, superadmin, behind the identity confirmation
-step-up, audit action `admin.signing_key.rotate`). Rotation retires the active row and creates a new one. Retired public
-keys stay trusted for verification, so commits signed before a rotation stay Verified. Rotation is manual; there is no
-automatic schedule.
+key and a **Rotate key** button. The button calls `POST /api/v1/admin/signing-key/rotate` (superadmin, behind the
+identity confirmation step-up, audit action `admin.signing_key.rotate`). Rotation retires the active row and creates a
+new one. Retired public keys stay trusted for verification, so commits signed before a rotation stay Verified. Rotation
+is manual; there is no automatic schedule.
 
 ### Verifying with git: `allowed_signers`
 
@@ -190,8 +205,8 @@ After a rotation add the new key as another line; keep the old lines for old com
 
 ### With no `security.secret_key`
 
-Without the key there is nowhere safe to keep the private half. The server logs a startup warning, server-made commits
-still get the instance committer but are stored **unsigned**, and the admin page says why. Nothing blocks a merge or an
+Without the key there is nowhere safe to keep the private half. The server logs a startup warning, and the admin page
+says why. Server-made commits still get the instance committer but are stored **unsigned**. Nothing blocks a merge or an
 edit. Setting the key and restarting is enough: the signing key is then generated on first use.
 
 Losing or changing `security.secret_key` makes the stored private key unreadable (the admin page shows "sealed under a

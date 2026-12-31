@@ -10,10 +10,11 @@ and confirmation prompts treat SSO accounts, see [access-control](./access-contr
 
 ## Settings
 
-A provider turns on only when the settings sign-in needs are saved (`model.SSOSettingsReady`), and a save cannot clear
-one of them while the provider is on (`ErrSSOIncomplete`). Saving leaves the provider on or off; the switch on its card
+A provider turns on only when the settings sign-in needs are saved (`model.SSOSettingsReady`). While the provider is on,
+a save cannot clear one of them (`ErrSSOIncomplete`). Saving leaves the provider on or off; the switch on its card
 (`POST /api/v1/admin/sso/{provider}/enabled`) changes that alone. Saving and switching both ask the superadmin to
-confirm with their password (and 2FA code), because whoever controls the directory or IdP can sign in as its users.
+confirm with their password (and 2FA code). The reason is that whoever controls the directory or IdP can sign in as its
+users.
 
 | Provider | Required                                      | Optional                                             |
 | -------- | --------------------------------------------- | ---------------------------------------------------- |
@@ -41,15 +42,15 @@ The directory returns no email, so a new account gets `<username>@ldap.local`.
 ### Group mapping
 
 `group_map` holds one `role: group DN` per line, where the role is `superadmin` or `user`. The role comes first because
-a DN may hold a colon. A save checks every line, refuses a group mapped twice, and stores the lines trimmed. Because the
-groups are read from the account's own entry, a mapping needs a `bind_dn_tmpl` that makes a DN (one with an `=`); a UPN
+a DN may hold a colon. A save checks every line, refuses a group mapped twice, and stores the lines trimmed. The groups
+are read from the account's own entry, so a mapping needs a `bind_dn_tmpl` that makes a DN (one with an `=`). A UPN
 template such as `%s@corp.example.com` is refused.
 
 While the mapping is set, the Directory decides the instance role of every LDAP account, both ways:
 
 - After a successful bind, sign-in reads `memberOf` from the bound DN with a base-scope search (filter
-  `(objectClass=*)`, so no user input reaches a filter). It reads as the sync account when one is saved, since a
-  directory may hide `memberOf` from the user's own bind, and otherwise over the user's own connection.
+  `(objectClass=*)`, so no user input reaches a filter). When a sync account is saved, it reads as that account, since a
+  directory may hide `memberOf` from the user's own bind. Otherwise it reads over the user's own connection.
 - A member of any `superadmin` group is promoted; anyone else is demoted. A `user` line grants nothing beyond no line at
   all: it records that the group was considered. Only direct membership counts, as `memberOf` lists it (nested groups
   are out of scope). DNs compare case-insensitively, ignoring spaces around `,` and `=`.
@@ -61,29 +62,32 @@ While the mapping is set, the Directory decides the instance role of every LDAP 
   sign-in. A search that succeeds but returns no entry counts as failed: that is how an access-control rule answers.
 
 OpenLDAP fills `memberOf` only with the `memberof` overlay; Active Directory always does. Sign-in can't tell a hidden
-`memberOf` from an empty one, so without a sync account the user's own bind must be able to read it, or every LDAP
-superadmin is demoted at their next sign-in. Likewise, sync trusts the sync account's view: give it read access to every
-LDAP account's entry, since one it can't see is demoted as not found. A mapping with only `user` lines demotes every
-LDAP superadmin.
+`memberOf` from an empty one. So without a sync account, the user's own bind must be able to read it. If it can't, every
+LDAP superadmin is demoted at their next sign-in. Likewise, sync trusts the sync account's view. Give it read access to
+every LDAP account's entry, since one it can't see is demoted as not found. A mapping with only `user` lines demotes
+every LDAP superadmin.
 
 ### Periodic sync
 
 With `sync_bind_dn`, a sync password and `sync_interval_minutes` (0 or blank is off, otherwise 5 to 10080), roles follow
 the Directory without a sign-in. Without a sync account, roles change at sign-in only. The page says what 0 means beside
-the field, and every LDAP example sits under its field (`ssoExample`) rather than in a placeholder, so it stays while
-you type.
+the field. Every LDAP example sits under its field (`ssoExample`) rather than in a placeholder, so it stays while you
+type.
 
 - The sync password is sealed by `secretbox` (purpose `ldap-sync-password`) and stored base64 in the `sso_configs` JSONB
   as `sync_password`; saving one needs `security.secret_key`. The page never renders it: the field stays empty, its
-  placeholder says whether one is saved, and a blank field keeps it. Clearing `sync_bind_dn` drops it. A save that keeps
-  a saved password but changes host, port or TLS is refused until the password is typed again, so a saved password goes
-  only where it was saved for. A sync interval needs a group mapping and a sync account.
+  placeholder says whether one is saved, and a blank field keeps it. Clearing `sync_bind_dn` drops it. If a save keeps a
+  saved password but changes host, port or TLS, it is refused until the password is typed again. So a saved password
+  goes only where it was saved for. A sync interval needs a group mapping and a sync account.
 - `RunLDAPSync` checks every minute and runs when the interval has passed, and once at startup. A failed run is retried
   5 minutes later. Each instance keeps its own schedule; `pg_try_advisory_xact_lock` stops two runs overlapping.
-- A run binds once as the sync account, checks that it can read every mapped `superadmin` group (a group it can't see
-  ends the run: OpenLDAP answers `noSuchObject` for an entry hidden from the reader as for a missing one), and reads
-  `memberOf` and `userAccountControl` from every LDAP account's `sso_id` over that connection, before changing anything.
-  An account the Directory reports as `noSuchObject` (32), or that Active Directory marks disabled (bit 2 of
+- Before changing anything, a run does these steps over one connection:
+  1. It binds once as the sync account.
+  2. It checks that it can read every mapped `superadmin` group. A group it can't see ends the run, because OpenLDAP
+     answers `noSuchObject` for an entry hidden from the reader as for a missing one.
+  3. It reads `memberOf` and `userAccountControl` from every LDAP account's `sso_id`.
+
+- An account the Directory reports as `noSuchObject` (32), or that Active Directory marks disabled (bit 2 of
   `userAccountControl`), is demoted, never suspended. Any other error (connection, bind, any other result code) ends the
   run with no role changed.
 - A run that would demote every active LDAP superadmin is abandoned and audited as `sso.ldap.sync_abandon`: a moved or
@@ -92,17 +96,18 @@ you type.
 ### Test connection
 
 `POST /admin/sso/test` (`provider` and the settings form's fields) tries the settings as typed and saves nothing. It
-asks for the same password and 2FA confirmation as a save, because it binds with the saved sync password and makes the
-server connect where the form says. The answer is a list of checks, each passed or failed.
+asks for the same password and 2FA confirmation as a save. That is because it binds with the saved sync password and
+makes the server connect where the form says. The answer is a list of checks, each passed or failed.
 
-- LDAP: connects, binds as the sync account, and, with a test username and password typed for the test alone, signs in
-  as that user and shows the role their groups would give under the typed mapping. A typed sync password is used as is;
-  the saved one only when host, port and TLS equal the saved ones, and a check says when it was withheld.
+- LDAP: connects and binds as the sync account. With a test username and password, typed for the test alone, it also
+  signs in as that user. It then shows the role their groups would give under the typed mapping. A typed sync password
+  is used as is. The saved one is used only when host, port and TLS equal the saved ones, and a check says when it was
+  withheld.
 - SAML: checks the entity ID, that both URLs are absolute `http`/`https` URLs, and that the certificate parses and is
-  valid now. With an IdP metadata URL, it fetches the metadata (15 seconds, 1 MiB) through repository import's guarded
-  HTTP client, so a private address is refused unless `import.allow_local_networks` is on, and compares the
-  `IDPSSODescriptor`'s signing certificates and HTTP-Redirect `SingleSignOnService` with the form. The metadata is not
-  imported into the settings.
+  valid now. With an IdP metadata URL, it also fetches the metadata (15 seconds, 1 MiB) and compares two things with the
+  form: the `IDPSSODescriptor`'s signing certificates and its HTTP-Redirect `SingleSignOnService`. The fetch uses
+  repository import's guarded HTTP client, so a private address is refused unless `import.allow_local_networks` is on.
+  The metadata is not imported into the settings.
 
 ## SAML
 
@@ -114,9 +119,9 @@ exempt from CSRF because that cross-site POST carries no token: the signed asser
 - the status is success and the assertion's signature verifies against `idp_cert` (see Signature below);
 - `NotBefore` and `NotOnOrAfter` hold (an assertion with no expiry is valid for 5 minutes);
 - an `AudienceRestriction` names `entity_id` (a missing one fails too);
-- a bearer `SubjectConfirmationData` has a `Recipient` equal to `acs_url`, a `NotOnOrAfter` still ahead, and an
-  `InResponseTo` naming a request this instance made (see Request tracking below), or none when IdP-initiated sign-in is
-  allowed;
+- a bearer `SubjectConfirmationData` has a `Recipient` equal to `acs_url` and a `NotOnOrAfter` still ahead;
+- that `SubjectConfirmationData` has an `InResponseTo` naming a request this instance made (see Request tracking below),
+  or none when IdP-initiated sign-in is allowed;
 - it carries a `NameID`, which becomes the `sso_id`, and its format is not transient;
 - neither the assertion ID nor the request has been used before (`saml_used_assertions`, migration 037). Both are
   claimed with a single insert, so concurrent posts of one response sign in once.
@@ -125,19 +130,19 @@ exempt from CSRF because that cross-site POST carries no token: the signed asser
 
 The `AuthnRequest` ID carries its expiry (15 minutes) and an HMAC keyed from the JWT secret, so no pending requests are
 stored. Only the `InResponseTo` inside the signed assertion counts. When `acs_url` is `https` or `auth.cookie_secure` is
-on, a `SameSite=None; Secure` cookie also ties the request to the browser that started it, so an attacker can't hand
+on, a `SameSite=None; Secure` cookie also ties the request to the browser that started it. So an attacker can't hand
 their own response to someone else's browser. Over plain HTTP a browser won't send such a cookie, and that tie is
 absent.
 
 ### IdP-initiated sign-in
 
 An unsolicited response, one whose subject confirmation has no `InResponseTo`, is refused unless `allow_idp_initiated`
-is `true` (off by default). With it on, such a response signs in: there is no request to tie to a browser, so only the
+is `true` (off by default). With it on, such a response signs in. There is no request to tie to a browser, so only the
 assertion ID is claimed against replay. An `InResponseTo` that is present must still verify. `RelayState` is the
 post-sign-in destination only as a local path (`safeNextPath`); anything else lands on `/`.
 
-Turning it on opens login CSRF: anyone with an account at the IdP can get a response for themselves and post it from a
-page of their own, signing a visitor's browser in to Cloudzilla as the attacker. The settings page warns of it.
+Turning it on opens login CSRF. Anyone with an account at the IdP can get a response for themselves and post it from a
+page of their own. That signs a visitor's browser in to Cloudzilla as the attacker. The settings page warns of it.
 
 Confirmation by SAML ("Confirm with single sign-on") always needs a response to its own request, whatever the setting
 (`SAMLCallback.Reauth`).
@@ -147,8 +152,8 @@ Confirmation by SAML ("Confirm with single sign-on") always needs a response to 
 `nameid_format` is `unspecified` (the default), `emailAddress` or `persistent`. Unspecified sends no `NameIDPolicy` and
 leaves the choice to the IdP; the other two send `<samlp:NameIDPolicy Format="…" AllowCreate="true"/>` and list the
 format in SP metadata. A `transient` NameID is refused whatever the setting, because it changes on every sign-in and
-each one would create a new account. The `NameID` is the `sso_id` that links an account, so changing the format (at
-either end) changes it and orphans the accounts already linked; the settings page says so.
+each one would create a new account. The `NameID` is the `sso_id` that links an account. Changing the format (at either
+end) changes it and orphans the accounts already linked. The settings page says so.
 
 ### Encrypted assertions
 
@@ -156,12 +161,12 @@ either end) changes it and orphans the accounts already linked; the settings pag
 assertion is refused). Off refuses an encrypted assertion.
 
 Turning it on needs `security.secret_key` (`ErrSSONoSecretKey` otherwise). The first save with it on generates a
-3072-bit RSA keypair and a self-signed certificate: `sp_enc_cert` holds the certificate as base64 DER and `sp_enc_key`
-the PKCS #8 private key sealed by `secretbox` (purpose `saml-encryption-key`), both in the `sso_configs` JSONB, with no
-migration. Later saves keep the keypair, including through off and on again, and a submitted form can't replace it. A
-key sealed under a different `security.secret_key` can't be opened and is replaced on the next save, so the IdP needs
-the new certificate. The settings page shows the certificate while encryption is on, and SP metadata publishes it as
-`<md:KeyDescriptor use="encryption">` with its `EncryptionMethod`s, GCM first.
+3072-bit RSA keypair and a self-signed certificate. `sp_enc_cert` holds the certificate as base64 DER. `sp_enc_key`
+holds the PKCS #8 private key sealed by `secretbox` (purpose `saml-encryption-key`). Both are in the `sso_configs`
+JSONB, with no migration. Later saves keep the keypair, including through off and on again, and a submitted form can't
+replace it. A key sealed under a different `security.secret_key` can't be opened and is replaced on the next save, so
+the IdP needs the new certificate. The settings page shows the certificate while encryption is on, and SP metadata
+publishes it as `<md:KeyDescriptor use="encryption">` with its `EncryptionMethod`s, GCM first.
 
 Decryption is XML Encryption on the standard library and etree (`sso_saml_xmlenc.go`), with no extra dependency:
 
@@ -170,14 +175,15 @@ Decryption is XML Encryption on the standard library and etree (`sso_saml_xmlenc
 | Data          | AES-128-GCM, AES-256-GCM; AES-128-CBC, AES-256-CBC only in a signed Response | 3DES, AES-192, anything else |
 | Key transport | `xmlenc#rsa-oaep-mgf1p` and `xmlenc11#rsa-oaep`, with their digest and MGF   | RSA 1.5 (`xmlenc#rsa-1_5`)   |
 
-- CBC is decrypted only after the `Response`'s own signature verifies against `idp_cert`, under the same policy as an
-  assertion's (one signature, a reference to the Response's ID, no SHA-1), and only from the bytes that signature
-  covered ([ADR 7](./adr/0007-saml-cbc-needs-a-signed-response.md)). There is no switch to allow unsigned CBC.
+- CBC is decrypted only after the `Response`'s own signature verifies against `idp_cert`, and only from the bytes that
+  signature covered ([ADR 7](./adr/0007-saml-cbc-needs-a-signed-response.md)). The policy is the same as for an
+  assertion's signature: one signature, a reference to the Response's ID, no SHA-1. There is no switch to allow unsigned
+  CBC.
 - The `EncryptedKey` may sit in `EncryptedData`'s `KeyInfo` or beside `EncryptedData`; up to 4 are tried. A key that
   fails to unwrap is replaced by a random one, so it fails the same way as bad data.
 - `Assertion` and `EncryptedAssertion` count together: a response with anything but exactly one is refused, before and
   after decryption.
-- The decrypted assertion takes the namespace declarations in scope where the `EncryptedAssertion` was, then goes
+- The decrypted assertion takes the namespace declarations in scope where the `EncryptedAssertion` was. It then goes
   through the same signature policy and checks as a plain one: an unsigned assertion is refused even when encrypted.
 - Every decryption failure is `errSAMLDecrypt`; the browser sees "SAML authentication failed." as for any other refusal.
 
@@ -190,7 +196,7 @@ for [mapping groups](#mapping-groups-to-organizations-and-teams).
 ### Signature
 
 `verifySAMLResponse` checks the signature with [goxmldsig](https://github.com/russellhaering/goxmldsig) (exclusive C14N
-and the enveloped-signature transform), so a response from a real IdP such as Keycloak verifies whatever prefixes it
+and the enveloped-signature transform). So a response from a real IdP such as Keycloak verifies whatever prefixes it
 uses or where it declares them. Keep goxmldsig at v1.6.1 or later: v1.6.0 and earlier have security advisories. Only a
 signature on the assertion signs it in: a signed `Response` around an unsigned assertion is refused. (A Response
 signature is checked as well only to decrypt CBC; see Encrypted assertions.) Before the library runs, Cloudzilla refuses
@@ -244,18 +250,18 @@ on. If SAML is turned off later, SCIM keeps running so that suspensions still ar
    | Okta               | A SCIM 2.0 app integration with **OAuth bearer token** (header) authentication: base URL and token             |
    | authentik          | A SCIM provider (URL and token), set as the backchannel provider of the application that has the SAML provider |
 
-4. Check that the SCIM field chosen under **SAML NameID comes from** (`userName` by default, or `externalId`) holds the
-   same value the identity provider sends as the SAML `NameID`. Entra sends `userPrincipalName` as both by default. If
-   the two differ, provisioned people can't sign in.
+4. Find the SCIM field chosen under **SAML NameID comes from** (`userName` by default, or `externalId`). Check that it
+   holds the same value the identity provider sends as the SAML `NameID`. Entra sends `userPrincipalName` as both by
+   default. If the two differ, provisioned people can't sign in.
 5. Assign a few people first, then resolve what appears under **Needs attention** before assigning everyone.
 
-Once SCIM is on, a SAML sign-in no longer creates accounts, whatever `allow_registration` says: someone the identity
+Once SCIM is on, a SAML sign-in no longer creates accounts, whatever `allow_registration` says. Someone the identity
 provider hasn't provisioned is told to ask their administrator.
 
 ### Token
 
-Guard a SCIM token like an admin password. **Whoever holds a stolen one can create and suspend accounts, and together
-with an ordinary account at the identity provider can take over an ordinary account here**, by giving it their own
+Guard a SCIM token like an admin password. **Whoever holds a stolen one can create and suspend accounts. Together with
+an ordinary account at the identity provider, they can also take over an ordinary account here**, by giving it their own
 identity. That is inherent in SCIM. Superadmins are excluded (see [Superadmins](#superadmins)), and every change of
 identity is audited as `scim.user.identity` with the old and new values.
 
@@ -305,13 +311,13 @@ username gets no number.
 
 **Updates.** A new `userName` or `externalId` always changes the identity the person signs in with. The username follows
 as an ordinary [rename](./username-rename.md), without the limit on held names, unless somebody here chose another one
-meanwhile; a refused rename is listed and the request still succeeds. A new email applies only to an account without a
+meanwhile. A refused rename is listed and the request still succeeds. A new email applies only to an account without a
 password and arrives unverified. The email isn't derived again from a changed `userName`. A value counts as changed
 against what the identity provider last sent, so a person's own later edits survive a repeated `PUT`.
 
 **Suspension.** `active: false` and `DELETE` suspend the account like an admin does, so every
 [way in](./access-control.md#suspended-accounts) closes at once. `DELETE` also removes the SCIM and SAML link and the
-memberships its groups gave; the account, its repositories and its username stay, and only a superadmin deletes
+memberships its groups gave. The account, its repositories and its username stay, and only a superadmin deletes
 accounts. A suspension applies even when the rest of the same request is refused. `active: true` lifts only a suspension
 that SCIM made (`users.suspended_by_scim`); one made by an admin stays. The sole owner of an organization is suspended
 too: the audit entry names the organizations, and `/admin/organizations` lists them under **No active owner**.
@@ -321,8 +327,8 @@ too: the audit entry names the organizations, and `/admin/organizations` lists t
 SCIM may suspend a superadmin, lift its own suspension and change their group memberships. A new sign-in identity is
 `409` and waits for approval; a new email, name or username is not applied. The last active superadmin is never
 suspended: `409`, audited as `scim.user.suspend_refused`. Changing **SAML NameID comes from** relinks every provisioned
-account at once, superadmins included, so the form lists each superadmin's new value, and is refused if any account
-lacks one or a superadmin's changed since.
+account at once, superadmins included. So the form lists each superadmin's new value. The change is refused if any
+account lacks one, or if a superadmin's changed since.
 
 ### Needs attention
 
@@ -383,12 +389,12 @@ A superadmin maps a group at the identity provider to an organization or a team.
 **Synced members** have `synced` set on their `org_members` or `team_members` row and an **SSO** badge. Sync adds and
 removes only those: a member added by hand stays, with their role. Making a synced member an owner clears the mark, so
 sync never removes an owner. While a group of the current source gives a membership, removing it or leaving is refused
-with `409` on every route, since the next sync would restore it; change the group instead. That holds for a member added
-by hand who is also in the group, who has the badge too and stays when they leave the group. Switching the source, or
-turning it off, removes nobody, and deleting a mapping removes the people only it gave.
+with `409` on every route. The next sync would restore it, so change the group instead. That also holds for a member
+added by hand who is in the group too. They have the badge as well, and they stay when they leave the group. Switching
+the source, or turning it off, removes nobody, and deleting a mapping removes the people only it gave.
 
-With SAML, groups change only at sign-in. Someone removed from a group keeps the team until they next sign in, and a
-leaver who never does keeps it for good: suspend the account, or use SCIM.
+With SAML, groups change only at sign-in. Someone removed from a group keeps the team until they next sign in. A leaver
+who never does keeps it for good: suspend the account, or use SCIM.
 
 ## Routes
 
