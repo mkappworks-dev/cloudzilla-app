@@ -28,7 +28,7 @@
 ### Code
 
 - **Git hosting** over HTTP and SSH, with branches, private branches, tags and Git LFS
-- **Code browser** with blame, history, diffs, go to definition and find references
+- **Code browser** with blame, history, diffs, go to definition, find references, a file outline and symbol search
 - **Repositories**: templates, archiving, soft delete, a dependency graph, and editing, renaming and deleting files in
   the browser
 - **Import** from another host, with issues, pull requests, wiki, releases and packages from GitHub and GitLab, and
@@ -46,6 +46,7 @@
 - **Projects**: Kanban boards, milestones with progress, activity feeds
 - **Community**: wikis, discussions, gists, profile READMEs, topics, stars, forks, reactions, @mentions, saved replies,
   explore and trending
+- **Moderation**: limits on who can contribute, bans, and deleting issues, pull requests and discussions for good
 - **Organizations** with owner and member roles, and teams with their own repository access
 - **Notifications** in the app and by email, with watching and subscriptions
 
@@ -110,6 +111,10 @@ after `make migrate`. See [`cz-admin seed`](./docs/configuration.md#cz-admin-see
 | [docs/deployment.md](./docs/deployment.md)             | Docker quick start, env var overrides                                                   |
 | [docs/configuration.md](./docs/configuration.md)       | Config reference, env vars, `cz-admin` commands                                         |
 | [docs/access-control.md](./docs/access-control.md)     | Roles, setup, invites, sign-in, the IP allowlist                                        |
+| [docs/private-branches.md](./docs/private-branches.md) | Branches that only invited people see: who sees one, making one, merging                |
+| [docs/contributions.md](./docs/contributions.md)       | Who can open issues and pull requests, and bans                                         |
+| [docs/deleting.md](./docs/deleting.md)                 | Deleting issues, pull requests and discussions for good                                 |
+| [docs/code-navigation.md](./docs/code-navigation.md)   | Definitions, references, outline and symbol search, and how to turn them off            |
 | [docs/sso.md](./docs/sso.md)                           | LDAP and SAML sign-in, SCIM provisioning, group mapping                                 |
 | [docs/storage.md](./docs/storage.md)                   | Local and S3 backends, object layout, moving to S3                                      |
 | [docs/ci.md](./docs/ci.md)                             | Workflows, runs, `cz-runner`, secrets, fork approval                                    |
