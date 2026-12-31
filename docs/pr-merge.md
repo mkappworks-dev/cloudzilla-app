@@ -445,7 +445,8 @@ merge itself takes exactly that commit or fails with `ErrRefMoved`.
 
 Code owners come from CODEOWNERS on the pull request's **base** branch, so the head can't rewrite its own reviewers.
 
-- **Matching:** the last matching rule owns a path, and a rename counts both paths.
+- **Matching:** the last matching rule owns a path, and a rename counts both paths. A changed submodule counts by its
+  path.
 - **Approvals:** one approval from any owner of that rule is enough. Approvals count the way `CheckMerge` counts them
   for required reviews, so `ignore_stale_approvals` applies.
 - **Owners:** an owner is a username (a [former one](./username-rename.md) counts while it redirects). It can also be

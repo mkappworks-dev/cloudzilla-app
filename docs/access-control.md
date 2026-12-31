@@ -619,7 +619,7 @@ Open routes:
 | `repo:read`      | `GET`/`HEAD`, including CI runs, logs and artifacts under `.../actions/**`, and release files; git clone/fetch                                                                                                                     |
 | `repo:write`     | Everything, including creating repos, merging, applying suggestions, git push, and cancelling, re-running and dispatching CI runs under `.../actions/**`                                                                           |
 | `issues:write`   | Reads, plus writes under `.../issues/**`                                                                                                                                                                                           |
-| `pulls:write`    | Reads, plus writes under `.../pulls/**` and `.../stacks` — except merging, enabling auto-merge, applying a suggestion, and updating or restacking the branch                                                                       |
+| `pulls:write`    | Reads, plus writes under `.../pulls/**` and `.../stacks` — except merging, enabling auto-merge, applying a suggestion, updating or restacking the branch, resolving its conflicts, and `reveal`                                    |
 | `packages:read`  | Personal access tokens and device logins only: `GET`/`HEAD` under `/api/v1/repos/{owner}/{repo}/packages`, and the generic download `/{owner}/{repo}/packages/generic/{name}/{version}/{filename}`. Nothing else                   |
 | `packages:write` | Personal access tokens and device logins only: `packages:read`, plus writes under `/api/v1/repos/{owner}/{repo}/packages`. Nothing else                                                                                            |
 | `repo:admin`     | Personal access tokens only: `collaborators`, `keys`, `hooks`, `mirror`, `transfer` and `delete` under a repository, and `hooks`, `teams` writes, member changes, `transfer` and `delete` under `/api/v1/orgs/{org}`. Nothing else |
@@ -704,9 +704,11 @@ branch need `contents: write` and `pull-requests: write` together.
 
 #### Personal access tokens
 
-PATs get the same open routes and scopes as OAuth-app tokens. Being first-party doesn't give them more. Account, admin
-and repo or org administration stay session-only, so a PAT can't mint PATs, add SSH keys or signing keys, or turn off
-TOTP. Adding a signing key also needs the password step-up (see [signed-commits](./signed-commits.md#signing-keys)).
+PATs get the same open routes and scopes as OAuth-app tokens. Being first-party doesn't give them more. Account settings
+stay session-only, so a PAT can't mint PATs, add SSH keys or signing keys, or turn off TOTP. So does instance
+administration, except the audit log for `audit:read`. Of the tokens, only one with `repo:admin` opens repository and
+organization administration, on the routes in the table above. Adding a signing key also needs the password step-up (see
+[signed-commits](./signed-commits.md#signing-keys)).
 
 - `POST /api/v1/user/tokens` needs at least one scope, all of them known; otherwise `400`.
 - git sends a PAT as the HTTP Basic password, which `authMW` and `optAuthMW` never see. `resolveGitUser`
