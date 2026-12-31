@@ -146,7 +146,15 @@ func triggerToast(w http.ResponseWriter, detail map[string]string) {
 	w.Header().Set("HX-Trigger", string(payload))
 }
 
+// holdDiffSlot is for a page that shows diffs, which share a slot until render.
+func holdDiffSlot(r *http.Request) (held *http.Request, free func()) {
+	ctx, free := service.HoldDiffSlot(r.Context())
+	return r.WithContext(ctx), free
+}
+
 func (h *Handler) render(w http.ResponseWriter, r *http.Request, component templ.Component) {
+	// Or a client that reads slowly keeps others waiting.
+	service.FreeDiffSlot(r.Context())
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := component.Render(r.Context(), w); err != nil {
 		slog.Error("render failed", "error", err)

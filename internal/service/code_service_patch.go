@@ -10,12 +10,14 @@ import (
 	"mime"
 	"strconv"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	gogitdiff "github.com/go-git/go-git/v5/plumbing/format/diff"
 	"github.com/go-git/go-git/v5/plumbing/object"
+	"github.com/go-git/go-git/v5/plumbing/storer"
 )
 
 type PatchFormat int
@@ -27,8 +29,7 @@ const (
 
 const diffstatGraphWidth = 50
 
-// maxPatchSourceBytes bounds the blob bytes a patch download may diff: go-git holds every changed blob in memory
-// while it builds the patch, and the route is open to any reader.
+// maxPatchSourceBytes bounds the blob bytes a patch download may diff, because the route is open to any reader.
 var maxPatchSourceBytes int64 = 50 << 20
 
 // ErrPatchTooLarge is returned before anything is written when a commit's changed blobs exceed maxPatchSourceBytes.
@@ -51,7 +52,9 @@ func (s *CodeService) WriteCommitPatch(ctx context.Context, v RefView, sha strin
 	if err != nil {
 		return err
 	}
-	changes, err := firstParentChanges(ctx, repo, commit)
+	held, free := HoldDiffSlot(ctx)
+	defer free()
+	changes, err := firstParentChanges(held, repo, commit)
 	if errors.Is(err, ErrTreeTooLarge) {
 		return ErrPatchTooLarge
 	}
@@ -65,23 +68,34 @@ func (s *CodeService) WriteCommitPatch(ctx context.Context, v RefView, sha strin
 	if size > maxPatchSourceBytes {
 		return ErrPatchTooLarge
 	}
-	patch, err := changes.PatchContext(ctx)
+	rows, err := patchRows(held, repo.Storer, changes)
 	if err != nil {
 		return err
 	}
+	// A slow download must not keep the slot.
+	free()
 
-	out := bufio.NewWriter(w)
 	if format == PatchFormatMail {
 		var head bytes.Buffer
 		writeMailHeader(&head, commit)
-		writeDiffstat(&head, patch.FilePatches())
+		writeDiffstat(&head, rows)
 		head.WriteByte('\n')
-		if _, err := out.Write(head.Bytes()); err != nil {
+		if _, err := w.Write(head.Bytes()); err != nil {
 			return err
 		}
 	}
-	if err := patch.Encode(out); err != nil {
-		return err
+	out := bufio.NewWriter(w)
+	b := newDiffBudget(ctx, repo.Storer)
+	// A file patchRows accepted must not be refused halfway through the download.
+	b.fileBytes, b.fileTime, b.deadline = maxPatchSourceBytes, time.Hour, time.Now().Add(time.Hour)
+	for _, c := range changes {
+		var text bytes.Buffer
+		if err := b.encodePatch(ctx, c, &text); err != nil {
+			return err
+		}
+		if _, err := text.WriteTo(out); err != nil {
+			return err
+		}
 	}
 	if format == PatchFormatMail {
 		if _, err := out.WriteString("-- \nCloudzilla\n\n"); err != nil {
@@ -89,6 +103,46 @@ func (s *CodeService) WriteCommitPatch(ctx context.Context, v RefView, sha strin
 		}
 	}
 	return out.Flush()
+}
+
+func (b *diffBudget) encodePatch(ctx context.Context, c *object.Change, w io.Writer) error {
+	var free func()
+	b.ctx, free = HoldDiffSlot(ctx)
+	defer free()
+	old, now, err := b.sides(c)
+	if err != nil {
+		return err
+	}
+	var f FileDiff
+	chunks, err := b.fill(&f, old, now)
+	if err != nil {
+		return err
+	}
+	if f.TooLarge {
+		return ErrPatchTooLarge
+	}
+	return gogitdiff.NewUnifiedEncoder(w, gogitdiff.DefaultContextLines).Encode(changedFiles{changedFile{c, chunks}})
+}
+
+// patchRows refuses a file too large to compare with ErrPatchTooLarge.
+func patchRows(ctx context.Context, st storer.EncodedObjectStorer, changes object.Changes) ([]diffstatRow, error) {
+	b := newDiffBudget(ctx, st)
+	b.fileBytes = maxPatchSourceBytes
+	diff, err := b.count(changes)
+	if errors.Is(err, ErrDiffTooLarge) {
+		return nil, ErrPatchTooLarge
+	}
+	if err != nil {
+		return nil, err
+	}
+	rows := make([]diffstatRow, 0, len(changes))
+	for i, f := range diff.Files {
+		if f.TooLarge || f.Added+f.Deleted > maxDiffFileLines {
+			return nil, ErrPatchTooLarge
+		}
+		rows = append(rows, diffstatRow{change: changes[i], added: f.Added, deleted: f.Deleted, isBinary: f.IsBinary})
+	}
+	return rows, nil
 }
 
 // changedBlobBytes sums both sides of every change from the object headers alone (EncodedObject would inflate each
@@ -113,12 +167,18 @@ func changedBlobBytes(repo *gogit.Repository, changes object.Changes, limit int6
 	return total, nil
 }
 
-func firstParentPatch(ctx context.Context, repo *gogit.Repository, commit *object.Commit) (*object.Patch, error) {
+func changedLineCounts(ctx context.Context, repo *gogit.Repository, commit *object.Commit) (added, deleted int, err error) {
+	ctx, free := HoldDiffSlot(ctx)
+	defer free()
 	changes, err := firstParentChanges(ctx, repo, commit)
 	if err != nil {
-		return nil, err
+		return 0, 0, err
 	}
-	return changes.PatchContext(ctx)
+	diff, err := countChanges(ctx, repo.Storer, changes)
+	if err != nil {
+		return 0, 0, err
+	}
+	return diff.TotalAdded, diff.TotalDeleted, nil
 }
 
 func firstParentChanges(ctx context.Context, repo *gogit.Repository, commit *object.Commit) (object.Changes, error) {
@@ -185,44 +245,39 @@ func isASCII(s string) bool {
 }
 
 type diffstatRow struct {
+	change   *object.Change
 	name     string
 	added    int
 	deleted  int
 	isBinary bool
 }
 
-func writeDiffstat(buf *bytes.Buffer, fps []gogitdiff.FilePatch) {
-	rows := make([]diffstatRow, 0, len(fps))
+func writeDiffstat(buf *bytes.Buffer, rows []diffstatRow) {
 	var summary []string
 	nameWidth, maxChange, totalAdded, totalDeleted := 0, 0, 0, 0
-	for _, fp := range fps {
-		from, to := fp.Files()
-		row := diffstatRow{isBinary: fp.IsBinary()}
+	for i := range rows {
+		row := &rows[i]
+		from, to := row.change.From, row.change.To
+		row.name = to.Name
 		switch {
-		case from == nil:
-			row.name = to.Path()
-			summary = append(summary, fmt.Sprintf(" create mode %o %s", to.Mode(), to.Path()))
-		case to == nil:
-			row.name = from.Path()
-			summary = append(summary, fmt.Sprintf(" delete mode %o %s", from.Mode(), from.Path()))
+		case from.Name == "":
+			summary = append(summary, fmt.Sprintf(" create mode %o %s", to.TreeEntry.Mode, to.Name))
+		case to.Name == "":
+			row.name = from.Name
+			summary = append(summary, fmt.Sprintf(" delete mode %o %s", from.TreeEntry.Mode, from.Name))
 		default:
-			row.name = to.Path()
-			if from.Path() != to.Path() {
-				row.name = from.Path() + " => " + to.Path()
-				summary = append(summary, fmt.Sprintf(" rename %s => %s", from.Path(), to.Path()))
+			if from.Name != to.Name {
+				row.name = from.Name + " => " + to.Name
+				summary = append(summary, fmt.Sprintf(" rename %s => %s", from.Name, to.Name))
 			}
-			if from.Mode() != to.Mode() {
-				summary = append(summary, fmt.Sprintf(" mode change %o => %o %s", from.Mode(), to.Mode(), to.Path()))
+			if from.TreeEntry.Mode != to.TreeEntry.Mode {
+				summary = append(summary, fmt.Sprintf(" mode change %o => %o %s", from.TreeEntry.Mode, to.TreeEntry.Mode, to.Name))
 			}
-		}
-		if !row.isBinary {
-			row.added, row.deleted = countChunkLines(fp.Chunks())
 		}
 		totalAdded += row.added
 		totalDeleted += row.deleted
 		nameWidth = max(nameWidth, utf8.RuneCountInString(row.name))
 		maxChange = max(maxChange, row.added+row.deleted)
-		rows = append(rows, row)
 	}
 	countWidth := len(strconv.Itoa(maxChange))
 	for _, r := range rows {

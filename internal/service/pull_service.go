@@ -1,7 +1,6 @@
 package service
 
 import (
-	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -966,14 +965,14 @@ func (s *PullService) codeOwnersFor(ctx context.Context, v RefView, repo *model.
 	if len(rules) == 0 {
 		return nil
 	}
-	diff, err := s.code.GetPullDiff(ctx, v, base, head)
+	files, err := s.code.PullFiles(ctx, v, base, head)
 	if err != nil {
 		slog.Warn("suggest reviewers: pull diff lookup failed", "owner", repo.OwnerName, "repo", repo.Name, "error", err)
 		return nil
 	}
-	changed := make([]string, 0, len(diff.Files))
-	for _, f := range diff.Files {
-		changed = append(changed, cmp.Or(f.NewPath, f.OldPath))
+	changed := make([]string, 0, len(files))
+	for _, f := range files {
+		changed = append(changed, f.NewPath)
 	}
 	return s.code.MatchCodeOwners(ctx, rules, changed)
 }

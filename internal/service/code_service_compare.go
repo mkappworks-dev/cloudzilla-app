@@ -20,6 +20,8 @@ type Comparison struct {
 	Commits      []CommitSummary // newest first, at most compareCommitLimit
 	TotalCommits int
 	Diff         *PRDiffResult
+	// DiffTooLarge leaves Diff empty.
+	DiffTooLarge bool
 	Mergeability Mergeability
 }
 
@@ -167,6 +169,10 @@ func (s *CodeService) Compare(ctx context.Context, v, headView RefView, base, he
 		return nil, err
 	}
 	diff, err := diffCommits(ctx, repo, baseCommit, headCommit)
+	tooLarge := errors.Is(err, ErrDiffTooLarge)
+	if tooLarge {
+		diff, err = &PRDiffResult{}, nil
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -176,7 +182,7 @@ func (s *CodeService) Compare(ctx context.Context, v, headView RefView, base, he
 	}
 	highlightDiffsIn(repo, diff.Files)
 
-	out := &Comparison{TotalCommits: len(commits), Diff: diff, Mergeability: mergeability}
+	out := &Comparison{TotalCommits: len(commits), Diff: diff, DiffTooLarge: tooLarge, Mergeability: mergeability}
 	for _, c := range commits[:min(len(commits), compareCommitLimit)] {
 		out.Commits = append(out.Commits, summarizeCommit(c))
 	}

@@ -95,6 +95,8 @@ func (h *Handler) PageCompare(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	r, free := holdDiffSlot(r)
+	defer free()
 	data.Preview = h.comparePreview(r.Context(), refs, owner, repoName, hc, baseBranches, base, headBranch)
 	if data.Preview != nil && data.Preview.Missing != "" {
 		data.Preview, data.Unavailable = nil, true

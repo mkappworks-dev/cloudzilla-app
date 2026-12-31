@@ -428,14 +428,12 @@ func (s *CodeService) GetCodeFrequency(ctx context.Context, v RefView) ([]CodeFr
 		if _, ok := buckets[ws]; !ok {
 			buckets[ws] = &weekStat{}
 		}
-		patch, err := firstParentPatch(ctx, repo, c)
+		added, deleted, err := changedLineCounts(ctx, repo, c)
 		if err != nil {
 			return ctx.Err()
 		}
-		for _, fs := range patch.Stats() {
-			buckets[ws].add += fs.Addition
-			buckets[ws].del += fs.Deletion
-		}
+		buckets[ws].add += added
+		buckets[ws].del += deleted
 		return nil
 	})
 	if err != nil && !errors.Is(err, storer.ErrStop) {

@@ -3,6 +3,7 @@ package service
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -17,12 +18,16 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-func (p *pullProject) addTalk(t *testing.T, provider string) (first, second string) {
+func (p *pullProject) addTalk(t *testing.T, provider string, alsoAdd ...string) (first, second string) {
 	t.Helper()
 	repo := p.open(t)
 	client := testutil.NewPushClient(t, repo)
 	one := client.Commit(plumbing.NewHash(p.root), map[string]string{"7.txt": "one\ntwo\ngone\n", "README.md": "hello\n"}, "first")
-	two := client.Commit(one, map[string]string{"7.txt": "zero\none\ntwo\nthree\n"}, "second")
+	files := map[string]string{"7.txt": "zero\none\ntwo\nthree\n"}
+	for i, content := range alsoAdd {
+		files[fmt.Sprintf("more-%d.txt", i)] = content
+	}
+	two := client.Commit(one, files, "second")
 	if err := packfile.UpdateObjectStorage(repo.Storer, bytes.NewReader(client.Pack())); err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +117,7 @@ func TestImport_Reviews(t *testing.T) {
 			ctx := context.Background()
 			f := newImportFixture(t, localImports)
 			src := newPullProject(t, provider)
-			src.addTalk(t, provider)
+			src.addTalk(t, provider, strings.Repeat("\n", maxDiffLines+1))
 			repo := f.importAll(t, src.FakeSource, provider, func(r *ImportRequest) { r.Issues, r.Pulls = false, true })
 
 			good := ""
@@ -143,12 +148,15 @@ func TestImport_Reviews(t *testing.T) {
 				t.Fatal(err)
 			}
 			lines := NewPullLineCommentService(store.NewPullLineCommentStore(f.db), store.NewPullReviewThreadStore(f.db), pulls, store.NewRepoStore(f.db), code)
-			diff, err := code.GetPullDiff(ctx, FullViewOf(f.user, "rocket"), "main", "feature-7")
+			if _, err := code.GetPullDiff(ctx, FullViewOf(f.user, "rocket"), "main", "feature-7"); !errors.Is(err, ErrDiffTooLarge) {
+				t.Fatalf("pull diff: %v, want it too large to show", err)
+			}
+			files, err := code.PullFiles(ctx, FullViewOf(f.user, "rocket"), "main", "feature-7")
 			if err != nil {
 				t.Fatal(err)
 			}
 			before := rows(t, f.db, threadRows, repo)
-			if _, err := lines.Reanchor(ctx, f.user, "rocket", pr, diff.Files, f.userID); err != nil {
+			if _, err := lines.Reanchor(ctx, f.user, "rocket", pr, files, f.userID); err != nil {
 				t.Fatal(err)
 			}
 			wantRows(t, "threads after opening the Files tab", rows(t, f.db, threadRows, repo), before...)

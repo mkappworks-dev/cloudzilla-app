@@ -77,15 +77,15 @@ func (r *recordImporter) pullFiles(ctx context.Context, number int) (map[string]
 	if err != nil || base == "" || head == "" {
 		return nil, err
 	}
-	diff, err := r.s.repo.code.GetPullDiff(ctx, FullView(r.repo), base, head)
+	list, err := r.s.repo.code.PullFiles(ctx, FullView(r.repo), base, head)
 	if ctx.Err() != nil {
 		return nil, context.Cause(ctx)
 	}
 	if err != nil {
 		return nil, nil
 	}
-	files := make(map[string]FileDiff, len(diff.Files))
-	for _, f := range diff.Files {
+	files := make(map[string]FileDiff, len(list))
+	for _, f := range list {
 		files[f.DisplayPath()] = f
 	}
 	return files, nil

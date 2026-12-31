@@ -85,10 +85,10 @@ func TestPagesOfATreeThatIsTooLarge(t *testing.T) {
 		code int
 		text string
 	}{
-		"/commit/" + large.String():            {http.StatusOK, "This commit changes too many files to show here"},
+		"/commit/" + large.String():            {http.StatusOK, "This commit changes too much to show here"},
 		"/compare/main...large":                {http.StatusOK, "too many"},
 		pulls["other"]:                         {http.StatusOK, "The branches hold too many files and folders to merge here"},
-		pulls["large"] + "/files":              {http.StatusOK, "This pull request changes too many files to show here"},
+		pulls["large"] + "/files":              {http.StatusOK, "This pull request changes too much to show here"},
 		"/tree/large":                          {http.StatusOK, "are searched"},
 		"/archive/large.zip":                   {http.StatusRequestEntityTooLarge, "too many files and folders to download"},
 		"/commit/" + large.String() + ".patch": {http.StatusRequestEntityTooLarge, "too large"},

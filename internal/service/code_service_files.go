@@ -20,9 +20,7 @@ import (
 	gogitdiff "github.com/go-git/go-git/v5/plumbing/format/diff"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/storer"
-	gitdiff "github.com/go-git/go-git/v5/utils/diff"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
-	"github.com/sergi/go-diff/diffmatchpatch"
 )
 
 var ErrPathCollision = errors.New("path collides with an existing entry")
@@ -999,6 +997,28 @@ func checkArchiveSize(ctx context.Context, repo *gogit.Repository, tree plumbing
 	})
 }
 
+// repeatedSizes reads the size of a file only once it comes up a second time.
+type repeatedSizes map[plumbing.Hash]int64
+
+// next returns 0 the first time it gets h, and the size of the file after that.
+func (r repeatedSizes) next(st storer.EncodedObjectStorer, h plumbing.Hash) (int64, error) {
+	const unread = -1
+	size, again := r[h]
+	if !again {
+		r[h] = unread
+		return 0, nil
+	}
+	if size != unread {
+		return size, nil
+	}
+	size, err := objectSize(st, h)
+	if err != nil {
+		return 0, err
+	}
+	r[h] = size
+	return size, nil
+}
+
 const (
 	maxFileList = 2000
 	// Lower than for other walks, because every view of a repository's page lists its files.
@@ -1058,17 +1078,7 @@ func (s *CodeService) DiffContent(ctx context.Context, oldPath, newPath string, 
 
 func diffTexts(old, now string) FileDiff {
 	var fd FileDiff
-	var chunks []gogitdiff.Chunk
-	for _, d := range gitdiff.Do(old, now) {
-		op := gogitdiff.Equal
-		switch d.Type {
-		case diffmatchpatch.DiffDelete:
-			op = gogitdiff.Delete
-		case diffmatchpatch.DiffInsert:
-			op = gogitdiff.Add
-		}
-		chunks = append(chunks, textChunk{d.Text, op})
-	}
+	chunks := lineChunks(old, now, time.Hour)
 	fd.Hunks = buildHunks(chunks)
 	fd.NewLines = newLineCount(chunks)
 	for _, h := range fd.Hunks {

@@ -339,13 +339,20 @@ func (s *BranchProtectionService) codeOwnerBlocks(ctx context.Context, repo *mod
 	if headSHA == "" {
 		return []MergeBlock{unknownHead(MergeBlockCodeOwners)}, nil
 	}
-	diff, err := s.rules.code.GetPullDiff(ctx, FullView(repo), cmp.Or(pr.OwnBase, pr.BaseBranch), headSHA)
+	files, err := s.rules.code.PullFiles(ctx, FullView(repo), cmp.Or(pr.OwnBase, pr.BaseBranch), headSHA)
+	if errors.Is(err, ErrTreeTooLarge) {
+		return []MergeBlock{{
+			Kind:  MergeBlockCodeOwners,
+			Label: "Too many changed files to find their code owners",
+			Err:   fmt.Errorf("%w: too many changed files to find their owners", ErrCodeOwnerReview),
+		}}, nil
+	}
 	if err != nil {
 		return nil, fmt.Errorf("merge rules: diff pull request: %w", err)
 	}
 	// A rename touches both paths: each owner must see what left their tree too.
 	var paths []string
-	for _, f := range diff.Files {
+	for _, f := range files {
 		if !f.IsNew {
 			paths = append(paths, f.OldPath)
 		}

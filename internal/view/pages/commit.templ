@@ -100,7 +100,7 @@ templ Commit(data view.CommitData) {
 					}
 				</section>
 			} else {
-				@components.EmptyState("This commit changes too many files to show here. Fetch it with git to see its changes.")
+				@components.EmptyState("This commit changes too much to show here. Fetch it with git to see its changes.")
 			}
 
 			if len(data.Commit.Files) > 0 {
