@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"strings"
 	"testing"
 	"time"
@@ -140,7 +139,7 @@ func seedOwnedRepo(t *testing.T, db *sql.DB, private bool) seededRepo {
 func openSchemalessDB(t *testing.T) *sql.DB {
 	t.Helper()
 	testutil.OpenTestDB(t)
-	dsn, err := url.Parse(os.Getenv("TEST_DATABASE_DSN"))
+	dsn, err := url.Parse(testutil.DSN(t))
 	if err != nil || !strings.HasPrefix(dsn.Scheme, "postgres") {
 		t.Skip("needs a URL-form TEST_DATABASE_DSN")
 	}

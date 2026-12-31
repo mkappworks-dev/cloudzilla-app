@@ -334,7 +334,17 @@ func TestExecute_CleanupRemovesServicesHoweverTheJobEnds(t *testing.T) {
 			return context.WithCancel(context.Background())
 		}},
 		"runner stopped": {"STUBHANG", func(*Executor) (context.Context, context.CancelFunc) {
-			return context.WithTimeout(context.Background(), 500*time.Millisecond)
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			hanging := filepath.Join(os.Getenv("STUB_DIR"), "hanging")
+			go func() {
+				for ctx.Err() == nil {
+					if _, err := os.Stat(hanging); err == nil {
+						cancel()
+					}
+					time.Sleep(5 * time.Millisecond)
+				}
+			}()
+			return ctx, cancel
 		}},
 	} {
 		t.Run(name, func(t *testing.T) {

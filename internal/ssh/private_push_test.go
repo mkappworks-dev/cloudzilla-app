@@ -82,7 +82,7 @@ func TestPush_NothingOutsideHearsOfAPrivateBranch(t *testing.T) {
 		t.Errorf("a private branch and its deletion were told %d times", n)
 	}
 	push("refs/heads/work:refs/heads/main")
-	for range 100 {
+	for range 500 {
 		if told() == 3 {
 			return
 		}

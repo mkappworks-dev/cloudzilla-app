@@ -35,7 +35,7 @@ func newDatabase(t *testing.T, label string) (*sql.DB, string) {
 	name := "cz_bk_" + label + "_" + testutil.UniqueSuffix(t)
 	testutil.Exec(t, admin, `CREATE DATABASE `+name)
 
-	u, err := url.Parse(os.Getenv("TEST_DATABASE_DSN"))
+	u, err := url.Parse(testutil.DSN(t))
 	if err != nil || u.Scheme == "" {
 		t.Skip("TEST_DATABASE_DSN must be a postgres:// URL")
 	}
@@ -476,7 +476,7 @@ func craftWithEntry(t *testing.T, name string, typ byte) string {
 
 func TestCreate_FailsBeforeWritingWhenPgDumpIsMissingOrTooOld(t *testing.T) {
 	admin := testutil.OpenTestDB(t)
-	dsn := os.Getenv("TEST_DATABASE_DSN")
+	dsn := testutil.DSN(t)
 	var num string
 	_ = admin.QueryRow(`SHOW server_version_num`).Scan(&num)
 	major := num[:len(num)-4]

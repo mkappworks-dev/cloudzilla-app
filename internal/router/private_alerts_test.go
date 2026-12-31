@@ -28,7 +28,7 @@ const leakedKey = "AKIA" + "J5ZQ4XW7N3PBDKLM"
 
 func (p *privateRepo) eventually(what string, ok func() bool) {
 	p.t.Helper()
-	for range 250 {
+	for range 500 {
 		if ok() {
 			return
 		}

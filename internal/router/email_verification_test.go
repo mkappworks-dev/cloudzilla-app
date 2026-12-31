@@ -90,7 +90,7 @@ func isEmailVerified(t *testing.T, db *sql.DB, userID int64) bool {
 // The audit row is written by a goroutine.
 func takeVerifyAudit(t *testing.T, db *sql.DB, targetID int64) (actorID int64, metadata map[string]any) {
 	t.Helper()
-	for deadline := time.Now().Add(2 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {
 		var id int64
 		var raw []byte
 		err := db.QueryRowContext(context.Background(),

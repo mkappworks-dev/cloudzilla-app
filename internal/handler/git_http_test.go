@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"testing"
 	"time"
 
@@ -37,11 +36,7 @@ func newBrokenGitHandler() *Handler {
 
 func newRealGitHandler(t *testing.T) (*Handler, *sql.DB) {
 	t.Helper()
-	dsn := os.Getenv("TEST_DATABASE_DSN")
-	if dsn == "" {
-		t.Skip("TEST_DATABASE_DSN not set; skipping integration test")
-	}
-	db, err := sql.Open("pgx", dsn)
+	db, err := sql.Open("pgx", testutil.DSN(t))
 	if err != nil {
 		t.Fatalf("open test db: %v", err)
 	}

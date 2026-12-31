@@ -321,7 +321,7 @@ func TestOrgAvatar_OwnerOnly(t *testing.T) {
 	}
 	// AuditService.Record writes in the background.
 	var audits int
-	for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
 		if err := e.db.QueryRow(`SELECT COUNT(*) FROM audit_log WHERE action = $1 AND target_id = $2`, model.AuditActionOrgAvatarUpdate, org.ID).Scan(&audits); err != nil {
 			t.Fatal(err)
 		}

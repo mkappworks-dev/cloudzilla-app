@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"fmt"
 	"net/url"
-	"os"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -44,17 +43,11 @@ func wantJITOnEveryConnection(t *testing.T, database *sql.DB, want string) {
 	}
 }
 
-func testDSN(t *testing.T) string {
-	t.Helper()
-	testutil.OpenTestDB(t)
-	return os.Getenv("TEST_DATABASE_DSN")
-}
-
 func keyValueDSN(t *testing.T) string {
 	t.Helper()
-	c, err := pgx.ParseConfig(testDSN(t))
+	c, err := pgx.ParseConfig(testutil.DSN(t))
 	if err != nil {
-		t.Fatalf("parse TEST_DATABASE_DSN: %v", err)
+		t.Fatalf("parse test DSN: %v", err)
 	}
 	return fmt.Sprintf("host=%s port=%d user=%s password=%s dbname=%s sslmode=disable",
 		c.Host, c.Port, c.User, c.Password, c.Database)
@@ -62,9 +55,9 @@ func keyValueDSN(t *testing.T) string {
 
 func urlDSNWith(t *testing.T, key, value string) string {
 	t.Helper()
-	u, err := url.Parse(testDSN(t))
+	u, err := url.Parse(testutil.DSN(t))
 	if err != nil {
-		t.Fatalf("parse TEST_DATABASE_DSN: %v", err)
+		t.Fatalf("parse test DSN: %v", err)
 	}
 	q := u.Query()
 	q.Set(key, value)
@@ -73,7 +66,7 @@ func urlDSNWith(t *testing.T, key, value string) string {
 }
 
 func TestConnect_URLDSN_TurnsJITOffOnEveryConnection(t *testing.T) {
-	wantJITOnEveryConnection(t, connect(t, testDSN(t)), "off")
+	wantJITOnEveryConnection(t, connect(t, testutil.DSN(t)), "off")
 }
 
 func TestConnect_KeyValueDSN_TurnsJITOffOnEveryConnection(t *testing.T) {

@@ -3,7 +3,6 @@ package testutil
 import (
 	"context"
 	"database/sql"
-	"os"
 	"sync/atomic"
 	"testing"
 
@@ -24,11 +23,7 @@ func (c *QueryCounter) Count() int64 { return c.n.Load() }
 
 func OpenCountingTestDB(t *testing.T) (*sql.DB, *QueryCounter) {
 	t.Helper()
-	dsn := os.Getenv("TEST_DATABASE_DSN")
-	if dsn == "" {
-		t.Skip("TEST_DATABASE_DSN not set; skipping integration test")
-	}
-	cfg, err := pgx.ParseConfig(dsn)
+	cfg, err := pgx.ParseConfig(DSN(t))
 	if err != nil {
 		t.Fatalf("parse test dsn: %v", err)
 	}
@@ -53,5 +48,9 @@ func OpenFreshCountingTestDB(t *testing.T) (*sql.DB, *QueryCounter) {
 	cfg.Tracer = counter
 	fresh := stdlib.OpenDB(*cfg)
 	t.Cleanup(func() { fresh.Close() })
+	if err := fresh.Ping(); err != nil {
+		t.Fatalf("ping fresh test db: %v", err)
+	}
+	counter.n.Store(0)
 	return fresh, counter
 }

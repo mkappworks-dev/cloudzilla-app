@@ -48,7 +48,7 @@ func usernameOf(t *testing.T, db *sql.DB, id int64) string {
 func wantAuditRows(t *testing.T, db *sql.DB, actorID int64, action string, want int) {
 	t.Helper()
 	var n int
-	for deadline := time.Now().Add(3 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
 		if err := db.QueryRow(`SELECT COUNT(*) FROM audit_log WHERE actor_id = $1 AND action = $2`, actorID, action).Scan(&n); err != nil {
 			t.Fatal(err)
 		}

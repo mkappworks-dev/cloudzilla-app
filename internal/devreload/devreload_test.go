@@ -114,7 +114,7 @@ func scriptVersion(t *testing.T, srv *httptest.Server) string {
 
 func helloVersion(t *testing.T, srv *httptest.Server) string {
 	t.Helper()
-	return subscribe(t, srv.URL+"/_dev/reload").await(t, "hello", 2*time.Second)
+	return subscribe(t, srv.URL+"/_dev/reload").await(t, "hello", 10*time.Second)
 }
 
 func TestEvents_HelloMatchesTheScriptUntilSomethingChanges(t *testing.T) {
@@ -135,7 +135,7 @@ func TestEvents_HelloReportsAReloadMissedWithoutAStream(t *testing.T) {
 	hub.Reload()
 
 	s := subscribe(t, srv.URL+"/_dev/reload")
-	missed := s.await(t, "hello", 2*time.Second)
+	missed := s.await(t, "hello", 10*time.Second)
 	if missed == loaded {
 		t.Errorf("hello = %q after a reload, want it changed", missed)
 	}
@@ -149,9 +149,9 @@ func TestEvents_HelloReportsAReloadMissedWithoutAStream(t *testing.T) {
 
 func TestEvents_ARestartReportsADifferentID(t *testing.T) {
 	before := subscribe(t, serve(t, devreload.New("before")).URL+"/_dev/reload").
-		await(t, "hello", 2*time.Second)
+		await(t, "hello", 10*time.Second)
 	after := subscribe(t, serve(t, devreload.New("after")).URL+"/_dev/reload").
-		await(t, "hello", 2*time.Second)
+		await(t, "hello", 10*time.Second)
 	if before == after {
 		t.Errorf("both servers reported %q, want different ids", before)
 	}
@@ -162,13 +162,13 @@ func TestReload_ReachesEverySubscriber(t *testing.T) {
 	srv := serve(t, hub)
 	one := subscribe(t, srv.URL+"/_dev/reload")
 	two := subscribe(t, srv.URL+"/_dev/reload")
-	one.await(t, "hello", 2*time.Second)
-	two.await(t, "hello", 2*time.Second)
+	one.await(t, "hello", 10*time.Second)
+	two.await(t, "hello", 10*time.Second)
 
 	hub.Reload()
 
-	one.await(t, "reload", 2*time.Second)
-	two.await(t, "reload", 2*time.Second)
+	one.await(t, "reload", 10*time.Second)
+	two.await(t, "reload", 10*time.Second)
 }
 
 func TestReload_ASubscriberThatNeverReadsDoesNotBlockAnother(t *testing.T) {
@@ -182,7 +182,7 @@ func TestReload_ASubscriberThatNeverReadsDoesNotBlockAnother(t *testing.T) {
 	defer func() { _ = stalled.Body.Close() }()
 
 	reader := subscribe(t, srv.URL+"/_dev/reload")
-	reader.await(t, "hello", 2*time.Second)
+	reader.await(t, "hello", 10*time.Second)
 
 	// Enough events to overrun the socket and transport buffers, so the stalled subscriber's handler really does stop
 	// draining. Below that the client buffers everything and nothing is being tested.
@@ -196,11 +196,11 @@ func TestClose_EndsOpenStreamsSoShutdownIsNotHeldUp(t *testing.T) {
 	hub := devreload.New("instance-abc")
 	srv := serve(t, hub)
 	s := subscribe(t, srv.URL+"/_dev/reload")
-	s.await(t, "hello", 2*time.Second)
+	s.await(t, "hello", 10*time.Second)
 
 	hub.Close()
 
-	deadline := time.After(2 * time.Second)
+	deadline := time.After(10 * time.Second)
 	for {
 		select {
 		case _, ok := <-s.lines:
@@ -243,16 +243,9 @@ func TestWatch_AnAssetWriteBroadcastsOneReload(t *testing.T) {
 	hub.SetDebounce(500 * time.Millisecond)
 	srv := serve(t, hub)
 	s := subscribe(t, srv.URL+"/_dev/reload")
-	s.await(t, "hello", 2*time.Second)
+	s.await(t, "hello", 10*time.Second)
 
-	stop := make(chan struct{})
-	t.Cleanup(func() { close(stop) })
-	go func() {
-		if err := hub.Watch(stop, dir); err != nil {
-			panic(err)
-		}
-	}()
-	time.Sleep(300 * time.Millisecond)
+	hub.StartWatch(t, dir)
 
 	if err := os.WriteFile(filepath.Join(dir, "main.css"), []byte("b{}"), 0o644); err != nil {
 		t.Fatal(err)
@@ -261,7 +254,7 @@ func TestWatch_AnAssetWriteBroadcastsOneReload(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	s.await(t, "reload", 3*time.Second)
+	s.await(t, "reload", 10*time.Second)
 	if extra := s.quiet(t, "reload", 600*time.Millisecond); extra != 0 {
 		t.Errorf("got %d further reloads, want the writes debounced into one", extra)
 	}

@@ -71,6 +71,8 @@ func TestRetryPending_SkipsADisabledHook(t *testing.T) {
 		t.Fatal(err)
 	}
 	svc.deferToRetry(context.Background(), *wh, "push", []byte(`{}`), model.WebhookSubject{}, time.Now())
+	// Due by the database's clock too, which can run behind this one.
+	testutil.Exec(t, db, `UPDATE webhook_deliveries SET next_retry_at = NOW() WHERE webhook_id = $1`, wh.ID)
 	testutil.Exec(t, db, `UPDATE webhooks SET active = FALSE WHERE id = $1`, wh.ID)
 
 	if err := svc.RetryPending(context.Background()); err != nil {

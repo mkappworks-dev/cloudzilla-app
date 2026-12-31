@@ -15,13 +15,22 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-func OpenTestDB(t *testing.T) *sql.DB {
+// The database of this test process. Never read TEST_DATABASE_DSN itself: it names one that every package shares.
+func DSN(t *testing.T) string {
 	t.Helper()
-	dsn := os.Getenv("TEST_DATABASE_DSN")
-	if dsn == "" {
+	if os.Getenv("TEST_DATABASE_DSN") == "" {
 		t.Skip("TEST_DATABASE_DSN not set; skipping integration test")
 	}
-	db, err := sql.Open("pgx", dsn)
+	dsn, err := packageDatabase()
+	if err != nil {
+		t.Fatalf("test database: %v", err)
+	}
+	return dsn
+}
+
+func OpenTestDB(t *testing.T) *sql.DB {
+	t.Helper()
+	db, err := sql.Open("pgx", DSN(t))
 	if err != nil {
 		t.Fatalf("open test db: %v", err)
 	}
@@ -39,6 +48,9 @@ func OpenFreshTestDB(t *testing.T) *sql.DB {
 		t.Fatalf("open fresh test db: %v", err)
 	}
 	t.Cleanup(func() { fresh.Close() })
+	if err := fresh.Ping(); err != nil {
+		t.Fatalf("ping fresh test db: %v", err)
+	}
 	return fresh
 }
 
@@ -49,7 +61,7 @@ func OpenEmptyTestDB(t *testing.T) *sql.DB {
 	Exec(t, admin, `CREATE SCHEMA `+schema)
 	t.Cleanup(func() { Exec(t, admin, `DROP SCHEMA `+schema+` CASCADE`) })
 
-	empty, err := sql.Open("pgx", withSearchPath(os.Getenv("TEST_DATABASE_DSN"), schema))
+	empty, err := sql.Open("pgx", withSearchPath(DSN(t), schema))
 	if err != nil {
 		t.Fatalf("open empty test db: %v", err)
 	}

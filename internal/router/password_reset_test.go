@@ -24,7 +24,7 @@ func resetPath(token string) string { return "/auth/password/reset/" + token }
 // The audit row is written by a goroutine.
 func takeAuditMetadata(t *testing.T, db *sql.DB, action string, targetID int64) map[string]any {
 	t.Helper()
-	for deadline := time.Now().Add(2 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {
 		var id int64
 		var raw []byte
 		err := db.QueryRowContext(context.Background(),

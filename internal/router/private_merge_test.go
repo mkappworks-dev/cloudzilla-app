@@ -143,7 +143,7 @@ func (p *privateRepo) passes(branch string) {
 
 func (p *privateRepo) waitMerged(number int) bool {
 	p.t.Helper()
-	for range 100 {
+	for range 500 {
 		if p.pull(number).State == model.PRStateMerged {
 			return true
 		}

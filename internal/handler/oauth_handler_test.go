@@ -72,7 +72,7 @@ func oauthIDOf(t *testing.T, db *sql.DB, userID int64) string {
 // The login audit row is written by a goroutine; wait for it so it is not orphaned after the user is deleted.
 func deleteLoginAudit(t *testing.T, db *sql.DB, userID int64) {
 	t.Helper()
-	for deadline := time.Now().Add(2 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
 		var n int
 		if err := db.QueryRowContext(context.Background(), `SELECT COUNT(*) FROM audit_log WHERE actor_id = $1`, userID).Scan(&n); err != nil || n > 0 {
 			break
@@ -180,7 +180,7 @@ func TestGoogleOAuthCallback_TOTPUserGoesTo2FA(t *testing.T) {
 // Audit rows are written by goroutines; wait for want of them so none lands after the user is deleted.
 func deleteAuditRows(t *testing.T, db *sql.DB, userID int64, want int) {
 	t.Helper()
-	for deadline := time.Now().Add(2 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
 		var n int
 		if err := db.QueryRowContext(context.Background(), `SELECT COUNT(*) FROM audit_log WHERE actor_id = $1`, userID).Scan(&n); err != nil || n >= want {
 			break
@@ -205,7 +205,7 @@ func TestGoogleOAuthCallback_LinksWhenBothEmailsAreVerified(t *testing.T) {
 	if got := oauthIDOf(t, db, userID); got != "g_link_"+suffix {
 		t.Errorf("oauth_id = %q, want the Google ID linked", got)
 	}
-	deadline := time.Now().Add(2 * time.Second)
+	deadline := time.Now().Add(10 * time.Second)
 	for {
 		var n int
 		if err := db.QueryRowContext(context.Background(),

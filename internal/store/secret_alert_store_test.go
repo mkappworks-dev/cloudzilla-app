@@ -15,7 +15,11 @@ import (
 
 func secretFixture(t *testing.T) (*store.SecretAlertStore, *sql.DB, int64, int64) {
 	t.Helper()
-	db := testutil.OpenTestDB(t)
+	return secretFixtureOn(t, testutil.OpenTestDB(t))
+}
+
+func secretFixtureOn(t *testing.T, db *sql.DB) (*store.SecretAlertStore, *sql.DB, int64, int64) {
+	t.Helper()
 	suffix := testutil.UniqueSuffix(t)
 	owner := testutil.SeedUser(t, db, suffix)
 	repo := testutil.SeedRepo(t, db, owner, "owner"+suffix, suffix)
@@ -278,7 +282,7 @@ func TestSecretAlertStore_ListFiltersAndPages(t *testing.T) {
 }
 
 func TestSecretAlertStore_SweepBlockedDeletesOnlyOldUnreachedOpenAlerts(t *testing.T) {
-	s, db, _, repo := secretFixture(t)
+	s, db, _, repo := secretFixtureOn(t, testutil.OpenFreshTestDB(t))
 	ctx := context.Background()
 	old := time.Now().Add(-8 * 24 * time.Hour)
 

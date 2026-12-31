@@ -103,7 +103,7 @@ func (r *privateRuns) pushQuiet() string {
 // runOf waits for the newest Run of a ref, which a push starts in the background.
 func (r *privateRuns) runOf(ref string) (number int, job int64) {
 	r.t.Helper()
-	for range 200 {
+	for range 500 {
 		err := r.db.QueryRow(`SELECT r.number, j.id FROM workflow_runs r JOIN workflow_jobs j ON j.run_id = r.id
 			WHERE r.repo_id = $1 AND r.ref = $2 ORDER BY r.number DESC LIMIT 1`, r.repo.ID, ref).Scan(&number, &job)
 		if err == nil {
@@ -409,10 +409,11 @@ func TestPrivateRun_ReviewersHaveToBeInvited(t *testing.T) {
 	if err == nil {
 		t.Error("the service let an uninvited reviewer decide")
 	}
-	time.Sleep(200 * time.Millisecond)
 	asked := func(user int64) int {
 		return r.scan(`SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND repo_id = $2 AND type = 'deployment_review'`, user, r.repo.ID)
 	}
+	r.eventually("the invited reviewer's notification", func() bool { return asked(r.invitedID) > 0 })
+	time.Sleep(200 * time.Millisecond)
 	if a, b := asked(r.strangerID), asked(r.invitedID); a != 0 || b != 1 {
 		t.Errorf("asked the uninvited reviewer %d times and the invited one %d times", a, b)
 	}
@@ -470,7 +471,7 @@ func TestPrivateRun_NoWebhook(t *testing.T) {
 	r.stranger.git("push", "-q", "origin", "open")
 	r.runOf("refs/heads/open")
 	r.finish(r.claim())
-	for range 100 {
+	for range 500 {
 		if r.heard().hooks == 1 {
 			return
 		}

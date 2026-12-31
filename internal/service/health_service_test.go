@@ -110,22 +110,44 @@ func TestHealthReadiness_ReposRootReadOnly_FailsStorage(t *testing.T) {
 	wantChecks(t, svc.Readiness(context.Background()), "fail", "ok", "ok", "fail")
 }
 
-type hangingProbe struct{}
+// Uses up the deadline, but only once the storage check in dir has finished.
+type hangingProbe struct {
+	dir     string
+	expire  context.CancelFunc
+	started time.Time
+}
 
-func (hangingProbe) Ping(ctx context.Context) error {
-	<-ctx.Done()
+func (p *hangingProbe) Ping(ctx context.Context) error {
+	for ctx.Err() == nil {
+		info, err := os.Stat(p.dir)
+		if err != nil {
+			return err
+		}
+		if left, err := os.ReadDir(p.dir); err != nil {
+			return err
+		} else if info.ModTime().After(p.started) && len(left) == 0 {
+			// The check has removed its file and has only its result left to send.
+			time.Sleep(10 * time.Millisecond)
+			p.expire()
+		}
+		time.Sleep(time.Millisecond)
+	}
 	return ctx.Err()
 }
 
-func (hangingProbe) PendingMigrations(context.Context) ([]string, error) { return nil, nil }
+func (*hangingProbe) PendingMigrations(context.Context) ([]string, error) { return nil, nil }
 
 // A storage check that finished before the deadline must report its own result,
 // not the deadline the database check ran into.
 func TestHealthReadiness_DatabaseHangs_StorageStillReportsOK(t *testing.T) {
-	svc := service.NewHealthService(hangingProbe{}, t.TempDir())
+	dir := t.TempDir()
+	started := time.Now().Add(-time.Hour)
 	for range 30 {
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
-		got := svc.Readiness(ctx)
+		if err := os.Chtimes(dir, started, started); err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		got := service.NewHealthService(&hangingProbe{dir, cancel, started}, dir).Readiness(ctx)
 		cancel()
 		wantChecks(t, got, "fail", "fail", "skipped", "ok")
 		if t.Failed() {

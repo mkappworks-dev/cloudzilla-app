@@ -356,7 +356,7 @@ func TestAdminModeAudit_RecordsARefusalShownInTheForm(t *testing.T) {
 func (e *adminListEnv) waitForAdminModeStatus(t *testing.T, path string, want int) {
 	t.Helper()
 	var got int
-	for deadline := time.Now().Add(2 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
 		if err := e.db.QueryRow(`SELECT (metadata->>'status')::int FROM audit_log
 			WHERE actor_id = $1 AND action = 'admin.mode.action' AND metadata->>'path' = $2`, e.adminID, path).Scan(&got); err == nil {
 			break

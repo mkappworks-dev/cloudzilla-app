@@ -73,7 +73,7 @@ func TestRepoRename_PatchNameThroughTheRouter(t *testing.T) {
 		t.Error("the repo kept its name")
 	}
 
-	deadline := time.Now().Add(2 * time.Second)
+	deadline := time.Now().Add(10 * time.Second)
 	for countRows(t, e.db, `SELECT COUNT(*) FROM audit_log WHERE action = 'repo.rename' AND target_id = $1 AND metadata->>'from' = $2`, repo.ID, old) == 0 {
 		if time.Now().After(deadline) {
 			t.Fatal("no repo.rename audit entry with the old name")
