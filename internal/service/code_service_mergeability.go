@@ -134,7 +134,9 @@ func mergeabilityOf(ctx context.Context, repo *gogit.Repository, base, head stri
 	mb, err := findMergeBase(repo, baseCommit, headCommit)
 	if err != nil {
 		if errors.Is(err, ErrNoCommonAncestor) {
-			return Mergeability{BaseRef: base, HeadRef: head, HasConflicts: true}, nil
+			m := Mergeability{BaseRef: base, HeadRef: head, HasConflicts: true}
+			mergeabilityCache.put(key, m)
+			return m, nil
 		}
 		return Mergeability{}, err
 	}
