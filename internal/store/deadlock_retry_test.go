@@ -7,7 +7,6 @@ import (
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
 func TestDeadlock_TheTransactionThatPostgresEndsRunsAgain(t *testing.T) {
@@ -57,10 +56,8 @@ func TestDeadlock_TheTransactionThatPostgresEndsRunsAgain(t *testing.T) {
 			}
 		}, `SELECT COUNT(*) FROM pull_reviews r JOIN comments c ON c.pull_id = r.pull_id WHERE r.pull_id = $1 AND r.state = 'approved' AND c.body = 'fine'`},
 		{"deleting a repository", func(t *testing.T, f *pullsFixture) (string, int64, string, int64, func(context.Context) error) {
-			testutil.Exec(t, f.db, `UPDATE repositories SET deleted_at = '2000-01-01' WHERE id = $1`, f.repo)
 			return lockPull, f.pulls[0], lockRepo, f.repo, func(ctx context.Context) error {
-				_, err := store.NewRepoStore(f.db).PurgeExpired(ctx, time.Date(2000, 1, 2, 0, 0, 0, 0, time.UTC))
-				return err
+				return store.NewRepoStore(f.db).DeleteByID(ctx, f.repo)
 			}
 		}, `SELECT 1 - COUNT(*) FROM pull_requests WHERE id = $1`},
 		{"offering a transfer", func(t *testing.T, f *pullsFixture) (string, int64, string, int64, func(context.Context) error) {
