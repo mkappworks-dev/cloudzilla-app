@@ -29,6 +29,11 @@ name an item and that it doesn't know, so a new table has to be added there. Wha
 request has answered (feed, notifications, webhooks) checks for the row in the same statement (`notDeleted`). Both lock
 the repository before the item, as deleting a repository does.
 
+Below the item no lock order holds, because cascades take rows in an order that Postgres chooses. Deleting an account, a
+repository or a conversation, submitting a review and transferring a repository therefore run their transaction again
+when Postgres ends it for a deadlock (`retryDeadlock`), at most three times in all. They do nothing outside the database
+before that, except a transfer: once its directories have moved, it isn't repeated.
+
 Webhooks get [`deleted`](./webhooks.md#deleted-issues-and-pull-requests) with the number of the issue or pull request,
 unless it was private.
 

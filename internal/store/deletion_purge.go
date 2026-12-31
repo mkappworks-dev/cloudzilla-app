@@ -108,7 +108,15 @@ func (s *DeletionStore) PullsLeft(ctx context.Context, repoID int64, ids []int64
 
 // What foreign keys don't reach is named here one by one: deletion_purge_test.go fails for a table that could name an
 // item and isn't known.
-func (s *DeletionStore) Purge(ctx context.Context, repoID int64, kind string, number int, by int64) (*model.DeletableConversation, model.DeletionCleanup, error) {
+func (s *DeletionStore) Purge(ctx context.Context, repoID int64, kind string, number int, by int64) (item *model.DeletableConversation, left model.DeletionCleanup, err error) {
+	err = retryDeadlock(func() error {
+		item, left, err = s.purge(ctx, repoID, kind, number, by)
+		return err
+	})
+	return item, left, err
+}
+
+func (s *DeletionStore) purge(ctx context.Context, repoID int64, kind string, number int, by int64) (*model.DeletableConversation, model.DeletionCleanup, error) {
 	left := model.DeletionCleanup{RepoID: repoID, Kind: kind, Number: number}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
