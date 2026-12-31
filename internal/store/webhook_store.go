@@ -115,10 +115,11 @@ func (s *WebhookStore) Update(ctx context.Context, wh *model.Webhook) error {
 // LogDelivery drops a delivery about an item deleted since, and leaves d.ID at 0.
 func (s *WebhookStore) LogDelivery(ctx context.Context, d *model.WebhookDelivery) error {
 	err := s.db.QueryRowContext(ctx,
-		`INSERT INTO webhook_deliveries (webhook_id, event, payload, response_code, response_body, error, subject_repo_id, subject_kind, subject_number)
-		 SELECT $1::bigint, $2, $3, $4::int, $5, $6, $7::bigint, $8::text, $9::bigint
+		`INSERT INTO webhook_deliveries (webhook_id, event, payload, response_code, response_body, error, subject_repo_id, subject_kind, subject_number, queued_at)
+		 SELECT $1::bigint, $2, $3, $4::int, $5, $6, $7::bigint, $8::text, $9::bigint, $10::timestamptz
 		 WHERE $8::text IS NULL OR `+subjectLives+` RETURNING id`,
-		append([]any{d.WebhookID, d.Event, d.Payload, d.ResponseCode, d.ResponseBody, d.Error}, subjectArgs(d.Subject)...)...,
+		append(append([]any{d.WebhookID, d.Event, d.Payload, d.ResponseCode, d.ResponseBody, d.Error}, subjectArgs(d.Subject)...),
+			sql.NullTime{Time: d.QueuedAt, Valid: !d.QueuedAt.IsZero()})...,
 	).Scan(&d.ID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil
@@ -178,7 +179,7 @@ func (s *WebhookStore) ListDeliveries(ctx context.Context, webhookID int64) ([]m
 
 func (s *WebhookStore) ListPendingRetry(ctx context.Context) ([]model.WebhookDelivery, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, webhook_id, event, payload, response_code, response_body, error, delivered_at, attempt_count, next_retry_at
+		`SELECT id, webhook_id, event, payload, response_code, response_body, error, delivered_at, attempt_count, next_retry_at, COALESCE(queued_at, delivered_at)
 		 FROM webhook_deliveries
 		 WHERE next_retry_at IS NOT NULL AND next_retry_at <= NOW() AND attempt_count < 5
 		 ORDER BY next_retry_at ASC
@@ -195,7 +196,7 @@ func (s *WebhookStore) ListPendingRetry(ctx context.Context) ([]model.WebhookDel
 		if err := rows.Scan(
 			&d.ID, &d.WebhookID, &d.Event, &d.Payload,
 			&d.ResponseCode, &d.ResponseBody, &d.Error, &d.DeliveredAt,
-			&d.AttemptCount, &nextRetryAt,
+			&d.AttemptCount, &nextRetryAt, &d.QueuedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -266,13 +267,13 @@ func (s *WebhookStore) GetDeliveryByID(ctx context.Context, id int64) (*model.We
 	d := &model.WebhookDelivery{}
 	var nextRetryAt sql.NullTime
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id, webhook_id, event, payload, response_code, response_body, error, delivered_at, attempt_count, next_retry_at
+		`SELECT id, webhook_id, event, payload, response_code, response_body, error, delivered_at, attempt_count, next_retry_at, COALESCE(queued_at, delivered_at)
 		 FROM webhook_deliveries WHERE id = $1`,
 		id,
 	).Scan(
 		&d.ID, &d.WebhookID, &d.Event, &d.Payload,
 		&d.ResponseCode, &d.ResponseBody, &d.Error, &d.DeliveredAt,
-		&d.AttemptCount, &nextRetryAt,
+		&d.AttemptCount, &nextRetryAt, &d.QueuedAt,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("webhook delivery get: %w", err)

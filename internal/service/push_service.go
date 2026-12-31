@@ -85,9 +85,10 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 
 	if actor.Username != "" {
 		repoID := repo.ID
-		repoName, ownerName := repo.Name, repo.OwnerName
+		repoName, ownerName, pushedAt := repo.Name, repo.OwnerName, time.Now()
 		concurrency.Go("event.record.push", func() {
 			for _, ps := range s.repos.PushSummaries(s.openForJob(context.Background(), repo, "event.record.push"), announced) {
+				ps.PushedAt = pushedAt
 				// Making the branch private deletes its events, so this one goes in before that or is dropped after it.
 				_ = s.code.refAccess.whileNoneTurnsPrivate(repoID, func() error {
 					s.events.RecordPush(context.Background(), actor.UserID, actor.Username, &repoID, repoName, ownerName, ps)

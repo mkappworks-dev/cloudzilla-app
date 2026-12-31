@@ -42,7 +42,7 @@ Only [`deleted`](#deleted-issues-and-pull-requests) is about an item that is gon
 
 A stored delivery is checked again before a retry or a redelivery (`refuseStored`), also for its pull request, branch or
 Run, which may have become private since. A `push`, `create`, `delete` or `workflow_run` delivery counts as private when
-its branch is, or was at some time after the delivery was stored. A waiting retry is dropped, and a redelivery gets
+its branch is, or was at some time since the event (`queued_at`). A waiting retry is dropped, and a redelivery gets
 a 422. The delivery stays in the log until [retention](#delivery) removes it.
 
 A comment's delivery isn't checked against the comment being deleted. A first delivery waiting in the queue is dropped

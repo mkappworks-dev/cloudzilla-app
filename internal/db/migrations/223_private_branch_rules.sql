@@ -9,3 +9,6 @@ CREATE TABLE IF NOT EXISTS branch_pushers (
     PRIMARY KEY (repo_id, branch)
 );
 CREATE INDEX IF NOT EXISTS idx_branch_pushers_user ON branch_pushers (user_id);
+
+-- When the event happened. delivered_at is when the first attempt ended, which can be much later. NULL in older rows.
+ALTER TABLE webhook_deliveries ADD COLUMN IF NOT EXISTS queued_at TIMESTAMPTZ;

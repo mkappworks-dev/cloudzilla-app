@@ -55,6 +55,7 @@ type queuedDelivery struct {
 	event   string
 	payload []byte
 	subject model.WebhookSubject
+	at      time.Time
 }
 
 func NewWebhookService(webhooks *store.WebhookStore, cfg config.WebhookConfig) *WebhookService {
@@ -292,7 +293,7 @@ func (s *WebhookService) refuseStored(ctx context.Context, d *model.WebhookDeliv
 		return err
 	}
 	if branch := about.branch(); branch != "" {
-		private, err := s.webhooks.BranchPrivateSince(ctx, about.Repository.ID, branch, d.DeliveredAt)
+		private, err := s.webhooks.BranchPrivateSince(ctx, about.Repository.ID, branch, d.QueuedAt)
 		if err != nil {
 			return err
 		}
@@ -337,16 +338,17 @@ func (s *WebhookService) DispatchPull(repoID, pullID int64, event string, payloa
 // Sends first attempts to one webhook one at a time, in Dispatch order, so a receiver sees opened before the
 // review_requested that the same request caused. A slow receiver delays only its own later deliveries.
 func (s *WebhookService) enqueue(ctx context.Context, wh model.Webhook, event string, payload []byte, subject model.WebhookSubject) {
+	at := time.Now()
 	s.queueMu.Lock()
 	if s.queues == nil {
 		s.queues = map[int64][]queuedDelivery{}
 	}
 	if len(s.queues[wh.ID]) >= s.queueMax {
 		s.queueMu.Unlock()
-		s.deferToRetry(ctx, wh, event, payload, subject)
+		s.deferToRetry(ctx, wh, event, payload, subject, at)
 		return
 	}
-	s.queues[wh.ID] = append(s.queues[wh.ID], queuedDelivery{wh, event, payload, subject})
+	s.queues[wh.ID] = append(s.queues[wh.ID], queuedDelivery{wh, event, payload, subject, at})
 	if len(s.queues[wh.ID]) == 1 {
 		go s.drain(ctx, wh.ID)
 	}
@@ -354,8 +356,8 @@ func (s *WebhookService) enqueue(ctx context.Context, wh model.Webhook, event st
 }
 
 // Recorded as due now, so the backlog lives in the database rather than in goroutines.
-func (s *WebhookService) deferToRetry(ctx context.Context, wh model.Webhook, event string, payload []byte, subject model.WebhookSubject) {
-	d := &model.WebhookDelivery{WebhookID: wh.ID, Event: event, Payload: string(payload), Subject: subject, Error: "delivery queue full; sent by the retry worker"}
+func (s *WebhookService) deferToRetry(ctx context.Context, wh model.Webhook, event string, payload []byte, subject model.WebhookSubject, at time.Time) {
+	d := &model.WebhookDelivery{WebhookID: wh.ID, Event: event, Payload: string(payload), Subject: subject, QueuedAt: at, Error: "delivery queue full; sent by the retry worker"}
 	if err := s.webhooks.LogDelivery(ctx, d); err != nil {
 		slog.Warn("webhook: failed to record a deferred delivery", "webhook_id", wh.ID, "error", err)
 		return
@@ -389,7 +391,7 @@ func (s *WebhookService) drain(ctx context.Context, hookID int64) {
 		s.queueMu.Unlock()
 
 		if hook, ok := s.stillActive(ctx, next.hook); ok && s.subjectLives(ctx, next.subject) {
-			s.deliver(ctx, hook, next.event, next.payload, next.subject)
+			s.deliver(ctx, hook, next.event, next.payload, next.subject, next.at)
 		}
 
 		s.queueMu.Lock()
@@ -432,7 +434,7 @@ func webhookSubject(repoID int64, payload any) model.WebhookSubject {
 	return model.WebhookSubject{}
 }
 
-func (s *WebhookService) deliver(ctx context.Context, wh model.Webhook, event string, payload []byte, subject model.WebhookSubject) {
+func (s *WebhookService) deliver(ctx context.Context, wh model.Webhook, event string, payload []byte, subject model.WebhookSubject, at time.Time) {
 	code, err := s.send(ctx, wh, event, payload)
 	recordWebhookDelivery("first", code, err)
 	d := &model.WebhookDelivery{
@@ -440,6 +442,7 @@ func (s *WebhookService) deliver(ctx context.Context, wh model.Webhook, event st
 		Event:        event,
 		Payload:      string(payload),
 		Subject:      subject,
+		QueuedAt:     at,
 		ResponseCode: code,
 		Error:        deliveryError(err),
 	}
@@ -738,7 +741,7 @@ func (s *WebhookService) Ping(wh model.Webhook, key string, scope map[string]any
 	if err != nil {
 		return
 	}
-	s.deliver(context.Background(), wh, "ping", payload, model.WebhookSubject{})
+	s.deliver(context.Background(), wh, "ping", payload, model.WebhookSubject{}, time.Now())
 }
 
 func RepoPingScope(repo model.Repository) map[string]any { return repositoryPayload(repo) }

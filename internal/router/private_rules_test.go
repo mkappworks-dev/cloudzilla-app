@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-git/go-git/v5/plumbing"
 
@@ -393,6 +394,8 @@ func TestFeed_NoPushToAPrivateBranch(t *testing.T) {
 	for _, name := range []string{hiddenBranch, "main"} {
 		p.svc.Event.RecordPush(ctx, p.invitedID, "x", &p.repo.ID, p.repo.Name, p.repo.OwnerName, model.PushSummary{Branch: name})
 	}
+	testutil.Exec(t, p.db, `UPDATE private_branches SET deleted_at = NOW() WHERE repo_id = $1`, p.repo.ID)
+	p.svc.Event.RecordPush(ctx, p.invitedID, "x", &p.repo.ID, p.repo.Name, p.repo.OwnerName, model.PushSummary{Branch: hiddenBranch, PushedAt: time.Now().Add(-time.Minute)})
 	var names string
 	if err := p.db.QueryRow(`SELECT COALESCE(string_agg(payload->>'branch', ','), '') FROM events WHERE repo_id = $1 AND event_type = 'push'`, p.repo.ID).Scan(&names); err != nil || names != "main" {
 		t.Errorf("events for %q, %v", names, err)

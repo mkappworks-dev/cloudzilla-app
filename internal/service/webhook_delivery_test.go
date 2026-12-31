@@ -223,7 +223,7 @@ func TestWebhookStored_FollowsTheBranch(t *testing.T) {
 	}
 	listID := id(`INSERT INTO invite_lists (repo_id) VALUES ($1) RETURNING id`, f.repoID)
 	testutil.Exec(t, db, `INSERT INTO private_branches (repo_id, name, list_id, deleted_at) VALUES
-		($1, 'quiet', $2, NULL), ($1, 'quiet-then-gone', $2, NOW() + INTERVAL '1 minute'), ($1, 'name-reused', $2, NOW() - INTERVAL '1 hour')`, f.repoID, listID)
+		($1, 'quiet', $2, NULL), ($1, 'quiet-then-gone', $2, NOW() - INTERVAL '1 minute'), ($1, 'name-reused', $2, NOW() - INTERVAL '1 hour')`, f.repoID, listID)
 	repo := fmt.Sprintf(`"repository":{"id":%d}`, f.repoID)
 	runs := fmt.Sprintf(`{"workflow_run":{"id":%%d,"head_branch":%%q},%s}`, repo)
 
@@ -245,7 +245,7 @@ func TestWebhookStored_FollowsTheBranch(t *testing.T) {
 		{"a visible Run", fmt.Sprintf(runs, run(3, "refs/heads/main", nil), "main"), true},
 	} {
 		d := f.pendingDelivery(t)
-		testutil.Exec(t, db, `UPDATE webhook_deliveries SET payload = $2 WHERE id = $1`, d.ID, tc.payload)
+		testutil.Exec(t, db, `UPDATE webhook_deliveries SET payload = $2, queued_at = NOW() - INTERVAL '10 minutes' WHERE id = $1`, d.ID, tc.payload)
 		if err := svc.RetryPending(ctx); err != nil {
 			t.Fatal(err)
 		}
@@ -266,6 +266,18 @@ func TestWebhookStored_FollowsTheBranch(t *testing.T) {
 	}
 	if n := f.hits.Load(); n != visible {
 		t.Errorf("%d deliveries sent, want %d", n, visible)
+	}
+
+	svc.Dispatch(f.repoID, "push", map[string]any{"ref": "refs/heads/main"})
+	var stored int
+	for deadline := time.Now().Add(5 * time.Second); stored == 0 && time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+		if err := db.QueryRow(`SELECT COUNT(*) FROM webhook_deliveries d JOIN webhooks w ON w.id = d.webhook_id
+			WHERE w.repo_id = $1 AND d.queued_at <= d.delivered_at AND d.queued_at > NOW() - INTERVAL '1 minute'`, f.repoID).Scan(&stored); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if stored == 0 {
+		t.Error("no delivery says when its event happened")
 	}
 }
 

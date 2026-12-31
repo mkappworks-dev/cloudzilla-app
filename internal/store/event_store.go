@@ -40,7 +40,8 @@ func subjectOf(e *model.Event) (issue, pull *int) {
 	return nil, nil
 }
 
-// Record drops an event about a private pull request, a push to a private branch, or about an item or comment deleted since, and leaves e.ID at 0.
+// Record drops an event about a private pull request, a push to a branch that is private or was since
+// e.CreatedAt, or about an item or comment deleted since, and leaves e.ID at 0.
 func (s *EventStore) Record(ctx context.Context, e *model.Event) error {
 	payload := e.Payload
 	if len(payload) == 0 {
@@ -55,11 +56,11 @@ func (s *EventStore) Record(ctx context.Context, e *model.Event) error {
 		 WHERE NOT EXISTS (SELECT 1 FROM pull_requests p WHERE p.repo_id = $3::bigint AND p.number = $8::int
 		                     AND (p.head_list_id IS NOT NULL OR p.base_list_id IS NOT NULL))
 		   AND ($6 <> 'push' OR NOT EXISTS (SELECT 1 FROM private_branches b WHERE b.repo_id = $3::bigint
-		                     AND b.name = $7::jsonb->>'branch' AND b.deleted_at IS NULL))
+		                     AND b.name = $7::jsonb->>'branch' AND (b.deleted_at IS NULL OR b.deleted_at > COALESCE($11::timestamptz, NOW()))))
 		   AND ($9::int IS NULL OR EXISTS (SELECT 1 FROM issues i WHERE i.repo_id = $3::bigint AND i.number = $9::int))
 		   AND ($8::int IS NULL OR EXISTS (SELECT 1 FROM pull_requests p WHERE p.repo_id = $3::bigint AND p.number = $8::int))
 		 RETURNING id`,
-		e.ActorID, e.ActorName, e.RepoID, e.RepoName, e.OwnerName, e.EventType, payload, pull, issue, e.CommentID,
+		e.ActorID, e.ActorName, e.RepoID, e.RepoName, e.OwnerName, e.EventType, payload, pull, issue, e.CommentID, sql.NullTime{Time: e.CreatedAt, Valid: !e.CreatedAt.IsZero()},
 	).Scan(&e.ID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil
