@@ -96,7 +96,8 @@ func (h *Handler) ResetPasswordSubmit(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "internal error", http.StatusInternalServerError)
 			return
 		}
-		data.Error = "The two-factor code is incorrect"
+		// One text for a wrong and a used code: a reset link proves neither the password nor a session.
+		data.Error = "The two-factor code is incorrect. Each code works once, so if you just used it, wait for the next one."
 		if status == http.StatusTooManyRequests {
 			data.Error = tooManyCodes(data.PasskeyOrigin != "")
 		}

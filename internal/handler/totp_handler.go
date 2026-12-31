@@ -150,6 +150,8 @@ func (h *Handler) VerifyTOTP(w http.ResponseWriter, r *http.Request) {
 	} else if err := h.Services.Reauth.CheckSecondFactor(r.Context(), userID, r.FormValue("code"), r.FormValue("backup_code")); err != nil {
 		msg := "Invalid code. Please try again."
 		switch {
+		case errors.Is(err, service.ErrCodeUsed):
+			msg = "Each code works once. Wait for the next one in your authenticator app."
 		case errors.Is(err, service.ErrReauthThrottled):
 			msg = tooManyCodes(h.passkeyOriginFor(r, userID) != "")
 			slog.Warn("two-factor sign-in throttled", "user_id", userID)

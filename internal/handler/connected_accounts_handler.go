@@ -102,6 +102,8 @@ func (h *Handler) DisconnectGoogle(w http.ResponseWriter, r *http.Request) {
 func connectedAccountsError(w http.ResponseWriter, r *http.Request, userID int64, err error) {
 	code := "google_link_failed"
 	switch {
+	case errors.Is(err, service.ErrCodeUsed):
+		code = "reauth_code_used"
 	case errors.Is(err, service.ErrReauthFailed):
 		code = "google_reauth_failed"
 		slog.Warn("connected accounts: re-authentication failed", "user_id", userID)

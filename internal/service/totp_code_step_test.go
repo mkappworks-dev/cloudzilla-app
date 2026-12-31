@@ -180,11 +180,17 @@ func TestCodeStep_RepeatingAnAcceptedCodeIsNoFailedAttempt(t *testing.T) {
 		code := e.code(t, 0)
 		wantCode(t, "sign-in", e.signIn(code), true)
 		for range 6 {
-			wantCode(t, "accepted code again", e.confirm(password, code), false)
-			wantCode(t, "accepted code again at sign-in", e.signIn(code), false)
+			for what, err := range map[string]error{"confirm": e.confirm(password, code), "sign-in": e.signIn(code)} {
+				if !errors.Is(err, service.ErrCodeUsed) {
+					t.Errorf("password %q, accepted code again at %s: err = %v, want ErrCodeUsed", password, what, err)
+				}
+			}
 		}
 		if n := e.failures(t); n != 0 {
 			t.Errorf("password %q: reauth_failures = %d, want 0", password, n)
+		}
+		if err := e.confirm(password, "000000"); errors.Is(err, service.ErrCodeUsed) {
+			t.Errorf("password %q, wrong code: err = %v, want a plain refusal", password, err)
 		}
 		wantCode(t, "next code", e.confirm(testPassword, e.code(t, 1)), true)
 	}

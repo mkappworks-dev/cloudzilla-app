@@ -29,6 +29,7 @@ const (
 
 var (
 	ErrReauthFailed      = errors.New("the password or two-factor code is incorrect")
+	ErrCodeUsed          = fmt.Errorf("%w: each code works once", ErrReauthFailed)
 	ErrReauthNoPassword  = errors.New("this account has no password to confirm the change with")
 	ErrReauthThrottled   = errors.New("too many incorrect passwords or codes; try again later")
 	ErrReauthUnavailable = errors.New("this account has no way to confirm the change")
@@ -158,6 +159,7 @@ func (s *ReauthService) confirm(ctx context.Context, userID int64, c Confirmatio
 	if !ok {
 		if alreadyAccepted(u, step) {
 			s.release(ctx, userID)
+			return nil, ErrCodeUsed
 		}
 		return nil, ErrReauthFailed
 	}
@@ -370,7 +372,7 @@ func (s *ReauthService) CheckSecondFactor(ctx context.Context, userID int64, cod
 	step := s.codeStep(u, code)
 	if alreadyAccepted(u, step) {
 		s.release(ctx, userID)
-		return ErrReauthFailed
+		return ErrCodeUsed
 	}
 	ok := false
 	if step != 0 {
@@ -396,8 +398,8 @@ func (s *ReauthService) codeStep(u *model.User, code string) int64 {
 	return s.totp.Verify(u.TOTPSecret.String, strings.TrimSpace(code))
 }
 
-// Entering the code just used to sign in is an ordinary slip, so it is refused without counting toward the lockout. That
-// must not depend on the password, or the count would show whether the password was right.
+// Entering the code just used to sign in is an ordinary slip, so it is refused without counting toward the lockout and
+// named as such. Neither may depend on the password, or they would show whether the password was right.
 func alreadyAccepted(u *model.User, step int64) bool {
 	return step != 0 && step <= u.TOTPLastStep
 }

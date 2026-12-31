@@ -59,6 +59,8 @@
   // Mock only: ?passkey=1 draws the page for an account that has a passkey, &locked=1 after too many wrong codes.
   var q = new URLSearchParams(location.search);
   document.getElementById('passkey-option').hidden = !q.has('passkey');
+  // Mock only: ?used=1 after a code that was used before.
+  if (q.has('used')) showErr('error', 'Each code works once. Wait for the next one in your authenticator app.');
   if (q.has('locked')) showErr('error', 'Too many incorrect codes. Try again in 15 minutes' + (q.has('passkey') ? ', or use a passkey now.' : '.'));
   document.getElementById('passkey-verify').addEventListener('click', function () { location.href = 'home.html'; });
   // Any 6-digit code passes except 000000, which shows the real invalid-code error.
