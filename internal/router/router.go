@@ -62,10 +62,9 @@ const (
 )
 
 // Markdown highlighting caps a page's bodies together, on top of each body's own cap.
-const (
-	requestHighlightBytes = 1 << 20
-	requestHighlightTime  = time.Second
-)
+const requestHighlightBytes = 1 << 20
+
+var requestHighlightTime = time.Second
 
 func symbolLimits(perMinute int, onLimited http.HandlerFunc) func(http.Handler) http.Handler {
 	first := middleware.PersonRateLimit(perMinute, time.Minute, onLimited)

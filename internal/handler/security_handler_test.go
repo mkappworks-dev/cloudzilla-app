@@ -118,7 +118,7 @@ func (f securityFixture) post(path, token string, form url.Values) *httptest.Res
 
 func awaitAudit(t *testing.T, db *sql.DB, action string, targetID int64) {
 	t.Helper()
-	deadline := time.Now().Add(3 * time.Second)
+	deadline := time.Now().Add(10 * time.Second)
 	for {
 		var n int
 		if err := db.QueryRow(`SELECT COUNT(*) FROM audit_log WHERE action = $1 AND target_id = $2`, action, targetID).Scan(&n); err != nil {

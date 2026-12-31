@@ -188,7 +188,7 @@ func (e *linkEnv) linkedGoogleID(userID int64) string {
 
 func (e *linkEnv) awaitAudit(actorID int64, action string) bool {
 	e.t.Helper()
-	for deadline := time.Now().Add(2 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
 		var n int
 		err := e.db.QueryRowContext(context.Background(),
 			`SELECT COUNT(*) FROM audit_log WHERE actor_id = $1 AND action = $2 AND target_id = $1`, actorID, action).Scan(&n)

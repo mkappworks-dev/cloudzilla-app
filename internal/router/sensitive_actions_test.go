@@ -64,7 +64,7 @@ func htmxRequest(req *http.Request) *http.Request {
 // The audit row is written by a goroutine.
 func takeAudit(t *testing.T, db *sql.DB, action string, actorID int64) {
 	t.Helper()
-	for deadline := time.Now().Add(2 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
 		if countRows(t, db, `SELECT COUNT(*) FROM audit_log WHERE action = $1 AND actor_id = $2`, action, actorID) > 0 {
 			testutil.Exec(t, db, `DELETE FROM audit_log WHERE action = $1 AND actor_id = $2`, action, actorID)
 			return

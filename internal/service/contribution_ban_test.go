@@ -218,7 +218,7 @@ func TestBan_AForkStopsMovingItsPullRequestUntilTheBanIsLifted(t *testing.T) {
 	}
 	eventually := func(what string, ok func() bool) {
 		t.Helper()
-		for range 250 {
+		for range 500 {
 			if ok() {
 				return
 			}

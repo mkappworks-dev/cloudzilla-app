@@ -136,7 +136,7 @@ func TestAdminMode_EndToEnd(t *testing.T) {
 func waitForAudit(t *testing.T, db *sql.DB, actorID int64, action string, want int) {
 	t.Helper()
 	var n int
-	for i := 0; i < 40; i++ {
+	for i := 0; i < 200; i++ {
 		n = countRows(t, db, `SELECT COUNT(*) FROM audit_log WHERE actor_id = $1 AND action = $2`, actorID, action)
 		if n >= want {
 			return

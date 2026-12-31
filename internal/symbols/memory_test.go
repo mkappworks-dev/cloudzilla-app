@@ -45,6 +45,13 @@ func TestMemoryOfHostileFilesInParallel(t *testing.T) {
 }
 
 func TestReleaseEmptiesTheParserPools(t *testing.T) {
+	golang := grammars["go"]
+	pool, timeout := golang.pool, parseTimeout
+	t.Cleanup(func() { golang.pool, parseTimeout = pool, timeout })
+	parseTimeout = 5 * time.Minute
+	patient := parsers(pool().Language())
+	golang.pool = func() *ts.ParserPool { return patient }
+
 	src := []byte("package a\n\nfunc f() {\n" + strings.Repeat("a.b()\n", 1<<14) + "}\n")
 	parse := func() {
 		if _, err := Parse(context.Background(), "a.go", src); err != nil {

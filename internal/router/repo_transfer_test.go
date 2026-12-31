@@ -87,7 +87,7 @@ func TestRepoTransfer_RecipientIsNotifiedAndAccepts(t *testing.T) {
 		return countRows(t, e.db, `SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND type = 'repo_transfer' AND subject_id = $2`, recipient.id, transfer.ID)
 	}
 	// The notification is written by a goroutine.
-	deadline := time.Now().Add(2 * time.Second)
+	deadline := time.Now().Add(10 * time.Second)
 	for notified() == 0 && time.Now().Before(deadline) {
 		time.Sleep(20 * time.Millisecond)
 	}

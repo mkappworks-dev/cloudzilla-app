@@ -111,12 +111,18 @@ func (h *Hub) Reload() {
 }
 
 func (h *Hub) Watch(stop <-chan struct{}, dir string) error {
-	watcher, err := fsnotify.NewWatcher()
+	watcher, err := watchTree(dir)
 	if err != nil {
 		return err
 	}
-	defer func() { _ = watcher.Close() }()
+	return h.reloadOnChange(stop, watcher)
+}
 
+func watchTree(dir string) (*fsnotify.Watcher, error) {
+	watcher, err := fsnotify.NewWatcher()
+	if err != nil {
+		return nil, err
+	}
 	// fsnotify does not recurse, so every directory is added by hand.
 	err = filepath.WalkDir(dir, func(path string, d os.DirEntry, err error) error {
 		switch {
@@ -128,8 +134,14 @@ func (h *Hub) Watch(stop <-chan struct{}, dir string) error {
 		return watcher.Add(path)
 	})
 	if err != nil {
-		return err
+		_ = watcher.Close()
+		return nil, err
 	}
+	return watcher, nil
+}
+
+func (h *Hub) reloadOnChange(stop <-chan struct{}, watcher *fsnotify.Watcher) error {
+	defer func() { _ = watcher.Close() }()
 
 	var pending *time.Timer
 	fired := make(chan struct{}, 1)

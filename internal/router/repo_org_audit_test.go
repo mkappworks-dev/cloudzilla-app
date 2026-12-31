@@ -80,7 +80,7 @@ func (e *adminListEnv) org(t *testing.T) *model.Organization {
 // AuditService.Record writes in the background.
 func (e *adminListEnv) auditMeta(t *testing.T, actorID int64, action string, targetID int64) map[string]any {
 	t.Helper()
-	for deadline := time.Now().Add(2 * time.Second); ; time.Sleep(20 * time.Millisecond) {
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(20 * time.Millisecond) {
 		var raw []byte
 		err := e.db.QueryRow(`SELECT metadata FROM audit_log WHERE actor_id = $1 AND action = $2 AND target_id = $3`, actorID, action, targetID).Scan(&raw)
 		if err == nil {

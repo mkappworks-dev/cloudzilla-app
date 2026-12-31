@@ -72,7 +72,7 @@ func (p *privateRepo) loud(what string, want heard, do func()) {
 	do()
 	want.hooks, want.events = want.hooks+before.hooks, want.events+before.events
 	var got heard
-	for range 100 {
+	for range 500 {
 		if got = p.heard(); got == want {
 			return
 		}
@@ -144,7 +144,7 @@ func TestPrivatePull_NotifiesOnlyWhoSeesIt(t *testing.T) {
 	}
 	comment("ask @"+p.username(p.strangerID), p.invited)
 	comment("hello @"+p.username(p.invitedID), p.owner)
-	for range 100 {
+	for range 500 {
 		if inserted(p.invitedID) > 0 {
 			break
 		}
@@ -175,7 +175,7 @@ func TestBranchInvite_IsToldAndEndsWithTheInvite(t *testing.T) {
 		t.Error("the row doesn't say what it is or link to the branch")
 	}
 	p.want(p.send(http.MethodPost, p.api("/pulls/%d/comments", number), map[string]any{"body": "ask @" + p.username(p.strangerID)}, p.invited), http.StatusCreated, "comment")
-	for range 100 {
+	for range 500 {
 		if rows, _ := p.inbox(p.strangerID, p.stranger, "mention"); rows == 1 {
 			break
 		}

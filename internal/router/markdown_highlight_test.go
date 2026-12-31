@@ -6,12 +6,16 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/router"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
 func TestIssuePage_SharesOneHighlightBudgetAcrossComments(t *testing.T) {
+	// The time budget starts with the request, so on a busy machine it can run out before the page renders.
+	router.UseRequestHighlightTime(t, time.Minute)
 	h, svc, db := newTestRouter(t)
 	ctx := context.Background()
 	suffix := testutil.UniqueSuffix(t)

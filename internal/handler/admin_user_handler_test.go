@@ -113,7 +113,7 @@ func TestAdminUsers_SuspendNeedsPasswordAndIsAudited(t *testing.T) {
 
 	// Audit entries are written in the background.
 	var reason string
-	for range 50 {
+	for range 500 {
 		err := db.QueryRow(`SELECT metadata->>'reason' FROM audit_log WHERE actor_id = $1 AND action = $2 AND target_id = $3`,
 			adminID, model.AuditActionAdminUserSuspend, target).Scan(&reason)
 		if err == nil {

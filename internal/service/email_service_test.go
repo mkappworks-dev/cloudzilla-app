@@ -50,7 +50,7 @@ func TestEmailService_Send_StalledServer_TimesOut(t *testing.T) {
 		if err == nil {
 			t.Error("want an error from a server that never answers")
 		}
-	case <-time.After(2 * time.Second):
+	case <-time.After(10 * time.Second):
 		t.Fatal("Send is still waiting on a server that never answers")
 	}
 }

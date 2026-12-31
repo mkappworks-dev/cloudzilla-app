@@ -70,7 +70,7 @@ case "$1" in
     set -- "$@" "$content"
     case "$*" in *STUBFAIL*) echo "boom" >&2; exit 3 ;; esac
     case "$*" in *STUBTAIL*) echo "first line"; while [ ! -e "$STUB_DIR/removed-$name" ]; do sleep 0.02; done; exit 137 ;; esac
-    case "$*" in *STUBHANG*) while [ ! -e "$STUB_DIR/removed-$name" ]; do sleep 0.02; done; exit 137 ;; esac
+    case "$*" in *STUBHANG*) : > "$STUB_DIR/hanging"; while [ ! -e "$STUB_DIR/removed-$name" ]; do sleep 0.02; done; exit 137 ;; esac
     echo "ran in $name" ;;
 esac
 exit 0
@@ -962,24 +962,29 @@ func TestSweep_IgnoresNamesThatAreNotJobResources(t *testing.T) {
 
 func TestLoop_SweepsAtStartAndOnTheInterval(t *testing.T) {
 	calls := stubDocker(t)
+	sweeps := func() (n int) {
+		for _, c := range calls() {
+			if c[0] == "ps" {
+				n++
+			}
+		}
+		return n
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if sweeps() >= 3 {
+			cancel()
+		}
 		time.Sleep(20 * time.Millisecond)
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	defer srv.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
-	defer cancel()
 	p := &Poller{Client: &Client{Server: srv.URL, Token: "t"}, Labels: []string{"linux"}, Exec: newExecutor(&fakeAPI{}), SweepEvery: 50 * time.Millisecond}
 	if err := p.Loop(ctx); err != nil {
 		t.Fatal(err)
 	}
-	n := 0
-	for _, c := range calls() {
-		if c[0] == "ps" {
-			n++
-		}
-	}
-	if n < 3 {
+	if n := sweeps(); n < 3 {
 		t.Errorf("container listings = %d, want the start-up sweep and at least two ticks", n)
 	}
 }
