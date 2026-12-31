@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"sync"
+	"time"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -44,27 +45,7 @@ func (s *CodeService) Mergeability(ctx context.Context, v RefView, base, head st
 	if err != nil {
 		return Mergeability{}, err
 	}
-	key := mergeabilityKey{v.owner(), v.name(), baseCommit.Hash.String(), headCommit.Hash.String()}
-	if m, ok := mergeabilityCache.get(key); ok {
-		return m.answer(base, head)
-	}
-	select {
-	case mergeChecks <- struct{}{}:
-		defer func() { <-mergeChecks }()
-	case <-ctx.Done():
-		return Mergeability{}, ctx.Err()
-	}
-	if m, ok := mergeabilityCache.get(key); ok {
-		return m.answer(base, head)
-	}
-	m, err := mergeabilityOf(ctx, repo, base, head, baseCommit, headCommit)
-	switch {
-	case err == nil:
-		mergeabilityCache.put(key, m)
-	case errors.Is(err, ErrTreeTooLarge):
-		mergeabilityCache.put(key, Mergeability{tooLarge: true})
-	}
-	return m, err
+	return mergeabilityOf(ctx, repo, base, head, baseCommit, headCommit)
 }
 
 // An unresolvable base counts as true: the caller has no better answer than to let the request proceed.
@@ -81,7 +62,7 @@ func (s *CodeService) HeadAddsCommits(ctx context.Context, v RefView, base strin
 	return len(commits) > 0, err
 }
 
-type mergeabilityKey struct{ owner, repo, base, head string }
+type mergeabilityKey struct{ base, head plumbing.Hash }
 
 const (
 	mergeabilityCacheMax = 1024
@@ -89,8 +70,29 @@ const (
 	mergeabilityCacheBytes = 64 << 20
 )
 
-// Each check may hold some 200 MB, and every reader of a pull request can start one.
-var mergeChecks = make(chan struct{}, 2)
+// A merge may hold some 200 MB, and every reader of a pull request can start a check. The history walks before one take
+// no slot, because they don't stop with the request.
+var mergeSlots = make(chan struct{}, 2)
+
+const mergeCheckWait = 10 * time.Second
+
+var errMergesBusy = errors.New("too many merges are being checked")
+
+// mergeSlot waits for a free slot, no longer than wait unless that is 0, and returns the function that frees it.
+func mergeSlot(ctx context.Context, wait time.Duration) (free func(), err error) {
+	var late <-chan time.Time
+	if wait > 0 {
+		late = time.After(wait)
+	}
+	select {
+	case mergeSlots <- struct{}{}:
+		return func() { <-mergeSlots }, nil
+	case <-late:
+		return nil, errMergesBusy
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
 
 // mergeabilityCache is keyed by both tip commits, so a push is a new key and an entry never goes stale: every PR tab
 // asks, and the answer costs a merge-base search, a walk and a file-level merge.
@@ -125,6 +127,10 @@ func (c *mergeabilityMemo) put(k mergeabilityKey, v Mergeability) {
 }
 
 func mergeabilityOf(ctx context.Context, repo *gogit.Repository, base, head string, baseCommit, headCommit *object.Commit) (Mergeability, error) {
+	key := mergeabilityKey{baseCommit.Hash, headCommit.Hash}
+	if m, ok := mergeabilityCache.get(key); ok {
+		return m.answer(base, head)
+	}
 	mb, err := findMergeBase(repo, baseCommit, headCommit)
 	if err != nil {
 		if errors.Is(err, ErrNoCommonAncestor) {
@@ -140,12 +146,24 @@ func mergeabilityOf(ctx context.Context, repo *gogit.Repository, base, head stri
 	if err != nil {
 		return Mergeability{}, err
 	}
-	// Not mergeTreesNoConflict: checking mergeability must not write the merged tree into the repo.
-	_, conflicts, err := mergeFilesDetailed(ctx, repo, mb, baseCommit, headCommit)
+	free, err := mergeSlot(ctx, mergeCheckWait)
 	if err != nil {
 		return Mergeability{}, err
 	}
-	return Mergeability{
+	defer free()
+	// An equal check may have ended while this one waited.
+	if m, ok := mergeabilityCache.get(key); ok {
+		return m.answer(base, head)
+	}
+	// Not mergeTreesNoConflict: checking mergeability must not write the merged tree into the repo.
+	_, conflicts, err := mergeFilesDetailed(ctx, repo, mb, baseCommit, headCommit)
+	if errors.Is(err, ErrTreeTooLarge) {
+		mergeabilityCache.put(key, Mergeability{tooLarge: true})
+	}
+	if err != nil {
+		return Mergeability{}, err
+	}
+	m := Mergeability{
 		BaseRef:       base,
 		HeadRef:       head,
 		Ahead:         ahead,
@@ -153,7 +171,9 @@ func mergeabilityOf(ctx context.Context, repo *gogit.Repository, base, head stri
 		HasConflicts:  len(conflicts) > 0,
 		ConflictPaths: conflicts,
 		MergeBase:     mb.Hash.String(),
-	}, nil
+	}
+	mergeabilityCache.put(key, m)
+	return m, nil
 }
 
 func countCommitsBetween(repo *gogit.Repository, from, to *object.Commit) (int, error) {

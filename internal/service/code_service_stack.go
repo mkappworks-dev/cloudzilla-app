@@ -28,6 +28,11 @@ func (e *ConflictError) Error() string {
 
 // mergeTrees is mergeTreesNoConflict answering a conflict with a *ConflictError.
 func mergeTrees(ctx context.Context, repo *gogit.Repository, mergeBase, base, head *object.Commit) (plumbing.Hash, error) {
+	free, err := mergeSlot(ctx, 0)
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	defer free()
 	merged, conflicts, err := mergeFilesDetailed(ctx, repo, mergeBase, base, head)
 	if err != nil {
 		return plumbing.ZeroHash, err

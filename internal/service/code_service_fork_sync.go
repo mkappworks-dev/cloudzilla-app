@@ -101,7 +101,7 @@ func (s *CodeService) SyncFork(ctx context.Context, forkView RefView, forkBranch
 			return RefUpdate{}, fmt.Errorf("cannot find merge base: %w", err)
 		}
 		// Not mergeTreesNoConflict: a refused sync must not copy the parent's objects into the fork.
-		if _, ok, err := mergeFiles(ctx, both, mb, forkTip, parentTip); err != nil {
+		if ok, err := mergesCleanly(ctx, both, mb, forkTip, parentTip); err != nil {
 			return RefUpdate{}, err
 		} else if !ok {
 			return RefUpdate{}, ErrForkSyncConflict

@@ -513,8 +513,23 @@ func pathsUnderFile(files map[string]mergeFile) []string {
 	return slices.Sorted(maps.Keys(set))
 }
 
+func mergesCleanly(ctx context.Context, repo *gogit.Repository, mergeBase, base, head *object.Commit) (bool, error) {
+	free, err := mergeSlot(ctx, 0)
+	if err != nil {
+		return false, err
+	}
+	defer free()
+	_, ok, err := mergeFiles(ctx, repo, mergeBase, base, head)
+	return ok, err
+}
+
 // The bool is true when nothing conflicts.
 func mergeTreesNoConflict(ctx context.Context, repo *gogit.Repository, mergeBase, base, head *object.Commit) (plumbing.Hash, bool, error) {
+	free, err := mergeSlot(ctx, 0)
+	if err != nil {
+		return plumbing.ZeroHash, false, err
+	}
+	defer free()
 	merged, ok, err := mergeFiles(ctx, repo, mergeBase, base, head)
 	if err != nil || !ok {
 		return plumbing.ZeroHash, false, err

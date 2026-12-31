@@ -85,6 +85,11 @@ func pullConflictsAt(ctx context.Context, repo *gogit.Repository, baseCommit, he
 // conflictsBetween is pullConflictsAt with the merge base given: a replayed commit's is its own parent.
 func conflictsBetween(ctx context.Context, repo *gogit.Repository, mb, baseCommit, headCommit *object.Commit) (PullConflicts, error) {
 	out := PullConflicts{BaseTip: baseCommit.Hash, HeadTip: headCommit.Hash}
+	free, err := mergeSlot(ctx, 0)
+	if err != nil {
+		return out, err
+	}
+	defer free()
 	_, conflicts, err := mergeFilesDetailed(ctx, repo, mb, baseCommit, headCommit)
 	if err != nil {
 		return out, err

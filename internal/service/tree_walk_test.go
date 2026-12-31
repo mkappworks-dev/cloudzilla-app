@@ -327,24 +327,61 @@ func TestMerge_IsTheMergeOfAllFiles(t *testing.T) {
 	}
 }
 
-func TestMergeability_WaitsForASlotOnlyAsLongAsTheRequest(t *testing.T) {
+func TestMergeSlots(t *testing.T) {
 	code, git := newDiskRepo(t)
-	base := commitAt(t, git.Storer, 1, map[string]string{"a": t.Name()})
-	setRef(t, git.Storer, "refs/heads/main", base)
-	for range cap(mergeChecks) {
-		mergeChecks <- struct{}{}
+	st, v := git.Storer, FullViewOf("o", "r")
+	mb := commitAt(t, st, 1, map[string]string{"a": t.Name()})
+	base := loadCommit(t, st, mb)
+	main := loadCommit(t, st, commitAt(t, st, 2, map[string]string{"a": t.Name(), "m": "m"}, mb))
+	side := loadCommit(t, st, commitAt(t, st, 3, map[string]string{"a": t.Name(), "s": "s"}, mb))
+	setRef(t, st, "refs/heads/main", main.Hash)
+	setRef(t, st, "refs/heads/side", side.Hash)
+	compare := func(ctx context.Context) error {
+		_, err := code.Compare(ctx, v, FullViewOf("", ""), "main", "side")
+		return err
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
-	defer cancel()
-	_, err := code.Mergeability(ctx, FullViewOf("o", "r"), "main", "main")
-	for range cap(mergeChecks) {
-		<-mergeChecks
+	mergeability := func(ctx context.Context) error { _, err := code.Mergeability(ctx, v, "main", "side"); return err }
+	whileFull := func(call func(context.Context) error) error {
+		for range cap(mergeSlots) {
+			mergeSlots <- struct{}{}
+		}
+		defer func() {
+			for range cap(mergeSlots) {
+				<-mergeSlots
+			}
+		}()
+		ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+		defer cancel()
+		return call(ctx)
 	}
-	if !errors.Is(err, context.DeadlineExceeded) {
-		t.Errorf("err = %v, want the request's deadline", err)
+	for name, call := range map[string]func(context.Context) error{
+		"compare":      compare,
+		"mergeability": mergeability,
+		"conflicts":    func(ctx context.Context) error { _, err := code.PullConflicts(ctx, v, "main", "side"); return err },
+		"merge": func(ctx context.Context) error {
+			_, _, err := mergeTreesNoConflict(ctx, git, base, main, side)
+			return err
+		},
+		"restack": func(ctx context.Context) error { _, err := mergeTrees(ctx, git, base, main, side); return err },
+	} {
+		if err := whileFull(call); !errors.Is(err, context.DeadlineExceeded) {
+			t.Errorf("%s: err = %v, want it to wait for a slot", name, err)
+		}
+		if name == "compare" || name == "mergeability" {
+			continue
+		}
+		if err := call(t.Context()); err != nil {
+			t.Errorf("%s with a free slot: %v", name, err)
+		}
 	}
-	if _, err := code.Mergeability(t.Context(), FullViewOf("o", "r"), "main", "main"); err != nil {
-		t.Errorf("with a free slot: %v", err)
+	if err := compare(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := whileFull(mergeability); err != nil {
+		t.Errorf("mergeability after an equal compare: %v, want the cached answer", err)
+	}
+	if n := len(mergeSlots); n != 0 {
+		t.Errorf("%d slots still taken", n)
 	}
 }
 

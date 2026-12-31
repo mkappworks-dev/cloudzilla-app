@@ -79,7 +79,8 @@ entries and 256 MiB of paths, stopped with the request. The same folder at two p
 method returns `ErrTreeTooLarge` and never a partial result.
 
 A merge reads only the folders that both sides changed, so the size of the repository doesn't matter to it. Of those it
-takes 500,000 entries and 64 MiB of paths. The server runs two merge checks at a time; the others wait.
+takes 500,000 entries and 64 MiB of paths. The server works on two merges at a time, checks and previews included. The
+others wait, a check for at most 10 s.
 
 What happens at the limit:
 
