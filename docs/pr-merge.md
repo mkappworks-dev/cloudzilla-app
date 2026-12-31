@@ -258,9 +258,15 @@ When the fork has commits of its own, the strip also links **Compare**. That is 
 with the parent's default branch as base and the fork's as head. The New pull request page also links the compare page
 for the branches picked ("Compare without opening a pull request").
 
-The handler first runs `BranchProtection.CheckWebCommit` for the branch (a fast-forward is a push), the storage quota
-check and the content-writable check. After the sync it runs `PushService.AfterWebCommit`, so webhooks, pull request
-head updates and CI fire as for any web commit. Only the default branch is synced.
+The handler first runs the content-writable check and the storage quota check. Before the branch moves, `pushCheck`
+judges the sync as a push of its result:
+
+- `BranchProtection.CheckPushCommand` applies the branch rules.
+- The [push rules](./repo-rules.md) apply.
+- The secret scan only files alerts, because the secrets are in the parent already.
+
+After the sync the handler runs `PushService.AfterScannedCommit`, so webhooks, pull request head updates and CI fire as
+for any web commit. Only the default branch is synced.
 
 ### Commit author
 
