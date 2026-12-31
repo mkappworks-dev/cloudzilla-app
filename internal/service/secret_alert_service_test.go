@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"testing"
 	"time"
@@ -14,7 +15,11 @@ import (
 
 func newSecretAlertService(t *testing.T) (*SecretAlertService, int64, int64) {
 	t.Helper()
-	db := testutil.OpenTestDB(t)
+	return newSecretAlertServiceOn(t, testutil.OpenTestDB(t))
+}
+
+func newSecretAlertServiceOn(t *testing.T, db *sql.DB) (*SecretAlertService, int64, int64) {
+	t.Helper()
 	suffix := testutil.UniqueSuffix(t)
 	owner := testutil.SeedUser(t, db, suffix)
 	repo := testutil.SeedRepo(t, db, owner, "owner"+suffix, suffix)
@@ -164,7 +169,7 @@ func TestSecretAlertService_OpenCountIgnoresBlockedOnlyAlerts(t *testing.T) {
 }
 
 func TestSecretAlertService_SweepBlockedKeepsReachedAndRecentAlerts(t *testing.T) {
-	svc, _, repo := newSecretAlertService(t)
+	svc, _, repo := newSecretAlertServiceOn(t, testutil.OpenFreshTestDB(t))
 	ctx := context.Background()
 	blocked, _, _ := svc.Record(ctx, repo, finding("github_token", "ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"), where("c1"), model.SecretEventBlocked)
 	_, _, _ = svc.Record(ctx, repo, finding("github_token", "ghp_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"), where("c2"), model.SecretEventFound)

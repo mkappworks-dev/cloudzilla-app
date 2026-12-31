@@ -5,8 +5,8 @@
 - **Test** runs `go test -race ./...` with no database, so every test that needs Postgres skips itself. It takes 6 to 8
   minutes and is the only job that runs `internal/backup` and `internal/seed` at all — don't drop it as a duplicate of
   Integration.
-- **Integration** starts a `postgres:18-alpine` service, migrates it with `cz-admin migrate` and runs `go test` with
-  `TEST_DATABASE_DSN` set, on every package except `internal/backup` and `internal/seed`.
+- **Integration** starts a `postgres:18-alpine` service, checks that `cz-admin migrate` works on it and runs `go test`
+  with `TEST_DATABASE_DSN` set, on every package except `internal/backup` and `internal/seed`.
 
 Integration leaves out only the database tests of `internal/backup` and `internal/seed`; the ones that need no database
 still run in the Test job. With the database on, `backup` alone took 207 s of a ~5 min job on a 2-vCPU runner (it
@@ -42,13 +42,16 @@ This starts the test database and runs `go test ./...`, backup and seed included
 (major 18 or newer) on `PATH`, the four real round-trip tests in `internal/backup/roundtrip_test.go` skip and only the
 stand-in scripts in `fakepg_test.go` run.
 
-`make test-integration` does not migrate the database. On a fresh one, run
-`CZ_DATABASE_DSN=<the same DSN> go run ./cmd/cz-admin migrate` once first.
+Each package's test process clones a migrated template for itself, so packages can run side by side and the database in
+`TEST_DATABASE_DSN` doesn't have to be migrated. Connect with `testutil.OpenTestDB` or `testutil.DSN`, never with
+`TEST_DATABASE_DSN` directly. The test role needs `CREATEDB`.
 
-Tests that need tables to themselves call `testutil.OpenFreshTestDB`, which clones a migrated template database instead
-of running every migration again, so the test role needs `CREATEDB`. The template is named
-`cz_template_<digest of the migrations>` and is kept for the next run. A changed migration makes a new one, and the old
-ones can be dropped at any time.
+Tests in one package share that clone. A test that sweeps or counts a whole table calls `testutil.OpenFreshTestDB`,
+which makes one more for that test alone.
+
+The clones are named `cz_test_*`, and the next run drops those nobody is connected to. The template is named
+`cz_template_<digest of the migrations>` and is kept. A changed migration makes a new one, and the old ones can be
+dropped at any time.
 
 Run the backup and seed packages before changing `internal/backup`, `internal/seed` or the schema they dump.
 

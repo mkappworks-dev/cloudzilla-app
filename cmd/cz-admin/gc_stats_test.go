@@ -63,7 +63,7 @@ func freshDatabase(t *testing.T) (*sql.DB, string) {
 	if err := d.QueryRow(`SELECT current_database()`).Scan(&name); err != nil {
 		t.Fatal(err)
 	}
-	u, err := url.Parse(os.Getenv("TEST_DATABASE_DSN"))
+	u, err := url.Parse(testutil.DSN(t))
 	if err != nil || u.Scheme == "" {
 		t.Skip("TEST_DATABASE_DSN must be a postgres:// URL")
 	}

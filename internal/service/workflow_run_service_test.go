@@ -62,7 +62,11 @@ type ciEnv struct {
 
 func newCIEnv(t *testing.T, tune func(*config.CIConfig)) *ciEnv {
 	t.Helper()
-	db := testutil.OpenTestDB(t)
+	return newCIEnvOn(t, testutil.OpenTestDB(t), tune)
+}
+
+func newCIEnvOn(t *testing.T, db *sql.DB, tune func(*config.CIConfig)) *ciEnv {
+	t.Helper()
 	root := t.TempDir()
 	ci := config.DefaultCI()
 	if tune != nil {
@@ -659,7 +663,7 @@ func TestWorkflowRun_ClaimHonoursLabelsAndConcurrentRunCap(t *testing.T) {
 }
 
 func TestWorkflowRun_SweepCancelsJobQueuedOverADay(t *testing.T) {
-	e := newCIEnv(t, nil)
+	e := newCIEnvOn(t, testutil.OpenFreshTestDB(t), nil)
 	sha := e.commit(e.repo, "main", map[string]string{ciPath: ciWorkflow})
 	e.pushBranch("main", sha, e.owner.id)
 	run := e.onlyRun()

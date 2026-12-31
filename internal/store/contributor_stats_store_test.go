@@ -2,7 +2,6 @@ package store_test
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
 
@@ -11,10 +10,6 @@ import (
 )
 
 func TestContributorStatsStore_UpsertAndList(t *testing.T) {
-	dsn := os.Getenv("TEST_DATABASE_DSN")
-	if dsn == "" {
-		t.Skip("TEST_DATABASE_DSN not set; skipping integration test")
-	}
 	db := testutil.OpenTestDB(t)
 
 	s := store.NewContributorStatsStore(db)
@@ -57,9 +52,6 @@ func TestContributorStatsStore_UpsertAndList(t *testing.T) {
 }
 
 func TestContributorStatsStore_IngestCommitTx_DedupesBothAggregates(t *testing.T) {
-	if os.Getenv("TEST_DATABASE_DSN") == "" {
-		t.Skip("TEST_DATABASE_DSN not set; skipping integration test")
-	}
 	db := testutil.OpenTestDB(t)
 
 	s := store.NewContributorStatsStore(db)

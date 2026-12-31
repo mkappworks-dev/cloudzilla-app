@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"image/color"
 	"io"
-	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -123,11 +122,7 @@ func TestAvatarService_ChangesNeedOneConnection(t *testing.T) {
 
 func TestAvatarService_ManyUploadsForOneOwnerOnASmallPool(t *testing.T) {
 	const pool, uploads = 3, 9
-	dsn := os.Getenv("TEST_DATABASE_DSN")
-	if dsn == "" {
-		t.Skip("TEST_DATABASE_DSN not set; skipping integration test")
-	}
-	pgCfg, err := pgx.ParseConfig(dsn)
+	pgCfg, err := pgx.ParseConfig(testutil.DSN(t))
 	if err != nil {
 		t.Fatal(err)
 	}

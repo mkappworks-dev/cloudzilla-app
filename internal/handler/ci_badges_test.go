@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
@@ -35,7 +34,7 @@ func (c *queryCounter) TraceQueryEnd(context.Context, *pgx.Conn, pgx.TraceQueryE
 
 func (e *actionsEnv) countingRouter(t *testing.T) (http.Handler, *queryCounter) {
 	t.Helper()
-	cfg, err := pgx.ParseConfig(os.Getenv("TEST_DATABASE_DSN"))
+	cfg, err := pgx.ParseConfig(testutil.DSN(t))
 	if err != nil {
 		t.Fatal(err)
 	}

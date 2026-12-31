@@ -29,8 +29,7 @@ const (
 
 func sharedDSN(t *testing.T) string {
 	t.Helper()
-	testutil.OpenTestDB(t)
-	return os.Getenv("TEST_DATABASE_DSN")
+	return testutil.DSN(t)
 }
 
 func scratchDatabase(t *testing.T, migrate bool) string {
@@ -39,7 +38,7 @@ func scratchDatabase(t *testing.T, migrate bool) string {
 	name := "cz_admin_" + testutil.UniqueSuffix(t)
 	testutil.Exec(t, admin, `CREATE DATABASE `+name)
 
-	u, err := url.Parse(os.Getenv("TEST_DATABASE_DSN"))
+	u, err := url.Parse(testutil.DSN(t))
 	if err != nil || u.Scheme == "" {
 		t.Skip("TEST_DATABASE_DSN must be a postgres:// URL")
 	}
