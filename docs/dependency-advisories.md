@@ -14,7 +14,7 @@ gets a scan row; an empty repository, or one whose default branch does not exist
 
 A push to the default branch and a mirror sync re-parse. The page shows "Read from `abc1234` on `main`, 3 hours ago",
 linking the SHA to `/{owner}/{repo}/commit/{sha}`. A repository whose rows predate the scan table has rows and no scan
-row: the page re-reads it once through the lazy-parse path (at most once an hour per repository, per process) and says
+row. The page re-reads it once through the lazy-parse path (at most once an hour per repository, per process). It says
 "Revision not recorded" until a read succeeds.
 
 ## Registry links
@@ -30,13 +30,13 @@ Each package name links to its registry page, built locally by `service.Registry
 | `rubygems` | `https://rubygems.org/gems`     | as is                                           |
 
 Each `/`-separated segment of the name is path-escaped. `advisories.registry_urls.<mgr>` points one manager at a private
-registry, leaving the others; a base that is not an absolute http(s) URL, or a manager not in the table, fails startup
+registry, leaving the others. A base that is not an absolute http(s) URL, or a manager not in the table, fails startup
 with an error naming the key. `advisories.external_links = false` renders every package name as text.
 
 ## Exact pins
 
 Advisories are checked only for a dependency whose declared version is one exact release. The stored `version` cannot
-say so (the `package.json` parser strips `^~>=`, so `4.1.0` may have been `^4.1.0`), so each parser sets
+say so: the `package.json` parser strips `^~>=`, so `4.1.0` may have been `^4.1.0`. So each parser sets
 `repo_dependencies.pinned` (migration 174) from the manifest's original text and leaves the displayed version as it was:
 
 | Manifest                                                             | Pinned when the requirement is                                                                            |
@@ -52,13 +52,18 @@ the repository's next push to its default branch (or mirror sync) re-parses them
 
 ## Advisory feed
 
-The instance never asks an advisory service about a package: advisories come from an offline OSV dump that an
+The instance never asks an advisory service about a package. Advisories come from an offline OSV dump that an
 administrator loads with `cz-admin advisories sync --from <dir|zip|https-url>`. Nothing on the server sends a package
-name or version anywhere, there is no scheduler, and re-running `sync` with a newer dump is the update path.
+name or version anywhere, and there is no scheduler. To update, run `sync` again with a newer dump.
 
-`--from` takes a directory (read recursively: every `.json` document and every `.zip` of them), a zip (such as
-`<Ecosystem>/all.zip` from `osv-vulnerabilities.storage.googleapis.com`), a single `.json` document, or an `https` URL
-of a zip. The command itself fetches a URL, with a 15-minute timeout and a 1 GiB cap; a plain `http` URL is refused.
+`--from` takes one of these:
+
+- a directory, read recursively: every `.json` document and every `.zip` of them;
+- a zip, such as `<Ecosystem>/all.zip` from `osv-vulnerabilities.storage.googleapis.com`;
+- a single `.json` document;
+- an `https` URL of a zip.
+
+The command itself fetches a URL, with a 15-minute timeout and a 1 GiB cap; a plain `http` URL is refused.
 
 To carry a feed into an air-gapped install, download the dumps on a connected machine:
 
@@ -98,9 +103,9 @@ Rules (migration 173: `advisories`, `advisory_affected`, `advisory_feeds`):
 
 ## Matching
 
-Matching runs when the page renders, not when manifests are parsed, so loading a new feed updates every repository's
-flags with no re-parse. `AdvisoryService.ForDependencies` returns one verdict per dependency from two queries: the feed
-rows, and one batched `(package_mgr, package) IN (...)` query over the pinned dependencies' packages
+Matching runs when the page renders, not when manifests are parsed. So loading a new feed updates every repository's
+flags with no re-parse. `AdvisoryService.ForDependencies` returns one verdict per dependency from two queries. One reads
+the feed rows. The other is one batched `(package_mgr, package) IN (...)` query over the pinned dependencies' packages
 (`AdvisoryStore.ListAffected`).
 
 A dependency is **not checked**, with a reason, when:
@@ -132,13 +137,17 @@ normalises (`1.0-alpha1` is `1.0a1`, `1.0-1` is `1.0.post1`). Under gem order `-
 `pip` names are normalised on both sides. Every manager with a feed has an order, so `unsupported` does not occur today.
 
 An affected entry matches when the explicit `versions` list holds the pin (by string or by order), or when a range holds
-it. A range is evaluated as OSV specifies: its events are sorted by version (`introduced: "0"` first) and walked; an
-`introduced` at or below the pin turns "affected" on, a `fixed` or `limit` at or below it turns it off, and a
-`last_affected` below it turns it off. So `introduced` is inclusive and `fixed` exclusive.
+it. A range is evaluated as OSV specifies. Its events are sorted by version (`introduced: "0"` first) and walked:
+
+- an `introduced` at or below the pin turns "affected" on;
+- a `fixed` or `limit` at or below it turns it off;
+- a `last_affected` below it turns it off.
+
+So `introduced` is inclusive and `fixed` exclusive.
 
 Each matched advisory carries its id, summary, severity, the range that matched (`≥ 10.0.0, < 10.9.3`, `< v5.11.0`,
 `≤ 1.2.3`, or the listed version) and that range's fixed version. One advisory matches a dependency at most once. The
-dependency's **fix** is the highest of its matches' fixed versions, the lowest release that clears them all; there is
+dependency's **fix** is the highest of its matches' fixed versions, the lowest release that clears them all. There is
 none when any match has no fixed version.
 
 ## Page
@@ -146,10 +155,11 @@ none when any match has no fixed version.
 `PageDependencies` loads the feed rows and, when any feed is loaded, the verdicts; anyone who can read the repository
 sees them, with no new permission. A repository with no dependencies shows the same empty state as before.
 
-- **Summary.** Under the revision line: the number of vulnerable dependencies, the distinct advisories by severity, and
-  a link to `?show=vulnerable`, which keeps only rows with a matched advisory. The counts are taken before the filter.
+- **Summary.** Under the revision line are the number of vulnerable dependencies and the distinct advisories by
+  severity. A link to `?show=vulnerable` keeps only rows with a matched advisory. The counts are taken before the
+  filter.
 - **Notices.** With no feed loaded there is no summary and no Advisories column, and a notice says vulnerabilities are
-  not checked: a superadmin is shown `cz-admin advisories sync --from <path>`, anyone else is asked to find an
+  not checked. A superadmin is shown `cz-admin advisories sync --from <path>`; anyone else is asked to find an
   administrator. When the oldest feed of a manager the repository uses was synced longer ago than
   `advisories.stale_after`, a warning gives its date.
 - **Advisories cell.** A vulnerable row shows the count and worst severity, the fixed version when there is one, and

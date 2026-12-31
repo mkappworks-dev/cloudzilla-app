@@ -3,7 +3,7 @@
 `/repos/import` copies a Git repository from another host into a new Cloudzilla repository: every branch and tag, with
 HEAD on the source's default branch. [LFS objects](./git-lfs.md#import-and-pull-mirrors) are copied after the history.
 From GitHub and GitLab it can also bring issues, pull requests, the wiki, releases and packages, and from GitHub
-discussions, which this page calls the records. Nothing follows the source afterwards unless the copy is created as a
+discussions. This page calls these the records. Nothing follows the source afterwards unless the copy is created as a
 [pull mirror](./repo-mirrors.md), and a mirror brings no records.
 
 ## What arrives
@@ -21,9 +21,8 @@ With any of these, the About section arrives too: description and topics, and fr
 fills only what is empty here, once per repository, so a retry doesn't bring back what was removed. An import of the
 code alone asks the source's API nothing and has no About section.
 
-- **Numbers** are kept. `repositories.number_floor` holds the source's highest issue, pull request or discussion number,
-  and new ones start above it, so that an old `#41` never points at something new. People can open issues during the
-  import.
+- **Numbers** are kept. `repositories.number_floor` holds the source's highest issue, pull request or discussion number.
+  New ones start above it, so that an old `#41` never points at something new. People can open issues during the import.
 - **References.** GitLab's `!12` and full URLs of the imported repository's issues, pull requests and discussions become
   local links, outside code. `#12` already works. Closing keywords in imported text close nothing.
 - **Images** that the source hosts are copied into attachments, at most 100 per text. A link to a file of the repository
@@ -39,7 +38,7 @@ code alone asks the source's API nothing and has no About section.
 
 The clone also fetches `refs/pull/*/head` (`refs/merge-requests/*/head` on GitLab) into `refs/pull/<n>/head`. An open
 pull request whose head branch arrived is an ordinary one. Any other reads its head from that ref and shows the source's
-repository as a head that is gone: it can be reviewed, merged and closed, but not pushed to or reopened, and it starts
+repository as a head that is gone. It can be reviewed, merged and closed, but not pushed to or reopened, and it starts
 no Run. Imported pull requests join no Stack.
 
 Imported verdicts never count toward a merge, before or after a [claim](#outside-authors). Neither do verdicts from the
@@ -64,17 +63,18 @@ account offered a pull request's [Outside author](#outside-authors).
   `ada/app/worker`. When the first part is the source repository's name, it becomes the name of the Repository here. A
   name that is in use, or belongs to another Repository of the owner, is reported and nothing is renamed to make it fit.
 - **Image dates.** The tag with the newest date shows as the latest. From GitHub, that is the date of the version.
-  GitLab names the build date of a single-platform image and none for a multi-platform one, which gets the newest build
-  date in the configs of its images. A build date before 2013 or in the future is ignored, because reproducible builds
-  write 1970 or 1980. A tag left without a date gets the one of GitLab's image repository. A retry doesn't change the
-  date of a tag that is already here.
+  GitLab names the build date of a single-platform image and none for a multi-platform one. The multi-platform one gets
+  the newest build date in the configs of its images. A build date before 2013 or in the future is ignored, because
+  reproducible builds write 1970 or 1980. A tag left without a date gets the one of GitLab's image repository. A retry
+  doesn't change the date of a tag that is already here.
 - **Generic packages** of GitLab keep name, version, file names and dates, and are checked against the SHA-256 that
   GitLab names. Of several files with one name in a version, the newest arrives. Names here allow no `+` or `~`.
 - **Which.** From GitHub, the packages of the repository's owner that are linked to the repository. One that isn't
   linked can't be told from the owner's other packages, so it is missing without a line in the report. From GitLab, all
   of the project's. The registry of GitHub Enterprise Server isn't supported.
 - **Visibility.** A package is as visible as its Repository. One that isn't public at the source doesn't arrive in a
-  public Repository, unless the source repository is private too and the importer confirmed publishing it.
+  public Repository. The exception is when the source repository is private too and the importer confirmed publishing
+  it.
 - **People and counts.** No publisher is shown, and download counts start at 0.
 - **Not brought:** npm, Maven and other package types, which the report counts, and images that no tag leads to.
 - **Limits.** Before the first download of an image its missing layers are checked against `import.max_package_bytes`
@@ -97,19 +97,26 @@ in the text such as `@alice` is not a mention.
   only while the account can read the repository.
 - **Rights.** A claim gives an author's rights, which include reading that person's private issues. Its proof is the
   email address on the source's profile, which the source vouches for.
-- **Own pull requests.** The account a name is offered to is the author of its pull requests from the offer on, before a
-  claim, after an undo and after a dismissal, which only hides the offer: it can comment but not approve or request
-  changes. Verdicts it gave before the offer stop counting, and a claim dismisses them on pull requests that aren't
-  merged. An account offered a name by mistake loses its verdict on those pull requests too, since nothing here tells
-  "not me" from an author who wants to approve their own work. Someone whose name was never offered can't be recognised.
+- **Own pull requests.** The account a name is offered to is the author of its pull requests from the offer on. That
+  holds before a claim, after an undo and after a dismissal, which only hides the offer. The account can comment but not
+  approve or request changes. Verdicts it gave before the offer stop counting, and a claim dismisses them on pull
+  requests that aren't merged. An account offered a name by mistake loses its verdict on those pull requests too.
+  Nothing here tells "not me" from an author who wants to approve their own work. Someone whose name was never offered
+  can't be recognised.
 - **Later.** Deleting the account gives the records back to the Outside author. Claims, dismissals and undos are in the
   audit log.
 
 ### Not imported
 
-Reactions, projects, polls, packages of other types, CI runs, secrets and variables (workflow files come with the code),
-assignees, requested reviewers, branch protection, forks, stars and collaborators. GitLab internal notes are left out
-and counted in the report. An existing repository can't be the target.
+- Reactions, projects and polls
+- Packages of other types
+- CI runs, secrets and variables (workflow files come with the code)
+- Assignees and requested reviewers
+- Branch protection
+- Forks, stars and collaborators
+- GitLab internal notes, which are counted in the report
+
+An existing repository can't be the target.
 
 ## Flow
 
@@ -125,13 +132,13 @@ and counted in the report. An existing repository can't be the target.
 5. **Records**, in stages: labels, milestones, issues, pull requests, comments, reviews, discussions, discussion
    replies, releases, wiki, people, images, package files. The repository shows a banner meanwhile.
 
-After the publish, every import fills the search index and the dependency graph and counts the commits of people who
-have an account here, all in the background.
+After the publish, every import goes on in the background. It fills the search index and the dependency graph, and
+counts the commits of people who have an account here.
 
-To get back to the status page: `/repos` has an Imports button for the user's own unfinished and paused imports, and for
-those that ended in the last 7 days until the importer opens their status page (`imports.seen_at`). The repository's
-About section says "Imported from …" to the importer and its admins, for good. The duration on the status page is that
-of the last run: a retry sets `imports.started_at` again.
+There are two ways back to the status page. `/repos` has an Imports button for the user's own unfinished and paused
+imports. It also covers those that ended in the last 7 days, until the importer opens their status page
+(`imports.seen_at`). The repository's About section says "Imported from …" to the importer and its admins, for good. The
+duration on the status page is that of the last run: a retry sets `imports.started_at` again.
 
 The status page polls every 2 s. It opens the repository by itself only when no records were asked for and nothing went
 wrong. It is a 404 to anyone but the importer and the repository's admins.
@@ -141,7 +148,7 @@ wrong. It is a 404 to anyone but the importer and the repository's admins.
 - **Slots.** 3 imports run at once per server; the others are `queued`. A user may have 5 that are `queued`, `running`
   or `waiting`.
 - **Lease.** A worker renews its lease every 10 s. After a restart, or a minute without renewal, another worker takes
-  the job: a clone starts again, and records go on at the page the job had reached.
+  the job. A clone starts again, and records go on at the page the job had reached.
 - **`import_items`** has a row per record, written in the same transaction. It keeps a resumed or retried job from
   writing anything twice, and from bringing back what was deleted here.
 - **Rate limits.** The job waits as long as the source asks. For more than 30 s it is `waiting` and frees its slot. A
@@ -166,18 +173,18 @@ also left out on purpose or change at the source during the import.
 | Image tags                        | no     | yes                                    |
 | Everything else                   | no     | no                                     |
 
-The page also lists what is missing, with the reason and a link to the source (the first 500). A paused, cancelled or
-incomplete import can be retried by anyone who can see it and has write access without admin mode, with a token of their
-own. The retry reads the source again and adds only what is missing. It never overwrites an edit made here. Images in a
-wiki are tried only once.
+The page also lists what is missing, with the reason and a link to the source (the first 500). Anyone who can see a
+paused, cancelled or incomplete import and has write access without admin mode can retry it, with a token of their own.
+The retry reads the source again and adds only what is missing. It never overwrites an edit made here. Images in a wiki
+are tried only once.
 
 ## Security
 
 - Only `http` and `https` URLs are accepted. go-git treats a bare path or `file://` URL as a repository on the server's
   own disk.
-- A URL longer than 2048 bytes, or with a query string, is refused. go-git appends `/info/refs` after the query, so such
-  a URL could never clone, and a `?token=` secret in it would reach the audit log, the logs and the status page. The job
-  and its audit row keep the URL, so the length is bounded.
+- A URL longer than 2048 bytes, or with a query string, is refused. A URL with a query could never clone, because go-git
+  appends `/info/refs` after the query. A `?token=` secret in it would reach the audit log, the logs and the status
+  page. The job and its audit row keep the URL, so the length is bounded.
 - **Token.** Credentials go in their own fields, never the URL. The token is sealed with `security.secret_key` for the
   life of the job, and erased by the same statement that ends, pauses or cancels it. Without a key it stays in memory,
   and a restart pauses the job. It is never logged or shown. With an `http://` source it is refused unless
@@ -192,9 +199,9 @@ wiki are tried only once.
 - **Layers** are downloaded unless a package of the same Repository has them. A digest alone is not enough to get a
   layer that someone else stored on this instance.
 - **Address guard.** The Git client, the API, images, release files and the wiki use the same guard, redirects included.
-  The dialer resolves the host itself and refuses the addresses listed in [webhooks](./webhooks.md) (loopback, private,
-  link-local, multicast, unspecified, reserved, CGNAT, and their NAT64 and 6to4 forms; `blockedIP` in
-  `internal/service/netguard.go`), then connects to the vetted IP. API and file requests follow at most 5 redirects, and
+  The dialer resolves the host itself, refuses the addresses listed in [webhooks](./webhooks.md), then connects to the
+  vetted IP. Those addresses are loopback, private, link-local, multicast, unspecified, reserved, CGNAT, and their NAT64
+  and 6to4 forms (`blockedIP` in `internal/service/netguard.go`). API and file requests follow at most 5 redirects, and
   never from `https` to `http`. `import.allow_local_networks: true` turns the address check off, for importing from a
   server on your own network.
 - Requests carry the user agent `Cloudzilla` and nothing about the instance, the user or the repository.
@@ -206,7 +213,7 @@ wiki are tried only once.
   import, and the message names the cap.
 - Each accepted import is written to the audit log as `repo.import` with the source URL, whether or not the clone later
   succeeds. A cancel is `repo.import.cancel` and a retry `repo.import.retry`.
-- Personal access tokens and OAuth-app tokens are refused on every import route; only a session (the cookie, or the
+- Personal access tokens and OAuth-app tokens are refused on every import route. Only a session (the cookie, or the
   login JWT as Bearer) can start, read, cancel or retry an import. The owner is in the request body, which the
   token-target check (based on the URL path) can't see.
 

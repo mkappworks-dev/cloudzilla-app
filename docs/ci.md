@@ -9,29 +9,30 @@ line-numbered `Error`s. It is pure and knows nothing about the database.
 
 A **Run** is one execution of one Workflow for one commit, numbered per Repository. It is created by:
 
-- a push to a branch or tag whose `on.push` filters match (a push that only deletes refs creates none), including the
-  new tip a pull request merge leaves on its base branch;
+- a push to a branch or tag whose `on.push` filters match, including the new tip a pull request merge leaves on its base
+  branch. A push that only deletes refs creates none;
 - a pull request that is opened, reopened or has new commits (`opened`, `reopened`, `synchronize`), run for the head
   commit;
 - a time in a Workflow's `on.schedule`, on the default branch ([Schedule](#schedule));
 - **Run workflow** on the Actions tab, or `POST /api/v1/repos/{owner}/{repo}/actions/dispatch`, for a Workflow with
-  `workflow_dispatch`. It takes the name of a branch or a tag only, whoever asks: a commit SHA and `refs/pull/<n>/head`
-  are refused, because either may hold a fork's code and the Run gets the repository's secrets with no approval. A
-  branch named like one of them is refused too.
+  `workflow_dispatch`. It takes the name of a branch or a tag only, whoever asks. A commit SHA and `refs/pull/<n>/head`
+  are refused. The reason is that either may hold a fork's code, and the Run gets the repository's secrets with no
+  approval. A branch named like one of them is refused too.
 
-The Workflow file is read from the pushed commit and stored with the Run, so a re-run at the same commit uses the same
-file even if the branch has moved on. A file that does not parse creates a Run that failed at once, with zero Jobs, the
-parse message on its page, and one failing commit status named `ci/<file name without extension>`, so a broken Workflow
-cannot be merged around.
+The Workflow file is read from the pushed commit and stored with the Run. A re-run at the same commit therefore uses the
+same file even if the branch has moved on. A file that does not parse creates a Run that failed at once, with zero Jobs
+and the parse message on its page. It posts one failing commit status named `ci/<file name without extension>`, so a
+broken Workflow cannot be merged around.
 
-A Run is `waiting` (a fork pull request awaiting approval, or a deployment held by its [environment](#environments)),
-`queued`, `running`, `success`, `failure` or `cancelled`; a Job also has `skipped`. Each Job posts a commit status
-`ci/<job id>` (`ci/<job id> (<matrix values>)` for a matrix) linked to its Run, so a required check in branch protection
-accepts built-in and external CI alike. A skipped Job reports `success`, a cancelled one `error`, so a required check
-never passes by being cancelled. Two Workflows that use the same Job id on one commit share a `ci/<job id>` status.
+A Run is `waiting`, `queued`, `running`, `success`, `failure` or `cancelled`. A `waiting` one is a fork pull request
+awaiting approval, or a deployment held by its [environment](#environments). A Job also has `skipped`. Each Job posts a
+commit status `ci/<job id>` (`ci/<job id> (<matrix values>)` for a matrix) linked to its Run. A required check in branch
+protection therefore accepts built-in and external CI alike. A skipped Job reports `success`, a cancelled one `error`,
+so a required check never passes by being cancelled. Two Workflows that use the same Job id on one commit share a
+`ci/<job id>` status.
 
 **Where results show.** The Actions tab lists Runs, with filters for workflow, branch, status and trigger. A Run page
-shows the Job graph, the Steps and a running Job's log, and updates every 2 seconds until the Run finishes; an open
+shows the Job graph, the Steps and a running Job's log. It updates every 2 seconds until the Run finishes; an open
 dialog and a comment being typed stay. A writer can cancel a Run, re-run all of it or only its failed and cancelled
 Jobs, run a Workflow by hand, and approve a waiting fork Run. The pull request **Checks** tab groups each Run's Jobs and
 keeps statuses that external CI posted in an **Other statuses** card. The pull request header, the commit list and the
@@ -56,9 +57,9 @@ it with the same 404 as a repository that does not exist.
 | Instance runners and the read-only CI limits at `/admin/runners`       | superadmin                               |
 
 Scheduling limits (`ci.*`) are in [configuration](./configuration.md) (the `ci.*` rows). `/admin/runners` lists the five
-scheduling limits read-only, each under a plain label with its unit (**Longest job, minutes** for `ci.max_job_minutes`)
-and the key beneath it, with a link to that reference for changing one. A new Run past `ci.max_queued_runs_per_repo`
-cancels the repository's oldest `queued` Run. A new push cancels the older queued Runs of the same Workflow and ref, and
+scheduling limits read-only, with a link to that reference for changing one. Each has a plain label with its unit
+(**Longest job, minutes** for `ci.max_job_minutes`) and the key beneath it. A new Run past `ci.max_queued_runs_per_repo`
+cancels the repository's oldest `queued` Run. A new push cancels the older queued Runs of the same Workflow and ref.
 `concurrency` with `cancel-in-progress` also stops running ones in the same group. A Job queued for more than 24 hours
 is cancelled as "no runner".
 
@@ -101,10 +102,15 @@ jobs:
 `working-directory` is relative to the checkout and takes expressions, such as `${{ matrix.dir }}`. One that resolves to
 a path outside the workspace fails the Step.
 
-`branches` and `tags` take glob patterns: `*` matches within one path segment, `**` crosses `/`, `?` and `+` apply to
-the previous character, and a leading `!` removes earlier matches. A list needs one pattern without `!`. A list of
-patterns, or of a `choice` input's options, may hold up to 64 KiB. With neither key, every branch and tag matches; with
-only one, the other kind of ref does not.
+`branches` and `tags` take glob patterns:
+
+- `*` matches within one path segment.
+- `**` crosses `/`.
+- `?` and `+` apply to the previous character.
+- A leading `!` removes earlier matches.
+
+A list needs one pattern without `!`. A list of patterns, or of a `choice` input's options, may hold up to 64 KiB. With
+neither key, every branch and tag matches; with only one, the other kind of ref does not.
 
 ### Path filters
 
@@ -112,8 +118,8 @@ only one, the other kind of ref does not.
 unless every changed file matches. An event takes one of the two, not both: use `!` patterns in `paths` to include and
 exclude. They take the same patterns as `branches`, and a `**/` also matches no directory at all, so `**/*.md` covers
 `README.md`. A moved file counts under its old and its new path. A pattern is written from the repository root and
-matches whole paths: a leading or trailing `/`, a `.` or `..` segment, and `[`, `]` or `\` fail the parse, because a
-filter that never matches would pass every required check. Write `api/**` for a directory and `*` for a name with
+matches whole paths. A leading or trailing `/`, a `.` or `..` segment, and `[`, `]` or `\` fail the parse. The reason is
+that a filter that never matches would pass every required check. Write `api/**` for a directory and `*` for a name with
 brackets.
 
 ```yaml
@@ -131,13 +137,20 @@ What counts as changed:
 | Push of a tag          | Nothing: path filters are ignored                                               |
 | `pull_request`         | The merge base with the base branch with the head: every file the Files tab has |
 
-The filter matches, and the Workflow runs, when nothing is known to have changed: no merge base, an old tip that is
-gone, an empty diff, more than 3,000 changed files, a [tree too large](./code-browser.md#large-trees) to compare, or
-patterns and paths too long to match in a few seconds. It also matches on a fork pull request whose files under
-`.cloudzilla/workflows/` or `.cloudzilla/actions/` differ from the base branch's current ones, so neither an edited
-filter nor an outdated one lets a fork pass a required check without the approval its Run waits for.
+The filter matches, and the Workflow runs, when nothing is known to have changed:
 
-**Required checks.** A Workflow skipped by its path filter creates no Run and posts `success`, "Skipped: no matching
+- no merge base
+- an old tip that is gone
+- an empty diff
+- more than 3,000 changed files
+- a [tree too large](./code-browser.md#large-trees) to compare
+- patterns and paths too long to match in a few seconds
+
+It also matches on a fork pull request whose files under `.cloudzilla/workflows/` or `.cloudzilla/actions/` differ from
+the base branch's current ones. So neither an edited filter nor an outdated one lets a fork pass a required check
+without the approval its Run waits for.
+
+**Required checks.** A Workflow skipped by its path filter creates no Run. It posts `success`, "Skipped: no matching
 paths", on each of its Jobs' `ci/<job id>` contexts, unless the commit already has a status there. GitHub posts nothing,
 which leaves a required check pending forever. A `push` filter sees only that push: a docs-only push after a broken one
 passes the check. Put the filter on `pull_request` when branch protection requires the check.
@@ -154,29 +167,29 @@ on:
 ```
 
 The five fields are minute, hour, day of month, month and day of week, in UTC. Each takes `*`, a value, a range (`1-5`),
-a step (`*/15`, `1-30/5`, `20/15`) or a comma-separated list of those; months and weekdays also take names, and Sunday
+a step (`*/15`, `1-30/5`, `20/15`) or a comma-separated list of those. Months and weekdays also take names, and Sunday
 is 0 or 7. When both day fields are set, a day that matches either one counts; a field that starts with `*` is not set.
 There are no `@daily` macros, and a day that never comes (30 February) fails the parse.
 
-Only the default branch's Workflow files count, at its tip when the time comes. `workflow_schedules` caches them:
+Only the default branch's Workflow files count, at its tip when the time comes. `workflow_schedules` caches them.
 `SyncSchedules` rebuilds a repository's rows after a push, merge or pull mirror sync that moves the default branch, and
 after the default branch changes. A file that does not parse has no schedule until it is fixed. An imported or forked
 repository, or one whose file had `schedule` before the instance supported it, has none until its default branch next
 moves.
 
 `RunSchedules` polls every 30 seconds, so a Run starts up to half a minute late. A claim is a two-minute lease on the
-row, taken with `SKIP LOCKED`, so several instances start one Run per tick, and a tick whose instance dies is taken up
-by another. A Run that fails to start is tried again every two minutes until it is an hour late. After downtime a missed
-time runs once, however many were missed. Scheduled Runs of one Workflow start at least 5 minutes apart: a time that
-comes sooner is skipped.
+row, taken with `SKIP LOCKED`. Even several instances therefore start only one Run per tick, and a tick whose instance
+dies is taken up by another. A Run that fails to start is tried again every two minutes until it is an hour late. After
+downtime a missed time runs once, however many were missed. Scheduled Runs of one Workflow start at least 5 minutes
+apart: a time that comes sooner is skipped.
 
 A scheduled Run has no user. `github.actor` is the owner, `github.event_name` is `schedule`, and a failure notifies only
 users who watch the repository's failed Runs. It replaces an older scheduled Run of the same Workflow that is still
 queued. Scheduled and push Runs never replace each other, unless they share a `concurrency` group with
-`cancel-in-progress`. While CI is off for the repository, or the repository is archived, times pass without a Run and
-the next one after it is back on runs. The same goes for a [pull mirror](./repo-mirrors.md), whose upstream could
-otherwise run code here with the repository's secrets: its schedules start once mirroring stops. Cloudzilla never
-switches a schedule off for inactivity.
+`cancel-in-progress`. While CI is off for the repository, or the repository is archived, times pass without a Run. The
+next one after it is back on runs. The same goes for a [pull mirror](./repo-mirrors.md), whose upstream could otherwise
+run code here with the repository's secrets: its schedules start once mirroring stops. Cloudzilla never switches a
+schedule off for inactivity.
 
 ### Inputs
 
@@ -205,12 +218,12 @@ An `environment` input is a dropdown of the repository's [environments](#environ
 `default` is checked when the Run starts, because the file can't know which environments exist. The input is only a
 value: the Job still has to say `environment: ${{ inputs.target }}`.
 
-The values are checked against the Workflow file at the chosen ref before a Run exists. An unknown name, a required
-input with no value, a choice outside its options or a number that does not parse is refused with a message per input.
-An input that is not sent takes its default; one sent empty has no value. The Run keeps the resolved values, so a re-run
-uses them again.
+The values are checked against the Workflow file at the chosen ref before a Run exists. These are refused, with a
+message per input: an unknown name, a required input with no value, a choice outside its options, and a number that does
+not parse. An input that is not sent takes its default; one sent empty has no value. The Run keeps the resolved values,
+so a re-run uses them again.
 
-**Run workflow** draws a control per input of the chosen Workflow at the chosen ref, and shows a refused form again with
+**Run workflow** draws a control per input of the chosen Workflow at the chosen ref. It shows a refused form again with
 each message under its field. The Run page lists the values to everyone who can read the repository, so never pass a
 secret as an input.
 
@@ -242,7 +255,7 @@ steps:
   `hashFiles` in a [cache](#dependency-cache).
 - Operators: `==`, `!=`, `&&`, `||`, `!` and parentheses. String comparison ignores case.
 - An `if:` with no status function is treated as `success() && (…)`; with no `if:`, as `success()`.
-- `secrets.*` and `github.token` are checked at parse time and left in the string for the runner; the server never
+- `secrets.*` and `github.token` are checked at parse time and left in the string for the runner. The server never
   resolves them, so a Job's `if:` cannot read them. In `working-directory`, which is not masked, they fail the parse.
 - `env.<name>` gives the resolved value. The Workflow's and the Job's `env` are one mapping, where the Job's value wins,
   and a Step's is a second one. A value reads those of its own mapping that don't read `env` themselves, and a Step's
@@ -255,7 +268,7 @@ An unknown context, function or operator fails the parse.
 ### fail-fast
 
 `strategy.fail-fast` defaults to true. When one Job of a matrix fails, the Jobs of that matrix that have not started are
-`skipped` ("fail-fast: <Job> failed") and one that is running is `cancelled`, so its runner stops at the next heartbeat.
+`skipped` ("fail-fast: <Job> failed"). One that is running is `cancelled`, so its runner stops at the next heartbeat.
 Other Jobs of the Run are left alone, and a Job that needs the matrix sees a failed result either way. With
 `fail-fast: false` every combination runs to its end. A failed-only re-run runs the Jobs fail-fast skipped as well as
 the failed one.
@@ -285,13 +298,16 @@ jobs:
 Git over HTTP takes it as the Basic password with any username. `GITHUB_SERVER_URL` and `github.server_url` hold the
 Instance's address.
 
-**Who it acts as.** The built-in user `cloudzilla-actions`, never the person who started the Run, so it has no
+**Who it acts as.** The built-in user `cloudzilla-actions`, never the person who started the Run. It has no
 administrator's bypass, and branch protection and [push rules](./repo-rules.md) apply to it in full. Where a tag rule
-restricts who may create a tag, the token may only if the rule lets Workflows, and it never moves or deletes a protected
-tag. It reaches the Job's own repository only. What it may never do, whatever its permissions, is in
-[access control](./access-control.md#workflow-token): approve a pull request, change or merge a change to files under
-`.cloudzilla/workflows/` and `.cloudzilla/actions/` or to an `action.yml`, turn on auto-merge, or use a route that no
-permission names.
+restricts who may create a tag, the token may only if the rule lets Workflows. It never moves or deletes a protected
+tag. It reaches the Job's own repository only. Whatever its permissions, it may never do the following
+([access control](./access-control.md#workflow-token)):
+
+- approve a pull request
+- change or merge a change to files under `.cloudzilla/workflows/` and `.cloudzilla/actions/` or to an `action.yml`
+- turn on auto-merge
+- use a route that no permission names
 
 **No loops.** A push or tag made with it, or a pull request it opens or reopens, starts no Runs. `workflow_dispatch`
 does.
@@ -411,8 +427,8 @@ own.
 So a branch cannot put files into a build of the default branch. A cache is not a place for secrets: **every Job of a
 branch or pull request in the repository can read the default branch's caches.** Never list a directory that a login
 writes to, such as `~/.docker`. `secrets.*` and `github.token` fail the parse in a cache, because its key is shown in
-the settings, and a cache whose key or path gets a secret from `env` or an output is skipped. With a secret as short as
-a common word, any `env` or output value that contains the word counts.
+the settings. A cache whose key or path gets a secret from `env` or an output is skipped. With a secret as short as a
+common word, any `env` or output value that contains the word counts.
 
 One cache may be 1 GiB compressed (`ci.max_cache_bytes`) and a repository's caches 5 GiB together
 (`ci.max_cache_bytes_per_repo`), past which the least recently used go first. One that nobody restores for 7 days is
@@ -447,7 +463,7 @@ jobs:
 - **Reading.** Later Steps of the Job, its `outputs` and its artifact names read `steps.<id>.outputs.<name>`. A Job that
   lists the other in `needs` reads `needs.<id>.outputs.<name>` in its `if`, `env`, Steps, `outputs`, `services`, `cache`
   and artifact names. Its `name`, `runs-on`, `container` and artifact paths take no output. A Step that comes later or
-  does not exist, a Job missing from `needs` and an output nobody declared fail the parse with the line, where GitHub
+  does not exist, a Job missing from `needs` and an output nobody declared fail the parse with the line. On GitHub each
   gives an empty string.
 - **When.** `outputs` are worked out after the last Step, also when the Job failed. A cancelled or lost Job has none. A
   re-run of failed Jobs reads the outputs of the attempt that passed.
@@ -455,8 +471,8 @@ jobs:
 - **Secrets.** An output that holds a secret or the Workflow token is left out, with a line in the Job's log. The server
   checks again before it stores the outputs.
 - **Size.** 1 MiB for all the outputs of a Job's Steps, and for the Job's own. More fails the Job. A Job whose `needs`
-  have more than 8 MiB between them fails as well, and so does one whose `if` is still waiting once the `if`s that ran
-  with it have compared 64 MiB of text. Linux refuses to start a program with one variable over 128 KiB, so keep outputs
+  have more than 8 MiB between them fails as well. So does one whose `if` is still waiting once the `if`s that ran with
+  it have compared 64 MiB of text. Linux refuses to start a program with one variable over 128 KiB, so keep outputs
   small.
 
 An output can carry text that someone else wrote, such as a branch name or a pull request's title. Inlined into `run:`
@@ -520,11 +536,12 @@ runs:
 - **Files.** The whole source is at `$GITHUB_ACTION_PATH` (also `github.action_path`), so an action can bring scripts.
   `working-directory` stays relative to the checkout.
 - **Outputs** are read as `steps.<id of the calling Step>.outputs.<name>`.
-- **`GITHUB_PATH`.** A Step, in an action or not, adds a directory to `PATH` for the later Steps of the Job by writing
-  its absolute path as a line of the file at `$GITHUB_PATH`. A relative path or one with a `:` fails the Step.
+- **`GITHUB_PATH`.** A Step, in an action or not, can add a directory to `PATH` for the later Steps of the Job. It
+  writes the directory's absolute path as a line of the file at `$GITHUB_PATH`. A relative path or one with a `:` fails
+  the Step.
 
-On the Run page the Steps of an action carry its name ("Set up the tool › install"), and the **Actions and workflows**
-card lists every source with its commit.
+On the Run page the Steps of an action carry its name ("Set up the tool › install"). The **Actions and workflows** card
+lists every source with its commit.
 
 ### Where they come from
 
@@ -544,11 +561,11 @@ means that file's own repository and commit.
 **Pinning.** A source of the same owner as the Run's repository may be named by branch, tag or full commit SHA. Every
 other source, here or outside, takes the **full 40-character SHA**, at every level of nesting. A tag can be moved to
 other code that then runs with your secrets; a commit cannot. The SHA has to be reachable from a branch or tag of the
-repository it names, since a host also serves the commits of forks under the parent's name.
+repository it names. The reason is that a host also serves the commits of forks under the parent's name.
 
-A Job with an [environment](#environments) goes further: `./` or a full SHA for all of its actions and for every
-Workflow that leads to it, the same owner's included. The environment checks the Run's branch, so without this a moved
-tag in a sibling repository could read its secrets.
+A Job with an [environment](#environments) needs more: `./` or a full SHA for all of its actions and for every Workflow
+that leads to it. Sources of the same owner are included. The environment checks the Run's branch, so without this a
+moved tag in a sibling repository could read its secrets.
 
 **From another host.** The operator lists what may be named in `ci.allowed_action_sources` (`host/org/repo`,
 `host/org/*` or `host/*`). The list is **empty by default**, so nothing outside runs until someone allows it. Only
@@ -557,7 +574,7 @@ keeps the copy ([storage](./storage.md#outside-actions)); runners get it from th
 host. While a fetch runs, the Run is `queued` and its page says "Fetching actions".
 
 A [private branch](./private-branches.md) of any repository, and a commit only it holds, can't be used, not even by a
-Run of that branch: whoever sees a Run sees what it names.
+Run of that branch. Whoever sees a Run sees what it names.
 
 **Private repositories on this Instance** can be used when all of these hold; otherwise the message is that of a
 repository that does not exist:
@@ -569,17 +586,17 @@ repository that does not exist:
 A log shows the scripts an action runs. If the calling repository is made public later, its old logs show them to
 everyone.
 
-A re-run uses the commits of the first attempt, also after a branch or tag moved. Access is checked again: when a source
+A re-run uses the commits of the first attempt, also after a branch or tag moved. Access is checked again. When a source
 was removed from the allowlist, deleted or no longer shared, the re-run or the Job fails with the reason.
 
 ### What an action can reach
 
 **An action can reach everything its Job is given.** Its Steps run in the same container and as the same user as yours.
-They can read the checkout, change files that later Steps run, and leave a process behind that reads the environment of
-the next Step, secrets included. That an action cannot name `secrets` prevents accidents. It does not contain a hostile
-action.
+They can read the checkout and change files that later Steps run. They can also leave a process behind that reads the
+environment of the next Step, secrets included. That an action cannot name `secrets` prevents accidents. It does not
+contain a hostile action.
 
-So read an action before you pin it, and run one you do not trust in a Job of its own without secrets and with
+So read an action before you pin it. Run one you do not trust in a Job of its own without secrets and with
 `permissions: {}`. A [reusable Workflow](#reusable-workflows) is a real boundary: it runs in Jobs of its own, and the
 server sends them only the secrets you map.
 
@@ -677,12 +694,12 @@ jobs:
 
 `environment: production` is the short form. The name takes expressions over `github`, `inputs`, `matrix` and `needs`,
 which the server knows. `env`, `secrets` and `steps` fail the parse. Names ignore case. A name that is empty or that no
-environment has **fails the Job**: Cloudzilla never creates an environment from a Workflow file, so a typo can't deploy
+environment has **fails the Job**. Cloudzilla never creates an environment from a Workflow file, so a typo can't deploy
 without the rules.
 
 `url` is where the deployment answers. The runner resolves it after the Steps, so it can use their outputs. It must
-start with `http://` or `https://` and be at most 2 KiB; one that doesn't, or that holds a secret, is left out with a
-line in the log and the Job still succeeds. A Job with a `url` needs a `cz-runner` that speaks protocol 2. An older one
+start with `http://` or `https://` and be at most 2 KiB. One that doesn't, or that holds a secret, is left out with a
+line in the log, and the Job still succeeds. A Job with a `url` needs a `cz-runner` that speaks protocol 2. An older one
 runs every other Job with an environment.
 
 ### Rules
@@ -699,11 +716,13 @@ A Job reaches its environment once its `needs` are finished and its `if` is true
    deleting accounts empties the list, the environment stays closed until an administrator adds a reviewer.
 4. **Wait timer.** Up to 43,200 minutes (30 days) from the moment the Job got here. An approval doesn't shorten it.
 
-Two switches, both off in a new environment: **the person who started a Run can't approve it** (everyone who started or
-re-ran it counts, also when a Workflow token dispatched it; for a reopened pull request, that is whoever reopened it,
-its author, and the account an [imported author](./repo-import.md) is matched to), and **administrators can deploy
-without review**, which also skips the timer but never the branch rule. Such a deployment is marked in the history and
-recorded in the audit log as `ci_environment.bypass`.
+Two switches are both off in a new environment:
+
+- **The person who started a Run can't approve it.** Everyone who started or re-ran it counts, also when a Workflow
+  token dispatched it. For a reopened pull request, that is whoever reopened it, its author, and the account an
+  [imported author](./repo-import.md) is matched to.
+- **Administrators can deploy without review.** This also skips the timer but never the branch rule. Such a deployment
+  is marked in the history and recorded in the audit log as `ci_environment.bypass`.
 
 The rules are read when they are applied, so tightening an environment covers Jobs that already wait. A Job that has
 passed and is `queued` keeps its pass: cancel its Run to stop it.
@@ -719,7 +738,7 @@ or "Waiting until 14:30 UTC", so a required check waits too.
 
 Reviewers get a `deployment_review` [notification](./notifications.md) and decide on the Run page, with an optional
 comment. **One decision covers every Job of the Run that uses the environment**, and a re-run asks again. Only a
-signed-in session can decide. There is no API route, and access tokens and the Workflow token are refused: a token
+signed-in session can decide. There is no API route, and access tokens and the Workflow token are refused. A token
 stored as a secret would let a Workflow approve itself
 ([ADR 0014](./adr/0014-a-deployment-waits-like-a-fork-run-and-only-a-session-approves-it.md)).
 
@@ -737,14 +756,14 @@ stored as a secret would let a Workflow approve itself
 **Environments** on the Actions tab lists what is live in each environment and what is on its way.
 `/{owner}/{repo}/actions/environments/{name}` lists every deployment, 20 a page, with its Run, commit, who approved it
 and their comment. A deployment is a Job that reached its environment, and the live one is the last that succeeded.
-Everyone who can read the repository sees both pages; rules and secret names are only in the settings, and a waiting Run
+Everyone who can read the repository sees both pages. Rules and secret names are only in the settings, and a waiting Run
 names the reviewers to writers only. The history of a deleted environment can still be opened from its Runs.
 
 ## Limits
 
 50 Jobs per Run after matrix expansion and 200 Steps per Run; a matrix over the Job limit fails with the count. A matrix
-may have up to 20 axes, and 1,000 `include` and `exclude` entries and their keys together, and a Workflow file up to 4
-MiB with its YAML aliases expanded.
+may have up to 20 axes, and 1,000 `include` and `exclude` entries and their keys together. A Workflow file may have up
+to 4 MiB with its YAML aliases expanded.
 
 Jobs and Steps that come from actions and called Workflows count too. Calls go 4 Workflows deep, the caller's own
 included, and 5 actions deep, and a Run uses at most 20 different sources. One source may have 50 MiB, as downloaded and
@@ -764,7 +783,7 @@ Each of these fails the parse with the file, line and key, as does any key not l
 
 **Actions written for GitHub** mostly do not run unchanged. Most are Node actions, and many composite ones read
 `runner.os` or `runner.temp`, or call a Node action. One that only writes to `GITHUB_ENV` or `GITHUB_STEP_SUMMARY` works
-when the calling Step or its Job sets that variable to `/dev/null`, and what it writes there is lost. Other differences:
+when the calling Step or its Job sets that variable to `/dev/null`. What it writes there is lost. Other differences:
 
 - A bare `owner/repo` is a repository on this Instance.
 - `./` in an action or a called file means that file's own repository, where GitHub reads an action's `./` from the
@@ -775,19 +794,26 @@ when the calling Step or its Job sets that variable to `/dev/null`, and what it 
 Job. So is `artifacts:`, in place of `actions/upload-artifact`. An artifact `name` can use `${{ matrix.* }}`; the runner
 interpolates it before the upload.
 
-Job names must be unique in a Run: two Jobs with the same `name:`, a Job id equal to another Job's `name:`, and
-duplicate matrix values or `include` entries fail the parse with the line of the Job.
+Job names must be unique in a Run. These fail the parse with the line of the Job:
+
+- two Jobs with the same `name:`
+- a Job id equal to another Job's `name:`
+- duplicate matrix values or `include` entries
 
 ## Runners
 
 Workflow code runs only in a container started by a `cz-runner` process
 ([ADR 0003](./adr/0003-workflow-code-runs-only-on-runners-in-containers.md)). The server has no Docker access and never
-connects to a Runner: the runner polls over outbound HTTPS, so a runner behind NAT needs no inbound port.
+connects to a Runner. The runner polls over outbound HTTPS, so a runner behind NAT needs no inbound port.
 
 ### Registering a runner
 
-A superadmin creates an instance runner at `/admin/runners`; a repository admin creates one for a single repository
-under Settings, Runners; an organization owner creates one for the organization under `/orgs/{org}/settings`, CI/CD.
+Where a runner is created depends on what it serves:
+
+- the instance: a superadmin creates it at `/admin/runners`
+- a single repository: a repository admin creates it under Settings, Runners
+- an organization: an organization owner creates it under `/orgs/{org}/settings`, CI/CD
+
 **New runner** shows a one-time registration token (`czreg_…`, valid 7 days, stored hashed) and the command to run on
 the runner host:
 
@@ -809,8 +835,8 @@ on its next request. A Job it is running then fails as "runner lost".
 | `allowed_images` | Images a workflow's `container:` may name; a trailing `*` matches a prefix. Empty allows any. `images` always pass |
 
 A refused image fails the Job with `image "…" is not in this runner's allowed_images`. A repository runner only claims
-that repository's Jobs; an organization runner claims Jobs of repositories the organization owns (never a user's
-repository, even one the owner made); an instance runner claims any. A Job whose labels match no runner stays `queued`
+that repository's Jobs. An organization runner claims Jobs of repositories the organization owns (never a user's
+repository, even one the owner made). An instance runner claims any. A Job whose labels match no runner stays `queued`
 (and is cancelled as "no runner" after 24 hours).
 
 `cz-runner run` flags: `--cpus` (default 2), `--memory` (4g, also the swap limit), `--pids-limit` (512), `--user`
@@ -819,14 +845,20 @@ parallelism. Build it with `make build-runner` (`dist/cz-runner`, a static binar
 
 ### What runs, and how
 
-For each Job the runner creates a network and a volume named `cz-job-<id>`, clones the Job's commit with go-git into a
-host temp directory using the per-job token, creates one container named `cz-job-<id>`, copies the checkout into its
-volume and starts it idling (`sleep`). Each Step then runs as a `docker exec` into that container, so tools a Step
-installs are still there in the next. The container, volume and network are removed when the Job ends, and when the
-runner stops on `SIGINT` or `SIGTERM`. A Step sees the checkout at `/workspace/src` (`GITHUB_WORKSPACE`, the default
-working directory) and `HOME=/workspace/home`. A Step's environment and script never appear in `docker exec` arguments,
-where any local user could read them with `ps`: the runner writes each to a `0600` file under `/workspace/home/.cz-step`
-over stdin, and the Step sources and deletes them.
+For each Job the runner:
+
+1. creates a network and a volume named `cz-job-<id>`
+2. clones the Job's commit with go-git into a host temp directory using the per-job token
+3. creates one container named `cz-job-<id>`
+4. copies the checkout into its volume
+5. starts it idling (`sleep`)
+
+Each Step then runs as a `docker exec` into that container, so tools a Step installs are still there in the next. The
+container, volume and network are removed when the Job ends, and when the runner stops on `SIGINT` or `SIGTERM`. A Step
+sees the checkout at `/workspace/src` (`GITHUB_WORKSPACE`, the default working directory) and `HOME=/workspace/home`. A
+Step's environment and script never appear in `docker exec` arguments, where any local user could read them with `ps`.
+The runner writes each to a `0600` file under `/workspace/home/.cz-step` over stdin, and the Step sources and deletes
+them.
 
 The Job's container gets exactly these flags and nothing a workflow says can change them:
 
@@ -837,8 +869,8 @@ The Job's container gets exactly these flags and nothing a workflow says can cha
 
 `docker exec` inherits the user, limits, network and volume and is given only `--workdir` and `--env`. No host path is
 mounted and the Docker socket is never passed in. The image, `env` names, `working-directory` and `shell` are validated
-before anything starts (an image beginning with `-` or containing spaces, a working directory outside the workspace, or
-a shell other than `sh` or `bash` fails the Step). Step `if`, `env`, `run`, `working-directory` and `${{ }}` are
+before anything starts. An image beginning with `-` or containing spaces, a working directory outside the workspace, or
+a shell other than `sh` or `bash` fails the Step. Step `if`, `env`, `run`, `working-directory` and `${{ }}` are
 evaluated on the runner. A Step's `timeout-minutes` kills the processes it started (the Job continues, so `if: always()`
 Steps still run); the Job timeout removes the container.
 
@@ -866,8 +898,8 @@ pulled with `credentials` go when the Job ends, however it ends. The sweep descr
 - **Revoking.** Revoke a runner from the same page that registered it; its next request is refused and any Job it holds
   fails as "runner lost". Revoke a runner you no longer trust before anything else.
 - **Upgrading.** Stop the runner (`SIGTERM` removes its containers), replace the binary, start it. Its Job is lost and
-  can be re-run. A runner tells the server which protocol it speaks, and one older than the Workflow token never gets a
-  Job that uses `services`, `cache`, `outputs`, a Step `id`, `permissions`, `github.server_url`, an expression in
+  can be re-run. A runner tells the server which protocol it speaks. One older than the Workflow token never gets a Job
+  that uses `services`, `cache`, `outputs`, a Step `id`, `permissions`, `github.server_url`, an expression in
   `working-directory` or the token. An action or `GITHUB_PATH` needs protocol 3. Until then the Job stays `queued` and
   its page says that it needs a newer `cz-runner`.
 - **Disk.** Each Job's checkout and volume are removed when it ends; `docker system prune` on the host clears images
@@ -897,12 +929,12 @@ A runner may touch only a Job it holds (`403` otherwise). A Job with no heartbea
 its Run fails; the sweep runs every 15 s. The runner sends a heartbeat every 10 s.
 
 The per-job token (`czj_…`) is minted at claim and stored hashed on the Job. It is read-only, bound to that Job's
-repository, valid for `git-upload-pack` over HTTP Basic and nothing else (a push is `403`, another repository `404`, any
-user API `401`), and stops working the moment the Job leaves `running`. The runner never passes it into a Step.
+repository, and valid for `git-upload-pack` over HTTP Basic and nothing else. A push is `403`, another repository `404`,
+and any user API `401`. It stops working the moment the Job leaves `running`. The runner never passes it into a Step.
 
-The log, artifact and cache endpoints take this token for their own Job only (`403` for another Job, `401` once the Job
-has left `running`), so the runner posts the artifacts before it reports the Job finished. They are not JSON: the log
-body is text, the artifact body is a zip and a cache is a gzipped tar.
+The log, artifact and cache endpoints take this token for their own Job only: `403` for another Job, `401` once the Job
+has left `running`. The runner therefore posts the artifacts before it reports the Job finished. They are not JSON: the
+log body is text, the artifact body is a zip and a cache is a gzipped tar.
 
 ## Security model
 
@@ -915,32 +947,32 @@ non-privileged container, never in the server process and never with the Instanc
 ### Secrets
 
 A repository admin (`CanManage`) stores secrets under Settings, CI/CD. A name is letters, digits and underscores, not
-starting with a digit, up to 100 characters; a value is 1 byte to 16 KiB; a repository holds 100. Values are sealed with
-`security.secret_key` (the same box and per-purpose key derivation as mirror tokens), are write-only in the UI, and
-saving one is refused while the key is not set.
+starting with a digit, up to 100 characters. A value is 1 byte to 16 KiB, and a repository holds 100 secrets. Values are
+sealed with `security.secret_key` (the same box and per-purpose key derivation as mirror tokens). They are write-only in
+the UI, and saving one is refused while the key is not set.
 
 An organization owner stores secrets for every repository of the organization under `/orgs/{org}/settings`, CI/CD, with
 the same name rules, sealing and limits (100 per organization). A repository's own secret beats an organization secret
-of the same name, so a repository can override a shared value; the repository's settings list the inherited names
-read-only ("from organization"). The organization is read at claim time, so a repository moved to another organization
-takes that one's secrets from its next Job, and a user's repository gets none.
+of the same name, so a repository can override a shared value. The repository's settings list the inherited names
+read-only ("from organization"). The organization is read at claim time. A repository moved to another organization
+therefore takes that one's secrets from its next Job, and a user's repository gets none.
 
 An [environment](#environments) has secrets of its own (100, with the same rules). Only a Job that names the environment
-gets them, only after its rules have passed, and they beat a repository or organization secret of the same name.
+gets them, and only after its rules have passed. They beat a repository or organization secret of the same name.
 
-A Job reads a secret as `${{ secrets.NAME }}`, resolved on the runner: the server sends the values with the claim, only
-for the Job's repository (its own, its organization's and its environment's) and never for a fork Run: an approved fork
-Run gets neither. The runner and then the server mask a value in the log (the exact text, its base64 form and its
+A Job reads a secret as `${{ secrets.NAME }}`, resolved on the runner. The server sends the values with the claim, only
+for the Job's repository (its own, its organization's and its environment's). It never sends them for a fork Run, not
+even an approved one. The runner and then the server mask a value in the log (the exact text, its base64 form and its
 URL-encoded form). A secret that contains a newline is also masked line by line (each line, with its base64 and
-URL-encoded forms), so a log chunk that ends mid-secret cannot reveal a line; lines shorter than 4 characters are not
-masked on their own, as they would redact ordinary output.
+URL-encoded forms). A log chunk that ends mid-secret therefore cannot reveal a line. Lines shorter than 4 characters are
+not masked on their own, as they would redact ordinary output.
 
 **A writer can read a secret.** Anyone who can push a branch or open a pull request from a branch of the same repository
-runs a workflow of their own with the repository's secrets, so they can print one in a form the masker does not know
-(reversed, split, hex-encoded, sent over the network). Treat a secret as readable by every writer, give each secret the
-least privilege it needs, and keep production credentials in an environment with required reviewers or allowed branches.
-An environment without rules protects nothing: every writer can name it. One that allows only `main` is as strong as the
-protection of `main`.
+runs a workflow of their own with the repository's secrets. They can therefore print one in a form the masker does not
+know (reversed, split, hex-encoded, sent over the network). Treat a secret as readable by every writer, and give each
+secret the least privilege it needs. Keep production credentials in an environment with required reviewers or allowed
+branches. An environment without rules protects nothing: every writer can name it. One that allows only `main` is as
+strong as the protection of `main`.
 
 Do not echo a secret or paste it into a command line, where it is also visible to every process in the container. Pass
 it to the one Step that needs it through `env`:
@@ -984,27 +1016,27 @@ repositories it has to. A Job container has no Docker daemon, so `docker push` i
 ### Fork pull requests
 
 A pull request whose head repository differs from its base creates a `waiting` Run: its Workflow file is stored but
-nothing runs. A writer approves it from the Run page or the pull request Checks tab (**Approve**), after reading the
-Workflow file in the pull request, because approving runs that code on your runners. Every new push to the pull request
+nothing runs. A writer approves it from the Run page or the pull request Checks tab (**Approve**). Read the Workflow
+file in the pull request first, because approving runs that code on your runners. Every new push to the pull request
 makes a new Run that waits again, so approving version 1 never covers version 2. The approval box also lists the
 [actions and called Workflows](#actions) of the Run and marks those the pull request changes. Nothing is fetched from
 another host before the approval, unless the fork's `.cloudzilla/workflows/` and `.cloudzilla/actions/` are the same as
-the base branch's. An approved fork Run gets no secrets, and its [Workflow token](#the-workflow-token) only reads the
-base repository, for as long as the pull request's author can read it too. A reader never sees **Approve**, and being an
+the base branch's. An approved fork Run gets no secrets. Its [Workflow token](#the-workflow-token) only reads the base
+repository, for as long as the pull request's author can read it too. A reader never sees **Approve**, and being an
 [approved contributor](./contributions.md#approved-contributors) spares nobody the approval.
 
-A fork pull request is a [cross-repository pull request](./pr-merge.md#pull-requests-from-a-fork): its Run belongs to
-the base repository, but the commit lives in the head repository, so the Job's clone URL and its per-job token point at
-the fork (the token fetches that one repository, never the base). If the fork is deleted before the Job claims, the
-clone falls back to the base, which holds a copy of the commit. A push to the fork's head branch creates the next
+A fork pull request is a [cross-repository pull request](./pr-merge.md#pull-requests-from-a-fork). Its Run belongs to
+the base repository, but the commit lives in the head repository. The Job's clone URL and its per-job token therefore
+point at the fork (the token fetches that one repository, never the base). If the fork is deleted before the Job claims,
+the clone falls back to the base, which holds a copy of the commit. A push to the fork's head branch creates the next
 waiting Run.
 
 ### Claim polling
 
-A waiting claim looks for a Job after 1 s, then 2 s, 4 s and every 5 s, so an idle runner is cheap and a new Job starts
-within 5 s. The route has no write deadline, so the 25 s wait never hits the server's `write_timeout`. The server writes
-a runner's `last_contact_at` at most every 5 s. A claim builds the Job's spec in the same transaction, so a failure
-leaves the Job `queued` for the next poll.
+A waiting claim looks for a Job after 1 s, then 2 s, 4 s and every 5 s. An idle runner is therefore cheap, and a new Job
+starts within 5 s. The route has no write deadline, so the 25 s wait never hits the server's `write_timeout`. The server
+writes a runner's `last_contact_at` at most every 5 s. A claim builds the Job's spec in the same transaction, so a
+failure leaves the Job `queued` for the next poll.
 
 ### Private branches
 
@@ -1017,9 +1049,9 @@ search and the artifacts. The Run list, its filters, the environments and their 
   deleted, its Runs stay with the people on its list.
 - **Tokens.** Both of a Job's tokens see what everybody sees, the private branches on its own Run's invite list, and the
   Run's own commit. A Job of a visible branch can't fetch a private branch, or a commit of it by its SHA.
-- **Commit statuses** are shown for a commit the viewer sees. When a private Run reported one on a commit that is also
-  on a visible branch, others see the status without the link to the Run. In a repository that ever had a private
-  branch, posting a status to a commit you don't see, or one that isn't there, is `404`.
+- **Commit statuses** are shown for a commit the viewer sees. A private Run may have reported one on a commit that is
+  also on a visible branch. Others then see the status without the link to the Run. In a repository that ever had a
+  private branch, posting a status to a commit you don't see, or one that isn't there, is `404`.
 - **Required checks** work as on any pull request.
 - **Webhooks.** `workflow_run` isn't sent for a private Run.
 - **Packages.** A Package that a private branch's Run publishes is as visible as its Linked Repository, like every other
@@ -1031,11 +1063,11 @@ search and the artifacts. The Run list, its filters, the environments and their 
 Each chunk carries a sequence number `seq` chosen by the runner, so a retried POST is stored once, and the Step it
 belongs to. The server assigns the line offsets, stores the chunk as an object and then its row, and records the Step's
 line range. A chunk may be up to 1 MiB. The runner masks secret values (exact, base64 and URL-encoded forms) before it
-posts, and the server masks the repo's secret values again as a backstop, so a runner that skips it still can't store
-one. A secret that spans two lines is not masked across the break.
+posts. The server masks the repo's secret values again, so a runner that skips it still can't store one. A single-line
+secret that the Job prints split over two lines is not masked.
 
 A Job's log is capped at `ci.max_log_bytes` (20 MiB). The chunk that crosses it is cut at a line boundary and ends with
-one line, `[log truncated: this Job reached the 20 MiB limit (ci.max_log_bytes)]`; later chunks are dropped and the
+one line, `[log truncated: this Job reached the 20 MiB limit (ci.max_log_bytes)]`. Later chunks are dropped, and the
 reply tells the runner to stop sending.
 
 **Reading a log.**
@@ -1050,24 +1082,26 @@ reply tells the runner to stop sending.
 
 `limit` defaults to 1000 lines and is at most 5000. A reader polls with `offset=<next_offset>` until `complete` is true
 and a page comes back empty. Everything needs `CanRead` on every request. A viewer who can't read the repo gets the same
-`404` as for a repo that doesn't exist (`repo not found` from the JSON API, an empty-bodied `404` on the downloads).
+`404` as for a repo that doesn't exist. That is `repo not found` from the JSON API, and an empty-bodied `404` on the
+downloads.
 
 **Artifacts.** A Job's `artifacts:` list names paths in the checkout. After the Steps, whether or not the Job passed,
-the runner copies each path out of the Job's container, rewrites it as a zip (directories and regular files only: a
-symlink would point out of the archive when unpacked) and uploads it. A path that does not exist, or an upload the
-server refuses, fails the Job with a message naming the artifact. The archive is downloaded as `<name>.zip`.
+the runner copies each path out of the Job's container. It rewrites the path as a zip and uploads it. The zip has
+directories and regular files only: a symlink would point out of the archive when unpacked. A path that does not exist,
+or an upload the server refuses, fails the Job with a message naming the artifact. The archive is downloaded as
+`<name>.zip`.
 
-**The Job page** opens on the first 5,000 lines of the log and loads earlier or later lines 1,000 at a time, never more
+**The Job page** opens on the first 5,000 lines of the log. It loads earlier or later lines 1,000 at a time, never more
 than 5,000 on the page. A link to a line past the window (`#L9204`) loads the window around it; Shift+click selects a
 range (`#L10-L25`).
 
-- **Search** covers the whole log, on the server (`logs/search`; the page's own copy is
-  `/{owner}/{repo}/actions/runs/{number}/jobs/{id}/log-search`, and the two share a limit of 60 requests a minute per
-  client). It matches the text the page shows: colour codes are ignored and a line rewritten with `\r` counts only its
+- **Search** covers the whole log, on the server (`logs/search`). The page's own copy is
+  `/{owner}/{repo}/actions/runs/{number}/jobs/{id}/log-search`. The two share a limit of 60 requests a minute per
+  client. It matches the text the page shows: colour codes are ignored and a line rewritten with `\r` counts only its
   last state. The scan stops at 1,000 matches. The browser may cache a finished Job's answer for a minute, never a
   running Job's.
-- **Jump to failure** goes to the first line the page marks as an error in the Job's first failed Step, or that Step's
-  last line when none is marked.
+- **Jump to failure** goes to the first line the page marks as an error in the Job's first failed Step. When none is
+  marked, it goes to that Step's last line.
 - **Timestamps** show when the server received the chunk holding the line, so the lines of one chunk (about a second of
   output) share a time. A Job whose chunks have expired shows none.
 - **Colour** covers SGR foreground and background, bold, dim, italic and underline; 256-colour and 24-bit colours map to
@@ -1092,25 +1126,25 @@ Docker networks to what a Job must not reach:
   need;
 - the Cloudzilla server itself on any port but the HTTPS one the runner uses, and its database.
 
-Run the runner as an unprivileged user in the `docker` group on a dedicated host: access to the Docker socket is root on
+Run the runner as an unprivileged user in the `docker` group on a dedicated host. Access to the Docker socket is root on
 that host, so do not share it with anything else. Keep the runner's config file private (it holds the runner token).
 Every container, network and volume the runner creates carries the labels `cz.runner=<runner id>` and `cz.job=<job id>`.
-After a crash or `kill -9`, the next `cz-runner run` removes the labelled leftovers it does not hold a Job for when it
-starts, and again every 10 minutes. Give each runner its own config file, and so its own id: two runners sharing one
-config on a host would remove each other's Jobs. A config written before `runner_id` existed labels with a digest of its
-token instead; resources created by an older runner carry no label and are removed by hand with `docker rm -f`,
-`docker volume rm` and `docker network rm`.
+After a crash or `kill -9`, the next `cz-runner run` removes the labelled leftovers it does not hold a Job for. It does
+so when it starts, and again every 10 minutes. Give each runner its own config file, and so its own id: two runners
+sharing one config on a host would remove each other's Jobs. A config written before `runner_id` existed labels with a
+digest of its token instead. Resources created by an older runner carry no label and are removed by hand with
+`docker rm -f`, `docker volume rm` and `docker network rm`.
 
-`docker compose --profile runner up` starts a DEV ONLY runner against the host Docker socket (`Dockerfile.cz-runner`);
-set `CZ_RUNNER_TOKEN` to a registration token from `/admin/runners` and `CZ_SERVER_BASE_URL=http://cloudzilla:8080` on
+`docker compose --profile runner up` starts a DEV ONLY runner against the host Docker socket (`Dockerfile.cz-runner`).
+Set `CZ_RUNNER_TOKEN` to a registration token from `/admin/runners`. Set `CZ_SERVER_BASE_URL=http://cloudzilla:8080` on
 the server so its clone URL resolves from the runner's container.
 
 ## Webhook and API
 
 A `workflow_run` webhook fires once when a Run reaches a final status (success, failure or cancelled), after the status
-is committed, to hooks that list `workflow_run`. Existing hooks do not get it until someone adds it. The payload and
-signing are in [webhooks](./webhooks.md#workflow_run); the endpoints (list, get, logs, cancel, re-run, dispatch) are in
-the [API reference](./api-reference.md#workflow-runs), and the `repo` and `repo:write` scopes they need are in
+is committed. It goes to hooks that list `workflow_run`. Existing hooks do not get it until someone adds it. The payload
+and signing are in [webhooks](./webhooks.md#workflow_run). The endpoints (list, get, logs, cancel, re-run, dispatch) are
+in the [API reference](./api-reference.md#workflow-runs). The `repo` and `repo:write` scopes they need are in
 [access control](./access-control.md#token-scopes). From a terminal, [`cz run`](./cli.md#runs) lists, watches, re-runs
 and cancels Runs, and [`cz workflow run`](./cli.md#starting-a-workflow) dispatches one.
 

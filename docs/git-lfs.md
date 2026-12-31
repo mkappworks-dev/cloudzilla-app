@@ -48,13 +48,14 @@ Links are also copied, without an upload:
 
 After the Git fetch, an import or a mirror sync downloads the LFS objects that branch and tag history points to from
 `<source>.git/info/lfs`. It goes through the same guard as the Git fetch (`import.allow_local_networks`,
-`mirror.allow_local_networks`), checks every server-supplied URL, and sends the source's credential only to the source's
-own origin. Size, hash and quota apply as for an upload.
+`mirror.allow_local_networks`) and checks every server-supplied URL. It sends the source's credential only to the
+source's own origin. Size, hash and quota apply as for an upload.
 
-A failure never undoes the Git side. An import shows it on its status page, which then doesn't redirect. One that also
-brings issues or pull requests lists it in its report, a retry fetches what is missing, and the heads of open pull
-requests count as history. A mirror records it as the sync error and retries on the next sync, without backing off the
-Git schedule. Only HTTP(S) sources are supported, and a custom endpoint in `.lfsconfig` is not read.
+A failure never undoes the Git side. An import shows it on its status page, which then doesn't redirect. An import that
+also brings issues or pull requests lists it in its report, and a retry fetches what is missing. For such an import, the
+heads of open pull requests count as history. A mirror records it as the sync error and retries on the next sync,
+without backing off the Git schedule. Only HTTP(S) sources are supported, and a custom endpoint in `.lfsconfig` is not
+read.
 
 ## Quota
 
@@ -70,35 +71,35 @@ history frees nothing until [a prune](#push-integrity); deleting the Repository,
 
 ## Push integrity
 
-A push is refused when a pointer file in its new commits names an object the Repository doesn't link, with the path and
-oid of the first one. A `git lfs` client uploads before it pushes refs, which links the object, so only a push made
-without `git lfs push` is caught. Only blobs under 1024 bytes that parse as a pointer count, and only those a new commit
-adds or changes. A ref delete is not checked. `lfs.enabled: false` or `lfs.verify_pointers_on_push: false` turns the
-check off.
+A push is refused when a pointer file in its new commits names an object the Repository doesn't link. The refusal gives
+the path and oid of the first one. A `git lfs` client uploads before it pushes refs, which links the object, so only a
+push made without `git lfs push` is caught. Only blobs under 1024 bytes that parse as a pointer count, and only those a
+new commit adds or changes. A ref delete is not checked. `lfs.enabled: false` or `lfs.verify_pointers_on_push: false`
+turns the check off.
 
-At most `lfs.push_check_max_blobs` small blobs (10000 by default) are read per push; past that the check logs a warning
+At most `lfs.push_check_max_blobs` small blobs (10000 by default) are read per push. Past that the check logs a warning
 and lets the rest through, so a large first import isn't refused. `0` reads them all, for an instance that would rather
 pay for the read than let a pointer through unchecked.
 
 The check reads a folder that commits share once, and goes through at most 20 million folders per push. Past that it
-refuses the push and asks for fewer commits at a time: unlike the blob limit, pushing in parts always gets past it, so
+refuses the push and asks for fewer commits at a time. Unlike the blob limit, pushing in parts always gets past it, so
 nothing goes in unchecked.
 
-`cz-admin lfs prune [--repo owner/name] [--dry-run]` unlinks the objects a Repository linked more than `lfs.gc_grace`
-ago and that no ref's history points to, which is how a deleted branch's files stop counting against quota; the sweep
-then deletes objects nothing links. `lfs.prune_unreferenced: true` runs the same prune daily from the sweep job. It
-walks the full history of every ref, so it is off by default, and a Repository whose history can't be read is skipped. A
-push stamps each link it verifies (`last_referenced_at`), and the grace runs from the later of that and the link's
-creation, so a prune that races the push leaves the link alone.
+`cz-admin lfs prune [--repo owner/name] [--dry-run]` unlinks the objects that a Repository linked more than
+`lfs.gc_grace` ago and that no ref's history points to. That is how a deleted branch's files stop counting against
+quota. The sweep then deletes objects nothing links. `lfs.prune_unreferenced: true` runs the same prune daily from the
+sweep job. It walks the full history of every ref, so it is off by default, and a Repository whose history can't be read
+is skipped. A push stamps each link it verifies (`last_referenced_at`). The grace runs from the later of that and the
+link's creation, so a prune that races the push leaves the link alone.
 
 A repository's largest file size ([repo-rules](./repo-rules.md#push-rules)) is judged on what git stores, so a pointer
-passes it and the refusal of a large file points here.
+passes it. The refusal of a large file points here.
 
 ## Web
 
-A pointer whose object the Repository links shows as an LFS file with its size and a Download button, and its raw URL
-serves the object; an image also shows on the page. Pointer files can't be edited in the browser. Diffs and zip archives
-hold the pointers, and secret scanning sees only the pointers.
+A pointer whose object the Repository links shows as an LFS file with its size and a Download button. Its raw URL serves
+the object; an image also shows on the page. Pointer files can't be edited in the browser. Diffs and zip archives hold
+the pointers, and secret scanning sees only the pointers.
 
 ## Configuration
 
@@ -112,7 +113,7 @@ hold the pointers, and secret scanning sees only the pointers.
 - **Temp space.** An upload is spooled to the OS temp directory before it is stored, so it needs room for the uploads in
   flight.
 - **S3.** One object is one `PutObject`, which S3 caps at 5 GiB. After a very large upload the client may give up while
-  the server is still writing to S3 (it waits 30 s); the server finishes, and the client's retry finds the object.
+  the server is still writing to S3 (it waits 30 s). The server finishes, and the client's retry finds the object.
 
 ## Not implemented
 

@@ -20,22 +20,25 @@ and `CodeService` are the only writers.
 ## History
 
 A page's history is its **revisions**: the commits that changed `<slug>.md`, newest first. A reorder changes only
-`.order` and is not a revision of any page. A rename is a revision, and the walk carries on under the old name, so a
-renamed page keeps the history it had: a commit that removes `<old>.md` and adds `<new>.md` with the same blob is a
-rename. A page deleted and created again starts a new history at the creation.
+`.order` and is not a revision of any page. A commit that removes `<old>.md` and adds `<new>.md` with the same blob is a
+rename. A rename is a revision, and the walk carries on under the old name, so a renamed page keeps the history it had.
+A page deleted and created again starts a new history at the creation.
 
 The web editor writes one parent per commit, but an imported or pushed history can hold merges. `CodeService` walks
 first parents from HEAD and compares root-tree entry hashes, reading no blobs and stopping at the page's creation.
 `WikiPageLastEdits` finds the newest revision of many pages in one walk. A revision's author is the commit author,
-linked to the account whose address matches it (as on the commit list) and shown as the git name otherwise; its date is
-the author time.
+linked to the account whose address matches it (as on the commit list). Otherwise the author is shown as the git name.
+Its date is the author time.
 
 Each page shows "Last edited by … on … · History (N revisions)" under its title. The history page lists the revisions
-with their message, author, date and short SHA. A revision page shows the changes against the page's previous revision
-(the whole file as added for the first), a notice when it is not the newest, and in a closed disclosure the Markdown
-rendered as it was, through the same renderer as the page. There is no restore: copy from the rendered text into the
-editor. The history routes need two path segments after `wiki`, so a page named `history` still renders at
-`/wiki/history`.
+with their message, author, date and short SHA. A revision page shows:
+
+- the changes against the page's previous revision (the whole file as added for the first);
+- a notice when it is not the newest;
+- in a closed disclosure, the Markdown rendered as it was, through the same renderer as the page.
+
+There is no restore: copy from the rendered text into the editor. The history routes need two path segments after
+`wiki`, so a page named `history` still renders at `/wiki/history`.
 
 ## Imported wikis
 
@@ -58,19 +61,19 @@ route still redirects to `Home`.
 
 - `CodeService.WikiSearch` matches each whitespace-separated word, ignoring case, as a substring of the page's slug or
   Markdown (which holds its title, the first heading). Every word must match. Words under 2 characters are dropped, and
-  a query with none left answers "Use at least 2 characters."; a blank one "Type a word to search."
+  a query with none left answers "Use at least 2 characters." A blank one answers "Type a word to search."
 - Results rank pages with a title or slug match first, then by the number of matches, then in sidebar order.
-- There is no index: the HEAD tree is read per request, pages over 1 MiB are skipped, at most 50 results are shown, and
+- There is no index: the HEAD tree is read per request. Pages over 1 MiB are skipped, at most 50 results are shown, and
   the query is cut at 200 characters.
-- Each result shows its title, its slug only when that isn't the title with hyphens, a snippet (the first line after the
-  title that still matches once `plainMarkdownLine` drops its Markdown syntax, cut to about 160 characters around the
-  match; fenced code is kept as written), the match count and the page's last edit, which `WikiSearch` fills from one
-  history walk for all results. The title and snippet are text segments with a match flag, so the template marks matches
-  without `templ.Raw`.
+- Each result shows its title, a snippet, the match count and the page's last edit, which `WikiSearch` fills from one
+  history walk for all results. It shows the slug only when that isn't the title with hyphens.
+- The snippet is the first line after the title that still matches once `plainMarkdownLine` drops its Markdown syntax.
+  It is cut to about 160 characters around the match. Fenced code is kept as written. The title and snippet are text
+  segments with a match flag, so the template marks matches without `templ.Raw`.
 - No match shows an empty box with Clear search and, for writers, Create page.
 - Below `lg` the sidebar comes first, with the page list folded behind a Pages button. Search stays in view above it,
-  except on the new and edit pages, where it folds away too rather than reading as one of the form's fields. The search
-  page has one box, above its results, and none in the sidebar.
+  except on the new and edit pages. There it folds away too, so that it doesn't look like one of the form's fields. The
+  search page has one box, above its results, and none in the sidebar.
 - Access is the page's: `CanRead`, 404 for a private wiki the viewer cannot read and for a disabled wiki.
 
 ## Access
@@ -88,16 +91,16 @@ repository named `<repo>.wiki`, created before that suffix was reserved, holds t
 ## Rename and transfer
 
 A [rename or transfer](./repo-rename.md) moves `<repo>.wiki.git` together with `<repo>.git`, so the pages, their history
-and `.order` follow the repository. An old wiki URL redirects with the rest of the old path (`301` for a `GET`, `308`
-for the `POST` and `DELETE` API calls, query and slug kept). A repo with no wiki directory yet is renamed without one.
-If the new path already holds a wiki directory, or a `<new>.wiki` repo holds it as its git dir, the rename is refused
-with `409`, so a repo never picks up another's wiki.
+and `.order` follow the repository. An old wiki URL redirects with the rest of the old path, query and slug kept. The
+status is `301` for a `GET` and `308` for the `POST` and `DELETE` API calls. A repo with no wiki directory yet is
+renamed without one. If the new path already holds a wiki directory, or a `<new>.wiki` repo holds it as its git dir, the
+rename is refused with `409`. So a repo never takes over another's wiki.
 
 ## Storage and conflicts
 
-The wiki's disk use counts toward the owner's storage [quota](./configuration.md#quotas); a save at or over it returns
-`403` (the same message as a web commit), and a successful save, delete or reorder re-measures the repository. A change
-commits against the branch tip it read; if a push moved the branch meanwhile, the request returns `409` and the client
+The wiki's disk use counts toward the owner's storage [quota](./configuration.md#quotas). A save at or over it returns
+`403` (the same message as a web commit). A successful save, delete or reorder re-measures the repository. A change
+commits against the branch tip it read. If a push moved the branch meanwhile, the request returns `409` and the client
 reloads and retries (`service.ErrRefMoved`, as for [pr-merge](./pr-merge.md#merge-flow)).
 
 ## Routes

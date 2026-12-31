@@ -24,7 +24,7 @@ Two `.air.toml` values are load-bearing and easy to get wrong:
 - `stop_on_error = false`. air's `stop_on_error` stops the binary after a failed build, so `true` takes the site down on
   a typo. With `false` the last good server keeps serving and the error goes to the console.
 - `send_interrupt` with `kill_delay = "2s"`. SIGINT is what frees `:8080` and `:2222`, because `cmd/server/main.go`
-  closes the listeners before draining; the drain then waits up to 30s for in-flight requests, and a git clone over HTTP
+  closes the listeners before draining. The drain then waits up to 30s for in-flight requests, and a git clone over HTTP
   is one. The kill 2s later abandons a transfer that no longer matters in dev.
 
 `dev-build` regenerates `_templ.go` and builds with `CGO_ENABLED=0`, which uses Go's internal linker rather than clang
@@ -34,7 +34,7 @@ and takes a view-package rebuild from 6.1s to 4.2s. Because it rewrites the file
 ## Assets from disk
 
 `assets.Set` is an interface. `New` returns the release implementation, which walks the embedded tree once and caches a
-hash per file; under the `dev` tag it returns `NewDev`, which resolves each file per request. `cmd/server/embed_dev.go`
+hash per file. Under the `dev` tag it returns `NewDev`, which resolves each file per request. `cmd/server/embed_dev.go`
 supplies `os.DirFS("cmd/server")` in place of the embedded FS, so **`make dev` must run from the repo root**.
 
 The dev implementation differs only where staleness would otherwise leak:
@@ -44,30 +44,30 @@ The dev implementation differs only where staleness would otherwise leak:
   timestamps could miss a same-size edit inside one tick.
 - Responses are `no-cache` with an `ETag`, so an unchanged file answers 304. `no-store` would be simpler but re-sends
   the whole tree on every refresh, and every save causes a refresh.
-- Nothing is gzipped. The release path memoizes the compressed body per file in a `sync.Once`, which would serve one
-  edit's bytes under a correct hash for the rest of the session.
+- Nothing is gzipped. The release path memoizes the compressed body per file in a `sync.Once`. In dev that would serve
+  one edit's bytes under a correct hash for the rest of the session.
 
 ## Browser refresh
 
 `internal/devreload` serves an event stream at `/_dev/reload` and a client at `/_dev/reload.js`, injected into the
 layout by `@devReload()` — defined as `templ.NopComponent` without the tag. Both are registered in `probeMux`'s `probes`
-map, which answers exact paths ahead of every middleware, which is why neither `middleware/setup.go` nor CSRF needs a
-dev-only exception.
+map, which answers exact paths ahead of every middleware. So neither `middleware/setup.go` nor CSRF needs a dev-only
+exception.
 
 The page refreshes when the stream **connects reporting a different version** from the one stamped into the `reload.js`
-it loaded. A version is the server's instance id plus a count of asset reloads. That is what makes the timing exact
-rather than best-effort: the reconnect is only possible once the new server is listening, so a refresh cannot arrive
-early, and the refreshed page is stamped with the current version, so a refresh cannot loop. Asset edits are pushed as
-an explicit `reload` event by an fsnotify watcher on `cmd/server/frontend`, debounced 100ms because one Tailwind build
-emits several events.
+it loaded. A version is the server's instance id plus a count of asset reloads. That makes the timing exact rather than
+best-effort. The reconnect is only possible once the new server is listening, so a refresh cannot arrive early. The
+refreshed page is stamped with the current version, so a refresh cannot loop. Asset edits are pushed as an explicit
+`reload` event by an fsnotify watcher on `cmd/server/frontend`, debounced 100ms because one Tailwind build emits several
+events.
 
 Only a visible page holds a stream. Browsers allow six HTTP/1.1 connections per origin across all tabs, so with a stream
-in every open tab the seventh could not load. A hidden tab closes its stream and does not refresh; when shown it
+in every open tab the seventh could not load. A hidden tab closes its stream and does not refresh. When shown it
 reconnects, and the version tells it whether it missed an edit or a restart. Seven windows visible at once would still
 hit the limit.
 
 `Hub.Close` runs on SIGINT. Without it the stream is a long-lived in-flight request that `http.Server.Shutdown` waits
-for, which cost 2.45s of every restart until an open tab's stream was closed; the restart window is 0.48s with it.
+for. That cost 2.45s of every restart until an open tab's stream was closed. The restart window is 0.48s with it.
 `signal.Notify` fans out, so `main.go`'s own handler is unaffected and needs no dev-only hook.
 
 ## Rebuilding the code editor bundle

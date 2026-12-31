@@ -5,19 +5,25 @@ them for every repository the organization owns.
 
 ## Supported Events
 
-- `push` — fired when commits are pushed to a branch (HTTP or SSH receive-pack, or a pull mirror's sync) or committed in
-  the browser (new file, edit, rename, delete, profile README, applied suggestion). See [below](#push)
-- `issues` — fired on issue create, close, reopen, including closes by a closing keyword in a merged PR or a pushed
-  commit (see [pr-merge](./pr-merge.md#closing-issues)), which fire on the issue's repo. A closed issue's `issue` has
-  `close_reason`, `completed` or `not_planned`. Deleting one sends `deleted` (see
+- `push` — fired when commits are pushed to a branch (HTTP or SSH receive-pack, or a pull mirror's sync). It is also
+  fired when they are committed in the browser (new file, edit, rename, delete, profile README, applied suggestion). See
+  [below](#push)
+- `issues` — fired on issue create, close and reopen. That includes closes by a closing keyword in a merged PR or a
+  pushed commit (see [pr-merge](./pr-merge.md#closing-issues)), which fire on the issue's repo. A closed issue's `issue`
+  has `close_reason`, `completed` or `not_planned`. Deleting one sends `deleted` (see
   [below](#deleted-issues-and-pull-requests))
-- `pull_request` — fired on PR create, close, merge, `synchronize` when a push moves its head branch (see
-  [below](#pull_request-synchronize)), delete (see [below](#deleted-issues-and-pull-requests)), the stack actions (see
-  [below](#pull_request-stack-actions)), and `review_requested` or `review_request_removed` (see
-  [below](#pull_request-review_requested-and-review_request_removed)). The payload's `pull_request` has `head_branch`,
-  `base_branch` and `head_sha`, and `head_repo` (`id`, `full_name`, `fork: true`) when the head branch is in another
-  repository. A fork pull request fires the base repository's hooks only; a push to the fork fires the fork's own `push`
-  hooks
+- `pull_request` — fired on:
+  - PR create, close and merge;
+  - `synchronize`, when a push moves its head branch (see [below](#pull_request-synchronize));
+  - delete (see [below](#deleted-issues-and-pull-requests));
+  - the stack actions (see [below](#pull_request-stack-actions));
+  - `review_requested` or `review_request_removed` (see
+    [below](#pull_request-review_requested-and-review_request_removed)).
+
+  The payload's `pull_request` has `head_branch`, `base_branch` and `head_sha`, and `head_repo` (`id`, `full_name`,
+  `fork: true`) when the head branch is in another repository. A fork pull request fires the base repository's hooks
+  only; a push to the fork fires the fork's own `push` hooks
+
 - `issue_comment` — fired when a comment is posted on an issue's or a pull request's conversation (see
   [below](#issue_comment)). Off unless selected
 - `create` and `delete` — fired when a branch or tag is created or deleted, by a push or on the branches and tags pages
@@ -35,15 +41,15 @@ There is no event for secret scanning: alerts reach admins as [notifications](./
 
 Nothing is sent for a private issue: not when it is opened, closed, reopened or deleted, and not for its comments, to
 organization webhooks either. Up to v0.13.0 these were sent like any other. `refuseHiddenIssue` reads the `issue` object
-of the payload in `Dispatch`, in the retry worker and on manual redelivery, so a new event about an issue is covered as
+of the payload in `Dispatch`, in the retry worker and on manual redelivery. So a new event about an issue is covered as
 long as it carries that object. An issue that no longer exists counts as private, and a failed lookup sends nothing.
 Only [`deleted`](#deleted-issues-and-pull-requests) is about an item that is gone: for it the check asks
 `deleted_conversations` whether everybody who reads the repository could see the item.
 
-A stored delivery is checked again before a retry or a redelivery (`refuseStored`), also for its pull request, branch or
-Run, which may have become private since. A `push`, `create`, `delete` or `workflow_run` delivery counts as private when
-its branch is, or was at some time since the event (`queued_at`). A waiting retry is dropped, and a redelivery gets
-a 422. The delivery stays in the log until [retention](#delivery) removes it.
+A stored delivery is checked again before a retry or a redelivery (`refuseStored`). The check also covers its pull
+request, branch or Run, which may have become private since. A `push`, `create`, `delete` or `workflow_run` delivery
+counts as private when its branch is, or was at some time since the event (`queued_at`). A waiting retry is dropped, and
+a redelivery gets a 422. The delivery stays in the log until [retention](#delivery) removes it.
 
 A comment's delivery isn't checked against the comment being deleted. A first delivery waiting in the queue is dropped
 when its issue, pull request or Run was deleted, but isn't checked for having become private.
@@ -97,15 +103,15 @@ One delivery per branch the push updated or created; a branch deletion sends `de
 ```
 
 `before` is forty zeros when `created` is true. `commits` lists, oldest first, at most 20 of the commits the update
-added; `total_commits` counts them all, up to 2048 (a new branch counts its history). `head_commit` is the last of
+added. `total_commits` counts them all, up to 2048 (a new branch counts its history). `head_commit` is the last of
 `commits`, and is absent when the update added none (a branch moved back). A pull mirror's sync has an empty
 `pusher.name`.
 
 ## pull_request synchronize
 
 Sent to the hooks of a pull request's base repository, with `action: "synchronize"`, when a push moves the PR's head
-branch: in the same repository, or in a fork the PR comes from. It goes to hooks that subscribe to `pull_request`, after
-the new head reaches the base, and adds `before` and `after`:
+branch. That branch is in the same repository, or in a fork the PR comes from. The event goes to hooks that subscribe to
+`pull_request`, after the new head reaches the base, and adds `before` and `after`:
 
 ```json
 {
@@ -142,11 +148,15 @@ Sent when a pull request's place in a Stack changes ([stacked-prs](./stacked-prs
 ## pull_request review_requested and review_request_removed
 
 Sent with `action: "review_requested"` when a user or a team is asked to review a pull request, and
-`action: "review_request_removed"` when that request is withdrawn. They cover the reviewer picker, `POST` and
-`DELETE .../pulls/{n}/reviewers`, reviewers chosen on the new pull request form and the teams a CODEOWNERS line requests
-when the pull request opens. There is one delivery per user or team; asking again for someone already requested, or
-withdrawing a request that isn't there, sends nothing. The payload is the `pull_request` event's, plus the one the
-request names:
+`action: "review_request_removed"` when that request is withdrawn. They cover:
+
+- the reviewer picker;
+- `POST` and `DELETE .../pulls/{n}/reviewers`;
+- reviewers chosen on the new pull request form;
+- the teams a CODEOWNERS line requests when the pull request opens.
+
+There is one delivery per user or team; asking again for someone already requested, or withdrawing a request that isn't
+there, sends nothing. The payload is the `pull_request` event's, plus the one the request names:
 
 ```json
 {
@@ -221,7 +231,7 @@ is the short name and `sha` the commit it pointed at (the new target for `create
 ## repository
 
 Sent after a rename (`action: "renamed"`) or a transfer (`action: "transferred"`), to the hooks the repository has once
-it has moved: an organization hook of the old owner hears nothing, one of the new owner hears the transfer. `changes`
+it has moved. An organization hook of the old owner hears nothing; one of the new owner hears the transfer. `changes`
 names what was before; the `repository` object is the current one.
 
 ```json
@@ -238,7 +248,7 @@ payloads carry the new `full_name`.
 ## ping
 
 Sent once to a hook right after it is created on the settings page or through the API, whether or not it subscribes to
-anything else, so the endpoint and the secret can be checked. It is signed, recorded and retried like any delivery.
+anything else. It lets you check the endpoint and the secret. It is signed, recorded and retried like any delivery.
 
 ```json
 {
@@ -255,8 +265,8 @@ An organization hook's ping has `organization` (`id`, `name`) in place of `repos
 
 Fired after the Run's final status is committed, once per completion: a re-run completes again and fires again. A
 workflow file that fails to parse creates a Run that is already failed and fires too. It goes only to hooks whose events
-include `workflow_run`, which is off for every existing hook and for new ones that don't ask for it (the default stays
-`push,issues,pull_request`); turn it on in the hook's event checkboxes or `PATCH .../hooks/{id}` with
+include `workflow_run`. That is off for every existing hook and for new ones that don't ask for it (the default stays
+`push,issues,pull_request`). Turn it on in the hook's event checkboxes or `PATCH .../hooks/{id}` with
 `{"events": "push,workflow_run"}`. The `X-Cloudzilla-Event` header is `workflow_run`.
 
 ```json
@@ -286,7 +296,7 @@ same as for every event.
 ## pull_request_review
 
 Fired when a reviewer submits a review, with `action: "submitted"`, to hooks whose events include `pull_request_review`.
-It is off for every existing hook and for new ones that don't ask for it; turn it on in the hook's event checkboxes or
+It is off for every existing hook and for new ones that don't ask for it. Turn it on in the hook's event checkboxes or
 `PATCH .../hooks/{id}` with `{"events": "push,pull_request_review"}`. The `X-Cloudzilla-Event` header is
 `pull_request_review`. It is sent once per submit, not per comment, and pending comments send nothing until their review
 is submitted.
@@ -323,10 +333,10 @@ is submitted.
 }
 ```
 
-`review.state` is `approved`, `changes_requested` or `commented`: the state that was submitted, so a Comment sent over a
-standing Approve reports `commented` although the stored review keeps its verdict. `comments` lists the pending comments
-the submit published (empty when there were none); `side` is `left` or `right`, and `start_line` equals `line` for a
-comment on one line.
+`review.state` is `approved`, `changes_requested` or `commented`: the state that was submitted. So a Comment sent over a
+standing Approve reports `commented`, although the stored review keeps its verdict. `comments` lists the pending
+comments the submit published (empty when there were none). `side` is `left` or `right`, and `start_line` equals `line`
+for a comment on one line.
 
 ## Delivery
 
@@ -334,7 +344,7 @@ Webhooks are dispatched fire-and-forget (`go s.Dispatch(...)`). Each delivery is
 the event name, payload, response code, and any error.
 
 **Renames:** a webhook belongs to the repository id, so it survives a [rename or transfer](./repo-rename.md) and keeps
-firing, and the move itself sends a [`repository`](#repository) event. Payloads sent afterwards carry the current
+firing. The move itself sends a [`repository`](#repository) event. Payloads sent afterwards carry the current
 `repository.name`, `full_name` and `owner`; `repository.id` never changes, so a receiver should key on it. Deliveries
 already recorded keep the text they were sent with. An organization hook follows the repository's current `org_id`, so a
 repo transferred in or out starts or stops reaching it from the next event.
@@ -342,7 +352,7 @@ repo transferred in or out starts or stops reaching it from the next event.
 **HMAC signing:** if a secret is configured, requests include `X-Hub-Signature-256: sha256=<HMAC-SHA256>`
 (GitHub-compatible).
 
-**Order:** first attempts to one webhook go out one at a time, in the order the events happened, so a pull request
+**Order:** first attempts to one webhook go out one at a time, in the order the events happened. So a pull request
 created with reviewers arrives as `opened` before its `review_requested` deliveries. A slow receiver holds back only its
 own later deliveries. Each queued delivery re-reads its webhook before it goes out, so one deleted or disabled meanwhile
 is skipped and a changed URL or secret applies. Past 1000 waiting deliveries, a webhook's new ones are recorded as due
@@ -350,33 +360,38 @@ and sent by the retry worker, out of order. The retry worker skips a webhook tha
 are not ordered: a retried delivery can arrive after newer ones.
 
 **Retries:** a delivery that gets no response or a non-2xx (including a 3xx) is retried by the worker in
-`cmd/server/main.go` after 1 min, 5 min, 30 min and 2 h, five attempts in all. Manual redelivery
-(`POST .../hooks/{id}/redeliver?delivery_id=`) goes through the same path.
+`cmd/server/main.go`. The retries come after 1 min, 5 min, 30 min and 2 h, so there are five attempts in all. Manual
+redelivery (`POST .../hooks/{id}/redeliver?delivery_id=`) goes through the same path.
 
 **Retention:** deliveries older than `retention.webhook_deliveries` (30 days by default) are deleted by a daily sweep,
 except those still due a retry; see [configuration](./configuration.md#retention).
 
 **Private networks:** every attempt — first delivery, retry and redelivery — dials through `dialPublic`
-(`internal/service/netguard.go`, shared with repo import). It resolves the host itself, refuses if any address is
-loopback, private, link-local, multicast, unspecified, reserved (`0.0.0.0/8`, `192.0.0.0/24`, `198.18.0.0/15`,
-`240.0.0.0/4`), CGNAT (`100.64.0.0/10`), or an IPv6 form that can carry one of those (NAT64, 6to4, site-local), and
-connects only to the addresses it vetted, so a DNS answer that changes after the check can't swap in a private one.
+(`internal/service/netguard.go`, shared with repo import). It resolves the host itself and connects only to the
+addresses it vetted, so a DNS answer that changes after the check can't swap in a private one. It refuses if any address
+is one of these:
+
+- loopback, private, link-local, multicast or unspecified;
+- reserved (`0.0.0.0/8`, `192.0.0.0/24`, `198.18.0.0/15`, `240.0.0.0/4`);
+- CGNAT (`100.64.0.0/10`);
+- an IPv6 form that can carry one of those (NAT64, 6to4, site-local).
+
 Redirects are not followed, and `HTTP_PROXY`/`HTTPS_PROXY` are ignored. A refused delivery is recorded as
 `<host> resolves to a private network address`, never the address, and isn't retried; a DNS failure is recorded without
 the resolver's address. `Create` runs the same check on the URL's current answer and also requires http or https and a
-host; the API answers a refused URL with 400 and the reason. `webhook.allow_local_networks: true` turns both checks off,
-for endpoints on your own network; it is separate from `import.allow_local_networks`. Webhooks created before this guard
-that point at such an address (a Tailscale `100.x` address, say) now fail every delivery with that error until the
-setting is on.
+host. The API answers a refused URL with 400 and the reason. `webhook.allow_local_networks: true` turns both checks off,
+for endpoints on your own network; it is separate from `import.allow_local_networks`. A webhook created before this
+guard may point at such an address (a Tailscale `100.x` address, say). It now fails every delivery with that error until
+the setting is on.
 
 ## Organization webhooks
 
 A webhook has either a `repo_id` or an `org_id` (`webhooks_one_owner` CHECK); deleting the repository or the
-organization cascades to it. An organization webhook receives the same events as a repository one from every repository
-the organization owns, including ones created later, with the repository payloads unchanged. `Dispatch` finds them
-through the repository's current `org_id` (`WebhookStore.ListForRepoEvents`), so a repository transferred out of the
-organization stops firing its hooks and one transferred in starts, with no rows to move. Signing, retries, redelivery
-and the private network guard are the repository path's.
+organization cascades to it. An organization webhook receives the same events as a repository one, with the repository
+payloads unchanged. They come from every repository the organization owns, including ones created later. `Dispatch`
+finds the hooks through the repository's current `org_id` (`WebhookStore.ListForRepoEvents`). So a repository
+transferred out of the organization stops firing its hooks and one transferred in starts, with no rows to move. Signing,
+retries, redelivery and the private network guard are the repository path's.
 
 Only an organization `owner` creates, lists, edits and deletes them, on the Webhooks section of `/orgs/{org}/settings`
 or through `/api/v1/orgs/{org}/hooks` (see below). A repository `admin` can't, and the repository settings page only

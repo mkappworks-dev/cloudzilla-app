@@ -1,8 +1,8 @@
 # Who can contribute
 
-**Settings → Contributions** sets who can open pull requests, open issues, start discussions and comment, keeps one list
-of approved contributors, and bans people from the repository. `ContributionService` holds the rules. None of it is
-about pushing, which always needs write access ([access-control](./access-control.md#repository-roles)).
+**Settings → Contributions** sets who can open pull requests, open issues, start discussions and comment. It also keeps
+one list of approved contributors, and bans people from the repository. `ContributionService` holds the rules. None of
+it is about pushing, which always needs write access ([access-control](./access-control.md#repository-roles)).
 
 ## Levels
 
@@ -46,11 +46,12 @@ private branch, no private issue, and a fork's Runs still wait for approval.
 
 A ban stops one account from changing anything in one repository until somebody lifts it.
 
-- **It caps the role at `reader`.** `RepoStore.EffectiveRole` and its SQL forms do that, so everything that asks
+- **It caps the role at `reader`.** `RepoStore.EffectiveRole` and its SQL forms do that. So everything that asks
   `CanWrite` or `CanManage` refuses a banned collaborator or team member: pushes, branches, tags, merges, reviews,
   releases, the wiki and packages.
-- **It refuses what needs only read access**: the four actions, on their own threads too, editing and deleting their own
-  comments, resolving conversations, uploading attachments, asking for a deletion and deciding on deployments.
+- **It refuses what needs only read access**: the four actions, on their own threads too. It also refuses editing and
+  deleting their own comments, resolving conversations, uploading attachments, asking for a deletion and deciding on
+  deployments.
 - Reading, cloning, forking, starring and watching stay. To end reading in a private repository, remove the role as
   well.
 - The owner, the owners of the organization and yourself can't be banned. Only the repository's owner can ban an `admin`
@@ -58,9 +59,9 @@ A ban stops one account from changing anything in one repository until somebody 
 - A ban takes the account off the approved list, and beats a team on it.
 - **Their open pull requests from forks stay open and stop following the fork.** Nothing pushed to the fork reaches
   them, also when somebody else pushed it, and reopening one leaves its head where it was. A push by a banned person
-  moves nobody's pull request, and neither does a push by a deploy key or a workflow while a banned person can push to
-  the fork. Deleting the fork or its branch closes none of these. People with write access see a note on the author's
-  pull requests. Lifting the ban, or a transfer that ends it, catches everything up.
+  moves nobody's pull request. Neither does a push by a deploy key or a workflow while a banned person can push to the
+  fork. Deleting the fork or its branch closes none of these. People with write access see a note on the author's pull
+  requests. Lifting the ban, or a transfer that ends it, catches everything up.
 - A ban on somebody who later becomes an owner has no effect.
 - **Banning a collaborator asks whether to remove them too** (`remove_collaborator=1`), in the same transaction; the
   audit row then names the `removed_role`. By default the role stays, the list marks them Banned, and the role works
@@ -90,7 +91,7 @@ A new way to create one of these must call the same check.
 
 ## What refused people see
 
-The button, the form or the comment box is replaced by a sentence, such as "Only people with write access and approved
+A sentence replaces the button, the form or the comment box, such as "Only people with write access and approved
 contributors can open pull requests here." Signed-out visitors get it with a **Sign in** link where the level isn't
 `everyone`. Someone banned reads "You can't contribute to this repository.", also from `git push`. The API answers `403`
 with the sentence as `error`, and `cz` prints it.

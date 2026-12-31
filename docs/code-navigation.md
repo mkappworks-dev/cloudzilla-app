@@ -1,14 +1,15 @@
 # Code navigation
 
-Click a name in code to see where it is defined and used, or type part of a name to find it, at the commit on screen.
-Decision and alternatives: [ADR 0021](./adr/0021-code-navigation-matches-names-from-a-parser.md).
+Click a name in code to see where it is defined and used. Or type part of a name to find it. Both answer for the commit
+on screen. Decision and alternatives: [ADR 0021](./adr/0021-code-navigation-matches-names-from-a-parser.md).
 
 ## What it answers
 
-Names are matched by a parser, not by a compiler. It knows a function from a variable and a name's scope inside a file,
-so a local variable or a parameter is answered from its own function. Every other name matches by its spelling across
+Names are matched by a parser, not by a compiler. It knows a function from a variable, and a name's scope inside a file.
+So a local variable or a parameter is answered from its own function. Every other name matches by its spelling across
 the files of the same language group, so two types with a `Get` method are two definitions. The likeliest comes first: a
-definition of the kind the use asks for (a call wants something callable), then the open file, its folder, and the rest.
+definition of the kind the use asks for (a call wants something callable). Then come the open file, its folder, and the
+rest.
 
 | Languages                            | Files                                                        |
 | ------------------------------------ | ------------------------------------------------------------ |
@@ -39,8 +40,8 @@ carry no markup and the pages don't grow.
 - **On a file or blame page** a result keeps the branch in the address, unless the branch has moved since.
 
 `GET /{owner}/{repo}/symbols/{sha}` answers with the box's content. It takes `path`, `line` and `col` (UTF-16 units), or
-a `name`; `204` means there is no name there, and `413` that the file is over the limit of 512 KiB, which the box says.
-A person gets 60 lookups a minute. Asking again while the commit is read has its own limit of 120.
+a `name`. `204` means there is no name there. `413` means the file is over the limit of 512 KiB, which the box says. A
+person gets 60 lookups a minute. Asking again while the commit is read has its own limit of 120.
 [What one person can use](#what-one-person-can-use) has the limits on parsing.
 
 ## Searching by part of a name
@@ -56,7 +57,7 @@ box for a name. **Cmd-Enter, Ctrl-Enter** and the same clicks go to its first de
   and types come before constants and variables, and fields and declarations are last; then the open folder and shorter
   names.
 - **Every language is searched**, and a name has one row for each group in the table above. Choosing it looks the name
-  up from the file in that row, so the language and the first definition are right, also while the commit is being read.
+  up from the file in that row. So the language and the first definition are right, also while the commit is being read.
 - **Names that are only used** aren't suggested. Typed in full, any name can still be looked up.
 
 `GET /{owner}/{repo}/symbols/{sha}/search` answers with the rows. It takes `q`, 2 to 200 bytes of letters, digits and
@@ -72,8 +73,8 @@ change them together.
 
 The file page lists what the open file defines, in the order of the file. Fields, parameters, import aliases and
 variables inside functions are left out. Definitions inside a type are indented under it. A method that stands outside
-its type, as in Go, Rust and C++, goes under the type's name, which is repeated as plain text where the type isn't right
-above.
+its type, as in Go, Rust and C++, goes under the type's name. That name is repeated as plain text where the type isn't
+right above.
 
 - **`o`** or **Outline** opens and closes it: a column from 1280px, a box under the button from 1024px, a sheet below
   that. The cookie `cz_outline` keeps the column's state, and the server renders the column from it.
@@ -82,7 +83,7 @@ above.
   code navigation off too.
 
 `GET /{owner}/{repo}/outline/{sha}?path=` answers with the list, and the page asks for it only while the outline is
-open. The file is parsed each time and nothing is stored (`symbols.OutlineOf`): a file of this repository takes 1 ms at
+open. The file is parsed each time and nothing is stored (`symbols.OutlineOf`). A file of this repository takes 1 ms at
 the median and about 20 ms at most. An answer stops at 1,000 names. A person gets 60 outlines a minute.
 
 Outlines take turns before they ask for a parse, so a lookup waits for one of them at most. Eight more can wait. After
@@ -115,10 +116,10 @@ missing.
 ## Private branches
 
 `Outline` asks its `RefView` whether the commit is visible before it reads the file. `symbol_files` says nothing about
-who may see a file. `SymbolService.Lookup` and `Search` take a [`RefView`](./private-branches.md#refview), ask it on
-every request whether the commit is visible, and drop each result whose content isn't in that commit. A search drops it
+who may see a file. `SymbolService.Lookup` and `Search` take a [`RefView`](./private-branches.md#refview) and ask it on
+every request whether the commit is visible. They drop each result whose content isn't in that commit. A search drops it
 before it counts or ranks anything. The number of files left to read counts that commit's files only. So a name on a
-hidden branch never shows elsewhere, and a branch that becomes private or visible after it was read needs no new index.
+hidden branch never shows elsewhere. A branch that becomes private or visible after it was read needs no new index.
 
 ## Untrusted files
 
@@ -133,7 +134,7 @@ commit.
   KiB is parsed alone. Reads, lookups and anything else that calls the package share this. Eight hostile files at once
   add about 200 MB.
 - **A file is only charged for itself.** The parser counts memory that other files left in its pools, so a file over 64
-  KiB starts without them, and a smaller one that stops at the memory limit is parsed once more, alone, before it is
+  KiB starts without them. A smaller one that stops at the memory limit is parsed once more, alone, before it is
   skipped.
 - **A read holds little of the repository**: an object cache of 8 MiB, and at most 200 files or 1 MiB of names before
   they are stored.
@@ -155,10 +156,10 @@ limits are kept in memory, so each instance has its own (`symbolShares`).
   none being read goes first.
 
 Over a limit the answer is `429` with `Retry-After`, and the page says that the limit for one person is reached. A click
-takes 0.4 to 0.9 ms of parsing at the median and 23 to 37 ms for the slowest file in a hundred, so 60 a minute stay far
+takes 0.4 to 0.9 ms of parsing at the median, and 23 to 37 ms for the slowest file in a hundred. So 60 a minute stay far
 below it.
 
-**The open file is parsed on every click, and nothing is cached.** Of a click on a stored file, which takes 14 to 70 ms,
+**The open file is parsed on every click, and nothing is cached.** A click on a stored file takes 14 to 70 ms. Of that,
 parsing is 1 ms in a small file and 10 to 19 ms in one of 58 to 146 KB. A cache would save that and nothing else.
 
 ## Upkeep
@@ -176,6 +177,8 @@ It is on when all three are on. When it is off, the pages show nothing of it and
 | `code_navigation.enabled` in configuration | Whoever runs the server, restarts it | Off everywhere. The two switches below are locked                           |
 | Admin settings → Instance settings         | Superadmins                          | Off everywhere, and reads that are running stop. Stored names expire        |
 | Repository settings → Access               | Whoever manages the repository       | Off in this repository. Its reads stop and its names are deleted (`Forget`) |
+
+The switch in the repository settings has no API. Repository JSON shows it as `allow_code_navigation`.
 
 `SymbolService.Lookup`, `Search` and `Outline` don't check the switches: a caller asks `EnabledFor` first. Comparing
 with a fork needs it on in both repositories.

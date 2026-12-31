@@ -1,6 +1,6 @@
 # cz: the remote client
 
-`cz` is a command-line client for a Cloudzilla host. It is a plain HTTP client over `/api/v1/**`: it never opens the
+`cz` is a command-line client for a Cloudzilla host. It is a plain HTTP client over `/api/v1/**`. It never opens the
 database or reads `config.yaml`, so it runs on any machine that can reach the server. `cz-admin` is the separate
 operator tool that runs on the server host (see [configuration](./configuration.md)).
 
@@ -29,14 +29,17 @@ cz auth status
 cz auth logout
 ```
 
-`login` runs the device flow (RFC 8628) by default. It prints a one-time code and the URL `<host>/login/device`, you
-sign in there in a browser (2FA and passkeys work) and type the code, and `cz` stores the personal access token the
-server then issues. Like the `--with-token` path, it verifies the token with one call to `GET /api/v1/user` before
-saving it, and prints the host, user and where the token went.
+`login` runs the device flow (RFC 8628) by default:
+
+1. `cz` prints a one-time code and the URL `<host>/login/device`.
+2. You sign in there in a browser (2FA and passkeys work) and type the code.
+3. `cz` verifies the personal access token the server then issues with one call to `GET /api/v1/user`, as the
+   `--with-token` path does.
+4. `cz` stores the token and prints the host, the user and where the token went.
 
 What `cz` shows and does:
 
-- The code (`XXXX-XXXX`) and the URL go to stderr, always. The code is never part of a URL: you read it from your
+- The code (`XXXX-XXXX`) and the URL go to stderr, always. The code is never part of a URL. You read it from your
   terminal and type it, so a link someone sends you can't skip that check.
 - The code is copied to the clipboard where a tool exists (`pbcopy`, `wl-copy`, `xclip`, `xsel`, `clip.exe`), silently
   otherwise.
@@ -46,12 +49,15 @@ What `cz` shows and does:
   unless the login succeeds.
 
 The token is a normal personal access token named `cz (<hostname>) · <date>`, with no expiry. It appears under Settings,
-Access tokens, where you can revoke it. It asks for `repo:write` by default (the scope that admits merging, creating and
-forking repositories and pushing); the approval page lets you untick scopes but never add any. `repo:admin` can't be
+Access tokens, where you can revoke it. It asks for `repo:write` by default, the scope that admits merging, creating and
+forking repositories and pushing. The approval page lets you untick scopes but never add any. `repo:admin` can't be
 requested this way: create that token under Settings and use `--with-token`.
 
-To log in without a browser, create a personal access token under your account settings with the scopes from
-[the table below](#scopes-per-command) and pipe it to `--with-token`.
+To log in without a browser:
+
+1. Create a personal access token under your account settings, with the scopes from
+   [the table below](#scopes-per-command).
+2. Pipe it to `--with-token`.
 
 | Flag                 | Effect                                                                                                                                                             |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -71,7 +77,7 @@ To log in without a browser, create a personal access token under your account s
 | `CZ_HOST`  | Host to use instead of the stored one          |
 
 With both set, nothing is read from storage. With `CZ_HOST` alone, `cz` refuses to send the stored token to a different
-host than the one it was saved for and asks you to set `CZ_TOKEN` too. `CZ_TOKEN` alone needs a stored login to supply
+host than the one it was saved for. It asks you to set `CZ_TOKEN` too. `CZ_TOKEN` alone needs a stored login to supply
 the host.
 
 ### Where the token lives
@@ -83,17 +89,17 @@ in a `cz` directory under `os.UserConfigDir()` (`~/.config/cz/credentials.json` 
 ## Output
 
 On a terminal, commands print human-readable text. `--json`, or a stdout that isn't a terminal, prints JSON instead;
-[logs](#runs) are the exception. Errors go to stderr prefixed `cz:`, with a non-zero exit: an unreachable host, a bad
+[logs](#runs) are the exception. Errors go to stderr prefixed `cz:`, with a non-zero exit. An unreachable host, a bad
 token (`401`, run `cz auth login`) and a missing scope each get their own message. A `429` reports the `Retry-After`
 wait.
 
 A bad token is not an error on a public read. `repo list`, `issue list`, `pr list` and the like on a public repository
-succeed with public data, because the server treats a token it can't verify as anonymous on those routes. If a listing
-shows only public repositories, run `cz auth status`: it verifies the token and fails when it is bad.
+succeed with public data. The server treats a token it can't verify as anonymous on those routes. If a listing shows
+only public repositories, run `cz auth status`: it verifies the token and fails when it is bad.
 
 ### Control characters
 
-Titles, names, logs and error messages are written by other people, so on a terminal `cz` removes everything in them
+Titles, names, logs and error messages are written by other people. So on a terminal `cz` removes everything in them
 that could drive it: whole escape sequences (colours, cursor moves, window titles, the clipboard) and every control
 character but newline and tab. This covers stdout and stderr of every command, `cz api` included. `git` and your editor
 write to the terminal themselves.
@@ -194,7 +200,7 @@ cz tag list [-R alice/site]
 
 - `repo list --owner` filters on the client, because the API has no owner filter.
 - `issue list` and `pr list` send `--state` to the server and read every page (100 at a time, following the `Link`
-  header), so a tracker of any size comes back whole. They also filter on the client, so a server from before the
+  header). So a tracker of any size comes back whole. They also filter on the client, so a server from before the
   `state` parameter still gives the right rows.
 - `branch list` and `tag list` read `GET /api/v1/repos/{owner}/{repo}/branches` and `/tags`; `--json` prints the
   server's objects.
@@ -230,7 +236,7 @@ cz stack sync                # after a merge, a restack or new commits below
   restack the server did meanwhile is never overwritten.
 - `sync` fetches, then goes from the bottom up. It deletes branches whose pull request merged, resets the ones the
   server restacked to `origin`, rebases the rest onto the branch below and pushes them. The lowest one is rebased onto
-  the branch the stack lands on, so when that has moved, every branch is rewritten and its checks run again.
+  the branch the stack lands on. So when that has moved, every branch is rewritten and its checks run again.
 - `sync` changes nothing when a branch has commits that aren't on `origin`, or the working tree has uncommitted changes.
   A merged branch with commits its pull request didn't include is kept, as is the branch of a closed one.
 - On a conflict `sync` stops in the middle of the rebase. Resolve it, run `git rebase --continue`, then `cz stack sync`
@@ -265,21 +271,21 @@ in a clone of your own fork with `-R upstream/repo`. Run it again to get what wa
 
 - The local branch has the name of the pull request's, or `owner/branch` for a fork, so a fork's `main` never meets
   yours. `--branch` picks another name.
-- **Nothing local is overwritten.** `cz` refuses during a rebase, merge, cherry-pick, revert or bisect, when another
-  worktree has the branch, and when a branch of that name tracks something else. Uncommitted changes stay, and git
-  refuses the switch when they, or an ignored file, are in the way.
+- **Nothing local is overwritten.** `cz` refuses during a rebase, merge, cherry-pick, revert or bisect. It also refuses
+  when another worktree has the branch, and when a branch of that name tracks something else. Uncommitted changes stay,
+  and git refuses the switch when they, or an ignored file, are in the way.
 - A branch with commits of your own only ever moves forward. When you are ahead of the pull request, `cz` just switches.
   When both sides have new commits it refuses: rebase or merge yourself, or take `--branch`.
-- When the pull request was rewritten (a force push or a Stack restack), the branch follows if it is still at the commit
-  `cz` left it at. `cz` keeps that commit in `.git/config` as `branch.<name>.czPrHead`.
+- A pull request can be rewritten by a force push or a Stack restack. Then the branch follows if it is still at the
+  commit `cz` left it at. `cz` keeps that commit in `.git/config` as `branch.<name>.czPrHead`.
 - The branch tracks the pull request's, so `git pull` works with credentials of your own. For a fork the remote is its
   HTTPS URL, without the token.
-- The commits come from the fork, because the base repository doesn't serve them. A fork you can't read, one that was
-  deleted and a branch that is gone are refused with a link to the pull request or the name of the branch.
+- The commits come from the fork, because the base repository doesn't serve them. `cz` refuses a fork you can't read,
+  one that was deleted and a branch that is gone. The refusal has a link to the pull request or the name of the branch.
 - When the branch is no longer at the pull request's commit, as after pushes to a closed one, `cz` says so.
 - With [Git LFS](./git-lfs.md) installed, the large files come from the repository that holds the branch, unless
-  `lfs.url` is set in your git config or in `.lfsconfig`. They are downloaded before the switch, so a failed download
-  changes nothing; `GIT_LFS_SKIP_SMUDGE=1 cz pr checkout 7` checks out the pointers instead.
+  `lfs.url` is set. It can be set in your git config or in `.lfsconfig`. They are downloaded before the switch, so a
+  failed download changes nothing; `GIT_LFS_SKIP_SMUDGE=1 cz pr checkout 7` checks out the pointers instead.
 - The switch itself runs without the token, because a hooks path inside the repository (`core.hooksPath`) would let a
   fork's hook read it. As with `git switch`, such a hook does run.
 
@@ -305,8 +311,8 @@ cz run cancel 128
   itself ([ADR 0014](./adr/0014-a-deployment-waits-like-a-fork-run-and-only-a-session-approves-it.md)).
 
 `watch` prints a line whenever a Job changes and never moves the cursor, so its output can be kept as a log. In a pipe
-the lines go to stderr and the finished Run to stdout as JSON. It asks every 3 seconds, or every 15 while the Run waits,
-waits out a rate limit and gives up after 5 failed connections in a row. Ctrl-C stops watching, not the Run.
+the lines go to stderr and the finished Run to stdout as JSON. It asks every 3 seconds, or every 15 while the Run waits.
+It waits out a rate limit and gives up after 5 failed connections in a row. Ctrl-C stops watching, not the Run.
 
 | Exit code | Meaning                                                                                |
 | --------- | -------------------------------------------------------------------------------------- |
@@ -324,9 +330,9 @@ cz workflow run deploy.yml [--ref main] [-f version=1.2 -f dry_run=true]
 ```
 
 It takes the file name of a Workflow with the [`workflow_dispatch`](./ci.md#inputs) trigger and prints the number of the
-new Run. `--ref` is a branch or a tag by its short name, and the default branch when left out; the server refuses a
-commit SHA and `refs/…`. Each `-f name=value` is sent exactly as typed and read by the server as the type the Workflow
-declares, so `version=007` stays `007` (`cz api` would send a `7`). Every input the server refuses is named in the
+new Run. `--ref` is a branch or a tag by its short name, and the default branch when left out. The server refuses a
+commit SHA and `refs/…`. Each `-f name=value` is sent exactly as typed, and the server reads it as the type the Workflow
+declares. So `version=007` stays `007` (`cz api` would send a `7`). Every input the server refuses is named in the
 error, and no Run starts.
 
 ### Releases
@@ -342,7 +348,7 @@ cz release download [v1.2.0] [--pattern '*.tar.gz'] [--dir out] [--clobber]
 - `create` wants a tag that exists. A missing one is refused, so a typo doesn't become a new public tag; `--target` with
   a branch, tag or commit creates it there. A tag made that way starts no `on: push: tags` Workflow, so push the tag
   yourself when a release build has to run.
-- With files, `create` makes a draft, uploads them and publishes at the end, so nobody finds the release without them
+- With files, `create` makes a draft, uploads them and publishes at the end. So nobody finds the release without them,
   and the `release` [webhook](./webhooks.md) fires once. After a failed upload the draft stays, and the error prints the
   commands that finish it. `--draft` leaves it a draft for `publish` later.
 - `upload` checks that it can read every file before it sends the first. The server cleans names to `[A-Za-z0-9._-]`,
@@ -350,7 +356,7 @@ cz release download [v1.2.0] [--pattern '*.tar.gz'] [--dir out] [--clobber]
 - `download` without a tag takes the latest release, and without `--pattern` every file. It refuses to overwrite unless
   `--clobber` is given. Each file is written under a temporary name and gets its own only when its SHA-256 matches.
 - Files are streamed, without a time limit.
-- With a [Workflow token](./ci.md#the-workflow-token) as `CZ_TOKEN`, publish in one step: `create` with its files works,
+- With a [Workflow token](./ci.md#the-workflow-token) as `CZ_TOKEN`, publish in one step. `create` with its files works,
   but `upload` and `publish` can't find a draft, because the release list hides drafts from that token.
 
 ### How `cz` gives git the token
@@ -358,7 +364,7 @@ cz release download [v1.2.0] [--pattern '*.tar.gz'] [--dir out] [--clobber]
 `repo clone`, `pr create`, `pr checkout` and `stack` run the system `git`. The token is handed to a URL-scoped
 credential helper through the `CZ_GIT_TOKEN` environment variable of the git child process, and `GIT_TERMINAL_PROMPT=0`
 is set. It never appears in the URL, the arguments, `.git/config` or shell history. Other processes of the same user can
-still read a running process's environment (for example with `ps eww` on some systems), so don't run `cz` on a machine
+still read a running process's environment (for example with `ps eww` on some systems). So don't run `cz` on a machine
 where you don't trust those users.
 
 ## cz api
@@ -383,8 +389,9 @@ cz api POST /api/v1/repos/alice/site/issues --input issue.json
 
 ## What cz can't do
 
-- Admin routes (`/api/v1/admin/*`, except the audit log for an `audit:read` token), account routes (`/api/v1/user/*`
-  such as SSH keys, tokens and 2FA), notifications, gists and OAuth apps are closed to tokens whatever their scopes.
+- These are closed to tokens whatever their scopes: admin routes (`/api/v1/admin/*`, except the audit log for an
+  `audit:read` token), account routes (`/api/v1/user/*` such as SSH keys, tokens and 2FA), notifications, gists and
+  OAuth apps.
 - `repo:admin` tokens (collaborators, deploy keys, webhooks, transfer, delete) need every request signed with an SSH
   key. `cz` doesn't sign requests.
 - Approve a fork's Run or a deployment: that takes a signed-in session ([Runs](#runs)).

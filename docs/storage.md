@@ -125,16 +125,16 @@ lfs/<64 hex digits of the object's sha256>
 - The owner id in the path means no two rows share an object.
 - Replacing or removing an avatar, or deleting its user or org, deletes the object after the database change commits.
 - Uploads and removals for one user or org run under a Postgres advisory lock (`AvatarStore.WithOwnerLock`). The same
-  image always gives the same key, so without the lock a removal could delete an object that a concurrent re-upload had
+  image always gives the same key. Without the lock, a removal could delete an object that a concurrent re-upload had
   just pointed the row at again.
 - If that delete fails, the failure is logged and the object stays as an orphan. Any object that no `avatar_key` points
   to is an orphan and is safe to delete.
 
 ## Backup and restore
 
-`cz-admin backup` includes the local storage root in its archive, next to the database; an S3 bucket is not copied (see
-[Backup and restore](./deployment.md#backup-and-restore)). Back up the bucket and prefix with your provider's versioning
-or replication.
+`cz-admin backup` includes the local storage root in its archive, next to the database. It doesn't copy an S3 bucket
+(see [Backup and restore](./deployment.md#backup-and-restore)). Back up the bucket and prefix with your provider's
+versioning or replication.
 
 | Restored      | Result                                                                                                                                                                                                                                         |
 | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -149,7 +149,7 @@ Uploads go to `POST /settings/avatar` and `POST /orgs/{org}/settings/avatar` (or
 
 `avatar.Process` handles each upload:
 
-- **Limits:** the file is capped at 2 MB. Its type comes from its bytes: PNG, JPEG, GIF or WebP; the filename and
+- **Limits:** the file is capped at 2 MB. Its type comes from its bytes: PNG, JPEG, GIF or WebP. The filename and
   declared type are ignored.
 - **Size check:** an image over 4096 px a side (so at most about 16.8 MP) is rejected from its header, before any pixel
   is decoded.
@@ -159,7 +159,7 @@ Uploads go to `POST /settings/avatar` and `POST /orgs/{org}/settings/avatar` (or
 `GET /avatars/*` serves objects through the app:
 
 - The key must match `avatars/(user|org)/<id>/<64 hex>.(png|jpg)`, and the user or org must still point at it. That
-  check is one primary-key read, so made-up keys never reach the backend; the route isn't rate-limited.
+  check is one primary-key read, so made-up keys never reach the backend. The route isn't rate-limited.
 - `GET` and `HEAD` are both served.
 - Response headers: `Cache-Control: public, max-age=31536000, immutable`, `ETag`, `nosniff` and
   `Content-Security-Policy: default-src 'none'; sandbox`.
@@ -171,15 +171,17 @@ initials. Git commit authors use `components.Initials`, because an author name c
 
 ## Markdown image attachments
 
-Pasting or dropping an image into a markdown editor on a repo page, or picking one with its Attach images button,
-uploads it to `POST /{owner}/{repo}/attachments` (multipart field `file`) and inserts
-`![name](/attachments/<token>.<ext>)`. The editors are wired by a script in `layout.templ`;
-`<body data-attachments-url>` turns it on and shows the button, and `attachmentsURL` leaves it off when signed out,
-outside a repo, and on the wiki. Wiki pages live in git, where the sweep below can't see what they reference. The
-handler is in `internal/handler/attachment_handler.go`, the service in `internal/service/attachment_service.go`.
+On a repo page, you can paste or drop an image into a markdown editor, or pick one with its Attach images button. The
+editor uploads it to `POST /{owner}/{repo}/attachments` (multipart field `file`). It then inserts
+`![name](/attachments/<token>.<ext>)`.
 
-- **Who may upload:** anyone signed in who can read the repo, which is also who may comment. An unreadable or unknown
-  repo is a 404.
+A script in `layout.templ` wires the editors. `<body data-attachments-url>` turns it on and shows the button.
+`attachmentsURL` leaves it off when signed out, outside a repo, and on the wiki. Wiki pages live in git, where the sweep
+below can't see what they reference. The handler is in `internal/handler/attachment_handler.go`, the service in
+`internal/service/attachment_service.go`.
+
+- **Who may upload:** anyone signed in who can read the repo and isn't [banned](./contributions.md) from it. The rules
+  that limit who may comment don't apply to an upload. An unreadable or unknown repo is a 404.
 - **Limits:** one image of at most 10 MB, PNG, JPEG, GIF or WebP, typed from its bytes (`attachment.Validate`). Declared
   dimensions over 16384 px a side are rejected from the header. The file is stored as uploaded, so animated GIFs survive
   and so does metadata such as EXIF GPS. Anyone who can read the repo can download the original.
@@ -191,22 +193,34 @@ handler is in `internal/handler/attachment_handler.go`, the service in `internal
 `GET` and `HEAD /attachments/<token>.<ext>` look the token up, then run `RepoService.CanRead` for the viewer on every
 request. A repo made private, or soft-deleted, stops serving at once, and restoring it serves its images again. An
 unknown token, a wrong extension and an unreadable repo are the same 404, so a private repo's images can't be told from
-missing ones. Responses carry `Cache-Control: private, no-cache` with an `ETag` (the 304 comes after the permission
-check), `Vary: Authorization, Cookie`, `nosniff` and `Content-Security-Policy: default-src 'none'; sandbox`. Unlike
-avatars they can't be cached `public` or served by a CDN. `attachments` is a reserved owner name.
+missing ones.
+
+Responses carry these headers:
+
+- `Cache-Control: private, no-cache` with an `ETag` (the 304 comes after the permission check)
+- `Vary: Authorization, Cookie`
+- `nosniff`
+- `Content-Security-Policy: default-src 'none'; sandbox`
+
+Unlike avatars they can't be cached `public` or served by a CDN. `attachments` is a reserved owner name.
 
 ## Generic package files
 
 `PUT /api/v1/repos/{owner}/{repo}/packages/generic/{name}/{version}/{filename}` stores the request body as one object
-(`packages/generic/repo/{repoID}/{random token}.bin`, never the user's names). The flow follows release assets: the body
-spools to a temp file while its SHA-256 is computed, the object is put with its exact size, then the row is written; a
-failed row removes the object. Unlike release assets the size cap (`packages.max_file_bytes`) and the package quota are
-enforced as bytes arrive, and the package, version and file rows are created in one transaction, so a refused upload
-leaves nothing. The route is a streamed upload (`middleware.IsStreamedUpload`) and the handler clears the server
-deadlines. Deleting a file or version deletes its objects after the rows are gone; a failed object delete is logged and
-leaves an orphan under `packages/generic/` that no `package_files.storage_key` names. Purging a repository or deleting a
-user or organization reads the keys first, lets the cascade drop the rows, then deletes the objects after the commit; a
-failed delete is logged and leaves an orphan, as for release assets. See [api-reference](./api-reference.md#packages).
+(`packages/generic/repo/{repoID}/{random token}.bin`, never the user's names). The route is a streamed upload
+(`middleware.IsStreamedUpload`), and the handler clears the server deadlines.
+
+- **Order**, as for release assets: the body spools to a temp file while its SHA-256 is computed. The object is put with
+  its exact size, then the row is written. A failed row removes the object.
+- **Limits:** unlike release assets, the size cap (`packages.max_file_bytes`) and the package quota are enforced as
+  bytes arrive. One transaction creates the package, version and file rows, so a refused upload leaves nothing.
+- **Deleting** a file or version deletes its objects after the rows are gone.
+- **Purging** a repository, or deleting a user or organization, reads the keys first. The cascade drops the rows, and
+  the objects are deleted after the commit.
+- **A failed object delete** is logged and leaves an orphan under `packages/generic/`, which no
+  `package_files.storage_key` names.
+
+See [api-reference](./api-reference.md#packages).
 
 ## Release assets
 
@@ -218,24 +232,23 @@ A writer uploads a file to a release with `POST /api/v1/repos/{owner}/{repo}/rel
   restriction. The count is checked under a lock on the release row, so concurrent uploads can't pass it together.
 - **Names:** the user's filename is cleaned to `[A-Za-z0-9._-]` and at most 100 characters, and is unique within a
   release. It never reaches the key, which ends in a 128-bit random token.
-- **Streaming:** the multipart body is read as a stream, never parsed into a form, and the router lifts the global form
-  cap and CSRF's form parse for this one route (`middleware.IsStreamedUpload`), so a session needs the `X-CSRF-Token`
+- **Streaming:** the multipart body is read as a stream, never parsed into a form. For this one route the router lifts
+  the global form cap and CSRF's form parse (`middleware.IsStreamedUpload`), so a session needs the `X-CSRF-Token`
   header. The handler also clears the server's read and write deadlines, which suit pages, not 512 MiB.
-- **Spooling:** the file is copied to a temp file in the OS temp directory while its SHA-256 is computed, then put into
-  the backend with its exact size, because S3 needs the length before the first byte. Free space in the temp directory
-  must cover the largest upload in flight.
+- **Spooling:** the file is copied to a temp file in the OS temp directory while its SHA-256 is computed. It is then put
+  into the backend with its exact size, because S3 needs the length before the first byte. Free space in the temp
+  directory must cover the largest upload in flight.
 - **Order:** the object is written before the row, and removed again if the row fails.
 - **Rows:** `release_assets` holds the name, size, SHA-256, key and uploader. `repo_id` repeats `releases.repo_id` so a
   repo purge can find the objects after the cascade has deleted the rows.
 - **Download:** `GET /{owner}/{repo}/releases/download/{tag}/{name}` runs `RepoService.CanRead` on every request and
   hides a draft's assets from anyone without `CanWrite`. Every refusal is the same 404. Responses are
   `application/octet-stream` with `Content-Disposition: attachment`, `nosniff` and
-  `Content-Security-Policy: default-src 'none'; sandbox`, and they are never cached publicly: nothing here may be served
-  by a CDN.
+  `Content-Security-Policy: default-src 'none'; sandbox`. They are never cached publicly, so a CDN must not serve them.
 
-Deleting an asset or a release deletes the objects after the database change commits; so does
+Deleting an asset or a release deletes the objects after the database change commits, and so does
 `RepoService.PurgeExpired`. Deleting a user or an org drops its repos' rows but not their objects. If an object delete
-fails, the failure is logged and the object stays as an orphan: any object under `releases/` that no
+fails, the failure is logged and the object stays as an orphan. Any object under `releases/` that no
 `release_assets.storage_key` names is safe to delete.
 
 ## CI logs and artifacts
@@ -244,31 +257,31 @@ Job output and `artifacts:` archives from built-in CI ([ci](./ci.md#logs-and-art
 `internal/handler/ci_runner_log_handler.go` (the runner side), `workflow_log_handler.go` and
 `workflow_artifact_handler.go`, the service in `internal/service/workflow_log_service.go`.
 
-- **Logs:** the `Backend` can't append, so a log is a series of chunk objects, one per POST of the runner, each with a
+- **Logs:** the `Backend` can't append, so a log is a series of chunk objects, one per POST of the runner. Each has a
   `workflow_log_chunks` row holding its first line, line count and key. `workflow_jobs.log_bytes` and `log_lines` count
-  what the chunks hold, so the 20 MiB cap (`ci.max_log_bytes`) is a column read and survives the chunks' expiry. A
-  chunk's row insert and the counter update are one statement-guarded transaction: if another chunk of the Job committed
+  what the chunks hold, so the 20 MiB cap (`ci.max_log_bytes`) is a column read and survives the chunks' expiry. One
+  statement-guarded transaction inserts a chunk's row and updates the counters. If another chunk of the Job committed
   first, the write is retried with fresh offsets (three tries).
 - **Line times:** a log line has no time of its own. The viewer shows the `created_at` of the chunk that holds it (about
-  a second of output), so a Job whose chunks have expired has none.
+  a second of output). A Job whose chunks have expired has no line times.
 - **Artifacts:** the runner's zip is spooled to a temp file while its SHA-256 is computed, then put with its exact size.
   `workflow_artifacts` holds the name, size, SHA-256, key and expiry. The count limit is checked under a lock on the Run
   row. Names are cleaned like release asset names, so they never reach the key.
 - **Order:** the object is written before the row, and deleted again if the row fails.
-- **Rows:** `job_id` and `repo_id` have no foreign keys, so the rows outlive a cascade that removes a repo, user or org
-  and the sweep can find the objects it left.
+- **Rows:** `job_id` and `repo_id` have no foreign keys, so the rows outlive a cascade that removes a repo, user or org.
+  The sweep can then find the objects it left.
 - **Download:** the rules of [release assets](#release-assets) apply: `RepoService.CanRead` on every request, the same
   `404` for every refusal, `Content-Disposition: attachment`, `nosniff`,
   `Content-Security-Policy: default-src 'none'; sandbox`, `Cache-Control: private, no-cache`. An artifact past its
   expiry is a `404` before the sweep has deleted it. A repo made private or soft-deleted stops serving at once.
-- **Retention:** `WorkflowLogService.Run` (`workflow_log.retention` in `main.go`, running even with `ci.enabled` off)
-  sweeps hourly. It deletes chunks older than `ci.log_retention` and artifacts past their expiry, in batches of 500,
-  rows first and objects after the delete commits. Run rows, Jobs, Steps and commit statuses are kept; a Job whose
-  chunks are gone reads as an empty log.
+- **Retention:** `WorkflowLogService.Run` (`workflow_log.retention` in `main.go`) sweeps hourly, even with `ci.enabled`
+  off. It deletes chunks older than `ci.log_retention` and artifacts past their expiry. It works in batches of 500: rows
+  first, and objects after the delete commits. Run rows, Jobs, Steps and commit statuses are kept. A Job whose chunks
+  are gone reads as an empty log.
 - **Cleanup:** `RepoService.PurgeExpired` deletes a purged repo's rows and objects. Deleting a user or an org cascades
-  the repos away, and the same call then runs `SweepOrphans`, which deletes rows whose repo or Job no longer exists. The
+  the repos away. The same call then runs `SweepOrphans`, which deletes rows whose repo or Job no longer exists. The
   hourly sweep does that too, so a missed delete is only late.
-- A failed object delete is logged and leaves an orphan: any object under `ci/logs/` or `ci/artifacts/` that no
+- A failed object delete is logged and leaves an orphan. Any object under `ci/logs/` or `ci/artifacts/` that no
   `workflow_log_chunks` or `workflow_artifacts` row names is safe to delete.
 
 ## CI dependency caches
@@ -276,9 +289,9 @@ Job output and `artifacts:` archives from built-in CI ([ci](./ci.md#logs-and-art
 The archives Jobs restore and save, kept by `internal/service/ci_cache_service.go` behind the runner's
 `POST /api/runner/jobs/{id}/cache/restore` and `/cache`. Nothing serves one to a browser or the API.
 
-- **Rows:** `ci_caches` holds the repo, scope, key, version, size, SHA-256, storage key and last use, unique on the
-  first four. The version is a hash of the runner's architecture and the path list. `repo_id` has no foreign key, for
-  the reason artifacts have none.
+- **Rows:** `ci_caches` holds the repo, scope, key, version, size, SHA-256, storage key and last use. A row is unique on
+  the first four. The version is a hash of the runner's architecture and the path list. `repo_id` has no foreign key,
+  for the reason artifacts have none.
 - **Scope:** the server works it out from the Run, never from the request. A push or dispatch saves to its own ref and
   reads that ref, then the default branch. A pull request saves to itself and reads itself, its base, then the default
   branch. A fork pull request's Run is refused both calls with `403`.
@@ -294,9 +307,9 @@ The archives Jobs restore and save, kept by `internal/service/ci_cache_service.g
 ## Outside actions
 
 A copy of each outside repository that a Workflow names with `uses: https://…`, one per commit, shared by the whole
-Instance. A `ci_action_sources` row names each object: written object before row, and deleted row before object. The
-hourly CI sweep deletes those unused for `ci.action_retention`. A copy that is missing is fetched again when a Job needs
-it, so everything under `ci/actions/` is safe to delete.
+Instance. A `ci_action_sources` row names each object. The object is written before the row, and the row is deleted
+before the object. The hourly CI sweep deletes those unused for `ci.action_retention`. A copy that is missing is fetched
+again when a Job needs it, so everything under `ci/actions/` is safe to delete.
 
 ## Registry blobs
 
@@ -330,7 +343,7 @@ is in `internal/handler/export_handler.go`, the service in `internal/service/exp
   [imported names](./repo-import.md#outside-authors) the user has claimed). Each file's columns are listed in
   `internal/store/export_data_store.go`, so a new column on a source table never reaches an export until it is added
   there. Repository and wiki git data, tokens, passkeys, password hashes and TOTP secrets are never included; a test
-  greps the zip for them. Issues, comments, pull requests and reviews in a repository in the trash are left out; stars
+  greps the zip for them. Issues, comments, pull requests and reviews in a repository in the trash are left out. Stars
   and watches are listed only for repositories the user can still read. Pull requests that are private, with their
   comments and reviews, are left out unless the user can still see them. What the user has read is left out, because it
   isn't something they wrote: `pull_file_views`, `pull_visits` and `pull_conversation_reads`.
@@ -340,16 +353,16 @@ is in `internal/handler/export_handler.go`, the service in `internal/service/exp
   one at a time per instance. `started_at` is the lease: a `running` row older than an hour is claimed again, which
   covers a worker that died. A shutdown mid-build leaves the row for that.
 - **Streaming:** each file is written into the zip as its query's rows arrive, so memory doesn't grow with the data. The
-  zip is spooled to a temp file in the OS temp directory, then put into the backend with its exact size, because S3
-  needs the length before the first byte. Free space there must cover the largest export.
+  zip is spooled to a temp file in the OS temp directory. It is then put into the backend with its exact size, because
+  S3 needs the length before the first byte. Free space there must cover the largest export.
 - **Order:** the object is written before the row turns `ready`. If the row is gone by then (the account was deleted
   during the build), the object is deleted again.
 - **Download:** `POST /settings/export/{id}/download` re-authenticates the user like any sensitive action
   ([Confirming sensitive actions](./access-control.md#confirming-sensitive-actions)), then streams the zip with
   `Content-Disposition: attachment` and `Cache-Control: no-store`. Another user's export, one that isn't ready and one
   past its expiry are the same refusal. It is a POST so the password travels in the body, not a URL.
-- **Email:** with SMTP on, the user is mailed when an export is ready; the message carries a link to the settings page,
-  never to the file.
+- **Email:** with SMTP on, the user is mailed when an export is ready. The message links to the settings page, never to
+  the file.
 - **Cleanup:** every export, ready or failed, expires `ExportRetention` (7 days) after it finishes. The same loop
   deletes expired objects and rows. `UserService.DeleteUser` collects the user's export keys before the rows cascade
   away and deletes the objects after the transaction commits. A failed object delete is logged and leaves an orphan; any
@@ -360,10 +373,10 @@ is in `internal/handler/export_handler.go`, the service in `internal/service/exp
 - **Repo purge:** `RepoService.PurgeExpired` deletes a purged repo's objects and rows. A soft delete keeps them, so
   Restore loses nothing.
 - **Sweep:** `AttachmentService.Run` runs hourly (`attachment.sweep` in `main.go`). It deletes attachments whose repo no
-  longer exists, which also covers org and user deletion, and uploads older than 24 hours (`AttachmentGrace`) that no
-  stored markdown contains. It looks in issue, PR and discussion bodies, comments, reviews, line comments, replies,
-  releases, milestones, saved replies and project card descriptions. Removing an image from a comment, or deleting the
-  comment, frees it at the next sweep after the grace period.
+  longer exists, which also covers org and user deletion. It also deletes uploads older than 24 hours
+  (`AttachmentGrace`) that no stored markdown contains. It looks in issue, PR and discussion bodies, comments, reviews,
+  line comments, replies, releases, milestones, saved replies and project card descriptions. Removing an image from a
+  comment, or deleting the comment, frees it at the next sweep after the grace period.
 - **Cost accepted:** the reference check is a substring scan of those tables for each candidate, once an hour. A draft
   left unsaved for over 24 hours loses its uploads.
 - A failed object delete leaves the row, so the next sweep retries it.
