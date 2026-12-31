@@ -1,3 +1,6 @@
+<!-- Write in plain English: one fact in each sentence, 25 words at most, active voice.
+Rules: CONTRIBUTING.md, "Writing Documentation". -->
+
 ## Summary
 
 <!-- The smallest visual that makes the change clear: pseudocode, a call tree,

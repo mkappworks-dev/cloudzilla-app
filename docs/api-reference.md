@@ -2,10 +2,10 @@
 
 All JSON endpoints are under `/api/v1/`. Authentication uses a JWT in an httpOnly cookie (`cz_token`) or an
 `Authorization: Bearer <token>` header. Personal access tokens (`czp_...`) and OAuth-app tokens are also accepted in the
-`Authorization` header; both are limited to the routes their scopes admit (see
+`Authorization` header. Both are limited to the routes their scopes admit (see
 [Token Scopes](./access-control.md#token-scopes)). A running CI Job's
-[Workflow token](./access-control.md#workflow-token) (`czw_...`) is accepted the same way, limited to its own repository
-and to the routes its `permissions` admit.
+[Workflow token](./access-control.md#workflow-token) (`czw_...`) is accepted the same way. It is limited to its own
+repository and to the routes its `permissions` admit.
 
 ## Versions
 
@@ -17,7 +17,7 @@ HTML serve Cloudzilla's own pages and may change in any release.
 The API was unversioned before v0.12.0. Those paths, such as `/api/repos` for `/api/v1/repos`, still work and are the
 same routes: same tokens, same permissions, same rate limits. They stay until 1.0; use `/api/v1` in anything new. `Link`
 and `Location` headers always name `/api/v1`. The access log shows the path as it was sent, so an operator can find the
-clients still on the old ones, while the `route` label of the [metrics](./deployment.md) names `/api/v1` for both.
+clients still on the old ones. The `route` label of the [metrics](./deployment.md) names `/api/v1` for both.
 
 `/api/runner/*` ([CI](./ci.md)), `/api/scim/v2` ([SCIM](./sso.md#scim)) and `/v2`
 ([package registry](./package-registry.md)) are protocols of their own, with no `/api/v1` form.
@@ -25,10 +25,10 @@ clients still on the old ones, while the `route` label of the [metrics](./deploy
 ## Rate limits
 
 Every request except static assets, avatars and `/api/runner/*` counts against a budget per hour by default
-([configuration](./configuration.md#rate-limits)). A signed-in user's browser sessions share one bucket, and all of
-their personal access tokens and OAuth-app tokens share another, so a busy CI token can't lock its owner out of the web
-UI. Requests without a valid credential count per IPv4 address or IPv6 /64, and so do requests made with a token bound
-to a signing key, so a leaked one can't spend its owner's budget. Each bucket has a separate budget for each resource:
+([configuration](./configuration.md#rate-limits)). A signed-in user's browser sessions share one bucket. All of their
+personal access tokens and OAuth-app tokens share another, so a busy CI token can't lock its owner out of the web UI.
+Requests without a valid credential count per IPv4 address or IPv6 /64. So do requests made with a token bound to a
+signing key, so a leaked one can't spend its owner's budget. Each bucket has a separate budget for each resource:
 
 | Resource   | Requests                                                                                                       | Signed in | Anonymous |
 | ---------- | -------------------------------------------------------------------------------------------------------------- | --------- | --------- |
@@ -57,16 +57,21 @@ login also have their own per-IP limits.
 
 ## Quotas
 
-When the operator sets [quotas](./configuration.md#quotas), these requests are refused with `403` and
-`{"error":"repository quota reached (50 of 50)"}` once the target owner holds that many live repositories:
-`POST /api/v1/repos`, `POST /api/v1/orgs/{org}/repos`, `POST /api/v1/repos/{owner}/{repo}/fork`, `POST /api/v1/imports`,
-`POST /api/v1/repos/from-template`, `POST /api/v1/repos/{owner}/{repo}/restore`, and a repository transfer
-(`POST /api/v1/repos/{owner}/{repo}/transfer` when it is offered to a recipient who is full, and again when the
-recipient accepts it).
+The operator can set [quotas](./configuration.md#quotas). When the target owner holds as many live repositories as the
+quota allows, these requests are refused with `403` and `{"error":"repository quota reached (50 of 50)"}`:
+
+- `POST /api/v1/repos`
+- `POST /api/v1/orgs/{org}/repos`
+- `POST /api/v1/repos/{owner}/{repo}/fork`
+- `POST /api/v1/imports`
+- `POST /api/v1/repos/from-template`
+- `POST /api/v1/repos/{owner}/{repo}/restore`
+- `POST /api/v1/repos/{owner}/{repo}/transfer`, when it is offered to a recipient who is full, and again when the
+  recipient accepts it
 
 Git over HTTP answers `413` with `storage quota reached (X of Y)` for a push that would take the owner past the storage
-quota; over SSH the same message arrives on stderr. A push that only deletes refs is unaffected. Committing a file or
-editing a wiki page through the web returns `403` with the same message while the owner is at or over the quota. With no
+quota. Over SSH the same message arrives on stderr. A push that only deletes refs is unaffected. While the owner is at
+or over the quota, committing a file or editing a wiki page through the web returns `403` with the same message. With no
 quota set, none of this applies.
 
 ---
@@ -123,40 +128,49 @@ A failure on our side is `500 {"error":"server_error"}`; the cause is logged.
 
 #### Browser pages
 
-`/login/device` and the pages after it are HTML for people to use in a browser, not API: they need a session (a PAT or
+`/login/device` and the pages after it are HTML for people to use in a browser, not API. They need a session (a PAT or
 OAuth token gets `403`) and, on `POST`, the CSRF token. The flow, the statuses, the cookie and the threat model are in
 [access control](./access-control.md#device-login).
 
 ## Confirmed actions
 
-Actions that give lasting access take the account's `password`, plus `code` (the TOTP code) when 2FA is on, as form
-fields or in the JSON body. An account with neither sends its directory password (LDAP), the code a fresh sign-in left
-in the `cz_reauth` cookie (`POST /settings/reauth/{provider}`), or `email_code` from `POST /settings/confirm-code`. A
-wrong confirmation gets 403, and five wrong ones in 15 minutes get 429. Each TOTP code is accepted once, so a script
-that confirms several actions waits for the next code each time. A personal access token created with `repo:admin` skips
-it for repository and organization administration, never for changes to the account. The full list is in
-[access control](./access-control.md#confirming-sensitive-actions).
+Actions that give lasting access take the account's `password`, and also `code` (the TOTP code) when 2FA is on. Send
+them as form fields or in the JSON body. An account with neither sends its directory password (LDAP), the code a fresh
+sign-in left in the `cz_reauth` cookie (`POST /settings/reauth/{provider}`), or `email_code` from
+`POST /settings/confirm-code`. A wrong confirmation gets 403, and five wrong ones in 15 minutes get 429. Each TOTP code
+is accepted once, so a script that confirms several actions waits for the next code each time. A personal access token
+created with `repo:admin` skips it for repository and organization administration, never for changes to the account. The
+full list is in [access control](./access-control.md#confirming-sensitive-actions).
 
 ## Signed requests
 
-A token bound to a signing key (every `repo:admin` token) works only for requests signed with the key's private half. A
-`repo:admin` token also works only on its targets (a target stops matching once renamed, transferred or deleted, even if
-the name is reused); any other repository or organization gets
-`403 {"error":"this token isn't allowed for that repository or organization"}`. It creates repositories only in an
-organization among its targets: `POST /api/v1/repos`, `POST /api/v1/repos/from-template` and forks into your own account
-get the same `403`, as does transferring a repository anywhere but into such an organization. Anything else gets
-`401 {"error":"this token needs each request signed with its key"}`. Each request carries three headers besides
-`Authorization: Bearer czp_…`:
+A token bound to a signing key (every `repo:admin` token) works only for requests signed with the key's private half.
+Any other request gets `401 {"error":"this token needs each request signed with its key"}`.
+
+A `repo:admin` token also works only on its targets. A target stops matching once renamed, transferred or deleted, even
+if the name is reused. Any other repository or organization gets
+`403 {"error":"this token isn't allowed for that repository or organization"}`. The token creates repositories only in
+an organization among its targets. `POST /api/v1/repos`, `POST /api/v1/repos/from-template` and forks into your own
+account get the same `403`. So does transferring a repository anywhere but into such an organization.
+
+Each request carries three headers besides `Authorization: Bearer czp_…`:
 
 - `X-Cloudzilla-Timestamp`: Unix seconds, within 5 minutes of the server's clock.
 - `X-Cloudzilla-Nonce`: 16 to 64 characters from `A-Z a-z 0-9 - _`, never reused with the token.
 - `X-Cloudzilla-Signature`: an `ssh-keygen -Y sign -n cloudzilla-api` signature of the message below, without its
   `BEGIN`/`END` lines and line breaks.
 
-The message is six lines, without a trailing newline: `cloudzilla-request-v1`, the method, the path and query as sent,
-the timestamp, the nonce, and the hex SHA-256 of the body (of nothing for a request without one). Bodies over 1 MiB are
-refused. With a hardware key, `ssh-keygen` asks for a touch for each request unless the token's key was registered with
-`no-touch-required`. A shell helper:
+The message is six lines, without a trailing newline:
+
+1. `cloudzilla-request-v1`
+2. the method
+3. the path and query as sent
+4. the timestamp
+5. the nonce
+6. the hex SHA-256 of the body (of nothing for a request without one)
+
+Bodies over 1 MiB are refused. With a hardware key, `ssh-keygen` asks for a touch for each request unless the token's
+key was registered with `no-touch-required`. A shell helper:
 
 ```sh
 #!/bin/sh
@@ -211,9 +225,9 @@ the credential's `toJSON()` as a string, in the form field `passkey`. A challeng
 | POST   | `/api/v1/user/passkeys/:id/remove`      | Required | Remove it, with the confirmation. 204; 404 for another user's passkey                                                                                                                                                                             |
 | POST   | `/api/v1/user/passkeys/confirm-options` | Required | Challenge for confirming a change with a passkey                                                                                                                                                                                                  |
 
-All of the options routes answer 409 when passkeys are off, and the ones for a known account also when it has none for
-this address. The four routes without a session share 60 requests per 15 minutes per client IP. The `/api/v1/user/*`
-ones need a browser session; tokens can't reach them.
+All of the options routes answer 409 when passkeys are off. The ones for a known account also answer 409 when it has no
+passkey for this address. The four routes without a session share 60 requests per 15 minutes per client IP. The
+`/api/v1/user/*` ones need a browser session; tokens can't reach them.
 
 ## Connected Accounts
 
@@ -263,11 +277,11 @@ both. Session-only. A key belongs to one account instance-wide. How commits are 
 Raw token format: `czp_<32-byte hex>`. Use as `Authorization: Bearer czp_<token>`, or as the HTTP Basic password for
 git. Only the SHA-256 hash is stored; the raw value cannot be recovered after creation.
 
-The `repo:read`, `repo:write`, `issues:write` and `pulls:write` scopes mean what they do for [OAuth apps](#oauth-apps);
+The `repo:read`, `repo:write`, `issues:write` and `pulls:write` scopes mean what they do for [OAuth apps](#oauth-apps).
 `packages:*`, `repo:admin` and `audit:read` exist for PATs only (`packages:*` for device logins too). What each opens is
 in [access-control](./access-control.md#token-scopes). Creating a token without a scope, or with an unknown one, gets
-`400`. A PAT never reaches account endpoints; repository and organization administration needs `repo:admin`, and of the
-admin endpoints only the audit log is open, to `audit:read`. A request outside its scopes gets
+`400`. A PAT never reaches account endpoints. Repository and organization administration needs `repo:admin`. Of the
+admin endpoints, only the audit log is open, to `audit:read`. A request outside its scopes gets
 `403 {"error":"insufficient_scope"}`, or a plain-text `403` from git over HTTP Basic.
 
 ## Commit Email Privacy
@@ -276,15 +290,15 @@ admin endpoints only the audit log is open, to `audit:read`. A request outside i
 | ------ | ----------------- | -------- | ------------------------------------------------------------------------------------------------------------ |
 | POST   | `/settings/email` | Required | Form: `keep_email_private=on` turns the setting on, omitting it turns it off. Redirects to `/settings#email` |
 
-Commits made through the web UI (new files, wiki edits, merge and squash merges, applied suggestions) are authored as
-`<username> <email>`, where the email comes from `UserService.CommitAuthor`:
+Commits made through the web UI are authored as `<username> <email>`. These are new files, wiki edits, merge and squash
+merges, and applied suggestions. The email comes from `UserService.CommitAuthor`:
 
 - Setting on (the default for every user), or no account email: `<user id>+<username>@users.noreply.<host>`, with
   `<host>` taken from `server.base_url`.
 - Setting off: the account email.
 
 Commits pushed over git keep whatever author the client set. Contributor stats resolve a noreply author back to its user
-by the id alone, under any username and host, so commits made before a rename or a `base_url` change stay credited. A
+by the id alone, under any username and host. So commits made before a rename or a `base_url` change stay credited. A
 non-noreply author resolves to the account whose primary or verified additional email it is
 ([Additional emails](./access-control.md#email-verification)). Legacy `username@localhost` authors are not resolved.
 
@@ -329,9 +343,9 @@ follow endpoints are closed to access tokens.
 
 A former username answers `301` on `/api/v1/users/:username` and below (`308` for a write) while it redirects.
 
-Public user objects — returned by `GET /api/v1/users/:username` and by `/api/v1/repos/:owner/:repo/stargazers` (JSON
-only with `HX-Request: true`; otherwise it renders the stargazers page) — contain only `id`, `username`, `bio`,
-`avatar_url`, and `created_at`. Email addresses and notification preferences are never returned. `avatar_url` is the
+Public user objects contain only `id`, `username`, `bio`, `avatar_url` and `created_at`. `GET /api/v1/users/:username`
+returns one, and `/api/v1/repos/:owner/:repo/stargazers` returns several (JSON only with `HX-Request: true`; otherwise
+it renders the stargazers page). Email addresses and notification preferences are never returned. `avatar_url` is the
 absolute URL of the uploaded avatar (`<server.base_url>/avatars/...`) when the user has one, and otherwise the picture
 stored at Google sign-up, or `""`. `GET /api/v1/orgs/:org` fills `avatar_url` the same way.
 
@@ -354,25 +368,33 @@ stored at Google sign-up, or `""`. `GET /api/v1/orgs/:org` fills `avatar_url` th
 | POST   | `/api/v1/repos/from-template`          | Required  | Create a new repo from a template                                                                                                                                                                                                                                                                                  |
 
 Repository creation (here and under `/api/v1/orgs/:org/repos`) accepts optional init options that seed an initial
-commit: `add_readme` (bool), `gitignore` (`Go`, `Node`, `Python`, `Rust`, `Java`, `C++`, `Ruby`), and `license` (`mit`,
-`apache-2.0`, `gpl-3.0`, `bsd-3-clause`, `unlicense`). An unknown template name leaves the repository empty rather than
-failing the request.
+commit:
+
+- `add_readme` (bool)
+- `gitignore` (`Go`, `Node`, `Python`, `Rust`, `Java`, `C++`, `Ruby`)
+- `license` (`mit`, `apache-2.0`, `gpl-3.0`, `bsd-3-clause`, `unlicense`)
+
+An unknown template name leaves the repository empty rather than failing the request.
 
 Creating a repository (here, under `/api/v1/orgs/:org/repos`, or from a template) with a name already used in that
 namespace returns 422 `a repository with that name already exists` and creates nothing. A directory left on disk without
-a repository row counts as used, so a new repository never takes over an earlier holder's data; a fork skips such names
+a repository row counts as used, so a new repository never takes over an earlier holder's data. A fork skips such names
 the same way it skips existing repositories. `POST /api/v1/repos/from-template` checks the name with the same rules as
 create and returns 422 `invalid repository name: ...` for one it rejects.
 
 `PATCH /api/v1/repos/:owner/:repo` with a `name` form field renames the repository (`CanManage`: owner, org owner or
 `admin` collaborator, behind the same confirmation as a transfer). `name` cannot be sent with `description`, `website`
-or `license`: that is 422. It answers 200 `{"id", "owner", "name", "full_name"}`. Statuses: 422 for an invalid name, a
-name ending in `.wiki`, or the name the repo already has; 409 when the name is taken (a `<name>.wiki` repo, or a
-directory left on disk, counts) or while a mirror sync is running; 403 for a reader or writer; the missing-repo 404 for
-a repo the caller cannot read. What moves with the name, and the redirect from the old path, are in
-[repo-rename](./repo-rename.md).
+or `license`: that is 422. It answers 200 `{"id", "owner", "name", "full_name"}`. The other statuses:
 
-A transfer into an organization you own, or into your own account (an org repo you own), happens at once: the response
+- 422 for an invalid name, a name ending in `.wiki`, or the name the repo already has
+- 409 when the name is taken (a `<name>.wiki` repo, or a directory left on disk, counts) or while a mirror sync is
+  running
+- 403 for a reader or writer
+- the missing-repo 404 for a repo the caller cannot read
+
+What moves with the name, and the redirect from the old path, are in [repo-rename](./repo-rename.md).
+
+A transfer into an organization you own, or into your own account (an org repo you own), happens at once. The response
 redirects to the repository's new URL (`HX-Redirect` for HTMX). It is refused with 422, and nothing moves:
 
 - `a repository with that name already exists` when the new owner has one, or a `<name>.git` or `<name>.wiki.git`
@@ -458,19 +480,25 @@ app or `cz` gets `403`.
 | DELETE | `/api/v1/repos/:owner/:repo/push-mirrors/:id`      | Manage | Remove it and its token. 204. What the remote already holds stays                                                                                                                                 |
 | POST   | `/api/v1/repos/:owner/:repo/push-mirrors/:id/sync` | Manage | Sync now. 202 `{status: "queued"}`, or 409 while mirroring is off                                                                                                                                 |
 
-A mirror that doesn't exist is 404. Invalid values are 422: a URL that isn't `http(s)`, a host on a private network
-(unless `mirror.allow_local_networks`), a token without a username, an interval outside `mirror.min_interval` to 30
-days, or an 11th mirror. POST is 409 while `mirror.enabled` is off. `last_error` holds the failure message while
-`consecutive_failures` is above 0, and otherwise the note a keep-diverged sync leaves (`2 refs diverged: main, v1`).
+A mirror that doesn't exist is 404. These values are 422:
+
+- a URL that isn't `http(s)`
+- a host on a private network (unless `mirror.allow_local_networks`)
+- a token without a username
+- an interval outside `mirror.min_interval` to 30 days
+- an 11th mirror
+
+POST is 409 while `mirror.enabled` is off. `last_error` holds the failure message while `consecutive_failures` is above
+0, and otherwise the note a keep-diverged sync leaves (`2 refs diverged: main, v1`).
 
 ## Repository Transfers
 
 A transfer to another user moves nothing until they accept it. `POST /api/v1/repos/:owner/:repo/transfer` answers `202`
-with the pending transfer, notifies the recipient (notification type `repo_transfer`, emailed like other notifications),
-and lists it on their `/repos/transfers` page, which also shows the repository's collaborators, who keep their access if
-it is accepted. A repository has at most one pending transfer: a new one replaces it, and so does any move of the
-repository. A transfer expires after 7 days (`service.RepoTransferTTL`), and lapses if the requester stops owning the
-repository.
+with the pending transfer. It notifies the recipient (notification type `repo_transfer`, emailed like other
+notifications), and lists the transfer on their `/repos/transfers` page. That page also shows the repository's
+collaborators, who keep their access if the transfer is accepted. A repository has at most one pending transfer: a new
+one replaces it, and so does any move of the repository. A transfer expires after 7 days (`service.RepoTransferTTL`),
+and lapses if the requester stops owning the repository.
 
 ```json
 {
@@ -498,37 +526,46 @@ repository.
 
 Accepting or declining a transfer that isn't yours, has ended or has expired returns 404
 `repository transfer not found or expired`. Accepting returns 409 when `repo` no longer matches the repository's
-`owner/name`, so a repository renamed or moved after you saw it is never accepted under its new name. It also returns
-409, and the transfer stays pending, when you already have a repository with that name or a `<name>.git` or
-`<name>.wiki.git` directory left on disk: free the name, then accept again. Those name checks run only on accept, since
-refusing the request would tell the requester whether you hold a private repository of that name.
+`owner/name`. So a repository renamed or moved after you saw it is never accepted under its new name. It also returns
+409 when you already have a repository with that name, or a `<name>.git` or `<name>.wiki.git` directory left on disk.
+The transfer then stays pending: free the name, then accept again. Those name checks run only on accept, since refusing
+the request would tell the requester whether you hold a private repository of that name.
 
 Repository JSON omits `owner_id` for an org repo, whose owner is `org_id`. `created_by`, when present, records who
 created the repo and grants no access.
 
-Names ending in `.wiki` (in any case) are reserved, because `<name>.wiki.git` is the wiki of repository `<name>`:
-creating one returns 422 `invalid repository name: names ending in .wiki are reserved for wikis`, and a fork of such a
-repository gets a `-1` suffix. A `<name>.wiki` repository created before the reservation still works, but while it
-exists, even soft-deleted, `<name>` cannot be created in or transferred into its namespace (422
-`a repository with that name already exists` on create, 409 on accepting a transfer), it cannot be transferred into a
-namespace that holds `<name>`, and an existing `<name>` has no wiki.
+Names ending in `.wiki` (in any case) are reserved, because `<name>.wiki.git` is the wiki of repository `<name>`.
+Creating one returns 422 `invalid repository name: names ending in .wiki are reserved for wikis`. A fork of such a
+repository gets a `-1` suffix.
+
+A `<name>.wiki` repository created before the reservation still works. While it exists, even soft-deleted:
+
+- `<name>` cannot be created in its namespace (422 `a repository with that name already exists`) or transferred into it
+  (409 on accepting the transfer)
+- it cannot be transferred into a namespace that holds `<name>`
+- an existing `<name>` has no wiki
 
 Deleting a repository moves its directories to `<name>.git.deleted.<unix_ts>` and `<name>.wiki.git.deleted.<unix_ts>`,
-with the same second stored in `deleted_at`. Restore and the 30-day purge (run five minutes after the server starts,
-then daily) act only on the copy whose suffix matches the row, never on another soft-deleted repository of the same name
-(a soft-deleted org repo does not hold its name, so several can exist). Restore returns 422
+with the same second stored in `deleted_at`. Restore and the 30-day purge act only on the copy whose suffix matches the
+row, never on another soft-deleted repository of the same name. (A soft-deleted org repo does not hold its name, so
+several can exist.) The purge runs five minutes after the server starts, then daily. Restore returns 422
 `a repository with that name already exists` while another repository, or a directory left on disk, holds the name. It
 returns 500 `restore failed`, and leaves the row deleted, when the row's copy is missing from disk. Deletes made before
-wikis moved with their repository left `<name>.wiki.git` in place; the purge removes such a wiki once no repository row,
+wikis moved with their repository left `<name>.wiki.git` in place. The purge removes such a wiki once no repository row,
 live or soft-deleted, names it, so the name can be reused.
 
 `POST /api/v1/repos/` returns `422` with the naming rule when `name` isn't a valid repository name. It returns `422`
 with a different message when the caller's username predates the owner-name rule and isn't a valid path segment
 (`service.ValidateName`).
 
+`allow_code_navigation` in repository JSON says whether [code navigation](./code-navigation.md#turning-it-off) is on for
+the repository. Only the settings page changes it.
+
 `POST /api/v1/repos/from-template` takes form fields `template_repo_id` and `name`, and redirects to the new repository.
-A `name` that isn't a valid repository name returns `422` with the naming rule. The same `422` comes back, with a
-different message, when the caller's username predates the owner-name rule and isn't a valid path segment.
+The template must be a public repository that is marked as a template and isn't archived. A private one is `404`, like a
+missing one, and the other two are `422`. A `name` that isn't a valid repository name returns `422` with the naming
+rule. The same `422` comes back, with a different message, when the caller's username predates the owner-name rule and
+isn't a valid path segment.
 
 ## Issues
 
@@ -550,15 +587,15 @@ different message, when the caller's username predates the owner-name rule and i
 | POST   | `/api/v1/repos/:owner/:repo/issues/:number/linked-pulls/:pullNumber` | CanWrite  | Link a pull request to the issue; 404 when either does not exist                                              |
 | DELETE | `/api/v1/repos/:owner/:repo/issues/:number/linked-pulls/:pullNumber` | CanWrite  | Unlink it                                                                                                     |
 
-An issue's JSON carries `close_reason` while it is closed: the `reason` the close gave, or `completed` when it gave none
-(a closing keyword, a bulk close, a `PATCH` without `reason`). Reopening removes the field. The
+An issue's JSON carries `close_reason` while it is closed. It is the `reason` the close gave, or `completed` when it
+gave none (a closing keyword, a bulk close, a `PATCH` without `reason`). Reopening removes the field. The
 [`issues` webhook](./webhooks.md) carries it too.
 
 ### Deleted items
 
 An issue, pull request or discussion can be [deleted](./deleting.md) in the browser, not through the API. Every route
 that names it then answers `410` with `{"error":"issue was deleted"}`, or with `pull request` or `discussion`. If it was
-private, only administrators get the `410`, and everybody else the `404` of a number never used.
+private, only administrators get the `410`. Everybody else gets the `404` of a number never used.
 
 ### Who can contribute
 
@@ -579,7 +616,7 @@ query parameters. Each answers a JSON array.
 | `per_page` | `30`    | Items per page, at most `100`; a larger value is capped to 100                                          |
 
 A `page`, `per_page` or `state` that isn't one of the values above is `400`. A page past the end is `200` with `[]`. A
-missing repository, and a private one the caller can't read, are both `404`; a failure inside the server is `500`.
+missing repository, and a private one the caller can't read, are both `404`. A failure inside the server is `500`.
 
 `Link` carries `rel="first"`, `"prev"`, `"next"` and `"last"` as paths with the same query, and `X-Total-Count` is the
 number of items across all pages. The commit list can't count cheaply, so it sends `next` while more commits follow and
@@ -615,14 +652,14 @@ instead of the first 500.
 | DELETE | `/api/v1/repos/:owner/:repo/star`       | Required | Unstar a repository (HTMX-aware)      |
 | GET    | `/api/v1/repos/:owner/:repo/stargazers` | --       | List users who starred the repository |
 
-An HTMX unstar carrying `?return=/stars?…` (the Unstar button on `/stars`) answers with that page's list re-rendered for
-the same search, sort and page, the account subnav swapped out of band with the new count, and an "Unstarred owner/repo"
-toast. When the unstar empties the last page, the list shows the page before it and `HX-Replace-Url` moves the address
-there. If the list can't be reloaded, the star is still gone and the answer is a 500 error toast. Without `return`, the
-HTMX response is the repository page's star button.
+An HTMX unstar carrying `?return=/stars?…` (the Unstar button on `/stars`) answers with that page's list, re-rendered
+for the same search, sort and page. It also swaps the account subnav out of band with the new count, and shows an
+"Unstarred owner/repo" toast. When the unstar empties the last page, the list shows the page before it and
+`HX-Replace-Url` moves the address there. If the list can't be reloaded, the star is still gone and the answer is a 500
+error toast. Without `return`, the HTMX response is the repository page's star button.
 
-A user's star lists and counts (the profile Stars tab, `/stars` and its chips, the subnav count) leave out private
-repositories and those in the trash.
+A user's star lists and counts leave out private repositories and those in the trash. These are the profile Stars tab,
+`/stars` and its chips, and the subnav count.
 
 ## Watching
 
@@ -667,7 +704,7 @@ a 403 (`you can fork only into your account or an organization you own`). A take
 create.
 
 With `default_branch_only`, the fork's HEAD points at the copied branch. A source whose default branch setting names no
-branch is a 422 `the default branch doesn't exist, so it can't be the only branch copied`, and nothing is created; a
+branch is a 422 `the default branch doesn't exist, so it can't be the only branch copied`, and nothing is created. A
 source with no commits forks fine.
 
 A JSON request gets 201 `{"owner", "name", "url"}`. Other requests are redirected to the fork, or get `HX-Redirect` from
@@ -693,7 +730,9 @@ the caller's own account included, gets 403 `this token isn't allowed for that r
 | POST   | `/api/v1/repos/:owner/:repo/pulls/:number/comments/:commentID/resolve`   | Required | Resolve the conversation this comment starts (its author, the pull request's author or a writer; any PR state); returns the comment; 422 for a reply                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | POST   | `/api/v1/repos/:owner/:repo/pulls/:number/comments/:commentID/unresolve` | Required | Reopen it; same permissions                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
-A reply carries `parent_id`, the ID of the comment its conversation starts with: replying to a reply joins the same
+`private` is `true` for a pull request on a [private branch](#private-branches).
+
+A reply carries `parent_id`, the ID of the comment its conversation starts with. Replying to a reply joins the same
 conversation, so the ID returned can differ from the one sent. `deleted_at` marks a deleted comment that still has
 replies; `PATCH` and `DELETE` on it answer 404. `review_id` and `review_state` mark the summary of a review, with the
 verdict it was submitted with. `resolved_by_id`, `resolved_by_name` and `resolved_at` are set on the first comment of a
@@ -701,10 +740,10 @@ resolved conversation, and absent otherwise.
 
 ## Stacks
 
-A Stack is a chain of open pull requests in one repository, each based on the head branch of the one below. A pull
-request opened by someone with write access on the head branch of an open one that has nothing above it joins that Stack
-by itself. It stays out when that head branch is the default branch or a protected one; `POST …/stacks` still links
-them.
+A Stack is a chain of open pull requests in one repository, each based on the head branch of the one below. A new pull
+request joins a Stack by itself when its author has write access and its base is the head branch of the Stack's top. The
+one below can also be a single open pull request. The new one stays out when that head branch is the default branch or a
+protected one; `POST …/stacks` still links them.
 
 | Method | Path                                                       | Auth     | Description                                                                                                                                                                                                                                                                                           |
 | ------ | ---------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -729,12 +768,12 @@ The first two answer `{"id", "members"}`, lowest first. A member has `number`, `
 ```
 
 `base_sha` is the base branch's tip, `from_sha` the commit the pull request's own commits start after and `head_sha` its
-head. `commits` holds an answer for each conflicting commit so far; a `choice` is `head` (the commit), `base`, `delete`
-or `content`, as for `resolve-conflicts`. Without `apply` nothing is written and the answer is `{"commits", "current"}`:
-each commit's `state`, and the index of the next one to answer with its `files`, or `-1` when none is left. `blocked`
-says why that commit can't be resolved here. With `apply` the branch moves, the ones above are restacked, and the answer
-is `{"head_sha"}`. `409` when a branch moved or no restack is needed; `422` when a rule refuses, the answers don't fit
-the conflicts, a secret is found, or no commit would be left.
+head. `commits` holds an answer for each conflicting commit so far. A `choice` is `head` (the commit), `base`, `delete`
+or `content`, as for `resolve-conflicts`. Without `apply` nothing is written and the answer is `{"commits", "current"}`.
+`commits` has each commit's `state`. `current` is the index of the next one to answer with its `files`, or `-1` when
+none is left. `blocked` says why that commit can't be resolved here. With `apply` the branch moves, the ones above are
+restacked, and the answer is `{"head_sha"}`. The answer is `409` when a branch moved or no restack is needed. It is
+`422` when a rule refuses, the answers don't fit the conflicts, a secret is found, or no commit would be left.
 
 ## PR Reviews
 
@@ -772,26 +811,27 @@ review request that has not been answered yet; it was `pending` before migration
 | DELETE | `/api/v1/repos/:owner/:repo/pulls/:number/viewed_files`                 | Required | Remove the caller's viewed mark on `path`                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 
 When `diff_side` is `right` (the default, and what the Files tab posts), `line` is a line number in the head branch's
-version of `path`; applying a suggestion replaces that line. When it is `left`, `line` is a line number in the base side
-of the Files tab's diff, the version of `path` at the branches' merge base, and applying returns `422`. Any other
-`diff_side` is rejected with `422`.
+version of `path`. Applying a suggestion replaces that line. When it is `left`, `line` is a line number in the base side
+of the Files tab's diff. That is the version of `path` at the branches' merge base, and applying returns `422`. Any
+other `diff_side` is rejected with `422`.
 
 Every comment carries `thread_id`, and `path`, `diff_side` and `line` are its thread's. A `thread_id` in a create
 request replies to that thread (which must be on this pull request) and the position fields are ignored. Resolving
 returns the thread: `id`, `pull_id`, `repo_id`, `path`, `diff_side`, `line`, `started_by_id`, `started_by_name`,
-`outdated_at`, `resolved_by_id`, `resolved_by_name`, `resolved_at`, `created_at`; the last four resolution fields are
-absent while unresolved. Deleting a comment keeps its thread's other comments and removes the thread with its last one.
+`outdated_at`, `resolved_by_id`, `resolved_by_name`, `resolved_at`, `created_at`. `outdated_at` is absent unless the
+thread is outdated, and the `resolved_*` fields are absent while it is unresolved. Deleting a comment keeps its thread's
+other comments and removes the thread with its last one.
 
-The viewed endpoints take `path` and `blob` as JSON, a form body or, for HTMX, the query string (`DELETE` needs only
-`path`), and answer `{path, blob, viewed}`, or `204` to an HTMX request. They need only read access to the repository:
-marking changes nothing in it, so archived repositories, mirrors and closed or merged pull requests accept it.
+The viewed endpoints take `path` and `blob` as JSON, a form body or, for HTMX, the query string. `DELETE` needs only
+`path`. They answer `{path, blob, viewed}`, or `204` to an HTMX request. They need only read access to the repository.
+Marking changes nothing in it, so archived repositories, mirrors and closed or merged pull requests accept it.
 
-The Files tab shows each side's comments as a thread of their own, under the row that displays the line: a `right`
-thread under the added or context line with that head-file number, a `left` thread under the deleted or context line
-with that base-file number. A comment on a line outside the diff's hunks doesn't show there.
+The Files tab shows each side's comments as a thread of their own, under the row that displays the line. A `right`
+thread is under the added or context line with that head-file number. A `left` thread is under the deleted or context
+line with that base-file number. A comment on a line outside the diff's hunks doesn't show there.
 
 Applying a suggestion, merging a PR, and editing the wiki return `409` when a push moved the branch while the change was
-being committed; the push is kept and the client should reload and retry (see [pr-merge](./pr-merge.md#merge-flow)).
+being committed. The push is kept, and the client should reload and retry (see [pr-merge](./pr-merge.md#merge-flow)).
 
 ## Reactions
 
@@ -810,21 +850,29 @@ being committed; the push is kept and the client should reload and retry (see [p
 | DELETE | `/api/v1/repos/:owner/:repo/branches/protections/:id` | CanManage | Delete a protection rule                                                                                                                                                                                                            |
 
 `require_pull_request` (default `false`) refuses every direct update of a matching branch, with no bypass for admins
-unless the rule sets `allow_admin_bypass`: a push (create, update or delete), a branch create or delete through the API,
-and a file created, edited, renamed or deleted from the browser. Changes reach the branch only by merging a pull
-request. The refusal is `422 pull request required by branch protection: rule "<pattern>"`; over git it is the per-ref
-status of the push ([git-transport](./git-transport.md#concurrent-ref-updates)).
+unless the rule sets `allow_admin_bypass`. A direct update is:
 
-Further fields on create and update, all form fields: `require_resolved_threads`, `require_signed_commits`,
-`require_code_owner_review` and `allow_admin_bypass` (each `true` or `false`, default `false`; an update that leaves one
-out keeps it), and `push_allowlist` and `merge_allowlist` (usernames and `org/team-slug` names of the repository's
-organization, separated by commas, spaces or newlines; an empty value clears the list, and an update that leaves the
-field out keeps it). A name that is no user or team returns 422 `unknown user or team: "<name>"`. The JSON of a rule
-carries the flags and the lists as `push_allowlist` and `merge_allowlist`, arrays of `{name, team}`. Saving a non-empty
-list sets `restrict_pushes` or `restrict_merges` (returned in the rule's JSON), and saving it empty clears the flag,
-which means anyone with write access; while the flag is set, deleting every listed user or team leaves the action to
-admin bypass alone; see [pr-merge](./pr-merge.md#the-pr-pages-merge-box) for what each rule refuses on merge and
-[git-transport](./git-transport.md#concurrent-ref-updates) on push.
+- a push (create, update or delete)
+- a branch create or delete through the API
+- a file created, edited, renamed or deleted from the browser
+
+Changes reach the branch only by merging a pull request. The refusal is
+`422 pull request required by branch protection: rule "<pattern>"`; over git it is the per-ref status of the push
+([git-transport](./git-transport.md#concurrent-ref-updates)).
+
+More form fields work on create and update. An update that leaves one out keeps it.
+
+- `require_resolved_threads`, `require_signed_commits`, `require_code_owner_review` and `allow_admin_bypass` are each
+  `true` or `false`, by default `false`.
+- `push_allowlist` and `merge_allowlist` hold usernames and `org/team-slug` names of the repository's organization,
+  separated by commas, spaces or newlines. An empty value clears the list. A name that is no user or team returns 422
+  `unknown user or team: "<name>"`.
+
+The JSON of a rule carries the flags and the lists as `push_allowlist` and `merge_allowlist`, arrays of `{name, team}`.
+Saving a non-empty list sets `restrict_pushes` or `restrict_merges`, which the rule's JSON returns. Saving it empty
+clears the flag, which means anyone with write access. While the flag is set, deleting every listed user or team leaves
+the action to admin bypass alone. See [pr-merge](./pr-merge.md#the-pr-pages-merge-box) for what each rule refuses on
+merge and [git-transport](./git-transport.md#concurrent-ref-updates) on push.
 
 ## Tag Protections
 
@@ -835,11 +883,15 @@ admin bypass alone; see [pr-merge](./pr-merge.md#the-pr-pages-merge-box) for wha
 | PATCH  | `/api/v1/repos/:owner/:repo/tag-protections/:id` | CanManage | Update a rule; a field left out keeps its value   |
 | DELETE | `/api/v1/repos/:owner/:repo/tag-protections/:id` | CanManage | Delete a rule; `204`                              |
 
-Form fields: `pattern` (required, unique in the repository), `restrict_creation`, `allow_workflows` and
-`allow_admin_bypass` (`true` or `false`, default `false`), and `create_allowlist` and `move_allowlist`, names as in
-`push_allowlist` above. With `restrict_creation` off anyone with write access creates matching tags. An empty
-`move_allowlist` means nobody moves or deletes one, and `allow_move=false` empties it. A bad pattern, a pattern already
-used or an unknown name is `422`. The JSON carries the same names, the lists as arrays of `{name, team}`. See
+Form fields:
+
+- `pattern` (required, unique in the repository)
+- `restrict_creation`, `allow_workflows` and `allow_admin_bypass` (`true` or `false`, default `false`)
+- `create_allowlist` and `move_allowlist`, names as in `push_allowlist` above
+
+With `restrict_creation` off anyone with write access creates matching tags. An empty `move_allowlist` means nobody
+moves or deletes one, and `allow_move=false` empties it. A bad pattern, a pattern already used or an unknown name is
+`422`. The JSON carries the same names, the lists as arrays of `{name, team}`. See
 [repo-rules](./repo-rules.md#tag-rules).
 
 ## Push Rules
@@ -849,9 +901,15 @@ used or an unknown name is `422`. The JSON carries the same names, the lists as 
 | GET    | `/api/v1/repos/:owner/:repo/push-rules` | CanManage | The repository's push rules; all off, with `updated_at` null, until they are first set |
 | PUT    | `/api/v1/repos/:owner/:repo/push-rules` | CanManage | Change them; a field left out keeps its value                                          |
 
-Form fields: `max_file_mb` (a number of MB, up to 2048; empty or 0 is no limit), `protected_paths` (one glob per line),
-`allowlist` (who may change them, names as above), `commit_message_pattern` (a Go regular expression, empty for any
-message) and `allow_admin_bypass`. A value that can't be saved is `422`. The answer is
+Form fields:
+
+- `max_file_mb` (a number of MB, up to 2048; empty or 0 is no limit)
+- `protected_paths` (one glob per line)
+- `allowlist` (who may change them, names as above)
+- `commit_message_pattern` (a Go regular expression, empty for any message)
+- `allow_admin_bypass`
+
+A value that can't be saved is `422`. The answer is
 `{max_file_bytes, protected_paths, allowlist, commit_message_pattern, allow_admin_bypass, updated_at}`, with the size in
 bytes. See [repo-rules](./repo-rules.md#push-rules).
 
@@ -859,8 +917,8 @@ A write that a rule refuses, on any route that commits, merges or makes a branch
 
 ## Reading code
 
-JSON reads over a repository's git data. Each needs read access (a private repository the caller can't read is `404`,
-like a missing one) and a token with `repo:read`, `repo:write`, `issues:write` or `pulls:write`. A repository with no
+JSON reads over a repository's git data. Each needs read access: a private repository the caller can't read is `404`,
+like a missing one. A token needs `repo:read`, `repo:write`, `issues:write` or `pulls:write`. A repository with no
 commits answers `404` `repository is empty` on every endpoint that resolves a ref, and `[]` on the branch and tag lists.
 An unknown ref or path is `404`. `{ref}`, `{branch}` and a path may contain `/`.
 
@@ -877,34 +935,39 @@ An unknown ref or path is `404`. `{ref}`, `{branch}` and a path may contain `/`.
 A commit is `{sha, message, author, committer, parents}`, where `message` is the whole message and `author` and
 `committer` are `{name, email, date}`.
 
-`/commits` pages with `page` and `per_page` like the other lists, but each page walks the log from the start, so a deep
-page costs as much as every page before it. On a history without merges, passing the last `sha` of one page as `?sha=`
-for the next (and dropping its first commit, which repeats) reads it at constant cost per page. Across merges that
+`/commits` pages with `page` and `per_page` like the other lists. Each page walks the log from the start, so a deep page
+costs as much as every page before it. On a history without merges, you can pass the last `sha` of one page as `?sha=`
+for the next, and drop its first commit, which repeats. That reads the log at constant cost per page. Across merges that
 cursor skips older commits from the merged side, which aren't ancestors of it, so page there.
 
 A commit's patch and diff (`/{owner}/{repo}/commit/{sha}.patch` and `.diff`, see
 [code-browser](./code-browser.md#commit-patches)) and the source archive (`/{owner}/{repo}/archive/{ref}`) are browser
-routes, not API: no token scope admits them, so a personal access token or OAuth-app token gets `403`
+routes, not API. No token scope admits them, so a personal access token or OAuth-app token gets `403`
 `insufficient_scope`. A session reads them, and so does an anonymous request to a public repository.
 
-`/contents` answers a file as `{type, name, path, ref, sha, size, encoding: "base64", content}`, a directory as
-`{type: "dir", name, path, ref, sha, entries: [{type, name, path, sha, size}]}` (directories first, then by name), and a
-submodule as `{type: "submodule", sha}` with no content. `type` is `file`, `symlink`, `dir` or `submodule`; for a
-symlink `content` is the link target. A file over 1 MiB is answered `200` with its metadata only: `content` is empty,
-`encoding` is `"none"` and `download_url` is its raw URL (the raw view serves files up to 25 MiB).
+`/contents` answers one of these:
+
+- a file: `{type, name, path, ref, sha, size, encoding: "base64", content}`
+- a directory: `{type: "dir", name, path, ref, sha, entries: [{type, name, path, sha, size}]}`, directories first, then
+  by name
+- a submodule: `{type: "submodule", sha}` with no content
+
+`type` is `file`, `symlink`, `dir` or `submodule`. For a symlink, `content` is the link target. A file over 1 MiB is
+answered `200` with its metadata only. `content` is then empty, `encoding` is `"none"` and `download_url` is its raw URL
+(the raw view serves files up to 25 MiB).
 
 `/compare/:base...:head` answers
 `{status, ahead_by, behind_by, base_sha, head_sha, merge_base_sha, total_commits, commits, total_files, additions, deletions, files}`.
 `status` is `identical`, `ahead`, `behind` or `diverged`. `commits` are the commits `head` has that `base` lacks, newest
-first, at most 250; `files` is the diff from the merge base, at most 300 entries, with the totals counting all of them.
-A missing `...` is `400`. Here and on `/commits/:ref`, a file [too large to compare](./code-browser.md#large-diffs) has
-`too_large: true` and is in no count; the answer then has `too_large: true` too, as its totals are too low. Both are
+first, at most 250. `files` is the diff from the merge base, at most 300 entries. The totals count all of them. A
+missing `...` is `400`. Here and on `/commits/:ref`, a file [too large to compare](./code-browser.md#large-diffs) has
+`too_large: true` and is in no count. The answer then has `too_large: true` too, as its totals are too low. Both are
 left out otherwise. A diff too large to count is `422`.
 
 `:head` is a branch of the repository, or `owner/name:branch` of a repository in its fork network that the caller can
-read (`owner/name:` alone is that repository's default branch). The fork is read where it is and nothing is copied. A
-head repository that doesn't exist or can't be read is the same `404`, a readable repository outside the network is
-`422`, and `repo:read` is enough on a token.
+read. `owner/name:` alone is that repository's default branch. The fork is read where it is and nothing is copied. A
+head repository that doesn't exist or can't be read is the same `404`, and a readable repository outside the network is
+`422`. `repo:read` is enough on a token.
 
 There is no JSON search endpoint: `/search` and `/search/code` render pages with their own rate budget.
 
@@ -919,36 +982,50 @@ There is no JSON search endpoint: `/search` and `/search/code` render pages with
 
 All four endpoints require write access. For HTMX requests they return an HTML fragment; otherwise JSON.
 
+Creating a branch answers `201` with `{name, private}`, and `invite_list_id` when it is private. A branch made from
+private commits is private without `private=true`. A `private` that isn't `true` or `false` is `400`.
+
 Deleting a branch whose protection rule has `block_force_push` returns 422
-`cannot delete a branch whose protection rule blocks force pushes`, as JSON for HTMX requests too, because deleting and
-pushing again is a force push in two steps. `git push --delete` is refused the same way
+`cannot delete a branch whose protection rule blocks force pushes`. The reason is that deleting and pushing again is a
+force push in two steps. HTMX requests get the refusal as JSON too. `git push --delete` is refused the same way
 ([git-transport](./git-transport.md#concurrent-ref-updates)).
 
 ## Private branches
 
 A private branch, its Stack and its pull requests answer `404` to anyone who isn't invited, like a missing one.
 
-| Method | Path                                                            | Auth     | Description                                                                                                                                                             |
-| ------ | --------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | `/api/v1/repos/:owner/:repo/branches/make-private`              | CanWrite | Make a branch (`name` form field) private with the Stack above it. 403 with the reason when [only an administrator can](./private-branches.md#who-may-make-one-private) |
-| GET    | `/api/v1/repos/:owner/:repo/invite-lists`                       | Required | The invite lists the caller can see                                                                                                                                     |
-| GET    | `/api/v1/repos/:owner/:repo/invite-lists/:id`                   | Required | One list: `{id, can_manage, branches: [{name, pulls}], members: [{username, creator, invited_by, has_access}]}`                                                         |
-| PUT    | `/api/v1/repos/:owner/:repo/invite-lists/:id/members/:username` | Required | Invite someone. 422 when nobody with that username can read the repository                                                                                              |
-| DELETE | `/api/v1/repos/:owner/:repo/invite-lists/:id/members/:username` | Required | Remove someone. 403 for anyone but an administrator when they have a pull request or a branch on the list                                                               |
-| POST   | `/api/v1/repos/:owner/:repo/invite-lists/:id/make-visible`      | Required | Make every branch on the list visible, with its open pull requests                                                                                                      |
-| POST   | `/api/v1/repos/:owner/:repo/pulls/:number/reveal`               | Required | Show a merged or closed private pull request to everyone who can read the repository. 422 while it is open                                                              |
+| Method | Path                                                            | Auth     | Description                                                                                                                                                                                                    |
+| ------ | --------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/api/v1/repos/:owner/:repo/branches/make-private`              | CanWrite | Make a branch (`name` form field) private with [the branches above it](./private-branches.md#making-one). 403 with the reason when [only an administrator can](./private-branches.md#who-may-make-one-private) |
+| GET    | `/api/v1/repos/:owner/:repo/invite-lists`                       | Required | The invite lists the caller can see                                                                                                                                                                            |
+| GET    | `/api/v1/repos/:owner/:repo/invite-lists/:id`                   | Required | One list: `{id, can_manage, branches: [{name, pulls}], members: [{username, creator, invited_by, has_access}]}`                                                                                                |
+| PUT    | `/api/v1/repos/:owner/:repo/invite-lists/:id/members/:username` | Required | Invite someone. 422 when nobody with that username can read the repository                                                                                                                                     |
+| DELETE | `/api/v1/repos/:owner/:repo/invite-lists/:id/members/:username` | Required | Remove someone. 403 for anyone but an administrator when they have a pull request or a branch on the list                                                                                                      |
+| POST   | `/api/v1/repos/:owner/:repo/invite-lists/:id/make-visible`      | Required | Make every branch on the list visible, with its open pull requests                                                                                                                                             |
+| POST   | `/api/v1/repos/:owner/:repo/pulls/:number/reveal`               | Required | Show a merged or closed private pull request to everyone who can read the repository. 422 while it is open                                                                                                     |
+
+**Answers.** `make-private` and both `members` routes answer `200` with the list, in the shape above. `make-visible`
+answers `200` `{"branches": [names]}`, and `reveal` answers `200` with the pull request.
+
+**Refusals** carry the reason as `error`:
+
+- `403` when the caller isn't one of the people who may do it, and for a pull mirror or an archived repository
+- `404` for a list, branch or pull request that doesn't exist or that the caller can't see
+- `422` for `make-private` on the default branch, a branch that is already private, or one with an open pull request to
+  another repository
+- `422` for `reveal` on a pull request that isn't private
 
 Branches that build on each other share one list. Its creator, while they can write, and the repository's administrators
-manage it; anyone else who can see it gets `403` on a change. In an archived repository nobody can invite, make visible
-or reveal, and only administrators can remove someone. OAuth-app and Workflow tokens are refused on all of these routes;
-a personal access token needs `repo:write` to change something. `has_access` is false for someone invited who can't read
+manage it. Anyone else who can see it gets `403` on a change. In an archived repository nobody can invite, make visible
+or reveal, and only administrators can remove someone. OAuth-app and Workflow tokens are refused on all of these routes.
+A personal access token needs `repo:write` to change something. `has_access` is false for someone invited who can't read
 the repository any more: the invite works again if they get access back.
 
 Merging a private branch where more people can see it publishes its commits, not its pull request.
 `PATCH .../pulls/:number` answers `409` until the request carries `publish_private=true`, both for a merge and for
 turning on auto-merge. A merge into a branch on the same list asks nothing. OAuth-app and Workflow tokens can't send the
-flag (`403`). If auto-merge was turned on without it and the merge would publish by then, the pull request stays open
-until someone turns auto-merge off and on again.
+flag (`403`). Auto-merge can be turned on without the flag when nothing would be published yet. If the merge would
+publish by then, the pull request stays open until someone turns auto-merge off and on again.
 
 ## Topics
 
@@ -980,7 +1057,7 @@ until someone turns auto-merge off and on again.
 `GET` on a release, on `/releases/latest` and on the list adds an `assets` array: `id`, `release_id`, `name`, `size`,
 `sha256`, `uploader_id`, `created_at`, `download_count` and `download_url`.
 
-A draft release exists only for callers with `CanWrite`: the lists leave it out and `GET` on it, its `title` or its
+A draft release exists only for callers with `CanWrite`. The lists leave it out, and `GET` on it, its `title` or its
 `body` answers 404 to everyone else.
 
 Uploads work on a draft or a published release and take one file per request. Send `X-CSRF-Token` with a session, or a
@@ -1040,7 +1117,7 @@ curl -u ci:$TOKEN -LO https://git.example.com/ada/app/packages/generic/app/1.0/a
 ```
 
 The token needs `packages:write` to upload or delete and `packages:read` (or `packages:write`) to read. A Basic PAT
-without the scope gets a plain `403`, not `401`, so a client does not erase the credential; a Bearer one gets the usual
+without the scope gets a plain `403`, not `401`, so a client does not erase the credential. A Bearer one gets the usual
 `insufficient_scope`. A Basic upload needs no `X-CSRF-Token`. The `repo:*` scopes admit nothing here.
 
 The path owner may delete or re-link a package whatever the repository's permissions say, so after a transfer it can
@@ -1081,10 +1158,10 @@ is off. A status owned by a CI Run carries its `run_id`.
 
 ## Workflow runs
 
-CI Runs, read with the `repo` scope (or `repo:read`) and acted on with `repo:write`; they exist only while `ci.enabled`
+CI Runs, read with the `repo` scope (or `repo:read`) and acted on with `repo:write`. They exist only while `ci.enabled`
 is on. A viewer who can't read the repository gets `404 {"error":"repo not found"}`, the same as for a repository that
-doesn't exist, and `404 {"error":"not found"}` for a missing Run or Job in one they can read. See [ci](./ci.md) for what
-a Run is.
+doesn't exist. A missing Run or Job in one they can read is `404 {"error":"not found"}`. See [ci](./ci.md) for what a
+Run is.
 
 | Method | Path                                                                   | Auth     | Description                                                                                                                                                                                                                 |
 | ------ | ---------------------------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1105,16 +1182,18 @@ A `waiting` Run has `waiting_for`: `fork_approval` for a [fork's pull request](.
 `environment` when only Jobs [held at an environment](./ci.md#waiting-and-deciding) are left. Such a Job is `waiting`,
 names its `environment` and says in its `message` what it waits for, also while other Jobs keep the Run `running`. The
 Jobs of a [called Workflow](./ci.md#reusable-workflows) are named `<calling job> / <called job>`; the calling Job, which
-runs nothing, is not listed. A Run that is still fetching its actions is `queued` with no Jobs. A refused control is
-`403` for a reader, `409` when the Run's state doesn't allow it (cancelling a finished Run, re-running an unfinished
-one, CI off) and `422` when there is nothing to do (no failed Job to re-run, an unknown branch or tag, a workflow
-without `workflow_dispatch`).
+runs nothing, is not listed. A Run that is still fetching its actions is `queued` with no Jobs. A refused control is:
+
+- `403` for a reader
+- `409` when the Run's state doesn't allow it (cancelling a finished Run, re-running an unfinished one, CI off)
+- `422` when there is nothing to do (no failed Job to re-run, an unknown branch or tag, a workflow without
+  `workflow_dispatch`)
 
 `ref` is the short name of a branch or a tag (`main`, `v1.2.0`). A commit SHA or a full name such as `refs/heads/main`
 or `refs/pull/7/head` starts no Run and answers
 `422 {"error":"you can only dispatch a branch or a tag, by its short name"}`.
 
-`inputs` is optional and maps each [declared input](./ci.md#inputs) to a string, a boolean or a number; one left out or
+`inputs` is optional and maps each [declared input](./ci.md#inputs) to a string, a boolean or a number. One left out or
 `null` takes its default. Values the Workflow refuses start no Run and answer `422` with a message per input:
 `{"error": "version is required; count must be a number", "inputs": {"version": "version is required", "count": "count must be a number"}}`.
 
@@ -1136,40 +1215,51 @@ A `workflow_run` [webhook](./webhooks.md#workflow_run) tells an integrator when 
 
 ## Projects (Kanban)
 
-| Method | Path                                                            | Auth     | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------ | --------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| POST   | `/api/v1/repos/:owner/:repo/projects`                           | Required | Create a project board                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| DELETE | `/api/v1/repos/:owner/:repo/projects/:id`                       | Required | Delete a project board                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| PATCH  | `/api/v1/repos/:owner/:repo/projects/:id`                       | Required | Close or reopen a board (JSON `closed`), or rename it (JSON `name`, required and non-blank, and `description`, which it replaces); 200 with the board                                                                                                                                                                                                                                                                                                                     |
-| POST   | `/api/v1/repos/:owner/:repo/projects/:id/columns`               | Required | Create a column                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| DELETE | `/api/v1/repos/:owner/:repo/projects/:id/columns/:colID`        | Required | Delete a column                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| GET    | `/api/v1/repos/:owner/:repo/projects/:id/card-targets`          | Required | Search the repo's issues and PRs by title or number (`q`) for the card link picker; up to 8 results                                                                                                                                                                                                                                                                                                                                                                       |
-| POST   | `/api/v1/repos/:owner/:repo/projects/:id/cards`                 | Required | Create a card                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| PATCH  | `/api/v1/repos/:owner/:repo/projects/:id/cards/:cardID`         | Required | Move a card to a place in a column of the board (JSON `column_id`, and `position` counted from 0)                                                                                                                                                                                                                                                                                                                                                                         |
-| PATCH  | `/api/v1/repos/:owner/:repo/projects/:id/cards/:cardID/details` | Required | Replace a card's title, description, due date, assignees, labels and link                                                                                                                                                                                                                                                                                                                                                                                                 |
-| PATCH  | `/api/v1/repos/:owner/:repo/projects/:id/cards/:cardID/fields`  | Required | Change only the card fields named in the body; 200 with the card (below)                                                                                                                                                                                                                                                                                                                                                                                                  |
-| POST   | `/api/v1/repos/:owner/:repo/projects/:id/cards/:cardID/convert` | Required | Turn an unlinked note card into a public issue; the issue gets copies of the card's title, description, labels and assignees, and the card keeps its own fields and gains the link (400 if the card is already linked; 404 `not found` when the repository has issues disabled, as for `POST .../issues`, with no issue created and the card untouched); responds with the card, whose `issue_id`, `issue_number`, `issue_title` and `issue_state` describe the new issue |
-| DELETE | `/api/v1/repos/:owner/:repo/projects/:id/cards/:cardID`         | Required | Delete a card                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Method | Path                                                            | Auth      | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------ | --------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/api/v1/repos/:owner/:repo/projects`                           | CanWrite  | Create a project board                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| DELETE | `/api/v1/repos/:owner/:repo/projects/:id`                       | CanManage | Delete a project board                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| PATCH  | `/api/v1/repos/:owner/:repo/projects/:id`                       | CanWrite  | Close or reopen a board (JSON `closed`), or rename it (JSON `name`, required and non-blank, and `description`, which it replaces); 200 with the board                                                                                                                                                                                                                                                                                                                     |
+| POST   | `/api/v1/repos/:owner/:repo/projects/:id/columns`               | CanWrite  | Create a column                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| DELETE | `/api/v1/repos/:owner/:repo/projects/:id/columns/:colID`        | CanWrite  | Delete a column                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| GET    | `/api/v1/repos/:owner/:repo/projects/:id/card-targets`          | CanWrite  | Search the repo's issues and PRs by title or number (`q`) for the card link picker; up to 8 results                                                                                                                                                                                                                                                                                                                                                                       |
+| POST   | `/api/v1/repos/:owner/:repo/projects/:id/cards`                 | CanWrite  | Create a card                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| PATCH  | `/api/v1/repos/:owner/:repo/projects/:id/cards/:cardID`         | CanWrite  | Move a card to a place in a column of the board (JSON `column_id`, and `position` counted from 0)                                                                                                                                                                                                                                                                                                                                                                         |
+| PATCH  | `/api/v1/repos/:owner/:repo/projects/:id/cards/:cardID/details` | CanWrite  | Replace a card's title, description, due date, assignees, labels and link                                                                                                                                                                                                                                                                                                                                                                                                 |
+| PATCH  | `/api/v1/repos/:owner/:repo/projects/:id/cards/:cardID/fields`  | CanWrite  | Change only the card fields named in the body; 200 with the card (below)                                                                                                                                                                                                                                                                                                                                                                                                  |
+| POST   | `/api/v1/repos/:owner/:repo/projects/:id/cards/:cardID/convert` | CanWrite  | Turn an unlinked note card into a public issue; the issue gets copies of the card's title, description, labels and assignees, and the card keeps its own fields and gains the link (400 if the card is already linked; 404 `not found` when the repository has issues disabled, as for `POST .../issues`, with no issue created and the card untouched); responds with the card, whose `issue_id`, `issue_number`, `issue_title` and `issue_state` describe the new issue |
+| DELETE | `/api/v1/repos/:owner/:repo/projects/:id/cards/:cardID`         | CanWrite  | Delete a card                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 
-`POST .../cards` takes `column_id` plus the card fields; `PATCH .../cards/:cardID/details` takes the same fields without
-`column_id` and replaces all of them: `title`, `description`, `due_date` (`YYYY-MM-DD` or empty), `assignee_ids`,
-`label_ids`, and at most one of `issue_id`/`pull_id`. A card needs a non-empty `title` unless it is a bare issue/PR
-link. Assignees must be the repo owner or a collaborator and labels must belong to the repo, else 400; an issue or PR
-from another repo is 404. `due_date` must fall in years 0001-9999. A card holds at most 65536 bytes of `description`, 50
-`assignee_ids` and 50 `label_ids`; going over any of them is a 400. A card may keep an assignee who has since left the
-repo, but cannot gain one.
+`POST .../cards` takes `column_id` plus the card fields. `PATCH .../cards/:cardID/details` takes the same fields without
+`column_id`, and replaces all of them:
 
-`PATCH .../cards/:cardID/fields` takes any non-empty subset of the same keys and leaves the absent ones as stored; the
-board's card modal saves one field at a time through it. `due_date` is cleared by `""` or `null`, `issue_id` and
-`pull_id` by `null`, and the sets by `[]`; `title`, `description`, `assignee_ids` and `label_ids` may not be `null`.
+- `title` and `description`
+- `due_date` (`YYYY-MM-DD` or empty)
+- `assignee_ids` and `label_ids`
+- at most one of `issue_id` and `pull_id`
+
+A card needs a non-empty `title` unless it is a bare issue/PR link. Assignees must be the repo owner or a collaborator,
+and labels must belong to the repo, else 400. An issue or PR from another repo is 404. `due_date` must fall in years
+0001-9999. A card holds at most 65536 bytes of `description`, 50 `assignee_ids` and 50 `label_ids`. Going over any of
+them is a 400. A card may keep an assignee who has since left the repo, but cannot gain one.
+
+`PATCH .../cards/:cardID/fields` takes any non-empty subset of the same keys and leaves the absent ones as stored. The
+board's card modal saves one field at a time through it. `""` or `null` clears `due_date`, `null` clears `issue_id` and
+`pull_id`, and `[]` clears the sets. `title`, `description`, `assignee_ids` and `label_ids` may not be `null`.
 `issue_id` and `pull_id` are separate fields, so moving a link from one kind to the other sends both
-(`{"issue_id": 7, "pull_id": null}`). The change is merged into the card as stored, under a row lock so two fields saved
-at once both survive, and the merged card must pass the same rules as `details`: a titled card keeps a non-empty title,
-and a card without a link needs one. An empty body, `{}`, an unknown key or a value of the wrong type is 400; a card of
-another project is 404. The response is the card as `convert` returns it (with `issue_number`, `issue_title`,
-`issue_state` or the `pull_*` fields for a link) plus `description_html` (the description rendered like the board's,
-`#N` linked to the issues and PRs the caller can see), `assignees` (`id`, `username`) and `labels` (`id`, `name`,
-`color`, ...).
+(`{"issue_id": 7, "pull_id": null}`). The change is merged into the card as stored, under a row lock, so two fields
+saved at once both survive. The merged card must pass the same rules as `details`: a titled card keeps a non-empty
+title, and a card without a link needs one. An empty body, `{}`, an unknown key or a value of the wrong type is 400. A
+card of another project is 404. The response is the card as `convert` returns it, with `issue_number`, `issue_title`,
+`issue_state` or the `pull_*` fields for a link. It adds:
+
+- `description_html`: the description rendered like the board's, with `#N` linked to the issues and PRs the caller can
+  see
+- `assignees` (`id`, `username`)
+- `labels` (`id`, `name`, `color`, ...)
+
+When the caller can't see the linked issue or pull request, the card has `issue_hidden: true` or `pull_hidden: true` in
+place of its number, title and state.
 
 ## Wiki
 
@@ -1181,8 +1271,8 @@ another project is 404. The response is the card as `convert` returns it (with `
 
 Slugs, access rules and conflicts are in [wiki](./wiki.md). Wiki pages are stored as files in a bare git repository
 (`<repo>.wiki.git`) that moves with the repository when it is deleted, restored, purged or transferred. Page content is
-Markdown. When a repository named `<repo>.wiki` from before that suffix was reserved holds the path, `<repo>`'s wiki
-pages return 404 and the directory stays with `<repo>.wiki`.
+Markdown. A repository named `<repo>.wiki` from before that suffix was reserved can hold the path. `<repo>`'s wiki pages
+then return 404, and the directory stays with `<repo>.wiki`.
 
 ## Discussions
 
@@ -1198,7 +1288,7 @@ pages return 404 and the directory stays with `<repo>.wiki`.
 | POST   | `/api/v1/repos/:owner/:repo/discussions/:number/replies/:id/reactions` | Required | Toggle a reaction on a reply                                                             |
 
 Threads are one level deep. A reply's `parent_id` must name a reply of the same discussion, else `400`. The reply is
-stored under that reply's top-level reply, so `parent_id` in the response is always the thread's root, and `reply_to_id`
+stored under that reply's top-level reply, so `parent_id` in the response is always the thread's root. `reply_to_id`
 keeps the reply it answered, which the page names as "replied to". A form post may send `reply_to` (the card answered)
 beside `parent_id`; `reply_to` wins. Only a top-level reply can be marked as the answer: `answer_id` naming a nested
 reply is `400`. A plain form post (`application/x-www-form-urlencoded`, without `HX-Request`) answers `303` to the
@@ -1330,17 +1420,17 @@ org whose defaults were never changed), and uses the org's `default_branch_name`
 `default_repo_visibility` is `public` or `private`; `default_branch_name` must be non-empty with no whitespace.
 `website` must be an `http`/`https` URL, and a bare host such as `acme.dev` is stored as `https://acme.dev`.
 
-The profile, repo-defaults, and delete endpoints are browser form posts: they redirect (303) to `/orgs/:org/settings`,
-`/orgs/:org/settings#repo-defaults`, and `/organizations` respectively, and each writes an audit-log entry
+The profile, repo-defaults, and delete endpoints are browser form posts. They redirect (303) to `/orgs/:org/settings`,
+`/orgs/:org/settings#repo-defaults`, and `/organizations` respectively. Each writes an audit-log entry
 (`org.profile.update`, `org.defaults.update`, `org.delete`).
 
 `POST /api/v1/orgs/` takes JSON `name`, `display_name` and `description`. A `name` that breaks the owner-name rule
-returns `422` with the rule; a `name` that a user or organization already holds, in any case, returns `422`
+returns `422` with the rule. A `name` that a user or organization already holds, in any case, returns `422`
 `{"error":"That name is already taken"}`. See [access-control](./access-control.md) for the rule.
 
-`POST /api/v1/orgs/:org/repos` returns `422` with the repository naming rule when `name` isn't a valid repository name,
-and `422` with a different message when the organization's name predates the owner-name rule and isn't a valid path
-segment.
+`POST /api/v1/orgs/:org/repos` returns `422` with the repository naming rule when `name` isn't a valid repository name.
+It returns `422` with a different message when the organization's name predates the owner-name rule and isn't a valid
+path segment.
 
 ## Notifications
 
@@ -1379,23 +1469,23 @@ Registering an app returns `client_secret` once; only its bcrypt hash is stored.
 form posts (`name`, `homepage_url`, `redirect_uri`, `description`) get the apps-list fragment with the secret revealed.
 
 `POST /api/v1/oauth/apps` takes `name`, `homepage_url`, `description` and `redirect_uris`, and returns the app with its
-`client_secret`, shown once. At least one redirect URI is required, each an absolute `http`/`https` URL with no fragment
-or comma; anything else returns `400`.
+`client_secret`, shown once. At least one redirect URI is required. Each is an absolute `http`/`https` URL with no
+fragment or comma. Anything else returns `400`.
 
 `/oauth/authorize` takes `client_id`, `redirect_uri`, `state`, and a space-delimited `scope`. `redirect_uri` must
-exactly match one the app registered; if it doesn't, or a scope is unknown, the response is `400` and nothing is
+exactly match one the app registered. If it doesn't, or a scope is unknown, the response is `400` and nothing is
 redirected. Apps registered before redirect URIs were required have none, so they must be registered again. The consent
 page can't be framed (`X-Frame-Options: DENY`, `Content-Security-Policy: frame-ancestors 'none'`). Approving needs the
-account's password and TOTP code (see [access-control](./access-control.md#confirming-sensitive-actions)); a wrong one
+account's password and TOTP code (see [access-control](./access-control.md#confirming-sensitive-actions)). A wrong one
 re-renders the consent page with `403`, or `429` once throttled. Approving redirects to `redirect_uri` with `code` and
-`state` added to its query, keeping any query it already has; denying needs no confirmation and adds
+`state` added to its query, keeping any query it already has. Denying needs no confirmation, and adds
 `error=access_denied` and `state` instead.
 
 `/oauth/token` exchanges `code` (with `grant_type=authorization_code` and the `redirect_uri` sent to `/oauth/authorize`)
 for `{"access_token": "...", "token_type": "bearer"}`. The client authenticates with HTTP Basic
-(`Authorization: Basic base64(client_id:client_secret)`, each part form-encoded first, per RFC 6749 §2.3.1) or with
-`client_id` and `client_secret` in the form body, not both; the endpoint needs no CSRF token. A code is single-use,
-expires after 5 minutes, and can be redeemed only by the app it was issued to with the same `redirect_uri`; a refused
+(`Authorization: Basic base64(client_id:client_secret)`, each part form-encoded first, per RFC 6749 §2.3.1). Or it sends
+`client_id` and `client_secret` in the form body, but not both. The endpoint needs no CSRF token. A code is single-use
+and expires after 5 minutes. Only the app it was issued to can redeem it, with the same `redirect_uri`. A refused
 attempt leaves it redeemable by its own app. Errors follow RFC 6749 §5.2: the body is `{"error": "<code>"}` and nothing
 else. Every response, success or error, carries `Cache-Control: no-store` (RFC 6749 §5.1).
 
@@ -1415,13 +1505,13 @@ else. Every response, success or error, carries `Cache-Control: no-store` (RFC 6
 | `pulls:write`  | Reads, plus writes under `/api/v1/repos/:owner/:repo/pulls/**`, except merging, applying suggestions and updating the branch |
 
 `packages:read` and `packages:write` exist for personal access tokens and device logins only; OAuth apps can't request
-them. `packages:read` admits reads under `/api/v1/repos/:owner/:repo/packages` and the generic download path,
-`packages:write` the same reads and the writes, and no `repo:*` scope admits either. The same two scopes decide what
+them. `packages:read` admits reads under `/api/v1/repos/:owner/:repo/packages` and the generic download path.
+`packages:write` admits the same reads and the writes. No `repo:*` scope admits either. The same two scopes decide what
 `GET /v2/token` issues for `docker login`; see [package-registry](./package-registry.md#tokens-scopes-and-docker-login).
 
 A request outside the token's scopes gets `403 {"error":"insufficient_scope"}` with a
 `WWW-Authenticate: Bearer error="insufficient_scope", scope="..."` header naming the scope to request. Only listed
-routes are open to OAuth tokens and PATs; account endpoints and HTML pages never are, administration opens only to a PAT
+routes are open to OAuth tokens and PATs. Account endpoints and HTML pages never are. Administration opens only to a PAT
 with `repo:admin`, and the [audit log](#audit-log) only to one with `audit:read`. Route list:
 [access-control](./access-control.md#token-scopes).
 
@@ -1479,9 +1569,9 @@ with `repo:admin`, and the [audit log](#audit-log) only to one with `audit:read`
 The `/api/v1/admin/ip-allowlist` routes are audit-logged. HTMX requests get the rule list back to swap in, forms a 303
 to `/admin/access-policies`. See [IP allowlist](./access-control.md#ip-allowlist).
 
-The `/api/v1/admin/users/:username/…` actions take `password` and, with 2FA, `code`, refuse the admin's own account with
-403, and are audit-logged. HTMX requests get 204 with `HX-Refresh`, forms a 303 to the user page, except
-`password-reset-link`, which answers with the link. See [Managing accounts](./access-control.md#managing-accounts). A
+The `/api/v1/admin/users/:username/…` actions take `password` and, with 2FA, `code`. They refuse the admin's own account
+with 403, and are audit-logged. HTMX requests get 204 with `HX-Refresh`, and forms a 303 to the user page. The exception
+is `password-reset-link`, which answers with the link. See [Managing accounts](./access-control.md#managing-accounts). A
 suspended account's personal access tokens and OAuth app tokens get `403 {"error":"account_suspended"}` on every
 endpoint.
 
@@ -1556,7 +1646,7 @@ requests receive `401` with `WWW-Authenticate: Basic` challenge. Both HTTP and S
 ### Inline edit sections
 
 The issue, release and milestone pages edit their title, body and due date in place. Each section is a `GET` that
-returns its HTML (`?mode=edit` returns the form) and a `PATCH` that saves and returns the section again; they exist for
+returns its HTML (`?mode=edit` returns the form) and a `PATCH` that saves and returns the section again. They exist for
 the page's own HTMX requests rather than for API clients. A blank title is 400.
 
 | Method    | Path                                                  | Auth          | Field         |

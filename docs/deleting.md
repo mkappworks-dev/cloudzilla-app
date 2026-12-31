@@ -29,9 +29,9 @@ name an item and that it doesn't know, so a new table has to be added there. Wha
 request has answered (feed, notifications, webhooks) checks for the row in the same statement (`notDeleted`). Both lock
 the repository before the item, as deleting a repository does.
 
-Below the item no lock order holds, because cascades take rows in an order that Postgres chooses. Deleting an account, a
-repository or a conversation, submitting a review and transferring a repository therefore run their transaction again
-when Postgres ends it for a deadlock (`retryDeadlock`), at most three times in all. They do nothing outside the database
+Below the item no lock order holds, because cascades take rows in an order that Postgres chooses. So Postgres can end a
+transaction for a deadlock. These run theirs again (`retryDeadlock`), at most three times in all: deleting an account, a
+repository or a conversation, submitting a review and transferring a repository. They do nothing outside the database
 before that, except a transfer: once its directories have moved, it isn't repeated.
 
 Webhooks get [`deleted`](./webhooks.md#deleted-issues-and-pull-requests) with the number of the issue or pull request,
@@ -79,8 +79,8 @@ To remove a commit from a branch, rewrite the branch and push it. Revoke a leake
 
 ## Requests
 
-**Settings → Contributions → Deleting** says whether authors can ask for their own items to be deleted. They can by
-default; the other choice is administrators only.
+**Settings → Contributions → Delete what they opened** says whether authors can ask for their own items to be deleted.
+They can by default; the other choice is administrators only.
 
 - An author has **Request deletion** in the sidebar, with an optional reason. Somebody who can manage deletes directly,
   and a [banned](./contributions.md) account can't ask. An account that claimed an imported item is its author.

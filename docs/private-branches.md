@@ -12,7 +12,7 @@ Someone sees a private branch when they can read the repository **and** are one 
 - on its Invite list, or the list's creator;
 - someone who can manage the repository. A superadmin counts only in [admin mode](./access-control.md#admin-mode).
 
-An invite shows the branch and gives no other right: pushing and merging still need the writer role, and branch rules,
+An invite shows the branch and gives no other right. Pushing and merging still need the writer role, and branch rules,
 tag rules and push rules apply unchanged.
 
 - **Who can be invited.** Accounts that can read the repository when they are invited. Teams can't be.
@@ -32,8 +32,9 @@ tag rules and push rules apply unchanged.
 - **On the first push**: `git push -o private origin fix/login`. It makes the new branches of that push private. On a
   private branch the option changes nothing; for an existing visible branch or a tag, that ref is refused.
 - **On top of a private branch**, a new branch joins its list by itself.
-- **Make private** in a branch's **More** menu hides an existing one with the Stack above it. See
-  [who may](#who-may-make-one-private). Whoever fetched it keeps their copy.
+- **Make private** in a branch's **More** menu hides an existing one with the branches above it. Those are the branches
+  with an open pull request into it, and so on upwards. A branch goes along only if the pull request's author has pushed
+  to it. See [who may](#who-may-make-one-private). Whoever fetched it keeps their copy.
 
 The default branch can't be private, nor can a private branch become the default one, and a pull mirror can't have a
 private branch.
@@ -45,12 +46,12 @@ branch and for each branch that goes with it:
 
 - **Nobody else pushed it** since it was created. A commit made on the web is a push, and so are **Update branch** and a
   Stack restack.
-- **Nobody else uses it**: no pull request that somebody else wrote is on it or into it, in any state but merged from
-  it, and it shares no commits with a visible branch that somebody else pushed.
+- **Nobody else uses it.** No pull request that somebody else wrote is on it or into it, in any state but merged from
+  it. It also shares no commits with a visible branch that somebody else pushed.
 - **No branch rule matches it.**
 
-A new private branch of a writer is held to the last rule too, however it is made, and is refused while somebody else's
-open pull request uses its name. Restoring a private branch on its own list is not.
+A new private branch of a writer is held to the last rule too, however it is made. It is also refused while somebody
+else's open pull request uses its name. Restoring a private branch on its own list is not.
 
 `branch_pushers` holds the one person who pushed a branch and the commit they left it at. A missing row, or one with
 another commit, counts as somebody else's push. So a merged pull request and an import leave the branch to
@@ -98,8 +99,11 @@ the branch rules:
 - **A name taken by a hidden branch** answers `this name isn't available`, also for `a/b` when `a` is hidden.
 - **Naming what you can't see** is refused. A push that names an object it doesn't contain, and that the pusher can't
   reach, gets `missing necessary objects`, like an object the server doesn't have.
-- The same rules run for every ref the server moves: a branch or tag made on the web, by the API or with a release, a
-  web commit to a new branch, a restored branch and a pull request.
+- The same rules run for every ref the server moves:
+  - a branch or tag made on the web, by the API or with a release
+  - a web commit to a new branch
+  - a restored branch
+  - a pull request
 
 ## Merging
 

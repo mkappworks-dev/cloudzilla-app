@@ -95,6 +95,12 @@ Rules that reach beyond their own area:
 Prettier formats `.md`, `.json`, `.yml` and `.yaml`; CI's `Format` job fails on a difference, so run `npm run fmt` after
 editing one. Write a paragraph as one unit and let Prettier wrap it.
 
+## Writing docs
+
+One fact per sentence, 25 words at most (20 in an instruction). Active voice, `GLOSSARY.md` terms, no idioms, steps as a
+numbered list. Accuracy wins: split a sentence, never drop a fact. Full rules:
+[CONTRIBUTING.md](./CONTRIBUTING.md#writing-documentation).
+
 ## Branches
 
 `<type>/<slug>`, where `type` is `feat`, `fix` (or `bug`), or `tech` — e.g. `feat/discussions`,
@@ -113,7 +119,8 @@ refuses git in any other worktree. Start a new session for each new worktree, or
   `feat(releases): asset download counts and latest-release redirect`.
 - Body: write it with the plugin's `pr` skill and
   [`.github/pull_request_template.md`](./.github/pull_request_template.md), ticking only the checklist items that apply
-  and striking through the rest (`- [ ] ~~item~~`) so a reviewer can tell "not applicable" from "forgot".
+  and striking through the rest (`- [ ] ~~item~~`) so a reviewer can tell "not applicable" from "forgot". Its text
+  follows [Writing docs](#writing-docs).
 
 ## Agent skills
 

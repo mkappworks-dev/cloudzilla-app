@@ -1,8 +1,8 @@
 # Repository mirrors
 
-A **pull mirror** is a read-only repository that keeps its branches and tags equal to an upstream's: a copy of
-`https://github.com/go-git/go-git` that builds and browsing can use, and that survives the upstream going away. A
-[**push mirror**](#push-mirrors) goes the other way: an ordinary repository copies its branches and tags to another
+A **pull mirror** is a read-only repository that keeps its branches and tags equal to an upstream's. An example is a
+copy of `https://github.com/go-git/go-git` that builds and browsing can use, and that stays when the upstream goes away.
+A [**push mirror**](#push-mirrors) goes the other way: an ordinary repository copies its branches and tags to another
 server.
 
 ## Creating one
@@ -39,9 +39,9 @@ is read-only and refuses pull requests.
 - **Side effects:** the refs that moved are diffed into push commands, and the sync runs what a push would: push
   webhooks for updated branches (with an empty pusher name), `OnPostReceive` (contributor stats, open PRs' head SHAs),
   code search re-indexing and dependency parsing. These run on their own five-minute context once refs have moved, even
-  if the sync's time is nearly up or following HEAD fails, because the next sync's diff won't see those refs again. A
-  sync records no activity events, sends no notifications and closes no issues from commit messages: an upstream's
-  `fixes #12` names the upstream's issue.
+  if the sync's time is nearly up or following HEAD fails. The reason is that the next sync's diff won't see those refs
+  again. A sync records no activity events, sends no notifications and closes no issues from commit messages: an
+  upstream's `fixes #12` names the upstream's issue.
 - **Failures:** returned as `MirrorSyncError`, with a message for the repo's admins that never carries the token: a
   private address, a size cap, the timeout, rejected credentials, an empty upstream, or a generic "check that the source
   is reachable". The full error is logged.
@@ -67,7 +67,7 @@ After a sync that moved a ref, or after one that recorded an error, the mirror a
   interval, and each further one doubles it, up to 24 h but never below the interval.
 - **Schedules:** a sync that moves the default branch, or changes which one it is, rebuilds the repo's CI
   [schedules](./ci.md#schedule). They start no Runs while the repo is a mirror, so an upstream can't run code with the
-  repo's secrets; the rows are ready for when mirroring stops. Syncs start no `push` Runs either.
+  repo's secrets. The rows are ready for when mirroring stops. Syncs start no `push` Runs either.
 - **Skipped:** archived and soft-deleted repos.
 - **Requests during a sync:** Sync now and new settings set `requested_at`. A sync claimed before that leaves the mirror
   due when it finishes, rather than pushing the next sync out by the interval or backoff.
@@ -80,9 +80,9 @@ Every schedule time the store sets comes from the database clock.
 ## Rename
 
 A mirror can be [renamed or transferred](./repo-rename.md): the upstream URL is not ours and `repo_mirrors.repo_id`
-doesn't change. The rename is refused with `409` (`ErrRepoSyncing`) while a sync holds the lease; the check is a
-point-in-time read, so a sync that claims the lease just after it fails on its stale directory and backs off like any
-failure. Archived mirrors can be renamed too.
+doesn't change. The rename is refused with `409` (`ErrRepoSyncing`) while a sync holds the lease. The check is a
+point-in-time read. A sync that claims the lease just after it therefore fails on its stale directory and backs off like
+any failure. Archived mirrors can be renamed too.
 
 ## Read-only
 
@@ -120,7 +120,8 @@ interval.
 - **Audit:** changes are audited as `repo.mirror.update` (the fields that changed and the URL, never the token) and
   `repo.mirror.delete`. Background syncs aren't audited.
 - **Instance list:** `/admin/mirrors` (superadmins) lists every mirror with its status, last and next sync and last
-  error, the longest failure streak first, each linked to that repository's Mirror section. It never shows credentials.
+  error, the longest failure streak first. Each is linked to that repository's Mirror section. It never shows
+  credentials.
 
 ## Credentials
 
@@ -139,38 +140,45 @@ settings".
 `PushMirrorService` (`internal/service/push_mirror_service.go`) copies a repository's branches and tags to a remote. Any
 repository can have up to 10, each in a `push_mirrors` row (a repository's pull mirror stays in `repo_mirrors`).
 
-- **Settings:** the **Push mirrors** card of repository settings (`CanManage`) adds, edits, syncs and removes them: URL,
-  username, token (write-only, as for a pull mirror), interval, **Sync when this repository changes** and **Keep
-  diverged refs**. Each row shows the last sync, its status and the next try. The JSON endpoints are in the
-  [API reference](./api-reference.md#push-mirrors); they take a signed-in browser session only, never a token, so push
+- **Settings:** the **Push mirrors** card of repository settings (`CanManage`) adds, edits, syncs and removes them. A
+  mirror has a URL, username, token (write-only, as for a pull mirror), interval, **Sync when this repository changes**
+  and **Keep diverged refs**. Each row shows the last sync, its status and the next try. The JSON endpoints are in the
+  [API reference](./api-reference.md#push-mirrors). They take a signed-in browser session only, never a token, so push
   mirrors are managed from the browser.
-- **URL and credentials:** `http(s)` only, the same rule as an import, and the host is checked twice: at save time
-  (refused with a pointer to `mirror.allow_local_networks` when it resolves to a private address) and on every dial,
-  through the import guard that pull mirrors use. The token is sealed like a pull mirror's and sent as HTTP basic auth
-  with the username. A mirror with a token needs an `https://` URL, because the token can write to the remote; only
+- **URL and credentials:** `http(s)` only, the same rule as an import. The host is checked twice. At save time, one that
+  resolves to a private address is refused with a pointer to `mirror.allow_local_networks`. On every dial, the import
+  guard that pull mirrors use checks it again. The token is sealed like a pull mirror's and sent as HTTP basic auth with
+  the username. A mirror with a token needs an `https://` URL, because the token can write to the remote. Only
   `mirror.allow_local_networks` lifts that, for lab setups without TLS.
 - **Scheduling:** the loop, lease, concurrency limit, backoff and shutdown behave as in [Scheduling](#scheduling), with
   their own `mirror.max_concurrent` slots, and a failure sends no notification. A sync that fails records the message
   and backs off; archived repositories still sync, so the remote ends up holding their final state.
-- **Triggers:** a mirror with **Sync when this repository changes** is made due, never pushed inline, by an HTTP or SSH
-  receive-pack and a web commit (`PushService.AfterPush`, which also covers `AfterWebCommit`: Update branch, applied
-  suggestions and fork sync), a merged pull request, and a pull-mirror sync that moved refs. Creating or deleting a
-  branch or tag in the UI or API, deleting or restoring a merged pull request's head branch (all through
-  `dispatchRefEvent`), and a release that creates its tag queue it too; a default-branch change does not, since HEAD
-  isn't copied. A change made while a sync runs leaves the mirror due when it finishes.
+- **Triggers:** these make a mirror with **Sync when this repository changes** due. None of them pushes inline:
+  - an HTTP or SSH receive-pack and a web commit (`PushService.AfterPush`, which also covers `AfterWebCommit`: Update
+    branch, applied suggestions and fork sync)
+  - a merged pull request
+  - a pull-mirror sync that moved refs
+  - creating or deleting a branch or tag in the UI or API, or making a private branch visible (through
+    `dispatchRefEvent`)
+  - deleting or restoring a merged pull request's head branch (also through `dispatchRefEvent`)
+  - a release that creates its tag
+
+  A default-branch change does not, since HEAD isn't copied. A change made while a sync runs leaves the mirror due when
+  it finishes.
+
 - **What is copied:** branches and tags, not `refs/pull/*`, notes, LFS objects, the wiki or HEAD. A repository with no
   branches or tags syncs nothing, so it can't empty the remote.
 - **Private branches** are never pushed. A copy the remote already has of a branch that became private later stays
-  there, overwrite or not: deleting it would tell the remote about the branch, and the dialog that makes a branch
-  private says that the copy stays. A push to a private branch, or its deletion, doesn't make the mirror due.
-- **Overwrite (default):** the remote ends up equal to the repository. Each changed branch or tag is force-pushed, and a
+  there, overwrite or not. Deleting it would tell the remote about the branch. The dialog that makes a branch private
+  says that the copy stays. A push to a private branch, or its deletion, doesn't make the mirror due.
+- **Overwrite (default):** the remote ends up equal to the repository. Each changed branch or tag is force-pushed. A
   branch or tag the remote has and the repository lacks is deleted, like `git push --mirror` limited to branches and
-  tags. The refs are listed and spelled out one by one rather than pushed as `+refs/heads/*` with go-git's `Prune`,
-  which reverses the forced refspec into a destination that starts with `+` and deletes every remote ref it just pushed.
+  tags. The refs are listed and spelled out one by one rather than pushed as `+refs/heads/*` with go-git's `Prune`. That
+  would reverse the forced refspec into a destination that starts with `+`, and delete every remote ref it just pushed.
 - **Keep diverged refs:** for a remote where someone else also pushes. New refs are pushed and a branch the remote tip
   of which is an ancestor of ours is fast-forwarded. A ref the remote has differently is left alone and counted as
-  diverged: a branch whose remote tip isn't an ancestor of ours (or isn't in our object store, which can't be proven),
-  and any tag that points elsewhere. Refs only the remote has are never deleted. The sync records
+  diverged. That is a branch whose remote tip isn't an ancestor of ours (or isn't in our object store, so it can't be
+  proven), and any tag that points elsewhere. Refs only the remote has are never deleted. The sync records
   `N refs diverged: a, b` (five names at most) in `last_error` and counts as a success: the failure count stays 0 and
   the interval applies.
 - **Packs:** go-git builds the whole outgoing pack in memory, with no size cap, so a very large repository needs memory

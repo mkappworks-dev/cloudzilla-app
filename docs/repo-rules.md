@@ -38,7 +38,7 @@ One set per repository. Each rule is off until it is set.
 - **Commit message pattern**, a Go regular expression of at most 500 characters, that must match somewhere in the
   message. `^` and `$` match at line ends, so `^feat: .+$` accepts a message with a body. A trailing space counts. Merge
   commits and messages the server words itself are not judged. Of a squash only the title is, since the default message
-  lists the squashed commits' subjects; a pattern that needs a line of the body refuses every squash.
+  lists the squashed commits' subjects. A pattern that needs a line of the body refuses every squash.
 - **Let repository admins bypass these rules:** off by default. Each use is audited as `push_rules.bypass`.
 
 Somebody who isn't listed proposes a change to a protected path from a fork, and somebody listed merges it.
@@ -53,7 +53,7 @@ A commit's changes are what differs from every parent, plus the paths every pare
 of a merge disagree on a protected path, taking the side that changed since their merge base is allowed. Anything else
 is a change by the merge's author, and so is a case without one merge base.
 
-A file, symlink or submodule entry that names a folder's tree is refused as a malformed commit: git never writes one,
+A file, symlink or submodule entry that names a folder's tree is refused as a malformed commit. Git never writes one,
 and readers that ignore the entry's kind would show what is inside it.
 
 A tag of a tree or a blob has no commit, so only its file sizes are judged.
@@ -86,7 +86,7 @@ A fork and a template copy start with no rules.
 **Auto-merge is judged as nobody.** The head can change after someone turned it on, so it uses neither the list nor the
 admin bypass. A pull request that needs either is merged by hand; turning auto-merge on for it answers `422`.
 
-**A pull request's head need not be a branch.** A client can name a commit, or `refs/pull/N/head`, so a merge judges
+**A pull request's head need not be a branch.** A client can name a commit, or `refs/pull/N/head`. So a merge judges
 whatever no branch or tag holds, a commit left behind by a refused push included.
 
 A squash is judged on its net change, so a file that a fork added and took back doesn't block it.
@@ -95,14 +95,14 @@ A squash is judged on its net change, so a file that a fork added and took back 
 
 `PushVetService.Begin` loads the rules once per push. `PushRuleCheck.Prepare` lists the new commits before the first ref
 moves, deletes included, so renaming a branch in one push brings in nothing new. Then `PushVet.Check` judges each ref,
-after the branch rules and before the LFS pointer check and the secret scan, so a push that a rule refuses files no
+after the branch rules and before the LFS pointer check and the secret scan. So a push that a rule refuses files no
 secret alert. The web and API paths run `PushRuleService.RefCheck` after the commit is written and before the branch
 moves. `mergePull` runs `CheckMerge` on the pinned head.
 
 **The check fails closed**, unlike the secret scan. A repository error, or a tree too large to walk, refuses the ref,
 and there is no time budget. Sizes come from object headers, and a subtree equal to a parent's is skipped. A first push
-of a long history costs one walk of it: about 38 seconds for 100,000 commits with every rule on, against about 35
-milliseconds for a push of one commit to that repository.
+of a long history costs one walk of it: about 38 seconds for 100,000 commits with every rule on. A push of one commit to
+that repository takes about 35 milliseconds.
 
 ## Refusals
 
@@ -123,7 +123,7 @@ A lookup that fails says `internal error checking repository rules` and is logge
 
 - **A refused push leaves its objects on disk** until they are pruned, as any refused ref does. They are on no branch or
   tag, and creating one from them runs the rules again.
-- **Opening a pull request from a fork copies its objects** into the base repository, so the size limit keeps a large
+- **Opening a pull request from a fork copies its objects** into the base repository. So the size limit keeps a large
   file off branches, not off the disk.
 - **A submodule entry can name a tree that only a later push brings.** One is refused where a pattern's part before any
   wildcard lies inside it, such as `.cloudzilla` for `.cloudzilla/**`. Elsewhere the first push can't tell, and the
