@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"maps"
 	"slices"
 	"sort"
@@ -50,12 +49,12 @@ func checkFastForward(repo *gogit.Repository, baseCommit, headCommit *object.Com
 // pullPatch diffs head against its merge base with base, so commits that landed
 // on base after head branched off don't show as reverted by the PR. Unrelated
 // histories have no merge base and diff the tips.
-func pullPatch(repo *gogit.Repository, base, head *object.Commit) (*object.Patch, error) {
+func pullPatch(ctx context.Context, repo *gogit.Repository, base, head *object.Commit) (*object.Patch, error) {
 	from, err := pullBaseCommit(repo, base, head)
 	if err != nil {
 		return nil, err
 	}
-	return from.Patch(head)
+	return diffCommitTrees(ctx, repo.Storer, from, head)
 }
 
 // pullBaseCommit is the commit a pull request's diff and left-side line numbers start from.
@@ -81,7 +80,7 @@ func (s *CodeService) GetPullDiff(ctx context.Context, v RefView, base, head str
 		return nil, err
 	}
 
-	return diffCommits(repo, baseCommit, headCommit)
+	return diffCommits(ctx, repo, baseCommit, headCommit)
 }
 
 func (s *CodeService) PullSides(ctx context.Context, v RefView, base, head string) (from, to string, err error) {
@@ -104,12 +103,12 @@ func (s *CodeService) PullSides(ctx context.Context, v RefView, base, head strin
 	return fromCommit.Hash.String(), headCommit.Hash.String(), nil
 }
 
-func diffCommits(repo *gogit.Repository, baseCommit, headCommit *object.Commit) (*PRDiffResult, error) {
+func diffCommits(ctx context.Context, repo *gogit.Repository, baseCommit, headCommit *object.Commit) (*PRDiffResult, error) {
 	from, err := pullBaseCommit(repo, baseCommit, headCommit)
 	if err != nil {
 		return nil, err
 	}
-	patch, err := from.Patch(headCommit)
+	patch, err := diffCommitTrees(ctx, repo.Storer, from, headCommit)
 	if err != nil {
 		return nil, err
 	}
@@ -190,7 +189,7 @@ func (s *CodeService) PullDiffStats(ctx context.Context, v RefView, base, head s
 	if err != nil {
 		return DiffStats{}, err
 	}
-	patch, err := pullPatch(repo, baseCommit, headCommit)
+	patch, err := pullPatch(ctx, repo, baseCommit, headCommit)
 	if err != nil {
 		return DiffStats{}, err
 	}
@@ -308,74 +307,136 @@ func (s *CodeService) MergePullRequest(ctx context.Context, v RefView, base, hea
 	return s.mergeInto(ctx, v, base, head, headHash, mergeSpec{strategy: "ff"})
 }
 
-// Not tree.Files(): it skips submodules, which buildTree would then drop.
-func flattenTree(tree *object.Tree) (map[string]mergeFile, error) {
-	result := make(map[string]mergeFile)
-	walker := object.NewTreeWalker(tree, true, nil)
-	defer walker.Close()
-	for {
-		name, entry, err := walker.Next()
-		if err == io.EOF {
-			return result, nil
-		}
+// flattenTogether returns the files of each tree by path. A folder that whole accepts, given what each tree has at its
+// path, is kept as one entry and not read. Submodules are included, or buildTree would drop them.
+func flattenTogether(ctx context.Context, repo *gogit.Repository, whole func(path string, at []mergeFile) bool, trees ...plumbing.Hash) ([]map[string]mergeFile, error) {
+	b := newWalkBudget(ctx, repo.Storer)
+	b.entries, b.pathBytes = maxMergePaths, maxMergePathBytes
+	files := make([]map[string]mergeFile, len(trees))
+	for i := range files {
+		files[i] = map[string]mergeFile{}
+	}
+	type folder struct {
+		dir   string
+		trees []plumbing.Hash
+	}
+	for todo := []folder{{"", trees}}; len(todo) > 0; {
+		at := todo[len(todo)-1]
+		todo = todo[:len(todo)-1]
+		byName, ok, err := b.sideBySide(at.trees)
 		if err != nil {
 			return nil, err
 		}
-		if entry.Mode != filemode.Dir {
-			result[name] = mergeFile{hash: entry.Hash, mode: entry.Mode}
+		if !ok {
+			for i, tree := range at.trees {
+				if err := b.flattenInto(files[i], at.dir, tree); err != nil {
+					return nil, err
+				}
+			}
+			continue
+		}
+		for name, sides := range byName {
+			path := at.dir + name
+			if err := b.spend(len(path)); err != nil {
+				return nil, err
+			}
+			keep := whole(path, sides)
+			below := make([]plumbing.Hash, len(trees))
+			descend := false
+			for i, f := range sides {
+				switch {
+				case f == mergeFile{}:
+				case f.mode == filemode.Dir && !keep:
+					below[i], descend = f.hash, true
+				default:
+					files[i][path] = f
+				}
+			}
+			if descend {
+				todo = append(todo, folder{path + "/", below})
+			}
 		}
 	}
+	return files, nil
+}
+
+// sideBySide returns what each folder has under each name, or false when one lists a name twice.
+func (b *walkBudget) sideBySide(folders []plumbing.Hash) (map[string][]mergeFile, bool, error) {
+	byName := map[string][]mergeFile{}
+	for i, h := range folders {
+		if h.IsZero() {
+			continue
+		}
+		entries, err := b.folder(h)
+		if err != nil {
+			return nil, false, fmt.Errorf("folder %s: %w", h, err)
+		}
+		if len(entries) > b.entries {
+			return nil, false, ErrTreeTooLarge
+		}
+		for _, e := range entries {
+			if byName[e.Name] == nil {
+				byName[e.Name] = make([]mergeFile, len(folders))
+			}
+			if byName[e.Name][i] != (mergeFile{}) {
+				return nil, false, nil
+			}
+			byName[e.Name][i] = mergeFile{hash: e.Hash, mode: e.Mode}
+		}
+	}
+	return byName, true, nil
+}
+
+func (b *walkBudget) flattenInto(files map[string]mergeFile, dir string, tree plumbing.Hash) error {
+	if tree.IsZero() {
+		return nil
+	}
+	return b.walkFrom(dir, tree, func(path string, e object.TreeEntry) error {
+		if e.Mode != filemode.Dir {
+			files[path] = mergeFile{hash: e.Hash, mode: e.Mode}
+		}
+		return nil
+	})
+}
+
+// mergeSides leaves whole what at most one side changed: no file below it can conflict.
+func mergeSides(ctx context.Context, repo *gogit.Repository, mergeBase, base, head *object.Commit) (conflictSides, error) {
+	oneSide := func(_ string, at []mergeFile) bool { return at[0] == at[1] || at[0] == at[2] }
+	files, err := flattenTogether(ctx, repo, oneSide, mergeBase.TreeHash, base.TreeHash, head.TreeHash)
+	if err != nil {
+		return conflictSides{}, err
+	}
+	return conflictSides{mb: files[0], base: files[1], head: files[2]}, nil
 }
 
 func buildTree(repo *gogit.Repository, files map[string]mergeFile) (plumbing.Hash, error) {
-	paths := make([]string, 0, len(files))
-	for p := range files {
-		paths = append(paths, p)
-	}
-	sort.Strings(paths)
+	return buildFolder(repo, files, slices.Sorted(maps.Keys(files)), 0)
+}
 
-	subdirs := make(map[string]map[string]mergeFile)
-	var entries []object.TreeEntry
-
-	for _, p := range paths {
-		mf := files[p]
-		slash := strings.Index(p, "/")
-		if slash == -1 {
-			entries = append(entries, object.TreeEntry{
-				Name: p,
-				Mode: mf.mode,
-				Hash: mf.hash,
-			})
-		} else {
-			dir := p[:slash]
-			rest := p[slash+1:]
-			if subdirs[dir] == nil {
-				subdirs[dir] = make(map[string]mergeFile)
-			}
-			subdirs[dir][rest] = mf
+// buildFolder writes the folder that holds the sorted paths, whose names start at byte at.
+func buildFolder(repo *gogit.Repository, files map[string]mergeFile, paths []string, at int) (plumbing.Hash, error) {
+	var folders, entries []object.TreeEntry
+	for len(paths) > 0 {
+		p := paths[0]
+		dir, _, nested := strings.Cut(p[at:], "/")
+		if !nested {
+			entries = append(entries, object.TreeEntry{Name: dir, Mode: files[p].mode, Hash: files[p].hash})
+			paths = paths[1:]
+			continue
 		}
-	}
-
-	subdirNames := make([]string, 0, len(subdirs))
-	for d := range subdirs {
-		subdirNames = append(subdirNames, d)
-	}
-	sort.Strings(subdirNames)
-
-	var subtreeEntries []object.TreeEntry
-	for _, dir := range subdirNames {
-		subHash, err := buildTree(repo, subdirs[dir])
+		below := at + len(dir) + 1
+		n := 1
+		for n < len(paths) && strings.HasPrefix(paths[n][at:], p[at:below]) {
+			n++
+		}
+		sub, err := buildFolder(repo, files, paths[:n], below)
 		if err != nil {
 			return plumbing.ZeroHash, err
 		}
-		subtreeEntries = append(subtreeEntries, object.TreeEntry{
-			Name: dir,
-			Mode: filemode.Dir,
-			Hash: subHash,
-		})
+		folders = append(folders, object.TreeEntry{Name: dir, Mode: filemode.Dir, Hash: sub})
+		paths = paths[n:]
 	}
-
-	return writeTree(repo, append(subtreeEntries, entries...))
+	return writeTree(repo, append(folders, entries...))
 }
 
 func changedPaths(from, to map[string]mergeFile) map[string]bool {
@@ -394,38 +455,18 @@ func changedPaths(from, to map[string]mergeFile) map[string]bool {
 }
 
 // The bool is true when nothing conflicts.
-func mergeFiles(mergeBase, base, head *object.Commit) (map[string]mergeFile, bool, error) {
-	merged, conflicts, err := mergeFilesDetailed(mergeBase, base, head)
+func mergeFiles(ctx context.Context, repo *gogit.Repository, mergeBase, base, head *object.Commit) (map[string]mergeFile, bool, error) {
+	merged, conflicts, err := mergeFilesDetailed(ctx, repo, mergeBase, base, head)
 	return merged, len(conflicts) == 0 && err == nil, err
 }
 
 // Conflicting paths come back sorted; the merged files are nil when there are any.
-func mergeFilesDetailed(mergeBase, base, head *object.Commit) (map[string]mergeFile, []string, error) {
-	mbTree, err := mergeBase.Tree()
+func mergeFilesDetailed(ctx context.Context, repo *gogit.Repository, mergeBase, base, head *object.Commit) (map[string]mergeFile, []string, error) {
+	sides, err := mergeSides(ctx, repo, mergeBase, base, head)
 	if err != nil {
 		return nil, nil, err
 	}
-	baseTree, err := base.Tree()
-	if err != nil {
-		return nil, nil, err
-	}
-	headTree, err := head.Tree()
-	if err != nil {
-		return nil, nil, err
-	}
-
-	mbFiles, err := flattenTree(mbTree)
-	if err != nil {
-		return nil, nil, err
-	}
-	baseFiles, err := flattenTree(baseTree)
-	if err != nil {
-		return nil, nil, err
-	}
-	headFiles, err := flattenTree(headTree)
-	if err != nil {
-		return nil, nil, err
-	}
+	mbFiles, baseFiles, headFiles := sides.mb, sides.base, sides.head
 
 	headChanges := changedPaths(mbFiles, headFiles)
 	baseChanges := changedPaths(mbFiles, baseFiles)
@@ -441,10 +482,7 @@ func mergeFilesDetailed(mergeBase, base, head *object.Commit) (map[string]mergeF
 		return nil, conflicts, nil
 	}
 
-	merged := make(map[string]mergeFile, len(baseFiles))
-	for p, mf := range baseFiles {
-		merged[p] = mf
-	}
+	merged := baseFiles
 	for p := range headChanges {
 		if mf, ok := headFiles[p]; ok {
 			merged[p] = mf
@@ -463,21 +501,36 @@ func mergeFilesDetailed(mergeBase, base, head *object.Commit) (map[string]mergeF
 // can't hold both: it would need two entries named lib.
 func pathsUnderFile(files map[string]mergeFile) []string {
 	set := map[string]bool{}
+	seen := map[string]bool{}
 	for p := range files {
-		for i := range len(p) {
-			if p[i] == '/' {
-				if _, ok := files[p[:i]]; ok {
-					set[p[:i]] = true
-				}
+		for i := strings.LastIndexByte(p, '/'); i > 0 && !seen[p[:i]]; i = strings.LastIndexByte(p[:i], '/') {
+			seen[p[:i]] = true
+			if _, ok := files[p[:i]]; ok {
+				set[p[:i]] = true
 			}
 		}
 	}
 	return slices.Sorted(maps.Keys(set))
 }
 
+func mergesCleanly(ctx context.Context, repo *gogit.Repository, mergeBase, base, head *object.Commit) (bool, error) {
+	free, err := mergeSlot(ctx, 0)
+	if err != nil {
+		return false, err
+	}
+	defer free()
+	_, ok, err := mergeFiles(ctx, repo, mergeBase, base, head)
+	return ok, err
+}
+
 // The bool is true when nothing conflicts.
-func mergeTreesNoConflict(repo *gogit.Repository, mergeBase, base, head *object.Commit) (plumbing.Hash, bool, error) {
-	merged, ok, err := mergeFiles(mergeBase, base, head)
+func mergeTreesNoConflict(ctx context.Context, repo *gogit.Repository, mergeBase, base, head *object.Commit) (plumbing.Hash, bool, error) {
+	free, err := mergeSlot(ctx, 0)
+	if err != nil {
+		return plumbing.ZeroHash, false, err
+	}
+	defer free()
+	merged, ok, err := mergeFiles(ctx, repo, mergeBase, base, head)
 	if err != nil || !ok {
 		return plumbing.ZeroHash, false, err
 	}
@@ -561,7 +614,7 @@ func (s *CodeService) UpdatePullBranch(ctx context.Context, v RefView, base, hea
 		if err != nil {
 			return RefUpdate{}, fmt.Errorf("cannot find merge base: %w", err)
 		}
-		merged, ok, err := mergeTreesNoConflict(repo, mb, headCommit, baseCommit)
+		merged, ok, err := mergeTreesNoConflict(ctx, repo, mb, headCommit, baseCommit)
 		if err != nil {
 			return RefUpdate{}, err
 		}
@@ -641,14 +694,15 @@ func (s *CodeService) ApplySuggestions(ctx context.Context, v RefView, branch st
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	tree, err := headCommit.Tree()
+	untouched := func(path string, _ []mergeFile) bool {
+		return !slices.ContainsFunc(edits, func(e SuggestionEdit) bool { return strings.HasPrefix(e.Path, path+"/") })
+	}
+	flat, err := flattenTogether(ctx, repo, untouched, headCommit.TreeHash)
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	files, err := flattenTree(tree)
-	if err != nil {
-		return RefUpdate{}, err
-	}
+
+	files := flat[0]
 
 	byPath := map[string][]SuggestionEdit{}
 	var paths []string

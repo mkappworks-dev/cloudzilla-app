@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"time"
+	"unsafe"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -28,7 +29,10 @@ import (
 // text to the pusher.
 var ErrSecretCheckFailed = errors.New("internal error checking for secrets")
 
-const postReceiveMarkBatch = 1000
+const (
+	postReceiveMarkBatch = 1000
+	maxPushFindingBytes  = 64 << 20
+)
 
 type SecretAlertNotifier interface {
 	NotifySecretAlert(ctx context.Context, repo *model.Repository, alert *model.SecretScanAlert)
@@ -55,6 +59,8 @@ type PushScanService struct {
 
 	queueHistoryScan func(ctx context.Context, repoID int64) error
 	postReceiveDone  func()
+	// How many files the scan after the push remembers. Past that it leaves the rest to a history scan.
+	maxRemembered int
 }
 
 type SecretRuleSource interface {
@@ -87,9 +93,10 @@ func NewPushScanService(alerts *SecretAlertService, cfg config.SecretScanningCon
 		cfg.MaxBlobs = d.MaxBlobs
 	}
 	return &PushScanService{
-		alerts:  alerts,
-		cfg:     cfg,
-		baseURL: strings.TrimRight(baseURL, "/"),
+		alerts:        alerts,
+		cfg:           cfg,
+		maxRemembered: 1_000_000,
+		baseURL:       strings.TrimRight(baseURL, "/"),
 		scan: func(rules *secretscan.Ruleset, path string, content []byte, maxBytes int) ([]secretscan.Finding, error) {
 			return rules.Scan(path, content, maxBytes), nil
 		},
@@ -164,11 +171,6 @@ func (e *SecretDetectedError) Error() string {
 		e.Type, e.Path, e.Line, more, e.URL)
 }
 
-type blobAt struct {
-	hash plumbing.Hash
-	path string
-}
-
 type pathFinding struct {
 	secretscan.Finding
 	Path string
@@ -197,8 +199,9 @@ type PushScan struct {
 	unread       map[plumbing.Hash]error
 	scanned      map[plumbing.Hash]bool
 	findings     map[plumbing.Hash][]pathFinding
-	blobs        map[blobAt][]secretscan.Finding
+	blobs        map[pathKey][]secretscan.Finding
 	blobsRead    int
+	findingBytes int
 	treesVisited int
 	// recorded holds the alerts a blocked push already wrote, so a second ref sharing a commit does not repeat them.
 	recorded map[string]*model.SecretScanAlert
@@ -226,7 +229,7 @@ func (s *PushScanService) Begin(repo *model.Repository, gitRepo *gogit.Repositor
 		byHash:        make(map[plumbing.Hash]*object.Commit),
 		scanned:       make(map[plumbing.Hash]bool),
 		findings:      make(map[plumbing.Hash][]pathFinding),
-		blobs:         make(map[blobAt][]secretscan.Finding),
+		blobs:         make(map[pathKey][]secretscan.Finding),
 		recorded:      make(map[string]*model.SecretScanAlert),
 		revokedHashes: make(map[string]bool),
 		budgeted:      true,
@@ -621,7 +624,7 @@ func (p *PushScan) visitTree(ctx context.Context, path string) (descend, ok bool
 }
 
 func (p *PushScan) scanBlob(ctx context.Context, commit plumbing.Hash, path string, h plumbing.Hash) bool {
-	at := blobAt{h, path}
+	at := pathKeyOf(path, h)
 	fs, ok := p.blobs[at]
 	if !ok {
 		if p.budgeted {
@@ -635,6 +638,9 @@ func (p *PushScan) scanBlob(ctx context.Context, commit plumbing.Hash, path stri
 			}
 		} else if ctx.Err() != nil {
 			p.stop("canceled", ctx.Err())
+			return false
+		} else if len(p.blobs) >= p.svc.maxRemembered {
+			p.stop("max_remembered", nil)
 			return false
 		}
 		obj, err := p.store.EncodedObject(plumbing.BlobObject, h)
@@ -659,6 +665,10 @@ func (p *PushScan) scanBlob(ctx context.Context, commit plumbing.Hash, path stri
 		p.blobs[at] = fs
 	}
 	for _, f := range fs {
+		if p.findingBytes += len(path) + len(f.Value) + int(unsafe.Sizeof(pathFinding{})); p.findingBytes > maxPushFindingBytes {
+			p.stop("max_findings", nil)
+			return false
+		}
 		p.findings[commit] = append(p.findings[commit], pathFinding{Finding: f, Path: path})
 	}
 	return true

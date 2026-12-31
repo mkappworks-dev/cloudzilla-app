@@ -32,6 +32,8 @@ type MergeabilityBoxData struct {
 	BaseBranch  string
 	CanWrite    bool
 	Unavailable bool
+	// TooLarge is why it is Unavailable.
+	TooLarge bool
 	// UpToDate distinguishes head == base from "conflict-free with a non-empty diff" (Mergeable).
 	UpToDate         bool
 	Mergeable        bool
@@ -1226,6 +1228,9 @@ func mergeSubtitle(d MergeabilityBoxData, st mergeState) string {
 	case mergeChecking:
 		return "Mergeability is still being computed — refresh in a moment."
 	default:
+		if d.TooLarge {
+			return "The branches hold too many files and folders to merge here. Merge them with git."
+		}
 		return "Refresh the page to try computing merge status again."
 	}
 }

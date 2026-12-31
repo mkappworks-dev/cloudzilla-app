@@ -130,8 +130,9 @@ The merge box offers the strategies `CodeService.Mergeability` allows. A click s
 `Handler.mergePull` runs the checks and the merge, then the `merged` timeline event, the `pull_request` webhook, the
 notification, the activity event and [closing issues](#closing-issues). HTMX callers get `204`.
 
-A conflict or a missing branch is `422`. A push that moved the base branch mid-merge, or the head branch since its
-statuses were checked, is `409`, and the PR stays open (see below).
+A conflict, a missing branch or a [tree too large](./code-browser.md#large-trees) to merge is `422`. A push that moved
+the base branch mid-merge, or the head branch since its statuses were checked, is `409`, and the PR stays open (see
+below).
 
 **HTMX responses:** `UpdatePull` (merge, close, reopen, draft toggle, auto-merge) and `SubmitReview` answer an HTMX
 request with `204 No Content`. The page's `hx-on::after:request` stashes a toast in `sessionStorage` and reloads, so

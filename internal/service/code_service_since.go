@@ -77,7 +77,7 @@ func (s *CodeService) ChangedSince(ctx context.Context, v RefView, reviewed mode
 	if err != nil || !known {
 		return nil, false, err
 	}
-	changed, err = t.changes(files)
+	changed, err = t.changes(ctx, files)
 	return changed, err == nil, err
 }
 
@@ -146,12 +146,12 @@ func (s *CodeService) sinceTrees(ctx context.Context, v RefView, reviewed model.
 	return t, true, nil
 }
 
-func (t sinceTrees) changes(files []DiffPaths) ([]ReviewChange, error) {
+func (t sinceTrees) changes(ctx context.Context, files []DiffPaths) ([]ReviewChange, error) {
 	inDiff := map[string]bool{}
 	for _, f := range files {
 		inDiff[f.Old], inDiff[f.New] = true, true
 	}
-	dropped, err := t.dropped(inDiff)
+	dropped, err := t.dropped(ctx, inDiff)
 	if err != nil {
 		return nil, err
 	}
@@ -179,8 +179,8 @@ func (t sinceTrees) changes(files []DiffPaths) ([]ReviewChange, error) {
 	return t.pairRenames(append(changed, dropped...))
 }
 
-func (t sinceTrees) dropped(inDiff map[string]bool) ([]ReviewChange, error) {
-	diffs, err := object.DiffTree(t.reviewedBase, t.reviewed)
+func (t sinceTrees) dropped(ctx context.Context, inDiff map[string]bool) ([]ReviewChange, error) {
+	diffs, err := diffTrees(ctx, t.repo.Storer, t.reviewedBase, t.reviewed, false)
 	if err != nil {
 		return nil, err
 	}

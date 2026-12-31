@@ -158,6 +158,10 @@ func (h *Handler) comparePreview(ctx context.Context, refs service.RefView, owne
 		return data
 	}
 	cmp, err := h.Services.Code.Compare(ctx, refs, hc.refs, base, head)
+	if errors.Is(err, service.ErrTreeTooLarge) {
+		data.TooLarge = true
+		return data
+	}
 	if err != nil {
 		slog.Warn("new PR: compare failed", "owner", owner, "repo", repoName, "base", base, "head", head, "error", err)
 		return data

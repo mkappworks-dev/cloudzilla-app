@@ -37,7 +37,7 @@ func (s *CodeService) PushChangedPaths(ctx context.Context, v RefView, old plumb
 	if err != nil {
 		return nil, false, err
 	}
-	return treeChangedPaths(ctx, from, tip)
+	return treeChangedPaths(ctx, repo, from, tip)
 }
 
 // source holds sha and differs from base for a fork's pull request.
@@ -67,11 +67,11 @@ func (s *CodeService) PullChangedPaths(ctx context.Context, base, source RefView
 	if err != nil {
 		return nil, false, err
 	}
-	return treeChangedPaths(ctx, from, head)
+	return treeChangedPaths(ctx, repo, from, head)
 }
 
 // Without rename detection, so a move lists both its old and its new path.
-func treeChangedPaths(ctx context.Context, from, to *object.Commit) ([]string, bool, error) {
+func treeChangedPaths(ctx context.Context, repo *gogit.Repository, from, to *object.Commit) ([]string, bool, error) {
 	a, err := from.Tree()
 	if err != nil {
 		return nil, false, err
@@ -80,7 +80,10 @@ func treeChangedPaths(ctx context.Context, from, to *object.Commit) ([]string, b
 	if err != nil {
 		return nil, false, err
 	}
-	changes, err := object.DiffTreeWithOptions(ctx, a, b, nil)
+	changes, err := diffTrees(ctx, repo.Storer, a, b, false)
+	if errors.Is(err, ErrTreeTooLarge) {
+		return nil, true, nil
+	}
 	if err != nil {
 		return nil, false, err
 	}

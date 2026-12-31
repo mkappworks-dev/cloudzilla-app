@@ -233,6 +233,7 @@ type PullFilesData struct {
 	FileViews       map[string]service.FileViewState
 	Conflicts       map[string]bool
 	LoadError       bool
+	TooLarge        bool
 	Unavailable     bool
 	Symbols         components.DiffSymbols
 }
@@ -457,6 +458,7 @@ type PullCompareData struct {
 	MissingIn   string
 	MissingBase bool
 	Comparison  *service.Comparison
+	TooLarge    bool
 	// Stack is the one a new pull request would join, with itself on top. The Compare page leaves it nil: it opens nothing.
 	Stack   *components.StackChain
 	Symbols components.DiffSymbols

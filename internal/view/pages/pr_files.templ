@@ -46,7 +46,9 @@ templ PullFiles(data view.PullFilesData) {
 }
 
 templ pullFilesBody(data view.PullFilesData) {
-	if data.LoadError {
+	if data.TooLarge {
+		@components.EmptyState("This pull request changes too many files to show here. Fetch its branch with git to see its changes.")
+	} else if data.LoadError {
 		@components.EmptyState("The diff couldn't be loaded. Reload the page to try again.")
 	} else if data.Unavailable {
 		@components.EmptyState("Diff unavailable after merge. This pull request merged before its changes were recorded, and its branches no longer show them.")

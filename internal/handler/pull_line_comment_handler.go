@@ -440,7 +440,7 @@ func (h *Handler) ApplySuggestion(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusConflict, branchMovedMsg)
 			return
 		}
-		if errors.Is(err, service.ErrSuggestionLFS) {
+		if errors.Is(err, service.ErrSuggestionLFS) || errors.Is(err, service.ErrTreeTooLarge) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
@@ -574,7 +574,7 @@ func (h *Handler) ApplySuggestionBatch(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		case errors.Is(err, service.ErrRefMoved):
 			writeError(w, http.StatusConflict, branchMovedMsg)
-		case errors.Is(err, service.ErrSuggestionConflict), errors.Is(err, service.ErrSuggestionLFS):
+		case errors.Is(err, service.ErrSuggestionConflict), errors.Is(err, service.ErrSuggestionLFS), errors.Is(err, service.ErrTreeTooLarge):
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		default:
 			writeError(w, http.StatusInternalServerError, "failed to apply suggestions: "+err.Error())

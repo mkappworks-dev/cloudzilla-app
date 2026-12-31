@@ -272,7 +272,7 @@ func (s *CodeService) linesByEmail(ctx context.Context, v RefView, ref string, b
 }
 
 func countLines(ctx context.Context, repo *gogit.Repository, c *object.Commit) (n lineCount) {
-	changes, err := firstParentChanges(ctx, c)
+	changes, err := firstParentChanges(ctx, repo, c)
 	if err != nil {
 		return n
 	}
@@ -428,11 +428,11 @@ func (s *CodeService) GetCodeFrequency(ctx context.Context, v RefView) ([]CodeFr
 		if _, ok := buckets[ws]; !ok {
 			buckets[ws] = &weekStat{}
 		}
-		fileStats, err := c.Stats()
+		patch, err := firstParentPatch(ctx, repo, c)
 		if err != nil {
-			return nil
+			return ctx.Err()
 		}
-		for _, fs := range fileStats {
+		for _, fs := range patch.Stats() {
 			buckets[ws].add += fs.Addition
 			buckets[ws].del += fs.Deletion
 		}

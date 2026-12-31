@@ -249,6 +249,9 @@ func (s *CodeService) APICommitDetail(ctx context.Context, v RefView, ref string
 	if err != nil {
 		return nil, err
 	}
+	if detail.DiffTooLarge {
+		return nil, ErrTreeTooLarge
+	}
 	return &APICommitDetail{
 		APICommit: apiCommit(commit),
 		Additions: detail.TotalAdded,
@@ -280,7 +283,7 @@ func (s *CodeService) APICompare(ctx context.Context, v, headView RefView, base,
 	if err != nil {
 		return nil, err
 	}
-	diff, err := diffCommits(repo, baseCommit, headCommit)
+	diff, err := diffCommits(ctx, repo, baseCommit, headCommit)
 	if err != nil {
 		return nil, err
 	}

@@ -80,7 +80,7 @@ func (s *SecretScanService) recheckAlerts(ctx context.Context, repoID int64, st 
 			return 0, err
 		}
 	}
-	r := &recheck{st: st, rules: rules, repoID: repoID, maxBytes: s.cfg.MaxBlobBytes, files: map[blobAt]map[string]struct{}{}}
+	r := &recheck{st: st, rules: rules, repoID: repoID, maxBytes: s.cfg.MaxBlobBytes, files: map[pathKey]map[string]struct{}{}}
 	for _, a := range alerts {
 		// Its value was a live token of this instance, whatever the rules say.
 		if a.SecretType == model.SecretTypeCloudzillaToken {
@@ -113,7 +113,7 @@ type recheck struct {
 	rules    *secretscan.Ruleset
 	repoID   int64
 	maxBytes int
-	files    map[blobAt]map[string]struct{}
+	files    map[pathKey]map[string]struct{}
 }
 
 // stillFound is also true when a location can no longer be read: nothing then shows that its secret was never one.
@@ -142,7 +142,7 @@ func (r *recheck) hashesIn(commit plumbing.Hash, path string) (map[string]struct
 	if err != nil || f.Size > int64(r.maxBytes) {
 		return nil, false
 	}
-	at := blobAt{f.Hash, path}
+	at := pathKeyOf(path, f.Hash)
 	if found, ok := r.files[at]; ok {
 		return found, found != nil
 	}

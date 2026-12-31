@@ -45,7 +45,9 @@ type SecretScanService struct {
 	cfg      config.SecretScanningConfig
 	wake     chan struct{}
 	// How often a running scan saves how far it is.
-	saveEvery time.Duration
+	saveEvery     time.Duration
+	maxRemembered int
+	maxOpenBytes  int
 }
 
 func NewSecretScanService(scans *store.SecretScanStore, repos *store.RepoStore, alerts *SecretAlertService, notifier SecretScanNotifier,
@@ -66,7 +68,7 @@ func NewSecretScanService(scans *store.SecretScanStore, repos *store.RepoStore, 
 		cfg.BackfillMaxBlobs = defaultSecretScanning().BackfillMaxBlobs
 	}
 	return &SecretScanService{scans: scans, repos: repos, alerts: alerts, notifier: notifier, git: git, cfg: cfg,
-		wake: make(chan struct{}, 1), saveEvery: scanSaveInterval}
+		wake: make(chan struct{}, 1), saveEvery: scanSaveInterval, maxRemembered: maxRemembered, maxOpenBytes: maxOpenTreeBytes}
 }
 
 func (s *SecretScanService) WithTokenResolver(r SecretTokenResolver) *SecretScanService {
@@ -166,7 +168,7 @@ func (s *SecretScanService) scanHistory(ctx context.Context, repo *model.Reposit
 	save func(model.SecretScanProgress) error) (*historyWalk, error) {
 	w := &historyWalk{
 		svc: s, repo: repo, st: st, save: save, next: from.Next, incomplete: from.Next != nil && from.Incomplete,
-		trees: map[scannedAt]struct{}{}, blobs: map[scannedAt]struct{}{}, diffs: map[diffedAt]struct{}{},
+		trees: map[scannedAt]struct{}{}, blobs: map[scannedAt]struct{}{}, diffs: map[pathKey]struct{}{},
 	}
 	// Not rulesOrDefault: nothing scans again after a history scan, so it fails and is retried.
 	w.rules = secretscan.Default()

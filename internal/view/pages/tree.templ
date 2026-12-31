@@ -120,7 +120,7 @@ templ Tree(data view.TreeData) {
 				</section>
 			}
 			</div>
-			@FileFinderResults(data.Owner, data.RepoName, data.Ref, data.AllFiles)
+			@FileFinderResults(data.Owner, data.RepoName, data.Ref, data.AllFiles, data.FilesTruncated)
 		</div>
 		@components.SymbolBox(data.Symbols.URL != "")
 	}

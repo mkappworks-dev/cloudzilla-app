@@ -625,7 +625,7 @@ func Repo(data view.RepoData) templ.Component {
 					}
 				}
 			}
-			templ_7745c5c3_Err = FileFinderResults(data.Owner, data.RepoName, data.Repo.DefaultBranch, data.AllFiles).Render(ctx, templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = FileFinderResults(data.Owner, data.RepoName, data.Repo.DefaultBranch, data.AllFiles, data.FilesTruncated).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"html/template"
 	"strings"
@@ -87,6 +88,8 @@ type CommitDetail struct {
 	Files        []FileDiff
 	TotalAdded   int
 	TotalDeleted int
+	// DiffTooLarge leaves Files and the totals empty.
+	DiffTooLarge bool
 	Signature    SignatureResult
 }
 
@@ -195,7 +198,11 @@ func (s *CodeService) loadCommit(ctx context.Context, v RefView, sha string) (*C
 		parentHashes = append(parentHashes, ph.String())
 	}
 
-	patch, err := firstParentPatch(context.Background(), commit)
+	patch, err := firstParentPatch(ctx, repo, commit)
+	tooLarge := errors.Is(err, ErrTreeTooLarge)
+	if tooLarge {
+		patch, err = &object.Patch{}, nil
+	}
 	if err != nil {
 		return nil, nil, err
 	}
@@ -270,6 +277,7 @@ func (s *CodeService) loadCommit(ctx context.Context, v RefView, sha string) (*C
 		Files:        files,
 		TotalAdded:   totalAdded,
 		TotalDeleted: totalDeleted,
+		DiffTooLarge: tooLarge,
 	}, commit, nil
 }
 
