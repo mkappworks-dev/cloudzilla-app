@@ -45,6 +45,7 @@ func TestAuditAddress_IsRecordedForWhatAPersonDid(t *testing.T) {
 		{model.AuditActionPullReveal, sends(http.MethodPost, p.api("/pulls/%d/reveal", closed), nil)},
 		{model.AuditActionPrivateBranchMakeVisible, sends(http.MethodPost, p.api("/invite-lists/%d/make-visible", p.list.ID), nil)},
 		{model.AuditActionPrivateBranchMakePrivate, sends(http.MethodPost, p.api("/branches/make-private?name=%s", hiddenBranch), nil)},
+		{model.AuditActionPrivateBranchCreate, posts(p.api("/branches"), url.Values{"name": {"quiet"}, "private": {"true"}})},
 		{model.AuditActionCISourceSharing, posts(settings+"/ci/sharing", url.Values{"share_ci_sources": {"on"}})},
 		{model.AuditActionCIEnvironmentCreate, posts(settings+"/environments", url.Values{"name": {"production"}})},
 	} {
