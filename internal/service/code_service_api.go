@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -61,28 +62,33 @@ type APIFileChange struct {
 	Additions        int    `json:"additions"`
 	Deletions        int    `json:"deletions"`
 	Binary           bool   `json:"binary"`
+	TooLarge         bool   `json:"too_large,omitempty"`
 }
 
 type APICommitDetail struct {
 	APICommit
-	Additions int             `json:"additions"`
-	Deletions int             `json:"deletions"`
-	Files     []APIFileChange `json:"files"`
+	Additions int `json:"additions"`
+	Deletions int `json:"deletions"`
+	// TooLarge says a file was not counted, so the totals are too low.
+	TooLarge bool            `json:"too_large,omitempty"`
+	Files    []APIFileChange `json:"files"`
 }
 
 type APIComparison struct {
-	Status       string          `json:"status"`
-	AheadBy      int             `json:"ahead_by"`
-	BehindBy     int             `json:"behind_by"`
-	BaseSHA      string          `json:"base_sha"`
-	HeadSHA      string          `json:"head_sha"`
-	MergeBaseSHA string          `json:"merge_base_sha,omitempty"`
-	TotalCommits int             `json:"total_commits"`
-	Commits      []APICommit     `json:"commits"`
-	TotalFiles   int             `json:"total_files"`
-	Additions    int             `json:"additions"`
-	Deletions    int             `json:"deletions"`
-	Files        []APIFileChange `json:"files"`
+	Status       string      `json:"status"`
+	AheadBy      int         `json:"ahead_by"`
+	BehindBy     int         `json:"behind_by"`
+	BaseSHA      string      `json:"base_sha"`
+	HeadSHA      string      `json:"head_sha"`
+	MergeBaseSHA string      `json:"merge_base_sha,omitempty"`
+	TotalCommits int         `json:"total_commits"`
+	Commits      []APICommit `json:"commits"`
+	TotalFiles   int         `json:"total_files"`
+	Additions    int         `json:"additions"`
+	Deletions    int         `json:"deletions"`
+	// TooLarge says a file was not counted, which may be one past the end of Files.
+	TooLarge bool            `json:"too_large,omitempty"`
+	Files    []APIFileChange `json:"files"`
 }
 
 type APIContentEntry struct {
@@ -133,10 +139,12 @@ func apiCommit(c *object.Commit) APICommit {
 	}
 }
 
+func isTooLarge(f FileDiff) bool { return f.TooLarge }
+
 func apiFileChanges(files []FileDiff) []APIFileChange {
 	out := make([]APIFileChange, len(files))
 	for i, f := range files {
-		c := APIFileChange{Filename: f.DisplayPath(), Additions: f.Added, Deletions: f.Deleted, Binary: f.IsBinary, Status: "modified"}
+		c := APIFileChange{Filename: f.DisplayPath(), Additions: f.Added, Deletions: f.Deleted, Binary: f.IsBinary && !f.TooLarge, TooLarge: f.TooLarge, Status: "modified"}
 		switch {
 		case f.IsNew:
 			c.Status = "added"
@@ -250,12 +258,13 @@ func (s *CodeService) APICommitDetail(ctx context.Context, v RefView, ref string
 		return nil, err
 	}
 	if detail.DiffTooLarge {
-		return nil, ErrTreeTooLarge
+		return nil, ErrDiffTooLarge
 	}
 	return &APICommitDetail{
 		APICommit: apiCommit(commit),
 		Additions: detail.TotalAdded,
 		Deletions: detail.TotalDeleted,
+		TooLarge:  slices.ContainsFunc(detail.Files, isTooLarge),
 		Files:     apiFileChanges(detail.Files),
 	}, nil
 }
@@ -283,7 +292,7 @@ func (s *CodeService) APICompare(ctx context.Context, v, headView RefView, base,
 	if err != nil {
 		return nil, err
 	}
-	diff, err := diffCommits(ctx, repo, baseCommit, headCommit)
+	diff, err := readPullDiff(ctx, repo, baseCommit, headCommit, countChanges)
 	if err != nil {
 		return nil, err
 	}
@@ -298,6 +307,7 @@ func (s *CodeService) APICompare(ctx context.Context, v, headView RefView, base,
 		TotalFiles:   len(diff.Files),
 		Additions:    diff.TotalAdded,
 		Deletions:    diff.TotalDeleted,
+		TooLarge:     slices.ContainsFunc(diff.Files, isTooLarge),
 	}
 	switch {
 	case len(ahead) == 0 && len(behind) == 0:

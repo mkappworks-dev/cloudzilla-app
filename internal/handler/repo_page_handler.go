@@ -931,6 +931,8 @@ func (h *Handler) PageCommit(w http.ResponseWriter, r *http.Request) {
 	}
 	userID := viewerOf(r)
 
+	r, free := holdDiffSlot(r)
+	defer free()
 	commit, err := h.Services.Code.GetVerifiedCommit(r.Context(), refs, sha)
 	if err != nil {
 		h.NotFound(w, r)

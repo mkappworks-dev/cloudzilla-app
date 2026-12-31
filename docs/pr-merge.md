@@ -443,7 +443,8 @@ regions become hunks, and a file with none is `MergedAutomatically` (as is one b
 
 A conflict the page can't express is reported as `PullConflicts.Unresolvable` (its path and cause) and the merge box
 keeps the command steps: a file against a directory, a symlink or submodule, a text file over 1 MiB, more than 50
-conflicting files, and branches with no common history. Reading writes nothing to the repository.
+conflicting files, conflicting text files over 20 MiB or 500,000 lines together (all three versions), and branches with
+no common history. Reading writes nothing to the repository.
 
 `POST /api/v1/repos/{o}/{r}/pulls/{n}/resolve-conflicts` (`CodeService.ResolvePullConflicts`) commits the resolution:
 one merge commit on the head branch, parents head then base, authored by the caller, message
@@ -563,8 +564,8 @@ moves both. A review from before the migration falls back to the merge base of t
 `CodeService.ChangedSince` compares each file of the diff in the two trees by object id and mode, so a push that puts
 the reviewed content back, or a restack that keeps it, changes nothing, and a base branch merged into the head counts
 when it changed a file of the diff. A file that was in the reviewed diff and has left it counts too (`Dropped`), unless
-its changes landed on the base. The paths come from the diff the tab already reads (`DiffStats.Files`, or the files on
-Files changed).
+its changes landed on the base. The paths come from the diff the tab already reads (`PullFiles`, or the files on Files
+changed).
 
 The result (`view.SinceReview`) gives the "N changed" tag on Files changed, where it stands in for the total, the
 sidebar row, the filter in the side panel and "Since your review" in the [changes menu](#which-changes-show). A review

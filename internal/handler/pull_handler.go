@@ -154,12 +154,12 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 	go h.Services.Event.Record(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventPROpened, map[string]any{"number": pr.Number, "title": pr.Title})
 
 	go func(ctx context.Context, owner, repoName string, pr *model.PullRequest, defaultBranch string) {
-		diff, err := h.Services.Code.GetPullDiff(ctx, refs, pr.BaseBranch, pr.HeadRef())
+		files, err := h.Services.Code.PullFiles(ctx, refs, pr.BaseBranch, pr.HeadRef())
 		if err != nil {
 			return
 		}
-		changedFiles := make([]string, 0, len(diff.Files))
-		for _, f := range diff.Files {
+		changedFiles := make([]string, 0, len(files))
+		for _, f := range files {
 			changedFiles = append(changedFiles, f.NewPath)
 		}
 		rules, err := h.Services.Code.GetCodeOwners(ctx, refs, defaultBranch)

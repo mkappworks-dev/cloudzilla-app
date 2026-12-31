@@ -16,7 +16,7 @@ import (
 	czconfig "github.com/mkappworks-dev/cloudzilla-app/internal/config"
 )
 
-func TestPullDiffStats_MatchesGetPullDiff(t *testing.T) {
+func TestPullFiles_MatchesGetPullDiff(t *testing.T) {
 	t.Parallel()
 	svc, work, workDir, bareDir := mergeabilityTestRepo(t, "alice", "stats")
 	renameDefaultToMain(t, work)
@@ -33,9 +33,9 @@ func TestPullDiffStats_MatchesGetPullDiff(t *testing.T) {
 
 	objects := filepath.Join(bareDir, "objects")
 	before := filesUnder(t, objects)
-	stats, err := svc.PullDiffStats(context.Background(), FullViewOf("alice", "stats"), "main", "feature")
+	listed, err := svc.PullFiles(context.Background(), FullViewOf("alice", "stats"), "main", "feature")
 	if err != nil {
-		t.Fatalf("PullDiffStats: %v", err)
+		t.Fatalf("PullFiles: %v", err)
 	}
 	var written []string
 	for path := range filesUnder(t, objects) {
@@ -45,23 +45,25 @@ func TestPullDiffStats_MatchesGetPullDiff(t *testing.T) {
 	}
 	if len(written) > 0 {
 		sort.Strings(written)
-		t.Errorf("PullDiffStats wrote into objects/: %s", strings.Join(written, ", "))
+		t.Errorf("PullFiles wrote into objects/: %s", strings.Join(written, ", "))
 	}
 	// main.txt landed on main after feature branched off, so it isn't counted.
-	if want := (DiffStats{Files: []DiffPaths{{"blob.bin", "blob.bin"}, {"edit.txt", "edit.txt"}, {"empty.txt", "empty.txt"}}, Added: 2, Deleted: 1}); !reflect.DeepEqual(stats, want) {
-		t.Errorf("PullDiffStats = %+v, want %+v", stats, want)
+	if got, want := PathsOf(listed), []DiffPaths{{"blob.bin", "blob.bin"}, {"edit.txt", "edit.txt"}, {"empty.txt", "empty.txt"}}; !reflect.DeepEqual(got, want) {
+		t.Errorf("PullFiles = %+v, want %+v", got, want)
 	}
 
 	diff, err := svc.GetPullDiff(context.Background(), FullViewOf("alice", "stats"), "main", "feature")
 	if err != nil {
 		t.Fatalf("GetPullDiff: %v", err)
 	}
-	got := DiffStats{Added: diff.TotalAdded, Deleted: diff.TotalDeleted}
-	for _, f := range diff.Files {
-		got.Files = append(got.Files, DiffPaths{f.OldPath, f.DisplayPath()})
+	if diff.TotalAdded != 2 || diff.TotalDeleted != 1 {
+		t.Errorf("totals = +%d -%d, want +2 -1", diff.TotalAdded, diff.TotalDeleted)
 	}
-	if !reflect.DeepEqual(got, stats) {
-		t.Errorf("GetPullDiff totals = %+v, PullDiffStats = %+v", got, stats)
+	for i, f := range diff.Files {
+		f.IsBinary, f.Added, f.Deleted, f.Hunks, f.NewLines = false, 0, 0, nil, 0
+		if !reflect.DeepEqual(listed[i], f) {
+			t.Errorf("listed %+v, want %+v", listed[i], f)
+		}
 	}
 }
 

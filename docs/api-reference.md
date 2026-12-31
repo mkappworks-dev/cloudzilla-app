@@ -897,7 +897,9 @@ symlink `content` is the link target. A file over 1 MiB is answered `200` with i
 `{status, ahead_by, behind_by, base_sha, head_sha, merge_base_sha, total_commits, commits, total_files, additions, deletions, files}`.
 `status` is `identical`, `ahead`, `behind` or `diverged`. `commits` are the commits `head` has that `base` lacks, newest
 first, at most 250; `files` is the diff from the merge base, at most 300 entries, with the totals counting all of them.
-A missing `...` is `400`.
+A missing `...` is `400`. Here and on `/commits/:ref`, a file [too large to compare](./code-browser.md#large-diffs) has
+`too_large: true` and is in no count; the answer then has `too_large: true` too, as its totals are too low. Both are
+left out otherwise. A diff too large to count is `422`.
 
 `:head` is a branch of the repository, or `owner/name:branch` of a repository in its fork network that the caller can
 read (`owner/name:` alone is that repository's default branch). The fork is read where it is and nothing is copied. A

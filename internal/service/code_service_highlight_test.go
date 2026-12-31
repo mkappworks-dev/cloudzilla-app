@@ -78,7 +78,7 @@ func commentEditCommit(t *testing.T) (*pullRepo, *CommitDetail) {
 	r := newPullRepo(t)
 	r.commit(t, "main", "main.c", cSource)
 	r.commit(t, "main", "main.c", strings.Replace(cSource, " * line 6", " * line six", 1))
-	detail, err := r.svc.GetCommit(context.Background(), FullViewOf("alice", "pulls"), headOf(t, r, "main"))
+	detail, err := r.svc.GetVerifiedCommit(context.Background(), FullViewOf("alice", "pulls"), headOf(t, r, "main"))
 	if err != nil {
 		t.Fatalf("GetCommit: %v", err)
 	}
@@ -156,7 +156,7 @@ func TestHighlightDiffs_DeletedFileTakesTheOldBlob(t *testing.T) {
 	}
 	pushBranch(t, work, "main")
 
-	detail, err := svc.GetCommit(context.Background(), FullViewOf("alice", "pulls"), head.String())
+	detail, err := svc.GetVerifiedCommit(context.Background(), FullViewOf("alice", "pulls"), head.String())
 	if err != nil {
 		t.Fatalf("GetCommit: %v", err)
 	}
@@ -179,7 +179,7 @@ func TestHighlightDiffs_BinaryFileGetsNoHTML(t *testing.T) {
 	r := newPullRepo(t)
 	r.commit(t, "main", "blob.c", "int x;\x00\x01\n")
 	r.commit(t, "main", "blob.c", "int y;\x00\x02\n")
-	detail, err := r.svc.GetCommit(context.Background(), FullViewOf("alice", "pulls"), headOf(t, r, "main"))
+	detail, err := r.svc.GetVerifiedCommit(context.Background(), FullViewOf("alice", "pulls"), headOf(t, r, "main"))
 	if err != nil {
 		t.Fatalf("GetCommit: %v", err)
 	}
@@ -204,7 +204,7 @@ func TestHighlightDiffs_ContextLinesUseTheNewSide(t *testing.T) {
 	r := newPullRepo(t)
 	r.commit(t, "main", "main.c", body)
 	r.commit(t, "main", "main.c", "/*\n"+body+"*/\n")
-	detail, err := r.svc.GetCommit(context.Background(), FullViewOf("alice", "pulls"), headOf(t, r, "main"))
+	detail, err := r.svc.GetVerifiedCommit(context.Background(), FullViewOf("alice", "pulls"), headOf(t, r, "main"))
 	if err != nil {
 		t.Fatalf("GetCommit: %v", err)
 	}

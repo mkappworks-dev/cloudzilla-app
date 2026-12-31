@@ -26,7 +26,7 @@ func codeReadError(w http.ResponseWriter, r *http.Request, err error) {
 		writeError(w, http.StatusNotFound, "ref not found")
 	case errors.Is(err, service.ErrPathNotFound):
 		writeError(w, http.StatusNotFound, "path not found")
-	case errors.Is(err, service.ErrTreeTooLarge):
+	case service.IsTooLarge(err):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 	default:
 		slog.Error("repo read API failed", "path", r.URL.Path, "error", err)

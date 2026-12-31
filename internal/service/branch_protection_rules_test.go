@@ -440,6 +440,74 @@ func (e *rulesEnv) entriesOf(commit plumbing.Hash) []object.TreeEntry {
 	return tree.Entries
 }
 
+func TestCodeOwnerReview_ARenameNeedsTheOwnersOfBothPaths(t *testing.T) {
+	for name, content := range map[string]string{"small": "one\ntwo\n", "too large to show": strings.Repeat("\n", 100_001)} {
+		t.Run(name, func(t *testing.T) {
+			e := newRulesEnv(t)
+			e.commit(e.signing, "main", "CODEOWNERS", "old.txt @"+e.userName(e.alice)+"\nnew.txt @"+e.userName(e.carol)+"\n")
+			main := e.commit(e.signing, "main", "old.txt", content)
+			e.rule(&model.BranchProtection{Pattern: "main", RequireCodeOwnerReview: true})
+			entries := e.entriesOf(main)
+			for i := range entries {
+				if entries[i].Name == "old.txt" {
+					entries[i].Name = "new.txt"
+				}
+			}
+			head := e.treeOnFeature(main, entries...)
+			pr := e.pull(head)
+			view := service.FullViewOf(e.org, "app")
+			files, err := e.signing.Code.PullFiles(e.ctx, view, "main", "feature")
+			if err != nil || len(files) != 1 || files[0].OldPath != "old.txt" || files[0].NewPath != "new.txt" {
+				t.Fatalf("files = %+v, %v, want one rename", files, err)
+			}
+			for _, owner := range []int64{e.alice, e.carol} {
+				if err := e.checkMerge(pr, head, e.writer, "ff"); !errors.Is(err, service.ErrCodeOwnerReview) || !strings.Contains(err.Error(), "@"+e.userName(owner)) {
+					t.Errorf("before %s approved: %v, want ErrCodeOwnerReview naming them", e.userName(owner), err)
+				}
+				e.approve(owner)
+			}
+			if err := e.checkMerge(pr, head, e.writer, "ff"); err != nil {
+				t.Errorf("both owners approved = %v, want nil", err)
+			}
+		})
+	}
+}
+
+func TestCodeOwnerReview_TooManyChangedFilesBlockTheMerge(t *testing.T) {
+	e := newRulesEnv(t)
+	main := e.commit(e.signing, "main", "CODEOWNERS", "docs/ @"+e.userName(e.alice)+"\n")
+	rule := e.rule(&model.BranchProtection{Pattern: "main", RequireCodeOwnerReview: true, AllowAdminBypass: true})
+	folder := e.object(&object.Tree{Entries: []object.TreeEntry{{Name: "f", Mode: filemode.Regular, Hash: e.entriesOf(main)[0].Hash}}})
+	for range 6 {
+		tree := &object.Tree{}
+		for i := range 10 {
+			tree.Entries = append(tree.Entries, object.TreeEntry{Name: string(rune('a' + i)), Mode: filemode.Dir, Hash: folder})
+		}
+		folder = e.object(tree)
+	}
+	head := e.treeOnFeature(main, object.TreeEntry{Name: "docs", Mode: filemode.Dir, Hash: folder})
+	pr := e.pull(head)
+	e.approve(e.alice)
+
+	if err := e.checkMerge(pr, head, e.writer, "ff"); !errors.Is(err, service.ErrCodeOwnerReview) {
+		t.Errorf("merge = %v, want ErrCodeOwnerReview", err)
+	}
+	blocks, err := e.signing.BranchProtection.MergeBlocks(e.ctx, e.repo.ID, pr, head.String(), "ff", e.writer)
+	if err != nil || len(blocks) != 1 || blocks[0].Kind != service.MergeBlockCodeOwners || blocks[0].Label != "Too many changed files to find their code owners" {
+		t.Errorf("blocks = %+v, %v", blocks, err)
+	}
+	if err := e.checkMerge(pr, head, e.admin, "ff"); err != nil {
+		t.Errorf("admin with bypass on = %v, want nil", err)
+	}
+	rule.AllowAdminBypass = false
+	if err := e.signing.BranchProtection.Update(e.ctx, e.repo.ID, rule); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.checkMerge(pr, head, e.admin, "ff"); !errors.Is(err, service.ErrCodeOwnerReview) {
+		t.Errorf("admin with bypass off = %v, want ErrCodeOwnerReview", err)
+	}
+}
+
 func TestCodeOwnerReview_ASubmoduleNeedsItsOwner(t *testing.T) {
 	e := newRulesEnv(t)
 	first := e.commit(e.signing, "main", "CODEOWNERS", "lib @"+e.userName(e.alice)+"\n")

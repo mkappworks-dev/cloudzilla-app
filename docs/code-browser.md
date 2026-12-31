@@ -98,6 +98,23 @@ A diff holds at most 300,000 changed entries. A moved file whose content didn't 
 file that was also edited does only while at most 500 files were added and 500 deleted, and they hold 512 MiB or less;
 past that it shows as one deleted and one added file.
 
+### Large diffs
+
+A diff is read and compared one file at a time (`diffBudget`).
+
+| Limit                                                                   | Past it                                                                                              |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 10,000 files, 100,000 lines with the unchanged ones around them, 20 MiB | A page loads and says so in place of the diff. The API and `.patch` hold more                        |
+| 512 MiB read, both sides together, or 10 s                              | The same on a page, 422 from the API, 413 for `.patch` and `.diff`; statistics count no lines        |
+| One file: 20 MiB on a side, 1,000,000 lines on both together, or 5 s    | The file is listed without its lines, and the API marks it `too_large`; 413 for `.patch` and `.diff` |
+
+Two diffs over 5,000 files, 2 MiB or 20,000 lines are read at a time. Others wait while their request lives; smaller
+ones never do. A page gives its slot back before it is sent, so a slow connection doesn't hold one.
+
+`CodeService.PullFiles` lists the files of a pull request without reading them, so the 300,000 changed entries above are
+its only limit. The code owner check, code owner suggestions, the review import and the counts on the tabs use it. When
+the files can't be listed, the code owner check blocks the merge.
+
 ### Last commit of an entry
 
 `ListEntriesWithLastCommit` caches for 60s per repo ID, resolved commit and dir, so a new commit, or a new repo that
@@ -409,8 +426,8 @@ read access (the same 404 otherwise). The response is `text/plain; charset=utf-8
 `<repo>-<short sha>.patch` (or `.diff`), with the raw files' `nosniff` and sandbox CSP, and the headers are set only
 once the patch is written, so a 404 carries none of them. A download counts against the `archive` rate-limit resource
 and lifts the server's read and write deadlines, as the zip does. A commit whose changed blobs add up to more than 50 MB
-(both sides, read from the object headers before any diffing) is refused with a 413, since go-git holds every changed
-blob in memory while it builds the patch; the patch then streams to the response rather than being buffered.
+(both sides, read from the object headers before any diffing) is refused with a 413. Every file is compared once before
+the first byte, for the diffstat and the [limits](#large-diffs), and again as the patch streams to the response.
 
 ---
 
@@ -519,8 +536,7 @@ checks every emitted colour.
 
 - **Where:** `GetBlob` and `GetBlame` fill `CodeLine.HTML`/`BlameLine.HTML`; the gist page and `internal/markdown`
   (fenced blocks in a known language) call `highlight.BlockWithin` against a per-page or per-document `Budget`. Diffs
-  are highlighted only when a page calls `CodeService.HighlightDiffs`: `GetCommit` and `GetPullDiff` also serve
-  post-receive stats and CODEOWNERS, which must not pay for it.
+  are highlighted only when a page calls `CodeService.HighlightDiffs`.
 - **Diffs** highlight both sides' whole blobs and map lines by number, because a hunk can start inside a block comment.
   A line gets HTML only when the blob's line equals `DiffLine.Content`; anything else renders plain.
 - **Caps:** sources over 512 KiB, calls over 500 ms, and diff pages past 4 MiB / 2 s render plain. Markdown highlighting

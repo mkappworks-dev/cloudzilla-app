@@ -19,14 +19,18 @@ templ CommitFileDiff(f service.FileDiff, id string, collapsed bool, names compon
 					}
 				</span>
 				<span class="ml-auto shrink-0 font-mono text-xs">
-					if f.IsBinary {
+					if f.TooLarge {
+						<span class="text-muted-foreground">too large</span>
+					} else if f.IsBinary {
 						<span class="text-muted-foreground">binary</span>
 					} else {
 						@components.DiffCounts(f.Added, f.Deleted)
 					}
 				</span>
 			</summary>
-			if f.IsBinary {
+			if f.TooLarge {
+				<div class="px-4 py-3 text-sm text-muted-foreground italic">File too large to compare here</div>
+			} else if f.IsBinary {
 				<div class="px-4 py-3 text-sm text-muted-foreground italic">Binary files differ</div>
 			} else if len(f.Hunks) == 0 {
 				<div class="px-4 py-3 text-sm text-muted-foreground italic">No changes</div>

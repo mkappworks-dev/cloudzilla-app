@@ -161,7 +161,6 @@ func TestTreeTooLarge(t *testing.T) {
 			_, err := code.Compare(ctx, v, FullViewOf("", ""), "main", "large")
 			return err
 		},
-		"API commit": func(ctx context.Context) error { _, err := code.APICommitDetail(ctx, v, large.String()); return err },
 		"fingerprint": func(ctx context.Context) error {
 			_, err := diffFingerprint(ctx, git, b, l)
 			return err
@@ -182,6 +181,9 @@ func TestTreeTooLarge(t *testing.T) {
 	}
 	if d, err := code.GetVerifiedCommit(t.Context(), v, large.String()); err != nil || !d.DiffTooLarge || len(d.Files) != 0 {
 		t.Errorf("commit = %+v, %v", d, err)
+	}
+	if _, err := code.APICommitDetail(t.Context(), v, large.String()); !errors.Is(err, ErrDiffTooLarge) {
+		t.Errorf("API commit: %v, want ErrDiffTooLarge", err)
 	}
 	if _, truncated, err := treeChangedPaths(t.Context(), git, b, l); err != nil || !truncated {
 		t.Errorf("changed paths: truncated = %v, %v", truncated, err)
@@ -470,30 +472,6 @@ func TestDiffTrees_Renames(t *testing.T) {
 	}
 	if renamed, others := diff(501); renamed != 1 || others != 2*501 {
 		t.Errorf("many files: %d renamed, %d others; want the exact move only", renamed, others)
-	}
-}
-
-func TestCheckDiffSize_CountsCopiesOfAFile(t *testing.T) {
-	st := memory.NewStorage()
-	big := putBlob(t, st, strings.Repeat("x", 60<<20))
-	tree := &object.Tree{}
-	for i := range 6 {
-		tree.Entries = append(tree.Entries, object.TreeEntry{Name: fmt.Sprintf("f%d", i), Mode: filemode.Regular, Hash: big})
-	}
-	now, err := object.GetTree(st, putObject(t, st, tree))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := checkDiffSize(t.Context(), st, nil, now); !errors.Is(err, ErrTreeTooLarge) {
-		t.Errorf("6 copies: %v", err)
-	}
-	now.Entries = now.Entries[:5]
-	now, err = object.GetTree(st, putObject(t, st, &object.Tree{Entries: now.Entries}))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := checkDiffSize(t.Context(), st, nil, now); err != nil {
-		t.Errorf("5 copies: %v", err)
 	}
 }
 

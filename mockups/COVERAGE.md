@@ -158,8 +158,8 @@ Mocks show the happy path. These real states are not drawn:
   have no mock.
 - **Other workflows.** Pull-mirror settings, a pending transfer, home load warnings, and PR diff error states.
 - **Too large to show.** The line in place of the diff on a commit, a pull request, the compare page and New pull
-  request, the merge box that says to merge with git, and the note under the file finder when it searches only the first
-  files.
+  request, the line in place of one file's changes, the merge box that says to merge with git, and the note under the
+  file finder when it searches only the first files.
 - **Admin mode.** `admin_mode.html` draws the page in both states (add `?admin_mode=1` for the running one), and any
   mock with `?admin_mode=1` or `data-admin-mode` on `#cz-header` shows the "Acting as instance admin" banner and drops
   "Enter admin mode" from the user menu. `forbidden.html` draws the 403 page, with the superadmin hint behind

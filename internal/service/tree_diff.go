@@ -13,9 +13,6 @@ import (
 const (
 	// go-git keeps over 1 KB per change.
 	maxDiffEntries = 300_000
-	// A patch holds the content of a file once for every path it changed at. Files that differ are not counted: the
-	// repository really holds those.
-	maxDiffRepeatedBytes = 256 << 20
 
 	// go-git compares every added file with every deleted one and reads the added one each time. Past these limits,
 	// which take it about 10 s, only files moved without an edit show as renamed.
@@ -27,16 +24,29 @@ const (
 
 // diffTrees is go-git's diff with limits. Either tree may be nil.
 func diffTrees(ctx context.Context, st storer.EncodedObjectStorer, old, now *object.Tree, renames bool) (object.Changes, error) {
-	if err := checkDiffSize(ctx, st, old, now); err != nil {
+	ctx, free := HoldDiffSlot(ctx)
+	defer free()
+	n, err := changedEntryCount(ctx, st, old, now)
+	if err != nil {
 		return nil, err
+	}
+	if n > smallDiffFiles {
+		if err := takeDiffSlot(ctx); err != nil {
+			return nil, err
+		}
 	}
 	changes, err := object.DiffTreeWithOptions(ctx, old, now, nil)
 	if err != nil || !renames {
 		return changes, err
 	}
+	return pairRenames(ctx, st, changes)
+}
+
+func pairRenames(ctx context.Context, st storer.EncodedObjectStorer, changes object.Changes) (object.Changes, error) {
 	exact := *object.DefaultDiffTreeOptions
 	exact.OnlyExactRenames, exact.RenameLimit = true, maxExactRenamePairs
-	if changes, err = object.DetectRenames(changes, &exact); err != nil {
+	changes, err := object.DetectRenames(changes, &exact)
+	if err != nil {
 		return nil, err
 	}
 	if ok, err := mayCompareContents(ctx, st, changes); err != nil || !ok {
@@ -45,50 +55,12 @@ func diffTrees(ctx context.Context, st storer.EncodedObjectStorer, old, now *obj
 	return object.DetectRenames(changes, nil)
 }
 
-func checkDiffSize(ctx context.Context, st storer.EncodedObjectStorer, old, now *object.Tree) error {
+// changedEntryCount fails when there are more than a diff may hold.
+func changedEntryCount(ctx context.Context, st storer.EncodedObjectStorer, old, now *object.Tree) (int, error) {
 	b := newWalkBudget(ctx, st)
 	b.entries = maxDiffEntries
-	left := int64(maxDiffRepeatedBytes)
-	repeats := func(seen repeatedSizes, e object.TreeEntry) error {
-		if !e.Mode.IsFile() {
-			return nil
-		}
-		// A file that can't be read is for whoever reads it to report.
-		size, _ := seen.next(st, e.Hash)
-		if left -= size; left < 0 {
-			return ErrTreeTooLarge
-		}
-		return nil
-	}
-	gone, came := repeatedSizes{}, repeatedSizes{}
-	return b.walkChanges(treeHash(old), treeHash(now), func(o, n object.TreeEntry) (bool, error) {
-		if err := repeats(gone, o); err != nil {
-			return false, err
-		}
-		return true, repeats(came, n)
-	})
-}
-
-// repeatedSizes reads the size of a file only once it comes up a second time.
-type repeatedSizes map[plumbing.Hash]int64
-
-// next returns 0 the first time it gets h, and the size of the file after that.
-func (r repeatedSizes) next(st storer.EncodedObjectStorer, h plumbing.Hash) (int64, error) {
-	const unread = -1
-	size, again := r[h]
-	if !again {
-		r[h] = unread
-		return 0, nil
-	}
-	if size != unread {
-		return size, nil
-	}
-	size, err := objectSize(st, h)
-	if err != nil {
-		return 0, err
-	}
-	r[h] = size
-	return size, nil
+	err := b.walkChanges(treeHash(old), treeHash(now), func(_, _ object.TreeEntry) (bool, error) { return true, nil })
+	return maxDiffEntries - b.entries, err
 }
 
 func treeHash(t *object.Tree) plumbing.Hash {
@@ -129,19 +101,14 @@ func mayCompareContents(ctx context.Context, st storer.EncodedObjectStorer, chan
 	return true, ctx.Err()
 }
 
-func diffCommitTrees(ctx context.Context, st storer.EncodedObjectStorer, from, to *object.Commit) (*object.Patch, object.Changes, error) {
+func commitChanges(ctx context.Context, st storer.EncodedObjectStorer, from, to *object.Commit) (object.Changes, error) {
 	old, err := from.Tree()
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	now, err := to.Tree()
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	changes, err := diffTrees(ctx, st, old, now, true)
-	if err != nil {
-		return nil, nil, err
-	}
-	patch, err := changes.PatchContext(ctx)
-	return patch, changes, err
+	return diffTrees(ctx, st, old, now, true)
 }

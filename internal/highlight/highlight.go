@@ -95,6 +95,13 @@ func BudgetFrom(ctx context.Context) *Budget {
 	return b
 }
 
+// For callers to stop early: finding a file's lexer takes about 1 ms and isn't charged.
+func (b *Budget) Over() bool {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.bytes <= 0 || !now().Before(b.deadline)
+}
+
 func LinesWithin(b *Budget, filename, src string) []template.HTML {
 	lexer := fileLexer(filename, src)
 	deadline, ok := b.charge(lexer, src)
