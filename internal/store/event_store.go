@@ -40,7 +40,7 @@ func subjectOf(e *model.Event) (issue, pull *int) {
 	return nil, nil
 }
 
-// Record drops an event about a private pull request, or about an item or comment deleted since, and leaves e.ID at 0.
+// Record drops an event about a private pull request, a push to a private branch, or about an item or comment deleted since, and leaves e.ID at 0.
 func (s *EventStore) Record(ctx context.Context, e *model.Event) error {
 	payload := e.Payload
 	if len(payload) == 0 {
@@ -49,11 +49,13 @@ func (s *EventStore) Record(ctx context.Context, e *model.Event) error {
 	issue, pull := subjectOf(e)
 	err := s.db.QueryRowContext(ctx,
 		`INSERT INTO events (actor_id, actor_name, repo_id, repo_name, owner_name, event_type, payload, issue_id, comment_id, pull_id)
-		 SELECT $1::bigint, $2, $3::bigint, $4, $5, $6, $7::jsonb,
+		 SELECT $1::bigint, $2, $3::bigint, $4, $5, $6::text, $7::jsonb,
 		        (SELECT i.id FROM issues i WHERE i.repo_id = $3::bigint AND i.number = $9::int), $10::bigint,
 		        (SELECT p.id FROM pull_requests p WHERE p.repo_id = $3::bigint AND p.number = $8::int)
 		 WHERE NOT EXISTS (SELECT 1 FROM pull_requests p WHERE p.repo_id = $3::bigint AND p.number = $8::int
 		                     AND (p.head_list_id IS NOT NULL OR p.base_list_id IS NOT NULL))
+		   AND ($6 <> 'push' OR NOT EXISTS (SELECT 1 FROM private_branches b WHERE b.repo_id = $3::bigint
+		                     AND b.name = $7::jsonb->>'branch' AND b.deleted_at IS NULL))
 		   AND ($9::int IS NULL OR EXISTS (SELECT 1 FROM issues i WHERE i.repo_id = $3::bigint AND i.number = $9::int))
 		   AND ($8::int IS NULL OR EXISTS (SELECT 1 FROM pull_requests p WHERE p.repo_id = $3::bigint AND p.number = $8::int))
 		 RETURNING id`,
