@@ -49,6 +49,15 @@ type refMove struct {
 	// Whether the branch is private, or was until this delete.
 	private bool
 	settle  func(moved bool)
+	unlock  func()
+}
+
+// release lets go of the lock without settling, for a panic: whether the ref moved isn't known then, and undoing the row
+// of a branch that was written would show it to everybody. It does nothing after settle.
+func (m refMove) release() {
+	if m.unlock != nil {
+		m.unlock()
+	}
 }
 
 // beginMove decides what a ref update does to private commits, and writes the row that hides a new branch before its
@@ -65,13 +74,19 @@ func (s *RefAccessService) beginMove(ctx context.Context, v RefView, git *gogit.
 	}
 	lock := s.moveLock(v.repo.ID)
 	lock.Lock()
+	unlock, decided := sync.OnceFunc(lock.Unlock), false
+	defer func() {
+		if !decided {
+			unlock()
+		}
+	}()
 	m, err := s.decideMove(ctx, v, git, cmd, private)
 	if err != nil {
-		lock.Unlock()
 		return refMove{}, err
 	}
-	return refMove{notice: m.notice, private: m.private, settle: func(moved bool) {
-		defer lock.Unlock()
+	decided = true
+	return refMove{notice: m.notice, private: m.private, unlock: unlock, settle: func(moved bool) {
+		defer unlock()
 		m.settle(moved)
 	}}, nil
 }
@@ -477,6 +492,7 @@ func (s *CodeService) moveRefTold(ctx context.Context, v RefView, repo *gogit.Re
 	if err != nil {
 		return false, err
 	}
+	defer m.release()
 	err = move()
 	m.settle(err == nil)
 	return m.private, err
