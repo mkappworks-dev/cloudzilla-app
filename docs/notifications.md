@@ -81,8 +81,12 @@ sync error. Neither names a thread, so their inbox rows can't be unsubscribed fr
 failure streak at `/admin/mirrors` ([repo-mirrors](./repo-mirrors.md)).
 
 `branch_invite` goes through `NotifyBranchInvite`, called by `InviteListService` for each person who is added to a list,
-by an invite or because they had pushed to a branch that becomes private. Inviting somebody again sends nothing. Its
-subject is the list, and the row names the first branch on it.
+by an invite or because they had pushed to a branch that becomes private. Inviting somebody who is on the list sends
+nothing. Its subject is the list, and the row names the first branch on it.
+
+`deletion_requested` and `branch_invite` can be caused again by taking the request or the invite back. If the recipient
+was told about the same item in the last 24 hours, that row returns to the top of their inbox as unread
+(`NotificationStore.Renew`), and no second row or email is sent.
 
 `deployment_review` goes through `NotifyDeploymentReview` in the same file, once per environment and attempt of a Run.
 It skips reviewers who started the Run where the environment stops them from approving it.

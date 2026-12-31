@@ -339,10 +339,21 @@ func (h *Handler) homeBranches(ctx context.Context, userID int64) ([]view.HomeBr
 	if err != nil {
 		return nil, err
 	}
+	repoIDs := make([]int64, len(pushed))
+	for i, p := range pushed {
+		repoIDs[i] = p.RepoID
+	}
+	open, err := h.Services.Contribution.MayOpenPulls(ctx, userID, repoIDs)
+	if err != nil {
+		return nil, err
+	}
 	var out []view.HomeBranch
 	for _, p := range pushed {
 		if len(out) == homeBranchLimit {
 			break
+		}
+		if !slices.Contains(open, p.RepoID) {
+			continue
 		}
 		repo, err := h.Services.Repo.Get(ctx, p.OwnerName, p.RepoName)
 		if err != nil {

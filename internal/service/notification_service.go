@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -32,11 +33,28 @@ func (s *NotificationService) WithThreadSubscriptions(t *ThreadSubscriptionServi
 	return s
 }
 
+const repeatWindow = 24 * time.Hour
+
+// repeatable says whether one person can cause this notification again and again by taking back what caused it.
+func repeatable(t model.NotificationType) bool {
+	return t == model.NotifDeletionRequested || t == model.NotifBranchInvite
+}
+
 // Read access is checked here, not when the user watched or authored the subject: a watch or an authorship outlives a
 // revoked collaborator role or org ownership.
+// It reports whether the user has a new notification, to be emailed too.
 func (s *NotificationService) create(ctx context.Context, repo *model.Repository, n *model.Notification) bool {
 	if !s.canSeeSubject(ctx, repo, n) {
 		return false
+	}
+	if repeatable(n.Type) {
+		renewed, err := s.notifs.Renew(ctx, n, repeatWindow)
+		if err != nil {
+			slog.Error("failed to renew notification", "type", n.Type, "user_id", n.UserID, "repo_id", n.RepoID, "error", err)
+		}
+		if err != nil || renewed {
+			return false
+		}
 	}
 	if err := s.notifs.Create(ctx, n); errors.Is(err, store.ErrNoInbox) {
 		return false

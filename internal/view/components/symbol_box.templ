@@ -35,6 +35,10 @@ templ SymbolBox(enabled bool) {
 			@symbolHeader("", "")
 			<p role="status" class="px-4 py-8 text-center text-[12.5px] text-muted-foreground">This can’t be looked up. It isn’t a name in the code.</p>
 		</template>
+		<template id="symbol-too-large">
+			@symbolHeader("", "")
+			<p role="status" class="px-4 py-8 text-center text-[12.5px] text-muted-foreground">This file is too large to look up its names. The limit is 512 KB.</p>
+		</template>
 		<template id="symbol-find">
 			<header class="sticky top-0 z-10 flex min-h-11 items-center gap-2 border-b border-border bg-card pl-4 pr-2">
 				<h2 id="symbol-box-title" class="sr-only">Find symbol</h2>

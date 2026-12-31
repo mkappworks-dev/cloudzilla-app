@@ -25,7 +25,7 @@ func TestCodeStepRoutes_TurningTwoFactorOffAndOnAgain(t *testing.T) {
 		if got := send("enable", code()); got != "" || !e.enabled(t) {
 			t.Fatalf("enable: profile_error = %q, enabled = %v", got, e.enabled(t))
 		}
-		if got := send("disable", code()); got != "reauth_failed" || !e.enabled(t) {
+		if got := send("disable", code()); got != "reauth_code_used" || !e.enabled(t) {
 			t.Fatalf("disable with the enrolment code: profile_error = %q, enabled = %v", got, e.enabled(t))
 		}
 		now = now.Add(testutil.TOTPPeriod)
@@ -54,7 +54,7 @@ func TestCodeStepRoutes_SignIn(t *testing.T) {
 		t.Fatal("the current code did not start a session")
 	}
 	rr := e.verify(url.Values{"code": {code}}, e.pending(t))
-	bodyHas(t, rr, "Invalid code")
+	bodyHas(t, rr, "Each code works once. Wait for the next one")
 	now = now.Add(testutil.TOTPPeriod)
 	if !signedIn(testutil.TOTPCodeAt(t, testutil.TestTOTPSecret, now)) {
 		t.Error("the next code did not start a session")

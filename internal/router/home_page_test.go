@@ -82,6 +82,31 @@ func TestPageHome_ListsOnlyPushedBranchesThatStillNeedAPullRequest(t *testing.T)
 	}
 }
 
+func TestPageHome_OffersNoPullRequestToSomeoneWhoMayNotOpenOne(t *testing.T) {
+	e := newTransferEnv(t)
+	me, owner := e.account(t), e.account(t)
+	banned, writersOnly, open := e.newRepo(t, owner, false), e.newRepo(t, owner, false), e.newRepo(t, owner, false)
+	for _, repo := range []*model.Repository{banned, writersOnly, open} {
+		e.push(t, repo, me, "feat")
+	}
+	// Without a repository of their own the page shows the first steps instead.
+	e.newRepo(t, me, false)
+	offers := func(repo *model.Repository) bool {
+		return strings.Contains(e.home(t, me.session), "/"+repo.OwnerName+"/"+repo.Name+"/pulls/new?base=main&amp;head=feat")
+	}
+	if !offers(banned) || !offers(writersOnly) || !offers(open) {
+		t.Fatal("a pushed branch is not offered before anything is refused")
+	}
+	testutil.Exec(t, e.db, `INSERT INTO repo_bans (repo_id, user_id) VALUES ($1, $2)`, banned.ID, me.id)
+	testutil.Exec(t, e.db, `INSERT INTO repo_contribution_levels (repo_id, pull_requests) VALUES ($1, 'writers')`, writersOnly.ID)
+	if offers(banned) || offers(writersOnly) {
+		t.Error("offers a pull request that would be refused")
+	}
+	if !offers(open) {
+		t.Error("the open repository's branch is no longer offered")
+	}
+}
+
 func TestPageHome_WorkTabsCountWhatIsYours(t *testing.T) {
 	e := newTransferEnv(t)
 	me, other := e.account(t), e.account(t)

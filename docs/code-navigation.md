@@ -39,8 +39,9 @@ carry no markup and the pages don't grow.
 - **On a file or blame page** a result keeps the branch in the address, unless the branch has moved since.
 
 `GET /{owner}/{repo}/symbols/{sha}` answers with the box's content. It takes `path`, `line` and `col` (UTF-16 units), or
-a `name`; `204` means there is no name there. A person gets 60 lookups a minute. Asking again while the commit is read
-has its own limit of 120. [What one person can use](#what-one-person-can-use) has the limits on parsing.
+a `name`; `204` means there is no name there, and `413` that the file is over the limit of 512 KiB, which the box says.
+A person gets 60 lookups a minute. Asking again while the commit is read has its own limit of 120.
+[What one person can use](#what-one-person-can-use) has the limits on parsing.
 
 ## Searching by part of a name
 

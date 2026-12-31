@@ -16,6 +16,7 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/requester"
 )
 
 type contextKey string
@@ -100,6 +101,10 @@ type OAuthTokenResolver interface {
 	ResolveOAuthToken(ctx context.Context, rawToken string) (*model.User, []string, error)
 }
 
+func withClaims(ctx context.Context, c Claims) context.Context {
+	return requester.WithUser(context.WithValue(ctx, claimsKey, c), c.UserID)
+}
+
 func ClaimsFromContext(ctx context.Context) (Claims, bool) {
 	c, ok := ctx.Value(claimsKey).(Claims)
 	return c, ok
@@ -141,7 +146,7 @@ func Auth(secret, cookieName string, patValidator PATValidator, oauthResolver OA
 				onUnauthorized(w, r)
 				return
 			}
-			ctx := context.WithValue(r.Context(), claimsKey, claims)
+			ctx := withClaims(r.Context(), claims)
 			o.withAdminMode(w, r.WithContext(ctx), claims, cookieName, next)
 		})
 	}
@@ -162,7 +167,7 @@ func OptionalAuth(secret, cookieName string, patValidator PATValidator, oauthRes
 				// A revoked session reads as signed out here, not as an error.
 				if claims, ok := parseSessionJWT(secret, tokenStr); ok {
 					if claims, ok = o.sessionLive(r.Context(), claims); ok {
-						r = r.WithContext(context.WithValue(r.Context(), claimsKey, claims))
+						r = r.WithContext(withClaims(r.Context(), claims))
 						o.withAdminMode(w, r, claims, cookieName, next)
 						return
 					}
@@ -279,7 +284,7 @@ func serveScoped(w http.ResponseWriter, r *http.Request, next http.Handler, clai
 		_, _ = w.Write([]byte(`{"error":"` + TargetRefusal + `"}`))
 		return
 	}
-	next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), claimsKey, claims)))
+	next.ServeHTTP(w, r.WithContext(withClaims(r.Context(), claims)))
 }
 
 func RequireSuperadmin(onForbidden http.HandlerFunc) func(http.Handler) http.Handler {

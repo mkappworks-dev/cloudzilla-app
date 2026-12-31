@@ -161,6 +161,39 @@ func (w *deletionWorld) scanInto(query string, args []any, into ...any) {
 	}
 }
 
+func TestDeletionRequest_AskingAgainRenewsTheNotification(t *testing.T) {
+	w := newDeletionWorld(t)
+	n := w.issue("mine", "", "public").Number
+	told := func(where string) int {
+		return w.scan(`SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND repo_id = $2 AND type = 'deletion_requested' AND `+where, w.repo.OwnerID, w.repo.ID)
+	}
+	askAgain := func() {
+		w.want(w.decide("issues", n, "withdraw", nil, w.stranger), http.StatusSeeOther, "withdraw")
+		w.want(w.ask("issues", n, w.stranger), http.StatusSeeOther, "ask again")
+	}
+	w.want(w.ask("issues", n, w.stranger), http.StatusSeeOther, "ask")
+	testutil.Exec(t, w.db, `UPDATE notifications SET read = TRUE, created_at = NOW() - interval '23 hours' WHERE repo_id = $1`, w.repo.ID)
+	askAgain()
+	if all, fresh := told("TRUE"), told("NOT read AND created_at > NOW() - interval '1 hour'"); all != 1 || fresh != 1 {
+		t.Errorf("%d notifications, %d of them unread and new; want one", all, fresh)
+	}
+
+	second := w.issue("also mine", "", "public").Number
+	w.want(w.ask("issues", second, w.stranger), http.StatusSeeOther, "ask about another")
+	testutil.Exec(t, w.db, `INSERT INTO discussions (repo_id, number, author_id, author_name, category_id, title)
+		SELECT $1, $2, $3, 'x', MIN(id), 'same number' FROM discussion_categories`, w.repo.ID, n, w.strangerID)
+	w.want(w.ask("discussions", n, w.stranger), http.StatusSeeOther, "ask about a discussion with the number of the issue")
+	if all := told("TRUE"); all != 3 {
+		t.Errorf("%d notifications about three items", all)
+	}
+
+	testutil.Exec(t, w.db, `UPDATE notifications SET created_at = NOW() - interval '25 hours' WHERE repo_id = $1`, w.repo.ID)
+	askAgain()
+	if all := told("TRUE"); all != 4 {
+		t.Errorf("%d notifications after a day, want a new one", all)
+	}
+}
+
 func TestDeletionRequest_WithdrawnMayAskAgainAndDeclinedMayNot(t *testing.T) {
 	w := newDeletionWorld(t)
 	issue := w.issue("zqtitlezq", "", "public")

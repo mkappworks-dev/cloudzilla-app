@@ -125,7 +125,7 @@ templ AuditLog(data view.AuditLogData) {
 												<span class="whitespace-nowrap font-mono">{ e.IPAddress }</span>
 											}
 										</p>
-										if details := auditDetails(e.Metadata); len(details) > 0 {
+										if details := auditDetails(e.Action, e.Metadata); len(details) > 0 {
 											<div class="text-xs">
 												@auditDetailList(details)
 											</div>
@@ -155,7 +155,7 @@ templ AuditLog(data view.AuditLogData) {
 										@auditTarget(e)
 									</td>
 									<td class="max-sm:hidden px-4 py-3 text-xs">
-										if details := auditDetails(e.Metadata); len(details) > 0 {
+										if details := auditDetails(e.Action, e.Metadata); len(details) > 0 {
 											@auditDetailList(details)
 										} else {
 											<span class="text-muted-foreground">—</span>

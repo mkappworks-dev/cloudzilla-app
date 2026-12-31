@@ -229,7 +229,8 @@
     var params = new URLSearchParams(q.params);
     if (again) params.set('again', '1');
     fetch(q.url + '?' + params, { signal: q.abort.signal }).then(function (res) {
-      if (res.status === 204) return { template: 'symbol-no-name' };
+      if (res.status === 204) return { template: 'symbol-no-name', silent: true };
+      if (res.status === 413) return { template: 'symbol-too-large' };
       if (res.ok) return res.text().then(function (html) { return { html: html }; });
       if (res.status === 429) return { error: overLimit(res) };
       if (res.status === 404) return { error: 'This commit isn’t available any more.' };
@@ -259,7 +260,7 @@
       }
     }
     if (!q.held) return;
-    if (answer && answer.template && !q.open) { cancel(); return; }
+    if (answer && answer.silent && !q.open) { cancel(); return; }
 
     var focused = b.contains(document.activeElement) && document.activeElement !== b ? document.activeElement.getAttribute('href') || '' : null;
     var opening = !q.open, scrolled = opening ? 0 : b.scrollTop;

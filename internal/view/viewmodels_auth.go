@@ -52,6 +52,7 @@ type TOTPVerifyPageData struct {
 	Next  string
 	// PasskeyOrigin is empty unless the account has a passkey that works here.
 	PasskeyOrigin string
+	BackupCode    bool
 }
 
 type VerifyEmailData struct {

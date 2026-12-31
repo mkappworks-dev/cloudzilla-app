@@ -509,3 +509,15 @@ func TestOutline_RateLimitOfItsOwn(t *testing.T) {
 		t.Errorf("a lookup afterwards: %d", code)
 	}
 }
+
+func TestSymbols_AClickInATooLargeFileSaysSo(t *testing.T) {
+	p := newSymbolPages(t)
+	sha := p.commit("main", "big.go", "package a\n\nfunc Run() {}\n"+strings.Repeat("// padding\n", symbols.MaxBytes/10))
+	if code, _ := p.lookup(sha, p.token, at("big.go", 3, 6)); code != http.StatusRequestEntityTooLarge {
+		t.Errorf("a click: %d", code)
+	}
+	if code, body := p.lookup(sha, p.token, url.Values{"path": {"big.go"}, "name": {"Run"}}); code != http.StatusOK {
+		t.Errorf("a name that was typed: %d %s", code, body)
+	}
+	p.contains("the page", p.page(p.base+"/blob/main/big.go"), `data-symbols-path="big.go"`, `id="symbol-too-large"`, "This file is too large to look up its names. The limit is 512 KB.")
+}

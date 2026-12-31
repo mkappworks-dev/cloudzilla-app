@@ -68,8 +68,10 @@ even the right code for the rest of the window, so a stolen password can't guess
 Each code is accepted once per account, across sign-in, confirmations and password reset. `users.totp_last_step`
 (migration 221) holds the 30-second step of the last accepted code, and only a later step is accepted, so someone who
 has just signed in with a code confirms a sensitive action with the next one. A wrong password doesn't use up the code;
-a request that fails after its factors were accepted does. Entering an accepted code again is refused like a wrong one
-but doesn't count toward the limit.
+a request that fails after its factors were accepted does. Entering an accepted code again is refused without counting
+toward the limit. Sign-in and confirmations then say that each code works once, whether or not the password was right
+too, so the message says nothing about the password. A password reset shows one text for a wrong and a used code,
+because someone with only the link has neither the password nor a session.
 
 Turning TOTP on needs the password as well as a code from the new authenticator: a code enrolled from a stolen session
 would lock the owner out at their next sign-in. Turning it off needs the password and a current code. A passkey does
@@ -1277,6 +1279,14 @@ the end shows the last one.
   until the first measurement. LFS is shown beside it, isn't a sort key, and isn't in an organization's total.
 - **Deleting an organization** is offered only when it has no live repositories. The dialog says how many deleted ones
   can't be restored afterwards.
+
+### Addresses in the audit log
+
+An entry has the address and user agent of the request behind it. A handler passes its request to `AuditService.Record`.
+A service that has only a context calls `RecordAs`, which finds them there (`internal/requester`): `middleware.ClientIP`
+puts them in, sign-in adds the account, and the SSH server does both for a push. Pass that context on, or
+`context.WithoutCancel` of it. `RecordAs` leaves the address out when the entry's actor isn't the account that sent the
+request, such as a rule passed by an auto-merge that somebody else's request set off, and in background work.
 
 ### Audit log API
 

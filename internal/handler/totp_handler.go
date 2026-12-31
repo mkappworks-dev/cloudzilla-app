@@ -133,7 +133,7 @@ func (h *Handler) VerifyTOTP(w http.ResponseWriter, r *http.Request) {
 
 	refuse := func(msg string) {
 		data := h.totpVerifyData(r, userID, next)
-		data.Error = msg
+		data.Error, data.BackupCode = msg, r.PostForm.Has("backup_code")
 		h.render(w, r, pages.TOTPVerify(data))
 	}
 	var detail map[string]any
@@ -149,7 +149,12 @@ func (h *Handler) VerifyTOTP(w http.ResponseWriter, r *http.Request) {
 		detail = map[string]any{"second_factor": "passkey"}
 	} else if err := h.Services.Reauth.CheckSecondFactor(r.Context(), userID, r.FormValue("code"), r.FormValue("backup_code")); err != nil {
 		msg := "Invalid code. Please try again."
+		if r.PostForm.Has("backup_code") {
+			msg = "That backup code is wrong or was used before. Each one works once."
+		}
 		switch {
+		case errors.Is(err, service.ErrCodeUsed):
+			msg = "Each code works once. Wait for the next one in your authenticator app."
 		case errors.Is(err, service.ErrReauthThrottled):
 			msg = tooManyCodes(h.passkeyOriginFor(r, userID) != "")
 			slog.Warn("two-factor sign-in throttled", "user_id", userID)

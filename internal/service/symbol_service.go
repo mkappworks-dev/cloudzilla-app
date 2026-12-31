@@ -192,6 +192,9 @@ func (s *SymbolService) target(ctx context.Context, repo *gogit.Repository, comm
 		return t, false, nil
 	}
 	hash, err := symbolFile(repo, commit, q.Path)
+	if errors.Is(err, symbols.ErrTooLarge) && q.Name == "" {
+		return t, false, err
+	}
 	if errors.Is(err, object.ErrFileNotFound) || symbols.Skipped(err) {
 		return t, false, nil
 	}

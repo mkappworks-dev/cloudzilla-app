@@ -19,6 +19,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/metrics"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
@@ -252,6 +253,19 @@ func TestReceivePack_DeleteOnly_ReportsAndExits(t *testing.T) {
 	}
 	if _, err := r.git.Reference(featureRef, false); err != plumbing.ErrReferenceNotFound {
 		t.Errorf("feature lookup err = %v, want %v", err, plumbing.ErrReferenceNotFound)
+	}
+}
+
+func TestReceivePack_AnAuditedBypassNamesTheAddress(t *testing.T) {
+	r := seedPushRepo(t)
+	testutil.Exec(t, r.db, `INSERT INTO branch_protections (repo_id, pattern, block_force_push, allow_admin_bypass) VALUES ($1, 'main', true, true)`, r.id)
+	r.push(t, &packp.Command{Name: mainRef, Old: r.mainTip, New: r.featurePushed})
+	var ip, agent string
+	if err := r.db.QueryRow(`SELECT ip_address, user_agent FROM audit_log WHERE action = $1 AND target_id = $2`, model.AuditActionBranchProtectionBypass, r.id).Scan(&ip, &agent); err != nil {
+		t.Fatal(err)
+	}
+	if ip != "127.0.0.1" || !strings.HasPrefix(agent, "SSH-2.0-") {
+		t.Errorf("address = %q, user agent = %q", ip, agent)
 	}
 }
 

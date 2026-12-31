@@ -2,6 +2,7 @@ package db_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/db"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
@@ -86,5 +87,30 @@ func TestEventSubjectsMigration_TiesOldEventsToTheirCommentAndDropsTheRest(t *te
 		if n := scan(`SELECT COUNT(*) FROM events WHERE payload ? 'body'`); n != 0 {
 			t.Errorf("%d events still hold comment text", n)
 		}
+	}
+}
+
+func TestEventSubjectsMigration_ManyCommentsOfOnePersonOnOneIssue(t *testing.T) {
+	d := testutil.OpenFreshTestDB(t)
+	owner := seedNamedUser(t, d, "frank")
+	testutil.Exec(t, d, `INSERT INTO repositories (owner_id, owner_name, name) VALUES ($1, 'frank', 'app')`, owner)
+	testutil.Exec(t, d, `INSERT INTO issues (repo_id, number, author_id, title) SELECT id, 1, owner_id, 'i' FROM repositories`)
+	testutil.Exec(t, d, `INSERT INTO comments (repo_id, issue_id, author_id, body, created_at)
+		SELECT repo_id, id, author_id, 'same', NOW() - make_interval(secs => g) FROM issues, generate_series(1, 3000) g`)
+	testutil.Exec(t, d, `INSERT INTO events (actor_id, repo_id, event_type, payload, created_at)
+		SELECT author_id, repo_id, 'comment', '{"number":1,"kind":"issue","body":"same"}', created_at FROM comments`)
+	testutil.Exec(t, d, `DELETE FROM schema_migrations WHERE version = '218_event_subjects'`)
+
+	start := time.Now()
+	if err := db.Migrate(d); err != nil {
+		t.Fatal(err)
+	}
+	// Comparing every pair took 20 seconds, and a linear run takes half of one.
+	if took := time.Since(start); took > 10*time.Second {
+		t.Errorf("took %s", took)
+	}
+	var tied int
+	if err := d.QueryRow(`SELECT COUNT(*) FROM events e JOIN comments c ON c.id = e.comment_id AND c.created_at = e.created_at`).Scan(&tied); err != nil || tied != 3000 {
+		t.Errorf("%d events have their comment, %v", tied, err)
 	}
 }

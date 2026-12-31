@@ -44,6 +44,8 @@ func SettingsErrorMessage(code string) string {
 		return "Invalid verification code. Please try again."
 	case "reauth_failed":
 		return "Your password or two-factor code was incorrect. Nothing was changed."
+	case "reauth_code_used":
+		return "Each code works once. Wait for the next one in your authenticator app. Nothing was changed."
 	case "reauth_failed_password":
 		return "Your password was incorrect. Nothing was changed."
 	case "reauth_failed_code":

@@ -94,7 +94,7 @@
   function show(name, st, old) {
     var s = KNOWN[name] || { kind: '', defs: [], refs: [[currentPath(), [[lineOf(name), 'Every other name in this mock has this one sample use of ' + name + '.']]]] };
     var defs = s.defs, list = s.refs, count = 0, body = '';
-    var folder = st === 'large' || st === 'busy' || st === 'own-busy', failed = st === 'error' || st === 'limited';
+    var folder = st === 'large' || st === 'busy' || st === 'own-busy', failed = st === 'error' || st === 'limited', bare = failed || st === 'none' || st === 'loading' || st === 'file-large';
     if (st === 'reading') { defs = []; list = list.slice(0, 1); }
     if (folder) { defs = defs.filter(function (d) { return /^internal\/router\//.test(d[0]); }); list = list.slice(0, 1); }
     list.forEach(function (f) { count += f[1].length; });
@@ -105,6 +105,7 @@
     if (st === 'own-busy') body += note('The server is still reading other commits that you opened. Showing <span class="font-mono">internal/router</span> only. <button type="button" class="font-medium text-foreground underline underline-offset-2">Try again</button>');
     if (st === 'loading') body = '<p role="status" class="flex items-center justify-center gap-2 px-4 py-8 text-[12.5px] text-muted-foreground">' + SPIN + 'Looking up…</p>';
     else if (failed) body = '<p role="alert" class="m-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">' + (st === 'limited' ? 'You’ve reached the limit for one person. Wait a minute first.' : 'That didn’t reach the server.') + ' <button type="button" class="font-medium underline underline-offset-2">Try again</button></p>';
+    else if (st === 'file-large') body = empty('This file is too large to look up its names. The limit is 512 KB.');
     else if (st === 'none') body = empty('No definition or reference in this repository.<br>It may come from a dependency. ' + SEARCH + '.');
     else {
       body += heading(defs.length > 1 ? 'Definitions' : 'Definition', defs.length > 1 ? defs.length : '');
@@ -113,8 +114,8 @@
       body += '<div class="mt-2 border-t border-border">' + heading('References', s.more && st !== 'reading' && !folder ? s.more + '+' : count) + '<ul class="pb-2">' + refs(list, name) + '</ul></div>';
       if (s.more && st !== 'reading' && !folder) body += '<p class="border-t border-border px-4 py-2 text-[12px] text-muted-foreground">Showing the first ' + s.more + '. ' + SEARCH + '.</p>';
     }
-    box.innerHTML = top('<h2 id="symbol-box-title" class="min-w-0 truncate font-mono text-[13px] font-semibold">' + esc(name) + '</h2>', st === 'none' || st === 'loading' || failed ? '' : s.kind) + body;
-    open(st === 'none' || st === 'loading' || failed ? '[data-symbol-close]' : '[data-row]');
+    box.innerHTML = top('<h2 id="symbol-box-title" class="min-w-0 truncate font-mono text-[13px] font-semibold">' + esc(name) + '</h2>', bare ? '' : s.kind) + body;
+    open(bare ? '[data-symbol-close]' : '[data-row]');
   }
   var REPO = [
     ['ParseConfig', 'function', 'internal/config/config.go'], ['parseConfigFile', 'function', 'internal/config/file.go'], ['ParseTrustedProxies', 'function', 'internal/middleware/client_ip.go'],

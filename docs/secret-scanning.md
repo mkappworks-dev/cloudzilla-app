@@ -270,8 +270,9 @@ Starting over at once would keep a large mirror that syncs often from ever being
 
 **What is left out.** A path over 4,096 bytes, the rest of a commit after 10 million directories, a place where the scan
 failed three times, an object that cannot be read, and a folder that would take the folders open on the way to it past
-256 MiB. The scan then finishes as incomplete, and the Security page says so. A missing parent and a blob over the size
-limit do not count. A failed scan is tried again after an hour, from the place that failed.
+256 MiB. The scan then finishes as incomplete, and the Security page says so, with the time that it ended. A missing
+parent and a blob over the size limit do not count. A failed scan is tried again after an hour, from the place that
+failed.
 
 **A run that ends with the server** counts as a failure too. Before a run reads anything it records that it began, and
 takes that back when it ends, pauses or the server shuts down normally. After such a failure the next run saves its
