@@ -136,7 +136,7 @@ func TestWebhookDispatch_OrgHookReceivesEveryOrgRepo(t *testing.T) {
 	f.svc.Dispatch(f.repoA.ID, "release", map[string]any{})
 
 	rx.waitFor(t, 3)
-	time.Sleep(100 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if ev := rx.events(); len(ev) != 3 {
 		t.Fatalf("events = %v; want push, issues and pull_request once each", ev)
 	}
@@ -162,7 +162,7 @@ func TestWebhookDispatch_TransferredOutRepoStopsFiring(t *testing.T) {
 
 	testutil.Exec(t, f.db, `UPDATE repositories SET org_id = NULL, owner_id = $2 WHERE id = $1`, f.repoB.ID, userID)
 	f.svc.Dispatch(f.repoB.ID, "push", f.svc.PushPayload(f.repoB, "a", service.PushRef{Ref: "refs/heads/main", After: "2"}))
-	time.Sleep(200 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if n := len(rx.events()); n != 1 {
 		t.Errorf("deliveries after transfer out = %d; want still 1", n)
 	}

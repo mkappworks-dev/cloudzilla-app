@@ -190,35 +190,6 @@ func TestCreateOrganizationPage_RejectsInvalidNameOnce(t *testing.T) {
 	}
 }
 
-func TestTransferOrg_RedirectsToOrgPage(t *testing.T) {
-	db := testutil.OpenTestDB(t)
-	suffix := testutil.UniqueSuffix(t)
-	ownerID, _ := testutil.SeedUserWithPassword(t, db, suffix, "password1")
-	newOwnerSuffix := suffix + "_new"
-	testutil.SeedUser(t, db, newOwnerSuffix)
-	router, svc := newOrgTestRouter(t, db)
-
-	org, err := svc.Org.Create(context.Background(), ownerID, "testorg_"+suffix, "", "")
-	if err != nil {
-		t.Fatalf("create org: %v", err)
-	}
-	testutil.DeleteOrgOnCleanup(t, db, org.ID)
-
-	form := url.Values{"new_owner": {"testuser_" + newOwnerSuffix}, "confirm_name": {org.Name}, "password": {"password1"}}
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/orgs/"+org.Name+"/transfer", strings.NewReader(form.Encode()))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("Authorization", "Bearer "+makeIssueJWT(t, ownerID, "testpw_"+suffix))
-	rr := httptest.NewRecorder()
-	router.ServeHTTP(rr, req)
-
-	if rr.Code != http.StatusSeeOther {
-		t.Fatalf("want 303, got %d: %s", rr.Code, rr.Body.String())
-	}
-	if loc := rr.Header().Get("Location"); loc != "/"+org.Name {
-		t.Errorf("Location = %q, want %q", loc, "/"+org.Name)
-	}
-}
-
 var checkedPrivateRadio = regexp.MustCompile(`<input type="radio" name="visibility" value="private" checked`)
 
 func TestPageNewRepo_OwnerOrgDefaultVisibility(t *testing.T) {

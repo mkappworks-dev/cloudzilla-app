@@ -179,7 +179,7 @@ func TestPrivateMerge_AutoMergeArmedBeforeTheBranchWasPrivate(t *testing.T) {
 	p.want(p.post(p.api("/branches/make-private"), url.Values{"name": {"fix"}}, p.stranger), http.StatusOK, "make private")
 	before := p.tip("main")
 	p.passes("fix")
-	time.Sleep(300 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if p.pull(number).State != model.PRStateOpen || p.tip("main") != before {
 		t.Error("auto-merge published commits nobody agreed to publish")
 	}
@@ -305,7 +305,7 @@ func TestPrivateMerge_TheAnswerIsForOneAudience(t *testing.T) {
 	stays := func(p *privateRepo, number int) {
 		t.Helper()
 		p.passes(p.pull(number).HeadBranch)
-		time.Sleep(300 * time.Millisecond)
+		testutil.WaitForBackground(t)
 		if p.pull(number).State != model.PRStateOpen {
 			t.Error("the answer for the invited people published the commits to everybody")
 		}

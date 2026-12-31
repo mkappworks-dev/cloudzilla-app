@@ -12,10 +12,10 @@ import (
 	"net/http/httptest"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
 type hookCatcher struct {
@@ -91,7 +91,7 @@ func TestWorkflowRunWebhook_FiresOnceOnCompletionToSubscribedHooksOnly(t *testin
 	e.finishRun(t, model.CIStatusFailure)
 
 	eventually(t, "the workflow_run delivery", func() bool { return subscribed.count() > 0 })
-	time.Sleep(300 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if subscribed.count() != 1 {
 		t.Errorf("deliveries = %d, want exactly 1 for one completion", subscribed.count())
 	}

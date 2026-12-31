@@ -7,7 +7,6 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
@@ -51,7 +50,7 @@ func TestWebhooks_PrivateIssueIsNeverSent(t *testing.T) {
 	walk("private")
 	walk("public")
 	waitFor(t, "the public issues' deliveries to both hooks", func() bool { return sent("public-title") == 10 })
-	time.Sleep(250 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if n := sent("private-"); n != 0 {
 		t.Errorf("%d deliveries about a private issue, want 0", n)
 	}

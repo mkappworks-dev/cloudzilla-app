@@ -2,7 +2,6 @@ package service_test
 
 import (
 	"context"
-	"database/sql"
 	"testing"
 	"time"
 
@@ -12,21 +11,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-func openCommitsForUserSinceTestDB(t *testing.T) *sql.DB {
-	t.Helper()
-	db, err := sql.Open("pgx", testutil.DSN(t))
-	if err != nil {
-		t.Fatalf("open test db: %v", err)
-	}
-	if err := db.Ping(); err != nil {
-		t.Fatalf("ping test db: %v", err)
-	}
-	return db
-}
-
 func TestCommitStatsService_CommitsForUserSince(t *testing.T) {
-	db := openCommitsForUserSinceTestDB(t)
-	defer db.Close()
+	db := testutil.OpenTestDB(t)
 
 	ctx := context.Background()
 	suffix := testutil.UniqueSuffix(t)

@@ -413,7 +413,7 @@ func TestPrivateRun_ReviewersHaveToBeInvited(t *testing.T) {
 		return r.scan(`SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND repo_id = $2 AND type = 'deployment_review'`, user, r.repo.ID)
 	}
 	r.eventually("the invited reviewer's notification", func() bool { return asked(r.invitedID) > 0 })
-	time.Sleep(200 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if a, b := asked(r.strangerID), asked(r.invitedID); a != 0 || b != 1 {
 		t.Errorf("asked the uninvited reviewer %d times and the invited one %d times", a, b)
 	}
@@ -463,7 +463,7 @@ func TestPrivateRun_NoWebhook(t *testing.T) {
 	r.pushQuiet()
 	r.runOf("refs/heads/" + quietBranch)
 	r.finish(r.claim())
-	time.Sleep(250 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if h := r.heard(); h.hooks != 0 {
 		t.Errorf("%d deliveries about a private run", h.hooks)
 	}

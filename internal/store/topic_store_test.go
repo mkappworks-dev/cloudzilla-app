@@ -49,7 +49,7 @@ func TestTopicStore_SetTopicsReplacesAndListsSorted(t *testing.T) {
 		t.Fatalf("SetTopics: %v", err)
 	}
 	if err := ts.SetTopics(ctx, repoID, []string{b, b}); err == nil {
-		t.Skip("duplicate names are accepted by the schema; nothing to roll back")
+		t.Fatal("a repeated name was stored")
 	}
 	if got, _ := ts.ListByRepo(ctx, repoID); len(got) != 1 || got[0].Name != a {
 		t.Errorf("failed SetTopics changed the set: %+v", got)

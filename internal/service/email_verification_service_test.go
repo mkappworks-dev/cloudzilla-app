@@ -423,8 +423,7 @@ func TestEmailVerification_FailedDeliveryKeepsTheLink(t *testing.T) {
 	if err := svc.EmailVerifier.Send(context.Background(), userID); err != nil {
 		t.Fatalf("Send: %v", err)
 	}
-	// Delivery fails in the background; a refused connection takes well under this.
-	time.Sleep(200 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if err := svc.EmailVerifier.Send(context.Background(), userID); !errors.Is(err, service.ErrVerificationCooldown) {
 		t.Errorf("second Send: err = %v, want ErrVerificationCooldown", err)
 	}

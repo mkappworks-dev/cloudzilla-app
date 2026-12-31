@@ -721,7 +721,7 @@ func TestWebCommits_RefusedEditRunsNoSideEffects(t *testing.T) {
 	if rr.Code != http.StatusConflict {
 		t.Fatalf("want 409, got %d", rr.Code)
 	}
-	time.Sleep(200 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if n := r.pushEvents(t); n != 0 {
 		t.Errorf("a refused edit recorded %d push events, want 0", n)
 	}

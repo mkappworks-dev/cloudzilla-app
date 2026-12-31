@@ -6,37 +6,13 @@ import (
 	"time"
 )
 
-func TestTOTPCode_Deterministic(t *testing.T) {
-	secret := "JBSWY3DPEHPK3PXP"
-	code1, err := totpCode(secret, 12345)
-	if err != nil {
-		t.Fatalf("totpCode: %v", err)
-	}
-	code2, _ := totpCode(secret, 12345)
-	if code1 != code2 {
-		t.Errorf("same inputs should produce same code: got %q and %q", code1, code2)
-	}
-}
-
-func TestTOTPCode_SixDigits(t *testing.T) {
-	secret := "JBSWY3DPEHPK3PXP"
-	for _, counter := range []int64{0, 1, 100, 99999, time.Now().Unix() / 30} {
-		code, err := totpCode(secret, counter)
-		if err != nil {
-			t.Fatalf("counter=%d: %v", counter, err)
+// RFC 6238, appendix B, cut to six digits.
+func TestTOTPCode_MatchesTheStandard(t *testing.T) {
+	const secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"
+	for second, want := range map[int64]string{59: "287082", 1111111109: "081804", 1111111111: "050471", 1234567890: "005924", 2000000000: "279037", 20000000000: "353130"} {
+		if got, err := totpCode(secret, second/30); err != nil || got != want {
+			t.Errorf("at second %d: %q, %v; want %q", second, got, err, want)
 		}
-		if len(code) != 6 {
-			t.Errorf("counter=%d: want 6 digits, got %q", counter, code)
-		}
-	}
-}
-
-func TestTOTPCode_DifferentCounters(t *testing.T) {
-	secret := "JBSWY3DPEHPK3PXP"
-	a, _ := totpCode(secret, 1)
-	b, _ := totpCode(secret, 2)
-	if a == b {
-		t.Errorf("different counters should (almost certainly) produce different codes")
 	}
 }
 
@@ -47,39 +23,20 @@ func TestTOTPCode_InvalidSecret(t *testing.T) {
 	}
 }
 
-func TestTOTPService_Verify_ValidCode(t *testing.T) {
-	svc := NewTOTPService(nil)
-	secret := "JBSWY3DPEHPK3PXP"
-	code, err := totpCode(secret, time.Now().Unix()/30)
-	if err != nil {
-		t.Fatalf("totpCode: %v", err)
-	}
-	if svc.Verify(secret, code) == 0 {
-		t.Error("Verify should accept current TOTP code")
-	}
-}
-
-func TestTOTPService_Verify_WrongCode(t *testing.T) {
-	svc := NewTOTPService(nil)
-	if svc.Verify("JBSWY3DPEHPK3PXP", "000000") != 0 {
-		t.Log("skipping: 000000 happened to be a valid code")
-	}
-	if svc.Verify("JBSWY3DPEHPK3PXP", "999999") != 0 && svc.Verify("JBSWY3DPEHPK3PXP", "000000") != 0 {
-		t.Error("Verify should reject wrong codes (extremely unlikely both are valid)")
-	}
-}
-
-func TestTOTPService_Verify_AdjacentWindows(t *testing.T) {
-	svc := NewTOTPService(nil)
-	secret := "JBSWY3DPEHPK3PXP"
-	t0 := time.Now().Unix() / 30
-	for _, delta := range []int64{-1, 0, 1} {
-		code, err := totpCode(secret, t0+delta)
+func TestTOTPService_Verify_AcceptsOnlyTheNeighbouringSteps(t *testing.T) {
+	const secret, step = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", int64(37037036)
+	svc := NewTOTPService(nil).WithClock(func() time.Time { return time.Unix(step*30, 0) })
+	for delta := int64(-20); delta <= 20; delta++ {
+		code, err := totpCode(secret, step+delta)
 		if err != nil {
-			t.Fatalf("totpCode delta=%d: %v", delta, err)
+			t.Fatal(err)
 		}
-		if got := svc.Verify(secret, code); got != t0+delta {
-			t.Errorf("Verify(T%+d) = step %d, want %d", delta, got, t0+delta)
+		want := int64(0)
+		if delta >= -1 && delta <= 1 {
+			want = step + delta
+		}
+		if got := svc.Verify(secret, code); got != want {
+			t.Errorf("the code of step %+d: %d, want %d", delta, got, want)
 		}
 	}
 }

@@ -2,7 +2,6 @@ package service_test
 
 import (
 	"context"
-	"database/sql"
 	"testing"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -11,21 +10,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-func openAttentionTestDB(t *testing.T) *sql.DB {
-	t.Helper()
-	db, err := sql.Open("pgx", testutil.DSN(t))
-	if err != nil {
-		t.Fatalf("open test db: %v", err)
-	}
-	if err := db.Ping(); err != nil {
-		t.Fatalf("ping test db: %v", err)
-	}
-	return db
-}
-
 func TestAttentionService_ForUser(t *testing.T) {
-	db := openAttentionTestDB(t)
-	defer db.Close()
+	db := testutil.OpenTestDB(t)
 
 	ctx := context.Background()
 	suffix := testutil.UniqueSuffix(t)

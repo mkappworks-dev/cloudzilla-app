@@ -79,12 +79,14 @@ func TestUpdateSiteSetting_RegularUser_403(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
 	userID := testutil.SeedUser(t, db, suffix)
+	// With the right password, so that only the superadmin check refuses.
+	testutil.SetPassword(t, db, userID, "user-password")
 
 	h := newAdminHandler(db)
 	router := withAuth(h)
 
 	req := httptest.NewRequest(http.MethodPost, "/admin/settings",
-		strings.NewReader("key=allow_registration&value=true"))
+		strings.NewReader("key=allow_registration&value=true&password=user-password"))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Authorization", "Bearer "+makeIssueJWT(t, userID, "testuser_"+suffix))
 	rr := httptest.NewRecorder()

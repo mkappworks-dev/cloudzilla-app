@@ -12,7 +12,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -537,7 +536,7 @@ func TestAutoMerge_OnTheTopFiresWhenTheBottomGoesGreen(t *testing.T) {
 	for _, b := range []string{"c", "b", "a"} {
 		f.status(t, b)
 	}
-	time.Sleep(300 * time.Millisecond) // auto-merge is tried in the background; nothing marks an attempt that refused
+	testutil.WaitForBackground(t)
 	if pr := f.pull(t, 3); pr.State != model.PRStateOpen || !pr.AutoMergeEnabled {
 		t.Fatalf("with a draft below: state %s, armed %v; want open and armed", pr.State, pr.AutoMergeEnabled)
 	}

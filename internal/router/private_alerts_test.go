@@ -307,7 +307,7 @@ func TestPrivateCommit_CountsOnceItIsPublished(t *testing.T) {
 			commit(quietBranch, "quiet.txt", "-o", "private")
 			commit("open-work", "open.txt")
 			p.eventually("counting the visible commit", func() bool { return p.counted(p.invitedID) == 1 })
-			time.Sleep(250 * time.Millisecond)
+			testutil.WaitForBackground(t)
 			if n := p.counted(p.invitedID); n != 1 {
 				t.Fatalf("%d commits counted before publishing, want 1", n)
 			}
@@ -320,7 +320,7 @@ func TestPrivateCommit_CountsOnceItIsPublished(t *testing.T) {
 
 			publish(p)
 			p.eventually("counting the published commit", func() bool { return p.counted(p.invitedID) == 2 })
-			time.Sleep(250 * time.Millisecond)
+			testutil.WaitForBackground(t)
 			if n := p.counted(p.invitedID); n != 2 {
 				t.Errorf("%d commits counted, want 2", n)
 			}

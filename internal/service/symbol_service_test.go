@@ -591,7 +591,7 @@ func TestSymbols_StopEndsWaitingReads(t *testing.T) {
 	}
 	e.svc.Stop(0)
 	e.run()
-	time.Sleep(200 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if n := e.rows(); n != 0 {
 		t.Errorf("a stopped read stored %d rows", n)
 	}

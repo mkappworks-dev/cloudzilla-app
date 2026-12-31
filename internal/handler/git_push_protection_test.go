@@ -182,7 +182,7 @@ func TestPushProtection_NewBranchWithKey_RefusedAndAlerted(t *testing.T) {
 	if len(locs) != 1 || locs[0].ReachedRef || locs[0].FilePath != "config/deploy.env" || locs[0].LineNumber != 1 || locs[0].CommitSHA != bad.String() {
 		t.Errorf("locations = %+v", locs)
 	}
-	time.Sleep(100 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if n := e.notes.count(); n != 0 {
 		t.Errorf("a blocked push notified %d times", n)
 	}

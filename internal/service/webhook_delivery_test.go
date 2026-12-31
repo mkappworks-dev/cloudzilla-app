@@ -309,7 +309,7 @@ func TestWebhookDeleted_IsSentOnlyForWhatWasVisible(t *testing.T) {
 	for f.hits.Load() < 2 && time.Now().Before(deadline) {
 		time.Sleep(10 * time.Millisecond)
 	}
-	time.Sleep(100 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if n := f.hits.Load(); n != 2 {
 		t.Fatalf("first attempts sent = %d, want 2", n)
 	}
@@ -430,7 +430,7 @@ func TestDispatch_QueuedDeliveryToADeletedHookIsDropped(t *testing.T) {
 		t.Fatal(err)
 	}
 	close(release)
-	time.Sleep(300 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if n := hits.Load(); n != 1 {
 		t.Errorf("%d deliveries, want 1: the one queued behind it went to a deleted hook", n)
 	}

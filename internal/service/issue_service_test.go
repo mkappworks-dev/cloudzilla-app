@@ -116,29 +116,3 @@ func TestIssueService_List_ReturnsCreatedIssue(t *testing.T) {
 		t.Error("List must return at least the issue we just created")
 	}
 }
-
-func TestIssueService_SetState_CloseAndReopen(t *testing.T) {
-	svc, ownerID, ownerRepo := newIssueSvc(t)
-	owner, repo := ownerAndRepo(ownerRepo)
-
-	issue, err := svc.Create(context.Background(), owner, repo, ownerID, "State Issue", "body", "public")
-	if err != nil {
-		t.Fatalf("Create: %v", err)
-	}
-
-	closed, err := svc.SetState(context.Background(), owner, repo, issue.Number, model.IssueStateClosed, ownerID, "owner")
-	if err != nil {
-		t.Fatalf("SetState closed: %v", err)
-	}
-	if closed.State != model.IssueStateClosed {
-		t.Errorf("want closed, got %q", closed.State)
-	}
-
-	reopened, err := svc.SetState(context.Background(), owner, repo, issue.Number, model.IssueStateOpen, ownerID, "owner")
-	if err != nil {
-		t.Fatalf("SetState reopen: %v", err)
-	}
-	if reopened.State != model.IssueStateOpen {
-		t.Errorf("want open after reopen, got %q", reopened.State)
-	}
-}

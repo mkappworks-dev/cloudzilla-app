@@ -4,7 +4,8 @@ import (
 	"database/sql"
 	"net/http"
 	"testing"
-	"time"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
 // deferredMirror adds a sync_on_push mirror whose next sync is a day away, so only a trigger can make it due.
@@ -57,7 +58,7 @@ func TestPushMirror_RefusedRefChangeLeavesItAlone(t *testing.T) {
 	if rr.Code != http.StatusBadRequest {
 		t.Fatalf("deleting the default branch = %d, want 400", rr.Code)
 	}
-	time.Sleep(200 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if mirrorIsDue(r.db, id) {
 		t.Error("a refused delete made the mirror due")
 	}

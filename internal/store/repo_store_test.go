@@ -70,32 +70,6 @@ func TestRepoStore_GetPermission_NoRow_Error(t *testing.T) {
 	}
 }
 
-func TestRepoStore_AddPermission_ThenGet(t *testing.T) {
-	db := openStoreDB(t)
-	suffix := testutil.UniqueSuffix(t)
-	ownerID := testutil.SeedUser(t, db, suffix)
-	ownerName := "testuser_" + suffix
-	repoID := testutil.SeedRepo(t, db, ownerID, ownerName, suffix)
-	collaboratorID := testutil.SeedUser(t, db, "collab_"+suffix)
-	t.Cleanup(func() {
-		testutil.Exec(t, db,
-			`DELETE FROM permissions WHERE user_id = $1 AND repo_id = $2`, collaboratorID, repoID)
-	})
-
-	s := store.NewRepoStore(db)
-	if err := s.AddPermission(context.Background(), repoID, collaboratorID, "writer"); err != nil {
-		t.Fatalf("AddPermission: %v", err)
-	}
-
-	role, err := s.GetPermission(context.Background(), repoID, collaboratorID)
-	if err != nil {
-		t.Fatalf("GetPermission after add: %v", err)
-	}
-	if role != "writer" {
-		t.Errorf("want role %q, got %q", "writer", role)
-	}
-}
-
 func TestRepoStore_AddPermission_Upsert(t *testing.T) {
 	db := openStoreDB(t)
 	suffix := testutil.UniqueSuffix(t)

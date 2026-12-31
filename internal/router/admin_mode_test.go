@@ -118,7 +118,7 @@ func TestAdminMode_EndToEnd(t *testing.T) {
 
 	before := countRows(t, db, `SELECT COUNT(*) FROM audit_log WHERE actor_id = $1 AND action = 'admin.mode.action'`, adminID)
 	status(withMode(browserRequest(http.MethodGet, privPath+"/settings", admin, nil)))
-	time.Sleep(200 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if after := countRows(t, db, `SELECT COUNT(*) FROM audit_log WHERE actor_id = $1 AND action = 'admin.mode.action'`, adminID); after != before {
 		t.Error("viewing under admin mode must not be logged")
 	}

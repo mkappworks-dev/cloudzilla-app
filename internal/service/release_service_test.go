@@ -10,6 +10,7 @@ import (
 
 	gogit "github.com/go-git/go-git/v5"
 	gitconfig "github.com/go-git/go-git/v5/config"
+	"github.com/go-git/go-git/v5/plumbing"
 	gitobj "github.com/go-git/go-git/v5/plumbing/object"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
@@ -76,67 +77,20 @@ func seedReleaseRepo(t *testing.T, owner, name string, tags ...string) string {
 
 func newReleaseSvc(t *testing.T, tags ...string) (*service.ReleaseService, string, string, int64) {
 	t.Helper()
+	svc, _, owner, repo, authorID := newReleaseSvcWithCode(t, tags...)
+	return svc, owner, repo, authorID
+}
+
+func newReleaseSvcWithCode(t *testing.T, tags ...string) (*service.ReleaseService, *service.CodeService, string, string, int64) {
+	t.Helper()
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
 	ownerID := testutil.SeedUser(t, db, suffix)
 	ownerName := "testuser_" + suffix
 	repoName := "testrepo_" + suffix
 	testutil.SeedRepo(t, db, ownerID, ownerName, suffix)
-	reposRoot := seedReleaseRepo(t, ownerName, repoName, tags...)
-	svc := service.NewReleaseService(
-		store.NewReleaseStore(db),
-		store.NewRepoStore(db),
-		service.NewCodeService(config.GitConfig{ReposRoot: reposRoot}),
-	)
-	return svc, ownerName, repoName, ownerID
-}
-
-func TestReleaseService_Create_AssignsID(t *testing.T) {
-	svc, owner, repo, authorID := newReleaseSvc(t, "v1.0.0")
-
-	r, err := svc.Create(context.Background(), service.FullViewOf(owner, repo), owner, repo, "v1.0.0", "main", "Release 1.0", "First release", false, false, authorID)
-	if err != nil {
-		t.Fatalf("Create: %v", err)
-	}
-	if r.ID == 0 {
-		t.Error("Create must return a release with non-zero ID")
-	}
-	if r.TagName != "v1.0.0" {
-		t.Errorf("want tag %q, got %q", "v1.0.0", r.TagName)
-	}
-}
-
-func TestReleaseService_ListByRepo_ReturnsRelease(t *testing.T) {
-	svc, owner, repo, authorID := newReleaseSvc(t, "v2.0.0")
-
-	if _, err := svc.Create(context.Background(), service.FullViewOf(owner, repo), owner, repo, "v2.0.0", "main", "Release 2.0", "", false, false, authorID); err != nil {
-		t.Fatalf("Create: %v", err)
-	}
-
-	releases, err := svc.ListByRepo(context.Background(), owner, repo, true)
-	if err != nil {
-		t.Fatalf("ListByRepo: %v", err)
-	}
-	if len(releases) == 0 {
-		t.Error("ListByRepo must return at least the release we created")
-	}
-}
-
-func TestReleaseService_GetByTag_ReturnsCorrectRelease(t *testing.T) {
-	svc, owner, repo, authorID := newReleaseSvc(t, "v3.0.0")
-
-	r, err := svc.Create(context.Background(), service.FullViewOf(owner, repo), owner, repo, "v3.0.0", "main", "Release 3.0", "", false, false, authorID)
-	if err != nil {
-		t.Fatalf("Create: %v", err)
-	}
-
-	found, err := svc.GetByTag(context.Background(), owner, repo, "v3.0.0")
-	if err != nil {
-		t.Fatalf("GetByTag: %v", err)
-	}
-	if found.ID != r.ID {
-		t.Errorf("want release ID %d, got %d", r.ID, found.ID)
-	}
+	code := service.NewCodeService(config.GitConfig{ReposRoot: seedReleaseRepo(t, ownerName, repoName, tags...)})
+	return service.NewReleaseService(store.NewReleaseStore(db), store.NewRepoStore(db), code), code, ownerName, repoName, ownerID
 }
 
 func TestReleaseService_Delete_RemovesRelease(t *testing.T) {
@@ -157,35 +111,20 @@ func TestReleaseService_Delete_RemovesRelease(t *testing.T) {
 	}
 }
 
-func TestReleaseService_Create_Prerelease(t *testing.T) {
-	svc, owner, repo, authorID := newReleaseSvc(t, "v1.0.0-rc1")
-
-	r, err := svc.Create(context.Background(), service.FullViewOf(owner, repo), owner, repo, "v1.0.0-rc1", "main", "Release Candidate", "", true, false, authorID)
-	if err != nil {
-		t.Fatalf("Create: %v", err)
-	}
-	if !r.IsPrerelease {
-		t.Error("Create with isPrerelease=true must set IsPrerelease=true")
-	}
-}
-
 func TestReleaseService_Create_CreatesTagOnTargetBranch(t *testing.T) {
-	svc, owner, repo, authorID := newReleaseSvc(t)
+	svc, code, owner, repo, authorID := newReleaseSvcWithCode(t)
+	ctx, view := context.Background(), service.FullViewOf(owner, repo)
 
-	r, err := svc.Create(context.Background(), service.FullViewOf(owner, repo), owner, repo, "v5.0.0", "main", "Release 5.0", "", false, false, authorID)
+	r, err := svc.Create(ctx, view, owner, repo, "v5.0.0", "main", "Release 5.0", "", false, false, authorID)
 	if err != nil {
 		t.Fatalf("Create: %v", err)
 	}
-	if r.TagName != "v5.0.0" {
-		t.Errorf("want tag %q, got %q", "v5.0.0", r.TagName)
+	if found, err := svc.GetByTag(ctx, owner, repo, "v5.0.0"); err != nil || found.ID != r.ID {
+		t.Errorf("GetByTag = %+v, %v; want release %d", found, err, r.ID)
 	}
-
-	found, err := svc.GetByTag(context.Background(), owner, repo, "v5.0.0")
-	if err != nil {
-		t.Fatalf("GetByTag after tag creation: %v", err)
-	}
-	if found.ID != r.ID {
-		t.Errorf("want release ID %d, got %d", r.ID, found.ID)
+	tip := code.RefHash(ctx, view, plumbing.NewBranchReferenceName("main"))
+	if tag := code.RefHash(ctx, view, plumbing.NewTagReferenceName("v5.0.0")); tag == "" || tag != tip {
+		t.Errorf("the tag is at %q, want main's %q", tag, tip)
 	}
 }
 

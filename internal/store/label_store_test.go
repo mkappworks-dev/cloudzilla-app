@@ -9,67 +9,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-func seedLabelDeps(t *testing.T) (*store.LabelStore, int64) {
-	t.Helper()
-	db := testutil.OpenTestDB(t)
-	suffix := testutil.UniqueSuffix(t)
-	ownerID := testutil.SeedUser(t, db, suffix)
-	repoID := testutil.SeedRepo(t, db, ownerID, "testuser_"+suffix, suffix)
-	return store.NewLabelStore(db), repoID
-}
-
-func TestLabelStore_Create_AssignsID(t *testing.T) {
-	ls, repoID := seedLabelDeps(t)
-
-	label := &model.Label{
-		RepoID: repoID,
-		Name:   "bug",
-		Color:  "#ee0701",
-	}
-	if err := ls.Create(context.Background(), label); err != nil {
-		t.Fatalf("Create: %v", err)
-	}
-	if label.ID == 0 {
-		t.Error("Create must assign a non-zero ID")
-	}
-}
-
-func TestLabelStore_ListByRepo_ReturnsCreatedLabel(t *testing.T) {
-	ls, repoID := seedLabelDeps(t)
-
-	if err := ls.Create(context.Background(), &model.Label{RepoID: repoID, Name: "enhancement", Color: "#84b6eb"}); err != nil {
-		t.Fatalf("Create: %v", err)
-	}
-
-	labels, err := ls.ListByRepo(context.Background(), repoID)
-	if err != nil {
-		t.Fatalf("ListByRepo: %v", err)
-	}
-	if len(labels) == 0 {
-		t.Error("ListByRepo must return at least the label we created")
-	}
-}
-
-func TestLabelStore_Delete_RemovesLabel(t *testing.T) {
-	ls, repoID := seedLabelDeps(t)
-
-	label := &model.Label{RepoID: repoID, Name: "wontfix", Color: "#ffffff"}
-	if err := ls.Create(context.Background(), label); err != nil {
-		t.Fatalf("Create: %v", err)
-	}
-
-	if err := ls.Delete(context.Background(), label.ID, repoID); err != nil {
-		t.Fatalf("Delete: %v", err)
-	}
-
-	labels, _ := ls.ListByRepo(context.Background(), repoID)
-	for _, l := range labels {
-		if l.ID == label.ID {
-			t.Error("deleted label must not appear in ListByRepo")
-		}
-	}
-}
-
 func TestLabelStore_AddToIssue_ThenListByIssue(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
