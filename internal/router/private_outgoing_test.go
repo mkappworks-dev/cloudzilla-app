@@ -191,6 +191,15 @@ func TestBranchInvite_IsToldAndEndsWithTheInvite(t *testing.T) {
 	if body := p.get("/notifications", p.stranger).Body.String(); strings.Contains(body, hiddenBranch) || strings.Contains(body, "private branch") {
 		t.Error("old rows stay after the invite ended")
 	}
+
+	testutil.Exec(t, p.db, `UPDATE notifications SET read = TRUE WHERE user_id = $1`, p.strangerID)
+	p.want(p.send(http.MethodPut, member, nil, p.owner), http.StatusOK, "invite again")
+	if rows, shown := p.inbox(p.strangerID, p.stranger, "branch_invite"); rows != 1 || !shown {
+		t.Errorf("invited again: %d rows, shown %v", rows, shown)
+	}
+	if p.scan(`SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND type = 'branch_invite' AND NOT read AND actor_id = $2`, p.strangerID, p.repo.OwnerID) != 1 {
+		t.Error("the row isn't unread, or doesn't name who invited last")
+	}
 }
 
 func TestPrivateBranch_CopiesOfTheRepositoryLeaveItOut(t *testing.T) {
