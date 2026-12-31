@@ -2,12 +2,12 @@
 
 ## CSS
 
-Tailwind v4 utilities only. `tailwind/input.css` is the whole config: `@theme` maps the tokens to utilities, and
-`@source` scans only `internal/view/**/*.templ`, so a class that appears only in Go code isn't generated. Templates
-outside `internal/view/` need their own `@source`.
+Tailwind v4 utilities only. `tailwind/input.css` is the whole config. `@theme` maps the tokens to utilities. `@source`
+scans only `internal/view/**/*.templ`, so a class that appears only in Go code isn't generated. Templates outside
+`internal/view/` need their own `@source`.
 
-`space-y-*` and `divide-y` style every child but the last: keep a rendered element last (hidden inputs, `<script>` and
-`<dialog>` go first or outside), and use `flex flex-col gap-*` when rows toggle with `x-show`.
+`space-y-*` and `divide-y` style every child but the last. So keep a rendered element last (hidden inputs, `<script>`
+and `<dialog>` go first or outside). When rows toggle with `x-show`, use `flex flex-col gap-*`.
 
 ## Static assets
 

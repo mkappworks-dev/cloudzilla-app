@@ -24,21 +24,23 @@ A setting that stays on is `border border-input bg-card text-muted-foreground` w
 
 Utilities reach these variables through the `@theme inline` block in `tailwind/input.css`; a new token needs a
 `--color-*` entry there too. Solid buttons use the `*-fill` pair, not `bg-success`/`bg-destructive`: those are tuned as
-text on dark surfaces and turn neon or salmon as a fill. Form fields use `bg-field` (white in light, a 4% white lift in
-dark, so a field reads the same on any surface) and `border-input`, which reaches 3:1 there and stays lighter on an
-outlined button. Grey text is `text-muted-foreground` at full strength: `/60` and `/70` fall under 4.5:1.
+text on dark surfaces and turn neon or salmon as a fill. Form fields use `bg-field` and `border-input`. `bg-field` is
+white in light and a 4% white lift in dark, so a field looks the same on any surface. `border-input` reaches 3:1 there
+and stays lighter on an outlined button. Grey text is `text-muted-foreground` at full strength: `/60` and `/70` fall
+under 4.5:1.
 
 ## Prose
 
-A `prose` body that holds user Markdown on a page with its own section headings (the release page) caps its headings
-with `[&_h1]:text-[17px] [&_h2]:text-[15px] [&_h3]:text-sm`, so a body `#` never outranks the page's `h2`s.
+A page with its own section headings (the release page) can hold user Markdown in a `prose` body. That body caps its
+headings with `[&_h1]:text-[17px] [&_h2]:text-[15px] [&_h3]:text-sm`, so a body `#` is never larger than the page's
+`h2`s.
 
 ## Creation-form footer
 
 A creation form ends with `components.RequiredNote` (`<p class="text-[12px] text-muted-foreground">` with a red `*`)
-above `<div class="flex items-center gap-3 pt-2 border-t border-border">`: the primary button first, any secondary
-(`ButtonOutline`, e.g. Save draft) next, then a `ButtonGhost` Cancel, left-aligned. Settings forms keep a right-aligned
-Save. Copy the markup from `repo_new.templ`; the mocks in `mockups/` use the same classes.
+above `<div class="flex items-center gap-3 pt-2 border-t border-border">`. That holds the primary button first, any
+secondary (`ButtonOutline`, e.g. Save draft) next, then a `ButtonGhost` Cancel, left-aligned. Settings forms keep a
+right-aligned Save. Copy the markup from `repo_new.templ`; the mocks in `mockups/` use the same classes.
 
 ## Tailwind v4 names
 
@@ -61,7 +63,7 @@ translate them:
 
 `space-y-*` and `divide-y` put their margin or border on every child except the last. A last child that renders nothing
 (a hidden input, `<script>`, a closed `<dialog>`, a panel hidden with `x-show`) therefore leaves a gap or a stray border
-under the last visible row: put such elements first or outside the container. When rows toggle with `x-show`, use
+under the last visible row. Put such elements first or outside the container. When rows toggle with `x-show`, use
 `flex flex-col gap-*`, which skips hidden rows. A child's own `mt-*`/`mb-*` now applies alongside `space-y-*` instead of
 being overridden by it.
 
