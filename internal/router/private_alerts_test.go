@@ -437,7 +437,7 @@ func TestPrivatePull_IsLeftOutOfAnExportOnceUninvited(t *testing.T) {
 	if got := exported(); !strings.Contains(got, hiddenBranch) || !strings.Contains(got, "a word") {
 		t.Fatalf("an invited person's export lacks their own work: %s", got)
 	}
-	p.want(p.send(http.MethodDelete, member, nil, p.invited), http.StatusOK, "uninvite")
+	p.want(p.send(http.MethodDelete, member, nil, p.owner), http.StatusOK, "uninvite")
 	if got := exported(); got != `{"comments":null,"pulls":null}` {
 		t.Errorf("the export of somebody no longer invited holds %s", got)
 	}

@@ -63,6 +63,11 @@ func (s *PushService) WithSecretScan(scan *PushScanService) *PushService {
 // no issues. private names the branches whose moves no webhook, mirror or feed may hear of. The caller must not use
 // gitRepo afterwards: scan may read it in the background, and go-git isn't safe for concurrent use.
 func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repository, actor CloseActor, commands []*packp.Command, scan *PushScan, private map[plumbing.ReferenceName]bool) {
+	for _, c := range commands {
+		if c != nil && c.Name.IsBranch() {
+			s.code.refAccess.branchMoved(context.Background(), repo.ID, actor.UserID, c.Name.Short(), c.Old, c.New)
+		}
+	}
 	announced := slices.DeleteFunc(slices.Clone(commands), func(c *packp.Command) bool { return c == nil || private[c.Name] })
 	// Before the scan starts, since both read gitRepo.
 	s.dispatchRefWebhooks(*repo, gitRepo, actor.Username, announced)
@@ -83,7 +88,11 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 		repoName, ownerName := repo.Name, repo.OwnerName
 		concurrency.Go("event.record.push", func() {
 			for _, ps := range s.repos.PushSummaries(s.openForJob(context.Background(), repo, "event.record.push"), announced) {
-				s.events.RecordPush(context.Background(), actor.UserID, actor.Username, &repoID, repoName, ownerName, ps)
+				// Making the branch private deletes its events, so this one goes in before that or is dropped after it.
+				_ = s.code.refAccess.whileNoneTurnsPrivate(repoID, func() error {
+					s.events.RecordPush(context.Background(), actor.UserID, actor.Username, &repoID, repoName, ownerName, ps)
+					return nil
+				})
 			}
 		})
 		concurrency.Go("issue_closer.close_for_push", func() {
@@ -131,6 +140,26 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 		if err := s.deps.ParseAndStore(ctx, repo); err != nil {
 			slog.Error("dependency: failed to parse and store manifests",
 				"repo_id", repo.ID, "owner", repo.OwnerName, "repo", repo.Name, "error", err)
+		}
+	})
+}
+
+// DefaultBranchMoved rebuilds what is made from the default branch. The caller must not hold the repository's move lock.
+func (s *PushService) DefaultBranchMoved(repoID int64) {
+	concurrency.Go("default_branch.moved", func() {
+		ctx, cancel := context.WithTimeout(context.Background(), afterPushTimeout)
+		defer cancel()
+		repo, err := s.repos.repos.GetByID(ctx, repoID)
+		if err != nil {
+			slog.Error("default branch moved: repository unavailable", "repo_id", repoID, "error", err)
+			return
+		}
+		if err := s.deps.ParseAndStore(ctx, repo); err != nil {
+			slog.Error("default branch moved: dependencies failed", "repo_id", repoID, "error", err)
+		}
+		s.repos.updateLanguage(ctx, repo)
+		if err := s.index.IndexRepo(ctx, repo); err != nil {
+			slog.Error("default branch moved: index failed", "repo_id", repoID, "error", err)
 		}
 	})
 }

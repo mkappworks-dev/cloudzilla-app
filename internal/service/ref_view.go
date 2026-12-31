@@ -29,6 +29,7 @@ type RefAccessService struct {
 	repos *RepoService
 	code  *CodeService
 	audit *AuditService
+	rules *BranchProtectionService
 	held  boundedCache[heldKey, bool]
 	// By repository ID.
 	trunks   boundedCache[int64, *trunk]

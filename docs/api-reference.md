@@ -926,20 +926,21 @@ pushing again is a force push in two steps. `git push --delete` is refused the s
 
 A private branch, its Stack and its pull requests answer `404` to anyone who isn't invited, like a missing one.
 
-| Method | Path                                                            | Auth     | Description                                                                                                       |
-| ------ | --------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------- |
-| POST   | `/api/v1/repos/:owner/:repo/branches/make-private`              | CanWrite | Make a branch (`name` form field) private with the Stack above it. Its creator or a repository administrator only |
-| GET    | `/api/v1/repos/:owner/:repo/invite-lists`                       | Required | The invite lists the caller can see                                                                               |
-| GET    | `/api/v1/repos/:owner/:repo/invite-lists/:id`                   | Required | One list: `{id, can_manage, branches: [{name, pulls}], members: [{username, creator, invited_by, has_access}]}`   |
-| PUT    | `/api/v1/repos/:owner/:repo/invite-lists/:id/members/:username` | Required | Invite someone. 422 when nobody with that username can read the repository                                        |
-| DELETE | `/api/v1/repos/:owner/:repo/invite-lists/:id/members/:username` | Required | Remove someone                                                                                                    |
-| POST   | `/api/v1/repos/:owner/:repo/invite-lists/:id/make-visible`      | Required | Make every branch on the list visible, with its open pull requests                                                |
-| POST   | `/api/v1/repos/:owner/:repo/pulls/:number/reveal`               | Required | Show a merged or closed private pull request to everyone who can read the repository. 422 while it is open        |
+| Method | Path                                                            | Auth     | Description                                                                                                                                                             |
+| ------ | --------------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| POST   | `/api/v1/repos/:owner/:repo/branches/make-private`              | CanWrite | Make a branch (`name` form field) private with the Stack above it. 403 with the reason when [only an administrator can](./private-branches.md#who-may-make-one-private) |
+| GET    | `/api/v1/repos/:owner/:repo/invite-lists`                       | Required | The invite lists the caller can see                                                                                                                                     |
+| GET    | `/api/v1/repos/:owner/:repo/invite-lists/:id`                   | Required | One list: `{id, can_manage, branches: [{name, pulls}], members: [{username, creator, invited_by, has_access}]}`                                                         |
+| PUT    | `/api/v1/repos/:owner/:repo/invite-lists/:id/members/:username` | Required | Invite someone. 422 when nobody with that username can read the repository                                                                                              |
+| DELETE | `/api/v1/repos/:owner/:repo/invite-lists/:id/members/:username` | Required | Remove someone. 403 for anyone but an administrator when they have a pull request or a branch on the list                                                               |
+| POST   | `/api/v1/repos/:owner/:repo/invite-lists/:id/make-visible`      | Required | Make every branch on the list visible, with its open pull requests                                                                                                      |
+| POST   | `/api/v1/repos/:owner/:repo/pulls/:number/reveal`               | Required | Show a merged or closed private pull request to everyone who can read the repository. 422 while it is open                                                              |
 
 Branches that build on each other share one list. Its creator, while they can write, and the repository's administrators
-manage it; anyone else who can see it gets `403` on a change. OAuth-app and Workflow tokens are refused on all of these
-routes; a personal access token needs `repo:write` to change something. `has_access` is false for someone invited who
-can't read the repository any more: the invite works again if they get access back.
+manage it; anyone else who can see it gets `403` on a change. In an archived repository nobody can invite, make visible
+or reveal, and only administrators can remove someone. OAuth-app and Workflow tokens are refused on all of these routes;
+a personal access token needs `repo:write` to change something. `has_access` is false for someone invited who can't read
+the repository any more: the invite works again if they get access back.
 
 Merging a private branch where more people can see it publishes its commits, not its pull request.
 `PATCH .../pulls/:number` answers `409` until the request carries `publish_private=true`, both for a merge and for

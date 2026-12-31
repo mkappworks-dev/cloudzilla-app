@@ -72,12 +72,29 @@ func (s *RepoService) UpdateMeta(ctx context.Context, repoID, userID int64, desc
 }
 
 func (s *RepoService) UpdateGeneral(ctx context.Context, repoID, userID int64, description, website, defaultBranch string) error {
+	var refs *RefAccessService
+	if s.code != nil {
+		refs = s.code.refAccess
+	}
+	var moved bool
+	// Make private holds the same lock, so a branch can't become private and the default at once.
+	err := refs.whileRefsStay(repoID, func() (err error) {
+		moved, err = s.updateGeneral(ctx, refs, repoID, userID, description, website, defaultBranch)
+		return err
+	})
+	if err == nil && moved && s.defaultBranchMoved != nil {
+		s.defaultBranchMoved(context.WithoutCancel(ctx), repoID)
+	}
+	return err
+}
+
+func (s *RepoService) updateGeneral(ctx context.Context, refs *RefAccessService, repoID, userID int64, description, website, defaultBranch string) (moved bool, err error) {
 	repo, err := s.repos.GetByID(ctx, repoID)
 	if err != nil {
-		return fmt.Errorf("repo not found: %w", err)
+		return false, fmt.Errorf("repo not found: %w", err)
 	}
 	if !s.CanManage(ctx, repo, userID) {
-		return fmt.Errorf("manage permission required: %w", ErrForbidden)
+		return false, fmt.Errorf("manage permission required: %w", ErrForbidden)
 	}
 	branch := strings.TrimSpace(defaultBranch)
 	if branch == "" {
@@ -85,40 +102,46 @@ func (s *RepoService) UpdateGeneral(ctx context.Context, repoID, userID int64, d
 	}
 	if branch != repo.DefaultBranch {
 		if err := CheckContentWritable(repo); err != nil {
-			return err
+			return false, err
+		}
+		if refs != nil {
+			live, err := refs.lists.LiveBranches(ctx, repoID)
+			if err != nil {
+				return false, err
+			}
+			if live[branch] != 0 {
+				return false, ErrDefaultPrivate
+			}
 		}
 	}
 	branchRef := plumbing.NewBranchReferenceName(branch)
 	if err := branchRef.Validate(); err != nil {
-		return fmt.Errorf("%w: %q is not a valid branch name", ErrInvalidDefaultBranch, branch)
+		return false, fmt.Errorf("%w: %q is not a valid branch name", ErrInvalidDefaultBranch, branch)
 	}
 
 	gitDir, _ := repoDirs(s.cfg.ReposRoot, repo.OwnerName, repo.Name)
 	bare, err := gogit.PlainOpen(gitDir)
 	if err != nil {
-		return fmt.Errorf("open repo: %w", err)
+		return false, fmt.Errorf("open repo: %w", err)
 	}
 	if err := requireBranchUnlessEmpty(bare, branchRef); err != nil {
-		return err
+		return false, err
 	}
 	oldHead, err := bare.Storer.Reference(plumbing.HEAD)
 	if err != nil {
-		return fmt.Errorf("read HEAD: %w", err)
+		return false, fmt.Errorf("read HEAD: %w", err)
 	}
 	// Rewritten even when unchanged so a save repairs a HEAD that drifted from the column.
 	if err := bare.Storer.SetReference(plumbing.NewSymbolicReference(plumbing.HEAD, branchRef)); err != nil {
-		return fmt.Errorf("set HEAD: %w", err)
+		return false, fmt.Errorf("set HEAD: %w", err)
 	}
 	if err := s.repos.UpdateGeneral(ctx, repoID, strings.TrimSpace(description), strings.TrimSpace(website), branch); err != nil {
 		if rbErr := bare.Storer.SetReference(oldHead); rbErr != nil {
 			slog.Error("restore HEAD after failed settings update", "repo_id", repoID, "error", rbErr)
 		}
-		return err
+		return false, err
 	}
-	if branch != repo.DefaultBranch && s.defaultBranchMoved != nil {
-		s.defaultBranchMoved(context.WithoutCancel(ctx), repoID)
-	}
-	return nil
+	return branch != repo.DefaultBranch, nil
 }
 
 func (s *RepoService) WithDefaultBranchMoved(fn func(ctx context.Context, repoID int64)) *RepoService {

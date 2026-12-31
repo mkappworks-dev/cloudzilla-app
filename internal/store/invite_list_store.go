@@ -387,12 +387,20 @@ type InviteListMember struct {
 	// Empty once the account that invited is deleted.
 	InvitedBy string
 	Creator   bool
+	// Whether they wrote a pull request or created a branch that the list hides.
+	HasWork bool
+}
+
+// hasWorkOn holds for somebody whom removal from the list would keep from their own work.
+func hasWorkOn(list, user string) string {
+	return `(EXISTS (SELECT 1 FROM pull_requests wp WHERE wp.author_id = ` + user + ` AND ` + list + ` IN (wp.head_list_id, wp.base_list_id))
+	      OR EXISTS (SELECT 1 FROM private_branches wb WHERE wb.list_id = ` + list + ` AND wb.created_by = ` + user + ` AND wb.deleted_at IS NULL))`
 }
 
 // Members returns the creators too, first on their list.
 func (s *InviteListStore) Members(ctx context.Context, listIDs []int64) ([]InviteListMember, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT list_id, user_id, username, invited_by, creator FROM (
+		`SELECT list_id, user_id, username, invited_by, creator, `+hasWorkOn("p.list_id", "p.user_id")+` FROM (
 		     SELECT l.id AS list_id, u.id AS user_id, u.username, '' AS invited_by, TRUE AS creator, l.created_at
 		     FROM invite_lists l JOIN users u ON u.id = l.created_by WHERE l.id = ANY($1)
 		     UNION ALL
@@ -408,7 +416,7 @@ func (s *InviteListStore) Members(ctx context.Context, listIDs []int64) ([]Invit
 	var out []InviteListMember
 	for rows.Next() {
 		var m InviteListMember
-		if err := rows.Scan(&m.ListID, &m.UserID, &m.Username, &m.InvitedBy, &m.Creator); err != nil {
+		if err := rows.Scan(&m.ListID, &m.UserID, &m.Username, &m.InvitedBy, &m.Creator, &m.HasWork); err != nil {
 			return nil, fmt.Errorf("invite list members scan: %w", err)
 		}
 		out = append(out, m)
@@ -416,8 +424,11 @@ func (s *InviteListStore) Members(ctx context.Context, listIDs []int64) ([]Invit
 	return out, rows.Err()
 }
 
-func (s *InviteListStore) RemoveMember(ctx context.Context, listID, userID int64) (bool, error) {
-	res, err := s.db.ExecContext(ctx, `DELETE FROM invite_list_members WHERE list_id = $1 AND user_id = $2`, listID, userID)
+// RemoveMember keeps somebody who has work on the list, unless evenWithWork is set.
+func (s *InviteListStore) RemoveMember(ctx context.Context, listID, userID int64, evenWithWork bool) (bool, error) {
+	res, err := s.db.ExecContext(ctx,
+		`DELETE FROM invite_list_members m WHERE m.list_id = $1 AND m.user_id = $2 AND ($3 OR NOT `+hasWorkOn("m.list_id", "m.user_id")+`)`,
+		listID, userID, evenWithWork)
 	if err != nil {
 		return false, fmt.Errorf("invite list remove member: %w", err)
 	}
@@ -609,24 +620,63 @@ func (s *InviteListStore) BranchesAbove(ctx context.Context, repoID int64, branc
 	return names, nil
 }
 
-// PushedBy returns which of the branches the user pushed to while they were visible.
-func (s *InviteListStore) PushedBy(ctx context.Context, repoID, userID int64, branches []string) (map[string]bool, error) {
+// BranchMoved keeps branch_pushers in step with one move of a branch. from is empty for a new branch and to for a deleted
+// one; userID is 0 for a deploy key. A move that the row doesn't lead up to removes it, so that somebody else's push stays
+// known after a force push back.
+func (s *InviteListStore) BranchMoved(ctx context.Context, repoID, userID int64, branch, from, to string) error {
+	var err error
+	switch {
+	case to == "" || userID == 0:
+		_, err = s.db.ExecContext(ctx, `DELETE FROM branch_pushers WHERE repo_id = $1 AND branch = $2`, repoID, branch)
+	case from == "":
+		_, err = s.db.ExecContext(ctx,
+			`INSERT INTO branch_pushers (user_id, repo_id, branch, tip) VALUES ($1, $2, $3, $4)
+			 ON CONFLICT (repo_id, branch) DO UPDATE SET user_id = EXCLUDED.user_id, tip = EXCLUDED.tip`, userID, repoID, branch, to)
+	default:
+		_, err = s.db.ExecContext(ctx,
+			`WITH others AS (DELETE FROM branch_pushers WHERE repo_id = $2 AND branch = $3 AND (user_id <> $1 OR tip <> $4))
+			 UPDATE branch_pushers SET tip = $5 WHERE repo_id = $2 AND branch = $3 AND user_id = $1 AND tip = $4`,
+			userID, repoID, branch, from, to)
+	}
+	if err != nil {
+		return fmt.Errorf("branch moved: %w", err)
+	}
+	return nil
+}
+
+// SolePusherTips returns the commit that each of the branches has to be at for the user to be its only pusher.
+func (s *InviteListStore) SolePusherTips(ctx context.Context, repoID, userID int64, branches []string) (map[string]string, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT DISTINCT e.payload->>'branch' FROM events e
-		 WHERE e.repo_id = $1 AND e.actor_id = $2 AND e.event_type = 'push' AND e.payload->>'branch' = ANY($3)`,
-		repoID, userID, branches)
+		`SELECT branch, tip FROM branch_pushers WHERE repo_id = $1 AND user_id = $2 AND branch = ANY($3)`, repoID, userID, notNilNames(branches))
 	if err != nil {
-		return nil, fmt.Errorf("branches pushed by: %w", err)
+		return nil, fmt.Errorf("sole pusher: %w", err)
 	}
-	names, err := scanNames(rows)
+	defer func() { _ = rows.Close() }()
+	tips := map[string]string{}
+	for rows.Next() {
+		var branch, tip string
+		if err := rows.Scan(&branch, &tip); err != nil {
+			return nil, fmt.Errorf("sole pusher scan: %w", err)
+		}
+		tips[branch] = tip
+	}
+	return tips, rows.Err()
+}
+
+// HidesOthersPulls reports whether hiding the branches would hide a pull request that somebody else wrote. openOnly is
+// for a new branch, which takes only the open ones along.
+func (s *InviteListStore) HidesOthersPulls(ctx context.Context, repoID, userID int64, branches []string, openOnly bool) (bool, error) {
+	var found bool
+	err := s.db.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM pull_requests pr
+		 WHERE pr.repo_id = $1 AND (pr.author_id <> $2 OR pr.imported_author_id IS NOT NULL) AND (pr.state = 'open' OR NOT $4)
+		   AND (pr.base_branch = ANY($3) AND pr.base_list_id IS NULL
+		     OR pr.head_branch = ANY($3) AND pr.head_list_id IS NULL AND pr.state <> 'merged' AND `+headIsHere("pr")+`))`,
+		repoID, userID, branches, openOnly).Scan(&found)
 	if err != nil {
-		return nil, fmt.Errorf("branches pushed by: %w", err)
+		return false, fmt.Errorf("others' pulls: %w", err)
 	}
-	pushed := make(map[string]bool, len(names))
-	for _, n := range names {
-		pushed[n] = true
-	}
-	return pushed, nil
+	return found, nil
 }
 
 // BasesOf returns the bases of the open pull requests from the branches.
@@ -673,6 +723,10 @@ func (s *InviteListStore) MakePrivate(ctx context.Context, repoID, listID, creat
 	}
 	if err != nil {
 		return 0, nil, fmt.Errorf("make private, branches: %w", err)
+	}
+	// Rows of a former default branch, which the next index run would remove.
+	if _, err := tx.ExecContext(ctx, `DELETE FROM code_search_index WHERE repo_id = $1 AND ref = ANY($2)`, repoID, branches); err != nil {
+		return 0, nil, fmt.Errorf("make private, code search: %w", err)
 	}
 	// A pull request's Run follows the pull request.
 	if _, err := tx.ExecContext(ctx,

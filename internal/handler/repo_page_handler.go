@@ -295,12 +295,20 @@ func (h *Handler) PageRepoSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	private, err := h.Services.RefAccess.ListsByBranch(r.Context(), refs)
+	if err != nil {
+		slog.Error("settings: load private branches failed", "owner", owner, "repo", repoName, "error", err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
 	var branches []string
 	if refs, err := h.Services.Code.ListRefs(r.Context(), refs, repo.DefaultBranch); err != nil {
 		slog.Warn("settings: branch list unavailable; default branch falls back to free text", "owner", owner, "repo", repoName, "error", err)
 	} else {
 		for _, b := range refs.Branches {
-			branches = append(branches, b.Name)
+			if _, hidden := private[b.Name]; !hidden || b.Name == repo.DefaultBranch {
+				branches = append(branches, b.Name)
+			}
 		}
 	}
 
@@ -383,7 +391,7 @@ func (h *Handler) UpdateRepoGeneral(w http.ResponseWriter, r *http.Request) {
 			settingsError(w, r, http.StatusForbidden, err.Error())
 			return
 		}
-		if errors.Is(err, service.ErrInvalidDefaultBranch) {
+		if errors.Is(err, service.ErrInvalidDefaultBranch) || errors.Is(err, service.ErrDefaultPrivate) {
 			if r.Header.Get("HX-Request") == "true" {
 				renderFormError(w, repoGeneralFormError, err.Error())
 				return

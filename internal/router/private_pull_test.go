@@ -43,8 +43,12 @@ func (p *privateRepo) branch(name, from string, who int64) {
 		p.t.Fatal(err)
 	}
 	author := service.GitAuthor{Name: "Tester", Email: "tester@example.com"}
-	if _, err := p.svc.Code.CommitFileOnNewBranch(context.Background(), v, from, name, name+".txt", []byte(name+"\n"), author, name); err != nil {
+	upd, err := p.svc.Code.CommitFileOnNewBranch(context.Background(), v, from, name, name+".txt", []byte(name+"\n"), author, name)
+	if err != nil {
 		p.t.Fatalf("branch %s: %v", name, err)
+	}
+	if err := store.NewInviteListStore(p.db).BranchMoved(context.Background(), p.repo.ID, who, name, "", upd.New.String()); err != nil {
+		p.t.Fatal(err)
 	}
 	if !p.svc.InviteList.IsPrivate(context.Background(), p.repo, name) {
 		p.svc.Event.RecordPush(context.Background(), who, "x", &p.repo.ID, p.repo.Name, p.repo.OwnerName, model.PushSummary{Branch: name})

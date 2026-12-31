@@ -3,6 +3,7 @@ package fragments
 import (
 	"net/url"
 	"strconv"
+	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -59,7 +60,14 @@ templ InviteList(data view.InviteListData) {
 			if many {
 				@listedBranches(data.Owner, data.RepoName, list.Branches)
 			}
-			if list.Manages {
+			if list.Archived {
+				<p class="rounded-md border border-border bg-muted px-3 py-2.5 text-[13px] leading-snug text-muted-foreground">
+					This repository is archived, so nobody can be invited and nothing can be made visible.
+					if list.Admin {
+						You can still remove people.
+					}
+				</p>
+			} else if list.Manages {
 				<form
 					hx-put={ listURL + "/members/" }
 					hx-target="#invite-list-dialog"
@@ -98,9 +106,9 @@ templ InviteList(data view.InviteListData) {
 						@components.Avatar(p.Username, components.AvatarSizeDefault, "")
 						<div class="min-w-0 flex-1">
 							<p class="truncate text-sm font-medium">{ p.Username }</p>
-							<p class="text-xs text-muted-foreground">{ listedNote(p) }</p>
+							<p class="text-xs text-muted-foreground">{ listedNote(list, p) }</p>
 						</div>
-						if list.Manages && !p.Creator {
+						if list.Removes(p) {
 							@components.Button(components.ButtonOutline, components.ButtonSizeSM, templ.Attributes{
 								"type":       "button",
 								"hx-delete":  listURL + "/members/" + url.PathEscape(p.Username),
@@ -120,13 +128,13 @@ templ InviteList(data view.InviteListData) {
 			}
 		</div>
 		<div class="sticky bottom-0 z-10 flex items-center justify-end gap-2 border-t border-border bg-popover p-5">
-			if list.Manages && len(list.Branches) > 0 {
+			if list.Changes() && len(list.Branches) > 0 {
 				@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{
 					"type":               "button",
 					"class":              "mr-auto",
 					"hx-post":            listURL + "/make-visible",
 					"hx-swap":            "none",
-					"hx-confirm":         "Everyone who can read this repository will see " + listedReach(list) + ", with their commits, open pull requests, whole conversations and Runs. This can't be undone for people who fetch them.",
+					"hx-confirm":         "Everyone who can read this repository will see " + listedReveal(list) + ". This can't be undone for people who fetch them.",
 					"data-confirm-title": "Make " + listedName(list) + " visible?",
 					"data-confirm-label": "Make visible",
 					"data-toast":         "Visible to everyone who can read the repository",
@@ -167,7 +175,22 @@ func listedReach(list service.InviteListDetail) string {
 	}
 }
 
-func listedNote(p service.ListedPerson) string {
+func listedReveal(list service.InviteListDetail) string {
+	if len(list.Branches) == 1 {
+		return "the branch with its commits and Runs, and its open pull requests with their whole conversations"
+	}
+	return "every branch above with its commits and Runs, and their open pull requests with their whole conversations"
+}
+
+func listedNote(list service.InviteListDetail, p service.ListedPerson) string {
+	note := listedStanding(p)
+	if list.Changes() && !p.Creator && !list.Removes(p) {
+		note = strings.TrimSuffix(note, ".") + " · has a pull request or branch here, so only an administrator can remove them"
+	}
+	return note
+}
+
+func listedStanding(p service.ListedPerson) string {
 	switch {
 	case p.Asleep && p.Creator:
 		return "Creator · no access to this repository"

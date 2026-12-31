@@ -344,18 +344,18 @@ func TestPrivateBranch_MakePrivate(t *testing.T) {
 		t.Errorf("a hidden branch: %d %s, an absent one: %d %s", hidden.Code, hidden.Body, absent.Code, absent.Body)
 	}
 
-	dialog := p.get(p.path+"/refs/make-private?name=fix", p.stranger)
+	dialog := p.get(p.path+"/refs/make-private?name=fix", p.owner)
 	p.want(dialog, http.StatusOK, "the dialog")
-	if body := dialog.Body.String(); !strings.Contains(body, ">fix-tests<") || !strings.Contains(body, ">copy<") || strings.Contains(body, ">other<") || strings.Contains(body, hiddenBranch) {
+	if body := dialog.Body.String(); !strings.Contains(body, ">fix-tests<") || !strings.Contains(body, ">copy<") || strings.Contains(body, ">other<") || strings.Contains(body, ">"+hiddenBranch+"<") {
 		t.Errorf("the dialog: %s", body)
 	}
 
-	rr := make("fix", p.stranger)
+	rr := make("fix", p.owner)
 	var l listAnswer
 	if rr.Code != http.StatusOK || json.Unmarshal(rr.Body.Bytes(), &l) != nil {
 		t.Fatalf("make private: %d %s", rr.Code, rr.Body)
 	}
-	if !slices.Equal(l.names(), []string{"fix", "fix-tests"}) || len(l.Members) != 2 || l.Members[1].Username != reader {
+	if !slices.Equal(l.names(), []string{"fix", "fix-tests"}) || len(l.Members) != 3 || l.Members[2].Username != reader {
 		t.Errorf("the list = %+v", l)
 	}
 	for _, n := range []int{number, above} {
@@ -375,7 +375,7 @@ func TestPrivateBranch_MakePrivate(t *testing.T) {
 
 func TestPrivateBranch_MakePrivateUnderAPrivateChild(t *testing.T) {
 	p := newPrivateRepo(t)
-	p.branch("base", "main", p.invitedID)
+	p.branch("base", "main", p.strangerID)
 	v, err := p.svc.RefAccess.View(context.Background(), p.repo, &p.invitedID)
 	if err != nil {
 		t.Fatal(err)
@@ -383,8 +383,6 @@ func TestPrivateBranch_MakePrivateUnderAPrivateChild(t *testing.T) {
 	if err := p.svc.Code.CreateBranch(context.Background(), v.CreatingPrivate(p.list.ID), "child", "base"); err != nil {
 		t.Fatal(err)
 	}
-	testutil.Exec(t, p.db, `INSERT INTO events (actor_id, actor_name, repo_id, repo_name, owner_name, event_type, payload) VALUES
-		($1, 'x', $2, 'src', 'o', 'push', '{"branch":"base"}')`, p.strangerID, p.repo.ID)
 	rr := p.post(p.api("/branches/make-private"), url.Values{"name": {"base"}}, p.stranger)
 	if p.want(rr, http.StatusUnprocessableEntity, "somebody who isn't on the child's list"); strings.Contains(rr.Body.String(), "child") {
 		t.Errorf("the refusal names the child: %s", rr.Body)

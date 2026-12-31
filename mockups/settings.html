@@ -1731,7 +1731,7 @@ vendor/**</textarea>
     document.getElementById('visibility-dialog-heading').textContent = pub ? 'Make this repository private?' : 'Make this repository public?';
     document.getElementById('visibility-dialog-desc').textContent = pub
       ? 'Only collaborators with access will be able to view cloudzilla. Stars and forks by others stay.'
-      : 'Anyone on the internet will be able to view and clone cloudzilla, including its history.';
+      : 'Anyone on the internet will be able to view and clone cloudzilla, including its history. Private branches stay private.';
     document.getElementById('visibility-dialog-submit').textContent = pub ? 'Make private' : 'Make public';
     if (pub) visForm.removeAttribute('data-confirm-identity'); else visForm.setAttribute('data-confirm-identity', 'Make public');
   }

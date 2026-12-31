@@ -109,7 +109,7 @@ func TestPrivateBranch_ARefusedCreateLeavesTheVisiblePullVisible(t *testing.T) {
 	p.branch("topic", "main", p.strangerID)
 	number := p.openPull("topic", "main", p.stranger)
 	p.deleteBranch("topic")
-	refs, err := p.svc.RefAccess.View(context.Background(), p.repo, &p.invitedID)
+	refs, err := p.svc.RefAccess.View(context.Background(), p.repo, &p.repo.OwnerID)
 	if err != nil {
 		t.Fatal(err)
 	}

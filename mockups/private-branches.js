@@ -1,5 +1,6 @@
 // Private branches: the badge, the lock of a list row, the Invite list and its dialogs, shared by refs.html, pr.html
-// and the lists. czPrivate.viewer is creator, admin or invited; only the first two manage a list.
+// and the lists. czPrivate.viewer is creator, admin or invited; only the first two manage a list. ?archived=1 is an
+// archived repository, where only an administrator still removes people.
 (function () {
   var LOCK = '<rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path>';
   function lock(size, width) {
@@ -13,7 +14,7 @@
     7: {
       creator: 'daisy',
       branches: [{ name: 'fix/login-hole', pull: 361 }, { name: 'fix/login-hole-tests', pull: 362 }],
-      people: [{ name: 'yumi', by: 'daisy' }, { name: 'aki', by: 'daisy' }, { name: 'rchen', by: 'malith', asleep: true }]
+      people: [{ name: 'yumi', by: 'daisy' }, { name: 'aki', by: 'daisy', work: true }, { name: 'rchen', by: 'malith', asleep: true }]
     },
     9: { creator: 'mkappworks', branches: [{ name: 'spike/billing-export' }], people: [] }
   };
@@ -33,7 +34,14 @@
     lock: lock,
     count: count,
     people: people,
+    archived: new URLSearchParams(location.search).get('archived') === '1',
     manages: function () { return api.viewer !== 'invited'; },
+    changes: function () { return api.manages() && !api.archived; },
+    removes: function (p) { return api.viewer === 'admin' || api.changes() && !p.work; },
+    note: function (p) {
+      if (p.asleep) return 'No access to this repository. The invite works again if they get it back.';
+      return 'Invited by ' + esc(p.by) + (api.changes() && !api.removes(p) ? ' · has a pull request or branch here, so only an administrator can remove them' : '');
+    },
     openButton: function (id) {
       return '<button type="button" data-invite-list="' + id + '" class="shrink-0 rounded-sm text-xs text-muted-foreground underline underline-offset-2 decoration-muted-foreground/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">' + people(count(id)) + '</button>';
     },
@@ -44,6 +52,7 @@
       }).join('') + '</ul>';
     },
     inviteForm: function (id) {
+      if (api.archived) return '<p class="rounded-md border border-border bg-muted px-3 py-2.5 text-[13px] leading-snug text-muted-foreground">This repository is archived, so nobody can be invited and nothing can be made visible.' + (api.viewer === 'admin' ? ' You can still remove people.' : '') + '</p>';
       if (!api.manages()) return '';
       return '<form data-invite="' + id + '" class="flex items-end gap-2"><div class="min-w-0 flex-1"><label for="invite-name-' + id + '" class="mb-1.5 block text-[12px] font-medium text-muted-foreground">Invite someone</label>' +
         '<input id="invite-name-' + id + '" data-suggest="/search/people" name="name" required autocomplete="off" spellcheck="false" placeholder="Username" aria-describedby="invite-hint-' + id + '" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs placeholder:text-muted-foreground" /></div>' +
@@ -59,7 +68,7 @@
       return '<ul class="divide-y divide-border rounded-md border border-border bg-card" aria-label="People who can see it">' +
         row(l.creator, 'Creator · manages this list', false, false) +
         l.people.map(function (p) {
-          return row(p.name, p.asleep ? 'No access to this repository. The invite works again if they get it back.' : 'Invited by ' + esc(p.by), p.asleep, api.manages());
+          return row(p.name, api.note(p), p.asleep, api.removes(p));
         }).join('') +
         '<li class="px-3 py-2.5 text-xs text-muted-foreground">Repository administrators can always see private branches.</li></ul>';
     },
@@ -67,10 +76,10 @@
       var l = LISTS[id], many = l.branches.length > 1, d = dialog('private-list-dialog');
       d.innerHTML = '<div class="sticky top-0 z-10 flex flex-col gap-1 border-b border-border bg-popover p-5"><h2 id="private-list-dialog-title" class="flex min-w-0 items-center gap-2 text-base font-semibold leading-tight">' + lock(14, 2) + '<span class="min-w-0 wrap-anywhere">Who can see ' + (many ? 'these branches' : esc(l.branches[0].name)) + '</span></h2>' +
         '<p class="text-[13px] leading-snug text-muted-foreground">' + (many ? 'They build on each other, so they share one list.' : 'Branches built on it join this list.') + '</p></div>' +
-        '<div class="flex flex-col gap-5 p-5 text-sm">' + (many ? '<div>' + api.branchList(id) + '</div>' : '') + (api.manages() ? '<div>' + api.inviteForm(id) + '</div>' : '') + api.peopleList(id) +
+        '<div class="flex flex-col gap-5 p-5 text-sm">' + (many ? '<div>' + api.branchList(id) + '</div>' : '') + (api.manages() || api.archived ? '<div>' + api.inviteForm(id) + '</div>' : '') + api.peopleList(id) +
         (api.viewer === 'admin' ? '<p class="text-xs text-muted-foreground">The audit log calls this list ' + id + ', without branch names.</p>' : '') + '</div>' +
         '<div class="sticky bottom-0 z-10 flex items-center justify-between gap-2 border-t border-border bg-popover p-5">' +
-        (api.manages() ? '<button type="button" data-make-visible="' + id + '" class="' + OUTLINE + 'h-9 px-4 text-sm">Make visible</button>' : '<span></span>') +
+        (api.changes() ? '<button type="button" data-make-visible="' + id + '" class="' + OUTLINE + 'h-9 px-4 text-sm">Make visible</button>' : '<span></span>') +
         '<button type="button" data-close-dialog class="' + BTN + 'bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Done</button></div>';
       if (!d.open) d.showModal();
     },
@@ -118,7 +127,7 @@
       var id = b.dataset.makeVisible;
       api.confirm({
         title: 'Make ' + (LISTS[id].branches.length > 1 ? 'these branches' : LISTS[id].branches[0].name) + ' visible?', ok: 'Make visible',
-        body: '<p>Everyone who can read this repository will see:</p><div class="text-foreground">' + api.branchList(id) + '</div><p>with their commits, open pull requests, whole conversations and Runs. This can\'t be undone for people who fetch them.</p><p>Merged and closed pull requests stay private until you reveal each one.</p>',
+        body: '<p>Everyone who can read this repository will see:</p><div class="text-foreground">' + api.branchList(id) + '</div><p>with ' + (LISTS[id].branches.length > 1 ? 'their commits and Runs, and their' : 'its commits and Runs, and its') + ' open pull requests with their whole conversations. This can\'t be undone for people who fetch them.</p><p>Merged and closed pull requests stay private until you reveal each one.</p>',
         done: function () { document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); }); czToast('Visible to everyone who can read the repository.'); }
       });
     }
