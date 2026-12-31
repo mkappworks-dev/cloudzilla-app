@@ -11,7 +11,8 @@ import (
 	"testing"
 	"time"
 
-	_ "github.com/jackc/pgx/v5/stdlib" // registers "pgx" driver
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -28,9 +29,22 @@ func DSN(t *testing.T) string {
 	return dsn
 }
 
+// Turns JIT off as db.Connect does: compiling a query can take a second, on tables of a few rows. It's not a setting of
+// the database, because the tests of db.Connect need one that starts with JIT on.
+func open(dsn string) (*sql.DB, error) {
+	cfg, err := pgx.ParseConfig(dsn)
+	if err != nil {
+		return nil, err
+	}
+	return stdlib.OpenDB(*cfg, stdlib.OptionAfterConnect(func(ctx context.Context, conn *pgx.Conn) error {
+		_, err := conn.Exec(ctx, `SET jit = off`)
+		return err
+	})), nil
+}
+
 func OpenTestDB(t *testing.T) *sql.DB {
 	t.Helper()
-	db, err := sql.Open("pgx", DSN(t))
+	db, err := open(DSN(t))
 	if err != nil {
 		t.Fatalf("open test db: %v", err)
 	}
@@ -43,7 +57,7 @@ func OpenTestDB(t *testing.T) *sql.DB {
 
 func OpenFreshTestDB(t *testing.T) *sql.DB {
 	t.Helper()
-	fresh, err := sql.Open("pgx", freshDatabase(t))
+	fresh, err := open(freshDatabase(t))
 	if err != nil {
 		t.Fatalf("open fresh test db: %v", err)
 	}
@@ -61,7 +75,7 @@ func OpenEmptyTestDB(t *testing.T) *sql.DB {
 	Exec(t, admin, `CREATE SCHEMA `+schema)
 	t.Cleanup(func() { Exec(t, admin, `DROP SCHEMA `+schema+` CASCADE`) })
 
-	empty, err := sql.Open("pgx", withSearchPath(DSN(t), schema))
+	empty, err := open(withSearchPath(DSN(t), schema))
 	if err != nil {
 		t.Fatalf("open empty test db: %v", err)
 	}

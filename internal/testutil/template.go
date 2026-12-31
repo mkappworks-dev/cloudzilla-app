@@ -37,7 +37,7 @@ func freshDatabase(t *testing.T) string {
 		t.Fatalf("migrated template database: %v", err)
 	}
 	name := testDatabaseName()
-	if _, err := admin.Exec(`CREATE DATABASE ` + name + ` TEMPLATE ` + template); err != nil {
+	if err := cloneDatabase(admin, name, template); err != nil {
 		t.Fatalf("clone %s: %v", template, err)
 	}
 	t.Cleanup(func() { Exec(t, admin, `DROP DATABASE `+name+` WITH (FORCE)`) })
@@ -61,12 +61,25 @@ var packageDatabase = sync.OnceValues(func() (string, error) {
 		return "", fmt.Errorf("drop old test databases: %w", err)
 	}
 	name := testDatabaseName()
-	if _, err := admin.Exec(`CREATE DATABASE ` + name + ` TEMPLATE ` + template); err != nil {
+	if err := cloneDatabase(admin, name, template); err != nil {
 		return "", fmt.Errorf("clone %s: %w", template, err)
 	}
 	own := withDatabase(dsn, name)
 	return own, holdOpen(own)
 })
+
+// The setting is made here because a clone does not get those of its template.
+func cloneDatabase(admin *sql.DB, name, template string) error {
+	for _, statement := range []string{
+		`CREATE DATABASE ` + name + ` TEMPLATE ` + template,
+		`ALTER DATABASE ` + name + ` SET synchronous_commit = off`,
+	} {
+		if _, err := admin.Exec(statement); err != nil {
+			return err
+		}
+	}
+	return nil
+}
 
 var held *sql.DB
 

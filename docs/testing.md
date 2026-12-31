@@ -52,10 +52,12 @@ Packages are tested at the same time, so each package's test process makes its o
 template database, so you don't have to migrate the one in `TEST_DATABASE_DSN`. The Postgres role in `TEST_DATABASE_DSN`
 needs the `CREATEDB` attribute.
 
-- In a test, connect with `testutil.OpenTestDB`.
+- In a test, connect with `testutil.OpenTestDB`. It turns JIT off, as the server does.
 - If a test needs a DSN, call `testutil.DSN`. Never use `TEST_DATABASE_DSN` directly.
 - All tests in a package share one clone. If a test needs a database that no other test changes, call
   `testutil.OpenFreshTestDB`.
+- Some work, such as sending a webhook, continues after the request ends. Before you check its result, call
+  `testutil.WaitForBackground`. Don't use `time.Sleep`.
 
 The names of the clones start with `cz_test_`. A later run drops each clone that is more than a minute old and has no
 open connection. The name of the template is `cz_template_<digest of the migrations>`, and later runs use the same
