@@ -183,7 +183,8 @@ larger blobs on the push path. A directory tree too large or too deep to walk is
 
 `PushScan.PostReceive`, started by `PushService.AfterPush`, scans what protection did not finish or what was allowed
 through (`alert` findings, an incomplete scan, protection off), writes `found` events, flips `reached_ref` on every
-location whose commit now sits on an applied ref, notifies repository admins, and revokes any live token.
+location whose commit now sits on an applied ref, notifies repository admins, and revokes any live token. It remembers
+at most 1,000,000 files and 64 MiB of findings; past that it queues a history scan for the rest.
 
 ### Web editor
 
@@ -254,10 +255,11 @@ parents, so an alert's location is the commit that brought the secret in. A pare
 and the commit is then read in full.
 
 **A scan goes on where it stopped.** One run lasts at most `secret_scanning.backfill_timeout` (5m, after listing the
-commits) and `backfill_max_blobs` files (200,000). A run that reaches a limit, or is interrupted, leaves its place in
-`scan_position`: the commit and the entry in its tree. It is saved every 10 s, so a crash costs little. Every run gets
-past at least one entry, however small the limits are. The repository served longest ago goes next, so others get their
-turn between two runs of a large one. Admins get one `secret_alert` digest for each run that opened alerts.
+commits), `backfill_max_blobs` files (200,000) and 2,000,000 remembered files and folders. A run that reaches a limit,
+or is interrupted, leaves its place in `scan_position`: the commit and the entry in its tree. It is saved every 10 s, so
+a crash costs little. Every run gets past at least one entry, however small the limits are. The repository served
+longest ago goes next, so others get their turn between two runs of a large one. Admins get one `secret_alert` digest
+for each run that opened alerts.
 
 **Refs may move in between.** Each run lists the commits anew, and their order does not depend on the refs. A commit
 that is no longer on any ref is left out. A new one that sorts before the place reached is not read by this scan: a push
@@ -267,13 +269,19 @@ or a [ref move](#branches-and-tags-the-server-moves) scans it, or queues a histo
 Starting over at once would keep a large mirror that syncs often from ever being scanned to its end.
 
 **What is left out.** A path over 4,096 bytes, the rest of a commit after 10 million directories, a place where the scan
-failed three times, and an object that cannot be read. The scan then finishes as incomplete, and the Security page says
-so. A missing parent and a blob over the size limit do not count. A failed scan is tried again after an hour, from the
-place that failed.
+failed three times, an object that cannot be read, and a folder that would take the folders open on the way to it past
+256 MiB. The scan then finishes as incomplete, and the Security page says so. A missing parent and a blob over the size
+limit do not count. A failed scan is tried again after an hour, from the place that failed.
+
+**A run that ends with the server** counts as a failure too. Before a run reads anything it records that it began, and
+takes that back when it ends, pauses or the server shuts down normally. After such a failure the next run saves its
+place before every entry, so the third one skips only the entry it stops at. If listing the commits ends that way three
+times, the scan finishes as incomplete.
 
 **One repository at a time.** A server process runs one history scan or re-check at once, so their memory does not add
-up. It still grows with the size of the repository's history. With several servers, each claim has a number, and one
-whose lease ran out can no longer write.
+up. A run remembers a 16-byte key for each file and folder it has read, not the path, which takes about 230 MB at the
+limit. The open folders and the list of commits come on top, and only the list grows with the history. With several
+servers, each claim has a number, and one whose lease ran out can no longer write.
 
 Migration 222 queues every repository whose scan had finished as incomplete, from before scans went on. They take turns
 like any other, so on a large instance this can go on for hours, on one core per server.
