@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -133,7 +134,9 @@ func TestTreeTooLarge(t *testing.T) {
 	large := commitOfTree(t, st, manyFolders(t, st, filemode.Regular), base)
 	setRef(t, st, "refs/heads/main", base)
 	setRef(t, st, "refs/heads/large", large)
-	b, l := loadCommit(t, st, base), loadCommit(t, st, large)
+	other := commitOfTree(t, st, manyFolders(t, st, filemode.Executable), base)
+	setRef(t, st, "refs/heads/other", other)
+	b, l, o := loadCommit(t, st, base), loadCommit(t, st, large), loadCommit(t, st, other)
 
 	var out bytes.Buffer
 	for name, call := range map[string]func(ctx context.Context) error{
@@ -142,15 +145,15 @@ func TestTreeTooLarge(t *testing.T) {
 			return code.WalkTree(ctx, v, l, func(string, int64) error { return nil })
 		},
 		"merge": func(ctx context.Context) error {
-			_, _, err := mergeTreesNoConflict(ctx, git, b, b, l)
+			_, _, err := mergeTreesNoConflict(ctx, git, b, o, l)
 			return err
 		},
-		"conflicts": func(ctx context.Context) error { _, err := code.PullConflicts(ctx, v, "main", "large"); return err },
+		"conflicts": func(ctx context.Context) error { _, err := code.PullConflicts(ctx, v, "other", "large"); return err },
 		"mergeability": func(ctx context.Context) error {
-			if _, err := code.Mergeability(ctx, v, "main", "large"); !errors.Is(err, ErrTreeTooLarge) {
+			if _, err := code.Mergeability(ctx, v, "other", "large"); !errors.Is(err, ErrTreeTooLarge) {
 				return fmt.Errorf("the first time: %w", err)
 			}
-			_, err := code.Mergeability(ctx, v, "main", "large")
+			_, err := code.Mergeability(ctx, v, "other", "large")
 			return err
 		},
 		"diff": func(ctx context.Context) error { _, err := code.GetPullDiff(ctx, v, "main", "large"); return err },
@@ -161,10 +164,6 @@ func TestTreeTooLarge(t *testing.T) {
 		"API commit": func(ctx context.Context) error { _, err := code.APICommitDetail(ctx, v, large.String()); return err },
 		"fingerprint": func(ctx context.Context) error {
 			_, err := diffFingerprint(ctx, git, b, l)
-			return err
-		},
-		"suggestion": func(ctx context.Context) error {
-			_, err := code.ApplySuggestion(ctx, v, "large", SuggestionEdit{Path: "a/a/a/a/a/a/a/a/f.go", Line: 1}, GitAuthor{}, nil)
 			return err
 		},
 	} {
@@ -251,8 +250,118 @@ func TestMerge_AFolderThatIsMissingIsAnError(t *testing.T) {
 		{Name: "z", Mode: filemode.Regular, Hash: putBlob(t, st, "z")},
 	}}), base)
 	b := loadCommit(t, st, base)
-	if _, _, err := mergeTreesNoConflict(t.Context(), git, b, b, loadCommit(t, st, broken)); !errors.Is(err, plumbing.ErrObjectNotFound) {
+	other := loadCommit(t, st, commitAt(t, st, 2, map[string]string{"a": "a", "d/x": "x"}, base))
+	if _, _, err := mergeTreesNoConflict(t.Context(), git, b, other, loadCommit(t, st, broken)); !errors.Is(err, plumbing.ErrObjectNotFound) {
 		t.Errorf("err = %v, want ErrObjectNotFound", err)
+	}
+}
+
+// A merge reads only what both sides changed, so its result is compared with one made from every file.
+func TestMerge_IsTheMergeOfAllFiles(t *testing.T) {
+	_, git := newDiskRepo(t)
+	conflicted, clean := 0, 0
+	for seed := range uint64(400) {
+		rnd := rand.New(rand.NewPCG(seed, 5))
+		change := func(from map[string]mergeFile, n int) map[string]mergeFile {
+			files := maps.Clone(from)
+			for range n {
+				names := []string{"a", "b", "lib"}
+				path := names[rnd.IntN(3)]
+				for range rnd.IntN(4) {
+					path += "/" + names[rnd.IntN(3)]
+				}
+				maps.DeleteFunc(files, func(p string, _ mergeFile) bool {
+					return p == path || strings.HasPrefix(p, path+"/") || strings.HasPrefix(path, p+"/")
+				})
+				if rnd.IntN(4) > 0 {
+					files[path] = mergeFile{putBlob(t, git.Storer, fmt.Sprint(rnd.IntN(9))), filemode.Regular}
+				}
+			}
+			return files
+		}
+		commit := func(files map[string]mergeFile) *object.Commit {
+			tree, err := buildTree(git, files)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return loadCommit(t, git.Storer, commitOfTree(t, git.Storer, tree))
+		}
+		mb := change(map[string]mergeFile{}, 12)
+		base, head := change(mb, 1+rnd.IntN(3)), change(mb, 1+rnd.IntN(3))
+
+		onHead, onBase := changedPaths(mb, head), changedPaths(mb, base)
+		var want []string
+		merged := maps.Clone(base)
+		for p := range onHead {
+			if onBase[p] {
+				want = append(want, p)
+			}
+			if f, ok := head[p]; ok {
+				merged[p] = f
+			} else {
+				delete(merged, p)
+			}
+		}
+		if slices.Sort(want); len(want) == 0 {
+			want = pathsUnderFile(merged)
+		}
+		files, conflicts, err := mergeFilesDetailed(t.Context(), git, commit(mb), commit(base), commit(head))
+		if err != nil || !slices.Equal(conflicts, want) {
+			t.Fatalf("seed %d: conflicts %v, %v, want %v", seed, conflicts, err, want)
+		}
+		if len(want) > 0 {
+			conflicted++
+			continue
+		}
+		clean++
+		got, err := buildTree(git, files)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if whole := commit(merged).TreeHash; got != whole {
+			t.Fatalf("seed %d: merged tree %s, want %s", seed, got, whole)
+		}
+	}
+	if conflicted < 50 || clean < 50 {
+		t.Errorf("%d conflicts and %d clean merges say too little", conflicted, clean)
+	}
+}
+
+func TestMergeability_WaitsForASlotOnlyAsLongAsTheRequest(t *testing.T) {
+	code, git := newDiskRepo(t)
+	base := commitAt(t, git.Storer, 1, map[string]string{"a": t.Name()})
+	setRef(t, git.Storer, "refs/heads/main", base)
+	for range cap(mergeChecks) {
+		mergeChecks <- struct{}{}
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer cancel()
+	_, err := code.Mergeability(ctx, FullViewOf("o", "r"), "main", "main")
+	for range cap(mergeChecks) {
+		<-mergeChecks
+	}
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("err = %v, want the request's deadline", err)
+	}
+	if _, err := code.Mergeability(t.Context(), FullViewOf("o", "r"), "main", "main"); err != nil {
+		t.Errorf("with a free slot: %v", err)
+	}
+}
+
+func TestMerge_ReadsOnlyFoldersBothSidesChanged(t *testing.T) {
+	_, git := newDiskRepo(t)
+	st := git.Storer
+	large := manyFolders(t, st, filemode.Regular)
+	commit := func(names ...string) *object.Commit {
+		tree := &object.Tree{Entries: []object.TreeEntry{{Name: "large", Mode: filemode.Dir, Hash: large}}}
+		for _, n := range names {
+			tree.Entries = append(tree.Entries, object.TreeEntry{Name: n, Mode: filemode.Regular, Hash: putBlob(t, st, n)})
+		}
+		return loadCommit(t, st, commitOfTree(t, st, putObject(t, st, tree)))
+	}
+	got, ok, err := mergeTreesNoConflict(t.Context(), git, commit(), commit("m"), commit("n"))
+	if want := commit("m", "n").TreeHash; err != nil || !ok || got != want {
+		t.Errorf("merged %s, %v, %v, want %s", got, ok, err, want)
 	}
 }
 

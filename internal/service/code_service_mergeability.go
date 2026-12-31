@@ -23,6 +23,14 @@ type Mergeability struct {
 	tooLarge bool
 }
 
+func (m Mergeability) answer(base, head string) (Mergeability, error) {
+	if m.tooLarge {
+		return Mergeability{}, ErrTreeTooLarge
+	}
+	m.BaseRef, m.HeadRef = base, head
+	return m, nil
+}
+
 func (s *CodeService) Mergeability(ctx context.Context, v RefView, base, head string) (Mergeability, error) {
 	repo, err := s.openView(ctx, v)
 	if err != nil {
@@ -38,11 +46,16 @@ func (s *CodeService) Mergeability(ctx context.Context, v RefView, base, head st
 	}
 	key := mergeabilityKey{v.owner(), v.name(), baseCommit.Hash.String(), headCommit.Hash.String()}
 	if m, ok := mergeabilityCache.get(key); ok {
-		if m.tooLarge {
-			return Mergeability{}, ErrTreeTooLarge
-		}
-		m.BaseRef, m.HeadRef = base, head
-		return m, nil
+		return m.answer(base, head)
+	}
+	select {
+	case mergeChecks <- struct{}{}:
+		defer func() { <-mergeChecks }()
+	case <-ctx.Done():
+		return Mergeability{}, ctx.Err()
+	}
+	if m, ok := mergeabilityCache.get(key); ok {
+		return m.answer(base, head)
 	}
 	m, err := mergeabilityOf(ctx, repo, base, head, baseCommit, headCommit)
 	switch {
@@ -70,15 +83,23 @@ func (s *CodeService) HeadAddsCommits(ctx context.Context, v RefView, base strin
 
 type mergeabilityKey struct{ owner, repo, base, head string }
 
-const mergeabilityCacheMax = 1024
+const (
+	mergeabilityCacheMax = 1024
+	// The paths of all cached conflicts together.
+	mergeabilityCacheBytes = 64 << 20
+)
+
+// Each check may hold some 200 MB, and every reader of a pull request can start one.
+var mergeChecks = make(chan struct{}, 2)
 
 // mergeabilityCache is keyed by both tip commits, so a push is a new key and an entry never goes stale: every PR tab
-// asks, and the answer costs a merge-base search, two walks and a file-level merge.
+// asks, and the answer costs a merge-base search, a walk and a file-level merge.
 var mergeabilityCache = &mergeabilityMemo{m: map[mergeabilityKey]Mergeability{}}
 
 type mergeabilityMemo struct {
-	mu sync.Mutex
-	m  map[mergeabilityKey]Mergeability
+	mu    sync.Mutex
+	m     map[mergeabilityKey]Mergeability
+	bytes int
 }
 
 func (c *mergeabilityMemo) get(k mergeabilityKey) (Mergeability, bool) {
@@ -91,9 +112,15 @@ func (c *mergeabilityMemo) get(k mergeabilityKey) (Mergeability, bool) {
 func (c *mergeabilityMemo) put(k mergeabilityKey, v Mergeability) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if len(c.m) >= mergeabilityCacheMax {
-		clear(c.m)
+	size := 0
+	for _, p := range v.ConflictPaths {
+		size += len(p)
 	}
+	if len(c.m) >= mergeabilityCacheMax || c.bytes+size > mergeabilityCacheBytes {
+		clear(c.m)
+		c.bytes = 0
+	}
+	c.bytes += size
 	c.m[k] = v
 }
 

@@ -16,6 +16,10 @@ const (
 	maxWalkEntries   = 3_000_000
 	maxWalkPathBytes = 256 << 20
 	maxKeptEntries   = 300_000
+
+	// For a merge, which keeps every path both sides may have changed: about 230 MB at the limit.
+	maxMergePaths     = 500_000
+	maxMergePathBytes = 64 << 20
 )
 
 var ErrTreeTooLarge = errors.New("too many files and folders to go through")
@@ -65,6 +69,10 @@ func (b *walkBudget) folder(h plumbing.Hash) ([]object.TreeEntry, error) {
 
 // walk calls fn for every entry below tree, folders and submodules included, until fn returns storer.ErrStop.
 func (b *walkBudget) walk(tree plumbing.Hash, fn func(path string, e object.TreeEntry) error) error {
+	return b.walkFrom("", tree, fn)
+}
+
+func (b *walkBudget) walkFrom(dir string, tree plumbing.Hash, fn func(path string, e object.TreeEntry) error) error {
 	type level struct {
 		dir  string
 		left []object.TreeEntry
@@ -73,7 +81,7 @@ func (b *walkBudget) walk(tree plumbing.Hash, fn func(path string, e object.Tree
 	if err != nil {
 		return err
 	}
-	for levels := []level{{left: root}}; len(levels) > 0; {
+	for levels := []level{{dir, root}}; len(levels) > 0; {
 		at := &levels[len(levels)-1]
 		if len(at.left) == 0 {
 			levels = levels[:len(levels)-1]

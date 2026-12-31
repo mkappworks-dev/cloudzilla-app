@@ -93,7 +93,7 @@ func conflictsBetween(ctx context.Context, repo *gogit.Repository, mb, baseCommi
 		out.Unresolvable = Unresolvable{Cause: "more than 50 files conflict"}
 		return out, nil
 	}
-	sides, err := flattenSides(ctx, repo, mb, baseCommit, headCommit)
+	sides, err := mergeSides(ctx, repo, mb, baseCommit, headCommit)
 	if err != nil {
 		return out, err
 	}
@@ -112,21 +112,6 @@ func conflictsBetween(ctx context.Context, repo *gogit.Repository, mb, baseCommi
 }
 
 type conflictSides struct{ mb, head, base map[string]mergeFile }
-
-func flattenSides(ctx context.Context, repo *gogit.Repository, mb, baseCommit, headCommit *object.Commit) (conflictSides, error) {
-	var s conflictSides
-	b := newWalkBudget(ctx, repo.Storer)
-	for _, x := range []struct {
-		c   *object.Commit
-		dst *map[string]mergeFile
-	}{{mb, &s.mb}, {headCommit, &s.head}, {baseCommit, &s.base}} {
-		var err error
-		if *x.dst, err = b.flattenTree(x.c.TreeHash); err != nil {
-			return s, err
-		}
-	}
-	return s, nil
-}
 
 // classifyConflict returns the file, or a non-empty cause when the browser can't resolve it.
 func classifyConflict(repo *gogit.Repository, p string, s conflictSides) (ConflictFile, string, error) {
@@ -325,7 +310,7 @@ func (s *CodeService) ResolvePullConflicts(ctx context.Context, v RefView, base,
 
 // resolvedTree is the merge of base and head with each of files settled by its resolution.
 func resolvedTree(ctx context.Context, repo *gogit.Repository, mb, baseCommit, headCommit *object.Commit, files []ConflictFile, resolutions []ConflictResolution) (plumbing.Hash, error) {
-	sides, err := flattenSides(ctx, repo, mb, baseCommit, headCommit)
+	sides, err := mergeSides(ctx, repo, mb, baseCommit, headCommit)
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}

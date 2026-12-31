@@ -343,15 +343,12 @@ func (s *CodeService) openScratch(ctx context.Context, v RefView) (*gogit.Reposi
 // and after. It is stricter than a patch ID: a file that also changed elsewhere counts as a different change.
 func diffFingerprint(ctx context.Context, repo *gogit.Repository, from, to *object.Commit) ([sha256.Size]byte, error) {
 	var none [sha256.Size]byte
-	b := newWalkBudget(ctx, repo.Storer)
-	old, err := b.flattenTree(from.TreeHash)
+	same := func(_ string, at []mergeFile) bool { return at[0] == at[1] }
+	files, err := flattenTogether(ctx, repo, same, from.TreeHash, to.TreeHash)
 	if err != nil {
 		return none, err
 	}
-	cur, err := b.flattenTree(to.TreeHash)
-	if err != nil {
-		return none, err
-	}
+	old, cur := files[0], files[1]
 	var lines []string
 	for p := range changedPaths(old, cur) {
 		a, b := old[p], cur[p]

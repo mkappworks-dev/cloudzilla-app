@@ -2,6 +2,7 @@ package router_test
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -18,7 +19,7 @@ import (
 )
 
 // Ten folders in each of ten folders and so on, over the limits for one page.
-func addLargeBranch(t *testing.T, git *gogit.Repository, main plumbing.Hash) plumbing.Hash {
+func addLargeBranch(t *testing.T, git *gogit.Repository, name string, main plumbing.Hash) plumbing.Hash {
 	t.Helper()
 	put := func(o object.Object) plumbing.Hash {
 		enc := git.Storer.NewEncodedObject()
@@ -39,7 +40,7 @@ func addLargeBranch(t *testing.T, git *gogit.Repository, main plumbing.Hash) plu
 	if err != nil {
 		t.Fatal(err)
 	}
-	h := tree.Hash
+	h := put(&object.Tree{Entries: []object.TreeEntry{{Name: name, Mode: filemode.Dir, Hash: tree.Hash}}})
 	for range 8 {
 		next := &object.Tree{}
 		for _, name := range strings.Split("abcdefghij", "") {
@@ -48,7 +49,7 @@ func addLargeBranch(t *testing.T, git *gogit.Repository, main plumbing.Hash) plu
 		h = put(next)
 	}
 	c := put(&object.Commit{Author: parent.Author, Committer: parent.Committer, Message: "Add the generated folders", TreeHash: h, ParentHashes: []plumbing.Hash{main}})
-	if err := git.Storer.SetReference(plumbing.NewHashReference("refs/heads/large", c)); err != nil {
+	if err := git.Storer.SetReference(plumbing.NewHashReference(plumbing.NewBranchReferenceName(name), c)); err != nil {
 		t.Fatal(err)
 	}
 	return c
@@ -63,6 +64,7 @@ func TestPagesOfATreeThatIsTooLarge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	pulls := map[string]string{}
 	var git *gogit.Repository
 	keep := func(g *gogit.Repository, _, _ plumbing.Hash) error { git = g; return nil }
 	author := service.GitAuthor{Name: "Tester", Email: "tester@example.com"}
@@ -70,9 +72,14 @@ func TestPagesOfATreeThatIsTooLarge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	large := addLargeBranch(t, git, main.New)
-	if _, err := svc.Pull.Create(context.Background(), owner, "src", ownerID, "Large", "", "large", "main", false, nil); err != nil {
-		t.Fatal(err)
+	large := addLargeBranch(t, git, "large", main.New)
+	addLargeBranch(t, git, "other", main.New)
+	for head, base := range map[string]string{"large": "main", "other": "large"} {
+		pull, err := svc.Pull.Create(context.Background(), owner, "src", ownerID, head, "", head, base, false, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pulls[head] = fmt.Sprintf("/pulls/%d", pull.Number)
 	}
 	for path, want := range map[string]struct {
 		code int
@@ -80,8 +87,8 @@ func TestPagesOfATreeThatIsTooLarge(t *testing.T) {
 	}{
 		"/commit/" + large.String():            {http.StatusOK, "This commit changes too many files to show here"},
 		"/compare/main...large":                {http.StatusOK, "too many"},
-		"/pulls/1":                             {http.StatusOK, "The branches hold too many files and folders to merge here"},
-		"/pulls/1/files":                       {http.StatusOK, "This pull request changes too many files to show here"},
+		pulls["other"]:                         {http.StatusOK, "The branches hold too many files and folders to merge here"},
+		pulls["large"] + "/files":              {http.StatusOK, "This pull request changes too many files to show here"},
 		"/tree/large":                          {http.StatusOK, "are searched"},
 		"/archive/large.zip":                   {http.StatusRequestEntityTooLarge, "too many files and folders to download"},
 		"/commit/" + large.String() + ".patch": {http.StatusRequestEntityTooLarge, "too large"},
