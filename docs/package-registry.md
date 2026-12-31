@@ -1,18 +1,22 @@
 # Package registry
 
-The Instance is also a **Registry**: Docker and podman push and pull container images over the OCI Distribution v2 API
-at `/v2/`, and a writer can upload generic files with a plain HTTP `PUT`. Every **Package** lives at `{owner}/{name}`
-and is linked to one Repository, from which it takes its permissions: readers pull, writers push and delete, and there
+The Instance is also a **Registry**. Docker and podman push and pull container images over the OCI Distribution v2 API
+at `/v2/`. A writer can also upload generic files with a plain HTTP `PUT`. Every **Package** lives at `{owner}/{name}`
+and is linked to one Repository, from which it takes its permissions. Readers pull, writers push and delete, and there
 is no per-package visibility. Layers and files live on the storage [`Backend`](./storage.md), so local disk and S3 both
 work. The code is `RegistryService` (the wire protocol), `RegistryGCService` (the sweep) and `PackageService` (generic
 files, lists, deletion, re-linking, quota), behind `registry_handler.go`, `package_handler.go` and
 `package_page_handler.go`.
 
-Related pages: [access-control](./access-control.md#token-scopes) (token scopes), [storage](./storage.md#registry-blobs)
-(object layout, orphans), [api-reference](./api-reference.md#packages) (the JSON and generic-file API),
-[configuration](./configuration.md) (every key and `CZ_*` variable), [cli](./cli.md#packages) (minting a token with
-`cz`), [ci](./ci.md#publishing-a-generic-package-from-a-job) (the secrets recipe) and
-[organizations](./organizations.md) and [username-rename](./username-rename.md) (rename aliases).
+Related pages:
+
+- [access-control](./access-control.md#token-scopes): token scopes
+- [storage](./storage.md#registry-blobs): object layout, orphans
+- [api-reference](./api-reference.md#packages): the JSON and generic-file API
+- [configuration](./configuration.md): every key and `CZ_*` variable
+- [cli](./cli.md#packages): minting a token with `cz`
+- [ci](./ci.md#publishing-a-generic-package-from-a-job): the secrets recipe
+- [organizations](./organizations.md) and [username-rename](./username-rename.md): rename aliases
 
 ## Path and linking
 
@@ -22,25 +26,29 @@ Why the path has no repository segment, and why a same-named repository beats th
 An image is `{host}/{owner}/{name}`: no repository segment, lowercase, `/` inside the name allowed
 (`git.example.com/ada/app/worker`). The **path owner** is the first segment, a user or an organization, resolved
 ignoring case. A name may contain segments called `blobs`, `manifests`, `tags` or `referrers`, so `/v2/*` is parsed from
-the right. `v2` is a reserved owner name; startup logs an existing account called `v2`. An owner whose name can never be
-a valid image path (one ending in `-`, for example) gets `400` `NAME_INVALID` naming the owner and the rule.
+the right. `v2` is a reserved owner name; startup logs an existing account called `v2`. Some owner names can never be a
+valid image path, for example one ending in `-`. Such an owner gets `400` `NAME_INVALID` naming the owner and the rule.
 
-Docker uploads layers before the manifest, so the first upload to a new name creates a **pending package**: no
-Repository, visible to nobody else, usable only by its creator, at most `registry.max_pending_per_user` per user, and
-gone `registry.upload_ttl` after creation whatever happens. A new name needs `CanWrite` on at least one Repository of
-the path owner, and the token then grants `pull`, `push` and `delete` on it (a writer may drop a blob uploaded before a
-manifest linked the name).
+Docker uploads layers before the manifest, so the first upload to a new name creates a **pending package**. A pending
+package:
+
+- has no Repository, is visible to nobody else and is usable only by its creator;
+- counts toward a limit of `registry.max_pending_per_user` per user;
+- is gone `registry.upload_ttl` after creation whatever happens.
+
+A new name needs `CanWrite` on at least one Repository of the path owner. The token then grants `pull`, `push` and
+`delete` on it. (A writer may drop a blob uploaded before a manifest linked the name.)
 
 The first manifest push **links** the package to a Repository, in this order:
 
 1. A Repository of the path owner named like the image's first segment (`ada/app` and `ada/app/worker` both match a
    Repository `app`). It wins whatever the image says, and needs `CanWrite`; without it the push is `403`. A pusher who
-   can't read that Repository gets the same refusal as step 3, so a private Repository's name neither leaks nor falls
+   can't read that Repository gets the same refusal as step 3. So a private Repository's name neither leaks nor falls
    through to the label.
-2. Otherwise the image config's `org.opencontainers.image.source` label names a Repository of the path owner
-   (`owner/repo` or a URL on `server.base_url`; a `.git` suffix, a trailing `/`, a path below the Repository and the
-   host's case are ignored, another host is ignored). The caller needs `CanManage` there. The config is read only for
-   this, capped at 1 MiB.
+2. Otherwise the image config's `org.opencontainers.image.source` label names a Repository of the path owner, as
+   `owner/repo` or a URL on `server.base_url`. A `.git` suffix, a trailing `/`, a path below the Repository and the
+   host's case are ignored. A label with another host is ignored. The caller needs `CanManage` there. The config is read
+   only for this, capped at 1 MiB.
 3. Otherwise the push is refused with a message naming both routes, which Docker prints as `error from registry: …`.
 
 A name-matched push never reads the label, so a label cannot claim an image that matches a Repository. Later pushes need
@@ -48,9 +56,9 @@ A name-matched push never reads the label, so a label cannot claim an image that
 
 ## Tokens, scopes and `docker login`
 
-Docker logs in with a **personal access token** (`czp_…`), never an account password: a password would bypass TOTP,
-suspension and SSO, so the registry answers it `401`. Two scopes exist for tokens and device logins only (an OAuth app
-cannot be granted them): `packages:read` pulls and downloads; `packages:write` also pushes, uploads and deletes. A
+Docker logs in with a **personal access token** (`czp_…`), never an account password. A password would bypass TOTP,
+suspension and SSO, so the registry answers it `401`. Two scopes exist, for tokens and device logins only (an OAuth app
+cannot be granted them). `packages:read` pulls and downloads; `packages:write` also pushes, uploads and deletes. A
 `repo:*` scope never admits a package route and a package scope admits nothing else. A key-bound token and a suspended
 user are refused.
 
@@ -60,14 +68,14 @@ docker login git.example.com -u <username> --password-stdin   # paste the token
 docker push git.example.com/ada/app:v0.4.1
 ```
 
-`docker login` sends the token to `GET /v2/token`, which answers a five-minute **registry token** (an HMAC JWT keyed
-from `auth.jwt_secret` and a purpose label, so it works without `security.secret_key`; `typ: registry`, never accepted
-as a session). It may outlive a revoked PAT by those five minutes. Its access list is what the caller asked for,
-intersected with what `CanRead` (`pull`) and `CanWrite` (`push`, `delete`) allow on the linked Repository, capped by the
-PAT's scope. Anonymous callers get `pull` on public Repositories only. `GET /v2/_catalog` is `404`. Docker's credential
-store keeps one login per registry host (a second `docker login` to the same host replaces the first, whatever
-`DOCKER_CONFIG` says when the store is the macOS keychain), so to test two identities on one machine give the server two
-host names (`localhost` and `127.0.0.1`).
+`docker login` sends the token to `GET /v2/token`, which answers a five-minute **registry token**. That is an HMAC JWT
+keyed from `auth.jwt_secret` and a purpose label, so it works without `security.secret_key`. Its type is
+`typ: registry`, and it is never accepted as a session. It may outlive a revoked PAT by those five minutes. Its access
+list is what the caller asked for, intersected with what `CanRead` (`pull`) and `CanWrite` (`push`, `delete`) allow on
+the linked Repository. The PAT's scope caps it. Anonymous callers get `pull` on public Repositories only.
+`GET /v2/_catalog` is `404`. Docker's credential store keeps one login per registry host, so a second `docker login` to
+the same host replaces the first. When the store is the macOS keychain, that happens whatever `DOCKER_CONFIG` says. To
+test two identities on one machine, give the server two host names (`localhost` and `127.0.0.1`).
 
 CI gets no registry token. A Job's [Workflow token](./ci.md#the-workflow-token) with `packages: write` uploads **generic
 files** ([the recipe](./ci.md#publishing-a-generic-package-from-a-job)), but `/v2` refuses it, and a Job container has
@@ -107,7 +115,7 @@ response carries `Docker-Distribution-API-Version: registry/2.0`.
 | Generic     | A Basic PAT without the scope                                              | `403`; unreadable or missing is `404`                                           |
 
 A token with an empty access list sees `401` for every name, public or private, existing or not, so private names do not
-leak, and a reader who tries to push sees the same "unauthorized" Docker shows for a wrong token. What Docker prints:
+leak. A reader who tries to push sees the same "unauthorized" Docker shows for a wrong token. What Docker prints:
 
 | Situation                              | Docker says                                                                    |
 | -------------------------------------- | ------------------------------------------------------------------------------ |
@@ -119,9 +127,9 @@ leak, and a reader who tries to push sees the same "unauthorized" Docker shows f
 
 ## Permissions, transfers and rename
 
-`CanRead` on the linked Repository is checked on every request and the answer is never cached publicly, so making a
-Repository private stops anonymous pulls at once, and a soft-deleted Repository's packages disappear and come back on
-restore. Readers pull; writers push and delete tags, manifests and generic versions; deleting a whole package needs
+`CanRead` on the linked Repository is checked on every request and the answer is never cached publicly. So making a
+Repository private stops anonymous pulls at once. A soft-deleted Repository's packages disappear and come back on
+restore. Readers pull; writers push and delete tags, manifests and generic versions. Deleting a whole package needs
 `CanManage` on the linked Repository, or being the path owner, and a typed name in the UI. The package page deletes a
 single tag, or a whole build: the image, its tags and the platform images no other build or tag uses. `DELETE /v2/…` by
 digest removes only the manifest it names. A mount from another package needs `CanRead` on the source and counts against
@@ -132,10 +140,10 @@ the target path owner's quota.
   package page notes the mismatch. The path owner may always delete a package under its path or re-link it to one of its
   own Repositories (never to another owner's).
 - An **organization rename** keeps the old name working. The path owner resolves through `org_aliases` when no user or
-  organization holds the name, so `/v2/{old}/…` serves the renamed org's images directly (no redirect, which docker
-  clients don't follow on blobs and manifests), and permissions are checked against the resolved owner. A push under the
-  old name lands in the renamed owner. Once a user or organization takes the old name the alias is gone and that live
-  owner wins. Generic file paths are repository paths, so the old `{owner}/{repo}` redirects as in
+  organization holds the name. So `/v2/{old}/…` serves the renamed org's images directly, and permissions are checked
+  against the resolved owner. There is no redirect, because docker clients don't follow one on blobs and manifests. A
+  push under the old name lands in the renamed owner. Once a user or organization takes the old name the alias is gone
+  and that live owner wins. Generic file paths are repository paths, so the old `{owner}/{repo}` redirects as in
   [repo-rename](./repo-rename.md) (`301`, `308` for uploads).
 - A **username rename** works the same way through `user_aliases`, until the name is taken, released or no longer
   redirects ([username-rename](./username-rename.md)).
@@ -185,12 +193,16 @@ never the object's existence, grant access.
    deletes the object, then the row.
 
 So a deleted image's private layers go after about two graces, and a layer another image still links is never touched.
-Linking takes `FOR SHARE` on the blob row and re-puts the object if the row is gone, so a push racing the sweep either
+Linking takes `FOR SHARE` on the blob row and re-puts the object if the row is gone. So a push racing the sweep either
 waits or succeeds. A failed object delete rolls that blob back and the next run retries it.
 
-An **orphan** is an object under `registry/` whose `registry_blobs` row is gone, or a file under `packages/generic/`
-that no `package_files` row names (a failed upload, a purge that could not delete the object): safe to delete. Download
-counts are kept in memory, flushed every minute and at shutdown; a crash loses the batch.
+An **orphan** is safe to delete. It is one of these:
+
+- an object under `registry/` whose `registry_blobs` row is gone;
+- a file under `packages/generic/` that no `package_files` row names (a failed upload, a purge that could not delete the
+  object).
+
+Download counts are kept in memory, flushed every minute and at shutdown; a crash loses the batch.
 
 ## Generic packages
 
@@ -200,15 +212,19 @@ curl -u ci:$TOKEN -LO https://git.example.com/ada/app/packages/generic/app/1.0/a
 ```
 
 `PUT /api/v1/repos/{owner}/{repo}/packages/generic/{name}/{version}/{filename}` needs `CanWrite` and `packages:write`,
-Bearer or Basic; the response carries the file's `sha256`. Names outside `[A-Za-z0-9._-]`, `.` and `..` are `400`, never
-cleaned; a re-upload of the same file is `409` (a published version never changes); a name already used by another
-Repository of the owner is `409`; over `packages.max_file_bytes` is `413`. Downloads run `CanRead` every time and carry
-`Content-Disposition: attachment`, `nosniff` and a sandboxing `Content-Security-Policy`. Routes and bodies are in
-[api-reference](./api-reference.md#packages).
+Bearer or Basic; the response carries the file's `sha256`. The refusals are:
+
+- Names outside `[A-Za-z0-9._-]`, `.` and `..` are `400`, never cleaned.
+- A re-upload of the same file is `409` (a published version never changes).
+- A name already used by another Repository of the owner is `409`.
+- A file over `packages.max_file_bytes` is `413`.
+
+Downloads run `CanRead` every time and carry `Content-Disposition: attachment`, `nosniff` and a sandboxing
+`Content-Security-Policy`. Routes and bodies are in [api-reference](./api-reference.md#packages).
 
 ## Operating it
 
-- **Reverse proxy.** Pass `/v2/` through unchanged, with **no request body limit and no buffering**: a layer is one
+- **Reverse proxy.** Pass `/v2/` through unchanged, with **no request body limit and no buffering**. A layer is one
   large `PATCH` or `PUT`, and a proxy that buffers or caps it breaks pushes. For nginx: `client_max_body_size 0;`,
   `proxy_request_buffering off;`, `proxy_buffering off;` and a read timeout longer than your slowest push. The server
   lifts its own read and write deadlines for these routes. Set `server.trusted_proxies` so rate limits see client IPs.
@@ -226,11 +242,16 @@ Repository of the owner is `409`; over `packages.max_file_bytes` is `413`. Downl
 
 ## Checking a build
 
-The real-client bar is `docker login`, push and pull by tag and digest, a multi-platform image, a public and a private
-Repository, an anonymous pull and a refused push on a throwaway server. For the OCI conformance suite
-(`github.com/opencontainers/distribution-spec/conformance`), create a user `conformance` with Repositories `repo1` and
-`repo2`, mint a `packages:write` token for it, raise `registry.max_sessions_per_user`, and run it with `OCI_REGISTRY`,
-`OCI_TLS=disabled`, `OCI_REPO1=conformance/repo1`, `OCI_REPO2=conformance/repo2`, `OCI_USERNAME` and `OCI_PASSWORD` set,
-`OCI_DATA_SHA512=false` and the default API toggles. It writes `report.html` and `junit.xml`. Docker Desktop's daemon
-cannot reach a server on the host's `127.0.0.1`: run the server in a container published on a port, with
-`server.base_url` set to `http://localhost:<port>`.
+Test with real clients on a throwaway server: `docker login`, push and pull by tag and digest, a multi-platform image, a
+public and a private Repository, an anonymous pull and a refused push.
+
+To run the OCI conformance suite (`github.com/opencontainers/distribution-spec/conformance`):
+
+1. Create a user `conformance` with Repositories `repo1` and `repo2`.
+2. Mint a `packages:write` token for it.
+3. Raise `registry.max_sessions_per_user`.
+4. Run the suite with `OCI_REGISTRY`, `OCI_TLS=disabled`, `OCI_REPO1=conformance/repo1`, `OCI_REPO2=conformance/repo2`,
+   `OCI_USERNAME` and `OCI_PASSWORD` set, `OCI_DATA_SHA512=false` and the default API toggles.
+
+It writes `report.html` and `junit.xml`. Docker Desktop's daemon cannot reach a server on the host's `127.0.0.1`. Run
+the server in a container published on a port, with `server.base_url` set to `http://localhost:<port>`.
