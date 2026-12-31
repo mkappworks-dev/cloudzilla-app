@@ -17,9 +17,10 @@ So no CI job runs the real round trips. They are the four in `internal/backup/ro
 `TestBackupThenRestore_WithTheRealPostgresTools` in `cmd/cz-admin`. Run them locally before each release. Also run them
 when you change backup, restore or the schema that they dump.
 
-Lint, Test, Integration and Build skip the pull request of a release, because it changes only the changelog and the
-version. The push to `main` before it tested the same code. GitHub counts a skipped job as passed. Before you merge a
-release, check that the last CI run on `main` passed.
+Lint, Test, Integration and Build skip a pull request that changes only `CHANGELOG.md` and
+`.release-please-manifest.json`, which is what a release changes. The push to `main` before it tested the same code. The
+Scope job compares the files. GitHub counts a skipped job as passed. Before you merge a release, check that the last CI
+run on `main` passed.
 
 The `cz-admin` `backup`, `restore` and `seed` command tests do run in Integration. They use stand-in `pg_dump` and
 `pg_restore` scripts, a scratch database and a three-user seed, and add about 8 s.
