@@ -210,7 +210,7 @@ are tried only once.
   capped at `git.max_pack_bytes`, and each object in it, unpacked, at `git.max_object_bytes`. The `info/refs` ref
   advertisement is capped at 64 MiB and an API answer at 32 MiB. An image manifest is capped at 4 MiB, and all of one
   image's at 64 MiB. A non-2xx body is cut off at 64 KiB, since it is only used as error text. If you set either key to
-  `0`, the other caps still apply. Crossing the pack, object or ref cap fails the import, and the message names the cap.
+  `0`, only its own cap is off. Crossing the pack, object or ref cap fails the import, and the message names the cap.
 - Each accepted import is written to the audit log as `repo.import` with the source URL, whether or not the clone later
   succeeds. A cancel is `repo.import.cancel` and a retry `repo.import.retry`.
 - Personal access tokens and OAuth-app tokens are refused on every import route. Only a session (the cookie, or the

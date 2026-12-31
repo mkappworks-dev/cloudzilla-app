@@ -162,29 +162,29 @@ HTTP, `ssh: receive-pack complete` over SSH — with `pack_bytes`, `duration_ms`
 "Complete" means the pack was ingested without a transport error; `refs_failed > 0` flags a push where some ref updates
 were rejected.
 
-**Pack size:** `git.max_pack_bytes` (default 2 GiB; `0` disables) caps a pushed pack. The server counts the pack as Git
-builds it, after it undoes the HTTP request's own gzip. The objects inside are still compressed. The server stops
-reading a push over the limit and answers HTTP `413` or an SSH error.
+**Pack size:** `git.max_pack_bytes` (default 2 GiB; `0` disables) limits the size of a pushed pack. The server counts
+the pack as Git builds it, after it undoes the HTTP request's own gzip. The objects inside are still compressed. If a
+push is over the limit, the server stops reading it and answers HTTP `413` or an SSH error.
 
-With a [storage quota](./configuration.md#quotas) set, the cap for one push is also lowered to the space the owner has
-left. This happens once the server has read the ref commands. A push that only deletes refs is never capped.
+If a [storage quota](./configuration.md#quotas) is set, the server also lowers the limit for one push to the space the
+owner has left. It does so once it has read the ref commands. A push that only deletes refs has no size limit.
 
-**Object size:** `git.max_object_bytes` (default 100 MiB; `0` disables) caps what one object unpacks to. An object is a
-file, a directory, a commit or a tag. The limit holds for pushes, imports with their wikis, pull mirrors and fetched CI
-actions. While it is on, the server also limits each pack as a whole:
+**Object size:** `git.max_object_bytes` (default 100 MiB; `0` disables) limits what one object unpacks to. An object is
+a file, a directory, a commit or a tag. The limit holds for pushes, imports with their wikis, pull mirrors and fetched
+CI actions. While it is on, the server also limits each pack as a whole:
 
 - The objects of one pack may unpack to 64 times the object limit or 1000 times the pack's size, whichever is more.
 - One pack may hold about 6.7 million objects. A larger `git.max_pack_bytes` raises this number. The history of the
   Linux kernel needs that.
 
-If a push is over a limit, the server stores nothing and Git prints the reason:
+If a push is over one of these limits, the server stores nothing and Git prints the reason:
 
 ```
 error: remote unpack failed: a file is larger than this server's limit of 100 MiB; remove it from the commits or use Git LFS
 ```
 
-The file has to leave every commit in the push. A later commit that deletes it is not enough. See
-[git-lfs](./git-lfs.md) for files over the limit.
+Remove the file from every commit in the push. A later commit that deletes it is not enough. For files over the limit,
+see [git-lfs](./git-lfs.md).
 
 The server doesn't check objects it already stores, so a repository keeps its larger files. A push can send a file as a
 change to a stored version that is over the limit. The server refuses that push and advises `git push --no-thin`, which
