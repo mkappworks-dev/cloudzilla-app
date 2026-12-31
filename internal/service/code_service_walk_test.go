@@ -100,7 +100,7 @@ func TestCodeService_WalkTree_VisitsAllBlobs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveRef: %v", err)
 	}
-	err = svc.WalkTree(context.Background(), commit, func(path string, size int64) error {
+	err = svc.WalkTree(context.Background(), FullViewOf("alice", "demo"), commit, func(path string, size int64) error {
 		if _, dup := seen[path]; dup {
 			t.Errorf("path %s visited more than once", path)
 		}
@@ -144,7 +144,7 @@ func TestCodeService_WalkTree_AbortOnError(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveRef: %v", err)
 	}
-	err = svc.WalkTree(context.Background(), commit, func(path string, size int64) error {
+	err = svc.WalkTree(context.Background(), FullViewOf("alice", "abort"), commit, func(path string, size int64) error {
 		calls++
 		return sentinel
 	})

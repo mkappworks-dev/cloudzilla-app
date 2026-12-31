@@ -141,7 +141,7 @@ func (h *Handler) RestackPull(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "pull request not found")
 	case htmx && (stale || errors.As(err, &refused)):
 		h.renderMergeBox(w, r, repo, number, claims.UserID, err)
-	case errors.As(err, &refused):
+	case errors.As(err, &refused), errors.Is(err, service.ErrTreeTooLarge):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 	case errors.Is(err, service.ErrRefMoved):
 		writeError(w, http.StatusConflict, branchMovedMsg)

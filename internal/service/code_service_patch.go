@@ -51,7 +51,10 @@ func (s *CodeService) WriteCommitPatch(ctx context.Context, v RefView, sha strin
 	if err != nil {
 		return err
 	}
-	changes, err := firstParentChanges(ctx, commit)
+	changes, err := firstParentChanges(ctx, repo, commit)
+	if errors.Is(err, ErrTreeTooLarge) {
+		return ErrPatchTooLarge
+	}
 	if err != nil {
 		return err
 	}
@@ -110,21 +113,21 @@ func changedBlobBytes(repo *gogit.Repository, changes object.Changes, limit int6
 	return total, nil
 }
 
-func firstParentPatch(ctx context.Context, commit *object.Commit) (*object.Patch, error) {
-	changes, err := firstParentChanges(ctx, commit)
+func firstParentPatch(ctx context.Context, repo *gogit.Repository, commit *object.Commit) (*object.Patch, error) {
+	changes, err := firstParentChanges(ctx, repo, commit)
 	if err != nil {
 		return nil, err
 	}
 	return changes.PatchContext(ctx)
 }
 
-func firstParentChanges(ctx context.Context, commit *object.Commit) (object.Changes, error) {
+func firstParentChanges(ctx context.Context, repo *gogit.Repository, commit *object.Commit) (object.Changes, error) {
 	tree, err := commit.Tree()
 	if err != nil {
 		return nil, err
 	}
 	if commit.NumParents() == 0 {
-		return object.DiffTreeWithOptions(ctx, nil, tree, object.DefaultDiffTreeOptions)
+		return diffTrees(ctx, repo.Storer, nil, tree, true)
 	}
 	parent, err := commit.Parent(0)
 	if err != nil {
@@ -134,7 +137,7 @@ func firstParentChanges(ctx context.Context, commit *object.Commit) (object.Chan
 	if err != nil {
 		return nil, err
 	}
-	return parentTree.DiffContext(ctx, tree)
+	return diffTrees(ctx, repo.Storer, parentTree, tree, true)
 }
 
 func writeMailHeader(buf *bytes.Buffer, c *object.Commit) {

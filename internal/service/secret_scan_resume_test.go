@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -403,6 +404,152 @@ func TestHistoryScan_ACrashKeepsWhatWasSaved(t *testing.T) {
 	testutil.Exec(t, f.db, `UPDATE repo_secret_scans SET lease_until = NOW() - INTERVAL '1 second'`)
 	if c := f.claim(t); c.Progress.Next == nil || c.Progress.Next.Commit != second.String() {
 		t.Errorf("goes on at %+v after %d saves, want commit %s", c.Progress.Next, saves, second)
+	}
+}
+
+func TestHistoryScan_StopsAtWhatItMayRemember(t *testing.T) {
+	f := newScanFixture(t, defaultScanCfg)
+	f.svc.maxRemembered = 5
+	st := memory.NewStorage()
+	first := map[string]string{}
+	for i := range 12 {
+		first[fmt.Sprintf("d%d/f%d", i/4, i)] = testKey(i + 1)
+	}
+	tip := commitAt(t, st, 2, map[string]string{"d0/f0": testKey(50), "b": testKey(51)}, commitAt(t, st, 1, first))
+	setRef(t, st, "refs/heads/main", tip)
+
+	var p model.SecretScanProgress
+	runs := 0
+	for ; runs == 0 || p.Next != nil; runs++ {
+		w, err := f.svc.scanHistory(context.Background(), f.repo, st, p, nil)
+		if err != nil || runs > 20 {
+			t.Fatalf("run %d: %v", runs, err)
+		}
+		// The commit and the folders on the way to its first entry are read before a run may stop.
+		if n := len(w.trees) + len(w.diffs) + len(w.blobs); n > 5+2 {
+			t.Errorf("run %d remembered %d", runs, n)
+		}
+		p = w.progress()
+	}
+	if _, total, _ := f.alerts.List(context.Background(), FullView(f.repo), "", "", 1); total != 14 || p.Incomplete || runs < 3 {
+		t.Errorf("%d alerts after %d runs, want 14; incomplete = %v", total, runs, p.Incomplete)
+	}
+}
+
+func TestHistoryScan_LeavesOutFoldersPastWhatMayBeOpen(t *testing.T) {
+	f := newScanFixture(t, defaultScanCfg)
+	st := memory.NewStorage()
+	setRef(t, st, "refs/heads/main", commitAt(t, st, 1, map[string]string{"a/far": testKey(1), "near": testKey(2)}))
+	f.svc.maxOpenBytes = 50
+	w, err := f.svc.scanHistory(context.Background(), f.repo, st, model.SecretScanProgress{}, nil)
+	if err != nil || !w.incomplete || w.openBytes != 0 || f.hasAlert(t, testKey(1)) || !f.hasAlert(t, testKey(2)) {
+		t.Errorf("err = %v, incomplete = %v, still open = %d", err, w.incomplete, w.openBytes)
+	}
+}
+
+func (f *scanFixture) runThatMayDie(t *testing.T) {
+	t.Helper()
+	testutil.Exec(t, f.db, `UPDATE repo_secret_scans SET lease_until = NULL`)
+	c := f.claim(t)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		f.svc.runClaim(context.Background(), c)
+	}()
+	<-done
+}
+
+// dyingResolver ends the scan as a stopped process would: nothing after it runs, so nothing is recorded.
+type dyingResolver struct{ left int }
+
+func (r *dyingResolver) ResolveToken(context.Context, *model.Repository, string) (TokenOutcome, error) {
+	if r.left > 0 {
+		r.left--
+		runtime.Goexit()
+	}
+	return TokenUnknown, nil
+}
+
+func TestHistoryScan_SkipsWhatKeepsStoppingTheServer(t *testing.T) {
+	f := newScanFixture(t, defaultScanCfg)
+	st := onDisk(t, f)
+	first := commitAt(t, st, 1, map[string]string{"a": testKey(1), "b": "b"})
+	second := commitAt(t, st, 2, map[string]string{"c": testKey(2), "d/e": lookalikeToken, "d/f": testKey(3)}, first)
+	setRef(t, st, "refs/heads/main", commitAt(t, st, 3, map[string]string{"g": testKey(4)}, second))
+	r := &dyingResolver{left: 1000}
+	f.svc.WithTokenResolver(r)
+	runs := 0
+	for ; f.state(t).State != "done"; runs++ {
+		if runs > maxScanFailures+2 {
+			t.Fatalf("still %+v after %d runs", f.state(t), runs)
+		}
+		f.runThatMayDie(t)
+	}
+	if !f.state(t).Incomplete {
+		t.Error("the scan left something out and says it is complete")
+	}
+	for n := 1; n <= 4; n++ {
+		if !f.hasAlert(t, testKey(n)) {
+			t.Errorf("key %d is missing: more than the one file was skipped", n)
+		}
+	}
+}
+
+func TestHistoryScan_AFewCrashesLeaveNothingOut(t *testing.T) {
+	f := newScanFixture(t, defaultScanCfg)
+	st := onDisk(t, f)
+	first := commitAt(t, st, 1, map[string]string{"a": lookalikeToken, "b": testKey(1)})
+	setRef(t, st, "refs/heads/main", commitAt(t, st, 2, map[string]string{"c": lookalikeToken + "x"}, first))
+	f.svc.WithTokenResolver(&dyingResolver{left: maxScanFailures - 1})
+	for range maxScanFailures {
+		f.runThatMayDie(t)
+	}
+	if s := f.state(t); s.State != "done" || s.Incomplete || !f.hasAlert(t, testKey(1)) {
+		t.Errorf("at the end: %+v", s)
+	}
+}
+
+func TestHistoryScan_RestartsNeverCountAsCrashes(t *testing.T) {
+	f := newScanFixture(t, defaultScanCfg)
+	st := onDisk(t, f)
+	setRef(t, st, "refs/heads/main", commitAt(t, st, 1, map[string]string{"a": lookalikeToken, "b": testKey(1)}))
+	for range 2 * maxScanFailures {
+		ctx, stop := context.WithCancel(context.Background())
+		f.svc.WithTokenResolver(resolverFunc(func() (TokenOutcome, error) { stop(); return TokenUnknown, ctx.Err() }))
+		f.svc.runClaim(ctx, f.claim(t))
+	}
+	c := f.claim(t)
+	if at := c.Progress.Next; at == nil || at.Crashes != 0 || at.ListCrashes != 0 || at.Failures != 0 {
+		t.Fatalf("goes on at %+v", at)
+	}
+	f.svc.WithTokenResolver(tokenOutcomes{TokenUnknown})
+	f.svc.runClaim(context.Background(), c)
+	if s := f.state(t); s.State != "done" || s.Incomplete || !f.hasAlert(t, testKey(1)) {
+		t.Errorf("at the end: %+v", s)
+	}
+}
+
+func TestHistoryScan_GivesUpWhenListingKeepsStoppingTheServer(t *testing.T) {
+	f := newScanFixture(t, defaultScanCfg)
+	st := onDisk(t, f)
+	setRef(t, st, "refs/heads/main", commitAt(t, st, 1, map[string]string{"a": testKey(1)}))
+	for range maxScanFailures {
+		testutil.Exec(t, f.db, `UPDATE repo_secret_scans SET lease_until = NULL`)
+		c := f.claim(t)
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			_, _ = f.svc.scanRepo(context.Background(), f.repo, c.Progress, func(p model.SecretScanProgress) error {
+				_ = f.stores.SecretScan.Save(context.Background(), c, p, time.Minute)
+				runtime.Goexit()
+				return nil
+			})
+		}()
+		<-done
+	}
+	f.runThatMayDie(t)
+	if s := f.state(t); s.State != "done" || !s.Incomplete {
+		t.Errorf("at the end: %+v", s)
 	}
 }
 

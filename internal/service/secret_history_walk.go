@@ -3,6 +3,7 @@ package service
 import (
 	"cmp"
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"io"
@@ -11,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unsafe"
 
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
@@ -31,6 +33,10 @@ const (
 	maxScanFailures  = 3
 	scanSaveInterval = 10 * time.Second
 	listedPerSave    = 1000
+	// What a run remembers so as not to read it twice, at under 60 bytes each.
+	maxRemembered = 2_000_000
+	// The directories on the way to the current entry, which are in memory all at once.
+	maxOpenTreeBytes = 256 << 20
 	maxBases         = 2
 	maxTagDepth      = 16
 )
@@ -62,7 +68,7 @@ type historyWalk struct {
 	trees map[scannedAt]struct{}
 	blobs map[scannedAt]struct{}
 	// Per commit, unlike trees: what a diff left out is only covered as long as the commit's parents are reachable.
-	diffs map[diffedAt]struct{}
+	diffs map[pathKey]struct{}
 
 	from       *model.SecretScanPosition
 	at         listedCommit
@@ -70,6 +76,8 @@ type historyWalk struct {
 	treeVisits int
 	atVisits   int
 	advanced   bool
+	openBytes  int
+	reading    bool
 	deadline   time.Time
 	savedAt    time.Time
 
@@ -93,16 +101,22 @@ func (c listedCommit) compare(o listedCommit) int {
 	return cmp.Or(cmp.Compare(c.when, o.when), slices.Compare(c.hash[:], o.hash[:]))
 }
 
-type scannedAt struct {
-	hash  plumbing.Hash
-	path  string
-	scope int32
+// pathKey stands for objects at a path, in a fixed size because a path can have thousands of bytes.
+type pathKey [16]byte
+
+func pathKeyOf(path string, objects ...plumbing.Hash) (k pathKey) {
+	h := sha256.New()
+	for _, o := range objects {
+		h.Write(o[:])
+	}
+	_, _ = io.WriteString(h, path)
+	copy(k[:], h.Sum(nil))
+	return k
 }
 
-type diffedAt struct {
-	hash  plumbing.Hash
-	bases [maxBases]plumbing.Hash
-	path  string
+type scannedAt struct {
+	key   pathKey
+	scope int32
 }
 
 func (w *historyWalk) progress() model.SecretScanProgress {
@@ -129,6 +143,14 @@ func (w *historyWalk) run(ctx context.Context) (err error) {
 	}()
 	w.savedAt = time.Now()
 	w.from = w.next
+	if w.from != nil && w.from.ListCrashes >= maxScanFailures {
+		slog.Warn("secret scan: giving up on a history that keeps failing to list", "repo_id", w.repo.ID)
+		w.next, w.incomplete = nil, true
+		return nil
+	}
+	if err := w.saveNow(ctx); err != nil {
+		return err
+	}
 	if err := w.list(ctx); err != nil {
 		return err
 	}
@@ -141,7 +163,7 @@ func (w *historyWalk) run(ctx context.Context) (err error) {
 		var resume []int
 		if from := w.from; i == 0 && from != nil && from.Commit == c.hash.String() {
 			resume, w.atVisits = from.Entries, from.Visits
-			if from.Failures >= maxScanFailures {
+			if from.Failures+from.Crashes >= maxScanFailures {
 				slog.Warn("secret scan: skipping what keeps failing", "repo_id", w.repo.ID, "commit", from.Commit)
 				w.incomplete = true
 				if len(resume) == 0 {
@@ -170,7 +192,7 @@ func (w *historyWalk) run(ctx context.Context) (err error) {
 func (w *historyWalk) mark() {
 	w.next = &model.SecretScanPosition{Time: w.at.when, Commit: w.at.hash.String(), Entries: slices.Clone(w.entries), Visits: w.atVisits}
 	if w.from != nil && w.next.Commit == w.from.Commit && slices.Equal(w.next.Entries, w.from.Entries) {
-		w.next.Failures = w.from.Failures
+		w.next.Failures, w.next.Crashes = w.from.Failures, w.from.Crashes
 	}
 }
 
@@ -203,7 +225,7 @@ func (w *historyWalk) list(ctx context.Context) error {
 		return cmp.Compare(a, b)
 	})
 	var from listedCommit
-	if w.next != nil {
+	if w.next != nil && w.next.Commit != "" {
 		from = listedCommit{when: w.next.Time, hash: plumbing.NewHash(w.next.Commit)}
 	}
 	seen := map[plumbing.Hash]struct{}{}
@@ -239,7 +261,7 @@ func (w *historyWalk) list(ctx context.Context) error {
 			}
 			seen[h] = struct{}{}
 			item.when, item.hash = c.Committer.When.Unix(), h
-			if w.next == nil || item.compare(from) >= 0 {
+			if from.hash.IsZero() || item.compare(from) >= 0 {
 				w.commits = append(w.commits, item)
 			}
 			stack = append(stack, c.ParentHashes...)
@@ -281,8 +303,15 @@ func (w *historyWalk) step(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if w.advanced && (len(w.blobs) >= w.svc.cfg.BackfillMaxBlobs || w.treeVisits >= maxTreeVisits || !time.Now().Before(w.deadline)) {
+	if w.advanced && (len(w.blobs) >= w.svc.cfg.BackfillMaxBlobs || len(w.trees)+len(w.blobs)+len(w.diffs) >= w.svc.maxRemembered || w.treeVisits >= maxTreeVisits || !time.Now().Before(w.deadline)) {
 		return errScanBudget
+	}
+	first := !w.reading
+	w.reading = true
+	// After a crash each entry is saved before it is read, so that the next crash tells which one is to blame.
+	if careful := w.from != nil && w.from.Crashes > 0; first || careful {
+		w.mark()
+		return w.saveNow(ctx)
 	}
 	if time.Since(w.savedAt) < w.svc.saveEvery {
 		return nil
@@ -296,8 +325,27 @@ func (w *historyWalk) keep(ctx context.Context) error {
 	if err := ctx.Err(); err != nil || w.save == nil || time.Since(w.savedAt) < w.svc.saveEvery {
 		return err
 	}
+	return w.saveNow(ctx)
+}
+
+// saveNow counts the run as crashed at the place it is at. The run takes that back when it ends.
+func (w *historyWalk) saveNow(ctx context.Context) error {
+	if err := ctx.Err(); err != nil || w.save == nil {
+		return err
+	}
 	w.savedAt = time.Now()
-	return w.save(w.progress())
+	p := w.progress()
+	at := model.SecretScanPosition{}
+	if p.Next != nil {
+		at = *p.Next
+	}
+	if w.reading {
+		at.Crashes++
+	} else {
+		at.ListCrashes++
+	}
+	p.Next = &at
+	return w.save(p)
 }
 
 func (w *historyWalk) walkCommit(ctx context.Context, h plumbing.Hash, resume []int) error {
@@ -329,7 +377,7 @@ func (w *historyWalk) walkTree(ctx context.Context, h plumbing.Hash, bases []plu
 	if w.atVisits >= maxCommitVisits {
 		return errCommitTooBig
 	}
-	if len(prefix) > maxTreePath {
+	if len(prefix) > maxTreePath || w.openBytes > w.svc.maxOpenBytes {
 		w.incomplete = true
 		return nil
 	}
@@ -343,6 +391,12 @@ func (w *historyWalk) walkTree(ctx context.Context, h plumbing.Hash, bases []plu
 		return nil
 	}
 	baseTrees := w.baseTrees(bases)
+	open := treeBytes(tree.Entries)
+	for _, b := range baseTrees {
+		open += treeBytes(b.entries)
+	}
+	w.openBytes += open
+	defer func() { w.openBytes -= open }()
 	first := 0
 	if len(resume) > 0 {
 		first, resume = resume[0], resume[1:]
@@ -377,6 +431,14 @@ func (w *historyWalk) walkTree(ctx context.Context, h plumbing.Hash, bases []plu
 	return nil
 }
 
+func treeBytes(entries []object.TreeEntry) int {
+	n := len(entries) * int(unsafe.Sizeof(object.TreeEntry{}))
+	for _, e := range entries {
+		n += len(e.Name)
+	}
+	return n
+}
+
 func (w *historyWalk) walked(h plumbing.Hash, bases []plumbing.Hash, prefix string) bool {
 	if len(bases) == 0 {
 		return w.scanned(w.trees, h, w.treePath(prefix))
@@ -387,16 +449,16 @@ func (w *historyWalk) walked(h plumbing.Hash, bases []plumbing.Hash, prefix stri
 
 func (w *historyWalk) setWalked(h plumbing.Hash, bases []plumbing.Hash, prefix string) {
 	if len(bases) == 0 {
-		w.trees[scannedAt{h, w.treePath(prefix), w.at.scope}] = struct{}{}
+		w.trees[scannedAt{pathKeyOf(w.treePath(prefix), h), w.at.scope}] = struct{}{}
 		return
 	}
 	w.diffs[w.diffAt(h, bases, prefix)] = struct{}{}
 }
 
-func (w *historyWalk) diffAt(h plumbing.Hash, bases []plumbing.Hash, prefix string) diffedAt {
-	at := diffedAt{hash: h, path: w.treePath(prefix)}
-	copy(at.bases[:], bases)
-	return at
+func (w *historyWalk) diffAt(h plumbing.Hash, bases []plumbing.Hash, prefix string) pathKey {
+	objects := [1 + maxBases]plumbing.Hash{h}
+	copy(objects[1:], bases)
+	return pathKeyOf(w.treePath(prefix), objects[:]...)
 }
 
 func (w *historyWalk) treePath(prefix string) string {
@@ -407,8 +469,9 @@ func (w *historyWalk) treePath(prefix string) string {
 }
 
 func (w *historyWalk) scanned(in map[scannedAt]struct{}, h plumbing.Hash, path string) bool {
-	_, visible := in[scannedAt{hash: h, path: path}]
-	_, own := in[scannedAt{h, path, w.at.scope}]
+	key := pathKeyOf(path, h)
+	_, visible := in[scannedAt{key: key}]
+	_, own := in[scannedAt{key, w.at.scope}]
 	return visible || own
 }
 
@@ -482,7 +545,7 @@ func (w *historyWalk) scanBlob(ctx context.Context, h plumbing.Hash, path string
 	if w.scanned(w.blobs, h, path) {
 		return nil
 	}
-	w.blobs[scannedAt{h, path, w.at.scope}] = struct{}{}
+	w.blobs[scannedAt{pathKeyOf(path, h), w.at.scope}] = struct{}{}
 	blob, err := object.GetBlob(w.st, h)
 	if errors.Is(err, errBlobTooBig) || err == nil && blob.Size > int64(w.svc.cfg.MaxBlobBytes) {
 		return nil

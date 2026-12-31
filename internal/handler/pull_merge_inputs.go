@@ -210,7 +210,7 @@ func (h *Handler) memberMergeInputs(ctx context.Context, refs service.RefView, r
 	}
 	if err != nil {
 		warn("mergeability failed; rendering as unavailable", err)
-		box.Unavailable = true
+		box.Unavailable, box.TooLarge = true, errors.Is(err, service.ErrTreeTooLarge)
 	} else {
 		box.UpToDate = !box.HasConflicts && box.Ahead == 0
 		box.Mergeable = !box.HasConflicts && box.Ahead > 0

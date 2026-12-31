@@ -132,10 +132,10 @@ What counts as changed:
 | `pull_request`         | The merge base with the base branch with the head: every file the Files tab has |
 
 The filter matches, and the Workflow runs, when nothing is known to have changed: no merge base, an old tip that is
-gone, an empty diff, more than 3,000 changed files, or patterns and paths too long to match in a few seconds. It also
-matches on a fork pull request whose files under `.cloudzilla/workflows/` or `.cloudzilla/actions/` differ from the base
-branch's current ones, so neither an edited filter nor an outdated one lets a fork pass a required check without the
-approval its Run waits for.
+gone, an empty diff, more than 3,000 changed files, a [tree too large](./code-browser.md#large-trees) to compare, or
+patterns and paths too long to match in a few seconds. It also matches on a fork pull request whose files under
+`.cloudzilla/workflows/` or `.cloudzilla/actions/` differ from the base branch's current ones, so neither an edited
+filter nor an outdated one lets a fork pass a required check without the approval its Run waits for.
 
 **Required checks.** A Workflow skipped by its path filter creates no Run and posts `success`, "Skipped: no matching
 paths", on each of its Jobs' `ci/<job id>` contexts, unless the commit already has a status there. GitHub posts nothing,

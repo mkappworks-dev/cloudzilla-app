@@ -20,6 +20,7 @@ import (
 var (
 	ErrMissingObjects  = errors.New("missing necessary objects")
 	ErrNonCommitBranch = errors.New("trying to write non-commit object to branch")
+	ErrFoldersTooDeep  = errors.New("folders are nested more than 4096 levels deep")
 	ErrRefUpdateFailed = errors.New("failed to update ref")
 	ErrUnpackFailed    = errors.New("failed to store pushed objects")
 )
@@ -226,7 +227,7 @@ func (c *casStorer) move(name plumbing.ReferenceName, to plumbing.Hash) error {
 		switch err := c.accept(name, to); {
 		case errors.Is(err, plumbing.ErrObjectNotFound):
 			return ErrMissingObjects
-		case errors.Is(err, ErrNonCommitBranch):
+		case errors.Is(err, ErrNonCommitBranch), errors.Is(err, ErrFoldersTooDeep):
 			return err
 		case err != nil:
 			return refUpdateFailed(name, err)

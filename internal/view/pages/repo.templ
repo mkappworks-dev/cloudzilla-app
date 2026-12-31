@@ -156,7 +156,7 @@ templ Repo(data view.RepoData) {
 						}
 					}
 
-					@FileFinderResults(data.Owner, data.RepoName, data.Repo.DefaultBranch, data.AllFiles)
+					@FileFinderResults(data.Owner, data.RepoName, data.Repo.DefaultBranch, data.AllFiles, data.FilesTruncated)
 
 					if data.ReadmeHTML != "" {
 						<article class="rounded-md border border-border bg-card overflow-hidden" aria-labelledby="readme-heading">

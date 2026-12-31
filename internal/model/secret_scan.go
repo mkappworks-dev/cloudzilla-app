@@ -133,6 +133,11 @@ type SecretScanPosition struct {
 	// The directories read of this commit so far.
 	Visits   int `json:"visits,omitempty"`
 	Failures int `json:"failures,omitempty"`
+	// Runs that began here and ended without recording anything, which is how a stopped process looks. The one under way
+	// counts too.
+	Crashes int `json:"crashes,omitempty"`
+	// Like Crashes, but for runs that did not get as far as reading: listing the history comes first.
+	ListCrashes int `json:"list_crashes,omitempty"`
 }
 
 type SecretRecheck struct {

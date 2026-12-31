@@ -103,7 +103,7 @@ func (h *Handler) SyncFork(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, service.ErrForkUpToDate):
 		writeError(w, http.StatusConflict, err.Error())
 		return
-	case errors.Is(err, service.ErrForkSyncConflict):
+	case errors.Is(err, service.ErrForkSyncConflict), errors.Is(err, service.ErrTreeTooLarge):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	case err != nil:

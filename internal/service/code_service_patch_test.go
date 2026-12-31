@@ -241,7 +241,7 @@ func TestWriteCommitPatch_RefusesOversizedCommits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	changes, err := firstParentChanges(context.Background(), c)
+	changes, err := firstParentChanges(context.Background(), repo, c)
 	if err != nil {
 		t.Fatal(err)
 	}

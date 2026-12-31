@@ -2,6 +2,7 @@ package handler
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -210,7 +211,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	}
 	h.hidePullHead(r, pull)
 
-	var loadErrFiles bool
+	var loadErrFiles, tooLarge bool
 	diff := &service.PRDiffResult{}
 	base, head, rangeKnown := pullDiffRefs(pull)
 	if rangeKnown {
@@ -218,7 +219,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			slog.Warn("pull files: get pull diff failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
 			diff = &service.PRDiffResult{}
-			loadErrFiles = true
+			loadErrFiles, tooLarge = true, errors.Is(err, service.ErrTreeTooLarge)
 		}
 	}
 
@@ -377,6 +378,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		Conflicts:        conflicts,
 		PullChromeCounts: chromeCounts,
 		LoadError:        loadErrFiles,
+		TooLarge:         tooLarge,
 		Unavailable:      !rangeKnown,
 		Symbols:          h.diffSymbols(r.Context(), repo, number),
 	}))

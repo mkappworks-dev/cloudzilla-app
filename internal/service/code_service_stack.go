@@ -27,8 +27,13 @@ func (e *ConflictError) Error() string {
 }
 
 // mergeTrees is mergeTreesNoConflict answering a conflict with a *ConflictError.
-func mergeTrees(repo *gogit.Repository, mergeBase, base, head *object.Commit) (plumbing.Hash, error) {
-	merged, conflicts, err := mergeFilesDetailed(mergeBase, base, head)
+func mergeTrees(ctx context.Context, repo *gogit.Repository, mergeBase, base, head *object.Commit) (plumbing.Hash, error) {
+	free, err := mergeSlot(ctx, 0)
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	defer free()
+	merged, conflicts, err := mergeFilesDetailed(ctx, repo, mergeBase, base, head)
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}
@@ -85,7 +90,7 @@ func (s *CodeService) buildMerge(ctx context.Context, repo *gogit.Repository, ti
 				return plumbing.ZeroHash, fmt.Errorf("cannot find merge base: %w", err)
 			}
 		}
-		if tree, err = mergeTrees(repo, from, tip, m.head); err != nil {
+		if tree, err = mergeTrees(ctx, repo, from, tip, m.head); err != nil {
 			return plumbing.ZeroHash, err
 		}
 	}
@@ -119,10 +124,10 @@ func (s *CodeService) replay(ctx context.Context, repo *gogit.Repository, tip *o
 			return plumbing.ZeroHash, err
 		}
 		message := c.Message
-		tree, err := mergeTrees(repo, parent, tip, c)
+		tree, err := mergeTrees(ctx, repo, parent, tip, c)
 		var conflict *ConflictError
 		if resolver != nil && errors.As(err, &conflict) {
-			tree, message, err = resolver.settle(repo, parent, tip, c)
+			tree, message, err = resolver.settle(ctx, repo, parent, tip, c)
 			// Only a settled conflict can empty a commit: a clean replay changes files tip left alone.
 			if err == nil && tree == tip.TreeHash {
 				resolver.drop(c)
@@ -288,11 +293,11 @@ func (s *CodeService) restackBranch(ctx context.Context, v RefView, branch strin
 	if err != nil {
 		return out, err
 	}
-	before, err := diffFingerprint(from, head)
+	before, err := diffFingerprint(ctx, repo, from, head)
 	if err != nil {
 		return out, err
 	}
-	after, err := diffFingerprint(tipCommit, nextCommit)
+	after, err := diffFingerprint(ctx, repo, tipCommit, nextCommit)
 	if err != nil {
 		return out, err
 	}
@@ -341,23 +346,14 @@ func (s *CodeService) openScratch(ctx context.Context, v RefView) (*gogit.Reposi
 
 // diffFingerprint identifies the change between two commits by the path, mode and content each touched file had before
 // and after. It is stricter than a patch ID: a file that also changed elsewhere counts as a different change.
-func diffFingerprint(from, to *object.Commit) ([sha256.Size]byte, error) {
+func diffFingerprint(ctx context.Context, repo *gogit.Repository, from, to *object.Commit) ([sha256.Size]byte, error) {
 	var none [sha256.Size]byte
-	files := func(c *object.Commit) (map[string]mergeFile, error) {
-		tree, err := c.Tree()
-		if err != nil {
-			return nil, err
-		}
-		return flattenTree(tree)
-	}
-	old, err := files(from)
+	same := func(_ string, at []mergeFile) bool { return at[0] == at[1] }
+	files, err := flattenTogether(ctx, repo, same, from.TreeHash, to.TreeHash)
 	if err != nil {
 		return none, err
 	}
-	cur, err := files(to)
-	if err != nil {
-		return none, err
-	}
+	old, cur := files[0], files[1]
 	var lines []string
 	for p := range changedPaths(old, cur) {
 		a, b := old[p], cur[p]
