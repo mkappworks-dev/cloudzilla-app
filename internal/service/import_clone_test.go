@@ -10,6 +10,7 @@ import (
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/transport"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -18,7 +19,7 @@ func TestCloneForImport_CopiesBranchesTagsAndHead(t *testing.T) {
 	url := testutil.ServeGitHTTP(t, src.Dir, "", "")
 	dir := filepath.Join(t.TempDir(), "clone")
 
-	branch, err := cloneForImport(context.Background(), dir, url, nil, io.Discard)
+	branch, err := cloneForImport(context.Background(), dir, url, nil, gittransport.PackLimits{}, io.Discard)
 	if err != nil {
 		t.Fatalf("cloneForImport: %v", err)
 	}
@@ -61,11 +62,11 @@ func TestCloneForImport_PrivateSourceNeedsCredentials(t *testing.T) {
 	src := testutil.SeedSourceRepo(t)
 	url := testutil.ServeGitHTTP(t, src.Dir, "alice", "s3cret")
 
-	_, err := cloneForImport(context.Background(), filepath.Join(t.TempDir(), "anon"), url, nil, io.Discard)
+	_, err := cloneForImport(context.Background(), filepath.Join(t.TempDir(), "anon"), url, nil, gittransport.PackLimits{}, io.Discard)
 	if !errors.Is(err, transport.ErrAuthenticationRequired) {
 		t.Fatalf("without credentials: err = %v, want ErrAuthenticationRequired", err)
 	}
-	if _, err := cloneForImport(context.Background(), filepath.Join(t.TempDir(), "authed"), url, importAuth("alice", "s3cret"), io.Discard); err != nil {
+	if _, err := cloneForImport(context.Background(), filepath.Join(t.TempDir(), "authed"), url, importAuth("alice", "s3cret"), gittransport.PackLimits{}, io.Discard); err != nil {
 		t.Fatalf("with credentials: %v", err)
 	}
 }
@@ -76,7 +77,7 @@ func TestCloneForImport_EmptySource(t *testing.T) {
 		t.Fatalf("init: %v", err)
 	}
 	url := testutil.ServeGitHTTP(t, dir, "", "")
-	_, err := cloneForImport(context.Background(), filepath.Join(t.TempDir(), "clone"), url, nil, io.Discard)
+	_, err := cloneForImport(context.Background(), filepath.Join(t.TempDir(), "clone"), url, nil, gittransport.PackLimits{}, io.Discard)
 	if !errors.Is(err, ErrImportEmptySource) {
 		t.Errorf("err = %v, want ErrImportEmptySource", err)
 	}

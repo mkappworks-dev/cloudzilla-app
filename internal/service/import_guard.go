@@ -14,6 +14,7 @@ import (
 
 	gitclient "github.com/go-git/go-git/v5/plumbing/transport/client"
 	githttp "github.com/go-git/go-git/v5/plumbing/transport/http"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 )
 
@@ -39,6 +40,21 @@ func (e *importSizeError) message() string {
 		return "The source advertised more refs than this instance accepts (" + formatImportBytes(e.limit) + ")."
 	}
 	return "The repository is larger than this instance's limit of " + formatImportBytes(e.limit) + "."
+}
+
+func packLimits(c config.GitConfig) gittransport.PackLimits {
+	return gittransport.PackLimits{ObjectBytes: c.MaxObjectBytes, PackBytes: c.MaxPackBytes}
+}
+
+func packLimitMessage(e *gittransport.PackLimitError) string {
+	const raise = " An administrator can raise git.max_object_bytes."
+	if e.OneObject() {
+		return "The repository holds a file larger than this instance's limit of " + FormatBytes(e.Limit) + " for one file." + raise
+	}
+	if e.TooManyObjects() {
+		return "The repository's history holds more objects than this instance accepts. An administrator can raise git.max_pack_bytes."
+	}
+	return "The repository's history unpacks to more than this instance accepts." + raise
 }
 
 // importGuard travels in the request context, so the process-wide go-git

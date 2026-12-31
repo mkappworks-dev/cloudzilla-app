@@ -15,14 +15,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/go-git/go-billy/v5/osfs"
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
-	"github.com/go-git/go-git/v5/plumbing/cache"
 	"github.com/go-git/go-git/v5/plumbing/filemode"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/transport"
-	"github.com/go-git/go-git/v5/storage/filesystem"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/markdown"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -121,7 +118,7 @@ func (r *recordImporter) cloneWiki(ctx context.Context, dir string) (reason stri
 	cloneCtx, cancel := r.s.jobContext(withImportGuard(ctx, guard))
 	defer cancel()
 	address := r.origin.String() + r.sourcePath + ".wiki.git"
-	branch, err := cloneForImport(cloneCtx, dir, address, importAuth(job.AuthUsername, r.run.token.reveal()), r.run.progress)
+	branch, err := cloneForImport(cloneCtx, dir, address, importAuth(job.AuthUsername, r.run.token.reveal()), r.s.packLimits, r.run.progress)
 	switch {
 	case err == nil:
 	case ctx.Err() != nil:
@@ -178,7 +175,8 @@ type importedWiki struct {
 }
 
 func (r *recordImporter) openImportedWiki(ctx context.Context, dir string) (*importedWiki, error) {
-	repo, err := gogit.Open(filesystem.NewStorageWithOptions(osfs.New(dir), cache.NewObjectLRUDefault(), filesystem.Options{LargeObjectThreshold: importMaxBodyBytes}), nil)
+	// No LargeObjectThreshold: git.max_object_bytes is what bounds a read here.
+	repo, err := gogit.PlainOpen(dir)
 	if err != nil {
 		return nil, err
 	}

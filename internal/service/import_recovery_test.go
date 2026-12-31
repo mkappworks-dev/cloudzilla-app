@@ -9,6 +9,7 @@ import (
 	gitconfig "github.com/go-git/go-git/v5/config"
 	"github.com/go-git/go-git/v5/plumbing/transport"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
@@ -17,7 +18,7 @@ import (
 func TestImport_AFailedMoveIntoPlaceIsReported(t *testing.T) {
 	orig := cloneImport
 	t.Cleanup(func() { cloneImport = orig })
-	cloneImport = func(context.Context, string, string, transport.AuthMethod, io.Writer, ...gitconfig.RefSpec) (string, error) {
+	cloneImport = func(context.Context, string, string, transport.AuthMethod, gittransport.PackLimits, io.Writer, ...gitconfig.RefSpec) (string, error) {
 		return "main", nil
 	}
 	f := newImportFixture(t, localImports)

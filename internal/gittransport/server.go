@@ -35,10 +35,13 @@ type Hooks struct {
 	// SeesCommit limits a client to the commits it accepts and to what the storer's refs reach. The storer then has to
 	// leave out the refs this client can't see.
 	SeesCommit func(plumbing.Hash) (bool, error)
+	Limits     PackLimits
+	// Where a pushed pack waits until it has been checked. Empty means the system's temporary directory.
+	PackDir string
 }
 
 // NewServer is go-git's git server over s, serving every endpoint. Its
-// receive-pack stores packs through WrapForReceive, then applies a ref update
+// receive-pack checks and stores the pack itself, then applies a ref update
 // only if s holds everything its new value reaches (a commit, for a branch),
 // Vet accepts it, and the ref still holds the old value the client pushed from.
 // A refused ref is reported in the status with its reason, and the rest of the
@@ -127,32 +130,48 @@ func (c casSession) ReceivePack(ctx context.Context, req *packp.ReferenceUpdateR
 		_ = req.Capabilities.Set(capability.ReportStatus)
 		defer req.Capabilities.Delete(capability.ReportStatus)
 	}
+	if req.Packfile != nil {
+		err := receivePack(ctx, c.st, req.Packfile, c.st.hooks.PackDir, c.st.hooks.Limits)
+		_ = req.Packfile.Close()
+		req.Packfile = nil
+		if err != nil {
+			return refusedPack(req.Commands, err)
+		}
+	}
 	status, err := c.ReceivePackSession.ReceivePack(ctx, req)
 	if status == nil {
 		return nil, err
 	}
-	switch {
-	case status.UnpackStatus == "ok":
+	if status.UnpackStatus == "ok" {
 		// go-git also returns the first refused ref as an error, though the pack
 		// and the other refs landed and status reports each ref.
 		err = nil
-	case !isPackError(err):
-		// go-git reports the unpack error's text to the pusher, and an error
+	}
+	return status, err
+}
+
+func refusedPack(cmds []*packp.Command, err error) (*packp.ReportStatus, error) {
+	if !isPackError(err) {
+		// The pusher is told the unpack error's text, and an error
 		// storing the pushed objects names paths on the server.
 		slog.Error("gittransport: unpack failed", "error", err)
 		err = ErrUnpackFailed
-		status.UnpackStatus = err.Error()
+	}
+	status := packp.NewReportStatus()
+	status.UnpackStatus = err.Error()
+	for _, cmd := range cmds {
+		status.CommandStatuses = append(status.CommandStatuses, &packp.CommandStatus{ReferenceName: cmd.Name, Status: "unpacker error"})
 	}
 	return status, err
 }
 
 // isPackError reports whether err faults the pushed pack itself, which the
-// pusher sent and may be told about. go-git flattens a zlib error into text it
-// also uses for reads of the repo's own packs, so a corrupt zlib stream isn't
-// one.
+// pusher sent and may be told about.
 func isPackError(err error) bool {
 	var packErr *packfile.Error
+	var limitErr *PackLimitError
 	return errors.As(err, &packErr) ||
+		errors.As(err, &limitErr) ||
 		errors.Is(err, packfile.ErrMalformedPackFile) ||
 		errors.Is(err, packfile.ErrReferenceDeltaNotFound) ||
 		errors.Is(err, packfile.ErrInvalidDelta) ||
@@ -189,7 +208,7 @@ func (c *casStorer) expect(cmds []*packp.Command) {
 	}
 }
 
-// go-git's pack parser stores each object through here, which is how the pushed commits are noted.
+// Every object of a pushed pack is stored through here, which is how the pushed commits are noted.
 func (c *casStorer) SetEncodedObject(obj plumbing.EncodedObject) (plumbing.Hash, error) {
 	h, err := c.Storer.SetEncodedObject(obj)
 	if err == nil && obj.Type() == plumbing.CommitObject {
@@ -201,7 +220,7 @@ func (c *casStorer) SetEncodedObject(obj plumbing.EncodedObject) (plumbing.Hash,
 	return h, err
 }
 
-// go-git's pack parser reads a thin pack's delta bases through here. A base the client can't see would hand over its
+// A thin pack's delta bases are read through here. A base the client can't see would hand over its
 // content: a delta that copies all of it makes an object the client named and can fetch.
 func (c *casStorer) EncodedObject(t plumbing.ObjectType, h plumbing.Hash) (plumbing.EncodedObject, error) {
 	obj, err := c.Storer.EncodedObject(t, h)
@@ -212,6 +231,11 @@ func (c *casStorer) EncodedObject(t plumbing.ObjectType, h plumbing.Hash) (plumb
 		return nil, err
 	}
 	return obj, nil
+}
+
+// requireFile answers as EncodedObject does for a file the client can't see, without reading it.
+func (c *casStorer) requireFile(h plumbing.Hash) error {
+	return c.conn.limit.require(&packedObject{e: packEntry{hash: h, typ: plumbing.BlobObject}})
 }
 
 func (c *casStorer) SetReference(ref *plumbing.Reference) error {

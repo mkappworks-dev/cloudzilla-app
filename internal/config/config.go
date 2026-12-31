@@ -177,11 +177,20 @@ type GitConfig struct {
 	ReposRoot  string `mapstructure:"repos_root"`
 	SSHPort    int    `mapstructure:"ssh_port"`
 	SSHHostKey string `mapstructure:"ssh_host_key"`
-	// Caps the post-decompression size of a pushed pack on both transports. Zero disables the cap.
+	// Caps a pushed pack as sent, once the request's own gzip is undone; its objects stay compressed. Zero disables the cap.
 	MaxPackBytes int64 `mapstructure:"max_pack_bytes"`
+	// Caps the unpacked size of one object that a push, import or mirror sync stores. Zero disables the cap.
+	MaxObjectBytes int64 `mapstructure:"max_object_bytes"`
 	// The absolute lifetime of an SSH connection, a backstop against slow-trickle connections that defeat the idle
 	// timeout. Zero disables it.
 	SSHMaxSession time.Duration `mapstructure:"ssh_max_session"`
+}
+
+func (c GitConfig) validate() error {
+	if c.MaxObjectBytes < 0 {
+		return fmt.Errorf("git.max_object_bytes must be 0 (no limit) or more, got %d", c.MaxObjectBytes)
+	}
+	return nil
 }
 
 type ImportConfig struct {
@@ -572,6 +581,7 @@ func Load(cfgFile string) (*Config, error) {
 	v.SetDefault("git.ssh_port", 2222)
 	v.SetDefault("git.ssh_host_key", "./cloudzilla_host_key")
 	v.SetDefault("git.max_pack_bytes", int64(2)<<30)
+	v.SetDefault("git.max_object_bytes", int64(100)<<20)
 	v.SetDefault("git.ssh_max_session", "2h")
 	v.SetDefault("oauth.google_client_id", "")
 	v.SetDefault("oauth.google_client_secret", "")
@@ -739,6 +749,9 @@ func Load(cfgFile string) (*Config, error) {
 		return nil, err
 	}
 	if err := cfg.SecretScanning.validate(); err != nil {
+		return nil, err
+	}
+	if err := cfg.Git.validate(); err != nil {
 		return nil, err
 	}
 	if err := cfg.Import.validate(); err != nil {

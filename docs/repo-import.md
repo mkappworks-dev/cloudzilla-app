@@ -207,10 +207,10 @@ are tried only once.
 - Requests carry the user agent `Cloudzilla` and nothing about the instance, the user or the repository.
 - Imports ignore `HTTP(S)_PROXY`.
 - Response bodies are capped by kind, so one hostile source can't make an import hold gigabytes in memory. The pack is
-  capped at `git.max_pack_bytes`; the `info/refs` ref advertisement at 64 MiB; an API answer at 32 MiB; an image
-  manifest at 4 MiB, and all of one image's at 64 MiB; a non-2xx body is cut off at 64 KiB, since it is only used as
-  error text. All but the first apply even when `git.max_pack_bytes` is `0`. Crossing the pack or ref cap fails the
-  import, and the message names the cap.
+  capped at `git.max_pack_bytes`, and each object in it, unpacked, at `git.max_object_bytes`. The `info/refs` ref
+  advertisement is capped at 64 MiB and an API answer at 32 MiB. An image manifest is capped at 4 MiB, and all of one
+  image's at 64 MiB. A non-2xx body is cut off at 64 KiB, since it is only used as error text. If you set either key to
+  `0`, only its own cap is off. Crossing the pack, object or ref cap fails the import, and the message names the cap.
 - Each accepted import is written to the audit log as `repo.import` with the source URL, whether or not the clone later
   succeeds. A cancel is `repo.import.cancel` and a retry `repo.import.retry`.
 - Personal access tokens and OAuth-app tokens are refused on every import route. Only a session (the cookie, or the
@@ -240,3 +240,4 @@ For any host other than `github.com` and `gitlab.com` the form asks which of the
 | `import.max_records`          | `200000` | Most records one import reads, those it leaves out included (`0` = no limit)           |
 | `import.max_package_bytes`    | 50 GiB   | What the packages of the Repository may hold, each layer counted once (`0` = no limit) |
 | `git.max_pack_bytes`          | 2 GiB    | Also caps the pack one import downloads (`0` = no cap)                                 |
+| `git.max_object_bytes`        | 100 MiB  | Largest file, unpacked, that an import accepts anywhere in the history (`0` = no cap)  |

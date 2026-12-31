@@ -513,6 +513,16 @@ func (h *Handler) GitReceivePack(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "pack exceeds maximum allowed size", http.StatusRequestEntityTooLarge)
 			return
 		}
+		var limit *gittransport.PackLimitError
+		if errors.As(err, &limit) {
+			slog.Warn("git-http: receive-pack rejected: object limit",
+				"owner", owner, "repo", repoName, "limit_bytes", limit.Limit, "reason", err)
+			// git shows the reason only from a status, and reads it only once it has sent the whole pack.
+			_, _ = io.Copy(io.Discard, body)
+			w.Header().Set("Content-Type", "application/x-git-receive-pack-result")
+			_ = gittransport.WriteStatus(w, req.Capabilities, status, vet.Messages())
+			return
+		}
 		slog.Error("git-http: receive-pack failed", "owner", owner, "repo", repoName, "error", err)
 		http.Error(w, "receive-pack failed: "+err.Error(), http.StatusInternalServerError)
 		return

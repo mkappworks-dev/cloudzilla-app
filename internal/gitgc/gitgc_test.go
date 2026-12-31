@@ -207,3 +207,43 @@ func assertAbsent(t *testing.T, repoPath string, h plumbing.Hash) {
 		t.Errorf("expected object %s pruned, stat err = %v", h, err)
 	}
 }
+
+func TestPrune_UnfinishedPacks(t *testing.T) {
+	repoPath := t.TempDir()
+	// Without a ref, as after a first push that never finished.
+	if _, err := gogit.PlainInit(repoPath, true); err != nil {
+		t.Fatalf("PlainInit: %v", err)
+	}
+	dir := filepath.Join(repoPath, "objects", "pack")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().Add(-30 * 24 * time.Hour)
+	for name, when := range map[string]time.Time{"tmp_pack_old": old, "tmp_pack_young": time.Now(), "pack-old.keep": old} {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, []byte("1234"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(path, when, when); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	for _, dryRun := range []bool{true, false} {
+		res, err := gitgc.Prune(repoPath, gitgc.Options{Grace: 14 * 24 * time.Hour, DryRun: dryRun})
+		if err != nil || res.Reclaimed != 4 {
+			t.Errorf("dry run %v: reclaimed %d, err %v, want 4 bytes", dryRun, res.Reclaimed, err)
+		}
+		left, err := os.ReadDir(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := 2
+		if dryRun {
+			want = 3
+		}
+		if len(left) != want {
+			t.Errorf("dry run %v: left %v, want %d files", dryRun, left, want)
+		}
+	}
+}

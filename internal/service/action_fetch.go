@@ -15,14 +15,11 @@ import (
 	gogit "github.com/go-git/go-git/v5"
 	gitconfig "github.com/go-git/go-git/v5/config"
 	"github.com/go-git/go-git/v5/plumbing"
-	"github.com/go-git/go-git/v5/plumbing/cache"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/transport"
-	"github.com/go-git/go-git/v5/storage/filesystem"
-
-	"github.com/go-git/go-billy/v5/osfs"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/storage"
 )
@@ -143,16 +140,16 @@ func (s *ActionSourceService) clone(ctx context.Context, dir string, o workflow.
 	guard := &importGuard{allowLocal: s.allowLocal, noRedirects: true, maxPackBytes: s.cfg.MaxActionBytes, maxRefsBytes: importMaxRefsBytes,
 		maxErrorBytes: importMaxErrorBodyBytes}
 	ctx = withImportGuard(ctx, guard)
-	// Above the threshold go-git reads a blob from the pack instead of holding it in memory.
-	st := filesystem.NewStorageWithOptions(osfs.New(dir), cache.NewObjectLRUDefault(), filesystem.Options{LargeObjectThreshold: 1 << 20})
-	repo, err := gogit.Init(st, nil)
+	// No LargeObjectThreshold: git.max_object_bytes is what bounds a read here.
+	repo, err := gogit.PlainInit(dir, true)
 	if err != nil {
 		return nil, nil, err
 	}
-	remote, err := repo.CreateRemote(&gitconfig.RemoteConfig{Name: "origin", URLs: []string{s.scheme + "://" + o.Name()}})
+	limited, err := gittransport.LimitPacks(ctx, repo.Storer, gittransport.PackLimits{ObjectBytes: s.maxObject, PackBytes: s.cfg.MaxActionBytes})
 	if err != nil {
 		return nil, nil, err
 	}
+	remote := gogit.NewRemote(limited, &gitconfig.RemoteConfig{Name: "origin", URLs: []string{s.scheme + "://" + o.Name()}})
 	refs, err := remote.ListContext(ctx, &gogit.ListOptions{PeelingOption: gogit.AppendPeeled})
 	if err != nil {
 		return nil, nil, s.fetchError(o, guard, err, false)
@@ -167,7 +164,8 @@ func (s *ActionSourceService) clone(ctx context.Context, dir string, o workflow.
 		}
 	}
 	err = remote.FetchContext(ctx, opts)
-	if err != nil && opts.Depth > 0 && guard.failure() == nil && ctx.Err() == nil {
+	var limit *gittransport.PackLimitError
+	if err != nil && opts.Depth > 0 && !errors.As(err, &limit) && guard.failure() == nil && ctx.Err() == nil {
 		// Servers built on go-git, such as another Cloudzilla, can't serve a shallow fetch.
 		opts.Depth = 0
 		err = remote.FetchContext(ctx, opts)
@@ -188,6 +186,7 @@ func (s *ActionSourceService) clone(ctx context.Context, dir string, o workflow.
 
 func (s *ActionSourceService) fetchError(o workflow.Origin, g *importGuard, err error, history bool) error {
 	var private *PrivateNetworkError
+	var limit *gittransport.PackLimitError
 	stopped := g.failure()
 	switch {
 	case errors.As(stopped, &private):
@@ -196,6 +195,12 @@ func (s *ActionSourceService) fetchError(o workflow.Origin, g *importGuard, err 
 		return sourceErrorf("%w with its history, which is needed because no branch or tag points to %.7s", errActionTooLarge(s.cfg.MaxActionBytes), o.SHA)
 	case errors.Is(stopped, ErrImportTooLarge):
 		return errActionTooLarge(s.cfg.MaxActionBytes)
+	case errors.As(err, &limit) && limit.OneObject():
+		return sourceErrorf("%s holds a file larger than this server's limit of %s for one file", o.Name(), FormatBytes(limit.Limit))
+	case errors.As(err, &limit) && limit.TooManyObjects():
+		return sourceErrorf("the history of %s holds more objects than this server accepts", o.Name())
+	case errors.As(err, &limit):
+		return sourceErrorf("the history of %s unpacks to more than this server accepts", o.Name())
 	case strings.Contains(err.Error(), errImportRedirect.Error()):
 		return &SourceError{errImportRedirect}
 	case errors.Is(err, transport.ErrAuthenticationRequired), errors.Is(err, transport.ErrAuthorizationFailed), errors.Is(err, transport.ErrRepositoryNotFound):

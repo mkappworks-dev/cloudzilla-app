@@ -8,7 +8,7 @@ import (
 )
 
 // Hides any methods of the wrapped storer that aren't part of storer.Storer itself, above all PackfileWriter(), which
-// triggers the broken fast path inside packfile.UpdateObjectStorage.
+// triggers the broken fast path inside packfile.UpdateObjectStorage. A pushed pack only gets there past receivePack.
 // Interface-embedding (not struct-embedding) is load-bearing here: struct-embedding *filesystem.Storage would
 // re-promote PackfileWriter and defeat the wrapper.
 type receivePackStorer struct {
