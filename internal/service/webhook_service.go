@@ -55,6 +55,7 @@ type queuedDelivery struct {
 	event   string
 	payload []byte
 	subject model.WebhookSubject
+	at      time.Time
 }
 
 func NewWebhookService(webhooks *store.WebhookStore, cfg config.WebhookConfig) *WebhookService {
@@ -201,7 +202,7 @@ func (s *WebhookService) Dispatch(repoID int64, event string, payload any) {
 	}
 }
 
-var ErrHiddenDelivery = errors.New("this delivery is about a private or deleted issue or pull request, and is not sent")
+var ErrHiddenDelivery = errors.New("this delivery is about something private or deleted, and is not sent")
 
 type payloadSubject struct {
 	ID     int64 `json:"id"`
@@ -213,6 +214,26 @@ type payloadAbout struct {
 	Issue      *payloadSubject `json:"issue"`
 	Pull       *payloadSubject `json:"pull_request"`
 	Repository payloadSubject  `json:"repository"`
+	Run        *struct {
+		ID         int64  `json:"id"`
+		HeadBranch string `json:"head_branch"`
+	} `json:"workflow_run"`
+	// A full name in a push, a short one beside RefType in a create or delete.
+	Ref     string `json:"ref"`
+	RefType string `json:"ref_type"`
+}
+
+func (a payloadAbout) branch() string {
+	if name, ok := strings.CutPrefix(a.Ref, "refs/heads/"); ok {
+		return name
+	}
+	switch {
+	case a.RefType == "branch":
+		return a.Ref
+	case a.Run != nil:
+		return a.Run.HeadBranch
+	}
+	return ""
 }
 
 func readAbout(payload []byte) (about payloadAbout, err error) {
@@ -261,14 +282,33 @@ func (s *WebhookService) refuseHiddenIssue(ctx context.Context, payload []byte) 
 	return nil
 }
 
-// refuseStored covers what refuseHiddenIssue does and a pull request that became private after DispatchPull let it out.
-func (s *WebhookService) refuseStored(ctx context.Context, payload string) error {
-	if err := s.refuseHiddenIssue(ctx, []byte(payload)); err != nil {
+// refuseStored covers what refuseHiddenIssue does, and a pull request, branch or Run that became private after it was let
+// out.
+func (s *WebhookService) refuseStored(ctx context.Context, d *model.WebhookDelivery) error {
+	if err := s.refuseHiddenIssue(ctx, []byte(d.Payload)); err != nil {
 		return err
 	}
-	about, err := readAbout([]byte(payload))
+	about, err := readAbout([]byte(d.Payload))
 	if err != nil {
 		return err
+	}
+	if branch := about.branch(); branch != "" {
+		private, err := s.webhooks.BranchPrivateSince(ctx, about.Repository.ID, branch, d.QueuedAt)
+		if err != nil {
+			return err
+		}
+		if private {
+			return ErrHiddenDelivery
+		}
+	}
+	if about.Run != nil {
+		private, err := s.webhooks.RunIsPrivate(ctx, about.Run.ID)
+		if private || errors.Is(err, sql.ErrNoRows) {
+			return ErrHiddenDelivery
+		}
+		if err != nil {
+			return err
+		}
 	}
 	if about.Pull == nil || about.tellsOfDeletion() {
 		return nil
@@ -298,16 +338,17 @@ func (s *WebhookService) DispatchPull(repoID, pullID int64, event string, payloa
 // Sends first attempts to one webhook one at a time, in Dispatch order, so a receiver sees opened before the
 // review_requested that the same request caused. A slow receiver delays only its own later deliveries.
 func (s *WebhookService) enqueue(ctx context.Context, wh model.Webhook, event string, payload []byte, subject model.WebhookSubject) {
+	at := time.Now()
 	s.queueMu.Lock()
 	if s.queues == nil {
 		s.queues = map[int64][]queuedDelivery{}
 	}
 	if len(s.queues[wh.ID]) >= s.queueMax {
 		s.queueMu.Unlock()
-		s.deferToRetry(ctx, wh, event, payload, subject)
+		s.deferToRetry(ctx, wh, event, payload, subject, at)
 		return
 	}
-	s.queues[wh.ID] = append(s.queues[wh.ID], queuedDelivery{wh, event, payload, subject})
+	s.queues[wh.ID] = append(s.queues[wh.ID], queuedDelivery{wh, event, payload, subject, at})
 	if len(s.queues[wh.ID]) == 1 {
 		go s.drain(ctx, wh.ID)
 	}
@@ -315,8 +356,8 @@ func (s *WebhookService) enqueue(ctx context.Context, wh model.Webhook, event st
 }
 
 // Recorded as due now, so the backlog lives in the database rather than in goroutines.
-func (s *WebhookService) deferToRetry(ctx context.Context, wh model.Webhook, event string, payload []byte, subject model.WebhookSubject) {
-	d := &model.WebhookDelivery{WebhookID: wh.ID, Event: event, Payload: string(payload), Subject: subject, Error: "delivery queue full; sent by the retry worker"}
+func (s *WebhookService) deferToRetry(ctx context.Context, wh model.Webhook, event string, payload []byte, subject model.WebhookSubject, at time.Time) {
+	d := &model.WebhookDelivery{WebhookID: wh.ID, Event: event, Payload: string(payload), Subject: subject, QueuedAt: at, Error: "delivery queue full; sent by the retry worker"}
 	if err := s.webhooks.LogDelivery(ctx, d); err != nil {
 		slog.Warn("webhook: failed to record a deferred delivery", "webhook_id", wh.ID, "error", err)
 		return
@@ -350,7 +391,7 @@ func (s *WebhookService) drain(ctx context.Context, hookID int64) {
 		s.queueMu.Unlock()
 
 		if hook, ok := s.stillActive(ctx, next.hook); ok && s.subjectLives(ctx, next.subject) {
-			s.deliver(ctx, hook, next.event, next.payload, next.subject)
+			s.deliver(ctx, hook, next.event, next.payload, next.subject, next.at)
 		}
 
 		s.queueMu.Lock()
@@ -393,7 +434,7 @@ func webhookSubject(repoID int64, payload any) model.WebhookSubject {
 	return model.WebhookSubject{}
 }
 
-func (s *WebhookService) deliver(ctx context.Context, wh model.Webhook, event string, payload []byte, subject model.WebhookSubject) {
+func (s *WebhookService) deliver(ctx context.Context, wh model.Webhook, event string, payload []byte, subject model.WebhookSubject, at time.Time) {
 	code, err := s.send(ctx, wh, event, payload)
 	recordWebhookDelivery("first", code, err)
 	d := &model.WebhookDelivery{
@@ -401,6 +442,7 @@ func (s *WebhookService) deliver(ctx context.Context, wh model.Webhook, event st
 		Event:        event,
 		Payload:      string(payload),
 		Subject:      subject,
+		QueuedAt:     at,
 		ResponseCode: code,
 		Error:        deliveryError(err),
 	}
@@ -524,8 +566,8 @@ func (s *WebhookService) RetryPending(ctx context.Context) error {
 			_ = s.webhooks.UpdateDeliveryRetry(ctx, d.ID, nil, d.AttemptCount, d.ResponseCode, "webhook disabled")
 			continue
 		}
-		if err := s.refuseStored(ctx, d.Payload); errors.Is(err, ErrHiddenDelivery) {
-			_ = s.webhooks.UpdateDeliveryRetry(ctx, d.ID, nil, d.AttemptCount, d.ResponseCode, "private or deleted issue or pull request; not sent")
+		if err := s.refuseStored(ctx, &d); errors.Is(err, ErrHiddenDelivery) {
+			_ = s.webhooks.UpdateDeliveryRetry(ctx, d.ID, nil, d.AttemptCount, d.ResponseCode, "about something private or deleted; not sent")
 			continue
 		} else if err != nil {
 			slog.Error("webhook: can't tell whether a delivery is about something private; retry put off", "delivery_id", d.ID, "error", err)
@@ -549,7 +591,7 @@ func (s *WebhookService) RedeliverByID(ctx context.Context, deliveryID, repoID i
 	if wh.RepoID != repoID {
 		return fmt.Errorf("forbidden")
 	}
-	if err := s.refuseStored(ctx, d.Payload); err != nil {
+	if err := s.refuseStored(ctx, d); err != nil {
 		return err
 	}
 	go s.retry(context.Background(), *wh, *d)
@@ -568,7 +610,7 @@ func (s *WebhookService) RedeliverForOrg(ctx context.Context, deliveryID, orgID 
 	if wh.OrgID != orgID {
 		return fmt.Errorf("forbidden")
 	}
-	if err := s.refuseStored(ctx, d.Payload); err != nil {
+	if err := s.refuseStored(ctx, d); err != nil {
 		return err
 	}
 	go s.retry(context.Background(), *wh, *d)
@@ -699,7 +741,7 @@ func (s *WebhookService) Ping(wh model.Webhook, key string, scope map[string]any
 	if err != nil {
 		return
 	}
-	s.deliver(context.Background(), wh, "ping", payload, model.WebhookSubject{})
+	s.deliver(context.Background(), wh, "ping", payload, model.WebhookSubject{}, time.Now())
 }
 
 func RepoPingScope(repo model.Repository) map[string]any { return repositoryPayload(repo) }

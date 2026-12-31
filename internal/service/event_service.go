@@ -59,7 +59,15 @@ func (s *EventService) record(ctx context.Context, e *model.Event, payload map[s
 }
 
 func (s *EventService) RecordPush(ctx context.Context, actorID int64, actorName string, repoID *int64, repoName, ownerName string, summary model.PushSummary) {
-	s.Record(ctx, actorID, actorName, repoID, repoName, ownerName, model.EventPush, map[string]any{
+	s.record(ctx, &model.Event{
+		ActorID:   actorID,
+		ActorName: actorName,
+		RepoID:    repoID,
+		RepoName:  repoName,
+		OwnerName: ownerName,
+		EventType: model.EventPush,
+		CreatedAt: summary.PushedAt,
+	}, map[string]any{
 		"branch":       summary.Branch,
 		"commit_total": summary.CommitTotal,
 		"commits":      summary.Commits,

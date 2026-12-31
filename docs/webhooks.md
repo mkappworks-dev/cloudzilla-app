@@ -40,14 +40,13 @@ long as it carries that object. An issue that no longer exists counts as private
 Only [`deleted`](#deleted-issues-and-pull-requests) is about an item that is gone: for it the check asks
 `deleted_conversations` whether everybody who reads the repository could see the item.
 
-A stored delivery is checked again before a retry or a redelivery (`refuseStored`), for its pull request too, which may
-have become private since. A waiting retry is dropped, and a redelivery gets a 422. The delivery stays in the log until
-[retention](#delivery) removes it.
+A stored delivery is checked again before a retry or a redelivery (`refuseStored`), also for its pull request, branch or
+Run, which may have become private since. A `push`, `create`, `delete` or `workflow_run` delivery counts as private when
+its branch is, or was at some time since the event (`queued_at`). A waiting retry is dropped, and a redelivery gets
+a 422. The delivery stays in the log until [retention](#delivery) removes it.
 
-That check covers the issue and the pull request only. A stored `push`, `create`, `delete` or `workflow_run` delivery is
-not checked against a branch made private later, nor a comment's delivery against the comment being deleted. A first
-delivery waiting in the queue is dropped when its issue, pull request or Run was deleted, but isn't checked for having
-become private.
+A comment's delivery isn't checked against the comment being deleted. A first delivery waiting in the queue is dropped
+when its issue, pull request or Run was deleted, but isn't checked for having become private.
 
 Nothing is sent for a [private branch](./private-branches.md) or its pull requests, to organization webhooks either.
 Making the branch visible sends `create` for it, and merging a private pull request into a visible branch sends one

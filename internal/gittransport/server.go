@@ -29,6 +29,8 @@ type Hooks struct {
 	Vet func(*packp.Command) error
 	// Settled hears of each command Vet accepted, once its ref moved or failed to.
 	Settled func(cmd *packp.Command, moved bool)
+	// Abandoned hears of an accepted command whose move panicked, so that whether the ref moved isn't known.
+	Abandoned func(cmd *packp.Command)
 	// SeesCommit limits a client to the commits it accepts and to what the storer's refs reach. The storer then has to
 	// leave out the refs this client can't see.
 	SeesCommit func(plumbing.Hash) (bool, error)
@@ -236,7 +238,14 @@ func (c *casStorer) move(name plumbing.ReferenceName, to plumbing.Hash) error {
 			return err
 		}
 	}
+	returned := false
+	defer func() {
+		if !returned && c.hooks.Abandoned != nil {
+			c.hooks.Abandoned(cmd)
+		}
+	}()
 	err := gitref.Move(c.Storer, name, cmd.Old, cmd.New)
+	returned = true
 	if c.hooks.Settled != nil {
 		c.hooks.Settled(cmd, err == nil)
 	}

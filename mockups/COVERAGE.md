@@ -71,8 +71,9 @@ Mocks show the happy path. These real states are not drawn:
 - **Private branches.** `refs.html` has the New branch switch, the Invite list (a sleeping invite included), Make
   private and Make visible; `pr.html#vis=private` the badge, "Visible to", the publishing merge and, with `&pr=merged`,
   Reveal. `pulls.html` and `actions.html` have one private row each, `notifications.html` an invite, and `settings.html`
-  the notes on webhooks and push mirrors. `?as=admin|invited` changes who looks. Not drawn: making a branch private that
-  a mirror already copied, and a merge that waits for a code owner who isn't invited.
+  the notes on webhooks and push mirrors. `?as=admin|invited` changes who looks, and `?archived=1` shows the list of an
+  archived repository. A refused Make private is a toast and isn't drawn. Not drawn: making a branch private that a
+  mirror already copied, and a merge that waits for a code owner who isn't invited.
 - **Code navigation.** A click on a name in `blob.html`, `blame.html`, `commit.html`, `compare.html` and `pr_files.html`
   opens the symbol box, and `s` or Find symbol the name field.
   `?symbols=results|several|definition|loading|reading|large|busy|own-busy|none|file-large|limited|error` opens one

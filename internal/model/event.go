@@ -25,6 +25,8 @@ type PushSummary struct {
 	Branch      string          `json:"branch"`
 	CommitTotal int             `json:"commit_total"`
 	Commits     []CommitSummary `json:"commits"`
+	// Zero stands for now.
+	PushedAt time.Time `json:"-"`
 }
 
 type Event struct {

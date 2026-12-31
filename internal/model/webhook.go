@@ -27,6 +27,8 @@ type WebhookDelivery struct {
 	NextRetryAt  *time.Time `db:"next_retry_at"  json:"next_retry_at,omitempty"`
 
 	Subject WebhookSubject `json:"-"`
+	// When the event happened, or DeliveredAt for a delivery stored without it.
+	QueuedAt time.Time `json:"-"`
 }
 
 const WebhookSubjectRun = "run"
