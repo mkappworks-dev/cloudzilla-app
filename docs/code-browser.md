@@ -72,6 +72,26 @@ signature, server-commit and ref-access services.
 Every method that reads a code repository takes a `RefView` (`v`): what one viewer may see of it. A hidden branch, a
 missing one and a hidden SHA are all `ErrRefNotFound`. See [private branches](./private-branches.md#refview).
 
+### Large trees
+
+A method that goes through a whole tree does it with a `walkBudget` (`internal/service/tree_walk.go`): at most 3,000,000
+entries and 256 MiB of paths, stopped with the request. The same folder at two paths counts twice. Past the limit the
+method returns `ErrTreeTooLarge` and never a partial result:
+
+| Where                                                   | At the limit                                                                                                 |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Commit page, Files tab, compare, New pull request       | The page loads and says so in place of the diff; the API answers 422                                         |
+| `.patch`, `.diff` and zip downloads                     | 413 before the first byte. A zip that fails later breaks the connection, so it can't pass for a complete one |
+| Merge, conflict editor, restack, suggestions, Sync fork | Refused with 422; the merge box says to merge with git                                                       |
+| [Workflow path filters](./ci.md#path-filters)           | The filter matches, so the Workflow runs                                                                     |
+| File finder and command palette                         | They search the first 2,000 files and say so                                                                 |
+| Languages                                               | Not shown                                                                                                    |
+| Contributor and line statistics                         | The commit counts as no lines                                                                                |
+
+A diff holds at most 300,000 changed entries. A moved file whose content didn't change always shows as a rename. A moved
+file that was also edited does only while at most 500 files were added and 500 deleted, and they hold 512 MiB or less;
+past that it shows as one deleted and one added file.
+
 ### Last commit of an entry
 
 `ListEntriesWithLastCommit` caches for 60s per repo ID, resolved commit and dir, so a new commit, or a new repo that

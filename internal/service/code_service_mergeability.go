@@ -19,6 +19,8 @@ type Mergeability struct {
 	// ConflictPaths names the paths that conflict, sorted; empty for unrelated histories, which conflict wholesale.
 	ConflictPaths []string
 	MergeBase     string
+	// tooLarge is only for the cache; a caller gets ErrTreeTooLarge.
+	tooLarge bool
 }
 
 func (s *CodeService) Mergeability(ctx context.Context, v RefView, base, head string) (Mergeability, error) {
@@ -36,12 +38,18 @@ func (s *CodeService) Mergeability(ctx context.Context, v RefView, base, head st
 	}
 	key := mergeabilityKey{v.owner(), v.name(), baseCommit.Hash.String(), headCommit.Hash.String()}
 	if m, ok := mergeabilityCache.get(key); ok {
+		if m.tooLarge {
+			return Mergeability{}, ErrTreeTooLarge
+		}
 		m.BaseRef, m.HeadRef = base, head
 		return m, nil
 	}
-	m, err := mergeabilityOf(repo, base, head, baseCommit, headCommit)
-	if err == nil {
+	m, err := mergeabilityOf(ctx, repo, base, head, baseCommit, headCommit)
+	switch {
+	case err == nil:
 		mergeabilityCache.put(key, m)
+	case errors.Is(err, ErrTreeTooLarge):
+		mergeabilityCache.put(key, Mergeability{tooLarge: true})
 	}
 	return m, err
 }
@@ -89,7 +97,7 @@ func (c *mergeabilityMemo) put(k mergeabilityKey, v Mergeability) {
 	c.m[k] = v
 }
 
-func mergeabilityOf(repo *gogit.Repository, base, head string, baseCommit, headCommit *object.Commit) (Mergeability, error) {
+func mergeabilityOf(ctx context.Context, repo *gogit.Repository, base, head string, baseCommit, headCommit *object.Commit) (Mergeability, error) {
 	mb, err := findMergeBase(repo, baseCommit, headCommit)
 	if err != nil {
 		if errors.Is(err, ErrNoCommonAncestor) {
@@ -106,7 +114,7 @@ func mergeabilityOf(repo *gogit.Repository, base, head string, baseCommit, headC
 		return Mergeability{}, err
 	}
 	// Not mergeTreesNoConflict: checking mergeability must not write the merged tree into the repo.
-	_, conflicts, err := mergeFilesDetailed(mb, baseCommit, headCommit)
+	_, conflicts, err := mergeFilesDetailed(ctx, repo, mb, baseCommit, headCommit)
 	if err != nil {
 		return Mergeability{}, err
 	}

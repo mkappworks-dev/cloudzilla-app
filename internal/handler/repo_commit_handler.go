@@ -32,7 +32,7 @@ func (h *Handler) RawCommitPatch(w http.ResponseWriter, r *http.Request) {
 	}
 
 	liftDeadlines(w)
-	out := &patchResponse{ResponseWriter: w, filename: repoName + "-" + shortSHA(sha) + ext}
+	out := &downloadResponse{ResponseWriter: w, contentType: "text/plain; charset=utf-8", filename: repoName + "-" + shortSHA(sha) + ext}
 	err = h.Services.Code.WriteCommitPatch(r.Context(), refs, sha, format, out)
 	switch {
 	case err == nil:
@@ -48,18 +48,19 @@ func (h *Handler) RawCommitPatch(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// Sets the download headers on the first write, so a commit that turns out to be missing still gets a plain 404.
-type patchResponse struct {
+// Sets the download headers on the first write, so a download that fails before it gets a plain error.
+type downloadResponse struct {
 	http.ResponseWriter
-	filename string
-	started  bool
+	contentType string
+	filename    string
+	started     bool
 }
 
-func (p *patchResponse) Write(b []byte) (int, error) {
+func (p *downloadResponse) Write(b []byte) (int, error) {
 	if !p.started {
 		p.started = true
 		h := p.Header()
-		h.Set("Content-Type", "text/plain; charset=utf-8")
+		h.Set("Content-Type", p.contentType)
 		h.Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", p.filename))
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Content-Security-Policy", "default-src 'none'; sandbox")

@@ -175,10 +175,11 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var allFiles []string
-	if files, afErr := h.Services.Code.ListAllFiles(r.Context(), refs, repo.DefaultBranch); afErr != nil {
+	filesTruncated := false
+	if files, truncated, afErr := h.Services.Code.ListAllFiles(r.Context(), refs, repo.DefaultBranch); afErr != nil {
 		slog.Warn("repo: list all files failed", "owner", owner, "repo", repoName, "error", afErr)
 	} else {
-		allFiles = files
+		allFiles, filesTruncated = files, truncated
 	}
 
 	importing, importedFrom := h.importOf(r.Context(), repo, viewerID, canManage)
@@ -224,6 +225,7 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 		TagCount:          len(tags),
 		CommitCount:       commitCount,
 		AllFiles:          allFiles,
+		FilesTruncated:    filesTruncated,
 	}))
 }
 
@@ -655,12 +657,13 @@ func (h *Handler) PageTree(w http.ResponseWriter, r *http.Request) {
 	canAddFile := userID != nil && !repo.ContentReadOnly() && h.Services.Repo.CanWrite(r.Context(), repo, *userID)
 	cloneHTTP, cloneSSH := h.cloneURLs(r, owner, repoName)
 	var allFiles []string
-	if files, afErr := h.Services.Code.ListAllFiles(r.Context(), refs, result.Ref); afErr != nil {
+	filesTruncated := false
+	if files, truncated, afErr := h.Services.Code.ListAllFiles(r.Context(), refs, result.Ref); afErr != nil {
 		if !errors.Is(afErr, service.ErrEmptyRepo) {
 			slog.Warn("tree: list all files failed", "owner", owner, "repo", repoName, "ref", result.Ref, "error", afErr)
 		}
 	} else {
-		allFiles = files
+		allFiles, filesTruncated = files, truncated
 	}
 
 	h.render(w, r, pages.Tree(view.TreeData{
@@ -687,6 +690,7 @@ func (h *Handler) PageTree(w http.ResponseWriter, r *http.Request) {
 		CloneSSH:          cloneSSH,
 		CloneHidesPrivate: h.cloneHidesPrivate(r.Context(), refs, repo),
 		AllFiles:          allFiles,
+		FilesTruncated:    filesTruncated,
 	}))
 }
 

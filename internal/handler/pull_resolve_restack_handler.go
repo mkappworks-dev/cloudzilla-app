@@ -209,7 +209,7 @@ func writeRestackResolveError(w http.ResponseWriter, repo *model.Repository, num
 	case errors.Is(err, service.ErrNoRestackNeeded):
 		writeError(w, http.StatusConflict, err.Error())
 	case errors.As(err, &refused), errors.As(err, &secret), errors.Is(err, service.ErrResolutionMismatch),
-		errors.Is(err, service.ErrConflictsUnresolvable), errors.Is(err, service.ErrNothingLeft),
+		errors.Is(err, service.ErrConflictsUnresolvable), errors.Is(err, service.ErrNothingLeft), errors.Is(err, service.ErrTreeTooLarge),
 		service.IsRuleRefusal(err):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 	default:

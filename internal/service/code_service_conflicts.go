@@ -66,10 +66,10 @@ func (s *CodeService) PullConflicts(ctx context.Context, v RefView, base, head s
 	if err != nil {
 		return PullConflicts{}, err
 	}
-	return pullConflictsAt(repo, baseCommit, headCommit)
+	return pullConflictsAt(ctx, repo, baseCommit, headCommit)
 }
 
-func pullConflictsAt(repo *gogit.Repository, baseCommit, headCommit *object.Commit) (PullConflicts, error) {
+func pullConflictsAt(ctx context.Context, repo *gogit.Repository, baseCommit, headCommit *object.Commit) (PullConflicts, error) {
 	out := PullConflicts{BaseTip: baseCommit.Hash, HeadTip: headCommit.Hash}
 	mb, err := findMergeBase(repo, baseCommit, headCommit)
 	if errors.Is(err, ErrNoCommonAncestor) {
@@ -79,13 +79,13 @@ func pullConflictsAt(repo *gogit.Repository, baseCommit, headCommit *object.Comm
 	if err != nil {
 		return out, err
 	}
-	return conflictsBetween(repo, mb, baseCommit, headCommit)
+	return conflictsBetween(ctx, repo, mb, baseCommit, headCommit)
 }
 
 // conflictsBetween is pullConflictsAt with the merge base given: a replayed commit's is its own parent.
-func conflictsBetween(repo *gogit.Repository, mb, baseCommit, headCommit *object.Commit) (PullConflicts, error) {
+func conflictsBetween(ctx context.Context, repo *gogit.Repository, mb, baseCommit, headCommit *object.Commit) (PullConflicts, error) {
 	out := PullConflicts{BaseTip: baseCommit.Hash, HeadTip: headCommit.Hash}
-	_, conflicts, err := mergeFilesDetailed(mb, baseCommit, headCommit)
+	_, conflicts, err := mergeFilesDetailed(ctx, repo, mb, baseCommit, headCommit)
 	if err != nil {
 		return out, err
 	}
@@ -93,7 +93,7 @@ func conflictsBetween(repo *gogit.Repository, mb, baseCommit, headCommit *object
 		out.Unresolvable = Unresolvable{Cause: "more than 50 files conflict"}
 		return out, nil
 	}
-	sides, err := flattenSides(mb, baseCommit, headCommit)
+	sides, err := flattenSides(ctx, repo, mb, baseCommit, headCommit)
 	if err != nil {
 		return out, err
 	}
@@ -113,17 +113,15 @@ func conflictsBetween(repo *gogit.Repository, mb, baseCommit, headCommit *object
 
 type conflictSides struct{ mb, head, base map[string]mergeFile }
 
-func flattenSides(mb, baseCommit, headCommit *object.Commit) (conflictSides, error) {
+func flattenSides(ctx context.Context, repo *gogit.Repository, mb, baseCommit, headCommit *object.Commit) (conflictSides, error) {
 	var s conflictSides
+	b := newWalkBudget(ctx, repo.Storer)
 	for _, x := range []struct {
 		c   *object.Commit
 		dst *map[string]mergeFile
 	}{{mb, &s.mb}, {headCommit, &s.head}, {baseCommit, &s.base}} {
-		tree, err := x.c.Tree()
-		if err != nil {
-			return s, err
-		}
-		if *x.dst, err = flattenTree(tree); err != nil {
+		var err error
+		if *x.dst, err = b.flattenTree(x.c.TreeHash); err != nil {
 			return s, err
 		}
 	}
@@ -282,7 +280,7 @@ func (s *CodeService) ResolvePullConflicts(ctx context.Context, v RefView, base,
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	conflicts, err := pullConflictsAt(repo, baseCommit, headCommit)
+	conflicts, err := pullConflictsAt(ctx, repo, baseCommit, headCommit)
 	if err != nil {
 		return RefUpdate{}, err
 	}
@@ -296,7 +294,7 @@ func (s *CodeService) ResolvePullConflicts(ctx context.Context, v RefView, base,
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	treeHash, err := resolvedTree(repo, mb, baseCommit, headCommit, conflicts.Files, resolutions)
+	treeHash, err := resolvedTree(ctx, repo, mb, baseCommit, headCommit, conflicts.Files, resolutions)
 	if err != nil {
 		return RefUpdate{}, err
 	}
@@ -326,8 +324,8 @@ func (s *CodeService) ResolvePullConflicts(ctx context.Context, v RefView, base,
 }
 
 // resolvedTree is the merge of base and head with each of files settled by its resolution.
-func resolvedTree(repo *gogit.Repository, mb, baseCommit, headCommit *object.Commit, files []ConflictFile, resolutions []ConflictResolution) (plumbing.Hash, error) {
-	sides, err := flattenSides(mb, baseCommit, headCommit)
+func resolvedTree(ctx context.Context, repo *gogit.Repository, mb, baseCommit, headCommit *object.Commit, files []ConflictFile, resolutions []ConflictResolution) (plumbing.Hash, error) {
+	sides, err := flattenSides(ctx, repo, mb, baseCommit, headCommit)
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}

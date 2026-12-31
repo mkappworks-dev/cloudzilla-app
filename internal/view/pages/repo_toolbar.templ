@@ -162,7 +162,7 @@ templ RepoToolbar(p RepoToolbarProps) {
 }
 
 // Must sit inside the same Alpine scope as the toolbar.
-templ FileFinderResults(owner, repoName, ref string, files []string) {
+templ FileFinderResults(owner, repoName, ref string, files []string, truncated bool) {
 	<section x-show="q" x-cloak class="rounded-md border border-border bg-card overflow-hidden" aria-label="File search results">
 		for _, f := range files {
 			<a
@@ -176,5 +176,8 @@ templ FileFinderResults(owner, repoName, ref string, files []string) {
 			</a>
 		}
 		<p x-show="!files.some(f => f.includes(q.toLowerCase()))" class="px-4 py-8 text-center text-[12px] text-muted-foreground">No files match your search.</p>
+		if truncated {
+			<p class="px-4 py-2 border-t border-border text-[12px] text-muted-foreground">Only the first { components.Thousands(len(files)) } files are searched.</p>
+		}
 	</section>
 }
