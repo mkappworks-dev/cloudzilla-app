@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"slices"
-	"time"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -104,9 +103,16 @@ func (s *CodeService) DiffSince(ctx context.Context, v RefView, reviewed model.R
 	}
 	ctx, free := HoldDiffSlot(ctx)
 	defer free()
-	b := newDiffBudget(ctx, t.repo.Storer)
+	return t.diff(newDiffBudget(ctx, t.repo.Storer), changed, byPath)
+}
+
+func (t sinceTrees) diff(b *diffBudget, changed []ReviewChange, byPath map[string]FileDiff) (*PRDiffResult, error) {
 	out := &PRDiffResult{}
 	for _, c := range changed {
+		// Merging a file with its new base reads it outside b.
+		if err := b.timeLeft(); err != nil {
+			return nil, err
+		}
 		f, err := t.diffFile(b, c, byPath[c.Path])
 		if err != nil {
 			return nil, err
@@ -197,10 +203,10 @@ func (t sinceTrees) dropped(ctx context.Context, inDiff map[string]bool) ([]Revi
 		return nil, err
 	}
 	var out []ReviewChange
-	start := time.Now()
+	b := newDiffBudget(ctx, t.repo.Storer)
 	for _, d := range diffs {
-		if time.Since(start) > maxDiffTime {
-			return nil, ErrDiffTooLarge
+		if err := b.timeLeft(); err != nil {
+			return nil, err
 		}
 		path := d.To.Name
 		if path == "" {

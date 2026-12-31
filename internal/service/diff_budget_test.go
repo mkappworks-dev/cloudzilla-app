@@ -253,6 +253,32 @@ func TestDiffBudget_EndsAtItsDeadline(t *testing.T) {
 	}
 }
 
+func TestDiffSince_FilesChangedOnBothSidesEndAtTheDeadline(t *testing.T) {
+	_, git := newDiskRepo(t)
+	st := &blobCounter{Storer: git.Storer}
+	repo, err := gogit.Open(st, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	trees := sinceTrees{repo: repo}
+	for text, tree := range map[string]**object.Tree{"was\n": &trees.reviewedBase, "reviewed\n": &trees.reviewed, "base\n": &trees.base, "head\n": &trees.head} {
+		if *tree, err = object.GetTree(st, treeOf(t, st, map[string]string{"a": text})); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ctx, free := HoldDiffSlot(t.Context())
+	defer free()
+	changed, whole := []ReviewChange{{Path: "a", ReviewedAs: "a"}}, map[string]FileDiff{"a": {OldPath: "a", NewPath: "a"}}
+	b := newDiffBudget(ctx, st)
+	if d, err := trees.diff(b, changed, whole); err != nil || d.Files[0].Since.Base != BaseMixed {
+		t.Fatalf("in time = %+v, %v, want a file changed on both sides", d, err)
+	}
+	b.deadline, st.blobs = time.Now(), 0
+	if _, err := trees.diff(b, changed, whole); !errors.Is(err, ErrDiffTooLarge) || st.blobs != 0 {
+		t.Errorf("late: %v after %d files read, want ErrDiffTooLarge", err, st.blobs)
+	}
+}
+
 func TestDiffBudget_WaitingForASlotTakesNoTimeFromIt(t *testing.T) {
 	for range cap(diffSlots) {
 		diffSlots <- struct{}{}

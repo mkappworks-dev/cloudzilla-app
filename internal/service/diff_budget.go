@@ -77,17 +77,24 @@ func (b *diffBudget) takeSlot() error {
 	return err
 }
 
+func (b *diffBudget) timeLeft() error {
+	if err := b.ctx.Err(); err != nil {
+		return err
+	}
+	if !time.Now().Before(b.deadline) {
+		return ErrDiffTooLarge
+	}
+	return nil
+}
+
 type sideText struct {
 	text             string
 	binary, tooLarge bool
 }
 
 func (b *diffBudget) read(h plumbing.Hash) (sideText, error) {
-	if err := b.ctx.Err(); err != nil {
+	if err := b.timeLeft(); err != nil {
 		return sideText{}, err
-	}
-	if !time.Now().Before(b.deadline) {
-		return sideText{}, ErrDiffTooLarge
 	}
 	size, err := diffedSize(b.st, h)
 	if err != nil {
