@@ -83,11 +83,11 @@ func viewerID(u *int64) int64 {
 }
 
 type RepoStore struct {
-	db *sql.DB
+	db txConn
 }
 
 func NewRepoStore(database *sql.DB) *RepoStore {
-	return &RepoStore{db: database}
+	return &RepoStore{db: txConn{database}}
 }
 
 func (s *RepoStore) Create(ctx context.Context, r *model.Repository) error {
@@ -518,6 +518,12 @@ type moveDirs = func() error
 
 // Also ends any pending transfer of the repo: one offered from the old namespace must not move it out of the new one.
 func (s *RepoStore) UpdateOwner(ctx context.Context, repoID int64, oldOwnerName, repoName string, newOwnerID, newOrgID int64, newOwnerName string, move moveDirs) error {
+	return retryDeadlockUntilMoved(move, func(move moveDirs) error {
+		return s.updateOwner(ctx, repoID, oldOwnerName, repoName, newOwnerID, newOrgID, newOwnerName, move)
+	})
+}
+
+func (s *RepoStore) updateOwner(ctx context.Context, repoID int64, oldOwnerName, repoName string, newOwnerID, newOrgID int64, newOwnerName string, move moveDirs) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("update repo owner: %w", err)
@@ -874,8 +880,10 @@ func (s *RepoStore) ListTemplates(ctx context.Context) ([]model.Repository, erro
 }
 
 func (s *RepoStore) DeleteByID(ctx context.Context, id int64) error {
-	_, err := s.db.ExecContext(ctx, `DELETE FROM repositories WHERE id = $1`, id)
-	return err
+	return retryDeadlock(func() error {
+		_, err := s.db.ExecContext(ctx, `DELETE FROM repositories WHERE id = $1`, id)
+		return err
+	})
 }
 
 func (s *RepoStore) Delete(ctx context.Context, repoID int64, ownerName string, deletedByID int64, deletedAt time.Time, move moveDirs) error {
@@ -884,6 +892,9 @@ func (s *RepoStore) Delete(ctx context.Context, repoID int64, ownerName string, 
 		return fmt.Errorf("soft delete repo: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, `SELECT 1 FROM users WHERE id = $1 FOR KEY SHARE`, deletedByID); err != nil {
+		return fmt.Errorf("soft delete repo: %w", err)
+	}
 	res, err := tx.ExecContext(ctx,
 		`UPDATE repositories SET deleted_at = $3, deleted_by = $2, updated_at = NOW()
 		 WHERE id = $1 AND owner_name = $4 AND deleted_at IS NULL`,
@@ -1046,7 +1057,15 @@ func (s *RepoStore) ListDeleted(ctx context.Context, ownerID int64) ([]model.Rep
 	return repos, rows.Err()
 }
 
-func (s *RepoStore) PurgeExpired(ctx context.Context, before time.Time) ([]model.Repository, error) {
+func (s *RepoStore) PurgeExpired(ctx context.Context, before time.Time) (purged []model.Repository, err error) {
+	err = retryDeadlock(func() error {
+		purged, err = s.purgeExpired(ctx, before)
+		return err
+	})
+	return purged, err
+}
+
+func (s *RepoStore) purgeExpired(ctx context.Context, before time.Time) ([]model.Repository, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, fmt.Errorf("purge expired begin tx: %w", err)

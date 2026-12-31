@@ -39,6 +39,25 @@ func (h *Handler) AllowSecretAlert(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
+// ScanSecretsAgain answers the same whether it queued a scan or one was under way already.
+func (h *Handler) ScanSecretsAgain(w http.ResponseWriter, r *http.Request) {
+	scope, ok := h.repoSecretScope(w, r)
+	if !ok {
+		return
+	}
+	queued, err := h.Services.SecretScan.ScanAgain(r.Context(), scope.repoID)
+	if err != nil {
+		slog.Error("security: scan again failed", "repo_id", scope.repoID, "error", err)
+		h.ServerError(w, r)
+		return
+	}
+	if queued {
+		h.Services.AuditLog.Record(r.Context(), r, scope.claims.UserID, scope.claims.Username, model.AuditActionSecretScanAgain,
+			scope.auditTarget, scope.repoID, scope.auditName, map[string]any{"repo_id": scope.repoID})
+	}
+	redirectAfterSave(w, r, "/"+scope.auditName+"/security/secrets")
+}
+
 // apply returns the resolution to put in the audit metadata.
 func (h *Handler) secretAlertAction(w http.ResponseWriter, r *http.Request, auditAction string,
 	apply func(*http.Request, *model.Repository, *model.SecretScanAlert, int64) (string, error),

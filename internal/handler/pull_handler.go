@@ -153,20 +153,20 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 	repoID := repo.ID
 	go h.Services.Event.Record(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventPROpened, map[string]any{"number": pr.Number, "title": pr.Title})
 
-	go func(owner, repoName string, pr *model.PullRequest, defaultBranch string) {
-		diff, err := h.Services.Code.GetPullDiff(r.Context(), refs, pr.BaseBranch, pr.HeadRef())
+	go func(ctx context.Context, owner, repoName string, pr *model.PullRequest, defaultBranch string) {
+		files, err := h.Services.Code.PullFiles(ctx, refs, pr.BaseBranch, pr.HeadRef())
 		if err != nil {
 			return
 		}
-		changedFiles := make([]string, 0, len(diff.Files))
-		for _, f := range diff.Files {
+		changedFiles := make([]string, 0, len(files))
+		for _, f := range files {
 			changedFiles = append(changedFiles, f.NewPath)
 		}
-		rules, err := h.Services.Code.GetCodeOwners(r.Context(), refs, defaultBranch)
+		rules, err := h.Services.Code.GetCodeOwners(ctx, refs, defaultBranch)
 		if err != nil || len(rules) == 0 {
 			return
 		}
-		owners := h.Services.Code.MatchCodeOwners(r.Context(), rules, changedFiles)
+		owners := h.Services.Code.MatchCodeOwners(ctx, rules, changedFiles)
 		users, err := h.Services.User.GetManyByNamedUsers(context.Background(), owners)
 		if err != nil {
 			slog.Warn("assign code owners: user lookup failed", "owner", owner, "repo", repoName, "error", err)
@@ -175,7 +175,7 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 			_ = h.Services.Assignee.AddToPull(context.Background(), owner, repoName, pr.Number, u.Username, claims.UserID, claims.Username)
 		}
 		h.Services.PullReview.RequestOwnerTeams(context.Background(), owner, repoName, pr.Number, claims.UserID, claims.Username, owners)
-	}(owner, repoName, pr, repo.DefaultBranch)
+	}(context.WithoutCancel(r.Context()), owner, repoName, pr, repo.DefaultBranch)
 
 	writeJSON(w, http.StatusCreated, pr)
 }

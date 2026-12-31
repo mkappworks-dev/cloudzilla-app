@@ -3,6 +3,7 @@ package service_test
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -152,5 +153,63 @@ func TestContributionCheck_AFailedLookupRefuses(t *testing.T) {
 	cancel()
 	if err := e.svcs.Contribution.Check(ctx, e.repo, e.owner.id, model.ContributePulls); !errors.Is(err, service.ErrContributionCheckFailed) {
 		t.Errorf("err = %v", err)
+	}
+}
+
+func TestMayOpenPulls_AgreesWithWouldRefuse(t *testing.T) {
+	e := newCIEnv(t, nil)
+	approved, onTeam, writer, banned := e.user(), e.user(), e.role(e.repo, model.RoleWriter), e.role(e.repo, model.RoleWriter)
+	teamWriter, bannedTeamWriter, bannedStranger := e.user(), e.user(), e.user()
+	e.approve(model.BranchAllowance{UserID: &approved.id})
+	team := e.teamOf(onTeam)
+	e.approve(model.BranchAllowance{TeamID: &team})
+	for _, u := range []ciUser{teamWriter, bannedTeamWriter} {
+		e.exec(`INSERT INTO team_repos (team_id, repo_id, role) VALUES ($1, $2, 'writer')`, e.teamOf(u), e.repo.ID)
+	}
+	for _, u := range []ciUser{banned, bannedTeamWriter, bannedStranger} {
+		e.mustBan(u)
+	}
+	superadmin := testutil.SeedSuperadmin(t, e.db, testutil.UniqueSuffix(t))
+	adminCtx, state := adminmode.With(testCtx, superadmin, time.Now().Add(time.Hour))
+	other := e.ownedRepo(e.owner)
+
+	people := []struct {
+		name string
+		ctx  context.Context
+		id   int64
+	}{
+		{"stranger", testCtx, e.user().id},
+		{"reader", testCtx, e.role(e.repo, model.RoleReader).id},
+		{"approved account", testCtx, approved.id},
+		{"approved through a team", testCtx, onTeam.id},
+		{"writer", testCtx, writer.id},
+		{"writer through a team", testCtx, teamWriter.id},
+		{"banned writer", testCtx, banned.id},
+		{"banned writer through a team", testCtx, bannedTeamWriter.id},
+		{"banned stranger", testCtx, bannedStranger.id},
+		{"owner", testCtx, e.owner.id},
+		{"superadmin outside admin mode", testCtx, superadmin},
+		{"superadmin in admin mode", adminCtx, superadmin},
+	}
+	for _, level := range []model.ContributionLevel{"", model.ContributionEveryone, model.ContributionApproved, model.ContributionWriters} {
+		if level != "" {
+			e.setLevels(allLevels(level))
+		}
+		for _, p := range people {
+			got, err := e.svcs.Contribution.MayOpenPulls(p.ctx, p.id, []int64{e.repo.ID, other.ID})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Contains(got, other.ID) {
+				t.Errorf("%s at %q: %v lacks the repository that is open to everyone", p.name, level, got)
+			}
+			want := e.svcs.Contribution.WouldRefuse(p.ctx, e.repo, &p.id, model.ContributePulls) == nil
+			if slices.Contains(got, e.repo.ID) != want {
+				t.Errorf("%s at %q: may open = %v, WouldRefuse says %v", p.name, level, !want, want)
+			}
+		}
+	}
+	if state.Used() {
+		t.Error("asking recorded an admin-mode use")
 	}
 }

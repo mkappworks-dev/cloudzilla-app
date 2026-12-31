@@ -22,11 +22,11 @@ type workflowQ struct{ q workflowDB }
 
 type WorkflowRunStore struct {
 	workflowQ
-	db *sql.DB
+	db txConn
 }
 
 func NewWorkflowRunStore(db *sql.DB) *WorkflowRunStore {
-	return &WorkflowRunStore{workflowQ: workflowQ{db}, db: db}
+	return &WorkflowRunStore{workflowQ: workflowQ{txConn{db}}, db: txConn{db}}
 }
 
 type WorkflowRunTx struct {
@@ -36,19 +36,23 @@ type WorkflowRunTx struct {
 
 func (t *WorkflowRunTx) AfterCommit(fn func()) { t.afterCommit = append(t.afterCommit, fn) }
 
-func (s *WorkflowRunStore) InTx(ctx context.Context, fn func(tx *WorkflowRunTx) error) error {
+// fn must use its own ctx, which puts every store with a txConn on this transaction.
+func (s *WorkflowRunStore) InTx(ctx context.Context, fn func(ctx context.Context, tx *WorkflowRunTx) error) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("workflow tx begin: %w", err)
 	}
 	defer tx.Rollback() //nolint:errcheck
 	wtx := &WorkflowRunTx{workflowQ: workflowQ{tx}}
-	if err := fn(wtx); err != nil {
+	txCtx, open := withTx(ctx, tx)
+	defer open.tx.Store(nil)
+	if err := fn(txCtx, wtx); err != nil {
 		return err
 	}
 	if err := tx.Commit(); err != nil {
 		return err
 	}
+	open.tx.Store(nil)
 	for _, f := range wtx.afterCommit {
 		f()
 	}

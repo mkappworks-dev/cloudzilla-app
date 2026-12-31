@@ -7,9 +7,9 @@ import (
 	"time"
 )
 
-type CISecretStore struct{ db *sql.DB }
+type CISecretStore struct{ db txConn }
 
-func NewCISecretStore(db *sql.DB) *CISecretStore { return &CISecretStore{db: db} }
+func NewCISecretStore(db *sql.DB) *CISecretStore { return &CISecretStore{db: txConn{db}} }
 
 // SecretOwner is what a secret belongs to. Its column goes into SQL, so only the constructors below make one.
 type SecretOwner struct {

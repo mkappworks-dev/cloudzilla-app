@@ -86,7 +86,7 @@ func (o authOptions) serveWorkflowToken(w http.ResponseWriter, r *http.Request, 
 		claims.Scopes = []string{model.ScopeRepoWrite}
 	}
 	ctx := jobgrant.With(r.Context(), *g, access)
-	next.ServeHTTP(w, r.WithContext(context.WithValue(ctx, claimsKey, claims)))
+	next.ServeHTTP(w, r.WithContext(withClaims(ctx, claims)))
 	return true
 }
 

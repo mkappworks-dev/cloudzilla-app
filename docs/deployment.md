@@ -74,6 +74,10 @@ The compose `postgres` service runs `postgres:18-alpine` with `postgres_data` mo
 image keeps its cluster in the versioned subdirectory `18/docker`. Don't mount the volume at `/var/lib/postgresql/data`:
 the image refuses to start with a mount there.
 
+Cloudzilla turns Postgres's JIT off on its own connections, because compiling the feed queries takes seconds. `jit=on`
+in the DSN keeps it on. Behind a pooler in transaction mode, such as PgBouncer, the setting misses some connections, so
+also run `ALTER ROLE cloudzilla SET jit = off`, with the role the pooler connects as.
+
 ### Key environment variables (Viper `CZ_` prefix)
 
 ```
@@ -96,8 +100,9 @@ can sign in as any user. The server refuses to start in two cases:
 
 - The secret is shorter than 32 bytes.
 - The secret is a value published in this repository: the dev default, the old compose file's `change-me-in-production`,
-  or one of the docs' examples. Generate a secret and keep it in `.env` beside `docker-compose.yml`, which Compose reads
-  automatically:
+  or one of the docs' examples.
+
+Generate a secret and keep it in `.env` beside `docker-compose.yml`, which Compose reads automatically:
 
 ```bash
 echo "CZ_AUTH_JWT_SECRET=$(openssl rand -hex 32)" >> .env
@@ -303,10 +308,11 @@ scrape_configs:
 - the database (`pg_dump --format=custom`)
 - every repository under `git.repos_root`
 - when `storage.backend` is `local`, the local storage root (avatars, attachments, release assets)
-- the SSH host key Both commands run `pg_dump` / `pg_restore` from `PATH`. The Docker image includes
-  `postgresql18-client`. On a binary install, add your OS's client package. Its major version must be at least the
-  server's. When the client is missing or older, `backup` fails and names the version needed. `--pg-dump` and
-  `--pg-restore` point at a specific binary.
+- the SSH host key
+
+Both commands run `pg_dump` / `pg_restore` from `PATH`. The Docker image includes `postgresql18-client`. On a binary
+install, add your OS's client package. Its major version must be at least the server's. When the client is missing or
+older, `backup` fails and names the version needed. `--pg-dump` and `--pg-restore` point at a specific binary.
 
 **The archive holds password hashes, webhook and TOTP secrets, every private repository and the SSH host key's private
 half.** Store it encrypted and with mode 0600. The command creates the file with that mode.
@@ -449,6 +455,10 @@ nothing pending. Each migration and its `schema_migrations` row commit in one tr
 neither behind, and the next run retries the migration. A starting instance doesn't listen until its run ends, so a long
 migration holds it back.
 
+Since 0.14.0, `smtp.tls: true` requires an encrypted connection to the mail server. If yours can't encrypt, the instance
+stops sending email, including password reset links, until you fix the mail server or set `smtp.tls` to `false`. See
+[Email](./configuration.md#email-smtp).
+
 `healthz` and `readyz` are reserved owner names, because `/healthz` and `/readyz` are the health-check endpoints. An
 existing user or organization with either name keeps its repositories at `/{owner}/{repo}`. Its profile page at
 `/{owner}` can't be reached, because the health check answers there. Find them with:
@@ -466,8 +476,9 @@ never checks a stored name, so older names may fail the rule:
 
 - An owner whose name fails `service.ValidateName` can't create, fork or receive repositories.
 - If the name also isn't a single safe path segment, the web, the API, SSH and Git smart-HTTP refuse that owner's
-  repositories. Such a name contains `/`, `\`, `*`, `?`, `[` or `]`, or equals `.` or `..`. List every name that fails
-  the owner-name rule with:
+  repositories. Such a name contains `/`, `\`, `*`, `?`, `[` or `]`, or equals `.` or `..`.
+
+List every name that fails the owner-name rule with:
 
 ```sql
 SELECT id, username FROM users WHERE username !~ '^[A-Za-z0-9][A-Za-z0-9_-]{0,38}$';

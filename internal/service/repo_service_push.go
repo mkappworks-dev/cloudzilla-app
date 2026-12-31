@@ -153,16 +153,20 @@ func (s *RepoService) OnPostReceive(ctx context.Context, repo *model.Repository,
 		}
 	}
 
-	if s.language != nil && repo.OwnerName != "" && repo.DefaultBranch != "" {
-		top, err := s.language.TopLanguageFor(ctx, repo, repo.DefaultBranch)
-		if err != nil {
-			slog.Warn("post-receive: language composition failed", "repo_id", repo.ID, "error", err)
-		} else if err := s.repos.UpdatePrimaryLanguage(ctx, repo.ID, top); err != nil {
-			slog.Error("post-receive: update primary language failed", "repo_id", repo.ID, "error", err)
-		}
-	}
-
+	s.updateLanguage(ctx, repo)
 	return nil
+}
+
+func (s *RepoService) updateLanguage(ctx context.Context, repo *model.Repository) {
+	if s.language == nil || repo.OwnerName == "" || repo.DefaultBranch == "" {
+		return
+	}
+	top, err := s.language.TopLanguageFor(ctx, repo, repo.DefaultBranch)
+	if err != nil {
+		slog.Warn("language composition failed", "repo_id", repo.ID, "error", err)
+	} else if err := s.repos.UpdatePrimaryLanguage(ctx, repo.ID, top); err != nil {
+		slog.Error("update primary language failed", "repo_id", repo.ID, "error", err)
+	}
 }
 
 // countPushed adds the pushed commits to the statistics, which everybody sees, so those of a private branch wait until

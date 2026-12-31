@@ -90,11 +90,14 @@ func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 	}
 
 	base := "/" + repo.OwnerName + "/" + repo.Name + "/security/secrets"
+	canManage := h.canManageRepo(r, repo)
 	data := view.SecretAlertsData{
-		BasePage: h.withRepoSubnav(ctx, basePage(r, h.Services), repo, "security", h.canManageRepo(r, repo)),
+		BasePage: h.withRepoSubnav(ctx, basePage(r, h.Services), repo, "security", canManage),
 		Owner:    repo.OwnerName, RepoName: repo.Name,
 		State: state, Type: typeID, TypeOptions: types, Page: page, PushProtection: h.Cfg.SecretScanning.PushProtection,
 		RulesURL:      h.secretRulesURL(r, repo),
+		CanScan:       canManage,
+		ScanURL:       "/" + repo.OwnerName + "/" + repo.Name + "/security/scan",
 		OpenTabURL:    securityListURL(base, model.SecretAlertOpen, typeID, 1),
 		BlockedTabURL: securityListURL(base, model.SecretAlertBlocked, typeID, 1),
 		ClosedTabURL:  securityListURL(base, model.SecretAlertClosed, typeID, 1),
@@ -103,14 +106,18 @@ func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 		ClosedCount:   counts[model.SecretAlertClosed],
 	}
 
-	scanState, scanIncomplete, err := h.Services.SecretScan.ScanState(ctx, repo.ID)
+	scan, err := h.Services.SecretScan.HistoryScan(ctx, repo.ID)
 	if err != nil {
 		slog.Error("security: read history scan state failed", "repo_id", repo.ID, "error", err)
 		h.ServerError(w, r)
 		return
 	}
-	data.HistoryScanning = scanState != "done"
-	data.HistoryIncomplete = scanState == "done" && scanIncomplete
+	data.HistoryFailed = scan.State == "failed"
+	data.HistoryScanning = scan.State != "done" && !data.HistoryFailed
+	data.HistoryIncomplete = scan.State == "done" && scan.Incomplete
+	if scan.State == "done" && scan.LastRun != nil {
+		data.HistoryCheckedAt = *scan.LastRun
+	}
 
 	names := newUsernameCache(h.Services.User)
 	for _, a := range alerts {

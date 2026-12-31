@@ -108,8 +108,10 @@ func (s *ActionSourceService) mayUse(ctx context.Context, c sourceCaller, src *m
 	if !c.repo.Private || !sameOwner(c.repo, src) {
 		return false, nil
 	}
-	if c.forkAuthor != nil && !s.repoSvc.ReadsOrdinarily(ctx, src, *c.forkAuthor) {
-		return false, nil
+	if c.forkAuthor != nil {
+		if reads, err := s.repoSvc.checkReadsOrdinarily(ctx, src, *c.forkAuthor); err != nil || !reads {
+			return false, err
+		}
 	}
 	if src.ID == c.repo.ID {
 		return true, nil

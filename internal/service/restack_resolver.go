@@ -123,8 +123,8 @@ func newRestackResolver(pins RestackPins, a RestackAnswers) (*restackResolver, e
 }
 
 // settle returns the tree and message of c, whose changes since parent conflict with tip.
-func (r *restackResolver) settle(repo *gogit.Repository, parent, tip, c *object.Commit) (plumbing.Hash, string, error) {
-	conflicts, err := conflictsBetween(repo, parent, tip, c)
+func (r *restackResolver) settle(ctx context.Context, repo *gogit.Repository, parent, tip, c *object.Commit) (plumbing.Hash, string, error) {
+	conflicts, err := conflictsBetween(ctx, repo, parent, tip, c)
 	if err != nil {
 		return plumbing.ZeroHash, "", err
 	}
@@ -170,7 +170,7 @@ func (r *restackResolver) settle(repo *gogit.Repository, parent, tip, c *object.
 	for _, f := range conflicts.Files {
 		r.files[c.Hash] = append(r.files[c.Hash], f.Path)
 	}
-	tree, err := resolvedTree(repo, parent, tip, c, conflicts.Files, resolutions)
+	tree, err := resolvedTree(ctx, repo, parent, tip, c, conflicts.Files, resolutions)
 	return tree, message, err
 }
 

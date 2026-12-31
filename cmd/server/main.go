@@ -79,6 +79,9 @@ func main() {
 	if reason := services.Passkey.OffReason(); reason != "" {
 		slog.Warn("passkeys are off because of server.base_url: "+reason, "base_url", cfg.Server.BaseURL)
 	}
+	if problem := cfg.SMTP.Problem(); problem != "" {
+		slog.Warn("email will not be sent: "+problem, "smtp_host", cfg.SMTP.Host)
+	}
 	if services.Secrets == nil {
 		slog.Warn("security.secret_key is not set: server-made commits are not signed and mirror credentials can't be stored")
 	}

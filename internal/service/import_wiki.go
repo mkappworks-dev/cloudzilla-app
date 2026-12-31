@@ -190,7 +190,7 @@ func (r *recordImporter) openImportedWiki(ctx context.Context, dir string) (*imp
 		return nil, err
 	}
 	for file, hash := range w.files {
-		if size, err := repo.Storer.EncodedObjectSize(hash); err != nil {
+		if size, err := objectSize(repo.Storer, hash); err != nil {
 			return nil, err
 		} else if _, page := wikiPageName(file); (page || file == ".order") && size > importMaxBodyBytes {
 			delete(w.files, file)

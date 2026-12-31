@@ -47,6 +47,16 @@ RETURNING id, state, body, submitted_at, commit_sha, created_at, updated_at`
 var ErrEmptyReview = errors.New("review has no summary and no pending comments")
 
 func (s *PullReviewStore) Submit(ctx context.Context, r *model.PullReview) (published []model.PullLineComment, summary *model.Comment, err error) {
+	asked := *r
+	err = retryDeadlock(func() error {
+		*r = asked
+		published, summary, err = s.submit(ctx, r)
+		return err
+	})
+	return published, summary, err
+}
+
+func (s *PullReviewStore) submit(ctx context.Context, r *model.PullReview) (published []model.PullLineComment, summary *model.Comment, err error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, nil, fmt.Errorf("pull review submit: %w", err)
@@ -314,7 +324,15 @@ func (s *PullReviewStore) ListReviewRequestsForReviewer(ctx context.Context, rev
 	return m, rows.Err()
 }
 
-func (s *PullReviewStore) RequestReview(ctx context.Context, pullID, repoID, reviewerID int64, reviewerName string) (bool, error) {
+func (s *PullReviewStore) RequestReview(ctx context.Context, pullID, repoID, reviewerID int64, reviewerName string) (added bool, err error) {
+	err = retryDeadlock(func() error {
+		added, err = s.requestReview(ctx, pullID, repoID, reviewerID, reviewerName)
+		return err
+	})
+	return added, err
+}
+
+func (s *PullReviewStore) requestReview(ctx context.Context, pullID, repoID, reviewerID int64, reviewerName string) (bool, error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return false, err

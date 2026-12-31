@@ -102,7 +102,7 @@ templ visibilityDialog(owner, repoName string, private bool) {
 				}
 				@components.DialogDescription() {
 					if private {
-						{ "Anyone on the internet will be able to view and clone " + repoName + ", including its history." }
+						{ "Anyone on the internet will be able to view and clone " + repoName + ", including its history. Private branches stay private." }
 					} else {
 						{ "Only collaborators with access will be able to view " + repoName + ". Stars and forks by others stay." }
 					}

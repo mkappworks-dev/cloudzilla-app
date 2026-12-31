@@ -29,7 +29,7 @@ func (s *CodeService) LFSPointers(ctx context.Context, v RefView, branch string,
 func pointersAmong(repo *gogit.Repository, hashes []plumbing.Hash) ([]LFSObject, error) {
 	var out []LFSObject
 	for _, h := range hashes {
-		size, err := repo.Storer.EncodedObjectSize(h)
+		size, err := objectSize(repo.Storer, h)
 		if err != nil || size >= LFSPointerMaxBytes {
 			continue
 		}

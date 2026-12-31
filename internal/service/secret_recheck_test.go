@@ -30,7 +30,7 @@ func newRecheckFixture(t *testing.T) *recheckFixture {
 
 func (f *recheckFixture) scan() int {
 	f.t.Helper()
-	w, err := f.svc.scanHistory(context.Background(), f.repo, f.st)
+	w, err := f.svc.scanHistory(context.Background(), f.repo, f.st, model.SecretScanProgress{}, nil)
 	if err != nil {
 		f.t.Fatal(err)
 	}
@@ -191,16 +191,16 @@ func TestSecretScanStore_RecheckClaims(t *testing.T) {
 			t.Fatalf("%s: claimed", what)
 		}
 	}
-	claim(true)
-	if err := scans.Finish(ctx, f.repo.ID, false); err != nil {
+	first := claim(true)
+	if err := scans.Finish(ctx, first, false); err != nil {
 		t.Fatal(err)
 	}
 	idle("nothing due")
 
 	setMode(t, f.rules, f.repo.ID, awsRule, choice(secretscan.Off))
 	c := claim(false)
-	if state, _, _ := scans.State(ctx, f.repo.ID); state != "done" {
-		t.Errorf("a re-check shows the history scan as %q", state)
+	if scan, _ := scans.State(ctx, f.repo.ID); scan.State != "done" {
+		t.Errorf("a re-check shows the history scan as %q", scan.State)
 	}
 	setMode(t, f.rules, f.repo.ID, awsRule, choice(secretscan.Alert))
 	if err := scans.MarkPending(ctx, f.repo.ID); err != nil {

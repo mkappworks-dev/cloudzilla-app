@@ -6,7 +6,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/go-git/go-git/v5/plumbing/object"
 	"golang.org/x/sync/semaphore"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/symbols"
@@ -39,46 +38,37 @@ func (t *outlineTurns) take(ctx context.Context) (done func(), err error) {
 	}, nil
 }
 
-func (s *SymbolService) Outline(ctx context.Context, v RefView, sha, filePath string) (*symbols.Outline, error) {
+func (s *SymbolService) Outline(ctx context.Context, v RefView, sha, filePath, person string) (*symbols.Outline, error) {
 	repo, commit, err := s.commit(ctx, v, sha)
 	if err != nil {
 		return nil, err
 	}
-	tree, err := commit.Tree()
+	hash, err := symbolFile(repo, commit, filePath)
 	if err != nil {
 		return nil, err
-	}
-	entry, err := tree.FindEntry(filePath)
-	if err != nil {
-		return nil, object.ErrFileNotFound
-	}
-	if _, ok := symbolEntry(entry); !ok {
-		return nil, symbols.ErrUnsupported
-	}
-	size, err := repo.Storer.EncodedObjectSize(entry.Hash)
-	if err != nil {
-		return nil, err
-	}
-	if size > symbols.MaxBytes {
-		return nil, symbols.ErrTooLarge
 	}
 
 	limited, cancel := context.WithTimeout(ctx, outlineTimeout)
 	defer cancel()
 	outline, err := func() (*symbols.Outline, error) {
+		metered, leave, err := s.parseTurn(limited, symbolOutlines, person)
+		if err != nil {
+			return nil, err
+		}
+		defer leave()
 		done, err := s.outlines.take(limited)
 		if err != nil {
 			return nil, err
 		}
 		defer done()
-		content, err := readSymbolBlob(repo, entry.Hash)
+		content, err := readSymbolBlob(repo, hash)
 		if errors.Is(err, errSymbolSkip) {
 			return nil, symbols.ErrUnsupported
 		}
 		if err != nil {
 			return nil, err
 		}
-		return symbols.OutlineOf(limited, filePath, content)
+		return symbols.OutlineOf(metered, filePath, content)
 	}()
 	if err != nil && ctx.Err() == nil && limited.Err() != nil {
 		return nil, ErrOutlineBusy

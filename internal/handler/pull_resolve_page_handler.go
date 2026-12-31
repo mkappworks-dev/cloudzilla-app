@@ -46,6 +46,8 @@ func (h *Handler) PagePullResolveConflicts(w http.ResponseWriter, r *http.Reques
 		http.Redirect(w, r, pullURL, http.StatusSeeOther)
 		return
 	}
+	r, free := holdDiffSlot(r)
+	defer free()
 	if pull.NeedsRestack {
 		h.pageResolveRestack(w, r, refs, repo, pull, claims.UserID)
 		return

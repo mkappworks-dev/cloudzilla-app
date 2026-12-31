@@ -117,7 +117,7 @@ func TestLDAPLogin_TOTPRequiresCode(t *testing.T) {
 	}
 	pending := responseCookie(t, rr, "cz_totp_pending")
 
-	rr = postForm(h, "/auth/2fa/verify", url.Values{"code": {totpNow(t, secret)}, "next": {next}}, pending)
+	rr = postForm(h, "/auth/2fa/verify", url.Values{"code": {testutil.NextTOTPCode(t, secret)}, "next": {next}}, pending)
 	if rr.Code != http.StatusSeeOther || rr.Header().Get("Location") != next {
 		t.Fatalf("2FA verify: want 303 to %q, got %d to %q", next, rr.Code, rr.Header().Get("Location"))
 	}

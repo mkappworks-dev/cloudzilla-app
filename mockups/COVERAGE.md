@@ -71,12 +71,13 @@ Mocks show the happy path. These real states are not drawn:
 - **Private branches.** `refs.html` has the New branch switch, the Invite list (a sleeping invite included), Make
   private and Make visible; `pr.html#vis=private` the badge, "Visible to", the publishing merge and, with `&pr=merged`,
   Reveal. `pulls.html` and `actions.html` have one private row each, `notifications.html` an invite, and `settings.html`
-  the notes on webhooks and push mirrors. `?as=admin|invited` changes who looks. Not drawn: making a branch private that
-  a mirror already copied, and a merge that waits for a code owner who isn't invited.
+  the notes on webhooks and push mirrors. `?as=admin|invited` changes who looks, and `?archived=1` shows the list of an
+  archived repository. A refused Make private is a toast and isn't drawn. Not drawn: making a branch private that a
+  mirror already copied, and a merge that waits for a code owner who isn't invited.
 - **Code navigation.** A click on a name in `blob.html`, `blame.html`, `commit.html`, `compare.html` and `pr_files.html`
   opens the symbol box, and `s` or Find symbol the name field.
-  `?symbols=results|several|definition|loading|reading|large|busy|none|error` opens one state of the box. The field also
-  suggests names from the repository, and `repo.html` and `tree.html` have it too:
+  `?symbols=results|several|definition|loading|reading|large|busy|own-busy|none|file-large|limited|error` opens one
+  state of the box. The field also suggests names from the repository, and `repo.html` and `tree.html` have it too:
   `?symbols=find|find-results|find-words|find-reading|find-large|find-busy|find-none|find-limited|find-error`. Its
   repository is a fixed list of about twenty names, so typing `pars`, `pCF`, `conf` or `get` finds something. A few
   names have real sample results (`PageBlob`, `New`, `Get`, `RequireScope`, `Scopes`); every other name shows one sample
@@ -84,7 +85,7 @@ Mocks show the happy path. These real states are not drawn:
 - **Page width.** From 1500px a button in the header of `blob.html` lets the page use the whole window. `?wide=1`.
 - **File outline.** `blob.html` lists the open file's names, or a Markdown file's headings, from Outline or `o`: a
   column from 1280px, a box from 1024px and a sheet below. `code_service.go` has the long sample.
-  `?outline=open|filter|loading|partly|cut|none|large|skipped|busy|error` opens one state.
+  `?outline=open|filter|loading|partly|cut|none|large|skipped|busy|limited|error` opens one state.
 - **Pull request states.** `pr.html` opens on the middle pull request of a Stack. Its Mock state button changes the
   state, the viewer, the merge box and the rest, and keeps the choice in the address, so hashes combine with `&`;
   `pr_files.html` has one too.
@@ -156,6 +157,9 @@ Mocks show the happy path. These real states are not drawn:
   the default branch of a repository with no commits, which stays a text box because the first push creates the branch,
   have no mock.
 - **Other workflows.** Pull-mirror settings, a pending transfer, home load warnings, and PR diff error states.
+- **Too large to show.** The line in place of the diff on a commit, a pull request, the compare page and New pull
+  request, the line in place of one file's changes, the merge box that says to merge with git, and the note under the
+  file finder when it searches only the first files.
 - **Admin mode.** `admin_mode.html` draws the page in both states (add `?admin_mode=1` for the running one), and any
   mock with `?admin_mode=1` or `data-admin-mode` on `#cz-header` shows the "Acting as instance admin" banner and drops
   "Enter admin mode" from the user menu. `forbidden.html` draws the 403 page, with the superadmin hint behind

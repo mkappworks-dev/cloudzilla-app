@@ -328,7 +328,7 @@ func (s *CodeService) WikiPageRevision(ctx context.Context, owner, repoName, slu
 }
 
 func readWikiBlob(repo *gogit.Repository, hash plumbing.Hash) (string, error) {
-	if size, err := repo.Storer.EncodedObjectSize(hash); err != nil {
+	if size, err := objectSize(repo.Storer, hash); err != nil {
 		return "", err
 	} else if size > maxWikiPageBytes {
 		return "This version is too large to show.", nil

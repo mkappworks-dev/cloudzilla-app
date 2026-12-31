@@ -98,17 +98,22 @@ type SecretAlertsData struct {
 	BlockedCount      int
 	ClosedCount       int
 	HistoryScanning   bool
+	HistoryFailed     bool
 	HistoryIncomplete bool
-	PushProtection    bool
-	RulesURL          string
-	TypeOptions       []SecretTypeOption
-	Rows              []SecretAlertRow
-	OpenTabURL        string
-	BlockedTabURL     string
-	ClosedTabURL      string
-	Page              int
-	PrevURL           string
-	NextURL           string
+	// Zero unless the last scan covered everything.
+	HistoryCheckedAt time.Time
+	CanScan          bool
+	ScanURL          string
+	PushProtection   bool
+	RulesURL         string
+	TypeOptions      []SecretTypeOption
+	Rows             []SecretAlertRow
+	OpenTabURL       string
+	BlockedTabURL    string
+	ClosedTabURL     string
+	Page             int
+	PrevURL          string
+	NextURL          string
 }
 
 type SecretSnippetView struct {

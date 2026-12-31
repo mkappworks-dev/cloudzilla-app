@@ -54,6 +54,7 @@ type RepoData struct {
 	TagCount          int
 	CommitCount       int
 	AllFiles          []string
+	FilesTruncated    bool
 }
 
 const ForkSyncCountCap = 1000
@@ -476,6 +477,7 @@ type TreeData struct {
 	CloneSSH          string
 	CloneHidesPrivate bool
 	AllFiles          []string
+	FilesTruncated    bool
 	Symbols           components.SymbolSource
 }
 

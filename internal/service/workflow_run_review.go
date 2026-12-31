@@ -151,7 +151,7 @@ func (s *WorkflowRunService) ReviewDeployment(ctx context.Context, repo *model.R
 		}
 	}
 	var decided *model.CIEnvironment
-	err := s.mutateRun(ctx, repo, number, userID, func(tx *store.WorkflowRunTx, run *model.WorkflowRun) error {
+	err := s.mutateRun(ctx, repo, number, userID, func(ctx context.Context, tx *store.WorkflowRunTx, run *model.WorkflowRun) error {
 		if run.Attempt != in.Attempt {
 			return ErrReviewStale
 		}

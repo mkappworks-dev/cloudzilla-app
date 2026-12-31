@@ -175,10 +175,11 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var allFiles []string
-	if files, afErr := h.Services.Code.ListAllFiles(r.Context(), refs, repo.DefaultBranch); afErr != nil {
+	filesTruncated := false
+	if files, truncated, afErr := h.Services.Code.ListAllFiles(r.Context(), refs, repo.DefaultBranch); afErr != nil {
 		slog.Warn("repo: list all files failed", "owner", owner, "repo", repoName, "error", afErr)
 	} else {
-		allFiles = files
+		allFiles, filesTruncated = files, truncated
 	}
 
 	importing, importedFrom := h.importOf(r.Context(), repo, viewerID, canManage)
@@ -224,6 +225,7 @@ func (h *Handler) PageRepo(w http.ResponseWriter, r *http.Request) {
 		TagCount:          len(tags),
 		CommitCount:       commitCount,
 		AllFiles:          allFiles,
+		FilesTruncated:    filesTruncated,
 	}))
 }
 
@@ -295,12 +297,20 @@ func (h *Handler) PageRepoSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	private, err := h.Services.RefAccess.ListsByBranch(r.Context(), refs)
+	if err != nil {
+		slog.Error("settings: load private branches failed", "owner", owner, "repo", repoName, "error", err)
+		http.Error(w, "internal server error", http.StatusInternalServerError)
+		return
+	}
 	var branches []string
 	if refs, err := h.Services.Code.ListRefs(r.Context(), refs, repo.DefaultBranch); err != nil {
 		slog.Warn("settings: branch list unavailable; default branch falls back to free text", "owner", owner, "repo", repoName, "error", err)
 	} else {
 		for _, b := range refs.Branches {
-			branches = append(branches, b.Name)
+			if _, hidden := private[b.Name]; !hidden || b.Name == repo.DefaultBranch {
+				branches = append(branches, b.Name)
+			}
 		}
 	}
 
@@ -383,7 +393,7 @@ func (h *Handler) UpdateRepoGeneral(w http.ResponseWriter, r *http.Request) {
 			settingsError(w, r, http.StatusForbidden, err.Error())
 			return
 		}
-		if errors.Is(err, service.ErrInvalidDefaultBranch) {
+		if errors.Is(err, service.ErrInvalidDefaultBranch) || errors.Is(err, service.ErrDefaultPrivate) {
 			if r.Header.Get("HX-Request") == "true" {
 				renderFormError(w, repoGeneralFormError, err.Error())
 				return
@@ -647,12 +657,13 @@ func (h *Handler) PageTree(w http.ResponseWriter, r *http.Request) {
 	canAddFile := userID != nil && !repo.ContentReadOnly() && h.Services.Repo.CanWrite(r.Context(), repo, *userID)
 	cloneHTTP, cloneSSH := h.cloneURLs(r, owner, repoName)
 	var allFiles []string
-	if files, afErr := h.Services.Code.ListAllFiles(r.Context(), refs, result.Ref); afErr != nil {
+	filesTruncated := false
+	if files, truncated, afErr := h.Services.Code.ListAllFiles(r.Context(), refs, result.Ref); afErr != nil {
 		if !errors.Is(afErr, service.ErrEmptyRepo) {
 			slog.Warn("tree: list all files failed", "owner", owner, "repo", repoName, "ref", result.Ref, "error", afErr)
 		}
 	} else {
-		allFiles = files
+		allFiles, filesTruncated = files, truncated
 	}
 
 	h.render(w, r, pages.Tree(view.TreeData{
@@ -679,6 +690,7 @@ func (h *Handler) PageTree(w http.ResponseWriter, r *http.Request) {
 		CloneSSH:          cloneSSH,
 		CloneHidesPrivate: h.cloneHidesPrivate(r.Context(), refs, repo),
 		AllFiles:          allFiles,
+		FilesTruncated:    filesTruncated,
 	}))
 }
 
@@ -919,6 +931,8 @@ func (h *Handler) PageCommit(w http.ResponseWriter, r *http.Request) {
 	}
 	userID := viewerOf(r)
 
+	r, free := holdDiffSlot(r)
+	defer free()
 	commit, err := h.Services.Code.GetVerifiedCommit(r.Context(), refs, sha)
 	if err != nil {
 		h.NotFound(w, r)

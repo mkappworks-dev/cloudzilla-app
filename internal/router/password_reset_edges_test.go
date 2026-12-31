@@ -121,6 +121,20 @@ func TestPasswordResetEdges_TwoFactorAccountNeedsACode(t *testing.T) {
 	takeAuditMetadata(t, e.db, model.AuditActionPasswordReset, e.userID)
 }
 
+func TestPasswordResetEdges_AUsedCodeReadsLikeAWrongOne(t *testing.T) {
+	e := newResetEdgeEnv(t)
+	testutil.EnableTOTP(t, e.db, e.userID)
+	used := testutil.TOTPCode(t, testutil.TestTOTPSecret)
+	if err := e.svc.Reauth.CheckSecondFactor(context.Background(), e.userID, used, ""); err != nil {
+		t.Fatal(err)
+	}
+	for _, code := range []string{used, "000000"} {
+		rr := e.submit(e.path, url.Values{"password": {resetNewPassword}, "confirm": {resetNewPassword}, "code": {code}})
+		wantStatus(t, rr, http.StatusForbidden)
+		bodyHas(t, rr, "The two-factor code is incorrect. Each code works once, so if you just used it, wait for the next one.")
+	}
+}
+
 // True when the password is accepted and sign-in asks for the second factor.
 func (e resetEdgeEnv) canLogInWithoutTOTP(password string) bool {
 	rr := serve(e.h, browserRequest(http.MethodPost, "/login", "", url.Values{"email": {e.email}, "password": {password}}))

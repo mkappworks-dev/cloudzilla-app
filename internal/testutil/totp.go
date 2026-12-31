@@ -19,15 +19,28 @@ func EnableTOTP(t *testing.T, db *sql.DB, userID int64) {
 	Exec(t, db, `UPDATE users SET totp_enabled = TRUE, totp_secret = $1 WHERE id = $2`, TestTOTPSecret, userID)
 }
 
-// Written apart from TOTPService so a bug there cannot make the tests agree with it.
+const TOTPPeriod = 30 * time.Second
+
 func TOTPCode(t *testing.T, secret string) string {
+	t.Helper()
+	return TOTPCodeAt(t, secret, time.Now())
+}
+
+// The code an authenticator shows after the current one, which the server already accepts.
+func NextTOTPCode(t *testing.T, secret string) string {
+	t.Helper()
+	return TOTPCodeAt(t, secret, time.Now().Add(TOTPPeriod))
+}
+
+// Written apart from TOTPService so a bug there cannot make the tests agree with it.
+func TOTPCodeAt(t *testing.T, secret string, at time.Time) string {
 	t.Helper()
 	key, err := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(secret)
 	if err != nil {
 		t.Fatalf("decode totp secret: %v", err)
 	}
 	msg := make([]byte, 8)
-	binary.BigEndian.PutUint64(msg, uint64(time.Now().Unix()/30))
+	binary.BigEndian.PutUint64(msg, uint64(at.Unix()/30))
 	mac := hmac.New(sha1.New, key)
 	mac.Write(msg)
 	sum := mac.Sum(nil)

@@ -75,6 +75,8 @@ func (h *Handler) PageNewPull(w http.ResponseWriter, r *http.Request) {
 	collaborators, suggested = h.whoSee(r.Context(), unopened, collaborators), h.usersWhoSee(r.Context(), unopened, suggested)
 
 	teamOpts := h.reviewerTeamOptions(r.Context(), repo, unopened, nil, h.suggestedTeamSlugs(r.Context(), refs, repo, base, head, hc.repo))
+	r, free := holdDiffSlot(r)
+	defer free()
 	r = h.withAvatars(r, append(usernames(suggested), collaboratorUsernames(collaborators)...)...)
 	h.render(w, r, pages.PullNew(view.PullNewData{
 		BasePage:       h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "pull_requests", canManage),
@@ -158,6 +160,10 @@ func (h *Handler) comparePreview(ctx context.Context, refs service.RefView, owne
 		return data
 	}
 	cmp, err := h.Services.Code.Compare(ctx, refs, hc.refs, base, head)
+	if service.IsTooLarge(err) {
+		data.TooLarge = true
+		return data
+	}
 	if err != nil {
 		slog.Warn("new PR: compare failed", "owner", owner, "repo", repoName, "base", base, "head", head, "error", err)
 		return data
@@ -225,6 +231,8 @@ func (h *Handler) PageNewPullCompare(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "head repository not available")
 		return
 	}
+	r, free := holdDiffSlot(r)
+	defer free()
 	data := h.newPullPreview(r.Context(), refs, repo, claims.UserID, hc, h.listBranches(r.Context(), refs, owner, repoName, repo.DefaultBranch), q.Get("base_branch"), q.Get("head_branch"))
 	if data == nil {
 		writeError(w, http.StatusBadRequest, "base_branch is required")
@@ -297,7 +305,9 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 	errTeamOpts := h.reviewerTeamOptions(r.Context(), repo, unopened, selectedReviewers, nil)
 
 	renderErr := func(msg string) {
-		r := h.withAvatars(r, append(usernames(errSuggested), collaboratorUsernames(errCollaborators)...)...)
+		r, free := holdDiffSlot(r)
+		defer free()
+		r = h.withAvatars(r, append(usernames(errSuggested), collaboratorUsernames(errCollaborators)...)...)
 		h.render(w, r, pages.PullNew(view.PullNewData{
 			BasePage:       h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "pull_requests", canManage),
 			Repo:           *repo,

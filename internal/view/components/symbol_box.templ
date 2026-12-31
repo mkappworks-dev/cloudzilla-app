@@ -27,12 +27,17 @@ templ SymbolBox(enabled bool) {
 			@symbolHeader("", "")
 			<p role="alert" class="m-4 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
 				<span data-symbol-message></span>
+				{ " " }
 				@symbolRetry()
 			</p>
 		</template>
 		<template id="symbol-no-name">
 			@symbolHeader("", "")
 			<p role="status" class="px-4 py-8 text-center text-[12.5px] text-muted-foreground">This can’t be looked up. It isn’t a name in the code.</p>
+		</template>
+		<template id="symbol-too-large">
+			@symbolHeader("", "")
+			<p role="status" class="px-4 py-8 text-center text-[12.5px] text-muted-foreground">This file is too large to look up its names. The limit is 512 KB.</p>
 		</template>
 		<template id="symbol-find">
 			<header class="sticky top-0 z-10 flex min-h-11 items-center gap-2 border-b border-border bg-card pl-4 pr-2">
@@ -60,6 +65,7 @@ templ SymbolBox(enabled bool) {
 		<template id="symbol-find-note">
 			@symbolNote() {
 				<span data-symbol-message></span>
+				{ " " }
 				@symbolRetry()
 			}
 		</template>
@@ -206,6 +212,8 @@ templ symbolFolderNote(r service.SymbolReach) {
 				This repository is too large to search in full.
 			case service.SymbolBusy:
 				The server is reading other repositories.
+			case service.SymbolOwnBusy:
+				The server is still reading other commits that you opened.
 			case service.SymbolVisitor:
 				Only people who are signed in can search all of this commit.
 			case service.SymbolFailed:
@@ -222,7 +230,7 @@ templ symbolFolderNote(r service.SymbolReach) {
 			<span class="font-mono break-all">{ r.Folder }</span>
 		}
 		only.
-		if r.Reason == service.SymbolBusy || r.Reason == service.SymbolFailed {
+		if r.Reason == service.SymbolBusy || r.Reason == service.SymbolOwnBusy || r.Reason == service.SymbolFailed {
 			@symbolRetry()
 		}
 	}

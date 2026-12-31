@@ -826,7 +826,7 @@ func TestWorkflowRun_ClaimWhosePrepareFailsLeavesTheJobQueued(t *testing.T) {
 	svc := e.svcs.WorkflowRun
 
 	boom := errors.New("spec failed")
-	if j, err := svc.ClaimJobFor(testCtx, model.JobClaim{Labels: []string{"linux"}}, service.JobTokenHashes{Job: "hash"}, func(*model.WorkflowJob) error { return boom }); !errors.Is(err, boom) || j != nil {
+	if j, err := svc.ClaimJobFor(testCtx, model.JobClaim{Labels: []string{"linux"}}, service.JobTokenHashes{Job: "hash"}, func(context.Context, *model.WorkflowJob) error { return boom }); !errors.Is(err, boom) || j != nil {
 		t.Fatalf("claim = %+v (%v), want the prepare error", j, err)
 	}
 	if got := e.jobs(e.onlyRun()); got["a"] != model.CIStatusQueued {

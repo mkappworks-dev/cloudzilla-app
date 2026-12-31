@@ -220,7 +220,6 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	userSvc.WithWorkflowLogs(workflowLogSvc)
 	orgSvc.WithWorkflowLogs(workflowLogSvc)
 	workflowRunSvc := NewWorkflowRunService(stores.WorkflowRun, stores.Repo, stores.User, stores.Pull, repoSvc, code, cfg.CI, cfg.Server.BaseURL).WithSchedules(stores.WorkflowSchedule).WithSecrets(ciSecretSvc).WithSources(actionSourceSvc).WithContributions(contributionSvc)
-	repoSvc.WithDefaultBranchMoved(workflowRunSvc.SyncSchedules)
 	mirrorSvc.WithDefaultBranchMoved(workflowRunSvc.SyncSchedules)
 	pullSvc.WithRuns(workflowRunSvc)
 	workflowRunSvc.WithCompleted(func(run model.WorkflowRun) {
@@ -271,6 +270,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	})
 	branchProtectionSvc := NewBranchProtectionService(stores.BranchProtection, stores.PullReview, stores.CommitStatus).
 		WithRules(stores.Repo, stores.User, stores.Team, stores.PullReviewThread, code, instanceSigner, repoSvc, auditSvc)
+	refAccessSvc.rules = branchProtectionSvc
 	pushRuleSvc := NewPushRuleService(stores.PushRule, branchProtectionSvc)
 	tagProtectionSvc := NewTagProtectionService(stores.TagProtection, branchProtectionSvc)
 	tokenRevoker := NewTokenRevoker(stores.AccessToken, auditSvc, notifSvc).WithSCIM(stores.SCIM, stores.User)
@@ -290,6 +290,10 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	milestoneSvc := NewMilestoneService(stores.Milestone, stores.Repo)
 	stateEffects := NewStateEffects(webhookSvc, notifSvc, eventSvc, pullEventSvc)
 	pushSvc := NewPushService(repoSvc, code, webhookSvc, eventSvc, issueCloser, index, depSvc).WithSecretScan(pushScanSvc).WithWorkflowRuns(workflowRunSvc).WithPushMirrors(pushMirrorSvc).WithStacks(stackSvc)
+	repoSvc.WithDefaultBranchMoved(func(ctx context.Context, repoID int64) {
+		workflowRunSvc.SyncSchedules(ctx, repoID)
+		pushSvc.DefaultBranchMoved(repoID)
+	})
 	contributionSvc.catchUp, repoSvc.catchUp = pushSvc.CatchUpForks, pushSvc.CatchUpForks
 	stackSvc.WithTimeline(pullEventSvc, webhookSvc, stores.User).WithRestack(code, branchProtectionSvc, stores.PullReview, pushSvc)
 	stateEffects.WithStacks(stackSvc)

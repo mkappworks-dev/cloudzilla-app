@@ -144,28 +144,30 @@ func (v *visibility) queue(h plumbing.Hash) error {
 }
 
 func (v *visibility) readTree(h plumbing.Hash) error {
-	// A tree the client sent is in found with its entries unchecked, so what was read is kept apart.
-	if _, ok := v.conn.trees[h]; ok {
-		return nil
-	}
-	v.conn.trees[h] = struct{}{}
-	v.found[h] = struct{}{}
-	tree, err := object.GetTree(v.s, h)
-	if errors.Is(err, plumbing.ErrObjectNotFound) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	for _, e := range tree.Entries {
-		switch e.Mode {
-		case filemode.Submodule:
-		case filemode.Dir:
-			if err := v.readTree(e.Hash); err != nil {
-				return err
+	for todo := []plumbing.Hash{h}; len(todo) > 0; {
+		h := todo[len(todo)-1]
+		todo = todo[:len(todo)-1]
+		// A tree the client sent is in found with its entries unchecked, so what was read is kept apart.
+		if _, ok := v.conn.trees[h]; ok {
+			continue
+		}
+		v.conn.trees[h] = struct{}{}
+		v.found[h] = struct{}{}
+		tree, err := object.GetTree(v.s, h)
+		if errors.Is(err, plumbing.ErrObjectNotFound) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		for _, e := range tree.Entries {
+			switch e.Mode {
+			case filemode.Submodule:
+			case filemode.Dir:
+				todo = append(todo, e.Hash)
+			default:
+				v.found[e.Hash] = struct{}{}
 			}
-		default:
-			v.found[e.Hash] = struct{}{}
 		}
 	}
 	return nil

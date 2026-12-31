@@ -148,12 +148,19 @@ func (h *Handler) DownloadArchive(w http.ResponseWriter, r *http.Request) {
 
 	liftDeadlines(w)
 	label := strings.ReplaceAll(ref, "/", "-")
-	w.Header().Set("Content-Type", "application/zip")
-	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", repoName+"-"+label+".zip"))
-	if err := h.Services.Code.ArchiveZip(r.Context(), refs, ref, w); err != nil {
-		// Once the stream has started the status is committed, so a mid-stream
-		// failure can only be logged and surface client-side as a truncated zip.
+	out := &downloadResponse{ResponseWriter: w, contentType: "application/zip", filename: repoName + "-" + label + ".zip"}
+	err = h.Services.Code.ArchiveZip(r.Context(), refs, ref, out)
+	switch {
+	case err == nil:
+	case errors.Is(err, service.ErrTreeTooLarge):
+		http.Error(w, "This repository has too many files and folders to download as an archive. Clone it with git instead.", http.StatusRequestEntityTooLarge)
+	default:
 		slog.Error("archive zip failed", "owner", owner, "repo", repoName, "ref", ref, "error", err)
+		if out.started {
+			// The status is sent. Only a broken connection tells the client that the file is not complete.
+			panic(http.ErrAbortHandler)
+		}
+		http.Error(w, "failed to build archive", http.StatusInternalServerError)
 	}
 }
 

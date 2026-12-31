@@ -71,6 +71,17 @@ prompt on.
 even the right code for the rest of the window. Someone with a stolen password therefore can't guess codes until one
 works.
 
+Each code is accepted once per account, across sign-in, confirmations and password reset. `users.totp_last_step`
+(migration 221) holds the 30-second step of the last accepted code, and only a later step is accepted. Someone who has
+just signed in with a code therefore confirms a sensitive action with the next one.
+
+- **A wrong password** doesn't use up the code. A request that fails after its factors were accepted does.
+- **An accepted code entered again** is refused without counting toward the limit. Sign-in and confirmations then say
+  that each code works once. They say so whether or not the password was right too, so the message says nothing about
+  the password.
+- **A password reset** shows one text for a wrong and a used code, because someone with only the link has neither the
+  password nor a session.
+
 Turning TOTP on needs the password as well as a code from the new authenticator. With the code alone, someone with a
 stolen session could enroll their own authenticator, and lock the owner out at their next sign-in. Turning TOTP off
 needs the password and a current code. A passkey can replace the password. When turning TOTP off, it also replaces the
@@ -487,12 +498,13 @@ form naming the account. `POST` does this in order:
    wrong codes count against the per-user limit).
 3. In one transaction, with the user row locked first, it re-checks the link, marks it used, sets the hash and bumps
    `session_version`. For an emailed link only, it also sets `email_verified_at` if it was unset. Only the mailbox's
-   owner could open an emailed link, but a link handed over by an admin proves nothing about the address. A failed check
-   leaves the link usable, but a valid backup code is used up as soon as it is checked. Both the `GET` and the `POST`
-   respond with `Referrer-Policy: no-referrer` and `Cache-Control: no-store`. An expired link answers 410 and any other
-   unusable one 400. Success redirects to `/login?reset=done`, signs nobody in, writes `user.password.reset`
-   (`issued_by`) to the audit log, and mails the account a notice. Sign-in still asks 2FA accounts for a code. Passkeys,
-   personal access tokens, SSH keys and OAuth app grants keep working, and the notice says so and links to them.
+   owner could open an emailed link, but a link handed over by an admin proves nothing about the address.
+
+A failed check leaves the link usable, but a valid backup code is used up as soon as it is checked. Both the `GET` and
+the `POST` respond with `Referrer-Policy: no-referrer` and `Cache-Control: no-store`. An expired link answers 410 and
+any other unusable one 400. Success redirects to `/login?reset=done`, signs nobody in, writes `user.password.reset`
+(`issued_by`) to the audit log, and mails the account a notice. Sign-in still asks 2FA accounts for a code. Passkeys,
+personal access tokens, SSH keys and OAuth app grants keep working, and the notice says so and links to them.
 
 **Issued by an admin.** A superadmin can issue a link from `/admin/users/{username}` (see
 [Managing accounts](#managing-accounts)), with or without SMTP. The server shows the admin the link once and never
@@ -1423,6 +1435,14 @@ the end shows the last one.
   until the first measurement. LFS is shown beside it, isn't a sort key, and isn't in an organization's total.
 - **Deleting an organization** is offered only when it has no live repositories. The dialog says how many deleted ones
   can't be restored afterwards.
+
+### Addresses in the audit log
+
+An entry has the address and user agent of the request behind it. A handler passes its request to `AuditService.Record`.
+A service that has only a context calls `RecordAs`, which finds them there (`internal/requester`): `middleware.ClientIP`
+puts them in, sign-in adds the account, and the SSH server does both for a push. Pass that context on, or
+`context.WithoutCancel` of it. `RecordAs` leaves the address out when the entry's actor isn't the account that sent the
+request, such as a rule passed by an auto-merge that somebody else's request set off, and in background work.
 
 ### Audit log API
 

@@ -358,7 +358,7 @@
     var entry = prefixOf(input.value) === '/' && fileLists[fileScopeKey()];
     if (entry && (entry.truncated || entry.failed)) {
       var note = tpl('note').cloneNode(true);
-      note.textContent = entry.failed ? 'Could not load the files.' : 'Showing the first 2000 files.';
+      note.textContent = entry.failed ? 'Could not load the files.' : 'Showing the first ' + entry.files.length + ' files.';
       frag.appendChild(note);
     }
     if (q && n === 1 && !remoteLoading) {

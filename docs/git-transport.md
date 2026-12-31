@@ -299,6 +299,9 @@ A branch must point at a commit, as in git:
 
 Tags and other refs may point at any object.
 
+Folders may be nested at most 4,096 levels deep, more than a path on Linux or macOS can hold. A ref whose new commits go
+deeper is refused. A repository that already has deeper folders keeps working, as long as a push doesn't change them.
+
 ---
 
 ## Push protection

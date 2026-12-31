@@ -104,7 +104,7 @@ func (s *LanguageService) Composition(ctx context.Context, repo *model.Repositor
 		}
 	}
 	comp := make(map[string]int64)
-	err = s.code.WalkTree(ctx, commit, func(path string, size int64) error {
+	err = s.code.WalkTree(ctx, FullView(repo), commit, func(path string, size int64) error {
 		for dir := filepath.Dir(path); dir != "." && dir != "/" && dir != ""; dir = filepath.Dir(dir) {
 			if excludedDirs[filepath.Base(dir)] {
 				return nil

@@ -284,10 +284,10 @@ func (h *Handler) pullAudience(ctx context.Context, repo *model.Repository, pull
 			return nil, err
 		}
 		if out == nil {
-			out = &view.PullAudience{ListID: list.ID, Names: list.Awake(), Manages: list.Manages, CanReveal: list.Manages && pull.State != model.PRStateOpen}
+			out = &view.PullAudience{ListID: list.ID, Names: list.Awake(), Manages: list.Changes() || list.Admin, CanReveal: list.Changes() && pull.State != model.PRStateOpen}
 			continue
 		}
-		out.CanReveal = out.CanReveal && list.Manages
+		out.CanReveal = out.CanReveal && list.Changes()
 		awake := list.Awake()
 		out.Names = slices.DeleteFunc(out.Names, func(name string) bool { return !slices.Contains(awake, name) })
 	}

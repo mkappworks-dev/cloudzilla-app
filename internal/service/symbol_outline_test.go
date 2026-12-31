@@ -26,7 +26,7 @@ func TestOutline(t *testing.T) {
 	e.setRef(e.repo, "refs/heads/secret", hidden)
 	v := e.view(testCtx, nil)
 
-	o, err := e.svc.Outline(testCtx, v, main.String(), "a/a.go")
+	o, err := e.svc.Outline(testCtx, v, main.String(), "a/a.go", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func TestOutline(t *testing.T) {
 		{"large file's pointer", main.String(), "lfs.go", symbols.ErrUnsupported},
 		{"other language", main.String(), "notes.txt", symbols.ErrUnsupported},
 	} {
-		if _, err := e.svc.Outline(testCtx, v, tc.sha, tc.path); !errors.Is(err, tc.want) {
+		if _, err := e.svc.Outline(testCtx, v, tc.sha, tc.path, ""); !errors.Is(err, tc.want) {
 			t.Errorf("%s: got %v, want %v", tc.name, err, tc.want)
 		}
 	}

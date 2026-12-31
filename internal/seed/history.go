@@ -369,6 +369,8 @@ func initialState(rng *rand.Rand, spec historySpec) *repoState {
 }
 
 func sortedTimes(rng *rand.Rand, from, to time.Time, n int) []time.Time {
+	// Its own stream: the clock decides how many values the draws below use up, and rng feeds every later choice.
+	rng = rand.New(rand.NewPCG(rng.Uint64(), rng.Uint64()))
 	span := to.Sub(from)
 	out := make([]time.Time, n)
 	if span <= 0 {

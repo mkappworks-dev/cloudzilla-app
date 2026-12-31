@@ -89,3 +89,26 @@ func TestAuditLog_EmptyResultNamesTheFilters(t *testing.T) {
 		t.Errorf("an unfiltered empty log is just empty")
 	}
 }
+
+func TestAuditLog_AContributionChangeReadsInWords(t *testing.T) {
+	out := render(t, pages.AuditLog(view.AuditLogData{Page: 1, PerPage: 50, TotalCount: 1, Entries: []model.AuditEntry{{
+		Action: model.AuditActionContributionsUpdate, CreatedAt: time.Now(),
+		Metadata: map[string]any{
+			"issues":            map[string]any{"old": "everyone", "new": "approved"},
+			"pull_requests":     map[string]any{"old": "approved", "new": "writers"},
+			"deletion_requests": map[string]any{"old": true, "new": false},
+			"added":             []any{"ada"},
+		},
+	}}}))
+	for _, want := range []string{
+		"Everyone who can read → Write access and approved contributors", "Write access and approved contributors → Write access only",
+		"Authors can ask an administrator → Administrators only", "ada",
+	} {
+		if !strings.Contains(out, want) {
+			t.Errorf("page lacks %q", want)
+		}
+	}
+	if strings.Contains(out, "&#34;old&#34;") {
+		t.Error("a change still shows as JSON")
+	}
+}

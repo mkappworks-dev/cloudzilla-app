@@ -17,7 +17,7 @@ watch, with optional email delivery (see [Email](#email)).
 | `mention`              | Someone @-mentions you, or a team you're on, in a comment                                                                 |
 | `discussion_reply`     | Someone replies to a discussion you started                                                                               |
 | `repo_transfer`        | Someone wants to transfer a repository to you; links to `/repos/transfers`                                                |
-| `secret_alert`         | A secret scan recorded findings in a repo you manage; a backfill is one digest per repo                                   |
+| `secret_alert`         | A secret scan recorded findings in a repo you manage; a history scan sends one digest per run                             |
 | `secret_allowed`       | Another manager allowed a flagged secret to be pushed                                                                     |
 | `token_revoked`        | The instance auto-revoked your access token after it appeared in a repo; every active superadmin gets it for a SCIM token |
 | `review_requested`     | Someone requests your review on a PR, or your team's, from the sidebar or the new-PR form                                 |
@@ -81,8 +81,12 @@ sync error. Neither names a thread, so their inbox rows can't be unsubscribed fr
 failure streak at `/admin/mirrors` ([repo-mirrors](./repo-mirrors.md)).
 
 `branch_invite` goes through `NotifyBranchInvite`, called by `InviteListService` for each person who is added to a list,
-by an invite or because they had pushed to a branch that becomes private. Inviting somebody again sends nothing. Its
-subject is the list, and the row names the first branch on it.
+by an invite or because they had pushed to a branch that becomes private. Inviting somebody who is on the list sends
+nothing. Its subject is the list, and the row names the first branch on it.
+
+`deletion_requested` and `branch_invite` can be caused again by taking the request or the invite back. If the recipient
+was told about the same item in the last 24 hours, that row returns to the top of their inbox as unread
+(`NotificationStore.Renew`), and no second row or email is sent.
 
 `deployment_review` goes through `NotifyDeploymentReview` in the same file, once per environment and attempt of a Run.
 It skips reviewers who started the Run where the environment stops them from approving it.

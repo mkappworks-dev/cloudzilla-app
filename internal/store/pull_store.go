@@ -29,11 +29,11 @@ type PullListItem struct {
 }
 
 type PullStore struct {
-	db *sql.DB
+	db txConn
 }
 
 func NewPullStore(database *sql.DB) *PullStore {
-	return &PullStore{db: database}
+	return &PullStore{db: txConn{database}}
 }
 
 func headRepoID(pr *model.PullRequest) int64 {
@@ -334,7 +334,15 @@ func (s *PullStore) SetAutoMerge(ctx context.Context, id int64, enabled bool, st
 	if !enabled {
 		byUserID, publishTo = nil, nil
 	}
-	_, err := s.db.ExecContext(ctx,
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("set auto-merge: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := lockRows(ctx, tx, "KEY SHARE", "users", `id = $1`, byUserID); err != nil {
+		return fmt.Errorf("set auto-merge: %w", err)
+	}
+	if _, err := tx.ExecContext(ctx,
 		`UPDATE pull_requests
 		 SET auto_merge_enabled  = $2,
 		     auto_merge_strategy = $3,
@@ -343,8 +351,10 @@ func (s *PullStore) SetAutoMerge(ctx context.Context, id int64, enabled bool, st
 		     updated_at          = NOW()
 		 WHERE id = $1`,
 		id, enabled, strat, byUserID, publishTo,
-	)
-	return err
+	); err != nil {
+		return fmt.Errorf("set auto-merge: %w", err)
+	}
+	return tx.Commit()
 }
 
 func (s *PullStore) AutoMergePublishTo(ctx context.Context, id int64) (*int64, error) {
@@ -774,7 +784,8 @@ func (s *PullStore) scanPullListItems(ctx context.Context, q string, args ...any
 
 // moveHead keeps the head that sha replaces: the outer SELECT still reads the row as it was before the UPDATE.
 func moveHead(where, sha string) string {
-	return `WITH moved AS (UPDATE pull_requests SET head_sha = ` + sha + ` WHERE ` + where + ` RETURNING id)
+	return `WITH locked AS (` + pullsByID(where) + `),
+		moved AS (UPDATE pull_requests pr SET head_sha = ` + sha + ` FROM locked WHERE pr.id = locked.id RETURNING pr.id)
 		INSERT INTO pull_earlier_heads (pull_id, sha)
 		SELECT pr.id, pr.head_sha FROM pull_requests pr JOIN moved ON moved.id = pr.id
 		WHERE pr.head_sha <> '' AND pr.head_sha <> ` + sha + `
@@ -908,12 +919,12 @@ func (s *PullStore) ListOpenByHeadBranches(ctx context.Context, repoID int64, br
 // acted.
 func (s *PullStore) CloseFromHead(ctx context.Context, headRepoID int64, branch, reason string, actorID int64, keep []int64) (int, error) {
 	res, err := s.db.ExecContext(ctx,
-		`WITH closed AS (
-		     UPDATE pull_requests SET state = 'closed', closed_at = NOW(), updated_at = NOW()
-		     WHERE head_repo_id = $1 AND repo_id <> $1 AND state = 'open' AND ($2 = '' OR head_branch = $2)
+		`WITH locked AS (`+pullsByID(`head_repo_id = $1 AND repo_id <> $1 AND state = 'open' AND ($2 = '' OR head_branch = $2)
 		       AND NOT `+bansAny("pull_requests.repo_id", "IN (pull_requests.author_id, $4)")+`
-		       AND pull_requests.id <> ALL($5)
-		     RETURNING id
+		       AND pull_requests.id <> ALL($5)`)+`
+		 ), closed AS (
+		     UPDATE pull_requests pr SET state = 'closed', closed_at = NOW(), updated_at = NOW()
+		     FROM locked WHERE pr.id = locked.id RETURNING pr.id
 		 )
 		 INSERT INTO pull_events (pull_id, actor_id, actor_name, event_type, detail)
 		 SELECT id, ghost_user_id(), 'Cloudzilla', 'closed', $3 FROM closed`,

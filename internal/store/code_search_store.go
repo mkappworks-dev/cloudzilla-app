@@ -3,8 +3,12 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
@@ -13,15 +17,66 @@ type CodeSearchStore struct{ db *sql.DB }
 
 func NewCodeSearchStore(db *sql.DB) *CodeSearchStore { return &CodeSearchStore{db: db} }
 
+// ErrNotIndexable is for content that PostgreSQL can't store or search, such as text that isn't UTF-8.
+var ErrNotIndexable = errors.New("the file can't be indexed")
+
+// Index writes nothing unless ref is the default branch, which may have changed since the caller read it.
 func (s *CodeSearchStore) Index(ctx context.Context, repoID int64, ref, filePath, content string) error {
 	const q = `
 INSERT INTO code_search_index (repo_id, ref, file_path, content)
-VALUES ($1, $2, $3, $4)
+SELECT id, $2::text, $3, $4 FROM repositories WHERE id = $1 AND default_branch = $2::text
 ON CONFLICT (repo_id, file_path) DO UPDATE
     SET content = $4, ref = $2, indexed_at = NOW()`
 	_, err := s.db.ExecContext(ctx, q, repoID, ref, filePath, content)
+	var pgErr *pgconn.PgError
+	// Class 22 is invalid data, and class 54 a limit such as the size of a search vector.
+	if errors.As(err, &pgErr) && (strings.HasPrefix(pgErr.Code, "22") || strings.HasPrefix(pgErr.Code, "54")) {
+		return fmt.Errorf("%w: %s", ErrNotIndexable, pgErr.Message)
+	}
 	if err != nil {
 		return fmt.Errorf("code search index upsert: %w", err)
+	}
+	return nil
+}
+
+// DefaultBranch also returns the database's time, which a run compares the rows it wrote with.
+func (s *CodeSearchStore) DefaultBranch(ctx context.Context, repoID int64) (name string, private bool, now time.Time, err error) {
+	err = s.db.QueryRowContext(ctx,
+		`SELECT default_branch, EXISTS (SELECT 1 FROM private_branches b WHERE b.repo_id = r.id AND b.name = r.default_branch AND b.deleted_at IS NULL), NOW()
+		 FROM repositories r WHERE id = $1`, repoID).Scan(&name, &private, &now)
+	if err != nil {
+		return "", false, now, fmt.Errorf("code search default branch: %w", err)
+	}
+	return name, private, now, nil
+}
+
+func (s *CodeSearchStore) Paths(ctx context.Context, repoID int64, after string, limit int) ([]string, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT file_path FROM code_search_index WHERE repo_id = $1 AND file_path > $2 ORDER BY file_path LIMIT $3`, repoID, after, limit)
+	if err != nil {
+		return nil, fmt.Errorf("code search paths: %w", err)
+	}
+	return scanNames(rows)
+}
+
+func (s *CodeSearchStore) DeletePaths(ctx context.Context, repoID int64, paths []string) error {
+	if len(paths) == 0 {
+		return nil
+	}
+	return s.remove(ctx, `repo_id = $1 AND file_path = ANY($2)`, repoID, paths)
+}
+
+func (s *CodeSearchStore) DeleteOtherRefs(ctx context.Context, repoID int64, ref string) error {
+	return s.remove(ctx, `repo_id = $1 AND ref <> $2`, repoID, ref)
+}
+
+func (s *CodeSearchStore) DeleteOlder(ctx context.Context, repoID int64, than time.Time) error {
+	return s.remove(ctx, `repo_id = $1 AND indexed_at < $2`, repoID, than)
+}
+
+func (s *CodeSearchStore) remove(ctx context.Context, where string, args ...any) error {
+	if _, err := s.db.ExecContext(ctx, `DELETE FROM code_search_index WHERE `+where, args...); err != nil {
+		return fmt.Errorf("code search delete: %w", err)
 	}
 	return nil
 }

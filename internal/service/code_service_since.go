@@ -16,6 +16,14 @@ import (
 
 type DiffPaths struct{ Old, New string }
 
+func PathsOf(files []FileDiff) []DiffPaths {
+	paths := make([]DiffPaths, len(files))
+	for i, f := range files {
+		paths[i] = DiffPaths{Old: f.OldPath, New: f.DisplayPath()}
+	}
+	return paths
+}
+
 type ReviewChange struct {
 	Path       string
 	ReviewedAs string
@@ -77,7 +85,7 @@ func (s *CodeService) ChangedSince(ctx context.Context, v RefView, reviewed mode
 	if err != nil || !known {
 		return nil, false, err
 	}
-	changed, err = t.changes(files)
+	changed, err = t.changes(ctx, files)
 	return changed, err == nil, err
 }
 
@@ -93,9 +101,19 @@ func (s *CodeService) DiffSince(ctx context.Context, v RefView, reviewed model.R
 	for _, f := range whole {
 		byPath[f.DisplayPath()] = f
 	}
+	ctx, free := HoldDiffSlot(ctx)
+	defer free()
+	return t.diff(newDiffBudget(ctx, t.repo.Storer), changed, byPath)
+}
+
+func (t sinceTrees) diff(b *diffBudget, changed []ReviewChange, byPath map[string]FileDiff) (*PRDiffResult, error) {
 	out := &PRDiffResult{}
 	for _, c := range changed {
-		f, err := t.diffFile(c, byPath[c.Path])
+		// Merging a file with its new base reads it outside b.
+		if err := b.timeLeft(); err != nil {
+			return nil, err
+		}
+		f, err := t.diffFile(b, c, byPath[c.Path])
 		if err != nil {
 			return nil, err
 		}
@@ -146,12 +164,12 @@ func (s *CodeService) sinceTrees(ctx context.Context, v RefView, reviewed model.
 	return t, true, nil
 }
 
-func (t sinceTrees) changes(files []DiffPaths) ([]ReviewChange, error) {
+func (t sinceTrees) changes(ctx context.Context, files []DiffPaths) ([]ReviewChange, error) {
 	inDiff := map[string]bool{}
 	for _, f := range files {
 		inDiff[f.Old], inDiff[f.New] = true, true
 	}
-	dropped, err := t.dropped(inDiff)
+	dropped, err := t.dropped(ctx, inDiff)
 	if err != nil {
 		return nil, err
 	}
@@ -176,16 +194,20 @@ func (t sinceTrees) changes(files []DiffPaths) ([]ReviewChange, error) {
 			changed = append(changed, c)
 		}
 	}
-	return t.pairRenames(append(changed, dropped...))
+	return t.pairRenames(ctx, append(changed, dropped...))
 }
 
-func (t sinceTrees) dropped(inDiff map[string]bool) ([]ReviewChange, error) {
-	diffs, err := object.DiffTree(t.reviewedBase, t.reviewed)
+func (t sinceTrees) dropped(ctx context.Context, inDiff map[string]bool) ([]ReviewChange, error) {
+	diffs, err := diffTrees(ctx, t.repo.Storer, t.reviewedBase, t.reviewed, false)
 	if err != nil {
 		return nil, err
 	}
 	var out []ReviewChange
+	b := newDiffBudget(ctx, t.repo.Storer)
 	for _, d := range diffs {
+		if err := b.timeLeft(); err != nil {
+			return nil, err
+		}
 		path := d.To.Name
 		if path == "" {
 			path = d.From.Name
@@ -211,7 +233,7 @@ func (t sinceTrees) dropped(inDiff map[string]bool) ([]ReviewChange, error) {
 	return out, nil
 }
 
-func (t sinceTrees) pairRenames(changed []ReviewChange) ([]ReviewChange, error) {
+func (t sinceTrees) pairRenames(ctx context.Context, changed []ReviewChange) ([]ReviewChange, error) {
 	var gone, added object.Changes
 	for _, c := range changed {
 		was, err := fileAt(t.reviewed, c.ReviewedAs)
@@ -235,7 +257,7 @@ func (t sinceTrees) pairRenames(changed []ReviewChange) ([]ReviewChange, error) 
 	if len(gone) == 0 || len(added) == 0 {
 		return changed, nil
 	}
-	paired, err := object.DetectRenames(slices.Concat(gone, added), nil)
+	paired, err := pairRenames(ctx, t.repo.Storer, slices.Concat(gone, added))
 	if err != nil {
 		return nil, err
 	}
@@ -307,7 +329,7 @@ func (t sinceTrees) withBase(s fileSides) (f mergeFile, merged *string, ok bool,
 	return f, &res.Text, true, nil
 }
 
-func (t sinceTrees) diffFile(c ReviewChange, whole FileDiff) (FileDiff, error) {
+func (t sinceTrees) diffFile(b *diffBudget, c ReviewChange, whole FileDiff) (FileDiff, error) {
 	basePath := c.ReviewedAs
 	if !c.Dropped && !whole.IsNew {
 		basePath = whole.OldPath
@@ -352,7 +374,7 @@ func (t sinceTrees) diffFile(c ReviewChange, whole FileDiff) (FileDiff, error) {
 		f.NewPath = f.OldPath
 	}
 	if before.hash != sides.head.hash {
-		if err := t.fillHunks(&f, before, merged, sides.head); err != nil {
+		if err := t.fillHunks(b, &f, before, merged, sides.head); err != nil {
 			return FileDiff{}, err
 		}
 	}
@@ -362,48 +384,32 @@ func (t sinceTrees) diffFile(c ReviewChange, whole FileDiff) (FileDiff, error) {
 	return f, nil
 }
 
-func (t sinceTrees) fillHunks(f *FileDiff, before mergeFile, merged *string, after mergeFile) error {
-	old, oldText := "", true
+func (t sinceTrees) fillHunks(b *diffBudget, f *FileDiff, before mergeFile, merged *string, after mergeFile) error {
+	var old, now sideText
+	var err error
 	if merged != nil {
-		old = *merged
-	} else {
-		var err error
-		if old, oldText, err = t.text(before); err != nil {
-			return err
-		}
+		old.text = *merged
+		b.bytes -= len(*merged)
+		f.oldText = *merged
+	} else if old, err = b.side(before); err != nil {
+		return err
+	} else if f.IsDelete {
+		f.oldText = old.text
 	}
-	now, nowText, err := t.text(after)
-	if err != nil {
+	if now, err = b.side(after); err != nil {
 		return err
 	}
-	if !oldText || !nowText {
-		f.IsBinary = true
-		return nil
-	}
-	f.oldText = old
-	d := diffTexts(old, now)
-	f.Hunks, f.NewLines, f.Added, f.Deleted = d.Hunks, d.NewLines, d.Added, d.Deleted
-	return nil
+	return b.show(f, old, now)
 }
 
-func (t sinceTrees) text(f mergeFile) (text string, isText bool, err error) {
-	if f == (mergeFile{}) {
-		return "", true, nil
+func (b *diffBudget) side(f mergeFile) (sideText, error) {
+	switch f.mode {
+	case filemode.Empty:
+		return sideText{}, nil
+	case filemode.Submodule:
+		return sideText{binary: true}, nil
 	}
-	if f.mode == filemode.Submodule {
-		return "", false, nil
-	}
-	blob, err := t.repo.BlobObject(f.hash)
-	if err != nil {
-		return "", false, err
-	}
-	file := object.NewFile("", f.mode, blob)
-	binary, err := file.IsBinary()
-	if err != nil || binary {
-		return "", false, err
-	}
-	text, err = file.Contents()
-	return text, true, err
+	return b.read(f.hash)
 }
 
 var errReviewUnreadable = errors.New("the reviewed commit can't be read")

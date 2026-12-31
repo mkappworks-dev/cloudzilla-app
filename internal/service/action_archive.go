@@ -60,7 +60,7 @@ func (a *archiveWriter) dir(hash plumbing.Hash, prefix string, depth int) error 
 	if err := a.ctx.Err(); err != nil {
 		return err
 	}
-	size, err := a.repo.Storer.EncodedObjectSize(hash)
+	size, err := objectSize(a.repo.Storer, hash)
 	if err != nil {
 		return err
 	}
@@ -98,7 +98,7 @@ func (a *archiveWriter) dir(hash plumbing.Hash, prefix string, depth int) error 
 
 func (a *archiveWriter) file(name string, e object.TreeEntry) error {
 	// Before the object is read, which can hold all of it in memory.
-	size, err := a.repo.Storer.EncodedObjectSize(e.Hash)
+	size, err := objectSize(a.repo.Storer, e.Hash)
 	if err != nil {
 		return err
 	}

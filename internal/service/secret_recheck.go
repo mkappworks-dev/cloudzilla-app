@@ -7,7 +7,6 @@ import (
 	"io"
 	"log/slog"
 
-	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/storage"
@@ -41,7 +40,7 @@ func (s *SecretScanService) recheckClaimed(parent context.Context, c store.Secre
 	}
 	if err != nil {
 		slog.Error("secret re-check failed", "repo_id", c.RepoID, "error", err)
-		if err := s.scans.PostponeRecheck(record, c.RepoID, failedRecheckRetry); err != nil {
+		if err := s.scans.PostponeRecheck(record, c, failedRecheckRetry); err != nil {
 			slog.Error("secret re-check: record failure failed", "repo_id", c.RepoID, "error", err)
 		}
 		return false
@@ -66,11 +65,11 @@ func (s *SecretScanService) recheckRepo(ctx context.Context, repoID int64) (clos
 	if err != nil {
 		return 0, err
 	}
-	local, err := gogit.PlainOpen(dir)
+	st, err := openForScan(dir, s.cfg.MaxBlobBytes)
 	if err != nil {
 		return 0, fmt.Errorf("open repo: %w", err)
 	}
-	return s.recheckAlerts(ctx, repoID, local.Storer, alerts)
+	return s.recheckAlerts(ctx, repoID, st, alerts)
 }
 
 func (s *SecretScanService) recheckAlerts(ctx context.Context, repoID int64, st storage.Storer, alerts []model.SecretScanAlert) (closed int, err error) {
@@ -81,7 +80,7 @@ func (s *SecretScanService) recheckAlerts(ctx context.Context, repoID int64, st 
 			return 0, err
 		}
 	}
-	r := &recheck{st: st, rules: rules, repoID: repoID, maxBytes: s.cfg.MaxBlobBytes, files: map[blobAt]map[string]struct{}{}}
+	r := &recheck{st: st, rules: rules, repoID: repoID, maxBytes: s.cfg.MaxBlobBytes, files: map[pathKey]map[string]struct{}{}}
 	for _, a := range alerts {
 		// Its value was a live token of this instance, whatever the rules say.
 		if a.SecretType == model.SecretTypeCloudzillaToken {
@@ -114,7 +113,7 @@ type recheck struct {
 	rules    *secretscan.Ruleset
 	repoID   int64
 	maxBytes int
-	files    map[blobAt]map[string]struct{}
+	files    map[pathKey]map[string]struct{}
 }
 
 // stillFound is also true when a location can no longer be read: nothing then shows that its secret was never one.
@@ -143,7 +142,7 @@ func (r *recheck) hashesIn(commit plumbing.Hash, path string) (map[string]struct
 	if err != nil || f.Size > int64(r.maxBytes) {
 		return nil, false
 	}
-	at := blobAt{f.Hash, path}
+	at := pathKeyOf(path, f.Hash)
 	if found, ok := r.files[at]; ok {
 		return found, found != nil
 	}

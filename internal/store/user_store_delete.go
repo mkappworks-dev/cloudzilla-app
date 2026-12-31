@@ -61,6 +61,14 @@ var ghostReassignments = []struct{ table, idCol, nameCol string }{
 // check needs it), so the set is re-checked here and a repo created or restored in the meantime aborts the delete. Org
 // repos have no owner_id, so neither the cascade nor this check touches them.
 func (s *UserStore) DeleteWithOwnedRepos(ctx context.Context, userID int64, livePersonalIDs []int64) (avatarKey string, err error) {
+	err = retryDeadlock(func() error {
+		avatarKey, err = s.deleteWithOwnedRepos(ctx, userID, livePersonalIDs)
+		return err
+	})
+	return avatarKey, err
+}
+
+func (s *UserStore) deleteWithOwnedRepos(ctx context.Context, userID int64, livePersonalIDs []int64) (avatarKey string, err error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return "", fmt.Errorf("user delete begin tx: %w", err)
@@ -114,6 +122,12 @@ func (s *UserStore) DeleteWithOwnedRepos(ctx context.Context, userID int64, live
 	}
 	if _, err := tx.ExecContext(ctx, `DELETE FROM repositories WHERE owner_id=$1`, userID); err != nil {
 		return "", fmt.Errorf("user delete repos: %w", err)
+	}
+	if err := lockRows(ctx, tx, "NO KEY UPDATE", "pull_requests", `author_id = $1 OR auto_merge_by = $1`, userID); err != nil {
+		return "", fmt.Errorf("user delete: %w", err)
+	}
+	if err := lockRows(ctx, tx, "NO KEY UPDATE", "issues", `author_id = $1`, userID); err != nil {
+		return "", fmt.Errorf("user delete: %w", err)
 	}
 	// Review requests are addressed to the user, and the ghost can never answer one.
 	if _, err := tx.ExecContext(ctx, `DELETE FROM pull_reviews WHERE author_id=$1 AND state='requested'`, userID); err != nil {

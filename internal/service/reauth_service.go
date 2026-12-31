@@ -29,6 +29,7 @@ const (
 
 var (
 	ErrReauthFailed      = errors.New("the password or two-factor code is incorrect")
+	ErrCodeUsed          = fmt.Errorf("%w: each code works once", ErrReauthFailed)
 	ErrReauthNoPassword  = errors.New("this account has no password to confirm the change with")
 	ErrReauthThrottled   = errors.New("too many incorrect passwords or codes; try again later")
 	ErrReauthUnavailable = errors.New("this account has no way to confirm the change")
@@ -136,8 +137,10 @@ func (s *ReauthService) confirm(ctx context.Context, userID int64, c Confirmatio
 	if f.Password {
 		ok = bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(c.Password)) == nil
 	}
-	if f.Code && !s.totpCodeValid(u, c.Code) {
-		ok = false
+	var step int64
+	if f.Code {
+		step = s.codeStep(u, c.Code)
+		ok = ok && step > u.TOTPLastStep
 	}
 	if f.Passwordless() {
 		ok = f.Directory && c.Password != "" && s.sso.CheckLDAPPassword(ctx, bindDN, c.Password) == nil
@@ -147,7 +150,17 @@ func (s *ReauthService) confirm(ctx context.Context, userID int64, c Confirmatio
 			}
 		}
 	}
+	// Stored last, so a mistyped password leaves the code usable.
+	if ok && f.Code {
+		if ok, err = s.users.SpendTOTPStep(ctx, userID, u.TOTPSecret.String, step); err != nil {
+			return nil, err
+		}
+	}
 	if !ok {
+		if alreadyAccepted(u, step) {
+			s.release(ctx, userID)
+			return nil, ErrCodeUsed
+		}
 		return nil, ErrReauthFailed
 	}
 	s.release(ctx, userID)
@@ -356,7 +369,17 @@ func (s *ReauthService) CheckSecondFactor(ctx context.Context, userID int64, cod
 	if err := s.claim(ctx, userID); err != nil {
 		return err
 	}
-	ok := strings.TrimSpace(code) != "" && s.totpCodeValid(u, code)
+	step := s.codeStep(u, code)
+	if alreadyAccepted(u, step) {
+		s.release(ctx, userID)
+		return ErrCodeUsed
+	}
+	ok := false
+	if step != 0 {
+		if ok, err = s.users.SpendTOTPStep(ctx, userID, u.TOTPSecret.String, step); err != nil {
+			return err
+		}
+	}
 	if !ok && strings.TrimSpace(backupCode) != "" {
 		ok = s.totp.VerifyBackupCode(ctx, userID, strings.TrimSpace(backupCode)) == nil
 	}
@@ -368,8 +391,17 @@ func (s *ReauthService) CheckSecondFactor(ctx context.Context, userID int64, cod
 }
 
 // An empty secret would still yield a predictable code, so it never verifies.
-func (s *ReauthService) totpCodeValid(u *model.User, code string) bool {
-	return u.TOTPSecret.String != "" && s.totp.Verify(u.TOTPSecret.String, strings.TrimSpace(code))
+func (s *ReauthService) codeStep(u *model.User, code string) int64 {
+	if u.TOTPSecret.String == "" {
+		return 0
+	}
+	return s.totp.Verify(u.TOTPSecret.String, strings.TrimSpace(code))
+}
+
+// Entering the code just used to sign in is an ordinary slip, so it is refused without counting toward the lockout and
+// named as such. Neither may depend on the password, or they would show whether the password was right.
+func alreadyAccepted(u *model.User, step int64) bool {
+	return step != 0 && step <= u.TOTPLastStep
 }
 
 func (s *ReauthService) claim(ctx context.Context, userID int64) error {

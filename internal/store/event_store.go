@@ -40,7 +40,8 @@ func subjectOf(e *model.Event) (issue, pull *int) {
 	return nil, nil
 }
 
-// Record drops an event about a private pull request, or about an item or comment deleted since, and leaves e.ID at 0.
+// Record drops an event about a private pull request, a push to a branch that is private or was since
+// e.CreatedAt, or about an item or comment deleted since, and leaves e.ID at 0.
 func (s *EventStore) Record(ctx context.Context, e *model.Event) error {
 	payload := e.Payload
 	if len(payload) == 0 {
@@ -49,15 +50,17 @@ func (s *EventStore) Record(ctx context.Context, e *model.Event) error {
 	issue, pull := subjectOf(e)
 	err := s.db.QueryRowContext(ctx,
 		`INSERT INTO events (actor_id, actor_name, repo_id, repo_name, owner_name, event_type, payload, issue_id, comment_id, pull_id)
-		 SELECT $1::bigint, $2, $3::bigint, $4, $5, $6, $7::jsonb,
+		 SELECT $1::bigint, $2, $3::bigint, $4, $5, $6::text, $7::jsonb,
 		        (SELECT i.id FROM issues i WHERE i.repo_id = $3::bigint AND i.number = $9::int), $10::bigint,
 		        (SELECT p.id FROM pull_requests p WHERE p.repo_id = $3::bigint AND p.number = $8::int)
 		 WHERE NOT EXISTS (SELECT 1 FROM pull_requests p WHERE p.repo_id = $3::bigint AND p.number = $8::int
 		                     AND (p.head_list_id IS NOT NULL OR p.base_list_id IS NOT NULL))
+		   AND ($6 <> 'push' OR NOT EXISTS (SELECT 1 FROM private_branches b WHERE b.repo_id = $3::bigint
+		                     AND b.name = $7::jsonb->>'branch' AND (b.deleted_at IS NULL OR b.deleted_at > COALESCE($11::timestamptz, NOW()))))
 		   AND ($9::int IS NULL OR EXISTS (SELECT 1 FROM issues i WHERE i.repo_id = $3::bigint AND i.number = $9::int))
 		   AND ($8::int IS NULL OR EXISTS (SELECT 1 FROM pull_requests p WHERE p.repo_id = $3::bigint AND p.number = $8::int))
 		 RETURNING id`,
-		e.ActorID, e.ActorName, e.RepoID, e.RepoName, e.OwnerName, e.EventType, payload, pull, issue, e.CommentID,
+		e.ActorID, e.ActorName, e.RepoID, e.RepoName, e.OwnerName, e.EventType, payload, pull, issue, e.CommentID, sql.NullTime{Time: e.CreatedAt, Valid: !e.CreatedAt.IsZero()},
 	).Scan(&e.ID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil
@@ -174,6 +177,7 @@ func (s *EventStore) ListByRepo(ctx context.Context, repoID int64, page, pageSiz
 }
 
 type PushedBranch struct {
+	RepoID                                     int64
 	OwnerName, RepoName, DefaultBranch, Branch string
 	PushedAt                                   time.Time
 }
@@ -182,7 +186,7 @@ type PushedBranch struct {
 // has as its head. A branch may no longer exist: only the repository on disk knows.
 func (s *EventStore) ListUnproposedPushes(ctx context.Context, userID int64, since time.Time, limit int) ([]PushedBranch, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT r.owner_name, r.name, r.default_branch, e.payload->>'branch' AS branch, MAX(e.created_at) AS pushed_at
+		`SELECT r.id, r.owner_name, r.name, r.default_branch, e.payload->>'branch' AS branch, MAX(e.created_at) AS pushed_at
 		 FROM events e
 		 JOIN repositories r ON r.id = e.repo_id
 		 WHERE e.actor_id = $1 AND e.event_type = 'push' AND e.created_at >= $2
@@ -202,7 +206,7 @@ func (s *EventStore) ListUnproposedPushes(ctx context.Context, userID int64, sin
 	var out []PushedBranch
 	for rows.Next() {
 		var b PushedBranch
-		if err := rows.Scan(&b.OwnerName, &b.RepoName, &b.DefaultBranch, &b.Branch, &b.PushedAt); err != nil {
+		if err := rows.Scan(&b.RepoID, &b.OwnerName, &b.RepoName, &b.DefaultBranch, &b.Branch, &b.PushedAt); err != nil {
 			return nil, err
 		}
 		out = append(out, b)

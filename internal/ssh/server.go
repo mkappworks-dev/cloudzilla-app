@@ -26,6 +26,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/metrics"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/requester"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	gossh "golang.org/x/crypto/ssh"
 )
@@ -286,7 +287,11 @@ func (s *Server) sessionHandler(session ssh.Session) {
 		exitWithError(session, "internal error\n")
 		return
 	}
-	vet := s.services.PushVet.Begin(ctx, repo, gitRepo, pusherID, refs)
+	from := requester.Requester{UserID: pusherID, UserAgent: session.Context().ClientVersion()}
+	if tcp, ok := session.RemoteAddr().(*net.TCPAddr); ok {
+		from.IP = tcp.AddrPort().Addr().Unmap().String()
+	}
+	vet := s.services.PushVet.Begin(requester.With(ctx, from), repo, gitRepo, pusherID, refs)
 	commands, err := s.execGitService(session, gitCmd, repo, gitRepo, vet, owner, repoName, pusherName)
 	if err != nil {
 		exitWithError(session, "error: %v\n", err)

@@ -146,7 +146,7 @@ func (s *RefAccessService) unheld(ctx context.Context, repo *model.Repository, g
 			continue
 		}
 		commits = append(commits, c.Hash.String())
-		files, err := filesBrought(ctx, c)
+		files, err := filesBrought(ctx, git, c)
 		if err != nil {
 			return nil, nil, fmt.Errorf("files of %s: %w", c.Hash, err)
 		}
@@ -191,48 +191,51 @@ func keepCurrentFiles(ctx context.Context, git *gogit.Repository, lost map[plumb
 }
 
 func dropFilesIn(ctx context.Context, git *gogit.Repository, tree plumbing.Hash, seen, lost map[plumbing.Hash]bool) error {
-	if seen[tree] || len(lost) == 0 {
-		return ctx.Err()
-	}
-	seen[tree] = true
-	t, err := git.TreeObject(tree)
-	if err != nil {
-		return err
-	}
-	for _, e := range t.Entries {
-		if e.Mode != filemode.Dir {
-			delete(lost, e.Hash)
-		} else if err := dropFilesIn(ctx, git, e.Hash, seen, lost); err != nil {
+	for todo := []plumbing.Hash{tree}; len(todo) > 0 && len(lost) > 0; {
+		h := todo[len(todo)-1]
+		todo = todo[:len(todo)-1]
+		if seen[h] {
+			continue
+		}
+		seen[h] = true
+		if err := ctx.Err(); err != nil {
 			return err
 		}
+		t, err := git.TreeObject(h)
+		if err != nil {
+			return err
+		}
+		for _, e := range t.Entries {
+			if e.Mode == filemode.Dir {
+				todo = append(todo, e.Hash)
+			} else {
+				delete(lost, e.Hash)
+			}
+		}
 	}
-	return nil
+	return ctx.Err()
 }
 
-func filesBrought(ctx context.Context, c *object.Commit) ([]plumbing.Hash, error) {
-	tree, err := c.Tree()
-	if err != nil {
-		return nil, err
-	}
-	var before *object.Tree
+func filesBrought(ctx context.Context, git *gogit.Repository, c *object.Commit) ([]plumbing.Hash, error) {
+	var before plumbing.Hash
 	if c.NumParents() > 0 {
 		parent, err := c.Parent(0)
 		if err != nil {
 			return nil, err
 		}
-		if before, err = parent.Tree(); err != nil {
-			return nil, err
-		}
-	}
-	changes, err := object.DiffTreeContext(ctx, before, tree)
-	if err != nil {
-		return nil, err
+		before = parent.TreeHash
 	}
 	var files []plumbing.Hash
-	for _, change := range changes {
-		if change.To.Name != "" {
-			files = append(files, change.To.TreeEntry.Hash)
+	type pair struct{ before, after plumbing.Hash }
+	seen := map[pair]bool{}
+	err := newWalkBudget(ctx, git.Storer).walkChanges(before, c.TreeHash, func(old, now object.TreeEntry) (bool, error) {
+		if now.Mode != filemode.Dir && !now.Hash.IsZero() {
+			files = append(files, now.Hash)
 		}
-	}
-	return files, nil
+		at := pair{subtreeHash(old), subtreeHash(now)}
+		done := seen[at]
+		seen[at] = true
+		return !done, nil
+	})
+	return files, err
 }

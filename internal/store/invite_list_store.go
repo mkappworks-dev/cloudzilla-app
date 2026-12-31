@@ -20,11 +20,11 @@ var (
 )
 
 type InviteListStore struct {
-	db *sql.DB
+	db txConn
 }
 
 func NewInviteListStore(database *sql.DB) *InviteListStore {
-	return &InviteListStore{db: database}
+	return &InviteListStore{db: txConn{database}}
 }
 
 func (s *InviteListStore) Create(ctx context.Context, repoID, createdBy int64) (*model.InviteList, error) {
@@ -56,18 +56,35 @@ type PullBefore struct {
 	Lists model.PullLists
 }
 
+// lockForPrivacy lets one change to a repository's private branches run at a time: they lock branches and pull requests
+// in different orders.
+func lockForPrivacy(ctx context.Context, tx *sql.Tx, by *int64, repo string, arg int64) error {
+	if err := lockRows(ctx, tx, "KEY SHARE", "users", `id = $1`, by); err != nil {
+		return err
+	}
+	return lockRows(ctx, tx, "NO KEY UPDATE", "repositories", repo, arg)
+}
+
 // AddBranch must run before the ref is written: a row without its ref hides nothing, a ref without its row is public.
 // It returns what RemoveBranch needs. A pull request that is on a list already stays there: the name of a deleted branch
 // is free, so whoever takes it must not take its pull requests.
 func (s *InviteListStore) AddBranch(ctx context.Context, repoID int64, name string, listID int64, createdBy *int64) ([]PullBefore, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, fmt.Errorf("private branch add: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := lockForPrivacy(ctx, tx, createdBy, `id = $1`, repoID); err != nil {
+		return nil, fmt.Errorf("private branch add: %w", err)
+	}
 	// One statement, so the repository is strict in the same instant that it has a private branch. An open pull request
 	// can already name the branch, from before it was deleted or from before it ever existed.
-	rows, err := s.db.QueryContext(ctx,
+	rows, err := tx.QueryContext(ctx,
 		`WITH strict AS (
 		     UPDATE repositories SET private_refs_since = NOW() WHERE id = $1 AND private_refs_since IS NULL
 		 ), before AS (
 		     SELECT id, head_list_id, base_list_id FROM pull_requests
-		     WHERE repo_id = $1 AND state = 'open' AND (head_branch = $2 OR base_branch = $2) FOR UPDATE
+		     WHERE repo_id = $1 AND state = 'open' AND (head_branch = $2 OR base_branch = $2) ORDER BY id FOR UPDATE
 		 ), pulls AS (
 		     UPDATE pull_requests pr
 		     SET head_list_id = CASE WHEN pr.head_branch = $2 AND `+headIsHere("pr")+` THEN COALESCE(pr.head_list_id, $3) ELSE pr.head_list_id END,
@@ -76,7 +93,7 @@ func (s *InviteListStore) AddBranch(ctx context.Context, repoID int64, name stri
 		 ), made AS (
 		     INSERT INTO private_branches (repo_id, name, list_id, created_by) VALUES ($1, $2, $3, $4)
 		 )
-		 SELECT id, head_list_id, base_list_id FROM before`,
+		 SELECT id, head_list_id, base_list_id FROM before ORDER BY id`,
 		repoID, name, listID, createdBy)
 	var before []PullBefore
 	if err == nil {
@@ -95,6 +112,9 @@ func (s *InviteListStore) AddBranch(ctx context.Context, repoID int64, name stri
 		return nil, ErrBranchAlreadyPrivate
 	}
 	if err != nil {
+		return nil, fmt.Errorf("private branch add: %w", err)
+	}
+	if err := tx.Commit(); err != nil {
 		return nil, fmt.Errorf("private branch add: %w", err)
 	}
 	return before, nil
@@ -121,6 +141,9 @@ func (s *InviteListStore) RemoveBranch(ctx context.Context, repoID int64, name s
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
+	if err := lockForPrivacy(ctx, tx, nil, `id = $1`, repoID); err != nil {
+		return fmt.Errorf("private branch remove: %w", err)
+	}
 	var list int64
 	if err := tx.QueryRowContext(ctx, `DELETE FROM private_branches WHERE repo_id = $1 AND name = $2 AND deleted_at IS NULL RETURNING list_id`, repoID, name).Scan(&list); err != nil {
 		return fmt.Errorf("private branch remove: %w", err)
@@ -364,12 +387,20 @@ type InviteListMember struct {
 	// Empty once the account that invited is deleted.
 	InvitedBy string
 	Creator   bool
+	// Whether they wrote a pull request or created a branch that the list hides.
+	HasWork bool
+}
+
+// hasWorkOn holds for somebody whom removal from the list would keep from their own work.
+func hasWorkOn(list, user string) string {
+	return `(EXISTS (SELECT 1 FROM pull_requests wp WHERE wp.author_id = ` + user + ` AND ` + list + ` IN (wp.head_list_id, wp.base_list_id))
+	      OR EXISTS (SELECT 1 FROM private_branches wb WHERE wb.list_id = ` + list + ` AND wb.created_by = ` + user + ` AND wb.deleted_at IS NULL))`
 }
 
 // Members returns the creators too, first on their list.
 func (s *InviteListStore) Members(ctx context.Context, listIDs []int64) ([]InviteListMember, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT list_id, user_id, username, invited_by, creator FROM (
+		`SELECT list_id, user_id, username, invited_by, creator, `+hasWorkOn("p.list_id", "p.user_id")+` FROM (
 		     SELECT l.id AS list_id, u.id AS user_id, u.username, '' AS invited_by, TRUE AS creator, l.created_at
 		     FROM invite_lists l JOIN users u ON u.id = l.created_by WHERE l.id = ANY($1)
 		     UNION ALL
@@ -385,7 +416,7 @@ func (s *InviteListStore) Members(ctx context.Context, listIDs []int64) ([]Invit
 	var out []InviteListMember
 	for rows.Next() {
 		var m InviteListMember
-		if err := rows.Scan(&m.ListID, &m.UserID, &m.Username, &m.InvitedBy, &m.Creator); err != nil {
+		if err := rows.Scan(&m.ListID, &m.UserID, &m.Username, &m.InvitedBy, &m.Creator, &m.HasWork); err != nil {
 			return nil, fmt.Errorf("invite list members scan: %w", err)
 		}
 		out = append(out, m)
@@ -393,8 +424,11 @@ func (s *InviteListStore) Members(ctx context.Context, listIDs []int64) ([]Invit
 	return out, rows.Err()
 }
 
-func (s *InviteListStore) RemoveMember(ctx context.Context, listID, userID int64) (bool, error) {
-	res, err := s.db.ExecContext(ctx, `DELETE FROM invite_list_members WHERE list_id = $1 AND user_id = $2`, listID, userID)
+// RemoveMember keeps somebody who has work on the list, unless evenWithWork is set.
+func (s *InviteListStore) RemoveMember(ctx context.Context, listID, userID int64, evenWithWork bool) (bool, error) {
+	res, err := s.db.ExecContext(ctx,
+		`DELETE FROM invite_list_members m WHERE m.list_id = $1 AND m.user_id = $2 AND ($3 OR NOT `+hasWorkOn("m.list_id", "m.user_id")+`)`,
+		listID, userID, evenWithWork)
 	if err != nil {
 		return false, fmt.Errorf("invite list remove member: %w", err)
 	}
@@ -493,6 +527,9 @@ func (s *InviteListStore) MakeVisible(ctx context.Context, listID int64) ([]stri
 		return nil, err
 	}
 	defer func() { _ = tx.Rollback() }()
+	if err := lockForPrivacy(ctx, tx, nil, `id = (SELECT repo_id FROM invite_lists WHERE id = $1)`, listID); err != nil {
+		return nil, fmt.Errorf("invite list make visible: %w", err)
+	}
 	rows, err := tx.QueryContext(ctx, `DELETE FROM private_branches WHERE list_id = $1 AND deleted_at IS NULL RETURNING name`, listID)
 	if err != nil {
 		return nil, fmt.Errorf("invite list make visible: %w", err)
@@ -502,8 +539,9 @@ func (s *InviteListStore) MakeVisible(ctx context.Context, listID int64) ([]stri
 		return nil, fmt.Errorf("invite list make visible: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx,
-		`UPDATE pull_requests SET head_list_id = NULLIF(head_list_id, $1), base_list_id = NULLIF(base_list_id, $1), auto_merge_publish_to = NULL
-		 WHERE state = 'open' AND $1 IN (head_list_id, base_list_id)`, listID); err != nil {
+		`WITH locked AS (`+pullsByID(`state = 'open' AND $1 IN (head_list_id, base_list_id)`)+`)
+		 UPDATE pull_requests pr SET head_list_id = NULLIF(head_list_id, $1), base_list_id = NULLIF(base_list_id, $1), auto_merge_publish_to = NULL
+		 FROM locked WHERE pr.id = locked.id`, listID); err != nil {
 		return nil, fmt.Errorf("invite list open pulls: %w", err)
 	}
 	if _, err := tx.ExecContext(ctx,
@@ -582,24 +620,63 @@ func (s *InviteListStore) BranchesAbove(ctx context.Context, repoID int64, branc
 	return names, nil
 }
 
-// PushedBy returns which of the branches the user pushed to while they were visible.
-func (s *InviteListStore) PushedBy(ctx context.Context, repoID, userID int64, branches []string) (map[string]bool, error) {
+// BranchMoved keeps branch_pushers in step with one move of a branch. from is empty for a new branch and to for a deleted
+// one; userID is 0 for a deploy key. A move that the row doesn't lead up to removes it, so that somebody else's push stays
+// known after a force push back.
+func (s *InviteListStore) BranchMoved(ctx context.Context, repoID, userID int64, branch, from, to string) error {
+	var err error
+	switch {
+	case to == "" || userID == 0:
+		_, err = s.db.ExecContext(ctx, `DELETE FROM branch_pushers WHERE repo_id = $1 AND branch = $2`, repoID, branch)
+	case from == "":
+		_, err = s.db.ExecContext(ctx,
+			`INSERT INTO branch_pushers (user_id, repo_id, branch, tip) VALUES ($1, $2, $3, $4)
+			 ON CONFLICT (repo_id, branch) DO UPDATE SET user_id = EXCLUDED.user_id, tip = EXCLUDED.tip`, userID, repoID, branch, to)
+	default:
+		_, err = s.db.ExecContext(ctx,
+			`WITH others AS (DELETE FROM branch_pushers WHERE repo_id = $2 AND branch = $3 AND (user_id <> $1 OR tip <> $4))
+			 UPDATE branch_pushers SET tip = $5 WHERE repo_id = $2 AND branch = $3 AND user_id = $1 AND tip = $4`,
+			userID, repoID, branch, from, to)
+	}
+	if err != nil {
+		return fmt.Errorf("branch moved: %w", err)
+	}
+	return nil
+}
+
+// SolePusherTips returns the commit that each of the branches has to be at for the user to be its only pusher.
+func (s *InviteListStore) SolePusherTips(ctx context.Context, repoID, userID int64, branches []string) (map[string]string, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT DISTINCT e.payload->>'branch' FROM events e
-		 WHERE e.repo_id = $1 AND e.actor_id = $2 AND e.event_type = 'push' AND e.payload->>'branch' = ANY($3)`,
-		repoID, userID, branches)
+		`SELECT branch, tip FROM branch_pushers WHERE repo_id = $1 AND user_id = $2 AND branch = ANY($3)`, repoID, userID, notNilNames(branches))
 	if err != nil {
-		return nil, fmt.Errorf("branches pushed by: %w", err)
+		return nil, fmt.Errorf("sole pusher: %w", err)
 	}
-	names, err := scanNames(rows)
+	defer func() { _ = rows.Close() }()
+	tips := map[string]string{}
+	for rows.Next() {
+		var branch, tip string
+		if err := rows.Scan(&branch, &tip); err != nil {
+			return nil, fmt.Errorf("sole pusher scan: %w", err)
+		}
+		tips[branch] = tip
+	}
+	return tips, rows.Err()
+}
+
+// HidesOthersPulls reports whether hiding the branches would hide a pull request that somebody else wrote. openOnly is
+// for a new branch, which takes only the open ones along.
+func (s *InviteListStore) HidesOthersPulls(ctx context.Context, repoID, userID int64, branches []string, openOnly bool) (bool, error) {
+	var found bool
+	err := s.db.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM pull_requests pr
+		 WHERE pr.repo_id = $1 AND (pr.author_id <> $2 OR pr.imported_author_id IS NOT NULL) AND (pr.state = 'open' OR NOT $4)
+		   AND (pr.base_branch = ANY($3) AND pr.base_list_id IS NULL
+		     OR pr.head_branch = ANY($3) AND pr.head_list_id IS NULL AND pr.state <> 'merged' AND `+headIsHere("pr")+`))`,
+		repoID, userID, branches, openOnly).Scan(&found)
 	if err != nil {
-		return nil, fmt.Errorf("branches pushed by: %w", err)
+		return false, fmt.Errorf("others' pulls: %w", err)
 	}
-	pushed := make(map[string]bool, len(names))
-	for _, n := range names {
-		pushed[n] = true
-	}
-	return pushed, nil
+	return found, nil
 }
 
 // BasesOf returns the bases of the open pull requests from the branches.
@@ -626,6 +703,9 @@ func (s *InviteListStore) MakePrivate(ctx context.Context, repoID, listID, creat
 		return 0, nil, err
 	}
 	defer func() { _ = tx.Rollback() }()
+	if err := lockForPrivacy(ctx, tx, &createdBy, `id = $1`, repoID); err != nil {
+		return 0, nil, fmt.Errorf("make private: %w", err)
+	}
 	if listID == 0 {
 		if err := tx.QueryRowContext(ctx, `INSERT INTO invite_lists (repo_id, created_by) VALUES ($1, $2) RETURNING id`, repoID, createdBy).Scan(&listID); err != nil {
 			return 0, nil, fmt.Errorf("make private, list: %w", err)
@@ -643,6 +723,10 @@ func (s *InviteListStore) MakePrivate(ctx context.Context, repoID, listID, creat
 	}
 	if err != nil {
 		return 0, nil, fmt.Errorf("make private, branches: %w", err)
+	}
+	// Rows of a former default branch, which the next index run would remove.
+	if _, err := tx.ExecContext(ctx, `DELETE FROM code_search_index WHERE repo_id = $1 AND ref = ANY($2)`, repoID, branches); err != nil {
+		return 0, nil, fmt.Errorf("make private, code search: %w", err)
 	}
 	// A pull request's Run follows the pull request.
 	if _, err := tx.ExecContext(ctx,
@@ -670,11 +754,12 @@ func (s *InviteListStore) MakePrivate(ctx context.Context, repoID, listID, creat
 	// A merged pull request into a branch still shows commits of it. One merged from it shows what its base shows. One that
 	// is on a list was hidden with an earlier branch of the name, and stays with the people of that one.
 	rows, err := tx.QueryContext(ctx,
-		`WITH hidden AS (
+		`WITH locked AS (`+pullsByID(`repo_id = $1 AND (base_branch = ANY($2) OR state <> 'merged' AND head_branch = ANY($2) AND `+headIsHere("pull_requests")+`)`)+`
+		 ), hidden AS (
 		     UPDATE pull_requests pr
 		     SET head_list_id = CASE WHEN state <> 'merged' AND head_branch = ANY($2) AND `+headIsHere("pr")+` THEN COALESCE(head_list_id, $3) ELSE head_list_id END,
 		         base_list_id = CASE WHEN base_branch = ANY($2) THEN COALESCE(base_list_id, $3) ELSE base_list_id END, auto_merge_publish_to = NULL
-		     WHERE repo_id = $1 AND (base_branch = ANY($2) OR state <> 'merged' AND head_branch = ANY($2) AND `+headIsHere("pr")+`)
+		     FROM locked WHERE pr.id = locked.id
 		     RETURNING number, author_id, state
 		 ), events_of_pulls AS (
 		     DELETE FROM events e USING hidden h

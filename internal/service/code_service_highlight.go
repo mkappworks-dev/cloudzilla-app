@@ -20,9 +20,7 @@ const (
 )
 
 // HighlightDiffs fills DiffLine.HTML for files. It highlights each side's
-// whole blob, since a hunk can begin inside a block comment or string. It is
-// opt-in because GetCommit and GetPullDiff also serve post-receive stats and
-// CODEOWNERS lookups, which must not pay for it.
+// whole blob, since a hunk can begin inside a block comment or string.
 func (s *CodeService) HighlightDiffs(ctx context.Context, v RefView, files []FileDiff) {
 	repo, err := s.openView(ctx, v)
 	if err != nil {
@@ -33,8 +31,14 @@ func (s *CodeService) HighlightDiffs(ctx context.Context, v RefView, files []Fil
 }
 
 func highlightDiffsIn(repo *gogit.Repository, files []FileDiff) {
-	budget := highlight.NewBudget(diffHighlightBytes, diffHighlightTime)
+	highlightWithin(highlight.NewBudget(diffHighlightBytes, diffHighlightTime), repo, files)
+}
+
+func highlightWithin(budget *highlight.Budget, repo *gogit.Repository, files []FileDiff) {
 	for i := range files {
+		if budget.Over() {
+			return
+		}
 		f := &files[i]
 		if f.IsBinary || len(f.Hunks) == 0 {
 			continue

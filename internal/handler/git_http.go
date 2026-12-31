@@ -23,6 +23,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/metrics"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/requester"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
@@ -395,6 +396,7 @@ func (h *Handler) GitReceivePack(w http.ResponseWriter, r *http.Request) {
 	if !ok || !h.gitCanPush(w, r, repo, gu) {
 		return
 	}
+	r = r.WithContext(requester.WithUser(r.Context(), gu.ID))
 	refs, ok := h.gitRefView(w, r, repo, gu, job)
 	if !ok {
 		return

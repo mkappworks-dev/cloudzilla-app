@@ -89,19 +89,19 @@ func (h *Handler) DisableTOTP(w http.ResponseWriter, r *http.Request) {
 		refuseSettingsForm(w, r, totpDisableFormError, "security", "totp_missing_code")
 		return
 	}
-	if _, err := h.Services.Reauth.Confirm(r.Context(), claims.UserID, confirmationFrom(r)); err != nil {
+	u, err := h.Services.Reauth.Confirm(r.Context(), claims.UserID, confirmationFrom(r))
+	if err != nil {
 		redirectReauthRefusal(w, r, claims.UserID, err, totpDisableFormError, "security")
 		return
 	}
-
-	if passkey != "" {
-		if err := h.Services.TOTP.TurnOff(r.Context(), claims.UserID); err != nil {
-			slog.Error("turn off two-factor", "user_id", claims.UserID, "error", err)
-			refuseSettingsForm(w, r, totpDisableFormError, "security", "reauth_error")
-			return
-		}
-	} else if err := h.Services.TOTP.Disable(r.Context(), claims.UserID, code); err != nil {
+	// Confirm checks the code only for an account that has 2FA on.
+	if passkey == "" && !u.TOTPEnabled {
 		refuseSettingsForm(w, r, totpDisableFormError, "security", "totp_invalid_code")
+		return
+	}
+	if err := h.Services.TOTP.TurnOff(r.Context(), claims.UserID); err != nil {
+		slog.Error("turn off two-factor", "user_id", claims.UserID, "error", err)
+		refuseSettingsForm(w, r, totpDisableFormError, "security", "reauth_error")
 		return
 	}
 	redirectAfterSave(w, r, "/settings#security")
@@ -133,7 +133,7 @@ func (h *Handler) VerifyTOTP(w http.ResponseWriter, r *http.Request) {
 
 	refuse := func(msg string) {
 		data := h.totpVerifyData(r, userID, next)
-		data.Error = msg
+		data.Error, data.BackupCode = msg, r.PostForm.Has("backup_code")
 		h.render(w, r, pages.TOTPVerify(data))
 	}
 	var detail map[string]any
@@ -149,7 +149,12 @@ func (h *Handler) VerifyTOTP(w http.ResponseWriter, r *http.Request) {
 		detail = map[string]any{"second_factor": "passkey"}
 	} else if err := h.Services.Reauth.CheckSecondFactor(r.Context(), userID, r.FormValue("code"), r.FormValue("backup_code")); err != nil {
 		msg := "Invalid code. Please try again."
+		if r.PostForm.Has("backup_code") {
+			msg = "That backup code is wrong or was used before. Each one works once."
+		}
 		switch {
+		case errors.Is(err, service.ErrCodeUsed):
+			msg = "Each code works once. Wait for the next one in your authenticator app."
 		case errors.Is(err, service.ErrReauthThrottled):
 			msg = tooManyCodes(h.passkeyOriginFor(r, userID) != "")
 			slog.Warn("two-factor sign-in throttled", "user_id", userID)

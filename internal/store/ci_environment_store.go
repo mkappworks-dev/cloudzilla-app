@@ -9,9 +9,11 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
-type CIEnvironmentStore struct{ db *sql.DB }
+type CIEnvironmentStore struct{ db txConn }
 
-func NewCIEnvironmentStore(db *sql.DB) *CIEnvironmentStore { return &CIEnvironmentStore{db: db} }
+func NewCIEnvironmentStore(db *sql.DB) *CIEnvironmentStore {
+	return &CIEnvironmentStore{db: txConn{db}}
+}
 
 const environmentColumns = `e.id, e.repo_id, e.name, e.wait_minutes, e.require_review, e.block_self_approval,
 	e.allow_admin_bypass, e.restrict_refs, e.branch_patterns, e.tag_patterns, e.created_at, e.updated_at,

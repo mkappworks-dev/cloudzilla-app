@@ -259,6 +259,28 @@ func TestPrivateAlert_AHistoryScanKeepsTheList(t *testing.T) {
 	}
 }
 
+func TestPrivateAlert_AHistoryScanFilesTheSameFileOnBothSides(t *testing.T) {
+	p, _, _ := newPushedRepo(t)
+	ctx := context.Background()
+	author := service.GitAuthor{Name: "Tester", Email: "tester@example.com"}
+	for _, branch := range []string{hiddenBranch, "main"} {
+		if _, err := p.svc.Code.CommitFile(ctx, service.FullView(p.repo), branch, "leak.env", []byte("key="+leakedKey+"\n"), author, "leak"); err != nil {
+			t.Fatal(err)
+		}
+		// Commit dates are whole seconds, and the hidden commit has to come first.
+		time.Sleep(1100 * time.Millisecond)
+	}
+	if _, incomplete, err := p.svc.SecretScan.ScanRepo(ctx, p.repo); err != nil || incomplete {
+		t.Fatal(incomplete, err)
+	}
+	if !p.alertShown(p.stranger) {
+		t.Error("the alert of the visible commit is hidden")
+	}
+	if n := p.scan(`SELECT COUNT(*) FROM secret_scan_locations l JOIN secret_scan_alerts a ON a.id = l.alert_id WHERE a.repo_id = $1 AND l.list_id = $2`, p.repo.ID, p.list.ID); n != 1 {
+		t.Errorf("%d locations on the branch's list, want 1", n)
+	}
+}
+
 func (p *privateRepo) counted(user int64) int {
 	p.t.Helper()
 	return p.scan(`SELECT COALESCE(SUM(commit_count), 0) FROM commit_day_counts WHERE repo_id = $1 AND user_id = $2`, p.repo.ID, user)
@@ -415,7 +437,7 @@ func TestPrivatePull_IsLeftOutOfAnExportOnceUninvited(t *testing.T) {
 	if got := exported(); !strings.Contains(got, hiddenBranch) || !strings.Contains(got, "a word") {
 		t.Fatalf("an invited person's export lacks their own work: %s", got)
 	}
-	p.want(p.send(http.MethodDelete, member, nil, p.invited), http.StatusOK, "uninvite")
+	p.want(p.send(http.MethodDelete, member, nil, p.owner), http.StatusOK, "uninvite")
 	if got := exported(); got != `{"comments":null,"pulls":null}` {
 		t.Errorf("the export of somebody no longer invited holds %s", got)
 	}

@@ -197,7 +197,7 @@ func TestTOTPRoutes_EnableThenDisable(t *testing.T) {
 	if got := profileError(t, missing); got != "totp_missing_code" {
 		t.Errorf("missing code: profile_error = %q", got)
 	}
-	good := testutil.TOTPCode(t, secret)
+	good := testutil.NextTOTPCode(t, secret)
 	wrongPassword := e.post("/api/v1/user/totp/disable", e.session, url.Values{"code": {good}, "password": {"nope"}}, false)
 	if got := profileError(t, wrongPassword); got != "reauth_failed" {
 		t.Errorf("wrong password: profile_error = %q", got)
@@ -293,6 +293,8 @@ func TestTOTPRoutes_VerifyCodeStartsSessionAndClearsPending(t *testing.T) {
 	}
 }
 
+const backupCodeRefusal = "That backup code is wrong or was used before. Each one works once."
+
 func TestTOTPRoutes_VerifyWrongCodeRerendersWithError(t *testing.T) {
 	e := newTOTPEnv(t)
 	testutil.EnableTOTP(t, e.db, e.userID)
@@ -302,8 +304,12 @@ func TestTOTPRoutes_VerifyWrongCodeRerendersWithError(t *testing.T) {
 	if _, ok := cookieValue(rr, "cz_token"); ok {
 		t.Error("a session cookie was issued for a wrong code")
 	}
+	if strings.Contains(rr.Body.String(), "<details open") {
+		t.Error("a wrong authenticator code opened the backup-code form")
+	}
 	rr = e.verify(url.Values{"backup_code": {"deadbeef"}}, e.pending(t))
-	bodyHas(t, rr, "Invalid code")
+	bodyHas(t, rr, backupCodeRefusal)
+	bodyHas(t, rr, "<details open")
 }
 
 func TestTOTPRoutes_VerifyThrottlesAfterRepeatedFailures(t *testing.T) {
@@ -339,7 +345,8 @@ func TestTOTPRoutes_BackupCodeWorksOnce(t *testing.T) {
 	}
 	rr = e.verify(url.Values{"backup_code": {raw[0]}}, e.pending(t))
 	wantStatus(t, rr, http.StatusOK)
-	bodyHas(t, rr, "Invalid code")
+	bodyHas(t, rr, backupCodeRefusal)
+	bodyHas(t, rr, "<details open")
 }
 
 func TestTOTPRoutes_VerifyRefusesSuspendedAccount(t *testing.T) {

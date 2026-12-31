@@ -326,8 +326,8 @@ func TestAfterWebCommit_HistoryScanFindsWhatTheScanAfterThePushMissed(t *testing
 		t.Fatalf("%d alerts from a scan that failed, want 0", got)
 	}
 
-	if state, _, err := f.svcs.SecretScan.ScanState(context.Background(), f.repo.ID); err != nil || state != "pending" {
-		t.Fatalf("history scan = %q, %v, want it queued", state, err)
+	if scan, err := f.svcs.SecretScan.HistoryScan(context.Background(), f.repo.ID); err != nil || scan.State != "pending" {
+		t.Fatalf("history scan = %q, %v, want it queued", scan.State, err)
 	}
 	if _, _, err := f.svcs.SecretScan.ScanRepo(context.Background(), f.repo); err != nil {
 		t.Fatal(err)

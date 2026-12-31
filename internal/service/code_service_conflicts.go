@@ -8,6 +8,7 @@ import (
 	"io"
 	"maps"
 	"slices"
+	"strings"
 	"time"
 
 	gogit "github.com/go-git/go-git/v5"
@@ -28,6 +29,9 @@ const (
 const (
 	maxResolvableBytes = 1 << 20
 	maxResolvableFiles = 50
+	// Of the text files together, all three versions counted.
+	maxResolvableTotalBytes = 20 << 20
+	maxResolvableTotalLines = 500_000
 )
 
 // Head is the pull request's head branch and Base the branch it merges into; their blobs are the zero hash where the
@@ -66,10 +70,10 @@ func (s *CodeService) PullConflicts(ctx context.Context, v RefView, base, head s
 	if err != nil {
 		return PullConflicts{}, err
 	}
-	return pullConflictsAt(repo, baseCommit, headCommit)
+	return pullConflictsAt(ctx, repo, baseCommit, headCommit)
 }
 
-func pullConflictsAt(repo *gogit.Repository, baseCommit, headCommit *object.Commit) (PullConflicts, error) {
+func pullConflictsAt(ctx context.Context, repo *gogit.Repository, baseCommit, headCommit *object.Commit) (PullConflicts, error) {
 	out := PullConflicts{BaseTip: baseCommit.Hash, HeadTip: headCommit.Hash}
 	mb, err := findMergeBase(repo, baseCommit, headCommit)
 	if errors.Is(err, ErrNoCommonAncestor) {
@@ -79,13 +83,13 @@ func pullConflictsAt(repo *gogit.Repository, baseCommit, headCommit *object.Comm
 	if err != nil {
 		return out, err
 	}
-	return conflictsBetween(repo, mb, baseCommit, headCommit)
+	return conflictsBetween(ctx, repo, mb, baseCommit, headCommit)
 }
 
 // conflictsBetween is pullConflictsAt with the merge base given: a replayed commit's is its own parent.
-func conflictsBetween(repo *gogit.Repository, mb, baseCommit, headCommit *object.Commit) (PullConflicts, error) {
+func conflictsBetween(ctx context.Context, repo *gogit.Repository, mb, baseCommit, headCommit *object.Commit) (PullConflicts, error) {
 	out := PullConflicts{BaseTip: baseCommit.Hash, HeadTip: headCommit.Hash}
-	_, conflicts, err := mergeFilesDetailed(mb, baseCommit, headCommit)
+	conflicts, sides, err := conflictingFiles(ctx, repo, mb, baseCommit, headCommit)
 	if err != nil {
 		return out, err
 	}
@@ -93,12 +97,18 @@ func conflictsBetween(repo *gogit.Repository, mb, baseCommit, headCommit *object
 		out.Unresolvable = Unresolvable{Cause: "more than 50 files conflict"}
 		return out, nil
 	}
-	sides, err := flattenSides(mb, baseCommit, headCommit)
-	if err != nil {
-		return out, err
-	}
+	ctx, free := HoldDiffSlot(ctx)
+	defer free()
+	b := &conflictBudget{ctx: ctx, bytes: maxResolvableTotalBytes, lines: maxResolvableTotalLines}
 	for _, p := range conflicts {
-		f, cause, err := classifyConflict(repo, p, sides)
+		if err := ctx.Err(); err != nil {
+			return out, err
+		}
+		f, cause, err := b.classify(repo, p, sides)
+		if errors.Is(err, errConflictsTooLarge) {
+			out.Files, out.Unresolvable = nil, Unresolvable{Cause: "the conflicting files are too large together"}
+			return out, nil
+		}
 		if err != nil {
 			return out, err
 		}
@@ -111,44 +121,78 @@ func conflictsBetween(repo *gogit.Repository, mb, baseCommit, headCommit *object
 	return out, nil
 }
 
-type conflictSides struct{ mb, head, base map[string]mergeFile }
-
-func flattenSides(mb, baseCommit, headCommit *object.Commit) (conflictSides, error) {
-	var s conflictSides
-	for _, x := range []struct {
-		c   *object.Commit
-		dst *map[string]mergeFile
-	}{{mb, &s.mb}, {headCommit, &s.head}, {baseCommit, &s.base}} {
-		tree, err := x.c.Tree()
-		if err != nil {
-			return s, err
-		}
-		if *x.dst, err = flattenTree(tree); err != nil {
-			return s, err
-		}
+// conflictingFiles returns the paths that conflict and, when there are few enough to resolve, what each side has there.
+// Comparing their contents can take long, so that is left to the caller, without the merge slot.
+func conflictingFiles(ctx context.Context, repo *gogit.Repository, mb, baseCommit, headCommit *object.Commit) ([]string, conflictSides, error) {
+	free, err := mergeSlot(ctx, 0)
+	if err != nil {
+		return nil, conflictSides{}, err
 	}
-	return s, nil
+	defer free()
+	_, conflicts, err := mergeFilesDetailed(ctx, repo, mb, baseCommit, headCommit)
+	if err != nil || len(conflicts) > maxResolvableFiles {
+		return conflicts, conflictSides{}, err
+	}
+	all, err := mergeSides(ctx, repo, mb, baseCommit, headCommit)
+	if err != nil {
+		return nil, conflictSides{}, err
+	}
+	at := func(files map[string]mergeFile) map[string]mergeFile {
+		few := map[string]mergeFile{}
+		for _, p := range conflicts {
+			if f, ok := files[p]; ok {
+				few[p] = f
+			}
+		}
+		return few
+	}
+	return conflicts, conflictSides{mb: at(all.mb), head: at(all.head), base: at(all.base)}, nil
 }
 
-// classifyConflict returns the file, or a non-empty cause when the browser can't resolve it.
-func classifyConflict(repo *gogit.Repository, p string, s conflictSides) (ConflictFile, string, error) {
+type conflictSides struct{ mb, head, base map[string]mergeFile }
+
+var errConflictsTooLarge = errors.New("the conflicting files are too large together")
+
+// conflictBudget is shared by the conflicting files of one merge.
+type conflictBudget struct {
+	ctx          context.Context
+	bytes, lines int
+	read         int64
+}
+
+func (b *conflictBudget) spend(texts ...string) error {
+	for _, t := range texts {
+		b.bytes -= len(t)
+		b.lines -= strings.Count(t, "\n")
+	}
+	if b.bytes < 0 || b.lines < 0 {
+		return errConflictsTooLarge
+	}
+	if maxResolvableTotalLines-b.lines > smallDiffLines {
+		return takeDiffSlot(b.ctx)
+	}
+	return nil
+}
+
+// classify returns the file, or a non-empty cause when the browser can't resolve it.
+func (b *conflictBudget) classify(repo *gogit.Repository, p string, s conflictSides) (ConflictFile, string, error) {
 	m, inMB := s.mb[p]
 	h, inHead := s.head[p]
-	b, inBase := s.base[p]
+	bs, inBase := s.base[p]
 	for _, x := range []struct {
 		f  mergeFile
 		ok bool
-	}{{m, inMB}, {h, inHead}, {b, inBase}} {
+	}{{m, inMB}, {h, inHead}, {bs, inBase}} {
 		if x.ok && (x.f.mode == filemode.Symlink || x.f.mode == filemode.Submodule) {
 			return ConflictFile{}, "a symlink or submodule conflicts", nil
 		}
 	}
 	changed := func(side mergeFile, in bool) bool { return in != inMB || in && side != m }
-	if !changed(h, inHead) || !changed(b, inBase) {
+	if !changed(h, inHead) || !changed(bs, inBase) {
 		return ConflictFile{}, "a file against a directory conflicts", nil
 	}
 
-	f := ConflictFile{Path: p, MergeBaseBlob: m.hash, HeadBlob: h.hash, BaseBlob: b.hash, HeadMode: h.mode, BaseMode: b.mode}
+	f := ConflictFile{Path: p, MergeBaseBlob: m.hash, HeadBlob: h.hash, BaseBlob: bs.hash, HeadMode: h.mode, BaseMode: bs.mode}
 	switch {
 	case !inHead && !inBase:
 		f.Kind, f.MergedAutomatically = ConflictModifyDelete, true
@@ -164,14 +208,14 @@ func classifyConflict(repo *gogit.Repository, p string, s conflictSides) (Confli
 	if f.HeadSize, err = blobSize(repo, h.hash); err != nil {
 		return f, "", err
 	}
-	if f.BaseSize, err = blobSize(repo, b.hash); err != nil {
+	if f.BaseSize, err = blobSize(repo, bs.hash); err != nil {
 		return f, "", err
 	}
 	switch {
-	case h == b:
+	case h == bs:
 		f.Kind, f.MergedAutomatically = ConflictText, true
 		return f, "", nil
-	case h.mode != b.mode:
+	case h.mode != bs.mode:
 		f.Kind = ConflictMode
 		return f, "", nil
 	}
@@ -181,8 +225,18 @@ func classifyConflict(repo *gogit.Repository, p string, s conflictSides) (Confli
 			return f, "", err
 		}
 	}
-	oversize := max(f.HeadSize, f.BaseSize, mbSize) > maxResolvableBytes
-	mbText, headText, baseText, binary, err := readTexts(repo, m.hash, inMB, h.hash, b.hash)
+	largest := max(f.HeadSize, f.BaseSize, mbSize)
+	if largest > maxDiffFileBytes {
+		// Not read to find out, but one side can be chosen whole all the same.
+		f.Kind = ConflictBinary
+		return f, "", nil
+	}
+	if b.read += f.HeadSize + f.BaseSize + mbSize; b.read > smallDiffBytes {
+		if err := takeDiffSlot(b.ctx); err != nil {
+			return f, "", err
+		}
+	}
+	mbText, headText, baseText, binary, err := readTexts(repo, m.hash, inMB, h.hash, bs.hash)
 	if err != nil {
 		return f, "", err
 	}
@@ -190,8 +244,11 @@ func classifyConflict(repo *gogit.Repository, p string, s conflictSides) (Confli
 		f.Kind = ConflictBinary
 		return f, "", nil
 	}
-	if oversize {
+	if largest > maxResolvableBytes {
 		return f, "a text file is over 1 MiB", nil
+	}
+	if err := b.spend(mbText, headText, baseText); err != nil {
+		return f, "", err
 	}
 	f.Kind = ConflictText
 	f.Chunks = Merge3(mbText, headText, baseText)
@@ -200,11 +257,7 @@ func classifyConflict(repo *gogit.Repository, p string, s conflictSides) (Confli
 }
 
 func blobSize(repo *gogit.Repository, h plumbing.Hash) (int64, error) {
-	blob, err := repo.BlobObject(h)
-	if err != nil {
-		return 0, err
-	}
-	return blob.Size, nil
+	return objectSize(repo.Storer, h)
 }
 
 func readTexts(repo *gogit.Repository, mbHash plumbing.Hash, inMB bool, headHash, baseHash plumbing.Hash) (mb, head, base string, binary bool, err error) {
@@ -282,7 +335,7 @@ func (s *CodeService) ResolvePullConflicts(ctx context.Context, v RefView, base,
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	conflicts, err := pullConflictsAt(repo, baseCommit, headCommit)
+	conflicts, err := pullConflictsAt(ctx, repo, baseCommit, headCommit)
 	if err != nil {
 		return RefUpdate{}, err
 	}
@@ -296,7 +349,7 @@ func (s *CodeService) ResolvePullConflicts(ctx context.Context, v RefView, base,
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	treeHash, err := resolvedTree(repo, mb, baseCommit, headCommit, conflicts.Files, resolutions)
+	treeHash, err := resolvedTree(ctx, repo, mb, baseCommit, headCommit, conflicts.Files, resolutions)
 	if err != nil {
 		return RefUpdate{}, err
 	}
@@ -326,8 +379,13 @@ func (s *CodeService) ResolvePullConflicts(ctx context.Context, v RefView, base,
 }
 
 // resolvedTree is the merge of base and head with each of files settled by its resolution.
-func resolvedTree(repo *gogit.Repository, mb, baseCommit, headCommit *object.Commit, files []ConflictFile, resolutions []ConflictResolution) (plumbing.Hash, error) {
-	sides, err := flattenSides(mb, baseCommit, headCommit)
+func resolvedTree(ctx context.Context, repo *gogit.Repository, mb, baseCommit, headCommit *object.Commit, files []ConflictFile, resolutions []ConflictResolution) (plumbing.Hash, error) {
+	free, err := mergeSlot(ctx, 0)
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	defer free()
+	sides, err := mergeSides(ctx, repo, mb, baseCommit, headCommit)
 	if err != nil {
 		return plumbing.ZeroHash, err
 	}

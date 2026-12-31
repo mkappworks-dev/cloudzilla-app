@@ -32,9 +32,9 @@ templ contributionsSection(data view.ContributionSettings) {
 				@contributionLevel(model.ContributeIssues, "Open issues", "A private issue always needs write access.", data.Levels)
 				@contributionLevel(model.ContributeDiscussions, "Start discussions", "Replying counts as commenting.", data.Levels)
 				@contributionLevel(model.ContributeComments, "Comment and react", "On issues, pull requests and discussions.", data.Levels)
-				@contributionRow("deletion_requests", "Delete what they opened", "Issues, pull requests and discussions. Only administrators can delete.") {
-					<option value="on" selected?={ data.Levels.DeletionRequests }>Authors can ask an administrator</option>
-					<option value="off" selected?={ !data.Levels.DeletionRequests }>Administrators only</option>
+				@contributionRow(contributionDeletionRequests, "Delete what they opened", "Issues, pull requests and discussions. Only administrators can delete.") {
+					<option value="on" selected?={ data.Levels.DeletionRequests }>{ deletionRequestsLabel(true) }</option>
+					<option value="off" selected?={ !data.Levels.DeletionRequests }>{ deletionRequestsLabel(false) }</option>
 				}
 			</div>
 			<div class="flex justify-end pt-4">
@@ -163,11 +163,32 @@ templ deletionRequests(data view.ContributionSettings) {
 	</div>
 }
 
+const contributionDeletionRequests = "deletion_requests"
+
+func contributionLevelLabel(l model.ContributionLevel) string {
+	switch l {
+	case model.ContributionEveryone:
+		return "Everyone who can read"
+	case model.ContributionApproved:
+		return "Write access and approved contributors"
+	case model.ContributionWriters:
+		return "Write access only"
+	}
+	return ""
+}
+
+func deletionRequestsLabel(on bool) string {
+	if on {
+		return "Authors can ask an administrator"
+	}
+	return "Administrators only"
+}
+
 templ contributionLevel(action model.ContributionAction, label, help string, levels model.ContributionLevels) {
 	@contributionRow(string(action), label, help) {
-		<option value="everyone" selected?={ levels.Of(action) == model.ContributionEveryone }>Everyone who can read</option>
-		<option value="approved" selected?={ levels.Of(action) == model.ContributionApproved }>Write access and approved contributors</option>
-		<option value="writers" selected?={ levels.Of(action) == model.ContributionWriters }>Write access only</option>
+		for _, level := range []model.ContributionLevel{model.ContributionEveryone, model.ContributionApproved, model.ContributionWriters} {
+			<option value={ string(level) } selected?={ levels.Of(action) == level }>{ contributionLevelLabel(level) }</option>
+		}
 	}
 }
 

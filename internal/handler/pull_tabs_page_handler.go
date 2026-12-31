@@ -210,7 +210,9 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	}
 	h.hidePullHead(r, pull)
 
-	var loadErrFiles bool
+	r, free := holdDiffSlot(r)
+	defer free()
+	var loadErrFiles, tooLarge bool
 	diff := &service.PRDiffResult{}
 	base, head, rangeKnown := pullDiffRefs(pull)
 	if rangeKnown {
@@ -218,7 +220,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			slog.Warn("pull files: get pull diff failed", "owner", owner, "repo", repoName, "pull_number", number, "error", err)
 			diff = &service.PRDiffResult{}
-			loadErrFiles = true
+			loadErrFiles, tooLarge = true, service.IsTooLarge(err)
 		}
 	}
 
@@ -234,11 +236,13 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var paths []service.DiffPaths
+	filesCount := len(diff.Files)
 	if !loadErrFiles {
-		paths = make([]service.DiffPaths, 0, len(diff.Files))
-	}
-	for _, f := range diff.Files {
-		paths = append(paths, service.DiffPaths{Old: f.OldPath, New: f.DisplayPath()})
+		paths = service.PathsOf(diff.Files)
+	} else if tooLarge {
+		if files, err := h.Services.Code.PullFiles(r.Context(), refs, base, head); err == nil {
+			filesCount = len(files)
+		}
 	}
 	canWrite := viewerID != nil && h.Services.Repo.CanWrite(r.Context(), repo, *viewerID)
 	who := pullViewer{viewer, canWrite, readAt}
@@ -263,7 +267,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case err != nil:
 			slog.Warn("pull files: commit range diff failed", "owner", owner, "repo", repoName, "pull_number", number, "from", commitRange.From, "to", commitRange.To, "error", err)
-			diff, loadErrFiles, threads = &service.PRDiffResult{}, true, nil
+			diff, loadErrFiles, tooLarge, threads = &service.PRDiffResult{}, true, service.IsTooLarge(err), nil
 		case commitRange.Old():
 			threads = nil
 		default:
@@ -356,7 +360,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 
 	chromeCounts.Blockers = blockers
 	chromeCounts.Stack = stackChain(owner, repoName, st, pull, "/files")
-	chromeCounts.FilesCount = len(whole.Files)
+	chromeCounts.FilesCount = filesCount
 
 	h.render(w, h.withAvatars(h.withOfferedNames(r, repo.ID), lineCommentAuthors(rawLineComments)...), pages.PullFiles(view.PullFilesData{
 		BasePage:         h.withRepoSubnav(r.Context(), basePage(r, h.Services), repo, "pull_requests", canManage),
@@ -377,6 +381,7 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		Conflicts:        conflicts,
 		PullChromeCounts: chromeCounts,
 		LoadError:        loadErrFiles,
+		TooLarge:         tooLarge,
 		Unavailable:      !rangeKnown,
 		Symbols:          h.diffSymbols(r.Context(), repo, number),
 	}))
@@ -468,11 +473,11 @@ func (h *Handler) pullChromeCounts(ctx context.Context, refs service.RefView, re
 		}
 	}
 	if own&filesBadge == 0 && rangeKnown {
-		if stats, err := h.Services.Code.PullDiffStats(ctx, refs, base, head); err == nil {
-			c.FilesCount = len(stats.Files)
-			c.SinceReview = h.sinceReview(ctx, refs, owner, repoName, pull, who, stats.Files)
+		if files, err := h.Services.Code.PullFiles(ctx, refs, base, head); err == nil {
+			c.FilesCount = len(files)
+			c.SinceReview = h.sinceReview(ctx, refs, owner, repoName, pull, who, service.PathsOf(files))
 		} else {
-			logFail("pull diff stats", err)
+			logFail("changed files", err)
 			c.SinceReview = h.sinceReview(ctx, refs, owner, repoName, pull, who, nil)
 		}
 	}

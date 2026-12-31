@@ -59,6 +59,14 @@
   // Mock only: ?passkey=1 draws the page for an account that has a passkey, &locked=1 after too many wrong codes.
   var q = new URLSearchParams(location.search);
   document.getElementById('passkey-option').hidden = !q.has('passkey');
+  function backupErr() {
+    showErr('error', 'That backup code is wrong or was used before. Each one works once.');
+    document.querySelector('details').open = true;
+    document.getElementById('backup_code').focus();
+  }
+  // Mock only: ?used=1 after a code that was used before, ?backup=1 after a wrong backup code.
+  if (q.has('used')) showErr('error', 'Each code works once. Wait for the next one in your authenticator app.');
+  if (q.has('backup')) backupErr();
   if (q.has('locked')) showErr('error', 'Too many incorrect codes. Try again in 15 minutes' + (q.has('passkey') ? ', or use a passkey now.' : '.'));
   document.getElementById('passkey-verify').addEventListener('click', function () { location.href = 'home.html'; });
   // Any 6-digit code passes except 000000, which shows the real invalid-code error.
@@ -70,7 +78,7 @@
   });
   document.getElementById('backup-form').addEventListener('submit', function (e) {
     e.preventDefault();
-    if (!document.getElementById('backup_code').value.trim()) { showErr('error', 'Invalid code. Please try again.'); return; }
+    if (!document.getElementById('backup_code').value.trim()) { backupErr(); return; }
     location.href = 'home.html';
   });
 })();

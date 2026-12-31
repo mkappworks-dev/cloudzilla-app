@@ -80,6 +80,49 @@ signature, server-commit and ref-access services.
 Every method that reads a code repository takes a `RefView` (`v`): what one viewer may see of it. A hidden branch, a
 missing one and a hidden SHA are all `ErrRefNotFound`. See [private branches](./private-branches.md#refview).
 
+### Large trees
+
+A method that goes through a whole tree does it with a `walkBudget` (`internal/service/tree_walk.go`): at most 3,000,000
+entries and 256 MiB of paths, stopped with the request. The same folder at two paths counts twice. Past the limit the
+method returns `ErrTreeTooLarge` and never a partial result.
+
+A merge reads only the folders that both sides changed, so the size of the repository doesn't matter to it. Of those it
+takes 500,000 entries and 64 MiB of paths. The server works on two merges at a time, checks and previews included. The
+others wait, a check for at most 10 s.
+
+What happens at the limit:
+
+| Where                                                   | At the limit                                                                                                 |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Commit page, Files tab, compare, New pull request       | The page loads and says so in place of the diff; the API answers 422                                         |
+| `.patch`, `.diff` and zip downloads                     | 413 before the first byte. A zip that fails later breaks the connection, so it can't pass for a complete one |
+| Merge, conflict editor, restack, suggestions, Sync fork | Refused with 422; the merge box says to merge with git                                                       |
+| [Workflow path filters](./ci.md#path-filters)           | The filter matches, so the Workflow runs                                                                     |
+| File finder and command palette                         | They search the first 2,000 files and say so                                                                 |
+| Languages                                               | Not shown                                                                                                    |
+| Contributor and line statistics                         | The commit counts as no lines                                                                                |
+
+A diff holds at most 300,000 changed entries. A moved file whose content didn't change always shows as a rename. A moved
+file that was also edited does only while at most 500 files were added and 500 deleted, and they hold 512 MiB or less;
+past that it shows as one deleted and one added file.
+
+### Large diffs
+
+A diff is read and compared one file at a time (`diffBudget`).
+
+| Limit                                                                   | Past it                                                                                              |
+| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 10,000 files, 100,000 lines with the unchanged ones around them, 20 MiB | A page loads and says so in place of the diff. The API and `.patch` hold more                        |
+| 512 MiB read, both sides together, or 10 s                              | The same on a page, 422 from the API, 413 for `.patch` and `.diff`; statistics count no lines        |
+| One file: 20 MiB on a side, 1,000,000 lines on both together, or 5 s    | The file is listed without its lines, and the API marks it `too_large`; 413 for `.patch` and `.diff` |
+
+Two diffs over 5,000 files, 2 MiB or 20,000 lines are read at a time. Others wait while their request lives; smaller
+ones never do. A page gives its slot back before it is sent, so a slow connection doesn't hold one.
+
+`CodeService.PullFiles` lists the files of a pull request without reading them, so the 300,000 changed entries above are
+its only limit. The code owner check, code owner suggestions, the review import and the counts on the tabs use it. When
+the files can't be listed, the code owner check blocks the merge.
+
 ### Last commit of an entry
 
 `ListEntriesWithLastCommit` caches for 60s per repo ID, resolved commit and dir. A new commit is therefore always listed
@@ -448,9 +491,9 @@ files' `nosniff` and sandbox CSP. The server sets the headers only once the patc
 them. A download counts against the `archive` rate-limit resource and lifts the server's read and write deadlines, as
 the zip does.
 
-A commit whose changed blobs add up to more than 50 MB is refused with a 413, since go-git holds every changed blob in
-memory while it builds the patch. The sum counts both sides and is read from the object headers before any diffing.
-Below that limit, the patch streams to the response rather than being buffered.
+A commit whose changed blobs add up to more than 50 MB is refused with a 413. The sum counts both sides and is read from
+the object headers before any diffing. Every file is compared once before the first byte, for the diffstat and the
+[limits](#large-diffs), and again as the patch streams to the response.
 
 ---
 
@@ -485,8 +528,10 @@ with `gitref.ErrInvalidName`. The create endpoints answer 422. Examples of what 
 - `..`, a space, any of `~^:?*[\`, or `@{`
 - a part that starts with `.` or ends in `.lock`
 - a trailing `.`
-- for branches, a leading `-`, or the name `HEAD` go-git alone would store such a name, and a git client could then fail
-  to clone or fetch. Releases create their tag through `CreateTag`, so the same check backs them.
+- for branches, a leading `-`, or the name `HEAD`
+
+go-git alone would store such a name, and a git client could then fail to clone or fetch. Releases create their tag
+through `CreateTag`, so the same check backs them.
 
 HTMX responses swap `BranchesList` into `#branches-list` or `TagsList` into `#tags-list`, and update that tab's count
 out of band.
@@ -568,8 +613,7 @@ GitHub Dark, the default dark theme, draws on the site background in place of it
 
 - **Where:** `GetBlob` and `GetBlame` fill `CodeLine.HTML`/`BlameLine.HTML`. The gist page and `internal/markdown`
   (fenced blocks in a known language) call `highlight.BlockWithin` against a per-page or per-document `Budget`. Diffs
-  are highlighted only when a page calls `CodeService.HighlightDiffs`: `GetCommit` and `GetPullDiff` also serve
-  post-receive stats and CODEOWNERS, which must not pay for it.
+  are highlighted only when a page calls `CodeService.HighlightDiffs`.
 - **Diffs** highlight both sides' whole blobs and map lines by number, because a hunk can start inside a block comment.
   A line gets HTML only when the blob's line equals `DiffLine.Content`; anything else renders plain.
 - **Caps:** anything past a cap renders plain.

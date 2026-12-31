@@ -19,9 +19,8 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/filemode"
 	gogitdiff "github.com/go-git/go-git/v5/plumbing/format/diff"
 	"github.com/go-git/go-git/v5/plumbing/object"
-	gitdiff "github.com/go-git/go-git/v5/utils/diff"
+	"github.com/go-git/go-git/v5/plumbing/storer"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
-	"github.com/sergi/go-diff/diffmatchpatch"
 )
 
 var ErrPathCollision = errors.New("path collides with an existing entry")
@@ -939,55 +938,94 @@ func (s *CodeService) ArchiveZip(ctx context.Context, v RefView, ref string, w i
 	if err != nil {
 		return fmt.Errorf("resolve ref: %w", err)
 	}
-	tree, err := commit.Tree()
-	if err != nil {
+
+	if err := checkArchiveSize(ctx, repo, commit.TreeHash); err != nil {
 		return err
 	}
 
 	zw := zip.NewWriter(w)
 	prefix := v.name() + "-" + strings.ReplaceAll(ref, "/", "-") + "/"
-	walker := object.NewTreeWalker(tree, true, nil)
-	defer walker.Close()
-	for {
-		name, entry, werr := walker.Next()
-		if werr == io.EOF {
-			break
+	err = newWalkBudget(ctx, repo.Storer).walk(commit.TreeHash, func(path string, e object.TreeEntry) error {
+		if !archived(e) {
+			return nil
 		}
-		if werr != nil {
-			return werr
+		blob, err := repo.BlobObject(e.Hash)
+		if err != nil {
+			return err
 		}
-		if entry.Mode != filemode.Regular && entry.Mode != filemode.Executable {
-			continue
+		fw, err := zw.Create(prefix + path)
+		if err != nil {
+			return err
 		}
-		blob, berr := repo.BlobObject(entry.Hash)
-		if berr != nil {
-			return berr
+		rc, err := blob.Reader()
+		if err != nil {
+			return err
 		}
-		fw, ferr := zw.Create(prefix + name)
-		if ferr != nil {
-			return ferr
-		}
-		rc, rerr := blob.Reader()
-		if rerr != nil {
-			return rerr
-		}
-		if _, cerr := io.Copy(fw, rc); cerr != nil {
-			_ = rc.Close()
-			return cerr
-		}
-		_ = rc.Close()
+		defer func() { _ = rc.Close() }()
+		_, err = io.Copy(fw, rc)
+		return err
+	})
+	if err != nil {
+		return err
 	}
 	return zw.Close()
 }
 
-const maxFileList = 2000
+// Copies of a file count, not the first: that the repository really holds.
+const maxArchiveRepeatedBytes = 10 << 30
 
-func (s *CodeService) ListAllFiles(ctx context.Context, v RefView, ref string) ([]string, error) {
-	files, _, err := s.ListAllFilesTruncated(ctx, v, ref)
-	return files, err
+func archived(e object.TreeEntry) bool {
+	return e.Mode == filemode.Regular || e.Mode == filemode.Executable
 }
 
-func (s *CodeService) ListAllFilesTruncated(ctx context.Context, v RefView, ref string) ([]string, bool, error) {
+// checkArchiveSize refuses before the first byte is sent, while the visitor can still get a message.
+func checkArchiveSize(ctx context.Context, repo *gogit.Repository, tree plumbing.Hash) error {
+	left := int64(maxArchiveRepeatedBytes)
+	seen := repeatedSizes{}
+	return newWalkBudget(ctx, repo.Storer).walk(tree, func(_ string, e object.TreeEntry) error {
+		if !archived(e) {
+			return nil
+		}
+		size, err := seen.next(repo.Storer, e.Hash)
+		if err != nil {
+			return err
+		}
+		if left -= size; left < 0 {
+			return ErrTreeTooLarge
+		}
+		return nil
+	})
+}
+
+// repeatedSizes reads the size of a file only once it comes up a second time.
+type repeatedSizes map[plumbing.Hash]int64
+
+// next returns 0 the first time it gets h, and the size of the file after that.
+func (r repeatedSizes) next(st storer.EncodedObjectStorer, h plumbing.Hash) (int64, error) {
+	const unread = -1
+	size, again := r[h]
+	if !again {
+		r[h] = unread
+		return 0, nil
+	}
+	if size != unread {
+		return size, nil
+	}
+	size, err := objectSize(st, h)
+	if err != nil {
+		return 0, err
+	}
+	r[h] = size
+	return size, nil
+}
+
+const (
+	maxFileList = 2000
+	// Lower than for other walks, because every view of a repository's page lists its files.
+	maxFileListEntries = 100_000
+)
+
+func (s *CodeService) ListAllFiles(ctx context.Context, v RefView, ref string) ([]string, bool, error) {
 	return s.listFiles(ctx, v, ref, maxFileList)
 }
 
@@ -1000,32 +1038,28 @@ func (s *CodeService) listFiles(ctx context.Context, v RefView, ref string, limi
 	if err != nil {
 		return nil, false, err
 	}
-	tree, err := commit.Tree()
+	b := newWalkBudget(ctx, repo.Storer)
+	b.entries = maxFileListEntries
+	var files []string
+	truncated := false
+	err = b.walk(commit.TreeHash, func(path string, e object.TreeEntry) error {
+		if !archived(e) {
+			return nil
+		}
+		// The file past the cap proves truncation, so the walk stops there.
+		if truncated = len(files) == limit; truncated {
+			return storer.ErrStop
+		}
+		files = append(files, path)
+		return nil
+	})
+	if errors.Is(err, ErrTreeTooLarge) {
+		return files, true, nil
+	}
 	if err != nil {
 		return nil, false, err
 	}
-
-	var files []string
-	walker := object.NewTreeWalker(tree, true, nil)
-	defer walker.Close()
-	for {
-		name, entry, werr := walker.Next()
-		if werr == io.EOF {
-			break
-		}
-		if werr != nil {
-			return nil, false, werr
-		}
-		if entry.Mode != filemode.Regular && entry.Mode != filemode.Executable {
-			continue
-		}
-		// The file past the cap proves truncation, so the walk stops there.
-		if len(files) == limit {
-			return files, true, nil
-		}
-		files = append(files, name)
-	}
-	return files, false, nil
+	return files, truncated, nil
 }
 
 type textChunk struct {
@@ -1044,17 +1078,7 @@ func (s *CodeService) DiffContent(ctx context.Context, oldPath, newPath string, 
 
 func diffTexts(old, now string) FileDiff {
 	var fd FileDiff
-	var chunks []gogitdiff.Chunk
-	for _, d := range gitdiff.Do(old, now) {
-		op := gogitdiff.Equal
-		switch d.Type {
-		case diffmatchpatch.DiffDelete:
-			op = gogitdiff.Delete
-		case diffmatchpatch.DiffInsert:
-			op = gogitdiff.Add
-		}
-		chunks = append(chunks, textChunk{d.Text, op})
-	}
+	chunks := lineChunks(old, now, time.Hour)
 	fd.Hunks = buildHunks(chunks)
 	fd.NewLines = newLineCount(chunks)
 	for _, h := range fd.Hunks {

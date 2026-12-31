@@ -80,6 +80,10 @@ At most `lfs.push_check_max_blobs` small blobs (10000 by default) are read per p
 and lets the rest through, so a large first import isn't refused. `0` reads them all, for an instance that would rather
 pay for the read than let a pointer through unchecked.
 
+The check reads a folder that commits share once, and goes through at most 20 million folders per push. Past that it
+refuses the push and asks for fewer commits at a time: unlike the blob limit, pushing in parts always gets past it, so
+nothing goes in unchecked.
+
 `cz-admin lfs prune [--repo owner/name] [--dry-run]` unlinks the objects a Repository linked more than `lfs.gc_grace`
 ago and that no ref's history points to, which is how a deleted branch's files stop counting against quota; the sweep
 then deletes objects nothing links. `lfs.prune_unreferenced: true` runs the same prune daily from the sweep job. It

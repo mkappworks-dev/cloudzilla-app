@@ -139,7 +139,7 @@ func (s *WorkflowRunService) Approve(ctx context.Context, repo *model.Repository
 	if err := s.requireEligible(ctx, repo); err != nil {
 		return err
 	}
-	return s.mutateRun(ctx, repo, number, userID, func(tx *store.WorkflowRunTx, run *model.WorkflowRun) error {
+	return s.mutateRun(ctx, repo, number, userID, func(ctx context.Context, tx *store.WorkflowRunTx, run *model.WorkflowRun) error {
 		ok, err := tx.ApproveRun(ctx, run.ID)
 		if err != nil {
 			return err
@@ -170,7 +170,7 @@ func (s *WorkflowRunService) Cancel(ctx context.Context, repo *model.Repository,
 	if !s.repoSvc.CanWrite(ctx, repo, userID) {
 		return ErrWorkflowForbidden
 	}
-	return s.mutateRun(ctx, repo, number, userID, func(tx *store.WorkflowRunTx, run *model.WorkflowRun) error {
+	return s.mutateRun(ctx, repo, number, userID, func(ctx context.Context, tx *store.WorkflowRunTx, run *model.WorkflowRun) error {
 		if run.Status.Finished() {
 			return ErrRunFinished
 		}
@@ -178,7 +178,7 @@ func (s *WorkflowRunService) Cancel(ctx context.Context, repo *model.Repository,
 	})
 }
 
-func (s *WorkflowRunService) mutateRun(ctx context.Context, repo *model.Repository, number int, userID int64, fn func(*store.WorkflowRunTx, *model.WorkflowRun) error) error {
+func (s *WorkflowRunService) mutateRun(ctx context.Context, repo *model.Repository, number int, userID int64, fn func(context.Context, *store.WorkflowRunTx, *model.WorkflowRun) error) error {
 	v, err := s.code.refAccess.View(ctx, repo, &userID)
 	if err != nil {
 		return err
@@ -187,7 +187,7 @@ func (s *WorkflowRunService) mutateRun(ctx context.Context, repo *model.Reposito
 	if err != nil {
 		return err
 	}
-	return s.runs.InTx(ctx, func(tx *store.WorkflowRunTx) error {
+	return s.runs.InTx(ctx, func(ctx context.Context, tx *store.WorkflowRunTx) error {
 		run, err := tx.LockRun(ctx, found.ID)
 		if err != nil {
 			return err
@@ -195,7 +195,7 @@ func (s *WorkflowRunService) mutateRun(ctx context.Context, repo *model.Reposito
 		if !v.SeesRun(run) {
 			return sql.ErrNoRows
 		}
-		return fn(tx, run)
+		return fn(ctx, tx, run)
 	})
 }
 
@@ -223,7 +223,7 @@ func (s *WorkflowRunService) cancelStaleJob(ctx context.Context, jobID int64) (b
 		return false, err
 	}
 	cancelled := false
-	err = s.runs.InTx(ctx, func(tx *store.WorkflowRunTx) error {
+	err = s.runs.InTx(ctx, func(ctx context.Context, tx *store.WorkflowRunTx) error {
 		run, err := tx.LockRun(ctx, job.RunID)
 		if err != nil {
 			return err
@@ -279,9 +279,9 @@ type JobTokenHashes struct{ Job, Workflow string }
 
 // prepare runs before the commit, and its error rolls the claim back, so a Job whose spec cannot be built stays queued
 // instead of waiting out the lease.
-func (s *WorkflowRunService) ClaimJobFor(ctx context.Context, c model.JobClaim, hashes JobTokenHashes, prepare func(*model.WorkflowJob) error) (*model.WorkflowJob, error) {
+func (s *WorkflowRunService) ClaimJobFor(ctx context.Context, c model.JobClaim, hashes JobTokenHashes, prepare func(context.Context, *model.WorkflowJob) error) (*model.WorkflowJob, error) {
 	var claimed *model.WorkflowJob
-	err := s.runs.InTx(ctx, func(tx *store.WorkflowRunTx) error {
+	err := s.runs.InTx(ctx, func(ctx context.Context, tx *store.WorkflowRunTx) error {
 		job, err := tx.ClaimQueuedJob(ctx, c, jobLease, s.cfg.MaxConcurrentRunsPerRepo)
 		if err != nil || job == nil {
 			return err
@@ -304,7 +304,7 @@ func (s *WorkflowRunService) ClaimJobFor(ctx context.Context, c model.JobClaim, 
 		}
 		claimed = job
 		if prepare != nil {
-			if err := prepare(job); err != nil {
+			if err := prepare(ctx, job); err != nil {
 				return err
 			}
 		}
@@ -386,7 +386,7 @@ func (s *WorkflowRunService) finishJob(ctx context.Context, jobID int64, res job
 	if err != nil {
 		return err
 	}
-	return s.runs.InTx(ctx, func(tx *store.WorkflowRunTx) error {
+	return s.runs.InTx(ctx, func(ctx context.Context, tx *store.WorkflowRunTx) error {
 		run, err := tx.LockRun(ctx, job.RunID)
 		if err != nil {
 			return err

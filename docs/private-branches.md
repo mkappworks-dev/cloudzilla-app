@@ -19,7 +19,9 @@ tag rules and push rules apply unchanged.
 - **Losing access** to the repository puts an invite to sleep. The list says so, and it works again when access returns.
 - **One list for branches built on each other.** Inviting someone shows them every branch on the list, and the dialog
   names those branches.
-- **Who manages a list.** Administrators, and its creator while they can write to the repository.
+- **Who manages a list.** Administrators, and its creator while they can write to the repository. Only an administrator
+  removes someone who wrote a pull request on the list or created one of its branches: they would lose their own work.
+- **In an archived repository** nobody can invite, make visible or reveal. Administrators can still remove people.
 - **Tokens.** A personal access token sees what its owner sees. A deploy key sees visible branches only. A Job sees
   those and the branches on its own Run's list. OAuth apps and Workflow tokens can't manage a list.
 
@@ -30,10 +32,31 @@ tag rules and push rules apply unchanged.
 - **On the first push**: `git push -o private origin fix/login`. It makes the new branches of that push private. On a
   private branch the option changes nothing; for an existing visible branch or a tag, that ref is refused.
 - **On top of a private branch**, a new branch joins its list by itself.
-- **Make private** in a branch's **More** menu hides an existing one with the Stack above it. It needs an administrator,
-  or a writer who created or pushed the branch. Whoever fetched it keeps their copy.
+- **Make private** in a branch's **More** menu hides an existing one with the Stack above it. See
+  [who may](#who-may-make-one-private). Whoever fetched it keeps their copy.
 
-The default branch can't be private, and a pull mirror can't have a private branch.
+The default branch can't be private, nor can a private branch become the default one, and a pull mirror can't have a
+private branch.
+
+### Who may make one private
+
+An administrator can make any branch private except the default one. Any other writer can when all of this holds for the
+branch and for each branch that goes with it:
+
+- **Nobody else pushed it** since it was created. A commit made on the web is a push, and so are **Update branch** and a
+  Stack restack.
+- **Nobody else uses it**: no pull request that somebody else wrote is on it or into it, in any state but merged from
+  it, and it shares no commits with a visible branch that somebody else pushed.
+- **No branch rule matches it.**
+
+A new private branch of a writer is held to the last rule too, however it is made, and is refused while somebody else's
+open pull request uses its name. Restoring a private branch on its own list is not.
+
+`branch_pushers` holds the one person who pushed a branch and the commit they left it at. A missing row, or one with
+another commit, counts as somebody else's push. So a merged pull request and an import leave the branch to
+administrators, and so does having been created before the upgrade to v0.14.0. Deleting and pushing the branch again
+starts over. `InviteListService.PlanPrivate` checks all of it, for the dialog and again under the lock that **Make
+private** holds.
 
 **Make visible** shows every branch on the list with its open pull requests and their Runs. A merged or closed pull
 request stays hidden until somebody who manages the list chooses **Reveal** on its page.
@@ -99,6 +122,20 @@ The first old commit opened by its SHA walks the default branch's history, which
 answer stays in memory and grows with each push, so later ones take under 0.1 s. Fetching and pushing cost the same as
 in any other repository.
 
+## Audit actions
+
+Each entry names the list by its number (`invite_list_id`), never the branch.
+
+| Action                        | When                                                         |
+| ----------------------------- | ------------------------------------------------------------ |
+| `private_branch.create`       | A branch was created as private                              |
+| `private_branch.make_private` | A visible branch became private                              |
+| `private_branch.make_visible` | A list's branches became visible                             |
+| `private_branch.invite`       | Someone was invited (`username`)                             |
+| `private_branch.uninvite`     | Someone was removed (`username`)                             |
+| `private_branch.merge`        | A merge showed private commits to more people                |
+| `pull.reveal`                 | A merged or closed pull request was revealed (`pull_number`) |
+
 ## `RefView`
 
 `internal/service/ref_view.go` holds the one read check. New code that reads Git data, pull requests or Runs goes
@@ -152,11 +189,11 @@ It fails for a route parameter it doesn't know, so a new kind of address needs a
 | `#N` links, linked issues, issue timeline                                    | `pullVisibleTo`; a hidden number stays plain text                                                                                      |
 | Milestones, search, suggestions, home, attention, open counts                | `pullVisibleTo`                                                                                                                        |
 | Project boards                                                               | `pullVisibleTo`; a hidden card is blank, like a private issue's                                                                        |
-| Code search, languages, dependencies                                         | The default branch only                                                                                                                |
+| Code search, languages, dependencies                                         | The default branch only. Changing it rebuilds them, and each index run removes what the branch no longer has                           |
 | Pulse, contributors, heatmap                                                 | Counted when a commit is published                                                                                                     |
-| Activity feed, public profile                                                | No event is recorded, and `eventShown` hides those stored before the branch became private                                             |
+| Activity feed, public profile                                                | No event is recorded, and Make private deletes those of the branch                                                                     |
 | Notifications, email, digest                                                 | Checked when sent and on every read ([notifications](./notifications.md))                                                              |
-| Webhooks, push mirrors                                                       | Nothing is sent ([webhooks](./webhooks.md), [repo-mirrors](./repo-mirrors.md))                                                         |
+| Webhooks, push mirrors                                                       | Nothing is sent, and a stored delivery isn't sent again ([webhooks](./webhooks.md), [repo-mirrors](./repo-mirrors.md))                 |
 | Forks and template copies                                                    | Built from what everybody sees                                                                                                         |
 | Runs, logs, artifacts, statuses, caches, deployments                         | [ci](./ci.md#private-branches)                                                                                                         |
 | `uses:` from another repository                                              | `PublicView`                                                                                                                           |

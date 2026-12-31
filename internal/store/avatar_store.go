@@ -5,26 +5,54 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"math/rand/v2"
+	"time"
 )
 
-type AvatarStore struct{ db *sql.DB }
+const (
+	ownerLockMinPause = 10 * time.Millisecond
+	ownerLockMaxPause = 250 * time.Millisecond
+)
 
-func NewAvatarStore(db *sql.DB) *AvatarStore { return &AvatarStore{db: db} }
+type AvatarStore struct{ db txConn }
+
+func NewAvatarStore(db *sql.DB) *AvatarStore { return &AvatarStore{db: txConn{db}} }
 
 // Object writes and deletes happen outside the database, so the row lock alone can't order two changes to one avatar.
-func (s *AvatarStore) WithOwnerLock(ctx context.Context, owner string, fn func() error) error {
+// A busy lock is polled, because a call waiting inside Postgres would hold a pool connection the whole time.
+// fn must use its own ctx, which puts every store with a txConn on the lock's transaction.
+func (s *AvatarStore) WithOwnerLock(ctx context.Context, owner string, fn func(ctx context.Context) error) error {
+	for pause := ownerLockMinPause; ; pause = min(pause*2, ownerLockMaxPause) {
+		locked, err := s.tryOwnerLock(ctx, owner, fn)
+		if locked || err != nil {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("avatar lock: %w", ctx.Err())
+		case <-time.After(pause/2 + rand.N(pause/2)):
+		}
+	}
+}
+
+func (s *AvatarStore) tryOwnerLock(ctx context.Context, owner string, fn func(ctx context.Context) error) (locked bool, err error) {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return fmt.Errorf("avatar lock begin tx: %w", err)
+		return false, fmt.Errorf("avatar lock begin tx: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock(hashtext('avatar'), hashtext($1))`, owner); err != nil {
-		return fmt.Errorf("avatar lock: %w", err)
+	if err := tx.QueryRowContext(ctx, `SELECT pg_try_advisory_xact_lock(hashtext('avatar'), hashtext($1))`, owner).Scan(&locked); err != nil {
+		return false, fmt.Errorf("avatar lock: %w", err)
 	}
-	if err := fn(); err != nil {
-		return err
+	if !locked {
+		return false, nil
 	}
-	return tx.Commit()
+	txCtx, open := withTx(ctx, tx)
+	defer open.tx.Store(nil)
+	if err := fn(txCtx); err != nil {
+		return true, err
+	}
+	return true, tx.Commit()
 }
 
 // kind is "user" or "org".

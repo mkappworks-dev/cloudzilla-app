@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"log/slog"
 	"time"
 
 	gogit "github.com/go-git/go-git/v5"
@@ -40,14 +41,13 @@ func (s *CodeService) WalkAllRefCommits(ctx context.Context, v RefView) ([]Walke
 				return nil
 			}
 			seen[c.Hash] = struct{}{}
-			stats, err := c.Stats()
+			add, del, err := changedLineCounts(ctx, repo, c)
+			if IsTooLarge(err) {
+				slog.Warn("stats: commit too large to count its lines", "owner", v.owner(), "repo", v.name(), "sha", c.Hash)
+				err = nil
+			}
 			if err != nil {
 				return err
-			}
-			add, del := 0, 0
-			for _, fs := range stats {
-				add += fs.Addition
-				del += fs.Deletion
 			}
 			out = append(out, WalkedCommit{
 				SHA:         c.Hash.String(),

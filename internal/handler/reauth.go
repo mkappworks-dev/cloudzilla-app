@@ -45,6 +45,8 @@ func reauthRefusal(userID int64, err error) (int, string, bool) {
 	switch {
 	case errors.Is(err, service.ErrPasskeyFailed):
 		return http.StatusForbidden, "reauth_failed_passkey", true
+	case errors.Is(err, service.ErrCodeUsed):
+		return http.StatusForbidden, "reauth_code_used", true
 	case errors.Is(err, service.ErrReauthFailed):
 		slog.Warn("re-authentication failed", "user_id", userID)
 		return http.StatusForbidden, "reauth_failed", true

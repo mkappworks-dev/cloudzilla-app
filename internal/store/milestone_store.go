@@ -99,11 +99,24 @@ RETURNING updated_at`
 }
 
 func (s *MilestoneStore) Delete(ctx context.Context, repoID int64, number int) error {
-	_, err := s.db.ExecContext(ctx,
-		`DELETE FROM milestones WHERE repo_id = $1 AND number = $2`,
-		repoID, number,
-	)
-	return err
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("milestone delete: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if err := lockRows(ctx, tx, "KEY SHARE", "repositories", `id = $1`, repoID); err != nil {
+		return fmt.Errorf("milestone delete: %w", err)
+	}
+	// The foreign keys clear these rows in no fixed order.
+	for _, table := range []string{"pull_requests", "issues"} {
+		if err := lockRows(ctx, tx, "NO KEY UPDATE", table, `milestone_id = (SELECT id FROM milestones WHERE repo_id = $1 AND number = $2)`, repoID, number); err != nil {
+			return fmt.Errorf("milestone delete: %w", err)
+		}
+	}
+	if _, err := tx.ExecContext(ctx, `DELETE FROM milestones WHERE repo_id = $1 AND number = $2`, repoID, number); err != nil {
+		return fmt.Errorf("milestone delete: %w", err)
+	}
+	return tx.Commit()
 }
 
 func scanMilestone(row *sql.Row) (*model.Milestone, error) {

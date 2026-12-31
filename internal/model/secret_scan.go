@@ -109,6 +109,37 @@ type SecretScanPath struct {
 	Mode   string
 }
 
+type SecretHistoryScan struct {
+	// "pending", "running", "failed" or "done".
+	State string
+	// Whether a finished scan left something out.
+	Incomplete bool
+	// When the last run ended, which for a finished scan is when it finished.
+	LastRun *time.Time
+}
+
+type SecretScanProgress struct {
+	// Nil before the first commit.
+	Next       *SecretScanPosition
+	Incomplete bool
+}
+
+// SecretScanPosition is stored as JSON. Every commit that sorts before it by time and then hash is done.
+type SecretScanPosition struct {
+	Time   int64  `json:"time"`
+	Commit string `json:"commit"`
+	// The way to an entry inside the commit's tree: its index in each directory from the root down.
+	Entries []int `json:"entries,omitempty"`
+	// The directories read of this commit so far.
+	Visits   int `json:"visits,omitempty"`
+	Failures int `json:"failures,omitempty"`
+	// Runs that began here and ended without recording anything, which is how a stopped process looks. The one under way
+	// counts too.
+	Crashes int `json:"crashes,omitempty"`
+	// Like Crashes, but for runs that did not get as far as reading: listing the history comes first.
+	ListCrashes int `json:"list_crashes,omitempty"`
+}
+
 type SecretRecheck struct {
 	Pending    bool
 	Closed     int

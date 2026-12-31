@@ -40,7 +40,9 @@ templ FileOutline(files []service.FileDiff) {
 								@outlineStatus(f)
 								<span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>{ DiffPathLabel(f) }</bdi></span>
 								<span class="shrink-0 font-mono text-[11px]">
-									if f.IsBinary {
+									if f.TooLarge {
+										<span class="text-muted-foreground">too large</span>
+									} else if f.IsBinary {
 										<span class="text-muted-foreground">binary</span>
 									} else {
 										@DiffCounts(f.Added, f.Deleted)

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -61,28 +62,33 @@ type APIFileChange struct {
 	Additions        int    `json:"additions"`
 	Deletions        int    `json:"deletions"`
 	Binary           bool   `json:"binary"`
+	TooLarge         bool   `json:"too_large,omitempty"`
 }
 
 type APICommitDetail struct {
 	APICommit
-	Additions int             `json:"additions"`
-	Deletions int             `json:"deletions"`
-	Files     []APIFileChange `json:"files"`
+	Additions int `json:"additions"`
+	Deletions int `json:"deletions"`
+	// TooLarge says a file was not counted, so the totals are too low.
+	TooLarge bool            `json:"too_large,omitempty"`
+	Files    []APIFileChange `json:"files"`
 }
 
 type APIComparison struct {
-	Status       string          `json:"status"`
-	AheadBy      int             `json:"ahead_by"`
-	BehindBy     int             `json:"behind_by"`
-	BaseSHA      string          `json:"base_sha"`
-	HeadSHA      string          `json:"head_sha"`
-	MergeBaseSHA string          `json:"merge_base_sha,omitempty"`
-	TotalCommits int             `json:"total_commits"`
-	Commits      []APICommit     `json:"commits"`
-	TotalFiles   int             `json:"total_files"`
-	Additions    int             `json:"additions"`
-	Deletions    int             `json:"deletions"`
-	Files        []APIFileChange `json:"files"`
+	Status       string      `json:"status"`
+	AheadBy      int         `json:"ahead_by"`
+	BehindBy     int         `json:"behind_by"`
+	BaseSHA      string      `json:"base_sha"`
+	HeadSHA      string      `json:"head_sha"`
+	MergeBaseSHA string      `json:"merge_base_sha,omitempty"`
+	TotalCommits int         `json:"total_commits"`
+	Commits      []APICommit `json:"commits"`
+	TotalFiles   int         `json:"total_files"`
+	Additions    int         `json:"additions"`
+	Deletions    int         `json:"deletions"`
+	// TooLarge says a file was not counted, which may be one past the end of Files.
+	TooLarge bool            `json:"too_large,omitempty"`
+	Files    []APIFileChange `json:"files"`
 }
 
 type APIContentEntry struct {
@@ -133,10 +139,12 @@ func apiCommit(c *object.Commit) APICommit {
 	}
 }
 
+func isTooLarge(f FileDiff) bool { return f.TooLarge }
+
 func apiFileChanges(files []FileDiff) []APIFileChange {
 	out := make([]APIFileChange, len(files))
 	for i, f := range files {
-		c := APIFileChange{Filename: f.DisplayPath(), Additions: f.Added, Deletions: f.Deleted, Binary: f.IsBinary, Status: "modified"}
+		c := APIFileChange{Filename: f.DisplayPath(), Additions: f.Added, Deletions: f.Deleted, Binary: f.IsBinary && !f.TooLarge, TooLarge: f.TooLarge, Status: "modified"}
 		switch {
 		case f.IsNew:
 			c.Status = "added"
@@ -249,10 +257,14 @@ func (s *CodeService) APICommitDetail(ctx context.Context, v RefView, ref string
 	if err != nil {
 		return nil, err
 	}
+	if detail.DiffTooLarge {
+		return nil, ErrDiffTooLarge
+	}
 	return &APICommitDetail{
 		APICommit: apiCommit(commit),
 		Additions: detail.TotalAdded,
 		Deletions: detail.TotalDeleted,
+		TooLarge:  slices.ContainsFunc(detail.Files, isTooLarge),
 		Files:     apiFileChanges(detail.Files),
 	}, nil
 }
@@ -280,7 +292,7 @@ func (s *CodeService) APICompare(ctx context.Context, v, headView RefView, base,
 	if err != nil {
 		return nil, err
 	}
-	diff, err := diffCommits(repo, baseCommit, headCommit)
+	diff, err := readPullDiff(ctx, repo, baseCommit, headCommit, countChanges)
 	if err != nil {
 		return nil, err
 	}
@@ -295,6 +307,7 @@ func (s *CodeService) APICompare(ctx context.Context, v, headView RefView, base,
 		TotalFiles:   len(diff.Files),
 		Additions:    diff.TotalAdded,
 		Deletions:    diff.TotalDeleted,
+		TooLarge:     slices.ContainsFunc(diff.Files, isTooLarge),
 	}
 	switch {
 	case len(ahead) == 0 && len(behind) == 0:
@@ -331,7 +344,7 @@ func (s *CodeService) APIContents(ctx context.Context, v RefView, ref, path stri
 	}
 	path = strings.Trim(path, "/")
 	if path == "" {
-		d, err := apiDir(root, "", resolved, root.Hash.String())
+		d, err := apiDir(repo.Storer, root, "", resolved, root.Hash.String())
 		return nil, d, err
 	}
 	if hasDotSegment(path) {
@@ -348,7 +361,7 @@ func (s *CodeService) APIContents(ctx context.Context, v RefView, ref, path stri
 		if err != nil {
 			return nil, nil, err
 		}
-		d, err := apiDir(tree, path, resolved, entry.Hash.String())
+		d, err := apiDir(repo.Storer, tree, path, resolved, entry.Hash.String())
 		return nil, d, err
 	case filemode.Submodule:
 		return &APIFile{Type: "submodule", Name: name, Path: path, Ref: resolved, SHA: entry.Hash.String()}, nil, nil
@@ -388,7 +401,7 @@ func hasDotSegment(path string) bool {
 	return false
 }
 
-func apiDir(tree *object.Tree, path, ref, sha string) (*APIDir, error) {
+func apiDir(st storer.EncodedObjectStorer, tree *object.Tree, path, ref, sha string) (*APIDir, error) {
 	d := &APIDir{Type: "dir", Name: path[strings.LastIndex(path, "/")+1:], Path: path, Ref: ref, SHA: sha, Entries: []APIContentEntry{}}
 	for _, e := range tree.Entries {
 		ce := APIContentEntry{Name: e.Name, Path: joinPath(path, e.Name), SHA: e.Hash.String()}
@@ -402,7 +415,7 @@ func apiDir(tree *object.Tree, path, ref, sha string) (*APIDir, error) {
 			if e.Mode == filemode.Symlink {
 				ce.Type = "symlink"
 			}
-			size, err := tree.Size(e.Name)
+			size, err := objectSize(st, e.Hash)
 			if err != nil {
 				return nil, err
 			}

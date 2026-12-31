@@ -109,6 +109,7 @@ func (h *Handler) ResolvePullConflicts(w http.ResponseWriter, r *http.Request) {
 		errors.Is(err, service.ErrWouldPublish),
 		errors.Is(err, service.ErrResolutionMismatch),
 		errors.Is(err, service.ErrConflictsUnresolvable),
+		errors.Is(err, service.ErrTreeTooLarge),
 		errors.Is(err, service.ErrRefNotFound):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 		return

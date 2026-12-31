@@ -46,7 +46,9 @@ templ PullFiles(data view.PullFilesData) {
 }
 
 templ pullFilesBody(data view.PullFilesData) {
-	if data.LoadError {
+	if data.TooLarge {
+		@components.EmptyState("This pull request changes too much to show here. Fetch its branch with git to see its changes.")
+	} else if data.LoadError {
 		@components.EmptyState("The diff couldn't be loaded. Reload the page to try again.")
 	} else if data.Unavailable {
 		@components.EmptyState("Diff unavailable after merge. This pull request merged before its changes were recorded, and its branches no longer show them.")
@@ -191,7 +193,9 @@ templ pullFilesBody(data view.PullFilesData) {
 							if len(data.FileThreads[f.DisplayPath()]) > 0 {
 								@prFileThreads(data, data.FileThreads[f.DisplayPath()])
 							}
-							if f.IsBinary {
+							if f.TooLarge {
+								<p class="px-4 py-3 text-sm text-muted-foreground">File too large to compare here.</p>
+							} else if f.IsBinary {
 								<p class="px-4 py-3 text-sm text-muted-foreground">Binary file not shown.</p>
 							} else if f.Since != nil && len(f.Hunks) == 0 {
 							} else if f.IsNew || f.IsDelete {

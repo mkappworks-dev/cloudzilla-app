@@ -18,6 +18,17 @@ func NewAuditLogStore(db *sql.DB) *AuditLogStore {
 	return &AuditLogStore{db: db}
 }
 
+const maxUserAgent = 1024
+
+// The client writes its user agent freely, and Postgres refuses a text with bytes that aren't UTF-8 or with a zero byte:
+// the entry would be lost.
+func storableUserAgent(ua string) string {
+	if len(ua) > maxUserAgent {
+		ua = ua[:maxUserAgent]
+	}
+	return strings.ToValidUTF8(strings.ReplaceAll(ua, "\x00", ""), "?")
+}
+
 func (s *AuditLogStore) Create(ctx context.Context, e *model.AuditEntry) error {
 	meta, err := json.Marshal(e.Metadata)
 	if err != nil {
@@ -30,7 +41,7 @@ func (s *AuditLogStore) Create(ctx context.Context, e *model.AuditEntry) error {
 		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 		 RETURNING id`,
 		e.ActorID, e.ActorName, e.Action, e.TargetType, e.TargetID, e.TargetName,
-		e.IPAddress, e.UserAgent, string(meta),
+		e.IPAddress, storableUserAgent(e.UserAgent), string(meta),
 	).Scan(&e.ID)
 	if err != nil {
 		return fmt.Errorf("audit log create: %w", err)

@@ -31,6 +31,10 @@ func NewRepoTransferStore(db *sql.DB) *RepoTransferStore {
 
 // Like UpdateOwner, refuses with ErrRepoChanged unless the repo is still live under ownerName, the owner it was read with.
 func (s *RepoTransferStore) Create(ctx context.Context, t *model.RepoTransfer, ownerName string) error {
+	return retryDeadlock(func() error { return s.create(ctx, t, ownerName) })
+}
+
+func (s *RepoTransferStore) create(ctx context.Context, t *model.RepoTransfer, ownerName string) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("repo transfer create: %w", err)
@@ -94,11 +98,24 @@ func (s *RepoTransferStore) Delete(ctx context.Context, id int64) error {
 
 // One transaction, so a transfer cancelled, declined or expired meanwhile moves nothing.
 func (s *RepoTransferStore) Accept(ctx context.Context, id, recipientID int64, oldOwnerName, repoName, newOwnerName string, move moveDirs) error {
+	return retryDeadlockUntilMoved(move, func(move moveDirs) error {
+		return s.accept(ctx, id, recipientID, oldOwnerName, repoName, newOwnerName, move)
+	})
+}
+
+func (s *RepoTransferStore) accept(ctx context.Context, id, recipientID int64, oldOwnerName, repoName, newOwnerName string, move moveDirs) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("repo transfer accept: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
+	if err := requireNamedOwner(ctx, tx, recipientID, newOwnerName); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx,
+		`SELECT 1 FROM repositories WHERE id = (SELECT repo_id FROM repo_transfers WHERE id = $1) FOR NO KEY UPDATE`, id); err != nil {
+		return fmt.Errorf("repo transfer accept: %w", err)
+	}
 	var repoID int64
 	err = tx.QueryRowContext(ctx,
 		`DELETE FROM repo_transfers WHERE id = $1 AND recipient_id = $2 AND expires_at > NOW() RETURNING repo_id`,
@@ -109,9 +126,6 @@ func (s *RepoTransferStore) Accept(ctx context.Context, id, recipientID int64, o
 	}
 	if err != nil {
 		return fmt.Errorf("repo transfer accept: %w", err)
-	}
-	if err := requireNamedOwner(ctx, tx, recipientID, newOwnerName); err != nil {
-		return err
 	}
 	res, err := tx.ExecContext(ctx,
 		`UPDATE repositories SET owner_id = $1, org_id = NULL, owner_name = $2, share_ci_sources = false, updated_at = NOW()

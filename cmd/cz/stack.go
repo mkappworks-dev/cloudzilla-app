@@ -245,7 +245,7 @@ func (s *stackSession) submit(ctx context.Context, draft, private bool) error {
 
 	isNew := func(b string) bool { return s.tip(ctx, originRef(b)) == "" }
 	if private && !slices.ContainsFunc(chain, isNew) {
-		return errors.New("every branch of the stack is on origin already; use Make private on the lowest one's page instead")
+		return errors.New("every branch of the stack is on origin already; use More → Make private on the Branches page for the lowest one")
 	}
 
 	numbers := make([]int, 0, len(chain))

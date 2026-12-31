@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"log/slog"
 	"slices"
 	"strconv"
@@ -23,7 +24,9 @@ var (
 	// One answer for both, so an invite says no more about an account than that.
 	ErrCannotInvite    = errors.New("nobody with that username can read this repository")
 	ErrNothingToReveal = errors.New("only a private pull request that is merged or closed can be revealed")
-	ErrNotYourBranch   = errors.New("you can make a branch private once you have pushed to it; repository administrators always can")
+	ErrHasWorkOnList   = errors.New("only a repository administrator can remove somebody who has a pull request or a branch on this list")
+	ErrNotYourBranch   = errors.New("only a repository administrator can make this branch private: somebody else pushed to it too, or it is from before Cloudzilla recorded who pushes")
+	ErrCommitsShared   = errors.New("only a repository administrator can make this branch private: it shares commits with a branch that somebody else pushed")
 	ErrForkPullOpen    = errors.New("a pull request to another repository is open from this branch; close it first")
 	ErrBranchIsPrivate = store.ErrBranchAlreadyPrivate
 )
@@ -54,6 +57,8 @@ type ListedPerson struct {
 	Creator             bool
 	// Asleep is set while the person can't read the repository. The invite works again when they can.
 	Asleep bool
+	// HasWork is set when removal would keep them from a pull request or a branch of their own.
+	HasWork bool
 }
 
 type InviteListDetail struct {
@@ -63,6 +68,15 @@ type InviteListDetail struct {
 	People []ListedPerson
 	// Whether the viewer manages the list, and whether they do so as an administrator of the repository.
 	Manages, Admin bool
+	// Archived leaves administrators the right to remove people, and nobody any other change.
+	Archived bool
+}
+
+// Changes reports whether the viewer may invite people and make the branches visible.
+func (d *InviteListDetail) Changes() bool { return d.Manages && !d.Archived }
+
+func (d *InviteListDetail) Removes(p ListedPerson) bool {
+	return !p.Creator && (d.Admin || d.Changes() && !p.HasWork)
 }
 
 // Awake returns the usernames that the list opens its branches to now.
@@ -140,15 +154,24 @@ func (s *InviteListService) seen(ctx context.Context, repo *model.Repository, vi
 	return list, false, nil
 }
 
-func (s *InviteListService) managed(ctx context.Context, repo *model.Repository, actorID, listID int64) (*model.InviteList, error) {
-	list, admin, err := s.seen(ctx, repo, actorID, listID)
+func (s *InviteListService) managed(ctx context.Context, repo *model.Repository, actorID, listID int64) (list *model.InviteList, admin bool, err error) {
+	list, admin, err = s.seen(ctx, repo, actorID, listID)
+	if err != nil {
+		return nil, false, err
+	}
+	if !admin && !s.createdAndWrites(ctx, repo, list, actorID) {
+		return nil, false, ErrNotListManager
+	}
+	return list, admin, nil
+}
+
+// changed is managed for whatever an archived repository refuses.
+func (s *InviteListService) changed(ctx context.Context, repo *model.Repository, actorID, listID int64) (*model.InviteList, error) {
+	list, _, err := s.managed(ctx, repo, actorID, listID)
 	if err != nil {
 		return nil, err
 	}
-	if !admin && !s.createdAndWrites(ctx, repo, list, actorID) {
-		return nil, ErrNotListManager
-	}
-	return list, nil
+	return list, CheckContentWritable(repo)
 }
 
 func (s *InviteListService) createdAndWrites(ctx context.Context, repo *model.Repository, list *model.InviteList, userID int64) bool {
@@ -156,7 +179,7 @@ func (s *InviteListService) createdAndWrites(ctx context.Context, repo *model.Re
 }
 
 func (s *InviteListService) detail(ctx context.Context, repo *model.Repository, list *model.InviteList, viewerID int64, admin bool) (*InviteListDetail, error) {
-	d := &InviteListDetail{ID: list.ID, Admin: admin, Manages: admin || s.createdAndWrites(ctx, repo, list, viewerID)}
+	d := &InviteListDetail{ID: list.ID, Archived: repo.IsArchived, Admin: admin, Manages: admin || s.createdAndWrites(ctx, repo, list, viewerID)}
 	live, err := s.refs.lists.LiveBranches(ctx, repo.ID)
 	if err != nil {
 		return nil, err
@@ -197,7 +220,7 @@ func (s *InviteListService) people(ctx context.Context, repo *model.Repository, 
 		if _, asked := reads[m.UserID]; !asked {
 			reads[m.UserID] = s.repos.ReadsOrdinarily(ctx, repo, m.UserID)
 		}
-		out[m.ListID] = append(out[m.ListID], ListedPerson{Username: m.Username, InvitedBy: m.InvitedBy, Creator: m.Creator, Asleep: !reads[m.UserID]})
+		out[m.ListID] = append(out[m.ListID], ListedPerson{Username: m.Username, InvitedBy: m.InvitedBy, Creator: m.Creator, Asleep: !reads[m.UserID], HasWork: m.HasWork})
 	}
 	return out, nil
 }
@@ -250,7 +273,7 @@ func (s *RefAccessService) ListsByBranch(ctx context.Context, v RefView) (map[st
 }
 
 func (s *InviteListService) Invite(ctx context.Context, repo *model.Repository, actorID, listID int64, username string) error {
-	list, err := s.managed(ctx, repo, actorID, listID)
+	list, err := s.changed(ctx, repo, actorID, listID)
 	if err != nil {
 		return err
 	}
@@ -306,8 +329,12 @@ func (s *InviteListService) tellInvited(ctx context.Context, repo *model.Reposit
 }
 
 func (s *InviteListService) Uninvite(ctx context.Context, repo *model.Repository, actorID, listID int64, username string) error {
-	if _, err := s.managed(ctx, repo, actorID, listID); err != nil {
+	_, admin, err := s.managed(ctx, repo, actorID, listID)
+	if err != nil {
 		return err
+	}
+	if repo.IsArchived && !admin {
+		return ErrRepoArchived
 	}
 	user, err := s.repos.users.GetByUsername(ctx, username)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -316,8 +343,15 @@ func (s *InviteListService) Uninvite(ctx context.Context, repo *model.Repository
 	if err != nil {
 		return err
 	}
-	removed, err := s.refs.lists.RemoveMember(ctx, listID, user.ID)
-	if err != nil || !removed {
+	removed, err := s.refs.lists.RemoveMember(ctx, listID, user.ID, admin)
+	if err != nil {
+		return err
+	}
+	if !removed {
+		members, err := s.refs.lists.Members(ctx, []int64{listID})
+		if err == nil && slices.ContainsFunc(members, func(m store.InviteListMember) bool { return m.UserID == user.ID && m.HasWork && !m.Creator }) {
+			return ErrHasWorkOnList
+		}
 		return err
 	}
 	s.refs.record(ctx, repo, &actorID, model.AuditActionPrivateBranchUninvite, listID, map[string]any{"username": user.Username})
@@ -326,7 +360,7 @@ func (s *InviteListService) Uninvite(ctx context.Context, repo *model.Repository
 
 // MakeVisible shows the list's branches and open pull requests to every reader, and returns the branches.
 func (s *InviteListService) MakeVisible(ctx context.Context, repo *model.Repository, actorID, listID int64) ([]string, error) {
-	if _, err := s.managed(ctx, repo, actorID, listID); err != nil {
+	if _, err := s.changed(ctx, repo, actorID, listID); err != nil {
 		return nil, err
 	}
 	var names []string
@@ -377,7 +411,7 @@ func (s *InviteListService) Reveal(ctx context.Context, repo *model.Repository, 
 		if id == nil || slices.Contains(lists, *id) {
 			continue
 		}
-		if _, err := s.managed(ctx, repo, actorID, *id); err != nil {
+		if _, err := s.changed(ctx, repo, actorID, *id); err != nil {
 			return err
 		}
 		lists = append(lists, *id)
@@ -416,6 +450,11 @@ type PrivatePlan struct {
 }
 
 func (s *InviteListService) PlanPrivate(ctx context.Context, v RefView, repo *model.Repository, actorID int64, branch string) (*PrivatePlan, error) {
+	// MakePrivate asks inside its lock, and the default branch may have changed since the request read it.
+	repo, err := s.repos.repos.GetByID(ctx, repo.ID)
+	if err != nil {
+		return nil, err
+	}
 	if err := CheckContentWritable(repo); err != nil {
 		return nil, err
 	}
@@ -432,21 +471,17 @@ func (s *InviteListService) PlanPrivate(ctx context.Context, v RefView, repo *mo
 	if live[branch] != 0 {
 		return nil, ErrBranchIsPrivate
 	}
-	may, err := s.MayMakePrivate(ctx, repo, actorID, []string{branch})
-	if err != nil {
-		return nil, err
-	}
-	if !may[branch] {
+	admin := s.repos.CanManage(ctx, repo, actorID)
+	if !admin && !s.repos.CanWrite(ctx, repo, actorID) {
 		return nil, ErrNotYourBranch
 	}
-	above, err := s.refs.lists.BranchesAbove(ctx, repo.ID, branch, repo.DefaultBranch)
+	names, err := s.withAbove(ctx, repo, branch)
 	if err != nil {
 		return nil, err
 	}
-	names := []string{branch}
-	for _, name := range above {
-		if name != branch && s.code.HasBranch(ctx, FullView(repo), name) {
-			names = append(names, name)
+	if !admin {
+		if err := s.refuseWriter(ctx, repo, actorID, names); err != nil {
+			return nil, err
 		}
 	}
 	for _, name := range names {
@@ -464,6 +499,17 @@ func (s *InviteListService) PlanPrivate(ctx context.Context, v RefView, repo *mo
 		return nil, err
 	}
 	plan.Elsewhere = elsewhere
+	if !admin {
+		own, err := s.solelyPushed(ctx, repo, actorID, elsewhere)
+		if err != nil {
+			return nil, err
+		}
+		for _, name := range elsewhere {
+			if !own[name] {
+				return nil, fmt.Errorf("%w (%s)", ErrCommitsShared, name)
+			}
+		}
+	}
 	// Pushes to the branches reach these pull requests, which are from an earlier private branch of the name.
 	named, err := s.refs.lists.OpenPullLists(ctx, repo.ID, names)
 	if err != nil {
@@ -555,14 +601,94 @@ func (s *InviteListService) sharers(ctx context.Context, repo *model.Repository,
 	return lists, visible, nil
 }
 
-// MayMakePrivate returns the branches that the user may make private: all of them for a manager, else those they pushed
-// to.
+// withAbove returns the branch and then the ones that go with it.
+func (s *InviteListService) withAbove(ctx context.Context, repo *model.Repository, branch string) ([]string, error) {
+	above, err := s.refs.lists.BranchesAbove(ctx, repo.ID, branch, repo.DefaultBranch)
+	if err != nil {
+		return nil, err
+	}
+	names := []string{branch}
+	for _, name := range above {
+		if name != branch && s.code.HasBranch(ctx, FullView(repo), name) {
+			names = append(names, name)
+		}
+	}
+	return names, nil
+}
+
+// solelyPushed returns those of the branches that nobody but the user pushed. What isn't known counts as somebody else's.
+func (s *InviteListService) solelyPushed(ctx context.Context, repo *model.Repository, userID int64, branches []string) (map[string]bool, error) {
+	tips, err := s.refs.lists.SolePusherTips(ctx, repo.ID, userID, branches)
+	if err != nil || len(tips) == 0 {
+		return nil, err
+	}
+	git, err := s.code.openRepo(ctx, repo.OwnerName, repo.Name)
+	if err != nil {
+		return nil, err
+	}
+	own := make(map[string]bool, len(tips))
+	for name, tip := range tips {
+		now, err := rawBranchTip(git, plumbing.NewBranchReferenceName(name))
+		if err != nil {
+			return nil, err
+		}
+		own[name] = now.String() == tip
+	}
+	return own, nil
+}
+
+// refuseWriter says why somebody who can't manage the repository may not hide the branches, the first of which they chose.
+func (s *InviteListService) refuseWriter(ctx context.Context, repo *model.Repository, userID int64, names []string) error {
+	own, err := s.solelyPushed(ctx, repo, userID, names)
+	if err != nil {
+		return err
+	}
+	for i, name := range names {
+		switch {
+		case own[name]:
+		case i == 0:
+			return ErrNotYourBranch
+		default:
+			return ErrOthersBuildOnIt
+		}
+	}
+	others, err := s.refs.lists.HidesOthersPulls(ctx, repo.ID, userID, names, false)
+	if err != nil {
+		return err
+	}
+	if others {
+		return ErrOthersBuildOnIt
+	}
+	return s.refs.refuseRuled(ctx, repo.ID, names)
+}
+
+// MayMakePrivate returns the branches to offer the user Make private for. PlanPrivate can still refuse one of them, since
+// comparing commits is too slow for a list.
 func (s *InviteListService) MayMakePrivate(ctx context.Context, repo *model.Repository, userID int64, branches []string) (map[string]bool, error) {
 	if !s.repos.CanManage(ctx, repo, userID) {
 		if !s.repos.CanWrite(ctx, repo, userID) {
 			return nil, nil
 		}
-		return s.refs.lists.PushedBy(ctx, repo.ID, userID, branches)
+		own, err := s.solelyPushed(ctx, repo, userID, branches)
+		if err != nil {
+			return nil, err
+		}
+		for name, sole := range own {
+			if !sole {
+				continue
+			}
+			names, err := s.withAbove(ctx, repo, name)
+			if err == nil {
+				err = s.refuseWriter(ctx, repo, userID, names)
+			}
+			switch {
+			case errors.Is(err, ErrNotYourBranch), errors.Is(err, ErrOthersBuildOnIt), errors.Is(err, ErrBranchHasRule):
+				own[name] = false
+			case err != nil:
+				return nil, err
+			}
+		}
+		return own, nil
 	}
 	all := make(map[string]bool, len(branches))
 	for _, b := range branches {

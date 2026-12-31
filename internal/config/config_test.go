@@ -720,3 +720,24 @@ func TestLoad_AllowedActionSources(t *testing.T) {
 		}
 	}
 }
+
+func TestSMTPConfig_Problem(t *testing.T) {
+	tests := []struct {
+		name string
+		cfg  config.SMTPConfig
+		want bool
+	}{
+		{"465 without TLS", config.SMTPConfig{Host: "smtp.test.invalid", Port: 465}, true},
+		{"465 with TLS", config.SMTPConfig{Host: "smtp.test.invalid", Port: 465, TLS: true}, false},
+		{"587 without TLS", config.SMTPConfig{Host: "smtp.test.invalid", Port: 587}, false},
+		{"587 with TLS", config.SMTPConfig{Host: "smtp.test.invalid", Port: 587, TLS: true}, false},
+		{"email off", config.SMTPConfig{Port: 465}, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.cfg.Problem(); (got != "") != tt.want {
+				t.Errorf("Problem() = %q, want a problem: %v", got, tt.want)
+			}
+		})
+	}
+}

@@ -82,6 +82,12 @@ func (s *ImportedAuthorStore) change(ctx context.Context, id, userID int64, stat
 		return model.ImportedAuthor{}, fmt.Errorf("imported author: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
+	if err := lockRows(ctx, tx, "KEY SHARE", "users", `id = $1`, userID); err != nil {
+		return model.ImportedAuthor{}, fmt.Errorf("imported author: %w", err)
+	}
+	if err := lockRows(ctx, tx, "KEY SHARE", "repositories", `id = (SELECT repo_id FROM imported_authors WHERE id = $1)`, id); err != nil {
+		return model.ImportedAuthor{}, fmt.Errorf("imported author: %w", err)
+	}
 	a, err := s.lock(ctx, tx, id, userID, state)
 	if err != nil {
 		return a, err
@@ -92,8 +98,20 @@ func (s *ImportedAuthorStore) change(ctx context.Context, id, userID int64, stat
 	return a, tx.Commit()
 }
 
+func lockImportedItems(ctx context.Context, tx *sql.Tx, id int64) error {
+	for _, table := range []string{"pull_requests", "issues"} {
+		if err := lockRows(ctx, tx, "NO KEY UPDATE", table, `imported_author_id = $1`, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (s *ImportedAuthorStore) Claim(ctx context.Context, id, userID int64) (model.ImportedAuthor, error) {
 	return s.change(ctx, id, userID, `ia.claimed_by IS NULL`, func(tx *sql.Tx) error {
+		if err := lockImportedItems(ctx, tx, id); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, `UPDATE imported_authors SET claimed_by = $2, claimed_at = NOW() WHERE id = $1`, id, userID); err != nil {
 			return err
 		}
@@ -131,7 +149,12 @@ func (s *ImportedAuthorStore) Dismiss(ctx context.Context, id, userID int64) (mo
 }
 
 func (s *ImportedAuthorStore) Undo(ctx context.Context, id, userID int64) (model.ImportedAuthor, error) {
-	return s.change(ctx, id, userID, `ia.claimed_by = $2`, func(tx *sql.Tx) error { return giveBackClaims(ctx, tx, userID, id) })
+	return s.change(ctx, id, userID, `ia.claimed_by = $2`, func(tx *sql.Tx) error {
+		if err := lockImportedItems(ctx, tx, id); err != nil {
+			return err
+		}
+		return giveBackClaims(ctx, tx, userID, id)
+	})
 }
 
 func giveBackClaims(ctx context.Context, tx *sql.Tx, userID int64, only ...int64) error {

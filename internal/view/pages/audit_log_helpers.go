@@ -20,7 +20,7 @@ type auditDetail struct {
 	At         time.Time
 }
 
-func auditDetails(meta map[string]any) []auditDetail {
+func auditDetails(action string, meta map[string]any) []auditDetail {
 	keys := make([]string, 0, len(meta))
 	for k, v := range meta {
 		if v != nil {
@@ -31,6 +31,9 @@ func auditDetails(meta map[string]any) []auditDetail {
 	out := make([]auditDetail, 0, len(keys))
 	for _, k := range keys {
 		d := auditDetail{Key: k, Value: truncateDetail(auditDetailValue(meta[k]))}
+		if change, ok := meta[k].(map[string]any); ok && action == model.AuditActionContributionsUpdate {
+			d.Value = contributionWords(k, change["old"]) + " → " + contributionWords(k, change["new"])
+		}
 		if str, ok := meta[k].(string); ok {
 			if at, err := time.Parse(time.RFC3339, str); err == nil {
 				d.At = at
@@ -39,6 +42,20 @@ func auditDetails(meta map[string]any) []auditDetail {
 		out = append(out, d)
 	}
 	return out
+}
+
+func contributionWords(setting string, v any) string {
+	switch v := v.(type) {
+	case string:
+		if label := contributionLevelLabel(model.ContributionLevel(v)); label != "" {
+			return label
+		}
+	case bool:
+		if setting == contributionDeletionRequests {
+			return deletionRequestsLabel(v)
+		}
+	}
+	return auditDetailValue(v)
 }
 
 func auditDetailValue(v any) string {

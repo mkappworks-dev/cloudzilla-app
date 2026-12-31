@@ -9,6 +9,9 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/storer"
 )
 
+// A path has at most 4,096 bytes on Linux, so no checkout there holds more levels.
+const maxFolderDepth = 4096
+
 // connectivity is git's check_connected for receive-pack, which go-git skips:
 // every object a pushed value reaches must be in the repo. What the refs
 // reached before the push is taken as connected, so the walk covers what the
@@ -68,7 +71,7 @@ func (c *connectivity) check(obj plumbing.EncodedObject, from plumbing.Hash) err
 	case plumbing.CommitObject:
 		return c.checkCommit(obj.Hash(), from)
 	case plumbing.TreeObject:
-		return c.checkTree(obj.Hash(), nil)
+		return c.checkTree(obj.Hash(), nil, 0)
 	}
 	return nil
 }
@@ -93,7 +96,7 @@ func (c *connectivity) checkCommit(h, from plumbing.Hash) error {
 	// A commit's tree is checked against its parents' trees, which are
 	// connected only once those parents are checked.
 	for _, cm := range parentsFirst(added) {
-		if err := c.checkTree(cm.tree, c.parentTrees(cm)); err != nil {
+		if err := c.checkTree(cm.tree, c.parentTrees(cm), 0); err != nil {
 			return err
 		}
 	}
@@ -391,9 +394,12 @@ func (c *connectivity) parentTrees(cm *commitInfo) []*object.Tree {
 // checkTree checks what tree h reaches. bases are connected trees at the same
 // path, from the commit's parents; what they hold is skipped, so the walk
 // covers what changed.
-func (c *connectivity) checkTree(h plumbing.Hash, bases []*object.Tree) error {
+func (c *connectivity) checkTree(h plumbing.Hash, bases []*object.Tree, depth int) error {
 	if _, ok := c.trees[h]; ok {
 		return nil
+	}
+	if depth > maxFolderDepth {
+		return ErrFoldersTooDeep
 	}
 	// known maps what bases hold to whether it's a tree. A submodule entry
 	// vouches for nothing: its commit needn't be here.
@@ -429,7 +435,7 @@ func (c *connectivity) checkTree(h plumbing.Hash, bases []*object.Tree) error {
 					subs = append(subs, sub)
 				}
 			}
-			if err := c.checkTree(e.Hash, subs); err != nil {
+			if err := c.checkTree(e.Hash, subs, depth+1); err != nil {
 				return err
 			}
 		default:

@@ -185,3 +185,48 @@ func TestAdminSecretScanning(t *testing.T) {
 		t.Errorf("the repository's instance paths = %+v, err = %v", s.InstancePaths, err)
 	}
 }
+
+func TestScanSecretsAgain(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	e := newPushEnv(t, db, nil)
+	member := func(role model.Role) signedInUser {
+		u := seedSignedInUser(t, db)
+		grantRepoRole(t, db, e.r.id, u.id, role)
+		return u
+	}
+	scan := func(token string) int {
+		return browserRequest(e.h, http.MethodPost, e.r.path+"/security/scan", token, nil, false).Code
+	}
+	state := func() string {
+		s, err := e.svcs.SecretScan.HistoryScan(context.Background(), e.r.id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s.State
+	}
+	testutil.Exec(t, db, `UPDATE repo_secret_scans SET state = 'done' WHERE repo_id = $1`, e.r.id)
+	for name, token := range map[string]string{"writer": member(model.RoleWriter).token, "reader": member(model.RoleReader).token, "stranger": seedSignedInUser(t, db).token} {
+		if code := scan(token); code != http.StatusForbidden {
+			t.Errorf("%s: %d, want 403", name, code)
+		}
+	}
+	req := httptest.NewRequest(http.MethodPost, e.r.path+"/security/scan", nil)
+	req.Header.Set("Authorization", "Bearer "+e.r.owner.token)
+	rr := httptest.NewRecorder()
+	e.h.ServeHTTP(rr, req)
+	if rr.Code != http.StatusForbidden || state() != "done" {
+		t.Errorf("a bearer token: %d, state %q", rr.Code, state())
+	}
+
+	if code := scan(member(model.RoleAdmin).token); code != http.StatusSeeOther || state() != "pending" {
+		t.Errorf("admin: %d, state %q", code, state())
+	}
+	awaitAudit(t, db, model.AuditActionSecretScanAgain, e.r.id)
+	if code := scan(e.r.owner.token); code != http.StatusSeeOther {
+		t.Errorf("second press: %d", code)
+	}
+	var entries int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM audit_log WHERE action = $1 AND target_id = $2`, model.AuditActionSecretScanAgain, e.r.id).Scan(&entries); err != nil || entries != 1 {
+		t.Errorf("%d audit entries, err = %v", entries, err)
+	}
+}

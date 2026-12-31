@@ -34,11 +34,11 @@ always override config file values.
 | `oauth.google_client_secret`           | `""`                                         | `CZ_OAUTH_GOOGLE_CLIENT_SECRET`           | Google OAuth client secret                                                                                                                                            |
 | `oauth.google_redirect_url`            | `http://localhost:8080/auth/google/callback` | `CZ_OAUTH_GOOGLE_REDIRECT_URL`            | OAuth redirect URI (must match Google Console)                                                                                                                        |
 | `smtp.host`                            | `""`                                         | `CZ_SMTP_HOST`                            | SMTP server host (empty = email disabled). Also enables email-verified signup, email verification and password reset emails.                                          |
-| `smtp.port`                            | `587`                                        | `CZ_SMTP_PORT`                            | SMTP server port                                                                                                                                                      |
+| `smtp.port`                            | `587`                                        | `CZ_SMTP_PORT`                            | SMTP server port: usually `587`, or `465` with `smtp.tls: true`                                                                                                       |
 | `smtp.username`                        | `""`                                         | `CZ_SMTP_USERNAME`                        | SMTP username                                                                                                                                                         |
 | `smtp.password`                        | `""`                                         | `CZ_SMTP_PASSWORD`                        | SMTP password                                                                                                                                                         |
 | `smtp.from`                            | `noreply@localhost`                          | `CZ_SMTP_FROM`                            | From address for outgoing email                                                                                                                                       |
-| `smtp.tls`                             | `false`                                      | `CZ_SMTP_TLS`                             | Use TLS for SMTP connection                                                                                                                                           |
+| `smtp.tls`                             | `false`                                      | `CZ_SMTP_TLS`                             | `true`: send only over an encrypted connection. `false`: encrypt only when the server offers it. See [Email](#email-smtp)                                             |
 | `import.allow_local_networks`          | `false`                                      | `CZ_IMPORT_ALLOW_LOCAL_NETWORKS`          | Let repository imports reach loopback, private and link-local addresses                                                                                               |
 | `import.timeout`                       | `30m`                                        | `CZ_IMPORT_TIMEOUT`                       | Time limit for the check and the clone of one repository import                                                                                                       |
 | `import.metadata_timeout`              | `24h`                                        | `CZ_IMPORT_METADATA_TIMEOUT`              | Time limit for the issues, pull requests, wiki, releases and packages of one import, waits included (`0` = none); see [repo-import](./repo-import.md)                 |
@@ -94,8 +94,8 @@ always override config file values.
 | `secret_scanning.max_blob_bytes`       | `1048576`                                    | `CZ_SECRET_SCANNING_MAX_BLOB_BYTES`       | Blobs larger than this are not scanned                                                                                                                                |
 | `secret_scanning.push_timeout`         | `10s`                                        | `CZ_SECRET_SCANNING_PUSH_TIMEOUT`         | Time limit for scanning one push; past it the push is allowed and scanned after the push. Also bounds trying a custom rule                                            |
 | `secret_scanning.max_blobs`            | `5000`                                       | `CZ_SECRET_SCANNING_MAX_BLOBS`            | Most blobs scanned before a push is allowed and scanned after the push. Also bounds trying a custom rule                                                              |
-| `secret_scanning.backfill_timeout`     | `5m`                                         | `CZ_SECRET_SCANNING_BACKFILL_TIMEOUT`     | Time one history scan of a repository may take; past it the scan stops and the Security page says it is incomplete                                                    |
-| `secret_scanning.backfill_max_blobs`   | `200000`                                     | `CZ_SECRET_SCANNING_BACKFILL_MAX_BLOBS`   | Distinct files one history scan reads before it stops as incomplete                                                                                                   |
+| `secret_scanning.backfill_timeout`     | `5m`                                         | `CZ_SECRET_SCANNING_BACKFILL_TIMEOUT`     | Time one run of a history scan may take; a later run goes on where it stopped                                                                                         |
+| `secret_scanning.backfill_max_blobs`   | `200000`                                     | `CZ_SECRET_SCANNING_BACKFILL_MAX_BLOBS`   | Distinct files one run of a history scan reads; a later run goes on where it stopped                                                                                  |
 | `ci.enabled`                           | `true`                                       | `CZ_CI_ENABLED`                           | Create workflow Runs from pushes, pull requests and dispatches. Off creates none; history stays                                                                       |
 | `ci.max_jobs_per_run`                  | `50`                                         | `CZ_CI_MAX_JOBS_PER_RUN`                  | Most Jobs one Run may have after matrix expansion; a workflow over it fails the Run with a message                                                                    |
 | `ci.max_steps_per_run`                 | `200`                                        | `CZ_CI_MAX_STEPS_PER_RUN`                 | Most Steps one Run may have after matrix expansion                                                                                                                    |
@@ -326,6 +326,17 @@ environment:
   CZ_SMTP_FROM: "noreply@example.com"
   CZ_SMTP_TLS: "true"
 ```
+
+Set `smtp.tls` to `true` unless the mail server can't encrypt:
+
+| `smtp.port`              | `smtp.tls: true`             | `smtp.tls: false` (default)                                                                          |
+| ------------------------ | ---------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `587`, or any other port | STARTTLS, or nothing is sent | STARTTLS when the server offers it, otherwise unencrypted (a login is then sent only to `localhost`) |
+| `465`                    | TLS from the start           | Doesn't work                                                                                         |
+
+The certificate must be valid for `smtp.host` and signed by an authority the system trusts. Email that can't be sent is
+logged with the reason, and the pages that send it look the same either way, so check the log after changing these
+settings.
 
 Verification and password reset links point at `server.base_url`, so set it to the public URL. Without SMTP, nobody can
 reset a forgotten password from `/login`; the reset page names the active superadmins, and a superadmin issues a link

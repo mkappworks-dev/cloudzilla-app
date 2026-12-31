@@ -47,8 +47,8 @@ func lastDeleted(repo, kind string) string {
 // The locks make a writer that runs during a deletion wait for the outcome: the snapshot of its statement alone would
 // still show the item. Of two reads, only the locking one sees that.
 // users are the accounts that the statement writes about.
-// DECISION(lock-order): locks are taken in the order users, repository, item, as deleting an account or a repository
-// does; any other order can deadlock. Change it only together with every other place that locks two of these.
+// DECISION(lock-order): locks are taken in the order users, repository, Stack, item, as deleting an account or a
+// repository does; any other order can deadlock. Change it only together with every other place that locks two of these.
 func notDeleted(repo, kind, number string, users ...string) string {
 	first := ""
 	if len(users) > 0 {

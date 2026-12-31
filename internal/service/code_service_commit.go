@@ -50,15 +50,17 @@ type DiffHunk struct {
 }
 
 type FileDiff struct {
-	OldPath  string
-	NewPath  string
+	OldPath string
+	NewPath string
+	// IsBinary also covers an empty file and one that is TooLarge.
 	IsBinary bool
+	TooLarge bool
 	IsNew    bool
 	IsDelete bool
 	Added    int
 	Deleted  int
 	Hunks    []DiffHunk
-	// NewLines counts the new side's lines, for expanding past the last hunk; commit diffs leave it 0.
+	// NewLines counts the new side's lines, for expanding past the last hunk.
 	NewLines  int
 	OldCommit string
 	NewCommit string
@@ -87,6 +89,8 @@ type CommitDetail struct {
 	Files        []FileDiff
 	TotalAdded   int
 	TotalDeleted int
+	// DiffTooLarge leaves Files and the totals empty.
+	DiffTooLarge bool
 	Signature    SignatureResult
 }
 
@@ -150,15 +154,15 @@ func (s *CodeService) GetCommits(ctx context.Context, v RefView, ref string, pag
 	}, nil
 }
 
-// GetCommit returns a single commit with full diff and no signature verdict: post-receive stats call it per pushed
-// commit and must not pay for key lookups. Pages use GetVerifiedCommit.
+// GetCommit returns a commit whose files have their counts but no lines, and no signature verdict: post-receive stats
+// call it per pushed commit. Pages use GetVerifiedCommit.
 func (s *CodeService) GetCommit(ctx context.Context, v RefView, sha string) (*CommitDetail, error) {
-	d, _, err := s.loadCommit(ctx, v, sha)
+	d, _, err := s.loadCommit(ctx, v, sha, countChanges)
 	return d, err
 }
 
 func (s *CodeService) GetVerifiedCommit(ctx context.Context, v RefView, sha string) (*CommitDetail, error) {
-	d, c, err := s.loadCommit(ctx, v, sha)
+	d, c, err := s.loadCommit(ctx, v, sha, showChanges)
 	if err != nil {
 		return nil, err
 	}
@@ -166,7 +170,10 @@ func (s *CodeService) GetVerifiedCommit(ctx context.Context, v RefView, sha stri
 	return d, nil
 }
 
-func (s *CodeService) loadCommit(ctx context.Context, v RefView, sha string) (*CommitDetail, *object.Commit, error) {
+func (s *CodeService) loadCommit(ctx context.Context, v RefView, sha string,
+	read func(context.Context, storer.EncodedObjectStorer, object.Changes) (*PRDiffResult, error)) (*CommitDetail, *object.Commit, error) {
+	ctx, free := HoldDiffSlot(ctx)
+	defer free()
 	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, nil, err
@@ -195,68 +202,23 @@ func (s *CodeService) loadCommit(ctx context.Context, v RefView, sha string) (*C
 		parentHashes = append(parentHashes, ph.String())
 	}
 
-	patch, err := firstParentPatch(context.Background(), commit)
+	diff := &PRDiffResult{}
+	changes, err := firstParentChanges(ctx, repo, commit)
+	if err == nil {
+		diff, err = read(ctx, repo.Storer, changes)
+	}
+	tooLarge := IsTooLarge(err)
+	if tooLarge {
+		diff, err = &PRDiffResult{}, nil
+	}
 	if err != nil {
 		return nil, nil, err
 	}
-
-	var files []FileDiff
-	totalAdded, totalDeleted := 0, 0
 	var parent string
 	if len(parentHashes) > 0 {
 		parent = parentHashes[0]
 	}
-
-	for _, fp := range patch.FilePatches() {
-		from, to := fp.Files()
-		var oldPath, newPath string
-		if from != nil {
-			oldPath = from.Path()
-		}
-		if to != nil {
-			newPath = to.Path()
-		}
-		isNew := from == nil
-		isDelete := to == nil
-		if isDelete && newPath == "" {
-			newPath = oldPath
-		}
-		if isNew && oldPath == "" {
-			oldPath = newPath
-		}
-
-		fd := FileDiff{
-			OldPath:   oldPath,
-			NewPath:   newPath,
-			IsBinary:  fp.IsBinary(),
-			IsNew:     isNew,
-			IsDelete:  isDelete,
-			OldCommit: parent,
-			NewCommit: commit.Hash.String(),
-		}
-		if from != nil {
-			fd.OldBlob = from.Hash()
-		}
-		if to != nil {
-			fd.NewBlob = to.Hash()
-		}
-		if !fp.IsBinary() {
-			fd.Hunks = buildHunks(fp.Chunks())
-			for _, h := range fd.Hunks {
-				for _, l := range h.Lines {
-					switch l.Type {
-					case "add":
-						fd.Added++
-					case "del":
-						fd.Deleted++
-					}
-				}
-			}
-		}
-		totalAdded += fd.Added
-		totalDeleted += fd.Deleted
-		files = append(files, fd)
-	}
+	diff.from(parent, commit.Hash.String())
 
 	return &CommitDetail{
 		Hash:         shortHash,
@@ -267,9 +229,10 @@ func (s *CodeService) loadCommit(ctx context.Context, v RefView, sha string) (*C
 		AuthorEmail:  commit.Author.Email,
 		AuthorTime:   commit.Author.When,
 		ParentHashes: parentHashes,
-		Files:        files,
-		TotalAdded:   totalAdded,
-		TotalDeleted: totalDeleted,
+		Files:        diff.Files,
+		TotalAdded:   diff.TotalAdded,
+		TotalDeleted: diff.TotalDeleted,
+		DiffTooLarge: tooLarge,
 	}, commit, nil
 }
 
@@ -349,6 +312,10 @@ func buildHunks(chunks []gogitdiff.Chunk) []DiffHunk {
 				gogitdiff.Add:    "add",
 				gogitdiff.Delete: "del",
 				gogitdiff.Equal:  "ctx",
+			}
+			if len(chunks) > 1 {
+				// Or the few lines shown keep the whole file in memory.
+				l.content = strings.Clone(l.content)
 			}
 			hunkLines = append(hunkLines, DiffLine{Type: opMap[l.op], Content: l.content, OldNum: l.oldNum, NewNum: l.newNum})
 			i++

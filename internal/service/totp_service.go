@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"math"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -28,10 +29,16 @@ const qrPixelsPerModule = 8
 type TOTPService struct {
 	store   *store.UserStore
 	notices *EmailService
+	now     func() time.Time
 }
 
 func NewTOTPService(s *store.UserStore) *TOTPService {
-	return &TOTPService{store: s}
+	return &TOTPService{store: s, now: time.Now}
+}
+
+func (s *TOTPService) WithClock(now func() time.Time) *TOTPService {
+	s.now = now
+	return s
 }
 
 func (s *TOTPService) WithSecurityNotices(e *EmailService) *TOTPService {
@@ -91,22 +98,24 @@ func totpCode(secret string, t int64) (string, error) {
 	return fmt.Sprintf("%06d", code), nil
 }
 
-func (s *TOTPService) Verify(secret, code string) bool {
-	t := time.Now().Unix() / 30
-	for _, delta := range []int64{-1, 0, 1} {
+// Verify returns the step the code belongs to, the latest one when neighbouring steps share a code, or 0 for a wrong code.
+func (s *TOTPService) Verify(secret, code string) int64 {
+	t := s.now().Unix() / 30
+	for _, delta := range []int64{1, 0, -1} {
 		expected, err := totpCode(secret, t+delta)
 		if err != nil {
 			continue
 		}
 		if hmac.Equal([]byte(expected), []byte(code)) {
-			return true
+			return t + delta
 		}
 	}
-	return false
+	return 0
 }
 
 func (s *TOTPService) Enable(ctx context.Context, userID int64, secret, code string) ([]string, error) {
-	if !s.Verify(secret, code) {
+	step := s.Verify(secret, code)
+	if step == 0 {
 		return nil, fmt.Errorf("invalid totp code")
 	}
 
@@ -115,31 +124,14 @@ func (s *TOTPService) Enable(ctx context.Context, userID int64, secret, code str
 		return nil, err
 	}
 
-	if err := s.store.SetTOTPEnabled(ctx, userID, true, secret); err != nil {
+	if err := s.store.EnableTOTP(ctx, userID, secret, step, hashes); err != nil {
 		return nil, fmt.Errorf("enable totp: %w", err)
-	}
-	if err := s.store.SetBackupCodes(ctx, userID, hashes); err != nil {
-		return nil, fmt.Errorf("store backup codes: %w", err)
 	}
 	notifySecurityChange(s.notices, s.store, userID, "totp_enable", totpChangedNotice(true))
 	return rawCodes, nil
 }
 
-func (s *TOTPService) Disable(ctx context.Context, userID int64, code string) error {
-	u, err := s.store.GetByIDWithTOTP(ctx, userID)
-	if err != nil {
-		return fmt.Errorf("get user: %w", err)
-	}
-	if !u.TOTPEnabled {
-		return fmt.Errorf("totp not enabled")
-	}
-	if !s.Verify(u.TOTPSecret.String, code) {
-		return fmt.Errorf("invalid totp code")
-	}
-	return s.turnOff(ctx, userID)
-}
-
-// TurnOff's caller has confirmed the user with a passkey, which stands in for the code.
+// TurnOff checks no code: its caller has confirmed the user, and a code is accepted only once.
 func (s *TOTPService) TurnOff(ctx context.Context, userID int64) error {
 	enabled, _, err := s.GetUserTOTPState(ctx, userID)
 	if err != nil {
@@ -148,11 +140,7 @@ func (s *TOTPService) TurnOff(ctx context.Context, userID int64) error {
 	if !enabled {
 		return errors.New("totp not enabled")
 	}
-	return s.turnOff(ctx, userID)
-}
-
-func (s *TOTPService) turnOff(ctx context.Context, userID int64) error {
-	if err := s.store.SetTOTPEnabled(ctx, userID, false, ""); err != nil {
+	if err := s.store.DisableTOTP(ctx, userID); err != nil {
 		return err
 	}
 	notifySecurityChange(s.notices, s.store, userID, "totp_disable", totpChangedNotice(false))
@@ -177,28 +165,27 @@ func (s *TOTPService) GenerateBackupCodes() (rawCodes, hashes []string, err erro
 	return rawCodes, hashes, nil
 }
 
+var errInvalidBackupCode = errors.New("invalid backup code")
+
 func (s *TOTPService) VerifyBackupCode(ctx context.Context, userID int64, code string) error {
 	u, err := s.store.GetByIDWithTOTP(ctx, userID)
 	if err != nil {
 		return fmt.Errorf("get user: %w", err)
 	}
-	matchIdx := -1
-	for i, hash := range u.TOTPBackupCodes {
-		if bcrypt.CompareHashAndPassword([]byte(hash), []byte(code)) == nil {
-			matchIdx = i
-			break
-		}
+	matched := slices.IndexFunc(u.TOTPBackupCodes, func(hash string) bool {
+		return bcrypt.CompareHashAndPassword([]byte(hash), []byte(code)) == nil
+	})
+	if matched < 0 {
+		return errInvalidBackupCode
 	}
-	if matchIdx < 0 {
-		return fmt.Errorf("invalid backup code")
+	spent, err := s.store.SpendBackupCode(ctx, userID, u.TOTPBackupCodes[matched])
+	if err != nil {
+		return err
 	}
-	remaining := make([]string, 0, len(u.TOTPBackupCodes)-1)
-	for i, h := range u.TOTPBackupCodes {
-		if i != matchIdx {
-			remaining = append(remaining, h)
-		}
+	if !spent {
+		return errInvalidBackupCode
 	}
-	return s.store.SetBackupCodes(ctx, userID, remaining)
+	return nil
 }
 
 // ErrTOTPEnabled refuses a new secret while 2FA is on: it would break the authenticator that is in use.

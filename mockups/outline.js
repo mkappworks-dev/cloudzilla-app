@@ -82,7 +82,7 @@
     else if (state === 'large') body = empty('This file is too large for an outline. The limit is 512 KB.');
     else if (state === 'skipped') body = empty('This file couldn’t be read for an outline.');
     else if (state === 'busy') body = empty('The server is busy. <button type="button" class="font-medium text-foreground underline underline-offset-2">Try again</button>');
-    else if (state === 'error') body = '<p role="alert" class="m-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">That didn’t reach the server. <button type="button" class="font-medium underline underline-offset-2">Try again</button></p>';
+    else if (state === 'error' || state === 'limited') body = '<p role="alert" class="m-3 rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">' + (state === 'limited' ? 'You’ve reached the limit for one person. Wait a minute first.' : 'That didn’t reach the server.') + ' <button type="button" class="font-medium underline underline-offset-2">Try again</button></p>';
     else {
       if (rows.filter(function (r) { return !r.owner; }).length > FILTER_ABOVE) {
         body = '<div class="px-2 py-1.5 border-b border-border shrink-0"><input data-outline-filter type="search" placeholder="Filter outline…" aria-label="Filter outline" class="w-full h-7 max-lg:h-9 px-2 text-[12px] max-lg:text-base bg-field border border-input rounded-xs placeholder:text-muted-foreground focus:outline-hidden focus:border-ring"/></div>' + body;

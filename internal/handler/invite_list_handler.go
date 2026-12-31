@@ -50,7 +50,8 @@ func (h *Handler) inviteListError(w http.ResponseWriter, r *http.Request, err er
 	switch {
 	case errors.Is(err, service.ErrInviteListNotFound), errors.Is(err, service.ErrRefNotFound):
 		writeError(w, http.StatusNotFound, "not found")
-	case errors.Is(err, service.ErrNotListManager), errors.Is(err, service.ErrNotYourBranch), errors.Is(err, service.ErrRepoMirror), errors.Is(err, service.ErrRepoArchived):
+	case errors.Is(err, service.ErrNotListManager), errors.Is(err, service.ErrNotYourBranch), errors.Is(err, service.ErrCommitsShared),
+		errors.Is(err, service.ErrOthersBuildOnIt), errors.Is(err, service.ErrBranchHasRule), errors.Is(err, service.ErrHasWorkOnList), errors.Is(err, service.ErrRepoMirror), errors.Is(err, service.ErrRepoArchived):
 		writeError(w, http.StatusForbidden, err.Error())
 	case errors.Is(err, service.ErrCannotInvite), errors.Is(err, service.ErrForkPullOpen), errors.Is(err, service.ErrBranchIsPrivate), errors.Is(err, service.ErrNothingToReveal), service.IsRuleRefusal(err):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())

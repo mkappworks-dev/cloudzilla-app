@@ -29,6 +29,7 @@ type RefAccessService struct {
 	repos *RepoService
 	code  *CodeService
 	audit *AuditService
+	rules *BranchProtectionService
 	held  boundedCache[heldKey, bool]
 	// By repository ID.
 	trunks   boundedCache[int64, *trunk]
@@ -146,6 +147,28 @@ func (s *RefAccessService) limited(ctx context.Context, repo *model.Repository, 
 // PublicView is what a reader on no Invite list sees. Anything built once and shown to everyone is built from it.
 func (s *RefAccessService) PublicView(ctx context.Context, repo *model.Repository) (RefView, error) {
 	return s.View(ctx, repo, nil)
+}
+
+// publicRefs answers whether nothing hides a ref, for sorting what the server found on refs by who may see it.
+func (s *RefAccessService) publicRefs(ctx context.Context, repo *model.Repository) (func(plumbing.ReferenceName) bool, error) {
+	everything := func(plumbing.ReferenceName) bool { return true }
+	if s == nil {
+		return everything, nil
+	}
+	v, err := s.PublicView(ctx, repo)
+	if err != nil || v.limits == nil {
+		return everything, err
+	}
+	pulls, err := s.lists.VisiblePullTips(ctx, repo.ID, nil)
+	if err != nil {
+		return nil, err
+	}
+	return func(name plumbing.ReferenceName) bool {
+		if number, ok := pullOfRef(name); ok {
+			return pulls.Numbers[number]
+		}
+		return !name.IsBranch() || v.SeesBranch(name.Short())
+	}, nil
 }
 
 // FullView is for the server acting on refs it has already authorized. It must not feed a response.

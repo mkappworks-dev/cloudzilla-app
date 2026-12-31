@@ -206,6 +206,81 @@ func TestWebhookRetryPending_DropsWhatIsPrivateOrGone(t *testing.T) {
 	}
 }
 
+func TestWebhookStored_FollowsTheBranch(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	f := newWebhookFixture(t, http.StatusOK)
+	ctx := context.Background()
+	id := func(q string, args ...any) (id int64) {
+		t.Helper()
+		if err := db.QueryRow(q, args...).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	run := func(number int, ref string, list any) int64 {
+		return id(`INSERT INTO workflow_runs (repo_id, number, workflow_path, workflow_name, workflow_content, event, ref, sha, status, list_id)
+			VALUES ($1, $2, 'ci.yml', 'ci', '', 'push', $3, 'abc', 'success', $4) RETURNING id`, f.repoID, number, ref, list)
+	}
+	listID := id(`INSERT INTO invite_lists (repo_id) VALUES ($1) RETURNING id`, f.repoID)
+	testutil.Exec(t, db, `INSERT INTO private_branches (repo_id, name, list_id, deleted_at) VALUES
+		($1, 'quiet', $2, NULL), ($1, 'quiet-then-gone', $2, NOW() - INTERVAL '1 minute'), ($1, 'name-reused', $2, NOW() - INTERVAL '1 hour')`, f.repoID, listID)
+	repo := fmt.Sprintf(`"repository":{"id":%d}`, f.repoID)
+	runs := fmt.Sprintf(`{"workflow_run":{"id":%%d,"head_branch":%%q},%s}`, repo)
+
+	svc := service.NewWebhookService(f.store, config.WebhookConfig{AllowLocalNetworks: true})
+	var visible int32
+	for _, tc := range []struct {
+		name, payload string
+		sent          bool
+	}{
+		{"a push", `{"ref":"refs/heads/quiet",` + repo + `}`, false},
+		{"a new branch", `{"ref":"quiet","ref_type":"branch",` + repo + `}`, false},
+		{"a branch deleted while private", `{"ref":"refs/heads/quiet-then-gone",` + repo + `}`, false},
+		{"a Run on a list", fmt.Sprintf(runs, run(1, "refs/heads/other", listID), "other"), false},
+		{"a Run of the branch", fmt.Sprintf(runs, run(2, "refs/heads/quiet", nil), "quiet"), false},
+		{"a Run that is gone", fmt.Sprintf(runs, 999999999, "main"), false},
+		{"a visible branch", `{"ref":"refs/heads/main",` + repo + `}`, true},
+		{"a tag with the name", `{"ref":"quiet","ref_type":"tag",` + repo + `}`, true},
+		{"a later branch with the name", `{"ref":"refs/heads/name-reused",` + repo + `}`, true},
+		{"a visible Run", fmt.Sprintf(runs, run(3, "refs/heads/main", nil), "main"), true},
+	} {
+		d := f.pendingDelivery(t)
+		testutil.Exec(t, db, `UPDATE webhook_deliveries SET payload = $2, queued_at = NOW() - INTERVAL '10 minutes' WHERE id = $1`, d.ID, tc.payload)
+		if err := svc.RetryPending(ctx); err != nil {
+			t.Fatal(err)
+		}
+		got, err := f.store.GetDeliveryByID(ctx, d.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if sent := got.AttemptCount == 2; sent != tc.sent || got.NextRetryAt != nil {
+			t.Errorf("%s: retry sent = %v, next %v", tc.name, sent, got.NextRetryAt)
+		}
+		if err := svc.RedeliverByID(ctx, d.ID, f.repoID); tc.sent != (err == nil) || !tc.sent && !errors.Is(err, service.ErrHiddenDelivery) {
+			t.Errorf("%s: redelivery = %v", tc.name, err)
+		}
+		if tc.sent {
+			f.waitForAttempt(t, d.ID, 3)
+			visible += 2
+		}
+	}
+	if n := f.hits.Load(); n != visible {
+		t.Errorf("%d deliveries sent, want %d", n, visible)
+	}
+
+	svc.Dispatch(f.repoID, "push", map[string]any{"ref": "refs/heads/main"})
+	var stored int
+	for deadline := time.Now().Add(5 * time.Second); stored == 0 && time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
+		if err := db.QueryRow(`SELECT COUNT(*) FROM webhook_deliveries d JOIN webhooks w ON w.id = d.webhook_id
+			WHERE w.repo_id = $1 AND d.queued_at <= d.delivered_at AND d.queued_at > NOW() - INTERVAL '1 minute'`, f.repoID).Scan(&stored); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if stored == 0 {
+		t.Error("no delivery says when its event happened")
+	}
+}
+
 func TestWebhookDeleted_IsSentOnlyForWhatWasVisible(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	f := newWebhookFixture(t, http.StatusOK)

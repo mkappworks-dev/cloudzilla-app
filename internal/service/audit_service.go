@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/requester"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
 
@@ -79,8 +80,14 @@ func requestAuditEntry(r *http.Request, actorID int64, actorName, action, target
 	}
 }
 
+// RecordAs is for a service that has no request: the address and user agent come from ctx, and stay empty in background
+// work.
 func (s *AuditService) RecordAs(ctx context.Context, actorID int64, actorName, action, targetType string, targetID int64, targetName string, metadata map[string]any) error {
-	e := &model.AuditEntry{ActorName: actorName, Action: action, TargetType: targetType, TargetName: targetName, Metadata: metadata}
+	from := requester.For(ctx, actorID)
+	e := &model.AuditEntry{
+		ActorName: actorName, Action: action, TargetType: targetType, TargetName: targetName, Metadata: metadata,
+		IPAddress: from.IP, UserAgent: from.UserAgent,
+	}
 	if actorID != 0 {
 		e.ActorID = &actorID
 	}

@@ -160,8 +160,9 @@ The merge box offers the strategies `CodeService.Mergeability` allows. A click s
 
 HTMX callers get `204`.
 
-A conflict or a missing branch is `422`. The answer is `409`, and the PR stays open, in two cases: a push moved the base
-branch during the merge, or a push moved the head branch since its statuses were checked (see below).
+A conflict, a missing branch or a [tree too large](./code-browser.md#large-trees) to merge is `422`. The answer is
+`409`, and the PR stays open, in two cases: a push moved the base branch during the merge, or a push moved the head
+branch since its statuses were checked (see below).
 
 **HTMX responses:** `UpdatePull` (merge, close, reopen, draft toggle, auto-merge) and `SubmitReview` answer an HTMX
 request with `204 No Content`. The page's `hx-on::after:request` stores a toast in `sessionStorage` and reloads. The
@@ -503,6 +504,15 @@ the command steps. The page can't express these conflicts:
 - a symlink or submodule
 - a text file over 1 MiB
 - more than 50 conflicting files
+- conflicting text files over 20 MiB or 500,000 lines together (all three versions)
+- branches with no common history
+
+Reading writes nothing to the repository.
+
+- a file against a directory
+- a symlink or submodule
+- a text file over 1 MiB
+- more than 50 conflicting files
 - branches with no common history
 
 Reading writes nothing to the repository.
@@ -649,7 +659,9 @@ moves both. A review from before the migration falls back to the merge base of t
 - A push that puts the reviewed content back, or a restack that keeps it, changes nothing.
 - A base branch merged into the head counts when it changed a file of the diff.
 - A file that was in the reviewed diff and is no longer in it counts too (`Dropped`), unless its changes landed on the
-  base. The paths come from the diff the tab already reads (`DiffStats.Files`, or the files on Files changed).
+  base.
+
+The paths come from the diff the tab already reads (`PullFiles`, or the files on Files changed).
 
 The result (`view.SinceReview`) feeds four places:
 

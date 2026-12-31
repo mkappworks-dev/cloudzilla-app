@@ -201,11 +201,11 @@ func changesAndDiff(t *testing.T, svc *CodeService, reviewed model.ReviewedCommi
 	if err != nil {
 		t.Fatal(err)
 	}
-	stats, err := svc.PullDiffStats(ctx, FullViewOf("alice", "since"), "main", "feature")
+	files, err := svc.PullFiles(ctx, FullViewOf("alice", "since"), "main", "feature")
 	if err != nil {
 		t.Fatal(err)
 	}
-	changed, known, err := svc.ChangedSince(ctx, FullViewOf("alice", "since"), reviewed, "main", head.String(), stats.Files)
+	changed, known, err := svc.ChangedSince(ctx, FullViewOf("alice", "since"), reviewed, "main", head.String(), PathsOf(files))
 	if err != nil || !known {
 		t.Fatalf("ChangedSince: known %v, %v", known, err)
 	}
