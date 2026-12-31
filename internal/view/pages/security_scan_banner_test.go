@@ -12,6 +12,8 @@ import (
 
 func TestSecurityAlerts_HistoryScanStates(t *testing.T) {
 	const scanning, failed, partial, checked = "Scanning existing history", "stopped on an error", "History scan incomplete", "history was last checked"
+	const ended = `The last scan ended <time datetime="2026-11-03T10:00:00Z">`
+	lastRun := time.Date(2026, 11, 3, 10, 0, 0, 0, time.UTC)
 	cases := []struct {
 		name           string
 		data           view.SecretAlertsData
@@ -21,7 +23,7 @@ func TestSecurityAlerts_HistoryScanStates(t *testing.T) {
 		{"finished", view.SecretAlertsData{HistoryCheckedAt: time.Now(), CanScan: true}, checked, true, true},
 		{"pending or running", view.SecretAlertsData{HistoryScanning: true, CanScan: true}, scanning, true, false},
 		{"failed", view.SecretAlertsData{HistoryFailed: true, CanScan: true}, failed, true, true},
-		{"left something out", view.SecretAlertsData{HistoryIncomplete: true, CanScan: true}, partial, true, true},
+		{"left something out", view.SecretAlertsData{HistoryIncomplete: true, HistoryCheckedAt: lastRun, CanScan: true}, partial, true, true},
 		{"somebody who cannot start one", view.SecretAlertsData{HistoryIncomplete: true}, partial, false, false},
 	}
 	for _, c := range cases {
@@ -36,6 +38,9 @@ func TestSecurityAlerts_HistoryScanStates(t *testing.T) {
 				if got := strings.Contains(out, text); got != (text == c.want) {
 					t.Errorf("%q shown = %v", text, got)
 				}
+			}
+			if got := strings.Contains(out, ended); got != (c.data.HistoryIncomplete && !c.data.HistoryCheckedAt.IsZero()) {
+				t.Errorf("the date of an incomplete scan shown = %v", got)
 			}
 			_, form, button := strings.Cut(out, `action="/o/r/security/scan"`)
 			form, _, _ = strings.Cut(form, "</form>")

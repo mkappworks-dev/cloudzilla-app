@@ -115,7 +115,7 @@ func (h *Handler) PageSecurityAlerts(w http.ResponseWriter, r *http.Request) {
 	data.HistoryFailed = scan.State == "failed"
 	data.HistoryScanning = scan.State != "done" && !data.HistoryFailed
 	data.HistoryIncomplete = scan.State == "done" && scan.Incomplete
-	if scan.State == "done" && !scan.Incomplete && scan.LastRun != nil {
+	if scan.State == "done" && scan.LastRun != nil {
 		data.HistoryCheckedAt = *scan.LastRun
 	}
 

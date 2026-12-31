@@ -268,8 +268,8 @@ Starting over at once would keep a large mirror that syncs often from ever being
 
 **What is left out.** A path over 4,096 bytes, the rest of a commit after 10 million directories, a place where the scan
 failed three times, and an object that cannot be read. The scan then finishes as incomplete, and the Security page says
-so. A missing parent and a blob over the size limit do not count. A failed scan is tried again after an hour, from the
-place that failed.
+so, with the time that it ended. A missing parent and a blob over the size limit do not count. A failed scan is tried
+again after an hour, from the place that failed.
 
 **One repository at a time.** A server process runs one history scan or re-check at once, so their memory does not add
 up. It still grows with the size of the repository's history. With several servers, each claim has a number, and one
