@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"strings"
 	"testing"
 
 	gogit "github.com/go-git/go-git/v5"
@@ -292,5 +293,24 @@ func TestImport_LFSObjectsOfAForksPullRequest(t *testing.T) {
 			t.Errorf("problems: %v", problems)
 		}
 		broken = false
+	}
+}
+
+func TestImport_AFileOverTheObjectLimit(t *testing.T) {
+	f := newImportFixture(t, localImports)
+	f.git.MaxObjectBytes = 64 << 10
+	f.boot(t)
+	src := newPullProject(t, model.ImportProviderGitHub)
+	repo := src.open(t)
+	client := testutil.NewPushClient(t, repo)
+	big := client.Commit(plumbing.NewHash(src.root), map[string]string{"big": strings.Repeat("0", 64<<10+1)}, "big")
+	if err := packfile.UpdateObjectStorage(repo.Storer, bytes.NewReader(client.Pack())); err != nil {
+		t.Fatal(err)
+	}
+	setRef(t, repo.Storer, "refs/heads/big", big)
+	got := f.finish(t, f.start(t, src.FakeSource, model.ImportProviderGitHub, func(*ImportRequest) {}).ID)
+	const want = "The repository holds a file larger than this instance's limit of 64 KiB for one file. An administrator can raise git.max_object_bytes."
+	if got.Status != ImportFailed || got.Error != want {
+		t.Errorf("import = %s %q, want %q", got.Status, got.Error, want)
 	}
 }

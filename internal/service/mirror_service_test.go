@@ -45,9 +45,14 @@ func newMirrorEnv(t *testing.T, allowLocal bool) mirrorEnv {
 
 func newMirrorEnvOn(t *testing.T, db *sql.DB, allowLocal bool, maxConcurrent int) mirrorEnv {
 	t.Helper()
+	return newMirrorEnvLimited(t, db, allowLocal, maxConcurrent, 0)
+}
+
+func newMirrorEnvLimited(t *testing.T, db *sql.DB, allowLocal bool, maxConcurrent int, maxObject int64) mirrorEnv {
+	t.Helper()
 	root := t.TempDir()
 	cfg := &config.Config{
-		Git:      config.GitConfig{ReposRoot: root},
+		Git:      config.GitConfig{ReposRoot: root, MaxObjectBytes: maxObject},
 		CI:       config.DefaultCI(),
 		Webhook:  config.WebhookConfig{AllowLocalNetworks: true},
 		Security: config.SecurityConfig{SecretKey: strings.Repeat("k", 32)},

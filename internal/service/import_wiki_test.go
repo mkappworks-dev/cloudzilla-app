@@ -318,3 +318,13 @@ func TestImport_AHugeWikiPageStaysOut(t *testing.T) {
 		t.Errorf("first revision: %d bytes, %v", len(old.Content), err)
 	}
 }
+
+func TestImport_AWikiWithAFileOverTheObjectLimit(t *testing.T) {
+	f := newImportFixture(t, localImports)
+	f.imports.packLimits.ObjectBytes = 64 << 10
+	src := fakeProject(t, model.ImportProviderGitHub, false)
+	serveWiki(t, src, model.ImportProviderGitHub, map[string]string{"Home.md": strings.Repeat("0", 64<<10+1)})
+	repo := f.importAll(t, src, model.ImportProviderGitHub, wikiOnly)
+	wantRows(t, "report", rows(t, f.db, itemRows, repo),
+		"wiki | * | problem | The repository holds a file larger than this instance's limit of 64 KiB for one file. An administrator can raise git.max_object_bytes.")
+}

@@ -341,7 +341,7 @@ func DirSize(dirs ...string) (int64, error) {
 			if err != nil {
 				return err
 			}
-			if !d.Type().IsRegular() {
+			if !d.Type().IsRegular() || gittransport.IsUnfinishedPack(dir, path) {
 				return nil
 			}
 			info, err := d.Info()

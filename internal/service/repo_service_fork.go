@@ -11,6 +11,7 @@ import (
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
@@ -124,6 +125,10 @@ func (s *RepoService) ForksOwnedBy(ctx context.Context, repoID, userID int64) ([
 
 func copyDir(src, dst string) error {
 	return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
+		// Before err, since a push may remove its pack at any moment.
+		if gittransport.IsUnfinishedPack(src, path) {
+			return nil
+		}
 		if err != nil {
 			return err
 		}

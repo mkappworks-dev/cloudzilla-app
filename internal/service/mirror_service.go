@@ -20,6 +20,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/transport"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/secretbox"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -154,7 +155,11 @@ func (s *MirrorService) Sync(ctx context.Context, m *model.RepoMirror) error {
 	if err != nil {
 		return err
 	}
-	remote := gogit.NewRemote(local.Storer, &gitconfig.RemoteConfig{
+	limited, err := gittransport.LimitPacks(ctx, local.Storer, packLimits(s.git))
+	if err != nil {
+		return err
+	}
+	remote := gogit.NewRemote(limited, &gitconfig.RemoteConfig{
 		Name: "upstream", URLs: []string{m.RemoteURL}, Fetch: mirrorRefSpecs,
 	})
 	advertised, err := remote.ListContext(ctx, &gogit.ListOptions{Auth: auth})
@@ -227,6 +232,7 @@ func openMirrorAuth(box *secretbox.Box, username string, tokenEnc []byte) (trans
 func (s *MirrorService) syncError(ctx context.Context, repo *model.Repository, guard *importGuard, err error) error {
 	var blocked *PrivateNetworkError
 	var tooLarge *importSizeError
+	var limit *gittransport.PackLimitError
 	stopped := guard.failure()
 	msg := ""
 	switch {
@@ -234,6 +240,8 @@ func (s *MirrorService) syncError(ctx context.Context, repo *model.Repository, g
 		msg = blocked.Host + " resolves to a private network address. An administrator can allow this with mirror.allow_local_networks."
 	case errors.As(stopped, &tooLarge):
 		msg = tooLarge.message()
+	case errors.As(err, &limit):
+		msg = packLimitMessage(limit)
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
 		msg = "The sync took longer than " + formatImportTimeout(s.cfg.Timeout) + " and was stopped."
 	case errors.Is(err, transport.ErrAuthenticationRequired), errors.Is(err, transport.ErrAuthorizationFailed),

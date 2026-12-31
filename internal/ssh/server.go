@@ -404,7 +404,8 @@ func (s *Server) execGitService(session ssh.Session, svc string, repo *model.Rep
 		// writes the status and the exit code.
 		// The limiter sits over the buffer, not under it: a buffer that read
 		// ahead would count pack bytes before the quota cap is set.
-		in := bufio.NewReader(session)
+		watch := &readWatch{r: session}
+		in := bufio.NewReader(watch)
 		limiter := gittransport.NewLimitedReadCloser(io.NopCloser(in), s.cfg.MaxPackBytes)
 		counter := gittransport.NewByteCounter(limiter)
 		transferred = counter.Bytes
@@ -429,7 +430,9 @@ func (s *Server) execGitService(session ssh.Session, svc string, repo *model.Rep
 		}
 
 		start := time.Now()
+		stop := keepAlive(session, watch, s.srv.IdleTimeout/3)
 		status, err := sess.ReceivePack(session.Context(), req)
+		stop()
 		if err != nil {
 			if limiter.Exceeded() && quotaRefusal != nil {
 				slog.Warn("ssh: receive-pack rejected: storage quota", "owner", ownerName, "repo", repoName, "quota", quotaRefusal.Limit)

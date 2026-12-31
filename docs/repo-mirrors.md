@@ -29,9 +29,10 @@ is read-only and refuses pull requests.
 - **Refs:** `+refs/heads/*:refs/heads/*` and `+refs/tags/*:refs/tags/*`, forced, with `Prune`. The mirror follows force
   pushes and deleted branches and tags. An upstream's `refs/pull/*` is never fetched.
 - **Guard:** the fetch goes through the import's SSRF guard (`importGuard`): private-network addresses are refused
-  unless `mirror.allow_local_networks` is set, and the pack and ref advertisement are capped as for imports.
-- **Packs:** go-git's client strips `thin-pack` from what it asks for, so fetched packs are self-contained and keep the
-  storer's packfile fast path. See [git-transport: Thin packs](./git-transport.md#thin-packs).
+  unless `mirror.allow_local_networks` is set. The pack, its objects and the ref advertisement are capped as for
+  imports.
+- **Packs:** go-git's client strips `thin-pack` from what it asks for, so fetched packs are self-contained and stay
+  packed. See [git-transport: Thin packs](./git-transport.md#thin-packs).
 - **No branches:** an upstream that advertises no branches fails the sync before the fetch, so prune can't delete the
   mirror's branches. The mirror keeps its last copy.
 - **Default branch:** when the upstream's HEAD points elsewhere, the mirror's HEAD and `default_branch` follow. An
