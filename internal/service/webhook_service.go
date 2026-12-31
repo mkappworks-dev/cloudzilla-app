@@ -201,7 +201,7 @@ func (s *WebhookService) Dispatch(repoID int64, event string, payload any) {
 	}
 }
 
-var ErrHiddenDelivery = errors.New("this delivery is about a private or deleted issue or pull request, and is not sent")
+var ErrHiddenDelivery = errors.New("this delivery is about something private or deleted, and is not sent")
 
 type payloadSubject struct {
 	ID     int64 `json:"id"`
@@ -213,6 +213,26 @@ type payloadAbout struct {
 	Issue      *payloadSubject `json:"issue"`
 	Pull       *payloadSubject `json:"pull_request"`
 	Repository payloadSubject  `json:"repository"`
+	Run        *struct {
+		ID         int64  `json:"id"`
+		HeadBranch string `json:"head_branch"`
+	} `json:"workflow_run"`
+	// A full name in a push, a short one beside RefType in a create or delete.
+	Ref     string `json:"ref"`
+	RefType string `json:"ref_type"`
+}
+
+func (a payloadAbout) branch() string {
+	if name, ok := strings.CutPrefix(a.Ref, "refs/heads/"); ok {
+		return name
+	}
+	switch {
+	case a.RefType == "branch":
+		return a.Ref
+	case a.Run != nil:
+		return a.Run.HeadBranch
+	}
+	return ""
 }
 
 func readAbout(payload []byte) (about payloadAbout, err error) {
@@ -261,14 +281,33 @@ func (s *WebhookService) refuseHiddenIssue(ctx context.Context, payload []byte) 
 	return nil
 }
 
-// refuseStored covers what refuseHiddenIssue does and a pull request that became private after DispatchPull let it out.
-func (s *WebhookService) refuseStored(ctx context.Context, payload string) error {
-	if err := s.refuseHiddenIssue(ctx, []byte(payload)); err != nil {
+// refuseStored covers what refuseHiddenIssue does, and a pull request, branch or Run that became private after it was let
+// out.
+func (s *WebhookService) refuseStored(ctx context.Context, d *model.WebhookDelivery) error {
+	if err := s.refuseHiddenIssue(ctx, []byte(d.Payload)); err != nil {
 		return err
 	}
-	about, err := readAbout([]byte(payload))
+	about, err := readAbout([]byte(d.Payload))
 	if err != nil {
 		return err
+	}
+	if branch := about.branch(); branch != "" {
+		private, err := s.webhooks.BranchPrivateSince(ctx, about.Repository.ID, branch, d.DeliveredAt)
+		if err != nil {
+			return err
+		}
+		if private {
+			return ErrHiddenDelivery
+		}
+	}
+	if about.Run != nil {
+		private, err := s.webhooks.RunIsPrivate(ctx, about.Run.ID)
+		if private || errors.Is(err, sql.ErrNoRows) {
+			return ErrHiddenDelivery
+		}
+		if err != nil {
+			return err
+		}
 	}
 	if about.Pull == nil || about.tellsOfDeletion() {
 		return nil
@@ -524,8 +563,8 @@ func (s *WebhookService) RetryPending(ctx context.Context) error {
 			_ = s.webhooks.UpdateDeliveryRetry(ctx, d.ID, nil, d.AttemptCount, d.ResponseCode, "webhook disabled")
 			continue
 		}
-		if err := s.refuseStored(ctx, d.Payload); errors.Is(err, ErrHiddenDelivery) {
-			_ = s.webhooks.UpdateDeliveryRetry(ctx, d.ID, nil, d.AttemptCount, d.ResponseCode, "private or deleted issue or pull request; not sent")
+		if err := s.refuseStored(ctx, &d); errors.Is(err, ErrHiddenDelivery) {
+			_ = s.webhooks.UpdateDeliveryRetry(ctx, d.ID, nil, d.AttemptCount, d.ResponseCode, "about something private or deleted; not sent")
 			continue
 		} else if err != nil {
 			slog.Error("webhook: can't tell whether a delivery is about something private; retry put off", "delivery_id", d.ID, "error", err)
@@ -549,7 +588,7 @@ func (s *WebhookService) RedeliverByID(ctx context.Context, deliveryID, repoID i
 	if wh.RepoID != repoID {
 		return fmt.Errorf("forbidden")
 	}
-	if err := s.refuseStored(ctx, d.Payload); err != nil {
+	if err := s.refuseStored(ctx, d); err != nil {
 		return err
 	}
 	go s.retry(context.Background(), *wh, *d)
@@ -568,7 +607,7 @@ func (s *WebhookService) RedeliverForOrg(ctx context.Context, deliveryID, orgID 
 	if wh.OrgID != orgID {
 		return fmt.Errorf("forbidden")
 	}
-	if err := s.refuseStored(ctx, d.Payload); err != nil {
+	if err := s.refuseStored(ctx, d); err != nil {
 		return err
 	}
 	go s.retry(context.Background(), *wh, *d)

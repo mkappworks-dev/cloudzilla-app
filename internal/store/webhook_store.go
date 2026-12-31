@@ -304,6 +304,31 @@ func (s *WebhookStore) PullIsPrivate(ctx context.Context, pullID int64) (bool, e
 	return private, nil
 }
 
+// RunIsPrivate returns sql.ErrNoRows for a Run that is gone.
+func (s *WebhookStore) RunIsPrivate(ctx context.Context, runID int64) (bool, error) {
+	var private bool
+	err := s.db.QueryRowContext(ctx,
+		`SELECT r.list_id IS NOT NULL OR EXISTS (SELECT 1 FROM pull_requests p WHERE p.id = r.pull_request_id
+		            AND (p.head_list_id IS NOT NULL OR p.base_list_id IS NOT NULL))
+		 FROM workflow_runs r WHERE r.id = $1`, runID).Scan(&private)
+	if err != nil {
+		return false, fmt.Errorf("run is private: %w", err)
+	}
+	return private, nil
+}
+
+// BranchPrivateSince reports whether the branch is private, or was at some time after since.
+func (s *WebhookStore) BranchPrivateSince(ctx context.Context, repoID int64, branch string, since time.Time) (bool, error) {
+	var private bool
+	err := s.db.QueryRowContext(ctx,
+		`SELECT EXISTS (SELECT 1 FROM private_branches WHERE repo_id = $1 AND name = $2 AND (deleted_at IS NULL OR deleted_at > $3))`,
+		repoID, branch, since).Scan(&private)
+	if err != nil {
+		return false, fmt.Errorf("branch private since: %w", err)
+	}
+	return private, nil
+}
+
 func (s *WebhookStore) WasDeletedVisible(ctx context.Context, repoID int64, kind string, number int) (bool, error) {
 	var visible bool
 	err := s.db.QueryRowContext(ctx,
