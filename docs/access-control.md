@@ -1280,6 +1280,14 @@ the end shows the last one.
 - **Deleting an organization** is offered only when it has no live repositories. The dialog says how many deleted ones
   can't be restored afterwards.
 
+### Addresses in the audit log
+
+An entry has the address and user agent of the request behind it. A handler passes its request to `AuditService.Record`.
+A service that has only a context calls `RecordAs`, which finds them there (`internal/requester`): `middleware.ClientIP`
+puts them in, sign-in adds the account, and the SSH server does both for a push. Pass that context on, or
+`context.WithoutCancel` of it. `RecordAs` leaves the address out when the entry's actor isn't the account that sent the
+request, such as a rule passed by an auto-merge that somebody else's request set off, and in background work.
+
 ### Audit log API
 
 `GET /api/v1/admin/audit-log` ([parameters and response](./api-reference.md#audit-log)) is for collectors such as a

@@ -3,6 +3,7 @@ package store_test
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -61,6 +62,25 @@ func TestAuditLogStore_List_PagesNewestFirst(t *testing.T) {
 		}
 		if !slices.Equal(got, want) {
 			t.Errorf("List page %d = %v, want %v", page, got, want)
+		}
+	}
+}
+
+func TestAuditLogStore_CreateKeepsAnEntryWithAnOddUserAgent(t *testing.T) {
+	db := testutil.OpenFreshTestDB(t)
+	s := store.NewAuditLogStore(db)
+	for ua, want := range map[string]string{
+		"cu\xffrl":                      "cu?rl",
+		"cu\x00rl":                      "curl",
+		strings.Repeat("a", 1023) + "é": strings.Repeat("a", 1023) + "?",
+	} {
+		if err := s.Create(context.Background(), &model.AuditEntry{Action: "login", UserAgent: ua}); err != nil {
+			t.Errorf("%.10q: %v", ua, err)
+			continue
+		}
+		entries, err := s.List(context.Background(), model.AuditFilter{}, 1, 1)
+		if err != nil || len(entries) != 1 || entries[0].UserAgent != want {
+			t.Errorf("%.10q is stored as %+v, %v", ua, entries, err)
 		}
 	}
 }

@@ -8,6 +8,8 @@ import (
 	"net/netip"
 	"strings"
 	"sync"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/requester"
 )
 
 func ParseTrustedProxies(entries []string) ([]netip.Prefix, error) {
@@ -51,7 +53,7 @@ func ClientIP(trusted []netip.Prefix) func(http.Handler) http.Handler {
 				}
 				r.RemoteAddr = forwardedClient(peer, xff, trusted).String()
 			}
-			next.ServeHTTP(w, r)
+			next.ServeHTTP(w, r.WithContext(requester.With(r.Context(), requester.Requester{IP: RemoteIP(r), UserAgent: r.UserAgent()})))
 		})
 	}
 }
