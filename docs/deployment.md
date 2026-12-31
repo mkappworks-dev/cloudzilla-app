@@ -74,6 +74,10 @@ The compose `postgres` service runs `postgres:18-alpine` with `postgres_data` mo
 image keeps its cluster in the versioned subdirectory `18/docker`. Don't mount the volume at `/var/lib/postgresql/data`
 — the image refuses to start with a mount there.
 
+Cloudzilla turns Postgres's JIT off on its own connections, because compiling the feed queries takes seconds. `jit=on`
+in the DSN keeps it on. Behind a pooler in transaction mode, such as PgBouncer, the setting misses some connections, so
+also run `ALTER ROLE cloudzilla SET jit = off`, with the role the pooler connects as.
+
 ### Key environment variables (Viper `CZ_` prefix)
 
 ```
