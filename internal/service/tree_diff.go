@@ -129,18 +129,19 @@ func mayCompareContents(ctx context.Context, st storer.EncodedObjectStorer, chan
 	return true, ctx.Err()
 }
 
-func diffCommitTrees(ctx context.Context, st storer.EncodedObjectStorer, from, to *object.Commit) (*object.Patch, error) {
+func diffCommitTrees(ctx context.Context, st storer.EncodedObjectStorer, from, to *object.Commit) (*object.Patch, object.Changes, error) {
 	old, err := from.Tree()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	now, err := to.Tree()
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	changes, err := diffTrees(ctx, st, old, now, true)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return changes.PatchContext(ctx)
+	patch, err := changes.PatchContext(ctx)
+	return patch, changes, err
 }

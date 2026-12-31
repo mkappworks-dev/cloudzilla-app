@@ -49,10 +49,10 @@ func checkFastForward(repo *gogit.Repository, baseCommit, headCommit *object.Com
 // pullPatch diffs head against its merge base with base, so commits that landed
 // on base after head branched off don't show as reverted by the PR. Unrelated
 // histories have no merge base and diff the tips.
-func pullPatch(ctx context.Context, repo *gogit.Repository, base, head *object.Commit) (*object.Patch, error) {
+func pullPatch(ctx context.Context, repo *gogit.Repository, base, head *object.Commit) (*object.Patch, object.Changes, error) {
 	from, err := pullBaseCommit(repo, base, head)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	return diffCommitTrees(ctx, repo.Storer, from, head)
 }
@@ -108,7 +108,7 @@ func diffCommits(ctx context.Context, repo *gogit.Repository, baseCommit, headCo
 	if err != nil {
 		return nil, err
 	}
-	patch, err := diffCommitTrees(ctx, repo.Storer, from, headCommit)
+	patch, changes, err := diffCommitTrees(ctx, repo.Storer, from, headCommit)
 	if err != nil {
 		return nil, err
 	}
@@ -117,23 +117,17 @@ func diffCommits(ctx context.Context, repo *gogit.Repository, baseCommit, headCo
 	var files []FileDiff
 	totalAdded, totalDeleted := 0, 0
 
-	for _, fp := range patch.FilePatches() {
-		from, to := fp.Files()
-		var oldPath, newPath string
-		if from != nil {
-			oldPath = from.Path()
-		}
-		if to != nil {
-			newPath = to.Path()
-		}
-		isNew := from == nil
-		isDelete := to == nil
-		if isDelete && newPath == "" {
-			newPath = oldPath
-		}
-		if isNew && oldPath == "" {
+	for i, fp := range patch.FilePatches() {
+		// Not the paths of fp: it has none for a submodule.
+		oldPath, newPath := changes[i].From.Name, changes[i].To.Name
+		isNew, isDelete := oldPath == "", newPath == ""
+		if isNew {
 			oldPath = newPath
 		}
+		if isDelete {
+			newPath = oldPath
+		}
+		from, to := fp.Files()
 
 		fd := FileDiff{
 			OldPath:   oldPath,
@@ -189,7 +183,7 @@ func (s *CodeService) PullDiffStats(ctx context.Context, v RefView, base, head s
 	if err != nil {
 		return DiffStats{}, err
 	}
-	patch, err := pullPatch(ctx, repo, baseCommit, headCommit)
+	patch, changes, err := pullPatch(ctx, repo, baseCommit, headCommit)
 	if err != nil {
 		return DiffStats{}, err
 	}
@@ -197,15 +191,9 @@ func (s *CodeService) PullDiffStats(ctx context.Context, v RefView, base, head s
 	// Not patch.Stats(): it drops files with no chunks (binary or empty), which
 	// GetPullDiff lists.
 	st := DiffStats{Files: []DiffPaths{}}
-	for _, fp := range patch.FilePatches() {
-		from, to := fp.Files()
-		switch {
-		case from == nil:
-			from = to
-		case to == nil:
-			to = from
-		}
-		st.Files = append(st.Files, DiffPaths{Old: from.Path(), New: to.Path()})
+	for i, fp := range patch.FilePatches() {
+		from, to := changes[i].From.Name, changes[i].To.Name
+		st.Files = append(st.Files, DiffPaths{Old: cmp.Or(from, to), New: cmp.Or(to, from)})
 		if fp.IsBinary() {
 			continue
 		}

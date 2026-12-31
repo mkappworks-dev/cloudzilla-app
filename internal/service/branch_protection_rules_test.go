@@ -12,6 +12,8 @@ import (
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/filemode"
+	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/adminmode"
@@ -397,6 +399,66 @@ func TestCodeOwnerReview_UsersTeamsAndStaleApprovals(t *testing.T) {
 	testutil.Exec(t, e.db, `UPDATE pull_requests SET head_sha = $2 WHERE id = $1`, pr.ID, pushed.String())
 	if err := e.checkMerge(pr, pushed, e.writer, "ff"); !errors.Is(err, service.ErrCodeOwnerReview) {
 		t.Errorf("approvals predate the push = %v, want ErrCodeOwnerReview", err)
+	}
+}
+
+func (e *rulesEnv) object(o object.Object) plumbing.Hash {
+	e.t.Helper()
+	st := e.gitRepo().Storer
+	enc := st.NewEncodedObject()
+	if err := o.Encode(enc); err != nil {
+		e.t.Fatal(err)
+	}
+	h, err := st.SetEncodedObject(enc)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	return h
+}
+
+// treeOnFeature moves feature to a commit on main whose files are entries.
+func (e *rulesEnv) treeOnFeature(main plumbing.Hash, entries ...object.TreeEntry) plumbing.Hash {
+	e.t.Helper()
+	sig := object.Signature{Name: "T", Email: "t@test.invalid", When: time.Now()}
+	h := e.object(&object.Commit{Author: sig, Committer: sig, Message: "c", TreeHash: e.object(&object.Tree{Entries: entries}), ParentHashes: []plumbing.Hash{main}})
+	if err := e.gitRepo().Storer.SetReference(plumbing.NewHashReference("refs/heads/feature", h)); err != nil {
+		e.t.Fatal(err)
+	}
+	return h
+}
+
+func (e *rulesEnv) entriesOf(commit plumbing.Hash) []object.TreeEntry {
+	e.t.Helper()
+	c, err := e.gitRepo().CommitObject(commit)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	tree, err := c.Tree()
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	return tree.Entries
+}
+
+func TestCodeOwnerReview_ASubmoduleNeedsItsOwner(t *testing.T) {
+	e := newRulesEnv(t)
+	first := e.commit(e.signing, "main", "CODEOWNERS", "lib @"+e.userName(e.alice)+"\n")
+	withLib := func(sha string) []object.TreeEntry {
+		return append(e.entriesOf(first), object.TreeEntry{Name: "lib", Mode: filemode.Submodule, Hash: plumbing.NewHash(sha)})
+	}
+	main := e.treeOnFeature(first, withLib(strings.Repeat("1", 40))...)
+	if err := e.gitRepo().Storer.SetReference(plumbing.NewHashReference("refs/heads/main", main)); err != nil {
+		t.Fatal(err)
+	}
+	e.rule(&model.BranchProtection{Pattern: "main", RequireCodeOwnerReview: true})
+	head := e.treeOnFeature(main, withLib(strings.Repeat("2", 40))...)
+	pr := e.pull(head)
+	if err := e.checkMerge(pr, head, e.writer, "ff"); !errors.Is(err, service.ErrCodeOwnerReview) {
+		t.Errorf("no approvals = %v, want ErrCodeOwnerReview", err)
+	}
+	e.approve(e.alice)
+	if err := e.checkMerge(pr, head, e.writer, "ff"); err != nil {
+		t.Errorf("owner approved = %v, want nil", err)
 	}
 }
 
