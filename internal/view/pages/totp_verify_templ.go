@@ -91,7 +91,7 @@ func TOTPVerify(data view.TOTPVerifyPageData) templ.Component {
 				"maxlength":    "6",
 				"inputmode":    "numeric",
 				"autocomplete": "one-time-code",
-				"autofocus":    "autofocus",
+				"autofocus":    !data.BackupCode,
 				"class":        "font-mono text-center text-2xl tracking-[0.4em] h-12",
 			}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
@@ -153,7 +153,17 @@ func TOTPVerify(data view.TOTPVerifyPageData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<details class=\"mt-5 border-t border-border pt-4 text-sm\"><summary class=\"cursor-pointer text-muted-foreground hover:text-foreground font-medium\">Use a backup code instead</summary><form method=\"POST\" action=\"/auth/2fa/verify\" class=\"mt-3 space-y-3\">")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 11, "<details")
+			if templ_7745c5c3_Err != nil {
+				return templ_7745c5c3_Err
+			}
+			if data.BackupCode {
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, " open")
+				if templ_7745c5c3_Err != nil {
+					return templ_7745c5c3_Err
+				}
+			}
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, " class=\"mt-5 border-t border-border pt-4 text-sm\"><summary class=\"cursor-pointer text-muted-foreground hover:text-foreground font-medium\">Use a backup code instead</summary><form method=\"POST\" action=\"/auth/2fa/verify\" class=\"mt-3 space-y-3\">")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -165,7 +175,7 @@ func TOTPVerify(data view.TOTPVerifyPageData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 12, "<div class=\"space-y-1.5\"><label for=\"backup_code\" class=\"block text-sm font-medium text-foreground\">Backup code</label>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "<div class=\"space-y-1.5\"><label for=\"backup_code\" class=\"block text-sm font-medium text-foreground\">Backup code</label>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -174,12 +184,13 @@ func TOTPVerify(data view.TOTPVerifyPageData) templ.Component {
 				"id":          "backup_code",
 				"name":        "backup_code",
 				"placeholder": "xxxxxxxx",
+				"autofocus":   data.BackupCode,
 				"class":       "font-mono text-center",
 			}).Render(ctx, templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "</div>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</div>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
@@ -195,7 +206,7 @@ func TOTPVerify(data view.TOTPVerifyPageData) templ.Component {
 					}()
 				}
 				ctx = templ.InitializeContext(ctx)
-				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 14, "Use backup code")
+				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "Use backup code")
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
@@ -205,20 +216,20 @@ func TOTPVerify(data view.TOTPVerifyPageData) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 15, "</form></details><p class=\"mt-5 text-center text-[12px]\"><a href=\"")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 17, "</form></details><p class=\"mt-5 text-center text-[12px]\"><a href=\"")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
 			var templ_7745c5c3_Var6 string
 			templ_7745c5c3_Var6, templ_7745c5c3_Err = templruntime.NewAttributeExpression(templ.SafeURL(view.WithNext("/login", data.Next))).ResolveURL(ctx)
 			if templ_7745c5c3_Err != nil {
-				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/totp_verify.templ`, Line: 82, Col: 63}
+				return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/totp_verify.templ`, Line: 83, Col: 63}
 			}
 			_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ_7745c5c3_Var6)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 16, "\" class=\"text-muted-foreground hover:text-foreground hover:underline\">← Back to sign in</a></p></div><script>\n\t\t\t// A double click has to send one request, since the browser shows only the last answer.\n\t\t\tdocument.querySelectorAll('form[action=\"/auth/2fa/verify\"]').forEach(form => {\n\t\t\t\tform.addEventListener('submit', () => window.CzBusy.mark([...form.elements].filter(el => el.type === 'submit')));\n\t\t\t});\n\t\t</script>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 18, "\" class=\"text-muted-foreground hover:text-foreground hover:underline\">← Back to sign in</a></p></div><script>\n\t\t\t// A double click has to send one request, since the browser shows only the last answer.\n\t\t\tdocument.querySelectorAll('form[action=\"/auth/2fa/verify\"]').forEach(form => {\n\t\t\t\tform.addEventListener('submit', () => window.CzBusy.mark([...form.elements].filter(el => el.type === 'submit')));\n\t\t\t});\n\t\t</script>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
