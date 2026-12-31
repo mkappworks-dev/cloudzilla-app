@@ -1,7 +1,7 @@
 # Configuration & CLI Reference
 
-Cloudzilla is configured via a YAML config file, environment variables, or a combination of both. Environment variables
-always override config file values.
+You configure Cloudzilla with a YAML config file, environment variables, or both. Environment variables always override
+config file values.
 
 ---
 
@@ -139,18 +139,18 @@ always override config file values.
 ### Secret key
 
 `security.secret_key` encrypts secrets the server has to read back later. Each use gets its own key, derived with
-HKDF-SHA256, and values are sealed with AES-256-GCM. When it is unset, features that store such secrets refuse to store
+HKDF-SHA256, and AES-256-GCM seals the values. When the key is unset, features that store such secrets refuse to store
 them and say which setting to set.
 
-The instance signing key is one of those secrets: the server signs the commits it makes (merges, squashes, web edits)
-with an Ed25519 key it generates on first use and seals under `security.secret_key`. With no secret key those commits
-stay unsigned, and the server logs a warning at startup. A superadmin sees the key's public half and rotates it under
-**Commit signing** on `/admin/settings`; retired keys stay trusted, so older commits stay Verified. After the secret key
-changes, rotate once to get a readable key.
+The instance signing key is one of those secrets. It is an Ed25519 key that the server generates on first use and seals
+under `security.secret_key`. The server signs the commits it makes (merges, squashes, web edits) with it. With no secret
+key, those commits stay unsigned, and the server logs a warning at startup. A superadmin sees the key's public half and
+rotates it under **Commit signing** on `/admin/settings`. Retired keys stay trusted, so older commits stay Verified.
+After the secret key changes, rotate once to get a readable key.
 
-Generate one with `openssl rand -base64 32`. The string is used as-is, at least 32 bytes. Keep it apart from
-`auth.jwt_secret`, so rotating the JWT secret never touches stored credentials. **Losing or changing the key makes every
-stored credential unreadable;** they then have to be entered again.
+Generate one with `openssl rand -base64 32`. The server uses the string as it is, and it must be at least 32 bytes. Keep
+it separate from `auth.jwt_secret`, so rotating the JWT secret never touches stored credentials. **If you lose or change
+the key, every stored credential becomes unreadable.** You must then enter them again.
 
 ### Environment Variable Mapping
 
@@ -161,15 +161,15 @@ Every key can be set through the environment: `CZ_` plus the key in capitals, wi
 
 Each request counts against one resource's budget for its subject, per `rate_limit.window`:
 
-- **Resources.** `core`, `git`, `archive`, `search`, `registry`, `lfs` and `scim`; which requests count against each is
-  in the [API reference](./api-reference.md#rate-limits). A clone, fetch or push is two `git` requests. Static assets
-  (`/static/*`, `/htmx.min.js`, `/alpine.min.js`, `/favicon.ico`), avatars (`/avatars/*`) and `/api/runner/*` aren't
-  counted.
+- **Resources.** `core`, `git`, `archive`, `search`, `registry`, `lfs` and `scim`. The
+  [API reference](./api-reference.md#rate-limits) says which requests count against each. A clone, fetch or push is two
+  `git` requests. Static assets (`/static/*`, `/htmx.min.js`, `/alpine.min.js`, `/favicon.ico`), avatars (`/avatars/*`)
+  and `/api/runner/*` aren't counted.
 
-- **Subjects.** A signed-in user has two buckets, each with the full `authenticated` budget: `web` for browser sessions,
-  and `token` shared by all of their personal access tokens and OAuth-app tokens. Anything else, including a credential
-  that doesn't verify and a token bound to a signing key (whose signature only the route can check), counts against the
-  client's IPv4 address or IPv6 /64 with the `anonymous` budget.
+- **Subjects.** A signed-in user has two buckets, each with the full `authenticated` budget. Browser sessions use `web`.
+  All of the user's personal access tokens and OAuth-app tokens share `token`. Anything else counts against the client's
+  IPv4 address or IPv6 /64, with the `anonymous` budget. That includes a credential that doesn't verify. It also
+  includes a token bound to a signing key, because only the route can check its signature.
 - `0` makes a budget unlimited. A negative budget, or a window that isn't positive, stops the server at startup.
 
 The per-IP limits on sign-up and password login (see [Deployment](./deployment.md#behind-a-reverse-proxy)) apply on top
@@ -188,31 +188,37 @@ rate_limit:
 
 ### Quotas
 
-Four limits, all off (`0`) by default (plus the package and LFS limits below), so upgrading changes nothing until you
-set one. Every user gets the same quota and so does every organization; there are no per-owner overrides. A superadmin's
-personal account is exempt, but organizations are always subject to theirs. A negative value stops the server at
-startup.
+There are four limits, plus the package and LFS limits below. All are off (`0`) by default, so upgrading changes nothing
+until you set one. Every user gets the same quota, and so does every organization. There are no per-owner overrides. A
+superadmin's personal account is exempt, but organizations are always subject to theirs. A negative value stops the
+server at startup.
 
-- **Repositories.** An owner's live repositories, those not in the trash, so deleting one frees its slot at once. At the
-  limit, an owner can't create, fork, import, generate from a template, restore, or be handed a repository by a transfer
-  (checked when the transfer is offered and again when it is accepted). The refusal is `403` with
-  `{"error":"repository quota reached (50 of 50)"}`.
-- **Storage.** The on-disk size of each live repository's git directory plus its wiki, summed. Gists don't count. A push
-  is capped at the space left, and is refused like an oversized pack (`413` over HTTP, a message on stderr over SSH)
-  naming the usage and the quota. A push that only deletes refs still goes through, so an owner at the limit can free
-  space. Web file commits and wiki edits are refused at or over the quota; deleting a file or a wiki page is not.
-- **How size is kept.** `repositories.size_bytes` is measured at startup for any repository without one, and again in
-  the background after a push, a web commit, a wiki change, an import, a mirror sync, a fork, a template creation, a
-  restore, and `cz-admin gc`. Usage can lag a write by one measurement. Unpacked loose objects count at full size until
-  `cz-admin gc` prunes them.
-- **Packages.** (See [package-registry](./package-registry.md#quotas-and-limits).) `quota.{user,org}.package_bytes` is
-  counted apart from storage, against the owner whose name the package carries (the path owner): each distinct blob
-  linked from its packages once, including pending ones, plus generic files and the bytes of open upload sessions. A
-  blob two packages share counts once for that owner, and again for another owner that links it. A superadmin's personal
-  account is exempt. Going over refuses the push or upload naming usage and quota. Zero or a negative `registry.*` or
-  `packages.*` limit, or a non-positive TTL or grace, stops the server at startup.
-- **LFS.** (See [git-lfs](./git-lfs.md#quota).) `quota.{user,org}.lfs_bytes` is counted apart from storage and packages:
-  each distinct object the owner's live repositories link, once.
+- **Repositories.** This limit counts an owner's live repositories, which are those not in the trash. Deleting one frees
+  its slot at once. At the limit, an owner can't create, fork, import, generate from a template or restore a repository.
+  Nobody can transfer one to them either: the server checks when the transfer is offered and again when it is accepted.
+  The refusal is `403` with `{"error":"repository quota reached (50 of 50)"}`.
+- **Storage.** This limit sums the on-disk size of each live repository's git directory and its wiki. Gists don't count.
+  A push is capped at the space left. The server refuses a larger one like an oversized pack: `413` over HTTP, a message
+  on stderr over SSH. The refusal names the usage and the quota. A push that only deletes refs still goes through, so an
+  owner at the limit can free space. At or over the quota, the server refuses web file commits and wiki edits, but not
+  deleting a file or a wiki page.
+- **How size is kept.** At startup, the server measures `repositories.size_bytes` for any repository without one. It
+  measures again in the background after a push, a web commit, a wiki change, an import, a mirror sync, a fork, a
+  template creation, a restore and `cz-admin gc`. Usage can lag a write by one measurement. Unpacked loose objects count
+  at full size until `cz-admin gc` prunes them.
+- **Packages.** `quota.{user,org}.package_bytes` is counted apart from storage. It counts against the path owner, the
+  owner whose name the package carries. It counts three things:
+  - each distinct blob linked from the owner's packages once, including pending packages
+  - generic files
+  - the bytes of open upload sessions
+
+  A blob two packages share counts once for that owner, and again for another owner that links it. A superadmin's
+  personal account is exempt. The server refuses a push or upload that goes over, and names the usage and the quota.
+  Zero or a negative `registry.*` or `packages.*` limit, or a non-positive TTL or grace, stops the server at startup.
+  See [package-registry](./package-registry.md#quotas-and-limits).
+
+- **LFS.** `quota.{user,org}.lfs_bytes` is counted apart from storage and packages. It counts each distinct object the
+  owner's live repositories link, once. See [git-lfs](./git-lfs.md#quota).
 - **Not exact.** A check and the create that follows aren't atomic, so creates racing each other can overshoot the
   repository limit by a few. A pack is capped at the space left when the push starts, so two simultaneous pushes can
   both fit and together pass the quota.
@@ -231,18 +237,18 @@ quota:
 
 ### Retention
 
-A daily sweep, first run ten minutes after the server starts, deletes rows that otherwise grow forever and make every
-backup larger:
+A daily sweep deletes rows that otherwise grow forever and make every backup larger. It first runs ten minutes after the
+server starts. It deletes:
 
 - **Webhook deliveries** older than `retention.webhook_deliveries`, payload and response included, unless the delivery
   is still due a retry. The delivery log on a hook's settings page shows the newest 50 anyway.
 - **Read notifications** created more than `retention.read_notifications` ago, except those on a thread the user saved.
-  Unread ones are never swept, whatever their age.
+  The sweep never deletes unread ones, whatever their age.
 
 `0` keeps that table's rows forever, and a negative value stops the server at startup. Deletes run in batches of 5,000
 so they don't hold long locks.
 
-These are kept on purpose and have no retention setting: `audit_log`, the record of who did what, and `events`, the
+Two tables are kept on purpose and have no retention setting: `audit_log`, the record of who did what, and `events`, the
 activity feeds. CI logs, artifacts, caches and outside actions have their own `ci.log_retention`,
 `ci.artifact_retention`, `ci.cache_retention` and `ci.action_retention`.
 
@@ -256,7 +262,7 @@ retention:
 
 ## Config File (`config.yaml`)
 
-Cloudzilla looks for `config.yaml` in the current directory by default. Override with `--config <path>`.
+Cloudzilla looks for `config.yaml` in the current directory. Only `cz-admin` takes another path, with `--config <path>`.
 
 ### Minimal Development Config
 
@@ -315,7 +321,7 @@ smtp:
 
 ## Email (SMTP)
 
-Email notifications and email verification are disabled when `CZ_SMTP_HOST` is empty (the default). To enable:
+When `CZ_SMTP_HOST` is empty (the default), email notifications and email verification are off. To turn them on:
 
 ```yaml
 environment:
@@ -338,23 +344,31 @@ The certificate must be valid for `smtp.host` and signed by an authority the sys
 logged with the reason, and the pages that send it look the same either way, so check the log after changing these
 settings.
 
-Verification and password reset links point at `server.base_url`, so set it to the public URL. Without SMTP, nobody can
-reset a forgotten password from `/login`; the reset page names the active superadmins, and a superadmin issues a link
-from `/admin/users/{username}` or prints one with [`cz-admin password-reset-link`](#cz-admin-password-reset-link).
-Without SMTP, addresses stay unverified, which keeps Google sign-in from linking to existing accounts by email; a
+Verification and password reset links point at `server.base_url`, so set it to the public URL.
+
+Without SMTP, nobody can reset a forgotten password from `/login`. The reset page names the active superadmins instead.
+A superadmin issues a link from `/admin/users/{username}`, or prints one with
+[`cz-admin password-reset-link`](#cz-admin-password-reset-link).
+
+Without SMTP, addresses also stay unverified, which keeps Google sign-in from linking to existing accounts by email. A
 superadmin can mark an address verified from `/admin/settings`. See
 [Email Verification](./access-control.md#email-verification).
 
 ## Passkeys and the base URL
 
 A [passkey](./access-control.md#passkeys) works only at the hostname it was made for, which is the one in
-`server.base_url`. Passkeys are on when that URL is https with a full hostname such as `git.example.com`, or is on
-`localhost`. With an IP address, a name without a dot or plain http, browsers refuse them, so Cloudzilla turns them off
-and logs a warning at startup. There is no setting of its own.
+`server.base_url`. Passkeys are on in two cases:
 
-Changing the hostname stops every existing passkey from working, but locks nobody out: passwords, Google, LDAP, SAML and
-2FA codes don't depend on it. `/admin/settings` says how many passkeys are affected. Their owners add new ones; going
-back to the old hostname brings the old ones back. Changing only the port or the path keeps them.
+- The URL is https with a full hostname, such as `git.example.com`.
+- The URL is on `localhost`.
+
+Browsers refuse passkeys at an IP address, at a name without a dot and over plain http. Cloudzilla then turns them off
+and logs a warning at startup. Passkeys have no setting of their own.
+
+If you change the hostname, every existing passkey stops working. Nobody is locked out, because passwords, Google, LDAP,
+SAML and 2FA codes don't depend on the hostname. `/admin/settings` says how many passkeys are affected. Their owners add
+new ones. If you go back to the old hostname, the old passkeys work again. Changing only the port or the path keeps
+them.
 
 ---
 
@@ -371,22 +385,29 @@ cz-admin migrate
 cz-admin migrate --config /etc/cloudzilla/config.yaml
 ```
 
-Migrations are embedded in the binary and run in order. Safe to run repeatedly -- already-applied migrations are
-skipped. A run holds a Postgres advisory lock, so concurrent runs (another `cz-admin migrate`, or servers with
-`database.auto_migrate`) wait for it, and each migration commits together with its `schema_migrations` row.
+The binary embeds the migrations and runs them in order. You can run the command repeatedly, because it skips migrations
+that are already applied. A run holds a Postgres advisory lock. Concurrent runs (another `cz-admin migrate`, or servers
+with `database.auto_migrate`) wait for it. Each migration commits together with its `schema_migrations` row.
 
 ### `cz-admin seed`
 
-Fill a fresh instance with test data for manual testing: a superadmin (`siteadmin`, `admin@example.test`), 100 users, 10
-organizations and 150 repositories with a year of backdated git history, plus issues, milestones, pull requests,
-reviews, project boards with cards of every kind (one board closed), discussions, releases, stars and gists.
+Fill a fresh instance with test data for manual testing. The command creates:
 
-Every repository also gets one connected set of work with every field filled in, a small program with a year of history
-([code navigation](./code-navigation.md) has places to go to in every file), and saved states such as a conflicting pull
-request, two [Stacks](./stacked-prs.md), a locked issue and a draft release. The superadmin's first repository is a busy
-one, whose lists page or cut; the first public repository with two contributors has a
-[private branch](./private-branches.md). Finished workflow runs are included while `ci.enabled` is on. The random issues
-keep some empty fields, so filters such as `no:milestone` still find something. The default size takes about a minute.
+- a superadmin (`siteadmin`, `admin@example.test`), 100 users and 10 organizations
+- 150 repositories with a year of backdated git history
+- issues, milestones, pull requests, reviews, discussions, releases, stars and gists
+- project boards with cards of every kind, one of them closed
+
+Every repository also gets:
+
+- one connected set of work with every field filled in
+- a small program with a year of history, so [code navigation](./code-navigation.md) has places to go to in every file
+- saved states such as a conflicting pull request, two [Stacks](./stacked-prs.md), a locked issue and a draft release
+
+The superadmin's first repository is a busy one, whose lists are long enough to be paged or cut. The first public
+repository with two contributors has a [private branch](./private-branches.md). Finished workflow runs are included
+while `ci.enabled` is on. The random issues keep some empty fields, so filters such as `no:milestone` still find
+something. The default size takes about a minute.
 
 In development, seed the dev instance right after migrating it:
 
@@ -407,8 +428,8 @@ rm -rf git-repos
 make migrate && make seed
 ```
 
-To keep your dev data, seed a scratch database and repos root instead, and start the server from the same shell so it
-reads both. A server pointed at another `git.repos_root` lists the seeded repositories with no files, branches or tags.
+To keep your dev data, seed a scratch database and repos root instead. Start the server from the same shell, so that it
+reads both. A server that uses another `git.repos_root` lists the seeded repositories with no files, branches or tags.
 
 ```bash
 docker compose exec postgres createdb -U cloudzilla cloudzilla_seed
@@ -418,8 +439,8 @@ make migrate && make seed
 make dev
 ```
 
-`make seed` uses the default size; for another, run `cz-admin seed` (or `go run ./cmd/cz-admin/. seed`) with the flags
-below. Run the server with the seed's `server.base_url`: commit authors use noreply addresses built from it.
+`make seed` uses the default size. For another size, run `cz-admin seed` (or `go run ./cmd/cz-admin/. seed`) with the
+flags below. Run the server with the seed's `server.base_url`: commit authors use noreply addresses built from it.
 
 | Flag         | Default           | Meaning                                         |
 | ------------ | ----------------- | ----------------------------------------------- |
@@ -429,39 +450,44 @@ below. Run the server with the seed's `server.base_url`: commit authors use nore
 | `--seed`     | `1`               | Random seed; the same seed builds the same data |
 | `--password` | `cloudzilla-seed` | Password for every seeded account               |
 
-SMTP is switched off for the run, so the notifications it creates send no email.
+The command turns SMTP off for the run, so the notifications it creates send no email.
 
 ### `cz-admin password-reset-link`
 
-Print a single-use link that lets a user choose a new password, for when the instance can't send email or the user can't
-receive it. It works for 24 hours and replaces any link the user already has.
+Print a single-use link that lets a user choose a new password. Use it when the instance can't send email or the user
+can't receive it. It works for 24 hours and replaces any link the user already has.
 
 ```bash
 cz-admin password-reset-link alice --config /etc/cloudzilla/config.yaml
 ```
 
 The link is built from `server.base_url`. Accounts created through Google, LDAP or SAML sign-up have no password, so the
-command refuses them. It also refuses a suspended account: unsuspend it first. Unlike an emailed link, this one doesn't
-mark the user's email address verified. Each link is recorded as `user.password.reset_link` in the audit log. A 2FA
-account still needs its TOTP or backup code to use the link; if those are lost too, run
+command refuses them. It also refuses a suspended account, so unsuspend that account first. Unlike an emailed link, this
+one doesn't mark the user's email address verified. The audit log records each link as `user.password.reset_link`. A 2FA
+account still needs its TOTP or backup code to use the link. If those are lost too, run
 [`reset-2fa`](#cz-admin-reset-2fa) first. See
 [Resetting a forgotten password](./access-control.md#resetting-a-forgotten-password).
 
 ### `cz-admin reset-2fa`
 
-Turn off two-factor authentication for a user who has lost their authenticator and backup codes, such as a sole
-superadmin with no other admin to reset it from `/admin/users`.
+Turn off two-factor authentication for a user who has lost their authenticator and backup codes. One example is a sole
+superadmin, who has no other admin to reset it from `/admin/users`.
 
 ```bash
 cz-admin reset-2fa alice --config /etc/cloudzilla/config.yaml
 ```
 
-It clears the TOTP secret, flag and backup codes through the same code as the admin `reset-2fa` action, records
-`admin.user.2fa_reset` in the audit log with no actor ID and the actor name `cz-admin` (rows written before the rename
-show `cloudzilla-cli`), and mails the user the same security notice when SMTP is configured. A failed notice prints a
-warning but doesn't undo the reset. It doesn't sign the user out or touch their password, and doesn't revoke a password
-reset link already issued. For a user without 2FA, it says so and changes nothing. A suspended account is reset but
-stays suspended. Passkeys stay too, and the command says so when there are any. See
+The command does three things:
+
+- It clears the TOTP secret, flag and backup codes through the same code as the admin `reset-2fa` action.
+- It records `admin.user.2fa_reset` in the audit log, with no actor ID and the actor name `cz-admin`. Rows written
+  before the command was renamed show `cloudzilla-cli`.
+- When SMTP is configured, it mails the user the same security notice. A failed notice prints a warning but doesn't undo
+  the reset.
+
+It doesn't sign the user out or change their password. It also doesn't revoke a password reset link already issued. For
+a user without 2FA, it says so and changes nothing. A suspended account is reset but stays suspended. Passkeys stay too,
+and the command says so when there are any. See
 [Two-factor authentication](./access-control.md#two-factor-authentication).
 
 ### `cz-admin remove-passkeys`
@@ -472,15 +498,15 @@ Remove all of a user's passkeys, such as after a lost or stolen device.
 cz-admin remove-passkeys alice --config /etc/cloudzilla/config.yaml
 ```
 
-It does what the admin `remove-passkeys` action does, records `admin.user.passkeys_remove` with the count, no actor ID
-and the actor name `cz-admin`, and mails the user a security notice when SMTP is configured. A failed notice prints a
+It does what the admin `remove-passkeys` action does. It records `admin.user.passkeys_remove` with the count, no actor
+ID and the actor name `cz-admin`. When SMTP is configured, it mails the user a security notice. A failed notice prints a
 warning. 2FA, the password and sessions stay as they are. For a user without passkeys, it says so and changes nothing.
 See [Passkeys](./access-control.md#passkeys).
 
 ### `cz-admin ip-allowlist`
 
 List and change the [IP allowlist](./access-control.md#ip-allowlist) from the server, as `/admin/access-policies` does.
-It is the way back in for an operator the allowlist shuts out.
+Use it to get back in when the allowlist refuses your own address.
 
 ```bash
 cz-admin ip-allowlist list
@@ -492,14 +518,14 @@ cz-admin ip-allowlist disable --all
 
 `add` takes a CIDR range or a single address and an optional label, and refuses `/0`. `disable --all` disables every
 rule, which lets every address in. Unlike the page, the command doesn't refuse a change that would block some address.
-Each change is recorded in the audit log (`admin.ip_allowlist.add` or `.disable`) with no actor ID and the actor name
-`cz-admin`. A running server follows within 10 seconds.
+The audit log records each change (`admin.ip_allowlist.add` or `.disable`) with no actor ID and the actor name
+`cz-admin`. A running server applies the change within 10 seconds.
 
 ### `cz-admin gc`
 
 Prune loose objects that no ref reaches and that are older than the grace period. That includes the commits only a
-[deleted pull request](./deleting.md#pull-requests) held. Objects in a pack, such as those of an import, are never
-pruned.
+[deleted pull request](./deleting.md#pull-requests) held. The command never prunes objects in a pack, such as those of
+an import.
 
 ```bash
 cz-admin gc --dry-run
@@ -521,13 +547,18 @@ cz-admin lfs prune --dry-run
 cz-admin lfs prune --repo owner/name
 ```
 
-Per repository, it unlinks the objects linked longer ago than `lfs.gc_grace` that no pointer in the history of any ref
-names; the hourly sweep then deletes what nothing links. `--dry-run` reports without changing. It walks every ref's full
-history, so run it off-peak. See [git-lfs](./git-lfs.md#push-integrity).
+In each repository, it unlinks an object when both of these are true:
+
+- The object was linked longer ago than `lfs.gc_grace`.
+- No pointer in the history of any ref names it.
+
+The hourly sweep then deletes objects that nothing links. `--dry-run` reports without changing. It walks every ref's
+full history, so run it when the server is quiet. See [git-lfs](./git-lfs.md#push-integrity).
 
 ### `cz-admin advisories`
 
-Load the offline OSV advisory feed the Dependencies page flags vulnerable versions from, and show what is loaded.
+Load the offline OSV advisory feed, and show what is loaded. The Dependencies page uses the feed to flag vulnerable
+versions.
 
 ```bash
 cz-admin advisories sync --from ./osv/            # a directory of OSV JSON (and .zip files)
@@ -536,8 +567,8 @@ cz-admin advisories sync --from https://osv-vulnerabilities.storage.googleapis.c
 cz-admin advisories status
 ```
 
-`sync` replaces, per ecosystem found in the input, that ecosystem's advisories in one transaction and prints what it
-loaded and skipped. A URL is fetched by the command, never by the server. `status` lists each ecosystem's advisory
+For each ecosystem found in the input, `sync` replaces that ecosystem's advisories in one transaction. It prints what it
+loaded and skipped. The command fetches a URL itself; the server never does. `status` lists each ecosystem's advisory
 count, sync time and source. See [dependency-advisories](./dependency-advisories.md#advisory-feed).
 
 ### `cz-admin stats backfill`
@@ -552,13 +583,13 @@ cz-admin stats backfill --repo alice/project --apply
 
 ### `cz-admin migrate-storage`
 
-Copy the local storage root to the S3 bucket configured in `storage.s3.*`. Steps and flags are in
+Copy the local storage root to the S3 bucket configured in `storage.s3.*`. For the steps and flags, see
 [Moving from local disk to S3](./storage.md#moving-from-local-disk-to-s3).
 
 ### `cz-admin backup`
 
-Write the database, repositories, local storage root and SSH host key to one tar archive (mode 0600). The rows of
-`symbol_files` are left out, because the server reads them from Git again.
+Write the database, repositories, local storage root and SSH host key to one tar archive (mode 0600). The archive leaves
+out the rows of `symbol_files`, because the server reads them from Git again.
 
 ```bash
 cz-admin backup --output /backups/cloudzilla.tar
@@ -570,8 +601,8 @@ cz-admin backup --output - | zstd > cloudzilla.tar.zst
 | `--output`  | (required) | Archive path, or `-` for stdout. The archive is built beside the path and renamed, so a failure leaves no partial file |
 | `--pg-dump` | `pg_dump`  | `pg_dump` binary. Its major version must be at least the server's                                                      |
 
-It fails before writing anything when `pg_dump` is missing or older than the server. The archive holds secrets: store it
-encrypted. See [Backup and restore](./deployment.md#backup-and-restore).
+It fails before writing anything when `pg_dump` is missing or older than the server. The archive holds secrets, so store
+it encrypted. See [Backup and restore](./deployment.md#backup-and-restore).
 
 ### `cz-admin restore`
 
@@ -588,28 +619,38 @@ zstd -dc cloudzilla.tar.zst | cz-admin restore --input -
 | `--pg-restore`       | `pg_restore` | `pg_restore` binary                                 |
 | `--replace-host-key` | off          | Overwrite a different SSH host key already in place |
 
-It refuses a database that already has tables, a non-empty `git.repos_root`, an unknown format version, an unsafe tar
-entry and a backup with a migration the binary lacks. Then it restores the database, extracts the repositories, writes
-the host key (mode 0600), applies newer migrations and prints repository rows without a directory and directories
-without a row. Sign-ins survive only with the same `auth.jwt_secret`. See
-[Backup and restore](./deployment.md#backup-and-restore).
+It refuses:
+
+- a database that already has tables
+- a non-empty `git.repos_root`
+- an unknown format version
+- an unsafe tar entry
+- a backup with a migration the binary lacks
+
+Otherwise it restores the database, extracts the repositories, writes the host key (mode 0600) and applies newer
+migrations. Then it prints repository rows without a directory and directories without a row. Sign-ins survive only with
+the same `auth.jwt_secret`. See [Backup and restore](./deployment.md#backup-and-restore).
 
 ### `cz-runner`
 
-The CI runner is a separate binary (`make build-runner`) with its own config file, not the server's `config.yaml`:
-`cz-runner register` writes it and `cz-runner run` reads it. Keys, flags and hardening are in [ci](./ci.md#runners).
+The CI runner is a separate binary (`make build-runner`) with its own config file, not the server's `config.yaml`.
+`cz-runner register` writes that file and `cz-runner run` reads it. For keys, flags and hardening, see
+[ci](./ci.md#runners).
 
 ### Instance management
 
-User and repository management is handled through the web UI:
+You manage users and repositories in the web UI:
 
-- `/setup` -- first-run superadmin creation
-- `/admin/runners` -- CI runners and the read-only `ci.*` limits ([ci](./ci.md#runners))
-- `/admin/settings` -- site settings, invitation management, the Markdown terms of service and the account recovery
-  contact: an email address or http(s) URL, stored in `site_settings` under `recovery_contact`, that the password
-  recovery page offers, with a button, in place of administrator usernames when the instance can't send email. `/setup`
-  asks for it when `smtp.host` is empty, and both pages warn while it is unset
-- `/terms` -- the terms of service, public; the text lives in `site_settings` under `terms_content` and falls back to a
-  default for a self-hosted instance until a superadmin saves their own (50,000 characters at most; saving an empty text
-  restores the default)
+- `/setup`: first-run superadmin creation
+- `/admin/runners`: CI runners and the read-only `ci.*` limits ([ci](./ci.md#runners))
+- `/admin/settings`: site settings, invitation management, the Markdown terms of service and the account recovery
+  contact.
+  - The recovery contact is an email address or http(s) URL, stored in `site_settings` under `recovery_contact`.
+  - When the instance can't send email, the password recovery page offers it with a button, in place of administrator
+    usernames.
+  - `/setup` asks for it when `smtp.host` is empty, and both pages warn while it is unset.
+- `/terms`: the terms of service, which are public.
+  - The text is stored in `site_settings` under `terms_content`, at most 50,000 characters.
+  - Until a superadmin saves their own text, the page shows a default for a self-hosted instance. Saving an empty text
+    restores that default.
 - Invite system for subsequent users (when registration is disabled)
