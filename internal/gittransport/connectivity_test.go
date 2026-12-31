@@ -434,3 +434,25 @@ func TestNewServer_BranchToNonCommit_Refused(t *testing.T) {
 		})
 	}
 }
+
+func TestNewServer_FolderDepth(t *testing.T) {
+	const most = 4096
+	r := newPushRepo(t)
+	client := objects{t, memory.NewStorage()}
+	h := client.tree(file("f", client.blob("deep\n")))
+	sent := []plumbing.Hash{h, client.blob("deep\n")}
+	nest := func(levels int) {
+		for range levels {
+			h = client.tree(dir("d", h))
+			sent = append(sent, h)
+		}
+	}
+	push := func(name string) push {
+		c := client.commit(name, h, r.base)
+		return push{ref: plumbing.NewBranchReferenceName(name), to: c, pack: client.pack(append(sent, c)...)}
+	}
+	nest(most)
+	r.expectApplied(t, push("deepest"))
+	nest(1)
+	r.expectRefused(t, push("too-deep"), gittransport.ErrFoldersTooDeep)
+}
