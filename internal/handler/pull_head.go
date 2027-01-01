@@ -89,6 +89,17 @@ func (h *Handler) forkHeadRefusal(ctx context.Context, repo *model.Repository, p
 	return h.Services.HeadGrant.CheckBaseCommits(ctx, repo, pr, head.Repo)
 }
 
+// afterHeadCommit runs what follows a commit to the head branch of pr.
+func (h *Handler) afterHeadCommit(r *http.Request, claims middleware.Claims, head service.PullHead, pr *model.PullRequest, upd service.RefUpdate, secrets *service.RefScan) {
+	h.Services.Push.AfterScannedCommit(r.Context(), head.Repo, head.Maintainer.Actor(webCommitActor(claims)), upd, secrets)
+	if !pr.CrossRepo {
+		return
+	}
+	if err := h.Services.Pull.FollowForkHead(r.Context(), pr, head.Repo); err != nil {
+		slog.Warn("commit to a fork: the pull request follows later", "pull_id", pr.ID, "error", err)
+	}
+}
+
 // headCopyRefusal is "" unless err says that the base's commits didn't fit into the fork.
 func headCopyRefusal(err error) string {
 	var tooMuch *gittransport.PackLimitError

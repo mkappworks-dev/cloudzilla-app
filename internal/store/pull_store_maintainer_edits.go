@@ -9,7 +9,8 @@ import (
 )
 
 // ListMaintainerEdits returns the open pull requests from branch of the fork, or from any branch when it is empty, whose
-// switch is on and that nothing in the database rules out for userID. Roles and Git are the caller's to check.
+// switch is on and that nothing in the database rules out for userID. Roles and Git are the caller's to check. A Stack inside
+// the fork rules one out like auto-merge, which merges the members below its own.
 func (s *PullStore) ListMaintainerEdits(ctx context.Context, forkID int64, branch string, userID int64) ([]model.PullRequest, error) {
 	writable := func(r string) string {
 		return r + `.deleted_at IS NULL AND NOT ` + r + `.is_archived AND NOT EXISTS (SELECT 1 FROM repo_mirrors rm WHERE rm.repo_id = ` + r + `.id)`
@@ -28,7 +29,7 @@ func (s *PullStore) ListMaintainerEdits(ctx context.Context, forkID int64, branc
 		   AND NOT `+bansAny("base.id", "IN (p.author_id, $3)")+`
 		   AND NOT `+bansAny("fork.id", "= $3")+`
 		   AND NOT EXISTS (SELECT 1 FROM pull_requests other
-		       WHERE other.id <> p.id AND other.state = 'open' AND other.auto_merge_enabled AND other.head_branch = p.head_branch
+		       WHERE other.id <> p.id AND other.state = 'open' AND (other.auto_merge_enabled OR other.stack_id IS NOT NULL) AND other.head_branch = p.head_branch
 		         AND (other.head_repo_id = $1 OR other.repo_id = $1 AND `+headIsHere("other")+`))
 		 ORDER BY p.id`,
 		forkID, branch, userID,
@@ -100,4 +101,19 @@ func maintainerEditsAfterTransfer(ctx context.Context, tx *sql.Tx, repoID int64)
 		return fmt.Errorf("stop maintainer edits after a transfer: %w", err)
 	}
 	return nil
+}
+
+func (s *PullStore) RecordMaintainerCommit(ctx context.Context, forkID int64, sha string) error {
+	if _, err := s.db.ExecContext(ctx, `INSERT INTO maintainer_commits (repo_id, sha) VALUES ($1, $2) ON CONFLICT DO NOTHING`, forkID, sha); err != nil {
+		return fmt.Errorf("record maintainer commit: %w", err)
+	}
+	return nil
+}
+
+func (s *PullStore) IsMaintainerCommit(ctx context.Context, repoID int64, sha string) (bool, error) {
+	var found bool
+	if err := s.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM maintainer_commits WHERE repo_id = $1 AND sha = $2)`, repoID, sha).Scan(&found); err != nil {
+		return false, fmt.Errorf("maintainer commit: %w", err)
+	}
+	return found, nil
 }

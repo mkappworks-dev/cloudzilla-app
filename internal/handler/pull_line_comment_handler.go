@@ -447,7 +447,7 @@ func (h *Handler) ApplySuggestion(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to apply suggestion: "+err.Error())
 		return
 	}
-	h.Services.Push.AfterScannedCommit(r.Context(), head.Repo, head.Maintainer.Actor(webCommitActor(claims)), upd, secrets)
+	h.afterHeadCommit(r, claims, head, pr, upd, secrets)
 	if _, err := h.Services.PullLineComment.MarkApplied(r.Context(), id, upd.New.String(), claims.UserID, claims.Username); err != nil {
 		slog.Warn("apply suggestion: committed but not marked applied; the suggestion will still offer Apply",
 			"owner", owner, "repo", repoName, "pull_number", number, "comment_id", id, "error", err)
@@ -581,7 +581,7 @@ func (h *Handler) ApplySuggestionBatch(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	h.Services.Push.AfterScannedCommit(r.Context(), head.Repo, head.Maintainer.Actor(webCommitActor(claims)), upd, secrets)
+	h.afterHeadCommit(r, claims, head, pr, upd, secrets)
 	for _, c := range comments {
 		if _, err := h.Services.PullLineComment.MarkApplied(r.Context(), c.ID, upd.New.String(), claims.UserID, claims.Username); err != nil {
 			slog.Warn("apply suggestions: committed but not marked applied; the suggestion will still offer Apply",

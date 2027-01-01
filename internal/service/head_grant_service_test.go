@@ -115,6 +115,13 @@ func TestHeadGrant_EndsWhenAConditionFails(t *testing.T) {
 			e.must(err)
 			e.exec(`UPDATE pull_requests SET auto_merge_enabled = TRUE WHERE id = $1`, pr.ID)
 		},
+		// Auto-merge on a member above merges this one too.
+		"a Stack inside the fork": func(e *grantedEnv) {
+			pr, err := e.svcs.Pull.Create(testCtx, e.fork.OwnerName, e.fork.Name, e.forker.id, "Inside", "", "fix-x", "main", false, nil)
+			e.must(err)
+			e.exec(`WITH s AS (INSERT INTO pull_stacks (repo_id) VALUES ($2) RETURNING id)
+			        UPDATE pull_requests SET stack_id = (SELECT id FROM s), stack_position = 1 WHERE id = $1`, pr.ID, e.fork.ID)
+		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			e := newGrantedEnv(t)
@@ -258,6 +265,36 @@ func TestHeadGrant_TheSwitchNeedsAForksOtherBranch(t *testing.T) {
 	}
 }
 
+func TestHeadGrant_WhenTheGranterLeaves(t *testing.T) {
+	e := newGrantedEnv(t)
+	manager, author := e.role(e.fork, model.RoleAdmin), e.forker
+	e.exec(`UPDATE pull_requests SET maintainer_edits_by = $2 WHERE id = $1`, e.pull.ID, manager.id)
+	e.setRole(e.fork, manager, model.RoleReader)
+	if st := e.svcs.HeadGrant.State(testCtx, e.stored(), &e.maintainer.id); st == nil || st.On {
+		t.Errorf("a maintainer sees %+v", st)
+	}
+	e.must(e.svcs.HeadGrant.Allow(testCtx, e.repo, e.stored(), granter(author)))
+	e.exec(`UPDATE users SET suspended_at = NOW() WHERE id = $1`, author.id)
+	e.setRole(e.fork, manager, model.RoleAdmin)
+	e.must(e.svcs.HeadGrant.Allow(testCtx, e.repo, e.stored(), granter(manager)))
+	if got := e.stored().MaintainerEditsBy; got == nil || *got != manager.id || !e.holds(testCtx) {
+		t.Errorf("after the first one was suspended, the switch is by %v", got)
+	}
+
+	// The author of a pull request doesn't always manage the fork, and must be able to end what could come back.
+	writer := e.role(e.fork, model.RoleWriter)
+	e.exec(`UPDATE pull_requests SET author_id = $2 WHERE id = $1`, e.pull.ID, writer.id)
+	e.setRole(e.fork, manager, model.RoleReader)
+	if st := e.svcs.HeadGrant.State(testCtx, e.stored(), &writer.id); st == nil || !st.On || !st.MayChange {
+		t.Errorf("the author sees %+v", st)
+	}
+	e.must(e.svcs.HeadGrant.Stop(testCtx, e.repo, e.stored(), granter(writer)))
+	e.setRole(e.fork, manager, model.RoleAdmin)
+	if e.stored().MaintainerEditsBy != nil {
+		t.Error("the switch came back")
+	}
+}
+
 func TestHeadGrant_IsRecorded(t *testing.T) {
 	e := newGrantedEnv(t)
 	e.must(e.svcs.HeadGrant.Allow(testCtx, e.repo, e.stored(), granter(e.forker)))
@@ -333,6 +370,7 @@ func TestHeadGrant_APushStartsNoRunInTheFork(t *testing.T) {
 	inside, err := e.svcs.Pull.Create(testCtx, e.fork.OwnerName, e.fork.Name, e.forker.id, "Inside", "", "fix-x", "main", false, nil)
 	e.must(err)
 	was := e.commit(e.fork, "fix-x", map[string]string{ciPath: strings.Replace(forkPullWorkflow, "on: pull_request", "on: [push, pull_request]", 1)})
+	e.commit(e.fork, "other", map[string]string{"o.txt": "o"})
 	before := e.forkRuns()
 	tip := e.commit(e.fork, "fix-x", map[string]string{"n.txt": "n"})
 	cmd := &packp.Command{Name: "refs/heads/fix-x", Old: was, New: tip}
@@ -355,6 +393,17 @@ func TestHeadGrant_APushStartsNoRunInTheFork(t *testing.T) {
 	if n := e.count(`SELECT COUNT(*) FROM audit_log WHERE action = 'pull.maintainer_push' AND target_id = $1 AND actor_id = $2
 	     AND metadata->>'old' = $3 AND metadata->>'new' = $4`, e.fork.ID, e.maintainer.id, was.String(), tip.String()); n != 1 {
 		t.Errorf("audit entries = %d", n)
+	}
+
+	// Anybody who reads the fork can do both.
+	again, err := e.svcs.Pull.Create(testCtx, e.fork.OwnerName, e.fork.Name, e.maintainer.id, "Again", "", "fix-x", "other", false, nil)
+	e.must(err)
+	for _, state := range []model.PRState{model.PRStateClosed, model.PRStateOpen} {
+		_, err := e.svcs.Pull.SetState(testCtx, e.fork.OwnerName, e.fork.Name, again.Number, state, e.maintainer.id)
+		e.must(err)
+	}
+	if after := e.forkRuns(); after != before {
+		t.Errorf("a pull request inside the fork started %d Runs from the maintainer's commit", after-before)
 	}
 
 	next := e.commit(e.fork, "fix-x", map[string]string{"m.txt": "m"})

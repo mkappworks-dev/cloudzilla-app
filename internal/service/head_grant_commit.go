@@ -57,10 +57,10 @@ func (c *MaintainerCommit) Actor(a CloseActor) CloseActor {
 	return a
 }
 
-// PullHead is where a commit to the head branch of a pull request goes.
 type PullHead struct {
-	Repo       *model.Repository
-	Refs       RefView
+	Repo *model.Repository
+	Refs RefView
+	// Nil for somebody who writes Repo.
 	Maintainer *MaintainerCommit
 }
 

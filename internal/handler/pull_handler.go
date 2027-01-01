@@ -550,7 +550,7 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
-	h.Services.Push.AfterScannedCommit(r.Context(), head.Repo, head.Maintainer.Actor(webCommitActor(claims)), upd, secrets)
+	h.afterHeadCommit(r, claims, head, pr, upd, secrets)
 
 	if r.Header.Get("HX-Request") == "true" {
 		w.WriteHeader(http.StatusNoContent)

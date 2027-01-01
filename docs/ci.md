@@ -1035,6 +1035,9 @@ A pull request can let the base's writers push to the fork ([edits by maintainer
 The fork's Runs get the fork's secrets, so these limits apply:
 
 - Their push starts no Run in the fork. In the base it creates a waiting Run, like any other push.
+- A pull request inside the fork starts no Run while its head is a commit that they pushed, whoever opens or reopens it.
+  Anybody who reads the fork can open one. `maintainer_commits` records these commits before the branch moves. The next
+  push by somebody who can write to the fork starts Runs again.
 - Their push is refused when it changes `.cloudzilla/workflows/`, `.cloudzilla/actions/` or an action file. It is
   accepted when all of these files become the same as on the base branch, so that **Update branch** works.
 

@@ -222,9 +222,13 @@ func (h *Handler) memberMergeInputs(ctx context.Context, refs service.RefView, r
 	if position == 0 && !pull.NeedsRestack {
 		h.resolveConflictsOffer(ctx, refs, &box, repo, owner, repoName, pull, canWrite, warn)
 	}
+	var forkRefusal error
+	if pull.CrossRepo && canWrite {
+		forkRefusal = h.forkHeadRefusal(ctx, repo, pull, ctxUserID(ctx))
+	}
 	box.CanUpdateBranch = position == 0 && !pull.NeedsRestack && canWrite && !repo.ContentReadOnly() && !pull.IsDraft && !box.Unavailable &&
-		!box.HasConflicts && box.Ahead > 0 && box.Behind > 0 && (!pull.CrossRepo || h.forkHeadRefusal(ctx, repo, pull, ctxUserID(ctx)) == nil)
-	box.UpdateFromFork = pull.CrossRepo && !box.CanUpdateBranch && !box.CanResolveConflicts && !box.Unavailable && box.Behind > 0
+		!box.HasConflicts && box.Ahead > 0 && box.Behind > 0 && forkRefusal == nil
+	box.UpdateFromFork = pull.CrossRepo && (!canWrite || forkRefusal != nil) && !box.Unavailable && box.Behind > 0
 	if repo.ContentReadOnly() {
 		box.CanFastForward, box.CanThreeWayMerge, box.CanSquash, box.CanRebase = false, false, false, false
 	}
@@ -508,8 +512,11 @@ func unresolvableNote(u service.Unresolvable) string {
 // forkResolveNote is for a refusal of forkHeadRefusal.
 func forkResolveNote(refusal error, pull *model.PullRequest) string {
 	switch {
-	case !errors.Is(refusal, service.ErrNoHeadGrant):
+	case errors.Is(refusal, service.ErrBaseCommitsPrivateBranch), errors.Is(refusal, service.ErrBaseCommitsPrivate):
 		return "These conflicts can't be resolved here: " + refusal.Error() + "."
+	case !errors.Is(refusal, service.ErrNoHeadGrant):
+		slog.Error("merge box: fork head", "pull_id", pull.ID, "error", refusal)
+		return "These conflicts can't be resolved here right now. Reload the page to try again."
 	case pull.AllowMaintainerEdits != nil && *pull.AllowMaintainerEdits:
 		return "The head branch is in a fork that you can't push to now, so the conflicts can't be resolved here."
 	}

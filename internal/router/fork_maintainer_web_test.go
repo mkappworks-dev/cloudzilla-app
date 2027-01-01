@@ -183,6 +183,9 @@ func TestMaintainerCommits_Suggestions(t *testing.T) {
 	if got := m.fork.fileAt("topic", "code.txt"); got != "ONE\ntwo\n" {
 		t.Errorf("code.txt is %q", got)
 	}
+	if rr := m.send(http.MethodPost, m.api("/pulls/%d/line_comments/%d/apply", m.number, suggest(2, "2")), nil, m.stranger); rr.Code != http.StatusNoContent {
+		t.Errorf("another one at once: %d %s", rr.Code, rr.Body)
+	}
 
 	// The copy of the head in the base is behind, so the lines may not be the ones the suggestion is for.
 	testutil.WaitForBackground(t)

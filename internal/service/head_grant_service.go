@@ -151,6 +151,11 @@ func (s *HeadGrantService) Check(ctx context.Context, fork *model.Repository, gi
 		}
 		return nil, err
 	}
+	// Before the branch moves, so that no pull request can be opened from the commit first.
+	if err := s.pulls.RecordMaintainerCommit(ctx, fork.ID, cmd.New.String()); err != nil {
+		slog.Error("maintainer edits: commit not recorded", "repo_id", fork.ID, "error", err)
+		return nil, errHeadGrantCheck
+	}
 	return &grants[0], nil
 }
 
@@ -205,13 +210,18 @@ func (s *HeadGrantService) record(ctx context.Context, fork, base *model.Reposit
 	}
 }
 
-// On answers whether the switch of pr is on, which ends when the person who turned it on can no longer manage the fork.
+// On answers whether the switch of pr is on, which ends when the person who turned it on is suspended or can no longer manage
+// the fork.
 func (s *HeadGrantService) On(ctx context.Context, pr *model.PullRequest) bool {
 	if s == nil || pr.MaintainerEditsBy == nil || pr.State != model.PRStateOpen {
 		return false
 	}
+	granter, err := s.repos.users.GetByID(ctx, *pr.MaintainerEditsBy)
+	if err != nil || granter.SuspendedAt != nil {
+		return false
+	}
 	fork, err := s.fork(ctx, pr)
-	return err == nil && s.repos.managesOrdinarily(ctx, fork, *pr.MaintainerEditsBy)
+	return err == nil && s.repos.managesOrdinarily(ctx, fork, granter.ID)
 }
 
 func (s *HeadGrantService) fork(ctx context.Context, pr *model.PullRequest) (*model.Repository, error) {
@@ -291,7 +301,6 @@ func (s *HeadGrantService) mayStop(ctx context.Context, fork *model.Repository, 
 	return !jobgrant.Present(ctx) && (slices.Contains(pr.Authors(), userID) || s.repos.CanManage(ctx, fork, userID))
 }
 
-// MaintainerEdits is the switch of a pull request as one viewer sees it.
 type MaintainerEdits struct {
 	On bool
 	// Whether the viewer may turn it the other way.
@@ -300,6 +309,8 @@ type MaintainerEdits struct {
 	Maintainer, MayPush bool
 	Fork                *model.Repository
 	ForkReadable        bool
+	// Whether the switch lets the viewer know a private fork's name.
+	named bool
 }
 
 // State returns nil for a viewer who may not know whether edits are allowed.
@@ -320,7 +331,10 @@ func (s *HeadGrantService) State(ctx context.Context, pr *model.PullRequest, vie
 	if !mayStop && !maintainer {
 		return nil
 	}
-	e := &MaintainerEdits{On: s.On(ctx, pr), Maintainer: maintainer, Fork: fork, ForkReadable: s.repos.CanRead(ctx, fork, viewerID)}
+	on := s.On(ctx, pr)
+	// It comes back when the person who turned it on manages the fork again, so the others can still turn it off.
+	dormant := !on && mayStop && pr.MaintainerEditsBy != nil
+	e := &MaintainerEdits{On: on || dormant, named: on && maintainer, Maintainer: maintainer, Fork: fork, ForkReadable: s.repos.CanRead(ctx, fork, viewerID)}
 	switch {
 	case pr.State != model.PRStateOpen:
 	case e.On:
@@ -345,7 +359,7 @@ func (s *HeadGrantService) Show(ctx context.Context, pr *model.PullRequest, view
 		return nil
 	}
 	pr.AllowMaintainerEdits = &e.On
-	if e.On && e.Maintainer {
+	if e.named {
 		pr.HeadRepo, pr.HeadRepoHidden = e.Fork.OwnerName+"/"+e.Fork.Name, false
 	}
 	return e

@@ -243,8 +243,9 @@ the base can also commit to the head branch. `HeadGrantService` (`internal/servi
 - A pull request from the fork's default branch can't have it.
 - Closing or merging the pull request turns it off, and reopening doesn't turn it back on. A transfer of the base or the
   fork turns it off too.
-- `pull_requests.maintainer_edits_by` (migration 224) is the person who turned it on. The access ends when that person
-  can no longer manage the fork.
+- `pull_requests.maintainer_edits_by` (migration 224) is the person who turned it on. The access stops while that person
+  is suspended or can't manage the fork, and returns when they can again. The author and the fork's managers can still
+  turn the switch off meanwhile.
 
 **Who gets in**
 
@@ -256,8 +257,8 @@ All of this must be true when the commit lands:
   isn't banned from the fork.
 - Neither repository is deleted, archived or a pull mirror.
 - The branch exists and isn't [private](./private-branches.md).
-- No other open pull request from the branch has auto-merge on. Otherwise a commit could reach another branch of the
-  fork without its owner.
+- No other open pull request from the branch has auto-merge on, and none is in a [Stack](./stacked-prs.md) inside the
+  fork. Otherwise a commit could reach another branch of the fork without its owner.
 
 **What they can do**
 

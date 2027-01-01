@@ -43,7 +43,8 @@ func (s *CodeService) openForkHead(ctx context.Context, fork, parent RefView, ba
 	return f, err
 }
 
-// bring is called only once the commit is known to work, so a refusal leaves none of the base's objects in the fork.
+// bring is called only once the merge is known to work. A rule of the fork can still refuse the commit, and then leaves the
+// base's objects there unreferenced, as a refused push does.
 func (f *forkHead) bring(ctx context.Context, s *CodeService, fork, parent RefView) error {
 	if err := s.copyObjects(ctx, f.parent, f.fork, f.base.Hash, parent.repo, fork.repo, s.quota.limitPacks(packLimits(s.cfg), fork.repo, 0)); err != nil {
 		return err

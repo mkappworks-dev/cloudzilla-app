@@ -209,7 +209,6 @@ func (v RefView) SeesBranch(name string) bool {
 	return v.repo != nil && (v.limits == nil || !v.limits.hidden[name] && (v.limits.only == nil || v.limits.only[name]))
 }
 
-// seesRef is SeesBranch for a branch or a tag.
 func (v RefView) seesRef(name plumbing.ReferenceName) bool {
 	if name.IsBranch() {
 		return v.SeesBranch(name.Short())

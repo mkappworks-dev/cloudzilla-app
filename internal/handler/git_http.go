@@ -111,7 +111,7 @@ func (h *Handler) gitReadableRepo(w http.ResponseWriter, r *http.Request, owner,
 	if err != nil {
 		// Only a caller who can read the target is told the repo moved.
 		if moved, aerr := h.Services.Repo.ResolveAlias(r.Context(), owner, repoName); aerr == nil &&
-			h.Services.Repo.CanRead(r.Context(), moved, uid) {
+			(h.Services.Repo.CanRead(r.Context(), moved, uid) || gu != nil && h.Services.HeadGrant.Any(r.Context(), moved, gu.ID)) {
 			gitMovedRedirect(w, r, moved)
 			return nil, nil, nil, false
 		}

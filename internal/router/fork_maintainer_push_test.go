@@ -284,3 +284,15 @@ func (m *maintained) rawPush(token string, cmds ...*packp.Command) *httptest.Res
 	req.SetBasicAuth("git", token)
 	return serve(m.h, req)
 }
+
+func TestMaintainerPush_FollowsARenamedFork(t *testing.T) {
+	m := newMaintained(t, true)
+	m.allow()
+	c := m.maintainer()
+	if err := m.svc.Repo.RenameRepo(t.Context(), m.fork.repo, m.authorID, "renamed"); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := c.run(c.dir, "fetch", "origin"); err != nil {
+		t.Errorf("fetch from the old address: %v\n%s", err, out)
+	}
+}

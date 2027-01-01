@@ -49,7 +49,7 @@ be true at that moment for at least one pull request:
 - Neither the user nor the pull request's author is banned from the base, and the user isn't banned from the fork.
 - The base and the fork are live, and neither is archived or a pull mirror.
 - The branch exists, isn't the fork's default branch **(Q5)** and isn't a private branch of the fork.
-- No other open pull request from the branch has auto-merge on. Without this, a push could reach the fork's `main`
+- No other open pull request from the branch has auto-merge on or is in a Stack. Without this, a push could reach the fork's `main`
   through an auto-merge that somebody set up inside the fork.
 
 `CanWrite` doesn't change. It guards about 90 places, and the grant must reach only the ones listed under
@@ -111,8 +111,7 @@ be true at that moment for at least one pull request:
 
 - **The base**: nothing changes. A Run of a fork pull request waits for approval and has a token that only reads, also
   when a maintainer pushed.
-- **The fork**: a push by grant starts no Run there, neither `push` nor `pull_request` of a pull request inside the fork.
-  Those Runs get the fork's secrets.
+- **The fork**: a push by grant starts no Run there, neither `push` nor `pull_request` of a pull request inside the fork, also one that is opened or reopened later. Those Runs get the fork's secrets.
 - **Workflow files**: a push by grant that changes `.cloudzilla/workflows/`, `.cloudzilla/actions/` or an action file is
   refused, unless they end up as they are on the base branch. Otherwise the next push by the author would run the
   maintainer's Workflow with the fork's secrets. The exception lets Update branch bring in the base's own changes.
