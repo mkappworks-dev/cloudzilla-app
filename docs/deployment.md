@@ -438,6 +438,13 @@ working.
 
 Rate-limit counts live in each process. Behind a round-robin load balancer, N instances allow up to N times each budget.
 
+**[Private branches](./private-branches.md) need a single server process.** The lock that keeps a push and **Make
+private** apart is in the memory of one process. With several, a push during **Make private** can leave its commits
+visible.
+
+[Code navigation](./code-navigation.md) also keeps its list of a commit's files in each process, for up to 10 minutes.
+After a pull request is deleted, lookups on the other instances can miss symbols until their lists expire.
+
 Background jobs run on every instance. Jobs that must happen once make sure of it: the notification digest claims each
 user's slot in the database, and migrations take an advisory lock. The repo purge and the retention sweep are safe to
 run twice.
