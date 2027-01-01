@@ -18,6 +18,8 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
 type changeRequest struct {
@@ -91,6 +93,15 @@ func (h *Handler) commitPick(sha string) changeSource {
 		},
 	}
 }
+
+// changeConflict is a conflict with what somebody needs to solve it in a clone.
+type changeConflict struct {
+	*service.ConflictError
+	change *service.Change
+	branch string
+}
+
+func (e *changeConflict) Unwrap() error { return e.ConflictError }
 
 func (h *Handler) RevertPull(w http.ResponseWriter, r *http.Request) {
 	h.openChange(w, r, func(repo *model.Repository) (changeSource, error) {
@@ -194,6 +205,10 @@ func (h *Handler) applyChange(r *http.Request, repo *model.Repository, refs serv
 	secrets := h.branchSecretScan(ctx, repo, branch, claims.UserID)
 	upd, err := h.Services.Code.ApplyChange(ctx, refs, change, branch, author,
 		h.Services.PushVet.LFSCheck(ctx, repo), h.pushCheck(r, repo, branch, claims.UserID, wording, secrets))
+	var conflict *service.ConflictError
+	if errors.As(err, &conflict) {
+		return nil, &changeConflict{conflict, change, branch}
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -238,7 +253,7 @@ func (h *Handler) checkNewBranch(ctx context.Context, refs service.RefView, name
 func changeRefusal(err error) (status int, msg string) {
 	var refusal *mergeRefusal
 	var lfs *service.MissingLFSObjectError
-	var conflict *service.ConflictError
+	var conflict *changeConflict
 	is := func(targets ...error) bool {
 		for _, t := range targets {
 			if errors.Is(err, t) {
@@ -251,7 +266,7 @@ func changeRefusal(err error) (status int, msg string) {
 	case errors.As(err, &refusal):
 		return refusal.status, refusal.msg
 	case errors.As(err, &conflict):
-		return http.StatusUnprocessableEntity, conflictCount(len(conflict.Paths)) + " with newer changes on the branch"
+		return http.StatusUnprocessableEntity, conflictCount(len(conflict.Paths)) + " with newer changes on " + conflict.change.Target
 	case errors.As(err, &lfs):
 		return http.StatusUnprocessableEntity, "the Git LFS object of " + lfs.Path + " isn't in this repository"
 	case is(plumbing.ErrObjectNotFound):
@@ -284,10 +299,129 @@ func (h *Handler) refuseChange(w http.ResponseWriter, r *http.Request, repo *mod
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
-	var conflict *service.ConflictError
-	if errors.As(err, &conflict) {
+	var conflict *changeConflict
+	conflicted := errors.As(err, &conflict)
+	if r.Header.Get("HX-Request") == "true" {
+		data := view.ApplyChangeError{Message: msg}
+		if conflicted {
+			data = view.ApplyChangeError{
+				Message: msg, Conflicts: conflict.Paths,
+				Target: conflict.change.Target, Branch: conflict.branch, Command: conflict.change.GitCommand(),
+			}
+		}
+		renderFormErrorComponent(w, r, fragments.ApplyChangeErrorSlot, fragments.ApplyChangeRefusal(data))
+		return
+	}
+	if conflicted {
 		writeJSON(w, status, map[string]any{"error": msg, "conflicts": conflict.Paths})
 		return
 	}
 	writeError(w, status, msg)
+}
+
+// changeDialog loads what both kinds of dialog need. It refuses for the reasons the form would.
+func (h *Handler) changeDialog(w http.ResponseWriter, r *http.Request) (repo *model.Repository, refs service.RefView, ok bool) {
+	claims, ok := middleware.ClaimsFromContext(r.Context())
+	if !ok {
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+		return nil, refs, false
+	}
+	if repo, ok = h.contentWritableRepoJSON(w, r, chi.URLParam(r, "owner"), chi.URLParam(r, "repo"), claims.UserID); !ok {
+		return nil, refs, false
+	}
+	refs, ok = h.refView(w, r, repo)
+	return repo, refs, ok
+}
+
+func (h *Handler) refuseChangeDialog(w http.ResponseWriter, r *http.Request, repo *model.Repository, err error) {
+	status, msg := changeRefusal(err)
+	if status == 0 {
+		slog.Error("revert or cherry-pick: dialog failed", "repo_id", repo.ID, "path", r.URL.Path, "error", err)
+		status, msg = http.StatusInternalServerError, "internal server error"
+	}
+	writeError(w, status, msg)
+}
+
+func (h *Handler) RevertPullDialog(w http.ResponseWriter, r *http.Request) {
+	repo, refs, ok := h.changeDialog(w, r)
+	if !ok {
+		return
+	}
+	number, err := strconv.Atoi(chi.URLParam(r, "number"))
+	if err != nil {
+		writeError(w, http.StatusNotFound, "not found")
+		return
+	}
+	pr, err := h.Services.Pull.Get(r.Context(), repo.OwnerName, repo.Name, number, viewerOf(r))
+	if err != nil {
+		writeError(w, http.StatusNotFound, "not found")
+		return
+	}
+	src := h.pullRevert(pr)
+	change, err := src.change(r.Context(), refs, changeRequest{})
+	if err != nil {
+		h.refuseChangeDialog(w, r, repo, err)
+		return
+	}
+	branch, err := h.Services.Code.UnusedBranchName(r.Context(), refs, src.branch)
+	if err != nil {
+		h.refuseChangeDialog(w, r, repo, err)
+		return
+	}
+	h.render(w, r, fragments.ApplyChangeDialog(view.ApplyChangeDialog{
+		URL:  fmt.Sprintf("/api/v1/repos/%s/%s/pulls/%d/revert", repo.OwnerName, repo.Name, number),
+		Pull: number, Target: change.Target, Title: change.Title, Body: change.Body, Branch: branch,
+		Private: pr.Lists != nil && pr.Lists.Base != nil,
+	}))
+}
+
+func (h *Handler) RevertCommitDialog(w http.ResponseWriter, r *http.Request) {
+	h.commitDialog(w, r, "revert")
+}
+
+func (h *Handler) CherryPickCommitDialog(w http.ResponseWriter, r *http.Request) {
+	h.commitDialog(w, r, "cherry-pick")
+}
+
+func (h *Handler) commitDialog(w http.ResponseWriter, r *http.Request, action string) {
+	repo, refs, ok := h.changeDialog(w, r)
+	if !ok {
+		return
+	}
+	ctx, pick := r.Context(), action == "cherry-pick"
+	change, err := h.Services.Code.DescribeChange(ctx, refs, chi.URLParam(r, "sha"), pick)
+	if err != nil {
+		h.refuseChangeDialog(w, r, repo, err)
+		return
+	}
+	commit := change.Commit()
+	sha := commit.Hash.String()
+	branch, err := h.Services.Code.UnusedBranchName(ctx, refs, action+"-"+shortSHA(sha))
+	if err != nil {
+		h.refuseChangeDialog(w, r, repo, err)
+		return
+	}
+	public, err := h.Services.RefAccess.PublicView(ctx, repo)
+	if err != nil {
+		h.refuseChangeDialog(w, r, repo, err)
+		return
+	}
+	shown, err := public.SeesCommit(ctx, commit.Hash)
+	if err != nil {
+		h.refuseChangeDialog(w, r, repo, err)
+		return
+	}
+	data := view.ApplyChangeDialog{
+		URL:    fmt.Sprintf("/api/v1/repos/%s/%s/commits/%s/%s", repo.OwnerName, repo.Name, sha, action),
+		Commit: sha, Pick: pick, Author: commit.Author.Name,
+		Title: change.Title, Body: change.Body, Branch: branch, Private: !shown,
+	}
+	if change.Merge {
+		data.MergeParent = change.Parent().Hash.String()
+	}
+	if !pick {
+		data.Target = repo.DefaultBranch
+	}
+	data.Branches, _ = h.pickerRefs(ctx, refs, repo.OwnerName, repo.Name, repo.DefaultBranch)
+	h.render(w, r, fragments.ApplyChangeDialog(data))
 }

@@ -567,6 +567,8 @@ type CommitData struct {
 	AuthorUsername string
 	Statuses       []model.CommitStatus
 	Symbols        components.DiffSymbols
+	// CanApply offers a revert and a cherry-pick.
+	CanApply bool
 }
 
 const LargeDiffLines = 400

@@ -34,8 +34,8 @@
   var ERRORS = {
     conflict: refusal('2 files conflict with newer changes on main. Nothing was created.',
       '<ul class="mt-1.5 flex flex-col gap-0.5 font-mono text-[12px] wrap-anywhere"><li>internal/service/repo_service.go</li><li>docs/git-transport.md</li></ul>' +
-      '<details class="mt-2 text-foreground"><summary class="cursor-pointer text-[12px]">Do it on your machine</summary><pre class="mt-1.5 overflow-x-auto rounded-md border border-border bg-card px-3 py-2 font-mono text-[12px] leading-relaxed">git fetch origin\ngit switch -c ' + (onPull ? 'revert-pull-341' : 'revert-96a6f51') + ' origin/main\ngit revert 96a6f51</pre></details>'),
-    empty: refusal('main no longer has this change, so there is nothing to revert.')
+      '<details class="mt-2 text-foreground"><summary class="cursor-pointer text-[12px]">Do it on your machine</summary><div class="mt-1.5 min-w-0 rounded-md border border-border bg-muted/40"><div class="flex items-center gap-2 border-b border-border py-1 pl-3 pr-1"><span class="min-w-0 flex-1 text-[12px] font-medium">Commands</span><button type="button" class="h-7 min-w-[5.5rem] px-2 inline-flex items-center justify-center gap-1.5 rounded-md border border-input bg-card text-[12px] font-medium text-muted-foreground hover:bg-accent"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"></path></svg>Copy</button></div><pre class="whitespace-pre-wrap [overflow-wrap:anywhere] px-3 py-2.5 font-mono text-[12px] leading-relaxed">git fetch origin\ngit switch -c ' + (onPull ? 'revert-pull-341' : 'revert-96a6f51') + ' origin/main\ngit revert ' + (onPull ? '3f9a1c27b0e4' : '96a6f51c3e0b') + '</pre></div></details>'),
+    empty: refusal('The branch no longer has this change.')
   };
 
   var dialog = document.createElement('dialog');

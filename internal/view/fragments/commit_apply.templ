@@ -1,0 +1,165 @@
+package fragments
+
+import (
+	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"strconv"
+	"strings"
+)
+
+const (
+	applyChangeDialogID  = "apply-commit-dialog"
+	ApplyChangeErrorSlot = "#apply-commit-error"
+	applyChangeLabel     = "block text-[12px] font-medium text-muted-foreground mb-1.5"
+)
+
+// ApplyChangeSlot is where the revert and cherry-pick dialogs load. slot-dialog.js opens what arrives.
+templ ApplyChangeSlot() {
+	<div id="apply-commit-slot" data-dialog-slot></div>
+	<script src={ assets.URL("/static/slot-dialog.js") } defer></script>
+}
+
+templ ApplyChangeDialog(data view.ApplyChangeDialog) {
+	@components.Dialog(applyChangeDialogID) {
+		<form hx-post={ data.URL } hx-swap="none" data-validate novalidate>
+			@components.DialogHeader() {
+				@components.DialogTitle(applyChangeDialogID) {
+					{ applyChangeHeading(data) }
+				}
+				@components.DialogDescription() {
+					<span class="wrap-anywhere">
+						if data.Pull != 0 {
+							Opens a pull request that undoes #{ strconv.Itoa(data.Pull) } on <span class="font-mono text-foreground">{ data.Target }</span>. Nothing changes there until you merge it.
+						} else if data.Pick {
+							Opens a pull request that adds a copy of this commit to another branch. { data.Author } stays its author.
+						} else {
+							Opens a pull request that undoes this commit. Nothing changes on the branch until you merge it.
+						}
+					</span>
+				}
+			}
+			@components.DialogBody() {
+				<div class="flex flex-col gap-4">
+					<div id="apply-commit-error" class="empty:hidden"></div>
+					if data.MergeParent != "" {
+						@applyChangeNote() {
+							if data.Pick {
+								This is a merge commit. The copy has everything it merged, compared with its first parent <span class="font-mono text-foreground">{ components.RefLabel(data.MergeParent) }</span>.
+							} else {
+								This is a merge commit. Everything it merged is undone, compared with its first parent <span class="font-mono text-foreground">{ components.RefLabel(data.MergeParent) }</span>.
+							}
+						}
+					}
+					if data.Private {
+						@applyChangeNote() {
+							if data.Pull != 0 {
+								<span class="font-mono text-foreground">{ data.Target }</span> is private.
+							} else {
+								This commit is private.
+							}
+							{ " " }The new branch and the pull request are private too: only the people invited to it see them.
+						}
+					}
+					if data.Pull == 0 {
+						<div data-field>
+							<label for="apply-into" class={ applyChangeLabel }>
+								if data.Pick {
+									Add to
+								} else {
+									Revert on
+								}
+							</label>
+							@components.Select(applyChangeTarget(data.Pick)) {
+								if data.Target == "" {
+									<option value="">Choose a branch</option>
+								}
+								for _, b := range data.Branches {
+									<option value={ b.Name } selected?={ b.Name == data.Target }>{ b.Name }</option>
+								}
+							}
+						</div>
+					}
+					<div data-field>
+						<label for="apply-title" class={ applyChangeLabel }>Title</label>
+						@components.Input(templ.Attributes{"id": "apply-title", "name": "title", "value": data.Title, "required": true, "maxlength": "256", "autocomplete": "off"})
+					</div>
+					<div>
+						<label for="apply-body" class={ applyChangeLabel }>Description</label>
+						<textarea id="apply-body" name="body" rows="3" class="flex min-h-20 w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs">{ data.Body }</textarea>
+					</div>
+					<div data-field>
+						<label for="apply-branch" class={ applyChangeLabel }>New branch</label>
+						@components.Input(templ.Attributes{"id": "apply-branch", "name": "branch", "value": data.Branch, "required": true, "autocomplete": "off", "spellcheck": "false", "class": "font-mono"})
+					</div>
+					<label class="flex cursor-pointer items-center justify-between gap-4">
+						<span class="text-sm font-medium text-foreground">Open as a draft</span>
+						@components.Switch(templ.Attributes{"name": "is_draft", "value": "true"})
+					</label>
+				</div>
+			}
+			@components.DialogFooter() {
+				@components.Button(components.ButtonOutline, components.ButtonSizeDefault, templ.Attributes{"type": "button", "onclick": templ.JSUnsafeFuncCall("this.closest('dialog').close()")}) {
+					Cancel
+				}
+				@components.Button(components.ButtonDefault, components.ButtonSizeDefault, templ.Attributes{"type": "submit"}) {
+					Create pull request
+				}
+			}
+		</form>
+	}
+}
+
+templ applyChangeNote() {
+	<p class="rounded-md border border-border bg-muted/40 px-3 py-2 text-[13px] text-muted-foreground wrap-anywhere">{ children... }</p>
+}
+
+templ ApplyChangeRefusal(data view.ApplyChangeError) {
+	<div role="alert" class="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-[13px] text-destructive">
+		<p class="font-medium wrap-anywhere">
+			{ components.Capitalize(data.Message) }.
+			if len(data.Conflicts) > 0 {
+				{ " " }Nothing was created.
+			}
+		</p>
+		if len(data.Conflicts) > 0 {
+			<ul class="mt-1.5 flex flex-col gap-0.5 font-mono text-[12px] wrap-anywhere">
+				for _, path := range data.Conflicts {
+					<li>{ path }</li>
+				}
+			</ul>
+			<details class="mt-2 text-foreground">
+				<summary class="cursor-pointer text-[12px]">Do it on your machine</summary>
+				<div class="mt-1.5">
+					@components.CommandCard("apply-commit-commands", "Commands", "Copy commands", applyChangeCommands(data))
+				</div>
+			</details>
+		}
+	</div>
+}
+
+func applyChangeHeading(data view.ApplyChangeDialog) string {
+	switch {
+	case data.Pull != 0:
+		return "Revert #" + strconv.Itoa(data.Pull)
+	case data.Pick:
+		return "Cherry-pick commit " + components.RefLabel(data.Commit)
+	}
+	return "Revert commit " + components.RefLabel(data.Commit)
+}
+
+func applyChangeTarget(pick bool) templ.Attributes {
+	attrs := templ.Attributes{"id": "apply-into", "name": "base_branch", "required": true}
+	if pick {
+		attrs["data-first-focus"] = true
+	}
+	return attrs
+}
+
+func applyChangeCommands(data view.ApplyChangeError) string {
+	return strings.Join([]string{
+		"git fetch origin",
+		"git switch -c " + components.ShellArg(data.Branch) + " " + components.ShellArg("origin/"+data.Target),
+		data.Command,
+	}, "\n")
+}

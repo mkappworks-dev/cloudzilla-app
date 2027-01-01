@@ -142,7 +142,11 @@ templ pullDetailBody(data view.PullDetailData) {
 					CommitURL:    "/" + data.Owner + "/" + data.RepoName + "/commit/" + data.Pull.MergedCommitSHA,
 					CommitSHA:    data.Pull.MergedCommitSHA,
 					APIBase:      apiBase,
+					RevertURL:    data.RevertURL(),
 				})
+				if data.RevertURL() != "" {
+					@fragments.ApplyChangeSlot()
+				}
 			}
 			@pullActivity(data)
 		</div>

@@ -150,9 +150,15 @@ func (s *CodeService) RevertOfCommit(ctx context.Context, v RefView, sha, target
 	if err != nil {
 		return nil, err
 	}
-	out := &Change{Target: target, Merge: len(c.ParentHashes) > 1, from: c, to: parent, tip: tip.Hash}
-	out.nameRevert(c)
+	out := revertOf(c, parent)
+	out.Target, out.tip = target, tip.Hash
 	return out, nil
+}
+
+func revertOf(c, parent *object.Commit) *Change {
+	out := &Change{Merge: len(c.ParentHashes) > 1, from: c, to: parent}
+	out.nameRevert(c)
+	return out
 }
 
 // PickOf brings sha to target, which must not hold it yet.
@@ -170,11 +176,69 @@ func (s *CodeService) PickOf(ctx context.Context, v RefView, sha, target string)
 	if err != nil {
 		return nil, err
 	}
+	out := pickOf(c, parent)
+	out.Target, out.tip = target, tip.Hash
+	return out, nil
+}
+
+func pickOf(c, parent *object.Commit) *Change {
 	return &Change{
-		Target: target, Merge: len(c.ParentHashes) > 1, from: parent, to: c, tip: tip.Hash, picked: c,
+		Merge: len(c.ParentHashes) > 1, from: parent, to: c, picked: c,
 		Title: changeSubject(c), Body: "Cherry-picks commit " + c.Hash.String(),
 		message: withTrailer(c.Message, "(cherry picked from commit "+c.Hash.String()+")"),
-	}, nil
+	}
+}
+
+// DescribeChange is a revert or a cherry-pick of sha with no target yet: enough to offer it, not to apply it.
+func (s *CodeService) DescribeChange(ctx context.Context, v RefView, sha string, pick bool) (*Change, error) {
+	repo, err := s.openView(ctx, v)
+	if err != nil {
+		return nil, err
+	}
+	c, err := v.commitAt(ctx, repo, sha)
+	if err != nil {
+		return nil, err
+	}
+	parent, err := firstParent(repo, c)
+	if err != nil {
+		return nil, err
+	}
+	if pick {
+		return pickOf(c, parent), nil
+	}
+	return revertOf(c, parent), nil
+}
+
+// Commit is the commit a revert undoes or a pick copies, and Parent the one it is compared with.
+func (c *Change) Commit() *object.Commit {
+	if c.Pick() {
+		return c.to
+	}
+	return c.from
+}
+
+func (c *Change) Parent() *object.Commit {
+	if c.Pick() {
+		return c.from
+	}
+	return c.to
+}
+
+// GitCommand does the same in a clone.
+func (c *Change) GitCommand() string {
+	commit, parent := c.Commit(), c.Parent()
+	sha := commit.Hash.String()[:12]
+	command := "git revert "
+	if c.Pick() {
+		command = "git cherry-pick -x "
+	}
+	switch {
+	case len(commit.ParentHashes) == 0 || commit.ParentHashes[0] != parent.Hash:
+		return command + parent.Hash.String()[:12] + ".." + sha
+	case len(commit.ParentHashes) > 1:
+		return command + "-m 1 " + sha
+	}
+	return command + sha
 }
 
 func (s *CodeService) changeSides(ctx context.Context, v RefView, sha, target string) (repo *gogit.Repository, c, tip *object.Commit, err error) {

@@ -934,6 +934,9 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Get("/{owner}/{repo}/discussions/{number}/deletion-request/decline", h.DeclineDeletionDialog(model.ThreadKindDiscussion))
 		r.Get("/{owner}/{repo}/tree/{ref}/*", h.FileTreeChildrenFragment)
 		r.With(h.VisiblePull).Get("/{owner}/{repo}/pulls/{number}/expand", h.PullDiffExpandFragment)
+		r.With(h.VisiblePull).Get("/{owner}/{repo}/pulls/{number}/revert", h.RevertPullDialog)
+		r.Get("/{owner}/{repo}/commits/{sha}/revert", h.RevertCommitDialog)
+		r.Get("/{owner}/{repo}/commits/{sha}/cherry-pick", h.CherryPickCommitDialog)
 		r.With(middleware.PersonRateLimit(expansionsPerMinute, time.Minute, h.RateLimited)).Get("/{owner}/{repo}/commit/{sha}/expand", h.CommitDiffExpandFragment)
 	})
 
