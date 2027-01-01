@@ -10,7 +10,7 @@ line-numbered `Error`s. It is pure and knows nothing about the database.
 A **Run** is one execution of one Workflow for one commit, numbered per Repository. It is created by:
 
 - a push to a branch or tag whose `on.push` filters match, including the new tip a pull request merge leaves on its base
-  branch. A push that only deletes refs creates none;
+  branch. A push that only deletes refs creates none. The Run of an annotated tag is for the commit the tag points to;
 - a pull request that is opened, reopened or has new commits (`opened`, `reopened`, `synchronize`), run for the head
   commit;
 - a time in a Workflow's `on.schedule`, on the default branch ([Schedule](#schedule));

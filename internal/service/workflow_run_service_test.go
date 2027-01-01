@@ -10,7 +10,9 @@ import (
 	"testing"
 	"time"
 
+	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
+	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
@@ -284,6 +286,43 @@ func TestWorkflowRun_PushFiltersAndTags(t *testing.T) {
 
 	if run := e.onlyRun(); run.Ref != "refs/tags/v1.0" {
 		t.Errorf("run ref = %q", run.Ref)
+	}
+}
+
+func TestWorkflowRun_AnnotatedTagRunsForItsCommit(t *testing.T) {
+	e := newCIEnv(t, nil)
+	sha := e.commit(e.repo, "main", map[string]string{ciPath: "on:\n  push:\n    tags: ['v*']\n    paths: ['api/**']\njobs:\n  build:\n    runs-on: linux\n    steps:\n      - run: make\n"})
+	dir, err := service.RepoDir(e.root, e.repo.OwnerName, e.repo.Name+".git")
+	if err != nil {
+		t.Fatal(err)
+	}
+	git, err := gogit.PlainOpen(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts := &gogit.CreateTagOptions{Message: "a", Tagger: &object.Signature{Name: "t", Email: "t@test.invalid"}}
+	tag, err := git.CreateTag("v1.0", sha, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	outer, err := git.CreateTag("v1.0-again", tag.Hash(), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	e.svcs.WorkflowRun.OnPush(testCtx, e.repo, e.owner.id, []*packp.Command{{Name: tag.Name(), New: tag.Hash()}, {Name: outer.Name(), New: outer.Hash()}})
+
+	runs := e.runs()
+	if len(runs) != 2 {
+		t.Fatalf("%d runs, want one for each tag", len(runs))
+	}
+	for _, run := range runs {
+		if run.SHA != sha.String() {
+			t.Errorf("the run of %s is for %s, want the commit %s", run.Ref, run.SHA, sha)
+		}
+	}
+	if got := e.statusOf(sha.String(), "ci/build"); got != "pending" {
+		t.Errorf("status on the commit = %q", got)
 	}
 }
 
