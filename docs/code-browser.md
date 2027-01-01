@@ -462,9 +462,14 @@ Without JavaScript every file is open and unified, and there are no Viewed boxes
 
 ### File cards
 
-Each card is a `#diff-<index>` section. Its header has the caret, the path, a rename as `old → new`, `+n −n` or
-"binary", **View file** and the Viewed box. View file opens the file at the diff's new commit, in the fork for a fork's
-head. A mode-only change has no flag of its own on `FileDiff` and reads as a modification with `+0 −0`.
+Each card is a `#diff-<index>` section. Its header has the caret, the path, a rename as `old → new`, `+n −n`, "binary"
+or "too large", **View file** and the Viewed box. View file opens the file at the diff's new commit, in the fork for a
+fork's head. A deleted file and a submodule have no such link.
+
+On the Files tab, View file opens the head branch instead, and a pull request from a fork has no link. The header there
+shows the new path only, and nothing for a binary file.
+
+A mode-only change has no flag of its own on `FileDiff` and reads as a modification with `+0 −0`.
 
 A file with more than `view.LargeDiffLines` (400) added plus deleted lines starts collapsed. Its header says "Large
 diff". `DiffPage.WhyCollapsed` holds the reason. Binary and empty diffs never collapse. The diff is still in the page,
@@ -501,7 +506,8 @@ server table holds them. With storage blocked they work for the visit. The Files
   so there is no "Changed since you viewed".
 - **Comparison:** `cz:compare-viewed` holds the 50 comparisons used last, the newest first. Each is named after both
   repositories and both branches, and stores the old and the new blob of every viewed path. When a push changes either
-  blob, the file opens again with the "Changed since you viewed" pill.
+  blob, the file opens again with the "Changed since you viewed" pill. A submodule has no blob, so a comparison gives it
+  no Viewed box.
 
 ## Commit patches
 

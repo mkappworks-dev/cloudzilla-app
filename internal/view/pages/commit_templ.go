@@ -415,10 +415,10 @@ func commitBody(body string) templ.Component {
 
 const (
 	detailsButton = "inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden"
-	detailsPanel  = "absolute left-0 top-full z-50 mt-1.5 max-h-80 overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-md max-sm:right-0"
+	detailsPanel  = "absolute left-0 top-full z-50 mt-1.5 max-h-80 overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-md max-lg:right-0"
 )
 
-// The positioned parent on a phone is the row around it, so the panel takes the row's width.
+// The positioned parent below lg is the row around it, so the panel takes the row's width.
 func detailsMenu(id, panelClass string, label templ.Component) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -450,7 +450,7 @@ func detailsMenu(id, panelClass string, label templ.Component) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "\" class=\"sm:relative\" x-data x-on:click.outside=\"$el.open = false\" x-on:keydown.escape=\"$el.open = false; $el.querySelector('summary').focus()\">")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 34, "\" class=\"lg:relative\" x-data x-on:click.outside=\"$el.open = false\" x-on:keydown.escape=\"$el.open = false; $el.querySelector('summary').focus()\">")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -592,7 +592,7 @@ func commitChecks(statuses []model.CommitStatus) templ.Component {
 				}
 				return nil
 			})
-			templ_7745c5c3_Err = detailsMenu("commit-checks", "sm:w-96 p-3 space-y-2", commitChecksLabel(components.TallyChecks(statuses))).Render(templ.WithChildren(ctx, templ_7745c5c3_Var28), templ_7745c5c3_Buffer)
+			templ_7745c5c3_Err = detailsMenu("commit-checks", "lg:w-96 p-3 space-y-2", commitChecksLabel(components.TallyChecks(statuses))).Render(templ.WithChildren(ctx, templ_7745c5c3_Var28), templ_7745c5c3_Buffer)
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

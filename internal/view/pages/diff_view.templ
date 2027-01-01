@@ -49,7 +49,7 @@ templ diffView(d view.DiffPage) {
 			@diffToolbar(d)
 		}
 		@diffFilePanel(d)
-		<div class="@container space-y-6 min-w-0 lg:col-start-2 lg:row-start-2">
+		<div class="@container flex flex-col gap-6 min-w-0 lg:col-start-2 lg:row-start-2">
 			if d.Pull != nil && len(d.Pull.DetachedThreads) > 0 {
 				<div id="diff-detached">
 					@prFileThreads(*d.Pull, d.Pull.DetachedThreads)
@@ -129,7 +129,7 @@ templ diffFilePanel(d view.DiffPage) {
 					@prFileTotals(*d.Pull)
 					@prSinceFilter(*d.Pull)
 				} else {
-					@diffViewedTotals(len(d.Files))
+					@diffViewedTotals(diffMarkable(d))
 				}
 				<div class="js-only mb-2" hidden?={ len(d.Tree) <= findFileThreshold }>
 					<input id="diff-files-search" type="search" autocomplete="off" aria-label="Find a file" placeholder="Find a file…" class="h-8 w-full rounded-md border border-input bg-field px-2.5 text-[12.5px] placeholder:text-muted-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"/>
@@ -200,15 +200,23 @@ templ diffCard(d view.DiffPage, i int, f service.FileDiff) {
 						<span class="text-destructive ml-1">−{ strconv.Itoa(f.Deleted) }</span>
 					}
 				</span>
+			} else if d.Pull == nil {
+				<span class="ml-auto shrink-0 font-mono text-xs text-muted-foreground">
+					if f.TooLarge {
+						too large
+					} else {
+						binary
+					}
+				</span>
 			}
 			{{ blob := diffBlobURL(d, f) }}
 			if blob != "" {
-				<a href={ blob } class={ templ.KV("ml-auto", f.IsBinary), "text-[12px] text-muted-foreground hover:text-foreground shrink-0" }>View file →</a>
+				<a href={ blob } class={ templ.KV("ml-auto", f.IsBinary && d.Pull != nil), "text-[12px] text-muted-foreground hover:text-foreground shrink-0" }>View file →</a>
 			}
 			if diffCanMark(d, f) {
-				<label class={ "inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success", templ.KV("ml-auto", f.IsBinary && blob == ""), templ.KV("js-only", d.Pull == nil) }>
+				<label class={ "inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success", templ.KV("ml-auto", f.IsBinary && blob == "" && d.Pull != nil), templ.KV("js-only", d.Pull == nil) }>
 					<input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success" checked?={ viewState == "viewed" }/>
-					Viewed
+					<span>Viewed<span class="sr-only">{ " " + f.DisplayPath() }</span></span>
 				</label>
 				if d.Pull != nil {
 					@prViewedButtons(*d.Pull, f)
@@ -249,7 +257,20 @@ func diffTracksViews(d view.DiffPage) bool {
 }
 
 func diffCanMark(d view.DiffPage, f service.FileDiff) bool {
-	return d.Pull == nil || prTracksViews(*d.Pull) && service.FileViewBlob(f) != ""
+	if d.Pull != nil {
+		return prTracksViews(*d.Pull) && service.FileViewBlob(f) != ""
+	}
+	return d.Marks.Kind == view.CommitMarks || service.FileViewBlob(f) != ""
+}
+
+func diffMarkable(d view.DiffPage) int {
+	n := 0
+	for _, f := range d.Files {
+		if diffCanMark(d, f) {
+			n++
+		}
+	}
+	return n
 }
 
 func diffViewState(d view.DiffPage, f service.FileDiff) string {
@@ -309,7 +330,7 @@ func diffBlobURL(d view.DiffPage, f service.FileDiff) templ.SafeURL {
 	if d.Pull != nil {
 		return prBlobURL(*d.Pull, f)
 	}
-	if f.IsDelete {
+	if f.IsDelete || f.NewBlob.IsZero() {
 		return ""
 	}
 	return templ.SafeURL(codeurl.Path(d.Owner, d.RepoName, "blob", f.NewCommit, f.NewPath))

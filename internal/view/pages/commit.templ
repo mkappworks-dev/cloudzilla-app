@@ -92,14 +92,14 @@ templ commitBody(body string) {
 
 const (
 	detailsButton = "inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden"
-	detailsPanel  = "absolute left-0 top-full z-50 mt-1.5 max-h-80 overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-md max-sm:right-0"
+	detailsPanel  = "absolute left-0 top-full z-50 mt-1.5 max-h-80 overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-md max-lg:right-0"
 )
 
-// The positioned parent on a phone is the row around it, so the panel takes the row's width.
+// The positioned parent below lg is the row around it, so the panel takes the row's width.
 templ detailsMenu(id, panelClass string, label templ.Component) {
 	<details
 		id={ id }
-		class="sm:relative"
+		class="lg:relative"
 		x-data
 		x-on:click.outside="$el.open = false"
 		x-on:keydown.escape="$el.open = false; $el.querySelector('summary').focus()"
@@ -116,7 +116,7 @@ templ detailsMenu(id, panelClass string, label templ.Component) {
 
 templ commitChecks(statuses []model.CommitStatus) {
 	if len(statuses) > 0 {
-		@detailsMenu("commit-checks", "sm:w-96 p-3 space-y-2", commitChecksLabel(components.TallyChecks(statuses))) {
+		@detailsMenu("commit-checks", "lg:w-96 p-3 space-y-2", commitChecksLabel(components.TallyChecks(statuses))) {
 			for _, s := range statuses {
 				@components.StatusRow(s)
 			}

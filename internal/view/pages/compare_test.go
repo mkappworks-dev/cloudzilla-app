@@ -82,3 +82,15 @@ func TestCompare_DrawsALongComparisonWhole(t *testing.T) {
 		t.Error("want both long files drawn and collapsed")
 	}
 }
+
+func TestCompare_SubmoduleHasNoFileAndNoViewedBox(t *testing.T) {
+	out := renderHTML(t, Compare(comparison("acme/widgets", service.FileDiff{OldPath: "vendor/lib", NewPath: "vendor/lib", NewCommit: strings.Repeat("c", 40)})))
+	if !strings.Contains(out, `id="diff-0"`) {
+		t.Fatal("want the submodule's card")
+	}
+	for _, no := range []string{"diff-viewed-box", "View file"} {
+		if strings.Contains(out, no) {
+			t.Errorf("a submodule has %s", no)
+		}
+	}
+}

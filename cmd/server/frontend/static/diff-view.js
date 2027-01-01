@@ -102,7 +102,7 @@
   function countViewed() {
     var total = all('.diff-viewed-box').length, done = all('.diff-viewed-box:checked').length;
     el('diff-viewed-count').textContent = done + ' of ' + total + ' viewed';
-    el('diff-viewed-bar').style.width = Math.floor(done * 100 / total) + '%';
+    el('diff-viewed-bar').style.width = (total ? Math.floor(done * 100 / total) : 0) + '%';
     el('diff-viewed-bar').parentNode.setAttribute('aria-valuenow', done);
   }
 
@@ -127,7 +127,7 @@
   function paintMarks() {
     var ticked = marks();
     files().forEach(function (section) {
-      if (!ticked.has(section.dataset.mark)) return;
+      if (!ticked.has(section.dataset.mark) || !section.querySelector('.diff-viewed-box')) return;
       var blobs = ticked.get(section.dataset.mark);
       paintView(section, blobs && blobs !== section.dataset.blobs ? 'changed' : 'viewed');
     });
