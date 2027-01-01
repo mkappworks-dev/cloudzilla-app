@@ -18,23 +18,31 @@ GO_LDFLAGS = -X main.version=$(VERSION)
 setup-tailwind:                    ## Download Tailwind standalone CLI
 	@mkdir -p bin
 	@if [ "$$(uname)" = "Darwin" ]; then \
+		check="shasum -a 256 -c -"; \
 		if [ "$$(uname -m)" = "arm64" ]; then \
+			sha=f3f4f5d1727e2b693b8f1c9a1492b5dd87008c86ea286bee1589cb458e6235fc; \
 			curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/$(TAILWIND_VERSION)/tailwindcss-macos-arm64 \
-			  -o $(TAILWIND); \
+			  -o $(TAILWIND).download; \
 		else \
+			sha=a63702686a3ed048b3135d84a73be49ea9d47f880c9b20e54b3ef60934ad8cdf; \
 			curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/$(TAILWIND_VERSION)/tailwindcss-macos-x64 \
-			  -o $(TAILWIND); \
+			  -o $(TAILWIND).download; \
 		fi \
 	elif [ "$$(uname)" = "Linux" ]; then \
+		check="sha256sum -c -"; \
 		if [ "$$(uname -m)" = "aarch64" ]; then \
+			sha=ffcd0d21dbd7c605dc12743ff0c0b47debc963c86b399674084c1c8f2c96ecad; \
 			curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/$(TAILWIND_VERSION)/tailwindcss-linux-arm64 \
-			  -o $(TAILWIND); \
+			  -o $(TAILWIND).download; \
 		else \
+			sha=e47695cee3f0d90623a91f3939b08bdee610eb5ad99340adff9d4145b284d6cc; \
 			curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/$(TAILWIND_VERSION)/tailwindcss-linux-x64 \
-			  -o $(TAILWIND); \
+			  -o $(TAILWIND).download; \
 		fi \
 	fi \
-	&& chmod +x $(TAILWIND)
+	&& echo "$$sha  $(TAILWIND).download" | $$check \
+	&& chmod +x $(TAILWIND).download \
+	&& mv $(TAILWIND).download $(TAILWIND)
 
 setup-templ:                       ## Install the templ CLI
 	go install github.com/a-h/templ/cmd/templ@latest
