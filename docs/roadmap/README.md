@@ -67,8 +67,10 @@ repository's secrets, so it needs its own security review before anyone decides 
 |                 |                                      | [22](./streams/22-rich-rendering.md)           | `feat/rich-rendering`           | Jupyter, CSV/TSV, KaTeX                                                                 | —          |
 |                 |                                      | [23](./streams/23-image-diffs.md)              | `feat/image-diffs`              | Side-by-side and swipe image diffs                                                      | —          |
 |                 |                                      | [24](./streams/24-chat-webhooks-feeds.md)      | `feat/chat-webhooks-feeds`      | Slack, Discord, Mattermost formats; RSS/Atom feeds                                      | —          |
-| v0.17.0         | Supply chain                         | [25](./streams/25-code-scanning.md)            | `feat/code-scanning`            | SARIF upload and alerts                                                                 | 02         |
+| v0.17.0         | Security and supply chain            | [25](./streams/25-code-scanning.md)            | `feat/code-scanning`            | SARIF upload and alerts                                                                 | 02         |
 |                 |                                      | [26](./streams/26-dependency-updates.md)       | `feat/dependency-updates`       | Dependency update PRs                                                                   | 01         |
+|                 |                                      | [43](./streams/43-security-advisories.md)      | `feat/security-advisories`      | `SECURITY.md` policy, private vulnerability reports, published advisories               | —          |
+|                 |                                      | [44](./streams/44-code-quality.md)             | `feat/code-quality`             | Test coverage and quality results from CI                                               | 25         |
 | v0.18.0         | Packages and LFS                     | [27](./streams/27-lfs-transfers.md)            | `feat/lfs-transfers`            | Locking, SSH transfer, presigned transfers                                              | —          |
 |                 |                                      | [28](./streams/28-registry-npm-pypi.md)        | `feat/registry-npm-pypi`        | npm, PyPI, retention policies                                                           | —          |
 |                 |                                      | [29](./streams/29-registry-jvm-rust-dotnet.md) | `feat/registry-jvm-rust-dotnet` | Maven, Cargo, NuGet, Helm                                                               | 28         |
@@ -88,7 +90,8 @@ repository's secrets, so it needs its own security review before anyone decides 
   fork branches must respect both.
 - **Planning, rendering and integrations (v0.16.0)** are independent of the releases around them. 20 and 21 both change
   the issue pages, so agree who goes first; the rest run in parallel.
-- **Supply chain (v0.17.0)** runs on the CI triggers and token from v0.11.0.
+- **Security and supply chain (v0.17.0)**: 25 and 26 run on the CI triggers and token from v0.11.0. 43 uses the private
+  branches from v0.14.0. 44 comes after 25, and can move to a later release if it would hold up this one.
 - **Pages and web IDE (v0.19.0)** after CI artifacts and code navigation, which they build on.
 - **AI and MCP at v0.20.0**, a round number for a significant addition, on a complete forge: the tools cover private
   branches, the merge queue, planning and packages from their first version. MCP before AI assist: the assistant reaches
