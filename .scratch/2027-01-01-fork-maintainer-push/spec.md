@@ -2,7 +2,7 @@
 
 Created: 2027-01-01
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Roadmap stream 19. Docs to read first: [git-transport](../../docs/git-transport.md),
 [access-control](../../docs/access-control.md), [pr-merge](../../docs/pr-merge.md#pull-requests-from-a-fork),

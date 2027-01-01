@@ -58,7 +58,7 @@ func (s refViewStorer) Reference(name plumbing.ReferenceName) (*plumbing.Referen
 			return plumbing.NewSymbolicReference(name, plumbing.NewBranchReferenceName(branches[0])), nil
 		}
 	}
-	if s.v.limits.only != nil && !(name.IsBranch() && s.v.SeesBranch(name.Short())) {
+	if s.v.limits.only != nil && (!name.IsBranch() || !s.v.SeesBranch(name.Short())) {
 		return nil, plumbing.ErrReferenceNotFound
 	}
 	if name == plumbing.HEAD {
