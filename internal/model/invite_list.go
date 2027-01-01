@@ -32,6 +32,11 @@ type PullLists struct {
 // Hidden takes lists that were never read for hidden.
 func (l *PullLists) Hidden() bool { return l == nil || l.Head != nil || l.Base != nil }
 
+// HiddenFromBase reports whether people who see the base branch may not see the pull request.
+func (l *PullLists) HiddenFromBase() bool {
+	return l == nil || l.Head != nil && (l.Base == nil || *l.Head != *l.Base)
+}
+
 // MarshalJSON shows the API that a pull request is private, and not on which lists.
 func (l *PullLists) MarshalJSON() ([]byte, error) { return json.Marshal(l.Hidden()) }
 

@@ -63,6 +63,12 @@ func (s *PushService) WithSecretScan(scan *PushScanService) *PushService {
 // no issues. private names the branches whose moves no webhook, mirror or feed may hear of. The caller must not use
 // gitRepo afterwards: scan may read it in the background, and go-git isn't safe for concurrent use.
 func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repository, actor CloseActor, commands []*packp.Command, scan *PushScan, private map[plumbing.ReferenceName]bool) {
+	s.afterPush(repo, gitRepo, actor, commands, scan, private, false)
+}
+
+// opened means that the pull requests from these branches were opened at the commits the branches moved to, so the push
+// is no news to them.
+func (s *PushService) afterPush(repo *model.Repository, gitRepo *gogit.Repository, actor CloseActor, commands []*packp.Command, scan *PushScan, private map[plumbing.ReferenceName]bool, opened bool) {
 	for _, c := range commands {
 		if c != nil && c.Name.IsBranch() {
 			s.code.refAccess.branchMoved(context.Background(), repo.ID, actor.UserID, c.Name.Short(), c.Old, c.New)
@@ -109,7 +115,7 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 		concurrency.Go("workflow_run.on_push", func() {
 			ctx, cancel := context.WithTimeout(context.Background(), afterPushTimeout)
 			defer cancel()
-			s.runs.onPush(ctx, repo, actor.UserID, commands, private)
+			s.runs.onPush(ctx, repo, actor.UserID, commands, private, opened)
 		})
 	}
 
@@ -123,7 +129,9 @@ func (s *PushService) AfterPush(repo *model.Repository, gitRepo *gogit.Repositor
 		}
 		s.syncStacks(ctx, repo, commands)
 		// After OnPostReceive, so a fork PR's base already holds the new head when its hooks hear of it.
-		s.dispatchSynchronize(ctx, repo, actor.UserID, commands)
+		if !opened {
+			s.dispatchSynchronize(ctx, repo, actor.UserID, commands)
+		}
 	})
 
 	concurrency.Go("index.index_repo", func() {
@@ -190,15 +198,20 @@ func (s *PushService) syncStacks(ctx context.Context, repo *model.Repository, co
 }
 
 func (s *PushService) AfterWebCommit(ctx context.Context, repo *model.Repository, actor CloseActor, upd RefUpdate) {
-	s.afterWebCommit(ctx, repo, actor, upd, nil)
+	s.afterWebCommit(ctx, repo, actor, upd, nil, false)
 }
 
 // AfterScannedCommit is AfterWebCommit for a branch whose move scan checked.
 func (s *PushService) AfterScannedCommit(ctx context.Context, repo *model.Repository, actor CloseActor, upd RefUpdate, scan *RefScan) {
-	s.afterWebCommit(ctx, repo, actor, upd, scan.scan)
+	s.afterWebCommit(ctx, repo, actor, upd, scan.scan, false)
 }
 
-func (s *PushService) afterWebCommit(ctx context.Context, repo *model.Repository, actor CloseActor, upd RefUpdate, scan *PushScan) {
+// AfterOpenedCommit is AfterScannedCommit for a new branch that a pull request was opened from already.
+func (s *PushService) AfterOpenedCommit(ctx context.Context, repo *model.Repository, actor CloseActor, upd RefUpdate, scan *RefScan) {
+	s.afterWebCommit(ctx, repo, actor, upd, scan.scan, true)
+}
+
+func (s *PushService) afterWebCommit(ctx context.Context, repo *model.Repository, actor CloseActor, upd RefUpdate, scan *PushScan, opened bool) {
 	gitRepo, err := s.code.openRepo(ctx, repo.OwnerName, repo.Name)
 	if err != nil {
 		slog.Error("web commit: open repo for push side effects failed",
@@ -210,7 +223,7 @@ func (s *PushService) afterWebCommit(ctx context.Context, repo *model.Repository
 	}
 	name := plumbing.NewBranchReferenceName(upd.Branch)
 	private := map[plumbing.ReferenceName]bool{name: s.code.refAccess.isPrivate(ctx, repo.ID, upd.Branch)}
-	s.AfterPush(repo, gitRepo, actor, []*packp.Command{{Name: name, Old: upd.Old, New: upd.New}}, scan, private)
+	s.afterPush(repo, gitRepo, actor, []*packp.Command{{Name: name, Old: upd.Old, New: upd.New}}, scan, private, opened)
 }
 
 const (

@@ -143,7 +143,7 @@ shown only to those who see #20. `pull_events.type` has no constraint, so no mig
 | `POST /api/v1/repos/{owner}/{repo}/commits/{sha}/revert`      | the same and `base_branch` (default branch)                            |
 | `POST /api/v1/repos/{owner}/{repo}/commits/{sha}/cherry-pick` | the same and `base_branch` (required)                                  |
 
-- `201` with the pull request. `403`, `404`, `409` (the branch name is taken, the target moved) and `422` as above.
+- `201` with the pull request. `403`, `404`, `409` (the branch name is taken, or a list of people changed meanwhile) and `422` as above.
 - A token needs `repo:write`. `pulls:write` must not reach the first route, though it is under `/pulls/`: it creates a
   branch. The Workflow token reaches none of them.
 

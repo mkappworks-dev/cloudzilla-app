@@ -71,11 +71,11 @@ func (s *WorkflowRunService) OnPush(ctx context.Context, repo *model.Repository,
 			private[cmd.Name] = s.code.refAccess.isPrivate(ctx, repo.ID, cmd.Name.Short())
 		}
 	}
-	s.onPush(ctx, repo, userID, commands, private)
+	s.onPush(ctx, repo, userID, commands, private, false)
 }
 
 // private names the branches that were private when they moved.
-func (s *WorkflowRunService) onPush(ctx context.Context, repo *model.Repository, userID int64, commands []*packp.Command, private map[plumbing.ReferenceName]bool) {
+func (s *WorkflowRunService) onPush(ctx context.Context, repo *model.Repository, userID int64, commands []*packp.Command, private map[plumbing.ReferenceName]bool, opened bool) {
 	if s.pushDone != nil {
 		defer s.pushDone()
 	}
@@ -102,7 +102,7 @@ func (s *WorkflowRunService) onPush(ctx context.Context, repo *model.Repository,
 			event: model.RunEventPush, ref: name, sha: sha, userID: userID, source: repo, oldSHA: cmd.Old, skipped: &skipped, private: private[cmd.Name],
 		})
 		s.logCreate(repo, err)
-		if isBranch {
+		if isBranch && !opened {
 			s.onBranchMoved(ctx, repo, userID, strings.TrimPrefix(name, "refs/heads/"), sha)
 		}
 		// Last, so a check that a pull request's Run is about to set is never briefly green.

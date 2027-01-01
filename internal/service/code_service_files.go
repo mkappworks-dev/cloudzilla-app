@@ -584,6 +584,47 @@ func (s *CodeService) FreeBranchName(ctx context.Context, v RefView, prefix stri
 	}
 }
 
+// UnusedBranchName is name, with a number added when a branch has it.
+func (s *CodeService) UnusedBranchName(ctx context.Context, v RefView, name string) (string, error) {
+	try := name
+	for n := 2; ; n++ {
+		taken, err := s.BranchInTheWay(ctx, v, try)
+		if err != nil && !errors.Is(err, ErrRefNameUnavailable) {
+			return "", err
+		}
+		if err == nil && taken == "" {
+			return try, nil
+		}
+		try = name + "-" + strconv.Itoa(n)
+	}
+}
+
+// BranchInTheWay names the branch that keeps a new one from taking a name: that branch itself, or one above or below
+// it, because refs are files and "a" can't be both a file and the folder of "a/b".
+func (s *CodeService) BranchInTheWay(ctx context.Context, v RefView, name string) (string, error) {
+	repo, err := s.openView(ctx, v)
+	if err != nil {
+		return "", err
+	}
+	if v.nameTaken(plumbing.NewBranchReferenceName(name)) {
+		return "", ErrRefNameUnavailable
+	}
+	refs, err := repo.Branches()
+	if err != nil {
+		return "", fmt.Errorf("list branches: %w", err)
+	}
+	taken := ""
+	err = refs.ForEach(func(ref *plumbing.Reference) error {
+		other := ref.Name().Short()
+		if other == name || strings.HasPrefix(other, name+"/") || strings.HasPrefix(name, other+"/") {
+			taken = other
+			return storer.ErrStop
+		}
+		return nil
+	})
+	return taken, err
+}
+
 func (s *CodeService) BranchExists(ctx context.Context, v RefView, branch string) (bool, error) {
 	repo, err := s.openView(ctx, v)
 	if err != nil {

@@ -21,7 +21,7 @@ templ pullActivity(data view.PullDetailData) {
 				} else if isStackEvent(it.Event.Type) {
 					@stackEventEntry(it.Event, "/"+data.Owner+"/"+data.RepoName)
 				} else {
-					@pullEventEntry(it.Event, data.AllLabels)
+					@pullEventEntry(it.Event, data.AllLabels, "/"+data.Owner+"/"+data.RepoName)
 				}
 			}
 		</ol>
@@ -267,7 +267,7 @@ func isStackEvent(t string) bool {
 	return false
 }
 
-templ pullEventEntry(ev model.PullEvent, labels []model.Label) {
+templ pullEventEntry(ev model.PullEvent, labels []model.Label, repoPath string) {
 	@components.TimelineItem() {
 		@components.TimelineIcon(pullEventVariant(ev.Type)) {
 			@pullEventIcon(ev.Type)
@@ -285,6 +285,9 @@ templ pullEventEntry(ev model.PullEvent, labels []model.Label) {
 						case model.PullEventHeadDeleted, model.PullEventHeadRestored:
 							<span class="font-mono text-foreground">{ ev.Detail }</span>
 							{ " branch" }
+						case model.PullEventReverted:
+							@eventPull(repoPath, ev.PullNumber())
+							{ " to revert this" }
 						case model.PullEventMerged:
 							<span class="text-foreground font-medium">{ mergedCommitsLabel(ev.Detail) }</span>
 						case model.PullEventAutoMergeDisabled:
@@ -309,6 +312,8 @@ templ pullEventIcon(t string) {
 			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg>
 		case model.PullEventClosed:
 			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+		case model.PullEventReverted:
+			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M4 9h10a6 6 0 010 12h-3"></path></svg>
 		case model.PullEventReopened:
 			<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="3"></circle></svg>
 		case model.PullEventLabeled, model.PullEventUnlabeled:
@@ -361,6 +366,8 @@ func pullEventVerb(t string) string {
 		return "deleted the"
 	case model.PullEventHeadRestored:
 		return "restored the"
+	case model.PullEventReverted:
+		return "opened"
 	case model.PullEventAutoMergeDisabled:
 		return "turned off auto-merge"
 	default:

@@ -2,7 +2,7 @@
 
 Created: 2027-01-01
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02, 03
 
 Spec: [../spec.md](../spec.md) (Rules, API, Trace on the original)
@@ -14,6 +14,6 @@ Spec: [../spec.md](../spec.md) (Rules, API, Trace on the original)
 
 ## Acceptance criteria
 
-- [ ] Each refusal leaves no branch and no pull request
-- [ ] `pulls:write` and the Workflow token are refused
-- [ ] `TestPrivateBranch_NoRouteLeaksIt` covers the routes
+- [x] Each refusal leaves no branch and no pull request
+- [x] `pulls:write` and the Workflow token are refused
+- [x] `TestPrivateBranch_NoRouteLeaksIt` covers the routes
