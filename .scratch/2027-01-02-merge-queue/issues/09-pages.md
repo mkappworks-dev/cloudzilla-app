@@ -13,6 +13,8 @@ The pages as mocked in ticket 01.
 
 - Branch rules get an **Edit** button, which the user approved with the mocks. The API can already update a rule.
 - The **Merge queue** button on the pull request list shows only when a branch has a queue.
+- On a branch rule, the **Merge queue** label links to the queue when the rule names one branch. For a pattern such as
+  `release/*` it is plain text.
 
 ## Acceptance criteria
 
