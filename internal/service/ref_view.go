@@ -91,7 +91,7 @@ type refLimits struct {
 	// Live private branches that none of lists opens.
 	hidden map[string]bool
 	// The branches a maintainer may push to in a fork they can't read. Not nil hides everything else: every other branch,
-	// the tags, HEAD and the pull requests.
+	// the tags and the pull requests. HEAD is one of these branches.
 	only map[string]bool
 	// The commit of a Job's own Run, which its branch may have left behind. Zero for any other viewer.
 	run plumbing.Hash

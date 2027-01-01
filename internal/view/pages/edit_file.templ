@@ -209,6 +209,20 @@ templ messageRule(prefix, pattern string) {
 }
 
 templ commitTargetFields(prefix, ref string, t view.CommitTarget) {
+	if t.DirectOnly {
+		<div>
+			<input type="hidden" name="target" value="direct"/>
+			<p class="text-xs text-muted-foreground">You can commit only to <span class="font-mono wrap-anywhere text-foreground">{ ref }</span>, because a pull request from it allows edits by maintainers.</p>
+			if t.DirectRefusal != "" {
+				<p class="text-xs text-destructive mt-1">{ t.DirectRefusal }</p>
+			}
+		</div>
+	} else {
+		@commitTargetChoice(prefix, ref, t)
+	}
+}
+
+templ commitTargetChoice(prefix, ref string, t view.CommitTarget) {
 	<fieldset class="flex flex-col gap-3">
 		<legend class="block text-[12px] font-medium mb-1.5">Commit to</legend>
 		<label class={ "flex items-start gap-2.5 text-[13px]", templ.KV("opacity-60", t.DirectRefusal != "") }>

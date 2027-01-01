@@ -200,7 +200,7 @@ func TestMaintainerPush_APrivateForkShowsOneBranch(t *testing.T) {
 	if out, err := c.run(t.TempDir(), "clone", "-q", "-b", "topic", remote, c.dir); err != nil {
 		t.Fatalf("clone: %v\n%s", err, out)
 	}
-	if out := c.git("ls-remote", "-q"); out != m.first+"\trefs/heads/topic" {
+	if out := c.git("ls-remote", "-q"); out != m.first+"\tHEAD\n"+m.first+"\trefs/heads/topic" {
 		t.Errorf("the fork shows:\n%s", out)
 	}
 	for what, sha := range map[string]string{"another branch's commit": unshared, "a tag's commit": tag} {

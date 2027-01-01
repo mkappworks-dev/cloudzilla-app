@@ -476,8 +476,8 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "only an open pull request can be updated")
 		return
 	}
-	if pr.CrossRepo {
-		writeError(w, http.StatusUnprocessableEntity, crossRepoUpdateMessage)
+	head, ok := h.pullHead(w, r, claims, repo, refs, pr)
+	if !ok || h.baseCommitsRefused(w, r, repo, head, pr) {
 		return
 	}
 	if pr.StackPosition > 1 {
@@ -488,7 +488,7 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, needsRestackUpdateMessage)
 		return
 	}
-	headCommit, _, err := h.Services.Code.ResolveRef(r.Context(), refs, pr.HeadBranch)
+	headCommit, _, err := h.Services.Code.ResolveRef(r.Context(), head.Refs, pr.HeadBranch)
 	if err != nil {
 		writeError(w, http.StatusUnprocessableEntity, "the head branch no longer exists")
 		return
@@ -498,8 +498,15 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to load user")
 		return
 	}
-	secrets := h.branchSecretScan(r.Context(), repo, pr.HeadBranch, claims.UserID)
-	upd, err := h.Services.Code.UpdatePullBranch(r.Context(), refs, pr.BaseBranch, pr.HeadBranch, headCommit.Hash, author, h.pushCheck(r, repo, pr.HeadBranch, claims.UserID, service.ByServer, secrets))
+	secrets := h.branchSecretScan(r.Context(), head.Repo, pr.HeadBranch, claims.UserID)
+	var upd service.RefUpdate
+	if pr.CrossRepo {
+		// The secrets are in the base already, and refusing them would leave the branch unable to follow it.
+		secrets = secrets.AlertOnly()
+		upd, err = h.Services.Code.UpdateForkPullBranch(r.Context(), head.Refs, refs, pr.BaseBranch, pr.HeadBranch, headCommit.Hash, author, h.headCheck(r, head, pr, claims.UserID, secrets))
+	} else {
+		upd, err = h.Services.Code.UpdatePullBranch(r.Context(), refs, pr.BaseBranch, pr.HeadBranch, headCommit.Hash, author, h.headCheck(r, head, pr, claims.UserID, secrets))
+	}
 	switch {
 	case service.IsRuleRefusal(err):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
@@ -510,11 +517,14 @@ func (h *Handler) UpdatePullBranch(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, service.ErrBranchUpToDate):
 		writeError(w, http.StatusConflict, err.Error())
 		return
+	case headCopyRefusal(err) != "":
+		writeError(w, http.StatusUnprocessableEntity, headCopyRefusal(err))
+		return
 	case err != nil:
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
-	h.Services.Push.AfterScannedCommit(r.Context(), repo, webCommitActor(claims), upd, secrets)
+	h.Services.Push.AfterScannedCommit(r.Context(), head.Repo, head.Maintainer.Actor(webCommitActor(claims)), upd, secrets)
 
 	if r.Header.Get("HX-Request") == "true" {
 		w.WriteHeader(http.StatusNoContent)

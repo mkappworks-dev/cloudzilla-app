@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"io"
+	"maps"
 	"path"
+	"slices"
 	"strings"
 
 	gogit "github.com/go-git/go-git/v5"
@@ -50,6 +52,12 @@ func unfiltered(repo *gogit.Repository) (*gogit.Repository, error) {
 }
 
 func (s refViewStorer) Reference(name plumbing.ReferenceName) (*plumbing.Reference, error) {
+	// The real HEAD names a branch this view hides, and go-git opens no repository without one.
+	if s.v.limits.only != nil && name == plumbing.HEAD {
+		if branches := slices.Sorted(maps.Keys(s.v.limits.only)); len(branches) > 0 {
+			return plumbing.NewSymbolicReference(name, plumbing.NewBranchReferenceName(branches[0])), nil
+		}
+	}
 	if s.v.limits.only != nil && !(name.IsBranch() && s.v.SeesBranch(name.Short())) {
 		return nil, plumbing.ErrReferenceNotFound
 	}
