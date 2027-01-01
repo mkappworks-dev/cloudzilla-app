@@ -13,6 +13,9 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/hash"
 )
 
+// indexSize leaves out the longer offsets of a pack over 2 GiB.
+func indexSize(objects int) int64 { return 4*(2+256) + 28*int64(objects) + 40 }
+
 // encodeIndex writes git's version 2 pack index. go-git's writer holds the whole index in memory, and leaves out an
 // object the pack has twice, which git then takes for a damaged index.
 func encodeIndex(w io.Writer, entries *packTable, pack plumbing.Hash) error {

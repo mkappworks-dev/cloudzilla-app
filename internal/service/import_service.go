@@ -758,6 +758,14 @@ func (s *ImportService) cloneAndPublish(ctx context.Context, dir string, run *im
 		return err
 	}
 	target := RepoTarget{ActorID: job.UserID, OwnerName: job.Owner, OwnerID: job.TargetOwnerID, OrgID: job.TargetOrgID}
+	size, err := DirSize(dir)
+	if err != nil {
+		return err
+	}
+	stored, err := s.repo.quota.reserve(ctx, targetQuotaOwner(target), size)
+	if err != nil {
+		return err
+	}
 	repo, err := s.repo.createFromImport(ctx, target, job.Name, job.Description, job.Private, branch, dir, job.NumberFloor,
 		repoImportHooks{
 			create: func(ctx context.Context, r *model.Repository) error {
@@ -773,6 +781,7 @@ func (s *ImportService) cloneAndPublish(ctx context.Context, dir string, run *im
 				return s.imports.SetRepo(ctx, job.ID, run.holder, nil, model.ImportStageClone)
 			},
 		})
+	stored(repo)
 	if err != nil {
 		return err
 	}
@@ -912,6 +921,7 @@ func (s *ImportService) failureMessage(ctx context.Context, job model.Import, gu
 	var blocked *PrivateNetworkError
 	var tooLarge *importSizeError
 	var limit *gittransport.PackLimitError
+	var noRoom *gittransport.NoRoomError
 	stopped := guard.failure()
 	switch {
 	case errors.As(stopped, &blocked):
@@ -920,6 +930,8 @@ func (s *ImportService) failureMessage(ctx context.Context, job model.Import, gu
 		return tooLarge.message()
 	case errors.As(err, &limit):
 		return packLimitMessage(limit)
+	case errors.As(err, &noRoom):
+		return "The owner's storage quota is used up."
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
 		return "The import took longer than " + formatImportTimeout(s.cfg.Timeout) + " and was stopped."
 	case errors.Is(err, transport.ErrAuthenticationRequired), errors.Is(err, transport.ErrAuthorizationFailed),

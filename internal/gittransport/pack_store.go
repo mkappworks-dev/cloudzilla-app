@@ -110,14 +110,19 @@ func (w *packWriter) Close() error {
 	if err := w.scan.finish(); err != nil {
 		return err
 	}
-	if err := newPackResolver(w.s.ctx, w.f, w.scan).run(); err != nil {
+	if err := newPackResolver(w.s.ctx, w.f, w.scan, w.s.limits.Account).run(); err != nil {
 		return err
 	}
+	done, err := w.s.limits.reserve(w.s.ctx, w.scan.consumed+indexSize(w.scan.entries.n))
+	if err != nil {
+		return err
+	}
+	defer done()
 	return w.save()
 }
 
-func newPackResolver(ctx context.Context, pack io.ReaderAt, scan *packScanner) *packResolver {
-	return &packResolver{object: newObjectHasher(), ctx: ctx, pack: pack, entries: &scan.entries, max: scan.max, maxHeld: maxHeldBases, maxRebuilt: times(rebuildFactor, scan.mayUnpackTo())}
+func newPackResolver(ctx context.Context, pack io.ReaderAt, scan *packScanner, account int64) *packResolver {
+	return &packResolver{object: newObjectHasher(), ctx: ctx, account: account, pack: pack, entries: &scan.entries, max: scan.max, maxHeld: maxHeldBases, maxRebuilt: times(rebuildFactor, scan.mayUnpackTo())}
 }
 
 func (w *packWriter) save() error {
@@ -201,16 +206,46 @@ func receivePack(ctx context.Context, s *casStorer, pack io.Reader, dir string, 
 	if err := scan.finish(); err != nil {
 		return err
 	}
-	res := newPackResolver(ctx, f, scan)
+	res := newPackResolver(ctx, f, scan, limits.Account)
 	res.bases = pushBases{s: s, max: limits.ObjectBytes}
 	if err := res.run(); err != nil {
 		return err
 	}
-	res.store = func(e *packEntry, data []byte) error {
-		_, err := s.SetEncodedObject(&packedObject{e: *e, data: data, pack: f})
+	storeAll := func(put func(plumbing.EncodedObject) error) error {
+		res.store = func(e *packEntry, data []byte) error {
+			return put(&packedObject{e: *e, data: data, pack: f})
+		}
+		return res.run()
+	}
+	direct := func(obj plumbing.EncodedObject) error {
+		_, err := s.SetEncodedObject(obj)
 		return err
 	}
-	return res.run()
+	if dir == "" {
+		return storeAll(direct)
+	}
+	// Most packs fit whatever they compress to, and only the others need counting.
+	if bound := scan.entries.looseBound(); bound <= limits.mayStore(scan.consumed) {
+		done, err := limits.reserve(ctx, bound)
+		if err == nil {
+			defer done()
+			return storeAll(direct)
+		}
+		var full *NoRoomError
+		if !errors.As(err, &full) {
+			return err
+		}
+	}
+	received := func() (int64, error) { return scan.consumed, nil }
+	return storeStaged(ctx, filepath.Dir(dir), limits, received, func(put func(plumbing.EncodedObject) error) error {
+		return storeAll(func(obj plumbing.EncodedObject) error {
+			if err := put(obj); err != nil {
+				return err
+			}
+			s.sent(obj.Hash(), obj.Type())
+			return nil
+		})
+	})
 }
 
 type pushBases struct {

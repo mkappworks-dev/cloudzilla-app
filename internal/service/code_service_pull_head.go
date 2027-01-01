@@ -3,11 +3,14 @@ package service
 import (
 	"context"
 	"fmt"
+	"path/filepath"
+	"slices"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/revlist"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
@@ -40,7 +43,7 @@ func (s *CodeService) CopyPullHead(ctx context.Context, headRepo *model.Reposito
 		return plumbing.ZeroHash, fmt.Errorf("head branch %q: %w", headBranch, err)
 	}
 	tip := tipRef.Hash()
-	if err := copyObjects(head, base, tip); err != nil {
+	if err := s.copyObjects(ctx, head, base, tip, headRepo, baseRepo, packLimits(s.cfg)); err != nil {
 		return plumbing.ZeroHash, err
 	}
 	if err := s.refAccess.refuseHiddenCommits(ctx, baseRepo, base, tip); err != nil {
@@ -49,7 +52,15 @@ func (s *CodeService) CopyPullHead(ctx context.Context, headRepo *model.Reposito
 	return tip, nil
 }
 
-func copyObjects(src, dst *gogit.Repository, tip plumbing.Hash) error {
+func (s *CodeService) copyObjects(ctx context.Context, src, dst *gogit.Repository, tip plumbing.Hash, from, to *model.Repository, limits gittransport.PackLimits) error {
+	fromDir, err := s.repoPath(ctx, from.OwnerName, from.Name)
+	if err != nil {
+		return err
+	}
+	toDir, err := s.repoPath(ctx, to.OwnerName, to.Name)
+	if err != nil {
+		return err
+	}
 	// The walk may only skip commits the source store can read; a dst-only commit would fail it.
 	var have []plumbing.Hash
 	branches, err := dst.Branches()
@@ -67,17 +78,13 @@ func copyObjects(src, dst *gogit.Repository, tip plumbing.Hash) error {
 	if err != nil {
 		return fmt.Errorf("list head objects: %w", err)
 	}
-	for _, h := range hashes {
-		if dst.Storer.HasEncodedObject(h) == nil {
-			continue
-		}
-		obj, err := src.Storer.EncodedObject(plumbing.AnyObject, h)
-		if err != nil {
-			return fmt.Errorf("read head object %s: %w", h, err)
-		}
-		if _, err := dst.Storer.SetEncodedObject(obj); err != nil {
-			return fmt.Errorf("write base object %s: %w", h, err)
-		}
+	missing := slices.DeleteFunc(hashes, func(h plumbing.Hash) bool { return dst.Storer.HasEncodedObject(h) == nil })
+	err = gittransport.StoreLoose(ctx, filepath.Join(toDir, "objects"), limits, func() (int64, error) { return DirSize(fromDir) }, missing,
+		func(h plumbing.Hash) (plumbing.EncodedObject, error) {
+			return src.Storer.EncodedObject(plumbing.AnyObject, h)
+		})
+	if err != nil {
+		return fmt.Errorf("copy head objects: %w", err)
 	}
 	return nil
 }

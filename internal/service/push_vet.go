@@ -31,6 +31,12 @@ type PushVetService struct {
 	lfsCfg     config.LFSConfig
 	refs       *RefAccessService
 	limits     gittransport.PackLimits
+	quota      *QuotaService
+}
+
+func (s *PushVetService) WithQuota(q *QuotaService) *PushVetService {
+	s.quota = q
+	return s
 }
 
 func (s *PushVetService) WithPackLimits(l gittransport.PackLimits) *PushVetService {
@@ -206,7 +212,7 @@ func (v *PushVet) Messages() []string { return v.messages }
 func (v *PushVet) Server() transport.Transport {
 	st, sees := v.view.Transport(v.ctx, v.gitRepo)
 	return gittransport.NewServer(st, gittransport.Hooks{Vet: v.Check, Settled: v.Settled, Abandoned: v.Abandoned, SeesCommit: sees,
-		Limits: v.svc.limits, PackDir: gittransport.PackDir(v.gitRepo.Storer)})
+		Limits: v.svc.quota.limitPacks(v.svc.limits, v.repo, v.pusherID), PackDir: gittransport.PackDir(v.gitRepo.Storer)})
 }
 
 func (v *PushVet) Scan() *PushScan { return v.scan }

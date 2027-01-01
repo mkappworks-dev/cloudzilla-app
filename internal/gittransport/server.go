@@ -170,7 +170,9 @@ func refusedPack(cmds []*packp.Command, err error) (*packp.ReportStatus, error) 
 func isPackError(err error) bool {
 	var packErr *packfile.Error
 	var limitErr *PackLimitError
+	var noRoom *NoRoomError
 	return errors.As(err, &packErr) ||
+		errors.As(err, &noRoom) ||
 		errors.As(err, &limitErr) ||
 		errors.Is(err, packfile.ErrMalformedPackFile) ||
 		errors.Is(err, packfile.ErrReferenceDeltaNotFound) ||
@@ -208,16 +210,21 @@ func (c *casStorer) expect(cmds []*packp.Command) {
 	}
 }
 
-// Every object of a pushed pack is stored through here, which is how the pushed commits are noted.
 func (c *casStorer) SetEncodedObject(obj plumbing.EncodedObject) (plumbing.Hash, error) {
 	h, err := c.Storer.SetEncodedObject(obj)
-	if err == nil && obj.Type() == plumbing.CommitObject {
-		c.conn.pushed[h] = struct{}{}
-	}
-	if err == nil && c.conn.limit != nil {
-		c.conn.limit.found[h] = struct{}{}
+	if err == nil {
+		c.sent(h, obj.Type())
 	}
 	return h, err
+}
+
+func (c *casStorer) sent(h plumbing.Hash, typ plumbing.ObjectType) {
+	if typ == plumbing.CommitObject {
+		c.conn.pushed[h] = struct{}{}
+	}
+	if c.conn.limit != nil {
+		c.conn.limit.found[h] = struct{}{}
+	}
 }
 
 // A thin pack's delta bases are read through here. A base the client can't see would hand over its

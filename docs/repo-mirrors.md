@@ -30,7 +30,7 @@ is read-only and refuses pull requests.
   pushes and deleted branches and tags. An upstream's `refs/pull/*` is never fetched.
 - **Guard:** the fetch goes through the import's SSRF guard (`importGuard`): private-network addresses are refused
   unless `mirror.allow_local_networks` is set. The pack, its objects and the ref advertisement are capped as for
-  imports.
+  imports. A pack that takes more than the owner's [storage quota](./configuration.md#quotas) leaves fails the sync.
 - **Packs:** go-git's client strips `thin-pack` from what it asks for, so fetched packs are self-contained and stay
   packed. See [git-transport: Thin packs](./git-transport.md#thin-packs).
 - **No branches:** an upstream that advertises no branches fails the sync before the fetch, so prune can't delete the
@@ -44,8 +44,8 @@ is read-only and refuses pull requests.
   again. A sync records no activity events, sends no notifications and closes no issues from commit messages: an
   upstream's `fixes #12` names the upstream's issue.
 - **Failures:** returned as `MirrorSyncError`, with a message for the repo's admins that never carries the token: a
-  private address, a size cap, the timeout, rejected credentials, an empty upstream, or a generic "check that the source
-  is reachable". The full error is logged.
+  private address, a size cap, the owner's storage quota, the timeout, rejected credentials, an empty upstream, or a
+  generic "check that the source is reachable". The full error is logged.
 
 After a sync that moved a ref, or after one that recorded an error, the mirror also fetches the
 [LFS objects](./git-lfs.md#import-and-pull-mirrors) it is missing.

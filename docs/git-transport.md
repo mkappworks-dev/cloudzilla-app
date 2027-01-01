@@ -169,6 +169,16 @@ push is over the limit, the server stops reading it and answers HTTP `413` or an
 If a [storage quota](./configuration.md#quotas) is set, the server also lowers the limit for one push to the space the
 owner has left. It does so once it has read the ref commands. A push that only deletes refs has no size limit.
 
+**Stored size:** a pushed object is stored as a file of its own, so a push takes more space than its pack. The server
+compares what it will store with the quota before it stores anything. If the objects don't fit, it stores none of them
+and answers as for a pack over the quota.
+
+With or without a quota, the objects of one push may take 4 times `git.max_object_bytes` or 100 times the pack's size,
+whichever is more. With the default settings, that is at least 400 MiB. If a push is over this limit, push the history
+in smaller parts. The limit also holds for the objects that a fork sync or a cross-repository pull request copies. There
+it is measured against the size of the source repository. `git.max_object_bytes: 0` turns this limit off, but not the
+quota.
+
 **Object size:** `git.max_object_bytes` (default 100 MiB; `0` disables) limits what one object unpacks to. An object is
 a file, a directory, a commit or a tag. The limit holds for pushes, imports with their wikis, pull mirrors and fetched
 CI actions. While it is on, the server also limits each pack as a whole:
@@ -190,8 +200,9 @@ The server doesn't check objects it already stores, so a repository keeps its la
 change to a stored version that is over the limit. The server refuses that push and advises `git push --no-thin`, which
 sends the file whole.
 
-Give the server process several times the object limit in memory. Add about 130 MB for every million objects in the
-packs it takes in at once.
+The server works on one pack with files over 16 MiB at a time. If others wait, packs take turns of about a quarter of a
+second. A user has one pack among them at a time. Give the server process several times the object limit in memory. Add
+about 130 MB for every million objects in the packs it takes in at once.
 
 **Fetches** go through `gittransport.LimitPacks` and stay packed. go-git's client strips `thin-pack` from what it asks
 for, so the packs it fetches are self-contained. `TestMirrorSync_GoGitNeverRequestsThinPacks` fails if that changes.

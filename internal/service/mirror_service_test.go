@@ -50,9 +50,15 @@ func newMirrorEnvOn(t *testing.T, db *sql.DB, allowLocal bool, maxConcurrent int
 
 func newMirrorEnvLimited(t *testing.T, db *sql.DB, allowLocal bool, maxConcurrent int, maxObject int64) mirrorEnv {
 	t.Helper()
+	return newMirrorEnvWithQuota(t, db, allowLocal, maxConcurrent, maxObject, config.QuotaConfig{})
+}
+
+func newMirrorEnvWithQuota(t *testing.T, db *sql.DB, allowLocal bool, maxConcurrent int, maxObject int64, quota config.QuotaConfig) mirrorEnv {
+	t.Helper()
 	root := t.TempDir()
 	cfg := &config.Config{
 		Git:      config.GitConfig{ReposRoot: root, MaxObjectBytes: maxObject},
+		Quota:    quota,
 		CI:       config.DefaultCI(),
 		Webhook:  config.WebhookConfig{AllowLocalNetworks: true},
 		Security: config.SecurityConfig{SecretKey: strings.Repeat("k", 32)},

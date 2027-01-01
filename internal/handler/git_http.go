@@ -513,6 +513,11 @@ func (h *Handler) GitReceivePack(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "pack exceeds maximum allowed size", http.StatusRequestEntityTooLarge)
 			return
 		}
+		if errors.Is(err, service.ErrQuotaReached) {
+			slog.Warn("git-http: receive-pack rejected: storage quota", "owner", owner, "repo", repoName, "reason", err)
+			http.Error(w, err.Error(), http.StatusRequestEntityTooLarge)
+			return
+		}
 		var limit *gittransport.PackLimitError
 		if errors.As(err, &limit) {
 			slog.Warn("git-http: receive-pack rejected: object limit",

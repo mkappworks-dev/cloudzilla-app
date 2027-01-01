@@ -70,9 +70,9 @@ quota allows, these requests are refused with `403` and `{"error":"repository qu
   recipient accepts it
 
 Git over HTTP answers `413` with `storage quota reached (X of Y)` for a push that would take the owner past the storage
-quota. Over SSH the same message arrives on stderr. A push that only deletes refs is unaffected. While the owner is at
-or over the quota, committing a file or editing a wiki page through the web returns `403` with the same message. With no
-quota set, none of this applies.
+quota. What counts is the space its objects take once stored. Over SSH the same message arrives on stderr. A push that
+only deletes refs is unaffected. While the owner is at or over the quota, committing a file or editing a wiki page
+through the web returns `403` with the same message. With no quota set, none of this applies.
 
 ---
 

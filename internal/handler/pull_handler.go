@@ -139,7 +139,7 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if errors.Is(err, service.ErrPullHeadNotInTree) || errors.Is(err, service.ErrPullHeadBranchMissing) ||
-			errors.Is(err, service.ErrPullBaseBranchMissing) || errors.Is(err, service.ErrPullShowsPrivate) {
+			errors.Is(err, service.ErrPullBaseBranchMissing) || errors.Is(err, service.ErrPullShowsPrivate) || errors.Is(err, service.ErrPullHeadTooLarge) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}

@@ -90,3 +90,27 @@ func TestGitReceivePack_WithoutAStorageQuotaTheSizeIsNotChecked(t *testing.T) {
 		t.Errorf("main status = %q, want ok", refs[mainRef])
 	}
 }
+
+func TestGitReceivePack_TheQuotaCountsWhatAPushStores(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	reposRoot := t.TempDir()
+	h := newAPIRouterWithQuota(t, db, reposRoot, userStorageQuota)
+	r := seedRaceRepo(t, db, reposRoot)
+	testutil.Exec(t, db, `UPDATE repositories SET size_bytes = 1 WHERE id = $1`, r.id)
+	client := testutil.NewPushClient(t, r.git)
+	tip := client.Commit(r.mainTip, testutil.SimilarFiles(t, 4_000, 5), "five versions")
+	pack := client.PackDeltas()
+	if len(pack) > httpQuotaBytes {
+		t.Fatalf("the pack has %d bytes", len(pack))
+	}
+
+	rr := postPack(t, h, r, true, pack, &packp.Command{Name: mainRef, Old: r.mainTip, New: tip})
+
+	if rr.Code != http.StatusRequestEntityTooLarge || !strings.Contains(rr.Body.String(), "storage quota reached (1 B of 9.8 KiB)") {
+		t.Errorf("want 413 and the quota message, got %d %q", rr.Code, rr.Body.String())
+	}
+	assertRef(t, r, "main", r.mainTip)
+	if r.git.Storer.HasEncodedObject(tip) == nil {
+		t.Error("the refused push was stored")
+	}
+}

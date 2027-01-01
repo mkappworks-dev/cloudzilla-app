@@ -282,6 +282,18 @@ func TestImport_TheWikiCountsTowardTheQuota(t *testing.T) {
 	}
 }
 
+func TestImport_StopsAtTheStorageQuota(t *testing.T) {
+	f := newImportFixture(t, localImports)
+	f.repos.quota = NewQuotaService(store.NewRepoStore(f.db), store.NewUserStore(f.db), config.QuotaConfig{User: config.QuotaLimits{StorageBytes: 100}}, f.git.ReposRoot)
+	got := f.finish(t, f.start(t, fakeProject(t, model.ImportProviderGitHub, false), model.ImportProviderGitHub, func(*ImportRequest) {}).ID)
+	if want := "The owner's storage quota is used up."; got.Status != ImportFailed || got.Error != want {
+		t.Errorf("import = %s %q, want %q", got.Status, got.Error, want)
+	}
+	if _, err := f.repos.Get(context.Background(), f.user, got.Name); err == nil {
+		t.Error("the repository was created all the same")
+	}
+}
+
 func TestImport_AWikiThatUnfoldsWithoutEnd(t *testing.T) {
 	f := newImportFixture(t, localImports)
 	src := fakeProject(t, model.ImportProviderGitHub, false)

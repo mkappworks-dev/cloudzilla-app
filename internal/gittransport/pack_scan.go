@@ -2,6 +2,7 @@ package gittransport
 
 import (
 	"compress/zlib"
+	"context"
 	"crypto"
 	"errors"
 	"fmt"
@@ -39,11 +40,16 @@ const (
 	limitUnpacked
 	limitBase
 	limitCount
+	limitStored
 )
 
-// PackLimits limit nothing without ObjectBytes; PackBytes only sets how many objects a pack may hold.
+// PackLimits limit no sizes without ObjectBytes; PackBytes only sets how many objects a pack may hold.
 type PackLimits struct {
 	ObjectBytes, PackBytes int64
+	// Whose turn it is when a pack has to wait for others. 0 is nobody's.
+	Account int64
+	// Reserve holds bytes of the space that is left until done, or answers with a *NoRoomError. Nil means no quota.
+	Reserve func(ctx context.Context, bytes int64) (done func(), err error)
 }
 
 type PackLimitError struct {
@@ -63,6 +69,8 @@ func (e *PackLimitError) Error() string {
 		return "an earlier version of a file is larger than this server's limit of " + formatLimit(e.Limit) + "; use git push --no-thin"
 	case limitCount:
 		return "the history holds more objects than this server accepts"
+	case limitStored:
+		return "the objects take more space than this server accepts at once; push the history in smaller parts"
 	}
 	return "the history unpacks to more than this server accepts"
 }

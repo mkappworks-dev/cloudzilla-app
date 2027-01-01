@@ -95,18 +95,27 @@ type QuotaService struct {
 	cfg   config.QuotaConfig
 	root  string
 
-	mu     sync.Mutex
-	sizing map[int64]*sizeJob
-	wg     sync.WaitGroup
+	reserving sync.Mutex
+
+	mu       sync.Mutex
+	sizing   map[int64]*sizeJob
+	reserved map[QuotaOwner]int64
+	wg       sync.WaitGroup
 }
 
 type sizeJob struct {
 	owner, name string
 	again       bool
+	stored      []reservation
+}
+
+type reservation struct {
+	owner QuotaOwner
+	bytes int64
 }
 
 func NewQuotaService(repos *store.RepoStore, users *store.UserStore, cfg config.QuotaConfig, reposRoot string) *QuotaService {
-	return &QuotaService{repos: repos, users: users, cfg: cfg, root: reposRoot, sizing: map[int64]*sizeJob{}}
+	return &QuotaService{repos: repos, users: users, cfg: cfg, root: reposRoot, sizing: map[int64]*sizeJob{}, reserved: map[QuotaOwner]int64{}}
 }
 
 func (q *QuotaService) limits(ctx context.Context, o QuotaOwner) (config.QuotaLimits, error) {
@@ -207,8 +216,72 @@ func (q *QuotaService) usedStorage(ctx context.Context, o QuotaOwner) (used, lim
 	if err != nil || limits.StorageBytes <= 0 {
 		return 0, 0, err
 	}
+	// Read first: a measurement is stored before what it covers stops being reserved.
+	q.mu.Lock()
+	reserved := q.reserved[o]
+	q.mu.Unlock()
 	_, used, err = q.repos.OwnerUsage(ctx, o.UserID, o.OrgID)
-	return used, limits.StorageBytes, err
+	return used + reserved, limits.StorageBytes, err
+}
+
+// reserve holds bytes of o's free space until stored is called, and then until the repository is measured. Only what
+// this process reserves is seen.
+func (q *QuotaService) reserve(ctx context.Context, o QuotaOwner, bytes int64) (stored func(*model.Repository), err error) {
+	if q == nil {
+		return func(*model.Repository) {}, nil
+	}
+	q.reserving.Lock()
+	defer q.reserving.Unlock()
+	used, limit, err := q.usedStorage(ctx, o)
+	if err != nil {
+		return nil, err
+	}
+	if limit <= 0 {
+		return func(*model.Repository) {}, nil
+	}
+	if left := limit - used; bytes > left {
+		return nil, &gittransport.NoRoomError{Left: left, Reason: &QuotaError{Storage: true, Used: used, Limit: limit}}
+	}
+	q.mu.Lock()
+	q.reserved[o] += bytes
+	q.mu.Unlock()
+	return func(repo *model.Repository) {
+		if r := (reservation{o, bytes}); repo == nil {
+			q.release([]reservation{r})
+		} else {
+			q.recompute(repo, r)
+		}
+	}, nil
+}
+
+func (q *QuotaService) release(rs []reservation) {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	for _, r := range rs {
+		if q.reserved[r.owner] -= r.bytes; q.reserved[r.owner] <= 0 {
+			delete(q.reserved, r.owner)
+		}
+	}
+}
+
+// limitPacks adds to l what bounds the packs that come in for repo. account is 0 for a pusher that is no user.
+func (q *QuotaService) limitPacks(l gittransport.PackLimits, repo *model.Repository, account int64) gittransport.PackLimits {
+	switch {
+	case account != 0:
+		l.Account = account
+	case repo.OrgID != 0:
+		l.Account = -repo.OrgID
+	default:
+		l.Account = repo.OwnerID
+	}
+	l.Reserve = func(ctx context.Context, bytes int64) (func(), error) {
+		stored, err := q.reserve(ctx, RepoQuotaOwner(repo), bytes)
+		if err != nil {
+			return nil, err
+		}
+		return func() { stored(repo) }, nil
+	}
+	return l
 }
 
 func (q *QuotaService) CheckStorage(ctx context.Context, repo *model.Repository) error {
@@ -255,13 +328,18 @@ func (q *QuotaService) Recompute(repo *model.Repository) {
 	if q == nil || repo == nil {
 		return
 	}
+	q.recompute(repo)
+}
+
+func (q *QuotaService) recompute(repo *model.Repository, stored ...reservation) {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	if job, running := q.sizing[repo.ID]; running {
 		job.owner, job.name, job.again = repo.OwnerName, repo.Name, true
+		job.stored = append(job.stored, stored...)
 		return
 	}
-	job := &sizeJob{owner: repo.OwnerName, name: repo.Name}
+	job := &sizeJob{owner: repo.OwnerName, name: repo.Name, stored: stored}
 	q.sizing[repo.ID] = job
 	q.wg.Add(1)
 	concurrency.Go("quota.recompute", func() {
@@ -274,7 +352,8 @@ func (q *QuotaService) measureUntilIdle(id int64, job *sizeJob) {
 	for {
 		q.mu.Lock()
 		owner, name := job.owner, job.name
-		job.again = false
+		stored := job.stored
+		job.again, job.stored = false, nil
 		q.mu.Unlock()
 
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
@@ -282,6 +361,7 @@ func (q *QuotaService) measureUntilIdle(id int64, job *sizeJob) {
 			slog.Error("quota: measure repo size", "repo_id", id, "owner", owner, "name", name, "error", err)
 		}
 		cancel()
+		q.release(stored)
 
 		q.mu.Lock()
 		if !job.again {

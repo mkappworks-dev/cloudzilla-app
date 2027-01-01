@@ -13,6 +13,7 @@ import (
 
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -370,6 +371,7 @@ var (
 	ErrPullHeadNotInTree     = errors.New("the head repository must be in the same fork network as the base")
 	ErrPullHeadBranchMissing = errors.New("the head branch can't be read from the head repository")
 	ErrPullBaseBranchMissing = errors.New("the base branch doesn't exist")
+	ErrPullHeadTooLarge      = errors.New("the head branch has more new objects than this server copies at once")
 	ErrPullShowsPrivate      = errors.New("the head branch has commits of a private branch of the base repository")
 	ErrPullNoChanges         = errors.New("the base branch already has everything on the head branch")
 )
@@ -426,6 +428,8 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 		}
 		if copied, err = s.code.CopyPullHead(ctx, headSrc, head, repo); errors.Is(err, ErrPullShowsPrivate) {
 			return nil, err
+		} else if limit := (*gittransport.PackLimitError)(nil); errors.As(err, &limit) {
+			return nil, ErrPullHeadTooLarge
 		} else if err != nil {
 			return nil, fmt.Errorf("%w: %v", ErrPullHeadBranchMissing, err)
 		}
