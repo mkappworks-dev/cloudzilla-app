@@ -125,6 +125,10 @@ func (s *PushService) afterPush(repo *model.Repository, gitRepo *gogit.Repositor
 		concurrency.Go("workflow_run.on_push", func() {
 			ctx, cancel := context.WithTimeout(context.Background(), afterPushTimeout)
 			defer cancel()
+			if len(actor.Grants) > 0 {
+				s.runs.onMaintainerPush(ctx, repo, actor.UserID, commands)
+				return
+			}
 			s.runs.onPush(ctx, repo, actor.UserID, commands, private, opened)
 		})
 	}

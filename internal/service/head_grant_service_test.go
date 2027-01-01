@@ -327,3 +327,41 @@ func TestHeadGrant_ChecksOnlyAnUpdate(t *testing.T) {
 		}
 	}
 }
+
+func TestHeadGrant_APushStartsNoRunInTheFork(t *testing.T) {
+	e := newGrantedEnv(t)
+	inside, err := e.svcs.Pull.Create(testCtx, e.fork.OwnerName, e.fork.Name, e.forker.id, "Inside", "", "fix-x", "main", false, nil)
+	e.must(err)
+	was := e.commit(e.fork, "fix-x", map[string]string{ciPath: strings.Replace(forkPullWorkflow, "on: pull_request", "on: [push, pull_request]", 1)})
+	before := e.forkRuns()
+	tip := e.commit(e.fork, "fix-x", map[string]string{"n.txt": "n"})
+	cmd := &packp.Command{Name: "refs/heads/fix-x", Old: was, New: tip}
+	grant, err := e.check(was, tip, "fix-x")
+	e.must(err)
+	e.svcs.Push.AfterPush(e.fork, e.git(e.fork), service.CloseActor{UserID: e.maintainer.id, Username: e.maintainer.name,
+		Grants: map[plumbing.ReferenceName]*service.HeadGrant{cmd.Name: grant}}, []*packp.Command{cmd}, nil, nil)
+	e.must(concurrency.Wait(testCtx))
+	if after := e.forkRuns(); after != before {
+		t.Errorf("the fork has %d Runs, had %d (pull request #%d inside it)", after, before, inside.Number)
+	}
+	if !slices.ContainsFunc(e.runs(), func(r model.WorkflowRun) bool {
+		return r.SHA == tip.String() && r.Status == model.CIStatusWaiting && r.NoSecrets
+	}) {
+		t.Error("the base has no waiting Run without secrets")
+	}
+	if got := e.stored().HeadSHA; got != tip.String() {
+		t.Errorf("the pull request is at %s", got)
+	}
+	if n := e.count(`SELECT COUNT(*) FROM audit_log WHERE action = 'pull.maintainer_push' AND target_id = $1 AND actor_id = $2
+	     AND metadata->>'old' = $3 AND metadata->>'new' = $4`, e.fork.ID, e.maintainer.id, was.String(), tip.String()); n != 1 {
+		t.Errorf("audit entries = %d", n)
+	}
+
+	next := e.commit(e.fork, "fix-x", map[string]string{"m.txt": "m"})
+	e.svcs.Push.AfterPush(e.fork, e.git(e.fork), service.CloseActor{UserID: e.forker.id, Username: e.forker.name},
+		[]*packp.Command{{Name: cmd.Name, Old: tip, New: next}}, nil, nil)
+	e.must(concurrency.Wait(testCtx))
+	if e.forkRuns() == before {
+		t.Error("the owner's own push started no Run, so this test proves nothing")
+	}
+}
