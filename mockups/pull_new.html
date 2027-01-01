@@ -103,7 +103,7 @@
             <p class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
               <span class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded-full border text-xs font-medium bg-success/15 text-success border-success/30">Able to merge</span>
               <span><a href="#compare-changes" class="hover:underline"><strong class="text-foreground">2 commits</strong>, <strong class="text-foreground">2 changed files</strong></a>
-              <span class="font-mono text-success">+6</span> <span class="font-mono text-destructive">−1</span></span>
+              <span class="font-mono text-success">+7</span> <span class="font-mono text-destructive">−1</span></span>
               <span data-stack-status class="sr-only"></span>
             </p>
           </div>
@@ -309,20 +309,7 @@
           </li>
         </ol>
       </section>
-      <details class="rounded-md border border-border overflow-hidden bg-card" open>
-        <summary class="px-3 py-2 bg-muted/40 flex items-center gap-2 text-[12.5px] cursor-pointer">
-          <span class="font-mono font-medium truncate min-w-0 [direction:rtl]"><bdi>internal/model/scope.go</bdi></span>
-          <span class="ml-auto font-mono text-xs shrink-0"><span class="text-success">+4</span></span>
-        </summary>
-        <div class="border-t border-border overflow-x-auto focus-visible:-outline-offset-2" tabindex="0" role="region" aria-label="Changes to internal/model/scope.go"><table class="w-full border-collapse text-xs font-mono"><tbody><tr class="bg-diff-add"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">1</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>package model</td></tr><tr class="bg-diff-add"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">2</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span></td></tr><tr class="bg-diff-add"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">3</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>// Scope names one thing a token may do.</td></tr><tr class="bg-diff-add"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">4</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>type Scope string</td></tr></tbody></table></div>
-      </details>
-      <details class="rounded-md border border-border overflow-hidden bg-card" open>
-        <summary class="px-3 py-2 bg-muted/40 flex items-center gap-2 text-[12.5px] cursor-pointer">
-          <span class="font-mono font-medium truncate min-w-0 [direction:rtl]"><bdi>internal/middleware/auth.go</bdi></span>
-          <span class="ml-auto font-mono text-xs shrink-0"><span class="text-success">+2</span> <span class="text-destructive ml-1">−1</span></span>
-        </summary>
-        <div class="border-t border-border overflow-x-auto focus-visible:-outline-offset-2" tabindex="0" role="region" aria-label="Changes to internal/middleware/auth.go"><table class="w-full border-collapse text-xs font-mono"><tbody><tr class=""><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">12</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"> func RequireAuth(next http.Handler) http.Handler {</td></tr><tr class="bg-diff-del"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">13</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-destructive">-</span>	return next</td></tr><tr class="bg-diff-add"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">13</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>	check := scopeFor(next)</td></tr><tr class="bg-diff-add"><td class="w-14 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5">14</td><td class="pl-3 pr-4 py-0.5 whitespace-pre"><span class="text-success">+</span>	return check</td></tr></tbody></table></div>
-      </details>
+      <div id="diff-page" class="space-y-4"></div>
     </div>
   </div>
 </main>
@@ -549,5 +536,24 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
 </script>
 <script src="saved-replies.js"></script>
 <script src="contribution.js"></script>
+<script>
+window.czDiff = {
+ "files": [
+  {
+   "path": "internal/model/scope.go",
+   "text": "+package model\n+\n+type Scope string\n+\n+const ScopeRead Scope = \"read\"",
+   "kind": "A"
+  },
+  {
+   "path": "internal/middleware/auth.go",
+   "text": " package middleware\n \n import (\n \t\"net/http\"\n \n \t\"github.com/mkappworks-dev/cloudzilla-app/internal/model\"\n )\n \n // Everything behind it has claims.\n \n func RequireAuth(next http.Handler) http.Handler {\n \treturn http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n-\t\tif _, ok := ClaimsFromContext(r.Context()); !ok {\n+\t\tclaims, ok := ClaimsFromContext(r.Context())\n+\t\tif !ok || !claims.Scopes.Has(model.ScopeRead) {\n \t\t\thttp.Error(w, \"unauthorized\", http.StatusUnauthorized)\n \t\t\treturn\n \t\t}\n \t\tnext.ServeHTTP(w, r)\n \t})\n }\n \n // Limit 1 is counted per person.\n var limit1 = newLimit(61)\n \n // Limit 2 is counted per person.\n var limit2 = newLimit(64)\n \n // Limit 3 is counted per person.\n var limit3 = newLimit(67)\n \n // Limit 4 is counted per person.\n var limit4 = newLimit(70)\n \n // Limit 5 is counted per person.\n var limit5 = newLimit(73)\n \n // Limit 6 is counted per person.\n var limit6 = newLimit(76)\n \n // Limit 7 is counted per person.\n var limit7 = newLimit(79)\n \n // Limit 8 is counted per person.\n var limit8 = newLimit(82)\n \n // Limit 9 is counted per person.\n var limit9 = newLimit(85)\n \n // Limit 10 is counted per person.\n var limit10 = newLimit(88)\n ",
+   "scope": "func RequireAuth(next http.Handler) http.Handler {"
+  }
+ ],
+ "toolbar": false
+};
+</script>
+<script src="/assets/diff-wrap.js"></script>
+<script src="diff-page.js"></script>
 </body>
 </html>

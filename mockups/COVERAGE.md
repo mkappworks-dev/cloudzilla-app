@@ -385,12 +385,24 @@ Some controls and forms have no behaviour. In particular:
   turns down. Its client checks catch a duplicate or an over-limit file before sending.
 - **Mock-only state:** `release_detail.html#draft` is the page of a saved draft, with Publish release and its dialog.
 - **Mock-only state:** `gist_detail.html?owner=daisy` is another person's gist, as the rows of `gists.html` open it.
-- **Mock-only state:** `commit.html#menu=open` opens the Download menu (`.patch` and `.diff`); its links go nowhere in
-  the mock. `commit.html#files=many` adds 57 outline entries of every status, which brings the filter field (the app
-  shows it above 20 files). The extra entries all link to the first diff. The mock marks the first entry
-  `aria-current="location"`. `commit.html#view=split` opens the split layout, which the mock builds in the browser from
-  the unified tables (the app renders both on the server). `#viewed=1` ticks the first two files as viewed.
+- **Diffs outside a pull request.** `diff-page.js` draws the diff of `commit.html` and `compare.html` with the toolbar,
+  file panel and cards of the Files tab, and that of `pull_new.html` without toolbar and panel. The expanders work, also
+  next to hidden whitespace. In the app the server renders it all, and each expander asks for its lines.
+
+  | Hash                                      | Draws                                                                              |
+  | ----------------------------------------- | ---------------------------------------------------------------------------------- |
+  | `#view=unified`, `#single=on`, `#wide=on` | Another layout than the default, which is split with every file                    |
+  | `#viewed=1`, `#viewed=changed`            | The first file viewed; on `compare.html` also the second one changed since         |
+  | `#expanded=1`, `#ws=hide`                 | Every line of the first file; lines that differ only in space hidden               |
+  | `#panel=tree`, `#menu=view`               | The file tree; the View menu open                                                  |
+  | `commit.html#files=many`                  | 57 more files of every kind, which bring "Find a file" (the app shows it past ten) |
+  | `commit.html#menu=open`                   | The Download menu (`.patch` and `.diff`), whose links go nowhere                   |
+
+  `commit.html#checks=open` opens the list of checks, and `#checks=none` is a commit without any.
+  `commit.html#body=long` is a description cut to five lines. `compare.html#commits=open` opens the list of commits.
+
   `package-lock.json` stands for a file over 400 changed lines, collapsed by default, with a 12-line sample body.
+
 - **Mock-only state:** `owner_packages.html?state=list|manage|delete|relink` shows the tab to anyone but the path owner,
   to the path owner, and the two dialogs. The path owner sees Delete and Re-link per row, and a package in a private
   repository they cannot read, named but not linked. Delete and Re-link only toast. The organization bar's Packages tab

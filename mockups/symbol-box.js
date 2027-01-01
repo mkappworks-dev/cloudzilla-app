@@ -3,7 +3,7 @@
   var diff = page === 'pr_files' || page === 'commit' || page === 'compare';
   var small = matchMedia('(max-width: 1023.98px)');
   var state = new URLSearchParams(location.search).get('symbols');
-  var CODE = page === 'pr_files' ? 'td.diff-code' : page === 'commit' ? 'td.diff-text' : page === 'compare' ? 'details td.whitespace-pre' : '.hl td.whitespace-pre';
+  var CODE = diff ? 'td.diff-code' : '.hl td.whitespace-pre';
   var RING = 'focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring';
 
   var KNOWN = {
