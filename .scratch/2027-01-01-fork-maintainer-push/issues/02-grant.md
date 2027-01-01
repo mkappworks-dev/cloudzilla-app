@@ -2,7 +2,7 @@
 
 Created: 2027-01-01
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: —
 
 Part of [the spec](../spec.md).
@@ -11,9 +11,9 @@ Migration `224`, the store and `HeadGrantService`, which answers for a user, a f
 
 ## Acceptance criteria
 
-- [ ] `maintainer_edits_by` on `pull_requests`; NULL is off
-- [ ] Every condition under "When the grant holds" has a test that fails without it
-- [ ] A failed lookup refuses
-- [ ] Closing, merging and a transfer of either repository turn it off in the same statement or transaction
-- [ ] Turning on needs `CanManage` on the fork without admin mode; off needs the author or that
-- [ ] Timeline events and audit entries
+- [x] `maintainer_edits_by` on `pull_requests`; NULL is off
+- [x] Every condition under "When the grant holds" has a test that fails without it
+- [x] A failed lookup refuses
+- [x] Closing, merging and a transfer of either repository turn it off in the same statement or transaction
+- [x] Turning on needs `CanManage` on the fork without admin mode; off needs the author or that
+- [x] Timeline events and audit entries

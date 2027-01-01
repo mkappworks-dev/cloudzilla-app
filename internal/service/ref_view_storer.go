@@ -50,6 +50,9 @@ func unfiltered(repo *gogit.Repository) (*gogit.Repository, error) {
 }
 
 func (s refViewStorer) Reference(name plumbing.ReferenceName) (*plumbing.Reference, error) {
+	if s.v.limits.only != nil && !(name.IsBranch() && s.v.SeesBranch(name.Short())) {
+		return nil, plumbing.ErrReferenceNotFound
+	}
 	if name == plumbing.HEAD {
 		return s.Storer.Reference(name)
 	}
@@ -94,7 +97,7 @@ func (s refViewStorer) IterReferences() (storer.ReferenceIter, error) {
 	return storer.NewReferenceFilteredIter(func(r *plumbing.Reference) bool {
 		n := r.Name()
 		_, pull := pullOfRef(n)
-		return !pull && (!n.IsBranch() || s.v.SeesBranch(n.Short()))
+		return !pull && s.v.seesRef(n)
 	}, it), nil
 }
 
@@ -131,6 +134,9 @@ func (s refViewStorer) RemoveReference(name plumbing.ReferenceName) error {
 func (v RefView) nameTaken(name plumbing.ReferenceName) bool {
 	if v.limits == nil {
 		return false
+	}
+	if v.limits.only != nil {
+		return !name.IsBranch() || !v.SeesBranch(name.Short())
 	}
 	// Any spelling of refs/heads/ is that folder on a file system that ignores case.
 	want, ok := strings.CutPrefix(strings.ToLower(name.String()), "refs/heads/")

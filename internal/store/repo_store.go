@@ -562,6 +562,9 @@ func (s *RepoStore) updateOwner(ctx context.Context, repoID int64, oldOwnerName,
 	if err := contributionsAfterTransfer(ctx, tx, repoID); err != nil {
 		return err
 	}
+	if err := maintainerEditsAfterTransfer(ctx, tx, repoID); err != nil {
+		return err
+	}
 	if err := repathRepo(ctx, tx, repoID, oldOwnerName, repoName, newOwnerName, repoName); err != nil {
 		return err
 	}

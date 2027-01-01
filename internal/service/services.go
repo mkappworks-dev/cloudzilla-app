@@ -110,6 +110,7 @@ type Services struct {
 	SecretScan         *SecretScanService
 	PushScan           *PushScanService
 	PushVet            *PushVetService
+	HeadGrant          *HeadGrantService
 	Mirror             *MirrorService
 	PushMirror         *PushMirrorService
 	Quota              *QuotaService
@@ -207,6 +208,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	pullEventSvc := NewPullEventService(stores.PullEvent)
 	stackSvc := NewStackService(stores.Stack, stores.Pull).WithRefAccess(refAccessSvc)
 	repoSvc.WithBans(stores.Contribution)
+	headGrantSvc := NewHeadGrantService(stores.Pull, repoSvc, refAccessSvc, code, pullEventSvc, auditSvc)
 	contributionSvc := NewContributionService(stores.Contribution, repoSvc).WithPeople(stores.User, stores.Team, auditSvc, notifSvc)
 	pullSvc := NewPullService(stores.Pull, stores.Repo, repoSvc).WithAutoMergeNotifier(notifSvc).WithReviewThreads(stores.PullReviewThread).WithCIDeps(
 		code, commitStatusSvc, stores.PullReview, stores.Label, stores.Assignee, stores.Comment,
@@ -398,6 +400,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		SecretScan:         secretScanSvc,
 		PushScan:           pushScanSvc,
 		PushVet:            NewPushVetService(branchProtectionSvc, pushScanSvc).WithPackLimits(packLimits(cfg.Git)).WithQuota(quotaSvc).WithLFS(stores.LFS, cfg.LFS).WithPrivateRefs(refAccessSvc).WithTagRules(tagProtectionSvc).WithPushRules(pushRuleSvc),
+		HeadGrant:          headGrantSvc,
 		Mirror:             mirrorSvc,
 		PushMirror:         pushMirrorSvc,
 		Quota:              quotaSvc,

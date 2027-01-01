@@ -48,7 +48,7 @@ func bypassableRefusal(err error) error {
 
 func IsRuleRefusal(err error) bool {
 	var secret *SecretDetectedError
-	return bypassableRefusal(err) != nil || errors.As(err, &secret) || isPublishRefusal(err)
+	return bypassableRefusal(err) != nil || errors.As(err, &secret) || isPublishRefusal(err) || isHeadGrantRefusal(err)
 }
 
 func errPullRequestRequired(rule *model.BranchProtection) error {
