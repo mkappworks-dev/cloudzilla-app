@@ -163,7 +163,7 @@ func TestPageCommit_LinksToItsParent(t *testing.T) {
 		t.Fatalf("want 200, got %d", rr.Code)
 	}
 	link := `href="` + r.path + "/commit/" + parent + `"`
-	if want := link + ` class="font-mono ml-1 hover:text-foreground hover:underline">` + parent[:7] + `</a>`; !strings.Contains(rr.Body.String(), want) {
+	if want := link + ` class="ml-1 font-mono text-foreground hover:underline">` + parent[:7] + `</a>`; !strings.Contains(rr.Body.String(), want) {
 		t.Fatalf("want %q in body", want)
 	}
 	if code := requestAPI(api, http.MethodGet, r.path+"/commit/"+parent, "").Code; code != http.StatusOK {

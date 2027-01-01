@@ -1,11 +1,14 @@
 package pages
 
 import (
+	"strconv"
+
 	"github.com/mkappworks-dev/cloudzilla-app/internal/assets"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
 templ Compare(data view.ComparePageData) {
@@ -63,6 +66,11 @@ templ Compare(data view.ComparePageData) {
 						<button type="submit" class="mt-3 h-8 px-3 text-[13px] border border-input bg-card rounded-md hover:bg-accent">Compare</button>
 					</noscript>
 				</form>
+				if data.Preview != nil && data.Preview.Comparison != nil {
+					<p class="mt-3 text-[12px] text-muted-foreground">
+						Comparing <span class="font-mono text-foreground wrap-anywhere">{ data.Preview.HeadLabel }</span> → <span class="font-mono text-foreground wrap-anywhere">{ data.Preview.BaseLabel }</span>.
+					</p>
+				}
 			</section>
 			if data.Unavailable {
 				<div class="rounded-md border border-border bg-card px-4 py-3 text-[13px] text-muted-foreground" role="alert">
@@ -76,9 +84,8 @@ templ Compare(data view.ComparePageData) {
 				<p class="text-[13px] text-muted-foreground">Choose a head branch to see what it adds to <span class="font-mono text-foreground">{ data.Base }</span>.</p>
 			} else {
 				<div x-data="{ reason: '' }" class="space-y-4">
-					@pullCompareSummary(data.Preview, true)
-					@compareCreateRow(data)
-					@pullCompareChanges(data.Preview, false)
+					@compareSummary(data)
+					@compareDiff(data)
 				</div>
 			}
 		</div>
@@ -104,27 +111,95 @@ templ compareBranchSelect(id, label string, branches []service.BranchInfo, curre
 	</div>
 }
 
-templ compareCreateRow(data view.ComparePageData) {
-	if c := data.Preview.Comparison; c != nil && c.TotalCommits > 0 {
-		if data.CreateURL != "" {
-			@components.LinkButton(data.CreateURL, components.ButtonDefault, components.ButtonSizeDefault, nil) {
-				Create pull request
+templ compareSummary(data view.ComparePageData) {
+	{{ c := data.Preview.Comparison }}
+	if c == nil || c.TotalCommits == 0 {
+		@pullCompareSummary(data.Preview)
+	} else {
+		<div class="relative flex flex-wrap items-center gap-3 rounded-md border border-border bg-card px-4 py-3">
+			if c.Mergeability.HasConflicts {
+				@components.Badge(components.BadgeDestructive) {
+					Has conflicts
+				}
+			} else {
+				@components.Badge(components.BadgeSuccess) {
+					Able to merge
+				}
 			}
-		} else {
-			<p class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
-				<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0110 0v4"></path></svg>
-				<span>
-					{ data.CreateNote }
-					if data.CreateSignInURL != "" {
-						{ " " }
-						<a href={ templ.SafeURL(data.CreateSignInURL) } class="underline hover:text-foreground">Sign in</a>
-						if data.CreateNote == "" {
-							to open a pull request.
-						}
-					}
-				</span>
-			</p>
+			@detailsMenu("compare-commits", "lg:w-[32rem]", compareCommitsLabel(c.TotalCommits)) {
+				@compareCommits(data.Preview)
+			}
+			<div class="ml-auto">
+				@compareCreate(data)
+			</div>
+			if c.Mergeability.HasConflicts {
+				<p class="w-full text-[12px] text-muted-foreground">These branches can't be merged automatically. You can still open the pull request.</p>
+			}
+		</div>
+	}
+}
+
+templ compareCommitsLabel(n int) {
+	{ components.Count(n, "commit", "commits") }
+}
+
+templ compareCommits(data *view.PullCompareData) {
+	<ol class="divide-y divide-border">
+		for _, commit := range data.Comparison.Commits {
+			<li>
+				<a href={ templ.SafeURL("/" + data.HeadOwner + "/" + data.HeadRepoName + "/commit/" + commit.FullHash) } class="px-3 py-2 flex items-center gap-3 text-[13px] hover:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+					<span class="min-w-0 flex-1 truncate">{ commitSubject(commit.Message) }</span>
+					<span class="max-sm:hidden text-[12px] text-muted-foreground">{ commit.Author }</span>
+					<time class="max-sm:hidden text-[12px] text-muted-foreground" datetime={ timefmt.ISO(commit.AuthorTime) }>{ timefmt.Date(commit.AuthorTime) }</time>
+					<code class="font-mono text-xs text-muted-foreground">{ commit.Hash }</code>
+				</a>
+			</li>
 		}
+	</ol>
+	if n := len(data.Comparison.Commits); data.Comparison.TotalCommits > n {
+		<p class="px-3 py-2 border-t border-border text-[12px] text-muted-foreground">Showing the latest { strconv.Itoa(n) }.</p>
+	}
+}
+
+templ compareDiff(data view.ComparePageData) {
+	if c := data.Preview.Comparison; c != nil && c.TotalCommits > 0 {
+		if c.DiffTooLarge {
+			@components.EmptyState("These branches differ too much to show the changes here. Fetch them with git to compare them.")
+		} else if len(c.Diff.Files) == 0 {
+			@components.EmptyState("These commits change no files.")
+		} else {
+			<div>
+				@diffFiles(view.NewDiffPage(data.Preview.HeadOwner, data.Preview.HeadRepoName, c.Diff.Files, data.Preview.Symbols, compareMarks(data)))
+			</div>
+		}
+	}
+}
+
+func compareMarks(data view.ComparePageData) view.ViewedMarks {
+	base := data.Owner + "/" + data.RepoName + ":" + data.Base
+	head := data.Preview.HeadOwner + "/" + data.Preview.HeadRepoName + ":" + data.HeadBranch
+	return view.ViewedMarks{Kind: view.CompareMarks, Name: base + "..." + head}
+}
+
+templ compareCreate(data view.ComparePageData) {
+	if data.CreateURL != "" {
+		@components.LinkButton(data.CreateURL, components.ButtonDefault, components.ButtonSizeDefault, nil) {
+			Create pull request
+		}
+	} else {
+		<p class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
+			<svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0110 0v4"></path></svg>
+			<span>
+				{ data.CreateNote }
+				if data.CreateSignInURL != "" {
+					{ " " }
+					<a href={ templ.SafeURL(data.CreateSignInURL) } class="underline hover:text-foreground">Sign in</a>
+					if data.CreateNote == "" {
+						to open a pull request.
+					}
+				}
+			</span>
+		</p>
 	}
 }
 

@@ -422,53 +422,94 @@ because go-git inflates a packed blob whole before the first byte can be read.
 
 ## Commit page
 
-### Commit outline
+The header has two lines of details. The first has the author, the date and the signature, with Download on the right.
+The second has the full hash, the parents and a button for the checks, such as "1 of 3 checks failed". The button opens
+the list of checks. A commit without checks has no button.
 
-The commit page lists its changed files in `components.FileOutline`. From the `lg` breakpoint, it is a sticky 260 px
-column beside the diffs (the PR Files tab's width). On narrower screens, it is a `<details>` above them. The page
-renders that open and `file-outline.js` closes it, so without JavaScript a phone shows it expanded.
+An inline script cuts a commit message body to five lines and adds **Show more**. It leaves a body alone when that would
+hide fewer than two lines. Without JavaScript the body is whole.
 
-Below `lg` its summary reads "Jump to a changed file". With JavaScript, the closed outline:
+## Diffs of many files
 
-- sticks to the top of the viewport
-- names the current file once the reader is in the diffs
-- scrolls its open list inside `60dvh`
-- closes when an entry is chosen
+The commit page, the [compare page](./pr-merge.md#the-compare-page) and a pull request's Files tab draw their diffs with
+the same parts, in `pages/diff_view.templ`. `view.DiffPage` is their view-model. Its `Pull` field is set on the Files
+tab only, and adds what needs a pull request: conversations, the menu of changes and the marks kept on the server.
+[pr-merge](./pr-merge.md#the-side-panel) describes those.
 
-`data-js` on the `<nav>` controls the sticky classes, so an open outline without the script never covers the diffs.
-Below `lg`, the script sets `scroll-padding-top` on the root, so a jump ends below the sticky outline.
+`static/diff-view.js` runs the shared controls. `static/pull-files.js` adds the pull request's own, and hears of the
+shared ones through `diff-view:` events. The wiki, the edit page and the edit preview show one file without controls, as
+a plain `fragments.FileDiff` card.
 
-Entries link to `#diff-<index>`, the id `fragments.FileDiff` gives each card on the commit page and the PR Files tab
-gives each section. A mode-only change has no flag of its own on `FileDiff` and reads as a modification with `+0 −0`.
+### Controls
+
+- **File panel:** a list or a tree of the files. From the `lg` breakpoint it is a sticky column beside the diffs. On
+  narrower screens it is folded above them. "Find a file" shows past ten files.
+- **View menu:** Unified or Split, Full width, Single file, Wrap lines, Hide whitespace, and Collapse all.
+- **Hide whitespace** hides the pairs of lines that differ only in leading or trailing space. It leaves a jump in the
+  line numbers. It isn't remembered.
+
+`localStorage` keeps the choices. An inline script at the top of `#diff-root` applies the layout before the first paint.
+
+| Key                                    | Holds                     | Shared by                    | Without a choice              |
+| -------------------------------------- | ------------------------- | ---------------------------- | ----------------------------- |
+| `cz:diff-view`                         | Unified or Split          | Every page                   | Split; unified below 48rem    |
+| `cz:pr-files:wrap`, `cz:pr-files:wide` | Wrapping and full width   | Every page                   | Wrapped below 40rem; not wide |
+| `cz:pr-files:layout`                   | List or tree of the files | Every page                   | List                          |
+| `cz:pr-files:single`                   | Single file               | Files tab                    | On                            |
+| `cz:diff-files:single`                 | Single file               | Commit page and compare page | Off                           |
+
+Without JavaScript every file is open and unified, and there are no Viewed boxes.
 
 ### File cards
 
-Each changed file is a `fragments.CommitFileDiff`: a `<details>` whose `<summary>` is the header, so collapsing works
-without JavaScript. The header has the caret, the path, a rename as `old → new`, and `+n −n` or "binary". A file with
-more than `view.LargeDiffLines` (400) added plus deleted lines renders collapsed, and its header says "Large diff · N
-lines". `view.CollapseByDefault` decides this, and binary and empty diffs never collapse. The diff is still in the page,
-so expanding it needs no request. `static/commit-diff.js` shows the toolbar's Collapse all / Expand all and opens a
-collapsed file that a `#diff-N` link, an outline click or the page's own hash jumps to. The edit page and edit preview
-keep the plain `fragments.FileDiff` card.
+Each card is a `#diff-<index>` section. Its header has the caret, the path, a rename as `old → new`, `+n −n`, "binary"
+or "too large", **View file** and the Viewed box. View file opens the file at the diff's new commit, in the fork for a
+fork's head. A deleted file and a submodule have no such link.
 
-The toolbar's Unified | Split group (hidden below `md`) switches every file at once. The server renders both layouts,
-and `#diff-root[data-view]` shows one through the Files tab's CSS. That CSS also forces unified below 48rem. Split rows
-come from `components.DiffSplitRows`, which the Files tab uses too. `components.DiffSplitTable` is the plain table. An
-added or deleted file stays one column (`components.DiffWholeTable`).
+On the Files tab, View file opens the head branch instead, and a pull request from a fork has no link. The header there
+shows the new path only, and nothing for a binary file.
 
-`localStorage` keeps the choice under `cz:diff-view`, shared with the Files tab. An inline script at the top of
-`#diff-root` applies it before the diffs paint. Without a stored choice this page is unified and the Files tab is split.
-Without JavaScript both are unified.
+A mode-only change has no flag of its own on `FileDiff` and reads as a modification with `+0 −0`.
 
-Each file header has a Viewed checkbox, shown only with JavaScript. Ticking it collapses the file, dims its path and
-outline entry, and updates the toolbar's `n / N viewed`. Unticking leaves the file collapsed.
+A file with more than `view.LargeDiffLines` (400) added plus deleted lines starts collapsed. Its header says "Large
+diff". `DiffPage.WhyCollapsed` holds the reason. Binary and empty diffs never collapse. The diff is still in the page,
+so opening it needs no request. A link to `#diff-N`, in the panel or in the address, opens its file.
 
-Only the browser stores ticks, under `localStorage` `cz:commit-viewed:<full sha>` (a JSON array of
-`components.DiffPathLabel` paths). A commit never changes. Unlike the Files tab, there is therefore no "changed since
-you viewed" state to track and no server table. The box listens for `change`, not `click`, because cancelling a click
-inside `<summary>` would also make the browser revert the tick. With storage blocked the ticks work for the visit.
+An added or deleted file stays one column in the split layout.
 
-### Commit patches
+### Hidden lines
+
+Unchanged lines that a diff leaves out are behind an expander row, above the first hunk, between hunks and below the
+last. Each button shows up to 20 lines or the whole gap. An added, deleted, binary or empty file has no expanders.
+
+On the commit page, the compare page and the New pull request preview, an expander asks
+`GET /fragments/{owner}/{repo}/commit/{sha}/expand`. The Files tab asks its pull request's own route.
+
+- **The commit is a full SHA**, never a branch. An expander therefore keeps working after a push and shows no later
+  version's lines.
+- **The file must still match.** The request names the path and its blob hash, and a wrong hash is a `409`.
+- **Access:** the commit is read through the viewer's `RefView`. A hidden commit, a missing commit and a missing path
+  answer the same `404`.
+- **A fork's head** asks the fork's own route, so the fork's access decides. The base repository never answers for an
+  object it doesn't hold.
+- **Limits:** a file over `maxDiffFileBytes` is refused before it is read, and one over `smallDiffBytes` waits for a
+  diff slot. One request shows at most 100,000 lines. The commit route takes 120 requests a minute from a person, or
+  from an address when signed out. The file and slot limits apply to the pull request's route too.
+
+### Viewed marks outside a pull request
+
+On the commit page and the compare page, the marks are in the browser, for signed-in and signed-out readers alike. No
+server table holds them. With storage blocked they work for the visit. The Files tab keeps its marks
+[on the server](./pr-merge.md#viewed-files), and the two never mix.
+
+- **Commit:** `cz:commit-viewed:<full sha>` is a JSON array of `components.DiffPathLabel` paths. A commit never changes,
+  so there is no "Changed since you viewed".
+- **Comparison:** `cz:compare-viewed` holds the 50 comparisons used last, the newest first. Each is named after both
+  repositories and both branches, and stores the old and the new blob of every viewed path. When a push changes either
+  blob, the file opens again with the "Changed since you viewed" pill. A submodule has no blob, so a comparison gives it
+  no Viewed box.
+
+## Commit patches
 
 The commit page's Download menu links `/{owner}/{repo}/commit/{sha}.patch` and `.diff`, served by `RawCommitPatch` from
 `CodeService.WriteCommitPatch`. Both are the commit's first-parent diff, as the page shows it. A merge commit is

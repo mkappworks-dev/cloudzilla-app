@@ -47,6 +47,7 @@ const (
 	symbolSearchesPerMinute = 120
 	symbolRepeatsPerMinute  = 120
 	outlinesPerMinute       = 60
+	expansionsPerMinute     = 120
 )
 
 // Device login codes are unauthenticated, so the per-IP budget caps how many an address can mint.
@@ -930,6 +931,7 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 		r.Get("/{owner}/{repo}/discussions/{number}/deletion-request/decline", h.DeclineDeletionDialog(model.ThreadKindDiscussion))
 		r.Get("/{owner}/{repo}/tree/{ref}/*", h.FileTreeChildrenFragment)
 		r.With(h.VisiblePull).Get("/{owner}/{repo}/pulls/{number}/expand", h.PullDiffExpandFragment)
+		r.With(middleware.PersonRateLimit(expansionsPerMinute, time.Minute, h.RateLimited)).Get("/{owner}/{repo}/commit/{sha}/expand", h.CommitDiffExpandFragment)
 	})
 
 	r.With(authMW, apiBodyLimit).Post("/api/v1/markdown/preview", h.MarkdownPreview)

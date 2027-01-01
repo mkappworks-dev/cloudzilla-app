@@ -10,6 +10,8 @@ import (
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
 type BlockingReview struct {
@@ -21,6 +23,31 @@ type BlockingReview struct {
 type CheckTally struct {
 	Total, Passed, Failed int
 }
+
+func TallyChecks(statuses []model.CommitStatus) CheckTally {
+	t := CheckTally{Total: len(statuses)}
+	for _, s := range statuses {
+		switch s.State {
+		case model.CommitStatusSuccess:
+			t.Passed++
+		case model.CommitStatusFailure, model.CommitStatusError:
+			t.Failed++
+		}
+	}
+	return t
+}
+
+func (t CheckTally) State() string {
+	switch {
+	case t.Failed > 0:
+		return "failure"
+	case t.Passed < t.Total:
+		return "running"
+	}
+	return "success"
+}
+
+func (t CheckTally) Summary() string { return otherChecksDescription(t, false) }
 
 // An empty State means nothing has reported on the check.
 type HeldCheck struct {

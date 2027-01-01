@@ -52,7 +52,7 @@ templ prToolbar(data view.PullFilesData) {
 					</button>
 				}
 				@components.FindSymbolButton(data.Symbols.On(), "text-[12.5px] max-sm:w-8 max-sm:px-0 max-sm:[&_[data-label]]:sr-only max-sm:-order-1")
-				@prViewMenu()
+				@diffViewMenu(true)
 			</div>
 		</section>
 		if data.Show == view.NewChanges {
@@ -208,55 +208,6 @@ templ prRangeStrip(data view.PullFilesData) {
 			<a { components.SwitchTo(prFilesURL(data, view.AllFiles))... } data-pull-view="diff-changes-trigger" class={ "whitespace-nowrap", sinceLink }>Show all changes</a>
 		</p>
 	}
-}
-
-templ prViewMenu() {
-	<div x-data="{ open: false }" x-on:click.outside="open = false" x-on:keydown.escape="if (open) { open = false; $refs.view.focus() }" class="js-only sm:relative max-sm:-order-1">
-		<button type="button" x-ref="view" x-on:click="open = !open" :aria-expanded="open ? 'true' : 'false'" aria-haspopup="menu" class={ toolbarButton }>
-			<svg class="text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><path d="M3 7h9M18 7h3M3 17h3M12 17h9"></path><circle cx="15" cy="7" r="2.5"></circle><circle cx="9" cy="17" r="2.5"></circle></svg>
-			View
-			@prMenuChevron()
-		</button>
-		<div x-show="open" x-cloak role="menu" aria-label="View" class={ "sm:left-auto sm:right-0 min-w-[13rem] text-[13px]", toolbarPanel }>
-			<div role="group" aria-label="Diff layout" class="max-md:hidden">
-				@prViewOption("diff-view-unified", "Unified", "menuitemradio", "") {
-					<path d="M3 6h18M3 12h18M3 18h18"></path>
-				}
-				@prViewOption("diff-view-split", "Split", "menuitemradio", "") {
-					<rect x="3" y="3" width="8" height="18" rx="1"></rect>
-					<rect x="13" y="3" width="8" height="18" rx="1"></rect>
-				}
-				<div role="separator" class="my-1 h-px bg-border"></div>
-			</div>
-			@prViewOption("diff-wide-toggle", "Full width", "menuitemcheckbox", "max-[1399.98px]:hidden") {
-				<path d="M7 8l-4 4 4 4M17 8l4 4-4 4M3 12h18"></path>
-			}
-			@prViewOption("diff-single-file", "Single file", "menuitemcheckbox", "") {
-				<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"></path>
-				<polyline points="14 2 14 8 20 8"></polyline>
-			}
-			@prViewOption("diff-wrap-toggle", "Wrap lines", "menuitemcheckbox", "") {
-				<path d="M3 6h18M3 12h15a3 3 0 010 6h-4M3 18h7"></path>
-				<polyline points="16 16 14 18 16 20"></polyline>
-			}
-			@prViewOption("diff-ws-toggle", "Hide whitespace", "menuitemcheckbox", "") {
-				<path d="M17.94 17.94A10.07 10.07 0 0112 20C5 20 1 12 1 12a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22"></path>
-			}
-			@prViewOption("diff-comments-toggle", "Fold comments", "menuitemcheckbox", "") {
-				<path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path>
-			}
-		</div>
-	</div>
-}
-
-templ prViewOption(id, label, role, class string) {
-	<button type="button" id={ id } role={ role } aria-checked="false" class={ "group flex w-full items-center gap-2.5 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden", class }>
-		<svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-			{ children... }
-		</svg>
-		{ label }
-		<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg>
-	</button>
 }
 
 func prRangeURL(data view.PullFilesData, from, to string) templ.SafeURL {

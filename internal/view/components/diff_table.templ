@@ -73,3 +73,23 @@ templ DiffHunkTable(label string, hunks []service.DiffHunk) {
 		</table>
 	</div>
 }
+
+func DiffPathLabel(f service.FileDiff) string {
+	if !f.IsNew && !f.IsDelete && f.OldPath != f.NewPath {
+		return f.OldPath + " → " + f.NewPath
+	}
+	return f.DisplayPath()
+}
+
+// DiffCounts leaves out a zero side: a red −0 beside an added-only file reads as a deletion.
+templ DiffCounts(added, deleted int) {
+	if added > 0 {
+		<span class="text-success">+{ Thousands(added) }</span>
+	}
+	if added > 0 && deleted > 0 {
+		{ " " }
+	}
+	if deleted > 0 {
+		<span class="text-destructive">−{ Thousands(deleted) }</span>
+	}
+}

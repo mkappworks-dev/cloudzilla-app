@@ -140,8 +140,9 @@ func (h *Handler) comparePreview(ctx context.Context, refs service.RefView, owne
 	if base == "" {
 		return nil
 	}
-	data := &view.PullCompareData{Owner: owner, RepoName: repoName, Base: base, BaseLabel: base, HeadLabel: head}
+	data := &view.PullCompareData{Owner: owner, RepoName: repoName, Base: base, BaseLabel: base, HeadLabel: head, HeadOwner: owner, HeadRepoName: repoName}
 	if hc.repo != "" {
+		data.HeadOwner, data.HeadRepoName, _ = strings.Cut(hc.repo, "/")
 		data.BaseLabel = owner + "/" + repoName + ":" + base
 		data.HeadLabel = hc.repo + ":" + head
 	}

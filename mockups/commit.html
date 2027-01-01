@@ -26,22 +26,23 @@
         <span class="font-mono">96a6f51</span>
       </p>
       <h1 id="commit-title" class="text-xl font-semibold tracking-tight">feat(security): private-repo visibility + transport + UI polish (#29)</h1>
-      <pre class="mt-3 text-sm text-muted-foreground whitespace-pre-wrap font-sans">Repositories can now be marked private. Anonymous reads of a private repository return 404 on the web UI and on both
+      <pre id="commit-body" class="mt-3 text-sm text-muted-foreground whitespace-pre-wrap font-sans">Repositories can now be marked private. Anonymous reads of a private repository return 404 on the web UI and on both
 git transports, so its existence is not revealed.
 
 Adds an is_private column with an index, and tightens the visibility check in RepoService.Get.</pre>
-      <div class="mt-4 flex flex-wrap items-center gap-3 text-[13px] text-muted-foreground">
-        <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith">M</span>
-        <a href="profile.html" title="1+malith@users.noreply.localhost" class="font-medium text-foreground hover:underline">malith</a>
-        <span aria-hidden="true">·</span>
-        <time datetime="2026-04-29T11:00:00Z">Apr 29, 2026 11:00 UTC</time>
-        <span aria-hidden="true">·</span>
-        <code class="font-mono px-2 py-0.5 rounded-sm text-[12px] bg-muted text-foreground border border-border break-all">96a6f51c3e0b8d47a2f19e5c7b4d6a80f3e12c95</code>
-        <span data-signature="verified-ssh"></span>
-        <details class="relative ml-auto" data-pop>
+      <button type="button" id="commit-body-more" hidden aria-expanded="false" aria-controls="commit-body" class="mt-1 text-[13px] font-medium text-foreground hover:underline">Show more</button>
+      <div class="mt-4 flex items-start justify-between gap-3 text-[13px] text-muted-foreground">
+        <div class="flex min-h-8 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith">M</span>
+          <a href="profile.html" title="1+malith@users.noreply.localhost" class="font-medium text-foreground hover:underline">malith</a>
+          <span aria-hidden="true">·</span>
+          <time datetime="2026-04-29T11:00:00Z">Apr 29, 2026 11:00 UTC</time>
+          <span data-signature="verified-ssh"></span>
+        </div>
+        <details class="relative shrink-0" data-pop data-download>
           <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-            Download
+            <span class="max-sm:sr-only">Download</span>
             <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
           </summary>
           <ul class="absolute right-0 top-full z-50 mt-1.5 w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1">
@@ -50,17 +51,17 @@ Adds an is_private column with an index, and tightens the visibility check in Re
           </ul>
         </details>
       </div>
-      <div class="mt-2 text-[12px] text-muted-foreground">
-        Parents:
-        <a href="commit.html" class="font-mono ml-1 hover:text-foreground hover:underline">7e1d4b9</a>
-      </div>
-    </section>
-
-    <section class="rounded-md border border-border bg-card" aria-labelledby="checks-heading">
-      <header class="px-4 py-3 border-b border-border">
-        <h2 id="checks-heading" class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Checks</h2>
-      </header>
-      <div class="p-4 space-y-2">
+      <div class="relative mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-[12px] text-muted-foreground">
+        <span>Commit <code class="ml-1 font-mono text-foreground break-all">96a6f51c3e0b8d47a2f19e5c7b4d6a80f3e12c95</code></span>
+        <span aria-hidden="true">·</span>
+        <span>Parent <a href="commit.html" class="ml-1 font-mono text-foreground hover:underline">7e1d4b9</a></span>
+        <details id="commit-checks" class="lg:relative" data-pop>
+          <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
+            <span data-status="failure" data-size="14" class="inline-flex" aria-hidden="true"></span>
+            <span data-checks-label>1 of 3 checks failed</span>
+            <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+          </summary>
+          <div data-checks-list class="absolute left-0 top-full z-50 mt-1.5 max-h-80 overflow-y-auto rounded-md border border-border bg-popover text-popover-foreground shadow-md max-lg:right-0 lg:w-96 p-3 space-y-2">
         <div class="flex items-center gap-3 text-sm">
           <span aria-hidden="true" class="text-success">&#10003;</span>
           <span class="sr-only">Success:</span>
@@ -81,414 +82,70 @@ Adds an is_private column with an index, and tightens the visibility check in Re
           <span class="font-medium text-foreground">ci/lint</span>
           <span class="text-muted-foreground">— 2 issues found</span>
           <a href="https://ci.example.com/runs/1203" target="_blank" rel="noopener" class="text-foreground hover:underline ml-auto text-xs">Details</a>
-        </div>
-      </div>
-    </section>
-
-    <section class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-2.5 text-[13px] text-muted-foreground" aria-label="Diff stats">
-      <p>
-        <span class="font-mono">4</span>
-        files changed,
-        <span class="font-mono text-success font-medium">+1,188</span>
-        <span class="font-mono text-destructive font-medium">−26</span>
-      </p>
-      <div data-diff-tools hidden class="flex flex-wrap items-center gap-1.5">
-        <span id="diff-viewed-count" class="font-mono text-xs mr-1">0 / 4 viewed</span>
-        <button type="button" data-symbol-find title="Find symbol (s)" class="js-only text-foreground h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent inline-flex items-center gap-1.5 max-sm:w-8 max-sm:justify-center max-sm:px-0"><span class="text-muted-foreground max-sm:text-foreground"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2 3 1 0 2 1.5 2 3v2c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2 3-1 0-2 1.5-2 3v2c0 2-1 3-3 3"></path></svg></span><span class="max-sm:sr-only">Find symbol</span></button>
-        <button type="button" id="diff-collapse-all" class="h-8 px-3 text-[12.5px] rounded-md border border-input bg-card hover:bg-accent text-foreground inline-flex items-center gap-1.5">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><polyline points="7 15 12 20 17 15"></polyline><polyline points="7 9 12 4 17 9"></polyline></svg>
-          <span>Collapse all</span>
-        </button>
-        <div class="max-md:hidden inline-flex items-center border border-border rounded-md overflow-hidden bg-card" role="group" aria-label="Diff layout">
-          <button type="button" id="diff-view-unified" data-view="unified" aria-pressed="true" class="h-8 px-3 text-[12.5px] inline-flex items-center gap-1.5 hover:bg-accent text-muted-foreground aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-            Unified
-          </button>
-          <button type="button" id="diff-view-split" data-view="split" aria-pressed="false" class="h-8 px-3 text-[12.5px] inline-flex items-center gap-1.5 hover:bg-accent text-muted-foreground border-l border-border aria-pressed:bg-foreground/15 aria-pressed:text-foreground aria-pressed:inset-ring-1 aria-pressed:inset-ring-foreground">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="3" width="8" height="18" rx="1"></rect><rect x="13" y="3" width="8" height="18" rx="1"></rect></svg>
-            Split
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <div id="diff-root" data-view="unified" class="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
-      <nav id="outline-nav" aria-label="Changed files" class="lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto max-lg:data-js:sticky max-lg:data-js:top-0 max-lg:data-js:z-20 max-lg:data-js:shadow-sm max-lg:data-js:rounded-md">
-        <details id="outline" open class="group/outline rounded-md border border-border bg-card">
-          <summary class="flex flex-wrap cursor-pointer list-none items-center gap-x-2 gap-y-0.5 px-3 py-2 text-[12px] font-medium text-foreground [&::-webkit-details-marker]:hidden max-lg:min-h-11 lg:cursor-default">
-            <svg class="lg:hidden shrink-0" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
-            <span class="shrink-0"><span class="lg:hidden">Jump to a changed file</span><span class="max-lg:hidden">Files changed</span> <span id="outline-count" class="ml-1 rounded-full bg-muted px-1.5 text-xs normal-case">4</span></span>
-            <span data-outline-current class="lg:hidden order-last basis-full min-w-0 truncate pl-[22px] text-left font-mono text-[12px] normal-case tracking-normal text-foreground [direction:rtl] empty:hidden group-open/outline:hidden"></span>
-            <svg class="lg:hidden ml-auto shrink-0 transition-transform group-open/outline:rotate-180" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
-          </summary>
-          <div id="outline-filter" class="hidden border-t border-border p-1.5">
-            <label for="outline-q" class="sr-only">Filter changed files</label>
-            <input id="outline-q" type="text" autocomplete="off" placeholder="Filter files" class="h-8 w-full rounded border border-input bg-field px-2 text-[13px] placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
-          </div>
-          <ul id="outline-list" class="flex flex-col border-t border-border p-1 text-[13px] max-lg:max-h-[60dvh] max-lg:overflow-y-auto">
-            <li><a href="#diff-0" aria-current="location" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent aria-[current=location]:bg-accent aria-[current=location]:text-foreground" title="internal/service/repo_service.go"><span class="w-3 shrink-0 text-center font-mono text-warning" aria-hidden="true">●</span><span class="sr-only">Modified:</span><span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>internal/service/repo_service.go</bdi></span><span class="shrink-0 font-mono text-[11px]"><span class="text-success">+4</span> <span class="text-destructive">−1</span></span></a></li>
-            <li><a href="#diff-1" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent aria-[current=location]:bg-accent aria-[current=location]:text-foreground" title="internal/db/migrations/0042_repo_visibility.sql"><span class="w-3 shrink-0 text-center font-mono text-warning" aria-hidden="true">●</span><span class="sr-only">Modified:</span><span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>internal/db/migrations/0042_repo_visibility.sql</bdi></span><span class="shrink-0 font-mono text-[11px]"><span class="text-success">+2</span> <span class="text-destructive">−1</span></span></a></li>
-            <li><a href="#diff-2" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent aria-[current=location]:bg-accent aria-[current=location]:text-foreground" title="docs/git-transport.md"><span class="w-3 shrink-0 text-center font-mono text-warning" aria-hidden="true">●</span><span class="sr-only">Modified:</span><span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>docs/git-transport.md</bdi></span><span class="shrink-0 font-mono text-[11px]"><span class="text-success">+2</span></span></a></li>
-            <li><a href="#diff-3" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent aria-[current=location]:bg-accent aria-[current=location]:text-foreground" title="package-lock.json"><span class="w-3 shrink-0 text-center font-mono text-warning" aria-hidden="true">●</span><span class="sr-only">Modified:</span><span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>package-lock.json</bdi></span><span class="shrink-0 font-mono text-[11px]"><span class="text-success">+1180</span> <span class="text-destructive">−24</span></span></a></li>
-          </ul>
+        </div></div>
         </details>
-      </nav>
-      <div class="min-w-0 flex flex-col gap-6">
-<div class="relative group/card">
-<details id="diff-0" open class="diff-file group/file rounded-md border border-border bg-card overflow-hidden scroll-mt-4">
-<summary class="diff-file-header flex cursor-pointer list-none items-center gap-2 bg-muted/40 px-3 py-2 text-[12.5px] select-none min-h-11 group-has-[[data-viewed]:not([hidden])]/card:pr-26 [&::-webkit-details-marker]:hidden group-open/file:border-b group-open/file:border-border"><svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform -rotate-90 group-open/file:rotate-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg><span class="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-2"><code class="diff-file-path min-w-0 truncate font-mono text-[13px] font-medium text-foreground [direction:rtl] text-left" title="internal/service/repo_service.go"><bdi>internal/service/repo_service.go</bdi></code></span><span class="ml-auto shrink-0 font-mono text-xs"><span class="text-success">+4</span> <span class="text-destructive">−1</span></span></summary>
-<div class="diff-unified">
-<div class="hl overflow-x-auto focus-visible:-outline-offset-2" tabindex="0" role="region" aria-label="Changes to internal/service/repo_service.go">
-<table class="w-full text-xs font-mono border-collapse">
-<tbody>
-<tr>
-<td colspan="4" class="bg-primary/10 text-foreground px-4 py-1 select-none">@@ -18,7 +18,10 @@ func (s *RepoService) Get(ctx context.Context, owner, name string) (*model.Repository, error) {</td>
-</tr>
-<tr>
-<td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">18</td>
-<td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">18</td>
-<td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">	repo, err := s.stores.Repos.GetByOwnerAndName(ctx, owner, name)</td>
-</tr>
-<tr>
-<td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">19</td>
-<td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">19</td>
-<td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">	<span class="hl-k">if</span> err != <span class="hl-kc">nil</span> {</td>
-</tr>
-<tr>
-<td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">20</td>
-<td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">20</td>
-<td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">		<span class="hl-k">return</span> <span class="hl-kc">nil</span>, err</td>
-</tr>
-<tr>
-<td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">21</td>
-<td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">21</td>
-<td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">	}</td>
-</tr>
-<tr class="bg-diff-del">
-<td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">22</td>
-<td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border"></td>
-<td class="select-none px-2 py-0.5 w-4 align-top text-destructive">-</td>
-<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">	<span class="hl-k">return</span> repo, <span class="hl-kc">nil</span></td>
-</tr>
-<tr class="bg-diff-add">
-<td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
-<td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">22</td>
-<td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
-<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">	<span class="hl-k">if</span> repo.IsPrivate &amp;&amp; !s.canRead(ctx, repo) {</td>
-</tr>
-<tr class="bg-diff-add">
-<td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
-<td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">23</td>
-<td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
-<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">		<span class="hl-k">return</span> <span class="hl-kc">nil</span>, ErrNotFound</td>
-</tr>
-<tr class="bg-diff-add">
-<td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
-<td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">24</td>
-<td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
-<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">	}</td>
-</tr>
-<tr class="bg-diff-add">
-<td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
-<td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">25</td>
-<td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
-<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">	<span class="hl-k">return</span> repo, <span class="hl-kc">nil</span></td>
-</tr>
-<tr>
-<td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">23</td>
-<td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">26</td>
-<td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">}</td>
-</tr>
-<tr>
-<td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">24</td>
-<td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">27</td>
-<td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"></td>
-</tr>
-<tr>
-<td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">25</td>
-<td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">28</td>
-<td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"><span class="hl-k">func</span> (s *RepoService) List(ctx context.Context, owner string) ([]model.Repository, error) {</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
-<div class="diff-split"></div>
-</details>
-<label data-viewed hidden class="absolute top-2 right-3 inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> <span>Viewed<span class="sr-only"> internal/service/repo_service.go</span></span></label>
-</div>
-
-<div class="relative group/card">
-<details id="diff-1" open class="diff-file group/file rounded-md border border-border bg-card overflow-hidden scroll-mt-4">
-<summary class="diff-file-header flex cursor-pointer list-none items-center gap-2 bg-muted/40 px-3 py-2 text-[12.5px] select-none min-h-11 group-has-[[data-viewed]:not([hidden])]/card:pr-26 [&::-webkit-details-marker]:hidden group-open/file:border-b group-open/file:border-border"><svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform -rotate-90 group-open/file:rotate-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg><span class="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-2"><code class="diff-file-path min-w-0 truncate font-mono text-[13px] font-medium text-foreground [direction:rtl] text-left" title="internal/db/migrations/0042_repo_visibility.sql"><bdi>internal/db/migrations/0042_repo_visibility.sql</bdi></code></span><span class="ml-auto shrink-0 font-mono text-xs"><span class="text-success">+2</span> <span class="text-destructive">−1</span></span></summary>
-<div class="diff-unified">
-<div class="hl overflow-x-auto focus-visible:-outline-offset-2" tabindex="0" role="region" aria-label="Changes to internal/db/migrations/0042_repo_visibility.sql">
-<table class="w-full text-xs font-mono border-collapse">
-<tbody>
-<tr>
-<td colspan="4" class="bg-primary/10 text-foreground px-4 py-1 select-none">@@ -1,4 +1,5 @@</td>
-</tr>
-<tr>
-<td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">1</td>
-<td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">1</td>
-<td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"><span class="hl-c1">-- 0042_repo_visibility.sql</span></td>
-</tr>
-<tr class="bg-diff-del">
-<td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">2</td>
-<td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border"></td>
-<td class="select-none px-2 py-0.5 w-4 align-top text-destructive">-</td>
-<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"><span class="hl-k">ALTER TABLE</span> repositories <span class="hl-k">ADD COLUMN</span> visibility <span class="hl-kt">TEXT</span>;</td>
-</tr>
-<tr class="bg-diff-add">
-<td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
-<td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">2</td>
-<td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
-<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"><span class="hl-k">ALTER TABLE</span> repositories <span class="hl-k">ADD COLUMN</span> is_private <span class="hl-kt">BOOLEAN</span> <span class="hl-k">NOT NULL</span> <span class="hl-k">DEFAULT</span> <span class="hl-kc">FALSE</span>;</td>
-</tr>
-<tr class="bg-diff-add">
-<td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
-<td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">3</td>
-<td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
-<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"><span class="hl-k">CREATE INDEX</span> idx_repositories_is_private <span class="hl-k">ON</span> repositories (is_private);</td>
-</tr>
-<tr>
-<td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">3</td>
-<td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">4</td>
-<td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"></td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
-<div class="diff-split"></div>
-</details>
-<label data-viewed hidden class="absolute top-2 right-3 inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> <span>Viewed<span class="sr-only"> internal/db/migrations/0042_repo_visibility.sql</span></span></label>
-</div>
-
-<div class="relative group/card">
-<details id="diff-2" open class="diff-file group/file rounded-md border border-border bg-card overflow-hidden scroll-mt-4">
-<summary class="diff-file-header flex cursor-pointer list-none items-center gap-2 bg-muted/40 px-3 py-2 text-[12.5px] select-none min-h-11 group-has-[[data-viewed]:not([hidden])]/card:pr-26 [&::-webkit-details-marker]:hidden group-open/file:border-b group-open/file:border-border"><svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform -rotate-90 group-open/file:rotate-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg><span class="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-2"><code class="diff-file-path min-w-0 truncate font-mono text-[13px] font-medium text-foreground [direction:rtl] text-left" title="docs/git-transport.md"><bdi>docs/git-transport.md</bdi></code></span><span class="ml-auto shrink-0 font-mono text-xs"><span class="text-success">+2</span></span></summary>
-<div class="diff-unified">
-<div class="hl overflow-x-auto focus-visible:-outline-offset-2" tabindex="0" role="region" aria-label="Changes to docs/git-transport.md">
-<table class="w-full text-xs font-mono border-collapse">
-<tbody>
-<tr>
-<td colspan="4" class="bg-primary/10 text-foreground px-4 py-1 select-none">@@ -41,3 +41,5 @@ Clone over HTTP or SSH.</td>
-</tr>
-<tr>
-<td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">41</td>
-<td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">41</td>
-<td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"></td>
-</tr>
-<tr>
-<td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border">42</td>
-<td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">42</td>
-<td class="select-none px-2 py-0.5 w-4 align-top text-muted-foreground"> </td>
-<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">Private repositories require authentication on both transports.</td>
-</tr>
-<tr class="bg-diff-add">
-<td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
-<td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">43</td>
-<td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
-<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top"></td>
-</tr>
-<tr class="bg-diff-add">
-<td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td>
-<td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">44</td>
-<td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td>
-<td class="diff-text sm:pl-2 pr-4 py-0.5 sm:whitespace-pre align-top">Anonymous requests to a private repository return `404`, not `403`.</td>
-</tr>
-</tbody>
-</table>
-</div>
-</div>
-<div class="diff-split"></div>
-</details>
-<label data-viewed hidden class="absolute top-2 right-3 inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> <span>Viewed<span class="sr-only"> docs/git-transport.md</span></span></label>
-</div>
-<div class="relative group/card">
-<details id="diff-3" class="diff-file group/file rounded-md border border-border bg-card overflow-hidden scroll-mt-4">
-<summary class="diff-file-header flex cursor-pointer list-none items-center gap-2 bg-muted/40 px-3 py-2 text-[12.5px] select-none min-h-11 group-has-[[data-viewed]:not([hidden])]/card:pr-26 [&::-webkit-details-marker]:hidden group-open/file:border-b group-open/file:border-border"><svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform -rotate-90 group-open/file:rotate-0" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg><span class="flex min-w-0 flex-col sm:flex-row sm:items-center sm:gap-2"><code class="diff-file-path min-w-0 truncate font-mono text-[13px] font-medium text-foreground [direction:rtl] text-left" title="package-lock.json"><bdi>package-lock.json</bdi></code><span class="shrink-0 text-[12px] text-muted-foreground">Large diff · 1,204 lines</span></span><span class="ml-auto shrink-0 font-mono text-xs"><span class="text-success">+1,180</span> <span class="text-destructive">−24</span></span></summary>
-<div class="diff-unified">
-<div class="hl overflow-x-auto focus-visible:-outline-offset-2" tabindex="0" role="region" aria-label="Changes to package-lock.json">
-<table class="w-full text-xs font-mono border-collapse">
-<tbody>
-<tr>
-<td colspan="4" class="bg-primary/10 text-foreground px-4 py-1 select-none">@@ -1,24 +1,1180 @@</td>
-</tr>
-<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">1</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-1": { "version": "1.1.0" },</td></tr>
-<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">2</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-2": { "version": "1.2.0" },</td></tr>
-<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">3</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-3": { "version": "1.3.0" },</td></tr>
-<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">4</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-4": { "version": "1.4.0" },</td></tr>
-<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">5</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-5": { "version": "1.5.0" },</td></tr>
-<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">6</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-6": { "version": "1.6.0" },</td></tr>
-<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">7</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-7": { "version": "1.7.0" },</td></tr>
-<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">8</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-8": { "version": "1.8.0" },</td></tr>
-<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">9</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-9": { "version": "1.9.0" },</td></tr>
-<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">10</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-10": { "version": "1.10.0" },</td></tr>
-<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">11</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-11": { "version": "1.11.0" },</td></tr>
-<tr class="bg-diff-add"><td class="select-none text-muted-foreground text-right pr-2 pl-4 py-0.5 w-10 align-top border-r border-border"></td><td class="select-none text-muted-foreground text-right pr-2 pl-2 py-0.5 w-10 align-top border-r border-border">12</td><td class="select-none px-2 py-0.5 w-4 align-top text-success">+</td><td class="pl-2 pr-4 py-0.5 whitespace-pre align-top">"node_modules/pkg-12": { "version": "1.12.0" },</td></tr>
-</tbody>
-</table>
-</div>
-</div>
-<div class="diff-split"></div>
-</details>
-<label data-viewed hidden class="absolute top-2 right-3 inline-flex items-center gap-1.5 h-7 px-2 rounded-md border border-input bg-card text-[12px] text-muted-foreground cursor-pointer shrink-0 hover:bg-accent has-checked:border-success/40 has-checked:bg-success/15 has-checked:font-medium has-checked:text-success"><input type="checkbox" class="diff-viewed-box h-3.5 w-3.5 accent-success"/> <span>Viewed<span class="sr-only"> package-lock.json</span></span></label>
-</div>
       </div>
-    </div>
+    </section>
+
+    <div id="diff-page"></div>
   </div>
 </main>
 
 <div id="cz-footer"></div>
 <script src="shell.js"></script>
 <script src="signature-badge.js"></script>
+<script src="actions_status_icons.js"></script>
 <script>
-// Mock-only: #files=many adds 57 sample entries (every status) to the outline to show the filter field.
-(function () {
-  var det = document.getElementById('outline');
-  det.open = matchMedia('(min-width: 1024px)').matches;
-  det.querySelector('summary').addEventListener('click', function (e) { if (matchMedia('(min-width: 1024px)').matches) e.preventDefault(); });
-  var list = document.getElementById('outline-list');
-  if (/files=many/.test(location.hash)) {
-    var K = { A: ['+', 'text-success', 'Added'], D: ['−', 'text-destructive', 'Deleted'], R: ['→', 'text-muted-foreground', 'Renamed'], M: ['●', 'text-warning', 'Modified'] };
-    for (var i = 0; i < 57; i++) {
-      var k = 'MMAMDRMA'[i % 8], p = (i % 3 ? 'internal/handler/' : 'internal/view/pages/') + 'file_' + i + (i % 3 ? '.go' : '.templ');
-      var label = k === 'R' ? 'old_' + i + ' → ' + p : p;
-      var li = document.createElement('li');
-      li.innerHTML = '<a href="#diff-0" class="flex items-center gap-2 rounded-md px-2 py-1.5 hover:bg-accent aria-[current=location]:bg-accent aria-[current=location]:text-foreground" title="' + label + '"><span class="w-3 shrink-0 text-center font-mono ' + K[k][1] + '" aria-hidden="true">' + K[k][0] + '</span><span class="sr-only">' + K[k][2] + ':</span><span class="min-w-0 flex-1 truncate font-mono text-[12px] [direction:rtl] text-left"><bdi>' + label + '</bdi></span><span class="shrink-0 font-mono text-[11px]">' + (k === 'D' ? '<span class="text-destructive">−' + (i + 3) + '</span>' : '<span class="text-success">+' + (i + 1) + '</span>' + (i % 5 ? ' <span class="text-destructive">−' + (i % 5) + '</span>' : '')) + '</span></a>';
-      list.appendChild(li);
-    }
+window.czDiff = {
+ "files": [
+  {
+   "path": "internal/service/repo_service.go",
+   "text": " package service\n \n import (\n \t\"context\"\n \t\"errors\"\n \n \t\"github.com/mkappworks-dev/cloudzilla-app/internal/model\"\n \t\"github.com/mkappworks-dev/cloudzilla-app/internal/store\"\n )\n \n var ErrNotFound = errors.New(\"not found\")\n \n type RepoService struct {\n \tstores *store.Stores\n }\n \n func NewRepoService(stores *store.Stores) *RepoService {\n \treturn &RepoService{stores: stores}\n }\n \n func (s *RepoService) Create(ctx context.Context, r *model.Repository) error {\n \tif err := r.Validate(); err != nil {\n \t\treturn err\n \t}\n \treturn s.stores.Repos.Insert(ctx, r)\n }\n \n // Get answers ErrNotFound for a repository that doesn't exist.\n func (s *RepoService) Get(ctx context.Context, owner, name string) (*model.Repository, error) {\n \trepo, err := s.stores.Repos.GetByOwnerAndName(ctx, owner, name)\n \tif err != nil {\n \t\treturn nil, err\n \t}\n-\treturn repo, nil\n+\tif repo.IsPrivate && !s.canRead(ctx, repo) {\n+\t\treturn nil, ErrNotFound\n+\t}\n+\treturn repo, nil\n }\n \n func (s *RepoService) List(ctx context.Context, owner string) ([]model.Repository, error) {\n \trepos, err := s.stores.Repos.ListByOwner(ctx, owner)\n \tif err != nil {\n \t\treturn nil, err\n \t}\n \treturn repos, nil\n }\n \n func (s *RepoService) Rename(ctx context.Context, repo *model.Repository, name string) error {\n \tif err := model.ValidName(name); err != nil {\n \t\treturn err\n \t}\n \treturn s.stores.Repos.Rename(ctx, repo.ID, name)\n }\n \n func (s *RepoService) Delete(ctx context.Context, repo *model.Repository) error {\n-  return s.stores.Repos.Delete(ctx, repo.ID)\n+\treturn s.stores.Repos.Delete(ctx, repo.ID)\n }\n+\n+func (s *RepoService) canRead(ctx context.Context, repo *model.Repository) bool {\n+\tviewer, ok := viewerFrom(ctx)\n+\treturn ok && viewer.ID == repo.OwnerID\n+}",
+   "scope": "func (s *RepoService)"
+  },
+  {
+   "path": "internal/db/migrations/0042_repo_visibility.sql",
+   "text": " -- 0042_repo_visibility.sql\n-ALTER TABLE repositories ADD COLUMN visibility TEXT;\n+ALTER TABLE repositories ADD COLUMN is_private BOOLEAN NOT NULL DEFAULT FALSE;\n+CREATE INDEX idx_repositories_is_private ON repositories (is_private);\n "
+  },
+  {
+   "path": "docs/git-transport.md",
+   "text": " \n Step 1: see the transport settings for the matching option.\n Step 2: see the transport settings for the matching option.\n Step 3: see the transport settings for the matching option.\n \n Step 5: see the transport settings for the matching option.\n Step 6: see the transport settings for the matching option.\n Step 7: see the transport settings for the matching option.\n \n Step 9: see the transport settings for the matching option.\n Step 10: see the transport settings for the matching option.\n Step 11: see the transport settings for the matching option.\n \n Step 13: see the transport settings for the matching option.\n Step 14: see the transport settings for the matching option.\n Step 15: see the transport settings for the matching option.\n \n Step 17: see the transport settings for the matching option.\n Step 18: see the transport settings for the matching option.\n Step 19: see the transport settings for the matching option.\n \n Step 21: see the transport settings for the matching option.\n Step 22: see the transport settings for the matching option.\n Step 23: see the transport settings for the matching option.\n \n Step 25: see the transport settings for the matching option.\n Step 26: see the transport settings for the matching option.\n Step 27: see the transport settings for the matching option.\n \n Step 29: see the transport settings for the matching option.\n Step 30: see the transport settings for the matching option.\n Step 31: see the transport settings for the matching option.\n \n Step 33: see the transport settings for the matching option.\n Step 34: see the transport settings for the matching option.\n Step 35: see the transport settings for the matching option.\n \n Step 37: see the transport settings for the matching option.\n Step 38: see the transport settings for the matching option.\n Step 39: see the transport settings for the matching option.\n \n Private repositories require authentication on both transports.\n+\n+Anonymous requests to a private repository return `404`, not `403`.\n Setting 1 applies to HTTP and SSH alike.\n Setting 2 applies to HTTP and SSH alike.\n Setting 3 applies to HTTP and SSH alike.\n Setting 4 applies to HTTP and SSH alike.\n Setting 5 applies to HTTP and SSH alike.\n Setting 6 applies to HTTP and SSH alike.\n Setting 7 applies to HTTP and SSH alike.\n Setting 8 applies to HTTP and SSH alike.\n Setting 9 applies to HTTP and SSH alike.\n Setting 10 applies to HTTP and SSH alike.\n Setting 11 applies to HTTP and SSH alike.\n Setting 12 applies to HTTP and SSH alike.\n Setting 13 applies to HTTP and SSH alike.\n Setting 14 applies to HTTP and SSH alike.\n Setting 15 applies to HTTP and SSH alike.\n Setting 16 applies to HTTP and SSH alike.\n Setting 17 applies to HTTP and SSH alike.\n Setting 18 applies to HTTP and SSH alike.\n Setting 19 applies to HTTP and SSH alike.\n Setting 20 applies to HTTP and SSH alike.\n Setting 21 applies to HTTP and SSH alike.\n Setting 22 applies to HTTP and SSH alike.\n Setting 23 applies to HTTP and SSH alike.\n Setting 24 applies to HTTP and SSH alike.\n Setting 25 applies to HTTP and SSH alike.\n Setting 26 applies to HTTP and SSH alike.\n Setting 27 applies to HTTP and SSH alike.\n Setting 28 applies to HTTP and SSH alike.\n Setting 29 applies to HTTP and SSH alike.\n Setting 30 applies to HTTP and SSH alike.\n Setting 31 applies to HTTP and SSH alike.\n Setting 32 applies to HTTP and SSH alike.\n Setting 33 applies to HTTP and SSH alike.\n Setting 34 applies to HTTP and SSH alike.\n Setting 35 applies to HTTP and SSH alike.",
+   "scope": "Clone over HTTP or SSH."
+  },
+  {
+   "path": "package-lock.json",
+   "text": "+    \"node_modules/sample-0\": { \"version\": \"1.0.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-1\": { \"version\": \"1.1.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-2\": { \"version\": \"1.2.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-3\": { \"version\": \"1.3.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-4\": { \"version\": \"1.4.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-5\": { \"version\": \"1.5.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-6\": { \"version\": \"1.6.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-7\": { \"version\": \"1.7.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-8\": { \"version\": \"1.8.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-9\": { \"version\": \"1.9.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-10\": { \"version\": \"1.10.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-11\": { \"version\": \"1.11.0\", \"license\": \"MIT\" },",
+   "add": 1168,
+   "del": 24
   }
-  var n = list.children.length;
-  document.getElementById('outline-count').textContent = n;
-  var f = document.getElementById('outline-filter');
-  f.classList.toggle('hidden', n <= 20);
-  document.getElementById('outline-q').addEventListener('input', function (e) {
-    var q = e.target.value.toLowerCase();
-    Array.from(list.children).forEach(function (li) { li.hidden = q && li.textContent.toLowerCase().indexOf(q) < 0; });
-  });
-  document.addEventListener('click', function (e) {
-    document.querySelectorAll('details[data-pop][open]').forEach(function (p) { if (!p.contains(e.target)) p.open = false; });
-  });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.querySelectorAll('details[data-pop][open]').forEach(function (p) { p.open = false; }); });
-  if (/menu=open/.test(location.hash)) document.querySelector('details[data-pop]').open = true;
-})();
+ ]
+};
 </script>
 <script>
-// Mock-only: #view=split opens split, #viewed=1 ticks the first two files. The app renders both diff layouts on the
-// server; the mock builds the split tables from the unified ones.
+// Mock-only: #files=many adds 57 files of every kind, which brings "Find a file".
+if (/files=many/.test(location.hash)) for (var i = 0; i < 57; i++) {
+  var path = (i % 3 ? 'internal/handler/' : 'internal/view/pages/') + 'file_' + i + (i % 3 ? '.go' : '.templ'), kind = 'MMAMDRMA'[i % 8];
+  window.czDiff.files.push({ path: path, kind: kind, from: kind === 'R' ? path.replace('file_', 'old_') : '', text: kind === 'R' ? '' : (kind === 'D' ? '-' : '+') + 'package sample' });
+}
+if (/menu=open/.test(location.hash)) document.querySelector('details[data-download]').open = true;
+if (/checks=(open|none)/.test(location.hash)) { var checks = document.getElementById('commit-checks'); if (RegExp.$1 === 'open') checks.open = true; else checks.remove(); }
+</script>
+<script src="/assets/diff-wrap.js"></script>
+<script src="diff-page.js"></script>
+<script>
+// A description that is at least two lines over five is cut. #body=long draws one.
 (function () {
-  var root = document.getElementById('diff-root');
-  var nav = document.getElementById('outline-nav');
-  var outline = document.getElementById('outline');
-  var wide = matchMedia('(min-width: 1024px)');
-  nav.dataset.js = '';
-  document.documentElement.style.scrollPaddingTop = wide.matches ? '' : '5.5rem';
-  document.querySelector('[data-diff-tools]').hidden = false;
-  document.querySelectorAll('[data-viewed]').forEach(function (l) { l.hidden = false; });
-  var files = Array.from(document.querySelectorAll('details.diff-file'));
-
-  var NUM = 'w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top';
-  function cell(c, right) {
-    if (!c) return '<td class="w-12 bg-muted/30 border-r border-border"></td><td class="px-3 py-0.5 bg-muted/30' + (right ? ' border-l border-border' : '') + '"></td>';
-    var tint = c.type === 'add' ? ' bg-diff-add' : c.type === 'del' ? ' bg-diff-del' : '';
-    // As components.DiffCode: a +/- marker, and the line's own colour only when it has no highlighting.
-    var plain = c.html.indexOf('<span') < 0;
-    var color = !plain ? '' : c.type === 'add' ? ' text-success' : c.type === 'del' ? ' text-destructive' : ' text-foreground/85';
-    var mark = c.type === 'add' ? (plain ? '+' : '<span class="text-success">+</span>') : c.type === 'del' ? (plain ? '-' : '<span class="text-destructive">-</span>') : ' ';
-    return '<td class="' + NUM + '">' + c.num + '</td><td class="diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden' + (right ? ' border-l border-border' : '') + tint + color + '">' + mark + c.html + '</td>';
-  }
-  files.forEach(function (f) {
-    var rows = [], dels = [], adds = [];
-    function flush() {
-      for (var j = 0; j < Math.max(dels.length, adds.length); j++) rows.push('<tr>' + cell(dels[j], false) + cell(adds[j], true) + '</tr>');
-      dels = []; adds = [];
-    }
-    var allAdd = true;
-    f.querySelectorAll('.diff-unified tr').forEach(function (tr) {
-      var t = tr.children;
-      if (t.length === 1) { flush(); rows.push('<tr><td colspan="4" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">' + t[0].innerHTML + '</td></tr>'); return; }
-      var sign = t[2].textContent.trim(), html = t[3].innerHTML;
-      if (sign === '-') { allAdd = false; dels.push({ type: 'del', num: t[0].textContent, html: html }); }
-      else if (sign === '+') adds.push({ type: 'add', num: t[1].textContent, html: html });
-      else { allAdd = false; flush(); rows.push('<tr>' + cell({ type: 'ctx', num: t[0].textContent, html: html }, false) + cell({ type: 'ctx', num: t[1].textContent, html: html }, true) + '</tr>'); }
-    });
-    flush();
-    // An added file keeps one column in split view, as prFileWholeDiff does.
-    f.querySelector('.diff-split').innerHTML = allAdd ? f.querySelector('.diff-unified').innerHTML :
-      '<div class="hl split-scroll overflow-x-auto"><div class="split-track font-mono text-xs"><table class="w-full table-fixed border-collapse text-xs font-mono"><colgroup><col class="w-14"/><col/><col class="w-14"/><col/></colgroup><tbody>' + rows.join('') + '</tbody></table></div></div>';
+  var text = document.getElementById('commit-body'), more = document.getElementById('commit-body-more');
+  if (/body=long/.test(location.hash)) text.textContent += '\n\nThe check runs before the repository is loaded into any page, so a private name never reaches a title,\na redirect or a log line that a visitor can see.\n\n- Git over HTTP answers 404 before it asks for a password.\n- SSH prints "repository not found" for both cases.\n- Search and the sitemap leave private repositories out.\n\nCo-authored-by: daisy <daisy@users.noreply.localhost>';
+  var line = parseFloat(getComputedStyle(text).lineHeight);
+  if (text.scrollHeight < line * 6.5) return;
+  text.classList.add('line-clamp-5');
+  more.hidden = false;
+  more.addEventListener('click', function () {
+    var cut = text.classList.toggle('line-clamp-5');
+    more.textContent = cut ? 'Show more' : 'Show less';
+    more.setAttribute('aria-expanded', !cut);
   });
-  if (window.czDiffWrap) window.czDiffWrap();
-
-  var uBtn = document.getElementById('diff-view-unified'), sBtn = document.getElementById('diff-view-split');
-  function setView(v) {
-    root.dataset.view = v;
-    [[uBtn, 'unified'], [sBtn, 'split']].forEach(function (b) {
-      b[0].setAttribute('aria-pressed', v === b[1]);
-    });
-  }
-  uBtn.addEventListener('click', function () { setView('unified'); });
-  sBtn.addEventListener('click', function () { setView('split'); });
-  if (/view=split/.test(location.hash)) setView('split');
-
-  var allBtn = document.getElementById('diff-collapse-all');
-  function syncAll() { allBtn.querySelector('span').textContent = files.some(function (f) { return f.open; }) ? 'Collapse all' : 'Expand all'; }
-  allBtn.addEventListener('click', function () {
-    var open = !files.some(function (f) { return f.open; });
-    files.forEach(function (f) { f.open = open; });
-    syncAll();
-  });
-  files.forEach(function (f) { f.addEventListener('toggle', syncAll); });
-  syncAll();
-
-  var count = document.getElementById('diff-viewed-count');
-  function markViewed(f, on) {
-    f.parentElement.querySelector('.diff-viewed-box').checked = on;
-    f.querySelector('.diff-file-path').classList.toggle('text-muted-foreground', on);
-    f.querySelector('.diff-file-path').classList.toggle('text-foreground', !on);
-    var a = document.querySelector('#outline-list a[href="#' + f.id + '"]');
-    if (a) a.classList.toggle('opacity-60', on);
-    count.textContent = files.filter(function (x) { return x.parentElement.querySelector('.diff-viewed-box').checked; }).length + ' / ' + files.length + ' viewed';
-  }
-  files.forEach(function (f) {
-    var box = f.parentElement.querySelector('.diff-viewed-box');
-    box.addEventListener('change', function () {
-      markViewed(f, box.checked);
-      if (box.checked) f.open = false;
-    });
-  });
-  if (/viewed=1/.test(location.hash)) files.slice(0, 2).forEach(function (f) { markViewed(f, true); f.open = false; });
-
-  function reveal() {
-    var t = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
-    if (t && t.matches('details.diff-file') && !t.open) { t.open = true; t.scrollIntoView(); }
-  }
-  window.addEventListener('hashchange', reveal);
-  reveal();
-
-  var current = nav.querySelector('[data-outline-current]');
-  document.querySelectorAll('#outline-list a').forEach(function (a) {
-    a.addEventListener('click', function () { if (!wide.matches) outline.open = false; });
-  });
-  function spy() {
-    var at = null;
-    files.forEach(function (f) { if (f.getBoundingClientRect().top <= nav.offsetHeight + 8) at = f; });
-    current.textContent = at ? at.querySelector('.diff-file-path').textContent : '';
-  }
-  addEventListener('scroll', spy, { passive: true });
-  spy();
 })();
 </script>
 <script src="symbol-box.js"></script>

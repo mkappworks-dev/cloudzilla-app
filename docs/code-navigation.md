@@ -34,7 +34,7 @@ carry no markup and the pages don't grow.
   repository's front page and its folders have it too.
 - **In a diff**, a removed line asks about the old commit and every other line about the new one (`FileDiff.OldCommit`
   and `NewCommit`). A result on a line of this diff scrolls there and opens a collapsed file. Any other opens in a new
-  tab, so an unsent comment stays.
+  tab, so an unsent comment stays. Names work on lines an expander added too.
 - **A comparison with a fork** asks the fork's own route for the fork's side, because the base repository doesn't have
   those commits.
 - **On a file or blame page** a result keeps the branch in the address, unless the branch has moved since.

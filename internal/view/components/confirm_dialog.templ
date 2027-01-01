@@ -117,6 +117,7 @@ templ ConfirmDialog() {
 					var body = JSON.parse(ctx.text);
 					if (body && typeof body.error === 'string') msg = body.error;
 				} catch (err) {}
+				if (!msg && ctx.response.status === 429) msg = 'Too many requests. Wait a minute, then try again.';
 				if (!msg) msg = 'Something went wrong (HTTP ' + ctx.response.status + ').';
 				document.dispatchEvent(new CustomEvent('toast', { detail: { type: 'error', message: msg } }));
 			});

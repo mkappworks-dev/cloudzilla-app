@@ -816,19 +816,22 @@ pull request's state.
 
 ## The side panel
 
-`#diff-files-outline` has a Files and a Comments tab, both run by `static/pull-files.js`. The server renders the list
-and the tree, with their comment counts. A thread's row carries `data-thread` (`open`, `pending` or `resolved`), its
-path, lines, author and opening words (`threadRowAttrs`). The script builds the Comments tab from those rows and
-recounts the badges after every swap, so an answer needs no fragment of the panel. "Find a file" shows past ten files.
+The Files tab draws its diff with the parts that [every diff of many files](./code-browser.md#diffs-of-many-files)
+shares. This section has what only a pull request adds.
+
+`#diff-files-outline` has a Files and a Comments tab. `static/diff-view.js` runs the first and `static/pull-files.js`
+the second. The server renders the list and the tree, with their comment counts. A thread's row carries `data-thread`
+(`open`, `pending` or `resolved`), its path, lines, author and opening words (`threadRowAttrs`). The script builds the
+Comments tab from those rows and recounts the badges after every swap, so an answer needs no fragment of the panel.
 
 The server renders the page unified with every file on screen, because the split table holds no conversations until
 `diff-threads.js` moves them there. That is also the page without JavaScript. An inline script at the top of
 `#diff-root` turns on Split and Single file before the first paint, unless `cz:diff-view` or `cz:pr-files:single` in
 `localStorage` says otherwise. Single file is CSS: `[data-single]` hides every `.diff-file` except the `[data-active]`
-one. A link to a file or a conversation makes its file the active one.
+one. A link to a file or a conversation makes its file the active one and opens it, also when it is viewed.
 
-The View menu holds the layout, full width, single file, wrapping, whitespace and "Fold comments". Full width
-(`cz:pr-files:wide`) sets `data-wide` on `<html>` before the first paint and is offered from 1400px. It widens
+The View menu holds the layout, full width, single file, wrapping, whitespace, "Fold comments" and "Collapse all". Full
+width (`cz:pr-files:wide`) sets `data-wide` on `<html>` before the first paint and is offered from 1400px. It widens
 `#diff-root` only: the toolbar keeps the header's width.
 
 ### Folding conversations
@@ -868,6 +871,9 @@ beside the chevron ("6 hidden lines", "20 more lines above", "20 more lines belo
 After an "up" click, the remaining row carries `detached=1` and drops the hunk header, which would name a start line now
 on screen. A click can leave a gap so small that one "all" button replaces the up/down pair. `fdir` then carries the
 clicked direction. The button keeps that direction's `data-focus-key`, so `focus-restore.js` still finds it.
+
+Every other diff of many files has the same rows, from a route that names a commit. See
+[code-browser](./code-browser.md#hidden-lines), which also has the limits.
 
 ## Looking names up
 
@@ -982,16 +988,21 @@ A branch listing that fails or comes back empty is not a missing branch. The sum
 loaded." beside a Retry button, and the buttons are off. Retry takes focus and re-runs the compare in place, keeping the
 title and description. The submit re-renders with the same summary.
 
-A repository with no branches shows a card that links to its home page, where a writer finds the push commands. The
-preview draws no hunk expanders, because their endpoint belongs to a pull request that doesn't exist yet.
+A repository with no branches shows a card that links to its home page, where a writer finds the push commands.
+
+The preview has [expanders](./code-browser.md#hidden-lines), but no toolbar, file panel or Viewed boxes.
 
 ### The compare page
 
-`GET /{owner}/{repo}/compare/{base}...{head}` (`PageCompare`) shows the same preview without a pull request form, to
-anyone who can read the repository, signed in or not. `head` is a branch of the repository, or `owner/name:branch` of
-another repository in its fork network. `service.SplitCompareHead` splits at the first `:`, since a ref name can't hold
-one. `owner/name:` alone means that repository's default branch. Branch names may contain `/`. With no head the page
-shows only the pickers.
+`GET /{owner}/{repo}/compare/{base}...{head}` (`PageCompare`) shows a comparison without a pull request form, to anyone
+who can read the repository, signed in or not. `head` is a branch of the repository, or `owner/name:branch` of another
+repository in its fork network. `service.SplitCompareHead` splits at the first `:`, since a ref name can't hold one.
+`owner/name:` alone means that repository's default branch. Branch names may contain `/`. With no head the page shows
+only the pickers.
+
+The diff has the [shared controls](./code-browser.md#diffs-of-many-files). It draws every file within the diff budget,
+without the preview's limit of 3,000 lines, and a file over 400 changed lines starts collapsed. A button beside "Able to
+merge" opens the latest 50 commits, and each links to its page, in the fork for a fork's head.
 
 The viewer must be able to read the head repository (`PullService.ResolveCompareHead`). They need no write access, since
 the page creates nothing and, as in the preview above, copies no object into the base. These all answer `404` with the
