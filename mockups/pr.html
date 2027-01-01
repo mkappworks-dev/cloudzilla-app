@@ -1291,7 +1291,284 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
             </p>
           </footer>
         </section>
-        <section aria-label="Mergeability" data-when="pr=draft merge=ready,needs,rules,checks-pending,failing,changes,auto" class="border border-border rounded-md bg-card">
+        <section aria-label="Mergeability" data-when="pr=open merge=queue,queue-removed viewer=reviewer,author" class="border border-border rounded-md bg-card">
+          <header class="px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3 bg-muted/40">
+            <span class="h-8 w-8 rounded-full grid place-items-center shrink-0 bg-success-fill text-success-fill-foreground">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </span>
+            <div class="min-w-0">
+              <h3 class="text-[14px] font-semibold text-foreground">Ready for the merge queue</h3>
+              <p class="text-[12px] text-muted-foreground mt-0.5">Its checks run again on top of the pull requests ahead of it. Then it merges.</p>
+            </div>
+          </header>
+          <ul class="divide-y divide-border text-[13px]">
+            <li class="px-5 py-3 flex items-start gap-3 [&>svg]:mt-0.5" data-when="merge=queue-removed"><svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg><span class="min-w-0 flex-1"><span class="font-medium">Left the merge queue</span> 12 minutes ago: <a href="actions_run.html?state=failed" class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">ci/test</a> failed after #350 had merged</span></li>
+            <li class="px-5 py-3 flex items-start gap-3 [&>svg]:mt-0.5"><svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"></path><path d="M17 14v6M14 17l3 3 3-3"></path></svg><span class="min-w-0 flex-1"><a href="queue.html" class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">5 pull requests</a> are in the merge queue for <span class="font-mono">main</span></span></li>
+            <li class="px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:items-start max-sm:[&>svg]:mt-0.5"><svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg><span class="flex-1 max-sm:min-w-[calc(100%-27px)]" data-merge-note="behind">3 commits ahead, 2 behind the base branch · Updating the branch is optional<span data-when="head=same" class="block text-[12px] text-muted-foreground mt-0.5">Update branch merges <span class="font-mono">main</span> into <span class="font-mono">daisy/oauth-scopes</span>.</span></span><button type="button" data-when="head=same" class="h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent shrink-0 max-sm:ml-[27px]">Update branch</button></li>
+            <li class="px-5 py-3 flex items-center gap-3" data-when="ci=none" data-merge-note="no-checks"><svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span class="flex-1">No checks configured for this repository</span></li>
+            <li data-when="ci=failure" class="px-5 py-3 flex items-center gap-3" data-merge-note="other-checks"><svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg><span class="flex-1"><a href="pr_checks.html" class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">1 of 2 other checks failed</a> · Not required to merge</span></li>
+            <li data-when="ci=running" class="px-5 py-3 flex items-center gap-3" data-merge-note="other-checks"><svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg><span class="flex-1"><a href="pr_checks.html" class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">1 of 2 other checks still running</a> · Not required to merge</span></li>
+            <li data-merge-note="unresolved-threads" class="px-5 py-3 flex items-center gap-3"><svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg><span class="flex-1"><a href="pr_files.html#thread-1" class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">2 unresolved conversations on code</a> · Resolving them is optional</span></li>
+          </ul>
+          <details class="group/met text-[13px] border-t border-border"><summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All <span data-when="ci=success,failure,running">3</span><span data-when="ci=none">2</span> requirements met</span><svg class="shrink-0 text-muted-foreground transition-transform group-open/met:rotate-180" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary><ul class="divide-y divide-border border-t border-border bg-muted/30">
+            <li data-when="ci=success,failure,running" class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 6 required checks passed</span></li>
+            <li data-when="ci=success" class="px-5 py-3 flex items-center gap-3" data-merge-note="other-checks"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1"><a href="pr_checks.html" class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">All 2 other checks passed</a> · Not required to merge</span></li>
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 1 required review approved</span></li>
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">This branch has no conflicts with <span class="font-mono">main</span></span></li>
+          </ul></details>
+          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
+            <div class="relative inline-flex" data-merge>
+              <div class="inline-flex w-full rounded-md overflow-hidden">
+                <button type="button" data-begin data-queue class="h-9 px-4 text-[13px] font-medium bg-success-fill text-success-fill-foreground hover:opacity-90 inline-flex flex-1 items-center justify-center gap-1.5">
+                  <svg data-merge-icon width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg>
+                  <span class="whitespace-nowrap">Add to merge queue<span class="font-normal opacity-80 max-sm:sr-only"> · <span data-merge-label>Squash and merge</span></span></span>
+                </button>
+                <button type="button" data-merge-toggle aria-expanded="false" aria-haspopup="menu" aria-label="Choose merge strategy" title="Choose merge strategy" class="h-9 px-2.5 grid place-items-center bg-success-fill text-success-fill-foreground hover:opacity-90 border-l border-success-fill-foreground/25">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
+                </button>
+              </div>
+              <div role="menu" aria-label="Merge strategy" class="hidden absolute left-0 top-full mt-1.5 z-50 min-w-[18rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
+                <div class="px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground">Merge strategy</div>
+          <button type="button" role="menuitemradio" data-strategy="squash" data-label="Squash and merge" aria-checked="true" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
+            <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg></span>
+            <span class="flex-1 min-w-0">
+              <span class="block">Squash and merge</span>
+              <span class="block text-xs text-muted-foreground">Collapse the commits into one new commit</span>
+            </span>
+            <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
+          <button type="button" role="menuitemradio" data-strategy="merge" data-label="Create merge commit" aria-checked="false" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
+            <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 9v3a9 9 0 009 9"></path></svg></span>
+            <span class="flex-1 min-w-0">
+              <span class="block">Create merge commit</span>
+              <span class="block text-xs text-muted-foreground">Keep every commit under a two-parent merge commit</span>
+            </span>
+            <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
+          <button type="button" role="menuitemradio" data-strategy="rebase" data-label="Rebase and merge" aria-checked="false" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
+            <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="5" r="2"></circle><circle cx="6" cy="12" r="2"></circle><circle cx="6" cy="19" r="2"></circle><path d="M6 7v3M6 14v3M12 5h4a3 3 0 013 3v8M16 13l3 3 3-3"></path></svg></span>
+            <span class="flex-1 min-w-0">
+              <span class="block">Rebase and merge</span>
+              <span class="block text-xs text-muted-foreground">Replay the commits onto the base branch, one by one</span>
+            </span>
+            <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
+              </div>
+            </div>
+            <span data-when="head=fork,hidden" class="text-[12px] text-muted-foreground">The head branch is behind and lives in another repository: update it there.</span>
+            <button type="button" data-when="manage=yes" title="Merges now, past the queue. Written to the audit log." class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Merge without the queue</button>
+            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
+          </footer>
+          </section>
+        <section aria-label="Mergeability" data-when="pr=open merge=queue,queue-removed viewer=readonly" class="border border-border rounded-md bg-card">
+          <header class="px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3 bg-muted/40">
+            <span class="h-8 w-8 rounded-full grid place-items-center shrink-0 bg-muted text-muted-foreground">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+            </span>
+            <div class="min-w-0">
+              <h3 class="text-[14px] font-semibold text-muted-foreground">Ready, waiting for a maintainer</h3>
+              <p class="text-[12px] text-muted-foreground mt-0.5">Nothing blocks this pull request. Someone with write access can merge it.</p>
+            </div>
+          </header>
+          <ul class="divide-y divide-border text-[13px]">
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg><span class="flex-1">3 commits ahead, 2 behind the base branch · Updating the branch is optional</span></li>
+          </ul>
+          <details class="group/met text-[13px] border-t border-border"><summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 3 requirements met</span><svg class="shrink-0 text-muted-foreground transition-transform group-open/met:rotate-180" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary><ul class="divide-y divide-border border-t border-border bg-muted/30">
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 6 required checks passed</span></li>
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 1 required review approved</span></li>
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">This branch has no conflicts with <span class="font-mono">main</span></span></li>
+          </ul></details>
+          <footer class="px-5 py-4 border-t border-border">
+            <p class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
+              <svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0110 0v4"></path></svg>
+              Only collaborators with write access can merge or close this pull request.
+            </p>
+          </footer>
+        </section>
+        <section aria-label="Mergeability" data-when="pr=open merge=queue-pending" class="border border-border rounded-md bg-card">
+          <header class="px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3 bg-warning/10">
+            <span class="h-8 w-8 rounded-full grid place-items-center shrink-0 bg-warning text-warning-foreground">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg>
+            </span>
+            <div class="min-w-0">
+              <h3 class="text-[14px] font-semibold text-warning">Waiting on checks</h3>
+              <p class="text-[12px] text-muted-foreground mt-0.5">It can join the merge queue after 2 more passing checks.</p>
+            </div>
+          </header>
+          <ul class="divide-y divide-border text-[13px]">
+            <li class="px-5 py-3 flex items-start gap-3 [&>svg]:mt-0.5"><svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"></path><path d="M17 14v6M14 17l3 3 3-3"></path></svg><span class="min-w-0 flex-1"><a href="queue.html" class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">5 pull requests</a> are in the merge queue for <span class="font-mono">main</span></span></li>
+            <li class="px-5 py-3 flex items-start gap-3 [&>svg]:mt-0.5"><svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg><span class="flex-1"><a href="pr_checks.html" class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">4 of 6 required checks passed</a>
+              <ul class="mt-2 flex flex-col gap-1.5 text-[12px]" aria-label="Checks holding this back">
+                <li class="flex flex-wrap items-center gap-x-2"><span aria-hidden="true" data-status="running" data-size="13"></span><a href="actions_run.html?state=running" class="hover:underline">ci/test</a><span class="text-muted-foreground">Running for 1m 12s</span></li>
+                <li class="flex flex-wrap items-center gap-x-2"><span aria-hidden="true" data-status="queued" data-size="13"></span><a href="actions_run.html?state=running" class="hover:underline">ci/lint</a><span class="text-muted-foreground">Not reported yet</span></li>
+              </ul>
+            </span></li>
+          </ul>
+          <details class="group/met text-[13px] border-t border-border"><summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">3 requirements met</span><svg class="shrink-0 text-muted-foreground transition-transform group-open/met:rotate-180" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary><ul class="divide-y divide-border border-t border-border bg-muted/30">
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">3 commits ahead, 0 behind the base branch</span></li>
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 1 required review approved</span></li>
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">This branch has no conflicts with <span class="font-mono">main</span></span></li>
+          </ul></details>
+          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
+            <div class="relative inline-flex" data-merge>
+              <div class="inline-flex h-9 w-full rounded-md border border-input bg-card overflow-hidden">
+                <button type="button" data-auto class="px-4 text-[13px] font-medium hover:bg-accent inline-flex flex-1 items-center justify-center gap-1.5">
+                  <svg data-merge-icon width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg>
+                  <span class="whitespace-nowrap">Add to queue when ready<span class="font-normal text-muted-foreground max-sm:sr-only"> · <span data-merge-label>Squash and merge</span></span></span>
+                </button>
+                <button type="button" data-merge-toggle aria-expanded="false" aria-haspopup="menu" aria-label="Choose merge strategy" title="Choose merge strategy" class="px-2.5 grid place-items-center hover:bg-accent border-l border-input">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M7 10l5 5 5-5"></path></svg>
+                </button>
+              </div>
+              <div role="menu" aria-label="Merge strategy" class="hidden absolute left-0 top-full mt-1.5 z-50 min-w-[18rem] rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1 text-sm">
+                <div class="px-2 py-1.5 text-xs uppercase tracking-wider text-muted-foreground">Merge strategy</div>
+          <button type="button" role="menuitemradio" data-strategy="squash" data-label="Squash and merge" aria-checked="true" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
+            <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg></span>
+            <span class="flex-1 min-w-0">
+              <span class="block">Squash and merge</span>
+              <span class="block text-xs text-muted-foreground">Collapse the commits into one new commit</span>
+            </span>
+            <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
+          <button type="button" role="menuitemradio" data-strategy="merge" data-label="Create merge commit" aria-checked="false" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
+            <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="18" cy="18" r="3"></circle><circle cx="6" cy="6" r="3"></circle><path d="M6 9v3a9 9 0 009 9"></path></svg></span>
+            <span class="flex-1 min-w-0">
+              <span class="block">Create merge commit</span>
+              <span class="block text-xs text-muted-foreground">Keep every commit under a two-parent merge commit</span>
+            </span>
+            <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
+          <button type="button" role="menuitemradio" data-strategy="rebase" data-label="Rebase and merge" aria-checked="false" class="group flex w-full items-start gap-2 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden">
+            <span class="mt-px shrink-0 text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><circle cx="6" cy="5" r="2"></circle><circle cx="6" cy="12" r="2"></circle><circle cx="6" cy="19" r="2"></circle><path d="M6 7v3M6 14v3M12 5h4a3 3 0 013 3v8M16 13l3 3 3-3"></path></svg></span>
+            <span class="flex-1 min-w-0">
+              <span class="block">Rebase and merge</span>
+              <span class="block text-xs text-muted-foreground">Replay the commits onto the base branch, one by one</span>
+            </span>
+            <svg class="hidden group-aria-checked:block mt-px shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          </button>
+              </div>
+            </div>
+            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
+          </footer>
+          <footer data-when="viewer=readonly" class="px-5 py-4 border-t border-border">
+            <p class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
+              <svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0110 0v4"></path></svg>
+              Only collaborators with write access can merge or close this pull request.
+            </p>
+          </footer>
+        </section>
+        <section aria-label="Mergeability" data-when="pr=open merge=queue-waiting" class="border border-border rounded-md bg-card">
+          <header class="px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3 bg-muted/40">
+            <span class="h-8 w-8 rounded-full grid place-items-center shrink-0 bg-muted text-muted-foreground">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+            </span>
+            <div class="min-w-0">
+              <h3 class="text-[14px] font-semibold text-foreground">4th in the merge queue</h3>
+              <p class="text-[12px] text-muted-foreground mt-0.5">Squash and merge, added by malith 8 minutes ago.</p>
+            </div>
+          </header>
+          <ul class="divide-y divide-border text-[13px]">
+            <li class="px-5 py-3 flex items-start gap-3 [&>svg]:mt-0.5"><svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span class="min-w-0 flex-1">Not tested yet. 3 pull requests are tested at once, and this one is next.</span></li>
+          </ul>
+          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
+            <button type="button" class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Remove from queue</button>
+            <a href="queue.html" class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground inline-flex items-center justify-center">View queue</a>
+            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
+          </footer>
+          <footer data-when="viewer=readonly" class="px-5 py-4 border-t border-border">
+            <p class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
+              <svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0110 0v4"></path></svg>
+              Only collaborators with write access can merge or close this pull request.
+            </p>
+          </footer>
+        </section>
+        <section aria-label="Mergeability" data-when="pr=open merge=queue-testing" class="border border-border rounded-md bg-card">
+          <header class="px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3 bg-muted/40">
+            <span class="h-8 w-8 rounded-full grid place-items-center shrink-0 bg-muted text-muted-foreground">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+            </span>
+            <div class="min-w-0">
+              <h3 class="text-[14px] font-semibold text-foreground">2nd in the merge queue, being tested</h3>
+              <p class="text-[12px] text-muted-foreground mt-0.5">Squash and merge, added by malith 8 minutes ago.</p>
+            </div>
+          </header>
+          <ul class="divide-y divide-border text-[13px]">
+            <li class="px-5 py-3 flex items-start gap-3 [&>svg]:mt-0.5"><svg class="text-warning shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 8v4M12 16h.01"></path></svg><span class="min-w-0 flex-1"><a href="actions_run.html?state=running" class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">4 of 6 required checks passed</a> in the queue
+              <ul class="mt-2 flex flex-col gap-1.5 text-[12px]" aria-label="Checks still to pass">
+                <li class="flex flex-wrap items-center gap-x-2"><span aria-hidden="true" data-status="running" data-size="13"></span><a href="actions_run.html?state=running" class="hover:underline">ci/test</a><span class="text-muted-foreground">Running for 1m 12s</span></li>
+                <li class="flex flex-wrap items-center gap-x-2"><span aria-hidden="true" data-status="queued" data-size="13"></span><a href="actions_run.html?state=running" class="hover:underline">ci/lint</a><span class="text-muted-foreground">Not reported yet</span></li>
+              </ul>
+            </span></li>
+            <li class="px-5 py-3 flex items-start gap-3 [&>svg]:mt-0.5"><svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"></path><path d="M17 14v6M14 17l3 3 3-3"></path></svg><span class="min-w-0 flex-1">Tested on top of <a href="pr.html" class="font-mono hover:underline">#350</a> as <span class="font-mono">4f0c2ab</span>. Merging moves <span class="font-mono">main</span> to that commit.</span></li>
+          </ul>
+          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
+            <button type="button" class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Remove from queue</button>
+            <a href="queue.html" class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground inline-flex items-center justify-center">View queue</a>
+            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
+          </footer>
+          <footer data-when="viewer=readonly" class="px-5 py-4 border-t border-border">
+            <p class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
+              <svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0110 0v4"></path></svg>
+              Only collaborators with write access can merge or close this pull request.
+            </p>
+          </footer>
+        </section>
+        <section aria-label="Mergeability" data-when="pr=open merge=queue-held" class="border border-border rounded-md bg-card">
+          <header class="px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3 bg-warning/10">
+            <span class="h-8 w-8 rounded-full grid place-items-center shrink-0 bg-warning text-warning-foreground">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+            </span>
+            <div class="min-w-0">
+              <h3 class="text-[14px] font-semibold text-warning">2nd in the merge queue, a check failed</h3>
+              <p class="text-[12px] text-muted-foreground mt-0.5">Squash and merge, added by malith 8 minutes ago.</p>
+            </div>
+          </header>
+          <ul class="divide-y divide-border text-[13px]">
+            <li class="px-5 py-3 flex items-start gap-3 [&>svg]:mt-0.5"><svg class="text-destructive shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15 9l-6 6M9 9l6 6"></path></svg><span class="min-w-0 flex-1"><a href="actions_run.html?state=failed" class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">1 of 6 required checks failed</a> in the queue
+              <ul class="mt-2 flex flex-col gap-1.5 text-[12px]" aria-label="Failed checks">
+                <li class="flex flex-wrap items-center gap-x-2"><span aria-hidden="true" data-status="failure" data-size="13"></span><a href="actions_run.html?state=failed" class="hover:underline">ci/test</a><span class="text-muted-foreground">Failed after 3m 02s</span></li>
+              </ul>
+            </span></li>
+            <li class="px-5 py-3 flex items-start gap-3 [&>svg]:mt-0.5"><svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span class="min-w-0 flex-1">Waiting for <a href="pr.html" class="font-mono hover:underline">#350</a> ahead of it, which may be the cause. If #350 leaves the queue, this one is tested again. If it merges, this one leaves.</span></li>
+          </ul>
+          <footer data-when="viewer=reviewer,author" class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
+            <button type="button" class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Remove from queue</button>
+            <a href="queue.html" class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground inline-flex items-center justify-center">View queue</a>
+            <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
+          </footer>
+          <footer data-when="viewer=readonly" class="px-5 py-4 border-t border-border">
+            <p class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
+              <svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0110 0v4"></path></svg>
+              Only collaborators with write access can merge or close this pull request.
+            </p>
+          </footer>
+        </section>
+        <section aria-label="Mergeability" data-when="pr=open merge=queue,queue-removed viewer=readonly" class="border border-border rounded-md bg-card">
+          <header class="px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3 bg-muted/40">
+            <span class="h-8 w-8 rounded-full grid place-items-center shrink-0 bg-muted text-muted-foreground">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+            </span>
+            <div class="min-w-0">
+              <h3 class="text-[14px] font-semibold text-muted-foreground">Ready, waiting for a maintainer</h3>
+              <p class="text-[12px] text-muted-foreground mt-0.5">Nothing blocks this pull request. Someone with write access can add it to the merge queue.</p>
+            </div>
+          </header>
+          <ul class="divide-y divide-border text-[13px]">
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg><span class="flex-1">3 commits ahead, 2 behind the base branch · Updating the branch is optional</span></li>
+          </ul>
+          <details class="group/met text-[13px] border-t border-border"><summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3 [&::-webkit-details-marker]:hidden hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 3 requirements met</span><svg class="shrink-0 text-muted-foreground transition-transform group-open/met:rotate-180" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary><ul class="divide-y divide-border border-t border-border bg-muted/30">
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 6 required checks passed</span></li>
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">All 1 required review approved</span></li>
+            <li class="px-5 py-3 flex items-center gap-3"><svg class="text-success shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg><span class="flex-1">This branch has no conflicts with <span class="font-mono">main</span></span></li>
+          </ul></details>
+          <footer class="px-5 py-4 border-t border-border">
+            <p class="text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
+              <svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0110 0v4"></path></svg>
+              Only collaborators with write access can merge or close this pull request.
+            </p>
+          </footer>
+        </section>
+        <section aria-label="Mergeability" data-when="pr=draft merge=ready,needs,rules,checks-pending,failing,changes,auto,queue,queue-pending,queue-waiting,queue-testing,queue-held,queue-removed" class="border border-border rounded-md bg-card">
           <header class="px-5 py-4 border-b border-border rounded-t-md flex items-center gap-3 bg-muted/40">
             <span class="h-8 w-8 rounded-full grid place-items-center shrink-0 bg-muted text-muted-foreground">
               <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm6.5-9.25a2.25 2.25 0 113 2.122V10.5a2.25 2.25 0 11-1.5 0V4.622a2.25 2.25 0 01-1.5-2.122zm2.25-.75a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5z"></path></svg>
@@ -1502,6 +1779,8 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
       <li data-when="merge=stack-restack" class="text-[13px] text-muted-foreground"><span class="cz-timeline-icon text-muted-foreground bg-muted" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg></span> <div class="flex-1 min-w-0"><p class="text-sm text-muted-foreground break-words"><a href="profile.html" class="font-medium text-foreground hover:text-primary">malith</a> merged  <a href="#" class="font-mono text-foreground hover:underline">#340</a>  and changed the base from <span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-xs break-all">daisy/scopes-table</span>  to <span class="font-mono px-1.5 py-0.5 bg-muted border border-border rounded-sm text-xs break-all">main</span><time class="ml-1" datetime="2026-05-14T12:00:00Z">May 14, 2026</time></p></div></li>
       <li data-when="merge=stack-restack" class="text-[13px] text-muted-foreground"><span class="cz-timeline-icon text-warning bg-warning/15" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path><path d="M12 9v4M12 17h.01"></path></svg></span> <div class="flex-1 min-w-0"><p class="text-sm text-muted-foreground break-words"><span class="font-medium text-foreground">Needs restack:</span>  it couldn&#39;t be replayed onto  <span class="font-mono text-foreground">main</span>  (conflict in internal/auth/scopes.go) <time class="ml-1" datetime="2026-05-14T12:00:00Z">May 14, 2026</time></p></div></li>
       <li data-when="restack=done" class="text-[13px] text-muted-foreground"><span class="cz-timeline-icon text-muted-foreground bg-muted" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 4v6h6"></path><path d="M3.51 15a9 9 0 102.13-9.36L1 10"></path></svg></span> <div class="flex-1 min-w-0"><p class="text-sm text-muted-foreground break-words"><a href="profile.html" class="font-medium text-foreground hover:text-primary">daisy</a> resolved conflicts in 2 commits and restacked 3 commits onto <span class="font-mono text-foreground">main</span> <span class="font-mono text-xs">9f8e7d6 → 52c0ab1</span><time class="ml-1" datetime="2026-05-14T12:00:00Z">May 14, 2026</time></p></div></li>
+      <li data-when="merge=queue-waiting,queue-testing,queue-held,queue-removed" class="text-[13px] text-muted-foreground"><span class="cz-timeline-icon text-muted-foreground bg-muted" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"></path><path d="M17 14v6M14 17l3 3 3-3"></path></svg></span> <div class="flex-1 min-w-0"><p class="text-sm text-muted-foreground break-words"><a href="profile.html" class="font-medium text-foreground hover:text-primary">malith</a> added this to the <a href="queue.html" class="text-foreground hover:underline">merge queue</a> for <span class="font-mono text-foreground">main</span><time class="ml-1" datetime="2026-05-14T12:00:00Z">May 14, 2026</time></p></div></li>
+      <li data-when="merge=queue-removed" class="text-[13px] text-muted-foreground"><span class="cz-timeline-icon text-warning bg-warning/15" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h6"></path><path d="M17 14v6M14 17l3 3 3-3"></path></svg></span> <div class="flex-1 min-w-0"><p class="text-sm text-muted-foreground break-words"><span class="font-medium text-foreground">Left the merge queue:</span> <a href="actions_run.html?state=failed" class="text-foreground hover:underline">ci/test</a> failed <time class="ml-1" datetime="2026-05-14T12:00:00Z">May 14, 2026</time></p></div></li>
       <li data-when="pr=merged" class="text-[13px] text-muted-foreground">
         <span class="cz-timeline-icon text-[hsl(270_60%_50%)] dark:text-[hsl(270_70%_70%)] bg-[hsl(270_70%_50%/0.15)]" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="6" cy="6" r="2"></circle><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle><path d="M6 8v8M6 18h6a6 6 0 006-6V8"></path></svg></span>
         <div class="flex-1 min-w-0">
@@ -1811,6 +2090,7 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
     <p id="merge-rebase-note" hidden class="text-[13px] text-muted-foreground">
       Each commit is replayed onto <span class="font-mono text-foreground">main</span> with its author and message kept, so there is no message to edit. The commits get new hashes and are signed by the server.
     </p>
+    <p id="merge-fork-note" hidden class="mt-4 rounded-md border border-warning/40 bg-warning/10 p-3 text-[13px] text-muted-foreground"><span class="block font-medium text-foreground">This runs code from a fork</span>Adding it approves Runs of commit <span class="font-mono text-foreground">9c8e2a4</span> in the queue. They get no secrets and a token that only reads.</p>
     <div id="merge-publish-note" data-when="vis=private" class="mt-4 rounded-md border border-warning/40 bg-warning/10 p-3 text-[13px]">
       <p class="font-medium text-foreground">This publishes private commits</p>
       <p class="mt-1 text-muted-foreground">Everyone who can read this repository will see the changes on <span class="font-mono text-foreground">main</span>. <span data-pub="squash">The message above names the private commits, so check it.</span><span data-pub="merge" hidden>They will also see these commits, with their messages and authors:</span></p>
@@ -1863,6 +2143,17 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
     <button type="button" data-mock-set="merge=auto" data-mock-name class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Auto-merge on</button>
     </div>
   </div>
+  <div role="group" aria-label="Merge queue" data-when="pr=open,draft" class="flex max-sm:flex-col gap-1.5">
+    <span class="w-28 shrink-0 sm:leading-7">Merge queue</span>
+    <div class="flex flex-wrap gap-1.5">
+    <button type="button" data-mock-set="merge=queue" data-mock-name class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Ready</button>
+    <button type="button" data-mock-set="merge=queue-pending" data-mock-name class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Checks running</button>
+    <button type="button" data-mock-set="merge=queue-waiting" data-mock-name class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Waiting</button>
+    <button type="button" data-mock-set="merge=queue-testing" data-mock-name class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Testing</button>
+    <button type="button" data-mock-set="merge=queue-held" data-mock-name class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Failed, one ahead</button>
+    <button type="button" data-mock-set="merge=queue-removed" data-mock-name class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Left the queue</button>
+    </div>
+  </div>
   <div role="group" aria-label="In a Stack" data-when="pr=open,draft" class="flex max-sm:flex-col gap-1.5">
     <span class="w-28 shrink-0 sm:leading-7">In a Stack</span>
     <div class="flex flex-wrap gap-1.5">
@@ -1880,7 +2171,7 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
     <button type="button" data-mock-set="restack=done" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Restacked</button>
     </div>
   </div>
-  <div role="group" aria-label="Repo admin" data-when="pr=open merge=changes" class="flex max-sm:flex-col gap-1.5">
+  <div role="group" aria-label="Repo admin" data-when="pr=open merge=changes,queue,queue-removed" class="flex max-sm:flex-col gap-1.5">
     <span class="w-28 shrink-0 sm:leading-7">Repo admin</span>
     <div class="flex flex-wrap gap-1.5">
     <button type="button" data-mock-set="manage=no" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">No</button>
@@ -2181,6 +2472,12 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
       var ff = strategy.key === 'ff', rebase = strategy.key === 'rebase';
       document.getElementById('merge-note').textContent = ff ? 'Fast-forward the base branch.' : strategy.label + ' into main.';
       setAuto(false);
+      var queue = 'queue' in btn.dataset;
+      document.getElementById('merge-fork-note').hidden = !queue || state.head === 'same';
+      if (queue) {
+        document.getElementById('merge-confirm-dialog-title').textContent = document.getElementById('merge-confirm-ok').textContent = 'Add to merge queue';
+        document.getElementById('merge-note').textContent = strategy.label + ' into main, once its checks pass in the queue.';
+      }
       document.getElementById('merge-fields').hidden = ff || rebase;
       document.getElementById('merge-ff-note').hidden = !ff;
       document.getElementById('merge-rebase-note').hidden = !rebase;
@@ -2305,6 +2602,7 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
     failing: { text: '1 failing check', stop: true, checks: true },
     needs: { text: '1 of 2 approvals' },
     'checks-pending': { text: 'Waiting on 2 checks', checks: true },
+    'queue-pending': { text: 'Waiting on 2 checks', checks: true },
     rules: { text: '2 unresolved conversations' },
     'push-rules': { text: 'Refused by push rules' },
     'stack-blocked': { text: "#340 below can't merge" },

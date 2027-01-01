@@ -152,6 +152,7 @@
           <option value="">Any trigger</option>
           <option value="push">Push</option>
           <option value="pull_request">Pull request</option>
+          <option value="merge_group">Merge queue</option>
           <option value="schedule">Schedule</option>
           <option value="manual">Manual</option>
         </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
@@ -255,10 +256,11 @@ jobs:
       { status: 'success', href: 'actions_run.html?state=success', title: 'fix: retry webhook deliveries with backoff', wf: 'Nightly', num: 31, by: 'Scheduled', branch: 'main', sha: '420b44b', dur: '11m 08s', when: 'yesterday' },
       { status: 'cancelled', href: 'actions_run.html?state=cancelled', priv: true, title: 'wip: try the arm64 runner image', wf: 'CI', num: 143, by: 'Push by daisy · cancelled by malith', branch: 'daisy/arm64', sha: 'b7f20d1', dur: '48s', when: '2 days ago' },
       { s: 'review', status: 'review', href: 'actions_run.html?state=review', title: 'chore: release v0.4.2', wf: 'Deploy', num: 21, by: 'Push by malith', branch: 'main', sha: '51d07be', badge: ['warning', 'Waiting for review'], dur: '21s', when: 'Waiting for review: production' },
-      { s: 'review', status: 'timer', href: 'actions_run.html?state=wait-timer', title: 'docs: rewrite the install guide', wf: 'Docs', num: 8, by: 'Push by daisy', branch: 'main', sha: '7d1e0a2', badge: ['warning', 'Wait timer'], dur: '—', when: 'Waiting until 14:30 UTC' }
+      { s: 'review', status: 'timer', href: 'actions_run.html?state=wait-timer', title: 'docs: rewrite the install guide', wf: 'Docs', num: 8, by: 'Push by daisy', branch: 'main', sha: '7d1e0a2', badge: ['warning', 'Wait timer'], dur: '—', when: 'Waiting until 14:30 UTC' },
+      { status: 'running', href: 'actions_run.html?state=running', title: 'perf: cache avatars between requests', wf: 'CI', num: 151, by: 'Merge queue for <a href="#" class="relative z-10 underline underline-offset-2 hover:text-foreground">#350</a> by malith', branch: 'main', sha: 'b81e0d4', dur: '2m 40s', when: 'Running' }
     ];
     var STATE_ROWS = {
-      'runs': [3, 4, 5, 6, 7, 8, 9],
+      'runs': [12, 3, 4, 5, 6, 7, 8, 9],
       'yaml-error': [0, 3, 4, 5, 6, 7, 8, 9],
       'dispatch': [3, 4, 5, 6, 7, 8, 9],
       'dispatch-error': [3, 4, 5, 6, 7, 8, 9],
