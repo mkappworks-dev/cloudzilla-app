@@ -595,6 +595,18 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
               </div>
             </section>
 
+            <section aria-label="Edits by maintainers" data-when="tab=overview pr=open,draft head=fork,hidden viewer=author">
+              <label class="flex items-center justify-between gap-3 text-[13px] font-medium">Allow edits by maintainers<span class="relative inline-flex h-5 w-9 shrink-0 items-center"><input type="checkbox" role="switch" data-edits aria-describedby="maintainer-edits-note" class="peer sr-only"><span aria-hidden="true" class="absolute inset-0 rounded-full border border-border bg-muted transition-colors peer-checked:bg-success peer-checked:border-success peer-focus-visible:outline-solid peer-focus-visible:outline-2 peer-focus-visible:outline-ring peer-focus-visible:outline-offset-2 peer-disabled:opacity-50 peer-disabled:cursor-not-allowed"></span><span aria-hidden="true" class="absolute left-0.5 h-3.5 w-3.5 rounded-full bg-muted-foreground transition-transform peer-checked:bg-background peer-checked:translate-x-4 peer-disabled:opacity-50"></span></span></label>
+              <p id="maintainer-edits-note" class="mt-1.5 text-xs text-muted-foreground">People who can write to <span class="font-mono wrap-anywhere">mkappworks/cloudzilla</span> can push to <span class="font-mono wrap-anywhere">oauth-scopes</span> in your fork, also by force. <span data-when="head=hidden">Your fork is private: they see its name and this branch, and nothing else in it. </span>It turns off when the pull request closes.</p>
+            </section>
+
+            <section aria-label="Edits by maintainers" data-when="tab=overview pr=open,draft head=fork,hidden viewer=reviewer">
+              <p class="text-[13px] font-medium" data-when="edits=on">Maintainers can edit</p>
+              <p class="mt-1 text-xs text-muted-foreground" data-when="edits=on">You can push to <span class="font-mono wrap-anywhere">daisy/cloudzilla:oauth-scopes</span>.</p>
+              <p class="text-[13px] font-medium" data-when="edits=off">Maintainers can't edit</p>
+              <p class="mt-1 text-xs text-muted-foreground" data-when="edits=off">The author hasn't allowed edits by maintainers.</p>
+            </section>
+
             <section data-when="tab=overview pr=open viewer=reviewer,author">
               <button type="button" data-draft class="inline-flex h-8 w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-input bg-card px-3 text-[13px] font-medium hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm6.5-9.25a2.25 2.25 0 113 2.122V10.5a2.25 2.25 0 11-1.5 0V4.622a2.25 2.25 0 01-1.5-2.122zm2.25-.75a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5z"></path></svg>
@@ -621,7 +633,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
             </div>
           </header>
           <ul class="divide-y divide-border text-[13px]">
-            <li class="px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:items-start max-sm:[&>svg]:mt-0.5"><svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg><span class="flex-1 max-sm:min-w-[calc(100%-27px)]" data-merge-note="behind">3 commits ahead, 2 behind the base branch · Updating the branch is optional<span data-when="head=same" class="block text-[12px] text-muted-foreground mt-0.5">Update branch merges <span class="font-mono">main</span> into <span class="font-mono">daisy/oauth-scopes</span>.</span></span><button type="button" data-when="head=same" class="h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent shrink-0 max-sm:ml-[27px]">Update branch</button></li>
+            <li class="px-5 py-3 flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:items-start max-sm:[&>svg]:mt-0.5"><svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg><span class="flex-1 max-sm:min-w-[calc(100%-27px)]" data-merge-note="behind">3 commits ahead, 2 behind the base branch · Updating the branch is optional<span data-when="head=same" class="block text-[12px] text-muted-foreground mt-0.5">Update branch merges <span class="font-mono">main</span> into <span class="font-mono">daisy/oauth-scopes</span>.</span><span data-when="head=fork,hidden edits=on" class="block text-[12px] text-muted-foreground mt-0.5">Update branch merges <span class="font-mono">main</span> into <span class="font-mono">daisy/oauth-scopes</span>.</span></span><button type="button" data-when="head=same" class="h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent shrink-0 max-sm:ml-[27px]">Update branch</button><button type="button" data-when="head=fork,hidden edits=on" class="h-7 px-2.5 text-[12px] rounded-md border border-input bg-card hover:bg-accent shrink-0 max-sm:ml-[27px]">Update branch</button></li>
             <li class="px-5 py-3 flex items-center gap-3" data-when="ci=none" data-merge-note="no-checks"><svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span class="flex-1">No checks configured for this repository</span></li>
             <li data-when="ci=failure" class="px-5 py-3 flex items-center gap-3" data-merge-note="other-checks"><svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg><span class="flex-1"><a href="pr_checks.html" class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">1 of 2 other checks failed</a> · Not required to merge</span></li>
             <li data-when="ci=running" class="px-5 py-3 flex items-center gap-3" data-merge-note="other-checks"><svg class="text-muted-foreground shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5M12 8h.01"></path></svg><span class="flex-1"><a href="pr_checks.html" class="font-medium underline underline-offset-2 decoration-muted-foreground/50 hover:decoration-foreground">1 of 2 other checks still running</a> · Not required to merge</span></li>
@@ -680,7 +692,7 @@ Reviewers: this is the first time we&#x27;re enforcing scopes, so the middleware
           </button>
               </div>
             </div>
-            <span data-when="head=fork,hidden" class="text-[12px] text-muted-foreground">The head branch is behind and lives in another repository: update it there.</span>
+            <span data-when="head=fork,hidden edits=off" class="text-[12px] text-muted-foreground">The head branch is behind and lives in another repository: update it there.</span>
             <button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Close pull request</button>
           </footer>
           </section>
@@ -1180,7 +1192,11 @@ git merge --ff-only origin/daisy/oauth-scopes &amp;&amp; git rebase --onto origi
               <a href="pr_conflicts.html" class="h-8 px-3 inline-flex items-center text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Resolve conflicts</a>
               <p class="text-[12px] text-muted-foreground">Fix them here and commit one merge of <span class="font-mono text-foreground">main</span> into <span class="font-mono text-foreground">daisy/oauth-scopes</span>.</p>
             </div>
-            <p data-when="head=fork,hidden" class="text-[12px] text-muted-foreground">The head branch is in a fork, which Cloudzilla never writes to, so the conflicts can't be resolved here.</p>
+            <div data-when="head=fork,hidden edits=on viewer=reviewer,author" class="flex flex-wrap items-center gap-3">
+              <a href="pr_conflicts.html" class="h-8 px-3 inline-flex items-center text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Resolve conflicts</a>
+              <p class="text-[12px] text-muted-foreground">Fix them here and commit one merge of <span class="font-mono text-foreground">main</span> into <span class="font-mono text-foreground">daisy/oauth-scopes</span>.</p>
+            </div>
+            <p data-when="head=fork,hidden edits=off" class="text-[12px] text-muted-foreground">The head branch is in a fork that doesn't allow edits by maintainers, so the conflicts can't be resolved here.</p>
                   <div class="flex flex-col gap-1">
                     <p class="text-[12px] font-medium">13 conflicting files</p>
                     <ul class="text-[12px] font-mono flex flex-col gap-0.5">
@@ -1341,7 +1357,11 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
               <a href="pr_conflicts.html" class="h-8 px-3 inline-flex items-center text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Resolve conflicts</a>
               <p class="text-[12px] text-muted-foreground">Fix them here and commit one merge of <span class="font-mono text-foreground">main</span> into <span class="font-mono text-foreground">daisy/oauth-scopes</span>.</p>
             </div>
-            <p data-when="head=fork,hidden" class="text-[12px] text-muted-foreground">The head branch is in a fork, which Cloudzilla never writes to, so the conflicts can't be resolved here.</p>
+            <div data-when="head=fork,hidden edits=on viewer=reviewer,author" class="flex flex-wrap items-center gap-3">
+              <a href="pr_conflicts.html" class="h-8 px-3 inline-flex items-center text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Resolve conflicts</a>
+              <p class="text-[12px] text-muted-foreground">Fix them here and commit one merge of <span class="font-mono text-foreground">main</span> into <span class="font-mono text-foreground">daisy/oauth-scopes</span>.</p>
+            </div>
+            <p data-when="head=fork,hidden edits=off" class="text-[12px] text-muted-foreground">The head branch is in a fork that doesn't allow edits by maintainers, so the conflicts can't be resolved here.</p>
                   <div class="flex flex-col gap-1">
                     <p class="text-[12px] font-medium">13 conflicting files</p>
                     <ul class="text-[12px] font-mono flex flex-col gap-0.5">
@@ -1926,6 +1946,13 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
     <button type="button" data-mock-set="head=hidden" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">A private fork</button>
     </div>
   </div>
+  <div role="group" aria-label="Maintainer edits" data-when="head=fork,hidden" class="flex max-sm:flex-col gap-1.5">
+    <span class="w-28 shrink-0 sm:leading-7">Maintainer edits</span>
+    <div class="flex flex-wrap gap-1.5">
+    <button type="button" data-mock-set="edits=off" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Off</button>
+    <button type="button" data-mock-set="edits=on" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Allowed</button>
+    </div>
+  </div>
   <div role="group" aria-label="Visibility" class="flex max-sm:flex-col gap-1.5">
     <span class="w-28 shrink-0 sm:leading-7">Visibility</span>
     <div class="flex flex-wrap gap-1.5">
@@ -2204,7 +2231,7 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
   });
 
   var importedAs = new URLSearchParams(location.search).get('author'), importedMine = importedAs === 'offered' || importedAs === 'claimed';
-  var state = { tab: 'overview', ci: 'success', pr: 'open', merge: 'stack', viewer: importedMine ? 'author' : 'reviewer', manage: 'no', head: 'same', pending: 'no', branch: 'delete', restack: 'resolve', desc: 'short', review: 'changed', size: 'few', pull: '341', vis: 'visible' };
+  var state = { tab: 'overview', ci: 'success', pr: 'open', merge: 'stack', viewer: importedMine ? 'author' : 'reviewer', manage: 'no', head: 'same', edits: 'off', pending: 'no', branch: 'delete', restack: 'resolve', desc: 'short', review: 'changed', size: 'few', pull: '341', vis: 'visible' };
   var headLabels = { same: 'daisy/oauth-scopes', fork: 'daisy/cloudzilla:oauth-scopes', hidden: 'a fork' };
   var pulls = {
     340: { title: 'Scopes table and model', head: 'daisy/scopes-table', pr: 'open', review: 'current', commits: 2, files: 3, added: 58, removed: 0, body: 'Adds the <code>access_token_scopes</code> table and the scope model that the rest of this Stack builds on. Nothing reads the scopes yet.' },
@@ -2333,7 +2360,7 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
     czPullComment.use(state.pull);
     text('#pr-title-text, [data-pull-title]', pull.title);
     text('[data-base-label]', below ? pulls[below].head : 'main');
-    text('[data-head-label]', state.pull === '341' ? headLabels[state.head] : pull.head);
+    text('[data-head-label]', state.pull === '341' ? headLabels[state.head === 'hidden' && state.edits === 'on' && state.viewer !== 'readonly' ? 'fork' : state.head] : pull.head);
     text('[data-branch]', pull.head);
     text('[data-pull-commits]', pull.commits + (pull.commits === 1 ? ' commit' : ' commits'));
     text('[data-n=commits]', pull.commits);
@@ -2357,6 +2384,7 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
     });
     document.querySelector('[data-private-badge]').innerHTML = czPrivate.badge;
     czPrivate.viewer = state.viewer === 'author' ? 'creator' : 'invited';
+    document.querySelector('[data-edits]').checked = state.edits === 'on';
     syncPublish();
     document.dispatchEvent(new Event('mock:state'));
     document.querySelectorAll('[data-tab]').forEach(function (a) {
@@ -2437,6 +2465,7 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
   document.querySelectorAll('[data-ready]').forEach(function (b) { b.addEventListener('click', function () { setPr('open'); }); });
   document.querySelectorAll('[data-reopen]').forEach(function (b) { b.addEventListener('click', function () { setPr('open'); }); });
   document.querySelectorAll('[data-close-pull]').forEach(function (b) { b.addEventListener('click', function () { setPr('closed'); }); });
+  document.querySelector('[data-edits]').addEventListener('change', function () { location.hash = hash({ edits: this.checked ? 'on' : 'off' }); });
   document.querySelectorAll('[data-draft]').forEach(function (b) { b.addEventListener('click', function () { setPr('draft'); }); });
   window.addEventListener('hashchange', function () {
     var toBox = location.hash === '#merge-box';

@@ -78,6 +78,7 @@
                 <div class="relative"><select data-select-menu id="head_repo" name="head_repo" class="appearance-none flex w-full rounded-md border border-input bg-field pr-8 py-1 shadow-xs disabled:cursor-not-allowed h-auto min-h-9 text-sm font-mono [&>span]:whitespace-normal [&>span]:wrap-anywhere pl-3">
                   <option value="" selected>mkappworks/cloudzilla</option>
                   <option value="daisy/cloudzilla">daisy/cloudzilla</option>
+                  <option value="daisy/cloudzilla-internal">daisy/cloudzilla-internal</option>
                 </select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
               </div>
               <div class="flex flex-col gap-1.5">
@@ -282,6 +283,14 @@
           <p class="text-xs text-muted-foreground">Markdown is supported. <kbd class="font-mono text-xs px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues and pull requests.</p>
         </div>
 
+        <div data-maintainer-edits hidden class="space-y-1">
+          <label data-edits-offer class="flex w-fit items-center gap-2 text-sm font-medium"><input type="checkbox" name="allow_maintainer_edits" value="true" aria-describedby="maintainer-edits-note" class="h-4 w-4 shrink-0">Allow edits by maintainers</label>
+          <p id="maintainer-edits-note" class="text-xs text-muted-foreground">
+            <span data-edits-offer>People who can write to <span class="font-mono">mkappworks/cloudzilla</span> can push to <span data-edits-branch class="font-mono"></span>, also by force. <span data-edits-private hidden>Your fork is private: they will see its name and this branch, and nothing else in it.</span></span>
+            <span data-edits-default hidden>To allow edits by maintainers, open it from a branch other than your fork's default branch.</span>
+          </p>
+        </div>
+
         <p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Required</p>
 
         <div class="flex flex-wrap items-center gap-3 pt-2">
@@ -334,7 +343,8 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
   // "(missing)" choice with the error under its picker until another is picked; opening with #listfail is a branch
   // listing that failed, which blocks the buttons until Retry; #norepo is a repository with no branches, whose card
   // links to the push instructions; #loadfail is a listing that failed before the form was drawn; #nohead is a
-  // repository whose branches add nothing to the base, so none is picked. Choosing daisy/scope-badges as the base draws
+  // repository whose branches add nothing to the base, so none is picked; #fork, #privatefork and #forkmain take
+  // the head from a fork, a private fork and a fork's default branch. Choosing daisy/scope-badges as the base draws
   // the Stack this pull request will join in the sidebar; daisy/oauth-scopes doesn't, because #341 already has a Child.
   (function () {
     var base = document.getElementById('base_branch');
@@ -415,6 +425,11 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
       showCompareOnly(!listfail);
       document.querySelectorAll('[data-base-label]').forEach(function (el) { el.textContent = (headRepo.value ? 'mkappworks/cloudzilla:' : '') + base.value; });
       document.querySelector('[data-base-name]').textContent = base.value;
+      document.querySelector('[data-maintainer-edits]').hidden = !headRepo.value || !head.value;
+      document.querySelectorAll('[data-edits-offer]').forEach(function (el) { el.hidden = head.value === 'main'; });
+      document.querySelector('[data-edits-default]').hidden = head.value !== 'main';
+      document.querySelector('[data-edits-branch]').textContent = head.value;
+      document.querySelector('[data-edits-private]').hidden = headRepo.value !== 'daisy/cloudzilla-internal';
       drawStack(!reason && !headRepo.value && stackHeads.indexOf(head.value) < 0 && stacks[base.value]);
       document.querySelectorAll('[data-needs-commits]').forEach(function (b) { b.disabled = !!reason; b.title = reason; });
       var out = document.getElementById('pr-submit-reason');
@@ -432,6 +447,11 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
     });
     headRepo.addEventListener('change', sync);
     document.querySelector('[data-retry]').addEventListener('click', function () { listfail = false; sync(); });
+    if (/^#(fork|privatefork|forkmain)$/.test(location.hash)) {
+      headRepo.value = location.hash === '#privatefork' ? 'daisy/cloudzilla-internal' : 'daisy/cloudzilla';
+      if (location.hash === '#forkmain') { base.value = 'daisy/scope-badges'; head.value = 'main'; }
+      sync();
+    }
     if (location.hash === '#listfail') { listfail = true; sync(); }
     if (location.hash === '#norepo' || location.hash === '#loadfail') {
       document.querySelector(location.hash === '#norepo' ? '[data-norepo]' : '[data-loadfail]').hidden = false;
