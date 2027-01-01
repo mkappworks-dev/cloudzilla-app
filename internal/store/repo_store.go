@@ -147,9 +147,10 @@ func insertRepo(ctx context.Context, db queryRower, r *model.Repository, fill ti
 		   DELETE FROM repo_aliases WHERE lower(owner_name) = lower($2) AND lower(name) = lower($5)
 		 ), `+namedOwnerCTE+`
 		 INSERT INTO repositories (owner_id, owner_name, org_id, created_by, name, description, private, default_branch, created_at, updated_at, number_floor, filling_until)
-		 SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9::timestamptz, $10::timestamptz, $11, NOW() + make_interval(secs => NULLIF($12::float8, 0)) WHERE `+namedOwnerCond+` RETURNING id`,
+		 SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9::timestamptz, $10::timestamptz, $11, NOW() + make_interval(secs => NULLIF($12::float8, 0)) WHERE `+namedOwnerCond+`
+		 RETURNING id, allow_issues, allow_discussions, allow_projects, allow_wiki, allow_code_navigation`,
 		nullID(r.OwnerID), r.OwnerName, nullID(r.OrgID), nullID(r.CreatedBy), r.Name, r.Description, r.Private, r.DefaultBranch, now, now, r.NumberFloor, fill.Seconds(),
-	).Scan(&r.ID)
+	).Scan(&r.ID, &r.AllowIssues, &r.AllowDiscussions, &r.AllowProjects, &r.AllowWiki, &r.AllowCodeNavigation)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrUserRenamed
 	}
