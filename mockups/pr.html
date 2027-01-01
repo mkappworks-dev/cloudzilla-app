@@ -1428,17 +1428,18 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
       </div>
       <div data-when="pr=merged viewer=reviewer,author branch=delete head=same" class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
         <p class="text-[13px] text-muted-foreground">This pull request is merged. The <span class="font-mono text-foreground">daisy/oauth-scopes</span> branch can be deleted. <a href="commit.html" class="font-mono text-foreground hover:underline">3f9a1c2</a></p>
-        <button type="button" data-delete-branch class="inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Delete branch</button>
+        <div class="flex flex-wrap items-center gap-2"><button type="button" data-apply="pull" class="inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Revert</button><button type="button" data-delete-branch class="inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Delete branch</button></div>
       </div>
       <div data-when="pr=merged viewer=reviewer,author branch=restore head=same" class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
         <p class="text-[13px] text-muted-foreground">This pull request is merged. The <span class="font-mono text-foreground">daisy/oauth-scopes</span> branch was deleted. <a href="commit.html" class="font-mono text-foreground hover:underline">3f9a1c2</a></p>
-        <button type="button" data-restore-branch class="inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Restore branch</button>
+        <div class="flex flex-wrap items-center gap-2"><button type="button" data-apply="pull" class="inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Revert</button><button type="button" data-restore-branch class="inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Restore branch</button></div>
       </div>
       <div data-when="pr=merged viewer=readonly head=same" class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
         <p class="text-[13px] text-muted-foreground">This pull request is merged. <a href="commit.html" class="font-mono text-foreground hover:underline">3f9a1c2</a></p>
       </div>
       <div data-when="pr=merged head=fork,hidden" class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
         <p class="text-[13px] text-muted-foreground">This pull request is merged. <a href="commit.html" class="font-mono text-foreground hover:underline">3f9a1c2</a></p>
+        <div data-when="viewer=reviewer,author"><button type="button" data-apply="pull" class="inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Revert</button></div>
       </div>
       <div data-when="pr=closed viewer=reviewer,author" class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-border bg-card px-4 py-3">
         <p class="text-[13px] text-muted-foreground">This pull request is closed.</p>
@@ -1509,6 +1510,16 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
             merged this pull request
             <span class="text-foreground font-medium">(3 commits)</span>
             <time class="ml-1" datetime="2026-05-14">May 14, 2026</time>
+          </p>
+        </div>
+      </li>
+      <li data-when="pr=merged" data-reverted class="text-[13px] text-muted-foreground">
+        <span class="cz-timeline-icon text-muted-foreground bg-muted" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M4 9h10a6 6 0 010 12h-3"></path></svg></span>
+        <div class="flex-1 min-w-0">
+          <p class="text-sm text-muted-foreground">
+            <a href="profile.html" class="font-medium text-foreground hover:text-primary">daisy</a>
+            opened <a href="pr.html" class="font-mono text-foreground hover:underline">#351</a> to revert this
+            <time class="ml-1" datetime="2026-05-15">May 15, 2026</time>
           </p>
         </div>
       </li>
@@ -2843,5 +2854,6 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
 <script src="/assets/field-validation.js"></script>
 <script src="identity-dialog.js"></script>
 <script src="deletion.js"></script>
+<script src="commit-actions.js"></script>
 </body>
 </html>
