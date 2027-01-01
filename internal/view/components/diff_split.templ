@@ -8,24 +8,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
-templ DiffWholeTable(label string, hunks []service.DiffHunk) {
-	<div class="hl overflow-x-auto focus-visible:-outline-offset-2" tabindex="0" role="region" aria-label={ label }>
-		<table class="w-full border-collapse text-xs font-mono">
-			<tbody>
-				for _, hunk := range hunks {
-					<tr><td colspan="2" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">{ hunk.Header }</td></tr>
-					for _, line := range hunk.Lines {
-						<tr class={ templ.KV("bg-diff-add", line.Type == "add"), templ.KV("bg-diff-del", line.Type == "del") }>
-							<td class="w-12 text-right pr-2 text-muted-foreground select-none border-r border-border py-0.5 align-top">{ strconv.Itoa(DiffLineNum(line)) }</td>
-							<td class={ "diff-code pl-3 pr-4 py-0.5 whitespace-pre", templ.KV("text-success", line.Type == "add" && line.HTML == ""), templ.KV("text-destructive", line.Type == "del" && line.HTML == ""), templ.KV("text-foreground/85", line.Type != "add" && line.Type != "del" && line.HTML == "") }>@DiffCode(line.Type, line.Content, line.HTML)</td>
-						</tr>
-					}
-				}
-			</tbody>
-		</table>
-	</div>
-}
-
 templ SplitCell(c DiffSplitCell, right bool) {
 	if !c.Present {
 		<td class="w-12 bg-muted/30 border-r border-border"></td>
@@ -39,44 +21,6 @@ templ SplitCell(c DiffSplitCell, right bool) {
 		</td>
 		<td class={ "diff-code pl-3 pr-4 py-0.5 whitespace-pre overflow-hidden", templ.KV("border-l border-border", right), templ.KV("bg-diff-add", c.Type == "add"), templ.KV("bg-diff-del", c.Type == "del"), templ.KV("text-success", c.Type == "add" && c.HTML == ""), templ.KV("text-destructive", c.Type == "del" && c.HTML == ""), templ.KV("text-foreground/85", c.Type == "ctx" && c.HTML == "") }>@DiffCode(c.Type, c.Content, c.HTML)</td>
 	}
-}
-
-
-templ DiffSplitTable(f service.FileDiff) {
-	if f.IsNew || f.IsDelete {
-		@DiffWholeTable("Changes to "+f.DisplayPath(), f.Hunks)
-	} else {
-		<div class="hl split-scroll overflow-x-auto">
-			<div class="split-track font-mono text-xs">
-				<table class="w-full table-fixed border-collapse text-xs font-mono">
-					<colgroup>
-						<col class="w-14"/>
-						<col/>
-						<col class="w-14"/>
-						<col/>
-					</colgroup>
-					<tbody>
-						for _, hunk := range f.Hunks {
-							<tr><td colspan="4" class="bg-primary/5 text-muted-foreground px-4 py-1 select-none border-y border-border">{ hunk.Header }</td></tr>
-							for _, row := range DiffSplitRows(hunk.Lines) {
-								<tr class={ templ.KV("ws-only", row.WSOnly) }>
-									@SplitCell(row.Left, false)
-									@SplitCell(row.Right, true)
-								</tr>
-							}
-						}
-					</tbody>
-				</table>
-			</div>
-		</div>
-	}
-}
-
-func DiffLineNum(line service.DiffLine) int {
-	if line.Type == "del" {
-		return line.OldNum
-	}
-	return line.NewNum
 }
 
 type DiffSplitCell struct {

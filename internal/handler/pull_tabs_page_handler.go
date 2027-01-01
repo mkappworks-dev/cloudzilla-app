@@ -327,22 +327,14 @@ func (h *Handler) PagePullFiles(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Anchor index must match the pr_files template's section id="diff-N" — both
-	// iterate Diff.Files in order, so sidebar links resolve to the right section.
-	tree := make([]components.DiffFileTreeItem, 0, len(diff.Files))
-	for i, f := range diff.Files {
-		tree = append(tree, components.DiffFileTreeItem{
-			Path:       f.DisplayPath(),
-			Anchor:     fmt.Sprintf("diff-%d", i),
-			Added:      f.Added,
-			Deleted:    f.Deleted,
-			Unresolved: unresolvedByPath[f.DisplayPath()],
-			Threads:    threadsByPath[f.DisplayPath()],
-			Kind:       fileKind(f),
-			View:       viewStateName(fileViews[f.DisplayPath()]),
-			Conflict:   conflicts[f.DisplayPath()],
-			Since:      since[f.DisplayPath()],
-		})
+	tree := components.DiffTreeItems(diff.Files)
+	for i := range tree {
+		item := &tree[i]
+		item.Unresolved = unresolvedByPath[item.Path]
+		item.Threads = threadsByPath[item.Path]
+		item.View = viewStateName(fileViews[item.Path])
+		item.Conflict = conflicts[item.Path]
+		item.Since = since[item.Path]
 	}
 
 	commentsByThread := map[int64][]RenderedLineComment{}
@@ -548,20 +540,6 @@ func checkCounts(statuses []model.CommitStatus) (total, passed int) {
 		}
 	}
 	return len(statuses), passed
-}
-
-func fileKind(f service.FileDiff) string {
-	switch {
-	case f.Since != nil && f.Since.Dropped:
-		return "dropped"
-	case f.IsNew:
-		return "added"
-	case f.IsDelete:
-		return "deleted"
-	case f.OldPath != f.NewPath:
-		return "renamed"
-	}
-	return "modified"
 }
 
 func viewStateName(s service.FileViewState) string {

@@ -85,7 +85,7 @@ templ PullNew(data view.PullNewData) {
 								</div>
 							</div>
 							if data.Preview != nil {
-								@pullCompareSummary(data.Preview, false)
+								@pullCompareSummary(data.Preview)
 							} else {
 								<div id="compare-summary"></div>
 							}

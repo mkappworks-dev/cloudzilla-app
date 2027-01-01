@@ -449,7 +449,9 @@ type PullCompareData struct {
 	Base      string
 	BaseLabel string
 	HeadLabel string
-	NoHead    bool
+	// HeadOwner and HeadRepoName are the repository that holds the head, which is a fork's for a fork's branch.
+	HeadOwner, HeadRepoName string
+	NoHead                  bool
 	// ListFailed means a repository's branches couldn't be listed, so no branch is claimed missing and no comparison is
 	// attempted.
 	ListFailed bool

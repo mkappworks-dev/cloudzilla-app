@@ -9,24 +9,27 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 )
 
-func TestPullCompareFragment_DiffWithHiddenLinesRendersWithoutExpanders(t *testing.T) {
+func TestPullCompareFragment_HiddenLinesExpandThroughTheHeadsRepository(t *testing.T) {
+	f := expandableFile()
+	f.NewCommit = strings.Repeat("c", 40)
 	data := &view.PullCompareData{
-		Owner: "acme", RepoName: "widgets", Base: "main", HeadLabel: "feature",
+		Owner: "acme", RepoName: "widgets", Base: "main", HeadLabel: "daisy/widgets:feature", HeadOwner: "daisy", HeadRepoName: "widgets",
 		Comparison: &service.Comparison{
 			TotalCommits: 1,
-			Diff:         &service.PRDiffResult{Files: []service.FileDiff{expandableFile()}},
+			Diff:         &service.PRDiffResult{Files: []service.FileDiff{f}},
 		},
 	}
 
 	out := renderHTML(t, PullCompareFragment(data))
 
-	if strings.Contains(out, "diff-expander") {
-		t.Errorf("a pull request that doesn't exist yet has nothing to expand against:\n%s", out)
+	if got := len(expanders(t, out)); got != 3 {
+		t.Errorf("got %d expander rows, want 3:\n%s", got, out)
 	}
-	for _, header := range []string{"@@ -8,6 +8,7 @@", "@@ -37,7 +38,7 @@"} {
-		if !strings.Contains(out, header) {
-			t.Errorf("hunk header %q missing:\n%s", header, out)
-		}
+	if strings.Count(out, `hx-get="/fragments/`) != strings.Count(out, `hx-get="/fragments/daisy/widgets/commit/`+f.NewCommit+`/expand?`) {
+		t.Errorf("an expander doesn't read the head's repository at the head commit:\n%s", out)
+	}
+	if strings.Contains(out, `id="diff-root"`) {
+		t.Error("the preview draws the toolbar and the file panel")
 	}
 }
 

@@ -136,7 +136,7 @@
 
   function goTo(line, name, url) {
     var file = line.closest('[data-symbols]');
-    if (window.czPullFiles && file.matches('.diff-file[data-path]')) czPullFiles.reveal(file);
+    if (window.czDiffView && file.matches('.diff-file[data-path]')) czDiffView.reveal(file);
     else if (file.tagName === 'DETAILS') file.open = true;
     line.tabIndex = -1;
     line.focus({ preventScroll: true });

@@ -325,7 +325,7 @@ func PullNew(data view.PullNewData) templ.Component {
 					return templ_7745c5c3_Err
 				}
 				if data.Preview != nil {
-					templ_7745c5c3_Err = pullCompareSummary(data.Preview, false).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = pullCompareSummary(data.Preview).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
