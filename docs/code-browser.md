@@ -429,6 +429,21 @@ the list of checks. A commit without checks has no button.
 An inline script cuts a commit message body to five lines and adds **Show more**. It leaves a body alone when that would
 hide fewer than two lines. Without JavaScript the body is whole.
 
+### Git note
+
+The page shows the commit's [Git note](https://git-scm.com/docs/git-notes) in a card of its own, below the title. Push
+notes with `git push origin refs/notes/commits`. `CodeService.GetVerifiedCommit` reads the note at the tip of that ref.
+
+- **Who can write one:** anyone who can push. The card says so, and that the commit's signature doesn't cover it.
+- **Text only:** a note is never rendered as Markdown, and a note that holds a NUL byte shows "This note is binary."
+- **Limits:** the page shows the first 64 KiB, cut between lines where it can. It reads no note over 8 MiB, and no note
+  behind folders over 8 MiB together. Git splits a large folder of notes by itself.
+- **Private branches:** a commit that the viewer can't see answers 404 before any note is read.
+- A note that can't be read is logged, and the page shows without it.
+
+Not supported: writing notes on the web, other refs under `refs/notes/`, and notes in the commit list, `.patch` or the
+API. Imports and mirrors copy branches and tags only, so they leave notes out.
+
 ## Diffs of many files
 
 The commit page, the [compare page](./pr-merge.md#the-compare-page) and a pull request's Files tab draw their diffs with
@@ -472,8 +487,9 @@ shows the new path only, and nothing for a binary file.
 A mode-only change has no flag of its own on `FileDiff` and reads as a modification with `+0 −0`.
 
 A file with more than `view.LargeDiffLines` (400) added plus deleted lines starts collapsed. Its header says "Large
-diff". `DiffPage.WhyCollapsed` holds the reason. Binary and empty diffs never collapse. The diff is still in the page,
-so opening it needs no request. A link to `#diff-N`, in the panel or in the address, opens its file.
+diff". So does a file that [`.gitattributes`](#gitattributes) marks, with a "Generated" or "Diff off" badge instead.
+`DiffPage.StartsCollapsed` decides this. Binary and empty diffs never collapse. The diff is still in the page, so
+opening it needs no request. A link to `#diff-N`, in the panel or in the address, opens its file.
 
 An added or deleted file stays one column in the split layout.
 
@@ -487,6 +503,7 @@ On the commit page, the compare page and the New pull request preview, an expand
 
 - **The commit is a full SHA**, never a branch. An expander therefore keeps working after a push and shows no later
   version's lines.
+- **The highlighting** follows the language that the diff took from `.gitattributes`. The request names it.
 - **The file must still match.** The request names the path and its blob hash, and a wrong hash is a `409`.
 - **Access:** the commit is read through the viewer's `RefView`. A hidden commit, a missing commit and a missing path
   answer the same `404`.
@@ -506,8 +523,8 @@ server table holds them. With storage blocked they work for the visit. The Files
   so there is no "Changed since you viewed".
 - **Comparison:** `cz:compare-viewed` holds the 50 comparisons used last, the newest first. Each is named after both
   repositories and both branches, and stores the old and the new blob of every viewed path. When a push changes either
-  blob, the file opens again with the "Changed since you viewed" pill. A submodule has no blob, so a comparison gives it
-  no Viewed box.
+  blob, the file gets the "Changed since you viewed" pill. It is open again, unless it starts collapsed. A submodule has
+  no blob, so a comparison gives it no Viewed box.
 
 ## Commit patches
 
@@ -622,6 +639,44 @@ Below `lg` the repo home's sidebar follows the whole README. A summary row above
 therefore repeats the latest release, the top three languages and the contributor count, with jumps to their sections.
 Below `sm` the commit count is beside the branch and tag counts, which leaves the latest-commit row to the author, hash
 and age.
+
+### Languages
+
+The language bar counts the bytes of each language at the tip of the default branch, by file extension. Markdown, data
+and configuration files don't count, and neither do `node_modules/`, `vendor/`, `dist/`, `build/` and `target/`.
+[`.gitattributes`](#gitattributes) changes that. The result is cached by commit, so a new commit is counted afresh. A
+push stores the main language, which repository cards show.
+
+## .gitattributes
+
+`internal/gitattributes` reads the `.gitattributes` files of a commit, in every folder. It follows Git's rules: a deeper
+file wins over a shallower one, and a later line over an earlier one. Macros from the root's file and the built-in
+`binary` work.
+
+| Attribute                      | Language bar                                                | Diffs                                     |
+| ------------------------------ | ----------------------------------------------------------- | ----------------------------------------- |
+| `linguist-generated`           | The file doesn't count                                      | The file starts collapsed, as "Generated" |
+| `linguist-vendored`            | The file doesn't count. `-linguist-vendored` makes it count | No effect                                 |
+| `linguist-language=<language>` | The file counts as that language                            | Picks the highlighting                    |
+| `-diff`, `binary`              | No effect                                                   | The file starts collapsed, as "Diff off"  |
+
+- **Which commit:** a pull request or comparison uses the merge base, which its diff starts from. So a pull request
+  can't mark its own files. The commit page uses the commit itself, and the language bar the commit it counts.
+- **Nothing is hidden:** a collapsed file opens to its whole diff. Its lines count, and take comments. On the Files tab
+  it starts open while it has an unresolved conversation, or one on lines that the view doesn't show.
+- **What ignores attributes:** `.patch` and `.diff`, merges, code owners, secret scanning and push rules. They see every
+  change.
+- **Language names:** the language bar takes the languages that it counts by extension, and Bash, Dart, Elixir, Haskell,
+  Lua, PLpgSQL, Scala and Vue, in any case. `SCSS` counts as Sass. It ignores any other name.
+- **Limits:** a file over 512 KiB and a line over 2,048 bytes are ignored. One diff or count takes 10,000 rules, 50,000
+  attributes and a limited amount of work. Past any of these, no file is marked, so nothing starts collapsed.
+- **After the upgrade to v0.15.0**, a repository card keeps its old main language until the next push.
+
+Not supported:
+
+- the attributes `linguist-documentation`, `linguist-detectable`, `diff=<driver>`, `merge`, `text` and `eol`
+- any attribute on the file page, in code navigation, in contributor statistics, or in the code shown with a comment on
+  Conversation
 
 ## Insights
 

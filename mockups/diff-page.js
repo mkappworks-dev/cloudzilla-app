@@ -115,15 +115,18 @@
     return '<div class="hl overflow-x-auto focus-visible:-outline-offset-2" tabindex="0" role="region" aria-label="Changes to ' + esc(f.path) + '"><table class="w-full border-collapse text-xs font-mono"><tbody>' + rows(f, false) + '</tbody></table></div>';
   }
   function body(f) {
-    if (!f.lines) return '<p class="px-4 py-3 text-sm text-muted-foreground">' + (f.kind === 'R' ? 'Renamed. No lines changed.' : 'Binary file not shown.') + '</p>';
+    if (!f.lines) return '<p class="px-4 py-3 text-sm text-muted-foreground">' + (f.kind === 'R' ? 'No lines changed.' : 'Binary file not shown.') + '</p>';
     if (bare) return unified(f);
     if (f.kind === 'A' || f.kind === 'D') return unified(f);
     return '<div class="diff-unified">' + unified(f) + '</div><div class="diff-split"><div class="hl split-scroll overflow-x-auto"><div class="split-track font-mono text-xs"><table class="w-full table-fixed border-collapse text-xs font-mono"><colgroup><col class="w-14"/><col/><col class="w-14"/><col/></colgroup><tbody>' + rows(f, true) + '</tbody></table></div></div></div>';
   }
   function counts(add, del, cls) {
-    return (add ? '<span class="text-success ' + (cls || '') + '">+' + num(add) + '</span>' : '') + (del ? '<span class="text-destructive ' + (cls || 'ml-1') + '">−' + num(del) + '</span>' : '');
+    return (add ? '<span class="text-success ' + (cls || '') + '">+' + num(add) + '</span>' : '') + (add && del ? ' ' : '') + (del ? '<span class="text-destructive ' + (cls === undefined ? 'ml-1' : cls) + '">−' + num(del) + '</span>' : '');
   }
   function name(f) { return f.from ? f.from + ' → ' + f.path : f.path; }
+
+  function isLarge(f) { return f.add + f.del > LARGE && !window.czDiffMark(f.mark); }
+  function startsClosed(f) { return isLarge(f) || !!window.czDiffMark(f.mark); }
 
   function card(f) {
     return '<section id="diff-' + f.i + '" data-path="' + esc(f.path) + '" class="diff-file border border-border bg-card rounded-md overflow-hidden scroll-mt-16">' +
@@ -131,7 +134,8 @@
       '<button type="button" class="diff-file-toggle flex items-center gap-2 min-w-0 max-sm:w-full text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-expanded="true">' +
       svg(11, '<polyline points="6 9 12 15 18 9"></polyline>', 'diff-file-caret shrink-0 text-muted-foreground transition-transform', 2.5) +
       '<span data-name title="' + esc(name(f)) + '" class="diff-file-path font-mono font-medium truncate min-w-0 [direction:rtl]"><bdi>' + esc(name(f)) + '</bdi></span></button>' +
-      (f.add + f.del > LARGE ? '<span class="shrink-0 text-[12px] text-muted-foreground">Large diff<span class="max-sm:hidden"> · ' + num(f.add + f.del) + ' lines</span></span>' : '') +
+      window.czDiffMark(f.mark) +
+      (isLarge(f) ? '<span class="shrink-0 text-[12px] text-muted-foreground">Large diff<span class="max-sm:hidden"> · ' + num(f.add + f.del) + ' lines</span></span>' : '') +
       '<span data-changed hidden class="shrink-0 inline-flex items-center whitespace-nowrap h-[22px] px-2 rounded-full border text-xs font-medium bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/30 max-sm:size-2 max-sm:p-0 max-sm:border-0 max-sm:bg-blue-600 [[hidden]]:hidden"><span class="max-sm:sr-only">Changed since you viewed</span></span>' +
       '<span class="ml-auto font-mono text-xs shrink-0">' + counts(f.add, f.del) + '</span>' +
       (f.kind === 'D' ? '' : '<a href="blob.html" class="text-[12px] text-muted-foreground hover:text-foreground shrink-0">View file →</a>') +
@@ -148,7 +152,7 @@
     return '<li data-path="' + esc(f.path) + '"><a href="#diff-' + f.i + '" title="' + esc(name(f)) + '" class="group/file flex gap-2 rounded-md px-2 ' + (flat ? 'py-2' : 'py-1') + ' hover:bg-accent aria-[current=true]:bg-accent focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-[view=viewed]:[&_[data-name]]:text-foreground/65"' + (flat ? '' : ' style="padding-left:' + (8 + depth * 14) + 'px"') + '>' +
       '<span class="grid h-4 w-3.5 shrink-0 place-items-center">' + svg(14, '<rect x="3" y="3" width="18" height="18" rx="4"></rect>' + k[2], 'group-data-[view=viewed]/file:hidden ' + k[1], 2) + svg(13, '<path d="M20 6L9 17l-5-5"></path>', 'hidden group-data-[view=viewed]/file:block text-muted-foreground', 2.5) + '<span class="sr-only">' + k[0] + '</span></span>' +
       '<span class="min-w-0 flex-1 leading-4"><span class="flex min-w-0 items-center gap-1.5"><span data-name class="truncate text-[13px] font-medium text-foreground">' + esc(f.path.slice(cut)) + '</span><span class="hidden group-data-[view=changed]/file:block size-1.5 shrink-0 rounded-full bg-blue-600 dark:bg-blue-400" title="Changed since you viewed it"></span></span>' +
-      (flat ? '<span class="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground"><span class="min-w-0 flex-1 truncate text-left font-mono [direction:rtl]"><bdi>' + esc(f.path.slice(0, cut)) + '</bdi></span><span class="shrink-0 font-mono">' + counts(f.add, f.del) + '</span></span>' : '') + '</span></a></li>';
+      (flat ? '<span class="mt-0.5 flex items-center gap-2 text-[11px] text-muted-foreground"><span class="min-w-0 flex-1 truncate text-left font-mono [direction:rtl]"><bdi>' + esc(f.path.slice(0, cut)) + '</bdi></span><span class="shrink-0 font-mono">' + counts(f.add, f.del, '') + '</span></span>' : '') + '</span></a></li>';
   }
   function tree(list, base, depth) {
     var folders = {}, out = '';
@@ -178,7 +182,7 @@
     var add = 0, del = 0;
     data.files.forEach(function (f) { add += f.add; del += f.del; });
     return '<section class="relative flex flex-wrap items-center justify-between max-sm:justify-start gap-x-3 max-sm:gap-x-1.5 gap-y-2 min-w-0 lg:col-span-2 in-data-wide:mx-auto in-data-wide:w-full in-data-wide:max-w-[1352px]" aria-label="Diff view">' +
-      '<p class="text-[13px] text-muted-foreground max-sm:w-full"><span class="font-medium text-foreground">' + data.files.length + ' files changed</span> <span class="ml-1 font-mono text-xs">' + counts(add, del) + '</span></p>' +
+      '<p class="text-[13px] text-muted-foreground max-sm:w-full"><span class="font-medium text-foreground">' + data.files.length + ' files changed</span> <span class="ml-1 font-mono text-xs">' + counts(add, del, '') + '</span></p>' +
       '<div class="flex flex-wrap items-center gap-1.5"><button type="button" id="diff-files-phone-toggle" aria-expanded="false" aria-controls="diff-files-outline" class="sm:hidden text-muted-foreground aria-expanded:bg-accent aria-expanded:text-foreground ' + BUTTON + '">Files' + svg(12, DOWN, '', 1.5) + '</button>' +
       '<button type="button" data-symbol-find aria-haspopup="dialog" title="Find symbol (s)" class="' + BUTTON + ' max-sm:w-8 max-sm:justify-center max-sm:px-0">' + svg(13, '<path d="M8 4c-2 0-3 1-3 3v2c0 1.5-1 3-2 3 1 0 2 1.5 2 3v2c0 2 1 3 3 3M16 4c2 0 3 1 3 3v2c0 1.5 1 3 2 3-1 0-2 1.5-2 3v2c0 2-1 3-3 3"></path>', 'text-muted-foreground') + '<span class="max-sm:sr-only">Find symbol</span></button>' +
       '<div id="diff-view-menu" class="sm:relative max-sm:-order-1"><button type="button" aria-haspopup="menu" aria-expanded="false" class="' + BUTTON + '">' + svg(13, '<path d="M3 7h9M18 7h3M3 17h3M12 17h9"></path><circle cx="15" cy="7" r="2.5"></circle><circle cx="9" cy="17" r="2.5"></circle>', 'text-muted-foreground') + 'View' + svg(12, DOWN, '', 1.5) + '</button>' +
@@ -202,7 +206,7 @@
 
   if (bare) {
     mount.innerHTML = data.files.map(function (f) {
-      return '<details id="diff-' + f.i + '" class="rounded-md border border-border overflow-hidden bg-card" open><summary class="px-3 py-2 bg-muted/40 flex items-center gap-2 text-[12.5px] cursor-pointer"><span class="font-mono font-medium truncate min-w-0 [direction:rtl]"><bdi>' + esc(name(f)) + '</bdi></span><span class="ml-auto font-mono text-xs shrink-0">' + counts(f.add, f.del) + '</span></summary><div class="diff-file-body border-t border-border">' + body(f) + '</div></details>';
+      return '<details id="diff-' + f.i + '" class="rounded-md border border-border overflow-hidden bg-card"' + (startsClosed(f) ? '' : ' open') + '><summary class="px-3 py-2 bg-muted/40 flex items-center gap-2 text-[12.5px] cursor-pointer"><span class="font-mono font-medium truncate min-w-0 [direction:rtl]"><bdi>' + esc(name(f)) + '</bdi></span>' + window.czDiffMark(f.mark) + '<span class="ml-auto font-mono text-xs shrink-0">' + counts(f.add, f.del) + '</span></summary><div class="diff-file-body border-t border-border">' + body(f) + '</div></details>';
     }).join('');
   } else {
     mount.innerHTML = '<div id="diff-root" data-view="split" class="in-data-wide:mx-[calc(50%-50vw+1.5rem)] grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[280px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] gap-4 max-sm:gap-3">' + toolbar() + panel() +
@@ -240,7 +244,7 @@
     s.querySelector('[data-changed]').hidden = view !== 'changed';
     s.querySelector('[data-name]').classList.toggle('text-muted-foreground', view === 'viewed');
     links(s).forEach(function (a) { a.dataset.view = view; });
-    collapse(s, view === 'viewed');
+    collapse(s, view === 'viewed' || view === 'changed' && startsClosed(data.files[sections.indexOf(s)]));
     var n = sections.filter(function (x) { return viewed[x.id] === 'viewed'; }).length;
     el('diff-viewed-count').textContent = n + ' of ' + sections.length + ' viewed';
     el('diff-viewed-bar').style.width = n * 100 / sections.length + '%';
@@ -250,10 +254,11 @@
     sections.forEach(function (s, j) { s.toggleAttribute('data-active', j === i); links(s).forEach(function (a) { a.setAttribute('aria-current', j === i); }); });
     el('diff-file-position').textContent = 'File ' + (i + 1) + ' of ' + sections.length;
     root.querySelectorAll('[data-step]').forEach(function (b) { b.disabled = !sections[i + +b.dataset.step]; });
+    if ('single' in root.dataset && viewed[sections[i].id] !== 'viewed') collapse(sections[i], false);
   }
   function check(id, on) { el(id).setAttribute('aria-checked', on); }
   function view(v) { root.dataset.view = v; check('diff-view-unified', v === 'unified'); check('diff-view-split', v === 'split'); }
-  function single(on) { root.toggleAttribute('data-single', on); el('diff-file-nav').hidden = !on; check('diff-single-file', on); }
+  function single(on) { root.toggleAttribute('data-single', on); el('diff-file-nav').hidden = !on; check('diff-single-file', on); activate(nav.active); }
   function wrap(on) { root.classList.toggle('wrap-lines', on); if (window.czDiffWrap) window.czDiffWrap(); check('diff-wrap-toggle', on); }
   function wide(on) { document.documentElement.toggleAttribute('data-wide', on); check('diff-wide-toggle', on); }
   function layout(l) {
@@ -302,7 +307,7 @@
   wrap(matchMedia('(width < 40rem)').matches);
   wide(state.wide === 'on');
   layout(nav.layout);
-  sections.forEach(function (s, i) { mark(s, ''); if (data.files[i].add + data.files[i].del > LARGE) collapse(s, true); });
+  sections.forEach(function (s, i) { mark(s, ''); if (startsClosed(data.files[i])) collapse(s, true); });
   if (state.viewed) { mark(sections[0], 'viewed'); if (state.viewed === 'changed') mark(sections[1], 'changed'); }
   if (state.ws === 'hide') toggles['diff-ws-toggle']();
   activate(0);

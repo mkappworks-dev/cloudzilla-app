@@ -973,7 +973,9 @@ answered `200` with its metadata only. `content` is then empty, `encoding` is `"
 first, at most 250. `files` is the diff from the merge base, at most 300 entries. The totals count all of them. A
 missing `...` is `400`. Here and on `/commits/:ref`, a file [too large to compare](./code-browser.md#large-diffs) has
 `too_large: true` and is in no count. The answer then has `too_large: true` too, as its totals are too low. Both are
-left out otherwise. A diff too large to count is `422`.
+left out otherwise. A diff too large to count is `422`. `generated: true` says that
+[`.gitattributes`](./code-browser.md#gitattributes) marks the file as `linguist-generated`, and it is left out
+otherwise.
 
 `:head` is a branch of the repository, or `owner/name:branch` of a repository in its fork network that the caller can
 read. `owner/name:` alone is that repository's default branch. The fork is read where it is and nothing is copied. A

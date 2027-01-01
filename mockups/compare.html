@@ -46,8 +46,10 @@
           </div>
           <div class="flex-1 min-w-[10rem] max-lg:min-w-0 space-y-1.5">
             <label for="head_branch" class="block text-[12px] font-medium text-muted-foreground">Head branch</label>
-            <div data-when="state=ok,empty,nonetwork,unavailable" class="relative"><select data-select-menu id="head_branch" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs font-mono"><option>main</option><option selected>daisy/oauth-scopes</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
-            <div data-when="state=nohead" class="relative"><select data-select-menu id="head_branch" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs font-mono"><option value="" selected disabled>Choose a branch</option><option>main</option><option>daisy/oauth-scopes</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+            <div>
+              <div data-when="state=ok,empty,nonetwork,unavailable" class="relative"><select data-select-menu id="head_branch" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs font-mono"><option>main</option><option selected>daisy/oauth-scopes</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+              <div data-when="state=nohead" class="relative"><select data-select-menu id="head_branch" class="appearance-none flex h-9 w-full rounded-md border border-input bg-field pl-3 pr-8 py-1 text-sm shadow-xs font-mono"><option value="" selected disabled>Choose a branch</option><option>main</option><option>daisy/oauth-scopes</option></select><svg class="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-muted-foreground" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg></div>
+            </div>
           </div>
         </div>
         <a data-when="state=ok,empty,nonetwork,unavailable" href="compare.html" class="h-9 px-3 inline-flex items-center gap-1.5 text-[13px] border border-input bg-card rounded-md hover:bg-accent shrink-0" title="Compare the other way round">
@@ -81,7 +83,7 @@
         </ol></div>
         </details>
         <div class="ml-auto flex items-center gap-2" data-when="viewer=writer">
-          <a href="pull_new.html" class="h-8 px-3 inline-flex items-center text-[13px] rounded-md font-medium bg-primary text-primary-foreground hover:bg-primary/90">Create pull request</a>
+          <a href="pull_new.html" class="inline-flex h-9 items-center justify-center gap-1.5 rounded-md px-4 text-sm font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90">Create pull request</a>
         </div>
         <p data-when="viewer=reader,visitor,anon,banned" class="ml-auto text-[12px] text-muted-foreground inline-flex items-center gap-1.5">
           <svg class="shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0110 0v4"></path></svg>
@@ -125,11 +127,13 @@ window.czDiff = {
  "files": [
   {
    "path": "internal/model/scope.go",
+   "mark": "generated",
    "text": "+package model\n+\n+type Scope string\n+\n+const ScopeRead Scope = \"read\"",
    "kind": "A"
   },
   {
    "path": "internal/middleware/auth.go",
+   "mark": "diffOff",
    "text": " package middleware\n \n import (\n \t\"net/http\"\n \n \t\"github.com/mkappworks-dev/cloudzilla-app/internal/model\"\n )\n \n // Everything behind it has claims.\n \n func RequireAuth(next http.Handler) http.Handler {\n \treturn http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n-\t\tif _, ok := ClaimsFromContext(r.Context()); !ok {\n+\t\tclaims, ok := ClaimsFromContext(r.Context())\n+\t\tif !ok || !claims.Scopes.Has(model.ScopeRead) {\n \t\t\thttp.Error(w, \"unauthorized\", http.StatusUnauthorized)\n \t\t\treturn\n \t\t}\n \t\tnext.ServeHTTP(w, r)\n \t})\n }\n \n // Limit 1 is counted per person.\n var limit1 = newLimit(61)\n \n // Limit 2 is counted per person.\n var limit2 = newLimit(64)\n \n // Limit 3 is counted per person.\n var limit3 = newLimit(67)\n \n // Limit 4 is counted per person.\n var limit4 = newLimit(70)\n \n // Limit 5 is counted per person.\n var limit5 = newLimit(73)\n \n // Limit 6 is counted per person.\n var limit6 = newLimit(76)\n \n // Limit 7 is counted per person.\n var limit7 = newLimit(79)\n \n // Limit 8 is counted per person.\n var limit8 = newLimit(82)\n \n // Limit 9 is counted per person.\n var limit9 = newLimit(85)\n \n // Limit 10 is counted per person.\n var limit10 = newLimit(88)\n ",
    "scope": "func RequireAuth(next http.Handler) http.Handler {"
   },
@@ -142,6 +146,7 @@ window.czDiff = {
 };
 </script>
 <script src="/assets/diff-wrap.js"></script>
+<script src="diff-marks.js"></script>
 <script src="diff-page.js"></script>
 <script>if (/commits=open/.test(location.hash)) document.getElementById('compare-commits').open = true;</script>
 <script src="symbol-box.js"></script>

@@ -128,6 +128,7 @@ Mocks show the happy path. These real states are not drawn:
   | `#from=5d2e8c1&to=9c8e2a4&since=all`           | A range with a file `main` also changed and one the commits undid                             |
   | `#files=many`, `#unresolved=5`, `#pending=3`   | 128 files (four with a diff), five open threads, a pending review (count only)                |
   | `#blocked=many`                                | Several blockers and the Conflict marks; also on Commits and Checks                           |
+  | `#attributes=on`                               | Files that `.gitattributes` marks. The one with an unresolved conversation starts open        |
   | `#wide=on`, `#thread-1`, `#merged=unavailable` | Full width, a linked thread, a merged diff that was never recorded                            |
 
   Not drawn: the signed-out view. Expanded hunks hold placeholder text.
@@ -145,6 +146,7 @@ Mocks show the happy path. These real states are not drawn:
   - `#missing` and `#missingbase` are stale links to a deleted branch.
   - `#listfail` and `#loadfail` are a branch listing that failed (inside and in place of the form).
   - `#norepo` is a repository with no branches.
+  - `#attributes=on` marks both files, as on `compare.html`. The app takes the marks from `.gitattributes`.
 
   Choosing `daisy/scope-badges` as the base adds the Stack card.
 
@@ -397,6 +399,9 @@ Some controls and forms have no behaviour. In particular:
   | `#panel=tree`, `#menu=view`               | The file tree; the View menu open                                                  |
   | `commit.html#files=many`                  | 57 more files of every kind, which bring "Find a file" (the app shows it past ten) |
   | `commit.html#menu=open`                   | The Download menu (`.patch` and `.diff`), whose links go nowhere                   |
+
+  `#attributes=on` marks two files as Generated and Diff off on all three pages. `commit.html#note=on` adds the card of
+  a Git note.
 
   `commit.html#checks=open` opens the list of checks, and `#checks=none` is a commit without any.
   `commit.html#body=long` is a description cut to five lines. `compare.html#commits=open` opens the list of commits.

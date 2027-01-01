@@ -282,6 +282,8 @@
           <p class="text-xs text-muted-foreground">Markdown is supported. <kbd class="font-mono text-xs px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues and pull requests.</p>
         </div>
 
+        <p class="text-[12px] text-muted-foreground"><span class="text-destructive" aria-hidden="true">*</span> Required</p>
+
         <div class="flex flex-wrap items-center gap-3 pt-2">
           <button type="submit" data-needs-commits aria-describedby="pr-submit-reason" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Create pull request</button>
           <button type="submit" name="draft" value="1" data-needs-commits aria-describedby="pr-submit-reason" class="inline-flex items-center justify-center gap-1.5 rounded-md font-medium transition-colors disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-muted-foreground border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4 text-sm">Save as draft</button>
@@ -541,11 +543,13 @@ window.czDiff = {
  "files": [
   {
    "path": "internal/model/scope.go",
+   "mark": "generated",
    "text": "+package model\n+\n+type Scope string\n+\n+const ScopeRead Scope = \"read\"",
    "kind": "A"
   },
   {
    "path": "internal/middleware/auth.go",
+   "mark": "diffOff",
    "text": " package middleware\n \n import (\n \t\"net/http\"\n \n \t\"github.com/mkappworks-dev/cloudzilla-app/internal/model\"\n )\n \n // Everything behind it has claims.\n \n func RequireAuth(next http.Handler) http.Handler {\n \treturn http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {\n-\t\tif _, ok := ClaimsFromContext(r.Context()); !ok {\n+\t\tclaims, ok := ClaimsFromContext(r.Context())\n+\t\tif !ok || !claims.Scopes.Has(model.ScopeRead) {\n \t\t\thttp.Error(w, \"unauthorized\", http.StatusUnauthorized)\n \t\t\treturn\n \t\t}\n \t\tnext.ServeHTTP(w, r)\n \t})\n }\n \n // Limit 1 is counted per person.\n var limit1 = newLimit(61)\n \n // Limit 2 is counted per person.\n var limit2 = newLimit(64)\n \n // Limit 3 is counted per person.\n var limit3 = newLimit(67)\n \n // Limit 4 is counted per person.\n var limit4 = newLimit(70)\n \n // Limit 5 is counted per person.\n var limit5 = newLimit(73)\n \n // Limit 6 is counted per person.\n var limit6 = newLimit(76)\n \n // Limit 7 is counted per person.\n var limit7 = newLimit(79)\n \n // Limit 8 is counted per person.\n var limit8 = newLimit(82)\n \n // Limit 9 is counted per person.\n var limit9 = newLimit(85)\n \n // Limit 10 is counted per person.\n var limit10 = newLimit(88)\n ",
    "scope": "func RequireAuth(next http.Handler) http.Handler {"
   }
@@ -554,6 +558,7 @@ window.czDiff = {
 };
 </script>
 <script src="/assets/diff-wrap.js"></script>
+<script src="diff-marks.js"></script>
 <script src="diff-page.js"></script>
 </body>
 </html>
