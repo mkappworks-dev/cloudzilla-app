@@ -2,6 +2,7 @@ package fragments
 
 import (
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -57,8 +58,8 @@ templ InviteList(data view.InviteListData) {
 			}
 		</div>
 		<div class="flex flex-col gap-5 p-5 text-sm">
-			if many {
-				@listedBranches(data.Owner, data.RepoName, list.Branches)
+			if many || len(otherPulls(list)) > 0 {
+				@listedWork(data.Owner, data.RepoName, list)
 			}
 			if list.Archived {
 				<p class="rounded-md border border-border bg-muted px-3 py-2.5 text-[13px] leading-snug text-muted-foreground">
@@ -142,7 +143,7 @@ templ InviteList(data view.InviteListData) {
 					Make visible
 					<template data-confirm-details>
 						<div class="mt-3 flex flex-col gap-3">
-							@listedBranches(data.Owner, data.RepoName, list.Branches)
+							@listedWork(data.Owner, data.RepoName, list)
 							<p>Merged and closed pull requests stay private until you reveal each one.</p>
 						</div>
 					</template>
@@ -165,10 +166,12 @@ func listedName(list service.InviteListDetail) string {
 }
 
 func listedReach(list service.InviteListDetail) string {
-	switch len(list.Branches) {
-	case 0:
+	switch {
+	case len(list.Branches) == 0:
 		return "the pull requests"
-	case 1:
+	case len(otherPulls(list)) > 0:
+		return "everything above"
+	case len(list.Branches) == 1:
 		return "the branch"
 	default:
 		return "every branch above"
@@ -176,10 +179,40 @@ func listedReach(list service.InviteListDetail) string {
 }
 
 func listedReveal(list service.InviteListDetail) string {
+	reveal := "these branches with their commits and Runs"
 	if len(list.Branches) == 1 {
-		return "the branch with its commits and Runs, and its open pull requests with their whole conversations"
+		reveal = "the branch with its commits and Runs"
 	}
-	return "every branch above with its commits and Runs, and their open pull requests with their whole conversations"
+	switch n := len(list.OpenPulls); n {
+	case 0:
+		return reveal
+	case 1:
+		return reveal + ", and one open pull request with its whole conversation"
+	default:
+		return reveal + ", and " + strconv.Itoa(n) + " open pull requests with their whole conversations"
+	}
+}
+
+// pullsOf leaves out a pull request that another list hides too: this list alone doesn't show it.
+func pullsOf(list service.InviteListDetail, b service.ListedBranch) []int {
+	var out []int
+	for _, n := range b.Pulls {
+		if slices.Contains(list.OpenPulls, n) {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// otherPulls are those of no branch on the list, such as one from a fork or from a deleted branch.
+func otherPulls(list service.InviteListDetail) []int {
+	var out []int
+	for _, n := range list.OpenPulls {
+		if !slices.ContainsFunc(list.Branches, func(b service.ListedBranch) bool { return slices.Contains(b.Pulls, n) }) {
+			out = append(out, n)
+		}
+	}
+	return out
 }
 
 func listedNote(list service.InviteListDetail, p service.ListedPerson) string {
@@ -205,17 +238,32 @@ func listedStanding(p service.ListedPerson) string {
 	}
 }
 
-templ listedBranches(owner, repoName string, branches []service.ListedBranch) {
+templ listedWork(owner, repoName string, list service.InviteListDetail) {
+	{{ others := otherPulls(list) }}
 	<ul class="flex flex-col gap-1.5">
-		for _, b := range branches {
+		for _, b := range list.Branches {
 			<li class="flex min-w-0 items-center gap-2 text-[13px] text-foreground">
 				<a href={ templ.SafeURL(codeurl.Path(owner, repoName, "tree", b.Name, "")) } class="min-w-0 truncate font-mono hover:underline">{ b.Name }</a>
-				for _, n := range b.Pulls {
-					<a href={ templ.SafeURL("/" + owner + "/" + repoName + "/pulls/" + strconv.Itoa(n)) } class="shrink-0 text-xs text-muted-foreground hover:text-foreground hover:underline">#{ strconv.Itoa(n) }</a>
+				@pullLinks(owner, repoName, pullsOf(list, b))
+			</li>
+		}
+		if len(others) > 0 {
+			<li class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-foreground">
+				if len(list.Branches) > 0 {
+					<span>Other open pull requests</span>
+				} else {
+					<span>Open pull requests</span>
 				}
+				@pullLinks(owner, repoName, others)
 			</li>
 		}
 	</ul>
+}
+
+templ pullLinks(owner, repoName string, numbers []int) {
+	for _, n := range numbers {
+		<a href={ templ.SafeURL("/" + owner + "/" + repoName + "/pulls/" + strconv.Itoa(n)) } class="shrink-0 text-xs text-muted-foreground hover:text-foreground hover:underline">#{ strconv.Itoa(n) }</a>
+	}
 }
 
 templ MakePrivate(data view.MakePrivateData) {
