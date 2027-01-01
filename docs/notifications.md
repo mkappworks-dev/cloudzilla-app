@@ -85,20 +85,20 @@ failure streak at `/admin/mirrors` ([repo-mirrors](./repo-mirrors.md)).
 They are added by an invite, or because they had pushed to a branch that becomes private. Inviting somebody who is on
 the list sends nothing. Its subject is the list, and the row names the first branch on it.
 
-`deletion_requested` and `branch_invite` can be caused again by taking the request or the invite back. If the recipient
-was told about the same item in the last 24 hours, no second row or email is sent. Instead, the existing row returns to
-the top of their inbox as unread (`NotificationStore.Renew`).
+`deletion_requested`, `branch_invite`, `followed` and `repo_transfer` can be caused again by taking the request, invite,
+follow or offer back. If the recipient was told about the same item in the last 24 hours, no second row or email is
+sent. Instead, the existing row returns to the top of their inbox as unread (`NotificationStore.Renew`). For a transfer,
+the same item is the repository, because each offer has its own ID.
 
 `deployment_review` goes through `NotifyDeploymentReview` in the same file, once per environment and attempt of a Run.
 It skips reviewers who started the Run where the environment stops them from approving it.
 
 `followed` goes through `NotifyFollowed`, called by `FollowService.Follow` (wired with `WithNotifications`) only when it
-inserts a follow row. Following someone again sends nothing, while unfollowing and following again sends a new one. It
-skips the actor, though a self-follow is refused before that. It is the one type that names no repository:
-`notifications.repo_id` is NULL (0 in `model.Notification`) and the repo name fields are empty. So it skips the
-`CanRead` check, the inbox groups it under a "People" heading, the Repository menu leaves it out and the digest always
-includes it. It names no thread either, so it can't be saved or unsubscribed from. Its email offers the all-email
-unsubscribe link.
+inserts a follow row. Following someone again sends nothing. It skips the actor, though a self-follow is refused before
+that. It is the one type that names no repository: `notifications.repo_id` is NULL (0 in `model.Notification`) and the
+repo name fields are empty. So it skips the `CanRead` check, the inbox groups it under a "People" heading, the
+Repository menu leaves it out and the digest always includes it. It names no thread either, so it can't be saved or
+unsubscribed from. Its email offers the all-email unsubscribe link.
 
 ### Rows hidden after access is lost
 

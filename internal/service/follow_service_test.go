@@ -142,14 +142,15 @@ func TestFollowService_NotifiesOncePerNewFollow(t *testing.T) {
 	notifs := service.NewNotificationService(stores.Notification, stores.Watch, nil, service.NewEmailService(config.SMTPConfig{}), users)
 	svc := service.NewFollowService(stores.Follow, stores.User).WithNotifications(notifs)
 	ctx := context.Background()
-	count := func() int {
+	counts := func() (all, unread int) {
 		t.Helper()
-		var n int
-		if err := db.QueryRow(`SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND type = 'followed'`, followee).Scan(&n); err != nil {
+		if err := db.QueryRow(`SELECT COUNT(*), COUNT(*) FILTER (WHERE NOT read) FROM notifications WHERE user_id = $1 AND type = 'followed'`, followee).Scan(&all, &unread); err != nil {
 			t.Fatal(err)
 		}
-		return n
+		return all, unread
 	}
+	count := func() int { n, _ := counts(); return n }
+	unread := func() int { _, n := counts(); return n }
 	follow := func() {
 		t.Helper()
 		if _, err := svc.Follow(ctx, follower, "testuser_e"+suffix); err != nil {
@@ -168,16 +169,32 @@ func TestFollowService_NotifiesOncePerNewFollow(t *testing.T) {
 	if _, err := svc.Unfollow(ctx, follower, "testuser_e"+suffix); err != nil {
 		t.Fatal(err)
 	}
+	testutil.Exec(t, db, `UPDATE notifications SET read = TRUE, created_at = NOW() - interval '23 hours' WHERE user_id = $1`, followee)
+	follow()
+	if n, fresh := count(), unread(); n != 1 || fresh != 1 {
+		t.Fatalf("%d notifications, %d of them unread, after unfollow then follow; want one", n, fresh)
+	}
+	if _, err := svc.Unfollow(ctx, follower, "testuser_e"+suffix); err != nil {
+		t.Fatal(err)
+	}
+	testutil.Exec(t, db, `UPDATE notifications SET created_at = NOW() - interval '25 hours' WHERE user_id = $1`, followee)
 	follow()
 	if n := count(); n != 2 {
-		t.Fatalf("%d notifications after unfollow then follow, want 2", n)
+		t.Fatalf("%d notifications after following again a day later, want 2", n)
+	}
+	other := testutil.SeedUser(t, db, "o"+suffix)
+	if _, err := svc.Follow(ctx, other, "testuser_e"+suffix); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(); n != 3 {
+		t.Fatalf("%d notifications after somebody else followed, want 3", n)
 	}
 
 	var actor int64
 	var actorName, url string
 	var repoID *int64
 	var kind *string
-	if err := db.QueryRow(`SELECT actor_id, actor_name, subject_url, repo_id, subject_kind FROM notifications WHERE user_id = $1 ORDER BY id DESC LIMIT 1`, followee).
+	if err := db.QueryRow(`SELECT actor_id, actor_name, subject_url, repo_id, subject_kind FROM notifications WHERE user_id = $1 AND actor_id = $2 ORDER BY id DESC LIMIT 1`, followee, follower).
 		Scan(&actor, &actorName, &url, &repoID, &kind); err != nil {
 		t.Fatal(err)
 	}
