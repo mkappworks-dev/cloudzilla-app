@@ -88,12 +88,12 @@ setup, see [deployment](./docs/deployment.md).
 
 ### Local development
 
-**Prerequisites:** Go 1.27+, and PostgreSQL 14+ or Docker.
+**Prerequisites:** Go 1.27+, and PostgreSQL 15+ or Docker.
 
 ```bash
 go mod tidy
 make setup-tailwind setup-templ setup-air   # one-time tools
-docker compose up -d postgres               # or any PostgreSQL 14+ with a cloudzilla role and database
+docker compose up -d postgres               # or any PostgreSQL 15+ with a cloudzilla role and database
 make migrate
 make dev                                    # http://localhost:8080, reloads on save
 ```

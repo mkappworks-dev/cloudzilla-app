@@ -15,17 +15,19 @@ RUN ARCH=$(uname -m) && \
     chmod +x bin/tailwindcss && \
     bin/tailwindcss -i tailwind/input.css -o cmd/server/frontend/static/main.css --minify
 
-RUN curl -sL https://cdn.jsdelivr.net/npm/mermaid@12/dist/mermaid.min.js \
+RUN curl -sLf https://cdn.jsdelivr.net/npm/mermaid@12.0.0/dist/mermaid.min.js \
       -o cmd/server/frontend/static/mermaid.min.js && \
-    curl -sL https://unpkg.com/htmx.org@4.0.0/dist/htmx.min.js \
-      -o cmd/server/frontend/htmx.min.js
+    echo "28fca7ae6ebc7ed7bb63bde63136a74bfef14f296a57e403657eeb8b32836073  cmd/server/frontend/static/mermaid.min.js" | sha256sum -c - && \
+    curl -sLf https://unpkg.com/htmx.org@4.0.2/dist/htmx.min.js \
+      -o cmd/server/frontend/htmx.min.js && \
+    echo "fd25ba3fe5e44768756f23862a6daa4f928192199a121e825e882e719bc8aabd  cmd/server/frontend/htmx.min.js" | sha256sum -c -
 
 # Declared here, not at the top: a new VERSION re-runs every RUN after the ARG.
 ARG VERSION=dev
 RUN CGO_ENABLED=0 go build -ldflags="-s -w -X main.version=${VERSION}" -o dist/cloudzilla ./cmd/server/. && \
     CGO_ENABLED=0 go build -ldflags="-s -w -X main.version=${VERSION}" -o dist/cz-admin ./cmd/cz-admin/.
 
-FROM alpine:3.24
+FROM alpine:3.25
 
 # ca-certificates: needed for Google OAuth outbound HTTPS
 # tzdata: correct timestamps in commits/issues/PRs

@@ -24,7 +24,7 @@ Cloudzilla ships a multi-stage `Dockerfile` and `docker-compose.yml`.
 | Stage     | Base                 | Purpose                                                                                                                                                     |
 | --------- | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `builder` | `golang:1.27-alpine` | Downloads Tailwind CLI (arch-aware musl build), compiles CSS, builds both Go binaries with `CGO_ENABLED=0 -ldflags="-s -w"`                                 |
-| runtime   | `alpine:3.24`        | Copies binaries; installs `ca-certificates tzdata postgresql18-client`; exposes 8080/2222; `HEALTHCHECK` on `/healthz`; runs as `cloudzilla` (UID/GID 1000) |
+| runtime   | `alpine:3.25`        | Copies binaries; installs `ca-certificates tzdata postgresql18-client`; exposes 8080/2222; `HEALTHCHECK` on `/healthz`; runs as `cloudzilla` (UID/GID 1000) |
 
 ### Persistent volume (`/data`)
 
