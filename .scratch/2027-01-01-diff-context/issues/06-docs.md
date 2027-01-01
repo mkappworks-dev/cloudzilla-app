@@ -10,7 +10,7 @@ Spec: [../spec.md](../spec.md)
 ## What to build
 
 - `code-browser.md`, `pr-merge.md`, `code-navigation.md`, `private-branches.md` and the glossary's Viewed entry.
-- Delete `docs/roadmap/streams/18-diff-context.md` and mark its row `done (#PR)`.
+- Delete `docs/roadmap/streams/18-diff-context.md` and mark its row `done (#559)`.
 
 ## Acceptance criteria
 
