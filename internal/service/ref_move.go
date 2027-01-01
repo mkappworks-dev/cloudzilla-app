@@ -217,7 +217,7 @@ func (s *RefAccessService) moveLock(repoID int64) *sync.RWMutex {
 
 func (s *RefAccessService) decideMove(ctx context.Context, v RefView, git *gogit.Repository, cmd *packp.Command, private bool) (refMove, error) {
 	open := refMove{settle: func(bool) {}}
-	onList := v.newOnList
+	onList, picked := v.newOnList, v.picked
 	// An earlier ref of the same push may have made a list, and so may somebody else since the view was made.
 	if v.asked {
 		fresh, err := s.View(ctx, v.repo, v.viewer)
@@ -230,7 +230,7 @@ func (s *RefAccessService) decideMove(ctx context.Context, v RefView, git *gogit
 		}
 		v = fresh
 	}
-	v.newOnList = onList
+	v.newOnList, v.picked = onList, picked
 	if v.nameTaken(cmd.Name) {
 		return open, ErrRefNameUnavailable
 	}
@@ -261,7 +261,7 @@ func (s *RefAccessService) decideMove(ctx context.Context, v RefView, git *gogit
 	if !isPrivate {
 		own = 0
 	}
-	held, err := s.privateListsOf(ctx, v.repo, git, live, cmd.New, own)
+	held, err := s.listsMoved(ctx, v, git, live, cmd.New, own)
 	if err != nil {
 		return open, err
 	}
@@ -451,7 +451,7 @@ func (s *RefAccessService) narrowed(ctx context.Context, v RefView, git *gogit.R
 	}
 	one := map[int64]bool{}
 	for _, list := range candidates {
-		rest, err := s.privateListsOf(ctx, v.repo, git, live, to, list)
+		rest, err := s.listsMoved(ctx, v, git, live, to, list)
 		if err != nil {
 			return nil, err
 		}
@@ -463,6 +463,20 @@ func (s *RefAccessService) narrowed(ctx context.Context, v RefView, git *gogit.R
 		return nil, ErrOtherInviteList
 	}
 	return one, nil
+}
+
+// listsMoved is privateListsOf for a ref moved with v: a picked commit's copy is as private as the commit.
+func (s *RefAccessService) listsMoved(ctx context.Context, v RefView, git *gogit.Repository, live map[string]int64, to plumbing.Hash, own int64) (map[int64]bool, error) {
+	held, err := s.privateListsOf(ctx, v.repo, git, live, to, own)
+	if err != nil || v.picked.IsZero() {
+		return held, err
+	}
+	picked, err := s.privateListsOf(ctx, v.repo, git, live, v.picked, own)
+	if err != nil {
+		return nil, err
+	}
+	maps.Copy(held, picked)
+	return held, nil
 }
 
 // privateListsOf returns the lists of the private branches that hold a commit to reaches, unless the public or the people

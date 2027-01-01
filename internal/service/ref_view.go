@@ -56,6 +56,8 @@ type RefView struct {
 	// What a branch created with this view becomes. newOnList is 0 for a list of its own.
 	newPrivate bool
 	newOnList  int64
+	// The commit that a branch created with this view copies, whose content the new commit carries without descending from it.
+	picked plumbing.Hash
 	// Who merges with this view, and whether they agreed that the merge shows private commits.
 	merger    int64
 	publishes PublishConsent

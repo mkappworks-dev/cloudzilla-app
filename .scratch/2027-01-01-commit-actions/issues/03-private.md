@@ -2,7 +2,7 @@
 
 Created: 2027-01-01
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 
 Spec: [../spec.md](../spec.md) (Private branches)
@@ -13,6 +13,6 @@ Spec: [../spec.md](../spec.md) (Private branches)
 
 ## Acceptance criteria
 
-- [ ] A pick of a private commit makes a private branch on its list, for a manager too
-- [ ] Merging it asks for the consent to publish
-- [ ] Two lists are refused
+- [x] A pick of a private commit makes a private branch on its list, for a manager too
+- [x] Merging it asks for the consent to publish
+- [x] Two lists are refused

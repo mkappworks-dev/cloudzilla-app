@@ -279,6 +279,9 @@ func (s *CodeService) ApplyChange(ctx context.Context, v RefView, c *Change, new
 	if err != nil {
 		return RefUpdate{}, err
 	}
+	if c.Pick() {
+		v.picked = c.picked.Hash
+	}
 	return s.newBranchAt(ctx, v, repo, newBranch, hash, checks...)
 }
 
