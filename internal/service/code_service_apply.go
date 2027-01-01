@@ -234,7 +234,8 @@ func (c *Change) GitCommand() string {
 	}
 	switch {
 	case len(commit.ParentHashes) == 0 || commit.ParentHashes[0] != parent.Hash:
-		return command + parent.Hash.String()[:12] + ".." + sha
+		// Several commits at once: git revert refuses a range with a merge commit in it.
+		return "git diff --binary " + sha + " " + parent.Hash.String()[:12] + " | git apply --3way"
 	case len(commit.ParentHashes) > 1:
 		return command + "-m 1 " + sha
 	}
@@ -366,8 +367,8 @@ func changedTree(ctx context.Context, repo *gogit.Repository, from, tip, to *obj
 	var left []string
 	var settled []ConflictResolution
 	for _, f := range conflicts.Files {
-		if f.MergedAutomatically {
-			settled = append(settled, automaticResolution(f))
+		if auto := automaticResolution(f); f.MergedAutomatically && len(auto.Content) <= maxResolvableBytes {
+			settled = append(settled, auto)
 		} else {
 			left = append(left, f.Path)
 		}

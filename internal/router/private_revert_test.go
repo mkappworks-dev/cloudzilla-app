@@ -80,3 +80,45 @@ func TestPrivatePull_ARevertedEventIsForPeopleWhoSeeTheNewPullRequest(t *testing
 		}
 	}
 }
+
+func TestPrivateRevert_AfterTheBaseIsMadeVisible(t *testing.T) {
+	testutil.Parallel(t)
+	p := newPrivateRepo(t)
+	p.branch("topic", hiddenBranch, p.invitedID)
+	number := p.openPull("topic", hiddenBranch, p.invited)
+	p.want(p.merge(number, "squash", false, p.invited), http.StatusOK, "merge")
+	dialog := fmt.Sprintf("/fragments%s/pulls/%d/revert", p.path, number)
+	if body := p.get(dialog, p.invited).Body.String(); !strings.Contains(body, "is private.") || !strings.Contains(body, fmt.Sprintf(`value="revert-pull-%d"`, number)) {
+		t.Errorf("on a private base: %s", body)
+	}
+
+	p.want(p.send(http.MethodPost, p.api("/invite-lists/%d/make-visible", p.list.ID), nil, p.invited), http.StatusOK, "make visible")
+	if body := p.get(dialog, p.invited).Body.String(); strings.Contains(body, "is private.") || strings.Contains(body, "revert-pull-") {
+		t.Errorf("on a base everybody sees: %s", body)
+	}
+	pr := p.opened("revert", p.send(http.MethodPost, p.api("/pulls/%d/revert", number), map[string]any{}, p.invited))
+	if merged := p.tip(hiddenBranch); pr.Body != "Reverts commit "+merged || pr.HeadBranch != "revert-"+merged[:7] {
+		t.Errorf("the public pull request names the hidden one: %+v", pr)
+	}
+}
+
+func TestPrivateRevert_AfterTheCommitsOfThePrivateBaseArePublic(t *testing.T) {
+	testutil.Parallel(t)
+	p := newPrivateRepo(t)
+	p.branch("topic", hiddenBranch, p.invitedID)
+	number := p.openPull("topic", hiddenBranch, p.invited)
+	p.want(p.merge(number, "ff", false, p.invited), http.StatusOK, "merge")
+	outer := p.openPull(hiddenBranch, "main", p.invited)
+	p.want(p.merge(outer, "ff", true, p.invited), http.StatusOK, "publish")
+	if p.privateBranches()[hiddenBranch] == 0 {
+		t.Fatal("the branch is gone")
+	}
+	pr := p.opened("revert", p.send(http.MethodPost, p.api("/pulls/%d/revert", number), map[string]any{}, p.invited))
+	if p.privateBranches()[pr.HeadBranch] != 0 {
+		t.Fatal("the revert's branch is private, so this test shows nothing")
+	}
+	commit := p.get(p.path+"/commit/"+p.tip(pr.HeadBranch), p.stranger).Body.String()
+	if strings.Contains(commit, "PR of topic") || strings.Contains(commit, "pull request #") || strings.Contains(pr.HeadBranch, "pull") {
+		t.Errorf("%s names the hidden pull request: %s", pr.HeadBranch, commit)
+	}
+}

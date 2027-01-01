@@ -20,8 +20,9 @@ type ClosingRef struct {
 // trailing \b rejects "#12abc" by backtracking into the digits and failing.
 var closingRefRe = regexp.MustCompile(`(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+(?:([A-Za-z0-9][A-Za-z0-9_-]*)/([A-Za-z0-9][A-Za-z0-9._-]*))?#(\d+)\b`)
 
-// Up to the last quote of the line, since the quoted subject can hold quotes itself. A squash message lists subjects with "* ".
-var revertedSubjectRe = regexp.MustCompile(`(?im)^[ \t]*(?:[*-][ \t]+)?Revert[ \t]+".*"`)
+// A quoted subject can hold quotes itself, so it ends at the one that ends the line, where a squash adds "(#N)". A line
+// that goes on after the subject has it up to the next quote. A squash message lists subjects with "* ".
+var revertedSubjectRe = regexp.MustCompile(`(?im)^[ \t]*(?:[*-][ \t]+)?Revert[ \t]+(?:".*"(?:[ \t]*\(#\d+\))?[ \t\r]*$|"[^"\n]*")`)
 
 // ParseClosingRefs skips the subject that a revert quotes: undoing "Fix #5" doesn't fix 5.
 func ParseClosingRefs(text string) []ClosingRef {

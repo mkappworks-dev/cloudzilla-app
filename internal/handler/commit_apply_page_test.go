@@ -64,7 +64,9 @@ func TestCommitDialogs_AreFilledIn(t *testing.T) {
 	}
 
 	seedOpenPull(t, r.db, r.seededRepo)
-	page := func() string { return requestAPI(r.api, http.MethodGet, r.path+"/pulls/1", r.owner.token).Body.String() }
+	page := func() string {
+		return requestAPI(r.api, http.MethodGet, r.path+"/pulls/1", r.owner.token).Body.String()
+	}
 	if strings.Contains(page(), "/pulls/1/revert") {
 		t.Error("an open pull request offers a revert")
 	}

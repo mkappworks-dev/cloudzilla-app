@@ -481,3 +481,46 @@ func TestApplyChange_SignsAPickOnlyWhenTheOriginalWasVerified(t *testing.T) {
 		}
 	}
 }
+
+func TestGitCommand(t *testing.T) {
+	commit := func(c string, parents ...string) *object.Commit {
+		out := &object.Commit{Hash: plumbing.NewHash(strings.Repeat(c, 40))}
+		for _, p := range parents {
+			out.ParentHashes = append(out.ParentHashes, plumbing.NewHash(strings.Repeat(p, 40)))
+		}
+		return out
+	}
+	one, merge := commit("b", "a"), commit("c", "a", "b")
+	for want, c := range map[string]*Change{
+		"git revert bbbbbbbbbbbb":                                        {from: one, to: commit("a")},
+		"git revert -m 1 cccccccccccc":                                   {from: merge, to: commit("a")},
+		"git cherry-pick -x bbbbbbbbbbbb":                                {from: commit("a"), to: one, picked: one},
+		"git cherry-pick -x -m 1 cccccccccccc":                           {from: commit("a"), to: merge, picked: merge},
+		"git diff --binary bbbbbbbbbbbb dddddddddddd | git apply --3way": {from: one, to: commit("d")},
+	} {
+		if got := c.GitCommand(); got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+}
+
+func TestApplyChange_AMergeTooLargeToWriteIsAConflict(t *testing.T) {
+	r := newPullRepo(t)
+	line := strings.Repeat("x", 99) + "\n"
+	body := strings.Repeat(line, 10400)
+	extra := strings.Repeat("y", 6000) + "\n"
+	r.commit(t, "main", "big.txt", body)
+	r.branch(t, "old", "main")
+	r.commit(t, "main", "big.txt", extra+body)
+	picked := r.tip(t, "main").Hash.String()
+	r.commit(t, "old", "big.txt", body+extra)
+	c, err := r.svc.PickOf(context.Background(), pullsView(), picked, "old")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = r.svc.ApplyChange(context.Background(), pullsView(), c, "copy", GitAuthor{Name: "T", Email: "t@example.test"})
+	var conflict *ConflictError
+	if !errors.As(err, &conflict) || len(conflict.Paths) != 1 || conflict.Paths[0] != "big.txt" {
+		t.Errorf("err = %v", err)
+	}
+}

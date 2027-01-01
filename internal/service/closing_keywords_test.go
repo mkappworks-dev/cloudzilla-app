@@ -44,6 +44,8 @@ func TestParseClosingRefs(t *testing.T) {
 		{"reverted subject in a squash message", "Tidy up (#9)\n\n* Revert \"Fixes #5\"\n* Closes #6", []ClosingRef{bare(6)}},
 		{"quotes inside the reverted subject", "Revert \"Say \"hi\", fixes #5\"", nil},
 		{"keyword after the reverted subject", "Revert \"Fix #5\", fixes #6", []ClosingRef{bare(6)}},
+		{"keyword before a later quote", "Revert \"Add cache\", fixes #42 (\"stale pages\")", []ClosingRef{bare(42)}},
+		{"quotes in a squashed revert's subject", "Revert \"Say \"hi\", fixes #5\" (#8)", nil},
 		{"reapplied subject", "Reapply \"Fix #5\"", []ClosingRef{bare(5)}},
 	}
 	for _, tc := range cases {

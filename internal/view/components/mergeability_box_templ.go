@@ -2477,7 +2477,7 @@ func conflictPushCommands(d MergeabilityBoxData) string {
 	return strings.Join([]string{add, "git commit --no-edit", "git push origin " + ShellArg(d.HeadBranch)}, "\n")
 }
 
-// shellArg single-quotes a path or ref name unless every byte is one a POSIX shell reads literally.
+// ShellArg single-quotes a path or ref name unless every byte is one a POSIX shell reads literally.
 func ShellArg(s string) string {
 	if s != "" && strings.Trim(s, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_./+@%:,=") == "" {
 		return s

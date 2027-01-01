@@ -16,7 +16,7 @@ const (
 
 // ApplyChangeSlot is where the revert and cherry-pick dialogs load. slot-dialog.js opens what arrives.
 templ ApplyChangeSlot() {
-	<div id="apply-commit-slot" data-dialog-slot></div>
+	<div id="apply-commit-slot" data-dialog-slot class="empty:hidden"></div>
 	<script src={ assets.URL("/static/slot-dialog.js") } defer></script>
 }
 

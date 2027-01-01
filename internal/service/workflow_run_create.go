@@ -71,11 +71,11 @@ func (s *WorkflowRunService) OnPush(ctx context.Context, repo *model.Repository,
 			private[cmd.Name] = s.code.refAccess.isPrivate(ctx, repo.ID, cmd.Name.Short())
 		}
 	}
-	s.onPush(ctx, repo, userID, commands, private, false)
+	s.onPush(ctx, repo, userID, commands, private, 0)
 }
 
 // private names the branches that were private when they moved.
-func (s *WorkflowRunService) onPush(ctx context.Context, repo *model.Repository, userID int64, commands []*packp.Command, private map[plumbing.ReferenceName]bool, opened bool) {
+func (s *WorkflowRunService) onPush(ctx context.Context, repo *model.Repository, userID int64, commands []*packp.Command, private map[plumbing.ReferenceName]bool, opened int64) {
 	if s.pushDone != nil {
 		defer s.pushDone()
 	}
@@ -102,8 +102,8 @@ func (s *WorkflowRunService) onPush(ctx context.Context, repo *model.Repository,
 			event: model.RunEventPush, ref: name, sha: sha, userID: userID, source: repo, oldSHA: cmd.Old, skipped: &skipped, private: private[cmd.Name],
 		})
 		s.logCreate(repo, err)
-		if isBranch && !opened {
-			s.onBranchMoved(ctx, repo, userID, strings.TrimPrefix(name, "refs/heads/"), sha)
+		if isBranch {
+			s.onBranchMoved(ctx, repo, userID, strings.TrimPrefix(name, "refs/heads/"), sha, opened)
 		}
 		// Last, so a check that a pull request's Run is about to set is never briefly green.
 		for _, sk := range skipped {
@@ -112,13 +112,16 @@ func (s *WorkflowRunService) onPush(ctx context.Context, repo *model.Repository,
 	}
 }
 
-func (s *WorkflowRunService) onBranchMoved(ctx context.Context, repo *model.Repository, userID int64, branch, sha string) {
+func (s *WorkflowRunService) onBranchMoved(ctx context.Context, repo *model.Repository, userID int64, branch, sha string, opened int64) {
 	pulls, err := s.pulls.ListOpenByHeadBranch(ctx, repo.ID, branch)
 	if err != nil {
 		slog.Error("workflow runs: list open pull requests failed", "repo_id", repo.ID, "error", err)
 		return
 	}
 	for i := range pulls {
+		if pulls[i].ID == opened {
+			continue
+		}
 		pulls[i].HeadSHA = sha
 		s.OnPullRequest(ctx, repo, nil, &pulls[i], "synchronize", userID)
 	}

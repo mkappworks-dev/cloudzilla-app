@@ -353,3 +353,38 @@ func TestCommitActions_SendOpenedAndNoSynchronize(t *testing.T) {
 		t.Errorf("pull_request deliveries = %v", got)
 	}
 }
+
+func TestCommitActions_AnOlderPullRequestOfTheSameBranchHearsOfTheCommit(t *testing.T) {
+	e, c := newWebhookEventsEnv(t)
+	pick := func(base string) int {
+		t.Helper()
+		rr := requestAPIBody(e.h, http.MethodPost, "/api/v1/repos"+e.r.path+"/commits/"+e.r.featureTip.String()+"/cherry-pick", e.r.owner.token, `{"base_branch":"`+base+`","branch":"again"}`)
+		var pr openedPull
+		if rr.Code != http.StatusCreated || json.Unmarshal(rr.Body.Bytes(), &pr) != nil {
+			t.Fatalf("cherry-pick = %d %s", rr.Code, rr.Body)
+		}
+		return pr.Number
+	}
+	pc := testutil.NewPushClient(t, e.r.git)
+	older := pc.Commit(e.r.mainTip, map[string]string{"other.txt": "x"}, "other")
+	e.push(t, pc, &packp.Command{Name: plumbing.NewBranchReferenceName("other"), New: older})
+	first := pick("main")
+	testutil.WaitForBackground(t)
+	if err := e.r.git.Storer.RemoveReference(plumbing.NewBranchReferenceName("again")); err != nil {
+		t.Fatal(err)
+	}
+	second := pick("other")
+	heard := func(action string) (numbers []int) {
+		for _, p := range c.payloads("pull_request") {
+			if p["action"] == action {
+				numbers = append(numbers, int(p["pull_request"].(map[string]any)["number"].(float64)))
+			}
+		}
+		return numbers
+	}
+	eventually(t, "the older one's synchronize", func() bool { return len(heard("synchronize")) > 0 })
+	testutil.WaitForBackground(t)
+	if got := heard("synchronize"); len(got) != 1 || got[0] != first {
+		t.Errorf("synchronize for %v, want only #%d and not #%d", got, first, second)
+	}
+}

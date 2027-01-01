@@ -58,9 +58,8 @@ type changeSource struct {
 	pull *model.PullRequest
 }
 
-func (h *Handler) pullRevert(pr *model.PullRequest) changeSource {
-	// People who see the base branch will see the revert, so it can't name a pull request hidden from them.
-	named, branch := !pr.Lists.HiddenFromBase(), fmt.Sprintf("revert-pull-%d", pr.Number)
+func (h *Handler) pullRevert(pr *model.PullRequest, revertList int64) changeSource {
+	named, branch := seenByList(pr, revertList), fmt.Sprintf("revert-pull-%d", pr.Number)
 	if !named {
 		branch = "revert-" + shortSHA(pr.MergedCommitSHA)
 	}
@@ -71,6 +70,39 @@ func (h *Handler) pullRevert(pr *model.PullRequest) changeSource {
 			return h.Services.Code.RevertOfPull(ctx, refs, pr, named)
 		},
 	}
+}
+
+// revertList is the Invite list that a revert on the branch pr was merged into belongs to, or 0 when everybody will see
+// it. pr.Lists can't tell: a merged pull request stays on its lists after its base branch is made visible. Nor can the
+// branch's own list: once its commits are public, a new branch from it is public.
+func (h *Handler) revertList(ctx context.Context, repo *model.Repository, refs service.RefView, pr *model.PullRequest) (int64, error) {
+	lists, err := h.Services.RefAccess.ListsByBranch(ctx, refs)
+	list := lists[pr.BaseBranch]
+	if err != nil || list == 0 {
+		return 0, err
+	}
+	public, err := h.Services.RefAccess.PublicView(ctx, repo)
+	if err != nil {
+		return 0, err
+	}
+	tip := h.Services.Code.RefHash(ctx, refs, plumbing.NewBranchReferenceName(pr.BaseBranch))
+	if seen, err := public.SeesCommit(ctx, plumbing.NewHash(tip)); err != nil || seen {
+		return 0, err
+	}
+	return list, nil
+}
+
+// seenByList reports whether everybody who will see the revert may see the pull request.
+func seenByList(pr *model.PullRequest, revertList int64) bool {
+	if pr.Lists == nil {
+		return false
+	}
+	for _, list := range []*int64{pr.Lists.Head, pr.Lists.Base} {
+		if list != nil && *list != revertList {
+			return false
+		}
+	}
+	return true
 }
 
 func (h *Handler) commitRevert(repo *model.Repository, sha string) changeSource {
@@ -104,7 +136,7 @@ type changeConflict struct {
 func (e *changeConflict) Unwrap() error { return e.ConflictError }
 
 func (h *Handler) RevertPull(w http.ResponseWriter, r *http.Request) {
-	h.openChange(w, r, func(repo *model.Repository) (changeSource, error) {
+	h.openChange(w, r, func(repo *model.Repository, refs service.RefView) (changeSource, error) {
 		number, err := strconv.Atoi(chi.URLParam(r, "number"))
 		if err != nil {
 			return changeSource{}, &mergeRefusal{http.StatusBadRequest, "invalid pull request number"}
@@ -113,24 +145,28 @@ func (h *Handler) RevertPull(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return changeSource{}, &mergeRefusal{http.StatusNotFound, "pull request not found"}
 		}
-		return h.pullRevert(pr), nil
+		list, err := h.revertList(r.Context(), repo, refs, pr)
+		if err != nil {
+			return changeSource{}, err
+		}
+		return h.pullRevert(pr, list), nil
 	})
 }
 
 func (h *Handler) RevertCommit(w http.ResponseWriter, r *http.Request) {
-	h.openChange(w, r, func(repo *model.Repository) (changeSource, error) {
+	h.openChange(w, r, func(repo *model.Repository, refs service.RefView) (changeSource, error) {
 		return h.commitRevert(repo, chi.URLParam(r, "sha")), nil
 	})
 }
 
 func (h *Handler) CherryPickCommit(w http.ResponseWriter, r *http.Request) {
-	h.openChange(w, r, func(*model.Repository) (changeSource, error) {
+	h.openChange(w, r, func(*model.Repository, service.RefView) (changeSource, error) {
 		return h.commitPick(chi.URLParam(r, "sha")), nil
 	})
 }
 
 // openChange commits a change to a new branch and opens a pull request with it. A refusal leaves neither.
-func (h *Handler) openChange(w http.ResponseWriter, r *http.Request, source func(*model.Repository) (changeSource, error)) {
+func (h *Handler) openChange(w http.ResponseWriter, r *http.Request, source func(*model.Repository, service.RefView) (changeSource, error)) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
 		writeError(w, http.StatusUnauthorized, "unauthorized")
@@ -151,7 +187,7 @@ func (h *Handler) openChange(w http.ResponseWriter, r *http.Request, source func
 	if !ok {
 		return
 	}
-	src, err := source(repo)
+	src, err := source(repo, refs)
 	if err != nil {
 		h.refuseChange(w, r, repo, err)
 		return
@@ -225,7 +261,7 @@ func (h *Handler) applyChange(r *http.Request, repo *model.Repository, refs serv
 		}
 		return nil, err
 	}
-	h.Services.Push.AfterOpenedCommit(ctx, repo, webCommitActor(claims), upd, secrets)
+	h.Services.Push.AfterOpenedCommit(ctx, repo, webCommitActor(claims), upd, secrets, pr.ID)
 	h.pullOpened(ctx, refs, repo, pr, claims)
 	if src.pull != nil {
 		h.recordPullEvent(ctx, repo.OwnerName, repo.Name, src.pull, claims.UserID, claims.Username, model.PullEventReverted, strconv.Itoa(pr.Number))
@@ -357,7 +393,12 @@ func (h *Handler) RevertPullDialog(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusNotFound, "not found")
 		return
 	}
-	src := h.pullRevert(pr)
+	list, err := h.revertList(r.Context(), repo, refs, pr)
+	if err != nil {
+		h.refuseChangeDialog(w, r, repo, err)
+		return
+	}
+	src := h.pullRevert(pr, list)
 	change, err := src.change(r.Context(), refs, changeRequest{})
 	if err != nil {
 		h.refuseChangeDialog(w, r, repo, err)
@@ -371,7 +412,7 @@ func (h *Handler) RevertPullDialog(w http.ResponseWriter, r *http.Request) {
 	h.render(w, r, fragments.ApplyChangeDialog(view.ApplyChangeDialog{
 		URL:  fmt.Sprintf("/api/v1/repos/%s/%s/pulls/%d/revert", repo.OwnerName, repo.Name, number),
 		Pull: number, Target: change.Target, Title: change.Title, Body: change.Body, Branch: branch,
-		Private: pr.Lists != nil && pr.Lists.Base != nil,
+		Private: list != 0,
 	}))
 }
 

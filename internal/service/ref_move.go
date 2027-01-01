@@ -20,6 +20,7 @@ import (
 
 // None of these may name a branch, a list or a person: the pusher may be somebody who can't see the private branch.
 var (
+	ErrPickUnseen       = errors.New("only administrators see this commit, because no branch, tag or pull request holds it, so a copy would show it to everybody")
 	ErrWouldPublish     = errors.New("this would publish commits of a private branch; open a pull request instead")
 	ErrTagWouldPublish  = errors.New("this tag would publish commits of a private branch")
 	ErrOtherInviteList  = errors.New("some of these commits belong to a private branch with another invite list")
@@ -37,7 +38,7 @@ var (
 var ErrPublishUnconfirmed = errors.New("this merge shows private commits to more people; confirm it with publish_private")
 
 func isPublishRefusal(err error) bool {
-	for _, target := range []error{ErrWouldPublish, ErrTagWouldPublish, ErrOtherInviteList, ErrOnlyNewIsPrivate, ErrDefaultPrivate, ErrBranchHasRule, ErrOthersBuildOnIt, ErrNoPrivateOwner, ErrNameHasPrivatePull, ErrViewChanged, ErrRefNameUnavailable} {
+	for _, target := range []error{ErrPickUnseen, ErrWouldPublish, ErrTagWouldPublish, ErrOtherInviteList, ErrOnlyNewIsPrivate, ErrDefaultPrivate, ErrBranchHasRule, ErrOthersBuildOnIt, ErrNoPrivateOwner, ErrNameHasPrivatePull, ErrViewChanged, ErrRefNameUnavailable} {
 		if errors.Is(err, target) {
 			return true
 		}
@@ -264,6 +265,17 @@ func (s *RefAccessService) decideMove(ctx context.Context, v RefView, git *gogit
 	held, err := s.listsMoved(ctx, v, git, live, cmd.New, own)
 	if err != nil {
 		return open, err
+	}
+	if !v.picked.IsZero() && own == 0 && len(held) == 0 {
+		public, err := s.PublicView(ctx, v.repo)
+		if err != nil {
+			return open, err
+		}
+		if seen, err := public.seesCommitIn(ctx, git, v.picked); err != nil {
+			return open, err
+		} else if !seen {
+			return open, ErrPickUnseen
+		}
 	}
 	if !cmd.Name.IsBranch() {
 		switch {

@@ -106,3 +106,12 @@ func TestRevert_OnAPrivateBranchJoinsItsList(t *testing.T) {
 		t.Errorf("list = %d, want %d", got, p.list.ID)
 	}
 }
+
+func TestPick_RefusesACommitThatNobodyElseSees(t *testing.T) {
+	p := newPrivateRefs(t)
+	secret := p.file("secret", "plan.txt")
+	p.setRef(p.repo, "refs/heads/secret", p.base)
+	if _, err := p.pick(p.owner.id, secret, "main", "copy"); !errors.Is(err, service.ErrPickUnseen) {
+		t.Errorf("err = %v, want %v", err, service.ErrPickUnseen)
+	}
+}
