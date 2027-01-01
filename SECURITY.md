@@ -5,11 +5,13 @@
 
 ## Reporting a Vulnerability
 
-You can report security vulnerabilities by opening a
-[GitHub issue](https://github.com/mkappworks-dev/cloudzilla-app/issues).
+**Report a vulnerability in private. Don't open a public GitHub issue, discussion or pull request for it.**
 
-> **Note:** Cloudzilla is not yet hosted as a production service. Public issue reporting is acceptable during this
-> stage. Once Cloudzilla is available as a hosted service, we will switch to private disclosure only.
+1. Open the [Security tab](https://github.com/mkappworks-dev/cloudzilla-app/security) of this repository on GitHub.
+2. Choose **Report a vulnerability**.
+3. Fill in the form and submit it.
+
+Only you and the maintainers can see the report.
 
 Include as much of the following as possible:
 
