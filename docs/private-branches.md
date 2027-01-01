@@ -120,8 +120,8 @@ An administrator can invite them, and they see it again.
 
 - **A cherry-pick of a private commit** makes a private branch on the commit's Invite list, though the copy is a new
   commit. `decideMove` asks which lists hold the picked commit. It refuses when the copy would belong to two lists.
-- **A cherry-pick of a private commit that no branch or tag holds** is refused, unless the copy gets the Invite list of
-  people who see the commit. Its copy would show it to more people.
+- **A cherry-pick never shows a commit to more people.** The server refuses it unless everybody who will see the new
+  branch can see the commit itself. This matters for a commit that no branch holds any more.
 - **A revert on a private branch** holds that branch's commits, so its new branch joins the same list. Once all the
   branch's commits are public, the new branch is public too.
 - **A public revert of a pull request that stays private after its merge** doesn't name the pull request. The title, the

@@ -20,7 +20,7 @@ import (
 
 // None of these may name a branch, a list or a person: the pusher may be somebody who can't see the private branch.
 var (
-	ErrPickUnseen       = errors.New("no branch or tag holds this commit, so a copy would show it to more people")
+	ErrPickUnseen       = errors.New("a copy of this commit on that branch would show it to people who can't see it")
 	ErrWouldPublish     = errors.New("this would publish commits of a private branch; open a pull request instead")
 	ErrTagWouldPublish  = errors.New("this tag would publish commits of a private branch")
 	ErrOtherInviteList  = errors.New("some of these commits belong to a private branch with another invite list")
@@ -266,9 +266,6 @@ func (s *RefAccessService) decideMove(ctx context.Context, v RefView, git *gogit
 	if err != nil {
 		return open, err
 	}
-	if err := s.refuseUnseenPick(ctx, v, git, live, own != 0 || len(held) > 0); err != nil {
-		return open, err
-	}
 	if !cmd.Name.IsBranch() {
 		switch {
 		case len(held) > 0:
@@ -283,7 +280,7 @@ func (s *RefAccessService) decideMove(ctx context.Context, v RefView, git *gogit
 			return open, ErrOtherInviteList
 		}
 		open.private = true
-		return open, nil
+		return open, s.refuseUnseenPick(ctx, v, git, own)
 	}
 	raw, err := unfiltered(git)
 	if err != nil {
@@ -328,6 +325,15 @@ func (s *RefAccessService) decideMove(ctx context.Context, v RefView, git *gogit
 	}
 	if !exists && (len(held) > 1 || len(held) == 1 && want != 0) {
 		if held, err = s.narrowed(ctx, v, git, live, cmd.New, held, want); err != nil {
+			return open, err
+		}
+	}
+	if len(held) <= 1 {
+		var audience int64
+		for list := range held {
+			audience = list
+		}
+		if err := s.refuseUnseenPick(ctx, v, git, audience); err != nil {
 			return open, err
 		}
 	}
@@ -483,29 +489,22 @@ func (s *RefAccessService) listsMoved(ctx context.Context, v RefView, git *gogit
 	return held, nil
 }
 
-// refuseUnseenPick refuses the copy of a commit that neither everybody nor the people on some list see. listsMoved can't
-// tell: it finds lists through the commit's ancestors and the branch the copy goes to, and those people don't see it. A copy that isn't private
-// needs a commit that everybody sees.
-func (s *RefAccessService) refuseUnseenPick(ctx context.Context, v RefView, git *gogit.Repository, live map[string]int64, private bool) error {
+// refuseUnseenPick refuses the copy of a commit on a branch for list, or for everybody when it is 0, unless those people
+// see the commit itself. listsMoved can't tell: it also finds lists through the commit's ancestors and the branch the copy
+// goes to, and it misses a commit that only a merged pull request still shows.
+func (s *RefAccessService) refuseUnseenPick(ctx context.Context, v RefView, git *gogit.Repository, list int64) error {
 	if v.picked.IsZero() {
 		return nil
 	}
 	var lists []int64
-	if private {
-		old, err := s.lists.HiddenPullTips(ctx, v.repo.ID)
-		if err != nil {
-			return err
-		}
-		lists = slices.Collect(maps.Values(live))
-		for _, t := range old {
-			lists = append(lists, t.List)
-		}
+	if list != 0 {
+		lists = []int64{list}
 	}
-	viewers, err := s.limited(ctx, v.repo, nil, lists, plumbing.ZeroHash)
+	audience, err := s.limited(ctx, v.repo, nil, lists, plumbing.ZeroHash)
 	if err != nil {
 		return err
 	}
-	seen, err := viewers.seesCommitIn(ctx, git, v.picked)
+	seen, err := audience.seesCommitIn(ctx, git, v.picked)
 	if err == nil && !seen {
 		return ErrPickUnseen
 	}

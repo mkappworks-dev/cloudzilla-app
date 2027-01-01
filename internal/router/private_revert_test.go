@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -142,8 +143,15 @@ func TestPrivatePick_OfAMergeCommitThatLeftThePublicBranch(t *testing.T) {
 	}
 	p.want(p.get(p.path+"/commit/"+merged, p.invited), http.StatusOK, "the invited person reads it")
 	p.want(p.get(p.path+"/commit/"+merged, p.stranger), http.StatusNotFound, "another writer reads it")
-	rr := p.send(http.MethodPost, p.api("/commits/%s/cherry-pick", merged), map[string]any{"base_branch": "main", "branch": "copy"}, p.invited)
-	if rr.Code != http.StatusUnprocessableEntity || p.tip("copy") != "" {
-		t.Errorf("pick = %d %s", rr.Code, rr.Body)
+	p.want(p.post(p.api("/branches"), url.Values{"name": {"others"}, "private": {"true"}}, p.owner), http.StatusCreated, "a branch on a second list")
+	for target, who := range map[string]*http.Cookie{"main": p.invited, "others": p.owner} {
+		rr := p.send(http.MethodPost, p.api("/commits/%s/cherry-pick", merged), map[string]any{"base_branch": target, "branch": "copy"}, who)
+		if rr.Code != http.StatusUnprocessableEntity || p.tip("copy") != "" {
+			t.Errorf("onto %s = %d %s", target, rr.Code, rr.Body)
+		}
+	}
+	pr := p.opened("onto its own list", p.send(http.MethodPost, p.api("/commits/%s/cherry-pick", p.hidden), map[string]any{"base_branch": "main"}, p.invited))
+	if p.privateBranches()[pr.HeadBranch] != p.list.ID {
+		t.Error("a pick for the people who see the commit isn't on their list")
 	}
 }
