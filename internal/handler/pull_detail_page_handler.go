@@ -61,7 +61,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		h.NotFound(w, r)
 		return
 	}
-	h.hidePullHead(r, pull)
+	edits := h.hidePullHead(r, pull)
 
 	pullLabels2, _ := h.Services.Label.GetForPull(r.Context(), pull.ID)
 	if pullLabels2 == nil {
@@ -139,6 +139,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 			slog.Warn("pull detail: timeline event list failed; rendering without them",
 				"owner", owner, "repo", repoName, "pull_number", number, "error", err)
 		}
+		pullEvents = eventsFor(edits, pullEvents)
 		pullEvents = slices.DeleteFunc(pullEvents, func(ev model.PullEvent) bool {
 			if ev.Type != model.PullEventReverted {
 				return false
@@ -262,6 +263,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		HeadBranchAction:   headBranchAction,
 		Conversations:      conversations,
 		Audience:           audience,
+		MaintainerEdits:    maintainerEditsView(edits, pull),
 		CanManage:          canManage2,
 		Confirm:            confirm,
 		Deletion:           h.deletionStanding(r, repo, canManage2, model.ThreadKindPull, pull.Number, pull.AuthorID),

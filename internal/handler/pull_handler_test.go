@@ -46,6 +46,7 @@ func newPullHandler(db *sql.DB) *handler.Handler {
 		AuditLog:     service.NewAuditService(store.NewAuditLogStore(db)),
 		SiteSetting:  service.NewSiteSettingService(store.NewSiteSettingStore(db), store.NewUserStore(db)),
 	}
+	svc.HeadGrant = service.NewHeadGrantService(store.NewPullStore(db), repoSvc, svc.RefAccess, svc.Code, service.NewPullEventService(store.NewPullEventStore(db)), svc.AuditLog)
 	return handler.New(svc, cfg)
 }
 

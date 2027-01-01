@@ -29,21 +29,17 @@ import (
 func (h *Handler) SubmitUpload(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
-	ref := routeRefPath(r)
 
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	repo, ok := h.editableRepo(w, r, owner, repoName, claims.UserID)
+	edit, ok := h.editableBranch(w, r, owner, repoName, claims.UserID, true)
 	if !ok {
 		return
 	}
-	refs, ok := h.refView(w, r, repo)
-	if !ok {
-		return
-	}
+	repo, refs, ref := edit.repo, edit.refs, edit.ref
 	if ref == "" {
 		ref = repo.DefaultBranch
 	}
@@ -65,7 +61,7 @@ func (h *Handler) SubmitUpload(w http.ResponseWriter, r *http.Request) {
 		Folder:   form.values.Get("path"),
 		Message:  form.values.Get("message"),
 
-		CommitTarget: h.targetFromForm(r.Context(), repo, ref, form.values.Get),
+		CommitTarget: h.targetFromForm(r.Context(), repo, ref, edit.maintainer, form.values.Get),
 		RefExists:    h.refExists(r.Context(), refs, repo, ref),
 		MaxBodyBytes: MaxUploadBodyBytes,
 	}
@@ -85,6 +81,10 @@ func (h *Handler) SubmitUpload(w http.ResponseWriter, r *http.Request) {
 	}
 	if len(form.files) == 0 {
 		refuse(http.StatusBadRequest, "Choose at least one file to upload.")
+		return
+	}
+	if toBranch && edit.maintainer != nil {
+		refuse(http.StatusForbidden, service.ErrNoHeadGrant.Error())
 		return
 	}
 	if status, msg := h.storageRefusal(r, repo); status != 0 {
@@ -140,7 +140,7 @@ func (h *Handler) SubmitUpload(w http.ResponseWriter, r *http.Request) {
 		}
 		upd, err = h.Services.Code.CommitFilesOnNewBranch(r.Context(), refs, ref, data.NewBranch, files, author, message, h.pushRuleCheck(r.Context(), repo, data.NewBranch, claims.UserID, service.ByPerson))
 	} else {
-		upd, err = h.Services.Code.CommitFiles(r.Context(), refs, ref, files, author, message, h.pushRuleCheck(r.Context(), repo, ref, claims.UserID, service.ByPerson))
+		upd, err = h.Services.Code.CommitFiles(r.Context(), refs, ref, files, author, message, edit.maintainer.Check(r.Context()), h.pushRuleCheck(r.Context(), repo, ref, claims.UserID, service.ByPerson))
 	}
 	if err != nil {
 		switch {
@@ -161,7 +161,7 @@ func (h *Handler) SubmitUpload(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	h.Services.Push.AfterWebCommit(r.Context(), repo, webCommitActor(claims), upd)
+	h.Services.Push.AfterWebCommit(r.Context(), repo, edit.maintainer.Actor(webCommitActor(claims)), upd)
 	switch {
 	case toBranch:
 		q := url.Values{"head": {upd.Branch}, "base": {ref}}
@@ -184,14 +184,11 @@ func (h *Handler) UploadCheck(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	repo, ok := h.editableRepo(w, r, owner, repoName, claims.UserID)
+	edit, ok := h.editableBranch(w, r, owner, repoName, claims.UserID, true)
 	if !ok {
 		return
 	}
-	refs, ok := h.refView(w, r, repo)
-	if !ok {
-		return
-	}
+	repo, refs := edit.repo, edit.refs
 	var in struct {
 		Paths []string `json:"paths"`
 	}
@@ -199,7 +196,7 @@ func (h *Handler) UploadCheck(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid list of paths"})
 		return
 	}
-	replaced, err := h.Services.Code.ReplacedFiles(r.Context(), refs, cmp.Or(routeRefPath(r), repo.DefaultBranch), in.Paths)
+	replaced, err := h.Services.Code.ReplacedFiles(r.Context(), refs, cmp.Or(edit.ref, repo.DefaultBranch), in.Paths)
 	if err != nil {
 		slog.Error("upload check failed", "owner", owner, "repo", repoName, "error", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to check the branch"})

@@ -267,6 +267,9 @@ templ pullSidebarButtons(data view.PullDetailData, conversation bool) {
 			<section aria-label="Notifications">
 				@fragments.ThreadSubscription(data.ThreadSubscription)
 			</section>
+			if !conversation && data.MaintainerEdits != nil {
+				@maintainerEditsSection(data, data.MaintainerEdits)
+			}
 			if mayDraft {
 				<section aria-label="Draft">
 					<button
@@ -287,6 +290,52 @@ templ pullSidebarButtons(data view.PullDetailData, conversation bool) {
 		</div>
 	}
 }
+
+templ maintainerEditsSection(data view.PullDetailData, e *view.MaintainerEdits) {
+	<section aria-label="Edits by maintainers">
+		if e.MayChange {
+			<label class="flex items-center justify-between gap-3 text-[13px] font-medium">
+				Allow edits by maintainers
+				@components.Switch(templ.Attributes{
+					"checked":              e.On,
+					"autocomplete":         "off",
+					"aria-describedby":     "maintainer-edits-note",
+					"hx-patch":             "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/pulls/" + strconv.Itoa(data.Pull.Number),
+					"hx-trigger":           "change",
+					"hx-vals":              `{"allow_maintainer_edits":"` + strconv.FormatBool(!e.On) + `"}`,
+					"hx-swap":              "none",
+					"hx-on::after:request": templ.JSUnsafeFuncCall("if(event.target!==this)return;if(ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:this.checked?'Maintainers can edit':'Maintainers can no longer edit'}));location.reload();}else{this.checked=!this.checked;}"),
+				})
+			</label>
+			<p id="maintainer-edits-note" class="mt-1.5 text-xs text-muted-foreground">
+				People who can write to <span class="font-mono wrap-anywhere">{ data.Owner + "/" + data.RepoName }</span> can push to <span class="font-mono wrap-anywhere">{ data.Pull.HeadBranch }</span> in your fork, also by force.
+				if e.PrivateFork {
+					{ " " + privateForkEditsNote }
+				}
+				{ " It turns off when the pull request closes." }
+			</p>
+		} else if e.On {
+			<p class="text-[13px] font-medium">Maintainers can edit</p>
+			<p class="mt-1 text-xs text-muted-foreground">
+				if !e.MayPush {
+					The author allowed it, but you can't push to the branch now.
+				} else {
+					You can push to
+					if e.HeadURL != "" {
+						<a href={ templ.SafeURL(e.HeadURL) } class="font-mono wrap-anywhere underline hover:text-foreground">{ e.Head }</a>.
+					} else {
+						<span class="font-mono wrap-anywhere">{ e.Head }</span>.
+					}
+				}
+			</p>
+		} else {
+			<p class="text-[13px] font-medium">Maintainers can't edit</p>
+			<p class="mt-1 text-xs text-muted-foreground">The author hasn't allowed edits by maintainers.</p>
+		}
+	</section>
+}
+
+const privateForkEditsNote = "Your fork is private: they see its name and this branch, and nothing else in it."
 
 type reviewerRow struct {
 	Team  *model.PullTeamReview

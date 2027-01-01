@@ -96,20 +96,21 @@ Mocks show the happy path. These real states are not drawn:
   state, the viewer, the merge box and the rest. It keeps the choice in the address, so hashes combine with `&`.
   `pr_files.html` has one too.
 
-  | Hash                                                                                        | Draws                                                                                                                         |
-  | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-  | `#pr=open\|draft\|merged\|closed`                                                           | The state; closed ends with a card that offers Reopen to a writer                                                             |
-  | `#merge=ready\|needs\|rules\|checks-pending\|failing\|changes\|conflicts\|auto\|push-rules` | The merge box. `rules` is held by rules beyond reviews and checks, `push-rules` a fork's pull request a push rule refuses     |
-  | `#merge=stack\|stack-blocked\|stack-behind\|stack-restack`                                  | A Stack: ready, a failing check below, out of date, a restack the server couldn't do                                          |
-  | `#merge=queue\|queue-pending\|queue-waiting\|queue-testing\|queue-held\|queue-removed`      | On a branch with a merge queue: ready to add, when ready, not tested yet, being tested, failed behind another, left the queue |
-  | `#merge=stack-restack&restack=local`, `#merge=checks-pending&restack=done`                  | A conflict the page can't handle; the timeline entry after a restack                                                          |
-  | `#viewer=reviewer\|author\|readonly`, `#manage=yes`                                         | Who looks; `manage` is a repo admin or owner, who gets Dismiss review                                                         |
-  | `#ci=success\|failure\|running\|none`                                                       | The CI label under the title and the row of checks that aren't required                                                       |
-  | `#branch=delete\|restore`                                                                   | On a merged pull request, the card that offers Delete or Restore branch                                                       |
-  | `#head=fork\|hidden`                                                                        | A head in another repository, or in a private fork the viewer can't read                                                      |
-  | `#tab=overview\|conversation`, `#desc=long`, `#size=many`                                   | The tab; a long description; every sidebar list filled (with `&merge=stack`, a Stack of nine)                                 |
-  | `#review=changed\|current\|none`, `#pending=yes`                                            | The viewer's own review; pending comments                                                                                     |
-  | `#pull=340\|341\|342`                                                                       | A member of the Stack, up to 348 with `&size=many`                                                                            |
+  | Hash                                                                                        | Draws                                                                                                                                         |
+  | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `#pr=open\|draft\|merged\|closed`                                                           | The state; closed ends with a card that offers Reopen to a writer                                                                             |
+  | `#merge=ready\|needs\|rules\|checks-pending\|failing\|changes\|conflicts\|auto\|push-rules` | The merge box. `rules` is held by rules beyond reviews and checks, `push-rules` a fork's pull request a push rule refuses                     |
+  | `#merge=stack\|stack-blocked\|stack-behind\|stack-restack`                                  | A Stack: ready, a failing check below, out of date, a restack the server couldn't do                                                          |
+  | `#merge=queue\|queue-pending\|queue-waiting\|queue-testing\|queue-held\|queue-removed`      | On a branch with a merge queue: ready to add, when ready, not tested yet, being tested, failed behind another, left the queue                 |
+  | `#merge=stack-restack&restack=local`, `#merge=checks-pending&restack=done`                  | A conflict the page can't handle; the timeline entry after a restack                                                                          |
+  | `#viewer=reviewer\|author\|readonly`, `#manage=yes`                                         | Who looks; `manage` is a repo admin or owner, who gets Dismiss review                                                                         |
+  | `#ci=success\|failure\|running\|none`                                                       | The CI label under the title and the row of checks that aren't required                                                                       |
+  | `#branch=delete\|restore`                                                                   | On a merged pull request, the card that offers Delete or Restore branch                                                                       |
+  | `#head=fork\|hidden`                                                                        | A head in another repository, or in a private fork the viewer can't read                                                                      |
+  | `#edits=on\|stuck`                                                                          | With `#head=fork` or `hidden`: the author allowed edits by maintainers. In `stuck` this viewer can't push now. `viewer=author` has the switch |
+  | `#tab=overview\|conversation`, `#desc=long`, `#size=many`                                   | The tab; a long description; every sidebar list filled (with `&merge=stack`, a Stack of nine)                                                 |
+  | `#review=changed\|current\|none`, `#pending=yes`                                            | The viewer's own review; pending comments                                                                                                     |
+  | `#pull=340\|341\|342`                                                                       | A member of the Stack, up to 348 with `&size=many`                                                                                            |
 
   Not drawn:
 
@@ -151,6 +152,8 @@ Mocks show the happy path. These real states are not drawn:
   - `#listfail` and `#loadfail` are a branch listing that failed (inside and in place of the form).
   - `#norepo` is a repository with no branches.
   - `#attributes=on` marks both files, as on `compare.html`. The app takes the marks from `.gitattributes`.
+  - `#fork`, `#privatefork` and `#forkmain` take the head from a fork, a private fork and a fork's default branch. They
+    show the **Allow edits by maintainers** checkbox, its private-fork note, and the sentence that replaces it.
 
   Choosing `daisy/scope-badges` as the base adds the Stack card.
 
@@ -376,7 +379,9 @@ Some controls and forms have no behaviour. In particular:
   `gist_edit.html`, type a `.md` filename to get the Markdown tools back.
 - **Push rules on a commit.** The three file pages show the message pattern under the commit message, which the app does
   only when the repository has one. `edit_file.html` has a Protected path state: no Commit to, and Commit changes is
-  disabled. `pr.html#merge=push-rules` is the merge box of a fork's pull request that a push rule refuses.
+  disabled. Its Edit by a maintainer state, `new_file.html#maintainer` and `upload_file.html#maintainer` are a fork's
+  file pages, opened by somebody whom only edits by maintainers let in. `pr.html#merge=push-rules` is the merge box of a
+  fork's pull request that a push rule refuses.
 - **Mock-only state:** `commits.html#q=author:daisy+since:2026-05-09` filters the sample rows in the browser (any
   `author:`, `since:`, `until:`, `merges:only|hide` and text, with the bad-token notice for `since:march`).
   `#state=empty` and `#state=truncated` draw two states the app reaches only with a filtered search. In the first the

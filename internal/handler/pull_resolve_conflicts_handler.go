@@ -83,8 +83,8 @@ func (h *Handler) ResolvePullConflicts(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, "only an open pull request can be updated")
 		return
 	}
-	if pr.CrossRepo {
-		writeError(w, http.StatusUnprocessableEntity, crossRepoUpdateMessage)
+	head, ok := h.pullHead(w, r, claims, repo, refs, pr)
+	if !ok || h.baseCommitsRefused(w, r, repo, head, pr) {
 		return
 	}
 	// A merge commit in the branch would stop every later restack of it.
@@ -102,14 +102,39 @@ func (h *Handler) ResolvePullConflicts(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	secrets := h.branchSecretScan(r.Context(), repo, pr.HeadBranch, claims.UserID)
-	upd, err := h.Services.Code.ResolvePullConflicts(r.Context(), refs, pr.BaseBranch, pr.HeadBranch, baseTip, headTip, author, req.Message, conflictResolutions(req.Resolutions), h.pushCheck(r, repo, pr.HeadBranch, claims.UserID, service.ByServer, secrets))
+	secrets := h.branchSecretScan(r.Context(), head.Repo, pr.HeadBranch, claims.UserID)
+	resolutions := conflictResolutions(req.Resolutions)
+	if pr.CrossRepo {
+		// Like Update branch: the secrets of the base's commits are in the base already. What the resolver typed isn't.
+		secrets = secrets.AlertOnly()
+		for _, res := range resolutions {
+			if res.Choice != service.ChoiceContent {
+				continue
+			}
+			if err := h.Services.PushScan.CheckWebContent(r.Context(), head.Repo, pr.HeadBranch, res.Path, []byte(res.Content), claims.UserID); service.IsRuleRefusal(err) {
+				writeError(w, http.StatusUnprocessableEntity, err.Error())
+				return
+			} else if err != nil {
+				slog.Error("resolve conflicts: secret check", "owner", owner, "repo", repoName, "pull", number, "error", err)
+				writeError(w, http.StatusInternalServerError, "failed to resolve conflicts")
+				return
+			}
+		}
+	}
+	check := h.headCheck(r, head, pr, claims.UserID, secrets)
+	var upd service.RefUpdate
+	if pr.CrossRepo {
+		upd, err = h.Services.Code.ResolveForkPullConflicts(r.Context(), head.Refs, refs, pr.BaseBranch, pr.HeadBranch, baseTip, headTip, author, req.Message, resolutions, check)
+	} else {
+		upd, err = h.Services.Code.ResolvePullConflicts(r.Context(), refs, pr.BaseBranch, pr.HeadBranch, baseTip, headTip, author, req.Message, resolutions, check)
+	}
 	switch {
 	case service.IsRuleRefusal(err),
 		errors.Is(err, service.ErrWouldPublish),
 		errors.Is(err, service.ErrResolutionMismatch),
 		errors.Is(err, service.ErrConflictsUnresolvable),
 		errors.Is(err, service.ErrTreeTooLarge),
+		errors.Is(err, service.ErrQuotaReached),
 		errors.Is(err, service.ErrRefNotFound):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 		return
@@ -119,12 +144,15 @@ func (h *Handler) ResolvePullConflicts(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, service.ErrBranchUpToDate):
 		writeError(w, http.StatusConflict, "there are no conflicts to resolve")
 		return
+	case headCopyRefusal(err) != "":
+		writeError(w, http.StatusUnprocessableEntity, headCopyRefusal(err))
+		return
 	case err != nil:
 		slog.Error("resolve conflicts", "owner", owner, "repo", repoName, "pull", number, "error", err)
 		writeError(w, http.StatusInternalServerError, "failed to resolve conflicts")
 		return
 	}
-	h.Services.Push.AfterScannedCommit(r.Context(), repo, webCommitActor(claims), upd, secrets)
+	h.afterHeadCommit(r, claims, head, pr, upd, secrets)
 
 	if r.Header.Get("HX-Request") == "true" {
 		w.WriteHeader(http.StatusNoContent)

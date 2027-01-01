@@ -144,6 +144,9 @@ func (s *RepoTransferStore) accept(ctx context.Context, id, recipientID int64, o
 	if err := contributionsAfterTransfer(ctx, tx, repoID); err != nil {
 		return err
 	}
+	if err := maintainerEditsAfterTransfer(ctx, tx, repoID); err != nil {
+		return err
+	}
 	if err := repathRepo(ctx, tx, repoID, oldOwnerName, repoName, newOwnerName, repoName); err != nil {
 		return err
 	}

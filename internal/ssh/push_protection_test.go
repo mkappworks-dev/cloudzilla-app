@@ -45,6 +45,7 @@ func newSSHPushEnv(t *testing.T, protection bool) *sshPushEnv {
 	cfg := &config.Config{
 		Server: config.ServerConfig{BaseURL: "http://localhost:8080"},
 		Git:    config.GitConfig{ReposRoot: root, SSHHostKey: filepath.Join(t.TempDir(), "host_key")},
+		LFS:    config.LFSConfig{Enabled: true, MaxObjectBytes: 1 << 20, GCGrace: time.Hour},
 		SecretScanning: config.SecretScanningConfig{
 			PushProtection: protection, MaxBlobBytes: 1 << 20, PushTimeout: 10 * time.Second, MaxBlobs: 5000,
 		},

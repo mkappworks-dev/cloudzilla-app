@@ -263,21 +263,17 @@ func (h *Handler) RawFile(w http.ResponseWriter, r *http.Request) {
 func (h *Handler) SubmitNewFile(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
-	ref := routeRefPath(r)
 
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	repo, ok := h.editableRepo(w, r, owner, repoName, claims.UserID)
+	edit, ok := h.editableBranch(w, r, owner, repoName, claims.UserID, true)
 	if !ok {
 		return
 	}
-	refs, ok := h.refView(w, r, repo)
-	if !ok {
-		return
-	}
+	repo, refs, ref := edit.repo, edit.refs, edit.ref
 	if ref == "" {
 		ref = repo.DefaultBranch
 	}
@@ -302,7 +298,7 @@ func (h *Handler) SubmitNewFile(w http.ResponseWriter, r *http.Request) {
 		Content:  textareaText(r.FormValue("content"), false),
 		Message:  r.FormValue("message"),
 
-		CommitTarget: h.submittedTarget(r, repo, ref),
+		CommitTarget: h.submittedTarget(r, repo, ref, edit.maintainer),
 		RefExists:    h.refExists(r.Context(), refs, repo, ref),
 	}
 	toBranch := data.Target == "branch" && data.RefExists
@@ -313,6 +309,10 @@ func (h *Handler) SubmitNewFile(w http.ResponseWriter, r *http.Request) {
 		if err := pages.NewFile(data).Render(r.Context(), w); err != nil {
 			slog.Error("render failed", "error", err)
 		}
+	}
+	if toBranch && edit.maintainer != nil {
+		refuse(http.StatusForbidden, service.ErrNoHeadGrant.Error())
+		return
 	}
 	if status, msg := h.storageRefusal(r, repo); status != 0 {
 		refuse(status, msg)
@@ -361,7 +361,7 @@ func (h *Handler) SubmitNewFile(w http.ResponseWriter, r *http.Request) {
 		}
 		upd, err = h.Services.Code.CommitFileOnNewBranch(r.Context(), refs, ref, data.NewBranch, path, content, author, message, h.pushRuleCheck(r.Context(), repo, data.NewBranch, claims.UserID, service.ByPerson))
 	} else {
-		upd, err = h.Services.Code.CommitFile(r.Context(), refs, ref, path, content, author, message, h.pushRuleCheck(r.Context(), repo, ref, claims.UserID, service.ByPerson))
+		upd, err = h.Services.Code.CommitFile(r.Context(), refs, ref, path, content, author, message, edit.maintainer.Check(r.Context()), h.pushRuleCheck(r.Context(), repo, ref, claims.UserID, service.ByPerson))
 	}
 	if err != nil {
 		switch {
@@ -380,7 +380,7 @@ func (h *Handler) SubmitNewFile(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	h.Services.Push.AfterWebCommit(r.Context(), repo, webCommitActor(claims), upd)
+	h.Services.Push.AfterWebCommit(r.Context(), repo, edit.maintainer.Actor(webCommitActor(claims)), upd)
 	if toBranch {
 		q := url.Values{"head": {upd.Branch}, "base": {ref}}
 		http.Redirect(w, r, "/"+owner+"/"+repoName+"/pulls/new?"+q.Encode(), http.StatusSeeOther)
@@ -406,22 +406,6 @@ const editUnchangedMsg = "Nothing to commit: the path and contents are unchanged
 var newFilePreviewTooLargeMsg = fmt.Sprintf("Previews are limited to %d MB. The file can still be committed.", maxEditFileBytes>>20)
 
 var editFileTooLargeMsg = fmt.Sprintf("files over %d MB can't be edited in the browser", maxEditFileBytes>>20)
-
-func (h *Handler) editableRepo(w http.ResponseWriter, r *http.Request, owner, repoName string, viewerID int64) (*model.Repository, bool) {
-	repo, ok := h.readableRepo(w, r, owner, repoName, viewerID)
-	if !ok {
-		return nil, false
-	}
-	if !h.Services.Repo.CanWrite(r.Context(), repo, viewerID) {
-		http.Error(w, "forbidden", http.StatusForbidden)
-		return nil, false
-	}
-	if err := service.CheckContentWritable(repo); err != nil {
-		http.Error(w, err.Error(), http.StatusForbidden)
-		return nil, false
-	}
-	return repo, true
-}
 
 func (h *Handler) storageRefusal(r *http.Request, repo *model.Repository) (int, string) {
 	err := h.Services.Quota.CheckStorage(r.Context(), repo)
@@ -501,15 +485,11 @@ func (h *Handler) SubmitEditFile(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	repo, ok := h.editableRepo(w, r, owner, repoName, claims.UserID)
+	edit, ok := h.editableBranch(w, r, owner, repoName, claims.UserID, false)
 	if !ok {
 		return
 	}
-	refs, ok := h.refView(w, r, repo)
-	if !ok {
-		return
-	}
-	ref, path := h.Services.Code.SplitRefPath(r.Context(), refs, routeRefPath(r))
+	repo, refs, ref, path := edit.repo, edit.refs, edit.ref, edit.path
 	if r.ContentLength > MaxEditFileBodyBytes {
 		http.Error(w, editFileTooLargeMsg, http.StatusRequestEntityTooLarge)
 		return
@@ -540,7 +520,7 @@ func (h *Handler) SubmitEditFile(w http.ResponseWriter, r *http.Request) {
 		Content:  textareaText(r.FormValue("content"), false),
 		Message:  r.FormValue("message"),
 
-		CommitTarget: h.submittedTarget(r, repo, ref),
+		CommitTarget: h.submittedTarget(r, repo, ref, edit.maintainer),
 		PathRefusal:  h.pathRefusal(r.Context(), repo, path),
 	}
 	toBranch := data.Target == "branch"
@@ -551,6 +531,10 @@ func (h *Handler) SubmitEditFile(w http.ResponseWriter, r *http.Request) {
 		if err := pages.EditFile(data).Render(r.Context(), w); err != nil {
 			slog.Error("render failed", "error", err)
 		}
+	}
+	if toBranch && edit.maintainer != nil {
+		refuse(http.StatusForbidden, service.ErrNoHeadGrant.Error())
+		return
 	}
 	if status, msg := h.storageRefusal(r, repo); status != 0 {
 		refuse(status, msg)
@@ -643,11 +627,11 @@ func (h *Handler) SubmitEditFile(w http.ResponseWriter, r *http.Request) {
 		}
 		upd, err = h.Services.Code.EditFileOnNewBranch(r.Context(), refs, ref, data.NewBranch, path, newPath, data.BlobSHA, []byte(content), author, message, h.pushRuleCheck(r.Context(), repo, data.NewBranch, claims.UserID, service.ByPerson))
 	} else {
-		upd, err = h.Services.Code.EditFile(r.Context(), refs, ref, path, newPath, data.BlobSHA, []byte(content), author, message, h.pushRuleCheck(r.Context(), repo, ref, claims.UserID, service.ByPerson))
+		upd, err = h.Services.Code.EditFile(r.Context(), refs, ref, path, newPath, data.BlobSHA, []byte(content), author, message, edit.maintainer.Check(r.Context()), h.pushRuleCheck(r.Context(), repo, ref, claims.UserID, service.ByPerson))
 	}
 	switch {
 	case err == nil:
-		h.Services.Push.AfterWebCommit(r.Context(), repo, webCommitActor(claims), upd)
+		h.Services.Push.AfterWebCommit(r.Context(), repo, edit.maintainer.Actor(webCommitActor(claims)), upd)
 		if toBranch {
 			q := url.Values{"head": {upd.Branch}, "base": {ref}}
 			http.Redirect(w, r, "/"+owner+"/"+repoName+"/pulls/new?"+q.Encode(), http.StatusSeeOther)
@@ -693,17 +677,18 @@ func (h *Handler) secretRefusal(ctx context.Context, repo *model.Repository, bra
 	return http.StatusInternalServerError, err.Error()
 }
 
-func (h *Handler) submittedTarget(r *http.Request, repo *model.Repository, ref string) view.CommitTarget {
-	return h.targetFromForm(r.Context(), repo, ref, r.FormValue)
+func (h *Handler) submittedTarget(r *http.Request, repo *model.Repository, ref string, maintainer *service.MaintainerCommit) view.CommitTarget {
+	return h.targetFromForm(r.Context(), repo, ref, maintainer, r.FormValue)
 }
 
-func (h *Handler) targetFromForm(ctx context.Context, repo *model.Repository, ref string, value func(string) string) view.CommitTarget {
+func (h *Handler) targetFromForm(ctx context.Context, repo *model.Repository, ref string, maintainer *service.MaintainerCommit, value func(string) string) view.CommitTarget {
 	t := view.CommitTarget{
 		Target:          value("target"),
 		NewBranch:       strings.TrimSpace(value("new_branch")),
 		SuggestedBranch: value("suggested_branch"),
 		DirectRefusal:   h.directRefusal(ctx, repo.ID, ref),
 		MessagePattern:  h.messagePattern(ctx, repo),
+		DirectOnly:      maintainer != nil,
 	}
 	if t.NewBranch == "" {
 		t.NewBranch = t.SuggestedBranch
@@ -789,15 +774,11 @@ func (h *Handler) EditPreview(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
-	repo, ok := h.contentWritableRepoJSON(w, r, owner, repoName, claims.UserID)
+	edit, ok := h.editableBranchJSON(w, r, owner, repoName, claims.UserID)
 	if !ok {
 		return
 	}
-	refs, ok := h.refView(w, r, repo)
-	if !ok {
-		return
-	}
-	ref, path := h.Services.Code.SplitRefPath(r.Context(), refs, routeRefPath(r))
+	refs, ref, path := edit.refs, edit.ref, edit.path
 	if path == "" {
 		writeError(w, http.StatusNotFound, "file not found")
 		return
@@ -861,15 +842,11 @@ func (h *Handler) NewFilePreview(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
-	repo, ok := h.contentWritableRepoJSON(w, r, owner, repoName, claims.UserID)
+	edit, ok := h.editableBranchJSON(w, r, owner, repoName, claims.UserID)
 	if !ok {
 		return
 	}
-	refs, ok := h.refView(w, r, repo)
-	if !ok {
-		return
-	}
-	ref, _ := h.Services.Code.SplitRefPath(r.Context(), refs, routeRefPath(r))
+	repo, refs, ref := edit.repo, edit.refs, edit.ref
 	if ref == "" {
 		ref = repo.DefaultBranch
 	}
@@ -929,15 +906,11 @@ func (h *Handler) DeleteFile(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
-	repo, ok := h.contentWritableRepoJSON(w, r, owner, repoName, claims.UserID)
+	edit, ok := h.editableBranchJSON(w, r, owner, repoName, claims.UserID)
 	if !ok {
 		return
 	}
-	refs, ok := h.refView(w, r, repo)
-	if !ok {
-		return
-	}
-	ref, path := h.Services.Code.SplitRefPath(r.Context(), refs, routeRefPath(r))
+	repo, refs, ref, path := edit.repo, edit.refs, edit.ref, edit.path
 	if path == "" {
 		writeError(w, http.StatusNotFound, "file not found")
 		return
@@ -960,10 +933,10 @@ func (h *Handler) DeleteFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	dir, upd, err := h.Services.Code.DeleteFile(r.Context(), refs, ref, path, r.FormValue("blob_sha"), author, message, h.pushRuleCheck(r.Context(), repo, ref, claims.UserID, service.ByPerson))
+	dir, upd, err := h.Services.Code.DeleteFile(r.Context(), refs, ref, path, r.FormValue("blob_sha"), author, message, edit.maintainer.Check(r.Context()), h.pushRuleCheck(r.Context(), repo, ref, claims.UserID, service.ByPerson))
 	switch {
 	case err == nil:
-		h.Services.Push.AfterWebCommit(r.Context(), repo, webCommitActor(claims), upd)
+		h.Services.Push.AfterWebCommit(r.Context(), repo, edit.maintainer.Actor(webCommitActor(claims)), upd)
 		redirectAfterSave(w, r, codeurl.Path(owner, repoName, "tree", ref, dir))
 	case errors.Is(err, service.ErrRefNotFound) || errors.Is(err, service.ErrEmptyRepo):
 		writeError(w, http.StatusNotFound, "branch not found")

@@ -37,6 +37,8 @@ func createFailedMessage(err error, what string, logAttrs ...any) string {
 		return "Pick a category for your discussion"
 	case errors.Is(err, service.ErrPullIntoMirror):
 		return pullIntoMirrorMessage
+	case errors.Is(err, service.ErrMaintainerEditsForbidden), errors.Is(err, service.ErrMaintainerEditsNotFork), errors.Is(err, service.ErrMaintainerEditsDefault):
+		return err.Error()
 	}
 	slog.Error("new "+what+": create failed", append(logAttrs, "error", err)...)
 	return "Could not create the " + what + ". Please try again."

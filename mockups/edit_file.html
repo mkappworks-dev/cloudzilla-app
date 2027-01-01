@@ -44,6 +44,7 @@
       <button type="button" data-ef-state="deleted" class="h-7 px-2.5 border border-input bg-card rounded-md hover:bg-accent">Deleted upstream</button>
       <button type="button" data-ef-state="protected" class="h-7 px-2.5 border border-input bg-card rounded-md hover:bg-accent">Protected branch</button>
       <button type="button" data-ef-state="path" class="h-7 px-2.5 border border-input bg-card rounded-md hover:bg-accent">Protected path</button>
+      <button type="button" data-ef-state="maintainer" class="h-7 px-2.5 border border-input bg-card rounded-md hover:bg-accent">Edit by a maintainer</button>
       <button type="button" data-ef-state="secret" class="h-7 px-2.5 border border-input bg-card rounded-md hover:bg-accent">Secret refused</button>
       <button type="button" data-ef-state="taken" class="h-7 px-2.5 border border-input bg-card rounded-md hover:bg-accent">Branch name taken</button>
     </div>
@@ -188,6 +189,7 @@ func New(h *handler.Handlers) http.Handler {
           <input id="ef-message" name="message" type="text" value="" placeholder="Update internal/router/router.go" aria-describedby="ef-message-rule" class="w-full h-9 px-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
           <p id="ef-message-rule" class="text-xs text-muted-foreground mt-1">Must match <code class="font-mono wrap-anywhere text-foreground">^(feat|fix|docs): .+</code></p>
         </div>
+        <p id="ef-only" class="hidden text-xs text-muted-foreground">You can commit only to <span class="font-mono wrap-anywhere text-foreground">main</span>, because a pull request from it allows edits by maintainers.</p>
         <fieldset id="ef-target" class="flex flex-col gap-3">
           <legend class="block text-[12px] font-medium mb-1.5">Commit to</legend>
           <label id="ef-direct-label" class="flex items-start gap-2.5 text-[13px]">
@@ -304,6 +306,7 @@ func New(h *handler.Handlers) http.Handler {
     markers: { text: conflicted, upstream: true, error: 'Remove the \u201c<<<<<<< your changes\u201d and \u201c>>>>>>> main (current)\u201d lines before committing.' },
     protected: { text: base, locked: true },
     path: { text: base, refused: true, alert: 'You can\u2019t change this file: protected path: internal/router/router.go matches "internal/router/**"' },
+    maintainer: { text: base, only: true },
     secret: { text: base + 'AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE\n', secret: true },
     taken: { text: base, branch: 'main', branchError: 'A branch named main already exists. Pick another name.' },
     deleted: { text: mine, alert: 'This file was deleted or moved on main after you opened it, so your changes weren\u2019t committed.', notice: 'internal/router/router.go no longer exists on main, so there is nothing to merge your changes into. Copy your text before you leave.' }
@@ -331,7 +334,8 @@ func New(h *handler.Handlers) http.Handler {
   radios.forEach(function (r) { r.addEventListener('change', syncTarget); });
   branchInput.addEventListener('input', clearBranchError);
   function applyTarget(st) {
-    document.getElementById('ef-target').classList.toggle('hidden', !!st.refused);
+    document.getElementById('ef-target').classList.toggle('hidden', !!(st.refused || st.only));
+    document.getElementById('ef-only').classList.toggle('hidden', !st.only);
     document.getElementById('ef-submit').disabled = !!st.refused;
     var direct = form.querySelector('input[value="direct"]');
     direct.disabled = !!st.locked;

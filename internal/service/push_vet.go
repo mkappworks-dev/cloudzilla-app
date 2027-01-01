@@ -32,6 +32,15 @@ type PushVetService struct {
 	refs       *RefAccessService
 	limits     gittransport.PackLimits
 	quota      *QuotaService
+	repos      *RepoService
+	grants     *HeadGrantService
+}
+
+// WithHeadGrants lets in a push of somebody without a role on the repository, to the branch a grant names. Without it a
+// push is as allowed as its transport says.
+func (s *PushVetService) WithHeadGrants(repos *RepoService, g *HeadGrantService) *PushVetService {
+	s.repos, s.grants = repos, g
+	return s
 }
 
 func (s *PushVetService) WithQuota(q *QuotaService) *PushVetService {
@@ -83,6 +92,7 @@ type PushVet struct {
 	move     refMove
 	hidden   map[plumbing.ReferenceName]bool
 	messages []string
+	grants   map[plumbing.ReferenceName]*HeadGrant
 }
 
 // pusherID is 0 for a deploy key. view is what the pusher sees.
@@ -118,9 +128,34 @@ func newValues(cmds []*packp.Command) []plumbing.Hash {
 	return tips
 }
 
+// checkGrant asks again what let the push in, now for this ref: a pack can take minutes to arrive.
+func (v *PushVet) checkGrant(cmd *packp.Command) error {
+	if v.svc.grants == nil || v.pusherID == 0 || v.svc.repos.CanWrite(v.ctx, v.repo, v.pusherID) {
+		return nil
+	}
+	if v.private {
+		return ErrNoHeadGrant
+	}
+	grant, err := v.svc.grants.Check(v.ctx, v.repo, v.gitRepo, v.pusherID, cmd)
+	if err != nil {
+		return err
+	}
+	if v.grants == nil {
+		v.grants = map[plumbing.ReferenceName]*HeadGrant{}
+	}
+	v.grants[cmd.Name] = grant
+	return nil
+}
+
+// Grants are empty for a pusher with a role on the repository.
+func (v *PushVet) Grants() map[plumbing.ReferenceName]*HeadGrant { return v.grants }
+
 func (v *PushVet) Check(cmd *packp.Command) error {
 	if strings.HasPrefix(cmd.Name.String(), "refs/pull/") {
 		return ErrPullRefPush
+	}
+	if err := v.checkGrant(cmd); err != nil {
+		return err
 	}
 	if v.view.nameTaken(cmd.Name) {
 		return ErrRefNameUnavailable
