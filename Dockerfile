@@ -17,7 +17,7 @@ RUN ARCH=$(uname -m) && \
 
 RUN curl -sL https://cdn.jsdelivr.net/npm/mermaid@12/dist/mermaid.min.js \
       -o cmd/server/frontend/static/mermaid.min.js && \
-    curl -sL https://unpkg.com/htmx.org@4.0.0/dist/htmx.min.js \
+    curl -sL https://unpkg.com/htmx.org@4.0.2/dist/htmx.min.js \
       -o cmd/server/frontend/htmx.min.js
 
 # Declared here, not at the top: a new VERSION re-runs every RUN after the ARG.
@@ -25,7 +25,7 @@ ARG VERSION=dev
 RUN CGO_ENABLED=0 go build -ldflags="-s -w -X main.version=${VERSION}" -o dist/cloudzilla ./cmd/server/. && \
     CGO_ENABLED=0 go build -ldflags="-s -w -X main.version=${VERSION}" -o dist/cz-admin ./cmd/cz-admin/.
 
-FROM alpine:3.24
+FROM alpine:3.25
 
 # ca-certificates: needed for Google OAuth outbound HTTPS
 # tzdata: correct timestamps in commits/issues/PRs

@@ -67,9 +67,9 @@ jobs:
       - name: Download HTMX
         run: |
           mkdir -p cmd/server/frontend
-          curl -sLf https://unpkg.com/htmx.org@4.0.0/dist/htmx.min.js \
+          curl -sLf https://unpkg.com/htmx.org@4.0.2/dist/htmx.min.js \
             -o cmd/server/frontend/htmx.min.js
-          echo "e484d9171a9db30a39c8f16e3d709d4137f3211c659f8e6125816635033d593f  cmd/server/frontend/htmx.min.js" | sha256sum --check
+          echo "fd25ba3fe5e44768756f23862a6daa4f928192199a121e825e882e719bc8aabd  cmd/server/frontend/htmx.min.js" | sha256sum --check
 
       - name: Generate templ
         run: templ generate ./internal/view/...

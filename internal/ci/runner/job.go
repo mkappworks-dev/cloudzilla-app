@@ -547,7 +547,7 @@ func (e *Executor) runStep(ctx context.Context, d docker, spec *jobState, st run
 		// SIGKILL to every process but the container's PID 1, so the Job survives its Step timing out.
 		_ = d.run(kill, nil, "exec", "--", container, "sh", "-c", "kill -9 -1")
 		_ = c.Process.Kill()
-		<-done
+		<-done //nolint:errcheck // the command was just killed, so its error says nothing
 		if errors.Is(stepCtx.Err(), context.DeadlineExceeded) && ctx.Err() == nil {
 			if err := fr.expired(spec); err != nil {
 				return err

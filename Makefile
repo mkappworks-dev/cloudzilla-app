@@ -10,7 +10,7 @@ TEMPL := ~/go/bin/templ
 AIR := ~/go/bin/air
 
 TAILWIND_VERSION := v4.3.5
-HTMX_VERSION := 4.0.0
+HTMX_VERSION := 4.0.2
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 GO_LDFLAGS = -X main.version=$(VERSION)
