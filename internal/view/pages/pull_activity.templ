@@ -296,6 +296,8 @@ templ pullEventEntry(ev model.PullEvent, labels []model.Label, repoPath string) 
 							} else if ev.Detail == model.AutoMergeOffStacked {
 								{ "by stacking this on another pull request" }
 							}
+						case model.PullEventMaintainerEditsOff:
+							{ "because a repository was transferred" }
 						default:
 							<a href={ templ.SafeURL("/" + ev.Detail) } class="text-foreground font-medium hover:underline">{ ev.Detail }</a>
 					}
@@ -370,6 +372,10 @@ func pullEventVerb(t string) string {
 		return "opened"
 	case model.PullEventAutoMergeDisabled:
 		return "turned off auto-merge"
+	case model.PullEventMaintainerEditsOn:
+		return "allowed edits by maintainers"
+	case model.PullEventMaintainerEditsOff:
+		return "turned off edits by maintainers"
 	default:
 		return "updated this"
 	}

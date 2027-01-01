@@ -48,7 +48,7 @@ type PullRequest struct {
 	// Who let the people who write to the base push to the head branch, nil when it is off; read by GetByID and
 	// GetByNumber only.
 	MaintainerEditsBy *int64 `db:"maintainer_edits_by" json:"-"`
-	// Set by HideUnreadableHead for the people who may know it.
+	// Set by HeadGrantService.Show for the people who may know it.
 	AllowMaintainerEdits *bool `db:"-" json:"allow_maintainer_edits,omitempty"`
 	// AutoMergePublishTo is the invite list they agreed to show private commits to, 0 for everybody, nil for nobody.
 	AutoMergePublishTo *int64 `json:"-"`

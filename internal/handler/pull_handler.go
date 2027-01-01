@@ -30,7 +30,8 @@ type createPRRequest struct {
 	BaseBranch string `json:"base_branch"`
 	IsDraft    bool   `json:"is_draft"`
 	// HeadRepo is "owner/name" of the repository holding HeadBranch; empty means the base itself.
-	HeadRepo string `json:"head_repo"`
+	HeadRepo             string `json:"head_repo"`
+	AllowMaintainerEdits bool   `json:"allow_maintainer_edits"`
 }
 
 type updatePRRequest struct {
@@ -44,6 +45,8 @@ type updatePRRequest struct {
 	AutoMerge         string  `json:"auto_merge"` // "enable"; any other non-empty value disables
 	AutoMergeStrategy string  `json:"auto_merge_strategy"`
 	PublishPrivate    bool    `json:"publish_private"`
+	// On its own, since people who may send nothing else of this may send it.
+	AllowMaintainerEdits *bool `json:"allow_maintainer_edits"`
 }
 
 var autoMergeAuthor = service.GitAuthor{Name: "auto-merge", Email: "auto-merge@localhost"}
@@ -120,6 +123,9 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
+	if req.AllowMaintainerEdits && writeMaintainerEditsError(w, h.mayAllowMaintainerEdits(r.Context(), repo, req.HeadRepo, req.HeadBranch, claims)) {
+		return
+	}
 	pr, err := h.Services.Pull.CreateFromHead(r.Context(), owner, repoName, req.HeadRepo, claims.UserID, req.Title, req.Body, req.HeadBranch, req.BaseBranch, req.IsDraft, claims.Targets)
 	if err != nil {
 		if status, msg := pullCreateRefusal(err, req.BaseBranch); status != 0 {
@@ -132,7 +138,11 @@ func (h *Handler) CreatePull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if req.AllowMaintainerEdits {
+		h.allowOnCreate(r.Context(), repo, pr, claims)
+	}
 	h.pullOpened(r.Context(), refs, repo, pr, claims)
+	h.Services.HeadGrant.Show(r.Context(), pr, &claims.UserID)
 	writeJSON(w, http.StatusCreated, pr)
 }
 
@@ -200,7 +210,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	repo, ok := h.writableRepoJSON(w, r, owner, repoName, claims.UserID)
+	repo, ok := h.readableRepoJSON(w, r, owner, repoName)
 	if !ok {
 		return
 	}
@@ -223,10 +233,22 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		autoMergeAction = r.FormValue("auto_merge")
 		autoMergeStrategy = r.FormValue("auto_merge_strategy")
 		publish = r.FormValue("publish_private") == "true"
+		if r.PostForm.Has("allow_maintainer_edits") {
+			h.setMaintainerEdits(w, r, claims, repo, number, r.PostForm.Get("allow_maintainer_edits") == "true")
+			return
+		}
 	} else {
 		var decoded updatePRRequest
 		if err := json.NewDecoder(r.Body).Decode(&decoded); err != nil {
 			writeError(w, http.StatusBadRequest, "invalid request body")
+			return
+		}
+		if on := decoded.AllowMaintainerEdits; on != nil {
+			if decoded.AllowMaintainerEdits = nil; decoded != (updatePRRequest{}) {
+				writeError(w, http.StatusUnprocessableEntity, "send allow_maintainer_edits on its own, without other fields")
+				return
+			}
+			h.setMaintainerEdits(w, r, claims, repo, number, *on)
 			return
 		}
 		req = &decoded
@@ -241,6 +263,10 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		autoMergeAction = req.AutoMerge
 		autoMergeStrategy = req.AutoMergeStrategy
 		publish = req.PublishPrivate
+	}
+	if !h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID) {
+		writeError(w, http.StatusForbidden, h.writeRefusal(r.Context(), repo, claims.UserID))
+		return
 	}
 	if mergeStrategy == "" {
 		mergeStrategy = "ff"
@@ -917,12 +943,14 @@ func (h *Handler) tryAutoMerge(owner, repoName string, pullID int64) {
 	}
 }
 
-func (h *Handler) hidePullHead(r *http.Request, pr *model.PullRequest) {
+// hidePullHead also returns the switch of edits by maintainers, nil for a viewer who may not know about it.
+func (h *Handler) hidePullHead(r *http.Request, pr *model.PullRequest) *service.MaintainerEdits {
 	var viewerID *int64
 	if claims, ok := middleware.ClaimsFromContext(r.Context()); ok {
 		viewerID = &claims.UserID
 	}
 	h.Services.Pull.HideUnreadableHead(r.Context(), pr, viewerID)
+	return h.Services.HeadGrant.Show(r.Context(), pr, viewerID)
 }
 
 func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request) {

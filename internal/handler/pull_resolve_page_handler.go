@@ -43,7 +43,7 @@ func (h *Handler) PagePullResolveConflicts(w http.ResponseWriter, r *http.Reques
 	}
 	pullURL := fmt.Sprintf("/%s/%s/pulls/%d", owner, repoName, number)
 	if pull.State != model.PRStateOpen || pull.StackPosition > 1 && !pull.NeedsRestack || repo.ContentReadOnly() || !h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID) ||
-		pull.CrossRepo && h.forkHeadRefusal(r, repo, pull, claims.UserID) != nil {
+		pull.CrossRepo && h.forkHeadRefusal(r.Context(), repo, pull, claims.UserID) != nil {
 		http.Redirect(w, r, pullURL, http.StatusSeeOther)
 		return
 	}

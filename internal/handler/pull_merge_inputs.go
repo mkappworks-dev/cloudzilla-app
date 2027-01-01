@@ -222,9 +222,9 @@ func (h *Handler) memberMergeInputs(ctx context.Context, refs service.RefView, r
 	if position == 0 && !pull.NeedsRestack {
 		h.resolveConflictsOffer(ctx, refs, &box, repo, owner, repoName, pull, canWrite, warn)
 	}
-	box.UpdateFromFork = pull.CrossRepo && !box.Unavailable && box.Behind > 0
-	box.CanUpdateBranch = position == 0 && !pull.NeedsRestack && canWrite && !pull.CrossRepo && !repo.ContentReadOnly() && !pull.IsDraft && !box.Unavailable &&
-		!box.HasConflicts && box.Ahead > 0 && box.Behind > 0
+	box.CanUpdateBranch = position == 0 && !pull.NeedsRestack && canWrite && !repo.ContentReadOnly() && !pull.IsDraft && !box.Unavailable &&
+		!box.HasConflicts && box.Ahead > 0 && box.Behind > 0 && (!pull.CrossRepo || h.forkHeadRefusal(ctx, repo, pull, ctxUserID(ctx)) == nil)
+	box.UpdateFromFork = pull.CrossRepo && !box.CanUpdateBranch && !box.CanResolveConflicts && !box.Unavailable && box.Behind > 0
 	if repo.ContentReadOnly() {
 		box.CanFastForward, box.CanThreeWayMerge, box.CanSquash, box.CanRebase = false, false, false, false
 	}
@@ -505,7 +505,16 @@ func unresolvableNote(u service.Unresolvable) string {
 	return note + "."
 }
 
-const crossRepoResolveNote = "The head branch is in a fork, which Cloudzilla never writes to, so the conflicts can't be resolved here."
+// forkResolveNote is for a refusal of forkHeadRefusal.
+func forkResolveNote(refusal error, pull *model.PullRequest) string {
+	switch {
+	case !errors.Is(refusal, service.ErrNoHeadGrant):
+		return "These conflicts can't be resolved here: " + refusal.Error() + "."
+	case pull.AllowMaintainerEdits != nil && *pull.AllowMaintainerEdits:
+		return "The head branch is in a fork that you can't push to now, so the conflicts can't be resolved here."
+	}
+	return "The head branch is in a fork that doesn't allow edits by maintainers, so the conflicts can't be resolved here."
+}
 
 // Reads the conflicts only when a writer could use them, so the other tabs' blocker strips cost nothing extra.
 func (h *Handler) resolveConflictsOffer(ctx context.Context, refs service.RefView, box *components.MergeabilityBoxData, repo *model.Repository, owner, repoName string, pull *model.PullRequest, canWrite bool, warn func(string, error)) {
@@ -513,8 +522,10 @@ func (h *Handler) resolveConflictsOffer(ctx context.Context, refs service.RefVie
 		return
 	}
 	if pull.CrossRepo {
-		box.ResolveNote = crossRepoResolveNote
-		return
+		if refusal := h.forkHeadRefusal(ctx, repo, pull, ctxUserID(ctx)); refusal != nil {
+			box.ResolveNote = forkResolveNote(refusal, pull)
+			return
+		}
 	}
 	conflicts, err := h.Services.Code.PullConflicts(ctx, refs, pull.BaseBranch, pull.HeadRef())
 	if err != nil {

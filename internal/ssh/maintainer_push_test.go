@@ -70,11 +70,10 @@ func TestReceivePack_AMaintainerPushesToTheBranchOfAPullRequestFromAPrivateFork(
 		}
 	}
 
-	as := *e
-	as.key = key
+	e.key = key
 	c := testutil.NewPushClient(t, e.repo)
 	fix := c.Commit(e.base, map[string]string{"fix.txt": "fix"}, "Fix it")
-	refs := as.push(t, c, &packp.Command{Name: topic, Old: e.base, New: fix}, create("brand-new", fix))
+	refs := e.push(t, c, &packp.Command{Name: topic, Old: e.base, New: fix}, create("brand-new", fix))
 	if refs[topic] != "ok" || refs["refs/heads/brand-new"] != service.ErrNoHeadGrant.Error() {
 		t.Errorf("push: %v", refs)
 	}

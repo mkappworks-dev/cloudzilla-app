@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -80,12 +81,12 @@ func (h *Handler) baseCommitsRefused(w http.ResponseWriter, r *http.Request, rep
 
 // forkHeadRefusal is why the base's commits can't be merged into the head branch of a pull request from a fork, or nil when
 // they can.
-func (h *Handler) forkHeadRefusal(r *http.Request, repo *model.Repository, pr *model.PullRequest, userID int64) error {
-	head, err := h.Services.HeadGrant.ForkHead(r.Context(), pr, userID, nil)
+func (h *Handler) forkHeadRefusal(ctx context.Context, repo *model.Repository, pr *model.PullRequest, userID int64) error {
+	head, err := h.Services.HeadGrant.ForkHead(ctx, pr, userID, nil)
 	if err != nil {
 		return err
 	}
-	return h.Services.HeadGrant.CheckBaseCommits(r.Context(), repo, pr, head.Repo)
+	return h.Services.HeadGrant.CheckBaseCommits(ctx, repo, pr, head.Repo)
 }
 
 // headCopyRefusal is "" unless err says that the base's commits didn't fit into the fork.

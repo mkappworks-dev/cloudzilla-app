@@ -290,3 +290,63 @@ func (s *HeadGrantService) Stop(ctx context.Context, base *model.Repository, pr 
 func (s *HeadGrantService) mayStop(ctx context.Context, fork *model.Repository, pr *model.PullRequest, userID int64) bool {
 	return !jobgrant.Present(ctx) && (slices.Contains(pr.Authors(), userID) || s.repos.CanManage(ctx, fork, userID))
 }
+
+// MaintainerEdits is the switch of a pull request as one viewer sees it.
+type MaintainerEdits struct {
+	On bool
+	// Whether the viewer may turn it the other way.
+	MayChange bool
+	// Whether the viewer writes the base, and whether they may push to the head branch now.
+	Maintainer, MayPush bool
+	Fork                *model.Repository
+	ForkReadable        bool
+}
+
+// State returns nil for a viewer who may not know whether edits are allowed.
+func (s *HeadGrantService) State(ctx context.Context, pr *model.PullRequest, viewerID *int64) *MaintainerEdits {
+	if s == nil || viewerID == nil || jobgrant.Present(ctx) || !pr.CrossRepo {
+		return nil
+	}
+	ctx = adminmode.Without(ctx)
+	fork, err := s.fork(ctx, pr)
+	if err != nil {
+		return nil
+	}
+	base, err := s.repos.GetByID(ctx, pr.RepoID)
+	if err != nil {
+		return nil
+	}
+	mayStop, maintainer := s.mayStop(ctx, fork, pr, *viewerID), s.repos.writesOrdinarily(ctx, base, *viewerID)
+	if !mayStop && !maintainer {
+		return nil
+	}
+	e := &MaintainerEdits{On: s.On(ctx, pr), Maintainer: maintainer, Fork: fork, ForkReadable: s.repos.CanRead(ctx, fork, viewerID)}
+	switch {
+	case pr.State != model.PRStateOpen:
+	case e.On:
+		e.MayChange = mayStop
+		if maintainer {
+			e.MayPush, err = s.Holds(ctx, fork, pr.HeadBranch, *viewerID)
+			if err != nil {
+				slog.Error("maintainer edits: grants unavailable", "repo_id", fork.ID, "error", err)
+			}
+		}
+	default:
+		e.MayChange = s.MayAllow(ctx, fork, pr.HeadBranch, HeadGranter{UserID: *viewerID, MayWrite: true}) == nil
+	}
+	return e
+}
+
+// Show puts on pr what its viewer may know of the switch. It names a private fork to the base's writers only while it is on,
+// so it runs after PullService.HideUnreadableHead.
+func (s *HeadGrantService) Show(ctx context.Context, pr *model.PullRequest, viewerID *int64) *MaintainerEdits {
+	e := s.State(ctx, pr, viewerID)
+	if e == nil {
+		return nil
+	}
+	pr.AllowMaintainerEdits = &e.On
+	if e.On && e.Maintainer {
+		pr.HeadRepo, pr.HeadRepoHidden = e.Fork.OwnerName+"/"+e.Fork.Name, false
+	}
+	return e
+}

@@ -141,6 +141,8 @@ templ PullNew(data view.PullNewData) {
 							<p class="text-xs text-muted-foreground">Markdown is supported. <kbd class="font-mono text-xs px-1 py-0.5 bg-muted border border-border rounded-sm">#</kbd> links issues and pull requests.</p>
 						</div>
 
+						@pullMaintainerEditsSlot(data.Preview, false)
+
 						@components.RequiredNote()
 
 						<div class="flex flex-wrap items-center gap-3 pt-2">

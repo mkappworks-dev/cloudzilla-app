@@ -69,6 +69,7 @@ func openForkPull(t *testing.T) forkPullFixture {
 		AuditLog:    service.NewAuditService(store.NewAuditLogStore(db)),
 		SiteSetting: service.NewSiteSettingService(store.NewSiteSettingStore(db), store.NewUserStore(db)),
 	}
+	svc.HeadGrant = service.NewHeadGrantService(store.NewPullStore(db), repoSvc, svc.RefAccess, code, service.NewPullEventService(store.NewPullEventStore(db)), svc.AuditLog)
 	h := handler.New(svc, cfg)
 	r := chi.NewRouter()
 	r.Post("/api/v1/repos/{owner}/{repo}/pulls", h.CreatePull)
