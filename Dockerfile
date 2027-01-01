@@ -8,10 +8,15 @@ COPY . .
 
 # The musl builds, since this stage runs on Alpine.
 RUN ARCH=$(uname -m) && \
-    if [ "$ARCH" = "aarch64" ]; then TW=tailwindcss-linux-arm64-musl; else TW=tailwindcss-linux-x64-musl; fi && \
+    if [ "$ARCH" = "aarch64" ]; then \
+      TW=tailwindcss-linux-arm64-musl; SHA=564dad3028c029b0c69042c66a7a79873ed7289b73fcb7b37973fbf79cb9a32f; \
+    else \
+      TW=tailwindcss-linux-x64-musl; SHA=bb050edd13f15006d872a9bb1772b908618a8df6806d30bf095cba26a09e640b; \
+    fi && \
     mkdir -p bin cmd/server/frontend/static && \
     curl -sLf "https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.5/${TW}" \
       -o bin/tailwindcss && \
+    echo "${SHA}  bin/tailwindcss" | sha256sum -c - && \
     chmod +x bin/tailwindcss && \
     bin/tailwindcss -i tailwind/input.css -o cmd/server/frontend/static/main.css --minify
 
