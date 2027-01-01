@@ -127,9 +127,9 @@ jobs:
           mkdir -p bin
           ARCH=$(uname -m)
           if [ "$ARCH" = "aarch64" ]; then
-            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.4/tailwindcss-linux-arm64 -o bin/tailwindcss
+            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.5/tailwindcss-linux-arm64 -o bin/tailwindcss
           else
-            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.4/tailwindcss-linux-x64 -o bin/tailwindcss
+            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.5/tailwindcss-linux-x64 -o bin/tailwindcss
           fi
           chmod +x bin/tailwindcss
 
@@ -195,9 +195,9 @@ jobs:
           mkdir -p bin
           ARCH=$(uname -m)
           if [ "$ARCH" = "aarch64" ]; then
-            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.4/tailwindcss-linux-arm64 -o bin/tailwindcss
+            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.5/tailwindcss-linux-arm64 -o bin/tailwindcss
           else
-            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.4/tailwindcss-linux-x64 -o bin/tailwindcss
+            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.5/tailwindcss-linux-x64 -o bin/tailwindcss
           fi
           chmod +x bin/tailwindcss
 
@@ -249,9 +249,9 @@ jobs:
           mkdir -p bin
           ARCH=$(uname -m)
           if [ "$ARCH" = "aarch64" ]; then
-            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.4/tailwindcss-linux-arm64 -o bin/tailwindcss
+            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.5/tailwindcss-linux-arm64 -o bin/tailwindcss
           else
-            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.4/tailwindcss-linux-x64 -o bin/tailwindcss
+            curl -sLf https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.5/tailwindcss-linux-x64 -o bin/tailwindcss
           fi
           chmod +x bin/tailwindcss
 
