@@ -63,11 +63,26 @@ func (h *Handler) UpdateRepo(w http.ResponseWriter, r *http.Request) {
 		h.renameRepo(w, r, repo, claims)
 		return
 	}
-	err := h.Services.Repo.UpdateMeta(r.Context(), repo.ID, claims.UserID,
-		r.FormValue("description"), r.FormValue("website"), r.FormValue("license"))
+	var err error
+	codeNavigation := r.Form.Has("allow_code_navigation")
+	if codeNavigation {
+		on, parseErr := strconv.ParseBool(r.FormValue("allow_code_navigation"))
+		if parseErr != nil {
+			writeError(w, http.StatusBadRequest, "allow_code_navigation must be true or false")
+			return
+		}
+		err = h.Services.Repo.SetCodeNavigation(r.Context(), repo, claims.UserID, on)
+	}
+	// A request without any field clears all three, which clients may rely on (ADR 0016).
+	if err == nil && (!codeNavigation || hasRepoMeta(r.Form)) {
+		err = h.Services.Repo.UpdateMeta(r.Context(), repo.ID, claims.UserID,
+			r.FormValue("description"), r.FormValue("website"), r.FormValue("license"))
+	}
 	if err != nil {
 		if errors.Is(err, service.ErrForbidden) {
 			writeError(w, http.StatusForbidden, "you do not have permission to edit this repository")
+		} else if errors.Is(err, service.ErrCodeNavigationOff) {
+			writeError(w, http.StatusUnprocessableEntity, err.Error())
 		} else {
 			slog.Error("repo: update meta failed", "owner", owner, "repo", repoName, "error", err)
 			writeError(w, http.StatusInternalServerError, "failed to update repository")
@@ -78,9 +93,13 @@ func (h *Handler) UpdateRepo(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+func hasRepoMeta(form url.Values) bool {
+	return form.Has("description") || form.Has("website") || form.Has("license")
+}
+
 // Moves directories, so it takes no other field with it.
 func (h *Handler) renameRepo(w http.ResponseWriter, r *http.Request, repo *model.Repository, claims middleware.Claims) {
-	if r.Form.Has("description") || r.Form.Has("website") || r.Form.Has("license") {
+	if hasRepoMeta(r.Form) || r.Form.Has("allow_code_navigation") {
 		writeError(w, http.StatusUnprocessableEntity, "rename a repository on its own, without other fields")
 		return
 	}

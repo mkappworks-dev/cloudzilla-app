@@ -34,7 +34,8 @@ tag rules and push rules apply unchanged.
 - **On top of a private branch**, a new branch joins its list by itself.
 - **Make private** in a branch's **More** menu hides an existing one with the branches above it. Those are the branches
   with an open pull request into it, and so on upwards. A branch goes along only if the pull request's author has pushed
-  to it. See [who may](#who-may-make-one-private). Whoever fetched it keeps their copy.
+  to it. See [who may](#who-may-make-one-private). Whoever fetched it keeps their copy. `cz` has
+  `cz branch make-private`.
 
 The default branch can't be private, nor can a private branch become the default one, and a pull mirror can't have a
 private branch.
@@ -60,7 +61,8 @@ starts over. `InviteListService.PlanPrivate` checks all of it, for the dialog an
 private** holds.
 
 **Make visible** shows every branch on the list with its open pull requests and their Runs. A merged or closed pull
-request stays hidden until somebody who manages the list chooses **Reveal** on its page.
+request stays hidden until somebody who manages the list chooses **Reveal** on its page. `cz` has
+`cz branch make-visible` and `cz pr reveal` ([cli](./cli.md#private-branches)).
 
 Deleting a private branch keeps its pull requests hidden, and restoring it makes it private again on the same list. Its
 name is free, but its pull requests stay with their people:

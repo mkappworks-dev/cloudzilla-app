@@ -178,7 +178,8 @@ It is on when all three are on. When it is off, the pages show nothing of it and
 | Admin settings → Instance settings         | Superadmins                          | Off everywhere, and reads that are running stop. Stored names expire        |
 | Repository settings → Access               | Whoever manages the repository       | Off in this repository. Its reads stop and its names are deleted (`Forget`) |
 
-The switch in the repository settings has no API. Repository JSON shows it as `allow_code_navigation`.
+Repository JSON shows the repository's switch as `allow_code_navigation`, and a `PATCH` of the repository changes it
+([API reference](./api-reference.md#repositories)). No token scope admits that request, so `cz` can't send it.
 
 `SymbolService.Lookup`, `Search` and `Outline` don't check the switches: a caller asks `EnabledFor` first. Comparing
 with a fork needs it on in both repositories.

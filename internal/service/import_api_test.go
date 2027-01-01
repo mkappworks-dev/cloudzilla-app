@@ -497,6 +497,7 @@ func TestImport_StartChecksTheOptions(t *testing.T) {
 func TestImport_ALongWaitFreesTheSlot(t *testing.T) {
 	f := newImportFixture(t, config.ImportConfig{AllowLocalNetworks: true, Timeout: 2 * time.Hour, MetadataTimeout: time.Hour})
 	src := fakeProject(t, model.ImportProviderGitHub, false)
+	src.Handle("/octo/rocket/", testutil.GitHTTPHandler(t, testutil.SeedSourceRepo(t).Dir, "", ""))
 	limited := false
 	src.Before(func(w http.ResponseWriter, r *http.Request) bool {
 		if limited || !strings.HasPrefix(r.URL.Path, "/api/") {
@@ -534,7 +535,6 @@ func TestImport_ALongWaitFreesTheSlot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	src.Handle("/octo/rocket/", testutil.GitHTTPHandler(t, testutil.SeedSourceRepo(t).Dir, "", ""))
 	if got := f.finish(t, job.ID); got.Status != ImportDone {
 		t.Fatalf("%s: %s", got.Status, got.Error)
 	}

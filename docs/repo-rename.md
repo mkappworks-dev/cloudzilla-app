@@ -9,17 +9,17 @@ collaborators, deploy keys, webhooks, mirrors, forks and the wiki all carry over
 
 `RepoService.RenameRepo` needs `CanManage`: the owner, an org owner, or an `admin` collaborator. Transfer stays
 `IsOwner`. The request also passes `confirmGrant`, the same step-up as a transfer: password, plus the 2FA code when
-enabled. A `repo:admin` token skips it; a plain token can't rename.
+enabled. No token can rename a repository, because no scope admits either request.
 
 | Surface  | Request                                                                                                                               |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | Settings | **Rename** on the Repository name card, whose confirmation dialog shows the old and new paths; `POST /{owner}/{repo}/settings/rename` |
 | API      | `PATCH /api/v1/repos/{owner}/{repo}` with `name` (see the [API reference](./api-reference.md))                                        |
 
-`name` on the API can't be combined with `description`, `website` or `license`: that is `422`, because a rename moves
-directories and the other fields don't. After a settings rename the browser lands on the new settings URL. Each rename
-is audited as `repo.rename` with `from` and `to`. `cz` has no rename command and, signing no requests, can't make one
-(see [cz](./cli.md#what-cz-cant-do)).
+`name` on the API can't be combined with `description`, `website`, `license` or `allow_code_navigation`: that is `422`,
+because a rename moves directories and the other fields don't. After a settings rename the browser lands on the new
+settings URL. Each rename is audited as `repo.rename` with `from` and `to`. `cz` has no rename command (see
+[cz](./cli.md#what-cz-cant-do)).
 
 ## What is refused
 

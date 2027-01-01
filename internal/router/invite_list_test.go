@@ -4,10 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"html"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -21,7 +24,8 @@ import (
 
 type listAnswer struct {
 	ID        int64
-	CanManage bool `json:"can_manage"`
+	CanManage bool  `json:"can_manage"`
+	OpenPulls []int `json:"open_pulls"`
 	Branches  []struct {
 		Name  string
 		Pulls []int
@@ -412,5 +416,115 @@ func TestPrivateBranch_PagesOfThoseWhoSeeIt(t *testing.T) {
 	testutil.Exec(t, p.db, `UPDATE repositories SET private = TRUE WHERE id = $1`, p.repo.ID)
 	if strings.Contains(p.get(p.path, p.invited).Body.String(), "proactiveAuth") {
 		t.Error("a private repository, which asks for credentials, shows the hint")
+	}
+}
+
+func TestInviteList_NamesThePullsThatBecomeVisible(t *testing.T) {
+	p := newPrivateRepo(t)
+	ctx := context.Background()
+	lists := store.NewInviteListStore(p.db)
+	other, err := lists.Create(ctx, p.repo.ID, p.invitedID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for number, pull := range map[int]struct {
+		state, head string
+		onHead      *int64
+		onBase      *int64
+	}{
+		101: {"open", hiddenBranch, &p.list.ID, nil},
+		102: {"open", "from-a-fork", nil, &p.list.ID},
+		103: {"open", "deleted", &p.list.ID, nil},
+		104: {"open", "two-lists", &p.list.ID, &other.ID},
+		105: {"closed", "closed", &p.list.ID, nil},
+		106: {"open", "elsewhere", &other.ID, nil},
+	} {
+		testutil.Exec(t, p.db, `INSERT INTO pull_requests (repo_id, number, author_id, title, state, head_branch, base_branch, head_list_id, base_list_id)
+			VALUES ($1, $2, $3, 't', $4, $5, 'main', $6, $7)`, p.repo.ID, number, p.invitedID, pull.state, pull.head, pull.onHead, pull.onBase)
+	}
+	named := p.readList(p.list.ID, p.invited).OpenPulls
+	if want := []int{101, 102, 103}; !slices.Equal(named, want) {
+		t.Errorf("the list names %v, want %v", named, want)
+	}
+	visible := func() (out []int) {
+		for number := 101; number <= 106; number++ {
+			if _, err := p.svc.Pull.Get(ctx, p.repo.OwnerName, p.repo.Name, number, nil); err == nil {
+				out = append(out, number)
+			}
+		}
+		return out
+	}
+	if got := visible(); got != nil {
+		t.Errorf("visible before: %v", got)
+	}
+	p.want(p.send(http.MethodPost, p.api("/invite-lists/%d/make-visible", p.list.ID), nil, p.invited), http.StatusOK, "make visible")
+	if got := visible(); !slices.Equal(got, named) {
+		t.Errorf("visible after: %v, want the named %v", got, named)
+	}
+}
+
+func TestInviteListDialog_NamesEveryPullThatBecomesVisible(t *testing.T) {
+	p := newPrivateRepo(t)
+	other, err := store.NewInviteListStore(p.db).Create(context.Background(), p.repo.ID, p.invitedID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pull := func(number int, head string, onHead, onBase *int64) {
+		testutil.Exec(t, p.db, `INSERT INTO pull_requests (repo_id, number, author_id, title, state, head_branch, base_branch, head_list_id, base_list_id)
+			VALUES ($1, $2, $3, 't', 'open', $4, 'main', $5, $6)`, p.repo.ID, number, p.invitedID, head, onHead, onBase)
+	}
+	dialog := func() (shown, confirm string) {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodGet, p.api("/invite-lists/%d", p.list.ID), nil)
+		req.Header.Set("HX-Request", "true")
+		rr := serve(p.h, req, p.invited)
+		p.want(rr, http.StatusOK, "the dialog")
+		shown, confirm, _ = strings.Cut(html.UnescapeString(rr.Body.String()), `hx-confirm="`)
+		return shown, confirm
+	}
+	wantPulls := func(where, text string, want ...int) {
+		t.Helper()
+		var got []int
+		for _, m := range regexp.MustCompile(`/pulls/(\d+)"`).FindAllStringSubmatch(text, -1) {
+			n, _ := strconv.Atoi(m[1])
+			got = append(got, n)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%s names %v, want %v", where, got, want)
+		}
+	}
+
+	shown, confirm := dialog()
+	wantPulls("the dialog of a lone branch", shown)
+	if !strings.Contains(confirm, "will see the branch with its commits and Runs. This") {
+		t.Errorf("a branch without pull requests: %.200s", confirm)
+	}
+
+	pull(101, hiddenBranch, &p.list.ID, nil)
+	shown, confirm = dialog()
+	wantPulls("the dialog of a lone branch", shown)
+	wantPulls("the question", confirm, 101)
+	if !strings.Contains(confirm, "and one open pull request with its whole conversation.") {
+		t.Errorf("one pull request: %.250s", confirm)
+	}
+
+	pull(102, "from-a-fork", nil, &p.list.ID)
+	pull(103, "deleted", &p.list.ID, nil)
+	pull(104, hiddenBranch, &p.list.ID, &other.ID)
+	shown, confirm = dialog()
+	wantPulls("the dialog", shown, 101, 102, 103)
+	wantPulls("the question", confirm, 101, 102, 103)
+	if !strings.Contains(confirm, "and 3 open pull requests with their whole conversations.") {
+		t.Errorf("three pull requests: %.250s", confirm)
+	}
+	if !strings.Contains(shown, "lets them see everything above;") {
+		t.Error("the invite hint leaves out the other pull requests")
+	}
+
+	testutil.Exec(t, p.db, `UPDATE private_branches SET deleted_at = NOW() WHERE list_id = $1`, p.list.ID)
+	shown, confirm = dialog()
+	wantPulls("the dialog without a branch", shown, 101, 102, 103)
+	if confirm != "" {
+		t.Error("a list without a branch offers Make visible")
 	}
 }

@@ -18,7 +18,7 @@ import (
 
 func prCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{Use: "pr", Short: "Work with pull requests"}
-	cmd.AddCommand(prListCmd(a), prViewCmd(a), prCreateCmd(a), prCheckoutCmd(a), prMergeCmd(a), prCloseCmd(a), prReviewCmd(a))
+	cmd.AddCommand(prListCmd(a), prViewCmd(a), prCreateCmd(a), prCheckoutCmd(a), prMergeCmd(a), prCloseCmd(a), prRevealCmd(a), prReviewCmd(a))
 	return cmd
 }
 
@@ -397,6 +397,53 @@ func prCloseCmd(a *app) *cobra.Command {
 		},
 	}
 	addRepoFlag(cmd, &flag)
+	return cmd
+}
+
+func prRevealCmd(a *app) *cobra.Command {
+	var flag string
+	var publish bool
+	cmd := &cobra.Command{
+		Use:   "reveal <number>",
+		Short: "Show a merged or closed private pull request to everyone who can read the repository (needs a token with repo:write)",
+		Args:  cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			n, err := prNumber(args[0])
+			if err != nil {
+				return err
+			}
+			ctx := cmd.Context()
+			_, c, target, err := a.repoClient(flag)
+			if err != nil {
+				return err
+			}
+			pull, err := c.GetPull(ctx, target, n)
+			switch {
+			case err != nil:
+				return err
+			case !pull.Private:
+				return fmt.Errorf("#%d isn't private", n)
+			case pull.State == "open":
+				return fmt.Errorf("#%d is open; only a merged or closed pull request can be revealed", n)
+			}
+			if !publish {
+				if err := a.confirmPublish(ctx, fmt.Sprintf("Everyone who can read %s will see #%d %q: its whole conversation, reviews and commits,\n"+
+					"including comments people wrote while it was private. This can't be undone.", target, n, pull.Title)); err != nil {
+					return err
+				}
+			}
+			if pull, err = c.RevealPull(ctx, target, n); err != nil {
+				return err
+			}
+			if a.jsonOut() {
+				return a.printJSON(pull.Raw)
+			}
+			_, err = fmt.Fprintf(a.stdout, "Revealed #%d\n", n)
+			return err
+		},
+	}
+	addRepoFlag(cmd, &flag)
+	addPublishFlag(cmd, &publish)
 	return cmd
 }
 

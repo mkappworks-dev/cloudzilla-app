@@ -469,6 +469,13 @@ func updateFeatureToggles(ctx context.Context, q querier, repoID int64, f model.
 	return nil
 }
 
+func (s *RepoStore) SetCodeNavigation(ctx context.Context, repoID int64, on bool) error {
+	if _, err := s.db.ExecContext(ctx, `UPDATE repositories SET allow_code_navigation = $1, updated_at = $2 WHERE id = $3`, on, time.Now().UTC(), repoID); err != nil {
+		return fmt.Errorf("set repo code navigation: %w", err)
+	}
+	return nil
+}
+
 func (s *RepoStore) GetPullSettings(ctx context.Context, repoID int64) (model.PullSettings, error) {
 	return getPullSettings(ctx, s.db, repoID)
 }

@@ -14,7 +14,9 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/symbols"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
@@ -520,4 +522,88 @@ func TestSymbols_AClickInATooLargeFileSaysSo(t *testing.T) {
 		t.Errorf("a name that was typed: %d %s", code, body)
 	}
 	p.contains("the page", p.page(p.base+"/blob/main/big.go"), `data-symbols-path="big.go"`, `id="symbol-too-large"`, "This file is too large to look up its names. The limit is 512 KB.")
+}
+
+func TestSymbols_RepositorySwitchInTheAPI(t *testing.T) {
+	p := newSymbolPages(t)
+	sha := p.commit("main", "a.go", "package a\n\nfunc F() {}\n")
+	p.lookup(sha, p.token, url.Values{"name": {"F"}})
+	testutil.Exec(t, p.db, `UPDATE repositories SET description = 'kept', website = 'https://kept.test', license = 'MIT' WHERE id = $1`, p.repoID)
+	patch := func(token string, form url.Values) *httptest.ResponseRecorder {
+		return serve(p.h, browserRequest(http.MethodPatch, "/api/v1/repos"+p.base, token, form))
+	}
+	state := func() string {
+		t.Helper()
+		var on bool
+		var description, website, license string
+		if err := p.db.QueryRow(`SELECT allow_code_navigation, description, website, license FROM repositories WHERE id = $1`, p.repoID).Scan(&on, &description, &website, &license); err != nil {
+			t.Fatal(err)
+		}
+		return fmt.Sprint(on, " ", description, " ", website, " ", license)
+	}
+	rows := func() (n int) {
+		t.Helper()
+		if err := p.db.QueryRow(`SELECT COUNT(*) FROM symbol_files WHERE repo_id = $1`, p.repoID).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if rows() == 0 {
+		t.Fatal("no names are stored")
+	}
+	const before = "true kept https://kept.test MIT"
+	suffix := testutil.UniqueSuffix(t)
+	writerID := testutil.SeedUser(t, p.db, suffix)
+	if err := store.NewRepoStore(p.db).AddPermission(context.Background(), p.repoID, writerID, string(model.RoleWriter)); err != nil {
+		t.Fatal(err)
+	}
+	off := url.Values{"allow_code_navigation": {"false"}}
+	for name, c := range map[string]struct {
+		token string
+		form  url.Values
+		code  int
+	}{
+		"a writer":             {makeJWT(t, writerID, "testuser_"+suffix), off, http.StatusForbidden},
+		"a visitor":            {"", off, http.StatusUnauthorized},
+		"not a boolean":        {p.token, url.Values{"allow_code_navigation": {"maybe"}, "description": {"x"}}, http.StatusBadRequest},
+		"no value":             {p.token, url.Values{"allow_code_navigation": {""}}, http.StatusBadRequest},
+		"together with a name": {p.token, url.Values{"allow_code_navigation": {"false"}, "name": {"other"}}, http.StatusUnprocessableEntity},
+	} {
+		if rr := patch(c.token, c.form); rr.Code != c.code || state() != before {
+			t.Errorf("%s: %d %s, then %s", name, rr.Code, rr.Body, state())
+		}
+	}
+	req := httptest.NewRequest(http.MethodPatch, "/api/v1/repos"+p.base+"?allow_code_navigation=false", nil)
+	req.Header.Set("Authorization", "Bearer "+mintPAT(t, p.svc, p.owner, model.ScopeRepoWrite))
+	if rr := serve(p.h, req); rr.Code != http.StatusForbidden || state() != before {
+		t.Errorf("a token: %d, then %s", rr.Code, state())
+	}
+
+	if rr := patch(p.token, off); rr.Code != http.StatusNoContent || state() != "false kept https://kept.test MIT" {
+		t.Errorf("off: %d %s, then %s", rr.Code, rr.Body, state())
+	}
+	for range 200 {
+		if rows() == 0 {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if n := rows(); n != 0 {
+		t.Errorf("%d files stay stored after turning it off", n)
+	}
+	if rr := patch(p.token, url.Values{"allow_code_navigation": {"true"}, "description": {"new"}}); rr.Code != http.StatusNoContent || !strings.HasPrefix(state(), "true new ") {
+		t.Errorf("on with a description: %d %s, then %s", rr.Code, rr.Body, state())
+	}
+
+	if err := p.svc.SiteSetting.Set(context.Background(), service.CodeNavigationKey, "false"); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		testutil.Exec(t, p.db, `UPDATE site_settings SET value = 'true' WHERE key = 'code_navigation'`)
+	})
+	was := state()
+	rr := patch(p.token, url.Values{"allow_code_navigation": {"false"}, "description": {"refused"}})
+	if rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), "turned off for this instance") || state() != was {
+		t.Errorf("off for the instance: %d %s, then %s", rr.Code, rr.Body, state())
+	}
 }

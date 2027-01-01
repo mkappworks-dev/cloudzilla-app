@@ -14,7 +14,8 @@
     7: {
       creator: 'daisy',
       branches: [{ name: 'fix/login-hole', pull: 361 }, { name: 'fix/login-hole-tests', pull: 362 }],
-      people: [{ name: 'yumi', by: 'daisy' }, { name: 'aki', by: 'daisy', work: true }, { name: 'rchen', by: 'malith', asleep: true }]
+      people: [{ name: 'yumi', by: 'daisy' }, { name: 'aki', by: 'daisy', work: true }, { name: 'rchen', by: 'malith', asleep: true }],
+      others: [365, 368]
     },
     9: { creator: 'mkappworks', branches: [{ name: 'spike/billing-export' }], people: [] }
   };
@@ -47,9 +48,15 @@
     },
     branchList: function (id) {
       return '<ul class="flex flex-col gap-1.5">' + LISTS[id].branches.map(function (b) {
-        return '<li class="flex min-w-0 items-center gap-2 text-[13px]"><a href="tree.html" class="min-w-0 truncate font-mono hover:underline">' + esc(b.name) + '</a>' +
+        return '<li class="flex min-w-0 items-center gap-2 text-[13px] text-foreground"><a href="tree.html" class="min-w-0 truncate font-mono hover:underline">' + esc(b.name) + '</a>' +
           (b.pull ? '<a href="pr.html#vis=private" class="shrink-0 text-xs text-muted-foreground hover:text-foreground hover:underline">#' + b.pull + '</a>' : '') + '</li>';
-      }).join('') + '</ul>';
+      }).join('') + (LISTS[id].others ? '<li class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-foreground"><span>Other open pull requests</span>' +
+        LISTS[id].others.map(function (n) { return '<a href="pr.html#vis=private" class="shrink-0 text-xs text-muted-foreground hover:text-foreground hover:underline">#' + n + '</a>'; }).join('') + '</li>' : '') + '</ul>';
+    },
+    reveal: function (id) {
+      var l = LISTS[id], n = l.branches.filter(function (b) { return b.pull; }).length + (l.others || []).length;
+      return (l.branches.length > 1 ? 'these branches with their commits and Runs' : 'the branch with its commits and Runs') +
+        (n === 0 ? '' : n === 1 ? ', and one open pull request with its whole conversation' : ', and ' + n + ' open pull requests with their whole conversations');
     },
     inviteForm: function (id) {
       if (api.archived) return '<p class="rounded-md border border-border bg-muted px-3 py-2.5 text-[13px] leading-snug text-muted-foreground">This repository is archived, so nobody can be invited and nothing can be made visible.' + (api.viewer === 'admin' ? ' You can still remove people.' : '') + '</p>';
@@ -57,7 +64,7 @@
       return '<form data-invite="' + id + '" class="flex items-end gap-2"><div class="min-w-0 flex-1"><label for="invite-name-' + id + '" class="mb-1.5 block text-[12px] font-medium text-muted-foreground">Invite someone</label>' +
         '<input id="invite-name-' + id + '" data-suggest="/search/people" name="name" required autocomplete="off" spellcheck="false" placeholder="Username" aria-describedby="invite-hint-' + id + '" class="flex h-9 w-full rounded-md border border-input bg-field px-3 py-1 text-sm shadow-xs placeholder:text-muted-foreground" /></div>' +
         '<button type="submit" class="' + BTN + 'bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4 text-sm">Invite</button></form>' +
-        '<p id="invite-hint-' + id + '" class="mt-1.5 text-xs text-muted-foreground">They must be able to read this repository. An invite lets them see ' + (LISTS[id].branches.length > 1 ? 'every branch above' : 'the branch') + '; pushing still needs write access.</p>';
+        '<p id="invite-hint-' + id + '" class="mt-1.5 text-xs text-muted-foreground">They must be able to read this repository. An invite lets them see ' + (LISTS[id].others ? 'everything above' : LISTS[id].branches.length > 1 ? 'every branch above' : 'the branch') + '; pushing still needs write access.</p>';
     },
     peopleList: function (id) {
       var l = LISTS[id];
@@ -76,7 +83,7 @@
       var l = LISTS[id], many = l.branches.length > 1, d = dialog('private-list-dialog');
       d.innerHTML = '<div class="sticky top-0 z-10 flex flex-col gap-1 border-b border-border bg-popover p-5"><h2 id="private-list-dialog-title" class="flex min-w-0 items-center gap-2 text-base font-semibold leading-tight">' + lock(14, 2) + '<span class="min-w-0 wrap-anywhere">Who can see ' + (many ? 'these branches' : esc(l.branches[0].name)) + '</span></h2>' +
         '<p class="text-[13px] leading-snug text-muted-foreground">' + (many ? 'They build on each other, so they share one list.' : 'Branches built on it join this list.') + '</p></div>' +
-        '<div class="flex flex-col gap-5 p-5 text-sm">' + (many ? '<div>' + api.branchList(id) + '</div>' : '') + (api.manages() || api.archived ? '<div>' + api.inviteForm(id) + '</div>' : '') + api.peopleList(id) +
+        '<div class="flex flex-col gap-5 p-5 text-sm">' + (many || l.others ? '<div>' + api.branchList(id) + '</div>' : '') + (api.manages() || api.archived ? '<div>' + api.inviteForm(id) + '</div>' : '') + api.peopleList(id) +
         (api.viewer === 'admin' ? '<p class="text-xs text-muted-foreground">The audit log calls this list ' + id + ', without branch names.</p>' : '') + '</div>' +
         '<div class="sticky bottom-0 z-10 flex items-center justify-between gap-2 border-t border-border bg-popover p-5">' +
         (api.changes() ? '<button type="button" data-make-visible="' + id + '" class="' + OUTLINE + 'h-9 px-4 text-sm">Make visible</button>' : '<span></span>') +
@@ -127,7 +134,7 @@
       var id = b.dataset.makeVisible;
       api.confirm({
         title: 'Make ' + (LISTS[id].branches.length > 1 ? 'these branches' : LISTS[id].branches[0].name) + ' visible?', ok: 'Make visible',
-        body: '<p>Everyone who can read this repository will see:</p><div class="text-foreground">' + api.branchList(id) + '</div><p>with ' + (LISTS[id].branches.length > 1 ? 'their commits and Runs, and their' : 'its commits and Runs, and its') + ' open pull requests with their whole conversations. This can\'t be undone for people who fetch them.</p><p>Merged and closed pull requests stay private until you reveal each one.</p>',
+        body: '<p>Everyone who can read this repository will see ' + api.reveal(id) + '. This can\'t be undone for people who fetch them.</p>' + api.branchList(id) + '<p>Merged and closed pull requests stay private until you reveal each one.</p>',
         done: function () { document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); }); czToast('Visible to everyone who can read the repository.'); }
       });
     }

@@ -20,6 +20,7 @@ type inviteListJSON struct {
 	ID        int64              `json:"id"`
 	CanManage bool               `json:"can_manage"`
 	Branches  []listedBranchJSON `json:"branches"`
+	OpenPulls []int              `json:"open_pulls"`
 	Members   []listedPersonJSON `json:"members"`
 }
 
@@ -36,7 +37,7 @@ type listedPersonJSON struct {
 }
 
 func inviteListAnswer(d *service.InviteListDetail) inviteListJSON {
-	out := inviteListJSON{ID: d.ID, CanManage: d.Manages, Branches: []listedBranchJSON{}, Members: []listedPersonJSON{}}
+	out := inviteListJSON{ID: d.ID, CanManage: d.Manages, Branches: []listedBranchJSON{}, OpenPulls: append([]int{}, d.OpenPulls...), Members: []listedPersonJSON{}}
 	for _, b := range d.Branches {
 		out.Branches = append(out.Branches, listedBranchJSON{Name: b.Name, Pulls: append([]int{}, b.Pulls...)})
 	}
