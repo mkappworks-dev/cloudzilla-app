@@ -291,7 +291,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	assigneeSvc := NewAssigneeService(stores.Assignee, stores.Repo, stores.Issue, stores.Pull, stores.User).WithThreadSubscriptions(threadSubSvc).WithNotifications(notifSvc).WithRefAccess(refAccessSvc)
 	milestoneSvc := NewMilestoneService(stores.Milestone, stores.Repo)
 	stateEffects := NewStateEffects(webhookSvc, notifSvc, eventSvc, pullEventSvc)
-	pushSvc := NewPushService(repoSvc, code, webhookSvc, eventSvc, issueCloser, index, depSvc).WithSecretScan(pushScanSvc).WithWorkflowRuns(workflowRunSvc).WithPushMirrors(pushMirrorSvc).WithStacks(stackSvc)
+	pushSvc := NewPushService(repoSvc, code, webhookSvc, eventSvc, issueCloser, index, depSvc).WithSecretScan(pushScanSvc).WithWorkflowRuns(workflowRunSvc).WithPushMirrors(pushMirrorSvc).WithStacks(stackSvc).WithHeadGrants(headGrantSvc)
 	repoSvc.WithDefaultBranchMoved(func(ctx context.Context, repoID int64) {
 		workflowRunSvc.SyncSchedules(ctx, repoID)
 		pushSvc.DefaultBranchMoved(repoID)
@@ -399,7 +399,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		SecretRule:         secretRuleSvc,
 		SecretScan:         secretScanSvc,
 		PushScan:           pushScanSvc,
-		PushVet:            NewPushVetService(branchProtectionSvc, pushScanSvc).WithPackLimits(packLimits(cfg.Git)).WithQuota(quotaSvc).WithLFS(stores.LFS, cfg.LFS).WithPrivateRefs(refAccessSvc).WithTagRules(tagProtectionSvc).WithPushRules(pushRuleSvc),
+		PushVet:            NewPushVetService(branchProtectionSvc, pushScanSvc).WithPackLimits(packLimits(cfg.Git)).WithQuota(quotaSvc).WithLFS(stores.LFS, cfg.LFS).WithPrivateRefs(refAccessSvc).WithTagRules(tagProtectionSvc).WithPushRules(pushRuleSvc).WithHeadGrants(repoSvc, headGrantSvc),
 		HeadGrant:          headGrantSvc,
 		Mirror:             mirrorSvc,
 		PushMirror:         pushMirrorSvc,

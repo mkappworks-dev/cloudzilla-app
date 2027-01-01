@@ -82,7 +82,7 @@ func gitAuthChallenge(w http.ResponseWriter) {
 	http.Error(w, "authentication required", http.StatusUnauthorized)
 }
 
-// gitReadableRepo resolves the caller and loads a repo they may read. Everything
+// gitReadableRepo resolves the caller and loads a repo they may read, or push one branch of by a maintainer's grant. Everything
 // that can fail without revealing the repo (path, token) is checked first, and a
 // caller who can't read the repo gets exactly what a missing repo gets: a 401
 // challenge when anonymous, so git prompts for credentials, otherwise a 404.
@@ -105,7 +105,7 @@ func (h *Handler) gitReadableRepo(w http.ResponseWriter, r *http.Request, owner,
 		uid = &gu.ID
 	}
 	repo, err := h.Services.Repo.Get(r.Context(), owner, repoName)
-	if err == nil && h.Services.Repo.CanRead(r.Context(), repo, uid) {
+	if err == nil && (h.Services.Repo.CanRead(r.Context(), repo, uid) || gu != nil && h.Services.HeadGrant.Any(r.Context(), repo, gu.ID)) {
 		return repo, gu, nil, true
 	}
 	if err != nil {
@@ -186,7 +186,7 @@ func (h *Handler) gitCanPush(w http.ResponseWriter, r *http.Request, repo *model
 	switch {
 	case gu == nil:
 		gitAuthChallenge(w)
-	case !h.Services.Repo.CanWrite(r.Context(), repo, gu.ID):
+	case !h.Services.Repo.CanWrite(r.Context(), repo, gu.ID) && !h.Services.HeadGrant.Any(r.Context(), repo, gu.ID):
 		http.Error(w, h.Services.Contribution.WriteRefusal(r.Context(), repo, gu.ID), http.StatusForbidden)
 	default:
 		if err := service.CheckContentWritable(repo); err != nil {
@@ -205,7 +205,7 @@ func (h *Handler) gitRefView(w http.ResponseWriter, r *http.Request, repo *model
 	case job != nil:
 		refs, err = h.Services.RefAccess.JobView(r.Context(), repo, job)
 	case gu != nil:
-		refs, err = h.Services.RefAccess.View(r.Context(), repo, &gu.ID)
+		refs, err = h.Services.HeadGrant.TransportView(r.Context(), repo, gu.ID)
 	default:
 		refs, err = h.Services.RefAccess.PublicView(r.Context(), repo)
 	}
@@ -553,5 +553,5 @@ func (h *Handler) GitReceivePack(w http.ResponseWriter, r *http.Request) {
 	commands := gittransport.AppliedCommands(status, req.Commands)
 
 	h.Services.Push.AfterPush(repo, gitRepo,
-		service.CloseActor{UserID: gu.ID, Username: gu.Username, Targets: gu.Targets}, commands, vet.Scan(), vet.PrivateRefs())
+		service.CloseActor{UserID: gu.ID, Username: gu.Username, Targets: gu.Targets, Grants: vet.Grants()}, commands, vet.Scan(), vet.PrivateRefs())
 }

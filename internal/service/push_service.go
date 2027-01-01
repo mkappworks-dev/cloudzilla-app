@@ -32,6 +32,12 @@ type PushService struct {
 	runs    *WorkflowRunService
 	pushes  *PushMirrorService
 	stacks  *StackService
+	grants  *HeadGrantService
+}
+
+func (s *PushService) WithHeadGrants(g *HeadGrantService) *PushService {
+	s.grants = g
+	return s
 }
 
 // WithStacks makes a push to a stacked pull request's branch update its Stack record.
@@ -71,6 +77,11 @@ func (s *PushService) afterPush(repo *model.Repository, gitRepo *gogit.Repositor
 	for _, c := range commands {
 		if c != nil && c.Name.IsBranch() {
 			s.code.refAccess.branchMoved(context.Background(), repo.ID, actor.UserID, c.Name.Short(), c.Old, c.New)
+		}
+	}
+	for _, c := range commands {
+		if c != nil {
+			s.grants.Pushed(context.Background(), repo, actor, c)
 		}
 	}
 	announced := slices.DeleteFunc(slices.Clone(commands), func(c *packp.Command) bool { return c == nil || private[c.Name] })

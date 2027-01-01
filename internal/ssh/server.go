@@ -213,7 +213,7 @@ func (s *Server) sessionHandler(session ssh.Session) {
 		repo, err = s.services.Repo.ResolveAlias(ctx, owner, repoName)
 		moved = true
 	}
-	if err != nil || !s.canSee(ctx, repo, userVal, dkVal) {
+	if err != nil || !s.canSee(ctx, repo, userVal, dkVal) && !s.maintains(ctx, repo, userVal) {
 		exitWithError(session, "repository not found\n")
 		return
 	}
@@ -249,7 +249,7 @@ func (s *Server) sessionHandler(session ssh.Session) {
 		pusherName = user.Username
 		pusherID = user.ID
 
-		if gitCmd == "git-receive-pack" && !s.services.Repo.CanWrite(ctx, repo, user.ID) {
+		if gitCmd == "git-receive-pack" && !s.services.Repo.CanWrite(ctx, repo, user.ID) && !s.maintains(ctx, repo, user) {
 			exitWithError(session, "%s\n", s.services.Contribution.WriteRefusal(ctx, repo, user.ID))
 			return
 		}
@@ -277,11 +277,12 @@ func (s *Server) sessionHandler(session ssh.Session) {
 		_, _ = fmt.Fprintf(session.Stderr(), "warning: repository moved to %s/%s; update your remote\n", owner, repoName)
 	}
 
-	var viewer *int64
+	var refs service.RefView
 	if pusherID != 0 {
-		viewer = &pusherID
+		refs, err = s.services.HeadGrant.TransportView(ctx, repo, pusherID)
+	} else {
+		refs, err = s.services.RefAccess.PublicView(ctx, repo)
 	}
-	refs, err := s.services.RefAccess.View(ctx, repo, viewer)
 	if err != nil {
 		slog.Error("ssh: ref view", "repo_id", repo.ID, "error", err)
 		exitWithError(session, "internal error\n")
@@ -299,7 +300,7 @@ func (s *Server) sessionHandler(session ssh.Session) {
 	}
 
 	if gitCmd == "git-receive-pack" {
-		s.services.Push.AfterPush(repo, gitRepo, service.CloseActor{UserID: pusherID, Username: pusherName}, commands, vet.Scan(), vet.PrivateRefs())
+		s.services.Push.AfterPush(repo, gitRepo, service.CloseActor{UserID: pusherID, Username: pusherName, Grants: vet.Grants()}, commands, vet.Scan(), vet.PrivateRefs())
 	}
 
 	_ = session.Exit(0)
@@ -312,6 +313,12 @@ func (s *Server) canSee(ctx context.Context, repo *model.Repository, userVal, dk
 		return repo.ID == dkVal.(*model.DeployKey).RepoID || s.services.Repo.CanRead(ctx, repo, nil)
 	}
 	return s.services.Repo.CanRead(ctx, repo, &userVal.(*model.User).ID)
+}
+
+// maintains stays out of canSee, which also opens Git LFS.
+func (s *Server) maintains(ctx context.Context, repo *model.Repository, userVal any) bool {
+	user, ok := userVal.(*model.User)
+	return ok && s.services.HeadGrant.Any(ctx, repo, user.ID)
 }
 
 // Uses stderr, which git prints as-is: stdout carries the pack protocol, where git would read the message's first four
