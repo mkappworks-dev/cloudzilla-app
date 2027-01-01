@@ -1,5 +1,69 @@
 # Changelog
 
+## [0.14.0](https://github.com/mkappworks-dev/cloudzilla-app/compare/v0.13.0...v0.14.0) (2027-01-01)
+
+
+### Features
+
+* **access:** choose who can contribute, and ban people from a repository ([#521](https://github.com/mkappworks-dev/cloudzilla-app/issues/521)) ([8d27acb](https://github.com/mkappworks-dev/cloudzilla-app/commit/8d27acb3c4528bf003a984272dc86be0931e46ac))
+* **access:** delete issues, pull requests and discussions for good ([#526](https://github.com/mkappworks-dev/cloudzilla-app/issues/526)) ([87b1b41](https://github.com/mkappworks-dev/cloudzilla-app/commit/87b1b417f5d80e216ea5146d5c6a10b9e6ae4171))
+* **access:** invite-only branches, stacks and pull requests ([#520](https://github.com/mkappworks-dev/cloudzilla-app/issues/520)) ([7d814e1](https://github.com/mkappworks-dev/cloudzilla-app/commit/7d814e1c03cb87ca04dc014ac01581be55ed3eaa))
+* **cli:** manage private branches, and change code navigation through the API ([#555](https://github.com/mkappworks-dev/cloudzilla-app/issues/555)) ([70ac2b9](https://github.com/mkappworks-dev/cloudzilla-app/commit/70ac2b9af057881942474be4eec899f14f670314))
+* **code:** go to definition and find references in the code browser and pull request diffs ([#522](https://github.com/mkappworks-dev/cloudzilla-app/issues/522)) ([1106395](https://github.com/mkappworks-dev/cloudzilla-app/commit/11063959d25abc07287ec6f67953b09f57304de3))
+* **code:** outline of the open file's functions and types ([#528](https://github.com/mkappworks-dev/cloudzilla-app/issues/528)) ([c1de7ed](https://github.com/mkappworks-dev/cloudzilla-app/commit/c1de7ed41ca1475656b6c236ef0d3489da237e31))
+* **code:** search functions and types by part of their name ([#529](https://github.com/mkappworks-dev/cloudzilla-app/issues/529)) ([2416c40](https://github.com/mkappworks-dev/cloudzilla-app/commit/2416c40b1689187123d85386b9fe5225b8037bc4))
+* **git:** limit the size of one file in incoming packs ([#553](https://github.com/mkappworks-dev/cloudzilla-app/issues/553)) ([558979e](https://github.com/mkappworks-dev/cloudzilla-app/commit/558979e51ad70844ea4bed60d3807217026aec32))
+* **security:** resume history scans and add Scan again ([#545](https://github.com/mkappworks-dev/cloudzilla-app/issues/545)) ([b0abdb2](https://github.com/mkappworks-dev/cloudzilla-app/commit/b0abdb282cc91ae156617730cd1a0f86b7b16d5b))
+
+
+### Bug Fixes
+
+* **access:** stop account deletion from deadlocking with notifications ([#527](https://github.com/mkappworks-dev/cloudzilla-app/issues/527)) ([3abda79](https://github.com/mkappworks-dev/cloudzilla-app/commit/3abda799ef944165ba9478be17eb7923a31c893c))
+* **actions:** refresh a waiting run's page and name what uses a nested action ([#518](https://github.com/mkappworks-dev/cloudzilla-app/issues/518)) ([764d4a6](https://github.com/mkappworks-dev/cloudzilla-app/commit/764d4a6bd000e4f25a8b9b1c921ef93a0644a7d8))
+* **auth:** check and remove a backup code in one step ([#541](https://github.com/mkappworks-dev/cloudzilla-app/issues/541)) ([9c0f5b8](https://github.com/mkappworks-dev/cloudzilla-app/commit/9c0f5b82ef92dc5069422ec4d1fc69334918d4ee))
+* **auth:** remember the last authenticator code step ([#542](https://github.com/mkappworks-dev/cloudzilla-app/issues/542)) ([6ae7b35](https://github.com/mkappworks-dev/cloudzilla-app/commit/6ae7b35bfb2d5fdc85da63cddd9717d37e1413f5))
+* **avatars:** use one database connection per avatar change ([#537](https://github.com/mkappworks-dev/cloudzilla-app/issues/537)) ([f2eaf1e](https://github.com/mkappworks-dev/cloudzilla-app/commit/f2eaf1e3ae1bafb2f04d5c4fae27fd68bfac77d2))
+* **branches:** settle who may make a branch private and change its list ([#547](https://github.com/mkappworks-dev/cloudzilla-app/issues/547)) ([27d4464](https://github.com/mkappworks-dev/cloudzilla-app/commit/27d4464dbe50245d8429d2e837663bce9fc65f8e))
+* **ci:** use one database connection per runner claim ([#536](https://github.com/mkappworks-dev/cloudzilla-app/issues/536)) ([6b54bca](https://github.com/mkappworks-dev/cloudzilla-app/commit/6b54bcaed60ec75f16a38b49e5e0207fd369fa33))
+* **code:** bound the memory code navigation uses ([#525](https://github.com/mkappworks-dev/cloudzilla-app/issues/525)) ([04d8231](https://github.com/mkappworks-dev/cloudzilla-app/commit/04d82316f6a5589f9505b644d2928a308f1b34f5))
+* correct small errors in CI, notifications, labels, settings and dialogs ([#557](https://github.com/mkappworks-dev/cloudzilla-app/issues/557)) ([5c57387](https://github.com/mkappworks-dev/cloudzilla-app/commit/5c57387cc1b18ecbc360c9277adb7a80f5180105))
+* **db:** turn Postgres JIT off so the home and activity pages load fast ([#546](https://github.com/mkappworks-dev/cloudzilla-app/issues/546)) ([0d4f86c](https://github.com/mkappworks-dev/cloudzilla-app/commit/0d4f86c00957f5aa6af71666497b7a4828129609))
+* **email:** make smtp.tls: true require an encrypted connection ([#539](https://github.com/mkappworks-dev/cloudzilla-app/issues/539)) ([5cf08b2](https://github.com/mkappworks-dev/cloudzilla-app/commit/5cf08b257ffe210e3a56ad748bec311c8d809ab3))
+* **git:** close object files after reading their size ([#544](https://github.com/mkappworks-dev/cloudzilla-app/issues/544)) ([55a9473](https://github.com/mkappworks-dev/cloudzilla-app/commit/55a94731f6eb2c4bfd99f08f86fd39da2fca4435))
+* **git:** count what a push stores against the quota ([#556](https://github.com/mkappworks-dev/cloudzilla-app/issues/556)) ([2f67fab](https://github.com/mkappworks-dev/cloudzilla-app/commit/2f67fabd3374a1f8519e484992085f7a5f8a9cef))
+* **git:** give each job after a push its own repository ([#530](https://github.com/mkappworks-dev/cloudzilla-app/issues/530)) ([d143639](https://github.com/mkappworks-dev/cloudzilla-app/commit/d143639984b23740a3e8c7c7f4528bc10127dbc1))
+* **git:** limit the memory and time of large diffs ([#550](https://github.com/mkappworks-dev/cloudzilla-app/issues/550)) ([be02007](https://github.com/mkappworks-dev/cloudzilla-app/commit/be02007097fc1db2ac5ac9a624f39ab9af9836e4))
+* **git:** limit the size of trees, pushes and history scans ([#548](https://github.com/mkappworks-dev/cloudzilla-app/issues/548)) ([68e4495](https://github.com/mkappworks-dev/cloudzilla-app/commit/68e449510b940cf03cecc89e9c9f4a7340e1145f))
+* **pulls:** refresh the header status when a conversation changes ([#515](https://github.com/mkappworks-dev/cloudzilla-app/issues/515)) ([7601026](https://github.com/mkappworks-dev/cloudzilla-app/commit/7601026f4694bd396dbb3aaae2c6ee1afb85c3dc))
+* release dates in the viewer's zone and dates of imported multi-platform images ([#519](https://github.com/mkappworks-dev/cloudzilla-app/issues/519)) ([6243800](https://github.com/mkappworks-dev/cloudzilla-app/commit/624380038f11b8ee46321f173f32e14f1afcdf64))
+* **security:** keep private issues and deleted comments out of the activity feed ([#523](https://github.com/mkappworks-dev/cloudzilla-app/issues/523)) ([d7dab66](https://github.com/mkappworks-dev/cloudzilla-app/commit/d7dab66305f0f45dcf4b2546558d489f2bbcd255))
+* **security:** use less memory when scanning a repository's history ([#535](https://github.com/mkappworks-dev/cloudzilla-app/issues/535)) ([db01b45](https://github.com/mkappworks-dev/cloudzilla-app/commit/db01b45069a40d7a3883b6a71c7b0c3bc9a516e7))
+* **seed:** build the same data for a seed at any time of day ([#538](https://github.com/mkappworks-dev/cloudzilla-app/issues/538)) ([8615fa5](https://github.com/mkappworks-dev/cloudzilla-app/commit/8615fa59d91a39e7f640e38d370f298658cb8fea))
+* small improvements to sign-in, the audit log, notifications and deletions ([#549](https://github.com/mkappworks-dev/cloudzilla-app/issues/549)) ([1e2efbf](https://github.com/mkappworks-dev/cloudzilla-app/commit/1e2efbf7802dd4111fc6e597fdc880b2c75dc892))
+* **stacks:** stop account and repository deletion from deadlocking with Stack changes ([#540](https://github.com/mkappworks-dev/cloudzilla-app/issues/540)) ([acfa037](https://github.com/mkappworks-dev/cloudzilla-app/commit/acfa03792736430ed5b83f1f376c7e053d767247))
+* **store:** stop deadlocks and keep Jobs queued when an access check fails ([#543](https://github.com/mkappworks-dev/cloudzilla-app/issues/543)) ([7b97411](https://github.com/mkappworks-dev/cloudzilla-app/commit/7b974112e11c7154165949f3548b49aa27ec8208))
+* **webhooks:** stop sending private issues and their comments ([#524](https://github.com/mkappworks-dev/cloudzilla-app/issues/524)) ([8f08358](https://github.com/mkappworks-dev/cloudzilla-app/commit/8f08358fd19406cf95e7769305f7a4127d05556a))
+
+
+### Technical
+
+* **code:** limit how much code parsing one person can use ([#533](https://github.com/mkappworks-dev/cloudzilla-app/issues/533)) ([1a4f727](https://github.com/mkappworks-dev/cloudzilla-app/commit/1a4f7272fdca8f4e2e60ababab4b2b496e6820d4))
+* restore decision comments and protect the important ones ([#531](https://github.com/mkappworks-dev/cloudzilla-app/issues/531)) ([d0a0c3b](https://github.com/mkappworks-dev/cloudzilla-app/commit/d0a0c3b018ca7a7bd37f009d06656a86ea7c5eab))
+* **tests:** give each test package its own database and wait for events ([#552](https://github.com/mkappworks-dev/cloudzilla-app/issues/552)) ([6914df3](https://github.com/mkappworks-dev/cloudzilla-app/commit/6914df3ac9943386d9d0a673365aa7d57d772e7f))
+* **tests:** run the test suite in less than half the time ([#554](https://github.com/mkappworks-dev/cloudzilla-app/issues/554)) ([14cfaca](https://github.com/mkappworks-dev/cloudzilla-app/commit/14cfaca8606ced99ef477a2937ff603049aded68))
+
+
+### Documentation
+
+* match the docs to the code, cut repeats and remove finished tickets ([#532](https://github.com/mkappworks-dev/cloudzilla-app/issues/532)) ([06a663b](https://github.com/mkappworks-dev/cloudzilla-app/commit/06a663b610f550edf5ac73fe1c98f550e3c09232))
+* plain-English writing rules, and docs rewritten to follow them ([#551](https://github.com/mkappworks-dev/cloudzilla-app/issues/551)) ([ec00223](https://github.com/mkappworks-dev/cloudzilla-app/commit/ec00223d4807fc8fca8c7da4f7116e1143c0ab5b))
+
+
+### Tests
+
+* **pulls:** build the missing-ID request without rewriting digits ([#516](https://github.com/mkappworks-dev/cloudzilla-app/issues/516)) ([c2936f2](https://github.com/mkappworks-dev/cloudzilla-app/commit/c2936f2345dc39b3756e62544fe34a0f3868a05b))
+* **seed:** accept the fork the seed sometimes adds ([#534](https://github.com/mkappworks-dev/cloudzilla-app/issues/534)) ([08f65d4](https://github.com/mkappworks-dev/cloudzilla-app/commit/08f65d4f1f023396cd20f93d5c54467d10845e1a))
+
 ## [0.13.0](https://github.com/mkappworks-dev/cloudzilla-app/compare/v0.12.0...v0.13.0) (2026-12-27)
 
 
