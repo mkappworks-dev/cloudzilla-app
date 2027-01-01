@@ -185,6 +185,22 @@ func (s *RepoService) UpdateFeatureToggles(ctx context.Context, repoID, userID i
 	return nil
 }
 
+var ErrCodeNavigationOff = errors.New("code navigation is turned off for this instance, so a repository can't change it")
+
+func (s *RepoService) SetCodeNavigation(ctx context.Context, repo *model.Repository, userID int64, on bool) error {
+	if !s.CanManage(ctx, repo, userID) {
+		return fmt.Errorf("manage permission required: %w", ErrForbidden)
+	}
+	if s.symbols == nil || !s.symbols.Enabled(ctx) {
+		return ErrCodeNavigationOff
+	}
+	if err := s.repos.SetCodeNavigation(ctx, repo.ID, on); err != nil {
+		return err
+	}
+	s.featuresChanged(repo.ID, model.FeatureSettings{CodeNavigation: on})
+	return nil
+}
+
 func (s *RepoService) featuresChanged(repoID int64, f model.FeatureSettings) {
 	if s.symbols != nil && !f.CodeNavigation {
 		s.symbols.Forget(repoID)

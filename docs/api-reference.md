@@ -363,7 +363,7 @@ stored at Google sign-up, or `""`. `GET /api/v1/orgs/:org` fills `avatar_url` th
 | POST   | `/api/v1/repos/:owner/:repo/archive`   | IsOwner   | Archive a repository (`confirm_name` must equal the repository name; 422 otherwise)                                                                                                                                                                                                                                |
 | POST   | `/api/v1/repos/:owner/:repo/unarchive` | IsOwner   | Unarchive a repository                                                                                                                                                                                                                                                                                             |
 | PATCH  | `/api/v1/repos/:owner/:repo/template`  | IsOwner   | Toggle repository template flag                                                                                                                                                                                                                                                                                    |
-| PATCH  | `/api/v1/repos/:owner/:repo`           | CanManage | Edit `description`, `website` and `license` (form fields); 204 with `HX-Refresh`                                                                                                                                                                                                                                   |
+| PATCH  | `/api/v1/repos/:owner/:repo`           | CanManage | Edit `description`, `website` and `license`, or `allow_code_navigation` (form fields, see below); 204 with `HX-Refresh`                                                                                                                                                                                            |
 | POST   | `/api/v1/repos/:owner/:repo/delete`    | IsOwner   | Soft-delete the repository; `restore` brings it back. Takes `confirm_name` (the repository name, 422 otherwise) and the [confirmation](#confirmed-actions). HTMX: 204 with `HX-Redirect` to `/:owner`; otherwise 303                                                                                               |
 | POST   | `/api/v1/repos/from-template`          | Required  | Create a new repo from a template                                                                                                                                                                                                                                                                                  |
 
@@ -383,8 +383,9 @@ the same way it skips existing repositories. `POST /api/v1/repos/from-template` 
 create and returns 422 `invalid repository name: ...` for one it rejects.
 
 `PATCH /api/v1/repos/:owner/:repo` with a `name` form field renames the repository (`CanManage`: owner, org owner or
-`admin` collaborator, behind the same confirmation as a transfer). `name` cannot be sent with `description`, `website`
-or `license`: that is 422. It answers 200 `{"id", "owner", "name", "full_name"}`. The other statuses:
+`admin` collaborator, behind the same confirmation as a transfer). `name` cannot be sent with `description`, `website`,
+`license` or `allow_code_navigation`: that is 422. It answers 200 `{"id", "owner", "name", "full_name"}`. The other
+statuses:
 
 - 422 for an invalid name, a name ending in `.wiki`, or the name the repo already has
 - 409 when the name is taken (a `<name>.wiki` repo, or a directory left on disk, counts) or while a mirror sync is
@@ -559,7 +560,17 @@ with a different message when the caller's username predates the owner-name rule
 (`service.ValidateName`).
 
 `allow_code_navigation` in repository JSON says whether [code navigation](./code-navigation.md#turning-it-off) is on for
-the repository. Only the settings page changes it.
+the repository. `PATCH /api/v1/repos/:owner/:repo` with the form field `allow_code_navigation` (`true` or `false`)
+changes it:
+
+- Sent alone, it leaves the description, website and license as they are. With one of those three, the request replaces
+  all three, and one that is left out becomes empty.
+- `false` stops the reads that are running in the repository and deletes its stored names, as the settings page does.
+- `400` when the value isn't a boolean.
+- `403` when the caller can't manage the repository.
+- `422` when code navigation is off for the instance. Then the request changes nothing.
+
+No token scope admits this `PATCH`, so the request needs a signed-in session.
 
 `POST /api/v1/repos/from-template` takes form fields `template_repo_id` and `name`, and redirects to the new repository.
 The template must be a public repository that is marked as a template and isn't archived. A private one is `404`, like a

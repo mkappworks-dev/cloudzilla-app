@@ -414,9 +414,9 @@ cz api POST /api/v1/repos/alice/site/issues --input issue.json
   key. `cz` doesn't sign requests.
 - Approve a fork's Run or a deployment: that takes a signed-in session ([Runs](#runs)).
 - Repository imports aren't available over token auth.
-- Rename a repository. `PATCH /api/v1/repos/{owner}/{repo}` with `name` needs the account-password confirmation, which a
-  token can't give, so only a `repo:admin` token (signed requests) can; `cz` has no rename command. An old `owner/repo`
-  still resolves through `cz`, which reports the `301`/`308` instead of following it (see
-  [Safety behaviour](#safety-behaviour)).
+- Change a repository with `PATCH /api/v1/repos/{owner}/{repo}`: rename it, edit its description, or turn
+  [code navigation](./code-navigation.md#turning-it-off) on or off. No token scope admits that request, `repo:admin`
+  included. Use the repository's settings page. An old `owner/repo` still resolves through `cz`, which reports the
+  `301`/`308` instead of following it (see [Safety behaviour](#safety-behaviour)).
 - Instance operation (migrations, backup, password resets) belongs to `cz-admin`, which needs the server's config and
   database.
