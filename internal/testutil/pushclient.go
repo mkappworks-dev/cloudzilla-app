@@ -2,6 +2,8 @@ package testutil
 
 import (
 	"bytes"
+	"crypto/rand"
+	"fmt"
 	"io"
 	"path"
 	"sort"
@@ -186,6 +188,11 @@ func (c *PushClient) buildTree(flat map[string]object.TreeEntry, dir string) plu
 
 func (c *PushClient) Pack() []byte {
 	c.t.Helper()
+	return c.pack(0)
+}
+
+func (c *PushClient) pack(window uint) []byte {
+	c.t.Helper()
 	var hs []plumbing.Hash
 	for _, h := range c.created {
 		if c.remote.Storer.HasEncodedObject(h) != nil {
@@ -193,10 +200,31 @@ func (c *PushClient) Pack() []byte {
 		}
 	}
 	var buf bytes.Buffer
-	if _, err := packfile.NewEncoder(&buf, c.st, false).Encode(hs, 0); err != nil {
+	if _, err := packfile.NewEncoder(&buf, c.st, false).Encode(hs, window); err != nil {
 		c.t.Fatalf("encode pack: %v", err)
 	}
 	return buf.Bytes()
+}
+
+// PackDeltas is Pack, but with similar objects as changes to each other.
+func (c *PushClient) PackDeltas() []byte {
+	c.t.Helper()
+	return c.pack(10)
+}
+
+// SimilarFiles are n files of size bytes that don't compress but differ little from each other.
+func SimilarFiles(t *testing.T, size, n int) map[string]string {
+	t.Helper()
+	content := make([]byte, size)
+	if _, err := rand.Read(content); err != nil {
+		t.Fatal(err)
+	}
+	files := map[string]string{}
+	for i := range n {
+		content[i] ^= 1
+		files[fmt.Sprintf("v%d", i)] = string(content)
+	}
+	return files
 }
 
 func (c *PushClient) Request(cmds ...*packp.Command) []byte {

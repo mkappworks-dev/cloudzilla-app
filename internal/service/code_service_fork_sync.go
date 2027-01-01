@@ -108,7 +108,7 @@ func (s *CodeService) SyncFork(ctx context.Context, forkView RefView, forkBranch
 		}
 	}
 
-	if err := copyObjects(parent, fork, parentTip.Hash); err != nil {
+	if err := s.copyObjects(ctx, parent, fork, parentTip.Hash, parentView.repo, forkView.repo, s.quota.limitPacks(packLimits(s.cfg), forkView.repo, 0)); err != nil {
 		return RefUpdate{}, err
 	}
 	newTip := parentTip.Hash

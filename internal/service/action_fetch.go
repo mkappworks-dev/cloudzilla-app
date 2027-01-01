@@ -145,7 +145,7 @@ func (s *ActionSourceService) clone(ctx context.Context, dir string, o workflow.
 	if err != nil {
 		return nil, nil, err
 	}
-	limited, err := gittransport.LimitPacks(ctx, repo.Storer, gittransport.PackLimits{ObjectBytes: s.maxObject, PackBytes: s.cfg.MaxActionBytes})
+	limited, err := gittransport.LimitPacks(ctx, repo.Storer, s.packLimits())
 	if err != nil {
 		return nil, nil, err
 	}
@@ -165,7 +165,7 @@ func (s *ActionSourceService) clone(ctx context.Context, dir string, o workflow.
 	}
 	err = remote.FetchContext(ctx, opts)
 	var limit *gittransport.PackLimitError
-	if err != nil && opts.Depth > 0 && !errors.As(err, &limit) && guard.failure() == nil && ctx.Err() == nil {
+	if err != nil && opts.Depth > 0 && !errors.As(err, &limit) && !errors.Is(err, errActionStoresTooMuch) && guard.failure() == nil && ctx.Err() == nil {
 		// Servers built on go-git, such as another Cloudzilla, can't serve a shallow fetch.
 		opts.Depth = 0
 		err = remote.FetchContext(ctx, opts)
@@ -184,6 +184,18 @@ func (s *ActionSourceService) clone(ctx context.Context, dir string, o workflow.
 	return repo, commit, err
 }
 
+var errActionStoresTooMuch = errors.New("its objects take too much space")
+
+func (s *ActionSourceService) packLimits() gittransport.PackLimits {
+	return gittransport.PackLimits{ObjectBytes: s.maxObject, PackBytes: s.cfg.MaxActionBytes, Reserve: func(_ context.Context, bytes int64) (func(), error) {
+		// A pack whose objects are stored one by one takes more space than what was downloaded.
+		if left := 10 * s.cfg.MaxActionBytes; bytes > left {
+			return nil, &gittransport.NoRoomError{Left: left, Reason: errActionStoresTooMuch}
+		}
+		return func() {}, nil
+	}}
+}
+
 func (s *ActionSourceService) fetchError(o workflow.Origin, g *importGuard, err error, history bool) error {
 	var private *PrivateNetworkError
 	var limit *gittransport.PackLimitError
@@ -199,7 +211,7 @@ func (s *ActionSourceService) fetchError(o workflow.Origin, g *importGuard, err 
 		return sourceErrorf("%s holds a file larger than this server's limit of %s for one file", o.Name(), FormatBytes(limit.Limit))
 	case errors.As(err, &limit) && limit.TooManyObjects():
 		return sourceErrorf("the history of %s holds more objects than this server accepts", o.Name())
-	case errors.As(err, &limit):
+	case errors.As(err, &limit), errors.Is(err, errActionStoresTooMuch):
 		return sourceErrorf("the history of %s unpacks to more than this server accepts", o.Name())
 	case strings.Contains(err.Error(), errImportRedirect.Error()):
 		return &SourceError{errImportRedirect}

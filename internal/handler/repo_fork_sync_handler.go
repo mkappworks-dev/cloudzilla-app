@@ -10,6 +10,7 @@ import (
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -93,6 +94,7 @@ func (h *Handler) SyncFork(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	upd, err := h.Services.Code.SyncFork(r.Context(), forkRefs, fork.DefaultBranch, parentRefs, parent.DefaultBranch, author, h.pushCheck(r, fork, fork.DefaultBranch, claims.UserID, service.ByPerson, secrets))
+	var tooMuch *gittransport.PackLimitError
 	switch {
 	case service.IsRuleRefusal(err):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
@@ -102,6 +104,12 @@ func (h *Handler) SyncFork(w http.ResponseWriter, r *http.Request) {
 		return
 	case errors.Is(err, service.ErrForkUpToDate):
 		writeError(w, http.StatusConflict, err.Error())
+		return
+	case errors.Is(err, service.ErrQuotaReached):
+		writeError(w, http.StatusForbidden, err.Error())
+		return
+	case errors.As(err, &tooMuch):
+		writeError(w, http.StatusUnprocessableEntity, "the parent has more new objects than this server copies at once; fetch them and push to the fork in smaller parts")
 		return
 	case errors.Is(err, service.ErrForkSyncConflict), errors.Is(err, service.ErrTreeTooLarge):
 		writeError(w, http.StatusUnprocessableEntity, err.Error())

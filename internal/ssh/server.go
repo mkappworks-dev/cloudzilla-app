@@ -441,6 +441,10 @@ func (s *Server) execGitService(session ssh.Session, svc string, repo *model.Rep
 			if limiter.Exceeded() {
 				return nil, fmt.Errorf("pack exceeds maximum allowed size (%d bytes)", s.cfg.MaxPackBytes)
 			}
+			if errors.Is(err, service.ErrQuotaReached) {
+				slog.Warn("ssh: receive-pack rejected: storage quota", "owner", ownerName, "repo", repoName, "reason", err)
+				return nil, err
+			}
 			return nil, fmt.Errorf("receive-pack: %w", err)
 		}
 		refsOK, refsFailed := gittransport.CountRefStatus(status)

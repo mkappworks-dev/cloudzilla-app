@@ -200,9 +200,11 @@ server at startup.
   The refusal is `403` with `{"error":"repository quota reached (50 of 50)"}`.
 - **Storage.** This limit sums the on-disk size of each live repository's git directory and its wiki. Gists don't count.
   A push is capped at the space left. The server refuses a larger one like an oversized pack: `413` over HTTP, a message
-  on stderr over SSH. The refusal names the usage and the quota. A push that only deletes refs still goes through, so an
-  owner at the limit can free space. At or over the quota, the server refuses web file commits and wiki edits, but not
-  deleting a file or a wiki page.
+  on stderr over SSH. The refusal names the usage and the quota. The same holds if the pack fits but its objects, once
+  stored, don't (see [Thin packs](./git-transport.md#thin-packs)). An import, a mirror sync or a fork sync that doesn't
+  fit fails and says so. What a cross-repository pull request copies is not checked. A push that only deletes refs still
+  goes through, so an owner at the limit can free space. At or over the quota, the server refuses web file commits and
+  wiki edits, but not deleting a file or a wiki page.
 - **How size is kept.** At startup, the server measures `repositories.size_bytes` for any repository without one. It
   measures again in the background after a push, a web commit, a wiki change, an import, a mirror sync, a fork, a
   template creation, a restore and `cz-admin gc`. Usage can lag a write by one measurement. Unpacked loose objects count
@@ -221,8 +223,10 @@ server at startup.
 - **LFS.** `quota.{user,org}.lfs_bytes` is counted apart from storage and packages. It counts each distinct object the
   owner's live repositories link, once. See [git-lfs](./git-lfs.md#quota).
 - **Not exact.** A check and the create that follows aren't atomic, so creates racing each other can overshoot the
-  repository limit by a few. A pack is capped at the space left when the push starts, so two simultaneous pushes can
-  both fit and together pass the quota.
+  repository limit by a few. Pushes, repository imports, mirror syncs and fork syncs reserve the space they take, so on
+  one server process they can't pass the storage quota together. Another server process doesn't see what is reserved.
+  Other writes don't reserve space: a web commit, a wiki edit, an imported wiki, a fork or a copy for a pull request.
+  They can go over the quota.
 
 User Settings and an organization's settings show one line, such as `Repositories 12 of 50 · Storage 1.2 GiB of 10 GiB`,
 naming only the limits that are set.

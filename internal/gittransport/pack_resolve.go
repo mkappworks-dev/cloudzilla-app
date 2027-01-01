@@ -9,6 +9,7 @@ import (
 	"io"
 	"slices"
 	"sort"
+	"time"
 
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/format/packfile"
@@ -21,10 +22,9 @@ const (
 	largeObject   = 16 << 20
 	// How many times what a pack may unpack to can be spent on reading stored bases and building dropped ones again.
 	rebuildFactor = 4
+	// How many times the object limit an object's deltas may unpack to: go-git holds its whole chain during a read.
+	chainFactor = 2
 )
-
-// One pack at a time resolves deltas on or to a large object, to keep memory use predictable.
-var largeObjectSlot = make(chan struct{}, 1)
 
 type packResolver struct {
 	ctx        context.Context
@@ -42,7 +42,11 @@ type packResolver struct {
 	first, next []int32
 	weight      []int32
 	rebuilt     int64
-	hasSlot     bool
+	account     int64
+	leave       func() // nil without a turn
+	turnEnds    time.Time
+	resumed     bool // what the turn given away dropped isn't counted again
+	costly      bool // to read from the pack, so better not kept as one
 	zr          io.ReadCloser
 	src         *bufio.Reader
 	object      objectHasher
@@ -56,10 +60,12 @@ type baseReader interface {
 
 type baseFrame struct {
 	entry   int32 // noBase for one outside the pack
+	outside plumbing.Hash
 	typ     plumbing.ObjectType
 	data    []byte
 	size    int64
 	chain   int64
+	deltas  int64 // unpacked, from the root to here
 	pending []int32
 }
 
@@ -96,6 +102,13 @@ func (s *baseStack) hold(i int, data []byte) {
 			f.data = nil
 		}
 	}
+}
+
+func (s *baseStack) drop() {
+	for i := range s.frames {
+		s.frames[i].data = nil
+	}
+	s.held, s.low = 0, 0
 }
 
 func (r *packResolver) run() error {
@@ -202,7 +215,7 @@ func (r *packResolver) external(h plumbing.Hash) (baseFrame, error) {
 		}
 	}
 	typ, data, err := r.bases.readBase(h)
-	return baseFrame{entry: noBase, typ: typ, data: data, size: size, chain: size}, err
+	return baseFrame{entry: noBase, outside: h, typ: typ, data: data, size: size, chain: size}, err
 }
 
 // children puts the delta most others build on last: its base is no longer needed by then, so few are held at once.
@@ -218,7 +231,9 @@ func (r *packResolver) children(i int32, h plumbing.Hash) []int32 {
 	for ; at < len(refs) && refs[at].base == h; at++ {
 		e := r.entries.at(int(refs[at].entry))
 		if e.placed {
-			// A pack can hold an object twice; its first entry took them all.
+			// A pack can hold an object twice; its first entry took them all. go-git may read them from the other one, whose
+			// chain can be longer.
+			r.costly = r.max > 0
 			break
 		}
 		e.placed = true
@@ -233,23 +248,44 @@ func (r *packResolver) children(i int32, h plumbing.Hash) []int32 {
 }
 
 func (r *packResolver) acquire() error {
-	if r.hasSlot {
+	if r.leave != nil {
 		return nil
 	}
-	select {
-	case largeObjectSlot <- struct{}{}:
-		r.hasSlot = true
-		return nil
-	case <-r.ctx.Done():
-		return r.ctx.Err()
+	leave, err := largeObjects.enter(r.ctx, r.account)
+	if err != nil {
+		return err
 	}
+	if err := largeObjects.take(r.ctx); err != nil {
+		leave()
+		return err
+	}
+	r.leave, r.turnEnds = leave, time.Now().Add(largeObjects.length)
+	return nil
 }
 
 func (r *packResolver) release() {
-	if r.hasSlot {
-		<-largeObjectSlot
-		r.hasSlot = false
+	if r.leave != nil {
+		largeObjects.end()
+		r.leave()
+		r.leave = nil
 	}
+}
+
+// share gives the turn to a pack that waits for it, and comes back with its own next one. Nothing is held meanwhile, so
+// that waiting packs take no memory.
+func (r *packResolver) share() error {
+	if r.leave == nil || largeObjects.waiting.Load() == 0 || time.Now().Before(r.turnEnds) {
+		return nil
+	}
+	r.stack.drop()
+	largeObjects.end()
+	if err := largeObjects.take(r.ctx); err != nil {
+		r.leave()
+		r.leave = nil
+		return err
+	}
+	r.resumed = true
+	return nil
 }
 
 func (r *packResolver) tree(root baseFrame) (resolved int, err error) {
@@ -266,6 +302,9 @@ func (r *packResolver) tree(root baseFrame) (resolved int, err error) {
 		if len(top.pending) == 0 {
 			stack.pop()
 			continue
+		}
+		if err := r.share(); err != nil {
+			return resolved, err
 		}
 		i := top.pending[0]
 		e := r.entries.at(int(i))
@@ -285,7 +324,10 @@ func (r *packResolver) tree(root baseFrame) (resolved int, err error) {
 		r.object.start(top.typ, e.size)
 		_, _ = r.object.Write(data)
 		e.typ, e.hash = top.typ, r.object.sum()
-		next := baseFrame{entry: i, typ: top.typ, data: data, size: e.size, chain: top.chain + e.size, pending: r.children(i, e.hash)}
+		next := baseFrame{entry: i, typ: top.typ, data: data, size: e.size, chain: top.chain + e.size, deltas: top.deltas + e.stored, pending: r.children(i, e.hash)}
+		if r.max > 0 && next.deltas > times(chainFactor, r.max) {
+			r.costly = true
+		}
 		if r.max > 0 && next.chain > times(unpackFactor, r.max) {
 			return resolved, &PackLimitError{Limit: r.max, kind: limitUnpacked}
 		}
@@ -309,6 +351,12 @@ func (r *packResolver) tree(root baseFrame) (resolved int, err error) {
 }
 
 func (r *packResolver) load(stack *baseStack) error {
+	if r.resumed {
+		began := time.Now()
+		defer func() {
+			r.resumed, r.turnEnds = false, time.Now().Add(max(largeObjects.length, time.Since(began)))
+		}()
+	}
 	top := len(stack.frames) - 1
 	if stack.frames[top].data != nil {
 		return nil
@@ -318,6 +366,13 @@ func (r *packResolver) load(stack *baseStack) error {
 		from--
 	}
 	data := stack.frames[from].data
+	if root := &stack.frames[from]; data == nil && root.entry == noBase {
+		var err error
+		if _, data, err = r.bases.readBase(root.outside); err != nil {
+			return err
+		}
+		stack.hold(from, data)
+	}
 	if data == nil {
 		e := r.entries.at(int(stack.frames[from].entry))
 		if err := r.spend(e.size); err != nil {
@@ -351,6 +406,9 @@ func (r *packResolver) load(stack *baseStack) error {
 }
 
 func (r *packResolver) spend(n int64) error {
+	if r.resumed {
+		return nil
+	}
 	if r.rebuilt += n; r.max > 0 && r.rebuilt > r.maxRebuilt {
 		return &PackLimitError{Limit: r.max, kind: limitUnpacked}
 	}

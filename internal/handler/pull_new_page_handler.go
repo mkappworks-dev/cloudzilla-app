@@ -371,8 +371,8 @@ func (h *Handler) PageNewPullSubmit(w http.ResponseWriter, r *http.Request) {
 		renderErr("Pick a base and head branch that exist.")
 		return
 	}
-	if errors.Is(err, service.ErrPullShowsPrivate) {
-		renderErr(service.ErrPullShowsPrivate.Error())
+	if errors.Is(err, service.ErrPullShowsPrivate) || errors.Is(err, service.ErrPullHeadTooLarge) {
+		renderErr(err.Error())
 		return
 	}
 	if err != nil {

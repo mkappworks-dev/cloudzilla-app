@@ -155,7 +155,7 @@ func (s *MirrorService) Sync(ctx context.Context, m *model.RepoMirror) error {
 	if err != nil {
 		return err
 	}
-	limited, err := gittransport.LimitPacks(ctx, local.Storer, packLimits(s.git))
+	limited, err := gittransport.LimitPacks(ctx, local.Storer, s.repos.quota.limitPacks(packLimits(s.git), repo, 0))
 	if err != nil {
 		return err
 	}
@@ -242,6 +242,8 @@ func (s *MirrorService) syncError(ctx context.Context, repo *model.Repository, g
 		msg = tooLarge.message()
 	case errors.As(err, &limit):
 		msg = packLimitMessage(limit)
+	case errors.Is(err, ErrQuotaReached):
+		msg = "The owner's storage quota is used up. The mirror keeps its last copy."
 	case errors.Is(ctx.Err(), context.DeadlineExceeded):
 		msg = "The sync took longer than " + formatImportTimeout(s.cfg.Timeout) + " and was stopped."
 	case errors.Is(err, transport.ErrAuthenticationRequired), errors.Is(err, transport.ErrAuthorizationFailed),

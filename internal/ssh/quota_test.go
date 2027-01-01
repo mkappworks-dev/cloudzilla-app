@@ -83,3 +83,19 @@ func TestReceivePack_NoStorageQuotaMeansNoCap(t *testing.T) {
 
 	r.push(t, &packp.Command{Name: mainRef, Old: r.mainTip, New: r.mainPushed})
 }
+
+func TestReceivePack_TheQuotaCountsWhatAPushStores(t *testing.T) {
+	r := seedPushRepoWithQuota(t, config.QuotaConfig{User: config.QuotaLimits{StorageBytes: quotaBytes}})
+	r.setSize(t, 1)
+	client := testutil.NewPushClient(t, r.git)
+	tip := client.Commit(r.mainTip, testutil.SimilarFiles(t, 4_000, 5), "five versions")
+
+	got := r.receivePackOf(t, client.PackDeltas(), &packp.Command{Name: mainRef, Old: r.mainTip, New: tip})
+
+	if got.status != 1 || !strings.Contains(got.stderr, "storage quota reached (1 B of 9.8 KiB)") {
+		t.Errorf("want exit 1 and the quota message on stderr, got exit %d, stderr %q", got.status, got.stderr)
+	}
+	if r.git.Storer.HasEncodedObject(tip) == nil {
+		t.Error("the refused push was stored")
+	}
+}
