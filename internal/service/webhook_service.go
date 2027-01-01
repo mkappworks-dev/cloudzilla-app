@@ -390,7 +390,7 @@ func (s *WebhookService) drain(ctx context.Context, hookID int64) {
 		next := s.queues[hookID][0]
 		s.queueMu.Unlock()
 
-		if hook, ok := s.stillActive(ctx, next.hook); ok && s.subjectLives(ctx, next.subject) {
+		if hook, ok := s.stillActive(ctx, next.hook); ok && s.subjectLives(ctx, next.subject) && s.stillShown(ctx, next) {
 			s.deliver(ctx, hook, next.event, next.payload, next.subject, next.at)
 		}
 
@@ -413,6 +413,14 @@ func (s *WebhookService) subjectLives(ctx context.Context, subject model.Webhook
 		slog.Error("webhook: can't tell whether an item was deleted; not sent", "repo_id", subject.RepoID, "kind", subject.Kind, "number", subject.Number, "error", err)
 	}
 	return lives
+}
+
+func (s *WebhookService) stillShown(ctx context.Context, next queuedDelivery) bool {
+	err := s.refuseStored(ctx, &model.WebhookDelivery{Payload: string(next.payload), QueuedAt: next.at})
+	if err != nil && !errors.Is(err, ErrHiddenDelivery) {
+		slog.Error("webhook: can't tell whether a waiting delivery is about something private; not sent", "webhook_id", next.hook.ID, "event", next.event, "error", err)
+	}
+	return err == nil
 }
 
 // webhookSubject names the item or the Run a payload is about. The one that says an item was deleted has none: it outlives it.
