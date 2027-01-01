@@ -42,10 +42,13 @@ func TestSecurityAlerts_HistoryScanStates(t *testing.T) {
 			if got := strings.Contains(out, ended); got != (c.data.HistoryIncomplete && !c.data.HistoryCheckedAt.IsZero()) {
 				t.Errorf("the date of an incomplete scan shown = %v", got)
 			}
-			_, form, button := strings.Cut(out, `action="/o/r/security/scan"`)
+			_, form, button := strings.Cut(out, `hx-post="/o/r/security/scan"`)
 			form, _, _ = strings.Cut(form, "</form>")
 			if button != c.button || button && strings.Contains(form, " disabled type=") == c.usable {
 				t.Errorf("button = %v, want %v, usable = %v:\n%s", button, c.button, c.usable, form)
+			}
+			if button && !strings.Contains(form, `data-toast="History scan queued"`) {
+				t.Errorf("no confirmation:\n%s", form)
 			}
 		})
 	}

@@ -26,7 +26,7 @@ func TestComparePage_ReaderSeesAForkWithoutWriteAccess(t *testing.T) {
 	objects := filepath.Join(reposRoot, f.owner.name, f.name+".git", "objects")
 	before := countFiles(t, objects)
 
-	notes := map[string]string{"signed-in reader": "needs write access to", "anonymous": "Sign in to open a pull request."}
+	notes := map[string]string{"signed-in reader": "needs write access to", "anonymous": `class="underline hover:text-foreground">Sign in</a> to open a pull request.`}
 	for name, token := range map[string]string{"signed-in reader": stranger.token, "anonymous": ""} {
 		rr := requestAPI(api, http.MethodGet, path, token)
 		if rr.Code != http.StatusOK {

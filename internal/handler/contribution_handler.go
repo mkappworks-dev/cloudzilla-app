@@ -78,6 +78,9 @@ func (h *Handler) UpdateContributionLevels(w http.ResponseWriter, r *http.Reques
 		level := func(a model.ContributionAction) model.ContributionLevel {
 			return model.ContributionLevel(r.PostFormValue(string(a)))
 		}
+		if !h.Services.Repo.CanManage(r.Context(), repo, userID) {
+			return service.ErrForbidden
+		}
 		asks := r.PostFormValue("deletion_requests")
 		if asks != "on" && asks != "off" {
 			return service.ContributionProblem("Choose who can do each of these.")

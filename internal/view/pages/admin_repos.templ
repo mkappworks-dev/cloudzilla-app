@@ -264,7 +264,7 @@ templ adminTransferRepoForm(here string) {
 			<input type="hidden" name="return_to" value={ here }/>
 			<div>
 				@adminDialogTitle(adminTransferRepoDialog, "Transfer")
-				<p class="mt-1 text-[13px] text-muted-foreground">An organization gets it at once. A user is asked first and has 7 days to accept; nothing moves until then. A new offer replaces an earlier one.</p>
+				<p class="mt-1 text-[13px] text-muted-foreground">An organization gets it at once. A user is asked first and has 7 days to accept; nothing moves until then. A new offer replaces an earlier one. Approved teams leave its contributions list. Bans stay, except on its new owners.</p>
 			</div>
 			<div id="transfer-repo-form-error" class="empty:hidden"></div>
 			<div class="space-y-1.5">

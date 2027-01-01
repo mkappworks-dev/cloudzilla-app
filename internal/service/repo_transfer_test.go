@@ -10,6 +10,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
 func (e repoDirsEnv) offer(t *testing.T, repo *model.Repository, fromID int64, to string) *model.RepoTransfer {
@@ -322,6 +323,62 @@ func TestNotification_RepoTransfer_InTheDigestWhileOffered(t *testing.T) {
 	}
 	if got := digest(); len(got) != 0 {
 		t.Errorf("digest after declining = %+v, want nothing", got)
+	}
+}
+
+func TestNotification_RepoTransfer_OfferingAgainRenewsTheNotification(t *testing.T) {
+	env := newRepoDirsEnv(t)
+	ctx := context.Background()
+	fromID, from := env.seedUser(t)
+	toID, to := env.seedUser(t)
+	smtp, box := testutil.FakeSMTP(t)
+	users := service.NewUserService(store.NewUserStore(env.db), config.AuthConfig{JWTSecret: "test-secret-32bytes-minimum-len!"})
+	notifs := service.NewNotificationService(store.NewNotificationStore(env.db), store.NewWatchStore(env.db), env.repos, service.NewEmailService(smtp), users)
+	repo := env.personalRepo(t, fromID, from, "offered")
+	offer := func(repo *model.Repository) *model.RepoTransfer {
+		t.Helper()
+		transfer := env.offer(t, repo, fromID, to)
+		notifs.NotifyRepoTransfer(ctx, *transfer)
+		return transfer
+	}
+	withdraw := func() {
+		t.Helper()
+		if _, err := env.repos.CancelTransfer(ctx, repo, fromID); err != nil {
+			t.Fatal(err)
+		}
+	}
+	told := func() (all int) {
+		t.Helper()
+		if err := env.db.QueryRow(`SELECT COUNT(*) FROM notifications WHERE user_id = $1`, toID).Scan(&all); err != nil {
+			t.Fatal(err)
+		}
+		return all
+	}
+
+	offer(repo)
+	box.NextTo(t, to+"@test.invalid")
+	testutil.Exec(t, env.db, `UPDATE notifications SET read = TRUE WHERE user_id = $1`, toID)
+	withdraw()
+	second := offer(repo)
+	testutil.WaitForBackground(t)
+	box.Empty(t, 50*time.Millisecond)
+	inbox, err := notifs.List(ctx, toID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(inbox) != 1 || inbox[0].Read || inbox[0].SubjectID != second.ID || told() != 1 {
+		t.Errorf("inbox after a second offer = %+v, want one unread notification about it", inbox)
+	}
+
+	offer(env.personalRepo(t, fromID, from, "another"))
+	if n := told(); n != 2 {
+		t.Errorf("%d notifications about two repositories", n)
+	}
+	testutil.Exec(t, env.db, `UPDATE notifications SET created_at = NOW() - interval '25 hours' WHERE user_id = $1`, toID)
+	withdraw()
+	offer(repo)
+	if n := told(); n != 3 {
+		t.Errorf("%d notifications after a day, want a new one", n)
 	}
 }
 

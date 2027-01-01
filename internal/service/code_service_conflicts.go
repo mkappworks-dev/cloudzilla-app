@@ -75,7 +75,7 @@ func (s *CodeService) PullConflicts(ctx context.Context, v RefView, base, head s
 
 func pullConflictsAt(ctx context.Context, repo *gogit.Repository, baseCommit, headCommit *object.Commit) (PullConflicts, error) {
 	out := PullConflicts{BaseTip: baseCommit.Hash, HeadTip: headCommit.Hash}
-	mb, err := findMergeBase(repo, baseCommit, headCommit)
+	mb, err := findMergeBase(stopping(ctx, repo), baseCommit, headCommit)
 	if errors.Is(err, ErrNoCommonAncestor) {
 		out.Unresolvable = Unresolvable{Cause: "the branches share no history"}
 		return out, nil

@@ -212,6 +212,14 @@ func peelTag(repo *gogit.Repository, h plumbing.Hash) plumbing.Hash {
 	}
 }
 
+func (s *CodeService) tagged(ctx context.Context, v RefView, h plumbing.Hash) (plumbing.Hash, error) {
+	repo, err := s.openView(ctx, v)
+	if err != nil {
+		return plumbing.ZeroHash, err
+	}
+	return peelTag(repo, h), nil
+}
+
 func buildBreadcrumbs(owner, repoName, ref, path string, isBlob bool) []BreadcrumbPart {
 	parts := []BreadcrumbPart{
 		{Name: owner, URL: "/" + owner},

@@ -269,6 +269,10 @@ func TestContributions_CommentingIsRefusedOnEveryPath(t *testing.T) {
 	}
 	everywhere := map[model.ContributionLevel]bool{model.ContributionEveryone: true, model.ContributionApproved: true, model.ContributionWriters: true}
 	for route, send := range routes {
+		verb := "comment"
+		if strings.HasPrefix(route, "reaction") {
+			verb = "react"
+		}
 		for _, who := range []struct {
 			name   string
 			cookie *http.Cookie
@@ -282,7 +286,7 @@ func TestContributions_CommentingIsRefusedOnEveryPath(t *testing.T) {
 			for level := range everywhere {
 				p.levels(level)
 				rr := send(who.cookie)
-				if passed := rr.Code < 400; passed != who.passes[level] || !passed && (rr.Code != http.StatusForbidden || !strings.HasSuffix(apiMessage(rr), " can comment here.")) {
+				if passed := rr.Code < 400; passed != who.passes[level] || !passed && (rr.Code != http.StatusForbidden || !strings.HasSuffix(apiMessage(rr), " can "+verb+" here.")) {
 					t.Errorf("%s as %s at %s: %d %s", route, who.name, level, rr.Code, clip(rr.Body.String()))
 				}
 			}

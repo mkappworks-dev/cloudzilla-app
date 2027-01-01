@@ -11,6 +11,8 @@ import (
 
 const DefaultLabelColor = "#e5e5e5"
 
+var ErrLabelNameTaken = store.ErrLabelNameTaken
+
 var hexColorRe = regexp.MustCompile(`^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$`)
 
 func ValidLabelColor(color string) bool { return hexColorRe.MatchString(color) }

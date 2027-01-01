@@ -1405,7 +1405,7 @@ func adminTransferRepoForm(here string) templ.Component {
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}
-			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 95, "<p class=\"mt-1 text-[13px] text-muted-foreground\">An organization gets it at once. A user is asked first and has 7 days to accept; nothing moves until then. A new offer replaces an earlier one.</p></div><div id=\"transfer-repo-form-error\" class=\"empty:hidden\"></div><div class=\"space-y-1.5\"><label for=\"admin-new-owner\" class=\"block text-xs font-medium text-muted-foreground\">New owner</label>")
+			templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 95, "<p class=\"mt-1 text-[13px] text-muted-foreground\">An organization gets it at once. A user is asked first and has 7 days to accept; nothing moves until then. A new offer replaces an earlier one. Approved teams leave its contributions list. Bans stay, except on its new owners.</p></div><div id=\"transfer-repo-form-error\" class=\"empty:hidden\"></div><div class=\"space-y-1.5\"><label for=\"admin-new-owner\" class=\"block text-xs font-medium text-muted-foreground\">New owner</label>")
 			if templ_7745c5c3_Err != nil {
 				return templ_7745c5c3_Err
 			}

@@ -25,6 +25,7 @@ const bannedMessage = "You can't contribute to this repository."
 type ContributionRefused struct {
 	Action model.ContributionAction
 	Level  model.ContributionLevel
+	React  bool
 }
 
 func (e *ContributionRefused) Error() string {
@@ -39,6 +40,9 @@ func (e *ContributionRefused) Error() string {
 		return who + "open issues here."
 	case model.ContributeDiscussions:
 		return who + "start discussions here."
+	}
+	if e.React {
+		return who + "react here."
 	}
 	return who + "comment here."
 }
@@ -101,6 +105,15 @@ func (s *ContributionService) Check(ctx context.Context, repo *model.Repository,
 
 func (s *ContributionService) CheckComment(ctx context.Context, repo *model.Repository, userID int64, on model.CommentSubject) error {
 	return s.check(ctx, repo, userID, model.ContributeComments, &on, true)
+}
+
+func (s *ContributionService) CheckReaction(ctx context.Context, repo *model.Repository, userID int64, on model.CommentSubject) error {
+	err := s.CheckComment(ctx, repo, userID, on)
+	var refused *ContributionRefused
+	if errors.As(err, &refused) {
+		refused.React = true
+	}
+	return err
 }
 
 func (s *ContributionService) WouldRefuse(ctx context.Context, repo *model.Repository, viewerID *int64, action model.ContributionAction) error {

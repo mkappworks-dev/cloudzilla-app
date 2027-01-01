@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -11,6 +12,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/pages"
 )
@@ -94,6 +96,14 @@ func (h *Handler) CreateLabel(w http.ResponseWriter, r *http.Request) {
 	}
 
 	label, err := h.Services.Label.Create(r.Context(), owner, repoName, name, color, description)
+	if errors.Is(err, service.ErrLabelNameTaken) {
+		if r.Header.Get("HX-Request") == "true" {
+			renderFormError(w, "#label-form-error", components.Capitalize(err.Error())+".")
+			return
+		}
+		writeFieldError(w, http.StatusUnprocessableEntity, "name", err.Error())
+		return
+	}
 	if err != nil {
 		slog.Error("operation failed", "error", err)
 		writeError(w, http.StatusInternalServerError, "internal server error")

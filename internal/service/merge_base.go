@@ -8,7 +8,25 @@ import (
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
+	"github.com/go-git/go-git/v5/storage"
 )
+
+type stoppingStorer struct {
+	storage.Storer
+	ctx context.Context
+}
+
+func (s stoppingStorer) EncodedObject(t plumbing.ObjectType, h plumbing.Hash) (plumbing.EncodedObject, error) {
+	if err := s.ctx.Err(); err != nil {
+		return nil, err
+	}
+	return s.Storer.EncodedObject(t, h)
+}
+
+// stopping is repo for a history walk that ends with ctx: each step of one reads a commit.
+func stopping(ctx context.Context, repo *gogit.Repository) *gogit.Repository {
+	return &gogit.Repository{Storer: stoppingStorer{repo.Storer, ctx}}
+}
 
 // isAncestor reports whether b reaches a, as `git merge-base --is-ancestor a b` does.
 func isAncestor(repo *gogit.Repository, a, b *object.Commit) (bool, error) {

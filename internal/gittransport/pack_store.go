@@ -223,13 +223,17 @@ func (b pushBases) baseSize(h plumbing.Hash) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	if b.max > 0 && size > b.max {
-		if err := b.s.requireFile(h); err != nil {
-			return 0, err
-		}
-		return 0, &PackLimitError{Limit: b.max, kind: limitBase}
+	over := b.max > 0 && size > b.max
+	// Before the size decides anything, so that it can't change the answer about an object the client can't see.
+	if over || size > largeObject {
+		err = b.s.requireFile(h)
+	} else {
+		err = b.s.conn.limit.requireHash(h)
 	}
-	return size, nil
+	if err == nil && over {
+		err = &PackLimitError{Limit: b.max, kind: limitBase}
+	}
+	return size, err
 }
 
 func (b pushBases) readBase(h plumbing.Hash) (plumbing.ObjectType, []byte, error) {

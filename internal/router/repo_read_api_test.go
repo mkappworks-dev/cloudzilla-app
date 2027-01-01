@@ -437,3 +437,18 @@ func TestIssuePullLists_StatePagingAndErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestCreateRepo_AnswersTheStoredFeatures(t *testing.T) {
+	e := newMetaEnv(t)
+	rr := e.do(t, metaReq{method: "POST", target: "/api/v1/repos", token: e.owner.token, json: `{"name":"fresh"}`})
+	wantStatus(t, rr, http.StatusCreated)
+	var got map[string]any
+	if err := json.Unmarshal(rr.Body.Bytes(), &got); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{"allow_issues", "allow_discussions", "allow_projects", "allow_wiki", "allow_code_navigation"} {
+		if got[f] != true {
+			t.Errorf("%s = %v, want true", f, got[f])
+		}
+	}
+}

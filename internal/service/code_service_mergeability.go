@@ -71,7 +71,7 @@ const (
 )
 
 // A merge may hold some 200 MB, and every reader of a pull request can start a check. The history walks before one take
-// no slot, because they don't stop with the request.
+// no slot: they hold little memory.
 var mergeSlots = make(chan struct{}, 2)
 
 const mergeCheckWait = 10 * time.Second
@@ -131,7 +131,8 @@ func mergeabilityOf(ctx context.Context, repo *gogit.Repository, base, head stri
 	if m, ok := mergeabilityCache.get(key); ok {
 		return m.answer(base, head)
 	}
-	mb, err := findMergeBase(repo, baseCommit, headCommit)
+	history := stopping(ctx, repo)
+	mb, err := findMergeBase(history, baseCommit, headCommit)
 	if err != nil {
 		if errors.Is(err, ErrNoCommonAncestor) {
 			m := Mergeability{BaseRef: base, HeadRef: head, HasConflicts: true}
@@ -140,11 +141,11 @@ func mergeabilityOf(ctx context.Context, repo *gogit.Repository, base, head stri
 		}
 		return Mergeability{}, err
 	}
-	ahead, err := countCommitsBetween(repo, mb, headCommit)
+	ahead, err := countCommitsBetween(history, mb, headCommit)
 	if err != nil {
 		return Mergeability{}, err
 	}
-	behind, err := countCommitsBetween(repo, mb, baseCommit)
+	behind, err := countCommitsBetween(history, mb, baseCommit)
 	if err != nil {
 		return Mergeability{}, err
 	}

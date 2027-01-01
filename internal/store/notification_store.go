@@ -120,11 +120,12 @@ func (s *NotificationStore) Create(ctx context.Context, n *model.Notification) e
 }
 
 // Renew puts the notification that the user got about the same thing within the window back at the top of the inbox,
-// unread, and says whether there was one.
+// unread, and says whether there was one. Each offer of a transfer has its own ID, so the repository names the thing there.
 func (s *NotificationStore) Renew(ctx context.Context, n *model.Notification, window time.Duration) (bool, error) {
 	res, err := s.db.ExecContext(ctx,
-		`UPDATE notifications SET read = FALSE, created_at = NOW(), actor_id = $2::bigint, actor_name = $3, subject_url = $8, subject_title = $9
-		 WHERE id = (SELECT id FROM notifications WHERE user_id = $1::bigint AND type = $4 AND repo_id = $5::bigint AND subject_id = $6::bigint
+		`UPDATE notifications SET read = FALSE, created_at = NOW(), actor_id = $2::bigint, actor_name = $3, subject_id = $6::bigint, subject_url = $8, subject_title = $9
+		 WHERE id = (SELECT id FROM notifications WHERE user_id = $1::bigint AND type = $4 AND repo_id IS NOT DISTINCT FROM NULLIF($5::bigint, 0)
+		             AND (subject_id = $6::bigint OR type = 'repo_transfer')
 		             AND subject_kind IS NOT DISTINCT FROM NULLIF($7::text, '') AND created_at > NOW() - make_interval(secs => $10) ORDER BY created_at DESC, id DESC LIMIT 1)
 		   AND `+notDeleted("$5::bigint", "$7::text", "$6::bigint", "$1::bigint", "$2::bigint"),
 		n.UserID, n.ActorID, n.ActorName, string(n.Type), n.RepoID, n.SubjectID, n.SubjectKind, n.SubjectURL, n.SubjectTitle, window.Seconds())

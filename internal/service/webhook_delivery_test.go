@@ -2,10 +2,13 @@ package service_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -433,5 +436,46 @@ func TestDispatch_QueuedDeliveryToADeletedHookIsDropped(t *testing.T) {
 	testutil.WaitForBackground(t)
 	if n := hits.Load(); n != 1 {
 		t.Errorf("%d deliveries, want 1: the one queued behind it went to a deleted hook", n)
+	}
+}
+
+func TestDispatch_ChecksAWaitingDeliveryBeforeItIsSent(t *testing.T) {
+	db := testutil.OpenTestDB(t)
+	suffix := testutil.UniqueSuffix(t)
+	ownerID := testutil.SeedUser(t, db, suffix)
+	repoID := testutil.SeedRepo(t, db, ownerID, "testuser_"+suffix, suffix)
+	release, started := make(chan struct{}), make(chan struct{}, 1)
+	var mu sync.Mutex
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct{ Ref string }
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		mu.Lock()
+		got = append(got, body.Ref)
+		first := len(got) == 1
+		mu.Unlock()
+		if first {
+			started <- struct{}{}
+			<-release
+		}
+	}))
+	t.Cleanup(srv.Close)
+	svc := service.NewWebhookService(store.NewWebhookStore(db), config.WebhookConfig{AllowLocalNetworks: true})
+	if _, err := svc.Create(context.Background(), repoID, srv.URL, "", "push"); err != nil {
+		t.Fatal(err)
+	}
+	for _, branch := range []string{"first", "changed", "last"} {
+		svc.Dispatch(repoID, "push", map[string]any{"ref": "refs/heads/" + branch, "repository": map[string]any{"id": repoID}})
+	}
+	<-started
+	var listID int64
+	if err := db.QueryRow(`INSERT INTO invite_lists (repo_id) VALUES ($1) RETURNING id`, repoID).Scan(&listID); err != nil {
+		t.Fatal(err)
+	}
+	testutil.Exec(t, db, `INSERT INTO private_branches (repo_id, name, list_id) VALUES ($1, 'changed', $2)`, repoID, listID)
+	close(release)
+	testutil.WaitForBackground(t)
+	if want := []string{"refs/heads/first", "refs/heads/last"}; !slices.Equal(got, want) {
+		t.Errorf("sent %v, want %v", got, want)
 	}
 }

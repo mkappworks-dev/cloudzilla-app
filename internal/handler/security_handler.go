@@ -48,7 +48,7 @@ func (h *Handler) ScanSecretsAgain(w http.ResponseWriter, r *http.Request) {
 	queued, err := h.Services.SecretScan.ScanAgain(r.Context(), scope.repoID)
 	if err != nil {
 		slog.Error("security: scan again failed", "repo_id", scope.repoID, "error", err)
-		h.ServerError(w, r)
+		settingsError(w, r, http.StatusInternalServerError, "failed to queue the scan")
 		return
 	}
 	if queued {

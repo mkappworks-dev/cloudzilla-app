@@ -68,6 +68,17 @@ func TestContributionSettings_OnlyAdministratorsAndNoToken(t *testing.T) {
 	}
 }
 
+func TestContributionSettings_PermissionIsCheckedBeforeTheValues(t *testing.T) {
+	p := newPrivateRepo(t)
+	_, outsider := p.outsider("x")
+	at := p.path + "/settings/contributions"
+	for _, path := range []string{at, at + "/approved", at + "/bans"} {
+		if rr := p.post(path, url.Values{}, outsider); rr.Code != http.StatusForbidden {
+			t.Errorf("a reader posted nothing to %s: %d, want 403", path, rr.Code)
+		}
+	}
+}
+
 func TestContributionSettings_AProblemIsShownInItsForm(t *testing.T) {
 	p := newPrivateRepo(t)
 	req := httptest.NewRequest(http.MethodPost, p.path+"/settings/contributions/bans", strings.NewReader(url.Values{"username": {p.username(int64(p.scan(`SELECT owner_id FROM repositories WHERE id = $1`, p.repo.ID)))}}.Encode()))

@@ -88,7 +88,15 @@ func (s *WorkflowRunService) onPush(ctx context.Context, repo *model.Repository,
 		if cmd.Action() == packp.Delete || (!isBranch && !strings.HasPrefix(name, "refs/tags/")) {
 			continue
 		}
-		sha := cmd.New.String()
+		tip := cmd.New
+		if !isBranch {
+			var err error
+			if tip, err = s.code.tagged(ctx, FullView(repo), tip); err != nil {
+				s.logCreate(repo, err)
+				continue
+			}
+		}
+		sha := tip.String()
 		var skipped []skippedRun
 		_, err := s.createRuns(ctx, repo, runTrigger{
 			event: model.RunEventPush, ref: name, sha: sha, userID: userID, source: repo, oldSHA: cmd.Old, skipped: &skipped, private: private[cmd.Name],

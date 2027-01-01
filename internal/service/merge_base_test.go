@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"errors"
 	"math/rand/v2"
 	"slices"
@@ -10,6 +11,7 @@ import (
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/object"
+	"github.com/go-git/go-git/v5/storage"
 )
 
 func commitOf(t *testing.T, repo *gogit.Repository, h plumbing.Hash) *object.Commit {
@@ -225,5 +227,47 @@ func TestFindMergeBase_ReadsOnlyTheHistorySinceTheFork(t *testing.T) {
 				t.Errorf("findMergeBase = %s, want %s", got.Hash, want)
 			}
 		})
+	}
+}
+
+type cancellingStorer struct {
+	storage.Storer
+	cancel context.CancelFunc
+	reads  int
+}
+
+func (s *cancellingStorer) EncodedObject(k plumbing.ObjectType, h plumbing.Hash) (plumbing.EncodedObject, error) {
+	if s.reads++; s.reads == 5 {
+		s.cancel()
+	}
+	return s.Storer.EncodedObject(k, h)
+}
+
+func TestMergeChecks_StopReadingHistoryWithTheRequest(t *testing.T) {
+	h := newPushHistory(t, t.TempDir(), "tester@example.com", time.Minute)
+	fork := h.shallowLine(5)
+	line := func(name string) *object.Commit {
+		tip := fork
+		for range 50 {
+			tip = h.commit(name, tip)
+		}
+		return commitOf(t, h.repo, tip)
+	}
+	base, head := line("main"), line("feature")
+	for name, check := range map[string]func(context.Context, *gogit.Repository) error{
+		"mergeability": func(ctx context.Context, repo *gogit.Repository) error {
+			_, err := mergeabilityOf(ctx, repo, "main", "feature", base, head)
+			return err
+		},
+		"conflicts": func(ctx context.Context, repo *gogit.Repository) error {
+			_, err := pullConflictsAt(ctx, repo, base, head)
+			return err
+		},
+	} {
+		ctx, cancel := context.WithCancel(context.Background())
+		st := &cancellingStorer{Storer: h.repo.Storer, cancel: cancel}
+		if err := check(ctx, &gogit.Repository{Storer: st}); !errors.Is(err, context.Canceled) || st.reads != 5 {
+			t.Errorf("%s: %v after %d reads, want it to stop after 5", name, err, st.reads)
+		}
 	}
 }

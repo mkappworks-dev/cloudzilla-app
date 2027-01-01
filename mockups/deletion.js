@@ -63,6 +63,7 @@
 
   function deleteDialog(it) {
     var isPull = it.kind === 'pull request', merged = isPull && pull === 'merged', goes = ['The text, comments, reactions and images', 'Its notifications, feed entries and project cards'];
+    if (it.kind === 'discussion') goes[1] = 'Its notifications and feed entries';
     if (isPull) goes = ['The text, comments, reviews and images', 'Its workflow runs, with logs and artifacts', 'Its notifications, feed entries and project cards'];
     var stays = [];
     if (merged) stays.push('Its commits on <span class="font-mono text-foreground">main</span>', 'The merge commit and who approved it, in the audit log');

@@ -110,6 +110,10 @@ the branch rules:
 A merge that shows private commits to more people asks first, says who will see them and lists them. The API needs
 `publish_private=true` and `cz pr merge` needs `--publish`. See [pr-merge](./pr-merge.md).
 
+**Known limit:** when the pull request below it in a [Stack](./stacked-prs.md) is merged or closed, a visible pull
+request can move onto a private branch. Its author then loses access to it unless they are on the branch's Invite list.
+An administrator can invite them, and they see it again.
+
 ## Strict commits
 
 A repository's first private branch sets `repositories.private_refs_since`, which is never cleared. From then on,

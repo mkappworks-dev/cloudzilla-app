@@ -37,16 +37,22 @@ const repeatWindow = 24 * time.Hour
 
 // repeatable says whether one person can cause this notification again and again by taking back what caused it.
 func repeatable(t model.NotificationType) bool {
-	return t == model.NotifDeletionRequested || t == model.NotifBranchInvite
+	switch t {
+	case model.NotifDeletionRequested, model.NotifBranchInvite, model.NotifFollowed, model.NotifRepoTransfer:
+		return true
+	}
+	return false
 }
 
 // Read access is checked here, not when the user watched or authored the subject: a watch or an authorship outlives a
 // revoked collaborator role or org ownership.
 // It reports whether the user has a new notification, to be emailed too.
 func (s *NotificationService) create(ctx context.Context, repo *model.Repository, n *model.Notification) bool {
-	if !s.canSeeSubject(ctx, repo, n) {
-		return false
-	}
+	return s.canSeeSubject(ctx, repo, n) && s.add(ctx, n)
+}
+
+// add is create without the read check.
+func (s *NotificationService) add(ctx context.Context, n *model.Notification) bool {
 	if repeatable(n.Type) {
 		renewed, err := s.notifs.Renew(ctx, n, repeatWindow)
 		if err != nil {
@@ -431,9 +437,7 @@ func (s *NotificationService) NotifyRepoTransfer(ctx context.Context, t model.Re
 		SubjectID:  t.ID,
 		SubjectURL: "/repos/transfers",
 	}
-	if err := s.notifs.Create(ctx, n); err != nil {
-		slog.Error("NotifyRepoTransfer: failed to create notification", "user_id", n.UserID, "repo_id", n.RepoID, "error", err)
-	} else {
+	if s.add(ctx, n) {
 		s.sendEmailAsync(*n)
 	}
 }
@@ -558,9 +562,7 @@ func (s *NotificationService) NotifyFollowed(ctx context.Context, followeeID, fo
 		SubjectID:  followerID,
 		SubjectURL: "/" + followerName,
 	}
-	if err := s.notifs.Create(ctx, &n); err != nil {
-		slog.Error("NotifyFollowed: failed to create notification", "user_id", followeeID, "error", err)
-		return
+	if s.add(ctx, &n) {
+		s.sendEmailAsync(n)
 	}
-	s.sendEmailAsync(n)
 }
