@@ -481,6 +481,11 @@ migration holds it back.
   alerts. See [Backfill](./secret-scanning.md#backfill).
 - One file in a push, an import, a pull mirror's sync or a fetched CI action may be 100 MiB at most, unpacked. Files
   already stored stay. Raise the limit with `git.max_object_bytes`, or use [Git LFS](./git-lfs.md) for larger files.
+- Imports, pull mirror syncs and fork syncs are now checked against the owner's
+  [storage quota](./configuration.md#quotas) and fail if they don't fit. A mirror whose owner is over the quota stops
+  updating and keeps its last copy. Raise the quota of such owners before you update.
+- The objects of one push may take 4 times `git.max_object_bytes` or 100 times its pack's size once stored, whichever is
+  more. Ask users to push a history over this limit in smaller parts. See [Stored size](./git-transport.md#thin-packs).
 - Behind PgBouncer in transaction mode, turn JIT off for the database role
   ([PostgreSQL volume](#postgresql-volume-postgres_data)).
 
