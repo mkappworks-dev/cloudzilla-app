@@ -3,18 +3,25 @@ package store
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
 
+var ErrLabelNameTaken = errors.New("a label with this name already exists")
+
 type LabelStore struct{ db *sql.DB }
 
 func NewLabelStore(db *sql.DB) *LabelStore { return &LabelStore{db: db} }
 
 func (s *LabelStore) Create(ctx context.Context, label *model.Label) error {
-	return createLabel(ctx, s.db, label)
+	err := createLabel(ctx, s.db, label)
+	if isUniqueViolation(err) {
+		return ErrLabelNameTaken
+	}
+	return err
 }
 
 func createLabel(ctx context.Context, q querier, label *model.Label) error {

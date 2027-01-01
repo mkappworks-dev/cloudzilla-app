@@ -45,6 +45,20 @@ func TestLabels_ListEmptyIsAnArray(t *testing.T) {
 	}
 }
 
+func TestLabels_CreateNameInUse(t *testing.T) {
+	e := newMetaEnv(t)
+	e.seedLabel(t, "bug")
+	rr := e.do(t, metaReq{method: "POST", target: e.path("/labels"), token: e.owner.token, json: `{"name":"bug"}`})
+	wantStatus(t, rr, http.StatusUnprocessableEntity)
+	bodyHas(t, rr, "a label with this name already exists")
+
+	rr = e.do(t, metaReq{method: "POST", target: e.path("/labels"), token: e.owner.token, htmx: true, form: url.Values{"name": {"bug"}, "color": {"#aabbcc"}}})
+	bodyHas(t, rr, "A label with this name already exists.")
+	if got := rr.Header().Get("HX-Retarget"); got != "#label-form-error" {
+		t.Errorf("HX-Retarget = %q", got)
+	}
+}
+
 func TestLabels_Create(t *testing.T) {
 	e := newMetaEnv(t)
 
@@ -90,9 +104,6 @@ func TestLabels_CreateRefusals(t *testing.T) {
 	if n := e.count(t, `SELECT COUNT(*) FROM labels WHERE repo_id = $1`, e.repoID); n != 0 {
 		t.Errorf("refused requests created %d labels", n)
 	}
-
-	e.seedLabel(t, "dup")
-	wantStatus(t, e.do(t, metaReq{method: "POST", target: e.path("/labels"), token: e.owner.token, json: `{"name":"dup"}`}), http.StatusInternalServerError)
 }
 
 func TestLabels_Delete(t *testing.T) {

@@ -50,7 +50,9 @@ func TestLabelStore_Create_DuplicateNameInRepoRejected(t *testing.T) {
 	f.label(t, "bug")
 
 	err := f.ls.Create(context.Background(), &model.Label{RepoID: f.repoID, Name: "bug", Color: "#000000"})
-	wantUniqueViolation(t, "duplicate label name in one repo", err)
+	if !errors.Is(err, store.ErrLabelNameTaken) {
+		t.Errorf("err = %v, want ErrLabelNameTaken", err)
+	}
 }
 
 func TestLabelStore_Create_SameNameInOtherRepoAllowed(t *testing.T) {

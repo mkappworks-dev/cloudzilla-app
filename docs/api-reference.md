@@ -625,15 +625,15 @@ instead of the first 500.
 
 ## Labels
 
-| Method | Path                                                        | Auth     | Description                                   |
-| ------ | ----------------------------------------------------------- | -------- | --------------------------------------------- |
-| GET    | `/api/v1/repos/:owner/:repo/labels/`                        | --       | List all labels for a repository              |
-| POST   | `/api/v1/repos/:owner/:repo/labels/`                        | CanWrite | Create label (`name`, `color`, `description`) |
-| DELETE | `/api/v1/repos/:owner/:repo/labels/:id`                     | CanWrite | Delete label by ID                            |
-| POST   | `/api/v1/repos/:owner/:repo/issues/:number/labels/:labelID` | CanWrite | Add label to issue (HTMX-aware)               |
-| DELETE | `/api/v1/repos/:owner/:repo/issues/:number/labels/:labelID` | CanWrite | Remove label from issue (HTMX-aware)          |
-| POST   | `/api/v1/repos/:owner/:repo/pulls/:number/labels/:labelID`  | CanWrite | Add label to pull request (HTMX-aware)        |
-| DELETE | `/api/v1/repos/:owner/:repo/pulls/:number/labels/:labelID`  | CanWrite | Remove label from pull request (HTMX-aware)   |
+| Method | Path                                                        | Auth     | Description                                                              |
+| ------ | ----------------------------------------------------------- | -------- | ------------------------------------------------------------------------ |
+| GET    | `/api/v1/repos/:owner/:repo/labels/`                        | --       | List all labels for a repository                                         |
+| POST   | `/api/v1/repos/:owner/:repo/labels/`                        | CanWrite | Create label (`name`, `color`, `description`); 422 if the name is in use |
+| DELETE | `/api/v1/repos/:owner/:repo/labels/:id`                     | CanWrite | Delete label by ID                                                       |
+| POST   | `/api/v1/repos/:owner/:repo/issues/:number/labels/:labelID` | CanWrite | Add label to issue (HTMX-aware)                                          |
+| DELETE | `/api/v1/repos/:owner/:repo/issues/:number/labels/:labelID` | CanWrite | Remove label from issue (HTMX-aware)                                     |
+| POST   | `/api/v1/repos/:owner/:repo/pulls/:number/labels/:labelID`  | CanWrite | Add label to pull request (HTMX-aware)                                   |
+| DELETE | `/api/v1/repos/:owner/:repo/pulls/:number/labels/:labelID`  | CanWrite | Remove label from pull request (HTMX-aware)                              |
 
 ## Assignees
 

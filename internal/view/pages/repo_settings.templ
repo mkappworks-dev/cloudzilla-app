@@ -430,7 +430,8 @@ templ RepoSettings(data view.RepoSettingsData) {
 								}
 							}
 							@components.DialogBody() {
-								<form id="label-form" hx-post={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/labels" } hx-target="#repo-labels" hx-swap="outerHTML" hx-on::after:request="if(ctx.response.status<400){this.closest('dialog').close();document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Label created'}}));}" class="space-y-4">
+								<form id="label-form" hx-post={ "/api/v1/repos/" + data.Owner + "/" + data.RepoName + "/labels" } hx-target="#repo-labels" hx-swap="outerHTML" hx-on::after:request="if(ctx.response.status<400&&!ctx.hx.retarget){this.querySelector('#label-form-error').textContent='';this.closest('dialog').close();document.dispatchEvent(new CustomEvent('toast',{detail:{type:'success',message:'Label created'}}));}" class="space-y-4">
+									<div id="label-form-error" class="empty:hidden"></div>
 									<div class="space-y-1.5">
 										<label for="label-name" class="block text-xs font-medium">Name</label>
 										@components.Input(templ.Attributes{
