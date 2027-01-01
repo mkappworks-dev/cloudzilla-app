@@ -164,10 +164,26 @@ type PullDetailData struct {
 	Activity           []ActivityItem
 	Conversations      ConversationList
 	// Nil for a visible pull request.
-	Audience  *PullAudience
-	CanManage bool
-	Confirm   components.ConfirmFactors
-	Deletion  DeletionStanding
+	Audience *PullAudience
+	// Nil when nothing of it may be shown.
+	MaintainerEdits *MaintainerEdits
+	CanManage       bool
+	Confirm         components.ConfirmFactors
+	Deletion        DeletionStanding
+}
+
+// MaintainerEdits is the switch that lets the base's writers push to Head, "owner/name:branch".
+type MaintainerEdits struct {
+	On, MayChange, MayPush, PrivateFork bool
+	Head                                string
+	// Empty for a viewer who can't read the fork.
+	HeadURL string
+}
+
+// MaintainerEditsOffer is the same switch on a pull request that isn't open yet.
+type MaintainerEditsOffer struct {
+	Branch                              string
+	PrivateFork, DefaultBranch, Checked bool
 }
 
 type PullCommitsData struct {
@@ -480,6 +496,8 @@ type PullCompareData struct {
 	// Stack is the one a new pull request would join, with itself on top. The Compare page leaves it nil: it opens nothing.
 	Stack   *components.StackChain
 	Symbols components.DiffSymbols
+	// Nil when the switch can't be offered.
+	Edits *MaintainerEditsOffer
 }
 
 const BranchListingMessage = "The branches couldn't be loaded."

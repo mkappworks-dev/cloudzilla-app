@@ -72,6 +72,29 @@ templ PullCompareFragment(data *view.PullCompareData) {
 	@pullCompareStack(data, true)
 	@pullCompareFieldErrorSlot(data, "base_branch", true)
 	@pullCompareFieldErrorSlot(data, "head_branch", true)
+	@pullMaintainerEditsSlot(data, true)
+}
+
+// Always drawn, so a swap can fill or clear it. A change of a picker clears the checkbox, which was for another branch.
+templ pullMaintainerEditsSlot(data *view.PullCompareData, oob bool) {
+	<div id="maintainer-edits" class="space-y-1" hidden?={ data == nil || data.Edits == nil } if oob { hx-swap-oob="true" }>
+		if data != nil && data.Edits != nil {
+			if data.Edits.DefaultBranch {
+				<p class="text-xs text-muted-foreground">To allow edits by maintainers, open it from a branch other than your fork's default branch.</p>
+			} else {
+				<label class="flex w-fit items-center gap-2 text-sm font-medium">
+					@components.Checkbox(templ.Attributes{"name": "allow_maintainer_edits", "value": "true", "checked": data.Edits.Checked, "autocomplete": "off", "aria-describedby": "maintainer-edits-note"})
+					Allow edits by maintainers
+				</label>
+				<p id="maintainer-edits-note" class="text-xs text-muted-foreground">
+					People who can write to <span class="font-mono wrap-anywhere">{ data.Owner + "/" + data.RepoName }</span> can push to <span class="font-mono wrap-anywhere">{ data.Edits.Branch }</span>, also by force.
+					if data.Edits.PrivateFork {
+						{ " " + privateForkEditsNote }
+					}
+				</p>
+			}
+		}
+	</div>
 }
 
 // Always drawn, empty and hidden when the picker is fine, so a swap can fill or clear it.

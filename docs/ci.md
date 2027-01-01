@@ -1031,6 +1031,21 @@ point at the fork (the token fetches that one repository, never the base). If th
 the clone falls back to the base, which holds a copy of the commit. A push to the fork's head branch creates the next
 waiting Run.
 
+A pull request can let the base's writers push to the fork ([edits by maintainers](./pr-merge.md#edits-by-maintainers)).
+The fork's Runs get the fork's secrets, so these limits apply:
+
+- Their push starts no Run in the fork. In the base it creates a waiting Run, like any other push.
+- A pull request inside the fork starts no Run while its head is a commit that they pushed, whoever opens or reopens it.
+  Anybody who reads the fork can open one. `maintainer_commits` records these commits before the branch moves. The next
+  push by somebody who can write to the fork starts Runs again.
+- Their push is refused when it changes `.cloudzilla/workflows/`, `.cloudzilla/actions/` or an action file. It is
+  accepted when all of these files become the same as on the base branch, so that **Update branch** works.
+
+**Accepted:** the next push by somebody who can write to the fork starts a Run there, with the fork's secrets. That Run
+uses the code the maintainers pushed, and the base branch's Workflow files if they brought them in. So turn the switch
+on only for a base whose writers you trust with those secrets. Keep the secrets in an [environment](#environments) that
+doesn't allow the branch if you don't.
+
 ### Claim polling
 
 A waiting claim looks for a Job after 1 s, then 2 s, 4 s and every 5 s. An idle runner is therefore cheap, and a new Job

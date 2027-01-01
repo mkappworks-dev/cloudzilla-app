@@ -335,15 +335,28 @@ func (s *CodeService) ResolvePullConflicts(ctx context.Context, v RefView, base,
 	if err != nil {
 		return RefUpdate{}, err
 	}
+	return s.resolveHeadConflicts(ctx, v, repo, base, head, baseCommit, headCommit, author, message, resolutions, check)
+}
+
+// resolvableConflicts answers ErrBranchUpToDate when nothing conflicts.
+func resolvableConflicts(ctx context.Context, repo *gogit.Repository, baseCommit, headCommit *object.Commit) (PullConflicts, error) {
 	conflicts, err := pullConflictsAt(ctx, repo, baseCommit, headCommit)
 	if err != nil {
-		return RefUpdate{}, err
+		return PullConflicts{}, err
 	}
 	if conflicts.Unresolvable.Cause != "" {
-		return RefUpdate{}, fmt.Errorf("%w: %s", ErrConflictsUnresolvable, conflicts.Unresolvable.Cause)
+		return PullConflicts{}, fmt.Errorf("%w: %s", ErrConflictsUnresolvable, conflicts.Unresolvable.Cause)
 	}
 	if len(conflicts.Files) == 0 {
-		return RefUpdate{}, ErrBranchUpToDate
+		return PullConflicts{}, ErrBranchUpToDate
+	}
+	return conflicts, nil
+}
+
+func (s *CodeService) resolveHeadConflicts(ctx context.Context, v RefView, repo *gogit.Repository, base, head string, baseCommit, headCommit *object.Commit, author GitAuthor, message string, resolutions []ConflictResolution, check RefCheck) (RefUpdate, error) {
+	conflicts, err := resolvableConflicts(ctx, repo, baseCommit, headCommit)
+	if err != nil {
+		return RefUpdate{}, err
 	}
 	mb, err := findMergeBase(repo, baseCommit, headCommit)
 	if err != nil {
@@ -423,22 +436,33 @@ func resolvedTree(ctx context.Context, repo *gogit.Repository, mb, baseCommit, h
 	return buildTree(repo, merged)
 }
 
-func applyResolutions(repo *gogit.Repository, merged map[string]mergeFile, sides conflictSides, files []ConflictFile, resolutions []ConflictResolution) error {
+// matchResolutions returns the resolutions by path, one for each of files.
+func matchResolutions(files []ConflictFile, resolutions []ConflictResolution) (map[string]ConflictResolution, error) {
 	byPath := make(map[string]ConflictResolution, len(resolutions))
 	for _, r := range resolutions {
 		if _, dup := byPath[r.Path]; dup {
-			return fmt.Errorf("%w: %s is resolved twice", ErrResolutionMismatch, r.Path)
+			return nil, fmt.Errorf("%w: %s is resolved twice", ErrResolutionMismatch, r.Path)
 		}
 		byPath[r.Path] = r
 	}
 	if len(byPath) != len(files) {
-		return fmt.Errorf("%w: %d files conflict, %d resolved", ErrResolutionMismatch, len(files), len(byPath))
+		return nil, fmt.Errorf("%w: %d files conflict, %d resolved", ErrResolutionMismatch, len(files), len(byPath))
 	}
 	for _, f := range files {
-		r, ok := byPath[f.Path]
-		if !ok {
-			return fmt.Errorf("%w: %s is not resolved", ErrResolutionMismatch, f.Path)
+		if _, ok := byPath[f.Path]; !ok {
+			return nil, fmt.Errorf("%w: %s is not resolved", ErrResolutionMismatch, f.Path)
 		}
+	}
+	return byPath, nil
+}
+
+func applyResolutions(repo *gogit.Repository, merged map[string]mergeFile, sides conflictSides, files []ConflictFile, resolutions []ConflictResolution) error {
+	byPath, err := matchResolutions(files, resolutions)
+	if err != nil {
+		return err
+	}
+	for _, f := range files {
+		r := byPath[f.Path]
 		switch r.Choice {
 		case ChoiceHead, ChoiceBase:
 			side := sides.head

@@ -411,8 +411,8 @@ func (h *Handler) ApplySuggestion(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, "this suggestion was already applied")
 		return
 	}
-	if pr.CrossRepo {
-		writeError(w, http.StatusUnprocessableEntity, crossRepoUpdateMessage)
+	head, ok := h.pullHead(w, r, claims, repo, refs, pr)
+	if !ok {
 		return
 	}
 
@@ -425,11 +425,11 @@ func (h *Handler) ApplySuggestion(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to load user")
 		return
 	}
-	secrets := h.branchSecretScan(r.Context(), repo, pr.HeadBranch, claims.UserID)
+	secrets := h.branchSecretScan(r.Context(), head.Repo, pr.HeadBranch, claims.UserID)
 	upd, err := h.Services.Code.ApplySuggestion(
-		r.Context(), refs, pr.HeadBranch,
+		r.Context(), head.Refs, pr.HeadBranch,
 		service.SuggestionEdit{Path: comment.Path, StartLine: comment.StartLine, Line: comment.Line, Replacement: comment.SuggestionBody},
-		author, h.pushCheck(r, repo, pr.HeadBranch, claims.UserID, service.ByServer, secrets),
+		author, h.suggestionCheck(r, refs, head, pr, claims.UserID, secrets),
 	)
 	if err != nil {
 		if service.IsRuleRefusal(err) {
@@ -447,7 +447,7 @@ func (h *Handler) ApplySuggestion(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to apply suggestion: "+err.Error())
 		return
 	}
-	h.Services.Push.AfterScannedCommit(r.Context(), repo, webCommitActor(claims), upd, secrets)
+	h.afterHeadCommit(r, claims, head, pr, upd, secrets)
 	if _, err := h.Services.PullLineComment.MarkApplied(r.Context(), id, upd.New.String(), claims.UserID, claims.Username); err != nil {
 		slog.Warn("apply suggestion: committed but not marked applied; the suggestion will still offer Apply",
 			"owner", owner, "repo", repoName, "pull_number", number, "comment_id", id, "error", err)
@@ -552,8 +552,8 @@ func (h *Handler) ApplySuggestionBatch(w http.ResponseWriter, r *http.Request) {
 		comments = append(comments, c)
 		edits = append(edits, service.SuggestionEdit{Path: c.Path, StartLine: c.StartLine, Line: c.Line, Replacement: c.SuggestionBody})
 	}
-	if pr.CrossRepo {
-		writeError(w, http.StatusUnprocessableEntity, crossRepoUpdateMessage)
+	head, ok := h.pullHead(w, r, claims, repo, refs, pr)
+	if !ok {
 		return
 	}
 	if pr.State != model.PRStateOpen {
@@ -566,8 +566,8 @@ func (h *Handler) ApplySuggestionBatch(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "failed to load user")
 		return
 	}
-	secrets := h.branchSecretScan(r.Context(), repo, pr.HeadBranch, claims.UserID)
-	upd, err := h.Services.Code.ApplySuggestions(r.Context(), refs, pr.HeadBranch, edits, author, h.pushCheck(r, repo, pr.HeadBranch, claims.UserID, service.ByServer, secrets))
+	secrets := h.branchSecretScan(r.Context(), head.Repo, pr.HeadBranch, claims.UserID)
+	upd, err := h.Services.Code.ApplySuggestions(r.Context(), head.Refs, pr.HeadBranch, edits, author, h.suggestionCheck(r, refs, head, pr, claims.UserID, secrets))
 	if err != nil {
 		switch {
 		case service.IsRuleRefusal(err):
@@ -581,7 +581,7 @@ func (h *Handler) ApplySuggestionBatch(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	h.Services.Push.AfterScannedCommit(r.Context(), repo, webCommitActor(claims), upd, secrets)
+	h.afterHeadCommit(r, claims, head, pr, upd, secrets)
 	for _, c := range comments {
 		if _, err := h.Services.PullLineComment.MarkApplied(r.Context(), c.ID, upd.New.String(), claims.UserID, claims.Username); err != nil {
 			slog.Warn("apply suggestions: committed but not marked applied; the suggestion will still offer Apply",

@@ -85,6 +85,9 @@ A tag of a tree or a blob has no commit, so only its file sizes are judged.
 
 A fork and a template copy start with no rules.
 
+**[Edits by maintainers](./pr-merge.md#edits-by-maintainers) follow the fork's rules.** The maintainer is judged as a
+writer who is on no list. The base's rules judge the commits when the pull request is merged.
+
 **Auto-merge is judged as nobody.** The head can change after someone turned it on, so it uses neither the list nor the
 admin bypass. A pull request that needs either is merged by hand; turning auto-merge on for it answers `422`.
 

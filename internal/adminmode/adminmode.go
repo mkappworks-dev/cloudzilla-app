@@ -61,3 +61,8 @@ func Active(ctx context.Context, userID int64) bool {
 	st := FromContext(ctx)
 	return st != nil && st.userID == userID
 }
+
+// Without is for a check that admin mode must not widen.
+func Without(ctx context.Context) context.Context {
+	return context.WithValue(ctx, ctxKey{}, (*State)(nil))
+}

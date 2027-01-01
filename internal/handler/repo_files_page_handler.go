@@ -31,11 +31,12 @@ func (h *Handler) PageNewFile(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	if !h.Services.Repo.CanWrite(r.Context(), repo, claims.UserID) {
+	ref, dir := h.Services.Code.SplitRefPath(r.Context(), refs, routeRefPath(r))
+	maintainer, ok := h.editBranch(r, repo, ref, claims.UserID)
+	if !ok {
 		http.Error(w, "forbidden", http.StatusForbidden)
 		return
 	}
-	ref, dir := h.Services.Code.SplitRefPath(r.Context(), refs, routeRefPath(r))
 	dir = strings.Trim(dir, "/")
 	if ref == "" {
 		ref = repo.DefaultBranch
@@ -55,7 +56,7 @@ func (h *Handler) PageNewFile(w http.ResponseWriter, r *http.Request) {
 		Ref:          ref,
 		Dir:          dir,
 		Path:         path,
-		CommitTarget: h.commitTarget(r, refs, repo, ref, claims.Username),
+		CommitTarget: h.commitTarget(r, refs, repo, ref, claims.Username, maintainer),
 		RefExists:    h.refExists(r.Context(), refs, repo, ref),
 	}))
 }
@@ -68,15 +69,11 @@ func (h *Handler) PageUpload(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	repo, ok := h.editableRepo(w, r, owner, repoName, claims.UserID)
+	edit, ok := h.editableBranch(w, r, owner, repoName, claims.UserID, false)
 	if !ok {
 		return
 	}
-	refs, ok := h.refView(w, r, repo)
-	if !ok {
-		return
-	}
-	ref, dir := h.Services.Code.SplitRefPath(r.Context(), refs, routeRefPath(r))
+	repo, refs, ref, dir := edit.repo, edit.refs, edit.ref, edit.path
 	dir = strings.Trim(dir, "/")
 	if ref == "" {
 		ref = repo.DefaultBranch
@@ -91,7 +88,7 @@ func (h *Handler) PageUpload(w http.ResponseWriter, r *http.Request) {
 		RepoName:     repoName,
 		Ref:          ref,
 		Folder:       dir,
-		CommitTarget: h.commitTarget(r, refs, repo, ref, claims.Username),
+		CommitTarget: h.commitTarget(r, refs, repo, ref, claims.Username, edit.maintainer),
 		RefExists:    h.refExists(r.Context(), refs, repo, ref),
 		MaxBodyBytes: MaxUploadBodyBytes,
 	}))
@@ -113,15 +110,11 @@ func (h *Handler) PageEditFile(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
-	repo, ok := h.editableRepo(w, r, owner, repoName, claims.UserID)
+	edit, ok := h.editableBranch(w, r, owner, repoName, claims.UserID, false)
 	if !ok {
 		return
 	}
-	refs, ok := h.refView(w, r, repo)
-	if !ok {
-		return
-	}
-	ref, path := h.Services.Code.SplitRefPath(r.Context(), refs, routeRefPath(r))
+	repo, refs, ref, path := edit.repo, edit.refs, edit.ref, edit.path
 	file, ok := h.branchFile(w, r, refs, ref, path)
 	if !ok {
 		return
@@ -145,12 +138,12 @@ func (h *Handler) PageEditFile(w http.ResponseWriter, r *http.Request) {
 		NewPath:  path,
 		Content:  string(file.Content),
 
-		CommitTarget: h.commitTarget(r, refs, repo, ref, claims.Username),
+		CommitTarget: h.commitTarget(r, refs, repo, ref, claims.Username, edit.maintainer),
 		PathRefusal:  h.pathRefusal(r.Context(), repo, path),
 	}))
 }
 
-func (h *Handler) commitTarget(r *http.Request, refs service.RefView, repo *model.Repository, ref, username string) view.CommitTarget {
+func (h *Handler) commitTarget(r *http.Request, refs service.RefView, repo *model.Repository, ref, username string, maintainer *service.MaintainerCommit) view.CommitTarget {
 	suggested, err := h.Services.Code.FreeBranchName(r.Context(), refs, patchBranchPrefix(username))
 	if err != nil {
 		slog.Warn("suggest patch branch failed", "owner", repo.OwnerName, "repo", repo.Name, "error", err)
@@ -161,5 +154,6 @@ func (h *Handler) commitTarget(r *http.Request, refs service.RefView, repo *mode
 		NewBranch:       suggested,
 		SuggestedBranch: suggested,
 		MessagePattern:  h.messagePattern(r.Context(), repo),
+		DirectOnly:      maintainer != nil,
 	}
 }

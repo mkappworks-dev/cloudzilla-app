@@ -102,6 +102,10 @@ func (s *RepoService) CanManage(ctx context.Context, repo *model.Repository, use
 	return adminmode.Override(ctx, userID)
 }
 
+func (s *RepoService) managesOrdinarily(ctx context.Context, repo *model.Repository, userID int64) bool {
+	return s.CanManage(adminmode.Without(ctx), repo, userID)
+}
+
 // Doesn't record an admin-mode use, for a page that only shows what the viewer could do.
 func (s *RepoService) WouldManage(ctx context.Context, repo *model.Repository, userID int64) bool {
 	if s.ownsOrdinarily(ctx, repo, userID) {

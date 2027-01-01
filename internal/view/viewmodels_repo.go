@@ -129,6 +129,8 @@ type CommitTarget struct {
 	SuggestedBranch string
 	BranchError     string
 	MessagePattern  string
+	// For a maintainer whom only the switch of a pull request lets in: the one branch they may commit to.
+	DirectOnly bool
 }
 
 type EditFileData struct {
@@ -153,7 +155,7 @@ type EditFileData struct {
 }
 
 func (d CommitTarget) NewBranchSelected() bool {
-	return d.Target == "branch" || d.DirectRefusal != ""
+	return !d.DirectOnly && (d.Target == "branch" || d.DirectRefusal != "")
 }
 
 type EditPreviewData struct {

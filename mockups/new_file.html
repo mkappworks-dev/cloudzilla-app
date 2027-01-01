@@ -84,7 +84,8 @@
           <input id="nf-message" name="message" type="text" placeholder="Add new file" aria-describedby="nf-message-rule" class="w-full h-9 px-3 text-[13px] bg-field border border-input rounded-md placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring" />
           <p id="nf-message-rule" class="text-xs text-muted-foreground mt-1">Must match <code class="font-mono wrap-anywhere text-foreground">^(feat|fix|docs): .+</code></p>
         </div>
-        <fieldset class="flex flex-col gap-3">
+        <p id="nf-only" class="hidden text-xs text-muted-foreground">You can commit only to <span class="font-mono wrap-anywhere text-foreground">main</span>, because a pull request from it allows edits by maintainers.</p>
+        <fieldset id="nf-target" class="flex flex-col gap-3">
           <legend class="block text-[12px] font-medium mb-1.5">Commit to</legend>
           <label class="flex items-start gap-2.5 text-[13px]">
             <input type="radio" name="target" value="direct" checked class="mt-0.5" />
@@ -136,6 +137,10 @@ document.getElementById('newfile-form').addEventListener('submit', async functio
   window.czToast('File committed to main.');
   setTimeout(function () { location.href = 'blob.html'; }, 700);
 });
+if (location.hash === '#maintainer') {
+  document.getElementById('nf-target').classList.add('hidden');
+  document.getElementById('nf-only').classList.remove('hidden');
+}
 if (location.hash === '#error') {
   document.getElementById('nf-path').value = '.git/hooks/post-checkout';
   document.getElementById('nf-content').value = '#!/bin/sh\necho checked out\n';

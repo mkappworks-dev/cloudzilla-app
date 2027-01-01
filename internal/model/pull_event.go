@@ -19,8 +19,10 @@ const (
 	PullEventReadied    = "readied"
 	PullEventDrafted    = "drafted"
 	// The detail of both head events is the branch name.
-	PullEventHeadDeleted  = "head_deleted"
-	PullEventHeadRestored = "head_restored"
+	PullEventHeadDeleted        = "head_deleted"
+	PullEventHeadRestored       = "head_restored"
+	PullEventMaintainerEditsOn  = "maintainer_edits_on"
+	PullEventMaintainerEditsOff = "maintainer_edits_off"
 	// The detail of PullEventReverted is the number of the pull request that reverts this one. It is shown only to those
 	// who see that one.
 	PullEventReverted = "reverted"
@@ -76,6 +78,9 @@ const (
 	AutoMergeOffMethodDisallowed = "method_disallowed"
 	AutoMergeOffStacked          = "stacked"
 )
+
+// MaintainerEditsOffTransfer is the detail of a PullEventMaintainerEditsOff that nobody asked for.
+const MaintainerEditsOffTransfer = "transfer"
 
 type PullEvent struct {
 	ID        int64     `db:"id"         json:"id"`
