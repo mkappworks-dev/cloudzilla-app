@@ -171,22 +171,27 @@ func TestPackLimits_ReserveCountsWhatLandsOnDisk(t *testing.T) {
 	}
 }
 
+func fetchInto(t *testing.T, limits gittransport.PackLimits, pack []byte) (string, error) {
+	t.Helper()
+	repo, dir := initRepo(t)
+	limited, err := gittransport.LimitPacks(context.Background(), repo.Storer, limits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, err := limited.(storer.PackfileWriter).PackfileWriter()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Write(pack); err != nil {
+		t.Fatal(err)
+	}
+	return dir, w.Close()
+}
+
 func TestPackLimits_ReserveForAFetchedPack(t *testing.T) {
 	pack := versionsPack(randomText(t, 1000), 20)
 	store := func(s *space) (string, error) {
-		repo, dir := initRepo(t)
-		limited, err := gittransport.LimitPacks(context.Background(), repo.Storer, gittransport.PackLimits{Reserve: s.reserve})
-		if err != nil {
-			t.Fatal(err)
-		}
-		w, err := limited.(storer.PackfileWriter).PackfileWriter()
-		if err != nil {
-			t.Fatal(err)
-		}
-		if _, err := w.Write(pack); err != nil {
-			t.Fatal(err)
-		}
-		return dir, w.Close()
+		return fetchInto(t, gittransport.PackLimits{Reserve: s.reserve}, pack)
 	}
 	s := &space{left: math.MaxInt64}
 	dir, err := store(s)

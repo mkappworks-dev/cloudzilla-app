@@ -184,6 +184,10 @@ a file, a directory, a commit or a tag. The limit holds for pushes, imports with
 CI actions. While it is on, the server also limits each pack as a whole:
 
 - The objects of one pack may unpack to 64 times the object limit or 1000 times the pack's size, whichever is more.
+- The server keeps the packs of imports, mirrors and CI actions as they arrive. The exception is a pack that holds a
+  file as a series of changes, and these unpack to more than twice the object limit. The server stores the objects of
+  such a pack as files of their own, and the limits under **Stored size** apply. This happens with files near the object
+  limit that change a lot between versions.
 - One pack may hold about 6.7 million objects. A larger `git.max_pack_bytes` raises this number. The history of the
   Linux kernel needs that.
 
@@ -204,8 +208,9 @@ The server works on one pack with files over 16 MiB at a time. If others wait, p
 second. A user has one pack among them at a time. Give the server process several times the object limit in memory. Add
 about 130 MB for every million objects in the packs it takes in at once.
 
-**Fetches** go through `gittransport.LimitPacks` and stay packed. go-git's client strips `thin-pack` from what it asks
-for, so the packs it fetches are self-contained. `TestMirrorSync_GoGitNeverRequestsThinPacks` fails if that changes.
+**Fetches** go through `gittransport.LimitPacks` and normally stay packed. go-git's client strips `thin-pack` from what
+it asks for, so the packs it fetches are self-contained. `TestMirrorSync_GoGitNeverRequestsThinPacks` fails if that
+changes.
 
 ---
 

@@ -22,6 +22,8 @@ const (
 	largeObject   = 16 << 20
 	// How many times what a pack may unpack to can be spent on reading stored bases and building dropped ones again.
 	rebuildFactor = 4
+	// How many times the object limit an object's deltas may unpack to: go-git holds its whole chain during a read.
+	chainFactor = 2
 )
 
 type packResolver struct {
@@ -44,6 +46,7 @@ type packResolver struct {
 	leave       func() // nil without a turn
 	turnEnds    time.Time
 	resumed     bool // what the turn given away dropped isn't counted again
+	costly      bool // to read from the pack, so better not kept as one
 	zr          io.ReadCloser
 	src         *bufio.Reader
 	object      objectHasher
@@ -62,6 +65,7 @@ type baseFrame struct {
 	data    []byte
 	size    int64
 	chain   int64
+	deltas  int64 // unpacked, from the root to here
 	pending []int32
 }
 
@@ -227,7 +231,9 @@ func (r *packResolver) children(i int32, h plumbing.Hash) []int32 {
 	for ; at < len(refs) && refs[at].base == h; at++ {
 		e := r.entries.at(int(refs[at].entry))
 		if e.placed {
-			// A pack can hold an object twice; its first entry took them all.
+			// A pack can hold an object twice; its first entry took them all. go-git may read them from the other one, whose
+			// chain can be longer.
+			r.costly = r.max > 0
 			break
 		}
 		e.placed = true
@@ -318,7 +324,10 @@ func (r *packResolver) tree(root baseFrame) (resolved int, err error) {
 		r.object.start(top.typ, e.size)
 		_, _ = r.object.Write(data)
 		e.typ, e.hash = top.typ, r.object.sum()
-		next := baseFrame{entry: i, typ: top.typ, data: data, size: e.size, chain: top.chain + e.size, pending: r.children(i, e.hash)}
+		next := baseFrame{entry: i, typ: top.typ, data: data, size: e.size, chain: top.chain + e.size, deltas: top.deltas + e.stored, pending: r.children(i, e.hash)}
+		if r.max > 0 && next.deltas > times(chainFactor, r.max) {
+			r.costly = true
+		}
 		if r.max > 0 && next.chain > times(unpackFactor, r.max) {
 			return resolved, &PackLimitError{Limit: r.max, kind: limitUnpacked}
 		}

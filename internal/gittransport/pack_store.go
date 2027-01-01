@@ -110,8 +110,12 @@ func (w *packWriter) Close() error {
 	if err := w.scan.finish(); err != nil {
 		return err
 	}
-	if err := newPackResolver(w.s.ctx, w.f, w.scan, w.s.limits.Account).run(); err != nil {
+	res := newPackResolver(w.s.ctx, w.f, w.scan, w.s.limits.Account)
+	if err := res.run(); err != nil {
 		return err
+	}
+	if res.costly {
+		return storeStaged(w.s.ctx, filepath.Dir(w.dir), w.s.limits, w.scan.received, res.storeAll)
 	}
 	done, err := w.s.limits.reserve(w.s.ctx, w.scan.consumed+indexSize(w.scan.entries.n))
 	if err != nil {
@@ -123,6 +127,13 @@ func (w *packWriter) Close() error {
 
 func newPackResolver(ctx context.Context, pack io.ReaderAt, scan *packScanner, account int64) *packResolver {
 	return &packResolver{object: newObjectHasher(), ctx: ctx, account: account, pack: pack, entries: &scan.entries, max: scan.max, maxHeld: maxHeldBases, maxRebuilt: times(rebuildFactor, scan.mayUnpackTo())}
+}
+
+func (r *packResolver) storeAll(put func(plumbing.EncodedObject) error) error {
+	r.store = func(e *packEntry, data []byte) error {
+		return put(&packedObject{e: *e, data: data, pack: r.pack})
+	}
+	return r.run()
 }
 
 func (w *packWriter) save() error {
@@ -211,34 +222,27 @@ func receivePack(ctx context.Context, s *casStorer, pack io.Reader, dir string, 
 	if err := res.run(); err != nil {
 		return err
 	}
-	storeAll := func(put func(plumbing.EncodedObject) error) error {
-		res.store = func(e *packEntry, data []byte) error {
-			return put(&packedObject{e: *e, data: data, pack: f})
-		}
-		return res.run()
-	}
 	direct := func(obj plumbing.EncodedObject) error {
 		_, err := s.SetEncodedObject(obj)
 		return err
 	}
 	if dir == "" {
-		return storeAll(direct)
+		return res.storeAll(direct)
 	}
 	// Most packs fit whatever they compress to, and only the others need counting.
 	if bound := scan.entries.looseBound(); bound <= limits.mayStore(scan.consumed) {
 		done, err := limits.reserve(ctx, bound)
 		if err == nil {
 			defer done()
-			return storeAll(direct)
+			return res.storeAll(direct)
 		}
 		var full *NoRoomError
 		if !errors.As(err, &full) {
 			return err
 		}
 	}
-	received := func() (int64, error) { return scan.consumed, nil }
-	return storeStaged(ctx, filepath.Dir(dir), limits, received, func(put func(plumbing.EncodedObject) error) error {
-		return storeAll(func(obj plumbing.EncodedObject) error {
+	return storeStaged(ctx, filepath.Dir(dir), limits, scan.received, func(put func(plumbing.EncodedObject) error) error {
+		return res.storeAll(func(obj plumbing.EncodedObject) error {
 			if err := put(obj); err != nil {
 				return err
 			}

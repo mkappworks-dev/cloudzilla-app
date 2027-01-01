@@ -31,8 +31,8 @@ is read-only and refuses pull requests.
 - **Guard:** the fetch goes through the import's SSRF guard (`importGuard`): private-network addresses are refused
   unless `mirror.allow_local_networks` is set. The pack, its objects and the ref advertisement are capped as for
   imports. A pack that takes more than the owner's [storage quota](./configuration.md#quotas) leaves fails the sync.
-- **Packs:** go-git's client strips `thin-pack` from what it asks for, so fetched packs are self-contained and stay
-  packed. See [git-transport: Thin packs](./git-transport.md#thin-packs).
+- **Packs:** go-git's client strips `thin-pack` from what it asks for, so fetched packs are self-contained and normally
+  stay packed. See [git-transport: Thin packs](./git-transport.md#thin-packs).
 - **No branches:** an upstream that advertises no branches fails the sync before the fetch, so prune can't delete the
   mirror's branches. The mirror keeps its last copy.
 - **Default branch:** when the upstream's HEAD points elsewhere, the mirror's HEAD and `default_branch` follow. An

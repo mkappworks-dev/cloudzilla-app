@@ -217,6 +217,8 @@ func (s *packScanner) finish() error {
 	return corruptStream(io.ErrUnexpectedEOF)
 }
 
+func (s *packScanner) received() (int64, error) { return s.consumed, nil }
+
 func (s *packScanner) offset() int64 { return s.start + int64(s.pos) }
 
 func (s *packScanner) fold() {
