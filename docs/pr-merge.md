@@ -918,6 +918,10 @@ load collapsed with the box ticked. Changed ones load expanded, with the "Change
 unticked. Unticking expands the file. The file list shows "N of M viewed", a progress bar, a tick per viewed file and a
 dot per changed one. It doesn't count files with no blob, such as submodules. Anonymous viewers see none of it.
 
+A file that [`.gitattributes`](./code-browser.md#gitattributes) marks at the merge base has a "Generated" or "Diff off"
+badge. It loads collapsed, unless it has an unresolved conversation or a pending comment of yours. A conversation on
+lines that the view doesn't show also opens it. Single file opens it when the reader comes to it.
+
 ## Hunk expanders
 
 Hidden unchanged lines are behind an expander row (`PullDiffExpandFragment`, `DiffExpander`). Each button shows its text
@@ -1025,7 +1029,8 @@ request, and `state=merged` on a draft is `422` `cannot merge a draft pull reque
 cleanly, from `CodeService.Compare`. Changing a branch picker fetches `/pulls/new/compare`, which swaps the summary and,
 out of band, the changes. The server reads a fork's head in place, through a storer that falls back to the fork's
 objects. A preview therefore never copies objects into the base, as creating the pull request does. File diffs over 300
-lines start collapsed, and the preview stops rendering hunks after 3,000 lines in total.
+lines start collapsed, as do files that [`.gitattributes`](./code-browser.md#gitattributes) marks, and the preview stops
+rendering hunks after 3,000 lines in total. Files that `.gitattributes` marks come last in that count.
 
 The server never compares a head or base branch the repository doesn't have, as from a stale link:
 

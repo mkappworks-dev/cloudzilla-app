@@ -559,7 +559,7 @@ Suggested change
 </div>
           </div>
         </section>
-        <section id="diff-2" class="diff-file border border-border rounded-md overflow-hidden scroll-mt-6 bg-card" data-view-state="unmarked">
+        <section id="diff-2" data-mock-mark="diffOff" class="diff-file border border-border rounded-md overflow-hidden scroll-mt-6 bg-card" data-view-state="unmarked">
           <header class="diff-file-header px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 max-sm:flex-wrap max-sm:gap-y-1.5 text-[12.5px] cursor-pointer select-none">
             <button type="button" class="diff-file-toggle flex items-center gap-2 min-w-0 max-sm:w-full text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-expanded="true">
               <svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -814,7 +814,7 @@ Suggested change
             </div>
           </div>
         </section>
-        <section id="diff-3" class="diff-file border border-border rounded-md overflow-hidden scroll-mt-6 bg-card" data-view-state="changed">
+        <section id="diff-3" data-mock-mark="generated" data-mock-unresolved class="diff-file border border-border rounded-md overflow-hidden scroll-mt-6 bg-card" data-view-state="changed">
           <header class="diff-file-header px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 max-sm:flex-wrap max-sm:gap-y-1.5 text-[12.5px] cursor-pointer select-none">
             <button type="button" class="diff-file-toggle flex items-center gap-2 min-w-0 max-sm:w-full text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-expanded="true">
               <svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -1194,6 +1194,8 @@ Suggested change
     function applySingle() {
       var on = singleOn();
       var shown = listed();
+      var chosen = document.getElementById(activeId);
+      if (on && chosen.dataset.viewState !== 'viewed') setCollapsed(chosen, false);
       sections.forEach(function (s) { s.classList.toggle('hidden', shown.indexOf(s) < 0 || (on && s.id !== activeId)); });
       if (on && root.getBoundingClientRect().top < 0) root.scrollIntoView();
       var at = shown.findIndex(function (s) { return s.id === activeId; });
@@ -2056,6 +2058,7 @@ Suggested change
     });
   })();
 </script>
+<script src="diff-marks.js"></script>
 <script src="symbol-box.js"></script>
 </body>
 </html>

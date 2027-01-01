@@ -140,10 +140,8 @@ func TestTreeTooLarge(t *testing.T) {
 
 	var out bytes.Buffer
 	for name, call := range map[string]func(ctx context.Context) error{
-		"archive": func(ctx context.Context) error { return code.ArchiveZip(ctx, v, "large", &out) },
-		"languages": func(ctx context.Context) error {
-			return code.WalkTree(ctx, v, l, func(string, int64) error { return nil })
-		},
+		"archive":   func(ctx context.Context) error { return code.ArchiveZip(ctx, v, "large", &out) },
+		"languages": func(ctx context.Context) error { _, err := code.languageBytes(ctx, v, l); return err },
 		"merge": func(ctx context.Context) error {
 			_, _, err := mergeTreesNoConflict(ctx, git, b, o, l)
 			return err

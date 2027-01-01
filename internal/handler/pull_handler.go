@@ -961,6 +961,6 @@ func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request)
 
 	e.At, e.Endpoint = at, view.PullDiffExpandEndpoint(owner, repoName, number)
 	h.expandDiff(w, r, e, dir, func(ctx context.Context, gap view.DiffGap) ([]service.DiffLine, error) {
-		return h.Services.Code.ContextLines(ctx, refs, head, e.Path, e.Blob, gap.From, gap.To, gap.Delta)
+		return h.Services.Code.ContextLines(ctx, refs, head, e.Path, e.Blob, e.Language, gap.From, gap.To, gap.Delta)
 	})
 }

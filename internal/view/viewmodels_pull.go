@@ -338,6 +338,22 @@ func ThreadsInSince(files []service.FileDiff, threads []model.PullReviewThread) 
 	return shown, hidden
 }
 
+// HasOpenThread also counts a conversation with an unsent comment of the viewer, which no Unresolved count has.
+func (d PullFilesData) HasOpenThread(path string) bool {
+	open := func(t RenderedThread) bool {
+		return !t.Resolved() || slices.ContainsFunc(t.Comments, func(c RenderedLineComment) bool { return c.IsPending() })
+	}
+	if slices.ContainsFunc(d.FileThreads[path], open) {
+		return true
+	}
+	for k, threads := range d.LineThreads {
+		if k.Path == path && slices.ContainsFunc(threads, open) {
+			return true
+		}
+	}
+	return false
+}
+
 func PlaceThreads(files []service.FileDiff, threads []RenderedThread) PlacedThreads {
 	shown := map[LineCommentKey]bool{}
 	inDiff := map[string]bool{}
@@ -552,6 +568,7 @@ type DiffExpander struct {
 	Layout   string // "unified" or "split"
 	Path     string
 	Blob     string
+	Language string
 	// At is the commit the file is read at, empty for the head.
 	At     string
 	Header string
@@ -589,6 +606,9 @@ func (e DiffExpander) URL(dir string) string {
 		"to":     {strconv.Itoa(e.Gap.To)},
 		"delta":  {strconv.Itoa(e.Gap.Delta)},
 		"dir":    {dir},
+	}
+	if e.Language != "" {
+		q.Set("lang", e.Language)
 	}
 	if e.At != "" {
 		q.Set("at", e.At)

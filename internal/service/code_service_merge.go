@@ -88,27 +88,32 @@ func (s *CodeService) PullSides(ctx context.Context, v RefView, base, head strin
 }
 
 func diffCommits(ctx context.Context, repo *gogit.Repository, baseCommit, headCommit *object.Commit) (*PRDiffResult, error) {
-	return readPullDiff(ctx, repo, baseCommit, headCommit, showChanges)
+	diff, from, err := readPullDiff(ctx, repo, baseCommit, headCommit, showChanges)
+	if err != nil {
+		return nil, err
+	}
+	markFiles(ctx, repo.Storer, from.TreeHash, diff.Files)
+	return diff, nil
 }
 
 func readPullDiff(ctx context.Context, repo *gogit.Repository, baseCommit, headCommit *object.Commit,
-	read func(context.Context, storer.EncodedObjectStorer, object.Changes) (*PRDiffResult, error)) (*PRDiffResult, error) {
+	read func(context.Context, storer.EncodedObjectStorer, object.Changes) (*PRDiffResult, error)) (diff *PRDiffResult, from *object.Commit, err error) {
 	ctx, free := HoldDiffSlot(ctx)
 	defer free()
-	from, err := pullBaseCommit(repo, baseCommit, headCommit)
+	from, err = pullBaseCommit(repo, baseCommit, headCommit)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	changes, err := commitChanges(ctx, repo.Storer, from, headCommit)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	diff, err := read(ctx, repo.Storer, changes)
+	diff, err = read(ctx, repo.Storer, changes)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	diff.from(from.Hash.String(), headCommit.Hash.String())
-	return diff, nil
+	return diff, from, nil
 }
 
 func (d *PRDiffResult) from(oldCommit, newCommit string) {
@@ -135,7 +140,7 @@ func (s *CodeService) PullFiles(ctx context.Context, v RefView, base, head strin
 }
 
 func pullFilesIn(ctx context.Context, repo *gogit.Repository, baseCommit, headCommit *object.Commit) ([]FileDiff, error) {
-	diff, err := readPullDiff(ctx, repo, baseCommit, headCommit, func(_ context.Context, _ storer.EncodedObjectStorer, changes object.Changes) (*PRDiffResult, error) {
+	diff, _, err := readPullDiff(ctx, repo, baseCommit, headCommit, func(_ context.Context, _ storer.EncodedObjectStorer, changes object.Changes) (*PRDiffResult, error) {
 		return &PRDiffResult{Files: listChanges(changes)}, nil
 	})
 	if err != nil {

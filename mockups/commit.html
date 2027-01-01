@@ -114,11 +114,13 @@ window.czDiff = {
   },
   {
    "path": "docs/git-transport.md",
+   "mark": "diffOff",
    "text": " \n Step 1: see the transport settings for the matching option.\n Step 2: see the transport settings for the matching option.\n Step 3: see the transport settings for the matching option.\n \n Step 5: see the transport settings for the matching option.\n Step 6: see the transport settings for the matching option.\n Step 7: see the transport settings for the matching option.\n \n Step 9: see the transport settings for the matching option.\n Step 10: see the transport settings for the matching option.\n Step 11: see the transport settings for the matching option.\n \n Step 13: see the transport settings for the matching option.\n Step 14: see the transport settings for the matching option.\n Step 15: see the transport settings for the matching option.\n \n Step 17: see the transport settings for the matching option.\n Step 18: see the transport settings for the matching option.\n Step 19: see the transport settings for the matching option.\n \n Step 21: see the transport settings for the matching option.\n Step 22: see the transport settings for the matching option.\n Step 23: see the transport settings for the matching option.\n \n Step 25: see the transport settings for the matching option.\n Step 26: see the transport settings for the matching option.\n Step 27: see the transport settings for the matching option.\n \n Step 29: see the transport settings for the matching option.\n Step 30: see the transport settings for the matching option.\n Step 31: see the transport settings for the matching option.\n \n Step 33: see the transport settings for the matching option.\n Step 34: see the transport settings for the matching option.\n Step 35: see the transport settings for the matching option.\n \n Step 37: see the transport settings for the matching option.\n Step 38: see the transport settings for the matching option.\n Step 39: see the transport settings for the matching option.\n \n Private repositories require authentication on both transports.\n+\n+Anonymous requests to a private repository return `404`, not `403`.\n Setting 1 applies to HTTP and SSH alike.\n Setting 2 applies to HTTP and SSH alike.\n Setting 3 applies to HTTP and SSH alike.\n Setting 4 applies to HTTP and SSH alike.\n Setting 5 applies to HTTP and SSH alike.\n Setting 6 applies to HTTP and SSH alike.\n Setting 7 applies to HTTP and SSH alike.\n Setting 8 applies to HTTP and SSH alike.\n Setting 9 applies to HTTP and SSH alike.\n Setting 10 applies to HTTP and SSH alike.\n Setting 11 applies to HTTP and SSH alike.\n Setting 12 applies to HTTP and SSH alike.\n Setting 13 applies to HTTP and SSH alike.\n Setting 14 applies to HTTP and SSH alike.\n Setting 15 applies to HTTP and SSH alike.\n Setting 16 applies to HTTP and SSH alike.\n Setting 17 applies to HTTP and SSH alike.\n Setting 18 applies to HTTP and SSH alike.\n Setting 19 applies to HTTP and SSH alike.\n Setting 20 applies to HTTP and SSH alike.\n Setting 21 applies to HTTP and SSH alike.\n Setting 22 applies to HTTP and SSH alike.\n Setting 23 applies to HTTP and SSH alike.\n Setting 24 applies to HTTP and SSH alike.\n Setting 25 applies to HTTP and SSH alike.\n Setting 26 applies to HTTP and SSH alike.\n Setting 27 applies to HTTP and SSH alike.\n Setting 28 applies to HTTP and SSH alike.\n Setting 29 applies to HTTP and SSH alike.\n Setting 30 applies to HTTP and SSH alike.\n Setting 31 applies to HTTP and SSH alike.\n Setting 32 applies to HTTP and SSH alike.\n Setting 33 applies to HTTP and SSH alike.\n Setting 34 applies to HTTP and SSH alike.\n Setting 35 applies to HTTP and SSH alike.",
    "scope": "Clone over HTTP or SSH."
   },
   {
    "path": "package-lock.json",
+   "mark": "generated",
    "text": "+    \"node_modules/sample-0\": { \"version\": \"1.0.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-1\": { \"version\": \"1.1.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-2\": { \"version\": \"1.2.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-3\": { \"version\": \"1.3.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-4\": { \"version\": \"1.4.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-5\": { \"version\": \"1.5.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-6\": { \"version\": \"1.6.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-7\": { \"version\": \"1.7.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-8\": { \"version\": \"1.8.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-9\": { \"version\": \"1.9.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-10\": { \"version\": \"1.10.0\", \"license\": \"MIT\" },\n+    \"node_modules/sample-11\": { \"version\": \"1.11.0\", \"license\": \"MIT\" },",
    "add": 1168,
    "del": 24
@@ -132,10 +134,20 @@ if (/files=many/.test(location.hash)) for (var i = 0; i < 57; i++) {
   var path = (i % 3 ? 'internal/handler/' : 'internal/view/pages/') + 'file_' + i + (i % 3 ? '.go' : '.templ'), kind = 'MMAMDRMA'[i % 8];
   window.czDiff.files.push({ path: path, kind: kind, from: kind === 'R' ? path.replace('file_', 'old_') : '', text: kind === 'R' ? '' : (kind === 'D' ? '-' : '+') + 'package sample' });
 }
+// Mock-only: #note=on.
+var NOTE = 'Benchmarked on the 100k-commit repository: clone 41.2 s before, 41.0 s after.\n\nReviewed-by: Ada Moreno <ada@example.test>';
+if (/note=on/.test(location.hash)) {
+  document.querySelector('section[aria-labelledby="commit-title"]').insertAdjacentHTML('afterend', '<section class="rounded-md border border-border bg-card" aria-labelledby="note-heading">' +
+    '<header class="px-4 py-3 border-b border-border flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"><h2 id="note-heading" class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Note</h2><code class="font-mono text-[12px] text-muted-foreground">refs/notes/commits</code></header>' +
+    '<pre class="p-4 text-sm text-foreground whitespace-pre-wrap wrap-anywhere font-sans"></pre>' +
+    '<p class="border-t border-border px-4 py-2 text-[12px] text-muted-foreground">Added after the commit. Anyone who can push here can change it, and the commit’s signature doesn’t cover it.</p></section>');
+  document.querySelector('[aria-labelledby="note-heading"] pre').textContent = NOTE;
+}
 if (/menu=open/.test(location.hash)) document.querySelector('details[data-download]').open = true;
 if (/checks=(open|none)/.test(location.hash)) { var checks = document.getElementById('commit-checks'); if (RegExp.$1 === 'open') checks.open = true; else checks.remove(); }
 </script>
 <script src="/assets/diff-wrap.js"></script>
+<script src="diff-marks.js"></script>
 <script src="diff-page.js"></script>
 <script>
 // A description that is at least two lines over five is cut. #body=long draws one.

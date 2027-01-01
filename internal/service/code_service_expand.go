@@ -21,8 +21,9 @@ var (
 // ContextLines returns lines from..to (1-based, inclusive) of path at ref as unchanged diff lines, each with its new
 // line number and its old one, new minus delta. blob is the file's hash on the diff's new side; a different file at ref
 // is ErrDiffStale, so expanding a diff whose branch moved on never shows lines from another version. A file too large for
-// a diff is ErrDiffTooLarge. ctx must come from HoldDiffSlot.
-func (s *CodeService) ContextLines(ctx context.Context, v RefView, ref, path, blob string, from, to, delta int) ([]DiffLine, error) {
+// a diff is ErrDiffTooLarge. lang is the FileDiff's Language, because the attributes at ref may differ from those of the
+// diff. ctx must come from HoldDiffSlot.
+func (s *CodeService) ContextLines(ctx context.Context, v RefView, ref, path, blob, lang string, from, to, delta int) ([]DiffLine, error) {
 	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return nil, err
@@ -31,11 +32,11 @@ func (s *CodeService) ContextLines(ctx context.Context, v RefView, ref, path, bl
 	if err != nil {
 		return nil, err
 	}
-	return contextLines(ctx, repo, commit, path, blob, from, to, delta)
+	return contextLines(ctx, repo, commit, path, blob, lang, from, to, delta)
 }
 
 // CommitContextLines is ContextLines at a full commit SHA, never at a branch or tag of that name.
-func (s *CodeService) CommitContextLines(ctx context.Context, v RefView, sha, path, blob string, from, to, delta int) ([]DiffLine, error) {
+func (s *CodeService) CommitContextLines(ctx context.Context, v RefView, sha, path, blob, lang string, from, to, delta int) ([]DiffLine, error) {
 	if !plumbing.IsHash(sha) {
 		return nil, plumbing.ErrObjectNotFound
 	}
@@ -47,10 +48,10 @@ func (s *CodeService) CommitContextLines(ctx context.Context, v RefView, sha, pa
 	if err != nil {
 		return nil, err
 	}
-	return contextLines(ctx, repo, commit, path, blob, from, to, delta)
+	return contextLines(ctx, repo, commit, path, blob, lang, from, to, delta)
 }
 
-func contextLines(ctx context.Context, repo *gogit.Repository, commit *object.Commit, path, blob string, from, to, delta int) ([]DiffLine, error) {
+func contextLines(ctx context.Context, repo *gogit.Repository, commit *object.Commit, path, blob, lang string, from, to, delta int) ([]DiffLine, error) {
 	if from < 1 || to < from {
 		return nil, ErrLineRange
 	}
@@ -96,7 +97,7 @@ func contextLines(ctx context.Context, repo *gogit.Repository, commit *object.Co
 
 	hl := highlightedBlob{src: lines}
 	if file.Size <= highlight.MaxBytes {
-		if html := highlight.LinesWithin(highlight.NewBudget(diffHighlightBytes, diffHighlightTime), path, src); html != nil {
+		if html := highlight.LinesWithin(highlight.NewBudget(diffHighlightBytes, diffHighlightTime), lang, path, src); html != nil {
 			hl = highlightedBlob{src: strings.Split(src, "\n"), html: html}
 		}
 	}

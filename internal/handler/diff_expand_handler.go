@@ -35,7 +35,7 @@ func (h *Handler) CommitDiffExpandFragment(w http.ResponseWriter, r *http.Reques
 	}
 	e.Endpoint = view.CommitDiffExpandEndpoint(owner, repoName, sha)
 	h.expandDiff(w, r, e, dir, func(ctx context.Context, gap view.DiffGap) ([]service.DiffLine, error) {
-		return h.Services.Code.CommitContextLines(ctx, refs, sha, e.Path, e.Blob, gap.From, gap.To, gap.Delta)
+		return h.Services.Code.CommitContextLines(ctx, refs, sha, e.Path, e.Blob, e.Language, gap.From, gap.To, gap.Delta)
 	})
 }
 
@@ -55,6 +55,7 @@ func parseDiffExpand(w http.ResponseWriter, r *http.Request) (e view.DiffExpande
 		Layout:   layout,
 		Path:     path,
 		Blob:     blob,
+		Language: q.Get("lang"),
 		Header:   q.Get("header"),
 		Gap:      view.DiffGap{From: from, To: to, Delta: delta},
 		Detached: q.Get("detached") == "1",
