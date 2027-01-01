@@ -8,6 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	gogit "github.com/go-git/go-git/v5"
+	"github.com/go-git/go-git/v5/plumbing"
+
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
@@ -120,5 +123,27 @@ func TestPrivateRevert_AfterTheCommitsOfThePrivateBaseArePublic(t *testing.T) {
 	commit := p.get(p.path+"/commit/"+p.tip(pr.HeadBranch), p.stranger).Body.String()
 	if strings.Contains(commit, "PR of topic") || strings.Contains(commit, "pull request #") || strings.Contains(pr.HeadBranch, "pull") {
 		t.Errorf("%s names the hidden pull request: %s", pr.HeadBranch, commit)
+	}
+}
+
+func TestPrivatePick_OfAMergeCommitThatLeftThePublicBranch(t *testing.T) {
+	testutil.Parallel(t)
+	p := newPrivateRepo(t)
+	before := p.tip("main")
+	number := p.openPull(hiddenBranch, "main", p.invited)
+	p.want(p.merge(number, "squash", true, p.invited), http.StatusOK, "merge")
+	merged := p.tip("main")
+	git, err := gogit.PlainOpen(p.gitDir(p.repo))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := git.Storer.SetReference(plumbing.NewHashReference("refs/heads/main", plumbing.NewHash(before))); err != nil {
+		t.Fatal(err)
+	}
+	p.want(p.get(p.path+"/commit/"+merged, p.invited), http.StatusOK, "the invited person reads it")
+	p.want(p.get(p.path+"/commit/"+merged, p.stranger), http.StatusNotFound, "another writer reads it")
+	rr := p.send(http.MethodPost, p.api("/commits/%s/cherry-pick", merged), map[string]any{"base_branch": "main", "branch": "copy"}, p.invited)
+	if rr.Code != http.StatusUnprocessableEntity || p.tip("copy") != "" {
+		t.Errorf("pick = %d %s", rr.Code, rr.Body)
 	}
 }

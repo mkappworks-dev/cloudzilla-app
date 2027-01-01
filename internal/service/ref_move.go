@@ -20,7 +20,7 @@ import (
 
 // None of these may name a branch, a list or a person: the pusher may be somebody who can't see the private branch.
 var (
-	ErrPickUnseen       = errors.New("only administrators see this commit, because no branch, tag or pull request holds it, so a copy would show it to more people")
+	ErrPickUnseen       = errors.New("no branch or tag holds this commit, so a copy would show it to more people")
 	ErrWouldPublish     = errors.New("this would publish commits of a private branch; open a pull request instead")
 	ErrTagWouldPublish  = errors.New("this tag would publish commits of a private branch")
 	ErrOtherInviteList  = errors.New("some of these commits belong to a private branch with another invite list")
@@ -266,7 +266,7 @@ func (s *RefAccessService) decideMove(ctx context.Context, v RefView, git *gogit
 	if err != nil {
 		return open, err
 	}
-	if err := s.refuseUnseenPick(ctx, v, git, live); err != nil {
+	if err := s.refuseUnseenPick(ctx, v, git, live, own != 0 || len(held) > 0); err != nil {
 		return open, err
 	}
 	if !cmd.Name.IsBranch() {
@@ -484,24 +484,28 @@ func (s *RefAccessService) listsMoved(ctx context.Context, v RefView, git *gogit
 }
 
 // refuseUnseenPick refuses the copy of a commit that neither everybody nor the people on some list see. listsMoved can't
-// tell: it finds lists through the commit's ancestors and the branch the copy goes to, and those people don't see it.
-func (s *RefAccessService) refuseUnseenPick(ctx context.Context, v RefView, git *gogit.Repository, live map[string]int64) error {
+// tell: it finds lists through the commit's ancestors and the branch the copy goes to, and those people don't see it. A copy that isn't private
+// needs a commit that everybody sees.
+func (s *RefAccessService) refuseUnseenPick(ctx context.Context, v RefView, git *gogit.Repository, live map[string]int64, private bool) error {
 	if v.picked.IsZero() {
 		return nil
 	}
-	old, err := s.lists.HiddenPullTips(ctx, v.repo.ID)
+	var lists []int64
+	if private {
+		old, err := s.lists.HiddenPullTips(ctx, v.repo.ID)
+		if err != nil {
+			return err
+		}
+		lists = slices.Collect(maps.Values(live))
+		for _, t := range old {
+			lists = append(lists, t.List)
+		}
+	}
+	viewers, err := s.limited(ctx, v.repo, nil, lists, plumbing.ZeroHash)
 	if err != nil {
 		return err
 	}
-	lists := slices.Collect(maps.Values(live))
-	for _, t := range old {
-		lists = append(lists, t.List)
-	}
-	anybody, err := s.limited(ctx, v.repo, nil, lists, plumbing.ZeroHash)
-	if err != nil {
-		return err
-	}
-	seen, err := anybody.seesCommitIn(ctx, git, v.picked)
+	seen, err := viewers.seesCommitIn(ctx, git, v.picked)
 	if err == nil && !seen {
 		return ErrPickUnseen
 	}
