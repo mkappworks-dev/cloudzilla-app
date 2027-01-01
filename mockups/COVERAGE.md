@@ -403,6 +403,10 @@ Some controls and forms have no behaviour. In particular:
 
   `package-lock.json` stands for a file over 400 changed lines, collapsed by default, with a 12-line sample body.
 
+- **Revert and cherry-pick.** `commit-actions.js` draws the dialog on `commit.html` and on a merged `pr.html`. The app
+  shows the buttons to writers only. **Mock-only state:** `commit.html?apply=revert|pick|merge|private|conflict|empty`
+  opens it, and so does `pr.html?apply=revert|conflict|empty#pr=merged`.
+
 - **Mock-only state:** `owner_packages.html?state=list|manage|delete|relink` shows the tab to anyone but the path owner,
   to the path owner, and the two dialogs. The path owner sees Delete and Re-link per row, and a package in a private
   repository they cannot read, named but not linked. Delete and Re-link only toast. The organization bar's Packages tab

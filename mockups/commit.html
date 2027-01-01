@@ -39,6 +39,9 @@ Adds an is_private column with an index, and tightens the visibility check in Re
           <time datetime="2026-04-29T11:00:00Z">Apr 29, 2026 11:00 UTC</time>
           <span data-signature="verified-ssh"></span>
         </div>
+        <div class="flex shrink-0 items-center gap-1.5">
+        <button type="button" data-apply="revert" class="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 14L4 9l5-5"></path><path d="M4 9h10a6 6 0 010 12h-3"></path></svg><span class="max-sm:sr-only">Revert</span></button>
+        <button type="button" data-apply="pick" class="inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="6" r="3"></circle><path d="M6 15V9a4 4 0 014-4h5M12 2l3 3-3 3"></path></svg><span class="max-sm:sr-only">Cherry-pick</span></button>
         <details class="relative shrink-0" data-pop data-download>
           <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
@@ -50,6 +53,7 @@ Adds an is_private column with an index, and tightens the visibility check in Re
             <li><a href="#" download="cloudzilla-96a6f51.diff" class="block rounded-md px-2 py-1.5 hover:bg-accent"><span class="block text-[13px] text-foreground">Diff <span class="font-mono text-xs text-muted-foreground">.diff</span></span><span class="block text-[12px] text-muted-foreground">The unified diff alone, for <span class="font-mono">git apply</span></span></a></li>
           </ul>
         </details>
+        </div>
       </div>
       <div class="relative mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-[12px] text-muted-foreground">
         <span>Commit <code class="ml-1 font-mono text-foreground break-all">96a6f51c3e0b8d47a2f19e5c7b4d6a80f3e12c95</code></span>
@@ -92,6 +96,7 @@ Adds an is_private column with an index, and tightens the visibility check in Re
 </main>
 
 <div id="cz-footer"></div>
+<script src="mock-states.js"></script>
 <script src="shell.js"></script>
 <script src="signature-badge.js"></script>
 <script src="actions_status_icons.js"></script>
@@ -149,5 +154,6 @@ if (/checks=(open|none)/.test(location.hash)) { var checks = document.getElement
 })();
 </script>
 <script src="symbol-box.js"></script>
+<script src="commit-actions.js"></script>
 </body>
 </html>

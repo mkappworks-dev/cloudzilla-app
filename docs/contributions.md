@@ -80,6 +80,7 @@ asks `MayOpenPulls` for all its pushed branches at once, and its query must answ
 | Path                                                                                           | Check                                   |
 | ---------------------------------------------------------------------------------------------- | --------------------------------------- |
 | `PullService.create`: the form, the API, `cz pr create`, `cz stack submit`                     | Open pull requests                      |
+| Reverting and cherry-picking, before the branch is made                                        | Open pull requests                      |
 | Reopening, retitling and editing a pull request, marking it ready                              | `CanWrite`, so a ban refuses it         |
 | `IssueService.Create`: the form, the API, a project card made an issue                         | Open issues                             |
 | `DiscussionService.Create`: the form, the API                                                  | Start discussions                       |

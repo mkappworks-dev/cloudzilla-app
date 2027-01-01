@@ -2454,8 +2454,8 @@ func conflictStep(n int) templ.Component {
 func conflictMergeCommands(d MergeabilityBoxData) string {
 	return strings.Join([]string{
 		"git fetch origin",
-		"git switch " + shellArg(d.HeadBranch),
-		"git merge " + shellArg("origin/"+d.BaseBranch),
+		"git switch " + ShellArg(d.HeadBranch),
+		"git merge " + ShellArg("origin/"+d.BaseBranch),
 	}, "\n")
 }
 
@@ -2466,19 +2466,19 @@ func conflictPushCommands(d MergeabilityBoxData) string {
 	switch len(d.ConflictPaths) {
 	case 0:
 	case 1:
-		add = "git add -- " + shellArg(d.ConflictPaths[0])
+		add = "git add -- " + ShellArg(d.ConflictPaths[0])
 	default:
 		lines := []string{"git add --"}
 		for _, p := range d.ConflictPaths {
-			lines = append(lines, "  "+shellArg(p))
+			lines = append(lines, "  "+ShellArg(p))
 		}
 		add = strings.Join(lines, " \\\n")
 	}
-	return strings.Join([]string{add, "git commit --no-edit", "git push origin " + shellArg(d.HeadBranch)}, "\n")
+	return strings.Join([]string{add, "git commit --no-edit", "git push origin " + ShellArg(d.HeadBranch)}, "\n")
 }
 
-// shellArg single-quotes a path or ref name unless every byte is one a POSIX shell reads literally.
-func shellArg(s string) string {
+// ShellArg single-quotes a path or ref name unless every byte is one a POSIX shell reads literally.
+func ShellArg(s string) string {
 	if s != "" && strings.Trim(s, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_./+@%:,=") == "" {
 		return s
 	}

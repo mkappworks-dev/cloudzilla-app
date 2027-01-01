@@ -217,6 +217,21 @@ func (v *PushVet) Server() transport.Transport {
 
 func (v *PushVet) Scan() *PushScan { return v.scan }
 
+// LFSCheck refuses a commit the server made when it names a Git LFS object that repo doesn't have, as one copied from a
+// fork can.
+func (s *PushVetService) LFSCheck(ctx context.Context, repo *model.Repository) RefCheck {
+	return func(gitRepo *gogit.Repository, _, tip plumbing.Hash) error {
+		if s.lfs == nil || !s.lfsCfg.Enabled || !s.lfsCfg.VerifyPointersOnPush {
+			return nil
+		}
+		raw, err := unfiltered(gitRepo)
+		if err != nil {
+			return err
+		}
+		return newLFSPushCheck(s.lfs, repo, raw.Storer, s.lfsCfg.PushCheckMaxBlobs).check(ctx, tip)
+	}
+}
+
 func (v *PushVet) checkLFS(cmd *packp.Command) error {
 	if v.lfs == nil || cmd.Action() == packp.Delete {
 		return nil

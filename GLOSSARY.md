@@ -124,6 +124,9 @@ never deletes its notifications until it is unsaved.
 **Merge commit** — a commit with two or more parents. Its changes are read against its first parent; its second parent
 is the tip of the branch it merged.
 
+**Revert** / **Cherry-pick** — a Pull request the server makes from one new commit on a new branch: one that undoes a
+merged Pull request or a commit, or one that copies a commit to another branch.
+
 **Wiki** — a Repository's Markdown pages, stored in a separate bare Git repository named `<repo>.wiki.git`.
 
 **Wiki revision** — one commit that changed a Wiki page's file. A reorder, which changes only `.order`, is not a

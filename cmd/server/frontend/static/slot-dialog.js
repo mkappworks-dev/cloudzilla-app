@@ -1,12 +1,11 @@
 (function () {
-  if (window.czDeletionDialog) return;
-  window.czDeletionDialog = true;
+  if (window.czSlotDialog) return;
+  window.czSlotDialog = true;
   document.addEventListener('htmx:after:swap', function () {
-    var slot = document.getElementById('deletion-slot');
-    var dialog = slot && slot.querySelector('dialog');
-    if (!dialog || dialog.dataset.shown) return;
+    var dialog = document.querySelector('[data-dialog-slot] > dialog:not([data-shown])');
+    if (!dialog) return;
     dialog.dataset.shown = 'true';
-    dialog.addEventListener('close', function (e) { 
+    dialog.addEventListener('close', function (e) {
       if (e.target !== dialog) return;
       if (dialog.querySelector('[data-reload-on-close]')) location.reload();
       dialog.remove();

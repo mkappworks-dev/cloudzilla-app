@@ -435,25 +435,7 @@ func (s *CodeService) commitNewBranch(ctx context.Context, v RefView, repo *gogi
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	ref := plumbing.NewBranchReferenceName(newBranch)
-	var refused error
-	err = s.moveRef(ctx, v, repo, ref, commitHash, func() error {
-		if refused = runChecks(repo, plumbing.ZeroHash, commitHash, checks); refused != nil {
-			return refused
-		}
-		return gitref.Move(repo.Storer, ref, plumbing.ZeroHash, commitHash)
-	})
-	if refused != nil {
-		return RefUpdate{}, refused
-	}
-	if err != nil {
-		// Move reports a branch that already exists as ErrMoved.
-		if errors.Is(err, gitref.ErrMoved) {
-			return RefUpdate{}, fmt.Errorf("%w: %s", ErrBranchExists, newBranch)
-		}
-		return RefUpdate{}, fmt.Errorf("create branch: %w", err)
-	}
-	return RefUpdate{Branch: newBranch, New: commitHash}, nil
+	return s.newBranchAt(ctx, v, repo, newBranch, commitHash, checks...)
 }
 
 // IsEditableText reports whether a textarea can round-trip s: it must be
@@ -600,6 +582,47 @@ func (s *CodeService) FreeBranchName(ctx context.Context, v RefView, prefix stri
 			return "", err
 		}
 	}
+}
+
+// UnusedBranchName is name, with a number added when a branch has it.
+func (s *CodeService) UnusedBranchName(ctx context.Context, v RefView, name string) (string, error) {
+	try := name
+	for n := 2; ; n++ {
+		taken, err := s.BranchInTheWay(ctx, v, try)
+		if err != nil && !errors.Is(err, ErrRefNameUnavailable) {
+			return "", err
+		}
+		if err == nil && taken == "" {
+			return try, nil
+		}
+		try = name + "-" + strconv.Itoa(n)
+	}
+}
+
+// BranchInTheWay names the branch that keeps a new one from taking a name: that branch itself, or one above or below
+// it, because refs are files and "a" can't be both a file and the folder of "a/b".
+func (s *CodeService) BranchInTheWay(ctx context.Context, v RefView, name string) (string, error) {
+	repo, err := s.openView(ctx, v)
+	if err != nil {
+		return "", err
+	}
+	if v.nameTaken(plumbing.NewBranchReferenceName(name)) {
+		return "", ErrRefNameUnavailable
+	}
+	refs, err := repo.Branches()
+	if err != nil {
+		return "", fmt.Errorf("list branches: %w", err)
+	}
+	taken := ""
+	err = refs.ForEach(func(ref *plumbing.Reference) error {
+		other := ref.Name().Short()
+		if other == name || strings.HasPrefix(other, name+"/") || strings.HasPrefix(name, other+"/") {
+			taken = other
+			return storer.ErrStop
+		}
+		return nil
+	})
+	return taken, err
 }
 
 func (s *CodeService) BranchExists(ctx context.Context, v RefView, branch string) (bool, error) {

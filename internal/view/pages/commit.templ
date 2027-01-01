@@ -5,6 +5,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
@@ -38,7 +39,12 @@ templ Commit(data view.CommitData) {
 						<time datetime={ timefmt.ISO(data.Commit.AuthorTime) }>{ timefmt.DateTime(data.Commit.AuthorTime) }</time>
 						@components.SignatureBadge(data.Commit.Signature)
 					</div>
-					@commitDownloadMenu(data)
+					<div class="flex shrink-0 items-center gap-1.5">
+						if data.CanApply {
+							@commitApplyButtons(data)
+						}
+						@commitDownloadMenu(data)
+					</div>
 				</div>
 				<div class="relative mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-[12px] text-muted-foreground">
 					<span>Commit <code class="ml-1 font-mono text-foreground break-all">{ data.Commit.FullHash }</code></span>
@@ -66,7 +72,25 @@ templ Commit(data view.CommitData) {
 			}
 		</div>
 		@components.SymbolBox(data.Symbols.On())
+		if data.CanApply {
+			@fragments.ApplyChangeSlot()
+		}
 	}
+}
+
+templ commitApplyButtons(data view.CommitData) {
+	<button type="button" hx-get={ commitApplyURL(data, "revert") } hx-target="#apply-commit-slot" hx-swap="innerHTML" class="js-only inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent">
+		<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 14L4 9l5-5"></path><path d="M4 9h10a6 6 0 010 12h-3"></path></svg>
+		<span class="max-sm:sr-only">Revert</span>
+	</button>
+	<button type="button" hx-get={ commitApplyURL(data, "cherry-pick") } hx-target="#apply-commit-slot" hx-swap="innerHTML" class="js-only inline-flex h-8 items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent">
+		<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="6" r="3"></circle><path d="M6 15V9a4 4 0 014-4h5M12 2l3 3-3 3"></path></svg>
+		<span class="max-sm:sr-only">Cherry-pick</span>
+	</button>
+}
+
+func commitApplyURL(data view.CommitData, action string) string {
+	return "/fragments/" + data.Owner + "/" + data.RepoName + "/commits/" + data.Commit.FullHash + "/" + action
 }
 
 // Cut to five lines only when that hides at least two, so that Show more is worth a click.

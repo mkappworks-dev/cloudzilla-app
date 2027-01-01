@@ -959,6 +959,8 @@ func (h *Handler) PageCommit(w http.ResponseWriter, r *http.Request) {
 		AuthorUsername: authorUsername,
 		Statuses:       statuses,
 		Symbols:        h.diffSymbols(r.Context(), repo, 0),
+		CanApply: len(commit.ParentHashes) > 0 && !repo.ContentReadOnly() &&
+			userID != nil && h.Services.Repo.CanWrite(r.Context(), repo, *userID),
 	}))
 }
 

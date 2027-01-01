@@ -116,6 +116,20 @@ A merge that shows private commits to more people asks first, says who will see 
 request can move onto a private branch. Its author then loses access to it unless they are on the branch's Invite list.
 An administrator can invite them, and they see it again.
 
+## Reverting and cherry-picking
+
+- **A cherry-pick of a private commit** makes a private branch on the commit's Invite list, though the copy is a new
+  commit. `decideMove` asks which lists hold the picked commit. It refuses when the copy would belong to two lists.
+- **A cherry-pick never shows a commit to more people.** The server refuses it unless everybody who will see the new
+  branch can see the commit itself. This matters for a commit that no branch holds any more.
+- **A revert on a private branch** holds that branch's commits, so its new branch joins the same list. Once all the
+  branch's commits are public, the new branch is public too.
+- **A public revert of a pull request that stays private after its merge** doesn't name the pull request. The title, the
+  description and the branch name come from the merged commit, which people on the base branch already see.
+
+A commit or pull request that the caller can't see answers like a missing one. See
+[pr-merge](./pr-merge.md#reverting-and-cherry-picking).
+
 ## Strict commits
 
 A repository's first private branch sets `repositories.private_refs_since`, which is never cleared. From then on,

@@ -144,10 +144,12 @@ func closedToWorkflowToken(sub []string) bool {
 		return len(sub) >= 2 && (sub[1] == "protections" || sub[1] == "make-private")
 	case "invite-lists":
 		return true
+	case "commits":
+		return len(sub) == 3 && (sub[2] == "revert" || sub[2] == "cherry-pick")
 	case "packages":
 		return len(sub) >= 2 && sub[1] != "generic"
 	case "issues", "pulls":
-		if len(sub) == 3 && sub[2] == "reveal" {
+		if len(sub) == 3 && (sub[2] == "reveal" || sub[2] == "revert") {
 			return true
 		}
 		return len(sub) >= 3 && (slices.Contains(personalSubresources, sub[2]) || slices.Contains(personalSubresources, sub[len(sub)-1]))

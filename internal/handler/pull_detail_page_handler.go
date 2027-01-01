@@ -139,6 +139,13 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 			slog.Warn("pull detail: timeline event list failed; rendering without them",
 				"owner", owner, "repo", repoName, "pull_number", number, "error", err)
 		}
+		pullEvents = slices.DeleteFunc(pullEvents, func(ev model.PullEvent) bool {
+			if ev.Type != model.PullEventReverted {
+				return false
+			}
+			_, err := h.Services.Pull.Get(r.Context(), owner, repoName, ev.PullNumber(), viewerOf(r))
+			return err != nil
+		})
 	}
 
 	st := h.pullStack(r.Context(), refs, pull)

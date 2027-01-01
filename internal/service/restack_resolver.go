@@ -211,7 +211,7 @@ func (r *restackResolver) state(h plumbing.Hash) RestackCommitState {
 	return RestackClean
 }
 
-var trailerLine = regexp.MustCompile(`^[A-Za-z0-9-]+: \S`)
+var trailerLine = regexp.MustCompile(`^(?:[A-Za-z0-9-]+: \S|\(cherry picked from commit )`)
 
 // credit adds a Co-authored-by trailer to c's message for someone else's answers.
 func (r *restackResolver) credit(c *object.Commit) string {
@@ -219,17 +219,22 @@ func (r *restackResolver) credit(c *object.Commit) string {
 		return c.Message
 	}
 	trailer := fmt.Sprintf("Co-authored-by: %s <%s>", r.Author.Name, r.Author.Email)
-	message := strings.TrimRight(c.Message, "\n")
+	return withTrailer(c.Message, trailer)
+}
+
+// withTrailer adds line to the trailers a commit message ends with, unless it is there.
+func withTrailer(original, line string) string {
+	message := strings.TrimRight(original, "\n")
 	paragraphs := strings.Split(message, "\n\n")
 	last := strings.Split(paragraphs[len(paragraphs)-1], "\n")
-	if slices.Contains(last, trailer) {
-		return c.Message
+	if slices.Contains(last, line) {
+		return original
 	}
 	sep := "\n\n"
 	if len(paragraphs) > 1 && !slices.ContainsFunc(last, func(l string) bool { return !trailerLine.MatchString(l) }) {
 		sep = "\n"
 	}
-	return message + sep + trailer + "\n"
+	return message + sep + line + "\n"
 }
 
 // automaticResolution settles a file that is MergedAutomatically.
