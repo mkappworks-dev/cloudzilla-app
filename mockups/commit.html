@@ -31,14 +31,30 @@ git transports, so its existence is not revealed.
 
 Adds an is_private column with an index, and tightens the visibility check in RepoService.Get.</pre>
       <button type="button" id="commit-body-more" hidden aria-expanded="false" aria-controls="commit-body" class="mt-1 text-[13px] font-medium text-foreground hover:underline">Show more</button>
-      <div class="relative mt-4 flex flex-wrap items-center gap-3 text-[13px] text-muted-foreground">
-        <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith">M</span>
-        <a href="profile.html" title="1+malith@users.noreply.localhost" class="font-medium text-foreground hover:underline">malith</a>
+      <div class="mt-4 flex items-start justify-between gap-3 text-[13px] text-muted-foreground">
+        <div class="flex min-h-8 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span class="inline-grid place-items-center rounded-full bg-muted border border-border font-medium text-muted-foreground h-6 w-6 text-xs" role="img" aria-label="malith">M</span>
+          <a href="profile.html" title="1+malith@users.noreply.localhost" class="font-medium text-foreground hover:underline">malith</a>
+          <span aria-hidden="true">·</span>
+          <time datetime="2026-04-29T11:00:00Z">Apr 29, 2026 11:00 UTC</time>
+          <span data-signature="verified-ssh"></span>
+        </div>
+        <details class="relative shrink-0" data-pop data-download>
+          <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span class="max-sm:sr-only">Download</span>
+            <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
+          </summary>
+          <ul class="absolute right-0 top-full z-50 mt-1.5 w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1">
+            <li><a href="#" download="cloudzilla-96a6f51.patch" class="block rounded-md px-2 py-1.5 hover:bg-accent"><span class="block text-[13px] text-foreground">Patch <span class="font-mono text-xs text-muted-foreground">.patch</span></span><span class="block text-[12px] text-muted-foreground">An email-style patch for <span class="font-mono">git am</span></span></a></li>
+            <li><a href="#" download="cloudzilla-96a6f51.diff" class="block rounded-md px-2 py-1.5 hover:bg-accent"><span class="block text-[13px] text-foreground">Diff <span class="font-mono text-xs text-muted-foreground">.diff</span></span><span class="block text-[12px] text-muted-foreground">The unified diff alone, for <span class="font-mono">git apply</span></span></a></li>
+          </ul>
+        </details>
+      </div>
+      <div class="relative mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-[12px] text-muted-foreground">
+        <span>Commit <code class="ml-1 font-mono text-foreground break-all">96a6f51c3e0b8d47a2f19e5c7b4d6a80f3e12c95</code></span>
         <span aria-hidden="true">·</span>
-        <time datetime="2026-04-29T11:00:00Z">Apr 29, 2026 11:00 UTC</time>
-        <span aria-hidden="true">·</span>
-        <code class="font-mono px-2 py-0.5 rounded-sm text-[12px] bg-muted text-foreground border border-border break-all">96a6f51c3e0b8d47a2f19e5c7b4d6a80f3e12c95</code>
-        <span data-signature="verified-ssh"></span>
+        <span>Parent <a href="commit.html" class="ml-1 font-mono text-foreground hover:underline">7e1d4b9</a></span>
         <details id="commit-checks" class="sm:relative" data-pop>
           <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
             <span data-status="failure" data-size="14" class="inline-flex" aria-hidden="true"></span>
@@ -68,21 +84,6 @@ Adds an is_private column with an index, and tightens the visibility check in Re
           <a href="https://ci.example.com/runs/1203" target="_blank" rel="noopener" class="text-foreground hover:underline ml-auto text-xs">Details</a>
         </div></div>
         </details>
-        <details class="relative ml-auto" data-pop>
-          <summary class="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-md border border-input bg-card px-2.5 text-[13px] text-foreground hover:bg-accent [&::-webkit-details-marker]:hidden">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-            Download
-            <svg class="text-muted-foreground" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 10l5 5 5-5"></path></svg>
-          </summary>
-          <ul class="absolute right-0 top-full z-50 mt-1.5 w-64 rounded-md border border-border bg-popover text-popover-foreground shadow-md p-1">
-            <li><a href="#" download="cloudzilla-96a6f51.patch" class="block rounded-md px-2 py-1.5 hover:bg-accent"><span class="block text-[13px] text-foreground">Patch <span class="font-mono text-xs text-muted-foreground">.patch</span></span><span class="block text-[12px] text-muted-foreground">An email-style patch for <span class="font-mono">git am</span></span></a></li>
-            <li><a href="#" download="cloudzilla-96a6f51.diff" class="block rounded-md px-2 py-1.5 hover:bg-accent"><span class="block text-[13px] text-foreground">Diff <span class="font-mono text-xs text-muted-foreground">.diff</span></span><span class="block text-[12px] text-muted-foreground">The unified diff alone, for <span class="font-mono">git apply</span></span></a></li>
-          </ul>
-        </details>
-      </div>
-      <div class="mt-2 text-[12px] text-muted-foreground">
-        Parents:
-        <a href="commit.html" class="font-mono ml-1 hover:text-foreground hover:underline">7e1d4b9</a>
       </div>
     </section>
 
@@ -126,7 +127,7 @@ if (/files=many/.test(location.hash)) for (var i = 0; i < 57; i++) {
   var path = (i % 3 ? 'internal/handler/' : 'internal/view/pages/') + 'file_' + i + (i % 3 ? '.go' : '.templ'), kind = 'MMAMDRMA'[i % 8];
   window.czDiff.files.push({ path: path, kind: kind, from: kind === 'R' ? path.replace('file_', 'old_') : '', text: kind === 'R' ? '' : (kind === 'D' ? '-' : '+') + 'package sample' });
 }
-if (/menu=open/.test(location.hash)) document.querySelector('details[data-pop].ml-auto').open = true;
+if (/menu=open/.test(location.hash)) document.querySelector('details[data-download]').open = true;
 if (/checks=(open|none)/.test(location.hash)) { var checks = document.getElementById('commit-checks'); if (RegExp.$1 === 'open') checks.open = true; else checks.remove(); }
 </script>
 <script src="/assets/diff-wrap.js"></script>

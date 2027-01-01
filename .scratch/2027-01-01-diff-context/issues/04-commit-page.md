@@ -12,6 +12,7 @@ Spec: [../spec.md](../spec.md)
 - The commit page uses the shared parts and the new route.
 - `CommitFileDiff`, `FileOutline`, `commit-diff.js` and `file-outline.js`'s part for it go away where nothing else uses them.
 - The Checks card becomes a button in the header that opens the list.
+- The details take two lines: author, date, signature and Download, then hash, parents and checks.
 - A long description is cut to five lines, with Show more.
 
 ## Acceptance criteria

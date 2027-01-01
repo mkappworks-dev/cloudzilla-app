@@ -77,10 +77,12 @@ get expanders from one endpoint that names a commit.
 
 ### Less above the diff
 
-- **Commit:** the Checks card becomes a button in the header's line of details, such as "1 of 3 checks failed", beside the
-  signature. It opens the list with its Details links. A commit without checks has no button.
+- **Commit:** the Checks card becomes a button in the header's line of details, such as "1 of 3 checks failed". It opens
+  the list with its Details links. A commit without checks has no button.
+- **Commit details:** two lines. The first has the author, the date and the signature, with Download on the right, where
+  stream 15's buttons go too. The second has the full hash, the parents and the checks button.
 - **Compare:** the commit list becomes a "2 commits" button beside "Able to merge". The count of files moves to the
-  toolbar. The list still holds the latest 50, and says so.
+  toolbar. The list still holds the latest 50, and says so. Each commit links to its page, in the fork for a fork's head.
 - **Commit description:** a short one shows whole. One that is at least two lines over five is cut to five, with Show more.
   A script measures it, so without JavaScript it is whole.
 - Checks and commits are `<details>`, like the Download menu, so they open without JavaScript. They scroll when long.

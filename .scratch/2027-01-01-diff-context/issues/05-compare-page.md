@@ -12,7 +12,7 @@ Spec: [../spec.md](../spec.md)
 - The compare page uses the shared parts, without the 3,000-line limit.
 - Expanders use the head's repository. Viewed marks are in the browser, by path and both blobs, for the 50 comparisons used last.
 - The New pull request preview gets expanders and keeps its limit.
-- The commit list becomes a button in the summary that opens the list.
+- The commit list becomes a button in the summary that opens the list. Each commit links to its page.
 
 ## Acceptance criteria
 
