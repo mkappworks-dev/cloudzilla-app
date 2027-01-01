@@ -460,6 +460,27 @@ func (s *InviteListStore) OpenPullsOf(ctx context.Context, listID int64) ([]List
 	return out, rows.Err()
 }
 
+// OpenPullsOnlyOn returns the open pull requests that MakeVisible shows to everyone: no other list hides them. One of them
+// can come from a fork, or from a branch that was deleted.
+func (s *InviteListStore) OpenPullsOnlyOn(ctx context.Context, listID int64) ([]int, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT number FROM pull_requests WHERE state = 'open' AND $1 IN (head_list_id, base_list_id)
+		   AND COALESCE(head_list_id, $1) = $1 AND COALESCE(base_list_id, $1) = $1 ORDER BY number`, listID)
+	if err != nil {
+		return nil, fmt.Errorf("open pulls only on invite list: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+	var out []int
+	for rows.Next() {
+		var number int
+		if err := rows.Scan(&number); err != nil {
+			return nil, fmt.Errorf("open pulls only on invite list scan: %w", err)
+		}
+		out = append(out, number)
+	}
+	return out, rows.Err()
+}
+
 // SecretCommits returns the commits with a secret alert that an Invite list hides.
 func (s *InviteListStore) SecretCommits(ctx context.Context, repoID int64) ([]string, error) {
 	rows, err := s.db.QueryContext(ctx,

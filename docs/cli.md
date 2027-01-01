@@ -122,10 +122,13 @@ When the server answers `403 insufficient_scope`, `cz` prints the scope from the
 | `cz issue create`, `comment`, `close`    | `issues:write` (or `repo:write`)                                                |
 | `cz pr list`, `view`                     | `repo:read`                                                                     |
 | `cz branch list`, `tag list`             | `repo:read`                                                                     |
+| `cz branch invites`                      | `repo:read`                                                                     |
 | `cz branch create`, `invite`, `uninvite` | `repo:write`                                                                    |
+| `cz branch make-private`, `make-visible` | `repo:write`                                                                    |
 | `cz pr checkout`                         | `repo:read`, on the fork too when it is private                                 |
 | `cz pr create`, `close`, `review`        | `pulls:write` (or `repo:write`)                                                 |
 | `cz pr merge`                            | `repo:write`. `pulls:write` can't merge or enable auto-merge                    |
+| `cz pr reveal`                           | `repo:write`. `pulls:write` can't reveal                                        |
 | `cz stack create`                        | none; local only                                                                |
 | `cz stack view`                          | `repo:read`                                                                     |
 | `cz stack submit`, `sync`                | `repo:write` (they push)                                                        |
@@ -184,6 +187,7 @@ cz pr create -t "Fix links" [-H branch] [--head-repo owner/name] [-B main] [-b t
 cz pr checkout 7 [--branch name]
 cz pr merge 7 [--ff | --merge | --squash | --rebase] [--publish]
 cz pr close 7
+cz pr reveal 7 [--publish]
 cz pr review 7 --approve | --request-changes -b text | --comment -b text
 
 cz stack create feat/api
@@ -195,6 +199,9 @@ cz branch list [-R alice/site]
 cz branch create feat/quiet [--from main] [--private]
 cz branch invite feat/quiet bob [more people...]
 cz branch uninvite feat/quiet bob
+cz branch invites feat/quiet
+cz branch make-private feat/open
+cz branch make-visible feat/quiet [--publish]
 cz tag list [-R alice/site]
 ```
 
@@ -257,6 +264,17 @@ cz pr merge 7 --publish
   private without the flag, so `stack create`, `submit` and `sync` need nothing more after that.
 - `branch invite` prints every branch the person can see now, because branches that build on each other share one Invite
   list.
+- `branch invites` lists the people on that Invite list, with who invited them. It marks a person who can't read the
+  repository now.
+- `branch make-private` also hides [the branches above](./private-branches.md#making-one) the one you name. It prints
+  every branch that it hid.
+- `branch make-visible` shows every branch on the Invite list and its open pull requests, with their Runs. `pr reveal`
+  shows one merged or closed pull request with its whole conversation.
+- **Both show private work to everyone who can read the repository, and you can't undo that for people who have seen
+  it.** `cz` lists what becomes visible and asks first. If standard input or output isn't a terminal, `cz` changes
+  nothing without `--publish`.
+- When the server refuses, `cz` prints the server's reason. For a branch or pull request that you can't see, it prints
+  the same message as for a missing one.
 - `branch list`, `pr list`, `pr view` and `stack view` say `private`. The JSON has `"private": true`.
 - A merge that shows private commits to more people stops and asks for `--publish`.
 - **Fetching over HTTPS.** Git asks a public repository for its branches without a login first, and gets no private one.

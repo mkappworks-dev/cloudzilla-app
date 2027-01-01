@@ -11,7 +11,8 @@ import (
 
 func branchCmd(a *app) *cobra.Command {
 	cmd := &cobra.Command{Use: "branch", Short: "Work with branches"}
-	cmd.AddCommand(branchListCmd(a), branchCreateCmd(a), branchInviteCmd(a), branchUninviteCmd(a))
+	cmd.AddCommand(branchListCmd(a), branchCreateCmd(a), branchInvitesCmd(a), branchInviteCmd(a), branchUninviteCmd(a),
+		branchMakePrivateCmd(a), branchMakeVisibleCmd(a))
 	return cmd
 }
 

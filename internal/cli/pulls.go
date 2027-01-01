@@ -100,6 +100,14 @@ func (c *Client) GetPull(ctx context.Context, r Repo, number int) (Pull, error) 
 	return decodePull(resp.Body)
 }
 
+func (c *Client) RevealPull(ctx context.Context, r Repo, number int) (Pull, error) {
+	resp, err := c.Do(ctx, "POST", pullPath(r, number)+"/reveal", nil, nil)
+	if err != nil {
+		return Pull{}, err
+	}
+	return decodePull(resp.Body)
+}
+
 func (c *Client) ListReviews(ctx context.Context, r Repo, number int) ([]Review, error) {
 	raws, err := c.listRaw(ctx, pullPath(r, number)+"/reviews")
 	if err != nil {

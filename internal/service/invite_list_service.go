@@ -64,6 +64,8 @@ type ListedPerson struct {
 type InviteListDetail struct {
 	ID       int64
 	Branches []ListedBranch
+	// OpenPulls are the pull requests that making the list visible shows.
+	OpenPulls []int
 	// The creator comes first, unless their account is gone.
 	People []ListedPerson
 	// Whether the viewer manages the list, and whether they do so as an administrator of the repository.
@@ -186,6 +188,9 @@ func (s *InviteListService) detail(ctx context.Context, repo *model.Repository, 
 	}
 	pulls, err := s.refs.lists.OpenPullsOf(ctx, list.ID)
 	if err != nil {
+		return nil, err
+	}
+	if d.OpenPulls, err = s.refs.lists.OpenPullsOnlyOn(ctx, list.ID); err != nil {
 		return nil, err
 	}
 	for name, id := range live {

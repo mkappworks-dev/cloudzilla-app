@@ -21,7 +21,8 @@ import (
 
 type listAnswer struct {
 	ID        int64
-	CanManage bool `json:"can_manage"`
+	CanManage bool  `json:"can_manage"`
+	OpenPulls []int `json:"open_pulls"`
 	Branches  []struct {
 		Name  string
 		Pulls []int
@@ -412,5 +413,49 @@ func TestPrivateBranch_PagesOfThoseWhoSeeIt(t *testing.T) {
 	testutil.Exec(t, p.db, `UPDATE repositories SET private = TRUE WHERE id = $1`, p.repo.ID)
 	if strings.Contains(p.get(p.path, p.invited).Body.String(), "proactiveAuth") {
 		t.Error("a private repository, which asks for credentials, shows the hint")
+	}
+}
+
+func TestInviteList_NamesThePullsThatBecomeVisible(t *testing.T) {
+	p := newPrivateRepo(t)
+	ctx := context.Background()
+	lists := store.NewInviteListStore(p.db)
+	other, err := lists.Create(ctx, p.repo.ID, p.invitedID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for number, pull := range map[int]struct {
+		state, head string
+		onHead      *int64
+		onBase      *int64
+	}{
+		101: {"open", hiddenBranch, &p.list.ID, nil},
+		102: {"open", "from-a-fork", nil, &p.list.ID},
+		103: {"open", "deleted", &p.list.ID, nil},
+		104: {"open", "two-lists", &p.list.ID, &other.ID},
+		105: {"closed", "closed", &p.list.ID, nil},
+		106: {"open", "elsewhere", &other.ID, nil},
+	} {
+		testutil.Exec(t, p.db, `INSERT INTO pull_requests (repo_id, number, author_id, title, state, head_branch, base_branch, head_list_id, base_list_id)
+			VALUES ($1, $2, $3, 't', $4, $5, 'main', $6, $7)`, p.repo.ID, number, p.invitedID, pull.state, pull.head, pull.onHead, pull.onBase)
+	}
+	named := p.readList(p.list.ID, p.invited).OpenPulls
+	if want := []int{101, 102, 103}; !slices.Equal(named, want) {
+		t.Errorf("the list names %v, want %v", named, want)
+	}
+	visible := func() (out []int) {
+		for number := 101; number <= 106; number++ {
+			if _, err := p.svc.Pull.Get(ctx, p.repo.OwnerName, p.repo.Name, number, nil); err == nil {
+				out = append(out, number)
+			}
+		}
+		return out
+	}
+	if got := visible(); got != nil {
+		t.Errorf("visible before: %v", got)
+	}
+	p.want(p.send(http.MethodPost, p.api("/invite-lists/%d/make-visible", p.list.ID), nil, p.invited), http.StatusOK, "make visible")
+	if got := visible(); !slices.Equal(got, named) {
+		t.Errorf("visible after: %v, want the named %v", got, named)
 	}
 }

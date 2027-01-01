@@ -998,14 +998,16 @@ A private branch, its Stack and its pull requests answer `404` to anyone who isn
 | ------ | --------------------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | POST   | `/api/v1/repos/:owner/:repo/branches/make-private`              | CanWrite | Make a branch (`name` form field) private with [the branches above it](./private-branches.md#making-one). 403 with the reason when [only an administrator can](./private-branches.md#who-may-make-one-private) |
 | GET    | `/api/v1/repos/:owner/:repo/invite-lists`                       | Required | The invite lists the caller can see                                                                                                                                                                            |
-| GET    | `/api/v1/repos/:owner/:repo/invite-lists/:id`                   | Required | One list: `{id, can_manage, branches: [{name, pulls}], members: [{username, creator, invited_by, has_access}]}`                                                                                                |
+| GET    | `/api/v1/repos/:owner/:repo/invite-lists/:id`                   | Required | One list: `{id, can_manage, branches: [{name, pulls}], open_pulls, members: [{username, creator, invited_by, has_access}]}`                                                                                    |
 | PUT    | `/api/v1/repos/:owner/:repo/invite-lists/:id/members/:username` | Required | Invite someone. 422 when nobody with that username can read the repository                                                                                                                                     |
 | DELETE | `/api/v1/repos/:owner/:repo/invite-lists/:id/members/:username` | Required | Remove someone. 403 for anyone but an administrator when they have a pull request or a branch on the list                                                                                                      |
 | POST   | `/api/v1/repos/:owner/:repo/invite-lists/:id/make-visible`      | Required | Make every branch on the list visible, with its open pull requests                                                                                                                                             |
 | POST   | `/api/v1/repos/:owner/:repo/pulls/:number/reveal`               | Required | Show a merged or closed private pull request to everyone who can read the repository. 422 while it is open                                                                                                     |
 
 **Answers.** `make-private` and both `members` routes answer `200` with the list, in the shape above. `make-visible`
-answers `200` `{"branches": [names]}`, and `reveal` answers `200` with the pull request.
+answers `200` `{"branches": [names]}`, and `reveal` answers `200` with the pull request. `open_pulls` has the numbers of
+all the open pull requests that `make-visible` shows. One of them can come from a fork or from a deleted branch, and
+then no branch in `branches` names it.
 
 **Refusals** carry the reason as `error`:
 
