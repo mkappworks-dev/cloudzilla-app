@@ -231,6 +231,7 @@ func TestSymbols_ProgressCountsThisCommitOnly(t *testing.T) {
 }
 
 func TestSymbols_FolderOnly(t *testing.T) {
+	testutil.Parallel(t)
 	files := map[string]string{
 		"a/a.go": "package a\n\nfunc F() { G() }\n", "a/b.go": "package a\n\nfunc G() {}\n", "a/deep/c.go": "package a\n\nfunc G() {}\n",
 		"top.go": "package a\n\nfunc G() { G() }\n",
@@ -591,9 +592,12 @@ func TestSymbols_StopEndsWaitingReads(t *testing.T) {
 	}
 	e.svc.Stop(0)
 	e.run()
-	time.Sleep(200 * time.Millisecond)
-	if n := e.rows(); n != 0 {
-		t.Errorf("a stopped read stored %d rows", n)
+	// The commits of a repository are read one at a time and in order, so a read that Stop left ends before this one.
+	other := e.commitMany(plumbing.ZeroHash, map[string]string{"b.go": "package b\n\nfunc G() {}\n"})
+	e.setRef(e.repo, "refs/heads/other", other)
+	e.want("asked later", e.lookup(e.view(testCtx, nil), other, service.SymbolQuery{Name: "G"}), "b.go:3", "")
+	if n := e.rows(); n != 1 {
+		t.Errorf("%d files stored, want only the one asked for later", n)
 	}
 	e.want("asked again", e.lookup(v, sha, q), "a.go:3", "")
 }

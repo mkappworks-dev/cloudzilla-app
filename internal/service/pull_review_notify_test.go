@@ -189,7 +189,7 @@ func waitForHits(t *testing.T, hits func() []caughtReview, n int) []caughtReview
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	time.Sleep(200 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	return hits()
 }
 

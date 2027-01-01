@@ -54,6 +54,7 @@ func TestDeletedAddress_SaysWhatTheViewerMayKnow(t *testing.T) {
 }
 
 func TestDeletedAddress_HiddenItemIsLikeANumberNeverUsed(t *testing.T) {
+	testutil.Parallel(t)
 	w := newLeakWorld(t)
 	for kind := range itemLists {
 		w.deletedRecord(kind, true)

@@ -139,7 +139,7 @@ func TestMilestoneService_CloseThenReopenClearsClosedAt(t *testing.T) {
 	ctx := context.Background()
 	m, _ := e.svc.Create(ctx, e.owner, e.repo, "v1", "", nil)
 	closed, err := e.svc.Close(ctx, e.owner, e.repo, m.Number, nil)
-	if err != nil || closed.ClosedAt == nil {
+	if err != nil || closed.ClosedAt == nil || closed.State != "closed" {
 		t.Fatalf("Close = %+v, %v", closed, err)
 	}
 	reopened, err := e.svc.Reopen(ctx, e.owner, e.repo, m.Number, nil)

@@ -88,7 +88,7 @@ func TestRunFailed_SuccessNotifiesNoOne(t *testing.T) {
 	if r := e.run(run.Number); r.Status != model.CIStatusSuccess {
 		t.Fatalf("run = %q, want success", r.Status)
 	}
-	time.Sleep(200 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if got := notifsOf(t, e.db, e.owner.id, model.NotifRunFailed); len(got) != 0 {
 		t.Errorf("a passing run sent %d run_failed notifications", len(got))
 	}

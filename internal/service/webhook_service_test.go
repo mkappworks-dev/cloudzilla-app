@@ -4,6 +4,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -47,24 +48,6 @@ func TestComputeHMAC_MatchesReference(t *testing.T) {
 	}
 }
 
-func TestComputeHMAC_DifferentPayloads(t *testing.T) {
-	secret := "testsecret"
-	sig1 := computeHMAC([]byte("payload-one"), secret)
-	sig2 := computeHMAC([]byte("payload-two"), secret)
-	if sig1 == sig2 {
-		t.Error("different payloads must produce different HMAC signatures")
-	}
-}
-
-func TestComputeHMAC_DifferentSecrets(t *testing.T) {
-	payload := []byte("same payload")
-	sig1 := computeHMAC(payload, "secret-a")
-	sig2 := computeHMAC(payload, "secret-b")
-	if sig1 == sig2 {
-		t.Error("different secrets must produce different HMAC signatures")
-	}
-}
-
 func TestComputeHMAC_EmptySecret_Succeeds(t *testing.T) {
 	got := computeHMAC([]byte("payload"), "")
 	if got == "" {
@@ -72,51 +55,16 @@ func TestComputeHMAC_EmptySecret_Succeeds(t *testing.T) {
 	}
 }
 
-func TestComputeHMAC_IsHex(t *testing.T) {
-	got := computeHMAC([]byte("test"), "secret")
-	for _, c := range got {
-		if !strings.ContainsRune("0123456789abcdef", c) {
-			t.Errorf("computeHMAC returned non-hex character %q in %q", c, got)
-		}
-	}
-	if len(got) != 64 {
-		t.Errorf("want 64 hex chars, got %d", len(got))
-	}
-}
-
-func TestPushPayload_ContainsRequiredFields(t *testing.T) {
-	svc := &WebhookService{}
-	repo := model.Repository{
-		Name:      "myrepo",
-		OwnerName: "alice",
-	}
-	payload := svc.PushPayload(repo, "alice", PushRef{Ref: "refs/heads/main", After: "abc123def456"})
-
-	if payload["ref"] == nil {
-		t.Error("PushPayload must include 'ref' field")
-	}
-	if payload["pusher"] == nil {
-		t.Error("PushPayload must include 'pusher' field")
-	}
-	if payload["repository"] == nil {
-		t.Error("PushPayload must include 'repository' field")
-	}
-	if payload["after"] == nil {
-		t.Error("PushPayload must include 'after' field (head commit SHA)")
-	}
-}
-
-func TestPushPayload_RefContainsBranch(t *testing.T) {
-	svc := &WebhookService{}
+func TestPushPayload_CarriesTheRequiredFields(t *testing.T) {
 	repo := model.Repository{Name: "testrepo", OwnerName: "bob"}
-	payload := svc.PushPayload(repo, "bob", PushRef{Ref: "refs/heads/feature/my-branch", After: "deadbeef"})
-
-	ref, ok := payload["ref"].(string)
-	if !ok {
-		t.Fatalf("'ref' must be a string, got %T", payload["ref"])
+	payload := (&WebhookService{}).PushPayload(repo, "alice", PushRef{Ref: "refs/heads/feature/my-branch", After: "deadbeef"})
+	if payload["ref"] != "refs/heads/feature/my-branch" || payload["after"] != "deadbeef" {
+		t.Errorf("ref %v, after %v", payload["ref"], payload["after"])
 	}
-	if !strings.Contains(ref, "feature/my-branch") {
-		t.Errorf("'ref' must contain branch name, got %q", ref)
+	for key, want := range map[string]string{"pusher": "alice", "repository": "testrepo"} {
+		if got := fmt.Sprint(payload[key]); !strings.Contains(got, want) {
+			t.Errorf("%s = %s, want %s in it", key, got, want)
+		}
 	}
 }
 

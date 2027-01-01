@@ -188,6 +188,7 @@ func TestContributions_AnApprovedContributorCannotReopen(t *testing.T) {
 }
 
 func TestContributions_CommentingIsRefusedOnEveryPath(t *testing.T) {
+	testutil.Parallel(t)
 	p := newPrivateRepo(t)
 	ctx := context.Background()
 	testutil.Exec(t, p.db, `UPDATE repositories SET allow_discussions = true WHERE id = $1`, p.repo.ID)

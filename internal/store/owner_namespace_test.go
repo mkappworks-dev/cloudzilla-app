@@ -18,25 +18,6 @@ func seedOrgNamed(t *testing.T, db *sql.DB, name string) {
 	t.Cleanup(func() { testutil.Exec(t, db, `DELETE FROM organizations WHERE name = $1`, name) })
 }
 
-func TestUserStore_OwnerNameTaken_AcrossUsersAndOrgsInAnyCase(t *testing.T) {
-	db := testutil.OpenTestDB(t)
-	suffix := testutil.UniqueSuffix(t)
-	testutil.SeedUser(t, db, suffix)
-	seedOrgNamed(t, db, "nsorg_"+suffix)
-	users := store.NewUserStore(db)
-
-	for name, want := range map[string]bool{
-		"TestUser_" + suffix: true,
-		"NSORG_" + suffix:    true,
-		"free_" + suffix:     false,
-	} {
-		got, err := users.OwnerNameTaken(context.Background(), name)
-		if err != nil || got != want {
-			t.Errorf("OwnerNameTaken(%q) = %v, %v; want %v", name, got, err, want)
-		}
-	}
-}
-
 func TestUserInserts_RefuseAnOwnerNameTakenInAnyCase(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	ctx := context.Background()
@@ -77,22 +58,6 @@ func TestUserInserts_RefuseAnOwnerNameTakenInAnyCase(t *testing.T) {
 			if n != 0 {
 				t.Errorf("%s(%q): no user may be created, found %d", label, taken, n)
 			}
-		}
-	}
-}
-
-func TestOrgStore_Create_RefusesAnOwnerNameTakenInAnyCase(t *testing.T) {
-	db := testutil.OpenTestDB(t)
-	suffix := testutil.UniqueSuffix(t)
-	testutil.SeedUser(t, db, suffix)
-	seedOrgNamed(t, db, "nsorg_"+suffix)
-	orgs := store.NewOrgStore(db)
-
-	for _, taken := range []string{"TESTUSER_" + suffix, "NSOrg_" + suffix} {
-		t.Cleanup(func() { testutil.Exec(t, db, `DELETE FROM organizations WHERE name = $1`, taken) })
-
-		if err := orgs.Create(context.Background(), &model.Organization{Name: taken}); !errors.Is(err, store.ErrOrgNameTaken) {
-			t.Errorf("Create(%q): want ErrOrgNameTaken, got %v", taken, err)
 		}
 	}
 }

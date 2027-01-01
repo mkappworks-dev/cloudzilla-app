@@ -53,6 +53,7 @@ func TestAPIVersion_OnlyOtherProtocolsAreOutsideV1(t *testing.T) {
 }
 
 func TestAPIVersion_OldPathsAnswerAsV1Does(t *testing.T) {
+	testutil.Parallel(t)
 	e := newMetaEnv(t)
 	repo := "/repos/" + e.owner.name + "/" + e.repoName
 	pat := func(u metaUser, scopes ...string) string {

@@ -6,7 +6,6 @@ import (
 	"reflect"
 	"strconv"
 	"testing"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
@@ -28,7 +27,7 @@ func TestDelete_SendsAWebhookForWhatWasVisible(t *testing.T) {
 
 	const deleted = `SELECT COUNT(*) FROM webhook_deliveries d JOIN webhooks h ON h.id = d.webhook_id WHERE h.repo_id = $1 AND d.payload::jsonb->>'action' = 'deleted'`
 	waitFor(t, "both deliveries", func() bool { return w.scan(deleted, w.repo.ID) == 2 })
-	time.Sleep(250 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if n := w.scan(deleted, w.repo.ID); n != 2 {
 		t.Errorf("%d deliveries about deleted items, want 2: the private ones are never told of", n)
 	}

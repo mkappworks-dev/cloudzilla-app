@@ -87,25 +87,14 @@ func TestOrgService_Create_NameOfUserInOtherCase_ReturnsErrOrgNameTaken(t *testi
 	}
 }
 
-func TestOrgService_Create_InvalidName_ReturnsErrInvalidOwnerName(t *testing.T) {
-	svc, db, creatorID := newOrgSvc(t)
-	t.Cleanup(func() { testutil.Exec(t, db, `DELETE FROM organizations WHERE name = '..'`) })
-
-	_, err := svc.Create(context.Background(), creatorID, "..", "Dots", "")
-
-	if !errors.Is(err, service.ErrInvalidOwnerName) {
-		t.Errorf("want ErrInvalidOwnerName, got %v", err)
-	}
-}
-
 func TestOrgService_Create_RejectsInvalidName(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	creatorID := testutil.SeedUser(t, db, testutil.UniqueSuffix(t))
 	svc := service.NewOrgService(store.NewOrgStore(db), store.NewRepoStore(db), store.NewUserStore(db), config.GitConfig{})
 	for _, name := range append([]string{"", "..", "-org", "a b", "a/b", strings.Repeat("a", 101)}, testutil.HostileNames...) {
 		_, err := svc.Create(context.Background(), creatorID, name, "", "")
-		if !errors.Is(err, service.ErrInvalidOrgName) {
-			t.Errorf("Create(%q) = %v, want ErrInvalidOrgName", name, err)
+		if !errors.Is(err, service.ErrInvalidOrgName) || !errors.Is(err, service.ErrInvalidOwnerName) {
+			t.Errorf("Create(%q) = %v, want ErrInvalidOrgName and ErrInvalidOwnerName", name, err)
 		}
 		if _, err := svc.Get(context.Background(), name); err == nil {
 			t.Errorf("Create(%q) stored the org", name)
@@ -165,6 +154,9 @@ func TestOrgService_AddMember_NonOwnerDenied(t *testing.T) {
 	err = svc.AddMember(context.Background(), org.ID, nonOwnerID, targetID, model.OrgRoleMember)
 	if err == nil {
 		t.Error("non-owner must not be able to add members")
+	}
+	if svc.IsMember(context.Background(), org.ID, targetID) {
+		t.Error("the refused member was added")
 	}
 }
 

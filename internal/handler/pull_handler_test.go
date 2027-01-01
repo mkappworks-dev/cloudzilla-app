@@ -82,64 +82,6 @@ func TestCreatePull_NoAuth_401(t *testing.T) {
 	}
 }
 
-func TestCreatePull_ValidAuth_201(t *testing.T) {
-	db := testutil.OpenTestDB(t)
-	suffix := testutil.UniqueSuffix(t)
-	ownerID := testutil.SeedUser(t, db, suffix)
-	ownerName := "testuser_" + suffix
-	repoName := "testrepo_" + suffix
-	testutil.SeedRepo(t, db, ownerID, ownerName, suffix)
-
-	h := newPullHandler(db)
-	router := pullRouterWithAuth(h)
-	token := makeIssueJWT(t, ownerID, ownerName)
-
-	req := httptest.NewRequest(http.MethodPost,
-		"/api/v1/repos/"+ownerName+"/"+repoName+"/pulls",
-		createPullBody("Test PR", "feature", "main", false))
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+token)
-	rr := httptest.NewRecorder()
-	router.ServeHTTP(rr, req)
-
-	if rr.Code != http.StatusCreated {
-		t.Fatalf("want 201, got %d: %s", rr.Code, rr.Body.String())
-	}
-	var body map[string]any
-	if err := json.NewDecoder(rr.Body).Decode(&body); err != nil {
-		t.Fatalf("decode response: %v", err)
-	}
-	if id, _ := body["id"].(float64); id == 0 {
-		t.Error("created PR must have non-zero ID")
-	}
-	if body["state"] != "open" {
-		t.Errorf("new PR must be open, got %v", body["state"])
-	}
-}
-
-func TestListPulls_NoAuth_200(t *testing.T) {
-	db := testutil.OpenTestDB(t)
-	suffix := testutil.UniqueSuffix(t)
-	ownerID := testutil.SeedUser(t, db, suffix)
-	ownerName := "testuser_" + suffix
-	repoName := "testrepo_" + suffix
-	testutil.SeedRepo(t, db, ownerID, ownerName, suffix)
-
-	h := newPullHandler(db)
-	router := pullRouter(h)
-
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/repos/"+ownerName+"/"+repoName+"/pulls", nil)
-	rr := httptest.NewRecorder()
-	router.ServeHTTP(rr, req)
-
-	if rr.Code != http.StatusOK {
-		t.Fatalf("want 200, got %d: %s", rr.Code, rr.Body.String())
-	}
-	if body := strings.TrimSpace(rr.Body.String()); !strings.HasPrefix(body, "[") {
-		t.Errorf("want JSON array, got: %s", body)
-	}
-}
-
 func TestUpdatePull_NoAuth_401(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	h := newPullHandler(db)

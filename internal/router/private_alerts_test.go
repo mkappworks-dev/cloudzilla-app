@@ -98,6 +98,7 @@ func TestPrivateAlert_IsForPeopleWhoSeeTheBranch(t *testing.T) {
 }
 
 func TestPrivateAlert_IsShownOncePublished(t *testing.T) {
+	testutil.Parallel(t)
 	merge := func(strategy string) func(*testing.T, *privateRepo) {
 		return func(t *testing.T, p *privateRepo) {
 			p.want(p.merge(p.openPull(quietBranch, "main", p.invited), strategy, true, p.invited), http.StatusOK, "merge")
@@ -260,6 +261,7 @@ func TestPrivateAlert_AHistoryScanKeepsTheList(t *testing.T) {
 }
 
 func TestPrivateAlert_AHistoryScanFilesTheSameFileOnBothSides(t *testing.T) {
+	testutil.Parallel(t)
 	p, _, _ := newPushedRepo(t)
 	ctx := context.Background()
 	author := service.GitAuthor{Name: "Tester", Email: "tester@example.com"}
@@ -268,7 +270,7 @@ func TestPrivateAlert_AHistoryScanFilesTheSameFileOnBothSides(t *testing.T) {
 			t.Fatal(err)
 		}
 		// Commit dates are whole seconds, and the hidden commit has to come first.
-		time.Sleep(1100 * time.Millisecond)
+		time.Sleep(time.Until(time.Now().Truncate(time.Second).Add(time.Second)))
 	}
 	if _, incomplete, err := p.svc.SecretScan.ScanRepo(ctx, p.repo); err != nil || incomplete {
 		t.Fatal(incomplete, err)
@@ -307,7 +309,7 @@ func TestPrivateCommit_CountsOnceItIsPublished(t *testing.T) {
 			commit(quietBranch, "quiet.txt", "-o", "private")
 			commit("open-work", "open.txt")
 			p.eventually("counting the visible commit", func() bool { return p.counted(p.invitedID) == 1 })
-			time.Sleep(250 * time.Millisecond)
+			testutil.WaitForBackground(t)
 			if n := p.counted(p.invitedID); n != 1 {
 				t.Fatalf("%d commits counted before publishing, want 1", n)
 			}
@@ -320,7 +322,7 @@ func TestPrivateCommit_CountsOnceItIsPublished(t *testing.T) {
 
 			publish(p)
 			p.eventually("counting the published commit", func() bool { return p.counted(p.invitedID) == 2 })
-			time.Sleep(250 * time.Millisecond)
+			testutil.WaitForBackground(t)
 			if n := p.counted(p.invitedID); n != 2 {
 				t.Errorf("%d commits counted, want 2", n)
 			}
@@ -350,6 +352,7 @@ func (p *privateRepo) auditNames(name string) []string {
 }
 
 func TestPrivateBranch_TheAuditLogNamesNone(t *testing.T) {
+	testutil.Parallel(t)
 	p, _, _ := newPushedRepo(t)
 	ctx := context.Background()
 	srv := httptest.NewServer(p.h)

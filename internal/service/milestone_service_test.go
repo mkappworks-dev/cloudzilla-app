@@ -55,43 +55,6 @@ func TestMilestoneService_ListByRepo_ReturnsCreated(t *testing.T) {
 	}
 }
 
-func TestMilestoneService_Close_SetsClosedState(t *testing.T) {
-	svc, owner, repo := newMilestoneSvc(t)
-
-	m, err := svc.Create(context.Background(), owner, repo, "Closeable", "", nil)
-	if err != nil {
-		t.Fatalf("Create: %v", err)
-	}
-
-	closed, err := svc.Close(context.Background(), owner, repo, m.Number, nil)
-	if err != nil {
-		t.Fatalf("Close: %v", err)
-	}
-	if closed.State != "closed" {
-		t.Errorf("want state closed, got %q", closed.State)
-	}
-}
-
-func TestMilestoneService_Reopen_SetsOpenState(t *testing.T) {
-	svc, owner, repo := newMilestoneSvc(t)
-
-	m, err := svc.Create(context.Background(), owner, repo, "Reopenable", "", nil)
-	if err != nil {
-		t.Fatalf("Create: %v", err)
-	}
-	if _, err := svc.Close(context.Background(), owner, repo, m.Number, nil); err != nil {
-		t.Fatalf("Close: %v", err)
-	}
-
-	reopened, err := svc.Reopen(context.Background(), owner, repo, m.Number, nil)
-	if err != nil {
-		t.Fatalf("Reopen: %v", err)
-	}
-	if reopened.State != "open" {
-		t.Errorf("want state open after Reopen, got %q", reopened.State)
-	}
-}
-
 func TestMilestoneService_Delete_RemovesMilestone(t *testing.T) {
 	svc, owner, repo := newMilestoneSvc(t)
 

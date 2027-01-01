@@ -76,6 +76,9 @@ func TestPullStore_Create_NumbersPerRepoAndHeadSHA(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetByNumber: %v", err)
 	}
+	if got.ID != p2.ID || got.Title != "two" {
+		t.Errorf("got #%d %q, want #%d \"two\"", got.ID, got.Title, p2.ID)
+	}
 	if got.HeadSHA != "abc123" || !got.IsDraft {
 		t.Errorf("HeadSHA/IsDraft = %q/%v", got.HeadSHA, got.IsDraft)
 	}
@@ -168,6 +171,9 @@ func TestPullStore_SetDraft_KeepsDraftAtWhenMarkedReady(t *testing.T) {
 		t.Fatalf("SetDraft(true): %v", err)
 	}
 	drafted, _ := f.ps.GetByID(ctx, pr.ID)
+	if !drafted.IsDraft {
+		t.Error("SetDraft(true) left it ready")
+	}
 	if err := f.ps.SetDraft(ctx, pr.ID, false); err != nil {
 		t.Fatalf("SetDraft(false): %v", err)
 	}

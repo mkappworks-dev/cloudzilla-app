@@ -119,6 +119,7 @@ func TestSCIMSuspend_AnAdminsSuspensionStays(t *testing.T) {
 }
 
 func TestSCIMSuspend_StandsWhenTheRestIsRefused(t *testing.T) {
+	testutil.Parallel(t)
 	for name, body := range map[string]string{
 		"taken userName":   `{"Operations":[{"op":"replace","path":"userName","value":"al@corp.test.invalid"},{"op":"replace","path":"active","value":false}]}`,
 		"unusable email":   `{"Operations":[{"op":"replace","path":"emails","value":7},{"op":"replace","path":"active","value":"False"}]}`,

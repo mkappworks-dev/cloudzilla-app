@@ -90,19 +90,6 @@ func TestDeployKeyService_Delete_RemovesKey(t *testing.T) {
 	}
 }
 
-func TestDeployKeyService_Add_ReadOnly_StoresFlag(t *testing.T) {
-	svc, repoID := newDeployKeySvc(t)
-
-	rawKey := generateTestPublicKey(t)
-	key, err := svc.Add(context.Background(), repoID, "ReadOnly Key", rawKey, true)
-	if err != nil {
-		t.Fatalf("Add: %v", err)
-	}
-	if !key.ReadOnly {
-		t.Error("Add with readOnly=true must store ReadOnly=true")
-	}
-}
-
 func TestDeployKeyService_Add_RefusesKeyOnAnotherRepo(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)

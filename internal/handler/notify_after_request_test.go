@@ -21,6 +21,23 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
+// Returns the issue's repo-scoped Number.
+func seedIssueForComment(t *testing.T, db *sql.DB, repoID, authorID int64) int {
+	t.Helper()
+	is := store.NewIssueStore(db)
+	issue := &model.Issue{
+		RepoID:     repoID,
+		AuthorID:   authorID,
+		Title:      "Comment parent issue",
+		State:      model.IssueStateOpen,
+		Visibility: "public",
+	}
+	if err := is.Create(context.Background(), issue); err != nil {
+		t.Fatalf("seedIssueForComment: %v", err)
+	}
+	return issue.Number
+}
+
 func newNotifyServer(t *testing.T, db *sql.DB) (*httptest.Server, *service.Services) {
 	t.Helper()
 	cfg := &config.Config{

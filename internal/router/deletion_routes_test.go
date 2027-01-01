@@ -63,6 +63,7 @@ func (w *deletionWorld) export(user int64) string {
 }
 
 func TestDelete_NoRouteTellsOfIt(t *testing.T) {
+	testutil.Parallel(t)
 	leak := newLeakWorld(t)
 	w := deletionWorldIn(leak.privateRepo)
 	ctx := context.Background()

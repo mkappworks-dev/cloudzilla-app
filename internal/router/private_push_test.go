@@ -43,7 +43,9 @@ func (p *privateRepo) clone(srv *httptest.Server, userID int64) *gitClone {
 func (c *gitClone) run(dir string, args ...string) (string, error) {
 	cmd := exec.Command("git", args...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CONFIG_SYSTEM=/dev/null",
+	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0", "GIT_CONFIG_GLOBAL=/dev/null",
+		// GIT_CONFIG_SYSTEM would leave the configuration that Apple's git carries, which stores each token in the keychain.
+		"GIT_CONFIG_NOSYSTEM=1",
 		// The repository is public, so the server never asks git for the credentials it holds.
 		"GIT_CONFIG_COUNT=1", "GIT_CONFIG_KEY_0=http.proactiveAuth", "GIT_CONFIG_VALUE_0=basic",
 		"GIT_AUTHOR_NAME=T", "GIT_AUTHOR_EMAIL=t@example.com", "GIT_COMMITTER_NAME=T", "GIT_COMMITTER_EMAIL=t@example.com")
@@ -99,6 +101,7 @@ func newPushedRepo(t *testing.T) (p *privateRepo, invited, stranger *gitClone) {
 }
 
 func TestPrivatePush_Table(t *testing.T) {
+	testutil.Parallel(t)
 	p, invited, stranger := newPushedRepo(t)
 	other, err := store.NewInviteListStore(p.db).Create(context.Background(), p.repo.ID, p.invitedID)
 	if err != nil {

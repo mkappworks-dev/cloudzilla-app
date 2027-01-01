@@ -33,17 +33,11 @@ func TestStatStrip_RendersAllItems(t *testing.T) {
 }
 
 func TestStatStrip_OmitsEmptySubtitle(t *testing.T) {
-	items := []StatItem{
-		{Label: "Only", Value: 1, Subtitle: ""},
-	}
-	var buf bytes.Buffer
-	if err := StatStrip(items).Render(context.Background(), &buf); err != nil {
-		t.Fatalf("render: %v", err)
-	}
-	out := buf.String()
-	// The text-muted-foreground/70 class is only used for subtitles.
-	if strings.Contains(out, "text-muted-foreground/70") {
-		t.Errorf("expected no subtitle dd when Subtitle is empty, got: %s", out)
+	for subtitle, want := range map[string]int{"": 0, "open": 1} {
+		out := renderHTML(t, StatStrip([]StatItem{{Label: "Only", Value: 1, Subtitle: subtitle}}))
+		if got := strings.Count(out, "<span"); got != want {
+			t.Errorf("subtitle %q: %d spans, want %d: %s", subtitle, got, want, out)
+		}
 	}
 }
 

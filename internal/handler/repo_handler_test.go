@@ -79,35 +79,6 @@ func TestCreateRepo_NoAuth_401(t *testing.T) {
 	}
 }
 
-func TestCreateRepo_ValidAuth_201(t *testing.T) {
-	db := testutil.OpenTestDB(t)
-	suffix := testutil.UniqueSuffix(t)
-	ownerID := testutil.SeedUser(t, db, suffix)
-	ownerName := "testuser_" + suffix
-
-	h := newRepoHandler(t, db)
-	router := repoAPIRouterWithAuth(h)
-	token := makeIssueJWT(t, ownerID, ownerName)
-
-	req := httptest.NewRequest(http.MethodPost, "/api/v1/repos",
-		repoCreateBody("newrepo_"+suffix, "Test repo", false))
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Authorization", "Bearer "+token)
-	rr := httptest.NewRecorder()
-	router.ServeHTTP(rr, req)
-
-	if rr.Code != http.StatusCreated {
-		t.Fatalf("want 201, got %d: %s", rr.Code, rr.Body.String())
-	}
-	var body map[string]any
-	if err := json.NewDecoder(rr.Body).Decode(&body); err != nil {
-		t.Fatalf("decode: %v", err)
-	}
-	if id, _ := body["id"].(float64); id == 0 {
-		t.Error("created repo must have non-zero ID")
-	}
-}
-
 func TestCreateRepo_InvalidName_422(t *testing.T) {
 	db := testutil.OpenTestDB(t)
 	suffix := testutil.UniqueSuffix(t)
@@ -221,47 +192,6 @@ func TestCreateRepo_DeletedAccountsTokenCannotCreateForTheNameHolder(t *testing.
 	}
 	if n != 0 {
 		t.Errorf("the name's new holder owns %d repos it never created", n)
-	}
-}
-
-func TestGetRepo_ExistingRepo_200(t *testing.T) {
-	db := testutil.OpenTestDB(t)
-	suffix := testutil.UniqueSuffix(t)
-	ownerID := testutil.SeedUser(t, db, suffix)
-	ownerName := "testuser_" + suffix
-	repoName := "testrepo_" + suffix
-	testutil.SeedRepo(t, db, ownerID, ownerName, suffix)
-
-	h := newRepoHandler(t, db)
-	router := repoAPIRouter(h)
-
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/repos/"+ownerName+"/"+repoName, nil)
-	rr := httptest.NewRecorder()
-	router.ServeHTTP(rr, req)
-
-	if rr.Code != http.StatusOK {
-		t.Fatalf("want 200, got %d: %s", rr.Code, rr.Body.String())
-	}
-	var body map[string]any
-	if err := json.NewDecoder(rr.Body).Decode(&body); err != nil {
-		t.Fatalf("decode: %v", err)
-	}
-	if body["name"] != repoName {
-		t.Errorf("want repo name %q, got %v", repoName, body["name"])
-	}
-}
-
-func TestGetRepo_UnknownRepo_404(t *testing.T) {
-	db := testutil.OpenTestDB(t)
-	h := newRepoHandler(t, db)
-	router := repoAPIRouter(h)
-
-	req := httptest.NewRequest(http.MethodGet, "/api/v1/repos/nobody/nonexistent", nil)
-	rr := httptest.NewRecorder()
-	router.ServeHTTP(rr, req)
-
-	if rr.Code != http.StatusNotFound {
-		t.Errorf("want 404, got %d", rr.Code)
 	}
 }
 

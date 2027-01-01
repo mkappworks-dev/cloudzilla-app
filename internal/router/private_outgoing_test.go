@@ -59,7 +59,7 @@ func (p *privateRepo) silent(what string, do func()) {
 	p.t.Helper()
 	before := p.heard()
 	do()
-	time.Sleep(250 * time.Millisecond)
+	testutil.WaitForBackground(p.t)
 	if after := p.heard(); after != before {
 		p.t.Errorf("%s: heard %+v, before it %+v", what, after, before)
 	}

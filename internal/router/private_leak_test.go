@@ -242,6 +242,7 @@ func (w *leakWorld) routes(want func(method, pattern string) bool) (out [][2]str
 func TestPrivateBranch_NoRouteLeaksIt(t *testing.T) {
 	for _, level := range []model.ContributionLevel{model.ContributionEveryone, model.ContributionWriters} {
 		t.Run("level "+string(level), func(t *testing.T) {
+			testutil.Parallel(t)
 			w := newLeakWorld(t)
 			testutil.Exec(t, w.db, `INSERT INTO repo_contribution_levels (repo_id, pull_requests, issues, discussions, comments) VALUES ($1, $2, $2, $2, $2)`, w.repo.ID, level)
 			checkNoRouteLeaks(t, w, func(pattern string) bool {

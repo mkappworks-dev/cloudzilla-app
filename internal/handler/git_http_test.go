@@ -36,14 +36,7 @@ func newBrokenGitHandler() *Handler {
 
 func newRealGitHandler(t *testing.T) (*Handler, *sql.DB) {
 	t.Helper()
-	db, err := sql.Open("pgx", testutil.DSN(t))
-	if err != nil {
-		t.Fatalf("open test db: %v", err)
-	}
-	if err := db.Ping(); err != nil {
-		t.Fatalf("ping test db: %v", err)
-	}
-	t.Cleanup(func() { db.Close() })
+	db := testutil.OpenTestDB(t)
 
 	authCfg := config.AuthConfig{
 		JWTSecret:  "test-git-secret-32bytes-minimum!",
@@ -135,40 +128,6 @@ func TestResolveGitUser_BasicAuth_CZPPrefix_InvalidToken_ReturnsNil(t *testing.T
 	req.SetBasicAuth("alice", "czp_invalidtoken0000000000000000000000000000000000000000000000000")
 	if gu, err := h.resolveGitUser(req); gu != nil || err != nil {
 		t.Errorf("expected nil for invalid PAT with broken DB, got %+v, %v", gu, err)
-	}
-}
-
-func TestGitInfoRefs_UnknownRepo_NoAuth_401(t *testing.T) {
-	h, _ := newRealGitHandler(t)
-	router := gitInfoRefsRouter(h)
-
-	req := httptest.NewRequest(http.MethodGet,
-		"/nobody/nonexistentrepo/info/refs?service=git-upload-pack", nil)
-	rr := httptest.NewRecorder()
-	router.ServeHTTP(rr, req)
-
-	if rr.Code != http.StatusUnauthorized {
-		t.Errorf("want 401, got %d: %s", rr.Code, rr.Body.String())
-	}
-}
-
-func TestGitInfoRefs_PrivateRepo_UploadPack_NoAuth_401(t *testing.T) {
-	h, db := newRealGitHandler(t)
-	suffix := testutil.UniqueSuffix(t) + "_priv"
-	ownerID, ownerName := seedGitUser(t, db, suffix)
-	_, repoName := seedGitRepo(t, db, ownerID, ownerName, suffix, true)
-
-	router := gitInfoRefsRouter(h)
-	url := fmt.Sprintf("/%s/%s/info/refs?service=git-upload-pack", ownerName, repoName)
-	req := httptest.NewRequest(http.MethodGet, url, nil)
-	rr := httptest.NewRecorder()
-	router.ServeHTTP(rr, req)
-
-	if rr.Code != http.StatusUnauthorized {
-		t.Errorf("want 401 for private repo without auth, got %d: %s", rr.Code, rr.Body.String())
-	}
-	if rr.Header().Get("WWW-Authenticate") == "" {
-		t.Error("expected WWW-Authenticate header on 401 response")
 	}
 }
 

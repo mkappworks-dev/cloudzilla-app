@@ -312,7 +312,7 @@ func TestReview_NotifiesTheReviewersOnce(t *testing.T) {
 	if len(got) != 1 || got[0].SubjectID != int64(run.Number) || got[0].SubjectTitle != "production · Deploy on main" {
 		t.Fatalf("notifications = %+v", got)
 	}
-	time.Sleep(200 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if n := len(notifsOf(t, e.db, reviewer.id, model.NotifDeploymentReview)); n != 1 {
 		t.Errorf("%d notifications for two jobs", n)
 	}

@@ -138,7 +138,7 @@ func TestRepoLifecycle_ARefusalIsNotAudited(t *testing.T) {
 			t.Errorf("%s outside admin mode: got %d, want 403", route, rr.Code)
 		}
 	}
-	time.Sleep(200 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if n := countRows(t, e.db, `SELECT COUNT(*) FROM audit_log WHERE actor_id = $1 AND target_id = $2`, e.adminID, repo.ID); n != 0 {
 		t.Errorf("refused actions wrote %d entries", n)
 	}

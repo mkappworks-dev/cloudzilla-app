@@ -140,6 +140,7 @@ func TestSCIMUpdate_RefusesBadPatches(t *testing.T) {
 }
 
 func TestSCIMUpdate_RenameKeepsIdentityWhenRefused(t *testing.T) {
+	testutil.Parallel(t)
 	for name, tt := range map[string]struct {
 		block  func(e *scimEnv, uid int64)
 		reason string

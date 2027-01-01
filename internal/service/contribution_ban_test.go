@@ -230,7 +230,7 @@ func TestBan_AForkStopsMovingItsPullRequestUntilTheBanIsLifted(t *testing.T) {
 		t.Helper()
 		sha, runs, hooks := head(), len(e.runs()), deliveries()
 		do()
-		time.Sleep(400 * time.Millisecond)
+		testutil.WaitForBackground(t)
 		if head() != sha || len(e.runs()) != runs || deliveries() != hooks {
 			t.Errorf("%s: head moved %v, %d new runs, %d new deliveries", what, head() != sha, len(e.runs())-runs, deliveries()-hooks)
 		}

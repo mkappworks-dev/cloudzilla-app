@@ -124,7 +124,7 @@ func TestAfterWebCommit_NoActorSkipsActivity(t *testing.T) {
 	f.svcs.Push.AfterWebCommit(context.Background(), f.repo, service.CloseActor{}, upd)
 
 	eventually(t, "the push webhook", func() bool { return f.hits.Load() == 1 })
-	time.Sleep(200 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if n := f.count(pushEvents); n != 0 {
 		t.Errorf("a push with no human actor recorded %d activity events, want 0", n)
 	}

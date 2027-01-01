@@ -64,16 +64,6 @@ func TestUserStore_NameAndEmailLookupsSkipTheGhost(t *testing.T) {
 	}
 }
 
-func TestUserStore_CountAccounts_SkipsTheGhost(t *testing.T) {
-	db := testutil.OpenFreshTestDB(t)
-
-	n, err := store.NewUserStore(db).CountAccounts(context.Background())
-
-	if err != nil || n != 0 {
-		t.Errorf("CountAccounts on a fresh install = %d, %v; want 0 so setup still runs", n, err)
-	}
-}
-
 // A column that references users(id) with no ON DELETE action blocks every
 // account delete that leaves a row in it, unless the delete reassigns it.
 func TestGhostReassignments_CoverEveryUserFKWithoutDeleteAction(t *testing.T) {

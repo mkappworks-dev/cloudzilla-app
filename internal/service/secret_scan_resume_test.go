@@ -147,6 +147,7 @@ func TestHistoryScan_GoesOnWhereItStopped(t *testing.T) {
 
 // Whatever happens to the refs between runs, a secret that they held at the start and still hold at the end is found.
 func TestHistoryScan_RefsThatMoveBetweenRuns(t *testing.T) {
+	testutil.Parallel(t)
 	for seed := range uint64(12) {
 		t.Run(fmt.Sprint(seed), func(t *testing.T) {
 			rnd := rand.New(rand.NewPCG(seed, 1))
@@ -251,6 +252,7 @@ func TestHistoryScan_MergeOnlyContentAndMissingParents(t *testing.T) {
 }
 
 func TestHistoryScan_WhatCannotBeReadMakesItIncomplete(t *testing.T) {
+	testutil.Parallel(t)
 	commit := func(t *testing.T, st storage.Storer, tree plumbing.Hash) plumbing.Hash {
 		sig := object.Signature{Name: "T", Email: "t@example.com", When: time.Unix(1, 0).UTC()}
 		return putObject(t, st, &object.Commit{Author: sig, Committer: sig, Message: "c", TreeHash: tree})

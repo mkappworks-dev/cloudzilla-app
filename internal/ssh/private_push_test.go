@@ -77,7 +77,7 @@ func TestPush_NothingOutsideHearsOfAPrivateBranch(t *testing.T) {
 
 	push("refs/heads/work:refs/heads/quiet")
 	push(":refs/heads/quiet")
-	time.Sleep(300 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if n := told(); n != 0 {
 		t.Errorf("a private branch and its deletion were told %d times", n)
 	}

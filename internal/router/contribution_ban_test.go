@@ -8,11 +8,11 @@ import (
 	"net/url"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
 const banned = "You can't contribute to this repository."
@@ -62,7 +62,7 @@ func TestBan_AWriterIsRefusedOnEveryWayToWrite(t *testing.T) {
 	}
 
 	p.passes("work")
-	time.Sleep(400 * time.Millisecond)
+	testutil.WaitForBackground(t)
 	if p.pull(number).State != model.PRStateOpen {
 		t.Error("the auto-merge that a banned person armed went through")
 	}

@@ -25,6 +25,7 @@ func (e metaEnv) lineComment(t *testing.T, pullNumber int, token, body string) m
 }
 
 func TestConversationPage_CountsMatchOnEveryTab(t *testing.T) {
+	testutil.Parallel(t)
 	e := newGitMetaEnv(t)
 	for _, each := range []int{0, 1, 30} {
 		pullID, n := e.seedPull(t, fmt.Sprintf("with %d", each), "open")

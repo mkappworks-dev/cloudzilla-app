@@ -12,14 +12,7 @@ import (
 
 func openTestDB(t *testing.T) *sql.DB {
 	t.Helper()
-	db, err := sql.Open("pgx", testutil.DSN(t))
-	if err != nil {
-		t.Fatalf("open test db: %v", err)
-	}
-	if err := db.Ping(); err != nil {
-		t.Fatalf("ping test db: %v", err)
-	}
-	return db
+	return testutil.OpenTestDB(t)
 }
 
 func TestListIssues_VisibilityFilter(t *testing.T) {

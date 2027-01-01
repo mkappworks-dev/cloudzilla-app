@@ -297,6 +297,11 @@ func TestSecurity_CloseReopenAllowChangeStateAndWriteAuditAndEvents(t *testing.T
 		t.Fatalf("reopen: %d", rr.Code)
 	}
 	awaitAudit(t, f.db, "secret_scan.reopen", a.ID)
+	var told int
+	if err := f.db.QueryRow(`SELECT COUNT(*) FROM audit_log a WHERE target_type = $1 AND target_id = $2 AND strpos(to_jsonb(a)::text, $3) > 0`,
+		model.AuditTargetSecretAlert, a.ID, a.SecretHint).Scan(&told); err != nil || a.SecretHint == "" || told != 0 {
+		t.Errorf("%d audit entries hold the hint %q, %v", told, a.SecretHint, err)
+	}
 	got, _ = f.svc.SecretAlert.Get(context.Background(), service.FullView(&model.Repository{ID: f.repo.id}), a.Number)
 	if got.State != model.SecretAlertOpen || got.Resolution != "" {
 		t.Errorf("after reopen: %+v", got)

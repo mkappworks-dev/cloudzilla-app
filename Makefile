@@ -1,4 +1,4 @@
-.PHONY: mockups dev dev-buildbuild build-backend build-cli build-cz build-runner migrate seed lint test test-db test-integration clean setup-tailwind setup-templ setup-air build-css generate-templ generate-code-themes download-mermaid download-htmx docker-build docker-run docker-down
+.PHONY: mockups dev dev-build build build-backend build-cli build-cz build-runner migrate seed lint test test-db test-integration clean setup-tailwind setup-templ setup-air build-css generate-templ generate-code-themes download-mermaid download-htmx docker-build docker-run docker-down
 
 BINARY := dist/cloudzilla
 DEV_BINARY := tmp/cloudzilla

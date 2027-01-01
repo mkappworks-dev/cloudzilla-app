@@ -100,13 +100,11 @@ func approveForm(password string, scopes ...string) url.Values {
 	return url.Values{"password": {password}, "scope": scopes}
 }
 
-// The row is written by a goroutine, so absence can only be shown over a bounded wait.
 func assertNoAudit(t *testing.T, db *sql.DB, action string, actorID int64) {
 	t.Helper()
-	for deadline := time.Now().Add(300 * time.Millisecond); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
-		if n := countRows(t, db, `SELECT COUNT(*) FROM audit_log WHERE action = $1 AND actor_id = $2`, action, actorID); n != 0 {
-			t.Fatalf("%d %s audit rows; want none", n, action)
-		}
+	testutil.WaitForBackground(t)
+	if n := countRows(t, db, `SELECT COUNT(*) FROM audit_log WHERE action = $1 AND actor_id = $2`, action, actorID); n != 0 {
+		t.Fatalf("%d %s audit rows; want none", n, action)
 	}
 }
 

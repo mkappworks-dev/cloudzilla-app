@@ -18,6 +18,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
 func (p *privateRepo) send(method, path string, body any, who *http.Cookie) *httptest.ResponseRecorder {
@@ -75,6 +76,7 @@ func (p *privateRepo) pull(number int) *model.PullRequest {
 }
 
 func TestPrivatePull_EveryRouteAnswersAsForAnUnusedNumber(t *testing.T) {
+	testutil.Parallel(t)
 	p := newPrivateRepo(t)
 	number := p.openPull(hiddenBranch, "main", p.invited)
 	const absent = 9

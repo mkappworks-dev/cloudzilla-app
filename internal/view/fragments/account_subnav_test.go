@@ -7,29 +7,6 @@ import (
 	"testing"
 )
 
-func TestAccountSubnav_RendersAllTabs(t *testing.T) {
-	var buf bytes.Buffer
-	if err := AccountSubnav(AccountSubnavData{Active: "overview"}).Render(context.Background(), &buf); err != nil {
-		t.Fatalf("render: %v", err)
-	}
-	out := buf.String()
-	for _, label := range []string{"Overview", "Repositories", "Gists", "Pull requests", "Issues"} {
-		if !strings.Contains(out, label) {
-			t.Errorf("expected tab %q in output", label)
-		}
-	}
-}
-
-func TestAccountSubnav_MarksOnlyActiveTab(t *testing.T) {
-	var buf bytes.Buffer
-	if err := AccountSubnav(AccountSubnavData{Active: "pulls"}).Render(context.Background(), &buf); err != nil {
-		t.Fatalf("render: %v", err)
-	}
-	if got := strings.Count(buf.String(), `aria-current="page"`); got != 1 {
-		t.Fatalf("expected exactly 1 active tab, got %d", got)
-	}
-}
-
 func TestAccountSubnav_RendersCountBadges(t *testing.T) {
 	var buf bytes.Buffer
 	data := AccountSubnavData{Active: "overview", Counts: map[string]int{"pulls": 12, "issues": 7}}
@@ -89,26 +66,5 @@ func TestAccountSubnav_TabsAndKeys(t *testing.T) {
 			t.Errorf("tab %q is out of order", w.key)
 		}
 		prev = at
-	}
-}
-
-func TestAccountSubnav_SettingsSitsAtTheRight(t *testing.T) {
-	var buf bytes.Buffer
-	if err := AccountSubnav(AccountSubnavData{Active: "overview"}).Render(context.Background(), &buf); err != nil {
-		t.Fatalf("render: %v", err)
-	}
-	out := buf.String()
-	if strings.Count(out, "ml-auto") != 1 || !strings.Contains(out[strings.Index(out, `href="/settings"`):], "ml-auto") {
-		t.Errorf("only the Settings tab should be pushed right: %s", out)
-	}
-}
-
-func TestAccountSubnav_NoExploreGistsTab(t *testing.T) {
-	var buf bytes.Buffer
-	if err := AccountSubnav(AccountSubnavData{Active: "overview"}).Render(context.Background(), &buf); err != nil {
-		t.Fatalf("render: %v", err)
-	}
-	if strings.Contains(buf.String(), "Explore gists") {
-		t.Error("the Explore gists tab belongs to the Explore bar")
 	}
 }

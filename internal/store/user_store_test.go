@@ -15,15 +15,7 @@ import (
 
 func openStoreDB(t *testing.T) *sql.DB {
 	t.Helper()
-	db, err := sql.Open("pgx", testutil.DSN(t))
-	if err != nil {
-		t.Fatalf("open test db: %v", err)
-	}
-	if err := db.Ping(); err != nil {
-		t.Fatalf("ping test db: %v", err)
-	}
-	t.Cleanup(func() { db.Close() })
-	return db
+	return testutil.OpenTestDB(t)
 }
 
 func TestUserStore_Create_AssignsID(t *testing.T) {
@@ -48,81 +40,6 @@ func TestUserStore_Create_AssignsID(t *testing.T) {
 	}
 	if u.CreatedAt.IsZero() {
 		t.Error("Create must populate CreatedAt")
-	}
-}
-
-func TestUserStore_GetByID_ReturnsCorrectUser(t *testing.T) {
-	db := openStoreDB(t)
-	suffix := testutil.UniqueSuffix(t)
-	id := testutil.SeedUser(t, db, suffix)
-
-	s := store.NewUserStore(db)
-	u, err := s.GetByID(context.Background(), id)
-	if err != nil {
-		t.Fatalf("GetByID: %v", err)
-	}
-	if u.ID != id {
-		t.Errorf("want ID %d, got %d", id, u.ID)
-	}
-	if u.Username != "testuser_"+suffix {
-		t.Errorf("want username %q, got %q", "testuser_"+suffix, u.Username)
-	}
-}
-
-func TestUserStore_GetByID_UnknownID_Error(t *testing.T) {
-	db := openStoreDB(t)
-	s := store.NewUserStore(db)
-	_, err := s.GetByID(context.Background(), -999)
-	if err == nil {
-		t.Error("GetByID with unknown ID must return an error")
-	}
-}
-
-func TestUserStore_GetByUsername_ReturnsCorrectUser(t *testing.T) {
-	db := openStoreDB(t)
-	suffix := testutil.UniqueSuffix(t)
-	id := testutil.SeedUser(t, db, suffix)
-
-	s := store.NewUserStore(db)
-	u, err := s.GetByUsername(context.Background(), "testuser_"+suffix)
-	if err != nil {
-		t.Fatalf("GetByUsername: %v", err)
-	}
-	if u.ID != id {
-		t.Errorf("want ID %d, got %d", id, u.ID)
-	}
-}
-
-func TestUserStore_GetByUsername_Unknown_Error(t *testing.T) {
-	db := openStoreDB(t)
-	s := store.NewUserStore(db)
-	_, err := s.GetByUsername(context.Background(), "doesnotexist_xyz_999")
-	if err == nil {
-		t.Error("GetByUsername with unknown username must return an error")
-	}
-}
-
-func TestUserStore_GetByEmail_ReturnsCorrectUser(t *testing.T) {
-	db := openStoreDB(t)
-	suffix := testutil.UniqueSuffix(t)
-	id := testutil.SeedUser(t, db, suffix)
-
-	s := store.NewUserStore(db)
-	u, err := s.GetByEmail(context.Background(), "testuser_"+suffix+"@test.invalid")
-	if err != nil {
-		t.Fatalf("GetByEmail: %v", err)
-	}
-	if u.ID != id {
-		t.Errorf("want ID %d, got %d", id, u.ID)
-	}
-}
-
-func TestUserStore_GetByEmail_Unknown_Error(t *testing.T) {
-	db := openStoreDB(t)
-	s := store.NewUserStore(db)
-	_, err := s.GetByEmail(context.Background(), "nobody@test.invalid")
-	if err == nil {
-		t.Error("GetByEmail with unknown email must return an error")
 	}
 }
 

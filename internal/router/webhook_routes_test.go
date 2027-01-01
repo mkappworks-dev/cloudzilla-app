@@ -78,19 +78,19 @@ func TestWebhooks_CreateJSON(t *testing.T) {
 	e.givePassword(t)
 
 	rr := e.do(t, metaReq{method: "POST", target: e.path("/hooks"), token: e.owner.token,
-		json: `{"url":"https://93.184.216.34/hook","secret":"s3","password":"` + ownerPassword + `"}`})
+		json: `{"url":"https://hook.invalid/hook","secret":"s3","password":"` + ownerPassword + `"}`})
 	wantStatus(t, rr, http.StatusCreated)
 	var url, events string
 	var active bool
 	if err := e.db.QueryRow(`SELECT url, events, active FROM webhooks WHERE repo_id = $1`, e.repoID).Scan(&url, &events, &active); err != nil {
 		t.Fatal(err)
 	}
-	if url != "https://93.184.216.34/hook" || events != "push,issues,pull_request" || !active {
+	if url != "https://hook.invalid/hook" || events != "push,issues,pull_request" || !active {
 		t.Errorf("stored hook = %q %q %v", url, events, active)
 	}
 
 	rr = e.do(t, metaReq{method: "POST", target: e.path("/hooks"), token: e.owner.token,
-		json: `{"url":"http://93.184.216.34:8080/x","events":"push","password":"` + ownerPassword + `"}`})
+		json: `{"url":"http://hook.invalid:8080/x","events":"push","password":"` + ownerPassword + `"}`})
 	wantStatus(t, rr, http.StatusCreated)
 	if n := e.count(t, `SELECT COUNT(*) FROM webhooks WHERE repo_id = $1 AND events = 'push'`, e.repoID); n != 1 {
 		t.Errorf("custom events not stored: %d", n)
@@ -132,9 +132,9 @@ func TestWebhooks_CreateHTMX(t *testing.T) {
 	e.givePassword(t)
 
 	rr := e.do(t, metaReq{method: "POST", target: e.path("/hooks"), token: e.owner.token, htmx: true,
-		form: url.Values{"url": {"https://93.184.216.34/hook"}, "password": {ownerPassword}}})
+		form: url.Values{"url": {"https://hook.invalid/hook"}, "password": {ownerPassword}}})
 	wantStatus(t, rr, http.StatusOK)
-	bodyHas(t, rr, "93.184.216.34")
+	bodyHas(t, rr, "hook.invalid")
 	if n := e.count(t, `SELECT COUNT(*) FROM webhooks WHERE repo_id = $1`, e.repoID); n != 1 {
 		t.Fatalf("webhooks = %d, want 1", n)
 	}
