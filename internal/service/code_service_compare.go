@@ -164,7 +164,7 @@ func (s *CodeService) Compare(ctx context.Context, v, headView RefView, base, he
 		return nil, err
 	}
 
-	commits, err := commitRange(repo, baseCommit.Hash, headCommit.Hash)
+	commits, err := commitRange(stopping(ctx, repo), baseCommit.Hash, headCommit.Hash)
 	if err != nil {
 		return nil, err
 	}
