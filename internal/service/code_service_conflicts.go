@@ -378,6 +378,15 @@ func (s *CodeService) ResolvePullConflicts(ctx context.Context, v RefView, base,
 	return RefUpdate{Branch: head, Old: headCommit.Hash, New: newHash}, nil
 }
 
+// pathClashError is a merge that would hold a file and a folder of the same name.
+type pathClashError struct{ paths []string }
+
+func (e *pathClashError) Error() string {
+	return fmt.Sprintf("%s: a file against a directory conflicts (%s)", ErrConflictsUnresolvable, e.paths[0])
+}
+
+func (e *pathClashError) Unwrap() error { return ErrConflictsUnresolvable }
+
 // resolvedTree is the merge of base and head with each of files settled by its resolution.
 func resolvedTree(ctx context.Context, repo *gogit.Repository, mb, baseCommit, headCommit *object.Commit, files []ConflictFile, resolutions []ConflictResolution) (plumbing.Hash, error) {
 	free, err := mergeSlot(ctx, 0)
@@ -409,7 +418,7 @@ func resolvedTree(ctx context.Context, repo *gogit.Repository, mb, baseCommit, h
 	}
 	// mergeFilesDetailed looks for these only once no path conflicts.
 	if clash := pathsUnderFile(merged); len(clash) > 0 {
-		return plumbing.ZeroHash, fmt.Errorf("%w: a file against a directory conflicts (%s)", ErrConflictsUnresolvable, clash[0])
+		return plumbing.ZeroHash, &pathClashError{clash}
 	}
 	return buildTree(repo, merged)
 }

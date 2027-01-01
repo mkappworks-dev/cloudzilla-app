@@ -2,7 +2,7 @@
 
 Created: 2027-01-01
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: None
 
 Spec: [../spec.md](../spec.md) (One operation, What the base was before the merge, Conflicts, The commit)
@@ -14,7 +14,7 @@ Spec: [../spec.md](../spec.md) (One operation, What the base was before the merg
 
 ## Acceptance criteria
 
-- [ ] Every merge method reverts to exactly the base's files before it, Stack members included
-- [ ] A conflict names every path and writes no ref
-- [ ] An empty result is refused
-- [ ] An unverified commit's pick is unsigned
+- [x] Every merge method reverts to exactly the base's files before it, Stack members included
+- [x] A conflict names every path and writes no ref
+- [x] An empty result is refused
+- [x] An unverified commit's pick is unsigned

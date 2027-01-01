@@ -40,6 +40,11 @@ func TestParseClosingRefs(t *testing.T) {
 		{"too many slashes", "Fixes a/b/c#1", nil},
 		{"no keyword", "See #1", nil},
 		{"empty", "", nil},
+		{"reverted subject", "Revert \"Fix #5\"\n\nThis reverts pull request #9.", nil},
+		{"reverted subject in a squash message", "Tidy up (#9)\n\n* Revert \"Fixes #5\"\n* Closes #6", []ClosingRef{bare(6)}},
+		{"quotes inside the reverted subject", "Revert \"Say \"hi\", fixes #5\"", nil},
+		{"keyword after the reverted subject", "Revert \"Fix #5\", fixes #6", []ClosingRef{bare(6)}},
+		{"reapplied subject", "Reapply \"Fix #5\"", []ClosingRef{bare(5)}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

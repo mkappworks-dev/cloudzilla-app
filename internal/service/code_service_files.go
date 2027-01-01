@@ -435,25 +435,7 @@ func (s *CodeService) commitNewBranch(ctx context.Context, v RefView, repo *gogi
 	if err != nil {
 		return RefUpdate{}, err
 	}
-	ref := plumbing.NewBranchReferenceName(newBranch)
-	var refused error
-	err = s.moveRef(ctx, v, repo, ref, commitHash, func() error {
-		if refused = runChecks(repo, plumbing.ZeroHash, commitHash, checks); refused != nil {
-			return refused
-		}
-		return gitref.Move(repo.Storer, ref, plumbing.ZeroHash, commitHash)
-	})
-	if refused != nil {
-		return RefUpdate{}, refused
-	}
-	if err != nil {
-		// Move reports a branch that already exists as ErrMoved.
-		if errors.Is(err, gitref.ErrMoved) {
-			return RefUpdate{}, fmt.Errorf("%w: %s", ErrBranchExists, newBranch)
-		}
-		return RefUpdate{}, fmt.Errorf("create branch: %w", err)
-	}
-	return RefUpdate{Branch: newBranch, New: commitHash}, nil
+	return s.newBranchAt(ctx, v, repo, newBranch, commitHash, checks...)
 }
 
 // IsEditableText reports whether a textarea can round-trip s: it must be
