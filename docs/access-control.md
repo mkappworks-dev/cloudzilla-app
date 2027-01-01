@@ -619,7 +619,7 @@ Open routes:
 | `repo:read`      | `GET`/`HEAD`, including CI runs, logs and artifacts under `.../actions/**`, and release files; git clone/fetch                                                                                                                     |
 | `repo:write`     | Everything, including creating repos, merging, applying suggestions, git push, and cancelling, re-running and dispatching CI runs under `.../actions/**`                                                                           |
 | `issues:write`   | Reads, plus writes under `.../issues/**`                                                                                                                                                                                           |
-| `pulls:write`    | Reads, plus writes under `.../pulls/**` and `.../stacks` — except merging, enabling auto-merge, applying a suggestion, updating or restacking the branch, resolving its conflicts, and `reveal`                                    |
+| `pulls:write`    | Reads, plus writes under `.../pulls/**` and `.../stacks` — except merging, enabling auto-merge, applying a suggestion, updating or restacking the branch, resolving its conflicts, `revert`, and `reveal`                          |
 | `packages:read`  | Personal access tokens and device logins only: `GET`/`HEAD` under `/api/v1/repos/{owner}/{repo}/packages`, and the generic download `/{owner}/{repo}/packages/generic/{name}/{version}/{filename}`. Nothing else                   |
 | `packages:write` | Personal access tokens and device logins only: `packages:read`, plus writes under `/api/v1/repos/{owner}/{repo}/packages`. Nothing else                                                                                            |
 | `repo:admin`     | Personal access tokens only: `collaborators`, `keys`, `hooks`, `mirror`, `transfer` and `delete` under a repository, and `hooks`, `teams` writes, member changes, `transfer` and `delete` under `/api/v1/orgs/{org}`. Nothing else |
@@ -683,6 +683,7 @@ carries one, so a bad or finished token gets `401` and is never treated as anony
 - **Refused in handlers and services**:
   - approving or requesting changes (a comment review is allowed)
   - turning on auto-merge
+  - reverting a pull request or a commit, and cherry-picking
   - any push, merge, suggestion or conflict resolution that changes `.cloudzilla/workflows/`, `.cloudzilla/actions/`, or
     an `action.yml` or `action.yaml` in any directory. An existing branch or tag is compared with its old tip, and a new
     one with the Job's own commit.

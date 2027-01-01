@@ -982,6 +982,34 @@ head repository that doesn't exist or can't be read is the same `404`, and a rea
 
 There is no JSON search endpoint: `/search` and `/search/code` render pages with their own rate budget.
 
+## Revert and cherry-pick
+
+Each makes one commit on a new branch and opens a pull request with it. See
+[pr-merge](./pr-merge.md#reverting-and-cherry-picking).
+
+| Method | Path                                                  | Auth     | Description                                                                      |
+| ------ | ----------------------------------------------------- | -------- | -------------------------------------------------------------------------------- |
+| POST   | `/api/v1/repos/:owner/:repo/pulls/:number/revert`     | CanWrite | Undo a merged pull request on its base branch                                    |
+| POST   | `/api/v1/repos/:owner/:repo/commits/:sha/revert`      | CanWrite | Undo a commit on `base_branch` (default: the default branch), which must hold it |
+| POST   | `/api/v1/repos/:owner/:repo/commits/:sha/cherry-pick` | CanWrite | Copy a commit to `base_branch` (required), which must not hold it                |
+
+The body is a JSON object, `{}` at least. All other fields are optional:
+
+- `branch`: the new branch. Default: `revert-pull-<number>`, `revert-<sha>` or `cherry-pick-<sha>`, with `-2` and so on
+  when the name is taken.
+- `title`, `body`: of the pull request. Default: words that name what is reverted or picked.
+- `is_draft`
+
+The answer is `201` with the pull request. A refusal creates neither a branch nor a pull request:
+
+- `403`: no write access, a read-only repository, a ban, a contribution level or a full storage quota.
+- `404`: a commit or pull request that doesn't exist or that the caller can't see.
+- `409`: the branch name is taken, or private branches changed meanwhile.
+- `422`: every other refusal. On a conflict, `conflicts` lists the paths: `{error, conflicts: [path]}`.
+
+A token needs `repo:write`; `pulls:write` isn't enough. A [Workflow token](./access-control.md#workflow-token) can't use
+these routes.
+
 ## Branches & Tags
 
 | Method | Path                                         | Auth     | Description                                                                                                                                                                                                                               |

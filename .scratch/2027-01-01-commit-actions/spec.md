@@ -2,7 +2,7 @@
 
 Created: 2027-01-01
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Roadmap stream 15. Docs to read first: [pr-merge](../../docs/pr-merge.md), [stacked-prs](../../docs/stacked-prs.md),
 [signed-commits](../../docs/signed-commits.md), [private-branches](../../docs/private-branches.md),

@@ -2,7 +2,7 @@
 
 Created: 2027-01-01
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 05
 
 Spec: [../spec.md](../spec.md) (all)
@@ -14,5 +14,5 @@ Spec: [../spec.md](../spec.md) (all)
 
 ## Acceptance criteria
 
-- [ ] `npm run fmt:check` passes
-- [ ] The stream page's criteria are checked
+- [x] `npm run fmt:check` passes
+- [x] The stream page's criteria are checked

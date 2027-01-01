@@ -73,6 +73,8 @@ A tag of a tree or a blob has no commit, so only its file sizes are judged.
 | Merging a Stack                                        | —               | No, judged when pushed               | Each squash title                |
 | Automatic restack                                      | —               | No, it replays judged commits        | No                               |
 | Restack with answers from the browser                  | —               | The answered files                   | No                               |
+| Reverting a pull request or a commit                   | —               | Yes, to the new branch               | No                               |
+| Cherry-picking a commit                                | —               | Yes, to the new branch               | Yes                              |
 | Sync fork                                              | —               | Yes, by the fork's own rules         | Yes, except merge commits        |
 | Creating a branch on the web or API                    | —               | Yes, on commits no branch or tag has | Yes, the same commits            |
 | Creating a tag on the web or API, or with a Release    | Create          | Yes, the same                        | Yes, the same                    |

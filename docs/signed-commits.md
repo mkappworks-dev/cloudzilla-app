@@ -159,8 +159,8 @@ no webhook field. The popover shows the signer, key kind, key label, fingerprint
 ## Instance signing
 
 The server writes these commits: merges, squashes, rebase merges, fork syncs, branch updates, suggestion commits, web
-file edits and deletes, wiki saves and a repository's initial commit. For each of them, `serverCommitter.store` in
-`internal/service/server_commit.go`:
+file edits and deletes, reverts, wiki saves and a repository's initial commit. For each of them, `serverCommitter.store`
+in `internal/service/server_commit.go`:
 
 1. keeps the acting user as **author**;
 2. sets the **committer** to `Cloudzilla <noreply@<host>>`, where host comes from `server.base_url`;
@@ -172,6 +172,9 @@ commits, whose committer is the user, are not rewritten or backfilled and stay u
 A restack is the exception: it copies people's commits, so it keeps each author and signs a copy only when the original
 was verified. That holds for a copy whose conflict somebody answered in the browser. Such a copy also names them in a
 `Co-authored-by` trailer when they are not the author. See [stacked-prs](./stacked-prs.md).
+
+A cherry-pick follows the same rule: it keeps the author, and its copy is signed only when the original was verified. A
+revert is signed like the other commits. See [pr-merge](./pr-merge.md#reverting-and-cherry-picking).
 
 The key is Ed25519, signed as SSHSIG with namespace `git` (`InstanceSigner`, `internal/service/instance_signer.go`). Its
 private half is sealed with `internal/secretbox` under `security.secret_key` (purpose `instance-signing`). The key is

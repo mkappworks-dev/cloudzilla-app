@@ -539,6 +539,60 @@ writes one merge commit on the head branch, with parents head then base, and the
 A draft may use it. A fork pull request may not (`422`). Neither may one marked Needs restack, whose page
 [replays its commits instead](./stacked-prs.md#resolving-a-restack-conflict-in-the-browser).
 
+## Reverting and cherry-picking
+
+A writer can undo a merged pull request or a commit, and copy a commit to another branch. Each makes one commit on a new
+branch and opens a pull request with it. The target branch changes only when that pull request merges. **Revert** is on
+the merged card of a pull request, and **Revert** and **Cherry-pick** are on the commit page. The
+[API](./api-reference.md#revert-and-cherry-pick) has the same three actions.
+
+**What is undone.** A pull request is undone in the branch it was merged into, whatever method merged it (`beforeMerge`
+in `internal/service/code_service_apply.go`):
+
+| The merge left                 | The revert goes back to                                            |
+| ------------------------------ | ------------------------------------------------------------------ |
+| a merge commit                 | its first parent                                                   |
+| a squash commit                | its parent                                                         |
+| the head itself (fast-forward) | the recorded base                                                  |
+| copies of the commits (rebase) | the commit under the first copy, found by author, date and message |
+
+The pull request must have its merged commit, head and base recorded. An older one offers no **Revert**; revert its
+commit instead. A merge commit is always compared with its first parent. The first commit of a history can't be reverted
+or picked.
+
+**How it merges.** `ApplyChange` runs a three-way merge in memory, then line by line for files both sides changed, with
+the limits of [resolving conflicts](#resolving-conflicts-in-the-browser). A conflict creates nothing. The answer names
+the files, and the dialog adds the git commands for a clone. A change that the branch already has, or no longer has, is
+refused too.
+
+**The commit:**
+
+| Kind        | Author             | Message                                                            |
+| ----------- | ------------------ | ------------------------------------------------------------------ |
+| Revert      | who reverts        | `Revert "<title>"` and what it reverts; a revert of one: `Reapply` |
+| Cherry-pick | the original's own | the original's, then `(cherry picked from commit <sha>)`           |
+
+**Checks.** The server checks the following before the branch exists. When the pull request can't be saved, it deletes
+the branch again.
+
+- Write access, a read-only repository, [who can contribute](./contributions.md) and the storage quota.
+- Branch rules on the new name, [push rules](./repo-rules.md#every-server-side-path), push protection and Git LFS
+  objects. A revert that brings back a secret or a protected path is refused.
+
+The new branch sends the push events of a new branch, and the pull request sends `opened` without `synchronize`. The
+target may move between the check and the new branch. The pull request is then behind its base, like any other.
+
+**Trace.** Reverting a pull request adds a `reverted` line to its [Activity](#activity). Only people who can see the new
+pull request see the line.
+
+**Private commits.** See [private-branches](./private-branches.md#reverting-and-cherry-picking).
+
+### Not supported
+
+- Resolving the conflict in the browser.
+- Picking several commits, or reverting a whole Stack, in one pull request.
+- Reverting or picking into a fork.
+
 ## Wrapped diff lines
 
 Wrap lines is on by default below `sm`, where the read-only tables (commits, wiki history, the edit preview) always
@@ -909,7 +963,8 @@ Closing keywords close issues when a PR merges into the default branch or when c
 **Keywords:** `close`, `closes`, `closed`, `fix`, `fixes`, `fixed`, `resolve`, `resolves`, `resolved`, case-insensitive.
 An optional `:` may follow, then whitespace and `#N` (an issue in the same repo) or `owner/repo#N`. One keyword per
 reference: `Fixes #1, #2` closes only #1. `ParseClosingRefs` (`closing_keywords.go`) is the parser. `#N` always means an
-issue: issues and PRs are numbered separately.
+issue: issues and PRs are numbered separately. The quoted title after `Revert` is skipped, so `Revert "Fix #5"` doesn't
+close issue 5.
 
 **Links:** creating a PR or editing its title or body re-reads the text. The issues it names become the PR's `keyword`
 links (`pull_issue_links.source`). They must be issues the editor can see, within their token's targets if it has any.
