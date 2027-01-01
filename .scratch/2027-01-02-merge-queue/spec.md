@@ -181,11 +181,11 @@ The person and the author get a notification, unless they removed it themselves.
 
 ### Pages
 
-To be mocked up for approval before they are built:
+Approved by the user as mocked, on 2027-01-02:
 
 - the merge box: add, place in the queue, its Run, remove
 - a queue page per branch, linked from the merge box and the pull request list
-- the branch rule's settings
+- the branch rule's settings, with an Edit button on each rule
 - a Queued badge on lists, `queued` and `unqueued` lines in Activity, and the event on the Actions tab
 
 ### Storage

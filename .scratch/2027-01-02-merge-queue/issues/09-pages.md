@@ -11,6 +11,9 @@ Spec: [../spec.md](../spec.md) (Pages)
 
 The pages as mocked in ticket 01.
 
+- Branch rules get an **Edit** button, which the user approved with the mocks. The API can already update a rule.
+- The **Merge queue** button on the pull request list shows only when a branch has a queue.
+
 ## Acceptance criteria
 
 - [ ] Each page matches its mock in light and dark at 1440, 820 and 390

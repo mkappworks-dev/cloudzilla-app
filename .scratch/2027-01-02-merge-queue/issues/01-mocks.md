@@ -2,7 +2,7 @@
 
 Created: 2027-01-02
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: None
 
 Spec: [../spec.md](../spec.md) (Pages)
@@ -16,6 +16,6 @@ Spec: [../spec.md](../spec.md) (Pages)
 
 ## Acceptance criteria
 
-- [ ] The user has approved the layout
-- [ ] Light and dark at 1440, 820 and 390
-- [ ] `COVERAGE.md` and `index.html` list the new page and states
+- [x] The user has approved the layout (2027-01-02)
+- [x] Light and dark at 1440, 820 and 390
+- [x] `COVERAGE.md` and `index.html` list the new page and states
