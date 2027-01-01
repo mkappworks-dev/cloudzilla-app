@@ -122,6 +122,13 @@ func TestFormatNotifEmail_NewTypesHaveTheirOwnText(t *testing.T) {
 	}
 }
 
+func TestFormatNotifEmail_DeclinedDeletionPointsToTheAnswer(t *testing.T) {
+	_, body := formatNotifEmail(&model.Notification{Type: model.NotifDeletionDeclined, OwnerName: "o", RepoName: "r", SubjectURL: "/o/r/issues/4"}, "")
+	if !strings.Contains(body, "answer") {
+		t.Errorf("body:\n%s", body)
+	}
+}
+
 func TestSendNotification_FollowedNamesNoRepository(t *testing.T) {
 	s, sent := captureMail()
 	u := emailPrefsUser(func(u *model.User) { u.ID = 7 })

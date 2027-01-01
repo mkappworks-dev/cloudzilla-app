@@ -103,5 +103,8 @@ func (d DeletionDialogData) Goes() []string {
 	if d.Kind == model.ThreadKindPull {
 		return []string{"The text, comments, reviews and images", "Its workflow runs, with logs and artifacts", "Its notifications, feed entries and project cards"}
 	}
+	if d.Kind == model.ThreadKindDiscussion {
+		return []string{"The text, comments, reactions and images", "Its notifications and feed entries"}
+	}
 	return []string{"The text, comments, reactions and images", "Its notifications, feed entries and project cards"}
 }

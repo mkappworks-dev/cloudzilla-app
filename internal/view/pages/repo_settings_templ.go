@@ -3452,7 +3452,7 @@ func RepoSettings(data view.RepoSettingsData) templ.Component {
 								"type":                "submit",
 								"data-confirm-action": "true",
 								"data-confirm-title":  "Transfer ownership?",
-								"data-confirm-msg":    "A user must accept " + data.RepoName + " before it moves; an organization you own gets it at once. You keep owner access only if the new owner is you or an organization you own.",
+								"data-confirm-msg":    "A user must accept " + data.RepoName + " before it moves; an organization you own gets it at once. You keep owner access only if the new owner is you or an organization you own. Approved teams leave its contributions list. Bans stay, except on its new owners.",
 								"data-confirm-label":  "Transfer",
 								"data-confirm-danger": "true",
 							}).Render(templ.WithChildren(ctx, templ_7745c5c3_Var135), templ_7745c5c3_Buffer)

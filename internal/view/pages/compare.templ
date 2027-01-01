@@ -118,6 +118,9 @@ templ compareCreateRow(data view.ComparePageData) {
 					if data.CreateSignInURL != "" {
 						{ " " }
 						<a href={ templ.SafeURL(data.CreateSignInURL) } class="underline hover:text-foreground">Sign in</a>
+						if data.CreateNote == "" {
+							to open a pull request.
+						}
 					}
 				</span>
 			</p>

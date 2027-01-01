@@ -34,7 +34,7 @@ func (s *ReactionService) Toggle(ctx context.Context, repo *model.Repository, us
 	if !validEmoji(emoji) {
 		return false, fmt.Errorf("unsupported emoji: %s", emoji)
 	}
-	if err := s.contributions.CheckComment(ctx, repo, userID, model.CommentSubject{Kind: model.OnComment, ID: commentID}); err != nil {
+	if err := s.contributions.CheckReaction(ctx, repo, userID, model.CommentSubject{Kind: model.OnComment, ID: commentID}); err != nil {
 		return false, err
 	}
 	return s.store.Toggle(ctx, userID, commentID, emoji)
@@ -56,7 +56,7 @@ func (s *ReactionService) ToggleDiscussion(ctx context.Context, repo *model.Repo
 	if !validEmoji(emoji) {
 		return false, fmt.Errorf("unsupported emoji: %s", emoji)
 	}
-	if err := s.contributions.CheckComment(ctx, repo, userID, model.CommentSubject{Kind: model.OnDiscussion, ID: discussionID}); err != nil {
+	if err := s.contributions.CheckReaction(ctx, repo, userID, model.CommentSubject{Kind: model.OnDiscussion, ID: discussionID}); err != nil {
 		return false, err
 	}
 	return s.store.ToggleDiscussion(ctx, userID, discussionID, emoji)
@@ -74,7 +74,7 @@ func (s *ReactionService) ToggleReply(ctx context.Context, repo *model.Repositor
 	if !validEmoji(emoji) {
 		return false, fmt.Errorf("unsupported emoji: %s", emoji)
 	}
-	if err := s.contributions.CheckComment(ctx, repo, userID, model.CommentSubject{Kind: model.OnReply, ID: replyID}); err != nil {
+	if err := s.contributions.CheckReaction(ctx, repo, userID, model.CommentSubject{Kind: model.OnReply, ID: replyID}); err != nil {
 		return false, err
 	}
 	return s.store.ToggleReply(ctx, userID, replyID, emoji)

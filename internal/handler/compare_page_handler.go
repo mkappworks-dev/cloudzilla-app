@@ -113,8 +113,10 @@ func (h *Handler) PageCompare(w http.ResponseWriter, r *http.Request) {
 	}
 	if n := data.Refusal(model.ContributePulls); n.Refused() {
 		data.CreateNote, data.CreateSignInURL = n.Message, n.SignInURL
+	} else if viewer == nil {
+		data.CreateSignInURL = view.WithNext("/login", safeNextPath(r.URL.RequestURI()))
 	} else {
-		data.CreateURL, data.CreateNote = h.compareCreate(r, repo, head, viewer, base, headBranch)
+		data.CreateURL, data.CreateNote = h.compareCreate(r, repo, head, *viewer, base, headBranch)
 	}
 	if head.ID != repo.ID {
 		data.SwapURL = "/" + head.OwnerName + "/" + head.Name + "/compare/" + escapeRefPath(headBranch) + "..." + owner + "/" + repoName + ":" + escapeRefPath(base)
@@ -132,11 +134,8 @@ func (h *Handler) resolveCompareHead(r *http.Request, base *model.Repository, vi
 	return h.Services.Pull.ResolveCompareHead(r.Context(), base, viewer, owner, name)
 }
 
-func (h *Handler) compareCreate(r *http.Request, base, head *model.Repository, viewer *int64, baseBranch, headBranch string) (createURL, note string) {
-	if viewer == nil {
-		return "", "Sign in to open a pull request."
-	}
-	if head.ID != base.ID && !h.Services.Repo.CanWrite(r.Context(), head, *viewer) {
+func (h *Handler) compareCreate(r *http.Request, base, head *model.Repository, viewer int64, baseBranch, headBranch string) (createURL, note string) {
+	if head.ID != base.ID && !h.Services.Repo.CanWrite(r.Context(), head, viewer) {
 		return "", "Opening a pull request needs write access to " + head.OwnerName + "/" + head.Name + "."
 	}
 	q := url.Values{"base": {baseBranch}, "head": {headBranch}}

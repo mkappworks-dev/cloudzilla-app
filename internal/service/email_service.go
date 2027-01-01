@@ -406,7 +406,7 @@ func formatNotifEmail(n *model.Notification, base string) (subject, body string)
 		body = fmt.Sprintf("<p>An administrator of %s/%s deleted %s, as you asked.</p>", owner, repo, n.SubjectTitle)
 	case model.NotifDeletionDeclined:
 		subject = fmt.Sprintf("[%s/%s] Not deleted: %s", n.OwnerName, n.RepoName, n.SubjectTitle)
-		body = fmt.Sprintf("<p>An administrator of %s/%s declined your request to delete <a href=\"%s\">%s</a>.</p>",
+		body = fmt.Sprintf("<p>An administrator of %s/%s declined your request to delete <a href=\"%s\">%s</a>. If they wrote an answer, you can read it there.</p>",
 			owner, repo, n.SubjectURL, n.SubjectTitle)
 	case model.NotifFollowed:
 		subject = fmt.Sprintf("%s started following you", n.ActorName)

@@ -59,6 +59,9 @@ func TestBan_AWriterIsRefusedOnEveryWayToWrite(t *testing.T) {
 		if rr.Code < 400 {
 			t.Errorf("%s: %d", name, rr.Code)
 		}
+		if name == "new branch" && apiMessage(rr) != banned {
+			t.Errorf("%s says %q", name, apiMessage(rr))
+		}
 	}
 
 	p.passes("work")
