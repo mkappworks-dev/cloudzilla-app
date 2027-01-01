@@ -172,8 +172,12 @@ counting as viewed when the file changes again. A Pull request's marks belong to
 Compare stay in the browser.
 
 **Conflict resolution** — the one merge commit a writer makes on a Pull request's head branch, in the browser, to settle
-the files both branches changed. Its parents are the head, then the base. Not a merge of the Pull request itself, and
-not available for a Pull request from a fork.
+the files both branches changed. Its parents are the head, then the base. Not a merge of the Pull request itself. For a
+Pull request from a fork, it needs Edits by maintainers.
+
+**Edits by maintainers** — the access that a Pull request from a fork can give to people who can write to its base: they
+commit to its head branch, and to nothing else in the fork. Somebody who can manage the fork turns it on, and it ends
+when the Pull request closes. It is not a role on the fork.
 
 **Compare** — a read-only preview of what a head branch would add to a base branch, where the head may be in a fork of
 the base's repository. It creates nothing and copies nothing; a Pull request is the thing that does.

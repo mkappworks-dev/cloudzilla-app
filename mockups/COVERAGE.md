@@ -375,7 +375,8 @@ Some controls and forms have no behaviour. In particular:
   `gist_edit.html`, type a `.md` filename to get the Markdown tools back.
 - **Push rules on a commit.** The three file pages show the message pattern under the commit message, which the app does
   only when the repository has one. `edit_file.html` has a Protected path state: no Commit to, and Commit changes is
-  disabled. `pr.html#merge=push-rules` is the merge box of a fork's pull request that a push rule refuses.
+  disabled. Its Edit by a maintainer state is a fork's file, opened by somebody whom only edits by maintainers let in.
+  `pr.html#merge=push-rules` is the merge box of a fork's pull request that a push rule refuses.
 - **Mock-only state:** `commits.html#q=author:daisy+since:2026-05-09` filters the sample rows in the browser (any
   `author:`, `since:`, `until:`, `merges:only|hide` and text, with the bad-token notice for `since:march`).
   `#state=empty` and `#state=truncated` draw two states the app reaches only with a filtered search. In the first the
