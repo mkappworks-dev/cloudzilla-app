@@ -2,7 +2,7 @@
 
 Created: 2027-01-01
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04, 05
 
 Spec: [../spec.md](../spec.md)
@@ -14,4 +14,4 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] No doc says that the preview has no expanders, or that the commit page has its own controls
+- [x] No doc says that the preview has no expanders, or that the commit page has its own controls

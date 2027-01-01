@@ -2,7 +2,7 @@
 
 Created: 2027-01-01
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02, 03
 
 Spec: [../spec.md](../spec.md)
@@ -16,7 +16,7 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] A fork's head expands through the fork's route, and no object is copied into the base
-- [ ] A private fork and a private branch answer as missing ones do
-- [ ] A push that changes one viewed file reopens only that file
-- [ ] Light and dark at 1440, 820 and 390
+- [x] A fork's head expands through the fork's route, and no object is copied into the base
+- [x] A private fork and a private branch answer as missing ones do
+- [x] A push that changes one viewed file reopens only that file
+- [x] Light and dark at 1440, 820 and 390

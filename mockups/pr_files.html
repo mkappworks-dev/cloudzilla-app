@@ -206,6 +206,8 @@ git checkout daisy/oauth-scopes</pre><div class="absolute right-1.5 top-1.5"><bu
             <button type="button" id="diff-wrap-toggle" role="menuitemcheckbox" aria-checked="false" class="group flex w-full items-center gap-2.5 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden"><svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M3 12h15a3 3 0 010 6h-4M3 18h7"></path><polyline points="16 16 14 18 16 20"></polyline></svg>Wrap lines<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
             <button type="button" id="diff-ws-toggle" role="menuitemcheckbox" aria-checked="false" class="group flex w-full items-center gap-2.5 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden"><svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M17.94 17.94A10.07 10.07 0 0112 20C5 20 1 12 1 12a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24M1 1l22 22"></path></svg>Hide whitespace<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
             <button type="button" id="diff-comments-toggle" role="menuitemcheckbox" aria-checked="false" class="group flex w-full items-center gap-2.5 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden"><svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path></svg>Fold comments<svg class="ml-auto invisible group-aria-checked:visible" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><polyline points="20 6 9 17 4 12"></polyline></svg></button>
+            <div role="separator" class="h-px bg-border my-1"></div>
+            <button type="button" id="diff-collapse-all" role="menuitem" class="group flex w-full items-center gap-2.5 px-2 py-1.5 rounded-xs text-left hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-hidden"><svg class="shrink-0 text-muted-foreground" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><polyline points="7 15 12 20 17 15"></polyline><polyline points="7 9 12 4 17 9"></polyline></svg><span>Collapse all</span></button>
           </div>
         </div>
       </div>
@@ -1111,7 +1113,14 @@ Suggested change
       section.querySelector('.diff-file-body').classList.toggle('hidden', collapsed);
       section.querySelector('.diff-file-caret').style.transform = collapsed ? 'rotate(-90deg)' : '';
       section.querySelector('.diff-file-toggle').setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      collapseAll.querySelector('span').textContent = allCollapsed() ? 'Expand all' : 'Collapse all';
     }
+    var collapseAll = document.getElementById('diff-collapse-all');
+    function allCollapsed() { return !document.querySelector('.diff-file-body:not(.hidden)'); }
+    collapseAll.addEventListener('click', function () {
+      var on = !allCollapsed();
+      document.querySelectorAll('.diff-file').forEach(function (s) { setCollapsed(s, on); });
+    });
     document.querySelectorAll('.diff-file-header').forEach(function (h) {
       function toggle() {
         var s = h.closest('.diff-file');

@@ -2,7 +2,7 @@
 
 Created: 2027-01-01
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 01
 
 Spec: [../spec.md](../spec.md)
@@ -15,5 +15,5 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] The Files tab's HTML is the same before and after on one seeded pull request, except for "Collapse all"
-- [ ] Threads, folding, line ranges, Single file and the since-review views still work in a browser
+- [x] The Files tab's HTML is the same before and after on one seeded pull request, except for "Collapse all"
+- [x] Threads, folding, line ranges, Single file and the since-review views still work in a browser

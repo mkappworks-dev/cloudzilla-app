@@ -2,7 +2,7 @@
 
 Created: 2027-01-01
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02, 03
 
 Spec: [../spec.md](../spec.md)
@@ -17,8 +17,8 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] Ticks stored under `cz:commit-viewed:<sha>` before this change still show
-- [ ] Names work on expanded lines
-- [ ] A link to `#diff-N` opens its file
-- [ ] Without JavaScript every file is open
-- [ ] Light and dark at 1440, 820 and 390
+- [x] Ticks stored under `cz:commit-viewed:<sha>` before this change still show
+- [x] Names work on expanded lines
+- [x] A link to `#diff-N` opens its file
+- [x] Without JavaScript every file is open
+- [x] Light and dark at 1440, 820 and 390

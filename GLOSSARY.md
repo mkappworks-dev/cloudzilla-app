@@ -164,8 +164,9 @@ threads count towards a merge.
 
 **Outdated** — the state of a Review thread whose line was changed or removed by a later push. It stays readable.
 
-**Viewed** — a User's mark that they have read a file's changes in a Pull request. It stops counting as viewed when the
-file changes again.
+**Viewed** — a reader's mark that they have read a file's changes in a Pull request, a commit or a Compare. It stops
+counting as viewed when the file changes again. A Pull request's marks belong to the User. Those of a commit or a
+Compare stay in the browser.
 
 **Conflict resolution** — the one merge commit a writer makes on a Pull request's head branch, in the browser, to settle
 the files both branches changed. Its parents are the head, then the base. Not a merge of the Pull request itself, and

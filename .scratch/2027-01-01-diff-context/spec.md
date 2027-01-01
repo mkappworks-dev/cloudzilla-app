@@ -2,7 +2,7 @@
 
 Created: 2027-01-01
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Roadmap stream 18. Docs to read first: [code-browser](../../docs/code-browser.md), [pr-merge](../../docs/pr-merge.md),
 [private-branches](../../docs/private-branches.md), [code-navigation](../../docs/code-navigation.md).
