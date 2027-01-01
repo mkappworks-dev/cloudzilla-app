@@ -67,7 +67,18 @@ type FileDiff struct {
 	OldBlob   plumbing.Hash
 	NewBlob   plumbing.Hash
 	Since     *FileSince
-	oldText   string
+	// What .gitattributes says. Every line of the file is still here.
+	Generated bool
+	// DiffOff is "-diff" on a file that is text.
+	DiffOff bool
+	// Language is for the highlighter, as somebody pushed it.
+	Language string
+	oldText  string
+}
+
+// Marked tells whether .gitattributes wants the file's lines out of the way, when it has any.
+func (f FileDiff) Marked() bool {
+	return (f.Generated || f.DiffOff) && !f.IsBinary && len(f.Hunks) > 0
 }
 
 func (f FileDiff) DisplayPath() string {
@@ -92,6 +103,8 @@ type CommitDetail struct {
 	// DiffTooLarge leaves Files and the totals empty.
 	DiffTooLarge bool
 	Signature    SignatureResult
+	// Note is nil without one.
+	Note *CommitNote
 }
 
 func (s *CodeService) GetCommits(ctx context.Context, v RefView, ref string, page, pageSize int) (*CommitLog, error) {
@@ -154,24 +167,25 @@ func (s *CodeService) GetCommits(ctx context.Context, v RefView, ref string, pag
 	}, nil
 }
 
-// GetCommit returns a commit whose files have their counts but no lines, and no signature verdict: post-receive stats
-// call it per pushed commit. Pages use GetVerifiedCommit.
+// GetCommit returns a commit whose files have their counts but no lines, and no signature verdict, note or attributes: post-receive
+// stats call it per pushed commit. Pages use GetVerifiedCommit.
 func (s *CodeService) GetCommit(ctx context.Context, v RefView, sha string) (*CommitDetail, error) {
-	d, _, err := s.loadCommit(ctx, v, sha, countChanges)
+	d, _, err := s.loadCommit(ctx, v, sha, countChanges, false)
 	return d, err
 }
 
 func (s *CodeService) GetVerifiedCommit(ctx context.Context, v RefView, sha string) (*CommitDetail, error) {
-	d, c, err := s.loadCommit(ctx, v, sha, showChanges)
+	d, c, err := s.loadCommit(ctx, v, sha, showChanges, true)
 	if err != nil {
 		return nil, err
 	}
 	d.Signature = s.verifySignatures(ctx, []*object.Commit{c})[c.Hash]
+	d.Note = s.note(ctx, v, c.Hash)
 	return d, nil
 }
 
 func (s *CodeService) loadCommit(ctx context.Context, v RefView, sha string,
-	read func(context.Context, storer.EncodedObjectStorer, object.Changes) (*PRDiffResult, error)) (*CommitDetail, *object.Commit, error) {
+	read func(context.Context, storer.EncodedObjectStorer, object.Changes) (*PRDiffResult, error), mark bool) (*CommitDetail, *object.Commit, error) {
 	ctx, free := HoldDiffSlot(ctx)
 	defer free()
 	repo, err := s.openView(ctx, v)
@@ -219,6 +233,9 @@ func (s *CodeService) loadCommit(ctx context.Context, v RefView, sha string,
 		parent = parentHashes[0]
 	}
 	diff.from(parent, commit.Hash.String())
+	if mark {
+		markFiles(ctx, repo.Storer, commit.TreeHash, diff.Files)
+	}
 
 	return &CommitDetail{
 		Hash:         shortHash,

@@ -37,16 +37,20 @@ func NewDiffPage(owner, repoName string, files []service.FileDiff, symbols compo
 	return d
 }
 
-// WhyCollapsed is empty for a file that starts open.
-func (d DiffPage) WhyCollapsed(f service.FileDiff) string {
-	if d.Pull == nil && CollapseByDefault(f) {
-		return "Large diff"
+func (d DiffPage) StartsCollapsed(f service.FileDiff) bool {
+	if f.Marked() {
+		path := f.DisplayPath()
+		return d.Pull == nil || d.Pull.HiddenThreads[path] == 0 && !d.Pull.HasOpenThread(path)
 	}
-	return ""
+	return d.Large(f)
+}
+
+func (d DiffPage) Large(f service.FileDiff) bool {
+	return d.Pull == nil && !f.Marked() && CollapseByDefault(f)
 }
 
 func (d DiffPage) Expander(f service.FileDiff, layout, header string, gap DiffGap) DiffExpander {
-	e := DiffExpander{Layout: layout, Path: f.NewPath, Blob: f.NewBlob.String(), Header: header, Gap: gap}
+	e := DiffExpander{Layout: layout, Path: f.NewPath, Blob: f.NewBlob.String(), Language: f.Language, Header: header, Gap: gap}
 	if d.Pull == nil {
 		e.Endpoint = CommitDiffExpandEndpoint(d.Owner, d.RepoName, f.NewCommit)
 		return e

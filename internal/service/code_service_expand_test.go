@@ -56,7 +56,7 @@ func TestContextLines_NumbersBothSides(t *testing.T) {
 	t.Parallel()
 	svc, f := expandTestRepo(t)
 	// Between the hunks the new side runs one ahead of the old.
-	lines, err := svc.ContextLines(context.Background(), FullViewOf("alice", "expand"), "feature", "app.go", f.NewBlob.String(), 20, 22, 1)
+	lines, err := svc.ContextLines(context.Background(), FullViewOf("alice", "expand"), "feature", "app.go", f.NewBlob.String(), "", 20, 22, 1)
 	if err != nil {
 		t.Fatalf("ContextLines: %v", err)
 	}
@@ -82,16 +82,16 @@ func TestContextLines_NumbersBothSides(t *testing.T) {
 func TestContextLines_RefusesAStaleBlobAndLinesPastTheEnd(t *testing.T) {
 	t.Parallel()
 	svc, f := expandTestRepo(t)
-	if _, err := svc.ContextLines(context.Background(), FullViewOf("alice", "expand"), "feature", "app.go", f.OldBlob.String(), 1, 2, 0); !errors.Is(err, ErrDiffStale) {
+	if _, err := svc.ContextLines(context.Background(), FullViewOf("alice", "expand"), "feature", "app.go", f.OldBlob.String(), "", 1, 2, 0); !errors.Is(err, ErrDiffStale) {
 		t.Errorf("old blob: err = %v, want ErrDiffStale", err)
 	}
-	if _, err := svc.ContextLines(context.Background(), FullViewOf("alice", "expand"), "feature", "app.go", f.NewBlob.String(), 50, 52, 1); !errors.Is(err, ErrLineRange) {
+	if _, err := svc.ContextLines(context.Background(), FullViewOf("alice", "expand"), "feature", "app.go", f.NewBlob.String(), "", 50, 52, 1); !errors.Is(err, ErrLineRange) {
 		t.Errorf("past the end: err = %v, want ErrLineRange", err)
 	}
-	if _, err := svc.ContextLines(context.Background(), FullViewOf("alice", "expand"), "feature", "app.go", f.NewBlob.String(), 0, 2, 0); !errors.Is(err, ErrLineRange) {
+	if _, err := svc.ContextLines(context.Background(), FullViewOf("alice", "expand"), "feature", "app.go", f.NewBlob.String(), "", 0, 2, 0); !errors.Is(err, ErrLineRange) {
 		t.Errorf("line 0: err = %v, want ErrLineRange", err)
 	}
-	if _, err := svc.ContextLines(context.Background(), FullViewOf("alice", "expand"), "feature", "app.go", f.NewBlob.String(), 51, 51, 1); err != nil {
+	if _, err := svc.ContextLines(context.Background(), FullViewOf("alice", "expand"), "feature", "app.go", f.NewBlob.String(), "", 51, 51, 1); err != nil {
 		t.Errorf("last line: %v", err)
 	}
 }
@@ -100,7 +100,7 @@ func TestCommitContextLines_ReadsOnlyAFullCommitSHA(t *testing.T) {
 	t.Parallel()
 	svc, f := expandTestRepo(t)
 	read := func(sha string) error {
-		_, err := svc.CommitContextLines(context.Background(), FullViewOf("alice", "expand"), sha, "app.go", f.NewBlob.String(), 20, 22, 1)
+		_, err := svc.CommitContextLines(context.Background(), FullViewOf("alice", "expand"), sha, "app.go", f.NewBlob.String(), "", 20, 22, 1)
 		return err
 	}
 	if err := read(f.NewCommit); err != nil {
@@ -137,7 +137,7 @@ func TestContextLines_LargeFiles(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		_, err = svc.ContextLines(ctx, FullViewOf("alice", "large"), "main", path, file.Hash.String(), 1, 2, 0)
+		_, err = svc.ContextLines(ctx, FullViewOf("alice", "large"), "main", path, file.Hash.String(), "", 1, 2, 0)
 		return err
 	}
 

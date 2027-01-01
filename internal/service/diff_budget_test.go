@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -406,6 +407,15 @@ func TestHighlightDiffs_ReadsNothingOnceItsTimeIsOver(t *testing.T) {
 		if highlightWithin(highlight.NewBudget(1000, limit), repo, d.Files); st.blobs != want {
 			t.Errorf("with %v left: %d files read, want %d", limit, st.blobs, want)
 		}
+	}
+}
+
+func TestUnmarkedFirst(t *testing.T) {
+	t.Parallel()
+	hunks := []DiffHunk{{}}
+	got := UnmarkedFirst([]FileDiff{{Generated: true, Hunks: hunks}, {}, {DiffOff: true, Hunks: hunks}, {}})
+	if !slices.Equal(got, []int{1, 3, 0, 2}) {
+		t.Errorf("order %v", got)
 	}
 }
 

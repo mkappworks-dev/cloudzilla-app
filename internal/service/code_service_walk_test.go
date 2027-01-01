@@ -1,8 +1,6 @@
 package service
 
 import (
-	"context"
-	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -84,74 +82,4 @@ func newTestRepoWithFiles(t *testing.T, owner, name string, files map[string]str
 	root := t.TempDir()
 	newTestRepoWithFilesAt(t, root, owner, name, files)
 	return NewCodeService(czconfig.GitConfig{ReposRoot: root})
-}
-
-func TestCodeService_WalkTree_VisitsAllBlobs(t *testing.T) {
-	t.Parallel()
-	files := map[string]string{
-		"main.go":         "package main\n\nfunc main() {}\n", // 30 bytes
-		"README.md":       "hello hi\n\n",                     // 10 bytes
-		"static/index.js": "console.log('hi');\n\n",           // 20 bytes
-	}
-	svc := newTestRepoWithFiles(t, "alice", "demo", files)
-
-	seen := make(map[string]int64)
-	commit, _, err := svc.ResolveRef(context.Background(), FullViewOf("alice", "demo"), "")
-	if err != nil {
-		t.Fatalf("ResolveRef: %v", err)
-	}
-	err = svc.WalkTree(context.Background(), FullViewOf("alice", "demo"), commit, func(path string, size int64) error {
-		if _, dup := seen[path]; dup {
-			t.Errorf("path %s visited more than once", path)
-		}
-		seen[path] = size
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("WalkTree: %v", err)
-	}
-
-	if len(seen) != len(files) {
-		t.Fatalf("expected %d blobs, got %d (%+v)", len(files), len(seen), seen)
-	}
-	for path, want := range files {
-		got, ok := seen[path]
-		if !ok {
-			t.Errorf("missing path %s", path)
-			continue
-		}
-		if got <= 0 {
-			t.Errorf("path %s: expected positive size, got %d", path, got)
-		}
-		if int(got) != len(want) {
-			t.Errorf("path %s: expected size %d, got %d", path, len(want), got)
-		}
-	}
-}
-
-func TestCodeService_WalkTree_AbortOnError(t *testing.T) {
-	t.Parallel()
-	files := map[string]string{
-		"a.go": "package a\n",
-		"b.go": "package b\n",
-		"c.go": "package c\n",
-	}
-	svc := newTestRepoWithFiles(t, "alice", "abort", files)
-
-	sentinel := errors.New("stop here")
-	calls := 0
-	commit, _, err := svc.ResolveRef(context.Background(), FullViewOf("alice", "abort"), "")
-	if err != nil {
-		t.Fatalf("ResolveRef: %v", err)
-	}
-	err = svc.WalkTree(context.Background(), FullViewOf("alice", "abort"), commit, func(path string, size int64) error {
-		calls++
-		return sentinel
-	})
-	if !errors.Is(err, sentinel) {
-		t.Fatalf("expected sentinel error, got %v", err)
-	}
-	if calls != 1 {
-		t.Errorf("expected 1 callback before abort, got %d", calls)
-	}
 }

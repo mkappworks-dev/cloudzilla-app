@@ -21,10 +21,7 @@ const (
 )
 
 templ diffView(d view.DiffPage) {
-	<noscript><style>#diff-files-outline, #diff-files-body { display: block !important; }</style></noscript>
-	if d.Pull == nil {
-		<noscript><style>.diff-file-body { display: block !important; }</style></noscript>
-	}
+	<noscript><style>#diff-files-outline, #diff-files-body, .diff-file-body { display: block !important; }</style></noscript>
 	<div id="diff-root" data-view="unified" data-only?={ diffOnlySince(d) } data-narrow?={ d.Pull != nil && d.Pull.Show == view.NewChanges } data-old?={ d.Pull != nil && d.Pull.Range.Old() } { diffRootAttrs(d)... } class="in-data-wide:mx-[calc(50%-50vw+1.5rem)] grid lg:grid-cols-[280px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] gap-4 max-sm:gap-3">
 		if d.Pull != nil {
 			<script>
@@ -174,19 +171,19 @@ templ diffViewedTotals(files int) {
 
 templ diffCard(d view.DiffPage, i int, f service.FileDiff) {
 	{{ viewState := diffViewState(d, f) }}
-	{{ collapsedBy := d.WhyCollapsed(f) }}
-	{{ collapsed := viewState == "viewed" || collapsedBy != "" }}
+	{{ collapsed := viewState == "viewed" || d.StartsCollapsed(f) }}
 	<section id={ "diff-" + strconv.Itoa(i) } class="diff-file border border-border bg-card rounded-md overflow-hidden scroll-mt-16" data-path={ f.DisplayPath() } data-view-state={ viewState } data-active?={ i == 0 } data-since?={ i < len(d.Tree) && d.Tree[i].Since } { diffMarkAttrs(d, f)... } { d.Symbols.Attrs(f)... }>
 		<header id={ components.FileAnchorID(f.DisplayPath()) } class="diff-file-header px-3 py-2 border-b border-border bg-muted/40 flex items-center gap-2 max-sm:flex-wrap max-sm:gap-y-1.5 text-[12.5px] cursor-pointer select-none">
 			<button type="button" class="diff-file-toggle flex items-center gap-2 min-w-0 max-sm:w-full text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" aria-expanded={ strconv.FormatBool(!collapsed) }>
 				<svg class="diff-file-caret shrink-0 text-muted-foreground transition-transform" style={ templ.SafeCSS(diffCaretStyle(collapsed)) } width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
 				<span class={ "font-mono font-medium truncate min-w-0 [direction:rtl]", templ.KV("text-muted-foreground", viewState == "viewed") } { diffNameAttrs(d, f)... }><bdi>{ diffName(d, f) }</bdi></span>
 			</button>
+			@components.DiffMark(f)
 			if d.Pull != nil {
 				@prFileBadges(*d.Pull, f)
 			}
-			if collapsedBy != "" {
-				<span class="shrink-0 text-[12px] text-muted-foreground">{ collapsedBy }<span class="max-sm:hidden">{ " · " + components.Thousands(f.Added+f.Deleted) + " lines" }</span></span>
+			if d.Large(f) {
+				<span class="shrink-0 text-[12px] text-muted-foreground">Large diff<span class="max-sm:hidden">{ " · " + components.Thousands(f.Added+f.Deleted) + " lines" }</span></span>
 			}
 			if diffTracksViews(d) {
 				<span class={ "diff-changed-pill shrink-0 items-center whitespace-nowrap h-[22px] px-2 rounded-full border text-xs font-medium max-sm:size-2 max-sm:p-0 max-sm:border-0", components.BadgeColorClass(components.BadgeChanged), templ.KV("hidden", viewState != "changed"), templ.KV("inline-flex", viewState == "changed") }><span class="max-sm:sr-only">Changed since you viewed</span></span>

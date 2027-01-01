@@ -67,6 +67,8 @@ func newLeakWorld(t *testing.T) *leakWorld {
 	r.invited.git("cherry-pick", w.sha)
 	w.sha = r.invited.git("rev-parse", "HEAD")
 	r.invited.git("push", "-q", "-f", "origin", leakBranch)
+	r.invited.git("notes", "add", "-m", hiddenMarker, w.sha)
+	r.invited.git("push", "-q", "origin", "refs/notes/commits")
 	number := p.openPull(leakBranch, "below", p.invited)
 	pull := p.pull(number)
 	_, w.job = r.runOf("refs/heads/" + leakBranch)

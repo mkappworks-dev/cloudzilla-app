@@ -73,7 +73,7 @@ func TestCommit_LargeFileRendersCollapsedAndSaysWhy(t *testing.T) {
 	if !strings.Contains(large, `aria-expanded="false"`) || !strings.Contains(large, `class="diff-file-body hidden"`) || !strings.Contains(large, "Large diff<span") || !strings.Contains(large, "1,204 lines") {
 		t.Errorf("a 1,204-line file must render collapsed and say why:\n%s", large)
 	}
-	if !strings.Contains(out, `<noscript><style>.diff-file-body { display: block !important; }</style></noscript>`) {
+	if !strings.Contains(out, `.diff-file-body { display: block !important; }</style></noscript>`) {
 		t.Errorf("without JavaScript a collapsed file can't be opened")
 	}
 }

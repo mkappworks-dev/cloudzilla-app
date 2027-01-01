@@ -48,12 +48,11 @@ func treeOf(t *testing.T, st storage.Storer, files map[string]string) plumbing.H
 	tree := &object.Tree{}
 	dirs := map[string]map[string]string{}
 	for path, content := range files {
-		dir, rest := filepath.Split(path)
-		if dir == "" {
-			tree.Entries = append(tree.Entries, object.TreeEntry{Name: rest, Mode: filemode.Regular, Hash: putBlob(t, st, content)})
+		dir, rest, deeper := strings.Cut(path, "/")
+		if !deeper {
+			tree.Entries = append(tree.Entries, object.TreeEntry{Name: path, Mode: filemode.Regular, Hash: putBlob(t, st, content)})
 			continue
 		}
-		dir = filepath.Clean(dir)
 		if dirs[dir] == nil {
 			dirs[dir] = map[string]string{}
 		}

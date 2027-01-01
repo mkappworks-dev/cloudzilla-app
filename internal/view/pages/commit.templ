@@ -3,12 +3,33 @@ package pages
 import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/components"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
+
+templ commitNote(note *service.CommitNote) {
+	<section class="rounded-md border border-border bg-card" aria-labelledby="note-heading">
+		<header class="px-4 py-3 border-b border-border flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+			<h2 id="note-heading" class="font-mono text-xs text-muted-foreground uppercase tracking-wider">Note</h2>
+			<code class="font-mono text-[12px] text-muted-foreground">refs/notes/commits</code>
+		</header>
+		if note.Binary {
+			<p class="p-4 text-sm text-muted-foreground">This note is binary.</p>
+		} else if note.Text == "" {
+			<p class="p-4 text-sm text-muted-foreground">This note is too large to show here.</p>
+		} else {
+			<pre class="p-4 text-sm text-foreground whitespace-pre-wrap wrap-anywhere font-sans">{ note.Text }</pre>
+			if note.Cut {
+				<p class="px-4 pb-4 text-sm text-muted-foreground">Only the start of this note is shown. Fetch <code class="font-mono text-[12px]">refs/notes/commits</code> with git to read it all.</p>
+			}
+		}
+		<p class="border-t border-border px-4 py-2 text-[12px] text-muted-foreground">Added after the commit. Anyone who can push here can change it, and the commit’s signature doesn’t cover it.</p>
+	</section>
+}
 
 templ Commit(data view.CommitData) {
 	@layout.Base(data.BasePage, data.Commit.Hash+" · "+data.Owner+"/"+data.RepoName) {
@@ -60,6 +81,10 @@ templ Commit(data view.CommitData) {
 					@commitChecks(data.Statuses)
 				</div>
 			</section>
+
+			if data.Commit.Note != nil {
+				@commitNote(data.Commit.Note)
+			}
 
 			if data.Commit.DiffTooLarge {
 				@components.EmptyState("This commit changes too much to show here. Fetch it with git to see its changes.")

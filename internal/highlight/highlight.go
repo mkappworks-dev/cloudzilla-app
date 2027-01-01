@@ -102,8 +102,12 @@ func (b *Budget) Over() bool {
 	return b.bytes <= 0 || !now().Before(b.deadline)
 }
 
-func LinesWithin(b *Budget, filename, src string) []template.HTML {
-	lexer := fileLexer(filename, src)
+// A lang that no lexer has leaves the choice to filename.
+func LinesWithin(b *Budget, lang, filename, src string) []template.HTML {
+	lexer := blockLexer(lang, filename, src)
+	if lexer == nil && lang != "" {
+		lexer = fileLexer(filename, src)
+	}
 	deadline, ok := b.charge(lexer, src)
 	if !ok {
 		return nil

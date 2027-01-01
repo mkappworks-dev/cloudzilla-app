@@ -105,20 +105,20 @@ func TestLines_GivesUpPastTheDeadline(t *testing.T) {
 func TestLinesWithin_StopsAtTheByteBudget(t *testing.T) {
 	src := "package main\n\nvar x = 1\n" // 24 bytes
 	b := NewBudget(40, time.Minute)
-	if got := LinesWithin(b, "a.go", src); got == nil {
+	if got := LinesWithin(b, "", "a.go", src); got == nil {
 		t.Fatal("first file = nil, want highlighted")
 	}
-	if got := LinesWithin(b, "b.go", src); got != nil {
+	if got := LinesWithin(b, "", "b.go", src); got != nil {
 		t.Error("second file highlighted past the budget, want nil")
 	}
 }
 
 func TestLinesWithin_DoesNotChargePlainFiles(t *testing.T) {
 	b := NewBudget(30, time.Minute)
-	if got := LinesWithin(b, "notes.txt", strings.Repeat("x", 20)); got != nil {
+	if got := LinesWithin(b, "", "notes.txt", strings.Repeat("x", 20)); got != nil {
 		t.Fatalf("plain file highlighted: %q", got)
 	}
-	if got := LinesWithin(b, "a.go", "package main\n\nvar x = 1\n"); got == nil {
+	if got := LinesWithin(b, "", "a.go", "package main\n\nvar x = 1\n"); got == nil {
 		t.Error("Go file = nil, want highlighted: the plain file should not use the budget")
 	}
 }
@@ -284,10 +284,10 @@ func TestLines_MergesAdjacentRunsOfTheSameClass(t *testing.T) {
 func TestLinesWithin_DoesNotChargeSourcesOverMaxBytes(t *testing.T) {
 	big := "package main\n" + strings.Repeat("// x\n", MaxBytes/5)
 	b := NewBudget(len(big), time.Minute)
-	if got := LinesWithin(b, "big.go", big); got != nil {
+	if got := LinesWithin(b, "", "big.go", big); got != nil {
 		t.Fatal("source over MaxBytes highlighted, want nil")
 	}
-	if got := LinesWithin(b, "a.go", "package main\n\nvar x = 1\n"); got == nil {
+	if got := LinesWithin(b, "", "a.go", "package main\n\nvar x = 1\n"); got == nil {
 		t.Error("Go file = nil, want highlighted: an unhighlighted source should not use the budget")
 	}
 }

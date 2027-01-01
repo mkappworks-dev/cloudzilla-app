@@ -39,6 +39,7 @@
       if (a.hash === '#' + section.id) a.setAttribute('aria-current', 'true');
       else a.removeAttribute('aria-current');
     });
+    if (single() && section.dataset.viewState !== 'viewed') setCollapsed(section, false);
     showNav();
   }
 
@@ -128,8 +129,9 @@
     var ticked = marks();
     files().forEach(function (section) {
       if (!ticked.has(section.dataset.mark) || !section.querySelector('.diff-viewed-box')) return;
-      var blobs = ticked.get(section.dataset.mark);
-      paintView(section, blobs && blobs !== section.dataset.blobs ? 'changed' : 'viewed');
+      var blobs = ticked.get(section.dataset.mark), changed = blobs && blobs !== section.dataset.blobs, folded = isCollapsed(section);
+      paintView(section, changed ? 'changed' : 'viewed');
+      if (changed) fold(section, folded);
     });
     countViewed();
     if (ticked.size) keep(ticked);
@@ -158,7 +160,7 @@
   function setSingle(on) {
     root().toggleAttribute('data-single', on);
     press('diff-single-file', on);
-    showNav();
+    setActive(active());
   }
   function setWrap(on) {
     root().classList.toggle('wrap-lines', on);
