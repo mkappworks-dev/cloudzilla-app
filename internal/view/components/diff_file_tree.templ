@@ -4,10 +4,14 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 )
 
 type DiffFileTreeItem struct {
 	Path       string
+	// Title is the full name of a renamed file, old path included. Empty means Path.
+	Title      string
 	Anchor     string
 	Added      int
 	Deleted    int
@@ -17,6 +21,35 @@ type DiffFileTreeItem struct {
 	View     string
 	Conflict bool
 	Since bool
+}
+
+// DiffTreeItems gives each file the anchor "diff-N", which its card in the page must have.
+func DiffTreeItems(files []service.FileDiff) []DiffFileTreeItem {
+	items := make([]DiffFileTreeItem, len(files))
+	for i, f := range files {
+		items[i] = DiffFileTreeItem{
+			Path:    f.DisplayPath(),
+			Anchor:  fmt.Sprintf("diff-%d", i),
+			Added:   f.Added,
+			Deleted: f.Deleted,
+			Kind:    diffFileKind(f),
+		}
+	}
+	return items
+}
+
+func diffFileKind(f service.FileDiff) string {
+	switch {
+	case f.Since != nil && f.Since.Dropped:
+		return "dropped"
+	case f.IsNew:
+		return "added"
+	case f.IsDelete:
+		return "deleted"
+	case f.OldPath != f.NewPath:
+		return "renamed"
+	}
+	return "modified"
 }
 
 type diffTreeNode struct {

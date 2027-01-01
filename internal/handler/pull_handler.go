@@ -19,7 +19,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view"
-	"github.com/mkappworks-dev/cloudzilla-app/internal/view/fragments"
 )
 
 const crossRepoUpdateMessage = "the head branch is in another repository: update it there"
@@ -909,9 +908,6 @@ func (h *Handler) hidePullHead(r *http.Request, pr *model.PullRequest) {
 	h.Services.Pull.HideUnreadableHead(r.Context(), pr, viewerID)
 }
 
-// Bounds one expand request; "Show all" asks for a whole gap of any size.
-const maxExpandGap = 100_000
-
 func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request) {
 	owner := chi.URLParam(r, "owner")
 	repoName := chi.URLParam(r, "repo")
@@ -928,15 +924,8 @@ func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusBadRequest, "invalid pull number")
 		return
 	}
-	q := r.URL.Query()
-	from, errFrom := strconv.Atoi(q.Get("from"))
-	to, errTo := strconv.Atoi(q.Get("to"))
-	delta, errDelta := strconv.Atoi(q.Get("delta"))
-	dir, layout, path, blob := q.Get("dir"), q.Get("layout"), q.Get("path"), q.Get("blob")
-	if errFrom != nil || errTo != nil || errDelta != nil || from < 1 || to < from || to-from >= maxExpandGap ||
-		(dir != "up" && dir != "down" && dir != "all") || (layout != "unified" && layout != "split") ||
-		path == "" || !plumbing.IsHash(blob) {
-		writeError(w, http.StatusBadRequest, "invalid expand request")
+	e, dir, ok := parseDiffExpand(w, r)
+	if !ok {
 		return
 	}
 
@@ -952,7 +941,7 @@ func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	at := q.Get("at")
+	at := r.URL.Query().Get("at")
 	if at != "" {
 		base, _, _ := pullDiffRefs(pull)
 		commits, err := h.Services.Code.PullCommitsUnverified(r.Context(), refs, base, head)
@@ -963,52 +952,8 @@ func (h *Handler) PullDiffExpandFragment(w http.ResponseWriter, r *http.Request)
 		head = at
 	}
 
-	e := view.DiffExpander{
-		At:       at,
-		Endpoint: view.PullDiffExpandEndpoint(owner, repoName, number),
-		Layout:   layout,
-		Path:     path,
-		Blob:     blob,
-		Header:   q.Get("header"),
-		Gap:      view.DiffGap{From: from, To: to, Delta: delta},
-		Detached: q.Get("detached") == "1",
-		// Set only by a row that was itself the remainder of a partial click, so its "all" button keeps that key.
-		FocusDir: q.Get("fdir"),
-	}
-	if e.FocusDir != "up" && e.FocusDir != "down" {
-		e.FocusDir = ""
-	}
-	clicked := e.FocusKey(dir)
-	shown, rest := e.Gap.Split(dir)
-	lines, err := h.Services.Code.ContextLines(r.Context(), refs, head, path, blob, shown.From, shown.To, delta)
-	switch {
-	case errors.Is(err, service.ErrDiffStale):
-		writeError(w, http.StatusConflict, "This file changed since the page loaded. Reload to see the latest diff.")
-		return
-	case errors.Is(err, service.ErrLineRange):
-		writeError(w, http.StatusBadRequest, "invalid expand request")
-		return
-	case err != nil:
-		slog.Warn("pull diff expand: read lines failed", "owner", owner, "repo", repoName, "pull_number", number, "path", path, "error", err)
-		writeError(w, http.StatusNotFound, "file not found")
-		return
-	}
-
-	data := view.DiffExpansion{Layout: layout, Lines: lines}
-	if rest.Len() == 0 {
-		data.FocusKey = clicked
-	} else {
-		e.Gap = rest
-		e.FocusDir = ""
-		if rest.Len() <= view.DiffExpandStep {
-			e.FocusDir = dir
-		}
-		if dir == "up" {
-			e.Detached = true
-			data.Above = &e
-		} else {
-			data.Below = &e
-		}
-	}
-	h.render(w, r, fragments.DiffExpansion(data))
+	e.At, e.Endpoint = at, view.PullDiffExpandEndpoint(owner, repoName, number)
+	h.expandDiff(w, r, e, dir, func(ctx context.Context, gap view.DiffGap) ([]service.DiffLine, error) {
+		return h.Services.Code.ContextLines(ctx, refs, head, e.Path, e.Blob, gap.From, gap.To, gap.Delta)
+	})
 }
