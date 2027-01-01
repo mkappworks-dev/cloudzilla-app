@@ -252,3 +252,57 @@ func TestMaintainerCommits_FileEditor(t *testing.T) {
 		t.Errorf("Runs in the fork: %d", n)
 	}
 }
+
+func TestMaintainerCommits_RevertAndCherryPickStayOutOfTheFork(t *testing.T) {
+	testutil.Parallel(t)
+	for _, private := range []bool{false, true} {
+		m := newMaintained(t, private)
+		m.allow()
+		sha := m.pushed("more.txt", "x\n")
+		before := len(m.branches(m.fork))
+		refusal := map[bool]int{false: http.StatusForbidden, true: http.StatusNotFound}[private]
+		for _, action := range []string{"revert", "cherry-pick"} {
+			for _, target := range []string{"topic", "main"} {
+				rr := m.send(http.MethodPost, m.fork.api("/commits/%s/%s", sha, action), map[string]any{"base_branch": target}, m.stranger)
+				m.want(rr, refusal, action+" onto "+target)
+			}
+		}
+		if got := len(m.branches(m.fork)); got != before {
+			t.Errorf("the fork has %d branches, had %d", got, before)
+		}
+	}
+}
+
+func TestMaintainerSwitch_ARevertHasNone(t *testing.T) {
+	testutil.Parallel(t)
+	m := newMaintained(t, false)
+	m.allow()
+	m.want(m.merge(m.number, "squash", false, m.stranger), http.StatusOK, "merge")
+	testutil.WaitForBackground(t)
+	pr := m.opened("revert", m.send(http.MethodPost, m.api("/pulls/%d/revert", m.number), map[string]any{}, m.stranger))
+	testutil.WaitForBackground(t)
+	if got := m.pull(pr.Number); got.CrossRepo || got.MaintainerEditsBy != nil {
+		t.Errorf("the revert is from a fork: %v, switched on by %v", got.CrossRepo, got.MaintainerEditsBy)
+	}
+	m.want(m.send(http.MethodPatch, m.api("/pulls/%d", pr.Number), map[string]any{"allow_maintainer_edits": true}, m.stranger), http.StatusUnprocessableEntity, "the switch of a revert")
+	if body := m.get(m.path+"/pulls/"+strconv.Itoa(pr.Number), m.stranger).Body.String(); strings.Contains(body, "Edits by maintainers") {
+		t.Error("the revert's page has the switch")
+	}
+}
+
+func (m *maintained) branches(r *privateRepo) []string {
+	m.t.Helper()
+	git, err := gogit.PlainOpen(m.gitDir(r.repo))
+	if err != nil {
+		m.t.Fatal(err)
+	}
+	refs, err := git.Branches()
+	if err != nil {
+		m.t.Fatal(err)
+	}
+	var out []string
+	if err := refs.ForEach(func(ref *plumbing.Reference) error { out = append(out, ref.Name().Short()); return nil }); err != nil {
+		m.t.Fatal(err)
+	}
+	return out
+}
