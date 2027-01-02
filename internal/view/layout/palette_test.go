@@ -72,3 +72,21 @@ func TestBase_PaletteSetupPendingHasNone(t *testing.T) {
 		t.Errorf("setup-pending page renders the palette")
 	}
 }
+
+func TestBase_PaletteSectionsStaySmall(t *testing.T) {
+	const limit = 8 << 10
+	html := renderBase(t, view.BasePage{
+		CurrentUser: &middleware.Claims{UserID: 7, Username: "alice", IsSuperadmin: true},
+		AdminMode:   &view.AdminModeInfo{}, CIEnabled: true, OwnerContext: "acme", OwnerIsOrg: true,
+		RepoSubnav: &view.RepoSubnavInfo{OwnerName: "acme", RepoName: "app", CanWrite: true, CanManage: true, IsMirror: true},
+	})
+	_, rest, ok := strings.Cut(html, `data-palette-sections`)
+	if !ok {
+		t.Fatal("no palette sections")
+	}
+	sections, _, _ := strings.Cut(rest, "</dialog>")
+	if len(sections) > limit {
+		t.Errorf("palette sections take %d bytes of every page, limit %d", len(sections), limit)
+	}
+	t.Logf("%d bytes", len(sections))
+}

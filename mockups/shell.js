@@ -745,6 +745,83 @@
     }
     commands.push(['cmd', 'Toggle theme', '#theme', '⌘⇧L', 'settings']);
 
+    // 'Label|link|other names', as internal/view/sections.go lists them.
+    var SECTIONS = [
+      ['Repository settings', 'settings.html', repoTab && !anon && !viewing, [
+        'General|#general|description, homepage, website, default branch', 'Repository name|#rename|rename',
+        'Settings file|#settings-file|import, export, JSON, copy settings', 'Access|#access|features, issues, discussions, projects, wiki, code navigation',
+        'Pull requests|#pull-requests|merge, squash, rebase, fast-forward, delete branch',
+        'Collaborators|#collaborators|members, people, teams, permissions, invite, share',
+        'Contributions|#contributions|contributors, who can contribute, limits, approve, block, ban', 'Deploy keys|#deploy-keys|SSH key',
+        'Labels|#labels|issue labels', 'Branch protection|#branches|protected branches, branch rules, required reviews, status checks, merge queue',
+        'Tag protection|#tags|protected tags, tag rules', 'Push rules|#push-rules|commit message, file size',
+        'Webhooks|#webhooks|hooks, integrations, events', 'Push mirrors|#push-mirrors|backup, sync, replicate',
+        'Secret scanning|#secret-scanning|leaked secrets, push protection, credentials, custom rules', 'CI/CD|#ci|actions, workflows, pipelines',
+        'CI/CD secrets|repo_settings_ci.html|variables, environment variables, tokens', 'Environments|repo_settings_ci.html|deployments, staging, production',
+        'Caches|repo_settings_ci.html|CI cache, clear cache', 'Runners|#runners|build machines, agents',
+        'Template|#template|template repository, starter', 'Visibility|#visibility|public, private', 'Archive|#archive|unarchive, read-only',
+        'Transfer ownership|#transfer|move, new owner', 'Delete repository|#delete|remove']],
+      ['Security', '', repoTab && !anon && !viewing, ['Secret alerts|security_secrets.html|leaked secrets, credentials',
+        'Secret scanning rules|security_rules.html|push protection']],
+      ['Insights', '', repoTab, ['Pulse|pulse.html|activity, statistics', 'Contributors|contributors.html|authors, commits, graphs',
+        'Dependencies|dependencies.html|packages, libraries']],
+      ['Organization settings', 'org_settings.html', ORGS[owner] && !anon, [
+        'General|#general|description, avatar, display name', 'Organization name|#rename|rename',
+        'Repository defaults|#repo-defaults|base permissions, default branch, visibility', 'Webhooks|#webhooks|hooks, integrations, events',
+        'CI/CD|#ci|actions, secrets, variables, runners', 'Packages|#packages|registry, containers, storage', 'Audit log|#audit|history, events, activity',
+        'Transfer ownership|#transfer|new owner', 'Delete organization|#delete|remove']],
+      ['Organization', '', ORGS[owner] && !anon, ['People|org_profile.html?tab=people|members, invite, roles, owners', 'Teams|org_profile.html?tab=teams|groups']],
+      ['Account settings', 'account_settings.html', !anon, [
+        'Profile|#profile|name, bio, avatar, picture, company, location', 'Username|#username|rename, handle',
+        'Email|#email|addresses, verify, private email, noreply', 'Appearance|#appearance|theme, dark mode, light mode, code colors, syntax highlighting',
+        'Keyboard shortcuts|#keyboard|hotkeys, keys', 'Notifications|#notifications|email notifications, digest, alerts',
+        'Saved replies|#saved-replies|canned responses, templates', 'Security|#security|sign-in', 'Password|#password|change password',
+        'Two-factor authentication|#two-factor|2FA, TOTP, MFA, two-step, authenticator, backup codes',
+        'Passkeys|#passkeys|WebAuthn, fingerprint, security key, Touch ID', 'Connected accounts|#connected-accounts|Google, OAuth, social sign-in',
+        'Sessions|#sessions|devices, sign out, log out', 'SSH keys|#ssh-keys|public key', 'Signing keys|#signing-keys|GPG, PGP, signed commits, verified',
+        'Access tokens|#tokens|personal access token, PAT, API key', 'OAuth apps|#oauth-apps|applications, authorized apps, integrations',
+        'Packages|#packages|registry, containers, storage', 'Export your data|#export|download, backup, GDPR', 'Delete account|#delete|close account, remove']],
+      ['Admin', 'admin_settings.html', !anon, [
+        'Instance settings|#instance-settings|admin settings, sign-up, registration, feature flags', 'Invitations|#invitations|invite users',
+        'Terms of service|#terms|legal, policy', 'Recovery contact|#recovery-contact|support, forgotten password',
+        'Commit signing|#commit-signing|GPG, signed commits, verified', 'Email verification|#email-verification|verify email',
+        'Users|admin_users.html|accounts, members, suspend, superadmin', 'Repositories|admin_repositories.html|all repositories',
+        'Organizations|admin_organizations.html|all organizations', 'Audit log|audit_log.html|history, events',
+        'Single sign-on|sso_settings.html|SSO, sign-in, identity provider', 'LDAP|sso_settings.html#ldap|Active Directory, directory',
+        'SAML 2.0|sso_settings.html#saml|Okta, Entra, identity provider', 'SCIM|sso_settings.html#scim|provisioning',
+        'Group mapping|sso_settings.html#groups|SSO groups, roles', 'Access policies|admin_access_policies.html|IP allowlist, network, firewall',
+        'Mirrors|admin_mirrors.html|sync', 'Runners|admin_runners.html|CI, build machines',
+        'Secret scanning|admin_secret_scanning.html|leaked secrets, push protection, custom rules', 'Admin mode|admin_mode.html|sudo, elevate']],
+    ];
+    function words(text) { return text.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean); }
+    var sections = [];
+    SECTIONS.forEach(function (place) {
+      if (!place[2]) return;
+      place[3].forEach(function (line) {
+        var f = line.split('|');
+        sections.push({ row: ['cmd', f[0], f[1][0] === '#' ? place[1] + f[1] : f[1], place[0], 'settings'], label: words(f[0]), also: words(f[2]), place: words(place[0]),
+          scope: /^Org/.test(place[0]) ? owner : /^(Acc|Adm)/.test(place[0]) ? '' : owner + '/' + repo });
+      });
+    });
+    var MAX_SECTIONS = 5;
+    // Every typed word must start a word of the row, and one of them a word of its label or other names.
+    function sectionRows(t, all) {
+      var typed = words(t);
+      if (!typed.some(function (w) { return w.length >= 2; })) return [];
+      function starts(list) { return function (w) { return list.some(function (x) { return x.indexOf(w) === 0; }); }; }
+      var byLabel = [], byOther = [];
+      var scope = scopes[level];
+      sections.forEach(function (s) {
+        // Tab can move the scope to another repository, whose settings the page doesn't list.
+        if (scope && s.scope && s.scope !== scope && s.scope.indexOf(scope + '/') && scope.indexOf(s.scope + '/')) return;
+        if (!typed.every(starts(s.label.concat(s.also, s.place)))) return;
+        if (typed.some(starts(s.label))) byLabel.push(s.row);
+        else if (typed.some(starts(s.also))) byOther.push(s.row);
+      });
+      var rows = byLabel.concat(byOther);
+      return all ? rows : rows.slice(0, MAX_SECTIONS);
+    }
+
     var scopes = [''];
     if (repoTab) scopes = ['', owner, owner + '/' + repo];
     else if (owner !== me) scopes = ['', owner];
@@ -790,7 +867,7 @@
       var v = input.value, p = v && '>#@/'.indexOf(v[0]) !== -1 ? v[0] : '', t = v.slice(p.length).trim().toLowerCase();
       var num = /^\d+$/.test(t);
       var items = PAL.items.filter(function (r) { return inScope(r) && (num ? r[3] === '#' + t : has(r, t)); });
-      if (p === '>') return [['Pages', commands.filter(function (r) { return has(r, t); })]];
+      if (p === '>') return [['Settings', sectionRows(t, true)], ['Pages', commands.filter(function (r) { return has(r, t); })]];
       if (p === '#') return [['Issues and pull requests', items]];
       if (p === '@') return [['People', PAL.people.filter(function (r) { return has(r, t); })]];
       if (p === '/') return level === 2 ? [['Files in ' + scopes[2], PAL.files.filter(function (r) { return fuzzy(r[1], t); })]] : [];
@@ -804,6 +881,7 @@
         g.unshift(['Issues and pull requests', items], ['Repositories', PAL.repos.filter(function (r) { return has(r, t); })],
           ['People', PAL.people.filter(function (r) { return has(r, t); })]);
       }
+      g.unshift(['Settings', sectionRows(t)]);
       return g;
     }
     // Shortens the list to end on a whole row, so the footer never cuts one in half.
@@ -887,7 +965,10 @@
     function open(opt, newTab) {
       if (!opt) return;
       if (opt.getAttribute('href') === '#theme') { dlg.close(); document.getElementById('theme-toggle').click(); return; }
-      if (newTab) window.open(opt.href, '_blank'); else location.href = opt.href;
+      if (newTab) { window.open(opt.href, '_blank'); return; }
+      // A section of the page on screen only changes the #anchor, which would leave the palette open over it.
+      dlg.close();
+      location.href = opt.href;
     }
     input.addEventListener('input', function () { active = -1; render(); });
     input.addEventListener('keydown', function (e) {

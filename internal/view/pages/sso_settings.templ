@@ -10,8 +10,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/layout"
 )
 
-var ssoSections = []adminSection{{"ldap", "LDAP"}, {"saml", "SAML 2.0"}, {"scim", "SCIM"}, {"groups", "Group mapping"}}
-
 templ SSOSettings(data view.SSOSettingsData) {
 	@layout.Base(data.BasePage, "SSO settings") {
 		<div class="space-y-6">
@@ -29,7 +27,7 @@ templ SSOSettings(data view.SSOSettingsData) {
 			if data.Error != "" {
 				<div role="alert" class="p-4 border border-destructive/40 bg-destructive/10 rounded-md text-destructive text-sm">{ data.Error }</div>
 			}
-			@adminSettingsLayout(ssoSections) {
+			@adminSettingsLayout(view.SSOSections) {
 			@components.Card(templ.Attributes{"id": "ldap", "class": "scroll-mt-6"}) {
 				@components.CardHeader() {
 					<div class="flex items-center justify-between max-sm:flex-wrap max-sm:gap-y-3">

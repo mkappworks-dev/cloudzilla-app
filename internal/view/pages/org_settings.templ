@@ -11,23 +11,6 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/view/timefmt"
 )
 
-func orgSettingsNavItems(data view.OrgSettingsData) []components.SettingsSidebarItem {
-	items := []components.SettingsSidebarItem{
-		{Label: "General", Href: "#general"},
-		{Label: "Repository defaults", Href: "#repo-defaults"},
-		{Label: "Webhooks", Href: "#webhooks"},
-	}
-	if data.CI != nil {
-		items = append(items, components.SettingsSidebarItem{Label: "CI/CD", Href: "#ci"})
-	}
-	return append(items, []components.SettingsSidebarItem{
-		{Label: "Packages", Href: "#packages"},
-		{Label: "Audit log", Href: "#audit"},
-		{Label: "Transfer ownership", Href: "#transfer", Danger: true},
-		{Label: "Delete organization", Href: "#delete", Danger: true},
-	}...)
-}
-
 templ OrgSettings(data view.OrgSettingsData) {
 	@layout.Base(data.BasePage, data.Org.Name+" — Settings") {
 		<div class="space-y-8">
@@ -39,7 +22,7 @@ templ OrgSettings(data view.OrgSettingsData) {
 
 			<div class="grid grid-cols-12 lg:grid-cols-[224px_minmax(0,1fr)] gap-y-8 lg:gap-x-8">
 
-				@components.SettingsSidebar(components.SettingsSidebarData{Items: orgSettingsNavItems(data)})
+				@components.SettingsSidebar(components.SettingsSidebarData{Items: view.SettingsMenu(view.OrgSettingsSections(data.CI != nil))})
 
 				<div class="col-span-12 lg:col-span-1 space-y-8">
 
