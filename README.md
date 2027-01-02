@@ -38,8 +38,8 @@
   [merge queue](./docs/merge-queue.md) that tests each one on top of those ahead of it, and
   [stacks](./docs/stacked-prs.md) that merge together and restack themselves
 - **Code review**: approve or request changes, inline comments, one-click suggestions, CODEOWNERS auto-assign
-- **Search**: a ⌘K palette to jump to pages, repositories, issues, pull requests, people and files; full-text and code
-  search
+- **Search**: a ⌘K palette to jump to pages, settings, repositories, issues, pull requests, people and files; full-text
+  and code search
 
 ### Collaboration
 

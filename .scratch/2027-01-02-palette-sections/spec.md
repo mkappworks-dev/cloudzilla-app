@@ -2,7 +2,7 @@
 
 Created: 2027-01-02
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Asked for by the user on 2027-01-02, for v0.15.0. Docs to read first: [access-control](../../docs/access-control.md),
 [htmx-patterns](../../docs/htmx-patterns.md), [api-reference](../../docs/api-reference.md) (`/search/palette`).
@@ -67,7 +67,8 @@ already has, so there are no new queries.
 - The typed text is split into words. Each word must start a word of the label, the other names or the place.
 - At least one word must match the label or the other names. So "settings" alone doesn't list every section, and
   "webhook org" finds the organization's webhooks.
-- Sections need two typed characters. An empty palette, and `>` with nothing after it, look as they do now.
+- After Tab moves the palette to another repository or organization, the sections of the one on screen are left out.
+- Sections need a word of two characters. An empty palette, and `>` with nothing after it, look as they do now.
 - Label matches come before other-name matches. Ties keep the order: repository, organization, account, admin.
 - At most five sections show. After `>`, all matches show.
 - Sections get their own "Settings" group, above issues, repositories, people and pages (Q1).
