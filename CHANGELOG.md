@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.15.1](https://github.com/mkappworks-dev/cloudzilla-app/compare/v0.15.0...v0.15.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **mockups:** set the import token link's host through the DOM ([#578](https://github.com/mkappworks-dev/cloudzilla-app/issues/578)) ([7146090](https://github.com/mkappworks-dev/cloudzilla-app/commit/7146090cb07b0c5d710123063a02fc68c9534905))
+* safer branch updates, merge dialog errors and merge queue approvals ([#576](https://github.com/mkappworks-dev/cloudzilla-app/issues/576)) ([efbbbef](https://github.com/mkappworks-dev/cloudzilla-app/commit/efbbbef12a1b32f0720174ec38ffb5d9e84baaa7))
+
 ## [0.15.0](https://github.com/mkappworks-dev/cloudzilla-app/compare/v0.14.0...v0.15.0) (2027-01-02)
 
 
