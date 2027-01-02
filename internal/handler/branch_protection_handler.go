@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -66,7 +67,7 @@ func (h *Handler) CreateBranchProtection(w http.ResponseWriter, r *http.Request)
 	if requireReviewCount < 0 {
 		requireReviewCount = 0
 	}
-	blockForcePush := r.FormValue("block_force_push") == "true"
+	blockForcePush := formFlag(r, "block_force_push", false)
 
 	var statusChecks model.StringSlice
 	if raw := strings.TrimSpace(r.FormValue("require_status_checks")); raw != "" {
@@ -83,7 +84,7 @@ func (h *Handler) CreateBranchProtection(w http.ResponseWriter, r *http.Request)
 		RequireReviewCount:  requireReviewCount,
 		RequireStatusChecks: statusChecks,
 		BlockForcePush:      blockForcePush,
-		RequirePullRequest:  r.FormValue("require_pull_request") == "true",
+		RequirePullRequest:  formFlag(r, "require_pull_request", false),
 		// On unless the request turns it off, so a rule made without the field still protects reviews.
 		IgnoreStaleApprovals:   formFlag(r, "ignore_stale_approvals", true),
 		RequireResolvedThreads: formFlag(r, "require_resolved_threads", false),
@@ -108,13 +109,7 @@ func (h *Handler) CreateBranchProtection(w http.ResponseWriter, r *http.Request)
 
 	if r.Header.Get("HX-Request") == "true" {
 		rules, _ := h.Services.BranchProtection.List(r.Context(), repo.ID)
-		h.render(w, r, fragments.BranchProtections(view.BranchProtectionsFragData{
-			Owner:     owner,
-			RepoName:  repoName,
-			RepoID:    repo.ID,
-			Rules:     rules,
-			CanManage: true,
-		}))
+		h.render(w, r, fragments.BranchProtections(h.branchRules(r.Context(), repo, rules, true)))
 		return
 	}
 	writeJSON(w, http.StatusCreated, bp)
@@ -150,7 +145,7 @@ func (h *Handler) UpdateBranchProtection(w http.ResponseWriter, r *http.Request)
 	if requireReviewCount < 0 {
 		requireReviewCount = 0
 	}
-	blockForcePush := r.FormValue("block_force_push") == "true"
+	blockForcePush := formFlag(r, "block_force_push", false)
 
 	var statusChecks model.StringSlice
 	if raw := strings.TrimSpace(r.FormValue("require_status_checks")); raw != "" {
@@ -166,10 +161,13 @@ func (h *Handler) UpdateBranchProtection(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusUnprocessableEntity, "failed to update branch protection")
 		return
 	}
+	if pattern := strings.TrimSpace(r.FormValue("pattern")); pattern != "" {
+		existing.Pattern = pattern
+	}
 	existing.RequireReviewCount = requireReviewCount
 	existing.RequireStatusChecks = statusChecks
 	existing.BlockForcePush = blockForcePush
-	existing.RequirePullRequest = r.FormValue("require_pull_request") == "true"
+	existing.RequirePullRequest = formFlag(r, "require_pull_request", false)
 	existing.IgnoreStaleApprovals = formFlag(r, "ignore_stale_approvals", existing.IgnoreStaleApprovals)
 	existing.RequireResolvedThreads = formFlag(r, "require_resolved_threads", existing.RequireResolvedThreads)
 	existing.RequireSignedCommits = formFlag(r, "require_signed_commits", existing.RequireSignedCommits)
@@ -183,7 +181,7 @@ func (h *Handler) UpdateBranchProtection(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	if err := h.Services.BranchProtection.Update(r.Context(), repo.ID, existing); err != nil {
-		if errors.Is(err, service.ErrMergeQueueSettings) {
+		if errors.Is(err, service.ErrInvalidPattern) || errors.Is(err, service.ErrMergeQueueSettings) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
@@ -193,16 +191,22 @@ func (h *Handler) UpdateBranchProtection(w http.ResponseWriter, r *http.Request)
 
 	if r.Header.Get("HX-Request") == "true" {
 		rules, _ := h.Services.BranchProtection.List(r.Context(), repo.ID)
-		h.render(w, r, fragments.BranchProtections(view.BranchProtectionsFragData{
-			Owner:     owner,
-			RepoName:  repoName,
-			RepoID:    repo.ID,
-			Rules:     rules,
-			CanManage: true,
-		}))
+		h.render(w, r, fragments.BranchProtections(h.branchRules(r.Context(), repo, rules, true)))
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *Handler) branchRules(ctx context.Context, repo *model.Repository, rules []*model.BranchProtection, canManage bool) view.BranchProtectionsFragData {
+	out := view.BranchProtectionsFragData{
+		Owner: repo.OwnerName, RepoName: repo.Name, RepoID: repo.ID, Rules: rules, CanManage: canManage, Untested: map[int64]bool{},
+	}
+	for _, rule := range rules {
+		if rule.MergeQueue && rule.OneBranch() {
+			out.Untested[rule.ID] = h.queueUntested(ctx, repo, rule.Pattern)
+		}
+	}
+	return out
 }
 
 func (h *Handler) DeleteBranchProtection(w http.ResponseWriter, r *http.Request) {
@@ -233,13 +237,7 @@ func (h *Handler) DeleteBranchProtection(w http.ResponseWriter, r *http.Request)
 
 	if r.Header.Get("HX-Request") == "true" {
 		rules, _ := h.Services.BranchProtection.List(r.Context(), repo.ID)
-		h.render(w, r, fragments.BranchProtections(view.BranchProtectionsFragData{
-			Owner:     owner,
-			RepoName:  repoName,
-			RepoID:    repo.ID,
-			Rules:     rules,
-			CanManage: true,
-		}))
+		h.render(w, r, fragments.BranchProtections(h.branchRules(r.Context(), repo, rules, true)))
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

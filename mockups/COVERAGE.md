@@ -90,27 +90,27 @@ Mocks show the happy path. These real states are not drawn:
   list is a column from 1280px, a box from 1024px and a sheet below. `code_service.go` has the long sample.
   `?outline=open|filter|loading|partly|cut|none|large|skipped|busy|limited|error` opens one state.
 - **Merge queue.** `queue.html` draws a failed entry behind another, a Stack, a private entry and a fork's.
-  `?state=empty|untested` and `?role=reader|admin` change it. `settings.html?queue=untested|edit` draws the warning on
-  the branch rule and its dialog.
+  `?state=empty|untested|none` and `?role=reader|admin` change it. `settings.html?queue=untested|edit` draws the warning
+  on the branch rule and its dialog.
 - **Pull request states.** `pr.html` opens on the middle pull request of a Stack. Its Mock state button changes the
   state, the viewer, the merge box and the rest. It keeps the choice in the address, so hashes combine with `&`.
   `pr_files.html` has one too.
 
-  | Hash                                                                                        | Draws                                                                                                                                         |
-  | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-  | `#pr=open\|draft\|merged\|closed`                                                           | The state; closed ends with a card that offers Reopen to a writer                                                                             |
-  | `#merge=ready\|needs\|rules\|checks-pending\|failing\|changes\|conflicts\|auto\|push-rules` | The merge box. `rules` is held by rules beyond reviews and checks, `push-rules` a fork's pull request a push rule refuses                     |
-  | `#merge=stack\|stack-blocked\|stack-behind\|stack-restack`                                  | A Stack: ready, a failing check below, out of date, a restack the server couldn't do                                                          |
-  | `#merge=queue\|queue-pending\|queue-waiting\|queue-testing\|queue-held\|queue-removed`      | On a branch with a merge queue: ready to add, when ready, not tested yet, being tested, failed behind another, left the queue                 |
-  | `#merge=stack-restack&restack=local`, `#merge=checks-pending&restack=done`                  | A conflict the page can't handle; the timeline entry after a restack                                                                          |
-  | `#viewer=reviewer\|author\|readonly`, `#manage=yes`                                         | Who looks; `manage` is a repo admin or owner, who gets Dismiss review                                                                         |
-  | `#ci=success\|failure\|running\|none`                                                       | The CI label under the title and the row of checks that aren't required                                                                       |
-  | `#branch=delete\|restore`                                                                   | On a merged pull request, the card that offers Delete or Restore branch                                                                       |
-  | `#head=fork\|hidden`                                                                        | A head in another repository, or in a private fork the viewer can't read                                                                      |
-  | `#edits=on\|stuck`                                                                          | With `#head=fork` or `hidden`: the author allowed edits by maintainers. In `stuck` this viewer can't push now. `viewer=author` has the switch |
-  | `#tab=overview\|conversation`, `#desc=long`, `#size=many`                                   | The tab; a long description; every sidebar list filled (with `&merge=stack`, a Stack of nine)                                                 |
-  | `#review=changed\|current\|none`, `#pending=yes`                                            | The viewer's own review; pending comments                                                                                                     |
-  | `#pull=340\|341\|342`                                                                       | A member of the Stack, up to 348 with `&size=many`                                                                                            |
+  | Hash                                                                                                | Draws                                                                                                                                         |
+  | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `#pr=open\|draft\|merged\|closed`                                                                   | The state; closed ends with a card that offers Reopen to a writer                                                                             |
+  | `#merge=ready\|needs\|rules\|checks-pending\|failing\|changes\|conflicts\|auto\|push-rules`         | The merge box. `rules` is held by rules beyond reviews and checks, `push-rules` a fork's pull request a push rule refuses                     |
+  | `#merge=stack\|stack-blocked\|stack-behind\|stack-restack`                                          | A Stack: ready, a failing check below, out of date, a restack the server couldn't do                                                          |
+  | `#merge=queue\|queue-pending\|queue-armed\|queue-waiting\|queue-testing\|queue-held\|queue-removed` | On a branch with a merge queue: ready to add, when ready, auto-merge on, not tested yet, being tested, failed behind another, left the queue  |
+  | `#merge=stack-restack&restack=local`, `#merge=checks-pending&restack=done`                          | A conflict the page can't handle; the timeline entry after a restack                                                                          |
+  | `#viewer=reviewer\|author\|readonly`, `#manage=yes`                                                 | Who looks; `manage` is a repo admin or owner, who gets Dismiss review                                                                         |
+  | `#ci=success\|failure\|running\|none`                                                               | The CI label under the title and the row of checks that aren't required                                                                       |
+  | `#branch=delete\|restore`                                                                           | On a merged pull request, the card that offers Delete or Restore branch                                                                       |
+  | `#head=fork\|hidden`                                                                                | A head in another repository, or in a private fork the viewer can't read                                                                      |
+  | `#edits=on\|stuck`                                                                                  | With `#head=fork` or `hidden`: the author allowed edits by maintainers. In `stuck` this viewer can't push now. `viewer=author` has the switch |
+  | `#tab=overview\|conversation`, `#desc=long`, `#size=many`                                           | The tab; a long description; every sidebar list filled (with `&merge=stack`, a Stack of nine)                                                 |
+  | `#review=changed\|current\|none`, `#pending=yes`                                                    | The viewer's own review; pending comments                                                                                                     |
+  | `#pull=340\|341\|342`                                                                               | A member of the Stack, up to 348 with `&size=many`                                                                                            |
 
   Not drawn:
 

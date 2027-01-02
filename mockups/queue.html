@@ -23,6 +23,7 @@
       <button type="button" data-mock-state="queue" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Queue</button>
       <button type="button" data-mock-state="empty" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Empty</button>
       <button type="button" data-mock-state="untested" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No Workflow</button>
+      <button type="button" data-mock-state="none" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">No merge queue</button>
       <span class="font-mono text-xs uppercase tracking-wider">Role</span>
       <button type="button" data-mock-role="reader" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Reader</button>
       <button type="button" data-mock-role="writer" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:bg-accent aria-pressed:text-foreground">Writer</button>
@@ -55,7 +56,7 @@
 
     <section data-when="queue" aria-labelledby="queue-list-title" class="rounded-md border border-border bg-card">
       <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border px-4 py-3">
-        <h2 id="queue-list-title" class="text-[13px] font-medium">6 in the queue for <span class="font-mono">main</span></h2>
+        <h2 id="queue-list-title" class="text-[13px] font-medium">7 in the queue for <span class="font-mono">main</span></h2>
         <p class="text-[12px] text-muted-foreground">3 tested at once <span aria-hidden="true">·</span> 60 minutes at most</p>
       </div>
       <ol class="divide-y divide-border">
@@ -104,17 +105,13 @@
             </div>
           </div>
         </li>
-        <li data-when="queue" class="flex gap-3 px-4 py-3">
-          <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-border bg-card font-mono text-xs text-muted-foreground"><span class="sr-only">Place </span>4</span>
-          <p class="flex min-h-6 items-center gap-2 text-[13.5px] text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>A private pull request</p>
-        </li>
         <li data-when="queue" class="group relative flex gap-3 px-4 py-3 hover:bg-accent has-[a:focus-visible]:bg-accent">
-          <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-border bg-card font-mono text-xs text-muted-foreground"><span class="sr-only">Place </span>5</span>
+          <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-border bg-card font-mono text-xs text-muted-foreground"><span class="sr-only">Place </span>4</span>
           <div class="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_110px_120px_90px] lg:items-center lg:gap-x-4">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2"><a href="pr.html" class="text-[13.5px] font-medium leading-snug wrap-anywhere group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">fix: handle empty webhook secret</a><span class="inline-flex items-center h-[18px] px-1.5 rounded-sm border border-border text-[11px] font-medium text-muted-foreground">Fork</span></div>
               <p class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="font-mono">#356</span><span class="opacity-50" aria-hidden="true">·</span><span>Added by malith</span><span class="opacity-50" aria-hidden="true">·</span><span>Squash and merge</span></p>
-              <p class="mt-1 text-[12px] text-muted-foreground">Tested once the private pull request ahead of it has merged or left.</p>
+              <p class="mt-1 text-[12px] text-muted-foreground">Not tested yet.</p>
             </div>
             <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 lg:contents">
               <span><span class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border font-medium h-[22px] px-2 text-xs bg-foreground/8 text-foreground/75 border-foreground/15">Waiting</span></span>
@@ -124,7 +121,7 @@
           </div>
         </li>
         <li data-when="queue" class="group relative flex gap-3 px-4 py-3 hover:bg-accent has-[a:focus-visible]:bg-accent">
-          <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-border bg-card font-mono text-xs text-muted-foreground"><span class="sr-only">Place </span>6</span>
+          <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-border bg-card font-mono text-xs text-muted-foreground"><span class="sr-only">Place </span>5</span>
           <div class="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_110px_120px_90px] lg:items-center lg:gap-x-4">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-2"><a href="pr.html" class="text-[13.5px] font-medium leading-snug wrap-anywhere group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">docs: document the runner sandbox</a></div>
@@ -138,6 +135,25 @@
             </div>
           </div>
         </li>
+        <li data-when="queue" class="flex gap-3 px-4 py-3">
+          <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-border bg-card font-mono text-xs text-muted-foreground"><span class="sr-only">Place </span>6</span>
+          <p class="flex min-h-6 items-center gap-2 text-[13.5px] text-muted-foreground"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>A private pull request</p>
+        </li>
+        <li data-when="queue" class="group relative flex gap-3 px-4 py-3 hover:bg-accent has-[a:focus-visible]:bg-accent">
+          <span class="grid h-6 w-6 shrink-0 place-items-center rounded-full border border-border bg-card font-mono text-xs text-muted-foreground"><span class="sr-only">Place </span>7</span>
+          <div class="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1fr)_110px_120px_90px] lg:items-center lg:gap-x-4">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2"><a href="pr.html" class="text-[13.5px] font-medium leading-snug wrap-anywhere group-hover:underline after:absolute after:inset-0 focus-visible:outline-hidden focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring">Fix a typo in the README</a></div>
+              <p class="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[12px] text-muted-foreground"><span class="font-mono">#353</span><span class="opacity-50" aria-hidden="true">·</span><span>Added by daisy</span><span class="opacity-50" aria-hidden="true">·</span><span>Squash and merge</span></p>
+              <p class="mt-1 text-[12px] text-muted-foreground">Tested once the private pull request ahead of it has merged or left.</p>
+            </div>
+            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 lg:contents">
+              <span><span class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border font-medium h-[22px] px-2 text-xs bg-foreground/8 text-foreground/75 border-foreground/15">Waiting</span></span>
+              <span class="text-[12px]"><span class="max-lg:hidden text-muted-foreground" aria-hidden="true">–</span></span>
+              <span data-needs="writer" class="max-lg:ml-auto lg:text-right"><button type="button" data-remove-entry="#353" class="relative z-10 h-8 px-3 rounded-md text-[13px] font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive">Remove</button></span>
+            </div>
+          </div>
+        </li>
       </ol>
     </section>
 
@@ -146,18 +162,22 @@
       <p class="mt-2 text-sm text-muted-foreground">Pull requests into <span class="font-mono">main</span> merge through this queue. Add one from its page.</p>
       <a href="pulls.html" class="mt-4 inline-flex items-center justify-center rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent h-8 px-3 text-[13px]">Open pull requests</a>
     </section>
+
+    <section data-when="none" class="bg-card border border-border rounded-lg p-5 sm:p-8 text-center" aria-labelledby="queue-none-title">
+      <h2 id="queue-none-title" class="text-base font-semibold">No merge queue</h2>
+      <p class="mt-2 text-sm text-muted-foreground">Pull requests into <span class="font-mono">main</span> merge straight away. A branch protection rule can give it a queue.</p>
+      <a href="pulls.html" class="mt-4 inline-flex items-center justify-center rounded-md font-medium transition-colors border border-input bg-card hover:bg-accent h-8 px-3 text-[13px]">Open pull requests</a>
+    </section>
   </div>
 </main>
 
-<dialog id="queue-remove-dialog" aria-labelledby="queue-remove-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] m-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
-  <form method="dialog">
-    <div class="flex flex-col gap-1 p-5">
-      <h2 id="queue-remove-title" class="text-base font-semibold leading-tight"></h2>
-      <p class="text-[13px] text-muted-foreground">It stays open. The pull requests behind it are tested again without it.</p>
-    </div>
-    <div class="flex items-center justify-end gap-2 p-5 border-t border-border">
-      <button class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
-      <button class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors bg-primary text-primary-foreground hover:bg-primary/90 h-9 px-4">Remove</button>
+<dialog id="queue-remove-dialog" aria-labelledby="queue-remove-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[420px] max-w-[calc(100vw-2rem)] mt-[28vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
+  <form method="dialog" class="p-5">
+    <h2 id="queue-remove-title" class="text-base font-semibold tracking-tight mb-1"></h2>
+    <p id="queue-remove-note" class="text-[13px] text-muted-foreground leading-relaxed mb-5"></p>
+    <div class="flex justify-end gap-2">
+      <button autofocus class="inline-flex items-center justify-center rounded-md text-sm font-medium border border-input bg-card hover:bg-accent h-9 px-4">Cancel</button>
+      <button class="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-4 bg-primary text-primary-foreground hover:bg-primary/90">Remove</button>
     </div>
   </form>
 </dialog>
@@ -186,6 +206,9 @@
     document.querySelectorAll('[data-remove-entry]').forEach(function (b) {
       b.addEventListener('click', function () {
         document.getElementById('queue-remove-title').textContent = 'Remove ' + b.dataset.removeEntry + ' from the queue?';
+        document.getElementById('queue-remove-note').textContent = b.dataset.removeEntry.indexOf(',') < 0
+          ? 'It stays open. The pull requests behind it are tested again without it.'
+          : 'They stay open. The pull requests behind them are tested again without them.';
         document.getElementById('queue-remove-dialog').showModal();
       });
     });

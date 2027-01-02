@@ -142,11 +142,11 @@ func updateBranchProtection(ctx context.Context, q querier, bp *model.BranchProt
 		 SET require_review_count=$2, require_status_checks=$3, block_force_push=$4, require_pull_request=$5,
 		     ignore_stale_approvals=$6, require_resolved_threads=$7, require_signed_commits=$8,
 		     require_code_owner_review=$9, allow_admin_bypass=$10, merge_queue=$11, merge_queue_builds=$12,
-		     merge_queue_timeout_minutes=$13, updated_at=NOW()
+		     merge_queue_timeout_minutes=$13, pattern=$14, updated_at=NOW()
 		 WHERE id=$1`,
 		bp.ID, bp.RequireReviewCount, bp.RequireStatusChecks, bp.BlockForcePush, bp.RequirePullRequest,
 		bp.IgnoreStaleApprovals, bp.RequireResolvedThreads, bp.RequireSignedCommits, bp.RequireCodeOwnerReview,
-		bp.AllowAdminBypass, bp.MergeQueue, bp.MergeQueueBuilds, bp.MergeQueueTimeoutMinutes,
+		bp.AllowAdminBypass, bp.MergeQueue, bp.MergeQueueBuilds, bp.MergeQueueTimeoutMinutes, bp.Pattern,
 	)
 	if err != nil {
 		return fmt.Errorf("branch protection update: %w", err)

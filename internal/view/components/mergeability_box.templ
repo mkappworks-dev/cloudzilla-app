@@ -127,6 +127,15 @@ type MergeabilityBoxData struct {
 	AutoMergeUnconfirmed bool
 	// Publish is nil when the merge shows nobody anything new.
 	Publish *MergePublish
+	// Queue is nil when the pull request merges straight into its base branch.
+	Queue *MergeQueueBox
+}
+
+func (d MergeabilityBoxData) queued() *QueueSpot {
+	if d.Queue == nil {
+		return nil
+	}
+	return d.Queue.Spot
 }
 
 // MergePublish is what a merge of private commits shows to people who can't see them yet.
@@ -171,6 +180,8 @@ const (
 	mergeNeedsRestack
 	mergeBlockedBelow
 	mergeArmed
+	mergeQueued
+	mergeQueueHeld
 )
 
 func mergeStateOf(d MergeabilityBoxData) mergeState {
@@ -209,6 +220,12 @@ func mergeStateOf(d MergeabilityBoxData) mergeState {
 // boxStateOf is mergeStateOf, except that auto-merge which only has to wait gets a state of its own. One that needs a
 // person first keeps the state that says so.
 func boxStateOf(d MergeabilityBoxData) mergeState {
+	if q := d.queued(); q != nil {
+		if q.Failed() {
+			return mergeQueueHeld
+		}
+		return mergeQueued
+	}
 	st := mergeStateOf(d)
 	if !d.AutoMergeEnabled || !d.armedStrategyFits() || d.hasRuleBlock(BlockerPushRules) {
 		return st
@@ -218,6 +235,15 @@ func boxStateOf(d MergeabilityBoxData) mergeState {
 		return mergeArmed
 	}
 	return st
+}
+
+// mayQueue is for the states where the queue is what comes next.
+func (st mergeState) mayQueue() bool {
+	switch st {
+	case mergeReady, mergeWaitingMaintainer, mergeArmed, mergeNeedsReview, mergeChecksPending, mergeChecksFailing, mergeRuleBlocked, mergeBlockedBelow:
+		return true
+	}
+	return false
 }
 
 func (d MergeabilityBoxData) armedStrategyFits() bool {
@@ -245,7 +271,11 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 				<p class="text-[12px] text-muted-foreground mt-0.5">{ mergeSubtitle(d, st) }</p>
 			</div>
 		</header>
-		if !d.Unavailable {
+		if q := d.queued(); q != nil {
+			if q.Place != 0 {
+				@queuedRows(*q)
+			}
+		} else if !d.Unavailable {
 			@mergeStackSection(d.Stack)
 			@mergeRequirements(d, st)
 		}
@@ -261,6 +291,8 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 		if d.CanWrite {
 			<footer class="px-5 py-4 border-t border-border flex flex-wrap items-center gap-2 max-sm:flex-col max-sm:items-stretch">
 				switch {
+					case d.queued() != nil:
+						@queuedFooter(d)
 					case d.Draft:
 						if d.HasConflicts {
 							<span class="text-[12px] text-muted-foreground">Resolve the conflicts first; it can't merge until then.</span>
@@ -300,7 +332,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 							if d.Publish != nil {
 								<div x-data={ mergeScope(d, key, label) } class="inline-flex">
 									@Button(ButtonOutline, ButtonSizeDefault, templ.Attributes{"type": "button", "class": "text-[13px]", "x-on:click": "begin()"}) {
-										Enable auto-merge
+										{ autoMergeLabel(d) }
 									}
 									@mergeConfirmDialog(d, true)
 								</div>
@@ -313,7 +345,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 									hx-on::after:request={ templ.JSUnsafeFuncCall(mergeAfter(d, true)) }
 									class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent"
 								>
-									Enable auto-merge
+									{ autoMergeLabel(d) }
 								</button>
 							}
 						}
@@ -327,7 +359,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 				if d.NoMethodFits && st == mergeReady {
 					<span class="text-[12px] text-muted-foreground">No merge method allowed by this repository fits this pull request. Update the branch or change the allowed methods in settings.</span>
 				}
-				if d.UpdateFromFork {
+				if d.UpdateFromFork && d.queued() == nil {
 					<span class="text-[12px] text-muted-foreground">The head branch is behind and lives in another repository: update it there.</span>
 				}
 				<button type="button" onclick="document.getElementById('close-pull-dialog').showModal()" class="ml-auto max-sm:ml-0 h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent">Close pull request</button>
@@ -357,6 +389,9 @@ templ mergeRequirements(d MergeabilityBoxData, st mergeState) {
 		<h4 class="px-5 pt-4 pb-2 font-mono text-xs uppercase tracking-wider text-muted-foreground">{ fmt.Sprintf("Requirements for #%d", d.Stack.own()) }</h4>
 	}
 	<ul class="divide-y divide-border text-[13px]">
+		if d.Queue != nil && st.mayQueue() {
+			@mergeQueueRows(d)
+		}
 		if d.NeedsRestack {
 			@needsRestackRow(d)
 		} else if d.Stack.Behind != nil {
@@ -464,21 +499,29 @@ templ requiredChecksRow(d MergeabilityBoxData) {
 		<div class="min-w-0 flex-1">
 			<a href={ templ.SafeURL(d.ChecksURL) } class={ mergeRowLink }>{ checksDescription(d.PassingChecks, d.RequiredChecks) }</a>
 			if len(d.HeldChecks) > 0 {
-				<ul class="mt-2 flex flex-col gap-1.5 text-[12px]" aria-label="Checks holding this back">
-					for _, c := range d.HeldChecks[:min(len(d.HeldChecks), maxHeldChecksShown)] {
-						<li class="flex flex-wrap items-center gap-x-2">
-							@RunStatusIconSized(cmp.Or(c.State, "queued"), 13)
-							<a href={ templ.URL(cmp.Or(c.URL, d.ChecksURL)) } class="min-w-0 wrap-anywhere hover:underline">{ c.Name }</a>
-							<span class="min-w-0 wrap-anywhere text-muted-foreground">{ heldCheckNote(c) }</span>
-						</li>
-					}
-					if more := len(d.HeldChecks) - maxHeldChecksShown; more > 0 {
-						<li class="text-muted-foreground">and { strconv.Itoa(more) } more</li>
-					}
-				</ul>
+				@heldCheckList(d.HeldChecks, d.ChecksURL, "Checks holding this back")
 			}
 		</div>
 	</li>
+}
+
+templ heldCheckList(held []HeldCheck, checksURL, label string) {
+	<ul class="mt-2 flex flex-col gap-1.5 text-[12px]" aria-label={ label }>
+		for _, c := range held[:min(len(held), maxHeldChecksShown)] {
+			<li class="flex flex-wrap items-center gap-x-2">
+				@RunStatusIconSized(cmp.Or(c.State, "queued"), 13)
+				if href := cmp.Or(c.URL, checksURL); href != "" {
+					<a href={ templ.URL(href) } class="min-w-0 wrap-anywhere hover:underline">{ c.Name }</a>
+				} else {
+					<span class="min-w-0 wrap-anywhere">{ c.Name }</span>
+				}
+				<span class="min-w-0 wrap-anywhere text-muted-foreground">{ heldCheckNote(c) }</span>
+			</li>
+		}
+		if more := len(held) - maxHeldChecksShown; more > 0 {
+			<li class="text-muted-foreground">and { strconv.Itoa(more) } more</li>
+		}
+	</ul>
 }
 
 const maxHeldChecksShown = 5
@@ -750,14 +793,16 @@ templ dismissReviewDialog(d MergeabilityBoxData, b BlockingReview) {
 templ mergeSplitButton(d MergeabilityBoxData, auto bool) {
 	{{ defKey, defLabel := defaultMergeStrategy(d) }}
 	if mergeStrategyCount(d) == 1 {
-		<div x-data={ mergeScope(d, defKey, defLabel) } class="inline-flex">
+		<div x-data={ mergeScope(d, defKey, defLabel) } class="contents">
 			@mergePrimaryButton(d, auto, defKey, defLabel, false)
+			@mergeSkipButton(d, auto)
 			if !auto || d.Publish != nil {
 				@mergeConfirmDialog(d, auto)
 			}
 		</div>
 	} else if mergeStrategyCount(d) > 1 {
-		<div x-data={ mergeScope(d, defKey, defLabel) } class="relative inline-flex">
+		<div x-data={ mergeScope(d, defKey, defLabel) } class="contents">
+			<div class="relative inline-flex">
 			<div class={ "inline-flex w-full rounded-md overflow-hidden", templ.KV("h-9 border border-input bg-card", auto) }>
 				@mergePrimaryButton(d, auto, defKey, defLabel, true)
 				<button
@@ -795,12 +840,21 @@ templ mergeSplitButton(d MergeabilityBoxData, auto bool) {
 					@mergeStrategyMenuItem("ff", "Fast-forward", "Advance the base branch — no new commit")
 				}
 			</div>
+			</div>
+			@mergeSkipButton(d, auto)
 			if !auto || d.Publish != nil {
 				@mergeConfirmDialog(d, auto)
 			}
 		</div>
 	}
 }
+
+templ mergeSkipButton(d MergeabilityBoxData, auto bool) {
+	if !auto && d.Queue != nil && d.Queue.CanSkip {
+		<button type="button" x-on:click="begin(true)" title="Merges now, past the queue. Written to the audit log." class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent hover:text-accent-foreground">Merge without the queue</button>
+	}
+}
+
 
 // Merging opens the confirm dialog. Enabling auto-merge patches at once, since that merge's message isn't known yet,
 // unless the merge publishes.
@@ -832,12 +886,23 @@ templ mergePrimaryButton(d MergeabilityBoxData, auto bool, defKey, defLabel stri
 		@mergeStrategyIcon(defKey)
 		if auto {
 			<span>
-				Enable auto-merge<span class="font-normal text-muted-foreground max-sm:sr-only">{ " · " }<span x-text="label + suffix">{ defLabel + mergeLabelSuffix(d) }</span></span>
+				{ autoMergeLabel(d) }<span class="font-normal text-muted-foreground max-sm:sr-only">{ " · " }<span x-text="label + suffix">{ defLabel + mergeLabelSuffix(d) }</span></span>
+			</span>
+		} else if d.Queue != nil {
+			<span>
+				Add to merge queue<span class="font-normal opacity-80 max-sm:sr-only">{ " · " }<span x-text="label + suffix">{ defLabel + mergeLabelSuffix(d) }</span></span>
 			</span>
 		} else {
 			<span x-text="label + suffix">{ defLabel + mergeLabelSuffix(d) }</span>
 		}
 	}
+}
+
+func autoMergeLabel(d MergeabilityBoxData) string {
+	if d.Queue != nil {
+		return "Add to queue when ready"
+	}
+	return "Enable auto-merge"
 }
 
 templ mergePublishNote(d MergeabilityBoxData, auto bool) {
@@ -881,13 +946,17 @@ templ mergeConfirmDialog(d MergeabilityBoxData, auto bool) {
 		@DialogHeader() {
 			@DialogTitle("merge-confirm-dialog") {
 				if auto {
-					Enable auto-merge
+					{ autoMergeLabel(d) }
+				} else if d.Queue != nil {
+					<span x-text="skip ? 'Merge without the queue' : 'Add to merge queue'">Add to merge queue</span>
 				} else {
 					Confirm merge
 				}
 			}
 			@DialogDescription() {
-				if auto {
+				if auto && d.Queue != nil {
+					Joins the merge queue once the requirements are met.
+				} else if auto {
 					Merges once the requirements are met.
 				} else {
 					<span x-text="strategyNote()"></span>
@@ -909,12 +978,26 @@ templ mergeConfirmDialog(d MergeabilityBoxData, auto bool) {
 			if d.Publish != nil {
 				@mergePublishNote(d, auto)
 			}
+			if !auto && d.Queue != nil && d.Queue.ForkCommit != "" {
+				<div x-show="!skip" class="not-first:mt-4">
+					@mergeForkNote(d.Queue.ForkCommit)
+				</div>
+			}
 		}
 		@DialogFooter() {
 			@DialogClose() {
 				Cancel
 			}
-			@mergeConfirmButton(d, auto)
+			if !auto && d.Queue != nil {
+				@queueConfirmButton(d)
+				if d.Queue.CanSkip {
+					<span x-show="skip" class="contents">
+						@mergeConfirmButton(d, false)
+					</span>
+				}
+			} else {
+				@mergeConfirmButton(d, auto)
+			}
 		}
 	}
 }
@@ -943,7 +1026,7 @@ templ mergeConfirmButton(d MergeabilityBoxData, auto bool) {
 	vals, expr, label := `{"state":"merged"}`, "JSON.stringify({ state: 'merged', merge_strategy: strategy, merge_title: title, merge_message: message, publish_private: publish })", "Confirm merge"
 	if auto {
 		key, _ := defaultMergeStrategy(d)
-		vals, expr, label = autoMergeVals(key), autoMergeValsExpr, "Enable auto-merge"
+		vals, expr, label = autoMergeVals(key), autoMergeValsExpr, autoMergeLabel(d)
 	}
 	attrs := templ.Attributes{
 		"type":                 "button",
@@ -959,6 +1042,25 @@ templ mergeConfirmButton(d MergeabilityBoxData, auto bool) {
 	}}
 	@Button(ButtonSuccess, ButtonSizeDefault, attrs) {
 		{ label }
+	}
+}
+
+templ queueConfirmButton(d MergeabilityBoxData) {
+	{{
+	attrs := templ.Attributes{
+		"type":                 "button",
+		"x-show":               "!skip",
+		"hx-post":              d.PatchURL + "/queue",
+		":hx-vals":             "JSON.stringify({ merge_strategy: strategy, merge_title: title, merge_message: message, publish_private: publish })",
+		"hx-swap":              "none",
+		"hx-on::after:request": templ.JSUnsafeFuncCall(reloadWithToast("Added to the merge queue")),
+	}
+	if d.Publish != nil {
+		attrs[":disabled"] = "!publish"
+	}
+	}}
+	@Button(ButtonSuccess, ButtonSizeDefault, attrs) {
+		Add to merge queue
 	}
 }
 
@@ -1030,7 +1132,7 @@ templ mergeStateIcon(st mergeState) {
 	switch st {
 	case mergeDraft:
 		<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M1.5 3.25a2.25 2.25 0 113 2.122v5.256a2.251 2.251 0 11-1.5 0V5.372A2.25 2.25 0 011.5 3.25zM3.75 2.5a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5zm6.5-9.25a2.25 2.25 0 113 2.122V10.5a2.25 2.25 0 11-1.5 0V4.622a2.25 2.25 0 01-1.5-2.122zm2.25-.75a.75.75 0 100 1.5.75.75 0 000-1.5zm0 9.5a.75.75 0 100 1.5.75.75 0 000-1.5z"></path></svg>
-	case mergeWaitingMaintainer, mergeArmed:
+	case mergeWaitingMaintainer, mergeArmed, mergeQueued:
 		<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
 	case mergeReady:
 		<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -1098,7 +1200,7 @@ const (
 // readyWithNotes is a Ready box that still carries notes: it stays mergeable, but a green header would read the notes
 // as fine print.
 func readyWithNotes(d MergeabilityBoxData, st mergeState) bool {
-	return st == mergeReady && (d.Behind > 0 || readyRemainder(d) != "")
+	return st == mergeReady && (d.Queue != nil || d.Behind > 0 || readyRemainder(d) != "")
 }
 
 func mergeHeaderClass(d MergeabilityBoxData, st mergeState) string {
@@ -1110,7 +1212,7 @@ func mergeHeaderClass(d MergeabilityBoxData, st mergeState) string {
 		return "bg-success/10"
 	case mergeConflicts, mergeChangesRequested, mergeChecksFailing, mergeNeedsRestack, mergeBlockedBelow:
 		return "bg-destructive/10"
-	case mergeChecking, mergeNeedsReview, mergeChecksPending, mergeRuleBlocked:
+	case mergeChecking, mergeNeedsReview, mergeChecksPending, mergeRuleBlocked, mergeQueueHeld:
 		return "bg-warning/10"
 	default:
 		return "bg-muted/40"
@@ -1123,7 +1225,7 @@ func mergeIconClass(st mergeState) string {
 		return "bg-success-fill text-success-fill-foreground"
 	case mergeConflicts, mergeChangesRequested, mergeChecksFailing, mergeNeedsRestack, mergeBlockedBelow:
 		return "bg-destructive-fill text-destructive-fill-foreground"
-	case mergeChecking, mergeNeedsReview, mergeChecksPending, mergeRuleBlocked:
+	case mergeChecking, mergeNeedsReview, mergeChecksPending, mergeRuleBlocked, mergeQueueHeld:
 		return "bg-warning text-warning-foreground"
 	default:
 		return "bg-muted text-muted-foreground"
@@ -1138,7 +1240,7 @@ func readyForReviewVariant(conflicts bool) ButtonVariant {
 }
 
 func mergeTitleClass(d MergeabilityBoxData, st mergeState) string {
-	if readyWithNotes(d, st) || st == mergeArmed {
+	if readyWithNotes(d, st) || st == mergeArmed || st == mergeQueued {
 		return "text-foreground"
 	}
 	switch st {
@@ -1146,7 +1248,7 @@ func mergeTitleClass(d MergeabilityBoxData, st mergeState) string {
 		return "text-success"
 	case mergeConflicts, mergeChangesRequested, mergeChecksFailing, mergeNeedsRestack, mergeBlockedBelow:
 		return "text-destructive"
-	case mergeChecking, mergeNeedsReview, mergeChecksPending, mergeRuleBlocked:
+	case mergeChecking, mergeNeedsReview, mergeChecksPending, mergeRuleBlocked, mergeQueueHeld:
 		return "text-warning"
 	default:
 		return "text-muted-foreground"
@@ -1164,7 +1266,12 @@ func readyRemainder(d MergeabilityBoxData) string {
 
 func mergeTitle(d MergeabilityBoxData, st mergeState) string {
 	switch st {
+	case mergeQueued, mergeQueueHeld:
+		return queuedTitle(*d.Queue.Spot)
 	case mergeReady:
+		if d.Queue != nil {
+			return "Ready for the merge queue"
+		}
 		title := "Ready to merge"
 		if d.Stack.aboveBottom() {
 			title += " " + Count(d.Stack.count(), "pull request", "pull requests")
@@ -1174,10 +1281,14 @@ func mergeTitle(d MergeabilityBoxData, st mergeState) string {
 		}
 		return title
 	case mergeArmed:
-		if needs := stillNeeded(d.forAnyMerger()); needs != "" {
-			return "Will merge " + needs
+		will := "Will merge"
+		if d.Queue != nil {
+			will = "Will join the merge queue"
 		}
-		return "Will merge automatically"
+		if needs := stillNeeded(d.forAnyMerger()); needs != "" {
+			return will + " " + needs
+		}
+		return will + " automatically"
 	case mergeNeedsRestack:
 		return "Needs restack"
 	case mergeBlockedBelow:
@@ -1215,8 +1326,17 @@ func mergeTitle(d MergeabilityBoxData, st mergeState) string {
 
 func mergeSubtitle(d MergeabilityBoxData, st mergeState) string {
 	switch st {
+	case mergeQueued, mergeQueueHeld:
+		return queuedSubtitle(*d.Queue.Spot)
 	case mergeReady:
-		if below := d.Stack.count() - 1; below > 0 {
+		below := d.Stack.count() - 1
+		if d.Queue != nil && below > 0 {
+			return fmt.Sprintf("It joins together with the %s below it. Their checks run again on top of the pull requests ahead. Then they merge.", Pluralize(below, "pull request", strconv.Itoa(below)+" pull requests"))
+		}
+		if d.Queue != nil {
+			return "Its checks run again on top of the pull requests ahead of it. Then it merges."
+		}
+		if below > 0 {
 			return "Merging this also merges the " + Pluralize(below, "pull request", strconv.Itoa(below)+" pull requests") + " below it, in order, into " + mergeBase(d) + "."
 		}
 		return "Nothing blocks this pull request."
@@ -1231,6 +1351,9 @@ func mergeSubtitle(d MergeabilityBoxData, st mergeState) string {
 	case mergeUpToDate:
 		return "This branch is already up to date with the base."
 	case mergeWaitingMaintainer:
+		if d.Queue != nil {
+			return "Nothing blocks this pull request. Someone with write access can add it to the merge queue."
+		}
 		return "Nothing blocks this pull request. Someone with write access can merge it."
 	case mergeDraft:
 		if d.HasConflicts {
@@ -1242,6 +1365,9 @@ func mergeSubtitle(d MergeabilityBoxData, st mergeState) string {
 	case mergeChecksFailing:
 		return "Merging is blocked until every required check passes."
 	case mergeNeedsReview, mergeChecksPending:
+		if d.Queue != nil {
+			return "It can join the merge queue " + stillNeeded(d) + "."
+		}
 		return "It can merge " + stillNeeded(d) + "."
 	case mergeRuleBlocked:
 		if d.hasRuleBlock(BlockerPushRules) {
@@ -1383,6 +1509,11 @@ func mergeAfter(d MergeabilityBoxData, auto bool) string {
 	if auto {
 		msg = "Auto-merge enabled"
 	}
+	return reloadWithToast(msg)
+}
+
+// msg goes into a script unescaped.
+func reloadWithToast(msg string) string {
 	return "if(event.target===this&&ctx.response&&ctx.response.status<400){sessionStorage.setItem('cz-toast',JSON.stringify({type:'success',message:'" + msg + "'}));location.reload();}"
 }
 
@@ -1399,8 +1530,12 @@ func mergeScope(d MergeabilityBoxData, defKey, defLabel string) string {
 		},
 		"bodies": map[string]string{"squash": strings.TrimSpace(squashBody)},
 	})
+	once := `'.'`
+	if d.Queue != nil {
+		once = `(this.skip ? '.' : ', once its checks pass in the queue.')`
+	}
 	// json.Marshal output is a JS object literal; its closing brace takes the methods.
-	return string(scope[:len(scope)-1]) + `, open: false, title: '', message: '', publish: false, ` +
-		`begin() { this.publish = false; this.title = this.defaults[this.strategy] || ''; this.message = this.bodies[this.strategy] || ''; document.getElementById('merge-confirm-dialog').showModal(); }, ` +
-		`strategyNote() { return this.strategy === 'ff' ? 'Fast-forward the base branch.' : (this.label + ' into ' + this.base + '.'); } }`
+	return string(scope[:len(scope)-1]) + `, open: false, title: '', message: '', publish: false, skip: false, ` +
+		`begin(skip = false) { this.skip = skip; this.publish = false; this.title = this.defaults[this.strategy] || ''; this.message = this.bodies[this.strategy] || ''; document.getElementById('merge-confirm-dialog').showModal(); }, ` +
+		`strategyNote() { return this.strategy === 'ff' ? 'Fast-forward the base branch.' : (this.label + ' into ' + this.base + ` + once + `); } }`
 }

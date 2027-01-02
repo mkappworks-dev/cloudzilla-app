@@ -190,8 +190,29 @@ type PullTableRowData struct {
 	BaseBranch   string
 	Query        string
 	Stack        StackPlace
+	Queue        QueuedAt
 	SelectID     int64
 	Bulk         BulkRowState
+}
+
+// QueuedAt is the queue a pull request waits in, or zero. Place is 0 when the viewer may not know it.
+type QueuedAt struct {
+	Branch string
+	Place  int
+}
+
+func (q QueuedAt) label() string {
+	if q.Place == 0 {
+		return "Queued"
+	}
+	return "Queued · " + Ordinal(q.Place)
+}
+
+func (q QueuedAt) title() string {
+	if q.Place == 0 {
+		return "In the merge queue for " + q.Branch
+	}
+	return Ordinal(q.Place) + " in the merge queue for " + q.Branch
 }
 
 type PullRowStatus struct {
@@ -209,6 +230,8 @@ func PullRowStatusOf(d PullTableRowData) PullRowStatus {
 		return PullRowStatus{"Merged", BadgeDone}
 	case d.State == "closed":
 		return PullRowStatus{"Closed", BadgeDestructive}
+	case d.Queue.Branch != "":
+		return PullRowStatus{d.Queue.label(), BadgeNeutral}
 	case d.Conflicts:
 		return PullRowStatus{"Conflicts", BadgeDestructive}
 	case d.ReviewState == "changes_requested":
@@ -277,8 +300,12 @@ templ PullTableRow(d PullTableRowData) {
 		</div>
 		@RowFacts() {
 			<span>
-				@Badge(status.Variant) {
-					{ status.Label }
+				if d.State == "open" && d.Queue.Branch != "" {
+					<a href={ templ.SafeURL(MergeQueueURL("/"+d.OwnerName+"/"+d.RepoName, d.Queue.Branch)) } class={ "relative z-10 hover:text-foreground", BadgeClass(status.Variant) } title={ d.Queue.title() }>{ status.Label }</a>
+				} else {
+					@Badge(status.Variant) {
+						{ status.Label }
+					}
 				}
 			</span>
 			<span class="empty:max-lg:hidden">

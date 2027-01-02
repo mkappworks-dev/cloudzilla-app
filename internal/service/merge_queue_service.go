@@ -335,69 +335,6 @@ func (s *MergeQueueService) Hiding(ctx context.Context, repo *model.Repository, 
 	return nil
 }
 
-// QueueLine is the queue of a branch as one viewer sees it, the next one to merge first.
-type QueueLine struct {
-	// Rule is nil when the branch has no queue.
-	Rule   *model.BranchProtection
-	Places []QueuePlace
-}
-
-// QueuePlace is one entry. Entry is nil for one that the viewer can't see.
-type QueuePlace struct {
-	Entry *model.MergeQueueEntry
-	// Pulls are those of Entry, in its order.
-	Pulls []model.PullRequest
-	// Checks are those of the commit that is tested, if there is one.
-	Checks RequiredChecks
-}
-
-// Line answers ErrRefNotFound for a branch that the viewer of v can't see.
-func (s *MergeQueueService) Line(ctx context.Context, v RefView, repo *model.Repository, branch string) (*QueueLine, error) {
-	if !s.svc.Code.HasBranch(ctx, v, branch) {
-		return nil, ErrRefNotFound
-	}
-	rule, err := s.svc.BranchProtection.QueueRule(ctx, repo.ID, branch)
-	if err != nil {
-		return nil, err
-	}
-	line := &QueueLine{Rule: rule}
-	if rule == nil {
-		return line, nil
-	}
-	entries, err := s.queue.EntriesOf(ctx, repo.ID, branch)
-	if err != nil {
-		return nil, err
-	}
-	for i := range entries {
-		place, err := s.place(ctx, v, rule, &entries[i])
-		if err != nil {
-			return nil, err
-		}
-		line.Places = append(line.Places, place)
-	}
-	return line, nil
-}
-
-func (s *MergeQueueService) place(ctx context.Context, v RefView, rule *model.BranchProtection, e *model.MergeQueueEntry) (QueuePlace, error) {
-	place := QueuePlace{Entry: e}
-	for _, m := range e.Pulls {
-		pr, err := s.svc.Pull.GetByID(ctx, m.PullID)
-		if err != nil {
-			return QueuePlace{}, err
-		}
-		if !v.SeesPull(pr) {
-			return QueuePlace{}, nil
-		}
-		place.Pulls = append(place.Pulls, *pr)
-	}
-	if e.TestedSHA == "" {
-		return place, nil
-	}
-	var err error
-	place.Checks, err = s.svc.BranchProtection.RequiredChecks(ctx, rule.RepoID, rule, e.TestedSHA)
-	return place, err
-}
-
 // Wake looks at the queues of a repository now, instead of at the next tick.
 func (s *MergeQueueService) Wake(repoID int64) {
 	if s == nil {

@@ -113,3 +113,6 @@ const (
 	AllowancePush  AllowanceKind = "push"
 	AllowanceMerge AllowanceKind = "merge"
 )
+
+// OneBranch reports whether the pattern names a branch instead of a glob.
+func (bp *BranchProtection) OneBranch() bool { return !strings.ContainsAny(bp.Pattern, `*?[\`) }

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
 func TestBranchProtectionRoutes_CreateListUpdateDelete(t *testing.T) {
@@ -249,5 +250,35 @@ func TestBranchProtectionRoutes_MergeQueue(t *testing.T) {
 	got, err := e.svc.BranchProtection.Get(t.Context(), rule.ID, e.repo.ID)
 	if err != nil || !got.MergeQueue || got.MergeQueueBuilds != 5 || got.MergeQueueTimeoutMinutes != 60 {
 		t.Errorf("after an update that names one number = %+v, %v", got, err)
+	}
+}
+
+func TestBranchProtectionRoutes_EditForm(t *testing.T) {
+	e := newR2Env(t)
+	tok := e.owner.token
+	rr := e.form(t, http.MethodPost, e.api("/branches/protections/"), tok, url.Values{"pattern": {"main"}, "require_status_checks": {"ci"}, "merge_queue": {"true"}, "block_force_push": {"true"}}, false)
+	wantStatus(t, rr, http.StatusCreated)
+	id := r2DecodeJSON[model.BranchProtection](t, rr).ID
+	at := e.api("/branches/protections/" + strconv.FormatInt(id, 10))
+	testutil.Exec(t, e.db, `UPDATE branch_protections SET restrict_merges = TRUE WHERE id = $1`, id)
+	get := func() *model.BranchProtection {
+		t.Helper()
+		rule, err := e.svc.BranchProtection.Get(t.Context(), id, e.repo.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rule
+	}
+
+	rr = e.form(t, http.MethodPatch, at, tok, url.Values{"pattern": {"release"}, "block_force_push": {"false", "true"}, "require_pull_request": {"false", "true"}, "merge_queue": {"false"}}, true)
+	wantStatus(t, rr, http.StatusOK)
+	bodyHas(t, rr, "Merge: nobody")
+	if r := get(); r.Pattern != "release" || !r.BlockForcePush || !r.RequirePullRequest || r.MergeQueue || !r.RestrictMerges {
+		t.Errorf("after an edit = %+v", r)
+	}
+	wantStatus(t, e.form(t, http.MethodPatch, at, tok, url.Values{"pattern": {"["}}, false), http.StatusUnprocessableEntity)
+	wantStatus(t, e.form(t, http.MethodPost, e.api("/branches/protections/"), tok, url.Values{"pattern": {"main"}}, false), http.StatusCreated)
+	if rr := e.form(t, http.MethodPatch, at, tok, url.Values{"pattern": {"main"}}, false); rr.Code < 400 || rr.Code >= 500 {
+		t.Errorf("the pattern of another rule = %d %s", rr.Code, rr.Body)
 	}
 }

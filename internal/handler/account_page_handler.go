@@ -273,7 +273,7 @@ func (h *Handler) PageAccountPulls(w http.ResponseWriter, r *http.Request) {
 	nav := accountListNav("/pulls", "pull request", accountPullScopes, true, q, state, tabCounts, total, page, h.accountRepoNames(ctx, claims.UserID), people)
 	nav.Filter.Notices = append(nav.Filter.Notices, notices...)
 	nav.Filter = withPageNotice(nav.Filter, asked, page)
-	rows := accountPullRows(pulls, q.Sort, commentCounts, pullLabels, pullCI, pullReviewers, reviewStates, markers)
+	rows := accountPullRows(pulls, q.Sort, commentCounts, pullLabels, pullCI, pullReviewers, reviewStates, markers, h.queuePlaces(ctx, pullIDs, &claims.UserID))
 	places := h.stackPlaces(ctx, pullIDs, &claims.UserID)
 	for i, p := range pulls {
 		rows[i].Stack = places[p.ID]
@@ -501,7 +501,7 @@ func (h *Handler) PageAttention(w http.ResponseWriter, r *http.Request) {
 }
 
 // "required" never appears as a review state: it depends on each repository's branch rules, which this list doesn't load.
-func accountPullRows(pulls []store.PullListItem, sort string, comments map[int64]int, labels map[int64][]model.Label, ci map[int64]service.PullCI, reviewers map[int64][]model.PullReview, reviewStates map[int64]string, markers map[int64]service.RowMarkers) []components.PullTableRowData {
+func accountPullRows(pulls []store.PullListItem, sort string, comments map[int64]int, labels map[int64][]model.Label, ci map[int64]service.PullCI, reviewers map[int64][]model.PullReview, reviewStates map[int64]string, markers map[int64]service.RowMarkers, queued map[int64]components.QueuedAt) []components.PullTableRowData {
 	rows := make([]components.PullTableRowData, 0, len(pulls))
 	for _, pr := range pulls {
 		state := string(pr.State)
@@ -522,6 +522,7 @@ func accountPullRows(pulls []store.PullListItem, sort string, comments map[int64
 			Unresolved:   markers[pr.ID].UnresolvedThreads,
 			HeadBranch:   pr.HeadBranch,
 			BaseBranch:   pr.BaseBranch,
+			Queue:        queued[pr.ID],
 		}
 		row.AtVerb, row.At = accountPullTime(sort, pr)
 		if rs := reviewStates[pr.ID]; state == "open" && (rs == "approved" || rs == "changes_requested") {

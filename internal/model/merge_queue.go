@@ -65,3 +65,9 @@ type MergeQueuePull struct {
 
 // Top is the pull request that was added, whose number names the entry's ref.
 func (e *MergeQueueEntry) Top() MergeQueuePull { return e.Pulls[len(e.Pulls)-1] }
+
+// MergeQueuePlace is where a pull request is queued. Place counts from 1, and is 0 when the viewer may not know it.
+type MergeQueuePlace struct {
+	Branch string
+	Place  int
+}

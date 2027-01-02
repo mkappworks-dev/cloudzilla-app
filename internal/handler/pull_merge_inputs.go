@@ -232,6 +232,12 @@ func (h *Handler) memberMergeInputs(ctx context.Context, refs service.RefView, r
 	if repo.ContentReadOnly() {
 		box.CanFastForward, box.CanThreeWayMerge, box.CanSquash, box.CanRebase = false, false, false, false
 	}
+	if rule, err := h.Services.BranchProtection.QueueRule(ctx, repo.ID, landing.BaseBranch); err != nil {
+		warn("merge queue rule failed; offering a direct merge", err)
+	} else if rule != nil {
+		box.Queue = &components.MergeQueueBox{URL: components.MergeQueueURL("/"+owner+"/"+repoName, landing.BaseBranch)}
+		box.CanFastForward = false
+	}
 	if settings, err := h.Services.Repo.PullSettings(ctx, repo.ID); err != nil {
 		warn("pull settings failed; offering every merge method", err)
 	} else {
@@ -299,6 +305,9 @@ func (h *Handler) mergeBox(ctx context.Context, refs service.RefView, repo *mode
 		if armer, err := h.Services.User.GetByID(ctx, *pull.AutoMergeBy); err == nil {
 			box.AutoMergeByName = armer.Username
 		}
+	}
+	if box.Queue != nil && pull.State == model.PRStateOpen {
+		h.fillQueue(ctx, refs, &box, repo, pull, st, warn)
 	}
 	if canWrite && pull.State == model.PRStateOpen {
 		var commits []service.CommitSummary

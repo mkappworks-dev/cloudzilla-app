@@ -310,3 +310,46 @@ func (s *MergeQueueStore) Queued(ctx context.Context, pullIDs []int64) (map[int6
 	}
 	return out, rows.Err()
 }
+
+func (s *MergeQueueStore) Count(ctx context.Context, repoID int64, branches []string) (int, error) {
+	if len(branches) == 0 {
+		return 0, nil
+	}
+	var n int
+	if err := s.db.QueryRowContext(ctx,
+		`SELECT COUNT(*) FROM merge_queue_entries e JOIN merge_queues q ON q.id = e.queue_id WHERE q.repo_id = $1 AND q.branch = ANY($2)`,
+		repoID, branches).Scan(&n); err != nil {
+		return 0, fmt.Errorf("merge queue count: %w", err)
+	}
+	return n, nil
+}
+
+// Places leaves the number out for an entry that also holds a pull request which viewer can't see.
+func (s *MergeQueueStore) Places(ctx context.Context, pullIDs []int64, viewer *int64) (map[int64]model.MergeQueuePlace, error) {
+	out := map[int64]model.MergeQueuePlace{}
+	if len(pullIDs) == 0 {
+		return out, nil
+	}
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT p.pull_id, q.branch,
+		        CASE WHEN EXISTS (SELECT 1 FROM merge_queue_entry_pulls o JOIN pull_requests x ON x.id = o.pull_id
+		                          WHERE o.entry_id = e.id AND NOT (`+pullVisibleTo("x", "$2")+`)) THEN 0
+		             ELSE (SELECT COUNT(*) FROM merge_queue_entries a WHERE a.queue_id = e.queue_id AND a.id <= e.id) END
+		 FROM merge_queue_entry_pulls p
+		 JOIN merge_queue_entries e ON e.id = p.entry_id
+		 JOIN merge_queues q ON q.id = e.queue_id
+		 WHERE p.pull_id = ANY($1)`, pullIDs, viewerID(viewer))
+	if err != nil {
+		return nil, fmt.Errorf("merge queue places: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id int64
+		var p model.MergeQueuePlace
+		if err := rows.Scan(&id, &p.Branch, &p.Place); err != nil {
+			return nil, fmt.Errorf("merge queue places: %w", err)
+		}
+		out[id] = p
+	}
+	return out, rows.Err()
+}

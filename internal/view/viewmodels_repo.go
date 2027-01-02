@@ -286,32 +286,32 @@ type CICaches struct {
 
 type RepoSettingsData struct {
 	BasePage
-	Repo              model.Repository
-	PullSettings      model.PullSettings
-	Contributions     ContributionSettings
-	CodeNavigation    bool
-	Owner             string
-	RepoName          string
-	Webhooks          []model.Webhook
-	OrgWebhooks       bool // the owning organization has webhooks, which also fire here; never their URLs or secrets
-	Collabs           []model.Permission
-	TeamGrants        []model.TeamRepoGrant
-	Labels            []model.Label
-	DeployKeys        []model.DeployKey
-	BranchProtections []*model.BranchProtection
-	TagProtections    []*model.TagProtection
-	PushRules         model.PushRules
-	Branches          []string
-	CanManage         bool
-	IsOwner           bool
-	PendingTransfer   *model.RepoTransfer
-	Mirror            *MirrorSettings
-	PushMirrors       *PushMirrorSettings
-	SecretRules       *SecretRulesData
-	Runners           *RunnersFragData
-	CI                *CISettings
-	CICaches          *CICaches
-	Confirm           components.ConfirmFactors
+	Repo            model.Repository
+	PullSettings    model.PullSettings
+	Contributions   ContributionSettings
+	CodeNavigation  bool
+	Owner           string
+	RepoName        string
+	Webhooks        []model.Webhook
+	OrgWebhooks     bool // the owning organization has webhooks, which also fire here; never their URLs or secrets
+	Collabs         []model.Permission
+	TeamGrants      []model.TeamRepoGrant
+	Labels          []model.Label
+	DeployKeys      []model.DeployKey
+	BranchRules     BranchProtectionsFragData
+	TagProtections  []*model.TagProtection
+	PushRules       model.PushRules
+	Branches        []string
+	CanManage       bool
+	IsOwner         bool
+	PendingTransfer *model.RepoTransfer
+	Mirror          *MirrorSettings
+	PushMirrors     *PushMirrorSettings
+	SecretRules     *SecretRulesData
+	Runners         *RunnersFragData
+	CI              *CISettings
+	CICaches        *CICaches
+	Confirm         components.ConfirmFactors
 }
 
 type ContributionSettings struct {
@@ -342,6 +342,15 @@ type BranchProtectionsFragData struct {
 	RepoID    int64
 	Rules     []*model.BranchProtection
 	CanManage bool
+	// Untested holds the rules whose queue no Workflow runs for.
+	Untested map[int64]bool
+}
+
+func BranchRuleDialogID(ruleID int64) string {
+	if ruleID == 0 {
+		return "protection-rule-dialog"
+	}
+	return "protection-rule-" + strconv.FormatInt(ruleID, 10)
 }
 
 type TagProtectionsFragData struct {

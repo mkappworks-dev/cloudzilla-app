@@ -165,6 +165,9 @@ func (s *BranchProtectionService) Update(ctx context.Context, repoID int64, bp *
 	if existing.RepoID != repoID {
 		return errors.New("branch protection rule not found")
 	}
+	if err := checkBranchPattern(bp.Pattern); err != nil {
+		return err
+	}
 	if err := checkReviewCount(bp.RequireReviewCount); err != nil {
 		return err
 	}
@@ -407,14 +410,18 @@ type RequiredChecks struct {
 func (c RequiredChecks) AllPassed() bool { return c.Passed == c.Total }
 
 func (s *BranchProtectionService) RequiredChecks(ctx context.Context, repoID int64, rule *model.BranchProtection, sha string) (RequiredChecks, error) {
-	out := RequiredChecks{Total: len(rule.RequireStatusChecks)}
-	if out.Total == 0 {
-		return out, nil
+	if len(rule.RequireStatusChecks) == 0 {
+		return RequiredChecks{}, nil
 	}
 	statuses, err := s.commitStatuses.ListBySHA(ctx, repoID, sha)
 	if err != nil {
-		return out, err
+		return RequiredChecks{Total: len(rule.RequireStatusChecks)}, err
 	}
+	return requiredChecks(rule, statuses), nil
+}
+
+func requiredChecks(rule *model.BranchProtection, statuses []model.CommitStatus) RequiredChecks {
+	out := RequiredChecks{Total: len(rule.RequireStatusChecks)}
 	states := make(map[string]model.CommitStatusState, len(statuses))
 	for _, cs := range statuses {
 		states[cs.Context] = cs.State
@@ -429,7 +436,7 @@ func (s *BranchProtectionService) RequiredChecks(ctx context.Context, repoID int
 			out.Missing = append(out.Missing, name)
 		}
 	}
-	return out, nil
+	return out
 }
 
 // approvalCommit is the commit an approval must name to count under rule: any ("") unless the rule ignores stale
