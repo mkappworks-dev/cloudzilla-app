@@ -17,7 +17,7 @@ var (
 		discussion_replies.reply_to_id:n discussions.answer_id:n events.comment_id:c events.issue_id:c events.pull_id:c
 		issue_assignees.issue_id:c issue_events.issue_id:c issue_events.pull_id:n issue_labels.issue_id:c
 		mentions.comment_id:c project_cards.issue_id:c project_cards.pull_id:c pull_assignees.pull_id:c
-		pull_conversation_reads.comment_id:c pull_conversation_reads.pull_id:c pull_conversation_reads.thread_id:c
+		merge_queue_entry_pulls.pull_id:c pull_conversation_reads.comment_id:c pull_conversation_reads.pull_id:c pull_conversation_reads.thread_id:c
 		pull_earlier_heads.pull_id:c pull_events.pull_id:c pull_file_views.pull_id:c pull_issue_links.issue_id:c
 		pull_issue_links.pull_id:c pull_labels.pull_id:c pull_line_comments.pending_review_id:c
 		pull_line_comments.pull_id:c pull_line_comments.review_id:n pull_line_comments.thread_id:c

@@ -28,6 +28,8 @@ var (
 	ErrUnsignedCommit        = errors.New("signed commits required by branch protection")
 	ErrUnresolvedThreads     = errors.New("unresolved review conversations")
 	ErrCodeOwnerReview       = errors.New("code owner approval required")
+	ErrMergeQueue            = errors.New("this branch has a merge queue, so add the pull request to it")
+	ErrMergeQueueSettings    = errors.New("invalid merge queue")
 )
 
 // bypassableRefusal is the rule err refuses by, without the commit, path or name it was refused for. Nil when it is
@@ -35,7 +37,7 @@ var (
 func bypassableRefusal(err error) error {
 	for _, target := range []error{
 		ErrForcePushBlocked, ErrPushRequiresPR, ErrPushNotAllowed, ErrMergeNotAllowed, ErrUnsignedCommit,
-		ErrUnresolvedThreads, ErrCodeOwnerReview, ErrInsufficientReviews, ErrStatusCheckFailed,
+		ErrUnresolvedThreads, ErrCodeOwnerReview, ErrInsufficientReviews, ErrStatusCheckFailed, ErrMergeQueue,
 		ErrWorkflowFilePush, ErrTagProtected, ErrFileTooLarge, ErrProtectedPath, ErrCommitMessage, ErrMalformedTree,
 		ErrTooMuchToCheck,
 	} {
@@ -83,7 +85,45 @@ func (s *BranchProtectionService) Create(ctx context.Context, bp *model.BranchPr
 	if err := checkReviewCount(bp.RequireReviewCount); err != nil {
 		return err
 	}
+	if err := checkMergeQueue(bp); err != nil {
+		return err
+	}
 	return s.protections.Create(ctx, bp)
+}
+
+// checkMergeQueue fills in the numbers of a rule that was made without them and has no queue.
+func checkMergeQueue(bp *model.BranchProtection) error {
+	if !bp.MergeQueue && bp.MergeQueueBuilds == 0 && bp.MergeQueueTimeoutMinutes == 0 {
+		bp.MergeQueueBuilds, bp.MergeQueueTimeoutMinutes = model.DefaultMergeQueueBuilds, model.DefaultMergeQueueTimeoutMinutes
+	}
+	switch {
+	case bp.MergeQueue && len(bp.RequireStatusChecks) == 0:
+		return fmt.Errorf("%w: it needs at least one required status check, or it would test nothing", ErrMergeQueueSettings)
+	case bp.MergeQueueBuilds < 1 || bp.MergeQueueBuilds > model.MaxMergeQueueBuilds:
+		return fmt.Errorf("%w: merge_queue_builds must be from 1 to %d", ErrMergeQueueSettings, model.MaxMergeQueueBuilds)
+	case bp.MergeQueueTimeoutMinutes < model.MinMergeQueueTimeoutMinutes || bp.MergeQueueTimeoutMinutes > model.MaxMergeQueueTimeoutMinutes:
+		return fmt.Errorf("%w: merge_queue_timeout_minutes must be from %d to %d", ErrMergeQueueSettings, model.MinMergeQueueTimeoutMinutes, model.MaxMergeQueueTimeoutMinutes)
+	}
+	return nil
+}
+
+// QueueRule is the rule that sends merges into branch through its queue, nil when none does.
+func (s *BranchProtectionService) QueueRule(ctx context.Context, repoID int64, branch string) (*model.BranchProtection, error) {
+	rule, err := s.protections.MatchForBranch(ctx, repoID, branch)
+	if err != nil || rule == nil || !rule.MergeQueue {
+		return nil, err
+	}
+	return rule, nil
+}
+
+// CheckDirectMerge refuses a merge that goes past the queue of branch with ErrMergeQueue. userID is 0 for auto-merge, which
+// never does.
+func (s *BranchProtectionService) CheckDirectMerge(ctx context.Context, repoID, userID int64, branch string) error {
+	rule, err := s.QueueRule(ctx, repoID, branch)
+	if err != nil || rule == nil {
+		return err
+	}
+	return s.bypassed(ctx, repoID, rule, userID, "merge without the queue", branch, ErrMergeQueue)
 }
 
 func checkBranchPattern(pattern string) error {
@@ -125,6 +165,9 @@ func (s *BranchProtectionService) Update(ctx context.Context, repoID int64, bp *
 		return errors.New("branch protection rule not found")
 	}
 	if err := checkReviewCount(bp.RequireReviewCount); err != nil {
+		return err
+	}
+	if err := checkMergeQueue(bp); err != nil {
 		return err
 	}
 	return s.protections.Update(ctx, bp)

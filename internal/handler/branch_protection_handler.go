@@ -91,11 +91,14 @@ func (h *Handler) CreateBranchProtection(w http.ResponseWriter, r *http.Request)
 		RequireCodeOwnerReview: formFlag(r, "require_code_owner_review", false),
 		AllowAdminBypass:       formFlag(r, "allow_admin_bypass", false),
 	}
+	if !formMergeQueue(w, r, bp) {
+		return
+	}
 	if !h.resolveAllowlists(w, r, repo, bp) {
 		return
 	}
 	if err := h.Services.BranchProtection.Create(r.Context(), bp); err != nil {
-		if errors.Is(err, service.ErrInvalidPattern) {
+		if errors.Is(err, service.ErrInvalidPattern) || errors.Is(err, service.ErrMergeQueueSettings) {
 			writeError(w, http.StatusUnprocessableEntity, err.Error())
 			return
 		}
@@ -172,11 +175,18 @@ func (h *Handler) UpdateBranchProtection(w http.ResponseWriter, r *http.Request)
 	existing.RequireSignedCommits = formFlag(r, "require_signed_commits", existing.RequireSignedCommits)
 	existing.RequireCodeOwnerReview = formFlag(r, "require_code_owner_review", existing.RequireCodeOwnerReview)
 	existing.AllowAdminBypass = formFlag(r, "allow_admin_bypass", existing.AllowAdminBypass)
+	if !formMergeQueue(w, r, existing) {
+		return
+	}
 	existing.PushAllowances, existing.MergeAllowances = nil, nil
 	if !h.resolveAllowlists(w, r, repo, existing) {
 		return
 	}
 	if err := h.Services.BranchProtection.Update(r.Context(), repo.ID, existing); err != nil {
+		if errors.Is(err, service.ErrMergeQueueSettings) {
+			writeError(w, http.StatusUnprocessableEntity, err.Error())
+			return
+		}
 		writeError(w, http.StatusUnprocessableEntity, "failed to update branch protection")
 		return
 	}
@@ -233,6 +243,33 @@ func (h *Handler) DeleteBranchProtection(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func formMergeQueue(w http.ResponseWriter, r *http.Request, bp *model.BranchProtection) bool {
+	bp.MergeQueue = formFlag(r, "merge_queue", bp.MergeQueue)
+	for _, f := range []struct {
+		field string
+		into  *int
+		def   int
+	}{
+		{"merge_queue_builds", &bp.MergeQueueBuilds, model.DefaultMergeQueueBuilds},
+		{"merge_queue_timeout_minutes", &bp.MergeQueueTimeoutMinutes, model.DefaultMergeQueueTimeoutMinutes},
+	} {
+		if bp.ID == 0 {
+			*f.into = f.def
+		}
+		raw := strings.TrimSpace(r.FormValue(f.field))
+		if raw == "" {
+			continue
+		}
+		n, err := strconv.Atoi(raw)
+		if err != nil {
+			writeFieldError(w, http.StatusUnprocessableEntity, f.field, f.field+" must be a whole number")
+			return false
+		}
+		*f.into = n
+	}
+	return true
 }
 
 // formFlag reads a checkbox that follows a hidden "false" input of the same name, so the last value wins; a request

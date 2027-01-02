@@ -57,6 +57,9 @@ type BranchRuleSettings struct {
 	RequireSignedCommits   bool     `json:"require_signed_commits"`
 	RequireCodeOwnerReview bool     `json:"require_code_owner_review"`
 	AllowAdminBypass       bool     `json:"allow_admin_bypass"`
+	MergeQueue             bool     `json:"merge_queue"`
+	MergeQueueBuilds       int      `json:"merge_queue_builds"`
+	MergeQueueTimeout      int      `json:"merge_queue_timeout_minutes"`
 	RestrictPushes         bool     `json:"restrict_pushes"`
 	PushAllowlist          []string `json:"push_allowlist"`
 	RestrictMerges         bool     `json:"restrict_merges"`

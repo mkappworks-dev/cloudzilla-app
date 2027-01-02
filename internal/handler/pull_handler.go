@@ -427,6 +427,10 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		}
 		pr, err := h.Services.Merge.Pull(r.Context(), repo, existingPR, mergeStrategy, commitMessage, service.PublishAnswer(publish), actor, nil)
 		if refusal := refusalOf(err); refusal != nil {
+			var refused *service.MergeRefusal
+			if errors.As(err, &refused) && refused.Kind == service.MergeNeedsQueue && r.Header.Get("HX-Request") != "true" {
+				refusal.msg += " with POST /api/v1/repos/" + owner + "/" + repoName + "/pulls/" + strconv.Itoa(number) + "/queue"
+			}
 			writeError(w, refusal.status, refusal.msg)
 			return
 		}

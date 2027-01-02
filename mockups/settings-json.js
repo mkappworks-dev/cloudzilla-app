@@ -162,12 +162,13 @@
     return Object.assign({
       pattern: '', require_review_count: 0, require_status_checks: [], block_force_push: true, require_pull_request: false,
       ignore_stale_approvals: true, require_resolved_threads: false, require_signed_commits: false, require_code_owner_review: false,
-      allow_admin_bypass: false, restrict_pushes: false, push_allowlist: [], restrict_merges: false, merge_allowlist: [],
+      allow_admin_bypass: false, merge_queue: false, merge_queue_builds: 3, merge_queue_timeout_minutes: 60,
+      restrict_pushes: false, push_allowlist: [], restrict_merges: false, merge_allowlist: [],
     }, values);
   }
 
   var branchRules = [
-    rule({ pattern: 'main', require_pull_request: true, require_review_count: 1, require_status_checks: ['ci/build', 'ci/test'] }),
+    rule({ pattern: 'main', require_pull_request: true, require_review_count: 1, require_status_checks: ['ci/build', 'ci/test'], merge_queue: true }),
     rule({ pattern: 'release/*', require_review_count: 2, require_resolved_threads: true, require_signed_commits: true, require_code_owner_review: true, allow_admin_bypass: true, restrict_pushes: true, push_allowlist: ['ada', 'cloudzilla/release-managers'], restrict_merges: true, merge_allowlist: ['cloudzilla/core'] }),
   ];
 

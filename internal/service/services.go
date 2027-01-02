@@ -416,7 +416,11 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 		Secrets:            secrets,
 	}
 	svc.Merge = NewMergeService(svc)
-	workflowRunSvc.WithChecksChanged(func(repoID int64, sha string) {
+	workflowRunSvc.WithChecksChanged(func(repoID int64, sha string, passed bool) {
+		// Without a required check, a failed Run would otherwise merge the pull request.
+		if !passed {
+			return
+		}
 		concurrency.Go("auto_merge.run", func() {
 			repo, err := stores.Repo.GetByID(context.Background(), repoID)
 			if err != nil {

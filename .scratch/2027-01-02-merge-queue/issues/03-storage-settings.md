@@ -2,7 +2,7 @@
 
 Created: 2027-01-02
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 02
 
 Spec: [../spec.md](../spec.md) (Turning it on, Storage)
@@ -15,6 +15,6 @@ Spec: [../spec.md](../spec.md) (Turning it on, Storage)
 
 ## Acceptance criteria
 
-- [ ] `422` without a required check, and for numbers out of range
-- [ ] Every direct merge path is refused, Stacks included
-- [ ] The settings file carries the three settings
+- [x] `422` without a required check, and for numbers out of range
+- [x] Every direct merge path is refused, Stacks included
+- [x] The settings file carries the three settings

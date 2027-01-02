@@ -122,3 +122,26 @@ func TestFinishedRun_AutoMerges(t *testing.T) {
 
 	eventually(t, "the merge", func() bool { return pullState(t, e.db, pullID) == "merged" })
 }
+
+func TestFailedRun_LeavesAutoMergeArmed(t *testing.T) {
+	e := newCIPushEnv(t)
+	c := testutil.NewPushClient(t, e.r.git)
+	head := c.Commit(e.r.featureTip, map[string]string{".cloudzilla/workflows/ci.yml": "on: push\njobs:\n  test:\n    runs-on: linux\n    steps:\n      - run: 'true'\n"}, "add ci")
+	pullID := seedOpenPull(t, e.db, e.r.seededRepo)
+	e.push(t, c, &packp.Command{Name: plumbing.NewBranchReferenceName("feature"), Old: e.r.featureTip, New: head})
+	if rr := requestAPIBody(e.h, http.MethodPatch, "/api/v1/repos"+e.r.path+"/pulls/1", e.r.owner.token,
+		`{"auto_merge":"enable","auto_merge_strategy":"squash"}`); rr.Code != http.StatusOK {
+		t.Fatalf("enable auto-merge: %d %s", rr.Code, rr.Body)
+	}
+	job, err := e.svcs.WorkflowRun.ClaimJob(t.Context(), []string{"linux"}, nil)
+	if err != nil || job == nil {
+		t.Fatalf("claim: %v, %v", job, err)
+	}
+	if err := e.svcs.WorkflowRun.FinishJob(t.Context(), job.ID, model.CIStatusFailure, ""); err != nil {
+		t.Fatal(err)
+	}
+	testutil.WaitForBackground(t)
+	if got := pullState(t, e.db, pullID); got != "open" {
+		t.Errorf("pull is %s after its Run failed, want open", got)
+	}
+}

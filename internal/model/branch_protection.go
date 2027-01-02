@@ -75,6 +75,10 @@ type BranchProtection struct {
 	RequireSignedCommits   bool        `db:"require_signed_commits" json:"require_signed_commits"`
 	RequireCodeOwnerReview bool        `db:"require_code_owner_review" json:"require_code_owner_review"`
 	AllowAdminBypass       bool        `db:"allow_admin_bypass" json:"allow_admin_bypass"`
+	// MergeQueue sends every merge through the queue of its branch, which tests MergeQueueBuilds entries at once.
+	MergeQueue               bool `db:"merge_queue" json:"merge_queue"`
+	MergeQueueBuilds         int  `db:"merge_queue_builds" json:"merge_queue_builds"`
+	MergeQueueTimeoutMinutes int  `db:"merge_queue_timeout_minutes" json:"merge_queue_timeout_minutes"`
 	// They stay set if deleted users or teams empty the list, so the branch is then closed to everyone but an admin
 	// bypass rather than open to all.
 	RestrictPushes bool `db:"restrict_pushes"  json:"restrict_pushes"`
@@ -86,6 +90,14 @@ type BranchProtection struct {
 	CreatedAt       time.Time         `db:"created_at"            json:"created_at"`
 	UpdatedAt       time.Time         `db:"updated_at"            json:"updated_at"`
 }
+
+const (
+	DefaultMergeQueueBuilds         = 3
+	MaxMergeQueueBuilds             = 10
+	DefaultMergeQueueTimeoutMinutes = 60
+	MinMergeQueueTimeoutMinutes     = 5
+	MaxMergeQueueTimeoutMinutes     = 1440
+)
 
 type BranchAllowance struct {
 	UserID *int64 `json:"-"`

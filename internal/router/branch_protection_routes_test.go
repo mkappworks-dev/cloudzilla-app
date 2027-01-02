@@ -2,6 +2,7 @@ package router_test
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strconv"
 	"strings"
@@ -213,4 +214,40 @@ func TestBranchProtectionRoutes_NewRulesAndAllowlists(t *testing.T) {
 		t.Errorf("error = %q, want it to name the unknown user", msg)
 	}
 	wantStatus(t, e.form(t, http.MethodPost, e.api("/branches/protections/"), tok, url.Values{"pattern": {"dev"}, "push_allowlist": {"org/ghost-team"}}, false), http.StatusUnprocessableEntity)
+}
+
+func TestBranchProtectionRoutes_MergeQueue(t *testing.T) {
+	e := newR2Env(t)
+	tok := e.owner.token
+	post := func(form url.Values) *httptest.ResponseRecorder {
+		t.Helper()
+		return e.form(t, http.MethodPost, e.api("/branches/protections/"), tok, form, false)
+	}
+	for name, form := range map[string]url.Values{
+		"without a check":    {"pattern": {"x"}, "merge_queue": {"true"}},
+		"no builds":          {"pattern": {"x"}, "merge_queue_builds": {"0"}},
+		"too many builds":    {"pattern": {"x"}, "merge_queue_builds": {"11"}},
+		"too little time":    {"pattern": {"x"}, "merge_queue_timeout_minutes": {"4"}},
+		"too much time":      {"pattern": {"x"}, "merge_queue_timeout_minutes": {"1441"}},
+		"not a number":       {"pattern": {"x"}, "merge_queue_builds": {"many"}},
+		"both numbers are 0": {"pattern": {"x"}, "merge_queue": {"true"}, "require_status_checks": {"ci"}, "merge_queue_builds": {"0"}, "merge_queue_timeout_minutes": {"0"}},
+	} {
+		if rr := post(form); rr.Code != http.StatusUnprocessableEntity || !strings.Contains(rr.Body.String(), "merge") {
+			t.Errorf("%s = %d %s", name, rr.Code, rr.Body)
+		}
+	}
+
+	rr := post(url.Values{"pattern": {"main"}, "require_status_checks": {"ci"}, "merge_queue": {"false", "true"}})
+	wantStatus(t, rr, http.StatusCreated)
+	rule := r2DecodeJSON[model.BranchProtection](t, rr)
+	if !rule.MergeQueue || rule.MergeQueueBuilds != 3 || rule.MergeQueueTimeoutMinutes != 60 {
+		t.Errorf("created = %+v, want the queue with 3 builds and 60 minutes", rule)
+	}
+	at := e.api("/branches/protections/" + strconv.FormatInt(rule.ID, 10))
+	wantStatus(t, e.form(t, http.MethodPatch, at, tok, url.Values{"require_status_checks": {""}}, false), http.StatusUnprocessableEntity)
+	wantStatus(t, e.form(t, http.MethodPatch, at, tok, url.Values{"require_status_checks": {"ci"}, "merge_queue_builds": {"5"}}, false), http.StatusNoContent)
+	got, err := e.svc.BranchProtection.Get(t.Context(), rule.ID, e.repo.ID)
+	if err != nil || !got.MergeQueue || got.MergeQueueBuilds != 5 || got.MergeQueueTimeoutMinutes != 60 {
+		t.Errorf("after an update that names one number = %+v, %v", got, err)
+	}
 }

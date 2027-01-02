@@ -47,8 +47,8 @@ type WorkflowRunService struct {
 	now     func() time.Time
 	// Called after the commit.
 	onCompleted func(model.WorkflowRun)
-	// Called after the commit when Runs are done reporting on a commit.
-	onChecks func(repoID int64, sha string)
+	// Called after the commit when a Run is done reporting on its commit.
+	onChecks func(repoID int64, sha string, passed bool)
 	// Lets a test wait for OnPush, which AfterPush runs in the background.
 	pushDone func()
 	envs     *CIEnvironmentService
@@ -67,20 +67,20 @@ func (s *WorkflowRunService) WithCompleted(fn func(model.WorkflowRun)) *Workflow
 	return s
 }
 
-func (s *WorkflowRunService) WithChecksChanged(fn func(repoID int64, sha string)) *WorkflowRunService {
+func (s *WorkflowRunService) WithChecksChanged(fn func(repoID int64, sha string, passed bool)) *WorkflowRunService {
 	s.onChecks = fn
 	return s
 }
 
-func (s *WorkflowRunService) checksChanged(tx *store.WorkflowRunTx, run *model.WorkflowRun) {
+func (s *WorkflowRunService) checksChanged(tx *store.WorkflowRunTx, run *model.WorkflowRun, passed bool) {
 	if s.onChecks != nil {
 		repoID, sha := run.RepoID, run.SHA
-		tx.AfterCommit(func() { s.onChecks(repoID, sha) })
+		tx.AfterCommit(func() { s.onChecks(repoID, sha, passed) })
 	}
 }
 
 func (s *WorkflowRunService) notifyCompleted(tx *store.WorkflowRunTx, run *model.WorkflowRun) {
-	s.checksChanged(tx, run)
+	s.checksChanged(tx, run, run.Status == model.CIStatusSuccess)
 	if s.onCompleted == nil {
 		return
 	}

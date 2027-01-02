@@ -30,6 +30,7 @@ const (
 	// MergeRaced is for a merge that the person can try again.
 	MergeRaced
 	MergeNoPull
+	MergeNeedsQueue
 )
 
 const (
@@ -56,6 +57,9 @@ func (s *MergeService) Pull(ctx context.Context, repo *model.Repository, pr *mod
 	}
 	if pr.State != model.PRStateOpen {
 		return nil, &MergeRefusal{MergeBlocked, "only an open pull request can be merged"}
+	}
+	if err := s.checkDirect(ctx, repo, pr, actor, author != nil); err != nil {
+		return nil, err
 	}
 	if pr.StackID != nil {
 		return s.mergeStack(ctx, repo, pr, strategy, message, publish, actor, author)
@@ -198,6 +202,34 @@ func (s *MergeService) Pull(ctx context.Context, repo *model.Repository, pr *mod
 		}
 	}
 	return merged, nil
+}
+
+func (s *MergeService) checkDirect(ctx context.Context, repo *model.Repository, pr *model.PullRequest, actor CloseActor, auto bool) error {
+	base, err := s.landsOn(ctx, pr)
+	if err != nil {
+		return err
+	}
+	by := actor.UserID
+	if auto {
+		by = 0
+	}
+	err = s.svc.BranchProtection.CheckDirectMerge(ctx, repo.ID, by, base)
+	if errors.Is(err, ErrMergeQueue) {
+		return &MergeRefusal{MergeNeedsQueue, "merge blocked: " + err.Error()}
+	}
+	return err
+}
+
+// landsOn is the branch that merging pr moves, which for a Stack member is the base of the Bottom.
+func (s *MergeService) landsOn(ctx context.Context, pr *model.PullRequest) (string, error) {
+	if pr.StackID == nil {
+		return pr.BaseBranch, nil
+	}
+	st, err := s.svc.Stack.ForPull(ctx, pr.RepoID, pr.Number)
+	if err != nil {
+		return "", fmt.Errorf("load stack: %w", err)
+	}
+	return st.Members[0].BaseBranch, nil
 }
 
 // ShowsTo returns the invite list that the merge shows private commits to, 0 for everybody, or nil when it shows

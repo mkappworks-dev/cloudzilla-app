@@ -280,7 +280,7 @@ func TestImportSettings_TheRuleFormStillOpensOnAnEmptyList(t *testing.T) {
 		t.Fatal(err)
 	}
 	rr := e.req(http.MethodPatch, fmt.Sprintf("/api/v1/repos%s/branches/protections/%d", e.r.path, id), e.r.owner.token,
-		url.Values{"push_allowlist": {""}, "merge_allowlist": {""}})
+		url.Values{"require_status_checks": {"ci"}, "push_allowlist": {""}, "merge_allowlist": {""}})
 	if rr.Code >= 400 {
 		t.Fatalf("save = %d %s", rr.Code, rr.Body.String())
 	}
