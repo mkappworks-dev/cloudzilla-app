@@ -327,7 +327,12 @@ func (s *StackService) HeadPushed(ctx context.Context, repo *model.Repository, b
 		if pr.StackBaseSHA == "" && !pr.NeedsRestack {
 			continue
 		}
-		on, err := s.code.Contains(ctx, FullView(repo), pr.HeadBranch, pr.BaseBranch)
+		// Read once: a push can move the base between two reads, and a read during the move finds no commit.
+		tip := s.branchTip(ctx, repo, pr.BaseBranch)
+		if tip.IsZero() {
+			return fmt.Errorf("base branch %q of pull request %d has no commit", pr.BaseBranch, pr.ID)
+		}
+		on, err := s.code.Contains(ctx, FullView(repo), pr.HeadBranch, tip.String())
 		if err != nil {
 			return err
 		}
@@ -346,7 +351,7 @@ func (s *StackService) HeadPushed(ctx context.Context, repo *model.Repository, b
 		}
 		base := ""
 		if !bottom {
-			base = s.branchTip(ctx, repo, pr.BaseBranch).String()
+			base = tip.String()
 		}
 		if err := s.stacks.SetRestacked(ctx, pr.ID, base); err != nil {
 			return err

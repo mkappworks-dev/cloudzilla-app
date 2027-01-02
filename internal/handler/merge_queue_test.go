@@ -587,6 +587,19 @@ func TestMergeQueue_AutoMergeJoinsOnce(t *testing.T) {
 	}
 }
 
+func TestMergeQueue_AutoMergeAddsOnlyAHeadThatIsABranch(t *testing.T) {
+	f := newQueueFixture(t)
+	one := f.single(t, "one")
+	testutil.Exec(t, f.db, `UPDATE pull_requests SET head_branch = $4, auto_merge_enabled = TRUE, auto_merge_strategy = 'squash', auto_merge_by = $1 WHERE repo_id = $2 AND number = $3`,
+		f.owner.id, f.id, one, branchHash(t, f.git, "one").String())
+	f.status(t, "one")
+	testutil.WaitForBackground(t)
+	f.look(t)
+	if pr := f.pull(t, one); pr.AutoMergeEnabled || pr.State != model.PRStateOpen || f.entry(t, one) != nil {
+		t.Errorf("pull request = %+v, entry = %+v", pr, f.entry(t, one))
+	}
+}
+
 func TestMergeQueue_AnArmedFastForwardIsDisarmed(t *testing.T) {
 	f := newQueueFixture(t)
 	one := f.single(t, "one")

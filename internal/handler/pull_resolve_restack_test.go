@@ -249,6 +249,50 @@ func TestResolveRestack_EditsThatDontOverlap(t *testing.T) {
 	}
 }
 
+func TestHeadPushed_RecordsACommitWhileTheBaseMoves(t *testing.T) {
+	f := newStackFixture(t)
+	testutil.WaitForBackground(t)
+	repo, err := f.svc.Repo.Get(t.Context(), f.owner.name, f.name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	name := plumbing.NewBranchReferenceName("a")
+	tip, below := branchHash(t, f.git, "a"), branchHash(t, f.git, "main")
+	stop, done := make(chan struct{}), make(chan error, 1)
+	go func() {
+		for from, to := tip, below; ; from, to = to, from {
+			select {
+			case <-stop:
+				done <- nil
+				return
+			default:
+			}
+			if err := f.git.Storer.CheckAndSetReference(plumbing.NewHashReference(name, to), plumbing.NewHashReference(name, from)); err != nil {
+				done <- err
+				return
+			}
+		}
+	}()
+	recorded := 0
+	for range 300 {
+		// It may refuse while the base has no commit to read, but never records that.
+		if f.svc.Stack.HeadPushed(t.Context(), repo, "b") == nil {
+			recorded++
+		}
+		if got := f.pull(t, 2).StackBaseSHA; got != tip.String() && got != below.String() {
+			t.Errorf("recorded %q, want a commit the base was at", got)
+			break
+		}
+	}
+	close(stop)
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if recorded == 0 {
+		t.Error("nothing was recorded")
+	}
+}
+
 func TestResolveRestack_PinsAndMismatches(t *testing.T) {
 	f := newStackFixture(t)
 	f.commit(t, "a", "b.txt", "from a\n")

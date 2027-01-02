@@ -548,6 +548,25 @@ func TestAutoMerge_OnTheTopFiresWhenTheBottomGoesGreen(t *testing.T) {
 	}
 }
 
+func TestAutoMerge_OnTheTopTurnsOffForABottomWhoseHeadIsNoBranch(t *testing.T) {
+	f := newStackFixture(t)
+	f.protect(t, "main", `require_status_checks = '{ci}'`)
+	if code, body := f.patch(3, `{"auto_merge":"enable","auto_merge_strategy":"squash"}`); code != http.StatusOK {
+		t.Fatalf("arm: %d %s", code, body)
+	}
+	testutil.Exec(t, f.db, `UPDATE pull_requests SET head_branch = $2 WHERE repo_id = $1 AND number = 1`, f.id, branchHash(t, f.git, "a").String())
+	for _, b := range []string{"a", "b", "c"} {
+		f.status(t, b)
+	}
+	testutil.WaitForBackground(t)
+	if pr := f.pull(t, 3); pr.State != model.PRStateOpen || pr.AutoMergeEnabled {
+		t.Errorf("state %s, armed %v; want open and not armed", pr.State, pr.AutoMergeEnabled)
+	}
+	if merged := f.merge(t, 3, "squash"); len(merged) != 3 {
+		t.Errorf("by hand it merged %v, want all three", merged)
+	}
+}
+
 func TestUpdateBranch_IsRefusedAboveTheBottom(t *testing.T) {
 	f := newStackFixture(t)
 	f.commit(t, "a", "a2.txt", "a2\n")

@@ -416,6 +416,8 @@ func TestPushRules_Restack(t *testing.T) {
 	if code, body := f.restack(2); code != http.StatusOK {
 		t.Fatalf("an automatic restack = %d %s", code, body)
 	}
+	// The push of the restack looks at the stack again, and a branch that has moved by then changes the pins.
+	testutil.WaitForBackground(t)
 
 	f.commit(t, "a", "b.txt", "from a\n")
 	req := f.flagged(t)
