@@ -387,9 +387,10 @@ statuses are attributed to the repository owner.
 `OnPostReceive` also follows a push to a head branch into the open pull requests of other repositories (a fork pull
 request, by `head_repo_id` and branch). It copies the new commit into each base's object store, moves
 `refs/pull/<n>/head` and updates `head_sha`. A delete closes them. A copy that fails is logged and leaves the pull
-request on its old head. `refs/pull/*` is hidden from every ref advertisement (`gittransport.HidePullRefs`, HTTP and
-SSH, upload and receive). A push that names one is refused (`ErrPullRefPush`), because the server writes those refs.
-Pull requests whose author is [banned](./contributions.md#bans) from the base are skipped until the ban is lifted.
+request on its old head. `refs/pull/*` and a merge queue's `refs/queue/*` are hidden from every ref advertisement
+(`gittransport.HideServerRefs`, HTTP and SSH, upload and receive). A push that names one is refused (`ErrPullRefPush`,
+`ErrQueueRefPush`), because the server writes those refs. A fork or a template copy gets no `refs/queue/*`. Pull
+requests whose author is [banned](./contributions.md#bans) from the base are skipped until the ban is lifted.
 
 A commit made in the browser reaches the same method through `AfterWebCommit`, with one create or update command built
 from the `RefUpdate` the commit returned. It therefore fires everything a push of that commit would. Pull mirrors and

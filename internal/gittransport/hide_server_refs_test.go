@@ -12,10 +12,10 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
 )
 
-func TestAdvertisement_HidesPullRefs(t *testing.T) {
+func TestAdvertisement_HidesServerRefs(t *testing.T) {
 	repo := testutil.InitBareRepo(t, t.TempDir())
 	c := testutil.WriteCommit(t, repo.Storer, "c")
-	for _, name := range []string{"refs/heads/main", "refs/pull/1/head"} {
+	for _, name := range []string{"refs/heads/main", "refs/pull/1/head", "refs/queue/1"} {
 		if err := repo.Storer.SetReference(plumbing.NewHashReference(plumbing.ReferenceName(name), c)); err != nil {
 			t.Fatal(err)
 		}
@@ -47,16 +47,18 @@ func TestAdvertisement_HidesPullRefs(t *testing.T) {
 		if _, ok := adv.References["refs/heads/main"]; !ok {
 			t.Errorf("%s: refs/heads/main must be advertised", name)
 		}
-		if _, ok := adv.References["refs/pull/1/head"]; ok {
-			t.Errorf("%s: refs/pull/1/head must not be advertised", name)
+		for _, hidden := range []string{"refs/pull/1/head", "refs/queue/1"} {
+			if _, ok := adv.References[hidden]; ok {
+				t.Errorf("%s: %s must not be advertised", name, hidden)
+			}
 		}
 	}
 }
 
-func TestHidePullRefs_KeepsDeltaReuse(t *testing.T) {
+func TestHideServerRefs_KeepsDeltaReuse(t *testing.T) {
 	repo := testutil.InitBareRepo(t, t.TempDir())
 
-	if _, ok := gittransport.HidePullRefs(repo.Storer).(storer.DeltaObjectStorer); !ok {
+	if _, ok := gittransport.HideServerRefs(repo.Storer).(storer.DeltaObjectStorer); !ok {
 		t.Error("the wrapper dropped DeltaObjectStorer, so every fetch would recompute its deltas")
 	}
 }

@@ -136,7 +136,7 @@ A repository's first private branch sets `repositories.private_refs_since`, whic
 someone who doesn't manage the repository can open a commit only when one of these holds it:
 
 - a branch they see, or a tag;
-- a pull request they see: its head now, `refs/pull/N/head`, and the base and heads recorded for it.
+- a pull request they see: its head now, `refs/pull/N/head`, `refs/queue/N`, and the base and heads recorded for it.
 
 Anything else is not found, such as a commit left behind by a force-push. The first pull request
 [deleted](./deleting.md#pull-requests) starts the same rule, by `repositories.strict_commits_since`: a column of its

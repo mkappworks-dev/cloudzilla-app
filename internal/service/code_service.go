@@ -15,6 +15,7 @@ import (
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 	"golang.org/x/sync/singleflight"
 )
 
@@ -143,8 +144,8 @@ func (v RefView) resolve(ctx context.Context, repo *gogit.Repository, ref string
 	missing := func(err error) bool {
 		return errors.Is(err, plumbing.ErrReferenceNotFound) || errors.Is(err, plumbing.ErrObjectNotFound) || v.limits == nil
 	}
-	if strings.HasPrefix(ref, "refs/pull/") {
-		// A pull request's head ref is a full name: branch and tag lookups below would prefix it.
+	if gittransport.IsServerRef(plumbing.ReferenceName(ref)) {
+		// A server ref is a full name: branch and tag lookups below would prefix it.
 		commit, err := at(plumbing.ReferenceName(ref))
 		if err == nil {
 			return commit, ref, nil

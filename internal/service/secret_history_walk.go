@@ -205,7 +205,8 @@ func (w *historyWalk) list(ctx context.Context) error {
 	}
 	tips := map[plumbing.ReferenceName]plumbing.Hash{}
 	err = iter.ForEach(func(r *plumbing.Reference) error {
-		if r.Type() == plumbing.HashReference && strings.HasPrefix(r.Name().String(), "refs/") {
+		// A queue commit holds nothing that the heads and the base branch it was built from don't.
+		if r.Type() == plumbing.HashReference && strings.HasPrefix(r.Name().String(), "refs/") && !strings.HasPrefix(r.Name().String(), queueRefs) {
 			tips[r.Name()] = r.Hash()
 			w.refs = append(w.refs, r.Name())
 		}

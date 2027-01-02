@@ -2,7 +2,7 @@
 
 Created: 2027-01-02
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 03
 
 Spec: [../spec.md](../spec.md) (Refs, Private branches)
@@ -13,5 +13,5 @@ Spec: [../spec.md](../spec.md) (Refs, Private branches)
 
 ## Acceptance criteria
 
-- [ ] A test covers each listing that hides `refs/pull/`
-- [ ] A push to `refs/queue/` is refused over HTTP and SSH
+- [x] A test covers each listing that hides `refs/pull/`
+- [x] A push to `refs/queue/` is refused over HTTP and SSH

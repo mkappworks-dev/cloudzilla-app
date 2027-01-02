@@ -14,6 +14,8 @@ import (
 	"github.com/go-git/go-git/v5/plumbing/object"
 	"github.com/go-git/go-git/v5/plumbing/storer"
 	"github.com/go-git/go-git/v5/storage"
+
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 )
 
 // ErrRefNameUnavailable is all that somebody who picks the name of a hidden branch is told.
@@ -104,8 +106,7 @@ func (s refViewStorer) IterReferences() (storer.ReferenceIter, error) {
 	}
 	return storer.NewReferenceFilteredIter(func(r *plumbing.Reference) bool {
 		n := r.Name()
-		_, pull := pullOfRef(n)
-		return !pull && s.v.seesRef(n)
+		return !gittransport.IsServerRef(n) && s.v.seesRef(n)
 	}, it), nil
 }
 

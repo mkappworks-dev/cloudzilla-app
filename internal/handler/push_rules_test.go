@@ -322,3 +322,9 @@ func TestPushRules_MovingAnOldLargeFile(t *testing.T) {
 		t.Errorf("a changed copy = %q", got)
 	}
 }
+
+func TestPush_ServerRefsAreRefused(t *testing.T) {
+	e := newPushRuleEnv(t, model.PushRules{})
+	e.want("a pull request's head", e.try("refs/pull/1/head", e.r.mainTip), "refs/pull/ is reserved for pull requests")
+	e.want("a queue commit", e.try("refs/queue/1", e.r.mainTip), "refs/queue/ is reserved for merge queues")
+}

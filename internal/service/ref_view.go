@@ -95,6 +95,8 @@ type refLimits struct {
 	only map[string]bool
 	// The commit of a Job's own Run, which its branch may have left behind. Zero for any other viewer.
 	run plumbing.Hash
+	// Leaves out queue commits, which can still hold a deleted pull request that was ahead of them.
+	unqueued bool
 }
 
 // View returns an error rather than a wider view when a lookup fails.
@@ -227,13 +229,11 @@ func (v RefView) pullSight() store.PullSight {
 	return store.PullSight{Lists: v.limits.lists}
 }
 
+// pullOfRef names the pull request whose readers may see a server ref.
 func pullOfRef(name plumbing.ReferenceName) (int, bool) {
-	rest, ok := strings.CutPrefix(name.String(), "refs/pull/")
-	if !ok {
-		return 0, false
-	}
+	rest := strings.TrimPrefix(strings.TrimPrefix(name.String(), "refs/pull/"), queueRefs)
 	n, err := strconv.Atoi(strings.TrimSuffix(rest, "/head"))
-	return n, err == nil && PullHeadRef(n) == name
+	return n, err == nil && (PullHeadRef(n) == name || QueueRef(n) == name)
 }
 
 func (v RefView) SeesPull(p *model.PullRequest) bool {
@@ -345,14 +345,20 @@ func (v RefView) pullTips(ctx context.Context, repo *gogit.Repository) ([]plumbi
 		tips = append(tips, plumbing.NewHash(sha))
 	}
 	for number := range pulls.Numbers {
-		ref, err := repo.Reference(PullHeadRef(number), true)
-		if errors.Is(err, plumbing.ErrReferenceNotFound) {
-			continue
+		names := []plumbing.ReferenceName{PullHeadRef(number)}
+		if !v.limits.unqueued {
+			names = append(names, QueueRef(number))
 		}
-		if err != nil {
-			return nil, err
+		for _, name := range names {
+			ref, err := repo.Reference(name, true)
+			if errors.Is(err, plumbing.ErrReferenceNotFound) {
+				continue
+			}
+			if err != nil {
+				return nil, err
+			}
+			tips = append(tips, ref.Hash())
 		}
-		tips = append(tips, ref.Hash())
 	}
 	return tips, nil
 }
@@ -397,7 +403,7 @@ func (v RefView) heldBy(ctx context.Context, repo *gogit.Repository, commit *obj
 	return held, nil
 }
 
-// refTips leaves out refs/pull/*, whose commits only their own pull request vouches for.
+// refTips leaves out server refs, whose commits only their own pull request vouches for.
 func refTips(repo *gogit.Repository, include func(plumbing.ReferenceName) bool) ([]plumbing.Hash, error) {
 	refs, err := repo.References()
 	if err != nil {

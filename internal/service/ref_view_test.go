@@ -2,6 +2,7 @@ package service_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -239,11 +240,23 @@ func TestRefView_PullRequestsVouchForTheirHeads(t *testing.T) {
 	fork := testutil.WriteCommit(t, st, "fork parent", p.base)
 	p.setRef(p.repo, string(service.PullHeadRef(pr.Number)), testutil.WriteCommit(t, st, "fork head", fork))
 	p.wantCommit("under refs/pull/N/head", reader, fork, true)
+	queued := testutil.WriteCommit(t, st, "queue commit", p.base)
+	p.setRef(p.repo, string(service.QueueRef(pr.Number)), queued)
+	p.wantCommit("under refs/queue/N", reader, queued, true)
 
 	hidden := open("secret", p.hidden)
 	p.setRef(p.repo, string(service.PullHeadRef(hidden.Number)), p.hidden)
 	p.exec(`UPDATE pull_requests SET head_list_id = $2 WHERE id = $1`, hidden.ID, p.list.ID)
 	p.wantCommit("head of a hidden pull request", reader, p.hidden, false)
+	hiddenQueued := testutil.WriteCommit(t, st, "hidden queue commit", p.base)
+	p.setRef(p.repo, string(service.QueueRef(hidden.Number)), hiddenQueued)
+	p.wantCommit("queue commit of a hidden pull request", reader, hiddenQueued, false)
+	if _, _, err := p.svcs.Code.ResolveRef(testCtx, reader, string(service.QueueRef(hidden.Number))); !errors.Is(err, service.ErrRefNotFound) {
+		t.Errorf("a hidden pull request's queue ref: %v, want ErrRefNotFound", err)
+	}
+	if c, _, err := p.svcs.Code.ResolveRef(testCtx, reader, string(service.QueueRef(pr.Number))); err != nil || c.Hash != queued {
+		t.Errorf("a visible pull request's queue ref: %v, %v", c, err)
+	}
 
 	p.exec(`INSERT INTO pull_reviews (pull_id, repo_id, author_id, author_name, state, submitted_at, commit_sha, reviewed_sha, reviewed_base_sha)
 	        VALUES ($1, $2, $3, 'x', 'commented', NOW(), $4, $4, $4)`, pr.ID, p.repo.ID, p.creator.id, p.hidden.String())

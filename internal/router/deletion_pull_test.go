@@ -103,6 +103,11 @@ func TestDeletePull_LeavesNothingOfIt(t *testing.T) {
 	if err := w.svc.Code.SetPullHeadRef(ctx, service.FullView(w.repo), number, plumbing.NewHash(lost)); err != nil {
 		t.Fatal(err)
 	}
+	for _, n := range []int{number, number + 1000} {
+		if err := w.svc.Code.SetQueueRef(ctx, service.FullView(w.repo), n, plumbing.NewHash(lost)); err != nil {
+			t.Fatal(err)
+		}
+	}
 
 	w.eventually("the feed entry, notification and delivery", func() bool { return len(w.columnsWith(marker)) >= 9 })
 	page := func(sha string) string { return w.path + "/commit/" + sha }
@@ -132,6 +137,9 @@ func TestDeletePull_LeavesNothingOfIt(t *testing.T) {
 	}
 	if ref := w.svc.Code.RefHash(ctx, service.FullView(w.repo), service.PullHeadRef(number)); ref != "" {
 		t.Error("the ref is still there")
+	}
+	if ref := w.svc.Code.RefHash(ctx, service.FullView(w.repo), service.QueueRef(number)); ref != "" {
+		t.Error("the queue ref is still there")
 	}
 
 	w.want(w.get(page(lost), w.stranger), http.StatusNotFound, "the commit nothing else holds")

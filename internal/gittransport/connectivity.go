@@ -283,11 +283,11 @@ func (c *connectivity) added(tip *commitInfo) ([]*commitInfo, error) {
 // AddedCommits returns the commits that tips reach and no ref reaches, as git
 // rev-list <tips> --not --all does; a tip may be a commit or a tag of one, and
 // a commit two tips share is returned once. Call it before the refs move.
-// refs/pull/* doesn't count: those commits came from a fork, so pushing them to
-// a branch is when they enter the repository. A tip whose new history can't be
+// refs/pull/* and refs/queue/* don't count: a fork's commits enter the repository
+// when they are pushed to a branch or merged. A tip whose new history can't be
 // read is left out and put in unread, so it doesn't fail the others.
 func AddedCommits(s storer.Storer, tips []plumbing.Hash) (out []*object.Commit, unread map[plumbing.Hash]error, err error) {
-	c := newConnectivity(HidePullRefs(s))
+	c := newConnectivity(HideServerRefs(s))
 	if err := c.loadRefs(); err != nil {
 		return nil, nil, err
 	}
@@ -320,7 +320,7 @@ func AddedCommits(s storer.Storer, tips []plumbing.Hash) (out []*object.Commit, 
 
 // AddedByTip is AddedCommits for each tip on its own, as hashes.
 func AddedByTip(s storer.Storer, tips []plumbing.Hash) (map[plumbing.Hash]map[plumbing.Hash]struct{}, error) {
-	c := newConnectivity(HidePullRefs(s))
+	c := newConnectivity(HideServerRefs(s))
 	if err := c.loadRefs(); err != nil {
 		return nil, err
 	}
