@@ -461,7 +461,7 @@ func (s *PullService) create(ctx context.Context, owner, repoName, headRepo stri
 	if headSrc != nil {
 		// Copied again now the row exists: a push to the fork between the first copy and the insert was not synced,
 		// because the pull request was not open to follow yet.
-		tip, err := s.refreshForkHead(ctx, pr, headSrc)
+		tip, err := s.refreshForkHead(ctx, pr, headSrc, headPush{})
 		if err != nil {
 			slog.Warn("pr create: refresh head failed; keeping the first copy", "pull_id", pr.ID, "error", err)
 			tip = copied
@@ -660,7 +660,10 @@ func autoMergeGuard(pr *model.PullRequest, strategy string) string {
 	return ""
 }
 
-func (s *PullService) EnableAutoMerge(ctx context.Context, owner, repoName string, number int, userID int64, strategy string, publishTo *int64) error {
+var ErrHeadMoved = errors.New("the pull request has new commits: reload the page and look at them first")
+
+// EnableAutoMerge refuses a head other than seenHead, the one that the person looked at, unless it is empty.
+func (s *PullService) EnableAutoMerge(ctx context.Context, owner, repoName string, number int, userID int64, strategy string, publishTo *int64, seenHead string) error {
 	if jobgrant.For(ctx, userID) != nil {
 		return ErrTokenAutoMerge
 	}
@@ -671,7 +674,16 @@ func (s *PullService) EnableAutoMerge(ctx context.Context, owner, repoName strin
 	if msg := autoMergeGuard(pr, strategy); msg != "" {
 		return fmt.Errorf("%s", msg)
 	}
-	return s.pulls.SetAutoMerge(ctx, pr.ID, true, strategy, &userID, publishTo)
+	head := ""
+	if pr.CrossRepo {
+		if head = s.code.RefHash(ctx, FullViewOf(owner, repoName), PullHeadRef(pr.Number)); head == "" {
+			return ErrPullHeadGone
+		}
+		if seenHead != "" && seenHead != head {
+			return ErrHeadMoved
+		}
+	}
+	return s.pulls.SetAutoMerge(ctx, pr.ID, true, strategy, &userID, publishTo, head)
 }
 
 // AutoMergeConsent reads the stored answer when the merge asks, since it may have been taken back by then.
@@ -691,7 +703,7 @@ func (s *PullService) DisableAutoMerge(ctx context.Context, owner, repoName stri
 	if pr.State == model.PRStateMerged {
 		return fmt.Errorf("cannot change auto-merge on a merged pull request")
 	}
-	if err := s.pulls.SetAutoMerge(ctx, pr.ID, false, "", nil, nil); err != nil {
+	if err := s.pulls.SetAutoMerge(ctx, pr.ID, false, "", nil, nil, ""); err != nil {
 		return err
 	}
 	if pr.AutoMergeEnabled && userID != 0 {
@@ -733,11 +745,36 @@ func (s *PullService) DisarmDisallowedAutoMerge(ctx context.Context, repoID int6
 
 // disarm turns off an auto-merge whose method can't merge any more.
 func (s *PullService) disarm(ctx context.Context, pr *model.PullRequest, actorID int64, actorName string) error {
-	if err := s.pulls.SetAutoMerge(ctx, pr.ID, false, "", nil, nil); err != nil {
+	if err := s.pulls.SetAutoMerge(ctx, pr.ID, false, "", nil, nil, ""); err != nil {
 		return err
 	}
 	s.pullEvents.RecordBestEffort(ctx, pr, actorID, actorName, model.PullEventAutoMergeDisabled, model.AutoMergeOffMethodDisallowed)
 	return nil
+}
+
+// disarmOutrun turns auto-merge off when the fork's head isn't the commit that it is on for. actorID is who pushed, or 0.
+func (s *PullService) disarmOutrun(ctx context.Context, repo *model.Repository, pullID, actorID int64) {
+	armer, off, err := s.pulls.DisarmOutrun(ctx, pullID)
+	if err != nil {
+		slog.Error("auto-merge: turning it off after a push failed; it won't merge the new commits", "pull_id", pullID, "error", err)
+	}
+	if !off {
+		return
+	}
+	pr, err := s.pulls.GetByID(ctx, pullID)
+	if err != nil {
+		slog.Error("auto-merge: a pull request whose auto-merge turned off wasn't told", "pull_id", pullID, "error", err)
+		return
+	}
+	actor := CloseActor{UserID: pr.AuthorID, Username: pr.AuthorName}
+	if actorID != 0 {
+		if u, err := s.repoSvc.users.GetByID(ctx, actorID); err == nil {
+			actor = CloseActor{UserID: u.ID, Username: u.Username}
+		}
+	}
+	s.pullEvents.RecordBestEffort(ctx, pr, actor.UserID, actor.Username, model.PullEventAutoMergeDisabled, model.AutoMergeOffNewCommits)
+	pr.AutoMergeBy = armer
+	s.notifyDisarmed(ctx, *repo, pr, actor.UserID, actor.Username)
 }
 
 func (s *PullService) notifyDisarmed(ctx context.Context, repo model.Repository, pr *model.PullRequest, actorID int64, actorName string) {
@@ -1084,7 +1121,7 @@ func (s *PullService) HeadRepoChoices(ctx context.Context, base *model.Repositor
 
 var ErrPullHeadGone = errors.New("the head repository or branch no longer exists")
 
-func (s *PullService) refreshForkHead(ctx context.Context, pr *model.PullRequest, head *model.Repository) (plumbing.Hash, error) {
+func (s *PullService) refreshForkHead(ctx context.Context, pr *model.PullRequest, head *model.Repository, push headPush) (plumbing.Hash, error) {
 	base, err := s.repos.GetByID(ctx, pr.RepoID)
 	if err != nil {
 		return plumbing.ZeroHash, err
@@ -1096,16 +1133,16 @@ func (s *PullService) refreshForkHead(ctx context.Context, pr *model.PullRequest
 	if err := s.code.SetPullHeadRef(ctx, FullView(base), pr.Number, tip); err != nil {
 		return plumbing.ZeroHash, err
 	}
-	if err := s.pulls.UpdateHeadSHA(ctx, pr.ID, tip.String()); err != nil {
+	if err := s.repoSvc.followHead(ctx, base, pr.ID, tip, push); err != nil {
 		return plumbing.ZeroHash, err
 	}
 	return tip, nil
 }
 
-// FollowForkHead copies what the server just committed to the head branch of pr in fork, before the next request reads it.
-// The work after the push does it too, later.
-func (s *PullService) FollowForkHead(ctx context.Context, pr *model.PullRequest, fork *model.Repository) error {
-	_, err := s.refreshForkHead(ctx, pr, fork)
+// FollowForkHead copies what userID just committed on the server to the head branch of pr in fork, before the next request
+// reads it. The work after the push does it too, later.
+func (s *PullService) FollowForkHead(ctx context.Context, pr *model.PullRequest, fork *model.Repository, userID int64, upd RefUpdate) error {
+	_, err := s.refreshForkHead(ctx, pr, fork, headPush{by: userID, from: upd.Old, to: upd.New})
 	return err
 }
 
@@ -1131,7 +1168,7 @@ func (s *PullService) refreshClosedForkHead(ctx context.Context, pr *model.PullR
 			return nil
 		}
 	}
-	if _, err := s.refreshForkHead(ctx, pr, head); err != nil {
+	if _, err := s.refreshForkHead(ctx, pr, head, headPush{}); err != nil {
 		return fmt.Errorf("%w: %v", ErrPullHeadGone, err)
 	}
 	return nil

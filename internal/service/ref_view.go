@@ -211,6 +211,15 @@ func (v RefView) SeesBranch(name string) bool {
 	return v.repo != nil && (v.limits == nil || !v.limits.hidden[name] && (v.limits.only == nil || v.limits.only[name]))
 }
 
+// SeesBranchName is SeesBranch for text written in the past, which can name a private branch that is deleted now.
+func (v RefView) SeesBranchName(ctx context.Context, name string) (bool, error) {
+	if !v.SeesBranch(name) || v.limits == nil {
+		return v.SeesBranch(name), nil
+	}
+	list, err := v.limits.svc.lists.LastListOf(ctx, v.repo.ID, name)
+	return err == nil && v.onList(list), err
+}
+
 func (v RefView) seesRef(name plumbing.ReferenceName) bool {
 	if name.IsBranch() {
 		return v.SeesBranch(name.Short())

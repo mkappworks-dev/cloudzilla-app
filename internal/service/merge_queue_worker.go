@@ -19,6 +19,10 @@ import (
 
 const mergeQueueInterval = 10 * time.Second
 
+// A look that hangs would keep its slot from every other queue. What a look has built by then is saved, and the next one
+// goes on from there.
+const mergeQueueLookTimeout = 10 * time.Minute
+
 // Run looks at every queue until ctx ends. What nothing wakes a queue for, such as lost rights, it notices here.
 func (s *MergeQueueService) Run(ctx context.Context) {
 	concurrency.Every(ctx, mergeQueueInterval, mergeQueueInterval, func(ctx context.Context) { s.lookAt(ctx, 0) })
@@ -39,8 +43,14 @@ func (s *MergeQueueService) lookAt(ctx context.Context, repoID int64) {
 
 // look does everything that one queue is ready for. Another worker that has the queue does it instead.
 func (s *MergeQueueService) look(ctx context.Context, q model.MergeQueue) error {
-	s.looks <- struct{}{}
+	select {
+	case s.looks <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 	defer func() { <-s.looks }()
+	ctx, cancel := context.WithTimeout(ctx, mergeQueueLookTimeout)
+	defer cancel()
 	lock, err := s.queue.Lock(ctx, q.ID)
 	if err != nil || lock == nil {
 		return err
@@ -128,7 +138,7 @@ func (s *MergeQueueService) open(ctx context.Context, repo *model.Repository, q 
 		return nil, plumbing.ZeroHash, "", err
 	}
 	if rule == nil {
-		return nil, plumbing.ZeroHash, "the merge queue of " + q.Branch + " was turned off", nil
+		return nil, plumbing.ZeroHash, "the merge queue was turned off", nil
 	}
 	tip, _, err := s.svc.Code.ResolveRef(ctx, FullView(repo), q.Branch)
 	if s.svc.Code.branchGone(ctx, repo, q.Branch) {
@@ -222,7 +232,22 @@ func (s *MergeQueueService) rejudge(ctx context.Context, repo *model.Repository,
 			return nil, no("%s has new commits", what)
 		}
 	}
+	if err := p.readersSeeAllBelow(); err != nil {
+		return nil, err
+	}
 	return p, s.svc.Merge.judgeMembers(ctx, p)
+}
+
+// readersSeeAllBelow refuses a Stack whose queue commit and Runs, which everybody who sees its top pull request can read,
+// would show somebody commits that they can't see. The Bottom is on the Invite list of the branch that it lands on.
+func (p *mergePlan) readersSeeAllBelow() error {
+	top := p.top().pr
+	for _, m := range p.members {
+		if !listsWithin(m.pr.Lists, top.Lists) {
+			return &MergeRefusal{MergeBlocked, fmt.Sprintf("not everybody who can see #%d can see all that it is stacked on", top.Number)}
+		}
+	}
+	return nil
 }
 
 // buildLine gives each of the first entries a commit on top of the one ahead of it, and leaves those alone that have it.

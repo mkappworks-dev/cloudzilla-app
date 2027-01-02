@@ -25,6 +25,7 @@ type MergeQueueService struct {
 	svc   *Services
 	// Each look holds one database connection for its lock and needs others beside it.
 	looks chan struct{}
+	wakes concurrency.Merged
 }
 
 func NewMergeQueueService(queue *store.MergeQueueStore, svc *Services) *MergeQueueService {
@@ -99,9 +100,12 @@ func (s *MergeQueueService) Add(ctx context.Context, repo *model.Repository, pr 
 	if err != nil {
 		return nil, err
 	}
+	if err := p.readersSeeAllBelow(); err != nil {
+		return nil, err
+	}
 	head := p.top().head.String()
 	if ask.HeadSHA != "" && ask.HeadSHA != head {
-		return nil, &MergeRefusal{MergeRaced, "the pull request has new commits: reload the page and look at them first"}
+		return nil, &MergeRefusal{MergeRaced, ErrHeadMoved.Error()}
 	}
 	for _, step := range []func(context.Context, *mergePlan) error{merge.judgeMembers, merge.describe, merge.judgeContent} {
 		if err := step(ctx, p); err != nil {
@@ -138,9 +142,13 @@ func (s *MergeQueueService) Add(ctx context.Context, repo *model.Repository, pr 
 		return nil, err
 	}
 	for i := range p.members {
-		m := &p.members[i].pr
-		s.svc.PullEvent.RecordBestEffort(ctx, m, userID, ask.Actor.Username, model.PullEventQueued, p.base)
-		s.dispatch(repo, m, "enqueued", "")
+		m := p.members[i].pr
+		if p.stack != nil {
+			// The plan gives every member the base of the Bottom, which the readers of this one may not see.
+			m.BaseBranch = p.stack.Members[i].BaseBranch
+		}
+		s.svc.PullEvent.RecordBestEffort(ctx, &m, userID, ask.Actor.Username, model.PullEventQueued, p.base)
+		s.dispatch(repo, &m, "enqueued", "")
 	}
 	s.Wake(repo.ID)
 	return e, nil
@@ -268,8 +276,23 @@ func (s *MergeQueueService) Remove(ctx context.Context, repo *model.Repository, 
 	return nil
 }
 
-// privateReason stands for a reason that can tell of a private pull request in the same Stack.
-const privateReason = "a pull request above it can't merge"
+// reasonFor is reason as the event and the webhook of pulls[i] give it, which must not tell its readers of a private pull
+// request or branch in the same Stack. The Bottom is first in pulls.
+func reasonFor(pulls []*model.PullRequest, i int, reason string) string {
+	if reason == "" {
+		return ""
+	}
+	for j, other := range pulls {
+		switch {
+		case listsWithin(other.Lists, pulls[i].Lists):
+		case j < i:
+			return "what it is stacked on can't merge"
+		default:
+			return "a pull request above it can't merge"
+		}
+	}
+	return reason
+}
 
 // leave removes e with the reason for it, or for by, who needs none. It reports false when the branch is moving to e.
 func (s *MergeQueueService) leave(ctx context.Context, repo *model.Repository, e *model.MergeQueueEntry, reason string, by *CloseActor) (bool, error) {
@@ -277,6 +300,8 @@ func (s *MergeQueueService) leave(ctx context.Context, repo *model.Repository, e
 	if err != nil || !gone {
 		return false, err
 	}
+	// Nothing would come back to an entry that is gone.
+	ctx = context.WithoutCancel(ctx)
 	s.cleanUp(ctx, repo, e)
 	actor := CloseActor{Username: e.AddedByName}
 	if e.AddedBy != nil {
@@ -297,7 +322,7 @@ func (s *MergeQueueService) leave(ctx context.Context, repo *model.Repository, e
 		pulls = append(pulls, pr)
 	}
 	var last *model.PullRequest
-	for _, pr := range pulls {
+	for i, pr := range pulls {
 		last = pr
 		if pr.State == model.PRStateMerged {
 			continue
@@ -306,10 +331,7 @@ func (s *MergeQueueService) leave(ctx context.Context, repo *model.Repository, e
 		if who.UserID == 0 {
 			who = CloseActor{UserID: pr.AuthorID, Username: pr.AuthorName}
 		}
-		said := reason
-		if reason != "" && slices.ContainsFunc(pulls, func(other *model.PullRequest) bool { return !listsWithin(other.Lists, pr.Lists) }) {
-			said = privateReason
-		}
+		said := reasonFor(pulls, i, reason)
 		s.svc.PullEvent.RecordBestEffort(ctx, pr, who.UserID, who.Username, model.PullEventUnqueued, said)
 		s.dispatch(repo, pr, "dequeued", said)
 	}
@@ -329,6 +351,7 @@ func (s *MergeQueueService) leave(ctx context.Context, repo *model.Repository, e
 
 // cleanUp removes what an entry leaves outside the database: its ref and its open Runs.
 func (s *MergeQueueService) cleanUp(ctx context.Context, repo *model.Repository, e *model.MergeQueueEntry) {
+	ctx = context.WithoutCancel(ctx)
 	s.dropRef(ctx, repo, e)
 	number := e.Top().Number
 	if err := s.svc.WorkflowRun.CancelQueueRuns(ctx, repo, number); err != nil {
@@ -391,10 +414,11 @@ func (s *MergeQueueService) Hiding(ctx context.Context, repo *model.Repository, 
 	return nil
 }
 
-// Wake looks at the queues of a repository now, instead of at the next tick.
+// Wake looks at the queues of a repository now, instead of at the next tick. While one of them takes long, the others have
+// the tick.
 func (s *MergeQueueService) Wake(repoID int64) {
 	if s == nil {
 		return
 	}
-	concurrency.Go("merge_queue.wake", func() { s.lookAt(context.Background(), repoID) })
+	s.wakes.Go("merge_queue.wake", repoID, func() { s.lookAt(context.Background(), repoID) })
 }

@@ -63,7 +63,9 @@ even for an admin who adds.
   it stops fitting when anything else lands. With a merge commit, a head that already holds the base lands as it is.
 - **Auto-merge:** on a branch with a queue its button says **Add to queue when ready**. Once the pull request is ready,
   it joins the queue and auto-merge turns off. So one that fails in the queue doesn't join again by itself. A queue
-  can't fast-forward, so auto-merge armed with that method before the branch had a queue turns off with a notification.
+  takes a pull request from a fork only at the commit that [auto-merge is on for](./pr-merge.md#auto-merge-from-a-fork).
+  It can't fast-forward, so auto-merge armed with that method before the branch had a queue turns off with a
+  notification.
 - **Stacks:** a member joins with every member below it, as one entry. They land together or not at all. Members above
   stay open and are [restacked](./stacked-prs.md#after-a-merge) afterwards.
 - **Tokens:** adding and removing need `repo:write`. A [Workflow token](./ci.md#the-workflow-token) can't add.
@@ -107,6 +109,7 @@ person who added the entry. An entry leaves when:
 - the person who added it lost write access, the allowlist entry or their account, or can't see it any more;
 - the method was turned off, or the rule asks for more than before;
 - the queue was turned off, the base branch was deleted or the repository became read-only;
+- somebody who can see the top pull request of a Stack [can't see all that is below it](#private-branches) any more;
 - somebody with write access removed it.
 
 The pull request stays open. Its merge box and its Activity give the reason. Its authors and the person who added it get
@@ -163,6 +166,14 @@ same way inside that fork.
 
 - An entry is built only on entries that everybody who sees it can see too. Otherwise it waits until those have merged
   or left. So no Run, log or queue commit shows private commits to somebody new.
+- Everybody who can see the top pull request of a Stack sees its queue commit and its Runs. So the Stack joins only when
+  they can also see every member below and the branch that it lands on. Otherwise adding it is refused.
+- The queue checks this again on every look. An entry that no longer passes leaves: its queue commit is deleted and its
+  open Runs are cancelled. Runs that finished before stay, because their readers could see the commits then.
+- An Activity line or a webhook gives no reason that names something private in the same Stack. It says only "what it is
+  stacked on can't merge" or "a pull request above it can't merge".
+- Activity names the queue's branch only to people who can see that branch, also after it is deleted. To others the
+  merge box and the lists don't show the queue.
 - To others, an entry is **A private pull request** with its place, and nothing else. The API says the same.
 - In a Stack, a pull request below a private one shows only **In the merge queue**, without its place.
 - Adding asks about [publishing](./pr-merge.md#private-commits) when the merge would do that. The entry leaves when
@@ -187,6 +198,8 @@ queue. Webhooks get `pull_request` with [`enqueued` and `dequeued`](./webhooks.m
 with entries every 10 seconds, and at once after a push, a check, a review or a change to the queue.
 
 - **One worker for each queue.** A Postgres advisory lock lets a single process work on a queue. A crash releases it.
+- **Wakes are merged.** However many come while a repository's queues are being looked at, they cause one more look. A
+  look stops after 10 minutes, and the next one goes on from what it saved.
 - **A restart loses nothing.** An entry is marked `landing` before the branch moves. After a crash the next look asks
   whether the branch holds the queue commit. If so, it does the rest of the merge. If not, it starts the landing again.
 - **Every move of the branch is a compare-and-swap**, so a push or a bypassing merge in between only causes a new build.

@@ -184,7 +184,7 @@ func (s *PullStore) GetByNumber(ctx context.Context, repoID int64, number int) (
 	err := s.db.QueryRowContext(ctx,
 		`SELECT id, repo_id, number, author_id, title, body, state, head_branch, base_branch,
 		        created_at, updated_at, merged_at, closed_at, is_draft, draft_at,
-		        auto_merge_enabled, auto_merge_strategy, head_sha, auto_merge_by, auto_merge_publish_to,
+		        auto_merge_enabled, auto_merge_strategy, head_sha, auto_merge_by, auto_merge_publish_to, auto_merge_head_sha,
 		        merged_base_sha, merged_head_sha, merged_commit_sha, head_repo_id,
 		        COALESCE((SELECT owner_name || '/' || name FROM repositories WHERE id = pull_requests.head_repo_id), head_repo_label),
 		        stack_id, COALESCE(stack_position, 0), stack_base_sha, needs_restack, restack_reason, head_list_id, base_list_id, maintainer_edits_by,
@@ -194,7 +194,7 @@ func (s *PullStore) GetByNumber(ctx context.Context, repoID int64, number int) (
 	).Scan(&pr.ID, &pr.RepoID, &pr.Number, &pr.AuthorID, &pr.Title, &pr.Body,
 		&pr.State, &pr.HeadBranch, &pr.BaseBranch,
 		&pr.CreatedAt, &pr.UpdatedAt, &mergedAt, &closedAt,
-		&pr.IsDraft, &draftAt, &pr.AutoMergeEnabled, &autoMergeStrategy, &headSHA, &autoMergeBy, &pr.AutoMergePublishTo,
+		&pr.IsDraft, &draftAt, &pr.AutoMergeEnabled, &autoMergeStrategy, &headSHA, &autoMergeBy, &pr.AutoMergePublishTo, &pr.AutoMergeHeadSHA,
 		&mergedBaseSHA, &mergedHeadSHA, &mergedCommitSHA, &headRepo, &headRepoLabel,
 		&stackID, &pr.StackPosition, &pr.StackBaseSHA, &pr.NeedsRestack, &pr.RestackReason, &pr.Lists.Head, &pr.Lists.Base, &pr.MaintainerEditsBy, &pr.AuthorName, &pr.ImportedAuthor, &pr.ImportedAccountID)
 	if err != nil {
@@ -329,13 +329,13 @@ func (s *PullStore) UpdateBody(ctx context.Context, id int64, body string) error
 	return err
 }
 
-func (s *PullStore) SetAutoMerge(ctx context.Context, id int64, enabled bool, strategy string, byUserID, publishTo *int64) error {
+func (s *PullStore) SetAutoMerge(ctx context.Context, id int64, enabled bool, strategy string, byUserID, publishTo *int64, headSHA string) error {
 	var strat sql.NullString
 	if strategy != "" {
 		strat = sql.NullString{String: strategy, Valid: true}
 	}
 	if !enabled {
-		byUserID, publishTo = nil, nil
+		byUserID, publishTo, headSHA = nil, nil, ""
 	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -351,9 +351,10 @@ func (s *PullStore) SetAutoMerge(ctx context.Context, id int64, enabled bool, st
 		     auto_merge_strategy = $3,
 		     auto_merge_by       = $4,
 		     auto_merge_publish_to = $5,
+		     auto_merge_head_sha = $6,
 		     updated_at          = NOW()
 		 WHERE id = $1`,
-		id, enabled, strat, byUserID, publishTo,
+		id, enabled, strat, byUserID, publishTo, headSHA,
 	); err != nil {
 		return fmt.Errorf("set auto-merge: %w", err)
 	}
@@ -418,7 +419,7 @@ func (s *PullStore) GetByID(ctx context.Context, id int64) (*model.PullRequest, 
 	err := s.db.QueryRowContext(ctx,
 		`SELECT id, repo_id, number, author_id, title, body, state, head_branch, base_branch,
 		        created_at, updated_at, merged_at, closed_at, is_draft, draft_at,
-		        auto_merge_enabled, auto_merge_strategy, head_sha, auto_merge_by, auto_merge_publish_to,
+		        auto_merge_enabled, auto_merge_strategy, head_sha, auto_merge_by, auto_merge_publish_to, auto_merge_head_sha,
 		        merged_base_sha, merged_head_sha, merged_commit_sha, head_repo_id,
 		        COALESCE((SELECT owner_name || '/' || name FROM repositories WHERE id = pull_requests.head_repo_id), head_repo_label),
 		        stack_id, COALESCE(stack_position, 0), stack_base_sha, needs_restack, restack_reason, head_list_id, base_list_id, maintainer_edits_by,
@@ -428,7 +429,7 @@ func (s *PullStore) GetByID(ctx context.Context, id int64) (*model.PullRequest, 
 	).Scan(&pr.ID, &pr.RepoID, &pr.Number, &pr.AuthorID, &pr.Title, &pr.Body,
 		&pr.State, &pr.HeadBranch, &pr.BaseBranch,
 		&pr.CreatedAt, &pr.UpdatedAt, &mergedAt, &closedAt,
-		&pr.IsDraft, &draftAt, &pr.AutoMergeEnabled, &autoMergeStrategy, &headSHA, &autoMergeBy, &pr.AutoMergePublishTo,
+		&pr.IsDraft, &draftAt, &pr.AutoMergeEnabled, &autoMergeStrategy, &headSHA, &autoMergeBy, &pr.AutoMergePublishTo, &pr.AutoMergeHeadSHA,
 		&mergedBaseSHA, &mergedHeadSHA, &mergedCommitSHA, &headRepo, &headRepoLabel,
 		&stackID, &pr.StackPosition, &pr.StackBaseSHA, &pr.NeedsRestack, &pr.RestackReason, &pr.Lists.Head, &pr.Lists.Base, &pr.MaintainerEditsBy, &pr.AuthorName, &pr.ImportedAuthor, &pr.ImportedAccountID)
 	if err != nil {
@@ -798,6 +799,48 @@ func moveHead(where, sha string) string {
 func (s *PullStore) UpdateHeadSHA(ctx context.Context, pullID int64, sha string) error {
 	_, err := s.db.ExecContext(ctx, moveHead(`id = $1`, `$2`), pullID, sha)
 	return err
+}
+
+// FollowForkHead is UpdateHeadSHA for a pull request from a fork. Auto-merge that is on for the commit from moves on to the
+// commit to, when from is set.
+func (s *PullStore) FollowForkHead(ctx context.Context, pullID int64, sha, from, to string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("follow fork head: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	if _, err := tx.ExecContext(ctx, moveHead(`id = $1`, `$2`), pullID, sha); err != nil {
+		return fmt.Errorf("follow fork head: %w", err)
+	}
+	if from != "" {
+		if _, err := tx.ExecContext(ctx,
+			`UPDATE pull_requests SET auto_merge_head_sha = $3 WHERE id = $1 AND auto_merge_enabled AND auto_merge_head_sha = $2`, pullID, from, to); err != nil {
+			return fmt.Errorf("follow fork head: %w", err)
+		}
+	}
+	return tx.Commit()
+}
+
+// DisarmOutrun turns off an auto-merge that is on for another commit than the head of its fork. It reports whether it did,
+// so that only one caller tells people, and who had turned it on.
+func (s *PullStore) DisarmOutrun(ctx context.Context, pullID int64) (armer *int64, off bool, err error) {
+	err = s.db.QueryRowContext(ctx,
+		`WITH armed AS (
+		     SELECT id, auto_merge_by FROM pull_requests pr
+		     WHERE id = $1 AND auto_merge_enabled AND state <> 'merged' AND auto_merge_head_sha IS DISTINCT FROM head_sha AND `+headIsHere("pr")+` IS NOT TRUE
+		     FOR NO KEY UPDATE
+		 )
+		 UPDATE pull_requests pr
+		 SET auto_merge_enabled = FALSE, auto_merge_strategy = NULL, auto_merge_by = NULL, auto_merge_publish_to = NULL,
+		     auto_merge_head_sha = '', updated_at = NOW()
+		 FROM armed WHERE pr.id = armed.id RETURNING armed.auto_merge_by`, pullID).Scan(&armer)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, fmt.Errorf("disarm outrun auto-merge: %w", err)
+	}
+	return armer, true, nil
 }
 
 func (s *PullStore) UpdateHeadSHAByBranch(ctx context.Context, repoID int64, headBranch, sha string) error {

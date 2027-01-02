@@ -383,8 +383,8 @@ func formatNotifEmail(n *model.Notification, base string) (subject, body string)
 			n.SubjectURL, n.SubjectID, html.EscapeString(n.SubjectTitle), owner, repo)
 	case model.NotifAutoMergeDisabled:
 		subject = fmt.Sprintf("[%s/%s] Auto-merge turned off on pull request #%d: %s", n.OwnerName, n.RepoName, n.SubjectID, n.SubjectTitle)
-		body = fmt.Sprintf("<p><strong>%s</strong> changed the allowed merge methods, so the auto-merge you turned on for pull request <a href=\"%s\">#%d %s</a> in %s/%s will not run. Turn it on again with an allowed method.</p>",
-			actor, n.SubjectURL, n.SubjectID, html.EscapeString(n.SubjectTitle), owner, repo)
+		body = fmt.Sprintf("<p>The auto-merge that you turned on for pull request <a href=\"%s\">#%d %s</a> in %s/%s is off. Its activity says why. You can turn it on again there.</p>",
+			n.SubjectURL, n.SubjectID, html.EscapeString(n.SubjectTitle), owner, repo)
 	case model.NotifLeftMergeQueue:
 		subject = fmt.Sprintf("[%s/%s] Pull request #%d left the merge queue: %s", n.OwnerName, n.RepoName, n.SubjectID, n.SubjectTitle)
 		body = fmt.Sprintf("<p>Pull request <a href=\"%s\">#%d %s</a> in %s/%s left the merge queue without merging. Its activity says why.</p>",

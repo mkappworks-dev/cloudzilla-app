@@ -25,7 +25,7 @@ watch, with optional email delivery (see [Email](#email)).
 | `run_failed`           | A CI Run you triggered fails, or one fails in a repo you watch with `notify_run_failures` on                                    |
 | `deployment_review`    | A deployment waits for your decision, as a reviewer of its environment or a member of a reviewing team                          |
 | `mirror_failed`        | A mirror you manage fails to sync after its last sync succeeded                                                                 |
-| `auto_merge_disabled`  | Someone's merge-method settings change turned off the auto-merge you armed on a PR                                              |
+| `auto_merge_disabled`  | The auto-merge you turned on went off: new merge-method settings or [a fork's commits](./pr-merge.md#auto-merge-from-a-fork)    |
 | `merge_queue_left`     | A PR you opened or added left the [merge queue](./merge-queue.md#why-an-entry-leaves) without merging, and you didn't remove it |
 | `followed`             | Someone starts following you; links to their profile                                                                            |
 | `branch_invite`        | Someone puts you on the invite list of a private branch; links to the branch                                                    |

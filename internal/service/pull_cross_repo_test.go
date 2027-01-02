@@ -54,7 +54,7 @@ func newForkPullEnv(t *testing.T) *forkPullEnv {
 	e.repos = service.NewRepoService(
 		store.NewRepoStore(db), store.NewUserStore(db), store.NewOrgStore(db),
 		nil, nil, czconfig.GitConfig{ReposRoot: e.root},
-	)
+	).WithPullStore(store.NewPullStore(db))
 	fork, err := e.repos.Fork(context.Background(), e.upOwner, e.upRepo, e.forkerID, e.forkOwner, service.ForkOptions{})
 	if err != nil {
 		t.Fatalf("fork: %v", err)

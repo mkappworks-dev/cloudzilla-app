@@ -52,6 +52,9 @@ type PullRequest struct {
 	AllowMaintainerEdits *bool `db:"-" json:"allow_maintainer_edits,omitempty"`
 	// AutoMergePublishTo is the invite list they agreed to show private commits to, 0 for everybody, nil for nobody.
 	AutoMergePublishTo *int64 `json:"-"`
+	// AutoMergeHeadSHA is the one commit that auto-merge may merge when CrossRepo is set, and is empty otherwise. Read by
+	// GetByID and GetByNumber only.
+	AutoMergeHeadSHA string `db:"-" json:"-"`
 	// The base tip and head tip the merge saw, read by GetByID and GetByNumber only. Both are empty for a PR merged
 	// before they were recorded and not rebuilt since.
 	MergedBaseSHA string `db:"-" json:"-"`

@@ -95,7 +95,7 @@ func (h *Handler) afterHeadCommit(r *http.Request, claims middleware.Claims, hea
 	if !pr.CrossRepo {
 		return
 	}
-	if err := h.Services.Pull.FollowForkHead(r.Context(), pr, head.Repo); err != nil {
+	if err := h.Services.Pull.FollowForkHead(r.Context(), pr, head.Repo, claims.UserID, upd); err != nil {
 		slog.Warn("commit to a fork: the pull request follows later", "pull_id", pr.ID, "error", err)
 	}
 }

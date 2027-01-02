@@ -309,6 +309,9 @@ func (h *Handler) mergeBox(ctx context.Context, refs service.RefView, repo *mode
 	if box.Queue != nil && pull.State == model.PRStateOpen {
 		h.fillQueue(ctx, refs, &box, repo, pull, st, warn)
 	}
+	if pull.CrossRepo {
+		box.ForkHead = h.Services.Code.RefHash(ctx, refs, service.PullHeadRef(pull.Number))
+	}
 	if canWrite && pull.State == model.PRStateOpen {
 		var commits []service.CommitSummary
 		from, err := h.ownBase(ctx, refs, st, pull)

@@ -76,7 +76,7 @@ func dropQueueRefs(gitDir string) error {
 	}
 	var drop []plumbing.ReferenceName
 	if err := refs.ForEach(func(r *plumbing.Reference) error {
-		if strings.HasPrefix(r.Name().String(), queueRefs) {
+		if strings.HasPrefix(r.Name().String()+"/", queueRefs) {
 			drop = append(drop, r.Name())
 		}
 		return nil

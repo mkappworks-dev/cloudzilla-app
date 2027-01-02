@@ -221,7 +221,7 @@ func TestPullWriters_WaitHoldingNothingThatComesLater(t *testing.T) {
 		importedFree   = `SELECT 1 FROM imported_authors WHERE repo_id = $1 FOR UPDATE NOWAIT`
 	)
 	arm := pullsWriter{"arming auto-merge", nil, func(ctx context.Context, f *pullsFixture) error {
-		return f.pullStore.SetAutoMerge(ctx, f.pulls[0], true, "squash", &f.actor, nil)
+		return f.pullStore.SetAutoMerge(ctx, f.pulls[0], true, "squash", &f.actor, nil, "")
 	}}
 	for _, c := range []struct {
 		pullsWriter
@@ -271,7 +271,7 @@ func TestAccountDeletion_DuringAChangeByTheUser(t *testing.T) {
 		return `SELECT 1 FROM pull_reviews WHERE author_id = $1 FOR UPDATE`
 	}
 	arm := func(ctx context.Context, f *pullsFixture) error {
-		return f.pullStore.SetAutoMerge(ctx, f.pulls[0], true, "squash", &f.actor, nil)
+		return f.pullStore.SetAutoMerge(ctx, f.pulls[0], true, "squash", &f.actor, nil, "")
 	}
 	for _, c := range []struct {
 		name  string

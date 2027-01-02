@@ -91,6 +91,9 @@ func (s *MergeService) Pull(ctx context.Context, repo *model.Repository, pr *mod
 		headHash = headCommit.Hash
 		headSHA = headHash.String()
 	}
+	if auto && pr.CrossRepo && headSHA != pr.AutoMergeHeadSHA {
+		return nil, &MergeRefusal{MergeRaced, ErrHeadMoved.Error()}
+	}
 	if err := s.svc.BranchProtection.CheckMerge(ctx, repo.ID, pr, headSHA, MergeBy{UserID: actor.UserID, Strategy: strategy, Auto: auto}); err != nil {
 		return nil, &MergeRefusal{MergeBlocked, "merge blocked: " + err.Error()}
 	}
@@ -429,6 +432,16 @@ func (s *MergeService) tryAutoMerge(owner, repoName string, pullID int64) {
 		return
 	}
 
+	if pr.CrossRepo {
+		if head := s.svc.Code.RefHash(ctx, FullView(repo), PullHeadRef(pr.Number)); head != pr.AutoMergeHeadSHA {
+			// Until the push that moved the ref is recorded, it isn't known whether auto-merge follows it.
+			if head == pr.HeadSHA {
+				s.svc.Pull.disarmOutrun(ctx, repo, pr.ID, 0)
+			}
+			return
+		}
+	}
+
 	actor := CloseActor{UserID: user.ID, Username: user.Username}
 	author, consent := autoMergeAuthor, s.svc.Pull.AutoMergeConsent(pr.ID)
 	rule, _, err := s.svc.MergeQueue.RuleFor(ctx, pr)
@@ -438,7 +451,7 @@ func (s *MergeService) tryAutoMerge(owner, repoName string, pullID int64) {
 			s.svc.Pull.notifyDisarmed(ctx, *repo, pr, actor.UserID, actor.Username)
 		}
 	} else if err == nil && rule != nil {
-		_, err = s.svc.MergeQueue.Add(ctx, repo, pr, QueueAsk{Strategy: pr.AutoMergeStrategy, Actor: actor, Publish: consent, Auto: true})
+		_, err = s.svc.MergeQueue.Add(ctx, repo, pr, QueueAsk{Strategy: pr.AutoMergeStrategy, Actor: actor, Publish: consent, Auto: true, HeadSHA: pr.AutoMergeHeadSHA})
 	} else if err == nil {
 		_, err = s.Pull(ctx, repo, pr, pr.AutoMergeStrategy, "", consent, actor, &author)
 	}

@@ -79,10 +79,10 @@ fast-forward.
 - **Saving the settings disarms auto-merge** on every open PR armed with a method that is no longer allowed. None is
   then left to fire and be refused. Re-enable it with an allowed method.
 - **Each disarm is recorded**, like turning auto-merge off by hand, as an `auto_merge_disabled` timeline event by the
-  acting user. Its detail is `method_disallowed`, `user` or `stacked` ([stacked-prs](./stacked-prs.md#auto-merge)). A
-  disarm by a settings change also sends an `auto_merge_disabled` notification to the user who armed it, unless they
-  made the change themselves. When the system disarms auto-merge because the arming user lost write access, it leaves no
-  event.
+  acting user. Its detail is `method_disallowed`, `user`, `stacked` ([stacked-prs](./stacked-prs.md#auto-merge)),
+  `new_commits` or `upgraded` ([auto-merge from a fork](#auto-merge-from-a-fork)). A disarm by a settings change also
+  sends an `auto_merge_disabled` notification to the user who armed it, unless they made the change themselves. When the
+  system disarms auto-merge because the arming user lost write access, it leaves no event.
 
 These options and the branch rules can be copied to another repository with a [settings file](./settings-file.md).
 
@@ -202,9 +202,34 @@ it (`pull_requests.auto_merge_by`, set by `EnableAutoMerge`). The git author of 
 - The arming user can no longer write the repo.
 - It is armed with fast-forward, and the base branch has got a [merge queue](./merge-queue.md).
 
-**After a failed Run** auto-merge still tries when the base branch's rule has required checks, because these decide. So
-an optional Job that fails doesn't stop it. Without required checks a failed Run leaves the pull request open.
-Auto-merge never uses an admin bypass, whoever armed it.
+#### Auto-merge from a fork
+
+On a pull request from a fork, auto-merge merges only the commit that somebody turned it on for
+(`pull_requests.auto_merge_head_sha`, migration 226). A push to the head branch then does one of two things:
+
+| Who pushed                                                                                     | Auto-merge                                                       |
+| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Somebody who can write to the base, also through [edits by maintainers](#edits-by-maintainers) | Stays on, for the new commit                                     |
+| Anybody else, also the pull request's author, a deploy key or a Workflow token                 | Turns off. Whoever turned it on gets a notification and an email |
+
+- **Update branch** and applied suggestions count as a push by the person who clicks.
+- A writer's push keeps it on only when it follows the commit that auto-merge was on for. It doesn't approve commits
+  that somebody else pushed in between.
+- Two pushes within seconds of each other can also turn it off, when the server handles the second one first.
+- Commits that were pushed while the pull request was closed turn it off when the pull request opens again.
+- The page sends the head commit that it shows as `head_sha`. When the head has moved since, the answer is `409`.
+- On a branch with a [merge queue](./merge-queue.md) the same commit joins the queue, and no other.
+- The upgrade to v0.15.0 turns off auto-merge on pull requests from a fork, because no earlier version stored the
+  commit. Whoever turned it on gets a notification.
+
+Pull requests inside one repository keep auto-merge on after a push, because only its writers can push there. This
+includes Stacks.
+
+#### After a failed Run
+
+Auto-merge still tries when the base branch's rule has required checks, because these decide. So an optional Job that
+fails doesn't stop it. Without required checks a failed Run leaves the pull request open. Auto-merge never uses an admin
+bypass, whoever armed it.
 
 **Tree order:** those commits write their trees through `writeTree`, which sorts entries the way git does. A directory
 compares as its name plus `/`, so `docs.md` comes before `docs/`. go-git refuses to encode a tree in any other order

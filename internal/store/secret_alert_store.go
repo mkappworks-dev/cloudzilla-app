@@ -39,7 +39,7 @@ func secretInSight(n string) string {
 // listOfRef selects the Invite list of a full ref name, and of a private branch's name after the branch is deleted.
 func listOfRef(repo, ref string) string {
 	return `CASE WHEN ` + ref + ` LIKE 'refs/heads/%' THEN
-		(SELECT b.list_id FROM private_branches b WHERE b.repo_id = ` + repo + ` AND b.name = SUBSTRING(` + ref + ` FROM 12) ORDER BY b.deleted_at DESC NULLS FIRST LIMIT 1)
+		` + lastListOf(repo, `SUBSTRING(`+ref+` FROM 12)`) + `
 	WHEN ` + ref + ` LIKE 'refs/pull/%' THEN
 		(SELECT COALESCE(p.head_list_id, p.base_list_id) FROM pull_requests p WHERE p.repo_id = ` + repo + ` AND 'refs/pull/' || p.number || '/head' = ` + ref + `) END`
 }

@@ -1,8 +1,12 @@
 package service_test
 
 import (
+	"errors"
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/go-git/go-git/v5/plumbing"
 
@@ -173,5 +177,107 @@ func TestMergeQueue_AVisibleStackMemberDoesNotTellOfAPrivateOne(t *testing.T) {
 	}
 	if got := p.lastQueueEvent(bottom).Detail; got != "a pull request above it can't merge" {
 		t.Errorf("the visible one says %q", got)
+	}
+}
+
+// stackOn is a Stack of visible pull requests on branch, Bottom first, whose checks have passed.
+func (p *privateRefs) stackOn(branch string, heads ...string) []*model.PullRequest {
+	p.t.Helper()
+	p.commit(p.repo, "main", map[string]string{queuePath: queueWorkflow})
+	p.exec(`INSERT INTO branch_protections (repo_id, pattern, require_status_checks, merge_queue) VALUES ($1, $2, '{ci/test}', TRUE)`, p.repo.ID, branch)
+	if err := p.svcs.Code.CreateBranch(testCtx, service.FullView(p.repo), branch, "main"); err != nil {
+		p.t.Fatal(err)
+	}
+	var out []*model.PullRequest
+	base := branch
+	for _, head := range heads {
+		if err := p.svcs.Code.CreateBranch(testCtx, service.FullView(p.repo), head, base); err != nil {
+			p.t.Fatal(err)
+		}
+		p.passed(p.commit(p.repo, head, map[string]string{head + ".txt": head}).String())
+		pr, err := p.svcs.Pull.Create(testCtx, p.repo.OwnerName, p.repo.Name, p.owner.id, head, "", head, base, false, nil)
+		if err != nil {
+			p.t.Fatal(err)
+		}
+		out, base = append(out, pr), head
+	}
+	p.commit(p.repo, branch, map[string]string{"later.txt": "later"})
+	return out
+}
+
+func TestMergeQueue_AStackNeedsReadersOfAllThatIsBelow(t *testing.T) {
+	for _, hidden := range []string{"release", "one"} {
+		t.Run(hidden, func(t *testing.T) {
+			p := newPrivateRefs(t)
+			pulls := p.stackOn("release", "one", "two", "three")
+			top := pulls[2]
+			if e := p.enqueue(top); e == nil || e.State != model.MergeQueueTesting || len(e.Pulls) != 3 {
+				t.Fatalf("a Stack that everybody sees = %+v", e)
+			}
+			run := p.queueRunOf(top)
+
+			p.makePrivate(hidden, p.list)
+			p.lookAtQueue()
+			if p.entryOf(top) != nil {
+				t.Error("it is still queued")
+			}
+			if sha := p.svcs.Code.RefHash(testCtx, service.FullView(p.repo), service.QueueRef(top.Number)); sha != "" {
+				t.Errorf("its queue commit %s is still there", sha)
+			}
+			if now := p.queueRunOf(top); now == nil || now.ID != run.ID || now.Status != model.CIStatusCancelled {
+				t.Errorf("its Run = %+v", now)
+			}
+			if got := p.lastQueueEvent(top).Detail; got != "what it is stacked on can't merge" {
+				t.Errorf("the visible one says %q", got)
+			}
+			if got, want := p.lastQueueEvent(pulls[0]).Detail, fmt.Sprintf("not everybody who can see #%d can see all that it is stacked on", top.Number); got != want {
+				t.Errorf("the private one says %q, want %q", got, want)
+			}
+
+			fresh, err := p.svcs.Pull.GetByID(testCtx, top.ID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ask := service.QueueAsk{Strategy: "squash", Actor: service.CloseActor{UserID: p.owner.id, Username: p.owner.name}, Publish: service.PublishAnswer(true)}
+			var refusal *service.MergeRefusal
+			if _, err := p.svcs.MergeQueue.Add(testCtx, p.repo, fresh, ask); !errors.As(err, &refusal) || !strings.Contains(refusal.Msg, "not everybody") {
+				t.Errorf("adding it again = %v", err)
+			}
+		})
+	}
+}
+
+func TestMergeQueue_AStackWithTheSameReadersJoins(t *testing.T) {
+	p := newPrivateRefs(t)
+	pulls := p.stackOn("release", "one", "two", "three")
+	for _, b := range []string{"release", "one", "two", "three"} {
+		p.makePrivate(b, p.list)
+	}
+	if e := p.enqueue(pulls[2]); e == nil || e.State != model.MergeQueueTesting {
+		t.Errorf("entry = %+v", e)
+	}
+}
+
+func TestMergeQueue_AWebhookNamesTheBaseOfItsOwnPullRequest(t *testing.T) {
+	p := newPrivateRefs(t)
+	pulls := p.stackOn("release", "one", "two", "three")
+	for _, b := range []string{"release", "three"} {
+		p.makePrivate(b, p.list)
+	}
+	p.exec(`INSERT INTO webhooks (repo_id, url, secret, events) VALUES ($1, 'http://127.0.0.1:9/hook', '', 'pull_request')`, p.repo.ID)
+	if e := p.enqueue(pulls[2]); e == nil || len(e.Pulls) != 3 {
+		t.Fatalf("entry = %+v", e)
+	}
+	var payload string
+	// It is sent from a goroutine of its own, which WaitForBackground doesn't know.
+	for range 100 {
+		if p.db.QueryRow(`SELECT d.payload FROM webhook_deliveries d JOIN webhooks w ON w.id = d.webhook_id
+			WHERE w.repo_id = $1 AND d.payload LIKE '%"enqueued"%'`, p.repo.ID).Scan(&payload) == nil {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if !strings.Contains(payload, `"base_branch":"one"`) || strings.Contains(payload, "release") {
+		t.Errorf("payload = %s", payload)
 	}
 }

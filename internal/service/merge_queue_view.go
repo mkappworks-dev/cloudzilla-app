@@ -88,10 +88,10 @@ type Standing struct {
 	Left *model.PullEvent
 }
 
-// StandingOf returns nil when pr merges through no queue.
+// StandingOf returns nil when pr merges through no queue, or through that of a branch which the viewer can't see.
 func (s *MergeQueueService) StandingOf(ctx context.Context, v RefView, repo *model.Repository, pr *model.PullRequest) (*Standing, error) {
 	rule, branch, err := s.RuleFor(ctx, pr)
-	if err != nil || rule == nil {
+	if err != nil || rule == nil || !v.SeesBranch(branch) {
 		return nil, err
 	}
 	line, err := s.Line(ctx, v, repo, branch)
@@ -182,7 +182,7 @@ func (s *MergeQueueService) Count(ctx context.Context, repoID int64, branches []
 	return s.queue.Count(ctx, repoID, branches)
 }
 
-// Places says where each of the pull requests is queued. All of them must be visible to viewer.
+// Places says where each of the pull requests is queued, except in the queue of a branch that viewer can't see. All of them must be visible to viewer.
 func (s *MergeQueueService) Places(ctx context.Context, pullIDs []int64, viewer *int64) (map[int64]model.MergeQueuePlace, error) {
 	return s.queue.Places(ctx, pullIDs, viewer)
 }

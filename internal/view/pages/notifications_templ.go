@@ -140,7 +140,7 @@ func notifTitle(n model.Notification) string {
 	case model.NotifMirrorFailed:
 		return "Mirror sync is failing"
 	case model.NotifAutoMergeDisabled:
-		return "@" + n.ActorName + " turned off auto-merge on PR #" + strconv.FormatInt(n.SubjectID, 10)
+		return "Auto-merge was turned off on PR #" + strconv.FormatInt(n.SubjectID, 10)
 	case model.NotifLeftMergeQueue:
 		return "PR #" + strconv.FormatInt(n.SubjectID, 10) + " left the merge queue"
 	case model.NotifBranchInvite:

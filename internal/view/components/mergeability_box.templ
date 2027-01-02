@@ -125,6 +125,8 @@ type MergeabilityBoxData struct {
 	AutoMergeByName   string
 	// AutoMergeUnconfirmed means auto-merge waits for somebody to agree to Publish.
 	AutoMergeUnconfirmed bool
+	// ForkHead is the head commit that the page shows of a pull request from a fork. Auto-merge is turned on for it alone.
+	ForkHead string
 	// Publish is nil when the merge shows nobody anything new.
 	Publish *MergePublish
 	// Queue is nil when the pull request merges straight into its base branch.
@@ -340,7 +342,7 @@ templ MergeabilityBox(d MergeabilityBoxData) {
 								<button
 									type="button"
 									hx-patch={ d.PatchURL }
-									hx-vals={ autoMergeVals(key) }
+									hx-vals={ autoMergeVals(d, key) }
 									hx-swap="none"
 									hx-on::after:request={ templ.JSUnsafeFuncCall(mergeAfter(d, true)) }
 									class="h-9 px-3 text-[13px] rounded-md border border-input bg-card hover:bg-accent"
@@ -874,8 +876,8 @@ templ mergePrimaryButton(d MergeabilityBoxData, auto bool, defKey, defLabel stri
 	attrs := templ.Attributes{"type": "button", "class": class}
 	if auto && d.Publish == nil {
 		attrs["hx-patch"] = d.PatchURL
-		attrs["hx-vals"] = autoMergeVals(defKey)
-		attrs[":hx-vals"] = autoMergeValsExpr
+		attrs["hx-vals"] = autoMergeVals(d, defKey)
+		attrs[":hx-vals"] = autoMergeValsExpr(d)
 		attrs["hx-swap"] = "none"
 		attrs["hx-on::after:request"] = templ.JSUnsafeFuncCall(mergeAfter(d, auto))
 	} else {
@@ -1026,7 +1028,7 @@ templ mergeConfirmButton(d MergeabilityBoxData, auto bool) {
 	vals, expr, label := `{"state":"merged"}`, "JSON.stringify({ state: 'merged', merge_strategy: strategy, merge_title: title, merge_message: message, publish_private: publish })", "Confirm merge"
 	if auto {
 		key, _ := defaultMergeStrategy(d)
-		vals, expr, label = autoMergeVals(key), autoMergeValsExpr, autoMergeLabel(d)
+		vals, expr, label = autoMergeVals(d, key), autoMergeValsExpr(d), autoMergeLabel(d)
 	}
 	attrs := templ.Attributes{
 		"type":                 "button",
@@ -1470,11 +1472,13 @@ func reviewsDescription(approved, required, stale int) string {
 }
 
 
-func autoMergeVals(strategy string) string {
-	return fmt.Sprintf(`{"auto_merge":"enable","auto_merge_strategy":%q}`, strategy)
+func autoMergeVals(d MergeabilityBoxData, strategy string) string {
+	return fmt.Sprintf(`{"auto_merge":"enable","auto_merge_strategy":%q,"head_sha":%q}`, strategy, d.ForkHead)
 }
 
-const autoMergeValsExpr = "JSON.stringify({ auto_merge: 'enable', auto_merge_strategy: strategy, publish_private: publish })"
+func autoMergeValsExpr(d MergeabilityBoxData) string {
+	return "JSON.stringify({ auto_merge: 'enable', auto_merge_strategy: strategy, publish_private: publish, head_sha: " + strconv.Quote(d.ForkHead) + " })"
+}
 
 func autoMergeSummary(d MergeabilityBoxData) string {
 	s := "Auto-merge is on: " + strategyName(d.AutoMergeStrategy)

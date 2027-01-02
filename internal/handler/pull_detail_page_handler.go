@@ -134,7 +134,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 		conversations.MarkNew(h.conversationReads(r.Context(), pull.ID, viewer))
 	} else {
 		bodyHTML = h.bodyRenderer(r, repo, pull.Body)(pull.Body, pull.ImportedAuthor)
-		pullEvents, err = h.Services.PullEvent.ListByPull(r.Context(), pull.ID)
+		pullEvents, err = h.Services.PullEvent.ListFor(r.Context(), refs, pull.ID)
 		if err != nil {
 			slog.Warn("pull detail: timeline event list failed; rendering without them",
 				"owner", owner, "repo", repoName, "pull_number", number, "error", err)

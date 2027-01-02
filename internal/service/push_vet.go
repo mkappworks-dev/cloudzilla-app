@@ -155,7 +155,7 @@ func (v *PushVet) Grants() map[plumbing.ReferenceName]*HeadGrant { return v.gran
 
 func (v *PushVet) Check(cmd *packp.Command) error {
 	if gittransport.IsServerRef(cmd.Name) {
-		if strings.HasPrefix(strings.ToLower(cmd.Name.String()), queueRefs) {
+		if strings.HasPrefix(strings.ToLower(cmd.Name.String())+"/", queueRefs) {
 			return ErrQueueRefPush
 		}
 		return ErrPullRefPush

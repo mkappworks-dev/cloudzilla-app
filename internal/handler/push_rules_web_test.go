@@ -354,7 +354,7 @@ func TestPushRules_SquashFromAForkJudgesTheNetChange(t *testing.T) {
 func TestPushRules_AutoMergeLeavesARefusedForkPullOpen(t *testing.T) {
 	f := openForkedPull(t)
 	setPushRules(t, f.db, f.id, model.PushRules{MaxFileBytes: 1})
-	testutil.Exec(t, f.db, `UPDATE pull_requests SET auto_merge_enabled = TRUE, auto_merge_strategy = 'merge', auto_merge_by = $2 WHERE repo_id = $1`, f.id, f.owner.id)
+	testutil.Exec(t, f.db, `UPDATE pull_requests SET auto_merge_enabled = TRUE, auto_merge_strategy = 'merge', auto_merge_by = $2, auto_merge_head_sha = head_sha WHERE repo_id = $1`, f.id, f.owner.id)
 	tip := branchHash(t, f.git, "main")
 	var head string
 	if err := f.db.QueryRow(`SELECT head_sha FROM pull_requests WHERE repo_id = $1`, f.id).Scan(&head); err != nil {
@@ -384,7 +384,7 @@ func TestPushRules_AutoMergeCarriesNobodysPermission(t *testing.T) {
 	code, body := patch(`{"auto_merge":"enable","auto_merge_strategy":"merge"}`)
 	assertRefused(t, "turning it on", code, body, "auto-merge can't merge this: protected path: x.txt")
 
-	testutil.Exec(t, f.db, `UPDATE pull_requests SET auto_merge_enabled = TRUE, auto_merge_strategy = 'merge', auto_merge_by = $2 WHERE repo_id = $1`, f.id, f.owner.id)
+	testutil.Exec(t, f.db, `UPDATE pull_requests SET auto_merge_enabled = TRUE, auto_merge_strategy = 'merge', auto_merge_by = $2, auto_merge_head_sha = head_sha WHERE repo_id = $1`, f.id, f.owner.id)
 	if rr := requestAPIBody(f.api, http.MethodPost, "/api/v1/repos"+f.path+"/pulls/1/reviews", f.owner.token, `{"state":"approved","body":"ok"}`); rr.Code >= 300 {
 		t.Fatalf("approve: %d %s", rr.Code, rr.Body)
 	}

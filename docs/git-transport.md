@@ -389,8 +389,10 @@ request, by `head_repo_id` and branch). It copies the new commit into each base'
 `refs/pull/<n>/head` and updates `head_sha`. A delete closes them. A copy that fails is logged and leaves the pull
 request on its old head. `refs/pull/*` and a merge queue's `refs/queue/*` are hidden from every ref advertisement
 (`gittransport.HideServerRefs`, HTTP and SSH, upload and receive). A push that names one is refused (`ErrPullRefPush`,
-`ErrQueueRefPush`), because the server writes those refs. A fork or a template copy gets no `refs/queue/*`. Pull
-requests whose author is [banned](./contributions.md#bans) from the base are skipped until the ban is lifted.
+`ErrQueueRefPush`), because the server writes those refs. The names `refs/pull` and `refs/queue` themselves are refused
+too. When an older version accepted such a ref, the server removes it once it needs the folder, and logs its commit. A
+fork or a template copy gets no `refs/queue/*`. Pull requests whose author is [banned](./contributions.md#bans) from the
+base are skipped until the ban is lifted.
 
 A commit made in the browser reaches the same method through `AfterWebCommit`, with one create or update command built
 from the `RefUpdate` the commit returned. It therefore fires everything a push of that commit would. Pull mirrors and

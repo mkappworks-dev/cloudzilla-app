@@ -53,7 +53,7 @@ func openForkPull(t *testing.T) forkPullFixture {
 		Git:  config.GitConfig{ReposRoot: root},
 	}
 	userSvc := service.NewUserService(store.NewUserStore(db), cfg.Auth)
-	repoSvc := service.NewRepoService(store.NewRepoStore(db), store.NewUserStore(db), store.NewOrgStore(db), nil, nil, cfg.Git)
+	repoSvc := service.NewRepoService(store.NewRepoStore(db), store.NewUserStore(db), store.NewOrgStore(db), nil, nil, cfg.Git).WithPullStore(store.NewPullStore(db))
 	code := service.NewCodeService(cfg.Git)
 	svc := &service.Services{
 		Project:   service.NewProjectService(store.NewProjectStore(db), repoSvc),
