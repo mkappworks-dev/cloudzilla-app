@@ -285,8 +285,17 @@ func TestPRMergeMatchHeadCommit(t *testing.T) {
 	if err := h.run("pr", "merge", "7", "-R", "ada/demo", "--match-head-commit", sha); err == nil || !strings.Contains(err.Error(), "new commits") {
 		t.Errorf("err = %v", err)
 	}
-	if body := sent(t, h, queuePath); body["head_sha"] != sha {
-		t.Errorf("queue body = %v", body)
+	body = sent(t, h, queuePath)
+	if below, ok := body["stack_head_shas"].([]any); body["head_sha"] != sha || !ok || len(below) != 0 {
+		t.Errorf("queue body = %v, want the commit and no others below it", body)
+	}
+
+	h = newRepoHarness(t, routes{queuePath: reply(201, `{"branch":"main","merge_strategy":"squash","pulls":[{"number":7}]}`)})
+	if err := h.run("pr", "merge", "7", "-R", "ada/demo"); err != nil {
+		t.Fatal(err)
+	}
+	if body := sent(t, h, queuePath); body["stack_head_shas"] != nil {
+		t.Errorf("queue body = %v, want no heads that nobody named", body)
 	}
 }
 

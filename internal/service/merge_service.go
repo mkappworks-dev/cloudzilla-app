@@ -497,7 +497,7 @@ func (s *MergeService) tryAutoMerge(owner, repoName string, pullID int64) {
 			s.svc.Pull.notifyDisarmed(ctx, *repo, pr, actor.UserID, actor.Username)
 		}
 	} else if err == nil && rule != nil {
-		_, err = s.svc.MergeQueue.Add(ctx, repo, pr, QueueAsk{Strategy: pr.AutoMergeStrategy, Actor: actor, Publish: consent, Auto: true, HeadSHA: pr.AutoMergeHeadSHA})
+		_, err = s.svc.MergeQueue.Add(ctx, repo, pr, QueueAsk{Strategy: pr.AutoMergeStrategy, Actor: actor, Publish: consent, Auto: true, Seen: SeenHeads{Head: pr.AutoMergeHeadSHA}})
 	} else if err == nil {
 		_, err = s.Pull(ctx, repo, pr, pr.AutoMergeStrategy, "", SeenHeads{}, consent, actor, &author)
 	}

@@ -61,6 +61,8 @@ even for an admin who adds.
 
 - **Method:** a merge commit, a squash or a rebase, chosen for each pull request. A fast-forward isn't offered, because
   it stops fitting when anything else lands. With a merge commit, a head that already holds the base lands as it is.
+- **Commits:** the page adds only [the commits that it shows](./pr-merge.md#merge-flow), for a Stack also those of every
+  member below. When one of these heads has moved, the answer is `409` and nothing is added.
 - **Auto-merge:** on a branch with a queue its button says **Add to queue when ready**. Once the pull request is ready,
   it joins the queue and auto-merge turns off. So one that fails in the queue doesn't join again by itself. A queue
   takes a pull request from a fork only at the commit that [auto-merge is on for](./pr-merge.md#auto-merge-from-a-fork).

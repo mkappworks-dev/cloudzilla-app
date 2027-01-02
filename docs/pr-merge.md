@@ -193,15 +193,16 @@ required statuses with `BranchProtection.CheckMerge`. They then pass its hash to
 since, the merge fails instead of merging commits the required checks never saw. The head is read again right before the
 base branch moves. `UpdatePull` then answers 409 (`ErrHeadMoved`), and auto-merge leaves the PR open.
 
-**The commits that the page shows:** a merge from the page lands only the commits that the page showed (`SeenHeads`).
+**The commits that the page shows:** the page merges, or adds to the [merge queue](./merge-queue.md), only the commits
+that it showed (`SeenHeads`).
 
-- The merge button sends the head commit as `head_sha`. For a Stack it also sends the heads of the pull requests below,
-  lowest first, as `stack_head_shas`.
-- When one of them has moved, or other pull requests would merge, the answer is `409` and nothing merges. The message
-  asks the person to reload the page, which then shows the new commits.
+- The merge button and the queue button send the head commit as `head_sha`. For a Stack they also send the heads of the
+  pull requests below, lowest first, as `stack_head_shas`.
+- When one of them has moved, or other pull requests would merge, the answer is `409` and nothing merges or joins the
+  queue. The message asks the person to reload the page, which then shows the new commits.
 - This holds for every method, and for an administrator who merges past a rule or the merge queue.
-- When a restack is refused or not needed any more, only the merge box is replaced. Its button then names no commit, so
-  a merge needs a reload first.
+- When a restack is refused or not needed any more, only the merge box is replaced. Its buttons then name no commit. So
+  a merge, the queue and auto-merge for a pull request from a fork need a reload first.
 - A page request without `head_sha` is refused the same way. In the API both fields are optional.
 
 **One merge path:** `UpdatePull`, `tryAutoMerge` and the [merge queue](./merge-queue.md) all go through `MergeService`.
@@ -231,7 +232,7 @@ On a pull request from a fork, auto-merge merges only the commit that somebody t
 - Two pushes within seconds of each other can also turn it off, when the server handles the second one first.
 - Commits that were pushed while the pull request was closed turn it off when the pull request opens again.
 - The page sends the head commit that it shows as `head_sha`. When the head has moved since, the answer is `409`.
-- An API client has to send `head_sha` too. Without it the answer is `422`.
+- An API client has to send `head_sha` too. Without it the answer is `422`, and `409` for a request from the page.
 - On a branch with a [merge queue](./merge-queue.md) the same commit joins the queue, and no other.
 - The upgrade to v0.15.0 turns off auto-merge on pull requests from a fork, because no earlier version stored the
   commit. Whoever turned it on gets a notification.

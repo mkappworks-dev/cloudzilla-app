@@ -220,8 +220,8 @@ cz tag list [-R alice/site]
   required checks come back as the server's reason with a non-zero exit. Merging a [stacked](#stacks) pull request
   merges the ones below it too, and the output names each one.
 - `pr merge --match-head-commit` takes the full hash of the commit you looked at, and refuses when the head has moved. A
-  direct merge that would also merge pull requests below it is refused too, because the flag names one commit. It needs
-  a server from v0.15.0 on: an older one ignores the flag on a direct merge.
+  merge that would also merge pull requests below it is refused too, because the flag names one commit. The same holds
+  for the merge queue. It needs a server from v0.15.0 on: an older one ignores the flag on a direct merge.
 - On a branch with a [merge queue](./merge-queue.md), `pr merge` adds the pull request to the queue and says so. It
   doesn't wait for the merge, and it never uses an admin bypass. `--ff` is refused there. A pull request from a fork
   needs an approved Run of its head first.

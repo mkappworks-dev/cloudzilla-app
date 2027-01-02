@@ -126,11 +126,9 @@ type MergeabilityBoxData struct {
 	// AutoMergeUnconfirmed means auto-merge waits for somebody to agree to Publish.
 	AutoMergeUnconfirmed bool
 	// HeadSHA is the head commit that the page shows and StackHeadSHAs those of the pull requests below it in its Stack,
-	// lowest first. A merge names them, so that it lands nothing the page doesn't show.
+	// lowest first. Merging and queueing name them, so that nothing lands that the page doesn't show.
 	HeadSHA       string
 	StackHeadSHAs []string
-	// ForkHead is the head commit that the page shows of a pull request from a fork. Auto-merge is turned on for it alone.
-	ForkHead string
 	// Publish is nil when the merge shows nobody anything new.
 	Publish *MergePublish
 	// Queue is nil when the pull request merges straight into its base branch.
@@ -1029,7 +1027,7 @@ templ mergeMessageFields(d MergeabilityBoxData) {
 
 templ mergeConfirmButton(d MergeabilityBoxData, auto bool) {
 	{{
-	vals, expr, label := `{"state":"merged"}`, "JSON.stringify({ state: 'merged', merge_strategy: strategy, merge_title: title, merge_message: message, publish_private: publish, head_sha: " + strconv.Quote(d.HeadSHA) + ", stack_head_shas: " + strconv.Quote(strings.Join(d.StackHeadSHAs, ",")) + " })", "Confirm merge"
+	vals, expr, label := `{"state":"merged"}`, "JSON.stringify({ state: 'merged', merge_strategy: strategy, merge_title: title, merge_message: message, publish_private: publish, " + shownHeadsExpr(d) + " })", "Confirm merge"
 	if auto {
 		key, _ := defaultMergeStrategy(d)
 		vals, expr, label = autoMergeVals(d, key), autoMergeValsExpr(d), autoMergeLabel(d)
@@ -1041,10 +1039,7 @@ templ mergeConfirmButton(d MergeabilityBoxData, auto bool) {
 		":hx-vals":             expr,
 		"hx-swap":              "none",
 		"hx-on::after:request": templ.JSUnsafeFuncCall(mergeAfter(d, auto)),
-	}
-	if !auto {
-		// The toast that asks for a reload is unreadable behind the dialog.
-		attrs["hx-on::response:error"] = templ.JSUnsafeFuncCall("if(ctx.response.status===409)this.closest('dialog').close()")
+		"hx-on::response:error": templ.JSUnsafeFuncCall(closeDialogOnConflict),
 	}
 	if d.Publish != nil {
 		attrs[":disabled"] = "!publish"
@@ -1061,9 +1056,10 @@ templ queueConfirmButton(d MergeabilityBoxData) {
 		"type":                 "button",
 		"x-show":               "!skip",
 		"hx-post":              d.PatchURL + "/queue",
-		":hx-vals":             "JSON.stringify({ merge_strategy: strategy, merge_title: title, merge_message: message, publish_private: publish, head_sha: " + strconv.Quote(d.Queue.HeadSHA) + " })",
+		":hx-vals":             "JSON.stringify({ merge_strategy: strategy, merge_title: title, merge_message: message, publish_private: publish, " + shownHeadsExpr(d) + " })",
 		"hx-swap":              "none",
 		"hx-on::after:request": templ.JSUnsafeFuncCall(reloadWithToast("Added to the merge queue")),
+		"hx-on::response:error": templ.JSUnsafeFuncCall(closeDialogOnConflict),
 	}
 	if d.Publish != nil {
 		attrs[":disabled"] = "!publish"
@@ -1480,12 +1476,19 @@ func reviewsDescription(approved, required, stale int) string {
 }
 
 
+func shownHeadsExpr(d MergeabilityBoxData) string {
+	return "head_sha: " + strconv.Quote(d.HeadSHA) + ", stack_head_shas: " + strconv.Quote(strings.Join(d.StackHeadSHAs, ","))
+}
+
+// The toast that asks for a reload is unreadable behind the dialog.
+const closeDialogOnConflict = "if(ctx.response.status===409)this.closest('dialog').close()"
+
 func autoMergeVals(d MergeabilityBoxData, strategy string) string {
-	return fmt.Sprintf(`{"auto_merge":"enable","auto_merge_strategy":%q,"head_sha":%q}`, strategy, d.ForkHead)
+	return fmt.Sprintf(`{"auto_merge":"enable","auto_merge_strategy":%q,"head_sha":%q}`, strategy, d.HeadSHA)
 }
 
 func autoMergeValsExpr(d MergeabilityBoxData) string {
-	return "JSON.stringify({ auto_merge: 'enable', auto_merge_strategy: strategy, publish_private: publish, head_sha: " + strconv.Quote(d.ForkHead) + " })"
+	return "JSON.stringify({ auto_merge: 'enable', auto_merge_strategy: strategy, publish_private: publish, head_sha: " + strconv.Quote(d.HeadSHA) + " })"
 }
 
 func autoMergeSummary(d MergeabilityBoxData) string {
