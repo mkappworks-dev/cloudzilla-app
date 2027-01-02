@@ -215,6 +215,7 @@ On a pull request from a fork, auto-merge merges only the commit that somebody t
 - **Update branch** and applied suggestions count as a push by the person who clicks.
 - A writer's push keeps it on only when it follows the commit that auto-merge was on for. It doesn't approve commits
   that somebody else pushed in between.
+- Two pushes within seconds of each other can also turn it off, when the server handles the second one first.
 - Commits that were pushed while the pull request was closed turn it off when the pull request opens again.
 - The page sends the head commit that it shows as `head_sha`. When the head has moved since, the answer is `409`.
 - On a branch with a [merge queue](./merge-queue.md) the same commit joins the queue, and no other.

@@ -25,3 +25,23 @@ func TestSetServerRef_ARefWithTheNameOfTheFolderGivesWay(t *testing.T) {
 		}
 	}
 }
+
+func TestDropQueueRefs_ARefWithTheNameOfTheFolderGoesToo(t *testing.T) {
+	dir := t.TempDir()
+	repo := testutil.InitBareRepo(t, dir)
+	c := testutil.WriteCommit(t, repo.Storer, "c")
+	for _, name := range []plumbing.ReferenceName{"refs/queue", "refs/heads/queue"} {
+		if err := repo.Storer.SetReference(plumbing.NewHashReference(name, c)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := dropQueueRefs(dir); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.Reference("refs/queue", false); err == nil {
+		t.Error("refs/queue is still there")
+	}
+	if _, err := repo.Reference("refs/heads/queue", false); err != nil {
+		t.Errorf("the branch queue: %v", err)
+	}
+}

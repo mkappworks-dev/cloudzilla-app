@@ -1451,9 +1451,9 @@ func pullEventEntry(ev model.PullEvent, labels []model.Label, repoPath string) t
 						}
 					} else if ev.Detail == model.AutoMergeOffNewCommits {
 						var templ_7745c5c3_Var78 string
-						templ_7745c5c3_Var78, templ_7745c5c3_Err = templ.JoinStringErrs("because new commits came from somebody without write access")
+						templ_7745c5c3_Var78, templ_7745c5c3_Err = templ.JoinStringErrs("because it was turned on for an earlier commit")
 						if templ_7745c5c3_Err != nil {
-							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_activity.templ`, Line: 308, Col: 71}
+							return templ.Error{Err: templ_7745c5c3_Err, FileName: `internal/view/pages/pull_activity.templ`, Line: 308, Col: 58}
 						}
 						_, templ_7745c5c3_Err = templ_7745c5c3_Buffer.WriteString(templ.EscapeString(templ_7745c5c3_Var78))
 						if templ_7745c5c3_Err != nil {

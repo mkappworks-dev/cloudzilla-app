@@ -827,7 +827,7 @@ func (s *PullStore) DisarmOutrun(ctx context.Context, pullID int64) (armer *int6
 	err = s.db.QueryRowContext(ctx,
 		`WITH armed AS (
 		     SELECT id, auto_merge_by FROM pull_requests pr
-		     WHERE id = $1 AND auto_merge_enabled AND auto_merge_head_sha IS DISTINCT FROM head_sha AND `+headIsHere("pr")+` IS NOT TRUE
+		     WHERE id = $1 AND auto_merge_enabled AND state <> 'merged' AND auto_merge_head_sha IS DISTINCT FROM head_sha AND `+headIsHere("pr")+` IS NOT TRUE
 		     FOR NO KEY UPDATE
 		 )
 		 UPDATE pull_requests pr

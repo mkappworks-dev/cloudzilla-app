@@ -305,7 +305,7 @@ templ pullEventEntry(ev model.PullEvent, labels []model.Label, repoPath string) 
 							} else if ev.Detail == model.AutoMergeOffStacked {
 								{ "by stacking this on another pull request" }
 							} else if ev.Detail == model.AutoMergeOffNewCommits {
-								{ "because new commits came from somebody without write access" }
+								{ "because it was turned on for an earlier commit" }
 							} else if ev.Detail == model.AutoMergeOffUpgraded {
 								{ "because an update can't tell which commit it was turned on for" }
 							}

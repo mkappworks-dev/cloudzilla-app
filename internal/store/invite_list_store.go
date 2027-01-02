@@ -273,6 +273,20 @@ func liveListOf(repo, branch string) string {
 	return `(SELECT b.list_id FROM private_branches b WHERE b.repo_id = ` + repo + ` AND b.name = ` + branch + ` AND b.deleted_at IS NULL)`
 }
 
+// lastListOf is liveListOf that also answers for a private branch which is deleted.
+func lastListOf(repo, branch string) string {
+	return `(SELECT b.list_id FROM private_branches b WHERE b.repo_id = ` + repo + ` AND b.name = ` + branch + ` ORDER BY b.deleted_at DESC NULLS FIRST LIMIT 1)`
+}
+
+// LastListOf returns the list of the branch that has the name or had it last, or nil if that one was visible.
+func (s *InviteListStore) LastListOf(ctx context.Context, repoID int64, branch string) (*int64, error) {
+	var list *int64
+	if err := s.db.QueryRowContext(ctx, `SELECT `+lastListOf("$1::bigint", "$2::text"), repoID, branch).Scan(&list); err != nil {
+		return nil, fmt.Errorf("last list of a branch: %w", err)
+	}
+	return list, nil
+}
+
 func headIsHere(pr string) string {
 	return `(` + pr + `.head_repo_id = ` + pr + `.repo_id OR (` + pr + `.head_repo_id IS NULL AND ` + pr + `.head_repo_label = ''))`
 }

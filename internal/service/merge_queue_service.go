@@ -24,8 +24,9 @@ type MergeQueueService struct {
 	queue *store.MergeQueueStore
 	svc   *Services
 	// Each look holds one database connection for its lock and needs others beside it.
-	looks chan struct{}
-	wakes concurrency.Merged
+	looks   chan struct{}
+	wakes   concurrency.Merged
+	looking concurrency.Merged
 }
 
 func NewMergeQueueService(queue *store.MergeQueueStore, svc *Services) *MergeQueueService {
@@ -410,5 +411,10 @@ func (s *MergeQueueService) Wake(repoID int64) {
 	if s == nil {
 		return
 	}
-	s.wakes.Go("merge_queue.wake", repoID, func() { s.lookAt(context.Background(), repoID) })
+	s.wakes.Go("merge_queue.wake", repoID, func() {
+		ctx := context.Background()
+		for _, q := range s.active(ctx, repoID) {
+			s.looking.Go("merge_queue.look", q.ID, func() { s.lookOrLog(ctx, q) })
+		}
+	})
 }

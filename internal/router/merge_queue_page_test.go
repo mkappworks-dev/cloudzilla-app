@@ -178,6 +178,14 @@ func TestMergeQueue_TheBranchShowsOnlyToItsReaders(t *testing.T) {
 			}
 		}
 	}
+
+	testutil.Exec(t, p.db, `UPDATE private_branches SET deleted_at = NOW() WHERE repo_id = $1 AND name = $2`, p.repo.ID, hiddenBranch)
+	for who, sees := range map[*http.Cookie]bool{nil: false, p.stranger: false, p.invited: true} {
+		body := p.get(p.path+"/pulls/"+strconv.Itoa(open.Number), who).Body.String()
+		if event := strings.Contains(body, "queue?branch="+url.QueryEscape(hiddenBranch)); event != sees {
+			t.Errorf("after the branch is deleted, its name shows = %v, want %v", event, sees)
+		}
+	}
 }
 
 func TestMergeQueuePage_WithCIOff(t *testing.T) {
