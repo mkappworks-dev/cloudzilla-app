@@ -2,7 +2,7 @@
 
 Created: 2027-01-02
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 09
 
 Spec: [../spec.md](../spec.md) (all)
@@ -13,5 +13,5 @@ Spec: [../spec.md](../spec.md) (all)
 
 ## Acceptance criteria
 
-- [ ] `npm run fmt:check` passes
-- [ ] The roadmap row has the pull request's number
+- [x] `npm run fmt:check` passes
+- [x] The roadmap row has the pull request's number
