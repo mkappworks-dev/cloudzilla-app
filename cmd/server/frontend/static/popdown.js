@@ -95,6 +95,7 @@
   });
   document.addEventListener('close', function (e) {
     var box = e.target, from = openers.get(box);
+    if (!from && !box.open) fail(box, '');
     if (!from || box.open) return;
     if (from.dataset.popdownOpen === box.id) from.setAttribute('aria-expanded', 'false');
     var a = document.activeElement;
@@ -110,7 +111,7 @@
   function boxOf(e) {
     var source = e.detail && e.detail.ctx && e.detail.ctx.sourceElement;
     var box = source && source.closest('dialog');
-    return box && document.querySelector('[data-popdown-open="' + box.id + '"]') ? box : null;
+    return box && (box.querySelector('[data-popdown-error]') || document.querySelector('[data-popdown-open="' + box.id + '"]')) ? box : null;
   }
   document.addEventListener('htmx:after:request', function (e) {
     var box = boxOf(e), ctx = e.detail && e.detail.ctx;

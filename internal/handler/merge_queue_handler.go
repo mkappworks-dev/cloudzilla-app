@@ -164,7 +164,7 @@ func (h *Handler) AddToMergeQueue(w http.ResponseWriter, r *http.Request) {
 	e, err := h.Services.MergeQueue.Add(r.Context(), repo, pr, service.QueueAsk{
 		Strategy: req.MergeStrategy, Message: message, Publish: service.PublishAnswer(req.PublishPrivate),
 		Actor: service.CloseActor{UserID: claims.UserID, Username: claims.Username, Targets: claims.Targets},
-		Seen: service.SeenHeads{Head: req.HeadSHA, Below: req.StackHeadSHAs}, Approves: approves,
+		Seen:  service.SeenHeads{Head: req.HeadSHA, Below: req.StackHeadSHAs}, Approves: approves,
 	})
 	if htmx && errors.Is(err, service.ErrRunUnapproved) {
 		writeError(w, http.StatusConflict, "adding this needs your approval for Runs of a commit from a fork, and the page didn't say so: reload the page and look at the commit first")

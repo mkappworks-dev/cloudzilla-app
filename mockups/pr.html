@@ -2157,11 +2157,12 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
       <label class="mt-3 flex cursor-pointer items-start gap-2"><input type="checkbox" id="merge-publish" class="mt-0.5 h-4 w-4 shrink-0 rounded-sm border border-input bg-card accent-ring" /><span>Make these changes visible</span></label>
     </div>
   </div>
-  <div class="sticky bottom-0 z-10 bg-popover flex items-center justify-end gap-2 p-5 border-t border-border">
+  <div class="sticky bottom-0 z-10 bg-popover flex has-data-popdown-error:flex-wrap items-center justify-end gap-2 p-5 border-t border-border">
+    <p id="merge-refused" data-popdown-error role="alert" hidden class="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive wrap-anywhere w-full"></p>
     <form method="dialog" class="contents">
       <button type="submit" class="inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors border border-input bg-card hover:bg-accent hover:text-accent-foreground h-9 px-4">Cancel</button>
     </form>
-    <button type="button" id="merge-confirm-ok" onclick="document.getElementById('merge-confirm-dialog').close()" class="inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium h-9 px-4 bg-success-fill text-success-fill-foreground hover:bg-success-fill/90 disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground">Confirm merge</button>
+    <button type="button" id="merge-confirm-ok" class="inline-flex items-center justify-center gap-1.5 rounded-md text-sm font-medium h-9 px-4 bg-success-fill text-success-fill-foreground hover:bg-success-fill/90 disabled:pointer-events-none disabled:bg-muted disabled:text-muted-foreground">Confirm merge</button>
   </div>
 </dialog>
 
@@ -2228,6 +2229,13 @@ git push origin daisy/oauth-scopes" class="whitespace-pre-wrap [overflow-wrap:an
     <button type="button" data-mock-set="restack=resolve" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Resolve on the page</button>
     <button type="button" data-mock-set="restack=local" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Resolve locally</button>
     <button type="button" data-mock-set="restack=done" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Restacked</button>
+    </div>
+  </div>
+  <div role="group" aria-label="Merge dialog" data-when="pr=open" class="flex max-sm:flex-col gap-1.5">
+    <span class="w-28 shrink-0 sm:leading-7">Merge dialog</span>
+    <div class="flex flex-wrap gap-1.5">
+    <button type="button" data-mock-set="refused=no" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Accepts</button>
+    <button type="button" data-mock-set="refused=yes" class="h-7 px-2.5 rounded-md border border-input hover:bg-accent aria-pressed:border-foreground/40 aria-pressed:bg-accent aria-pressed:text-foreground">Refuses</button>
     </div>
   </div>
   <div role="group" aria-label="Repo admin" data-when="pr=open merge=changes,queue,queue-removed" class="flex max-sm:flex-col gap-1.5">
@@ -2569,7 +2577,7 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
   });
 
   var importedAs = new URLSearchParams(location.search).get('author'), importedMine = importedAs === 'offered' || importedAs === 'claimed';
-  var state = { tab: 'overview', ci: 'success', pr: 'open', merge: 'stack', viewer: importedMine ? 'author' : 'reviewer', manage: 'no', head: 'same', edits: 'off', pending: 'no', branch: 'delete', restack: 'resolve', desc: 'short', review: 'changed', size: 'few', pull: '341', vis: 'visible' };
+  var state = { tab: 'overview', ci: 'success', pr: 'open', merge: 'stack', viewer: importedMine ? 'author' : 'reviewer', manage: 'no', head: 'same', edits: 'off', pending: 'no', branch: 'delete', restack: 'resolve', desc: 'short', review: 'changed', size: 'few', pull: '341', vis: 'visible', refused: 'no' };
   var headLabels = { same: 'daisy/oauth-scopes', fork: 'daisy/cloudzilla:oauth-scopes', hidden: 'a fork' };
   var pulls = {
     340: { title: 'Scopes table and model', head: 'daisy/scopes-table', pr: 'open', review: 'current', commits: 2, files: 3, added: 58, removed: 0, body: 'Adds the <code>access_token_scopes</code> table and the scope model that the rest of this Stack builds on. Nothing reads the scopes yet.' },
@@ -2756,6 +2764,16 @@ document.querySelectorAll('details.group\\/meta').forEach(function (d) {
     document.querySelector('span[data-pub=squash]').textContent = auto ? 'The commit message will name the private commits:' : 'The message above names the private commits, so check it.';
   }
   document.getElementById('merge-publish').addEventListener('change', syncPublish);
+  (function () {
+    var dialog = document.getElementById('merge-confirm-dialog'), slot = document.getElementById('merge-refused');
+    function say(message) { slot.textContent = message; slot.hidden = !message; }
+    document.getElementById('merge-confirm-ok').addEventListener('click', function () {
+      if (state.refused !== 'yes') { dialog.close(); return; }
+      say(this.textContent === 'Add to merge queue' ? 'the pull request is already in the merge queue' : 'the pull request changed since this page loaded: reload it and try again');
+    });
+    dialog.addEventListener('input', function () { say(''); });
+    dialog.addEventListener('close', function () { say(''); });
+  })();
   new MutationObserver(syncPublish).observe(document.getElementById('merge-confirm-dialog'), { attributes: true, attributeFilter: ['open'] });
   document.querySelector('[data-reveal]').addEventListener('click', function () {
     czPrivate.confirm({ title: 'Reveal this pull request?', ok: 'Reveal', body: '<p>Everyone who can read this repository will see its whole conversation, reviews and commits, including comments people wrote while it was private.</p>', done: function () { state.vis = 'visible'; setPr(shown().pr); czToast('The pull request is visible.'); } });

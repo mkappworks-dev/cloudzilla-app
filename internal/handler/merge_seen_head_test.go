@@ -30,7 +30,6 @@ var (
 func shownHeads(t *testing.T, api http.Handler, token, path string) url.Values {
 	t.Helper()
 	page := requestAPI(api, http.MethodGet, path, token).Body.String()
-	assertContains(t, page, `hx-on::response:error="if(ctx.response.status===409)`)
 	m := mergeValsRE.FindStringSubmatch(html.UnescapeString(page))
 	if m == nil {
 		t.Fatalf("no merge button that names its commits on %s", path)

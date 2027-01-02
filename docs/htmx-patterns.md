@@ -219,7 +219,8 @@ No name is preselected, so Enter submits what was typed until an arrow key picks
 bottom sheet. The side is picked on opening and kept while the page scrolls. Escape, a click outside,
 `[data-popdown-close]` and the button close it and keep what was typed. It fires `popdown:open` and `popdown:close`. A
 failed request from inside the box shows its error in `components.PopdownError`, because the sheet's backdrop would
-cover a toast.
+cover a toast. `PopdownError` does the same in any other `<dialog>` of a page that loads `popdown.js`. The merge dialog
+uses it.
 
 A script can open a box beside something that isn't a button: `czPopdown.open(box, rect, back)`, where `rect()` returns
 the place and `back` gets the focus afterwards. The box never covers that place. `czPopdown.place()` follows a change of
