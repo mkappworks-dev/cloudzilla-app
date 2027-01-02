@@ -1,9 +1,9 @@
-# 33. AI assist: summaries, review and triage
+# 45. AI assist: summaries, review and triage
 
 | Field      | Value                                                                   |
 | ---------- | ----------------------------------------------------------------------- |
 | Status     | `needs-triage`                                                          |
-| Blocked by | [32](./32-mcp-server.md)                                                |
+| Blocked by | [44](./44-mcp-server.md)                                                |
 | Release    | v0.20.0                                                                 |
 | Effort     | L                                                                       |
 | Branch     | `feat/ai-assist`                                                        |
@@ -29,7 +29,7 @@ Part of the [roadmap](../README.md). Read its "How to use" and "Parallel work" s
 
 - Sending code to an outside provider is data egress: the admin must see what leaves the instance, and which
   repositories it comes from.
-- Go through 32's tools so the assistant can never read what its user cannot.
+- Go through 44's tools so the assistant can never read what its user cannot.
 - Needs a go/no-go on providers and pricing exposure before the spec.
 
 ## Acceptance criteria

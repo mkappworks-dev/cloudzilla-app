@@ -1,4 +1,4 @@
-# 27. LFS: locking and transfers
+# 34. LFS: locking and transfers
 
 | Field      | Value                                                         |
 | ---------- | ------------------------------------------------------------- |
