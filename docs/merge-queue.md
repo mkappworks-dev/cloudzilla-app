@@ -195,6 +195,8 @@ queue. Webhooks get `pull_request` with [`enqueued` and `dequeued`](./webhooks.m
 with entries every 10 seconds, and at once after a push, a check, a review or a change to the queue.
 
 - **One worker for each queue.** A Postgres advisory lock lets a single process work on a queue. A crash releases it.
+- **Wakes are merged.** However many come while a repository's queues are being looked at, they cause one more look. A
+  look stops after 10 minutes, and the next one goes on from what it saved.
 - **A restart loses nothing.** An entry is marked `landing` before the branch moves. After a crash the next look asks
   whether the branch holds the queue commit. If so, it does the rest of the merge. If not, it starts the landing again.
 - **Every move of the branch is a compare-and-swap**, so a push or a bypassing merge in between only causes a new build.

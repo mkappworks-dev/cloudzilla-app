@@ -19,6 +19,10 @@ import (
 
 const mergeQueueInterval = 10 * time.Second
 
+// A look that hangs would keep its slot from every other queue. What a look has built by then is saved, and the next one
+// goes on from there.
+const mergeQueueLookTimeout = 10 * time.Minute
+
 // Run looks at every queue until ctx ends. What nothing wakes a queue for, such as lost rights, it notices here.
 func (s *MergeQueueService) Run(ctx context.Context) {
 	concurrency.Every(ctx, mergeQueueInterval, mergeQueueInterval, func(ctx context.Context) { s.lookAt(ctx, 0) })
@@ -39,8 +43,14 @@ func (s *MergeQueueService) lookAt(ctx context.Context, repoID int64) {
 
 // look does everything that one queue is ready for. Another worker that has the queue does it instead.
 func (s *MergeQueueService) look(ctx context.Context, q model.MergeQueue) error {
-	s.looks <- struct{}{}
+	select {
+	case s.looks <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 	defer func() { <-s.looks }()
+	ctx, cancel := context.WithTimeout(ctx, mergeQueueLookTimeout)
+	defer cancel()
 	lock, err := s.queue.Lock(ctx, q.ID)
 	if err != nil || lock == nil {
 		return err

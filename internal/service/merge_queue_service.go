@@ -25,6 +25,7 @@ type MergeQueueService struct {
 	svc   *Services
 	// Each look holds one database connection for its lock and needs others beside it.
 	looks chan struct{}
+	wakes concurrency.Merged
 }
 
 func NewMergeQueueService(queue *store.MergeQueueStore, svc *Services) *MergeQueueService {
@@ -290,6 +291,8 @@ func (s *MergeQueueService) leave(ctx context.Context, repo *model.Repository, e
 	if err != nil || !gone {
 		return false, err
 	}
+	// Nothing would come back to an entry that is gone.
+	ctx = context.WithoutCancel(ctx)
 	s.cleanUp(ctx, repo, e)
 	actor := CloseActor{Username: e.AddedByName}
 	if e.AddedBy != nil {
@@ -339,6 +342,7 @@ func (s *MergeQueueService) leave(ctx context.Context, repo *model.Repository, e
 
 // cleanUp removes what an entry leaves outside the database: its ref and its open Runs.
 func (s *MergeQueueService) cleanUp(ctx context.Context, repo *model.Repository, e *model.MergeQueueEntry) {
+	ctx = context.WithoutCancel(ctx)
 	s.dropRef(ctx, repo, e)
 	number := e.Top().Number
 	if err := s.svc.WorkflowRun.CancelQueueRuns(ctx, repo, number); err != nil {
@@ -406,5 +410,5 @@ func (s *MergeQueueService) Wake(repoID int64) {
 	if s == nil {
 		return
 	}
-	concurrency.Go("merge_queue.wake", func() { s.lookAt(context.Background(), repoID) })
+	s.wakes.Go("merge_queue.wake", repoID, func() { s.lookAt(context.Background(), repoID) })
 }
