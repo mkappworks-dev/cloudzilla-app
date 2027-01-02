@@ -31,7 +31,7 @@ func (e *ciEnv) enqueue(pr *model.PullRequest) *model.MergeQueueEntry {
 	}
 	if _, err := e.svcs.MergeQueue.Add(testCtx, e.repo, fresh, service.QueueAsk{
 		Strategy: "squash", Actor: service.CloseActor{UserID: e.owner.id, Username: e.owner.name}, Publish: service.PublishAnswer(true),
-		Seen: service.SeenHeads{Head: fresh.HeadSHA}, Approves: true,
+		Seen: service.SeenHeads{Head: fresh.HeadSHA}, Approves: []string{fresh.HeadSHA},
 	}); err != nil {
 		e.t.Fatalf("add #%d: %v", pr.Number, err)
 	}
@@ -124,8 +124,9 @@ func TestMergeQueue_AForksEntryHasNoSecretsAndNobodyBesideIt(t *testing.T) {
 
 	for name, ask := range map[string]service.QueueAsk{
 		"a token's":                    {Seen: service.SeenHeads{Head: e.forkSHA.String()}},
-		"one that names no commit":     {Approves: true},
-		"one that saw an older commit": {Seen: service.SeenHeads{Head: strings.Repeat("1", 40)}, Approves: true},
+		"one that names no commit":     {},
+		"one that names another":       {Approves: []string{other}},
+		"one that saw an older commit": {Seen: service.SeenHeads{Head: strings.Repeat("1", 40)}, Approves: []string{strings.Repeat("1", 40)}},
 	} {
 		ask.Strategy, ask.Actor, ask.Publish = "squash", service.CloseActor{UserID: e.owner.id, Username: e.owner.name}, service.PublishAnswer(true)
 		if _, err := e.svcs.MergeQueue.Add(testCtx, e.repo, e.pull, ask); err == nil {

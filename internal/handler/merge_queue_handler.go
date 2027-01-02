@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -152,11 +153,15 @@ func (h *Handler) AddToMergeQueue(w http.ResponseWriter, r *http.Request) {
 		h.mergeQueueError(w, r, err)
 		return
 	}
+	var approves []string
+	// No token may approve a fork's Run on the Run page either.
+	if !claims.Scoped {
+		approves = append(slices.Clone(req.StackHeadSHAs), req.HeadSHA)
+	}
 	e, err := h.Services.MergeQueue.Add(r.Context(), repo, pr, service.QueueAsk{
 		Strategy: req.MergeStrategy, Message: message, Publish: service.PublishAnswer(req.PublishPrivate),
 		Actor: service.CloseActor{UserID: claims.UserID, Username: claims.Username, Targets: claims.Targets},
-		// No token may approve a fork's Run on the Run page either.
-		Seen: service.SeenHeads{Head: req.HeadSHA, Below: req.StackHeadSHAs}, Approves: !claims.Scoped,
+		Seen: service.SeenHeads{Head: req.HeadSHA, Below: req.StackHeadSHAs}, Approves: approves,
 	})
 	if err != nil {
 		h.mergeQueueError(w, r, err)

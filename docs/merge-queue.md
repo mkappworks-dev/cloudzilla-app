@@ -154,6 +154,8 @@ waiting, so somebody has to approve it before:
 
 - **Adding on the page** approves Runs of the head commit that the page shows, and the dialog says so. Read the change
   first. When the head has moved since, the answer is `409` and nothing is added.
+- **Adding through the API with a login session** approves Runs of the commits that the request names as `head_sha` and
+  `stack_head_shas`, and of no other. When another one needs an approval, the answer is `422` and nothing is added.
 - **Adding with a token**, and so with `cz`, approves nothing. Somebody must have approved a Run of the same head.
 - **Auto-merge** approves nothing either, so the pull request doesn't join before such an approval.
 - **No approval is needed** when no Workflow on the branch or in the change runs on `merge_group`. The entry leaves if

@@ -1103,14 +1103,15 @@ fork can turn auto-merge off ([pr-merge](./pr-merge.md#auto-merge-from-a-fork)).
 The `POST` body takes `merge_strategy` (`merge`, `squash` or `rebase`; by default the first that the repository allows),
 `merge_title`, `merge_message` and `publish_private`. It also takes `head_sha` and `stack_head_shas`, which
 [name the commits you looked at](#merging-the-commits-you-looked-at) as they do for a merge. It answers `201` with the
-branch and the entry. Adding and removing need `repo:write`; `pulls:write` gets `403`. An OAuth-app token can't send
-`publish_private`, and a Workflow token can't add.
+branch and the entry. With a login session it also approves Runs of the commits that it names, where a
+[fork's commit](./merge-queue.md#pull-requests-from-a-fork) needs that. Adding and removing need `repo:write`;
+`pulls:write` gets `403`. An OAuth-app token can't send `publish_private`, and a Workflow token can't add.
 
 - `409` when the merge would show [private commits](#private-branches) to more people and `publish_private` isn't
   `true`. Also when the entry is merging right now. Also when a commit that you named isn't a head any more, or other
   pull requests would join
 - `422` with the reason when the branch has no queue, the pull request is in one already, or something a merge asks for
-  is missing
+  is missing. Also when a commit that you didn't name needs somebody to approve a Run
 
 ```json
 {
