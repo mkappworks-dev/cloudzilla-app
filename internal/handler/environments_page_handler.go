@@ -143,7 +143,7 @@ func (h *Handler) deploymentRows(ctx context.Context, seen service.RefView, repo
 		row := &rows[i]
 		row.RunRow = view.RunRow{
 			Number: run.Number, URL: actionsBase(repo) + "/runs/" + strconv.Itoa(run.Number) + "?job=" + strconv.FormatInt(job.ID, 10) + "#job",
-			Title: subjects[run.SHA], WorkflowName: run.WorkflowName, Status: jobDisplay(run, job), Ref: runRefName(run.Ref),
+			Title: subjects[run.SHA], WorkflowName: run.WorkflowName, Status: jobDisplay(run, job), Ref: runRefName(run, refs),
 			SHA: shortSHA(run.SHA), SHAURL: codeurl.Path(repo.OwnerName, repo.Name, "commit", run.SHA, ""), Duration: "—", Started: *job.GateAt,
 		}
 		if row.Title == "" {
@@ -156,6 +156,7 @@ func (h *Handler) deploymentRows(ctx context.Context, seen service.RefView, repo
 			row.Badge, row.BadgeWarning = components.RunStatusLabel(row.Status), true
 		}
 		row.Trigger, row.PullNumber, row.PullBy = runTrigger(run, refs)
+		row.Queue = run.Event == model.RunEventQueue
 		if row.PullNumber > 0 {
 			row.PullURL = "/" + repo.OwnerName + "/" + repo.Name + "/pulls/" + strconv.Itoa(row.PullNumber)
 		}

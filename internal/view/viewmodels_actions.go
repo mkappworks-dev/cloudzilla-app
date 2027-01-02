@@ -25,6 +25,7 @@ type RunRow struct {
 	PullNumber   int
 	PullURL      string
 	PullBy       string
+	Queue        bool
 	Ref          string
 	SHA          string
 	SHAURL       string
@@ -202,6 +203,7 @@ type ActionsRunData struct {
 	PullNumber   int
 	PullURL      string
 	PullBy       string
+	Queue        bool
 	Ref          string
 	SHA          string
 	SHAURL       string

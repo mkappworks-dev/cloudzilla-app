@@ -154,11 +154,11 @@ func (v *PushVet) checkGrant(cmd *packp.Command) error {
 func (v *PushVet) Grants() map[plumbing.ReferenceName]*HeadGrant { return v.grants }
 
 func (v *PushVet) Check(cmd *packp.Command) error {
-	if strings.HasPrefix(cmd.Name.String(), "refs/pull/") {
-		return ErrPullRefPush
-	}
 	if gittransport.IsServerRef(cmd.Name) {
-		return ErrQueueRefPush
+		if strings.HasPrefix(strings.ToLower(cmd.Name.String()), queueRefs) {
+			return ErrQueueRefPush
+		}
+		return ErrPullRefPush
 	}
 	if err := v.checkGrant(cmd); err != nil {
 		return err

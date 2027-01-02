@@ -327,4 +327,8 @@ func TestPush_ServerRefsAreRefused(t *testing.T) {
 	e := newPushRuleEnv(t, model.PushRules{})
 	e.want("a pull request's head", e.try("refs/pull/1/head", e.r.mainTip), "refs/pull/ is reserved for pull requests")
 	e.want("a queue commit", e.try("refs/queue/1", e.r.mainTip), "refs/queue/ is reserved for merge queues")
+	e.want("another spelling", e.try("refs/QUEUE/1", e.r.mainTip), "refs/queue/ is reserved for merge queues")
+	if got := e.try("refs/heads/../queue/1", e.r.mainTip); got == "ok" {
+		t.Error("a path to the queue's refs was accepted")
+	}
 }

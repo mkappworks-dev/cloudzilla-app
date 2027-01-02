@@ -448,9 +448,9 @@ func keptOutputs(job *model.WorkflowJob, sent map[string]string, mask func(strin
 }
 
 // forkHeadRepo is the head repository of a fork pull request's Run, whose commit lives there rather than in the Run's
-// repository, or nil for any other Run or when the head is gone (the base then holds a copy of the commit).
+// repository, or nil for any other Run, a merge queue's included, or when the head is gone (the base then holds a copy of the commit).
 func (s *CIRunnerService) forkHeadRepo(ctx context.Context, run *model.WorkflowRun) *model.Repository {
-	if !run.NoSecrets || run.PullRequestID == nil {
+	if !run.NoSecrets || run.PullRequestID == nil || run.Event == model.RunEventQueue {
 		return nil
 	}
 	pr, err := s.runs.pulls.GetByID(ctx, *run.PullRequestID)

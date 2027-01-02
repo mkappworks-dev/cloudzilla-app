@@ -141,11 +141,12 @@ func (s *WorkflowRunService) DispatchRefs(ctx context.Context, v RefView) (branc
 type RunRefs struct {
 	Users       map[int64]string
 	PullNumbers map[int64]int
+	PullBases   map[int64]string
 }
 
 // A failed lookup leaves that map empty, so a list still renders with generic wording.
 func (s *WorkflowRunService) LoadRunRefs(ctx context.Context, runs []model.WorkflowRun) RunRefs {
-	refs := RunRefs{Users: map[int64]string{}, PullNumbers: map[int64]int{}}
+	refs := RunRefs{Users: map[int64]string{}, PullNumbers: map[int64]int{}, PullBases: map[int64]string{}}
 	var userIDs, pullIDs []int64
 	seenU, seenP := map[int64]bool{}, map[int64]bool{}
 	for _, r := range runs {
@@ -168,7 +169,7 @@ func (s *WorkflowRunService) LoadRunRefs(ctx context.Context, runs []model.Workf
 	if len(pullIDs) > 0 {
 		if prs, err := s.pulls.GetManyByIDs(ctx, pullIDs); err == nil {
 			for _, p := range prs {
-				refs.PullNumbers[p.ID] = p.Number
+				refs.PullNumbers[p.ID], refs.PullBases[p.ID] = p.Number, p.BaseBranch
 			}
 		} else {
 			slog.Warn("run refs: pull requests failed", "error", err)

@@ -45,3 +45,7 @@ CREATE TABLE IF NOT EXISTS merge_queue_entry_pulls (
     message    TEXT NOT NULL DEFAULT '',
     UNIQUE (entry_id, position)
 );
+
+ALTER TABLE workflow_runs DROP CONSTRAINT IF EXISTS workflow_runs_event_check;
+ALTER TABLE workflow_runs ADD CONSTRAINT workflow_runs_event_check
+    CHECK (event IN ('push', 'pull_request', 'workflow_dispatch', 'schedule', 'merge_group'));

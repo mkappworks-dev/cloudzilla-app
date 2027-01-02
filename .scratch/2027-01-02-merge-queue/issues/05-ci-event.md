@@ -2,7 +2,7 @@
 
 Created: 2027-01-02
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 04
 
 Spec: [../spec.md](../spec.md) (CI, Fork pull requests)
@@ -15,6 +15,6 @@ Spec: [../spec.md](../spec.md) (CI, Fork pull requests)
 
 ## Acceptance criteria
 
-- [ ] A fork's entry gets no secret, no write permission and no cache
-- [ ] A Run of the event is filtered and labelled on the Actions tab
-- [ ] An environment limited to branches refuses it
+- [x] A fork's entry gets no secret, no write permission and no cache
+- [x] A Run of the event is filtered and labelled on the Actions tab
+- [x] An environment limited to branches refuses it

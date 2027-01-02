@@ -20,8 +20,10 @@ func WrapForReceive(s storer.Storer) storer.Storer {
 }
 
 // IsServerRef reports a ref that only the server writes: a fork pull request's head, or a merge queue's commit.
+// Any spelling counts, because "refs/QUEUE/1" is the same file on a file system that ignores case.
 func IsServerRef(name plumbing.ReferenceName) bool {
-	return strings.HasPrefix(name.String(), "refs/pull/") || strings.HasPrefix(name.String(), "refs/queue/")
+	n := strings.ToLower(name.String())
+	return strings.HasPrefix(n, "refs/pull/") || strings.HasPrefix(n, "refs/queue/")
 }
 
 // Leaves the server's own refs out of the ref advertisement, as they aren't for clones. Only IterReferences is filtered,

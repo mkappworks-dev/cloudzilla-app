@@ -77,6 +77,18 @@ func TestPullRequestAndDispatchMatching(t *testing.T) {
 	}
 }
 
+func TestMergeGroupMatching(t *testing.T) {
+	queued := Event{Name: "merge_group", Ref: "refs/queue/7", Action: "checks_requested"}
+	for _, on := range []string{"on: merge_group\n", "on: [push, merge_group]\n", "on:\n  merge_group:\n", "on:\n  merge_group:\n    types: [checks_requested]\n"} {
+		if w := triggersFor(t, on); !w.Matches(queued) || w.HasPathFilter(queued) {
+			t.Errorf("%q: %+v", on, w)
+		}
+	}
+	if w := triggersFor(t, "on: [push, pull_request]\n"); w.Matches(queued) {
+		t.Error("the event must be declared")
+	}
+}
+
 func TestPathFilters(t *testing.T) {
 	tests := []struct {
 		name, filter string

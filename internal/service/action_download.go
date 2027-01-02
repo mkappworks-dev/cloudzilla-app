@@ -166,7 +166,7 @@ func (s *WorkflowRunService) sourceCaller(ctx context.Context, run *model.Workfl
 		return c, err
 	}
 	c.forkAuthor = &pr.AuthorID
-	if pr.CrossRepo && pr.HeadRepoID != nil {
+	if pr.CrossRepo && pr.HeadRepoID != nil && run.Event != model.RunEventQueue {
 		head, err := s.repos.GetByID(ctx, *pr.HeadRepoID)
 		if err != nil && !isNoRows(err) {
 			return c, err
