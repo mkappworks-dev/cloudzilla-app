@@ -65,7 +65,7 @@ func RepoSettingsSections(g RepoSectionGates) []Section {
 		{true, Section{Label: "Contributions", Path: "#contributions", Also: "contributors who can contribute limits approve block ban"}},
 		{true, Section{Label: "Deploy keys", Path: "#deploy-keys", Also: "SSH"}},
 		{true, Section{Label: "Labels", Path: "#labels", Also: "issue"}},
-		{true, Section{Label: "Branch protection", Path: "#branches", Also: "protected branches rules required reviews status checks"}},
+		{true, Section{Label: "Branch protection", Path: "#branches", Also: "protected branches rules required reviews status checks merge queue"}},
 		{true, Section{Label: "Tag protection", Path: "#tags", Also: "protected tags rules"}},
 		{true, Section{Label: "Push rules", Path: "#push-rules", Also: "commit message file size"}},
 		{true, Section{Label: "Webhooks", Path: "#webhooks", Also: "hooks integrations events"}},

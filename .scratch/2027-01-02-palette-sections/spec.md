@@ -106,7 +106,7 @@ under 8 KB before compression for the worst case, a superadmin in an organizatio
 | Contributions      |            | contributors, who can contribute, limits, approve, block, ban                    |
 | Deploy keys        |            | SSH key                                                                          |
 | Labels             |            | issue labels                                                                     |
-| Branch protection  |            | protected branches, branch rules, required reviews, status checks                |
+| Branch protection  |            | protected branches, branch rules, required reviews, status checks, merge queue                |
 | Tag protection     |            | protected tags, tag rules                                                        |
 | Push rules         |            | commit message, file size                                                        |
 | Webhooks           |            | hooks, integrations, events                                                      |
@@ -199,8 +199,7 @@ under 8 KB before compression for the worst case, a superadmin in an organizatio
 | Secret scanning    | leaked secrets, push protection, custom rules               |
 | Admin mode         | sudo, elevate                                               |
 
-The merge queue (stream 17) adds its settings inside Branch protection. Whoever merges second adds "merge queue" to that
-row's other names.
+The merge queue's settings are inside Branch protection, so "merge queue" is one of its other names.
 
 ## Testing Decisions
 

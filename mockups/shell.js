@@ -753,7 +753,7 @@
         'Pull requests|#pull-requests|merge, squash, rebase, fast-forward, delete branch',
         'Collaborators|#collaborators|members, people, teams, permissions, invite, share',
         'Contributions|#contributions|contributors, who can contribute, limits, approve, block, ban', 'Deploy keys|#deploy-keys|SSH key',
-        'Labels|#labels|issue labels', 'Branch protection|#branches|protected branches, branch rules, required reviews, status checks',
+        'Labels|#labels|issue labels', 'Branch protection|#branches|protected branches, branch rules, required reviews, status checks, merge queue',
         'Tag protection|#tags|protected tags, tag rules', 'Push rules|#push-rules|commit message, file size',
         'Webhooks|#webhooks|hooks, integrations, events', 'Push mirrors|#push-mirrors|backup, sync, replicate',
         'Secret scanning|#secret-scanning|leaked secrets, push protection, credentials, custom rules', 'CI/CD|#ci|actions, workflows, pipelines',
