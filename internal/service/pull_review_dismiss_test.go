@@ -34,6 +34,7 @@ func newDismissFixture(t *testing.T, db *sql.DB) dismissFixture {
 		nil, nil, config.GitConfig{},
 	)
 	pr, err := service.NewPullService(store.NewPullStore(db), store.NewRepoStore(db), repoSvc).
+		WithCIDeps(codeWithBranches(t, owner, repo, "feature-branch"), nil, nil, nil, nil, nil).
 		Create(context.Background(), owner, repo, authorID, "PR", "", "feature-branch", "main", false, nil)
 	if err != nil {
 		t.Fatalf("Create PR: %v", err)

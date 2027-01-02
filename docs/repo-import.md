@@ -37,9 +37,9 @@ code alone asks the source's API nothing and has no About section.
 ### Pull requests
 
 The clone also fetches `refs/pull/*/head` (`refs/merge-requests/*/head` on GitLab) into `refs/pull/<n>/head`. An open
-pull request whose head branch arrived is an ordinary one. Any other reads its head from that ref and shows the source's
-repository as a head that is gone. It can be reviewed, merged and closed, but not pushed to or reopened, and it starts
-no Run. Imported pull requests join no Stack.
+pull request whose head branch arrived is an ordinary one, unless the branch is named like a commit SHA or a full ref.
+Any other reads its head from that ref and shows the source's repository as a head that is gone. It can be reviewed,
+merged and closed, but not pushed to or reopened, and it starts no Run. Imported pull requests join no Stack.
 
 Imported verdicts never count toward a merge, before or after a [claim](#outside-authors). Neither do verdicts from the
 account offered a pull request's [Outside author](#outside-authors).

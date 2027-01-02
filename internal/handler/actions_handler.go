@@ -26,6 +26,7 @@ var actionsErrors = map[string]string{
 	"nothing":          "No job in that run failed, so there is nothing to re-run.",
 	"source":           "That run names an action or a workflow it may no longer use: its repository was deleted or made private, or an administrator no longer allows it.",
 	"unparseable":      "The workflow file of that run can't be parsed, so it can't run again.",
+	"no_branch":        "The head of that run's pull request isn't a branch, so the run can't run again.",
 	"no_workflow":      "That workflow has no workflow_dispatch trigger at this ref, or the file is not there.",
 	"bad_ref":          "That branch or tag does not exist.",
 	"not_a_ref":        "Only a branch or a tag can be run by hand, not a commit or a pull request's head.",
@@ -79,6 +80,8 @@ func controlCode(err error) string {
 		return "nothing"
 	case errors.Is(err, service.ErrRunNotRerunnable):
 		return "unparseable"
+	case errors.Is(err, service.ErrRunHeadNoBranch):
+		return "no_branch"
 	case errors.Is(err, service.ErrWorkflowNotFound), errors.Is(err, service.ErrWorkflowNoDispatch):
 		return "no_workflow"
 	case errors.Is(err, service.ErrDispatchRef):

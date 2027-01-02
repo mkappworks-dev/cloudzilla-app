@@ -67,7 +67,8 @@ func newAutoSubEnv(t *testing.T, sub autoSubscriber) *autoSubEnv {
 
 	e.notifs = notifSvc
 	e.issues = service.NewIssueService(store.NewIssueStore(db), repoStore, store.NewPullStore(db), repoSvc).WithThreadSubscriptions(sub)
-	e.pulls = service.NewPullService(store.NewPullStore(db), repoStore, repoSvc).WithThreadSubscriptions(sub)
+	e.pulls = service.NewPullService(store.NewPullStore(db), repoStore, repoSvc).WithThreadSubscriptions(sub).
+		WithCIDeps(codeWithBranches(t, e.ownerName, e.repoName, "feature", "feature-2"), nil, nil, nil, nil, nil)
 	e.discussion = service.NewDiscussionService(store.NewDiscussionStore(db), repoStore).WithThreadSubscriptions(sub)
 	e.comments = service.NewCommentService(store.NewCommentStore(db), store.NewMentionStore(db), store.NewIssueStore(db), store.NewPullStore(db), userSvc, notifSvc).WithThreadSubscriptions(sub)
 	e.reviews = service.NewPullReviewService(store.NewPullReviewStore(db), store.NewPullStore(db), repoStore, nil).WithThreadSubscriptions(sub)

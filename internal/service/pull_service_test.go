@@ -20,7 +20,8 @@ func newPullSvc(t *testing.T) (*service.PullService, int64, string, string) {
 	repoName := "testrepo_" + suffix
 	testutil.SeedRepo(t, db, ownerID, ownerName, suffix)
 	repoSvc := service.NewRepoService(store.NewRepoStore(db), store.NewUserStore(db), store.NewOrgStore(db), nil, nil, config.GitConfig{})
-	svc := service.NewPullService(store.NewPullStore(db), store.NewRepoStore(db), repoSvc)
+	svc := service.NewPullService(store.NewPullStore(db), store.NewRepoStore(db), repoSvc).
+		WithCIDeps(codeWithBranches(t, ownerName, repoName, "draft-feature", "feature", "feature-close", "feature-list", "feature-merge"), nil, nil, nil, nil, nil)
 	return svc, ownerID, ownerName, repoName
 }
 

@@ -24,6 +24,7 @@ func TestSubmitReview_AuthorMayOnlyComment(t *testing.T) {
 		nil, nil, config.GitConfig{},
 	)
 	pr, err := service.NewPullService(store.NewPullStore(db), store.NewRepoStore(db), repoSvc).
+		WithCIDeps(codeWithBranches(t, owner, repo, "feature-branch"), nil, nil, nil, nil, nil).
 		Create(context.Background(), owner, repo, authorID, "Own PR", "", "feature-branch", "main", false, nil)
 	if err != nil {
 		t.Fatalf("Create PR: %v", err)
@@ -62,7 +63,8 @@ func TestSubmitReview_CommentKeepsStandingVerdict(t *testing.T) {
 		store.NewRepoStore(db), store.NewUserStore(db), store.NewOrgStore(db),
 		nil, nil, config.GitConfig{},
 	)
-	pulls := service.NewPullService(store.NewPullStore(db), store.NewRepoStore(db), repoSvc)
+	pulls := service.NewPullService(store.NewPullStore(db), store.NewRepoStore(db), repoSvc).
+		WithCIDeps(codeWithBranches(t, owner, repo, "feature-branch"), nil, nil, nil, nil, nil)
 	pr, err := pulls.Create(context.Background(), owner, repo, authorID, "PR", "", "feature-branch", "main", false, nil)
 	if err != nil {
 		t.Fatalf("Create PR: %v", err)

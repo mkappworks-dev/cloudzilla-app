@@ -36,7 +36,8 @@ func newReviewRequestFixture(t *testing.T) (
 		store.NewRepoStore(db), store.NewUserStore(db), store.NewOrgStore(db),
 		nil, nil, config.GitConfig{},
 	)
-	pullSvc := service.NewPullService(store.NewPullStore(db), store.NewRepoStore(db), repoSvc)
+	pullSvc := service.NewPullService(store.NewPullStore(db), store.NewRepoStore(db), repoSvc).
+		WithCIDeps(codeWithBranches(t, ownerName, repoName, "feature-branch", "feature-clobber"), nil, nil, nil, nil, nil)
 
 	ctx := context.Background()
 	pr, err := pullSvc.Create(ctx, ownerName, repoName, ownerID,
@@ -124,7 +125,8 @@ func TestRequestReviewers_DoesNotClobberExistingReview(t *testing.T) {
 		store.NewRepoStore(db), store.NewUserStore(db), store.NewOrgStore(db),
 		nil, nil, config.GitConfig{},
 	)
-	pullSvc := service.NewPullService(store.NewPullStore(db), store.NewRepoStore(db), repoSvc)
+	pullSvc := service.NewPullService(store.NewPullStore(db), store.NewRepoStore(db), repoSvc).
+		WithCIDeps(codeWithBranches(t, ownerName, repoName, "feature-branch", "feature-clobber"), nil, nil, nil, nil, nil)
 
 	pr, err := pullSvc.Create(ctx, ownerName, repoName, ownerID,
 		"Clobber test PR", "", "feature-clobber", "main", false, nil)

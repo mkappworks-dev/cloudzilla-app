@@ -830,7 +830,7 @@ func (h *Handler) jobDetail(ctx context.Context, repo *model.Repository, run *mo
 		switch {
 		case run.AwaitsApproval():
 			jd.Subtitle = "Waiting for approval of the run"
-			jd.Placeholder, jd.PlaceholderDetail = "Nothing has run.", "A writer has to approve this fork pull request first."
+			jd.Placeholder, jd.PlaceholderDetail = "Nothing has run.", "A writer has to approve this run first."
 		case job.AtGate():
 			jd.Subtitle = job.Message
 			jd.Placeholder, jd.PlaceholderDetail = "This job hasn't started.", "It deploys to "+job.Environment+", which has protection rules."

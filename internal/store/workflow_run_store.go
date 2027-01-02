@@ -655,7 +655,8 @@ func (q workflowQ) FinishOpenSteps(ctx context.Context, jobID int64, status mode
 }
 
 // A Job of a Run that is not running yet is skipped while the repo already has maxRunning Runs running. A Job whose
-// environment is gone is left to SweepGates: it must not run with the repository's secrets of the same names.
+// environment is gone is left to SweepGates: it must not run with the repository's secrets of the same names. One with secrets
+// for a pull request whose head isn't a branch name is never given out, whatever queued it.
 func (q workflowQ) ClaimQueuedJob(ctx context.Context, c model.JobClaim, lease time.Duration, maxRunning int) (*model.WorkflowJob, error) {
 	have, err := json.Marshal(nonNilSlice(c.Labels))
 	if err != nil {
@@ -667,7 +668,9 @@ func (q workflowQ) ClaimQueuedJob(ctx context.Context, c model.JobClaim, lease t
 		 WHERE id = (
 		     SELECT j.id FROM workflow_jobs j JOIN workflow_runs r ON r.id = j.run_id
 		     WHERE j.status = 'queued' AND j.runs_on <@ $1::jsonb AND j.runner_protocol <= $7
-		       AND (j.gate_at IS NULL OR j.environment_id IS NOT NULL) AND ($5::bigint IS NULL OR r.repo_id = $5)
+		       AND (j.gate_at IS NULL OR j.environment_id IS NOT NULL)
+		       AND (r.no_secrets OR NOT EXISTS (SELECT 1 FROM pull_requests p WHERE p.id = r.pull_request_id AND p.head_branch ~* '^(refs/|[0-9a-f]{40})|(^|/)[.]'))
+		       AND ($5::bigint IS NULL OR r.repo_id = $5)
 		       AND ($6::bigint IS NULL OR r.repo_id IN (SELECT id FROM repositories WHERE org_id = $6))
 		       AND (r.status = 'running'
 		            OR (SELECT COUNT(*) FROM workflow_runs x WHERE x.repo_id = r.repo_id AND x.status = 'running') < $4)

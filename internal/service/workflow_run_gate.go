@@ -37,7 +37,7 @@ func (s *WorkflowRunService) gate(ctx context.Context, tx *store.WorkflowRunTx, 
 		return model.CIStatusFailure, fmt.Sprintf(format, a...), true, nil
 	}
 	if run.NoSecrets {
-		return refuse("a pull request from a fork can't deploy")
+		return refuse("a run without secrets can't deploy")
 	}
 	arrived := job.GateAt == nil
 	env, refusal, err := s.jobEnvironment(ctx, tx, run, repo, job, in)

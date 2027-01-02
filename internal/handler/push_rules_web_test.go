@@ -522,12 +522,8 @@ func TestPushRules_AHeadThatIsNoBranchIsJudged(t *testing.T) {
 				t.Fatal(err)
 			}
 			for i, head := range []string{"refs/pull/1/head", fork.Hash().String()} {
-				rr := requestAPIBody(f.api, http.MethodPost, "/api/v1/repos"+f.path+"/pulls", f.owner.token,
-					`{"title":"x","head_branch":"`+head+`","base_branch":"main"}`)
-				if rr.Code != http.StatusCreated {
-					t.Fatalf("open pull: %d %s", rr.Code, rr.Body)
-				}
-				rr = requestAPIBody(f.api, http.MethodPatch, "/api/v1/repos"+f.path+"/pulls/"+strconv.Itoa(i+2), f.owner.token,
+				seedOldPull(t, f.db, f.id, f.owner.id, "x", head, "main")
+				rr := requestAPIBody(f.api, http.MethodPatch, "/api/v1/repos"+f.path+"/pulls/"+strconv.Itoa(i+2), f.owner.token,
 					`{"state":"merged","merge_strategy":"`+strategy+`"}`)
 				assertRefused(t, head, rr.Code, rr.Body.String(), "merge blocked: protected path: x.txt, changed in ")
 			}
@@ -549,12 +545,8 @@ func TestPushRules_RestoringAHeadThatWasNoBranch(t *testing.T) {
 				}
 				head = ref.Hash().String()
 			}
-			rr := requestAPIBody(f.api, http.MethodPost, "/api/v1/repos"+f.path+"/pulls", f.owner.token,
-				`{"title":"squashed","head_branch":"`+head+`","base_branch":"main"}`)
-			if rr.Code != http.StatusCreated {
-				t.Fatalf("open pull: %d %s", rr.Code, rr.Body)
-			}
-			rr = requestAPIBody(f.api, http.MethodPatch, "/api/v1/repos"+f.path+"/pulls/2", f.owner.token, `{"state":"merged","merge_strategy":"squash"}`)
+			seedOldPull(t, f.db, f.id, f.owner.id, "squashed", head, "main")
+			rr := requestAPIBody(f.api, http.MethodPatch, "/api/v1/repos"+f.path+"/pulls/2", f.owner.token, `{"state":"merged","merge_strategy":"squash"}`)
 			if rr.Code != http.StatusOK {
 				t.Fatalf("squash: %d %s", rr.Code, rr.Body)
 			}

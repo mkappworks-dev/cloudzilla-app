@@ -332,7 +332,7 @@
 <dialog id="approve-run-dialog" aria-labelledby="approve-run-title" class="rounded-lg border border-border bg-popover text-popover-foreground p-0 w-[560px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-4rem)] overflow-y-auto mt-[12vh] mb-auto backdrop:bg-scrim backdrop:backdrop-blur-xs">
   <div class="p-5">
     <h2 id="approve-run-title" class="text-base font-semibold tracking-tight mb-1">Approval required</h2>
-    <p class="text-sm leading-relaxed">This run is from a fork. It gets no secrets and a read-only token.</p>
+    <p class="text-sm leading-relaxed">This run is from a fork, or its commit isn't the tip of its branch. It gets no secrets and a read-only token.</p>
     <p class="text-[13px] text-muted-foreground mt-2">Read the workflow before approving: <a href="#" class="font-mono text-foreground break-all underline underline-offset-2">sam/cloudzilla@3fa91c2:.cloudzilla/workflows/ci.yml</a>. A new push to the pull request needs approval again.</p>
     <p class="text-[13px] mt-2">This pull request changes the workflow file.</p>
     <div class="mt-3">
