@@ -87,6 +87,16 @@ that needs attributes of its own (a link, `x-show`) puts `components.BadgeClass`
 `VisibilityBadge`, `IssueStateBadge` and `PriorityBadge` pick the variant themselves. Icons and words in the purple use
 `components.DoneTextClass`. Repository labels keep the colour their owner picked.
 
+## Settings sections
+
+`internal/view/sections.go` lists every section of the repository, organization, account and admin settings, and the
+admin tabs. The settings menus and the ⌘K palette both read it, so add a new section there.
+
+- `Path` is the section's `#anchor`, which must exist on the page.
+- `Also` holds other words people type for it, such as "2FA" for two-factor authentication.
+- `Inside` marks a card within another section. The palette lists it and the menu doesn't.
+- The palette's list is in the HTML of every page. Leave out what the viewer can't open, and add no query for it.
+
 ## Custom utilities
 
 Defined with `@utility` in `tailwind/input.css`, so variants work on them:

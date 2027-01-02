@@ -16,29 +16,11 @@ import (
 )
 
 func accountSettingsNav(imported []model.ImportedContribution) []components.SettingsSidebarItem {
+	items := view.SettingsMenu(view.AccountSettingsSections)
 	if len(imported) == 0 {
-		return accountSettingsNavItems
+		return items
 	}
-	last := len(accountSettingsNavItems) - 1
-	return slices.Insert(slices.Clone(accountSettingsNavItems), last, components.SettingsSidebarItem{Label: "Imported contributions", Href: "#imported"})
-}
-
-var accountSettingsNavItems = []components.SettingsSidebarItem{
-	{Label: "Profile", Href: "#profile"},
-	{Label: "Username", Href: "#username"},
-	{Label: "Email", Href: "#email"},
-	{Label: "Appearance", Href: "#appearance"},
-	{Label: "Keyboard shortcuts", Href: "#keyboard"},
-	{Label: "Notifications", Href: "#notifications"},
-	{Label: "Saved replies", Href: "#saved-replies"},
-	{Label: "Security", Href: "#security"},
-	{Label: "Sessions", Href: "#sessions"},
-	{Label: "SSH keys", Href: "#ssh-keys"},
-	{Label: "Signing keys", Href: "#signing-keys"},
-	{Label: "Access tokens", Href: "#tokens"},
-	{Label: "OAuth apps", Href: "#oauth-apps"},
-	{Label: "Packages", Href: "#packages"},
-	{Label: "Delete account", Href: "#delete", Danger: true},
+	return slices.Insert(items, len(items)-1, components.SettingsSidebarItem{Label: "Imported contributions", Href: "#imported"})
 }
 
 templ Settings(data view.SettingsData) {
@@ -326,7 +308,7 @@ templ settingsSecuritySection(data view.SettingsData) {
 					<div role="status" class="mt-3 border border-success/40 bg-success/10 text-success rounded-md px-3 py-2 text-[12.5px]">Password changed. Every other session is signed out.</div>
 				}
 			</li>
-			<li class="py-4">
+			<li id="two-factor" class="py-4 scroll-mt-16 lg:scroll-mt-6">
 				<div class="flex items-start justify-between gap-4">
 					<div class="min-w-0">
 						<p class="text-[13.5px] font-medium inline-flex items-center gap-2">
