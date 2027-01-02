@@ -158,13 +158,7 @@ func (h *Handler) PublishRelease(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
-	repoID := updated.RepoID
-	releaseSideEffects(h, "publish release", owner, repoName, updated.ID, func() {
-		h.Services.Webhook.Dispatch(updated.RepoID, "release", h.Services.Webhook.ReleasePayload("published", owner, repoName, *updated))
-	})
-	releaseSideEffects(h, "publish release event", owner, repoName, updated.ID, func() {
-		h.Services.Event.Record(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventReleasePublished, map[string]any{"tag": updated.TagName, "name": updated.Name})
-	})
+	h.announceRelease(claims, owner, repoName, updated)
 
 	if r.Header.Get("HX-Request") == "true" {
 		w.Header().Set("HX-Refresh", "true")
@@ -174,17 +168,10 @@ func (h *Handler) PublishRelease(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, updated)
 }
 
-// A panic in fn would crash the whole server, so it is logged and contained.
-func releaseSideEffects(h *Handler, label, owner, repoName string, releaseID int64, fn func()) {
-	go func() {
-		defer func() {
-			if rec := recover(); rec != nil {
-				slog.Error("release side-effect panic",
-					"label", label, "owner", owner, "repo", repoName, "release_id", releaseID, "panic", rec)
-			}
-		}()
-		fn()
-	}()
+func (h *Handler) announceRelease(claims middleware.Claims, owner, repoName string, release *model.Release) {
+	repoID := release.RepoID
+	h.Services.Webhook.DispatchAsync(repoID, "release", h.Services.Webhook.ReleasePayload("published", owner, repoName, *release))
+	h.Services.Event.RecordAsync(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventReleasePublished, map[string]any{"tag": release.TagName, "name": release.Name})
 }
 
 func (h *Handler) EditReleasePrerelease(w http.ResponseWriter, r *http.Request) {
@@ -429,13 +416,7 @@ func (h *Handler) CreateRelease(w http.ResponseWriter, r *http.Request) {
 	// PublishRelease fires the "published" webhook and audit event when a draft is promoted; firing them here too would send
 	// consumers two.
 	if !release.IsDraft {
-		repoID := release.RepoID
-		releaseSideEffects(h, "create release", owner, repoName, release.ID, func() {
-			h.Services.Webhook.Dispatch(release.RepoID, "release", h.Services.Webhook.ReleasePayload("published", owner, repoName, *release))
-		})
-		releaseSideEffects(h, "create release event", owner, repoName, release.ID, func() {
-			h.Services.Event.Record(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventReleasePublished, map[string]any{"tag": release.TagName, "name": release.Name})
-		})
+		h.announceRelease(claims, owner, repoName, release)
 	}
 
 	if r.Header.Get("HX-Request") == "true" {

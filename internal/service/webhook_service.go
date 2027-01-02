@@ -19,6 +19,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/metrics"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -170,7 +171,6 @@ func (s *WebhookService) ListDeliveriesForOrg(ctx context.Context, webhookID, or
 	return s.webhooks.ListDeliveriesWithRetry(ctx, webhookID)
 }
 
-// Call as `go s.Dispatch(...)`.
 func (s *WebhookService) Dispatch(repoID int64, event string, payload any) {
 	if s == nil {
 		return
@@ -335,6 +335,14 @@ func (s *WebhookService) DispatchPull(repoID, pullID int64, event string, payloa
 	}
 }
 
+func (s *WebhookService) DispatchAsync(repoID int64, event string, payload any) {
+	concurrency.Go("webhook.dispatch."+event, func() { s.Dispatch(repoID, event, payload) })
+}
+
+func (s *WebhookService) DispatchPullAsync(repoID, pullID int64, event string, payload any) {
+	concurrency.Go("webhook.dispatch."+event, func() { s.DispatchPull(repoID, pullID, event, payload) })
+}
+
 // Sends first attempts to one webhook one at a time, in Dispatch order, so a receiver sees opened before the
 // review_requested that the same request caused. A slow receiver delays only its own later deliveries.
 func (s *WebhookService) enqueue(ctx context.Context, wh model.Webhook, event string, payload []byte, subject model.WebhookSubject) {
@@ -350,7 +358,7 @@ func (s *WebhookService) enqueue(ctx context.Context, wh model.Webhook, event st
 	}
 	s.queues[wh.ID] = append(s.queues[wh.ID], queuedDelivery{wh, event, payload, subject, at})
 	if len(s.queues[wh.ID]) == 1 {
-		go s.drain(ctx, wh.ID)
+		concurrency.Go("webhook.drain", func() { s.drain(ctx, wh.ID) })
 	}
 	s.queueMu.Unlock()
 }
@@ -390,9 +398,7 @@ func (s *WebhookService) drain(ctx context.Context, hookID int64) {
 		next := s.queues[hookID][0]
 		s.queueMu.Unlock()
 
-		if hook, ok := s.stillActive(ctx, next.hook); ok && s.subjectLives(ctx, next.subject) && s.stillShown(ctx, next) {
-			s.deliver(ctx, hook, next.event, next.payload, next.subject, next.at)
-		}
+		s.deliverQueued(ctx, next)
 
 		s.queueMu.Lock()
 		rest := s.queues[hookID][1:]
@@ -403,6 +409,14 @@ func (s *WebhookService) drain(ctx context.Context, hookID int64) {
 		}
 		s.queues[hookID] = rest
 		s.queueMu.Unlock()
+	}
+}
+
+// Recovers here, not only around drain: a drain that ends early leaves its queue non-empty, and enqueue then never starts another.
+func (s *WebhookService) deliverQueued(ctx context.Context, next queuedDelivery) {
+	defer concurrency.Recover("webhook.deliver", "webhook_id", next.hook.ID, "event", next.event)
+	if hook, ok := s.stillActive(ctx, next.hook); ok && s.subjectLives(ctx, next.subject) && s.stillShown(ctx, next) {
+		s.deliver(ctx, hook, next.event, next.payload, next.subject, next.at)
 	}
 }
 
@@ -581,7 +595,10 @@ func (s *WebhookService) RetryPending(ctx context.Context) error {
 			slog.Error("webhook: can't tell whether a delivery is about something private; retry put off", "delivery_id", d.ID, "error", err)
 			continue
 		}
-		wg.Go(func() { s.retry(ctx, *wh, d) })
+		wg.Go(func() {
+			defer concurrency.Recover("webhook.retry", "delivery_id", d.ID)
+			s.retry(ctx, *wh, d)
+		})
 	}
 	wg.Wait()
 	return nil
@@ -602,7 +619,7 @@ func (s *WebhookService) RedeliverByID(ctx context.Context, deliveryID, repoID i
 	if err := s.refuseStored(ctx, d); err != nil {
 		return err
 	}
-	go s.retry(context.Background(), *wh, *d)
+	concurrency.Go("webhook.redeliver", func() { s.retry(context.Background(), *wh, *d) })
 	return nil
 }
 
@@ -621,7 +638,7 @@ func (s *WebhookService) RedeliverForOrg(ctx context.Context, deliveryID, orgID 
 	if err := s.refuseStored(ctx, d); err != nil {
 		return err
 	}
-	go s.retry(context.Background(), *wh, *d)
+	concurrency.Go("webhook.redeliver", func() { s.retry(context.Background(), *wh, *d) })
 	return nil
 }
 
@@ -737,6 +754,10 @@ func (s *WebhookService) RepositoryPayload(action string, repo, old model.Reposi
 		changes["owner"] = map[string]any{"from": map[string]any{"name": old.OwnerName}}
 	}
 	return map[string]any{"action": action, "changes": changes, "repository": repositoryPayload(repo)}
+}
+
+func (s *WebhookService) PingAsync(wh model.Webhook, key string, scope map[string]any) {
+	concurrency.Go("webhook.ping", func() { s.Ping(wh, key, scope) })
 }
 
 func (s *WebhookService) Ping(wh model.Webhook, key string, scope map[string]any) {

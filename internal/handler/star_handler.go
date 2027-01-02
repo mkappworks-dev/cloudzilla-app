@@ -36,7 +36,7 @@ func (h *Handler) StarRepo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	repoID := repo.ID
-	go h.Services.Event.Record(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventStar, map[string]any{})
+	h.Services.Event.RecordAsync(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventStar, map[string]any{})
 
 	if r.Header.Get("HX-Request") == "true" {
 		h.renderStarButtonFragment(w, r, owner, repoName, claims.UserID)

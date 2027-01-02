@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/codeurl"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
@@ -130,7 +131,7 @@ func (s *NotificationService) notifyThread(ctx context.Context, repo *model.Repo
 }
 
 func (s *NotificationService) sendEmailAsync(notif model.Notification) {
-	go func() {
+	concurrency.Go("notify.email", func() {
 		u, err := s.userSvc.GetByID(context.Background(), notif.UserID)
 		if err != nil {
 			return
@@ -138,7 +139,7 @@ func (s *NotificationService) sendEmailAsync(notif model.Notification) {
 		if err := s.emailSvc.SendNotification(context.Background(), u, &notif); err != nil {
 			slog.Error("sendEmailAsync: failed to send notification email", "user_id", notif.UserID, "notif_type", notif.Type, "error", err)
 		}
-	}()
+	})
 }
 
 func (s *NotificationService) List(ctx context.Context, userID int64) ([]model.Notification, error) {

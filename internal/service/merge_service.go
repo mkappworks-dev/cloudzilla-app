@@ -12,6 +12,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/protocol/packp"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
@@ -346,11 +347,14 @@ func (s *MergeService) finishMerge(ctx context.Context, repo *model.Repository, 
 			"owner", owner, "repo", repoName, "pull_number", merged.Number, "error", err)
 	}
 	s.svc.PullEvent.RecordBestEffort(ctx, merged, actor.UserID, actor.Username, model.PullEventMerged, l.commits)
-	go s.svc.Webhook.DispatchPull(repo.ID, merged.ID, "pull_request", s.svc.Webhook.PullPayload("merged", *repo, *merged))
+	s.svc.Webhook.DispatchPullAsync(repo.ID, merged.ID, "pull_request", s.svc.Webhook.PullPayload("merged", *repo, *merged))
 	bg := context.WithoutCancel(ctx)
-	go s.svc.Notification.NotifyPRStateChange(bg, *repo, *merged, actor.UserID, actor.Username)
+	inRepo, pr := *repo, *merged
+	concurrency.Go("notify.pr_merged", func() {
+		s.svc.Notification.NotifyPRStateChange(bg, inRepo, pr, actor.UserID, actor.Username)
+	})
 	repoID := repo.ID
-	go s.svc.Event.Record(bg, actor.UserID, actor.Username, &repoID, repoName, owner, model.EventPRMerged, map[string]any{"number": merged.Number, "title": merged.Title})
+	s.svc.Event.RecordAsync(bg, actor.UserID, actor.Username, &repoID, repoName, owner, model.EventPRMerged, map[string]any{"number": merged.Number, "title": merged.Title})
 	s.svc.IssueCloser.CloseForPull(bg, actor, repo, merged, l.refs)
 	return merged, nil
 }
@@ -389,7 +393,7 @@ func (s *MergeService) mergedLFS(ctx context.Context, repo *model.Repository, pr
 // stay out because the merge path already runs its own webhooks and events.
 func (s *MergeService) runPushWorkflows(ctx context.Context, repo *model.Repository, userID int64, branch string, from, to plumbing.Hash) {
 	cmd := &packp.Command{Name: plumbing.NewBranchReferenceName(branch), Old: from, New: to}
-	go s.svc.WorkflowRun.OnPush(ctx, repo, userID, []*packp.Command{cmd})
+	concurrency.Go("workflow_run.on_merge", func() { s.svc.WorkflowRun.OnPush(ctx, repo, userID, []*packp.Command{cmd}) })
 }
 
 func (s *MergeService) tryAutoMerge(owner, repoName string, pullID int64) {

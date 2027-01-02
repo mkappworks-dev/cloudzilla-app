@@ -128,7 +128,8 @@ func (s *DeletionService) Delete(ctx context.Context, repo *model.Repository, ac
 	if err != nil {
 		return nil, err
 	}
-	go s.webhooks.DispatchDeleted(*repo, *item)
+	inRepo, deleted := *repo, *item
+	concurrency.Go("webhook.dispatch.deleted", func() { s.webhooks.DispatchDeleted(inRepo, deleted) })
 	if item.AskedBy != 0 {
 		s.notif.NotifyDeletionDecided(ctx, *repo, model.NotifDeletionApproved, kind, number, item.Hidden, item.AskedBy, actor.UserID)
 	}

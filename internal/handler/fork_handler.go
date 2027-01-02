@@ -83,7 +83,7 @@ func (h *Handler) ForkRepo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	repoID := repo.ID
-	go h.Services.Event.Record(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventFork, map[string]any{"fork_owner": forked.OwnerName})
+	h.Services.Event.RecordAsync(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventFork, map[string]any{"fork_owner": forked.OwnerName})
 
 	dest := "/" + forked.OwnerName + "/" + forked.Name
 	switch {

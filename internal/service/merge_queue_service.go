@@ -371,7 +371,7 @@ func (s *MergeQueueService) dispatch(repo *model.Repository, pr *model.PullReque
 	if reason != "" {
 		payload["reason"] = reason
 	}
-	go s.svc.Webhook.DispatchPull(repo.ID, pr.ID, "pull_request", payload)
+	s.svc.Webhook.DispatchPullAsync(repo.ID, pr.ID, "pull_request", payload)
 }
 
 // Deleting takes the entry of a pull request out before the pull request is deleted for good.

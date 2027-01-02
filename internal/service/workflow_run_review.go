@@ -10,6 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -230,7 +231,7 @@ func (s *WorkflowRunService) askForReview(tx *store.WorkflowRunTx, run *model.Wo
 	}
 	r, e, snapshot := *repo, *env, *run
 	tx.AfterCommit(func() {
-		go func() {
+		concurrency.Go("workflow_run.ask_for_review", func() {
 			ctx := context.Background()
 			ids, err := s.envs.envs.ReviewerIDs(ctx, e.ID)
 			if err != nil {
@@ -241,6 +242,6 @@ func (s *WorkflowRunService) askForReview(tx *store.WorkflowRunTx, run *model.Wo
 				ids = slices.DeleteFunc(ids, snapshot.StartedBy)
 			}
 			s.onReviewNeeded(r, snapshot, e, ids)
-		}()
+		})
 	})
 }

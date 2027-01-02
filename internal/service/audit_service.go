@@ -7,6 +7,7 @@ import (
 	"net"
 	"net/http"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/requester"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
@@ -31,7 +32,7 @@ func (s *AuditService) Record(
 	metadata map[string]any,
 ) {
 	entry := requestAuditEntry(r, actorID, actorName, action, targetType, targetID, targetName, metadata)
-	go func() {
+	concurrency.Go("audit.record", func() {
 		// Use a background context so the record outlives the request context.
 		if err := s.store.Create(context.Background(), entry); err != nil {
 			slog.Error("audit log write failed",
@@ -41,7 +42,7 @@ func (s *AuditService) Record(
 				"error", err,
 			)
 		}
-	}()
+	})
 }
 
 // RecordNow is Record, but waits for the write, for an action that must not

@@ -582,7 +582,7 @@ func (h *Handler) PageNewIssueSubmit(w http.ResponseWriter, r *http.Request) {
 		metadataFailures = h.applyNewIssueMetadata(r, owner, repoName, issue)
 	}
 
-	go h.Services.Webhook.Dispatch(repo.ID, "issues", h.Services.Webhook.IssuePayload("opened", *repo, *issue))
+	h.Services.Webhook.DispatchAsync(repo.ID, "issues", h.Services.Webhook.IssuePayload("opened", *repo, *issue))
 
 	redirectURL := fmt.Sprintf("/%s/%s/issues/%d", owner, repoName, issue.Number)
 	if len(metadataFailures) > 0 {

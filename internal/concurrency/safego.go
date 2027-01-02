@@ -23,13 +23,16 @@ func Go(label string, fn func()) {
 	tracked.Unlock()
 	go func() {
 		defer finish()
-		defer func() {
-			if r := recover(); r != nil {
-				slog.Error("goroutine panic", "label", label, "panic", r, "stack", string(debug.Stack()))
-			}
-		}()
+		defer Recover(label)
 		fn()
 	}()
+}
+
+// Recover works only as a deferred call itself: recover does nothing one call deeper.
+func Recover(label string, attrs ...any) {
+	if r := recover(); r != nil {
+		slog.With(attrs...).Error("goroutine panic", "label", label, "panic", r, "stack", string(debug.Stack()))
+	}
 }
 
 func finish() {

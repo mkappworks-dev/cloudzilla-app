@@ -289,8 +289,9 @@ migration 112 show only the action text.
 
 ## Sending
 
-Handlers run the `Notify*` calls in a goroutine with `context.WithoutCancel(r.Context())`. net/http cancels the request
-context as soon as the handler returns, which would abort the inserts and the email.
+Handlers run the `Notify*` calls with `concurrency.Go` and `context.WithoutCancel(r.Context())`. net/http cancels the
+request context as soon as the handler returns, which would abort the inserts and the email. Shutdown waits for
+`concurrency.Go` work before it closes the database, but not for a plain `go` statement.
 
 ## Saved threads
 

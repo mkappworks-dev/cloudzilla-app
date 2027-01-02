@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -181,7 +182,7 @@ func (h *Handler) AddCollaborator(w http.ResponseWriter, r *http.Request) {
 
 	if isNew {
 		repoID := repo.ID
-		go h.Services.Event.Record(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventMemberAdded, map[string]any{"username": username})
+		h.Services.Event.RecordAsync(context.Background(), claims.UserID, claims.Username, &repoID, repoName, owner, model.EventMemberAdded, map[string]any{"username": username})
 	}
 
 	lifted := false
@@ -267,7 +268,8 @@ func (h *Handler) TransferRepo(w http.ResponseWriter, r *http.Request) {
 
 	if transfer != nil {
 		h.Services.AuditLog.Record(r.Context(), r, claims.UserID, claims.Username, model.AuditActionRepoTransferRequest, model.AuditTargetRepo, repo.ID, repo.Name, map[string]any{"to": transfer.RecipientName})
-		go h.Services.Notification.NotifyRepoTransfer(context.WithoutCancel(r.Context()), *transfer)
+		ctx, asked := context.WithoutCancel(r.Context()), *transfer
+		concurrency.Go("notify.repo_transfer", func() { h.Services.Notification.NotifyRepoTransfer(ctx, asked) })
 		if r.Header.Get("HX-Request") == "true" {
 			w.Header().Set("HX-Refresh", "true")
 		}

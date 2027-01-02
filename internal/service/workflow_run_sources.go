@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
@@ -128,7 +129,10 @@ func (s *WorkflowRunService) mayFetch(ctx context.Context, run *model.WorkflowRu
 func (s *WorkflowRunService) startFetch(ctx context.Context, tx *store.WorkflowRunTx, run *model.WorkflowRun) error {
 	now := s.now()
 	run.FetchingSince = &now
-	tx.AfterCommit(func() { go s.finishFetch(context.WithoutCancel(ctx), run.ID, run.Attempt) })
+	tx.AfterCommit(func() {
+		id, attempt := run.ID, run.Attempt
+		concurrency.Go("workflow_run.finish_fetch", func() { s.finishFetch(context.WithoutCancel(ctx), id, attempt) })
+	})
 	return tx.SetRunFetching(ctx, run.ID, &now)
 }
 

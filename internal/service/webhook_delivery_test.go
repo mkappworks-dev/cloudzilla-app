@@ -475,6 +475,8 @@ func TestDispatch_ChecksAWaitingDeliveryBeforeItIsSent(t *testing.T) {
 	testutil.Exec(t, db, `INSERT INTO private_branches (repo_id, name, list_id) VALUES ($1, 'changed', $2)`, repoID, listID)
 	close(release)
 	testutil.WaitForBackground(t)
+	mu.Lock()
+	defer mu.Unlock()
 	if want := []string{"refs/heads/first", "refs/heads/last"}; !slices.Equal(got, want) {
 		t.Errorf("sent %v, want %v", got, want)
 	}

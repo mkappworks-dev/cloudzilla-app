@@ -38,6 +38,8 @@ services:
       postgres:
         condition: service_healthy
     restart: unless-stopped
+    # Covers every shutdown wait in cmd/server/main.go; Docker kills after 10 seconds by default.
+    stop_grace_period: 70s
 
   # Local S3 endpoint for storage.backend: s3, started with --profile s3.
   # Point the app at it with CZ_STORAGE_BACKEND=s3 CZ_STORAGE_S3_ENDPOINT=http://localhost:7070

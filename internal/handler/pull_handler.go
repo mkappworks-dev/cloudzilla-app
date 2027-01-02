@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/middleware"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
@@ -164,9 +165,11 @@ func pullCreateRefusal(err error, base string) (status int, msg string) {
 func (h *Handler) pullOpened(ctx context.Context, refs service.RefView, repo *model.Repository, pr *model.PullRequest, claims middleware.Claims) {
 	h.Services.Webhook.DispatchPull(repo.ID, pr.ID, "pull_request", h.Services.Webhook.PullPayload("opened", *repo, *pr))
 	repoID := repo.ID
-	go h.Services.Event.Record(context.Background(), claims.UserID, claims.Username, &repoID, repo.Name, repo.OwnerName, model.EventPROpened, map[string]any{"number": pr.Number, "title": pr.Title})
+	h.Services.Event.RecordAsync(context.Background(), claims.UserID, claims.Username, &repoID, repo.Name, repo.OwnerName, model.EventPROpened, map[string]any{"number": pr.Number, "title": pr.Title})
 
-	go func(ctx context.Context, owner, repoName string, pr *model.PullRequest, defaultBranch string) {
+	ctx = context.WithoutCancel(ctx)
+	owner, repoName, defaultBranch := repo.OwnerName, repo.Name, repo.DefaultBranch
+	concurrency.Go("pull.assign_code_owners", func() {
 		files, err := h.Services.Code.PullFiles(ctx, refs, pr.BaseBranch, pr.HeadRef())
 		if err != nil {
 			return
@@ -188,7 +191,7 @@ func (h *Handler) pullOpened(ctx context.Context, refs service.RefView, repo *mo
 			_ = h.Services.Assignee.AddToPull(context.Background(), owner, repoName, pr.Number, u.Username, claims.UserID, claims.Username)
 		}
 		h.Services.PullReview.RequestOwnerTeams(context.Background(), owner, repoName, pr.Number, claims.UserID, claims.Username, owners)
-	}(context.WithoutCancel(ctx), repo.OwnerName, repo.Name, pr, repo.DefaultBranch)
+	})
 }
 
 func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
