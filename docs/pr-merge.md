@@ -204,6 +204,7 @@ it (`pull_requests.auto_merge_by`, set by `EnableAutoMerge`). The git author of 
 
 **After a failed Run** auto-merge still tries when the base branch's rule has required checks, because these decide. So
 an optional Job that fails doesn't stop it. Without required checks a failed Run leaves the pull request open.
+Auto-merge never uses an admin bypass, whoever armed it.
 
 **Tree order:** those commits write their trees through `writeTree`, which sorts entries the way git does. A directory
 compares as its name plus `/`, so `docs.md` comes before `docs/`. go-git refuses to encode a tree in any other order

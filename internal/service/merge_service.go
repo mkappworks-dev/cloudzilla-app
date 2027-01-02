@@ -61,7 +61,8 @@ func (s *MergeService) Pull(ctx context.Context, repo *model.Repository, pr *mod
 	}
 	if pr.StackID != nil {
 		return s.mergeStack(ctx, repo, pr, publish, mergeAsk{
-			strategy: strategy, message: message, actor: actor, auto: author != nil, by: MergeBy{UserID: actor.UserID, Strategy: strategy},
+			strategy: strategy, message: message, actor: actor, auto: author != nil,
+			by: MergeBy{UserID: actor.UserID, Strategy: strategy, Auto: author != nil},
 		})
 	}
 	auto := author != nil
@@ -90,7 +91,7 @@ func (s *MergeService) Pull(ctx context.Context, repo *model.Repository, pr *mod
 		headHash = headCommit.Hash
 		headSHA = headHash.String()
 	}
-	if err := s.svc.BranchProtection.CheckMerge(ctx, repo.ID, pr, headSHA, MergeBy{UserID: actor.UserID, Strategy: strategy}); err != nil {
+	if err := s.svc.BranchProtection.CheckMerge(ctx, repo.ID, pr, headSHA, MergeBy{UserID: actor.UserID, Strategy: strategy, Auto: auto}); err != nil {
 		return nil, &MergeRefusal{MergeBlocked, "merge blocked: " + err.Error()}
 	}
 	if author == nil {

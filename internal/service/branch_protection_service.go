@@ -342,6 +342,8 @@ type MergeBy struct {
 	Strategy string
 	// Queued is a merge by the queue, which goes past no rule, whoever added the pull request.
 	Queued bool
+	// Auto is a merge that nobody asks for now, so nobody chooses to go past a rule either.
+	Auto bool
 	// TestedAt is the commit whose checks count, empty for the head.
 	TestedAt string
 	// Untested leaves the checks out.
@@ -357,7 +359,7 @@ func (s *BranchProtectionService) CheckMerge(ctx context.Context, repoID int64, 
 	if err != nil {
 		return err
 	}
-	if by.Queued {
+	if by.Queued || by.Auto {
 		return refusal
 	}
 	return s.bypassed(ctx, repoID, rule, by.UserID, "merge", pr.BaseBranch, refusal)

@@ -285,3 +285,53 @@ func TestAutoMerge_AnOptionalJobsFailureDoesNotStopIt(t *testing.T) {
 		}
 	}
 }
+
+func TestAutoMerge_AnAdministratorsNeverGoesPastARule(t *testing.T) {
+	e := newCIEnv(t, nil)
+	e.commit(e.repo, "main", map[string]string{ciPath: twoJobsWorkflow})
+	e.exec(`INSERT INTO branch_protections (repo_id, pattern, require_status_checks, allow_admin_bypass) VALUES ($1, 'main', '{ci/test}', TRUE)`, e.repo.ID)
+	if err := e.svcs.Code.CreateBranch(testCtx, service.FullView(e.repo), "one", "main"); err != nil {
+		t.Fatal(err)
+	}
+	sha := e.commit(e.repo, "one", map[string]string{"one.txt": "one"})
+	pr := e.openPull("one")
+	pr.HeadSHA = sha.String()
+	e.svcs.WorkflowRun.OnPullRequest(testCtx, e.repo, e.repo, pr, "opened", e.owner.id)
+	if err := e.svcs.Pull.EnableAutoMerge(testCtx, e.repo.OwnerName, e.repo.Name, pr.Number, e.owner.id, "squash", nil); err != nil {
+		t.Fatal(err)
+	}
+	e.svcs.Merge.AutoAfter(e.repo.OwnerName, e.repo.Name, pr.ID)
+	run := e.onlyRun()
+	e.finish(run, "lint", model.CIStatusSuccess)
+	e.finish(run, "test", model.CIStatusFailure)
+	testutil.WaitForBackground(t)
+	if got, err := e.svcs.Pull.GetByID(testCtx, pr.ID); err != nil || got.State != model.PRStateOpen {
+		t.Errorf("pull request = %+v, %v; want it open", got, err)
+	}
+}
+
+func TestMergeQueue_NoRunHoldsAForksCodeThatNobodyApproved(t *testing.T) {
+	e := newForkCIEnv(t)
+	e.waitForRuns(1)
+	e.requireQueue()
+	e.passed(e.forkSHA.String())
+	if err := e.svcs.Code.CreateBranch(testCtx, service.FullView(e.fork), "runs", "main"); err != nil {
+		t.Fatal(err)
+	}
+	e.passed(e.commit(e.fork, "runs", map[string]string{queuePath: queueWorkflow}).String())
+	approved, err := e.svcs.Pull.CreateFromHead(testCtx, e.repo.OwnerName, e.repo.Name, e.fork.OwnerName+"/"+e.fork.Name, e.forker.id, "Runs", "", "runs", "main", false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.waitForRuns(1)
+	e.commit(e.repo, "main", map[string]string{"later.txt": "later"})
+	if _, err := e.svcs.MergeQueue.Add(testCtx, e.repo, e.pull, service.QueueAsk{
+		Strategy: "squash", Actor: service.CloseActor{UserID: e.owner.id, Username: e.owner.name}, Publish: service.PublishAnswer(true),
+	}); err != nil {
+		t.Fatal(err)
+	}
+	testutil.WaitForBackground(t)
+	if behind := e.enqueue(approved); behind.State != model.MergeQueueWaiting || behind.Note != "fork 1" || e.queueRunOf(approved) != nil {
+		t.Errorf("the approved one = %+v, its Run = %+v", behind, e.queueRunOf(approved))
+	}
+}

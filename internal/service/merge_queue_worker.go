@@ -268,7 +268,8 @@ func (s *MergeQueueService) buildLine(ctx context.Context, repo *model.Repositor
 }
 
 // waitsFor returns the note of an entry that may not be built on one ahead of it: its readers would find commits there that
-// they can't see, or its Run would have secrets beside a fork's code.
+// they can't see, or its Run would have secrets beside a fork's code. Nor may an approved Run hold a fork's code that
+// joined without an approval, because nothing ran it.
 func waitsFor(ahead []queued, e queued) string {
 	readers := e.plan.top().pr.Lists
 	for _, a := range ahead {
@@ -279,7 +280,7 @@ func waitsFor(ahead []queued, e queued) string {
 		}
 	}
 	for _, a := range ahead {
-		if a.untrusted && !e.untrusted {
+		if a.untrusted && (!e.untrusted || !a.RunsApproved) {
 			return fmt.Sprintf("%s %d", model.MergeQueueNoteFork, a.Top().Number)
 		}
 	}

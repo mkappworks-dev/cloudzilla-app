@@ -149,7 +149,7 @@ waiting, so somebody has to approve it before:
 - **Adding with a token**, and so with `cz`, approves nothing. Somebody must have approved a Run of the same head.
 - **Auto-merge** approves nothing either, so the pull request doesn't join before such an approval.
 - **No approval is needed** when no Workflow on the branch or in the change runs on `merge_group`. The entry leaves if
-  the branch gets such a Workflow later.
+  the branch gets such a Workflow later. Until it has merged or left, every other entry waits behind it.
 - **An entry from this repository waits** until every fork's entry ahead has merged or left. So a fork's code never runs
   beside a secret, and no check fails for lack of one.
 
