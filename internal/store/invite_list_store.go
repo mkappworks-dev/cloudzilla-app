@@ -570,6 +570,9 @@ func (s *InviteListStore) MakeVisible(ctx context.Context, listID int64) ([]stri
 		listID, notNilNames(names)); err != nil {
 		return nil, fmt.Errorf("invite list runs: %w", err)
 	}
+	if err := takeBackQueueConsent(ctx, tx, listID, names); err != nil {
+		return nil, err
+	}
 	return names, tx.Commit()
 }
 
@@ -585,6 +588,19 @@ func (s *InviteListStore) Reveal(ctx context.Context, pullID int64, was model.Pu
 	}
 	if n, err := res.RowsAffected(); err != nil || n == 0 {
 		return cmp.Or(err, ErrPullListsChanged)
+	}
+	return nil
+}
+
+// takeBackQueueConsent is for queued pull requests what auto_merge_publish_to = NULL is for armed ones.
+func takeBackQueueConsent(ctx context.Context, tx *sql.Tx, listID int64, branches []string) error {
+	if _, err := tx.ExecContext(ctx,
+		`UPDATE merge_queue_entries SET publish_to = NULL
+		 WHERE publish_to IS NOT NULL AND id IN (
+		     SELECT p.entry_id FROM merge_queue_entry_pulls p JOIN pull_requests pr ON pr.id = p.pull_id
+		     WHERE pr.repo_id = (SELECT repo_id FROM invite_lists WHERE id = $1) AND (pr.head_branch = ANY($2) OR pr.base_branch = ANY($2)))`,
+		listID, notNilNames(branches)); err != nil {
+		return fmt.Errorf("merge queue consent: %w", err)
 	}
 	return nil
 }
@@ -796,6 +812,9 @@ func (s *InviteListStore) MakePrivate(ctx context.Context, repoID, listID, creat
 	authors, err := scanIDs(rows)
 	if err != nil {
 		return 0, nil, fmt.Errorf("make private, pull requests: %w", err)
+	}
+	if err := takeBackQueueConsent(ctx, tx, listID, branches); err != nil {
+		return 0, nil, err
 	}
 	return listID, authors, tx.Commit()
 }

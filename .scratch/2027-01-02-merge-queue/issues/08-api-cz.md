@@ -16,3 +16,4 @@ The three routes, their scopes, the refusal of `state=merged`, and `cz pr merge`
 - [ ] `pulls:write` alone can't add or remove
 - [ ] A Workflow token can't add
 - [ ] `cz pr merge` says that it queued
+- [ ] The new routes are in `TestPrivateBranch_NoRouteLeaksIt`

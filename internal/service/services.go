@@ -419,6 +419,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	svc.Merge = NewMergeService(svc)
 	svc.MergeQueue = NewMergeQueueService(stores.MergeQueue, svc)
 	svc.Deletion.WithMergeQueue(svc.MergeQueue)
+	svc.InviteList.WithMergeQueue(svc.MergeQueue)
 	pullEventSvc.WithMergeQueue(svc.MergeQueue)
 	pushSvc.WithMergeQueue(svc.MergeQueue)
 	workflowRunSvc.WithChecksChanged(func(repoID int64, sha string, passed bool) {

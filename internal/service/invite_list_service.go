@@ -36,6 +36,12 @@ type InviteListService struct {
 	repos  *RepoService
 	code   *CodeService
 	notifs *NotificationService
+	queue  *MergeQueueService
+}
+
+func (s *InviteListService) WithMergeQueue(q *MergeQueueService) *InviteListService {
+	s.queue = q
+	return s
 }
 
 func (s *InviteListService) WithNotifications(n *NotificationService) *InviteListService {
@@ -378,6 +384,7 @@ func (s *InviteListService) MakeVisible(ctx context.Context, repo *model.Reposit
 	if err != nil {
 		return nil, err
 	}
+	s.queue.Wake(repo.ID)
 	s.countBranches(ctx, repo, names)
 	s.refs.record(ctx, repo, &actorID, model.AuditActionPrivateBranchMakeVisible, listID, nil)
 	if err := s.refs.lists.DeleteUnused(ctx, listID); err != nil {
@@ -707,6 +714,16 @@ func (s *InviteListService) MayMakePrivate(ctx context.Context, repo *model.Repo
 func (s *InviteListService) MakePrivate(ctx context.Context, v RefView, repo *model.Repository, actorID int64, branch string) (int64, error) {
 	var listID int64
 	var invited []int64
+	// Before the lock, which removing an entry's ref needs too. An entry added after this leaves by itself.
+	if s.queue != nil {
+		plan, err := s.PlanPrivate(ctx, v, repo, actorID, branch)
+		if err != nil {
+			return 0, err
+		}
+		if err := s.queue.Hiding(ctx, repo, actorID, append([]string{branch}, plan.Above...)); err != nil {
+			return 0, err
+		}
+	}
 	err := s.refs.whileRefsStay(repo.ID, func() error {
 		plan, err := s.PlanPrivate(ctx, v, repo, actorID, branch)
 		if err != nil {

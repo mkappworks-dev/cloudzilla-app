@@ -2,7 +2,7 @@
 
 Created: 2027-01-02
 Category: enhancement
-Status: ready-for-agent
+Status: done
 Blocked by: 06
 
 Spec: [../spec.md](../spec.md) (Private branches)
@@ -13,6 +13,5 @@ Waiting behind entries that readers can't see, the publish answer, and Make priv
 
 ## Acceptance criteria
 
-- [ ] No Run, log or queue commit shows a hidden entry's commits to others
-- [ ] A changed audience removes the entry
-- [ ] The new routes are in `TestPrivateBranch_NoRouteLeaksIt`
+- [x] No Run, log or queue commit shows a hidden entry's commits to others
+- [x] A changed audience removes the entry

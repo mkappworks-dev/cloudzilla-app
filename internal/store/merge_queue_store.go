@@ -104,6 +104,12 @@ func (s *MergeQueueStore) EntriesOf(ctx context.Context, repoID int64, branch st
 	return s.entries(ctx, `e.queue_id = (SELECT id FROM merge_queues WHERE repo_id = $1 AND branch = $2)`, repoID, branch)
 }
 
+// EntriesFrom lists the entries with a pull request from or into one of the branches.
+func (s *MergeQueueStore) EntriesFrom(ctx context.Context, repoID int64, branches []string) ([]model.MergeQueueEntry, error) {
+	return s.entries(ctx, `e.id IN (SELECT m.entry_id FROM merge_queue_entry_pulls m JOIN pull_requests h ON h.id = m.pull_id
+		 WHERE h.repo_id = $1 AND (h.base_branch = ANY($2) OR h.head_branch = ANY($2) AND `+headIsHere("h")+`))`, repoID, branches)
+}
+
 // EntryOf returns the entry that holds a pull request and its queue, or nil.
 func (s *MergeQueueStore) EntryOf(ctx context.Context, pullID int64) (*model.MergeQueueEntry, *model.MergeQueue, error) {
 	list, err := s.entries(ctx, `e.id = (SELECT entry_id FROM merge_queue_entry_pulls WHERE pull_id = $1)`, pullID)

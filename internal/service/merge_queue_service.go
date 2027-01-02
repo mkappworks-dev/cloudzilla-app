@@ -198,6 +198,9 @@ func (s *MergeQueueService) Remove(ctx context.Context, repo *model.Repository, 
 	return nil
 }
 
+// privateReason stands for a reason that can tell of a private pull request in the same Stack.
+const privateReason = "a pull request above it can't merge"
+
 // leave removes e with the reason for it, or for by, who needs none. It reports false when the branch is moving to e.
 func (s *MergeQueueService) leave(ctx context.Context, repo *model.Repository, e *model.MergeQueueEntry, reason string, by *CloseActor) (bool, error) {
 	gone, err := s.queue.Remove(ctx, e.ID)
@@ -212,7 +215,7 @@ func (s *MergeQueueService) leave(ctx context.Context, repo *model.Repository, e
 	if by != nil {
 		actor = *by
 	}
-	var last *model.PullRequest
+	var pulls []*model.PullRequest
 	for _, m := range e.Pulls {
 		pr, err := s.svc.Pull.GetByID(ctx, m.PullID)
 		if err != nil {
@@ -221,6 +224,10 @@ func (s *MergeQueueService) leave(ctx context.Context, repo *model.Repository, e
 			}
 			continue
 		}
+		pulls = append(pulls, pr)
+	}
+	var last *model.PullRequest
+	for _, pr := range pulls {
 		last = pr
 		if pr.State == model.PRStateMerged {
 			continue
@@ -229,8 +236,12 @@ func (s *MergeQueueService) leave(ctx context.Context, repo *model.Repository, e
 		if who.UserID == 0 {
 			who = CloseActor{UserID: pr.AuthorID, Username: pr.AuthorName}
 		}
-		s.svc.PullEvent.RecordBestEffort(ctx, pr, who.UserID, who.Username, model.PullEventUnqueued, reason)
-		s.dispatch(repo, pr, "dequeued", reason)
+		said := reason
+		if reason != "" && slices.ContainsFunc(pulls, func(other *model.PullRequest) bool { return !listsWithin(other.Lists, pr.Lists) }) {
+			said = privateReason
+		}
+		s.svc.PullEvent.RecordBestEffort(ctx, pr, who.UserID, who.Username, model.PullEventUnqueued, said)
+		s.dispatch(repo, pr, "dequeued", said)
 	}
 	if last != nil && last.State != model.PRStateMerged {
 		told := last.Authors()
@@ -280,6 +291,62 @@ func (s *MergeQueueService) Deleting(ctx context.Context, repo *model.Repository
 	}
 	s.Wake(repo.ID)
 	return nil
+}
+
+// Hiding takes out the entries of branches that actor is about to make private. It gives no reason, which everybody who
+// reads the webhook could read.
+func (s *MergeQueueService) Hiding(ctx context.Context, repo *model.Repository, actorID int64, branches []string) error {
+	entries, err := s.queue.EntriesFrom(ctx, repo.ID, branches)
+	if err != nil || len(entries) == 0 {
+		return err
+	}
+	u, err := s.svc.User.GetByID(ctx, actorID)
+	if err != nil {
+		return err
+	}
+	actor := CloseActor{UserID: u.ID, Username: u.Username}
+	defer s.Wake(repo.ID)
+	for i := range entries {
+		if gone, err := s.leave(ctx, repo, &entries[i], "", &actor); err != nil {
+			return err
+		} else if !gone {
+			return &MergeRefusal{MergeRaced, "a pull request of the branch is merging now: try again once it has"}
+		}
+	}
+	return nil
+}
+
+// QueuePlace is an entry as one viewer sees it. Entry is nil for one that the viewer can't see.
+type QueuePlace struct {
+	Entry *model.MergeQueueEntry
+	// Pulls are those of Entry, in its order.
+	Pulls []model.PullRequest
+}
+
+// Line lists the queue of a branch for the viewer of v, the next one to merge first.
+func (s *MergeQueueService) Line(ctx context.Context, v RefView, repo *model.Repository, branch string) ([]QueuePlace, error) {
+	entries, err := s.queue.EntriesOf(ctx, repo.ID, branch)
+	if err != nil {
+		return nil, err
+	}
+	line := make([]QueuePlace, 0, len(entries))
+	for i := range entries {
+		e := &entries[i]
+		place := QueuePlace{Entry: e}
+		for _, m := range e.Pulls {
+			pr, err := s.svc.Pull.GetByID(ctx, m.PullID)
+			if err != nil {
+				return nil, err
+			}
+			if !v.SeesPull(pr) {
+				place = QueuePlace{}
+				break
+			}
+			place.Pulls = append(place.Pulls, *pr)
+		}
+		line = append(line, place)
+	}
+	return line, nil
 }
 
 // Wake looks at the queues of a repository now, instead of at the next tick.

@@ -146,11 +146,24 @@ const mergedReason = "it has merged"
 // stays returns what e would merge, or the reason why it can't stay in the queue. It leaves the checks out.
 func (s *MergeQueueService) stays(ctx context.Context, repo *model.Repository, q model.MergeQueue, e *model.MergeQueueEntry, tip plumbing.Hash) (*mergePlan, string, error) {
 	p, err := s.rejudge(ctx, repo, q, e, tip, MergeBy{Untested: true})
+	if err == nil {
+		err = s.sameAudience(ctx, repo, e)
+	}
 	var refusal *MergeRefusal
 	if errors.As(err, &refusal) {
 		return nil, refusal.Msg, nil
 	}
 	return p, "", err
+}
+
+var errAudienceChanged = &MergeRefusal{MergeBlocked, "other people can see its private commits once it merges: add it again to confirm"}
+
+func (s *MergeQueueService) sameAudience(ctx context.Context, repo *model.Repository, e *model.MergeQueueEntry) error {
+	to, err := s.svc.Merge.ShowsTo(ctx, repo, e.Top().Number, e.AddedBy)
+	if err == nil && to != nil && (e.PublishTo == nil || *e.PublishTo != *to) {
+		return errAudienceChanged
+	}
+	return err
 }
 
 // rejudge asks again, against the person who added e, for everything a merge asks for but the content.
@@ -435,7 +448,7 @@ func (s *MergeQueueService) land(ctx context.Context, lock *store.MergeQueueLock
 			return true, nil
 		}
 		if errors.Is(err, ErrPublishUnconfirmed) {
-			_, err := s.leave(ctx, repo, e, "other people can see its private commits once it merges: add it again to confirm", nil)
+			_, err := s.leave(ctx, repo, e, errAudienceChanged.Msg, nil)
 			return true, err
 		}
 		return false, err
