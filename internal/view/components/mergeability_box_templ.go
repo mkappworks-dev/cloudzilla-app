@@ -3631,12 +3631,12 @@ func mergeConfirmDialog(d MergeabilityBoxData, auto bool) templ.Component {
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}
-				if !auto && d.Queue != nil && d.Queue.ForkCommit != "" {
+				if !auto && d.Queue != nil && len(d.Queue.ForkCommits) > 0 {
 					templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 248, "<div x-show=\"!skip\" class=\"not-first:mt-4\">")
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
-					templ_7745c5c3_Err = mergeForkNote(d.Queue.ForkCommit).Render(ctx, templ_7745c5c3_Buffer)
+					templ_7745c5c3_Err = mergeForkNote(d.Queue.ForkCommits).Render(ctx, templ_7745c5c3_Buffer)
 					if templ_7745c5c3_Err != nil {
 						return templ_7745c5c3_Err
 					}
@@ -3863,7 +3863,7 @@ func queueConfirmButton(d MergeabilityBoxData) templ.Component {
 			"type":                  "button",
 			"x-show":                "!skip",
 			"hx-post":               d.PatchURL + "/queue",
-			":hx-vals":              "JSON.stringify({ merge_strategy: strategy, merge_title: title, merge_message: message, publish_private: publish, " + shownHeadsExpr(d) + " })",
+			":hx-vals":              "JSON.stringify({ merge_strategy: strategy, merge_title: title, merge_message: message, publish_private: publish, " + shownHeadsExpr(d) + ", approves_runs: " + strconv.Quote(strings.Join(d.Queue.ForkCommits, ",")) + " })",
 			"hx-swap":               "none",
 			"hx-on::after:request":  templ.JSUnsafeFuncCall(reloadWithToast("Added to the merge queue")),
 			"hx-on::response:error": templ.JSUnsafeFuncCall(closeDialogOnConflict),

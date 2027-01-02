@@ -152,8 +152,9 @@ This also covers a pull request of this repository whose head commit isn't the t
 A Run whose commit holds changes from a fork gets no secrets, a token that only reads, and no caches. It starts without
 waiting, so somebody has to approve it before:
 
-- **Adding on the page** approves Runs of the head commit that the page shows, and the dialog says so. Read the change
-  first. When the head has moved since, the answer is `409` and nothing is added.
+- **Adding on the page** approves Runs of the commits that the dialog names, for a Stack also of members below. Read the
+  changes first. When a commit needs an approval and the dialog didn't name it, the answer is `409` and nothing is
+  added. The same holds when a head has moved since.
 - **Adding through the API with a login session** approves Runs of the commits that the request names as `head_sha` and
   `stack_head_shas`, and of no other. When another one needs an approval, the answer is `422` and nothing is added.
 - **Adding with a token**, and so with `cz`, approves nothing. Somebody must have approved a Run of the same head.

@@ -117,6 +117,7 @@ func (h *Handler) AddToMergeQueue(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var req addToQueueRequest
+	var approves []string
 	htmx := r.Header.Get("HX-Request") == "true"
 	if htmx {
 		if err := r.ParseForm(); err != nil {
@@ -127,9 +128,12 @@ func (h *Handler) AddToMergeQueue(w http.ResponseWriter, r *http.Request) {
 			MergeStrategy: r.PostFormValue("merge_strategy"), MergeTitle: r.PostFormValue("merge_title"), MergeMessage: r.PostFormValue("merge_message"),
 			PublishPrivate: r.PostFormValue("publish_private") == "true", HeadSHA: r.PostFormValue("head_sha"), StackHeadSHAs: pageStackHeads(r),
 		}
+		approves = strings.Split(r.PostFormValue("approves_runs"), ",")
 	} else if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
+	} else {
+		approves = append(slices.Clone(req.StackHeadSHAs), req.HeadSHA)
 	}
 	if req.PublishPrivate && claims.FromApp() {
 		writeError(w, http.StatusForbidden, "an app can't agree to publish private commits; add it on the web or with a personal access token")
@@ -153,16 +157,19 @@ func (h *Handler) AddToMergeQueue(w http.ResponseWriter, r *http.Request) {
 		h.mergeQueueError(w, r, err)
 		return
 	}
-	var approves []string
 	// No token may approve a fork's Run on the Run page either.
-	if !claims.Scoped {
-		approves = append(slices.Clone(req.StackHeadSHAs), req.HeadSHA)
+	if claims.Scoped {
+		approves = nil
 	}
 	e, err := h.Services.MergeQueue.Add(r.Context(), repo, pr, service.QueueAsk{
 		Strategy: req.MergeStrategy, Message: message, Publish: service.PublishAnswer(req.PublishPrivate),
 		Actor: service.CloseActor{UserID: claims.UserID, Username: claims.Username, Targets: claims.Targets},
 		Seen: service.SeenHeads{Head: req.HeadSHA, Below: req.StackHeadSHAs}, Approves: approves,
 	})
+	if htmx && errors.Is(err, service.ErrRunUnapproved) {
+		writeError(w, http.StatusConflict, "adding this needs your approval for Runs of a commit from a fork, and the page didn't say so: reload the page and look at the commit first")
+		return
+	}
 	if err != nil {
 		h.mergeQueueError(w, r, err)
 		return

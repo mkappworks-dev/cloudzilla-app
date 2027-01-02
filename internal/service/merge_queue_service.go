@@ -174,7 +174,7 @@ func (s *MergeQueueService) alreadyQueued(ctx context.Context, pr *model.PullReq
 	return &MergeRefusal{MergeBlocked, store.ErrAlreadyQueued.Error()}
 }
 
-var errRunUnapproved = &MergeRefusal{MergeBlocked, "somebody with write access must approve a Run of this commit first, or add it to the merge queue on its page"}
+var ErrRunUnapproved = &MergeRefusal{MergeBlocked, "somebody with write access must approve a Run of this commit first, or add it to the merge queue on its page"}
 
 // runsApproved reports whether somebody approved Runs of every fork's commit in p, as approving does for the commits in it.
 // It refuses a commit that has a Run and no approval. One that has none joins without, and build asks again.
@@ -203,7 +203,7 @@ func (s *MergeQueueService) runsApproved(ctx context.Context, repo *model.Reposi
 		return false, err
 	}
 	if !approves {
-		return false, errRunUnapproved
+		return false, ErrRunUnapproved
 	}
 	return true, nil
 }

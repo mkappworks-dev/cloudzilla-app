@@ -1,6 +1,7 @@
 package service_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -134,8 +135,8 @@ func TestMergeQueue_AForksEntryHasNoSecretsAndNobodyBesideIt(t *testing.T) {
 		}
 	}
 	for seen, want := range map[string]string{"": e.forkSHA.String(), other: other} {
-		if head, err := e.svcs.MergeQueue.ApprovesRun(testCtx, e.repo, "main", []model.PullRequest{*e.pull}, service.SeenHeads{Head: seen}); err != nil || head != want {
-			t.Errorf("for a page that shows %q the dialog speaks of %q, %v; want %s", seen, head, err, want)
+		if heads, err := e.svcs.MergeQueue.ApprovesRuns(testCtx, e.repo, "main", []model.PullRequest{*e.pull}, service.SeenHeads{Head: seen}); err != nil || !slices.Equal(heads, []string{want}) {
+			t.Errorf("for a page that shows %q the dialog speaks of %q, %v; want %s", seen, heads, err, want)
 		}
 	}
 	e.enqueue(e.pull)
@@ -249,8 +250,8 @@ func TestMergeQueue_AForkNeedsNoApprovalWhereNothingRuns(t *testing.T) {
 		testutil.WaitForBackground(t)
 		return err
 	}
-	if head, err := e.svcs.MergeQueue.ApprovesRun(testCtx, e.repo, "main", []model.PullRequest{*e.pull}, service.SeenHeads{}); err != nil || head != "" {
-		t.Errorf("the dialog would speak of %q, %v", head, err)
+	if heads, err := e.svcs.MergeQueue.ApprovesRuns(testCtx, e.repo, "main", []model.PullRequest{*e.pull}, service.SeenHeads{}); err != nil || len(heads) != 0 {
+		t.Errorf("the dialog would speak of %q, %v", heads, err)
 	}
 	if err := add(); err != nil {
 		t.Fatal(err)

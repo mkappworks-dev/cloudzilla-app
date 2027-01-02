@@ -982,9 +982,9 @@ templ mergeConfirmDialog(d MergeabilityBoxData, auto bool) {
 			if d.Publish != nil {
 				@mergePublishNote(d, auto)
 			}
-			if !auto && d.Queue != nil && d.Queue.ForkCommit != "" {
+			if !auto && d.Queue != nil && len(d.Queue.ForkCommits) > 0 {
 				<div x-show="!skip" class="not-first:mt-4">
-					@mergeForkNote(d.Queue.ForkCommit)
+					@mergeForkNote(d.Queue.ForkCommits)
 				</div>
 			}
 		}
@@ -1056,7 +1056,7 @@ templ queueConfirmButton(d MergeabilityBoxData) {
 		"type":                 "button",
 		"x-show":               "!skip",
 		"hx-post":              d.PatchURL + "/queue",
-		":hx-vals":             "JSON.stringify({ merge_strategy: strategy, merge_title: title, merge_message: message, publish_private: publish, " + shownHeadsExpr(d) + " })",
+		":hx-vals":             "JSON.stringify({ merge_strategy: strategy, merge_title: title, merge_message: message, publish_private: publish, " + shownHeadsExpr(d) + ", approves_runs: " + strconv.Quote(strings.Join(d.Queue.ForkCommits, ",")) + " })",
 		"hx-swap":              "none",
 		"hx-on::after:request": templ.JSUnsafeFuncCall(reloadWithToast("Added to the merge queue")),
 		"hx-on::response:error": templ.JSUnsafeFuncCall(closeDialogOnConflict),

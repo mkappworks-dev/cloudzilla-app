@@ -65,3 +65,30 @@ func TestMergeQueue_NamingTheHeadIsEnoughWhereNothingNeedsAnApproval(t *testing.
 		t.Errorf("got %d %s", rr.Code, rr.Body)
 	}
 }
+
+func TestMergeQueue_ThePageApprovesOnlyWhatItsDialogSays(t *testing.T) {
+	f := newApprovalFixture(t, "a", "b")
+	path := f.path + "/pulls/2"
+	shown := shownQueueHeads(t, f.api, f.owner.token, path)
+	a, b := branchHash(t, f.git, "a").String(), branchHash(t, f.git, "b").String()
+	page := requestAPI(f.api, http.MethodGet, path, f.owner.token).Body.String()
+	assertContains(t, page, "This runs code from a fork")
+	assertContains(t, page, a[:7]+"</span>, ")
+	assertContains(t, page, b[:7]+"</span> in the queue")
+	assertContains(t, page, `approves_runs: &#34;`+a+","+b+`&#34;`)
+
+	for name, said := range map[string]string{"nothing": "", "one of them": b} {
+		shown.Set("approves_runs", said)
+		rr := pageQueue(f.api, f.owner.token, path, shown)
+		if rr.Code != http.StatusConflict || !strings.Contains(rr.Body.String(), "reload the page") {
+			t.Errorf("when the dialog said %s: %d %s", name, rr.Code, rr.Body)
+		}
+		if line := f.line(t); len(line) != 0 {
+			t.Fatalf("queue = %v, want nothing added", line)
+		}
+	}
+	shown.Set("approves_runs", a+","+b)
+	if rr := pageQueue(f.api, f.owner.token, path, shown); rr.Code != http.StatusNoContent {
+		t.Errorf("when it said both: %d %s", rr.Code, rr.Body)
+	}
+}

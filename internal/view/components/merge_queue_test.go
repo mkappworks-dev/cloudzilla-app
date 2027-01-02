@@ -33,8 +33,8 @@ func TestMergeabilityBox_Queue(t *testing.T) {
 	}{
 		{"ready", MergeabilityBoxData{Mergeable: true, Queue: &MergeQueueBox{Waiting: 2}},
 			[]string{"Ready for the merge queue", "2 ahead", `hx-post="/p/queue"`, `hx-on::response:error="if(ctx.response.status===409)`}, []string{"begin(true)", "hx-patch", "runs code from a fork"}},
-		{"ready for who can skip", MergeabilityBoxData{Mergeable: true, Queue: &MergeQueueBox{CanSkip: true, ForkCommit: "9c8e2a4ffff"}},
-			[]string{"begin(true)", `hx-patch="/p"`, "9c8e2a4", " is empty"}, []string{"9c8e2a4f"}},
+		{"ready for who can skip", MergeabilityBoxData{Mergeable: true, Queue: &MergeQueueBox{CanSkip: true, ForkCommits: []string{"9c8e2a4ffff", "3be07a9ffff"}}},
+			[]string{"begin(true)", `hx-patch="/p"`, ">9c8e2a4<", ">3be07a9<", "approves_runs: &#34;9c8e2a4ffff,3be07a9ffff&#34;", " is empty"}, []string{"9c8e2a4f</"}},
 		{"auto-merge that publishes", MergeabilityBoxData{RequiredChecks: 1, Publish: &MergePublish{}},
 			[]string{`auto_merge: &#39;enable&#39;`, `hx-on::response:error="if(ctx.response.status===409)`}, nil},
 		{"waiting", MergeabilityBoxData{Queue: &MergeQueueBox{Spot: spot(5, model.MergeQueueWaiting, 0, 0)}},
