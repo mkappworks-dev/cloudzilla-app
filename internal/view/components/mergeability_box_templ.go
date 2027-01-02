@@ -3858,7 +3858,7 @@ func queueConfirmButton(d MergeabilityBoxData) templ.Component {
 			"type":                 "button",
 			"x-show":               "!skip",
 			"hx-post":              d.PatchURL + "/queue",
-			":hx-vals":             "JSON.stringify({ merge_strategy: strategy, merge_title: title, merge_message: message, publish_private: publish })",
+			":hx-vals":             "JSON.stringify({ merge_strategy: strategy, merge_title: title, merge_message: message, publish_private: publish, head_sha: " + strconv.Quote(d.Queue.HeadSHA) + " })",
 			"hx-swap":              "none",
 			"hx-on::after:request": templ.JSUnsafeFuncCall(reloadWithToast("Added to the merge queue")),
 		}

@@ -1,6 +1,7 @@
 package service_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -30,6 +31,7 @@ func (e *ciEnv) enqueue(pr *model.PullRequest) *model.MergeQueueEntry {
 	}
 	if _, err := e.svcs.MergeQueue.Add(testCtx, e.repo, fresh, service.QueueAsk{
 		Strategy: "squash", Actor: service.CloseActor{UserID: e.owner.id, Username: e.owner.name}, Publish: service.PublishAnswer(true),
+		HeadSHA: fresh.HeadSHA, Approves: true,
 	}); err != nil {
 		e.t.Fatalf("add #%d: %v", pr.Number, err)
 	}
@@ -120,6 +122,16 @@ func TestMergeQueue_AForksEntryHasNoSecretsAndNobodyBesideIt(t *testing.T) {
 	own := e.ownPull("own")
 	e.commit(e.repo, "main", map[string]string{"later.txt": "later"})
 
+	for name, ask := range map[string]service.QueueAsk{
+		"a token's":                    {HeadSHA: e.forkSHA.String()},
+		"one that names no commit":     {Approves: true},
+		"one that saw an older commit": {HeadSHA: strings.Repeat("1", 40), Approves: true},
+	} {
+		ask.Strategy, ask.Actor, ask.Publish = "squash", service.CloseActor{UserID: e.owner.id, Username: e.owner.name}, service.PublishAnswer(true)
+		if _, err := e.svcs.MergeQueue.Add(testCtx, e.repo, e.pull, ask); err == nil {
+			t.Fatalf("%s request approved the fork's Run", name)
+		}
+	}
 	e.enqueue(e.pull)
 	if run := e.queueRunOf(e.pull); run == nil || !run.NoSecrets || run.Status != model.CIStatusQueued {
 		t.Fatalf("the fork's run = %+v", run)

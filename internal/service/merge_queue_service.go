@@ -38,6 +38,9 @@ type QueueAsk struct {
 	// Publish answers for showing private commits to more people, now and again when the entry lands.
 	Publish PublishConsent
 	Auto    bool
+	// HeadSHA is the head that whoever asks has seen, or "". Approves has them approve Runs of it, as a fork's needs.
+	HeadSHA  string
+	Approves bool
 }
 
 var errQueueFastForward = &MergeRefusal{MergeBlocked, "a merge queue can't fast-forward: choose a merge commit, a squash or a rebase"}
@@ -95,6 +98,10 @@ func (s *MergeQueueService) Add(ctx context.Context, repo *model.Repository, pr 
 	if err != nil {
 		return nil, err
 	}
+	head := p.top().head.String()
+	if ask.HeadSHA != "" && ask.HeadSHA != head {
+		return nil, &MergeRefusal{MergeRaced, "the pull request has new commits: reload the page and look at them first"}
+	}
 	for _, step := range []func(context.Context, *mergePlan) error{merge.judgeMembers, merge.describe, merge.judgeContent} {
 		if err := step(ctx, p); err != nil {
 			return nil, err
@@ -103,7 +110,7 @@ func (s *MergeQueueService) Add(ctx context.Context, repo *model.Repository, pr 
 	if err := s.svc.Code.TryStack(ctx, FullView(repo), p.base, p.tip, ask.Strategy, autoMergeAuthor, p.merges); err != nil {
 		return nil, p.mergeRefusalOf(err)
 	}
-	if ask.Auto {
+	if !ask.Approves || ask.HeadSHA == "" {
 		if err := s.runMayStart(ctx, repo, p); err != nil {
 			return nil, err
 		}
@@ -162,7 +169,7 @@ func (s *MergeQueueService) alreadyQueued(ctx context.Context, pr *model.PullReq
 	return &MergeRefusal{MergeBlocked, store.ErrAlreadyQueued.Error()}
 }
 
-// runMayStart refuses a fork's commit that nobody approved a Run of. Adding it by hand is that approval.
+// runMayStart refuses a fork's commit that nobody approved a Run of.
 func (s *MergeQueueService) runMayStart(ctx context.Context, repo *model.Repository, p *mergePlan) error {
 	untrusted, err := s.untrusted(ctx, repo, p)
 	if err != nil || !untrusted {
@@ -175,7 +182,7 @@ func (s *MergeQueueService) runMayStart(ctx context.Context, repo *model.Reposit
 		if approved, err := s.queue.RunApproved(ctx, m.pr.ID, m.head.String()); err != nil {
 			return err
 		} else if !approved {
-			return &MergeRefusal{MergeBlocked, "somebody with write access must approve a Run of this commit first, or add it to the merge queue"}
+			return &MergeRefusal{MergeBlocked, "somebody with write access must approve a Run of this commit first, or add it to the merge queue on its page"}
 		}
 	}
 	return nil

@@ -21,6 +21,7 @@ type addToQueueRequest struct {
 	MergeTitle     string `json:"merge_title"`
 	MergeMessage   string `json:"merge_message"`
 	PublishPrivate bool   `json:"publish_private"`
+	HeadSHA        string `json:"head_sha"`
 }
 
 type queuePullResponse struct {
@@ -121,7 +122,7 @@ func (h *Handler) AddToMergeQueue(w http.ResponseWriter, r *http.Request) {
 		}
 		req = addToQueueRequest{
 			MergeStrategy: r.PostFormValue("merge_strategy"), MergeTitle: r.PostFormValue("merge_title"), MergeMessage: r.PostFormValue("merge_message"),
-			PublishPrivate: r.PostFormValue("publish_private") == "true",
+			PublishPrivate: r.PostFormValue("publish_private") == "true", HeadSHA: r.PostFormValue("head_sha"),
 		}
 	} else if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
@@ -148,6 +149,8 @@ func (h *Handler) AddToMergeQueue(w http.ResponseWriter, r *http.Request) {
 	e, err := h.Services.MergeQueue.Add(r.Context(), repo, pr, service.QueueAsk{
 		Strategy: req.MergeStrategy, Message: message, Publish: service.PublishAnswer(req.PublishPrivate),
 		Actor: service.CloseActor{UserID: claims.UserID, Username: claims.Username, Targets: claims.Targets},
+		// No token may approve a fork's Run on the Run page either.
+		HeadSHA: req.HeadSHA, Approves: !claims.Scoped,
 	})
 	if err != nil {
 		h.mergeQueueError(w, r, err)

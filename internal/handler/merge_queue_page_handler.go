@@ -144,6 +144,12 @@ func (h *Handler) fillQueue(ctx context.Context, refs service.RefView, box *comp
 		q.Left = &components.LeftQueue{Reason: at.Left.Detail, At: at.Left.CreatedAt}
 	}
 	if box.CanWrite {
+		head, _, err := h.Services.Code.ResolveRef(ctx, refs, pull.HeadRef())
+		if err != nil {
+			warn("the head lookup failed; adding to the merge queue won't name a commit", err)
+		} else {
+			q.HeadSHA = head.Hash.String()
+		}
 		joining := []model.PullRequest{*pull}
 		if st != nil {
 			joining = st.Members[:st.Index(pull.ID)+1]

@@ -71,13 +71,13 @@ func TestMergeQueuePages(t *testing.T) {
 	readyPath := "/pulls/" + strconv.Itoa(numbers["ready"])
 	has("an empty queue on a pull request", page(readyPath, p.stranger), "Ready for the merge queue", " is empty")
 	forkPath := "/pulls/" + strconv.Itoa(m.number)
-	has("a fork's pull request", page(forkPath, p.stranger), "This runs code from a fork", m.first[:7])
+	has("a fork's pull request", page(forkPath, p.stranger), "This runs code from a fork", m.first[:7], `head_sha: &#34;`+m.first)
 
 	for _, e := range []struct {
 		number int
 		who    *http.Cookie
 	}{{numbers["first"], p.stranger}, {numbers["second"], p.stranger}, {m.number, p.stranger}, {hidden, p.invited}} {
-		p.want(p.send(http.MethodPost, p.api("/pulls/%d/queue", e.number), map[string]any{"merge_strategy": "squash", "publish_private": true}, e.who), http.StatusCreated, "add")
+		p.want(p.send(http.MethodPost, p.api("/pulls/%d/queue", e.number), map[string]any{"merge_strategy": "squash", "publish_private": true, "head_sha": p.pull(e.number).HeadSHA}, e.who), http.StatusCreated, "add")
 		testutil.WaitForBackground(t)
 	}
 	var tested string
