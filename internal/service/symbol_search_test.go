@@ -150,7 +150,8 @@ func TestSymbolSearch_StopsInTheDatabase(t *testing.T) {
 	}
 	for range 100 {
 		var running int
-		if err := tx.QueryRow(`SELECT count(*) FROM pg_stat_activity WHERE state = 'active' AND query LIKE '%names FROM symbol_files%' AND pid <> pg_backend_pid() AND datname = current_database()`).Scan(&running); err != nil {
+		// Not in tx: pg_stat_activity stays the same until a transaction ends.
+		if err := e.db.QueryRow(`SELECT count(*) FROM pg_stat_activity WHERE state = 'active' AND query LIKE '%names FROM symbol_files%' AND pid <> pg_backend_pid() AND datname = current_database()`).Scan(&running); err != nil {
 			t.Fatal(err)
 		}
 		if running == 0 {
