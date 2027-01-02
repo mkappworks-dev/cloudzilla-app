@@ -733,23 +733,24 @@ func (s *PullService) DisarmDisallowedAutoMerge(ctx context.Context, repoID int6
 				return err
 			}
 		}
-		if err := s.disarm(ctx, pr, actorID, actorName); err != nil {
+		off, err := s.disarm(ctx, pr, actorID, actorName)
+		if err != nil {
 			return err
 		}
-		if pr.AutoMergeBy != nil && *pr.AutoMergeBy != actorID {
+		if off && pr.AutoMergeBy != nil && *pr.AutoMergeBy != actorID {
 			s.notifyDisarmed(ctx, *repo, pr, actorID, actorName)
 		}
 	}
 	return nil
 }
 
-// disarm turns off an auto-merge whose method can't merge any more.
-func (s *PullService) disarm(ctx context.Context, pr *model.PullRequest, actorID int64, actorName string) error {
-	if err := s.pulls.SetAutoMerge(ctx, pr.ID, false, "", nil, nil, ""); err != nil {
-		return err
+// disarm turns off an auto-merge whose method can't merge any more. off is false when something else did it first.
+func (s *PullService) disarm(ctx context.Context, pr *model.PullRequest, actorID int64, actorName string) (off bool, err error) {
+	if off, err = s.pulls.DisarmStrategy(ctx, pr.ID, pr.AutoMergeStrategy); err != nil || !off {
+		return false, err
 	}
 	s.pullEvents.RecordBestEffort(ctx, pr, actorID, actorName, model.PullEventAutoMergeDisabled, model.AutoMergeOffMethodDisallowed)
-	return nil
+	return true, nil
 }
 
 // disarmOutrun turns auto-merge off when the fork's head isn't the commit that it is on for. actorID is who pushed, or 0.

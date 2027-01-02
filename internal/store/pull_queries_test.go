@@ -222,6 +222,27 @@ func TestPullStore_SetAutoMerge(t *testing.T) {
 	}
 }
 
+func TestPullStore_DisarmStrategyTellsOneCaller(t *testing.T) {
+	f := newPullFixture(t)
+	ctx := context.Background()
+	pr := f.create(t, "auto", "a", model.PRStateOpen)
+	if err := f.ps.SetAutoMerge(ctx, pr.ID, true, "ff", &f.otherID, nil, ""); err != nil {
+		t.Fatal(err)
+	}
+	for i, tc := range []struct {
+		strategy string
+		off      bool
+	}{{"squash", false}, {"ff", true}, {"ff", false}} {
+		if off, err := f.ps.DisarmStrategy(ctx, pr.ID, tc.strategy); err != nil || off != tc.off {
+			t.Errorf("call %d, %s: off = %t, %v", i, tc.strategy, off, err)
+		}
+	}
+	got, _ := f.ps.GetByID(ctx, pr.ID)
+	if got.AutoMergeEnabled || got.AutoMergeStrategy != "" || got.AutoMergeBy != nil {
+		t.Errorf("disarmed = %+v", got)
+	}
+}
+
 func TestPullStore_Lists(t *testing.T) {
 	f := newPullFixture(t)
 	ctx := context.Background()

@@ -451,7 +451,8 @@ func (s *MergeService) tryAutoMerge(owner, repoName string, pullID int64) {
 	rule, _, err := s.svc.MergeQueue.RuleFor(ctx, pr)
 	if err == nil && rule != nil && pr.AutoMergeStrategy == "ff" {
 		// Armed before the branch had a queue, and refused at every try from now on.
-		if err = s.svc.Pull.disarm(ctx, pr, actor.UserID, actor.Username); err == nil {
+		var off bool
+		if off, err = s.svc.Pull.disarm(ctx, pr, actor.UserID, actor.Username); off {
 			s.svc.Pull.notifyDisarmed(ctx, *repo, pr, actor.UserID, actor.Username)
 		}
 	} else if err == nil && rule != nil {
