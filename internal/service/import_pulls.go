@@ -29,6 +29,13 @@ func (r *recordImporter) addPull(ctx context.Context, it model.ImportItem, p sou
 			return r.problem(ctx, it, "One of its branches has a name that isn't valid here.")
 		}
 	}
+	if !p.merged && !p.closed {
+		if tip, err := r.s.repo.code.BranchTip(ctx, FullView(r.repo), p.base); err != nil {
+			return err
+		} else if tip.IsZero() {
+			return r.problem(ctx, it, "It is open, and its base isn't a branch here.")
+		}
+	}
 	if err := r.src.pullDetails(ctx, &p); err != nil && !sourceRefused(err) {
 		return err
 	}
