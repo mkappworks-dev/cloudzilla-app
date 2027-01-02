@@ -35,6 +35,9 @@ func (s *CodeService) openView(ctx context.Context, v RefView) (*gogit.Repositor
 		return nil, gogit.ErrRepositoryNotExists
 	}
 	repo, err := s.openRepo(ctx, v.repo.OwnerName, v.repo.Name)
+	if err == nil && v.pins != nil {
+		repo, err = gogit.Open(pinnedStorer{repo.Storer, v.pins}, nil)
+	}
 	if err != nil || v.limits == nil {
 		return repo, err
 	}

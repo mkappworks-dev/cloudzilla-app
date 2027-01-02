@@ -55,6 +55,7 @@ func (h *Handler) pagePull(w http.ResponseWriter, r *http.Request, conversation 
 	if !ok {
 		return
 	}
+	refs = refs.Pinned()
 
 	pull, err := h.Services.Pull.Get(r.Context(), owner, repoName, number, viewerOf(r))
 	if err != nil {

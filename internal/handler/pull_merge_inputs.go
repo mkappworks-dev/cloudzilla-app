@@ -277,8 +277,8 @@ func (h *Handler) memberMergeInputs(ctx context.Context, refs service.RefView, r
 	return box
 }
 
-// shownHeads returns the head commits of pull and of those below it in st, lowest first. Read them before anything else of
-// the page, so that a push meanwhile can't put a commit under the merge button that the rest of the page doesn't show.
+// shownHeads returns the head commits of pull and of those below it in st, lowest first. Pass a pinned view, so
+// that a push meanwhile can't put a commit under the merge button that the rest of the page doesn't show.
 func (h *Handler) shownHeads(ctx context.Context, refs service.RefView, pull *model.PullRequest, st *model.Stack) []string {
 	pulls := []model.PullRequest{*pull}
 	if st != nil {
