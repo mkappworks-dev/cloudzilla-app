@@ -2,7 +2,7 @@
 
 Created: 2027-01-02
 Category: enhancement
-Status: ready-for-agent
+Status: done
 
 Spec: [../spec.md](../spec.md)
 
@@ -12,5 +12,5 @@ Spec: [../spec.md](../spec.md)
 
 ## Acceptance criteria
 
-- [ ] The menus render as before
-- [ ] A test finds every listed anchor on its page
+- [x] The menus render as before
+- [x] A test finds every listed anchor on its page
