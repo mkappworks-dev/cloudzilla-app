@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.15.0](https://github.com/mkappworks-dev/cloudzilla-app/compare/v0.14.0...v0.15.0) (2027-01-02)
+
+
+### Features
+
+* **code:** show git notes and honour .gitattributes ([#563](https://github.com/mkappworks-dev/cloudzilla-app/issues/563)) ([27e8988](https://github.com/mkappworks-dev/cloudzilla-app/commit/27e8988ba3a18238ee876a9a2860c5a6e944701d))
+* **diffs:** expand context and the pull request diff controls on commit and compare diffs ([#559](https://github.com/mkappworks-dev/cloudzilla-app/issues/559)) ([4001bf7](https://github.com/mkappworks-dev/cloudzilla-app/commit/4001bf722f4df7b42c452126d723634347e2edbd))
+* **pulls:** let maintainers push to a fork pull request's branch ([#564](https://github.com/mkappworks-dev/cloudzilla-app/issues/564)) ([80de1b7](https://github.com/mkappworks-dev/cloudzilla-app/commit/80de1b79f9adf86cb3fd29b8dea09aa65b523cc0))
+* **pulls:** merge queue ([#569](https://github.com/mkappworks-dev/cloudzilla-app/issues/569)) ([4b4377b](https://github.com/mkappworks-dev/cloudzilla-app/commit/4b4377be60eeeb14cf25ecf3ba538c7f127e5884))
+* **pulls:** revert a merged pull request and cherry-pick a commit ([#562](https://github.com/mkappworks-dev/cloudzilla-app/issues/562)) ([308b202](https://github.com/mkappworks-dev/cloudzilla-app/commit/308b2024ec21aba04c9032670e5b538afe630f29))
+* **search:** find settings and sections from the search palette ([#567](https://github.com/mkappworks-dev/cloudzilla-app/issues/567)) ([c08ba7a](https://github.com/mkappworks-dev/cloudzilla-app/commit/c08ba7a9172bb0dac91623092e4eab245f195dda))
+
+
+### Bug Fixes
+
+* **ci:** list environments one per row ([#565](https://github.com/mkappworks-dev/cloudzilla-app/issues/565)) ([afac4f0](https://github.com/mkappworks-dev/cloudzilla-app/commit/afac4f05029da5a779434b7fc651440648dc0419))
+* **pulls:** keep auto-merge to heads that are branches ([#573](https://github.com/mkappworks-dev/cloudzilla-app/issues/573)) ([8299965](https://github.com/mkappworks-dev/cloudzilla-app/commit/829996542db76cacc3c60d054dfc545a06142acc))
+* **pulls:** merge only the commits that the page shows ([#574](https://github.com/mkappworks-dev/cloudzilla-app/issues/574)) ([52f29af](https://github.com/mkappworks-dev/cloudzilla-app/commit/52f29af56a37f2373efee4b706fef462875fb9c5))
+* **pulls:** merge queue visibility and auto-merge rules ([#571](https://github.com/mkappworks-dev/cloudzilla-app/issues/571)) ([d630783](https://github.com/mkappworks-dev/cloudzilla-app/commit/d6307835a727d57b3ae49ee3ec3e1aa8ed4fa509))
+* **pulls:** require the head and base of a pull request to be branches ([#572](https://github.com/mkappworks-dev/cloudzilla-app/issues/572)) ([98c79a5](https://github.com/mkappworks-dev/cloudzilla-app/commit/98c79a523f4400cae3396148c2f5a8e61b2fef44))
+* **queue:** add only the commits that the page shows ([#575](https://github.com/mkappworks-dev/cloudzilla-app/issues/575)) ([3210517](https://github.com/mkappworks-dev/cloudzilla-app/commit/321051700550a0209d3f7e94ab046b63467613e1))
+* **server:** finish background work before shutdown closes the database ([#570](https://github.com/mkappworks-dev/cloudzilla-app/issues/570)) ([8ac500e](https://github.com/mkappworks-dev/cloudzilla-app/commit/8ac500e6ae8f9a4a4e22e1a68e5ad24f227d4d56))
+
+
+### Technical
+
+* **deps:** update Go modules, htmx, CodeMirror and CI tools ([#558](https://github.com/mkappworks-dev/cloudzilla-app/issues/558)) ([0703995](https://github.com/mkappworks-dev/cloudzilla-app/commit/0703995a5e2b2b7c5f353e0af7b8f797aab271b7))
+* **deps:** update Tailwind to v4.3.5 in the image and CI ([#561](https://github.com/mkappworks-dev/cloudzilla-app/issues/561)) ([b719f34](https://github.com/mkappworks-dev/cloudzilla-app/commit/b719f34c55e31c8cfb280b9f209d9322fe1a8492))
+* **tests:** wait for all work after a merge before deleting the repository ([#568](https://github.com/mkappworks-dev/cloudzilla-app/issues/568)) ([4f7627b](https://github.com/mkappworks-dev/cloudzilla-app/commit/4f7627b6a39c54e67016f50012d9f79df98eeff6))
+
+
+### Documentation
+
+* **roadmap:** plan security advisories and common forge features for v0.16.0 to v0.18.0 ([#566](https://github.com/mkappworks-dev/cloudzilla-app/issues/566)) ([77e01e7](https://github.com/mkappworks-dev/cloudzilla-app/commit/77e01e78d29e3b510408992d97aa9ac40fecca06))
+
 ## [0.14.0](https://github.com/mkappworks-dev/cloudzilla-app/compare/v0.13.0...v0.14.0) (2027-01-01)
 
 
