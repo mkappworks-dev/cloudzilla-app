@@ -1,4 +1,4 @@
-# 45. Git: shallow and partial clones
+# 25. Git: shallow and partial clones
 
 | Field      | Value                                   |
 | ---------- | --------------------------------------- |

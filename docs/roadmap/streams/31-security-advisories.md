@@ -1,4 +1,4 @@
-# 43. Security: security policy and advisories
+# 31. Security: security policy and advisories
 
 | Field      | Value                                                                       |
 | ---------- | --------------------------------------------------------------------------- |

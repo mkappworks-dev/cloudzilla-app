@@ -1,4 +1,4 @@
-# 46. Repositories: everyday tools
+# 26. Repositories: everyday tools
 
 | Field      | Value                                                                     |
 | ---------- | ------------------------------------------------------------------------- |

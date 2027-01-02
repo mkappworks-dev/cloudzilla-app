@@ -1,4 +1,4 @@
-# 48. CI: GitHub Actions support
+# 28. CI: GitHub Actions support
 
 | Field      | Value                                                                      |
 | ---------- | -------------------------------------------------------------------------- |
@@ -26,7 +26,7 @@ Part of the [roadmap](../README.md). Read its "How to use" and "Parallel work" s
 
 ## Watch for
 
-- This stream goes first in v0.17.0. Many scanners whose results 25 shows are distributed as Actions.
+- This stream goes first in v0.17.0. Many scanners whose results 29 shows are distributed as Actions.
 - Jobs will run more third-party code. ADR 0015 still applies: the Job is the boundary, and the server resolves Actions.
   An Action of another owner needs a full commit SHA. Update the ADR's "Composite only" point in the same PR.
 - `pull_request_target` is not part of this stream, as the [roadmap](../README.md#releases-and-streams) says. Container

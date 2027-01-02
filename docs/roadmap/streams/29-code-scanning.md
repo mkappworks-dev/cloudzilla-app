@@ -1,4 +1,4 @@
-# 25. Security: code scanning
+# 29. Security: code scanning
 
 | Field      | Value                                                     |
 | ---------- | --------------------------------------------------------- |

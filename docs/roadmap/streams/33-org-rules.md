@@ -1,4 +1,4 @@
-# 49. Organizations: shared rules and limited tokens
+# 33. Organizations: shared rules and limited tokens
 
 | Field      | Value                                                                                     |
 | ---------- | ----------------------------------------------------------------------------------------- |

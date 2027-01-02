@@ -1,9 +1,9 @@
-# 50. CI: sign-in to cloud providers
+# 37. CI: sign-in to cloud providers
 
 | Field      | Value                                                                 |
 | ---------- | --------------------------------------------------------------------- |
 | Status     | `ready-for-agent`                                                     |
-| Blocked by | [48](./48-actions-compat.md)                                          |
+| Blocked by | [28](./28-actions-compat.md)                                          |
 | Release    | v0.18.0                                                               |
 | Effort     | M                                                                     |
 | Branch     | `feat/ci-oidc`                                                        |
@@ -27,7 +27,7 @@ Part of the [roadmap](../README.md). Read its "How to use" and "Parallel work" s
 
 ## Watch for
 
-- This stream waits for 48, because the cloud providers' login steps are mostly Node actions.
+- This stream waits for 28, because the cloud providers' login steps are mostly Node actions.
 - A cloud provider usually has to reach the instance over the internet to fetch the keys. Say so in the docs. Say also
   what an instance behind a firewall can do.
 - A fork's Run never gets a token, not even an approved one. Any other Job gets one only when it asks with
