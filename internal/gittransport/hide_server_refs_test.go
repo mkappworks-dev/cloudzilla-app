@@ -15,7 +15,7 @@ import (
 func TestAdvertisement_HidesServerRefs(t *testing.T) {
 	repo := testutil.InitBareRepo(t, t.TempDir())
 	c := testutil.WriteCommit(t, repo.Storer, "c")
-	for _, name := range []string{"refs/heads/main", "refs/pull/1/head", "refs/queue/1"} {
+	for _, name := range []string{"refs/heads/main", "refs/pull/1/head", "refs/queue"} {
 		if err := repo.Storer.SetReference(plumbing.NewHashReference(plumbing.ReferenceName(name), c)); err != nil {
 			t.Fatal(err)
 		}
@@ -47,7 +47,7 @@ func TestAdvertisement_HidesServerRefs(t *testing.T) {
 		if _, ok := adv.References["refs/heads/main"]; !ok {
 			t.Errorf("%s: refs/heads/main must be advertised", name)
 		}
-		for _, hidden := range []string{"refs/pull/1/head", "refs/queue/1"} {
+		for _, hidden := range []string{"refs/pull/1/head", "refs/queue"} {
 			if _, ok := adv.References[hidden]; ok {
 				t.Errorf("%s: %s must not be advertised", name, hidden)
 			}

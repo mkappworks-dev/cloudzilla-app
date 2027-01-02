@@ -2,10 +2,13 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log/slog"
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 
 	gogit "github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
@@ -115,9 +118,29 @@ func (s *CodeService) SetQueueRef(ctx context.Context, v RefView, number int, co
 	if commit.IsZero() {
 		return repo.Storer.RemoveReference(QueueRef(number))
 	}
-	return repo.Storer.SetReference(plumbing.NewHashReference(QueueRef(number), commit))
+	return setServerRef(repo, QueueRef(number), commit)
 }
 
 func setPullHeadRef(repo *gogit.Repository, number int, commit plumbing.Hash) error {
-	return repo.Storer.SetReference(plumbing.NewHashReference(PullHeadRef(number), commit))
+	return setServerRef(repo, PullHeadRef(number), commit)
+}
+
+// setServerRef makes room for name when somebody pushed a ref with the name of its folder, which was once allowed.
+func setServerRef(repo *gogit.Repository, name plumbing.ReferenceName, commit plumbing.Hash) error {
+	ref := plumbing.NewHashReference(name, commit)
+	err := repo.Storer.SetReference(ref)
+	if err == nil {
+		return nil
+	}
+	parts := strings.SplitN(name.String(), "/", 3)
+	folder := plumbing.ReferenceName(parts[0] + "/" + parts[1])
+	blocker, lookup := repo.Storer.Reference(folder)
+	if lookup != nil {
+		return err
+	}
+	if rerr := repo.Storer.RemoveReference(folder); rerr != nil {
+		return errors.Join(err, rerr)
+	}
+	slog.Warn("removed a ref that was in the way of the server's own", "ref", folder, "commit", blocker.Hash())
+	return repo.Storer.SetReference(ref)
 }
