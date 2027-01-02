@@ -12,7 +12,7 @@ import (
 
 // A merge that doesn't come through MergeService goes past the merge queue, the rules and the side effects.
 func TestOnlyTheMergeServiceMovesABaseBranch(t *testing.T) {
-	moves := regexp.MustCompile(`\.(MergePullRequest|ThreeWayMergePullRequest|SquashMergePullRequest|RebaseMergePullRequest|MergeStack|LandBuilt|moveBase)\(`)
+	moves := regexp.MustCompile(`\.(MergePullRequest|ThreeWayMergePullRequest|SquashMergePullRequest|RebaseMergePullRequest|MergeStack|LandBuilt|landBuilt|moveBase)\(`)
 	allowed := []string{
 		"internal/service/merge_service.go", "internal/service/merge_stack.go", "internal/service/merge_queue_worker.go",
 		"internal/service/code_service_merge.go", "internal/service/code_service_stack.go",

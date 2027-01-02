@@ -157,6 +157,24 @@ func TestPullMerges_HeadMovedSinceCheck(t *testing.T) {
 	}
 }
 
+func TestLandBuilt_HeadMovedWhileBuilding(t *testing.T) {
+	r := newTipTestRepo(t)
+	v, ctx := FullViewOf(r.owner, r.name), context.Background()
+	members := []StackMergeMember{{Branch: "feature", Head: r.featureTip}}
+	built, err := r.svc.BuildStack(ctx, v, "main", r.mainTip, "squash", tipTestAuthor, members)
+	if err != nil {
+		t.Fatal(err)
+	}
+	setBranch(t, r.repo, "feature", r.featurePushed)
+
+	if err := r.svc.landBuilt(ctx, v, "main", r.mainTip, built, members); !errors.Is(err, errHeadLeft) {
+		t.Errorf("err = %v, want errHeadLeft", err)
+	}
+	if got := branchTip(t, r.repo, "main"); got != r.mainTip {
+		t.Errorf("main = %s, want it left at %s", got, r.mainTip)
+	}
+}
+
 func TestWikiEdits_PushLandsMidCommit(t *testing.T) {
 	tests := []struct {
 		name   string

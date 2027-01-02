@@ -228,9 +228,13 @@ func (c *Client) CreatePull(ctx context.Context, r Repo, p CreatePull) (Pull, er
 // ErrPublishUnconfirmed is a merge that would show private commits to more people.
 var ErrPublishUnconfirmed = errors.New("the merge shows private commits to more people")
 
-// The server's 403 for a pulls:write token only names the scope, so say why it is needed.
-func (c *Client) MergePull(ctx context.Context, r Repo, number int, strategy string, publish bool) (Pull, error) {
+// MergePull merges only headSHA unless it is empty. The server then refuses a pull request with others below it in its
+// Stack, because their heads aren't named. The server's 403 for a pulls:write token only names the scope, so say why it is needed.
+func (c *Client) MergePull(ctx context.Context, r Repo, number int, strategy, headSHA string, publish bool) (Pull, error) {
 	fields := map[string]any{"state": "merged", "merge_strategy": strategy}
+	if headSHA != "" {
+		fields["head_sha"], fields["stack_head_shas"] = headSHA, []string{}
+	}
 	if publish {
 		fields["publish_private"] = true
 	}
@@ -263,8 +267,8 @@ type QueueEntry struct {
 }
 
 // QueuePull adds a pull request to the merge queue of its base branch. An empty strategy leaves the choice to the server.
-func (c *Client) QueuePull(ctx context.Context, r Repo, number int, strategy string, publish bool) (QueueEntry, error) {
-	data, err := json.Marshal(map[string]any{"merge_strategy": strategy, "publish_private": publish})
+func (c *Client) QueuePull(ctx context.Context, r Repo, number int, strategy, headSHA string, publish bool) (QueueEntry, error) {
+	data, err := json.Marshal(map[string]any{"merge_strategy": strategy, "publish_private": publish, "head_sha": headSHA})
 	if err != nil {
 		return QueueEntry{}, err
 	}

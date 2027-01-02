@@ -262,6 +262,34 @@ func TestPRMergeStrategies(t *testing.T) {
 	}
 }
 
+func TestPRMergeMatchHeadCommit(t *testing.T) {
+	const mergePath, queuePath, sha = "PATCH /api/v1/repos/ada/demo/pulls/7", "POST /api/v1/repos/ada/demo/pulls/7/queue", "9c8e2a4f00000000000000000000000000000000"
+	h := mergeHarness(t, 200, pullJSON)
+	if err := h.run("pr", "merge", "7", "-R", "ada/demo", "--match-head-commit", sha); err != nil {
+		t.Fatal(err)
+	}
+	body := sent(t, h, mergePath)
+	if below, ok := body["stack_head_shas"].([]any); body["head_sha"] != sha || !ok || len(below) != 0 {
+		t.Errorf("body = %v, want the commit and no others below it", body)
+	}
+
+	h = mergeHarness(t, 200, pullJSON)
+	if err := h.run("pr", "merge", "7", "-R", "ada/demo"); err != nil {
+		t.Fatal(err)
+	}
+	if _, named := sent(t, h, mergePath)["head_sha"]; named {
+		t.Error("a commit that nobody named was sent")
+	}
+
+	h = newRepoHarness(t, routes{queuePath: reply(409, `{"error":"the pull request has new commits"}`)})
+	if err := h.run("pr", "merge", "7", "-R", "ada/demo", "--match-head-commit", sha); err == nil || !strings.Contains(err.Error(), "new commits") {
+		t.Errorf("err = %v", err)
+	}
+	if body := sent(t, h, queuePath); body["head_sha"] != sha {
+		t.Errorf("queue body = %v", body)
+	}
+}
+
 func TestPRMergeListsEveryMergedPull(t *testing.T) {
 	for resp, want := range map[string]string{
 		pullJSON: "Merged #7 into main (squash)\n",

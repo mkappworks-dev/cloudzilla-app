@@ -302,7 +302,7 @@ func (a *app) lsRemote(ctx context.Context, env, args []string) error {
 }
 
 func prMergeCmd(a *app) *cobra.Command {
-	var flag string
+	var flag, head string
 	var ff, merge, squash, rebase, publish bool
 	cmd := &cobra.Command{
 		Use:   "merge <number>",
@@ -339,7 +339,7 @@ func prMergeCmd(a *app) *cobra.Command {
 				return fmt.Errorf("merging #%d shows its private commits to everyone who can read the branch it merges into; add --publish to confirm", n)
 			}
 			// The queue comes first, because an administrator's merge would go past it.
-			queued, err := c.QueuePull(cmd.Context(), target, n, strategy, publish)
+			queued, err := c.QueuePull(cmd.Context(), target, n, strategy, head, publish)
 			if err == nil {
 				if a.jsonOut() {
 					return a.printJSON(queued.Raw)
@@ -355,7 +355,7 @@ func prMergeCmd(a *app) *cobra.Command {
 				return unconfirmed(err)
 			}
 			strategy = cmp.Or(strategy, "ff")
-			pull, err := c.MergePull(cmd.Context(), target, n, strategy, publish)
+			pull, err := c.MergePull(cmd.Context(), target, n, strategy, head, publish)
 			if err != nil {
 				return unconfirmed(err)
 			}
@@ -377,6 +377,7 @@ func prMergeCmd(a *app) *cobra.Command {
 	f.BoolVar(&squash, "squash", false, "squash the commits into one")
 	f.BoolVar(&rebase, "rebase", false, "replay the commits onto the base branch")
 	f.BoolVar(&publish, "publish", false, "confirm that a merge out of a private branch shows its commits to more people")
+	f.StringVar(&head, "match-head-commit", "", "merge only if this full commit hash is still the head")
 	cmd.MarkFlagsMutuallyExclusive("ff", "merge", "squash", "rebase")
 	return cmd
 }

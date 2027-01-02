@@ -276,7 +276,7 @@ func TestMergePull_PushToHeadLandsAfterStatusCheck_ConflictAndStaysOpen(t *testi
 					`{"state":"merged","merge_strategy":"`+strategy+`"}`)
 			})
 
-			assertPushKept(t, rr, `{"error":"`+branchMovedMsg+`"}`+"\n", r.git, "feature", r.featurePushed)
+			assertPushKept(t, rr, `{"error":"the pull request `+headMovedMsg+`"}`+"\n", r.git, "feature", r.featurePushed)
 			if got := branchHash(t, r.git, "main"); got != r.mainTip {
 				t.Errorf("main = %s, want it left at %s", got, r.mainTip)
 			}

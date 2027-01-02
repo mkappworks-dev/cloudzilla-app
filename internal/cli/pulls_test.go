@@ -35,7 +35,7 @@ func TestMergePullTurnsScope403IntoRepoWriteAdvice(t *testing.T) {
 		w.Header().Set("WWW-Authenticate", `Bearer error="insufficient_scope", scope="repo:write"`)
 		w.WriteHeader(http.StatusForbidden)
 	})
-	_, err := c.MergePull(context.Background(), Repo{"ada", "demo"}, 7, "ff", false)
+	_, err := c.MergePull(context.Background(), Repo{"ada", "demo"}, 7, "ff", "", false)
 	var e *Error
 	if !errors.As(err, &e) || e.Status != 403 || !strings.Contains(e.Msg, "merging needs") {
 		t.Fatalf("err = %v", err)
@@ -47,7 +47,7 @@ func TestMergePullKeepsOtherForbiddenMessages(t *testing.T) {
 		w.WriteHeader(http.StatusForbidden)
 		_, _ = io.WriteString(w, `{"error":"repository is archived"}`)
 	})
-	_, err := c.MergePull(context.Background(), Repo{"ada", "demo"}, 7, "ff", false)
+	_, err := c.MergePull(context.Background(), Repo{"ada", "demo"}, 7, "ff", "", false)
 	if err == nil || !strings.Contains(err.Error(), "archived") {
 		t.Fatalf("err = %v", err)
 	}

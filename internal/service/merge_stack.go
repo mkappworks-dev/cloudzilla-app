@@ -17,6 +17,10 @@ func needsRestackMessage(pr *model.PullRequest) string {
 	return "needs a restack before it can merge: " + pr.RestackReason
 }
 
+func belowMovedMessage(pr *model.PullRequest) string {
+	return fmt.Sprintf("#%d, below this one, has new commits: reload the page and look at them first", pr.Number)
+}
+
 // stackMember is one pull request that a merge lands. pr is a copy based on the branch the merge lands on, so the merge
 // rules, closing keywords and default messages read that branch.
 type stackMember struct {
@@ -29,6 +33,7 @@ type stackMember struct {
 // mergeAsk is how somebody wants a pull request merged.
 type mergeAsk struct {
 	strategy, message string
+	seen              SeenHeads
 	actor             CloseActor
 	// auto is a merge nobody asks for now, whose content is judged as nobody's.
 	auto bool
@@ -130,6 +135,9 @@ func (s *MergeService) plan(ctx context.Context, repo *model.Repository, pr *mod
 		}
 		m.head = headCommit.Hash
 		p.merges[i] = StackMergeMember{Branch: m.pr.HeadRef(), Head: m.head, Recorded: plumbing.NewHash(m.pr.StackBaseSHA)}
+	}
+	if err := ask.seen.refusal(p.members); err != nil {
+		return nil, err
 	}
 	p.bases, err = s.svc.Code.StackBases(ctx, FullView(repo), p.tip, p.merges)
 	var failed *StackMergeError
@@ -263,6 +271,11 @@ func (p *mergePlan) mergeRefusalOf(err error) error {
 		return nil
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 		return err
+	case errors.Is(err, errHeadLeft):
+		if errors.As(err, &failed) && failed.Index < len(p.members)-1 {
+			return &MergeRefusal{MergeRaced, belowMovedMessage(&p.members[failed.Index].pr)}
+		}
+		return &MergeRefusal{MergeRaced, ErrHeadMoved.Error()}
 	case errors.Is(err, ErrRefMoved):
 		return &MergeRefusal{MergeRaced, MergeRacedMessage}
 	case errors.Is(err, ErrPublishUnconfirmed):

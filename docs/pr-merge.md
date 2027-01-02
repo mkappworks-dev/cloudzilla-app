@@ -175,8 +175,8 @@ The merge box offers the strategies `CodeService.Mergeability` allows. A click s
 HTMX callers get `204`.
 
 A conflict, a missing branch or a [tree too large](./code-browser.md#large-trees) to merge is `422`. The answer is
-`409`, and the PR stays open, in two cases: a push moved the base branch during the merge, or a push moved the head
-branch since its statuses were checked (see below).
+`409`, and the PR stays open, in two cases: a push moved the base branch during the merge, or the head branch isn't at
+the expected commit any more (see below).
 
 **HTMX responses:** `UpdatePull` (merge, close, reopen, draft toggle, auto-merge) and `SubmitReview` answer an HTMX
 request with `204 No Content`. The page's `hx-on::after:request` stores a toast in `sessionStorage` and reloads. The
@@ -190,8 +190,19 @@ check, which only runs in receive-pack.
 
 The head branch gets the same guard. `UpdatePull` and `tryAutoMerge` resolve head to a commit and check that commit's
 required statuses with `BranchProtection.CheckMerge`. They then pass its hash to the merge method. If a push moved head
-since, the merge fails with `ErrRefMoved` instead of merging commits the required checks never saw. `UpdatePull` then
-answers 409, and auto-merge leaves the PR open.
+since, the merge fails instead of merging commits the required checks never saw. The head is read again right before the
+base branch moves. `UpdatePull` then answers 409 (`ErrHeadMoved`), and auto-merge leaves the PR open.
+
+**The commits that the page shows:** a merge from the page lands only the commits that the page showed (`SeenHeads`).
+
+- The merge button sends the head commit as `head_sha`. For a Stack it also sends the heads of the pull requests below,
+  lowest first, as `stack_head_shas`.
+- When one of them has moved, or other pull requests would merge, the answer is `409` and nothing merges. The message
+  asks the person to reload the page, which then shows the new commits.
+- This holds for every method, and for an administrator who merges past a rule or the merge queue.
+- When a restack is refused or not needed any more, only the merge box is replaced. Its button then names no commit, so
+  a merge needs a reload first.
+- A page request without `head_sha` is refused the same way. In the API both fields are optional.
 
 **One merge path:** `UpdatePull`, `tryAutoMerge` and the [merge queue](./merge-queue.md) all go through `MergeService`.
 Every merge, manual or automatic, therefore gets the same checks and side effects. Auto-merge acts as the user who armed
