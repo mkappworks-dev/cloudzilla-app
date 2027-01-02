@@ -267,8 +267,13 @@ type QueueEntry struct {
 }
 
 // QueuePull adds a pull request to the merge queue of its base branch. An empty strategy leaves the choice to the server.
+// It treats headSHA as MergePull does.
 func (c *Client) QueuePull(ctx context.Context, r Repo, number int, strategy, headSHA string, publish bool) (QueueEntry, error) {
-	data, err := json.Marshal(map[string]any{"merge_strategy": strategy, "publish_private": publish, "head_sha": headSHA})
+	fields := map[string]any{"merge_strategy": strategy, "publish_private": publish}
+	if headSHA != "" {
+		fields["head_sha"], fields["stack_head_shas"] = headSHA, []string{}
+	}
+	data, err := json.Marshal(fields)
 	if err != nil {
 		return QueueEntry{}, err
 	}

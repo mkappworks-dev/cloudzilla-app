@@ -128,17 +128,26 @@ func (s *MergeQueueService) StandingOf(ctx context.Context, v RefView, repo *mod
 }
 
 // ApprovesRun returns the first head among pulls that adding them by hand to the queue of branch approves a Run of, or "".
-func (s *MergeQueueService) ApprovesRun(ctx context.Context, repo *model.Repository, branch string, pulls []model.PullRequest) (string, error) {
+// It judges the commits of seen where that names one for each of pulls, and otherwise their heads now.
+func (s *MergeQueueService) ApprovesRun(ctx context.Context, repo *model.Repository, branch string, pulls []model.PullRequest, seen SeenHeads) (string, error) {
+	shown := append(slices.Clone(seen.Below), seen.Head)
+	if len(shown) != len(pulls) {
+		shown = make([]string, len(pulls))
+	}
 	var theirs []string
 	for i := range pulls {
-		head, _, err := s.svc.Code.ResolveRef(ctx, FullView(repo), pulls[i].HeadRef())
-		if err != nil {
-			return "", err
+		head := shown[i]
+		if head == "" {
+			commit, _, err := s.svc.Code.ResolveRef(ctx, FullView(repo), pulls[i].HeadRef())
+			if err != nil {
+				return "", err
+			}
+			head = commit.Hash.String()
 		}
-		if untrusted, err := s.bringsForkCode(ctx, repo, &pulls[i], head.Hash.String()); err != nil {
+		if untrusted, err := s.bringsForkCode(ctx, repo, &pulls[i], head); err != nil {
 			return "", err
 		} else if untrusted {
-			theirs = append(theirs, head.Hash.String())
+			theirs = append(theirs, head)
 		}
 	}
 	if len(theirs) == 0 {

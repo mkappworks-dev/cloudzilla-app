@@ -22,6 +22,8 @@ type addToQueueRequest struct {
 	MergeMessage   string `json:"merge_message"`
 	PublishPrivate bool   `json:"publish_private"`
 	HeadSHA        string `json:"head_sha"`
+	// The heads of those below it in its Stack, lowest first.
+	StackHeadSHAs []string `json:"stack_head_shas"`
 }
 
 type queuePullResponse struct {
@@ -122,7 +124,7 @@ func (h *Handler) AddToMergeQueue(w http.ResponseWriter, r *http.Request) {
 		}
 		req = addToQueueRequest{
 			MergeStrategy: r.PostFormValue("merge_strategy"), MergeTitle: r.PostFormValue("merge_title"), MergeMessage: r.PostFormValue("merge_message"),
-			PublishPrivate: r.PostFormValue("publish_private") == "true", HeadSHA: r.PostFormValue("head_sha"),
+			PublishPrivate: r.PostFormValue("publish_private") == "true", HeadSHA: r.PostFormValue("head_sha"), StackHeadSHAs: pageStackHeads(r),
 		}
 	} else if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
@@ -141,6 +143,10 @@ func (h *Handler) AddToMergeQueue(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnprocessableEntity, err.Error())
 		return
 	}
+	if htmx && req.HeadSHA == "" {
+		writeError(w, http.StatusConflict, service.ErrHeadMoved.Error())
+		return
+	}
 	_, branch, err := h.Services.MergeQueue.RuleFor(r.Context(), pr)
 	if err != nil {
 		h.mergeQueueError(w, r, err)
@@ -150,7 +156,7 @@ func (h *Handler) AddToMergeQueue(w http.ResponseWriter, r *http.Request) {
 		Strategy: req.MergeStrategy, Message: message, Publish: service.PublishAnswer(req.PublishPrivate),
 		Actor: service.CloseActor{UserID: claims.UserID, Username: claims.Username, Targets: claims.Targets},
 		// No token may approve a fork's Run on the Run page either.
-		HeadSHA: req.HeadSHA, Approves: !claims.Scoped,
+		Seen: service.SeenHeads{Head: req.HeadSHA, Below: req.StackHeadSHAs}, Approves: !claims.Scoped,
 	})
 	if err != nil {
 		h.mergeQueueError(w, r, err)

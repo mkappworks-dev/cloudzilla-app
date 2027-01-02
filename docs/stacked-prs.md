@@ -121,8 +121,8 @@ Its Stack section is a numbered rail of the members that would merge, lowest fir
 landing branch is shown on the lowest member that has it. A `409` or `422` from the Restack button re-renders the box
 with status 200, because htmx doesn't swap a 4xx.
 
-The merge button names the head of every member that would merge, and a push to any of them refuses the merge
-([pr-merge](./pr-merge.md#merge-flow)).
+The merge button and the queue button name the head of every member that would merge. A push to any of them refuses the
+merge, or adding to the [queue](./merge-queue.md) ([pr-merge](./pr-merge.md#merge-flow)).
 
 ## Approvals
 

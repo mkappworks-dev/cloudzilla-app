@@ -31,7 +31,7 @@ func (e *ciEnv) enqueue(pr *model.PullRequest) *model.MergeQueueEntry {
 	}
 	if _, err := e.svcs.MergeQueue.Add(testCtx, e.repo, fresh, service.QueueAsk{
 		Strategy: "squash", Actor: service.CloseActor{UserID: e.owner.id, Username: e.owner.name}, Publish: service.PublishAnswer(true),
-		HeadSHA: fresh.HeadSHA, Approves: true,
+		Seen: service.SeenHeads{Head: fresh.HeadSHA}, Approves: true,
 	}); err != nil {
 		e.t.Fatalf("add #%d: %v", pr.Number, err)
 	}
@@ -120,16 +120,21 @@ func TestMergeQueue_AForksEntryHasNoSecretsAndNobodyBesideIt(t *testing.T) {
 	e.requireQueue()
 	e.passed(e.forkSHA.String())
 	own := e.ownPull("own")
-	e.commit(e.repo, "main", map[string]string{"later.txt": "later"})
+	other := e.commit(e.repo, "main", map[string]string{"later.txt": "later"}).String()
 
 	for name, ask := range map[string]service.QueueAsk{
-		"a token's":                    {HeadSHA: e.forkSHA.String()},
+		"a token's":                    {Seen: service.SeenHeads{Head: e.forkSHA.String()}},
 		"one that names no commit":     {Approves: true},
-		"one that saw an older commit": {HeadSHA: strings.Repeat("1", 40), Approves: true},
+		"one that saw an older commit": {Seen: service.SeenHeads{Head: strings.Repeat("1", 40)}, Approves: true},
 	} {
 		ask.Strategy, ask.Actor, ask.Publish = "squash", service.CloseActor{UserID: e.owner.id, Username: e.owner.name}, service.PublishAnswer(true)
 		if _, err := e.svcs.MergeQueue.Add(testCtx, e.repo, e.pull, ask); err == nil {
 			t.Fatalf("%s request approved the fork's Run", name)
+		}
+	}
+	for seen, want := range map[string]string{"": e.forkSHA.String(), other: other} {
+		if head, err := e.svcs.MergeQueue.ApprovesRun(testCtx, e.repo, "main", []model.PullRequest{*e.pull}, service.SeenHeads{Head: seen}); err != nil || head != want {
+			t.Errorf("for a page that shows %q the dialog speaks of %q, %v; want %s", seen, head, err, want)
 		}
 	}
 	e.enqueue(e.pull)
@@ -243,7 +248,7 @@ func TestMergeQueue_AForkNeedsNoApprovalWhereNothingRuns(t *testing.T) {
 		testutil.WaitForBackground(t)
 		return err
 	}
-	if head, err := e.svcs.MergeQueue.ApprovesRun(testCtx, e.repo, "main", []model.PullRequest{*e.pull}); err != nil || head != "" {
+	if head, err := e.svcs.MergeQueue.ApprovesRun(testCtx, e.repo, "main", []model.PullRequest{*e.pull}, service.SeenHeads{}); err != nil || head != "" {
 		t.Errorf("the dialog would speak of %q, %v", head, err)
 	}
 	if err := add(); err != nil {

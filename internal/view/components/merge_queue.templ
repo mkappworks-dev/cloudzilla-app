@@ -64,8 +64,6 @@ type MergeQueueBox struct {
 	Left *LeftQueue
 	// CanSkip is whether the viewer may merge past the queue.
 	CanSkip bool
-	// HeadSHA is the head that the page shows, which adding names so that nobody adds a commit they haven't seen.
-	HeadSHA string
 	// ForkCommit is the commit from a fork that adding the pull request approves a Run of.
 	ForkCommit string
 }

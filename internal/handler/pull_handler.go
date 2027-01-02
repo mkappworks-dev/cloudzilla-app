@@ -197,6 +197,14 @@ func (h *Handler) pullOpened(ctx context.Context, refs service.RefView, repo *mo
 	})
 }
 
+// pageStackHeads is never nil: a page always says which pull requests below it would merge.
+func pageStackHeads(r *http.Request) []string {
+	if list := r.PostFormValue("stack_head_shas"); list != "" {
+		return strings.Split(list, ",")
+	}
+	return []string{}
+}
+
 func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 	claims, ok := middleware.ClaimsFromContext(r.Context())
 	if !ok {
@@ -235,10 +243,7 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		autoMergeAction = r.FormValue("auto_merge")
 		autoMergeStrategy = r.FormValue("auto_merge_strategy")
 		headSHA = r.FormValue("head_sha")
-		stackHeads = []string{}
-		if list := r.FormValue("stack_head_shas"); list != "" {
-			stackHeads = strings.Split(list, ",")
-		}
+		stackHeads = pageStackHeads(r)
 		publish = r.FormValue("publish_private") == "true"
 		if r.PostForm.Has("allow_maintainer_edits") {
 			h.setMaintainerEdits(w, r, claims, repo, number, r.PostForm.Get("allow_maintainer_edits") == "true")
@@ -405,8 +410,10 @@ func (h *Handler) UpdatePull(w http.ResponseWriter, r *http.Request) {
 		} else {
 			svcErr = h.Services.Pull.DisableAutoMerge(r.Context(), owner, repoName, number, claims.UserID, claims.Username)
 		}
-		if errors.Is(svcErr, service.ErrHeadMoved) {
-			writeError(w, http.StatusConflict, svcErr.Error())
+		// A redrawn merge box names no head.
+		unseen := errors.Is(svcErr, service.ErrHeadUnseen) && r.Header.Get("HX-Request") == "true"
+		if errors.Is(svcErr, service.ErrHeadMoved) || unseen {
+			writeError(w, http.StatusConflict, service.ErrHeadMoved.Error())
 			return
 		}
 		if svcErr != nil {

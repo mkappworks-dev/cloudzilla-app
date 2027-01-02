@@ -40,8 +40,8 @@ type QueueAsk struct {
 	// Publish answers for showing private commits to more people, now and again when the entry lands.
 	Publish PublishConsent
 	Auto    bool
-	// HeadSHA is the head that whoever asks has seen, or "". Approves has them approve Runs of it, as a fork's needs.
-	HeadSHA  string
+	Seen    SeenHeads
+	// Approves has whoever asks approve Runs of the head in Seen, as a fork's needs.
 	Approves bool
 }
 
@@ -94,7 +94,7 @@ func (s *MergeQueueService) Add(ctx context.Context, repo *model.Repository, pr 
 
 	merge := s.svc.Merge
 	p, err := merge.plan(ctx, repo, pr, mergeAsk{
-		strategy: ask.Strategy, message: ask.Message, actor: ask.Actor, auto: ask.Auto,
+		strategy: ask.Strategy, message: ask.Message, seen: ask.Seen, actor: ask.Actor, auto: ask.Auto,
 		by: MergeBy{UserID: userID, Strategy: ask.Strategy, Queued: true},
 	}, plumbing.ZeroHash)
 	if err != nil {
@@ -102,10 +102,6 @@ func (s *MergeQueueService) Add(ctx context.Context, repo *model.Repository, pr 
 	}
 	if err := p.readersSeeAllBelow(); err != nil {
 		return nil, err
-	}
-	head := p.top().head.String()
-	if ask.HeadSHA != "" && ask.HeadSHA != head {
-		return nil, &MergeRefusal{MergeRaced, ErrHeadMoved.Error()}
 	}
 	for _, step := range []func(context.Context, *mergePlan) error{merge.judgeMembers, merge.describe, merge.judgeContent} {
 		if err := step(ctx, p); err != nil {
@@ -115,7 +111,7 @@ func (s *MergeQueueService) Add(ctx context.Context, repo *model.Repository, pr 
 	if err := s.svc.Code.TryStack(ctx, FullView(repo), p.base, p.tip, ask.Strategy, autoMergeAuthor, p.merges); err != nil {
 		return nil, p.mergeRefusalOf(err)
 	}
-	runsApproved, err := s.runsApproved(ctx, repo, p, ask.Approves && ask.HeadSHA != "")
+	runsApproved, err := s.runsApproved(ctx, repo, p, ask.Approves && ask.Seen.Head != "")
 	if err != nil {
 		return nil, err
 	}
