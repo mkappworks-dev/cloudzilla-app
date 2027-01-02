@@ -14,6 +14,7 @@ import (
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/go-git/go-git/v5/plumbing/revlist"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/gitref"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/gittransport"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 )
@@ -102,33 +103,36 @@ func (s *CodeService) copyObjects(ctx context.Context, src, dst *gogit.Repositor
 }
 
 func (s *CodeService) SetPullHeadRef(ctx context.Context, v RefView, number int, commit plumbing.Hash) error {
-	repo, err := s.openView(ctx, v)
-	if err != nil {
-		return err
-	}
-	return setPullHeadRef(repo, number, commit)
+	return s.writeServerRef(ctx, v, PullHeadRef(number), commit)
 }
 
 // SetQueueRef removes the ref when commit is zero.
 func (s *CodeService) SetQueueRef(ctx context.Context, v RefView, number int, commit plumbing.Hash) error {
+	if !commit.IsZero() {
+		return s.writeServerRef(ctx, v, QueueRef(number), commit)
+	}
 	repo, err := s.openView(ctx, v)
 	if err != nil {
 		return err
 	}
-	if commit.IsZero() {
-		return repo.Storer.RemoveReference(QueueRef(number))
-	}
-	return setServerRef(repo, QueueRef(number), commit)
+	return repo.Storer.RemoveReference(QueueRef(number))
 }
 
-func setPullHeadRef(repo *gogit.Repository, number int, commit plumbing.Hash) error {
-	return setServerRef(repo, PullHeadRef(number), commit)
+func (s *CodeService) writeServerRef(ctx context.Context, v RefView, name plumbing.ReferenceName, commit plumbing.Hash) error {
+	repo, err := s.openView(ctx, v)
+	if err != nil {
+		return err
+	}
+	gitDir, err := s.repoPath(ctx, v.repo.OwnerName, v.repo.Name)
+	if err != nil {
+		return err
+	}
+	return setServerRef(repo, gitDir, name, commit)
 }
 
 // setServerRef makes room for name when somebody pushed a ref with the name of its folder, which was once allowed.
-func setServerRef(repo *gogit.Repository, name plumbing.ReferenceName, commit plumbing.Hash) error {
-	ref := plumbing.NewHashReference(name, commit)
-	err := repo.Storer.SetReference(ref)
+func setServerRef(repo *gogit.Repository, gitDir string, name plumbing.ReferenceName, commit plumbing.Hash) error {
+	err := gitref.Replace(gitDir, name, commit)
 	if err == nil {
 		return nil
 	}
@@ -142,5 +146,5 @@ func setServerRef(repo *gogit.Repository, name plumbing.ReferenceName, commit pl
 		return errors.Join(err, rerr)
 	}
 	slog.Warn("removed a ref that was in the way of the server's own", "ref", folder, "commit", blocker.Hash())
-	return repo.Storer.SetReference(ref)
+	return gitref.Replace(gitDir, name, commit)
 }

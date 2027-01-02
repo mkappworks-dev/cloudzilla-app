@@ -10,14 +10,15 @@ import (
 
 func TestSetServerRef_ARefWithTheNameOfTheFolderGivesWay(t *testing.T) {
 	for _, name := range []plumbing.ReferenceName{QueueRef(7), PullHeadRef(7)} {
-		repo := testutil.InitBareRepo(t, t.TempDir())
+		dir := t.TempDir()
+		repo := testutil.InitBareRepo(t, dir)
 		c := testutil.WriteCommit(t, repo.Storer, "c")
 		for _, folder := range []plumbing.ReferenceName{"refs/queue", "refs/pull"} {
 			if err := repo.Storer.SetReference(plumbing.NewHashReference(folder, c)); err != nil {
 				t.Fatal(err)
 			}
 		}
-		if err := setServerRef(repo, name, c); err != nil {
+		if err := setServerRef(repo, dir, name, c); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
 		if ref, err := repo.Reference(name, true); err != nil || ref.Hash() != c {
