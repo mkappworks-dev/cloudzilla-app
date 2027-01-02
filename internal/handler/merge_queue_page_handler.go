@@ -154,7 +154,7 @@ func (h *Handler) fillQueue(ctx context.Context, refs service.RefView, box *comp
 		if st != nil {
 			joining = st.Members[:st.Index(pull.ID)+1]
 		}
-		if q.ForkCommit, err = h.Services.MergeQueue.ApprovesRun(ctx, repo, joining); err != nil {
+		if q.ForkCommit, err = h.Services.MergeQueue.ApprovesRun(ctx, repo, at.Branch, joining); err != nil {
 			warn("looking for commits from a fork failed; the merge box won't say that adding approves a Run", err)
 		}
 	}

@@ -270,8 +270,10 @@ func (c *Client) QueuePull(ctx context.Context, r Repo, number int, strategy str
 	}
 	resp, err := c.Do(ctx, "POST", pullPath(r, number)+"/queue", bytes.NewReader(data), jsonHeader)
 	var e *Error
-	// A server from before the merge queue has no such route. For a missing pull request the merge says so.
-	if errors.As(err, &e) && (e.Status == http.StatusNotFound || strings.Contains(e.Msg, "has no merge queue")) {
+	// A server from before the merge queue has no such route, and a workflow token may not use it. For a missing pull
+	// request the merge says so, and it refuses a branch that has a queue.
+	if errors.As(err, &e) && (e.Status == http.StatusNotFound || strings.Contains(e.Msg, "has no merge queue") ||
+		strings.Contains(e.Msg, "workflow token can't use this route")) {
 		return QueueEntry{}, ErrNoMergeQueue
 	}
 	if err != nil {

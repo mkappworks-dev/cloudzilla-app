@@ -231,6 +231,7 @@ templ branchRuleDialog(owner, repoName string, rule *model.BranchProtection) {
 								"min":              "1",
 								"max":              strconv.Itoa(model.MaxMergeQueueBuilds),
 								"aria-describedby": id + "-queue-builds-help",
+								"x-bind:disabled":  "!queue",
 								"class":            "max-w-32",
 							})
 							<p id={ id + "-queue-builds-help" } class="text-xs text-muted-foreground">More is faster, and costs more Runs when a pull request fails.</p>
@@ -246,6 +247,7 @@ templ branchRuleDialog(owner, repoName string, rule *model.BranchProtection) {
 									"min":              strconv.Itoa(model.MinMergeQueueTimeoutMinutes),
 									"max":              strconv.Itoa(model.MaxMergeQueueTimeoutMinutes),
 									"aria-describedby": id + "-queue-timeout-help",
+									"x-bind:disabled":  "!queue",
 									"class":            "max-w-32",
 								})
 								<span class="text-sm text-muted-foreground">minutes</span>

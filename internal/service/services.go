@@ -422,10 +422,9 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 	svc.InviteList.WithMergeQueue(svc.MergeQueue)
 	pullEventSvc.WithMergeQueue(svc.MergeQueue)
 	pushSvc.WithMergeQueue(svc.MergeQueue)
-	workflowRunSvc.WithChecksChanged(func(repoID int64, sha string, passed bool) {
+	workflowRunSvc.WithChecksChanged(func(repoID int64, sha string, result checksResult) {
 		svc.MergeQueue.Wake(repoID)
-		// Without a required check, a failed Run would otherwise merge the pull request.
-		if !passed {
+		if result == checksUnread {
 			return
 		}
 		concurrency.Go("auto_merge.run", func() {
@@ -434,7 +433,7 @@ func New(stores *store.Stores, cfg *config.Config) *Services {
 				slog.Warn("auto-merge: repo lookup after a run failed", "repo_id", repoID, "error", err)
 				return
 			}
-			svc.Merge.ChecksChanged(repo.OwnerName, repo.Name, sha)
+			svc.Merge.ChecksChanged(repo.OwnerName, repo.Name, sha, result == checksFailed)
 		})
 	})
 	return svc

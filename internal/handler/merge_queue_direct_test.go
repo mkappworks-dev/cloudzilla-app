@@ -35,6 +35,13 @@ func TestMergeQueue_RefusesDirectMerges(t *testing.T) {
 	}
 
 	testutil.Exec(t, f.db, `UPDATE branch_protections SET allow_admin_bypass = TRUE WHERE repo_id = $1`, f.id)
+	testutil.Exec(t, f.db, `UPDATE pull_requests SET is_draft = TRUE WHERE repo_id = $1`, f.id)
+	for _, number := range []int{1, 4} {
+		if code, body := f.patch(number, `{"state":"merged","merge_strategy":"squash"}`); code != http.StatusUnprocessableEntity {
+			t.Errorf("merge of the draft #%d = %d %s", number, code, body)
+		}
+	}
+	testutil.Exec(t, f.db, `UPDATE pull_requests SET is_draft = FALSE WHERE repo_id = $1`, f.id)
 	if code, body := f.patch(4, `{"state":"merged","merge_strategy":"squash"}`); code != http.StatusOK {
 		t.Fatalf("an administrator's merge = %d %s", code, body)
 	}

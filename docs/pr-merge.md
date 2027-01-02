@@ -196,10 +196,14 @@ answers 409, and auto-merge leaves the PR open.
 **One merge path:** `UpdatePull`, `tryAutoMerge` and the [merge queue](./merge-queue.md) all go through `MergeService`.
 Every merge, manual or automatic, therefore gets the same checks and side effects. Auto-merge acts as the user who armed
 it (`pull_requests.auto_merge_by`, set by `EnableAutoMerge`). The git author of its merge and squash commits is
-`auto-merge <auto-merge@localhost>`. `tryAutoMerge` disarms auto-merge instead of merging in two cases:
+`auto-merge <auto-merge@localhost>`. `tryAutoMerge` disarms auto-merge instead of merging in three cases:
 
 - No arming user is recorded, because it was armed before migration 102 or the user was deleted.
 - The arming user can no longer write the repo.
+- It is armed with fast-forward, and the base branch has got a [merge queue](./merge-queue.md).
+
+**After a failed Run** auto-merge still tries when the base branch's rule has required checks, because these decide. So
+an optional Job that fails doesn't stop it. Without required checks a failed Run leaves the pull request open.
 
 **Tree order:** those commits write their trees through `writeTree`, which sorts entries the way git does. A directory
 compares as its name plus `/`, so `docs.md` comes before `docs/`. go-git refuses to encode a tree in any other order

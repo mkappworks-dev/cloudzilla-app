@@ -147,12 +147,24 @@ func (s *MergeService) plan(ctx context.Context, repo *model.Repository, pr *mod
 
 func (s *MergeService) judgeMembers(ctx context.Context, p *mergePlan) error {
 	for i := range p.members {
-		reason, err := s.stackMemberRefusal(ctx, p.repo, &p.members[i], p.ask.by)
+		reason, err := s.notReady(ctx, &p.members[i].pr)
 		if err != nil {
 			return err
 		}
 		if reason != "" {
 			return p.refuse(i, reason)
+		}
+	}
+	// Both below write an administrator's bypass to the audit log, so they come after what can refuse anybody.
+	if !p.ask.by.Queued {
+		if err := s.checkDirect(ctx, p.repo, p.base, p.ask.actor, p.ask.auto); err != nil {
+			return err
+		}
+	}
+	for i := range p.members {
+		m := &p.members[i]
+		if err := s.svc.BranchProtection.CheckMerge(ctx, p.repo.ID, &m.pr, m.head.String(), p.ask.by); err != nil {
+			return p.refuse(i, "merge blocked: "+err.Error())
 		}
 	}
 	return nil
@@ -343,25 +355,22 @@ func (s *MergeService) finish(ctx context.Context, p *mergePlan, landed []StackM
 	return last, nil
 }
 
-// stackMemberRefusal is why m can't merge, empty when it can. The error is a failed lookup.
-func (s *MergeService) stackMemberRefusal(ctx context.Context, repo *model.Repository, m *stackMember, by MergeBy) (string, error) {
+// notReady is why pr can't merge whatever its branch rule says, empty when it can. The error is a failed lookup.
+func (s *MergeService) notReady(ctx context.Context, pr *model.PullRequest) (string, error) {
 	switch {
-	case m.pr.State != model.PRStateOpen:
+	case pr.State != model.PRStateOpen:
 		return "only an open pull request can be merged", nil
-	case m.pr.IsDraft:
+	case pr.IsDraft:
 		return "cannot merge a draft pull request", nil
-	case m.pr.NeedsRestack:
-		return needsRestackMessage(&m.pr), nil
+	case pr.NeedsRestack:
+		return needsRestackMessage(pr), nil
 	}
-	ok, reason, err := s.svc.PullReview.CanMerge(ctx, m.pr.ID)
+	ok, reason, err := s.svc.PullReview.CanMerge(ctx, pr.ID)
 	if err != nil {
 		return "", fmt.Errorf("read reviews: %w", err)
 	}
 	if !ok {
 		return "merge blocked: " + reason, nil
-	}
-	if err := s.svc.BranchProtection.CheckMerge(ctx, repo.ID, &m.pr, m.head.String(), by); err != nil {
-		return "merge blocked: " + err.Error(), nil
 	}
 	return "", nil
 }
@@ -400,7 +409,8 @@ func (s *MergeService) AutoAfter(owner, repoName string, pullID int64) {
 }
 
 // ChecksChanged tries auto-merge on every armed pull request that merges the commit sha, whose checks have a new result.
-func (s *MergeService) ChecksChanged(owner, repoName, sha string) {
+// After a failure it tries only where a rule names the checks that count, because nothing else would stop the merge.
+func (s *MergeService) ChecksChanged(owner, repoName, sha string, failed bool) {
 	ctx := context.Background()
 	open, err := s.svc.Pull.ListOpen(ctx, owner, repoName)
 	if err != nil {
@@ -411,8 +421,19 @@ func (s *MergeService) ChecksChanged(owner, repoName, sha string) {
 			continue
 		}
 		// The list doesn't say that a head is in a fork.
-		if pr, err := s.svc.Pull.GetByID(ctx, listed.ID); err == nil && s.mergesHead(ctx, owner, repoName, pr, sha) {
-			s.tryAutoMerge(owner, repoName, pr.ID)
+		pr, err := s.svc.Pull.GetByID(ctx, listed.ID)
+		if err != nil || !s.mergesHead(ctx, owner, repoName, pr, sha) || failed && !s.hasRequiredChecks(ctx, pr) {
+			continue
 		}
+		s.tryAutoMerge(owner, repoName, pr.ID)
 	}
+}
+
+func (s *MergeService) hasRequiredChecks(ctx context.Context, pr *model.PullRequest) bool {
+	base, err := s.landsOn(ctx, pr)
+	if err != nil {
+		return false
+	}
+	rule, err := s.svc.BranchProtection.protections.MatchForBranch(ctx, pr.RepoID, base)
+	return err == nil && rule != nil && len(rule.RequireStatusChecks) > 0
 }

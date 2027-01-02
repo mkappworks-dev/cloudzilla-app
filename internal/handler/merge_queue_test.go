@@ -586,3 +586,21 @@ func TestMergeQueue_AutoMergeJoinsOnce(t *testing.T) {
 		t.Error("it joined again by itself")
 	}
 }
+
+func TestMergeQueue_AnArmedFastForwardIsDisarmed(t *testing.T) {
+	f := newQueueFixture(t)
+	one := f.single(t, "one")
+	testutil.Exec(t, f.db, `UPDATE pull_requests SET auto_merge_enabled = TRUE, auto_merge_strategy = 'ff', auto_merge_by = $1 WHERE repo_id = $2 AND number = $3`, f.owner.id, f.id, one)
+	f.status(t, "one")
+	f.look(t)
+	if pr := f.pull(t, one); pr.AutoMergeEnabled || pr.State != model.PRStateOpen || f.entry(t, one) != nil {
+		t.Fatalf("pull request = %+v", pr)
+	}
+	if !slices.Contains(f.events(t, one), model.PullEventAutoMergeDisabled) {
+		t.Error("nothing in its Activity says so")
+	}
+	var told int
+	if err := f.db.QueryRow(`SELECT COUNT(*) FROM notifications WHERE user_id = $1 AND type = $2`, f.owner.id, model.NotifAutoMergeDisabled).Scan(&told); err != nil || told != 1 {
+		t.Errorf("notifications = %d, %v; want 1", told, err)
+	}
+}

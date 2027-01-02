@@ -49,9 +49,9 @@ func (s *MergeQueueStore) Add(ctx context.Context, repoID int64, branch string, 
 		targets = []string{}
 	}
 	if err := tx.QueryRowContext(ctx,
-		`INSERT INTO merge_queue_entries (queue_id, added_by, strategy, message, auto, targets, publish_to)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, state, created_at`,
-		e.QueueID, e.AddedBy, e.Strategy, e.Message, e.Auto, targets, e.PublishTo).Scan(&e.ID, &e.State, &e.CreatedAt); err != nil {
+		`INSERT INTO merge_queue_entries (queue_id, added_by, strategy, message, auto, targets, publish_to, runs_approved)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, state, created_at`,
+		e.QueueID, e.AddedBy, e.Strategy, e.Message, e.Auto, targets, e.PublishTo, e.RunsApproved).Scan(&e.ID, &e.State, &e.CreatedAt); err != nil {
 		return fmt.Errorf("merge queue add: %w", err)
 	}
 	for i, p := range e.Pulls {
@@ -129,7 +129,7 @@ func (s *MergeQueueStore) EntryOf(ctx context.Context, pullID int64) (*model.Mer
 
 func (s *MergeQueueStore) entries(ctx context.Context, where string, args ...any) ([]model.MergeQueueEntry, error) {
 	rows, err := s.db.QueryContext(ctx,
-		`SELECT e.id, e.queue_id, e.added_by, COALESCE(u.username, ''), e.created_at, e.strategy, e.message, e.auto, e.targets, e.publish_to,
+		`SELECT e.id, e.queue_id, e.added_by, COALESCE(u.username, ''), e.created_at, e.strategy, e.message, e.auto, e.targets, e.publish_to, e.runs_approved,
 		        e.state, e.note, e.base_sha, e.commit_sha, e.tested_sha, e.built_at,
 		        p.pull_id, pr.number, p.head_sha, p.base_sha, p.result_sha, p.message
 		 FROM merge_queue_entries e
@@ -146,7 +146,7 @@ func (s *MergeQueueStore) entries(ctx context.Context, where string, args ...any
 		var e model.MergeQueueEntry
 		var p model.MergeQueuePull
 		if err := rows.Scan(&e.ID, &e.QueueID, &e.AddedBy, &e.AddedByName, &e.CreatedAt, &e.Strategy, &e.Message, &e.Auto,
-			(*model.StringSlice)(&e.Targets), &e.PublishTo, &e.State, &e.Note, &e.BaseSHA, &e.CommitSHA, &e.TestedSHA, &e.BuiltAt,
+			(*model.StringSlice)(&e.Targets), &e.PublishTo, &e.RunsApproved, &e.State, &e.Note, &e.BaseSHA, &e.CommitSHA, &e.TestedSHA, &e.BuiltAt,
 			&p.PullID, &p.Number, &p.HeadSHA, &p.BaseSHA, &p.ResultSHA, &p.Message); err != nil {
 			return nil, fmt.Errorf("merge queue entries: %w", err)
 		}

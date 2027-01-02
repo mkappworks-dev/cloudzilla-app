@@ -48,7 +48,7 @@ type WorkflowRunService struct {
 	// Called after the commit.
 	onCompleted func(model.WorkflowRun)
 	// Called after the commit when a Run is done reporting on its commit.
-	onChecks func(repoID int64, sha string, passed bool)
+	onChecks func(repoID int64, sha string, result checksResult)
 	// Lets a test wait for OnPush, which AfterPush runs in the background.
 	pushDone func()
 	envs     *CIEnvironmentService
@@ -67,20 +67,37 @@ func (s *WorkflowRunService) WithCompleted(fn func(model.WorkflowRun)) *Workflow
 	return s
 }
 
-func (s *WorkflowRunService) WithChecksChanged(fn func(repoID int64, sha string, passed bool)) *WorkflowRunService {
+type checksResult int
+
+const (
+	checksPassed checksResult = iota
+	checksFailed
+	// checksUnread is for a fork's commit that perhaps nobody has read, which is no reason to merge.
+	checksUnread
+)
+
+func (s *WorkflowRunService) WithChecksChanged(fn func(repoID int64, sha string, result checksResult)) *WorkflowRunService {
 	s.onChecks = fn
 	return s
 }
 
-func (s *WorkflowRunService) checksChanged(tx *store.WorkflowRunTx, run *model.WorkflowRun, passed bool) {
+func (s *WorkflowRunService) checksChanged(tx *store.WorkflowRunTx, run *model.WorkflowRun, result checksResult) {
 	if s.onChecks != nil {
 		repoID, sha := run.RepoID, run.SHA
-		tx.AfterCommit(func() { s.onChecks(repoID, sha, passed) })
+		tx.AfterCommit(func() { s.onChecks(repoID, sha, result) })
 	}
 }
 
 func (s *WorkflowRunService) notifyCompleted(tx *store.WorkflowRunTx, run *model.WorkflowRun) {
-	s.checksChanged(tx, run, run.Status == model.CIStatusSuccess)
+	result := checksFailed
+	switch {
+	case run.Status == model.CIStatusSuccess:
+		result = checksPassed
+	case run.NoSecrets:
+		// It can fail before anybody has approved it.
+		result = checksUnread
+	}
+	s.checksChanged(tx, run, result)
 	if s.onCompleted == nil {
 		return
 	}

@@ -361,9 +361,9 @@ func New(services *service.Services, cfg *config.Config, frontend fs.FS) (http.H
 	r.With(authMW).Post("/{owner}/-/packages/relink", h.RelinkOwnerPackage)
 	r.With(optAuthMW).Get("/{owner}/{repo}/packages/generic/{name}/{version}/{filename}", h.DownloadGenericFile)
 	r.With(optAuthMW).Head("/{owner}/{repo}/packages/generic/{name}/{version}/{filename}", h.DownloadGenericFile)
+	r.With(optAuthMW).Get("/{owner}/{repo}/queue", h.PageMergeQueue)
 	if cfg.CI.Enabled {
 		r.With(optAuthMW).Get("/{owner}/{repo}/actions", h.PageActions)
-		r.With(optAuthMW).Get("/{owner}/{repo}/queue", h.PageMergeQueue)
 		r.With(optAuthMW).Get("/{owner}/{repo}/actions/environments", h.PageActionsEnvironments)
 		r.With(optAuthMW).Get("/{owner}/{repo}/actions/environments/{name}", h.PageActionsEnvironment)
 		r.With(optAuthMW).Get("/{owner}/{repo}/actions/runs/{number}", h.PageActionsRun)

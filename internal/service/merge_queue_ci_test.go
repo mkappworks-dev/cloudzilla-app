@@ -179,3 +179,109 @@ func TestMergeQueue_AutoMergeDoesNotApproveAForksRun(t *testing.T) {
 		t.Error("it didn't join after the approval")
 	}
 }
+
+const twoJobsWorkflow = "on: [merge_group, pull_request]\njobs:\n  test:\n    runs-on: linux\n    steps:\n      - run: make test\n  lint:\n    runs-on: linux\n    steps:\n      - run: make lint\n"
+
+func TestMergeQueue_LandingLetsOptionalJobsFinish(t *testing.T) {
+	e := newCIEnv(t, nil)
+	e.commit(e.repo, "main", map[string]string{"a.txt": "a"})
+	pr := e.ownPull("one")
+	e.commit(e.repo, "main", map[string]string{queuePath: twoJobsWorkflow})
+	e.requireQueue()
+	e.enqueue(pr)
+	run := e.queueRunOf(pr)
+	e.finish(*run, "test", model.CIStatusSuccess)
+	e.svcs.MergeQueue.Wake(e.repo.ID)
+	testutil.WaitForBackground(t)
+	if got, err := e.svcs.Pull.GetByID(testCtx, pr.ID); err != nil || got.State != model.PRStateMerged {
+		t.Fatalf("pull request = %+v, %v", got, err)
+	}
+	if got := e.run(run.Number).Status; got.Finished() {
+		t.Fatalf("its open Run = %s", got)
+	}
+	e.finish(*run, "lint", model.CIStatusSuccess)
+	if s, _ := e.status(run.SHA, "ci/lint"); s.State != model.CommitStatusSuccess {
+		t.Errorf("ci/lint on main = %+v", s)
+	}
+}
+
+func TestMergeQueue_AForkNeedsNoApprovalWhereNothingRuns(t *testing.T) {
+	e := newForkCIEnv(t)
+	e.waitForRuns(1)
+	e.requireQueue()
+	e.passed(e.forkSHA.String())
+	e.commit(e.repo, "main", map[string]string{"later.txt": "later"})
+	add := func() error {
+		_, err := e.svcs.MergeQueue.Add(testCtx, e.repo, e.pull, service.QueueAsk{
+			Strategy: "squash", Actor: service.CloseActor{UserID: e.owner.id, Username: e.owner.name}, Publish: service.PublishAnswer(true),
+		})
+		testutil.WaitForBackground(t)
+		return err
+	}
+	if head, err := e.svcs.MergeQueue.ApprovesRun(testCtx, e.repo, "main", []model.PullRequest{*e.pull}); err != nil || head != "" {
+		t.Errorf("the dialog would speak of %q, %v", head, err)
+	}
+	if err := add(); err != nil {
+		t.Fatal(err)
+	}
+	if e.entryOf(e.pull) == nil || e.queueRunOf(e.pull) != nil {
+		t.Fatalf("entry = %+v, run = %+v", e.entryOf(e.pull), e.queueRunOf(e.pull))
+	}
+
+	e.commit(e.repo, "main", map[string]string{queuePath: queueWorkflow})
+	e.svcs.MergeQueue.Wake(e.repo.ID)
+	testutil.WaitForBackground(t)
+	if e.entryOf(e.pull) != nil || e.queueRunOf(e.pull) != nil {
+		t.Error("a Workflow that came later ran the fork's code without an approval")
+	}
+	if err := add(); err == nil {
+		t.Error("it joined again without one")
+	}
+}
+
+func TestMergeQueue_AForksOwnQueueWorkflowNeedsAnApproval(t *testing.T) {
+	e := newForkCIEnv(t)
+	e.waitForRuns(1)
+	e.requireQueue()
+	head := e.commit(e.fork, "fix-x", map[string]string{queuePath: queueWorkflow})
+	if err := e.svcs.Pull.FollowForkHead(testCtx, e.pull, e.fork); err != nil {
+		t.Fatal(err)
+	}
+	e.passed(head.String())
+	if _, err := e.svcs.MergeQueue.Add(testCtx, e.repo, e.pull, service.QueueAsk{
+		Strategy: "squash", Actor: service.CloseActor{UserID: e.owner.id, Username: e.owner.name}, Publish: service.PublishAnswer(true),
+	}); err == nil || !strings.Contains(err.Error(), "approve a Run") {
+		t.Errorf("err = %v", err)
+	}
+}
+
+func TestAutoMerge_AnOptionalJobsFailureDoesNotStopIt(t *testing.T) {
+	for _, required := range []bool{true, false} {
+		e := newCIEnv(t, nil)
+		e.commit(e.repo, "main", map[string]string{ciPath: twoJobsWorkflow})
+		if required {
+			e.exec(`INSERT INTO branch_protections (repo_id, pattern, require_status_checks) VALUES ($1, 'main', '{ci/test}')`, e.repo.ID)
+		}
+		if err := e.svcs.Code.CreateBranch(testCtx, service.FullView(e.repo), "one", "main"); err != nil {
+			t.Fatal(err)
+		}
+		sha := e.commit(e.repo, "one", map[string]string{"one.txt": "one"})
+		pr := e.openPull("one")
+		pr.HeadSHA = sha.String()
+		e.svcs.WorkflowRun.OnPullRequest(testCtx, e.repo, e.repo, pr, "opened", e.owner.id)
+		if err := e.svcs.Pull.EnableAutoMerge(testCtx, e.repo.OwnerName, e.repo.Name, pr.Number, e.owner.id, "squash", nil); err != nil {
+			t.Fatal(err)
+		}
+		run := e.onlyRun()
+		e.finish(run, "test", model.CIStatusSuccess)
+		e.finish(run, "lint", model.CIStatusFailure)
+		testutil.WaitForBackground(t)
+		got, err := e.svcs.Pull.GetByID(testCtx, pr.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if merged := got.State == model.PRStateMerged; merged != required {
+			t.Errorf("with required checks %t: merged = %t", required, merged)
+		}
+	}
+}

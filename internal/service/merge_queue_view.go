@@ -5,7 +5,6 @@ import (
 	"errors"
 	"slices"
 
-	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/store"
 )
@@ -128,27 +127,31 @@ func (s *MergeQueueService) StandingOf(ctx context.Context, v RefView, repo *mod
 	return out, nil
 }
 
-// ApprovesRun returns the first head among pulls that adding them by hand approves a Run of, or "".
-func (s *MergeQueueService) ApprovesRun(ctx context.Context, repo *model.Repository, pulls []model.PullRequest) (string, error) {
-	if _, on, err := s.svc.WorkflowRun.eligible(ctx, repo); err != nil || !on {
-		return "", err
-	}
+// ApprovesRun returns the first head among pulls that adding them by hand to the queue of branch approves a Run of, or "".
+func (s *MergeQueueService) ApprovesRun(ctx context.Context, repo *model.Repository, branch string, pulls []model.PullRequest) (string, error) {
+	var theirs []string
 	for i := range pulls {
 		head, _, err := s.svc.Code.ResolveRef(ctx, FullView(repo), pulls[i].HeadRef())
 		if err != nil {
 			return "", err
 		}
-		theirs := pulls[i].CrossRepo
-		if !theirs {
-			if theirs, err = s.svc.Pull.pulls.IsMaintainerCommit(ctx, repo.ID, head.Hash.String()); err != nil {
-				return "", err
-			}
-		}
-		if theirs {
-			return head.Hash.String(), nil
+		if untrusted, err := s.bringsForkCode(ctx, repo, &pulls[i], head.Hash.String()); err != nil {
+			return "", err
+		} else if untrusted {
+			theirs = append(theirs, head.Hash.String())
 		}
 	}
-	return "", nil
+	if len(theirs) == 0 {
+		return "", nil
+	}
+	tip, _, err := s.svc.Code.ResolveRef(ctx, FullView(repo), branch)
+	if err != nil {
+		return "", err
+	}
+	if runs, err := s.startsRuns(ctx, repo, append(theirs, tip.Hash.String())...); err != nil || !runs {
+		return "", err
+	}
+	return theirs[0], nil
 }
 
 // Branches lists the branches with a queue that the viewer of v can see, the default branch first.
@@ -175,7 +178,6 @@ func (s *MergeQueueService) Branches(ctx context.Context, v RefView, repo *model
 	return out, nil
 }
 
-// Count is how many entries wait in the queues of branches.
 func (s *MergeQueueService) Count(ctx context.Context, repoID int64, branches []string) (int, error) {
 	return s.queue.Count(ctx, repoID, branches)
 }
@@ -188,8 +190,7 @@ func (s *MergeQueueService) Places(ctx context.Context, pullIDs []int64, viewer 
 // Untested reports whether no Workflow on branch runs for its queue, so that only external CI can report there. It
 // answers false when Workflows are off, where external CI is the only kind.
 func (s *MergeQueueService) Untested(ctx context.Context, repo *model.Repository, branch string) (bool, error) {
-	runs := s.svc.WorkflowRun
-	if _, on, err := runs.eligible(ctx, repo); err != nil || !on {
+	if _, on, err := s.svc.WorkflowRun.eligible(ctx, repo); err != nil || !on {
 		return false, err
 	}
 	tip, _, err := s.svc.Code.ResolveRef(ctx, FullView(repo), branch)
@@ -199,15 +200,6 @@ func (s *MergeQueueService) Untested(ctx context.Context, repo *model.Repository
 	if err != nil {
 		return false, err
 	}
-	files, err := s.svc.Code.WorkflowFilesAt(ctx, FullView(repo), tip.Hash.String())
-	if err != nil {
-		return false, err
-	}
-	for _, f := range files {
-		wf, _, perr := runs.parseHead(f.Path, f.Content, f.Err)
-		if perr == "" && wf.On.Matches(workflow.Event{Name: model.RunEventQueue, Action: "checks_requested"}) {
-			return false, nil
-		}
-	}
-	return true, nil
+	runs, err := s.startsRuns(ctx, repo, tip.Hash.String())
+	return !runs, err
 }

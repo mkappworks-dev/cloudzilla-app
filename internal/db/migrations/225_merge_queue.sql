@@ -24,6 +24,8 @@ CREATE TABLE IF NOT EXISTS merge_queue_entries (
     targets     TEXT[] NOT NULL DEFAULT '{}',
     -- The invite list that the person agreed to show private commits to, 0 for everybody, NULL for nobody.
     publish_to  BIGINT,
+    -- Whether somebody who can write read the commits of a fork in it, so that their Workflows may run.
+    runs_approved BOOLEAN NOT NULL DEFAULT FALSE,
     state       TEXT NOT NULL DEFAULT 'waiting' CHECK (state IN ('waiting', 'testing', 'landing')),
     -- Why the entry waits or is held, for the page.
     note        TEXT NOT NULL DEFAULT '',

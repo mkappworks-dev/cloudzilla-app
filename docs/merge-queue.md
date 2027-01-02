@@ -62,7 +62,8 @@ even for an admin who adds.
 - **Method:** a merge commit, a squash or a rebase, chosen for each pull request. A fast-forward isn't offered, because
   it stops fitting when anything else lands. With a merge commit, a head that already holds the base lands as it is.
 - **Auto-merge:** on a branch with a queue its button says **Add to queue when ready**. Once the pull request is ready,
-  it joins the queue and auto-merge turns off. So one that fails in the queue doesn't join again by itself.
+  it joins the queue and auto-merge turns off. So one that fails in the queue doesn't join again by itself. A queue
+  can't fast-forward, so auto-merge armed with that method before the branch had a queue turns off with a notification.
 - **Stacks:** a member joins with every member below it, as one entry. They land together or not at all. Members above
   stay open and are [restacked](./stacked-prs.md#after-a-merge) afterwards.
 - **Tokens:** adding and removing need `repo:write`. A [Workflow token](./ci.md#the-workflow-token) can't add.
@@ -127,6 +128,8 @@ The event is `merge_group`, GitHub's name, with the type `checks_requested`. It 
 - `ci.max_queued_runs_per_repo` never cancels these Runs, because that would fail an entry for no fault of its own.
 - **`concurrency` needs the ref in its group.** With a fixed group and `cancel-in-progress`, the Runs of two entries
   cancel each other. A cancelled Job counts as failed. Use `group: ${{ github.workflow }}-${{ github.ref }}`.
+- **An entry lands once its required checks pass.** Its other Jobs go on, and report on the commit that is now on the
+  branch. When an entry leaves without merging, its open Runs are cancelled.
 
 `refs/queue/<number>` exists while the entry has a queue commit. It is hidden like `refs/pull/` from clones, lists,
 mirrors, forks and search ([git-transport](./git-transport.md#after-a-push)). Nobody can push to it.
@@ -145,6 +148,8 @@ waiting, so somebody has to approve it before:
   first. When the head has moved since, the answer is `409` and nothing is added.
 - **Adding with a token**, and so with `cz`, approves nothing. Somebody must have approved a Run of the same head.
 - **Auto-merge** approves nothing either, so the pull request doesn't join before such an approval.
+- **No approval is needed** when no Workflow on the branch or in the change runs on `merge_group`. The entry leaves if
+  the branch gets such a Workflow later.
 - **An entry from this repository waits** until every fork's entry ahead has merged or left. So a fork's code never runs
   beside a secret, and no check fails for lack of one.
 

@@ -2,11 +2,13 @@ package router_test
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strconv"
 	"strings"
 	"testing"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/config"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/service"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/testutil"
@@ -148,5 +150,20 @@ func TestMergeQueuePlaces_EntryWithAHiddenMember(t *testing.T) {
 	}
 	if body := p.get(path, p.invited).Body.String(); !strings.Contains(body, "1st in the merge queue") {
 		t.Error("someone on the list doesn't read the place")
+	}
+}
+
+func TestMergeQueuePage_WithCIOff(t *testing.T) {
+	h, svc, db := newRouterWithCI(t, config.SMTPConfig{}, config.CIConfig{})
+	suffix := testutil.UniqueSuffix(t)
+	id, name := testutil.SeedUser(t, db, suffix), "testuser_"+suffix
+	repo, err := svc.Repo.Create(t.Context(), id, name, "demo", "", false, service.RepoInitOptions{AddREADME: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rr := httptest.NewRecorder()
+	h.ServeHTTP(rr, browserRequest(http.MethodGet, "/"+repo.OwnerName+"/demo/queue", superadminJWT(t, id, name), nil))
+	if rr.Code != http.StatusOK {
+		t.Errorf("status = %d", rr.Code)
 	}
 }

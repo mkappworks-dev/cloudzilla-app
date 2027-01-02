@@ -402,11 +402,13 @@ func TestPRMergeAddsToAMergeQueue(t *testing.T) {
 		t.Error("merged past a queue that refused it")
 	}
 
-	h = newRepoHarness(t, routes{
-		queuePath:                              reply(422, `{"error":"the base branch has no merge queue"}`),
-		"PATCH /api/v1/repos/ada/demo/pulls/7": reply(200, pullJSON),
-	})
-	if err := h.run("pr", "merge", "7", "-R", "ada/demo"); err != nil {
-		t.Errorf("without a queue: %v", err)
+	for name, answer := range map[string]func(http.ResponseWriter, *http.Request){
+		"no queue":         reply(422, `{"error":"the base branch has no merge queue"}`),
+		"a workflow token": reply(403, `{"error":"a workflow token can't use this route"}`),
+	} {
+		h = newRepoHarness(t, routes{queuePath: answer, "PATCH /api/v1/repos/ada/demo/pulls/7": reply(200, pullJSON)})
+		if err := h.run("pr", "merge", "7", "-R", "ada/demo"); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
 	}
 }

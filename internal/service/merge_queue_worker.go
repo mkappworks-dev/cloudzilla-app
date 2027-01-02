@@ -338,6 +338,14 @@ func (s *MergeQueueService) build(ctx context.Context, repo *model.Repository, r
 		return p.mergeRefusalOf(err)
 	}
 	commit, top := built[len(built)-1].Result, p.top()
+	// The branch can have got such a Workflow since the entry was added.
+	if e.untrusted && !e.RunsApproved {
+		if runs, err := s.startsRuns(ctx, repo, commit.String()); err != nil {
+			return err
+		} else if runs {
+			return errRunUnapproved
+		}
+	}
 	if err := s.svc.Code.SetQueueRef(ctx, FullView(repo), top.pr.Number, commit); err != nil {
 		return err
 	}
@@ -469,7 +477,8 @@ func (s *MergeQueueService) landed(ctx context.Context, p *mergePlan, e *model.M
 	if _, err := s.svc.Merge.finish(ctx, p, built); err != nil {
 		return err
 	}
-	s.cleanUp(ctx, p.repo, e)
+	// Its open Runs go on: the branch holds their commit now, and a cancelled one would leave a failed check on it.
+	s.dropRef(ctx, p.repo, e)
 	return s.queue.Landed(ctx, e.ID)
 }
 

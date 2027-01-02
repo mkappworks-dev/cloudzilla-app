@@ -2,7 +2,6 @@ package model
 
 import "time"
 
-// MergeQueue is the queue of one branch.
 type MergeQueue struct {
 	ID     int64
 	RepoID int64
@@ -41,8 +40,10 @@ type MergeQueueEntry struct {
 	Targets []string
 	// PublishTo is the invite list that the person agreed to show private commits to, 0 for everybody, nil for nobody.
 	PublishTo *int64
-	State     MergeQueueState
-	Note      string
+	// RunsApproved says that somebody who can write read the commits of a fork in it, so that their Workflows may run.
+	RunsApproved bool
+	State        MergeQueueState
+	Note         string
 	// BaseSHA is the commit that the queue commit CommitSHA was built on.
 	BaseSHA   string
 	CommitSHA string

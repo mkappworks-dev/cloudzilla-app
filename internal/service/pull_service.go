@@ -688,21 +688,34 @@ func (s *PullService) DisarmDisallowedAutoMerge(ctx context.Context, repoID int6
 		if err != nil {
 			return err
 		}
-		if err := s.pulls.SetAutoMerge(ctx, pr.ID, false, "", nil, nil); err != nil {
-			return err
-		}
-		s.pullEvents.RecordBestEffort(ctx, pr, actorID, actorName, model.PullEventAutoMergeDisabled, model.AutoMergeOffMethodDisallowed)
-		if s.notifs == nil || pr.AutoMergeBy == nil {
-			continue
-		}
 		if repo == nil {
 			if repo, err = s.repos.GetByID(ctx, repoID); err != nil {
 				return err
 			}
 		}
-		s.notifs.NotifyAutoMergeDisabled(context.WithoutCancel(ctx), *repo, *pr, actorID, actorName, *pr.AutoMergeBy)
+		if err := s.disarm(ctx, pr, actorID, actorName); err != nil {
+			return err
+		}
+		if pr.AutoMergeBy != nil && *pr.AutoMergeBy != actorID {
+			s.notifyDisarmed(ctx, *repo, pr, actorID, actorName)
+		}
 	}
 	return nil
+}
+
+// disarm turns off an auto-merge whose method can't merge any more.
+func (s *PullService) disarm(ctx context.Context, pr *model.PullRequest, actorID int64, actorName string) error {
+	if err := s.pulls.SetAutoMerge(ctx, pr.ID, false, "", nil, nil); err != nil {
+		return err
+	}
+	s.pullEvents.RecordBestEffort(ctx, pr, actorID, actorName, model.PullEventAutoMergeDisabled, model.AutoMergeOffMethodDisallowed)
+	return nil
+}
+
+func (s *PullService) notifyDisarmed(ctx context.Context, repo model.Repository, pr *model.PullRequest, actorID int64, actorName string) {
+	if s.notifs != nil && pr.AutoMergeBy != nil {
+		s.notifs.NotifyAutoMergeDisabled(context.WithoutCancel(ctx), repo, *pr, actorID, actorName, *pr.AutoMergeBy)
+	}
 }
 
 // ListOpen is for the server's own work: it returns every open pull request.

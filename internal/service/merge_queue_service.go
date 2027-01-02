@@ -11,6 +11,7 @@ import (
 
 	"github.com/go-git/go-git/v5/plumbing"
 
+	"github.com/mkappworks-dev/cloudzilla-app/internal/ci/workflow"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/concurrency"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/jobgrant"
 	"github.com/mkappworks-dev/cloudzilla-app/internal/model"
@@ -110,13 +111,13 @@ func (s *MergeQueueService) Add(ctx context.Context, repo *model.Repository, pr 
 	if err := s.svc.Code.TryStack(ctx, FullView(repo), p.base, p.tip, ask.Strategy, autoMergeAuthor, p.merges); err != nil {
 		return nil, p.mergeRefusalOf(err)
 	}
-	if !ask.Approves || ask.HeadSHA == "" {
-		if err := s.runMayStart(ctx, repo, p); err != nil {
-			return nil, err
-		}
+	runsApproved, err := s.runsApproved(ctx, repo, p, ask.Approves && ask.HeadSHA != "")
+	if err != nil {
+		return nil, err
 	}
 	e := &model.MergeQueueEntry{
 		AddedBy: &userID, AddedByName: ask.Actor.Username, Strategy: ask.Strategy, Message: ask.Message, Auto: ask.Auto, Targets: ask.Actor.Targets,
+		RunsApproved: runsApproved,
 	}
 	if e.PublishTo, err = merge.ShowsTo(ctx, repo, pr.Number, &userID); err != nil {
 		return nil, err
@@ -169,39 +170,77 @@ func (s *MergeQueueService) alreadyQueued(ctx context.Context, pr *model.PullReq
 	return &MergeRefusal{MergeBlocked, store.ErrAlreadyQueued.Error()}
 }
 
-// runMayStart refuses a fork's commit that nobody approved a Run of.
-func (s *MergeQueueService) runMayStart(ctx context.Context, repo *model.Repository, p *mergePlan) error {
-	untrusted, err := s.untrusted(ctx, repo, p)
-	if err != nil || !untrusted {
-		return err
-	}
-	if _, on, err := s.svc.WorkflowRun.eligible(ctx, repo); err != nil || !on {
-		return err
-	}
+var errRunUnapproved = &MergeRefusal{MergeBlocked, "somebody with write access must approve a Run of this commit first, or add it to the merge queue on its page"}
+
+// runsApproved reports whether somebody approved Runs of every fork's commit in p, as approving does for the head that the
+// person saw. It refuses a commit that has a Run and no approval. One that has none joins without, and build asks again.
+func (s *MergeQueueService) runsApproved(ctx context.Context, repo *model.Repository, p *mergePlan, approving bool) (bool, error) {
+	approved := true
+	var theirs []string
 	for _, m := range p.members {
-		if approved, err := s.queue.RunApproved(ctx, m.pr.ID, m.head.String()); err != nil {
-			return err
-		} else if !approved {
-			return &MergeRefusal{MergeBlocked, "somebody with write access must approve a Run of this commit first, or add it to the merge queue on its page"}
+		if untrusted, err := s.bringsForkCode(ctx, repo, &m.pr, m.head.String()); err != nil {
+			return false, err
+		} else if !untrusted {
+			continue
+		}
+		theirs = append(theirs, m.head.String())
+		ran, err := s.queue.RunApproved(ctx, m.pr.ID, m.head.String())
+		if err != nil {
+			return false, err
+		}
+		approved = approved && ran
+	}
+	if approved {
+		return true, nil
+	}
+	runs, err := s.startsRuns(ctx, repo, append(theirs, p.tip.String())...)
+	if err != nil || !runs {
+		return false, err
+	}
+	if !approving {
+		return false, errRunUnapproved
+	}
+	return true, nil
+}
+
+// startsRuns reports whether a Workflow in one of the commits runs for a merge queue.
+func (s *MergeQueueService) startsRuns(ctx context.Context, repo *model.Repository, commits ...string) (bool, error) {
+	runs := s.svc.WorkflowRun
+	if _, on, err := runs.eligible(ctx, repo); err != nil || !on {
+		return false, err
+	}
+	for _, sha := range commits {
+		files, err := s.svc.Code.WorkflowFilesAt(ctx, FullView(repo), sha)
+		if err != nil {
+			return false, err
+		}
+		for _, f := range files {
+			wf, _, perr := runs.parseHead(f.Path, f.Content, f.Err)
+			if perr == "" && wf.On.Matches(workflow.Event{Name: model.RunEventQueue, Action: "checks_requested"}) {
+				return true, nil
+			}
 		}
 	}
-	return nil
+	return false, nil
 }
 
 // untrusted reports whether p brings changes that nobody who writes to repo pushed.
 func (s *MergeQueueService) untrusted(ctx context.Context, repo *model.Repository, p *mergePlan) (bool, error) {
 	for _, m := range p.members {
-		if m.pr.CrossRepo {
-			return true, nil
-		}
-		if theirs, err := s.svc.Pull.pulls.IsMaintainerCommit(ctx, repo.ID, m.head.String()); err != nil || theirs {
+		if theirs, err := s.bringsForkCode(ctx, repo, &m.pr, m.head.String()); err != nil || theirs {
 			return theirs, err
 		}
 	}
 	return false, nil
 }
 
-// Remove takes the entry that holds pr out of its queue for actor.
+func (s *MergeQueueService) bringsForkCode(ctx context.Context, repo *model.Repository, pr *model.PullRequest, head string) (bool, error) {
+	if pr.CrossRepo {
+		return true, nil
+	}
+	return s.svc.Pull.pulls.IsMaintainerCommit(ctx, repo.ID, head)
+}
+
 func (s *MergeQueueService) Remove(ctx context.Context, repo *model.Repository, pr *model.PullRequest, actor CloseActor) error {
 	if !s.svc.Repo.CanWrite(ctx, repo, actor.UserID) {
 		return ErrForbidden
@@ -285,12 +324,17 @@ func (s *MergeQueueService) leave(ctx context.Context, repo *model.Repository, e
 
 // cleanUp removes what an entry leaves outside the database: its ref and its open Runs.
 func (s *MergeQueueService) cleanUp(ctx context.Context, repo *model.Repository, e *model.MergeQueueEntry) {
+	s.dropRef(ctx, repo, e)
+	number := e.Top().Number
+	if err := s.svc.WorkflowRun.CancelQueueRuns(ctx, repo, number); err != nil {
+		slog.Error("merge queue: cancelling runs failed", "repo_id", repo.ID, "pull_number", number, "error", err)
+	}
+}
+
+func (s *MergeQueueService) dropRef(ctx context.Context, repo *model.Repository, e *model.MergeQueueEntry) {
 	number := e.Top().Number
 	if err := s.svc.Code.SetQueueRef(ctx, FullView(repo), number, plumbing.ZeroHash); err != nil {
 		slog.Error("merge queue: removing a ref failed", "repo_id", repo.ID, "pull_number", number, "error", err)
-	}
-	if err := s.svc.WorkflowRun.CancelQueueRuns(ctx, repo, number); err != nil {
-		slog.Error("merge queue: cancelling runs failed", "repo_id", repo.ID, "pull_number", number, "error", err)
 	}
 }
 

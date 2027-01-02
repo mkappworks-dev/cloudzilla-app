@@ -456,8 +456,11 @@ func (s *WorkflowRunService) passSkippedChecks(ctx context.Context, repo *model.
 				return err
 			}
 		}
-		// Nobody approved a fork's Run that was skipped, so it is no reason to merge.
-		s.checksChanged(tx, run, !run.NoSecrets)
+		result := checksPassed
+		if run.NoSecrets {
+			result = checksUnread
+		}
+		s.checksChanged(tx, run, result)
 		return nil
 	})
 }

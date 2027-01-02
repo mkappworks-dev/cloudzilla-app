@@ -59,9 +59,6 @@ func (s *MergeService) Pull(ctx context.Context, repo *model.Repository, pr *mod
 	if pr.State != model.PRStateOpen {
 		return nil, &MergeRefusal{MergeBlocked, "only an open pull request can be merged"}
 	}
-	if err := s.checkDirect(ctx, repo, pr, actor, author != nil); err != nil {
-		return nil, err
-	}
 	if pr.StackID != nil {
 		return s.mergeStack(ctx, repo, pr, publish, mergeAsk{
 			strategy: strategy, message: message, actor: actor, auto: author != nil, by: MergeBy{UserID: actor.UserID, Strategy: strategy},
@@ -83,6 +80,9 @@ func (s *MergeService) Pull(ctx context.Context, repo *model.Repository, pr *mod
 	}
 	if ok, reason, _ := s.svc.PullReview.CanMerge(ctx, pr.ID); !ok {
 		return nil, &MergeRefusal{MergeBlocked, "merge blocked: " + reason}
+	}
+	if err := s.checkDirect(ctx, repo, pr.BaseBranch, actor, auto); err != nil {
+		return nil, err
 	}
 	var headHash plumbing.Hash
 	var headSHA string
@@ -207,16 +207,12 @@ func (s *MergeService) Pull(ctx context.Context, repo *model.Repository, pr *mod
 	return merged, nil
 }
 
-func (s *MergeService) checkDirect(ctx context.Context, repo *model.Repository, pr *model.PullRequest, actor CloseActor, auto bool) error {
-	base, err := s.landsOn(ctx, pr)
-	if err != nil {
-		return err
-	}
+func (s *MergeService) checkDirect(ctx context.Context, repo *model.Repository, base string, actor CloseActor, auto bool) error {
 	by := actor.UserID
 	if auto {
 		by = 0
 	}
-	err = s.svc.BranchProtection.CheckDirectMerge(ctx, repo.ID, by, base)
+	err := s.svc.BranchProtection.CheckDirectMerge(ctx, repo.ID, by, base)
 	if errors.Is(err, ErrMergeQueue) {
 		return &MergeRefusal{MergeNeedsQueue, "merge blocked: " + err.Error()}
 	}
@@ -435,7 +431,12 @@ func (s *MergeService) tryAutoMerge(owner, repoName string, pullID int64) {
 	actor := CloseActor{UserID: user.ID, Username: user.Username}
 	author, consent := autoMergeAuthor, s.svc.Pull.AutoMergeConsent(pr.ID)
 	rule, _, err := s.svc.MergeQueue.RuleFor(ctx, pr)
-	if err == nil && rule != nil {
+	if err == nil && rule != nil && pr.AutoMergeStrategy == "ff" {
+		// Armed before the branch had a queue, and refused at every try from now on.
+		if err = s.svc.Pull.disarm(ctx, pr, actor.UserID, actor.Username); err == nil {
+			s.svc.Pull.notifyDisarmed(ctx, *repo, pr, actor.UserID, actor.Username)
+		}
+	} else if err == nil && rule != nil {
 		_, err = s.svc.MergeQueue.Add(ctx, repo, pr, QueueAsk{Strategy: pr.AutoMergeStrategy, Actor: actor, Publish: consent, Auto: true})
 	} else if err == nil {
 		_, err = s.Pull(ctx, repo, pr, pr.AutoMergeStrategy, "", consent, actor, &author)
